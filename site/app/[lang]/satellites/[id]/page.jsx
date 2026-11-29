@@ -15,6 +15,8 @@ import { SATS, SAT_RETRIEVED, GP_INFO, GCAT_INFO, satById, satName } from '@/lib
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { withViz } from '@/components/viz';
 import { satRows } from '@/components/satRows';
+import CountryLinks from '@/components/CountryLinks';
+import { ccKeys } from '@/lib/country';
 
 export const dynamicParams = false;
 export function generateStaticParams() { return LANGS.flatMap((lang) => SATS.map((s) => ({ lang, id: s.id }))); }
@@ -47,6 +49,7 @@ export default async function Satellite({ params }) {
             <span className="mono">NORAD {s.norad}</span>
             <span className="mono">{s.cospar}</span>
             <span>{S.regime[D.regime]}</span>
+            {G && ccKeys(G.state).length ? <span><CountryLinks lang={lang} keys={ccKeys(G.state)} what="sat" /></span> : null}
             {D.sso ? <span className="flag">{S.sso}</span> : null}
           </p>
         </header>

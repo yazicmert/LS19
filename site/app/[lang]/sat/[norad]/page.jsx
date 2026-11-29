@@ -17,6 +17,8 @@ import { liveSat, CAT_INFO } from '@/lib/satcat-live';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { SatOrbitPlan, withViz } from '@/components/viz';
 import { satRows } from '@/components/satRows';
+import CountryLinks from '@/components/CountryLinks';
+import { ccKeys } from '@/lib/country';
 
 export const revalidate = 21600;
 export const dynamicParams = true;
@@ -55,6 +57,7 @@ export default async function CatalogSatellite({ params }) {
             <span className="mono">NORAD {s.norad}</span>
             {s.cospar ? <span className="mono">{s.cospar}</span> : null}
             <span>{S.regime[D.regime]}</span>
+            {G && ccKeys(G.state).length ? <span><CountryLinks lang={lang} keys={ccKeys(G.state)} what="sat" /></span> : null}
             {D.sso ? <span className="flag">{S.sso}</span> : null}
           </p>
         </header>

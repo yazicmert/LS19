@@ -6,6 +6,7 @@
 // Biçim: aynı gün, sınıf, görev, ülke, araç ve işletmeci bileşimindeki yükler tek satırda toplanır (n); sütunlu diziler, boyutlar kod listesi
 // (sıklık sırasıyla), satırlar bu listelere sıra numarasıyla bağlanır; gün sayısı 1957-01-01'den, artış (delta) olarak yazılır.
 import { gcatDate } from './sat.js';
+import { ccKey, countryLabel } from './country.js';
 
 const txt = (v) => { const s = v == null ? '' : String(v).trim(); return s && s !== '-' ? s : null; };
 export const EPOCH_ISO = '1957-01-01';
@@ -20,20 +21,10 @@ export const primaryCat = (s) => { const c = txt(s); return c ? c.split('/')[0].
 export const firstOwner = (s) => { const c = txt(s); return c ? c.split('/')[0].replace(/[?*\s]+/g, '') || '-' : '-'; };
 
 // GCAT devlet kodları çoğunlukla ISO 3166 ile aynı; tek harfliler uluslararası taşıt kodu (J Japonya, D Almanya …). Ad dile göre Intl'den.
-// Tarihsel devletler ve uluslararası kuruluşlar ISO'da yok: adları aşağıda ya da GCAT kurum tablosundan.
-const ISO_OF = { J: 'JP', F: 'FR', D: 'DE', I: 'IT', UK: 'GB', L: 'LU', E: 'ES', N: 'NO', S: 'SE', T: 'TH', P: 'PT', B: 'BE', UAE: 'AE', MYM: 'MM' };
-const NOT_ISO = new Set(['SU']);                                         // ISO'da "SU" ayrılmış; Intl onu Rusya diye adlandırır
-const NAMES = {
-  SU: ['Soviet Union', 'Sovyetler Birliği'], 'I-EU': ['European Union', 'Avrupa Birliği'], BGN: ['Bulgaria (People’s Republic)', 'Bulgaristan Halk Cumhuriyeti'],
-  CSSR: ['Czechoslovakia', 'Çekoslovakya'], CSFR: ['Czechoslovakia (CSFR)', 'Çekoslovakya (ÇSFC)'], HKUK: ['Hong Kong (British)', 'Hong Kong (İngiliz yönetimi)'],
-  ESIB: ['Balearic Islands', 'Balear Adaları'], 'I-ESA': ['ESA', 'ESA'], 'I-ESRO': ['ESRO', 'ESRO'],
-};
-const region = (lang, iso) => { try { const n = new Intl.DisplayNames([lang], { type: 'region' }).of(iso); return n && n !== iso ? n : null; } catch { return null; } };
+// Tarihsel devletler ve uluslararası kuruluşlar ISO'da yok: adları lib/country.js'te (uydu, roket ve görev ülkeleriyle ortak), yoksa GCAT kurum tablosundan.
 export function countryLabels(code, org) {
-  if (NAMES[code]) return { en: NAMES[code][0], tr: NAMES[code][1] };
-  const iso = ISO_OF[code] || (/^[A-Z]{2}$/.test(code) && !NOT_ISO.has(code) ? code : null);
-  const en = iso && region('en', iso), tr = iso && region('tr', iso);
-  if (en && tr) return { en, tr };
+  const k = ccKey(code), en = countryLabel('en', k), tr = countryLabel('tr', k);
+  if (k && en !== k && tr !== k) return { en, tr };
   const g = org ? txt(org.ShortEName) || txt(org.EName) || txt(org.Name) : null;
   return { en: g || code, tr: g || code };
 }

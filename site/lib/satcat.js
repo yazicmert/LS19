@@ -4,6 +4,7 @@
 // zengin uydu sayfalarıyla aynı biçime çevrilir. Yörünge (GP) bu dosyada yok: sunucu LS19'un 2 saatlik kopyasından okur (lib/satcat-live.js).
 import { mapGp, mapGcat } from './sat.js';
 import { norm } from './search.js';
+import { ccKey, countryLabel, validCc } from './country.js';
 
 // GCAT satcat sütunları (+ psatcat'ten Program, Category); ilk sütun NORAD numarası (sayı)
 export const CAT_COLS = ['Satcat', 'JCAT', 'Launch_Tag', 'Type', 'Name', 'PLName', 'LDate', 'SDate', 'DDate', 'Status', 'Owner', 'State', 'Manufacturer', 'Bus', 'Shape', 'ODate',
@@ -71,6 +72,8 @@ export function catGcat(cat, tables, arr) {
 // GCAT programını aile adına indirger (yalnız süzgeç için, "türetilmiş"): "Starlink 2MO S1" → Starlink, "Flock-4" → Flock
 export const progGroup = (p) => (p ? String(p).split(/[\s-]/)[0] || null : null);
 
+// ülke (lib/country.js): ortak anahtar ve iki dilde ad (ülke sütununa göre sıralama sayfanın dilinde)
+const ccOf = (st) => { const cc = ccKey(st); return { cc, ce: cc ? countryLabel('en', cc) : null, ct: cc ? countryLabel('tr', cc) : null }; };
 // sunucu dizini: GP (ham OMM dizisi) + özet + modelli uyduların kimlikleri. Satırlar süzgeç ve sıralama içindir; tam kayıt satRecordOf ile
 export function buildIndex(gp, cat, modelIds = new Set()) {
   const tables = catTables(cat), byNorad = new Map(cat.sats.map((r) => [r[0], r])), rows = [], raw = new Map();
@@ -84,7 +87,7 @@ export function buildIndex(gp, cat, modelIds = new Set()) {
     raw.set(k, g);
     rows.push({
       k, n: o.name || String(k), c: o.cospar, r: o.derived.regime, sso: o.derived.sso, hp: o.derived.perigee, ha: o.derived.apogee, i: o.elements.i, p: o.derived.period,
-      oc, o: os, s: a ? a[ix.State] || null : null, y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: Number.isFinite(mass) ? mass : null, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
+      oc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: Number.isFinite(mass) ? mass : null, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
       key: [o.name, a && a[ix.Name], a && a[ix.PLName], o.cospar, ...os].filter(Boolean).map(norm), ks: String(k),
     });
   }
@@ -99,40 +102,40 @@ export function satRecordOf(index, norad) {
 
 // katalog sorgusu: yalnız izin verilen süzgeçler ve sıralamalar; metin her alanda harf duyarsız (başlayan önce)
 export const REGIMES = ['LEO', 'MEO', 'GEO', 'HEO', 'HIGH'];
-export const CAT_SORTS = { norad: (r) => r.k, name: (r) => r.n, owner: (r) => r.o[0] || null, state: (r) => r.s, launched: (r) => r.y, regime: (r) => r.r, alt: (r) => r.hp, i: (r) => r.i, period: (r) => r.p, mass: (r) => r.m };
+export const CAT_SORTS = { norad: (r) => r.k, name: (r) => r.n, owner: (r) => r.o[0] || null, state: (r, lang) => (lang === 'tr' ? r.ct : r.ce), launched: (r) => r.y, regime: (r) => r.r, alt: (r) => r.hp, i: (r) => r.i, period: (r) => r.p, mass: (r) => r.m };
 export const CAT_PAGE = 50;
 const CODE = /^[A-Za-z0-9][A-Za-z0-9 .&+'()-]{0,31}$/;
 export function parseCatQuery(get) {
   const g = (k) => String(get(k) || '').trim();
   const q = g('q').slice(0, 40), regime = REGIMES.includes(g('regime')) ? g('regime') : '', sort = Object.hasOwn(CAT_SORTS, g('sort')) ? g('sort') : 'norad';
   const page = Math.max(0, Math.min(Number.parseInt(g('page'), 10) || 0, 10000));
-  return { q, regime, state: CODE.test(g('state')) ? g('state') : '', owner: CODE.test(g('owner')) ? g('owner') : '', prog: CODE.test(g('prog')) ? g('prog') : '', sso: g('sso') === '1', model: g('model') === '1', sort, dir: g('dir') === 'desc' ? 'desc' : 'asc', page };
+  return { q, regime, state: CODE.test(g('state')) ? g('state') : '', country: validCc(g('country')) ? g('country') : '', lang: g('lang') === 'tr' ? 'tr' : 'en', owner: CODE.test(g('owner')) ? g('owner') : '', prog: CODE.test(g('prog')) ? g('prog') : '', sso: g('sso') === '1', model: g('model') === '1', sort, dir: g('dir') === 'desc' ? 'desc' : 'asc', page };
 }
-const coll = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+const coll = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }), collTr = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
 // metin eşleşmesi: 3 tam NORAD, 2 başlayan, 1 içeren, 0 yok
 function score(r, k, digits) {
   if (digits && r.ks === k) return 3;
   if ((digits && r.ks.startsWith(k)) || r.key.some((x) => x.startsWith(k))) return 2;
   return r.key.some((x) => x.includes(k)) ? 1 : 0;
 }
-const pub = (r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, sso: r.sso, hp: r.hp, ha: r.ha, i: r.i, p: r.p, o: r.o, s: r.s, y: r.y, m: r.m, M: r.M });
+const pub = (r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, sso: r.sso, hp: r.hp, ha: r.ha, i: r.i, p: r.p, o: r.o, s: r.s, cc: r.cc, y: r.y, m: r.m, M: r.M });
 export function queryCat(index, Q) {
   const k = norm(Q.q), digits = /^\d+$/.test(k);
-  let rows = index.rows.filter((r) => (!Q.regime || r.r === Q.regime) && (!Q.state || r.s === Q.state) && (!Q.owner || r.oc.includes(Q.owner)) && (!Q.prog || r.g === Q.prog) && (!Q.sso || r.sso) && (!Q.model || r.M));
+  let rows = index.rows.filter((r) => (!Q.regime || r.r === Q.regime) && (!Q.state || r.s === Q.state) && (!Q.country || r.cc === Q.country) && (!Q.owner || r.oc.includes(Q.owner)) && (!Q.prog || r.g === Q.prog) && (!Q.sso || r.sso) && (!Q.model || r.M));
   let sc = null;
   if (k) { sc = new Map(); rows = rows.filter((r) => { const s = score(r, k, digits); if (s) sc.set(r, s); return s > 0; }); }
   const get = CAT_SORTS[Q.sort] || CAT_SORTS.norad, sgn = Q.dir === 'desc' ? -1 : 1, rel = sc && Q.sort === 'norad' && Q.dir === 'asc';
   rows.sort((a, b) => {
     if (rel) { const d = sc.get(b) - sc.get(a); if (d) return d; }
-    const x = get(a), y = get(b);
+    const x = get(a, Q.lang), y = get(b, Q.lang);
     if (x == null || y == null) return x == null && y == null ? a.k - b.k : x == null ? 1 : -1;           // değeri olmayan her yönde sonda
-    const d = typeof x === 'string' ? coll.compare(x, y) : x - y;
+    const d = typeof x === 'string' ? (Q.lang === 'tr' ? collTr : coll).compare(x, y) : x - y;
     return d ? sgn * d : a.k - b.k;
   });
   const pages = Math.max(1, Math.ceil(rows.length / CAT_PAGE)), page = Math.min(Q.page, pages - 1);
   return { count: rows.length, total: index.rows.length, page, rows: rows.slice(page * CAT_PAGE, (page + 1) * CAT_PAGE).map(pub) };
 }
-// süzgeç seçenekleri (tüm küme üzerinden sayılar): bölge, ülke (GCAT), işletmeci (en az 3 uydu), program ailesi (en az 10 uydu)
+// süzgeç seçenekleri (tüm küme üzerinden sayılar): bölge, ülke (GCAT kodu; countries: lib/country.js anahtarı, adı istemcide dile göre), işletmeci (en az 3 uydu), program ailesi (en az 10 uydu)
 export function catFacets(index) {
   const cnt = (f) => { const m = new Map(); for (const r of index.rows) for (const v of [].concat(f(r) || [])) m.set(v, (m.get(v) || 0) + 1); return m; };
   const desc = (m, min = 1) => [...m.entries()].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || coll.compare(String(a[0]), String(b[0])));
@@ -140,6 +143,7 @@ export function catFacets(index) {
   return {
     regimes: REGIMES.map((x) => [x, index.rows.filter((r) => r.r === x).length]).filter((x) => x[1]),
     states: desc(cnt((r) => r.s)).map(([c, n]) => [c, index.states[c] || c, n]),
+    countries: desc(cnt((r) => r.cc)),
     owners: desc(cnt((r) => r.oc), 3).map(([c, n]) => [c, own.get(c) || c, n]),
     progs: desc(cnt((r) => r.g), 10).map(([g, n]) => [g, g, n]),
     models: index.rows.filter((r) => r.M).length,
@@ -148,5 +152,5 @@ export function catFacets(index) {
 // site araması: en çok n uydu (tam NORAD, sonra başlayan, sonra içeren)
 export function findCat(index, q, n = 8) {
   const k = norm(q); if (!k || k.length > 40) return [];
-  return queryCat(index, { q, regime: '', state: '', owner: '', prog: '', sso: false, model: false, sort: 'norad', dir: 'asc', page: 0 }).rows.slice(0, n).map((r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, M: r.M }));
+  return queryCat(index, { q, regime: '', state: '', country: '', lang: 'en', owner: '', prog: '', sso: false, model: false, sort: 'norad', dir: 'asc', page: 0 }).rows.slice(0, n).map((r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, M: r.M }));
 }

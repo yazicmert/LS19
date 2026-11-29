@@ -764,6 +764,21 @@ const T = {
         TARG: 'Target', TECH: 'Technology and training', WEAPON: 'Weapon', '-': 'No category',
       },
     },
+    // ülke bilgisi ve ülke süzgeci (uydular, roketler, gezegen görevleri; lib/country.js)
+    cc: {
+      label: 'Country',
+      linkT: { sat: (c) => `All satellites from ${c}`, rk: (c) => `All rockets from ${c}`, cr: (c) => `All missions from ${c}` },
+      rkNote: 'Country is the manufacturer’s state as GCAT records it. Ariane and Vega are ESA programmes, so they appear under Europe (ESA) as well as under their manufacturer’s country.',
+      title: 'Planetary missions',
+      description: (n) => `All ${n} spacecraft sent to another planet, the Moon, a large moon or a small body, with the country behind each one, from GCAT. Filter by country or destination.`,
+      lead: 'Every spacecraft GCAT records as sent to another world, from the first lunar probes of 1958 to today, including those that failed on the way. Filter by country to see one nation’s missions, or by destination.',
+      note: 'Country comes from GCAT: the state that owns each part of a mission, as it was at launch. A joint mission appears under each of its countries (Cassini under the United States and Europe, because ESA built its Huygens probe); the first country is that of the main spacecraft. Multinational agencies such as ESA count as a group, not a single country, and the Soviet Union is kept separate from Russia.',
+      where: 'Destination', sb: 'Small bodies', ph: 'Spacecraft, part or operator',
+      cols: { launch: 'Launch', name: 'Spacecraft', country: 'Country', owner: 'Operator', where: 'Destination' },
+      homeLink: 'All planetary missions, by country',
+      searchGroup: 'Countries', searchWhat: { sat: 'satellites', rk: 'rockets', cr: 'planetary missions' },
+      src: (g) => `Spacecraft, owners and countries: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}.`,
+    },
   },
   tr: {
     langName: 'Türkçe',
@@ -1524,6 +1539,21 @@ const T = {
         NAV: 'Seyrüsefer ve zaman', PLAN: 'Derin uzay', RB: 'Roket gövdesi', RV: 'Atmosfere dönüş aracı', SCI: 'Uzay bilimi', SIG: 'Sinyal istihbaratı', SS: 'İnsanlı uçuş ve kargo',
         TARG: 'Hedef', TECH: 'Teknoloji ve eğitim', WEAPON: 'Silah', '-': 'Kategorisiz',
       },
+    },
+    // ülke bilgisi ve ülke süzgeci (uydular, roketler, gezegen görevleri; lib/country.js)
+    cc: {
+      label: 'Ülke',
+      linkT: { sat: (c) => `Tüm ${c} uyduları`, rk: (c) => `Tüm ${c} roketleri`, cr: (c) => `Tüm ${c} görevleri` },
+      rkNote: 'Ülke, GCAT’e göre üreticinin bağlı olduğu devlettir. Ariane ve Vega ESA programı olduğundan üreticinin ülkesinin yanı sıra Avrupa (ESA) altında da görünür.',
+      title: 'Gezegen görevleri',
+      description: (n) => `Başka bir gezegene, Ay’a, büyük bir uyduya ya da küçük bir cisme gönderilen ${n} uzay aracının tamamı ve her birinin ülkesi (GCAT). Ülkeye ya da hedefe göre süzülebilir.`,
+      lead: 'GCAT’in başka bir dünyaya gönderildiğini kaydettiği her uzay aracı: 1958’deki ilk Ay sondalarından bugüne, yolda başarısız olanlar dahil. Bir ülkenin görevlerini görmek için ülkeye, gittiği yere göre görmek için hedefe göre süzün.',
+      note: 'Ülke GCAT’ten gelir: görevin her parçasının fırlatıldığı sıradaki sahibi olan devlet. Ortak bir görev ülkelerinin her birinde görünür (Cassini hem Amerika Birleşik Devletleri hem Avrupa altında, çünkü Huygens sondasını ESA yaptı); ilk sıradaki ülke ana aracınkidir. ESA gibi çok uluslu ajanslar tek bir ülkeye yazılmaz, grup olarak sayılır; Sovyetler Birliği Rusya’dan ayrı tutulur.',
+      where: 'Hedef', sb: 'Küçük cisimler', ph: 'Araç, parça ya da işletmeci',
+      cols: { launch: 'Fırlatma', name: 'Uzay aracı', country: 'Ülke', owner: 'İşletmeci', where: 'Hedef' },
+      homeLink: 'Ülkelere göre bütün gezegen görevleri',
+      searchGroup: 'Ülkeler', searchWhat: { sat: 'uydular', rk: 'roketler', cr: 'gezegen görevleri' },
+      src: (g) => `Uzay araçları, sahipleri ve ülkeleri: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}.`,
     },
   },
 };

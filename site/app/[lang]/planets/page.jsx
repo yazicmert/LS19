@@ -7,6 +7,7 @@ import { t, num, sig, date } from '@/lib/i18n';
 import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived } from '@/lib/planets';
 import SmallCards from '@/components/SmallCards';
 import { SMALL, firstVisit } from '@/lib/smallbodies';
+import { ArrowRight } from '@/components/Icon';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params, P = t(lang).pl;
@@ -44,6 +45,7 @@ export default async function Planets({ params }) {
       <main id="main" className="wrap page">
         <h1 className="page__title">{P.title}</h1>
         <p className="page__lead">{P.lead}</p>
+        <p className="cat__banner"><Link className="lnk" href={`/${lang}/planets/craft`}>{L.cc.homeLink}<ArrowRight /></Link></p>
         <SizeStrip lang={lang} P={P} />
         <ul className="plc">
           {BODIES.map((b) => { const D = derived(b); return (

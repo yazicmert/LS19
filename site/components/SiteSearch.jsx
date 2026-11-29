@@ -2,11 +2,13 @@
 // site araması (künye bandında): ilk odakta /search.json dizini bir kez yüklenir; yazdıkça asteroitler, uydular ve sayfalar süzülür
 // (Türkçe/İngilizce harf duyarsız, başlayan önce). Sorgu varken son satır yaklaşan fırlatmaları bu sorguyla süzer (/launches?q=).
 // Tüm uydular kataloğu (CelesTrak etkin kümesi) /api/sat?find= ile canlı aranır; modelli uydular dizinde olduğu için tekrar listelenmez.
+// Ülke adı yazılınca (iki dilde) o ülkenin uyduları, roketleri ve gezegen görevleri süzülmüş listelere bağlanır (?country=JP).
 // Klavye: ↑/↓ seçer, Enter açar, Esc kapatır. Combobox ARIA.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { t, clsName } from '@/lib/i18n';
 import { rank } from '@/lib/search';
+import { countryLabel } from '@/lib/country';
 
 let index = null;                                                          // { promise, data }: sayfalar arası paylaşılır
 const load = () => (index ? index.promise : (index = { promise: fetch('/search.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }) }).promise);
@@ -17,7 +19,7 @@ export default function SiteSearch({ lang }) {
   const [q, setQ] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0), [data, setData] = useState(null), [state, setState] = useState('idle');
   const ensure = () => { if (data || state === 'loading') return; setState('loading'); load().then((d) => { setData(d); setState('ready'); }, () => { index = null; setState('error'); }); };
   const pages = useMemo(() => [
-    ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title],
+    ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/planets/craft', L.cc.title],
   ].map(([p, n]) => ({ id: p, n })), [L]);
   const groups = useMemo(() => {
     if (!q.trim() || !data) return [];
@@ -28,12 +30,15 @@ export default function SiteSearch({ lang }) {
     const mo = rank(data.mo || [], q, (m) => [m.n]).slice(0, 4).map((m) => ({ href: `/${lang}/planets/${m.p}/${m.id}`, name: m.n, meta: L.pl.names[m.p], num: null }));
     const sb = rank(data.sb || [], q, (s) => [s.n, s.f, ...s.m]).slice(0, 4).map((s) => ({ href: `/${lang}/planets/small-bodies/${s.id}`, name: s.n, meta: [L.sb.kinds[s.k], s.m.join(', ')].join(' · '), num: null }));
     const cr = rank(data.cr || [], q, (c) => [c.n, ...c.x, ...c.o]).slice(0, 5).map((c) => ({ href: `/${lang}/planets/craft/${c.id}`, name: c.n, meta: [c.o.join('/'), c.y].filter(Boolean).join(' · '), num: null }));
+    const CC = L.cc, ccPath = { sat: '/satellites', rk: '/rockets', cr: '/planets/craft' };
+    const cc = rank(data.cc || [], q, (c) => [countryLabel(lang, c.k), countryLabel(lang === 'tr' ? 'en' : 'tr', c.k)]).slice(0, 2)
+      .flatMap((c) => ['sat', 'rk', 'cr'].map((w, i) => (c.n[i] ? { href: `/${lang}${ccPath[w]}?country=${encodeURIComponent(c.k)}`, name: `${countryLabel(lang, c.k)} · ${CC.searchWhat[w]}`, meta: '', num: c.n[i] } : null)).filter(Boolean));
     const pg = rank(pages, q, (p) => [p.n]).slice(0, 3).map((p) => ({ href: `/${lang}${p.id === '/' ? '' : p.id}`, name: p.n, meta: '' }));
     const known = new Set(data.ast.map((o) => o.d)), shape = Object.fromEntries(data.ast.map((o) => [o.d, o.id]));
     const jpl = live.q === q.trim() ? live.rows.filter((r) => !known.has(r.des)).slice(0, 6).map((r) => ({ href: shape[r.des] ? `/${lang}/asteroids/${shape[r.des]}` : `/${lang}/sb/${String(r.des).replace(/ /g, '_')}`, name: r.full, meta: '', num: null })) : [];
     const satIds = new Set(data.sat.map((s) => s.id));
     const sc = liveSat.q === q.trim() ? liveSat.rows.filter((r) => !satIds.has(String(r.k))).slice(0, 6).map((r) => ({ href: r.M ? `/${lang}/satellites/${r.k}` : `/${lang}/sat/${r.k}`, name: r.n, meta: r.r, num: r.k })) : [];
-    return [['ast', ast], ['jpl', jpl], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['page', pg]].filter(([, r]) => r.length);
+    return [['ast', ast], ['jpl', jpl], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].filter(([, r]) => r.length);
   }, [q, data, lang, pages, live, liveSat]);
   const flat = useMemo(() => [...groups.flatMap(([, r]) => r), ...(q.trim() ? [{ href: `/${lang}/asteroids?q=${encodeURIComponent(q.trim())}`, name: S.catalog(q.trim()), meta: '', action: true }, { href: `/${lang}/satellites?q=${encodeURIComponent(q.trim())}`, name: L.satcat.searchAll(q.trim()), meta: '', action: true }, { href: `/${lang}/launches?q=${encodeURIComponent(q.trim())}`, name: S.launches(q.trim()), meta: '', action: true }] : [])], [groups, q, lang, S]);
   useEffect(() => { setActive(0); }, [q]);
@@ -69,8 +74,8 @@ export default function SiteSearch({ lang }) {
           {state === 'error' ? <p className="ss__msg" role="status">{S.error}</p> : null}
           {data && !groups.length ? <p className="ss__msg" role="status">{S.none(q.trim())}</p> : null}
           {groups.map(([g, rows]) => (
-            <div key={g} role="group" aria-label={S.groups[g] || L.satcat.searchGroup}>
-              <p className="ss__grp" aria-hidden="true">{S.groups[g] || L.satcat.searchGroup}</p>
+            <div key={g} role="group" aria-label={S.groups[g] || (g === 'cc' ? L.cc.searchGroup : L.satcat.searchGroup)}>
+              <p className="ss__grp" aria-hidden="true">{S.groups[g] || (g === 'cc' ? L.cc.searchGroup : L.satcat.searchGroup)}</p>
               {rows.map((r) => { k += 1; const me = k; return (
                 <div key={r.href} id={`${id}-o${me}`} role="option" aria-selected={active === me} className={active === me ? 'ss__opt is-on' : 'ss__opt'}
                   onMouseEnter={() => setActive(me)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>

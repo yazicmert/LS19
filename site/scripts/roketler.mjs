@@ -52,6 +52,8 @@ const engineRec = (name) => {
 const orbital = launches.filter((l) => /^[OD]/.test(l.LaunchCode || ''));
 const active = new Set(orbital.filter((l) => (l.Launch_Date || '') >= SINCE).map((l) => l.LV_Type));
 const orgName = (codes) => (txt(codes) ? codes.split('/').map((c) => { const o = orgs.get(c.trim()); return o ? txt(o.ShortName) || txt(o.Name) || c : c; }) : []);
+// üreticilerin devleti (GCAT orgs StateCode; "?" atılır): roketin ülkesi bundan (lib/country.js, lib/rockets.js rocketCountries)
+const makerState = (codes) => [...new Set((txt(codes) || '').split('/').map((c) => { const o = orgs.get(c.trim()); return o && txt(o.StateCode) ? o.StateCode.replace(/[?*\s]/g, '') : null; }).filter(Boolean))];
 const outcome = (code) => { const c = String(code || '').trim()[1]; return c === 'S' ? 'S' : c === 'F' ? 'F' : c === 'E' ? 'E' : 'U'; };
 
 const vehicles = [];
@@ -83,7 +85,7 @@ for (const name of active) {
   }).filter((l) => l.date);
   const ok = L.filter((l) => l.outcome === 'S').length, bad = L.filter((l) => l.outcome === 'F').length;
   vehicles.push({
-    slug: rocketSlug(name), name, family: txt(row.LV_Family), manufacturer: orgName(row.LV_Manufacturer), variant: txt(row.LV_Variant),
+    slug: rocketSlug(name), name, family: txt(row.LV_Family), manufacturer: orgName(row.LV_Manufacturer), state: makerState(row.LV_Manufacturer), variant: txt(row.LV_Variant),
     spec: { length: num(row.Length), diameter: num(row.Diameter), launchMass: num(row.Launch_Mass), leo: num(row.LEO_Capacity), gto: num(row.GTO_Capacity), thrust: num(row.TO_Thrust),
       minStage: num(row.LV_Min_Stage), maxStage: num(row.LV_Max_Stage), stages: st },
     stats: { total: L.length, success: ok, failure: bad, first: L[0] && L[0].date, last: L[L.length - 1] && L[L.length - 1].date },
@@ -99,6 +101,7 @@ for (const v of vehicles) {
   if (!v.spec.stages.some((s) => /^[1-9]$/.test(s.no))) errors.push(`${v.name}: kademe yok`);
   for (const s of v.spec.stages.filter((x) => /^[0-9]$/.test(x.no))) if (s.dry != null && s.mass != null && s.dry > s.mass * 1000) errors.push(`${v.name} ${s.name}: kuru kütle dolu kütleden büyük`);
   if (!(v.stats.total > 0)) errors.push(`${v.name}: uçuş yok`);
+  if (!v.state.length) errors.push(`${v.name}: üretici ülkesi yok`);
 }
 const drop = vehicles.filter((v) => !(v.spec.length > 0 && v.spec.diameter > 0) || !v.spec.stages.some((s) => /^[1-9]$/.test(s.no)));
 const keep = vehicles.filter((v) => !drop.includes(v));
