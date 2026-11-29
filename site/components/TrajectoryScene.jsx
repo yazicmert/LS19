@@ -72,7 +72,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.01, 4000);
-        const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-4, 1.5, 3); scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, body.sun ? 0.16 : 0.35));   // gerçek ışıkta gece yüzü loş
+        const sun = new THREE.DirectionalLight(0xffffff, body.model ? 3.4 : 2.6); sun.position.set(-4, 1.5, 3); scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, body.model ? 0.55 : body.sun ? 0.16 : 0.35));   // gerçek ışıkta gece yüzü loş; küçük cisimler çok koyu (Bennu %4 yansıtır), şekli seçilsin diye daha aydınlık
         const world = new THREE.Group(); scene.add(world);
         // cisim
         let globe;
@@ -133,10 +133,13 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         }).filter((o) => o.segs.length);
         if (!objs.length) { setState('error'); return; }
         const craftDot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial()); craftDot.visible = false; scene.add(craftDot);
+        // küçük cisim gerçek ölçekte birkaç pikselden küçük kalınca (geçişler yüzlerce yarıçap uzaktan) yerini gösteren sabit boyutlu halka
+        const mark = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthTest: false })); mark.visible = false; scene.add(mark);
         const recolor = () => {
           const fg = tok('--on-cobalt'), dim = tok('--on-cobalt-2');
           for (const o of objs) for (const s of o.segs) s.line.material.color.set(fg);
           for (const x of moonObjs) x.line.material.color.set(dim);
+          mark.material.color.set(dim);
           for (const m of sites) m.material.color.set(fg);
           craftDot.material.color.set(fg);
         };
@@ -186,6 +189,8 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         // kamera: sürükleyerek döndür, tekerlek/kıstırma ile yaklaş; boşta yavaşça döner; kilitliyken araca bakar
         let yaw = 0.6, pitch = 0.42, dist = span * 1.6, drag = null, idle = 2, pinch = null, auto = true;   // auto: kamera oynayan yolu çerçeveler (kullanıcı yaklaşınca kapanır)
         // tek araçta ilk bakış: yolun yanından (yaklaşma doğrultusuna dik) ve Güneş'in aydınlattığı taraftan; dümdüz yaklaşan yol nokta gibi görünmesin
+        // tarih kipinde: kamera Güneş'in aydınlattığı taraftan (ilk görevin anında)
+        if (mode !== 'craft') { const sv = sunAt(body.sun, objs[0].segs[0].ts[0]); if (sv) { const sd = toV(sv[0], sv[1], sv[2]); yaw = Math.atan2(sd[0], sd[2]) + 0.6; } }
         if (mode === 'craft') {
           const s0 = objs[0].segs[0], p0 = new THREE.Vector3(s0.pts[0], s0.pts[1], s0.pts[2]), up = new THREE.Vector3(0, 1, 0);
           const side = new THREE.Vector3().crossVectors(p0, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
@@ -219,6 +224,8 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           cam.position.set(target.x + d * Math.cos(pitch) * Math.sin(yaw), target.y + d * Math.sin(pitch), target.z + d * Math.cos(pitch) * Math.cos(yaw));
           cam.near = Math.max(0.01, d * 0.002); cam.far = d + span * 8; cam.updateProjectionMatrix(); cam.lookAt(target);
           craftDot.scale.setScalar(Math.max(1, d / 8));   // uzak kamerada da görünür kalsın
+          const tiny = !!body.model && cam.position.distanceTo(world.position) > 70;   // cisim ~6 pikselden küçük
+          mark.visible = tiny; if (tiny) { mark.quaternion.copy(cam.quaternion); mark.scale.setScalar(cam.position.length() * 0.016); }
           renderer.render(scene, cam);
           // aracın adı etiketi (yalnız tarih kipinde, görev çizilirken)
           const lab = labelRef.current;
