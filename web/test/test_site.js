@@ -611,6 +611,20 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /body\.model/.test(tjs) && /GLTFLoader/.test(tjs) && /small-bodies/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /small-bodies/.test(rd('../../site/components/AsteroidRecord.jsx'))
     && /small-bodies/.test(rd('../../site/components/SiteSearch.jsx')) && /SMALL/.test(rd('../../site/app/search.json/route.js')) && /small-bodies/.test(rd('../../site/app/sitemap.js'))
     && ['title', 'lead', 'kinds', 'rows', 'estNote', 'tjNote', 'msLead', 'src'].every((k) => en.sb[k] && tr.sb[k]) && !!en.ms.sbLink && !!tr.ms.sbLink);
+  // görevler (data/gorevler.json: GCAT, her yörünge ve derin uzay fırlatması; /missions)
+  const GV = JSON.parse(rd('../../site/data/gorevler.json')).missions, gv = (tag) => GV.find((m) => m.tag === tag) || {}, MI = await import('../../site/lib/missionId.js');
+  check('görevler: ≥ 7 000 fırlatma, tarih sıralı, kimlikler tekil ve etiketten; Sputnik 1957-10-04 SSCB; Vostok ve Apollo 11 insanlı; Rosetta gezegen görevi ve araç sayfasına bağlı',
+    GV.length >= 7000 && GV.every((m, i) => !i || GV[i - 1].d <= m.d) && new Set(GV.map((m) => m.id)).size === GV.length && GV.every((m) => m.id === MI.missionId(m.tag))
+    && gv('1957 ALP').d === '1957-10-04' && gv('1957 ALP').cc.includes('SU') && gv('1961 MU').kind === 'crew' && gv('1969-059').kind === 'crew' && gv('1969-059').n === 'Apollo 11'
+    && gv('2004-006').kind === 'planet' && gv('2004-006').cr === '2004-006' && GV.filter((m) => m.kind === 'crew').length >= 300 && GV.every((m) => ['S', 'F', 'P'].includes(m.ok) && Array.isArray(m.p) && m.cc.length));
+  const gvPage = rd('../../site/app/[lang]/missions/[id]/page.jsx'), gvLib = rd('../../site/lib/gorevler.js');
+  check('görev sayfaları: dizin (API ile sayfalı süzme: tür, ülke, on yıl, sonuç, roket) ve kayıt; menü, arama, site haritası, haftalık iş akışı; uydu, üs, roket ve araç sayfalarından bağlı; iki dilde',
+    fs.existsSync(new URL('../../site/app/[lang]/missions/page.jsx', import.meta.url)) && /MissionBrowser/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /ElementBlock/.test(gvPage)
+    && /parseMsQuery/.test(rd('../../site/app/api/missions/route.js')) && ['kind', 'country', 'decade', 'ok', 'lv'].every((k) => gvLib.includes(`${k}:`)) && /\['missions', `\/\$\{lang\}\/missions`\]/.test(rd('../../site/components/Masthead.jsx'))
+    && /api\/missions\?find/.test(rd('../../site/components/SiteSearch.jsx')) && /MISSIONS/.test(rd('../../site/app/sitemap.js')) && /gorevler\.mjs/.test(rd('../../.github/workflows/site-veri.yml'))
+    && /missionHref/.test(rd('../../site/components/satRows.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'))
+    && ['title', 'lead', 'kinds', 'ok', 'orb', 'f', 'cols', 'rows', 'payT', 'src'].every((k) => en.gv[k] && tr.gv[k]) && !!en.nav.missions && !!tr.nav.missions && !!en.cc.linkT.ms && !!tr.cc.linkT.ms
+    && !/\[''\s*,\s*[A-Za-z]/.test(gvPage));
   const mod = rd('../../site/scripts/modeller.mjs');
   check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
@@ -725,7 +739,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /\?country=\$\{encodeURIComponent\(k\)\}/.test(CL) && !/use client|useState|useEffect/.test(CL) && /sat: '\/satellites', rk: '\/rockets', cr: '\/planets\/craft'/.test(CL)
     && [RKp, CRp, SRw].every((x) => /\['i:globe', /.test(x)) && /what="sat"/.test(SRw) && /what="rk"/.test(RKp) && /what="cr"/.test(CRp)
     && ['satellites/[id]', 'sat/[norad]'].every((p) => /<CountryLinks lang=\{lang\} keys=\{ccKeys\(G\.state\)\} what="sat"/.test(rd(`../../site/app/[lang]/${p}/page.jsx`)))
-    && en.cc.linkT.sat('Japan') === 'All satellites from Japan' && tr.cc.linkT.rk('Japonya') === 'Tüm Japonya roketleri' && tr.cc.linkT.cr('Avrupa (ESA)') === 'Tüm Avrupa (ESA) görevleri');
+    && en.cc.linkT.sat('Japan') === 'All satellites from Japan' && tr.cc.linkT.rk('Japonya') === 'Tüm Japonya roketleri' && tr.cc.linkT.cr('Avrupa (ESA)') === 'Tüm Avrupa (ESA) gezegen görevleri' && tr.cc.linkT.ms('Japonya') === 'Tüm Japonya fırlatma ve görevleri');
   check('görev dizini /planets/craft: bütün araçlar, ülke ve hedef süzgeci, sitemap\'te, gezegenler dizininden ve araç sayfasından bağlı; site araması ülke adını süzülmüş listelere bağlar',
     /CraftBrowser lang=\{lang\} rows=\{rows\} worlds=\{worlds\}/.test(CPg) && /cc: craftCountries\(c\)/.test(CPg) && /^'use client'/.test(CB) && /'\/planets\/craft', 'monthly'/.test(rd('../../site/app/sitemap.js'))
     && /planets\/craft`\}>\{L\.cc\.homeLink\}/.test(rd('../../site/app/[lang]/planets/page.jsx')) && /planets\/craft`\}>\{L\.cc\.title\}/.test(CRp)

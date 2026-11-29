@@ -1,0 +1,103 @@
+// görev kaydı: bir yörünge ya da derin uzay fırlatması (data/gorevler.json; GCAT). Fırlatma bloğu (tarih, roket, üs, rampa, fırlatan
+// kuruluş, sonuç, ulaşılan yörünge), taşınan yükler (uydu kataloğuna ya da uzay aracı sayfasına bağlı), ilgili sayfalar, önceki/sonraki
+// fırlatma. İnsanlı, Ay, gezegen ve derin uzay görevleri derlemede üretilir; Dünya yörüngesindekiler ilk istekte (veri derlemede gelir).
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import Masthead from '@/components/Masthead';
+import Footer from '@/components/Footer';
+import ElementBlock from '@/components/ElementBlock';
+import CountryLinks from '@/components/CountryLinks';
+import { pageMeta } from '@/lib/seo';
+import { LANGS } from '@/lib/config';
+import { t, num, date } from '@/lib/i18n';
+import { countryLabel } from '@/lib/country';
+import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours } from '@/lib/gorevler';
+import { SITES } from '@/lib/sites';
+
+export const dynamicParams = true;
+export function generateStaticParams() { return LANGS.flatMap((lang) => MISSIONS.filter((m) => m.kind !== 'sat').map((m) => ({ lang, id: m.id }))); }
+export async function generateMetadata({ params }) {
+  const { lang, id } = await params, m = missionById(id); if (!m) return {};
+  const G = t(lang).gv;
+  return pageMeta(lang, `/missions/${id}`, { title: `${m.n} (${m.d.slice(0, 4)})`, description: `${G.kinds[m.kind]}: ${m.n}, ${m.d}, ${m.lv || ''}${m.st ? `, ${m.st}` : ''} — ${G.ok[m.ok]}. ${m.p.length ? m.p.slice(0, 4).map((x) => x.n).join(', ') : ''}. GCAT.` });
+}
+export default async function Mission({ params }) {
+  const { lang, id } = await params, m = missionById(id); if (!m) notFound();
+  const L = t(lang), G = L.gv, R = G.rows, site = m.ss ? SITES.find((s) => s.slug === m.ss) : null, { prev, next } = neighbours(m);
+  const rows = [
+    ['i:cal', R.date, `${m.d}${m.t ? ` ${m.t}` : ''}`, null, null, m.u ? G.uncertain : null],
+    ['i:rocket', R.lv, m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`}>{m.lv}</Link> : m.lv || '—', null, 'text', m.lvv ? m.lvv : null],
+    ['i:pin', R.site, site ? <Link href={`/${lang}/launches/sites/${site.slug}`}>{site.name}</Link> : m.st || '—', null, 'text', m.pad ? `${R.pad} ${m.pad}` : null],
+    ['i:flag', R.agency, m.ag.join(', ') || '—', null, 'text'],
+    ['i:globe', R.country, <CountryLinks key="cc" lang={lang} keys={m.cc} what="ms" sep=", " />, null, 'text', m.lcc ? m.lcc.map((k) => countryLabel(lang, k)).join(', ') : null],
+    ['i:status', R.ok, G.ok[m.ok], null, 'text'],
+    m.orb ? ['i:orbit', R.orbit, G.orb[m.orb] || m.orb, null, 'text'] : null,
+    m.hp != null || m.ha != null ? ['hₚ hₐ', R.peri, `${m.hp != null ? num(lang, m.hp, 0) : '—'} × ${m.ha != null ? num(lang, m.ha, 0) : '—'}`, 'km'] : null,
+    m.i != null ? ['i', R.inc, num(lang, m.i, 1), '°'] : null,
+    ['i:tag', R.tag, m.tag, null],
+    m.f ? ['i:tag', R.flight, m.f, null] : null,
+    m.hw ? ['i:box', R.hw, m.hw, null, 'text'] : null,
+  ];
+  const payHref = (x) => (x.L === 's' ? `/${lang}/satellites/${x.k}` : x.L === 'c' ? `/${lang}/sat/${x.k}` : null);
+  return (
+    <>
+      <Masthead lang={lang} current="missions" altPath={`/missions/${id}`} />
+      <main id="main" className="wrap rec">
+        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{G.allMs}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions?kind=${m.kind}`}>{G.kinds[m.kind]}</Link></nav>
+        <header className="rec__head">
+          <p className="rec__kicker">{G.kicker} · {m.d.slice(0, 4)}</p>
+          <h1 className="rec__title">{m.n}</h1>
+          <p className="rec__des">
+            <span className={`flag gv__k--${m.kind}`}>{G.kinds[m.kind]}</span>
+            <span className={`flag${m.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[m.ok]}</span>
+            <span className="mono">{m.d}</span>
+          </p>
+        </header>
+        <div className="rec__grid">
+          <div className="rec__data"><ElementBlock caption={G.launchT} rows={rows} /></div>
+          <div className="rec__model">
+            <section aria-labelledby="mr-h" className="gv__more">
+              <h2 id="mr-h" className="el__cap">{G.moreT}</h2>
+              <ul className="sb__links gv__links">
+                {m.cr ? <li><Link className="lnk" href={`/${lang}/planets/craft/${m.cr}`}>{G.craft}</Link></li> : null}
+                {m.lvs ? <li><Link className="lnk" href={`/${lang}/rockets/${m.lvs}`}>{G.rocketLink(m.lv)}</Link></li> : null}
+                {site ? <li><Link className="lnk" href={`/${lang}/launches/sites/${site.slug}`}>{G.siteLink(site.name)}</Link></li> : null}
+                <li><Link className="lnk" href={`/${lang}/missions?decade=${Math.floor(+m.d.slice(0, 4) / 10) * 10}&kind=${m.kind}`}>{`${G.kinds[m.kind]} · ${Math.floor(+m.d.slice(0, 4) / 10) * 10}`}</Link></li>
+              </ul>
+              <p className="gv__nav">
+                {prev ? <Link href={`/${lang}/missions/${prev.id}`}>← {G.prevMs}: {prev.n}</Link> : null}
+                {next ? <Link href={`/${lang}/missions/${next.id}`}>{G.nextMs}: {next.n} →</Link> : null}
+              </p>
+            </section>
+          </div>
+        </div>
+        <section className="rec__sec" aria-labelledby="py-h">
+          <div className="sec__head"><h2 id="py-h" className="sec__title">{G.payT}</h2></div>
+          {m.p.length ? (
+            <>
+              <p className="ca__lead">{G.payLead(m.p.length)}</p>
+              <div className="tbl" role="region" aria-labelledby="py-h" tabIndex={0}>
+                <table className="tbl--text">
+                  <thead><tr><th scope="col">{G.payCols.name}</th><th scope="col">{G.payCols.piece}</th><th scope="col">{G.payCols.owner}</th><th scope="col">{G.payCols.country}</th><th scope="col" className="r">{G.payCols.norad}</th></tr></thead>
+                  <tbody>
+                    {m.p.map((x) => { const h = payHref(x); return (
+                      <tr key={x.p || x.n}>
+                        <th scope="row">{h ? <Link href={h}>{x.n}</Link> : x.n}{x.h ? <span className="flag flag--sm gv__k--crew">{G.crewed}</span> : null}</th>
+                        <td className="mono">{x.p || '—'}</td>
+                        <td>{x.o || '—'}</td>
+                        <td className="txt">{x.cc ? countryLabel(lang, x.cc) : '—'}</td>
+                        <td className="r mono">{x.k || '—'}</td>
+                      </tr>
+                    ); })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : <p className="ca__lead">{G.payNone}</p>}
+        </section>
+        <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
+      </main>
+      <Footer lang={lang} />
+    </>
+  );
+}

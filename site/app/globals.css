@@ -786,6 +786,15 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .plm__k .mono { margin-left: 4px; }
 .plm__parts { display: block; font-weight: 400; color: var(--ink-2); font-size: 13px; }
 .flag.plm__k--landFail, .flag.plm__k--lost, .flag.plm__k--failed, .flag.plm__k--missed { border-style: dashed; }
+/* görevler (lookstar19 /missions): bir bakışta sayılar, tür işaretleri (insanlı dolu kobalt), ayrıntı sayfasında bağlantılar ve gezinme */
+.gv__stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 14px; }
+.gv__stats p { margin: 0; color: var(--ink-2); }
+.gv__stats b { display: block; font-size: 28px; font-weight: 500; color: var(--ink); }
+.flag.gv__k--crew { background: var(--cobalt); border-color: var(--cobalt); color: var(--paper); }
+.flag.gv__k--moon, .flag.gv__k--planet { border-color: var(--cobalt); color: var(--cobalt); }
+a.flag { text-decoration: none; }
+.gv__links { flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.gv__nav { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; }
 .pg__stage { aspect-ratio: 1 / 1; }
 
 /* gezegen uyduları ve araç sayfaları */
