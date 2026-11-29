@@ -8,8 +8,9 @@ export const sceneTracks = (place) => DATA.scenes[place] || [];
 // cismin dokusu: gezegen (public/tex) ya da büyük uydu (public/gok/tex; şekil modeli olanlar dokusuz küre)
 export function sceneBody(place) {
   const [p, m] = place.split('/');
-  if (!m) return { tex: `/tex/${META[p].tex}`, ring: META[p].ring ? `/tex/${META[p].ring}` : null };
-  const mm = MOON_META[m] || {}; return { tex: mm.tex ? `/gok/tex/${mm.tex}` : null, ring: null };
+  const B = (DATA.bodies || {})[place] || {}, rot = B.wd != null && B.w ? { wd: B.wd, w: B.w } : null, sun = B.sun || null;   // yönelim ve Güneş yönü
+  if (!m) return { tex: `/tex/${META[p].tex}`, ring: META[p].ring ? `/tex/${META[p].ring}` : null, rot, sun };
+  const mm = MOON_META[m] || {}; return { tex: mm.tex ? `/gok/tex/${mm.tex}` : null, ring: null, rot, sun };
 }
 // gezegen sahnesindeki uydular (uydu sahnelerinde yok)
 export const sceneMoons = (place) => (place.includes('/') ? [] : (DATA.moons[place] || []).map((m) => ({ ...m, tex: MOON_META[m.slug] && MOON_META[m.slug].tex ? `/gok/tex/${MOON_META[m.slug].tex}` : null })));

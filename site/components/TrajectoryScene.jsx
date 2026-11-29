@@ -5,6 +5,8 @@
 //   mode 'craft': tek araç; varış kesiti, sonra varsa bilim yörüngesi. "Araca kilitlen" kamerayı aracın üstüne alır.
 //   mode 'all'  : tarih kipi; saat yıllar boyunca ilerler, her görev varış tarihinde çizilir, geçmiştekiler soluk kalır. Lejanttan biri
 //                 seçilirse yalnız o oynatılır.
+// Kürenin yönelimi ve Güneş ışığı sahnenin saatine göre (body.rot: IAU dönme hızı + Horizons'tan yıllık yönelim ankrajları; body.sun: Güneş'in
+// yönü, yıllık): gece yüzü karanlık. Hızlı oynatmada küre saniyede 0,3 turdan hızlı döneceğinse kesitin en yakın geçiş anındaki yönelimde durur.
 // Renkler belirteçlerden (kobalt alan üstünde --on-cobalt*). three yalnız görününce yüklenir; azaltılmış harekette kendiliğinden oynamaz.
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -33,6 +35,19 @@ function moonPos(m, tMs) {
   const u = nu + m.w * D2R, om = m.om * D2R, i = m.i * D2R;
   return toV(r * (Math.cos(om) * Math.cos(u) - Math.sin(om) * Math.sin(u) * Math.cos(i)), r * (Math.sin(om) * Math.cos(u) + Math.cos(om) * Math.sin(u) * Math.cos(i)), r * Math.sin(u) * Math.sin(i));
 }
+// dönme açısı (derece): son ankrajdan dönme hızıyla; ankraj yoksa null (küre dönmez)
+function spinAt(rot, t) {
+  if (!rot || !rot.w || !rot.w.length || rot.wd == null) return null;
+  let k = 0; while (k < rot.w.length - 1 && rot.w[k + 1][0] <= t) k++;
+  return rot.w[k][1] + (rot.wd * (t - rot.w[k][0])) / DAYMS;
+}
+// Güneş'in yönü (birim vektör, ekvator çerçevesi): yıllık örnekler arasında doğrusal
+function sunAt(sun, t) {
+  if (!sun || !sun.length) return null;
+  let k = 0; while (k < sun.length - 2 && sun[k + 1][0] <= t) k++;
+  const a = sun[k], b = sun[Math.min(k + 1, sun.length - 1)], u = b[0] > a[0] ? Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))) : 0;
+  const v = [1, 2, 3].map((i) => a[i] + u * (b[i] - a[i])), r = Math.hypot(...v) || 1; return v.map((x) => x / r);
+}
 const fmtDate = (lang, ms) => new Date(ms).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], tracks, S }) {
@@ -55,7 +70,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.01, 4000);
-        const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(-4, 1.5, 3); scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+        const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-4, 1.5, 3); scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, body.sun ? 0.16 : 0.35));   // gerçek ışıkta gece yüzü loş
         const world = new THREE.Group(); scene.add(world);
         // cisim
         const map = body.tex ? await load(body.tex) : null; if (map) map.colorSpace = THREE.SRGBColorSpace;
@@ -95,7 +110,10 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
             const mat = s.real ? new THREE.LineBasicMaterial({ transparent: true, opacity: 1 }) : new THREE.LineDashedMaterial({ transparent: true, opacity: 1, dashSize: 0.08, gapSize: 0.06 });
             const line = new THREE.Line(g, mat); if (!s.real) line.computeLineDistances(); line.visible = false; world.add(line);
             const rs = []; for (let i = 0; i < s.pts.length; i += 3) rs.push(Math.hypot(s.pts[i], s.pts[i + 1], s.pts[i + 2])); rs.sort((a, b) => a - b);
-            return { ...s, line, n: s.pts.length / 3, rmax: rs[rs.length - 1], r80: rs[Math.floor(rs.length * 0.8)] };   // r80: kamera çerçevesi
+            let im = 0; for (let i = 0, best = Infinity; i < s.pts.length; i += 3) { const r = Math.hypot(s.pts[i], s.pts[i + 1], s.pts[i + 2]); if (r < best) { best = r; im = i / 3; } }
+            const rA = Math.hypot(s.pts[0], s.pts[1], s.pts[2]), n3 = s.pts.length - 3, rB = Math.hypot(s.pts[n3], s.pts[n3 + 1], s.pts[n3 + 2]), rmax = rs[rs.length - 1];
+            const open = s.kind !== 'science' && (rB < 1.1 || (rA > 0.6 * rmax && rB > 0.6 * rmax));   // açık yol: iniş ya da geçip giden
+            return { ...s, line, n: s.pts.length / 3, rmax, r80: rs[Math.floor(rs.length * 0.8)], tMin: s.ts[im], open };   // r80: kamera çerçevesi; tMin: en yakın an
           }).filter((s) => s.n > 1);
           return { t, segs, arrive: Date.parse(t.arrive || (segs[0] ? segs[0].ts[0] : 0)) || 0 };
         }).filter((o) => o.segs.length);
@@ -141,6 +159,9 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
             tmp.set(s.pts[3 * (i - 1)] + u * (s.pts[3 * i] - s.pts[3 * (i - 1)]), s.pts[3 * (i - 1) + 1] + u * (s.pts[3 * i + 1] - s.pts[3 * (i - 1) + 1]), s.pts[3 * (i - 1) + 2] + u * (s.pts[3 * i + 2] - s.pts[3 * (i - 1) + 2]));
             craftDot.position.copy(tmp).applyMatrix4(world.matrixWorld); craftDot.visible = true;
             for (const x of moonObjs) x.ball.position.set(...moonPos(x.m, cur.tNow));
+            const sd = s.ts[s.ts.length - 1] - s.ts[0], fast = body.rot && body.rot.wd != null && (Math.abs(body.rot.wd) * (sd / DAYMS)) / 360 / (cur.p.b - cur.p.a) * spd > 0.3;
+            const W = spinAt(body.rot, fast ? s.tMin : cur.tNow); if (W != null) globe.rotation.y = W * D2R;
+            const sv = sunAt(body.sun, cur.tNow); if (sv) sun.position.set(...toV(sv[0] * 10, sv[1] * 10, sv[2] * 10));
             const name = mode === 'all' && !soloId ? cur.p.o.t.name : '', seg = cur.p.s.kind === 'science' ? 'science' : cur.p.s.real ? 'arrive' : 'schem';
             const nowMs = performance.now(); if (nowMs - hudAt > 120) { hudAt = nowMs; setHud((h) => { const date = fmtDate(lang, cur.tNow); return h.date === date && h.name === name && h.seg === seg ? h : { date, name, seg }; }); }   // üst yazı en çok saniyede ~8 kez
           } else craftDot.visible = false;
@@ -148,6 +169,13 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         };
         // kamera: sürükleyerek döndür, tekerlek/kıstırma ile yaklaş; boşta yavaşça döner; kilitliyken araca bakar
         let yaw = 0.6, pitch = 0.42, dist = span * 1.6, drag = null, idle = 2, pinch = null, auto = true;   // auto: kamera oynayan yolu çerçeveler (kullanıcı yaklaşınca kapanır)
+        // tek araçta ilk bakış: yolun yanından (yaklaşma doğrultusuna dik) ve Güneş'in aydınlattığı taraftan; dümdüz yaklaşan yol nokta gibi görünmesin
+        if (mode === 'craft') {
+          const s0 = objs[0].segs[0], p0 = new THREE.Vector3(s0.pts[0], s0.pts[1], s0.pts[2]), up = new THREE.Vector3(0, 1, 0);
+          const side = new THREE.Vector3().crossVectors(p0, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
+          const sv = sunAt(body.sun, s0.ts[0]); if (sv) { const sd = new THREE.Vector3(...toV(sv[0], sv[1], sv[2])); if (side.dot(sd) < 0) side.negate(); side.addScaledVector(sd, 0.7).normalize(); }
+          yaw = Math.atan2(side.x, side.z); pitch = Math.max(0.15, Math.min(0.6, Math.asin(Math.max(-1, Math.min(1, side.y))) + 0.25));
+        }
         const target = new THREE.Vector3();
         const size = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; };
         const down = (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; el.setPointerCapture?.(e.pointerId); idle = 0; };
@@ -168,7 +196,8 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           if (!drag && !reduce && idle > 2.5) { yaw += dt * 0.05; dirty = true; }
           if (!dirty) return; dirty = play;
           const cur = apply();
-          if (auto && cur) { const want = Math.max(2.4, Math.min(span * 2.2, cur.p.s.r80 * 1.5)); dist += (want - dist) * Math.min(1, dt * 1.6); dirty = true; }
+          // kamera çerçevesi: yaklaşma/geçiş/iniş yollarında aracın uzaklığına göre (araç yaklaştıkça kamera da yaklaşır); yörüngelerde yolun çoğunu kapsar
+          if (auto && cur) { const S_ = cur.p.s, want = Math.max(2.4, Math.min(span * 2.4, S_.open ? craftDot.position.length() * 2.3 : S_.r80 * 1.5)); dist += (want - dist) * Math.min(1, dt * (S_.open ? 2.5 : 1.6)); dirty = true; }
           const want = fol && craftDot.visible ? craftDot.position : new THREE.Vector3(); target.lerp(want, fol ? 0.08 : 0.05);
           const d = fol && craftDot.visible ? Math.min(dist, Math.max(1.6, craftDot.position.length() * 0.9)) : dist;
           cam.position.set(target.x + d * Math.cos(pitch) * Math.sin(yaw), target.y + d * Math.sin(pitch), target.z + d * Math.cos(pitch) * Math.cos(yaw));

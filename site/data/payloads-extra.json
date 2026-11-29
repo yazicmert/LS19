@@ -1,0 +1,57 @@
+{
+ "_not": "NASA NSSDCA'da alet kaydı olmayan görevlerin bilimsel yükleri, ajansların kendi görev sayfalarından elle derlendi (2026-11-29). Anahtar: data/craft.json kimliği. Her listenin kaynağı src'de; sayfada bağlantı olarak gösterilir. NSSDCA'da kayıt varsa o öncelikli.",
+ "items": {
+  "2003-022": { "src": ["https://www.esa.int/Science_Exploration/Space_Science/Mars_Express/Mars_Express_instruments"], "x": [
+   "HRSC — High Resolution Stereo Camera", "OMEGA — Visible and Infrared Mineralogical Mapping Spectrometer", "MARSIS — Sub-surface Sounding Radar Altimeter",
+   "PFS — Planetary Fourier Spectrometer", "SPICAM — Ultraviolet and Infrared Atmospheric Spectrometer", "ASPERA — Energetic Neutral Atoms Analyser",
+   "MaRS — Mars Radio Science Experiment", "VMC — Visual Monitoring Camera"] },
+  "2016-017": { "src": ["https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Exploration/ExoMars/Trace_Gas_Orbiter_instruments"], "x": [
+   "NOMAD — Nadir and Occultation for MArs Discovery", "ACS — Atmospheric Chemistry Suite", "CaSSIS — Colour and Stereo Surface Imaging System",
+   "FREND — Fine Resolution Epithermal Neutron Detector"] },
+  "2005-045": { "src": ["https://www.esa.int/Science_Exploration/Space_Science/Venus_Express/Orbiter_instruments"], "x": [
+   "ASPERA — Analyser of Space Plasma and Energetic Atoms", "MAG — Venus Express Magnetometer", "PFS — Planetary Fourier Spectrometer",
+   "SPICAV/SOIR — Ultraviolet and Infrared Atmospheric Spectrometer", "VeRa — Venus Radio Science Experiment",
+   "VIRTIS — Visible and Infrared Thermal Imaging Spectrometer", "VMC — Venus Monitoring Camera"] },
+  "2018-080": { "src": ["https://www.esa.int/Science_Exploration/Space_Science/BepiColombo/Mercury_Planetary_Orbiter"], "x": [
+   "BELA — BepiColombo Laser Altimeter", "ISA — Italian Spring Accelerometer", "MPO-MAG — Magnetometer",
+   "MERTIS — Mercury Radiometer and Thermal Infrared Spectrometer", "MGNS — Mercury Gamma-ray and Neutron Spectrometer",
+   "MIXS — Mercury Imaging X-ray Spectrometer", "MORE — Mercury Orbiter Radio-science Experiment",
+   "PHEBUS — Probing of Hermean Exosphere by Ultraviolet Spectroscopy", "SERENA — Search for Exospheric Refilling and Emitted Natural Abundances",
+   "SIMBIO-SYS — Spectrometers and Imagers for MPO BepiColombo Integrated Observatory System", "SIXS — Solar Intensity X-ray and particle Spectrometer"] },
+  "2003-043": { "src": ["https://www.esa.int/Science_Exploration/Space_Science/SMART-1/What_do_all_the_instruments_do"], "x": [
+   "AMIE — Advanced Moon micro-Imager Experiment", "D-CIXS — Demonstration of a Compact Imaging X-ray Spectrometer", "SIR — SMART-1 Infrared Spectrometer",
+   "XSM — X-ray Solar Monitor", "SPEDE — Spacecraft Potential, Electron and Dust Experiment", "KaTE — Ka-band TT&C Experiment",
+   "RSIS — Radio Science Investigation with SMART-1"] },
+  "2004-006": { "src": ["https://www.esa.int/articles/about-us/directorates/science/rosetta/rosetta-factsheet"], "x": [
+   "ALICE — Ultraviolet Imaging Spectrometer", "CONSERT — Comet Nucleus Sounding Experiment by Radiowave Transmission",
+   "COSIMA — Cometary Secondary Ion Mass Analyser", "GIADA — Grain Impact Analyser and Dust Accumulator", "MIDAS — Micro-Imaging Dust Analysis System",
+   "MIRO — Microwave Instrument for the Rosetta Orbiter", "OSIRIS — Optical, Spectroscopic and Infrared Remote Imaging System",
+   "ROSINA — Rosetta Orbiter Spectrometer for Ion and Neutral Analysis", "RPC — Rosetta Plasma Consortium", "RSI — Radio Science Investigation",
+   "VIRTIS — Visible and Infrared Thermal Imaging Spectrometer"] },
+  "2020-010": { "src": ["https://www.esa.int/media/solar-orbiter-s-instruments"], "x": [
+   "EUI — Extreme Ultraviolet Imager", "Metis — Coronagraph", "PHI — Polarimetric and Helioseismic Imager", "SoloHI — Heliospheric Imager",
+   "SPICE — Spectral Imaging of the Coronal Environment", "STIX — X-ray Spectrometer/Telescope", "EPD — Energetic Particle Detector",
+   "MAG — Magnetometer", "RPW — Radio and Plasma Waves", "SWA — Solar Wind Plasma Analyser"] },
+  "2013-063": { "src": ["https://www.nasa.gov/wp-content/uploads/2015/03/maven_presskit_final2.pdf"], "x": [
+   "IUVS — Imaging Ultraviolet Spectrograph", "NGIMS — Neutral Gas and Ion Mass Spectrometer", "STATIC — Suprathermal and Thermal Ion Composition",
+   "SEP — Solar Energetic Particle", "SWEA — Solar Wind Electron Analyzer", "SWIA — Solar Wind Ion Analyzer",
+   "LPW — Langmuir Probe and Waves (with EUV monitor)", "MAG — Magnetometer"] },
+  "2020-052": { "src": ["https://science.nasa.gov/mission/mars-2020-perseverance/science-instruments/"], "x": [
+   "Mastcam-Z — Mast Camera Zoom", "SuperCam — laser, camera and spectrometers", "PIXL — Planetary Instrument for X-ray Lithochemistry",
+   "SHERLOC — Scanning Habitable Environments with Raman & Luminescence for Organics & Chemicals",
+   "MOXIE — Mars Oxygen In-Situ Resource Utilization Experiment", "MEDA — Mars Environmental Dynamics Analyzer",
+   "RIMFAX — Radar Imager for Mars' Subsurface Experiment"] },
+  "2018-042": { "src": ["https://science.nasa.gov/mission/insight/science-instruments/"], "x": [
+   "SEIS — Seismic Experiment for Interior Structure", "HP3 — Heat Flow and Physical Properties Package", "RISE — Rotation and Interior Structure Experiment"] },
+  "2018-065": { "src": ["https://science.nasa.gov/mission/parker-solar-probe/parker-solar-probe-instruments/"], "x": [
+   "FIELDS — electric and magnetic fields, radio waves", "ISʘIS — Integrated Science Investigation of the Sun",
+   "SWEAP — Solar Wind Electrons, Alphas, and Protons", "WISPR — Wide-field Imager for Solar Probe"] },
+  "2013-047": { "src": ["https://science.nasa.gov/mission/ladee/in-depth/"], "x": [
+   "UVS — Ultraviolet/Visible Spectrometer", "NMS — Neutral Mass Spectrometer", "LDEX — Lunar Dust Experiment",
+   "LLCD — Lunar Laser Communication Demonstration"] },
+  "2011-046": { "src": ["https://science.nasa.gov/mission/grail/"], "x": [
+   "LGRS — Lunar Gravity Ranging System", "RSB — Radio Science Beacon", "MoonKAM — education cameras"] },
+  "2007-043": { "src": ["https://science.nasa.gov/mission/dawn/technology/science-payload/"], "x": [
+   "FC — Framing Camera", "VIR — Visible and Infrared Spectrometer", "GRaND — Gamma Ray and Neutron Detector"] }
+ }
+}

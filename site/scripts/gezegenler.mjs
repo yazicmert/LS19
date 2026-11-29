@@ -254,6 +254,9 @@ if (want.length && !process.argv.includes('--nssdc-yok')) {
   console.log(`NSSDCA: ${got}/${want.length} yeni kayıt`);
 }
 for (const c of craft) c.instr = c.nssdc.flatMap((id) => (pay.items[id] ? pay.items[id].x.map(([n, pi]) => ({ n, pi, id })) : []));
+// NSSDCA'da alet kaydı olmayanlar: ajansların görev sayfalarından elle derlenen liste (data/payloads-extra.json; kaynağıyla)
+const EXTRA = JSON.parse(fs.readFileSync(path.join(ROOT, 'site/data/payloads-extra.json'), 'utf8')).items;
+for (const c of craft) if (!c.instr.length && EXTRA[c.id]) { c.instr = EXTRA[c.id].x.map((n) => ({ n, pi: null })); c.instrSrc = EXTRA[c.id].src; }
 
 // doğrulama: her cisimde yarıçap, kütle, yörünge; makul aralıklar; görev sayıları
 const errors = [], by = Object.fromEntries(out.map((b) => [b.key, b]));

@@ -107,15 +107,16 @@ export default async function Craft({ params }) {
           <div className="sec__head"><h2 id="py-h" className="sec__title">{C.payT}</h2></div>
           {c.instr.length ? (
             <>
-              <p className="ca__lead">{C.payLead(num(lang, c.instr.length, 0))}</p>
+              <p className="ca__lead">{c.instrSrc ? C.payLeadAgency(num(lang, c.instr.length, 0)) : C.payLead(num(lang, c.instr.length, 0))}</p>
               <div className="tbl" role="region" aria-labelledby="py-h" tabIndex={0}>
                 <table className="tbl--text">
-                  <thead><tr><th scope="col">{C.payCols.n}</th><th scope="col">{C.payCols.pi}</th></tr></thead>
-                  <tbody>{c.instr.map((x, k) => <tr key={k}><th scope="row">{x.n}</th><td>{x.pi || '—'}</td></tr>)}</tbody>
+                  <thead><tr><th scope="col">{C.payCols.n}</th>{c.instr.some((x) => x.pi) ? <th scope="col">{C.payCols.pi}</th> : null}</tr></thead>
+                  <tbody>{c.instr.map((x, k) => <tr key={k}><th scope="row">{x.n}</th>{c.instr.some((y) => y.pi) ? <td>{x.pi || '—'}</td> : null}</tr>)}</tbody>
                 </table>
               </div>
             </>
           ) : <p className="ca__lead">{C.payNone}</p>}
+          {c.instrSrc ? <p className="note">{C.paySrc} {c.instrSrc.map((u) => <a key={u} className="lnk" href={u} rel="noopener noreferrer">{new URL(u).hostname.replace(/^www\./, '')}</a>)}</p> : null}
           {c.nssdc.length ? <p className="note">{c.nssdc.map((x) => <a key={x} className="lnk" href={`https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=${x}`} rel="noopener noreferrer">{C.payLink(x)}</a>).reduce((acc, x) => (acc.length ? [...acc, ' · ', x] : [x]), [])}</p> : null}
         </section>
 
