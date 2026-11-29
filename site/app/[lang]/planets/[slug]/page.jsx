@@ -9,6 +9,8 @@ import PlanetGlobe from '@/components/PlanetGlobe';
 import MissionTable from '@/components/MissionTable';
 import MoonSection from '@/components/MoonSection';
 import TrajectoryScene from '@/components/TrajectoryScene';
+import { withViz } from '@/components/viz';
+import { planetViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, sig, date } from '@/lib/i18n';
@@ -47,6 +49,7 @@ export default async function Planet({ params }) {
     ['P', R.per, isMoon ? num(lang, D.perD, 2) : sig(lang, Ph.perY, 6), isMoon ? P.days : P.years, null, !isMoon ? `${num(lang, D.perD, 0)} ${P.days}` : null],
     D.q != null ? ['', R.qQ, `${sig(lang, D.q, 4)} / ${sig(lang, D.Q, 4)}`, 'au'] : null,
   ];
+  const vz = planetViz(lang, b, slug);   // değişken şemaları (etikete göre)
   return (
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/${slug}`} />
@@ -58,8 +61,8 @@ export default async function Planet({ params }) {
         </header>
         <div className="rec__grid">
           <div className="rec__data">
-            <ElementBlock caption={P.physT} rows={phys} />
-            <ElementBlock caption={P.orbitT} rows={orbit} />
+            <ElementBlock caption={P.physT} rows={withViz(phys, vz)} />
+            <ElementBlock caption={P.orbitT} rows={withViz(orbit, vz)} />
             <p className="el__note">{P.derivedNote}</p>
           </div>
           <div className="rec__model">

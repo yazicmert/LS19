@@ -13,6 +13,8 @@ import { ROCKETS, RK_UPDATED, rocketBySlug } from '@/lib/rockets';
 import { stageList } from '@/lib/rocket-detail';
 import detail from '@/data/rocket-detail.json';
 import { ArrowOut } from '@/components/Icon';
+import { withViz } from '@/components/viz';
+import { rocketViz, rateViz } from '@/components/vizRows';
 
 export const dynamicParams = false;
 export function generateStaticParams() { return LANGS.flatMap((lang) => ROCKETS.map((v) => ({ lang, slug: v.slug }))); }
@@ -44,6 +46,8 @@ export default async function Rocket({ params }) {
     ['', R.r.first, St.first, null],
     ['', R.r.last, St.last, null],
   ];
+  // değişken şemaları (etikete göre): ölçüler ve başarı oranı
+  const vz = { ...rocketViz(lang, { length: S.length, diameter: S.diameter, massT: S.launchMass, thrust: S.thrust, leo: S.leo, gto: S.gto }, R.d), [R.r.rate]: rateViz(lang, St.success, St.total) };
   const years = []; for (const l of [...v.launches].reverse()) { const y = l.date.slice(0, 4); if (!years.length || years[years.length - 1][0] !== y) years.push([y, []]); years[years.length - 1][1].push(l); }
   const H = R.hcols;
   return (
@@ -56,7 +60,7 @@ export default async function Rocket({ params }) {
           <p className="rec__des">{v.manufacturer.length ? <span>{v.manufacturer.join(' / ')}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>
         </header>
         <RocketExplorer lang={lang} name={v.name} spec={S} stages={stages} updated={RK_UPDATED} retrieved={detail.retrieved}
-          dims={<ElementBlock caption={R.dims} rows={dims} />} record={<ElementBlock caption={R.record} rows={record} />} />
+          dims={<ElementBlock caption={R.dims} rows={withViz(dims, vz)} />} record={<ElementBlock caption={R.record} rows={withViz(record, vz)} />} />
         <section className="rec__sec" aria-labelledby="hist-h">
           <div className="sec__head"><h2 id="hist-h" className="sec__title">{R.hist}</h2></div>
           <p className="ca__lead">{R.histLead(St.total, St.first ? St.first.slice(0, 4) : '')}</p>

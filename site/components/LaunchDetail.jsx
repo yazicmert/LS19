@@ -9,6 +9,8 @@ import { ArrowOut, ArrowRight, Play } from './Icon';
 import { t, num, date, dateTime, netLabel, ll2tr } from '@/lib/i18n';
 import { countable } from '@/lib/launches';
 import { minInclination } from '@/lib/launch-detail';
+import { withViz } from './viz';
+import { rocketViz, minIncViz } from './vizRows';
 
 const pad2 = (n) => String(n).padStart(2, '0');
 // süre: "47 g 5 sa", "38 dk"
@@ -223,7 +225,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
       <Sec id="lcd-orb" title={L.sec.orbit}>
         <div className="lcd__cols">
           <div>
-            <ElementBlock rows={orbitRows} />
+            <ElementBlock rows={withViz(orbitRows, { [F.minInc]: minInc != null ? minIncViz(lang, p.lat) : null })} />
             <Src>{L.src.line} Launch Library 2{minInc != null ? ` · ${F.minInc}: ${L.infer.flag}` : ''}</Src>
           </div>
           {infer.length ? (
@@ -267,7 +269,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
 
       <Sec id="lcd-veh" title={L.sec.vehicle}>
         <div className="lcd__cols">
-          <div><ElementBlock rows={vehRows} /></div>
+          <div><ElementBlock rows={withViz(vehRows, rocketViz(lang, { length: v.length, diameter: v.diameter, massT: v.launchMass, thrust: v.thrust, leo: v.leo, sso: v.sso, gto: v.gto }, { length: F.length, diameter: F.diameter, mass: F.mass, thrust: F.thrust, leo: F.leo, sso: F.sso, gto: F.gto }))} /></div>
           <div><ElementBlock caption={T.rk.record} rows={recRows} />{rocket ? <p className="lcd__alinks"><Link className="lnk" href={`/${lang}/rockets/${rocket.slug}`}>{L.links.rocket(rocket.name)}<ArrowRight size={12} /></Link></p> : null}</div>
         </div>
         {v.description ? <details className="lcd__more"><summary>{L.descLabel}</summary><p lang={en}>{v.description}</p></details> : null}

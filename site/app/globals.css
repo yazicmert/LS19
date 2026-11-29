@@ -804,7 +804,7 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .pl__by { font-size: 13px; min-width: 18ch; max-width: 34ch; }
 .crm__pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .crw { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 1px; background: var(--hair); border: 1px solid var(--hair); }
-.crw__i { background: var(--paper); padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.crw__i { position: relative; background: var(--paper); padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
 .crw__i p { margin: 0; }
 .crw__n { font-weight: 800; font-size: 20px; font-variation-settings: 'wdth' 80; line-height: 1.1; }
 .crw__f { font-size: 12.5px; color: var(--ink-2); }
