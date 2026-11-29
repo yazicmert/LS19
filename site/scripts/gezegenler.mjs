@@ -257,6 +257,16 @@ async function nssdc(id) {                                             // { name
   const sc = await get_(`${base}/display.action?id=${id}`).catch(() => '');
   return { name: plain((/<h1>([\s\S]*?)<\/h1>/.exec(sc) || [])[1] || '').trim() || null, x };
 }
+// görevin ülkeleri: bütün yük parçalarının (lprcat P…) ve iniş kayıtlarının (landercat) GCAT State'i, ana aracınki önce
+// (Cassini: ABD + ESA, Huygens; Hayabusa 2: Japonya + Almanya, MASCOT). Ülke adı ve süzgeç: lib/country.js
+const stClean = (v) => { const s = String(v ?? '').replace(/[?*\s]/g, ''); return s && s !== '-' ? s : null; };
+function missionState(tags, mainName) {
+  const T = new Set(tags), list = [];
+  for (const r of lpr) if (T.has(pieceBase(r.Piece)) && /^P/.test(String(r.Type || '').trim()) && !GONE.test(r.Name || '')) list.push([String(txt(r.Name) || '').replace(/^AMS /, ''), stClean(r.State)]);
+  for (const l of land) if (T.has(pieceBase(l.Piece)) && !/^(C|R)$/.test(txt(l.LType) || '')) list.push([txt(l.Name), stClean(l.State)]);
+  const main = list.filter(([n]) => n === mainName || ALIAS_NAME[n] === mainName);
+  return [...new Set([...main, ...list].map(([, x]) => x).filter(Boolean))];
+}
 const craft = [];
 for (const [, { m, at }] of allMissions) {
   const tags = new Set(m.tags), rows = lpr.filter((r) => tags.has(pieceBase(r.Piece)) && !GONE.test(r.Name || ''));
@@ -275,8 +285,13 @@ for (const [, { m, at }] of allMissions) {
     type: txt(l.LType), status: txt(l.Status), landed: iso(l.LandDate), off: iso(l.OffDate), dur: +l.Dur || null, site: txt(l.LSite), lat: num(l.Lat), lon: num(l.Lon) }));
   // NSSDCA: ana araç ve kendi parça kimliği olan iniş aracı/sonda/gezici
   const ids = [...new Set([nssdcId(main && main.piece, m.tag), ...landings.filter((l) => /^(L|LA|LP|P|RO|LR|AX)$/.test(l.type || '')).map((l) => nssdcId(([...parts.values()].find((p) => p.name === l.name) || {}).piece, null))].filter(Boolean))];
-  craft.push({ id: slugOf(m.tag), tags: m.tags, name: m.name, owner: m.owner, launch: m.launch, at, main: main ? main.name : m.name, parts: [...parts.values()], events, landings, nssdc: ids });
+  craft.push({ id: slugOf(m.tag), tags: m.tags, name: m.name, owner: m.owner, state: missionState(m.tags, main ? main.name : m.name), launch: m.launch, at, main: main ? main.name : m.name, parts: [...parts.values()], events, landings, nssdc: ids });
 }
+// gezegen/uydu/küçük cisim sayfalarındaki görev satırlarına aynı ülkeler (sahibinin ardına)
+const stateById = new Map(craft.map((c) => [c.id, c.state]));
+const withState = (ms) => ms.map((m) => Object.fromEntries(Object.entries(m).flatMap(([k, v]) => (k === 'state' ? [] : k === 'owner' ? [[k, v], ['state', stateById.get(slugOf(m.tags[0])) || []]] : [[k, v]]))));
+for (const b of out) { b.missions = withState(b.missions); for (const mo of b.moonList || []) if (mo.missions) mo.missions = withState(mo.missions); }
+for (const sb of small) sb.missions = withState(sb.missions);
 // NSSDCA önbelleği: yalnız eksik kimlikler sorgulanır (katalog nadiren değişir); --nssdc-yok: ağa çıkılmaz
 const want = [...new Set(craft.flatMap((c) => c.nssdc))].filter((id) => !pay.items[id]);
 if (want.length && !process.argv.includes('--nssdc-yok')) {

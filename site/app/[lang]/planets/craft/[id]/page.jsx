@@ -15,7 +15,8 @@ import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, date } from '@/lib/i18n';
 import { moonBySlug } from '@/lib/planets';
-import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, modelsOf, sizeOf, PLACE_RE } from '@/lib/craft';
+import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf, PLACE_RE } from '@/lib/craft';
+import CountryLinks from '@/components/CountryLinks';
 import { SB_RE, smallBySlug, smallName } from '@/lib/smallbodies';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
@@ -46,7 +47,7 @@ const tjStrings = (T) => ({ aria: T.aria, loading: T.loading, error: T.error, pl
 
 export default async function Craft({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) notFound();
-  const L = t(lang), C = L.cr, P = L.pl, R = C.rows, main = c.parts.find((p) => p.name === c.main) || c.parts[0] || {};
+  const L = t(lang), C = L.cr, P = L.pl, R = C.rows, main = c.parts.find((p) => p.name === c.main) || c.parts[0] || {}, cc = craftCountries(c);
   const spec = [
     main.mass ? ['m', R.mass, num(lang, main.mass, 0), 'kg'] : null,
     main.dry && main.dry !== main.mass ? ['', R.dry, num(lang, main.dry, 0), 'kg'] : null,
@@ -58,6 +59,7 @@ export default async function Craft({ params }) {
     main.mfr && main.mfr.length ? ['', R.mfr, main.mfr.join(', '), null] : null,
     main.motor ? ['', R.motor, main.motor, null] : null,
     ['', R.owner, c.owner.join(', '), null],
+    cc.length ? ['i:globe', L.cc.label, <CountryLinks lang={lang} keys={cc} what="cr" sep=", " />, null, 'text'] : null,   // ülke: parçaların GCAT devletleri, ana aracınki önce
     ['', R.launch, c.launch || '—', null],
   ];
   const size = sizeOf(main), models = modelsOf(c).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${c.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: !x.part && size ? `${num(lang, size, 1)} m` : '' }));
@@ -71,11 +73,11 @@ export default async function Craft({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/craft/${id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{C.back}</Link></nav>
+        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{C.back}</Link> · <Link href={`/${lang}/planets/craft`}>{L.cc.title}</Link></nav>
         <header className="rec__head">
           <p className="rec__kicker">{C.kicker}</p>
           <h1 className="rec__title">{c.name}</h1>
-          <p className="rec__des"><span>{c.owner.join(', ')}</span><span className="mono">{C.launched(c.launch || '—')}</span></p>
+          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="cr" sep=", " /></span> : null}<span>{c.owner.join(', ')}</span><span className="mono">{C.launched(c.launch || '—')}</span></p>
         </header>
         <div className="rec__grid">
           <div className="rec__data">

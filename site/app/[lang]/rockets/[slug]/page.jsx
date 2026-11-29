@@ -9,7 +9,8 @@ import RocketExplorer from '@/components/RocketExplorer';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num } from '@/lib/i18n';
-import { ROCKETS, RK_UPDATED, rocketBySlug } from '@/lib/rockets';
+import { ROCKETS, RK_UPDATED, rocketBySlug, rocketCountries } from '@/lib/rockets';
+import CountryLinks from '@/components/CountryLinks';
 import { stageList } from '@/lib/rocket-detail';
 import detail from '@/data/rocket-detail.json';
 import { ArrowOut } from '@/components/Icon';
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }) {
 
 export default async function Rocket({ params }) {
   const { lang, slug } = await params, v = rocketBySlug(slug); if (!v) notFound();
-  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym;
+  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym, cc = rocketCountries(v);
   // ilk sütun simgedir (ikon yeri boş kalmasın): L boy, D çap, m kütle, F itki, LEO/GTO yük, aile ve çizilen tür kısaltmayla
   const dims = [
     [Y.length, R.d.length, num(lang, S.length, 1), R.m],
@@ -37,6 +38,7 @@ export default async function Rocket({ params }) {
     S.gto ? [Y.gto, R.d.gto, num(lang, S.gto, 0), R.kg] : null,
     v.family ? [Y.family, R.family, v.family, null] : null,
     v.variant ? [Y.variant, R.variant, v.variant, null] : null,
+    cc.length ? ['i:globe', L.cc.label, <CountryLinks lang={lang} keys={cc} what="rk" />, null, 'text'] : null,   // ülke: üreticinin devleti (Ariane, Vega: ayrıca ESA)
   ];
   const stages = stageList(v, detail);
   const record = [
@@ -58,7 +60,7 @@ export default async function Rocket({ params }) {
         <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/rockets`}>{R.back(ROCKETS.length)}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{v.name}</h1>
-          <p className="rec__des">{v.manufacturer.length ? <span>{v.manufacturer.join(' / ')}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>
+          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="rk" /></span> : null}{v.manufacturer.length ? <span>{v.manufacturer.join(' / ')}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>
         </header>
         <RocketExplorer lang={lang} name={v.name} spec={S} stages={stages} updated={RK_UPDATED} retrieved={detail.retrieved}
           dims={<ElementBlock caption={R.dims} rows={withViz(dims, vz)} />} record={<ElementBlock caption={R.record} rows={withViz(record, vz)} />} />

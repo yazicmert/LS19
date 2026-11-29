@@ -19,6 +19,7 @@ export default async function Rockets({ params }) {
         <h1 className="page__title">{R.title}</h1>
         <p className="page__lead">{R.lead}</p>
         <RocketBrowser lang={lang} rows={ROCKETS.map(rocketRecord)} />
+        <p className="note">{t(lang).cc.rkNote}</p>
         <p className="note">{R.src(RK_UPDATED)}</p>
       </main>
       <Footer lang={lang} />

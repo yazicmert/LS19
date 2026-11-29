@@ -670,5 +670,62 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /META\[slug\]\.partial \? <p className="note">\{P\.partial\}/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
     && /backgroundPosition: ballPos\(b\.slug\)/.test(IX) && /stripX\(b\.slug\)\.map/.test(IX) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
 }
+// 5p) ülke bilgisi ve ülke süzgeci (kullanıcı: "tüm roket, misyonlara ve uydulara ülke bilgisi de eklesin, ülkelerin uydularını, roketlerini
+//     ya da misyonlarını görebilelim"): GCAT devlet kodları → lib/country.js anahtarı (ISO; SU ve I-ESA gibi kuruluşlar kendi kodlarıyla),
+//     uydu (satcat State), roket (üreticinin orgs StateCode'u; Ariane ve Vega ayrıca ESA), gezegen görevi (parçaların lprcat/landercat State'i)
+{
+  const Co = await import('../../site/lib/country.js'), SBc = await import('../../site/lib/satstats-build.js');
+  const SiteL = rd('../../site/lib/sites.js'), CRJ = JSON.parse(rd('../../site/data/craft.json')).craft, PLJ = JSON.parse(rd('../../site/data/planets.json'));
+  const RKJ = JSON.parse(rd('../../site/data/rockets.json')).vehicles, ccOf = (c) => Co.ccKeys(c.state);
+  check('ülke: GCAT kodu → ortak anahtar (J → JP, UK → GB, F → FR, "US?" → US, SU ve I-ESA olduğu gibi); adlar iki dilde, çok uluslu kuruluşlar grup adıyla',
+    Co.ccKey('J') === 'JP' && Co.ccKey('UK') === 'GB' && Co.ccKey('F') === 'FR' && Co.ccKey('US?') === 'US' && Co.ccKey('SU') === 'SU' && Co.ccKey('I-ESA') === 'I-ESA' && Co.ccKey('-') === null && Co.ccKey('') === null
+    && Co.countryLabel('en', 'JP') === 'Japan' && Co.countryLabel('tr', 'JP') === 'Japonya' && Co.countryLabel('tr', 'SU') === 'Sovyetler Birliği' && Co.countryLabel('en', 'I-ESA') === 'Europe (ESA)'
+    && Co.countryLabel('tr', 'I-ESA') === 'Avrupa (ESA)' && Co.countryLabel('tr', 'I-EUM') === 'Avrupa (EUMETSAT)' && Co.countryLabel('tr', 'TR') === 'Türkiye'
+    && Co.validCc('JP') && Co.validCc('I-ESA') && !Co.validCc('<x>') && !Co.validCc('jp') && !Co.validCc('A'.repeat(12))
+    && /import \{ countryName \} from '\.\/country\.js'/.test(SiteL) && !/Intl\.DisplayNames/.test(SiteL) && SBc.countryLabels('J').en === 'Japan' && SBc.countryLabels('SU').tr === 'Sovyetler Birliği' && SBc.countryLabels('I-ESA').en === 'Europe (ESA)');
+  const rk = (n) => Co.rocketCountries(RKJ.find((v) => v.name === n));
+  check('roket ülkesi: her roketin GCAT üretici devleti var; Falcon 9 ABD, Chang Zheng Çin, H3 Japonya, PSLV Hindistan, Soyuz-2 Rusya; Ariane Avrupa (ESA) + Fransa, Vega Avrupa (ESA) + İtalya',
+    RKJ.length > 60 && RKJ.every((v) => Array.isArray(v.state) && v.state.length && Co.rocketCountries(v).length) && rk('Falcon 9').join() === 'US'
+    && RKJ.filter((v) => /^Chang Zheng/.test(v.name)).every((v) => Co.rocketCountries(v).join() === 'CN') && rk('H3-22S').join() === 'JP' && rk('PSLV').join() === 'IN' && rk('Soyuz-2-1A').join() === 'RU'
+    && rk('Ariane 62').join() === 'I-ESA,FR' && rk('Vega C').join() === 'I-ESA,IT' && /cc: rocketCountries\(v\)/.test(rd('../../site/lib/rockets.js'))
+    && /makerState\(row\.LV_Manufacturer\)/.test(rd('../../site/scripts/roketler.mjs')) && /üretici ülkesi yok/.test(rd('../../site/scripts/roketler.mjs')));
+  const cr = (n) => ccOf(CRJ.find((c) => c.name === n));
+  check('görev ülkesi: her aracın parçalarından ülkesi var (ana aracınki önce); Rosetta Avrupa (ESA), Hayabusa 2 Japonya (+ Almanya, MASCOT), Chandrayaan Hindistan, Cassini ABD + ESA, Luna-1 Sovyetler Birliği',
+    CRJ.length > 200 && CRJ.every((c) => ccOf(c).length) && cr('Rosetta').join() === 'I-ESA' && cr('Hayabusa 2')[0] === 'JP' && cr('Hayabusa 2').includes('DE')
+    && CRJ.filter((c) => /^Chandrayaan/.test(c.name)).length >= 2 && CRJ.filter((c) => /^Chandrayaan/.test(c.name)).every((c) => ccOf(c)[0] === 'IN') && cr('Cassini').join() === 'US,I-ESA' && cr('Luna-1').join() === 'SU'
+    && /missionState\(m\.tags, main \? main\.name : m\.name\)/.test(rd('../../site/scripts/gezegenler.mjs')));
+  const allM = [...PLJ.bodies.flatMap((b) => [...b.missions, ...(b.moonList || []).flatMap((m) => m.missions || [])]), ...PLJ.small.flatMap((s) => s.missions)];
+  const byId = new Map(CRJ.map((c) => [c.id, c])), cid = (m) => String(m.tags[0]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  check('görev ülkesi: gezegen, uydu ve küçük cisim sayfalarındaki her görev satırında aracınkiyle aynı ülkeler; görev tablosunda ülke sütunu, süzülmüş görev listesine bağlı',
+    allM.length > 200 && allM.every((m) => byId.has(cid(m)) && JSON.stringify(m.state) === JSON.stringify(byId.get(cid(m)).state))
+    && /<td className="txt"><CountryLinks lang=\{lang\} keys=\{ccKeys\(m\.state\)\} what="cr"/.test(rd('../../site/components/MissionTable.jsx')));
+  // uydu kataloğu: ülke anahtarı, adres süzgeci, sayılı seçenekler (yukarıdaki sınama dizini IX)
+  const STc = CATJ.cols.indexOf('State'), qc = (o) => SC.queryCat(IX, SC.parseCatQuery((k) => o[k])), FCc = SC.catFacets(IX);
+  check('uydu ülkesi: kataloğun her uydusunda GCAT devleti; dizinde ülke anahtarı; ?country=US yalnız ABD; geçersiz anahtar yok sayılır; seçenekler sayılı; ülke sütununa göre sıralama sayfanın dilinde',
+    CATJ.sats.every((r) => Co.ccKey(r[STc])) && SO.every((o) => o.gcat && Co.ccKey(o.gcat.state)) && IX.rows.find((r) => r.k === 25544).cc === 'US' && qc({ country: 'US' }).count >= 1 && qc({ country: 'US' }).rows.every((r) => r.cc === 'US')
+    && qc({ country: 'ZZ' }).count === 0 && SC.parseCatQuery((k) => ({ country: '"><x' })[k]).country === '' && SC.parseCatQuery((k) => ({ country: 'I-ESA' })[k]).country === 'I-ESA'
+    && FCc.countries.some(([c, n]) => c === 'US' && n >= 1) && FCc.countries.every(([c, n]) => Co.validCc(c) && n > 0) && SC.parseCatQuery((k) => ({ lang: 'tr' })[k]).lang === 'tr' && SC.CAT_SORTS.state({ ce: 'Japan', ct: 'Japonya' }, 'tr') === 'Japonya');
+  const SCB = rd('../../site/components/SatCatalogBrowser.jsx'), RB = rd('../../site/components/RocketBrowser.jsx'), CB = rd('../../site/components/CraftBrowser.jsx'), Fl = rd('../../site/components/Filters.jsx');
+  const Srch = await import('../../site/lib/search.js');
+  check('ülke süzgeci adresten okunur ve adrese yazılır (?country=JP): uydu, roket ve görev listelerinde ortak durum (useListState); eski ?state=J bağlantısı ülkeye çevrilir',
+    /readParams\(window\.location\.search, defaults\)/.test(Fl) && /replaceState/.test(Fl) && Srch.readParams('?country=JP&world=mars', { q: '', country: '', world: '' }).country === 'JP' && Srch.writeParams({ q: '', country: 'I-ESA' }, { q: '', country: '' }) === '?country=I-ESA'
+    && [SCB, RB, CB].every((x) => /const DEF = \{[^}]*country: ''/.test(x) && /useListState\(DEF\)/.test(x) && /<FSelect label=\{[^}]+\} value=\{st\.country\}/.test(x))
+    && /'country', 'state'/.test(SCB) && /set\('country', ccKey\(st\.state\)\)/.test(SCB) && /v\.cc\.includes\(st\.country\)/.test(RB) && /c\.cc\.includes\(st\.country\)/.test(CB) && /c\.w\.includes\(st\.world\)/.test(CB)
+    && [SCB, RB, CB].every((x) => /countryLabel\(lang, /.test(x)) && /countryCounts\(lang, rows\.map/.test(RB) && /countryCounts\(lang, rows\.map/.test(CB));
+  const cc3 = Co.countryCounts('tr', [['US'], ['US', 'I-ESA'], ['JP']]);
+  check('ülke seçenekleri: [anahtar, ad, sayı], çoktan aza; ortak görev her ülkesinde sayılır', cc3[0][0] === 'US' && cc3[0][2] === 2 && cc3.some(([k, l, n]) => k === 'I-ESA' && l === 'Avrupa (ESA)' && n === 1) && cc3.length === 3);
+  const CL = rd('../../site/components/CountryLinks.jsx'), CPg = rd('../../site/app/[lang]/planets/craft/page.jsx'), RKp = rd('../../site/app/[lang]/rockets/[slug]/page.jsx'), CRp = rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'), SRw = rd('../../site/components/satRows.jsx');
+  check('ayrıntı sayfaları: ülke satırı simgeli (i:globe) ve başlıkta; ad, o ülkeye süzülmüş listeye bağlı (uydu, roket, görev); bileşen kancasız (sunucu ve istemci)',
+    /\?country=\$\{encodeURIComponent\(k\)\}/.test(CL) && !/use client|useState|useEffect/.test(CL) && /sat: '\/satellites', rk: '\/rockets', cr: '\/planets\/craft'/.test(CL)
+    && [RKp, CRp, SRw].every((x) => /\['i:globe', /.test(x)) && /what="sat"/.test(SRw) && /what="rk"/.test(RKp) && /what="cr"/.test(CRp)
+    && ['satellites/[id]', 'sat/[norad]'].every((p) => /<CountryLinks lang=\{lang\} keys=\{ccKeys\(G\.state\)\} what="sat"/.test(rd(`../../site/app/[lang]/${p}/page.jsx`)))
+    && en.cc.linkT.sat('Japan') === 'All satellites from Japan' && tr.cc.linkT.rk('Japonya') === 'Tüm Japonya roketleri' && tr.cc.linkT.cr('Avrupa (ESA)') === 'Tüm Avrupa (ESA) görevleri');
+  check('görev dizini /planets/craft: bütün araçlar, ülke ve hedef süzgeci, sitemap\'te, gezegenler dizininden ve araç sayfasından bağlı; site araması ülke adını süzülmüş listelere bağlar',
+    /CraftBrowser lang=\{lang\} rows=\{rows\} worlds=\{worlds\}/.test(CPg) && /cc: craftCountries\(c\)/.test(CPg) && /^'use client'/.test(CB) && /'\/planets\/craft', 'monthly'/.test(rd('../../site/app/sitemap.js'))
+    && /planets\/craft`\}>\{L\.cc\.homeLink\}/.test(rd('../../site/app/[lang]/planets/page.jsx')) && /planets\/craft`\}>\{L\.cc\.title\}/.test(CRp)
+    && /cc: countries\(\)/.test(rd('../../site/app/search.json/route.js')) && /CC\.searchWhat\[w\]/.test(rd('../../site/components/SiteSearch.jsx'))
+    && /Huygens/.test(en.cc.note) && /Huygens/.test(tr.cc.note) && /Sovyetler Birliği/.test(tr.cc.note) && /Ariane/.test(tr.cc.rkNote));
+}
+
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

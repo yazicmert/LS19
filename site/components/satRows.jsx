@@ -3,6 +3,8 @@
 import { t, num, sci, dateTime } from '@/lib/i18n';
 import { SatOrbit, Incl, Node, ArgPeri, MeanAnom, Ticks, Scale, Drift, Mass, Dims } from '@/components/viz';
 import { FuelSplit } from '@/components/vizBody';
+import CountryLinks from '@/components/CountryLinks';
+import { ccKeys } from '@/lib/country';
 
 export function satRows(lang, s, name, { extra = false } = {}) {
   const L = t(lang), S = L.sat, A = L.ast, E = s.elements, D = s.derived, G = s.gcat, el = S.el;
@@ -22,7 +24,7 @@ export function satRows(lang, s, name, { extra = false } = {}) {
     ['P', el.period, num(lang, D.period, 2), S.min],
     ['dΩ/dt', el.nodal, num(lang, D.nodal, 4), S.degDay, null, D.sso ? S.sso : null],
   ];
-  const dims = G ? [G.length, G.diameter, G.span] : [];
+  const dims = G ? [G.length, G.diameter, G.span] : [], cc = G ? ccKeys(G.state) : [];
   const body = G ? [
     G.name && G.name !== name ? ['', S.b.catalog, G.name, null, 'text'] : null,
     ['', S.b.owner, G.owner.join(' / ') || null, null, 'text'],
@@ -31,7 +33,7 @@ export function satRows(lang, s, name, { extra = false } = {}) {
     ['', S.b.mass, G.mass != null ? num(lang, G.mass, 0) : null, S.kg],
     G.dryMass != null ? ['', S.b.dry, num(lang, G.dryMass, 0), S.kg] : null,
     dims.some((x) => x != null) ? ['', S.b.dims, dims.map((x) => (x == null ? '–' : num(lang, x, 1))).join(' × '), S.meter] : null,
-    ['', S.b.state, G.state, null],
+    ['i:globe', S.b.state, cc.length ? <CountryLinks lang={lang} keys={cc} what="sat" /> : null, null, 'text'],   // ülke: GCAT devleti, adıyla; o ülkenin uydularına bağlı
     extra && G.program ? ['', L.satcat.program, G.program, null, 'text'] : null,
   ] : [];
   const Ld = G && G.launch;
