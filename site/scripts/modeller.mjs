@@ -25,6 +25,9 @@ const readData = (f) => JSON.parse(fs.readFileSync(path.join(SITE, 'data', f), '
 const SETS = [
   { pk: 'asteroit', out: 'ast', keys: readData('asteroids.json').map((o) => o.model.key), src: (k) => `web/models/ast/${k}.glb`, gz: false },
   { pk: 'uydu', out: 'sat', keys: [...new Set(readData('satellites.json').map((o) => o.model.key))], src: (k) => `web/models/sats/${k}.glb.gz`, gz: true },
+  // gezegen sayfalarının küre dokuları (Solar System Scope CC BY 4.0; Plüton NASA/JHUAPL/SwRI; Ay ve Dünya NASA): public/tex/ altına adıyla
+  { pk: 'doku', dir: 'public/tex', label: 'doku', keys: ['planets/mercury.jpg', 'planets/venus.jpg', 'planets/mars.jpg', 'planets/jupiter.jpg', 'planets/saturn.jpg', 'planets/saturn_ring.png', 'planets/uranus.jpg', 'planets/neptune.jpg', 'planets/pluto.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp'],
+    src: (k) => `web/textures/${k}`, gz: false, name: (k) => path.basename(k) },
 ];
 const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 
@@ -50,12 +53,12 @@ for (const S of SETS) {
   const hashOf = (k) => pk.dosyalar[S.src(k)], good = (p, k) => fs.existsSync(p) && sha(p) === hashOf(k);
   const noHash = S.keys.filter((k) => !hashOf(k));
   if (noHash.length) die(`"${S.pk}" paketinde olmayan model: ${noHash.join(', ')} (site/data ile varliklar.json uyuşmuyor)`);
-  const OUT = path.join(SITE, 'public/models', S.out), cdir = path.join(CACHE, S.out);
+  const OUT = path.join(SITE, S.dir || path.join('public/models', S.out)), cdir = path.join(CACHE, S.out || S.label), outName = S.name || ((k) => `${k}.glb`);
   fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(cdir, { recursive: true });
   const cacheOf = (k) => path.join(cdir, path.basename(S.src(k)));
   // doğrulanmış kaynağı çıktıya yaz (geçici adla yazıp yeniden adlandırma: yarıda kalan dosya yayına girmez)
   const place = (src, k) => {
-    const dst = path.join(OUT, `${k}.glb`), tmp = `${dst}.${process.pid}.tmp`;
+    const dst = path.join(OUT, outName(k)), tmp = `${dst}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, S.gz ? zlib.gunzipSync(fs.readFileSync(src)) : fs.readFileSync(src)); fs.renameSync(tmp, dst);
   };
   const from = { depo: 0, onbellek: 0, indirme: 0 }, missing = [];
@@ -80,7 +83,7 @@ for (const S of SETS) {
     } catch (e) { die(e.message); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
   // listede olmayan eski modeller (cisim çıkarıldıysa) yayından kalkar
-  const want = new Set(S.keys.map((k) => `${k}.glb`));
+  const want = new Set(S.keys.map(outName));
   for (const f of fs.readdirSync(OUT)) if (!want.has(f)) fs.rmSync(path.join(OUT, f), { force: true });
-  console.log(`modeller: ${S.pk}: ${S.keys.length} GLB hazır (${Object.entries(from).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')})`);
+  console.log(`modeller: ${S.pk}: ${S.keys.length} dosya hazır (${Object.entries(from).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')})`);
 }

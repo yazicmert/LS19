@@ -1,0 +1,76 @@
+// gezegenler dizini: ölçekli büyüklük şeridi (gerçek dokularla), her cismin kartı ve karşılaştırma tablosu. Veri: data/planets.json (JPL, GCAT)
+import Link from 'next/link';
+import Masthead from '@/components/Masthead';
+import Footer from '@/components/Footer';
+import { pageMeta } from '@/lib/seo';
+import { t, num, sig, date } from '@/lib/i18n';
+import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived } from '@/lib/planets';
+
+export async function generateMetadata({ params }) {
+  const { lang } = await params, P = t(lang).pl;
+  return pageMeta(lang, '/planets', { title: P.title, description: P.description });
+}
+// ölçekli şerit: diskler ortalama yarıçapla orantılı, tabanları aynı çizgide
+function SizeStrip({ lang, P }) {
+  // her disk kendi adı kadar yer kaplar (küçük cisimlerin adları üst üste binmesin); 10 px yazıda harf başına ~5,6 birim
+  const S = 70 / Math.max(...BODIES.map((b) => b.phys.r)), gap = 12; let x = 4;
+  const items = BODIES.map((b) => { const r = Math.max(1.2, b.phys.r * S), w = Math.max(2 * r, P.names[b.slug].length * 5.6 + 4), it = { b, r, cx: x + w / 2 }; x += w + gap; return it; });
+  return (
+    <figure className="pls">
+      <svg viewBox={`0 0 ${x} 170`} role="img" aria-label={P.sizeT}>
+        <defs>{items.map(({ b }) => <pattern key={b.slug} id={`tx-${b.slug}`} patternContentUnits="objectBoundingBox" width="1" height="1"><image href={`/tex/${META[b.slug].tex}`} width="2" height="1" x="-0.5" preserveAspectRatio="none" /></pattern>)}</defs>
+        {items.map(({ b, r, cx }) => (
+          <g key={b.slug}>
+            <circle cx={cx} cy={150 - r} r={r} fill={`url(#tx-${b.slug})`} className="pls__d"><title>{`${P.names[b.slug]}: ${num(lang, b.phys.r, 0)} km`}</title></circle>
+            <text x={cx} y={166} textAnchor="middle" className="pls__n">{P.names[b.slug]}</text>
+          </g>
+        ))}
+      </svg>
+      <figcaption className="note">{P.sizeNote}</figcaption>
+    </figure>
+  );
+}
+export default async function Planets({ params }) {
+  const { lang } = await params, L = t(lang), P = L.pl, R = P.rows;
+  return (
+    <>
+      <Masthead lang={lang} current="planets" altPath="/planets" />
+      <main id="main" className="wrap page">
+        <h1 className="page__title">{P.title}</h1>
+        <p className="page__lead">{P.lead}</p>
+        <SizeStrip lang={lang} P={P} />
+        <ul className="plc">
+          {BODIES.map((b) => { const D = derived(b); return (
+            <li key={b.slug} className="plc__item">
+              <Link href={`/${lang}/planets/${b.slug}`} className="plc__a">
+                <span className="plc__ball" style={{ backgroundImage: `url(/tex/${META[b.slug].tex})` }} aria-hidden="true" />
+                <span className="plc__name">{P.names[b.slug]}</span>
+                <span className="plc__cls">{P.cls[META[b.slug].cls]}</span>
+                <span className="plc__facts mono">{num(lang, b.phys.r, 0)} km · {b.orbit.a != null ? `${sig(lang, b.orbit.a, 3)} au` : `${num(lang, b.orbit.aKm, 0)} km`} · {b.missions.length ? P.missionsN(b.missions.length) : '—'}</span>
+              </Link>
+            </li>
+          ); })}
+        </ul>
+        <div className="tbl" role="region" aria-label={P.title} tabIndex={0}>
+          <table>
+            <thead><tr><th scope="col"> </th><th scope="col" className="r">{R.r} (km)</th><th scope="col" className="r">{R.mass} (⊕)</th><th scope="col" className="r">{R.g} (m/s²)</th><th scope="col" className="r">{R.rot} ({P.hours})</th><th scope="col" className="r">{R.per} ({P.years})</th><th scope="col" className="r">{R.ob}</th><th scope="col" className="r">{R.temp} (K)</th><th scope="col" className="r">{R.moons}</th><th scope="col" className="r">{P.msT}</th></tr></thead>
+            <tbody>
+              {BODIES.map((b) => { const D = derived(b); return (
+                <tr key={b.slug}>
+                  <th scope="row"><Link href={`/${lang}/planets/${b.slug}`}>{P.names[b.slug]}</Link></th>
+                  <td className="r">{num(lang, b.phys.r, 0)}</td><td className="r">{sig(lang, D.mRel, 3)}</td><td className="r">{num(lang, b.phys.g, 2)}</td>
+                  <td className="r">{D.retro ? '−' : ''}{sig(lang, D.rotH, 4)}</td><td className="r">{sig(lang, b.phys.perY, 4)}</td>
+                  <td className="r">{b.obliquity != null ? `${num(lang, b.obliquity, 1)}°` : '—'}</td><td className="r">{b.temp != null ? num(lang, b.temp, 0) : '—'}</td>
+                  <td className="r">{b.slug === 'moon' ? '—' : num(lang, b.moons, 0)}</td><td className="r">{b.missions.length ? num(lang, b.missions.length, 0) : '—'}</td>
+                </tr>
+              ); })}
+            </tbody>
+          </table>
+        </div>
+        <p className="note">{P.derivedNote}</p>
+        <p className="note">{P.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
+      </main>
+      <Footer lang={lang} />
+    </>
+  );
+}

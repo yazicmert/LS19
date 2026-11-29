@@ -765,3 +765,23 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .ls__now { margin: 10px 0 26px; font-size: 15px; color: var(--ink-2); }
 .ls__now b { color: var(--ink); margin-right: 6px; }
 .ls__now .mono { font-size: 13px; }
+
+/* gezegenler: ölçekli şerit, kartlar, görev türleri */
+.pls { margin: 10px 0 22px; overflow-x: auto; }
+.pls svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.pls__d { stroke: var(--hair); stroke-width: 0.6; }
+.pls__n { font-family: var(--f-sans), system-ui, sans-serif; font-size: 10px; fill: var(--ink-2); }
+.plc { list-style: none; margin: 0 0 26px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 1px; background: var(--hair); border: 1px solid var(--hair); }
+.plc__item { background: var(--paper); }
+.plc__a { display: grid; gap: 4px; padding: 16px; text-decoration: none; color: inherit; height: 100%; }
+.plc__a:hover { background: var(--paper-2); }
+.plc__a:hover .plc__name { color: var(--cobalt); text-decoration: underline; }
+.plc__ball { width: 72px; height: 72px; border-radius: 50%; background-size: 200% 100%; background-position: center; border: 1px solid var(--hair); margin-bottom: 8px; }
+.plc__name { font-weight: 800; font-size: 22px; font-variation-settings: 'wdth' 80; line-height: 1.1; }
+.plc__cls { color: var(--ink-2); font-size: 14px; }
+.plc__facts { color: var(--ink-2); font-size: 12.5px; }
+.plm__kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.plm__k .mono { margin-left: 4px; }
+.plm__parts { display: block; font-weight: 400; color: var(--ink-2); font-size: 13px; }
+.flag.plm__k--landFail, .flag.plm__k--lost, .flag.plm__k--failed, .flag.plm__k--missed { border-style: dashed; }
+.pg__stage { aspect-ratio: 1 / 1; }
