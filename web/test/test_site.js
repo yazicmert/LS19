@@ -599,5 +599,27 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
     && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
 }
+// 5m) fiziksel değişken şemaları (vizBody.jsx, vizRows.jsx): gezegen, uydu, uzay aracı, roket, üs ve fırlatma satırlarında açıklama
+{
+  const VB = rd('../../site/components/vizBody.jsx'), VR = rd('../../site/components/vizRows.jsx');
+  const k2 = ['r', 'rSmall', 'massE', 'massM', 'rho', 'g', 'vesc', 'rot', 'ob', 'temp', 'temp1bar', 'p', 'moons', 'aMoon', 'qQ', 'perMoon', 'ma', 'me', 'mi', 'mP', 'frame', 'dry', 'len', 'dia', 'span', 'shape', 'bus', 'mfr', 'motor', 'close', 'rh', 'rd', 'rm', 'thrust', 'leo', 'sso', 'gto', 'rate', 'grot', 'minInc', 'geo', 'extra', 'range'];
+  check('fiziksel şemalar: her açıklama iki dilde, birbirinden farklı; ters dönüş, dev gezegen ve başvuru düzlemine göre değişen cümleler; biçim kodu sözlüğü aynı anahtarlarla',
+    k2.every((k) => en.vz2[k] && tr.vz2[k]) && en.vz2.rot(true) !== en.vz2.rot(false) && /backwards/.test(en.vz2.rot(true)) && /Ters yönde döner/.test(tr.vz2.rot(true)) && /1 bar/.test(en.vz2.g(true, true)) && !/100 kg/.test(en.vz2.g(false, false))
+    && /Laplace/.test(en.vz2.mi('Laplace')) && /ekvatoruna/.test(tr.vz2.mi('equatorial')) && /ekliptiğe/.test(tr.vz2.mi('ecliptic')) && en.vz2.frame('Laplace') !== en.vz2.frame('equatorial')
+    && Object.keys(en.vz2.shapeTok).join() === Object.keys(tr.vz2.shapeTok).join() && en.vz2.shapeTok.pan === 'solar panel' && /AOCS/.test(en.vz2.motor(true)) && !/AOCS/.test(tr.vz2.motor(false)));
+  const planetKeys = ['R.r', 'R.mass', 'R.rho', 'R.g', 'R.vesc', 'R.rot', 'R.ob', 'R.p', 'R.alb', 'R.moons', 'R.e', 'R.i', 'R.per', 'R.a', 'R.qQ', 'R.aMoon', 'R.temp1bar'];
+  check('fiziksel şemalar: gezegen (yarıçap, kütle, yoğunluk, çekim, kaçış hızı, dönme, eğiklik, sıcaklık, basınç, yansıtma, uydu sayısı, yörünge), uydu (… başvuru düzlemi) ve araç satırları eşlemde',
+    planetKeys.every((k) => VR.includes(`[${k}]`) || VR.includes(`vz[${k}]`) || VR.includes(`? ${k} :`)) && ['R.frame', 'R.P', 'R.shape', 'R.bus', 'R.motor', 'R.dry', 'R.span'].every((k) => VR.includes(`[${k}]`))
+    && /<Globes/.test(VR) && /<Tilt deg=\{b\.obliquity\}/.test(VR) && /<Rotation h=\{D\.rotH\} retro=\{D\.retro\}/.test(VR) && /<PlaneTilt i=\{m\.i\}/.test(VR) && /<FuelSplit/.test(VR) && /<Flyby/.test(VR));
+  const pg = (f) => rd(`../../site/app/[lang]/${f}`);
+  check('fiziksel şemalar: gezegen, uydu, araç (ve en yakın geçiş), roket, üs, fırlatma ayrıntısı ve uydu sayfalarına bağlı',
+    /withViz\(phys, vz\)/.test(pg('planets/[slug]/page.jsx')) && /withViz\(orbit, vz\)/.test(pg('planets/[slug]/page.jsx')) && /planetViz\(lang, b, slug\)/.test(pg('planets/[slug]/page.jsx'))
+    && /moonViz\(lang, body, slug, m\)/.test(pg('planets/[slug]/[moon]/page.jsx')) && /withViz\(phys, vz\)/.test(pg('planets/[slug]/[moon]/page.jsx'))
+    && /withViz\(spec, craftViz\(lang, main\)\)/.test(pg('planets/craft/[id]/page.jsx')) && /flybyViz\(lang, a\)/.test(pg('planets/craft/[id]/page.jsx'))
+    && /rocketViz\(/.test(pg('rockets/[slug]/page.jsx')) && /withViz\(dims, vz\)/.test(pg('rockets/[slug]/page.jsx')) && /siteViz\(lang, s, E, ir\)/.test(pg('launches/sites/[slug]/page.jsx'))
+    && /rocketViz\(/.test(rd('../../site/components/LaunchDetail.jsx')) && /FuelSplit/.test(rd('../../site/components/satRows.jsx')) && /\.crw__i \{ position: relative;/.test(rd('../../site/app/globals.css')));
+  check('fiziksel şemalar: SVG yalnız viz.jsx kutusuyla (aria-hidden, taşmasız), renk yalnız vz-* sınıflarından; sunucu bileşenleri (use client yok)',
+    !/<svg/.test(VB) && /<Svg/.test(VB) && !/<svg/.test(VR) && !/use client/.test(VB + VR) && !/(fill|stroke)=["{]/.test(VB.replace(/className="[^"]*"/g, '')) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(VB + VR));
+}
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

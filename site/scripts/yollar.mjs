@@ -85,7 +85,7 @@ function simplify(pts, k = 0.004) {
   return pts.filter((_, i) => keep[i]);
 }
 const period = (rp, ra, GM) => { const a = (rp + ra) / 2; return a > 0 ? 2 * Math.PI * Math.sqrt((a * a * a) / GM) * 1000 : null; };   // ms
-const DAY = 86400000;
+const DAY = 86400000, DAYMS = DAY;
 // bir aracın bir yerdeki kesitleri
 async function realTrack(id, place, c, R, GM, landedAt) {
   const ev = c.events.filter((e) => e.at === place), now = Date.parse(CRAFT_DATE);
@@ -183,10 +183,40 @@ for (const [place, code] of Object.entries(CODE)) {
     (moons[p] ||= []).push({ slug: m, name: mo.name, r: mo.r / R, e: +row[2], i: +row[4], om: +row[5], w: +row[6], n: +row[8], ma: +row[9], a: +row[11] / R, epoch: '2010-01-01' });
   } catch (e) { console.warn(`uydu ${place}: ${e.message}`); }
 }
+// cismin yönelimi ve Güneş'in yönü (sahnede kürenin dönüşü ve ışık): yıllık örnekler, 1958–2030. Dönme hızı IAU WGCCRE 2015'ten
+// (Archinal ve ark. 2018; derece/gün), dönme açısının kendisi her örnekte Horizons'tan ölçülür: Güneş'ten bakışın cisim üstündeki noktası
+// (gözlemci altı boylam; Horizons düz yönde dönenlerde batı, ters dönenlerde ve Ay'da doğu boylamı verir) ile Güneş'in ekvator
+// çerçevesindeki açısından W = α☉ − λ☉. Böylece sallanma terimleri (Mimas, Tethys) de hesaba girer. Hyperion kaotik döner: yönelim yok.
+const WD = { mercury: 6.1385108, venus: -1.4813688, moon: 13.17635815, mars: 350.89198226, jupiter: 870.536, saturn: 810.7939024, uranus: -501.1600928,
+  neptune: 541.1397757, pluto: 56.3625225, 'mars/phobos': 1128.844585, 'mars/deimos': 285.161897, 'jupiter/io': 203.4889538, 'jupiter/europa': 101.3747235,
+  'jupiter/ganymede': 50.3176081, 'jupiter/callisto': 21.5710715, 'saturn/mimas': 381.994555, 'saturn/enceladus': 262.7318996, 'saturn/tethys': 190.6979085,
+  'saturn/dione': 131.5349316, 'saturn/rhea': 79.6900478, 'saturn/titan': 22.5769768, 'saturn/iapetus': 4.5379572, 'uranus/ariel': -142.8356681,
+  'uranus/umbriel': -86.8688923, 'uranus/titania': -41.3514316, 'uranus/oberon': -26.7394932, 'uranus/miranda': -254.6906892, 'neptune/triton': -61.2572637,
+  'neptune/proteus': 320.7654228, 'pluto/charon': 56.3625225 };
+const bodies = {};
+for (const place of Object.keys(scenes)) {
+  const code = CODE[place], span = { START_TIME: "'1958-01-01'", STOP_TIME: "'2030-01-01'", STEP_SIZE: "'72'" };
+  try {
+    const v = await hz({ COMMAND: "'10'", CENTER: `'500@${code}'`, EPHEM_TYPE: 'VECTORS', VEC_TABLE: "'1'", CSV_FORMAT: 'YES', REF_PLANE: "'BODY EQUATOR'", ...span });
+    const vr = v.slice(v.indexOf('$$SOE') + 5, v.indexOf('$$EOE')).trim().split('\n').map((l) => l.split(',')).map((c) => ({ t: Math.round((+c[0] - 2440587.5) * DAYMS), x: +c[2], y: +c[3], z: +c[4] }));
+    const sun = vr.map((q) => { const r = Math.hypot(q.x, q.y, q.z); return [q.t, ...[q.x, q.y, q.z].map((u) => Math.round((u / r) * 1e4) / 1e4)]; });
+    let w = null;
+    if (WD[place] != null) {
+      const o = await hz({ COMMAND: `'${code}'`, CENTER: "'500@10'", EPHEM_TYPE: 'OBSERVER', QUANTITIES: "'14'", CSV_FORMAT: 'YES', ...span });
+      const lons = o.slice(o.indexOf('$$SOE') + 5, o.indexOf('$$EOE')).trim().split('\n').map((l) => +l.split(',').map((x) => x.trim()).filter(Boolean)[1]);
+      const east = WD[place] < 0 || place === 'moon';
+      if (lons.length === vr.length && lons.every(Number.isFinite)) w = vr.map((q, k) => {
+        const lt = (Math.hypot(q.x, q.y, q.z) / 299792.458) * 1000, alpha = (Math.atan2(q.y, q.x) * 180) / Math.PI, lonE = east ? lons[k] : 360 - lons[k];
+        return [Math.round(q.t - lt), Math.round((((alpha - lonE) % 360) + 360) % 360 * 100) / 100];
+      });
+    }
+    bodies[place] = { wd: WD[place] ?? null, w, sun };
+  } catch (e) { console.warn(`yönelim ${place}: ${e.message}`); }
+}
 const nScenes = Object.keys(scenes).length;
-if (log.real < 40 || nScenes < 15 || !scenes.saturn || !(moons.saturn || []).some((x) => x.slug === 'titan')) { console.error(`yollar yazılmadı: gerçek ${log.real}, sahne ${nScenes}`); process.exit(1); }
+if (log.real < 40 || nScenes < 15 || !scenes.saturn || !(moons.saturn || []).some((x) => x.slug === 'titan') || !(bodies.mars && bodies.mars.w && bodies.mars.sun.length > 60)) { console.error(`yollar yazılmadı: gerçek ${log.real}, sahne ${nScenes}`); process.exit(1); }
 for (const v of Object.values(scenes)) v.sort((a, b) => (a.arrive || '9') < (b.arrive || '9') ? -1 : 1);
-fs.writeFileSync(INDEX, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), scenes, moons }) + '\n');
+fs.writeFileSync(INDEX, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), scenes, moons, bodies }) + '\n');
 const summary = `${nScenes} sahne; ${log.real} gerçek yol (Horizons; bu çalıştırmada ${log.fetched} sorgu), ${log.schem} şematik (GCAT), ${log.none} veri yok.`;
 console.log(summary);
 if (RAPOR) fs.writeFileSync(RAPOR, `### Görev yolları\n\n${summary}\n`);
