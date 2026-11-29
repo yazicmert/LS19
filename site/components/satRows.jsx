@@ -2,6 +2,7 @@
 // Satır biçimi ElementBlock'taki gibi; vz etikete göre şema ve açıklama (withViz ile satırlara eklenir). extra: GCAT programı satırı
 import { t, num, sci, dateTime } from '@/lib/i18n';
 import { SatOrbit, Incl, Node, ArgPeri, MeanAnom, Ticks, Scale, Drift, Mass, Dims } from '@/components/viz';
+import { FuelSplit } from '@/components/vizBody';
 
 export function satRows(lang, s, name, { extra = false } = {}) {
   const L = t(lang), S = L.sat, A = L.ast, E = s.elements, D = s.derived, G = s.gcat, el = S.el;
@@ -61,6 +62,8 @@ export function satRows(lang, s, name, { extra = false } = {}) {
     ...(G ? {
       [S.b.mass]: G.mass != null ? { node: <Mass kg={G.mass} lang={lang} />, text: V.mass } : null,
       [S.b.dims]: dims.some((x) => x != null) ? { node: <Dims L={G.length} D={G.diameter} S={G.span} lang={lang} />, text: V.dims } : null,
+      [S.b.dry]: G.mass != null && G.dryMass != null && G.dryMass < G.mass ? { node: <FuelSplit wet={G.mass} dry={G.dryMass} lang={lang} />, text: L.vz2.dry } : null,
+      [S.b.bus]: G.bus ? { node: null, text: L.vz2.bus } : null,
     } : {}),
   };
   return { orbit, derived, body, launch, vz, epoch };

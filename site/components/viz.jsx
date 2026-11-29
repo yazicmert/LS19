@@ -3,17 +3,17 @@
 // Açıklama cümlesi i18n.js "viz" sözlüğünden gelir; şema aria-hidden, anlamı cümle taşır.
 import { num, sig } from '@/lib/i18n';
 
-const W = 300, H = 150, D2R = Math.PI / 180;
+export const W = 300, H = 150, D2R = Math.PI / 180;
 export const RE_KM = 6378.137, LD_KM = 384399, AU_KM = 149597870.7;
-const f = (x) => Math.round(x * 10) / 10;
-function Svg({ children, h = H }) {
+export const f = (x) => Math.round(x * 10) / 10;
+export function Svg({ children, h = H }) {
   return <svg className="vz" overflow="hidden" viewBox={`0 0 ${W} ${h}`} width={W} height={h} aria-hidden="true" focusable="false">{children}</svg>;
 }
-const Lab = ({ x, y, children, a = 'start', obj = false, size }) => (
+export const Lab = ({ x, y, children, a = 'start', obj = false, size }) => (
   <text x={f(x)} y={f(y)} textAnchor={a} className={obj ? 'vz-t vz-t--obj' : 'vz-t'} style={size ? { fontSize: size } : undefined}>{children}</text>
 );
 // elips (odak başlangıçta, yakın nokta +x): noktalar
-function ellipse(a, e, s, cx, cy, rot = 0, n = 96) {
+export function ellipse(a, e, s, cx, cy, rot = 0, n = 96) {
   const b = a * Math.sqrt(1 - e * e), pts = [];
   for (let k = 0; k <= n; k++) {
     const E = (k / n) * 2 * Math.PI, x = a * (Math.cos(E) - e), y = b * Math.sin(E);
@@ -21,14 +21,14 @@ function ellipse(a, e, s, cx, cy, rot = 0, n = 96) {
   }
   return `M${pts.join('L')}Z`;
 }
-const arc = (cx, cy, r, a0, a1) => {                                       // derece, saat yönünün tersi (y yukarı)
+export const arc = (cx, cy, r, a0, a1) => {                                       // derece, saat yönünün tersi (y yukarı)
   const p = (a) => `${f(cx + r * Math.cos(a * D2R))},${f(cy - r * Math.sin(a * D2R))}`;
   return `M${p(a0)}A${r},${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 0 : 1} ${p(a1)}`;
 };
 
 // lejant: değer sol üstte (kobalt), simge anahtarları altta; çizimin üstüne yazı binmez
-const Val = ({ children, line = 0 }) => <Lab x={10} y={16 + line * 14} obj={line === 0} size={line === 0 ? 12 : 10}>{children}</Lab>;
-function Keys({ items, y = H - 6 }) {
+export const Val = ({ children, line = 0 }) => <Lab x={10} y={16 + line * 14} obj={line === 0} size={line === 0 ? 12 : 10}>{children}</Lab>;
+export function Keys({ items, y = H - 6 }) {
   let x = 10; const out = [];
   for (const [kind, text] of items) {
     out.push(
@@ -46,27 +46,30 @@ function Keys({ items, y = H - 6 }) {
   }
   return <g>{out}</g>;
 }
-const T = (lang, en, tr) => (lang === 'tr' ? tr : en);
+export const T = (lang, en, tr) => (lang === 'tr' ? tr : en);
 
-// yörünge, üstten: odakta merkez cisim (Güneş ya da ölçekli Dünya); Dünya yörüngesi kesikli; işaret: a, q, Q, e
-export function OrbitTop({ a, e, mark, central = 'sun', lang }) {
-  const isEarth = central === 'earth', R = isEarth ? RE_KM : 1, Q = a * (1 + e), q = a * (1 - e), b = a * Math.sqrt(1 - e * e);
+// yörünge, üstten: odakta merkez cisim (Güneş ya da ölçekli Dünya; rc verilirse yarıçapı rc km olan cName gezegeni, ölçekli); Dünya
+// yörüngesi kesikli; işaret: a, q, Q, e, qQ (günberi ve günöte birlikte)
+export function OrbitTop({ a, e, mark, central = 'sun', rc = null, cName = null, lang }) {
+  const isEarth = central === 'earth' || rc != null, R = rc != null ? rc : isEarth ? RE_KM : 1, Q = a * (1 + e), q = a * (1 - e), b = a * Math.sqrt(1 - e * e);
   const xmin = Math.min(-Q, -R), xmax = Math.max(q, R), ymax = Math.max(b, R), top = 28, bot = 122;
   const s = Math.min(276 / (xmax - xmin), (bot - top) / (2 * ymax)), cx = 12 - xmin * s + (276 - (xmax - xmin) * s) / 2, cy = (top + bot) / 2;
   const X = (x) => cx + x * s, u = isEarth ? 'km' : 'au', v = (x) => (isEarth ? num(lang, x, 0) : sig(lang, x, 3));
-  const val = mark === 'a' ? `a = ${v(a)} ${u}` : mark === 'e' ? `e = ${num(lang, e, 4)}` : mark === 'q' ? (isEarth ? `hₚ = ${v(q - RE_KM)} km` : `q = ${v(q)} au`) : (isEarth ? `hₐ = ${v(Q - RE_KM)} km` : `Q = ${v(Q)} au`);
+  const val = mark === 'a' ? `a = ${v(a)} ${u}` : mark === 'e' ? `e = ${num(lang, e, 4)}` : mark === 'qQ' ? `q = ${v(q)} au · Q = ${v(Q)} au`
+    : mark === 'q' ? (isEarth ? `hₚ = ${v(q - RE_KM)} km` : `q = ${v(q)} au`) : (isEarth ? `hₐ = ${v(Q - RE_KM)} km` : `Q = ${v(Q)} au`);
   return (
     <Svg>
       {isEarth ? <circle cx={f(cx)} cy={cy} r={f(Math.max(R * s, 2))} className="vz-earth" /> : <circle cx={f(cx)} cy={cy} r={f(R * s)} className="vz-ref vz-dash" />}
       <path d={ellipse(a, e, s, cx, cy)} className="vz-obj" />
       {!isEarth ? <circle cx={f(cx)} cy={cy} r="3" className="vz-sun" /> : null}
       {mark === 'a' ? <><line x1={f(X(-a * e))} y1={cy} x2={f(X(q))} y2={cy} className="vz-mark" /><circle cx={f(X(-a * e))} cy={cy} r="2" className="vz-dot" /></> : null}
-      {mark === 'q' ? <><line x1={f(X(isEarth ? R : 0))} y1={cy} x2={f(X(q))} y2={cy} className="vz-mark" /><circle cx={f(X(q))} cy={cy} r="3" className="vz-dot" /></> : null}
-      {mark === 'Q' ? <><line x1={f(X(isEarth ? -R : 0))} y1={cy} x2={f(X(-Q))} y2={cy} className="vz-mark" /><circle cx={f(X(-Q))} cy={cy} r="3" className="vz-dot" /></> : null}
+      {mark === 'q' || mark === 'qQ' ? <><line x1={f(X(isEarth ? R : 0))} y1={cy} x2={f(X(q))} y2={cy} className="vz-mark" /><circle cx={f(X(q))} cy={cy} r="3" className="vz-dot" /></> : null}
+      {mark === 'Q' || mark === 'qQ' ? <><line x1={f(X(isEarth ? -R : 0))} y1={cy} x2={f(X(-Q))} y2={cy} className="vz-mark" /><circle cx={f(X(-Q))} cy={cy} r="3" className="vz-dot" /></> : null}
       {mark === 'e' ? <><line x1={f(X(-a * e))} y1={cy} x2={f(cx)} y2={cy} className="vz-mark" /><circle cx={f(X(-a * e))} cy={cy} r="2" className="vz-dot" /></> : null}
       <Val>{val}</Val>
       {mark === 'e' ? <Val line={1}>c = a·e = {isEarth ? `${num(lang, a * e, 0)} km` : `${sig(lang, a * e, 3)} au`}</Val> : null}
-      <Keys items={isEarth ? [['earth', T(lang, 'Earth, to scale', 'Dünya, ölçekli')], ['obj', T(lang, 'orbit', 'yörünge')]]
+      {mark === 'a' && rc != null ? <Val line={1}>= {num(lang, a / rc, 1)} R</Val> : null}
+      <Keys items={isEarth ? [['earth', cName ? T(lang, `${cName}, to scale`, `${cName}, ölçekli`) : T(lang, 'Earth, to scale', 'Dünya, ölçekli')], ['obj', T(lang, 'orbit', 'yörünge')]]
         : [['sun', T(lang, 'Sun', 'Güneş')], ['dash', T(lang, 'Earth orbit, 1 au', 'Dünya yörüngesi, 1 au')], ['obj', T(lang, 'orbit', 'yörünge')]]} />
     </Svg>
   );
@@ -193,9 +196,10 @@ export function Size({ km, lang }) {
       <circle cx={f(90)} cy={f(y - (km * s) / 2)} r={f(Math.max((km * s) / 2, 1.5))} className="vz-objfill" />
       <Lab x={90} y={f(Math.max(y - km * s - 6, 12))} a="middle" obj>{km < 1 ? `${num(lang, km * 1000, 0)} m` : `${sig(lang, km, 3)} km`}</Lab>
       {ref.shape === 'pitch' ? <rect x={f(210 - (ref.k * s) / 2)} y={f(y - 0.068 * s)} width={f(ref.k * s)} height={f(Math.max(0.068 * s, 1))} className="vz-bar" />
-        : ref.shape === 'bar' ? <rect x="206" y={f(y - ref.k * s)} width="8" height={f(Math.max(ref.k * s, 1))} className="vz-bar" />
+        : ref.shape === 'bar' ? <rect x="256" y={f(y - ref.k * s)} width="8" height={f(Math.max(ref.k * s, 1))} className="vz-bar" />
           : <circle cx="210" cy={f(y - (ref.k * s) / 2)} r={f(Math.max((ref.k * s) / 2, 1.5))} className="vz-moonfill" />}
-      <Lab x={210} y={f(Math.max(y - (ref.shape === 'pitch' ? 0.068 : ref.k) * s - 6, 12))} a="middle">{ref.t}</Lab>
+      {/* Everest çubuğu sağda, etiketi sağa yaslı: büyük cismin dairesine binmez */}
+      <Lab x={ref.shape === 'bar' ? 292 : 210} y={f(Math.max(y - (ref.shape === 'pitch' ? 0.068 : ref.k) * s - 6, 12))} a={ref.shape === 'bar' ? 'end' : 'middle'} size={ref.shape === 'bar' ? 9 : undefined}>{ref.t}</Lab>
     </Svg>
   );
 }
@@ -269,11 +273,11 @@ export function Drift({ rate, lang }) {
     </Svg>
   );
 }
-// kütle: nesne ve iki tanıdık başvuru, aynı ölçekte çubuk
-export function Mass({ kg, lang }) {
-  const tr = lang === 'tr', R = [[75, tr ? 'yetişkin insan' : 'adult person'], [1200, tr ? 'küçük otomobil' : 'small car'], [6000, tr ? 'Afrika fili' : 'African elephant'], [12000, tr ? 'şehir otobüsü' : 'city bus'], [40000, tr ? 'yüklü tır' : 'loaded lorry']];
+// kütle: nesne ve iki tanıdık başvuru (altındaki ve üstündeki), aynı ölçekte çubuk. refs/unit: başka başvuru listesi ve birim (roketler: ton)
+export function Mass({ kg, lang, refs = null, unit = 'kg' }) {
+  const tr = lang === 'tr', R = refs || [[75, tr ? 'yetişkin insan' : 'adult person'], [1200, tr ? 'küçük otomobil' : 'small car'], [6000, tr ? 'Afrika fili' : 'African elephant'], [12000, tr ? 'şehir otobüsü' : 'city bus'], [40000, tr ? 'yüklü tır' : 'loaded lorry']];
   const above = R.find(([m]) => m >= kg) || R[R.length - 1], below = [...R].reverse().find(([m]) => m < kg) || R[0];
-  const rows = [[kg, num(lang, kg, 0) + ' kg', true], ...[below, above].filter((x, k, a) => a.indexOf(x) === k).map(([m, t]) => [m, `${t} ≈ ${num(lang, m, 0)} kg`, false])];
+  const rows = [[kg, `${num(lang, kg, 0)} ${unit}`, true], ...[below, above].filter((x, k, a) => a.indexOf(x) === k).map(([m, t]) => [m, `${t} ≈ ${num(lang, m, 0)} ${unit}`, false])];
   const max = Math.max(...rows.map((r) => r[0])), L = 230;
   return (
     <Svg>

@@ -9,6 +9,8 @@ import PlanetGlobe from '@/components/PlanetGlobe';
 import ModelViewer from '@/components/ModelViewer';
 import MissionTable from '@/components/MissionTable';
 import TrajectoryScene from '@/components/TrajectoryScene';
+import { withViz } from '@/components/viz';
+import { moonViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, sig, date } from '@/lib/i18n';
@@ -41,6 +43,7 @@ export default async function Moon({ params }) {
     ['P', R.P, Math.abs(m.P) < 1 ? num(lang, Math.abs(m.P), 4) : sig(lang, Math.abs(m.P), 6), M.days, null, Math.abs(m.P) < 3 ? `${num(lang, Math.abs(m.P) * 24, 1)} ${M.hours}` : null],
     ['', R.frame, M.frames[m.frame] || m.frame, null],
   ];
+  const vz = moonViz(lang, body, slug, m);   // değişken şemaları (etikete göre)
   const disc = [m.n ? ['', R.n, m.n, null] : null, m.year ? ['', R.year, String(m.year), null] : null, m.by ? ['', R.by, m.by, null] : null, m.des ? ['', R.des, m.des, null] : null];
   return (
     <>
@@ -53,8 +56,8 @@ export default async function Moon({ params }) {
         </header>
         <div className="rec__grid">
           <div className="rec__data">
-            {phys.some(Boolean) ? <ElementBlock caption={M.physT} rows={phys} /> : null}
-            <ElementBlock caption={M.orbitT} rows={orbit} />
+            {phys.some(Boolean) ? <ElementBlock caption={M.physT} rows={withViz(phys, vz)} /> : null}
+            <ElementBlock caption={M.orbitT} rows={withViz(orbit, vz)} />
             {disc.some(Boolean) ? <ElementBlock caption={M.discT} rows={disc} /> : null}
             <p className="el__note">{M.derivedNote}</p>
           </div>

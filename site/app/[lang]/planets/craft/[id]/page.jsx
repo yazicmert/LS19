@@ -8,6 +8,9 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CraftModels from '@/components/CraftModels';
 import CraftTrajectories from '@/components/CraftTrajectories';
+import VarTip from '@/components/VarTip';
+import { withViz } from '@/components/viz';
+import { craftViz, flybyViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, date } from '@/lib/i18n';
@@ -71,7 +74,7 @@ export default async function Craft({ params }) {
         </header>
         <div className="rec__grid">
           <div className="rec__data">
-            <ElementBlock caption={C.specT} rows={spec} />
+            <ElementBlock caption={C.specT} rows={withViz(spec, craftViz(lang, main))} />
             <p className="el__note">{C.specNote}</p>
           </div>
           <div className="rec__model">
@@ -88,7 +91,7 @@ export default async function Craft({ params }) {
                 <p className="crw__n"><Place lang={lang} L={L} at={at} /></p>
                 <p>{a.kinds.map((k) => <span key={k} className={`flag flag--sm plm__k--${k}`}>{P.kinds[k]}</span>)}</p>
                 <p className="mono crw__f">{a.arrive || '—'}</p>
-                {a.orb ? <p className="mono crw__f">{C.orbit(km(lang, a.orb.peri), km(lang, a.orb.apo), num(lang, a.orb.inc, 1))}</p> : a.close != null ? <p className="mono crw__f">{C.close(km(lang, a.close))}</p> : null}
+                {a.orb ? <p className="mono crw__f">{C.orbit(km(lang, a.orb.peri), km(lang, a.orb.apo), num(lang, a.orb.inc, 1))}</p> : a.close != null ? <p className="mono crw__f">{(() => { const fv = flybyViz(lang, a); return fv ? <VarTip label={C.close(km(lang, a.close))} text={fv.text}>{fv.node}</VarTip> : C.close(km(lang, a.close)); })()}</p> : null}
               </li>
             ); })}
           </ul>

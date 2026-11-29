@@ -12,6 +12,8 @@ import { LANGS } from '@/lib/config';
 import { t, num, date } from '@/lib/i18n';
 import { SITES, SITES_RETRIEVED, SITES_UPDATED, siteBySlug, countryName, globeSites, fmtLat, fmtLon, rocketHref } from '@/lib/sites';
 import { siteSummary, inclHistogram, inclFromAz, siteFeatures } from '@/lib/launchsite';
+import { withViz } from '@/components/viz';
+import { siteViz } from '@/components/vizRows';
 
 export const dynamicParams = false;
 export function generateStaticParams() { return LANGS.flatMap((lang) => SITES.map((s) => ({ lang, slug: s.slug }))); }
@@ -63,7 +65,7 @@ export default async function Site({ params }) {
             <dl className="pr__stats">{stats.map(([k, v]) => <div key={k}><dt>{L.stats[k]}</dt><dd className="mono">{v}</dd></div>)}</dl>
             <ElementBlock caption={Ft.title} rows={feat} />
             <p className="ls__now"><b>{Ft.now}</b> {FS.rocketsNow.length ? FS.rocketsNow.map((r, k) => { const h = rocketHref(lang, r.slug); return <span key={r.name}>{k ? ', ' : ''}{h ? <Link href={h}>{r.name}</Link> : r.name} <span className="mono">{num(lang, r.n, 0)}</span></span>; }) : Ft.none}</p>
-            <ElementBlock caption={L.effT} rows={eff} />
+            <ElementBlock caption={L.effT} rows={withViz(eff, siteViz(lang, s, E, ir))} />
             <p className="el__note">{L.assume}</p>
           </div>
           <div className="rec__model"><SiteGlobe sites={globeSites(lang, L)} focus={s.slug} lang={lang} height={380} /></div>
