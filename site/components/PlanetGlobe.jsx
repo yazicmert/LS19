@@ -14,7 +14,7 @@ export default function PlanetGlobe({ tex, ring = null, tilt = 0, retro = false,
       try {
         const THREE = await import('three');
         const load = (u) => new Promise((res, rej) => new THREE.TextureLoader().load(u, res, undefined, rej));
-        const [map, ringMap] = await Promise.all([load(`/tex/${tex}`), ring ? load(`/tex/${ring}`) : null]);
+        const [map, ringMap] = await Promise.all([load(tex.startsWith('/') ? tex : `/tex/${tex}`), ring ? load(`/tex/${ring}`) : null]);   // tam yol: uydu dokuları (/gok/tex/)
         if (disposed) return;
         map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });

@@ -1,0 +1,48 @@
+# Gezegen görevlerinin uzay aracı modelleri ve küçük uyduların şekil modelleri (tools/model/arac.mjs).
+# anahtar|kaynak|yol   kaynak: eyes (NASA Eyes on the Solar System, eyes.nasa.gov/assets/static/models/<yol>, çok dosyalı glTF),
+#                      nasa3d (github.com/nasa/NASA-3D-Resources, "3D Models/<yol>"), nasa (assets.science.nasa.gov/content/dam/science/<yol>)
+# Uydu şekilleri (gok/) web/gok/sekil/ altına, araçlar web/models/craft/ altına yazılır.
+messenger|eyes|sc_messenger/Messenger.gltf
+mariner2|eyes|sc_mariner_2/mariner2.gltf
+magellan|eyes|sc_magellan/magellan.gltf
+galileo|eyes|sc_galileo/galileo.gltf
+galileo_probe|eyes|sc_galileo_probe/galileo_probe.gltf
+cassini|eyes|sc_cassini/Cassini.gltf
+huygens|eyes|sc_huygens/Huygens.gltf
+juice|eyes|sc_juice/juice.gltf
+parker|eyes|sc_parker_solar_probe/PSP.gltf
+clementine|eyes|sc_clementine/clementine.gltf
+lunar_prospector|eyes|sc_lunar_prospector/lunar_prospector.gltf
+grail|eyes|sc_grail/grail_b.gltf
+ladee|eyes|sc_ladee/ladee.gltf
+capstone|eyes|sc_capstone/capstone.gltf
+danuri|eyes|sc_danuri/danuri.gltf
+stereo|eyes|sc_stereo_behind/stereo_b.gltf
+wind|eyes|sc_wind/wind.gltf
+geotail|eyes|sc_geotail/geotail.gltf
+artemis2|eyes|sc_artemis/artemis_ii.gltf
+mgs|eyes|sc_mars_global_surveyor/mars_global_surveyor.gltf
+odyssey|eyes|sc_mars_odyssey/mars_odyssey.gltf
+mro|eyes|sc_mars_reconnaissance_orbiter/MRO.gltf
+maven|eyes|sc_maven/Maven.gltf
+tgo|eyes|sc_trace_gas_orbiter/TGO.gltf
+mars_express|eyes|sc_mars_express/mars_express.gltf
+marco|eyes|sc_marco/model.gltf
+rosetta|eyes|sc_rosetta/rosettaPhilae.gltf
+dawn|eyes|sc_dawn/model.gltf
+pioneer|eyes|sc_pioneer/pioneer.gltf
+voyager|eyes|sc_voyager/Voyager.gltf
+ulysses|eyes|sc_ulysses/ulysses.gltf
+new_horizons|eyes|sc_new_horizons/new_horizons.gltf
+juno|eyes|sc_juno/Juno.gltf
+perseverance|nasa3d|Mars 2020 Perseverance Rover/Mars 2020 Perseverance Rover.glb
+ingenuity|nasa3d|Ingenuity Mars Helicopter/Ingenuity Mars Helicopter.glb
+insight|nasa3d|InSight Cruise Lander/InSight Cruise Lander (panels deployed).glb
+viking_lander|nasa3d|Viking Lander/Viking Lander.glb
+wmap|nasa3d|Wilkinson Microwave Anisotropy Probe (WMAP)/Wilkinson Microwave Anisotropy Probe (WMAP).glb
+curiosity|nasa|psd/solar/2023/09/c/Curiosity_static.glb
+gok/phobos|eyes|phobos/phobos.gltf
+gok/deimos|eyes|deimos/deimos.gltf
+gok/mimas|eyes|mimas/mimas.gltf
+gok/hyperion|eyes|hyperion/hyperion.gltf
+gok/proteus|eyes|proteus/proteus.gltf

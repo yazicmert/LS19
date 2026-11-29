@@ -557,9 +557,29 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && !has('mars', 'Mars Climate Orbiter', 'impact') && has('mercury', 'Messenger', 'impact') && has('mercury', 'Messenger', 'orbit') && has('saturn', 'Cassini', 'impact') && has('moon', 'Ranger 4', 'landFail')
     && !PJ.bodies.some((b) => b.missions.some((m) => /^AMS |Capsule/.test(m.name))));
   check('yüzey: çalışan geziciler (Curiosity, Perseverance) kayıtta "LC" ve süreyle; parça kayıtları (ısı kalkanı, kademe) yok', ['Curiosity', 'Perseverance'].every((n) => PB.mars.missions.find((m) => m.name === n)?.landings.some((x) => x.status === 'LC' && x.dur > 1000))
-    && PJ.bodies.every((b) => b.missions.every((m) => m.landings.every((x) => !/^(C|R)$/.test(x.type || '')))) && /surfActive/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')));
+    && PJ.bodies.every((b) => b.missions.every((m) => m.landings.every((x) => !/^(C|R)$/.test(x.type || '')))) && /surfActive/.test(rd('../../site/components/MissionTable.jsx')));
   check('görevler: tarih sıralı, fırlatma ≤ varış, yükselme araçları ayrı görev değil, Dünya’ya görev yok', PJ.bodies.every((b) => b.missions.every((m, k, a) => (!k || a[k - 1].launch <= m.launch) && (!m.arrive || m.launch <= m.arrive)))
     && !PJ.bodies.some((b) => b.missions.some((m) => /Shangsheng/.test(m.name))) && PB.earth.missions.length === 0 && PJ.missionCount === PJ.bodies.reduce((n, b) => n + b.missions.length, 0));
+  // doğal uydular (JPL) ve araç kaydı (GCAT + NSSDCA)
+  const allMoons = PJ.bodies.flatMap((b) => (b.moonList || []).map((m) => ({ ...m, p: b.slug }))), mo = (n) => allMoons.find((m) => m.name === n);
+  check('uydular: ≥ 400 (JPL); Io a 421 800 km, Titan r 2574,8 km, Phobos 1877 A. Hall, Triton ters yönde, Plüton 5, geçici adlar biçimli; 22 büyük uydu', allMoons.length >= 400
+    && Math.abs(mo('Io').a - 421800) < 1000 && Math.abs(mo('Titan').r - 2574.76) < 0.5 && mo('Phobos').year === 1877 && /Hall/.test(mo('Phobos').by) && mo('Triton').i > 90
+    && PB.pluto.moonList.length === 5 && allMoons.every((m) => !/_/.test(m.name) && m.year) && allMoons.filter((m) => m.slug).length === 22);
+  const MM = rd('../../site/lib/planets.js'), VJ = JSON.parse(rd('../../varliklar.json')), gok = Object.keys(VJ.paketler.gok.dosyalar), arac = Object.keys(VJ.paketler.arac.dosyalar);
+  const metaOf = (slug) => { const m = new RegExp(`\\b${slug}: \\{ (tex|shape): '([^']+)'`).exec(MM); return m && gok.includes(`web/gok/${m[1] === 'tex' ? 'tex' : 'sekil'}/${m[2]}`); };
+  check('büyük uyduların her birinin dokusu ya da şekil modeli var ve gok paketinde; uydu sayfası, gezegende uydu bölümü', allMoons.filter((m) => m.slug).every((m) => metaOf(m.slug))
+    && fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/[moon]/page.jsx', import.meta.url)) && /MoonSection/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')));
+  const CJ = JSON.parse(rd('../../site/data/craft.json')).craft, cr = (n) => CJ.find((c) => c.name === n);
+  check('araç kaydı: ≥ 180 araç; Cassini > 100 olay, Titan ve Satürn; Mars Express adıyla (Beagle 2 düştü); Curiosity aletleri (ChemCam, NSSDCA); Voyager 2 dört gezegen',
+    CJ.length >= 180 && cr('Cassini').events.length > 100 && cr('Cassini').at.some((a) => a.moon === 'titan') && cr('Mars Express') && !cr('Beagle 2')
+    && cr('Curiosity').instr.some((x) => /ChemCam/.test(x.n)) && new Set(cr('Voyager 2').at.map((a) => a.slug)).size === 4);
+  const CL = rd('../../site/lib/craft.js'), ids = new Set(CJ.map((c) => c.tags[0]));
+  const modelKeys = [...CL.matchAll(/'([^']+)': \[([^\]]+)\]/g)];
+  check('3B modeller: her eşleme bir araca gider; dosyalar arac paketinde, uydu kataloğunda ya da Apollo Ay modülü', modelKeys.length >= 40 && modelKeys.every(([, tag]) => ids.has(tag))
+    && [...CL.matchAll(/C\('([a-z0-9_]+)'/g)].every(([, k]) => k === 'apollo_lm' || arac.includes(`web/models/craft/${k}.glb`)) && /web\/models\/lander\.glb/.test(rd('../../site/scripts/modeller.mjs')));
+  check('araç sayfası, arama (uydular ve araçlar), site haritası, haftalık iş akışı (craft, payloads)', fs.existsSync(new URL('../../site/app/[lang]/planets/craft/[id]/page.jsx', import.meta.url))
+    && /mo: BODIES/.test(rd('../../site/app/search.json/route.js')) && /cr: CRAFT/.test(rd('../../site/app/search.json/route.js')) && /MOON_PAGES/.test(rd('../../site/app/sitemap.js')) && /CRAFT/.test(rd('../../site/app/sitemap.js'))
+    && /craft\.json site\/data\/payloads\.json/.test(rd('../../.github/workflows/site-veri.yml')));
   const mod = rd('../../site/scripts/modeller.mjs');
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
     && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'pluto.jpg'].every((f) => mod.includes(f))
