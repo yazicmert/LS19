@@ -10,6 +10,7 @@ import Approaches from '@/components/Approaches';
 import Timeline from '@/components/Timeline';
 import { asteroidEvents } from '@/lib/history';
 import { missionsFor } from '@/lib/missions';
+import { SMALL } from '@/lib/smallbodies';
 import { LS19_URL } from '@/lib/config';
 import { t, num, sig, sci, date, clsName } from '@/lib/i18n';
 import { auKm, ls19Link } from '@/lib/asteroids';
@@ -132,6 +133,7 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
           <section className="rec__sec" aria-labelledby="ms-h">
             <div className="sec__head"><h2 id="ms-h" className="sec__title">{Ms.title}</h2></div>
             <p className="ca__lead">{Ms.lead(o.name, visits.length)}</p>
+            {(() => { const sb = SMALL.find((x) => x.des === o.des); return sb ? <p className="ca__lead"><Link className="lnk" href={`/${lang}/planets/small-bodies/${sb.slug}`}>{Ms.sbLink}</Link></p> : null; })()}
             <ul className="ms">
               {visits.map(({ mission: m, target: tg, status, closest }) => {
                 const ev = [...tg.events].sort((a, b) => (a.date < b.date ? -1 : 1)), a = ev[0], z = ev[ev.length - 1];

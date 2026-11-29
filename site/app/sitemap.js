@@ -7,12 +7,14 @@ import { ROCKETS } from '@/lib/rockets';
 import { SITES } from '@/lib/sites';
 import { BODIES, MOON_PAGES } from '@/lib/planets';
 import { CRAFT } from '@/lib/craft';
+import { SMALL } from '@/lib/smallbodies';
 
 export default function sitemap() {
   const paths = [['', 'daily', 1], ['/asteroids', 'monthly', 0.8], ['/launches', 'hourly', 0.7], ['/sources', 'monthly', 0.4], ...OBJECTS.map((o) => [`/asteroids/${o.id}`, 'monthly', 0.6]), ['/satellites', 'weekly', 0.8], ...SATS.map((s) => [`/satellites/${s.id}`, 'weekly', 0.6]), ['/rockets', 'weekly', 0.7], ...ROCKETS.map((v) => [`/rockets/${v.slug}`, 'weekly', 0.5]), ['/launches/sites', 'weekly', 0.7], ...SITES.map((x) => [`/launches/sites/${x.slug}`, 'weekly', 0.5])];
   paths.push(['/satellites/stats', 'weekly', 0.6]);
   paths.push(['/planets', 'monthly', 0.7], ...BODIES.map((b) => [`/planets/${b.slug}`, 'monthly', 0.6]));
   paths.push(...MOON_PAGES.map((m) => [`/planets/${m.slug}/${m.moon}`, 'monthly', 0.5]), ...CRAFT.map((c) => [`/planets/craft/${c.id}`, 'monthly', 0.5]));   // büyük uydular, gezegen görevlerinin araçları
+  paths.push(['/planets/small-bodies', 'monthly', 0.6], ...SMALL.map((s) => [`/planets/small-bodies/${s.slug}`, 'monthly', 0.5]));   // görevlerin gittiği küçük cisimler
   const abs = (p) => `${SITE_URL}${p}`;
   return paths.flatMap(([p, changeFrequency, priority]) => LANGS.map((lang) => ({
     url: abs(`/${lang}${p}`), lastModified: RETRIEVED, changeFrequency, priority,

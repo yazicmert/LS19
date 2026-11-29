@@ -2,13 +2,15 @@
 // Sahne bileşenine giden her şey düz veri (istemci bileşeni; işlev geçmez).
 import DATA from '../data/yollar.json';
 import { META, MOON_META } from './planets';
+import { smallBySlug, smallModel } from './smallbodies';
 
 export const TJ_RETRIEVED = DATA.retrieved;
 export const sceneTracks = (place) => DATA.scenes[place] || [];
-// cismin dokusu: gezegen (public/tex) ya da büyük uydu (public/gok/tex; şekil modeli olanlar dokusuz küre)
+// cismin dokusu: gezegen (public/tex) ya da büyük uydu (public/gok/tex; şekil modeli olanlar dokusuz küre); küçük cisimde 3B şekil modeli
 export function sceneBody(place) {
   const [p, m] = place.split('/');
   const B = (DATA.bodies || {})[place] || {}, rot = B.wd != null && B.w ? { wd: B.wd, w: B.w } : null, sun = B.sun || null;   // yönelim ve Güneş yönü
+  if (p === 'sb') { const sb = smallBySlug(m); return { tex: null, ring: null, model: sb ? smallModel(sb) : null, rot, sun }; }   // küçük cisim: şekil modeli
   if (!m) return { tex: `/tex/${META[p].tex}`, ring: META[p].ring ? `/tex/${META[p].ring}` : null, rot, sun };
   const mm = MOON_META[m] || {}; return { tex: mm.tex ? `/gok/tex/${mm.tex}` : null, ring: null, rot, sun };
 }

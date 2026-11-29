@@ -593,6 +593,24 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && (YJ.moons.saturn || []).some((m) => m.slug === 'titan' && Math.abs(m.a - 20.98) < 0.2));
   check('yollar sahnesi: gezegen, uydu ve araç sayfalarında; renkler belirteçten; haftalık iş akışında', /TrajectoryScene/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && /TrajectoryScene/.test(rd('../../site/app/[lang]/planets/[slug]/[moon]/page.jsx'))
     && /CraftTrajectories/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /--on-cobalt/.test(rd('../../site/components/TrajectoryScene.jsx')) && /yollar\.mjs/.test(rd('../../.github/workflows/site-veri.yml')));
+  // küçük cisim görevleri (data/planets.json small: JPL SBDB + GCAT; yollar cismin şekil modeli çevresinde)
+  const SB = PJ.small || [], sbOf = (slug) => SB.find((x) => x.slug === slug) || {}, sbR = (slug) => (sbOf(slug).D || 1) / 2;
+  check('küçük cisimler: ≥ 15 cisim; Bennu’da OSIRIS-REx yörünge + iniş, 67P’de Rosetta, Didymos’ta DART çarpması; tahmini çaplar işaretli; şekil modeli adresi',
+    SB.length >= 15 && SB.every((x) => x.slug && x.des && ['asteroid', 'comet', 'tno'].includes(x.kind) && x.missions.length)
+    && sbOf('bennu').missions.some((m) => m.name === 'OSIRIS-REx' && m.kinds.includes('orbit') && m.kinds.includes('landed'))
+    && sbOf('67p').missions.some((m) => m.name === 'Rosetta') && sbOf('didymos').missions.some((m) => m.name === 'DART' && m.kinds.includes('impact'))
+    && SB.filter((x) => x.Dest).every((x) => x.H != null) && sbOf('bennu').ast === 'bennu' && sbOf('67p').shape === '67p.glb'
+    && CJ.find((c) => c.id === '2004-006').at.some((a) => a.sb === '67p'));
+  check('küçük cisim yolları: Rosetta Steins’i ~600 km’den (Horizons; GCAT 803), Lutetia’yı ~3 200 km’den geçer; OSIRIS-REx Bennu’ya iner gibi yaklaşır; Güneş yönü yol aralığında sık',
+    Math.abs(rmin(yol(trk('sb/steins', '2004-006').file).seg[0]) * sbR('steins') - sbR('steins') - 600) < 200
+    && Math.abs(rmin(yol(trk('sb/lutetia', '2004-006').file).seg[0]) * sbR('lutetia') - sbR('lutetia') - 3164) < 300
+    && rmin(yol(trk('sb/bennu', '2016-055').file).seg[0]) < 3 && YJ.bodies['sb/bennu'].wd > 0 && YJ.bodies.mercury.sun.length > 120);
+  const sbPage = rd('../../site/app/[lang]/planets/small-bodies/[slug]/page.jsx'), tjs = rd('../../site/components/TrajectoryScene.jsx');
+  check('küçük cisim sayfaları: dizin ve kayıt (şekil modeli, yollar, görevler); sahnede şekil modeli; araç sayfası, asteroit kaydı, arama, site haritası bağlı; iki dilde',
+    fs.existsSync(new URL('../../site/app/[lang]/planets/small-bodies/page.jsx', import.meta.url)) && /TrajectoryScene/.test(sbPage) && /ModelViewer/.test(sbPage) && /MissionTable/.test(sbPage)
+    && /body\.model/.test(tjs) && /GLTFLoader/.test(tjs) && /small-bodies/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /small-bodies/.test(rd('../../site/components/AsteroidRecord.jsx'))
+    && /small-bodies/.test(rd('../../site/components/SiteSearch.jsx')) && /SMALL/.test(rd('../../site/app/search.json/route.js')) && /small-bodies/.test(rd('../../site/app/sitemap.js'))
+    && ['title', 'lead', 'kinds', 'rows', 'estNote', 'tjNote', 'msLead', 'src'].every((k) => en.sb[k] && tr.sb[k]) && !!en.ms.sbLink && !!tr.ms.sbLink);
   const mod = rd('../../site/scripts/modeller.mjs');
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
     && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'pluto.jpg'].every((f) => mod.includes(f))

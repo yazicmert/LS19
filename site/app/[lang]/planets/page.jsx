@@ -5,6 +5,8 @@ import Footer from '@/components/Footer';
 import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date } from '@/lib/i18n';
 import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived } from '@/lib/planets';
+import SmallCards from '@/components/SmallCards';
+import { SMALL, firstVisit } from '@/lib/smallbodies';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params, P = t(lang).pl;
@@ -68,6 +70,11 @@ export default async function Planets({ params }) {
           </table>
         </div>
         <p className="note">{P.derivedNote}</p>
+        <section className="rec__sec" aria-labelledby="sb-h">
+          <div className="sec__head"><h2 id="sb-h" className="sec__title"><Link href={`/${lang}/planets/small-bodies`}>{L.sb.secT}</Link></h2></div>
+          <p className="ca__lead">{L.sb.lead(num(lang, SMALL.length, 0), num(lang, new Set(SMALL.flatMap((s) => s.missions.map((m) => m.tag))).size, 0))}</p>
+          <SmallCards lang={lang} list={[...SMALL].sort((a, b) => ((firstVisit(a) || '9') < (firstVisit(b) || '9') ? -1 : 1))} B={L.sb} />
+        </section>
         <p className="note">{P.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
       </main>
       <Footer lang={lang} />
