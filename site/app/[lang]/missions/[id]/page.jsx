@@ -11,7 +11,11 @@ import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, date } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
-import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours } from '@/lib/gorevler';
+import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf } from '@/lib/gorevler';
+import CraftModels from '@/components/CraftModels';
+import ModelViewer from '@/components/ModelViewer';
+import { craftById, modelsOf } from '@/lib/craft';
+import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
 import { crewOf, AS_RETRIEVED } from '@/lib/insanli';
 import { fmtDur } from '@/lib/duration';
@@ -21,7 +25,8 @@ export function generateStaticParams() { return LANGS.flatMap((lang) => MISSIONS
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) return {};
   const G = t(lang).gv;
-  return pageMeta(lang, `/missions/${id}`, { title: `${m.n} (${m.d.slice(0, 4)})`, description: `${G.kinds[m.kind]}: ${m.n}, ${m.d}, ${m.lv || ''}${m.st ? `, ${m.st}` : ''} — ${G.ok[m.ok]}. ${m.p.length ? m.p.slice(0, 4).map((x) => x.n).join(', ') : ''}. GCAT.` });
+  const fe = featured(m);
+  return pageMeta(lang, `/missions/${id}`, { title: `${nameOf(m, lang)} (${m.d.slice(0, 4)})`, description: fe ? fe.s[lang === 'tr' ? 'tr' : 'en'] : `${G.kinds[m.kind]}: ${m.n}, ${m.d}, ${m.lv || ''}${m.st ? `, ${m.st}` : ''} — ${G.ok[m.ok]}. ${m.p.length ? m.p.slice(0, 4).map((x) => x.n).join(', ') : ''}. GCAT.` });
 }
 export default async function Mission({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) notFound();
@@ -42,6 +47,10 @@ export default async function Mission({ params }) {
     m.f ? ['i:tag', R.flight, m.f, null] : null,
     m.hw ? ['i:box', R.hw, m.hw, null, 'text'] : null,
   ];
+  // öne çıkan görev: açıklama, olaylar, kaynaklar; 3B model: gezegen aracının modeli ya da yüklerden 3B modeli olan uydununki
+  const fe = featured(m), lk = lang === 'tr' ? 'tr' : 'en', C = L.cr, craft = m.cr ? craftById(m.cr) : null;
+  const craftModels = craft ? modelsOf(craft).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${craft.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: '' })) : [];
+  const satModel = !craftModels.length ? m.p.map((x) => (x.L === 's' ? SATS.find((o) => o.norad === x.k) : null)).find((o) => o && o.model) : null;
   const payHref = (x) => (x.L === 's' ? `/${lang}/satellites/${x.k}` : x.L === 'c' ? `/${lang}/sat/${x.k}` : null);
   return (
     <>
@@ -50,16 +59,19 @@ export default async function Mission({ params }) {
         <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{G.allMs}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions?kind=${m.kind}`}>{G.kinds[m.kind]}</Link></nav>
         <header className="rec__head">
           <p className="rec__kicker">{G.kicker} · {m.d.slice(0, 4)}{m.sub ? ` · ${AS.sub}` : ''}</p>
-          <h1 className="rec__title">{m.n}</h1>
+          <h1 className="rec__title">{nameOf(m, lang)}</h1>
           <p className="rec__des">
             <span className={`flag gv__k--${m.kind}`}>{G.kinds[m.kind]}</span>
             <span className={`flag${m.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[m.ok]}</span>
             <span className="mono">{m.d}</span>
+            {fe ? <span className="flag gv__fe">{G.fe}</span> : null}
           </p>
         </header>
         <div className="rec__grid">
           <div className="rec__data"><ElementBlock caption={G.launchT} rows={rows} /></div>
           <div className="rec__model">
+            {craftModels.length ? <div className="gv__model"><CraftModels models={craftModels} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></div> : null}
+            {satModel ? <div className="gv__model"><ModelViewer src={`/models/sat/${satModel.model.key}.glb`} keepMaterials label={C.viewer(satModel.name)} loading={C.loading} error={C.error} hint={C.hint} /></div> : null}
             <section aria-labelledby="mr-h" className="gv__more">
               <h2 id="mr-h" className="el__cap">{G.moreT}</h2>
               <ul className="sb__links gv__links">
@@ -75,6 +87,15 @@ export default async function Mission({ params }) {
             </section>
           </div>
         </div>
+        {fe ? (
+          <section className="rec__sec" aria-labelledby="sm-h">
+            <div className="sec__head"><h2 id="sm-h" className="sec__title">{G.sumT}</h2></div>
+            <p className="gv__sum">{fe.s[lk]}</p>
+            <h3 className="el__cap">{G.evT}</h3>
+            <ol className="gv__ev">{fe.e.map(([d, en, tr]) => <li key={d + en}><span className="mono">{d}</span><span>{lk === 'tr' ? tr : en}</span></li>)}</ol>
+            <p className="note">{G.srcT}: {fe.src.map((u) => <a key={u} className="lnk" href={u} rel="noopener noreferrer">{new URL(u).hostname.replace(/^www\./, '')}</a>).reduce((a, x) => (a.length ? [...a, ' · ', x] : [x]), [])}</p>
+          </section>
+        ) : null}
         {crew.length ? (
           <section className="rec__sec" aria-labelledby="cw-h">
             <div className="sec__head"><h2 id="cw-h" className="sec__title">{AS.crewT}</h2></div>

@@ -6,9 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t, num } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
-import { useListState, FilterBar, FText, FSelect, SortTh } from './Filters';
+import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
-const DEF = { q: '', kind: '', country: '', decade: '', ok: '', lv: '', sort: 'date', dir: 'desc', page: '0' };
+const DEF = { q: '', kind: '', country: '', decade: '', ok: '', lv: '', fe: false, sort: 'date', dir: 'desc', page: '0' };
 const KEYS = ['q', 'kind', 'country', 'decade', 'ok', 'lv', 'sort', 'dir', 'page'];
 export default function MissionBrowser({ lang, total }) {
   const L = t(lang), F = L.flt, G = L.gv, K = G.cols, [st, set, reset, dirty] = useListState(DEF);
@@ -16,14 +16,14 @@ export default function MissionBrowser({ lang, total }) {
   useEffect(() => {
     const p = new URLSearchParams();
     for (const k of KEYS) if (st[k] && st[k] !== DEF[k]) p.set(k, k === 'q' ? st.q.trim() : st[k]);
-    if (lang === 'tr') p.set('lang', 'tr'); if (!facets) p.set('f', '1');
+    if (st.fe) p.set('fe', '1'); if (lang === 'tr') p.set('lang', 'tr'); if (!facets) p.set('f', '1');
     const tm = setTimeout(() => {
       if (ctl.current) ctl.current.abort(); const c = new AbortController(); ctl.current = c; setState('loading');
       fetch(`/api/missions?${p}`, { signal: c.signal }).then((r) => r.json()).then((j) => { if (j.facets) setFacets(j.facets); setRes(j); setState('ready'); })
         .catch((e) => { if (e.name !== 'AbortError') setState('error'); });
     }, st.q.trim() ? 260 : 0);
     return () => clearTimeout(tm);
-  }, [st.q, st.kind, st.country, st.decade, st.ok, st.lv, st.sort, st.dir, st.page, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st.q, st.kind, st.country, st.decade, st.ok, st.lv, st.fe, st.sort, st.dir, st.page, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = (k, v) => { set(k, v); if (k !== 'page') set('page', '0'); };
   const onSort = (k) => { change('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (k === 'date' || k === 'n' ? 'desc' : 'asc')); };
   const pages = res ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = res ? res.page : +st.page || 0, go = (p) => set('page', String(p));
@@ -37,6 +37,7 @@ export default function MissionBrowser({ lang, total }) {
         <FSelect label={G.f.country} value={st.country} onChange={(v) => change('country', v)} all={F.all} options={fo.countries.map(([k, n]) => [k, countryLabel(lang, k), num(lang, n, 0)])} />
         <FSelect label={G.f.decade} value={st.decade} onChange={(v) => change('decade', v)} all={F.all} options={fo.decades.map(([k, n]) => [k, `${k}s`.replace(/s$/, lang === 'tr' ? '’ler' : 's'), num(lang, n, 0)])} />
         <FSelect label={G.f.ok} value={st.ok} onChange={(v) => change('ok', v)} all={F.all} options={fo.outcomes.map(([k, n]) => [k, G.ok[k], num(lang, n, 0)])} />
+        <FToggles label={F.flags} items={[['fe', G.f.fe, st.fe, (v) => change('fe', v)]]} />
         <FSelect label={G.f.lv} value={st.lv} onChange={(v) => change('lv', v)} all={F.all} options={fo.lvs.map(([k, n]) => [k, k, num(lang, n, 0)])} />
       </FilterBar>
       {state === 'error' ? <p className="flt__none" role="status">{G.error} <button type="button" className="flt__reset" onClick={() => setTick((x) => x + 1)}>{G.retry}</button></p> : null}
@@ -51,7 +52,7 @@ export default function MissionBrowser({ lang, total }) {
                   {res.rows.map((r) => (
                     <tr key={r.id}>
                       <td className="mono">{r.d}</td>
-                      <th scope="row"><Link href={`/${lang}/missions/${r.id}`}>{r.n}</Link>{r.ok !== 'S' ? <span className={`flag flag--sm${r.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[r.ok]}</span> : null}{r.hw ? <span className="plm__parts">{r.hw}</span> : null}</th>
+                      <th scope="row"><Link href={`/${lang}/missions/${r.id}`}>{r.n}</Link>{r.fe ? <span className="flag flag--sm gv__fe">{G.fe}</span> : null}{r.ok !== 'S' ? <span className={`flag flag--sm${r.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[r.ok]}</span> : null}{r.hw ? <span className="plm__parts">{r.hw}</span> : null}</th>
                       <td><span className={`flag flag--sm gv__k--${r.kind}`}>{G.kinds[r.kind]}</span></td>
                       <td>{r.lvs ? <Link href={`/${lang}/rockets/${r.lvs}`}>{r.lv}</Link> : r.lv || '—'}</td>
                       <td>{r.ss ? <Link href={`/${lang}/launches/sites/${r.ss}`}>{r.st}</Link> : r.st || '—'}</td>

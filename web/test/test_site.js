@@ -625,6 +625,12 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /missionHref/.test(rd('../../site/components/satRows.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'))
     && ['title', 'lead', 'kinds', 'ok', 'orb', 'f', 'cols', 'rows', 'payT', 'src'].every((k) => en.gv[k] && tr.gv[k]) && !!en.nav.missions && !!tr.nav.missions && !!en.cc.linkT.ms && !!tr.cc.linkT.ms
     && !/\[''\s*,\s*[A-Za-z]/.test(gvPage));
+  // öne çıkan görevler (data/gorevler-ozel.json: elle derlenmiş, iki dilde açıklama ve olaylar, kaynaklı)
+  const OZ = JSON.parse(rd('../../site/data/gorevler-ozel.json')).missions;
+  check('öne çıkan görevler: ≥ 40 görev, her biri kayıtlı ve işaretli; iki dilde açıklama, ilk olay fırlatma günü, kaynak bağlantısı; Sputnik 1 adıyla; sayfada açıklama, olaylar, kaynaklar ve 3B model; dizinde kartlar ve süzgeç',
+    Object.keys(OZ).length >= 40 && Object.entries(OZ).every(([k, o]) => { const m = GV.find((x) => x.id === k); return m && m.fe === 1 && o.s.en && o.s.tr && o.s.en !== o.s.tr && o.e.length && o.e[0][0] === m.d && o.e.every((e) => e.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(e[0]) && e[1] && e[2]) && o.src.length && o.src.every((u) => /^https:\/\//.test(u)); })
+    && gv('1957 ALP').n === 'Sputnik 1' && /featured\(m\)/.test(gvPage) && /CraftModels/.test(gvPage) && /FEATURED/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /r\.m\.fe/.test(gvLib)
+    && ['fe', 'feT', 'feLead', 'sumT', 'evT', 'srcT'].every((k) => en.gv[k] && tr.gv[k]));
   // insanlı uçuşlar ve astronotlar (data/insanli.json: Launch Library 2; ekip görev kayıtlarına bağlı)
   const INS = JSON.parse(rd('../../site/data/insanli.json')), asr = (s) => INS.astronauts.find((a) => a.slug === s) || {};
   check('insanlı uçuşlar: ≥ 400 uçuş, ≥ 700 astronot; Gagarin Sovyet, Vostok 1’in tek kişisi; Apollo 11 üç kişi ve görev kaydına bağlı; Challenger ve Artemis II ekipli; alt yörünge insanlı uçuşlar görev listesinde',

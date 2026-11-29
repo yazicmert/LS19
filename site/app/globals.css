@@ -797,6 +797,14 @@ a.flag { text-decoration: none; }
 .as__bio p { margin: 0 0 12px; line-height: 1.55; }
 .as__bio .el__cap { margin-bottom: 12px; }
 .gv__crew { margin: 0 0 8px; }
+.gv__sum { max-width: 72ch; font-size: 18px; line-height: 1.55; margin: 0 0 20px; }
+.gv__ev { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--hair); max-width: 72ch; }
+.gv__ev li { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.gv__ev .mono { color: var(--cobalt); }
+.flag.gv__fe { border-color: var(--cobalt); color: var(--cobalt); }
+.gv__cards .plc__a { gap: 6px; }
+.gv__yr { color: var(--cobalt); font-size: 13px; }
+.gv__model { margin-bottom: 20px; }
 .gv__nav { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; }
 .pg__stage { aspect-ratio: 1 / 1; }
 

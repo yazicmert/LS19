@@ -1,12 +1,17 @@
 // görevler (data/gorevler.json; scripts/gorevler.mjs): 1957'den bu yana her yörünge ve derin uzay fırlatması. Yalnız sunucuda (dosya ~4 MB):
 // sayfalar ve /api/missions ucu kullanır. Süzme, sıralama ve sayfalama burada (istemci yalnız bir sayfa satır alır).
 import DATA from '../data/gorevler.json';
+import OZEL from '../data/gorevler-ozel.json';
 import { norm } from './search.js';
 import { validCc } from './country.js';
 
 export const MISSIONS = DATA.missions, MS_RETRIEVED = DATA.retrieved, MS_GCAT = DATA.updated;
 const BY_ID = new Map(MISSIONS.map((m) => [m.id, m])), BY_TAG = new Map(MISSIONS.map((m) => [m.tag, m]));
 export const missionById = (id) => BY_ID.get(String(id || '')) || null;
+// öne çıkan görevin elle derlenmiş açıklaması, olayları ve kaynakları (yoksa null); dile göre ad
+export const featured = (m) => OZEL.missions[m.id] || null;
+export const nameOf = (m, lang) => { const o = OZEL.missions[m.id]; return (o && o.n && o.n[lang === 'tr' ? 'tr' : 'en']) || m.n; };
+export const FEATURED = MISSIONS.filter((m) => m.fe);
 // fırlatma etiketinden (GCAT Launch_Tag; uydu ve araç kayıtlarında) görev kimliği
 export const missionIdOfTag = (tag) => { const m = BY_TAG.get(String(tag || '').trim()); return m ? m.id : null; };
 export const KINDS = ['crew', 'moon', 'planet', 'deep', 'sat'];
@@ -21,17 +26,17 @@ export function parseMsQuery(get) {
   const g = (k) => String(get(k) || '').trim();
   return {
     q: g('q').slice(0, 40), kind: KINDS.includes(g('kind')) ? g('kind') : '', country: validCc(g('country')) ? g('country') : '',
-    decade: DEC.test(g('decade')) ? g('decade') : '', ok: OUTCOMES.includes(g('ok')) ? g('ok') : '', lv: /^[\w .+/()-]{1,40}$/.test(g('lv')) ? g('lv') : '',
+    decade: DEC.test(g('decade')) ? g('decade') : '', fe: g('fe') === '1', ok: OUTCOMES.includes(g('ok')) ? g('ok') : '', lv: /^[\w .+/()-]{1,40}$/.test(g('lv')) ? g('lv') : '',
     sort: Object.hasOwn(MS_SORTS, g('sort')) ? g('sort') : 'date', dir: g('dir') === 'asc' ? 'asc' : 'desc', lang: g('lang') === 'tr' ? 'tr' : 'en',
     page: Math.max(0, Math.min(Number.parseInt(g('page'), 10) || 0, 10000)),
   };
 }
 // liste satırı (yalnız tablonun gerekeni)
-const pub = (m) => ({ id: m.id, d: m.d, n: m.n, hw: m.hw || null, lv: m.lv, lvs: m.lvs || null, st: m.st, ss: m.ss || null, ok: m.ok, kind: m.kind, cc: m.cc, np: m.p.length, orb: m.orb });
+const pub = (m) => ({ id: m.id, d: m.d, n: m.n, fe: m.fe || 0, hw: m.hw || null, lv: m.lv, lvs: m.lvs || null, st: m.st, ss: m.ss || null, ok: m.ok, kind: m.kind, cc: m.cc, np: m.p.length, orb: m.orb });
 function filter(Q) {
   const k = norm(Q.q), dec = Q.decade ? +Q.decade : null;
   return IDX.filter((r) => (!Q.kind || r.m.kind === Q.kind) && (!Q.country || r.m.cc.includes(Q.country) || (r.m.lcc || []).includes(Q.country))
-    && (!dec || (r.y >= dec && r.y < dec + 10)) && (!Q.ok || r.m.ok === Q.ok) && (!Q.lv || r.m.lv === Q.lv) && (!k || r.key.some((x) => x.includes(k))));
+    && (!dec || (r.y >= dec && r.y < dec + 10)) && (!Q.ok || r.m.ok === Q.ok) && (!Q.fe || r.m.fe) && (!Q.lv || r.m.lv === Q.lv) && (!k || r.key.some((x) => x.includes(k))));
 }
 export function queryMissions(Q) {
   const rows = filter(Q), k = norm(Q.q), get = MS_SORTS[Q.sort] || MS_SORTS.date, sgn = Q.dir === 'asc' ? 1 : -1, C = Q.lang === 'tr' ? collTr : coll;
@@ -61,7 +66,7 @@ export function missionFacets() {
 // site araması: en çok n görev (adı başlayan önce, sonra en yeni)
 export function findMissions(q, n = 6) {
   const k = norm(q); if (!k || k.length > 40) return [];
-  return queryMissions({ q, kind: '', country: '', decade: '', ok: '', lv: '', sort: 'date', dir: 'desc', lang: 'en', page: 0 }).rows.slice(0, n).map((r) => ({ id: r.id, n: r.n, d: r.d, kind: r.kind }));
+  return queryMissions({ q, kind: '', country: '', decade: '', fe: false, ok: '', lv: '', sort: 'date', dir: 'desc', lang: 'en', page: 0 }).rows.slice(0, n).map((r) => ({ id: r.id, n: r.n, d: r.d, kind: r.kind }));
 }
 // özet sayılar (dizin sayfası): türlere ve on yıllara göre, ilk ve son görev
 export function missionStats() {

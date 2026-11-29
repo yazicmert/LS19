@@ -100,6 +100,10 @@ for (const f of INS.flights) {
 }
 if (unmatched.length) console.warn(`ekibi bağlanamayan uçuş: ${unmatched.join(', ')}`);
 out.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.tag || a.id) < (b.tag || b.id) ? -1 : 1));
+// öne çıkan görevler (data/gorevler-ozel.json, elle derlenmiş açıklama ve olaylar): işaret ve bilinen ad ("PS-1" → "Sputnik 1")
+const OZEL = fs.existsSync(path.join(SITE, 'data/gorevler-ozel.json')) ? read('gorevler-ozel.json').missions : {};
+for (const m of out) { const o = OZEL[m.id]; if (!o) continue; m.fe = 1; if (o.n && o.n.en !== m.n) { if (!m.hw) m.hw = m.n; m.n = o.n.en; } }
+if (Object.keys(OZEL).some((k) => !out.some((m) => m.id === k))) { console.error('gorevler-ozel.json: kaydı olmayan görev'); process.exit(1); }
 // denetim: bilinen görevler
 const by = (tag) => out.find((m) => m.tag === tag);
 const sputnik = by('1957 ALP'), vostok = by('1961 MU'), apollo11 = by('1969-059');
