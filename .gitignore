@@ -21,6 +21,8 @@ tools/basis/
 /web/models/sats/*.glb.gz
 /web/models/ast/*.glb
 /web/models/ast/damit/*.bin.gz
+/web/models/craft/*.glb
+/web/gok/
 /web/data/de440s.bsp
 /web/data/moon_pa_de440_200625.bpc
 /web/data/gecmis.json
@@ -36,4 +38,5 @@ web/lib/occt/
 /site/.next/
 /site/public/models/
 /site/public/tex/
+/site/public/gok/
 /site/next-env.d.ts

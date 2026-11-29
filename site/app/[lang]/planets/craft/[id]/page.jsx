@@ -1,0 +1,187 @@
+// gezegen görevinin araç sayfası: GCAT'ten ana aracın özellikleri (kütle, boyut, platform, üretici, motor), 3B model(ler) (NASA), gittiği her
+// gezegen ve büyük uydu (ne oldu, en yakın geçiş, yörünge), faydalı yük (NASA NSSDCA aletleri), inişler, parçalar ve bütün olaylar
+// (GCAT lprcat; cisme göre), kaynaklar
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import Masthead from '@/components/Masthead';
+import Footer from '@/components/Footer';
+import ElementBlock from '@/components/ElementBlock';
+import CraftModels from '@/components/CraftModels';
+import { pageMeta } from '@/lib/seo';
+import { LANGS } from '@/lib/config';
+import { t, num, date } from '@/lib/i18n';
+import { moonBySlug } from '@/lib/planets';
+import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, modelsOf, sizeOf, PLACE_RE } from '@/lib/craft';
+
+export const dynamicParams = false;
+export function generateStaticParams() { return LANGS.flatMap((lang) => CRAFT.map((c) => ({ lang, id: c.id }))); }
+export async function generateMetadata({ params }) {
+  const { lang, id } = await params, c = craftById(id); if (!c) return {};
+  const L = t(lang), places = [...new Set(c.at.map((a) => placeName(L, a.moon ? `${a.slug}/${a.moon}` : a.slug)))].join(', ');
+  return pageMeta(lang, `/planets/craft/${id}`, { title: c.name, description: `${L.cr.kicker}: ${c.name} (${c.owner.join(', ')}, ${c.launch || ''}) — ${places}. GCAT, NASA NSSDCA.` });
+}
+function placeName(L, at) {
+  const m = PLACE_RE.exec(at || '');
+  if (!m) return L.cr.places[at] || at || '—';
+  if (!m[2]) return L.pl.names[m[1]];
+  const { m: mo } = moonBySlug(m[1], m[2]); return mo ? mo.name : m[2];
+}
+function Place({ lang, L, at }) {
+  const m = PLACE_RE.exec(at || ''), name = placeName(L, at);
+  if (!m || m[1] === 'earth') return <>{name}</>;
+  return <Link href={`/${lang}/planets/${m[2] ? `${m[1]}/${m[2]}` : m[1]}`}>{name}</Link>;
+}
+const km = (lang, v) => (v == null ? '—' : num(lang, v, 0));
+export default async function Craft({ params }) {
+  const { lang, id } = await params, c = craftById(id); if (!c) notFound();
+  const L = t(lang), C = L.cr, P = L.pl, R = C.rows, main = c.parts.find((p) => p.name === c.main) || c.parts[0] || {};
+  const spec = [
+    main.mass ? ['m', R.mass, num(lang, main.mass, 0), 'kg'] : null,
+    main.dry && main.dry !== main.mass ? ['', R.dry, num(lang, main.dry, 0), 'kg'] : null,
+    main.len ? ['', R.len, num(lang, main.len, 1), 'm'] : null,
+    main.dia ? ['', R.dia, num(lang, main.dia, 1), 'm'] : null,
+    main.span && main.span !== main.dia ? ['', R.span, num(lang, main.span, 1), 'm'] : null,
+    main.shape ? ['', R.shape, main.shape, null] : null,
+    main.bus ? ['', R.bus, main.bus, null] : null,
+    main.mfr && main.mfr.length ? ['', R.mfr, main.mfr.join(', '), null] : null,
+    main.motor ? ['', R.motor, main.motor, null] : null,
+    ['', R.owner, c.owner.join(', '), null],
+    ['', R.launch, c.launch || '—', null],
+  ];
+  const size = sizeOf(main), models = modelsOf(c).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${c.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: !x.part && size ? `${num(lang, size, 1)} m` : '' }));
+  // gittiği yerler: aynı cisim birden çok kez geçmez (Voyager 2: dört gezegen)
+  const seen = new Set(), where = c.at.filter((a) => { const k = a.moon ? `${a.slug}/${a.moon}` : a.slug; if (seen.has(k)) return false; seen.add(k); return true; });
+  // zaman çizelgesi: cisme göre gruplar (ilk görünüş sırasıyla)
+  const groups = new Map(); for (const e of c.events) { if (!groups.has(e.at)) groups.set(e.at, []); groups.get(e.at).push(e); }
+  const parts = c.parts.filter((p) => p.name !== c.main || c.parts.length > 1);
+  return (
+    <>
+      <Masthead lang={lang} current="planets" altPath={`/planets/craft/${id}`} />
+      <main id="main" className="wrap rec">
+        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{C.back}</Link></nav>
+        <header className="rec__head">
+          <p className="rec__kicker">{C.kicker}</p>
+          <h1 className="rec__title">{c.name}</h1>
+          <p className="rec__des"><span>{c.owner.join(', ')}</span><span className="mono">{C.launched(c.launch || '—')}</span></p>
+        </header>
+        <div className="rec__grid">
+          <div className="rec__data">
+            <ElementBlock caption={C.specT} rows={spec} />
+            <p className="el__note">{C.specNote}</p>
+          </div>
+          <div className="rec__model">
+            {models.length ? <><CraftModels models={models} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></> : <p className="note cr__nomodel">{C.noModel}</p>}
+          </div>
+        </div>
+
+        <section className="rec__sec" aria-labelledby="wh-h">
+          <div className="sec__head"><h2 id="wh-h" className="sec__title">{C.whereT}</h2></div>
+          <p className="ca__lead">{C.whereLead}</p>
+          <ul className="crw">
+            {where.map((a) => { const at = a.moon ? `${a.slug}/${a.moon}` : a.slug; return (
+              <li key={at} className="crw__i">
+                <p className="crw__n"><Place lang={lang} L={L} at={at} /></p>
+                <p>{a.kinds.map((k) => <span key={k} className={`flag flag--sm plm__k--${k}`}>{P.kinds[k]}</span>)}</p>
+                <p className="mono crw__f">{a.arrive || '—'}</p>
+                {a.orb ? <p className="mono crw__f">{C.orbit(km(lang, a.orb.peri), km(lang, a.orb.apo), num(lang, a.orb.inc, 1))}</p> : a.close != null ? <p className="mono crw__f">{C.close(km(lang, a.close))}</p> : null}
+              </li>
+            ); })}
+          </ul>
+        </section>
+
+        <section className="rec__sec" aria-labelledby="py-h">
+          <div className="sec__head"><h2 id="py-h" className="sec__title">{C.payT}</h2></div>
+          {c.instr.length ? (
+            <>
+              <p className="ca__lead">{C.payLead(num(lang, c.instr.length, 0))}</p>
+              <div className="tbl" role="region" aria-labelledby="py-h" tabIndex={0}>
+                <table className="tbl--text">
+                  <thead><tr><th scope="col">{C.payCols.n}</th><th scope="col">{C.payCols.pi}</th></tr></thead>
+                  <tbody>{c.instr.map((x, k) => <tr key={k}><th scope="row">{x.n}</th><td>{x.pi || '—'}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </>
+          ) : <p className="ca__lead">{C.payNone}</p>}
+          {c.nssdc.length ? <p className="note">{c.nssdc.map((x) => <a key={x} className="lnk" href={`https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=${x}`} rel="noopener noreferrer">{C.payLink(x)}</a>).reduce((acc, x) => (acc.length ? [...acc, ' · ', x] : [x]), [])}</p> : null}
+        </section>
+
+        {c.landings.length ? (
+          <section className="rec__sec" aria-labelledby="ld-h">
+            <div className="sec__head"><h2 id="ld-h" className="sec__title">{C.landT}</h2></div>
+            <div className="tbl" role="region" aria-labelledby="ld-h" tabIndex={0}>
+              <table className="tbl--text">
+                <thead><tr><th scope="col">{C.landCols.name}</th><th scope="col">{C.landCols.at}</th><th scope="col">{C.landCols.res}</th><th scope="col">{C.landCols.date}</th><th scope="col">{C.landCols.site}</th><th scope="col">{C.landCols.dur}</th></tr></thead>
+                <tbody>
+                  {c.landings.map((l, k) => (
+                    <tr key={k}>
+                      <th scope="row">{l.name}</th>
+                      <td><Place lang={lang} L={L} at={l.at} /></td>
+                      <td>{C.res[l.status === 'LC' ? 'LC' : (l.status || '')[0]] || l.status || '—'}</td>
+                      <td className="mono">{l.landed || '—'}</td>
+                      <td>{l.site || '—'}{l.lat != null && l.lon != null ? <span className="plm__parts mono">{num(lang, l.lat, 2)}°, {num(lang, l.lon, 2)}°</span> : null}</td>
+                      <td>{l.dur != null ? (l.status === 'LC' ? P.surfActive : P.surfDays)(num(lang, l.dur, l.dur < 10 ? 1 : 0)) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
+
+        {parts.length ? (
+          <section className="rec__sec" aria-labelledby="pt-h">
+            <div className="sec__head"><h2 id="pt-h" className="sec__title">{C.partsT}</h2></div>
+            <div className="tbl" role="region" aria-labelledby="pt-h" tabIndex={0}>
+              <table className="tbl--text">
+                <thead><tr><th scope="col">{C.partCols.name}</th><th scope="col">{C.partCols.pl}</th><th scope="col" className="r">{C.partCols.mass}</th><th scope="col" className="r">{C.partCols.size}</th><th scope="col">{C.partCols.shape}</th></tr></thead>
+                <tbody>
+                  {parts.map((p) => (
+                    <tr key={p.name}>
+                      <th scope="row">{p.name}</th>
+                      <td>{p.pl && p.pl !== p.name ? p.pl : '—'}</td>
+                      <td className="r">{p.mass ? num(lang, p.mass, 0) : '—'}</td>
+                      <td className="r mono">{[p.len, p.dia, p.span].map((x) => (x ? num(lang, x, 1) : '–')).join(' × ')}</td>
+                      <td>{p.shape || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
+
+        <section className="rec__sec" aria-labelledby="tl-h">
+          <div className="sec__head"><h2 id="tl-h" className="sec__title">{C.tlT}</h2></div>
+          <p className="ca__lead">{C.tlLead(num(lang, c.events.length, 0))}</p>
+          <div className="yrs">
+            {[...groups.entries()].map(([at, evs]) => (
+              <details key={at} className="yrs__y" open={evs.length <= 12}>
+                <summary><span>{placeName(L, at)}</span><span className="yrs__n">{num(lang, evs.length, 0)}</span></summary>
+                <div className="tbl" role="region" aria-label={`${C.tlT}: ${placeName(L, at)}`} tabIndex={0}>
+                  <table className="tbl--text crt">
+                    <thead><tr><th scope="col">{C.tlCols.d}</th><th scope="col">{C.tlCols.end}</th><th scope="col">{C.tlCols.who}</th><th scope="col">{C.tlCols.ev}</th><th scope="col" className="r">{C.tlCols.near}</th><th scope="col" className="r">{C.tlCols.inc}</th><th scope="col">{C.tlCols.next}</th></tr></thead>
+                    <tbody>
+                      {evs.map((e, k) => (
+                        <tr key={k}>
+                          <td className="mono">{e.d}</td>
+                          <td className="mono">{e.end || '—'}</td>
+                          <td>{e.who}</td>
+                          <td>{C.ev[e.s] || e.s || '—'}</td>
+                          <td className="r mono">{e.peri != null || e.apo != null ? `${km(lang, e.peri)} / ${km(lang, e.apo)}` : '—'}</td>
+                          <td className="r mono">{e.inc != null ? `${num(lang, e.inc, 1)}°` : '—'}</td>
+                          <td>{e.dest ? <Place lang={lang} L={L} at={e.dest} /> : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+        <p className="note">{C.src(date(lang, CR_RETRIEVED), CR_GCAT)}</p>
+      </main>
+      <Footer lang={lang} />
+    </>
+  );
+}

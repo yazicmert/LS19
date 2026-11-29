@@ -20,14 +20,22 @@ const die = (m) => { console.error(`modeller: ${m}`); process.exit(1); };
 if (!fs.existsSync(MAN)) die(`${path.relative(SITE, MAN)} yok. Depo kökü derlemede görünmüyor: Vercel'de Settings → Build → "Include files outside the root directory in the Build Step" açık olmalı.`);
 const man = JSON.parse(fs.readFileSync(MAN, 'utf8'));
 const readData = (f) => JSON.parse(fs.readFileSync(path.join(SITE, 'data', f), 'utf8')).objects;
+// paketteki bir klasörün dosyaları (bildirimden): anahtar = dosya adı
+const inPack = (pk, dir) => Object.keys((man.paketler[pk] || {}).dosyalar || {}).filter((p) => p.startsWith(dir)).map((p) => p.slice(dir.length));
 
 // küme: paket, kaynak yolu (depoda ve pakette), çıktı yolu, açma
 const SETS = [
   { pk: 'asteroit', out: 'ast', keys: readData('asteroids.json').map((o) => o.model.key), src: (k) => `web/models/ast/${k}.glb`, gz: false },
-  { pk: 'uydu', out: 'sat', keys: [...new Set(readData('satellites.json').map((o) => o.model.key))], src: (k) => `web/models/sats/${k}.glb.gz`, gz: true },
+  // lro, tess: katalog dışında da kurulur (gezegen sayfalarındaki Ay görevlerinin modeli; lib/craft.js)
+  { pk: 'uydu', out: 'sat', keys: [...new Set([...readData('satellites.json').map((o) => o.model.key), 'lro', 'tess'])], src: (k) => `web/models/sats/${k}.glb.gz`, gz: true },
   // gezegen sayfalarının küre dokuları (Solar System Scope CC BY 4.0; Plüton NASA/JHUAPL/SwRI; Ay ve Dünya NASA): public/tex/ altına adıyla
   { pk: 'doku', dir: 'public/tex', label: 'doku', keys: ['planets/mercury.jpg', 'planets/venus.jpg', 'planets/mars.jpg', 'planets/jupiter.jpg', 'planets/saturn.jpg', 'planets/saturn_ring.png', 'planets/uranus.jpg', 'planets/neptune.jpg', 'planets/pluto.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp'],
     src: (k) => `web/textures/${k}`, gz: false, name: (k) => path.basename(k) },
+  // büyük uyduların dokuları ve küçük uyduların şekil modelleri (NASA Eyes on the Solar System; tools/model/arac.mjs, tools içi küp→eşdikdörtgen)
+  { pk: 'gok', dir: 'public/gok/tex', label: 'gok-tex', keys: inPack('gok', 'web/gok/tex/'), src: (k) => `web/gok/tex/${k}`, gz: false, name: (k) => k },
+  { pk: 'gok', dir: 'public/gok/sekil', label: 'gok-sekil', keys: inPack('gok', 'web/gok/sekil/'), src: (k) => `web/gok/sekil/${k}`, gz: false, name: (k) => k },
+  // gezegen görevlerinin uzay aracı modelleri (NASA Eyes, NASA 3D Resources, science.nasa.gov; tools/model/arac.mjs)
+  { pk: 'arac', dir: 'public/models/craft', label: 'arac', keys: inPack('arac', 'web/models/craft/'), src: (k) => `web/models/craft/${k}`, gz: false, name: (k) => k },
 ];
 const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 
@@ -87,3 +95,6 @@ for (const S of SETS) {
   for (const f of fs.readdirSync(OUT)) if (!want.has(f)) fs.rmSync(path.join(OUT, f), { force: true });
   console.log(`modeller: ${S.pk}: ${S.keys.length} dosya hazır (${Object.entries(from).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')})`);
 }
+// Apollo Ay modülü (git'te: web/models/lander.glb, tools/apollo_modelleri.mjs; NASA 3D Resources) Apollo iniş görevlerinin araç modeli
+fs.copyFileSync(path.join(ROOT, 'web/models/lander.glb'), path.join(SITE, 'public/models/craft/apollo_lm.glb'));
+console.log('modeller: Apollo Ay modülü kopyalandı');

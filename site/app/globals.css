@@ -785,3 +785,28 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .plm__parts { display: block; font-weight: 400; color: var(--ink-2); font-size: 13px; }
 .flag.plm__k--landFail, .flag.plm__k--lost, .flag.plm__k--failed, .flag.plm__k--missed { border-style: dashed; }
 .pg__stage { aspect-ratio: 1 / 1; }
+
+/* gezegen uyduları ve araç sayfaları */
+.rec__kicker { margin: 0 0 6px; font-family: var(--f-mono), monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.plc__ball--shape { background: var(--paper-2); border-style: dashed; }
+.plm__orb { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
+.mm { margin: 0 0 18px; overflow-x: auto; }
+.mm svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.mm__mid { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.mm__g { stroke: var(--hair); stroke-width: 1; }
+.mm__t { font-family: var(--f-mono), monospace; font-size: 10px; fill: var(--ink-2); }
+.mm__ax { font-family: var(--f-sans), system-ui, sans-serif; font-size: 11px; fill: var(--ink-2); }
+.mm__d { fill: var(--series-1); fill-opacity: 0.6; stroke: var(--paper); stroke-width: 0.6; }
+.mm__d--r { fill: var(--series-2); }
+.mm__d--m { fill-opacity: 1; stroke: var(--ink); stroke-width: 1; }
+.mm__n { font-family: var(--f-sans), system-ui, sans-serif; font-size: 11px; font-weight: 700; fill: var(--ink); }
+.mm__retro { color: var(--ink-2); }
+.pl__by { font-size: 13px; min-width: 18ch; max-width: 34ch; }
+.crm__pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.crw { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 1px; background: var(--hair); border: 1px solid var(--hair); }
+.crw__i { background: var(--paper); padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.crw__i p { margin: 0; }
+.crw__n { font-weight: 800; font-size: 20px; font-variation-settings: 'wdth' 80; line-height: 1.1; }
+.crw__f { font-size: 12.5px; color: var(--ink-2); }
+.cr__nomodel { border: 1px dashed var(--hair); padding: 24px; margin: 0; }
+.crt td.mono, .crt td.r { white-space: nowrap; }

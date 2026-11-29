@@ -45,7 +45,7 @@ jobs:
       - name: Fırlatma üsleri (GCAT) — al, doğrula
         run: |
           node site/scripts/usler.mjs --rapor "$RUNNER_TEMP/rapor_ls.md"
-      - name: Gezegenler (JPL + GCAT) — al, doğrula
+      - name: Gezegenler, uyduları ve araçları (JPL + GCAT + NSSDCA) — al, doğrula
         run: |
           node site/scripts/gezegenler.mjs --rapor "$RUNNER_TEMP/rapor_pl.md"
       - name: Uydu istatistiği (GCAT yükleri) — al, doğrula, karşılaştır
@@ -56,7 +56,7 @@ jobs:
         id: degisim
         run: |
           degisti=0
-          for f in asteroids satellites rockets sites satcat satstats planets; do
+          for f in asteroids satellites rockets sites satcat satstats planets craft payloads; do
             git show "HEAD:site/data/$f.json" > "$RUNNER_TEMP/eski_$f.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/eski_$f.json"
             node -e "const f=(p)=>{const d=JSON.parse(require('fs').readFileSync(p,'utf8'));delete d.retrieved;if(d.gp)delete d.gp.copied;return JSON.stringify(d)};process.exit(f(process.argv[1])===f(process.argv[2])?0:1)" "$RUNNER_TEMP/eski_$f.json" "site/data/$f.json" || degisti=1
           done
@@ -80,7 +80,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q -b "$dal"
-          git add site/data/asteroids.json site/data/satellites.json site/data/rockets.json site/data/sites.json site/data/satcat.json site/data/satstats.json site/data/planets.json
+          git add site/data/asteroids.json site/data/satellites.json site/data/rockets.json site/data/sites.json site/data/satcat.json site/data/satstats.json site/data/planets.json site/data/craft.json site/data/payloads.json
           git commit -q -m "lookstar19 verisi: haftalık yenileme ($tarih)"
           git push -q origin "$dal"
           { echo "Haftalık veri yenilemesi (\`.github/workflows/site-veri.yml\`). Veri doğrulandı; site testi ve derlemesi bu işte geçti."; echo; cat "$RUNNER_TEMP/rapor.md"; } > "$RUNNER_TEMP/pr.md"

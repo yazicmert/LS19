@@ -33,3 +33,27 @@ export function byDecade(missions) {
   for (const m of missions) { const d = `${m.launch.slice(0, 3)}0`; if (!g.has(d)) g.set(d, []); g.get(d).push(m); }
   return [...g.entries()];
 }
+
+// büyük uydular: doku (public/gok/tex/; NASA Eyes küp haritalarından eşdikdörtgene) ya da şekil modeli (public/gok/sekil/). partial: uzay
+// araçlarının görüntülemediği bölgeler haritada gri (Voyager 2 yalnız güney yarıları gördü); surface: Titan'ın pusun altındaki yüzeyi (Cassini)
+export const MOON_META = {
+  phobos: { shape: 'phobos.glb' }, deimos: { shape: 'deimos.glb' },
+  io: { tex: 'io.webp' }, europa: { tex: 'europa.webp' }, ganymede: { tex: 'ganymede.webp' }, callisto: { tex: 'callisto.webp' },
+  mimas: { shape: 'mimas.glb' }, enceladus: { tex: 'enceladus.webp' }, tethys: { tex: 'tethys.webp' }, dione: { tex: 'dione.webp' }, rhea: { tex: 'rhea.webp' },
+  titan: { tex: 'titan.webp', surface: true }, hyperion: { shape: 'hyperion.glb' }, iapetus: { tex: 'iapetus.webp' },
+  miranda: { tex: 'miranda.webp', partial: true }, ariel: { tex: 'ariel.webp', partial: true }, umbriel: { tex: 'umbriel.webp', partial: true },
+  titania: { tex: 'titania.webp', partial: true }, oberon: { tex: 'oberon.webp', partial: true },
+  triton: { tex: 'triton.webp', partial: true }, proteus: { shape: 'proteus.glb' }, charon: { tex: 'charon.webp', partial: true },
+};
+const G = 6.6743e-11, MOON_R = 1737.4;
+export const moonList = (b) => b.moonList || [];
+export const majorMoons = (b) => moonList(b).filter((m) => m.slug);
+export const MOON_PAGES = BODIES.flatMap((b) => majorMoons(b).map((m) => ({ slug: b.slug, moon: m.slug })));
+export function moonBySlug(slug, moon) { const b = bodyBySlug(slug); return b ? { body: b, m: majorMoons(b).find((x) => x.slug === moon) || null } : { body: null, m: null }; }
+// GM'den kütle, yüzey çekimi, kaçış hızı; Ay'a (Dünya'nın) oran; i > 90°: ters yönde dolanır
+export function moonDerived(m) {
+  const gm = m.gm != null ? m.gm * 1e9 : null, r = m.r != null ? m.r * 1e3 : null;
+  return { mass: gm != null ? gm / G : null, g: gm && r ? gm / (r * r) : null, vesc: gm && r ? Math.sqrt((2 * gm) / r) / 1e3 : null, rRel: m.r != null ? m.r / MOON_R : null, retro: m.i != null && m.i > 90 };
+}
+// görev → araç sayfası (data/craft.json kimliği: ilk uluslararası tanıtıcının küçük harfli hali)
+export const craftId = (m) => String(m.tags ? m.tags[0] : m.tag).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
