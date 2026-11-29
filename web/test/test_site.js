@@ -541,5 +541,30 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /LaunchGlobe/.test(rd('../../site/components/LaunchBrowser.jsx')) && /orbit: ''/.test(rd('../../site/components/LaunchBrowser.jsx')) && /globeRows=/.test(rd('../../site/app/[lang]/launches/page.jsx'))
     && /lat: Number\.isFinite\(\+pad\.latitude\)/.test(rd('../../site/lib/launches.js')) && !!en.nav.sites && !!tr.launch.globe.g.po);
 }
+// 5l) gezegenler (data/planets.json: JPL + GCAT) ve sayfaları
+{
+  const PJ = JSON.parse(rd('../../site/data/planets.json')), PB = Object.fromEntries(PJ.bodies.map((b) => [b.slug, b])), near = (a, b, e) => Math.abs(a - b) <= e;
+  check('gezegenler: 10 cisim; JPL değerleri (Dünya 6371 km, Jüpiter 69911 km, Mars a 1,524 au, Venüs ters dönüş, Uranüs eğikliği 97,8°, Plüton 5 uydu)', PJ.bodies.length === 10
+    && near(PB.earth.phys.r, 6371, 1) && near(PB.jupiter.phys.r, 69911, 10) && near(PB.mars.orbit.a, 1.5237, 0.001) && PB.venus.phys.rot < 0 && near(PB.uranus.obliquity, 97.77, 0.1) && PB.pluto.moons === 5
+    && near(PB.moon.orbit.aKm, 384400, 1) && near(PB.mercury.obliquity, 0.035, 0.01) && PB.mars.moons === 2);
+  const has = (slug, name, kind) => PB[slug].missions.some((m) => m.name.includes(name) && m.kinds.includes(kind));
+  check('görevler (GCAT): Perseverance gezici, Mariner 9 yörünge, Venera iniş, Galileo Jüpiter sondası, Apollo 11 iniş, Voyager 2 Neptün geçişi, New Horizons Plüton; ilk Ay denemeleri "ulaşamadı"',
+    has('mars', 'Perseverance', 'rover') && has('mars', 'Mariner 9', 'orbit') && PB.venus.missions.some((m) => /Venera/.test(m.name) && m.kinds.includes('landed'))
+    && PB.jupiter.missions.some((m) => m.kinds.includes('probe')) && PB.moon.missions.some((m) => /Apollo 11|Eagle/.test(m.name + m.parts.join()) && m.kinds.includes('landed'))
+    && has('neptune', 'Voyager 2', 'flyby') && has('pluto', 'New Horizons', 'flyby') && PB.moon.missions[0].kinds.includes('failed'));
+  check('başarısızlıklar türüne göre: Mars Polar Lander ve Schiaparelli inişte düştü, Mars Climate Orbiter yörüngeye giremeden kayboldu, MESSENGER ve Cassini görev sonunda çarptı, Ranger 4 adıyla',
+    has('mars', 'Mars Polar Lander', 'landFail') && PB.mars.missions.some((m) => /Schiaparelli/.test(m.parts.join() + m.name) && m.kinds.includes('landFail')) && has('mars', 'Mars Climate Orbiter', 'lost')
+    && !has('mars', 'Mars Climate Orbiter', 'impact') && has('mercury', 'Messenger', 'impact') && has('mercury', 'Messenger', 'orbit') && has('saturn', 'Cassini', 'impact') && has('moon', 'Ranger 4', 'landFail')
+    && !PJ.bodies.some((b) => b.missions.some((m) => /^AMS |Capsule/.test(m.name))));
+  check('yüzey: çalışan geziciler (Curiosity, Perseverance) kayıtta "LC" ve süreyle; parça kayıtları (ısı kalkanı, kademe) yok', ['Curiosity', 'Perseverance'].every((n) => PB.mars.missions.find((m) => m.name === n)?.landings.some((x) => x.status === 'LC' && x.dur > 1000))
+    && PJ.bodies.every((b) => b.missions.every((m) => m.landings.every((x) => !/^(C|R)$/.test(x.type || '')))) && /surfActive/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')));
+  check('görevler: tarih sıralı, fırlatma ≤ varış, yükselme araçları ayrı görev değil, Dünya’ya görev yok', PJ.bodies.every((b) => b.missions.every((m, k, a) => (!k || a[k - 1].launch <= m.launch) && (!m.arrive || m.launch <= m.arrive)))
+    && !PJ.bodies.some((b) => b.missions.some((m) => /Shangsheng/.test(m.name))) && PB.earth.missions.length === 0 && PJ.missionCount === PJ.bodies.reduce((n, b) => n + b.missions.length, 0));
+  const mod = rd('../../site/scripts/modeller.mjs');
+  check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
+    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'pluto.jpg'].every((f) => mod.includes(f))
+    && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
+    && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
+}
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');
