@@ -49,16 +49,16 @@ export default async function Craft({ params }) {
   const L = t(lang), C = L.cr, P = L.pl, R = C.rows, main = c.parts.find((p) => p.name === c.main) || c.parts[0] || {};
   const spec = [
     main.mass ? ['m', R.mass, num(lang, main.mass, 0), 'kg'] : null,
-    main.dry && main.dry !== main.mass ? ['', R.dry, num(lang, main.dry, 0), 'kg'] : null,
+    main.dry && main.dry !== main.mass ? ['mₑ', R.dry, num(lang, main.dry, 0), 'kg'] : null,
     main.len ? ['L', R.len, num(lang, main.len, 1), 'm'] : null,
     main.dia ? ['D', R.dia, num(lang, main.dia, 1), 'm'] : null,
-    main.span && main.span !== main.dia ? ['', R.span, num(lang, main.span, 1), 'm'] : null,
-    main.shape ? ['', R.shape, main.shape, null] : null,
-    main.bus ? ['', R.bus, main.bus, null] : null,
-    main.mfr && main.mfr.length ? ['', R.mfr, main.mfr.join(', '), null] : null,
-    main.motor ? ['', R.motor, main.motor, null] : null,
-    ['', R.owner, c.owner.join(', '), null],
-    ['', R.launch, c.launch || '—', null],
+    main.span && main.span !== main.dia ? ['b', R.span, num(lang, main.span, 1), 'm'] : null,
+    main.shape ? ['i:box', R.shape, main.shape, null] : null,
+    main.bus ? ['i:box', R.bus, main.bus, null] : null,
+    main.mfr && main.mfr.length ? ['i:factory', R.mfr, main.mfr.join(', '), null] : null,
+    main.motor ? ['i:motor', R.motor, main.motor, null] : null,
+    ['i:flag', R.owner, c.owner.join(', '), null],
+    ['i:rocket', R.launch, c.launch || '—', null],
   ];
   const size = sizeOf(main), models = modelsOf(c).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${c.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: !x.part && size ? `${num(lang, size, 1)} m` : '' }));
   // gittiği yerler: aynı cisim birden çok kez geçmez (Voyager 2: dört gezegen)

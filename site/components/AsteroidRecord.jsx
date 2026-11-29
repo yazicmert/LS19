@@ -39,26 +39,26 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
     ['D', el.D, sig(lang, P.diameter, 3), A.km],
     ['T', el.rot, P.rotPer != null ? num(lang, P.rotPer, P.rotPer < 10 ? 4 : 2) : null, A.hours],
     ['pᵥ', el.alb, P.albedo != null ? num(lang, P.albedo, 3) : null, null],
-    ['', el.spec, [P.specB && `SMASS ${P.specB}`, P.specT && `Tholen ${P.specT}`].filter(Boolean).join(' · ') || null, null],
+    ['λ', el.spec, [P.specB && `SMASS ${P.specB}`, P.specT && `Tholen ${P.specT}`].filter(Boolean).join(' · ') || null, null],
   ];
   const S = A.sol, u = o.conditionCode == null ? null : Number(o.conditionCode);
   const solution = [
-    ['', S.id, So.id, null],
-    ['', S.date, So.date, null],
-    ['', S.obs, num(lang, So.nObs, 0), null],
-    (So.nDel || So.nDop) ? ['', S.radar, `${num(lang, So.nDel || 0, 0)} / ${num(lang, So.nDop || 0, 0)}`, null] : null,
-    ['', S.arc, So.first && So.last ? `${So.first} – ${So.last}` : null, null, null, o.dataArc != null ? `${num(lang, o.dataArc, 0)} ${A.days}` : null],
-    ['', S.rms, num(lang, So.rms, 3), '″'],
+    ['i:tag', S.id, So.id, null],
+    ['i:cal', S.date, So.date, null],
+    ['i:eye', S.obs, num(lang, So.nObs, 0), null],
+    (So.nDel || So.nDop) ? ['i:eye', S.radar, `${num(lang, So.nDel || 0, 0)} / ${num(lang, So.nDop || 0, 0)}`, null] : null,
+    ['Δt', S.arc, So.first && So.last ? `${So.first} – ${So.last}` : null, null, null, o.dataArc != null ? `${num(lang, o.dataArc, 0)} ${A.days}` : null],
+    ['σ', S.rms, num(lang, So.rms, 3), '″'],
     ['U', S.u, u == null ? null : String(u), null, null, S.uMeaning(u)],
   ];
   const risk = sen && sen.status === 'listed' ? [
-    ['', R.ip, sci(lang, sen.ip, 3), null, null, sen.ip > 0 ? R.oneIn(num(lang, Math.round(1 / sen.ip), 0)) : null],
-    ['', R.psCum, num(lang, sen.psCum, 2), null],
-    ['', R.psMax, num(lang, sen.psMax, 2), null],
-    ['', R.tsMax, sen.tsMax == null ? '0' : String(sen.tsMax), null],
-    ['', R.nImp, num(lang, sen.nImp, 0), null],
-    sen.years ? ['', R.years, sen.years[0] === sen.years[1] ? String(sen.years[0]) : `${sen.years[0]}–${sen.years[1]}`, null] : null,
-    ['', R.computed, sen.computed, null],
+    ['Pᵢ', R.ip, sci(lang, sen.ip, 3), null, null, sen.ip > 0 ? R.oneIn(num(lang, Math.round(1 / sen.ip), 0)) : null],
+    ['PS', R.psCum, num(lang, sen.psCum, 2), null],
+    ['PSₘ', R.psMax, num(lang, sen.psMax, 2), null],
+    ['TS', R.tsMax, sen.tsMax == null ? '0' : String(sen.tsMax), null],
+    ['N', R.nImp, num(lang, sen.nImp, 0), null],
+    sen.years ? ['i:cal', R.years, sen.years[0] === sen.years[1] ? String(sen.years[0]) : `${sen.years[0]}–${sen.years[1]}`, null] : null,
+    ['i:cal', R.computed, sen.computed, null],
   ] : null;
   // değişken şemaları (etikete göre): kaydın gerçek değerleriyle
   const V = L.viz, tr = lang === 'tr', ld = (au) => (au * 149597870.7) / LD_KM;
@@ -88,10 +88,10 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
     } : {}),
   };
   const model = M ? [
-    ['', el.method, A.methodLong[M.method], null, 'text'],
-    ['', el.dims, M.dims.map((x) => sig(lang, x, 3)).join(' × '), A.km],
-    ['', el.tris, num(lang, M.tris, 0), null],
-    ['', el.src, M.source[lang], null, 'text'],
+    ['i:doc', el.method, A.methodLong[M.method], null, 'text'],
+    ['L', el.dims, M.dims.map((x) => sig(lang, x, 3)).join(' × '), A.km],
+    ['N△', el.tris, num(lang, M.tris, 0), null],
+    ['i:doc', el.src, M.source[lang], null, 'text'],
   ] : null;
   return (
     <>

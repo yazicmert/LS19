@@ -644,14 +644,20 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
 //     hiç simgesi olmayan blokta sütun çizilmez (el--nosym); simge rengi iki temada da --cobalt belirteci
 {
   const RK = rd('../../site/app/[lang]/rockets/[slug]/page.jsx'), EB = rd('../../site/components/ElementBlock.jsx'), css = rd('../../site/app/globals.css');
-  const symKeys = ['length', 'diameter', 'mass', 'thrust', 'leo', 'gto', 'family', 'variant', 'total', 'success', 'failure', 'rate', 'first', 'last'];
+  const symKeys = ['length', 'diameter', 'mass', 'thrust', 'leo', 'gto', 'total', 'success', 'failure', 'rate', 'first', 'last'];
   const dimsSrc = (RK.match(/const dims = \[([\s\S]*?)\n {2}\];/) || [])[1] || '', recSrc = (RK.match(/const record = \[([\s\S]*?)\n {2}\];/) || [])[1] || '';
   check('simge sütunu: roket ölçü ve kayıt satırlarının her birinde simge (boş \'\' yok), simgeler iki dilde aynı anahtarlarla ve dolu',
-    !!dimsSrc && !!recSrc && !/\[''\s*,/.test(dimsSrc + recSrc) && (dimsSrc.match(/\[Y\.\w+,/g) || []).length === 8 && (recSrc.match(/\[Y\.\w+,/g) || []).length === 6
+    !!dimsSrc && !!recSrc && !/\[''\s*,/.test(dimsSrc + recSrc) && (dimsSrc.match(/\[(Y\.\w+|'i:\w+'),/g) || []).length === 8 && (recSrc.match(/\[Y\.\w+,/g) || []).length === 6
     && symKeys.every((k) => typeof en.rk.sym[k] === 'string' && en.rk.sym[k].trim() && typeof tr.rk.sym[k] === 'string' && tr.rk.sym[k].trim())
     && Object.keys(en.rk.sym).join() === Object.keys(tr.rk.sym).join());
+  // her element satırının simgesi var: ölçüde harf gösterimi, metinde ikon ("i:<ad>", Icon.jsx'te tanımlı olmalı)
+  const IC = rd('../../site/components/Icon.jsx'), icNames = new Set([...IC.matchAll(/^  (\w+): \[\[/gm)].map((m) => m[1]));
+  const rowFiles = ['app/[lang]/planets/[slug]/page.jsx', 'app/[lang]/planets/[slug]/[moon]/page.jsx', 'app/[lang]/planets/craft/[id]/page.jsx', 'app/[lang]/planets/small-bodies/[slug]/page.jsx',
+    'app/[lang]/launches/sites/[slug]/page.jsx', 'app/[lang]/satellites/[id]/page.jsx', 'app/[lang]/rockets/[slug]/page.jsx', 'components/satRows.jsx', 'components/AsteroidRecord.jsx', 'components/LaunchDetail.jsx'].map((f) => rd(`../../site/${f}`)).join('\n');
+  const usedIc = [...rowFiles.matchAll(/\['i:(\w+)'/g)].map((m) => m[1]);
+  check('simge sütunu: hiçbir sayfada simgesi boş element satırı yok; kullanılan her ikon tanımlı', !/\[''\s*,\s*[A-Za-z]/.test(rowFiles) && usedIc.length > 60 && usedIc.every((n) => icNames.has(n)));
   check('simge sütunu: simgesiz blokta sütun yok (el--nosym), simgeli blokta boş hücre hizayı korur; fırlatma ayrıntısında LEO/SSO/GTO simgeli; renk --cobalt (açık ve koyu temada tanımlı)',
-    /const hasSym = shown\.some\(\(r\) => r\[0\]\)/.test(EB) && /el--nosym/.test(EB) && /hasSym \? <span className="el__sym">/.test(EB)
+    /const hasSym = shown\.some\(\(r\) => r\[0\]\)/.test(EB) && /el--nosym/.test(EB) && /hasSym && sym \? <span className="el__sym">/.test(EB) && /ElIcon/.test(EB)
     && /\['LEO', F\.leo/.test(rd('../../site/components/LaunchDetail.jsx')) && /\['GTO', F\.gto/.test(rd('../../site/components/LaunchDetail.jsx'))
     && /\.el__sym \{[^}]*color: var\(--cobalt\)/.test(css) && (css.match(/--cobalt: #/g) || []).length >= 3);
 }

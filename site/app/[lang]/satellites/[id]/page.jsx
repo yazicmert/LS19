@@ -32,9 +32,9 @@ export default async function Satellite({ params }) {
   const L = t(lang), S = L.sat, A = L.ast, D = s.derived, G = s.gcat, name = satName(s, lang);
   const { orbit, derived, body, launch, vz, epoch } = satRows(lang, s, name), Ld = G && G.launch;
   const model = [
-    ['', s.model.own ? S.m.title : S.m.same, s.model.title[lang], null, 'text'],
-    ['', S.m.source, s.model.source, null, 'text'],
-    ['', S.m.size, num(lang, s.model.size, 1), S.meter],
+    ['i:box', s.model.own ? S.m.title : S.m.same, s.model.title[lang], null, 'text'],
+    ['i:doc', S.m.source, s.model.source, null, 'text'],
+    ['L', S.m.size, num(lang, s.model.size, 1), S.meter],
   ];
   return (
     <>

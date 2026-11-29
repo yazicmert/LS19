@@ -7,7 +7,7 @@ export const META = {
   mercury: { cls: 'rocky', tex: 'mercury.jpg' }, venus: { cls: 'rocky', tex: 'venus.jpg' }, earth: { cls: 'rocky', tex: 'earth_day_lo.webp' },
   moon: { cls: 'moon', tex: 'moon_color_lo.webp' }, mars: { cls: 'rocky', tex: 'mars.jpg' }, jupiter: { cls: 'gas', tex: 'jupiter.jpg' },
   saturn: { cls: 'gas', tex: 'saturn.jpg', ring: 'saturn_ring.png' }, uranus: { cls: 'ice', tex: 'uranus.jpg' }, neptune: { cls: 'ice', tex: 'neptune.jpg' },
-  pluto: { cls: 'dwarf', tex: 'pluto.webp', partial: true, face: 180 },   // bütün küre (NASA Eyes, New Horizons); partial: görüntülenmemiş güney gri; face: dizindeki diskin ortasındaki boylam (kalp)
+  pluto: { cls: 'dwarf', tex: 'pluto.webp', partial: true, face: 180, pitchMin: -0.2 },   // bütün küre (NASA Eyes, New Horizons); partial: görüntülenmemiş güney gri; face: dizindeki diskin ortasındaki boylam (kalp)
 };
 export const BODIES = DATA.bodies, PL_RETRIEVED = DATA.retrieved, PL_GCAT = DATA.gcatUpdated;
 export const bodyBySlug = (slug) => BODIES.find((b) => b.slug === slug) || null;

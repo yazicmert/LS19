@@ -35,19 +35,19 @@ export default async function Planet({ params }) {
     ['ρ', R.rho, num(lang, Ph.rho, 3), 'g/cm³'],
     ['g', R.g, num(lang, Ph.g, 2), 'm/s²', null, P.rel(sig(lang, D.gRel, 3))],
     ['vₑ', R.vesc, num(lang, Ph.vesc, 2), 'km/s'],
-    ['', R.rot, sig(lang, D.rotH, 5), P.hours, null, D.retro ? P.retro : D.rotH > 48 ? `${num(lang, D.rotH / 24, 2)} ${P.days}` : null],
-    b.obliquity != null ? ['', R.ob, num(lang, b.obliquity, 2), '°'] : null,
-    b.temp != null ? ['', b.tempAt1bar ? R.temp1bar : R.temp, num(lang, b.temp, 0), 'K', null, `${num(lang, D.tempC, 0)} °C`] : null,
-    b.pressure != null ? ['', R.p, sig(lang, b.pressure, 3), 'bar'] : null,
-    ['', R.alb, num(lang, Ph.albedo, 3), null],
-    !isMoon ? ['', R.moons, num(lang, b.moons, 0), null] : null,
+    ['Pᵣ', R.rot, sig(lang, D.rotH, 5), P.hours, null, D.retro ? P.retro : D.rotH > 48 ? `${num(lang, D.rotH / 24, 2)} ${P.days}` : null],
+    b.obliquity != null ? ['ε', R.ob, num(lang, b.obliquity, 2), '°'] : null,
+    b.temp != null ? ['T', b.tempAt1bar ? R.temp1bar : R.temp, num(lang, b.temp, 0), 'K', null, `${num(lang, D.tempC, 0)} °C`] : null,
+    b.pressure != null ? ['p', R.p, sig(lang, b.pressure, 3), 'bar'] : null,
+    ['A', R.alb, num(lang, Ph.albedo, 3), null],
+    !isMoon ? ['N', R.moons, num(lang, b.moons, 0), null] : null,
   ];
   const orbit = [
     O.a != null ? ['a', R.a, sig(lang, O.a, 6), 'au', null, `${num(lang, D.aMkm, 1)} ${P.mkm}`] : ['a', R.aMoon, num(lang, O.aKm, 0), 'km'],
     ['e', R.e, num(lang, O.e, 4), null],
     ['i', R.i, num(lang, O.i, 3), '°'],
     ['P', R.per, isMoon ? num(lang, D.perD, 2) : sig(lang, Ph.perY, 6), isMoon ? P.days : P.years, null, !isMoon ? `${num(lang, D.perD, 0)} ${P.days}` : null],
-    D.q != null ? ['', R.qQ, `${sig(lang, D.q, 4)} / ${sig(lang, D.Q, 4)}`, 'au'] : null,
+    D.q != null ? ['q Q', R.qQ, `${sig(lang, D.q, 4)} / ${sig(lang, D.Q, 4)}`, 'au'] : null,
   ];
   const vz = planetViz(lang, b, slug);   // değişken şemaları (etikete göre)
   return (
@@ -66,7 +66,7 @@ export default async function Planet({ params }) {
             <p className="el__note">{P.derivedNote}</p>
           </div>
           <div className="rec__model">
-            <PlanetGlobe tex={META[slug].tex} ring={META[slug].ring || null} tilt={b.obliquity || 0} retro={D.retro} label={P.viewer(name)} loading={P.loading} error={P.error} hint={P.hint} />
+            <PlanetGlobe tex={META[slug].tex} ring={META[slug].ring || null} tilt={b.obliquity || 0} retro={D.retro} pitchMin={META[slug].pitchMin} label={P.viewer(name)} loading={P.loading} error={P.error} hint={P.hint} />
             {META[slug].partial ? <p className="note">{P.partial}</p> : null}
           </div>
         </div>

@@ -35,8 +35,8 @@ export default async function Rocket({ params }) {
     S.thrust ? [Y.thrust, R.d.thrust, num(lang, S.thrust, 0), R.kn] : null,
     S.leo ? [Y.leo, R.d.leo, num(lang, S.leo, 0), R.kg] : null,
     S.gto ? [Y.gto, R.d.gto, num(lang, S.gto, 0), R.kg] : null,
-    v.family ? [Y.family, R.family, v.family, null] : null,
-    v.variant ? [Y.variant, R.variant, v.variant, null] : null,
+    v.family ? ['i:rocket', R.family, v.family, null] : null,
+    v.variant ? ['i:box', R.variant, v.variant, null] : null,
   ];
   const stages = stageList(v, detail);
   const record = [
