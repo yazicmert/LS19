@@ -612,6 +612,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /small-bodies/.test(rd('../../site/components/SiteSearch.jsx')) && /SMALL/.test(rd('../../site/app/search.json/route.js')) && /small-bodies/.test(rd('../../site/app/sitemap.js'))
     && ['title', 'lead', 'kinds', 'rows', 'estNote', 'tjNote', 'msLead', 'src'].every((k) => en.sb[k] && tr.sb[k]) && !!en.ms.sbLink && !!tr.ms.sbLink);
   const mod = rd('../../site/scripts/modeller.mjs');
+  check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
     && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f))
     && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))

@@ -45,10 +45,18 @@ const outDir = (S) => path.join(SITE, S.dir || path.join('public/models', S.out)
 const wantIn = new Map();
 for (const S of SETS) { const d = outDir(S); if (!wantIn.has(d)) wantIn.set(d, new Set()); for (const k of S.keys) wantIn.get(d).add(outNameOf(S)(k)); }
 
+// Yeni bir paket Release'e, dal gönderildikten birkaç dakika sonra (gezegen-varliklari.yml üretip yükleyince) girer; Vercel ise derlemeye
+// hemen başlar. Paket henüz yoksa (404) derleme hemen düşmez: 20 saniyede bir, en çok 10 dakika bekler. Öteki hatalarda üç deneme.
+const WAIT_404 = 30, WAIT_404_MS = 20_000;
 async function download(url, dest, tries = 3) {
-  for (let k = 1; ; k++) {
+  for (let k = 1, w = 0; ; k++) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(180_000), headers: { 'User-Agent': 'lookstar19-build' } });
+      if (r.status === 404 && w < WAIT_404) {
+        w++; k--;
+        console.warn(`modeller: ${path.basename(url)} henüz Release'te yok (iş akışı yüklüyor olabilir); ${WAIT_404_MS / 1000} sn sonra yeniden (${w}/${WAIT_404})`);
+        await new Promise((res) => setTimeout(res, WAIT_404_MS)); continue;
+      }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.length < 1024) throw new Error(`yanıt çok kısa (${buf.length} B)`);           // içerik denetimi: her dosyanın özeti (aşağıda)
