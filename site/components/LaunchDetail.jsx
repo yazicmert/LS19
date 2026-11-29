@@ -68,41 +68,41 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
   if (v.manufacturer && (!d.provider || v.manufacturer.name !== d.provider.name)) ags.push([L.role.maker, v.manufacturer]);
 
   const missionRows = [
-    ['', F.name, m.name || L.unknownPayload, null, 'text'],
-    ['', F.type, typeName, null, 'text'],
-    ['', F.orbit, orbitText || (unknown ? L.notAnnounced : null), null, 'text'],
-    ['', F.customers, customers.length ? customers.join('; ') : null, null, 'text'],
-    d.programs.length ? ['', F.programs, d.programs.map((x) => x.name).join('; '), null, 'text'] : null,
+    ['i:tag', F.name, m.name || L.unknownPayload, null, 'text'],
+    ['i:box', F.type, typeName, null, 'text'],
+    ['i:orbit', F.orbit, orbitText || (unknown ? L.notAnnounced : null), null, 'text'],
+    ['i:users', F.customers, customers.length ? customers.join('; ') : null, null, 'text'],
+    d.programs.length ? ['i:doc', F.programs, d.programs.map((x) => x.name).join('; '), null, 'text'] : null,
     d.designator ? ['COSPAR', F.designator, d.designator, null] : null,
   ];
   const windowRows = [
     ['NET', F.net, netLabel(lang, d.net, d.precision), null],
-    ['', F.precision, L.prec[d.precision.kind] || L.prec.day, null, 'text'],
-    exact && d.windowStart ? ['', F.open, dateTime(lang, d.windowStart), null] : null,
-    exact && d.windowEnd ? ['', F.close, dateTime(lang, d.windowEnd), null] : null,
-    exact && winLen != null && winLen >= 0 ? ['', F.length, winLen === 0 ? F.instant : dur(lang, winLen), null] : null,
-    exact ? ['', F.local, localTime(lang, d.net, p.tz), null, null, p.tz] : null,
-    d.probability != null ? ['', F.prob, `${int(lang, d.probability)} %`, null] : null,
-    d.weather ? ['', F.weather, d.weather, null, 'text'] : null,
+    ['i:clock', F.precision, L.prec[d.precision.kind] || L.prec.day, null, 'text'],
+    exact && d.windowStart ? ['t₀', F.open, dateTime(lang, d.windowStart), null] : null,
+    exact && d.windowEnd ? ['t₁', F.close, dateTime(lang, d.windowEnd), null] : null,
+    exact && winLen != null && winLen >= 0 ? ['Δt', F.length, winLen === 0 ? F.instant : dur(lang, winLen), null] : null,
+    exact ? ['i:clock', F.local, localTime(lang, d.net, p.tz), null, null, p.tz] : null,
+    d.probability != null ? ['P', F.prob, `${int(lang, d.probability)} %`, null] : null,
+    d.weather ? ['i:cloud', F.weather, d.weather, null, 'text'] : null,
   ];
   const statusRows = [
-    ['', F.status, statusText, null, 'text'],
-    d.status.description ? ['', F.statusDesc, d.status.description, null, 'text'] : null,
-    d.status.failreason ? ['', F.fail, d.status.failreason, null, 'text'] : null,
-    d.updated ? ['', F.updated, dateTime(lang, d.updated), null] : null,
+    ['i:status', F.status, statusText, null, 'text'],
+    d.status.description ? ['i:doc', F.statusDesc, d.status.description, null, 'text'] : null,
+    d.status.failreason ? ['i:warn', F.fail, d.status.failreason, null, 'text'] : null,
+    d.updated ? ['i:cal', F.updated, dateTime(lang, d.updated), null] : null,
   ];
   const orbitRows = [
-    ['', F.orbitName, orbitText || L.notAnnounced, null, 'text'],
-    m.orbit && m.orbit.abbrev && L.orbitTypical[m.orbit.abbrev] ? ['', F.typical, L.orbitTypical[m.orbit.abbrev], null, 'text'] : null,
+    ['i:orbit', F.orbitName, orbitText || L.notAnnounced, null, 'text'],
+    m.orbit && m.orbit.abbrev && L.orbitTypical[m.orbit.abbrev] ? ['i:orbit', F.typical, L.orbitTypical[m.orbit.abbrev], null, 'text'] : null,
     minInc != null ? ['i', F.minInc, num(lang, minInc, 1), '°', null, L.infer.flag] : null,
   ];
   const vehRows = [
-    ['', F.vName, v.name, null, 'text'],
-    v.families.length ? ['', F.family, v.families.join(', '), null, 'text'] : null,
-    v.variant ? ['', F.variant, v.variant, null, 'text'] : null,
-    v.manufacturer ? ['', F.maker, v.manufacturer.name, null, 'text'] : null,
-    v.reusable != null ? ['', F.reusable, v.reusable ? F.yes : F.no, null, 'text'] : null,
-    v.maiden ? ['', F.maiden, date(lang, v.maiden), null] : null,
+    ['i:rocket', F.vName, v.name, null, 'text'],
+    v.families.length ? ['i:rocket', F.family, v.families.join(', '), null, 'text'] : null,
+    v.variant ? ['i:rocket', F.variant, v.variant, null, 'text'] : null,
+    v.manufacturer ? ['i:factory', F.maker, v.manufacturer.name, null, 'text'] : null,
+    v.reusable != null ? ['i:reuse', F.reusable, v.reusable ? F.yes : F.no, null, 'text'] : null,
+    v.maiden ? ['t₀', F.maiden, date(lang, v.maiden), null] : null,
     v.length ? ['L', F.length, num(lang, v.length, 1), 'm'] : null,
     v.diameter ? ['D', F.diameter, num(lang, v.diameter, 2), 'm'] : null,
     v.launchMass ? ['m', F.mass, num(lang, v.launchMass, 0), 't'] : null,
@@ -112,22 +112,22 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
     v.thrust ? ['F', F.thrust, num(lang, v.thrust, 0), 'kN'] : null,
   ];
   const recRows = [
-    v.total != null ? ['', F.total, int(lang, v.total), null] : null,
-    v.success != null ? ['', F.success, int(lang, v.success), null] : null,
-    v.failed != null ? ['', F.failed, int(lang, v.failed), null] : null,
-    v.streak != null ? ['', F.streak, int(lang, v.streak), null] : null,
-    v.pending != null ? ['', F.pending, int(lang, v.pending), null] : null,
-    v.landingsTried ? ['', F.landings, `${int(lang, v.landings)} / ${int(lang, v.landingsTried)}`, null] : null,
+    v.total != null ? ['Σ', F.total, int(lang, v.total), null] : null,
+    v.success != null ? ['✓', F.success, int(lang, v.success), null] : null,
+    v.failed != null ? ['✗', F.failed, int(lang, v.failed), null] : null,
+    v.streak != null ? ['✓ⁿ', F.streak, int(lang, v.streak), null] : null,
+    v.pending != null ? ['…', F.pending, int(lang, v.pending), null] : null,
+    v.landingsTried ? ['i:landing', F.landings, `${int(lang, v.landings)} / ${int(lang, v.landingsTried)}`, null] : null,
   ];
   const padRows = [
-    ['', F.padName, p.name, null, 'text'],
-    ['', F.site, p.location, null, 'text'],
-    p.country ? ['', F.country, p.country.name, null, 'text'] : null,
+    ['i:pin', F.padName, p.name, null, 'text'],
+    ['i:pin', F.site, p.location, null, 'text'],
+    p.country ? ['i:globe', F.country, p.country.name, null, 'text'] : null,
     coord(lang, p.lat, p.lon) ? ['φ λ', F.coords, coord(lang, p.lat, p.lon), null] : null,
-    p.tz ? ['', F.tz, p.tz, null] : null,
-    p.total != null ? ['', F.padTotal, int(lang, p.total), null] : null,
-    p.locTotal != null ? ['', F.siteTotal, int(lang, p.locTotal), null] : null,
-    c.padTurnaround ? ['', F.padTurn, dur(lang, c.padTurnaround), null] : null,
+    p.tz ? ['i:clock', F.tz, p.tz, null] : null,
+    p.total != null ? ['Σ', F.padTotal, int(lang, p.total), null] : null,
+    p.locTotal != null ? ['Σ', F.siteTotal, int(lang, p.locTotal), null] : null,
+    c.padTurnaround ? ['Δt', F.padTurn, dur(lang, c.padTurnaround), null] : null,
   ];
   const nthRows = [
     c.orbital ? ['#', F.nOrbital, L.nth(int(lang, c.orbital), c.orbitalYear && int(lang, c.orbitalYear)), null] : null,
@@ -302,15 +302,15 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
             {d.spacecraft.map((s, k) => (
               <div key={k} className="lcd__craft">
                 <ElementBlock rows={[
-                  ['', F.scName, s.name, null, 'text'],
-                  s.serial ? ['', F.serial, s.serial, null] : null,
-                  s.config ? ['', F.scConfig, s.config, null, 'text'] : null,
-                  s.type ? ['', F.scKind, s.type, null, 'text'] : null,
-                  s.agency ? ['', F.scAgency, s.agency, null, 'text'] : null,
-                  s.destination ? ['', F.dest, s.destination, null, 'text'] : null,
-                  s.humanRated != null ? ['', F.humanRated, s.humanRated ? F.yes : F.no, null, 'text'] : null,
-                  s.crewCapacity ? ['', F.crewCap, int(lang, s.crewCapacity), null] : null,
-                  s.landing ? ['', F.landing, landingText(s.landing), null, 'text'] : null,
+                  ['i:tag', F.scName, s.name, null, 'text'],
+                  s.serial ? ['i:tag', F.serial, s.serial, null] : null,
+                  s.config ? ['i:box', F.scConfig, s.config, null, 'text'] : null,
+                  s.type ? ['i:box', F.scKind, s.type, null, 'text'] : null,
+                  s.agency ? ['i:flag', F.scAgency, s.agency, null, 'text'] : null,
+                  s.destination ? ['i:orbit', F.dest, s.destination, null, 'text'] : null,
+                  s.humanRated != null ? ['i:person', F.humanRated, s.humanRated ? F.yes : F.no, null, 'text'] : null,
+                  s.crewCapacity ? ['i:users', F.crewCap, int(lang, s.crewCapacity), null] : null,
+                  s.landing ? ['i:landing', F.landing, landingText(s.landing), null, 'text'] : null,
                 ]} />
                 {s.crew.length ? (
                   <div className="tbl" role="region" aria-label={L.crewOf(s.crew.length)} tabIndex={0}>

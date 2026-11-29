@@ -32,15 +32,15 @@ export default async function SmallBody({ params }) {
   const phys = [
     s.D != null ? ['D', R.D, sig(lang, s.D, s.D < 10 ? 3 : 4), 'km', null, s.Dest ? B.est : null] : null,
     mass ? ['M', R.mass, sci(lang, mass), 'kg'] : null,
-    s.rot ? ['P', R.rot, sig(lang, s.rot, 4), B.hours, null, s.rot > 48 ? `${num(lang, s.rot / 24, 1)} ${B.days}` : null] : null,
+    s.rot ? ['Pᵣ', R.rot, sig(lang, s.rot, 4), B.hours, null, s.rot > 48 ? `${num(lang, s.rot / 24, 1)} ${B.days}` : null] : null,
     s.H != null ? ['H', R.H, num(lang, s.H, 2), null] : null,
   ];
   const orbit = [
-    s.cls ? ['', R.cls, B.cls[s.cls] || s.cls, null] : null,
+    s.cls ? ['i:orbit', R.cls, B.cls[s.cls] || s.cls, null] : null,
     s.a != null ? ['a', R.a, num(lang, s.a, 3), 'au'] : null,
     s.e != null ? ['e', R.e, num(lang, s.e, 3), null] : null,
     s.i != null ? ['i', R.i, num(lang, s.i, 2), '°'] : null,
-    s.per != null ? ['T', R.per, sig(lang, s.per / 365.25, 4), B.years, null, s.per < 3650 ? `${num(lang, s.per, 0)} ${B.days}` : null] : null,
+    s.per != null ? ['P', R.per, sig(lang, s.per / 365.25, 4), B.years, null, s.per < 3650 ? `${num(lang, s.per, 0)} ${B.days}` : null] : null,
   ];
   // ilgili kayıtlar: şekil modelli asteroitse zengin asteroit sayfası; numaralı asteroit ya da Kuiper cismiyse katalog sayfası; her durumda JPL
   const links = [

@@ -41,10 +41,10 @@ export default async function Moon({ params }) {
     ['e', R.e, num(lang, m.e, 4), null],
     ['i', R.i, num(lang, m.i, 2), '°', null, D.retro ? M.retroNote : null],
     ['P', R.P, Math.abs(m.P) < 1 ? num(lang, Math.abs(m.P), 4) : sig(lang, Math.abs(m.P), 6), M.days, null, Math.abs(m.P) < 3 ? `${num(lang, Math.abs(m.P) * 24, 1)} ${M.hours}` : null],
-    ['', R.frame, M.frames[m.frame] || m.frame, null],
+    ['i:orbit', R.frame, M.frames[m.frame] || m.frame, null],
   ];
   const vz = moonViz(lang, body, slug, m);   // değişken şemaları (etikete göre)
-  const disc = [m.n ? ['', R.n, m.n, null] : null, m.year ? ['', R.year, String(m.year), null] : null, m.by ? ['', R.by, m.by, null] : null, m.des ? ['', R.des, m.des, null] : null];
+  const disc = [m.n ? ['#', R.n, m.n, null] : null, m.year ? ['i:cal', R.year, String(m.year), null] : null, m.by ? ['i:person', R.by, m.by, null] : null, m.des ? ['i:tag', R.des, m.des, null] : null];
   return (
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/${slug}/${moon}`} />

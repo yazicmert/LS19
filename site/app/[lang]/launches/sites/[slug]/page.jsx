@@ -30,20 +30,20 @@ export default async function Site({ params }) {
   const yearList = Object.keys(byYear).sort().reverse();
   const ir = E.range ? inclFromAz(s.lat, E.range.az) : null, Ft = L.feat, FS = siteFeatures(s, SITES_RETRIEVED), pct = (x) => `${num(lang, 100 * x, 0)} %`;
   const feat = [
-    ['', Ft.country, countryName(lang, s.cc), null, 'text'],
-    ['', Ft.operator, s.operator ? `${s.operator.short}${s.operator.name && s.operator.name !== s.operator.short ? ` (${s.operator.name})` : ''}` : Ft.opNone, null, 'text', s.operator && s.operator.cls ? Ft.opCls[s.operator.cls] : null],
-    ['', Ft.since, Ft.sinceVal(s.established, St.last.slice(0, 4), FS.active), null, 'text'],
-    ['', Ft.status, FS.active ? Ft.on : Ft.off, null, 'text', Ft.statusNote],
-    ['', Ft.kind, s.sea ? Ft.sea : Ft.land, null, 'text'],
-    s.pads.length ? ['', Ft.pads, Ft.padsVal(num(lang, FS.pads.active, 0), num(lang, FS.pads.total, 0)), null, 'text'] : null,
-    FS.orbits.length ? ['', Ft.orbitsTop, FS.orbits.slice(0, 4).map((o) => `≈ ${o.deg}°${o.k ? ` (${Ft.oc[o.k]})` : ''} ${pct(o.share)}`).join(' · '), null, 'text'] : null,
+    ['i:globe', Ft.country, countryName(lang, s.cc), null, 'text'],
+    ['i:flag', Ft.operator, s.operator ? `${s.operator.short}${s.operator.name && s.operator.name !== s.operator.short ? ` (${s.operator.name})` : ''}` : Ft.opNone, null, 'text', s.operator && s.operator.cls ? Ft.opCls[s.operator.cls] : null],
+    ['i:cal', Ft.since, Ft.sinceVal(s.established, St.last.slice(0, 4), FS.active), null, 'text'],
+    ['i:status', Ft.status, FS.active ? Ft.on : Ft.off, null, 'text', Ft.statusNote],
+    ['i:box', Ft.kind, s.sea ? Ft.sea : Ft.land, null, 'text'],
+    s.pads.length ? ['i:pin', Ft.pads, Ft.padsVal(num(lang, FS.pads.active, 0), num(lang, FS.pads.total, 0)), null, 'text'] : null,
+    FS.orbits.length ? ['i:orbit', Ft.orbitsTop, FS.orbits.slice(0, 4).map((o) => `≈ ${o.deg}°${o.k ? ` (${Ft.oc[o.k]})` : ''} ${pct(o.share)}`).join(' · '), null, 'text'] : null,
   ];
   const eff = [
-    ['', L.eff.rot, num(lang, E.rot, 0), 'm/s'],
-    ['', L.eff.minInc, num(lang, E.minInc, 1), '°'],
-    ['', L.eff.geo, num(lang, E.geoDv, 0), 'm/s'],
-    ['', L.eff.extra, `+${num(lang, E.geoExtra, 0)}`, 'm/s'],
-    E.range ? ['', L.eff.range, `${num(lang, E.range.az[0], 1)}°–${num(lang, E.range.az[1], 1)}°`, null, null, `→ i ${num(lang, ir[0], 1)}°–${num(lang, ir[1], 1)}°`] : null,
+    ['vᵣ', L.eff.rot, num(lang, E.rot, 0), 'm/s'],
+    ['iₘ', L.eff.minInc, num(lang, E.minInc, 1), '°'],
+    ['Δv', L.eff.geo, num(lang, E.geoDv, 0), 'm/s'],
+    ['+Δv', L.eff.extra, `+${num(lang, E.geoExtra, 0)}`, 'm/s'],
+    E.range ? ['Az', L.eff.range, `${num(lang, E.range.az[0], 1)}°–${num(lang, E.range.az[1], 1)}°`, null, null, `→ i ${num(lang, ir[0], 1)}°–${num(lang, ir[1], 1)}°`] : null,
   ];
   const stats = [['total', num(lang, St.total, 0)], ['success', num(lang, St.success, 0)], ['failure', num(lang, St.failure, 0)], ['deep', num(lang, St.deep, 0)], ['first', St.first], ['last', St.last]];
   return (

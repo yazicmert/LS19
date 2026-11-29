@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 const D2R = Math.PI / 180;
-export default function PlanetGlobe({ tex, ring = null, tilt = 0, retro = false, label, loading, error, hint }) {
+// pitchMin: aşağı bakışın sınırı (radyan). Plüton'da güney hiç görüntülenmedi (gri); sürükleyip alttan bakınca küre gri bir diske dönmesin
+export default function PlanetGlobe({ tex, ring = null, tilt = 0, retro = false, pitchMin = -1.2, label, loading, error, hint }) {
   const host = useRef(null), [state, setState] = useState('loading');
   useEffect(() => {
     let disposed = false, raf = 0, renderer = null, ro = null, io = null, cleanup = () => {};
@@ -36,7 +37,7 @@ export default function PlanetGlobe({ tex, ring = null, tilt = 0, retro = false,
         let yaw = 0, pitch = 0.25, drag = null, last = performance.now(), idle = 3, visible = true;
         const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; const f = Math.tan((cam.fov * D2R) / 2); cam.position.set(0, 0, (span / f) * Math.max(1, 1 / cam.aspect) * 1.08); cam.updateProjectionMatrix(); };
         const down = (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; el.setPointerCapture?.(e.pointerId); idle = 0; };
-        const move = (e) => { if (!drag) return; yaw = drag.yaw + (e.clientX - drag.x) * 0.01; pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * 0.01)); idle = 0; };
+        const move = (e) => { if (!drag) return; yaw = drag.yaw + (e.clientX - drag.x) * 0.01; pitch = Math.max(pitchMin, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * 0.01)); idle = 0; };
         const up = () => { drag = null; };
         const key = (e) => { const d = { ArrowLeft: -0.2, ArrowRight: 0.2 }[e.key]; if (d == null) return; e.preventDefault(); yaw += d; idle = 0; };
         el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('keydown', key);
@@ -52,7 +53,7 @@ export default function PlanetGlobe({ tex, ring = null, tilt = 0, retro = false,
       } catch { if (!disposed) setState('error'); }
     })();
     return () => { disposed = true; cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); if (renderer) { renderer.dispose(); renderer.domElement.remove(); } };
-  }, [tex, ring, tilt, retro]);
+  }, [tex, ring, tilt, retro, pitchMin]);
   return (
     <figure className="mv">
       <div className="mv__stage pg__stage" ref={host} tabIndex={0} role="img" aria-label={label}>

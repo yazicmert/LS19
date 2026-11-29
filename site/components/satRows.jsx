@@ -24,23 +24,23 @@ export function satRows(lang, s, name, { extra = false } = {}) {
   ];
   const dims = G ? [G.length, G.diameter, G.span] : [];
   const body = G ? [
-    G.name && G.name !== name ? ['', S.b.catalog, G.name, null, 'text'] : null,
-    ['', S.b.owner, G.owner.join(' / ') || null, null, 'text'],
-    ['', S.b.manufacturer, G.manufacturer.join(' / ') || null, null, 'text'],
-    ['', S.b.bus, G.bus, null],
-    ['', S.b.mass, G.mass != null ? num(lang, G.mass, 0) : null, S.kg],
-    G.dryMass != null ? ['', S.b.dry, num(lang, G.dryMass, 0), S.kg] : null,
-    dims.some((x) => x != null) ? ['', S.b.dims, dims.map((x) => (x == null ? '–' : num(lang, x, 1))).join(' × '), S.meter] : null,
-    ['', S.b.state, G.state, null],
-    extra && G.program ? ['', L.satcat.program, G.program, null, 'text'] : null,
+    G.name && G.name !== name ? ['i:tag', S.b.catalog, G.name, null, 'text'] : null,
+    ['i:flag', S.b.owner, G.owner.join(' / ') || null, null, 'text'],
+    ['i:factory', S.b.manufacturer, G.manufacturer.join(' / ') || null, null, 'text'],
+    ['i:box', S.b.bus, G.bus, null],
+    ['m', S.b.mass, G.mass != null ? num(lang, G.mass, 0) : null, S.kg],
+    G.dryMass != null ? ['mₑ', S.b.dry, num(lang, G.dryMass, 0), S.kg] : null,
+    dims.some((x) => x != null) ? ['L', S.b.dims, dims.map((x) => (x == null ? '–' : num(lang, x, 1))).join(' × '), S.meter] : null,
+    ['i:status', S.b.state, G.state, null],
+    extra && G.program ? ['i:doc', L.satcat.program, G.program, null, 'text'] : null,
   ] : [];
   const Ld = G && G.launch;
   const launch = Ld ? [
-    ['', S.l.date, Ld.date ? `${Ld.date.iso}${Ld.date.time ? ` ${Ld.date.time}` : ''}${Ld.date.uncertain ? ' ?' : ''}` : null, null],
-    ['', S.l.vehicle, Ld.vehicle, null, 'text'],
-    Ld.flight ? ['', S.l.flight, Ld.flight, null, 'text'] : null,
-    ['', S.l.site, Ld.site, null, 'text', Ld.pad],
-    ['', S.l.cospar, s.cospar, null],
+    ['i:cal', S.l.date, Ld.date ? `${Ld.date.iso}${Ld.date.time ? ` ${Ld.date.time}` : ''}${Ld.date.uncertain ? ' ?' : ''}` : null, null],
+    ['i:rocket', S.l.vehicle, Ld.vehicle, null, 'text'],
+    Ld.flight ? ['i:tag', S.l.flight, Ld.flight, null, 'text'] : null,
+    ['i:pin', S.l.site, Ld.site, null, 'text', Ld.pad],
+    ['i:tag', S.l.cospar, s.cospar, null],
   ] : [];
   const epoch = dateTime(lang, s.epoch);
   // değişken şemaları (etikete göre)
