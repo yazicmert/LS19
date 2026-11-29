@@ -13,7 +13,7 @@ export const MODELS = {
   '1997-061': [C('cassini'), C('huygens', 'probe')], '2023-053': [C('juice')], '2018-065': [C('parker')], '1994-004': [C('clementine')],
   '1998-001': [C('lunar_prospector')], '2009-031': [S('lro')], '2011-046': [C('grail')], '2013-047': [C('ladee')], '2022-070': [C('capstone')],
   '2022-094': [C('danuri')], '2006-047': [C('stereo')], '1994-071': [C('wind')], '1992-044': [C('geotail')], '2001-027': [C('wmap')], '2018-038': [S('tess')],
-  '2007-004': [S('themis')], '2026-069': [C('artemis2')], '1996-062': [C('mgs')], '2001-013': [C('odyssey')], '2005-029': [C('mro')], '2013-063': [C('maven')],
+  '2007-004': [S('themis')], '2026-069': [C('artemis2')], '2022-156': [C('artemis2', 'orion')],   // Artemis I: aynı Orion tasarımı (model Artemis II'ninki) '1996-062': [C('mgs')], '2001-013': [C('odyssey')], '2005-029': [C('mro')], '2013-063': [C('maven')],
   '2016-017': [C('tgo')], '2003-022': [C('mars_express')], '2018-042': [C('insight'), C('marco', 'marco')], '2004-006': [C('rosetta')], '2007-043': [C('dawn')],
   '2011-070': [C('curiosity')], '2020-052': [C('perseverance'), C('ingenuity', 'heli')], '1975-075': [C('viking_lander', 'lander')], '1975-083': [C('viking_lander', 'lander')],
   '1972-012': [C('pioneer')], '1973-019': [C('pioneer')], '1977-076': [C('voyager')], '1977-084': [C('voyager')], '1990-090': [C('ulysses')],
