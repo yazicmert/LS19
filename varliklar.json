@@ -583,10 +583,11 @@
    }
   },
   "gok": {
-   "ad": "gok-253850a0db66.tar",
+   "ad": "gok-77feec9d3a4b.tar",
    "site": true,
-   "bayt": 5703060,
+   "bayt": 6110304,
    "dosyalar": {
+    "web/gok/gezegen/pluto.webp": "e732b52b0a0e99d287ff3d6569a38a46bc403934021457147c5735c68037a56f",
     "web/gok/sekil/deimos.glb": "6bd76f7dd1065a46b334aac0c9f6ab589a8a3594a9ddce50fd113fb3723bb0ab",
     "web/gok/sekil/hyperion.glb": "b92fab80cf9b2255f41ab85bb955d1452b883c6cfcd19a30f20e442ba083cfcf",
     "web/gok/sekil/mimas.glb": "f7ea6e6b6dbca53a37e843d6141fc8bae41008a277deea1ff606a7656e1b8f97",

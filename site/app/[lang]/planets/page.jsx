@@ -10,6 +10,10 @@ export async function generateMetadata({ params }) {
   const { lang } = await params, P = t(lang).pl;
   return pageMeta(lang, '/planets', { title: P.title, description: P.description });
 }
+// disklerde dokunun ortası: 0° boylamı, ya da META.face (Plüton'da kalp, 180°). Doku yatayda iki kat geniş; u = (boylam + 180) / 360
+const faceU = (slug) => ((META[slug].face || 0) + 180) / 360;
+const ballPos = (slug) => `${Math.round((2 * faceU(slug) - 0.5) * 1000) / 10}% 50%`;            // background-size 200%: %50 → u 0,25…0,75
+const stripX = (slug) => { const x = 0.5 - 2 * faceU(slug); return [x, x + 2].filter((v) => v < 1 && v + 2 > 0); };   // sınırda sarar: iki kopya
 // ölçekli şerit: diskler ortalama yarıçapla orantılı, tabanları aynı çizgide
 function SizeStrip({ lang, P }) {
   // her disk kendi adı kadar yer kaplar (küçük cisimlerin adları üst üste binmesin); 10 px yazıda harf başına ~5,6 birim
@@ -18,7 +22,7 @@ function SizeStrip({ lang, P }) {
   return (
     <figure className="pls">
       <svg viewBox={`0 0 ${x} 170`} role="img" aria-label={P.sizeT}>
-        <defs>{items.map(({ b }) => <pattern key={b.slug} id={`tx-${b.slug}`} patternContentUnits="objectBoundingBox" width="1" height="1"><image href={`/tex/${META[b.slug].tex}`} width="2" height="1" x="-0.5" preserveAspectRatio="none" /></pattern>)}</defs>
+        <defs>{items.map(({ b }) => <pattern key={b.slug} id={`tx-${b.slug}`} patternContentUnits="objectBoundingBox" width="1" height="1">{stripX(b.slug).map((x) => <image key={x} href={`/tex/${META[b.slug].tex}`} width="2" height="1" x={x} preserveAspectRatio="none" />)}</pattern>)}</defs>
         {items.map(({ b, r, cx }) => (
           <g key={b.slug}>
             <circle cx={cx} cy={150 - r} r={r} fill={`url(#tx-${b.slug})`} className="pls__d"><title>{`${P.names[b.slug]}: ${num(lang, b.phys.r, 0)} km`}</title></circle>
@@ -43,7 +47,7 @@ export default async function Planets({ params }) {
           {BODIES.map((b) => { const D = derived(b); return (
             <li key={b.slug} className="plc__item">
               <Link href={`/${lang}/planets/${b.slug}`} className="plc__a">
-                <span className="plc__ball" style={{ backgroundImage: `url(/tex/${META[b.slug].tex})` }} aria-hidden="true" />
+                <span className="plc__ball" style={{ backgroundImage: `url(/tex/${META[b.slug].tex})`, backgroundPosition: ballPos(b.slug) }} aria-hidden="true" />
                 <span className="plc__name">{P.names[b.slug]}</span>
                 <span className="plc__cls">{P.cls[META[b.slug].cls]}</span>
                 <span className="plc__facts mono">{num(lang, b.phys.r, 0)} km · {b.orbit.a != null ? `${sig(lang, b.orbit.a, 3)} au` : `${num(lang, b.orbit.aKm, 0)} km`} · {b.missions.length ? P.missionsN(b.missions.length) : '—'}</span>

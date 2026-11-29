@@ -67,6 +67,7 @@ export default async function Planet({ params }) {
           </div>
           <div className="rec__model">
             <PlanetGlobe tex={META[slug].tex} ring={META[slug].ring || null} tilt={b.obliquity || 0} retro={D.retro} label={P.viewer(name)} loading={P.loading} error={P.error} hint={P.hint} />
+            {META[slug].partial ? <p className="note">{P.partial}</p> : null}
           </div>
         </div>
         {moonList(b).length ? <MoonSection lang={lang} b={b} /> : null}

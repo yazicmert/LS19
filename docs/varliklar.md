@@ -17,7 +17,7 @@ Not: Taşımadan önceki git geçmişi olduğu gibi kalır (GitHub'daki depo boy
 | `uydu` | `web/models/sats/*.glb.gz` | evet |
 | `asteroit` | `web/models/ast/*.glb`, `web/models/ast/damit/*.bin.gz` (katalog JSON'ları git'te) | evet |
 | `veri` | `web/data/gecmis.json`, `neo_epok.json`, `f107.json` (haftalık yenilenir, `gecmis.yml`) | evet |
-| `gok` | `web/gok/tex/*.webp` (büyük uyduların dokuları), `web/gok/sekil/*.glb` (küçük uyduların şekil modelleri); lookstar19 uydu sayfaları | evet |
+| `gok` | `web/gok/tex/*.webp` (büyük uyduların dokuları), `web/gok/gezegen/pluto.webp` (Plüton'un bütün küresi), `web/gok/sekil/*.glb` (küçük uyduların şekil modelleri); lookstar19 uydu sayfaları | evet |
 | `arac` | `web/models/craft/*.glb` (gezegen görevlerinin uzay aracı modelleri); lookstar19 araç sayfaları | evet |
 | `cekirdek` | `web/data/de440s.bsp`, `web/data/moon_pa_de440_200625.bpc` | hayır (testler ve araçlar) |
 
