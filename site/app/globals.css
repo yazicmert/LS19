@@ -255,6 +255,7 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .tbl td.txt { font-family: var(--f-sans), system-ui, sans-serif; }
 .tbl__num { color: var(--ink-2); text-align: right; width: 7ch; padding-right: 16px !important; }
 .tbl--text th, .tbl--text td { white-space: normal; }
+.tbl--text td.mono { white-space: nowrap; }   /* tarihler (1997-10-15) bölünmez; metin sütunları satır kırar */
 .tbl--text td a { color: var(--cobalt); display: inline-flex; align-items: center; }
 
 /* nasıl çalışır */

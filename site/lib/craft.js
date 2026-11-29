@@ -1,9 +1,12 @@
 // gezegen görevlerinin araç kaydı (data/craft.json; scripts/gezegenler.mjs): parçalar, olaylar, inişler, NSSDCA aletleri, 3B modeller.
 // Yalnız sunucu bileşenlerinde kullanılır (dosya ~360 kB).
 import DATA from '../data/craft.json';
+import { ccKeys } from './country.js';
 
 export const CRAFT = DATA.craft, CR_RETRIEVED = DATA.retrieved, CR_GCAT = DATA.gcatUpdated;
 export const craftById = (id) => CRAFT.find((c) => c.id === id) || null;
+// görevin ülkeleri (lib/country.js anahtarları): bütün parçalarının GCAT State'i, ana aracınki önce (Cassini: ABD, Avrupa (ESA))
+export const craftCountries = (c) => ccKeys(c.state);
 // 3B modeller (ilk tanıtıcı → modeller). craft: public/models/craft/ (tools/model/arac.mjs: NASA Eyes, NASA 3D Resources, science.nasa.gov);
 // sat: uydu kataloğundaki aynı aracın modeli; apollo_lm: LS19'un Apollo Ay modülü (NASA 3D Resources). part: modelin gösterdiği parça
 const C = (key, part = null) => ({ src: `/models/craft/${key}.glb`, key, part }), S = (key) => ({ src: `/models/sat/${key}.glb`, key, part: null });
