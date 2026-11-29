@@ -1,0 +1,192 @@
+// lookstar19 görev yolları: gezegen ve büyük uydu sahnelerinde uzay araçlarının yolları (3B, zamanla çizilen).
+//   Gerçek yol: JPL Horizons vektörleri (cismin merkezine göre, cismin ekvator düzleminde: REF_PLANE='BODY EQUATOR'; km). Horizons'ta
+//   COSPAR kimliğiyle eşleşen araçlar için iki kesit: varış (yakın geçişte en yakın nokta çevresi, yörüngeye girişte ilk yakalanma
+//   yörüngeleri ya da iniş) ve görev uzunsa son kayıtlı bilim yörüngesinden birkaç tur. Her kesit 1500 örnekle alınır, ölçeğe duyarlı
+//   Douglas–Peucker ile sadeleştirilir (hata, noktanın merkeze uzaklığıyla orantılı: yakında sık, uzakta seyrek).
+//   Şematik yol: Horizons'ta olmayanlar için GCAT'in yakın nokta, uzak nokta (hiperbolde eksi) ve eğim değerleri; biçim ve boyut gerçek,
+//   yönelim (düğüm, yakın nokta açısı) temsilîdir.
+//   Uydular: gezegen sahnelerinde büyük uyduların oskülatör yörünge öğeleri (Horizons, gezegenin ekvator düzleminde, 2010-01-01).
+// Çıktı: site/public/yol/<araç>__<yer>.json (kesitler) ve site/data/yollar.json (sahneler: yer → yollar, uydular).
+// Önce: site/data/craft.json ve planets.json (gezegenler.mjs). Kullanım (depo kökünden): node site/scripts/yollar.mjs [--rapor dosya]
+//   Var olan gerçek yol dosyaları yeniden alınmaz; yalnız süren görevler (son olayı açık) ve yeni araçlar sorgulanır (--hepsi: hepsi).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site');
+const OUTDIR = path.join(SITE, 'public/yol'), INDEX = path.join(SITE, 'data/yollar.json');
+const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), RAPOR = arg('--rapor'), ALL = process.argv.includes('--hepsi');
+const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
+const HZ = 'https://ssd.jpl.nasa.gov/api/horizons.api';
+const CRAFT = JSON.parse(fs.readFileSync(path.join(SITE, 'data/craft.json'), 'utf8')).craft;
+const PLANETS = JSON.parse(fs.readFileSync(path.join(SITE, 'data/planets.json'), 'utf8')).bodies;
+const G = 6.6743e-20;                                                          // km³/(kg·s²)
+// Horizons cisim kodları (yer: gezegen ya da "gezegen/uydu")
+const CODE = { mercury: 199, venus: 299, moon: 301, mars: 499, jupiter: 599, saturn: 699, uranus: 799, neptune: 899, pluto: 999,
+  'mars/phobos': 401, 'mars/deimos': 402, 'jupiter/io': 501, 'jupiter/europa': 502, 'jupiter/ganymede': 503, 'jupiter/callisto': 504,
+  'saturn/mimas': 601, 'saturn/enceladus': 602, 'saturn/tethys': 603, 'saturn/dione': 604, 'saturn/rhea': 605, 'saturn/titan': 606, 'saturn/hyperion': 607,
+  'saturn/iapetus': 608, 'uranus/ariel': 701, 'uranus/umbriel': 702, 'uranus/titania': 703, 'uranus/oberon': 704, 'uranus/miranda': 705,
+  'neptune/triton': 801, 'neptune/proteus': 808, 'pluto/charon': 901 };
+// cismin yarıçapı (km) ve GM (km³/s²)
+function bodyOf(place) {
+  const [p, m] = place.split('/'), b = PLANETS.find((x) => x.slug === p);
+  if (!m) return { R: b.phys.r, GM: G * b.phys.mass };
+  const mo = (b.moonList || []).find((x) => x.slug === m);
+  return { R: mo.r, GM: mo.gm };
+}
+
+async function hz(params, tries = 3) {
+  const q = Object.entries({ format: 'json', ...params }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  for (let k = 1; ; k++) {
+    try {
+      const r = await fetch(`${HZ}?${q}`, { headers: UA, signal: AbortSignal.timeout(120_000) });
+      if (r.status === 503 || r.status === 429) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json(); return j.result || j.error || '';
+    } catch (e) { if (k >= tries) throw e; await new Promise((res) => setTimeout(res, 4000 * k)); }
+  }
+}
+// Horizons'un uzay aracı listesi: COSPAR parça kimliği → Horizons kimliği
+async function spacecraftList() {
+  const t = await hz({ COMMAND: "'MB'", MAKE_EPHEM: 'NO' }), map = new Map();
+  for (const l of t.split('\n')) { const id = /^\s*(-\d+)\s+(.*?)\s{2,}/.exec(l), p = /(\d{4}-\d{3}[A-Z]+)/.exec(l); if (id && p && !map.has(p[1])) map.set(p[1], { id: id[1], name: id[2] }); }
+  return map;
+}
+const MON = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' };
+const hzDate = (s) => { const m = /(\d{4})-([A-Z]{3})-(\d{2}) (\d{2}):(\d{2})/.exec(s); return m ? Date.UTC(+m[1], +MON[m[2]] - 1, +m[3], +m[4], +m[5]) : null; };
+const fmt = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+// vektörler: [{t (ms), x, y, z (km)}]; kapsama dışına taşan aralık Horizons'un bildirdiği sınıra kırpılır
+async function vectors(id, center, t0, t1, n = 1500) {
+  for (let k = 0; k < 3; k++) {
+    if (!(t1 > t0)) return null;
+    const res = await hz({ COMMAND: `'${id}'`, CENTER: `'500@${center}'`, EPHEM_TYPE: 'VECTORS', VEC_TABLE: "'1'", CSV_FORMAT: 'YES', OUT_UNITS: "'KM-S'",
+      REF_PLANE: "'BODY EQUATOR'", START_TIME: `'${fmt(t0)}'`, STOP_TIME: `'${fmt(t1)}'`, STEP_SIZE: `'${n}'` });
+    const before = /No ephemeris for target .* prior to A\.D\. (\S+ \S+)/.exec(res), after = /No ephemeris for target .* after A\.D\. (\S+ \S+)/.exec(res);
+    if (before) { t0 = hzDate(before[1]) + 60_000; continue; }
+    if (after) { t1 = hzDate(after[1]) - 60_000; continue; }
+    const i = res.indexOf('$$SOE'), j = res.indexOf('$$EOE'); if (i < 0 || j < 0) return null;
+    return res.slice(i + 5, j).trim().split('\n').map((l) => { const c = l.split(','); return { t: Math.round((+c[0] - 2440587.5) * 86400000), x: +c[2], y: +c[3], z: +c[4] }; }).filter((p) => Number.isFinite(p.x));
+  }
+  return null;
+}
+// ölçeğe duyarlı Douglas–Peucker (3B): izin verilen sapma, uçlardan merkeze yakın olanın uzaklığının k katı
+function simplify(pts, k = 0.004) {
+  if (pts.length < 3) return pts;
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const r = (p) => Math.hypot(p.x, p.y, p.z), stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop(), A = pts[a], B = pts[b], dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, L2 = dx * dx + dy * dy + dz * dz;
+    let worst = -1, wi = -1;
+    for (let i = a + 1; i < b; i++) {
+      const P = pts[i]; let u = L2 ? ((P.x - A.x) * dx + (P.y - A.y) * dy + (P.z - A.z) * dz) / L2 : 0; u = Math.max(0, Math.min(1, u));
+      const d = Math.hypot(P.x - A.x - u * dx, P.y - A.y - u * dy, P.z - A.z - u * dz); if (d > worst) { worst = d; wi = i; }
+    }
+    if (wi > 0 && (worst > k * Math.min(r(A), r(B)) || b - a > 120)) { keep[wi] = 1; stack.push([a, wi], [wi, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+const period = (rp, ra, GM) => { const a = (rp + ra) / 2; return a > 0 ? 2 * Math.PI * Math.sqrt((a * a * a) / GM) * 1000 : null; };   // ms
+const DAY = 86400000;
+// bir aracın bir yerdeki kesitleri
+async function realTrack(id, place, c, R, GM, landedAt) {
+  const ev = c.events.filter((e) => e.at === place), now = Date.parse(CRAFT_DATE);
+  if (!ev.length) return null;
+  const t0 = Date.parse(ev[0].d), tEnd = Math.min(now, Math.max(...ev.map((e) => (e.end ? Date.parse(e.end) : now))));
+  const closed = ev.filter((e) => /^(O|EO|OX|OI)$/.test(e.s) && e.apo > 0), segs = [];
+  if (!closed.length) {
+    // yakın geçiş: etki alanı boyunca kaba tarama, en yakın noktanın çevresinde (r < 60 R) ince kesit
+    const coarse = await vectors(id, CODE[place], t0, tEnd, 400); if (!coarse || coarse.length < 3) return null;
+    let mi = 0; coarse.forEach((p, i) => { if (Math.hypot(p.x, p.y, p.z) < Math.hypot(coarse[mi].x, coarse[mi].y, coarse[mi].z)) mi = i; });
+    let a = mi, b = mi; const lim = Math.max(60 * R, 2e5);                         // küçük cisimlerde (Plüton, uydular) en az 200 000 km: çevredeki uydular da görünsün
+    while (a > 0 && Math.hypot(coarse[a].x, coarse[a].y, coarse[a].z) < lim) a--;
+    while (b < coarse.length - 1 && Math.hypot(coarse[b].x, coarse[b].y, coarse[b].z) < lim) b++;
+    let s0 = coarse[a].t, s1 = coarse[b].t; if (landedAt) s1 = Math.min(s1, landedAt);
+    const fine = await vectors(id, CODE[place], s0, s1, 1500); if (fine && fine.length > 2) segs.push({ kind: 'arrive', pts: fine });
+  } else {
+    const first = closed[0], last = closed[closed.length - 1];
+    const P1 = period(R + first.peri, R + first.apo, GM) || DAY, P2 = period(R + last.peri, R + last.apo, GM) || DAY;
+    const s0 = Math.max(t0, Date.parse(first.d) - Math.min(3 * DAY, P1)), s1 = Math.min(tEnd, landedAt || Infinity, Date.parse(first.d) + Math.min(400 * DAY, Math.max(2 * DAY, 3 * P1)));
+    const a = await vectors(id, CODE[place], s0, s1, 1500); if (a && a.length > 2) segs.push({ kind: 'arrive', pts: a });
+    // bilim yörüngesi: dönem Horizons'tan (son 12 günde yakın nokta geçişleri arası); bulunamazsa GCAT'in son yörüngesinden
+    // (GCAT bazı araçlarda yalnız ilk yakalanma yörüngesini tutar: MRO). Görevin sonundan geriye 2,2 tur
+    let P = P2;
+    const probe = await vectors(id, CODE[place], tEnd - 12 * DAY, tEnd, 600);
+    if (probe && probe.length > 5) {
+      const r = probe.map((q) => Math.hypot(q.x, q.y, q.z)), mins = [];
+      for (let i = 1; i < r.length - 1; i++) if (r[i] < r[i - 1] && r[i] <= r[i + 1]) mins.push(probe[i].t);
+      if (mins.length >= 3) P = (mins[mins.length - 1] - mins[0]) / (mins.length - 1);
+    }
+    const end = probe && probe.length ? probe[probe.length - 1].t : tEnd, ls = end - 2.2 * P;
+    if (ls - s1 > 5 * P && P < 300 * DAY) { const b = await vectors(id, CODE[place], ls, end, 900); if (b && b.length > 2) segs.push({ kind: 'science', pts: b }); }
+  }
+  if (!segs.length) return null;
+  return segs.map((s) => {
+    const p = simplify(s.pts), base = p[0].t;
+    return { kind: s.kind, t0: new Date(base).toISOString(), t: p.map((q) => Math.round((q.t - base) / 60000)), p: p.flatMap((q) => [q.x, q.y, q.z].map((v) => Math.round((v / R) * 1000) / 1000)) };
+  });
+}
+// şematik öğeler (GCAT): kapalı yörünge (son kayıtlı) ya da en yakın geçiş (hiperbol: GCAT'te uzak nokta eksi; yoksa e = 1,5)
+function schematic(c, place, R) {
+  const ev = c.events.filter((e) => e.at === place);
+  const orb = ev.filter((e) => /^(O|EO|OX)$/.test(e.s) && e.apo > 0).pop();
+  if (orb) { const rp = R + orb.peri, ra = R + orb.apo; return { type: 'ell', rp: rp / R, e: (ra - rp) / (ra + rp), inc: orb.inc ?? 0, t: orb.d }; }
+  const fly = ev.filter((e) => e.s === 'EN' && e.peri != null).sort((x, y) => x.peri - y.peri)[0];
+  if (fly) { const rp = R + fly.peri; let e = 1.5; if (fly.apo < 0) { const a = (rp + (R + fly.apo)) / 2; if (a < 0) e = 1 - rp / a; } return { type: 'hyp', rp: rp / R, e: Math.min(e, 50), inc: fly.inc ?? 0, t: fly.d }; }
+  return null;
+}
+const CRAFT_DATE = JSON.parse(fs.readFileSync(path.join(SITE, 'data/craft.json'), 'utf8')).retrieved;
+
+const SC = await spacecraftList();
+// Horizons kimlikleri, denenecek sırayla: yerdeki iniş aracının kendisi (ör. Huygens Titan'da; ana araçla aynı adlı olan önce), sonra ana
+// araç, sonra öteki parçalar. Ad eşleşmesinde roket kademeleri dışarıda (MSL "Descent stage" adı "MSL Centaur Stage"e gitmesin)
+const hzIdsOf = (c, place) => {
+  const base = c.tags[0], out = [], add = (x, name = null) => { if (x && !out.some((o) => o.id === x)) out.push({ id: x, name }); };
+  const lands = c.landings.filter((l) => l.at === place && /^(L|LA|LP|P|RO|LR)$/.test(l.type || '') && !/stage|centaur|booster/i.test(l.name || '')).sort((a, b) => (b.name === c.main) - (a.name === c.main));
+  for (const l of lands) { const w = (l.name || '').toLowerCase().split(' ')[0]; const m = [...SC.entries()].find(([p, v]) => p.startsWith(base) && w.length > 2 && v.name.toLowerCase().includes(w) && !/stage|centaur|booster/i.test(v.name)); if (m) add(m[1].id, l.name); }
+  for (const p of [...c.nssdc, ...c.parts.map((x) => x.piece)]) if (p && SC.has(p) && !/stage|centaur|booster/i.test(SC.get(p).name)) add(SC.get(p).id);
+  return out;
+};
+fs.mkdirSync(OUTDIR, { recursive: true });
+const scenes = {}, log = { real: 0, schem: 0, none: 0, fetched: 0 };
+for (const c of CRAFT) {
+  const places = [...new Set(c.at.map((a) => (a.moon ? `${a.slug}/${a.moon}` : a.slug)))].filter((p) => CODE[p]);
+  for (const place of places) {
+    const { R, GM } = bodyOf(place), at = c.at.find((a) => (a.moon ? `${a.slug}/${a.moon}` : a.slug) === place), file = `${c.id}__${place.replace('/', '-')}.json`;
+    const land = c.landings.find((l) => l.at === place && l.lat != null && /^L/.test(l.status || ''));
+    const entry = { id: c.id, name: c.name, kinds: at.kinds, arrive: at.arrive, land: land ? { lat: land.lat, lon: land.lon, name: land.site || land.name } : null };
+    const ids = hzIdsOf(c, place), id = ids.length ? ids[0].id : null, open = c.events.some((e) => e.at === place && !e.end), had = fs.existsSync(path.join(OUTDIR, file));
+    let segs = null;
+    if (id && (ALL || open || !had)) {
+      for (const { id: hid, name: part } of ids) {
+        // GCAT inişi gün olarak verir: pencere günün sonuna kadar
+        try { segs = await realTrack(hid, place, c, R, GM, land && land.landed ? Date.parse(land.landed) + DAY : null); log.fetched++; } catch (e) { console.warn(`${c.name} @ ${place}: ${e.message}`); }
+        if (segs) { fs.writeFileSync(path.join(OUTDIR, file), JSON.stringify({ id: c.id, place, hz: hid, part, seg: segs }) + '\n'); break; }
+      }
+    }
+    if (segs || (id && had)) {
+      entry.file = file; log.real++;
+      const part = JSON.parse(fs.readFileSync(path.join(OUTDIR, file), 'utf8')).part;
+      if (part && part !== c.name) entry.name = part;          // yol iniş aracınınsa (Huygens Titan'da) onun adı
+    } else { const el = schematic(c, place, R); if (el) { entry.el = el; log.schem++; } else { log.none++; continue; } }
+    (scenes[place] ||= []).push(entry);
+  }
+}
+// uydular: gezegen sahnelerinde büyük uyduların oskülatör öğeleri (2010-01-01, gezegenin ekvator düzlemi)
+const moons = {};
+for (const [place, code] of Object.entries(CODE)) {
+  if (!place.includes('/')) continue;
+  const [p, m] = place.split('/');
+  try {
+    const res = await hz({ COMMAND: `'${code}'`, CENTER: `'500@${CODE[p]}'`, EPHEM_TYPE: 'ELEMENTS', CSV_FORMAT: 'YES', REF_PLANE: "'BODY EQUATOR'", START_TIME: "'2010-01-01'", STOP_TIME: "'2010-01-02'", STEP_SIZE: "'1'" });
+    const i = res.indexOf('$$SOE'), row = res.slice(i + 5).trim().split('\n')[0].split(',').map((s) => s.trim());
+    // JDTDB, Calendar, EC, QR, IN, OM, W, Tp, N, MA, TA, A, AD, PR
+    const { R } = bodyOf(p), mo = PLANETS.find((x) => x.slug === p).moonList.find((x) => x.slug === m);
+    (moons[p] ||= []).push({ slug: m, name: mo.name, r: mo.r / R, e: +row[2], i: +row[4], om: +row[5], w: +row[6], n: +row[8], ma: +row[9], a: +row[11] / R, epoch: '2010-01-01' });
+  } catch (e) { console.warn(`uydu ${place}: ${e.message}`); }
+}
+const nScenes = Object.keys(scenes).length;
+if (log.real < 40 || nScenes < 15 || !scenes.saturn || !(moons.saturn || []).some((x) => x.slug === 'titan')) { console.error(`yollar yazılmadı: gerçek ${log.real}, sahne ${nScenes}`); process.exit(1); }
+for (const v of Object.values(scenes)) v.sort((a, b) => (a.arrive || '9') < (b.arrive || '9') ? -1 : 1);
+fs.writeFileSync(INDEX, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), scenes, moons }) + '\n');
+const summary = `${nScenes} sahne; ${log.real} gerçek yol (Horizons; bu çalıştırmada ${log.fetched} sorgu), ${log.schem} şematik (GCAT), ${log.none} veri yok.`;
+console.log(summary);
+if (RAPOR) fs.writeFileSync(RAPOR, `### Görev yolları\n\n${summary}\n`);

@@ -580,6 +580,19 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   check('araç sayfası, arama (uydular ve araçlar), site haritası, haftalık iş akışı (craft, payloads)', fs.existsSync(new URL('../../site/app/[lang]/planets/craft/[id]/page.jsx', import.meta.url))
     && /mo: BODIES/.test(rd('../../site/app/search.json/route.js')) && /cr: CRAFT/.test(rd('../../site/app/search.json/route.js')) && /MOON_PAGES/.test(rd('../../site/app/sitemap.js')) && /CRAFT/.test(rd('../../site/app/sitemap.js'))
     && /craft\.json site\/data\/payloads\.json/.test(rd('../../.github/workflows/site-veri.yml')));
+  // görev yolları (JPL Horizons + GCAT şematik)
+  const YJ = JSON.parse(rd('../../site/data/yollar.json')), all = Object.values(YJ.scenes).flat(), real = all.filter((t) => t.file);
+  const yol = (f) => JSON.parse(rd(`../../site/public/yol/${f}`)), rmin = (s) => { let m = Infinity; for (let i = 0; i < s.p.length; i += 3) m = Math.min(m, Math.hypot(s.p[i], s.p[i + 1], s.p[i + 2])); return m; };
+  check('yollar: ≥ 15 sahne, ≥ 60 gerçek yol; her gerçek yolun dosyası var, kesitler zaman sıralı; şematiklerin öğeleri geçerli', Object.keys(YJ.scenes).length >= 15 && real.length >= 60
+    && real.every((t) => fs.existsSync(new URL(`../../site/public/yol/${t.file}`, import.meta.url)) && yol(t.file).seg.every((s) => s.t.length * 3 === s.p.length && s.t.every((x, i, a) => !i || a[i - 1] <= x)))
+    && all.filter((t) => t.el).every((t) => t.el.rp >= 0.99 && t.el.e >= 0 && (t.el.type === 'hyp' ? t.el.e > 1 : t.el.e < 1)));
+  const trk = (place, id) => (YJ.scenes[place] || []).find((t) => t.id === id);
+  check('yollar: Voyager 2 Neptün’ü bulut tepesinin ~4 500 km üstünden geçer; Cassini Satürn’de varış + son yörünge; Huygens Titan’a iner; Curiosity Mars’a; MRO bilim yörüngesi',
+    rmin(yol(trk('neptune', '1977-076').file).seg[0]) < 1.25 && yol(trk('saturn', '1997-061').file).seg.length === 2 && rmin(yol(trk('saturn/titan', '1997-061').file).seg[0]) < 1.01
+    && !!(trk('mars', '2011-070') && trk('mars', '2011-070').file && rmin(yol(trk('mars', '2011-070').file).seg[0]) < 1.01) && yol(trk('mars', '2005-029').file).seg.some((s) => s.kind === 'science')
+    && (YJ.moons.saturn || []).some((m) => m.slug === 'titan' && Math.abs(m.a - 20.98) < 0.2));
+  check('yollar sahnesi: gezegen, uydu ve araç sayfalarında; renkler belirteçten; haftalık iş akışında', /TrajectoryScene/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && /TrajectoryScene/.test(rd('../../site/app/[lang]/planets/[slug]/[moon]/page.jsx'))
+    && /CraftTrajectories/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /--on-cobalt/.test(rd('../../site/components/TrajectoryScene.jsx')) && /yollar\.mjs/.test(rd('../../.github/workflows/site-veri.yml')));
   const mod = rd('../../site/scripts/modeller.mjs');
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
     && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'pluto.jpg'].every((f) => mod.includes(f))
