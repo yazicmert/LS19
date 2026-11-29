@@ -593,9 +593,28 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && (YJ.moons.saturn || []).some((m) => m.slug === 'titan' && Math.abs(m.a - 20.98) < 0.2));
   check('yollar sahnesi: gezegen, uydu ve araç sayfalarında; renkler belirteçten; haftalık iş akışında', /TrajectoryScene/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && /TrajectoryScene/.test(rd('../../site/app/[lang]/planets/[slug]/[moon]/page.jsx'))
     && /CraftTrajectories/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /--on-cobalt/.test(rd('../../site/components/TrajectoryScene.jsx')) && /yollar\.mjs/.test(rd('../../.github/workflows/site-veri.yml')));
+  // küçük cisim görevleri (data/planets.json small: JPL SBDB + GCAT; yollar cismin şekil modeli çevresinde)
+  const SB = PJ.small || [], sbOf = (slug) => SB.find((x) => x.slug === slug) || {}, sbR = (slug) => (sbOf(slug).D || 1) / 2;
+  check('küçük cisimler: ≥ 15 cisim; Bennu’da OSIRIS-REx yörünge + iniş, 67P’de Rosetta, Didymos’ta DART çarpması; tahmini çaplar işaretli; şekil modeli adresi',
+    SB.length >= 15 && SB.every((x) => x.slug && x.des && ['asteroid', 'comet', 'tno'].includes(x.kind) && x.missions.length)
+    && sbOf('bennu').missions.some((m) => m.name === 'OSIRIS-REx' && m.kinds.includes('orbit') && m.kinds.includes('landed'))
+    && sbOf('67p').missions.some((m) => m.name === 'Rosetta') && sbOf('didymos').missions.some((m) => m.name === 'DART' && m.kinds.includes('impact'))
+    && SB.filter((x) => x.Dest).every((x) => x.H != null) && sbOf('bennu').ast === 'bennu' && sbOf('67p').shape === '67p.glb'
+    && CJ.find((c) => c.id === '2004-006').at.some((a) => a.sb === '67p'));
+  check('küçük cisim yolları: Rosetta Steins’i ~600 km’den (Horizons; GCAT 803), Lutetia’yı ~3 200 km’den geçer; OSIRIS-REx Bennu’ya iner gibi yaklaşır; Güneş yönü yol aralığında sık',
+    Math.abs(rmin(yol(trk('sb/steins', '2004-006').file).seg[0]) * sbR('steins') - sbR('steins') - 600) < 200
+    && Math.abs(rmin(yol(trk('sb/lutetia', '2004-006').file).seg[0]) * sbR('lutetia') - sbR('lutetia') - 3164) < 300
+    && rmin(yol(trk('sb/bennu', '2016-055').file).seg[0]) < 3 && YJ.bodies['sb/bennu'].wd > 0 && YJ.bodies.mercury.sun.length > 120);
+  const sbPage = rd('../../site/app/[lang]/planets/small-bodies/[slug]/page.jsx'), tjs = rd('../../site/components/TrajectoryScene.jsx');
+  check('küçük cisim sayfaları: dizin ve kayıt (şekil modeli, yollar, görevler); sahnede şekil modeli; araç sayfası, asteroit kaydı, arama, site haritası bağlı; iki dilde',
+    fs.existsSync(new URL('../../site/app/[lang]/planets/small-bodies/page.jsx', import.meta.url)) && /TrajectoryScene/.test(sbPage) && /ModelViewer/.test(sbPage) && /MissionTable/.test(sbPage)
+    && /body\.model/.test(tjs) && /GLTFLoader/.test(tjs) && /small-bodies/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /small-bodies/.test(rd('../../site/components/AsteroidRecord.jsx'))
+    && /small-bodies/.test(rd('../../site/components/SiteSearch.jsx')) && /SMALL/.test(rd('../../site/app/search.json/route.js')) && /small-bodies/.test(rd('../../site/app/sitemap.js'))
+    && ['title', 'lead', 'kinds', 'rows', 'estNote', 'tjNote', 'msLead', 'src'].every((k) => en.sb[k] && tr.sb[k]) && !!en.ms.sbLink && !!tr.ms.sbLink);
   const mod = rd('../../site/scripts/modeller.mjs');
+  check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
-    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'pluto.jpg'].every((f) => mod.includes(f))
+    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f))
     && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
     && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
 }
@@ -620,6 +639,36 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /rocketViz\(/.test(rd('../../site/components/LaunchDetail.jsx')) && /FuelSplit/.test(rd('../../site/components/satRows.jsx')) && /\.crw__i \{ position: relative;/.test(rd('../../site/app/globals.css')));
   check('fiziksel şemalar: SVG yalnız viz.jsx kutusuyla (aria-hidden, taşmasız), renk yalnız vz-* sınıflarından; sunucu bileşenleri (use client yok)',
     !/<svg/.test(VB) && /<Svg/.test(VB) && !/<svg/.test(VR) && !/use client/.test(VB + VR) && !/(fill|stroke)=["{]/.test(VB.replace(/className="[^"]*"/g, '')) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(VB + VR));
+}
+// 5n) element bloğunun simge sütunu: roket sayfasında boş "ikon yeri" kalmaz (ölçü ve kayıt satırlarının hepsinde simge var);
+//     hiç simgesi olmayan blokta sütun çizilmez (el--nosym); simge rengi iki temada da --cobalt belirteci
+{
+  const RK = rd('../../site/app/[lang]/rockets/[slug]/page.jsx'), EB = rd('../../site/components/ElementBlock.jsx'), css = rd('../../site/app/globals.css');
+  const symKeys = ['length', 'diameter', 'mass', 'thrust', 'leo', 'gto', 'family', 'variant', 'total', 'success', 'failure', 'rate', 'first', 'last'];
+  const dimsSrc = (RK.match(/const dims = \[([\s\S]*?)\n {2}\];/) || [])[1] || '', recSrc = (RK.match(/const record = \[([\s\S]*?)\n {2}\];/) || [])[1] || '';
+  check('simge sütunu: roket ölçü ve kayıt satırlarının her birinde simge (boş \'\' yok), simgeler iki dilde aynı anahtarlarla ve dolu',
+    !!dimsSrc && !!recSrc && !/\[''\s*,/.test(dimsSrc + recSrc) && (dimsSrc.match(/\[Y\.\w+,/g) || []).length === 8 && (recSrc.match(/\[Y\.\w+,/g) || []).length === 6
+    && symKeys.every((k) => typeof en.rk.sym[k] === 'string' && en.rk.sym[k].trim() && typeof tr.rk.sym[k] === 'string' && tr.rk.sym[k].trim())
+    && Object.keys(en.rk.sym).join() === Object.keys(tr.rk.sym).join());
+  check('simge sütunu: simgesiz blokta sütun yok (el--nosym), simgeli blokta boş hücre hizayı korur; fırlatma ayrıntısında LEO/SSO/GTO simgeli; renk --cobalt (açık ve koyu temada tanımlı)',
+    /const hasSym = shown\.some\(\(r\) => r\[0\]\)/.test(EB) && /el--nosym/.test(EB) && /hasSym \? <span className="el__sym">/.test(EB)
+    && /\['LEO', F\.leo/.test(rd('../../site/components/LaunchDetail.jsx')) && /\['GTO', F\.gto/.test(rd('../../site/components/LaunchDetail.jsx'))
+    && /\.el__sym \{[^}]*color: var\(--cobalt\)/.test(css) && (css.match(/--cobalt: #/g) || []).length >= 3);
+}
+// 5o) Plüton'un dokusu bütün küre (kullanıcı: "Plüton'un bir yarısı yok gibi"): eski doku (doku paketi, planets/pluto.jpg) yalnız New Horizons'ın
+//     yakın yarıküresiydi, gerisi siyah. Yenisi NASA Eyes küp haritasından (kup_esdik.py; gok paketi, web/gok/gezegen/pluto.webp): uzak yüz düşük
+//     çözünürlükle, görüntülenmemiş güney (Eyes'ın uydurma dolgusu) gri; sayfada iki dilde not; dizinde disk kalbe ortalı
+{
+  const MM = rd('../../site/lib/planets.js'), KE = rd('../../tools/model/kup_esdik.py'), mod = rd('../../site/scripts/modeller.mjs'), IX = rd('../../site/app/[lang]/planets/page.jsx');
+  const pl = (MM.match(/^\s*pluto: \{[^}]*\}/m) || [''])[0], gok = JSON.parse(rd('../../varliklar.json')).paketler.gok;
+  check('Plüton: doku bütün küre (NASA Eyes 134340_pluto küpü → 4096×2048, görüntülenmemiş güney gri), gok paketinde; eski yarım doku kullanılmıyor',
+    /tex: 'pluto\.webp'/.test(pl) && /partial: true/.test(pl) && /face: 180/.test(pl) && /^[0-9a-f]{64}$/.test(gok.dosyalar['web/gok/gezegen/pluto.webp'] || '')
+    && /'pluto': '134340_pluto'/.test(KE) && /GEZEGEN = \{'pluto': 4096\}/.test(KE) && /GRI_DOLGU = \{'pluto'\}/.test(KE) && /def gri_dolgu/.test(KE) && /np\.frexp/.test(KE)
+    && /'gok-gezegen'/.test(mod) && !/planets\/pluto\.jpg/.test(mod) && /wantIn\.get\(OUT\)/.test(mod));
+  check('Plüton: sayfada gri alanların notu iki dilde; dizinde disk ve şerit META.face boylamına ortalı (sarmalı iki kopya)',
+    /New Horizons/.test(en.pl.partial) && /polar night/.test(en.pl.partial) && /kutup gecesi/.test(tr.pl.partial) && en.pl.partial !== tr.pl.partial
+    && /META\[slug\]\.partial \? <p className="note">\{P\.partial\}/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
+    && /backgroundPosition: ballPos\(b\.slug\)/.test(IX) && /stripX\(b\.slug\)\.map/.test(IX) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
 }
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

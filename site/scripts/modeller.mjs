@@ -29,8 +29,10 @@ const SETS = [
   // lro, tess: katalog dışında da kurulur (gezegen sayfalarındaki Ay görevlerinin modeli; lib/craft.js)
   { pk: 'uydu', out: 'sat', keys: [...new Set([...readData('satellites.json').map((o) => o.model.key), 'lro', 'tess'])], src: (k) => `web/models/sats/${k}.glb.gz`, gz: true },
   // gezegen sayfalarının küre dokuları (Solar System Scope CC BY 4.0; Plüton NASA/JHUAPL/SwRI; Ay ve Dünya NASA): public/tex/ altına adıyla
-  { pk: 'doku', dir: 'public/tex', label: 'doku', keys: ['planets/mercury.jpg', 'planets/venus.jpg', 'planets/mars.jpg', 'planets/jupiter.jpg', 'planets/saturn.jpg', 'planets/saturn_ring.png', 'planets/uranus.jpg', 'planets/neptune.jpg', 'planets/pluto.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp'],
+  { pk: 'doku', dir: 'public/tex', label: 'doku', keys: ['planets/mercury.jpg', 'planets/venus.jpg', 'planets/mars.jpg', 'planets/jupiter.jpg', 'planets/saturn.jpg', 'planets/saturn_ring.png', 'planets/uranus.jpg', 'planets/neptune.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp'],
     src: (k) => `web/textures/${k}`, gz: false, name: (k) => path.basename(k) },
+  // Plüton'un bütün küresi (NASA Eyes küp haritası, New Horizons; görüntülenmemiş güney gri; tools/model/kup_esdik.py): o da public/tex/ altına
+  { pk: 'gok', dir: 'public/tex', label: 'gok-gezegen', keys: inPack('gok', 'web/gok/gezegen/'), src: (k) => `web/gok/gezegen/${k}`, gz: false, name: (k) => k },
   // büyük uyduların dokuları ve küçük uyduların şekil modelleri (NASA Eyes on the Solar System; tools/model/arac.mjs, tools içi küp→eşdikdörtgen)
   { pk: 'gok', dir: 'public/gok/tex', label: 'gok-tex', keys: inPack('gok', 'web/gok/tex/'), src: (k) => `web/gok/tex/${k}`, gz: false, name: (k) => k },
   { pk: 'gok', dir: 'public/gok/sekil', label: 'gok-sekil', keys: inPack('gok', 'web/gok/sekil/'), src: (k) => `web/gok/sekil/${k}`, gz: false, name: (k) => k },
@@ -38,11 +40,23 @@ const SETS = [
   { pk: 'arac', dir: 'public/models/craft', label: 'arac', keys: inPack('arac', 'web/models/craft/'), src: (k) => `web/models/craft/${k}`, gz: false, name: (k) => k },
 ];
 const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+// aynı klasöre yazan kümeler (public/tex: doku ve gok-gezegen) birbirinin dosyasını silmesin: istenenler klasör başına
+const outDir = (S) => path.join(SITE, S.dir || path.join('public/models', S.out)), outNameOf = (S) => S.name || ((k) => `${k}.glb`);
+const wantIn = new Map();
+for (const S of SETS) { const d = outDir(S); if (!wantIn.has(d)) wantIn.set(d, new Set()); for (const k of S.keys) wantIn.get(d).add(outNameOf(S)(k)); }
 
+// Yeni bir paket Release'e, dal gönderildikten birkaç dakika sonra (gezegen-varliklari.yml üretip yükleyince) girer; Vercel ise derlemeye
+// hemen başlar. Paket henüz yoksa (404) derleme hemen düşmez: 20 saniyede bir, en çok 10 dakika bekler. Öteki hatalarda üç deneme.
+const WAIT_404 = 30, WAIT_404_MS = 20_000;
 async function download(url, dest, tries = 3) {
-  for (let k = 1; ; k++) {
+  for (let k = 1, w = 0; ; k++) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(180_000), headers: { 'User-Agent': 'lookstar19-build' } });
+      if (r.status === 404 && w < WAIT_404) {
+        w++; k--;
+        console.warn(`modeller: ${path.basename(url)} henüz Release'te yok (iş akışı yüklüyor olabilir); ${WAIT_404_MS / 1000} sn sonra yeniden (${w}/${WAIT_404})`);
+        await new Promise((res) => setTimeout(res, WAIT_404_MS)); continue;
+      }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.length < 1024) throw new Error(`yanıt çok kısa (${buf.length} B)`);           // içerik denetimi: her dosyanın özeti (aşağıda)
@@ -61,7 +75,7 @@ for (const S of SETS) {
   const hashOf = (k) => pk.dosyalar[S.src(k)], good = (p, k) => fs.existsSync(p) && sha(p) === hashOf(k);
   const noHash = S.keys.filter((k) => !hashOf(k));
   if (noHash.length) die(`"${S.pk}" paketinde olmayan model: ${noHash.join(', ')} (site/data ile varliklar.json uyuşmuyor)`);
-  const OUT = path.join(SITE, S.dir || path.join('public/models', S.out)), cdir = path.join(CACHE, S.out || S.label), outName = S.name || ((k) => `${k}.glb`);
+  const OUT = outDir(S), cdir = path.join(CACHE, S.out || S.label), outName = outNameOf(S);
   fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(cdir, { recursive: true });
   const cacheOf = (k) => path.join(cdir, path.basename(S.src(k)));
   // doğrulanmış kaynağı çıktıya yaz (geçici adla yazıp yeniden adlandırma: yarıda kalan dosya yayına girmez)
@@ -91,7 +105,7 @@ for (const S of SETS) {
     } catch (e) { die(e.message); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
   // listede olmayan eski modeller (cisim çıkarıldıysa) yayından kalkar
-  const want = new Set(S.keys.map(outName));
+  const want = wantIn.get(OUT);
   for (const f of fs.readdirSync(OUT)) if (!want.has(f)) fs.rmSync(path.join(OUT, f), { force: true });
   console.log(`modeller: ${S.pk}: ${S.keys.length} dosya hazır (${Object.entries(from).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')})`);
 }

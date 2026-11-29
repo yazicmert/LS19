@@ -26,25 +26,26 @@ export async function generateMetadata({ params }) {
 
 export default async function Rocket({ params }) {
   const { lang, slug } = await params, v = rocketBySlug(slug); if (!v) notFound();
-  const L = t(lang), R = L.rk, S = v.spec, St = v.stats;
+  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym;
+  // ilk sütun simgedir (ikon yeri boş kalmasın): L boy, D çap, m kütle, F itki, LEO/GTO yük, aile ve çizilen tür kısaltmayla
   const dims = [
-    ['', R.d.length, num(lang, S.length, 1), R.m],
-    ['', R.d.diameter, num(lang, S.diameter, 2), R.m],
-    S.launchMass != null ? ['', R.d.mass, num(lang, S.launchMass, 1), R.t] : null,
-    S.thrust ? ['', R.d.thrust, num(lang, S.thrust, 0), R.kn] : null,
-    S.leo ? ['', R.d.leo, num(lang, S.leo, 0), R.kg] : null,
-    S.gto ? ['', R.d.gto, num(lang, S.gto, 0), R.kg] : null,
-    v.family ? ['', R.family, v.family, null] : null,
-    v.variant ? ['', R.variant, v.variant, null] : null,
+    [Y.length, R.d.length, num(lang, S.length, 1), R.m],
+    [Y.diameter, R.d.diameter, num(lang, S.diameter, 2), R.m],
+    S.launchMass != null ? [Y.mass, R.d.mass, num(lang, S.launchMass, 1), R.t] : null,
+    S.thrust ? [Y.thrust, R.d.thrust, num(lang, S.thrust, 0), R.kn] : null,
+    S.leo ? [Y.leo, R.d.leo, num(lang, S.leo, 0), R.kg] : null,
+    S.gto ? [Y.gto, R.d.gto, num(lang, S.gto, 0), R.kg] : null,
+    v.family ? [Y.family, R.family, v.family, null] : null,
+    v.variant ? [Y.variant, R.variant, v.variant, null] : null,
   ];
   const stages = stageList(v, detail);
   const record = [
-    ['', R.r.total, num(lang, St.total, 0), null],
-    ['', R.r.success, num(lang, St.success, 0), null],
-    ['', R.r.failure, num(lang, St.failure, 0), null],
-    ['', R.r.rate, St.total ? `${num(lang, (100 * St.success) / St.total, 1)} %` : null, null],
-    ['', R.r.first, St.first, null],
-    ['', R.r.last, St.last, null],
+    [Y.total, R.r.total, num(lang, St.total, 0), null],
+    [Y.success, R.r.success, num(lang, St.success, 0), null],
+    [Y.failure, R.r.failure, num(lang, St.failure, 0), null],
+    [Y.rate, R.r.rate, St.total ? `${num(lang, (100 * St.success) / St.total, 1)} %` : null, null],
+    [Y.first, R.r.first, St.first, null],
+    [Y.last, R.r.last, St.last, null],
   ];
   // değişken şemaları (etikete göre): ölçüler ve başarı oranı
   const vz = { ...rocketViz(lang, { length: S.length, diameter: S.diameter, massT: S.launchMass, thrust: S.thrust, leo: S.leo, gto: S.gto }, R.d), [R.r.rate]: rateViz(lang, St.success, St.total) };

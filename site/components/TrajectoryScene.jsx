@@ -7,6 +7,8 @@
 //                 seçilirse yalnız o oynatılır.
 // Kürenin yönelimi ve Güneş ışığı sahnenin saatine göre (body.rot: IAU dönme hızı + Horizons'tan yıllık yönelim ankrajları; body.sun: Güneş'in
 // yönü, yıllık): gece yüzü karanlık. Hızlı oynatmada küre saniyede 0,3 turdan hızlı döneceğinse kesitin en yakın geçiş anındaki yönelimde durur.
+// Küçük cisimlerde küre yerine cismin 3B şekil modeli (body.model; ortalama yarı boyutu 1 birime ölçeklenir); geçişler yüzlerce yarıçap
+// uzaktan olabildiği için sahne boyutu en yakın geçişe göre büyür, araç noktası kamera uzaklığıyla ölçeklenir.
 // Renkler belirteçlerden (kobalt alan üstünde --on-cobalt*). three yalnız görününce yüklenir; azaltılmış harekette kendiliğinden oynamaz.
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -70,11 +72,22 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.01, 4000);
-        const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-4, 1.5, 3); scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, body.sun ? 0.16 : 0.35));   // gerçek ışıkta gece yüzü loş
+        const sun = new THREE.DirectionalLight(0xffffff, body.model ? 3.4 : 2.6); sun.position.set(-4, 1.5, 3); scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, body.model ? 0.55 : body.sun ? 0.16 : 0.35));   // gerçek ışıkta gece yüzü loş; küçük cisimler çok koyu (Bennu %4 yansıtır), şekli seçilsin diye daha aydınlık
         const world = new THREE.Group(); scene.add(world);
         // cisim
-        const map = body.tex ? await load(body.tex) : null; if (map) map.colorSpace = THREE.SRGBColorSpace;
-        const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : 0x9a9690, roughness: 1, metalness: 0 })); world.add(globe);
+        let globe;
+        if (body.model) {
+          // şekil modeli: ortası merkeze, ortalama yarı boyutu 1'e; dokusuz parçalar gri taş
+          const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+          const root = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(body.model)).scene;
+          root.traverse((o) => { if (!o.isMesh) return; if (!o.material || !o.material.map) o.material = new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: 0.95, metalness: 0 }); else { o.material.roughness = 0.95; o.material.metalness = 0; } });
+          const box = new THREE.Box3().setFromObject(root), sz = box.getSize(new THREE.Vector3()), k = 2 / ((sz.x + sz.y + sz.z) / 3 || 1);
+          root.position.sub(box.getCenter(new THREE.Vector3())); globe = new THREE.Group(); const inner = new THREE.Group(); inner.add(root); inner.scale.setScalar(k); globe.add(inner);
+        } else {
+          const map = body.tex ? await load(body.tex) : null; if (map) map.colorSpace = THREE.SRGBColorSpace;
+          globe = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : 0x9a9690, roughness: 1, metalness: 0 }));
+        }
+        world.add(globe);
         if (body.ring) {
           const rm = await load(body.ring);
           if (rm) {
@@ -86,7 +99,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         }
         // iniş yerleri (enlem/boylam; dokuyla aynı eşleme: u = (λ + 180) / 360)
         const sites = [];
-        for (const t of tracks) if (t.land) {
+        for (const t of tracks) if (t.land && !body.model) {   // düzensiz şekilde küre üstü işaret yüzeyde durmaz
           const la = t.land.lat * D2R, ph = ((t.land.lon + 180) / 360) * 2 * Math.PI, m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshBasicMaterial());
           m.position.set(-Math.cos(ph) * Math.cos(la) * 1.004, Math.sin(la) * 1.004, Math.sin(ph) * Math.cos(la) * 1.004); m.userData.id = t.id; globe.add(m); sites.push(m);
         }
@@ -107,28 +120,34 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         const objs = tracks.map((t, k) => {
           const segs = segsOf(t, data[k]).map((s) => {
             const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(s.pts, 3));
-            const mat = s.real ? new THREE.LineBasicMaterial({ transparent: true, opacity: 1 }) : new THREE.LineDashedMaterial({ transparent: true, opacity: 1, dashSize: 0.08, gapSize: 0.06 });
-            const line = new THREE.Line(g, mat); if (!s.real) line.computeLineDistances(); line.visible = false; world.add(line);
             const rs = []; for (let i = 0; i < s.pts.length; i += 3) rs.push(Math.hypot(s.pts[i], s.pts[i + 1], s.pts[i + 2])); rs.sort((a, b) => a - b);
             let im = 0; for (let i = 0, best = Infinity; i < s.pts.length; i += 3) { const r = Math.hypot(s.pts[i], s.pts[i + 1], s.pts[i + 2]); if (r < best) { best = r; im = i / 3; } }
             const rA = Math.hypot(s.pts[0], s.pts[1], s.pts[2]), n3 = s.pts.length - 3, rB = Math.hypot(s.pts[n3], s.pts[n3 + 1], s.pts[n3 + 2]), rmax = rs[rs.length - 1];
             const open = s.kind !== 'science' && (rB < 1.1 || (rA > 0.6 * rmax && rB > 0.6 * rmax));   // açık yol: iniş ya da geçip giden
-            return { ...s, line, n: s.pts.length / 3, rmax, r80: rs[Math.floor(rs.length * 0.8)], tMin: s.ts[im], open };   // r80: kamera çerçevesi; tMin: en yakın an
+            // kesik çizginin aralığı yolun boyuna göre (yüzlerce yarıçaplık şematik geçişte sık kesik düz çizgi gibi görünmesin)
+            const mat = s.real ? new THREE.LineBasicMaterial({ transparent: true, opacity: 1 }) : new THREE.LineDashedMaterial({ transparent: true, opacity: 1, dashSize: Math.max(0.08, rmax * 0.012), gapSize: Math.max(0.06, rmax * 0.009) });
+            const line = new THREE.Line(g, mat); if (!s.real) line.computeLineDistances(); line.visible = false; world.add(line);
+            return { ...s, line, n: s.pts.length / 3, rmax, rmin: rs[0], r80: rs[Math.floor(rs.length * 0.8)], tMin: s.ts[im], open };   // r80: kamera çerçevesi; tMin: en yakın an
           }).filter((s) => s.n > 1);
           return { t, segs, arrive: Date.parse(t.arrive || (segs[0] ? segs[0].ts[0] : 0)) || 0 };
         }).filter((o) => o.segs.length);
         if (!objs.length) { setState('error'); return; }
         const craftDot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial()); craftDot.visible = false; scene.add(craftDot);
+        // küçük cisim gerçek ölçekte birkaç pikselden küçük kalınca (geçişler yüzlerce yarıçap uzaktan) yerini gösteren sabit boyutlu halka
+        const mark = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthTest: false })); mark.visible = false; scene.add(mark);
         const recolor = () => {
           const fg = tok('--on-cobalt'), dim = tok('--on-cobalt-2');
           for (const o of objs) for (const s of o.segs) s.line.material.color.set(fg);
           for (const x of moonObjs) x.line.material.color.set(dim);
+          mark.material.color.set(dim);
           for (const m of sites) m.material.color.set(fg);
           craftDot.material.color.set(fg);
         };
-        // sahne boyutu: yolların ve uyduların çoğunu kapsayan uzaklık (en uzak %90, 2–60 yarıçap)
+        // sahne boyutu: yolların ve uyduların çoğunu kapsayan uzaklık (en uzak %90, en az 2,4 yarıçap). Üst sınır 60 yarıçap; bir aracın en yakın
+        // geçişi bundan uzaksa (küçük cisimlerde yüzlerce yarıçap) o geçişin üç katı
         const ext = [...objs.flatMap((o) => o.segs.map((s) => s.rmax)), ...moons.map((m) => m.a * (1 + m.e))].sort((a, b) => a - b);
-        const span = Math.min(60, Math.max(2.4, ext[Math.floor(ext.length * 0.9)] || 3));
+        const nearMax = Math.max(0, ...objs.map((o) => Math.min(...o.segs.map((s) => s.rmin))));
+        const span = Math.min(Math.max(60, 3 * nearMax), Math.max(2.4, ext[Math.floor(ext.length * 0.9)] || 3));
         // oynatma planı: 'craft' kesitleri sırayla (her biri 16 sn); 'all' görevler varış sırasıyla (her biri 2,2 sn çizim, aralar sıkıştırılmış)
         const plan = [];
         const build = (only) => {
@@ -170,6 +189,8 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         // kamera: sürükleyerek döndür, tekerlek/kıstırma ile yaklaş; boşta yavaşça döner; kilitliyken araca bakar
         let yaw = 0.6, pitch = 0.42, dist = span * 1.6, drag = null, idle = 2, pinch = null, auto = true;   // auto: kamera oynayan yolu çerçeveler (kullanıcı yaklaşınca kapanır)
         // tek araçta ilk bakış: yolun yanından (yaklaşma doğrultusuna dik) ve Güneş'in aydınlattığı taraftan; dümdüz yaklaşan yol nokta gibi görünmesin
+        // tarih kipinde: kamera Güneş'in aydınlattığı taraftan (ilk görevin anında)
+        if (mode !== 'craft') { const sv = sunAt(body.sun, objs[0].segs[0].ts[0]); if (sv) { const sd = toV(sv[0], sv[1], sv[2]); yaw = Math.atan2(sd[0], sd[2]) + 0.6; } }
         if (mode === 'craft') {
           const s0 = objs[0].segs[0], p0 = new THREE.Vector3(s0.pts[0], s0.pts[1], s0.pts[2]), up = new THREE.Vector3(0, 1, 0);
           const side = new THREE.Vector3().crossVectors(p0, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
@@ -201,7 +222,10 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           const want = fol && craftDot.visible ? craftDot.position : new THREE.Vector3(); target.lerp(want, fol ? 0.08 : 0.05);
           const d = fol && craftDot.visible ? Math.min(dist, Math.max(1.6, craftDot.position.length() * 0.9)) : dist;
           cam.position.set(target.x + d * Math.cos(pitch) * Math.sin(yaw), target.y + d * Math.sin(pitch), target.z + d * Math.cos(pitch) * Math.cos(yaw));
-          cam.near = 0.01; cam.far = d + span * 8; cam.updateProjectionMatrix(); cam.lookAt(target);
+          cam.near = Math.max(0.01, d * 0.002); cam.far = d + span * 8; cam.updateProjectionMatrix(); cam.lookAt(target);
+          craftDot.scale.setScalar(Math.max(1, d / 8));   // uzak kamerada da görünür kalsın
+          const tiny = !!body.model && cam.position.distanceTo(world.position) > 70;   // cisim ~6 pikselden küçük
+          mark.visible = tiny; if (tiny) { mark.quaternion.copy(cam.quaternion); mark.scale.setScalar(cam.position.length() * 0.016); }
           renderer.render(scene, cam);
           // aracın adı etiketi (yalnız tarih kipinde, görev çizilirken)
           const lab = labelRef.current;

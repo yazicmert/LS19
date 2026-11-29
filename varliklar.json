@@ -583,15 +583,19 @@
    }
   },
   "gok": {
-   "ad": "gok-253850a0db66.tar",
+   "ad": "gok-3ee08dac9a85.tar",
    "site": true,
-   "bayt": 5703060,
+   "bayt": 6354572,
    "dosyalar": {
+    "web/gok/gezegen/pluto.webp": "e732b52b0a0e99d287ff3d6569a38a46bc403934021457147c5735c68037a56f",
+    "web/gok/sekil/67p.glb": "fb601c5a30843984c30d3dcf63d38635412baf8d90cb8808bdfd78b8c4ec683a",
+    "web/gok/sekil/arrokoth.glb": "77455c855590d16497f09d27bb4903265d013d6c3b8c3eb3f52d5b629a574e24",
     "web/gok/sekil/deimos.glb": "6bd76f7dd1065a46b334aac0c9f6ab589a8a3594a9ddce50fd113fb3723bb0ab",
     "web/gok/sekil/hyperion.glb": "b92fab80cf9b2255f41ab85bb955d1452b883c6cfcd19a30f20e442ba083cfcf",
     "web/gok/sekil/mimas.glb": "f7ea6e6b6dbca53a37e843d6141fc8bae41008a277deea1ff606a7656e1b8f97",
     "web/gok/sekil/phobos.glb": "691fec4cf8772f98285ec39589c144208a38495a771b0df4508f801d38d67252",
     "web/gok/sekil/proteus.glb": "7b2dfd62d049bd885071a810fefdb9fcf95a1118f3393d25a0fd896f38382452",
+    "web/gok/sekil/tempel1.glb": "4e1d4bdd4058954a1df7ffb40ecb46b400aa935c42da8afd6008a36e00ec214a",
     "web/gok/tex/ariel.webp": "0b20e3c1203af9d2ffa50aefc9ca968dbe7aa0522bc064020406f0a40a4996d1",
     "web/gok/tex/callisto.webp": "608121141119874c88ad48236a6064fcb1da29c733f79cbced52e78addd40255",
     "web/gok/tex/charon.webp": "a657c7b41666e3ea5a315f45b44aeafbf59f94f353bfecf09a02d918af3a6acb",

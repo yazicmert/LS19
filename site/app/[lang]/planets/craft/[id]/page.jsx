@@ -16,23 +16,28 @@ import { LANGS } from '@/lib/config';
 import { t, num, date } from '@/lib/i18n';
 import { moonBySlug } from '@/lib/planets';
 import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, modelsOf, sizeOf, PLACE_RE } from '@/lib/craft';
+import { SB_RE, smallBySlug, smallName } from '@/lib/smallbodies';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
 export const dynamicParams = false;
 export function generateStaticParams() { return LANGS.flatMap((lang) => CRAFT.map((c) => ({ lang, id: c.id }))); }
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) return {};
-  const L = t(lang), places = [...new Set(c.at.map((a) => placeName(L, a.moon ? `${a.slug}/${a.moon}` : a.slug)))].join(', ');
+  const L = t(lang), places = [...new Set(c.at.map((a) => placeName(L, atKey(a))))].join(', ');
   return pageMeta(lang, `/planets/craft/${id}`, { title: c.name, description: `${L.cr.kicker}: ${c.name} (${c.owner.join(', ')}, ${c.launch || ''}) — ${places}. GCAT, NASA NSSDCA.` });
 }
+// küçük cisim adresi: "sb/<slug>"
+const atKey = (a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug);
 function placeName(L, at) {
+  const sb = SB_RE.exec(at || ''); if (sb) { const o = smallBySlug(sb[1]); return o ? smallName(o) : sb[1]; }
   const m = PLACE_RE.exec(at || '');
   if (!m) return L.cr.places[at] || at || '—';
   if (!m[2]) return L.pl.names[m[1]];
   const { m: mo } = moonBySlug(m[1], m[2]); return mo ? mo.name : m[2];
 }
 function Place({ lang, L, at }) {
-  const m = PLACE_RE.exec(at || ''), name = placeName(L, at);
+  const m = PLACE_RE.exec(at || ''), name = placeName(L, at), sb = SB_RE.exec(at || '');
+  if (sb && smallBySlug(sb[1])) return <Link href={`/${lang}/planets/small-bodies/${sb[1]}`}>{name}</Link>;
   if (!m || m[1] === 'earth') return <>{name}</>;
   return <Link href={`/${lang}/planets/${m[2] ? `${m[1]}/${m[2]}` : m[1]}`}>{name}</Link>;
 }
@@ -45,8 +50,8 @@ export default async function Craft({ params }) {
   const spec = [
     main.mass ? ['m', R.mass, num(lang, main.mass, 0), 'kg'] : null,
     main.dry && main.dry !== main.mass ? ['', R.dry, num(lang, main.dry, 0), 'kg'] : null,
-    main.len ? ['', R.len, num(lang, main.len, 1), 'm'] : null,
-    main.dia ? ['', R.dia, num(lang, main.dia, 1), 'm'] : null,
+    main.len ? ['L', R.len, num(lang, main.len, 1), 'm'] : null,
+    main.dia ? ['D', R.dia, num(lang, main.dia, 1), 'm'] : null,
     main.span && main.span !== main.dia ? ['', R.span, num(lang, main.span, 1), 'm'] : null,
     main.shape ? ['', R.shape, main.shape, null] : null,
     main.bus ? ['', R.bus, main.bus, null] : null,
@@ -57,7 +62,7 @@ export default async function Craft({ params }) {
   ];
   const size = sizeOf(main), models = modelsOf(c).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${c.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: !x.part && size ? `${num(lang, size, 1)} m` : '' }));
   // gittiği yerler: aynı cisim birden çok kez geçmez (Voyager 2: dört gezegen)
-  const seen = new Set(), where = c.at.filter((a) => { const k = a.moon ? `${a.slug}/${a.moon}` : a.slug; if (seen.has(k)) return false; seen.add(k); return true; });
+  const seen = new Set(), where = c.at.filter((a) => { const k = atKey(a); if (seen.has(k)) return false; seen.add(k); return true; });
   // zaman çizelgesi: cisme göre gruplar (ilk görünüş sırasıyla)
   const groups = new Map(); for (const e of c.events) { if (!groups.has(e.at)) groups.set(e.at, []); groups.get(e.at).push(e); }
   const parts = c.parts.filter((p) => p.name !== c.main || c.parts.length > 1);
@@ -86,7 +91,7 @@ export default async function Craft({ params }) {
           <div className="sec__head"><h2 id="wh-h" className="sec__title">{C.whereT}</h2></div>
           <p className="ca__lead">{C.whereLead}</p>
           <ul className="crw">
-            {where.map((a) => { const at = a.moon ? `${a.slug}/${a.moon}` : a.slug; return (
+            {where.map((a) => { const at = atKey(a); return (
               <li key={at} className="crw__i">
                 <p className="crw__n"><Place lang={lang} L={L} at={at} /></p>
                 <p>{a.kinds.map((k) => <span key={k} className={`flag flag--sm plm__k--${k}`}>{P.kinds[k]}</span>)}</p>

@@ -46,3 +46,6 @@ gok/deimos|eyes|deimos/deimos.gltf
 gok/mimas|eyes|mimas/mimas.gltf
 gok/hyperion|eyes|hyperion/hyperion.gltf
 gok/proteus|eyes|proteus/proteus.gltf
+gok/67p|eyes|67p_churyumov_gerasimenko/67p_churyumov_gerasimenko.gltf
+gok/tempel1|eyes|9p_tempel_1/9p_tempel.gltf
+gok/arrokoth|eyes|486958_arrokoth/mu69.gltf
