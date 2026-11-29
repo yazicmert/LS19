@@ -614,7 +614,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   // görevler (data/gorevler.json: GCAT, her yörünge ve derin uzay fırlatması; /missions)
   const GV = JSON.parse(rd('../../site/data/gorevler.json')).missions, gv = (tag) => GV.find((m) => m.tag === tag) || {}, MI = await import('../../site/lib/missionId.js');
   check('görevler: ≥ 7 000 fırlatma, tarih sıralı, kimlikler tekil ve etiketten; Sputnik 1957-10-04 SSCB; Vostok ve Apollo 11 insanlı; Rosetta gezegen görevi ve araç sayfasına bağlı',
-    GV.length >= 7000 && GV.every((m, i) => !i || GV[i - 1].d <= m.d) && new Set(GV.map((m) => m.id)).size === GV.length && GV.every((m) => m.id === MI.missionId(m.tag))
+    GV.length >= 7000 && GV.every((m, i) => !i || GV[i - 1].d <= m.d) && new Set(GV.map((m) => m.id)).size === GV.length && GV.every((m) => !m.tag || m.id === MI.missionId(m.tag))
     && gv('1957 ALP').d === '1957-10-04' && gv('1957 ALP').cc.includes('SU') && gv('1961 MU').kind === 'crew' && gv('1969-059').kind === 'crew' && gv('1969-059').n === 'Apollo 11'
     && gv('2004-006').kind === 'planet' && gv('2004-006').cr === '2004-006' && GV.filter((m) => m.kind === 'crew').length >= 300 && GV.every((m) => ['S', 'F', 'P'].includes(m.ok) && Array.isArray(m.p) && m.cc.length));
   const gvPage = rd('../../site/app/[lang]/missions/[id]/page.jsx'), gvLib = rd('../../site/lib/gorevler.js');
@@ -625,6 +625,18 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /missionHref/.test(rd('../../site/components/satRows.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'))
     && ['title', 'lead', 'kinds', 'ok', 'orb', 'f', 'cols', 'rows', 'payT', 'src'].every((k) => en.gv[k] && tr.gv[k]) && !!en.nav.missions && !!tr.nav.missions && !!en.cc.linkT.ms && !!tr.cc.linkT.ms
     && !/\[''\s*,\s*[A-Za-z]/.test(gvPage));
+  // insanlı uçuşlar ve astronotlar (data/insanli.json: Launch Library 2; ekip görev kayıtlarına bağlı)
+  const INS = JSON.parse(rd('../../site/data/insanli.json')), asr = (s) => INS.astronauts.find((a) => a.slug === s) || {};
+  check('insanlı uçuşlar: ≥ 400 uçuş, ≥ 700 astronot; Gagarin Sovyet, Vostok 1’in tek kişisi; Apollo 11 üç kişi ve görev kaydına bağlı; Challenger ve Artemis II ekipli; alt yörünge insanlı uçuşlar görev listesinde',
+    INS.flights.length >= 400 && INS.astronauts.length >= 700 && asr('yuri-gagarin').cc.includes('SU') && asr('neil-armstrong').nf === 2
+    && (gv('1961 MU').crew || []).map((c) => c[0]).join() === 'yuri-gagarin' && (gv('1969-059').crew || []).length === 3 && (gv('2026-069').crew || []).length === 4
+    && GV.some((m) => m.kind === 'crew' && m.ok === 'F' && (m.crew || []).length === 7) && GV.filter((m) => m.sub && m.kind === 'crew' && m.crew).length >= 80
+    && GV.filter((m) => m.crew).every((m) => m.crew.every(([s]) => INS.astronauts.some((a) => a.slug === s))));
+  check('astronot sayfaları: dizin (ülke, durum, tür süzgeci; uçmuş anahtarı) ve kayıt (simgeli blok, uçuşlar görev kaydına bağlı, özgeçmiş İngilizce işaretli); görev sayfasında ekip; arama, site haritası, haftalık iş akışı',
+    /AstronautBrowser/.test(rd('../../site/app/[lang]/astronauts/page.jsx')) && /flightsOf/.test(rd('../../site/app/[lang]/astronauts/[slug]/page.jsx')) && /lang="en"/.test(rd('../../site/app/[lang]/astronauts/[slug]/page.jsx'))
+    && /crewOf\(m\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')) && /ASTRONAUTS/.test(rd('../../site/app/sitemap.js')) && /ASTRONAUTS/.test(rd('../../site/app/search.json/route.js'))
+    && /insanli\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && ['title', 'lead', 'st', 'ty', 'rows', 'crewT', 'roles', 'src'].every((k) => en.as[k] && tr.as[k]) && !!en.cc.linkT.as
+    && !/\[''\s*,\s*[A-Za-z]/.test(rd('../../site/app/[lang]/astronauts/[slug]/page.jsx')));
   const mod = rd('../../site/scripts/modeller.mjs');
   check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))

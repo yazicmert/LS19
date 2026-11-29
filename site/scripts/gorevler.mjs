@@ -78,7 +78,28 @@ for (const l of launches) {
     ...(craft ? { cr: craft.id, to: [...new Set(places)] } : {}), p: P,
   });
 }
-out.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.tag < b.tag ? -1 : 1));
+// insanlı uçuşlar (data/insanli.json; scripts/insanli.mjs, Launch Library 2): yörünge uçuşlarının ekibi görev kaydına (fırlatma kimliği,
+// yoksa aynı gün kalkan insanlı fırlatma); alt yörünge uçuşları (Mercury-Redstone, X-15, New Shepard…) ayrı insanlı görev olarak eklenir
+const INS = fs.existsSync(path.join(SITE, 'data/insanli.json')) ? read('insanli.json') : { flights: [], astronauts: [] };
+const astroCc = new Map(INS.astronauts.map((a) => [a.slug, a.cc]));
+const crewOf = (f) => ({ crew: f.crew, ...(f.dur ? { dur: f.dur } : {}), ...(f.end ? { end: f.end } : {}), ...(f.sc ? { sc: f.sc } : {}), ...(f.desc ? { desc: f.desc } : {}), ll: f.ll });
+const OKOF = { success: 'S', failure: 'F' }, used = new Set(out.map((m) => m.id)), unmatched = [];
+for (const f of INS.flights) {
+  if (f.sub) {
+    let id = missionId(f.name); if (used.has(id)) id = `${id}-${f.d.slice(0, 4)}`; used.add(id);
+    out.push({ id, tag: null, d: f.d, ...(f.t ? { t: f.t } : {}), n: f.name, lv: f.lv, st: f.loc, ...(f.pad ? { pad: f.pad } : {}), ok: OKOF[f.ok] || 'P', orb: 'SUB', kind: 'crew', sub: 1,
+      ag: f.lsp ? [f.lsp] : [], cc: ccKeys(f.crew.flatMap(([a]) => astroCc.get(a) || [])), p: [], ...crewOf(f) });
+    continue;
+  }
+  // fırlatma kimliğiyle (türü ne olursa olsun: GCAT başarısız fırlatmada ve bazı yeni araçlarda yükü insanlı diye işaretlemez), yoksa aynı
+  // gün kalkan ve roketi adıyla tutan fırlatma; bağlanan görev insanlıdır
+  const w = (x) => String(x || '').toLowerCase().split(/[\s-]/)[0];
+  const m = (f.tag && out.find((x) => x.tag === f.tag)) || out.find((x) => x.d === f.d && x.kind === 'crew' && !x.crew) || out.find((x) => x.d === f.d && !x.crew && w(x.lv) === w(f.lv));
+  // ad: insanlı uçuşun bilinen adı LL2'den ("STS-51-C", "Vostok 1"); GCAT'in adı (çoğu yükün adı) ikinci satıra
+  if (m) { Object.assign(m, crewOf(f)); m.kind = 'crew'; if (f.name && f.name !== m.n) { if (!m.hw || m.hw === f.name) m.hw = m.n; m.n = f.name; } } else unmatched.push(`${f.name} ${f.d}`);
+}
+if (unmatched.length) console.warn(`ekibi bağlanamayan uçuş: ${unmatched.join(', ')}`);
+out.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.tag || a.id) < (b.tag || b.id) ? -1 : 1));
 // denetim: bilinen görevler
 const by = (tag) => out.find((m) => m.tag === tag);
 const sputnik = by('1957 ALP'), vostok = by('1961 MU'), apollo11 = by('1969-059');
@@ -87,10 +108,11 @@ if (!sputnik || sputnik.d !== '1957-10-04' || !sputnik.cc.includes('SU')) bad.pu
 if (!vostok || vostok.kind !== 'crew') bad.push('Vostok 1 insanlı değil');
 if (!apollo11 || apollo11.kind !== 'crew' || !apollo11.cc.includes('US')) bad.push('Apollo 11');
 if (out.filter((m) => m.kind === 'crew').length < 300) bad.push('insanlı fırlatma az');
+if (INS.flights.length && (!apollo11.crew || apollo11.crew.length !== 3 || !vostok.crew || unmatched.length > 15)) bad.push(`ekip bağlantısı (${unmatched.length} bağlanamadı)`);
 if (new Set(out.map((m) => m.id)).size !== out.length) bad.push('kimlik çakışması');
 if (bad.length) { console.error(`gorevler yazılmadı: ${bad.join(', ')}`); process.exit(1); }
 fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, missions: out }) + '\n');
 const cnt = (f) => out.filter(f).length, kinds = ['crew', 'moon', 'planet', 'deep', 'sat'].map((k) => `${k} ${cnt((m) => m.kind === k)}`).join(', ');
-const summary = `${out.length} görev (${kinds}); başarısız ${cnt((m) => m.ok === 'F')}; ${out.reduce((s, m) => s + m.p.length, 0)} yük; üs bağlı ${cnt((m) => m.ss)}, roket bağlı ${cnt((m) => m.lvs)}, araç bağlı ${cnt((m) => m.cr)}. GCAT ${updated}.`;
+const summary = `${out.length} görev (${kinds}; ekipli ${cnt((m) => m.crew)}, alt yörünge ${cnt((m) => m.sub)}); başarısız ${cnt((m) => m.ok === 'F')}; ${out.reduce((s, m) => s + m.p.length, 0)} yük; üs bağlı ${cnt((m) => m.ss)}, roket bağlı ${cnt((m) => m.lvs)}, araç bağlı ${cnt((m) => m.cr)}. GCAT ${updated}.`;
 console.log(summary);
 if (RAPOR) fs.writeFileSync(RAPOR, `### Görevler\n\n${summary}\n`);

@@ -13,6 +13,8 @@ import { t, num, date } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
 import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours } from '@/lib/gorevler';
 import { SITES } from '@/lib/sites';
+import { crewOf, AS_RETRIEVED } from '@/lib/insanli';
+import { fmtDur } from '@/lib/duration';
 
 export const dynamicParams = true;
 export function generateStaticParams() { return LANGS.flatMap((lang) => MISSIONS.filter((m) => m.kind !== 'sat').map((m) => ({ lang, id: m.id }))); }
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }) {
 }
 export default async function Mission({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) notFound();
-  const L = t(lang), G = L.gv, R = G.rows, site = m.ss ? SITES.find((s) => s.slug === m.ss) : null, { prev, next } = neighbours(m);
+  const L = t(lang), G = L.gv, R = G.rows, AS = L.as, crew = crewOf(m), role = (r) => (r ? AS.roles[r] || AS.roles[r.replace(/ \d+$/, '')] || r : '—'), site = m.ss ? SITES.find((s) => s.slug === m.ss) : null, { prev, next } = neighbours(m);
   const rows = [
     ['i:cal', R.date, `${m.d}${m.t ? ` ${m.t}` : ''}`, null, null, m.u ? G.uncertain : null],
     ['i:rocket', R.lv, m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`}>{m.lv}</Link> : m.lv || '—', null, 'text', m.lvv ? m.lvv : null],
@@ -34,7 +36,9 @@ export default async function Mission({ params }) {
     m.orb ? ['i:orbit', R.orbit, G.orb[m.orb] || m.orb, null, 'text'] : null,
     m.hp != null || m.ha != null ? ['hₚ hₐ', R.peri, `${m.hp != null ? num(lang, m.hp, 0) : '—'} × ${m.ha != null ? num(lang, m.ha, 0) : '—'}`, 'km'] : null,
     m.i != null ? ['i', R.inc, num(lang, m.i, 1), '°'] : null,
-    ['i:tag', R.tag, m.tag, null],
+    m.dur ? ['Δt', L.as.dur, fmtDur(lang, m.dur, 3), null, null, m.end ? `→ ${m.end.slice(0, 16).replace('T', ' ')}` : null] : null,
+    m.sc ? ['i:person', L.as.sc, m.sc, null, 'text'] : null,
+    m.tag ? ['i:tag', R.tag, m.tag, null] : null,
     m.f ? ['i:tag', R.flight, m.f, null] : null,
     m.hw ? ['i:box', R.hw, m.hw, null, 'text'] : null,
   ];
@@ -45,7 +49,7 @@ export default async function Mission({ params }) {
       <main id="main" className="wrap rec">
         <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{G.allMs}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions?kind=${m.kind}`}>{G.kinds[m.kind]}</Link></nav>
         <header className="rec__head">
-          <p className="rec__kicker">{G.kicker} · {m.d.slice(0, 4)}</p>
+          <p className="rec__kicker">{G.kicker} · {m.d.slice(0, 4)}{m.sub ? ` · ${AS.sub}` : ''}</p>
           <h1 className="rec__title">{m.n}</h1>
           <p className="rec__des">
             <span className={`flag gv__k--${m.kind}`}>{G.kinds[m.kind]}</span>
@@ -71,6 +75,28 @@ export default async function Mission({ params }) {
             </section>
           </div>
         </div>
+        {crew.length ? (
+          <section className="rec__sec" aria-labelledby="cw-h">
+            <div className="sec__head"><h2 id="cw-h" className="sec__title">{AS.crewT}</h2></div>
+            <p className="ca__lead">{AS.crewLead(crew.length)}</p>
+            <div className="tbl" role="region" aria-labelledby="cw-h" tabIndex={0}>
+              <table className="tbl--text">
+                <thead><tr><th scope="col">{AS.crewCols.name}</th><th scope="col">{AS.crewCols.role}</th><th scope="col">{AS.crewCols.country}</th></tr></thead>
+                <tbody>
+                  {crew.map((c) => (
+                    <tr key={c.slug}>
+                      <th scope="row">{c.a ? <Link href={`/${lang}/astronauts/${c.slug}`}>{c.a.name}</Link> : c.slug}{!c.landed ? <span className="plm__parts">{AS.notLanded}</span> : null}</th>
+                      <td>{role(c.role)}</td>
+                      <td className="txt">{c.a && c.a.cc.length ? c.a.cc.map((k) => countryLabel(lang, k)).join(', ') : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {m.desc ? <><h3 className="el__cap gv__crew">{AS.about}</h3><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')}</p> : null}</> : null}
+            <p><Link className="lnk" href={`/${lang}/astronauts`}>{AS.link}</Link></p>
+          </section>
+        ) : null}
         <section className="rec__sec" aria-labelledby="py-h">
           <div className="sec__head"><h2 id="py-h" className="sec__title">{G.payT}</h2></div>
           {m.p.length ? (
@@ -96,6 +122,7 @@ export default async function Mission({ params }) {
           ) : <p className="ca__lead">{G.payNone}</p>}
         </section>
         <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
+        {crew.length ? <p className="note">{AS.src(date(lang, AS_RETRIEVED))}</p> : null}
       </main>
       <Footer lang={lang} />
     </>
