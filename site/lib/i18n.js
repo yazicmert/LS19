@@ -260,6 +260,8 @@ const T = {
       t: 't', kn: 'kN', kg: 'kg', m: 'm',
       stagesT: 'Stages', stage: (no) => (no === '0' ? 'Boosters' : `Stage ${no}`), engines: (n, e) => `${n} × ${e}`,
       record: 'Launch record', r: { total: 'Orbital launches', success: 'Successful', failure: 'Failed', first: 'First launch', last: 'Latest launch', rate: 'Success rate' },
+      // ölçü ve kayıt satırlarının simge sütunu (ElementBlock): fırlatma ayrıntısındaki L, D, m, F ile aynı gösterim
+      sym: { length: 'L', diameter: 'D', mass: 'm', thrust: 'F', leo: 'LEO', gto: 'GTO', total: 'Σ', success: '✓', failure: '✗', rate: '%', first: 't₀', last: 'tₙ', family: 'fam', variant: 'var' },
       hist: 'Every launch', histLead: (n, from) => `${n} orbital and deep-space launches since ${from}, newest first. Outcome as GCAT records it.`,
       hcols: { date: 'Date (UTC)', flight: 'Flight', mission: 'Mission', site: 'Site', outcome: 'Outcome' },
       out: { S: 'Success', F: 'Failure', E: 'Partial', U: 'Unknown' },
@@ -1001,6 +1003,7 @@ const T = {
       t: 't', kn: 'kN', kg: 'kg', m: 'm',
       stagesT: 'Kademeler', stage: (no) => (no === '0' ? 'Yan iticiler' : `${no}. kademe`), engines: (n, e) => `${n} × ${e}`,
       record: 'Fırlatma kaydı', r: { total: 'Yörünge fırlatması', success: 'Başarılı', failure: 'Başarısız', first: 'İlk fırlatma', last: 'Son fırlatma', rate: 'Başarı oranı' },
+      sym: { length: 'L', diameter: 'D', mass: 'm', thrust: 'F', leo: 'AYY', gto: 'GTO', total: 'Σ', success: '✓', failure: '✗', rate: '%', first: 't₀', last: 'tₙ', family: 'aile', variant: 'tür' },
       hist: 'Bütün fırlatmalar', histLead: (n, from) => `${from}’den bu yana ${n} yörünge ve derin uzay fırlatması, en yenisi önce. Sonuç GCAT’ın kaydettiği gibi.`,
       hcols: { date: 'Tarih (UTC)', flight: 'Uçuş', mission: 'Görev', site: 'Yer', outcome: 'Sonuç' },
       out: { S: 'Başarılı', F: 'Başarısız', E: 'Kısmen', U: 'Bilinmiyor' },

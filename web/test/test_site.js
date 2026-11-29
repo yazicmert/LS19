@@ -621,5 +621,20 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   check('fiziksel şemalar: SVG yalnız viz.jsx kutusuyla (aria-hidden, taşmasız), renk yalnız vz-* sınıflarından; sunucu bileşenleri (use client yok)',
     !/<svg/.test(VB) && /<Svg/.test(VB) && !/<svg/.test(VR) && !/use client/.test(VB + VR) && !/(fill|stroke)=["{]/.test(VB.replace(/className="[^"]*"/g, '')) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(VB + VR));
 }
+// 5n) element bloğunun simge sütunu: roket sayfasında boş "ikon yeri" kalmaz (ölçü ve kayıt satırlarının hepsinde simge var);
+//     hiç simgesi olmayan blokta sütun çizilmez (el--nosym); simge rengi iki temada da --cobalt belirteci
+{
+  const RK = rd('../../site/app/[lang]/rockets/[slug]/page.jsx'), EB = rd('../../site/components/ElementBlock.jsx'), css = rd('../../site/app/globals.css');
+  const symKeys = ['length', 'diameter', 'mass', 'thrust', 'leo', 'gto', 'family', 'variant', 'total', 'success', 'failure', 'rate', 'first', 'last'];
+  const dimsSrc = (RK.match(/const dims = \[([\s\S]*?)\n {2}\];/) || [])[1] || '', recSrc = (RK.match(/const record = \[([\s\S]*?)\n {2}\];/) || [])[1] || '';
+  check('simge sütunu: roket ölçü ve kayıt satırlarının her birinde simge (boş \'\' yok), simgeler iki dilde aynı anahtarlarla ve dolu',
+    !!dimsSrc && !!recSrc && !/\[''\s*,/.test(dimsSrc + recSrc) && (dimsSrc.match(/\[Y\.\w+,/g) || []).length === 8 && (recSrc.match(/\[Y\.\w+,/g) || []).length === 6
+    && symKeys.every((k) => typeof en.rk.sym[k] === 'string' && en.rk.sym[k].trim() && typeof tr.rk.sym[k] === 'string' && tr.rk.sym[k].trim())
+    && Object.keys(en.rk.sym).join() === Object.keys(tr.rk.sym).join());
+  check('simge sütunu: simgesiz blokta sütun yok (el--nosym), simgeli blokta boş hücre hizayı korur; fırlatma ayrıntısında LEO/SSO/GTO simgeli; renk --cobalt (açık ve koyu temada tanımlı)',
+    /const hasSym = shown\.some\(\(r\) => r\[0\]\)/.test(EB) && /el--nosym/.test(EB) && /hasSym \? <span className="el__sym">/.test(EB)
+    && /\['LEO', F\.leo/.test(rd('../../site/components/LaunchDetail.jsx')) && /\['GTO', F\.gto/.test(rd('../../site/components/LaunchDetail.jsx'))
+    && /\.el__sym \{[^}]*color: var\(--cobalt\)/.test(css) && (css.match(/--cobalt: #/g) || []).length >= 3);
+}
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');
