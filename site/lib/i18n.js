@@ -1190,7 +1190,7 @@ const T = {
     },
     tj: {
       title: 'Yollar', craftTitle: '3B yolu',
-      lead: (name) => `${name} cismine ulaşan uzay araçları, varış sırasıyla çizilir: NASA'nın yayımladığı yerde JPL Horizons'tan gerçek yol, yoksa GCAT'ten yörüngenin biçimi. Birini seçince yalnız o oynatılır.`,
+      lead: (name) => `${name} çevresine ulaşan uzay araçları, varış sırasıyla çizilir: NASA'nın yayımladığı yerde JPL Horizons'tan gerçek yol, yoksa GCAT'ten yörüngenin biçimi. Birini seçince yalnız o oynatılır.`,
       craftLead: 'Ulaştığı her cismin çevresindeki yolu, zamanla çizilir: varış (yakın geçiş, yakalanma ya da iniş) ve uzun görevlerde son kayıtlı yörüngesinden birkaç tur.',
       aria: 'Cismin çevresindeki uzay aracı yollarının hareketli 3B görünümü', loading: 'Yollar yükleniyor…', error: 'Yollar çizilemedi.',
       play: 'Oynat', pause: 'Durdur', speed: 'Hız', follow: 'Araca kilitlen', hint: 'Çevirmek için sürükleyin, yaklaşmak için kaydırın ya da kıstırın',

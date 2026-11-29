@@ -136,13 +136,14 @@ function schematic(c, place, R) {
 const CRAFT_DATE = JSON.parse(fs.readFileSync(path.join(SITE, 'data/craft.json'), 'utf8')).retrieved;
 
 const SC = await spacecraftList();
-const hzIdOf = (c, place) => {
-  // yerdeki iniş aracının kendi Horizons kimliği (ör. Huygens Titan'da), yoksa ana aracınki, yoksa herhangi bir parçanınki
-  const land = c.landings.find((l) => l.at === place && /^(L|LA|LP|P|RO|LR)$/.test(l.type || ''));
-  const base = c.tags[0], byName = (n) => [...SC.entries()].find(([p, v]) => p.startsWith(base) && n && v.name.toLowerCase().includes(n.toLowerCase().split(' ')[0]));
-  if (land) { const m = byName(land.name); if (m) return m[1].id; }
-  for (const p of [...c.nssdc, ...c.parts.map((x) => x.piece)]) if (p && SC.has(p)) return SC.get(p).id;
-  return null;
+// Horizons kimlikleri, denenecek sırayla: yerdeki iniş aracının kendisi (ör. Huygens Titan'da; ana araçla aynı adlı olan önce), sonra ana
+// araç, sonra öteki parçalar. Ad eşleşmesinde roket kademeleri dışarıda (MSL "Descent stage" adı "MSL Centaur Stage"e gitmesin)
+const hzIdsOf = (c, place) => {
+  const base = c.tags[0], out = [], add = (x, name = null) => { if (x && !out.some((o) => o.id === x)) out.push({ id: x, name }); };
+  const lands = c.landings.filter((l) => l.at === place && /^(L|LA|LP|P|RO|LR)$/.test(l.type || '') && !/stage|centaur|booster/i.test(l.name || '')).sort((a, b) => (b.name === c.main) - (a.name === c.main));
+  for (const l of lands) { const w = (l.name || '').toLowerCase().split(' ')[0]; const m = [...SC.entries()].find(([p, v]) => p.startsWith(base) && w.length > 2 && v.name.toLowerCase().includes(w) && !/stage|centaur|booster/i.test(v.name)); if (m) add(m[1].id, l.name); }
+  for (const p of [...c.nssdc, ...c.parts.map((x) => x.piece)]) if (p && SC.has(p) && !/stage|centaur|booster/i.test(SC.get(p).name)) add(SC.get(p).id);
+  return out;
 };
 fs.mkdirSync(OUTDIR, { recursive: true });
 const scenes = {}, log = { real: 0, schem: 0, none: 0, fetched: 0 };
@@ -152,14 +153,20 @@ for (const c of CRAFT) {
     const { R, GM } = bodyOf(place), at = c.at.find((a) => (a.moon ? `${a.slug}/${a.moon}` : a.slug) === place), file = `${c.id}__${place.replace('/', '-')}.json`;
     const land = c.landings.find((l) => l.at === place && l.lat != null && /^L/.test(l.status || ''));
     const entry = { id: c.id, name: c.name, kinds: at.kinds, arrive: at.arrive, land: land ? { lat: land.lat, lon: land.lon, name: land.site || land.name } : null };
-    const id = hzIdOf(c, place), open = c.events.some((e) => e.at === place && !e.end), had = fs.existsSync(path.join(OUTDIR, file));
+    const ids = hzIdsOf(c, place), id = ids.length ? ids[0].id : null, open = c.events.some((e) => e.at === place && !e.end), had = fs.existsSync(path.join(OUTDIR, file));
     let segs = null;
     if (id && (ALL || open || !had)) {
-      // GCAT inişi gün olarak verir: pencere günün sonuna kadar
-      try { segs = await realTrack(id, place, c, R, GM, land && land.landed ? Date.parse(land.landed) + DAY : null); log.fetched++; } catch (e) { console.warn(`${c.name} @ ${place}: ${e.message}`); }
-      if (segs) fs.writeFileSync(path.join(OUTDIR, file), JSON.stringify({ id: c.id, place, hz: id, seg: segs }) + '\n');
+      for (const { id: hid, name: part } of ids) {
+        // GCAT inişi gün olarak verir: pencere günün sonuna kadar
+        try { segs = await realTrack(hid, place, c, R, GM, land && land.landed ? Date.parse(land.landed) + DAY : null); log.fetched++; } catch (e) { console.warn(`${c.name} @ ${place}: ${e.message}`); }
+        if (segs) { fs.writeFileSync(path.join(OUTDIR, file), JSON.stringify({ id: c.id, place, hz: hid, part, seg: segs }) + '\n'); break; }
+      }
     }
-    if (segs || (id && had)) { entry.file = file; log.real++; } else { const el = schematic(c, place, R); if (el) { entry.el = el; log.schem++; } else { log.none++; continue; } }
+    if (segs || (id && had)) {
+      entry.file = file; log.real++;
+      const part = JSON.parse(fs.readFileSync(path.join(OUTDIR, file), 'utf8')).part;
+      if (part && part !== c.name) entry.name = part;          // yol iniş aracınınsa (Huygens Titan'da) onun adı
+    } else { const el = schematic(c, place, R); if (el) { entry.el = el; log.schem++; } else { log.none++; continue; } }
     (scenes[place] ||= []).push(entry);
   }
 }

@@ -13,7 +13,8 @@ const D2R = Math.PI / 180, DAYMS = 86400000;
 const toV = (x, y, z) => [x, z, -y];
 // şematik yol: ν boyunca noktalar, zaman Kepler'in ikinci yasasıyla (dt ∝ r² dν); düğüm açısı araç kimliğinden (temsilî)
 function schemPath(el, id) {
-  const e = el.e, p = el.rp * (1 + e), hyp = el.type === 'hyp', nuMax = hyp ? Math.min(Math.acos(-1 / e) * 0.985, Math.acos(Math.max(-1, (p / 40 - 1) / e))) : Math.PI;
+  const e = el.e, p = el.rp * (1 + e), hyp = el.type === 'hyp', rLim = Math.max(40, 3 * el.rp);
+  const nuMax = hyp ? Math.min(Math.acos(-1 / e) * 0.985, Math.acos(Math.max(-1, Math.min(1, (p / rLim - 1) / e)))) : Math.PI;   // hiperbol: r ≤ rLim
   let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const om = (h % 360) * D2R, w = ((h >> 9) % 360) * D2R, inc = (el.inc || 0) * D2R, N = 360, pts = [], ts = [];
   let acc = 0;
@@ -79,7 +80,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           const pts = []; for (let k = 0; k <= 240; k++) pts.push(...moonPos({ ...m, ma: (k / 240) * 360, n: 0 }, Date.parse(m.epoch)));
           const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), new THREE.LineBasicMaterial({ transparent: true, opacity: 0.35 }));
           const tx = m.tex ? await load(m.tex) : null; if (tx) tx.colorSpace = THREE.SRGBColorSpace;
-          const ball = new THREE.Mesh(new THREE.SphereGeometry(Math.max(m.r, 0.035), 24, 16), new THREE.MeshStandardMaterial({ map: tx, color: tx ? 0xffffff : 0xb8b4ad, roughness: 1 }));
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(Math.max(m.r, 0.05), 24, 16), new THREE.MeshStandardMaterial({ map: tx, color: tx ? 0xffffff : 0xb8b4ad, roughness: 1 }));
           world.add(line, ball); return { m, line, ball };
         }));
         // yollar: her biri kesitler listesi { pts (three), t (0..1 ya da ms), t0, t1, real }
@@ -93,8 +94,8 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
             const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(s.pts, 3));
             const mat = s.real ? new THREE.LineBasicMaterial({ transparent: true, opacity: 1 }) : new THREE.LineDashedMaterial({ transparent: true, opacity: 1, dashSize: 0.08, gapSize: 0.06 });
             const line = new THREE.Line(g, mat); if (!s.real) line.computeLineDistances(); line.visible = false; world.add(line);
-            let rmax = 0; for (let i = 0; i < s.pts.length; i += 3) rmax = Math.max(rmax, Math.hypot(s.pts[i], s.pts[i + 1], s.pts[i + 2]));
-            return { ...s, line, n: s.pts.length / 3, rmax };
+            const rs = []; for (let i = 0; i < s.pts.length; i += 3) rs.push(Math.hypot(s.pts[i], s.pts[i + 1], s.pts[i + 2])); rs.sort((a, b) => a - b);
+            return { ...s, line, n: s.pts.length / 3, rmax: rs[rs.length - 1], r80: rs[Math.floor(rs.length * 0.8)] };   // r80: kamera çerçevesi
           }).filter((s) => s.n > 1);
           return { t, segs, arrive: Date.parse(t.arrive || (segs[0] ? segs[0].ts[0] : 0)) || 0 };
         }).filter((o) => o.segs.length);
@@ -143,16 +144,17 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
             const name = mode === 'all' && !soloId ? cur.p.o.t.name : '', seg = cur.p.s.kind === 'science' ? 'science' : cur.p.s.real ? 'arrive' : 'schem';
             const nowMs = performance.now(); if (nowMs - hudAt > 120) { hudAt = nowMs; setHud((h) => { const date = fmtDate(lang, cur.tNow); return h.date === date && h.name === name && h.seg === seg ? h : { date, name, seg }; }); }   // üst yazı en çok saniyede ~8 kez
           } else craftDot.visible = false;
+          return cur;
         };
         // kamera: sürükleyerek döndür, tekerlek/kıstırma ile yaklaş; boşta yavaşça döner; kilitliyken araca bakar
-        let yaw = 0.6, pitch = 0.42, dist = span * 2.3, drag = null, idle = 2, pinch = null;
+        let yaw = 0.6, pitch = 0.42, dist = span * 1.6, drag = null, idle = 2, pinch = null, auto = true;   // auto: kamera oynayan yolu çerçeveler (kullanıcı yaklaşınca kapanır)
         const target = new THREE.Vector3();
         const size = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; };
         const down = (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; el.setPointerCapture?.(e.pointerId); idle = 0; };
         const move = (e) => { if (!drag) return; yaw = drag.yaw - (e.clientX - drag.x) * 0.007; pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.007)); idle = 0; dirty = true; };
         const up = () => { drag = null; };
-        const wheel = (e) => { e.preventDefault(); dist = Math.max(1.4, Math.min(span * 6, dist * Math.exp(e.deltaY * 0.0012))); idle = 0; dirty = true; };
-        const touch = (e) => { if (e.touches.length !== 2) { pinch = null; return; } const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) dist = Math.max(1.4, Math.min(span * 6, dist * (pinch / d))); pinch = d; dirty = true; };
+        const wheel = (e) => { e.preventDefault(); auto = false; dist = Math.max(1.4, Math.min(span * 6, dist * Math.exp(e.deltaY * 0.0012))); idle = 0; dirty = true; };
+        const touch = (e) => { if (e.touches.length !== 2) { pinch = null; return; } const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) { auto = false; dist = Math.max(1.4, Math.min(span * 6, dist * (pinch / d))); } pinch = d; dirty = true; };
         const key = (e) => { const k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (!k) return; e.preventDefault(); yaw += k[0]; pitch = Math.max(-1.45, Math.min(1.45, pitch + k[1])); idle = 0; dirty = true; };
         el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
         el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('touchmove', touch, { passive: true }); el.addEventListener('keydown', key);
@@ -165,7 +167,8 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           if (play) { clock += dt * spd; if (clock > total + 1.5) { clock = 0; } dirty = true; }
           if (!drag && !reduce && idle > 2.5) { yaw += dt * 0.05; dirty = true; }
           if (!dirty) return; dirty = play;
-          apply();
+          const cur = apply();
+          if (auto && cur) { const want = Math.max(2.4, Math.min(span * 2.2, cur.p.s.r80 * 1.5)); dist += (want - dist) * Math.min(1, dt * 1.6); dirty = true; }
           const want = fol && craftDot.visible ? craftDot.position : new THREE.Vector3(); target.lerp(want, fol ? 0.08 : 0.05);
           const d = fol && craftDot.visible ? Math.min(dist, Math.max(1.6, craftDot.position.length() * 0.9)) : dist;
           cam.position.set(target.x + d * Math.cos(pitch) * Math.sin(yaw), target.y + d * Math.sin(pitch), target.z + d * Math.cos(pitch) * Math.cos(yaw));
@@ -181,7 +184,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           play: (v) => { play = v; if (v && clock >= total) clock = 0; dirty = true; },
           speed: (v) => { spd = v; },
           follow: (v) => { fol = v; dirty = true; },
-          solo: (id) => { soloId = id; total = build(id); clock = 0; play = true; setPlaying(true); dirty = true; },
+          solo: (id) => { soloId = id; total = build(id); clock = 0; play = true; auto = true; setPlaying(true); dirty = true; },
           seek: (f) => { clock = f * total; dirty = true; },
         };
         raf = requestAnimationFrame(loop); setState('ready');
