@@ -613,7 +613,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && ['title', 'lead', 'kinds', 'rows', 'estNote', 'tjNote', 'msLead', 'src'].every((k) => en.sb[k] && tr.sb[k]) && !!en.ms.sbLink && !!tr.ms.sbLink);
   const mod = rd('../../site/scripts/modeller.mjs');
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
-    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'pluto.jpg'].every((f) => mod.includes(f))
+    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f))
     && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
     && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
 }
@@ -653,6 +653,21 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /const hasSym = shown\.some\(\(r\) => r\[0\]\)/.test(EB) && /el--nosym/.test(EB) && /hasSym \? <span className="el__sym">/.test(EB)
     && /\['LEO', F\.leo/.test(rd('../../site/components/LaunchDetail.jsx')) && /\['GTO', F\.gto/.test(rd('../../site/components/LaunchDetail.jsx'))
     && /\.el__sym \{[^}]*color: var\(--cobalt\)/.test(css) && (css.match(/--cobalt: #/g) || []).length >= 3);
+}
+// 5o) Plüton'un dokusu bütün küre (kullanıcı: "Plüton'un bir yarısı yok gibi"): eski doku (doku paketi, planets/pluto.jpg) yalnız New Horizons'ın
+//     yakın yarıküresiydi, gerisi siyah. Yenisi NASA Eyes küp haritasından (kup_esdik.py; gok paketi, web/gok/gezegen/pluto.webp): uzak yüz düşük
+//     çözünürlükle, görüntülenmemiş güney (Eyes'ın uydurma dolgusu) gri; sayfada iki dilde not; dizinde disk kalbe ortalı
+{
+  const MM = rd('../../site/lib/planets.js'), KE = rd('../../tools/model/kup_esdik.py'), mod = rd('../../site/scripts/modeller.mjs'), IX = rd('../../site/app/[lang]/planets/page.jsx');
+  const pl = (MM.match(/^\s*pluto: \{[^}]*\}/m) || [''])[0], gok = JSON.parse(rd('../../varliklar.json')).paketler.gok;
+  check('Plüton: doku bütün küre (NASA Eyes 134340_pluto küpü → 4096×2048, görüntülenmemiş güney gri), gok paketinde; eski yarım doku kullanılmıyor',
+    /tex: 'pluto\.webp'/.test(pl) && /partial: true/.test(pl) && /face: 180/.test(pl) && /^[0-9a-f]{64}$/.test(gok.dosyalar['web/gok/gezegen/pluto.webp'] || '')
+    && /'pluto': '134340_pluto'/.test(KE) && /GEZEGEN = \{'pluto': 4096\}/.test(KE) && /GRI_DOLGU = \{'pluto'\}/.test(KE) && /def gri_dolgu/.test(KE) && /np\.frexp/.test(KE)
+    && /'gok-gezegen'/.test(mod) && !/planets\/pluto\.jpg/.test(mod) && /wantIn\.get\(OUT\)/.test(mod));
+  check('Plüton: sayfada gri alanların notu iki dilde; dizinde disk ve şerit META.face boylamına ortalı (sarmalı iki kopya)',
+    /New Horizons/.test(en.pl.partial) && /polar night/.test(en.pl.partial) && /kutup gecesi/.test(tr.pl.partial) && en.pl.partial !== tr.pl.partial
+    && /META\[slug\]\.partial \? <p className="note">\{P\.partial\}/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
+    && /backgroundPosition: ballPos\(b\.slug\)/.test(IX) && /stripX\(b\.slug\)\.map/.test(IX) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
 }
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');
