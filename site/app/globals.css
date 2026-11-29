@@ -810,3 +810,19 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .crw__f { font-size: 12.5px; color: var(--ink-2); }
 .cr__nomodel { border: 1px dashed var(--hair); padding: 24px; margin: 0; }
 .crt td.mono, .crt td.r { white-space: nowrap; }
+
+/* görev yolları sahnesi */
+.tj { margin: 0 0 8px; }
+.tj__stage { aspect-ratio: 16 / 10; }
+.tj__hud { position: absolute; left: 12px; top: 10px; margin: 0; display: flex; gap: 10px; align-items: baseline; color: var(--on-cobalt-2); font-size: 13px; pointer-events: none; }
+.tj__hud b { color: var(--on-cobalt); font-weight: 400; font-size: 15px; }
+.tj__lab { position: absolute; left: 0; top: 0; color: var(--on-cobalt); font-size: 12px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.tj__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.tj__grp { display: inline-flex; gap: 4px; }
+.tj__hint { margin-left: auto; color: var(--ink-2); font-size: 13px; }
+.tj__legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; max-height: 168px; overflow-y: auto; }
+.tj__legend .chip { font-size: 13px; }
+.tj__yr { margin-left: 6px; color: var(--ink-2); }
+.tj__legend .chip[aria-pressed='true'] .tj__yr { color: inherit; }
+.chip.tj__schem { border-style: dashed; }
+@media (max-width: 700px) { .tj__stage { aspect-ratio: 1 / 1; } .tj__hint { margin-left: 0; width: 100%; } }

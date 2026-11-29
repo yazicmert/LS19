@@ -7,11 +7,13 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CraftModels from '@/components/CraftModels';
+import CraftTrajectories from '@/components/CraftTrajectories';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, date } from '@/lib/i18n';
 import { moonBySlug } from '@/lib/planets';
 import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, modelsOf, sizeOf, PLACE_RE } from '@/lib/craft';
+import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
 export const dynamicParams = false;
 export function generateStaticParams() { return LANGS.flatMap((lang) => CRAFT.map((c) => ({ lang, id: c.id }))); }
@@ -32,6 +34,8 @@ function Place({ lang, L, at }) {
   return <Link href={`/${lang}/planets/${m[2] ? `${m[1]}/${m[2]}` : m[1]}`}>{name}</Link>;
 }
 const km = (lang, v) => (v == null ? '—' : num(lang, v, 0));
+const tjStrings = (T) => ({ aria: T.aria, loading: T.loading, error: T.error, play: T.play, pause: T.pause, speed: T.speed, follow: T.follow, hint: T.hint, legend: T.legend, allMissions: T.allMissions, seg: T.seg, note: T.note, schemNote: T.schemNote });
+
 export default async function Craft({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) notFound();
   const L = t(lang), C = L.cr, P = L.pl, R = C.rows, main = c.parts.find((p) => p.name === c.main) || c.parts[0] || {};
@@ -54,6 +58,7 @@ export default async function Craft({ params }) {
   // zaman çizelgesi: cisme göre gruplar (ilk görünüş sırasıyla)
   const groups = new Map(); for (const e of c.events) { if (!groups.has(e.at)) groups.set(e.at, []); groups.get(e.at).push(e); }
   const parts = c.parts.filter((p) => p.name !== c.main || c.parts.length > 1);
+  const tj = craftScenes(c.id).map(({ place, track }) => ({ place, track, label: placeName(L, place), body: sceneBody(place), moons: sceneMoons(place) }));
   return (
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/craft/${id}`} />
@@ -88,6 +93,15 @@ export default async function Craft({ params }) {
             ); })}
           </ul>
         </section>
+
+        {tj.length ? (
+          <section className="rec__sec" aria-labelledby="tj-h">
+            <div className="sec__head"><h2 id="tj-h" className="sec__title">{L.tj.craftTitle}</h2></div>
+            <p className="ca__lead">{L.tj.craftLead}</p>
+            <CraftTrajectories lang={lang} scenes={tj} S={tjStrings(L.tj)} pick={C.whereT} />
+            <p className="note">{L.tj.src(date(lang, TJ_RETRIEVED))}</p>
+          </section>
+        ) : null}
 
         <section className="rec__sec" aria-labelledby="py-h">
           <div className="sec__head"><h2 id="py-h" className="sec__title">{C.payT}</h2></div>

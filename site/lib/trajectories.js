@@ -1,0 +1,21 @@
+// görev yolları sahneleri (data/yollar.json; scripts/yollar.mjs): yer ("mars", "saturn/titan") → yollar; gezegen sahnelerinin uyduları.
+// Sahne bileşenine giden her şey düz veri (istemci bileşeni; işlev geçmez).
+import DATA from '../data/yollar.json';
+import { META, MOON_META } from './planets';
+
+export const TJ_RETRIEVED = DATA.retrieved;
+export const sceneTracks = (place) => DATA.scenes[place] || [];
+// cismin dokusu: gezegen (public/tex) ya da büyük uydu (public/gok/tex; şekil modeli olanlar dokusuz küre)
+export function sceneBody(place) {
+  const [p, m] = place.split('/');
+  if (!m) return { tex: `/tex/${META[p].tex}`, ring: META[p].ring ? `/tex/${META[p].ring}` : null };
+  const mm = MOON_META[m] || {}; return { tex: mm.tex ? `/gok/tex/${mm.tex}` : null, ring: null };
+}
+// gezegen sahnesindeki uydular (uydu sahnelerinde yok)
+export const sceneMoons = (place) => (place.includes('/') ? [] : (DATA.moons[place] || []).map((m) => ({ ...m, tex: MOON_META[m.slug] && MOON_META[m.slug].tex ? `/gok/tex/${MOON_META[m.slug].tex}` : null })));
+// bir aracın sahneleri: gittiği yerlerden yolu olanlar (gerçek önce)
+export function craftScenes(id) {
+  const out = [];
+  for (const [place, ts] of Object.entries(DATA.scenes)) { const t = ts.find((x) => x.id === id); if (t) out.push({ place, track: t }); }
+  return out.sort((a, b) => (!!b.track.file - !!a.track.file) || ((a.track.arrive || '') < (b.track.arrive || '') ? -1 : 1));
+}

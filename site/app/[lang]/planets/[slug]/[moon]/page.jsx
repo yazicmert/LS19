@@ -8,10 +8,12 @@ import ElementBlock from '@/components/ElementBlock';
 import PlanetGlobe from '@/components/PlanetGlobe';
 import ModelViewer from '@/components/ModelViewer';
 import MissionTable from '@/components/MissionTable';
+import TrajectoryScene from '@/components/TrajectoryScene';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, sig, date } from '@/lib/i18n';
 import { MOON_META, MOON_PAGES, PL_RETRIEVED, PL_GCAT, moonBySlug, moonDerived } from '@/lib/planets';
+import { sceneTracks, sceneBody, TJ_RETRIEVED } from '@/lib/trajectories';
 
 export const dynamicParams = false;
 export function generateStaticParams() { return LANGS.flatMap((lang) => MOON_PAGES.map((p) => ({ lang, ...p }))); }
@@ -20,6 +22,7 @@ export async function generateMetadata({ params }) {
   const L = t(lang), M = L.mo;
   return pageMeta(lang, `/planets/${slug}/${moon}`, { title: m.name, description: `${M.of(L.pl.names[slug])}: ${m.r != null ? `${num(lang, m.r, 0)} km, ` : ''}${num(lang, m.a, 0)} km; ${m.year || ''} ${m.by || ''}. JPL, GCAT.`.trim() });
 }
+const tjStrings = (T) => ({ aria: T.aria, loading: T.loading, error: T.error, play: T.play, pause: T.pause, speed: T.speed, follow: T.follow, hint: T.hint, legend: T.legend, allMissions: T.allMissions, seg: T.seg, note: T.note, schemNote: T.schemNote });
 const sci = (lang, x) => { const e = Math.floor(Math.log10(x)), m = x / 10 ** e; return `${num(lang, m, 3)} × 10${String(e).split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(c)] || c).join('')}`; };
 export default async function Moon({ params }) {
   const { lang, slug, moon } = await params, { body, m } = moonBySlug(slug, moon); if (!m) notFound();
@@ -63,6 +66,14 @@ export default async function Moon({ params }) {
             {meta.surface ? <p className="note">{M.surface}</p> : null}
           </div>
         </div>
+        {sceneTracks(`${slug}/${moon}`).length ? (
+          <section className="rec__sec" aria-labelledby="tj-h">
+            <div className="sec__head"><h2 id="tj-h" className="sec__title">{L.tj.title}</h2></div>
+            <p className="ca__lead">{L.tj.lead(m.name)}</p>
+            <TrajectoryScene lang={lang} mode="all" body={sceneBody(`${slug}/${moon}`)} moons={[]} tracks={sceneTracks(`${slug}/${moon}`)} S={tjStrings(L.tj)} />
+            <p className="note">{L.tj.src(date(lang, TJ_RETRIEVED))}</p>
+          </section>
+        ) : null}
         <section className="rec__sec" aria-labelledby="ms-h">
           <div className="sec__head"><h2 id="ms-h" className="sec__title">{M.msT}</h2></div>
           {ms.length ? (
