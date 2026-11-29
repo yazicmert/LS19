@@ -45,8 +45,8 @@ export default async function Craft({ params }) {
   const spec = [
     main.mass ? ['m', R.mass, num(lang, main.mass, 0), 'kg'] : null,
     main.dry && main.dry !== main.mass ? ['', R.dry, num(lang, main.dry, 0), 'kg'] : null,
-    main.len ? ['', R.len, num(lang, main.len, 1), 'm'] : null,
-    main.dia ? ['', R.dia, num(lang, main.dia, 1), 'm'] : null,
+    main.len ? ['L', R.len, num(lang, main.len, 1), 'm'] : null,
+    main.dia ? ['D', R.dia, num(lang, main.dia, 1), 'm'] : null,
     main.span && main.span !== main.dia ? ['', R.span, num(lang, main.span, 1), 'm'] : null,
     main.shape ? ['', R.shape, main.shape, null] : null,
     main.bus ? ['', R.bus, main.bus, null] : null,

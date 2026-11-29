@@ -106,9 +106,9 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
     v.length ? ['L', F.length, num(lang, v.length, 1), 'm'] : null,
     v.diameter ? ['D', F.diameter, num(lang, v.diameter, 2), 'm'] : null,
     v.launchMass ? ['m', F.mass, num(lang, v.launchMass, 0), 't'] : null,
-    v.leo ? ['', F.leo, num(lang, v.leo, 0), 'kg'] : null,
-    v.sso ? ['', F.sso, num(lang, v.sso, 0), 'kg'] : null,
-    v.gto ? ['', F.gto, num(lang, v.gto, 0), 'kg'] : null,
+    v.leo ? ['LEO', F.leo, num(lang, v.leo, 0), 'kg'] : null,
+    v.sso ? ['SSO', F.sso, num(lang, v.sso, 0), 'kg'] : null,
+    v.gto ? ['GTO', F.gto, num(lang, v.gto, 0), 'kg'] : null,
     v.thrust ? ['F', F.thrust, num(lang, v.thrust, 0), 'kN'] : null,
   ];
   const recRows = [
