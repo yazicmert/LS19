@@ -6,6 +6,8 @@ import { FuelSplit } from '@/components/vizBody';
 import CountryLinks from '@/components/CountryLinks';
 import { ccKeys } from '@/lib/country';
 
+import Link from 'next/link';
+import { missionHref } from '@/lib/missionId';
 export function satRows(lang, s, name, { extra = false } = {}) {
   const L = t(lang), S = L.sat, A = L.ast, E = s.elements, D = s.derived, G = s.gcat, el = S.el;
   const orbit = [
@@ -43,6 +45,7 @@ export function satRows(lang, s, name, { extra = false } = {}) {
     Ld.flight ? ['i:tag', S.l.flight, Ld.flight, null, 'text'] : null,
     ['i:pin', S.l.site, Ld.site, null, 'text', Ld.pad],
     ['i:tag', S.l.cospar, s.cospar, null],
+    Ld.tag ? ['i:doc', L.gv.rec, <Link key="ms" href={missionHref(lang, Ld.tag)}>{L.gv.recOpen}</Link>, null, 'text'] : null,   // görev kaydı: bu fırlatmanın bütün yükleri
   ] : [];
   const epoch = dateTime(lang, s.epoch);
   // değişken şemaları (etikete göre)

@@ -1,0 +1,88 @@
+// astronot kaydı: uyruk, kurum, durum, doğum/ölüm, uçuş sayısı, uzayda ve uzay yürüyüşünde geçen süre; uçuşları (görev kaydına bağlı,
+// görevi ve süresiyle); İngilizce özgeçmiş ve Vikipedi bağlantısı (Launch Library 2)
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import Masthead from '@/components/Masthead';
+import Footer from '@/components/Footer';
+import ElementBlock from '@/components/ElementBlock';
+import CountryLinks from '@/components/CountryLinks';
+import { pageMeta } from '@/lib/seo';
+import { LANGS } from '@/lib/config';
+import { t, num, date } from '@/lib/i18n';
+import { fmtDur } from '@/lib/duration';
+import { ASTRONAUTS, AS_RETRIEVED, astronautBySlug, flightsOf, STATUS_GROUP } from '@/lib/insanli';
+
+export const dynamicParams = false;
+export function generateStaticParams() { return LANGS.flatMap((lang) => ASTRONAUTS.map((a) => ({ lang, slug: a.slug }))); }
+export async function generateMetadata({ params }) {
+  const { lang, slug } = await params, a = astronautBySlug(slug); if (!a) return {};
+  const A = t(lang).as;
+  return pageMeta(lang, `/astronauts/${slug}`, { title: a.name, description: `${A.ty[a.type] || a.type || ''}${a.ag ? `, ${a.ag}` : ''}: ${a.nf} ${A.rows.nf.toLowerCase()}${a.tis ? `, ${fmtDur(lang, a.tis, 2)}` : ''}. Launch Library 2.` });
+}
+export default async function Astronaut({ params }) {
+  const { lang, slug } = await params, a = astronautBySlug(slug); if (!a) notFound();
+  const L = t(lang), A = L.as, R = A.rows, G = L.gv, fl = flightsOf(a), role = (r) => (r ? A.roles[r] || A.roles[r.replace(/ \d+$/, '')] || r : '—');
+  const rows = [
+    ['i:globe', R.country, a.cc.length ? <CountryLinks key="cc" lang={lang} keys={a.cc} what="as" sep=", " /> : '—', null, 'text'],
+    a.ag ? ['i:flag', R.ag, a.ag, null, 'text', a.agName && a.agName !== a.ag ? a.agName : null] : null,
+    ['i:status', R.status, A.st[STATUS_GROUP(a.status)] || a.status || '—', null, 'text'],
+    a.type ? ['i:person', R.type, A.ty[a.type] || a.type, null, 'text'] : null,
+    a.born ? ['i:cal', R.born, a.born, null] : null,
+    a.died ? ['i:cal', R.died, a.died, null] : null,
+    ['N', R.nf, num(lang, a.nf, 0), null],
+    a.tis ? ['Δt', R.tis, fmtDur(lang, a.tis, 3), null] : null,
+    a.nEva ? ['N', R.ne, num(lang, a.nEva, 0), null] : null,
+    a.eva ? ['Δt', R.eva, fmtDur(lang, a.eva, 3), null] : null,
+    a.first ? ['t₀', R.first, a.first, null] : null,
+    a.last && a.last !== a.first ? ['tₙ', R.last, a.last, null] : null,
+  ];
+  return (
+    <>
+      <Masthead lang={lang} current="missions" altPath={`/astronauts/${slug}`} />
+      <main id="main" className="wrap rec">
+        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{A.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/astronauts`}>{A.title}</Link></nav>
+        <header className="rec__head">
+          <p className="rec__kicker">{A.kicker}</p>
+          <h1 className="rec__title">{a.name}</h1>
+          <p className="rec__des">{a.ag ? <span>{a.ag}</span> : null}<span className="flag">{A.st[STATUS_GROUP(a.status)] || a.status}</span>{a.tis ? <span className="mono">{fmtDur(lang, a.tis, 2)}</span> : null}</p>
+        </header>
+        <div className="rec__grid">
+          <div className="rec__data"><ElementBlock caption={A.rowsT} rows={rows} /></div>
+          <div className="rec__model">
+            {a.bio ? (
+              <section aria-labelledby="bio-h" className="as__bio">
+                <h2 id="bio-h" className="el__cap">{A.bioT}</h2>
+                <div lang="en">{a.bio.split(/\n+/).filter(Boolean).map((p, k) => <p key={k}>{p}</p>)}</div>
+                {A.bioNote ? <p className="note">{A.bioNote}</p> : null}
+                {a.wiki && /^https:\/\/[a-z]+\.wikipedia\.org\//.test(a.wiki) ? <p><a className="lnk" href={a.wiki} rel="noopener noreferrer">{A.wiki}</a></p> : null}
+              </section>
+            ) : null}
+          </div>
+        </div>
+        {fl.length ? (
+          <section className="rec__sec" aria-labelledby="fl-h">
+            <div className="sec__head"><h2 id="fl-h" className="sec__title">{A.flT}</h2></div>
+            <div className="tbl" role="region" aria-labelledby="fl-h" tabIndex={0}>
+              <table className="tbl--text">
+                <thead><tr><th scope="col">{A.flCols.date}</th><th scope="col">{A.flCols.name}</th><th scope="col">{A.flCols.role}</th><th scope="col">{A.flCols.sc}</th><th scope="col" className="r">{A.flCols.dur}</th></tr></thead>
+                <tbody>
+                  {fl.map(({ f, m, role: r }) => (
+                    <tr key={f.ll}>
+                      <td className="mono">{f.d}</td>
+                      <th scope="row">{m ? <Link href={`/${lang}/missions/${m.id}`}>{f.name}</Link> : f.name}{f.sub ? <span className="flag flag--sm">{A.sub}</span> : null}{m && m.ok === 'F' ? <span className="flag flag--sm flag--ink">{G.ok.F}</span> : null}</th>
+                      <td>{role(r)}</td>
+                      <td>{f.sc || '—'}</td>
+                      <td className="r mono">{f.dur ? fmtDur(lang, f.dur, 2) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
+        <p className="note">{A.src(date(lang, AS_RETRIEVED))}</p>
+      </main>
+      <Footer lang={lang} />
+    </>
+  );
+}

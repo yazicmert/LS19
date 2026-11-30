@@ -1,0 +1,151 @@
+// görev kaydı: bir yörünge ya da derin uzay fırlatması (data/gorevler.json; GCAT). Fırlatma bloğu (tarih, roket, üs, rampa, fırlatan
+// kuruluş, sonuç, ulaşılan yörünge), taşınan yükler (uydu kataloğuna ya da uzay aracı sayfasına bağlı), ilgili sayfalar, önceki/sonraki
+// fırlatma. İnsanlı, Ay, gezegen ve derin uzay görevleri derlemede üretilir; Dünya yörüngesindekiler ilk istekte (veri derlemede gelir).
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import Masthead from '@/components/Masthead';
+import Footer from '@/components/Footer';
+import ElementBlock from '@/components/ElementBlock';
+import CountryLinks from '@/components/CountryLinks';
+import { pageMeta } from '@/lib/seo';
+import { LANGS } from '@/lib/config';
+import { t, num, date } from '@/lib/i18n';
+import { countryLabel } from '@/lib/country';
+import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf } from '@/lib/gorevler';
+import CraftModels from '@/components/CraftModels';
+import ModelViewer from '@/components/ModelViewer';
+import { craftById, modelsOf } from '@/lib/craft';
+import { SATS } from '@/lib/satellites';
+import { SITES } from '@/lib/sites';
+import { crewOf, AS_RETRIEVED } from '@/lib/insanli';
+import { fmtDur } from '@/lib/duration';
+
+export const dynamicParams = true;
+export function generateStaticParams() { return LANGS.flatMap((lang) => MISSIONS.filter((m) => m.kind !== 'sat').map((m) => ({ lang, id: m.id }))); }
+export async function generateMetadata({ params }) {
+  const { lang, id } = await params, m = missionById(id); if (!m) return {};
+  const G = t(lang).gv;
+  const fe = featured(m);
+  return pageMeta(lang, `/missions/${id}`, { title: `${nameOf(m, lang)} (${m.d.slice(0, 4)})`, description: fe ? fe.s[lang === 'tr' ? 'tr' : 'en'] : `${G.kinds[m.kind]}: ${m.n}, ${m.d}, ${m.lv || ''}${m.st ? `, ${m.st}` : ''} — ${G.ok[m.ok]}. ${m.p.length ? m.p.slice(0, 4).map((x) => x.n).join(', ') : ''}. GCAT.` });
+}
+export default async function Mission({ params }) {
+  const { lang, id } = await params, m = missionById(id); if (!m) notFound();
+  const L = t(lang), G = L.gv, R = G.rows, AS = L.as, crew = crewOf(m), role = (r) => (r ? AS.roles[r] || AS.roles[r.replace(/ \d+$/, '')] || r : '—'), site = m.ss ? SITES.find((s) => s.slug === m.ss) : null, { prev, next } = neighbours(m);
+  const rows = [
+    ['i:cal', R.date, `${m.d}${m.t ? ` ${m.t}` : ''}`, null, null, m.u ? G.uncertain : null],
+    ['i:rocket', R.lv, m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`}>{m.lv}</Link> : m.lv || '—', null, 'text', m.lvv ? m.lvv : null],
+    ['i:pin', R.site, site ? <Link href={`/${lang}/launches/sites/${site.slug}`}>{site.name}</Link> : m.st || '—', null, 'text', m.pad ? `${R.pad} ${m.pad}` : null],
+    ['i:flag', R.agency, m.ag.join(', ') || '—', null, 'text'],
+    ['i:globe', R.country, <CountryLinks key="cc" lang={lang} keys={m.cc} what="ms" sep=", " />, null, 'text', m.lcc ? m.lcc.map((k) => countryLabel(lang, k)).join(', ') : null],
+    ['i:status', R.ok, G.ok[m.ok], null, 'text'],
+    m.orb ? ['i:orbit', R.orbit, G.orb[m.orb] || m.orb, null, 'text'] : null,
+    m.hp != null || m.ha != null ? ['hₚ hₐ', R.peri, `${m.hp != null ? num(lang, m.hp, 0) : '—'} × ${m.ha != null ? num(lang, m.ha, 0) : '—'}`, 'km'] : null,
+    m.i != null ? ['i', R.inc, num(lang, m.i, 1), '°'] : null,
+    m.dur ? ['Δt', L.as.dur, fmtDur(lang, m.dur, 3), null, null, m.end ? `→ ${m.end.slice(0, 16).replace('T', ' ')}` : null] : null,
+    m.sc ? ['i:person', L.as.sc, m.sc, null, 'text'] : null,
+    m.tag ? ['i:tag', R.tag, m.tag, null] : null,
+    m.f ? ['i:tag', R.flight, m.f, null] : null,
+    m.hw ? ['i:box', R.hw, m.hw, null, 'text'] : null,
+  ];
+  // öne çıkan görev: açıklama, olaylar, kaynaklar; 3B model: gezegen aracının modeli ya da yüklerden 3B modeli olan uydununki
+  const fe = featured(m), lk = lang === 'tr' ? 'tr' : 'en', C = L.cr, craft = m.cr ? craftById(m.cr) : null;
+  const craftModels = craft ? modelsOf(craft).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${craft.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: '' })) : [];
+  const satModel = !craftModels.length ? m.p.map((x) => (x.L === 's' ? SATS.find((o) => o.norad === x.k) : null)).find((o) => o && o.model) : null;
+  const payHref = (x) => (x.L === 's' ? `/${lang}/satellites/${x.k}` : x.L === 'c' ? `/${lang}/sat/${x.k}` : null);
+  return (
+    <>
+      <Masthead lang={lang} current="missions" altPath={`/missions/${id}`} />
+      <main id="main" className="wrap rec">
+        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{G.allMs}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions?kind=${m.kind}`}>{G.kinds[m.kind]}</Link></nav>
+        <header className="rec__head">
+          <p className="rec__kicker">{G.kicker} · {m.d.slice(0, 4)}{m.sub ? ` · ${AS.sub}` : ''}</p>
+          <h1 className="rec__title">{nameOf(m, lang)}</h1>
+          <p className="rec__des">
+            <span className={`flag gv__k--${m.kind}`}>{G.kinds[m.kind]}</span>
+            <span className={`flag${m.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[m.ok]}</span>
+            <span className="mono">{m.d}</span>
+            {fe ? <span className="flag gv__fe">{G.fe}</span> : null}
+          </p>
+        </header>
+        <div className="rec__grid">
+          <div className="rec__data"><ElementBlock caption={G.launchT} rows={rows} /></div>
+          <div className="rec__model">
+            {craftModels.length ? <div className="gv__model"><CraftModels models={craftModels} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></div> : null}
+            {satModel ? <div className="gv__model"><ModelViewer src={`/models/sat/${satModel.model.key}.glb`} keepMaterials label={C.viewer(satModel.name)} loading={C.loading} error={C.error} hint={C.hint} /></div> : null}
+            <section aria-labelledby="mr-h" className="gv__more">
+              <h2 id="mr-h" className="el__cap">{G.moreT}</h2>
+              <ul className="sb__links gv__links">
+                {m.cr ? <li><Link className="lnk" href={`/${lang}/planets/craft/${m.cr}`}>{G.craft}</Link></li> : null}
+                {m.lvs ? <li><Link className="lnk" href={`/${lang}/rockets/${m.lvs}`}>{G.rocketLink(m.lv)}</Link></li> : null}
+                {site ? <li><Link className="lnk" href={`/${lang}/launches/sites/${site.slug}`}>{G.siteLink(site.name)}</Link></li> : null}
+                <li><Link className="lnk" href={`/${lang}/missions?decade=${Math.floor(+m.d.slice(0, 4) / 10) * 10}&kind=${m.kind}`}>{`${G.kinds[m.kind]} · ${Math.floor(+m.d.slice(0, 4) / 10) * 10}`}</Link></li>
+              </ul>
+              <p className="gv__nav">
+                {prev ? <Link href={`/${lang}/missions/${prev.id}`}>← {G.prevMs}: {prev.n}</Link> : null}
+                {next ? <Link href={`/${lang}/missions/${next.id}`}>{G.nextMs}: {next.n} →</Link> : null}
+              </p>
+            </section>
+          </div>
+        </div>
+        {fe ? (
+          <section className="rec__sec" aria-labelledby="sm-h">
+            <div className="sec__head"><h2 id="sm-h" className="sec__title">{G.sumT}</h2></div>
+            <p className="gv__sum">{fe.s[lk]}</p>
+            <h3 className="el__cap">{G.evT}</h3>
+            <ol className="gv__ev">{fe.e.map(([d, en, tr]) => <li key={d + en}><span className="mono">{d}</span><span>{lk === 'tr' ? tr : en}</span></li>)}</ol>
+            <p className="note">{G.srcT}: {fe.src.map((u) => <a key={u} className="lnk" href={u} rel="noopener noreferrer">{new URL(u).hostname.replace(/^www\./, '')}</a>).reduce((a, x) => (a.length ? [...a, ' · ', x] : [x]), [])}</p>
+          </section>
+        ) : null}
+        {crew.length ? (
+          <section className="rec__sec" aria-labelledby="cw-h">
+            <div className="sec__head"><h2 id="cw-h" className="sec__title">{AS.crewT}</h2></div>
+            <p className="ca__lead">{AS.crewLead(crew.length)}</p>
+            <div className="tbl" role="region" aria-labelledby="cw-h" tabIndex={0}>
+              <table className="tbl--text">
+                <thead><tr><th scope="col">{AS.crewCols.name}</th><th scope="col">{AS.crewCols.role}</th><th scope="col">{AS.crewCols.country}</th></tr></thead>
+                <tbody>
+                  {crew.map((c) => (
+                    <tr key={c.slug}>
+                      <th scope="row">{c.a ? <Link href={`/${lang}/astronauts/${c.slug}`}>{c.a.name}</Link> : c.slug}{!c.landed ? <span className="plm__parts">{AS.notLanded}</span> : null}</th>
+                      <td>{role(c.role)}</td>
+                      <td className="txt">{c.a && c.a.cc.length ? c.a.cc.map((k) => countryLabel(lang, k)).join(', ') : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {m.desc ? <><h3 className="el__cap gv__crew">{AS.about}</h3><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')}</p> : null}</> : null}
+            <p><Link className="lnk" href={`/${lang}/astronauts`}>{AS.link}</Link></p>
+          </section>
+        ) : null}
+        <section className="rec__sec" aria-labelledby="py-h">
+          <div className="sec__head"><h2 id="py-h" className="sec__title">{G.payT}</h2></div>
+          {m.p.length ? (
+            <>
+              <p className="ca__lead">{G.payLead(m.p.length)}</p>
+              <div className="tbl" role="region" aria-labelledby="py-h" tabIndex={0}>
+                <table className="tbl--text">
+                  <thead><tr><th scope="col">{G.payCols.name}</th><th scope="col">{G.payCols.piece}</th><th scope="col">{G.payCols.owner}</th><th scope="col">{G.payCols.country}</th><th scope="col" className="r">{G.payCols.norad}</th></tr></thead>
+                  <tbody>
+                    {m.p.map((x) => { const h = payHref(x); return (
+                      <tr key={x.p || x.n}>
+                        <th scope="row">{h ? <Link href={h}>{x.n}</Link> : x.n}{x.h ? <span className="flag flag--sm gv__k--crew">{G.crewed}</span> : null}</th>
+                        <td className="mono">{x.p || '—'}</td>
+                        <td>{x.o || '—'}</td>
+                        <td className="txt">{x.cc ? countryLabel(lang, x.cc) : '—'}</td>
+                        <td className="r mono">{x.k || '—'}</td>
+                      </tr>
+                    ); })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : <p className="ca__lead">{G.payNone}</p>}
+        </section>
+        <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
+        {crew.length ? <p className="note">{AS.src(date(lang, AS_RETRIEVED))}</p> : null}
+      </main>
+      <Footer lang={lang} />
+    </>
+  );
+}

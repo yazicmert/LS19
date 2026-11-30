@@ -1,6 +1,7 @@
 // fırlatma üssü kaydı: konum (küre), sayılar, yıllara göre fırlatmalar, roketler, rampalar, ulaşılan eğimler, konumun yakıt bedeli ve
 // 1957'den bu yana bütün fırlatmalar (yıllara göre açılır). Veri: data/sites.json (GCAT, J. McDowell, CC BY 4.0).
 import Link from 'next/link';
+import { missionHref } from '@/lib/missionId';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -133,7 +134,7 @@ export default async function Site({ params }) {
                         <tr key={l.tag}>
                           <td className="mono">{l.d}{l.t ? ` ${l.t}` : ''}</td>
                           <td>{h ? <Link href={h}>{l.lv}</Link> : l.lv}</td>
-                          <td>{l.m || '—'}{l.deep ? <span className="flag flag--sm">{L.deep}</span> : null}{l.air ? <span className="flag flag--sm">{L.air}</span> : null}</td>
+                          <td>{l.m ? <Link href={missionHref(lang, l.tag)}>{l.m}</Link> : <Link href={missionHref(lang, l.tag)}>{l.tag}</Link>}{l.deep ? <span className="flag flag--sm">{L.deep}</span> : null}{l.air ? <span className="flag flag--sm">{L.air}</span> : null}</td>
                           <td className="mono">{l.pad || '—'}</td>
                           <td className="r mono">{l.inc != null ? `${num(lang, l.inc, 1)}°` : '—'}</td>
                           <td><span className={l.o === 'F' ? 'flag flag--sm flag--ink' : 'flag flag--sm'}>{out[l.o]}</span></td>

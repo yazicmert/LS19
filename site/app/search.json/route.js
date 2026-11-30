@@ -11,6 +11,7 @@ import { CRAFT, craftCountries } from '@/lib/craft';
 import { ccKey } from '@/lib/country';
 import CAT from '@/data/satcat.json';
 import { SMALL, smallName } from '@/lib/smallbodies';
+import { ASTRONAUTS } from '@/lib/insanli';
 
 export const dynamic = 'force-static';
 // ülke → [etkin uydu (haftalık GCAT özeti), roket, gezegen görevi] sayıları
@@ -28,6 +29,7 @@ export function GET() {
     rk: ROCKETS.map((v) => ({ id: v.slug, n: v.name, f: v.family, m: v.manufacturer, k: v.stats.total })),
     mo: BODIES.flatMap((b) => majorMoons(b).map((m) => ({ p: b.slug, id: m.slug, n: m.name }))),
     sb: SMALL.map((s) => ({ id: s.slug, n: smallName(s), f: s.full, k: s.kind, m: s.missions.map((m) => m.name) })),
+    as: ASTRONAUTS.filter((a) => a.nf).map((a) => ({ id: a.slug, n: a.name, ag: a.ag, y: (a.first || '').slice(0, 4), cc: a.cc })),
     cr: CRAFT.map((c) => ({ id: c.id, n: c.name, o: c.owner, y: (c.launch || '').slice(0, 4), x: c.parts.map((x) => x.name).filter((x) => x !== c.name).slice(0, 6) })),
     cc: countries(),
     sat: SATS.map((s) => ({ id: s.id, en: s.title.en, tr: s.title.tr, g: s.name, k: s.norad, c: s.cospar, o: s.gcat ? s.gcat.ownerShort : [], r: s.derived.regime })),

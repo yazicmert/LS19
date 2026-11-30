@@ -1,6 +1,7 @@
 // roket kaydı: ölçüler, kademeler, fırlatma kaydı; ölçülerden çizilmiş 3B görünüm; ilk uçuştan bugüne her fırlatma (yıllara göre).
 // Kademe listesi etkileşimli (components/RocketExplorer.jsx): seçilen kademe 3B'de ayrılır, kesiti açılır; kademe bilgisi GCAT ve data/rocket-detail.json'dan
 import Link from 'next/link';
+import { missionHref } from '@/lib/missionId';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -78,7 +79,7 @@ export default async function Rocket({ params }) {
                       <tr key={l.tag}>
                         <td>{l.date}{l.time ? ` ${l.time}` : ''}</td>
                         <td>{l.flight || '—'}</td>
-                        <th scope="row" className="txt">{l.mission || '—'}</th>
+                        <th scope="row" className="txt"><Link href={missionHref(lang, l.tag)}>{l.mission || l.tag}</Link></th>
                         <td className="txt">{[l.site, l.pad].filter(Boolean).join(' · ') || '—'}</td>
                         <td className="txt">{l.outcome === 'S' ? R.out.S : <span className={l.outcome === 'F' ? 'flag flag--ink' : 'flag'}>{R.out[l.outcome]}</span>}</td>
                       </tr>

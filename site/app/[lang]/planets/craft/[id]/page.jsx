@@ -2,6 +2,7 @@
 // gezegen ve büyük uydu (ne oldu, en yakın geçiş, yörünge), faydalı yük (NASA NSSDCA aletleri), inişler, parçalar ve bütün olaylar
 // (GCAT lprcat; cisme göre), kaynaklar
 import Link from 'next/link';
+import { missionHref } from '@/lib/missionId';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -77,7 +78,7 @@ export default async function Craft({ params }) {
         <header className="rec__head">
           <p className="rec__kicker">{C.kicker}</p>
           <h1 className="rec__title">{c.name}</h1>
-          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="cr" sep=", " /></span> : null}<span>{c.owner.join(', ')}</span><span className="mono">{C.launched(c.launch || '—')}</span></p>
+          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="cr" sep=", " /></span> : null}<span>{c.owner.join(', ')}</span><Link className="mono" href={missionHref(lang, c.tags[0])}>{C.launched(c.launch || '—')}</Link></p>
         </header>
         <div className="rec__grid">
           <div className="rec__data">

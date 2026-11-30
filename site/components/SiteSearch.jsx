@@ -1,7 +1,7 @@
 'use client';
 // site araması (künye bandında): ilk odakta /search.json dizini bir kez yüklenir; yazdıkça asteroitler, uydular ve sayfalar süzülür
 // (Türkçe/İngilizce harf duyarsız, başlayan önce). Sorgu varken son satır yaklaşan fırlatmaları bu sorguyla süzer (/launches?q=).
-// Tüm uydular kataloğu (CelesTrak etkin kümesi) /api/sat?find= ile canlı aranır; modelli uydular dizinde olduğu için tekrar listelenmez.
+// Görevler (1957'den bu yana her fırlatma) /api/missions?find= ile, tüm uydular kataloğu (CelesTrak etkin kümesi) /api/sat?find= ile canlı aranır; modelli uydular dizinde olduğu için tekrar listelenmez.
 // Ülke adı yazılınca (iki dilde) o ülkenin uyduları, roketleri ve gezegen görevleri süzülmüş listelere bağlanır (?country=JP).
 // Klavye: ↑/↓ seçer, Enter açar, Esc kapatır. Combobox ARIA.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -15,11 +15,11 @@ const load = () => (index ? index.promise : (index = { promise: fetch('/search.j
 
 export default function SiteSearch({ lang }) {
   const L = t(lang), S = L.search, id = useId(), router = useRouter(), box = useRef(null);
-  const [live, setLive] = useState({ q: '', rows: [] }), [liveSat, setLiveSat] = useState({ q: '', rows: [] });
+  const [live, setLive] = useState({ q: '', rows: [] }), [liveSat, setLiveSat] = useState({ q: '', rows: [] }), [liveMs, setLiveMs] = useState({ q: '', rows: [] });
   const [q, setQ] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0), [data, setData] = useState(null), [state, setState] = useState('idle');
   const ensure = () => { if (data || state === 'loading') return; setState('loading'); load().then((d) => { setData(d); setState('ready'); }, () => { index = null; setState('error'); }); };
   const pages = useMemo(() => [
-    ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/planets/craft', L.cc.title],
+    ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/missions', L.gv.title], ['/astronauts', L.as.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/planets/craft', L.cc.title],
   ].map(([p, n]) => ({ id: p, n })), [L]);
   const groups = useMemo(() => {
     if (!q.trim() || !data) return [];
@@ -38,8 +38,10 @@ export default function SiteSearch({ lang }) {
     const jpl = live.q === q.trim() ? live.rows.filter((r) => !known.has(r.des)).slice(0, 6).map((r) => ({ href: shape[r.des] ? `/${lang}/asteroids/${shape[r.des]}` : `/${lang}/sb/${String(r.des).replace(/ /g, '_')}`, name: r.full, meta: '', num: null })) : [];
     const satIds = new Set(data.sat.map((s) => s.id));
     const sc = liveSat.q === q.trim() ? liveSat.rows.filter((r) => !satIds.has(String(r.k))).slice(0, 6).map((r) => ({ href: r.M ? `/${lang}/satellites/${r.k}` : `/${lang}/sat/${r.k}`, name: r.n, meta: r.r, num: r.k })) : [];
-    return [['ast', ast], ['jpl', jpl], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].filter(([, r]) => r.length);
-  }, [q, data, lang, pages, live, liveSat]);
+    const as = rank(data.as || [], q, (a) => [a.n]).slice(0, 4).map((a) => ({ href: `/${lang}/astronauts/${a.id}`, name: a.n, meta: [a.ag, a.y].filter(Boolean).join(' · '), num: null }));
+    const ms = liveMs.q === q.trim() ? liveMs.rows.map((r) => ({ href: `/${lang}/missions/${r.id}`, name: r.n, meta: `${r.d.slice(0, 4)} · ${L.gv.kinds[r.kind]}`, num: null })) : [];
+    return [['ast', ast], ['jpl', jpl], ['ms', ms], ['as', as], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].filter(([, r]) => r.length);
+  }, [q, data, lang, pages, live, liveSat, liveMs]);
   const flat = useMemo(() => [...groups.flatMap(([, r]) => r), ...(q.trim() ? [{ href: `/${lang}/asteroids?q=${encodeURIComponent(q.trim())}`, name: S.catalog(q.trim()), meta: '', action: true }, { href: `/${lang}/satellites?q=${encodeURIComponent(q.trim())}`, name: L.satcat.searchAll(q.trim()), meta: '', action: true }, { href: `/${lang}/launches?q=${encodeURIComponent(q.trim())}`, name: S.launches(q.trim()), meta: '', action: true }] : [])], [groups, q, lang, S]);
   useEffect(() => { setActive(0); }, [q]);
   // JPL kataloğu (1,6 milyon): 2 karakterden sonra, kısa bir beklemeyle ön ekli arama (/api/sb?find=)
@@ -48,6 +50,7 @@ export default function SiteSearch({ lang }) {
     const c = new AbortController(), tm = setTimeout(() => {
       fetch(`/api/sb?find=${encodeURIComponent(s)}`, { signal: c.signal }).then((r) => r.json()).then((j) => setLive({ q: s, rows: Array.isArray(j.rows) ? j.rows : [] })).catch(() => {});
       fetch(`/api/sat?find=${encodeURIComponent(s)}`, { signal: c.signal }).then((r) => r.json()).then((j) => setLiveSat({ q: s, rows: Array.isArray(j.rows) ? j.rows : [] })).catch(() => {});
+      fetch(`/api/missions?find=${encodeURIComponent(s)}`, { signal: c.signal }).then((r) => r.json()).then((j) => setLiveMs({ q: s, rows: Array.isArray(j.rows) ? j.rows : [] })).catch(() => {});
     }, 280);
     return () => { clearTimeout(tm); c.abort(); };
   }, [q]);
