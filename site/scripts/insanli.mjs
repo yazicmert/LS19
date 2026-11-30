@@ -34,7 +34,11 @@ if (L.length < 400 || A.length < 700) throw new Error(`LL2 eksik: ${L.length} u�
 // ISO 8601 süre (P5DT20H50M29S) → saniye
 const secs = (s) => { const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?)?$/.exec(String(s || '')); return m ? Math.round((+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0)) : null; };
 const slugify = (s) => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const txt = (v) => { const s = String(v ?? '').trim(); return s && !/^(unknown|tbd|n\/a|none)$/i.test(s) ? s : null; };
+// LL2 metinlerinin bir kısmı UTF-8'in Windows-1252 diye okunmuş hâli ("VladimÃ­r", "â€”"): o diziler baytlarına çevrilip UTF-8 olarak yeniden çözülür
+const CP1252 = { '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87, 'ˆ': 0x88, '‰': 0x89, 'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c, 'ž': 0x9e, 'Ÿ': 0x9f };
+const MOJI = /[\u00C2-\u00F4](?:[\u0080-\u00BF]|[€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]){1,3}/g;
+const demoji = (s) => s.replace(MOJI, (m) => { const b = Buffer.from([...m].map((c) => CP1252[c] ?? c.charCodeAt(0))), u = b.toString('utf8'); return u.includes('\uFFFD') ? m : u; });
+const txt = (v) => { const s = demoji(String(v ?? '').trim()); return s && !/^(unknown|tbd|n\/a|none)$/i.test(s) ? s : null; };
 const SOVIET_END = '1991-12-26';
 
 // uçuşlar: Dünya'dan kalkanlar (Ay'dan kalkışlar Apollo uçuşunun parçası)

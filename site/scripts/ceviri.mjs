@@ -25,6 +25,12 @@ const SYSTEM = `Sen uzay tarihi metinlerini İngilizceden Türkçeye çeviren de
 - Tarihleri Türkçe biçimde yaz: "6 March 1937" → "6 Mart 1937", "April 11th, 1970" → "11 Nisan 1970". İngilizce ay adı bırakma.
 - Kişi, araç ve görev adlarını çevirme (Vostok 6, Apollo 13, Soyuz TMA-14). Kurum adlarının Türkçesi yerleşikse onu kullan (Soviet Air Force → Sovyet Hava Kuvvetleri, United States Navy → ABD Donanması), değilse özgün adı bırak.
 - Terimler: cosmonaut → kozmonot, astronaut → astronot, spacewalk / EVA → uzay yürüyüşü, capsule → kapsül, splashdown → suya iniş, Command Module → Komuta Modülü, Lunar Module → Ay Modülü, space station → uzay istasyonu, crew → ekip, launch → fırlatma, orbit → yörünge, mission specialist → görev uzmanı, flight engineer → uçuş mühendisi, payload specialist → yük uzmanı, Cosmonaut Corps → Kozmonot Birliği.
+- Ek terimler: Expedition 39 → 39. Sefer (keşif görevi değil), rendezvous → buluşma (kenetlenme değil; docking → kenetlenme), launch pad → fırlatma rampası (pist değil), Orbiter (Uzay Mekiği) → yörünge aracı, feathering (SpaceShipTwo) → kuyruğun "tüy" (feather) konumu, Payload Commander → Faydalı Yük Komutanı, Regular Navy → muvazzaf Donanma, Navy Reserve → Donanma Yedek Kuvvetleri, National Merit Scholar ve benzeri ödül adlarını Türkçe açıkla.
+- Askerî rütbeler: donanmada captain → albay (deniz albayı), commander → yarbay (deniz yarbayı), lieutenant commander → binbaşı; kara/hava kuvvetlerinde captain → yüzbaşı, colonel → albay, lieutenant colonel → yarbay, major → binbaşı. Bağlama göre doğru kuvveti seç.
+- Doğum tarihini "(d. 6 Mart 1937)" diye kısaltma; "(6 Mart 1937 doğumlu)" ya da "(doğum: 6 Mart 1937)" yaz. Saatleri "19.45 UTC" biçiminde tutarlı yaz.
+- Özel adlara ekleri doğru getir (Hindistanı'nda, Lovell'ın). Kesme işareti olarak düz ' kullan.
+- Paragraf yapısını koru: özgün metin kaç paragrafsa çeviri de o kadar paragraf olsun (boş satırla ayır).
+- Vikipedi dipnot işaretlerini ([1], [2]) atla.
 - Ondalıklarda virgül kullan (3.5 → 3,5).
 - Metinler [[1]], [[2]]… işaretleriyle numaralı gelir. Her çeviriyi aynı işaretle başlat ve hepsini aynı sırayla döndür; işaretler dışında başlık, açıklama ya da not ekleme. Metin içindeki IPA, Kiril ya da başka yazı biçimlerini olduğu gibi bırak.`;
 
@@ -35,13 +41,27 @@ const items = [
   ...GV.missions.filter((m) => m.desc).map((m) => ({ k: `ms:${m.id}`, src: m.desc })),
 ];
 const prev = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { items: {} };
-const done = prev.items || {}, todo = items.filter((x) => !done[x.k] || done[x.k].h !== sha(x.src)).slice(0, SINIR);
+const done = prev.items || {};
+// --yeniden a,b,c ya da --yeniden-dosya liste.txt: bu kayıtlar özgün metin değişmese de yeniden çevrilir (kalite incelemesinde işaretlenenler)
+const YENIDEN = new Set([...(arg('--yeniden') || '').split(','), ...(arg('--yeniden-dosya') ? fs.readFileSync(arg('--yeniden-dosya'), 'utf8').split(/\s+/) : [])].map((x) => x.trim()).filter(Boolean));
+const todo = items.filter((x) => YENIDEN.has(x.k) || !done[x.k] || done[x.k].h !== sha(x.src)).slice(0, SINIR);
+// var olan çevirilere de kurallı son düzeltme
+for (const v of Object.values(done)) v.tr = duzelt(v.tr);
 // artık kaynağı olmayan çeviriler atılır
 const keys = new Set(items.map((x) => x.k)); for (const k of Object.keys(done)) if (!keys.has(k)) delete done[k];
 
 const MONTHS = /\b(January|February|March|April|June|July|August|September|October|November|December)\b/;
+// kurallı son düzeltme (her çeviriye): kalmış "Expedition N", "(d. …)" kısaltması, tipografik kesme işareti, dipnot işaretleri, fazla boşluk
+function duzelt(tr) {
+  return String(tr)
+    .replace(/\bExpedition (\d+)/g, '$1. Sefer').replace(/\((?:d\.|doğ\.) ?(\d{1,2} \S+ \d{4})\)/g, '($1 doğumlu)')
+    .replace(/[’‘]/g, "'").replace(/\[(?:\d+|[a-z])\]/g, '').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ').trim();
+}
+const paras = (s) => String(s).split(/\n\s*\n|\n/).filter((x) => x.trim()).length;
 function check(src, tr) {
   if (!tr || tr.length < 20) return 'boş';
+  if (/\[\[\d+\]\]/.test(tr)) return 'işaret sızmış';
+  if (paras(src) > 1 && paras(tr) < paras(src)) return `paragraf ${paras(tr)}/${paras(src)}`;
   if (MONTHS.test(tr)) return 'İngilizce ay adı';
   const years = [...new Set(src.match(/\b(1[89]\d\d|20\d\d)\b/g) || [])].filter((y) => !tr.includes(y));
   if (years.length) return `eksik yıl ${years.join(',')}`;
@@ -67,6 +87,8 @@ async function translate(batch) {
   const out = await nvidia(batch.map((x, i) => `[[${i + 1}]]\n${x.src}`).join('\n\n'));
   const parts = out.split(/\[\[(\d+)\]\]/), got = {};
   for (let i = 1; i < parts.length; i += 2) got[+parts[i]] = parts[i + 1].trim();
+  // tek metinde model işaret koymazsa yanıtın tamamı o metindir
+  if (batch.length === 1 && !got[1] && out.trim()) got[1] = out.trim();
   return batch.map((x, i) => ({ ...x, tr: got[i + 1] || '' }));
 }
 const batches = []; let cur = [], size = 0;
@@ -83,7 +105,7 @@ async function worker() {
       let why = check(x.src, x.tr);
       if (why) { try { const [y] = await translate([x]); if (!check(x.src, y.tr)) { x.tr = y.tr; why = null; } } catch { /* yeniden deneme başarısız */ } }
       if (why) { bad++; console.warn(`geçmedi ${x.k}: ${why}`); continue; }
-      done[x.k] = { h: sha(x.src), tr: x.tr }; ok++;
+      done[x.k] = { h: sha(x.src), tr: duzelt(x.tr) }; ok++;
     }
     save();
     console.log(`${ok + bad}/${todo.length} (${bad} geçmedi) · ${((Date.now() - t0) / 60000).toFixed(1)} dk`);
