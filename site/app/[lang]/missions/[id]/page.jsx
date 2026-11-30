@@ -14,11 +14,17 @@ import { countryLabel } from '@/lib/country';
 import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf } from '@/lib/gorevler';
 import CraftModels from '@/components/CraftModels';
 import ModelViewer from '@/components/ModelViewer';
+import MissionOrbit from '@/components/MissionOrbit';
 import { craftById, modelsOf } from '@/lib/craft';
 import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
 import { crewOf, AS_RETRIEVED } from '@/lib/insanli';
 import { fmtDur } from '@/lib/duration';
+import { trOf } from '@/lib/ceviri';
+import CraftTrajectories from '@/components/CraftTrajectories';
+import { Place, placeName, tjStrings } from '@/components/Place';
+import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
+import { programOfMission } from '@/lib/programStats';
 
 export const dynamicParams = true;
 export function generateStaticParams() { return LANGS.flatMap((lang) => MISSIONS.filter((m) => m.kind !== 'sat').map((m) => ({ lang, id: m.id }))); }
@@ -51,7 +57,14 @@ export default async function Mission({ params }) {
   const fe = featured(m), lk = lang === 'tr' ? 'tr' : 'en', C = L.cr, craft = m.cr ? craftById(m.cr) : null;
   const craftModels = craft ? modelsOf(craft).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${craft.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: '' })) : [];
   const satModel = !craftModels.length ? m.p.map((x) => (x.L === 's' ? SATS.find((o) => o.norad === x.k) : null)).find((o) => o && o.model) : null;
+  // ulaşılan Dünya yörüngesi (yakın/uzak nokta biliniyorsa); kaçış, derin uzay ve alt yörünge görevlerinde çizilmez
+  // yalnız uzak nokta kayıtlıysa (GCAT'te çoğu kayıt) daire, istasyon yörüngesinde ve değer yoksa anma değerler (410 km, 51,6°) çizilir; sayfa notu söyler
+  const GO = L.gvo, closed = ['EEO', 'DSO', 'SUB'].includes(m.orb), nom = !closed && m.orb === 'ISS' && m.ha == null && m.hp == null;
+  const oHa = nom ? 410 : m.ha != null ? m.ha : m.hp, oHp = nom ? 410 : m.hp != null ? m.hp : m.ha, oInc = m.i != null ? m.i : nom ? 51.6 : null, oMode = nom ? 'nom' : m.hp == null || m.ha == null ? 'circ' : '';
+  const hasOrb = !closed && oHa != null && oHa > 0 && oHa < 600000;
   const payHref = (x) => (x.L === 's' ? `/${lang}/satellites/${x.k}` : x.L === 'c' ? `/${lang}/sat/${x.k}` : null);
+  // gezegen aracı görevi: gidilen yerler ve 3B yörünge sahneleri (uzay aracı sayfasıyla aynı bileşen)
+  const dest = m.cr ? [...new Set(m.to || [])] : [], tj = m.cr ? craftScenes(m.cr).map(({ place, track }) => ({ place, track, label: placeName(L, place), body: sceneBody(place), moons: sceneMoons(place) })) : [];
   return (
     <>
       <Masthead lang={lang} current="missions" altPath={`/missions/${id}`} />
@@ -72,9 +85,11 @@ export default async function Mission({ params }) {
           <div className="rec__model">
             {craftModels.length ? <div className="gv__model"><CraftModels models={craftModels} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></div> : null}
             {satModel ? <div className="gv__model"><ModelViewer src={`/models/sat/${satModel.model.key}.glb`} keepMaterials label={C.viewer(satModel.name)} loading={C.loading} error={C.error} hint={C.hint} /></div> : null}
+            {hasOrb ? <div className="gv__model"><MissionOrbit hp={oHp} ha={oHa} inc={oInc} lat={site && site.lat != null ? site.lat : null} lon={site && site.lat != null ? site.lon : null} omega={m.orb === 'MOL' ? 270 : 0} label={GO.alt(num(lang, Math.min(oHp, oHa), 0), num(lang, Math.max(oHp, oHa), 0), oInc != null ? num(lang, oInc, 1) : null, site ? site.name : null)} loading={GO.loading} error={GO.error} hint={GO.hint} /><p className="note">{GO.note(oInc != null)}{oMode ? ` ${GO[oMode === 'nom' ? 'noteNom' : 'noteCirc']}` : ''}{m.orb === 'MOL' ? ` ${GO.noteMol}` : ''}</p></div> : null}
             <section aria-labelledby="mr-h" className="gv__more">
               <h2 id="mr-h" className="el__cap">{G.moreT}</h2>
               <ul className="sb__links gv__links">
+                {programOfMission(m) ? <li><Link className="lnk" href={`/${lang}/missions/programs/${programOfMission(m).slug}`}>{L.gvp.on(programOfMission(m).name[lang === 'tr' ? 'tr' : 'en'])}</Link></li> : null}
                 {m.cr ? <li><Link className="lnk" href={`/${lang}/planets/craft/${m.cr}`}>{G.craft}</Link></li> : null}
                 {m.lvs ? <li><Link className="lnk" href={`/${lang}/rockets/${m.lvs}`}>{G.rocketLink(m.lv)}</Link></li> : null}
                 {site ? <li><Link className="lnk" href={`/${lang}/launches/sites/${site.slug}`}>{G.siteLink(site.name)}</Link></li> : null}
@@ -114,7 +129,17 @@ export default async function Mission({ params }) {
                 </tbody>
               </table>
             </div>
-            {m.desc ? <><h3 className="el__cap gv__crew">{AS.about}</h3><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')}</p> : null}</> : null}
+            {m.desc ? (() => {
+              // Türkçe sayfada makine çevirisi (varsa), özgün İngilizce açılır kutuda
+              const tr = lang === 'tr' ? trOf(`ms:${m.id}`, m.desc) : null;
+              return (
+                <>
+                  <h3 className="el__cap gv__crew">{AS.about}</h3>
+                  {tr ? <><p lang="tr" className="ca__lead">{tr}</p><p className="note">{AS.mtNote}</p><details className="as__orig"><summary>{AS.orig}</summary><p lang="en">{m.desc}</p></details></>
+                    : <><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')}</p> : null}</>}
+                </>
+              );
+            })() : null}
             <p><Link className="lnk" href={`/${lang}/astronauts`}>{AS.link}</Link></p>
           </section>
         ) : null}
@@ -142,6 +167,20 @@ export default async function Mission({ params }) {
             </>
           ) : <p className="ca__lead">{G.payNone}</p>}
         </section>
+        {dest.length ? (
+          <section className="rec__sec" aria-labelledby="wh-h">
+            <div className="sec__head"><h2 id="wh-h" className="sec__title">{C.whereT}</h2></div>
+            <ul className="sb__links gv__links">{dest.map((at) => <li key={at}><Place lang={lang} L={L} at={at} /></li>)}</ul>
+          </section>
+        ) : null}
+        {tj.length ? (
+          <section className="rec__sec" aria-labelledby="tj-h">
+            <div className="sec__head"><h2 id="tj-h" className="sec__title">{L.tj.craftTitle}</h2></div>
+            <p className="ca__lead">{L.tj.craftLead}</p>
+            <CraftTrajectories lang={lang} scenes={tj} S={tjStrings(L.tj)} pick={C.whereT} />
+            <p className="note">{L.tj.src(date(lang, TJ_RETRIEVED))}</p>
+          </section>
+        ) : null}
         <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
         {crew.length ? <p className="note">{AS.src(date(lang, AS_RETRIEVED))}</p> : null}
       </main>
