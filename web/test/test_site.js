@@ -453,6 +453,15 @@ check('sitemap ve robots: her sayfa her dilde; önizleme adreslerinde tarama kap
   check('tarihte bugün: sözlük anahtarları iki dilde; Türkçe metinler Türkçe', gk.every((k) => en.gvt[k] != null && tr.gvt[k] != null) && tr.gvt.homeAll === 'Bugünün tamamı' && en.gvt.homeAll === 'All of today in history' && tr.gvt.launchT(3) === 'Bu günkü diğer fırlatmalar (3)' && /07-20/.test(en.gvt.bad('x')) && tr.gvt.titleDay('20 Temmuz') === 'Tarihte 20 Temmuz: uzay');
 }
 
+// görev sayfası: ulaşılan yörünge (3B, ölçekli)
+{
+  const MO = rd('../../site/components/MissionOrbit.jsx'), MP = rd('../../site/app/[lang]/missions/[id]/page.jsx');
+  check('görev sayfası: ulaşılan yörünge görünümü (istemci bileşeni, three tembel, dokulu Dünya, CSS renkleri, azaltılmış hareket); kaçış, derin uzay ve alt yörüngede çizilmez; iki dilde gvo',
+    /^'use client'/.test(MO) && /import\('three'\)/.test(MO) && /earth_day_lo\.webp/.test(MO) && /prefers-reduced-motion/.test(MO) && /tok\('--on-cobalt'\)/.test(MO) && !/#[0-9a-fA-F]{6}\b/.test(MO.replace(/0xffffff/g, ''))
+    && /<MissionOrbit /.test(MP) && /'EEO', 'DSO', 'SUB'/.test(MP) && /hasOrb = !closed/.test(MP)
+    && [en, tr].every((x) => x.gvo && x.gvo.t && x.gvo.hint && x.gvo.loading && x.gvo.error && x.gvo.noteMol && x.gvo.noteCirc && x.gvo.noteNom && x.gvo.note(false) !== x.gvo.note(true) && /500/.test(x.gvo.alt('500', '900', '51.6', 'X'))));
+}
+
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 // 5i) fırlatma üsleri (data/sites.json, GCAT) ve konumun yakıt bedeli (lib/launchsite.js)
 const LSD = JSON.parse(rd('../../site/data/sites.json')), LS = await import('../../site/lib/launchsite.js');
