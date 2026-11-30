@@ -4,6 +4,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import Lookup from '@/components/Lookup';
 import NextLaunch from '@/components/NextLaunch';
+import TodayBlock from '@/components/TodayBlock';
 import AsteroidTable from '@/components/AsteroidTable';
 import SatTable from '@/components/SatTable';
 import { SATS, SAT_RETRIEVED, FEATURED_SATS, satById } from '@/lib/satellites';
@@ -13,6 +14,7 @@ import { getUpcoming, nextLaunch } from '@/lib/launches';
 import { ArrowRight, ArrowOut } from '@/components/Icon';
 import { LS19_URL, REPO_URL } from '@/lib/config';
 import { pageMeta } from '@/lib/seo';
+import { homeIndex } from '@/lib/bugun-dizin';
 
 export const revalidate = 1800;
 export async function generateMetadata({ params }) {
@@ -37,6 +39,7 @@ export default async function Home({ params }) {
             <NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="nl-h" />
           </aside>
         </section>
+        <TodayBlock lang={lang} index={homeIndex(lang)} title={L.gvt.homeT} all={L.gvt.homeAll} empty={L.gvt.homeEmpty} headingId="today-h" />
         <section className="sec wrap" aria-labelledby="models-h">
           <div className="sec__head">
             <h2 id="models-h" className="sec__title">{L.home.modelsTitle(OBJECTS.length)}</h2>
