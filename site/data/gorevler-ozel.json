@@ -1,5 +1,5 @@
 {
- "_not": "Öne çıkan görevler: kısa açıklama, olaylar (UTC tarih) ve kaynaklar; ajansların ve NASA NSSDCA'nın görev kayıtlarından elle derlendi (2026-11-29). Anahtar: data/gorevler.json görev kimliği. n: gösterilecek ad (GCAT adı farklıysa).",
+ "_not": "Öne çıkan görevler: kısa açıklama, olaylar (UTC tarih) ve kaynaklar; ajansların ve NASA NSSDCA'nın görev kayıtlarından elle derlendi (2026-11-29; 78 görev 2026-11-30 eklendi, birincil kaynaklarla doğrulandı). Anahtar: data/gorevler.json görev kimliği. n: gösterilecek ad (GCAT adı farklıysa).",
  "missions": {
   "1957-alp": {
    "n": {
@@ -1417,6 +1417,2474 @@
    ],
    "src": [
     "https://www.nasa.gov/mission/artemis-ii/"
+   ]
+  },
+  "1958-bet": {
+   "n": {
+    "en": "Vanguard 1",
+    "tr": "Vanguard 1"
+   },
+   "s": {
+    "en": "The second satellite the United States placed in orbit and the first to use solar cells. Tracking of its orbit helped show that Earth is slightly pear-shaped, and it remains the oldest human-made object still in orbit.",
+    "tr": "ABD'nin yörüngeye bıraktığı ikinci uydu ve Güneş pillerini kullanan ilk uydudur. Yörünge izlemeleri Dünya'nın hafifçe armut biçiminde olduğunu göstermeye yardımcı oldu; hâlâ yörüngede bulunan en eski insan yapımı nesnedir."
+   },
+   "e": [
+    [
+     "1958-03-17",
+     "Launched from Cape Canaveral on a Vanguard rocket",
+     "Cape Canaveral'dan Vanguard roketiyle fırlatıldı"
+    ],
+    [
+     "1958-03-17",
+     "First satellite to carry solar cells; its solar-powered transmitter kept sending signals until May 1964",
+     "Güneş pili taşıyan ilk uydu oldu; Güneş enerjisiyle çalışan vericisi Mayıs 1964'e kadar sinyal göndermeyi sürdürdü"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1958-002B"
+   ]
+  },
+  "1959-mu": {
+   "n": {
+    "en": "Luna 1",
+    "tr": "Luna 1"
+   },
+   "s": {
+    "en": "The first spacecraft to reach the vicinity of the Moon and the first artificial object to enter heliocentric orbit. It also made direct measurements that helped establish the existence of the solar wind.",
+    "tr": "Ay'ın yakın çevresine ulaşan ilk uzay aracı ve Güneş çevresindeki yörüngeye giren ilk insan yapımı nesnedir. Ayrıca Güneş rüzgârının varlığını ortaya koymaya yardımcı olan doğrudan ölçümler yaptı."
+   },
+   "e": [
+    [
+     "1959-01-02",
+     "Launched from Baikonur on a Vostok-L rocket",
+     "Baykonur'dan Vostok-L roketiyle fırlatıldı"
+    ],
+    [
+     "1959-01-04",
+     "Passed about 6,000 km from the Moon and went into orbit around the Sun",
+     "Ay'ın yaklaşık 6.000 km yakınından geçti ve Güneş çevresinde yörüngeye girdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1959-012A"
+   ]
+  },
+  "mercury-redstone-3": {
+   "n": {
+    "en": "Freedom 7 (Mercury-Redstone 3)",
+    "tr": "Freedom 7 (Mercury-Redstone 3)"
+   },
+   "s": {
+    "en": "Carried Alan Shepard on the first crewed United States spaceflight, a suborbital mission lasting 15 minutes 22 seconds. Shepard was the second person and the first American to fly in space.",
+    "tr": "Alan Shepard'ı ABD'nin ilk insanlı uzay uçuşuna taşıdı; yörüngealtı görev 15 dakika 22 saniye sürdü. Shepard uzaya uçan ikinci insan ve ilk Amerikalı oldu."
+   },
+   "e": [
+    [
+     "1961-05-05",
+     "Launched from Cape Canaveral aboard a Mercury-Redstone rocket",
+     "Cape Canaveral'dan Mercury-Redstone roketiyle fırlatıldı"
+    ],
+    [
+     "1961-05-05",
+     "Shepard reached an altitude of about 186 km and experienced roughly five minutes of weightlessness",
+     "Shepard yaklaşık 186 km yüksekliğe ulaştı ve yaklaşık beş dakika ağırlıksızlık yaşadı"
+    ],
+    [
+     "1961-05-05",
+     "Freedom 7 splashed down in the Atlantic Ocean after 15 minutes 22 seconds; Shepard was flown by helicopter to USS Lake Champlain",
+     "Freedom 7, 15 dakika 22 saniye sonra Atlas Okyanusu'na indi; Shepard helikopterle USS Lake Champlain gemisine taşındı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=MERCR3"
+   ]
+  },
+  "1961-tau": {
+   "s": {
+    "en": "Gherman Titov's Vostok 2 mission was the second human orbital spaceflight and the first to last more than a day. At 25, Titov became the youngest person to fly in space, a record that still stands.",
+    "tr": "Gherman Titov'un Vostok 2 görevi, ikinci insanlı yörünge uçuşu ve bir günden uzun süren ilk uzay uçuşuydu. 25 yaşındaki Titov, uzaya uçan en genç insan oldu ve bu rekor hâlâ ona aittir."
+   },
+   "e": [
+    [
+     "1961-08-06",
+     "Launched from Baikonur with Gherman Titov aboard",
+     "Gherman Titov ile Baykonur'dan fırlatıldı"
+    ],
+    [
+     "1961-08-06",
+     "Titov flew 17 orbits and became the first person to sleep in space and to report space sickness",
+     "Titov 17 tur attı; uzayda uyuyan ve uzay tutmasını bildiren ilk kişi oldu"
+    ],
+    [
+     "1961-08-07",
+     "Vostok 2 returned to Earth after a flight of 25 hours 18 minutes",
+     "Vostok 2, 25 saat 18 dakikalık uçuşun ardından Dünya'ya döndü"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1961-019A"
+   ]
+  },
+  "1962-a-rho": {
+   "s": {
+    "en": "The first successful interplanetary probe, Mariner 2 flew past Venus and returned scientific data from another planet. Its measurements showed that Venus has a very hot surface and no detectable global magnetic field.",
+    "tr": "İlk başarılı gezegenler arası sonda olan Mariner 2, Venüs'ün yakınından geçerek başka bir gezegenden bilimsel veriler gönderdi. Ölçümleri Venüs'ün çok sıcak bir yüzeye sahip olduğunu ve algılanabilir küresel bir manyetik alanının bulunmadığını gösterdi."
+   },
+   "e": [
+    [
+     "1962-08-27",
+     "Launched from Cape Canaveral on an Atlas-Agena B rocket",
+     "Cape Canaveral'dan Atlas-Agena B roketiyle fırlatıldı"
+    ],
+    [
+     "1962-12-14",
+     "Passed within about 34,800 km of Venus and returned measurements of the planet",
+     "Venüs'ün yaklaşık 34.800 km yakınından geçti ve gezegene ilişkin ölçümler gönderdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1962-041A"
+   ]
+  },
+  "1964-041": {
+   "s": {
+    "en": "Ranger 7 was the first United States spacecraft to return close-up images of the lunar surface. The thousands of photographs it transmitted before impact revealed details far smaller than could be seen from Earth and helped prepare for later lunar missions.",
+    "tr": "Ranger 7, Ay yüzeyinin yakın plan görüntülerini gönderen ilk ABD uzay aracıydı. Çarpmadan önce ilettiği binlerce fotoğraf, Dünya'dan görülebileceklerden çok daha küçük ayrıntıları ortaya koydu ve sonraki Ay görevlerinin hazırlanmasına yardımcı oldu."
+   },
+   "e": [
+    [
+     "1964-07-28",
+     "Launched from Cape Canaveral on an Atlas-Agena B rocket",
+     "Cape Canaveral'dan Atlas-Agena B roketiyle fırlatıldı"
+    ],
+    [
+     "1964-07-31",
+     "Sent back 4,308 photographs during its final minutes before impacting the Moon",
+     "Ay'a çarpmadan önceki son dakikalarda 4.308 fotoğraf gönderdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1964-041A"
+   ]
+  },
+  "1965-043": {
+   "s": {
+    "en": "The second crewed Gemini flight carried James McDivitt and Ed White on a four-day Earth-orbital mission. White made the first American spacewalk, demonstrating that an astronaut could work outside a spacecraft.",
+    "tr": "İkinci mürettebatlı Gemini uçuşu, James McDivitt ve Ed White'ı dört günlük bir Dünya yörünge görevine taşıdı. White, ilk Amerikan uzay yürüyüşünü gerçekleştirerek bir astronotun uzay aracının dışında çalışabileceğini gösterdi."
+   },
+   "e": [
+    [
+     "1965-06-03",
+     "Launched from Cape Canaveral on a Titan II GLV",
+     "Cape Canaveral'dan Titan II GLV ile fırlatıldı"
+    ],
+    [
+     "1965-06-03",
+     "Ed White made the first American spacewalk, lasting about 23 minutes",
+     "Ed White, yaklaşık 23 dakika süren ilk Amerikan uzay yürüyüşünü yaptı"
+    ],
+    [
+     "1965-06-07",
+     "The capsule splashed down in the Atlantic Ocean",
+     "Kapsül Atlas Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1965-043A"
+   ]
+  },
+  "1965-100": {
+   "s": {
+    "en": "Frank Borman and Jim Lovell spent nearly 14 days aboard Gemini VII, setting a crewed spaceflight endurance record at the time. The spacecraft also served as the rendezvous target for Gemini VI-A, and the two crews flew in close formation without docking.",
+    "tr": "Frank Borman ve Jim Lovell, Gemini VII'de yaklaşık 14 gün geçirerek o dönem için mürettebatlı uzay uçuşu dayanıklılık rekoru kırdı. Uzay aracı ayrıca Gemini VI-A için buluşma hedefi oldu; iki mürettebat kenetlenmeden yakın formasyonda uçtu."
+   },
+   "e": [
+    [
+     "1965-12-04",
+     "Launched from Cape Canaveral on a Titan II GLV",
+     "Cape Canaveral'dan Titan II GLV ile fırlatıldı"
+    ],
+    [
+     "1965-12-15",
+     "Gemini VII and Gemini VI-A completed a rendezvous in orbit, holding station a short distance apart",
+     "Gemini VII ve Gemini VI-A yörüngede buluşmayı tamamladı ve birbirine çok yakın uçtu"
+    ],
+    [
+     "1965-12-18",
+     "The capsule splashed down in the Atlantic Ocean after nearly 14 days",
+     "Kapsül yaklaşık 14 günün ardından Atlas Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1965-100A"
+   ]
+  },
+  "1966-020": {
+   "s": {
+    "en": "Neil Armstrong and David Scott accomplished the first docking of two spacecraft in orbit, joining Gemini VIII with an uncrewed Agena target vehicle. A stuck thruster then sent the spacecraft into a dangerous spin; Armstrong regained control and the crew made an emergency return.",
+    "tr": "Neil Armstrong ve David Scott, Gemini VIII'i mürettebatsız bir Agena hedef aracıyla birleştirerek iki uzay aracının yörüngedeki ilk kenetlenmesini gerçekleştirdi. Ardından sıkışan bir itici uzay aracını tehlikeli bir dönüşe soktu; Armstrong kontrolü yeniden sağladı ve mürettebat acil dönüş yaptı."
+   },
+   "e": [
+    [
+     "1966-03-16",
+     "Launched from Cape Canaveral on a Titan II GLV",
+     "Cape Canaveral'dan Titan II GLV ile fırlatıldı"
+    ],
+    [
+     "1966-03-16",
+     "Gemini VIII docked with the Agena target vehicle, the first docking of two spacecraft in orbit",
+     "Gemini VIII, Agena hedef aracıyla kenetlendi; bu, yörüngedeki ilk kenetlenmeydi"
+    ],
+    [
+     "1966-03-16",
+     "A stuck thruster caused a violent spin; the crew undocked and Armstrong regained control with the reentry thrusters",
+     "Sıkışan bir itici şiddetli bir dönüşe yol açtı; mürettebat kenetlenmeyi bırakıp Armstrong yeniden giriş iticileriyle kontrolü sağladı"
+    ],
+    [
+     "1966-03-17",
+     "The capsule made an emergency splashdown in the western Pacific Ocean",
+     "Kapsül batı Pasifik Okyanusu'na acil iniş yaptı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-020A"
+   ]
+  },
+  "1966-027": {
+   "n": {
+    "en": "Luna 10",
+    "tr": "Luna 10"
+   },
+   "s": {
+    "en": "The Soviet Luna 10 became the first spacecraft to enter orbit around the Moon. Its instruments studied the lunar environment and provided measurements relevant to the Moon's gravity field and radiation conditions.",
+    "tr": "Sovyet Luna 10, Ay çevresinde yörüngeye giren ilk uzay aracı oldu. Araçtaki aygıtlar Ay çevresini inceledi ve Ay'ın kütleçekim alanı ile radyasyon koşullarına ilişkin ölçümler sağladı."
+   },
+   "e": [
+    [
+     "1966-03-31",
+     "Launched from Baikonur on a Molniya 8K78M rocket",
+     "Baykonur'dan Molniya 8K78M roketiyle fırlatıldı"
+    ],
+    [
+     "1966-04-03",
+     "Luna 10 entered lunar orbit, the first spacecraft to do so",
+     "Luna 10 Ay yörüngesine girdi; bunu yapan ilk uzay aracı oldu"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-027A"
+   ]
+  },
+  "1966-045": {
+   "s": {
+    "en": "Surveyor 1 made the first American soft landing on the Moon, touching down in Oceanus Procellarum. It transmitted television images and surface measurements that helped characterize the lunar soil and supported planning for later landings.",
+    "tr": "Surveyor 1, Oceanus Procellarum'a inerek Ay'a ilk Amerikan yumuşak inişini gerçekleştirdi. Gönderdiği televizyon görüntüleri ve yüzey ölçümleri Ay toprağının özelliklerinin anlaşılmasına ve sonraki inişlerin planlanmasına katkı sağladı."
+   },
+   "e": [
+    [
+     "1966-05-30",
+     "Launched from Cape Canaveral on an Atlas-Centaur rocket",
+     "Cape Canaveral'dan Atlas-Centaur roketiyle fırlatıldı"
+    ],
+    [
+     "1966-06-02",
+     "Surveyor 1 soft-landed in Oceanus Procellarum and began sending television images",
+     "Surveyor 1, Oceanus Procellarum'a yumuşak iniş yaptı ve televizyon görüntüleri göndermeye başladı"
+    ],
+    [
+     "1966-07-13",
+     "After 11,240 pictures the mission was ended when battery voltage dropped; engineering contact continued until January 1967",
+     "11.240 fotoğrafın ardından pil gerilimi düşünce görev sona erdirildi; mühendislik amaçlı iletişim Ocak 1967'ye kadar sürdü"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-045A"
+   ]
+  },
+  "1966-073": {
+   "s": {
+    "en": "Lunar Orbiter 1 was the first American spacecraft to orbit the Moon and the first of five missions used to map potential Apollo landing sites. It photographed large areas of the lunar surface and returned the first image of Earth taken from lunar orbit.",
+    "tr": "Lunar Orbiter 1, Ay çevresinde yörüngeye giren ilk Amerikan uzay aracı ve olası Apollo iniş bölgelerini haritalamak için kullanılan beş görevin ilkiydi. Ay yüzeyinin geniş alanlarını fotoğrafladı ve Ay yörüngesinden çekilen ilk Dünya görüntüsünü gönderdi."
+   },
+   "e": [
+    [
+     "1966-08-10",
+     "Launched from Cape Canaveral on an Atlas SLV-3 Agena D rocket",
+     "Cape Canaveral'dan Atlas SLV-3 Agena D roketiyle fırlatıldı"
+    ],
+    [
+     "1966-08-14",
+     "Lunar Orbiter 1 entered orbit around the Moon",
+     "Lunar Orbiter 1 Ay çevresinde yörüngeye girdi"
+    ],
+    [
+     "1966-08-23",
+     "The spacecraft photographed Earth from lunar orbit",
+     "Uzay aracı Dünya'yı Ay yörüngesinden fotoğrafladı"
+    ],
+    [
+     "1966-10-29",
+     "Controllers deliberately crashed the spacecraft into the Moon",
+     "Yer kontrolü uzay aracını bilerek Ay'a çarptırdı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-073A"
+   ]
+  },
+  "1967-058": {
+   "n": {
+    "en": "Venera 4",
+    "tr": "Venera 4"
+   },
+   "s": {
+    "en": "Venera 4 was the first spacecraft to successfully enter the atmosphere of another planet and transmit direct measurements back to Earth. Its descent capsule measured conditions in the Venusian atmosphere during its descent on 18 October 1967.",
+    "tr": "Venera 4, başka bir gezegenin atmosferine başarıyla girerek Dünya'ya doğrudan ölçümler gönderen ilk uzay aracı oldu. İniş kapsülü, 18 Ekim 1967'deki alçalışı sırasında Venüs atmosferindeki koşulları ölçtü."
+   },
+   "e": [
+    [
+     "1967-06-12",
+     "Launched from Baikonur on a Molniya 8K78M rocket",
+     "Baykonur'dan Molniya 8K78M roketiyle fırlatıldı"
+    ],
+    [
+     "1967-10-18",
+     "The descent capsule entered the atmosphere of Venus and returned measurements",
+     "İniş kapsülü Venüs atmosferine girdi ve ölçümler gönderdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1967-058A"
+   ]
+  },
+  "1967-037": {
+   "s": {
+    "en": "Soyuz 1 was the first crewed flight of the Soviet Soyuz spacecraft, carrying cosmonaut Vladimir Komarov. A series of technical problems ended with a parachute failure during landing; Komarov was killed, becoming the first person to die during a spaceflight.",
+    "tr": "Soyuz 1, kozmonot Vladimir Komarov'u taşıyan Sovyet Soyuz uzay aracının ilk insanlı uçuşuydu. Bir dizi teknik sorun, iniş sırasında paraşüt arızasıyla sonuçlandı; Komarov yaşamını yitirdi ve uzay uçuşu sırasında ölen ilk insan oldu."
+   },
+   "e": [
+    [
+     "1967-04-23",
+     "Launched from Baikonur with Vladimir Komarov aboard",
+     "Vladimir Komarov ile Baykonur'dan fırlatıldı"
+    ],
+    [
+     "1967-04-23",
+     "One solar panel failed to deploy, causing power and attitude-control problems",
+     "Güneş panellerinden biri açılmadı; bu durum güç ve yönelim denetimi sorunlarına yol açtı"
+    ],
+    [
+     "1967-04-24",
+     "Komarov died when the parachute system failed during landing",
+     "Komarov, iniş sırasında paraşüt sisteminin arızalanması sonucu yaşamını yitirdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1967-037A"
+   ]
+  },
+  "1968-089": {
+   "s": {
+    "en": "Apollo 7 was the first crewed flight of NASA's Apollo program, testing the Apollo command and service module in Earth orbit. The 11-day mission demonstrated the redesigned spacecraft after the Apollo 1 fire and restored momentum toward the Moon landings.",
+    "tr": "Apollo 7, NASA'nın Apollo programının ilk insanlı uçuşuydu ve Apollo komuta ve servis modülünü Dünya yörüngesinde test etti. 11 günlük görev, Apollo 1 yangınından sonra yeniden tasarlanan uzay aracını doğrulayarak Ay inişlerine giden süreci yeniden hızlandırdı."
+   },
+   "e": [
+    [
+     "1968-10-11",
+     "Launched from Cape Canaveral on a Saturn IB with Schirra, Eisele and Cunningham",
+     "Schirra, Eisele ve Cunningham ile Cape Canaveral'dan Saturn IB roketiyle fırlatıldı"
+    ],
+    [
+     "1968-10-14",
+     "The crew made the first live television broadcast from a US crewed spacecraft",
+     "Mürettebat, bir ABD insanlı uzay aracından yapılan ilk canlı televizyon yayınını gerçekleştirdi"
+    ],
+    [
+     "1968-10-22",
+     "Splashed down in the Atlantic Ocean after nearly 11 days in orbit",
+     "Yörüngede yaklaşık 11 gün geçirdikten sonra Atlas Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1968-089A"
+   ]
+  },
+  "1969-018": {
+   "s": {
+    "en": "Apollo 9 conducted the first crewed flight of the Apollo lunar module and tested it in Earth orbit with the command and service module. Its docking, independent flight and spacewalk activities qualified essential procedures for the lunar landing missions.",
+    "tr": "Apollo 9, Apollo Ay modülü'nün ilk insanlı uçuşunu gerçekleştirdi ve onu Dünya yörüngesinde komuta ve servis modülüyle birlikte test etti. Kenetlenme, bağımsız uçuş ve uzay yürüyüşü çalışmaları, Ay'a iniş görevleri için gerekli yöntemleri doğruladı."
+   },
+   "e": [
+    [
+     "1969-03-03",
+     "Launched from Kennedy Space Center with McDivitt, Scott and Schweickart",
+     "McDivitt, Scott ve Schweickart ile Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1969-03-06",
+     "Schweickart conducted a spacewalk to test the lunar surface spacesuit and life-support backpack",
+     "Schweickart, Ay yüzeyi uzay giysisini ve yaşam destek sırt ünitesini test etmek için uzay yürüyüşü yaptı"
+    ],
+    [
+     "1969-03-07",
+     "The lunar module flew separately from the command and service module before rendezvous and docking",
+     "Ay modülü, randevu ve kenetlenmeden önce komuta ve servis modülünden ayrı uçtu"
+    ],
+    [
+     "1969-03-13",
+     "The crew splashed down in the Atlantic Ocean",
+     "Mürettebat Atlas Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-018A"
+   ]
+  },
+  "1969-043": {
+   "s": {
+    "en": "Apollo 10 was the final full rehearsal for the first crewed lunar landing, sending the lunar module into orbit around the Moon while the command and service module remained in lunar orbit. Stafford, Young and Cernan validated navigation, rendezvous and lunar-module operations without attempting a landing.",
+    "tr": "Apollo 10, ilk insanlı Ay inişinin son tam provasıydı; komuta ve servis modülü Ay yörüngesinde kalırken Ay modülü'nü Ay çevresindeki yörüngeye gönderdi. Stafford, Young ve Cernan inişe kalkışmadan seyrüsefer, randevu ve Ay modülü işlemlerini doğruladı."
+   },
+   "e": [
+    [
+     "1969-05-18",
+     "Launched from Kennedy Space Center with Stafford, Young and Cernan",
+     "Stafford, Young ve Cernan ile Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1969-05-22",
+     "Stafford and Cernan flew the lunar module down to about 15 km above the Moon, then returned to the command and service module",
+     "Stafford ve Cernan, Ay modülüyle Ay yüzeyinin yaklaşık 15 km üzerine kadar alçaldı ve ardından komuta ve servis modülüne döndü"
+    ],
+    [
+     "1969-05-26",
+     "The crew splashed down in the Pacific Ocean",
+     "Mürettebat Pasifik Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-043A"
+   ]
+  },
+  "1969-099": {
+   "s": {
+    "en": "Apollo 12 achieved the second crewed landing on the Moon, with Pete Conrad and Alan Bean exploring the Ocean of Storms. Their precise landing near Surveyor 3 enabled the astronauts to visit the robotic probe and return parts of it to Earth.",
+    "tr": "Apollo 12, Pete Conrad ve Alan Bean'in Fırtınalar Okyanusu'nu incelemesiyle Ay'a ikinci insanlı inişi gerçekleştirdi. Surveyor 3'ün yakınına yapılan hassas iniş, astronotların robotik sondoyu ziyaret etmesini ve bazı parçalarını Dünya'ya getirmesini sağladı."
+   },
+   "e": [
+    [
+     "1969-11-14",
+     "Launched from Kennedy Space Center with Conrad, Gordon and Bean",
+     "Conrad, Gordon ve Bean ile Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1969-11-19",
+     "Conrad and Bean landed the lunar module Intrepid in the Ocean of Storms",
+     "Conrad ve Bean, Intrepid Ay modülünü Fırtınalar Okyanusu'na indirdi"
+    ],
+    [
+     "1969-11-20",
+     "On their second moonwalk they visited Surveyor 3 and removed parts of it; the lunar module then lifted off to rejoin Gordon",
+     "İkinci ay yürüyüşlerinde Surveyor 3'ü ziyaret edip parçalarını söktüler; ardından Ay modülü Gordon'la buluşmak için havalandı"
+    ],
+    [
+     "1969-11-24",
+     "The crew splashed down in the Pacific Ocean",
+     "Mürettebat Pasifik Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-099A"
+   ]
+  },
+  "1971-008": {
+   "n": {
+    "en": "Apollo 14",
+    "tr": "Apollo 14"
+   },
+   "s": {
+    "en": "Apollo 14 was the third mission to land humans on the Moon, carrying Alan Shepard, Stuart Roosa and Edgar Mitchell to the Fra Mauro region. Shepard and Mitchell conducted two moonwalks and deployed scientific instruments while Roosa orbited in the command module.",
+    "tr": "Apollo 14, insanları Ay'a indiren üçüncü görevdi; Alan Shepard, Stuart Roosa ve Edgar Mitchell'i Fra Mauro bölgesine taşıdı. Roosa komuta modülünde yörüngede kalırken Shepard ve Mitchell iki ay yürüyüşü yaptı ve bilimsel aygıtlar kurdu."
+   },
+   "e": [
+    [
+     "1971-01-31",
+     "Launched from Kennedy Space Center aboard a Saturn V",
+     "Saturn V ile Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1971-02-05",
+     "Shepard and Mitchell landed the lunar module Antares near Fra Mauro crater",
+     "Shepard ve Mitchell, Antares Ay modülünü Fra Mauro kraterinin yakınına indirdi"
+    ],
+    [
+     "1971-02-06",
+     "The crew completed their second moonwalk, and the lunar module lifted off to rejoin Roosa",
+     "Mürettebat ikinci ay yürüyüşünü tamamladı; Ay modülü Roosa'yla buluşmak için havalandı"
+    ],
+    [
+     "1971-02-09",
+     "The command module Kitty Hawk splashed down in the Pacific Ocean",
+     "Kitty Hawk komuta modülü Pasifik Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1971-008A"
+   ]
+  },
+  "1971-063": {
+   "n": {
+    "en": "Apollo 15",
+    "tr": "Apollo 15"
+   },
+   "s": {
+    "en": "Apollo 15 was the first Apollo J mission, emphasizing extended lunar surface science and the first use of the Lunar Roving Vehicle. David Scott and James Irwin explored the Hadley-Apennine area while Alfred Worden made observations from lunar orbit, and the mission released a small subsatellite.",
+    "tr": "Apollo 15, genişletilmiş Ay yüzeyi bilimine odaklanan ve Ay gezi aracının ilk kez kullanıldığı ilk Apollo J göreviydi. Alfred Worden Ay yörüngesinden gözlemler yaparken David Scott ve James Irwin Hadley-Apennine bölgesini araştırdı; görev ayrıca küçük bir alt uydu bıraktı."
+   },
+   "e": [
+    [
+     "1971-07-26",
+     "Launched from Kennedy Space Center aboard a Saturn V",
+     "Saturn V ile Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1971-07-30",
+     "Scott and Irwin landed the lunar module Falcon near Hadley Rille",
+     "Scott ve Irwin, Falcon Ay modülünü Hadley Rille yakınına indirdi"
+    ],
+    [
+     "1971-07-31",
+     "The crew made the first drive with the lunar rover",
+     "Mürettebat Ay gezi aracıyla ilk sürüşü yaptı"
+    ],
+    [
+     "1971-08-04",
+     "The Apollo 15 subsatellite was released into lunar orbit",
+     "Apollo 15 alt uydusu Ay yörüngesine bırakıldı"
+    ],
+    [
+     "1971-08-07",
+     "The command module Endeavour splashed down in the Pacific Ocean",
+     "Endeavour komuta modülü Pasifik Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1971-063A"
+   ]
+  },
+  "1972-031": {
+   "n": {
+    "en": "Apollo 16",
+    "tr": "Apollo 16"
+   },
+   "s": {
+    "en": "Apollo 16 was the penultimate crewed lunar landing and the first to land in the Moon's central highlands. John Young and Charles Duke drove the lunar rover on three moonwalks in the Descartes region while Ken Mattingly stayed in lunar orbit aboard the command module.",
+    "tr": "Apollo 16, sondan bir önceki insanlı Ay inişiydi ve Ay'ın orta yaylalarına inen ilk görevdi. Ken Mattingly komuta modülüyle Ay yörüngesinde kalırken John Young ve Charles Duke, Descartes bölgesindeki üç Ay yürüyüşünde Ay gezi aracını kullandı."
+   },
+   "e": [
+    [
+     "1972-04-16",
+     "Launched from Kennedy Space Center aboard a Saturn V",
+     "Saturn V ile Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1972-04-21",
+     "Young and Duke landed the lunar module Orion in the Descartes highlands",
+     "Young ve Duke, Orion Ay modülünü Descartes yaylalarına indirdi"
+    ],
+    [
+     "1972-04-24",
+     "The lunar module lifted off to rejoin Mattingly in lunar orbit",
+     "Ay modülü, Ay yörüngesindeki Mattingly'yle buluşmak için havalandı"
+    ],
+    [
+     "1972-04-27",
+     "The command module Casper splashed down in the Pacific Ocean",
+     "Casper komuta modülü Pasifik Okyanusu'na indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1972-031A"
+   ]
+  },
+  "1969-004": {
+   "n": {
+    "en": "Soyuz 4",
+    "tr": "Soyuz 4"
+   },
+   "s": {
+    "en": "Soyuz 4, commanded by Vladimir Shatalov, performed the first docking of two crewed Soviet spacecraft when it joined Soyuz 5. Aleksey Yeliseyev and Yevgeny Khrunov then crossed to Soyuz 4 by spacewalk, demonstrating crew transfer before returning with Shatalov.",
+    "tr": "Vladimir Shatalov komutasındaki Soyuz 4, Soyuz 5 ile kenetlenerek mürettebatlı iki Sovyet uzay aracının ilk kenetlenmesini gerçekleştirdi. Ardından Aleksey Yeliseyev ve Yevgeny Khrunov uzay yürüyüşüyle Soyuz 4'e geçerek mürettebat aktarımını gösterdi ve Shatalov'la birlikte döndü."
+   },
+   "e": [
+    [
+     "1969-01-14",
+     "Launched from Baikonur with Vladimir Shatalov aboard",
+     "Vladimir Shatalov ile Baykonur'dan fırlatıldı"
+    ],
+    [
+     "1969-01-16",
+     "Docked with Soyuz 5; Yeliseyev and Khrunov spacewalked across to Soyuz 4",
+     "Soyuz 5 ile kenetlendi; Yeliseyev ve Khrunov uzay yürüyüşüyle Soyuz 4'e geçti"
+    ],
+    [
+     "1969-01-17",
+     "Returned to Earth with Shatalov, Yeliseyev and Khrunov",
+     "Shatalov, Yeliseyev ve Khrunov ile Dünya'ya döndü"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-004A"
+   ]
+  },
+  "1971-053": {
+   "n": {
+    "en": "Soyuz 11",
+    "tr": "Soyuz 11"
+   },
+   "s": {
+    "en": "Soyuz 11 delivered the first crew to a space station, Salyut 1, where the three cosmonauts worked for about three weeks. The mission ended in tragedy when a pressure-equalization valve opened during separation of the descent module and the crew died before landing; they remain the only people to have died in space.",
+    "tr": "Soyuz 11, ilk mürettebatı bir uzay istasyonu olan Salyut 1'e ulaştırdı; üç kozmonot orada yaklaşık üç hafta çalıştı. İniş modülü ayrılırken bir basınç dengeleme vanasının açılması ve mürettebatın inişten önce ölmesiyle görev trajediyle sonuçlandı; onlar uzayda ölen tek insanlar olarak kaldı."
+   },
+   "e": [
+    [
+     "1971-06-06",
+     "Launched from Baikonur carrying Dobrovolsky, Volkov and Patsayev",
+     "Dobrovolsky, Volkov ve Patsayev'i taşıyarak Baykonur'dan fırlatıldı"
+    ],
+    [
+     "1971-06-07",
+     "Docked with Salyut 1",
+     "Salyut 1 ile kenetlendi"
+    ],
+    [
+     "1971-06-29",
+     "Undocked from Salyut 1; the descent module landed in Kazakhstan with all three cosmonauts dead",
+     "Salyut 1'den ayrıldı; iniş modülü üç kozmonotun da ölü olduğu hâlde Kazakistan'a indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1971-053A"
+   ]
+  },
+  "1971-049": {
+   "n": {
+    "en": "Mars 3",
+    "tr": "Mars 3"
+   },
+   "s": {
+    "en": "Mars 3 was a Soviet orbiter and lander mission whose lander made the first soft landing on Mars. The lander stopped transmitting within seconds of touchdown, while the orbiter conducted observations and relayed data from Mars orbit.",
+    "tr": "Mars 3, iniş aracı Mars'a ilk yumuşak inişi gerçekleştiren bir Sovyet yörünge aracı ve iniş aracı göreviydi. İniş aracı yüzeye indikten saniyeler sonra sinyal göndermeyi bıraktı; yörünge aracı ise Mars yörüngesinde gözlemler yaptı ve veri aktardı."
+   },
+   "e": [
+    [
+     "1971-05-28",
+     "Launched from Baikonur on a Proton-K/D rocket",
+     "Baykonur'dan Proton-K/D roketiyle fırlatıldı"
+    ],
+    [
+     "1971-12-02",
+     "The lander made the first soft landing on Mars but fell silent after only about 15 to 20 seconds of transmission",
+     "İniş aracı Mars'a ilk yumuşak inişi yaptı, ancak yalnızca 15-20 saniye sinyal gönderdikten sonra sustu"
+    ],
+    [
+     "1971-12-02",
+     "The orbiter entered Mars orbit and went on to conduct observations",
+     "Yörünge aracı Mars yörüngesine girdi ve gözlemler yapmayı sürdürdü"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1971-049A"
+   ]
+  },
+  "1973-001": {
+   "n": {
+    "en": "Luna 21",
+    "tr": "Luna 21"
+   },
+   "s": {
+    "en": "Luna 21 delivered the Lunokhod 2 rover to the Moon, the second successful Soviet robotic lunar rover mission. Lunokhod 2 explored the Le Monnier crater region in Mare Serenitatis and returned images and scientific measurements from the surface.",
+    "tr": "Luna 21, ikinci başarılı Sovyet robotik Ay aracı görevi olan Lunokhod 2'yi Ay'a ulaştırdı. Lunokhod 2, Serenitatis Denizi'ndeki Le Monnier krateri bölgesini araştırarak yüzeyden görüntüler ve bilimsel ölçümler gönderdi."
+   },
+   "e": [
+    [
+     "1973-01-08",
+     "Launched from Baikonur on a Proton-K/D rocket",
+     "Baykonur'dan Proton-K/D roketiyle fırlatıldı"
+    ],
+    [
+     "1973-01-12",
+     "Entered lunar orbit",
+     "Ay yörüngesine girdi"
+    ],
+    [
+     "1973-01-15",
+     "Landed in the Le Monnier crater region",
+     "Le Monnier krateri bölgesine indi"
+    ],
+    [
+     "1973-01-16",
+     "Lunokhod 2 rolled onto the lunar surface",
+     "Lunokhod 2 Ay yüzeyine indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-001A"
+   ]
+  },
+  "1973-085": {
+   "s": {
+    "en": "Mariner 10 was the first spacecraft to visit Mercury and the first to use the gravity of one planet to reach another. After flying past Venus, it made three encounters with Mercury and returned the first close-up images of the planet's surface.",
+    "tr": "Mariner 10, Merkür'ü ziyaret eden ve bir gezegenin kütleçekimini başka bir gezegene ulaşmak için kullanan ilk uzay aracı oldu. Venüs'ün yakınından geçtikten sonra Merkür ile üç kez karşılaştı ve gezegenin yüzeyinin ilk yakın plan görüntülerini gönderdi."
+   },
+   "e": [
+    [
+     "1973-11-03",
+     "Launched from Cape Canaveral on an Atlas-Centaur rocket",
+     "Cape Canaveral'dan Atlas-Centaur roketiyle fırlatıldı"
+    ],
+    [
+     "1974-02-05",
+     "Flew past Venus and used its gravity to head toward Mercury",
+     "Venüs'ün yakınından geçti ve Merkür'e yönelmek için kütleçekimini kullandı"
+    ],
+    [
+     "1974-03-29",
+     "Made its first flyby of Mercury",
+     "Merkür'ün ilk yakın geçişini gerçekleştirdi"
+    ],
+    [
+     "1974-09-21",
+     "Made its second flyby of Mercury",
+     "Merkür'ün ikinci yakın geçişini gerçekleştirdi"
+    ],
+    [
+     "1975-03-16",
+     "Made its third and final flyby of Mercury",
+     "Merkür'ün üçüncü ve son yakın geçişini gerçekleştirdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-085A"
+   ]
+  },
+  "1973-019": {
+   "s": {
+    "en": "Pioneer 11 followed Pioneer 10 to Jupiter and then became the first spacecraft to fly past Saturn. It returned the first close-up views of Saturn and its rings and the first images of Jupiter's polar regions, then continued out of the planetary system until contact ended in 1995.",
+    "tr": "Pioneer 11, Pioneer 10'un ardından Jüpiter'e ulaştı ve ardından Satürn'ün yakınından geçen ilk uzay aracı oldu. Satürn ile halkalarının ilk yakın görüntülerini ve Jüpiter'in kutup bölgelerinin ilk görüntülerini gönderdi; sonra gezegen sisteminin dışına doğru yol aldı ve 1995'te iletişim sona erdi."
+   },
+   "e": [
+    [
+     "1973-04-06",
+     "Launched from Cape Canaveral on an Atlas-Centaur rocket",
+     "Cape Canaveral'dan Atlas-Centaur roketiyle fırlatıldı"
+    ],
+    [
+     "1974-12-03",
+     "Passed about 43,000 km above Jupiter's cloud tops and used its gravity to swing toward Saturn",
+     "Jüpiter'in bulut tepelerinin yaklaşık 43.000 km üzerinden geçti ve Jüpiter'in çekimiyle Satürn'e doğru yönlendirildi"
+    ],
+    [
+     "1979-09-01",
+     "Flew past Saturn about 21,000 km above its cloud tops, the first spacecraft to do so",
+     "Satürn'ün bulut tepelerinin yaklaşık 21.000 km üzerinden geçti; bunu yapan ilk uzay aracı oldu"
+    ],
+    [
+     "1995-09-30",
+     "Science operations and daily telemetry ended as the power supply could no longer run the instruments",
+     "Güç kaynağı artık cihazları çalıştıramadığı için bilimsel çalışmalar ve günlük telemetri sona erdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-019A",
+    "https://science.nasa.gov/mission/pioneer-11/"
+   ]
+  },
+  "1981-106": {
+   "n": {
+    "en": "Venera 13",
+    "tr": "Venera 13"
+   },
+   "s": {
+    "en": "Venera 13 was a Soviet Venus mission whose lander survived about two hours on the surface, far longer than the roughly half hour it was designed for. It sent back the first colour images from the surface of Venus, analysed a drilled soil sample and recorded sounds on the surface with a microphone.",
+    "tr": "Venera 13, iniş aracının yüzeyde tasarım süresi olan yaklaşık yarım saatin çok ötesinde, yaklaşık iki saat hayatta kaldığı bir Sovyet Venüs göreviydi. Venüs yüzeyinden ilk renkli görüntüleri gönderdi, delinerek alınan bir toprak örneğini çözümledi ve bir mikrofonla yüzeydeki sesleri kaydetti."
+   },
+   "e": [
+    [
+     "1981-10-30",
+     "Launched from Baikonur on a Proton-K/D-1 rocket",
+     "Baykonur'dan Proton-K/D-1 roketiyle fırlatıldı"
+    ],
+    [
+     "1982-03-01",
+     "The lander touched down on Venus and operated for about 127 minutes, returning colour images, soil analysis and sound recordings",
+     "İniş aracı Venüs'e indi ve yaklaşık 127 dakika çalışarak renkli görüntüler, toprak çözümlemesi ve ses kayıtları gönderdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1981-106A"
+   ]
+  },
+  "1985-056": {
+   "s": {
+    "en": "Giotto was ESA's first deep-space mission and returned the first close-up images of the nucleus of a comet, passing Halley's Comet at a distance of 596 km in March 1986. Although dust impacts damaged it, it was later redirected and flew past comet 26P/Grigg-Skjellerup in 1992.",
+    "tr": "Giotto, ESA'nın ilk derin uzay göreviydi ve Mart 1986'da Halley Kuyruklu Yıldızı'nın 596 km yakınından geçerek bir kuyruklu yıldız çekirdeğinin ilk yakın görüntülerini gönderdi. Toz çarpmaları aracı hasara uğrattı, ancak daha sonra yönlendirilerek 1992'de 26P/Grigg-Skjellerup kuyruklu yıldızının yanından geçti."
+   },
+   "e": [
+    [
+     "1985-07-02",
+     "Launched from Kourou on an Ariane 1 rocket",
+     "Kourou'dan Ariane 1 roketiyle fırlatıldı"
+    ],
+    [
+     "1986-03-14",
+     "Flew within 596 km of the nucleus of Halley's Comet and returned the first close-up images of a comet nucleus",
+     "Halley Kuyruklu Yıldızı'nın çekirdeğinin 596 km yakınından geçti ve bir kuyruklu yıldız çekirdeğinin ilk yakın görüntülerini gönderdi"
+    ],
+    [
+     "1992-07-10",
+     "Flew past comet 26P/Grigg-Skjellerup in its extended mission",
+     "Uzatılmış görevinde 26P/Grigg-Skjellerup kuyruklu yıldızının yanından geçti"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Science_Exploration/Space_Science/Giotto_overview",
+    "https://science.nasa.gov/mission/giotto/"
+   ]
+  },
+  "1984-125": {
+   "n": {
+    "en": "Vega 1",
+    "tr": "Vega 1"
+   },
+   "s": {
+    "en": "Vega 1 was a Soviet mission that first dropped a lander and a balloon probe at Venus and then used Venus's gravity to continue to Halley's Comet. It imaged the comet's nucleus from several thousand kilometres away in March 1986, helping to guide ESA's Giotto to its closer encounter.",
+    "tr": "Vega 1, önce Venüs'e bir iniş aracı ile bir balon sonda bırakan, ardından Venüs'ün çekimini kullanarak Halley Kuyruklu Yıldızı'na yönelen bir Sovyet göreviydi. Mart 1986'da kuyruklu yıldızın çekirdeğini birkaç bin kilometre uzaklıktan görüntüledi; bu veriler ESA'nın Giotto aracının daha yakın karşılaşmasının hedeflenmesine yardımcı oldu."
+   },
+   "e": [
+    [
+     "1984-12-15",
+     "Launched from Baikonur on a Proton-K/D-1 rocket",
+     "Baykonur'dan Proton-K/D-1 roketiyle fırlatıldı"
+    ],
+    [
+     "1985-06-11",
+     "The descent module reached Venus and released a balloon probe and a lander; the lander's soil drill was triggered too early and took no surface sample",
+     "İniş modülü Venüs'e ulaştı ve bir balon sonda ile bir iniş aracı bıraktı; iniş aracının toprak matkabı erken tetiklendiği için yüzeyden örnek alınamadı"
+    ],
+    [
+     "1986-03-06",
+     "Flew past Halley's Comet at about 8,900 km and imaged its nucleus",
+     "Halley Kuyruklu Yıldızı'nın yaklaşık 8.900 km yakınından geçti ve çekirdeğini görüntüledi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1984-125A"
+   ]
+  },
+  "1989-033": {
+   "n": {
+    "en": "Magellan (STS-30)",
+    "tr": "Magellan (STS-30)"
+   },
+   "s": {
+    "en": "On STS-30 the crew of the Space Shuttle Atlantis released Magellan, the first interplanetary probe launched from a Space Shuttle, and an upper stage then sent it to Venus. After arriving in August 1990, Magellan mapped about 98 percent of the planet's surface with radar through its thick clouds.",
+    "tr": "STS-30 görevinde Uzay Mekiği Atlantis'in mürettebatı, bir Uzay Mekiği'nden fırlatılan ilk gezegenler arası sonda olan Magellan'ı yörüngeye bıraktı; bir üst kademe de sondayı Venüs'e gönderdi. Ağustos 1990'da Venüs'e ulaşan Magellan, yoğun bulutların ardındaki yüzeyin yaklaşık yüzde 98'ini radarla haritaladı."
+   },
+   "e": [
+    [
+     "1989-05-04",
+     "Space Shuttle Atlantis launched from Kennedy Space Center on STS-30",
+     "Uzay Mekiği Atlantis, STS-30 görevi için Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1989-05-05",
+     "Magellan was released from the payload bay and its upper stage sent it toward Venus",
+     "Magellan yük bölmesinden bırakıldı ve üst kademesi onu Venüs'e doğru gönderdi"
+    ],
+    [
+     "1990-08-10",
+     "Magellan entered orbit around Venus",
+     "Magellan Venüs çevresinde yörüngeye girdi"
+    ],
+    [
+     "1994-10-13",
+     "Magellan was sent into Venus's atmosphere to gather data and contact was lost, ending the mission",
+     "Magellan veri toplamak için Venüs atmosferine yönlendirildi ve iletişim kesilerek görev sona erdi"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/magellan/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1989-033A"
+   ]
+  },
+  "1990-090": {
+   "n": {
+    "en": "Ulysses (STS-41)",
+    "tr": "Ulysses (STS-41)"
+   },
+   "s": {
+    "en": "On STS-41 the crew of Space Shuttle Discovery released the joint ESA-NASA Ulysses probe, which was sent on its way by two upper stages. Jupiter's gravity bent its path out of the plane of the planets, making Ulysses the first mission to survey space above and below the Sun's poles.",
+    "tr": "STS-41 görevinde Uzay Mekiği Discovery'nin mürettebatı, ESA ile NASA'nın ortak Ulysses sondasını bıraktı; iki üst kademe sondayı yoluna gönderdi. Jüpiter'in çekimi sondanın yolunu gezegenlerin düzleminden çıkardı ve Ulysses, Güneş'in kutuplarının üstündeki ve altındaki uzayı inceleyen ilk görev oldu."
+   },
+   "e": [
+    [
+     "1990-10-06",
+     "Space Shuttle Discovery launched from Kennedy Space Center and Ulysses was released from the payload bay",
+     "Uzay Mekiği Discovery, Kennedy Uzay Merkezi'nden fırlatıldı ve Ulysses yük bölmesinden bırakıldı"
+    ],
+    [
+     "1992-02-08",
+     "Ulysses flew past Jupiter, whose gravity sent it into an orbit over the Sun's poles",
+     "Ulysses Jüpiter'in yanından geçti; gezegenin çekimi onu Güneş'in kutupları üzerinden geçen bir yörüngeye soktu"
+    ],
+    [
+     "1994-06-26",
+     "Ulysses began its first survey of the Sun's south polar regions",
+     "Ulysses, Güneş'in güney kutup bölgelerine ilişkin ilk taramasına başladı"
+    ],
+    [
+     "2009-06-30",
+     "Contact with the spacecraft ended, closing the mission",
+     "Uzay aracıyla iletişim sona erdi ve görev tamamlandı"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/ulysses/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1990-090A"
+   ]
+  },
+  "1989-089": {
+   "n": {
+    "en": "COBE",
+    "tr": "COBE"
+   },
+   "s": {
+    "en": "The Cosmic Background Explorer measured the cosmic microwave background across the whole sky. It showed that the radiation has an almost perfect blackbody spectrum and found tiny temperature variations that mark the seeds of cosmic structure, work that earned John Mather and George Smoot the 2006 Nobel Prize in Physics.",
+    "tr": "Kozmik Arka Plan Kaşifi (COBE), kozmik mikrodalga arka plan ışınımını gökyüzünün tamamında ölçtü. Işınımın neredeyse kusursuz bir siyah cisim tayfına sahip olduğunu gösterdi ve kozmik yapıların tohumlarına işaret eden küçük sıcaklık değişimlerini buldu; bu çalışma John Mather ile George Smoot'a 2006 Nobel Fizik Ödülü'nü kazandırdı."
+   },
+   "e": [
+    [
+     "1989-11-18",
+     "Launched on a Delta rocket from Vandenberg",
+     "Vandenberg'den bir Delta roketiyle fırlatıldı"
+    ],
+    [
+     "1992-04-23",
+     "The team announced that the DMR instrument had detected tiny temperature variations in the background radiation",
+     "Ekip, DMR cihazının arka plan ışınımındaki küçük sıcaklık değişimlerini saptadığını duyurdu"
+    ],
+    [
+     "1993-12-23",
+     "Instrument operations were terminated after more than four years in orbit",
+     "Dört yılı aşkın yörünge çalışmasının ardından cihazların işletimi sona erdi"
+    ],
+    [
+     "2006-10-03",
+     "Mather and Smoot were awarded the Nobel Prize in Physics for the COBE results",
+     "Mather ve Smoot, COBE sonuçları nedeniyle Nobel Fizik Ödülü'ne layık görüldü"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1989-089A",
+    "https://www.nobelprize.org/prizes/physics/2006/press-release/"
+   ]
+  },
+  "1991-027": {
+   "n": {
+    "en": "Compton Gamma Ray Observatory (STS-37)",
+    "tr": "Compton Gama Işını Gözlemevi (STS-37)"
+   },
+   "s": {
+    "en": "On STS-37 the crew of Space Shuttle Atlantis released the Compton Gamma Ray Observatory, one of NASA's four Great Observatories. When its high-gain antenna stuck, two astronauts freed it by hand on an unplanned spacewalk.",
+    "tr": "STS-37 görevinde Uzay Mekiği Atlantis'in mürettebatı, NASA'nın dört Büyük Gözlemevi'nden biri olan Compton Gama Işını Gözlemevi'ni yörüngeye bıraktı. Yüksek kazançlı anten açılmayınca iki astronot, planlanmamış bir uzay yürüyüşüyle anteni elle serbest bıraktı."
+   },
+   "e": [
+    [
+     "1991-04-05",
+     "Space Shuttle Atlantis launched from Kennedy Space Center on STS-37",
+     "Uzay Mekiği Atlantis, STS-37 görevi için Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1991-04-07",
+     "Jerry Ross and Jay Apt freed the stuck antenna on an unplanned spacewalk and the observatory was released",
+     "Jerry Ross ve Jay Apt planlanmamış bir uzay yürüyüşüyle sıkışan anteni serbest bıraktı ve gözlemevi yörüngeye bırakıldı"
+    ],
+    [
+     "1991-04-11",
+     "Atlantis landed at Edwards Air Force Base",
+     "Atlantis, Edwards Hava Kuvvetleri Üssü'ne indi"
+    ],
+    [
+     "2000-06-04",
+     "The observatory was decommissioned and brought down in a controlled re-entry",
+     "Gözlemevi hizmetten çıkarıldı ve kontrollü olarak atmosfere girdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1991-027B",
+    "https://science.nasa.gov/mission/cgro/"
+   ]
+  },
+  "1995-065": {
+   "n": {
+    "en": "SOHO",
+    "tr": "SOHO"
+   },
+   "s": {
+    "en": "The Solar and Heliospheric Observatory, a joint ESA-NASA mission, has studied the Sun from its core to the corona and the solar wind since 1996 from a halo orbit around the Sun-Earth L1 point. It survived a loss of contact in 1998 and has discovered more than 5,000 comets, and was still operating in the mid-2020s.",
+    "tr": "ESA ile NASA'nın ortak görevi olan Güneş ve Heliosfer Gözlemevi (SOHO), 1996'dan beri Güneş-Dünya L1 noktası çevresindeki halo yörüngesinden Güneş'i çekirdeğinden koronasına ve güneş rüzgârına kadar inceledi. 1998'deki iletişim kaybını atlattı ve 5.000'den fazla kuyruklu yıldız keşfetti ve 2020'lerin ortasında hâlâ çalışıyordu."
+   },
+   "e": [
+    [
+     "1995-12-02",
+     "Launched on an Atlas IIAS rocket from Cape Canaveral",
+     "Cape Canaveral'dan Atlas IIAS roketiyle fırlatıldı"
+    ],
+    [
+     "1996-02-14",
+     "Entered its halo orbit around the Sun-Earth L1 point",
+     "Güneş-Dünya L1 noktası çevresindeki halo yörüngesine girdi"
+    ],
+    [
+     "1998-09-25",
+     "Controllers returned SOHO to normal mode after losing contact in June 1998",
+     "Kontrolörler, Haziran 1998'deki iletişim kaybının ardından SOHO'yu normal çalışma kipine döndürdü"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/soho/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1995-065A"
+   ]
+  },
+  "1996-062": {
+   "n": {
+    "en": "Mars Global Surveyor",
+    "tr": "Mars Global Surveyor"
+   },
+   "s": {
+    "en": "Mars Global Surveyor mapped the Martian surface and monitored its weather from orbit for about nine years. Its images suggested that water may have flowed recently down gully slopes, and its magnetometer found strong magnetic fields locked in the planet's crust.",
+    "tr": "Mars Global Surveyor, yaklaşık dokuz yıl boyunca Mars yüzeyini yörüngeden haritaladı ve hava durumunu izledi. Görüntüleri yamaçlardaki oluklardan yakın zamanda su akmış olabileceğine işaret etti; manyetometresi de gezegenin kabuğunda kalmış güçlü manyetik alanlar buldu."
+   },
+   "e": [
+    [
+     "1996-11-07",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "1997-09-12",
+     "Entered orbit around Mars and began aerobraking to lower its orbit",
+     "Mars yörüngesine girdi ve yörüngesini alçaltmak için atmosferik frenlemeye başladı"
+    ],
+    [
+     "2000-06-22",
+     "Researchers announced images of gullies that suggested recent liquid water on Mars",
+     "Araştırmacılar, Mars'ta yakın zamanda sıvı su bulunduğunu düşündüren oluk görüntülerini duyurdu"
+    ],
+    [
+     "2006-11-02",
+     "Contact with the spacecraft was lost, ending the mission",
+     "Uzay aracıyla iletişim kesildi ve görev sona erdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1996-062A",
+    "https://science.nasa.gov/mission/mars-global-surveyor/"
+   ]
+  },
+  "1996-008": {
+   "n": {
+    "en": "NEAR Shoemaker",
+    "tr": "NEAR Shoemaker"
+   },
+   "s": {
+    "en": "NEAR Shoemaker was the first spacecraft to orbit an asteroid, 433 Eros, and the first to land on one. Although it was not designed as a lander, it touched down on Eros in 2001 and kept transmitting for about two weeks.",
+    "tr": "NEAR Shoemaker, bir asteroidin, 433 Eros'un yörüngesine giren ve üzerine inen ilk uzay aracıdır. İniş aracı olarak tasarlanmamış olmasına rağmen 2001'de Eros'a indi ve yaklaşık iki hafta daha veri göndermeyi sürdürdü."
+   },
+   "e": [
+    [
+     "1996-02-17",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "1997-06-27",
+     "Flew past the asteroid 253 Mathilde at about 1,200 km",
+     "253 Mathilde asteroidinin yaklaşık 1.200 km yakınından geçti"
+    ],
+    [
+     "2000-02-14",
+     "Entered orbit around 433 Eros, the first spacecraft to orbit an asteroid",
+     "433 Eros'un yörüngesine girdi; bir asteroidin yörüngesine giren ilk uzay aracı oldu"
+    ],
+    [
+     "2001-02-12",
+     "Touched down on Eros at the end of its mission",
+     "Görevinin sonunda Eros'un yüzeyine indi"
+    ],
+    [
+     "2001-02-28",
+     "Last contact with the spacecraft",
+     "Uzay aracıyla son temas"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1996-008A",
+    "https://science.nasa.gov/mission/near-shoemaker/"
+   ]
+  },
+  "1998-001": {
+   "n": {
+    "en": "Lunar Prospector",
+    "tr": "Lunar Prospector"
+   },
+   "s": {
+    "en": "Lunar Prospector mapped the Moon's surface composition and gravity and magnetic fields from a polar orbit. Its neutron spectrometer detected hydrogen at both poles that scientists interpreted as water ice, and the mission ended with a deliberate impact into a shadowed crater near the south pole, where no water vapour was detected.",
+    "tr": "Lunar Prospector, Ay'ın yüzey bileşimini, kütleçekim ve manyetik alanlarını kutupsal bir yörüngeden haritaladı. Nötron spektrometresi her iki kutupta, bilim insanlarının su buzu olarak yorumladığı hidrojen saptadı; görev, güney kutbu yakınındaki gölgede kalan bir krater içine kasıtlı çarpmayla sona erdi ve su buharı saptanmadı."
+   },
+   "e": [
+    [
+     "1998-01-07",
+     "Launched on an Athena 2 rocket from Cape Canaveral (Spaceport Florida)",
+     "Cape Canaveral'dan (Spaceport Florida) Athena 2 roketiyle fırlatıldı"
+    ],
+    [
+     "1998-01-16",
+     "Settled into a near-circular polar mapping orbit about 100 km above the Moon",
+     "Ay'ın yaklaşık 100 km üzerinde, neredeyse dairesel kutupsal haritalama yörüngesine yerleşti"
+    ],
+    [
+     "1998-12-19",
+     "Lowered its orbit to about 40 km for higher-resolution measurements",
+     "Daha yüksek çözünürlüklü ölçümler için yörüngesini yaklaşık 40 km'ye indirdi"
+    ],
+    [
+     "1999-07-31",
+     "Deliberately crashed into a shadowed crater near the lunar south pole; no water vapour was detected",
+     "Ay'ın güney kutbu yakınında gölgede kalan bir krater içine kasıtlı olarak çarptırıldı; su buharı saptanmadı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1998-001A",
+    "https://science.nasa.gov/mission/lunar-prospector/"
+   ]
+  },
+  "1998-061": {
+   "n": {
+    "en": "Deep Space 1",
+    "tr": "Deep Space 1"
+   },
+   "s": {
+    "en": "Deep Space 1 was a technology demonstration mission that tested solar-electric ion propulsion and autonomous navigation in deep space. It also flew past asteroid 9969 Braille, where a targeting problem limited the data, and then past comet 19P/Borrelly, returning images of the nucleus.",
+    "tr": "Deep Space 1, derin uzayda güneş enerjili iyon itkisini ve otonom seyrüseferi deneyen bir teknoloji gösterim görevidir. 9969 Braille asteroidinin yanından geçti; burada bir hedef izleme sorunu verileri sınırladı. Ardından 19P/Borrelly kuyruklu yıldızının yanından geçerek çekirdeğin görüntülerini gönderdi."
+   },
+   "e": [
+    [
+     "1998-10-24",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "1999-07-29",
+     "Flew past asteroid 9969 Braille at about 26 km, then the closest asteroid encounter to date",
+     "9969 Braille asteroidinin yaklaşık 26 km yakınından geçti; o zamana kadarki en yakın asteroid karşılaşmasıydı"
+    ],
+    [
+     "2001-09-22",
+     "Flew past comet 19P/Borrelly, about 2,170 km from its nucleus",
+     "19P/Borrelly kuyruklu yıldızının çekirdeğinin yaklaşık 2.170 km yakınından geçti"
+    ],
+    [
+     "2001-12-18",
+     "The ion engine was switched off, ending the mission",
+     "İyon motoru kapatıldı ve görev sona erdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1998-061A",
+    "https://science.nasa.gov/mission/deep-space-1/"
+   ]
+  },
+  "1999-040": {
+   "n": {
+    "en": "Chandra X-ray Observatory (STS-93)",
+    "tr": "Chandra X-ışını Gözlemevi (STS-93)"
+   },
+   "s": {
+    "en": "On STS-93 the crew of Space Shuttle Columbia released the Chandra X-ray Observatory, which NASA describes as the world's most powerful X-ray telescope. The flight was commanded by Eileen Collins, the first woman to command a Space Shuttle mission.",
+    "tr": "STS-93 görevinde Uzay Mekiği Columbia'nın mürettebatı, NASA'nın dünyanın en güçlü X-ışını teleskobu olarak tanımladığı Chandra X-ışını Gözlemevi'ni yörüngeye bıraktı. Görevi, bir Uzay Mekiği görevine komuta eden ilk kadın olan Eileen Collins yönetti."
+   },
+   "e": [
+    [
+     "1999-07-23",
+     "Space Shuttle Columbia launched from Kennedy Space Center on STS-93 under Commander Eileen Collins",
+     "Uzay Mekiği Columbia, Komutan Eileen Collins yönetiminde STS-93 görevi için Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1999-07-23",
+     "The crew released the Chandra X-ray Observatory into orbit",
+     "Mürettebat Chandra X-ışını Gözlemevi'ni yörüngeye bıraktı"
+    ],
+    [
+     "1999-07-28",
+     "Columbia landed at Kennedy Space Center (late on 27 July local time)",
+     "Columbia, Kennedy Uzay Merkezi'ne indi (yerel saatle 27 Temmuz gecesi)"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1999-040A",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1999-040B",
+    "https://science.nasa.gov/mission/chandra/"
+   ]
+  },
+  "1999-003": {
+   "n": {
+    "en": "Stardust",
+    "tr": "Stardust"
+   },
+   "s": {
+    "en": "Stardust was the first spacecraft to bring samples of a comet back to Earth, collecting dust from comet 81P/Wild 2 in 2004 and returning it in a capsule in 2006. In an extended mission it then flew past comet Tempel 1 to see the crater made by Deep Impact.",
+    "tr": "Stardust, bir kuyruklu yıldızdan alınan örnekleri Dünya'ya getiren ilk uzay aracıdır; 2004'te 81P/Wild 2 kuyruklu yıldızından toz topladı ve bunları 2006'da bir kapsülle geri getirdi. Uzatılmış görevinde Tempel 1 kuyruklu yıldızının yanından geçerek Deep Impact'in açtığı krateri görüntüledi."
+   },
+   "e": [
+    [
+     "1999-02-07",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "2002-11-02",
+     "Flew past asteroid 5535 Annefrank",
+     "5535 Annefrank asteroidinin yanından geçti"
+    ],
+    [
+     "2004-01-02",
+     "Flew past comet 81P/Wild 2 and collected dust from its coma",
+     "81P/Wild 2 kuyruklu yıldızının yanından geçti ve komasından toz topladı"
+    ],
+    [
+     "2006-01-15",
+     "The sample return capsule landed in the Utah desert",
+     "Örnek dönüş kapsülü Utah çölüne indi"
+    ],
+    [
+     "2011-02-15",
+     "Flew past comet Tempel 1 and imaged the crater made by Deep Impact",
+     "Tempel 1 kuyruklu yıldızının yanından geçti ve Deep Impact'in açtığı krateri görüntüledi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1999-003A",
+    "https://science.nasa.gov/mission/stardust/"
+   ]
+  },
+  "2001-013": {
+   "n": {
+    "en": "2001 Mars Odyssey",
+    "tr": "2001 Mars Odyssey"
+   },
+   "s": {
+    "en": "2001 Mars Odyssey has mapped the chemical elements and minerals of Mars from orbit since 2002; its instruments found large amounts of hydrogen, indicating water ice just below the surface. It also serves as a communications relay for Mars landers and rovers; it became the longest-serving spacecraft at Mars.",
+    "tr": "2001 Mars Odyssey, 2002'den beri Mars'ın kimyasal elementlerini ve minerallerini yörüngeden haritalıyor; cihazları yüzeyin hemen altında su buzuna işaret eden büyük miktarda hidrojen buldu. Aynı zamanda Mars'taki iniş araçları ve gezginler için iletişim rölesi olarak hizmet veriyor ve Mars'ta en uzun süre çalışan uzay aracı oldu."
+   },
+   "e": [
+    [
+     "2001-04-07",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "2001-10-24",
+     "Entered orbit around Mars",
+     "Mars çevresinde yörüngeye girdi"
+    ],
+    [
+     "2002-05-28",
+     "NASA announced that Odyssey had found abundant water ice under the Martian surface",
+     "NASA, Odyssey'in Mars yüzeyinin altında bol miktarda su buzu bulduğunu duyurdu"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/odyssey/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2001-013A"
+   ]
+  },
+  "2001-027": {
+   "n": {
+    "en": "WMAP",
+    "tr": "WMAP"
+   },
+   "s": {
+    "en": "The Wilkinson Microwave Anisotropy Probe mapped temperature differences across the sky in the cosmic microwave background, the afterglow of the Big Bang. Its measurements fixed the age of the universe at about 13.8 billion years and helped establish the standard model of cosmology.",
+    "tr": "Wilkinson Mikrodalga Anizotropi Sondası (WMAP), Büyük Patlama'nın kalıntı ışıması olan kozmik mikrodalga arka plan ışınımındaki gökyüzü boyunca sıcaklık farklarını haritaladı. Ölçümleri evrenin yaşını yaklaşık 13,8 milyar yıl olarak belirledi ve standart kozmoloji modelinin kurulmasına yardımcı oldu."
+   },
+   "e": [
+    [
+     "2001-06-30",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "2001-07-30",
+     "Swung past the Moon for a gravity assist on its way to the Sun-Earth L2 point",
+     "Güneş-Dünya L2 noktasına giderken Ay'ın yanından geçerek kütleçekim desteği aldı"
+    ],
+    [
+     "2003-02-11",
+     "The team released its first-year results, including precise values for the universe's age and composition",
+     "Ekip, evrenin yaşı ve bileşimi için hassas değerler içeren ilk yıl sonuçlarını yayımladı"
+    ],
+    [
+     "2010-08-19",
+     "Science operations ended",
+     "Bilimsel gözlemler sona erdi"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/wmap/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2001-027A"
+   ]
+  },
+  "2001-034": {
+   "n": {
+    "en": "Genesis",
+    "tr": "Genesis"
+   },
+   "s": {
+    "en": "Genesis collected particles of the solar wind at the Sun-Earth L1 point for more than two years, far longer than earlier collectors such as the one flown on Apollo 16. Its capsule crashed in Utah in 2004 when the parachutes failed to deploy, but scientists recovered fragments of the collectors and still measured the composition of the solar wind.",
+    "tr": "Genesis, Güneş-Dünya L1 noktasında iki yılı aşkın süre güneş rüzgârı parçacıkları topladı; bu, Apollo 16'da uçurulan gibi önceki toplayıcılardan çok daha uzun bir süredir. Kapsülü 2004'te paraşütler açılmayınca Utah'ta çarptı, ancak bilim insanları toplayıcıların parçalarını kurtardı ve güneş rüzgârının bileşimini yine de ölçtü."
+   },
+   "e": [
+    [
+     "2001-08-08",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "2001-11-16",
+     "Entered a halo orbit around the Sun-Earth L1 point",
+     "Güneş-Dünya L1 noktası çevresindeki halo yörüngesine girdi"
+    ],
+    [
+     "2004-04-01",
+     "Collector trays were stowed after more than two years of collecting",
+     "İki yılı aşkın süren toplamanın ardından toplayıcı tepsiler kapatıldı"
+    ],
+    [
+     "2004-09-08",
+     "The return capsule crashed in the Utah desert after its parachute failed to deploy",
+     "Dönüş kapsülü, paraşütü açılmadığı için Utah çölüne çarptı"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/genesis/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2001-034A"
+   ]
+  },
+  "2003-022": {
+   "n": {
+    "en": "Mars Express",
+    "tr": "Mars Express"
+   },
+   "s": {
+    "en": "Mars Express was Europe's first spacecraft to reach Mars. Its orbiter has returned high-resolution images, mineral maps and radar soundings of the subsurface, including buried ice deposits, while its Beagle 2 lander was lost on arrival.",
+    "tr": "Mars Express, Mars'a ulaşan ilk Avrupa uzay aracıydı. Yörünge aracı yüksek çözünürlüklü görüntüler, mineral haritaları ve gömülü buz yataklarını da içeren yüzey altı radar sondajları gönderdi; Beagle 2 iniş aracı ise varışta kayboldu."
+   },
+   "e": [
+    [
+     "2003-06-02",
+     "Launched from Baikonur on a Soyuz-FG/Fregat rocket",
+     "Baykonur'dan Soyuz-FG/Fregat roketiyle fırlatıldı"
+    ],
+    [
+     "2003-12-19",
+     "Released the Beagle 2 lander",
+     "Beagle 2 iniş aracını bıraktı"
+    ],
+    [
+     "2003-12-25",
+     "Entered orbit around Mars",
+     "Mars çevresinde yörüngeye girdi"
+    ],
+    [
+     "2004-02-06",
+     "Beagle 2 was declared lost after no signals were received",
+     "Hiçbir sinyal alınamadığı için Beagle 2'nin kaybolduğu ilan edildi"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Science_Exploration/Space_Science/Mars_Express/Mars_Express_factsheet",
+    "https://science.nasa.gov/mission/mars-express/"
+   ]
+  },
+  "2004-030": {
+   "n": {
+    "en": "MESSENGER",
+    "tr": "MESSENGER"
+   },
+   "s": {
+    "en": "MESSENGER was the first spacecraft to orbit Mercury. It mapped the whole planet, measured its magnetic field and found strong evidence for water ice in permanently shadowed craters near the poles.",
+    "tr": "MESSENGER, Merkür'ün yörüngesine giren ilk uzay aracı oldu. Gezegenin tamamını haritaladı, manyetik alanını ölçtü ve kutuplara yakın, sürekli gölgede kalan kraterlerde su buzuna dair güçlü kanıtlar buldu."
+   },
+   "e": [
+    [
+     "2004-08-03",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "2008-01-14",
+     "First flyby of Mercury",
+     "Merkür'ün yanından ilk geçişini yaptı"
+    ],
+    [
+     "2011-03-18",
+     "Entered orbit around Mercury",
+     "Merkür çevresinde yörüngeye girdi"
+    ],
+    [
+     "2015-04-30",
+     "Ended the mission by crashing into Mercury after running out of propellant",
+     "Yakıtı bitince Merkür'e çarparak görevini tamamladı"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/messenger/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2004-030A"
+   ]
+  },
+  "2005-001": {
+   "n": {
+    "en": "Deep Impact",
+    "tr": "Deep Impact"
+   },
+   "s": {
+    "en": "Deep Impact was the first mission to deliberately strike a comet, sending an impactor into Tempel 1 so that the flyby spacecraft could study the material thrown out from beneath the surface. Renamed EPOXI, it later flew past comet Hartley 2 before contact was lost in 2013.",
+    "tr": "Deep Impact, bir kuyruklu yıldıza kasıtlı olarak çarpan ilk görevdi; Tempel 1'e bir çarpıcı gönderdi ve yüzeyin altından fırlayan malzemeyi yanından geçen uzay aracıyla inceledi. EPOXI adıyla sürdürülen göreve daha sonra Hartley 2 kuyruklu yıldızının yanından geçti ve 2013'te iletişim kesildi."
+   },
+   "e": [
+    [
+     "2005-01-12",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "2005-07-04",
+     "The impactor struck comet 9P/Tempel 1",
+     "Çarpıcı, 9P/Tempel 1 kuyruklu yıldızına çarptı"
+    ],
+    [
+     "2010-11-04",
+     "Flew past comet 103P/Hartley 2 within about 700 km as part of the EPOXI mission",
+     "EPOXI görevi kapsamında 103P/Hartley 2 kuyruklu yıldızının yaklaşık 700 km yakınından geçti"
+    ],
+    [
+     "2013-09-20",
+     "NASA ended its efforts to contact the spacecraft after communications were lost in August",
+     "Ağustos ayında iletişim kaybedilen uzay aracına ulaşma çabalarını NASA sonlandırdı"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/deep-impact-epoxi/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2005-001A"
+   ]
+  },
+  "2005-029": {
+   "n": {
+    "en": "Mars Reconnaissance Orbiter",
+    "tr": "Mars Reconnaissance Orbiter"
+   },
+   "s": {
+    "en": "Mars Reconnaissance Orbiter carries HiRISE, the largest camera flown on a planetary mission, which can pick out objects about the size of a dinner table. Its images revealed seasonal dark streaks known as recurring slope lineae, and it is part of the relay network that carries data from Mars rovers.",
+    "tr": "Mars Reconnaissance Orbiter, bir gezegen görevinde uçurulan en büyük kamera olan HiRISE'ı taşıyor; kamera yaklaşık yemek masası boyutundaki nesneleri ayırt edebiliyor. Görüntüleri, yinelenen yamaç çizgileri (recurring slope lineae) denilen mevsimlik koyu şeritleri ortaya çıkardı; yörünge aracı Mars gezginlerinin verilerini aktaran röle ağının da parçası."
+   },
+   "e": [
+    [
+     "2005-08-12",
+     "Launched from Cape Canaveral on an Atlas V 401 rocket",
+     "Cape Canaveral'dan Atlas V 401 roketiyle fırlatıldı"
+    ],
+    [
+     "2006-03-10",
+     "Fired its main engines and entered orbit around Mars",
+     "Ana motorlarını ateşleyerek Mars yörüngesine girdi"
+    ],
+    [
+     "2006-03-24",
+     "HiRISE took its first image of Mars from orbit",
+     "HiRISE, yörüngeden Mars'ın ilk görüntüsünü çekti"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/mars-reconnaissance-orbiter/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2005-029A"
+   ]
+  },
+  "2005-045": {
+   "n": {
+    "en": "Venus Express",
+    "tr": "Venus Express"
+   },
+   "s": {
+    "en": "Venus Express was ESA's first Venus mission and the first European spacecraft to orbit the planet. For eight years it studied Venus's atmosphere, clouds and plasma environment from a polar orbit, documenting its winds and the loss of water to space.",
+    "tr": "Venus Express, ESA'nın ilk Venüs görevi ve gezegenin yörüngesine giren ilk Avrupa uzay aracıydı. Sekiz yıl boyunca Venüs'ün atmosferini, bulutlarını ve plazma ortamını kutupsal bir yörüngeden inceledi; rüzgârlarını ve suyun uzaya kaçışını belgeledi."
+   },
+   "e": [
+    [
+     "2005-11-09",
+     "Launched from Baikonur on a Soyuz-FG/Fregat rocket",
+     "Baykonur'dan Soyuz-FG/Fregat roketiyle fırlatıldı"
+    ],
+    [
+     "2006-04-11",
+     "Entered orbit around Venus",
+     "Venüs çevresinde yörüngeye girdi"
+    ],
+    [
+     "2014-11-28",
+     "Contact with the spacecraft was lost",
+     "Uzay aracıyla iletişim kesildi"
+    ],
+    [
+     "2014-12-16",
+     "ESA announced the end of the mission",
+     "ESA görevin sona erdiğini duyurdu"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Science_Exploration/Space_Science/Venus_Express/Venus_Express_factsheet",
+    "https://science.nasa.gov/mission/venus-express/"
+   ]
+  },
+  "2007-043": {
+   "n": {
+    "en": "Dawn",
+    "tr": "Dawn"
+   },
+   "s": {
+    "en": "Dawn was the first spacecraft to orbit two separate bodies beyond Earth, the large asteroid Vesta and the dwarf planet Ceres. Its ion propulsion made it possible to compare these two very different survivors from the early Solar System before it ran out of control propellant in 2018.",
+    "tr": "Dawn, Dünya dışındaki iki ayrı gök cisminin, büyük asteroid Vesta ile cüce gezegen Ceres'in yörüngesine giren ilk uzay aracıydı. İyon itkisi, erken Güneş Sistemi'nden kalan bu iki çok farklı cismi karşılaştırmayı olanaklı kıldı; araç 2018'de yön kontrol yakıtını tüketti."
+   },
+   "e": [
+    [
+     "2007-09-27",
+     "Launched from Cape Canaveral on a Delta II rocket",
+     "Cape Canaveral'dan Delta II roketiyle fırlatıldı"
+    ],
+    [
+     "2009-02-18",
+     "Flew past Mars for a gravity assist",
+     "Kütleçekim desteği için Mars'ın yanından geçti"
+    ],
+    [
+     "2011-07-16",
+     "Entered orbit around Vesta",
+     "Vesta çevresinde yörüngeye girdi"
+    ],
+    [
+     "2015-03-06",
+     "Entered orbit around Ceres",
+     "Ceres çevresinde yörüngeye girdi"
+    ],
+    [
+     "2018-11-01",
+     "NASA announced the end of the mission after Dawn ran out of attitude-control propellant",
+     "Dawn'ın yön kontrol yakıtı bitince NASA görevin sona erdiğini duyurdu"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/dawn/",
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2007-043A"
+   ]
+  },
+  "2007-039": {
+   "n": {
+    "en": "Kaguya (SELENE)",
+    "tr": "Kaguya (SELENE)"
+   },
+   "s": {
+    "en": "Japan's SELENE mission, nicknamed Kaguya, was described by JAXA as the largest lunar mission since Apollo. Its main orbiter and two small subsatellites, Okina and Ouna, studied the Moon's surface, interior and plasma environment with 15 instruments, including a high-definition camera.",
+    "tr": "Japonya'nın Kaguya takma adlı SELENE Ay görevi, JAXA tarafından Apollo'dan beri en büyük Ay görevi olarak tanımlandı. Ana yörünge aracı ve iki küçük alt uydusu Okina ile Ouna, yüksek çözünürlüklü bir kamera da dahil 15 cihazla Ay'ın yüzeyini, iç yapısını ve plazma ortamını inceledi."
+   },
+   "e": [
+    [
+     "2007-09-14",
+     "Launched from Tanegashima on an H-IIA rocket",
+     "Tanegashima'dan H-IIA roketiyle fırlatıldı"
+    ],
+    [
+     "2007-10-03",
+     "Entered its first polar orbit around the Moon",
+     "Ay çevresindeki ilk kutupsal yörüngesine girdi"
+    ],
+    [
+     "2007-10-09",
+     "Released the subsatellite Okina (Rstar); Ouna (Vstar) followed on 12 October",
+     "Alt uydu Okina'yı (Rstar) bıraktı; Ouna (Vstar) 12 Ekim'de bırakıldı"
+    ],
+    [
+     "2009-06-10",
+     "The main orbiter was deliberately crashed into the lunar surface near Gill crater",
+     "Ana yörünge aracı, Gill kraterinin yakınında Ay yüzeyine kasıtlı olarak çarptırıldı"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/kaguya/",
+    "https://nssdc.gsfc.nasa.gov/planetary/text/kaguya_pr_20070914.txt"
+   ]
+  },
+  "2007-051": {
+   "n": {
+    "en": "Chang'e 1",
+    "tr": "Chang'e 1"
+   },
+   "s": {
+    "en": "Chang'e 1 was China's first lunar orbiter and the first spacecraft of the Chang'e lunar exploration programme. It mapped the Moon from orbit and ended its mission with a controlled impact on the surface in 2009.",
+    "tr": "Chang'e 1, Çin'in ilk Ay yörünge aracı ve Chang'e Ay keşif programının ilk uzay aracıydı. Ay'ı yörüngeden haritaladı ve görevini 2009'da yüzeye kontrollü bir çarpmayla tamamladı."
+   },
+   "e": [
+    [
+     "2007-10-24",
+     "Launched from Xichang on a Long March 3A rocket",
+     "Xichang'dan Uzun Yürüyüş 3A roketiyle fırlatıldı"
+    ],
+    [
+     "2007-11-05",
+     "Entered orbit around the Moon",
+     "Ay çevresinde yörüngeye girdi"
+    ],
+    [
+     "2007-11-26",
+     "China released the first image sent back by the probe",
+     "Çin, sondanın gönderdiği ilk görüntüyü yayımladı"
+    ],
+    [
+     "2009-03-01",
+     "Ended its mission with a controlled impact on the Moon",
+     "Görevini Ay'a kontrollü çarpmayla tamamladı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2007-051A"
+   ]
+  },
+  "2009-026": {
+   "s": {
+    "en": "ESA's Herschel infrared space observatory and Planck cosmic microwave background mission were launched together on a single Ariane 5 and sent to the Sun-Earth L2 region. Herschel observed the cool and dusty Universe in far-infrared and submillimetre light, while Planck mapped the cosmic microwave background across the whole sky.",
+    "tr": "ESA'nın Herschel kızılötesi uzay gözlemevi ile Planck kozmik mikrodalga arka plan görevi tek bir Ariane 5 ile birlikte fırlatılıp Güneş-Dünya L2 bölgesine gönderildi. Herschel soğuk ve tozlu Evren'i uzak kızılötesi ve milimetre altı ışıkta gözlerken Planck, kozmik mikrodalga arka planı gökyüzünün tamamında haritaladı."
+   },
+   "e": [
+    [
+     "2009-05-14",
+     "Herschel and Planck launched together from Kourou on an Ariane 5 ECA",
+     "Herschel ve Planck, Kourou'dan Ariane 5 ECA ile birlikte fırlatıldı"
+    ],
+    [
+     "2009-07-03",
+     "Planck was injected into its Lissajous orbit around the Sun-Earth L2 point",
+     "Planck, Güneş-Dünya L2 noktası çevresindeki Lissajous yörüngesine yerleştirildi"
+    ],
+    [
+     "2013-04-29",
+     "Herschel's liquid-helium coolant ran out, ending its science observations",
+     "Herschel'in sıvı helyum soğutucusu tükendi ve bilimsel gözlemleri sona erdi"
+    ],
+    [
+     "2013-10-23",
+     "Planck was permanently switched off after completing its mission",
+     "Planck, görevini tamamlamasının ardından kalıcı olarak kapatıldı"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Enabling_Support/Operations/Herschel",
+    "https://www.esa.int/Enabling_Support/Operations/Planck_on_course_for_safe_retirement"
+   ]
+  },
+  "2009-031": {
+   "n": {
+    "en": "LRO and LCROSS",
+    "tr": "LRO ve LCROSS"
+   },
+   "s": {
+    "en": "The Lunar Reconnaissance Orbiter mapped the Moon at high resolution and studied its surface, radiation environment and potential resources, and kept operating for well over a decade. The accompanying LCROSS mission sent two impacts into the crater Cabeus near the lunar south pole, and the resulting plume showed water.",
+    "tr": "Ay Keşif Yörünge Aracı (LRO), Ay'ı yüksek çözünürlükte haritaladı; yüzeyini, radyasyon ortamını ve olası kaynaklarını inceledi; on yılı aşkın süre çalışmayı sürdürdü. Birlikte fırlatılan LCROSS, Ay'ın güney kutbu yakınındaki Cabeus kraterine iki çarpma gerçekleştirdi ve oluşan bulutta su saptandı."
+   },
+   "e": [
+    [
+     "2009-06-18",
+     "LRO and LCROSS launched from Cape Canaveral on an Atlas V 401",
+     "LRO ve LCROSS, Cape Canaveral'dan Atlas V 401 ile fırlatıldı"
+    ],
+    [
+     "2009-06-23",
+     "LRO reached the Moon and entered lunar orbit",
+     "LRO, Ay'a ulaştı ve Ay yörüngesine girdi"
+    ],
+    [
+     "2009-10-09",
+     "The LCROSS upper stage and then its shepherding spacecraft struck the crater Cabeus",
+     "LCROSS'un üst kademesi ve ardından yol gösterici uzay aracı Cabeus kraterine çarptı"
+    ],
+    [
+     "2009-11-13",
+     "NASA announced that the LCROSS impact plume contained water",
+     "NASA, LCROSS çarpma bulutunda su bulunduğunu açıkladı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2009-031A",
+    "https://science.nasa.gov/mission/lro/",
+    "https://science.nasa.gov/mission/lcross/"
+   ]
+  },
+  "2011-040": {
+   "s": {
+    "en": "NASA's Juno entered a polar orbit around Jupiter in 2016 to study the giant planet's atmosphere, interior, gravity and magnetic field. The solar-powered spacecraft's extended mission also included close flybys of Ganymede and Io; that extension was scheduled to run through September 2025.",
+    "tr": "NASA'nın Juno uzay aracı, Jüpiter'in atmosferini, iç yapısını, kütleçekimini ve manyetik alanını incelemek için 2016'da gezegenin kutup yörüngesine girdi. Güneş enerjili araç, uzatılmış görevinde Ganymede ve Io'nun yakınından da geçti; bu uzatma Eylül 2025'e kadar sürecek biçimde planlanmıştı."
+   },
+   "e": [
+    [
+     "2011-08-05",
+     "Launched from Cape Canaveral on an Atlas V 551",
+     "Cape Canaveral'dan Atlas V 551 ile fırlatıldı"
+    ],
+    [
+     "2016-07-05",
+     "Entered orbit around Jupiter (orbit insertion confirmed at 03:53 UTC)",
+     "Jüpiter yörüngesine girdi (yörünge girişi 03:53 UTC'de doğrulandı)"
+    ],
+    [
+     "2021-06-07",
+     "Close flyby of Ganymede, Jupiter's largest moon",
+     "Jüpiter'in en büyük uydusu Ganymede'nin yakınından geçti"
+    ],
+    [
+     "2023-12-30",
+     "Close flyby of Io at a distance of about 1,500 km",
+     "Io'nun yaklaşık 1.500 km yakınından geçti"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2011-040A",
+    "https://science.nasa.gov/mission/juno/"
+   ]
+  },
+  "2011-046": {
+   "s": {
+    "en": "The twin GRAIL spacecraft, Ebb and Flow, flew in tandem around the Moon and mapped its gravity field by precisely measuring changes in the distance between them. Their data gave new information about the structure of the lunar crust and interior.",
+    "tr": "Ebb ve Flow adlı GRAIL ikiz uzay araçları Ay çevresinde art arda uçtu ve aralarındaki uzaklığın değişimini hassas biçimde ölçerek Ay'ın kütleçekim alanını haritaladı. Elde edilen veriler, Ay'ın kabuğu ve iç yapısı hakkında yeni bilgiler sağladı."
+   },
+   "e": [
+    [
+     "2011-09-10",
+     "Launched from Cape Canaveral on a Delta II (Delta 7920H)",
+     "Cape Canaveral'dan bir Delta II (Delta 7920H) ile fırlatıldı"
+    ],
+    [
+     "2012-03-07",
+     "The primary gravity-mapping phase began",
+     "Ana kütleçekim haritalama evresi başladı"
+    ],
+    [
+     "2012-12-17",
+     "Ebb and Flow were deliberately crashed into the Moon near its north pole at the end of the mission",
+     "Ebb ve Flow, görevin sonunda Ay'ın kuzey kutbu yakınına bilerek çarptırıldı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2011-046A",
+    "https://science.nasa.gov/mission/grail/"
+   ]
+  },
+  "2013-063": {
+   "s": {
+    "en": "MAVEN studied the Martian upper atmosphere and its interaction with the solar wind to learn how Mars lost much of its atmosphere and how that loss changed the planet's climate. NASA lost contact with the spacecraft in December 2025 and declared the mission ended in June 2026.",
+    "tr": "MAVEN, Mars'ın üst atmosferini ve güneş rüzgârıyla etkileşimini inceleyerek Mars'ın atmosferinin büyük bölümünü nasıl kaybettiğini ve bu kaybın gezegenin iklimini nasıl değiştirdiğini araştırdı. NASA, Aralık 2025'te uzay aracıyla iletişimi kaybetti ve görevin sona erdiğini Haziran 2026'da ilan etti."
+   },
+   "e": [
+    [
+     "2013-11-18",
+     "Launched from Cape Canaveral on an Atlas V 401",
+     "Cape Canaveral'dan Atlas V 401 ile fırlatıldı"
+    ],
+    [
+     "2014-09-22",
+     "Entered orbit around Mars",
+     "Mars yörüngesine girdi"
+    ],
+    [
+     "2025-12-06",
+     "Contact with the spacecraft was lost after it passed behind Mars",
+     "Uzay aracı Mars'ın arkasından geçtikten sonra iletişim kesildi"
+    ],
+    [
+     "2026-06-03",
+     "NASA declared the end of the mission",
+     "NASA görevin sona erdiğini ilan etti"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2013-063A",
+    "https://science.nasa.gov/mission/maven/"
+   ]
+  },
+  "2013-060": {
+   "n": {
+    "en": "Mars Orbiter Mission (Mangalyaan)",
+    "tr": "Mars Yörünge Aracı Görevi (Mangalyaan)"
+   },
+   "s": {
+    "en": "The Mars Orbiter Mission, also called Mangalyaan, was ISRO's first interplanetary spacecraft. Reaching Mars orbit on its first attempt made India the first Asian nation to do so. Designed to work for about six months, it stayed in orbit for roughly eight years before the mission ended in 2022.",
+    "tr": "Mangalyaan olarak da bilinen Mars Yörünge Aracı Görevi, ISRO'nun ilk gezegenler arası uzay aracıydı. Mars yörüngesine ilk denemede ulaşan Hindistan, bunu başaran ilk Asya ülkesi oldu. Yaklaşık altı ay çalışmak üzere tasarlanan araç, görev 2022'de sona erene kadar yaklaşık sekiz yıl yörüngede kaldı."
+   },
+   "e": [
+    [
+     "2013-11-05",
+     "Launched from Sriharikota (Satish Dhawan Space Centre) on a PSLV-XL",
+     "Sriharikota'daki Satish Dhawan Uzay Merkezi'nden PSLV-XL ile fırlatıldı"
+    ],
+    [
+     "2014-09-24",
+     "Entered orbit around Mars on its first attempt",
+     "İlk denemede Mars yörüngesine girdi"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/mom/",
+    "https://www.isro.gov.in/ISRO_EN/Mars%20Orbiter%20Mission.html"
+   ]
+  },
+  "2013-074": {
+   "s": {
+    "en": "ESA's Gaia surveyed well over a billion stars to build the most precise three-dimensional map of the Milky Way, measuring their positions, distances and motions. It stopped science observations in January 2025 and was retired in March 2025, while scientists continue to analyse its data.",
+    "tr": "ESA'nın Gaia uzay aracı, bir milyardan çok yıldızı tarayarak Samanyolu'nun şimdiye dek en hassas üç boyutlu haritasını çıkardı ve yıldızların konumlarını, uzaklıklarını ve hareketlerini ölçtü. Ocak 2025'te bilimsel gözlemleri durdu, Mart 2025'te emekliye ayrıldı; verilerin çözümlenmesi ise sürüyor."
+   },
+   "e": [
+    [
+     "2013-12-19",
+     "Launched from Kourou on a Soyuz-ST-B",
+     "Kourou'dan Soyuz-ST-B ile fırlatıldı"
+    ],
+    [
+     "2022-06-13",
+     "Gaia Data Release 3 was published",
+     "Gaia Veri Yayını 3 (DR3) yayımlandı"
+    ],
+    [
+     "2025-01-15",
+     "Gaia stopped taking science observations",
+     "Gaia bilimsel gözlem yapmayı durdurdu"
+    ],
+    [
+     "2025-03-27",
+     "ESA switched off the spacecraft and sent it into a retirement orbit around the Sun",
+     "ESA uzay aracını kapattı ve Güneş çevresindeki bir emeklilik yörüngesine gönderdi"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Enabling_Support/Operations/Farewell_Gaia!_Spacecraft_operations_come_to_an_end",
+    "https://www.esa.int/Science_Exploration/Space_Science/Gaia/Gaia_factsheet"
+   ]
+  },
+  "2020-047": {
+   "n": {
+    "en": "Emirates Mars Mission (Hope)",
+    "tr": "Birleşik Arap Emirlikleri Mars Görevi (Hope)"
+   },
+   "s": {
+    "en": "Hope, the Emirates Mars Mission spacecraft, was the United Arab Emirates' first interplanetary mission. It was designed to study the Martian atmosphere and weather through the course of the day and across the seasons.",
+    "tr": "Emirates Mars Mission'ın Hope uzay aracı, Birleşik Arap Emirlikleri'nin ilk gezegenler arası göreviydi. Mars'ın atmosferini ve hava durumunu gün boyunca ve mevsimler içinde incelemek üzere tasarlandı."
+   },
+   "e": [
+    [
+     "2020-07-19",
+     "Launched from Tanegashima Space Center on an H-IIA 202",
+     "Tanegashima Uzay Merkezi'nden H-IIA 202 ile fırlatıldı"
+    ],
+    [
+     "2021-02-09",
+     "Entered orbit around Mars",
+     "Mars yörüngesine girdi"
+    ],
+    [
+     "2021-05-23",
+     "The two-year science phase formally began",
+     "İki yıllık bilim evresi resmen başladı"
+    ]
+   ],
+   "src": [
+    "https://www.emiratesmarsmission.ae/journey/mars-orbit-insertion/",
+    "https://www.mofa.gov.ae/en/mediahub/news/2021/5/24/24-05-2021-uae-hope-probe"
+   ]
+  },
+  "2018-065": {
+   "s": {
+    "en": "Parker Solar Probe became the first spacecraft to fly through the Sun's corona, using repeated Venus gravity assists to make ever closer passes of the Sun. It investigates how the corona is heated and how the solar wind is accelerated; on 24 December 2024 it passed about 6.1 million km from the solar surface, the closest any spacecraft has come.",
+    "tr": "Parker Solar Probe, Venüs'ün yinelenen kütleçekim manevralarıyla Güneş'e giderek daha çok yaklaşan ve Güneş'in tacından geçen ilk uzay aracı oldu. Tacın nasıl ısındığını ve güneş rüzgârının nasıl hızlandığını araştırır; 24 Aralık 2024'te Güneş yüzeyinin yaklaşık 6,1 milyon km yakınından geçerek bir uzay aracının Güneş'e en çok yaklaştığı an oldu."
+   },
+   "e": [
+    [
+     "2018-08-12",
+     "Launched from Cape Canaveral on a Delta IV Heavy",
+     "Cape Canaveral'dan Delta IV Heavy ile fırlatıldı"
+    ],
+    [
+     "2018-10-03",
+     "First Venus gravity assist",
+     "İlk Venüs kütleçekim manevrası"
+    ],
+    [
+     "2018-11-06",
+     "First perihelion, inside Mercury's orbit",
+     "Merkür'ün yörüngesinin içinde ilk Güneş'e en yakın geçiş (günberi)"
+    ],
+    [
+     "2021-04-28",
+     "Entered the Sun's corona during a close approach",
+     "Yakın geçiş sırasında Güneş'in tacına girdi"
+    ],
+    [
+     "2024-12-24",
+     "Made its closest approach to the Sun, about 6.1 million km from the surface",
+     "Güneş'e en yakın geçişini, yüzeyden yaklaşık 6,1 milyon km uzaklıkta gerçekleştirdi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2018-065A",
+    "https://science.nasa.gov/mission/parker-solar-probe/"
+   ]
+  },
+  "2018-042": {
+   "n": {
+    "en": "InSight",
+    "tr": "InSight"
+   },
+   "s": {
+    "en": "InSight placed a stationary lander on Mars to study the planet's interior with a seismometer and a heat-flow probe, although the heat probe could not burrow to its planned depth. The accompanying MarCO CubeSats relayed data during landing, demonstrating small-satellite communications between planets. NASA ended the mission in 2022.",
+    "tr": "InSight, gezegenin iç yapısını bir sismometre ve bir ısı akışı sondasıyla incelemek üzere Mars'a sabit bir iniş aracı yerleştirdi; ancak ısı sondası planlanan derinliğe inemedi. Beraberindeki MarCO küp uyduları iniş sırasında veri aktararak gezegenler arası küçük uydu iletişimini gösterdi. NASA görevi 2022'de sonlandırdı."
+   },
+   "e": [
+    [
+     "2018-05-05",
+     "Launched from Vandenberg with the MarCO-A and MarCO-B CubeSats",
+     "MarCO-A ve MarCO-B küp uydularıyla Vandenberg'den fırlatıldı"
+    ],
+    [
+     "2018-11-26",
+     "Landed in Elysium Planitia on Mars; the MarCO CubeSats relayed landing data",
+     "Mars'ta Elysium Planitia bölgesine indi; MarCO küp uyduları iniş verilerini aktardı"
+    ],
+    [
+     "2019-04-06",
+     "The seismometer recorded its first likely marsquake",
+     "Sismometre ilk olası Mars sarsıntısını kaydetti"
+    ],
+    [
+     "2022-12-21",
+     "NASA declared the mission over after losing contact with the lander",
+     "NASA, iniş aracıyla iletişimin kesilmesinin ardından görevin sona erdiğini ilan etti"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2018-042A",
+    "https://science.nasa.gov/mission/insight/"
+   ]
+  },
+  "2018-080": {
+   "s": {
+    "en": "A joint ESA-JAXA mission with two orbiters, ESA's Mercury Planetary Orbiter and JAXA's Mio, to study Mercury's surface, interior, magnetic field and environment. After a long cruise with gravity assists at Earth, Venus and Mercury, it entered orbit around Mercury on 21 November 2026; the two orbiters are to separate in December 2026 and begin science operations in 2027.",
+    "tr": "Merkür'ün yüzeyini, iç yapısını, manyetik alanını ve çevresini incelemek üzere ESA'nın Merkür Gezegen Yörünge Aracı (MPO) ile JAXA'nın Mio aracını taşıyan ortak bir ESA-JAXA görevidir. Dünya, Venüs ve Merkür'de kütleçekim manevralarıyla yapılan uzun yolculuğun ardından 21 Kasım 2026'da Merkür yörüngesine girdi; iki yörünge aracının Aralık 2026'da ayrılması ve 2027'de bilim çalışmalarına başlaması planlanıyor."
+   },
+   "e": [
+    [
+     "2018-10-20",
+     "Launched from Kourou on an Ariane 5",
+     "Kourou'dan Ariane 5 ile fırlatıldı"
+    ],
+    [
+     "2021-10-01",
+     "First flyby of Mercury",
+     "Merkür'ün yanından ilk geçiş"
+    ],
+    [
+     "2025-01-08",
+     "Sixth and final Mercury flyby",
+     "Altıncı ve son Merkür geçişi"
+    ],
+    [
+     "2026-11-21",
+     "Entered orbit around Mercury",
+     "Merkür yörüngesine girdi"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Science_Exploration/Space_Science/BepiColombo/Latest_updates_BepiColombo_s_arrival_at_Mercury"
+   ]
+  },
+  "2018-038": {
+   "s": {
+    "en": "NASA's Transiting Exoplanet Survey Satellite searches for planets around nearby bright stars by detecting the small dimming caused when a planet crosses its star. It operates in a highly elliptical orbit around Earth and has been in an extended mission since completing its two-year primary mission.",
+    "tr": "NASA'nın Geçiş Yapan Ötegezegen Araştırma Uydusu (TESS), bir gezegenin yıldızının önünden geçerken yol açtığı küçük parlaklık azalmasını algılayarak yakın ve parlak yıldızların çevresinde gezegen arar. Dünya çevresinde çok basık (eliptik) bir yörüngede çalışır ve iki yıllık ana görevini tamamladıktan sonra uzatılmış görevini sürdürmektedir."
+   },
+   "e": [
+    [
+     "2018-04-18",
+     "Launched from Cape Canaveral on a Falcon 9",
+     "Cape Canaveral'dan Falcon 9 ile fırlatıldı"
+    ],
+    [
+     "2018-05-17",
+     "A lunar flyby helped shape its science orbit",
+     "Ay'ın yanından geçiş, bilim yörüngesinin oluşmasına yardımcı oldu"
+    ],
+    [
+     "2018-07-25",
+     "Began science operations",
+     "Bilim çalışmalarına başladı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2018-038A",
+    "https://science.nasa.gov/mission/tess/"
+   ]
+  },
+  "2021-093": {
+   "s": {
+    "en": "Lucy is the first mission dedicated to studying Jupiter's Trojan asteroids, primitive bodies that share the giant planet's orbit. Its route includes three Earth gravity assists, flybys of two main-belt asteroids and encounters with several Trojans beginning in August 2027, to provide evidence about the early Solar System.",
+    "tr": "Lucy, dev gezegenin yörüngesini paylaşan ilkel cisimler olan Jüpiter'in Truva asteroitlerini incelemeye adanmış ilk görevdir. İzlediği rota üç Dünya kütleçekim manevrasını, iki ana kuşak asteroidinin yanından geçişi ve Ağustos 2027'den itibaren birkaç Truva asteroidiyle karşılaşmayı içerir; amaç erken Güneş Sistemi hakkında kanıt sağlamaktır."
+   },
+   "e": [
+    [
+     "2021-10-16",
+     "Launched from Cape Canaveral on an Atlas V 401",
+     "Cape Canaveral'dan Atlas V 401 ile fırlatıldı"
+    ],
+    [
+     "2022-10-16",
+     "First Earth gravity assist",
+     "İlk Dünya kütleçekim manevrası"
+    ],
+    [
+     "2023-11-01",
+     "Flew by the main-belt asteroid Dinkinesh and discovered its small moon",
+     "Ana kuşak asteroidi Dinkinesh'in yanından geçti ve küçük uydusunu keşfetti"
+    ],
+    [
+     "2024-12-13",
+     "Second Earth gravity assist (closest approach about 04:15 UTC)",
+     "İkinci Dünya kütleçekim manevrası (en yakın geçiş yaklaşık 04:15 UTC)"
+    ],
+    [
+     "2025-04-20",
+     "Flew by the main-belt asteroid Donaldjohanson",
+     "Ana kuşak asteroidi Donaldjohanson'un yanından geçti"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2021-093A",
+    "https://science.nasa.gov/mission/lucy/"
+   ]
+  },
+  "2023-157": {
+   "s": {
+    "en": "NASA's Psyche is travelling to the metal-rich asteroid Psyche, which may offer clues about the cores of rocky planets. The spacecraft uses solar electric propulsion and carries a multispectral imager, a gamma-ray and neutron spectrometer and a magnetometer; it flew past Mars for a gravity assist in May 2026 and is due to arrive in August 2029.",
+    "tr": "NASA'nın Psyche uzay aracı, kayalık gezegenlerin çekirdekleri hakkında ipuçları sunabilecek, metal bakımından zengin Psyche asteroidine gidiyor. Araç güneş enerjili elektrikli itki kullanır ve çok bantlı bir görüntüleyici, gama ışını ve nötron spektrometresi ile bir manyetometre taşır; Mayıs 2026'da kütleçekim desteği için Mars'ın yanından geçti ve Ağustos 2029'da asteroide varması planlanıyor."
+   },
+   "e": [
+    [
+     "2023-10-13",
+     "Launched from Kennedy Space Center on a Falcon Heavy",
+     "Kennedy Uzay Merkezi'nden Falcon Heavy ile fırlatıldı"
+    ],
+    [
+     "2023-11-14",
+     "The Deep Space Optical Communications laser demonstration achieved first light, sending a test signal over about 16 million km",
+     "Derin Uzay Optik İletişim lazer gösterimi ilk ışığını aldı ve yaklaşık 16 milyon km öteden bir sınama sinyali gönderdi"
+    ],
+    [
+     "2023-12-11",
+     "The laser transceiver sent an ultra-high-definition video to Earth from about 31 million km away",
+     "Lazer alıcı-vericisi yaklaşık 31 milyon km öteden Dünya'ya ultra yüksek çözünürlüklü bir video gönderdi"
+    ],
+    [
+     "2026-05-15",
+     "Flew past Mars for a gravity assist",
+     "Kütleçekim desteği için Mars'ın yanından geçti"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2023-157A",
+    "https://science.nasa.gov/mission/psyche/"
+   ]
+  },
+  "2023-053": {
+   "n": {
+    "en": "JUICE (Jupiter Icy Moons Explorer)",
+    "tr": "JUICE (Jüpiter Buzlu Uydular Kaşifi)"
+   },
+   "s": {
+    "en": "ESA's Jupiter Icy Moons Explorer is travelling to Jupiter to study the giant planet and its three large ocean-bearing moons Ganymede, Callisto and Europa. It is due to reach Jupiter in July 2031 and enter orbit around Ganymede in December 2034, which would make it the first spacecraft to orbit a moon in the outer Solar System.",
+    "tr": "ESA'nın Jüpiter Buzlu Uydular Kaşifi (Juice), Jüpiter'i ve okyanus barındıran üç büyük uydusu Ganymede, Callisto ve Europa'yı incelemek üzere yoldadır. Temmuz 2031'de Jüpiter'e varması ve Aralık 2034'te Ganymede yörüngesine girmesi planlanıyor; bu, onu dış Güneş Sistemi'nde bir uydunun yörüngesine giren ilk uzay aracı yapacak."
+   },
+   "e": [
+    [
+     "2023-04-14",
+     "Launched from Europe's Spaceport in Kourou on an Ariane 5",
+     "Kourou'daki Avrupa Uzay Limanı'ndan Ariane 5 ile fırlatıldı"
+    ],
+    [
+     "2024-08-19",
+     "Made the first double Moon-Earth gravity-assist flyby (Moon on 19 August, Earth about a day later)",
+     "İlk çifte Ay-Dünya kütleçekim manevrasını yaptı (19 Ağustos'ta Ay, yaklaşık bir gün sonra Dünya)"
+    ],
+    [
+     "2025-08-31",
+     "Venus gravity-assist flyby",
+     "Venüs kütleçekim manevrası"
+    ],
+    [
+     "2026-09-28",
+     "Third Earth gravity assist, passing about 8,640 km above the Indian Ocean",
+     "Üçüncü Dünya kütleçekim manevrası; Hint Okyanusu üzerinden yaklaşık 8.640 km yükseklikten geçti"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Science_Exploration/Space_Science/Juice/Juice_factsheet",
+    "https://www.esa.int/Science_Exploration/Space_Science/Juice/Successful_Earth_flyby_improves_Juice_s_course_to_Jupiter"
+   ]
+  },
+  "2023-137": {
+   "n": {
+    "en": "XRISM and SLIM",
+    "tr": "XRISM ve SLIM"
+   },
+   "s": {
+    "en": "A shared Japanese H-IIA launch carried the XRISM X-ray astronomy satellite and the SLIM lunar landing demonstrator. SLIM made Japan the fifth country to land softly on the Moon, touching down about 55 m from its target in a pinpoint-landing test, while XRISM is designed to study hot gas and other high-energy phenomena in the Universe.",
+    "tr": "Ortak bir Japon H-IIA fırlatması, XRISM X-ışını astronomi uydusunu ve SLIM Ay iniş gösteri aracını taşıdı. SLIM, hedefinden yaklaşık 55 m uzağa inerek kesin iniş denemesini gerçekleştirdi ve Japonya'yı Ay'a yumuşak iniş yapan beşinci ülke yaptı; XRISM ise evrendeki sıcak gazları ve diğer yüksek enerjili olayları incelemek üzere tasarlandı."
+   },
+   "e": [
+    [
+     "2023-09-06",
+     "Launched from Tanegashima on an H-IIA rocket carrying XRISM and SLIM",
+     "XRISM ve SLIM'i taşıyan bir H-IIA roketiyle Tanegashima'dan fırlatıldı"
+    ],
+    [
+     "2023-12-25",
+     "SLIM entered lunar orbit",
+     "SLIM Ay yörüngesine girdi"
+    ],
+    [
+     "2024-01-19",
+     "SLIM made a soft landing on the Moon and deployed two small probes, LEV-1 and LEV-2",
+     "SLIM Ay'a yumuşak iniş yaptı ve LEV-1 ile LEV-2 adlı iki küçük araç bıraktı"
+    ]
+   ],
+   "src": [
+    "https://global.jaxa.jp/press/2024/01/20240125-1_e.html"
+   ]
+  },
+  "2023-092": {
+   "s": {
+    "en": "ESA's Euclid space telescope is mapping the geometry of the dark Universe by observing billions of galaxies. Its wide-field visible and near-infrared instruments are designed to investigate the roles of dark matter and dark energy in the structure and expansion of the Universe.",
+    "tr": "ESA'nın Euclid uzay teleskobu, milyarlarca galaksiyi gözlemleyerek karanlık evrenin geometrisini haritalıyor. Geniş alanlı görünür ışık ve yakın kızılötesi aygıtları, karanlık madde ile karanlık enerjinin Evren'in yapısındaki ve genişlemesindeki rollerini araştırmak üzere tasarlandı."
+   },
+   "e": [
+    [
+     "2023-07-01",
+     "Launched from Cape Canaveral on a Falcon 9",
+     "Cape Canaveral'dan bir Falcon 9 ile fırlatıldı"
+    ],
+    [
+     "2023-11-07",
+     "ESA released Euclid's first full-colour images",
+     "ESA, Euclid'in ilk tam renkli görüntülerini yayımladı"
+    ],
+    [
+     "2024-02-14",
+     "The main sky survey began",
+     "Ana gökyüzü taraması başladı"
+    ],
+    [
+     "2025-03-19",
+     "ESA released the Quick Data Release Q1",
+     "ESA, Hızlı Veri Yayını Q1'i yayımladı"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Newsroom/Press_Releases/Euclid_s_first_images_the_dazzling_edge_of_darkness",
+    "https://www.cosmos.esa.int/web/euclid/timeline"
+   ]
+  },
+  "2024-083": {
+   "s": {
+    "en": "China's Chang'e-6 mission returned 1,935.3 g of samples, the first ever collected from the far side of the Moon. Its lander touched down in the Apollo basin inside the South Pole-Aitken basin, and the mission also carried Pakistan's ICUBE-Q lunar CubeSat.",
+    "tr": "Çin'in Chang'e-6 görevi, Ay'ın uzak yüzünden toplanan ilk örnekleri, yani 1.935,3 gramı Dünya'ya getirdi. İniş aracı, Güney Kutbu-Aitken havzasının içindeki Apollo havzasına indi; görev ayrıca Pakistan'ın ICUBE-Q Ay küp uydusunu da taşıdı."
+   },
+   "e": [
+    [
+     "2024-05-03",
+     "Launched from Wenchang on a Long March 5",
+     "Wenchang'dan bir Uzun Yürüyüş 5 roketiyle fırlatıldı"
+    ],
+    [
+     "2024-05-08",
+     "Entered lunar orbit",
+     "Ay yörüngesine girdi"
+    ],
+    [
+     "2024-06-01",
+     "The lander touched down in the Apollo basin on the lunar far side (22:23 UTC)",
+     "İniş aracı Ay'ın uzak yüzündeki Apollo havzasına indi (22.23 UTC)"
+    ],
+    [
+     "2024-06-03",
+     "The ascender lifted off from the lunar surface with the samples",
+     "Yükselme aracı örneklerle Ay yüzeyinden havalandı"
+    ],
+    [
+     "2024-06-25",
+     "The return capsule landed in Inner Mongolia with the lunar samples",
+     "Dönüş kapsülü Ay örnekleriyle İç Moğolistan'a indi"
+    ]
+   ],
+   "src": [
+    "https://www.cnsa.gov.cn/english/n6465652/n6465653/c10541840/content.html",
+    "https://www.cnsa.gov.cn/english/n6465652/n6465653/c10573149/content.html"
+   ]
+  },
+  "2024-182": {
+   "s": {
+    "en": "NASA's Europa Clipper, the largest spacecraft NASA has built for a planetary mission, is travelling to Jupiter to investigate whether the icy moon Europa could support life. After a Mars flyby in March 2025 and an Earth flyby planned for December 2026, it is due to enter Jupiter orbit in April 2030 and study the moon's ice shell, suspected subsurface ocean, composition and geology during repeated close flybys.",
+    "tr": "NASA'nın Europa Clipper uzay aracı, Jüpiter'in buzlu uydusu Europa'nın yaşamı destekleyip destekleyemeyeceğini araştırmak için Jüpiter'e doğru yola çıktı; NASA'nın bir gezegen görevi için geliştirdiği en büyük uzay aracı olarak tanımlanıyor. Mart 2025'teki Mars geçişinin ve Aralık 2026'ya planlanan Dünya geçişinin ardından Nisan 2030'da Jüpiter yörüngesine girmesi ve tekrarlanan yakın geçişlerde uydunun buz kabuğunu, var olduğundan şüphelenilen yüzey altı okyanusunu, bileşimini ve jeolojisini incelemesi planlanıyor."
+   },
+   "e": [
+    [
+     "2024-10-14",
+     "Launched from Kennedy Space Center on a Falcon Heavy",
+     "Kennedy Uzay Merkezi'nden bir Falcon Heavy ile fırlatıldı"
+    ],
+    [
+     "2025-03-01",
+     "Made a gravity-assist flyby of Mars, passing about 884 km above the surface",
+     "Mars'ın yüzeyinden yaklaşık 884 km yükseklikten geçerek kütleçekim manevrası yaptı"
+    ]
+   ],
+   "src": [
+    "https://science.nasa.gov/mission/europa-clipper/",
+    "https://science.nasa.gov/mission/europa-clipper/mission-timeline"
+   ]
+  },
+  "2003-003": {
+   "n": {
+    "en": "Columbia (STS-107)",
+    "tr": "Columbia (STS-107)"
+   },
+   "s": {
+    "en": "STS-107 was a dedicated science mission that carried seven astronauts and the Spacehab Research Double Module with dozens of microgravity experiments. Columbia broke apart during re-entry on 1 February 2003, killing the entire crew and leading to major changes in NASA's approach to shuttle safety.",
+    "tr": "Bilim araştırmalarına ayrılmış STS-107 görevi, yedi astronotu ve onlarca mikro yerçekimi deneyi barındıran Spacehab çift araştırma modülünü taşıdı. Columbia'nın 1 Şubat 2003'te atmosfere dönüş sırasında parçalanması tüm mürettebatın ölümüne yol açtı ve NASA'nın mekik güvenliği yaklaşımında büyük değişiklikler getirdi."
+   },
+   "e": [
+    [
+     "2003-01-16",
+     "Columbia launched from Kennedy Space Center with a crew of seven",
+     "Columbia, yedi kişilik mürettebatla Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "2003-02-01",
+     "Columbia broke apart during re-entry over Texas, killing all seven astronauts",
+     "Columbia, atmosfere dönüş sırasında Teksas üzerinde parçalandı ve yedi astronotun tamamı öldü"
+    ],
+    [
+     "2003-08-26",
+     "The Columbia Accident Investigation Board released its report",
+     "Columbia Kaza Soruşturma Kurulu raporunu yayımladı"
+    ],
+    [
+     "2005-07-26",
+     "Discovery launched on STS-114, the first shuttle flight after the accident",
+     "Discovery, kazadan sonraki ilk mekik uçuşu olan STS-114 ile fırlatıldı"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2003-003A"
+   ]
+  },
+  "1986-f01": {
+   "n": {
+    "en": "Challenger (STS-51-L)",
+    "tr": "Challenger (STS-51-L)"
+   },
+   "s": {
+    "en": "Space Shuttle Challenger broke apart 73 seconds after launch, killing all seven crew members in the first in-flight loss of a US crewed spacecraft. The accident grounded the shuttle fleet for nearly three years and led to the Rogers Commission investigation and major changes to solid rocket booster design and safety practices.",
+    "tr": "Uzay Mekiği Challenger, fırlatıldıktan 73 saniye sonra parçalandı ve yedi mürettebat üyesinin tamamı yaşamını yitirdi; bu, ABD'nin insanlı bir uzay aracını uçuş sırasında kaybettiği ilk kazaydı. Kaza mekik filosunu yaklaşık üç yıl uçuştan alıkoydu, Rogers Komisyonu soruşturmasına ve katı yakıtlı roket güçlendirici tasarımı ile güvenlik uygulamalarında büyük değişikliklere yol açtı."
+   },
+   "e": [
+    [
+     "1986-01-28",
+     "Launched from Kennedy Space Center with a crew of seven; Challenger broke apart 73 seconds after liftoff",
+     "Yedi kişilik mürettebatla Kennedy Uzay Merkezi'nden fırlatıldı; Challenger, kalkıştan 73 saniye sonra parçalandı"
+    ],
+    [
+     "1986-02-03",
+     "President Ronald Reagan established the Presidential Commission on the Space Shuttle Challenger Accident",
+     "Başkan Ronald Reagan, Uzay Mekiği Challenger Kazası Başkanlık Komisyonu'nu kurdu"
+    ],
+    [
+     "1986-06-06",
+     "The Rogers Commission report identified the failure of a seal in the right solid rocket booster as the cause of the accident",
+     "Rogers Komisyonu raporu, kazanın nedenini sağ katı yakıtlı roket güçlendiricideki bir contanın arızası olarak belirledi"
+    ],
+    [
+     "1988-09-29",
+     "Discovery launched on STS-26, the first shuttle flight after the accident",
+     "Discovery, kazadan sonraki ilk mekik uçuşu olan STS-26 ile fırlatıldı"
+    ]
+   ],
+   "src": [
+    "https://www.nasa.gov/history/rogersrep/genindex.htm",
+    "https://www.nasa.gov/challenger-sts-51l-accident/"
+   ]
+  },
+  "2021-084": {
+   "s": {
+    "en": "Inspiration4 was the first orbital spaceflight crewed entirely by private citizens, with no professional astronauts aboard. The four-person crew spent about three days in Earth orbit aboard the Crew Dragon Resilience, raising funds for St. Jude Children's Research Hospital.",
+    "tr": "Inspiration4, tamamen sivil vatandaşlardan oluşan, gemide profesyonel astronot bulunmayan ilk yörüngesel uzay uçuşuydu. Dört kişilik mürettebat, Crew Dragon Resilience aracıyla Dünya yörüngesinde yaklaşık üç gün geçirdi ve St. Jude Çocuk Araştırma Hastanesi için bağış topladı."
+   },
+   "e": [
+    [
+     "2021-09-16",
+     "Launched from Kennedy Space Center on a Falcon 9 (00:02 UTC, evening of 15 September local time)",
+     "Kennedy Uzay Merkezi'nden bir Falcon 9 ile fırlatıldı (00.02 UTC, yerel saatle 15 Eylül akşamı)"
+    ],
+    [
+     "2021-09-18",
+     "Crew Dragon splashed down off the coast of Florida",
+     "Crew Dragon, Florida kıyıları açıklarında suya indi"
+    ]
+   ],
+   "src": [
+    "https://www.nasa.gov/osdr-latest-news-i4-mission-datasets/"
+   ]
+  },
+  "2024-161": {
+   "s": {
+    "en": "Polaris Dawn was a privately funded Crew Dragon mission that flew to an apogee of about 1,400 km, farther from Earth than any crewed flight since Apollo, and conducted the first commercial spacewalk. Jared Isaacman and Sarah Gillis each went outside the depressurised capsule in turn to test SpaceX's new extravehicular activity suits.",
+    "tr": "Polaris Dawn, özel finansmanlı bir Crew Dragon görevi olarak yaklaşık 1.400 km zirve irtifasına çıktı; Apollo'dan bu yana Dünya'dan en uzağa giden insanlı uçuş oldu ve ilk ticari uzay yürüyüşünü gerçekleştirdi. Jared Isaacman ve Sarah Gillis, SpaceX'in yeni araç dışı etkinlik giysilerini denemek için basıncı boşaltılan kapsülden sırayla dışarı çıktı."
+   },
+   "e": [
+    [
+     "2024-09-10",
+     "Launched from Kennedy Space Center on a Falcon 9",
+     "Kennedy Uzay Merkezi'nden bir Falcon 9 ile fırlatıldı"
+    ],
+    [
+     "2024-09-12",
+     "Jared Isaacman and Sarah Gillis carried out the first commercial spacewalk",
+     "Jared Isaacman ve Sarah Gillis ilk ticari uzay yürüyüşünü gerçekleştirdi"
+    ],
+    [
+     "2024-09-15",
+     "Crew Dragon splashed down off the coast of Florida",
+     "Crew Dragon, Florida kıyıları açıklarında suya indi"
+    ]
+   ],
+   "src": [
+    "https://polarisprogram.com/polaris-dawn-crew-tests-new-suit-and-completes-first-commercial-spacewalk/",
+    "https://polarisprogram.com/polaris-dawn-crew-returns-to-earth-achieving-major-objectives-during-their-five-day-mission/"
+   ]
+  },
+  "2000-070": {
+   "s": {
+    "en": "Soyuz TM-31 carried the first resident crew, Expedition 1, to the International Space Station, beginning a continuous human presence in orbit that has lasted into the 2020s. Commander William Shepherd and cosmonauts Yuri Gidzenko and Sergei Krikalev docked with the young station two days after launch.",
+    "tr": "Soyuz TM-31, ilk daimi mürettebat olan 1. Sefer ekibini Uluslararası Uzay İstasyonu'na taşıyarak 2020'lerde de süren kesintisiz insanlı varlığı başlattı. Komutan William Shepherd ile kozmonotlar Yuri Gidzenko ve Sergey Krikalev, fırlatmadan iki gün sonra yeni kurulan istasyona kenetlendi."
+   },
+   "e": [
+    [
+     "2000-10-31",
+     "Launched from Baikonur with the Expedition 1 crew",
+     "1. Sefer mürettebatıyla Baykonur'dan fırlatıldı"
+    ],
+    [
+     "2000-11-02",
+     "Docked with the International Space Station's Zvezda module, beginning permanent occupancy",
+     "Uluslararası Uzay İstasyonu'nun Zvezda modülüne kenetlenerek sürekli yerleşimi başlattı"
+    ],
+    [
+     "2001-03-21",
+     "The Expedition 1 crew returned to Earth aboard Space Shuttle Discovery (STS-102)",
+     "1. Sefer mürettebatı Uzay Mekiği Discovery (STS-102) ile Dünya'ya döndü"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Expedition_1_crew_enters_the_International_Space_Station"
+   ]
+  },
+  "1998-069": {
+   "s": {
+    "en": "STS-88 was the first Space Shuttle mission dedicated to assembling the International Space Station. Endeavour carried the Unity node, and the crew used the shuttle's robotic arm to capture the previously launched Russian Zarya module and join it to Unity.",
+    "tr": "STS-88, Uluslararası Uzay İstasyonu'nun montajına adanmış ilk Uzay Mekiği göreviydi. Endeavour, Unity düğüm modülünü taşıdı; mürettebat mekiğin robot koluyla daha önce fırlatılmış Rus Zarya modülünü yakalayıp Unity'ye bağladı."
+   },
+   "e": [
+    [
+     "1998-12-04",
+     "Endeavour launched from Kennedy Space Center carrying the Unity node",
+     "Endeavour, Unity düğüm modülünü taşıyarak Kennedy Uzay Merkezi'nden fırlatıldı"
+    ],
+    [
+     "1998-12-06",
+     "The shuttle's robotic arm captured the Zarya module",
+     "Mekiğin robot kolu Zarya modülünü yakaladı"
+    ],
+    [
+     "1998-12-13",
+     "The joined modules were released from the shuttle into free flight",
+     "Birleştirilen modüller mekikten serbest uçuşa bırakıldı"
+    ],
+    [
+     "1998-12-15",
+     "Endeavour landed at Kennedy Space Center",
+     "Endeavour, Kennedy Uzay Merkezi'ne indi"
+    ]
+   ],
+   "src": [
+    "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1998-069A"
+   ]
+  },
+  "2012-032": {
+   "n": {
+    "en": "Shenzhou 9",
+    "tr": "Shenzhou 9"
+   },
+   "s": {
+    "en": "Shenzhou 9 was China's first crewed docking mission, linking with the Tiangong-1 space laboratory first automatically and then under manual control. Its three-person crew included Liu Yang, China's first woman in space.",
+    "tr": "Shenzhou 9, Tiangong-1 uzay laboratuvarıyla önce otomatik, ardından elle kenetlenen Çin'in ilk insanlı kenetlenme görevidir. Üç kişilik mürettebat arasında Çin'in uzaya giden ilk kadını Liu Yang da vardı."
+   },
+   "e": [
+    [
+     "2012-06-16",
+     "Launched from Jiuquan on a Long March 2F with Jing Haipeng, Liu Wang and Liu Yang, the first Chinese woman in space",
+     "Jing Haipeng, Liu Wang ve Çin'in uzaya giden ilk kadını Liu Yang ile Jiuquan'dan Uzun Yürüyüş 2F roketiyle fırlatıldı"
+    ],
+    [
+     "2012-06-18",
+     "Docked automatically with Tiangong-1, China's first crewed docking",
+     "Tiangong-1 ile otomatik olarak kenetlendi; bu Çin'in ilk insanlı kenetlenmesiydi"
+    ],
+    [
+     "2012-06-24",
+     "Liu Wang performed China's first manual crewed docking",
+     "Liu Wang, Çin'in ilk elle insanlı kenetlenmesini gerçekleştirdi"
+    ],
+    [
+     "2012-06-29",
+     "The return capsule landed in Inner Mongolia",
+     "Dönüş kapsülü İç Moğolistan'a indi"
+    ]
+   ],
+   "src": [
+    "https://www.xinhuanet.com/english/special/shenzhou9/docking.htm",
+    "https://en.cmse.gov.cn/news/201210/t20121004_44539.html"
    ]
   }
  }
