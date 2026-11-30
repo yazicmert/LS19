@@ -765,5 +765,36 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /Huygens/.test(en.cc.note) && /Huygens/.test(tr.cc.note) && /Sovyetler Birliği/.test(tr.cc.note) && /Ariane/.test(tr.cc.rkNote));
 }
 
+// görev programları (lib/programs.js): adı, uzay aracı kodu, yük adı, roket, tür ve tarihe bakan açık kurallar; her görev en çok bir programda
+{
+  const PG = await import('../../site/lib/programs.js'), CoP = await import('../../site/lib/country.js');
+  const MS = JSON.parse(rd('../../site/data/gorevler.json')).missions, P = PG.PROGRAMS, slugOf = (id) => { const m = MS.find((x) => x.id === id); return m ? (PG.programOf(m) || {}).slug : undefined; };
+  const sentences = (s) => s.split(/[.!?](?:\s|$)/).filter((x) => x.trim()).length;
+  check('programlar: ≥ 30, kısa adları tekil, dört gruptan her biri dolu; her programın iki dilde adı ve 2-3 cümlelik açıklaması, 1-2 https kaynağı, geçerli ülke anahtarı, kuruluşu ve kuralı',
+    P.length >= 30 && new Set(P.map((p) => p.slug)).size === P.length && PG.GROUPS.every((g) => P.some((p) => p.group === g)) && P.every((p) => PG.GROUPS.includes(p.group) && /^[a-z-]+$/.test(p.slug)
+      && ['en', 'tr'].every((l) => p.name[l] && p.desc[l] && sentences(p.desc[l]) >= 2 && sentences(p.desc[l]) <= 3) && p.desc.en !== p.desc.tr && p.src.length >= 1 && p.src.length <= 2 && p.src.every((u) => /^https?:\/\//.test(u))
+      && p.cc.length && p.cc.every((k) => CoP.validCc(k)) && p.ag.length && p.rule.length && p.rule.every((r) => Object.keys(r).length && Object.entries(r).every(([k, v]) => (['n', 'hw', 'lv', 'p'].includes(k) ? v instanceof RegExp : ['kind', 'cc', 'from', 'to'].includes(k))))));
+  check('programlar: bilinen görevler doğru programda (Apollo 11, Apollo-Soyuz, Vostok 1, STS-1, Chang\'e-4, Starlink, Mercury, Gemini, Skylab, Soyuz 19, Crew-1, Tianzhou-1, Venera 7, Zond-2, Luna 25, Pioneer 10...)',
+    slugOf('1969-059') === 'apollo' && slugOf('1975-066') === 'apollo' && slugOf('1975-065') === 'soyuz' && slugOf('1961-mu') === 'vostok' && slugOf('1981-034') === 'shuttle' && slugOf('2018-103') === 'change' && slugOf('2019-029') === 'starlink'
+    && slugOf('1962-gam') === 'mercury' && slugOf('1965-024') === 'gemini' && slugOf('1973-032') === 'skylab' && slugOf('1973-027') === 'skylab' && slugOf('2020-084') === 'crew-dragon' && slugOf('2019-011') === 'crew-dragon' && slugOf('2017-021') === 'tianzhou'
+    && slugOf('1970-060') === 'venera' && slugOf('1964-078') === 'mars-soviet' && slugOf('2023-118') === 'luna' && slugOf('1972-012') === 'pioneer' && slugOf('1964-065') === 'voskhod' && slugOf('2003-045') === 'shenzhou' && slugOf('2022-156') === 'artemis'
+    && slugOf('2001-029') === undefined && slugOf('1957 ALP') === undefined);
+  check('programlar: kural koşulları (ad, donanım, roket, yük, tür, ülke, tarih aralığı) hepsi birlikte; yön sıralaması: Mekik\'le uçan Galileo sondası seyrüsefer Galileo\'suna girmez; Soyuz roketi Soyuz programı değil',
+    PG.ruleMatches({ n: /^A/, kind: 'crew', from: '2000-01-01', to: '2000-12-31', cc: 'US' }, { n: 'Axx', kind: 'crew', d: '2000-06-01', cc: ['US'] }) && !PG.ruleMatches({ n: /^A/, kind: 'crew', from: '2001-01-01' }, { n: 'Axx', kind: 'crew', d: '2000-06-01', cc: [] })
+    && !PG.ruleMatches({ p: /^Z/ }, { n: 'x', p: [{ n: 'Yy' }], d: '2000-01-01' }) && slugOf('1989-084') === 'shuttle' && slugOf('2011-060') === 'galileo' && slugOf('2023-091') === undefined && PG.programBySlug('apollo').slug === 'apollo' && PG.programBySlug('x') === null);
+  const multi = MS.filter((m) => P.filter((p) => p.rule.some((r) => PG.ruleMatches(r, m))).length > 1).map((m) => m.id), left = MS.filter((m) => m.kind === 'crew' && !m.sub && !PG.programOf(m)).map((m) => m.id);
+  const cnt = (s) => MS.filter((m) => (PG.programOf(m) || {}).slug === s).length;
+  check('programlar: örtüşme yalnız belgelenmiş tek durumda (STS-34); 1961 sonrası hiçbir insanlı yörünge uçuşu programsız ya da insanlı olmayan programda değil; her programın görevi var; Mekik 135, Apollo 15, Crew Dragon ≥ 20',
+    multi.join() === '1989-084' && left.length === 0 && MS.filter((m) => m.kind === 'crew' && !m.sub).every((m) => PG.programOf(m).group === 'crew') && P.every((p) => cnt(p.slug) > 0) && cnt('shuttle') === 135 && cnt('apollo') === 15 && cnt('crew-dragon') >= 20 && cnt('starlink') > 300, `programsız insanlı: ${left.join(', ') || '—'}`);
+  const gp = rd('../../site/app/[lang]/missions/programs/page.jsx'), gs = rd('../../site/app/[lang]/missions/programs/[slug]/page.jsx');
+  check('program sayfaları: dizin (gruplu kartlar) ve kayıt (simgeli element bloğu: Σ ✓ ✗ t₀ tₙ, i:globe, i:rocket; yıl sütunları, bütün fırlatmalar görev kaydına bağlı, kaynaklar); her program her dilde statik; renk yok',
+    /programGroups/.test(gp) && /ElementBlock/.test(gs) && ['Σ', '✓', '✗', 't₀', 'tₙ', 'i:globe', 'i:rocket', 'i:flag'].every((s) => gs.includes(`['${s}'`)) && !/\[''\s*,/.test(gs) && /gvp__bars/.test(gs) && /\/missions\/\$\{m\.id\}/.test(gs) && /generateStaticParams/.test(gs) && /dynamicParams = false/.test(gs)
+    && /LANGS\.flatMap\(\(lang\) => PROGRAMS\.map/.test(gs) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(gs + gp) && !/use client/.test(gs + gp));
+  check('programlar bağlı: görev sayfasında "Program: X" bağlantısı; görev dizininden dizine; site haritası (dizin + her program); site araması (sayfa + program grubu); iki dilde gvp',
+    /programOfMission\(m\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')) && /missions\/programs`\}>\{L\.gvp\.link\}/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /'\/missions\/programs'/.test(rd('../../site/app/sitemap.js')) && /PROGRAMS\.map\(\(p\) => \[`\/missions\/programs\/\$\{p\.slug\}`/.test(rd('../../site/app/sitemap.js'))
+    && /\['\/missions\/programs', L\.gvp\.title\]/.test(rd('../../site/components/SiteSearch.jsx')) && /data\.pr/.test(rd('../../site/components/SiteSearch.jsx')) && /pr: PROGRAMS\.map/.test(rd('../../site/app/search.json/route.js'))
+    && ['title', 'description', 'lead', 'groups', 'groupLead', 'card', 'on', 'rows', 'cols', 'note', 'link', 'searchGroup'].every((k) => en.gvp[k] && tr.gvp[k]) && en.gvp.on('Apollo') === 'Programme: Apollo' && tr.gvp.on('Apollo') === 'Program: Apollo' && Object.keys(en.gvp.rows).join() === Object.keys(tr.gvp.rows).join());
+}
+
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

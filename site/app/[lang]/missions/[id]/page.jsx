@@ -19,6 +19,7 @@ import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
 import { crewOf, AS_RETRIEVED } from '@/lib/insanli';
 import { fmtDur } from '@/lib/duration';
+import { programOfMission } from '@/lib/programStats';
 
 export const dynamicParams = true;
 export function generateStaticParams() { return LANGS.flatMap((lang) => MISSIONS.filter((m) => m.kind !== 'sat').map((m) => ({ lang, id: m.id }))); }
@@ -75,6 +76,7 @@ export default async function Mission({ params }) {
             <section aria-labelledby="mr-h" className="gv__more">
               <h2 id="mr-h" className="el__cap">{G.moreT}</h2>
               <ul className="sb__links gv__links">
+                {programOfMission(m) ? <li><Link className="lnk" href={`/${lang}/missions/programs/${programOfMission(m).slug}`}>{L.gvp.on(programOfMission(m).name[lang === 'tr' ? 'tr' : 'en'])}</Link></li> : null}
                 {m.cr ? <li><Link className="lnk" href={`/${lang}/planets/craft/${m.cr}`}>{G.craft}</Link></li> : null}
                 {m.lvs ? <li><Link className="lnk" href={`/${lang}/rockets/${m.lvs}`}>{G.rocketLink(m.lv)}</Link></li> : null}
                 {site ? <li><Link className="lnk" href={`/${lang}/launches/sites/${site.slug}`}>{G.siteLink(site.name)}</Link></li> : null}
