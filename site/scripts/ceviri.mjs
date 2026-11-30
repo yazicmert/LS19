@@ -51,18 +51,18 @@ for (const v of Object.values(done)) v.tr = duzelt(v.tr);
 const keys = new Set(items.map((x) => x.k)); for (const k of Object.keys(done)) if (!keys.has(k)) delete done[k];
 
 const MONTHS = /\b(January|February|March|April|June|July|August|September|October|November|December)\b/;
-// kurallı son düzeltme (her çeviriye): kalmış "Expedition N", "(d. …)" kısaltması, tipografik kesme işareti, dipnot işaretleri, fazla boşluk
+// kurallı son düzeltme (her çeviriye): kalmış "Expedition N", "(d. …)" kısaltması, tipografik kesme işareti, dipnot işaretleri, fazla boşluk; Çince özel adlar pinyin (Şıncou → Shenzhou)
 function duzelt(tr) {
   return String(tr)
-    .replace(/\bExpedition (\d+)/g, '$1. Sefer').replace(/\((?:d\.|doğ\.) ?(\d{1,2} \S+ \d{4})\)/g, '($1 doğumlu)')
+    .replace(/\bExpedition (\d+)/g, '$1. Sefer').replace(/Şıncou/g, 'Shenzhou').replace(/\((?:d\.|doğ\.) ?(\d{1,2} \S+ \d{4})\)/g, '($1 doğumlu)')
     .replace(/[’‘]/g, "'").replace(/\[(?:\d+|[a-z])\]/g, '').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ').trim();
 }
-const paras = (s) => String(s).split(/\n\s*\n|\n/).filter((x) => x.trim()).length;
+const paras = (s) => String(s).split(/\r?\n\s*\r?\n|(?<=[.!?:"”)])[ \t]*\r?\n/).filter((x) => x.trim()).length;
 function check(src, tr) {
   if (!tr || tr.length < 20) return 'boş';
   if (/\[\[\d+\]\]/.test(tr)) return 'işaret sızmış';
   if (paras(src) > 1 && paras(tr) < paras(src)) return `paragraf ${paras(tr)}/${paras(src)}`;
-  if (MONTHS.test(tr)) return 'İngilizce ay adı';
+  if (MONTHS.test(tr.replace(/Long March/g, ''))) return 'İngilizce ay adı';
   const years = [...new Set(src.match(/\b(1[89]\d\d|20\d\d)\b/g) || [])].filter((y) => !tr.includes(y));
   if (years.length) return `eksik yıl ${years.join(',')}`;
   const r = tr.length / src.length; if (r < 0.55 || r > 1.9) return `uzunluk oranı ${r.toFixed(2)}`;
