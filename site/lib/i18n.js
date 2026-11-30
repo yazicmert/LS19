@@ -524,6 +524,14 @@ const T = {
       src: (d, g) => `Launch and payload records: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}; retrieved ${d}. Times UTC; GCAT's orbit class and perigee/apogee are for the orbit first reached.`,
       note: 'One record per orbital or deep-space launch (GCAT launch codes O and D), including failures. Suborbital flights are listed only when they carried people (Launch Library 2).',
     },
+    gvo: {
+      t: 'Orbit reached', alt: (hp, ha, inc, site) => `Orbit reached, to scale: ${hp} by ${ha} km above the surface${inc ? `, inclined ${inc}°` : ''}${site ? `; marker at ${site}` : ''}.`,
+      hint: 'Drag or use the arrow keys to turn it. Earth and orbit are to scale.', loading: 'Loading the orbit…', error: 'The orbit view could not be loaded.',
+      note: (inc) => `Earth and orbit to scale; the dots mark perigee and apogee, the white ring on the surface the launch site. GCAT gives no node or argument of perigee, so the orientation is a representative one${inc ? '' : '; no inclination is recorded, so the orbit is drawn in the equatorial plane'}. The orbit is the one first reached, not the later path.`,
+      noteCirc: 'GCAT records only one altitude for this launch, so the orbit is drawn circular at that height; the real orbit was elliptical or lower in part.',
+      noteNom: 'GCAT records no altitude here; the nominal space-station orbit (about 410 km, 51.6°) is drawn.',
+      noteMol: 'Argument of perigee is set to 270° (apogee over the northern hemisphere), as for a Molniya orbit.',
+    },
     as: {
       title: 'Astronauts', kicker: 'Astronaut', back: 'Missions',
       description: 'Everyone who has flown into space, from Yuri Gagarin to today: nationality, agency, flights with their roles, time in space and on spacewalks. Source: The Space Devs, Launch Library 2.',
@@ -1337,6 +1345,14 @@ const T = {
       prevMs: 'Önceki fırlatma', nextMs: 'Sonraki fırlatma', allMs: 'Bütün görevler', rec: 'Görev', recOpen: 'Fırlatma kaydı ve bütün yükleri',
       src: (d, g) => `Fırlatma ve yük kayıtları: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}; ${d} tarihinde alındı. Saatler UTC; yörünge sınıfı ile yakın/uzak nokta GCAT’in kaydettiği, ilk ulaşılan yörüngenin.`,
       note: 'Her yörünge ya da derin uzay fırlatması bir kayıt (GCAT fırlatma kodları O ve D), başarısızlar dahil. Alt yörünge uçuşları yalnız insan taşıdıysa listede (Launch Library 2).',
+    },
+    gvo: {
+      t: 'Ulaşılan yörünge', alt: (hp, ha, inc, site) => `Ulaşılan yörünge, ölçekli: yüzeyden ${hp} × ${ha} km yükseklik${inc ? `, eğiklik ${inc}°` : ''}${site ? `; ${site} üssünde işaret` : ''}.`,
+      hint: 'Çevirmek için sürükleyin ya da ok tuşlarını kullanın. Dünya ve yörünge ölçeklidir.', loading: 'Yörünge yükleniyor…', error: 'Yörünge görünümü yüklenemedi.',
+      note: (inc) => `Dünya ve yörünge ölçekli; noktalar yakın ve uzak noktayı, yüzeydeki beyaz halka fırlatma üssünü gösterir. GCAT yükselen düğümü ve yakın nokta argümanını vermez, bu yüzden yönelim örnek bir seçimdir${inc ? '' : '; eğiklik kayıtlı olmadığından yörünge ekvator düzleminde çizildi'}. Çizilen, ilk ulaşılan yörüngedir; sonraki yol değil.`,
+      noteCirc: 'GCAT bu fırlatma için tek bir yükseklik kaydetmiş; yörünge o yükseklikte daire çizildi, gerçek yörünge eliptikti ya da kısmen daha alçaktı.',
+      noteNom: 'GCAT burada yükseklik kaydetmemiş; uzay istasyonunun anma yörüngesi (yaklaşık 410 km, 51,6°) çizildi.',
+      noteMol: 'Yakın nokta argümanı 270° alındı (uzak nokta kuzey yarıkürede), Molniya yörüngelerindeki gibi.',
     },
     as: {
       title: 'Astronotlar', kicker: 'Astronot', back: 'Görevler',

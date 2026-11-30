@@ -765,5 +765,14 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /Huygens/.test(en.cc.note) && /Huygens/.test(tr.cc.note) && /Sovyetler Birliği/.test(tr.cc.note) && /Ariane/.test(tr.cc.rkNote));
 }
 
+// görev sayfası: ulaşılan yörünge (3B, ölçekli)
+{
+  const MO = rd('../../site/components/MissionOrbit.jsx'), MP = rd('../../site/app/[lang]/missions/[id]/page.jsx');
+  check('görev sayfası: ulaşılan yörünge görünümü (istemci bileşeni, three tembel, dokulu Dünya, CSS renkleri, azaltılmış hareket); kaçış, derin uzay ve alt yörüngede çizilmez; iki dilde gvo',
+    /^'use client'/.test(MO) && /import\('three'\)/.test(MO) && /earth_day_lo\.webp/.test(MO) && /prefers-reduced-motion/.test(MO) && /tok\('--on-cobalt'\)/.test(MO) && !/#[0-9a-fA-F]{6}\b/.test(MO.replace(/0xffffff/g, ''))
+    && /<MissionOrbit /.test(MP) && /'EEO', 'DSO', 'SUB'/.test(MP) && /hasOrb = !closed/.test(MP)
+    && [en, tr].every((x) => x.gvo && x.gvo.t && x.gvo.hint && x.gvo.loading && x.gvo.error && x.gvo.noteMol && x.gvo.noteCirc && x.gvo.noteNom && x.gvo.note(false) !== x.gvo.note(true) && /500/.test(x.gvo.alt('500', '900', '51.6', 'X'))));
+}
+
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

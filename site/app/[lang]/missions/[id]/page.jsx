@@ -14,6 +14,7 @@ import { countryLabel } from '@/lib/country';
 import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf } from '@/lib/gorevler';
 import CraftModels from '@/components/CraftModels';
 import ModelViewer from '@/components/ModelViewer';
+import MissionOrbit from '@/components/MissionOrbit';
 import { craftById, modelsOf } from '@/lib/craft';
 import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
@@ -51,6 +52,11 @@ export default async function Mission({ params }) {
   const fe = featured(m), lk = lang === 'tr' ? 'tr' : 'en', C = L.cr, craft = m.cr ? craftById(m.cr) : null;
   const craftModels = craft ? modelsOf(craft).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${craft.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: '' })) : [];
   const satModel = !craftModels.length ? m.p.map((x) => (x.L === 's' ? SATS.find((o) => o.norad === x.k) : null)).find((o) => o && o.model) : null;
+  // ulaşılan Dünya yörüngesi (yakın/uzak nokta biliniyorsa); kaçış, derin uzay ve alt yörünge görevlerinde çizilmez
+  // yalnız uzak nokta kayıtlıysa (GCAT'te çoğu kayıt) daire, istasyon yörüngesinde ve değer yoksa anma değerler (410 km, 51,6°) çizilir; sayfa notu söyler
+  const GO = L.gvo, closed = ['EEO', 'DSO', 'SUB'].includes(m.orb), nom = !closed && m.orb === 'ISS' && m.ha == null && m.hp == null;
+  const oHa = nom ? 410 : m.ha != null ? m.ha : m.hp, oHp = nom ? 410 : m.hp != null ? m.hp : m.ha, oInc = m.i != null ? m.i : nom ? 51.6 : null, oMode = nom ? 'nom' : m.hp == null || m.ha == null ? 'circ' : '';
+  const hasOrb = !closed && oHa != null && oHa > 0 && oHa < 600000;
   const payHref = (x) => (x.L === 's' ? `/${lang}/satellites/${x.k}` : x.L === 'c' ? `/${lang}/sat/${x.k}` : null);
   return (
     <>
@@ -72,6 +78,7 @@ export default async function Mission({ params }) {
           <div className="rec__model">
             {craftModels.length ? <div className="gv__model"><CraftModels models={craftModels} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></div> : null}
             {satModel ? <div className="gv__model"><ModelViewer src={`/models/sat/${satModel.model.key}.glb`} keepMaterials label={C.viewer(satModel.name)} loading={C.loading} error={C.error} hint={C.hint} /></div> : null}
+            {hasOrb ? <div className="gv__model"><MissionOrbit hp={oHp} ha={oHa} inc={oInc} lat={site && site.lat != null ? site.lat : null} lon={site && site.lat != null ? site.lon : null} omega={m.orb === 'MOL' ? 270 : 0} label={GO.alt(num(lang, Math.min(oHp, oHa), 0), num(lang, Math.max(oHp, oHa), 0), oInc != null ? num(lang, oInc, 1) : null, site ? site.name : null)} loading={GO.loading} error={GO.error} hint={GO.hint} /><p className="note">{GO.note(oInc != null)}{oMode ? ` ${GO[oMode === 'nom' ? 'noteNom' : 'noteCirc']}` : ''}{m.orb === 'MOL' ? ` ${GO.noteMol}` : ''}</p></div> : null}
             <section aria-labelledby="mr-h" className="gv__more">
               <h2 id="mr-h" className="el__cap">{G.moreT}</h2>
               <ul className="sb__links gv__links">
