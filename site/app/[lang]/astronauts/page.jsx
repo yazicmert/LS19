@@ -21,6 +21,7 @@ export default async function Astronauts({ params }) {
         <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{A.back}</Link></nav>
         <h1 className="page__title">{A.title}</h1>
         <p className="page__lead">{A.lead(num(lang, flown, 0), num(lang, nFlights, 0))}</p>
+        <p><Link className="lnk" href={`/${lang}/missions/stats`}>{L.gvs.link}</Link></p>
         <AstronautBrowser lang={lang} rows={ASTRONAUTS.map(astroRow)} />
         <p className="note">{A.src(date(lang, AS_RETRIEVED))}</p>
       </main>

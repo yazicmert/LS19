@@ -769,6 +769,21 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   (() => { const ms = rd('../../site/app/[lang]/missions/[id]/page.jsx'), cr = rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'), pl = rd('../../site/components/Place.jsx');
     return /CraftTrajectories/.test(ms) && /craftScenes\(m\.cr\)/.test(ms) && /<Place /.test(ms) && /m\.to/.test(ms) && /components\/Place'/.test(ms) && /components\/Place'/.test(cr)
       && !/function placeName/.test(cr) && !/function placeName/.test(ms) && /export function placeName/.test(pl) && /planets\/small-bodies\//.test(pl) && /earth/.test(pl) && /L\.tj\.craftTitle/.test(ms); })());
+// 5x) görev ve astronot istatistiği (/missions/stats)
+{
+  const GP = rd('../../site/app/[lang]/missions/stats/page.jsx'), GC = rd('../../site/components/GvStats.jsx'), GL = rd('../../site/lib/gvstats.js');
+  const keys = ['title', 'description', 'lead', 'link', 'ccT', 'okT', 'kindT', 'crewT', 'timeT', 'evaT', 'ccPT', 'src', 'note', 'table', 'grp', 'ok', 'crew'];
+  check('görev istatistiği: sayfa var, veri kitaplıklarını (gorevler, insanli, duration) kullanır, grafikler sunucuda; yazılı renk yok, seri simgeleri',
+    /lib\/gvstats/.test(GP) && /from '\.\/gorevler\.js'/.test(GL) && /from '\.\/insanli\.js'/.test(GL) && /fmtDur/.test(GP) && /countryLabel/.test(GP) && /current="missions"/.test(GP)
+    && /StackChart/.test(GP) && /RankList/.test(GP) && !/use client/.test(GC) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(GC + GP) && /ser--1/.test(GP) && /\/astronauts\/\$\{a\.s\}/.test(GP)
+    && /role="img"/.test(GC) && /<figcaption>/.test(GC) && /<table>/.test(GC) && /overflow-x: auto/.test(rd('../../site/app/globals.css')));
+  check('görev istatistiği: gvs sözlüğü iki dilde aynı anahtarlarla; başlık ve açıklama dolu',
+    keys.every((k) => en.gvs[k] != null && tr.gvs[k] != null) && Object.keys(en.gvs).join() === Object.keys(tr.gvs).join() && Object.keys(en.gvs.grp).join() === Object.keys(tr.gvs.grp).join()
+    && en.gvs.title !== tr.gvs.title && /GCAT/.test(en.gvs.src('a', 'b', 'c')) && /Launch Library 2/.test(tr.gvs.src('a', 'b', 'c')));
+  check('görev istatistiği: görevler dizininden ve astronotlar dizininden bağlı, sitemap\'te, site aramasında',
+    /missions\/stats`\}>\{L\.gvs\.link/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /missions\/stats`\}>\{L\.gvs\.link/.test(rd('../../site/app/[lang]/astronauts/page.jsx'))
+    && /'\/missions\/stats'/.test(rd('../../site/app/sitemap.js')) && /'\/missions\/stats', L\.gvs\.title/.test(rd('../../site/components/SiteSearch.jsx')));
+}
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');
