@@ -11,8 +11,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site'), OUT = path.join(SITE, 'data/ceviri-tr.json');
 const arg = (k, d = null) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
+// --cikti: uzun çalıştırmada ara kayıtlar depo dışına yazılabilir (bitince data/ceviri-tr.json'a kopyalanır)
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site'), OUT = path.resolve(arg('--cikti', path.join(SITE, 'data/ceviri-tr.json')));
 const MODEL = arg('--model', 'moonshotai/kimi-k3.1-pro'), ES = +arg('--es', 6), DUSUN = process.argv.includes('--dusunme-ac'), SINIR = +arg('--sinir', 0) || Infinity, RAPOR = arg('--rapor');
 const API = (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/$/, ''), KEY = process.env.NVIDIA_API_KEY || 'proxy-injected';
 const read = (f) => JSON.parse(fs.readFileSync(path.join(SITE, 'data', f), 'utf8'));
