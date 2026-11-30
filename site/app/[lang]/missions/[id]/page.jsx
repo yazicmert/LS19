@@ -19,6 +19,9 @@ import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
 import { crewOf, AS_RETRIEVED } from '@/lib/insanli';
 import { fmtDur } from '@/lib/duration';
+import CraftTrajectories from '@/components/CraftTrajectories';
+import { Place, placeName, tjStrings } from '@/components/Place';
+import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
 export const dynamicParams = true;
 export function generateStaticParams() { return LANGS.flatMap((lang) => MISSIONS.filter((m) => m.kind !== 'sat').map((m) => ({ lang, id: m.id }))); }
@@ -52,6 +55,8 @@ export default async function Mission({ params }) {
   const craftModels = craft ? modelsOf(craft).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${craft.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: '' })) : [];
   const satModel = !craftModels.length ? m.p.map((x) => (x.L === 's' ? SATS.find((o) => o.norad === x.k) : null)).find((o) => o && o.model) : null;
   const payHref = (x) => (x.L === 's' ? `/${lang}/satellites/${x.k}` : x.L === 'c' ? `/${lang}/sat/${x.k}` : null);
+  // gezegen aracı görevi: gidilen yerler ve 3B yörünge sahneleri (uzay aracı sayfasıyla aynı bileşen)
+  const dest = m.cr ? [...new Set(m.to || [])] : [], tj = m.cr ? craftScenes(m.cr).map(({ place, track }) => ({ place, track, label: placeName(L, place), body: sceneBody(place), moons: sceneMoons(place) })) : [];
   return (
     <>
       <Masthead lang={lang} current="missions" altPath={`/missions/${id}`} />
@@ -142,6 +147,20 @@ export default async function Mission({ params }) {
             </>
           ) : <p className="ca__lead">{G.payNone}</p>}
         </section>
+        {dest.length ? (
+          <section className="rec__sec" aria-labelledby="wh-h">
+            <div className="sec__head"><h2 id="wh-h" className="sec__title">{C.whereT}</h2></div>
+            <ul className="sb__links gv__links">{dest.map((at) => <li key={at}><Place lang={lang} L={L} at={at} /></li>)}</ul>
+          </section>
+        ) : null}
+        {tj.length ? (
+          <section className="rec__sec" aria-labelledby="tj-h">
+            <div className="sec__head"><h2 id="tj-h" className="sec__title">{L.tj.craftTitle}</h2></div>
+            <p className="ca__lead">{L.tj.craftLead}</p>
+            <CraftTrajectories lang={lang} scenes={tj} S={tjStrings(L.tj)} pick={C.whereT} />
+            <p className="note">{L.tj.src(date(lang, TJ_RETRIEVED))}</p>
+          </section>
+        ) : null}
         <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
         {crew.length ? <p className="note">{AS.src(date(lang, AS_RETRIEVED))}</p> : null}
       </main>
