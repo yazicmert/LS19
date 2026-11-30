@@ -814,6 +814,13 @@ a.flag { text-decoration: none; }
 .gv__yl { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .gv__of { color: var(--ink-2); }
 .gv__today { margin-top: 0; border-top: 0; }
+/* görev programları: yıllara göre fırlatma sütunları (yükseklik --h, koyu kısım --f: başarısız payı) */
+.gvp__fig { margin: 0 0 8px; }
+.gvp__bars { list-style: none; margin: 0; padding: 0; height: 112px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--ink); }
+.gvp__bars li { flex: 1 1 0; min-width: 2px; height: 100%; display: flex; align-items: flex-end; }
+.gvp__bar { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: calc(var(--h, 0) * 100%); min-height: 2px; background: var(--cobalt); }
+.gvp__f { display: block; height: calc(var(--f, 0) * 100%); background: var(--ink); }
+.gvp__axis { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
 .pg__stage { aspect-ratio: 1 / 1; }
 
 /* gezegen uyduları ve araç sayfaları */

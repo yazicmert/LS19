@@ -19,7 +19,7 @@ export default function SiteSearch({ lang }) {
   const [q, setQ] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0), [data, setData] = useState(null), [state, setState] = useState('idle');
   const ensure = () => { if (data || state === 'loading') return; setState('loading'); load().then((d) => { setData(d); setState('ready'); }, () => { index = null; setState('error'); }); };
   const pages = useMemo(() => [
-    ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/missions', L.gv.title], ['/missions/today', L.gvt.title], ['/astronauts', L.as.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/missions/stats', L.gvs.title], ['/planets/craft', L.cc.title],
+    ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/missions', L.gv.title], ['/missions/today', L.gvt.title], ['/missions/programs', L.gvp.title], ['/astronauts', L.as.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/missions/stats', L.gvs.title], ['/planets/craft', L.cc.title],
   ].map(([p, n]) => ({ id: p, n })), [L]);
   const groups = useMemo(() => {
     if (!q.trim() || !data) return [];
@@ -38,9 +38,10 @@ export default function SiteSearch({ lang }) {
     const jpl = live.q === q.trim() ? live.rows.filter((r) => !known.has(r.des)).slice(0, 6).map((r) => ({ href: shape[r.des] ? `/${lang}/asteroids/${shape[r.des]}` : `/${lang}/sb/${String(r.des).replace(/ /g, '_')}`, name: r.full, meta: '', num: null })) : [];
     const satIds = new Set(data.sat.map((s) => s.id));
     const sc = liveSat.q === q.trim() ? liveSat.rows.filter((r) => !satIds.has(String(r.k))).slice(0, 6).map((r) => ({ href: r.M ? `/${lang}/satellites/${r.k}` : `/${lang}/sat/${r.k}`, name: r.n, meta: r.r, num: r.k })) : [];
+    const pr = rank(data.pr || [], q, (x) => [x.en, x.tr]).slice(0, 3).map((x) => ({ href: `/${lang}/missions/programs/${x.id}`, name: x[lang], meta: L.gvp.title, num: null }));
     const as = rank(data.as || [], q, (a) => [a.n]).slice(0, 4).map((a) => ({ href: `/${lang}/astronauts/${a.id}`, name: a.n, meta: [a.ag, a.y].filter(Boolean).join(' · '), num: null }));
     const ms = liveMs.q === q.trim() ? liveMs.rows.map((r) => ({ href: `/${lang}/missions/${r.id}`, name: r.n, meta: `${r.d.slice(0, 4)} · ${L.gv.kinds[r.kind]}`, num: null })) : [];
-    return [['ast', ast], ['jpl', jpl], ['ms', ms], ['as', as], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].filter(([, r]) => r.length);
+    return [['ast', ast], ['jpl', jpl], ['ms', ms], ['pr', pr], ['as', as], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].filter(([, r]) => r.length);
   }, [q, data, lang, pages, live, liveSat, liveMs]);
   const flat = useMemo(() => [...groups.flatMap(([, r]) => r), ...(q.trim() ? [{ href: `/${lang}/asteroids?q=${encodeURIComponent(q.trim())}`, name: S.catalog(q.trim()), meta: '', action: true }, { href: `/${lang}/satellites?q=${encodeURIComponent(q.trim())}`, name: L.satcat.searchAll(q.trim()), meta: '', action: true }, { href: `/${lang}/launches?q=${encodeURIComponent(q.trim())}`, name: S.launches(q.trim()), meta: '', action: true }] : [])], [groups, q, lang, S]);
   useEffect(() => { setActive(0); }, [q]);
@@ -77,8 +78,8 @@ export default function SiteSearch({ lang }) {
           {state === 'error' ? <p className="ss__msg" role="status">{S.error}</p> : null}
           {data && !groups.length ? <p className="ss__msg" role="status">{S.none(q.trim())}</p> : null}
           {groups.map(([g, rows]) => (
-            <div key={g} role="group" aria-label={S.groups[g] || (g === 'cc' ? L.cc.searchGroup : L.satcat.searchGroup)}>
-              <p className="ss__grp" aria-hidden="true">{S.groups[g] || (g === 'cc' ? L.cc.searchGroup : L.satcat.searchGroup)}</p>
+            <div key={g} role="group" aria-label={S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}>
+              <p className="ss__grp" aria-hidden="true">{S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}</p>
               {rows.map((r) => { k += 1; const me = k; return (
                 <div key={r.href} id={`${id}-o${me}`} role="option" aria-selected={active === me} className={active === me ? 'ss__opt is-on' : 'ss__opt'}
                   onMouseEnter={() => setActive(me)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>

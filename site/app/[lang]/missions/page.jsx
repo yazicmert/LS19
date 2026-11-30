@@ -27,7 +27,7 @@ export default async function Missions({ params }) {
           <p><b className="mono">{num(lang, S.fail, 0)}</b> {G.stat.fail}</p>
         </section>
         <p className="plm__kinds">{KINDS.map((k) => <a key={k} className={`flag plm__k gv__k--${k}`} href={`/${lang}/missions?kind=${k}`}>{G.kinds[k]} <span className="mono">{num(lang, S.kinds.get(k) || 0, 0)}</span></a>)}</p>
-        <p className="sec__links"><Link className="lnk" href={`/${lang}/astronauts`}>{L.as.link}</Link><Link className="lnk" href={`/${lang}/missions/stats`}>{L.gvs.link}</Link><Link className="lnk" href={`/${lang}/missions/today`}>{L.gvt.title}</Link></p>
+        <p className="sec__links"><Link className="lnk" href={`/${lang}/astronauts`}>{L.as.link}</Link><Link className="lnk" href={`/${lang}/missions/stats`}>{L.gvs.link}</Link><Link className="lnk" href={`/${lang}/missions/today`}>{L.gvt.title}</Link><Link className="lnk" href={`/${lang}/missions/programs`}>{L.gvp.link}</Link></p>
         <section className="rec__sec" aria-labelledby="fe-h">
           <div className="sec__head"><h2 id="fe-h" className="sec__title">{G.feT}</h2></div>
           <p className="ca__lead">{G.feLead(num(lang, FEATURED.length, 0))}</p>

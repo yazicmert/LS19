@@ -10,6 +10,7 @@ import { CRAFT } from '@/lib/craft';
 import { SMALL } from '@/lib/smallbodies';
 import { MISSIONS } from '@/lib/gorevler';
 import { ASTRONAUTS } from '@/lib/insanli';
+import { PROGRAMS } from '@/lib/programs';
 
 export default function sitemap() {
   const paths = [['', 'daily', 1], ['/asteroids', 'monthly', 0.8], ['/launches', 'hourly', 0.7], ['/sources', 'monthly', 0.4], ...OBJECTS.map((o) => [`/asteroids/${o.id}`, 'monthly', 0.6]), ['/satellites', 'weekly', 0.8], ...SATS.map((s) => [`/satellites/${s.id}`, 'weekly', 0.6]), ['/rockets', 'weekly', 0.7], ...ROCKETS.map((v) => [`/rockets/${v.slug}`, 'weekly', 0.5]), ['/launches/sites', 'weekly', 0.7], ...SITES.map((x) => [`/launches/sites/${x.slug}`, 'weekly', 0.5])];
@@ -20,6 +21,7 @@ export default function sitemap() {
   paths.push(['/planets/small-bodies', 'monthly', 0.6], ...SMALL.map((s) => [`/planets/small-bodies/${s.slug}`, 'monthly', 0.5]));   // görevlerin gittiği küçük cisimler
   paths.push(['/missions/today', 'daily', 0.6]);   // tarihte bugün
   paths.push(['/missions', 'monthly', 0.7], ...MISSIONS.map((m) => [`/missions/${m.id}`, 'yearly', m.kind === 'sat' ? 0.3 : 0.5]));   // görevler: her fırlatma
+  paths.push(['/missions/programs', 'monthly', 0.6], ...PROGRAMS.map((p) => [`/missions/programs/${p.slug}`, 'monthly', 0.5]));   // görev programları
   paths.push(['/astronauts', 'monthly', 0.6], ...ASTRONAUTS.map((a) => [`/astronauts/${a.slug}`, 'monthly', 0.4]));   // astronotlar
   const abs = (p) => `${SITE_URL}${p}`;
   return paths.flatMap(([p, changeFrequency, priority]) => LANGS.map((lang) => ({
