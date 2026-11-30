@@ -19,6 +19,7 @@ import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
 import { crewOf, AS_RETRIEVED } from '@/lib/insanli';
 import { fmtDur } from '@/lib/duration';
+import { trOf } from '@/lib/ceviri';
 import CraftTrajectories from '@/components/CraftTrajectories';
 import { Place, placeName, tjStrings } from '@/components/Place';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
@@ -119,7 +120,17 @@ export default async function Mission({ params }) {
                 </tbody>
               </table>
             </div>
-            {m.desc ? <><h3 className="el__cap gv__crew">{AS.about}</h3><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')}</p> : null}</> : null}
+            {m.desc ? (() => {
+              // Türkçe sayfada makine çevirisi (varsa), özgün İngilizce açılır kutuda
+              const tr = lang === 'tr' ? trOf(`ms:${m.id}`, m.desc) : null;
+              return (
+                <>
+                  <h3 className="el__cap gv__crew">{AS.about}</h3>
+                  {tr ? <><p lang="tr" className="ca__lead">{tr}</p><p className="note">{AS.mtNote}</p><details className="as__orig"><summary>{AS.orig}</summary><p lang="en">{m.desc}</p></details></>
+                    : <><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')}</p> : null}</>}
+                </>
+              );
+            })() : null}
             <p><Link className="lnk" href={`/${lang}/astronauts`}>{AS.link}</Link></p>
           </section>
         ) : null}

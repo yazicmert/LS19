@@ -60,14 +60,14 @@ export default async function GvStatsPage({ params }) {
 
         <section className="rec__sec" aria-labelledby="gvs-l-h">
           <div className="sec__head"><h2 id="gvs-l-h" className="sec__title">{T.launchT}</h2></div>
-          <StackChart lang={lang} id="gvs-cc" title={T.ccT} lead={T.ccLead} minW={760} tableHead={th}
+          <StackChart lang={lang} id="gvs-cc" title={T.ccT} lead={T.ccLead} minW={900} tableHead={th}
             series={LPY.series.map((k) => ({ label: T.grp[k], cls: GRP_CLS[k] }))} buckets={yearBuckets(LPY)}
             aria={T.ccAria(H.yFrom, H.yTo, n0(tot(LPY)), ccTop)} />
-          <StackChart lang={lang} id="gvs-ok" title={T.okT} lead={T.okLead} minW={420} tableHead={th} norm
+          <StackChart lang={lang} id="gvs-ok" title={T.okT} lead={T.okLead} minW={600} tableHead={th} norm
             series={OPD.series.map((k) => ({ label: T.ok[k], cls: OK_CLS[k] }))} buckets={decBuckets(OPD)} aria={T.okAria(okRows)} />
-          <StackChart lang={lang} id="gvs-kind" title={T.kindT} lead={T.kindLead} minW={480} tableHead={th}
+          <StackChart lang={lang} id="gvs-kind" title={T.kindT} lead={T.kindLead} minW={600} tableHead={th}
             series={KPD.series.map((k) => ({ label: L.gv.kinds[k], cls: KIND_CLS[k] }))} buckets={decBuckets(KPD)} aria={T.kindAria(kindRows)} />
-          <StackChart lang={lang} id="gvs-crew" title={T.crewT} lead={T.crewLead} minW={640} tableHead={th}
+          <StackChart lang={lang} id="gvs-crew" title={T.crewT} lead={T.crewLead} minW={900} tableHead={th}
             series={CPY.series.map((k) => ({ label: T.crew[k], cls: CREW_CLS[k] }))} buckets={yearBuckets(CPY)}
             aria={T.crewAria(CPY.buckets[0].key, H.yTo, n0(tot(CPY)))} />
         </section>

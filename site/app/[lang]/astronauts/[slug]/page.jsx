@@ -10,6 +10,7 @@ import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, date } from '@/lib/i18n';
 import { fmtDur } from '@/lib/duration';
+import { trOf } from '@/lib/ceviri';
 import { ASTRONAUTS, AS_RETRIEVED, astronautBySlug, flightsOf, STATUS_GROUP } from '@/lib/insanli';
 
 export const dynamicParams = false;
@@ -52,8 +53,17 @@ export default async function Astronaut({ params }) {
             {a.bio ? (
               <section aria-labelledby="bio-h" className="as__bio">
                 <h2 id="bio-h" className="el__cap">{A.bioT}</h2>
-                <div lang="en">{a.bio.split(/\n+/).filter(Boolean).map((p, k) => <p key={k}>{p}</p>)}</div>
-                {A.bioNote ? <p className="note">{A.bioNote}</p> : null}
+                {(() => {
+                  // Türkçe sayfada makine çevirisi (varsa), özgün İngilizce metin açılır kutuda
+                  const tr = lang === 'tr' ? trOf(`as:${a.slug}`, a.bio) : null, paras = (s) => s.split(/\n+/).filter(Boolean).map((p, k) => <p key={k}>{p}</p>);
+                  return tr ? (
+                    <>
+                      <div lang="tr">{paras(tr)}</div>
+                      <p className="note">{A.mtNote}</p>
+                      <details className="as__orig"><summary>{A.orig}</summary><div lang="en">{paras(a.bio)}</div></details>
+                    </>
+                  ) : <><div lang="en">{paras(a.bio)}</div>{A.bioNote ? <p className="note">{A.bioNote}</p> : null}</>;
+                })()}
                 {a.wiki && /^https:\/\/[a-z]+\.wikipedia\.org\//.test(a.wiki) ? <p><a className="lnk" href={a.wiki} rel="noopener noreferrer">{A.wiki}</a></p> : null}
               </section>
             ) : null}

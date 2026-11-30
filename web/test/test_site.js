@@ -631,6 +631,12 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     Object.keys(OZ).length >= 40 && Object.entries(OZ).every(([k, o]) => { const m = GV.find((x) => x.id === k); return m && m.fe === 1 && o.s.en && o.s.tr && o.s.en !== o.s.tr && o.e.length && o.e[0][0] === m.d && o.e.every((e) => e.length === 3 && /^\d{4}-\d{2}-\d{2}$/.test(e[0]) && e[1] && e[2]) && o.src.length && o.src.every((u) => /^https:\/\//.test(u)); })
     && gv('1957 ALP').n === 'Sputnik 1' && /featured\(m\)/.test(gvPage) && /CraftModels/.test(gvPage) && /FEATURED/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /r\.m\.fe/.test(gvLib)
     && ['fe', 'feT', 'feLead', 'sumT', 'evT', 'srcT'].every((k) => en.gv[k] && tr.gv[k]));
+  // Türkçe makine çevirileri (data/ceviri-tr.json; scripts/ceviri.mjs, NVIDIA API): özgün metnin özetiyle; sayfada notla, özgünü açılır kutuda
+  const CEV = JSON.parse(rd('../../site/data/ceviri-tr.json')), cevPage = rd('../../site/app/[lang]/astronauts/[slug]/page.jsx');
+  check('Türkçe çeviriler: her kayıt özetli ve İngilizce ay adı içermez; astronot ve görev sayfasında Türkçe metin, makine çevirisi notu ve özgün metin; betik denetimli ve kaldığı yerden sürer',
+    Object.values(CEV.items).every((x) => /^[0-9a-f]{12}$/.test(x.h) && x.tr && !/\b(January|February|March|April|June|July|August|September|October|November|December)\b/.test(x.tr))
+    && /trOf\(`as:/.test(cevPage) && /trOf\(`ms:/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')) && /as__orig/.test(cevPage) && !!tr.as.mtNote && !!en.as.orig
+    && /function check\(src, tr\)/.test(rd('../../site/scripts/ceviri.mjs')) && /thinking: false/.test(rd('../../site/scripts/ceviri.mjs')));
   // insanlı uçuşlar ve astronotlar (data/insanli.json: Launch Library 2; ekip görev kayıtlarına bağlı)
   const INS = JSON.parse(rd('../../site/data/insanli.json')), asr = (s) => INS.astronauts.find((a) => a.slug === s) || {};
   check('insanlı uçuşlar: ≥ 400 uçuş, ≥ 700 astronot; Gagarin Sovyet, Vostok 1’in tek kişisi; Apollo 11 üç kişi ve görev kaydına bağlı; Challenger ve Artemis II ekipli; alt yörünge insanlı uçuşlar görev listesinde',

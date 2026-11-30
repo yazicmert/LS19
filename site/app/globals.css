@@ -796,6 +796,9 @@ a.flag { text-decoration: none; }
 .gv__links { flex-direction: column; gap: 8px; margin-bottom: 18px; }
 .as__bio p { margin: 0 0 12px; line-height: 1.55; }
 .as__bio .el__cap { margin-bottom: 12px; }
+.as__orig { margin: 0 0 14px; color: var(--ink-2); }
+.as__orig summary { cursor: pointer; font-size: 14px; }
+.as__orig p { font-size: 14px; }
 .gv__crew { margin: 0 0 8px; }
 .gv__sum { max-width: 72ch; font-size: 18px; line-height: 1.55; margin: 0 0 20px; }
 .gv__ev { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--hair); max-width: 72ch; }
@@ -858,7 +861,7 @@ a.flag { text-decoration: none; }
 .gvs-fig { margin: 22px 0 34px; min-width: 0; }
 .gvs-fig__t { margin: 0 0 4px; font-size: 19px; font-weight: 700; font-variation-settings: 'wdth' 90; }
 .gvs-scroll { overflow-x: auto; max-width: 100%; }
-.gvs-svg { display: block; width: 100%; max-width: 960px; height: auto; }
+.gvs-svg { display: block; width: 100%; height: auto; }
 .gvs-det { margin-top: 10px; }
 .gvs-det summary { cursor: pointer; color: var(--cobalt); font-size: 15px; }
 .gvs-det .tbl { margin-top: 8px; }

@@ -1,7 +1,7 @@
 // görev ve astronot istatistiği grafikleri (/missions/stats): sunucuda çizilen yığılmış çubuk grafiği ve yatay sıralama listesi.
 // Uydu istatistiğinin (SatStats.jsx) sınıflarını ve seri renklerini (--series-*, ser--N) kullanır; renkler yalnız simgelerden.
 // Her grafik bir <figure>: başlık, SVG'nin metin eşdeğeri (aria-label) ve altında açılır sayı tablosu. Dar ekranda grafik kendi kutusunda
-// yatay kayar, sayfa kaymaz. Bileşene yalnız düz veri geçer (işlev yok).
+// yatay kayar, sayfa kaymaz. SVG kendi genişliğinde çizilir (geniş ekranda büyütülmez: yazılar dev olmasın). Bileşene yalnız düz veri geçer (işlev yok).
 import { num } from '@/lib/i18n';
 
 function niceStep(x) { const p = 10 ** Math.floor(Math.log10(Math.max(1, x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
@@ -36,7 +36,7 @@ export function StackChart({ lang, id, title, lead, buckets, series, norm = fals
         {series.map((s) => <li key={s.label}><span className={`sw ${s.cls}`} aria-hidden="true" />{s.label}</li>)}
       </ul>
       <div className="gvs-scroll" role="region" aria-label={aria} tabIndex={0}>
-        <svg className="gvs-svg" style={{ minWidth: W }} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria} focusable="false">
+        <svg className="gvs-svg" style={{ minWidth: W, maxWidth: W }} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria} focusable="false">
           {yt.map((v) => <g key={v}><line x1={PL} x2={PL + plotW} y1={y(v)} y2={y(v)} className={v ? 'chart__grid' : 'sst-chart__base'} /><text x={PL - 7} y={y(v) + 4} textAnchor="end" className="chart__ax">{f(v)}{norm ? '%' : ''}</text></g>)}
           {paths.map((d, j) => (d ? <g key={series[j].label} className={series[j].cls}><path d={d} /></g> : null))}
           {buckets.map((b, i) => (b.tick ? <g key={b.label}><line x1={PL + i * bw + bw / 2} x2={PL + i * bw + bw / 2} y1={PT + plotH} y2={PT + plotH + 4} className="sst-chart__base" /><text x={PL + i * bw + bw / 2} y={H - 10} textAnchor="middle" className="chart__ax">{b.label}</text></g> : null))}
