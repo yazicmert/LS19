@@ -608,7 +608,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const sbPage = rd('../../site/app/[lang]/planets/small-bodies/[slug]/page.jsx'), tjs = rd('../../site/components/TrajectoryScene.jsx');
   check('küçük cisim sayfaları: dizin ve kayıt (şekil modeli, yollar, görevler); sahnede şekil modeli; araç sayfası, asteroit kaydı, arama, site haritası bağlı; iki dilde',
     fs.existsSync(new URL('../../site/app/[lang]/planets/small-bodies/page.jsx', import.meta.url)) && /TrajectoryScene/.test(sbPage) && /ModelViewer/.test(sbPage) && /MissionTable/.test(sbPage)
-    && /body\.model/.test(tjs) && /GLTFLoader/.test(tjs) && /small-bodies/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /small-bodies/.test(rd('../../site/components/AsteroidRecord.jsx'))
+    && /body\.model/.test(tjs) && /GLTFLoader/.test(tjs) && /small-bodies/.test(rd('../../site/components/Place.jsx')) && /small-bodies/.test(rd('../../site/components/AsteroidRecord.jsx'))
     && /small-bodies/.test(rd('../../site/components/SiteSearch.jsx')) && /SMALL/.test(rd('../../site/app/search.json/route.js')) && /small-bodies/.test(rd('../../site/app/sitemap.js'))
     && ['title', 'lead', 'kinds', 'rows', 'estNote', 'tjNote', 'msLead', 'src'].every((k) => en.sb[k] && tr.sb[k]) && !!en.ms.sbLink && !!tr.ms.sbLink);
   // görevler (data/gorevler.json: GCAT, her yörünge ve derin uzay fırlatması; /missions)
@@ -764,6 +764,11 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /cc: countries\(\)/.test(rd('../../site/app/search.json/route.js')) && /CC\.searchWhat\[w\]/.test(rd('../../site/components/SiteSearch.jsx'))
     && /Huygens/.test(en.cc.note) && /Huygens/.test(tr.cc.note) && /Sovyetler Birliği/.test(tr.cc.note) && /Ariane/.test(tr.cc.rkNote));
 }
+
+check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 3B yörünge bölümü; yer adı yardımcısı iki sayfada ortak',
+  (() => { const ms = rd('../../site/app/[lang]/missions/[id]/page.jsx'), cr = rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'), pl = rd('../../site/components/Place.jsx');
+    return /CraftTrajectories/.test(ms) && /craftScenes\(m\.cr\)/.test(ms) && /<Place /.test(ms) && /m\.to/.test(ms) && /components\/Place'/.test(ms) && /components\/Place'/.test(cr)
+      && !/function placeName/.test(cr) && !/function placeName/.test(ms) && /export function placeName/.test(pl) && /planets\/small-bodies\//.test(pl) && /earth/.test(pl) && /L\.tj\.craftTitle/.test(ms); })());
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

@@ -9,16 +9,15 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CraftModels from '@/components/CraftModels';
 import CraftTrajectories from '@/components/CraftTrajectories';
+import { Place, placeName, tjStrings } from '@/components/Place';
 import VarTip from '@/components/VarTip';
 import { withViz } from '@/components/viz';
 import { craftViz, flybyViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
 import { t, num, date } from '@/lib/i18n';
-import { moonBySlug } from '@/lib/planets';
-import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf, PLACE_RE } from '@/lib/craft';
+import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf } from '@/lib/craft';
 import CountryLinks from '@/components/CountryLinks';
-import { SB_RE, smallBySlug, smallName } from '@/lib/smallbodies';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
 export const dynamicParams = false;
@@ -30,21 +29,7 @@ export async function generateMetadata({ params }) {
 }
 // küçük cisim adresi: "sb/<slug>"
 const atKey = (a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug);
-function placeName(L, at) {
-  const sb = SB_RE.exec(at || ''); if (sb) { const o = smallBySlug(sb[1]); return o ? smallName(o) : sb[1]; }
-  const m = PLACE_RE.exec(at || '');
-  if (!m) return L.cr.places[at] || at || '—';
-  if (!m[2]) return L.pl.names[m[1]];
-  const { m: mo } = moonBySlug(m[1], m[2]); return mo ? mo.name : m[2];
-}
-function Place({ lang, L, at }) {
-  const m = PLACE_RE.exec(at || ''), name = placeName(L, at), sb = SB_RE.exec(at || '');
-  if (sb && smallBySlug(sb[1])) return <Link href={`/${lang}/planets/small-bodies/${sb[1]}`}>{name}</Link>;
-  if (!m || m[1] === 'earth') return <>{name}</>;
-  return <Link href={`/${lang}/planets/${m[2] ? `${m[1]}/${m[2]}` : m[1]}`}>{name}</Link>;
-}
 const km = (lang, v) => (v == null ? '—' : num(lang, v, 0));
-const tjStrings = (T) => ({ aria: T.aria, loading: T.loading, error: T.error, play: T.play, pause: T.pause, speed: T.speed, follow: T.follow, hint: T.hint, legend: T.legend, allMissions: T.allMissions, seg: T.seg, note: T.note, schemNote: T.schemNote });
 
 export default async function Craft({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) notFound();
