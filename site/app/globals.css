@@ -809,6 +809,11 @@ a.flag { text-decoration: none; }
 .gv__yr { color: var(--cobalt); font-size: 13px; }
 .gv__model { margin-bottom: 20px; }
 .gv__nav { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; }
+.gv__day { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; margin: 0 0 22px; padding: 10px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.gv__day-now { font-size: 18px; font-weight: 500; }
+.gv__yl { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.gv__of { color: var(--ink-2); }
+.gv__today { margin-top: 0; border-top: 0; }
 .pg__stage { aspect-ratio: 1 / 1; }
 
 /* gezegen uyduları ve araç sayfaları */

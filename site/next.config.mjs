@@ -46,6 +46,8 @@ const config = {
   async headers() {
     return [
       { source: '/:path*', headers: SECURITY_HEADERS },
+      // tarihte bugün istek anında üretilir (searchParams); CDN'de kısa süre tutulur ki gün dönümünden birkaç dakika sonra yeni gün gelsin
+      { source: '/:lang(en|tr)/missions/today', headers: [{ key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=600' }] },
       // modeller sabit adlı (anahtar.glb); değişirse en geç bir gün içinde yenisi gelir
       { source: '/models/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=2592000' }] },
     ];

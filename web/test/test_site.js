@@ -789,6 +789,24 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check('görev istatistiği: görevler dizininden ve astronotlar dizininden bağlı, sitemap\'te, site aramasında',
     /missions\/stats`\}>\{L\.gvs\.link/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /missions\/stats`\}>\{L\.gvs\.link/.test(rd('../../site/app/[lang]/astronauts/page.jsx'))
     && /'\/missions\/stats'/.test(rd('../../site/app/sitemap.js')) && /'\/missions\/stats', L\.gvs\.title/.test(rd('../../site/components/SiteSearch.jsx')));
+// tarihte bugün: sayfa, ?d= doğrulaması, ana sayfa bloğu, sözlük, sabit günler
+{
+  const BG = await import('../../site/lib/bugun.js'), TP = rd('../../site/app/[lang]/missions/today/page.jsx'), HP = rd('../../site/app/[lang]/page.jsx'), TB = rd('../../site/components/TodayBlock.jsx');
+  const OZd = JSON.parse(rd('../../site/data/gorevler-ozel.json')).missions, GVd = JSON.parse(rd('../../site/data/gorevler.json')).missions, BGD = rd('../../site/lib/bugun-dizin.js');
+  const ev20 = (OZd['1969-059'].e || []).find(([d]) => d.slice(5) === '07-20'), v1 = GVd.find((m) => m.id === '1961-mu');
+  check('tarihte bugün: /missions/today sayfası var, ?d= doğrulanır (13-40, 02-30 geçersiz; 02-29 geçerli), bugün istek anında UTC\'den; gün gezgini ve boş gün mesajı',
+    /searchParams/.test(TP) && /parseMd\(raw\)/.test(TP) && /todayMd\(\)/.test(TP) && !/revalidate|generateStaticParams/.test(TP) && /G\.empty\(label\)/.test(TP) && /rel="prev"/.test(TP) && /rel="next"/.test(TP)
+    && BG.parseMd('07-20') === '07-20' && BG.parseMd('02-29') === '02-29' && BG.parseMd('13-40') === null && BG.parseMd('02-30') === null && BG.parseMd('7-2') === null && BG.parseMd('') === null
+    && BG.shiftMd('01-01', -1) === '12-31' && BG.shiftMd('12-31', 1) === '01-01' && BG.shiftMd('02-28', 1) === '02-29' && /^\d\d-\d\d$/.test(BG.todayMd()) && BG.todayMd(new Date('2026-11-30T23:59:59Z')) === '11-30');
+  check('tarihte bugün: 07-20 Apollo 11 inişini (1969, Eagle; öne çıkan kayıtta) içerir, 04-12 Vostok 1 fırlatmasını (öne çıkan); dizin olayları kayıttan, doğumları astronot kaydından kurar; gün etiketi dile göre',
+    !!ev20 && ev20[0] === '1969-07-20' && /Eagle/.test(ev20[1]) && v1.fe === 1 && v1.d === '1961-04-12' && /featured\(m\)/.test(BGD) && /\.e \|\| \[\]/.test(BGD) && /a\.born\.slice\(5, 10\)/.test(BGD)
+    && BG.dayLabel('en', '07-20') === '20 July' && BG.dayLabel('tr', '07-20') === '20 Temmuz' && BG.dayLabel('en', '02-29') === '29 February' && BG.firstSentence('Tek. İki.') === 'Tek.' && BG.firstSentence('83.6 kg sphere. Two.') === '83.6 kg sphere.');
+  check('tarihte bugün: ana sayfada blok (istemci bileşeni, düz dizin, UTC günü tarayıcıda seçilir), her gün en çok 3 öğe; sitemap, görev dizini ve site araması bağlı; sayfa kısa süreli CDN önbelleğiyle',
+    /<TodayBlock lang=\{lang\} index=\{homeIndex\(lang\)\}/.test(HP) && /^'use client'/.test(TB) && /toISOString\(\)\.slice\(5, 10\)/.test(TB) && /missions\/today/.test(TB) && /it\.slice\(0, 3\)/.test(BGD)
+    && /'\/missions\/today'/.test(rd('../../site/app/sitemap.js')) && /missions\/today/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /'\/missions\/today', L\.gvt\.title/.test(rd('../../site/components/SiteSearch.jsx'))
+    && /missions\/today.*s-maxage/.test(rd('../../site/next.config.mjs')));
+  const gk = ['back', 'title', 'titleDay', 'description', 'lead', 'navT', 'prev', 'next', 'toToday', 'bad', 'landT', 'evT', 'launchT', 'bornT', 'crewed', 'flights', 'empty', 'note', 'homeT', 'homeAll', 'homeEmpty'];
+  check('tarihte bugün: sözlük anahtarları iki dilde; Türkçe metinler Türkçe', gk.every((k) => en.gvt[k] != null && tr.gvt[k] != null) && tr.gvt.homeAll === 'Bugünün tamamı' && en.gvt.homeAll === 'All of today in history' && tr.gvt.launchT(3) === 'Bu günkü diğer fırlatmalar (3)' && /07-20/.test(en.gvt.bad('x')) && tr.gvt.titleDay('20 Temmuz') === 'Tarihte 20 Temmuz: uzay');
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }

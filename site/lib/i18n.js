@@ -567,6 +567,16 @@ const T = {
       src: (d) => `Astronauts and crewed flights: The Space Devs, Launch Library 2 (ll.thespacedevs.com), retrieved ${d}. Biographies are LL2's, mostly drawn from Wikipedia (CC BY-SA). Soviet-era cosmonauts who flew before 1992 are shown as Soviet.`,
       all: 'All astronauts', link: 'Astronauts: everyone who has flown',
     },
+    gvt: {
+      back: 'All missions', title: 'On this day in spaceflight', titleDay: (d) => `${d} in spaceflight`, description: 'For every day of the year: the launches, landmark events and astronaut birthdays on that date, from 1957 to today.',
+      lead: (d, now) => (now ? `Today is ${d}. Everything in the catalogue that happened on this day of the year: launches, landmark events and birthdays (dates are UTC).` : `What happened on ${d} in spaceflight: launches, landmark events and birthdays (dates are UTC).`),
+      navT: 'Browse days', prev: (d) => `← ${d}`, next: (d) => `${d} →`, toToday: 'Back to today',
+      bad: (v) => `"${v}" is not a valid day (use MM-DD, for example 07-20); showing today instead.`,
+      landT: 'Landmark launches', evT: 'Key events of landmark missions', launchT: (n) => `Other launches on this day (${n})`, bornT: (n) => `Astronauts born on this day (${n})`,
+      crewed: 'crewed', flights: (n) => (n === 1 ? '1 flight' : `${n} flights`), empty: (d) => `No launch, landmark event or astronaut birthday is recorded for ${d}.`,
+      note: 'Launches come from the mission catalogue (GCAT), events from the hand-written records of the landmark missions, birth dates from the astronaut records (Launch Library 2). The day is in UTC.',
+      homeT: 'On this day', homeAll: 'All of today in history', homeEmpty: 'Nothing is recorded for today.',
+    },
     cr: {
       back: 'All planets', kicker: 'Spacecraft', launched: (d) => `launched ${d}`,
       specT: 'The spacecraft',
@@ -1406,6 +1416,16 @@ const T = {
       roles: { Commander: 'Komutan', Pilot: 'Pilot', 'Command Module Pilot': 'Komuta modülü pilotu', 'Lunar Module Pilot': 'Ay modülü pilotu', 'Mission Specialist': 'Görev uzmanı', 'Payload Specialist': 'Yük uzmanı', 'Flight Engineer': 'Uçuş mühendisi', 'Spaceflight Participant': 'Uzay uçuşu katılımcısı', Tourist: 'Turist', 'Research Cosmonaut': 'Araştırmacı kozmonot', 'Science Pilot': 'Bilim pilotu', 'Docking Module Pilot': 'Kenetlenme modülü pilotu', 'Operator': 'Operatör', 'Commander/Operator': 'Komutan/operatör', 'Senior Pilot': 'Kıdemli pilot', 'Copilot': 'Yardımcı pilot', 'Passenger': 'Yolcu' },
       src: (d) => `Astronotlar ve insanlı uçuşlar: The Space Devs, Launch Library 2 (ll.thespacedevs.com), ${d} tarihinde alındı. Özgeçmişler LL2’nin, çoğu Vikipedi’den (CC BY-SA). 1992’den önce uçmuş Sovyet kozmonotları Sovyetler Birliği uyruğuyla gösterilir.`,
       all: 'Bütün astronotlar', link: 'Astronotlar: uzaya çıkan herkes',
+    },
+    gvt: {
+      back: 'Tüm görevler', title: 'Tarihte bugün: uzay', titleDay: (d) => `Tarihte ${d}: uzay`, description: 'Yılın her günü için o gün fırlatılan görevler, öne çıkan görevlerin önemli olayları ve o gün doğan astronotlar; 1957\'den bugüne.',
+      lead: (d, now) => (now ? `Bugün ${d}. Uzay tarihinde bu günde olanlar: fırlatmalar, kilometre taşı olayları ve doğum günleri (tarihler UTC).` : `Uzay tarihinde ${d}: fırlatmalar, kilometre taşı olayları ve doğum günleri (tarihler UTC).`),
+      navT: 'Gün gezgini', prev: (d) => `← ${d}`, next: (d) => `${d} →`, toToday: 'Bugüne dön',
+      bad: (v) => `"${v}" geçerli bir gün değil (AA-GG, örneğin 07-20); bugün gösteriliyor.`,
+      landT: 'Öne çıkan fırlatmalar', evT: 'Öne çıkan görevlerin önemli olayları', launchT: (n) => `Bu günkü diğer fırlatmalar (${n})`, bornT: (n) => `Bu gün doğan astronotlar (${n})`,
+      crewed: 'insanlı', flights: (n) => `${n} uçuş`, empty: (d) => `${d} için kayıtlı bir fırlatma, kilometre taşı olayı ya da astronot doğum günü yok.`,
+      note: 'Fırlatmalar görev dizininden (GCAT), olaylar öne çıkan görevlerin elle derlenmiş kayıtlarından, doğum tarihleri astronot kayıtlarından (Launch Library 2) gelir. Gün UTC\'ye göredir.',
+      homeT: 'Tarihte bugün', homeAll: 'Bugünün tamamı', homeEmpty: 'Bugün için kayıtlı bir olay yok.',
     },
     cr: {
       back: 'Bütün gezegenler', kicker: 'Uzay aracı', launched: (d) => `fırlatma ${d}`,

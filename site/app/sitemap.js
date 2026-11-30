@@ -18,6 +18,7 @@ export default function sitemap() {
   paths.push(['/planets', 'monthly', 0.7], ['/planets/craft', 'monthly', 0.6], ...BODIES.map((b) => [`/planets/${b.slug}`, 'monthly', 0.6]));
   paths.push(...MOON_PAGES.map((m) => [`/planets/${m.slug}/${m.moon}`, 'monthly', 0.5]), ...CRAFT.map((c) => [`/planets/craft/${c.id}`, 'monthly', 0.5]));   // büyük uydular, gezegen görevlerinin araçları
   paths.push(['/planets/small-bodies', 'monthly', 0.6], ...SMALL.map((s) => [`/planets/small-bodies/${s.slug}`, 'monthly', 0.5]));   // görevlerin gittiği küçük cisimler
+  paths.push(['/missions/today', 'daily', 0.6]);   // tarihte bugün
   paths.push(['/missions', 'monthly', 0.7], ...MISSIONS.map((m) => [`/missions/${m.id}`, 'yearly', m.kind === 'sat' ? 0.3 : 0.5]));   // görevler: her fırlatma
   paths.push(['/astronauts', 'monthly', 0.6], ...ASTRONAUTS.map((a) => [`/astronauts/${a.slug}`, 'monthly', 0.4]));   // astronotlar
   const abs = (p) => `${SITE_URL}${p}`;
