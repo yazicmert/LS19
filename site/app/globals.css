@@ -874,6 +874,12 @@ a.flag { text-decoration: none; }
 .gvs-fig__t { margin: 0 0 4px; font-size: 19px; font-weight: 700; font-variation-settings: 'wdth' 90; }
 .gvs-scroll { overflow-x: auto; max-width: 100%; }
 .gvs-svg { display: block; width: 100%; height: auto; }
+/* grafik parçası → görev listesi bağlantısı: üzerine gelince ve klavye odağında kenar çizgisi */
+.gvs-seg { cursor: pointer; }
+.gvs-seg:hover path, .gvs-seg:focus-visible path { stroke: var(--ink); stroke-width: 2; paint-order: stroke; }
+.gvs-seg:focus-visible { outline: none; }
+.gv__list { scroll-margin-top: 16px; min-height: 100vh; } /* liste yüklenmeden de #list başa inebilsin */
+.gvs-hint { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
 .gvs-det { margin-top: 10px; }
 .gvs-det summary { cursor: pointer; color: var(--cobalt); font-size: 15px; }
 .gvs-det .tbl { margin-top: 8px; }

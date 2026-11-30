@@ -851,5 +851,18 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && ['title', 'description', 'lead', 'groups', 'groupLead', 'card', 'on', 'rows', 'cols', 'note', 'link', 'searchGroup'].every((k) => en.gvp[k] && tr.gvp[k]) && en.gvp.on('Apollo') === 'Programme: Apollo' && tr.gvp.on('Apollo') === 'Program: Apollo' && Object.keys(en.gvp.rows).join() === Object.keys(tr.gvp.rows).join());
 }
 
+// istatistik grafikleri etkileşimli: her renkli parça görev listesine bağlanır (yıl/on yıl + fırlatan ülke, sonuç ya da tür; alt yörünge hariç)
+{
+  const gvL = rd('../../site/lib/gorevler.js'), gvB = rd('../../site/components/MissionBrowser.jsx'), gsC = rd('../../site/components/GvStats.jsx'), gsP = rd('../../site/app/[lang]/missions/stats/page.jsx');
+  check('istatistik grafiği parçaları bağlantı: ?year&lg / ?decade&ok / ?decade&kind, orb=1 ve #list; liste bu süzgeçleri okur ve gösterir; ülke gruplaması tek yerde (gorevler.js)',
+    /year: YEAR\.test/.test(gvL) && /lg: LGS\.includes/.test(gvL) && /orb: g\('orb'\) === '1'/.test(gvL) && /\(!Q\.lg \|\| groupOf\(r\.m\) === Q\.lg\)/.test(gvL) && /\(!Q\.orb \|\| !r\.m\.sub\)/.test(gvL)
+    && /export const groupOf/.test(gvL) && !/export const groupOf/.test(rd('../../site/lib/gvstats.js'))
+    && /year: '', lg: ''/.test(gvB) && /G\.f\.year/.test(gvB) && /G\.f\.lg/.test(gvB) && /'orb', G\.f\.orb/.test(gvB)
+    && /className="gvs-seg"/.test(gsC) && /#list`/.test(gsC) && /<title>/.test(gsC)
+    && /lnk\('year', 'lg'\)/.test(gsP) && /lnk\('decade', 'ok'\)/.test(gsP) && /lnk\('decade', 'kind'\)/.test(gsP) && /missions\?orb=1/.test(gsP)
+    && /id="list"/.test(rd('../../site/app/[lang]/missions/page.jsx'))
+    && ['year', 'lg', 'orb'].every((k) => en.gv.f[k] && tr.gv.f[k]) && en.gvs.segHint && tr.gvs.segHint && /55/.test(tr.gvs.seg('1965', 'X', '55')));
+}
+
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

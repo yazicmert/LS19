@@ -1,12 +1,11 @@
 // görev ve astronot istatistiği (/missions/stats): data/gorevler.json ve data/insanli.json'dan türetilen sayılar. Saf ve sunucu tarafı;
 // sayfa sonuçları düz veri olarak grafik bileşenine verir. Yörüngeye ya da derin uzaya giden fırlatmalar sayılır (sub = 1 olan insanlı
 // yörünge altı uçuşlar fırlatma sayımlarının dışında, insanlı uçuş grafiğinde ayrı seri).
-import { MISSIONS, KINDS, OUTCOMES } from './gorevler.js';
+import { MISSIONS, KINDS, OUTCOMES, LAUNCH_GROUPS, groupOf } from './gorevler.js';
 import { ASTRONAUTS } from './insanli.js';
 
-// fırlatma ülkesi grupları: renk yuvası 7 + "Diğer"; Fransa (Diamant, Ariane) ve ESA aynı seride (Avrupa fırlatıcıları Kourou'dan)
-export const LAUNCH_GROUPS = ['US', 'SU', 'RU', 'CN', 'EU', 'JP', 'IN'];
-export const groupOf = (m) => { const k = (m.lcc || m.cc || [])[0]; return k === 'FR' || k === 'I-ESA' ? 'EU' : LAUNCH_GROUPS.includes(k) ? k : 'o'; };
+// fırlatma ülkesi grupları (lib/gorevler.js; görev listesinin "fırlatan ülke" süzgeciyle aynı): renk yuvası 7 + "Diğer"; Fransa ve ESA aynı seride
+export { LAUNCH_GROUPS, groupOf };
 const year = (m) => +m.d.slice(0, 4);
 export const YEAR_MIN = Math.min(...MISSIONS.map(year)), YEAR_MAX = Math.max(...MISSIONS.map(year));
 const LAUNCHES = MISSIONS.filter((m) => !m.sub);

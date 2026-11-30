@@ -28,8 +28,8 @@ const CREW_CLS = { orb: 'ser--1', sub: 'ser--2' };
 export default async function GvStatsPage({ params }) {
   const { lang } = await params, L = t(lang), T = L.gvs, n0 = (x) => num(lang, x, 0), pc = (x) => `${n0(Math.round(x))}%`;
   const tot = (c) => c.buckets.reduce((s, b) => s + b.total, 0), sum = (c, j) => c.buckets.reduce((s, b) => s + b.vals[j], 0);
-  const yearBuckets = (c) => c.buckets.map((b) => ({ label: String(b.key), vals: b.vals, total: b.total, tick: b.key % 5 === 0 }));
-  const decBuckets = (c) => c.buckets.map((b) => ({ label: T.decade(b.key), vals: b.vals, total: b.total, tick: true }));
+  const yearBuckets = (c) => c.buckets.map((b) => ({ key: b.key, label: String(b.key), vals: b.vals, total: b.total, tick: b.key % 5 === 0 }));
+  const decBuckets = (c) => c.buckets.map((b) => ({ key: b.key, label: T.decade(b.key), vals: b.vals, total: b.total, tick: true }));
   const tiles = [
     [T.tiles.launches, n0(H.launches), T.tilesSub.launches],
     [T.tiles.crewed, n0(H.crewed), T.tilesSub.crewed(n0(H.crewedSub))],
@@ -39,6 +39,8 @@ export default async function GvStatsPage({ params }) {
   const ccTop = LPY.series.map((k, j) => [k, sum(LPY, j)]).filter(([, v]) => v).map(([k, v]) => `${T.grp[k]} ${n0(v)}`).join(', ');
   const okRows = OPD.buckets.filter((b) => b.total).map((b) => `${T.decade(b.key)}: ${T.ok.S} ${pc((b.vals[0] / b.total) * 100)}`).join('; ');
   const kindRows = KPD.buckets.filter((b) => b.total).map((b) => `${T.decade(b.key)}: ${KPD.series.map((k, j) => (b.vals[j] ? `${L.gv.kinds[k]} ${n0(b.vals[j])}` : null)).filter(Boolean).join(', ')}`).join('; ');
+  // grafik parçası → görev listesi (alt yörünge hariç: sayılar grafikteki parçayla aynı)
+  const lnk = (b, sk) => ({ base: `/${lang}/missions?orb=1`, b, s: sk, label: T.seg });
   const th = { show: T.table.show, legend: T.table.legend, bucket: T.table.bucket, total: T.table.total };
   const rankRows = (list, text, sub) => list.map((a) => ({ k: a.s, name: a.n, href: `/${lang}/astronauts/${a.s}`, v: a.v, text: text(a.v), sub: sub(a) }));
   return (
@@ -61,12 +63,12 @@ export default async function GvStatsPage({ params }) {
         <section className="rec__sec" aria-labelledby="gvs-l-h">
           <div className="sec__head"><h2 id="gvs-l-h" className="sec__title">{T.launchT}</h2></div>
           <StackChart lang={lang} id="gvs-cc" title={T.ccT} lead={T.ccLead} minW={900} tableHead={th}
-            series={LPY.series.map((k) => ({ label: T.grp[k], cls: GRP_CLS[k] }))} buckets={yearBuckets(LPY)}
+            series={LPY.series.map((k) => ({ key: k, label: T.grp[k], cls: GRP_CLS[k] }))} buckets={yearBuckets(LPY)} link={lnk('year', 'lg')} hint={T.segHint}
             aria={T.ccAria(H.yFrom, H.yTo, n0(tot(LPY)), ccTop)} />
           <StackChart lang={lang} id="gvs-ok" title={T.okT} lead={T.okLead} minW={600} tableHead={th} norm
-            series={OPD.series.map((k) => ({ label: T.ok[k], cls: OK_CLS[k] }))} buckets={decBuckets(OPD)} aria={T.okAria(okRows)} />
+            series={OPD.series.map((k) => ({ key: k, label: T.ok[k], cls: OK_CLS[k] }))} buckets={decBuckets(OPD)} link={lnk('decade', 'ok')} hint={T.segHint} aria={T.okAria(okRows)} />
           <StackChart lang={lang} id="gvs-kind" title={T.kindT} lead={T.kindLead} minW={600} tableHead={th}
-            series={KPD.series.map((k) => ({ label: L.gv.kinds[k], cls: KIND_CLS[k] }))} buckets={decBuckets(KPD)} aria={T.kindAria(kindRows)} />
+            series={KPD.series.map((k) => ({ key: k, label: L.gv.kinds[k], cls: KIND_CLS[k] }))} buckets={decBuckets(KPD)} link={lnk('decade', 'kind')} hint={T.segHint} aria={T.kindAria(kindRows)} />
           <StackChart lang={lang} id="gvs-crew" title={T.crewT} lead={T.crewLead} minW={900} tableHead={th}
             series={CPY.series.map((k) => ({ label: T.crew[k], cls: CREW_CLS[k] }))} buckets={yearBuckets(CPY)}
             aria={T.crewAria(CPY.buckets[0].key, H.yTo, n0(tot(CPY)))} />
