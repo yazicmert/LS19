@@ -549,6 +549,7 @@ const T = {
       srcT: 'Sources and method',
       src: (d, g, a) => `Launches: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}; retrieved ${d}. Astronauts: The Space Devs, Launch Library 2, retrieved ${a}. One launch is one record in GCAT, so a rocket carrying many satellites counts once.`,
       note: 'Suborbital flights appear only in the crewed-flight chart. The bar for the current decade is incomplete.',
+    },
     gvo: {
       t: 'Orbit reached', alt: (hp, ha, inc, site) => `Orbit reached, to scale: ${hp} by ${ha} km above the surface${inc ? `, inclined ${inc}°` : ''}${site ? `; marker at ${site}` : ''}.`,
       hint: 'Drag or use the arrow keys to turn it. Earth and orbit are to scale.', loading: 'Loading the orbit…', error: 'The orbit view could not be loaded.',
@@ -1406,6 +1407,7 @@ const T = {
       srcT: 'Kaynak ve yöntem',
       src: (d, g, a) => `Fırlatmalar: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}; alınma ${d}. Astronotlar: The Space Devs, Launch Library 2, alınma ${a}. GCAT’te bir fırlatma bir kayıttır; çok sayıda uydu taşıyan roket bir kez sayılır.`,
       note: 'Yörünge altı uçuşlar yalnız insanlı uçuş grafiğinde yer alır. İçinde bulunulan on yılın çubuğu eksiktir.',
+    },
     gvo: {
       t: 'Ulaşılan yörünge', alt: (hp, ha, inc, site) => `Ulaşılan yörünge, ölçekli: yüzeyden ${hp} × ${ha} km yükseklik${inc ? `, eğiklik ${inc}°` : ''}${site ? `; ${site} üssünde işaret` : ''}.`,
       hint: 'Çevirmek için sürükleyin ya da ok tuşlarını kullanın. Dünya ve yörünge ölçeklidir.', loading: 'Yörünge yükleniyor…', error: 'Yörünge görünümü yüklenemedi.',
