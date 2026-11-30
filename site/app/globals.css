@@ -853,3 +853,24 @@ a.flag { text-decoration: none; }
 .tj__legend .chip[aria-pressed='true'] .tj__yr { color: inherit; }
 .chip.tj__schem { border-style: dashed; }
 @media (max-width: 700px) { .tj__stage { aspect-ratio: 1 / 1; } .tj__hint { margin-left: 0; width: 100%; } }
+
+/* görev ve astronot istatistiği (/missions/stats, components/GvStats.jsx): uydu istatistiğinin sınıflarına ek; renkler --series-* simgelerinden */
+.gvs-fig { margin: 22px 0 34px; min-width: 0; }
+.gvs-fig__t { margin: 0 0 4px; font-size: 19px; font-weight: 700; font-variation-settings: 'wdth' 90; }
+.gvs-scroll { overflow-x: auto; max-width: 100%; }
+.gvs-svg { display: block; width: 100%; max-width: 960px; height: auto; }
+.gvs-det { margin-top: 10px; }
+.gvs-det summary { cursor: pointer; color: var(--cobalt); font-size: 15px; }
+.gvs-det .tbl { margin-top: 8px; }
+.gvs-rank__list { list-style: none; margin: 10px 0 0; padding: 0; }
+.gvs-rank__row { display: grid; grid-template-columns: minmax(9em, 16em) minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--hair); }
+.gvs-rank__n { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.gvs-rank__n a { color: var(--cobalt); }
+.gvs-rank__s { color: var(--ink-2); font-size: 13px; }
+.gvs-rank__bar { display: block; height: 14px; min-width: 0; }
+.gvs-rank__bar > span { display: block; height: 100%; background: var(--ser); }
+.gvs-rank__v { font-size: 14px; white-space: nowrap; text-align: right; }
+@media (max-width: 600px) {
+  .gvs-rank__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .gvs-rank__bar { grid-column: 1 / -1; grid-row: 2; height: 10px; }
+}
