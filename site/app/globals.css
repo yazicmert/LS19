@@ -257,6 +257,19 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .tbl--text th, .tbl--text td { white-space: normal; }
 .tbl--text td.mono { white-space: nowrap; }   /* tarihler (1997-10-15) bölünmez; metin sütunları satır kırar */
 .tbl--text td a { color: var(--cobalt); display: inline-flex; align-items: center; }
+/* yana kayan kutular (tablolar, geniş grafikler, dar ekranda üst menü): görülmemiş içerik olan kenar solar. Kaydırmaya bağlı canlandırma
+   (scroll(self inline)) kutu kaymıyorsa etkisizdir, kenarlar keskin kalır; desteklemeyen tarayıcıda solma yok, kutu yine kayar. Maske zeminden
+   bağımsızdır (kâğıt, kobalt, kart). Maske dış odak çerçevesini de keseceği için bu kutularda çerçeve içeri alınır. */
+@property --fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes scroll-fade { 0% { --fade-l: 0px; --fade-r: 28px; } 6% { --fade-l: 28px; } 94% { --fade-r: 28px; } 100% { --fade-l: 28px; --fade-r: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .tbl, .pr__map, .pls, .gvs-scroll, .mast__nav ul {
+    animation: scroll-fade linear both; animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  }
+}
+.tbl:focus-visible, .pr__map:focus-visible, .pls:focus-visible, .gvs-scroll:focus-visible { outline-offset: -2px; }
 
 /* nasıl çalışır */
 .how { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 clamp(28px, 4vw, 64px); align-items: start; }
