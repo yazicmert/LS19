@@ -8,9 +8,13 @@ import SiteSearch from './SiteSearch';
 import Mark from './Mark';
 import ThemeToggle from './ThemeToggle';
 
+// Menü altı bölüm: üsler fırlatmaların, kaynaklar altlığın altında (künyede tek satır kalsın diye). Üs sayfasında "Fırlatmalar" bölüm olarak işaretli.
+// Araçlar (LS19, arama, tema, dil) gezinme dışında, ayrı grup (telefonda LS19 kayan menünün sonunda); iç sayfalarda işaret, menü ve araçlar geniş ekranda tek satır.
+const SECTION = { sites: 'launches' };
+
 export default function Masthead({ lang, size = 'compact', current = null, altPath = '' }) {
-  const L = t(lang), o = otherLang(lang), issue = String(ISSUE).padStart(4, '0');
-  const nav = [['asteroids', `/${lang}/asteroids`], ['planets', `/${lang}/planets`], ['missions', `/${lang}/missions`], ['satellites', `/${lang}/satellites`], ['rockets', `/${lang}/rockets`], ['launches', `/${lang}/launches`], ['sites', `/${lang}/launches/sites`], ['sources', `/${lang}/sources`]];
+  const L = t(lang), o = otherLang(lang), issue = String(ISSUE).padStart(4, '0'), sec = SECTION[current] || current;
+  const nav = [['asteroids', `/${lang}/asteroids`], ['planets', `/${lang}/planets`], ['missions', `/${lang}/missions`], ['satellites', `/${lang}/satellites`], ['rockets', `/${lang}/rockets`], ['launches', `/${lang}/launches`]];
   return (
     <header className={`mast mast--${size}`}>
       <a className="skip" href="#main">{L.skip}</a>
@@ -25,16 +29,17 @@ export default function Masthead({ lang, size = 'compact', current = null, altPa
         <nav className="mast__nav" aria-label="lookstar19">
           <ul>
             {nav.map(([k, href]) => (
-              <li key={k}><Link href={href} aria-current={current === k ? 'page' : undefined}>{L.nav[k]}</Link></li>
+              <li key={k}><Link href={href} aria-current={current === k ? 'page' : sec === k ? 'true' : undefined}>{L.nav[k]}</Link></li>
             ))}
-            <li><a href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a></li>
+            <li className="mast__ls19-li"><a href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a></li>
           </ul>
-          <div className="mast__tools">
-            <SiteSearch lang={lang} />
-            <ThemeToggle lang={lang} />
-            <Link className="mast__lang" href={`/${o}${altPath}`} hrefLang={o} lang={o}>{L.other}</Link>
-          </div>
         </nav>
+        <div className="mast__tools">
+          <a className="mast__ls19" href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a>
+          <SiteSearch lang={lang} />
+          <ThemeToggle lang={lang} />
+          <Link className="mast__lang" href={`/${o}${altPath}`} hrefLang={o} lang={o}>{L.other}</Link>
+        </div>
       </div>
     </header>
   );

@@ -68,6 +68,7 @@ export default async function Home({ params }) {
             <h3 className="how__h">{L.home.nextTitle}</h3>
             <ul>{L.home.next.map(([k, v]) => (<li key={k}><b>{k}</b> {v}</li>))}</ul>
             <p className="how__links">
+              <Link className="lnk" href={`/${lang}/sources`}>{L.src.title}<ArrowRight /></Link>
               <a className="lnk" href={`${REPO_URL}/blob/main/docs/yol_haritasi.md`} rel="noopener">{L.home.roadmap}<ArrowOut size={12} /></a>
               <a className="lnk" href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a>
             </p>
