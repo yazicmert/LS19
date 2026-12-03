@@ -84,23 +84,32 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 
 /* ── başlık bandı (sirkülerin künyesi) ── */
 .mast { background: var(--cobalt-field); color: var(--on-cobalt); border-bottom: 3px solid var(--ink); }
-.mast__in { display: flex; flex-direction: column; justify-content: space-between; }
-.mast--full .mast__in { min-height: clamp(220px, 30vh, 330px); padding-top: clamp(20px, 3vw, 36px); padding-bottom: 18px; }
-.mast--compact .mast__in { padding-top: 18px; padding-bottom: 14px; gap: 14px; }
-.mast__top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.mast__in { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; }
+.mast--full .mast__in { min-height: clamp(220px, 30vh, 330px); align-content: space-between; row-gap: 12px; padding-top: clamp(20px, 3vw, 36px); padding-bottom: 18px; }
+/* iç sayfalar: işaret, menü ve araçlar geniş ekranda tek satır; sayı ve tarih yalnız ana sayfada */
+.mast--compact .mast__in { flex-wrap: nowrap; padding-top: 12px; padding-bottom: 12px; }
+.mast__top { flex: 1 1 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.mast--full .mast__top { border-bottom: 1px solid var(--on-cobalt-rule); padding-bottom: 18px; }
+.mast--compact .mast__top { flex: none; }
 .mast__mark {
   font-weight: 800; font-variation-settings: 'wdth' 62; letter-spacing: -0.03em; line-height: 0.82; text-decoration: none; color: var(--on-cobalt);
   font-size: clamp(56px, 11.5vw, 168px);
 }
-.mast--compact .mast__mark { font-size: clamp(34px, 5vw, 56px); }
+.mast--compact .mast__mark { font-size: 34px; }
 .mast__issue { margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-family: var(--f-mono), monospace; font-size: 14px; line-height: 1.35; text-align: right; }
+.mast--compact .mast__issue { display: none; }
 .mast__date { color: var(--on-cobalt-2); }
-.mast__nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--on-cobalt-rule); padding-top: 12px; margin-top: 18px; }
-.mast--compact .mast__nav { margin-top: 0; }
-.mast__nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 26px; }
-.mast__nav a { color: var(--on-cobalt); text-decoration: none; font-weight: 600; font-variation-settings: 'wdth' 88; font-size: 16px; display: inline-flex; align-items: center; padding: 4px 0; }
-.mast__nav a:hover, .mast__nav a[aria-current='page'] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
-.mast__lang { font-family: var(--f-mono), monospace; font-size: 14px; font-weight: 400 !important; border: 1px solid var(--on-cobalt); padding: 4px 10px !important; }
+.mast__nav { flex: 1 1 auto; min-width: 0; }
+.mast__nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 4px 20px; }
+/* geniş iç sayfa: arama alanı kalan yere göre (menü tek satırda kalsın) */
+@media (min-width: 1361px) { .mast--compact .ss input { width: 196px; } }
+.mast__nav a { color: var(--on-cobalt); text-decoration: none; font-weight: 600; font-variation-settings: 'wdth' 88; font-size: 16px; display: inline-flex; align-items: center; padding: 4px 0; white-space: nowrap; }
+.mast__nav a:hover, .mast__nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+.mast__nav .mast__ls19-li { display: none; }
+.mast__ls19 { color: var(--on-cobalt); text-decoration: none; font-weight: 600; font-variation-settings: 'wdth' 88; font-size: 15px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--on-cobalt); padding: 5px 10px; }
+.mast__ls19:hover { background: var(--on-cobalt); color: var(--cobalt-field); }
+.mast__lang { color: var(--on-cobalt); text-decoration: none; font-family: var(--f-mono), monospace; font-size: 14px; font-weight: 400 !important; border: 1px solid var(--on-cobalt); padding: 4px 10px !important; }
 .mast__lang:hover { background: var(--on-cobalt); color: var(--cobalt-field) !important; text-decoration: none !important; }
 
 /* ── ana sayfa: tanım + cisim bul / sıradaki fırlatma ── */
@@ -297,7 +306,23 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .how__links { display: flex; gap: 22px; flex-wrap: wrap; margin: 14px 0 0; }
 
 /* site araması (künye bandında): beyaz alan, mürekkep yazı; açılan liste kâğıt üstünde, 2px mürekkep çerçeve */
-.mast__tools { display: flex; align-items: center; gap: 14px; }
+.mast__tools { display: flex; align-items: center; gap: 14px; margin-left: auto; flex: none; }
+/* dar masaüstü ve tablet: arama büyüteç düğmesi kadar; odakta sola doğru açılır (yerleşim kaymaz) */
+@media (min-width: 601px) and (max-width: 1360px) {
+  .mast .ss { width: 34px; height: 34px; }
+  .mast .ss input { position: absolute; right: 0; top: 0; width: 34px; padding-right: 0; cursor: pointer; transition: width 0.18s ease-out; }
+  .mast .ss input::placeholder { color: transparent; }
+  .mast .ss__icon { z-index: 1; color: var(--ink); }
+  .mast .ss:focus-within input { width: 280px; z-index: 41; cursor: text; padding-right: 10px; }
+  .mast .ss:focus-within input::placeholder { color: var(--ink-3); }
+  .mast .ss:focus-within .ss__icon { left: -236px; z-index: 42; }
+}
+@media (prefers-reduced-motion: reduce) { .mast .ss input { transition: none; } }
+/* tablet: üstte işaret ve araçlar, altta menü */
+@media (min-width: 601px) and (max-width: 1200px) {
+  .mast--compact .mast__in { flex-wrap: wrap; row-gap: 10px; }
+  .mast--compact .mast__nav { order: 2; flex: 1 1 100%; border-top: 1px solid var(--on-cobalt-rule); padding-top: 8px; }
+}
 .ss { position: relative; }
 .ss__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ss__icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
@@ -371,6 +396,8 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
 .page { padding-top: clamp(28px, 4vw, 44px); padding-bottom: clamp(36px, 5vw, 64px); }
 .page__title { margin: 0; font-weight: 800; font-variation-settings: 'wdth' 68; font-size: clamp(40px, 6vw, 84px); line-height: 0.95; letter-spacing: -0.025em; }
 .page__lead { margin: 14px 0 26px; max-width: 70ch; color: var(--ink-2); }
+.page__lead:has(+ .page__more) { margin-bottom: 10px; }
+.page__more { margin: 0 0 26px; }
 .nf { min-height: 52vh; }
 .nf__links { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin: 0; }
 
@@ -465,6 +492,7 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
 .foot__links a { color: var(--cobalt); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; }
 .foot__links a:hover { text-decoration: underline; }
 .foot__date { color: var(--ink-2); font-family: var(--f-mono), monospace; font-size: 13px; }
+@media (min-width: 901px) and (max-width: 1200px) { .foot__in { grid-template-columns: auto minmax(0, 1fr); } .foot__links { grid-column: 1 / -1; justify-content: flex-start; } }
 
 /* dar ekran */
 @media (max-width: 900px) {
@@ -478,14 +506,16 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
   body { font-size: 16px; }
   .mast__in { position: relative; }
   .mast__top { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .mast__mark { font-size: clamp(46px, 14vw, 72px) !important; }
+  .mast--full .mast__mark { font-size: clamp(46px, 14vw, 72px); }
+  .mast--compact .mast__in { flex-wrap: wrap; row-gap: 10px; }
   .mast__lang { position: absolute; top: clamp(20px, 3vw, 36px); right: var(--gut); padding: 3px 8px !important; font-size: 13px !important; }
-  .mast--compact .mast__lang { top: 18px; }
-  .mast__nav { margin-top: 12px; padding-top: 8px; }
+  .mast--compact .mast__lang { top: 12px; }
+  .mast__nav { flex: 1 1 100%; }
+  .mast--compact .mast__nav { border-top: 1px solid var(--on-cobalt-rule); padding-top: 8px; }
+  .mast__nav .mast__ls19-li { display: list-item; }
+  .mast__ls19 { display: none; }
   .mast__nav ul { flex-wrap: nowrap; overflow-x: auto; gap: 18px; scrollbar-width: none; }
-  .mast__nav { flex-wrap: wrap; }
-  .mast__nav ul { flex: 1 1 100%; }
-  .mast__tools { flex: 1 1 100%; }
+  .mast__tools { flex: 1 1 100%; margin-left: 0; }
   .ss { flex: 1 1 auto; }
   .ss input { width: 100%; }
   .ss__pop { left: 0; right: auto; }

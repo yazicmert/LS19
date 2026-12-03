@@ -26,6 +26,8 @@ export default async function Launches({ params }) {
       <main id="main" className="wrap page">
         <h1 className="page__title">{L.title}</h1>
         <p className="page__lead">{L.lead}</p>
+        {/* fırlatma üsleri künye menüsünde değil: buradan ve altlıktan */}
+        <p className="page__more"><Link className="lnk" href={`/${lang}/launches/sites`}>{t(lang).ls.teaserLink}<ArrowRight /></Link></p>
         <div className="lch">
           <section className="lch__next" aria-labelledby="lch-next"><NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="lch-next" /></section>
           {up.ok && rest.length ? <LaunchBrowser lang={lang} rows={rest.map((l) => listRow(l, rocketForLL2(l.vehicle)?.slug || null))} globeRows={up.launches.map((l) => ({ id: l.id, orbit: l.mission.orbitAbbrev, lat: l.pad.lat, lon: l.pad.lon, pad: l.pad.location || l.pad.name }))} /> : null}

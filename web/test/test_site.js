@@ -565,8 +565,9 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   check('üs özellikleri: Baykonur etkin, Soyuz son üç yılda uçmuş; Hammaguir kullanılmıyor; Palmachim ters yönlü; payların toplamı 1; işletmeci ve kullanım yılı',
     fb.active && fb.rocketsNow.some((r) => /Soyuz/.test(r.name)) && fb.pads.active > 0 && !fh.active && fh.rocketsNow.length === 0 && fp.orbits[0].k === 'retro' && fb.orbits[0].deg === 52
     && near(fb.orbits.reduce((a, o) => a + o.share, 0), 1, 1e-9) && lsBy.baykonur.operator && lsBy.baykonur.established <= 1957 && !lsBy.jiuquan.operator && lsBy.mahia.operator.cls === 'B');
-  check('menüde fırlatma üsleri; üs sayfaları künyede "sites"; fırlatma listesi küre ve yörünge süzgeci; rampa koordinatı fırlatma kaydında',
-    /\['sites', `\/\$\{lang\}\/launches\/sites`\]/.test(rd('../../site/components/Masthead.jsx')) && /current="sites"/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx'))
+  check('fırlatma üsleri: altlıkta ve fırlatmalar sayfasının başında bağlantı, üs sayfasında künyede "Fırlatmalar" bölümü işaretli; fırlatma listesi küre ve yörünge süzgeci; rampa koordinatı fırlatma kaydında',
+    /launches\/sites`\}>\{L\.nav\.sites\}/.test(rd('../../site/components/Footer.jsx')) && /page__more"><Link className="lnk" href=\{`\/\$\{lang\}\/launches\/sites`\}/.test(rd('../../site/app/[lang]/launches/page.jsx'))
+    && /SECTION = \{ sites: 'launches' \}/.test(rd('../../site/components/Masthead.jsx')) && /current="sites"/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx'))
     && /LaunchGlobe/.test(rd('../../site/components/LaunchBrowser.jsx')) && /orbit: ''/.test(rd('../../site/components/LaunchBrowser.jsx')) && /globeRows=/.test(rd('../../site/app/[lang]/launches/page.jsx'))
     && /lat: Number\.isFinite\(\+pad\.latitude\)/.test(rd('../../site/lib/launches.js')) && !!en.nav.sites && !!tr.launch.globe.g.po);
 }
