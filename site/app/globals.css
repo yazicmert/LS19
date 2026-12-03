@@ -152,6 +152,17 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .el__row:has(.el__sub) dd { white-space: normal; }
 .el__sub { white-space: normal; overflow-wrap: anywhere; }
 .el__row--text { grid-template-columns: auto minmax(0, 1fr); }
+/* dar blokta ölçü satırı esner: etiket ve değer sığarsa yan yana, sığmazsa değer alt satıra sağa yaslı iner. Izgarada uzun değer
+   (koordinat, tarih) etiket sütununu tek kelimeden dar bırakıp üstüne bindiriyordu ("Coordin28.56…"). Ekran değil bloğun genişliği
+   ölçülür: telefonda da, tabletteki iki sütunlu sayfanın dar sütununda da devreye girer. Roket gezgini paneli kendi ızgarasında kalır. */
+.el { container: el / inline-size; }
+@container el (max-width: 480px) {
+  .el__row:not(.el__row--text) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
+  .el__row:not(.el__row--text) dt { flex: 1 1 auto; }
+  .el__row:not(.el__row--text) dd { flex: 0 1 auto; margin-left: auto; max-width: 100%; }
+  .rkx__panel .el__row:not(.el__row--text) { display: grid; }
+  .rkx__panel .el__row dd { margin-left: 0; }
+}
 /* kobalt alanda (sıradaki fırlatma) düğme çizgisi kobaltın açık tonunda; açılan şema yine kâğıt üstünde */
 .nl__vt { position: relative; }
 .nl .vt__btn { text-decoration-color: var(--on-cobalt-2); }
@@ -257,6 +268,19 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .tbl--text th, .tbl--text td { white-space: normal; }
 .tbl--text td.mono { white-space: nowrap; }   /* tarihler (1997-10-15) bölünmez; metin sütunları satır kırar */
 .tbl--text td a { color: var(--cobalt); display: inline-flex; align-items: center; }
+/* yana kayan kutular (tablolar, geniş grafikler, dar ekranda üst menü): görülmemiş içerik olan kenar solar. Kaydırmaya bağlı canlandırma
+   (scroll(self inline)) kutu kaymıyorsa etkisizdir, kenarlar keskin kalır; desteklemeyen tarayıcıda solma yok, kutu yine kayar. Maske zeminden
+   bağımsızdır (kâğıt, kobalt, kart). Maske dış odak çerçevesini de keseceği için bu kutularda çerçeve içeri alınır. */
+@property --fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes scroll-fade { 0% { --fade-l: 0px; --fade-r: 28px; } 6% { --fade-l: 28px; } 94% { --fade-r: 28px; } 100% { --fade-l: 28px; --fade-r: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .tbl, .pr__map, .pls, .gvs-scroll, .mast__nav ul {
+    animation: scroll-fade linear both; animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade-l), var(--ink) calc(100% - var(--fade-r)), transparent); /* maske yalnız saydamlığı okur */
+  }
+}
+.tbl:focus-visible, .pr__map:focus-visible, .pls:focus-visible, .gvs-scroll:focus-visible { outline-offset: -2px; }
 
 /* nasıl çalışır */
 .how { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 clamp(28px, 4vw, 64px); align-items: start; }
