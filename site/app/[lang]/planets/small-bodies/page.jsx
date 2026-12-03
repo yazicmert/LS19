@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { pageMeta } from '@/lib/seo';
-import { t, num, sig, date } from '@/lib/i18n';
+import { t, num, sig, date, tblName } from '@/lib/i18n';
 import { PL_RETRIEVED, PL_GCAT } from '@/lib/planets';
 import SmallCards from '@/components/SmallCards';
 import { SMALL, smallName, firstVisit } from '@/lib/smallbodies';
@@ -24,7 +24,7 @@ export default async function SmallBodies({ params }) {
         <h1 className="page__title">{B.title}</h1>
         <p className="page__lead">{B.lead(num(lang, SMALL.length, 0), num(lang, nMs, 0))}</p>
         <SmallCards lang={lang} list={list} B={B} />
-        <div className="tbl" role="region" aria-label={B.title} tabIndex={0}>
+        <div className="tbl" role="region" aria-label={tblName(lang, B.title)} tabIndex={0}>
           <table>
             <thead><tr><th scope="col">{B.cols.name}</th><th scope="col">{B.cols.kind}</th><th scope="col" className="r">{B.cols.D}</th><th scope="col" className="r">{B.cols.a}</th><th scope="col" className="r">{B.cols.per}</th><th scope="col">{B.cols.first}</th><th scope="col">{B.cols.ms}</th></tr></thead>
             <tbody>

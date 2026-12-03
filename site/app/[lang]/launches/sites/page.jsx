@@ -5,7 +5,7 @@ import Footer from '@/components/Footer';
 import SiteGlobe from '@/components/SiteGlobe';
 import LaunchCalc from '@/components/LaunchCalc';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, date, tblName } from '@/lib/i18n';
 import { SITES, SITES_RETRIEVED, SITES_UPDATED, SITES_TOTAL, countryName, globeSites, fmtLat } from '@/lib/sites';
 import { V_EQ, rotSpeed, planeChange, gtoToGeo, propFraction, siteSummary, siteFeatures } from '@/lib/launchsite';
 
@@ -48,7 +48,7 @@ export default async function LaunchSites({ params }) {
         <section className="rec__sec" aria-labelledby="tbl-h">
           <div className="sec__head"><h2 id="tbl-h" className="sec__title">{L.tableT}</h2></div>
           <p className="ca__lead">{L.tableLead}</p>
-          <div className="tbl" role="region" aria-labelledby="tbl-h" tabIndex={0}>
+          <div className="tbl" role="region" aria-label={tblName(lang, L.tableT)} tabIndex={0}>
             <table>
               <thead><tr><th scope="col">{C.site}</th><th scope="col">{C.country}</th><th scope="col" className="r">{C.lat}</th><th scope="col" className="r">{C.n}</th><th scope="col" className="r">{C.years}</th><th scope="col" className="r">{C.rot}</th><th scope="col" className="r">{C.minInc}</th><th scope="col" className="r">{C.geo}</th><th scope="col" className="r">{C.extra}</th></tr></thead>
               <tbody>

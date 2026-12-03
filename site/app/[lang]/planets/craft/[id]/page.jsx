@@ -15,7 +15,7 @@ import { withViz } from '@/components/viz';
 import { craftViz, flybyViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, date, tblName } from '@/lib/i18n';
 import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf } from '@/lib/craft';
 import CountryLinks from '@/components/CountryLinks';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
@@ -104,7 +104,7 @@ export default async function Craft({ params }) {
           {c.instr.length ? (
             <>
               <p className="ca__lead">{c.instrSrc ? C.payLeadAgency(num(lang, c.instr.length, 0)) : C.payLead(num(lang, c.instr.length, 0))}</p>
-              <div className="tbl" role="region" aria-labelledby="py-h" tabIndex={0}>
+              <div className="tbl" role="region" aria-label={tblName(lang, C.payT)} tabIndex={0}>
                 <table className="tbl--text">
                   <thead><tr><th scope="col">{C.payCols.n}</th>{c.instr.some((x) => x.pi) ? <th scope="col">{C.payCols.pi}</th> : null}</tr></thead>
                   <tbody>{c.instr.map((x, k) => <tr key={k}><th scope="row">{x.n}</th>{c.instr.some((y) => y.pi) ? <td>{x.pi || '—'}</td> : null}</tr>)}</tbody>
@@ -119,7 +119,7 @@ export default async function Craft({ params }) {
         {c.landings.length ? (
           <section className="rec__sec" aria-labelledby="ld-h">
             <div className="sec__head"><h2 id="ld-h" className="sec__title">{C.landT}</h2></div>
-            <div className="tbl" role="region" aria-labelledby="ld-h" tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, C.landT)} tabIndex={0}>
               <table className="tbl--text">
                 <thead><tr><th scope="col">{C.landCols.name}</th><th scope="col">{C.landCols.at}</th><th scope="col">{C.landCols.res}</th><th scope="col">{C.landCols.date}</th><th scope="col">{C.landCols.site}</th><th scope="col">{C.landCols.dur}</th></tr></thead>
                 <tbody>
@@ -142,7 +142,7 @@ export default async function Craft({ params }) {
         {parts.length ? (
           <section className="rec__sec" aria-labelledby="pt-h">
             <div className="sec__head"><h2 id="pt-h" className="sec__title">{C.partsT}</h2></div>
-            <div className="tbl" role="region" aria-labelledby="pt-h" tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, C.partsT)} tabIndex={0}>
               <table className="tbl--text">
                 <thead><tr><th scope="col">{C.partCols.name}</th><th scope="col">{C.partCols.pl}</th><th scope="col" className="r">{C.partCols.mass}</th><th scope="col" className="r">{C.partCols.size}</th><th scope="col">{C.partCols.shape}</th></tr></thead>
                 <tbody>
@@ -168,7 +168,7 @@ export default async function Craft({ params }) {
             {[...groups.entries()].map(([at, evs]) => (
               <details key={at} className="yrs__y" open={evs.length <= 12}>
                 <summary><span>{placeName(L, at)}</span><span className="yrs__n">{num(lang, evs.length, 0)}</span></summary>
-                <div className="tbl" role="region" aria-label={`${C.tlT}: ${placeName(L, at)}`} tabIndex={0}>
+                <div className="tbl" role="region" aria-label={tblName(lang, `${C.tlT}: ${placeName(L, at)}`)} tabIndex={0}>
                   <table className="tbl--text crt">
                     <thead><tr><th scope="col">{C.tlCols.d}</th><th scope="col">{C.tlCols.end}</th><th scope="col">{C.tlCols.who}</th><th scope="col">{C.tlCols.ev}</th><th scope="col" className="r">{C.tlCols.near}</th><th scope="col" className="r">{C.tlCols.inc}</th><th scope="col">{C.tlCols.next}</th></tr></thead>
                     <tbody>

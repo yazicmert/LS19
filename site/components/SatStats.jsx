@@ -5,7 +5,7 @@
 // Renkler globals.css'teki --series-* simgelerinden (dataviz doğrulayıcısıyla iki temada denetlendi); renk varlığı izler, sırayı değil.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import DATA from '@/data/satstats.json';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, date, tblName } from '@/lib/i18n';
 import { decode, aggregate, assignSlots, readState, writeState, isoWeek, isoOf, ymdOf, DIMS, TOPS, OTHER, MAIN_CLASSES, pct } from '@/lib/satstats';
 import { useListState, FilterBar, FSelect, FToggles, SortTh } from './Filters';
 
@@ -132,7 +132,7 @@ function Chart({ lang, agg, slots, T }) {
 function ChartTable({ lang, agg, slots, T }) {
   const rows = [...agg.buckets].reverse();
   return (
-    <div className="tbl sst-ctab" role="region" aria-label={T.chartTable(T.per[agg.res], T.byN[agg.by])} tabIndex={0}>
+    <div className="tbl sst-ctab" role="region" aria-label={tblName(lang, T.chartTable(T.per[agg.res], T.byN[agg.by]))} tabIndex={0}>
       <table>
         <caption className="sst-vh">{T.chartTable(T.per[agg.res], T.byN[agg.by])}</caption>
         <thead><tr><th scope="col">{T.cols.bucket}</th>{agg.series.map((s) => <th key={s.k} scope="col" className="r"><span className={`sw ${ser(slots, s.k)}`} aria-hidden="true" />{nameOf(lang, agg.by, s.k)}</th>)}<th scope="col" className="r">{T.total}</th></tr></thead>
@@ -165,7 +165,7 @@ function Breakdown({ lang, agg, slots, T, st, set, rockets }) {
   return (
     <>
       <p className="ca__lead">{T.tableLead(T.byN[by], rangeTxt, num(lang, agg.total, 0))}</p>
-      <div className="tbl" role="region" aria-label={T.tableT} tabIndex={0}>
+      <div className="tbl" role="region" aria-label={tblName(lang, T.tableT)} tabIndex={0}>
         <table>
           <thead>
             <tr>

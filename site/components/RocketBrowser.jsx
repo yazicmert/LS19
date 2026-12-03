@@ -3,7 +3,7 @@
 // (?country=CN&ten=1). Ülke lib/country.js anahtarı; Ariane ve Vega hem Avrupa (ESA) hem üreticinin ülkesiyle eşleşir (lib/rockets.js)
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { t, num } from '@/lib/i18n';
+import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel, countryCounts } from '@/lib/country';
 import { rank, sortBy } from '@/lib/search';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
@@ -33,7 +33,7 @@ export default function RocketBrowser({ lang, rows }) {
         <FToggles label={F.flags} items={[['ten', F.minLaunches, st.ten, (v) => set('ten', v)], ['fail', F.failures, st.fail, (v) => set('fail', v)]]} />
       </FilterBar>
       {shown.length ? (
-        <div className="tbl" role="region" aria-label={R.title} tabIndex={0}>
+        <div className="tbl" role="region" aria-label={tblName(lang, R.title)} tabIndex={0}>
           <table>
             <thead><tr>{H('name', C.name)}{H('country', CC.label)}{H('maker', C.maker)}{H('total', C.total, 'r')}{H('rate', C.rate, 'r')}{H('first', C.first, 'r')}{H('last', C.last, 'r')}{H('height', C.height, 'r')}{H('leo', C.leo, 'r')}</tr></thead>
             <tbody>

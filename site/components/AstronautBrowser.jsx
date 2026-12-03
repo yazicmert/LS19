@@ -3,7 +3,7 @@
 // Satırlar sunucuda hazırlanır (düz veri). Durum adreste: ?country=SU&st=active&sort=tis&dir=desc (paylaşılabilir).
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { t, num } from '@/lib/i18n';
+import { t, num, tblName } from '@/lib/i18n';
 import { rank, sortBy } from '@/lib/search';
 import { countryLabel, countryCounts } from '@/lib/country';
 import { fmtDur } from '@/lib/duration';
@@ -34,7 +34,7 @@ export default function AstronautBrowser({ lang, rows }) {
         <FToggles label={F.flags} items={[['flew', A.f.flew, st.flew, (v) => set('flew', v)]]} />
       </FilterBar>
       {shown.length ? (
-        <div className="tbl" role="region" aria-label={A.title} tabIndex={0}>
+        <div className="tbl" role="region" aria-label={tblName(lang, A.title)} tabIndex={0}>
           <table className="tbl--text">
             <thead><tr>{H('first', K.first)}{H('name', K.name)}{H('country', K.country)}{H('ag', K.ag)}{H('nf', K.nf, 'r')}{H('tis', K.tis, 'r')}{H('eva', K.eva, 'r')}</tr></thead>
             <tbody>

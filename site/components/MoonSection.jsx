@@ -1,7 +1,7 @@
 // gezegen sayfasında "Uydular": büyük uyduların kartları (kendi sayfalarına), bütün uyduların yörünge çizelgesi (uzaklık–eğim; ters yönde
 // dolananlar 90°'nin üstünde) ve tam tablo (JPL). Renkler yalnız belirteçlerden (globals.css: .mm__*).
 import Link from 'next/link';
-import { t, num, sig } from '@/lib/i18n';
+import { t, num, sig, tblName } from '@/lib/i18n';
 import { MOON_META, moonList, majorMoons, moonDerived } from '@/lib/planets';
 
 const W = 720, H = 280, PL = 46, PR = 14, PT = 14, PB = 40;
@@ -67,7 +67,7 @@ export default function MoonSection({ lang, b }) {
       {all.length > 2 ? <><h3 className="pr__h">{M.mapT}</h3><MoonMap lang={lang} b={b} name={name} /></> : null}
       <details className="yrs__y" open={all.length <= 30}>
         <summary><span>{M.allT(num(lang, all.length, 0))}</span></summary>
-        <div className="tbl" role="region" aria-label={M.allT(all.length)} tabIndex={0}>
+        <div className="tbl" role="region" aria-label={tblName(lang, M.allT(all.length))} tabIndex={0}>
           <table className="tbl--text">
             <thead><tr><th scope="col">{M.cols.name}</th><th scope="col">{M.cols.n}</th><th scope="col" className="r">{M.cols.a}</th><th scope="col" className="r">{M.cols.e}</th><th scope="col" className="r">{M.cols.i}</th><th scope="col" className="r">{M.cols.P}</th><th scope="col" className="r">{M.cols.r}</th><th scope="col" className="r">{M.cols.year}</th><th scope="col">{M.cols.by}</th></tr></thead>
             <tbody>

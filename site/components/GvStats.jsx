@@ -3,7 +3,7 @@
 // Her grafik bir <figure>: başlık, SVG'nin metin eşdeğeri (aria-label) ve altında açılır sayı tablosu. Dar ekranda grafik kendi kutusunda
 // yatay kayar, sayfa kaymaz. SVG kendi genişliğinde çizilir (geniş ekranda büyütülmez: yazılar dev olmasın). Sunucu bileşeni (istemciye JS gitmez).
 // link verilirse her renkli parça görev listesine bağlantıdır (SVG <a>, klavyeyle de seçilir): base + &<b>=<kova anahtarı>&<s>=<seri anahtarı>#list.
-import { num } from '@/lib/i18n';
+import { num, tblName } from '@/lib/i18n';
 
 function niceStep(x) { const p = 10 ** Math.floor(Math.log10(Math.max(1, x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
 
@@ -56,7 +56,7 @@ export function StackChart({ lang, id, title, lead, buckets, series, norm = fals
       {hint ? <p className="gvs-hint">{hint}</p> : null}
       <details className="gvs-det">
         <summary>{tableHead.show}</summary>
-        <div className="tbl sst-ctab" role="region" aria-label={title} tabIndex={0}>
+        <div className="tbl sst-ctab" role="region" aria-label={tblName(lang, title)} tabIndex={0}>
           <table>
             <caption className="sst-vh">{title}{unit ? ` (${unit})` : ''}</caption>
             <thead><tr><th scope="col">{tableHead.bucket}</th>{series.map((s) => <th key={s.label} scope="col" className="r"><span className={`sw ${s.cls}`} aria-hidden="true" />{s.label}</th>)}<th scope="col" className="r">{tableHead.total}</th></tr></thead>

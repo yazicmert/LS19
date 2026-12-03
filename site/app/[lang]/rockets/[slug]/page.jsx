@@ -9,7 +9,7 @@ import ElementBlock from '@/components/ElementBlock';
 import RocketExplorer from '@/components/RocketExplorer';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
-import { t, num } from '@/lib/i18n';
+import { t, num, tblName } from '@/lib/i18n';
 import { ROCKETS, RK_UPDATED, rocketBySlug, rocketCountries } from '@/lib/rockets';
 import CountryLinks from '@/components/CountryLinks';
 import { stageList } from '@/lib/rocket-detail';
@@ -71,7 +71,7 @@ export default async function Rocket({ params }) {
           {years.map(([y, ls], k) => (
             <details key={y} className="yr" open={k < 2}>
               <summary><span className="yr__y">{y}</span><span className="yr__n mono">{ls.length}{ls.some((l) => l.outcome === 'F') ? ` · ${ls.filter((l) => l.outcome === 'F').length} ${R.out.F.toLowerCase()}` : ''}</span></summary>
-              <div className="tbl" role="region" aria-label={`${R.hist} ${y}`} tabIndex={0}>
+              <div className="tbl" role="region" aria-label={tblName(lang, `${R.hist} ${y}`)} tabIndex={0}>
                 <table>
                   <thead><tr><th scope="col">{H.date}</th><th scope="col">{H.flight}</th><th scope="col">{H.mission}</th><th scope="col">{H.site}</th><th scope="col">{H.outcome}</th></tr></thead>
                   <tbody>

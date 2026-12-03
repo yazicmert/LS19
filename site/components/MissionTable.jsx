@@ -1,7 +1,7 @@
 // bir dünyaya ulaşan görevler (gezegen ve uydu sayfaları): türlere göre sayılar, on yıllara göre tablolar; her araç kendi sayfasına bağlanır.
 // "Ne oldu" altında en yakın geçiş ya da son yörünge (GCAT lprcat; km, yüzeyden). Ülke: parçaların GCAT devletleri, görev dizininin o ülkeye süzülmüş haline bağlı.
 import Link from 'next/link';
-import { t, num } from '@/lib/i18n';
+import { t, num, tblName } from '@/lib/i18n';
 import { kindCounts, byDecade, craftId } from '@/lib/planets';
 import { ccKeys } from '@/lib/country';
 import CountryLinks from './CountryLinks';
@@ -15,7 +15,7 @@ export default function MissionTable({ lang, missions, label }) {
         {groups.map(([dec, ms], gi) => (
           <details key={dec} className="yrs__y" open={groups.length <= 3 || gi >= groups.length - 2}>
             <summary><span className="mono">{dec}</span><span className="yrs__n">{P.missionsN(ms.length)}</span></summary>
-            <div className="tbl" role="region" aria-label={`${label} ${dec}`} tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, `${label} ${dec}`)} tabIndex={0}>
               <table className="tbl--text">
                 <thead><tr><th scope="col">{P.cols.launch}</th><th scope="col">{P.cols.name}</th><th scope="col">{L.cc.label}</th><th scope="col">{P.cols.owner}</th><th scope="col">{P.cols.what}</th><th scope="col">{P.cols.arrive}</th><th scope="col">{P.cols.surface}</th></tr></thead>
                 <tbody>

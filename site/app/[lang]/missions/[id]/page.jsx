@@ -9,7 +9,7 @@ import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, date, tblName } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
 import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf } from '@/lib/gorevler';
 import CraftModels from '@/components/CraftModels';
@@ -115,7 +115,7 @@ export default async function Mission({ params }) {
           <section className="rec__sec" aria-labelledby="cw-h">
             <div className="sec__head"><h2 id="cw-h" className="sec__title">{AS.crewT}</h2></div>
             <p className="ca__lead">{AS.crewLead(crew.length)}</p>
-            <div className="tbl" role="region" aria-labelledby="cw-h" tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, AS.crewT)} tabIndex={0}>
               <table className="tbl--text">
                 <thead><tr><th scope="col">{AS.crewCols.name}</th><th scope="col">{AS.crewCols.role}</th><th scope="col">{AS.crewCols.country}</th></tr></thead>
                 <tbody>
@@ -148,7 +148,7 @@ export default async function Mission({ params }) {
           {m.p.length ? (
             <>
               <p className="ca__lead">{G.payLead(m.p.length)}</p>
-              <div className="tbl" role="region" aria-labelledby="py-h" tabIndex={0}>
+              <div className="tbl" role="region" aria-label={tblName(lang, G.payT)} tabIndex={0}>
                 <table className="tbl--text">
                   <thead><tr><th scope="col">{G.payCols.name}</th><th scope="col">{G.payCols.piece}</th><th scope="col">{G.payCols.owner}</th><th scope="col">{G.payCols.country}</th><th scope="col" className="r">{G.payCols.norad}</th></tr></thead>
                   <tbody>

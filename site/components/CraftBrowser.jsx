@@ -4,7 +4,7 @@
 // uydulara gidenler gezegeninde), küçük cisimler tek seçenek. Satırlar sunucuda hazırlanır (yalnız düz veri).
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { t, num } from '@/lib/i18n';
+import { t, num, tblName } from '@/lib/i18n';
 import { rank, sortBy } from '@/lib/search';
 import { countryLabel, countryCounts } from '@/lib/country';
 import { useListState, FilterBar, FText, FSelect, SortTh } from './Filters';
@@ -29,7 +29,7 @@ export default function CraftBrowser({ lang, rows, worlds }) {
         <FSelect label={CC.where} value={st.world} onChange={(v) => set('world', v)} options={worldOpts} all={F.all} />
       </FilterBar>
       {shown.length ? (
-        <div className="tbl" role="region" aria-label={CC.title} tabIndex={0}>
+        <div className="tbl" role="region" aria-label={tblName(lang, CC.title)} tabIndex={0}>
           <table className="tbl--text">
             <thead><tr>{H('launch', K.launch)}{H('name', K.name)}{H('country', K.country)}{H('owner', K.owner)}<th scope="col">{K.where}</th></tr></thead>
             <tbody>

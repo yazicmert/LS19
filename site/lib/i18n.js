@@ -1765,6 +1765,8 @@ const T = {
 export const isLang = (l) => LANGS.includes(l);
 export const t = (lang) => T[isLang(lang) ? lang : 'en'];
 export const otherLang = (lang) => (lang === 'tr' ? 'en' : 'tr');
+// kaydırılan tablo bölgesinin adı: bölüm başlığıyla aynı olmasın (iki işaret noktası aynı adı taşımasın; axe landmark-unique)
+export const tblName = (lang, x) => `${x} (${lang === 'tr' ? 'tablo' : 'table'})`;
 const LOC = { en: 'en-GB', tr: 'tr-TR' };
 
 // sayılar: sabit ondalık; Türkçede ondalık virgül

@@ -10,7 +10,7 @@ import ElementBlock from '@/components/ElementBlock';
 import { YearBars, InclBars } from '@/components/SiteCharts';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, date, tblName } from '@/lib/i18n';
 import { SITES, SITES_RETRIEVED, SITES_UPDATED, siteBySlug, countryName, globeSites, fmtLat, fmtLon, rocketHref } from '@/lib/sites';
 import { siteSummary, inclHistogram, inclFromAz, siteFeatures } from '@/lib/launchsite';
 import { withViz } from '@/components/viz';
@@ -87,7 +87,7 @@ export default async function Site({ params }) {
         <div className="pr__cols">
           <section className="rec__sec" aria-labelledby="rk-h">
             <div className="sec__head"><h2 id="rk-h" className="sec__title">{L.rocketsT}</h2></div>
-            <div className="tbl" role="region" aria-labelledby="rk-h" tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, L.rocketsT)} tabIndex={0}>
               <table>
                 <thead><tr><th scope="col">{L.rkCols.name}</th><th scope="col" className="r">{L.rkCols.n}</th><th scope="col">{L.rkCols.share}</th></tr></thead>
                 <tbody>
@@ -105,7 +105,7 @@ export default async function Site({ params }) {
           {s.pads.length ? (
             <section className="rec__sec" aria-labelledby="pad-h">
               <div className="sec__head"><h2 id="pad-h" className="sec__title">{L.padsT}</h2></div>
-              <div className="tbl" role="region" aria-labelledby="pad-h" tabIndex={0}>
+              <div className="tbl" role="region" aria-label={tblName(lang, L.padsT)} tabIndex={0}>
                 <table>
                   <thead><tr><th scope="col">{L.padCols.name}</th><th scope="col" className="r">{L.padCols.n}</th><th scope="col" className="r">{L.padCols.first}</th><th scope="col" className="r">{L.padCols.last}</th></tr></thead>
                   <tbody>
@@ -126,7 +126,7 @@ export default async function Site({ params }) {
             {yearList.map((y, k) => (
               <details key={y} className="yrs__y" open={k === 0}>
                 <summary><span className="mono">{y}</span><span className="yrs__n">{L.launchesN(num(lang, byYear[y].length, 0))}</span></summary>
-                <div className="tbl" role="region" aria-label={`${L.listT} ${y}`} tabIndex={0}>
+                <div className="tbl" role="region" aria-label={tblName(lang, `${L.listT} ${y}`)} tabIndex={0}>
                   <table className="tbl--text">
                     <thead><tr><th scope="col">{L.lcols.date}</th><th scope="col">{L.lcols.rocket}</th><th scope="col">{L.lcols.mission}</th><th scope="col">{L.lcols.pad}</th><th scope="col" className="r">{L.lcols.inc}</th><th scope="col">{L.lcols.out}</th></tr></thead>
                     <tbody>

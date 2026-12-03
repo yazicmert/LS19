@@ -7,7 +7,7 @@ import Footer from '@/components/Footer';
 import SatStats from '@/components/SatStats';
 import DATA from '@/data/satstats.json';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, date, tblName } from '@/lib/i18n';
 import { decode, headline, pct, CLASS_SLOTS, OTHER } from '@/lib/satstats';
 import { ROCKETS } from '@/lib/rockets';
 
@@ -70,7 +70,7 @@ export default async function SatStatsPage({ params }) {
               </div>
             </div>
           ))}
-          <div className="tbl" role="region" aria-labelledby="sst-share-h" tabIndex={0}>
+          <div className="tbl" role="region" aria-label={tblName(lang, T.shareT)} tabIndex={0}>
             <table>
               <thead><tr><th scope="col">{T.byO.cls}</th><th scope="col">{T.cols.code}</th>{shares.map((s) => <th key={s.k} scope="col" className="r" colSpan={2}>{s.label}</th>)}</tr></thead>
               <tbody>

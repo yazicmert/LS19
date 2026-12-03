@@ -6,7 +6,7 @@ import Link from 'next/link';
 import ElementBlock from './ElementBlock';
 import Countdown from './Countdown';
 import { ArrowOut, ArrowRight, Play } from './Icon';
-import { t, num, date, dateTime, netLabel, ll2tr } from '@/lib/i18n';
+import { t, num, date, dateTime, netLabel, ll2tr, tblName } from '@/lib/i18n';
 import { countable } from '@/lib/launches';
 import { minInclination } from '@/lib/launch-detail';
 import { withViz } from './viz';
@@ -246,7 +246,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
             {!objects ? <p className="ca__lead">{L.objUnavailable}</p> : !objects.objects.length ? <p className="ca__lead">{L.objNone}</p> : (
               <>
                 <p className="ca__lead">{L.objLead(objects.objects.length)}</p>
-                <div className="tbl" role="region" aria-label={L.sec.objects} tabIndex={0}>
+                <div className="tbl" role="region" aria-label={tblName(lang, L.sec.objects)} tabIndex={0}>
                   <table>
                     <thead><tr><th scope="col">{L.objCols.name}</th><th scope="col" className="r">{L.objCols.norad}</th><th scope="col">{L.objCols.cospar}</th><th scope="col" className="r">{L.objCols.alt}</th><th scope="col" className="r">{L.objCols.i}</th><th scope="col" className="r">{L.objCols.period}</th></tr></thead>
                     <tbody>
@@ -276,7 +276,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
         {d.stages.length ? (
           <div className="lcd__sub">
             <h3 className="lcd__h3">{L.sec.stages}</h3>
-            <div className="tbl" role="region" aria-label={L.sec.stages} tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, L.sec.stages)} tabIndex={0}>
               <table>
                 <thead><tr><th scope="col">{SC.type}</th><th scope="col">{SC.serial}</th><th scope="col">{SC.flight}</th><th scope="col">{SC.prev}</th><th scope="col">{SC.turn}</th><th scope="col">{SC.landing}</th></tr></thead>
                 <tbody>
@@ -313,7 +313,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
                   s.landing ? ['i:landing', F.landing, landingText(s.landing), null, 'text'] : null,
                 ]} />
                 {s.crew.length ? (
-                  <div className="tbl" role="region" aria-label={L.crewOf(s.crew.length)} tabIndex={0}>
+                  <div className="tbl" role="region" aria-label={tblName(lang, L.crewOf(s.crew.length))} tabIndex={0}>
                     <table>
                       <caption className="lcd__cap">{L.crewOf(s.crew.length)}</caption>
                       <thead><tr><th scope="col">{L.crewCols.name}</th><th scope="col">{L.crewCols.role}</th><th scope="col">{L.crewCols.agency}</th><th scope="col">{L.crewCols.nat}</th></tr></thead>
@@ -328,7 +328,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
         {d.payloads.length ? (
           <div className="lcd__sub">
             <h3 className="lcd__h3">{L.sec.payloads}</h3>
-            <div className="tbl" role="region" aria-label={L.sec.payloads} tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, L.sec.payloads)} tabIndex={0}>
               <table>
                 <thead><tr><th scope="col">{L.payCols.name}</th><th scope="col">{L.payCols.type}</th><th scope="col">{L.payCols.operator}</th><th scope="col">{L.payCols.maker}</th><th scope="col" className="r">{L.payCols.mass}</th><th scope="col">{L.payCols.dest}</th></tr></thead>
                 <tbody>{d.payloads.map((x, k) => <tr key={k}><th scope="row" className="txt">{x.name}{x.amount > 1 ? ` × ${x.amount}` : ''}</th><td className="txt">{x.type || '—'}</td><td className="txt">{x.operator || '—'}</td><td className="txt">{x.manufacturer || '—'}</td><td className="r">{x.mass != null ? num(lang, x.mass, 0) : '—'}</td><td className="txt">{x.destination || '—'}</td></tr>)}</tbody>
@@ -342,7 +342,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
       {gcat.record || gcat.recent.length ? (
         <Sec id="lcd-gcat" title={gcat.record ? L.sec.gcatRec : L.sec.gcat}>
           <p className="ca__lead">{gcat.record ? L.gcatRecLead : L.gcatLead(gcat.vehicle, gcat.recent.length)}</p>
-          <div className="tbl" role="region" aria-label={L.sec.gcat} tabIndex={0}>
+          <div className="tbl" role="region" aria-label={tblName(lang, L.sec.gcat)} tabIndex={0}>
             <table>
               <thead><tr><th scope="col">{L.gcatCols.date}</th><th scope="col">{L.gcatCols.flight}</th><th scope="col">{L.gcatCols.mission}</th><th scope="col">{L.gcatCols.site}</th><th scope="col">{L.gcatCols.outcome}</th></tr></thead>
               <tbody>
@@ -408,7 +408,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
       {d.timeline.length ? (
         <Sec id="lcd-tl" title={L.sec.timeline}>
           <p className="ca__lead">{L.tlLead}</p>
-          <div className="tbl" role="region" aria-label={L.sec.timeline} tabIndex={0}>
+          <div className="tbl" role="region" aria-label={tblName(lang, L.sec.timeline)} tabIndex={0}>
             <table>
               <thead><tr><th scope="col">{L.tlCols.t}</th><th scope="col">{L.tlCols.event}</th><th scope="col">{L.tlCols.desc}</th></tr></thead>
               <tbody>{d.timeline.map((e, k) => <tr key={k}><td>{tOffset(e.t)}</td><th scope="row" className="txt" lang={en}>{e.label}</th><td className="txt lcd__wrap" lang={en}>{e.description || '—'}</td></tr>)}</tbody>
