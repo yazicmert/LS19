@@ -35,6 +35,15 @@ const empty = Object.entries(EN).filter(([, v]) => typeof v !== 'string' || !v.t
 check('boş karşılık yok', empty.length === 0, show(empty));
 const stillTr = Object.entries(EN).filter(([, v]) => /[çğışÇĞŞ]/.test(v.replace(/Açıkmeşe|Ďurech|Öpik|Diyarbakır|Rümker/g, ''))).map(([k]) => k);
 check('İngilizce karşılıklarda Türkçe harf kalmadı (özel adlar dışında)', stillTr.length === 0, show(stillTr));
+{
+  // brifing adım sekmeleri (Türkçe harfsiz kısa sözcükler: "Neyle?", "Brifing", "Hangisi?") sezgiden kaçabiliyordu: adım adları ayrıca denetlenir
+  const steps = [];
+  for (const [f, n] of [['brifingtext', 'BRIEF_STEPS'], ['brifsaptirmatext', 'DF_STEPS'], ['brifcarpmatext', 'CP_STEPS'], ['briflagrangetext', 'LG_STEPS']]) {
+    const m = await import(`../js/${f}.js`); for (const x of m[n] || []) steps.push(x.t, x.s);
+  }
+  const noEn = steps.filter((x) => !EN[I.normKey(x)]);
+  check(`brifing adım adlarının İngilizcesi var (${steps.length} ad)`, steps.length >= 30 && noEn.length === 0, show(noEn));
+}
 check('Türkçe sezgisi: Türkçe harfsiz sözcükleri de tanır', isTurkish('Periyot') && isTurkish('Motor') && !isTurkish('Falcon 9 Block 5') && !isTurkish('LH2/LOX'));
 
 // ---------------------------------------------------------------- 4) çevirmen
