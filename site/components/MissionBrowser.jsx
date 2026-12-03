@@ -5,7 +5,7 @@
 // parçaları buraya bağlanır: ?year=1965&lg=SU&orb=1 (yıl, fırlatan ülke grubu, alt yörünge hariç; sayı grafikteki parçayla aynı).
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { t, num } from '@/lib/i18n';
+import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
@@ -48,7 +48,7 @@ export default function MissionBrowser({ lang, total }) {
         {state === 'loading' && !res ? <p className="flt__none" role="status">{G.loading}</p> : null}
         {res && res.rows.length ? (
           <>
-            <div className="tbl" role="region" aria-label={G.title} tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, G.title)} tabIndex={0}>
               <table className="tbl--text">
                 <thead><tr>{H('date', K.date)}{H('name', K.name)}<th scope="col">{K.kind}</th>{H('lv', K.lv)}{H('site', K.site)}<th scope="col">{K.country}</th>{H('n', K.n, 'r')}</tr></thead>
                 <tbody>

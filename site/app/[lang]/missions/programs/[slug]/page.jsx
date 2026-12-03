@@ -8,7 +8,7 @@ import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, date, tblName } from '@/lib/i18n';
 import { MS_RETRIEVED, MS_GCAT, nameOf } from '@/lib/gorevler';
 import { PROGRAMS, programBySlug } from '@/lib/programs';
 import { programMissions, programStats } from '@/lib/programStats';
@@ -66,7 +66,7 @@ export default async function Program({ params }) {
         <section className="rec__sec" aria-labelledby="fl-h">
           <div className="sec__head"><h2 id="fl-h" className="sec__title">{P.flightsT}</h2></div>
           <p className="ca__lead">{P.flightsLead(num(lang, S.n, 0))}</p>
-          <div className="tbl" role="region" aria-labelledby="fl-h" tabIndex={0}>
+          <div className="tbl" role="region" aria-label={tblName(lang, P.flightsT)} tabIndex={0}>
             <table className="tbl--text">
               <thead><tr><th scope="col">{P.cols.date}</th><th scope="col">{P.cols.name}</th><th scope="col">{P.cols.lv}</th><th scope="col">{P.cols.ok}</th><th scope="col" className="r">{P.cols.n}</th></tr></thead>
               <tbody>

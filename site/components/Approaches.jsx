@@ -1,6 +1,6 @@
 // Dünya'ya yakın geçişler (JPL CAD): dönem özeti, sıradaki geçişler tablosu (verinin alındığı güne göre), dönemin en yakını ve en son geçiş.
 // Uzaklık merkezden merkeze; ± sütunu 3σ uzaklık aralığının yarısı (km); zaman belirsizliği 3σ (kaynağın biçiminden).
-import { t, num, sig, tSigma } from '@/lib/i18n';
+import { t, num, sig, tSigma, tblName } from '@/lib/i18n';
 import { AU_KM, LD_AU, splitApproaches } from '@/lib/jpl';
 
 const SHOW = 6;
@@ -17,7 +17,7 @@ function Row({ lang, c, tag }) {
     </tr>
   );
 }
-export default function Approaches({ lang, list, cad, retrieved, headingId }) {
+export default function Approaches({ lang, list, cad, retrieved }) {
   const A = t(lang).ast.ca, C = A.cols, [from, to] = cad.range.map((d) => d.slice(0, 4));
   if (!list.length) return <p className="ca__lead">{A.none(num(lang, cad.maxAu, 1), from, to)}</p>;
   const { past, next } = splitApproaches(list, retrieved);
@@ -26,7 +26,7 @@ export default function Approaches({ lang, list, cad, retrieved, headingId }) {
   return (
     <>
       <p className="ca__lead">{A.lead(list.length, num(lang, cad.maxAu, 1), from, to)}</p>
-      <div className="tbl" role="region" aria-labelledby={headingId} tabIndex={0}>
+      <div className="tbl" role="region" aria-label={tblName(lang, A.title)} tabIndex={0}>
         <table>
           <thead>
             <tr>

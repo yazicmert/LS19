@@ -1,6 +1,6 @@
 // uydu tablosu: sirkülerdeki gibi sabit genişlikli sütunlar; ad bağlantı, NORAD, işletmeci, fırlatma yılı, yörünge bölgesi, yükseklikler, eğiklik, dönem, kütle
 import Link from 'next/link';
-import { t, num } from '@/lib/i18n';
+import { t, num, tblName } from '@/lib/i18n';
 import { satName } from '@/lib/satellites';
 import { SortTh } from './Filters';
 
@@ -8,7 +8,7 @@ import { SortTh } from './Filters';
 export default function SatTable({ lang, sats, label, sort = null, onSort = null }) {
   const S = t(lang).sat, C = S.cols, F = t(lang).flt, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
   return (
-    <div className="tbl" role="region" aria-label={label || S.title} tabIndex={0}>
+    <div className="tbl" role="region" aria-label={tblName(lang, label || S.title)} tabIndex={0}>
       <table>
         <thead>
           <tr>

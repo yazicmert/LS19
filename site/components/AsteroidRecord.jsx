@@ -158,7 +158,7 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
         {o.neo || o.approaches.length ? (
           <section className="rec__sec" aria-labelledby="ca-h">
             <div className="sec__head"><h2 id="ca-h" className="sec__title">{A.ca.title}</h2></div>
-            <Approaches lang={lang} list={o.approaches} cad={cad} retrieved={retrieved} headingId="ca-h" />
+            <Approaches lang={lang} list={o.approaches} cad={cad} retrieved={retrieved} />
           </section>
         ) : null}
         {sen ? (

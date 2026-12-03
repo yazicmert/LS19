@@ -5,7 +5,7 @@
 // GCAT kodu (?state=J) da süzer. 3B modeli olanlar işaretli ve zengin sayfalarına bağlı.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { t, num } from '@/lib/i18n';
+import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel, ccKey } from '@/lib/country';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
@@ -50,7 +50,7 @@ export default function SatCatalogBrowser({ lang, total }) {
         {state === 'loading' && !res ? <p className="flt__none" role="status">{C.loading}</p> : null}
         {res && res.rows.length ? (
           <>
-            <div className="tbl" role="region" aria-label={C.title} tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, C.title)} tabIndex={0}>
               <table>
                 <thead><tr>{H('norad', K.norad, 'r')}{H('name', K.name)}<th scope="col">{K.cospar}</th>{H('owner', K.owner)}{H('state', K.state)}{H('launched', K.launched, 'r')}{H('regime', K.regime)}{H('alt', K.alt, 'r')}{H('i', K.i, 'r')}{H('period', K.period, 'r')}{H('mass', K.mass, 'r')}</tr></thead>
                 <tbody>

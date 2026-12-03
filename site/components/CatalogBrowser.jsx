@@ -3,7 +3,7 @@
 // Sorgular sitenin /api/sb ucuna gider (o da JPL'e; bir gün önbellek). Durum adreste: ?group=pha&cls=APO&sort=H&page=3
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { t, num, sig, clsName } from '@/lib/i18n';
+import { t, num, sig, clsName, tblName } from '@/lib/i18n';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', group: '', cls: '', h: '', d: false, m3d: false, sort: 'num', dir: 'asc', page: '0' };
@@ -59,7 +59,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
           ) : <p className="flt__none">{F.none}</p>
         ) : res && res.rows.length ? (
           <>
-            <div className="tbl" role="region" aria-label={C.title} tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, C.title)} tabIndex={0}>
               <table>
                 <thead><tr>{H('num', K.num, 'tbl__num')}<th scope="col">{K.name}</th><th scope="col">{K.cls}</th>{H('H', K.H, 'r')}{H('D', K.D, 'r')}{H('a', K.a, 'r')}{H('e', K.e, 'r')}{H('i', K.i, 'r')}{H('moid', K.moid, 'r')}{H('first', K.first, 'r')}</tr></thead>
                 <tbody>

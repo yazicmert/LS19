@@ -1,7 +1,7 @@
 // katalog sayfasında "Asteroitler hakkında": canlı sayılar (JPL SBDB Query), toplulukların yeri (logaritmik şerit), sınıf tablosu (her
 // sınıf kataloğu o sınıfa süzer), Dünya'ya yakın ve tehlikeli tanımları, boyut–parlaklık, adlandırma, uzay araçlarının gittiği asteroitler.
 import Link from 'next/link';
-import { t, num, sig, date, clsName } from '@/lib/i18n';
+import { t, num, sig, date, clsName, tblName } from '@/lib/i18n';
 import { STAT_CLASSES } from '@/lib/sbdb-live';
 import { visitIndex } from '@/lib/missions';
 
@@ -59,7 +59,7 @@ export default function AsteroidPrimer({ lang, stats, missions, shapeIds }) {
       <h3 className="pr__h">{P.whereT}</h3>
       <p className="pr__p">{P.whereLead}</p>
       <BeltMap P={P} />
-      <div className="tbl" role="region" aria-label={P.whereT} tabIndex={0}>
+      <div className="tbl" role="region" aria-label={tblName(lang, P.whereT)} tabIndex={0}>
         <table className="pr__cls">
           <thead><tr><th scope="col">{P.cols.cls}</th><th scope="col">{P.cols.def}</th><th scope="col" className="r">{P.cols.n}</th><th scope="col">{P.cols.share}</th></tr></thead>
           <tbody>
@@ -99,7 +99,7 @@ export default function AsteroidPrimer({ lang, stats, missions, shapeIds }) {
 
       <h3 className="pr__h" id="visits-h">{P.visitT}</h3>
       <p className="pr__p">{P.visitLead(num(lang, visits.length, 0), num(lang, nMissions, 0))}</p>
-      <div className="tbl" role="region" aria-labelledby="visits-h" tabIndex={0}>
+      <div className="tbl" role="region" aria-label={tblName(lang, P.visitT)} tabIndex={0}>
         <table>
           <thead><tr><th scope="col">{P.visitCols.name}</th><th scope="col">{P.visitCols.role}</th><th scope="col">{P.visitCols.missions}</th><th scope="col" className="r">{P.visitCols.first}</th><th scope="col">{P.visitCols.status}</th></tr></thead>
           <tbody>

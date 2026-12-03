@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { pageMeta } from '@/lib/seo';
-import { t, num, sig, date } from '@/lib/i18n';
+import { t, num, sig, date, tblName } from '@/lib/i18n';
 import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived } from '@/lib/planets';
 import SmallCards from '@/components/SmallCards';
 import { SMALL, firstVisit } from '@/lib/smallbodies';
@@ -59,7 +59,7 @@ export default async function Planets({ params }) {
             </li>
           ); })}
         </ul>
-        <div className="tbl" role="region" aria-label={P.title} tabIndex={0}>
+        <div className="tbl" role="region" aria-label={tblName(lang, P.title)} tabIndex={0}>
           <table>
             <thead><tr><th scope="col"> </th><th scope="col" className="r">{R.r} (km)</th><th scope="col" className="r">{R.mass} (⊕)</th><th scope="col" className="r">{R.g} (m/s²)</th><th scope="col" className="r">{R.rot} ({P.hours})</th><th scope="col" className="r">{R.per} ({P.years})</th><th scope="col" className="r">{R.ob}</th><th scope="col" className="r">{R.temp} (K)</th><th scope="col" className="r">{R.moons}</th><th scope="col" className="r">{P.msT}</th></tr></thead>
             <tbody>

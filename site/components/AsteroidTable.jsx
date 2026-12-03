@@ -1,6 +1,6 @@
 // 33 cismin element tablosu: sirkülerdeki gibi sabit genişlikli sütunlar; ad bağlantı, sınıf, a/e/i, çap, MOID, şekil kaynağı
 import Link from 'next/link';
-import { t, num, sig, clsName } from '@/lib/i18n';
+import { t, num, sig, clsName, tblName } from '@/lib/i18n';
 import { shortName } from '@/lib/asteroids-match';
 import { SortTh } from './Filters';
 
@@ -8,7 +8,7 @@ import { SortTh } from './Filters';
 export default function AsteroidTable({ lang, objects, full = false, sort = null, onSort = null }) {
   const A = t(lang).ast, C = A.cols, F = t(lang).flt, H = (k, label, cls = '') => <SortTh k={k} label={label} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(label)} />;
   return (
-    <div className="tbl" role="region" aria-label={t(lang).ast.title} tabIndex={0}>
+    <div className="tbl" role="region" aria-label={tblName(lang, t(lang).ast.title)} tabIndex={0}>
       <table>
         <thead>
           <tr>

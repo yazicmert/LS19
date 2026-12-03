@@ -8,7 +8,7 @@ import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
 import { LANGS } from '@/lib/config';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, date, tblName } from '@/lib/i18n';
 import { fmtDur } from '@/lib/duration';
 import { trOf } from '@/lib/ceviri';
 import { ASTRONAUTS, AS_RETRIEVED, astronautBySlug, flightsOf, STATUS_GROUP } from '@/lib/insanli';
@@ -72,7 +72,7 @@ export default async function Astronaut({ params }) {
         {fl.length ? (
           <section className="rec__sec" aria-labelledby="fl-h">
             <div className="sec__head"><h2 id="fl-h" className="sec__title">{A.flT}</h2></div>
-            <div className="tbl" role="region" aria-labelledby="fl-h" tabIndex={0}>
+            <div className="tbl" role="region" aria-label={tblName(lang, A.flT)} tabIndex={0}>
               <table className="tbl--text">
                 <thead><tr><th scope="col">{A.flCols.date}</th><th scope="col">{A.flCols.name}</th><th scope="col">{A.flCols.role}</th><th scope="col">{A.flCols.sc}</th><th scope="col" className="r">{A.flCols.dur}</th></tr></thead>
                 <tbody>
