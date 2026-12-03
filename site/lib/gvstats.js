@@ -30,8 +30,9 @@ export const headline = () => {
   const crewed = MISSIONS.filter((m) => m.crew);
   return { launches: LAUNCHES.length, crewed: crewed.length, crewedSub: crewed.filter((m) => m.sub).length, people: ASTRONAUTS.filter((a) => a.nf).length, yFrom: YEAR_MIN, yTo: YEAR_MAX };
 };
-export const topTime = (n = 15) => ASTRONAUTS.filter((a) => a.tis > 0).sort((a, b) => b.tis - a.tis || b.nf - a.nf).slice(0, n).map((a) => ({ s: a.slug, n: a.name, v: a.tis, cc: a.cc[0] || '', x: a.nf }));
-export const topEva = (n = 15) => ASTRONAUTS.filter((a) => a.eva > 0).sort((a, b) => b.eva - a.eva || b.nEva - a.nEva).slice(0, n).map((a) => ({ s: a.slug, n: a.name, v: a.eva, cc: a.cc[0] || '', x: a.nEva }));
+// sıralamalar yalnız uçmuş insanları sayar (nf > 0): LL2'nin insan olmayan kayıtları (Laika, Starman, mankenler) dışarıda
+export const topTime = (n = 15) => ASTRONAUTS.filter((a) => a.nf && a.tis > 0).sort((a, b) => b.tis - a.tis || b.nf - a.nf).slice(0, n).map((a) => ({ s: a.slug, n: a.name, v: a.tis, cc: a.cc[0] || '', x: a.nf }));
+export const topEva = (n = 15) => ASTRONAUTS.filter((a) => a.nf && a.eva > 0).sort((a, b) => b.eva - a.eva || b.nEva - a.nEva).slice(0, n).map((a) => ({ s: a.slug, n: a.name, v: a.eva, cc: a.cc[0] || '', x: a.nEva }));
 export const peopleByCountry = (n = 12) => {
   const m = new Map();
   for (const a of ASTRONAUTS) if (a.nf) for (const c of new Set(a.cc)) m.set(c, (m.get(c) || 0) + 1);

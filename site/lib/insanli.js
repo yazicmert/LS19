@@ -3,7 +3,9 @@
 import DATA from '../data/insanli.json';
 import { MISSIONS } from './gorevler.js';
 
-export const ASTRONAUTS = DATA.astronauts, AS_RETRIEVED = DATA.retrieved;
+// LL2 Laika'nın uzayda kalma süresini bugüne dek sayıyor (iniş yok): Laika uçuşun ilk saatlerinde öldü, kesin süre kaynakta yok; gösterilmez
+const FIX = { laika: { tis: 0 } };
+export const ASTRONAUTS = DATA.astronauts.map((a) => (FIX[a.slug] ? { ...a, ...FIX[a.slug] } : a)), AS_RETRIEVED = DATA.retrieved;
 const BY_SLUG = new Map(ASTRONAUTS.map((a) => [a.slug, a])), FLIGHT = new Map(DATA.flights.map((f) => [f.ll, f]));
 const MS_OF = new Map(MISSIONS.filter((m) => m.ll).map((m) => [m.ll, m]));
 export const astronautBySlug = (s) => BY_SLUG.get(String(s || '')) || null;

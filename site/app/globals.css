@@ -706,16 +706,18 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 :root, :root[data-theme="light"] {
   --series-1: #1d3fd6; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2;
   --series-other: #77818b; --on-series: #ffffff; --on-series-4: #0b0b0b;
+  /* pay yazısı 4,5:1 için: turuncu ve yeşil dolguda koyu yazı (koyu temada kobalt da) */
+  --on-series-1: var(--on-series); --on-series-2: var(--on-series-4); --on-series-3: var(--on-series-4);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --series-1: #6680ff; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef;
-    --series-other: #717b86;
+    --series-other: #717b86; --on-series-1: var(--on-series-4);
   }
 }
 :root[data-theme="dark"] {
   --series-1: #6680ff; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef;
-  --series-other: #717b86;
+  --series-other: #717b86; --on-series-1: var(--on-series-4);
 }
 .ser--1 { --ser: var(--series-1); } .ser--2 { --ser: var(--series-2); } .ser--3 { --ser: var(--series-3); } .ser--4 { --ser: var(--series-4); }
 .ser--5 { --ser: var(--series-5); } .ser--6 { --ser: var(--series-6); } .ser--7 { --ser: var(--series-7); } .ser--o { --ser: var(--series-other); }
@@ -735,6 +737,7 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .sst-share__bar { display: flex; gap: 2px; height: 28px; min-width: 0; }
 .sst-share__p { flex: 1 1 0; min-width: 2px; background: var(--ser); display: flex; align-items: center; overflow: hidden; }
 .sst-share__t { padding-left: 6px; font-family: var(--f-mono), monospace; font-size: 13px; font-weight: 600; color: var(--on-series); white-space: nowrap; }
+.ser--1 > .sst-share__t { color: var(--on-series-1); } .ser--2 > .sst-share__t { color: var(--on-series-2); } .ser--3 > .sst-share__t { color: var(--on-series-3); }
 .ser--4 > .sst-share__t { color: var(--on-series-4); }
 .sst-share + .tbl { margin-top: 14px; }
 @media (max-width: 600px) { .sst-share { grid-template-columns: 1fr; } }

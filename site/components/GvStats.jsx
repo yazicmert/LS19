@@ -38,8 +38,9 @@ export function StackChart({ lang, id, title, lead, buckets, series, norm = fals
       <ul className="sst-leg" aria-label={tableHead.legend}>
         {series.map((s) => <li key={s.label}><span className={`sw ${s.cls}`} aria-hidden="true" />{s.label}</li>)}
       </ul>
+      {/* parçalar bağlantıysa svg "group": "img" rolü içindeki bağlantıları ekran okuyucudan gizler */}
       <div className="gvs-scroll" role="region" aria-label={aria} tabIndex={0}>
-        <svg className="gvs-svg" style={{ minWidth: W, maxWidth: W }} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria} focusable="false">
+        <svg className="gvs-svg" style={{ minWidth: W, maxWidth: W }} viewBox={`0 0 ${W} ${H}`} role={link ? 'group' : 'img'} aria-label={aria} focusable="false">
           {yt.map((v) => <g key={v}><line x1={PL} x2={PL + plotW} y1={y(v)} y2={y(v)} className={v ? 'chart__grid' : 'sst-chart__base'} /><text x={PL - 7} y={y(v) + 4} textAnchor="end" className="chart__ax">{f(v)}{norm ? '%' : ''}</text></g>)}
           {link ? segs.map((list, j) => (list.length ? (
             <g key={series[j].label} className={series[j].cls}>

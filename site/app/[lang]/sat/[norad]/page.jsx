@@ -1,5 +1,5 @@
 // katalogdaki herhangi bir uydu (CelesTrak etkin kümesi, ~17 000): ilk istekte GP kopyası ve GCAT özetinden üretilir, 6 saat önbellekte
-// kalır (ISR; GP kopyası 2 saatte bir yenilenir). 3B modeli olan uydulardan biriyse onun zengin sayfasına yönlenir. Etkin kümede yoksa 404;
+// kalır (ISR; GP kopyası 2 saatte bir yenilenir). 3B modeli olan uydulardan biriyse onun zengin sayfasına yönlenir. Etkin kümede yoksa fırlatmasının görev kaydına yönlenir, o da yoksa 404;
 // GP kopyası okunamazsa hata sayfası (önbellekte önceki sayfa varsa o sunulur).
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -10,6 +10,7 @@ import Timeline from '@/components/Timeline';
 import { satEvents } from '@/lib/history';
 import EVENTS from '@/data/events.json';
 import { pageMeta } from '@/lib/seo';
+import { missionIdOfNorad } from '@/lib/gorevler';
 import { LS19_URL } from '@/lib/config';
 import { t, num, date, dateTime } from '@/lib/i18n';
 import { satById } from '@/lib/satellites';
@@ -42,7 +43,7 @@ export default async function CatalogSatellite({ params }) {
   if (r.canonical) redirect(`/${lang}/sat/${r.canonical}`);
   if (r.redirectTo) redirect(`/${lang}/satellites/${r.redirectTo}`);
   if (r.error) throw new Error(r.error);                                      // geçici kaynak hatası: önbellekteki son sayfa sunulur
-  if (!r.s) notFound();
+  if (!r.s) { const mid = missionIdOfNorad(norad); if (mid) redirect(`/${lang}/missions/${mid}`); notFound(); }   // etkin kümeden düşmüş: fırlatma kaydına
   const s = r.s, L = t(lang), S = L.sat, A = L.ast, C = L.satcat, D = s.derived, G = s.gcat, name = s.name;
   const { orbit, derived, body, launch, vz, epoch } = satRows(lang, s, name, { extra: true }), Ld = G && G.launch;
   const today = new Date().toISOString().slice(0, 10);

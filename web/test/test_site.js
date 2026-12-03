@@ -811,7 +811,7 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check('görev istatistiği: sayfa var, veri kitaplıklarını (gorevler, insanli, duration) kullanır, grafikler sunucuda; yazılı renk yok, seri simgeleri',
     /lib\/gvstats/.test(GP) && /from '\.\/gorevler\.js'/.test(GL) && /from '\.\/insanli\.js'/.test(GL) && /fmtDur/.test(GP) && /countryLabel/.test(GP) && /current="missions"/.test(GP)
     && /StackChart/.test(GP) && /RankList/.test(GP) && !/use client/.test(GC) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(GC + GP) && /ser--1/.test(GP) && /\/astronauts\/\$\{a\.s\}/.test(GP)
-    && /role="img"/.test(GC) && /<figcaption>/.test(GC) && /<table>/.test(GC) && /overflow-x: auto/.test(rd('../../site/app/globals.css')));
+    && /role=\{link \? 'group' : 'img'\}/.test(GC) && /<figcaption>/.test(GC) && /<table>/.test(GC) && /overflow-x: auto/.test(rd('../../site/app/globals.css')));
   check('görev istatistiği: gvs sözlüğü iki dilde aynı anahtarlarla; başlık ve açıklama dolu',
     keys.every((k) => en.gvs[k] != null && tr.gvs[k] != null) && Object.keys(en.gvs).join() === Object.keys(tr.gvs).join() && Object.keys(en.gvs.grp).join() === Object.keys(tr.gvs.grp).join()
     && en.gvs.title !== tr.gvs.title && /GCAT/.test(en.gvs.src('a', 'b', 'c')) && /Launch Library 2/.test(tr.gvs.src('a', 'b', 'c')));

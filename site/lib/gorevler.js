@@ -8,6 +8,9 @@ import { validCc } from './country.js';
 export const MISSIONS = DATA.missions, MS_RETRIEVED = DATA.retrieved, MS_GCAT = DATA.updated;
 const BY_ID = new Map(MISSIONS.map((m) => [m.id, m])), BY_TAG = new Map(MISSIONS.map((m) => [m.tag, m]));
 export const missionById = (id) => BY_ID.get(String(id || '')) || null;
+// yükün NORAD numarasından fırlatmasının kaydı: etkin kümeden düşmüş uydunun (/sat/[norad]) bağlantısı 404 yerine göreve gider
+const BY_NORAD = new Map(MISSIONS.flatMap((m) => m.p.filter((x) => x.k).map((x) => [x.k, m.id])));
+export const missionIdOfNorad = (n) => BY_NORAD.get(+n) || null;
 // öne çıkan görevin elle derlenmiş açıklaması, olayları ve kaynakları (yoksa null); dile göre ad
 export const featured = (m) => OZEL.missions[m.id] || null;
 export const nameOf = (m, lang) => { const o = OZEL.missions[m.id]; return (o && o.n && o.n[lang === 'tr' ? 'tr' : 'en']) || m.n; };
