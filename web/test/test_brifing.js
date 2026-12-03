@@ -142,5 +142,28 @@ check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), 
     && B.briefKind({ view: 'lab', exp: 'saptirma', entered: true, briefed: ['ay', 'saptirma'] }) === 'new' && B.briefKind({ view: 'lab', exp: 'saptirma', entered: true }) === null);
 }
 
+// ---------------------------------------------------------------- 4) deneyler arası geçiş: kamera kendi motoruna geri yazılır
+// Ay brifingi (görev motoru) açıkken gökyüzü deneyine geçilince app.js önce motoru değiştirir (world.cam = gökyüzü kamerası), sonra brifing
+// close('away') ile kapanır: kaydedilen görev kamerası gökyüzü kamerasının üstüne yazılmamalı (eskiden key: 'VEH_PARK' vb. sızıyordu)
+{
+  const node = () => ({ className: '', hidden: false, id: '', style: {}, dataset: {}, innerHTML: '', classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    setAttribute() {}, append() {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [] });
+  globalThis.document = { createElement: node, body: node() };
+  globalThis.window = { addEventListener() {} };
+  const { BriefShell } = await import('../js/brifkabuk.js');
+  class Shell extends BriefShell { intro() {} }
+  const missionCam = { mode: 'EARTH', dist: 26000, el: 0.35, az: -2.3, auto: false, key: 'VEH_PARK' };
+  const skyCam = { mode: 'EARTH', dist: 36000, el: 0.45, az: 0.6, auto: false, key: '' }, sky0 = { ...skyCam };
+  const world = { cam: missionCam };
+  const b = new Shell({ world, root: node() }, { id: 'ay', label: 'x', seen: 'x', steps: [], scenes: {}, hide: [] });
+  b.open('new');
+  Object.assign(world.cam, { mode: 'MOON', dist: 6200, el: 0.62, az: 1.26 });       // brifing sahnesi görev kamerasını oynatır
+  world.cam = skyCam;                                                                // switchEngine('sky')
+  b.close('away');
+  check('deney değişince (Ay görevi → gökyüzü deneyi) brifing kamerası öteki motora sızmaz; kendi motorunun kamerası eski hâline döner',
+    JSON.stringify(skyCam) === JSON.stringify(sky0) && missionCam.mode === 'EARTH' && missionCam.dist === 26000 && missionCam.key === 'VEH_PARK');
+  delete globalThis.document; delete globalThis.window;
+}
+
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

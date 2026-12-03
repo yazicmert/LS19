@@ -48,7 +48,7 @@ export class BriefShell {
     this.kind = kind; this.active = true; this.root.hidden = false; this.waiting = false;
     document.body.classList.add('briefing'); document.body.dataset.brief = this.id;
     const W = this.h.world;
-    this.saved = { cam: { ...W.cam }, vis: (this.o.hide || []).map((k) => [k, W[k] && W[k].visible]) };
+    this.saved = { camObj: W.cam, cam: { ...W.cam }, vis: (this.o.hide || []).map((k) => [k, W[k] && W[k].visible]) };
     this.onOpen(kind);
     this.intro(kind);
   }
@@ -60,7 +60,9 @@ export class BriefShell {
     if (this.o.hideVehicle && W.vehicle) W.vehicle.visible = true;
     if (W.labelsEl) W.labelsEl.style.display = '';
     if (this.saved) for (const [k, v] of this.saved.vis) if (W[k] && v != null) W[k].visible = v;
-    if (how === 'away') { if (this.saved) Object.assign(W.cam, this.saved.cam); }       // başka alana geçildi: kamera eski hâline
+    // başka alana geçildi: kamera eski hâline. Kayıt, brifingin açıldığı motorun kamera nesnesine yazılır: deney değişince motor da değiştiyse
+    // (Ay görevi ↔ gökyüzü; app.js switchEngine world.cam'i değiştirir) bir motorun kamerası ötekine sızmaz
+    if (how === 'away') { if (this.saved) Object.assign(this.saved.camObj || W.cam, this.saved.cam); }
     else Object.assign(W.cam, { auto: true, key: '' });                    // otomatik kamera deneyin anına göre yeniden seçer
     if (this.h.onClose) this.h.onClose(how, this.id);
   }
