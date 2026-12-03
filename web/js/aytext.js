@@ -2,7 +2,7 @@
 // Fizik buradan hesaplanmaz: temasın başarılı sayılıp sayılmadığı mission.js'in touchdown() kararıdır (result.ok); burada yalnız düz dille anlatılır.
 import { fmt } from './format.js';
 import { ROCKETS } from './rockets.js';
-import { MONTHS_SHORT } from './i18n.js';
+import { MONTHS_SHORT, UNIT } from './i18n.js';
 import { TOUCH, velEnvelope } from './touchdown.js';
 const rocketShort = (id) => (id && id !== 'GENEL' && ROCKETS[id] ? ROCKETS[id].short : '');
 
@@ -60,11 +60,11 @@ export function sumSonuc({ done, result }) {
   if (result.reentry) return 'Atmosfere girdi';
   return result.ok ? `İniş ✓ · ${fmt(result.prop, 0)} kg yakıt` : 'Sert temas';
 }
-// '1g 04:12' / '04:12:30' (özet satırı için kısa süre)
+// '1g 04:12' (İngilizcede '1d 04:12') / '04:12:30' (özet satırı için kısa süre)
 function durShort(s) {
   s = Math.max(0, s);
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60), z = (x) => String(x).padStart(2, '0');
-  return d ? `${d}g ${z(h)}:${z(m)}` : `${z(h)}:${z(m)}:${z(sec)}`;
+  return d ? `${d}${UNIT.d} ${z(h)}:${z(m)}` : `${z(h)}:${z(m)}:${z(sec)}`;      // gün kısaltması dile göre (g / d)
 }
 
 // Sonuç kartı: { kind: 'good'|'bad'|'info', title, detail, rows: [[ad, değer], …] }

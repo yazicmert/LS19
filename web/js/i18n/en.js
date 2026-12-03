@@ -37,6 +37,9 @@ const dict = {
   "Ay yoluna {0} kg: aracın {1} kg'ına yetmez.": "{0} kg toward the Moon: not enough for the vehicle's {1} kg.",
   "Kalkış canlandırması roketin kendi rampasından ve kendi kademe düzeniyle oynar.": "The launch animation plays from the rocket's own pad with its own staging.",
   "Nereye?": "Where?",
+  "Neyle?": "With what?",
+  "Hangisi?": "Which one?",
+  "Brifing": "Briefing",
   "Tarihî (Apollo)": "Historic (Apollo)",
   "LS19 ile adım adım tasarla": "Design step by step with LS19",
   "iniş yeri, tarih, profil, roket; sonra rampadan fırlat": "landing site, date, profile, rocket; then launch from the pad",
@@ -3335,6 +3338,7 @@ export const manual = {
 // Kaynakta Türkçe gibi görünen ama çevrilmeyecek metinler (ad, kısaltma, bağlantı): çıkarıcı bulur, sözlüğe girmez.
 export const same = [
  "OZEL",
+ "ls19.brifing",
  "ls19.brifing.carpma",
  "ls19.brifing.lagrange",
  "ls19.brifing.saptirma",
