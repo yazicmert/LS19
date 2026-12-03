@@ -427,9 +427,9 @@
    }
   },
   "asteroit": {
-   "ad": "asteroit-f36be9bc2bee.tar",
+   "ad": "asteroit-3bfb6204cab4.tar",
    "site": true,
-   "bayt": 34992206,
+   "bayt": 35007825,
    "dosyalar": {
     "web/models/ast/1998ky26.glb": "eaa081cb687fcbf4491258818d939fb7eb75c4ac0c2dc475ccac530d7d5ef42e",
     "web/models/ast/a153591.glb": "4b4f218f1e581c2938d3998f287ee572361381630f349f793bbd3877fd133c93",
@@ -539,7 +539,7 @@
     "web/models/ast/damit/damit_093.bin.gz": "e9f4f4818a8989cd1aedd19d22876cb903d57e0bb3efce82ad1c5e451af58ce0",
     "web/models/ast/damit/damit_094.bin.gz": "f3b61aa6c7666f4129ce9cdd2e36dcdaf3843da517c554bdeedf5e149dd2f421",
     "web/models/ast/damit/damit_095.bin.gz": "47fd00f1cffa7e9dcba7d66737464d7bbc3f45e208a53d3fd9b9979f2980e317",
-    "web/models/ast/damit/damit_096.bin.gz": "7a235f8ebef0b5c4d7501614f35a1054686028c0f42a84822881aa091e8ad0ca",
+    "web/models/ast/damit/damit_096.bin.gz": "fad45d323f312ff55477c26704bb0c9bbc28ed78a80d78db11f9ffed1d413704",
     "web/models/ast/didymos.glb": "5d3508dbf380d0ab48feb107a0a7fc04edbc9af4c1b66a1f4bee25f5695ac4e1",
     "web/models/ast/eros.glb": "6a03527a0b0d8772c16e78db3d727542f8caeb3558dc870f3ab8cb86ec9f92f0",
     "web/models/ast/ev5.glb": "206aea04945c4140a5a23f24a2a40fc011246ad6a67cb21989c7a6b09c81b8d9",
@@ -561,25 +561,6 @@
     "web/models/ast/vesta.glb": "3f51343b62d28811874114c588ea96b24838cbbb3a6771726182d68c70789c39",
     "web/models/ast/wt24.glb": "691c5b536fddbfa302cb570e397df5dc8738c495faf0e7e6fa4f2bbba2f3943a",
     "web/models/ast/yorp.glb": "fa284f72480e27149436fea8dbd4d9c97a8a89e358c67773cb7d32952d483d83"
-   }
-  },
-  "veri": {
-   "ad": "veri-2634fded561a.tar",
-   "site": true,
-   "bayt": 3372293,
-   "dosyalar": {
-    "web/data/f107.json": "90823ffde27c057579a18bd3e41b312079df94e620da27662d0022528e3afce0",
-    "web/data/gecmis.json": "6f4eca3a792a300c42a346852d0f90c8b6e542901f690b125647ea22be57a337",
-    "web/data/neo_epok.json": "4bea6af0899d155e1b075b354ec184d026312de1af7cf4d52ab9f166f791579e"
-   }
-  },
-  "cekirdek": {
-   "ad": "cekirdek-6bda0eb5bc80.tar",
-   "site": false,
-   "bayt": 45589504,
-   "dosyalar": {
-    "web/data/de440s.bsp": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
-    "web/data/moon_pa_de440_200625.bpc": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f"
    }
   },
   "gok": {
@@ -659,6 +640,25 @@
     "web/models/craft/voyager.glb": "3a9d32dcc5fef952f0521e48b18dc43663c4f367f61a6cc1c8bd3bb5c2adf189",
     "web/models/craft/wind.glb": "b3d4d7308cf50d2078f72984826008a1738363c3db2c7a87c12f14b30d848914",
     "web/models/craft/wmap.glb": "263549d37c279d6960ec5c328fbe1bd82d8cae258466d1dbf8e9243321e89412"
+   }
+  },
+  "veri": {
+   "ad": "veri-2634fded561a.tar",
+   "site": true,
+   "bayt": 3372293,
+   "dosyalar": {
+    "web/data/f107.json": "90823ffde27c057579a18bd3e41b312079df94e620da27662d0022528e3afce0",
+    "web/data/gecmis.json": "6f4eca3a792a300c42a346852d0f90c8b6e542901f690b125647ea22be57a337",
+    "web/data/neo_epok.json": "4bea6af0899d155e1b075b354ec184d026312de1af7cf4d52ab9f166f791579e"
+   }
+  },
+  "cekirdek": {
+   "ad": "cekirdek-6bda0eb5bc80.tar",
+   "site": false,
+   "bayt": 45589504,
+   "dosyalar": {
+    "web/data/de440s.bsp": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+    "web/data/moon_pa_de440_200625.bpc": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f"
    }
   }
  }
