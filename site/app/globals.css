@@ -152,6 +152,15 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .el__row:has(.el__sub) dd { white-space: normal; }
 .el__sub { white-space: normal; overflow-wrap: anywhere; }
 .el__row--text { grid-template-columns: auto minmax(0, 1fr); }
+/* dar ekranda ölçü satırı esner: etiket ve değer sığarsa yan yana, sığmazsa değer alt satıra sağa yaslı iner. Izgarada uzun değer
+   (koordinat, tarih) etiket sütununu tek kelimeden dar bırakıp üstüne bindiriyordu ("Coordin28.56…"). Roket gezgini paneli kendi ızgarasında kalır. */
+@media (max-width: 600px) {
+  .el__row:not(.el__row--text) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
+  .el__row:not(.el__row--text) dt { flex: 1 1 auto; }
+  .el__row:not(.el__row--text) dd { flex: 0 1 auto; margin-left: auto; max-width: 100%; }
+  .rkx__panel .el__row:not(.el__row--text) { display: grid; }
+  .rkx__panel .el__row dd { margin-left: 0; }
+}
 /* kobalt alanda (sıradaki fırlatma) düğme çizgisi kobaltın açık tonunda; açılan şema yine kâğıt üstünde */
 .nl__vt { position: relative; }
 .nl .vt__btn { text-decoration-color: var(--on-cobalt-2); }
