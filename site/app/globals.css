@@ -266,7 +266,7 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 @supports (animation-timeline: scroll()) {
   .tbl, .pr__map, .pls, .gvs-scroll, .mast__nav ul {
     animation: scroll-fade linear both; animation-timeline: scroll(self inline);
-    mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade-l), var(--ink) calc(100% - var(--fade-r)), transparent); /* maske yalnız saydamlığı okur */
   }
 }
 .tbl:focus-visible, .pr__map:focus-visible, .pls:focus-visible, .gvs-scroll:focus-visible { outline-offset: -2px; }
