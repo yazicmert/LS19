@@ -565,10 +565,12 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 .calc__f { display: grid; gap: 6px; font-weight: 700; font-size: 15px; }
 .calc__f select { font: inherit; font-weight: 400; padding: 9px 10px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 0; }
 .calc__f input[type='range'] { width: 100%; accent-color: var(--cobalt); }
-.calc__out { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0 32px; }
-.calc__out div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--hair); }
-.calc__out dt { color: var(--ink-2); }
-.calc__out dd { margin: 0; text-align: right; }
+/* sonuç hücresi: 260px'lik dört sütunda sayı ile birimi ayrılıyordu ("289 / m/s"); hücre en az 340px, değer sığmazsa tüm hücre
+   genişliğiyle alt satıra iner */
+.calc__out { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 32px; }
+.calc__out div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.calc__out dt { color: var(--ink-2); flex: 1 1 auto; }
+.calc__out dd { margin: 0 0 0 auto; text-align: right; }
 .chart { margin: 6px 0 0; }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart__bar { fill: var(--cobalt); }
