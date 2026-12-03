@@ -321,7 +321,7 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .flt__meta { display: flex; gap: 16px; align-items: baseline; margin: 12px 0 0; font-size: 14px; color: var(--ink-2); }
 .flt__reset { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: var(--cobalt); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .flt__none { margin: 18px 0; color: var(--ink-2); }
-.lch__all { min-width: 0; }
+.lch__all { min-width: 0; container-type: inline-size; container-name: lch; }
 /* tüm asteroitler kataloğu */
 .lch__all, .cat { min-width: 0; }
 .cat__total { margin: -10px 0 18px; color: var(--ink-2); font-size: 14px; }
@@ -471,8 +471,6 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
   .mast__issue { align-items: flex-start; text-align: left; flex-direction: row; gap: 12px; }
   .mast--full .mast__in { min-height: 0; }
   .how__list > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .lch__row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .lch__side { text-align: left; align-items: flex-start; }
   .look__list li { grid-template-columns: 7ch minmax(0, 1fr); }
   .look__cls { display: none; }
 }
@@ -763,7 +761,25 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .lg__key:disabled { cursor: default; color: var(--ink-2); }
 .lg__sw { width: 14px; height: 4px; background: var(--ser); flex: none; }
 .lg__n { color: var(--ink-2); }
-@media (max-width: 700px) { .lg { grid-template-columns: minmax(0, 1fr); } .lg__stage { max-width: 360px; width: 100%; margin-inline: auto; } }
+/* küre + açıklama: ekrana değil listenin kendi genişliğine göre (yan sütunda dar, tek sütunda geniş) */
+.lg { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.lg__stage { width: 100%; max-width: 420px; margin-inline: auto; }
+.lg__key { white-space: nowrap; }
+@container lch (min-width: 640px) {
+  .lg { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: center; }
+  .lg__stage { max-width: none; }
+}
+@container lch (min-width: 820px) { .lg { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); } }
+/* liste satırı: dar kapsayıcıda tarih üstte tam genişlik, altında içerik + bağlantılar; çok darda tek sütun */
+@container lch (max-width: 720px) {
+  .lch__row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; }
+  .lch__net { grid-column: 1 / -1; }
+}
+@container lch (max-width: 460px) {
+  .lch__row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .lch__side { text-align: left; align-items: flex-start; }
+  .lch__net { white-space: normal; }
+}
 .ls__now { margin: 10px 0 26px; font-size: 15px; color: var(--ink-2); }
 .ls__now b { color: var(--ink); margin-right: 6px; }
 .ls__now .mono { font-size: 13px; }
