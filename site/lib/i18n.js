@@ -335,7 +335,7 @@ const T = {
     },
     cat: {
       title: 'All asteroids',
-      description: 'Every asteroid in the JPL Small-Body Database, about 1.6 million, searchable and sortable, each with its own record: orbit with uncertainties, discovery, close approaches, impact risk and history.',
+      description: 'All ~1.6 million asteroids in the JPL Small-Body Database, each with its own record: orbit and uncertainties, discovery, close approaches and impact risk.',
       lead: 'Every asteroid in the JPL Small-Body Database. Search by name, number or designation, or filter and sort the whole catalogue; each object opens a full record built live from JPL’s data.',
       total: (n) => `${n} asteroids in the JPL Small-Body Database`,
       back: 'All asteroids',
@@ -400,7 +400,7 @@ const T = {
     },
     ls: {
       title: 'Launch sites',
-      description: 'Every place on Earth that has launched to orbit since 1957: where it is, how many launches, which rockets and missions, and how its latitude changes the fuel a rocket needs.',
+      description: 'Every site that has launched to orbit since 1957: where it is, how many launches, which rockets and missions, and how latitude changes the fuel needed.',
       lead: 'Every place on Earth that has launched to orbit or beyond since 1957, from GCAT’s launch log: where each site is, how many launches it has made, with which rockets and for which missions, and what its position does to the fuel a rocket needs.',
       teaserT: 'Where rockets launch from', teaser: (n, l) => `${n} sites have made ${l} orbital and deep-space launches since 1957. Their latitude decides which orbits they can reach directly and how much fuel the trip costs.`, teaserLink: 'All launch sites',
       globe: 'Globe with every orbital launch site; dot size grows with the number of launches', loading: 'Drawing the globe…', error: 'The globe could not be drawn; the table below has the same information.',
@@ -442,7 +442,7 @@ const T = {
       deep: 'deep space', air: 'air/sea launch',
     },
     pl: {
-      title: 'Planets', description: 'The eight planets, the Moon and Pluto: size, mass, gravity, day and year, tilt, temperature and orbit from JPL, and every spacecraft that has reached each of them, from GCAT.',
+      title: 'Planets', description: 'The eight planets, the Moon and Pluto: size, mass, gravity, day, year, tilt, temperature and orbit from JPL, plus every spacecraft that reached them.',
       lead: 'The eight planets, our Moon and the dwarf planet Pluto. Physical and orbital data come from JPL; the spacecraft that reached each world, including those that failed there, from Jonathan McDowell’s GCAT.',
       names: { mercury: 'Mercury', venus: 'Venus', earth: 'Earth', moon: 'Moon', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptune', pluto: 'Pluto' },
       cls: { rocky: 'Rocky planet', gas: 'Gas giant', ice: 'Ice giant', moon: 'Earth’s moon', dwarf: 'Dwarf planet' },
@@ -487,7 +487,7 @@ const T = {
     },
     sb: {
       title: 'Small bodies', kicker: 'Small body', back: 'Planets', secT: 'Small bodies visited by spacecraft',
-      description: 'Asteroids, comets and a Kuiper belt object that spacecraft have flown past, orbited, landed on or struck: physical data from JPL SBDB, shape models and mission trajectories.',
+      description: 'Asteroids, comets and a Kuiper belt object visited by spacecraft: physical data from JPL SBDB, shape models and mission trajectories.',
       lead: (n, m) => `${n} asteroids, comets and Kuiper belt objects that spacecraft have flown past, orbited, landed on or struck, ${m} missions in all. Physical and orbital data from the JPL Small-Body Database; missions from GCAT.`,
       kinds: { asteroid: 'Asteroid', comet: 'Comet', tno: 'Kuiper belt object' },
       cls: { 'Main-belt Asteroid': 'Main-belt asteroid', Amor: 'Amor (near-Earth)', Apollo: 'Apollo (near-Earth)', 'Mars-crossing Asteroid': 'Mars-crosser', 'TransNeptunian Object': 'Trans-Neptunian object', 'Jupiter-family Comet': 'Jupiter-family comet' },
@@ -505,7 +505,7 @@ const T = {
     },
     gv: {
       title: 'Missions', kicker: 'Mission',
-      description: 'Every orbital and deep-space launch since 1957, from Sputnik to today: date, rocket, launch site, outcome, orbit and every payload, with crewed flights, Moon and planetary missions. Source: GCAT.',
+      description: 'Every orbital and deep-space launch since Sputnik in 1957: date, rocket, site, outcome, orbit and payloads, crewed and planetary missions included.',
       lead: (n, p) => `Every orbital and deep-space launch since Sputnik in 1957: ${n} missions carrying ${p} payloads. Each one has its own record with the rocket, launch site, result, the orbit reached and what it carried; payloads link to their satellite or spacecraft pages.`,
       kinds: { crew: 'Crewed', moon: 'Moon', planet: 'Planets and small bodies', deep: 'Deep space', sat: 'Earth orbit' },
       ok: { S: 'Success', F: 'Failure', P: 'Partial' },
@@ -526,7 +526,7 @@ const T = {
     },
     gvs: {
       title: 'Missions and astronauts in numbers', kicker: 'Statistics', back: 'Missions', link: 'Statistics: launches, success rates and astronaut rankings',
-      description: 'Launches per year by country, success rate and mission types by decade, crewed flights per year, and rankings of astronauts by time in space and spacewalks.',
+      description: 'Launches per year by country, success rates and mission types by decade, crewed flights per year, and astronaut rankings by time in space.',
       lead: (n, p, a, b) => `${n} orbital and deep-space launches between ${a} and ${b}, and ${p} people who have flown into space, counted in charts: who launched when, how often launches succeeded, what they were for, and who has spent the longest in space.`,
       figT: 'At a glance', tiles: { launches: 'launches', crewed: 'crewed flights', people: 'people in space', span: 'years' },
       tilesSub: { launches: 'orbital and deep space', crewed: (s) => `of them ${s} suborbital`, people: 'with at least one flight', span: (a, b) => `${a} to ${b}` },
@@ -562,7 +562,7 @@ const T = {
     gvp: {
       title: 'Mission programmes', kicker: 'Programme', back: 'Missions', all: 'All programmes', searchGroup: 'Mission programmes',
       link: 'Mission programmes: Apollo, Soyuz, Starlink and more',
-      description: 'Spaceflight programmes from Mercury and Apollo to Voyager, Chang’e and Starlink: every launch grouped by programme, with the number of flights, years, success rate, rockets and sources.',
+      description: 'Spaceflight programmes from Mercury and Apollo to Voyager, Chang’e and Starlink: every launch by programme, with flights, years, success rate, rockets.',
       lead: (n, f) => `${n} programmes group ${f} launches of the catalogue into crewed spaceflight, robotic exploration, cargo ships and satellite constellations. Each page lists every launch of the programme, with its years, rockets and outcomes.`,
       groups: { crew: 'Crewed spaceflight and stations', robotic: 'Robotic exploration', cargo: 'Cargo ships', constellation: 'Constellations and navigation' },
       groupLead: { crew: 'Capsules, shuttles and the stations they flew to.', robotic: 'Probes to the Moon, the planets and small bodies.', cargo: 'Uncrewed ships that supply space stations.', constellation: 'Satellite internet and navigation systems.' },
@@ -580,7 +580,7 @@ const T = {
     },
     as: {
       title: 'Astronauts', kicker: 'Astronaut', back: 'Missions',
-      description: 'Everyone who has flown into space, from Yuri Gagarin to today: nationality, agency, flights with their roles, time in space and on spacewalks. Source: The Space Devs, Launch Library 2.',
+      description: 'Everyone who has flown into space since Yuri Gagarin: nationality, agency, flights and roles, time in space and on spacewalks. Source: Launch Library 2.',
       lead: (n, f) => `${n} people have flown into space on ${f} crewed flights since 1961 (suborbital flights included). Each one has a record with their flights, roles, time in space and on spacewalks.`,
       st: { active: 'Active', training: 'In training', retired: 'Retired', deceased: 'Deceased', occasional: 'Private / occasional', lost: 'Lost in flight or training' },
       ty: { Government: 'Government astronaut', Private: 'Private astronaut', 'Payload Specialist': 'Payload specialist', 'Non-Astronaut Passenger': 'Passenger', 'Non-Human': 'Non-human', Commercial: 'Commercial', Unknown: 'Unknown' },
@@ -784,7 +784,7 @@ const T = {
     },
     satcat: {
       title: 'All satellites',
-      description: 'Every satellite CelesTrak lists as active, about 17,000, searchable, filterable and sortable, each with its own record: mean orbit, derived values, spacecraft and launch data from GCAT, and history.',
+      description: 'All ~17,000 satellites CelesTrak lists as active, each with its own record: mean orbit, derived values, spacecraft and launch data from GCAT, history.',
       lead: 'Every satellite in CelesTrak’s “active” set: the payloads in orbit that are tracked as operating. Search by name, NORAD number or COSPAR ID, or filter by orbit, country, operator or programme. Each one opens a record built from its latest element set; those with a NASA 3D model open their full page.',
       total: (n, d) => `${n} satellites in CelesTrak’s active set${d ? `, copy of ${d}` : ''}`,
       back: 'All satellites',
@@ -811,7 +811,7 @@ const T = {
     theme: { label: 'Colour theme', system: 'Match system theme', light: 'Light theme', dark: 'Dark theme' },
     sst: {
       title: 'Satellite statistics',
-      description: 'How many satellites are launched each year, month and week since 1957; how many are commercial, civil, military or amateur; what they do; and which countries, rockets and operators put them up. Counted from GCAT.',
+      description: 'Satellites launched each year, month and week since 1957, by class (commercial, civil, military, amateur), mission, country, rocket and operator.',
       lead: 'Every payload placed in orbit or sent beyond it since Sputnik in 1957, counted from Jonathan McDowell’s General Catalog of Artificial Space Objects (GCAT). Change the time step, break the counts down by class, mission, country, rocket or operator, and filter by any of them; the address keeps the view, so it can be shared.',
       homeLink: 'Satellite statistics since 1957',
       asOf: (d) => `Counts to ${d}, the date of the GCAT catalogue used.`,
@@ -872,7 +872,7 @@ const T = {
       linkT: { sat: (c) => `All satellites from ${c}`, rk: (c) => `All rockets from ${c}`, cr: (c) => `All planetary missions from ${c}`, ms: (c) => `All launches and missions from ${c}`, as: (c) => `All astronauts from ${c}` },
       rkNote: 'Country is the manufacturer’s state as GCAT records it. Ariane and Vega are ESA programmes, so they appear under Europe (ESA) as well as under their manufacturer’s country.',
       title: 'Planetary missions',
-      description: (n) => `All ${n} spacecraft sent to another planet, the Moon, a large moon or a small body, with the country behind each one, from GCAT. Filter by country or destination.`,
+      description: (n) => `All ${n} spacecraft sent to another planet, the Moon, a large moon or a small body, with each one’s country (GCAT). Filter by country or target.`,
       lead: 'Every spacecraft GCAT records as sent to another world, from the first lunar probes of 1958 to today, including those that failed on the way. Filter by country to see one nation’s missions, or by destination.',
       note: 'Country comes from GCAT: the state that owns each part of a mission, as it was at launch. A joint mission appears under each of its countries (Cassini under the United States and Europe, because ESA built its Huygens probe); the first country is that of the main spacecraft. Multinational agencies such as ESA count as a group, not a single country, and the Soviet Union is kept separate from Russia.',
       where: 'Destination', sb: 'Small bodies', ph: 'Spacecraft, part or operator',
@@ -1214,7 +1214,7 @@ const T = {
     },
     cat: {
       title: 'Tüm asteroitler',
-      description: 'JPL Küçük Cisimler Veritabanı’ndaki yaklaşık 1,6 milyon asteroidin tamamı; aranabilir ve sıralanabilir, her birinin kendi kaydı var: belirsizlikleriyle yörünge, keşif, yakın geçişler, çarpma riski ve tarihçe.',
+      description: 'JPL Küçük Cisimler Veritabanı’ndaki yaklaşık 1,6 milyon asteroit, her biri kendi kaydıyla: yörünge ve belirsizlikleri, keşif, yakın geçişler, çarpma riski.',
       lead: 'JPL Küçük Cisimler Veritabanı’ndaki her asteroit. Ad, numara ya da gösterimle arayın ya da kataloğun tamamını süzüp sıralayın; her cisim JPL verisinden anında kurulan tam bir kayıt açar.',
       total: (n) => `JPL Küçük Cisimler Veritabanı’nda ${n} asteroit`,
       back: 'Tüm asteroitler',
@@ -1279,7 +1279,7 @@ const T = {
     },
     ls: {
       title: 'Fırlatma üsleri',
-      description: '1957’den bu yana yörüngeye fırlatma yapılmış her yer: nerede olduğu, kaç fırlatma yapıldığı, hangi roketler ve görevler; ayrıca enleminin roketin harcadığı yakıtı nasıl değiştirdiği.',
+      description: '1957’den bu yana yörüngeye fırlatma yapılan her üs: konumu, fırlatma sayısı, roketleri ve görevleri; enlemin gereken yakıtı nasıl değiştirdiği.',
       lead: 'GCAT’in fırlatma kaydına göre 1957’den bu yana yörüngeye ya da ötesine fırlatma yapılmış her yer: üssün konumu, kaç fırlatma yapıldığı, hangi roketlerle hangi görevlerin uçtuğu ve konumunun roketin harcadığı yakıta etkisi.',
       teaserT: 'Roketler nereden kalkıyor', teaser: (n, l) => `1957’den bu yana ${n} üsten ${l} yörünge ve derin uzay fırlatması yapıldı. Üssün enlemi hangi yörüngelere doğrudan ulaşılabileceğini ve yolculuğun kaça mal olacağını belirler.`, teaserLink: 'Bütün fırlatma üsleri',
       globe: 'Yörüngeye fırlatma yapılmış her üssün gösterildiği küre; nokta büyüklüğü fırlatma sayısıyla artar', loading: 'Küre çiziliyor…', error: 'Küre çizilemedi; aynı bilgi aşağıdaki tabloda var.',
@@ -1320,7 +1320,7 @@ const T = {
       deep: 'derin uzay', air: 'havadan/denizden',
     },
     pl: {
-      title: 'Gezegenler', description: 'Sekiz gezegen, Ay ve Plüton: büyüklük, kütle, çekim, gün ve yıl, eksen eğikliği, sıcaklık ve yörünge JPL’den; her birine ulaşan bütün uzay araçları GCAT’ten.',
+      title: 'Gezegenler', description: 'Sekiz gezegen, Ay ve Plüton: büyüklük, kütle, çekim, gün ve yıl, eksen eğikliği, sıcaklık ve yörünge JPL’den; ve her birine ulaşan uzay araçları.',
       lead: 'Sekiz gezegen, Ay ve cüce gezegen Plüton. Fiziksel ve yörünge verileri JPL’den; her dünyaya ulaşan uzay araçları, orada başarısız olanlar da dahil, Jonathan McDowell’ın GCAT kataloğundan.',
       names: { mercury: 'Merkür', venus: 'Venüs', earth: 'Dünya', moon: 'Ay', mars: 'Mars', jupiter: 'Jüpiter', saturn: 'Satürn', uranus: 'Uranüs', neptune: 'Neptün', pluto: 'Plüton' },
       cls: { rocky: 'Kayaç gezegen', gas: 'Gaz devi', ice: 'Buz devi', moon: 'Dünya’nın uydusu', dwarf: 'Cüce gezegen' },
@@ -1365,7 +1365,7 @@ const T = {
     },
     sb: {
       title: 'Küçük cisimler', kicker: 'Küçük cisim', back: 'Gezegenler', secT: 'Uzay araçlarının gittiği küçük cisimler',
-      description: 'Uzay araçlarının yanından geçtiği, yörüngesine girdiği, üstüne indiği ya da çarptığı asteroitler, kuyrukluyıldızlar ve bir Kuiper kuşağı cismi: JPL SBDB fiziksel verileri, şekil modelleri ve görev yolları.',
+      description: 'Uzay araçlarının ziyaret ettiği asteroitler, kuyrukluyıldızlar ve bir Kuiper kuşağı cismi: JPL SBDB fiziksel verileri, şekil modelleri ve görev yolları.',
       lead: (n, m) => `Uzay araçlarının yanından geçtiği, yörüngesine girdiği, üstüne indiği ya da çarptığı ${n} asteroit, kuyrukluyıldız ve Kuiper kuşağı cismi; toplam ${m} görev. Fiziksel ve yörünge verileri JPL Small-Body Database’den, görevler GCAT’ten.`,
       kinds: { asteroid: 'Asteroit', comet: 'Kuyrukluyıldız', tno: 'Kuiper kuşağı cismi' },
       cls: { 'Main-belt Asteroid': 'Ana kuşak asteroidi', Amor: 'Amor (Dünya’ya yakın)', Apollo: 'Apollo (Dünya’ya yakın)', 'Mars-crossing Asteroid': 'Mars yörüngesini kesen', 'TransNeptunian Object': 'Neptün ötesi cisim', 'Jupiter-family Comet': 'Jüpiter ailesi kuyrukluyıldızı' },
@@ -1383,7 +1383,7 @@ const T = {
     },
     gv: {
       title: 'Görevler', kicker: 'Görev',
-      description: 'Sputnik’ten (1957) bugüne her yörünge ve derin uzay fırlatması: tarih, roket, üs, sonuç, yörünge ve taşınan her yük; insanlı uçuşlar, Ay ve gezegen görevleri. Kaynak: GCAT.',
+      description: 'Sputnik’ten (1957) bugüne her yörünge ve derin uzay fırlatması: tarih, roket, üs, sonuç, yörünge ve yükler; insanlı ve gezegen görevleri dahil.',
       lead: (n, p) => `1957’deki Sputnik’ten bu yana her yörünge ve derin uzay fırlatması: ${n} görev, ${p} yük. Her birinin kendi kaydı var: roket, üs, sonuç, ulaşılan yörünge ve taşıdığı yükler; yükler uydu ya da uzay aracı sayfalarına bağlı.`,
       kinds: { crew: 'İnsanlı', moon: 'Ay', planet: 'Gezegenler ve küçük cisimler', deep: 'Derin uzay', sat: 'Dünya yörüngesi' },
       ok: { S: 'Başarılı', F: 'Başarısız', P: 'Kısmen' },
@@ -1404,7 +1404,7 @@ const T = {
     },
     gvs: {
       title: 'Sayılarla görevler ve astronotlar', kicker: 'İstatistik', back: 'Görevler', link: 'İstatistikler: fırlatmalar, başarı oranları ve astronot sıralamaları',
-      description: 'Yıllara ve ülkelere göre fırlatmalar, on yıllara göre başarı oranı ve görev türleri, yıllık insanlı uçuşlar; uzayda ve uzay yürüyüşünde en çok zaman geçiren astronotlar.',
+      description: 'Ülkelere göre yıllık fırlatmalar, on yıllara göre başarı oranı ve görev türleri, yıllık insanlı uçuşlar; uzayda en çok zaman geçiren astronotlar.',
       lead: (n, p, a, b) => `${a} ile ${b} arasında yörüngeye ya da derin uzaya giden ${n} fırlatma ve uzaya uçmuş ${p} kişi, grafiklerle: hangi yıl kim kaç kez fırlattı, fırlatmalar ne kadar başarılı oldu, ne amaçla yapıldı ve uzayda en uzun kim kaldı.`,
       figT: 'Bir bakışta', tiles: { launches: 'fırlatma', crewed: 'insanlı uçuş', people: 'uzaya uçan kişi', span: 'yıl' },
       tilesSub: { launches: 'yörünge ve derin uzay', crewed: (s) => `${s} tanesi yörünge altı`, people: 'en az bir uçuşu olan', span: (a, b) => `${a} – ${b}` },
@@ -1440,7 +1440,7 @@ const T = {
     gvp: {
       title: 'Görev programları', kicker: 'Program', back: 'Görevler', all: 'Bütün programlar', searchGroup: 'Görev programları',
       link: 'Görev programları: Apollo, Soyuz, Starlink ve daha fazlası',
-      description: 'Mercury ve Apollo’dan Voyager, Chang’e ve Starlink’e uzay programları: her fırlatma programına göre gruplanmış; uçuş sayısı, yıllar, başarı oranı, roketler ve kaynaklarla.',
+      description: 'Mercury ve Apollo’dan Voyager, Chang’e ve Starlink’e uzay programları: programa göre her fırlatma; uçuş sayısı, yıllar, başarı oranı ve roketler.',
       lead: (n, f) => `${n} program, katalogdaki ${f} fırlatmayı insanlı uçuş, robotik keşif, yük gemileri ve uydu takımyıldızları olarak gruplar. Her sayfa, programın bütün fırlatmalarını yılları, roketleri ve sonuçlarıyla listeler.`,
       groups: { crew: 'İnsanlı uçuş ve istasyonlar', robotic: 'Robotik keşif', cargo: 'Yük gemileri', constellation: 'Takımyıldızlar ve seyrüsefer' },
       groupLead: { crew: 'Kapsüller, mekikler ve gittikleri istasyonlar.', robotic: 'Ay’a, gezegenlere ve küçük cisimlere giden sondalar.', cargo: 'Uzay istasyonlarına ikmal götüren insansız gemiler.', constellation: 'Uydu interneti ve seyrüsefer sistemleri.' },
@@ -1458,7 +1458,7 @@ const T = {
     },
     as: {
       title: 'Astronotlar', kicker: 'Astronot', back: 'Görevler',
-      description: 'Yuri Gagarin’den bugüne uzaya çıkan herkes: uyruğu, kurumu, görevleriyle uçuşları, uzayda ve uzay yürüyüşünde geçirdiği süre. Kaynak: The Space Devs, Launch Library 2.',
+      description: 'Yuri Gagarin’den bugüne uzaya çıkan herkes: uyruk, kurum, uçuşlar ve görevler, uzayda ve uzay yürüyüşünde geçen süre. Kaynak: Launch Library 2.',
       lead: (n, f) => `1961’den bu yana ${f} insanlı uçuşta ${n} kişi uzaya çıktı (alt yörünge uçuşları dahil). Her birinin uçuşları, görevleri, uzayda ve uzay yürüyüşünde geçen süresiyle kaydı var.`,
       st: { active: 'Görevde', training: 'Eğitimde', retired: 'Emekli', deceased: 'Hayatını kaybetti', occasional: 'Özel / ara sıra', lost: 'Uçuşta ya da eğitimde kaybedildi' },
       ty: { Government: 'Devlet astronotu', Private: 'Özel astronot', 'Payload Specialist': 'Yük uzmanı', 'Non-Astronaut Passenger': 'Yolcu', 'Non-Human': 'İnsan dışı', Commercial: 'Ticari', Unknown: 'Bilinmiyor' },
@@ -1662,7 +1662,7 @@ const T = {
     },
     satcat: {
       title: 'Tüm uydular',
-      description: 'CelesTrak’ın etkin olarak listelediği yaklaşık 17 000 uydunun tamamı; aranabilir, süzülebilir ve sıralanabilir, her birinin kendi kaydı var: ortalama yörünge, türetilmiş değerler, GCAT’ten uydu ve fırlatma bilgisi, tarihçe.',
+      description: 'CelesTrak’ın etkin listesindeki yaklaşık 17 000 uydu, her biri kendi kaydıyla: ortalama yörünge, türetilmiş değerler, GCAT’ten uydu ve fırlatma bilgisi.',
       lead: 'CelesTrak’ın “etkin” kümesindeki her uydu: yörüngede olan ve çalışır durumda izlenen yükler. Ad, NORAD numarası ya da COSPAR kimliğiyle arayın ya da yörüngeye, ülkeye, işletmeciye veya programa göre süzün. Her biri en son element kümesinden kurulan bir kayıt açar; NASA 3B modeli olanlar tam sayfalarını açar.',
       total: (n, d) => `CelesTrak etkin kümesinde ${n} uydu${d ? `, ${d} kopyası` : ''}`,
       back: 'Tüm uydular',
@@ -1689,7 +1689,7 @@ const T = {
     theme: { label: 'Renk teması', system: 'Sistem temasına uy', light: 'Açık tema', dark: 'Koyu tema' },
     sst: {
       title: 'Uydu istatistikleri',
-      description: '1957’den bu yana her yıl, ay ve hafta kaç uydu fırlatıldığı; kaçının ticari, sivil, askerî ya da amatör olduğu; ne iş yaptıkları ve hangi ülkelerin, roketlerin ve işletmecilerin onları yörüngeye taşıdığı. GCAT’ten sayıldı.',
+      description: '1957’den bu yana her yıl, ay ve hafta fırlatılan uydular; sınıfa (ticari, sivil, askerî, amatör), göreve, ülkeye, rokete ve işletmeciye göre.',
       lead: '1957’deki Sputnik’ten bu yana yörüngeye yerleştirilen ya da ötesine gönderilen her yük, Jonathan McDowell’ın Yapay Uzay Cisimleri Genel Kataloğu’ndan (GCAT) sayıldı. Zaman adımını değiştirin; sayıları sınıfa, göreve, ülkeye, rokete ya da işletmeciye göre kırın ve bunların herhangi biriyle süzün. Görünüm adreste saklanır, paylaşılabilir.',
       homeLink: '1957’den bu yana uydu istatistikleri',
       asOf: (d) => `Sayılar ${d} tarihine kadar: kullanılan GCAT kataloğunun tarihi.`,
@@ -1750,7 +1750,7 @@ const T = {
       linkT: { sat: (c) => `Tüm ${c} uyduları`, rk: (c) => `Tüm ${c} roketleri`, cr: (c) => `Tüm ${c} gezegen görevleri`, ms: (c) => `Tüm ${c} fırlatma ve görevleri`, as: (c) => `Tüm ${c} astronotları` },
       rkNote: 'Ülke, GCAT’e göre üreticinin bağlı olduğu devlettir. Ariane ve Vega ESA programı olduğundan üreticinin ülkesinin yanı sıra Avrupa (ESA) altında da görünür.',
       title: 'Gezegen görevleri',
-      description: (n) => `Başka bir gezegene, Ay’a, büyük bir uyduya ya da küçük bir cisme gönderilen ${n} uzay aracının tamamı ve her birinin ülkesi (GCAT). Ülkeye ya da hedefe göre süzülebilir.`,
+      description: (n) => `Başka bir gezegene, Ay’a, büyük bir uyduya ya da küçük bir cisme gönderilen ${n} uzay aracı ve ülkeleri (GCAT); ülkeye ya da hedefe göre süzülebilir.`,
       lead: 'GCAT’in başka bir dünyaya gönderildiğini kaydettiği her uzay aracı: 1958’deki ilk Ay sondalarından bugüne, yolda başarısız olanlar dahil. Bir ülkenin görevlerini görmek için ülkeye, gittiği yere göre görmek için hedefe göre süzün.',
       note: 'Ülke GCAT’ten gelir: görevin her parçasının fırlatıldığı sıradaki sahibi olan devlet. Ortak bir görev ülkelerinin her birinde görünür (Cassini hem Amerika Birleşik Devletleri hem Avrupa altında, çünkü Huygens sondasını ESA yaptı); ilk sıradaki ülke ana aracınkidir. ESA gibi çok uluslu ajanslar tek bir ülkeye yazılmaz, grup olarak sayılır; Sovyetler Birliği Rusya’dan ayrı tutulur.',
       where: 'Hedef', sb: 'Küçük cisimler', ph: 'Araç, parça ya da işletmeci',
