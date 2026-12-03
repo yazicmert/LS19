@@ -46,8 +46,8 @@ Yeni bir proje (LS19 simülasyonunun projesinden ayrı):
 | Include files outside the root directory in the Build Step | açık (varsayılan): model betiği depo kökündeki `varliklar.json`'u okur |
 | Framework, kurulum, derleme | `site/vercel.json` belirler (Next.js, `npm ci`, `npm run build`) |
 | Node.js | 22.x (`package.json` engines; CI ile aynı) |
-| Ortam değişkeni (isteğe bağlı) | `NEXT_PUBLIC_LS19_URL`: LS19'un adresi; yoksa `https://ls19web.vercel.app` |
-| Alan adı | `lookstar19.org` (ve `www` → yönlendirme) |
+| Ortam değişkeni (isteğe bağlı) | `NEXT_PUBLIC_LS19_URL`: LS19'un adresi; yoksa `https://ls19.lookstar19.org` (eski `ls19web.vercel.app` adresi de çalışır) |
+| Alan adı | `lookstar19.org` (ve `www` → yönlendirme); LS19 simülatörü `ls19.lookstar19.org` (ayrı Vercel projesi) |
 
 - Son yayından beri `site/` ya da `varliklar.json` değişmediyse derleme atlanır (`ignoreCommand`; ilk yayın her zaman derlenir); `data` dalı yayınlanmaz.
 - Fırlatma sayfaları 30 dakikada bir yenilenir (ISR). Launch Library 2 yanıt vermezse yayındaki son sayfa kalır; ilk derlemede yanıt
