@@ -55,6 +55,8 @@ jobs:
       - name: Derleme (modeller sürüm paketinden, özet denetimli)
         run: npm run build
       - name: Sayfalar
+        # ayrıntı sayfaları (görev, asteroit, uydu…) derlemede üretilmez, ilk ziyarette üretilir: dizinler hazır olmalı, ayrıntılar olmamalı
         run: |
-          test -f .next/server/app/en.html && test -f .next/server/app/tr/asteroids/bennu.html
-          echo "$(find .next/server/app -name '*.html' | wc -l) sayfa"
+          test -f .next/server/app/en.html && test -f .next/server/app/tr/asteroids.html && test -f .next/server/app/en/missions.html
+          test ! -e .next/server/app/tr/asteroids/bennu.html && test ! -e .next/server/app/en/missions/1958-eta.html
+          echo "$(find .next/server/app -name '*.html' | wc -l) sayfa; sunucu çıktısı $(du -sh .next/server | cut -f1)"
