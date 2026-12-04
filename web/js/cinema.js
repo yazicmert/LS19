@@ -867,7 +867,7 @@ export class Cinema {
       d.appendChild(stats.box); setTimeout(() => stats.run(), 1100);
       // jenerik: veri ve model kaynakları (özetten sonra belirir)
       const cr = ui.credits([...(K.producer ? [[translateText('Yapımcı'), K.producer, true]] : []), [translateText('Efemeris ve yönelim'), 'JPL DE440 · IAU/IERS · GRAIL (GRGM)'], [translateText('Modeller'), 'NASA 3D Resources'],
-        [translateText('Görüntü ve harita'), 'NASA · Sentinel-2 cloudless 2016 (EOX, CC BY 4.0) · USGS The National Map · © OpenStreetMap · OpenFreeMap'], [translateText('Benzetim'), translateText('LS19 · gerçek efemeris, N-cisim fiziği')]]);
+        [translateText('Görüntü ve harita'), 'NASA GIBS · NASA Trek (LRO WAC, Kaguya TC ©JAXA/SELENE) · Solar System Scope (CC BY 4.0) · Sentinel-2 cloudless 2016 (EOX, CC BY 4.0) · USGS The National Map · © OpenStreetMap (ODbL) · © OpenMapTiles · OpenFreeMap'], [translateText('Benzetim'), translateText('LS19 · gerçek efemeris, N-cisim fiziği')]]);
       d.appendChild(cr); ui.after(4200, () => cr.classList.add('in'));
     })();
   }

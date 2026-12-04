@@ -609,6 +609,9 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 .chart__ax { font-family: var(--f-mono), monospace; font-size: 11px; fill: var(--ink-2); }
 .chart__mark { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .chart__ml { font-family: var(--f-mono), monospace; font-size: 12px; fill: var(--ink); }
+.spec__line { fill: none; stroke: var(--cobalt); stroke-width: 2; stroke-linejoin: round; }
+.spec__pt { fill: var(--cobalt); }
+.spec__pt:hover { fill: var(--cobalt-deep); r: 4; }
 .rec__sub { margin: 6px 0 0; color: var(--ink-2); font-size: 15px; }
 .yrs__y { border-bottom: 1px solid var(--hair); }
 .yrs__y summary { display: flex; gap: 14px; align-items: baseline; padding: 10px 0; cursor: pointer; font-weight: 700; }

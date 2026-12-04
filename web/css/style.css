@@ -651,6 +651,8 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
   body:has(#hud.open, #skyHud.open, #labPanel.open, #skyPanel.open) :is(.tilestatus, .tilemode) { display: none; }          /* açık kart ya da panel: durum hapı üstüne binmesin */
 }
 .tilemode[hidden] { display: none; }
+.tilemode:disabled { cursor: default; opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .tilemode:disabled:hover { color: var(--text-secondary); border-color: var(--line-2); } }
 body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalkış: alt bant ve hız düğmeleriyle çakışmasın (atıf zaten görünür) */
 
 /* Çarpma sekmesi */

@@ -36,6 +36,12 @@ check('dil: Türkçe sınıf adları; bilinmeyen sınıf kaynağın adıyla', I.
 check('biçim: Türkçede ondalık virgül, İngilizcede nokta; anlamlı basamak', I.num('tr', 1.12643, 4) === '1,1264' && I.num('en', 1.12643, 4) === '1.1264' && I.sig('en', 0.0001079, 3) === '0.000108' && I.sig('en', 939.4, 3) === '939' && I.num('en', null) === null);
 check('biçim: tarih ve saat UTC', I.date('en', '2026-11-26') === '26 Nov 2026' && /^27 Nov 2026, 00:05 UTC$/.test(I.dateTime('en', '2026-11-27T00:05:00Z')));
 check('kaynaklar: her satır https bağlantılı, iki dilde aynı sayıda', en.src.rows.length === tr.src.rows.length && [...en.src.rows, ...tr.src.rows].every((r) => /^https:\/\//.test(r[3])));
+// lisans bağlantısı lisansın kendisine gider; sağlayıcı sayfası (varsa) adın bağlantısıdır. Lisanstan bahseden her satır CC sayfasına bağlanır
+check('kaynaklar: lisans satırları lisans metnine bağlı, iki dilde aynı sağlayıcılar', [...en.src.rows, ...tr.src.rows].every((r) => (r[4] === undefined || /^https:\/\//.test(r[4])) && (!/^CC (BY|0)[^;]*$/.test(r[2]) || /creativecommons\.org\/(licenses|publicdomain)\//.test(r[3])))
+  && en.src.rows.every((r, k) => r[3] === tr.src.rows[k][3].replace(/deed\.tr$/, '') && r[4] === tr.src.rows[k][4])
+  && ['Solar System Scope', 'Wikipedia', 'Natural Earth', 'JPL Horizons API', 'NASA NSSDCA Master Catalog'].every((n) => en.src.rows.some((r) => r[0] === n))
+  && en.src.rows.some((r) => r[0].startsWith('NASA Eyes') && /jpl-image-use-policy/.test(r[3]) && !/public domain/.test(r[2])) && typeof en.src.full === 'string' && typeof tr.src.full === 'string');
+check('astronot özgeçmişleri: CC BY-SA 4.0 notu ve lisans bağlantısı iki dilde', [en, tr].every((L) => L.as.lic === 'CC BY-SA 4.0' && /creativecommons\.org\/licenses\/by-sa\/4\.0\//.test(L.as.licUrl) && L.as.bioNote) && /Vikipedi/.test(tr.as.mtNote));
 
 // 4) fırlatmalar
 const Lc = await import('../../site/lib/launches.js');
@@ -871,6 +877,33 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     'rockets/[slug]', 'satellites/[id]', 'launches/sites/[slug]', 'missions/programs/[slug]'].map((x) => [x, rd(`../../site/app/[lang]/${x}/page.jsx`)]);
   const bad = PG.filter(([, s]) => !(/export const dynamicParams = true;/.test(s) && /export function generateStaticParams\(\) \{ return \[\]; \}/.test(s) && /if \(![a-z]+\) notFound\(\);/.test(s))).map(([x]) => x);
   check(`ayrıntı sayfaları derlemede üretilmez, ilk ziyarette üretilir (${PG.length} grup; dağıtım başına ~1 GB → ~0,1 GB); bilinmeyen kimlik notFound()`, bad.length === 0, bad.join(', '));
+}
+
+// yansıma spektrumları (Mahlke, Carry & Mattei 2022): veri biçimi, normalleştirme, kaynaklar, sayfa bağlantısı; Gaia ve ham MITHNEOS dosyası yok
+{
+  const SP = JSON.parse(rd('../../site/data/spectra.json')), objs = Object.entries(SP.objects), G = SP.grid;
+  const okObj = ([, o]) => Number.isInteger(o.i0) && o.i0 >= 0 && o.i0 + o.r.length <= G.length && o.r[0] != null && o.r[o.r.length - 1] != null
+    && o.r.every((v) => v === null || (v > 0.2 && v < 5)) && G.includes(o.norm) && Math.abs(o.r[G.indexOf(o.norm) - o.i0] - 1) < 0.0015;
+  const ours = O.filter((o) => o.number != null && SP.objects[String(o.number)]);
+  const v = SP.objects['4'], at = (w) => v.r[G.indexOf(w) - v.i0];
+  check('spektrumlar: 53 noktalık 0,45–2,45 µm ızgarası, ~2.100 cisim, her biri normalleştirme noktasında 1; künye ve lisans yazılı',
+    G.length === 53 && G[0] === 0.45 && G[52] === 2.45 && objs.length > 1500 && objs.every(okObj)
+    && /Mahlke/.test(SP.source.citation) && SP.source.licence === 'CC BY 4.0' && /^10\.1051\//.test(SP.source.doi) && /^[0-9a-f]{64}$/.test(SP.source.sha256), objs.filter((x) => !okObj(x)).map(([k]) => k).slice(0, 5).join(', '));
+  check('spektrumlar: 33 cismin en az 25’inde var; Vesta’da 0,9 µm piroksen bandı (≈0,75), Eros S tipi', ours.length >= 25 && at(0.925) < 0.8 && at(0.75) > 1.05 && SP.objects['433'].cls === 'S', `${ours.length}`);
+  const T = await import('../../site/scripts/tayflar.mjs');
+  const hdr = ['index', 'number', 'name', ...G.map(String), 'path_file', 'class_'].join(','), row = (n, name, vals, p, c) => [0, n, name, ...vals.map((x) => (x == null ? '' : x)), p, c].join(',');
+  const lin = G.map((w) => Math.log(1 + (w - 0.55) * 0.1)), nir = G.map((w, k) => (w < 0.8 ? null : lin[k]));
+  const B = T.build([hdr, row(7, 'Iris', lin, 'smass/Vis+NIR/a000007.sp1.csv', 'S'), row(7, 'Iris', nir, 'neeley/a0007.csv', 'S'), row('', '2016 RB1', nir, 'random/x.csv', 'C'), ''].join('\n'));
+  const iris = B.objects['7'], rb = B.objects['2016 RB1'];
+  check('spektrum betiği: exp(), 0,55 µm’de 1; en çok noktalı spektrum seçilir; yalnız yakın kızılötesi olanda 1,25 µm; künye yoldan, bilinmeyende boş',
+    iris && iris.norm === 0.55 && iris.i0 === 0 && Math.abs(iris.r[G.indexOf(2.45)] - 1.19) < 0.002 && iris.survey === 'SMASS/MITHNEOS'
+    && rb && rb.norm === 1.25 && rb.i0 === G.indexOf(0.8) && rb.survey === null && T.surveyOf('x/merged_smass_y_EAR_A_I0046_3_REDDYMBSPEC') === 'SMASS/MITHNEOS; Reddy et al., NASA PDS');
+  const rec = rd('../../site/components/AsteroidRecord.jsx'), tay = rd('../../site/scripts/tayflar.mjs');
+  check('spektrumlar: asteroit kaydında grafik, sınıf notu ve kaynak satırı (DOI); iki dilde metinler; Kaynaklar sayfasında satır; Gaia ve ham MITHNEOS indirilmez',
+    /<Spectrum /.test(rec) && /spectrumOf\(o\)/.test(rec) && /doi\.org\/10\.1051\/0004-6361\/202243587/.test(rec)
+    && ['title', 'lead', 'x', 'y', 'aria', 'cls', 'nirOnly', 'gaps', 'src', 'orig', 'origNone'].every((k) => en.ast.spec[k] && tr.ast.spec[k])
+    && [en, tr].every((L) => L.src.rows.some((r) => /^Mahlke/.test(r[0]) && r[2] === 'CC BY 4.0'))
+    && !/gea\.esac|cdn\.gea|smass\.mit\.edu/.test(tay) && /sha256/.test(tay));
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }

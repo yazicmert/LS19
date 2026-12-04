@@ -74,16 +74,20 @@ async function fetchOmm(url, kaynak = null) {
   return { omm, kaynak: kaynak || decodeURIComponent(r.headers.get('X-LS19-Kaynak') || 'CelesTrak'), yas: dataAgeS(r.headers.get('X-LS19-Yas'), omm) };
 }
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
-const DIRECT_TIMEOUT_MS = 90e3;
+const DIRECT_TIMEOUT_MS = 90e3, STALE_DIRECT_S = 12 * 3600;
 const timeoutOpt = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
+// CelesTrak kuralı: aynı veri ziyaretçi başına 2 saatte bir; hata (ör. 403) alınırsa 2 saat hiç denenmez (çok hata IP engeline yol açar)
+const DIRECT_BACKOFF_KEY = 'ls19.celestrak.hata', DIRECT_BACKOFF_MS = 2 * 3600e3;
+const directBlocked = () => { try { return Date.now() - +(localStorage.getItem(DIRECT_BACKOFF_KEY) || 0) < DIRECT_BACKOFF_MS; } catch (e) { return false; } };
 async function celestrakDirect() {
   let cache = null, hit = null;
   try { cache = await caches.open('ls19-celestrak'); hit = await cache.match(GP_URL); } catch (e) { cache = null; }
   const tHit = hit ? +hit.headers.get('X-LS19-T') : 0;
   if (hit && Date.now() - tHit < 2 * 3600e3) { const omm = await hit.json(); return { omm, kaynak: 'CelesTrak (tarayıcı önbelleği)', yas: dataAgeS((Date.now() - tHit) / 1000, omm) }; }
   try {
+    if (directBlocked()) throw new Error('son denemede hata; 2 saat beklenir');
     const r = await fetch(GP_URL, timeoutOpt(DIRECT_TIMEOUT_MS));
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!r.ok) { try { localStorage.setItem(DIRECT_BACKOFF_KEY, String(Date.now())); } catch (e) { /* */ } throw new Error('HTTP ' + r.status); }
     const txt = await r.text(), omm = JSON.parse(txt);
     if (!Array.isArray(omm) || !omm.length) throw new Error('beklenmeyen yanıt');
     if (cache) try { await cache.put(GP_URL, new Response(txt, { headers: { 'Content-Type': 'application/json', 'X-LS19-T': String(Date.now()) } })); } catch (e) { /* önbellek isteğe bağlı */ }
@@ -157,9 +161,9 @@ export class SatLayer {
     this.sup = null; this.supInfo = null;
     this.setGp(d);                                                // eldeki veri hemen gösterilir
     this.loadSup(v, token);                                       // operatör verisi arkadan gelir
-    // Vekil ya da kopya 2 saatten eskiyse (gpdata.js MAX_COPY_AGE_S) CelesTrak arka planda doğrudan denenir; daha tazesi gelirse
-    // onunla değiştirilir (operatör verisi yeniden birleştirilir). Beklerken eski veri görünür kalır, deneme zaman aşımıyla biter.
-    if (!direct && isStale(d.yas)) {
+    // Tarayıcıdan doğrudan CelesTrak yalnız son çare: vekilin verisi 12 saatten eskiyse (kopyalama hattı aksıyor demektir) arka planda
+    // bir kez denenir; daha tazesi gelirse onunla değiştirilir. Okul gibi tek IP arkasındaki ziyaretçiler CelesTrak'ı yormasın.
+    if (!direct && isStale(d.yas, STALE_DIRECT_S)) {
       celestrakDirect().then((dd) => {
         if (token !== this.loadId || !(dd.yas < this.src.yas)) return;
         this.setGp(dd);

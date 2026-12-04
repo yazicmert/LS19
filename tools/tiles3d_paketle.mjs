@@ -38,7 +38,10 @@ try {
   // three r170: DRACOLoader + Draco çözücü (kodlayıcı alınmaz)
   const J = path.join(tmp, 'node_modules', 'three', 'examples', 'jsm');
   const DD = path.join(LIB, 'addons', 'libs', 'draco');
+  // LICENSE (Apache-2.0 metni) three'de yok, depoda elle durur: silmeden önce okunup geri yazılır
+  const LIC = path.join(DD, 'LICENSE'), licText = fs.existsSync(LIC) ? fs.readFileSync(LIC) : null;
   fs.rmSync(DD, { recursive: true, force: true }); fs.mkdirSync(path.join(DD, 'gltf'), { recursive: true });
+  if (licText) fs.writeFileSync(LIC, licText);
   fs.copyFileSync(path.join(J, 'loaders', 'DRACOLoader.js'), path.join(LIB, 'addons', 'loaders', 'DRACOLoader.js'));
   fs.copyFileSync(path.join(J, 'libs', 'draco', 'README.md'), path.join(DD, 'README.md'));
   for (const f of ['draco_wasm_wrapper.js', 'draco_decoder.wasm']) fs.copyFileSync(path.join(J, 'libs', 'draco', 'gltf', f), path.join(DD, 'gltf', f));

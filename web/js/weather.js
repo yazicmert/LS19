@@ -13,7 +13,7 @@
 export const WX_SOURCES = [
   { t: 'NASA — Artemis I fırlatma hava kriterleri (bilgi notu)', u: 'https://www.nasa.gov/wp-content/uploads/2022/03/artemis_i_weather_criteria_fact_sheet_0.pdf' },
   { t: '45. Hava Filosu — fırlatma tahminleri (ör. Falcon 9 Starlink 6-92)', u: 'https://45thweathersquadron.nebula.spaceforce.mil/assets/LaunchForecasts/Falcon%209%20Starlink%206-92%20L-2%20Forecast%20-%207%20Dec%20Launch.pdf' },
-  { t: 'Open-Meteo — hava tahmini API', u: 'https://open-meteo.com/en/docs' },
+  { t: 'Hava verisi: Open-Meteo.com (CC BY 4.0)', u: 'https://open-meteo.com/' },
 ];
 // cloud_cover_low/mid/high ve visibility: kalkış canlandırmasının bulut katmanları ve pusu (clouds.js)
 export const HOURLY = ['temperature_2m', 'precipitation', 'precipitation_probability', 'weather_code', 'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility', 'wind_speed_10m', 'wind_gusts_10m', 'wind_speed_120m', 'cape', 'wind_speed_250hPa'];

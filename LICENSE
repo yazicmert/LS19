@@ -67,14 +67,21 @@ In particular:
     web/models/rockets/): derived from NASA 3D Resources (public domain).
   - Planet textures (web/textures/planets/): Solar System Scope, CC BY 4.0
     (Mercury to Neptune, Saturn's rings); Pluto: NASA/JHUAPL/SwRI New Horizons
-    (PIA19956, public domain). Other images under web/textures/ are not
-    covered by the MIT grant either.
+    (PIA19956, public domain); Moon colour and height: NASA SVS CGI Moon Kit
+    (public domain). The Earth day, night and cloud maps and the star map
+    (web/textures/earth_*, stars.*) have no documented source; their size,
+    date and metadata match Solar System Scope's 8K textures, so they are
+    credited as Solar System Scope, CC BY 4.0 (unverified). Other images
+    under web/textures/ are not covered by the MIT grant either.
   - Libraries (web/lib/, pylib/): three.js, satellite.js, Motion, NumberFlow,
-    torph, jplephem (MIT), Clarabel, 3d-tiles-renderer (NASA-AMMOS), the
-    Draco glTF decoder (Google) and the Basis Universal transcoder (Binomial
-    LLC) (Apache-2.0). Their license texts sit next to them
-    (web/lib/*.LICENSE.md, web/lib/clarabel/, web/lib/addons/libs/draco/,
-    web/lib/addons/libs/basis/, pylib/). The KTX2 textures under
+    torph, mp4-muxer, jplephem (MIT); Clarabel, 3d-tiles-renderer
+    (NASA-AMMOS), the @vercel/blob client, the Draco glTF decoder (Google)
+    and the Basis Universal transcoder (Binomial LLC) (Apache-2.0);
+    occt-import-js and Open CASCADE Technology (web/lib/occt/, LGPL-2.1,
+    OCCT with its LGPL exception; unmodified, loaded as a separate module).
+    Their license texts sit next to them (web/lib/*.LICENSE.md,
+    web/lib/clarabel/, web/lib/addons/libs/draco/LICENSE,
+    web/lib/addons/libs/basis/, web/lib/occt/, pylib/). The KTX2 textures under
     web/textures/ are encoded with the official Basis Universal tool
     (tools/doku_ktx2.mjs, Apache-2.0); the encoder is downloaded at build
     time and is not part of this repository.
@@ -88,7 +95,8 @@ Exception: the satellite family models in web/models/fam/ were made for this
 project and are MIT, like the code.
 
 Live sources fetched at runtime (CelesTrak, JPL Horizons, JPL SBDB, JPL
-Sentry, JPL CAD, NASA GIBS, NASA Moon Trek, AWS Terrain Tiles, EOX
+Sentry, JPL CAD, NASA GIBS, NASA Moon Trek (LRO WAC: NASA/GSFC/ASU; Kaguya
+TC mosaic: ©JAXA/SELENE, not NASA public domain), AWS Terrain Tiles, EOX
 Sentinel-2 cloudless 2016, USGS The National Map orthoimagery, Open-Meteo, The Space Devs Launch Library 2,
 RocketLaunch.Live) are used under each provider's terms. Some restrict
 commercial or high-volume use: Launch Library 2 is free with a limit of 15
@@ -98,7 +106,7 @@ Sentinel-2 cloudless 2016 (EOX IT Services GmbH, modified Copernicus Sentinel
 data 2016) is CC BY 4.0 with on-screen attribution; USGS The National Map
 orthoimagery (USDA NAIP) is in the public domain; AWS Terrain
 Tiles carry their source attributions (USGS 3DEP, SRTM, GMTED2010, ETOPO1 and
-others); and Open-Meteo's free API is for non-commercial use. The optional Google
+others, listed in github.com/tilezen/joerd/blob/master/docs/attribution.md); and Open-Meteo's free API is for non-commercial use. The optional Google
 Photorealistic 3D Tiles layer is fetched with the user's own Google Maps
 Platform API key and is subject to Google's Map Tiles API terms, including
 its attribution and logo requirements, which whoever deploys the site must
