@@ -8,7 +8,6 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import RocketExplorer from '@/components/RocketExplorer';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, num, tblName } from '@/lib/i18n';
 import { ROCKETS, RK_UPDATED, rocketBySlug, rocketCountries } from '@/lib/rockets';
 import CountryLinks from '@/components/CountryLinks';
@@ -18,8 +17,10 @@ import { ArrowOut } from '@/components/Icon';
 import { withViz } from '@/components/viz';
 import { rocketViz, rateViz } from '@/components/vizRows';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => ROCKETS.map((v) => ({ lang, slug: v.slug }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, v = rocketBySlug(slug); if (!v) return {};
   const R = t(lang).rk;

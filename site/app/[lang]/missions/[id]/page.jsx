@@ -8,7 +8,6 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, num, date, tblName } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
 import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf } from '@/lib/gorevler';
@@ -26,8 +25,10 @@ import { Place, placeName, tjStrings } from '@/components/Place';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 import { programOfMission } from '@/lib/programStats';
 
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
 export const dynamicParams = true;
-export function generateStaticParams() { return LANGS.flatMap((lang) => MISSIONS.filter((m) => m.kind !== 'sat').map((m) => ({ lang, id: m.id }))); }
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) return {};
   const G = t(lang).gv;

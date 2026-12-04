@@ -12,13 +12,14 @@ import TrajectoryScene from '@/components/TrajectoryScene';
 import { withViz } from '@/components/viz';
 import { moonViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, num, sig, date } from '@/lib/i18n';
 import { MOON_META, MOON_PAGES, PL_RETRIEVED, PL_GCAT, moonBySlug, moonDerived } from '@/lib/planets';
 import { sceneTracks, sceneBody, TJ_RETRIEVED } from '@/lib/trajectories';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => MOON_PAGES.map((p) => ({ lang, ...p }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug, moon } = await params, { body, m } = moonBySlug(slug, moon); if (!m) return {};
   const L = t(lang), M = L.mo;

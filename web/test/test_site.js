@@ -843,9 +843,9 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check('programlar: örtüşme yalnız belgelenmiş tek durumda (STS-34); 1961 sonrası hiçbir insanlı yörünge uçuşu programsız ya da insanlı olmayan programda değil; her programın görevi var; Mekik 135, Apollo 15, Crew Dragon ≥ 20',
     multi.join() === '1989-084' && left.length === 0 && MS.filter((m) => m.kind === 'crew' && !m.sub).every((m) => PG.programOf(m).group === 'crew') && P.every((p) => cnt(p.slug) > 0) && cnt('shuttle') === 135 && cnt('apollo') === 15 && cnt('crew-dragon') >= 20 && cnt('starlink') > 300, `programsız insanlı: ${left.join(', ') || '—'}`);
   const gp = rd('../../site/app/[lang]/missions/programs/page.jsx'), gs = rd('../../site/app/[lang]/missions/programs/[slug]/page.jsx');
-  check('program sayfaları: dizin (gruplu kartlar) ve kayıt (simgeli element bloğu: Σ ✓ ✗ t₀ tₙ, i:globe, i:rocket; yıl sütunları, bütün fırlatmalar görev kaydına bağlı, kaynaklar); her program her dilde statik; renk yok',
-    /programGroups/.test(gp) && /ElementBlock/.test(gs) && ['Σ', '✓', '✗', 't₀', 'tₙ', 'i:globe', 'i:rocket', 'i:flag'].every((s) => gs.includes(`['${s}'`)) && !/\[''\s*,/.test(gs) && /gvp__bars/.test(gs) && /\/missions\/\$\{m\.id\}/.test(gs) && /generateStaticParams/.test(gs) && /dynamicParams = false/.test(gs)
-    && /LANGS\.flatMap\(\(lang\) => PROGRAMS\.map/.test(gs) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(gs + gp) && !/use client/.test(gs + gp));
+  check('program sayfaları: dizin (gruplu kartlar) ve kayıt (simgeli element bloğu: Σ ✓ ✗ t₀ tₙ, i:globe, i:rocket; yıl sütunları, bütün fırlatmalar görev kaydına bağlı, kaynaklar); her program ilk ziyarette üretilir, bilinmeyen 404; renk yok',
+    /programGroups/.test(gp) && /ElementBlock/.test(gs) && ['Σ', '✓', '✗', 't₀', 'tₙ', 'i:globe', 'i:rocket', 'i:flag'].every((s) => gs.includes(`['${s}'`)) && !/\[''\s*,/.test(gs) && /gvp__bars/.test(gs) && /\/missions\/\$\{m\.id\}/.test(gs) && /generateStaticParams/.test(gs) && /dynamicParams = true/.test(gs)
+    && /generateStaticParams\(\) \{ return \[\]; \}/.test(gs) && /notFound\(\)/.test(gs) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(gs + gp) && !/use client/.test(gs + gp));
   check('programlar bağlı: görev sayfasında "Program: X" bağlantısı; görev dizininden dizine; site haritası (dizin + her program); site araması (sayfa + program grubu); iki dilde gvp',
     /programOfMission\(m\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')) && /missions\/programs`\}>\{L\.gvp\.link\}/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /'\/missions\/programs'/.test(rd('../../site/app/sitemap.js')) && /PROGRAMS\.map\(\(p\) => \[`\/missions\/programs\/\$\{p\.slug\}`/.test(rd('../../site/app/sitemap.js'))
     && /\['\/missions\/programs', L\.gvp\.title\]/.test(rd('../../site/components/SiteSearch.jsx')) && /data\.pr/.test(rd('../../site/components/SiteSearch.jsx')) && /pr: PROGRAMS\.map/.test(rd('../../site/app/search.json/route.js'))
@@ -863,6 +863,14 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && /lnk\('year', 'lg'\)/.test(gsP) && /lnk\('decade', 'ok'\)/.test(gsP) && /lnk\('decade', 'kind'\)/.test(gsP) && /missions\?orb=1/.test(gsP)
     && /id="list"/.test(rd('../../site/app/[lang]/missions/page.jsx'))
     && ['year', 'lg', 'orb'].every((k) => en.gv.f[k] && tr.gv.f[k]) && en.gvs.segHint && tr.gvs.segHint && /55/.test(tr.gvs.seg('1965', 'X', '55')));
+}
+
+// dağıtım boyutu: büyük sayfa grupları derlemede üretilmez (ilk ziyarette üretilip önbellekte kalır, ISR); bilinmeyen kimlik 404
+{
+  const PG = ['asteroids/[id]', 'astronauts/[slug]', 'missions/[id]', 'planets/[slug]', 'planets/[slug]/[moon]', 'planets/craft/[id]', 'planets/small-bodies/[slug]',
+    'rockets/[slug]', 'satellites/[id]', 'launches/sites/[slug]', 'missions/programs/[slug]'].map((x) => [x, rd(`../../site/app/[lang]/${x}/page.jsx`)]);
+  const bad = PG.filter(([, s]) => !(/export const dynamicParams = true;/.test(s) && /export function generateStaticParams\(\) \{ return \[\]; \}/.test(s) && /if \(![a-z]+\) notFound\(\);/.test(s))).map(([x]) => x);
+  check(`ayrıntı sayfaları derlemede üretilmez, ilk ziyarette üretilir (${PG.length} grup; dağıtım başına ~1 GB → ~0,1 GB); bilinmeyen kimlik notFound()`, bad.length === 0, bad.join(', '));
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }

@@ -9,7 +9,7 @@ import Timeline from '@/components/Timeline';
 import { satEvents, hasCurated } from '@/lib/history';
 import EVENTS from '@/data/events.json';
 import { pageMeta } from '@/lib/seo';
-import { LANGS, LS19_URL } from '@/lib/config';
+import { LS19_URL } from '@/lib/config';
 import { t, num, sig, date, dateTime } from '@/lib/i18n';
 import { SATS, SAT_RETRIEVED, GP_INFO, GCAT_INFO, satById, satName } from '@/lib/satellites';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
@@ -18,8 +18,10 @@ import { satRows } from '@/components/satRows';
 import CountryLinks from '@/components/CountryLinks';
 import { ccKeys } from '@/lib/country';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => SATS.map((s) => ({ lang, id: s.id }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, s = satById(id); if (!s) return {};
   const S = t(lang).sat, D = s.derived;
