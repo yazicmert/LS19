@@ -166,7 +166,7 @@ export default async function Mission({ params }) {
                 </table>
               </div>
             </>
-          ) : <p className="ca__lead">{G.payNone}</p>}
+          ) : <p className="ca__lead">{m.pq ? G.payPending : G.payNone}</p>}
         </section>
         {dest.length ? (
           <section className="rec__sec" aria-labelledby="wh-h">

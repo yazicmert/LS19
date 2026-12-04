@@ -27,7 +27,8 @@ const LGS = [...LAUNCH_GROUPS, 'o'];
 // arama anahtarları (bir kez): ad, donanım adı, uçuş kimliği, etiket, roket, yüklerin adları
 const IDX = MISSIONS.map((m) => ({ m, key: [m.n, m.hw, m.f, m.tag, m.lv, ...m.p.map((x) => x.n)].filter(Boolean).map(norm), y: +m.d.slice(0, 4) }));
 const coll = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }), collTr = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
-export const MS_SORTS = { date: (r) => r.m.d + (r.m.t || ''), name: (r) => r.m.n, lv: (r) => r.m.lv, site: (r) => r.m.st, n: (r) => r.m.p.length };
+// pq: fırlatma GCAT'in yük kataloğunun kapsadığı tarihten sonra ve yükü henüz kataloglanmamış (sayı bilinmiyor: sıfır değil, sıralamada sonda)
+export const MS_SORTS = { date: (r) => r.m.d + (r.m.t || ''), name: (r) => r.m.n, lv: (r) => r.m.lv, site: (r) => r.m.st, n: (r) => (r.m.pq ? null : r.m.p.length) };
 const DEC = /^(19[5-9]|20[0-3])0$/, YEAR = /^(19[5-9]\d|20[0-3]\d)$/;
 export function parseMsQuery(get) {
   const g = (k) => String(get(k) || '').trim();
@@ -39,7 +40,7 @@ export function parseMsQuery(get) {
   };
 }
 // liste satırı (yalnız tablonun gerekeni)
-const pub = (m) => ({ id: m.id, d: m.d, n: m.n, fe: m.fe || 0, hw: m.hw || null, lv: m.lv, lvs: m.lvs || null, st: m.st, ss: m.ss || null, ok: m.ok, kind: m.kind, cc: m.cc, np: m.p.length, orb: m.orb });
+const pub = (m) => ({ id: m.id, d: m.d, n: m.n, fe: m.fe || 0, hw: m.hw || null, lv: m.lv, lvs: m.lvs || null, st: m.st, ss: m.ss || null, ok: m.ok, kind: m.kind, cc: m.cc, np: m.pq ? null : m.p.length, orb: m.orb });
 function filter(Q) {
   const k = norm(Q.q), dec = Q.decade ? +Q.decade : null, yr = Q.year ? +Q.year : null;
   return IDX.filter((r) => (!Q.kind || r.m.kind === Q.kind) && (!Q.country || r.m.cc.includes(Q.country) || (r.m.lcc || []).includes(Q.country))

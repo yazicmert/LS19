@@ -26,11 +26,13 @@ async function get(f) {
     catch (e) { if (k >= 3) throw new Error(`${f}: ${e.message}`); await new Promise((res) => setTimeout(res, 3000 * k)); }
   }
 }
-const [launchTxt, satTxt, orgsTxt] = await Promise.all(['launch/launch.tsv', 'cat/satcat.tsv', 'tables/orgs.tsv'].map(get));
+// yükler dört katalogdan: satcat (kataloglanmış nesneler), ftocat (yörüngeye ulaşamayanlar: başarısız fırlatmaların yükleri), auxcat (kataloğa
+// girmemiş nesneler) ve tmpcat (henüz satcat'e girmemiş yeni nesneler)
+const [launchTxt, satTxt, orgsTxt, ftoTxt, auxTxt, tmpTxt] = await Promise.all(['launch/launch.tsv', 'cat/satcat.tsv', 'tables/orgs.tsv', 'cat/ftocat.tsv', 'cat/auxcat.tsv', 'cat/tmpcat.tsv'].map(get));
 const updated = (/# Updated (\d{4} \w{3} +\d{1,2})/.exec(launchTxt) || [])[1] || null;
 const orgs = new Map(parseTsv(orgsTxt).map((r) => [txt(r.Code), r]));
 const launches = parseTsv(launchTxt).filter((l) => /^[OD]/.test(String(l.LaunchCode || '').trim()));
-const sat = parseTsv(satTxt);
+const sat = parseTsv(satTxt), extra = [ftoTxt, auxTxt, tmpTxt].flatMap((x) => parseTsv(x));
 if (launches.length < 7000 || sat.length < 60000 || orgs.size < 1000) throw new Error('GCAT tabloları eksik');
 
 // sitenin öteki verileri: bağlantılar için
@@ -42,9 +44,11 @@ for (const c of CRAFT) for (const t of c.tags || []) craftOf.set(t, c);
 const ACTIVE = new Set(read('satcat.json').sats.map((r) => r[0])), RICH = new Set(read('satellites.json').objects.map((s) => s.norad));
 
 // yükler: fırlatma etiketine göre (Type P*: yük; PH insanlı araç). Kırıntı ve roket gövdeleri alınmaz
-const pay = new Map();
-for (const o of sat) {
+const pay = new Map(), seen = new Set();
+for (const o of [...sat, ...extra]) {
   const tag = txt(o.Launch_Tag), ty = String(o.Type || '').trim(); if (!tag || !/^P/.test(ty)) continue;
+  // aynı nesne birden çok katalogda olabilir (tmpcat → satcat geçişi): ilk görülen (satcat) geçerli
+  const id = txt(o.JCAT) || `${tag}/${txt(o.Piece)}`; if (seen.has(id)) continue; seen.add(id);
   const k = num(o.Satcat), list = pay.get(tag) || [];
   list.push({
     p: txt(o.Piece), n: txt(o.Name) || txt(o.PLName) || '?', ...(/^PH/.test(ty) ? { h: 1 } : {}), o: txt(o.Owner), cc: ccKeys([txt(o.State)])[0] || null,
@@ -58,6 +62,10 @@ const orbitOf = (cat) => (String(cat || '').split(/\s+/)[1] || null);
 const outcome = (code) => { const c = String(code || '').trim()[1]; return c === 'S' ? 'S' : c === 'F' ? 'F' : 'P'; };
 const PLANETS = /^(mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|sb)\b/;
 
+// satcat'in kapsadığı son yük fırlatması: sonraki fırlatmalarda yük kaydı yoksa "henüz kataloglanmadı" (pq), sıfır değil
+const satTags = new Set(sat.filter((o) => /^P/.test(String(o.Type || '').trim())).map((o) => txt(o.Launch_Tag)));
+let lastCat = '';
+for (const l of launches) { const tg = txt(l.Launch_Tag), D = gcatDate(l.Launch_Date); if (tg && D && D.iso && satTags.has(tg) && D.iso > lastCat) lastCat = D.iso; }
 const out = [];
 for (const l of launches) {
   const tag = txt(l.Launch_Tag), D = gcatDate(l.Launch_Date); if (!tag || !D || !D.iso) continue;
@@ -75,7 +83,7 @@ for (const l of launches) {
     st: txt(l.Launch_Site), ...(siteOf.get(tag) ? { ss: siteOf.get(tag) } : {}), ...(txt(l.Launch_Pad) ? { pad: txt(l.Launch_Pad) } : {}),
     ok: outcome(l.LaunchCode), orb: orbitOf(l.Category), kind, ag, cc: cc.length ? cc : lcc, ...(lcc.join() !== (cc.length ? cc : lcc).join() ? { lcc } : {}),
     ...(num(l.Perigee) != null ? { hp: num(l.Perigee) } : {}), ...(num(l.Apogee) != null ? { ha: num(l.Apogee) } : {}), ...(num(l.Inc) != null ? { i: num(l.Inc) } : {}),
-    ...(craft ? { cr: craft.id, to: [...new Set(places)] } : {}), p: P,
+    ...(craft ? { cr: craft.id, to: [...new Set(places)] } : {}), p: P, ...(!P.length && D.iso > lastCat ? { pq: 1 } : {}),
   });
 }
 // insanlı uçuşlar (data/insanli.json; scripts/insanli.mjs, Launch Library 2): yörünge uçuşlarının ekibi görev kaydına (fırlatma kimliği,
@@ -114,6 +122,7 @@ if (!apollo11 || apollo11.kind !== 'crew' || !apollo11.cc.includes('US')) bad.pu
 if (out.filter((m) => m.kind === 'crew').length < 300) bad.push('insanlı fırlatma az');
 if (INS.flights.length && (!apollo11.crew || apollo11.crew.length !== 3 || !vostok.crew || unmatched.length > 15)) bad.push(`ekip bağlantısı (${unmatched.length} bağlanamadı)`);
 if (new Set(out.map((m) => m.id)).size !== out.length) bad.push('kimlik çakışması');
+if (out.filter((m) => m.tag && m.ok === 'F' && m.p.length).length < 200) bad.push('başarısız fırlatmaların yükleri (ftocat) okunmadı');
 if (bad.length) { console.error(`gorevler yazılmadı: ${bad.join(', ')}`); process.exit(1); }
 fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, missions: out }) + '\n');
 const cnt = (f) => out.filter(f).length, kinds = ['crew', 'moon', 'planet', 'deep', 'sat'].map((k) => `${k} ${cnt((m) => m.kind === k)}`).join(', ');
