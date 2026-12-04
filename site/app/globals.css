@@ -885,6 +885,29 @@ a.flag { text-decoration: none; }
 .flag.gv__fe { border-color: var(--cobalt); color: var(--cobalt); }
 .gv__cards .plc__a { gap: 6px; }
 .gv__yr { color: var(--cobalt); font-size: 13px; }
+.plc--earth { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+/* öne çıkan görevler zaman çizelgesi: solda on yıl ve dikey çizgi, sağda satır içinde akan görevler; tür işaret karesinde (insanlı dolu kobalt) */
+.gtl__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 14px; font-size: 13px; color: var(--ink-2); }
+.gtl__lk { display: inline-flex; align-items: center; gap: 6px; }
+.gtl { list-style: none; margin: 0; padding: 0; position: relative; border-top: 1px solid var(--hair); }
+.gtl::before { content: ''; position: absolute; left: 7.5ch; top: 0; bottom: 0; width: 1px; background: var(--hair); }
+.gtl__dec { display: grid; grid-template-columns: 7.5ch minmax(0, 1fr); gap: 0 22px; padding: 14px 0; border-bottom: 1px solid var(--hair); position: relative; }
+.gtl__dec::before { content: ''; position: absolute; left: calc(7.5ch - 4px); top: 21px; width: 9px; height: 9px; background: var(--ink); }
+.gtl__d { margin: 0; font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.6; }
+.gtl__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.gtl__a { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 0; color: var(--ink); text-decoration: none; line-height: 1.45; }
+.gtl__a:hover .gtl__n { color: var(--cobalt); text-decoration: underline; }
+.gtl__y { color: var(--ink-2); font-size: 12px; }
+.gtl__n { font-weight: 600; }
+.gtl__m { flex: none; display: inline-block; width: 9px; height: 9px; border: 1.5px solid var(--ink-2); align-self: center; }
+.gtl__k--crew .gtl__m { background: var(--cobalt); border-color: var(--cobalt); }
+.gtl__k--moon .gtl__m, .gtl__k--planet .gtl__m { border-color: var(--cobalt); }
+.gtl__k--deep .gtl__m { border-color: var(--ink); background: var(--paper-2); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 640px) {
+  .gtl::before, .gtl__dec::before { display: none; }
+  .gtl__dec { grid-template-columns: 1fr; gap: 6px; }
+}
 .gv__model { margin-bottom: 20px; }
 .gv__nav { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; }
 .gv__day { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; margin: 0 0 22px; padding: 10px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }

@@ -906,5 +906,17 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && !/gea\.esac|cdn\.gea|smass\.mit\.edu/.test(tay) && /sha256/.test(tay));
 }
 
+// geri bildirim: öne çıkan görevler kart ızgarası yerine on yıllara göre zaman çizelgesi; Dünya'da ince "Uydular" ve "Uzay araçları" bölümleri
+// yerine tek kart dizisi (Ay, uydular, fırlatmalar, üsler)
+{
+  const MP = rd('../../site/app/[lang]/missions/page.jsx'), PP = rd('../../site/app/[lang]/planets/[slug]/page.jsx'), css = rd('../../site/app/globals.css');
+  check('görevler: öne çıkanlar on yıllara göre zaman çizelgesinde (sıralı, tür işareti ve lejant, ekran okuyucuya tür); TR on yıl ekleri doğru',
+    /className="gtl"/.test(MP) && /G\.decade\(dec\)/.test(MP) && /gtl__legend/.test(MP) && /sr-only/.test(MP) && !/gv__cards/.test(MP) && /\.gtl__dec \{/.test(css) && /\.sr-only \{/.test(css)
+    && en.gv.decade(1960) === '1960s' && tr.gv.decade(1960) === '1960’lar' && tr.gv.decade(1970) === '1970’ler' && tr.gv.decade(2010) === '2010’lar' && tr.gv.decade(2020) === '2020’ler' && tr.gvs.decade(1990) === '1990’lar');
+  check('Dünya sayfası: tek "Ay, uydular ve fırlatmalar" bölümü (dört kart, iki dilde), boş "Uzay araçları" bölümü yok',
+    /plc--earth/.test(PP) && /slug !== 'earth' \? <section/.test(PP) && ['planets/moon', 'satellites', 'launches', 'launches/sites'].every((h) => PP.includes(`'${h}'`))
+    && [en, tr].every((L) => ['title', 'lead', 'moonCls', 'sat', 'launch', 'sites'].every((k) => L.pl.earth[k])) && /\.plc--earth \{[^}]*auto-fit/.test(css));
+}
+
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');
