@@ -1,6 +1,8 @@
-# CelesTrak verisinin 2 saatlik kopyası -> "data" dalı (geçmişsiz, her seferinde üzerine yazılır).
-# Neden: CelesTrak, Vercel gibi bulut sağlayıcıların IP'lerini engelleyebiliyor ve Supplemental GP'de CORS yok.
-# Site önce CelesTrak'ı dener; olmazsa bu kopyayı kullanır. CelesTrak kuralına uyulur: her dosya en sık 2 saatte bir.
+# CelesTrak verisinin 2 saatlik kopyası -> bu ÖZEL deponun "data" dalı (geçmişsiz, her seferinde üzerine yazılır).
+# Bu dosya yazicmert/LS19-data deposunda .github/workflows/celestrak-data.yml olarak çalışır (kaynağı: LS19 tools/veri_deposu/).
+# Neden: CelesTrak, Vercel gibi bulut sağlayıcıların IP'lerini engelleyebiliyor ve Supplemental GP'de CORS yok. LS19'un vekilleri önce
+# CelesTrak'ı dener; olmazsa bu kopyayı salt okunur bir jetonla (LS19_VERI_TOKEN) okur. Kopya herkese açık yeniden dağıtılmaz.
+# CelesTrak kuralına uyulur: her dosya en sık 2 saatte bir, sıkıştırılmış aktarım.
 name: CelesTrak verisi (2 saatte bir)
 on:
   schedule:
@@ -18,13 +20,13 @@ jobs:
     steps:
       - name: Önceki kopyayı al
         run: |
-          git clone -q --depth 1 -b data "https://github.com/${{ github.repository }}.git" out || mkdir -p out
+          git clone -q --depth 1 -b data "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" out || mkdir -p out
           rm -rf out/.git
       - name: CelesTrak'tan indir
         run: |
-          UA="LS19/1.1 (+https://github.com/${{ github.repository }})"
+          UA="LS19/1.1 (Look Star 19 egitim simulasyonu; +https://github.com/yazicmert/LS19)"
           get() {
-            if curl -fsS --retry 2 --retry-delay 5 --max-time 180 -A "$UA" -o /tmp/f.json "$1" \
+            if curl -fsS --compressed --retry 2 --retry-delay 5 --max-time 180 -A "$UA" -o /tmp/f.json "$1" \
                && python3 -c "import json; d=json.load(open('/tmp/f.json')); assert isinstance(d, list) and d"; then
               python3 -c "import json; json.dump(json.load(open('/tmp/f.json')), open('out/$2', 'w'), separators=(',', ':'))"
               echo "ok $2"

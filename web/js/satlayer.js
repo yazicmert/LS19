@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
-import { DATA_RAW, SUP_FILES } from './config.js';
+import { SUP_FILES } from './config.js';
 import { dataAgeS, isStale, mergeSupGP, ommFromColumns } from './gpdata.js';
 import { SatModels, modelFor, MOON_MODELS, MODELS, showDist } from './satmodels.js';
 import { SatInstancer } from './satinstancer.js';
@@ -64,19 +64,14 @@ const FS = `
 // CelesTrak'tan doğrudan (kullanıcının tarayıcısından). CelesTrak kuralı: aynı veri 2 saatten sık indirilmez ->
 // yanıt tarayıcının Cache Storage'ında 2 saat saklanır; ağ hatasında eski kopya kullanılır.
 const GP_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json';
+// bulut vekilinin kaynak etiketi (X-LS19-Kaynak; api/_lib.js celestrakOrMirror): panelde gösterilir, çeviri sözlüğü de bilsin
+export const PROXY_LABELS = ['CelesTrak (2 saatlik kopya)'];
 async function fetchOmm(url, kaynak = null) {
   const r = await fetch(url);
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).hata || ('HTTP ' + r.status));
   const omm = ommFromColumns(await r.json());                         // vekil sütunlu verir (&fmt=col); kopya ve SupGP dizi
   if (!Array.isArray(omm) || !omm.length) throw new Error('boş yanıt');
   return { omm, kaynak: kaynak || decodeURIComponent(r.headers.get('X-LS19-Kaynak') || 'CelesTrak'), yas: dataAgeS(r.headers.get('X-LS19-Yas'), omm) };
-}
-// GitHub kopyası: yaşı kopyanın üst bilgisinden (meta.json; alınamazsa verinin en yeni çağından)
-async function fetchMirror(file, kaynak, v) {
-  const q = '?v=' + (v ?? '');
-  const [d, meta] = await Promise.all([fetchOmm(DATA_RAW + file + q, kaynak), fetch(DATA_RAW + 'meta.json' + q).then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
-  if (meta && Number.isFinite(+meta.t)) d.yas = Math.max(d.yas, (Date.now() - meta.t) / 1000);
-  return d;
 }
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
 const DIRECT_TIMEOUT_MS = 90e3;
@@ -154,9 +149,8 @@ export class SatLayer {
     if (!this.n) { this.info = { status: 'CelesTrak verisi alınıyor…' }; this.changed(); }
     const errs = [], token = (this.loadId = (this.loadId || 0) + 1);
     let d = null, direct = false;
-    // 1) sunucu vekili (yerel sunucu.py ya da bulut api/) · 2) GitHub kopyası · 3) tarayıcıdan doğrudan CelesTrak.
+    // 1) sunucu vekili (yerel sunucu.py ya da bulut api/; bulut gerekirse özel depodaki kopyayı okur) · 2) tarayıcıdan doğrudan CelesTrak.
     try { d = await fetchOmm('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')); } catch (e) { errs.push('vekil: ' + e.message); }
-    if (!d) try { d = await fetchMirror('gp_active.json', 'CelesTrak (GitHub kopyası)', v); } catch (e) { errs.push('kopya: ' + e.message); }
     if (!d) try { d = await celestrakDirect(); direct = true; } catch (e) { errs.push('doğrudan: ' + e.message); }
     if (token !== this.loadId) return;                            // bu arada daha yeni bir yükleme başladı
     if (!d) { this.info = { status: 'Uydu verisi alınamadı (' + errs.join(' · ') + ')' }; this.changed(); return; }
@@ -184,8 +178,7 @@ export class SatLayer {
     const got = {}, stats = {};
     await Promise.all(SUP_FILES.map(async (f) => {
       let d = null;
-      try { d = await fetchOmm(`api/supgp?file=${f}` + (v != null ? '&v=' + v : '')); } catch (e) { /* kopyaya düş */ }
-      if (!d) try { d = await fetchOmm(`${DATA_RAW}sup_${f}.json?v=${v ?? ''}`, 'SupGP (GitHub kopyası)'); } catch (e) { stats[f] = 0; return; }   // bayatsa birleştirmede elenir (gpdata.js)
+      try { d = await fetchOmm(`api/supgp?file=${f}` + (v != null ? '&v=' + v : '')); } catch (e) { stats[f] = 0; return; }   // bayatsa birleştirmede elenir (gpdata.js)
       got[f] = d.omm; stats[f] = d.omm.length;
     }));
     if (token !== this.loadId) return;
