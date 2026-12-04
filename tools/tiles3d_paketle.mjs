@@ -3,7 +3,7 @@
 //    (index.html'deki importmap çözer). Çıktı: web/lib/3d-tiles-renderer.esm.js + 3d-tiles-renderer.LICENSE.md
 //  · three r170'in DRACOLoader'ı ve Draco çözücüsü (Google karoları Draco sıkıştırmalı glTF): web/lib/addons/loaders/DRACOLoader.js,
 //    web/lib/addons/libs/draco/gltf/ (glTF'e özel küçük çözücü: draco_wasm_wrapper.js, draco_decoder.wasm; Apache-2.0, Google) — three'deki dosyalar olduğu gibi
-//    (asm.js yedeği ve kodlayıcı alınmaz: WebAssembly olmayan tarayıcıda 3B karolar açılmaz, zemin Esri ile kalır).
+//    (asm.js yedeği ve kodlayıcı alınmaz: WebAssembly olmayan tarayıcıda 3B karolar açılmaz, zemin padground.js görüntüsüyle kalır).
 // Site bu dosyaları yalnız kullanıcı Google 3B karolarını açınca indirir (dinamik import).
 // Kullanım:  node tools/tiles3d_paketle.mjs        (npm kayıt defterine erişim gerekir)
 // Güncelleme: aşağıdaki sürümleri değiştirip betiği yeniden çalıştır; three sürümü web/lib/three.module.js ile aynı kalmalı (r170).

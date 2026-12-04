@@ -2,12 +2,13 @@
 // Tek ağ, tek çizim: rampa çerçevesinde (metre; x doğu, y yukarı, z güney) Dünya eğriliğini izleyen kare ızgara; köşe aralığı rampada ~1 m, kenarda ~200 km
 // (üstel aralık). Gölgelendirici her noktada eldeki en ince görüntü seviyesini seçer (z18 ≈ 0,5 m/piksel rampada → z5 ≈ 4 km/piksel ufukta),
 // seviye kenarlarında yumuşak geçiş yapar; uzak zemin hava perspektifiyle (pus) gökyüzü rengine karışır, gece alevin ışığı rampayı aydınlatır.
-// Görüntü: Esri World Imagery (anahtarsız; atıf ekranda), alamazsa EOX Sentinel-2 cloudless (CC BY-SA 4.0). Kabartma: AWS Terrain Tiles (Terrarium, Mapzen;
+// Görüntü yalnız açık lisanslı kaynaklardan: her yerde EOX Sentinel-2 cloudless 2016 (CC BY 4.0; ~10 m), ABD rampalarında yakın plan USGS The National Map
+// ortofotosu (USDA NAIP; kamu malı; ~1 m, z14–z16; verisiz yerler, ör. deniz, siyah gelir → saydam: altındaki EOX görünür). Kabartma: AWS Terrain Tiles (Terrarium, Mapzen;
 // USGS 3DEP/SRTM/GMTED2010/ETOPO1 vb.). Rampa çevresi (≈ 400 m) düz tutulur; rampadan alçak yerler rampa düzeyine kırpılır (fizik rampayı küre yüzeyine koyar,
 // taban Dünya küresinin altında kalınmasın). Saf yardımcılar (Mercator, Terrarium çözme, ızgara, yükseklik örnekleme) Node'da sınanır: test/test_padground.js.
 
 export const ZREF = 18;                                   // köşe başına Mercator kayması bu seviyenin karo biriminde saklanır (float32 duyarlığı)
-export const LEVELS = [18, 16, 14, 11, 9, 7, 5];         // görüntü seviyeleri (ince → kaba); z12 atlanır: Esri'de geçiş seviyesi, farklı tarihli kaynaklardan yamalı
+export const LEVELS = [18, 16, 14, 11, 9, 7, 5];         // görüntü seviyeleri (ince → kaba); kaynağın sınırının üstündeki seviye boş kalır (bir kaba seviye görünür)
 export const LEVEL_N = 6;                                 // seviye başına N × N karo (256 px) → 1536 px doku
 export const HEIGHT_LEVELS = [14, 11, 8, 5];              // Terrarium seviyeleri (her biri 3 × 3 karo)
 export const HEIGHT_N = 3;
@@ -41,13 +42,21 @@ export function sampleGrid(g, w, h, fx, fy) {
   const x = Math.max(0, Math.min(w - 1, fx - 0.5)), y = Math.max(0, Math.min(h - 1, fy - 0.5)), x0 = Math.min(Math.floor(x), w - 2), y0 = Math.min(Math.floor(y), h - 2), u = x - x0, v = y - y0, i = y0 * w + x0;
   return (g[i] * (1 - u) + g[i + 1] * u) * (1 - v) + (g[i + w] * (1 - u) + g[i + w + 1] * u) * v;
 }
-// "veri yok" yer tutucusu mu? (Esri: düz açık gri karo) — örnek pikseller (RGBA dizisi): hepsi neredeyse aynı, doygunluksuz ve açık.
+// "veri yok" yer tutucusu mu? (düz açık gri karo) — örnek pikseller (RGBA dizisi): hepsi neredeyse aynı, doygunluksuz ve açık.
 // Düz renkli gerçek karolar (açık deniz) mavidir, elenmez.
 export function isPlaceholder(px) {
   let lo = 255, hi = 0, sat = 0;
   for (let i = 0; i < px.length; i += 4) { const r = px[i], g = px[i + 1], b = px[i + 2], m = Math.max(r, g, b), n = Math.min(r, g, b); lo = Math.min(lo, n); hi = Math.max(hi, m); sat = Math.max(sat, m - n); }
   return hi - lo < 8 && sat < 6 && lo > 190;
 }
+// siyah (verisiz) pikselleri saydam yap (RGBA dizisi, yerinde); döner: verili piksel oranı yeterli mi (%2)
+export function blackToAlpha(d, lim = 24) {
+  let n = 0;
+  for (let o = 0; o < d.length; o += 4) if (d[o] + d[o + 1] + d[o + 2] <= lim) d[o + 3] = 0; else n++;
+  return n >= (d.length / 4) * 0.02;
+}
+// ABD ortofoto kapsamı (USGS The National Map: ABD anakarası, Alaska, Hawaii; kaba kutular, verisiz yerler zaten saydam olur)
+export const inUsgs = (lat, lon) => (lat > 24 && lat < 49.6 && lon > -125.5 && lon < -66.5) || (lat > 51 && lat < 71.5 && lon > -170 && lon < -129) || (lat > 18.5 && lat < 22.5 && lon > -160.5 && lon < -154.5);
 // üstel köşe aralığı: t ∈ [−1, 1] → metre (rampada ince, kenarda kaba)
 export const spacing = (t, rMax, k = 12) => Math.sign(t) * rMax * (Math.exp(k * Math.abs(t)) - 1) / (Math.exp(k) - 1);
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -75,19 +84,20 @@ export function buildGround({ lat, lon, nSeg = 192, rMax = 1.65e6, heightAt = nu
 export function levelXf(rect) { const s = 2 ** (rect.z - ZREF); return [s, rect.xc - rect.x0, rect.yc - rect.y0]; }
 
 // ---------------------------------------------------------------- tarayıcı tarafı
-const IMAGERY = [
-  { name: 'esri', url: (z, x, y) => `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, maxZ: 19 },
-  { name: 'eox', url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`, maxZ: 15 },
-];
+// s2cloudless_3857 = 2016 katmanı (CC BY 4.0; EOX WMTS yetenek belgesi). 2018 ve sonrası CC BY-NC-SA: kullanılmaz. 2017 katmanı rampalarda boş.
+export const EOX = { name: 'eox', url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`, minZ: 0, maxZ: 15 };
+export const USGS = { name: 'usgs', url: (z, x, y) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`, minZ: 14, maxZ: 16, black: true, minGot: 0.25 };
+// rampanın görüntü planı: ABD'de ince seviyeler (z14, z16) USGS, kabalar EOX; başka yerde hepsi EOX (z ≤ 15). Kaynaklar aynı seviyeye yazmaz.
+export const imageryPlan = (lat, lon) => (inUsgs(lat, lon) ? [{ ...EOX, maxZ: USGS.minZ - 1 }, USGS] : [EOX]);
 const TERRARIUM = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 export const CREDITS = {
-  esri: 'Görüntü: Esri World Imagery — Esri, Maxar, Earthstar Geographics ve GIS kullanıcı topluluğu',
-  eox: 'Görüntü: Sentinel-2 cloudless 2016 — s2maps.eu, EOX IT Services GmbH (değiştirilmiş Copernicus Sentinel verisi) · CC BY-SA 4.0',
+  eox: 'Görüntü: Sentinel-2 cloudless 2016 — s2maps.eu, EOX IT Services GmbH (değiştirilmiş Copernicus Sentinel verisi 2016; CC BY 4.0)',
+  usgs: 'Yakın plan: USGS The National Map, USDA NAIP ortofoto (kamu malı)',
   dem: 'Yükselti: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 ve diğerleri)',
 };
-const CACHE = 'ls19-tiles-v1';
+const CACHE = 'ls19-tiles-v2';                                // v1: eski Esri paftaları; açılışta silinir
 let cacheP = null;
-const openCache = () => (cacheP = cacheP || (typeof caches !== 'undefined' ? caches.open(CACHE).catch(() => null) : Promise.resolve(null)));
+const openCache = () => (cacheP = cacheP || (typeof caches !== 'undefined' ? (caches.delete('ls19-tiles-v1').catch(() => {}), caches.open(CACHE).catch(() => null)) : Promise.resolve(null)));
 export async function getBlob(url, signal) {
   const c = await openCache();
   if (c) try { const hit = await c.match(url); if (hit) return await hit.blob(); } catch (e) { /* önbellek isteğe bağlı */ }
@@ -104,7 +114,8 @@ export function limiter(conc) {
 export const wrapX = (x, z) => ((x % 2 ** z) + 2 ** z) % 2 ** z;
 // bir seviyenin N × N paftasını 2B bağlama (g: tuval ya da OffscreenCanvas bağlamı) çiz; veri olmayan (yer tutucu) paftayı saydam bırak. Döner: gelen pafta sayısı.
 // Hem iş parçacığında (padtilework.js) hem yedek yolda (ana iş parçacığı) aynı işlev.
-export async function composeLevel(g, n, urlAt, signal, slot) {
+// black: verisiz pikseller siyah gelir (USGS: deniz, kapsam dışı) → saydam yapılır; karo ancak yeterince verili pikselle sayılır
+export async function composeLevel(g, n, urlAt, signal, slot, black = false) {
   let got = 0;
   await Promise.all([...Array(n * n)].map((_, q) => slot(async () => {
     const i = q % n, j = (q / n) | 0, b = await getBlob(urlAt(i, j), signal);
@@ -112,6 +123,7 @@ export async function composeLevel(g, n, urlAt, signal, slot) {
     const sm = g.getImageData(i * 256 + 8, j * 256 + 8, 240, 240).data, pts = new Uint8ClampedArray(64);           // 16 örnek piksel
     for (let k = 0; k < 16; k++) { const o = (((k >> 2) * 76 + 10) * 240 + (k & 3) * 76 + 10) * 4; pts.set(sm.subarray(o, o + 4), k * 4); }
     if (isPlaceholder(pts)) { g.clearRect(i * 256, j * 256, 256, 256); return; }                                  // veri yok: saydam bırak
+    if (black) { const im = g.getImageData(i * 256, j * 256, 256, 256); if (!blackToAlpha(im.data)) { g.clearRect(i * 256, j * 256, 256, 256); return; } g.putImageData(im, i * 256, j * 256); }
     got++;
   }).catch(() => {})));                                                                                             // tek pafta inmezse saydam kalır
   return got;
@@ -172,7 +184,7 @@ varying vec2 vM; varying vec3 vW; varying vec3 vNw; varying vec3 vUpW; varying v
 vec4 lvl(sampler2D t, vec4 L) {
   vec2 uv = (vM * L.x + L.yz) / N; float e = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
   vec4 tx = texture2D(t, vec2(uv.x, 1.0 - uv.y), -0.6);              // hafif keskin mip (yatık bakışta şeritlenme az); eksik karo saydam: kaba seviye görünür
-  return vec4(tx.rgb, L.w * smoothstep(0.0, 0.16, e) * smoothstep(0.5, 0.95, tx.a));     // geniş geçiş: Esri seviyeleri farklı uydu kaynaklarından (renk farkı)
+  return vec4(tx.rgb, L.w * smoothstep(0.0, 0.16, e) * smoothstep(0.5, 0.95, tx.a));     // geniş geçiş: seviyeler farklı kaynaklardan (EOX / USGS renk farkı)
 }
 void main() {
   #include <logdepthbuf_fragment>
@@ -200,7 +212,7 @@ void main() {
 export class PadGround {
   // THREE: three.js modülü · parent: rampa grubu (ölçek KM, birim m) · site: { lat, lon }
   constructor(THREE, parent, site, { onProgress } = {}) {
-    this.T = THREE; this.site = site; this.onProgress = onProgress; this.ctl = new AbortController(); this.provider = null; this.hasDem = false; this.ready = false;
+    this.T = THREE; this.site = site; this.onProgress = onProgress; this.ctl = new AbortController(); this.providers = new Set(); this.hasDem = false; this.ready = false;
     this.slotImg = limiter(12); this.slotDem = limiter(8); this.owner = ++ownerSeq;                     // görüntü ve kabartma ayrı sunucularda: ayrı sınırlar (tarayıcının sunucu başına bağlantı sınırı)
     const u = { N: { value: LEVEL_N }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, day: { value: 1 }, camH: { value: 0 }, sunI: { value: 1.25 }, radius: { value: R_M }, hazeL: { value: 22 }, sunDim: { value: 1 },
       plumeW: { value: new THREE.Vector3() }, plumeCol: { value: new THREE.Color(1, 0.6, 0.3) }, plumeI: { value: 0 }, holeR: { value: 0 } };
@@ -220,19 +232,19 @@ export class PadGround {
   // görüntü ve kabartmayı indir. Önce en kaba seviye (kaynak çalışıyor mu; hemen bir zemin görünsün), sonra öbür seviyeler BİRLİKTE: paftalar ortak
   // sınırlı kuyruktan kaba → ince sırayla geçer, her seviye hazır olunca zemine eklenir. Eskiden seviyeler sırayla iniyordu (7 seviye × 36 pafta,
   // her seviye bir öncekinin bitmesini bekliyordu): süre seviye sayısıyla katlanıyordu. Kabartma paralel (loadDem, kendi seviyeleri de birlikte).
+  // Kaynaklar (imageryPlan) birlikte iner, her biri kendi seviyelerine yazar; bir kaynağın en kaba seviyesi gelmezse o kaynağın öbür seviyeleri denenmez.
   async load() {
     const dem = this.loadDem().catch(() => null);
-    for (const prov of IMAGERY) {
-      const ks = []; for (let k = LEVELS.length - 1; k >= 0; k--) if (this.rects[k].z <= prov.maxZ) ks.push(k);        // kaba → ince
-      if (!ks.length) continue;
+    const plan = this.plan || imageryPlan(this.site.lat, this.site.lon);
+    await Promise.all(plan.map(async (prov) => {
+      const ks = []; for (let k = LEVELS.length - 1; k >= 0; k--) { const z = this.rects[k].z; if (z >= (prov.minZ || 0) && z <= prov.maxZ) ks.push(k); }        // kaba → ince
+      if (!ks.length) return;
       const first = await this.loadLevel(prov, this.rects[ks[0]]);
-      if (this.ctl.signal.aborted) return false;
-      if (!first) continue;                                                        // en kaba seviye bile gelmediyse bu kaynağı bırak
+      if (this.ctl.signal.aborted || !first) return;                               // en kaba seviye bile gelmediyse bu kaynağı bırak
       this.applyLevel(prov, ks[0], first);
       await Promise.all(ks.slice(1).map(async (k) => { const tex = await this.loadLevel(prov, this.rects[k]); if (tex && !this.ctl.signal.aborted) this.applyLevel(prov, k, tex); }));
-      if (this.ctl.signal.aborted) return false;
-      break;
-    }
+    }));
+    if (this.ctl.signal.aborted) return false;
     await dem;
     this.done = true; if (this.onProgress) this.onProgress(this);
     return this.ready;
@@ -240,7 +252,7 @@ export class PadGround {
   // seviyenin dokusunu zemine ekle (seviyeler birbirinden bağımsız: gölgelendirici hepsini kabadan inceye karıştırır; geliş sırası önemsiz)
   applyLevel(prov, k, tex) {
     const U = this.u; if (U['t' + k].value) U['t' + k].value.dispose(); U['t' + k].value = tex; this.cv = this.cv || []; this.cv[k] = tex.image; U['L' + k].value.w = 1;
-    this.provider = this.provider || prov.name; this.mesh.visible = true; this.ready = true; if (this.onProgress) this.onProgress(this);
+    this.providers.add(prov.name); this.mesh.visible = true; this.ready = true; if (this.onProgress) this.onProgress(this);
   }
   // uydu görüntüsünden renk (sRGB 0..1): noktayı kapsayan en ince seviyenin tuvalinden r piksellik kare ortalaması; yoksa null (OSM bina çatıları)
   sample(lat, lon, r = 2) {
@@ -267,15 +279,15 @@ export class PadGround {
   // yoksa ana iş parçacığında. Yarıdan azı geldiyse null
   async loadLevel(prov, r) {
     const T = this.T, n = r.n, W = n * 256, urls = []; for (let q = 0; q < n * n; q++) urls.push(prov.url(r.z, wrapX(r.x0 + (q % n), r.z), r.y0 + ((q / n) | 0)));
-    const w = await tileJob({ cmd: 'level', owner: this.owner, n, urls });
+    const w = await tileJob({ cmd: 'level', owner: this.owner, n, urls, black: !!prov.black }), need = n * n * (prov.minGot || 0.5);
     let t;
     if (w) {
-      if (!w.pix || w.got < n * n * 0.5) return null;
+      if (!w.pix || w.got < need) return null;
       t = new T.DataTexture(w.pix, W, W, T.RGBAFormat); t.flipY = true; t.magFilter = T.LinearFilter;           // tuval dokusuyla aynı yön ve süzgeç
     } else {
       const cv = document.createElement('canvas'); cv.width = cv.height = W; const g = cv.getContext('2d', { willReadFrequently: true });
-      const got = await composeLevel(g, n, (i, j) => urls[j * n + i], this.ctl.signal, this.slotImg);
-      if (got < n * n * 0.5) return null;
+      const got = await composeLevel(g, n, (i, j) => urls[j * n + i], this.ctl.signal, this.slotImg, !!prov.black);
+      if (got < need) return null;
       t = new T.CanvasTexture(cv);
     }
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true;
@@ -312,7 +324,7 @@ export class PadGround {
     const d = Math.hypot(e, s), [la, lo] = d > 0 ? destPoint(this.site.lat, this.site.lon, Math.atan2(e, -s), d) : [this.site.lat, this.site.lon], h = this.heightAt(la, lo);
     return h == null ? 0.25 : groundY(h, this.hPad || 0, d);
   }
-  credit() { return this.provider ? CREDITS[this.provider] + (this.hasDem ? ' · ' + CREDITS.dem : '') : ''; }
+  credit() { const p = ['eox', 'usgs'].filter((k) => this.providers.has(k)).map((k) => CREDITS[k]); return p.length ? p.join(' · ') + (this.hasDem ? ' · ' + CREDITS.dem : '') : ''; }
   // her kare: o (ascentFrame durumu), plumeW (alev tabanı, dünya km), thr
   frame({ sunDir, sunUp, h, plumeW, thr, plumeCol }) {
     const U = this.u; if (sunDir) U.sunDir.value.set(sunDir[0], sunDir[1], sunDir[2]);

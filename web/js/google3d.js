@@ -1,5 +1,5 @@
 // İsteğe bağlı Google Photorealistic 3D Tiles (GEV'deki fotogerçekçi 3B şehirlerin LS19 karşılığı): kalkış canlandırmasında rampa çevresi
-// (varsayılan 12 km yarıçap) gerçek 3B binalar, rampa yapıları ve araziyle çizilir; dışında padground.js'in Esri görüntüsü ve kabartması sürer.
+// (varsayılan 12 km yarıçap) gerçek 3B binalar, rampa yapıları ve araziyle çizilir; dışında padground.js'in açık lisanslı görüntüsü ve kabartması sürer.
 // Kullanıcının KENDİ Google Maps Platform anahtarı gerekir (Map Tiles API açık; Google ücretlendirir). Anahtar yalnız bu tarayıcıda (localStorage)
 // saklanır ve istekler doğrudan Google'a gider; LS19 sunucusu görmez. Anahtarı Google Cloud Console'da HTTP yönlendiren (referrer) ile kısıtlayın.
 // Kütüphane: 3d-tiles-renderer (NASA-AMMOS, Apache-2.0; tools/tiles3d_paketle.mjs ile web/lib/'e paketlenir), Draco çözücü three r170'ten.
@@ -14,11 +14,13 @@
 // Saf yardımcılar (WGS-84, ECEF → rampa matrisi, gölgelendirici yaması, ayarlar) Node'da sınanır: test/test_google3d.js.
 
 export const WGS84_A = 6378137, WGS84_F = 1 / 298.257223563, WGS84_E2 = WGS84_F * (2 - WGS84_F);
-export const RADIUS_M = 12000;                         // 3B karoların çizildiği yarıçap (m); dışı Esri zemini
-export const MAX_CAM_KM = 25;                          // kamera bu irtifanın üstündeyse karolar kapanır (çok küçük kalır; Esri zemini yeter)
-// Özellik bayrağı: AÇIK — kalkış çubuğunda "3B şehir" düğmesi görünür; katman yalnız kullanıcı kendi anahtarını girip açınca başlar (kütüphane de o zaman iner).
-// false yapılırsa düğme gizlenir ve katman hiç başlamaz. Not: gerçek Google karolarıyla renk, hizalama ve performans henüz denenmedi (docs/fizik_denetimi.md).
-export const G3D_ENABLED = true;
+export const RADIUS_M = 12000;                         // 3B karoların çizildiği yarıçap (m); dışı padground.js zemini
+export const MAX_CAM_KM = 25;                          // kamera bu irtifanın üstündeyse karolar kapanır (çok küçük kalır; padground.js zemini yeter)
+// Özellik bayrağı: KAPALI (herkese açık sitede). Google'ın Map Tiles koşulları özel çizicide Google logosunu ister ve anahtar tarayıcıda görünür
+// (kişisel anahtar sayfaya girilirse ya da sunucu /api/yapilandirma ile verirse her ziyaretçi görebilir). Kapalıyken düğme gizlidir, katman ve
+// kütüphanesi hiç yüklenmez; kalkış zemini OSM binaları ve açık lisanslı görüntüyle çizilir. Kendi kurulumunda true yapılabilir (logo ve anahtar kısıtı
+// kurulumu yapanın sorumluluğunda). Not: gerçek Google karolarıyla renk, hizalama ve performans henüz denenmedi (docs/fizik_denetimi.md).
+export const G3D_ENABLED = false;
 const D2R = Math.PI / 180;
 const KEY = 'ls19.g3d.key', ON = 'ls19.g3d.on', URL_KEY = 'ls19.g3d.url';
 
