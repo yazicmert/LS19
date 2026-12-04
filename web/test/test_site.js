@@ -918,5 +918,19 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && [en, tr].every((L) => ['title', 'lead', 'moonCls', 'sat', 'launch', 'sites'].every((k) => L.pl.earth[k])) && /\.plc--earth \{[^}]*auto-fit/.test(css));
 }
 
+{
+  // geri bildirim: başarısız fırlatmaların yükleri (ftocat), GCAT'ın henüz kataloglamadığı yükler, sonuç sütunu, sabit sütun genişlikleri
+  const GVx = JSON.parse(rd('../../site/data/gorevler.json')).missions, gs = rd('../../site/scripts/gorevler.mjs'), lb = rd('../../site/lib/gorevler.js');
+  const mb = rd('../../site/components/MissionBrowser.jsx'), sc = rd('../../site/components/SatCatalogBrowser.jsx'), css = rd('../../site/app/globals.css'), pg = rd('../../site/app/[lang]/missions/[id]/page.jsx');
+  const F = GVx.filter((m) => m.tag && m.ok === 'F'), pq = GVx.filter((m) => m.pq);
+  check('görevler: başarısız fırlatmaların yükleri ftocat/auxcat/tmpcat\'ten okunur (çoğunun yükü var); kataloglanmamış yükler "henüz kataloglanmadı" (pq), 0 değil',
+    /cat\/ftocat\.tsv/.test(gs) && /cat\/auxcat\.tsv/.test(gs) && F.filter((m) => m.p.length).length / F.length > 0.9
+      && pq.every((m) => !m.p.length && m.ok !== 'F') && pq.length < 400 && /m\.pq \? null/.test(lb) && /payPending/.test(pg) && /payPendingShort/.test(mb)
+      && [en, tr].every((L) => L.gv.payPending && L.gv.payPendingShort), `${F.filter((m) => m.p.length).length}/${F.length} başarısız fırlatmanın yükü var, pq ${pq.length}`);
+  check('görev listesinde sonuç sütunu (Başarılı/Başarısız/Kısmi); görev ve uydu tablolarında sabit sütun genişlikleri (sıralama değişince başlık kaymaz)',
+    /\{K\.ok\}<\/th>/.test(mb) && /gv__ok--\$\{r\.ok\}/.test(mb) && /tbl--fixed gv__tbl/.test(mb) && /<colgroup>/.test(mb) && /tbl--fixed sc__tbl/.test(sc) && /<colgroup>/.test(sc)
+      && (mb.match(/<col[ />]/g) || []).length === 8 && (sc.match(/<col[ />]/g) || []).length === 11 && /\.tbl--fixed \{ table-layout: fixed; \}/.test(css));
+}
+
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

@@ -276,6 +276,20 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .tbl__num { color: var(--ink-2); text-align: right; width: 7ch; padding-right: 16px !important; }
 .tbl--text th, .tbl--text td { white-space: normal; }
 .tbl--text td.mono { white-space: nowrap; }   /* tarihler (1997-10-15) bölünmez; metin sütunları satır kırar */
+/* sabit düzenli tablolar (görevler, uydu kataloğu): sütun genişliği içerikten değil colgroup'tan; sıralama ya da sayfa değişince başlıklar
+   kaymaz. Dar ekranda tablo yatay kayar (en küçük genişlik) */
+.tbl--fixed { table-layout: fixed; }
+.tbl--fixed th, .tbl--fixed td { white-space: normal; overflow-wrap: anywhere; }
+.tbl--fixed td.r, .tbl--fixed th.r, .tbl--fixed td.mono { white-space: nowrap; overflow-wrap: normal; }
+.gv__tbl { min-width: 980px; }
+.gv__c-date { width: 7.6rem; } .gv__c-kind { width: 9.5rem; } .gv__c-ok { width: 6.4rem; } .gv__c-lv { width: 9rem; } .gv__c-site { width: 6.2rem; } .gv__c-cc { width: 8.5rem; } .gv__c-n { width: 5.6rem; }
+.gv__ok { font-size: 14px; color: var(--ink-2); }
+.gv__ok--F { color: var(--ink); font-weight: 700; }
+.gv__ok--P { color: var(--ink); font-weight: 600; }
+.gv__pq { color: var(--ink-2); cursor: help; }
+.sc__tbl { min-width: 1120px; }
+.sc__c-norad { width: 5.4rem; } .sc__c-cospar { width: 7.2rem; } .sc__c-owner { width: 9rem; } .sc__c-state { width: 8.2rem; } .sc__c-y { width: 5.4rem; } .sc__c-reg { width: 6.6rem; }
+.sc__c-alt { width: 9.6rem; } .sc__c-i { width: 4.6rem; } .sc__c-p { width: 6.4rem; } .sc__c-m { width: 6.4rem; }
 .tbl--text td a { color: var(--cobalt); display: inline-flex; align-items: center; }
 /* yana kayan kutular (tablolar, geniş grafikler, dar ekranda üst menü): görülmemiş içerik olan kenar solar. Kaydırmaya bağlı canlandırma
    (scroll(self inline)) kutu kaymıyorsa etkisizdir, kenarlar keskin kalır; desteklemeyen tarayıcıda solma yok, kutu yine kayar. Maske zeminden

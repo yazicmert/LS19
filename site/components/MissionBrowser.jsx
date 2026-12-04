@@ -49,18 +49,21 @@ export default function MissionBrowser({ lang, total }) {
         {res && res.rows.length ? (
           <>
             <div className="tbl" role="region" aria-label={tblName(lang, G.title)} tabIndex={0}>
-              <table className="tbl--text">
-                <thead><tr>{H('date', K.date)}{H('name', K.name)}<th scope="col">{K.kind}</th>{H('lv', K.lv)}{H('site', K.site)}<th scope="col">{K.country}</th>{H('n', K.n, 'r')}</tr></thead>
+              {/* sabit sütun genişlikleri: sıralama ya da sayfa değişince başlıklar (ve sıralama düğmeleri) yerinde kalır */}
+              <table className="tbl--text tbl--fixed gv__tbl">
+                <colgroup><col className="gv__c-date" /><col /><col className="gv__c-kind" /><col className="gv__c-ok" /><col className="gv__c-lv" /><col className="gv__c-site" /><col className="gv__c-cc" /><col className="gv__c-n" /></colgroup>
+                <thead><tr>{H('date', K.date)}{H('name', K.name)}<th scope="col">{K.kind}</th><th scope="col">{K.ok}</th>{H('lv', K.lv)}{H('site', K.site)}<th scope="col">{K.country}</th>{H('n', K.n, 'r')}</tr></thead>
                 <tbody>
                   {res.rows.map((r) => (
                     <tr key={r.id}>
                       <td className="mono">{r.d}</td>
-                      <th scope="row"><Link href={`/${lang}/missions/${r.id}`}>{r.n}</Link>{r.fe ? <span className="flag flag--sm gv__fe">{G.fe}</span> : null}{r.ok !== 'S' ? <span className={`flag flag--sm${r.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[r.ok]}</span> : null}{r.hw ? <span className="plm__parts">{r.hw}</span> : null}</th>
+                      <th scope="row"><Link href={`/${lang}/missions/${r.id}`}>{r.n}</Link>{r.fe ? <span className="flag flag--sm gv__fe">{G.fe}</span> : null}{r.hw ? <span className="plm__parts">{r.hw}</span> : null}</th>
                       <td><span className={`flag flag--sm gv__k--${r.kind}`}>{G.kinds[r.kind]}</span></td>
+                      <td className={`gv__ok gv__ok--${r.ok}`}>{G.ok[r.ok]}</td>
                       <td>{r.lvs ? <Link href={`/${lang}/rockets/${r.lvs}`}>{r.lv}</Link> : r.lv || '—'}</td>
                       <td>{r.ss ? <Link href={`/${lang}/launches/sites/${r.ss}`}>{r.st}</Link> : r.st || '—'}</td>
                       <td className="txt">{r.cc.length ? r.cc.map((k) => countryLabel(lang, k)).join(', ') : '—'}</td>
-                      <td className="r">{num(lang, r.np, 0)}</td>
+                      <td className="r">{r.np == null ? <span className="gv__pq" title={G.payPendingShort}>—<span className="sr-only"> ({G.payPendingShort})</span></span> : num(lang, r.np, 0)}</td>
                     </tr>
                   ))}
                 </tbody>

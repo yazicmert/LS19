@@ -51,7 +51,9 @@ export default function SatCatalogBrowser({ lang, total }) {
         {res && res.rows.length ? (
           <>
             <div className="tbl" role="region" aria-label={tblName(lang, C.title)} tabIndex={0}>
-              <table>
+              {/* sabit sütun genişlikleri: sıralama değişince başlıklar yerinde kalır */}
+              <table className="tbl--fixed sc__tbl">
+                <colgroup><col className="sc__c-norad" /><col /><col className="sc__c-cospar" /><col className="sc__c-owner" /><col className="sc__c-state" /><col className="sc__c-y" /><col className="sc__c-reg" /><col className="sc__c-alt" /><col className="sc__c-i" /><col className="sc__c-p" /><col className="sc__c-m" /></colgroup>
                 <thead><tr>{H('norad', K.norad, 'r')}{H('name', K.name)}<th scope="col">{K.cospar}</th>{H('owner', K.owner)}{H('state', K.state)}{H('launched', K.launched, 'r')}{H('regime', K.regime)}{H('alt', K.alt, 'r')}{H('i', K.i, 'r')}{H('period', K.period, 'r')}{H('mass', K.mass, 'r')}</tr></thead>
                 <tbody>
                   {res.rows.map((r) => (
