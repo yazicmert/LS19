@@ -79,11 +79,15 @@ export class SurfaceView {
     // Dünya kaplama kaynağı düğmesi: yalnız Dünya'da ince parçalar devredeyken görünür
     let mb = this.tileModeEl; if (!mb) {
       mb = this.tileModeEl = document.createElement('button'); mb.className = 'tilemode'; mb.hidden = true; document.body.appendChild(mb);
-      mb.addEventListener('click', () => { const o = ['weld', 'hls', 'bm']; this.earthDetail = o[(o.indexOf(this.earthDetail) + 1) % 3]; try { localStorage.setItem('ls19.earthdetail', this.earthDetail); } catch (e) { /* */ } this.tileModeTxt = null; });
+      mb.addEventListener('click', () => { if (this.tileModeMoon) return; const o = ['weld', 'hls', 'bm']; this.earthDetail = o[(o.indexOf(this.earthDetail) + 1) % 3]; try { localStorage.setItem('ls19.earthdetail', this.earthDetail); } catch (e) { /* */ } this.tileModeTxt = null; });
     }
-    const showMode = !padGround && this.earthTiles && this.earthTiles.stats.drawn > 0 && this.earth.visible, label = t({ weld: 'Dünya yüzeyi: Landsat 30 m (bulutsuz, ~2000 görüntüleri)', hls: 'Dünya yüzeyi: güncel HLS 30 m (Sentinel-2/Landsat; bulutlu, yamalı)', bm: 'Dünya yüzeyi: Blue Marble ≈490 m' }[this.earthDetail]) + '  ⟳';
-    if (mb.hidden === showMode) mb.hidden = !showMode;
-    if (showMode && this.tileModeTxt !== label) { this.tileModeTxt = label; mb.textContent = label; mb.title = 'Tıklayın: Landsat (temiz) → güncel HLS → yalnız Blue Marble'; }
+    const showMode = !padGround && this.earthTiles && this.earthTiles.stats.drawn > 0 && this.earth.visible, label = t({ weld: 'Dünya yüzeyi: Landsat 30 m (bulutsuz, ~2000 görüntüleri)', hls: 'Dünya yüzeyi: güncel HLS 30 m (Sentinel-2/Landsat; bulutlu, yamalı)', bm: 'Dünya yüzeyi: Blue Marble ≈490 m' }[this.earthDetail]) + ' · NASA GIBS  ⟳';   // GIBS teşekkür ister
+    // Ay'da ince parçalar çizilirken aynı yerde kaynak atfı (Kaguya TC JAXA verisidir; düğme orada geçiş yapmaz)
+    const kaguya = this.moonTiles2 && this.moonTiles2.stats.drawn > 0, showMoon = !padGround && !showMode && this.moon.visible && this.moonTiles && (this.moonTiles.stats.drawn > 0 || kaguya);
+    const txt = showMode ? label : showMoon ? t(kaguya ? 'Ay yüzeyi: Kaguya TC ©JAXA/SELENE · LRO WAC NASA/GSFC/ASU · NASA Trek' : 'Ay yüzeyi: LRO WAC NASA/GSFC/ASU · NASA Trek') : null;
+    if (mb.hidden === !!txt) mb.hidden = !txt;
+    this.tileModeMoon = showMoon;
+    if (txt && this.tileModeTxt !== txt) { this.tileModeTxt = txt; mb.textContent = txt; mb.title = showMode ? t('Tıklayın: Landsat (temiz) → güncel HLS → yalnız Blue Marble') : ''; mb.disabled = !showMode; }
     // kullanıcıya geri bildirim: yüzey ayrıntısı iniyor mu, alınamıyor mu
     let el = this.tileStatusEl; if (!el) { el = this.tileStatusEl = document.createElement('div'); el.className = 'tilestatus'; el.hidden = true; document.body.appendChild(el); }
     if (padGround) pending = failed = 0;                                                     // kalkışta zemin padground.js'ten (kendi atfı ascBar'da)

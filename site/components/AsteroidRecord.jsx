@@ -8,6 +8,8 @@ import ElementBlock from '@/components/ElementBlock';
 import ModelViewer from '@/components/ModelViewer';
 import Approaches from '@/components/Approaches';
 import Timeline from '@/components/Timeline';
+import Spectrum from '@/components/Spectrum';
+import { spectrumOf } from '@/lib/spectra';
 import { asteroidEvents } from '@/lib/history';
 import { missionsFor } from '@/lib/missions';
 import { SMALL } from '@/lib/smallbodies';
@@ -21,6 +23,7 @@ const fmtE = (e) => (e.prec === 'year' ? e.date.slice(0, 4) : e.prec === 'month'
 export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altPath, back }) {
   const L = t(lang), A = L.ast, E = o.elements, Sg = o.sigma || {}, P = o.phys, M = o.model, el = A.el, So = o.solution || {}, R = A.risk, sen = o.sentry;
   const pm = (k) => (Sg[k] != null ? `± ${sci(lang, Sg[k])}` : null);
+  const spec = spectrumOf(o), Sp = A.spec;
   const moidKm = auKm(o.moid), longest = M ? Math.max(...M.dims) : null, visits = missionsFor(o.des, missions, retrieved), Ms = L.ms;
   const orbit = [
     ['a', el.a, num(lang, E.a, 6), 'au', null, pm('a')],
@@ -129,6 +132,14 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
             ) : <OrbitPlan a={E.a} e={E.e} w={E.w} om={E.om} lang={lang} name={o.name} />}
           </div>
         </div>
+        {spec ? (
+          <section className="rec__sec" aria-labelledby="spec-h">
+            <div className="sec__head"><h2 id="spec-h" className="sec__title">{Sp.title}</h2></div>
+            <p className="ca__lead">{Sp.lead(num(lang, spec.norm, 2))}</p>
+            <Spectrum lang={lang} s={spec} label={Sp.aria(o.name || o.fullname, num(lang, spec.norm, 2))} xLabel={Sp.x} yLabel={Sp.y} />
+            <p className="note">{[spec.cls ? Sp.cls(spec.cls) : null, spec.nirOnly ? Sp.nirOnly : null, spec.r.includes(null) ? Sp.gaps : null].filter(Boolean).join(' ')}</p>
+          </section>
+        ) : null}
         {visits.length ? (
           <section className="rec__sec" aria-labelledby="ms-h">
             <div className="sec__head"><h2 id="ms-h" className="sec__title">{Ms.title}</h2></div>
@@ -180,6 +191,7 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
             <li>{A.srcOrbit(date(lang, retrieved))} <a href={`https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(o.des)}`} rel="noopener">JPL SBDB<ArrowOut size={11} /></a></li>
             {o.neo || o.approaches.length ? <li>{A.srcCad(date(lang, retrieved))} <a href={`https://ssd-api.jpl.nasa.gov/cad.api?des=${encodeURIComponent(o.des)}&date-min=${cad.range[0]}&date-max=${cad.range[1]}&dist-max=${cad.maxAu}`} rel="noopener">CAD API<ArrowOut size={11} /></a></li> : null}
             {sen ? <li>{A.srcSentry(date(lang, retrieved))} <a href={`https://ssd-api.jpl.nasa.gov/sentry.api?des=${encodeURIComponent(o.des)}`} rel="noopener">Sentry API<ArrowOut size={11} /></a></li> : null}
+            {spec ? <li>{Sp.src}{spec.survey ? Sp.orig(spec.survey) : Sp.origNone}. <a href="https://doi.org/10.1051/0004-6361/202243587" rel="noopener">A&amp;A 665, A26<ArrowOut size={11} /></a></li> : null}
             {M ? <li>{A.srcModel}: {M.source[lang]}. <Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li> : null}
           </ul>
         </section>

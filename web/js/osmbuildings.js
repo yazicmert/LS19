@@ -12,7 +12,7 @@ import { inRect } from './kscmodels.js';
 
 export const TILEJSON = 'https://tiles.openfreemap.org/planet';
 export const Z = 14, RADIUS_M = 8000, MIN_H = 2.5;
-export const ATTRIB = '© OpenStreetMap katkıcıları · OpenFreeMap';
+export const ATTRIB = 'Binalar: © OpenStreetMap katkıcıları (ODbL) · © OpenMapTiles · OpenFreeMap';
 const R_E = 6378137, D2R = Math.PI / 180;
 
 // enlem/boylam → 14. seviye karo (kesirli)

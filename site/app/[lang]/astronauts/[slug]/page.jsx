@@ -56,14 +56,15 @@ export default async function Astronaut({ params }) {
                 <h2 id="bio-h" className="el__cap">{A.bioT}</h2>
                 {(() => {
                   // Türkçe sayfada makine çevirisi (varsa), özgün İngilizce metin açılır kutuda
+                  const lic = <a className="lnk" href={A.licUrl} rel="license noopener">{A.lic}</a>;
                   const tr = lang === 'tr' ? trOf(`as:${a.slug}`, a.bio) : null, paras = (s) => s.split(/\n+/).filter(Boolean).map((p, k) => <p key={k}>{p}</p>);
                   return tr ? (
                     <>
                       <div lang="tr">{paras(tr)}</div>
-                      <p className="note">{A.mtNote}</p>
+                      <p className="note">{A.mtNote} {lic}</p>
                       <details className="as__orig"><summary>{A.orig}</summary><div lang="en">{paras(a.bio)}</div></details>
                     </>
-                  ) : <><div lang="en">{paras(a.bio)}</div>{A.bioNote ? <p className="note">{A.bioNote}</p> : null}</>;
+                  ) : <><div lang="en">{paras(a.bio)}</div><p className="note">{A.bioNote} {lic}</p></>;
                 })()}
                 {a.wiki && /^https:\/\/[a-z]+\.wikipedia\.org\//.test(a.wiki) ? <p><a className="lnk" href={a.wiki} rel="noopener noreferrer">{A.wiki}</a></p> : null}
               </section>

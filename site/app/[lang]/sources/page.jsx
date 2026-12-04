@@ -21,9 +21,9 @@ export default async function Sources({ params }) {
           <table className="tbl--text">
             <thead><tr><th scope="col">{S.cols.source}</th><th scope="col">{S.cols.use}</th><th scope="col">{S.cols.terms}</th></tr></thead>
             <tbody>
-              {S.rows.map(([name, use, terms, url]) => (
+              {S.rows.map(([name, use, terms, url, home]) => (
                 <tr key={name}>
-                  <th scope="row">{name}</th>
+                  <th scope="row">{home ? <a href={home} rel="noopener">{name}</a> : name}</th>
                   <td>{use}</td>
                   <td><a href={url} rel="noopener">{terms}<ArrowOut size={11} /></a></td>
                 </tr>
@@ -32,6 +32,7 @@ export default async function Sources({ params }) {
           </table>
         </div>
         <p className="note">{S.noLogo}</p>
+        <p className="note"><a className="lnk" href={`${REPO_URL}/blob/main/LICENSE`} rel="noopener">{S.full}<ArrowOut size={11} /></a></p>
         <p className="note"><a className="lnk" href={REPO_URL} rel="noopener">{S.code}<ArrowOut size={11} /></a></p>
       </main>
       <Footer lang={lang} />

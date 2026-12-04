@@ -252,7 +252,8 @@ function wikiBlock(w) {
   wikiSummary(w.title, w.lang).then((j) => {
     if (!j.metin) { p.remove(); return; }
     p.textContent = j.metin; a.href = j.url;
-    box.appendChild(mk('span', 'py-lic', 'Metin: Vikipedi, CC BY-SA 4.0'));
+    const lic = mk('span', 'py-lic', 'Metin: Vikipedi, '), la = mk('a', null, 'CC BY-SA 4.0');               // lisans bağlantısı (CC BY-SA atıf koşulu)
+    la.href = 'https://creativecommons.org/licenses/by-sa/4.0/'; la.target = '_blank'; la.rel = 'noopener noreferrer license'; lic.appendChild(la); box.appendChild(lic);
   }).catch(() => { p.removeAttribute('translate'); p.removeAttribute('lang'); p.className = 'py-wt k'; p.textContent = t('Özet şu an alınamadı; madde bağı yukarıda.'); });
   return box;
 }
