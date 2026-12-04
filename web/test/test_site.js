@@ -943,6 +943,13 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
       && /\.mast__nav > ul \{/.test(css) && !/\.mast__nav ul \{/.test(css) && /\.mast__sub\[hidden\] \{ display: none; \}/.test(css)
       && [en, tr].every((L) => ['menu', 'smallBodies', 'craft', 'astronauts', 'stats', 'today', 'programs', 'allSats', 'models', 'satStats', 'sites'].every((k) => L.navSub[k])) && /: alt bölümler/.test(tr.navSub.menu('X')));
 }
+{
+  // geri bildirim: modelde yakınlaştırma
+  const mv = rd('../../site/components/ModelViewer.jsx');
+  check('model görüntüleyici: +/− düğmeleri, sıkıştırma, Ctrl/⌘ + tekerlek yakınlaştırır; yalın tekerlek sayfayı kaydırır (ipucu); azaltılmış harekette yumuşatma yok; iki dilde',
+    /passive: false/.test(mv) && /e\.ctrlKey \|\| e\.metaKey/.test(mv) && /pts\.size === 2/.test(mv) && /reduce\.matches \? zoomT/.test(mv) && /mv__zoom/.test(mv) && /setNudge\(true\)/.test(mv)
+      && [en, tr].every((L) => ['group', 'in', 'out', 'reset', 'hint', 'wheel'].every((k) => L.mv[k])));
+}
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

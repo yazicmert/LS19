@@ -498,6 +498,18 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
 .mv__stage { position: relative; aspect-ratio: 1 / 1; background: var(--cobalt-field); border: 2px solid var(--ink); touch-action: none; cursor: grab; overflow: hidden; }
 .mv__stage:active { cursor: grabbing; }
 .mv--tall .mv__stage { aspect-ratio: 3 / 4; }
+.mv__box { position: relative; }
+/* yakınlaştırma düğmeleri: sahnenin sağ alt köşesinde, kobalt üstünde açık çizgi; 36 px dokunma alanı */
+.mv__zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.mv__zoom button { min-width: 36px; height: 36px; padding: 0 8px; border: 1px solid var(--on-cobalt-rule); background: var(--cobalt-field); color: var(--on-cobalt);
+  font-family: var(--f-mono), monospace; font-size: 18px; line-height: 1; cursor: pointer; }
+.mv__zoom button:hover { background: var(--on-cobalt); color: var(--cobalt-field); }
+.mv__zoom .mv__z0 { font-size: 13px; }
+.mv__zoom button:focus-visible { outline: 2px solid var(--on-cobalt); outline-offset: 2px; }
+.mv__nudge { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); margin: 0; padding: 6px 10px; background: var(--ink); color: var(--paper);
+  font-family: var(--f-mono), monospace; font-size: 13px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s ease-out; }
+.mv__nudge.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mv__nudge { transition: none; } }
 .op { margin: 0; border: 2px solid var(--ink); background: var(--paper); padding: 12px; }
 .op .vz { max-width: 520px; margin: 0 auto; }
 .op__cap { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0 0; margin-top: 8px; border-top: 1px solid var(--hair); color: var(--ink-2); font-size: 14px; }
