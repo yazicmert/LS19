@@ -479,6 +479,7 @@ const T = {
       cols: { launch: 'Launch', name: 'Spacecraft', owner: 'Operator', what: 'What happened', arrive: 'Arrival', surface: 'On the surface' },
       inOrbit: 'still in orbit', surfDays: (d) => `${d} days`, surfActive: (d) => `${d}+ days, still operating`, site: 'site',
       msNote: 'From GCAT’s Lunar and Planetary Register (every object that entered the world’s sphere of influence) and lander catalogue. “Arrival” is the date it entered that sphere. Missions lost before getting there (launch failures, losses en route) are not listed. Operator names are GCAT’s.',
+      msList: (n) => `Filter the mission list: ${n}`,
       src: (d, g) => `Physical data: JPL SSD Planetary Physical Parameters; orbit: JPL approximate Keplerian elements (J2000), the Moon and Pluto from JPL Horizons and SBDB; tilt, temperature, pressure: JPL Horizons; moons: JPL (IAU-recognised); retrieved ${d}. Spacecraft: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Textures: Solar System Scope (CC BY 4.0); Pluto: New Horizons (NASA/JHUAPL/SwRI), map from NASA/JPL-Caltech Eyes on the Solar System; Moon: NASA SVS CGI Moon Kit; the Earth map is most likely Solar System Scope’s as well.`,
     },
     mo: {
@@ -528,7 +529,7 @@ const T = {
       kinds: { crew: 'Crewed', moon: 'Moon', planet: 'Planets and small bodies', deep: 'Deep space', sat: 'Earth orbit' },
       ok: { S: 'Success', F: 'Failure', P: 'Partial' },
       orb: { LEO: 'low Earth orbit', SSO: 'Sun-synchronous orbit', GTO: 'geostationary transfer orbit', GEO: 'geostationary orbit', ISS: 'space station orbit', MOL: 'Molniya orbit', MEO: 'medium Earth orbit', HEO: 'high Earth orbit', EEO: 'escape trajectory', DSO: 'deep-space orbit', LSS: 'low orbit (suborbital-class)', STO: 'supersynchronous transfer orbit', MTO: 'medium transfer orbit', SUB: 'suborbital (into space and back without orbiting)' },
-      f: { find: 'Name, rocket or payload', ph: 'Apollo 11, Starlink, Hubble, 1990-037', kind: 'Type', country: 'Country', decade: 'Decade', year: 'Year', lg: 'Launching country', ok: 'Outcome', lv: 'Rocket', fe: 'Landmark missions', orb: 'Orbital only (no suborbital)' },
+      f: { find: 'Name, rocket or payload', ph: 'Apollo 11, Starlink, Hubble, 1990-037', kind: 'Type', to: 'Destination', country: 'Country', decade: 'Decade', year: 'Year', lg: 'Launching country', ok: 'Outcome', lv: 'Rocket', fe: 'Landmark missions', orb: 'Orbital only (no suborbital)' },
       decade: (d) => `${d}s`,
       fe: 'Landmark', feT: 'Landmark missions', feLead: (n) => `${n} missions that opened a new chapter, each with a short history, key events and sources.`, sumT: 'The mission', evT: 'Key events', srcT: 'Sources', modelT: '3D model',
       cols: { date: 'Date (UTC)', name: 'Mission', kind: 'Type', lv: 'Rocket', site: 'Launch site', country: 'Country', n: 'Payloads', ok: 'Outcome' },
@@ -1396,6 +1397,7 @@ const T = {
       cols: { launch: 'Fırlatma', name: 'Uzay aracı', owner: 'İşletmeci', what: 'Ne oldu', arrive: 'Varış', surface: 'Yüzeyde' },
       inOrbit: 'hâlâ yörüngede', surfDays: (d) => `${d} gün`, surfActive: (d) => `${d}+ gün, hâlâ çalışıyor`, site: 'yer',
       msNote: 'GCAT’in Ay ve Gezegen Kaydı’ndan (cismin etki alanına giren her nesne) ve iniş kataloğundan. “Varış”, aracın o etki alanına girdiği tarihtir. Oraya varmadan kaybedilen görevler (fırlatma hataları, yolda kayıplar) listede yok. İşletmeci adları GCAT’indir.',
+      msList: (n) => `Görev listesinde süz: ${n}`,
       src: (d, g) => `Fiziksel veri: JPL SSD Planetary Physical Parameters; yörünge: JPL yaklaşık Kepler elemanları (J2000), Ay ve Plüton JPL Horizons ve SBDB; eksen eğikliği, sıcaklık, basınç: JPL Horizons; uydular: JPL (IAU’nun tanıdıkları); alınma ${d}. Uzay araçları: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Dokular: Solar System Scope (CC BY 4.0); Plüton: New Horizons (NASA/JHUAPL/SwRI), harita NASA/JPL-Caltech Eyes on the Solar System; Ay: NASA SVS CGI Moon Kit; Dünya haritası da büyük olasılıkla Solar System Scope’un.`,
     },
     mo: {
@@ -1445,7 +1447,7 @@ const T = {
       kinds: { crew: 'İnsanlı', moon: 'Ay', planet: 'Gezegenler ve küçük cisimler', deep: 'Derin uzay', sat: 'Dünya yörüngesi' },
       ok: { S: 'Başarılı', F: 'Başarısız', P: 'Kısmen' },
       orb: { LEO: 'alçak Dünya yörüngesi', SSO: 'Güneş eşzamanlı yörünge', GTO: 'yer eşzamanlı aktarım yörüngesi', GEO: 'yer eşzamanlı yörünge', ISS: 'uzay istasyonu yörüngesi', MOL: 'Molniya yörüngesi', MEO: 'orta Dünya yörüngesi', HEO: 'yüksek Dünya yörüngesi', EEO: 'kaçış yolu', DSO: 'derin uzay yörüngesi', LSS: 'çok alçak yörünge', STO: 'süper eşzamanlı aktarım yörüngesi', MTO: 'orta aktarım yörüngesi', SUB: 'alt yörünge (yörüngeye girmeden uzaya çıkış ve dönüş)' },
-      f: { find: 'Ad, roket ya da yük', ph: 'Apollo 11, Starlink, Hubble, 1990-037', kind: 'Tür', country: 'Ülke', decade: 'On yıl', year: 'Yıl', lg: 'Fırlatan ülke', ok: 'Sonuç', lv: 'Roket', fe: 'Öne çıkan görevler', orb: 'Yalnız yörünge (alt yörünge hariç)' },
+      f: { find: 'Ad, roket ya da yük', ph: 'Apollo 11, Starlink, Hubble, 1990-037', kind: 'Tür', to: 'Hedef', country: 'Ülke', decade: 'On yıl', year: 'Yıl', lg: 'Fırlatan ülke', ok: 'Sonuç', lv: 'Roket', fe: 'Öne çıkan görevler', orb: 'Yalnız yörünge (alt yörünge hariç)' },
       decade: (d) => `${d}’${['ler', 'lar', 'ler', 'lar', 'lar', 'ler', 'lar', 'ler', 'ler', 'lar'][Math.floor(d / 10) % 10]}`,
       fe: 'Öne çıkan', feT: 'Öne çıkan görevler', feLead: (n) => `Yeni bir sayfa açan ${n} görev; her birinin kısa tarihçesi, önemli olayları ve kaynaklarıyla.`, sumT: 'Görev', evT: 'Önemli olaylar', srcT: 'Kaynaklar', modelT: '3B model',
       cols: { date: 'Tarih (UTC)', name: 'Görev', kind: 'Tür', lv: 'Roket', site: 'Üs', country: 'Ülke', n: 'Yük', ok: 'Sonuç' },

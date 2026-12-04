@@ -950,6 +950,15 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     /passive: false/.test(mv) && /e\.ctrlKey \|\| e\.metaKey/.test(mv) && /pts\.size === 2/.test(mv) && /reduce\.matches \? zoomT/.test(mv) && /mv__zoom/.test(mv) && /setNudge\(true\)/.test(mv)
       && [en, tr].every((L) => ['group', 'in', 'out', 'reset', 'hint', 'wheel'].every((k) => L.mv[k])));
 }
+{
+  // geri bildirim: hedef cisim süzgeci ve araç rolleri
+  const lb = rd('../../site/lib/gorevler.js'), mb = rd('../../site/components/MissionBrowser.jsx'), mp = rd('../../site/app/[lang]/missions/[id]/page.jsx');
+  const GVy = JSON.parse(rd('../../site/data/gorevler.json')).missions, toMars = GVy.filter((m) => (m.to || []).some((x) => x.split('/')[0] === 'mars')).length;
+  check('görevler: hedef cisim süzgeci (?to=mars; Ay, gezegenler, Plüton, küçük cisimler), sayılar seçeneklerde; gezegen sayfası süzülmüş listeye bağlı; görev kaydında yerdeki rol (yörünge, iniş, gezici…)',
+    /export const TARGETS = \['moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'sb'\]/.test(lb) && /to: TARGETS\.includes\(g\('to'\)\)/.test(lb) && /r\.tg\.includes\(Q\.to\)/.test(lb)
+      && /label=\{G\.f\.to\}/.test(mb) && /st\.to, /.test(mb) && toMars >= 35 && /missions\?to=\$\{slug\}#list/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
+      && /kindsAt\(craft, at\)/.test(mp) && /export const kindsAt/.test(rd('../../site/lib/craft.js')) && en.gv.f.to && tr.gv.f.to && en.pl.msList('Mars') && tr.pl.msList('Mars'), `Mars'a ${toMars} görev`);
+}
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');

@@ -25,7 +25,10 @@ export const LAUNCH_GROUPS = ['US', 'SU', 'RU', 'CN', 'EU', 'JP', 'IN'];
 export const groupOf = (m) => { const k = (m.lcc || m.cc || [])[0]; return k === 'FR' || k === 'I-ESA' ? 'EU' : LAUNCH_GROUPS.includes(k) ? k : 'o'; };
 const LGS = [...LAUNCH_GROUPS, 'o'];
 // arama anahtarları (bir kez): ad, donanım adı, uçuş kimliği, etiket, roket, yüklerin adları
-const IDX = MISSIONS.map((m) => ({ m, key: [m.n, m.hw, m.f, m.tag, m.lv, ...m.p.map((x) => x.n)].filter(Boolean).map(norm), y: +m.d.slice(0, 4) }));
+// hedef cisim (craft.json'daki ulaşılan yerler, m.to): Ay, gezegenler, Plüton; uydular gezegenine (mars/phobos → mars), küçük cisimler tek grupta (sb)
+export const TARGETS = ['moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'sb'];
+export const targetsOf = (m) => [...new Set((m.to || []).map((x) => x.split('/')[0]).filter((x) => TARGETS.includes(x)))];
+const IDX = MISSIONS.map((m) => ({ m, key: [m.n, m.hw, m.f, m.tag, m.lv, ...m.p.map((x) => x.n)].filter(Boolean).map(norm), y: +m.d.slice(0, 4), tg: targetsOf(m) }));
 const coll = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }), collTr = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
 // pq: fırlatma GCAT'in yük kataloğunun kapsadığı tarihten sonra ve yükü henüz kataloglanmamış (sayı bilinmiyor: sıfır değil, sıralamada sonda)
 export const MS_SORTS = { date: (r) => r.m.d + (r.m.t || ''), name: (r) => r.m.n, lv: (r) => r.m.lv, site: (r) => r.m.st, n: (r) => (r.m.pq ? null : r.m.p.length) };
@@ -34,7 +37,7 @@ export function parseMsQuery(get) {
   const g = (k) => String(get(k) || '').trim();
   return {
     q: g('q').slice(0, 40), kind: KINDS.includes(g('kind')) ? g('kind') : '', country: validCc(g('country')) ? g('country') : '',
-    decade: DEC.test(g('decade')) ? g('decade') : '', year: YEAR.test(g('year')) ? g('year') : '', lg: LGS.includes(g('lg')) ? g('lg') : '', orb: g('orb') === '1', fe: g('fe') === '1', ok: OUTCOMES.includes(g('ok')) ? g('ok') : '', lv: /^[\w .+/()-]{1,40}$/.test(g('lv')) ? g('lv') : '',
+    decade: DEC.test(g('decade')) ? g('decade') : '', year: YEAR.test(g('year')) ? g('year') : '', lg: LGS.includes(g('lg')) ? g('lg') : '', orb: g('orb') === '1', fe: g('fe') === '1', ok: OUTCOMES.includes(g('ok')) ? g('ok') : '', to: TARGETS.includes(g('to')) ? g('to') : '', lv: /^[\w .+/()-]{1,40}$/.test(g('lv')) ? g('lv') : '',
     sort: Object.hasOwn(MS_SORTS, g('sort')) ? g('sort') : 'date', dir: g('dir') === 'asc' ? 'asc' : 'desc', lang: g('lang') === 'tr' ? 'tr' : 'en',
     page: Math.max(0, Math.min(Number.parseInt(g('page'), 10) || 0, 10000)),
   };
@@ -44,7 +47,7 @@ const pub = (m) => ({ id: m.id, d: m.d, n: m.n, fe: m.fe || 0, hw: m.hw || null,
 function filter(Q) {
   const k = norm(Q.q), dec = Q.decade ? +Q.decade : null, yr = Q.year ? +Q.year : null;
   return IDX.filter((r) => (!Q.kind || r.m.kind === Q.kind) && (!Q.country || r.m.cc.includes(Q.country) || (r.m.lcc || []).includes(Q.country))
-    && (!dec || (r.y >= dec && r.y < dec + 10)) && (!yr || r.y === yr) && (!Q.lg || groupOf(r.m) === Q.lg) && (!Q.orb || !r.m.sub) && (!Q.ok || r.m.ok === Q.ok) && (!Q.fe || r.m.fe) && (!Q.lv || r.m.lv === Q.lv) && (!k || r.key.some((x) => x.includes(k))));
+    && (!dec || (r.y >= dec && r.y < dec + 10)) && (!yr || r.y === yr) && (!Q.lg || groupOf(r.m) === Q.lg) && (!Q.orb || !r.m.sub) && (!Q.ok || r.m.ok === Q.ok) && (!Q.to || r.tg.includes(Q.to)) && (!Q.fe || r.m.fe) && (!Q.lv || r.m.lv === Q.lv) && (!k || r.key.some((x) => x.includes(k))));
 }
 export function queryMissions(Q) {
   const rows = filter(Q), k = norm(Q.q), get = MS_SORTS[Q.sort] || MS_SORTS.date, sgn = Q.dir === 'asc' ? 1 : -1, C = Q.lang === 'tr' ? collTr : coll;
@@ -59,7 +62,7 @@ export function queryMissions(Q) {
   const pages = Math.max(1, Math.ceil(rows.length / MS_PAGE)), page = Math.min(Q.page, pages - 1);
   return { count: rows.length, total: MISSIONS.length, page, rows: rows.slice(page * MS_PAGE, (page + 1) * MS_PAGE).map((r) => pub(r.m)) };
 }
-// süzgeç seçenekleri (bütün küme üzerinden sayılar): tür, ülke (görevin ve fırlatanın), on yıl, yıl, fırlatan ülke grubu, sonuç, roket (en az 10 fırlatma)
+// süzgeç seçenekleri (bütün küme üzerinden sayılar): tür, hedef cisim, ülke (görevin ve fırlatanın), on yıl, yıl, fırlatan ülke grubu, sonuç, roket (en az 10 fırlatma)
 export function missionFacets() {
   const cnt = (f) => { const m = new Map(); for (const r of IDX) for (const v of new Set([].concat(f(r.m) || []))) m.set(v, (m.get(v) || 0) + 1); return m; };
   const desc = (m, min = 1) => [...m.entries()].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || coll.compare(String(a[0]), String(b[0])));
@@ -70,6 +73,7 @@ export function missionFacets() {
     years: [...cnt((m) => m.d.slice(0, 4)).entries()].sort((a, b) => b[0] - a[0]),
     lgs: LGS.map((x) => [x, MISSIONS.filter((m) => groupOf(m) === x).length]),
     outcomes: OUTCOMES.map((x) => [x, MISSIONS.filter((m) => m.ok === x).length]),
+    targets: TARGETS.map((x) => [x, IDX.filter((r) => r.tg.includes(x)).length]).filter(([, n]) => n),
     lvs: desc(cnt((m) => m.lv), 10),
   };
 }

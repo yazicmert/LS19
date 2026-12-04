@@ -9,8 +9,8 @@ import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
-const DEF = { q: '', kind: '', country: '', decade: '', year: '', lg: '', ok: '', lv: '', fe: false, orb: false, sort: 'date', dir: 'desc', page: '0' };
-const KEYS = ['q', 'kind', 'country', 'decade', 'year', 'lg', 'ok', 'lv', 'sort', 'dir', 'page'];
+const DEF = { q: '', kind: '', to: '', country: '', decade: '', year: '', lg: '', ok: '', lv: '', fe: false, orb: false, sort: 'date', dir: 'desc', page: '0' };
+const KEYS = ['q', 'kind', 'to', 'country', 'decade', 'year', 'lg', 'ok', 'lv', 'sort', 'dir', 'page'];
 export default function MissionBrowser({ lang, total }) {
   const L = t(lang), F = L.flt, G = L.gv, K = G.cols, [st, set, reset, dirty] = useListState(DEF);
   const [res, setRes] = useState(null), [facets, setFacets] = useState(null), [state, setState] = useState('loading'), [tick, setTick] = useState(0), ctl = useRef(null);
@@ -24,17 +24,18 @@ export default function MissionBrowser({ lang, total }) {
         .catch((e) => { if (e.name !== 'AbortError') setState('error'); });
     }, st.q.trim() ? 260 : 0);
     return () => clearTimeout(tm);
-  }, [st.q, st.kind, st.country, st.decade, st.year, st.lg, st.ok, st.lv, st.fe, st.orb, st.sort, st.dir, st.page, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st.q, st.kind, st.to, st.country, st.decade, st.year, st.lg, st.ok, st.lv, st.fe, st.orb, st.sort, st.dir, st.page, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = (k, v) => { set(k, v); if (k !== 'page') set('page', '0'); };
   const onSort = (k) => { change('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (k === 'date' || k === 'n' ? 'desc' : 'asc')); };
   const pages = res ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = res ? res.page : +st.page || 0, go = (p) => set('page', String(p));
   const sort = { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
-  const fo = facets || { kinds: [], countries: [], decades: [], years: [], lgs: [], outcomes: [], lvs: [] };
+  const fo = facets || { kinds: [], targets: [], countries: [], decades: [], years: [], lgs: [], outcomes: [], lvs: [] };
   return (
     <>
       <FilterBar label={F.title} shown={res ? res.count : 0} total={res ? res.total : total} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => F.shown(num(lang, n, 0), num(lang, tt, 0)) }}>
         <FText label={G.f.find} value={st.q} onChange={(v) => change('q', v)} placeholder={G.f.ph} />
         <FSelect label={G.f.kind} value={st.kind} onChange={(v) => change('kind', v)} all={F.all} options={fo.kinds.map(([k, n]) => [k, G.kinds[k], num(lang, n, 0)])} />
+        <FSelect label={G.f.to} value={st.to} onChange={(v) => change('to', v)} all={F.all} options={fo.targets.map(([k, n]) => [k, k === 'sb' ? L.sb.title : L.pl.names[k], num(lang, n, 0)])} />
         <FSelect label={G.f.country} value={st.country} onChange={(v) => change('country', v)} all={F.all} options={fo.countries.map(([k, n]) => [k, countryLabel(lang, k), num(lang, n, 0)])} />
         <FSelect label={G.f.decade} value={st.decade} onChange={(v) => change('decade', v)} all={F.all} options={fo.decades.map(([k, n]) => [k, `${k}s`.replace(/s$/, lang === 'tr' ? '’ler' : 's'), num(lang, n, 0)])} />
         <FSelect label={G.f.year} value={st.year} onChange={(v) => change('year', v)} all={F.all} options={fo.years.map(([k, n]) => [k, k, num(lang, n, 0)])} />

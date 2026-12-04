@@ -919,6 +919,8 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .flag.gv__k--moon, .flag.gv__k--planet { border-color: var(--cobalt); color: var(--cobalt); }
 a.flag { text-decoration: none; }
 .gv__links { flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.gv__links li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.gv__links .gv__role { margin-left: 0; }
 .as__bio p { margin: 0 0 12px; line-height: 1.55; }
 .as__bio .el__cap { margin-bottom: 12px; }
 .as__orig { margin: 0 0 14px; color: var(--ink-2); }
