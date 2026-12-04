@@ -14,6 +14,11 @@ export async function generateMetadata({ params }) {
 }
 export default async function Missions({ params }) {
   const { lang } = await params, L = t(lang), G = L.gv, S = missionStats();
+  const decades = [];
+  for (const m of [...FEATURED].sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0))) {
+    const dec = Math.floor(+m.d.slice(0, 4) / 10) * 10, last = decades[decades.length - 1];
+    if (last && last[0] === dec) last[1].push(m); else decades.push([dec, [m]]);
+  }
   return (
     <>
       <Masthead lang={lang} current="missions" altPath="/missions" />
@@ -31,17 +36,26 @@ export default async function Missions({ params }) {
         <section className="rec__sec" aria-labelledby="fe-h">
           <div className="sec__head"><h2 id="fe-h" className="sec__title">{G.feT}</h2></div>
           <p className="ca__lead">{G.feLead(num(lang, FEATURED.length, 0))}</p>
-          <ul className="plc gv__cards">
-            {FEATURED.map((m) => (
-              <li key={m.id} className="plc__item">
-                <Link href={`/${lang}/missions/${m.id}`} className="plc__a">
-                  <span className="mono gv__yr">{m.d.slice(0, 4)}</span>
-                  <span className="plc__name">{nameOf(m, lang)}</span>
-                  <span className="plc__cls"><span className={`flag flag--sm gv__k--${m.kind}`}>{G.kinds[m.kind]}</span></span>
-                </Link>
+          {/* zaman çizelgesi: on yıllara göre; her görev yıl + ad, türü işaret karesinden (lejant üstte). Eski kart ızgarası masaüstünde
+              ~2.700 px tutuyordu; burada adlar satır içinde akar */}
+          <p className="gtl__legend">{KINDS.filter((k) => FEATURED.some((m) => m.kind === k)).map((k) => <span key={k} className={`gtl__lk gtl__k--${k}`}><span className="gtl__m" aria-hidden="true" />{G.kinds[k]}</span>)}</p>
+          <ol className="gtl">
+            {decades.map(([dec, list]) => (
+              <li key={dec} className="gtl__dec">
+                <h3 className="gtl__d mono">{G.decade(dec)}</h3>
+                <ul className="gtl__list">
+                  {list.map((m) => (
+                    <li key={m.id} className={`gtl__it gtl__k--${m.kind}`}>
+                      <Link href={`/${lang}/missions/${m.id}`} className="gtl__a" title={G.kinds[m.kind]}>
+                        <span className="gtl__m" aria-hidden="true" /><span className="gtl__y mono">{m.d.slice(0, 4)}</span> <span className="gtl__n">{nameOf(m, lang)}</span>
+                        <span className="sr-only"> ({G.kinds[m.kind]})</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
-          </ul>
+          </ol>
         </section>
         {/* #list: istatistik grafiklerinin parça bağlantıları doğrudan listeye iner */}
         <div id="list" className="gv__list"><MissionBrowser lang={lang} total={S.total} /></div>

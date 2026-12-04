@@ -72,12 +72,31 @@ export default async function Planet({ params }) {
           </div>
         </div>
         {moonList(b).length ? <MoonSection lang={lang} b={b} /> : null}
-        {slug === 'earth' ? (
-          <section className="rec__sec" aria-labelledby="mo-h">
-            <div className="sec__head"><h2 id="mo-h" className="sec__title">{L.mo.secT}</h2></div>
-            <p className="ca__lead">{L.mo.lead(1, name)} <Link className="lnk" href={`/${lang}/planets/moon`}>{P.names.moon}</Link></p>
-          </section>
-        ) : null}
+        {slug === 'earth' ? (() => {
+          // Dünya: tek uydu ve "görev yok" için iki ayrı ince bölüm yerine tek kart dizisi (Ay, uydular, fırlatmalar, üsler)
+          const moon = bodyBySlug('moon'), E = P.earth;
+          const cards = [
+            ['planets/moon', P.names.moon, E.moonCls, `${num(lang, moon.phys.r, 0)} km · ${num(lang, moon.orbit.aKm, 0)} km${moon.missions.length ? ` · ${P.missionsN(moon.missions.length)}` : ''}`],
+            ['satellites', L.nav.satellites, E.sat, null], ['launches', L.nav.launches, E.launch, null], ['launches/sites', L.nav.sites, E.sites, null],
+          ];
+          return (
+            <section className="rec__sec" aria-labelledby="mo-h">
+              <div className="sec__head"><h2 id="mo-h" className="sec__title">{E.title}</h2></div>
+              <p className="ca__lead">{E.lead}</p>
+              <ul className="plc plc--earth">
+                {cards.map(([href, n, d, f]) => (
+                  <li key={href} className="plc__item">
+                    <Link href={`/${lang}/${href}`} className="plc__a">
+                      <span className="plc__name">{n}</span>
+                      <span className="plc__cls">{d}</span>
+                      {f ? <span className="plc__facts mono">{f}</span> : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })() : null}
         {sceneTracks(slug).length ? (
           <section className="rec__sec" aria-labelledby="tj-h">
             <div className="sec__head"><h2 id="tj-h" className="sec__title">{L.tj.title}</h2></div>
@@ -86,7 +105,7 @@ export default async function Planet({ params }) {
             <p className="note">{L.tj.src(date(lang, TJ_RETRIEVED))}</p>
           </section>
         ) : null}
-        <section className="rec__sec" aria-labelledby="ms-h">
+        {slug !== 'earth' ? <section className="rec__sec" aria-labelledby="ms-h">
           <div className="sec__head"><h2 id="ms-h" className="sec__title">{P.msT}</h2></div>
           {b.missions.length ? (
             <>
@@ -95,7 +114,7 @@ export default async function Planet({ params }) {
               <p className="note">{P.msNote}</p>
             </>
           ) : <p className="ca__lead">{P.msNone} {P.msNoneLinks.map(([k, label]) => <Link key={k} className="lnk" href={`/${lang}/${k}`}>{label}</Link>).reduce((a, x) => (a.length ? [...a, ' · ', x] : [x]), [])}</p>}
-        </section>
+        </section> : null}
         <p className="note">{P.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
       </main>
       <Footer lang={lang} />
