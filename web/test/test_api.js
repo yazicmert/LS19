@@ -140,4 +140,20 @@ try:
 except S.NoRecord:
     print('yok')`], { cwd: new URL('..', import.meta.url).pathname }).toString().trim().split('\n');
 check(pyOne[0] === '[{"NORAD_CAT_ID":5}]' && pyOne[1] === 'yok', 'sunucu.py tek uydu: kayıt / kayıt yok');
+// JPL istekleri: kimlikli ve iletişim adresli User-Agent, aynı anda tek istek; başka sunucular eski başlıkla, beklemeden
+{
+  const L = await import('../../api/_lib.js'), real = globalThis.fetch; let jplAct = 0, jplPeak = 0; const seen = [];
+  globalThis.fetch = async (url, o) => { const j = L.isJpl(url); if (j) jplPeak = Math.max(jplPeak, ++jplAct); seen.push([url, o.headers['User-Agent']]);
+    await new Promise((r) => setTimeout(r, 15)); if (j) jplAct--; return new Response('{"ok":1}'); };
+  try { await Promise.all([L.getJson('https://ssd-api.jpl.nasa.gov/sbdb.api?x'), L.getJson('https://ssd.jpl.nasa.gov/api/horizons.api?y'), L.getJson('https://ssd-api.jpl.nasa.gov/sentry.api'), L.getJson('https://celestrak.org/z')]); }
+  finally { globalThis.fetch = real; }
+  const ua = (h) => seen.filter(([u]) => u.includes(h)).map(([, a]) => a);
+  check(jplPeak === 1 && ua('jpl.nasa.gov').length === 3 && ua('jpl.nasa.gov').every((a) => a.includes('Muzaffer Mert <info@lookstar19.org>')) && !ua('celestrak')[0].includes('info@')
+    && seen.findIndex(([u]) => u.includes('celestrak')) < 2, 'JPL: kimlikli User-Agent (Muzaffer Mert, info@lookstar19.org), aynı anda tek istek; CelesTrak beklemez');
+  const py = execFileSync('python3', ['-c', "import sys; sys.path.insert(0,'.'); import sunucu as S; print(S.JPL_UA['User-Agent'])"], { cwd: new URL('..', import.meta.url).pathname }).toString();
+  const sb = fs.readFileSync(new URL('../../site/lib/sbdb-live.js', import.meta.url), 'utf8'), gz = fs.readFileSync(new URL('../../site/scripts/gezegenler.mjs', import.meta.url), 'utf8');
+  check(py.includes('Muzaffer Mert <info@lookstar19.org>') && /JPL_LOCK/.test(fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8')) && /info@lookstar19\.org/.test(sb) && /jplSerial\(async/.test(sb)
+    && /jplT\.push\(await get\(u, f\)\)/.test(gz) && !/Promise\.all\(\[q\(/.test(fs.readFileSync(new URL('../../api/asteroids.js', import.meta.url), 'utf8')),
+    'JPL kimliği ve sıra: sunucu.py (kilit), site canlı SBDB (sıra), gezegen derlemesi (sırayla), /api/asteroids (sırayla)');
+}
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

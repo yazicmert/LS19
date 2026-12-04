@@ -18,7 +18,7 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
 const D2R = Math.PI / 180;
 const hav = (la1, lo1, la2, lo2, R = P.R_M) => { const a = Math.sin((la2 - la1) * D2R / 2) ** 2 + Math.cos(la1 * D2R) * Math.cos(la2 * D2R) * Math.sin((lo2 - lo1) * D2R / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); };
 
-// LC-39B (KSC): Esri/OSM karo şeması z18 → x 71065, y 109658 civarı (OSM slippy map formülü)
+// LC-39B (KSC): Web Mercator (OSM) karo şeması z18 → x 71065, y 109658 civarı (OSM slippy map formülü)
 const LAT = 28.6272, LON = -80.6208;
 const [X, Y] = P.merc01(LAT, LON);
 const ox = Math.floor((LON + 180) / 360 * 2 ** 18), la = LAT * D2R, oy = Math.floor((1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * 2 ** 18);
@@ -188,21 +188,37 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
   const lim = P.limiter(3); let act = 0, peak = 0; const order = [];
   await Promise.all([...Array(10)].map((_, i) => lim(async () => { act++; peak = Math.max(peak, act); order.push(i); await sleep(5); act--; })));
   check('sınırlı kuyruk: aynı anda en çok 3 iş, giriş sırasıyla başlar', peak === 3 && order.join() === '0,1,2,3,4,5,6,7,8,9');
-  // load(): en kaba seviye önce (kaynak denetimi), sonra kalan seviyeler BİRLİKTE başlar; ilk kaynağın kaba seviyesi gelmezse ikinci kaynak
-  const run = async (firstOk) => {
+  // load(): her kaynakta en kaba seviye önce (kaynak denetimi), sonra kalan seviyeler BİRLİKTE başlar; kaynaklar (imageryPlan) birbirini beklemez
+  const run = async (site, failUsgs) => {
     const ev = [], applied = []; let t = 0;
-    const fake = { rects: P.LEVELS.map((z) => ({ z })), ctl: { signal: { aborted: false } }, loadDem: async () => {}, applyLevel: (prov, k) => applied.push(prov.name + k),
-      loadLevel: async (prov, r) => { const k = P.LEVELS.indexOf(r.z); ev.push(['s', prov.name, k, t]); await sleep(10); t++; ev.push(['e', prov.name, k, t]); return prov.name === 'esri' && !firstOk ? null : {}; } };
+    const fake = { site, rects: P.LEVELS.map((z) => ({ z })), ctl: { signal: { aborted: false } }, loadDem: async () => {}, applyLevel: (prov, k) => applied.push(prov.name + ':' + P.LEVELS[k]),
+      loadLevel: async (prov, r) => { const k = P.LEVELS.indexOf(r.z); ev.push(['s', prov.name, k, t]); await sleep(10); t++; ev.push(['e', prov.name, k, t]); return prov.name === 'usgs' && failUsgs ? null : {}; } };
     await P.PadGround.prototype.load.call(fake);
     return { ev, applied };
   };
-  const a = await run(true), starts = a.ev.filter((e) => e[0] === 's'), coarse = P.LEVELS.length - 1;
+  const a = await run({ lat: 45.92, lon: 63.34 }), starts = a.ev.filter((e) => e[0] === 's'), coarse = P.LEVELS.length - 1;     // Baykonur: ABD dışı
   const restStart = starts.slice(1), firstEnd = a.ev.findIndex((e) => e[0] === 'e');
-  check(`seviyeler: önce en kaba (z${P.LEVELS[coarse]}) tek başına, sonra kalan ${restStart.length} seviye birlikte başlar (hiçbiri bir öncekini beklemez); hepsi zemine eklenir`,
-    starts[0][2] === coarse && firstEnd === 1 && restStart.every((e) => a.ev.indexOf(e) < a.ev.findIndex((x, i) => i > 1 && x[0] === 'e')) && a.applied.length === P.LEVELS.filter((z) => z <= 19).length && a.applied[0] === 'esri' + coarse);
-  const b = await run(false);
-  check('ilk kaynağın en kaba seviyesi gelmezse öbür seviyeleri denenmez, ikinci kaynağa (EOX) geçilir; onun sınırındaki seviyeler (z ≤ 15) eklenir',
-    b.ev.filter((e) => e[0] === 's' && e[1] === 'esri').length === 1 && b.applied.every((x) => x.startsWith('eox')) && b.applied.length === P.LEVELS.filter((z) => z <= 15).length);
+  check(`ABD dışı: yalnız EOX; önce en kaba (z${P.LEVELS[coarse]}) tek başına, sonra kalan ${restStart.length} seviye birlikte başlar; z ≤ 15 seviyelerin hepsi eklenir`,
+    starts[0][2] === coarse && firstEnd === 1 && restStart.every((e) => a.ev.indexOf(e) < a.ev.findIndex((x, i) => i > 1 && x[0] === 'e'))
+    && a.applied.every((x) => x.startsWith('eox:')) && a.applied.length === P.LEVELS.filter((z) => z <= 15).length && a.applied[0] === 'eox:' + P.LEVELS[coarse]);
+  const b = await run({ lat: 28.627, lon: -80.621 });                                                                                  // LC-39B
+  const us = (x) => x.split(':')[0], zs = (n) => b.applied.filter((x) => us(x) === n).map((x) => +x.split(':')[1]).sort((p, q) => p - q);
+  check('ABD rampası: kaba seviyeler (z ≤ 13) EOX, yakın plan (z14, z16) USGS; iki kaynak birlikte iner, aynı seviyeye iki kaynak yazmaz',
+    zs('eox').join() === P.LEVELS.filter((z) => z <= 13).sort((p, q) => p - q).join() && zs('usgs').join() === '14,16'
+    && b.ev.findIndex((e) => e[0] === 's' && e[1] === 'usgs') < b.ev.findIndex((e) => e[0] === 'e'));
+  const c = await run({ lat: 28.627, lon: -80.621 }, true);
+  check('USGS en kaba seviyesi (z14) gelmezse öbür USGS seviyesi denenmez; EOX seviyeleri yine eklenir',
+    c.ev.filter((e) => e[0] === 's' && e[1] === 'usgs').length === 1 && c.applied.every((x) => x.startsWith('eox:')) && c.applied.length === P.LEVELS.filter((z) => z <= 13).length);
+  check('ABD kapsamı: KSC, Vandenberg, Kodiak, Wallops içinde; Baykonur, Kourou, Tanegashima, Mahia dışında',
+    P.inUsgs(28.6, -80.6) && P.inUsgs(34.7, -120.6) && P.inUsgs(57.4, -152.3) && P.inUsgs(37.8, -75.5)
+    && !P.inUsgs(45.9, 63.3) && !P.inUsgs(5.2, -52.8) && !P.inUsgs(30.4, 131.0) && !P.inUsgs(-39.3, 177.9));
+  const px = new Uint8ClampedArray([0, 0, 0, 255, 10, 8, 5, 255, 60, 80, 40, 255, 200, 200, 200, 255]);
+  const okPx = P.blackToAlpha(px);
+  check('USGS verisiz (siyah) pikselleri saydam olur, verili pikseller kalır; tümü siyah karo sayılmaz',
+    okPx && px[3] === 0 && px[7] === 0 && px[11] === 255 && px[15] === 255 && !P.blackToAlpha(new Uint8ClampedArray(4 * 100)));
+  check('görüntü kaynakları açık lisanslı: Esri yok; EOX 2016 katmanı (CC BY 4.0), USGS kamu malı; atıflar ekranda',
+    !/arcgisonline|esri/i.test(JSON.stringify(P.CREDITS) + P.EOX.url(1, 0, 0) + P.USGS.url(1, 0, 0)) && /s2cloudless_3857/.test(P.EOX.url(1, 0, 0)) && /CC BY 4\.0/.test(P.CREDITS.eox)
+    && /nationalmap\.gov\/arcgis\/rest\/services\/USGSImageryOnly/.test(P.USGS.url(16, 1, 2)) && /kamu malı/.test(P.CREDITS.usgs));
 }
 {
   const src = fs.readFileSync(new URL('../js/padground.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/padtilework.js', import.meta.url), 'utf8');

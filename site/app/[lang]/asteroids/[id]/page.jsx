@@ -3,12 +3,13 @@ import { pageMeta } from '@/lib/seo';
 import { notFound } from 'next/navigation';
 import AsteroidRecord from '@/components/AsteroidRecord';
 import MISSIONS from '@/data/missions.json';
-import { LANGS } from '@/lib/config';
 import { t, num, clsName } from '@/lib/i18n';
 import { OBJECTS, RETRIEVED, CAD, byId } from '@/lib/asteroids';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => OBJECTS.map((o) => ({ lang, id: o.id }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, o = byId(id); if (!o) return {};
   const A = t(lang).ast;

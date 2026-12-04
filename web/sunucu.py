@@ -26,6 +26,9 @@ PORT = int(os.environ.get('LS19_PORT', os.environ.get('ROCSIM_PORT', '8765')))
 HOST = os.environ.get('LS19_HOST', '127.0.0.1')
 # CelesTrak toplu grupları (ör. active) tanıtıcı ve iletişim adresli bir User-Agent ister; adres olmadan 403 verebiliyor
 UA = {'User-Agent': 'LS19/1.1 (Look Star 19 egitim simulasyonu; +https://github.com/yazicmert/LS19)'}
+# JPL SSD API'leri istek yapanın kimliğini ve iletişim adresini ister, eşzamanlı istekleri reddedebilir: kimlikli başlık, aynı anda tek istek
+JPL_UA = {'User-Agent': 'LS19/1.1 (Look Star 19 egitim simulasyonu; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)'}
+JPL_LOCK = threading.Lock()
 GROUPS = {'active', 'stations', 'starlink', 'gps-ops', 'glo-ops', 'galileo', 'beidou', 'geo', 'weather', 'science', 'oneweb', 'last-30-days'}
 # Ay uyduları katmanının istediği araçlar (web/js/satlayer.js MOON_SATS; api/horizons.js ile aynı): vekil yalnız bunları sorar
 HZ_TARGETS = {'-85', '-155', '-152', 'THEMIS-B', 'THEMIS-C', '-1176'}
@@ -65,7 +68,11 @@ SB_FIELDS = 'pdes,name,class,pha,H,diameter,albedo,epoch,a,e,i,om,w,ma,moid,rot_
 
 
 def http_get(url, timeout=90):
-    req = urllib.request.Request(url, headers=UA)
+    jpl = urllib.parse.urlsplit(url).hostname.endswith('.jpl.nasa.gov')
+    req = urllib.request.Request(url, headers=JPL_UA if jpl else UA)
+    if jpl:
+        with JPL_LOCK, urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read()
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 

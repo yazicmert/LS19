@@ -9,15 +9,16 @@ import SiteGlobe from '@/components/SiteGlobe';
 import ElementBlock from '@/components/ElementBlock';
 import { YearBars, InclBars } from '@/components/SiteCharts';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, num, date, tblName } from '@/lib/i18n';
 import { SITES, SITES_RETRIEVED, SITES_UPDATED, siteBySlug, countryName, globeSites, fmtLat, fmtLon, rocketHref } from '@/lib/sites';
 import { siteSummary, inclHistogram, inclFromAz, siteFeatures } from '@/lib/launchsite';
 import { withViz } from '@/components/viz';
 import { siteViz } from '@/components/vizRows';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => SITES.map((s) => ({ lang, slug: s.slug }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, s = siteBySlug(slug); if (!s) return {};
   const L = t(lang).ls;

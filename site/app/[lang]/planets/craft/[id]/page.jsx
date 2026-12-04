@@ -14,14 +14,15 @@ import VarTip from '@/components/VarTip';
 import { withViz } from '@/components/viz';
 import { craftViz, flybyViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, num, date, tblName } from '@/lib/i18n';
 import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf } from '@/lib/craft';
 import CountryLinks from '@/components/CountryLinks';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => CRAFT.map((c) => ({ lang, id: c.id }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) return {};
   const L = t(lang), places = [...new Set(c.at.map((a) => placeName(L, atKey(a))))].join(', ');

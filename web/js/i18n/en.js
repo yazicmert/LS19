@@ -689,7 +689,7 @@ const dict = {
   "Google 3B karolar: rampa çevresi gerçek 3B binalar ve araziyle (kendi API anahtarınızla)": "Google 3D tiles: real 3D buildings and terrain around the pad (with your own API key)",
   "3B şehir": "3D city",
   "Google 3B karolar (isteğe bağlı)": "Google 3D tiles (optional)",
-  "Kalkışta rampa çevresi (12 km) Google Photorealistic 3D Tiles ile gerçek 3B binalar, rampa yapıları ve araziyle çizilir; dışında Esri görüntüsü sürer.": "During launch, the area around the pad (12 km) is drawn with Google Photorealistic 3D Tiles: real 3D buildings, pad structures and terrain; beyond it the Esri imagery continues.",
+  "Kalkışta rampa çevresi (12 km) Google Photorealistic 3D Tiles ile gerçek 3B binalar, rampa yapıları ve araziyle çizilir; dışında açık lisanslı uydu görüntüsü sürer.": "During launch, the area around the pad (12 km) is drawn with Google Photorealistic 3D Tiles: real 3D buildings, pad structures and terrain; beyond it the open-licensed satellite imagery continues.",
   "Kendi Google Maps Platform API anahtarınız gerekir (Map Tiles API açık). Google kullanımı ücretlendirir. Anahtar yalnız bu tarayıcıda saklanır ve istekler doğrudan Google'a gider; anahtarı Google Cloud Console'da bu sitenin adresiyle (HTTP yönlendiren) kısıtlayın.": "You need your own Google Maps Platform API key (with the Map Tiles API enabled). Google bills the usage. The key is stored only in this browser and requests go directly to Google; restrict the key to this site's address (HTTP referrer) in the Google Cloud Console.",
   "API anahtarı": "API key",
   "Kalkışta kullan": "Use during launch",
@@ -2015,8 +2015,8 @@ const dict = {
   "Kennedy Uzay Merkezi LC-39B": "Kennedy Space Center LC-39B",
   "Guyana Uzay Merkezi": "Guiana Space Centre",
   // ---------------------------------------------------------------- js/padground.js
-  "Görüntü: Esri World Imagery — Esri, Maxar, Earthstar Geographics ve GIS kullanıcı topluluğu": "Imagery: Esri World Imagery — Esri, Maxar, Earthstar Geographics and the GIS User Community",
-  "Görüntü: Sentinel-2 cloudless 2016 — s2maps.eu, EOX IT Services GmbH (değiştirilmiş Copernicus Sentinel verisi) · CC BY-SA 4.0": "Imagery: Sentinel-2 cloudless 2016 — s2maps.eu, EOX IT Services GmbH (contains modified Copernicus Sentinel data) · CC BY-SA 4.0",
+  "Yakın plan: USGS The National Map, USDA NAIP ortofoto (kamu malı)": "Close-up: USGS The National Map, USDA NAIP orthoimagery (public domain)",
+  "Görüntü: Sentinel-2 cloudless 2016 — s2maps.eu, EOX IT Services GmbH (değiştirilmiş Copernicus Sentinel verisi 2016; CC BY 4.0)": "Imagery: Sentinel-2 cloudless 2016 — s2maps.eu, EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016; CC BY 4.0)",
   "Yükselti: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 ve diğerleri)": "Elevation: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 and others)",
   // ---------------------------------------------------------------- js/passes.js
   "görünür": "visible",

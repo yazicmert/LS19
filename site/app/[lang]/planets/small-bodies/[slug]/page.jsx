@@ -9,15 +9,16 @@ import ModelViewer from '@/components/ModelViewer';
 import MissionTable from '@/components/MissionTable';
 import TrajectoryScene from '@/components/TrajectoryScene';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, num, sig, date } from '@/lib/i18n';
 import { PL_RETRIEVED, PL_GCAT } from '@/lib/planets';
 import { SMALL, smallBySlug, smallModel, smallName, smallMass } from '@/lib/smallbodies';
 import { desToSlug } from '@/lib/sbdb-live';
 import { sceneTracks, sceneBody, TJ_RETRIEVED } from '@/lib/trajectories';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => SMALL.map((s) => ({ lang, slug: s.slug }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, s = smallBySlug(slug); if (!s) return {};
   const B = t(lang).sb;

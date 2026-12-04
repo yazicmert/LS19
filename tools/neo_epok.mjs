@@ -25,7 +25,7 @@ async function veri() {
   const g = arg('--girdi');
   if (g) return JSON.parse(fs.readFileSync(g, 'utf8'));
   const q = new URLSearchParams({ fields: FIELDS, 'sb-group': 'neo', 'sb-kind': 'a', 'full-prec': '1' });
-  const r = await fetch('https://ssd-api.jpl.nasa.gov/sbdb_query.api?' + q, { signal: AbortSignal.timeout(120000) });
+  const r = await fetch('https://ssd-api.jpl.nasa.gov/sbdb_query.api?' + q, { headers: { 'User-Agent': 'LS19/1.1 (https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' }, signal: AbortSignal.timeout(120000) });
   if (!r.ok) throw new Error('SBDB HTTP ' + r.status);
   return r.json();
 }

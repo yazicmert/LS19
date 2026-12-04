@@ -15,11 +15,13 @@ import { parseTsv, gcatDate } from '../lib/sat.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'site/data/planets.json');
 const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), YEREL = arg('--yerel'), RAPOR = arg('--rapor');
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
+const JPL_UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };   // JPL: kimlik ve iletişim
+const isJpl = (url) => /^https:\/\/[^/]*\.jpl\.nasa\.gov\//.test(url);
 const JPL = 'https://ssd.jpl.nasa.gov', GCAT = 'https://planet4589.org/space/gcat/tsv';
 async function get(url, local) {
   if (YEREL) return fs.readFileSync(path.join(YEREL, local), 'utf8');
   for (let k = 1; ; k++) {
-    try { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(120_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.text(); }
+    try { const r = await fetch(url, { headers: isJpl(url) ? JPL_UA : UA, signal: AbortSignal.timeout(120_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.text(); }
     catch (e) { if (k >= 3) throw new Error(`${url}: ${e.message}`); await new Promise((res) => setTimeout(res, 3000 * k)); }
   }
 }
@@ -34,11 +36,13 @@ const BODIES = [
   { key: 'Saturn', slug: 'saturn', hz: 699, world: 'Saturn' }, { key: 'Uranus', slug: 'uranus', hz: 799, world: 'Uranus' },
   { key: 'Neptune', slug: 'neptune', hz: 899, world: 'Neptune' }, { key: 'Pluto', slug: 'pluto', hz: 999, world: 'Pluto' },
 ];
-const [physH, approxH, discH, sphysH, selemH, plutoJ, lprT, landT, orgT, ...hz] = await Promise.all([
-  get(`${JPL}/planets/phys_par.html`, 'phys.html'), get(`${JPL}/planets/approx_pos.html`, 'approx.html'), get(`${JPL}/sats/discovery.html`, 'disc.html'), get(`${JPL}/sats/phys_par/`, 'sphys.html'), get(`${JPL}/sats/elem/`, 'selem.html'),
-  get('https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=134340&full-prec=1', 'pluto.json'), get(`${GCAT}/cat/lprcat.tsv`, 'lprcat.tsv'), get(`${GCAT}/cat/landercat.tsv`, 'landercat.tsv'), get(`${GCAT}/tables/orgs.tsv`, 'orgs.tsv'),
-  ...BODIES.map((b) => get(`${JPL}/api/horizons.api?format=text&COMMAND=%27${b.hz}%27&MAKE_EPHEM=NO&OBJ_DATA=YES`, `h${b.hz}.txt`)),
-]);
+// GCAT birlikte, JPL sırayla (aynı anda tek istek)
+const gcatP = Promise.all([get(`${GCAT}/cat/lprcat.tsv`, 'lprcat.tsv'), get(`${GCAT}/cat/landercat.tsv`, 'landercat.tsv'), get(`${GCAT}/tables/orgs.tsv`, 'orgs.tsv')]);
+const jplT = [];
+for (const [u, f] of [[`${JPL}/planets/phys_par.html`, 'phys.html'], [`${JPL}/planets/approx_pos.html`, 'approx.html'], [`${JPL}/sats/discovery.html`, 'disc.html'], [`${JPL}/sats/phys_par/`, 'sphys.html'],
+  [`${JPL}/sats/elem/`, 'selem.html'], ['https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=134340&full-prec=1', 'pluto.json'],
+  ...BODIES.map((b) => [`${JPL}/api/horizons.api?format=text&COMMAND=%27${b.hz}%27&MAKE_EPHEM=NO&OBJ_DATA=YES`, `h${b.hz}.txt`])]) jplT.push(await get(u, f));
+const [physH, approxH, discH, sphysH, selemH, plutoJ, ...hz] = jplT, [lprT, landT, orgT] = await gcatP;
 const HZ = Object.fromEntries(BODIES.map((b, k) => [b.key, hz[k]]));
 
 // 1) fiziksel tablo: adın ardından 10 değer (± belirsizlikler atlanır): ekv. yarıçap, ort. yarıçap, kütle, yoğunluk, dönme (g; eksi = ters),
@@ -216,7 +220,7 @@ const SMALL = [
 async function sbdb(sstr) {
   if (YEREL && fs.existsSync(path.join(YEREL, `sbdb_${sstr}.json`))) return JSON.parse(fs.readFileSync(path.join(YEREL, `sbdb_${sstr}.json`), 'utf8'));
   for (let k = 1; ; k++) {
-    try { const r = await fetch(`https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=${encodeURIComponent(sstr)}&phys-par=1`, { headers: UA, signal: AbortSignal.timeout(60_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json(); }
+    try { const r = await fetch(`https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=${encodeURIComponent(sstr)}&phys-par=1`, { headers: JPL_UA, signal: AbortSignal.timeout(60_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json(); }
     catch (e) { if (k >= 3) throw e; await new Promise((res) => setTimeout(res, 3000 * k)); }
   }
 }

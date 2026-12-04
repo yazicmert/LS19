@@ -7,14 +7,15 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, num, date, tblName } from '@/lib/i18n';
 import { MS_RETRIEVED, MS_GCAT, nameOf } from '@/lib/gorevler';
 import { PROGRAMS, programBySlug } from '@/lib/programs';
 import { programMissions, programStats } from '@/lib/programStats';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => PROGRAMS.map((p) => ({ lang, slug: p.slug }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, p = programBySlug(slug); if (!p) return {};
   const lk = lang === 'tr' ? 'tr' : 'en';

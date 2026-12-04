@@ -7,14 +7,15 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, num, date, tblName } from '@/lib/i18n';
 import { fmtDur } from '@/lib/duration';
 import { trOf } from '@/lib/ceviri';
 import { ASTRONAUTS, AS_RETRIEVED, astronautBySlug, flightsOf, STATUS_GROUP } from '@/lib/insanli';
 
-export const dynamicParams = false;
-export function generateStaticParams() { return LANGS.flatMap((lang) => ASTRONAUTS.map((a) => ({ lang, slug: a.slug }))); }
+// Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
+// başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const dynamicParams = true;
+export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, a = astronautBySlug(slug); if (!a) return {};
   const A = t(lang).as;
