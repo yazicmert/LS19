@@ -441,6 +441,8 @@ document.querySelectorAll('[data-workspace]').forEach((b) => b.addEventListener(
     lb.title = isEn ? 'Türkçe arayüz' : 'English interface'; lb.setAttribute('aria-label', lb.title);
     lb.addEventListener('click', () => setLang(isEn ? 'tr' : 'en'));
   }
+  // marka: lookstar19 sitesine dönüş (siteden "LS19'u aç" ile gelene geri yolu); seçili dilin sayfasına
+  const br = $('#modebar .brand'); if (br) br.href = `https://lookstar19.org/${isEn ? 'en' : 'tr'}`;
 }
 function loadMoonSats(t) {
   if (!S.sats) return;

@@ -961,6 +961,14 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
 }
 
 {
+  // geri bildirim: LS19'dan siteye dönüş (marka bağlantısı, seçili dilin sayfasına)
+  const ix = rd('../index.html'), ap = rd('../js/app.js'), dict = rd('../js/i18n/en.js');
+  check('LS19: üst çubuktaki marka lookstar19 sitesine döner (seçili dilin sayfası; iki dilde etiket)',
+    /<a class="brand" href="https:\/\/lookstar19\.org\/"[^>]*aria-label="LS19: lookstar19’a dön"/.test(ix) && /br\.href = `https:\/\/lookstar19\.org\/\$\{isEn \? 'en' : 'tr'\}`/.test(ap)
+      && /"LS19: lookstar19’a dön": "LS19: back to lookstar19"/.test(dict) && /"lookstar19’a dön": "Back to lookstar19"/.test(dict));
+}
+
+{
   // geri bildirim: /planets'te gezegenlerin bugünkü konumları (JPL yaklaşık Kepler elemanları, Tablo 1)
   const OR = await import('../../site/lib/orbits.js'), PB = JSON.parse(rd('../../site/data/planets.json')).bodies, eb = PB.find((b) => b.slug === 'earth');
   const lonAt = (b, iso) => OR.longitude(OR.position(b.orbit.el, b.orbit.rt, Date.parse(iso)));
