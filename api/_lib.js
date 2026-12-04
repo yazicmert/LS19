@@ -38,6 +38,11 @@ export function ommColumns(arr) {
 export const CHECK_S = 600;
 // CelesTrak toplu grupları (ör. active) tanıtıcı ve iletişim adresli bir User-Agent ister; adres olmadan 403 verebiliyor
 export const UA = { 'User-Agent': 'LS19/1.1 (Look Star 19 egitim simulasyonu; +https://github.com/yazicmert/LS19)' };
+// JPL SSD API'leri (ssd-api / ssd.jpl.nasa.gov) istek yapanın kimliğini ve iletişim adresini ister, eşzamanlı istekleri reddedebilir:
+// kimlikli başlık ve aynı anda tek istek (bu süreç içinde sıra)
+export const JPL_UA = { 'User-Agent': 'LS19/1.1 (Look Star 19 egitim simulasyonu; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };
+export const isJpl = (url) => /^https:\/\/[^/]*\.jpl\.nasa\.gov\//.test(url);
+const jplSerial = (() => { let tail = Promise.resolve(); return (fn) => { const p = tail.then(fn, fn); tail = p.catch(() => {}); return p; }; })();
 
 export function send(body, { status = 200, sMaxAge = 0, swr = 0, headers = {} } = {}) {
   const buf = Buffer.from(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body));
@@ -47,11 +52,12 @@ export function send(body, { status = 200, sMaxAge = 0, swr = 0, headers = {} } 
 }
 export const fail = (msg, status = 503) => send({ hata: msg }, { status, sMaxAge: 60, swr: 0 });
 
-export async function getText(url, { tries = 3, timeoutMs = 50000 } = {}) {
+export async function getText(url, o = {}) { return isJpl(url) ? jplSerial(() => fetchText(url, o)) : fetchText(url, o); }
+async function fetchText(url, { tries = 3, timeoutMs = 50000 } = {}) {
   let last;
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeoutMs) });
+      const r = await fetch(url, { headers: isJpl(url) ? JPL_UA : UA, signal: AbortSignal.timeout(timeoutMs) });
       if ([429, 502, 503, 504].includes(r.status) && i < tries - 1) { await new Promise((z) => setTimeout(z, 2000 + 3000 * i)); continue; }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.text();

@@ -3,12 +3,14 @@
 import { mapSbdb, mapCad, mapSentry, CAD_MAX_AU, CAD_RANGE } from './jpl.js';
 
 const API = 'https://ssd-api.jpl.nasa.gov', DAY = 86400;
-const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
-async function getJson(url, { revalidate = DAY, timeout = 15_000 } = {}) {
+// JPL istek yapanın kimliğini ve iletişim adresini ister, eşzamanlı istekleri reddedebilir: kimlikli başlık, bu süreçte aynı anda tek istek
+const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };
+const jplSerial = (() => { let tail = Promise.resolve(); return (fn) => { const p = tail.then(fn, fn); tail = p.catch(() => {}); return p; }; })();
+const getJson = (url, { revalidate = DAY, timeout = 15_000 } = {}) => jplSerial(async () => {
   const r = await fetch(url, { headers: UA, next: { revalidate }, signal: AbortSignal.timeout(timeout) });
   if (r.status >= 500) throw new Error(`JPL ${r.status}`);
   return r.json();
-}
+});
 // adres: birincil gösterim, boşluk yerine alt çizgi ("2004_MN4", "99942", "3524_P-L")
 export const desToSlug = (des) => String(des).trim().replace(/ /g, '_');
 export const slugToDes = (slug) => decodeURIComponent(String(slug)).replace(/_/g, ' ').trim();

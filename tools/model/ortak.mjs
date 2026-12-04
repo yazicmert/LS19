@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const ARA = path.join(ROOT, '.model-ara');                 // indirilen kaynaklar ve ara dosyalar (git dışı)
 export const UA = { 'User-Agent': 'LS19-model-otomasyonu (+https://github.com/yazicmert/LS19)' };
+const JPL_UA = { 'User-Agent': 'LS19-model-otomasyonu (https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };      // JPL: kimlik ve iletişim
 fs.mkdirSync(ARA, { recursive: true });
 
 export const arg = (ad, varsayilan = null) => { const i = process.argv.indexOf(ad); return i < 0 ? varsayilan : (process.argv[i + 1] ?? true); };
@@ -14,7 +15,7 @@ export const var_ = (ad) => process.argv.includes(ad);
 export async function getText(u, { timeoutMs = 120000, deneme = 3 } = {}) {    // ağ kesilirse artan beklemeyle yeniden dener
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(timeoutMs) });
+      const r = await fetch(u, { headers: /^https:\/\/[^/]*\.jpl\.nasa\.gov\//.test(u) ? JPL_UA : UA, signal: AbortSignal.timeout(timeoutMs) });
       if (!r.ok) throw new Error(`${u}: ${r.status}`);
       return await r.text();
     } catch (e) {

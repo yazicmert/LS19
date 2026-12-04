@@ -7,8 +7,8 @@ export async function GET(req) {
   const q = (p) => getJson(SBQ + new URLSearchParams({ fields: SB_FIELDS, 'sb-kind': 'a', 'full-prec': '1', ...p }), { timeoutMs: 55000 });
   try {
     const parts = set === 'neo' ? [await q({ 'sb-group': 'neo' })]
-      : await Promise.all([q({ 'sb-class': 'IMB,MBA,OMB,MCA', 'sb-cdata': JSON.stringify({ AND: ['H|LT|13.5'] }) }),
-        q({ 'sb-class': 'TJN', 'sb-cdata': JSON.stringify({ AND: ['H|LT|13'] }) })]);
+      : [await q({ 'sb-class': 'IMB,MBA,OMB,MCA', 'sb-cdata': JSON.stringify({ AND: ['H|LT|13.5'] }) }),                 // JPL: sırayla
+        await q({ 'sb-class': 'TJN', 'sb-cdata': JSON.stringify({ AND: ['H|LT|13'] }) })];
     const cols = compactSbdb(parts);
     if (cols.a.length < 100) throw new Error('SBDB yanıtı eksik');
     const body = { set, aciklama: set === 'neo' ? "Dünya'ya yakın asteroitler (tümü)" : 'Ana kuşak (H<13,5) + Jüpiter Truvalıları (H<13)',

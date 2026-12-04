@@ -13,7 +13,7 @@ import { mapSbdb, mapCad, mapSentry, checkObject, compare, CAD_MAX_AU, CAD_RANGE
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const KAT = path.join(ROOT, 'web/models/ast/katalog.json'), OUT = path.join(ROOT, 'site/data/asteroids.json');
-const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
+const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };   // JPL: kimlik ve iletişim
 const RAPOR = process.argv.includes('--rapor') ? process.argv[process.argv.indexOf('--rapor') + 1] : null;
 const API = 'https://ssd-api.jpl.nasa.gov';
 
