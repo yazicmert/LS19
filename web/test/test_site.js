@@ -656,7 +656,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const gvPage = rd('../../site/app/[lang]/missions/[id]/page.jsx'), gvLib = rd('../../site/lib/gorevler.js');
   check('görev sayfaları: dizin (API ile sayfalı süzme: tür, ülke, on yıl, sonuç, roket) ve kayıt; menü, arama, site haritası, haftalık iş akışı; uydu, üs, roket ve araç sayfalarından bağlı; iki dilde',
     fs.existsSync(new URL('../../site/app/[lang]/missions/page.jsx', import.meta.url)) && /MissionBrowser/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /ElementBlock/.test(gvPage)
-    && /parseMsQuery/.test(rd('../../site/app/api/missions/route.js')) && ['kind', 'country', 'decade', 'ok', 'lv'].every((k) => gvLib.includes(`${k}:`)) && /\['missions', `\/\$\{lang\}\/missions`\]/.test(rd('../../site/components/Masthead.jsx'))
+    && /parseMsQuery/.test(rd('../../site/app/api/missions/route.js')) && ['kind', 'country', 'decade', 'ok', 'lv'].every((k) => gvLib.includes(`${k}:`)) && /\['asteroids', 'planets', 'missions', 'satellites', 'rockets', 'launches'\]\.map/.test(rd('../../site/components/Masthead.jsx'))
     && /api\/missions\?find/.test(rd('../../site/components/SiteSearch.jsx')) && /MISSIONS/.test(rd('../../site/app/sitemap.js')) && /gorevler\.mjs/.test(rd('../../.github/workflows/site-veri.yml'))
     && /missionHref/.test(rd('../../site/components/satRows.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'))
     && ['title', 'lead', 'kinds', 'ok', 'orb', 'f', 'cols', 'rows', 'payT', 'src'].every((k) => en.gv[k] && tr.gv[k]) && !!en.nav.missions && !!tr.nav.missions && !!en.cc.linkT.ms && !!tr.cc.linkT.ms
@@ -689,7 +689,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
     && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f))
-    && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
+    && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['asteroids', 'planets', 'missions'/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
     && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
 }
 // 5m) fiziksel değişken şemaları (vizBody.jsx, vizRows.jsx): gezegen, uydu, uzay aracı, roket, üs ve fırlatma satırlarında açıklama
@@ -930,6 +930,18 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check('görev listesinde sonuç sütunu (Başarılı/Başarısız/Kısmi); görev ve uydu tablolarında sabit sütun genişlikleri (sıralama değişince başlık kaymaz)',
     /\{K\.ok\}<\/th>/.test(mb) && /gv__ok--\$\{r\.ok\}/.test(mb) && /tbl--fixed gv__tbl/.test(mb) && /<colgroup>/.test(mb) && /tbl--fixed sc__tbl/.test(sc) && /<colgroup>/.test(sc)
       && (mb.match(/<col[ />]/g) || []).length === 8 && (sc.match(/<col[ />]/g) || []).length === 11 && /\.tbl--fixed \{ table-layout: fixed; \}/.test(css));
+}
+
+{
+  // geri bildirim: geri sayım kartı taşmaz, üst menüde alt bölümler
+  const css = rd('../../site/app/globals.css'), cd = rd('../../site/components/Countdown.jsx'), mn = rd('../../site/components/MastNav.jsx'), mh = rd('../../site/components/Masthead.jsx');
+  check('geri sayım kartın genişliğine göre küçülür (kapsayıcı birimi; gün eklenince ayrı oran): kartı taşmaz',
+    /\.nl \{ container-type: inline-size; \}/.test(css) && /\.nl \.cd \{ font-size: clamp\([^)]*cqi/.test(css) && /\.nl \.cd--d \{ font-size: clamp\([^)]*cqi/.test(css) && /cd cd--d/.test(cd));
+  const subs = ['/planets/small-bodies', '/planets/craft', '/astronauts', '/missions/stats', '/missions/today', '/missions/programs', '/satellites/stats', '/launches/sites'];
+  check('üst menü: alt bölümler açılır listede (düğme aria-expanded/aria-controls, Esc, dışarı dokunma, Tab sırası); liste kaydırılan/maskelenen satırın dışında; iki dilde',
+    subs.every((x) => mh.includes(`'${x}'`)) && /aria-expanded=\{open === it\.k\}/.test(mn) && /aria-controls=\{`mast-sub-\$\{it\.k\}`\}/.test(mn) && /'Escape'/.test(mn) && /pointerdown/.test(mn) && /e\.key !== 'Tab'/.test(mn)
+      && /\.mast__nav > ul \{/.test(css) && !/\.mast__nav ul \{/.test(css) && /\.mast__sub\[hidden\] \{ display: none; \}/.test(css)
+      && [en, tr].every((L) => ['menu', 'smallBodies', 'craft', 'astronauts', 'stats', 'today', 'programs', 'allSats', 'models', 'satStats', 'sites'].every((k) => L.navSub[k])) && /: alt bölümler/.test(tr.navSub.menu('X')));
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }

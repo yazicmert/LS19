@@ -13,6 +13,13 @@ export function ArrowRight({ size = 14 }) {
     </svg>
   );
 }
+export function ChevronDown({ size = 12 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" focusable="false" className="ic">
+      <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+    </svg>
+  );
+}
 // Play metnin önünde durur (ic--lead); oklar metnin ardında
 export function Play({ size = 14 }) {
   return (

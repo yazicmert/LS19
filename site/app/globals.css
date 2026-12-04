@@ -100,12 +100,29 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .mast--compact .mast__issue { display: none; }
 .mast__date { color: var(--on-cobalt-2); }
 .mast__nav { flex: 1 1 auto; min-width: 0; }
-.mast__nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 4px 20px; }
-/* geniş iç sayfa: arama alanı kalan yere göre (menü tek satırda kalsın) */
-@media (min-width: 1361px) { .mast--compact .ss input { width: 196px; } }
-.mast__nav a { color: var(--on-cobalt); text-decoration: none; font-weight: 600; font-variation-settings: 'wdth' 88; font-size: 16px; display: inline-flex; align-items: center; padding: 4px 0; white-space: nowrap; }
-.mast__nav a:hover, .mast__nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+.mast__nav > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 4px 14px; }
+/* geniş iç sayfa: arama alanı kalan yere göre (menü, alt bölüm düğmeleriyle birlikte tek satırda kalsın; Türkçe en uzun) */
+@media (min-width: 1361px) { .mast--compact .ss input { width: 150px; } }
+.mast__nav > ul a { color: var(--on-cobalt); text-decoration: none; font-weight: 600; font-variation-settings: 'wdth' 88; font-size: 16px; display: inline-flex; align-items: center; padding: 4px 0; white-space: nowrap; }
+.mast__nav > ul a:hover, .mast__nav > ul a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
 .mast__nav .mast__ls19-li { display: none; }
+.mast__nav { position: relative; }
+.mast__has { display: inline-flex; align-items: center; }
+/* alt bölüm düğmesi: fareyle 16×32 px (menü tek satıra sığsın), dokunmatikte 32×32 px */
+.mast__sub-btn { display: inline-grid; place-items: center; width: 16px; height: 32px; margin-left: 2px; padding: 0; border: 0; background: none; color: var(--on-cobalt-2); cursor: pointer; }
+.mast__sub-btn:hover, .mast__sub-btn[aria-expanded="true"] { color: var(--on-cobalt); }
+.mast__sub-btn .ic { transition: transform 0.15s ease-out; }
+.mast__sub-btn[aria-expanded="true"] .ic { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .mast__sub-btn .ic { transition: none; } }
+@media (pointer: coarse) { .mast__sub-btn { width: 32px; margin: 0 -8px 0 -4px; } }
+.mast__sub { position: absolute; top: 100%; z-index: 45; min-width: 220px; max-width: calc(100vw - 2 * var(--gut)); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.mast__sub[hidden] { display: none; }
+.mast__sub ul { list-style: none; margin: 0; padding: 4px 0; }
+.mast__sub li + li { border-top: 1px solid var(--hair); }
+.mast__sub a { display: block; padding: 10px 16px; color: var(--ink); text-decoration: none; font-weight: 600; font-variation-settings: 'wdth' 90; font-size: 15px; white-space: nowrap; }
+.mast__sub a:hover { background: var(--paper-2); color: var(--cobalt); text-decoration: underline; text-underline-offset: 0.25em; }
+.mast__sub a[aria-current="page"] { color: var(--cobalt); box-shadow: inset 3px 0 0 var(--cobalt); }
+.mast .mast__sub :focus-visible { outline-color: var(--cobalt); outline-offset: -3px; }
 .mast__ls19 { color: var(--on-cobalt); text-decoration: none; font-weight: 600; font-variation-settings: 'wdth' 88; font-size: 15px; white-space: nowrap;
   display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--on-cobalt); padding: 5px 10px; }
 .mast__ls19:hover { background: var(--on-cobalt); color: var(--cobalt-field); }
@@ -250,6 +267,10 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .nl__el dd { margin: 0; }
 .nl .btn { align-self: flex-start; }
 .cd { margin: 0; display: flex; align-items: baseline; gap: 0.35em; font-size: clamp(38px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+/* sayaç kartın genişliğine göre küçülür (kart dar sütunda; gün eklenince "T− 123g 20:24:48" ~8,3em): taşmaz */
+.nl { container-type: inline-size; }
+.nl .cd { font-size: clamp(24px, 16cqi, 64px); }
+.nl .cd--d { font-size: clamp(22px, 11.5cqi, 64px); }
 .cd__t { font-size: 0.5em; color: var(--on-cobalt-2); }
 .cd__d { margin-right: 0.15em; }
 .cd__u { font-size: 0.5em; color: var(--on-cobalt-2); margin-left: 0.08em; }
@@ -298,7 +319,7 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 @property --fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @keyframes scroll-fade { 0% { --fade-l: 0px; --fade-r: 28px; } 6% { --fade-l: 28px; } 94% { --fade-r: 28px; } 100% { --fade-l: 28px; --fade-r: 0px; } }
 @supports (animation-timeline: scroll()) {
-  .tbl, .pr__map, .pls, .gvs-scroll, .mast__nav ul {
+  .tbl, .pr__map, .pls, .gvs-scroll, .mast__nav > ul {
     animation: scroll-fade linear both; animation-timeline: scroll(self inline);
     mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade-l), var(--ink) calc(100% - var(--fade-r)), transparent); /* maske yalnız saydamlığı okur */
   }
@@ -528,14 +549,14 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
   .mast--compact .mast__nav { border-top: 1px solid var(--on-cobalt-rule); padding-top: 8px; }
   .mast__nav .mast__ls19-li { display: list-item; }
   .mast__ls19 { display: none; }
-  .mast__nav ul { flex-wrap: nowrap; overflow-x: auto; gap: 18px; scrollbar-width: none; }
+  .mast__nav > ul { flex-wrap: nowrap; overflow-x: auto; gap: 18px; scrollbar-width: none; }
   .mast__tools { flex: 1 1 100%; margin-left: 0; }
   .ss { flex: 1 1 auto; }
   .ss input { width: 100%; }
   .ss__pop { left: 0; right: auto; }
   .flt__f--text { max-width: none; flex-basis: 100%; }
   .flt__f select { max-width: none; }
-  .mast__nav a { font-size: 15px; white-space: nowrap; }
+  .mast__nav > ul a { font-size: 15px; white-space: nowrap; }
   .mast__issue { align-items: flex-start; text-align: left; flex-direction: row; gap: 12px; }
   .mast--full .mast__in { min-height: 0; }
   .how__list > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }

@@ -7,6 +7,10 @@ const T = {
     other: 'Türkçe',
     circular: 'Circular No.',
     nav: { asteroids: 'Asteroids', planets: 'Planets', missions: 'Missions', satellites: 'Satellites', rockets: 'Rockets', launches: 'Launches', sites: 'Launch sites', sources: 'Sources', ls19: 'Open LS19' },
+    navSub: {
+      menu: (s) => `${s}: subsections`, smallBodies: 'Small bodies', craft: 'Planetary missions', astronauts: 'Astronauts', stats: 'Statistics', today: 'On this day',
+      programs: 'Programmes', allSats: 'All satellites', models: 'Satellites in 3D', satStats: 'Statistics', sites: 'Launch sites',
+    },
     skip: 'Skip to content',
     home: {
       title: 'lookstar19 — an open library of space data',
@@ -921,6 +925,10 @@ const T = {
     other: 'English',
     circular: 'Sirküler No.',
     nav: { asteroids: 'Asteroitler', planets: 'Gezegenler', missions: 'Görevler', satellites: 'Uydular', rockets: 'Roketler', launches: 'Fırlatmalar', sites: 'Üsler', sources: 'Kaynaklar', ls19: 'LS19’u aç' },
+    navSub: {
+      menu: (s) => `${s}: alt bölümler`, smallBodies: 'Küçük cisimler', craft: 'Gezegen görevleri', astronauts: 'Astronotlar', stats: 'İstatistikler', today: 'Tarihte bugün',
+      programs: 'Programlar', allSats: 'Tüm uydular', models: '3B modelli uydular', satStats: 'İstatistikler', sites: 'Üsler',
+    },
     skip: 'İçeriğe geç',
     home: {
       title: 'lookstar19 — açık uzay verisi kütüphanesi',
