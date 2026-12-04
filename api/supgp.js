@@ -1,5 +1,5 @@
 // /api/supgp?file=iss — CelesTrak Supplemental GP (operatörlerin kendi yörünge çözümleri: ISS, Starlink, OneWeb, GPS…).
-// Normal GP'den daha doğru (manevralar daha hızlı yansır). CelesTrak kuralı gereği 2 sa önbellek; engellenirse GitHub kopyası.
+// Normal GP'den daha doğru (manevralar daha hızlı yansır). CelesTrak kuralı gereği 2 sa önbellek; engellenirse özel veri deposundaki kopya (_lib.js).
 import { send, fail, celestrakOrMirror, SUP_FILES, PERIODS } from './_lib.js';
 export async function GET(req) {
   const f = new URL(req.url).searchParams.get('file') || '';

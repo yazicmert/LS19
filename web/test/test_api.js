@@ -53,15 +53,22 @@ const g99 = await call('gp', '?catnr=99'); check(g99.status === 404 && /yörüng
 const gx = await call('gp', '?catnr=12a'); check(gx.status === 400, 'geçersiz NORAD numarası 400');
 const sg = await call('supgp', '?file=iss'); check(sg.status === 200 && Array.isArray(sg.j) && sg.j[0].DATA_SOURCE, `supgp iss: ${sg.j.length} kayıt`);
 const sgb = await call('supgp', '?file=../etc'); check(sgb.status === 400, 'geçersiz SupGP dosyası 400');
-// CelesTrak engellerse GitHub kopyasına düşme
-const realFetch = globalThis.fetch;
-globalThis.fetch = async (url) => { const u = String(url); if (u.includes('celestrak')) return new Response('Forbidden', { status: 403 });
+// CelesTrak engellerse özel depodaki kopyaya düşme (salt okunur jetonla)
+const realFetch = globalThis.fetch; const rawAuth = [];
+process.env.LS19_VERI_TOKEN = 'deneme-jetonu';
+globalThis.fetch = async (url, o = {}) => { const u = String(url); if (u.includes('celestrak')) return new Response('Forbidden', { status: 403 });
+  if (u.includes('raw.githubusercontent.com')) rawAuth.push([u, (o.headers || {}).Authorization]);
   if (u.includes('raw.githubusercontent.com') && u.endsWith('gp_active.json')) return new Response(file('gp_active.json'));
   if (u.includes('raw.githubusercontent.com') && u.endsWith('meta.json')) return new Response(JSON.stringify({ t: Date.now() - 3600e3 }));
   return realFetch(url); };
-const gm = await call('gp', '?group=active&v=x'); check(gm.status === 200 && Array.isArray(gm.j) && /GitHub/.test(decodeURIComponent(gm.hk || '')), 'CelesTrak 403 → GitHub kopyası');
-const gmc = await call('gp', '?group=active&fmt=col&v=x'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /GitHub/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → GitHub kopyası, sütunlu da');
-globalThis.fetch = realFetch;
+const gm = await call('gp', '?group=active&v=x'); check(gm.status === 200 && Array.isArray(gm.j) && /kopya/.test(decodeURIComponent(gm.hk || '')), 'CelesTrak 403 → özel depodaki kopya');
+check(rawAuth.length >= 2 && rawAuth.every(([u, a]) => u.startsWith('https://raw.githubusercontent.com/yazicmert/LS19-data/data/') && a === 'token deneme-jetonu'),
+  'kopya özel depodan (yazicmert/LS19-data) salt okunur jetonla okunur');
+const gmc = await call('gp', '?group=active&fmt=col&v=x'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
+globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN;
+{ const sl = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
+  check(!/raw\.githubusercontent|DATA_RAW/.test(sl) && !fs.existsSync(new URL('../../.github/workflows/celestrak-data.yml', import.meta.url)),
+    'tarayıcı CelesTrak kopyasını okumaz (yalnız vekil); kopyalayan iş akışı bu herkese açık depoda çalışmaz'); }
 // kova çağrıdan önce ve sonra hesaplanır: çağrı bir kova sınırına denk gelirse ikisinden biri doğrudur (yoksa test o anda yanlışlıkla düşerdi)
 const kova = (p) => { const b0 = Math.floor(Date.now() / p); return (v) => v === b0 || v === Math.floor(Date.now() / p); };
 const kGp = kova(7.2e6), kLa = kova(1.8e6), sv = await call('surum');

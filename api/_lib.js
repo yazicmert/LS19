@@ -5,11 +5,13 @@
 import { gzipSync } from 'node:zlib';
 
 export const PERIODS = { gp: 7200, neo: 86400, mb: 86400, sentry: 86400, launch: 1800 };      // launch: web/js/launchdata.js LAUNCH_PERIOD_S
-// CelesTrak bazı bulut IP'lerini (Vercel dahil) engelliyor. Yedek: GitHub Actions'ın 2 saatte bir CelesTrak'tan çekip
-// deponun "data" dalına yazdığı kopya (.github/workflows/celestrak-data.yml). LS19_DATA_RAW ile değiştirilebilir.
-export const DATA_RAW = process.env.LS19_DATA_RAW || 'https://raw.githubusercontent.com/yazicmert/LS19/data/';
+// CelesTrak bazı bulut IP'lerini (Vercel dahil) engelliyor. Yedek: GitHub Actions'ın 2 saatte bir CelesTrak'tan çekip ÖZEL bir depoya
+// (yazicmert/LS19-data, "data" dalı) yazdığı kopya. Kopya herkese açık yeniden dağıtılmaz; yalnız bu vekil okur: salt okunur jeton
+// LS19_VERI_TOKEN (Vercel ortam değişkeni). Jeton yoksa kopya okunamaz, yalnız CelesTrak denenir. LS19_DATA_RAW ile değiştirilebilir.
+export const DATA_RAW = process.env.LS19_DATA_RAW || 'https://raw.githubusercontent.com/yazicmert/LS19-data/data/';
+export const dataAuth = () => (process.env.LS19_VERI_TOKEN ? { Authorization: 'token ' + process.env.LS19_VERI_TOKEN } : {});
 export const SUP_FILES = new Set(['iss', 'starlink', 'oneweb', 'planet', 'gps', 'glonass', 'intelsat', 'ses', 'kuiper', 'ast', 'cpf']);
-// önce CelesTrak, olmazsa GitHub kopyası; { txt, kaynak, yas }
+// önce CelesTrak, olmazsa özel depodaki kopya; { txt, kaynak, yas }
 export async function celestrakOrMirror(url, mirrorFile) {
   try {
     const txt = await getText(url, { tries: 1, timeoutMs: 15000 });
@@ -17,12 +19,12 @@ export async function celestrakOrMirror(url, mirrorFile) {
     if (Array.isArray(arr) && arr.length) return { txt, kaynak: 'CelesTrak', yas: 0 };
     throw new Error('beklenmeyen yanıt');
   } catch (e1) {
-    const txt = await getText(DATA_RAW + mirrorFile, { tries: 2, timeoutMs: 30000 });
+    const txt = await getText(DATA_RAW + mirrorFile, { tries: 2, timeoutMs: 30000, headers: dataAuth() });
     const arr = JSON.parse(txt);
     if (!Array.isArray(arr) || !arr.length) throw new Error('kopya boş (' + String(e1.message || e1).slice(0, 60) + ')');
     let yas = 0;
-    try { const m = JSON.parse(await getText(DATA_RAW + 'meta.json', { tries: 1, timeoutMs: 8000 })); yas = Math.max(0, Math.round((Date.now() - m.t) / 1000)); } catch (e) { /* üst bilgi isteğe bağlı */ }
-    return { txt, kaynak: 'CelesTrak (GitHub kopyası)', yas };
+    try { const m = JSON.parse(await getText(DATA_RAW + 'meta.json', { tries: 1, timeoutMs: 8000, headers: dataAuth() })); yas = Math.max(0, Math.round((Date.now() - m.t) / 1000)); } catch (e) { /* üst bilgi isteğe bağlı */ }
+    return { txt, kaynak: 'CelesTrak (2 saatlik kopya)', yas };
   }
 }
 // OMM listesi (CelesTrak JSON: her uydu için 17 alanlı nesne) -> sütunlu JSON { n, cols: { ALAN: [değerler] } }: alan adları bir kez yazılır.
@@ -53,11 +55,11 @@ export function send(body, { status = 200, sMaxAge = 0, swr = 0, headers = {} } 
 export const fail = (msg, status = 503) => send({ hata: msg }, { status, sMaxAge: 60, swr: 0 });
 
 export async function getText(url, o = {}) { return isJpl(url) ? jplSerial(() => fetchText(url, o)) : fetchText(url, o); }
-async function fetchText(url, { tries = 3, timeoutMs = 50000 } = {}) {
+async function fetchText(url, { tries = 3, timeoutMs = 50000, headers = {} } = {}) {
   let last;
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(url, { headers: isJpl(url) ? JPL_UA : UA, signal: AbortSignal.timeout(timeoutMs) });
+      const r = await fetch(url, { headers: { ...(isJpl(url) ? JPL_UA : UA), ...headers }, signal: AbortSignal.timeout(timeoutMs) });
       if ([429, 502, 503, 504].includes(r.status) && i < tries - 1) { await new Promise((z) => setTimeout(z, 2000 + 3000 * i)); continue; }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.text();

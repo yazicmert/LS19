@@ -1,5 +1,5 @@
 // CelesTrak GP ve Supplemental GP verisinin tazelik ve birleştirme kuralları (saf; tarayıcı ve Node: test/test_gpdata.js).
-//   • Sunucu vekilinden ya da GitHub kopyasından gelen veri 2 saatten eskiyse eldeki veri hemen gösterilir ve tarayıcı CelesTrak'ı arka
+//   • Sunucu vekilinden (CelesTrak ya da özel depodaki kopyası) gelen veri 2 saatten eskiyse eldeki veri hemen gösterilir ve tarayıcı CelesTrak'ı arka
 //     planda doğrudan dener (GP'de CORS açık; CelesTrak kuralı gereği tarayıcıda da 2 sa önbellek); tazesi gelirse onunla değiştirilir
 //     (satlayer.js load).
 //   • Yaş, kaynağın bildirdiği değer ile verideki en yeni çağdan çıkan alt sınırın büyüğüdür: kopyanın üst bilgisi alınamadığında ya da

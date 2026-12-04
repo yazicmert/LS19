@@ -1,5 +1,5 @@
 # lookstar19 verisinin haftalık yenilenmesi: asteroitler için JPL SBDB (yörünge ve 1σ belirsizlikler), CAD (yakın geçişler), Sentry (çarpma
-# riski); uydular için CelesTrak GP (LS19'un "data" dalındaki kopyası) ve GCAT (J. McDowell, CC BY 4.0); tüm uydular kataloğu için etkin
+# riski); uydular için CelesTrak GP (özel LS19-data deposundaki kopyası; LS19_VERI_TOKEN sırrı) ve GCAT (J. McDowell, CC BY 4.0); tüm uydular kataloğu için etkin
 # kümenin GCAT özeti (site/data/satcat.json; yörüngeleri site GP kopyasından canlı okur); roketler (ölçüler, kademeler, fırlatma kaydı) için GCAT.
 # Uydu istatistiği (site/data/satstats.json): 1957'den bu yana her yükün fırlatma günü, sınıfı, görevi, ülkesi, aracı ve işletmecisi (GCAT).
 # Betikler (site/scripts/asteroitler.mjs, uydular.mjs, roketler.mjs) her kaydı doğrular ve önceki dosyayla karşılaştırır; tutarsız ya da kuşkulu bir değişiklikte dosyaya
@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      LS19_VERI_TOKEN: ${{ secrets.LS19_VERI_TOKEN }}    # özel CelesTrak kopyası (yazicmert/LS19-data) için salt okunur jeton
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

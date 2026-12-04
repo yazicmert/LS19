@@ -1,6 +1,6 @@
 // lookstar19 uydu verisi: LS19'da gerçek 3B modeli olan ve şu an yörüngede etkin uydular (web/js/satcatalog.js; temsilî ticari GEO
 // platformu hariç). İki kamu kaynağı:
-//   CelesTrak GP (OMM JSON, "active" grubu) — LS19'un 2 saatte bir güncellenen kopyasından (depo "data" dalı; .github/workflows/celestrak-data.yml)
+//   CelesTrak GP (OMM JSON, "active" grubu) — 2 saatte bir güncellenen kopyasından (özel depo yazicmert/LS19-data, "data" dalı; salt okunur jeton LS19_VERI_TOKEN)
 //   GCAT, J. McDowell (planet4589.org, CC BY 4.0) — kütle, boyut, sahip, üretici, gövde; fırlatma tarihi, aracı ve yeri
 // Her kayıt doğrulanır (lib/sat.js checkSat) ve önceki dosyayla karşılaştırılır; tutarsızlıkta dosyaya dokunulmaz, betik hata verir.
 // Ayrıca tüm uydular kataloğu için GCAT özeti (site/data/satcat.json): etkin kümedeki her uydunun GCAT satırı ve başvurduğu fırlatma,
@@ -17,7 +17,7 @@ import { indexSatcat, buildCat, catJson, checkCat } from '../lib/satcat.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'site/data/satellites.json'), CAT_OUT = path.join(ROOT, 'site/data/satcat.json');
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 const RAPOR = process.argv.includes('--rapor') ? process.argv[process.argv.indexOf('--rapor') + 1] : null;
-const DATA = 'https://raw.githubusercontent.com/yazicmert/LS19/data', GCAT = 'https://planet4589.org/space/gcat/tsv';
+const DATA = process.env.LS19_DATA_RAW?.replace(/\/$/, '') || 'https://raw.githubusercontent.com/yazicmert/LS19-data/data', GCAT = 'https://planet4589.org/space/gcat/tsv';
 const SKIP = new Set(['ssl1300']);
 const pick = (row, k) => { const v = row && String(row[k] || '').trim(); return v && v !== '-' ? v : null; };                                          // temsilî model: uydunun kendisinin değil
 // satcatalog.js başlıkları Türkçe; İngilizceleri (yalnız Türkçe sözcük içerenler)
@@ -35,7 +35,7 @@ const TITLE_EN = {
 async function get(url, as = 'json') {
   for (let k = 1; ; k++) {
     try {
-      const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(180_000) });
+      const r = await fetch(url, { headers: { ...UA, ...(url.startsWith(DATA) && process.env.LS19_VERI_TOKEN ? { Authorization: 'token ' + process.env.LS19_VERI_TOKEN } : {}) }, signal: AbortSignal.timeout(180_000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return as === 'json' ? await r.json() : await r.text();
     } catch (e) {

@@ -1,5 +1,5 @@
 // /api/gp?group=active — CelesTrak GP (OMM JSON). CelesTrak kuralı: aynı grup 2 saatten sık indirilmez -> CDN 2 sa tutar.
-// CelesTrak bulut IP'sini engellerse GitHub "data" dalındaki 2 saatlik kopyaya düşer (yalnız "active" grubu).
+// CelesTrak bulut IP'sini engellerse özel veri deposundaki (LS19-data) 2 saatlik kopyaya düşer (yalnız "active" grubu; _lib.js).
 // /api/gp?catnr=5 — tek uydu (NORAD): etkin listede olmayan, görevi bitmiş ama yörüngedeki yükler (Fırlatmalar > yükler > 3B'de izle).
 // CelesTrak kaydı yoksa (atmosfere girmiş ya da izlenmiyor) 404.
 // &fmt=col: liste sütunlu biçimde ({ n, cols }, _lib.js ommColumns; ~%30 küçük). Varsayılan OMM dizisi kalır (dağıtım sırasında açık eski sekmeler bozulmasın).
