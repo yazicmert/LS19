@@ -1,4 +1,4 @@
-// gezegenler dizini: ölçekli büyüklük şeridi (gerçek dokularla), her cismin kartı ve karşılaştırma tablosu. Veri: data/planets.json (JPL, GCAT)
+// gezegenler dizini: ölçekli büyüklük şeridi (gerçek dokularla), bugünkü konumlar (üstten), her cismin kartı ve karşılaştırma tablosu. Veri: data/planets.json (JPL, GCAT)
 import Link from 'next/link';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -8,6 +8,7 @@ import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived } from '@/lib/planets';
 import SmallCards from '@/components/SmallCards';
 import { SMALL, firstVisit } from '@/lib/smallbodies';
 import { ArrowRight } from '@/components/Icon';
+import SolarSystem from '@/components/SolarSystem';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params, P = t(lang).pl;
@@ -47,6 +48,10 @@ export default async function Planets({ params }) {
         <p className="page__lead">{P.lead}</p>
         <p className="cat__banner"><Link className="lnk" href={`/${lang}/planets/craft`}>{L.cc.homeLink}<ArrowRight /></Link></p>
         <SizeStrip lang={lang} P={P} />
+        <section className="rec__sec" aria-labelledby="ss-h">
+          <div className="sec__head"><h2 id="ss-h" className="sec__title">{P.ssT}</h2></div>
+          <SolarSystem lang={lang} now0={Date.parse(PL_RETRIEVED) || 0} bodies={BODIES.filter((b) => b.orbit.el).map((b) => ({ slug: b.slug, name: P.names[b.slug], el: b.orbit.el, rt: b.orbit.rt }))} />
+        </section>
         <ul className="plc">
           {BODIES.map((b) => { const D = derived(b); return (
             <li key={b.slug} className="plc__item">

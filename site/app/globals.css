@@ -498,6 +498,25 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
 .mv__stage { position: relative; aspect-ratio: 1 / 1; background: var(--cobalt-field); border: 2px solid var(--ink); touch-action: none; cursor: grab; overflow: hidden; }
 .mv__stage:active { cursor: grabbing; }
 .mv--tall .mv__stage { aspect-ratio: 3 / 4; }
+/* gezegenler bugün: üstten görünüm (SVG); kobalt tek vurgu Dünya'da */
+.sol { margin: 0; border: 2px solid var(--ink); background: var(--paper); padding: 12px; max-width: 760px; }
+.sol svg { display: block; width: 100%; height: auto; }
+.sol__ring { fill: none; stroke: var(--hair); stroke-dasharray: 2 4; }
+.sol__au { fill: var(--ink-3); font-family: var(--f-mono), monospace; font-size: 10px; }
+.sol__eq { stroke: var(--hair); }
+.sol__orb { fill: none; stroke: var(--ink-2); stroke-width: 0.8; opacity: 0.55; }
+.sol__sun { fill: var(--ink); }
+.sol__p circle { fill: var(--ink); }
+.sol__p text { fill: var(--ink); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.sol__p--earth circle { fill: var(--cobalt); }
+.sol__p--earth text { fill: var(--cobalt); }
+.sol__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--hair); }
+.sol__date { margin: 0 auto 0 0; font-size: 15px; }
+.sol__btn { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; min-height: 36px; }
+.sol__btn:hover, .sol__btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.sol__speed { font-size: 14px; color: var(--ink-2); }
+.sol__speed select { font: inherit; font-size: 14px; min-height: 36px; }
+@media (max-width: 600px) { .sol { padding: 8px; } .sol__p text { stroke-width: 4px; } .sol__au { font-size: 15px; } }
 .mv__box { position: relative; }
 /* yakınlaştırma düğmeleri: sahnenin sağ alt köşesinde, kobalt üstünde açık çizgi; 36 px dokunma alanı */
 .mv__zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }

@@ -480,6 +480,9 @@ const T = {
       inOrbit: 'still in orbit', surfDays: (d) => `${d} days`, surfActive: (d) => `${d}+ days, still operating`, site: 'site',
       msNote: 'From GCAT’s Lunar and Planetary Register (every object that entered the world’s sphere of influence) and lander catalogue. “Arrival” is the date it entered that sphere. Missions lost before getting there (launch failures, losses en route) are not listed. Operator names are GCAT’s.',
       msList: (n) => `Filter the mission list: ${n}`,
+      ssT: 'Where the planets are today', ssAria: (d) => `The eight planets seen from above the plane of Earth’s orbit on ${d}`, ssSun: 'Sun', ssEq: 'Direction of the March equinox (J2000)',
+      ssPlay: 'Play', ssPause: 'Pause', ssToday: 'Today', ssSpeed: 'Speed', ssPerSec: (n) => (n === 1 ? '1 day per second' : `${n} days per second`),
+      ssNote: 'Seen from north of the ecliptic; planets move anticlockwise. Directions are true, distances from the Sun are on a square-root scale so that Mercury (0.4 au) and Neptune (30 au) fit in one drawing. Positions from JPL’s approximate Keplerian elements (Standish, valid 1800–2050), computed in your browser.',
       src: (d, g) => `Physical data: JPL SSD Planetary Physical Parameters; orbit: JPL approximate Keplerian elements (J2000), the Moon and Pluto from JPL Horizons and SBDB; tilt, temperature, pressure: JPL Horizons; moons: JPL (IAU-recognised); retrieved ${d}. Spacecraft: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Textures: Solar System Scope (CC BY 4.0); Pluto: New Horizons (NASA/JHUAPL/SwRI), map from NASA/JPL-Caltech Eyes on the Solar System; Moon: NASA SVS CGI Moon Kit; the Earth map is most likely Solar System Scope’s as well.`,
     },
     mo: {
@@ -1398,6 +1401,9 @@ const T = {
       inOrbit: 'hâlâ yörüngede', surfDays: (d) => `${d} gün`, surfActive: (d) => `${d}+ gün, hâlâ çalışıyor`, site: 'yer',
       msNote: 'GCAT’in Ay ve Gezegen Kaydı’ndan (cismin etki alanına giren her nesne) ve iniş kataloğundan. “Varış”, aracın o etki alanına girdiği tarihtir. Oraya varmadan kaybedilen görevler (fırlatma hataları, yolda kayıplar) listede yok. İşletmeci adları GCAT’indir.',
       msList: (n) => `Görev listesinde süz: ${n}`,
+      ssT: 'Gezegenler bugün nerede', ssAria: (d) => `Sekiz gezegen, Dünya’nın yörünge düzleminin üstünden, ${d}`, ssSun: 'Güneş', ssEq: 'İlkbahar noktası yönü (J2000)',
+      ssPlay: 'Oynat', ssPause: 'Durdur', ssToday: 'Bugün', ssSpeed: 'Hız', ssPerSec: (n) => `saniyede ${n} gün`,
+      ssNote: 'Ekliptiğin kuzeyinden bakış; gezegenler saat yönünün tersine döner. Yönler gerçek; Güneş’e uzaklıklar karekök ölçeğinde, Merkür (0,4 au) ile Neptün (30 au) tek çizime sığsın diye. Konumlar JPL’in yaklaşık Kepler elemanlarından (Standish, 1800–2050 arası geçerli), tarayıcınızda hesaplanır.',
       src: (d, g) => `Fiziksel veri: JPL SSD Planetary Physical Parameters; yörünge: JPL yaklaşık Kepler elemanları (J2000), Ay ve Plüton JPL Horizons ve SBDB; eksen eğikliği, sıcaklık, basınç: JPL Horizons; uydular: JPL (IAU’nun tanıdıkları); alınma ${d}. Uzay araçları: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Dokular: Solar System Scope (CC BY 4.0); Plüton: New Horizons (NASA/JHUAPL/SwRI), harita NASA/JPL-Caltech Eyes on the Solar System; Ay: NASA SVS CGI Moon Kit; Dünya haritası da büyük olasılıkla Solar System Scope’un.`,
     },
     mo: {

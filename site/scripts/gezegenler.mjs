@@ -56,12 +56,14 @@ function physRow(name, dwarf) {
   const [rEq, r, mass, rho, rot, per, , alb, g, vesc] = vals;
   return { rEq, r, mass: mass * (dwarf ? 1e18 : 1e24), rho, rot, perY: per, albedo: alb, g, vesc };
 }
-// 2) Kepler elemanları (Tablo 1; ilk satır değerler)
+// 2) Kepler elemanları (Tablo 1): ilk satır değerler, ikinci satır yüzyıllık değişimleri. el: a (au), e, I, L, ϖ, Ω (derece); rt: aynıları / yüzyıl
+//    (J2000'den Julian yüzyılı). /planets'teki bugünkü konumlar bunlardan (lib/orbits.js); 1800–2050 arası geçerli
 const approx = plain(approxH), t1 = approx.slice(approx.indexOf('Table 1'));
 function kepler(name) {
   const i = t1.indexOf(` ${name === 'Earth' ? 'EM Bary' : name} `); if (i < 0) return null;
-  const v = [...t1.slice(i, i + 200).matchAll(/-?\d+\.\d+/g)].map((m) => +m[0]);
-  return { a: v[0], e: v[1], i: v[2] };
+  const v = [...t1.slice(i, i + 320).matchAll(/-?\d+\.\d+/g)].map((m) => +m[0]).slice(0, 12);
+  if (v.length < 12) throw new Error(`${name}: Tablo 1'de 12 sayı yok`);
+  return { a: v[0], e: v[1], i: v[2], el: v.slice(0, 6), rt: v.slice(6, 12) };
 }
 // 3) Horizons: eksen eğikliği (° ya da ′), ortalama ya da 1 bar sıcaklığı (K), atmosfer basıncı (bar)
 function horizons(t) {

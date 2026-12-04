@@ -960,5 +960,19 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
       && /kindsAt\(craft, at\)/.test(mp) && /export const kindsAt/.test(rd('../../site/lib/craft.js')) && en.gv.f.to && tr.gv.f.to && en.pl.msList('Mars') && tr.pl.msList('Mars'), `Mars'a ${toMars} görev`);
 }
 
+{
+  // geri bildirim: /planets'te gezegenlerin bugünkü konumları (JPL yaklaşık Kepler elemanları, Tablo 1)
+  const OR = await import('../../site/lib/orbits.js'), PB = JSON.parse(rd('../../site/data/planets.json')).bodies, eb = PB.find((b) => b.slug === 'earth');
+  const lonAt = (b, iso) => OR.longitude(OR.position(b.orbit.el, b.orbit.rt, Date.parse(iso)));
+  // ekinoks ve gündönümünde Güneş'in görünen boylamı 0° / 90° / 180°: Dünya'nınki 180° / 270° (J2000 çerçevesi: 26 yılda ~0,36° presesyon)
+  const eq = lonAt(eb, '2026-03-20T14:46:00Z'), so = lonAt(eb, '2026-06-21T08:24:00Z'), r0 = Math.hypot(...OR.position(eb.orbit.el, eb.orbit.rt, Date.parse('2026-01-03T17:00:00Z')));
+  const ss = rd('../../site/components/SolarSystem.jsx');
+  check('gezegenler bugün: 8 gezegenin Tablo 1 elemanları ve yüzyıllık değişimleri; Dünya ekinoks/gündönümünde doğru boylamda, günberide 0,983 au; animasyon azaltılmış harekette kendiliğinden başlamaz, durdurulabilir; iki dilde',
+    PB.filter((b) => b.orbit.el && b.orbit.rt && b.orbit.el.length === 6 && b.orbit.rt.length === 6).length === 8 && Math.abs(eq - 179.64) < 0.2 && Math.abs(so - 269.64) < 0.2 && Math.abs(r0 - 0.9833) < 0.0005
+      && /prefers-reduced-motion: reduce\)'\)\.matches\) \{ setSpeed\(1\); setPlay\(true\); \}/.test(ss) && /aria-pressed=\{play\}/.test(ss) && /IntersectionObserver/.test(ss) && /el: v\.slice\(0, 6\), rt: v\.slice\(6, 12\)/.test(rd('../../site/scripts/gezegenler.mjs'))
+      && [en, tr].every((L) => ['ssT', 'ssSun', 'ssEq', 'ssPlay', 'ssPause', 'ssToday', 'ssSpeed', 'ssNote'].every((k) => L.pl[k]) && L.pl.ssAria('2026-12-04') && L.pl.ssPerSec(10)),
+    `ekinoks ${eq.toFixed(2)}°, gündönümü ${so.toFixed(2)}°, günberi ${r0.toFixed(4)} au`);
+}
+
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
 console.log('\nTüm lookstar19 denetimleri geçti');
