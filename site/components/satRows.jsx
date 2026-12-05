@@ -32,7 +32,7 @@ export function satRows(lang, s, name, { extra = false } = {}) {
     ['i:flag', S.b.owner, G.owner.join(' / ') || null, null, 'text'],
     ['i:factory', S.b.manufacturer, G.manufacturer.join(' / ') || null, null, 'text'],
     ['i:box', S.b.bus, G.bus, null],
-    ['m', S.b.mass, G.mass != null ? num(lang, G.mass, 0) : null, S.kg],
+    ['m', S.b.mass, G.mass != null ? num(lang, G.mass, G.mass < 1 ? 2 : G.mass < 10 ? 1 : 0) : null, S.kg],
     G.dryMass != null ? ['mₑ', S.b.dry, num(lang, G.dryMass, 0), S.kg] : null,
     dims.some((x) => x != null) ? ['L', S.b.dims, dims.map((x) => (x == null ? '–' : num(lang, x, 1))).join(' × '), S.meter] : null,
     ['i:globe', S.b.state, cc.length ? <CountryLinks lang={lang} keys={cc} what="sat" /> : null, null, 'text'],   // ülke: GCAT devleti, adıyla; o ülkenin uydularına bağlı

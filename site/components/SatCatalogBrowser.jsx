@@ -68,7 +68,7 @@ export default function SatCatalogBrowser({ lang, total }) {
                       <td className="r">{num(lang, r.hp, 0)} × {num(lang, r.ha, 0)}</td>
                       <td className="r">{num(lang, r.i, 2)}</td>
                       <td className="r">{num(lang, r.p, 1)}</td>
-                      <td className="r">{r.m != null ? num(lang, r.m, 0) : '—'}</td>
+                      <td className="r">{r.m != null ? num(lang, r.m, r.m < 1 ? 2 : r.m < 10 ? 1 : 0) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

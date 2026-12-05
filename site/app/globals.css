@@ -308,8 +308,9 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .gv__ok--F { color: var(--ink); font-weight: 700; }
 .gv__ok--P { color: var(--ink); font-weight: 600; }
 .gv__pq { color: var(--ink-2); cursor: help; }
-.sc__tbl { min-width: 1120px; }
-.sc__c-norad { width: 5.4rem; } .sc__c-cospar { width: 7.2rem; } .sc__c-owner { width: 9rem; } .sc__c-state { width: 8.2rem; } .sc__c-y { width: 5.4rem; } .sc__c-reg { width: 6.6rem; }
+.sc__tbl { min-width: 1180px; }
+.sc__tbl tbody th { overflow-wrap: anywhere; }
+.sc__c-norad { width: 4.6rem; } .sc__c-cospar { width: 7.2rem; } .sc__c-owner { width: 8.4rem; } .sc__c-state { width: 7.6rem; } .sc__c-y { width: 5.2rem; } .sc__c-reg { width: 6.4rem; }
 .sc__c-alt { width: 9.6rem; } .sc__c-i { width: 4.6rem; } .sc__c-p { width: 6.4rem; } .sc__c-m { width: 6.4rem; }
 .tbl--text td a { color: var(--cobalt); display: inline-flex; align-items: center; }
 /* yana kayan kutular (tablolar, geniş grafikler, dar ekranda üst menü): görülmemiş içerik olan kenar solar. Kaydırmaya bağlı canlandırma
