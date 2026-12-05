@@ -7,6 +7,8 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import PlanetGlobe from '@/components/PlanetGlobe';
 import MissionTable from '@/components/MissionTable';
+import { ArrowRight } from '@/components/Icon';
+import { TARGETS } from '@/lib/gorevler';
 import MoonSection from '@/components/MoonSection';
 import TrajectoryScene from '@/components/TrajectoryScene';
 import { withViz } from '@/components/viz';
@@ -112,6 +114,7 @@ export default async function Planet({ params }) {
               <p className="ca__lead">{P.msLead(num(lang, b.missions.length, 0), name)}</p>
               <MissionTable lang={lang} missions={b.missions} label={P.msT} />
               <p className="note">{P.msNote}</p>
+              {TARGETS.includes(slug) ? <p><Link className="lnk" href={`/${lang}/missions?to=${slug}#list`}>{P.msList(name)}<ArrowRight /></Link></p> : null}
             </>
           ) : <p className="ca__lead">{P.msNone} {P.msNoneLinks.map(([k, label]) => <Link key={k} className="lnk" href={`/${lang}/${k}`}>{label}</Link>).reduce((a, x) => (a.length ? [...a, ' · ', x] : [x]), [])}</p>}
         </section> : null}

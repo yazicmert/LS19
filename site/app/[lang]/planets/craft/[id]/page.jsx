@@ -15,7 +15,7 @@ import { withViz } from '@/components/viz';
 import { craftViz, flybyViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { t, num, date, tblName } from '@/lib/i18n';
-import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf } from '@/lib/craft';
+import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf, atKey } from '@/lib/craft';
 import CountryLinks from '@/components/CountryLinks';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
@@ -29,7 +29,6 @@ export async function generateMetadata({ params }) {
   return pageMeta(lang, `/planets/craft/${id}`, { title: c.name, description: `${L.cr.kicker}: ${c.name} (${c.owner.join(', ')}, ${c.launch || ''}) — ${places}. GCAT, NASA NSSDCA.` });
 }
 // küçük cisim adresi: "sb/<slug>"
-const atKey = (a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug);
 const km = (lang, v) => (v == null ? '—' : num(lang, v, 0));
 
 export default async function Craft({ params }) {

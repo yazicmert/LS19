@@ -87,7 +87,7 @@ export function buildIndex(gp, cat, modelIds = new Set()) {
     raw.set(k, g);
     rows.push({
       k, n: o.name || String(k), c: o.cospar, r: o.derived.regime, sso: o.derived.sso, hp: o.derived.perigee, ha: o.derived.apogee, i: o.elements.i, p: o.derived.period,
-      oc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: Number.isFinite(mass) ? mass : null, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
+      oc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: Number.isFinite(mass) && mass > 0 ? mass : null, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
       key: [o.name, a && a[ix.Name], a && a[ix.PLName], o.cospar, ...os].filter(Boolean).map(norm), ks: String(k),
     });
   }

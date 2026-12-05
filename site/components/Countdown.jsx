@@ -15,7 +15,7 @@ export default function Countdown({ net, label, dayUnit = 'd', hourUnit = 'h', r
   if (now == null || !Number.isFinite(target)) return <p className="cd" aria-label={label}><span className="cd__t">T−</span><span className="cd__v cd__v--wait">––:––:––</span></p>;
   const x = split(target - now);
   return (
-    <p className="cd" role="timer" aria-label={label}>
+    <p className={x.d ? 'cd cd--d' : 'cd'} role="timer" aria-label={label}>
       <span className="cd__t">T{x.sign}</span>
       {x.d ? <span className="cd__d">{x.d}<span className="cd__u">{dayUnit}</span></span> : null}
       {res === 'hour' ? <span className="cd__v">≈{x.hms.slice(0, 2)}<span className="cd__u">{hourUnit}</span></span> : <span className="cd__v">{x.hms}</span>}

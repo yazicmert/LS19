@@ -501,6 +501,8 @@ const dict = {
   "Kaynak: JPL Sentry (sanal çarpıcılar). Bir satırı seçince asteroit haritada işaretlenir; \"Laboratuvarda dene\" bu asteroidin nominal yörüngesini Güneş, gezegenler ve Ay çekimiyle yıllarca ileri tümleyip Dünya'ya yakın geçişlerini listeler.": "Source: JPL Sentry (virtual impactors). Selecting a row marks the asteroid on the map; \"Try in the Laboratory\" integrates this asteroid's nominal orbit years ahead under the gravity of the Sun, the planets and the Moon and lists its close approaches to Earth.",
   "Laboratuvar paneli": "Laboratory panel",
   "Laboratuvara dön": "Back to the Laboratory",
+  "lookstar19’a dön": "Back to lookstar19",
+  "LS19: lookstar19’a dön": "LS19: back to lookstar19",
   "Ay görevi": "Moon mission",
   "Gerçek veriyle \"ya şöyle olsaydı?\" denemeleri. Bir deney seçin; sonuçlar 3B görünümde de izlenir.": "\"What if?\" experiments with real data. Choose an experiment; results can also be followed in the 3D view.",
   "Görev tasarımı": "Mission design",

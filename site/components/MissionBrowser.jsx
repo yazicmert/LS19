@@ -9,8 +9,8 @@ import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
-const DEF = { q: '', kind: '', country: '', decade: '', year: '', lg: '', ok: '', lv: '', fe: false, orb: false, sort: 'date', dir: 'desc', page: '0' };
-const KEYS = ['q', 'kind', 'country', 'decade', 'year', 'lg', 'ok', 'lv', 'sort', 'dir', 'page'];
+const DEF = { q: '', kind: '', to: '', country: '', decade: '', year: '', lg: '', ok: '', lv: '', fe: false, orb: false, sort: 'date', dir: 'desc', page: '0' };
+const KEYS = ['q', 'kind', 'to', 'country', 'decade', 'year', 'lg', 'ok', 'lv', 'sort', 'dir', 'page'];
 export default function MissionBrowser({ lang, total }) {
   const L = t(lang), F = L.flt, G = L.gv, K = G.cols, [st, set, reset, dirty] = useListState(DEF);
   const [res, setRes] = useState(null), [facets, setFacets] = useState(null), [state, setState] = useState('loading'), [tick, setTick] = useState(0), ctl = useRef(null);
@@ -24,17 +24,18 @@ export default function MissionBrowser({ lang, total }) {
         .catch((e) => { if (e.name !== 'AbortError') setState('error'); });
     }, st.q.trim() ? 260 : 0);
     return () => clearTimeout(tm);
-  }, [st.q, st.kind, st.country, st.decade, st.year, st.lg, st.ok, st.lv, st.fe, st.orb, st.sort, st.dir, st.page, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st.q, st.kind, st.to, st.country, st.decade, st.year, st.lg, st.ok, st.lv, st.fe, st.orb, st.sort, st.dir, st.page, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = (k, v) => { set(k, v); if (k !== 'page') set('page', '0'); };
   const onSort = (k) => { change('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (k === 'date' || k === 'n' ? 'desc' : 'asc')); };
   const pages = res ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = res ? res.page : +st.page || 0, go = (p) => set('page', String(p));
   const sort = { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
-  const fo = facets || { kinds: [], countries: [], decades: [], years: [], lgs: [], outcomes: [], lvs: [] };
+  const fo = facets || { kinds: [], targets: [], countries: [], decades: [], years: [], lgs: [], outcomes: [], lvs: [] };
   return (
     <>
       <FilterBar label={F.title} shown={res ? res.count : 0} total={res ? res.total : total} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => F.shown(num(lang, n, 0), num(lang, tt, 0)) }}>
         <FText label={G.f.find} value={st.q} onChange={(v) => change('q', v)} placeholder={G.f.ph} />
         <FSelect label={G.f.kind} value={st.kind} onChange={(v) => change('kind', v)} all={F.all} options={fo.kinds.map(([k, n]) => [k, G.kinds[k], num(lang, n, 0)])} />
+        <FSelect label={G.f.to} value={st.to} onChange={(v) => change('to', v)} all={F.all} options={fo.targets.map(([k, n]) => [k, k === 'sb' ? L.sb.title : L.pl.names[k], num(lang, n, 0)])} />
         <FSelect label={G.f.country} value={st.country} onChange={(v) => change('country', v)} all={F.all} options={fo.countries.map(([k, n]) => [k, countryLabel(lang, k), num(lang, n, 0)])} />
         <FSelect label={G.f.decade} value={st.decade} onChange={(v) => change('decade', v)} all={F.all} options={fo.decades.map(([k, n]) => [k, `${k}s`.replace(/s$/, lang === 'tr' ? '’ler' : 's'), num(lang, n, 0)])} />
         <FSelect label={G.f.year} value={st.year} onChange={(v) => change('year', v)} all={F.all} options={fo.years.map(([k, n]) => [k, k, num(lang, n, 0)])} />
@@ -49,18 +50,21 @@ export default function MissionBrowser({ lang, total }) {
         {res && res.rows.length ? (
           <>
             <div className="tbl" role="region" aria-label={tblName(lang, G.title)} tabIndex={0}>
-              <table className="tbl--text">
-                <thead><tr>{H('date', K.date)}{H('name', K.name)}<th scope="col">{K.kind}</th>{H('lv', K.lv)}{H('site', K.site)}<th scope="col">{K.country}</th>{H('n', K.n, 'r')}</tr></thead>
+              {/* sabit sütun genişlikleri: sıralama ya da sayfa değişince başlıklar (ve sıralama düğmeleri) yerinde kalır */}
+              <table className="tbl--text tbl--fixed gv__tbl">
+                <colgroup><col className="gv__c-date" /><col /><col className="gv__c-kind" /><col className="gv__c-ok" /><col className="gv__c-lv" /><col className="gv__c-site" /><col className="gv__c-cc" /><col className="gv__c-n" /></colgroup>
+                <thead><tr>{H('date', K.date)}{H('name', K.name)}<th scope="col">{K.kind}</th><th scope="col">{K.ok}</th>{H('lv', K.lv)}{H('site', K.site)}<th scope="col">{K.country}</th>{H('n', K.n, 'r')}</tr></thead>
                 <tbody>
                   {res.rows.map((r) => (
                     <tr key={r.id}>
                       <td className="mono">{r.d}</td>
-                      <th scope="row"><Link href={`/${lang}/missions/${r.id}`}>{r.n}</Link>{r.fe ? <span className="flag flag--sm gv__fe">{G.fe}</span> : null}{r.ok !== 'S' ? <span className={`flag flag--sm${r.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[r.ok]}</span> : null}{r.hw ? <span className="plm__parts">{r.hw}</span> : null}</th>
+                      <th scope="row"><Link href={`/${lang}/missions/${r.id}`}>{r.n}</Link>{r.fe ? <span className="flag flag--sm gv__fe">{G.fe}</span> : null}{r.hw ? <span className="plm__parts">{r.hw}</span> : null}</th>
                       <td><span className={`flag flag--sm gv__k--${r.kind}`}>{G.kinds[r.kind]}</span></td>
+                      <td className={`gv__ok gv__ok--${r.ok}`}>{G.ok[r.ok]}</td>
                       <td>{r.lvs ? <Link href={`/${lang}/rockets/${r.lvs}`}>{r.lv}</Link> : r.lv || '—'}</td>
                       <td>{r.ss ? <Link href={`/${lang}/launches/sites/${r.ss}`}>{r.st}</Link> : r.st || '—'}</td>
                       <td className="txt">{r.cc.length ? r.cc.map((k) => countryLabel(lang, k)).join(', ') : '—'}</td>
-                      <td className="r">{num(lang, r.np, 0)}</td>
+                      <td className="r">{r.np == null ? <span className="gv__pq" title={G.payPendingShort}>—<span className="sr-only"> ({G.payPendingShort})</span></span> : num(lang, r.np, 0)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -656,7 +656,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const gvPage = rd('../../site/app/[lang]/missions/[id]/page.jsx'), gvLib = rd('../../site/lib/gorevler.js');
   check('görev sayfaları: dizin (API ile sayfalı süzme: tür, ülke, on yıl, sonuç, roket) ve kayıt; menü, arama, site haritası, haftalık iş akışı; uydu, üs, roket ve araç sayfalarından bağlı; iki dilde',
     fs.existsSync(new URL('../../site/app/[lang]/missions/page.jsx', import.meta.url)) && /MissionBrowser/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /ElementBlock/.test(gvPage)
-    && /parseMsQuery/.test(rd('../../site/app/api/missions/route.js')) && ['kind', 'country', 'decade', 'ok', 'lv'].every((k) => gvLib.includes(`${k}:`)) && /\['missions', `\/\$\{lang\}\/missions`\]/.test(rd('../../site/components/Masthead.jsx'))
+    && /parseMsQuery/.test(rd('../../site/app/api/missions/route.js')) && ['kind', 'country', 'decade', 'ok', 'lv'].every((k) => gvLib.includes(`${k}:`)) && /\['asteroids', 'planets', 'missions', 'satellites', 'rockets', 'launches'\]\.map/.test(rd('../../site/components/Masthead.jsx'))
     && /api\/missions\?find/.test(rd('../../site/components/SiteSearch.jsx')) && /MISSIONS/.test(rd('../../site/app/sitemap.js')) && /gorevler\.mjs/.test(rd('../../.github/workflows/site-veri.yml'))
     && /missionHref/.test(rd('../../site/components/satRows.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /missionHref/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'))
     && ['title', 'lead', 'kinds', 'ok', 'orb', 'f', 'cols', 'rows', 'payT', 'src'].every((k) => en.gv[k] && tr.gv[k]) && !!en.nav.missions && !!tr.nav.missions && !!en.cc.linkT.ms && !!tr.cc.linkT.ms
@@ -689,7 +689,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
     && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f))
-    && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
+    && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['asteroids', 'planets', 'missions'/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
     && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
 }
 // 5m) fiziksel değişken şemaları (vizBody.jsx, vizRows.jsx): gezegen, uydu, uzay aracı, roket, üs ve fırlatma satırlarında açıklama
@@ -916,6 +916,70 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check('Dünya sayfası: tek "Ay, uydular ve fırlatmalar" bölümü (dört kart, iki dilde), boş "Uzay araçları" bölümü yok',
     /plc--earth/.test(PP) && /slug !== 'earth' \? <section/.test(PP) && ['planets/moon', 'satellites', 'launches', 'launches/sites'].every((h) => PP.includes(`'${h}'`))
     && [en, tr].every((L) => ['title', 'lead', 'moonCls', 'sat', 'launch', 'sites'].every((k) => L.pl.earth[k])) && /\.plc--earth \{[^}]*auto-fit/.test(css));
+}
+
+{
+  // geri bildirim: başarısız fırlatmaların yükleri (ftocat), GCAT'ın henüz kataloglamadığı yükler, sonuç sütunu, sabit sütun genişlikleri
+  const GVx = JSON.parse(rd('../../site/data/gorevler.json')).missions, gs = rd('../../site/scripts/gorevler.mjs'), lb = rd('../../site/lib/gorevler.js');
+  const mb = rd('../../site/components/MissionBrowser.jsx'), sc = rd('../../site/components/SatCatalogBrowser.jsx'), css = rd('../../site/app/globals.css'), pg = rd('../../site/app/[lang]/missions/[id]/page.jsx');
+  const F = GVx.filter((m) => m.tag && m.ok === 'F'), pq = GVx.filter((m) => m.pq);
+  check('görevler: başarısız fırlatmaların yükleri ftocat/auxcat/tmpcat\'ten okunur (çoğunun yükü var); kataloglanmamış yükler "henüz kataloglanmadı" (pq), 0 değil',
+    /cat\/ftocat\.tsv/.test(gs) && /cat\/auxcat\.tsv/.test(gs) && F.filter((m) => m.p.length).length / F.length > 0.9
+      && pq.every((m) => !m.p.length && m.ok !== 'F') && pq.length < 400 && /m\.pq \? null/.test(lb) && /payPending/.test(pg) && /payPendingShort/.test(mb)
+      && [en, tr].every((L) => L.gv.payPending && L.gv.payPendingShort), `${F.filter((m) => m.p.length).length}/${F.length} başarısız fırlatmanın yükü var, pq ${pq.length}`);
+  check('görev listesinde sonuç sütunu (Başarılı/Başarısız/Kısmi); görev ve uydu tablolarında sabit sütun genişlikleri (sıralama değişince başlık kaymaz)',
+    /\{K\.ok\}<\/th>/.test(mb) && /gv__ok--\$\{r\.ok\}/.test(mb) && /tbl--fixed gv__tbl/.test(mb) && /<colgroup>/.test(mb) && /tbl--fixed sc__tbl/.test(sc) && /<colgroup>/.test(sc)
+      && (mb.match(/<col[ />]/g) || []).length === 8 && (sc.match(/<col[ />]/g) || []).length === 11 && /\.tbl--fixed \{ table-layout: fixed; \}/.test(css));
+}
+
+{
+  // geri bildirim: geri sayım kartı taşmaz, üst menüde alt bölümler
+  const css = rd('../../site/app/globals.css'), cd = rd('../../site/components/Countdown.jsx'), mn = rd('../../site/components/MastNav.jsx'), mh = rd('../../site/components/Masthead.jsx');
+  check('geri sayım kartın genişliğine göre küçülür (kapsayıcı birimi; gün eklenince ayrı oran): kartı taşmaz',
+    /\.nl \{ container-type: inline-size; \}/.test(css) && /\.nl \.cd \{ font-size: clamp\([^)]*cqi/.test(css) && /\.nl \.cd--d \{ font-size: clamp\([^)]*cqi/.test(css) && /cd cd--d/.test(cd));
+  const subs = ['/planets/small-bodies', '/planets/craft', '/astronauts', '/missions/stats', '/missions/today', '/missions/programs', '/satellites/stats', '/launches/sites'];
+  check('üst menü: alt bölümler açılır listede (düğme aria-expanded/aria-controls, Esc, dışarı dokunma, Tab sırası); liste kaydırılan/maskelenen satırın dışında; iki dilde',
+    subs.every((x) => mh.includes(`'${x}'`)) && /aria-expanded=\{open === it\.k\}/.test(mn) && /aria-controls=\{`mast-sub-\$\{it\.k\}`\}/.test(mn) && /'Escape'/.test(mn) && /pointerdown/.test(mn) && /e\.key !== 'Tab'/.test(mn)
+      && /\.mast__nav > ul \{/.test(css) && !/\.mast__nav ul \{/.test(css) && /\.mast__sub\[hidden\] \{ display: none; \}/.test(css)
+      && [en, tr].every((L) => ['menu', 'smallBodies', 'craft', 'astronauts', 'stats', 'today', 'programs', 'allSats', 'models', 'satStats', 'sites'].every((k) => L.navSub[k])) && /: alt bölümler/.test(tr.navSub.menu('X')));
+}
+{
+  // geri bildirim: modelde yakınlaştırma
+  const mv = rd('../../site/components/ModelViewer.jsx');
+  check('model görüntüleyici: +/− düğmeleri, sıkıştırma, Ctrl/⌘ + tekerlek yakınlaştırır; yalın tekerlek sayfayı kaydırır (ipucu); azaltılmış harekette yumuşatma yok; iki dilde',
+    /passive: false/.test(mv) && /e\.ctrlKey \|\| e\.metaKey/.test(mv) && /pts\.size === 2/.test(mv) && /reduce\.matches \? zoomT/.test(mv) && /mv__zoom/.test(mv) && /setNudge\(true\)/.test(mv)
+      && [en, tr].every((L) => ['group', 'in', 'out', 'reset', 'hint', 'wheel'].every((k) => L.mv[k])));
+}
+{
+  // geri bildirim: hedef cisim süzgeci ve araç rolleri
+  const lb = rd('../../site/lib/gorevler.js'), mb = rd('../../site/components/MissionBrowser.jsx'), mp = rd('../../site/app/[lang]/missions/[id]/page.jsx');
+  const GVy = JSON.parse(rd('../../site/data/gorevler.json')).missions, toMars = GVy.filter((m) => (m.to || []).some((x) => x.split('/')[0] === 'mars')).length;
+  check('görevler: hedef cisim süzgeci (?to=mars; Ay, gezegenler, Plüton, küçük cisimler), sayılar seçeneklerde; gezegen sayfası süzülmüş listeye bağlı; görev kaydında yerdeki rol (yörünge, iniş, gezici…)',
+    /export const TARGETS = \['moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'sb'\]/.test(lb) && /to: TARGETS\.includes\(g\('to'\)\)/.test(lb) && /r\.tg\.includes\(Q\.to\)/.test(lb)
+      && /label=\{G\.f\.to\}/.test(mb) && /st\.to, /.test(mb) && toMars >= 35 && /missions\?to=\$\{slug\}#list/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
+      && /kindsAt\(craft, at\)/.test(mp) && /export const kindsAt/.test(rd('../../site/lib/craft.js')) && en.gv.f.to && tr.gv.f.to && en.pl.msList('Mars') && tr.pl.msList('Mars'), `Mars'a ${toMars} görev`);
+}
+
+{
+  // geri bildirim: LS19'dan siteye dönüş (marka bağlantısı, seçili dilin sayfasına)
+  const ix = rd('../index.html'), ap = rd('../js/app.js'), dict = rd('../js/i18n/en.js');
+  check('LS19: üst çubuktaki marka lookstar19 sitesine döner (seçili dilin sayfası; iki dilde etiket)',
+    /<a class="brand" href="https:\/\/lookstar19\.org\/"[^>]*aria-label="LS19: lookstar19’a dön"/.test(ix) && /br\.href = `https:\/\/lookstar19\.org\/\$\{isEn \? 'en' : 'tr'\}`/.test(ap)
+      && /"LS19: lookstar19’a dön": "LS19: back to lookstar19"/.test(dict) && /"lookstar19’a dön": "Back to lookstar19"/.test(dict));
+}
+
+{
+  // geri bildirim: /planets'te gezegenlerin bugünkü konumları (JPL yaklaşık Kepler elemanları, Tablo 1)
+  const OR = await import('../../site/lib/orbits.js'), PB = JSON.parse(rd('../../site/data/planets.json')).bodies, eb = PB.find((b) => b.slug === 'earth');
+  const lonAt = (b, iso) => OR.longitude(OR.position(b.orbit.el, b.orbit.rt, Date.parse(iso)));
+  // ekinoks ve gündönümünde Güneş'in görünen boylamı 0° / 90° / 180°: Dünya'nınki 180° / 270° (J2000 çerçevesi: 26 yılda ~0,36° presesyon)
+  const eq = lonAt(eb, '2026-03-20T14:46:00Z'), so = lonAt(eb, '2026-06-21T08:24:00Z'), r0 = Math.hypot(...OR.position(eb.orbit.el, eb.orbit.rt, Date.parse('2026-01-03T17:00:00Z')));
+  const ss = rd('../../site/components/SolarSystem.jsx');
+  check('gezegenler bugün: 8 gezegenin Tablo 1 elemanları ve yüzyıllık değişimleri; Dünya ekinoks/gündönümünde doğru boylamda, günberide 0,983 au; animasyon azaltılmış harekette kendiliğinden başlamaz, durdurulabilir; iki dilde',
+    PB.filter((b) => b.orbit.el && b.orbit.rt && b.orbit.el.length === 6 && b.orbit.rt.length === 6).length === 8 && Math.abs(eq - 179.64) < 0.2 && Math.abs(so - 269.64) < 0.2 && Math.abs(r0 - 0.9833) < 0.0005
+      && /prefers-reduced-motion: reduce\)'\)\.matches\) \{ setSpeed\(1\); setPlay\(true\); \}/.test(ss) && /aria-pressed=\{play\}/.test(ss) && /IntersectionObserver/.test(ss) && /el: v\.slice\(0, 6\), rt: v\.slice\(6, 12\)/.test(rd('../../site/scripts/gezegenler.mjs'))
+      && [en, tr].every((L) => ['ssT', 'ssSun', 'ssEq', 'ssPlay', 'ssPause', 'ssToday', 'ssSpeed', 'ssNote'].every((k) => L.pl[k]) && L.pl.ssAria('2026-12-04') && L.pl.ssPerSec(10)),
+    `ekinoks ${eq.toFixed(2)}°, gündönümü ${so.toFixed(2)}°, günberi ${r0.toFixed(4)} au`);
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }

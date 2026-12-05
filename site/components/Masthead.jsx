@@ -6,15 +6,26 @@ import { RETRIEVED } from '@/lib/asteroids';
 import { ArrowOut } from './Icon';
 import SiteSearch from './SiteSearch';
 import Mark from './Mark';
+import MastNav from './MastNav';
 import ThemeToggle from './ThemeToggle';
 
+// Alt bölümler açılır listede (MastNav): gezegenler → küçük cisimler, gezegen görevleri; görevler → astronotlar, istatistik, tarihte bugün,
+// programlar; uydular → tüm uydular, 3B modelliler, istatistik; fırlatmalar → üsler.
 // Menü altı bölüm: üsler fırlatmaların, kaynaklar altlığın altında (künyede tek satır kalsın diye). Üs sayfasında "Fırlatmalar" bölüm olarak işaretli.
 // Araçlar (LS19, arama, tema, dil) gezinme dışında, ayrı grup (telefonda LS19 kayan menünün sonunda); iç sayfalarda işaret, menü ve araçlar geniş ekranda tek satır.
 const SECTION = { sites: 'launches' };
 
 export default function Masthead({ lang, size = 'compact', current = null, altPath = '' }) {
   const L = t(lang), o = otherLang(lang), issue = String(ISSUE).padStart(4, '0'), sec = SECTION[current] || current;
-  const nav = [['asteroids', `/${lang}/asteroids`], ['planets', `/${lang}/planets`], ['missions', `/${lang}/missions`], ['satellites', `/${lang}/satellites`], ['rockets', `/${lang}/rockets`], ['launches', `/${lang}/launches`]];
+  const S = L.navSub, b = `/${lang}`, sub = {
+    planets: [[S.smallBodies, '/planets/small-bodies'], [S.craft, '/planets/craft']],
+    missions: [[S.astronauts, '/astronauts'], [S.stats, '/missions/stats'], [S.today, '/missions/today'], [S.programs, '/missions/programs']],
+    satellites: [[S.allSats, '/satellites'], [S.models, '/satellites?model=1'], [S.satStats, '/satellites/stats']],
+    launches: [[S.sites, '/launches/sites']],
+  };
+  const nav = ['asteroids', 'planets', 'missions', 'satellites', 'rockets', 'launches'].map((k) => ({
+    k, href: `${b}/${k}`, label: L.nav[k], menu: sub[k] ? S.menu(L.nav[k]) : null, sub: sub[k] ? sub[k].map(([label, h]) => ({ label, href: b + h })) : null,
+  }));
   return (
     <header className={`mast mast--${size}`}>
       <a className="skip" href="#main">{L.skip}</a>
@@ -26,14 +37,7 @@ export default function Masthead({ lang, size = 'compact', current = null, altPa
             <span className="mast__date">{date(lang, RETRIEVED)}</span>
           </p>
         </div>
-        <nav className="mast__nav" aria-label="lookstar19">
-          <ul>
-            {nav.map(([k, href]) => (
-              <li key={k}><Link href={href} aria-current={current === k ? 'page' : sec === k ? 'true' : undefined}>{L.nav[k]}</Link></li>
-            ))}
-            <li className="mast__ls19-li"><a href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a></li>
-          </ul>
-        </nav>
+        <MastNav items={nav} current={current} sec={sec} ls19={{ href: LS19_URL, label: L.nav.ls19 }} />
         <div className="mast__tools">
           <a className="mast__ls19" href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a>
           <SiteSearch lang={lang} />

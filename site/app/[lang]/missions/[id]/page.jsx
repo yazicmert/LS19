@@ -14,7 +14,7 @@ import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nam
 import CraftModels from '@/components/CraftModels';
 import ModelViewer from '@/components/ModelViewer';
 import MissionOrbit from '@/components/MissionOrbit';
-import { craftById, modelsOf } from '@/lib/craft';
+import { craftById, modelsOf, kindsAt } from '@/lib/craft';
 import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
 import { crewOf, AS_RETRIEVED } from '@/lib/insanli';
@@ -166,12 +166,13 @@ export default async function Mission({ params }) {
                 </table>
               </div>
             </>
-          ) : <p className="ca__lead">{G.payNone}</p>}
+          ) : <p className="ca__lead">{m.pq ? G.payPending : G.payNone}</p>}
         </section>
         {dest.length ? (
           <section className="rec__sec" aria-labelledby="wh-h">
             <div className="sec__head"><h2 id="wh-h" className="sec__title">{C.whereT}</h2></div>
-            <ul className="sb__links gv__links">{dest.map((at) => <li key={at}><Place lang={lang} L={L} at={at} /></li>)}</ul>
+            {/* her yerde aracın rolü (yörünge, iniş, gezici, yakın geçiş…) */}
+            <ul className="sb__links gv__links">{dest.map((at) => <li key={at}><Place lang={lang} L={L} at={at} />{kindsAt(craft, at).map((k) => <span key={k} className={`flag flag--sm gv__role plm__k--${k}`}>{L.pl.kinds[k]}</span>)}</li>)}</ul>
           </section>
         ) : null}
         {tj.length ? (

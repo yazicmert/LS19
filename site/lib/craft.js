@@ -29,4 +29,8 @@ export const modelsOf = (c) => MODELS[c.tags[0]] || [];
 // cismin adresi: "mars" ya da "saturn/titan" (scripts/gezegenler.mjs WORLD); bilinmeyenler (asteroit, Lagrange noktası…) olduğu gibi
 export const PLACE_RE = /^(mercury|venus|earth|moon|mars|jupiter|saturn|uranus|neptune|pluto)(?:\/([a-z0-9-]+))?$/;
 // en büyük boyut (m): modelin ölçek etiketi
+// ulaşılan yerin anahtarı (görev kaydındaki m.to ile aynı biçim): gezegen, gezegen/uydu, sb/küçük cisim
+export const atKey = (a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug);
+// bir araçın o yerdeki rolü (yörünge, iniş, gezici, yakın geçiş…; GCAT olaylarından)
+export const kindsAt = (c, at) => (c ? [...new Set(c.at.filter((a) => atKey(a) === at).flatMap((a) => a.kinds))] : []);
 export const sizeOf = (p) => (p ? Math.max(p.len || 0, p.dia || 0, p.span || 0) || null : null);
