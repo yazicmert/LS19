@@ -352,6 +352,15 @@ const waitCas = (page) => page.waitForFunction(() => window.LS19.deflect && wind
     pairs: window.LS19.aymc.runs.reduce((m, r) => { m[r.landing] = (m[r.landing] || []).concat(r.seed).sort(); return m; }, {}) }));
   check('güdüm karşılaştırması: aynı 3 tohum üç güdümle (9 uçuş), tablo 3 satır, ZEM/ZEV\'e göre eşleştirilmiş yakıt farkı', cmpDone && cmp.vis && cmp.rows.length === 3 && /karşılaştırma tabanı/.test(cmp.rows[2]) && /kg \(%90 aralığı/.test(cmp.rows[1])
     && ['opt', 'free', 'zem'].every((l) => (cmp.pairs[l] || []).join() === '1,2,3'), cmp.rows.join(' | '));
+  await page.selectOption('#mcNav', 'off');
+  await page.fill('#mcTli', '0');
+  await page.click('#mcCmp');
+  await page.waitForFunction(() => !window.LS19.aymc.busy, null, { timeout: 280000 });
+  check('tüm hata kaynakları kapalıyken her güdüm yalnız bir kez uçar ve güven aralığı gösterilmez', await page.evaluate(() => {
+    const { runs } = window.LS19.aymc;
+    return runs.length === 3 && new Set(runs.map((r) => r.landing)).size === 3 && !document.querySelector('#mcFixed').hidden
+      && document.querySelector('#mcN').disabled && !document.querySelector('#mcCmpTbl tbody').textContent.includes('aralık');
+  }));
   check('konsol hatası yok (Ay görevi adımları)', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
 }

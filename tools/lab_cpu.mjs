@@ -41,3 +41,28 @@ measure('60 arama (17.000 uydu)', 60, (i) => {
   const a = selectSats(catalog, { now, ctl: '10', q: 'SAT ' + i % 10, groupOf: (id) => id % 12 });
   return a.n1 + a.n5 + a.sel.length + a.alive.length + a.nHigh;
 }, 1261374);
+
+// 100 tohum × 3 güdüm. Yalnız her yeni uçuşun ardından özetin hazırlanmasını ölçer.
+const stats = await import(new URL('mcstats.js', base));
+const methods = ['opt', 'free', 'zem'];
+const flights = Array.from({ length: 100 }, (_, i) => methods.map((landing) => ({
+  seed: i + 1, landing, prop: 300 + Math.sin(i + 1), miss: (i + 1) % 8, vh: 0.3, vz: -1.7,
+  dvTotal: 5001 + i, grade: 'ok', ok: true, mcc: (i + 1) % 2,
+}))).flat();
+measure('300 karşılaştırma özeti', 1, () => {
+  const series = stats.TrialSeries ? new stats.TrialSeries(methods) : null;
+  let sum = 0;
+  for (let i = 0; i < flights.length; i++) {
+    let summary;
+    if (series) {
+      series.add(flights[i]);
+      summary = series.snapshot();
+    } else {
+      const runs = flights.slice(0, i + 1);
+      stats.summarize(runs);
+      summary = stats.compareGuidance(runs);
+    }
+    sum += summary.rows.reduce((n, row) => n + row.s.n, 0) + (summary.paired.free?.dProp?.[1] || 0);
+  }
+  return sum;
+}, 45150);

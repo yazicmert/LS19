@@ -614,10 +614,11 @@
         <p class="note">Tek uçuş şansa bağlı olabilir. Burada aynı görev tohumlu hatalarla defalarca uçurulur: TLI kesme hatası rota düzeltmelerini, seyrüsefer hataları (IMU, iniş radarı, arazi göreli seyrüsefer) inişi değiştirir. Sonuç, seçili güdüm ve aracın ne kadar güvenilir olduğunu gösterir. Canlı uçuş etkilenmez.</p>
         <div class="frow3">
           <label>Uçuş sayısı<span><select id="mcN"><option value="20">20</option><option value="50" selected>50</option><option value="100">100</option></select></span></label>
-          <label>TLI kesme 1σ<span><input id="mcTli" type="number" min="0" max="10" step="0.5" value="1"> m/s</span></label>
+          <label>TLI kesme 1σ<span><input id="mcTli" type="number" required min="0" max="10" step="0.5" value="1"> m/s</span></label>
           <label>Seyrüsefer<span><select id="mcNav"><option value="on" selected>Gerçekçi</option><option value="off">Kusursuz</option></select></span></label>
         </div>
         <div class="frow"><label for="mcFault">Arıza</label><select id="mcFault"><option value="none">Yok</option><option value="trn">Arazi göreli seyrüsefer yok (Apollo gibi)</option><option value="alt">Altimetre 3 km altında susar</option><option value="vel">Hız ölçer 2 km altında susar</option></select></div>
+        <p id="mcFixed" class="note" hidden>Rastgele hata kapalı. Her güdüm bir kez denenir ve güven aralığı hesaplanmaz.</p>
         <div class="daterow"><button id="mcRun" class="primary sm" type="button">Dağılım denemesini başlat</button><button id="mcCmp" class="sm" type="button" title="Aynı tohumlar (aynı hatalar) üç iniş güdümüyle uçurulur: farklar şanstan değil güdümden gelir">Üç güdümü karşılaştır</button><button id="mcStop" class="sm" type="button" hidden>Durdur</button><span id="mcMsg" class="note" role="status" aria-live="polite"></span></div>
         <div id="mcOut" hidden>
           <div id="mcVerdict" class="unc info"><div id="mcVT" class="ut"></div></div>
@@ -626,7 +627,7 @@
           <table id="mcTbl" class="tbl"><tbody></tbody></table>
           <div id="mcCmpOut" hidden>
             <div class="tblwrap"><table id="mcCmpTbl" class="tbl"><thead><tr><th>Güdüm</th><th class="num">Başarı</th><th class="num">Kalan yakıt</th><th class="num">ZEM/ZEV'e göre (aynı tohum)</th><th class="num">Iska</th><th class="num">Yatay hız</th></tr></thead><tbody></tbody></table></div>
-            <p class="note">Her satır aynı tohumlarla (aynı TLI kesme hatası, aynı seyrüsefer hataları) uçuruldu; "ZEM/ZEV'e göre" sütunu aynı tohum çiftlerindeki yakıt farkının medyanı ve %90 aralığıdır. Değerler medyan; başarı %95 güven aralığıyla.</p>
+            <p id="mcPairNote" class="note">Aynı tohumlarla uçulan görevler karşılaştırılır. Yakıt farkının medyanı ve %90 aralığı yalnız iki uçuşta da yakıt ölçümü olan çiftlerden hesaplanır. Başarı oranının %95 güven aralığı tüm uçuşları kapsar.</p>
           </div>
           <p id="mcFails" class="note"></p>
         </div>

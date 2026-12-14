@@ -603,7 +603,9 @@ function refreshNominal(preNominal, ce) {
   runNominal(lastTStart, S.DESIGN, optimalOk ? landingMode : 'zem', (dv) => { if (!ce) return; if (key === 'zem') ce.nominal = dv; else (ce.nominalBy ||= {})[key] = dv; });
 }
 function setLanding(mode) {
-  if (mode === landingMode) return; landingMode = mode;
+  if (mode === landingMode) return;
+  if (aymc.opts && !aymc.opts.cmp) aymc.reset();
+  landingMode = mode;
   try { localStorage.setItem('ls19.landing', mode); } catch (e) { /* özel pencere */ }
   send({ cmd: 'landing', mode }); syncLanding(); syncAyUrl();
   if (S.DESIGN && lastTStart != null) refreshNominal(null, designCache.get(cacheKey(S.START_MS, S.DESIGN.cfg || ui.getConfig())));

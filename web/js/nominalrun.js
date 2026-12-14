@@ -2,7 +2,7 @@
 // dosyasını üreten betik (test/make_designs.js) AYNI işlevi kullanır: önceden hesaplanan değer ile çalışma anında hesaplanan değer birbirinden sapamaz.
 // Çağıran, koşudan önce taze efemeris kurar (makeLive) ve iniş güdümü 'opt'/'free' ise konik çözücüyü yükler (initConic).
 import * as E from './engine.js';
-import { Mission } from './mission.js';
+import { Mission, LANDING_MODES } from './mission.js';
 import { dvFromEvents } from './dvbudget.js';
 import { conicReady } from './conic.js';
 
@@ -30,13 +30,15 @@ export const NAV_FAULTS = {
   vel: { faults: [{ sensor: 'vel', drop: true, below: 2000 }] },              // hız ölçer 2 km altında susar
 };
 export function flyDispersed(design, landing = 'zem', { seed = 1, tliSigma = 1, nav = true, fault = 'none' } = {}) {
+  if (!Object.hasOwn(LANDING_MODES, landing)) throw new Error('Geçersiz iniş güdümü.');
+  if (landing !== 'zem' && !conicReady()) throw new Error('Konik çözücü yüklenemedi.');
   E.setMoonZone(design.profile === 'HALO' ? 1.25 * design.HALO.stats.raKm : E.SOI_M);
   const navOpt = nav ? { seed: (seed * 7919) >>> 0, ...(NAV_FAULTS[fault] || {}) } : false;
-  const M = new Mission({ design, landing: conicReady() ? landing : 'zem', tliDisp: tliSigma > 0 ? { sigma: tliSigma, seed } : null, nav: navOpt }); M.P.tLimit = Infinity;
+  const M = new Mission({ design, landing, tliDisp: tliSigma > 0 ? { sigma: tliSigma, seed } : null, nav: navOpt }); M.P.tLimit = Infinity;
   for (;;) { const r = M.gen.next(); if (r.done) break; }
   const R = M.result || {}, dv = dvFromEvents(M.events);
   const mcc = ['MCC-1', 'MCC-2', 'MCC-3', 'MCC-4'].reduce((s, k) => s + (dv[k] || 0), 0);
-  return { seed, landing: conicReady() ? landing : 'zem', ok: !!R.ok, reentry: !!R.reentry, landed: !!R.t, grade: R.grade || (R.reentry ? 'reentry' : 'none'),
+  return { seed, landing, fallback: M.events.some((e) => e.key === 'PLAN_FAIL'), ok: !!R.ok, reentry: !!R.reentry, landed: !!R.t, grade: R.grade || (R.reentry ? 'reentry' : 'none'),
     miss: R.posErr_m ? Math.hypot(R.posErr_m[0], R.posErr_m[1]) : null, pos: R.posErr_m || null, vz: R.v_mps ? R.v_mps[2] : null, vh: R.v_mps ? Math.hypot(R.v_mps[0], R.v_mps[1]) : null,
     prop: R.prop ?? null, mcc, tli: dv.TLI || null, dvTotal: Object.entries(dv).filter(([k, v]) => v != null && k !== 'LLOI').reduce((s, [, v]) => s + v, 0), why: R.why || [] };
 }
