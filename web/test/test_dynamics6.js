@@ -177,6 +177,17 @@ function slew(kind, angDeg, thrFrac = 0, tEnd = 150, o = {}) {
     }
     check('açısal momentum bilançosu: ∫R(q)·τ dt = ΔL (eylemsiz); hızlanırken 2e-3\'ten iyi, tutma kipine geçişte yok sayılan ≤ 0,3°/s kalan hız kadar fark', okAll && Lpeak > 800 && nDyn > 100 && D.err < 0.5 * D2R, rows.join(' | ') + `, en büyük |L| ${Lpeak.toFixed(0)} N·m·s`); }
   // (d) gimbal: açı ve hız sınırı, birinci derece gecikme; itki geometrisi r×F; kırpma = c/ℓ − sapma
+  // Eksen hız sınırında. Gimbal hâlâ önceki komutta ve aynı yönde tork üretiyor.
+  {
+    const veh = new E.Vehicle(mkStages('lander')), mp = massProps(veh.stages, 0);
+    const w = mp.sp.ctl.wMax * D2R, d = new Dyn6([0, 0, 1], [1, 0, 0], [w, 0, 0]);
+    d.g = [0, 0.065];
+    const step = (rcsLeft) => d.integrate(d.plan({ cmd: [0, -1, 0], t: 0, T: 16, mp, rcsLeft, fast: true }), 0.05);
+    const fueled = step(30), empty = step(0);
+    check('gecikmeli gimbal torku RCS ile frenlenir, yakıt yokken açısal hız yapay olarak kırpılmaz',
+      fueled.tauTvc[0] > 0 && fueled.tauRcs[0] < 0 && fueled.dm > 0 && norm(fueled.w1) < w * 1.001
+      && empty.dm === 0 && norm(empty.tauRcs) === 0 && norm(empty.w1) > w * 1.01);
+  }
   { const veh = new E.Vehicle(mkStages('lander')), _st = veh.active, mp = massProps(veh.stages, 0), sp = mp.sp, D = new Dyn6([0, 0, 1], [1, 0, 0]);
     // gimbal basamak komutu (+8°): hız ve açı sınırı; sonra geometriyi bağımsız hesapla
     D.gi = [0.2, -0.2]; const P0 = D.plan({ cmd: [0, 0, 1], t: 0, T: 8, mp, rcsLeft: 30 }); P0.gcmd = [Math.tan(8 * D2R), 0]; P0.tauRcs = [0, 0, 0];

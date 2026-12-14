@@ -3,12 +3,9 @@
 // faydalı yük listesi, rampa (koordinat, saat dilimi), deneme sayıları, güncellemeler, geri sayım çizelgesi, bağlantılar.
 // Kaynağın "Unknown", "TBD", "N/A", "Details TBD." gibi yer tutucuları değer sayılmaz; bağlantılardan yalnız http(s) olanlar geçer.
 // Ek kaynaklar da burada eşlenir: GCAT (J. McDowell; data/rockets.json'daki fırlatma kaydı) ve fırlatmadan sonra CelesTrak GP nesneleri.
-import { precisionOf, known, safeUrl, payloadState } from './launches.js';
+import { str, nf, arr, known, safeUrl, launchBase, launchTime, launchLinks, serialOf } from './launches.js';
 import { mapGp } from './sat.js';
 
-const str = (x) => (typeof x === 'string' && x.trim() ? x.trim() : null);
-const nf = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : typeof x === 'string' && x.trim() && Number.isFinite(+x) ? +x : null);
-const arr = (x) => (Array.isArray(x) ? x : []);
 const bool = (x) => (x === true ? true : x === false ? false : null);
 
 // ISO 8601 süre ("P47DT5H13M16S", "-PT38M", "PT1H2M3.5S") → saniye (işaretli); tanınmazsa null
@@ -17,6 +14,16 @@ export function isoDur(s) {
   if (!m || (m[2] == null && m[3] == null && m[4] == null && m[5] == null)) return null;
   const v = (+m[2] || 0) * 86400 + (+m[3] || 0) * 3600 + (+m[4] || 0) * 60 + (+m[5] || 0);
   return m[1] ? -v : v;
+}
+
+// süre: "47 g 5 sa", "38 dk"
+export function launchDuration(lang, sec) {
+  if (sec == null || !Number.isFinite(sec)) return null;
+  const U = lang === 'tr' ? { d: 'g', h: 'sa', m: 'dk', s: 'sn' } : { d: 'd', h: 'h', m: 'min', s: 's' };
+  const s = Math.round(Math.abs(sec)), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d) return `${d} ${U.d}${h ? ` ${h} ${U.h}` : ''}`;
+  if (h) return `${h} ${U.h}${m ? ` ${m} ${U.m}` : ''}`;
+  return m ? `${m} ${U.m}` : `${s % 60} ${U.s}`;
 }
 
 // yörünge: ad ve kısaltma (kaynağın yer tutucuları atılır); Dünya dışı gök cismi yazılır
@@ -46,7 +53,7 @@ function landingOf(l) {
   return out.attempt == null && !out.type && !out.location ? null : out;
 }
 function stageOf(s) {
-  const L = s.launcher || {}, serial = !L.is_placeholder && known(L.serial_number) && !/^unknown\b/i.test(L.serial_number) ? str(L.serial_number) : null;
+  const L = s.launcher || {}, serial = serialOf(L);
   return {
     type: known(s.type), serial, flight: nf(s.launcher_flight_number), reused: bool(s.reused), flights: nf(L.flights), landings: nf(L.successful_landings), landingsTried: nf(L.attempted_landings),
     first: str(L.first_launch_date), prevDate: str(s.previous_flight_date), prevName: str(s.previous_flight && s.previous_flight.name), turnaround: isoDur(s.turn_around_time),
@@ -74,31 +81,22 @@ function payloadOf(p) {
     mass: nf(x.mass), destination: known(p.destination), amount: nf(p.amount), description: known(x.description),
   };
 }
-function linksOf(list, kind) {
-  return arr(list).map((v) => ({
-    url: safeUrl(v && v.url), title: str(v && v.title), source: str(v && (v.publisher || v.source)), type: str(v && v.type && v.type.name),
-    official: !!(v && v.type && v.type.id === 1), lang: str(v && v.language && v.language.code), start: kind === 'vid' ? str(v && v.start_time) : null,
-    pr: nf(v && v.priority) || 0,
-  })).filter((v) => v.url);
-}
-const dedupe = (xs) => { const seen = new Set(); return xs.filter((x) => (seen.has(x.url) ? false : (seen.add(x.url), true))); };
-
 export function mapLaunchDetail(r) {
   if (!r || !str(r.id)) return null;
   const mi = r.mission || {}, rk = r.rocket || {}, cfg = rk.configuration || {}, pad = r.pad || {}, loc = pad.location || {}, st = r.status || {};
-  const vid = dedupe([...linksOf(r.vid_urls, 'vid'), ...linksOf(mi.vid_urls, 'vid')]).sort((a, b) => b.official - a.official || b.pr - a.pr);
-  const info = dedupe([...linksOf(r.info_urls, 'info'), ...linksOf(mi.info_urls, 'info')]).sort((a, b) => b.official - a.official || b.pr - a.pr);
+  const base = launchBase(r);
+  const start = launchTime(r.window_start), end = launchTime(r.window_end);
+  const reversed = start && end && Date.parse(start) > Date.parse(end);
+  const vid = launchLinks(r, 'vid_urls'), info = launchLinks(r, 'info_urls');
   const prob = nf(r.probability);
   const vehicleName = str(cfg.full_name) || str(cfg.name);
   return {
-    id: str(r.id), name: str(r.name), designator: /^\d{4}-\d{3}$/.test(String(r.launch_designator || '')) ? r.launch_designator : null,
-    net: str(r.net), precision: precisionOf(r.net_precision && r.net_precision.name), windowStart: str(r.window_start), windowEnd: str(r.window_end),
-    updated: str(r.last_updated), live: r.webcast_live === true,
-    status: { abbrev: str(st.abbrev), name: str(st.name), description: str(st.description), failreason: str(r.failreason) },
+    ...base, designator: /^\d{4}-\d{3}$/.test(String(r.launch_designator || '')) ? r.launch_designator : null,
+    windowStart: reversed ? null : start, windowEnd: reversed ? null : end,
+    status: { ...base.status, description: str(st.description), failreason: str(r.failreason) },
     probability: prob != null && prob >= 0 && prob <= 100 ? prob : null, weather: known(r.weather_concerns),
-    payload: payloadState(mi.name),
     mission: {
-      name: payloadState(mi.name) === 'unknown' ? null : str(mi.name), type: known(mi.type), description: known(mi.description), orbit: orbitOf(mi.orbit),
+      name: base.payload === 'unknown' ? null : str(mi.name), type: known(mi.type), description: known(mi.description), orbit: orbitOf(mi.orbit),
       agencies: arr(mi.agencies).map(agencyOf).filter(Boolean),
     },
     programs: arr(r.program).filter((p) => p && str(p.name)).map((p) => ({
@@ -117,8 +115,8 @@ export function mapLaunchDetail(r) {
     spacecraft: arr(rk.spacecraft_stage).map(spacecraftOf).filter((s) => s.name || s.config),
     payloads: arr(rk.payloads).map(payloadOf).filter((p) => p.name),
     pad: {
-      name: str(pad.name), location: str(loc.name), country: countries(pad.country || loc.country)[0] || null,
-      lat: nf(pad.latitude), lon: nf(pad.longitude), tz: str(loc.timezone_name), map: safeUrl(pad.map_url), wiki: safeUrl(pad.wiki_url), info: safeUrl(pad.info_url),
+      ...base.pad, country: countries(pad.country || loc.country)[0] || null,
+      tz: str(loc.timezone_name), map: safeUrl(pad.map_url), wiki: safeUrl(pad.wiki_url), info: safeUrl(pad.info_url),
       total: nf(pad.total_launch_count), locTotal: nf(loc.total_launch_count), locLandings: nf(loc.total_landing_count),
     },
     counts: {
@@ -154,5 +152,4 @@ export function launchObjects(gp, designator) {
     .sort((a, b) => a.cospar.length - b.cospar.length || a.cospar.localeCompare(b.cospar));
 }
 
-// doğrudan fırlatmada (yörünge düzlemi değiştirmeden) ulaşılabilen en küçük eğiklik ≈ rampanın enlemi (mutlak değer)
-export const minInclination = (lat) => (Number.isFinite(lat) ? Math.abs(lat) : null);
+export { minIncl as minInclination } from './launchsite.js';

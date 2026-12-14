@@ -18,7 +18,7 @@ import { STAGES as BASE_STAGES } from './mission.js';
 import { siteOf, validSite, DEFAULT_SITE } from './moonsite.js';
 const LUNATION_RETRY = 29.6 * 86400;                 // s: sonraki aydınlanma penceresi (kameri ay 29,53 gün; arama başlangıcı önceki pencereyi kesin geçsin)
 import { ROCKETS, DEFAULT_ROCKET, stageRecord, parkPropellant, rocketOf, CUSTOM_ID, validCustom, setCustomRocket } from './rockets.js';
-import { LEGACY_SITE, minIncl, incPenalty, padAllowed, homeSite, inclRange, azInRange } from './pads.js';
+import { LEGACY_SITE, minIncl, incPenalty, padAllowed, homeSite, siteIncl, azInRange } from './pads.js';
 import { HALO_PRESETS, haloMember, ephemerisHalo } from './halo.js';
 import * as CR from './cr3bp.js';
 import { solve as linSolve } from './linalg.js';
@@ -66,7 +66,7 @@ export function normalizeConfig(c) {
     if (Array.isArray(st.az) && st.az.length === 2 && st.az.every(Number.isFinite)) out.site.az = [+st.az[0], +st.az[1]];   // menzil güvenliği azimut aralığı (pads.js)
   }
   // menzilin izinli azimutlarıyla ulaşılabilen eğim aralığı (yoksa yalnız enlem sınırı)
-  const ir = out.site ? (out.site.az ? inclRange(out.site.lat, out.site.az) : [minIncl(out.site.lat), 90]) : inclRange(LEGACY_SITE.lat, LEGACY_SITE.az);   // varsayılan: LC-39B, 28,7°–59,7°
+  const ir = siteIncl(out.site);
   out.earth.inc = Math.min(ir ? ir[1] : 90, Math.max(ir ? ir[0] : minIncl(out.site.lat), +out.earth.inc));
   out.earth.revs = Math.min(15.5, Math.max(0.5, +out.earth.revs));
   out.moon.llo.h = Math.min(500, Math.max(30, +out.moon.llo.h));

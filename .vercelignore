@@ -11,6 +11,7 @@ web/test/
 web/data/cache/
 web/baslat.command
 web/sunucu.py
+web/firlatma.py
 **/__pycache__/
 .claude/
 skills-lock.json

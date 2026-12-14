@@ -17,7 +17,11 @@ onmessage = async (e) => {
       await eph.ensure(etOf(tStart) - 86400, etOf(tStart) + ephSpanDays(design) * 86400);
       env = { tStart, eph, eo };
     }
-    if (landings.some((l) => l !== 'zem')) { try { await initConic(); } catch (err) { /* konik çözücü yoksa ZEM'e düşer (flyDispersed) */ } }
+    // Karşılaştırmada istenen çözücü yüklenmeden aynı uçuşu ZEM etiketiyle tekrarlama.
+    if (landings.some((l) => l !== 'zem')) {
+      try { await initConic(); }
+      catch (cause) { throw new Error('Konik çözücü yüklenemedi.', { cause }); }
+    }
     for (const seed of seeds) for (const l of landings) {
       makeLive(env.eph.spk, env.eph.pck, env.eo, tStart);                    // her koşu taze efemeris önbelleğiyle (nominal koşuyla aynı başlangıç)
       postMessage({ id, type: 'run', run: flyDispersed(design, l, { seed, tliSigma, nav, fault }) });

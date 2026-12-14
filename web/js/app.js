@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { S } from './appstate.js';
 import { World } from './scene.js';
 import { UI } from './ui.js';
-import { makeLive, makeLiveSource, etOf } from './live.js';
+import { makeLive, makeLiveSource, etOf, tOfUtcMs } from './live.js';
 import { EphStore } from './ephstore.js';
 import * as EO from './earth.js';
 import { designMissionAsync, PROFILES, normalizeConfig } from './design.js';
@@ -20,7 +20,7 @@ import { LagrangeBrief } from './briflagrange.js';
 import { ImpactBrief } from './brifcarpma.js';
 import { DesignJob } from './designjob.js';
 import { briefKind } from './brifingtext.js';
-import { inclRange, minIncl, LEGACY_SITE, padAllowed, siteOf as padSite, padShort } from './pads.js';
+import { siteIncl, LEGACY_SITE, padAllowed, siteOf as padSite, padShort } from './pads.js';
 import { rocketOf, ROCKET_IDS, tliCapacity, CUSTOM_ID, customSpec, setCustomRocket } from './rockets.js';
 import { twoStageDesign, STAGES as MISSION_STAGES } from './mission.js';
 import { SatLayer } from './satlayer.js';
@@ -248,8 +248,9 @@ function ayLinkNow() {
 }
 const ayLinkUrl = (o) => { const u = new URL(location.pathname, location.origin); u.searchParams.set('mode', 'lab'); u.searchParams.set('exp', 'ay'); for (const [k, v] of Object.entries(o)) u.searchParams.set(k, v); return u.href; };
 // Ay görevinin anahtarları yalnız o deneyde adreste durur; görev hazır değilken (açılış) gelen bağlantı olduğu gibi kalır
-function writeAyUrl(u = new URL(location.href)) {
-  const ay = document.body.dataset.exp === 'ay' && S.VIEW === 'lab', o = ay ? ayLinkNow() : null;
+function writeAyUrl(u = null) {
+  const ay = (u ? u.searchParams.get('exp') : document.body.dataset.exp) === 'ay' && S.VIEW === 'lab', o = ay ? ayLinkNow() : null;
+  u ??= new URL(location.href);
   if (ay && !o) return u;
   for (const k of AY_LINK_KEYS) u.searchParams.delete(k);
   if (o) for (const [k, v] of Object.entries(o)) u.searchParams.set(k, v);
@@ -348,13 +349,16 @@ function syncWorkspace(push = true) {
     const based = !!(history.state && history.state.based);                       // merkez kaydı altta (initHistory): yenilemede yeniden eklenmesin
     if (st && st !== nav) history.pushState({ nav, based }, '', u); else history.replaceState({ ...(history.state || {}), nav, based }, '', u);     // aynı görünüm: katman işareti korunur
   }
-  if (exp === 'lagrange') lagrange.show();
-  if (exp === 'carpma' && impactui) impactui.open();                             // gökyüzü motoru (initSky) yukarıda kuruldu
+  if (exp === 'lagrange') lagrange.show(); else lagrange.hide();
+  if (exp === 'carpma') impactui?.open(); else impactui?.hide();
   resize();
 }
 // alanın ve deneyin adresi (geçmiş kaydı için)
 function navUrl(view, exp) {
-  const u = new URL(location.href); u.searchParams.set('mode', view); if (exp && exp !== LAB_HOME) u.searchParams.set('exp', exp); else u.searchParams.delete('exp');
+  const u = new URL(location.href);
+  u.searchParams.delete('tab');
+  u.searchParams.set('mode', view);
+  if (exp && exp !== LAB_HOME) u.searchParams.set('exp', exp); else u.searchParams.delete('exp');
   if (exp !== 'saptirma') for (const k of LINK_KEYS) u.searchParams.delete(k);                 // saptırma denemesinin parametreleri yalnız o deneyde adreste kalır
   writeAyUrl(u);                                                                                 // Ay görevininkiler de
   if (exp !== 'lagrange') for (const k of LG_LINK_KEYS) u.searchParams.delete(k);                // Lagrange deneyininkiler de
@@ -407,7 +411,13 @@ labui.onShow = () => { if (S.VIEW === 'lab') { syncWorkspace(!quietShow); if (la
 function enteredExp(exp) {
   if (!exp || !briefed().includes(exp)) return;
   briefEntered.add(exp);
-  setTimeout(() => { const B = briefFor(exp), bk = B && urlApplied && briefKind({ visited: B.seen(), view: S.VIEW, exp: labui.page, entered: true, briefed: briefed() }); if (bk && !B.active) B.open(bk); }, 0);      // labui.show (ve gökyüzü motoru) kurulduktan sonra
+  setTimeout(() => {
+    if (S.VIEW !== 'lab' || labui.page !== exp) return;
+    const B = briefFor(exp);
+    if (!B || B.active || !urlApplied) return;
+    const kind = briefKind({ visited: B.seen(), view: S.VIEW, exp, entered: true, briefed: briefed() });
+    if (kind) B.open(kind);
+  }, 0);
 }
 for (const id of ['#lab-home', '#labNav']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-exp]'); if (b && b.dataset.exp !== labui.page) enteredExp(b.dataset.exp); });      // labui.show panelin kendi işleyicisinde
 $('#labBriefBtn').addEventListener('click', () => { const B = briefFor(labui.page); if (B && !B.active && !S.designing) B.open(B.seen() ? 'return' : 'new'); });
@@ -498,8 +508,6 @@ function cachedDesign(ms, cfg) {
 }
 // görev için gereken çekirdek aralığı (ET): canlı efemeris başlangıcı (tStart) ve Efemeris sekmesinin görev boyunca karşılaştırması (en uzun profil < 60 gün)
 const missionEtWindow = (tStart, x = null) => [etOf(tStart) - 86400, etOf(tStart) + ephSpanDays(x) * 86400];      // x: yapılandırma/tasarım (moonsite.js)
-// UTC ms -> motor zamanı (TDB s); worker'daki ile aynı
-function tOfUtcMs(ms) { const jdU = ms / 86400000 + 2440587.5; return (jdU + EO.ttMinusUtc(jdU + 69 / 86400) / 86400 - E.jdTdb(0)) * 86400; }
 // tarih seç -> görev o tarih için tasarlanır (ana iş parçacığında, adım adım: bazı tarayıcılarda worker'lar
 // düşük öncelikte koşup birkaç kat yavaşlıyor), sonra tasarım fizik worker'ına gönderilir.
 // Ölçüm (2026-11, telefon taklidi CPU ×4, Apollo 15): Apollo profili 13 sn (en uzun görev 5,3 sn), NRHO 132 sn (129 sn uzun görev). Bilerek burada
@@ -511,6 +519,7 @@ async function startDesign(dateStr) {
   if (!Number.isFinite(ms)) return;
   if (designAuto) designAuto = false; else setVehReady();
   const id = ++designSeq;
+  ayabort.reset(); aymc.reset();
   compare.cancel(); scanner.cancel();                               // yeni tasarım: süren profil karşılaştırması ve pencere taraması durur (iş parçacığı kapatılır; önbellekten anında biten tasarımı da kaçırmasın)
   S.START_MS = ms; pendingDate = dateStr; S.designing = true; S.latest = null;
   $('#dateInput').value = dateStr; ui.beginDesign(dateStr);
@@ -594,7 +603,9 @@ function refreshNominal(preNominal, ce) {
   runNominal(lastTStart, S.DESIGN, optimalOk ? landingMode : 'zem', (dv) => { if (!ce) return; if (key === 'zem') ce.nominal = dv; else (ce.nominalBy ||= {})[key] = dv; });
 }
 function setLanding(mode) {
-  if (mode === landingMode) return; landingMode = mode;
+  if (mode === landingMode) return;
+  if (aymc.opts && !aymc.opts.cmp) aymc.reset();
+  landingMode = mode;
   try { localStorage.setItem('ls19.landing', mode); } catch (e) { /* özel pencere */ }
   send({ cmd: 'landing', mode }); syncLanding(); syncAyUrl();
   if (S.DESIGN && lastTStart != null) refreshNominal(null, designCache.get(cacheKey(S.START_MS, S.DESIGN.cfg || ui.getConfig())));
@@ -631,16 +642,18 @@ $('#btnAscent').addEventListener('click', async () => {
   finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
 });
 // fırlatma rampası (dünyadaki yörüngesel rampalar) ve fırlatma pencereleri tarayıcısı (launchui.js)
-const siteIncl = (st) => (st ? (st.az ? inclRange(st.lat, st.az) : [minIncl(st.lat), 90]) : inclRange(LEGACY_SITE.lat, LEGACY_SITE.az));
+// Eski rampanın en düşük eğimi seçiliyse yeni rampanın en düşüğüne taşı.
+// Kullanıcının ayrıca girdiği eğimi yeni aralığın içinde kaldığı sürece koru.
+function selectPad(site) {
+  const cfg = ui.getConfig(), previous = siteIncl(ui.site), next = siteIncl(site);
+  if (previous && next && Math.abs(cfg.earth.inc - previous[0]) < 0.05) cfg.earth.inc = next[0];
+  ui.setConfig({ ...cfg, site });
+}
 const launch = new LaunchUI({
   getRocket: () => ui.rocket,
   onSite: (st) => {
     if (S.designing) { launch.setSite(ui.site); return; }
-    // park eğimi eski rampanın en küçüğündeyse yeni rampanın en küçüğüne taşınır (ör. Baykonur 46,0° → Kourou'da da 46° kalmasın)
-    const c = ui.getConfig(), lo0 = (siteIncl(ui.site) || [28.7])[0], ir = siteIncl(st);
-    ui.site = st;
-    if (ir && Math.abs(c.earth.inc - lo0) < 0.05) c.earth.inc = ir[0];
-    ui.setConfig({ ...c, site: st || null }); $('#cfgEi').min = String(ir ? ir[0] : 0);
+    selectPad(st);
     compare.cancel(); scanner.cancel();
     startDesign($('#dateInput').value || pendingDate || DEFAULT_DATE);
   },
@@ -655,13 +668,20 @@ const launch = new LaunchUI({
 });
 const scanner = new WindowScanner({ ui, launch, siteIncl, tOfUtcMs, missionEtWindow,
   dateStr: () => $('#dateInput').value || DEFAULT_DATE });
-ui.onSiteSync = (st) => { launch.setSite(st); const ir = siteIncl(st); $('#cfgEi').min = String(ir ? ir[0] : 0); };
+ui.onSiteSync = (st) => {
+  launch.setSite(st);
+  const [lo, hi] = siteIncl(st) || [0, 90], input = $('#cfgEi');
+  input.min = String(lo); input.max = String(hi);
+};
 // roketi ve (gerekirse) roketin gerçek rampasını uygular; tasarlamaz (ui.onRocket ve brifing)
 function applyRocket(id) {
   ui.setRocket(id);
   try { localStorage.setItem('ls19.rocket', ui.rocket); } catch (e) { /* özel pencere */ }
   const p = launch.padFor(id);                                                  // gerçek roket yalnız kendi rampalarından: gerekirse ilkine geçilir (null = varsayılan LC-39B)
-  if (p !== undefined) { const c = ui.getConfig(), lo0 = (siteIncl(ui.site) || [28.7])[0], ir = siteIncl(p); ui.site = p; if (ir && Math.abs(c.earth.inc - lo0) < 0.05) c.earth.inc = ir[0]; ui.setConfig({ ...c, site: p }); ui.setRocket(id, `Rampa ${p ? p.name : LEGACY_SITE.short} olarak değiştirildi (roketin gerçek rampası).`); }
+  if (p !== undefined) {
+    selectPad(p);
+    ui.setRocket(id, `Rampa ${p ? p.name : LEGACY_SITE.short} olarak değiştirildi (roketin gerçek rampası).`);
+  }
   launch.syncRocket();
 }
 ui.onRocket = (id) => {
@@ -844,9 +864,14 @@ function skyFrame(ms, now, dt) {
       S.tracker.update(t, eye, world.camera, canvas, !labExp, full);
     }
     loadMoonSats(t);
-    if (now - lastSkyHud > 200) { lastSkyHud = now; S.skyui.hud(t, ms); S.launchcal.tick(); ui.pickTick(t, now); S.tracker.computePasses(); }
-    if (ui.skyTab === 'uydular' && now - lastSatTab > 400) { lastSatTab = now; ui.satTab(t); }
-    if (updater && now - lastUpd > 5000) { lastUpd = now; S.astui.renderUpdater(updater); }
+    if (now - lastSkyHud > 200) {
+      lastSkyHud = now;
+      if (S.VIEW === 'sky') S.launchcal.tick();
+      S.skyui.hud(t, ms); ui.pickTick(t, now);
+      S.tracker.computePasses();   // izleme bildirimleri çalışma alanından bağımsız
+    }
+    if (S.VIEW === 'sky' && ui.skyTab === 'uydular' && now - lastSatTab > 400) { lastSatTab = now; ui.satTab(t); }
+    if (S.VIEW === 'sky' && updater && now - lastUpd > 5000) { lastUpd = now; S.astui.renderUpdater(updater); }
 }
 requestAnimationFrame(frame);
 

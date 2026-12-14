@@ -32,6 +32,17 @@ function toThrustFrame(d, v) {
   return [v[0] * c + kxv[0] * s + k[0] * kv * (1 - c), v[1] * c + kxv[1] * s + k[1] * kv * (1 - c), v[2] * c + kxv[2] * s + k[2] * kv * (1 - c)];
 }
 
+// Gimbal gecikince gerçek tork, hız döngüsünün isteminden farklıdır.
+// Bir adım sonraki açısal hız sınırı aşacaksa ek frenleme darbesi iste.
+// Darbe, RCS'nin olağan süre, yetki ve yakıt sınırlarından geçer.
+function brakingImpulse(w, I, tauTvc, tauRcs, h, limit) {
+  const gyro = cross(w, w.map((x, i) => x * I[i]));
+  const predicted = w.map((x, i) => x + h * (tauTvc[i] + tauRcs[i] - gyro[i]) / I[i]);
+  const speed = norm(predicted);
+  if (speed <= limit) return null;
+  return predicted.map((x, i) => I[i] * x * (limit / speed - 1));
+}
+
 export class Dyn6 {
   constructor(z, ref = [1, 0, 0], w = [0, 0, 0]) {
     this.q = qFromZ(z, ref); this.w = w.slice();
@@ -139,9 +150,10 @@ export class Dyn6 {
     const tauR = [0, 0, 0], duty = [0, 0, 0], acc1 = [0, 0, 0]; let dm = 0;
     if (P.tauRcs) {
       const cEx = rcs.isp * G0;
+      const brake = P.tvcOn ? brakingImpulse(this.w, I, tauT, P.tauRcs, h, sp.ctl.wMax * D2R) : null;
       for (let i = 0; i < 3; i++) {
         const A = P.tauMax[i]; if (!(A > 0)) continue;
-        const Jmin = A * rcs.tmin; let acc = this.acc[i] + P.tauRcs[i] * h, ton = 0;
+        const Jmin = A * rcs.tmin; let acc = this.acc[i] + P.tauRcs[i] * h + (brake?.[i] ?? 0), ton = 0;
         if (Math.abs(acc) >= Jmin) ton = Math.min(h, Math.abs(acc) / A);
         const J = Math.sign(acc) * A * ton; acc -= J;
         const lim = A * h + Jmin; acc1[i] = Math.max(-lim, Math.min(lim, acc));

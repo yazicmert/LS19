@@ -50,6 +50,22 @@ const NOW = Date.parse('2026-11-20T00:00:00Z');
   check('yeni istek (yeni katalog) eskisini bırakır: yalnız son isteğin sonucu gelir', !!d3 && d3.out.length === 50 && !posted.some((q) => q.type === 'done' && q.id === 2));
 }
 
+{
+  posted.length = 0;
+  send(job(4, omm.slice(0, 20)));
+  send({ cmd: 'pause', id: 4 });
+  send({ cmd: 'resume', id: 3 });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  check('duraklatılmış tarama başka kataloğun devam iletisiyle uyanmaz', !posted.length);
+  send({ cmd: 'resume', id: 4 });
+  const done = await waitDone(4);
+  check('devam eden tarama aynı katalogla tamamlanır', done?.out.length === 20);
+  send(job(5, omm)); send({ cmd: 'pause', id: 5 }); send({ cmd: 'cancel', id: 5 });
+  send({ cmd: 'resume', id: 5 });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  check('iptal edilmiş bir tarama devam etmez', !posted.some((d) => d.id === 5));
+}
+
 // ---------------------------------------------------------------- impact.js: aynı sonuç
 {
   const I = await import('../js/impact.js');
@@ -125,7 +141,7 @@ const NOW = Date.parse('2026-11-20T00:00:00Z');
   check('ImpactUI: iş parçacığı deney açılınca kurulur ve ısıtılır (katalog gelmeden modüller ve geçmiş verisi hazır)', /const w = this\.decayWorker\(\); if \(w && !this\.warmed\)/.test(iui) && /postMessage\(\{ cmd: 'warm' \}\)/.test(iui));
   check('ImpactUI: hesap iş parçacığında; sonuç GP sırasıyla eşlenir; iş parçacığı yoksa ya da çökerse eski dilimli yol',
     /const p = packOmm\(omm, SAT_FIELDS\); w\.postMessage\(\{ cmd: 'run', id, n: p\.n, cols: p\.cols, now \}, p\.transfer\)/.test(iui) && /omm\.map\(\(o, k\) => \(\{ o, id: \+o\.NORAD_CAT_ID, \.\.\.d\.out\[k\] \}\)\)/.test(iui)
-    && /this\.dw\.onerror = \(\) => \{ this\.dw\.terminate\(\); this\.dw = null;/.test(iui) && /performance\.now\(\) - t0 < 12/.test(iui));
+    && /w\.onerror = w\.onmessageerror = .*this\.workerFailed\(\)/.test(iui) && /this\.dw\?\.terminate\(\); this\.dw = null;\s*if \(this\.pending\) this\.slice\(this\.pending\)/.test(iui) && /performance\.now\(\) - t0 < 12/.test(iui));
   check('decayhist: veri adresleri modülün yerine göre (iş parçacığında da çözülür); iş parçacığı dilim arasında gerçekten bekler',
     /new URL\('\.\.\/' \+ u, import\.meta\.url\)/.test(hist) && /setTimeout\(r, 0\)/.test(w) && /workerOpts\(\)/.test(iui));
 }

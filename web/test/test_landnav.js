@@ -20,12 +20,14 @@ const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 {
   const N = new LandNav({ seed: 7 }); N.init(0, [1737.4, 0, 0], [0, 1.6, 0], I3);
   check('başlangıç kovaryansı = yerel eksenlerde NAV.INIT σ²', Math.abs(N.P[0][0] - NAV.INIT.pos[0] ** 2) < 1e-9 && Math.abs(N.P[2][2] - NAV.INIT.pos[2] ** 2) < 1e-9 && Math.abs(N.P[5][5] - NAV.INIT.vel[2] ** 2) < 1e-12 && N.P[0][1] === 0);
+  check('yatay varyans yalnızca yukarı eksenine dik bileşenleri içerir',
+    N.horizontalVariance(I3[2]) === 2 * 300 ** 2 && N.horizontalVariance(I3[0]) === 300 ** 2 + 60 ** 2);
   // ivmeölçer sapması: çekim gradyanı yokken (mu = 0) e_v = b·t, e_r = e_r0 + e_v0·t + ½·b·t² (gürültüsüz: itki yok)
   const M = new LandNav({ seed: 7, imu: { noise: 0, mis: 0 } }); M.init(0, [1737.4, 0, 0], [0, 1.6, 0], I3);
   const e0 = M.e.slice(), b = M.ba; for (let k = 1; k <= 1000; k++) M.propagate(k * 0.01, [0, 0, 0], [1737.4, 0, 0], 0);
   const er = [0, 1, 2].map((i) => e0[i] + e0[3 + i] * 10 + 0.5 * b[i] * 100), dv = [0, 1, 2].map((i) => e0[3 + i] + b[i] * 10);
   const dr = Math.max(...[0, 1, 2].map((i) => Math.abs(M.e[i] - er[i]))), dV = Math.max(...[0, 1, 2].map((i) => Math.abs(M.e[3 + i] - dv[i])));
-  check('IMU ilerletmesi: sabit ivmeölçer sapmasında hız hatası b·t, konum hatası ½·b·t² (yarı kapalı Euler, 0,01 s adım)', dV < 1e-12 && dr < 0.6 * Math.max(...b.map(Math.abs)) * 0.01 * 10 + 1e-12, `konum farkı ${dr.toExponential(1)} m, hız ${dV.toExponential(1)} m/s`);
+  check('IMU ilerletmesi: sabit ivmeölçer sapmasında hız hatası b·t, konum hatası ½·b·t² (sabit ivme, 0,01 s adım)', dV < 1e-12 && dr < 1e-11, `konum farkı ${dr.toExponential(1)} m, hız ${dV.toExponential(1)} m/s`);
   // skaler güncelleme: tek eksende K = P/(P+R)
   const K = new LandNav({ seed: 1 }); K.init(0, [1737.4, 0, 0], [0, 1.6, 0], I3);
   const p0 = K.P[0][0], ex0 = K.e[0], R = 25, y = -ex0 + 3, r = K.scalar([1, 0, 0, 0, 0, 0], y, R, Infinity);

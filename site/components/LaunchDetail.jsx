@@ -5,23 +5,15 @@
 import Link from 'next/link';
 import ElementBlock from './ElementBlock';
 import Countdown from './Countdown';
+import LaunchManifest from './LaunchManifest';
 import { ArrowOut, ArrowRight, Play } from './Icon';
 import { t, num, date, dateTime, netLabel, ll2tr, tblName } from '@/lib/i18n';
-import { countable } from '@/lib/launches';
-import { minInclination } from '@/lib/launch-detail';
+import { canCountDown } from '@/lib/launches';
+import { minInclination, launchDuration as dur } from '@/lib/launch-detail';
 import { withViz } from './viz';
 import { rocketViz, minIncViz } from './vizRows';
 
 const pad2 = (n) => String(n).padStart(2, '0');
-// süre: "47 g 5 sa", "38 dk"
-function dur(lang, sec) {
-  if (sec == null || !Number.isFinite(sec)) return null;
-  const U = lang === 'tr' ? { d: 'g', h: 'sa', m: 'dk', s: 'sn' } : { d: 'd', h: 'h', m: 'min', s: 's' };
-  const s = Math.round(Math.abs(sec)), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-  if (d) return `${d} ${U.d}${h ? ` ${h} ${U.h}` : ''}`;
-  if (h) return `${h} ${U.h}${m ? ` ${m} ${U.m}` : ''}`;
-  return m ? `${m} ${U.m}` : `${s % 60} ${U.s}`;
-}
 // geri sayım çizelgesi: T−00:38:00, T+00:02:30 (gün varsa önde)
 export function tOffset(sec) {
   const s = Math.round(Math.abs(sec)), d = Math.floor(s / 86400), r = s % 86400;
@@ -49,17 +41,17 @@ function Sec({ id, title, children, className = '' }) {
 export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdated, flown }) {
   const T = t(lang), L = T.launch, F = L.f, tr = lang === 'tr', en = tr ? 'en' : undefined;
   const m = d.mission, v = d.vehicle, p = d.pad, c = d.counts;
+  const place = coord(lang, p.lat, p.lon);
   const unknown = d.payload === 'unknown';
   const title = m.name || L.unknownTitle(v.short || v.name);
   const typeName = m.type ? ll2tr(lang, 'type', m.type) : null;
   const orbitName = m.orbit ? ll2tr(lang, 'orbit', m.orbit.abbrev, m.orbit.name) || m.orbit.abbrev : null;
   const orbitText = m.orbit ? `${orbitName}${m.orbit.abbrev && orbitName !== m.orbit.abbrev ? ` (${m.orbit.abbrev})` : ''}${m.orbit.body ? ` · ${m.orbit.body}` : ''}` : null;
   const statusText = ll2tr(lang, 'status', d.status.abbrev, d.status.name) || d.status.abbrev;
-  const live = Date.parse(d.net) > Date.now() - 60_000 && !['Success', 'Failure', 'Partial Failure'].includes(d.status.abbrev);
   const winLen = d.windowStart && d.windowEnd ? (Date.parse(d.windowEnd) - Date.parse(d.windowStart)) / 1000 : null;
-  const exact = countable(d.precision);
+  const exact = d.precision.kind === 'exact';
   const customers = m.agencies.map((a) => a.abbrev && a.name.length > 28 ? `${a.name} (${a.abbrev})` : a.name);
-  const stream = d.links.vid.find((x) => x.official) || d.links.vid[0];
+  const stream = d.links.vid[0];
   const minInc = minInclination(p.lat);
 
   // kurumlar: müşteri(ler), fırlatıcı, araç üreticisi (fırlatıcıdan farklıysa), uzay aracı işletmecisi
@@ -78,9 +70,9 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
   const windowRows = [
     ['NET', F.net, netLabel(lang, d.net, d.precision), null],
     ['i:clock', F.precision, L.prec[d.precision.kind] || L.prec.day, null, 'text'],
-    exact && d.windowStart ? ['t₀', F.open, dateTime(lang, d.windowStart), null] : null,
-    exact && d.windowEnd ? ['t₁', F.close, dateTime(lang, d.windowEnd), null] : null,
-    exact && winLen != null && winLen >= 0 ? ['Δt', F.length, winLen === 0 ? F.instant : dur(lang, winLen), null] : null,
+    d.windowStart && exact ? ['t₀', F.open, dateTime(lang, d.windowStart), null] : null,
+    d.windowEnd && exact ? ['t₁', F.close, dateTime(lang, d.windowEnd), null] : null,
+    exact && winLen != null && winLen >= 0 ? ['Δt', F.windowLength, winLen === 0 ? F.instant : dur(lang, winLen), null] : null,
     exact ? ['i:clock', F.local, localTime(lang, d.net, p.tz), null, null, p.tz] : null,
     d.probability != null ? ['P', F.prob, `${int(lang, d.probability)} %`, null] : null,
     d.weather ? ['i:cloud', F.weather, d.weather, null, 'text'] : null,
@@ -123,7 +115,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
     ['i:pin', F.padName, p.name, null, 'text'],
     ['i:pin', F.site, p.location, null, 'text'],
     p.country ? ['i:globe', F.country, p.country.name, null, 'text'] : null,
-    coord(lang, p.lat, p.lon) ? ['φ λ', F.coords, coord(lang, p.lat, p.lon), null] : null,
+    place ? ['φ λ', F.coords, place, null] : null,
     p.tz ? ['i:clock', F.tz, p.tz, null] : null,
     p.total != null ? ['Σ', F.padTotal, int(lang, p.total), null] : null,
     p.locTotal != null ? ['Σ', F.siteTotal, int(lang, p.locTotal), null] : null,
@@ -135,13 +127,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
     c.location ? ['#', F.nSite, L.nth(int(lang, c.location), c.locationYear && int(lang, c.locationYear)), null] : null,
     c.pad ? ['#', F.nPad, L.nth(int(lang, c.pad), c.padYear && int(lang, c.padYear)), null] : null,
   ];
-  const landingText = (l) => {
-    if (!l) return '—';
-    if (l.attempt === false) return L.landingNone;
-    const kind = l.abbrev ? ll2tr(lang, 'landing', l.abbrev, l.type) : l.type;
-    return [kind, l.locAbbrev && l.location ? `${l.location} (${l.locAbbrev})` : l.location, l.downrange ? L.downrange(num(lang, l.downrange, l.downrange < 10 ? 1 : 0)) : null].filter(Boolean).join(' · ');
-  };
-  const SC = L.stageCols, firstUpd = d.updates.length ? d.updates[d.updates.length - 1] : null;
+  const firstUpd = d.updates.at(-1);
   const vehShort = v.short || v.name, padName = p.name || p.location;
   const infer = unknown ? [
     d.provider && vehShort && padName ? [L.infer.provider(d.provider.name, vehShort, padName), 'Launch Library 2', false] : null,
@@ -182,7 +168,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
         <div className="rec__model">
           <div className="nl lcd__block">
             <h2 className="nl__h">{statusText}{d.live ? <span className="nl__live">{L.live}</span> : null}</h2>
-            {live && exact ? <Countdown net={d.net} label={L.countdownLabel} dayUnit={tr ? 'g' : 'd'} hourUnit={tr ? 'sa' : 'h'} res={d.precision.kind === 'hour' ? 'hour' : 'sec'} /> : null}
+            {canCountDown(d) ? <Countdown net={d.net} label={L.countdownLabel} dayUnit={tr ? 'g' : 'd'} hourUnit={tr ? 'sa' : 'h'} res={d.precision.kind === 'hour' ? 'hour' : 'sec'} /> : null}
             <p className="nl__name">{title}</p>
             <dl className="nl__el">
               <div><dt>{L.vehicle}</dt><dd>{rocket ? <Link className="nl__rk" href={`/${lang}/rockets/${rocket.slug}`}>{v.name}</Link> : v.name}</dd></div>
@@ -273,69 +259,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
           <div><ElementBlock caption={T.rk.record} rows={recRows} />{rocket ? <p className="lcd__alinks"><Link className="lnk" href={`/${lang}/rockets/${rocket.slug}`}>{L.links.rocket(rocket.name)}<ArrowRight size={12} /></Link></p> : null}</div>
         </div>
         {v.description ? <details className="lcd__more"><summary>{L.descLabel}</summary><p lang={en}>{v.description}</p></details> : null}
-        {d.stages.length ? (
-          <div className="lcd__sub">
-            <h3 className="lcd__h3">{L.sec.stages}</h3>
-            <div className="tbl" role="region" aria-label={tblName(lang, L.sec.stages)} tabIndex={0}>
-              <table>
-                <thead><tr><th scope="col">{SC.type}</th><th scope="col">{SC.serial}</th><th scope="col">{SC.flight}</th><th scope="col">{SC.prev}</th><th scope="col">{SC.turn}</th><th scope="col">{SC.landing}</th></tr></thead>
-                <tbody>
-                  {d.stages.map((s, k) => (
-                    <tr key={k}>
-                      <td className="txt">{s.type ? ll2tr(lang, 'stage', s.type) : '—'}</td>
-                      <th scope="row">{s.serial || <span className="lcd__muted">{L.stageUnknown}</span>}</th>
-                      <td>{s.flight ? (s.flight === 1 ? L.firstFlight : L.flightN(s.flight)) : '—'}</td>
-                      <td className="txt">{s.prevDate ? <>{date(lang, s.prevDate)}{s.prevName ? <span className="lcd__muted"> · {s.prevName}</span> : null}</> : '—'}</td>
-                      <td>{dur(lang, s.turnaround) || '—'}</td>
-                      <td className="txt">{landingText(s.landing)}{s.landing && s.landing.attempt ? <span className="flag flag--sm">{L.landingRes[String(s.landing.success)]}</span> : null}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {d.stages.some((s) => s.landing && s.landing.description) ? <ul className="lcd__notes" lang={en}>{d.stages.filter((s) => s.landing && s.landing.description).map((s, k) => <li key={k}>{s.landing.description}</li>)}</ul> : null}
-          </div>
-        ) : null}
-        {d.spacecraft.length ? (
-          <div className="lcd__sub">
-            <h3 className="lcd__h3">{L.sec.craft}</h3>
-            {d.spacecraft.map((s, k) => (
-              <div key={k} className="lcd__craft">
-                <ElementBlock rows={[
-                  ['i:tag', F.scName, s.name, null, 'text'],
-                  s.serial ? ['i:tag', F.serial, s.serial, null] : null,
-                  s.config ? ['i:box', F.scConfig, s.config, null, 'text'] : null,
-                  s.type ? ['i:box', F.scKind, s.type, null, 'text'] : null,
-                  s.agency ? ['i:flag', F.scAgency, s.agency, null, 'text'] : null,
-                  s.destination ? ['i:orbit', F.dest, s.destination, null, 'text'] : null,
-                  s.humanRated != null ? ['i:person', F.humanRated, s.humanRated ? F.yes : F.no, null, 'text'] : null,
-                  s.crewCapacity ? ['i:users', F.crewCap, int(lang, s.crewCapacity), null] : null,
-                  s.landing ? ['i:landing', F.landing, landingText(s.landing), null, 'text'] : null,
-                ]} />
-                {s.crew.length ? (
-                  <div className="tbl" role="region" aria-label={tblName(lang, L.crewOf(s.crew.length))} tabIndex={0}>
-                    <table>
-                      <caption className="lcd__cap">{L.crewOf(s.crew.length)}</caption>
-                      <thead><tr><th scope="col">{L.crewCols.name}</th><th scope="col">{L.crewCols.role}</th><th scope="col">{L.crewCols.agency}</th><th scope="col">{L.crewCols.nat}</th></tr></thead>
-                      <tbody>{s.crew.map((x) => <tr key={x.name}><th scope="row" className="txt">{x.name}</th><td className="txt">{x.role ? ll2tr(lang, 'role', x.role) : '—'}</td><td>{x.agency || '—'}</td><td>{x.nationality.join(', ') || '—'}</td></tr>)}</tbody>
-                    </table>
-                  </div>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        ) : null}
-        {d.payloads.length ? (
-          <div className="lcd__sub">
-            <h3 className="lcd__h3">{L.sec.payloads}</h3>
-            <div className="tbl" role="region" aria-label={tblName(lang, L.sec.payloads)} tabIndex={0}>
-              <table>
-                <thead><tr><th scope="col">{L.payCols.name}</th><th scope="col">{L.payCols.type}</th><th scope="col">{L.payCols.operator}</th><th scope="col">{L.payCols.maker}</th><th scope="col" className="r">{L.payCols.mass}</th><th scope="col">{L.payCols.dest}</th></tr></thead>
-                <tbody>{d.payloads.map((x, k) => <tr key={k}><th scope="row" className="txt">{x.name}{x.amount > 1 ? ` × ${x.amount}` : ''}</th><td className="txt">{x.type || '—'}</td><td className="txt">{x.operator || '—'}</td><td className="txt">{x.manufacturer || '—'}</td><td className="r">{x.mass != null ? num(lang, x.mass, 0) : '—'}</td><td className="txt">{x.destination || '—'}</td></tr>)}</tbody>
-              </table>
-            </div>
-          </div>
-        ) : null}
+        <LaunchManifest lang={lang} stages={d.stages} spacecraft={d.spacecraft} payloads={d.payloads} />
         <Src>{L.src.line} Launch Library 2</Src>
       </Sec>
 

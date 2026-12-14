@@ -1,32 +1,43 @@
-// tek fırlatmanın ayrıntısı: yaklaşan fırlatmalar derlemede üretilir (liste isteğinin önbelleğinden, fırlatma başına istek yok); başkası
-// (fırlatılmış ya da listeden düşmüş) ilk istekte kaynağın tek kayıt ucundan üretilir. Sayfalar 30 dakikada bir yenilenir (ISR).
-// Kaynak geçici olarak yanıt vermezse yenilemede hata fırlatılır: önbellekteki son sayfa sunulur.
+// Ayrıntıyı ilk istekte üret. Derleme sırasında değişen liste veya kaynak
+// kotası, iki dildeki sayfaların üretimini yarıda bırakmamalı.
+import { cache } from 'react';
+import Link from 'next/link';
+import { unstable_cache } from 'next/cache';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import LaunchDetail from '@/components/LaunchDetail';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, netLabel } from '@/lib/i18n';
-import { getUpcoming, getLaunch } from '@/lib/launches';
+import { getLaunch, isLaunchId, REVALIDATE } from '@/lib/launches';
 import { mapLaunchDetail, gcatByTag, recentFlights } from '@/lib/launch-detail';
 import { objectsForLaunch } from '@/lib/launch-objects';
 import { ROCKETS, RK_UPDATED, rocketForLL2 } from '@/lib/rockets';
 
 export const revalidate = 1800;
 export const dynamicParams = true;
-export async function generateStaticParams() {
-  const up = await getUpcoming();
-  return up.ok ? LANGS.flatMap((lang) => up.launches.map((l) => ({ lang, id: l.id }))) : [];
-}
+export function generateStaticParams() { return []; }
 
-async function load(id) {
+// Son başarılı kaydı iki dil arasında paylaş. Yenilemede geçici bir hata
+// çıkarsa Next önceki kaydı korur. İlk istekte ise kaynak notu gösterilir.
+const getRecord = unstable_cache(async (id) => {
   const r = await getLaunch(id);
-  if (r.notFound) return { notFound: true };
-  if (r.error) return { error: r.error };
+  if (r.error) throw new Error(r.error);
+  return r;
+}, ['ll2-detail'], { revalidate: REVALIDATE });
+
+// Aynı istek içinde üstveri ve sayfa aynı kaydı kullanır.
+const load = cache(async (id) => {
+  if (!isLaunchId(id)) return { notFound: true };
+  const r = await getRecord(id).catch((error) => {
+    console.warn('lookstar19: fırlatma kaydı alınamadı', error.message);
+    return null;
+  });
+  if (!r) return { unavailable: true };
+  if (r.notFound) return r;
   const d = mapLaunchDetail(r.raw);
-  return d ? { d, flown: r.from === 'single' && Date.parse(d.net) < Date.now() } : { notFound: true };   // listede yok ve zamanı geçmiş: fırlatıldı
-}
+  return d ? { d, flown: r.from === 'single' && Date.parse(d.net) < Date.now() } : { notFound: true };
+});
 const titleOf = (L, d) => d.mission.name || L.unknownTitle(d.vehicle.short || d.vehicle.name);
 
 export async function generateMetadata({ params }) {
@@ -42,7 +53,20 @@ export async function generateMetadata({ params }) {
 export default async function Launch({ params }) {
   const { lang, id } = await params, r = await load(id);
   if (r.notFound) notFound();
-  if (r.error) throw new Error(r.error);
+  if (r.unavailable) {
+    const L = t(lang).launch;
+    return (
+      <>
+        <Masthead lang={lang} current="launches" altPath={`/launches/${id}`} />
+        <main id="main" className="wrap page">
+          <h1 className="page__title">{L.title}</h1>
+          <p className="page__lead">{L.lookup}</p>
+          <Link className="lnk" href={`/${lang}/launches`}>{L.all}</Link>
+        </main>
+        <Footer lang={lang} />
+      </>
+    );
+  }
   const d = r.d, rocket = rocketForLL2(d.vehicle.name) || rocketForLL2(d.vehicle.short);
   const record = gcatByTag(ROCKETS, d.designator);
   const gcat = { vehicle: rocket ? rocket.name : d.vehicle.name, record, recent: record ? [] : recentFlights(rocket, 6) };

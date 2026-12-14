@@ -1,22 +1,40 @@
 // fırlatma üssünün konumu ve yakıt maliyeti (saf; Node'da sınanır). LS19'un web/js/pads.js'indeki bağıntıların site için kopyası.
 //
 // Dünya dönüşü: ekvatorda 465,1 m/s; enlem φ'de yerel doğuya v = 465,1·cos φ. Azimut A ile (kuzeyden saat yönü) fırlatılırsa yörünge eğimi
-//   cos i = cos φ · sin A  →  doğrudan çıkışta i ≥ |φ| (en küçük eğim = enlem; tam doğuya fırlatma). Dönüşün yörünge yönündeki katkısı 465,1·cos i.
+//   cos i = cos φ · sin A  →  |φ| ≤ i ≤ 180° − |φ|. Dönüşün yörünge yönündeki katkısı 465,1·cos i.
 // Eğim değiştirme: dairesel yörüngede Δv = 2·v·sin(Δi/2); en ucuz yer yavaş olunan yerdir (GTO'nun yerötesi).
 // GTO → GEO: yerötesinde (42 164 km) çemberleştirme ve eğim sıfırlama birlikte: Δv² = v_a² + v_geo² − 2·v_a·v_geo·cos i.
 const MU = 398600.4418, RE = 6378.137, OMEGA = 7.2921159e-5, D2R = Math.PI / 180;
 export const V_EQ = OMEGA * RE * 1000;                                   // m/s
 export const R_GEO = 42164.17;
 export const rotSpeed = (lat) => V_EQ * Math.cos(lat * D2R);              // m/s, yerel doğuya
-export const minIncl = (lat) => Math.abs(lat);
+export const minIncl = (lat) => Number.isFinite(lat) && Math.abs(lat) <= 90 ? Math.abs(lat) : null;
+// Küresel Dünya modelinde üsten geçen düzlemler arasında hedefe en yakın eğim.
+export function nearestIncl(lat, inc) {
+  const min = minIncl(lat);
+  if (min == null || !Number.isFinite(inc) || inc < 0 || inc > 180) return null;
+  return Math.max(min, Math.min(inc, 180 - min));
+}
 export const rotBoost = (inc) => V_EQ * Math.cos(inc * D2R);              // eğim i'deki yörüngeye dönüşün katkısı (m/s)
-// eğim i için fırlatma azimutu (°; doğuya doğru kol). Ulaşılamıyorsa null
-export function azimuthFor(lat, inc) { const s = Math.cos(inc * D2R) / Math.cos(lat * D2R); return Math.abs(s) > 1 ? null : Math.asin(s) / D2R; }
-// izinli azimut aralığından ulaşılabilen ileri yönlü eğimler [en küçük, en büyük] (°); geri yönlü (i > 90°) ayrıca
+// Düzlemin kuzeye giden kolunun geometrik azimutu. Kutupta yerel kuzey tanımsızdır.
+export function azimuthFor(lat, inc) {
+  if (inc == null || nearestIncl(lat, inc) !== inc || Math.abs(lat) === 90) return null;
+  if (inc === 90) return 0;
+  if (inc === Math.abs(lat)) return 90;
+  if (inc === 180 - Math.abs(lat)) return 270;
+  const s = Math.cos(inc * D2R) / Math.cos(lat * D2R);
+  const a = Math.asin(Math.max(-1, Math.min(1, s))) / D2R;
+  return a < 0 ? a + 360 : a;
+}
+// sin A'nın uç değerleri aralığın sınırlarında ya da 90° + k·180° noktalarında.
 export function inclFromAz(lat, [a0, a1]) {
-  let lo = 180, hi = 0; const cf = Math.cos(lat * D2R);
-  for (let k = 0; k <= 720; k++) { const a = a0 + ((a1 - a0) * k) / 720, i = Math.acos(Math.max(-1, Math.min(1, cf * Math.sin(a * D2R)))) / D2R; lo = Math.min(lo, i); hi = Math.max(hi, i); }
-  return [Math.round(lo * 10) / 10, Math.round(hi * 10) / 10];
+  const angles = [a0, a1];
+  for (const a of [90, 270]) {
+    const first = a + 360 * Math.ceil((a0 - a) / 360);
+    if (first <= a1) angles.push(first);
+  }
+  const incl = angles.map((a) => Math.acos(Math.cos(lat * D2R) * Math.sin(a * D2R)) / D2R);
+  return [Math.min(...incl), Math.max(...incl)].map((i) => Math.round(i * 10) / 10);
 }
 const vCirc = (r) => Math.sqrt(MU / r);
 // GTO (yerberi yüksekliği hp km) yerötesinde GEO'ya geçiş: Δv (m/s) eğim i ile
@@ -28,6 +46,17 @@ export function gtoToGeo(inc, hp = 200) {
 export const planeChange = (di, h = 400) => 1000 * 2 * vCirc(RE + h) * Math.sin((Math.abs(di) * D2R) / 2);
 // Tsiolkovsky: Δv için yakılan itki kütlesinin başlangıç kütlesine oranı (Isp s)
 export const propFraction = (dv, isp) => 1 - Math.exp(-dv / (isp * 9.80665));
+
+// İki ayrı karşılaştırma: ilk düzlemden hedefe LEO'da geçiş ve aynı ilk eğimden GTO → GEO.
+export function inclinationCosts(lat, target) {
+  const initial = nearestIncl(lat, target);
+  if (initial == null) return null;
+  const delta = Math.abs(target - initial);
+  return {
+    initial, delta, azimuth: azimuthFor(lat, target),
+    boost: rotBoost(initial), change: planeChange(delta), geo: gtoToGeo(initial),
+  };
+}
 
 // menzil güvenliği: kaynağı olan izinli azimutlar (LS19 web/js/pads.js ile aynı; diğer üslerde bilinmiyor diye yazılır)
 export const RANGES = {

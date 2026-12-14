@@ -8,7 +8,6 @@
 // Bu ek Δv'yi üst kademe karşılar sayılır: park yörüngesine ulaşan kütle M · exp(−Δv / (Isp g0)) (birinci derece yaklaşım; çıkış kayıpları aynı kabul edilir).
 
 import { OMEGA_E, WGS84_A as R_EQ } from './geo.js';
-;                             // rad/s, km (geo.js)
 export const V_EQ = OMEGA_E * R_EQ;                  // 0,4651 km/s: ekvatordaki dönüş hızı
 const REF_INC = 28.5;                          // yayımlanmış başarımların başvuru eğimi (°, Florida doğu fırlatması)
 
@@ -54,15 +53,23 @@ export const rangeOf = (loc) => RANGES.find((r) => r.re.test(loc || '')) || null
 export const azInRange = (a, [a0, a1]) => { const x = ((a - a0) % 360 + 360) % 360; return x <= a1 - a0 + 1e-9; };
 // izinli azimutlarla doğrudan ulaşılabilen ileri yönlü eğim aralığı [en küçük, en büyük] (°): cos i = cos φ · sin A, i ≤ 90°
 export function inclRange(latDeg, az) {
-  const cf = Math.cos(latDeg * D2R); let lo = 90, hi = Math.abs(latDeg);
-  const A = az || [0, 360];
-  for (let k = 0; k <= 720; k++) {
-    const a = A[0] + (A[1] - A[0]) * k / 720, c = cf * Math.sin(a * D2R);
-    if (c < 0) continue;                                             // geri yönlü (i > 90°): modellenmez
-    const i = Math.acos(Math.min(1, c)) / D2R; lo = Math.min(lo, i); hi = Math.max(hi, i);
-  }
-  return lo > hi ? null : [Math.ceil(Math.max(lo, Math.abs(latDeg)) * 10 - 1e-9) / 10, Math.floor(hi * 10 + 1e-9) / 10];
+  if (!az) return [minIncl(latDeg), 90];
+  // sin A en büyük değerini 90°'de ya da bir uçta alır. 0° veya
+  // 180° aralıktaysa kutup yörüngesini örnekleme yüzünden kaçırma.
+  const cf = Math.cos(latDeg * D2R), ends = az.map((a) => Math.sin(a * D2R));
+  const maxSin = azInRange(90, az) ? 1 : Math.max(...ends);
+  if (maxSin < -1e-12 && !azInRange(0, az) && !azInRange(180, az)) return null;
+  const minSin = azInRange(0, az) || azInRange(180, az) ? 0 : Math.max(0, Math.min(...ends));
+  const lo = minIncl(Math.acos(cf * Math.max(0, maxSin)) / D2R);
+  const hi = Math.floor(Math.acos(cf * minSin) / D2R * 10 + 1e-9) / 10;
+  return lo <= hi ? [lo, hi] : null;
 }
+
+export function siteIncl(site) {
+  const { lat, az } = site || LEGACY_SITE;
+  return inclRange(lat, az);
+}
+
 // günlük fırlatma penceresinin aday park eğimleri (°): menzilin izin verdiği aralıkta, en küçükten başlayarak (Apollo: azimut 72°–108° ↔ eğim ~32,5°'ye kadar)
 export function dailyIncls(lo, hi) {
   return [0, 1.3, 3.8, 6.3, 11.3, 16.3, 21.3].map((d) => Math.round((lo + d) * 10) / 10).filter((i) => i <= Math.min(hi, 90));

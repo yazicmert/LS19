@@ -11,7 +11,7 @@ import { EphStore } from './ephstore.js';
 // JPL çekirdeği parçalı depodan (ephstore.js): yalnız tarama aralığının yılları iner (60 yıllık tarama ≈ 7 MB; eskiden her zaman 32,7 MB'lık dosyanın tamamı).
 // Katsayılar tam dosyayla bit düzeyinde aynıdır (test/test_ephstore.js); aralık dışı bir kayda erişim sessizce yanlış değil, hata verir.
 let eng = null, store = null, T = null, busy = 0;
-const ready = EphStore.open(new URL('../data/eph/v1/', import.meta.url).href).then((s) => { store = s; eng = new D.DeflectEngine(s.spk); });
+const openStore = () => EphStore.open(new URL('../data/eph/v1/', import.meta.url).href).then((s) => { store = s; eng = new D.DeflectEngine(s.spk); });
 // [a, b] (ET) aralığının kayıtları: tümleyicinin adım taşması ve yakın geçiş aramasının +40 günü için pay
 const need = (a, b) => store.ensure(a - 2 * D.DAY, b + 60 * D.DAY);
 const post = (m) => postMessage(m);
@@ -53,10 +53,12 @@ function geoPath(et0, y0, etA, etB, n, thrust, cuts) {
 
 globalThis.onmessage = async (ev) => {
   const d = ev.data;
-  await ready;
   const id = d.id, my = ++busy, stopped = () => my !== busy;
   try {
+    if (!store) await openStore();
+    if (stopped()) return;
     if (d.cmd === 'target') {
+      T = null;
       const el = d.el, etEp = D.etFromJd(el.epoch);
       if (!(d.etStart > D.ET_MIN && d.etStart < D.ET_MAX)) throw new Error('başlangıç tarihi 1850–2149 dışında');
       const et1 = Math.min(D.ET_MAX, d.etStart + d.years * D.YEAR);

@@ -8,7 +8,7 @@ import { makeLive } from '../js/live.js';
 import { twoStageDesign } from '../js/mission.js';
 import { initConic } from '../js/conic.js';
 import { flyDispersed, NAV_FAULTS } from '../js/nominalrun.js';
-import { quantile, wilson, summarize, mcText, compareGuidance } from '../js/mcstats.js';
+import { quantile, wilson, summarize, mcText, compareGuidance, TrialSeries, trialPlan } from '../js/mcstats.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
@@ -37,6 +37,43 @@ check(quantile([3, 1, 2], 0.5) === 2 && quantile([0, 10], 0.25) === 2.5 && quant
   const c = compareGuidance(runs);
   check(c.rows.map((r) => r.landing).join() === 'opt,free,zem' && c.rows[1].s.ok === 2 && c.paired.free.n === 3 && c.paired.free.dProp[1] === 35 && c.paired.opt.n === 2 && c.paired.opt.dProp[1] === 1 && !c.paired.zem,
     'karşılaştırma: güdüm sırası, başarı, aynı tohum çiftleri üzerinden yakıt farkı (serbest − ZEM medyanı +35 kg)');
+}
+
+// Eksik ölçümler, farklı worker sıraları ve aynı tohumun ikinci kez gelmesi.
+{
+  const runs = [
+    { landing: 'zem', seed: 1, prop: 320, miss: 25, vh: 1, ok: true },
+    { landing: 'free', seed: 1, prop: null, miss: null, vh: null, ok: false, reentry: true },
+    { landing: 'free', seed: 2, prop: 310, miss: 0, vh: 0, ok: true },
+    { landing: 'zem', seed: 2, prop: 300, miss: 2, vh: 0.3, ok: true },
+    { landing: 'free', seed: 3, prop: 0, miss: 8, vh: 0.2, ok: false, fallback: true },
+    { landing: 'zem', seed: 3, prop: null, miss: 1, vh: undefined, ok: true },
+  ];
+  const a = compareGuidance(runs), b = compareGuidance([...runs].reverse());
+  const pd = a.paired.free;
+  check(pd.n === 3 && pd.nProp === 1 && pd.dProp.join() === '10,10,10' && pd.nMiss === 2 && pd.dMiss[1] === 2.5
+    && pd.nVh === 1 && pd.dVh[1] === -0.3, 'aynı tohumun iki uçuşunda da ölçüm varsa fark hesaplanır, sıfır geçerlidir');
+  check(a.rows[0].s.fallbacks === 1 && a.rows[0].s.ok === 1 && a.rows[0].s.n === 3 && a.rows[0].s.propMin === 0,
+    'eksik ölçümlü uçuşlar başarı hesabında kalır ve yedek güdüme geçiş sayılır');
+  check(JSON.stringify(pd) === JSON.stringify(b.paired.free) && compareGuidance(runs.slice(0, 2)).paired.free.dProp === null,
+    'çift farkları geliş sırasından bağımsız, ölçüm olmayan çiftte yakıt farkı yok');
+  const series = new TrialSeries(['free', 'zem']);
+  for (const r of runs) series.add(r);
+  check(!series.add(runs[0]) && !series.add({ landing: 'opt', seed: 2 }) && series.snapshot().rows[1].s.n === 3,
+    'beklenmeyen güdüm ve aynı tohumdan gelen ikinci yanıt örnekleme eklenmez');
+}
+{
+  const plan = (nav, tliSigma, compare) => trialPlan({ count: 100, tliSigma, nav, compare, landing: 'opt', fault: 'vel' });
+  const fixed = plan(false, 0, true), single = plan(false, 0, false);
+  check(fixed.total === 3 && fixed.fault === 'none' && single.total === 1 && plan(true, 0, true).total === 300 && plan(false, 1, false).total === 100,
+    'yalnız rastgele hata kaynaklarının tümü kapalıyken güdüm başına tek uçuş');
+  const one = new TrialSeries(single.landings, 'zem', single.deterministic);
+  one.add({ landing: 'opt', seed: 1, prop: 303, ok: true });
+  const s = one.snapshot().rows[0].s, text = mcText(s);
+  check(s.ci === null && !JSON.stringify(text).includes('aralığı'), 'rastgele dağılım olmadan güven veya yüzdelik aralığı gösterilmez');
+  let solverError = false;
+  try { flyDispersed({}, 'opt'); } catch (e) { solverError = /Konik çözücü/.test(e.message); }
+  check(solverError, 'çözücü yüklenmeden optimal uçuşun yerine ZEM koşulmaz');
 }
 
 // ---------------------------------------------------------------- 2) dağılımlı koşu

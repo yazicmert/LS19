@@ -133,10 +133,12 @@
 <link rel="modulepreload" href="js/meshmerge.js">
 <link rel="modulepreload" href="js/ui.js">
 <link rel="modulepreload" href="js/mission.js">
+<link rel="modulepreload" href="js/descent.js">
 <link rel="modulepreload" href="js/conic.js">
 <link rel="modulepreload" href="lib/clarabel/clarabel_wasm.js">
 <link rel="modulepreload" href="js/attctl.js">
 <link rel="modulepreload" href="js/touchdown.js">
+<link rel="modulepreload" href="js/random.js">
 <link rel="modulepreload" href="js/landnav.js">
 <link rel="modulepreload" href="js/separation.js">
 <link rel="modulepreload" href="js/pdg.js">
@@ -191,6 +193,7 @@
 <link rel="modulepreload" href="js/asteroids.js">
 <link rel="modulepreload" href="js/deflect.js">
 <link rel="modulepreload" href="js/astui.js">
+<link rel="modulepreload" href="js/labjob.js">
 <link rel="modulepreload" href="js/labtext.js">
 <link rel="modulepreload" href="js/labui.js">
 <link rel="modulepreload" href="js/ayui.js">
@@ -612,10 +615,11 @@
         <p class="note">Tek uçuş şansa bağlı olabilir. Burada aynı görev tohumlu hatalarla defalarca uçurulur: TLI kesme hatası rota düzeltmelerini, seyrüsefer hataları (IMU, iniş radarı, arazi göreli seyrüsefer) inişi değiştirir. Sonuç, seçili güdüm ve aracın ne kadar güvenilir olduğunu gösterir. Canlı uçuş etkilenmez.</p>
         <div class="frow3">
           <label>Uçuş sayısı<span><select id="mcN"><option value="20">20</option><option value="50" selected>50</option><option value="100">100</option></select></span></label>
-          <label>TLI kesme 1σ<span><input id="mcTli" type="number" min="0" max="10" step="0.5" value="1"> m/s</span></label>
+          <label>TLI kesme 1σ<span><input id="mcTli" type="number" required min="0" max="10" step="0.5" value="1"> m/s</span></label>
           <label>Seyrüsefer<span><select id="mcNav"><option value="on" selected>Gerçekçi</option><option value="off">Kusursuz</option></select></span></label>
         </div>
         <div class="frow"><label for="mcFault">Arıza</label><select id="mcFault"><option value="none">Yok</option><option value="trn">Arazi göreli seyrüsefer yok (Apollo gibi)</option><option value="alt">Altimetre 3 km altında susar</option><option value="vel">Hız ölçer 2 km altında susar</option></select></div>
+        <p id="mcFixed" class="note" hidden>Rastgele hata kapalı. Her güdüm bir kez denenir ve güven aralığı hesaplanmaz.</p>
         <div class="daterow"><button id="mcRun" class="primary sm" type="button">Dağılım denemesini başlat</button><button id="mcCmp" class="sm" type="button" title="Aynı tohumlar (aynı hatalar) üç iniş güdümüyle uçurulur: farklar şanstan değil güdümden gelir">Üç güdümü karşılaştır</button><button id="mcStop" class="sm" type="button" hidden>Durdur</button><span id="mcMsg" class="note" role="status" aria-live="polite"></span></div>
         <div id="mcOut" hidden>
           <div id="mcVerdict" class="unc info"><div id="mcVT" class="ut"></div></div>
@@ -624,7 +628,7 @@
           <table id="mcTbl" class="tbl"><tbody></tbody></table>
           <div id="mcCmpOut" hidden>
             <div class="tblwrap"><table id="mcCmpTbl" class="tbl"><thead><tr><th>Güdüm</th><th class="num">Başarı</th><th class="num">Kalan yakıt</th><th class="num">ZEM/ZEV'e göre (aynı tohum)</th><th class="num">Iska</th><th class="num">Yatay hız</th></tr></thead><tbody></tbody></table></div>
-            <p class="note">Her satır aynı tohumlarla (aynı TLI kesme hatası, aynı seyrüsefer hataları) uçuruldu; "ZEM/ZEV'e göre" sütunu aynı tohum çiftlerindeki yakıt farkının medyanı ve %90 aralığıdır. Değerler medyan; başarı %95 güven aralığıyla.</p>
+            <p id="mcPairNote" class="note">Aynı tohumlarla uçulan görevler karşılaştırılır. Yakıt farkının medyanı ve %90 aralığı yalnız iki uçuşta da yakıt ölçümü olan çiftlerden hesaplanır. Başarı oranının %95 güven aralığı tüm uçuşları kapsar.</p>
           </div>
           <p id="mcFails" class="note"></p>
         </div>
@@ -681,8 +685,8 @@
             <p class="stepsub">Bir aracı noktaya küçük bir hatayla bırakın: orada kalır mı?</p>
             <div class="chips" id="lgPoint" role="radiogroup" aria-label="Lagrange noktası"></div>
             <div class="frow3">
-              <label>Konum hatası<span><input id="lgDr" type="number" min="0" step="1" value="10"> km</span></label>
-              <label>Hız hatası<span><input id="lgDv" type="number" min="0" step="0.1" value="0"> m/s</span></label>
+              <label>Konum hatası<span><input id="lgDr" type="number" max="1000000" min="0" step="1" value="10"> km</span></label>
+              <label>Hız hatası<span><input id="lgDv" type="number" max="1000" min="0" step="0.1" value="0"> m/s</span></label>
               <label>Süre<span><input id="lgDays" type="number" min="1" max="3650" step="1" value="60"> gün</span></label>
             </div>
             <div class="frow"><label for="lgDir">Yön</label><select id="lgDir"><option value="x">İki cismi birleştiren doğru (x)</option><option value="y">Yörünge yönü (y)</option><option value="z">Yörünge düzlemine dik (z)</option></select></div>
@@ -702,7 +706,7 @@
           <div class="sb" id="lgSb4">
             <p class="stepsub">L1 ve L2 kararsızdır ama çevrelerinde kapalı yörüngeler vardır: araç noktanın çevresinde döner, az yakıtla orada tutulur. Artemis'in Gateway istasyonu L2 ailesinin NRHO üyesindedir. Yalnız Dünya–Ay.</p>
             <div class="chips" id="lgFam" role="radiogroup" aria-label="Halo ailesi"><button class="chip" type="button" data-lgfam="1">L1 kuzey</button><button class="chip" type="button" data-lgfam="2">L2 güney</button><button class="chip" type="button" data-lgfam="nrho">NRHO 9:2</button></div>
-            <div id="lgAzRow" class="frow"><label for="lgAz">Az</label><input id="lgAz" type="range" min="2000" max="34000" step="1000" aria-label="Düzleme dik genlik (km)"><span id="lgAzVal" class="k"></span></div>
+            <div id="lgAzRow" class="frow"><label for="lgAz">Az</label><input id="lgAz" type="range" min="2000" max="34000" step="100" aria-label="Düzleme dik genlik (km)"><span id="lgAzVal" class="k"></span></div>
             <div class="chips" id="lgProj" role="radiogroup" aria-label="İzdüşüm"><button class="chip" type="button" data-lgproj="xy">Üstten (x–y)</button><button class="chip" type="button" data-lgproj="xz">Yandan (x–z)</button><button class="chip" type="button" data-lgproj="yz">Önden (y–z)</button></div>
             <div class="tblwrap"><table id="lgHaloTbl" class="tbl"><tbody></tbody></table></div>
             <p id="lgHaloMsg" class="k small" role="status" aria-live="polite"></p>

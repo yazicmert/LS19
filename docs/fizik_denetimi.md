@@ -1,6 +1,6 @@
 # Fizik denetimi: Laboratuvar ve Canlı Gökyüzü
 
-Laboratuvarın fizik altyapısındaki formüller ve sabitler birincil kaynaklarla ve mantık denetimleriyle (türetme, birim, süreklilik, büyüklük sırası) karşılaştırıldı. Üç sorun bulundu ve düzeltildi; geri kalan her şey kaynaklarla uyumlu çıktı.
+Laboratuvarın fizik altyapısındaki formüller ve sabitler birincil kaynaklarla ve mantık denetimleriyle (türetme, birim, süreklilik, büyüklük sırası) karşılaştırıldı.
 
 ## 1. Düzeltilenler
 
@@ -12,7 +12,23 @@ Laboratuvarın fizik altyapısındaki formüller ve sabitler birincil kaynaklarl
 
 Ek tutarlılık düzeltmesi (yeniden üretim sırasında testle bulundu): nominal koşu (`nominalrun.js` → `nominal.js` worker'ı ve `make_designs.js`) canlı görevin ayarladığı "Ay çevresi" yarıçapını (halo profillerinde 1,25 × apolün; `Mission.prograde` kullanır) ayarlamıyordu; halo profillerinde hazır nominal Δv canlı uçuştan 0,1–0,2 m/s sapıyordu. Artık aynı.
 
-İniş yeri doğru yere taşınınca dengeli optimal güdümün ZEM/ZEV'e göre yakıt kazancı varsayılan profilde 8 → 4 kg oldu (yörünge yükseltmeli profilde eskiden de 5 kg idi); `test_pdg.js`'teki keyfi "≥ 5 kg" payı, aynı dosyadaki profil denetimleri gibi "dengeli > ZEM" yapıldı.
+### Ay’a inişte yerçekimi
+
+Frenleme ve yaklaşmada `descent.js` kalan süreyi (τ) kullanarak itkisiz uçuşun sonundaki konum ve hız hatalarını hesaplar. Sabit yerel çekim için
+
+- ZEM = p_hedef − p − vτ − gτ²/2
+- ZEV = v_hedef − v − gτ
+- a_itki = 6 ZEM/τ² − 2 ZEV/τ
+
+Son ifadenin çekim terimi −3g + 2g = −g olur. Önceki uygulama bu sonuçtan g’yi bir kez daha çıkarıyordu. Artık havada asılı kalmak için −g, serbest düşüşle ulaşılabilen bir hedef için sıfır itki gerekiyor. Son inişteki hız denetleyicisi ise net ivme hesapladığı için orada g ayrıca çıkarılır. `test/test_descent.js` sabit çekimde iki sınır durumunu, bilinen bir itkiyi ve plan geçişini denetler.
+
+İniş yerine 9° uzakta, Ay’ın eğriliği nedeniyle yüzey ve iniş yerindeki teğet düzlem arasında yaklaşık 21 km fark vardır. Hız ve çekim teğet düzlemin eksenlerine izdüşürülürken konumda radyal irtifayı kullanmak frenleme komutunu saptırıyordu. Güdüm artık konumu da aynı eksenlere izdüşürüyor. Altimetre ve temas denetimi yüzeye göre radyal irtifayı kullanmaya devam ediyor.
+
+Son inişte konum geri beslemesi, yükseklik h ve yatay konum varyansı σ² için h²/(h² + σ²) ile ağırlıklandırılır. Bu bir güdüm tercihidir. Arazi eşlemesi kesildiğinde ve yatay konum belirsizliği büyüdüğünde hız sönümü korunur. Araç hedefin uzağında yumuşak iniş yapabilir.
+
+Ana motorun yönü gecikmeli değişir. Denetleyici, bir sonraki adımda açısal hız sınırının aşılacağını öngörürse yönelim iticilerinden ek frenleme darbesi ister. İticilerin tork, asgari darbe ve yakıt sınırları geçerlidir. Yakıt bitince araç ataletle dönmeye devam edebilir.
+
+Altı profilin hazır Δv değerleri `cd web && node test/make_designs.js --nominal` ile mevcut yörünge tasarımları korunarak hesaplandı. Örneğin tek kademeli APOLLO için toplam Δv, ZEM/ZEV ile 5.912,5 m/s ve dengeli güdümle 5.909,7 m/s oldu.
 
 Doğrulama testi: `test/test_moonframe.js` (PA → ME matrisi Skyfield'ın SPICE TKFRAME uygulamasıyla bit düzeyinde aynı; 875 m; eski uygulamanın 1.750 m sapması; motorun ICRF → ME zinciri).
 
@@ -689,7 +705,8 @@ Toplam Δv tüm fırsatlarda ~5.910 m/s, birkaç m/s farkla. Gerçek roketlerde 
 
 **Çıkış benzetimi** (`ascentsim.js`):
 
-- Düzlemde nokta kütle; ters kare çekim.
+- Düzlemde nokta kütle ve ters kare çekim. Orta nokta yönteminde (RK2) kütle, hava ve itki yönü yarım adımda yeniden hesaplanır. Adım en fazla 0,5 s sürer ve her ateşleme veya kesme anında biter.
+- Gösterge ve hareket denklemleri aynı kütle oranını kullanır. İki yanma arasında kütle sabit kalır. Gösterilen öz ivme, itki ile sürüklenmenin vektörel toplamının kütleye bölünmesiyle bulunur. Yerçekimi bu göstergeye girmez.
 - U.S. Standard Atmosphere 1976 (NASA TM-X-74335); Dünya ile dönen hava; sürüklenme (kütleyle değişen balistik katsayı).
 - Kademeler: gerçek yanma süreleri, itki/ağırlık ve kütle oranları. Birinci kademenin itkisi basınç düştükçe artıyor (F-1: 6.770 → 7.770 kN).
 - Güdüm:
@@ -702,8 +719,8 @@ Toplam Δv tüm fırsatlarda ~5.910 m/s, birkaç m/s farkla. Gerçek roketlerde 
 
 | Olay | Model | Gerçek |
 |---|---|---|
-| S-IC kesme | 66,1 km (kalibre), 2,325 km/s | 66,1 km, 2,393 km/s (−%3) |
-| S-II kesme | 198 km, 6,508 km/s | 187,2 km, 6,513 km/s (+%6, −%0,1) |
+| S-IC kesme | 66,1 km (kalibre), 2,341 km/s | 66,1 km, 2,393 km/s (−%2,2) |
+| S-II kesme | 197,7 km, 6,516 km/s | 187,2 km, 6,513 km/s (+%5,6, +%0,05) |
 | Max-Q | T+79 s, 11 km | ~T+83 s |
 
 Altı roketin hepsinde max-Q 53–79 s'de ve 11 km civarında (tipik 10–15 km).

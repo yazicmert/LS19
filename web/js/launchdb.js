@@ -70,6 +70,22 @@ export function filterIdx(db, { q = '', yil = null, ulke = null, sonuc = null, a
   }
   return out;
 }
+// Arşivin sonundan itibaren LL2 ile tamamla. LL2 ülkesi rampaya aittir,
+// arşivdeki işletmeci ülkesi veya ana yük amacı bu kayıtlardan çıkarılamaz.
+export function recentLaunches(db, catalog, { q = '', yil = null, ulke, amac, sonuc } = {}) {
+  if (!catalog || ulke || amac) return [];
+  const last = size(db) ? db.c.t.at(-1) * 1000 : -Infinity;
+  const tags = tagIndex(db), words = fold(q).split(/\s+/).filter(Boolean);
+  return catalog.gecmis.filter((l) => {
+    if (l.net <= last || (l.cospar && tags.has(l.cospar))) return false;
+    if (yil !== null && new Date(l.net).getUTCFullYear() !== yil) return false;
+    if (sonuc === 'S' && l.durum !== 'basarili') return false;
+    if (sonuc === 'F' && l.durum !== 'basarisiz' && l.durum !== 'kismi') return false;
+    const fields = [l.roket, l.gorev, l.yer, l.saglayici, l.cospar, ...(l.d?.yuk || []).map((p) => p.ad)];
+    const text = fold(fields.join(' '));
+    return words.every((w) => text.includes(w));
+  });
+}
 // yıllara göre: { yillar: [y0..y1], toplam: [], basarisiz: [] }
 export function perYear(db) {
   if (!size(db)) return { yillar: [], toplam: [], basarisiz: [] };

@@ -454,16 +454,30 @@ export const calibHist = (h) => (h && h.ctl && h.ctl.klass === 'free' ? h : null
 // res: [{ o, id, h, r }] · ctl: 'hist' | en az yaş (yıl; 0 = tümü) · group: 'all' | grup no · groupOf: id -> grup no (0 = istasyonlar)
 export function selectSats(res, { now = Date.now(), ctl = 0, group = 'all', horizonDays = Infinity, q = '', groupOf = () => undefined } = {}) {
   const byHist = ctl === 'hist', minAge = byHist ? 0 : +ctl || 0, Q = String(q).trim().toUpperCase();
-  const days = (x) => (x.r.reentryMs - now) / 864e5;
-  const all = res.filter((x) => x.r.durum === 'decaying' || x.r.durum === 'reentry');
-  const alive = all.filter((x) => x.r.durum === 'reentry' || days(x) > 0);
-  const ageOf = (x) => ageYears(x.o, now), old = (x) => groupOf(x.id) !== 0 && ageOf(x) != null && ageOf(x) >= minAge;
-  const kept = (x) => !!x.h && x.h.ctl.klass === 'kept', free = (x) => !!x.h && x.h.ctl.klass === 'free';
-  const live = byHist ? alive.filter(free) : minAge > 0 ? alive.filter((x) => old(x) && !kept(x)) : alive;
-  const sel = live.filter((x) => (group === 'all' || groupOf(x.id) === +group) && days(x) <= horizonDays && (!Q || String(x.o.OBJECT_NAME || '').toUpperCase().includes(Q) || String(x.id) === Q));
+  const alive = [], live = [], sel = [];
+  let stale = 0, nKept = 0, n1 = 0, n5 = 0, nHigh = 0;
+  for (const x of res) {
+    const { durum, reentryMs } = x.r;
+    if (durum === 'high') nHigh++;
+    if (durum !== 'decaying' && durum !== 'reentry') continue;
+    const days = (reentryMs - now) / 864e5;
+    if (durum !== 'reentry' && !(days > 0)) { stale++; continue; }
+    alive.push(x);
+    const klass = x.h?.ctl?.klass;
+    if (byHist && klass !== 'free') continue;
+    const g = minAge > 0 || group !== 'all' ? groupOf(x.id) : null;
+    if (minAge > 0) {
+      if (g === 0 || !(ageYears(x.o, now) >= minAge)) continue;
+      if (klass === 'kept') { nKept++; continue; }
+    }
+    live.push(x);
+    if (days <= YEAR) n1++;
+    if (days <= 5 * YEAR) n5++;
+    if ((group !== 'all' && g !== +group) || !(days <= horizonDays)) continue;
+    if (!Q || String(x.id) === Q || String(x.o.OBJECT_NAME || '').toUpperCase().includes(Q)) sel.push(x);
+  }
   sel.sort((a, b) => a.r.reentryMs - b.r.reentryMs);
-  return { sel, live, alive, byHist, minAge, stale: all.length - alive.length, nKept: minAge > 0 ? alive.filter((x) => old(x) && kept(x)).length : 0,
-    n1: live.filter((x) => days(x) <= YEAR).length, n5: live.filter((x) => days(x) <= 5 * YEAR).length, nHigh: res.filter((x) => x.r.durum === 'high').length };
+  return { sel, live, alive, byHist, minAge, stale, nKept, n1, n5, nHigh };
 }
 
 // ---------------------------------------------------------------- kontrol durumu (yakıt/manevra bilinmediği için)

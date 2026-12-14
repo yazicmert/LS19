@@ -50,7 +50,7 @@ export function buildAscent({ site, tLaunch, ins, icrfToItrf, rE = 6378.137, veh
       v = add(scale(v, 1 - w), scale(ins.v, w));
       const r = posAt(tau), up = unit(r), vRel = sub(v, cross([0, 0, OMEGA], r));
       const dir = s.stage >= 0 ? add(scale(d, Math.sin(s.psi)), scale(et, Math.cos(s.psi))) : unit(v);
-      return { r, v, vRel, up, h: p.R - R0, tau, dir: unit(add(scale(dir, 1 - w), scale(v1d, w))), q: s.q, tReal: tr, stage: s.stage };
+      return { r, v, vRel, up, h: p.R - R0, tau, dir: unit(add(scale(dir, 1 - w), scale(v1d, w))), q: s.q, gAx: s.gAx, tReal: tr, stage: s.stage };
     };
     return { T, th1, h1, R0, at: atP, tLaunch, tIns: ins.t, sim: S, physical: true, padAt };
   }

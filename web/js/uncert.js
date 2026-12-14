@@ -6,21 +6,11 @@
 //      ilişkilidirler; Apophis çözüm 220'de yalnız öğelerle (6×6) 2029 mesafe belirsizliği 17,3 km çıkar (16 kat fazla), A1/A2 sütunlarıyla (8×8) 1,093 km —
 //      JPL CAD'in 3σ aralığından 1,093 km (test/test_uncert.js). Bu yüzden A1/A2'nin duyarlılığı (nongravSens) da taşınır.
 //   3) Monte Carlo (tohumlu, yeniden üretilebilir): B-düzlemindeki geçiş noktası = nominal + yörünge hatası + k·kayma; |B| < bE ise çarpma.
+import { rng } from './random.js';
+export { rng };
 import { AU, DAY } from './deflect.js';
 
 const D2R = Math.PI / 180, GM_SUN = 132712440041.279419;
-
-// ---------------------------------------------------------------- tohumlu normal dağılım (mulberry32 + Box–Muller)
-export function rng(seed = 1) {
-  let a = (seed >>> 0) || 1, spare = null;
-  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const normal = () => {
-    if (spare != null) { const s = spare; spare = null; return s; }
-    const r = Math.sqrt(-2 * Math.log(Math.max(1e-300, u()))), th = 2 * Math.PI * u();
-    spare = r * Math.sin(th); return r * Math.cos(th);
-  };
-  return { u, normal };
-}
 
 // ---------------------------------------------------------------- kütle ve β belirsizliği (doğal logaritmada 1σ)
 // Varsayımlar (belgede gerekçeli):
@@ -123,7 +113,7 @@ export function ellipse(S) {
 // o: { n0: [ξ, ζ] nominal geçiş noktası (çarpacak olsaydı: [0, 0]), shift: [Δξ, Δζ] nominal kayma, bE, sDv (ln-σ), SB (2×2 ya da null), N, seed }
 // Dönüş: { pImpact0 (itkisiz), pImpact (itkili), kQ: [5, 50, 95] yüzdelik Δv çarpanı, shiftQ (km), N }
 export function monteCarlo(o) {
-  const N = o.N || 4000, R = rng(o.seed || 1), bE2 = o.bE * o.bE, S = o.SB;
+  const N = o.N || 4000, R = rng(o.seed ?? 1), bE2 = o.bE * o.bE, S = o.SB;
   let L = null;                                                          // Cholesky (2×2)
   if (S && S[0][0] > 0) { const l11 = Math.sqrt(S[0][0]), l21 = S[1][0] / l11; L = [l11, l21, Math.sqrt(Math.max(0, S[1][1] - l21 * l21))]; }
   let hit0 = 0, hit = 0; const ks = new Float64Array(N);

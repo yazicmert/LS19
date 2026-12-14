@@ -115,7 +115,7 @@ export class LagrangeBrief extends BriefShell {
       const sel = { ...this.sel };
       this.close(how === 'fly' ? 'away' : how);
       if (how === 'fly') { this.h.onFly('NRHO'); return; }
-      this.h.lg.applyBrief(sel);
+      this.h.lg.applyBrief(sel, r);
       if (how === 'halo') this.h.lg.open(4);
       document.querySelector('#labPanel').classList.add('open');
     });

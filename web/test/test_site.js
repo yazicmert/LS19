@@ -57,6 +57,10 @@ check('fırlatma: kaynağın "Unknown" değerleri gösterilmez', m.mission.orbit
 const now = Date.parse('2026-11-28T00:00:00Z');
 const L = [{ net: '2026-11-27T00:00:00Z', status: { abbrev: 'Go' } }, { net: '2026-11-28T06:00:00Z', status: { abbrev: 'Success' } }, { net: '2026-11-29T00:00:00Z', status: { abbrev: 'Go' } }];
 check('fırlatma: sıradaki, zamanı geçmemiş ve sonuçlanmamış ilk kayıt', Lc.nextLaunch(L, now) === L[2] && Lc.nextLaunch([], now) === null);
+const stopped = ['Hold', 'In Flight', 'Partial Failure', 'Failure', 'Success'].map((abbrev) => ({ ...L[1], status: { abbrev } }));
+check('geri sayım beklemedeki, uçuşa geçen, sonuçlanan ve NET zamanı geçmiş kayıtları atlar. Sıra değişse de en yakın tarihi seçer',
+  Lc.nextLaunch([...stopped, { ...L[2], net: new Date(now - 1).toISOString() }, m, L[2]], now) === L[2]
+  && stopped.every((l) => !Lc.canCountDown(l, now)));
 check('fırlatma: Launch Library 2 ucu LS19 ile aynı sürüm; 30 dk yenileme', /ll\.thespacedevs\.com\/2\.3\.0\/launches\/upcoming\//.test(Lc.LL2_UPCOMING) && Lc.REVALIDATE === 1800);
 const fakeFetch = (res) => async (url, opt) => { fakeFetch.last = opt; if (res instanceof Error) throw res; return res; };
 const okRes = (j) => ({ ok: true, status: 200, json: async () => j });
@@ -71,6 +75,28 @@ check('fırlatma verisi yayında alınamazsa hata fırlatılır (Next son başar
 // 4b) fırlatma ayrıntısı (/launches/[id]): kaydedilmiş Launch Library 2 örnekleri (fixtures/ll2_ayrinti.json: Long March 6C "Unknown Payload",
 // Cygnus NG-25, USSF-380, Starlink, SatNet "TBD?", Shenzhou 24, Yaogan 49) ve CelesTrak GP örneği (fixtures/gp_firlatma.json)
 const LD = await import('../../site/lib/launch-detail.js');
+{
+  const duplicate = { url: 'https://example.org/live', type: { id: 2 }, priority: 10 };
+  const stream = { ...raw, vid_urls: [duplicate, { url: 'https://bad:pass@example.org/x' }],
+    mission: { ...raw.mission, vid_urls: [{ ...duplicate, type: { id: 1 }, priority: 0 }] } };
+  const list = Lc.mapLaunch(stream).streams, detail = LD.mapLaunchDetail(stream).links.vid;
+  check('liste ve ayrıntı aynı yayın için tek resmî kaydı seçer, kullanıcı bilgili adresleri atar',
+    [list, detail].every((items) => items.length === 1 && items[0].official && items[0].url === duplicate.url));
+  const utc = { ...raw, net: '2026-11-29T04:39:00', window_start: '2026-11-29T09:00:00+03:00', window_end: raw.net };
+  const reversed = LD.mapLaunchDetail(utc);
+  check('saat dilimi olmayan kalkış UTC kalır, geçersiz gün ve ters aralık elenir',
+    reversed.net === raw.net && Lc.mapLaunch(utc).net === raw.net && reversed.windowStart === null && reversed.windowEnd === null
+    && Lc.mapLaunch({ ...raw, net: '2026-02-30T00:00:00Z' }).net === null);
+  const coordCases = [['', '  ', null, null], [false, null, null, null], [91, -181, null, null], ['0', 0, 0, 0], ['-33.5', 180, -33.5, 180]];
+  check('liste ve ayrıntı rampa konumunu aynı doğrular. Boş değerler 0° olmaz, gerçek sıfır korunur',
+    coordCases.every(([latitude, longitude, lat, lon]) => [Lc.mapLaunch, LD.mapLaunchDetail].every((map) => {
+      const p = map({ ...raw, pad: { latitude, longitude } }).pad;
+      return p.lat === lat && p.lon === lon;
+    })));
+}
+check('süre ve uzunluk ayrı alanlar. Zaman penceresinin süresi araç boyu olarak gösterilmez',
+  tr.launch.f.windowLength === 'Pencere süresi' && en.launch.f.windowLength === 'Window length'
+  && tr.launch.f.length === 'Boy' && en.launch.f.length === 'Length');
 const ld_FX = JSON.parse(rd('./fixtures/ll2_ayrinti.json')).results, ld_fx = (re) => ld_FX.find((r) => re.test(r.name));
 check('yük durumu: "Unknown Payload"/TBD açıklanmamış, "…TBD?" kısmen, ad bilinir',
   ['Unknown Payload', 'TBD', 'unknown', '', null].every((n) => Lc.payloadState(n) === 'unknown') && Lc.payloadState('SatNet LEO Group TBD?') === 'partial' && Lc.payloadState('Starlink Group 15-21') === 'known');
@@ -130,8 +156,11 @@ ld_calls.length = 0; const ld_badId = await Lc.getLaunch('../../agencies', { fet
 check('tek fırlatma: listede → liste isteği (1 istek); listede yok → tek kayıt ucu (mode=detailed); 404 → bulunamadı; 429 → hata (eski sayfa kalır); geçersiz kimlik → istek yok',
   ld_inList.from === 'list' && ld_n1 === 1 && ld_single.from === 'single' && ld_singleUrl === Lc.LL2_LAUNCH(ld_FX[5].id) && /mode=detailed/.test(ld_singleUrl) && ld_gone.notFound === true && /429/.test(ld_limited.error)
   && ld_badId.notFound === true && ld_calls.length === 0 && Lc.isLaunchId(ld_FX[0].id) && !Lc.isLaunchId(ld_FX[0].id.toUpperCase() + 'x'));
+const detailPage = rd('../../site/app/[lang]/launches/[id]/page.jsx');
+check('fırlatma ayrıntısı ilk istekte üretilir ve üstveri ile aynı kaydı kullanır',
+  /generateStaticParams\(\) \{ return \[\]; \}/.test(detailPage) && /load = cache\(/.test(detailPage));
 check('ayrıntı sayfası: /launches/[id] ISR (30 dk), liste ve ana sayfadan bağlantı; dış bağlantılar noopener, görsel yok; GP kopyası sunucuda',
-  /revalidate = 1800/.test(rd('../../site/app/[lang]/launches/[id]/page.jsx')) && /getLaunch/.test(rd('../../site/app/[lang]/launches/[id]/page.jsx'))
+  /revalidate = 1800/.test(detailPage) && /getLaunch/.test(detailPage)
   && /launches\/\$\{l\.id\}/.test(rd('../../site/components/LaunchBrowser.jsx')) && /launches\/\$\{launch\.id\}/.test(rd('../../site/components/NextLaunch.jsx'))
   && /rel="noopener noreferrer"/.test(rd('../../site/components/LaunchDetail.jsx')) && !/<img/.test(rd('../../site/components/LaunchDetail.jsx')) && /node:https/.test(rd('../../site/lib/launch-objects.js')));
 
@@ -484,6 +513,22 @@ check('konum fiziği: ekvator dönüşü 465 m/s; Kourou 463, Plesetsk 212; en d
   && LS.minIncl(-39.26) === 39.26 && Math.abs(LS.azimuthFor(28.5, 28.5) - 90) < 1e-6 && LS.azimuthFor(45, 30) === null);
 check('konum fiziği: GTO → GEO ekvatordan ≈ 1477 m/s, 28,5°\'den ≈ 1837 m/s; LEO\'da 10° düzlem değişimi ≈ 1337 m/s; menzil azimutundan eğim (Canaveral 28,5°–59,7°)', Math.abs(LS.gtoToGeo(0) - 1477) < 3
   && Math.abs(LS.gtoToGeo(28.5) - 1837) < 3 && Math.abs(LS.planeChange(10) - 1337) < 3 && LS.inclFromAz(28.5, [35, 120]).join() === '28.5,59.7');
+{
+  const low = LS.inclinationCosts(-60, 30), high = LS.inclinationCosts(60, 150);
+  check('doğrudan erişim iki yönde de enlemle sınırlı. En yakın eğimden eşit düzlem değişimi ve zıt dönüş katkıları',
+    low.initial === 60 && high.initial === 120 && low.delta === 30 && high.delta === 30
+    && low.azimuth === null && high.azimuth === null && low.change === high.change
+    && Math.abs(low.boost + high.boost) < 1e-9 && Math.abs(high.boost + LS.rotSpeed(60)) < 1e-9);
+  check('ters yönlü GTO için 90° kesmesi yok. 180° eğimde hız büyüklükleri toplanır',
+    high.geo > LS.gtoToGeo(90) && high.geo === LS.gtoToGeo(120)
+    && Math.abs(LS.inclinationCosts(0, 180).geo + LS.gtoToGeo(0) - 2000 * Math.sqrt(398600.4418 / LS.R_GEO)) < 1e-6);
+  check('sınırlar dahil, kutupta yalnız 90° ve azimut tanımsız, geçersiz girdilerde maliyet hesaplanmaz',
+    LS.azimuthFor(60, 120) === 270 && LS.azimuthFor(-60, 60) === 90 && LS.azimuthFor(90, 90) === null
+    && LS.inclinationCosts(90, 90).delta === 0 && LS.inclinationCosts(90, 100).delta === 10
+    && LS.inclinationCosts(null, 90) === null && LS.inclinationCosts(50, 181) === null);
+  check('açısal aralıkta hem iç hem dış uçlar hesaba katılır',
+    LS.inclFromAz(60, [-120, 110]).join() === '60,120' && LS.inclFromAz(0, [100, 120]).join() === '10,30');
+}
 const ih = LS.inclHistogram(lsBy.plesetsk.launches);
 check('eğim dağılımı: Plesetsk\'ten başarılı fırlatmaların hiçbiri enleminin (62,9°) 10° altında değil; eğim fırlatmaların %90\'ından fazlasında var (satcat ile)', ih.slice(0, 5).every((v) => v === 0) && ih.reduce((a, b) => a + b, 0) > 1000 && LSD.sites.flatMap((x) => x.launches).filter((l) => l.inc != null).length > 0.9 * LSD.total);
 check('üs sayfaları: dizin, kayıt, küre, hesaplayıcı; site haritası ve arama; iki dilde metin; haftalık iş akışı üsleri de yeniler', fs.existsSync(new URL('../../site/app/[lang]/launches/sites/[slug]/page.jsx', import.meta.url))
@@ -566,6 +611,9 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   check('yörünge halkası rampanın üstünden geçer; eğim = rampa enlemi (doğrudan çıkış); SSO 97,6°; GEO ekvatorda', near(Math.hypot(...pth[0]), r0, 1e-9) && near(dot(pth[0].map((x) => x / r0), pad), 1, 1e-9)
     && near(Math.acos(Math.abs(nrm[1]) / nl) * 180 / Math.PI, 28.6, 0.05) && near(OS.orbitInc(OS.orbitGroup('SSO'), 28.6), 97.6) && OS.orbitPath(OS.orbitGroup('GEO'), ...ksc).every((q) => near(q[1], 0, 1e-9)));
   const gs = OS.globeSummary([{ orbit: 'LEO', lat: 28.6, lon: -80.6 }, { orbit: 'LEO', lat: 28.6, lon: -80.6 }, { orbit: 'PO', lat: 34.6, lon: -120.6 }, { orbit: 'N/A', lat: 40.9, lon: 100.3 }]);
+  check('küre ve hesaplayıcı en yüksek ters eğimde aynı düzlemi kullanır. GEO ekvatorda kalır',
+    OS.orbitInc(OS.orbitGroup('SSO'), -85) === 95 && OS.orbitInc(OS.orbitGroup('GEO'), 28) === 0
+    && OS.orbitPath(OS.orbitGroup('SSO'), 90, 0).flat().every(Number.isFinite));
   check('küre özeti: gruplar sayıya göre, "belirtilmemiş" sonda; aynı rampa birleşik', gs.groups.map((g) => `${g.id}:${g.n}`).join() === 'leo:2,po:1,other:1' && gs.pads.length === 3 && gs.pads[0].n === 2);
   const fb = LSx.siteFeatures(lsBy.baykonur, '2026-11-27'), fh = LSx.siteFeatures(lsBy.hammaguir, '2026-11-27'), fp = LSx.siteFeatures(lsBy.palmachim, '2026-11-27');
   check('üs özellikleri: Baykonur etkin, Soyuz son üç yılda uçmuş; Hammaguir kullanılmıyor; Palmachim ters yönlü; payların toplamı 1; işletmeci ve kullanım yılı',
@@ -575,7 +623,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /launches\/sites`\}>\{L\.nav\.sites\}/.test(rd('../../site/components/Footer.jsx')) && /page__more"><Link className="lnk" href=\{`\/\$\{lang\}\/launches\/sites`\}/.test(rd('../../site/app/[lang]/launches/page.jsx'))
     && /SECTION = \{ sites: 'launches' \}/.test(rd('../../site/components/Masthead.jsx')) && /current="sites"/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx'))
     && /LaunchGlobe/.test(rd('../../site/components/LaunchBrowser.jsx')) && /orbit: ''/.test(rd('../../site/components/LaunchBrowser.jsx')) && /globeRows=/.test(rd('../../site/app/[lang]/launches/page.jsx'))
-    && /lat: Number\.isFinite\(\+pad\.latitude\)/.test(rd('../../site/lib/launches.js')) && !!en.nav.sites && !!tr.launch.globe.g.po);
+    && Lc.mapLaunch(ld_fx(/Cygnus/)).pad.lat === ld_cyg.pad.lat && Number.isFinite(ld_cyg.pad.lat) && !!en.nav.sites && !!tr.launch.globe.g.po);
 }
 // 5l) gezegenler (data/planets.json: JPL + GCAT) ve sayfaları
 {
@@ -727,7 +775,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   // her element satırının simgesi var: ölçüde harf gösterimi, metinde ikon ("i:<ad>", Icon.jsx'te tanımlı olmalı)
   const IC = rd('../../site/components/Icon.jsx'), icNames = new Set([...IC.matchAll(/^  (\w+): \[\[/gm)].map((m) => m[1]));
   const rowFiles = ['app/[lang]/planets/[slug]/page.jsx', 'app/[lang]/planets/[slug]/[moon]/page.jsx', 'app/[lang]/planets/craft/[id]/page.jsx', 'app/[lang]/planets/small-bodies/[slug]/page.jsx',
-    'app/[lang]/launches/sites/[slug]/page.jsx', 'app/[lang]/satellites/[id]/page.jsx', 'app/[lang]/rockets/[slug]/page.jsx', 'components/satRows.jsx', 'components/AsteroidRecord.jsx', 'components/LaunchDetail.jsx'].map((f) => rd(`../../site/${f}`)).join('\n');
+    'app/[lang]/launches/sites/[slug]/page.jsx', 'app/[lang]/satellites/[id]/page.jsx', 'app/[lang]/rockets/[slug]/page.jsx', 'components/satRows.jsx', 'components/AsteroidRecord.jsx', 'components/LaunchDetail.jsx', 'components/LaunchManifest.jsx'].map((f) => rd(`../../site/${f}`)).join('\n');
   const usedIc = [...rowFiles.matchAll(/\['i:(\w+)'/g)].map((m) => m[1]);
   check('simge sütunu: hiçbir sayfada simgesi boş element satırı yok; kullanılan her ikon tanımlı', !/\[''\s*,\s*[A-Za-z]/.test(rowFiles) && usedIc.length > 60 && usedIc.every((n) => icNames.has(n)));
   check('simge sütunu: simgesiz blokta sütun yok (el--nosym), simgeli blokta boş hücre hizayı korur; fırlatma ayrıntısında LEO/SSO/GTO simgeli; renk --cobalt (açık ve koyu temada tanımlı)',
