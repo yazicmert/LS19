@@ -4,7 +4,7 @@ import * as EO from './earth.js';
 import { Mission, STAGES, LANDING_MODES } from './mission.js';
 import { validSite, DEFAULT_SITE, ephSpanDays } from './moonsite.js';
 import { initConic, conicReady } from './conic.js';
-import { makeLive, etOf } from './live.js';
+import { makeLive, etOf, tOfUtcMs } from './live.js';
 import { EphStore } from './ephstore.js';
 import { designMission } from './design.js';
 import { EventScanner, hermitePos, scanPath } from './groundnet.js';
@@ -20,8 +20,6 @@ async function loadKernels() {
   try { await initConic(); } catch (err) { conicErr = String(err.message || err); }
   return K;
 }
-// UTC ms -> motor zamanı (TDB s), sağlayıcıdan bağımsız
-function tOfUtcMs(ms) { const jdU = ms / 86400000 + 2440587.5; return (jdU + EO.ttMinusUtc(jdU + 69 / 86400) / 86400 - E.jdTdb(0)) * 86400; }
 // d: { startMs, tStart?, design?, nominal? } — tasarım normalde ana iş parçacığından hazır gelir;
 // gelmezse (eski istemci) burada hesaplanır
 async function setupDate(d) {

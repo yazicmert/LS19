@@ -1,10 +1,11 @@
 // Laboratuvar › Lagrange noktaları: arayüz (dört adım ve dönen çerçeve çizimi). Hesap lagrange.js'te (saf, Node'da sınanır).
-// Tümleme kısa sürer (Dünya–Ay L1, 60 gün: ~40 ms); halo üyesi yarım saniyeye dek sürebilir: hesaptan önce durum yazılır, çizim sonraki karede.
+import { LatestJob } from './labjob.js';
 import * as G from './lagrange.js';
 import { fmt } from './format.js';
 import { $ } from './uiutil.js';
 import { t, workerOpts } from './i18n.js';
 
+const FIELDS = [['lgDr', 'drKm'], ['lgDv', 'dvMps'], ['lgDays', 'days']];
 const IDS = ['L1', 'L2', 'L3', 'L4', 'L5'];
 const COL = { grid: '#2b313c', text: '#9aa3b2', p1: '#f2c94c', p1e: '#2f6fbf', p2: '#c9ced6', bad: '#ff8a3d', good: '#34d399', path: '#60a5fa', halo: '#b48cff', forb: [148, 163, 184, 70] };
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -17,8 +18,14 @@ export class LagrangeUI {
     this.onFly = onFly; this.onLink = onLink; this.shown = false;
     this.st = { sys: 'em', mu: 0.012150584, point: 'L1', drKm: 10, dvMps: 0, dir: 'x', days: 60, Cj: null, haloL: '2', haloAz: 13000, step: 1, view: null, proj: 'xz' };
     this.run = null; this.halo = null;
+    this.grid = new G.EnergyGrid();
+    this.job = new LatestJob(() => new Worker(new URL('./lagrangework.js', import.meta.url), workerOpts()), G.solveExperiment);
     const L = G.lgStateFromLink(new URLSearchParams(location.search));
-    if (L) { Object.assign(this.st, L); this.fromLink = true; }
+    if (L) {
+      Object.assign(this.st, L);
+      this.st.step = L.step ?? (L.haloL ? 4 : L.point ? 3 : Number.isFinite(L.Cj) ? 2 : 1);
+      this.resumeRun = this.st.step === 3;
+    }
     const root = $('#lab-lagrange');
     root.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
@@ -27,42 +34,54 @@ export class LagrangeUI {
       else if (d.lgview) { this.st.view = d.lgview; this.syncChips(); this.draw(); }
       else if (d.lggo) this.open(+d.lggo);
       else if (d.lgc) { this.st.Cj = +d.lgc; this.syncC(); this.draw(); this.link(); }
-      else if (d.lgpt) { this.st.point = d.lgpt; this.run = null; this.st.view = null; this.syncChips(); this.renderRun(); this.draw(); this.link(); }
+      else if (d.lgpt) { this.st.point = d.lgpt; this.st.view = null; this.syncChips(); this.clearRun(); this.link(); }
       else if (d.lgfam) { this.st.haloL = d.lgfam; this.syncChips(); this.computeHalo(); }
       else if (d.lgproj) { this.st.proj = d.lgproj; this.syncChips(); this.draw(); }
     });
     for (const li of root.querySelectorAll('[data-lgstep] > .sh')) li.addEventListener('click', () => this.open(+li.parentElement.dataset.lgstep));
-    $('#lgMu').addEventListener('input', () => { this.st.mu = 10 ** +$('#lgMu').value; this.st.Cj = null; this.run = null; this.renderSys(); this.draw(); });
+    $('#lgMu').addEventListener('input', () => { this.st.mu = 10 ** +$('#lgMu').value; this.st.Cj = null; this.clearRun(); this.renderSys(); });
     $('#lgMu').addEventListener('change', () => this.link());
     $('#lgC').addEventListener('input', () => { const [a, b] = this.cRange(); this.st.Cj = a + (b - a) * +$('#lgC').value / 1000; this.syncC(); this.drawSoon(); });
     $('#lgC').addEventListener('change', () => this.link());
-    $('#lgAz').addEventListener('input', () => { $('#lgAzVal').textContent = fmt(+$('#lgAz').value, 0) + ' km'; });
+    $('#lgAz').addEventListener('input', () => { this.clearHalo(); this.st.haloAz = +$('#lgAz').value; $('#lgAzVal').textContent = fmt(+$('#lgAz').value, 0) + ' km'; });
     $('#lgAz').addEventListener('change', () => { this.st.haloAz = +$('#lgAz').value; this.computeHalo(); });
     $('#lgRun').addEventListener('click', () => this.doRun());
     $('#lgFly').addEventListener('click', () => { if (this.halo && this.halo.preset && this.onFly) this.onFly(this.halo.preset); });
     $('#lgLink').addEventListener('click', () => this.copyLink());
-    for (const [id, k] of [['lgDr', 'drKm'], ['lgDv', 'dvMps'], ['lgDays', 'days']]) $('#' + id).addEventListener('change', () => { const v = +$('#' + id).value; if (Number.isFinite(v) && v >= 0) this.st[k] = v; });
-    $('#lgDir').addEventListener('change', () => { this.st.dir = $('#lgDir').value; });
+    for (const [id] of FIELDS) {
+      $('#' + id).addEventListener('input', () => this.clearRun());
+      $('#' + id).addEventListener('change', () => { this.readFields(); this.link(); });
+    }
+    $('#lgDir').addEventListener('change', () => { this.readFields(); this.clearRun(); this.link(); });
     if (window.ResizeObserver) new ResizeObserver(() => { if (this.shown) { this.draw(); this.drawDist(); } }).observe($('#lgMap'));
   }
   get sys() { return G.systemOf(this.st.sys, this.st.mu); }
   // brifingin seçimleri (briflagrange.js): sistem, nokta, konum hatası (x yönünde), süre → Deney adımı açık, deney koşulmuş
-  applyBrief({ sys, point, errKm, days }) {
+  applyBrief({ sys, point, errKm, days }, result) {
     if (sys !== this.st.sys) this.setSys(sys);
     Object.assign(this.st, { point, drKm: errKm, dvMps: 0, dir: 'x', days, view: null });
     $('#lgDr').value = errKm; $('#lgDv').value = 0; $('#lgDays').value = days; $('#lgDir').value = 'x';
     if (!this.shown) this.show();
-    this.syncChips(); this.open(3); this.doRun();
+    this.syncChips(); this.open(3);
+    if (!result) { this.doRun(); return; }
+    this.clearRun();
+    this.showResult(this.runSpec(), result);
   }
-  // deney sayfası açılınca (app.js): ilk kez çizer; bağlantıyla gelindiyse deneyi de koşar
   show() {
-    const first = !this.shown; this.shown = true;
-    if (first) {
-      this.worker(); this.fill(); this.renderSys();
-      if (this.fromLink && this.st.point) { this.doRun(true); }
-      if (this.fromLink && this.st.haloL) this.computeHalo(true);
-    }
+    if (this.shown) return;
+    this.shown = true;
+    if (!this.P) { this.fill(); this.renderSys(); }
+    else this.open(this.st.step, true);
+    if (this.resumeRun) this.doRun(true);
     this.draw(); this.drawDist(); this.link();
+  }
+  hide() {
+    if (!this.shown) return;
+    this.shown = false;
+    this.resumeRun = this.job.current?.input.kind === 'run';
+    this.job.cancel(true);
+    if (this.rafDraw) cancelAnimationFrame(this.rafDraw);
+    this.rafDraw = 0;
   }
   // ---------------------------------------------------------------- durum → arayüz
   fill() {
@@ -77,20 +96,25 @@ export class LagrangeUI {
     $('#lgMuRow').hidden = this.st.sys !== 'ozel';
     const fam = this.st.haloL, rng = G.HALO_AZ[fam === '1' ? 1 : 2];
     $('#lgAzRow').hidden = fam === 'nrho'; $('#lgAz').min = rng[0]; $('#lgAz').max = rng[1];
-    $('#lgAz').value = Math.min(rng[1], Math.max(rng[0], this.st.haloAz)); $('#lgAzVal').textContent = fmt(+$('#lgAz').value, 0) + ' km';
+    this.st.haloAz = G.haloAmplitude(fam === '1' ? 1 : 2, this.st.haloAz);
+    $('#lgAz').value = this.st.haloAz; $('#lgAzVal').textContent = fmt(+$('#lgAz').value, 0) + ' km';
   }
   open(n, quiet = false) {
-    this.st.step = n;
+    if (this.st.step !== n) {
+      if (this.job.current?.input.kind === 'run') this.clearRun();
+      if (this.job.current?.input.kind === 'halo') this.clearHalo();
+      this.st.step = n;
+    }
     for (const li of document.querySelectorAll('#lgSteps > [data-lgstep]')) {
       const o = +li.dataset.lgstep === n; li.classList.toggle('open', o); li.querySelector('.sh').setAttribute('aria-expanded', o ? 'true' : 'false');
     }
-    if (n === 4 && !this.halo && !this.haloBusy) this.computeHalo();
-    if (!quiet) { this.syncChips(); this.draw(); this.drawDist(); }
+    if (n === 4 && !this.halo) this.computeHalo(true);
+    if (!quiet) { this.syncChips(); this.draw(); this.drawDist(); this.link(); }
   }
   setSys(id) {
     if (id === this.st.sys) return;
-    this.st.sys = id; this.st.Cj = null; this.run = null; this.st.view = null;
-    this.syncChips(); this.renderSys(); this.renderRun(); this.draw(); this.link();
+    this.clearRun(); this.st.sys = id; this.st.Cj = null; this.st.view = null;
+    this.syncChips(); this.renderSys(); this.link();
   }
   cRange() {
     const P = this.P, c1 = P[0].C, c4 = P[3].C, d = Math.max(c1 - c4, 1e-9);
@@ -126,14 +150,41 @@ export class LagrangeUI {
     $('#lgSum2').textContent = `C = ${cText(C, S)} · ${!g.L1 ? t('kapılar kapalı') : !g.L2 ? t('L1 açık') : !g.L3 ? t('L1, L2 açık') : !g.L4 ? t('L3 de açık') : t('her yer açık')}`;
   }
   // ---------------------------------------------------------------- deney
-  doRun(quiet = false) {
-    const S = this.sys, u = G.DIRS[this.st.dir] || G.DIRS.x;
-    for (const [id, k] of [['lgDr', 'drKm'], ['lgDv', 'dvMps'], ['lgDays', 'days']]) { const v = +$('#' + id).value; if (Number.isFinite(v) && v >= 0) this.st[k] = Math.min(k === 'days' ? 3650 : 1e6, v); }
+  readFields() {
+    for (const [id, k] of FIELDS) {
+      const field = $('#' + id), value = field.valueAsNumber;
+      if (Number.isFinite(value)) this.st[k] = Math.min(+field.max, Math.max(+field.min, value));
+      field.value = this.st[k];
+    }
     this.st.dir = $('#lgDir').value;
-    if (!(this.st.drKm > 0) && !(this.st.dvMps > 0)) { this.run = null; this.renderRun(t('Konum ya da hız hatası verin: hatasız araç noktada sonsuza dek durur (kuramda).')); return; }
-    this.run = G.runFrom(S, this.st.point, { dr: u.map((x) => x * this.st.drKm), dv: u.map((x) => x * this.st.dvMps), days: this.st.days || 60 });
-    this.st.view = null; this.renderRun(); this.syncChips(); this.draw(); this.drawDist();
+  }
+  clearRun() {
+    if (this.job.current?.input.kind === 'run') this.job.cancel();
+    this.resumeRun = false;
+    this.run = null; this.renderRun(); this.draw();
+  }
+  runSpec() {
+    const { sys, mu, point, drKm, dvMps, dir, days } = this.st;
+    return { sys, mu, point, drKm, dvMps, dir, days };
+  }
+  showResult(spec, result, error) {
+    this.run = result || null;
+    this.runKey = JSON.stringify(spec);
+    this.renderRun(error); this.draw(); this.drawDist();
+  }
+  doRun(quiet = false) {
+    this.readFields();
     if (!quiet) this.link();
+    const spec = this.runSpec(), key = JSON.stringify(spec);
+    if ((this.run && this.runKey === key) || this.job.current?.key === key) return;
+    this.clearRun();
+    if (!spec.drKm && !spec.dvMps) {
+      this.renderRun(t('Konum ya da hız hatası verin: hatasız araç noktada sonsuza dek durur (kuramda).'));
+      return;
+    }
+    this.st.view = null; this.syncChips();
+    this.job.start(key, { kind: 'run', spec }, ({ result, error }) => this.showResult(spec, result, error));
+    $('#lgSum3').textContent = t('Hesaplanıyor…');
   }
   renderRun(msg = '') {
     const box = $('#lgVerdict'), r = this.run;
@@ -155,31 +206,32 @@ export class LagrangeUI {
     $('#lgSum3').textContent = v.title;
   }
   // ---------------------------------------------------------------- halo
-  // hesap iş parçacığında (lagrangework.js); kaydırıcı yanıttan önce yeniden oynarsa eski yanıt sıra numarasıyla atılır. Worker yoksa (eski tarayıcı) burada.
-  computeHalo(quiet = false) {
-    const fam = this.st.haloL || '2', spec = fam === 'nrho' ? { nrho: true } : { L: +fam, Az: this.st.haloAz }, id = (this.haloSeq = (this.haloSeq || 0) + 1);
-    this.haloBusy = true; $('#lgHaloMsg').textContent = t('Halo yörüngesi hesaplanıyor…');
-    const done = (h, err) => {
-      if (id !== this.haloSeq) return;
-      this.halo = err ? null : h; $('#lgHaloMsg').textContent = err ? t('Bu genlikte halo yörüngesi bulunamadı; başka bir genlik deneyin.') : '';
-      this.haloBusy = false; this.renderHalo(); this.draw(); if (!quiet) this.link();
-    };
-    if (typeof Worker === 'undefined') { setTimeout(() => { try { done(G.haloOf(spec)); } catch (e) { done(null, e); } }, 20); return; }
-    this.worker(); this.haloCb.set(id, done); this.haloWk.postMessage({ id, spec });
+  get haloWk() { return this.job.worker; }
+  get haloBusy() { return this.job.current?.input.kind === 'halo'; }
+  clearHalo() {
+    if (this.haloBusy) this.job.cancel();
+    this.halo = null; this.renderHalo(); this.draw();
+    $('#lgHaloMsg').textContent = '';
   }
-  // iş parçacığı deney ilk açılınca kurulur (modülleri halo adımına gelmeden yüklensin: boş sayfada ilk yanıt ~0,23 sn, sonrakiler 0,15–0,2 sn)
-  worker() {
-    if (this.haloWk || typeof Worker === 'undefined') return;
-    this.haloWk = new Worker(new URL('./lagrangework.js', import.meta.url), workerOpts());
-    this.haloWk.onmessage = (e) => { const r = e.data, cb = this.haloCb && this.haloCb.get(r.id); if (cb) { this.haloCb.delete(r.id); cb(r.h, r.err); } };
-    this.haloWk.onerror = () => { const cbs = this.haloCb; this.haloCb = new Map(); this.haloWk = null; for (const cb of cbs.values()) cb(null, 'worker'); };
-    this.haloCb = new Map();
+  computeHalo(quiet = false) {
+    const { haloL, haloAz } = this.st;
+    const spec = haloL === 'nrho' ? { nrho: true } : { L: +haloL, Az: haloAz };
+    const key = JSON.stringify(spec);
+    if (!quiet) this.link();
+    if ((this.halo && this.haloKey === key) || this.job.current?.key === key) return;
+    this.clearHalo();
+    $('#lgHaloMsg').textContent = t('Halo yörüngesi hesaplanıyor…');
+    this.job.start(key, { kind: 'halo', spec }, ({ result, error }) => {
+      this.halo = result || null; this.haloKey = key;
+      $('#lgHaloMsg').textContent = error ? t('Bu genlikte halo yörüngesi bulunamadı; başka bir genlik deneyin.') : '';
+      this.renderHalo(); this.draw();
+    });
   }
   renderHalo() {
     const h = this.halo, tb = $('#lgHaloTbl tbody'); tb.replaceChildren();
     $('#lgFly').hidden = !(h && h.preset && this.onFly);
     if (!h) { $('#lgSum4').textContent = ''; return; }
-    const rows = [['Periyot', t('{0} gün', fmt(h.periodDays, 2))], ['Düzleme dik genlik (Az)', G.fmtKm(h.Az)], ['Ay\'a en yakın', G.fmtKm(h.rpKm - 1737.4) + ' ' + t('(yüzeyden)')], ['Ay\'a en uzak', G.fmtKm(h.raKm)],
+    const rows = [['Periyot', t('{0} gün', fmt(h.periodDays, 2))], ['Düzleme dik genlik (Az)', G.fmtKm(h.Az)], ['Ay\'a en yakın', G.fmtKm(h.rpKm - G.SYSTEMS.em.p2.R) + ' ' + t('(yüzeyden)')], ['Ay\'a en uzak', G.fmtKm(h.raKm - G.SYSTEMS.em.p2.R) + ' ' + t('(yüzeyden)')],
       ['Kararlılık indeksi ν', fmt(h.stability, h.stability < 10 ? 2 : 0)], ['Bir periyot sonra kapanma', h.closeKm * 1000 < 0.01 ? '< 1 cm' : fmt(h.closeKm * 1000, 2) + ' m']];
     if (h.preset) rows.push(['Ay görevinde', h.preset === 'NRHO' ? t('Artemis profili (NRHO 9:2)') : h.preset === 'L2' ? t('L2 halo profili') : t('L1 halo profili')]);
     for (const [k, v] of rows) { const tr = mk('tr'); tr.append(mk('td', null, t(k)), mk('td', 'num', v)); tb.appendChild(tr); }
@@ -195,7 +247,9 @@ export class LagrangeUI {
   prep(c) {
     const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
     if (!w || !h) return null;
-    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    if (c.width !== Math.round(w * dpr)) c.width = Math.round(w * dpr);
+    if (c.height !== Math.round(h * dpr)) c.height = Math.round(h * dpr);
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     g.font = '11px system-ui, sans-serif'; return { g, w, h, dpr };
   }
   // kaydırıcı sürüklenirken olaylar kareden sık gelebilir: kare başına en çok bir çizim
@@ -203,6 +257,7 @@ export class LagrangeUI {
   // tuval karesini kapatırken arkadaki WebGL sahnesinin GPU işini bekler (SharedContextRateLimiter). Yazılım çiziminde (SwiftShader) bu bekleme
   // 40+ sn ölçüldü; gerçek GPU'da birkaç kare beklenir. Aynı karede birden çok istek tek çizime iner.
   drawSoon(dist = false) {
+    if (!this.shown) return;
     if (dist) this.wantDist = true;
     if (this.rafDraw) return;
     this.rafDraw = requestAnimationFrame(() => { this.rafDraw = 0; this.drawNow(); if (this.wantDist) { this.wantDist = false; this.drawDistNow(); } });
@@ -212,10 +267,12 @@ export class LagrangeUI {
   drawNow() {
     if (!this.shown || !this.P) return;
     const c = $('#lgMap'), P0 = this.prep(c); if (!P0) return;
-    const { g, w, h } = P0, S = this.sys, mu = S.mu, step = this.st.step, haloMode = step === 4 && this.halo;
+    const { g, w, h } = P0, step = this.st.step, haloMode = step === 4 && this.halo;
+    const S = step === 4 ? G.SYSTEMS.em : this.sys, mu = S.mu;
+    const points = step === 4 ? (this.emPoints ??= G.points(mu)) : this.P;
     const proj = haloMode ? this.st.proj : 'xy', ax = { xy: [0, 1], xz: [0, 2], yz: [1, 2] }[proj];
     // pencere (boyutsuz): tüm sistem ya da küçük cismin yakını (L1–L2 aralığının 1,6 katı)
-    const g1 = 1 - mu - this.P[0].x, g2 = this.P[1].x - (1 - mu);
+    const g1 = 1 - mu - points[0].x, g2 = points[1].x - (1 - mu);
     let cx, cy, half;
     if (haloMode && !this.st.view) {                                            // halo: yörünge ve Ay birlikte, sığacak kadar yakın
       const q = [...this.halo.pts, [1 - mu, 0, 0]], lo = [0, 1].map((k) => Math.min(...q.map((v) => v[ax[k]]))), hi = [0, 1].map((k) => Math.max(...q.map((v) => v[ax[k]])));
@@ -230,7 +287,7 @@ export class LagrangeUI {
       // yasak bölge: ızgara (3 CSS pikseli) satır satır ardışık hücre dizileri fillRect ile çizilir. Piksel yazımı (putImageData / ImageData) yok:
       // her cihaz pikselini dolaşmak telefonda ~30 ms/çizimdi; küçük maske tuvali + putImageData ise GPU sürecinde tek bir piksel yazımına dönüşüp
       // arkada WebGL çizilirken (yazılım çiziminde) GPU'yu 12–41 sn tutuyordu. fillRect yalnız vektör komutu gönderir.
-      const n = Math.ceil(w / 3), m = Math.ceil(h / 3), grid = G.forbiddenGrid(this.st.Cj, mu, view, n, m), [r0, g0, b0, a0] = COL.forb, cw = w / n, ch = h / m;
+      const n = Math.ceil(w / 3), m = Math.ceil(h / 3), grid = this.grid.mask(this.st.Cj, mu, view, n, m), [r0, g0, b0, a0] = COL.forb, cw = w / n, ch = h / m;
       g.fillStyle = `rgba(${r0},${g0},${b0},${(a0 / 255).toFixed(3)})`; g.beginPath();
       for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
         if (!grid[j * n + i]) continue;
@@ -246,7 +303,7 @@ export class LagrangeUI {
     if (proj !== 'yz') { body(-mu, S.p1.R, S.id === 'se' ? COL.p1 : COL.p1e, S.p1.name); body(1 - mu, S.p2.R, S.id === 'se' ? COL.p1e : COL.p2, S.p2.name); }
     else body(0, S.p2.R, COL.p2, S.p2.name);
     // Lagrange noktaları
-    for (const p of this.P) {
+    for (const p of points) {
       const q = [p.x, p.y, 0], px = X(q), py = Y(q); if (px < -10 || px > w + 10 || py < -10 || py > h + 10) continue;
       if (proj === 'yz') continue;                                              // önden bakışta noktalar Ay'ın üstüne düşer
       const sel = step === 3 && p.id === this.st.point;
@@ -280,7 +337,7 @@ export class LagrangeUI {
     for (let e = Math.ceil(l0); e <= Math.floor(l1); e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 8, y); g.stroke(); g.fillText(10 ** e >= 1000 ? `${10 ** (e - 3)}k` : String(10 ** e), 2, y + 4); }
     g.fillText(t('km · gün →'), w - 70, h - 3);
     const near = r.nearKm; if (near < dmax) { g.setLineDash([2, 3]); g.strokeStyle = COL.bad; g.beginPath(); g.moveTo(pad, Y(near)); g.lineTo(w - 8, Y(near)); g.stroke(); g.setLineDash([]); }
-    if (r.growthLin > 0) {                                                         // doğrusal kuramın eğimi: d0·e^(λt)
+    if (r.growthLin > 0 && r.d0Km > 0) {                                                         // doğrusal kuramın eğimi: d0·e^(λt)
       g.setLineDash([5, 4]); g.strokeStyle = COL.text; g.beginPath(); g.moveTo(X(0), Y(r.d0Km));
       const tEndLin = Math.min(T, Math.log(dmax / r.d0Km) / r.growthLin); g.lineTo(X(tEndLin), Y(r.d0Km * Math.exp(r.growthLin * tEndLin))); g.stroke(); g.setLineDash([]);
     }
@@ -289,7 +346,7 @@ export class LagrangeUI {
   // ---------------------------------------------------------------- bağlantı
   linkState() {
     const s = this.st;
-    return G.lgLinkFromState({ sys: s.sys, mu: s.mu, point: s.point, drKm: s.drKm, dvMps: s.dvMps, dir: s.dir, days: s.days, Cj: s.Cj, haloL: this.halo || s.step === 4 ? s.haloL : null, haloAz: s.haloAz });
+    return G.lgLinkFromState({ ...s, haloL: s.step === 4 ? s.haloL : null });
   }
   link() { if (this.shown && this.onLink) this.onLink(this.linkState()); }
   async copyLink() {

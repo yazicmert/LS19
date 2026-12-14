@@ -50,7 +50,7 @@ Yeni bir proje (LS19 simülasyonunun projesinden ayrı):
 | Alan adı | `lookstar19.org` (ve `www` → yönlendirme); LS19 simülatörü `ls19.lookstar19.org` (ayrı Vercel projesi) |
 
 - Son yayından beri `site/` ya da `varliklar.json` değişmediyse derleme atlanır (`ignoreCommand`; ilk yayın her zaman derlenir); `data` dalı yayınlanmaz.
-- Fırlatma sayfaları 30 dakikada bir yenilenir (ISR). Launch Library 2 yanıt vermezse yayındaki son sayfa kalır; ilk derlemede yanıt
+- Fırlatma ayrıntıları ilk ziyarette üretilir. Fırlatma sayfaları 30 dakikada bir yenilenir (ISR). Launch Library 2 yanıt vermezse yayındaki son sayfa kalır; ilk derlemede yanıt
   yoksa sayfa "veri yok" notuyla çıkar ve ilk başarılı yenilemede dolar.
 - Modeller `.next/cache` içinde saklanır: paket her derlemede yeniden inmez.
 - Önizleme adreslerinde `robots.txt` taramayı kapatır; yalnız üretim adresi dizinlenir.

@@ -117,10 +117,26 @@ check(diff === 0, `sunucu.py ile aynı sütunlar (fark: ${diff})`);
 // fırlatma kataloğu: sunucu.py ile aynı biçim (LL2 ve RocketLaunch.Live)
 for (const [kod, a, b] of [['ll2', 'll2_upcoming.json', 'll2_previous.json'], ['rll', 'rll_next.json', null]]) {
   const fx = (f) => JSON.parse(file(f)), up = kod === 'll2' ? fx(a).results : fx(a).result, prev = b ? fx(b).results : [];
-  const pyCat = execFileSync('python3', ['-c', `import json,sys; sys.path.insert(0,'.'); import sunucu as S; f=json.load(open('${dir}${a}')); u=f['results'] if '${kod}'=='ll2' else f['result']; p=json.load(open('${dir}${b}'))['results'] if '${b}'!='null' else []; print(json.dumps(S.build_launch_catalog('${kod}',u,p,1)))`],
-    { cwd: new URL('..', import.meta.url).pathname }).toString();
+  if (kod === 'll2') up.push(
+    { id: 'utc', net: '2026-07-01T12:00:00.125', net_precision: { id: null }, pad: { latitude: ' ', longitude: 0, id: '4' },
+      window_start: '2026-07-01T16:00:00+03:00', window_end: '2026-07-01T12:00:00Z' },
+    { id: 'range', net: '2026-07-01T08:00Z', pad: { latitude: 91, longitude: -181 } },
+    { id: 'invalid', net: '2026-02-30T00:00:00Z' },
+  );
+  const pyCat = execFileSync('python3', ['-c', `import json,sys; import sunucu as S
+print(json.dumps(S.build_launch_catalog(*json.load(sys.stdin))))`],
+    { cwd: new URL('..', import.meta.url).pathname, input: JSON.stringify([kod, up, prev, 1]) });
   const { buildCatalog } = await import('../js/launchdata.js');
-  check(JSON.stringify(JSON.parse(pyCat)) === JSON.stringify(buildCatalog(kod, up, prev, 1)), `fırlatma kataloğu (${kod}): sunucu.py ile aynı`);
+  const catalog = buildCatalog(kod, up, prev, 1);
+  check(JSON.stringify(JSON.parse(pyCat)) === JSON.stringify(catalog), `fırlatma kataloğu (${kod}): sunucu.py ile aynı`);
+  if (kod === 'll2') {
+    const range = catalog.yaklasan.find((l) => l.id === 'range');
+    check(range.enlem === null && range.boylam === null, 'LL2 konum sınırlarını aşan değerler atılır');
+    const utc = catalog.yaklasan.find((l) => l.id === 'utc');
+    check(utc.net === Date.UTC(2026, 6, 1, 12, 0, 0, 125) && utc.kesinlik === 'gun' && utc.pencere === null
+      && utc.enlem === null && utc.boylam === 0 && utc.rampaId === 4 && !catalog.yaklasan.some((l) => l.id === 'invalid'),
+    'LL2: saat dilimi yoksa UTC, boş değer sıfır olmaz, ters pencere ve geçersiz tarih elenir');
+  }
 }
 // sunucu.py sütunlu uydu listesi = api/_lib.js ommColumns (aynı alan sırası ve değerler)
 // sunucu.py: tam eşleşme (sondaki satır sonu reddedilir), anahtar başına kilit, istek başına önbellek dosyalarının budanması

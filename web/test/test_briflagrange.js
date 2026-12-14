@@ -73,7 +73,7 @@ check('Çarpma riski: üç adım (tür → cisim → brifing); uydular ve astero
 const lg = read('js/briflagrange.js'), cp = read('js/brifcarpma.js'), lui = read('js/lagrangeui.js'), iui = read('js/impactui.js'), app = read('js/app.js'), html = read('index.html');
 check('ortak kabuğun alt sınıfları', /export class LagrangeBrief extends BriefShell/.test(lg) && /export class ImpactBrief extends BriefShell/.test(cp) && !/setViewOffset/.test(lg + cp));
 check('Lagrange: brifing kapanınca deney panelde aynı seçimlerle (LagrangeUI.applyBrief → Deney adımı, koşulmuş); halo adımına ve Ay görevine (NRHO) geçiş',
-  /applyBrief\(\{ sys, point, errKm, days \}\)/.test(lui) && /this\.open\(3\); this\.doRun\(\);/.test(lui) && /this\.h\.lg\.applyBrief\(sel\)/.test(lg) && /this\.h\.lg\.open\(4\)/.test(lg) && /this\.h\.onFly\('NRHO'\)/.test(lg));
+  /applyBrief\(\{ sys, point, errKm, days \}, result\)/.test(lui) && /this\.open\(3\);[\s\S]*this\.showResult\(this\.runSpec\(\), result\);/.test(lui) && /this\.h\.lg\.applyBrief\(sel, r\)/.test(lg) && /this\.h\.lg\.open\(4\)/.test(lg) && /this\.h\.onFly\('NRHO'\)/.test(lg));
 check('Lagrange sahnesi: dönen çerçeveden gerçek konuma (Dünya–Ay: Ay\'ın yörünge normali; Güneş–Dünya: ekliptik); noktalar dokununca seçilir; deney yolu çizilir',
   /zz = unit\(E\.cross\(rm, vm\)\)/.test(lg) && /zz = ECL/.test(lg) && /pick = c\.k === 'nokta' && !on \? \(\) => this\.pickPoint\(p\.id\)/.test(lg) && /put\(L\.path, r\.pts\)/.test(lg));
 check('Çarpma riski: hesap deneyin kendi motorunda (ImpactUI: olaylar, en yakın yeniden girişler, Sentry sıralaması); panelde aynı cisim açılır',

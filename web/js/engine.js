@@ -52,12 +52,11 @@ function chebder(c) {             // numpy.polynomial.chebyshev.chebder karşıl
 }
 
 export function loadEphemeris(data) {
-  const me = data.me_from_pa_arcsec_313.map((a) => (a / 3600) * Math.PI / 180);
   EPH = {
     JD0: data.JD0, ndays: data.ndays,
     moon: data.moon, sun: data.sun, pa: data.pa,
     moon_d: data.moon.map((seg) => seg.map(chebder)),
-    ME: mm(mm(R1(-me[2]), R2(-me[1])), R3(-me[0])),                 // PA -> ME (bkz. meMatrix)
+    ME: meMatrix(data.me_from_pa_arcsec_313),
   };
   PROV = tableProvider();
   return EPH;
@@ -121,7 +120,7 @@ export function liveProvider(L, EO, IDX) {
       return [[1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)], [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)], [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]]; },
     pole: (t) => EO.truePoleFast(jdTdb(t)), npb: (t) => EO.npbFast(jdTdb(t)).R,
     earthIcrfToItrf: (t) => EO.icrfToItrfFast(jdTdb(t)),
-    ttMinusUtc: (jd) => EO.ttMinusUtc(jd),
+    ttMinusUtc: EO.ttMinusUtc, ttMinusUtcAtUtc: EO.ttMinusUtcAtUtc,
   };
 }
 
@@ -165,51 +164,42 @@ function moonFigure(M, r, rn2, rn, fine = false) {
                kJ * zz * (3 - q) + kC * (-5 * w * zz / r7)];
   return mtv(M, loc);
 }
-// 'E' ve 'N': Dünya merkezli (eylemsiz) çerçeve. 'N' ek olarak Ay figürünü Ay'ın yakınında uygular; etki küresi geçişi yoktur.
+// Üçüncü cismin gelgit ivmesi. r (araç) ve rb (cisim) aynı merkeze göre olmalı.
+// a'ya aracın çekimini ekleyip merkezin ortak ivmesini düşür. Sıcak döngüde ara dizi üretme.
+function addTide(a, gm, rb, r) {
+  const x = rb[0] - r[0], y = rb[1] - r[1], z = rb[2] - r[2];
+  const d = Math.sqrt(x * x + y * y + z * z), b = norm(rb);
+  const direct = gm / (d * d * d), common = gm / (b * b * b);
+  a[0] += direct * x - common * rb[0];
+  a[1] += direct * y - common * rb[1];
+  a[2] += direct * z - common * rb[2];
+}
+function earthJ2(r, pole, rn2, rn) {
+  const z = dot(r, pole), k = (1.5 * J2_E * MU_E * R_E * R_E) / (rn2 * rn2 * rn), f = 5 * z * z / rn2 - 1;
+  return [k * (f * r[0] - 2 * z * pole[0]), k * (f * r[1] - 2 * z * pole[1]), k * (f * r[2] - 2 * z * pole[2])];
+}
+// 'E' ve 'N' Dünya merkezli, 'M' Ay merkezli. 'N' Ay'ın yakınında figürünü de hesaba katar.
 export function accel(t, r, central, thr, pole, Mpa, fine = false) {
-  const rm = moonPos(t), rs = sunPos(t);
+  const lunar = central === 'M', rm = moonPos(t), rs = sunPos(t);
   const rn2 = dot(r, r), rn = Math.sqrt(rn2);
-  let ax, ay, az;
-  if (central !== 'M') {
-    const k0 = -MU_E / (rn2 * rn);
-    ax = k0 * r[0]; ay = k0 * r[1]; az = k0 * r[2];
-    const p = pole || PROV.pole(t);
-    const z = dot(r, p), k = (1.5 * J2_E * MU_E * R_E * R_E) / (rn2 * rn2 * rn), f = 5 * z * z / rn2 - 1;
-    ax += k * (f * r[0] - 2 * z * p[0]); ay += k * (f * r[1] - 2 * z * p[1]); az += k * (f * r[2] - 2 * z * p[2]);
-    // Ay (3. cisim)
-    let d = sub(rm, r), dn = norm(d), rmn = norm(rm), q1 = MU_M / (dn * dn * dn), q2 = MU_M / (rmn * rmn * rmn);
-    ax += q1 * d[0] - q2 * rm[0]; ay += q1 * d[1] - q2 * rm[1]; az += q1 * d[2] - q2 * rm[2];
-    d = sub(rs, r); dn = norm(d); const rsn = norm(rs); q1 = MU_S / (dn * dn * dn); q2 = MU_S / (rsn * rsn * rsn);
-    ax += q1 * d[0] - q2 * rs[0]; ay += q1 * d[1] - q2 * rs[1]; az += q1 * d[2] - q2 * rs[2];
-    for (const [gm, rp] of PROV.planets(t)) {               // gezegenler (canlı efemeriste)
-      const dp = sub(rp, r), dpn = norm(dp), rpn = norm(rp), p1 = gm / (dpn * dpn * dpn), p2 = gm / (rpn * rpn * rpn);
-      ax += p1 * dp[0] - p2 * rp[0]; ay += p1 * dp[1] - p2 * rp[1]; az += p1 * dp[2] - p2 * rp[2];
-    }
-    if (central === 'N') {                                   // N-cisim: Ay'ın figürü (yalnız yakınında anlamlı)
-      const s = sub(r, rm), sn2 = dot(s, s);
-      if (sn2 < MOON_FIG_RANGE * MOON_FIG_RANGE) {
-        const g = moonFigure(Mpa || moonIcrfToPa(t), s, sn2, Math.sqrt(sn2), fine);
-        ax += g[0]; ay += g[1]; az += g[2];
-      }
-    }
-  } else {
-    const k0 = -MU_M / (rn2 * rn);
-    ax = k0 * r[0]; ay = k0 * r[1]; az = k0 * r[2];
-    const g = moonFigure(Mpa || moonIcrfToPa(t), r, rn2, rn, fine);
-    ax += g[0]; ay += g[1]; az += g[2];
-    const re = [-rm[0], -rm[1], -rm[2]];
-    let d = sub(re, r), dn = norm(d), ren = norm(re), q1 = MU_E / (dn * dn * dn), q2 = MU_E / (ren * ren * ren);
-    ax += q1 * d[0] - q2 * re[0]; ay += q1 * d[1] - q2 * re[1]; az += q1 * d[2] - q2 * re[2];
-    const rsm = sub(rs, rm);
-    d = sub(rsm, r); dn = norm(d); const rsmn = norm(rsm); q1 = MU_S / (dn * dn * dn); q2 = MU_S / (rsmn * rsmn * rsmn);
-    ax += q1 * d[0] - q2 * rsm[0]; ay += q1 * d[1] - q2 * rsm[1]; az += q1 * d[2] - q2 * rsm[2];
-    for (const [gm, rp0] of PROV.planets(t)) {               // gezegenler, Ay'a göre
-      const rp = sub(rp0, rm), dp = sub(rp, r), dpn = norm(dp), rpn = norm(rp), p1 = gm / (dpn * dpn * dpn), p2 = gm / (rpn * rpn * rpn);
-      ax += p1 * dp[0] - p2 * rp[0]; ay += p1 * dp[1] - p2 * rp[1]; az += p1 * dp[2] - p2 * rp[2];
+  const a = scale(r, -(lunar ? MU_M : MU_E) / (rn2 * rn));
+  const figure = lunar ? moonFigure(Mpa || moonIcrfToPa(t), r, rn2, rn, fine) : earthJ2(r, pole || PROV.pole(t), rn2, rn);
+  for (let i = 0; i < 3; i++) a[i] += figure[i];
+
+  if (lunar) addTide(a, MU_E, scale(rm, -1), r);
+  else addTide(a, MU_M, rm, r);
+  addTide(a, MU_S, lunar ? sub(rs, rm) : rs, r);
+  for (const [gm, rp] of PROV.planets(t)) addTide(a, gm, lunar ? sub(rp, rm) : rp, r);
+
+  if (central === 'N') {
+    const s = sub(r, rm), sn2 = dot(s, s);
+    if (sn2 < MOON_FIG_RANGE * MOON_FIG_RANGE) {
+      const g = moonFigure(Mpa || moonIcrfToPa(t), s, sn2, Math.sqrt(sn2), fine);
+      for (let i = 0; i < 3; i++) a[i] += g[i];
     }
   }
-  if (thr) { ax += thr[0]; ay += thr[1]; az += thr[2]; }
-  return [ax, ay, az];
+  if (thr) for (let i = 0; i < 3; i++) a[i] += thr[i];
+  return a;
 }
 
 // Kuvvet dökümü (arayüz ve inceleme için): araca etkiyen ivmelerin büyüklükleri, m/s².
@@ -226,7 +216,8 @@ export function accelBreakdown(t, r, central = 'N') {
   const body = (gm, rb) => {                                              // [doğrudan, etkin, bozucu vektör]
     const d = sub(rb, rg), dn = norm(d), dc = sub(rb, rc), dcn = norm(dc), direct = (K * gm) / (dn * dn);
     if (dcn < 1e-9) return [direct, direct, null];                        // baskın cismin kendisi
-    const a = sub(scale(d, gm / dn ** 3), scale(dc, gm / dcn ** 3));
+    const a = [0, 0, 0];
+    addTide(a, gm, dc, frame === 'M' ? sMoon : rg);
     return [direct, K * norm(a), a];
   };
   [out.earth, out.earthEff] = body(MU_E, [0, 0, 0]);
@@ -235,8 +226,7 @@ export function accelBreakdown(t, r, central = 'N') {
   let pl = [0, 0, 0];
   for (const [gm, rp] of PROV.planets(t)) pl = add(pl, body(gm, rp)[2]);
   out.planets = K * norm(pl);
-  const p = PROV.pole(t), z = dot(rg, p), kk = (1.5 * J2_E * MU_E * R_E * R_E) / rn ** 5, f = 5 * z * z / (rn * rn) - 1;
-  out.earthJ2 = K * norm([kk * (f * rg[0] - 2 * z * p[0]), kk * (f * rg[1] - 2 * z * p[1]), kk * (f * rg[2] - 2 * z * p[2])]);
+  out.earthJ2 = K * norm(earthJ2(rg, PROV.pole(t), dot(rg, rg), rn));
   out.moonFig = sn < MOON_FIG_RANGE ? K * norm(moonFigure(moonIcrfToPa(t), sMoon, sn * sn, sn)) : 0;
   return out;
 }
@@ -295,7 +285,7 @@ export function dopriStep(st, h, thrust) {
   else if (c === 'N') { const s = sub(r, moonPos(t)); if (dot(s, s) < MOON_FIG_RANGE * MOON_FIG_RANGE) Mpa = moonIcrfToPa(t + h / 2); }
   const thrAt = !thrust ? () => null : Array.isArray(thrust) ? () => thrust
     : (i) => { const k = thrust.T / (thrust.m - thrust.mdot * Cc[i] * h); return [thrust.u[0] * k, thrust.u[1] * k, thrust.u[2] * k]; };
-  const kr = [], kv = [], fine = h < FINE_H;
+  const kr = [], kv = [], fine = Math.abs(h) < FINE_H;
   for (let i = 0; i < 7; i++) {
     let ri = r, vi = v;
     const Ai = A[i];
@@ -540,26 +530,27 @@ export function elements(r, v, mu) {
            inc: Math.acos(Math.max(-1, Math.min(1, h[2] / hn))) };
 }
 
-function utcParts(t) {
-  const jdT = jdTdb(t), jd = jdT - PROV.ttMinusUtc(jdT) / DAY + 0.5;
-  const Z = Math.floor(jd), F = jd - Z;
-  const alpha = Math.floor((Z - 1867216.25) / 36524.25), A_ = Z + 1 + alpha - Math.floor(alpha / 4);
-  const B = A_ + 1524, C_ = Math.floor((B - 122.1) / 365.25), D_ = Math.floor(365.25 * C_), E_ = Math.floor((B - D_) / 30.6001);
-  const day = B - D_ - Math.floor(30.6001 * E_) + F;
-  const month = E_ < 14 ? E_ - 1 : E_ - 13, year = month > 2 ? C_ - 4716 : C_ - 4715;
-  const d = Math.floor(day); const s = (day - d) * 86400.0;
-  return { year, month, day: d, hh: Math.floor(s / 3600), mm: Math.floor((s % 3600) / 60), ss: s % 60 };
+// UTC (Date ya da ms) ↔ motor zamanı (TDB ≈ TT, s). Tablo sağlayıcısı 2026 için sabit fark kullanır.
+const UNIX_JD = 2440587.5, DAY_MS = DAY * 1000;
+export function tFromUtcMs(ms, clock = PROV) {
+  const jdU = ms / DAY_MS + UNIX_JD;
+  const offset = clock.ttMinusUtcAtUtc ? clock.ttMinusUtcAtUtc(jdU) : clock.ttMinusUtc(jdU);
+  return tFromJdTdb(jdU + offset / DAY);
 }
-// UTC (Date ya da ms) -> motor zamanı t (TDB s)
-export function tFromUtcMs(ms) {
-  const jdU = ms / 86400000 + 2440587.5;
-  let jdT = jdU + PROV.ttMinusUtc(jdU + 69 / DAY) / DAY;
-  return (jdT - JD0_ENGINE) * DAY;
+// Unix zamanı 23:59:60'ı temsil edemez, bu saniye ertesi günün ilk saniyesiyle çakışır.
+export function utcMsFromT(t) {
+  const jdT = jdTdb(t);
+  return (jdT - PROV.ttMinusUtc(jdT) / DAY - UNIX_JD) * DAY_MS;
 }
-export function utcMsFromT(t) { const jdT = jdTdb(t), jdU = jdT - PROV.ttMinusUtc(jdT) / DAY; return (jdU - 2440587.5) * 86400000; }
 export function utcString(t) {
-  const p = utcParts(t), z = (x, n = 2) => String(x).padStart(n, '0');
-  return `${z(p.year, 4)}-${z(p.month)}-${z(p.day)} ${z(p.hh)}:${z(p.mm)}:${p.ss.toFixed(1).padStart(4, '0')} UTC`;
+  // UTC'yi 0,1 s'ye yuvarlarken dakika, gün ve artık saniye geçişlerini TT üzerinde yap.
+  const offset = PROV.ttMinusUtc(jdTdb(t));
+  const rounded = Math.round((t - offset) * 10) / 10 + offset;
+  const ms = Math.round(utcMsFromT(rounded));
+  const leap = PROV.ttMinusUtcAtUtc && PROV.ttMinusUtcAtUtc(ms / DAY_MS + UNIX_JD) > PROV.ttMinusUtc(jdTdb(rounded));
+  const iso = new Date(leap ? ms - 1000 : ms).toISOString();
+  const seconds = leap ? '60' : iso.slice(17, 19);
+  return iso.slice(0, 17).replace('T', ' ') + seconds + iso.slice(19, 21) + ' UTC';
 }
 
 // Ay'ın ICRF açısal hız vektörü (sayısal türev)

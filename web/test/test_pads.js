@@ -41,6 +41,10 @@ check(Number.isNaN(P.launchAzimuth(45.9, 40)) && P.minIncl(45.92) === 46 && P.mi
 check(Math.abs(P.incPenalty(51.6) * 1000 - 119.8) < 0.5 && P.incPenalty(5.3) < 0, `eğim cezası: 51,6° → +${(P.incPenalty(51.6) * 1000).toFixed(1)} m/s, 5,3° → ${(P.incPenalty(5.3) * 1000).toFixed(1)} m/s (kazanç)`);
 const ccsfs = P.inclRange(28.56, [35, 120]), vsfb = P.inclRange(34.63, [140, 260]), kou = P.inclRange(5.24, [-10.5, 93.5]);
 check(ccsfs[0] === 28.6 && Math.abs(ccsfs[1] - 59.6) < 0.3 && vsfb[0] > 55 && vsfb[1] >= 89.5 && kou[0] === 5.3 && kou[1] >= 89.5, `menzil azimutlarından eğim aralığı: Florida ${ccsfs}, Vandenberg ${vsfb}, Kourou ${kou}`);
+check(P.siteIncl(null).join() === P.inclRange(P.LEGACY_SITE.lat, P.LEGACY_SITE.az).join()
+  && P.siteIncl({ lat: -5.24 }).join() === '5.3,90', 'gösterge ve tasarım aynı rampa sınırlarını kullanır');
+check(P.inclRange(0, [-0.01, 115])[1] === 90 && P.inclRange(0, [10, 100.1])[0] === 0
+  && P.inclRange(40, [195, 250]) === null, 'dar geçişlerde kutup ve ekvator sınırı tam, yalnız geri yönlü aralık boş');
 check(P.azInRange(-5, [-10.5, 93.5]) && P.azInRange(355, [-10.5, 93.5]) && !P.azInRange(120, [-10.5, 93.5]) && P.azInRange(150, [140, 260]) && !P.azInRange(90, [140, 260]), 'azimut aralığı 360°\'yi sarabilir (Kourou −10,5°)');
 check(P.siteOf(pad(16)).az.join() === '140,260' && P.siteOf(pad(80)).az.join() === '35,120' && !P.siteOf(pad(32)).az, 'menzil sınırı yalnız kaynağı olan üslerde (Baykonur: yok)');
 const M0 = parkPropellant('F9', 3600, 0), M1 = parkPropellant('F9', 3600, P.incPenalty(40));

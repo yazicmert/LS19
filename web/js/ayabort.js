@@ -1,6 +1,7 @@
 // Laboratuvar › Ay görevi › Uçuş › Çizelge: görev iptali okuması. "Şu an bir arıza olsa eve dönmek için ne kadar Δv gerekir?" (Apollo 13 sorusu).
 // Görevin o anki durumunun kopyası ayrı iş parçacığına (abortwork.js → abort.js, tam kuvvet modeli) gider; canlı uçuş etkilenmez. Metin: aytext.js › abortSummary.
 import { $, mk } from './uiutil.js';
+import { LatestJob } from './labjob.js';
 import { workerOpts } from './i18n.js';
 import { abortSummary } from './aytext.js';
 import { dvLeftMps } from './abort.js';
@@ -8,26 +9,28 @@ import { dvLeftMps } from './abort.js';
 export class AyAbort {
   // get(): { tStart, state: { t, r, v, m, prop, k }, stages, utc(t), halo } ya da null
   constructor({ get }) {
-    this.get = get; this.w = null; this.id = 0;
+    this.get = get;
+    this.job = new LatestJob(() => new Worker(new URL('./abortwork.js', import.meta.url), workerOpts()));
     $('#abRun').addEventListener('click', () => this.run());
+  }
+  reset() {
+    this.job.cancel(true);
+    this.ctx = this.res = null;
+    $('#abRun').disabled = false; $('#abMsg').textContent = ''; $('#abOut').hidden = true;
   }
   run() {
     const g = this.get(); if (!g || !g.state) { $('#abMsg').textContent = 'Önce görev kurulsun.'; return; }
-    if (this.w) this.w.terminate();
-    const id = ++this.id, s = g.state, w = (this.w = new Worker(new URL('./abortwork.js', import.meta.url), workerOpts()));
+    const s = g.state;
     // aracın kalan Δv'si: etkin ve sonraki kademeler (roket denklemi, telemetry.js); TLI kademesi atıldıysa yalnız uzay aracı
     const dvLeft = g.stages ? dvLeftMps(g.stages, s.k, s.m, s.prop) : NaN;
     this.ctx = { t: s.t, dvLeft, utc: g.utc, halo: !!g.halo };
     $('#abRun').disabled = true; $('#abMsg').textContent = 'Hesaplanıyor…'; $('#abOut').hidden = true;
-    w.onmessage = (e) => {
-      const d = e.data; if (d.id !== this.id) return;
-      if (d.type === 'progress') { $('#abMsg').textContent = `${d.msg} %${Math.round(100 * d.f)}`; return; }
-      $('#abRun').disabled = false; w.terminate(); if (this.w === w) this.w = null;
+    const input = { tStart: g.tStart, t: s.t, r: s.r, v: s.v };
+    this.job.start(s, input, (d) => {
+      $('#abRun').disabled = false;
       if (d.type === 'error') { $('#abMsg').textContent = 'Hata: ' + d.error; return; }
       this.res = d; this.render();
-    };
-    w.onerror = (e) => { $('#abRun').disabled = false; $('#abMsg').textContent = 'Hesap iş parçacığı hatası: ' + (e.message || ''); };
-    w.postMessage({ id, tStart: g.tStart, t: s.t, r: s.r, v: s.v });
+    }, (d) => { $('#abMsg').textContent = `${d.msg} %${Math.round(100 * d.f)}`; });
   }
   render() {
     const c = this.ctx, a = abortSummary({ now: this.res.now, win: this.res.win, dvLeft: c.dvLeft, t: c.t, utc: c.utc });

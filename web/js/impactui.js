@@ -21,6 +21,7 @@ const LIMIT = 80;
 export class ImpactUI {
   constructor({ sats, asts, astui, follow }) {
     this.sats = sats; this.asts = asts; this.astui = astui; this.follow = follow;
+    this.active = false; this.pending = null; this.decaySeq = 0;
     this.mode = 'sat'; this.res = null; this.doneFor = null; this.selId = null;
     this.hook = null;                                                                     // brifing (brifcarpma.js): 'sats' (bozunma hesabı bitti), 'progress'
     $('#cpGroup').append(...[['all', 'Tüm gruplar'], ...SAT_GROUPS.map((g, i) => [String(i), g.name])].map(([v, t]) => { const o = mk('option', null, t); o.value = v; return o; }));
@@ -48,61 +49,111 @@ export class ImpactUI {
     const rows = sentryRows(A.sentry), v = { list: [...rows].sort((a, b) => b.ip - a.ip).slice(0, n), all: rows };
     this.topAstMemo = { src: A.sentry, n, v }; return v;
   }
-  // sekme açıldığında: geçmiş yörünge özeti (decayhist.js) inince hesap başlar; inemezse yalnız yaş süzgeci kullanılır
   open() {
-    // bozunma iş parçacığı hemen kurulur: modülleri ve geçmiş verisi uydu kataloğu gelene dek hazır olsun (geç kurulunca yazılım çiziminde açılışı ~70 sn ölçüldü)
-    const w = this.decayWorker(); if (w && !this.warmed) { this.warmed = true; w.postMessage({ cmd: 'warm' }); }
-    loadHist().then(() => { this.opened = true; this.render(); });
+    this.active = true;
+    this.render();
   }
-  // uydu kataloğu yenilendi (app.js sats.onData): sekme daha önce açıldıysa uydu listesi yeni veriyle hesaplanır (aynı katalogsa bir şey yapmaz)
-  refresh() { if (this.opened && this.mode === 'sat') this.computeSats(); }
+  hide() {
+    this.active = false;
+    this.pause();
+  }
+  pause() {
+    const job = this.pending;
+    if (!job || job.paused) return;
+    job.paused = true;
+    clearTimeout(job.timer);
+    this.dw?.postMessage({ cmd: 'pause', id: job.id });
+  }
+  refresh() { if (this.active && this.mode === 'sat') this.computeSats(); }
   render() {
     document.querySelectorAll('#cpMode button').forEach((b) => b.classList.toggle('on', b.dataset.m === this.mode));
     $('#cpSat').hidden = this.mode !== 'sat'; $('#cpAst').hidden = this.mode !== 'ast';
-    if (this.mode === 'sat') this.computeSats(); else this.renderAst();
+    if (this.mode === 'sat') this.refresh();
+    else { this.pause(); this.renderAst(); }
   }
 
-  // ---------------------------------------------------------------- uydular
+  // Tek bekleyen tarama. doneFor yalnızca eksiksiz bir sonuçla birlikte atanır.
   computeSats() {
-    const omm = this.sats.gp || this.sats.omm;                                                  // standart GP: SupGP'nin B* değerleri bozunma için güvenilir değil
-    if (!omm || !omm.length) { $('#cpSatSum').textContent = 'Uydu verisi henüz yüklenmedi.'; $('#cpSatList').replaceChildren(); return; }
-    if (this.doneFor === omm) { this.renderList(); return; }
-    this.doneFor = omm; this.res = null; const now = Date.now();
-    $('#cpSatList').replaceChildren(); $('#cpSatDet').hidden = true; this.selId = null;                 // eski katalogdan kalan liste ve seçim
-    const prog = (i) => { $('#cpSatSum').textContent = `Yörünge bozunması hesaplanıyor… ${i.toLocaleString(LOC)} / ${omm.length.toLocaleString(LOC)}`; this.emit('progress', i / omm.length); };
-    const finish = (res) => { if (this.doneFor !== omm) return; this.res = res; this.groupOf = new Map((this.sats.ids || []).map((id, k) => [+id, this.sats.groups[k]])); this.renderList(); this.emit('sats'); };
-    prog(0);
-    // iş parçacığında (decaywork.js): ana iş parçacığı ve çizim serbest. Sonuç omm sırasıyla gelir; GP kaydı (o) buradaki nesnedir (geri taşınmaz)
-    const w = this.decayWorker();
-    if (w) {
-      const id = (this.decaySeq = (this.decaySeq || 0) + 1);
-      this.decayCb = (d) => {
-        if (d.id !== id || this.doneFor !== omm) return;
-        if (d.type === 'progress') prog(d.i);
-        else if (d.type === 'done') { this.decayMs = d.ms; finish(omm.map((o, k) => ({ o, id: +o.NORAD_CAT_ID, ...d.out[k] }))); }        // decayMs: iş parçacığındaki süre (ölçüm)
-      };
-      const p = packOmm(omm, SAT_FIELDS); w.postMessage({ cmd: 'run', id, n: p.n, cols: p.cols, now }, p.transfer);        // sütunlu: yalnız hesabın okuduğu alanlar; sayı sütunları kopyalanmadan
+    if (!this.active || this.mode !== 'sat') return;
+    if (!this.loaded) {
+      if (this.loading) return;
+      const w = this.decayWorker(); if (w && !this.warmed) { this.warmed = true; w.postMessage({ cmd: 'warm' }); }
+      this.loading = loadHist().then(() => { this.loaded = true; this.refresh(); });
       return;
     }
-    // yedek (iş parçacığı yok): eski yol, 12 ms'lik dilimlerle ana iş parçacığında
-    const res = []; let i = 0;
-    const step = () => {
-      if (this.doneFor !== omm) return;
-      const t0 = performance.now();
-      while (i < omm.length && performance.now() - t0 < 12) { const o = omm[i++]; res.push({ o, id: +o.NORAD_CAT_ID, ...decayOf(o, now, false) }); }
-      prog(i);
-      if (i < omm.length) setTimeout(step, 0); else finish(res);
-    };
-    step();
+    const omm = this.sats.gp || this.sats.omm;
+    if (omm && this.doneFor === omm) { this.renderSatList(); return; }
+    const prev = this.pending;
+    if (prev && prev.omm === omm) {
+      if (prev.paused) {
+        prev.paused = false;
+        if (this.dw) this.dw.postMessage({ cmd: 'resume', id: prev.id });
+        else this.slice(prev);
+      }
+      return;
+    }
+    if (prev) {
+      clearTimeout(prev.timer);
+      this.dw?.postMessage({ cmd: 'cancel', id: prev.id });
+      this.pending = null;
+    }
+    this.doneFor = this.res = this.topSatMemo = this.groupOf = this.selId = null;
+    $('#cpSatList').replaceChildren(); $('#cpSatDet').hidden = true;
+    if (!omm?.length) { $('#cpSatSum').textContent = 'Uydu verisi henüz yüklenmedi.'; return; }
+    const id = ++this.decaySeq, now = Date.now();
+    const job = this.pending = { id, omm, now, paused: false };
+    this.progress(job, 0);
+    const w = this.decayWorker();
+    if (!w) { this.slice(job); return; }
+    try {
+      const p = packOmm(omm, SAT_FIELDS); w.postMessage({ cmd: 'run', id, n: p.n, cols: p.cols, now }, p.transfer);
+    } catch { this.workerFailed(); }
   }
-  // bozunma iş parçacığı (ilk gerektiğinde kurulur); kurulamazsa ya da hata verirse null: yedek yol
+  progress({ omm }, i) {
+    $('#cpSatSum').textContent = `Yörünge bozunması hesaplanıyor… ${i.toLocaleString(LOC)} / ${omm.length.toLocaleString(LOC)}`;
+    this.emit('progress', i / omm.length);
+  }
+  finish(job, res) {
+    if (job !== this.pending) return;
+    this.pending = null;
+    if (job.omm !== (this.sats.gp || this.sats.omm)) { this.refresh(); return; }
+    this.doneFor = job.omm; this.res = res;
+    this.groupOf = new Map((this.sats.ids || []).map((id, k) => [+id, this.sats.groups[k]]));
+    if (!job.paused) { this.renderSatList(); this.emit('sats'); }
+  }
+  // Worker kullanılamadığında da aynı işin imleciyle devam edilir.
+  slice(job) {
+    if (job !== this.pending || job.paused) return;
+    const { omm, now } = job, res = job.out ??= [], t0 = performance.now();
+    while (res.length < omm.length && performance.now() - t0 < 12) {
+      const o = omm[res.length];
+      res.push({ o, id: +o.NORAD_CAT_ID, ...decayOf(o, now, false) });
+    }
+    this.progress(job, res.length);
+    if (res.length < omm.length) job.timer = setTimeout(() => this.slice(job), 0);
+    else this.finish(job, res);
+  }
+  workerFailed() {
+    this.dw?.terminate(); this.dw = null;
+    if (this.pending) this.slice(this.pending);
+  }
   decayWorker() {
     if (this.dw !== undefined) return this.dw;
     try {
-      this.dw = new Worker(new URL('./decaywork.js', import.meta.url), workerOpts());
-      this.dw.onmessage = (e) => { if (this.decayCb) this.decayCb(e.data); };
-      this.dw.onerror = () => { this.dw.terminate(); this.dw = null; const omm = this.doneFor; this.doneFor = null; if (omm) this.computeSats(); };       // iş parçacığı çöktü: yedek yolla yeniden
-    } catch (e) { this.dw = null; }
+      const w = this.dw = new Worker(new URL('./decaywork.js', import.meta.url), workerOpts());
+      w.onmessage = ({ data: d }) => {
+        const job = this.pending;
+        if (w !== this.dw || !job || d.id !== job.id) return;
+        if (d.type === 'progress' && !job.paused) this.progress(job, d.i);
+        if (d.type === 'done') {
+          this.decayMs = d.ms;
+          const { omm } = job;
+          this.finish(job, omm.map((o, k) => ({ o, id: +o.NORAD_CAT_ID, ...d.out[k] })));
+        }
+        if (d.type === 'error') this.workerFailed();
+      };
+      w.onerror = w.onmessageerror = () => { if (this.dw === w) this.workerFailed(); };
+    } catch { this.dw = null; }
     return this.dw;
   }
   renderList() { if (this.mode === 'sat') this.renderSatList(); else this.renderAstList(); }

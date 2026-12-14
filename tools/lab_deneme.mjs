@@ -375,6 +375,9 @@ const waitCas = (page) => page.waitForFunction(() => window.LS19.deflect && wind
   const r1 = await page.evaluate(() => ({ cls: document.querySelector('#lgVerdict').className, t: document.querySelector('#lgVT').textContent, rows: [...document.querySelectorAll('#lgVTbl tr')].map((r) => r.textContent) }));
   check('Deney L1 (10 km hata): "L1 noktasında kalmaz", ölçülen ve doğrusal e-katlanma süreleri yan yana', /bad/.test(r1.cls) && r1.t === 'L1 noktasında kalmaz' && r1.rows.some((x) => /doğrusal kuram\)1,5 gün/.test(x)) && r1.rows.some((x) => /tümlemeden ölçülen\)1,5 gün/.test(x)), r1.rows.join(' | '));
   check('uzaklık–zaman grafiği çizilir', (await ink('#lgDist')) > 300);
+  await page.fill('#lgDr', '12');
+  check('yeni girdi eski deney sonucunu ve eğriyi temizler', await page.evaluate(() =>
+    !window.LS19.lagrange.run && document.querySelector('#lgVerdict').hidden && document.querySelector('#lgDist').hidden));
   await page.click('[data-lgpt="L4"]'); await page.fill('#lgDr', '500'); await page.fill('#lgDays', '365'); await page.click('#lgRun');
   await page.waitForFunction(() => /L4/.test(document.querySelector('#lgVT').textContent), null, { timeout: 60000 });
   check('Deney L4 (500 km, bir yıl): "L4 noktası çevresinde kalır"', await page.evaluate(() => /good/.test(document.querySelector('#lgVerdict').className) && document.querySelector('#lgVT').textContent === 'L4 noktası çevresinde kalır'));
@@ -397,6 +400,10 @@ const waitCas = (page) => page.waitForFunction(() => window.LS19.deflect && wind
   await page.waitForFunction(() => !document.querySelector('#lgVerdict').hidden, null, { timeout: 60000 });
   const r = await page.evaluate(() => ({ t: document.querySelector('#lgVT').textContent, cls: document.querySelector('#lgVerdict').className, sum: document.querySelector('#lgSum1').textContent, l4: document.querySelectorAll('#lgPts tbody tr')[3].textContent }));
   check('bağlantıyla açılış: varsayımsal μ = 0,05 (Routh sınırının üstü) → L4 de kararsız, deney kendiliğinden koşar ve L4\'te kalmaz', /0,05/.test(r.sum) && /kararsız/.test(r.l4) && /bad/.test(r.cls) && !/çevresinde kalır/.test(r.t), JSON.stringify(r));
+  check('nokta bağlantısı yalnız Deney adımını çalıştırır', await page.evaluate(() => {
+    const lg = window.LS19.lagrange;
+    return lg.st.step === 3 && !!lg.run && !lg.haloBusy && !lg.halo;
+  }));
   check('konsol hatası yok (Lagrange bağlantısı)', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
 }

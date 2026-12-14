@@ -1,6 +1,6 @@
 // Ay görevi › 1. adım: fırlatma rampası seçimi (dünyadaki yörüngesel rampalar, data/pads.json), rampa bilgisi (menzil, eğim aralığı, kalkış maliyeti),
 // fırlatma anının hava durumu (weather.js) ve fırlatma penceresi tarayıcısının tablosu. Görevi app.js tasarlar; bu modül yalnız arayüzdür.
-import { padIndex, siteOf, padShort, padAllowed, homeSite, rangeOf, inclRange, minIncl, ROCKET_PADS, LEGACY_SITE, V_EQ, DEFAULT_PAD_ID } from './pads.js';
+import { padIndex, siteOf, padShort, padAllowed, homeSite, rangeOf, siteIncl, minIncl, rotationBoost, ROCKET_PADS, LEGACY_SITE, V_EQ, DEFAULT_PAD_ID } from './pads.js';
 import { launchWeather, STATUS_TR, WX_SOURCES } from './weather.js';
 import { fmt } from './format.js';
 import { utcMsFromT } from './engine.js';
@@ -67,12 +67,12 @@ export class LaunchUI {
   }
   renderInfo() {
     const eff = this.site || this.homeSite(), s = eff || LEGACY_SITE, p = eff ? this.pads.get(eff.id) : null, r = p ? rangeOf(p.loc) : { name: 'Doğu Menzili', az: [35, 120] };
-    const ir = s.az ? inclRange(s.lat, s.az) : [minIncl(s.lat), 90];
+    const ir = siteIncl(s);
     const lat = `${Math.abs(s.lat).toFixed(3)}° ${ns(s.lat)}`, lon = `${Math.abs(s.lon).toFixed(3)}° ${ew(s.lon)}`;
     const t = [];
     t.push(`${p ? `${p.loc} · ${p.name}` : eff ? eff.name : LEGACY_SITE.name + ' (varsayılan)'} — ${lat}, ${lon}.`);
     t.push(r ? `${r.name}: izinli azimut ${r.az[0]}°–${r.az[1]}° → park eğimi ${ir ? `${fmt(ir[0], 1)}°–${fmt(ir[1], 1)}°` : 'yok'}.` : `Menzil güvenliği sınırı verisi yok: yalnız enlem sınırı (eğim ≥ ${fmt(minIncl(s.lat), 1)}°).`);
-    t.push(`Dünya dönüşünün katkısı ${fmt(V_EQ * 1000, 0)}·cos i m/s; en düşük eğimde ${fmt(V_EQ * 1000 * Math.cos((ir ? ir[0] : minIncl(s.lat)) * Math.PI / 180), 0)} m/s (Florida 28,5° için ${fmt(V_EQ * 1000 * Math.cos(28.5 * Math.PI / 180), 0)} m/s).`);
+    t.push(`Dünya dönüşünün katkısı ${fmt(V_EQ * 1000, 0)}·cos i m/s; en düşük eğimde ${fmt(1000 * rotationBoost(ir ? ir[0] : minIncl(s.lat)), 0)} m/s (Florida 28,5° için ${fmt(1000 * rotationBoost(28.5), 0)} m/s).`);
     this.info.replaceChildren(document.createTextNode(t.join(' ')));
     if (p && p.wiki) { const a = el('a', null, 'Rampa hakkında'); a.href = p.wiki; a.target = '_blank'; a.rel = 'noopener noreferrer'; this.info.append(a); }
     const src = el('small', null, ` · Rampa listesi: ${this.meta ? this.meta.kaynak + ', ' + this.meta.derlendi : 'Launch Library 2'}`); this.info.append(src);

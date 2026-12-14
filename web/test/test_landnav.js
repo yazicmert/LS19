@@ -20,6 +20,8 @@ const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 {
   const N = new LandNav({ seed: 7 }); N.init(0, [1737.4, 0, 0], [0, 1.6, 0], I3);
   check('başlangıç kovaryansı = yerel eksenlerde NAV.INIT σ²', Math.abs(N.P[0][0] - NAV.INIT.pos[0] ** 2) < 1e-9 && Math.abs(N.P[2][2] - NAV.INIT.pos[2] ** 2) < 1e-9 && Math.abs(N.P[5][5] - NAV.INIT.vel[2] ** 2) < 1e-12 && N.P[0][1] === 0);
+  check('yatay varyans yalnızca yukarı eksenine dik bileşenleri içerir',
+    N.horizontalVariance(I3[2]) === 2 * 300 ** 2 && N.horizontalVariance(I3[0]) === 300 ** 2 + 60 ** 2);
   // ivmeölçer sapması: çekim gradyanı yokken (mu = 0) e_v = b·t, e_r = e_r0 + e_v0·t + ½·b·t² (gürültüsüz: itki yok)
   const M = new LandNav({ seed: 7, imu: { noise: 0, mis: 0 } }); M.init(0, [1737.4, 0, 0], [0, 1.6, 0], I3);
   const e0 = M.e.slice(), b = M.ba; for (let k = 1; k <= 1000; k++) M.propagate(k * 0.01, [0, 0, 0], [1737.4, 0, 0], 0);

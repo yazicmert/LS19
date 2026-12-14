@@ -1,7 +1,7 @@
 // Fırlatma veritabanı (data/launchdb.json, tools/firlatma_db.mjs; GCAT — J. McDowell, CC-BY-4.0) ve sorguları (js/launchdb.js):
 // bütünlük (sütun uzunlukları, dizinler), bilinen fırlatmalar (Sputnik 1, Vanguard TV3 başarısızlığı, Apollo 11, Starlink 15-18), arama/süzgeç, yıllık sayılar.
 import fs from 'fs';
-import { row, size, success, filterIdx, perYear, yearSummary, tagIndex, countryOf, countryName, yearOf, COUNTRY } from '../js/launchdb.js';
+import { row, size, success, filterIdx, recentLaunches, perYear, yearSummary, tagIndex, countryOf, countryName, yearOf, COUNTRY } from '../js/launchdb.js';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('HATA', m); } else console.log('tamam', m); };
@@ -32,6 +32,19 @@ ok(a.length > 50 && a.every((i) => db.lv[db.c.lv[i]] === 'Falcon 9' && yearOf(db
 ok(filterIdx(db, { q: 'cin', yil: 2025 }).length === filterIdx(db, { ulke: 'CN', yil: 2025 }).length, 'ülke adıyla arama ("cin" = Çin)');
 const f = filterIdx(db, { sonuc: 'F', yil: 2025 }), s = filterIdx(db, { sonuc: 'S', yil: 2025 });
 ok(f.length > 0 && f.length + s.length === filterIdx(db, { yil: 2025 }).length, `2025: ${s.length} başarılı + ${f.length} başarısız`);
+
+// Arşivle aynı COSPAR kimliği saat kaymasıyla ikinci kez görünmesin.
+// Aynı dakika içindeki farklı görevler ve yılbaşının iki tarafı ayrı kalmalı.
+const archive = { c: { t: [Date.UTC(2025, 11, 31, 23, 59) / 1000], tag: ['2025-321'] } };
+const recent = { gecmis: [
+  { net: Date.UTC(2026, 0, 1, 1), cospar: '2025-321', durum: 'basarili' },
+  { net: Date.UTC(2026, 0, 1), durum: 'basarisiz' },
+  { net: Date.UTC(2025, 11, 31, 23, 59, 30), cospar: '2025-322', durum: 'basarili', d: { yuk: [{ ad: 'Örnek Uydu' }] } },
+] };
+const live = (f) => recentLaunches(archive, recent, f);
+ok(live().length === 2 && live({ sonuc: 'S' }).length === 1 && live({ sonuc: 'S' })[0].cospar === '2025-322', 'canlı kayıtlarda COSPAR tekilleştirme ve başarı süzgeci');
+ok(live({ yil: 2026, sonuc: 'F' }).length === 1 && !live({ yil: 2025, sonuc: 'F' }).length, 'yıl süzgeci kaydın UTC yılına bakar');
+ok(live({ q: 'ornek uydu' }).length === 1 && !live({ ulke: 'US' }).length, 'canlı yük adı aranır, rampa ülkesi işletmeci ülkesi sayılmaz');
 
 // yıllar ve özet
 const py = perYear(db), k2025 = py.yillar.indexOf(2025);

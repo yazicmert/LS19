@@ -2,7 +2,9 @@
 // sayfalar 30 dakikada bir yenilenir (ISR). Yayınlar yalnız bağlantı: resmî (tür 1) önce, sonra önceliğe göre.
 export const LL2_UPCOMING = 'https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=25&mode=detailed&hide_recent_previous=true';
 export const REVALIDATE = 1800;
-const str = (x) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+export const str = (x) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+export const nf = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : typeof x === 'string' && x.trim() && Number.isFinite(+x) ? +x : null);
+export const arr = (x) => (Array.isArray(x) ? x : []);
 // kaynak bilinmeyeni yazıyla verir ("Unknown", "TBD", "N/A", görev açıklamasında "Details TBD."): gösterilmez
 const PLACEHOLDER = /^(unknown|tbd|tba|tbc|n\/a|none|details tbd\.?|unknown payload)$/i;
 export const known = (x) => { const v = str(x); return v && !PLACEHOLDER.test(v) ? v : null; };
@@ -39,35 +41,86 @@ export function precisionOf(name) {
   return { kind: 'day' };                                                    // tanınmayan: güne yuvarla (saat gösterme)
 }
 export const countable = (p) => !p || p.kind === 'exact' || p.kind === 'hour';            // kesinliği bilinmeyen kayıt kesin sayılır
-const https = (u) => { const v = str(u); return v && /^https:\/\//.test(v) ? v : null; };
+// LL2 aynı bağlantıyı hem görevde hem fırlatmada verebilir. Eş adreslerde
+// önce resmî kaydı, sonra önceliği yüksek olanı tut.
+export function launchLinks(r, key) {
+  const entries = [...arr(r[key]), ...arr(r.mission?.[key])].filter((v) => v?.url);
+  entries.sort((a, b) => (b.type?.id === 1) - (a.type?.id === 1) || (nf(b.priority) ?? 0) - (nf(a.priority) ?? 0));
+  const links = new Map();
+  for (const v of entries) {
+    const url = safeUrl(v.url);
+    if (!url || links.has(url)) continue;
+    links.set(url, {
+      url, title: str(v.title), source: str(v.publisher || v.source), type: str(v.type?.name),
+      official: v.type?.id === 1, lang: str(v.language?.code), start: key === 'vid_urls' ? str(v.start_time) : null,
+    });
+  }
+  return [...links.values()];
+}
+
+export function serialOf(launcher) {
+  const serial = known(launcher?.serial_number);
+  return launcher?.is_placeholder || /^unknown\b/i.test(serial) ? null : serial;
+}
+
+function coordinate(value, limit) {
+  const n = nf(value);
+  return n != null && Math.abs(n) <= limit ? n : null;
+}
+
+// LL2 saat dilimini atladıysa değer UTC'dir. Date.parse tek başına
+// 30 Şubat gibi bir tarihi bir sonraki aya taşır.
+export function launchTime(value) {
+  const s = str(value);
+  if (!s || !/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?$/.test(s)) return null;
+  const day = s.slice(0, 10), date = new Date(day);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== day || +s.slice(11, 13) > 23) return null;
+  const time = /Z|[+-]/.test(s.slice(11)) ? s : s + 'Z';
+  return Number.isFinite(Date.parse(time)) ? time : null;
+}
+
+// Her iki görünüm de aynı tarih, görev durumu ve rampa konumunu kullanır.
+export function launchBase(r) {
+  const pad = r.pad || {};
+  return {
+    id: str(r.id), name: str(r.name), net: launchTime(r.net), precision: precisionOf(r.net_precision?.name),
+    updated: launchTime(r.last_updated), live: r.webcast_live === true, payload: payloadState(r.mission?.name),
+    status: { abbrev: str(r.status?.abbrev), name: str(r.status?.name) },
+    pad: {
+      name: str(pad.name), location: str(pad.location?.name),
+      lat: coordinate(pad.latitude, 90), lon: coordinate(pad.longitude, 180),
+    },
+  };
+}
+
+function boosterOf(rocket) {
+  const core = arr(rocket?.launcher_stage).find((stage) => stage?.launcher);
+  if (!core) return null;
+  const land = core.landing, loc = land?.landing_location;
+  return {
+    serial: serialOf(core.launcher), flight: nf(core.launcher_flight_number),
+    landing: land?.attempt === true ? known(land.type?.abbrev) || 'yes' : land?.attempt === false ? 'none' : null,
+    landingAt: known(loc?.abbrev) || known(loc?.name),
+  };
+}
 
 const agencyName = (a) => str(a && (a.abbrev && a.name && a.name.length > 28 ? a.abbrev : a.name));
 export function mapLaunch(r) {
-  const mi = r.mission || {}, pad = r.pad || {}, loc = pad.location || {}, cfg = (r.rocket && r.rocket.configuration) || {}, lsp = r.launch_service_provider || {}, st = r.status || {};
-  const streams = (Array.isArray(r.vid_urls) ? r.vid_urls : []).filter((v) => v && https(v.url))
-    .map((v, i) => ({ url: https(v.url), title: str(v.title), official: !!(v.type && v.type.id === 1), pr: Number(v.priority) || 0, i }))
-    .sort((a, b) => b.official - a.official || b.pr - a.pr || a.i - b.i).slice(0, 3).map(({ url, title, official }) => ({ url, title, official }));
-  const payload = payloadState(mi.name), orbit = mi.orbit || {};
-  const core = ((r.rocket && r.rocket.launcher_stage) || []).find((x) => x && x.launcher) || null, L = core ? core.launcher : {};
-  const land = core && core.landing, landType = land && land.type, landLoc = land && land.landing_location;
-  const sc = ((r.rocket && r.rocket.spacecraft_stage) || [])[0], cnt = (lsp.country && (Array.isArray(lsp.country) ? lsp.country[0] : lsp.country)) || {};
+  const base = launchBase(r), mi = r.mission || {}, orbit = mi.orbit || {}, cfg = r.rocket?.configuration;
+  const lsp = r.launch_service_provider, country = Array.isArray(lsp?.country) ? lsp.country[0] : lsp?.country;
+  const sc = r.rocket?.spacecraft_stage?.[0];
   return {
-    id: str(r.id), name: str(r.name), net: str(r.net), precision: precisionOf(r.net_precision && r.net_precision.name), updated: str(r.last_updated),
-    status: { abbrev: str(st.abbrev), name: str(st.name) }, live: r.webcast_live === true,
-    vehicle: str(cfg.full_name) || str(cfg.name), provider: str(lsp.name), providerCountry: str(cnt.alpha_2_code),
-    payload,
+    ...base,
+    vehicle: str(cfg?.full_name) || str(cfg?.name), provider: str(lsp?.name), providerCountry: str(country?.alpha_2_code),
     mission: {
-      name: payload === 'unknown' ? null : str(mi.name), type: known(mi.type), orbit: known(orbit.name), orbitAbbrev: known(orbit.abbrev), description: known(mi.description),
-      customers: (Array.isArray(mi.agencies) ? mi.agencies : []).map(agencyName).filter(Boolean),
+      name: base.payload === 'unknown' ? null : str(mi.name), type: known(mi.type), orbit: known(orbit.name), orbitAbbrev: known(orbit.abbrev), description: known(mi.description),
+      customers: arr(mi.agencies).map(agencyName).filter(Boolean),
     },
-    programs: (Array.isArray(r.program) ? r.program : []).map((p) => str(p && p.name)).filter(Boolean),
-    booster: core ? {
-      serial: !L.is_placeholder && known(L.serial_number) && !/^unknown\b/i.test(L.serial_number) ? str(L.serial_number) : null, flight: Number.isFinite(core.launcher_flight_number) ? core.launcher_flight_number : null,
-      landing: land && land.attempt === true ? (known(landType && landType.abbrev) || 'yes') : land && land.attempt === false ? 'none' : null, landingAt: known(landLoc && (landLoc.abbrev || landLoc.name)),
-    } : null,
-    spacecraft: sc ? str((sc.spacecraft && sc.spacecraft.name) || null) : null, crew: sc && Array.isArray(sc.launch_crew) ? sc.launch_crew.length : 0,
-    pad: { name: str(pad.name), location: str(loc.name), lat: Number.isFinite(+pad.latitude) && pad.latitude !== null ? +pad.latitude : null, lon: Number.isFinite(+pad.longitude) && pad.longitude !== null ? +pad.longitude : null },
-    streams,
+    programs: arr(r.program).map((p) => str(p?.name)).filter(Boolean),
+    booster: boosterOf(r.rocket),
+    spacecraft: str(sc?.spacecraft?.name), crew: arr(sc?.launch_crew).length,
+    streams: launchLinks(r, 'vid_urls').filter((v) => v.url.startsWith('https://')).slice(0, 3)
+      .map(({ url, title, official }) => ({ url, title, official })),
   };
 }
 // liste satırı (istemciye giden ince kayıt): açıklama ve akış başlıkları gitmez
@@ -93,7 +146,7 @@ export async function getUpcoming({ fetchImpl = fetch, atBuild = graceful() } = 
       const j = await r.json();
       if (j && Array.isArray(j.results)) {
         const raw = [], launches = [];
-        for (const x of j.results) { const l = x && mapLaunch(x); if (l && l.id && l.net && l.name && Number.isFinite(Date.parse(l.net))) { raw.push(x); launches.push(l); } }
+        for (const x of j.results) { const l = x && mapLaunch(x); if (l?.id && l.net && l.name) { raw.push(x); launches.push(l); } }
         return { ok: true, launches, raw, fetched: new Date().toISOString() };
       }
       fail = 'unexpected response shape';
@@ -117,9 +170,19 @@ export async function getLaunch(id, { fetchImpl = fetch, atBuild = graceful() } 
     if (r.status === 404) return { notFound: true };
     if (!r.ok) return { error: `Launch Library 2: HTTP ${r.status}` };
     const j = await r.json();
-    return j && j.id === id && mapLaunch(j).net ? { raw: j, from: 'single' } : { notFound: true };
+    return j && j.id === id && launchTime(j.net) ? { raw: j, from: 'single' } : { notFound: true };
   } catch (e) { return { error: `Launch Library 2: ${String((e && e.message) || e).slice(0, 80)}` }; }
 }
-// sıradaki: zamanı geçmemiş, sonuçlanmamış ve saati bilinen (saniye/dakika/saat kesinliğinde) ilk fırlatma: geri sayım yalnız ona.
-// Tarihi yalnız ay ya da çeyrek olarak bilinenler listede kalır ama "sıradaki" sayılmaz.
-export const nextLaunch = (list, now = Date.now()) => list.find((l) => Date.parse(l.net) > now - 60_000 && !['Success', 'Failure'].includes(l.status.abbrev) && countable(l.precision)) || null;
+// NET tahminidir. Beklemedeki veya uçuşu başlamış bir kayda geri sayım bağlanmaz.
+const NO_COUNTDOWN = new Set(['Hold', 'In Flight', 'Success', 'Failure', 'Partial Failure']);
+export function canCountDown(launch, now = Date.now()) {
+  return !NO_COUNTDOWN.has(launch.status?.abbrev) && countable(launch.precision) && Date.parse(launch.net) > now;
+}
+
+export function nextLaunch(list, now = Date.now()) {
+  let next = null;
+  for (const l of list) {
+    if (canCountDown(l, now) && (!next || Date.parse(l.net) < Date.parse(next.net))) next = l;
+  }
+  return next;
+}

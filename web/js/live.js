@@ -19,3 +19,5 @@ export function makeLive(spkBuf, pckBuf, eoData, tStart) {
   return s;
 }
 export const etOf = (t) => t + (E.jdTdb(0) - 2451545.0) * 86400;
+// Ana iş parçacığı ve Worker başlangıç zamanını sağlayıcı kurulmadan önce hesaplar.
+export const tOfUtcMs = (ms) => E.tFromUtcMs(ms, EO);

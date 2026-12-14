@@ -3,6 +3,8 @@
 // Otopilot kapatılınca üreteç bekler, araç elle uçurulur; açılınca kaldığı yerden devam eder
 // (rota düzeltmeleri o anki duruma göre yeniden hedefler).
 import * as E from './engine.js';
+import { CMD, CommandBlend, blendVec, joinPlan, limitTilt, terminalAccel, zemThrust } from './descent.js';
+export { CMD, TERM } from './descent.js';
 import { HaloRef } from './halo.js';
 import { conicReady } from './conic.js';
 import { Attitude, qSlerp, qFromZ, qRot, qMul, qNormalize, qSwing, vAngle, Z_AXIS } from './attitude.js';
@@ -48,58 +50,7 @@ export const LAUNCH = { t_launch: 1082571.0725359619, t_ins: 1083171.0725359619,
   site: 'Kennedy Uzay Merkezi LC-39B (28.6271°K, 80.6210°B)' };
 const TLI_DUR_ERROR = 0.05, PDI_ANGLE = 9.0 * Math.PI / 180, H_PDI = 15.0, TF_BRAKE = 310.0, TF_APPROACH = 45.0;
 const GATE_HI = { x: -0.700, z: 1.500, vx: 0.045, vz: -0.035 }, GATE_LO = { x: 0.0, z: 0.250, vx: 0.0, vz: -0.018 };
-const V_TOUCH = -0.001, TILT_MAX_LOW = 40 * Math.PI / 180;
 const CALL_ALT = [1000, 500, 100, 30, 10], CALL_LOW = 0.05;                 // irtifa çağrıları (m); düşük yakıt: kalan/başlangıç (Apollo 11: "Five percent. Quantity light" [ALSJ 102:44:45])
-export const CMD = { FOH: true, JOIN: true, HANDOVER: 4.0, HANDOVER_FAST: 1.0, MINTHR_RATE: 15, PRE: 10.0 };                                  // FOH: plan düğümlerinde doğrusal ara değer (ZOH yerine); JOIN: yeni planın ilk düğümü önceki komuttan kesintisiz bağlanır; HANDOVER: plandan son iniş yasasına geçişte komutun yumuşak adım süresi (s);
-// PRE: dengeli güdümde kapıya bu kadar s kala itki yönü son iniş yasasınınkine döner (ön geçiş; bkz. descentOptimal);
-// HANDOVER_FAST: ZEM/ZEV güdümünde (frenleme → yaklaşma → son iniş) aynı yumuşak adım (s; serbest güdümde devir harmanı yok: yatay temas hızını 0,4 → 0,8 m/s artırıyordu); 4 s.lik harman son iniş yasasını geciktirip
-// yakıtı (ZEM'de ~8 kg) ve yatay temas hızını (serbest, tek kademe: 0,4 → 1,0 m/s) artırıyordu, 1 s komut sıçramasını 40–44° → ≤ 8°'ye indirir
-// a'dan b'ye ara değer: büyüklük doğrusal, yön küresel (eşit açısal hızla). Doğrusal vektör karışımı büyüklük değişirken dönmeyi uca yığar (gaz 0,24 → 0,10 inerken adım başına 0,7° → 3,4°).
-function blendVec(a, b, s) {
-  const na = norm(a), nb = norm(b), lin = () => add(scale(a, 1 - s), scale(b, s));
-  if (na < 1e-12 || nb < 1e-12) return lin();
-  const ua = scale(a, 1 / na), ub = scale(b, 1 / nb), th = Math.acos(Math.max(-1, Math.min(1, dot(ua, ub)))), m = na + (nb - na) * s;
-  if (th < 1e-6) return scale(ua, m);
-  if (Math.PI - th < 1e-3) return lin();                                           // ters yönler: küresel ara değer tanımsız
-  const st = Math.sin(th);
-  return scale(add(scale(ua, Math.sin((1 - s) * th) / st), scale(ub, Math.sin(s * th) / st)), m);
-}
-// Güdüm yasası değişirken (plan → son iniş yasası) komut sıçramaz: önceki komutla yenisi arasında dur saniyede yumuşak adım (smoothstep; sıfır eğimle başlar, biter).
-// Komut gaz × yön vektörü olarak harmanlanır. Süreklilik yalnız geçişte kurulur; sonrasında yasa gecikmesiz uygulanır (güdüm döngüsüne kalıcı gecikme eklenmez).
-class Join {
-  constructor() { this.v0 = null; this.t0 = 0; this.dur = 0; this.last = null; }
-  start(t, dur) { if (this.last && dur > 0) { this.v0 = this.last; this.t0 = t; this.dur = dur; } }
-  apply(t, thr, dir, thrMin) {
-    let v = scale(dir, thr);
-    if (this.v0) { const s = (t - this.t0) / this.dur; if (s >= 1) this.v0 = null; else { const f = s * s * (3 - 2 * s); v = blendVec(this.v0, v, f); } }
-    this.last = v;
-    const n = norm(v); return n > 1e-9 ? [Math.min(1.0, Math.max(thrMin, n)), scale(v, 1 / n)] : [thr, dir];
-  }
-}
-// yerel çerçevede (x, y yatay, z yukarı) istenen itki ivmesini sınırla: itki ASLA aşağı yönde olamaz ve dikeyden TILT_MAX_LOW'dan fazla yatmaz.
-// aMin (km/s²; en küçük gazın ivmesi): istenen itki en küçük gazın altındaysa (ya da aşağı yöndeyse) itki en küçük gazla verilir ve yön, istenen YATAY ivmeyi
-// karşılayacak kadar yatırılır (sin φ = |a_yatay| / aMin, en çok TILT_MAX_LOW). Böylece komut yönü süreklidir: eskiden dikey bileşen sıfırın altına inince
-// komut bir adımda 40° yatıktan dikeye atlıyordu (ZEM/ZEV ve serbest güdümde son iniş yasasının en küçük gaz bölgesi).
-function limitTilt(at, maxTilt = TILT_MAX_LOW, aMin = 0) {
-  if (at[2] <= 0 || (aMin > 0 && Math.hypot(at[0], at[1], at[2]) < aMin)) {
-    const hz = Math.hypot(at[0], at[1]), sn = aMin > 0 && hz > 1e-15 ? Math.min(Math.sin(maxTilt), hz / aMin) : 0, k = 1e-9;          // k: büyüklük (gaz en küçüğe kırpılır)
-    at[0] = hz > 1e-15 ? (at[0] / hz) * sn * k : 0; at[1] = hz > 1e-15 ? (at[1] / hz) * sn * k : 0; at[2] = Math.sqrt(1 - sn * sn) * k;
-    return at;
-  }
-  const hz = Math.hypot(at[0], at[1]);
-  if (Math.atan2(hz, at[2]) > maxTilt) { const k = (Math.tan(maxTilt) * at[2]) / hz; at[0] *= k; at[1] *= k; }
-  return at;
-}
-// Son iniş yasası (yerel çerçevede PD): yatay konum/hız sönümü + dikey hız profili; itki asla aşağı yönde değildir ve dikeyden TILT_MAX_LOW'dan fazla yatmaz.
-// Yönelim fizik durumudur (hız sınırlı dönüş); dengeli optimal plan kapıya dikeye yakın biter (OPT_DESCENT CONE çizelgesi), böylece bu yasaya geçişte büyük bir dönme gerekmez.
-// p, v km ve km/s; döner: gereken itki ivmesi (yerel, km/s²)
-export const TERM = { KP: 0.06, KD: 0.5, KV: 1.2 };
-function terminalAccel(p, v, g, aMin = 0) {
-  const vzr = V_TOUCH - 0.07 * Math.max(p[2], 0.0), a = [-TERM.KP * p[0] - TERM.KD * v[0], -TERM.KP * p[1] - TERM.KD * v[1], TERM.KV * (vzr - v[2])], at = sub(a, g);
-  limitTilt(at, TILT_MAX_LOW, aMin);
-  if (p[2] < 0.003) { at[0] = 0; at[1] = 0; }
-  return at;
-}
 // Optimal iniş (pdg.js). Ortak: son iniş kapısı irtifası GATE_H (m; kapıdaki iniş hızı son iniş yasasının eğrisiyle uyumlu: 1 + 0,07·h), itki payı (planlama için üst sınır = pay × tam itki),
 // kuru kütleye yedek (kg), yeniden çözüm aralığı (s), düğüm sayısı, gevşek kısıt ağırlığı, kumanda sürekliliği (REG: yeniden çözümde komutun önceki plandan sapma cezası; dengeli güdümde yüksek). Ön ayarlar (güvenlik koridoru):
 //   opt  (dengeli): itki yönü dikeyden en çok CONE çizelgesindeki açı kadar sapar ([kalan süre s, açı °]; aralarında doğrusal): 180 s kalana dek 110° (kısıt yok gibi), 100 s kalana dek 45°'ye iner,
@@ -906,10 +857,13 @@ export class Mission {
     const s = this.site.icrf(t), up = unit(s), ax = this.drAxis || unit(sub(vs, scale(up, dot(vs, up))));
     const x = unit(sub(ax, scale(up, dot(ax, up)))), y = cross(up, x), Rf = [x, y, up];
     const w = E.omegaMoon(t), rel = sub(rs, s), vrel = sub(vs, cross(w, rs));
-    const p = mv(Rf, rel), v = mv(Rf, vrel);
-    p[2] = norm(rs) - this.site.r;
-    const g = mv(Rf, scale(rs, -E.MU_M / norm(rs) ** 3));
-    return { p, v, g, Rf };
+    // ZEM/ZEV aynı sabit eksenlere izdüşmüş konum, hız ve çekim ister.
+    // 9° uzakta teğet düzlem ile küresel yüzeyin yükseklik farkı ~21 km.
+    // Altimetre, evre eşikleri ve yüzey teması radyal irtifayı kullanır.
+    const plane = mv(Rf, rel), v = mv(Rf, vrel), radius = norm(rs);
+    const p = [plane[0], plane[1], radius - this.site.r];
+    const g = mv(Rf, scale(rs, -E.MU_M / radius ** 3));
+    return { p, plane, v, g, Rf };
   }
 
   // ---------------------------------------------------------------- iniş seyrüseferi (landnav.js): güdüm kestirimi kullanır, temas ve yüzey denetimi gerçeği
@@ -924,7 +878,7 @@ export class Mission {
     const P = this.P, t = P.s.t, [rs, vs] = P.s.seleno(), st = this.veh.active;
     const aThr = P.lastThr > 0 && P.lastU ? scale(unit(P.lastU), (P.lastThr * st.T) / this.veh.mass()) : [0, 0, 0];
     N.propagate(t, aThr, rs, E.MU_M);
-    if (t >= N.tMeas + NAV.DT - 1e-9) { const L = this.localState(t, rs, vs); N.measure(t, { Rf: L.Rf, h: L.p[2] * 1000, vrel: sub(vs, cross(E.omegaMoon(t), rs)) }); this.navFlush(); }
+    if (t >= N.tMeas + NAV.DT - 1e-9) { const L = this.localState(t, rs, vs); N.measure(t, { Rf: L.Rf, radial: unit(rs), h: L.p[2] * 1000, vrel: sub(vs, cross(E.omegaMoon(t), rs)) }); this.navFlush(); }
   }
   navFlush() { for (const e of this.nav.ev) this.log(e.msg, e.key); this.nav.ev = []; }
   // Çağrılar (L7, Apollo 11 iniş dökümündeki gibi: "100 feet, 3 1/2 down, 9 forward", "Five percent. Quantity light", "60 seconds", "Picking up some dust" [ALSJ]):
@@ -947,35 +901,47 @@ export class Mission {
   navSel() { const [rs, vs] = this.P.s.seleno(); return this.nav ? this.nav.estimate(rs, vs) : [rs, vs]; }            // güdümün bildiği Ay merkezli durum
   localNav(t = this.P.s.t) { const [rs, vs] = this.navSel(); return this.localState(t, rs, vs); }                 // güdümün bildiği yerel durum (iniş yerine göre)
 
+  terminalThrust({ p, v, g, Rf }, aMin) {
+    return terminalAccel(p, v, g, aMin, this.nav?.horizontalVariance(Rf[2]));
+  }
+
   *descent() {
     const P = this.P, stg = this.veh.active;
     const [, vs0] = P.s.seleno(), s0 = this.site.icrf(P.s.t), up0 = unit(s0);
     this.drAxis = unit(sub(vs0, scale(up0, dot(vs0, up0))));
-    const st = { phase: 'BRAKE', tph: P.s.t }, jn = new Join();
+    const st = { phase: 'BRAKE', tph: P.s.t }, jn = new CommandBlend();
     if (!this.nav) this.navStart();
     P.phase = 'PDI'; P.hMaxBurn = 0.2;
     this.log(`PDI ateşleme (irtifa ${(norm(P.s.seleno()[0]) - this.site.r).toFixed(2)} km)`, 'PDI');
     const gHi = [GATE_HI.x, 0, GATE_HI.z], vHi = [GATE_HI.vx, 0, GATE_HI.vz], gLo = [GATE_LO.x, 0, GATE_LO.z], vLo = [GATE_LO.vx, 0, GATE_LO.vz];
-    const zem = (p, v, g, pf, vf, tgo) => [0, 1, 2].map((k) =>
-      (6 * (pf[k] - (p[k] + v[k] * tgo + 0.5 * g[k] * tgo * tgo))) / (tgo * tgo) - (2 * (vf[k] - (v[k] + g[k] * tgo))) / tgo);
     const ctrl = (Pp) => {
-      this.navTick(); this.callouts(); const { p, v, g, Rf } = this.localNav(Pp.s.t); const t = Pp.s.t; let a;
-      if (st.phase === 'BRAKE') {
-        const tgo = Math.max(TF_BRAKE - (t - st.tph), 3.0); a = zem(p, v, g, gHi, vHi, tgo);
-        if (t - st.tph >= TF_BRAKE) { st.phase = 'APPROACH'; st.tph = t; Pp.phase = 'YAKLASMA'; st.sw = CMD.HANDOVER_FAST; }
-      } else if (st.phase === 'APPROACH') {
-        const tgo = Math.max(TF_APPROACH - (t - st.tph), 2.0); a = zem(p, v, g, gLo, vLo, tgo);
-        if (p[2] <= GATE_LO.z + 0.0005 || t - st.tph >= TF_APPROACH) { st.phase = 'TERMINAL'; st.tph = t; Pp.phase = 'SON_INIS'; st.sw = CMD.HANDOVER_FAST; }
+      this.navTick();
+      this.callouts();
+      const t = Pp.s.t, elapsed = t - st.tph;
+      const nav = this.localNav(t), { p, plane, v, g, Rf } = nav;
+      const mass = this.veh.mass(), aMin = stg.thr_min * stg.T / mass;
+      let at;
+      if (st.phase === 'TERMINAL') {
+        at = this.terminalThrust(nav, aMin);
+        if (st.sw) { jn.start(t, st.sw); st.sw = 0; }
       } else {
-        const atT = terminalAccel(p, v, g, (stg.thr_min * stg.T) / this.veh.mass()), T = this.veh.mass() * norm(atT);
-        if (st.sw) { jn.start(t, st.sw); st.sw = 0; }                        // yaklaşma → son iniş yasası: komut CMD.HANDOVER_FAST s'de yumuşak adımla (dengeli güdümdeki gibi)
-        return jn.apply(t, Math.min(1.0, Math.max(stg.thr_min, T / stg.T)), mtv(Rf, unit(atT)), stg.thr_min);
+        if (st.phase === 'BRAKE') {
+          at = zemThrust(plane, v, g, gHi, vHi, Math.max(TF_BRAKE - elapsed, 3));
+          if (elapsed >= TF_BRAKE) {
+            st.phase = 'APPROACH'; st.tph = t; Pp.phase = 'YAKLASMA';
+            jn.start(t, CMD.HANDOVER_FAST);
+          }
+        } else {
+          at = zemThrust(plane, v, g, gLo, vLo, Math.max(TF_APPROACH - elapsed, 2));
+          if (p[2] <= GATE_LO.z + 0.0005 || elapsed >= TF_APPROACH) {
+            st.phase = 'TERMINAL'; st.tph = t; Pp.phase = 'SON_INIS';
+            st.sw = CMD.HANDOVER_FAST;
+          }
+        }
+        if (st.phase !== 'BRAKE') limitTilt(at, aMin);
       }
-      const at = sub(a, g);
-      if (st.phase !== 'BRAKE') limitTilt(at, TILT_MAX_LOW, (stg.thr_min * stg.T) / this.veh.mass());          // yaklaşma (ve son iniş yasasına geçiş adımı)
-      const T = this.veh.mass() * norm(at);
-      if (st.sw && st.phase === 'APPROACH') { jn.start(t, st.sw); st.sw = 0; }          // frenleme → yaklaşma: hedef ve eğim sınırı değişir (eskiden komut ~16° sıçrıyordu)
-      return jn.apply(t, Math.min(1.0, Math.max(stg.thr_min, T / stg.T)), mtv(Rf, unit(at)), stg.thr_min);
+      const throttle = Math.min(1, Math.max(stg.thr_min, mass * norm(at) / stg.T));
+      return jn.apply(t, throttle, mtv(Rf, unit(at)), stg.thr_min);
     };
     this.tNext = null;
     yield* this.finalContact(ctrl);
@@ -1017,21 +983,12 @@ export class Mission {
     const st = { mode: 'PDG', fails: 0 };
     const clampThr = (T) => Math.min(1.0, Math.max(stg.thr_min, T / stg.T));
     let lastU = null;                                                         // en son uygulanan itki ivmesi vektörü (m/s²): yeni plana kesintisiz geçiş için
-    const jn = new Join();                                                    // plandan son iniş yasasına geçişte yumuşak adım
+    const jn = new CommandBlend();                                                    // plandan son iniş yasasına geçişte yumuşak adım
     const ctrl = (Pp) => {
       this.navTick(); this.callouts();
       if (st.mode === 'PDG') {
         const t = Pp.s.t - plan.t0, c = (smooth && CMD.FOH ? controlAtSmooth : controlAt)(plan.sol, t, plan.join ? 1 : 0); let u = c.u;
-        // yeni planın ilk düğümü önceki planın izlediği değeri düzeltir ve sıçrayabilir (bir düğüm süresince, ~15°); ilk aralıkta komutun yönü önceki komuttan (ja) ikinci
-        // düğüme (jb) küresel ara değerle döner, ikinci aralığın ilk yarısında düğüm 1'de kalır. Büyüklük iki parçalı doğrusaldır: orta değer, aralık ortalaması planın
-        // |u₀|'ı olacak biçimde seçilir (¼|ja| + ½mc + ¼|jb| = |u₀|). Doğrudan |ja| → |jb| geçişi u₀'ı yok sayıyordu; plan u₀'da gaz basamağındaysa (tam itki ↔ en küçük gaz)
-        // aralığın itkisi 20+ m/s şaşıyor, kapıya hunideki ~9 m/s yerine 14–16 m/s alçalışla varılıyor ve kalan yakıt küçük bozulmalara (ör. Ay çekim alanının derecesi)
-        // ±15 kg duyarlı oluyordu. Yön düzeltilmez: açık gazdan gelir, yönü değiştirmek dönme yükünü artırır (test/test_dynamics6)
-        if (plan.join && c.k === 0 && plan.sol.N > 1) {
-          const ja = plan.join, jb = plan.sol.u[1], na = norm(ja), nb = norm(jb), mc = Math.max(0, 2 * norm(plan.sol.u[0]) - 0.5 * (na + nb)), x = Math.min(1, Math.max(0, t / plan.sol.dt));
-          const d = blendVec(ja, jb, x), nd = norm(d), m = x < 0.5 ? na + (mc - na) * 2 * x : mc + (nb - mc) * (2 * x - 1);
-          u = nd > 1e-12 ? scale(d, m / nd) : d;
-        }
+        if (plan.join && c.k === 0 && plan.sol.N > 1) u = joinPlan(plan.join, plan.sol, t);
         lastU = u;
         const an = norm(u), a = alt();
         Pp.phase = a > 3.0 ? 'PDI' : 'YAKLASMA';
@@ -1045,14 +1002,14 @@ export class Mission {
         if (smooth && CMD.PRE > 0) {
           const nav = this.localNav(Pp.s.t), ga = alt() * 1000 - O.GATE_H, tg = Math.min(plan.t0 + plan.sol.tf - Pp.s.t, ga > 0 ? ga / Math.max(1, -nav.v[2] * 1000) : 0);
           if (tg < CMD.PRE) {
-            const at = terminalAccel(nav.p, nav.v, nav.g, (stg.thr_min * stg.T) / this.veh.mass()), x = Math.min(1, Math.max(0, 1 - tg / CMD.PRE));
+            const at = this.terminalThrust(nav, (stg.thr_min * stg.T) / this.veh.mass()), x = Math.min(1, Math.max(0, 1 - tg / CMD.PRE));
             o[1] = unit(blendVec(o[1], mtv(nav.Rf, unit(at)), x * x * (3 - 2 * x)));
           }
         }
         st.dPrev = o[1]; st.tPrev = Pp.s.t;
         jn.last = scale(o[1], o[0]); return o;
       }
-      const { p, v, g, Rf } = this.localNav(Pp.s.t), at = terminalAccel(p, v, g, (stg.thr_min * stg.T) / this.veh.mass());
+      const nav = this.localNav(Pp.s.t), { Rf } = nav, at = this.terminalThrust(nav, (stg.thr_min * stg.T) / this.veh.mass());
       if (st.sw) { jn.start(Pp.s.t, st.sw); st.sw = 0; }
       return jn.apply(Pp.s.t, clampThr(this.veh.mass() * norm(at)), mtv(Rf, unit(at)), stg.thr_min);
     };

@@ -4,7 +4,7 @@
 import { buildAscent, scaleEvents, fmtMet } from './ascent.js';
 import { rocketOf } from './rockets.js';
 import { LEGACY_SITE } from './pads.js';
-import { atmosphere, massState, sampleAt } from './ascentsim.js';
+import { atmosphere, massState } from './ascentsim.js';
 import { qMul } from './attitude.js';
 import { directShot, autoWarp, timeline, SHOT_NAMES, SITES, siteEye, sight, ascentCallouts, soundSpeed, TOWER_M } from './launchcam.js';
 import { MU_E as MU, OMEGA_E as OMEGA, ellipsoidAlt } from './geo.js';
@@ -212,8 +212,8 @@ export class AscentPlayer {
     if (!this.userWarp) { const w = autoWarp(real, shot.slow); if (w !== this.warp) { this.warp = w; this.syncBar(); } }
     const vRel = s.vRel ? Math.hypot(...s.vRel) : 0;
     // gösterge değerleri: irtifa HUD ile aynı tanım (WGS-84, gerçek kutup; yol yüksekliği h rampa yarıçapına göredir ve girişte görev irtifasından ~70 m sapardı),
-    // Mach, yer menzili, eksenel (hissedilen) ivme, eylemsiz hız (görev fiziğine geçişte gösterge bununla sürer)
-    const hG = ellipsoidAlt(s.r, this.E.earthIcrfToItrf(this.t)[2]), X = this.ascX(s, real, met, hG, vRel);
+    // Mach, yer menzili, öz ivme, eylemsiz hız (görev fiziğine geçişte gösterge bununla sürer)
+    const hG = ellipsoidAlt(s.r, this.E.earthIcrfToItrf(this.t)[2]), X = this.ascX(s, met, hG, vRel);
     const nSep = (this.A.events || []).filter((e) => e.cut != null && real >= e.t).length;                // kademe süzülmesinde de doğru kademe
     this.updTele(real, met, hG, vRel, met < 0 ? 'GERİ SAYIM' : `${nSep + 1}. KADEME`, shot, X);
     this.world.ascentFrame({ cut, hidden, thr: thrNow, h, pAmb: atmosphere(h).p, sunUp, prop: (this.A.props || [])[st], shot, met: real, dtFlight: dts * k0, q: s.q || 0,
@@ -243,17 +243,12 @@ export class AscentPlayer {
     this.hud = { ...x, altKm: hG, asc }; return { ...x, r: this.drawR(s.r) };
   }
   // kalkış göstergesinin türetilmiş değerleri: Mach (yere göre hız / ses hızı; U.S. Standard Atmosphere 1976, 86 km'ye dek), yer menzili (rampa ile alt nokta arası yay,
-  // rampa yarıçapıyla), eksenel ivme (benzetimin hız türevi − yerçekimi: itki − sürüklenme, g₀ biriminde; kademe arası süzülmede ~0), eylemsiz hız (km/s)
-  ascX(s, real, met, hG, vRel) {
+  // rampa yarıçapıyla), öz ivme (itki ve sürüklenme bileşkesi, g₀ biriminde), eylemsiz hız (km/s)
+  ascX(s, met, hG, vRel) {
     const P = this.path, u = s.r.map((c) => c / Math.hypot(...s.r)), pad = P.padAt(this.t);
     const down = P.R0 * Math.acos(Math.max(-1, Math.min(1, u[0] * pad[0] + u[1] * pad[1] + u[2] * pad[2])));
     const mach = met > 0 && hG < 86 ? vRel / soundSpeed(atmosphere(hG).T) : met > 0 ? null : 0;
-    let gAx = met > 0 ? null : 1;
-    if (met > 0 && P.sim) {
-      const a = sampleAt(P.sim.samples, real - 0.5), b = sampleAt(P.sim.samples, real + 0.5), dt = (b.t - a.t) || 1, r = 0.5 * (a.r + b.r), vr = 0.5 * (a.vr + b.vr), vt = 0.5 * (a.vt + b.vt);
-      const ar = (b.vr - a.vr) / dt - vt * vt / r + MU / (r * r), at = (b.vt - a.vt) / dt + vr * vt / r;
-      gAx = Math.hypot(ar, at) / 9.80665e-3;
-    }
+    const gAx = met > 0 ? s.gAx ?? null : 1;
     return { mach, down, gAx, vIn: Math.hypot(...s.v) };
   }
   async stop() {

@@ -28,7 +28,9 @@ ok(c1.isaret === '−' && c1.s === Math.floor((Date.parse('2026-11-07T00:48:42Z'
 ok(countdown(u['u-2'], now).yaklasik && countdown(u['u-3'], now) === null && countdown(u['u-5'], now) === null, 'saat kesinliği ≈; ay ve çeyrekte geri sayım yok');
 ok(countdown(u['u-1'], Date.parse('2026-11-07T00:50:00Z')).isaret === '+', 'T-0 geçince T+');
 ok(cdText(u['u-1'], now) === 'T− 02:48:42', 'geri sayım metni: ' + cdText(u['u-1'], now));
-ok(cdText(u['u-4'], now) === 'T− 1g 14:00', 'bir günden uzun: ' + cdText(u['u-4'], now));
+ok(cdText(u['u-4'], now) === null, 'bekletilen fırlatmanın sayacı işlemez');
+const resumed = { ...u['u-4'], durum: 'go' };
+ok(cdText(resumed, now) === 'T− 1g 14:00', 'bir günden uzun: ' + cdText(resumed, now));
 ok(cdText(u['u-2'], now) === '≈T− 01:35:00', 'saat kesinliğinde ≈: ' + cdText(u['u-2'], now));
 ok(cdText(u['u-3'], now) === null, 'ay kesinliğinde geri sayım metni yok');
 ok(/^Kasım 2026$/.test(whenText(u['u-3'], now)) && /^4\. çeyrek 2026$/.test(whenText(u['u-5'], now)), `kaba tarih: "${whenText(u['u-3'], now)}", "${whenText(u['u-5'], now)}"`);
@@ -41,6 +43,9 @@ const omm = [{ NORAD_CAT_ID: 1, OBJECT_NAME: 'STARLINK-A', OBJECT_ID: '2026-246A
 const m = catalogObjects('2026-246', omm);
 ok(m.map((o) => o.parca).join() === '2026-246A,2026-246B,2026-246AB', 'COSPAR eşleşmesi: yalnız o fırlatmanın parçaları, harf sırasıyla (2026-2460, 2026-24 karışmaz)');
 ok(catalogObjects(null, omm).length === 0 && catalogObjects('2026-246', null).length === 0, 'kod ya da katalog yoksa boş');
+ok(!catalogObjects('2026-246', [
+  { OBJECT_ID: '2026-246A1', NORAD_CAT_ID: 42 }, { OBJECT_ID: '2026-246B', NORAD_CAT_ID: null }, null,
+]).length, 'eksik katalog numarası ve bozuk parça kodu eşleşmez');
 const fixOmm = fx('gp_active.json');
 ok(catalogObjects('1998-067', fixOmm).some((o) => o.id === 25544), 'örnek katalogda ISS (1998-067A) bulunur');
 

@@ -7,8 +7,8 @@
 //   İstatistik — seçili yılın sayıları, yıllara göre fırlatmalar (tek seri sütun; seçili yıl vurgulu, üzerine gelince değer; tıklayınca o yıl),
 //               en çok fırlatan roketler / ülkeler / yerler ve ana yükün amacına göre dağılım (dokununca Geçmiş o süzgeçle açılır).
 // Veritabanı yalnız Geçmiş ya da İstatistik ilk açılınca indirilir. Kaynak verisi (roket, görev, açıklama) çevrilmez: translate="no".
-import { DONE, CREDITS, catalogObjects } from './launchdata.js';
-import { loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, ORBIT } from './launchdb.js';
+import { nextLaunches, CREDITS, catalogObjects } from './launchdata.js';
+import { loadLaunchDb, row, size, filterIdx, recentLaunches, countryOf, yearOf, perYear, yearSummary, success, partial, countryName, ORBIT } from './launchdb.js';
 import { whenText, cdText, statusChip } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
@@ -90,7 +90,7 @@ export class LaunchPanel {
   renderUpcoming() {
     const L = this.launches, cat = L.cat, now = Date.now(), out = [];
     if (!cat) { out.push(mk('p', 'tk-empty', L.err || 'Fırlatma takvimi yükleniyor…')); this.body.replaceChildren(...out); this.setSrc(null); return; }
-    const up = cat.yaklasan.filter((l) => !DONE.has(l.durum) && (l.net >= now - 3600e3 || l.durum === 'ucusta'));
+    const up = nextLaunches(cat, now, Infinity);
     const ul = mk('ul', 'tk-passes lp-list');
     if (!up.length) ul.appendChild(mk('li', 'tk-empty', 'Yaklaşan fırlatma bilgisi yok'));
     for (const l of up) ul.appendChild(this.liveItem(l, false, now));
@@ -174,9 +174,9 @@ export class LaunchPanel {
       return s;
     };
     if (db) {
-      const y1 = new Date(db.c.t[size(db) - 1] * 1000).getUTCFullYear(), years = [['', 'Her yıl']];
+      const y1 = Math.max(yearOf(db, size(db) - 1), new Date().getUTCFullYear()), years = [['', 'Her yıl']];
       for (let y = y1; y >= 1957; y--) years.push([String(y), String(y)]);
-      const cc = new Map(); for (let i = 0; i < size(db); i++) { const c = db.ag[db.c.ag[i]][1] || db.site[db.c.site[i]][1]; cc.set(c, (cc.get(c) || 0) + 1); }
+      const cc = new Map(); for (let i = 0; i < size(db); i++) { const c = countryOf(db, i); cc.set(c, (cc.get(c) || 0) + 1); }
       const countries = [['', 'Her ülke'], ...[...cc.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => [c, t(countryName(c))])];
       fr.append(sel('Yıl', years, this.f.yil, (v) => { this.f.yil = v ? +v : null; }), sel('Ülke', countries, this.f.ulke, (v) => { this.f.ulke = v || null; }),
         sel('Sonuç', [['', 'Her sonuç'], ['S', 'Başarılı'], ['F', 'Başarısız']], this.f.sonuc, (v) => { this.f.sonuc = v || null; }),
@@ -190,11 +190,8 @@ export class LaunchPanel {
   renderHistoryList() {
     const db = this.db, box = this.list; if (!box) return;
     if (!db) { box.replaceChildren(mk('p', 'tk-empty', this.dbErr ? `Fırlatma veritabanı alınamadı (${this.dbErr})` : 'Fırlatma veritabanı yükleniyor…')); this.setSrc(null, true); return; }
-    const idx = filterIdx(db, this.f), now = Date.now(), lastT = db.c.t[size(db) - 1] * 1000;
-    // veritabanından yeni son günler (canlı LL2): süzgeç yoksa ya da yalnız bu yıl seçiliyse ve aramaya uyuyorsa
-    const cat = this.launches.cat, words = this.f.q.toLocaleLowerCase('tr').split(/\s+/).filter(Boolean);
-    const fresh = cat && !this.f.ulke && !this.f.amac && this.f.sonuc !== 'F' && (this.f.yil === null || this.f.yil === new Date(now).getUTCFullYear())
-      ? cat.gecmis.filter((l) => l.net > lastT + 60e3 && words.every((w) => `${l.roket} ${l.gorev} ${l.yer} ${l.saglayici} ${l.cospar || ''}`.toLocaleLowerCase('tr').includes(w))) : [];
+    const idx = filterIdx(db, this.f), now = Date.now(), cat = this.launches.cat;
+    const fresh = recentLaunches(db, cat, this.f);
     const head = mk('div', 'lp-count');
     head.append(mk('span', null, `${fmt(idx.length + fresh.length, 0)} fırlatma`));
     if (this.f.q || this.f.yil !== null || this.f.ulke || this.f.sonuc || this.f.amac) {

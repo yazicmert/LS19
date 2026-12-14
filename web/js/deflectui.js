@@ -9,6 +9,7 @@ import { $, mk } from './uiutil.js';
 import { sig, kmText, distText, caDist, sizeText, dateLong, etToISO, etFromISO, RHO, QUICK_TARGETS, leadChoices, defaultLead, leadText, verdictOf, needText,
   targetSummary, caSummary, pushSummary, DIRS, dartNote, ngText, LINK_KEYS, linkFromState, stateFromLink, historyRow, historyCsv, uncertText, interceptRows, disruptionOf, laterRows, passText } from './labtext.js';
 import { circlesInView } from './keyhole.js';
+import { WorkerSession } from './labjob.js';
 import { workerOpts } from './i18n.js';
 import { covFromSbdb, massSigma, diamSigma, dvSigma, monteCarlo, ellipse, BETA_SIG } from './uncert.js';
 import { ROCKET_IDS, rocketOf, tliCapacity } from './rockets.js';
@@ -25,7 +26,8 @@ const saveHist = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a)
 export class DeflectUI {
   constructor({ world, asts, getT, setCam, ui }) {
     Object.assign(this, { world, asts, getT, setCam, ui });
-    this.target = null; this.cas = []; this.caSel = -1; this.result = null; this.lastP = null; this.seq = 0; this.pickSeq = 0; this.w = null; this.busy = false; this.mode = '';
+    this.target = null; this.cas = []; this.caSel = -1; this.result = null; this.lastP = null; this.pickSeq = 0; this.mode = '';
+    this.session = this.createSession();
     this.scanned = false; this.scanId = 0; this.scanEt0 = 0; this.leads = []; this.leadId = null; this.leadsFor = ''; this.massEdited = false; this.stale = false; this.paths = null;
     this.hook = null;                                                       // brifing (brifsaptirma.js): hesap olayları (target, scan, intercepts, deflect, error, progress)
     this.steps = [...document.querySelectorAll('#dfSteps .step')];
@@ -48,25 +50,21 @@ export class DeflectUI {
   emit(type, d) { if (this.hook) this.hook(type, d); }
 
   // ---------------------------------------------------------------- brifingin kullandığı arayüz (panel aynı durumu gösterir: brifing kapanınca deney panelde sürer)
-  selectCa(k) { if (this.caSel === k || !this.cas[k]) return; this.caSel = k; this.result = null; this.leadsFor = ''; this.clearResult(); this.hide3d(); this.resetIc(); this.renderCas(); this.refresh(); }
+  selectCa(k) { if (this.caSel === k || !this.cas[k]) return; this.invalidate(); this.caSel = k; this.result = null; this.leadsFor = ''; this.clearResult(); this.hide3d(); this.resetIc(); this.renderCas(); this.refresh(); }
   setMethod(m) { const r = document.querySelector(`input[name=dfMethod][value=${m}]`); if (r && !r.checked) { r.checked = true; this.syncMethod(); this.inputsChanged(); } }
   pickLead(id) { const c = this.leads.find((q) => q.id === id && q.ok); if (!c) return; this.leadId = c.id; $('#dfApply').value = etToISO(c.et, false); this.renderLeads(); this.inputsChanged(); }
   // seçili yakın geçişin çevresinde nominal yol (olay 'path' → { ca, path }); brifingin yakın geçiş sahnesi
   requestPath() {
     if (!this.target || this.caSel < 0 || this.busy) return false;
-    this.mode = 'path'; const id = ++this.seq;
-    this.worker().postMessage({ cmd: 'path', id, p: { ca: this.caSel } });
-    return true;
+    if (this.pcBusy) return false;
+    return this.request('path', { p: { ca: this.caSel } });
   }
   // önleme penceresi tüm roketler için (tek örgü; panelin çizimi seçili roketle): olay 'intercepts' → r.bests { roket: en iyi çözüm }
   intercepts(rockets, rocket = rockets[0]) {
     const ca = this.cas[this.caSel]; if (!this.target || !ca || this.busy) return false;
     const M = this.mass(), beta = +$('#dfBeta').value; if (!(M > 0 && beta >= 1)) return false;
     $('#dfRocket').value = rocket; this.resetIc(); this.prepareStep3();
-    this.mode = 'porkchop'; this.pcBusy = true; $('#dfIcRun').disabled = true; $('#dfIcMsg').textContent = 'Hesaplanıyor…';
-    const id = ++this.seq;
-    this.worker().postMessage({ cmd: 'porkchop', id, p: { ca: this.caSel, rocket, rockets, beta, M } });
-    return true;
+    return this.startWindow({ ca: this.caSel, rocket, rockets, beta, M });
   }
 
   // ---------------------------------------------------------------- bağlamalar
@@ -74,16 +72,23 @@ export class DeflectUI {
     let tmr = null;
     $('#dfSearch').addEventListener('input', (e) => { clearTimeout(tmr); tmr = setTimeout(() => this.search(e.target.value), 150); });
     this.steps.forEach((li, k) => li.querySelector('.sh').addEventListener('click', () => { if (this.enabled(k + 1)) this.setStep(k + 1); }));
+    for (const field of ['#dfStart', '#dfYears']) $(field).addEventListener('input', () => {
+      if (!this.target?.el) return;
+      this.resetScan(); this.linkRun = null; this.writeUrl(null);
+      $('#dfScanStatus').textContent = '';
+      this.renderCas(); this.refresh();
+    });
     $('#dfScan').addEventListener('click', () => this.scan());
     $('#dfLonger').addEventListener('click', () => { $('#dfYears').value = 120; this.scan(); });
     $('#dfOther').addEventListener('click', () => { this.setStep(1); $('#dfSearch').focus(); });
     $('#dfNext2').addEventListener('click', () => { if (this.caSel < 0) return; this.prepareStep3(); this.setStep(3); });
     document.querySelectorAll('input[name=dfMethod]').forEach((r) => r.addEventListener('change', () => { this.syncMethod(); this.inputsChanged(); }));
     document.querySelectorAll('input[name=dfScn]').forEach((r) => r.addEventListener('change', () => { this.syncScenario(); this.inputsChanged(); }));
-    for (const id of ['#dfMass', '#dfU', '#dfBeta', '#dfF', '#dfDays', '#dfGtM', '#dfGtK', '#dfGtDays']) $(id).addEventListener('input', () => this.inputsChanged());
+    for (const id of ['#dfMass', '#dfU', '#dfF', '#dfDays', '#dfGtM', '#dfGtK', '#dfGtDays']) $(id).addEventListener('input', () => this.inputsChanged());
+    $('#dfBeta').addEventListener('input', () => { this.resetIc(); this.inputsChanged(); });
     $('#dfDir').addEventListener('change', () => this.inputsChanged());
     $('#dfApply').addEventListener('input', () => { this.leadId = null; this.renderLeads(); this.inputsChanged(); });
-    for (const id of ['#dfD', '#dfRho']) $(id).addEventListener('input', () => { this.massEdited = true; this.renderMass(); this.inputsChanged(); });
+    for (const id of ['#dfD', '#dfRho']) $(id).addEventListener('input', () => { this.massEdited = true; this.resetIc(); this.renderMass(); this.inputsChanged(); });
     $('#dfRun').addEventListener('click', () => this.compute());
     $('#dfRerun').addEventListener('click', () => this.compute());
     $('#dfAgain').addEventListener('click', () => this.setStep(3));
@@ -94,7 +99,7 @@ export class DeflectUI {
     rs.value = 'FH';
     $('#dfIcRun').addEventListener('click', () => this.porkchop());
     $('#dfIcUse').addEventListener('click', () => this.useIntercept());
-    rs.addEventListener('change', () => this.resetIc());
+    rs.addEventListener('change', () => { this.resetIc(); this.inputsChanged(); });
     $('#dfHistCsv').addEventListener('click', () => this.downloadCsv());
     $('#dfHistClear').addEventListener('click', () => { this.hist = []; saveHist(this.hist); this.renderHist(); });
     // grafikler görünür olunca (adım açılınca, "ayrıntılar" açılınca, panel yeniden boyutlanınca) çizilir
@@ -139,9 +144,8 @@ export class DeflectUI {
   // opts.hypo: senaryoyu önceden seç (Çarpma sekmesinden gelen sanal çarpıcılar "çarpacak olsaydı" ile başlar)
   async setTarget(i, opts = {}) {
     const A = this.asts, my = ++this.pickSeq;
-    this.kill(); A.select(i);
+    this.resetScan(); A.select(i);
     this.target = { i, name: A.label(i), des: A.C.des[i], Dkm: A.diam(i) };
-    this.cas = []; this.caSel = -1; this.result = null; this.lastP = null; this.scanned = false; this.stale = false; this.leadsFor = ''; this.hide3d(); this.clearResult(); this.resetIc();
     if (opts.hypo != null) this.setScenario(!!opts.hypo);
     const L = opts.link || null; this.linkRun = L;
     if (L) { if (L.start) $('#dfStart').value = L.start; if (L.years) $('#dfYears').value = L.years; }
@@ -189,40 +193,65 @@ export class DeflectUI {
   renderMass() { if (this.target) $('#dfM').textContent = `Kütle ≈ ${sig(this.mass(), 3)} kg${this.target.GM && !this.massEdited ? ' (ölçülmüş GM)' : ''}`; }
 
   // ---------------------------------------------------------------- 2 · yakın geçiş
-  worker() {
-    if (this.w) return this.w;
-    this.w = new Worker(new URL('./deflectwork.js', import.meta.url), workerOpts());
-    this.w.onmessage = (e) => this.onMsg(e.data);
-    this.w.onerror = (e) => { this.busy = false; const m = 'Hesap iş parçacığı hatası: ' + (e.message || ''); if (this.mode === 'scan') { $('#dfScanStatus').textContent = m; this.refresh(); } else this.setMsg(m, true); this.emit('error', m); };
-    return this.w;
+  // Tarama, sonraki hesaplar için başlangıç durumunu worker içinde tutar.
+  // Aynı hedefte çalışan tek iş ve onun ardından gönderilecek son istek yeterli.
+  get busy() { return this.mode === 'scan' || this.mode === 'deflect'; }
+  get pcBusy() { return this.mode === 'porkchop'; }
+  invalidate() {
+    this.session.cancel();
+    if (this.pcBusy) { $('#dfIcRun').disabled = false; $('#dfIcMsg').textContent = ''; }
+    if (this.mode === 'deflect') $('#dfRunning').hidden = true;
+    this.mode = '';
   }
-  kill() { if (this.w && this.busy) { this.w.terminate(); this.w = null; } this.busy = false; }
+  resetScan() {
+    this.invalidate();
+    if (this.session.sent) this.session.dispose();
+    this.cas = []; this.caSel = -1; this.scanned = false; this.leadsFor = '';
+    this.result = null; this.lastP = null; this.stale = false;
+    this.clearResult(); this.hide3d(); this.resetIc();
+  }
+  request(cmd, args) {
+    this.invalidate();
+    this.mode = cmd === 'target' ? 'scan' : cmd;
+    if (this.pcBusy) { $('#dfIcRun').disabled = true; $('#dfIcMsg').textContent = 'Hesaplanıyor…'; }
+    return this.session.send({ cmd, ...args });
+  }
+  createSession() {
+    return new WorkerSession(
+      () => new Worker(new URL('./deflectwork.js', import.meta.url), workerOpts()),
+      (data) => this.onMsg(data),
+      (err) => this.workerFailed(err),
+    );
+  }
+  workerFailed(err) {
+    this.resetScan(); this.renderCas(); this.setStep(2);
+    const msg = 'Hesap iş parçacığı hatası: ' + (err.message || '');
+    $('#dfScanStatus').textContent = msg; this.refresh(); this.emit('error', msg);
+  }
   scan() {
     const T = this.target; if (!T || !T.el) return;
     const start = $('#dfStart').value, years = Math.max(1, Math.min(120, +$('#dfYears').value || 50));
     if (!/^\d{4}-\d\d-\d\d$/.test(start)) { $('#dfScanStatus').textContent = 'Başlangıç tarihi geçersiz.'; return; }
-    this.kill(); this.busy = true; this.mode = 'scan'; this.scanId++; this.scanned = false; this.caSel = -1; this.cas = []; this.result = null; this.leadsFor = ''; this.clearResult(); this.hide3d();
-    this.renderCas(); this.refresh();
-    const id = ++this.seq;
+    if (this.mode === 'scan') return;
+    this.resetScan(); this.scanId++;
+    this.renderCas();
     $('#dfScanStatus').textContent = 'Yakın geçişler taranıyor…';
-    this.worker().postMessage({ cmd: 'target', id, el: T.el, ng: T.ng || null, cov: T.cov || null, etStart: etFromISO(start), years, name: T.name });
+    this.request('target', { el: T.el, ng: T.ng || null, cov: T.cov || null, etStart: etFromISO(start), years, name: T.name });
+    this.refresh();
   }
   onMsg(d) {
-    if (d.id !== this.seq) return;
-    if (d.type === 'progress') { if (this.mode === 'scan') $('#dfScanStatus').textContent = d.msg; else if (this.mode === 'porkchop') $('#dfIcMsg').textContent = d.msg; else $('#dfRunning').textContent = d.msg; this.emit('progress', d.msg); return; }
-    if (this.mode === 'path') { if (d.type === 'path') this.emit('path', d); else if (d.type === 'error') this.emit('error', d.msg); return; }
-    if (this.mode === 'porkchop') {
-      this.pcBusy = false; $('#dfIcRun').disabled = false;
-      if (d.type === 'error') { $('#dfIcMsg').textContent = 'Hata: ' + d.msg; this.emit('error', d.msg); return; }
-      if (d.type === 'porkchop') { this.renderPork(d.r); this.emit('intercepts', d.r); }
-      return;
-    }
-    this.busy = false;
+    if (!this.mode) return;
+    const mode = this.mode;
+    const output = mode === 'scan' ? '#dfScanStatus' : mode === 'porkchop' ? '#dfIcMsg' : '#dfRunning';
+    if (d.type === 'progress') { $(output).textContent = d.msg; this.emit('progress', d.msg); return; }
+    this.invalidate();
     if (d.type === 'error') {
-      if (this.mode === 'scan') $('#dfScanStatus').textContent = 'Hata: ' + d.msg;
-      else { this.setMsg('Hata: ' + d.msg, true); this.setStep(3); }
+      if (mode === 'deflect') { this.setMsg('Hata: ' + d.msg, true); this.setStep(3); }
+      else if (mode !== 'path') $(output).textContent = 'Hata: ' + d.msg;
       this.refresh(); this.emit('error', d.msg); return;
     }
+    if (d.type === 'path') { this.emit('path', d); return; }
+    if (d.type === 'porkchop') { this.renderPork(d.r); this.emit('intercepts', d.r); return; }
     if (d.type === 'target') {
       this.cas = d.cas; this.lastP = null; this.scanned = true; this.scanEt0 = d.et0; this.scanEt1 = d.et1; this.scanMs = d.ms;
       if (d.cas.length) this.caSel = d.cas.reduce((b, c, k) => (c.dist < d.cas[b].dist ? k : b), 0);
@@ -328,7 +357,8 @@ export class DeflectUI {
 
   // ---------------------------------------------------------------- önleme görevi (fırlatma penceresi)
   resetIc() {
-    this.pc = null; this.pcBusy = false; $('#dfIcRun').disabled = false; $('#dfIcOut').hidden = true; $('#dfIcMsg').textContent = '';
+    if (this.pcBusy) this.invalidate();
+    this.pc = null; $('#dfIcRun').disabled = false; $('#dfIcOut').hidden = true; $('#dfIcMsg').textContent = '';
     if ($('#dfDir').value === 'vec') $('#dfDir').value = 'along';
     this.icDir = null; $('#dfDir').querySelector('option[value=vec]').disabled = true;
   }
@@ -337,9 +367,12 @@ export class DeflectUI {
     const ca = this.cas[this.caSel]; if (!this.target || !ca || this.busy) return;
     const M = this.mass(), beta = +$('#dfBeta').value;
     if (!(M > 0 && beta >= 1)) { $('#dfIcMsg').textContent = 'Gelişmiş bölümünde kütle ve β geçerli olmalı.'; return; }
-    this.mode = 'porkchop'; this.pcBusy = true; $('#dfIcRun').disabled = true; $('#dfIcMsg').textContent = 'Hesaplanıyor…';
-    const id = ++this.seq;
-    this.worker().postMessage({ cmd: 'porkchop', id, p: { ca: this.caSel, rocket: $('#dfRocket').value, beta, M } });
+    this.startWindow({ ca: this.caSel, rocket: $('#dfRocket').value, beta, M });
+  }
+  startWindow(p) {
+    if (this.pcBusy) return true;
+    $('#dfIcOut').hidden = true;
+    return this.request('porkchop', { p });
   }
   renderPork(r) {
     this.pc = r; const b = r.best;
@@ -440,6 +473,7 @@ export class DeflectUI {
   }
   // alanlar değişince: özetleri yenile, hesaplanmış sonuç varsa "eski" işaretle
   inputsChanged() {
+    if (this.mode === 'deflect') this.invalidate();
     this.applyReadout(); this.setMsg('');
     if (this.method() === 'tractor') { const q = this.readParams(); $('#dfGtF').textContent = q.F > 0 ? `Çekim kuvveti F = G·M·m/d² ≈ ${sig(q.F, 3)} N (${fmt(q.gk * q.R, 0)} m uzaklıkta); asteroide verdiği ivme G·m/d² kütlesinden bağımsızdır.` : ''; }
     if (this.result && !this.busy) { this.stale = true; $('#dfStale').hidden = false; }
@@ -464,13 +498,13 @@ export class DeflectUI {
     const q = this.readParams(), bad = this.validate(q, ca);
     if (bad) { this.setMsg(bad, true); this.setStep(3); this.emit('error', bad); return; }
     const p = { ca: this.caSel, ...q };
+    if (this.mode === 'deflect') return;
     this.runLink = this.linkState();                                        // geçmişe ve adrese, hesaplanan ayarlar yazılır (beklerken değişenler değil)
-    this.kill(); this.busy = true; this.mode = 'deflect'; this.lastP = p; this.stale = false; this.setMsg('');
-    if (this.pcBusy) { this.pcBusy = false; $('#dfIcRun').disabled = false; $('#dfIcMsg').textContent = ''; }    // süren pencere hesabı bu istekle iptal olur
-    $('#dfStale').hidden = true; $('#dfResult').hidden = true; $('#dfRunning').hidden = false; $('#dfRunning').textContent = 'Hesaplanıyor…'; $('#df3d').disabled = true;
-    this.hide3d(); this.setStep(4); this.refresh();
-    const id = ++this.seq;
-    this.worker().postMessage({ cmd: 'deflect', id, p });
+    this.result = null; this.lastP = p; this.stale = false; this.setMsg('');
+    this.clearResult(); this.hide3d();
+    if (!this.request('deflect', { p })) return;
+    $('#dfRunning').hidden = false; $('#dfRunning').textContent = 'Hesaplanıyor…'; $('#df3d').disabled = true;
+    this.setStep(4); this.refresh();
   }
 
   // ---------------------------------------------------------------- 4 · sonuç
@@ -645,7 +679,7 @@ export class DeflectUI {
     const done = [!!T, !!ca, !!this.result && !this.stale, false];
     const sums = [
       targetSummary(T && { name: T.name, Dkm: T.Dkm }),
-      ca ? caSummary(ca) : T ? (this.scanned ? 'Yakın geçiş bulunamadı' : 'Taranıyor…') : STEP_LOCK[0],
+      ca ? caSummary(ca) : T ? (this.scanned ? 'Yakın geçiş bulunamadı' : this.mode === 'scan' || !T.el ? 'Taranıyor…' : STEP_LOCK[1]) : STEP_LOCK[0],
       ca ? pushSummary(q, lead) : STEP_LOCK[1],
       this.result ? (this.stale ? 'Ayarlar değişti: yeniden hesaplayın' : v.title) : (this.busy && this.mode === 'deflect' ? 'Hesaplanıyor…' : STEP_LOCK[2]),
     ];

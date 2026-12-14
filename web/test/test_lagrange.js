@@ -53,6 +53,41 @@ check(['hit1', 'hit2', 'leave', 'escape'].includes(r.outcome) && Number.isFinite
 const v = G.verdict(G.runFrom(EM, 'L2', { dr: [10, 0, 0], days: 30 }), EM);
 check(v.kind === 'bad' && /L2 noktasında kalmaz/.test(v.title) && /uzaklaştı/.test(v.detail), 'yargı kartı: kararsız noktada "kalmaz"');
 
+{
+  const exact = G.runFrom(EM, 'L1', { days: 365 });
+  check(exact.outcome === 'stay' && exact.maxKm === 0 && exact.dC === 0 && near(exact.tEnd, 365, 1e-10), 'tam denge sayısal yuvarlamayla bozulmaz');
+  const far = G.runFrom(EM, 'L2', { dr: [1e6, 0, 0] });
+  check(far.tEnd === 0 && far.outcome === 'escape' && G.verdict(far, EM).kind === 'info', 'hesap alanından çıkma kalıcı kaçış sayılmaz');
+  const initial = G.runFrom(EM, 'L4', { dr: [35000, 0, 0], days: 1 });
+  check(initial.tLeave === 0 && !G.verdict(initial, EM).detail.includes('kararsız'), 'sınır dışında başlamak, L4 kararsızlığı anlamına gelmez');
+  const drift = G.runFrom(EM, 'L1', { dv: [0, 1, 0], days: 1 });
+  check(drift.d0Km === 0 && drift.d[0] === 0 && drift.growthMeas == null, 'yalnız hız hatasında yapay konum hatası ve büyüme yok');
+  const center = (1 - EM.mu - G.points(EM.mu)[0].x) * EM.L_km;
+  const inside = G.runFrom(EM, 'L1', { dr: [center, 0, 0] });
+  check(inside.outcome === 'hit2' && inside.tEnd === 0 && inside.t.length === 1 && inside.dC === 0, 'Ay merkezinde başlayan araç tekilliğe girmeden durur');
+  const hit = G.runFrom(EM, 'L1', { dr: [55000, 0, 0], days: 1 });
+  const [x, y, z] = hit.pts.at(-1);
+  const radius = Math.hypot(x - 1 + EM.mu, y, z) * EM.L_km;
+  check(hit.outcome === 'hit2' && near(radius, EM.p2.R, 0.005) && hit.maxKm === hit.d.at(-1), 'son örnek Ay yüzeyinde ve en büyük uzaklık hesabına dahil');
+  check([hit, drift, initial].every((a) => a.t.every((time, i) => !i || time > a.t[i - 1])), 'son örnek dahil tüm zamanlar artar');
+}
+{
+  const grid = new G.EnergyGrid(), v0 = { x0: -1, x1: 2, y0: -0.7, y1: 0.9 };
+  const matches = (level, mu, n, m) => grid.mask(level, mu, v0, n, m).every((cell, i) => {
+    const x = v0.x0 + (i % n + 0.5) / n * (v0.x1 - v0.x0);
+    const y = v0.y1 - (Math.floor(i / n) + 0.5) / m * (v0.y1 - v0.y0);
+    return cell === Number(2 * G.omega(x, y, 0, mu) < level);
+  });
+  const a = matches(3.2, EM.mu, 19, 13), first = grid.level;
+  check(a && matches(3.4, EM.mu, 19, 13) && first === grid.level, 'enerji değişince potansiyel tablosu yeniden hesaplanmaz');
+  v0.x0 = -2;
+  check(matches(3.4, EM.mu, 19, 13) && matches(3.4, SE.mu, 19, 13) && matches(3.4, SE.mu, 13, 19), 'pencere, sistem ve boyut değişince ızgara doğrudan hesapla aynı');
+  const pts = G.points(SE.mu), Cj = (pts[0].C + pts[1].C) / 2;
+  const restored = G.lgStateFromLink(new URLSearchParams(G.lgLinkFromState({ sys: 'se', Cj, step: 2 })));
+  const gates = G.gates(restored.Cj, pts);
+  check(restored.step === 2 && gates.L1 && !gates.L2, 'Güneş–Dünya paylaşımında L1 ile L2 arasındaki dar enerji aralığı korunur');
+  check(G.systemOf('constructor') === EM, 'bilinmeyen sistem prototipten okunmaz');
+}
 console.log('halo yörüngeleri');
 for (const sp of [{ L: 1, Az: G.HALO_AZ[1][0] }, { L: 1, Az: G.HALO_AZ[1][1] }, { L: 2, Az: G.HALO_AZ[2][0] }, { L: 2, Az: G.HALO_AZ[2][1] }]) {
   const h = G.haloOf(sp);
@@ -71,7 +106,7 @@ console.log('bağlantı ve sözleşme');
 check(G.LG_LINK_KEYS.every((k) => !LINK_KEYS.includes(k) && !AY_LINK_KEYS.includes(k)), 'bağlantı anahtarları saptırma ve Ay görevi anahtarlarıyla çakışmaz');
 const st = { sys: 'ozel', mu: 0.03, point: 'L4', drKm: 100, dvMps: 0.5, dir: 'y', days: 365, Cj: 3.0123456, haloL: '2', haloAz: 20000 };
 const back = G.lgStateFromLink(new URLSearchParams(G.lgLinkFromState(st)));
-check(back.sys === 'ozel' && back.mu === 0.03 && back.point === 'L4' && back.drKm === 100 && back.dvMps === 0.5 && back.dir === 'y' && back.days === 365 && near(back.Cj, 3.01235, 1e-9) && back.haloL === '2' && back.haloAz === 20000, 'bağlantı → durum gidiş-dönüş');
+check(back.sys === 'ozel' && back.mu === 0.03 && back.point === 'L4' && back.drKm === 100 && back.dvMps === 0.5 && back.dir === 'y' && back.days === 365 && back.Cj === st.Cj && back.haloL === '2' && back.haloAz === 20000, 'bağlantı → durum gidiş-dönüş');
 const bad = G.lgStateFromLink(new URLSearchParams({ sistem: 'mars', nokta: 'L7', sapma: '-1', yonu: 'w', sure: '0', kutle: '9' }));
 check(!bad.sys && !bad.point && bad.drKm == null && !bad.dir && bad.days == null && bad.mu === G.MU_MAX && G.lgStateFromLink(new URLSearchParams({ hedef: '1' })) === null, 'bozuk değerler atılır, μ sınırlanır; anahtar yoksa durum yok');
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');

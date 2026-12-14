@@ -99,10 +99,10 @@ export class LandNav {
   }
   fault(sensor, h) { return this.faults.filter((f) => f.sensor === sensor && (f.below == null || h < f.below) && (f.above == null || h >= f.above)); }
   // ölçüm döngüsü (her NAV.DT s): gerçek durum rs, vs (km, km/s), yüzeye göre hız vrel (km/s), yerel eksenler Rf, gerçek irtifa h (m, iniş yeri yüzeyinden)
-  measure(t, { Rf, h, vrel }) {
+  measure(t, { Rf, h, vrel, radial = Rf[2] }) {
     if (t < this.tMeas + NAV.DT - 1e-9) return;
     this.tMeas = t; this.covProp(t);
-    const { n, u } = this.R, C = this.cfg, S = this.st, up = Rf[2];
+    const { n, u } = this.R, C = this.cfg, S = this.st, up = radial;
     // radar altimetre (gerçek irtifa + sapma + gürültü; arıza: ek sapma ya da kesilme)
     const fa = this.fault('alt', h), A = S.alt;
     if (h < C.ALT.hOn && !A.dead) {
@@ -160,5 +160,14 @@ export class LandNav {
   }
   // kestirim (km, km/s): gerçek + hata
   estimate(rs, vs) { const e = this.e; return [add(rs, scale(e.slice(0, 3), 1e-3)), add(vs, scale(e.slice(3), 1e-3))]; }
+  // Konum kovaryansının yerel yatay düzlemdeki izi, m².
+  horizontalVariance(up) {
+    let variance = 0;
+    for (let i = 0; i < 3; i++) {
+      variance += this.P[i][i];
+      for (let j = 0; j < 3; j++) variance -= up[i] * this.P[i][j] * up[j];
+    }
+    return Math.max(0, variance);
+  }
   sigma() { const P = this.P; return { pos: Math.sqrt(P[0][0] + P[1][1] + P[2][2]), vel: Math.sqrt(P[3][3] + P[4][4] + P[5][5]) }; }
 }

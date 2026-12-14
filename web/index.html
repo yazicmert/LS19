@@ -133,6 +133,7 @@
 <link rel="modulepreload" href="js/meshmerge.js">
 <link rel="modulepreload" href="js/ui.js">
 <link rel="modulepreload" href="js/mission.js">
+<link rel="modulepreload" href="js/descent.js">
 <link rel="modulepreload" href="js/conic.js">
 <link rel="modulepreload" href="lib/clarabel/clarabel_wasm.js">
 <link rel="modulepreload" href="js/attctl.js">
@@ -191,6 +192,7 @@
 <link rel="modulepreload" href="js/asteroids.js">
 <link rel="modulepreload" href="js/deflect.js">
 <link rel="modulepreload" href="js/astui.js">
+<link rel="modulepreload" href="js/labjob.js">
 <link rel="modulepreload" href="js/labtext.js">
 <link rel="modulepreload" href="js/labui.js">
 <link rel="modulepreload" href="js/ayui.js">
@@ -681,8 +683,8 @@
             <p class="stepsub">Bir aracı noktaya küçük bir hatayla bırakın: orada kalır mı?</p>
             <div class="chips" id="lgPoint" role="radiogroup" aria-label="Lagrange noktası"></div>
             <div class="frow3">
-              <label>Konum hatası<span><input id="lgDr" type="number" min="0" step="1" value="10"> km</span></label>
-              <label>Hız hatası<span><input id="lgDv" type="number" min="0" step="0.1" value="0"> m/s</span></label>
+              <label>Konum hatası<span><input id="lgDr" type="number" max="1000000" min="0" step="1" value="10"> km</span></label>
+              <label>Hız hatası<span><input id="lgDv" type="number" max="1000" min="0" step="0.1" value="0"> m/s</span></label>
               <label>Süre<span><input id="lgDays" type="number" min="1" max="3650" step="1" value="60"> gün</span></label>
             </div>
             <div class="frow"><label for="lgDir">Yön</label><select id="lgDir"><option value="x">İki cismi birleştiren doğru (x)</option><option value="y">Yörünge yönü (y)</option><option value="z">Yörünge düzlemine dik (z)</option></select></div>
@@ -702,7 +704,7 @@
           <div class="sb" id="lgSb4">
             <p class="stepsub">L1 ve L2 kararsızdır ama çevrelerinde kapalı yörüngeler vardır: araç noktanın çevresinde döner, az yakıtla orada tutulur. Artemis'in Gateway istasyonu L2 ailesinin NRHO üyesindedir. Yalnız Dünya–Ay.</p>
             <div class="chips" id="lgFam" role="radiogroup" aria-label="Halo ailesi"><button class="chip" type="button" data-lgfam="1">L1 kuzey</button><button class="chip" type="button" data-lgfam="2">L2 güney</button><button class="chip" type="button" data-lgfam="nrho">NRHO 9:2</button></div>
-            <div id="lgAzRow" class="frow"><label for="lgAz">Az</label><input id="lgAz" type="range" min="2000" max="34000" step="1000" aria-label="Düzleme dik genlik (km)"><span id="lgAzVal" class="k"></span></div>
+            <div id="lgAzRow" class="frow"><label for="lgAz">Az</label><input id="lgAz" type="range" min="2000" max="34000" step="100" aria-label="Düzleme dik genlik (km)"><span id="lgAzVal" class="k"></span></div>
             <div class="chips" id="lgProj" role="radiogroup" aria-label="İzdüşüm"><button class="chip" type="button" data-lgproj="xy">Üstten (x–y)</button><button class="chip" type="button" data-lgproj="xz">Yandan (x–z)</button><button class="chip" type="button" data-lgproj="yz">Önden (y–z)</button></div>
             <div class="tblwrap"><table id="lgHaloTbl" class="tbl"><tbody></tbody></table></div>
             <p id="lgHaloMsg" class="k small" role="status" aria-live="polite"></p>

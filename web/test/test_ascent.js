@@ -6,8 +6,9 @@ import * as E from '../js/engine.js';
 import { makeLive } from '../js/live.js';
 import { Mission } from '../js/mission.js';
 import { buildAscent, scaleEvents } from '../js/ascent.js';
-import { solveAscent, sampleAt, atmosphere } from '../js/ascentsim.js';
+import { solveAscent, sampleAt, atmosphere, massState } from '../js/ascentsim.js';
 import { ROCKETS, ROCKET_IDS } from '../js/rockets.js';
+import { MU_E } from '../js/geo.js';
 import { LEGACY_SITE } from '../js/pads.js';
 import { sceneSrc } from './scenesrc.js';
 import { AscentPlayer } from '../js/ascentplay.js';
@@ -60,8 +61,27 @@ check(Ssv.ok && Math.abs(a1.h - 66.1) / 66.1 < 0.1 && Math.abs(a1.vrel - 2.393) 
 check(Math.abs(a2.h - 187.2) / 187.2 < 0.1 && Math.abs(a2.vrel - 6.513) / 6.513 < 0.03, `Saturn V S-II kesme: ${a2.h.toFixed(1)} km, ${a2.vrel.toFixed(3)} km/s (Apollo 11: 187,2 km, 6,513 km/s)`);
 for (const id of ROCKET_IDS) {
   const A = ROCKETS[id].ascent, S = solveAscent(A.veh, { r0: 6373.2, r1: 6378.137 + 185, v1: 7.793, inc: 28.7, tEnd: A.tIns }), mq = S.maxQ;
+  const transitions = A.veh.stages.flatMap(({ t0, t1 }) => [t0, t1]).filter((t) => t > 0);
+  check(transitions.every((t) => S.samples.some((s) => s.t === t)
+    && [t - 0.001, t, t + 0.001].every((u) => sampleAt(S.samples, u).stage === massState(A.veh, u).si)),
+  `${id}: kademe, gösterge ve hareket hesabında aynı anda değişir`);
+  const separation = sampleAt(S.samples, A.veh.stages[0].t1);
+  check(Math.abs(separation.h - S.h1) < 1e-8 && Math.abs(separation.h - A.veh.hSep) < 0.01,
+    `${id}: çözücünün ayrılma noktası çizilen yoldadır`);
   check(S.ok && mq.t > 40 && mq.t < 100 && mq.h > 8 && mq.h < 16 && mq.q > 20e3 && mq.q < 80e3, `${id}: güdüm hedefe varır (giriş ${A.tIns} s), max-Q T+${mq.t.toFixed(0)} s, ${mq.h.toFixed(1)} km, ${(mq.q / 1000).toFixed(0)} kPa (tipik 10–15 km)`);
 }
+// S-IC kesmesinde yalnız sürüklenme kalır. q/β m/s², g₀ = 9,80665 m/s².
+const coast = massState(SV.veh, a1.t), expectedG = a1.q / (SV.veh.beta * coast.frac * 9.80665);
+check(coast.si === -1 && Math.abs(a1.gAx - expectedG) < 1e-10 && sampleAt(Ssv.samples, 161.599).gAx > 1,
+  'kesme anında gösterge bir önceki yarım saniyenin itki yükünü taşımıyor');
+check(sampleAt(Ssv.samples, 163.999).gAx < 0.01 && sampleAt(Ssv.samples, 164).gAx > 0.5,
+  'ikinci kademe ateşlemesinden önce öz ivme artmıyor');
+// Girişten önceki son süzülmede sürüklenme ihmal edilebilir. Özgül enerji
+// (km²/s²) ve özgül açısal momentum (km²/s) yaklaşık korunur.
+const coast0 = sampleAt(Ssv.samples, SV.veh.stages.at(-1).t1), coast1 = Ssv.samples.at(-1);
+const energy = (s) => (s.vr ** 2 + s.vt ** 2) / 2 - MU_E / s.r;
+check(Math.abs(energy(coast1) - energy(coast0)) < 1e-6 && Math.abs(coast1.r * coast1.vt - coast0.r * coast0.vt) < 0.001,
+  'Saturn V son süzülmede enerji ve açısal momentum korunuyor');
 const PP = buildAscent({ site, tLaunch: D.LAUNCH.t_launch, ins, icrfToItrf: E.earthIcrfToItrf, rE: E.R_E, veh: SV.veh, tInsReal: SV.tIns, inc: D.inc });
 const e1 = PP.at(ins.t - 1e-3), e0 = PP.at(D.LAUNCH.t_launch + 0.3);
 check(PP.physical && norm(sub(e1.r, ins.r)) < 0.05 && norm(sub(e1.v, ins.v)) < 0.005 && Math.abs(geodH(e0.r, D.LAUNCH.t_launch + 0.3)) < 0.05, `fiziksel yol görevin giriş durumuna oturur: konum farkı ${(norm(sub(e1.r, ins.r)) * 1000).toFixed(1)} m, hız farkı ${(norm(sub(e1.v, ins.v)) * 1000).toFixed(2)} m/s`);

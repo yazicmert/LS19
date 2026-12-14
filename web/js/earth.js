@@ -1,12 +1,19 @@
 // Dünya yönelimi: IAU 2006 presesyon (Fukushima–Williams) + IAU 2000A nütasyon (IAU 2006 uyarlamalı) + ERA/GAST.
 // Zaman ölçekleri: TT (≈TDB), UT1 = TT − ΔT (tablo), UTC = TT − 32.184 − (TAI−UTC).
 // Kutup hareketi ihmal (≤ 0.5″ ≈ 15 m).
-import { mm } from './vec3.js';
+import { mm, mT } from './vec3.js';
 
 const AS2R = Math.PI / 180 / 3600, TURNAS = 1296000, D2PI = 2 * Math.PI;
-let D = null;
-
-export function loadEarthOrientation(data) { D = data; }
+let D = null, leapTT;
+const TT_TAI = 32.184;                            // TT − TAI (s)
+export function loadEarthOrientation(data) {
+  if (data === D) return;
+  D = data;
+  // UTC gece yarısı TT ölçeğinde yeni farkla başlar. Artık saniye hâlâ önceki güne aittir.
+  leapTT = D.leap_jd.map((jd, i) => jd + (TT_TAI + D.leap_off[i]) / 86400);
+  cache.jd = NaN;
+  nodes.clear();
+}
 export const earthOrientationLoaded = () => D !== null;
 
 // ---------------------------------------------------------------- zaman ölçekleri
@@ -15,12 +22,13 @@ export function deltaT(jdTT) {                   // TT − UT1 (s)
   const i = Math.max(0, Math.min(n - 2, Math.floor(x))), f = Math.max(0, Math.min(1, x - i));
   return D.dt[i] * (1 - f) + D.dt[i + 1] * f;
 }
-function taiMinusUtc(jdUTC) {            // 1972 öncesi 10 s kabul
-  let off = 10;
-  for (let i = 0; i < D.leap_jd.length; i++) if (jdUTC >= D.leap_jd[i]) off = D.leap_off[i];
-  return off;
+function offsetAt(jd, boundaries) {
+  for (let i = boundaries.length - 1; i >= 0; i--)
+    if (jd >= boundaries[i]) return TT_TAI + D.leap_off[i];
+  return TT_TAI + 10;                            // 1972 öncesi TAI − UTC ≈ 10 s
 }
-export const ttMinusUtc = (jdTT) => 32.184 + taiMinusUtc(jdTT - 69 / 86400);
+export const ttMinusUtc = (jdTT) => offsetAt(jdTT, leapTT);
+export const ttMinusUtcAtUtc = (jdUTC) => offsetAt(jdUTC, D.leap_jd);
 
 // ---------------------------------------------------------------- IAU 2000A nütasyon (radyan)
 export function nutation2000A(jdTT) {
@@ -72,7 +80,8 @@ export function npb(jdTT) {
   cache = { jd: jdTT, v: { R, dpsi: dp, deps: de, epsa: f.epsa, om: omegaMoonNode(f.t) } };
   return cache.v;
 }
-function omegaMoonNode(t) { return ((450160.398036 - 6962890.5431 * t) % TURNAS) * AS2R; }
+// Açıyı sürekli tut: 2π geçişinde sarılmış açılar arasında aradeğer almak düğümü yarım tur kaydırır.
+function omegaMoonNode(t) { return (450160.398036 - 6962890.5431 * t) * AS2R; }
 
 export function era(jdUT1) {
   const d = jdUT1 - 2451545.0, f = (jdUT1 % 1.0);
@@ -96,12 +105,8 @@ export function icrfToItrf(jdTT) {
 }
 // SGP4'ün TEME çerçevesi -> GCRS(≈ICRF): r_TOD = R3(−Eq)·r_TEME (Eq: ekinoks denklemi; Vallado, "TEME"), r_GCRS = NPBᵀ·r_TOD. Matris (satırlar)
 export function temeToIcrf(jdTT) {
-  const n = npb(jdTT), R = n.R;
-  const eq = eqEquinox(n);
-  const c = Math.cos(-eq), s = Math.sin(-eq), R3 = [[c, s, 0], [-s, c, 0], [0, 0, 1]];
-  const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let v = 0; for (let k = 0; k < 3; k++) v += R[k][i] * R3[k][j]; M[i][j] = v; }
-  return M;
+  const n = npb(jdTT);
+  return mm(mT(n.R), Rz(-eqEquinox(n)));
 }
 
 // ---------------------------------------------------------------- hızlı sürüm: 1/8 gün düğümlerinde hesaplanıp doğrusal ara değer

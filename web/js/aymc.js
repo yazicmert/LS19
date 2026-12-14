@@ -32,30 +32,51 @@ export class AyMC {
     const g = this.get();
     if (!g || !g.design || g.tStart == null) { $('#mcMsg').textContent = 'Önce görev kurulsun (Görev adımı).'; return; }
     if (cmp && !g.optimalOk) { $('#mcMsg').textContent = 'Konik çözücü yüklenemedi: optimal güdümler karşılaştırılamaz.'; return; }
-    this.stop('');
+    this.reset();
     const N = +$('#mcN').value || 50, tliSigma = Math.max(0, Math.min(10, +$('#mcTli').value || 0)), nav = $('#mcNav').value !== 'off', fault = nav ? $('#mcFault').value : 'none';
     const K = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, N)), id = ++this.id;
     const landings = cmp ? ['opt', 'free', 'zem'] : [g.landing];
     this.opts = { N, tliSigma, nav, fault, landing: g.landing, landings, cmp, total: N * landings.length, vehicle: g.vehicle, profileName: g.profileName, t0: performance.now(), stages: (g.design.STAGES || []).length };
-    this.runs = []; this.busy = true; this.left = K;
-    $('#mcRun').disabled = true; $('#mcCmp').disabled = true; $('#mcStop').hidden = false; $('#mcOut').hidden = false; this.progress();
-    for (let k = 0; k < K; k++) {
-      const w = new Worker(new URL('./mcwork.js', import.meta.url), workerOpts()), seeds = [];
-      for (let s = k + 1; s <= N; s += K) seeds.push(s);
-      w.onmessage = (e) => this.onMsg(e.data, id);
-      w.onerror = (e) => { if (id === this.id) this.stop('Hesap iş parçacığı hatası: ' + (e.message || '')); };
-      w.postMessage({ id, tStart: g.tStart, design: g.design, landing: g.landing, landings, seeds, tliSigma, nav, fault });
-      this.ws.push(w);
-    }
+    this.busy = true; this.left = K;
+    $('#mcRun').disabled = true; $('#mcCmp').disabled = true; $('#mcStop').hidden = false; this.progress();
+    const fail = (e) => { if (id === this.id) this.stop('Hesap iş parçacığı hatası: ' + (e.message || '')); };
+    try {
+      for (let k = 0; k < K; k++) {
+        const w = new Worker(new URL('./mcwork.js', import.meta.url), workerOpts()), seeds = [];
+        this.ws.push(w);
+        for (let s = k + 1; s <= N; s += K) seeds.push(s);
+        w.onmessage = (e) => this.onMsg(e.data, id);
+        w.onerror = w.onmessageerror = fail;
+        w.postMessage({ id, tStart: g.tStart, design: g.design, landing: g.landing, landings, seeds, tliSigma, nav, fault });
+      }
+    } catch (err) { fail(err); }
+  }
+  reset() {
+    this.runs = []; this.opts = null;
+    this.stop('');
+    $('#mcOut').hidden = true;
   }
   stop(msg) {
-    for (const w of this.ws) w.terminate(); this.ws = []; this.busy = false;
+    ++this.id;
+    for (const w of this.ws) w.terminate();
+    this.ws = []; this.busy = false;
+    if (this.frame) {
+      cancelAnimationFrame(this.frame);
+      this.frame = 0;
+      if (this.runs.length) this.render();
+    }
     $('#mcRun').disabled = false; $('#mcCmp').disabled = false; $('#mcStop').hidden = true; if (msg != null) $('#mcMsg').textContent = msg;
   }
   onMsg(d, id) {
-    if (id !== this.id || d.id !== id) return;
+    if (!this.busy || id !== this.id || d.id !== id) return;
     if (d.type === 'error') { this.stop('Hata: ' + d.error); return; }
-    if (d.type === 'run') { this.runs.push(d.run); this.progress(); this.render(); return; }
+    if (d.type === 'run') {
+      this.runs.push(d.run);
+      if (!this.frame) this.frame = requestAnimationFrame(() => {
+        this.frame = 0; this.progress(); this.render();
+      });
+      return;
+    }
     if (d.type === 'done' && --this.left === 0) {
       const o = this.opts;
       this.stop(`${this.runs.length} uçuş · ${fmt((performance.now() - o.t0) / 1000, 0)} s`);
@@ -69,6 +90,7 @@ export class AyMC {
   }
   progress() { if (this.busy) $('#mcMsg').textContent = `Uçuluyor… ${this.runs.length}/${this.opts.total}`; }
   render() {
+    $('#mcOut').hidden = false;
     const o = this.opts, s = summarize(this.runs), t = mcText(s, { tliSigma: o.tliSigma, nav: o.nav, faultLabel: FAULT_LABEL[o.fault] });
     $('#mcVerdict').className = 'unc ' + t.kind; $('#mcVT').textContent = o.cmp ? `Güdüm karşılaştırması: ${o.N} tohum × 3 güdüm (${this.runs.length}/${o.total} uçuş)` : t.title;
     $('#mcTbl').hidden = !!o.cmp; $('#mcCmpOut').hidden = !o.cmp;
