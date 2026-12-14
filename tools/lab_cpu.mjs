@@ -66,3 +66,19 @@ measure('300 karşılaştırma özeti', 1, () => {
   }
   return sum;
 }, 45150);
+
+// Aynı fizik ve ölçüm zamanlarıyla yalnız iniş seyrüseferini ölç. Araç dinamiği dahil değildir.
+const { LandNav } = await import(new URL('landnav.js', base));
+const Rf = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], rs = [0, 0, 1738], a = [0.001, 0.002, 0.002];
+const observation = { Rf, h: 1000, vrel: [0, 0, 0] };
+measure('180.000 IMU adımı ve 9.000 ölçüm döngüsü', 30, (i) => {
+  const nav = new LandNav({ seed: i + 1, vel: { drop: 0 } });
+  nav.init(0, rs, observation.vrel, Rf);
+  for (let step = 1; step <= 6000; step++) {
+    const t = step / 10;
+    nav.propagate(t, a, rs);
+    if (step % 20 === 0) nav.measure(t, observation);
+  }
+  assert.ok(nav.e.every(Number.isFinite) && nav.P.every((row) => row.every(Number.isFinite)));
+  return nav.st.vel.n / 3;
+}, 9000);

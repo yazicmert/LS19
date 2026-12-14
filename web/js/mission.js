@@ -11,7 +11,8 @@ import { Attitude, qSlerp, qFromZ, qRot, qMul, qNormalize, qSwing, vAngle, Z_AXI
 import { Dyn6 } from './attctl.js';
 import { massProps, freeRot, Z_FEET } from './rigidbody.js';
 import { TOUCH, POST_LANDING, velEnvelope, tipOver, surfaceNormal, tiltDeg, dustOnset } from './touchdown.js';
-import { LandNav, NAV } from './landnav.js';
+import { LandNav } from './landnav.js';
+import { rng } from './random.js';
 import { SEP, SpentStage, springSplit, tipOff, ccamDir, sepAxis, timeline } from './separation.js';
 import { solvePDG, replanPDG, controlAt, controlAtSmooth } from './pdg.js';
 import { siteOf } from './moonsite.js';
@@ -68,13 +69,6 @@ export const DEFAULT_DESIGN = { TLI, ARRIVAL, LAUNCH, t_L: T_L_TARGET, label: '2
 const TWO_PI = 2 * Math.PI;
 // Yönelim (attitude.js): ateşlemeden bu kadar önce (s) itki yönüne dönmeye başlanır; iniş aracı sınıfı 15°/s ile 180° ≈ 13 s, 2°/s'lik TLI yığını küçük açılar döner
 const ATT_LEAD = 180.0, ATT_H_APPROACH = 5.0;
-// TLI kesme dağılımı: tohumlu sözde rastgele sayı (mulberry32) + Box–Muller normal dağılım (yeniden üretilebilir Monte Carlo)
-function gaussSeeded(seed) {
-  let a = (seed >>> 0) || 1;
-  const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const u1 = Math.max(1e-12, rnd()), u2 = rnd();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
 // Dünya'ya göre özgül enerji (km²/s²), J2 potansiyeli dahil: Φ = −μ/r + μJ2R²(3 sin²φ − 1)/(2r³). İtkisiz süzülmede (J2 eksen simetrik, durağan) korunur;
 // bu yüzden TLI kesmesi yakışın bitiş anından ve konumundan bağımsız aynı yörüngeyi hedefler (oskülatör Kepler enerjisi J2 yüzünden ~0,06 km²/s² salınırdı ≈ 6 m/s).
 export function energyJ2(s) {
@@ -134,7 +128,7 @@ export class Mission {
     this.veh = new E.Vehicle(design.STAGES || STAGES);
     this.events = []; this.verbose = verbose; this.tliError = compat ? TLI_DUR_ERROR : tliError;
     // TLI kesme hatası (km/s, hız yönünde): açık değer + tohumlu dağılım. Gerçek üst kademeler hedef enerjiye (C3) göre keser; kalan hata kesme dağılımıdır.
-    this.tliCutErr = (tliCutErr || 0) / 1000 + (tliDisp && tliDisp.sigma ? (tliDisp.sigma / 1000) * gaussSeeded(tliDisp.seed ?? 1) : 0);
+    this.tliCutErr = (tliCutErr || 0) / 1000 + (tliDisp && tliDisp.sigma ? (tliDisp.sigma / 1000) * rng(tliDisp.seed, 1e-12).normal() : 0);
     this.stage = null;                 // ayrılan TLI kademesi (separation.js SpentStage)
     this.auto = true; this.status = ''; this.tNext = null; this.done = false; this.result = null;
     this.stageP = null; this.t_sep = null; this.local = null; this.drAxis = null;
@@ -878,7 +872,7 @@ export class Mission {
     const P = this.P, t = P.s.t, [rs, vs] = P.s.seleno(), st = this.veh.active;
     const aThr = P.lastThr > 0 && P.lastU ? scale(unit(P.lastU), (P.lastThr * st.T) / this.veh.mass()) : [0, 0, 0];
     N.propagate(t, aThr, rs, E.MU_M);
-    if (t >= N.tMeas + NAV.DT - 1e-9) { const L = this.localState(t, rs, vs); N.measure(t, { Rf: L.Rf, radial: unit(rs), h: L.p[2] * 1000, vrel: sub(vs, cross(E.omegaMoon(t), rs)) }); this.navFlush(); }
+    if (N.due(t)) { const L = this.localState(t, rs, vs); N.measure(t, { Rf: L.Rf, radial: unit(rs), h: L.p[2] * 1000, vrel: sub(vs, cross(E.omegaMoon(t), rs)) }); this.navFlush(); }
   }
   navFlush() { for (const e of this.nav.ev) this.log(e.msg, e.key); this.nav.ev = []; }
   // Çağrılar (L7, Apollo 11 iniş dökümündeki gibi: "100 feet, 3 1/2 down, 9 forward", "Five percent. Quantity light", "60 seconds", "Picking up some dust" [ALSJ]):
