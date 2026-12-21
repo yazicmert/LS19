@@ -29,9 +29,24 @@ export const SECURITY_HEADERS = [
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
 ];
 
+// Kendi sunucumuzda (Azure VM, deploy/azure/) çalıştırmak için bağımsız çıktı: LS19_STANDALONE=1 ile derlenince .next/standalone/
+// yalnız sunucunun gerçekten okuduğu node_modules dosyalarını taşır (~486 MB yerine birkaç MB). Değişken yoksa (Vercel, denetim.yml)
+// yapılandırma eskisiyle aynı. Bellek önbelleği (ISR/veri önbelleğinin bellekteki LRU kopyası; diskteki kopya ayrıca durur) 1 GiB
+// RAM'li sunucu için LS19_CACHE_MEM_MB ile küçültülebilir (varsayılan Next değeri 50 MB).
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const STANDALONE = process.env.LS19_STANDALONE === '1';
+const CACHE_MEM_MB = Number(process.env.LS19_CACHE_MEM_MB);
+
 /** @type {import('next').NextConfig} */
 const config = {
-  turbopack: { root: path.dirname(fileURLToPath(import.meta.url)) },        // site/ kendi kökü (depoda ikinci bir package-lock var)
+  turbopack: { root: ROOT },                                                 // site/ kendi kökü (depoda ikinci bir package-lock var)
+  // sharp (görüntü iyileştirme, /_next/image) glibc x64 ikilileriyle kalır; sunucu Ubuntu x64 olduğundan musl ve wasm32 eşleri (~28 MB) taşınmaz
+  // sıkıştırma önündeki nginx'te (C, yanıt başına bir kez; deploy/azure/nginx): Node süreci CPU harcamaz
+  ...(STANDALONE ? {
+    output: 'standalone', outputFileTracingRoot: ROOT, compress: false,
+    outputFileTracingExcludes: { '*': ['node_modules/@img/sharp-libvips-linuxmusl-x64/**', 'node_modules/@img/sharp-linuxmusl-x64/**', 'node_modules/@img/sharp-wasm32/**'] },
+  } : {}),
+  ...(STANDALONE && Number.isFinite(CACHE_MEM_MB) && CACHE_MEM_MB >= 0 ? { cacheMaxMemorySize: Math.round(CACHE_MEM_MB * 1024 * 1024) } : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: { globalNotFound: true },                                   // app/global-not-found.jsx: eşleşmeyen adreslerde sitenin 404'ü

@@ -1,0 +1,15 @@
+# One status line to the journal: journalctl -t lookstar19-monitor   (exit 1 = warning, 2 = critical → unit shows failed)
+[Unit]
+Description=lookstar19 local health and resource check
+
+[Service]
+Type=oneshot
+ExecStart=/opt/lookstar19/bin/monitor.sh --log
+SuccessExitStatus=1
+Nice=10
+StandardOutput=journal
+SyslogIdentifier=lookstar19-monitor
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

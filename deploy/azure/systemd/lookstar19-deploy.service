@@ -1,0 +1,39 @@
+# Pull-based deploy: checks GitHub for a newer successful build of .github/workflows/azure-launch.yml and deploys it.
+# Started by lookstar19-deploy.timer; can be run by hand:  sudo systemctl start lookstar19-deploy.service
+[Unit]
+Description=lookstar19 pull-based deploy from GitHub Actions artifacts
+Documentation=https://github.com/yazicmert/LS19/tree/main/deploy/azure
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/lookstar19/bin/deploy.sh
+TimeoutStartSec=20min
+# yield CPU and disk to the live site while downloading and extracting
+Nice=10
+IOSchedulingClass=idle
+CPUWeight=20
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lookstar19-deploy
+
+# Root is needed to own release trees and restart lookstar19.service; the sandbox limits writes to /opt/lookstar19.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/lookstar19
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
