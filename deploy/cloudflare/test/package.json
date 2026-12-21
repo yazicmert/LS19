@@ -1,0 +1,13 @@
+{
+  "name": "ls19-cloudflare-test",
+  "private": true,
+  "description": "LS19 Cloudflare Pages: local integration tests (Wrangler / workerd). Not part of the site build.",
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0",
+    "wrangler": "4.176.2"
+  }
+}

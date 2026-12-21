@@ -1,0 +1,7 @@
+# derleme çıktısı (build.mjs) ve envanter; yerel Wrangler durumu; test bağımlılıkları
+/dist/
+/.cikti/
+/.wrangler/
+/test/node_modules/
+/test/.wrangler/
+.dev.vars
