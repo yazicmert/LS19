@@ -16,7 +16,8 @@ if [[ -t 0 ]]; then read -rsp "Paste the $kind (input hidden): " tok; echo; else
 tok=${tok//[$'\t\r\n ']/}
 [[ $tok =~ ^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$ ]] || { echo "that does not look like a GitHub token" >&2; exit 1; }
 
-api() { curl -sS -o /dev/null -w '%{http_code}' -m 20 -H "Authorization: Bearer $tok" -H 'Accept: application/vnd.github+json' -H 'User-Agent: lookstar19-setsecret' "https://api.github.com$1"; }
+# the token reaches curl on stdin (-H @-), never on a command line (visible to every local user in ps / /proc)
+api() { printf 'Authorization: Bearer %s\n' "$tok" | curl -sS -o /dev/null -w '%{http_code}' -m 20 -H @- -H 'Accept: application/vnd.github+json' -H 'User-Agent: lookstar19-setsecret' "https://api.github.com$1"; }
 install -d -m 0755 "$ETC"
 if [[ $kind == github-token ]]; then
   repo=$(. "$ETC/deploy.env" 2>/dev/null; echo "${LS19_REPO:-yazicmert/LS19}")

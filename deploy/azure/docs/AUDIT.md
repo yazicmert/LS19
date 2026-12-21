@@ -110,5 +110,7 @@ Tested by building both ways and running the standalone server as a non-root use
 | Linux production smoke via nginx: 71 fixed checks + 300 sitemap URLs | all passed, 0 × 5xx, 76 req/s |
 | Memory-constrained load test (480 MB cgroup, 2000 pages, concurrency 10) | 256 MB heap passed, peak RSS 386 MB |
 | Browser (Chromium): TR/EN pages, launches, catalogues, asteroid and satellite 3D pages (canvas, WASM, GLB) | 0 console errors, 0 × 429, 0 × 5xx |
-| Deploy E2E with GitHub API mock: first deploy, no-op, decoy runs ignored, broken release auto-rollback, 9 tamper cases rejected, manual rollback + HOLD, explicit `--sha`, out-of-order refusal, pruning, `--file`, `--dry-run` | all behaved as designed |
+| Deploy E2E with GitHub API mock: first deploy, no-op, decoy runs ignored, broken release auto-rollback, 9 tamper cases rejected, manual rollback + HOLD, explicit `--sha`, out-of-order refusal, pruning, `--file`, `--dry-run`; after the security review: token sent on stdin (not forwarded to the blob host), `--force` on the live release, rollback to an unhealthy release returns to the live one | all behaved as designed |
+| Release permissions after the security review: ISR writes as the app user; rename/overwrite of `page.js`, prerendered HTML and `server.js` as the app user | 60 cache files written, 0 permission errors; all tamper attempts refused |
+| Release secret scan logic (planted fake token vs. clean archive) | match detected / clean passed |
 | nginx: static from disk, cache headers, gzip, `www` 301, unknown host 444, maintenance 503, previous-release chunks, rate limits | all behaved as designed |

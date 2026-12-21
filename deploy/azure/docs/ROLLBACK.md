@@ -45,7 +45,8 @@ sudo /opt/lookstar19/bin/rollback.sh --to <sha>
 
 What it does: takes the deploy lock, validates the target release, switches `current` atomically, restarts, waits for
 health, marks the release you left as failed, and **puts automatic deploys on hold** so the timer does not immediately
-re-deploy the newest build. Downtime is one restart (a few seconds; nginx shows the 503 maintenance page meanwhile).
+re-deploy the newest build. If the target release does not become healthy, the script switches back to the release that
+was live and exits with an error, so a bad rollback target never leaves the site down. Downtime is one restart (a few seconds; nginx shows the 503 maintenance page meanwhile).
 
 When a fixed commit is on `main` and built:
 

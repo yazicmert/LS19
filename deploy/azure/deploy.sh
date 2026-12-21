@@ -13,7 +13,7 @@
 #   deploy.sh --sha <sha>           deploy the build of a specific commit (an older one too; ignores the hold) and then
 #                                   pause automatic deploys so the timer does not move away from it (--no-hold: don't)
 #   deploy.sh --file <tar.zst> --sha <sha>   deploy a local release archive (needs <tar.zst>.sha256 beside it); also holds
-#   deploy.sh --force               redeploy even if the build is live already or was marked failed
+#   deploy.sh --force               deploy even if the build was marked failed or is older than the deployed run
 #   deploy.sh --dry-run             resolve and download nothing; print what would be deployed
 #   deploy.sh --status              print live release, previous release, hold, failed builds and recent history
 #   deploy.sh --hold [reason]       pause automatic deploys     deploy.sh --unhold    resume them
@@ -82,11 +82,12 @@ cleanup() { rm -rf "$WORK" "$LS19_RELEASES"/.incoming-* 2>/dev/null || true; }
 trap cleanup EXIT
 
 gh_api() {  # gh_api <path> → JSON on stdout
-  local tok; tok=$(<"$LS19_GITHUB_TOKEN_FILE")
-  curl -fsS --retry 3 --retry-delay 5 --retry-all-errors -m 60 \
-    -H "Authorization: Bearer $tok" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
+  # the token goes to curl on stdin (-H @-), never on its command line, where any local user could read it in ps/proc
+  auth_header | curl -fsS --retry 3 --retry-delay 5 --retry-all-errors -m 60 \
+    -H @- -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
     -H 'User-Agent: lookstar19-deploy' "$LS19_API$1"
 }
+auth_header() { printf 'Authorization: Bearer %s\n' "$(<"$LS19_GITHUB_TOKEN_FILE")"; }   # printf is a builtin: no process
 
 RUN_ID='' RUN_NUMBER=0 ARCHIVE=''
 if [[ -n $FILE ]]; then
@@ -112,8 +113,8 @@ else
 fi
 
 LIVE=$(current_sha 2>/dev/null || true)
-if [[ $SHA == "$LIVE" && $FORCE == 0 ]]; then
-  (( SHA_ARG )) && log "$SHA is already live"
+if [[ $SHA == "$LIVE" ]]; then
+  (( SHA_ARG || FORCE )) && log "$SHA is already live (to restart it: systemctl restart $LS19_SERVICE)"
   exit 0
 fi
 if [[ -f $LS19_STATE/failed/$SHA && $FORCE == 0 ]]; then
@@ -137,12 +138,10 @@ if [[ -z $FILE ]]; then
   need=$(( ART_SIZE * 4 / 1024 + 300 * 1024 )); avail=$(df -Pk "$LS19_BASE" | awk 'NR==2{print $4}')
   (( avail > need )) || die "not enough disk: ${avail} KiB free, ${need} KiB needed"
   log "downloading artifact $ART_ID ($(( ART_SIZE / 1048576 )) MB)"
-  tok=$(<"$LS19_GITHUB_TOKEN_FILE")
   # the API answers with a redirect to short-lived blob storage; curl drops the Authorization header on the cross-host redirect
-  curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors -m 900 --max-filesize $(( LS19_MAX_ARTIFACT_MB * 1024 * 1024 )) \
-    -H "Authorization: Bearer $tok" -H 'Accept: application/vnd.github+json' -H 'User-Agent: lookstar19-deploy' \
+  auth_header | curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors -m 900 --max-filesize $(( LS19_MAX_ARTIFACT_MB * 1024 * 1024 )) \
+    -H @- -H 'Accept: application/vnd.github+json' -H 'User-Agent: lookstar19-deploy' \
     -o "$WORK/artifact.zip" "$LS19_API/repos/$LS19_REPO/actions/artifacts/$ART_ID/zip" || die "artifact download failed"
-  unset tok
   if [[ $ART_DIGEST == sha256:* ]]; then
     [[ $(sha256sum "$WORK/artifact.zip" | cut -d' ' -f1) == "${ART_DIGEST#sha256:}" ]] || die "artifact zip does not match GitHub's digest"
     log "artifact digest verified"

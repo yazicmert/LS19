@@ -21,6 +21,16 @@ on:
       - 'web/models/lander.glb'           # copied into the site by modeller.mjs
       - 'deploy/azure/**'
       - '.github/workflows/azure-launch.yml'
+  # Pull requests run the same build, package and smoke test, so a change is validated before it reaches main, but they
+  # upload no artifact. (The VM would ignore one anyway: it deploys only push/workflow_dispatch runs on main.) Fork PRs
+  # run without secrets (the smoke test then skips satellite checks); `pull_request`, never `pull_request_target`.
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'varliklar.json'
+      - 'web/models/lander.glb'
+      - 'deploy/azure/**'
+      - '.github/workflows/azure-launch.yml'
   workflow_dispatch:
     inputs:
       reason:
@@ -66,7 +76,11 @@ jobs:
       - name: Build cache
         uses: actions/cache@v4
         with:
-          path: site/.next/cache
+          # fetch-cache is left out: caches made on main can be restored by fork pull requests of this public repository,
+          # and data fetched at build time must not travel that way (packaging drops .next/cache from the release too)
+          path: |
+            site/.next/cache
+            !site/.next/cache/fetch-cache
           key: lookstar19-next-${{ runner.os }}-${{ hashFiles('site/package-lock.json', 'varliklar.json') }}-${{ github.sha }}
           restore-keys: |
             lookstar19-next-${{ runner.os }}-${{ hashFiles('site/package-lock.json', 'varliklar.json') }}-
@@ -99,6 +113,20 @@ jobs:
         working-directory: .
         run: deploy/azure/ci/package.sh site "$GITHUB_SHA" "$RUNNER_TEMP/release"
 
+      # The repository is public, so anyone signed in to GitHub can download its Actions artifacts. The data token is only
+      # used at build time and must never end up in the release: fail before anything is uploaded if its value appears.
+      # (grep -c reads the whole stream, so an early exit cannot turn a match into a pass under pipefail.)
+      - name: Secret scan of the release
+        working-directory: .
+        env:
+          LS19_VERI_TOKEN: ${{ secrets.LS19_VERI_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${LS19_VERI_TOKEN:-}" ]; then echo "no data token in this run; nothing to scan for"; exit 0; fi
+          hits=$(zstd -dc "$RUNNER_TEMP/release/lookstar19-site-$GITHUB_SHA.tar.zst" | grep -caFf <(printf '%s\n' "$LS19_VERI_TOKEN") || true)
+          if [ "${hits:-0}" != 0 ]; then echo "::error::the release contains the LS19_VERI_TOKEN value; not publishing it"; exit 1; fi
+          echo "release does not contain the data token"
+
       # Boot the packaged artifact exactly as the VM will (node server.js, 256 MB heap, read-only code tree) and run the
       # smoke test: both languages, section indexes, APIs, GLB models, the meshopt WebAssembly decoder chunk, headers,
       # and a sample of sitemap URLs. Third-party-backed pages (JPL /sb, LL2 launch details) are skipped to respect rate limits.
@@ -128,6 +156,7 @@ jobs:
       # Already zstd-compressed: no second compression pass. Seven days covers re-deploys and rollbacks beyond the
       # releases kept on the VM, while keeping artifact storage small.
       - name: Upload release artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: lookstar19-site-${{ github.sha }}
@@ -149,7 +178,7 @@ jobs:
             echo
             echo "| | |"; echo "|---|---|"
             echo "| Event | ${GITHUB_EVENT_NAME}${REASON:+ ($REASON)} |"
-            echo "| Branch | ${GITHUB_REF_NAME} $([ "$GITHUB_REF_NAME" = main ] && echo '(the VM deploys this within ~5 minutes)' || echo '(not main: the VM ignores it)') |"
+            echo "| Branch | ${GITHUB_REF_NAME} $([ "$GITHUB_EVENT_NAME" = pull_request ] && echo '(pull request: validation only, no artifact)' || { [ "$GITHUB_REF_NAME" = main ] && echo '(the VM deploys this within ~5 minutes)' || echo '(not main: the VM ignores it)'; }) |"
             echo "| Archive | $(du -h "$RUNNER_TEMP/release/lookstar19-site-$GITHUB_SHA.tar.zst" | cut -f1) |"
             echo "| SHA-256 | \`$(cut -d' ' -f1 "$RUNNER_TEMP/release/lookstar19-site-$GITHUB_SHA.tar.zst.sha256")\` |"
             echo

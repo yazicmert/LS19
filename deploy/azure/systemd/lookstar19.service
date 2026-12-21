@@ -45,8 +45,9 @@ SyslogIdentifier=lookstar19
 LogRateLimitIntervalSec=30s
 LogRateLimitBurst=2000
 
-# Hardening. The release tree is root-owned; only .next/cache, .next/server/route-cache and the .next/server/app
-# directories are writable by this user (deploy.sh), so the app can update its ISR cache but not its own code.
+# Hardening. The release tree is root-owned. Only .next/cache and .next/server/route-cache belong to this user; the
+# .next/server/app directories are group-writable with the sticky bit (lib.sh prepare_release_perms), so the app can
+# write its ISR output but cannot delete, rename or overwrite any file of the build, i.e. not change its own code.
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/opt/lookstar19/releases

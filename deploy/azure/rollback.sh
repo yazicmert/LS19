@@ -45,6 +45,8 @@ is_sha "$TO" || die "not a release id: $TO"
 [[ -d $LS19_RELEASES/$TO ]] || die "release $TO is not on disk (redeploy it with: deploy.sh --sha $TO)"
 reason=$(validate_release_tree "$LS19_RELEASES/$TO" "$TO" 2>&1) || die "release $TO is incomplete: $reason"
 
+PREV_BEFORE=$(previous_sha 2>/dev/null || true)
+[[ -n $PREV_BEFORE && -d $LS19_RELEASES/$PREV_BEFORE ]] || PREV_BEFORE=''
 log "rolling back: $LIVE -> $TO"
 switch_link "$LS19_CURRENT" "$LS19_RELEASES/$TO"
 [[ -n $LIVE ]] && switch_link "$LS19_PREVIOUS" "$LS19_RELEASES/$LIVE"
@@ -59,5 +61,15 @@ if wait_healthy "$TO" "$LS19_HEALTH_TIMEOUT"; then
   log "rollback complete"
 else
   history_add "rollback to $TO UNHEALTHY"
-  die "release $TO is not healthy after rollback; check: journalctl -u $LS19_SERVICE -n 100" 2
+  warn "release $TO is not healthy; returning to $LIVE"
+  if [[ -n $LIVE && -d $LS19_RELEASES/$LIVE ]]; then
+    switch_link "$LS19_CURRENT" "$LS19_RELEASES/$LIVE"
+    [[ -n $PREV_BEFORE ]] && switch_link "$LS19_PREVIOUS" "$LS19_RELEASES/$PREV_BEFORE"
+    svc restart 9>&- || true
+    if wait_healthy "$LIVE" "$LS19_HEALTH_TIMEOUT"; then
+      history_add "rollback aborted; $LIVE live again"
+      die "rollback aborted: $TO was unhealthy, $LIVE is live again (journalctl -u $LS19_SERVICE -n 100)" 1
+    fi
+  fi
+  die "CRITICAL: neither $TO nor ${LIVE:-the previous release} is healthy; check: journalctl -u $LS19_SERVICE -n 100" 2
 fi

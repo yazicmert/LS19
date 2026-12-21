@@ -98,19 +98,44 @@ The VM only installs a release that passes every check, in this order (`deploy.s
 9. Extraction into a fresh `releases/.incoming-<sha>`, then structural validation (server entry, manifests, static
    chunks, models, Next runtime, no `.env*` file), and the `RELEASE.json` inside the tree is byte-identical to the
    outer one.
-10. Ownership: everything `root:root`, read-only for the app user; only `.next/cache`, `.next/server/route-cache` and the
-    prerender directories under `.next/server/app` (which ISR rewrites) are owned by `lookstar19`.
+10. Ownership: everything `root:root`, read-only for the app user. Only the data caches `.next/cache` and
+    `.next/server/route-cache` are owned by `lookstar19`. The directories under `.next/server/app` (compiled route code,
+    plus pages Next may render there on demand) are `root:lookstar19` mode `1775`: group-writable with the sticky bit, so
+    the app can add and rewrite its own files but cannot delete, rename or overwrite any file of the build. Verified in
+    the test environment: ISR wrote 60 cache files with no permission error, and as `lookstar19`, renaming or writing
+    `page.js`, a prerendered `.html` file or `server.js` was refused.
 
 What this protects against: a corrupted or truncated download, a swapped artifact, path-traversal archives, an
 artifact from a fork/PR build, accidental secrets in the bundle, and a compromised app process modifying its own code.
 What it does not protect against: someone who can push to `main` or edit the workflow on `main`. Protect `main` with a
-branch ruleset (require PRs / status checks) if other people get write access.
+branch ruleset (require pull requests and the `Build, package, smoke-test` and `denetim` checks) if other people get
+write access.
+
+### CI side (public repository)
+
+- `yazicmert/LS19` is public: anyone signed in to GitHub can download its Actions artifacts. The release therefore
+  contains only what the public site serves anyway. `package.sh` refuses `.env*` files and drops `.next/cache`, and the
+  workflow's **Secret scan of the release** step fails the run, before upload, if the `LS19_VERI_TOKEN` value appears
+  anywhere in the archive. Only `NEXT_PUBLIC_*` values are compiled into client code.
+- Pull requests run the same build and smoke test (`pull_request`, never `pull_request_target`) but upload nothing.
+  Fork pull requests get no secrets and a read-only `GITHUB_TOKEN`. The VM ignores pull-request runs anyway.
+- Next's fetch cache is excluded from the Actions cache, because fork pull requests can restore caches created on `main`.
+- The workflow's `GITHUB_TOKEN` is `contents: read`; checkout does not persist credentials.
+
+### Token handling on the VM
+
+- Tokens are read from the terminal with echo off (`setsecret.sh`) and stored root-only (0600).
+- Scripts pass the token to `curl` **on stdin** (`-H @-`, fed by the `printf` builtin), never as a command-line argument,
+  so it does not appear in `ps` or `/proc/*/cmdline` for other local users. Verified with the mock API: the API request
+  carried the header, and the redirected blob download did not.
+- The app user cannot read the deploy token (`/etc/lookstar19/github-token`, root 0600), and the deploy token cannot
+  read the data repository. The two tokens are separate on purpose.
 
 ## Runtime hardening
 
 - `lookstar19.service` runs as the system user `lookstar19` (no shell, no home, no sudo), binds `127.0.0.1:3000`,
   `NoNewPrivileges`, empty capability set, `ProtectSystem=strict` (whole filesystem read-only except
-  `/opt/lookstar19/releases`, where file ownership limits writes to the cache dirs), `ProtectHome`, `PrivateTmp`,
+  `/opt/lookstar19/releases`, where file ownership and the sticky bit limit writes to the ISR cache), `ProtectHome`, `PrivateTmp`,
   `PrivateDevices`, kernel/cgroup/clock/hostname protection, `RestrictNamespaces`, `RestrictSUIDSGID`,
   `SystemCallFilter=@system-service`, address families limited to IPv4/IPv6/Unix/Netlink, `UMask=0027`.
   `MemoryDenyWriteExecute` is deliberately **not** set: V8's JIT needs writable+executable memory.

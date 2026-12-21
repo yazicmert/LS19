@@ -95,8 +95,12 @@ prepare_release_perms() {
   local d=$1
   chown -R root:root "$d"
   chmod -R u=rwX,go=rX "$d"
+  # data-only caches (no code): owned by the app user
   install -d -o "$LS19_APP_USER" -g "$LS19_APP_USER" -m 0750 "$d/.next/cache" "$d/.next/server/route-cache"
-  find "$d/.next/server/app" -type d -exec chown "$LS19_APP_USER:$LS19_APP_USER" {} +
+  # .next/server/app holds the compiled route code *and* receives pages Next renders on demand (ISR). Its directories stay
+  # root-owned, group-writable for the app user, with the sticky bit: the app can create files and subdirectories and
+  # rewrite its own files, but cannot delete, rename or overwrite any root-owned file of the build (page.js bundles).
+  find "$d/.next/server/app" -type d -exec chgrp "$LS19_APP_USER" {} + -exec chmod 1775 {} +
 }
 
 REQUIRED_PATHS=(server.js package.json RELEASE.json .next/BUILD_ID .next/required-server-files.json .next/prerender-manifest.json

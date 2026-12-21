@@ -75,8 +75,8 @@ VM layout after bootstrap:
    *Repository permissions → Actions: Read-only*; nothing else). Steps: `docs/SECURITY.md`.
 4. Create (or reuse) the **data token** for the VM (fine-grained PAT, `yazicmert/LS19-data` only,
    *Contents: Read-only*).
-5. Actions → **Azure launch (lookstar19 build)** → the first push to `main` touching `site/` or `deploy/azure/` builds it;
-   or press **Run workflow** on `main`. Wait for a green run.
+5. Actions → **Azure launch (lookstar19 build)**. Pull requests already run it as validation (no artifact). The merge
+   push to `main` builds the deployable artifact, or press **Run workflow** on `main`. Wait for a green run on `main`.
 
 ### B. On the VM (SSH as azureuser)
 
