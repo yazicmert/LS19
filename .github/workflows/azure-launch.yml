@@ -1,0 +1,186 @@
+# lookstar19 (site/) production build for the Azure VM. Builds on a GitHub-hosted x86-64 runner, never on the VM.
+#
+#   checkout → npm ci → site tests → models/textures from the GitHub Release (sha256-verified, scripts/modeller.mjs)
+#   → next build (standalone) → package (deploy/azure/ci/package.sh) → boot the packaged release and smoke-test it
+#   → upload one artifact: lookstar19-site-<sha> = { .tar.zst, .tar.zst.sha256, RELEASE.json }
+#
+# Delivery is pull-based: the VM has no inbound ports for GitHub. Its lookstar19-deploy.timer asks the GitHub API every
+# 5 minutes for the newest successful run of THIS workflow on main (push or workflow_dispatch from this repository only),
+# downloads the artifact over HTTPS, verifies GitHub's artifact digest, the SHA-256 file and the commit SHA, and deploys
+# it with automatic rollback (deploy/azure/deploy.sh). No SSH keys or VM credentials are stored in GitHub.
+#
+# Vercel keeps building site/ as before: LS19_STANDALONE is set only here, and next.config.mjs is unchanged without it.
+name: Azure launch (lookstar19 build)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'varliklar.json'                  # model/texture manifest read by site/scripts/modeller.mjs
+      - 'web/models/lander.glb'           # copied into the site by modeller.mjs
+      - 'deploy/azure/**'
+      - '.github/workflows/azure-launch.yml'
+  # Pull requests run the same build, package and smoke test, so a change is validated before it reaches main, but they
+  # upload no artifact. (The VM would ignore one anyway: it deploys only push/workflow_dispatch runs on main.) Fork PRs
+  # run without secrets (the smoke test then skips satellite checks); `pull_request`, never `pull_request_target`.
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'varliklar.json'
+      - 'web/models/lander.glb'
+      - 'deploy/azure/**'
+      - '.github/workflows/azure-launch.yml'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Why this manual build (shown in the run summary)'
+        required: false
+        default: 'manual'
+
+permissions:
+  contents: read
+
+# One build per branch at a time; a newer push cancels an older in-flight build. The VM only ever deploys the newest
+# successful run (and never moves back to an older run number on its own), so cancelled or out-of-order runs cannot
+# be deployed over a newer release.
+concurrency:
+  group: azure-launch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, package, smoke-test
+    runs-on: ubuntu-24.04            # x86-64, same CPU architecture and glibc family as the VM (Ubuntu 24.04)
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      LS19_STANDALONE: '1'           # next.config.mjs: output 'standalone', compression left to nginx
+      LS19_CACHE_MEM_MB: '16'        # in-memory ISR/data cache LRU for the 1 GiB VM (the on-disk cache is unaffected)
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.23.4      # the repository's pinned Node 22 (see denetim.yml); the VM runs Node 22.x
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      # .next/cache keeps the sha256-verified models (scripts/modeller.mjs) and the Turbopack cache between builds,
+      # so the Release packages are not downloaded on every run.
+      - name: Build cache
+        uses: actions/cache@v4
+        with:
+          # fetch-cache is left out: caches made on main can be restored by fork pull requests of this public repository,
+          # and data fetched at build time must not travel that way (packaging drops .next/cache from the release too)
+          path: |
+            site/.next/cache
+            !site/.next/cache/fetch-cache
+          key: lookstar19-next-${{ runner.os }}-${{ hashFiles('site/package-lock.json', 'varliklar.json') }}-${{ github.sha }}
+          restore-keys: |
+            lookstar19-next-${{ runner.os }}-${{ hashFiles('site/package-lock.json', 'varliklar.json') }}-
+            lookstar19-next-${{ runner.os }}-
+
+      - name: Dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Site tests (data, i18n parity, launch-data error paths, security headers, Vercel settings)
+        working-directory: .
+        run: node web/test/test_site.js
+
+      - name: Build (models from the GitHub Release, sha256-verified; Next.js standalone)
+        env:
+          # optional: live satellite count at prerender time; without it the build uses the weekly count (same as before)
+          LS19_VERI_TOKEN: ${{ secrets.LS19_VERI_TOKEN }}
+          NEXT_PUBLIC_LS19_URL: ${{ vars.NEXT_PUBLIC_LS19_URL }}
+        run: npm run build
+
+      - name: Build output checks
+        run: |
+          set -euo pipefail
+          test -f .next/standalone/server.js
+          # section indexes are prerendered; detail pages are rendered on first visit (ISR), exactly as on Vercel
+          test -f .next/server/app/en.html && test -f .next/server/app/tr/asteroids.html && test -f .next/server/app/en/missions.html
+          test ! -e .next/server/app/tr/asteroids/bennu.html && test ! -e .next/server/app/en/missions/1958-eta.html
+          echo "$(find .next/server/app -name '*.html' | wc -l) prerendered pages; standalone $(du -sh .next/standalone | cut -f1)"
+
+      - name: Package release
+        working-directory: .
+        run: deploy/azure/ci/package.sh site "$GITHUB_SHA" "$RUNNER_TEMP/release"
+
+      # The repository is public, so anyone signed in to GitHub can download its Actions artifacts. The data token is only
+      # used at build time and must never end up in the release: fail before anything is uploaded if its value appears.
+      # (grep -c reads the whole stream, so an early exit cannot turn a match into a pass under pipefail.)
+      - name: Secret scan of the release
+        working-directory: .
+        env:
+          LS19_VERI_TOKEN: ${{ secrets.LS19_VERI_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${LS19_VERI_TOKEN:-}" ]; then echo "no data token in this run; nothing to scan for"; exit 0; fi
+          hits=$(zstd -dc "$RUNNER_TEMP/release/lookstar19-site-$GITHUB_SHA.tar.zst" | grep -caFf <(printf '%s\n' "$LS19_VERI_TOKEN") || true)
+          if [ "${hits:-0}" != 0 ]; then echo "::error::the release contains the LS19_VERI_TOKEN value; not publishing it"; exit 1; fi
+          echo "release does not contain the data token"
+
+      # Boot the packaged artifact exactly as the VM will (node server.js, 256 MB heap, read-only code tree) and run the
+      # smoke test: both languages, section indexes, APIs, GLB models, the meshopt WebAssembly decoder chunk, headers,
+      # and a sample of sitemap URLs. Third-party-backed pages (JPL /sb, LL2 launch details) are skipped to respect rate limits.
+      - name: Smoke-test packaged release
+        working-directory: .
+        env:
+          LS19_VERI_TOKEN: ${{ secrets.LS19_VERI_TOKEN }}
+        run: |
+          set -euo pipefail
+          R="$RUNNER_TEMP/smoke"; mkdir -p "$R"
+          (cd "$RUNNER_TEMP/release" && sha256sum -c lookstar19-site-$GITHUB_SHA.tar.zst.sha256)
+          zstd -dc "$RUNNER_TEMP/release/lookstar19-site-$GITHUB_SHA.tar.zst" | tar -xf - -C "$R"
+          mkdir -p "$R/.next/cache" "$R/.next/server/route-cache"
+          (cd "$R" && NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3000 node --max-old-space-size=256 server.js > "$RUNNER_TEMP/server.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/robots.txt && break; sleep 1; done
+          sat=$([ -n "${LS19_VERI_TOKEN:-}" ] || echo --no-sat)
+          node deploy/azure/tools/smoke.mjs --base http://127.0.0.1:3000 --sample 80 --concurrency 4 --no-live $sat | tee "$RUNNER_TEMP/smoke.txt"
+          pid=$(pgrep -f '^next-server' | head -1)   # Next.js renames its process to "next-server (vX)"
+          echo "server RSS after smoke test: $(( $(ps -o rss= -p "$pid") / 1024 )) MB" | tee -a "$RUNNER_TEMP/smoke.txt"
+          kill "$pid" || true
+
+      - name: Server log (on failure)
+        if: failure()
+        working-directory: .
+        run: tail -n 200 "$RUNNER_TEMP/server.log" || true
+
+      # Already zstd-compressed: no second compression pass. Seven days covers re-deploys and rollbacks beyond the
+      # releases kept on the VM, while keeping artifact storage small.
+      - name: Upload release artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lookstar19-site-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/release/lookstar19-site-${{ github.sha }}.tar.zst
+            ${{ runner.temp }}/release/lookstar19-site-${{ github.sha }}.tar.zst.sha256
+            ${{ runner.temp }}/release/RELEASE.json
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Summary
+        working-directory: .
+        env:
+          REASON: ${{ inputs.reason }}
+        run: |
+          {
+            echo "### lookstar19 release \`${GITHUB_SHA:0:12}\`"
+            echo
+            echo "| | |"; echo "|---|---|"
+            echo "| Event | ${GITHUB_EVENT_NAME}${REASON:+ ($REASON)} |"
+            echo "| Branch | ${GITHUB_REF_NAME} $([ "$GITHUB_EVENT_NAME" = pull_request ] && echo '(pull request: validation only, no artifact)' || { [ "$GITHUB_REF_NAME" = main ] && echo '(the VM deploys this within ~5 minutes)' || echo '(not main: the VM ignores it)'; }) |"
+            echo "| Archive | $(du -h "$RUNNER_TEMP/release/lookstar19-site-$GITHUB_SHA.tar.zst" | cut -f1) |"
+            echo "| SHA-256 | \`$(cut -d' ' -f1 "$RUNNER_TEMP/release/lookstar19-site-$GITHUB_SHA.tar.zst.sha256")\` |"
+            echo
+            echo '```'; cat "$RUNNER_TEMP/smoke.txt"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

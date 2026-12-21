@@ -1,0 +1,16 @@
+# Daily: trim the on-disk ISR cache above its size cap, remove stale temporary files.
+[Unit]
+Description=lookstar19 daily maintenance
+
+[Service]
+Type=oneshot
+ExecStart=/opt/lookstar19/bin/monitor.sh --maintain
+Nice=19
+IOSchedulingClass=idle
+StandardOutput=journal
+SyslogIdentifier=lookstar19-maintain
+ProtectSystem=strict
+ReadWritePaths=/opt/lookstar19
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

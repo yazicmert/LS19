@@ -1,0 +1,12 @@
+# Polls GitHub every 5 minutes (two small API requests; the artifact is only downloaded when a new build exists).
+[Unit]
+Description=lookstar19 deploy poll (every 5 minutes)
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+RandomizedDelaySec=30s
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
