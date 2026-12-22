@@ -287,6 +287,7 @@ export function applyCut(shots, cut) {
 
 // seçilen yazı tiplerini yükle (Google Fonts; yalnız seçilince, bir kez). Yüklenemezse CSS yığınındaki yerel yazı tipi kullanılır. Tarayıcı dışında bir şey yapmaz
 const loadedFonts = new Set();
+const gercekSaat = globalThis.setTimeout.bind(globalThis);                          // dışa aktarımın sanal saati (vclock.js) sayfanınkini değiştirir ve bekleme sırasında ilerlemez
 export function loadFonts(keys) {
   if (typeof document === 'undefined') return Promise.resolve();
   const fams = [...new Set(keys)].map((k) => FONTS[k]).filter((f) => f && f.g && !loadedFonts.has(f.g));
@@ -298,7 +299,7 @@ export function loadFonts(keys) {
   const fams2 = [...new Set(keys)].map((k) => FONTS[k]).filter((f) => f && f.g);
   if (!fams2.length || !document.fonts || !document.fonts.load) return Promise.resolve();
   const name = (f) => f.css.split(',')[0];
-  return Promise.race([Promise.all(fams2.map((f) => document.fonts.load(`600 32px ${name(f)}`, 'ĞŞİçö').catch(() => null))), new Promise((r) => setTimeout(r, 1500))]);
+  return Promise.race([Promise.all(fams2.map((f) => document.fonts.load(`600 32px ${name(f)}`, 'ĞŞİçö').catch(() => null))), new Promise((r) => gercekSaat(r, 1500))]);
 }
 
 // HTML kaçışı (bölüm kartları innerHTML ile kurulur)

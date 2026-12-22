@@ -214,7 +214,7 @@ export class Exporter {
   // dışarıdan durdurulursa (geri tuşu, başka alan) bu bir iptaldir: yarım video hazır diye verilmez.
   async run(o) {
     if (this.busy) throw new ExportError('busy');
-    this.busy = true; this.cancelled = false; this.ac = new AbortController();
+    this.busy = true; this.cancelled = false; this.ac = new AbortController(); this.h.world.kayitta = true;
     const J = { o, prog: o.onProgress || (() => {}), hata: null, venc: null, writable: null, disk: null, sink: null, clock: null, restore: null, overlay: null };
     try {
       await this.hazirla(J);
@@ -222,9 +222,15 @@ export class Exporter {
       await this.kareler(J);
       const audioFailed = await this.sesEkle(J);
       return { ...(await this.kapat(J)), frames: J.kf, seconds: J.kf / J.fps, codec: J.vcfg.name + (J.acfg && !audioFailed ? ' + ' + J.acfg.name : ''), overlay: !!J.overlay, audioFailed };
-    } finally { await this.topla(J); this.ac = null; this.busy = false; }
+    } finally { await this.topla(J); this.ac = null; this.busy = false; this.h.world.kayitta = false; }
   }
-  denetle(J) { if (this.cancelled) throw new ExportError('cancel'); if (J.hata) throw J.hata; }
+  denetle(J) { if (this.cancelled) throw new ExportError('cancel'); if (J.hata) throw J.hata; if (this.h.world.ctxLost) throw new ExportError('gpukayip'); }
+  // iptalle yarışan bekleme: askıda kalan bir yükleme İptal'i bekletmez
+  async iptalle(p) {
+    const s = this.ac.signal; let birak;
+    const iptal = new Promise((_, ret) => { birak = () => ret(new ExportError('cancel')); if (s.aborted) birak(); else s.addEventListener('abort', birak, { once: true }); });
+    try { return await Promise.race([p, iptal]); } finally { s.removeEventListener('abort', birak); }
+  }
   // kodlayıcı, yazı tipleri, dosya hedefi
   async hazirla(J) {
     const { o } = J, bitirse = async (p) => { const v = await p; this.denetle(J); return v; };
@@ -262,7 +268,7 @@ export class Exporter {
     H.send({ cmd: 'clock', manual: true });
     J.clock = new VirtualClock(window); J.clock.install();
     J.recorder = new AudioRecorder({ mood: cut.mood, sfx: cut.sfx });
-    const ok = await H.cinema.start({ cut, quality: R.level, export: { recorder: J.recorder } });
+    const ok = await this.iptalle(H.cinema.start({ cut, quality: R.level, export: { recorder: J.recorder } }));
     this.denetle(J);
     if (!ok) throw new ExportError('start');
     H.resize();

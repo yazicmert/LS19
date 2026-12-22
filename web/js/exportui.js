@@ -19,6 +19,7 @@ const ERR = {
   worker: 'Fizik hesabı yanıt vermedi. Sayfayı yenileyip yeniden dene.',
   size: 'Çizim boyu ayarlanamadı. Pencereyi büyütüp yeniden dene.',
   busy: 'Zaten bir dışa aktarım sürüyor.',
+  gpukayip: 'Ekran kartı kayıt sırasında sıfırlandı, video tamamlanamadı. Sayfayı yenileyip daha düşük bir çözünürlükle dene.',
 };
 
 export class ExportPanel {
@@ -101,7 +102,13 @@ export class ExportPanel {
   }
 
   // ---------------------------------------------------------------- dışa aktarım
+  // dosya seçici açıkken de sürüyor sayılır: ikinci tıklama ikinci bir kayıt başlatmaz
   async start() {
+    if (this.running || this.seciliyor) return;
+    this.seciliyor = true; this.goBtn.disabled = true;
+    try { await this.kaydet(); } finally { this.seciliyor = false; if (!this.running && this.goBtn) this.goBtn.disabled = false; }
+  }
+  async kaydet() {
     const O = this.opt, EX = this.o.EX, name = EX.fileName(this.cut, this.res(), O.fps);
     let handle = null;
     if (typeof window.showSaveFilePicker === 'function') {

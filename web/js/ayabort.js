@@ -2,6 +2,7 @@
 // Görevin o anki durumunun kopyası ayrı iş parçacığına (abortwork.js → abort.js, tam kuvvet modeli) gider; canlı uçuş etkilenmez. Metin: aytext.js › abortSummary.
 import { $, mk } from './uiutil.js';
 import { workerOpts } from './i18n.js';
+import { isciHatasi } from './dfisci.js';
 import { abortSummary } from './aytext.js';
 import { dvLeftMps } from './abort.js';
 
@@ -26,7 +27,7 @@ export class AyAbort {
       if (d.type === 'error') { $('#abMsg').textContent = 'Hata: ' + d.error; return; }
       this.res = d; this.render();
     };
-    w.onerror = (e) => { $('#abRun').disabled = false; $('#abMsg').textContent = 'Hesap iş parçacığı hatası: ' + (e.message || ''); };
+    w.onerror = (e) => { $('#abRun').disabled = false; $('#abMsg').textContent = isciHatasi(e); };
     w.postMessage({ id, tStart: g.tStart, t: s.t, r: s.r, v: s.v });
   }
   render() {

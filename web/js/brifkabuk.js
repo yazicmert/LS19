@@ -121,8 +121,15 @@ export class BriefShell {
     this.card.querySelector('[data-act="next"]').onclick = () => this.go(this.step + 1);
     this.bindNav();
   }
-  // adımın içeriği; yeni: adıma şimdi girildi (geçici hatalar yeniden denenir), değilse aynı adımın yenilenmesi
+  // adımın içeriği; yeni: adıma şimdi girildi (geçici hatalar yeniden denenir), değilse aynı adımın yenilenmesi. Adımın çizimi arka plan hesabını başlatabilir,
+  // hesap da daha çizim bitmeden yenileme isteyebilir: o istek araya girmez (gövde iki kez dolmasın), çizim bitince bir kez yapılır
   govde(yeni) {
+    if (this.ciziliyor) { this.yenile = { yeni: !!yeni || !!(this.yenile && this.yenile.yeni) }; return; }
+    this.ciziliyor = true; this.yenile = null;
+    let ek;
+    try { this.govdeCiz(yeni); if (this.yenile) { ek = this.yenile; this.yenile = null; this.govdeCiz(ek.yeni); } } finally { this.ciziliyor = false; this.yenile = null; }
+  }
+  govdeCiz(yeni) {
     const k = this.stepKey(), body = this.card.querySelector('.brief-body'), nav = this.card.querySelector('.brief-nav');
     const next = nav.querySelector('[data-act="next"]'), back = nav.querySelector('[data-act="back"]');
     const ciz = () => {

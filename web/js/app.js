@@ -49,6 +49,7 @@ import { srcOf } from './satcatalog.js';
 import { ImpactUI } from './impactui.js';
 import { Cinema } from './cinema.js';
 import { Katmanlar } from './katman.js';
+import { Gosterim } from './gosterim.js';
 import { ProducerDesk } from './producerui.js';
 import { loadCut, decodeCut } from './producer.js';
 import { paylasimCoz, uydumPaylasilanAyarla } from './usersat.js';
@@ -162,14 +163,8 @@ let sharedCut = null;
 const kayitta = () => !!(exportPanel && exportPanel.running);
 // yanaşık masa için geniş masaüstü ekranı (dar ekranda ve dokunmatikte masa fragmanı durdurup ortada açılır)
 const dockable = () => matchMedia('(min-width: 1100px) and (hover: hover)').matches;
-// gösterimi başlat (fragman ya da bölüm önizlemesi): açık olan kapanır, geçmiş kaydı tıklama anında eklenir, başlamazsa geri alınır
-async function gosterim(basla) {
-  if (cinema.on) cinema.stop();
-  pushLayer('cine');
-  const ok = await basla();
-  if (!ok) { if (cinema.on) cinema.stop(); else dropLayer('cine'); }
-  return ok;
-}
+const gosterici = new Gosterim({ cinema, ac: () => pushLayer('cine'), kapat: () => dropLayer('cine') });
+const gosterim = (basla) => gosterici.baslat(basla);
 const playCut = (cut) => { if (kayitta()) return; sharedCut = null; gosterim(() => cinema.start({ cut })); };
 const previewCut = (cut, k, fromDesk) => gosterim(() => cinema.preview(null, 0.45, null, { cut, fromDesk, grp: k }));
 const desk = new ProducerDesk({ cinema, onPlay: (cut) => { if (desk.docked) { desk.setDock(false); desk.hide(); } playCut(cut); },
@@ -177,7 +172,7 @@ const desk = new ProducerDesk({ cinema, onPlay: (cut) => { if (desk.docked) { de
   onDock: () => requestAnimationFrame(() => { resize(); if (cinema.on && cinema.shots) cinema.ui.ticks(cinema.tickMarks()); }),     // sahne daralır; çizelge etiketleri yeni genişliğe göre
   onPopOut: () => openPopOut(),
   onExport: (cut) => openExport(cut),
-  onPreview: (cut, k) => { previewCut(cut, k, true).then((ok) => { if (!ok && !desk.isOpen) desk.reopen(); }); } });
+  onPreview: (cut, k) => { previewCut(cut, k, true).then((ok) => { if (ok === false && !desk.isOpen) desk.reopen(); }); } });
 // o.back: bölüm önizlemesinden dönüş (masa olduğu gibi); yoksa masa kayıtlı (ya da paylaşılan) kurguyla açılır.
 // Fragman oynarken geniş ekranda masa sağa yanaşır, fragman sürer ve değişiklikler canlı yansır; dar ekranda fragman durur.
 function openDesk(o = {}) {
@@ -200,10 +195,16 @@ let stepWaiter = null, exporter = null, exportPanel = null;
 const exportHost = { world, cinema, appEl: $('#app'), resize: () => resize(), send: (m) => send(m), step: (dt, n) => new Promise((resolve) => { stepWaiter = { n, resolve }; send({ cmd: 'step', dt, n }); }) };
 async function openExport(cut) {
   if (kayitta()) return;                                                            // süren kaydın paneli zaten açık: ilerleme ve İptal yerinde kalır
+  let EX, UI;                                                                       // önce modüller: inmezse masa ve oynayan fragman yerinde kalır, neden söylenir
+  try { [EX, UI] = await Promise.all([import('./exporter.js'), import('./exportui.js')]); }
+  catch (e) {
+    console.error('Dışa aktarma modülü yüklenemedi', e); const m = 'Video dışa aktarımı yüklenemedi: bağlantını denetleyip yeniden dene.';
+    if (desk.isOpen) desk.say(m); else ui.designMsg && ui.designMsg(m);
+    return;
+  }
+  if (kayitta()) return;
   if (desk.isOpen) { if (desk.docked) desk.setDock(false); desk.close(); }
   if (cinema.on) cinema.stop();
-  const [EX, UI] = await Promise.all([import('./exporter.js'), import('./exportui.js')]);
-  if (kayitta()) return;
   exporter = exporter || new EX.Exporter(exportHost);
   exportPanel = exportPanel || new UI.ExportPanel({ exporter, EX, planned: () => (ui.plan || []).length > 0, estimate: (c) => cinema.estimate(c), onRun: (on) => link.setState({ kayit: on }) });
   exportPanel.open(cut || sharedCut || loadCut());
@@ -447,10 +448,12 @@ const katmanlar = new Katmanlar(history);
 function pushLayer(layer) { katmanlar.ac(layer); }
 function dropLayer(layer) { katmanlar.kapat(layer); }
 window.addEventListener('popstate', () => {
-  const layer = katmanlar.geriGeldi();
+  const kendi = katmanlar.geriAlinan, layer = katmanlar.geriGeldi();
   if (!urlApplied) return;
-  if (cinema.on && layer !== 'cine') cinema.stop();                                  // dışa aktarımda da: kayıt iptal olur (exporter.js)
-  else if (ascent.active && layer !== 'asc') ascent.stop();
+  // kendi geri almamız (katman çoktan kapandı) bu arada başlayan gösterimi kapatmaz; kullanıcının geri hareketi dışa aktarımı da iptal eder (exporter.js)
+  if (kendi) { /* kapatılacak bir şey yok */ }
+  else if (cinema.on && layer !== 'cine') cinema.stop();
+  else if ((ascent.active || ascent.starting) && layer !== 'asc') ascent.stop();
   const q = new URLSearchParams(location.search);
   const r = resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab: null, tabOwner: () => null }) || { view: 'lab', exp: LAB_HOME };
   setWorkspace(r.view, false, r.view === 'lab' ? (r.exp || LAB_HOME) : null);
@@ -539,7 +542,7 @@ async function startDesign(dateStr) {
   if (designAuto) designAuto = false; else setVehReady();
   const id = ++designSeq;
   compare.cancel(); scanner.cancel();                               // yeni tasarım: süren profil karşılaştırması ve pencere taraması durur (iş parçacığı kapatılır; önbellekten anında biten tasarımı da kaçırmasın)
-  S.START_MS = ms; pendingDate = dateStr; S.designing = true; S.latest = null;
+  S.START_MS = ms; pendingDate = dateStr; S.designing = true; S.latest = null; tasarimHatasi = false;
   $('#dateInput').value = dateStr; ui.beginDesign(dateStr);
   if (nomWorker) { nomWorker.terminate(); nomWorker = null; }
   send({ cmd: 'pause', on: true });
@@ -577,7 +580,9 @@ async function startDesign(dateStr) {
   if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design) };
   fizik.gorev({ ...msg, landing: landingMode });
 }
+let tasarimHatasi = false;                                          // son tasarım başarısız, görev kurulu değil: çıkış yolu (geri dön düğmesi) görünür kalmalı
 function designFailed(m) {
+  tasarimHatasi = true;
   if (/gönderemez/.test(m) && ui.rocket !== rocketOk) {                     // roketin yakıtı yetmedi: önceki rokete dön (Geri dön düğmesi onunla tasarlar)
     ui.setRocket(rocketOk, m + '.');
     try { localStorage.setItem('ls19.rocket', ui.rocket); } catch (e) { /* özel pencere */ }
@@ -585,7 +590,7 @@ function designFailed(m) {
   $('#loadMsg').textContent = 'Tasarım başarısız: ' + m; $('#loadBack').hidden = false;
   $('#loadBack').textContent = goodDate && goodDate !== pendingDate ? goodDate + ' tarihine dön' : 'Varsayılan tarihe dön';
   ui.designMsg('Bu tarih için tasarım başarısız: ' + m);
-  if (brief && brief.waiting) { $('#loading').style.display = 'none'; brief.onFail(m); }          // brifing: hata brifingde gösterilir, seçimler değiştirilebilir
+  if (brief && brief.waiting) { $('#loading').style.display = 'none'; brief.onFail(m); }          // brifing: hata brifingde gösterilir, seçimler değiştirilebilir; brifing görev kurulmadan kapanırsa örtü geri gelir (brief.onClose)
 }
 let pendingDate = null, goodDate = null, urlApplied = false;
 ui.onDesign = startDesign;
@@ -653,7 +658,9 @@ $('#btnAscent').addEventListener('click', async () => {
   try {
     if (!insState) { send({ cmd: 'seek', t: ui.t0 }); await new Promise((r) => setTimeout(r, 400)); }
     if (S.running) setPlay(false);
-    if (!(await ascent.start())) { dropLayer('asc'); ui.designMsg && ui.designMsg('Kalkış canlandırması başlatılamadı (görev henüz hazır değil).'); }
+    const ok = await ascent.start();                                                // null: yüklenirken vazgeçildi (geri tuşu ya da fragman)
+    if (!ok) dropLayer('asc');
+    if (ok === false) { ui.designMsg && ui.designMsg('Kalkış canlandırması başlatılamadı (görev henüz hazır değil).'); }
   } catch (e) { console.error(e); dropLayer('asc'); ui.designMsg && ui.designMsg('Kalkış canlandırması başlatılamadı (görev henüz hazır değil).'); }
   finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
 });
@@ -743,7 +750,8 @@ brief = new Briefing({ world, ui, root: $('#app'), latest: () => S.latest, defs:
     if (how === 'pad') { ascentThenPlay = true; $('#btnAscent').click(); }
     else if (how === 'orbit') setPlay(true);
     else if (how === 'cine') playCine();
-  } });
+  },
+  onClose: () => { if (tasarimHatasi) $('#loading').style.display = 'grid'; } });
 briefs.ay = brief;
 $('#btnBrief').addEventListener('click', () => { if (!S.designing) { brief.open('new'); brief.go(0); } });
 document.querySelectorAll('[data-vehicle]').forEach((b) => b.addEventListener('click', () => setVehicle(b.dataset.vehicle)));
@@ -947,7 +955,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'g') { $('#chkAuto').checked = !$('#chkAuto').checked; send({ cmd: 'auto', on: $('#chkAuto').checked }); refreshTreeMenus(); }
   else if (k === 'p') send({ cmd: 'perturb', dv: 2.0 });
   else if (k === 'k') { setWorkspace('lab', true, 'ay'); ui.setTab('kontrol'); $('#labPanel').classList.add('open'); }
-  else if (k === 'c') { pushLayer('cine'); playCine(); }
+  else if (k === 'c') { if (!kayitta()) gosterim(() => playCine()); }
   else if (k === 'y') openDesk({ key: true });
   else if (/^[1-8]$/.test(k)) setCam(['AUTO', 'VEHICLE', 'EARTH', 'MOON', 'SYSTEM', 'SITE', 'EMB', 'SOLAR'][+k - 1]);
   else if (!autoPilot) {

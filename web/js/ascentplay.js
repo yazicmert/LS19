@@ -33,7 +33,7 @@ export function ascentSpec(rk, pad) {
 export class AscentPlayer {
   constructor({ world, E, send, getDesign, getIns, getState, onEnd }) {
     this.world = world; this.E = E; this.send = send; this.getDesign = getDesign; this.getIns = getIns; this.getState = getState; this.onEnd = onEnd;
-    this.active = false; this.warp = 10; this.camUser = 'auto'; this.bar = $('#ascBar'); this.txt = $('#ascTxt'); this.credit = $('#ascCredit'); this.tele = $('#ascTele');
+    this.active = false; this.starting = null; this.warp = 10; this.camUser = 'auto'; this.bar = $('#ascBar'); this.txt = $('#ascTxt'); this.credit = $('#ascCredit'); this.tele = $('#ascTele');
     this.bar.addEventListener('click', (e) => {
       const c = e.target.closest('[data-ascam]'); if (c) {
         this.camUser = c.dataset.ascam; this.syncBar();
@@ -119,6 +119,7 @@ export class AscentPlayer {
     const rk = rocketOf(D.STAGES && D.STAGES[0] ? D.STAGES[0].rocket : null);
     return this.world.preloadAscent ? this.world.preloadAscent(ascentSpec(rk, { lat: L.lat ?? LEGACY_SITE.lat, lon: L.lon ?? LEGACY_SITE.lon, name: L.site })) : null;
   }
+  // → true başladı, false başlatılamaz, null yüklenirken stop() ile vazgeçildi
   async start(opts = {}) {
     const D = this.getDesign(), ins = this.getIns(), base = this.getState();
     if (this.active || this.starting || !D || !ins || !base) return false;          // starting: model yüklenirken ikinci başlatma (çift tıklama) yok sayılır
@@ -141,8 +142,10 @@ export class AscentPlayer {
     this.warp = 1; this.userWarp = this.quiet; this.camUser = 'auto';
     // kalkıştaki alev: birinci kademenin yakıtı (Saturn V S-IC, Falcon: gazyağı; SLS, Vulcan: katı iticiler baskın)
     // rampa: SLS'te NASA Mobile Launcher, diğerlerinde beton platform; çevresi Sentinel-2 görüntüsü
-    this.starting = true;
-    try { await this.world.setAscent(ascentSpec(rk, { ...site, name: L.site })); } finally { this.starting = false; }
+    const yuk = this.starting = { iptal: false, bitti: null, son: null }; yuk.son = new Promise((r) => { yuk.bitti = r; });
+    try { await this.world.setAscent(ascentSpec(rk, { ...site, name: L.site })); if (yuk.iptal) await this.world.setAscent(null); }
+    finally { this.starting = null; if (yuk.iptal) Object.assign(this.world.cam, this.camPrev); yuk.bitti(); }
+    if (yuk.iptal) return null;
     this.debris = []; this.debId = 0; this.done = new Set(); this.prevCut = 0; this.hiddenNow = [];
     this.active = true; this.lastEv = null; this.qShown = false; this.buildTele();      // model yüklendikten sonra oynamaya başla
     if (!this.quiet) {
@@ -256,7 +259,10 @@ export class AscentPlayer {
     }
     return { mach, down, gAx, vIn: Math.hypot(...s.v) };
   }
+  // oynarken durdurur; model yüklenirken başlatmayı geçersiz kılar. Dönünce yeni kalkış başlatılabilir
   async stop() {
+    const yuk = this.starting;
+    if (yuk) { yuk.iptal = true; await yuk.son; return; }
     if (!this.active) return;
     this.active = false; this.bar.hidden = true; if (this.tele) this.tele.hidden = true; this.teleEl = null;
     for (const ev of ['pointermove', 'pointerdown', 'keydown']) window.removeEventListener(ev, this.onPoke);
