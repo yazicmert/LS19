@@ -74,6 +74,31 @@ const kova = (p) => { const b0 = Math.floor(Date.now() / p); return (v) => v ===
 const kGp = kova(7.2e6), kLa = kova(1.8e6), sv = await call('surum');
 check(sv.j.mod === 'bulut' && kGp(sv.j.kaynaklar.gp.surum), 'surum kovaları');
 check(sv.j.kaynaklar.launch && sv.j.kaynaklar.launch.aralik_s === 1800 && kLa(sv.j.kaynaklar.launch.surum), 'surum: fırlatma kataloğu 30 dk kovası');
+// Horizons: geçici arıza hata olarak döner (önbelleğe girmez), kapsam dışı kalıcı yanıttır; bulut (_ortak.js) ve sunucu.py aynı davranır
+{ const { horizonsQuery } = await import('../../api/_ortak.js');
+  const kapsam = { result: 'No ephemeris for target "X" after A.D. 2026-OCT-05 05:01:09.0000 TDB' }, veri = { result: 'Target body name: X   {s}\n$$SOE\n2461000.5, A.D., 1,2,3,4,5,6,\n$$EOE' };
+  const dene = async (yanit, bas = '2026-10-10', son = '2026-10-12') => { let n = 0; try { const r = await horizonsQuery('-85', bas, son, '10m', async () => yanit[Math.min(n++, yanit.length - 1)]); return [r.satirlar ? 'veri' : r.hata, n]; } catch (e) { return ['istisna', n]; } };
+  const js = [await dene([{ error: 'temporarily unavailable' }]), await dene([{ result: 'Horizons busy, try again' }]), await dene([{}]), await dene([kapsam]), await dene([kapsam, veri], '2026-10-01'), await dene([veri]), await dene([kapsam, veri], '2026-10-05', '2026-10-06')];
+  check(JSON.stringify(js) === JSON.stringify([['istisna', 1], ['istisna', 1], ['istisna', 1], ['kapsam dışı', 1], ['veri', 2], ['veri', 1], ['veri', 2]]), `Horizons: geçici arıza istisna, kapsam dışı kalıcı, daraltılan aralık yeniden sorulur (${JSON.stringify(js)})`);
+  const py = JSON.parse(execFileSync('python3', ['-c', `import json,sys,os,tempfile,time; sys.path.insert(0,'.'); import sunucu as S
+S.CACHE = tempfile.mkdtemp(); V = json.dumps(${JSON.stringify(veri)}).encode(); K = json.dumps(${JSON.stringify(kapsam)}).encode(); out = []
+def dene(yanit, bas='2026-10-10', son='2026-10-12', kez=1):
+    n = [0]
+    def gr(u, t=0):
+        n[0] += 1
+        return yanit[min(n[0], len(yanit)) - 1]
+    S.get_retry = gr
+    for i in range(kez):
+        try:
+            r = json.loads(S.horizons('-85', bas, son, '10m')); s = 'veri' if 'satirlar' in r else r['hata']
+        except Exception:
+            s = 'istisna'
+    return [s, n[0]]
+out.append(dene([b'{"error":"x"}'])); out.append(dene([b'{"result":"busy"}'])); out.append(dene([b'{}'])); out.append(dene([K])); out.append(dene([K, V], '2026-10-01')); out.append(dene([V], '2026-11-01', '2026-11-02', 3))
+for f in os.listdir(S.CACHE): os.utime(os.path.join(S.CACHE, f), (time.time() - 86400,) * 2)
+out.append(dene([b'{}'], '2026-11-01', '2026-11-02'))
+print(json.dumps(out))`], { cwd: new URL('..', import.meta.url).pathname }).toString());
+  check(JSON.stringify(py) === JSON.stringify([['istisna', 1], ['istisna', 1], ['istisna', 1], ['kapsam dışı', 1], ['veri', 2], ['veri', 1], ['veri', 1]]), `sunucu.py Horizons: aynı ayrım; arıza önbelleğe yazılmaz, veri yazılır, arızada eski kopya verilir (${JSON.stringify(py)})`); }
 // Horizons vekili yalnız Ay uyduları katmanının araçlarını sorar (satlayer.js MOON_SATS = api HZ_TARGETS = sunucu.py HZ_TARGETS)
 { const { HZ_TARGETS } = await import('../../api/horizons.js');
   const src = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8'), ms = src.slice(src.indexOf('const MOON_SATS'), src.indexOf('];', src.indexOf('const MOON_SATS')));
@@ -126,14 +151,14 @@ for (const [kod, a, b] of [['ll2', 'll2_upcoming.json', 'll2_previous.json'], ['
 // sunucu.py: tam eşleşme (sondaki satır sonu reddedilir), anahtar başına kilit, istek başına önbellek dosyalarının budanması
 { const r = execFileSync('python3', ['-c', `import json,sys,os,time,tempfile; sys.path.insert(0,'.'); import sunucu as S
 d = tempfile.mkdtemp(); S.CACHE = d; old = time.time() - S.CACHE_KEEP_S - 60
-for f, t in [('sbdb_a.json', old), ('hz_b.json', old), ('sbdb_c.json', None), ('gp_active.json', old)]:
+for f, t in [('sbdb_a.json', old), ('hz_b.json', old), ('sbdb_c.json', None), ('gp_active.json', old), ('sbdb2_d.json', old), ('gp_cat_900.json', old)]:
     open(os.path.join(d, f), 'w').write('{}')
     if t: os.utime(os.path.join(d, f), (t, t))
 n = S.prune_cache()
 print(json.dumps({'n': n, 'kalan': sorted(os.listdir(d)), 'nl': S.DES_OK.fullmatch('99942\\n') is None, 'ok': S.DES_OK.fullmatch('2024 XA1') is not None,
   'kilit': S.key_lock('x') is S.key_lock('x') and S.key_lock('x') is not S.key_lock('y'), 'hz': sorted(S.HZ_TARGETS)}))`], { cwd: new URL('..', import.meta.url).pathname }).toString();
   const o = JSON.parse(r);
-  check(o.n === 2 && o.kalan.join() === 'gp_active.json,sbdb_c.json' && o.nl && o.ok && o.kilit, `sunucu.py: eski tek cisim/Horizons önbelleği budanır (${o.n} dosya), kaynak önbelleği kalır; tam eşleşme; anahtar başına kilit`); }
+  check(o.n === 4 && o.kalan.join() === 'gp_active.json,sbdb_c.json' && o.nl && o.ok && o.kilit, `sunucu.py: eski tek cisim/Horizons önbelleği budanır (${o.n} dosya), kaynak önbelleği kalır; tam eşleşme; anahtar başına kilit`); }
 const pyCol = execFileSync('python3', ['-c', `import json,sys; sys.path.insert(0,'.'); import sunucu as S; print(json.dumps(S.omm_columns(json.load(open('${dir}gp_active.json'))), separators=(',',':'), ensure_ascii=False))`],
   { cwd: new URL('..', import.meta.url).pathname, maxBuffer: 1e9 }).toString();
 const { ommColumns } = await import('../../api/_lib.js');

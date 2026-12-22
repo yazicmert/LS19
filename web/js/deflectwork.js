@@ -11,7 +11,11 @@ import { EphStore } from './ephstore.js';
 // JPL çekirdeği parçalı depodan (ephstore.js): yalnız tarama aralığının yılları iner (60 yıllık tarama ≈ 7 MB; eskiden her zaman 32,7 MB'lık dosyanın tamamı).
 // Katsayılar tam dosyayla bit düzeyinde aynıdır (test/test_ephstore.js); aralık dışı bir kayda erişim sessizce yanlış değil, hata verir.
 let eng = null, store = null, T = null, busy = 0;
-const ready = EphStore.open(new URL('../data/eph/v1/', import.meta.url).href).then((s) => { store = s; eng = new D.DeflectEngine(s.spk); });
+// inmezse hata arayüze gider ve sonraki istekte yeniden denenir (reddedilen söz saklanmaz)
+let readyP = null;
+const ready = () => readyP || (readyP = EphStore.open(new URL('../data/eph/v1/', import.meta.url).href).then((s) => { store = s; eng = new D.DeflectEngine(s.spk); })
+  .catch((e) => { readyP = null; const m = String(e.message || e); throw new Error(/^Efemeris/.test(m) ? m : 'Efemeris parçası indirilemedi: ' + m); }));
+ready().catch(() => {});                              // önceden insin
 // [a, b] (ET) aralığının kayıtları: tümleyicinin adım taşması ve yakın geçiş aramasının +40 günü için pay
 const need = (a, b) => store.ensure(a - 2 * D.DAY, b + 60 * D.DAY);
 const post = (m) => postMessage(m);
@@ -53,9 +57,9 @@ function geoPath(et0, y0, etA, etB, n, thrust, cuts) {
 
 globalThis.onmessage = async (ev) => {
   const d = ev.data;
-  await ready;
-  const id = d.id, my = ++busy, stopped = () => my !== busy;
+  const id = d.id; let my = 0; const stopped = () => my !== busy;
   try {
+    await ready(); my = ++busy;                       // sayaç efemeris inince artar: yükleme sırasında gelen istekler de sırayla yanıtlanır
     if (d.cmd === 'target') {
       const el = d.el, etEp = D.etFromJd(el.epoch);
       if (!(d.etStart > D.ET_MIN && d.etStart < D.ET_MAX)) throw new Error('başlangıç tarihi 1850–2149 dışında');

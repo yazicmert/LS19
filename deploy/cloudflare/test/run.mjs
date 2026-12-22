@@ -207,6 +207,9 @@ try {
   check('/api/sbdb: JPL yanıtı olduğu gibi (object, orbit)', sb.r.status === 200 && sb.json().object && sb.json().orbit);
   const hz = await get('/api/horizons?cmd=-85&start=2026-10-10&stop=2026-10-11&step=10m');
   check('/api/horizons: { cmd, ad, satirlar } (JD + 6 bileşen)', hz.r.status === 200 && hz.json().cmd === '-85' && hz.json().satirlar.length === 6 && hz.json().satirlar[0].length === 7);
+  await kontrol('horizons=hata'); const hzA = await get('/api/horizons?cmd=-85&start=2026-10-12&stop=2026-10-13&step=10m');
+  await kontrol('horizons=ok'); const hzB = await get('/api/horizons?cmd=-85&start=2026-10-12&stop=2026-10-13&step=10m');
+  check('/api/horizons: geçici JPL arızası 5xx döner ve önbelleğe girmez (sonraki istek veriyi alır)', hzA.r.status >= 500 && hzB.r.status === 200 && hzB.json().satirlar.length === 6, `${hzA.r.status} → ${hzB.r.status}`);
   const kayitlar = (await kontrol('')).kayit;
   check('Launch Library 2: Workers LL2\'yi hiç sormaz (hazır katalog; anahtarsız IP sınırı korunur)', !kayitlar.some((k) => k.host === 'll.thespacedevs.com'));
 

@@ -97,6 +97,7 @@ const FS_TROCK = `#include <common>
     #include <colorspace_fragment>
   }`;
 
+const RETRY_MS = 60e3;                                                         // inmeyen ayrıntı ya da şekil en erken bu süre sonra yeniden istenir
 export class AsteroidLayer {
   constructor(scene, labelsEl) {
     this.scene = scene; this.labelsEl = labelsEl;
@@ -148,19 +149,19 @@ export class AsteroidLayer {
       this.sets[set] = d; this.src[set] = { kaynak: d.kaynak || 'JPL SBDB', t: d.t };
       if (set === 'neo' && !this.epokP) this.epokP = fetch('data/neo_epok.json').then((x) => (x.ok ? x.json() : null)).catch(() => null)
         .then((j) => { if (j && j.o) { this.epok = j; if (this.C || this.combineT) this.combineSoon(); } });
-      this.combineSoon();
+      this.combineSoon(); return true;
     } catch (err) {
-      this.info = { status: 'Asteroit verisi alınamadı: ' + err.message }; this.changed();
+      this.info = { status: 'Asteroit verisi alınamadı: ' + err.message }; this.changed(); return false;             // updater.js sonraki denetimde yeniden dener
     }
   }
   async loadSentry(v) {
     try {
       const r = await fetch('api/sentry' + (v != null ? '?v=' + v : '')), d = await r.json();
-      if (!r.ok || !d.data) return;
+      if (!r.ok || !d.data) return false;
       this.sentry = new Map(d.data.map((s) => [s.des, s])); this.sentryT = d.t;
       if (this.n) this.regroup();
-      this.changed();
-    } catch (err) { /* risk listesi isteğe bağlı */ }
+      this.changed(); return true;
+    } catch (err) { return false; /* risk listesi isteğe bağlı */ }
   }
   // NEO, ana kuşak ve epok dosyası ~1–2 sn içinde ayrı ayrı gelir; her biri baştan yeniden kurulumdu (telefon taklidinde üç kez ~200 ms).
   // Son gelişten 800 ms sonra tek kurulum (ilk gelişten en çok 3 sn sonra mutlaka).
@@ -177,6 +178,7 @@ export class AsteroidLayer {
     applyEpok(C, this.epok, keys);
     const selDes = this.C && this.sel >= 0 ? this.C.des[this.sel] : null;                // yeniden kurulumda seçim korunur (dizinler değişebilir)
     this.C = C; this.n = C.a.length; this.sel = -1; this.etProp = null; this.selOrbit = null;
+    this.reqId++; this.pending = false;                                                   // yoldaki konum yanıtı eski listenin boyundadır: sayılmasın, yenisi hemen istensin
     this.index = new Map(); for (let i = 0; i < this.n; i++) this.index.set(C.des[i], i);
     if (selDes != null && this.index.has(selDes)) this.sel = this.index.get(selDes);
     this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
@@ -254,11 +256,12 @@ export class AsteroidLayer {
   }
   async fetchDetail(i) {
     const des = this.C.des[i];
-    if (this.detail.has(des)) return this.detail.get(des);
+    const eski = this.detail.get(des);
+    if (eski && !(eski.hata && Date.now() - eski.hataT > RETRY_MS)) return eski;           // hata kalıcı sayılmaz: bir dakika sonra yeniden seçilince sorulur
     const p = fetch('api/sbdb?des=' + encodeURIComponent(des)).then((r) => r.json()).then((d) => (d && d.object ? d : { hata: d.hata || 'yanıt yok' }))
       .catch((e) => ({ hata: e.message }));
     this.detail.set(des, p);
-    const d = await p; this.detail.set(des, d); this.changed(); return d;
+    const d = await p; if (d.hata) d.hataT = Date.now(); this.detail.set(des, d); this.changed(); return d;
   }
   // tıklanan asteroidin kartı
   // asteroidin gerçek şekil modeli (yoksa null): önce NASA PDS (uzay aracı / radar), sonra DAMIT (ışık eğrisi); geometri ilk istekte indirilir
@@ -273,13 +276,13 @@ export class AsteroidLayer {
   }
   shapeGeometry(sh) {
     let e = this.shapeGeo.get(sh.key);
-    if (!e) {
+    if (!e || (e.hataT && Date.now() - e.hataT > RETRY_MS)) {
       e = { geo: null }; this.shapeGeo.set(sh.key, e);
       if (sh.damit) this.loadShard(sh.shard).then((buf) => {
         const q = this.damit.q, nv = sh.nv, nf = sh.nf, v16 = new Int16Array(buf.slice(sh.off, sh.off + nv * 6)), f16 = new Uint16Array(buf.slice(sh.off + nv * 6, sh.off + nv * 6 + nf * 6));
         const pos = new Float32Array(nv * 3); for (let k = 0; k < pos.length; k++) pos[k] = v16[k] / q;
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(f16, 1)); g.computeVertexNormals(); e.geo = g;
-      }).catch(() => {});
+      }).catch(() => { e.hataT = Date.now(); });
       else new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`models/ast/${sh.key}.glb`).then((g) => {
         if (!sh.tex) { g.scene.traverse((o) => { if (o.isMesh && !e.geo) e.geo = o.geometry; }); return; }
         // dokulu model: her malzeme için renk + normal haritalı gölgelendirici (Güneş yönü ortak uniform)
@@ -291,7 +294,7 @@ export class AsteroidLayer {
           o.frustumCulled = false; m.dispose();
         });
         g.scene.visible = false; this.scene.add(g.scene); e.obj = g.scene; e.geo = this.rockDefault;
-      }).catch(() => {});
+      }).catch(() => { e.hataT = Date.now(); });
     }
     return e.geo;
   }
@@ -304,6 +307,7 @@ export class AsteroidLayer {
         if (u[0] !== 0x1f || u[1] !== 0x8b) return buf;                    // sunucu/CDN zaten açmış
         return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       });
+      p.catch(() => this.damitShards.delete(n));                           // inmeyen parça yeniden istenebilsin
       this.damitShards.set(n, p);
     }
     return p;

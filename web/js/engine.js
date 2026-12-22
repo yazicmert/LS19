@@ -558,7 +558,8 @@ export function tFromUtcMs(ms) {
 }
 export function utcMsFromT(t) { const jdT = jdTdb(t), jdU = jdT - PROV.ttMinusUtc(jdT) / DAY; return (jdU - 2440587.5) * 86400000; }
 export function utcString(t) {
-  const p = utcParts(t), z = (x, n = 2) => String(x).padStart(n, '0');
+  let p = utcParts(t); if (p.ss >= 59.95) p = utcParts(t + 60.001 - p.ss);          // "60.0" diye yuvarlanacak saniye sonraki dakikanın 00.0'ıdır
+  const z = (x, n = 2) => String(x).padStart(n, '0');
   return `${z(p.year, 4)}-${z(p.month)}-${z(p.day)} ${z(p.hh)}:${z(p.mm)}:${p.ss.toFixed(1).padStart(4, '0')} UTC`;
 }
 

@@ -39,5 +39,6 @@ export class Launches {
     if (cat) { this.cat = cat; this.err = null; } else if (!this.cat) this.err = 'Fırlatma takvimi alınamadı (' + errs.join(' · ') + ')';
     this.loading = false;
     if (this.onChange) this.onChange();
+    return !!cat;                                                                    // false: updater.js sonraki denetimde yeniden dener
   }
 }

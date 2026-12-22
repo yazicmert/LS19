@@ -79,6 +79,9 @@ const timeoutOpt = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.ti
 // CelesTrak kuralı: aynı veri ziyaretçi başına 2 saatte bir; hata (ör. 403) alınırsa 2 saat hiç denenmez (çok hata IP engeline yol açar)
 const DIRECT_BACKOFF_KEY = 'ls19.celestrak.hata', DIRECT_BACKOFF_MS = 2 * 3600e3;
 const directBlocked = () => { try { return Date.now() - +(localStorage.getItem(DIRECT_BACKOFF_KEY) || 0) < DIRECT_BACKOFF_MS; } catch (e) { return false; } };
+// ağ hatası ve zaman aşımı da beklemeyi başlatır (CelesTrak'ı yoran tam da budur); yalnız tarayıcı çevrimdışıysa istek hiç gitmemiştir
+const directFailed = () => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return; try { localStorage.setItem(DIRECT_BACKOFF_KEY, String(Date.now())); } catch (e) { /* */ } };
+const directFetch = async (url, ms) => { try { return await fetch(url, timeoutOpt(ms)); } catch (e) { directFailed(); throw e; } };
 async function celestrakDirect() {
   let cache = null, hit = null;
   try { cache = await caches.open('ls19-celestrak'); hit = await cache.match(GP_URL); } catch (e) { cache = null; }
@@ -86,8 +89,8 @@ async function celestrakDirect() {
   if (hit && Date.now() - tHit < 2 * 3600e3) { const omm = await hit.json(); return { omm, kaynak: 'CelesTrak (tarayıcı önbelleği)', yas: dataAgeS((Date.now() - tHit) / 1000, omm) }; }
   try {
     if (directBlocked()) throw new Error('son denemede hata; 2 saat beklenir');
-    const r = await fetch(GP_URL, timeoutOpt(DIRECT_TIMEOUT_MS));
-    if (!r.ok) { try { localStorage.setItem(DIRECT_BACKOFF_KEY, String(Date.now())); } catch (e) { /* */ } throw new Error('HTTP ' + r.status); }
+    const r = await directFetch(GP_URL, DIRECT_TIMEOUT_MS);
+    if (!r.ok) { directFailed(); throw new Error('HTTP ' + r.status); }
     const txt = await r.text(), omm = JSON.parse(txt);
     if (!Array.isArray(omm) || !omm.length) throw new Error('beklenmeyen yanıt');
     if (cache) try { await cache.put(GP_URL, new Response(txt, { headers: { 'Content-Type': 'application/json', 'X-LS19-T': String(Date.now()) } })); } catch (e) { /* önbellek isteğe bağlı */ }
@@ -114,13 +117,16 @@ export async function fetchGpCatnr(n, v = null) {
   let cache = null, hit = null;
   try { cache = await caches.open('ls19-celestrak'); hit = await cache.match(url); } catch (e) { cache = null; }
   if (hit && Date.now() - +hit.headers.get('X-LS19-T') < 2 * 3600e3) return oneRecord(await hit.json(), n);
-  const r = await fetch(url, timeoutOpt(30e3)), txt = await r.text();
+  if (directBlocked()) throw new Error('son denemede hata; 2 saat beklenir');
+  const r = await directFetch(url, 30e3), txt = await r.text();
+  if (!r.ok && !/No GP data/i.test(txt)) { directFailed(); throw new Error('HTTP ' + r.status); }
   let arr = null; try { arr = JSON.parse(txt); } catch (e) { throw new Error(/No GP data/i.test(txt) ? 'güncel yörünge verisi yok' : 'beklenmeyen yanıt'); }
   const o = oneRecord(arr, n);
   if (cache) try { await cache.put(url, new Response(txt, { headers: { 'Content-Type': 'application/json', 'X-LS19-T': String(Date.now()) } })); } catch (e) { /* önbellek isteğe bağlı */ }
   return o;
 }
 
+const MOON_RETRY_MS = 10 * 60e3;
 export class SatLayer {
   constructor(scene, labelsEl, eoData) {
     this.scene = scene; this.labelsEl = labelsEl; this.eo = eoData;
@@ -157,7 +163,7 @@ export class SatLayer {
     try { d = await fetchOmm('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')); } catch (e) { errs.push('vekil: ' + e.message); }
     if (!d) try { d = await celestrakDirect(); direct = true; } catch (e) { errs.push('doğrudan: ' + e.message); }
     if (token !== this.loadId) return;                            // bu arada daha yeni bir yükleme başladı
-    if (!d) { this.info = { status: 'Uydu verisi alınamadı (' + errs.join(' · ') + ')' }; this.changed(); return; }
+    if (!d) { this.info = { status: 'Uydu verisi alınamadı (' + errs.join(' · ') + ')' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
     this.sup = null; this.supInfo = null;
     this.setGp(d);                                                // eldeki veri hemen gösterilir
     this.loadSup(v, token);                                       // operatör verisi arkadan gelir
@@ -169,6 +175,7 @@ export class SatLayer {
         this.setGp(dd);
       }).catch(() => { /* eski veri kalır; panel yaşını gösterir */ });
     }
+    return !direct || !isStale(d.yas, STALE_DIRECT_S);            // vekil düşükken eski tarayıcı kopyası gösteriliyorsa vekil yeniden denensin
   }
   // GP listesini kur; operatör verisi varsa onunla birleştirip uygula (seçili uydu korunur)
   setGp(d) {
@@ -288,12 +295,13 @@ export class SatLayer {
     this.moonSats = MOON_SATS.map((s) => ({ ...s, status: 'alınıyor…', rows: null }));
     this.moonModelEntries = []; this.models.setEntries(this.modelEntries);
     this.changed();
-    for (const m of this.moonSats) await (async () => {
+    const al = async (m) => {
+      m.fail = false;
       try {
         const q = new URLSearchParams({ cmd: m.cmd, start: iso(t0), stop: iso(t1), step });
         const r = await fetch('api/horizons?' + q.toString()), d = await r.json();
         if (key !== this.moonKey) return;
-        if (!r.ok) { m.status = 'veri alınamadı (bağlantı)'; return; }
+        if (!r.ok) { m.fail = true; m.status = 'veri alınamadı (bağlantı)'; return; }
         if (d.hata || !d.satirlar || d.satirlar.length < 2) { m.status = 'bu tarihlerde veri yok'; return; }
         m.rows = d.satirlar.map((row) => ({ t: E.tFromJdTdb(row[0]), r: row.slice(1, 4), v: row.slice(4, 7) }));
         m.status = 'hazır';
@@ -302,9 +310,15 @@ export class SatLayer {
           new THREE.LineBasicMaterial({ color: 0xff9ee8, transparent: true, opacity: 0.55, toneMapped: false }));
         m.trail.frustumCulled = false; this.scene.add(m.trail);
         if (MOON_MODELS[m.name]) { this.moonModelEntries.push({ uid: 'm' + m.name, m, key: MOON_MODELS[m.name], name: m.name, center: (tt) => E.moonPos(tt) }); this.models.setEntries([...this.modelEntries, ...this.moonModelEntries]); }
-      } catch (err) { m.status = 'veri alınamadı'; }
-      this.changed();
-    })();
+      } catch (err) { m.fail = true; m.status = 'veri alınamadı'; } finally { if (key === this.moonKey) this.changed(); }
+    };
+    // sırayla (JPL: aynı anda tek istek); geçici hatada yalnız inmeyenler 10 dk arayla, en çok 6 kez yeniden sorulur; tarih aralığı değişince durur
+    const tur = async (kalan) => { for (const m of kalan) { if (key !== this.moonKey) return; await al(m); } };
+    await tur(this.moonSats);
+    for (let k = 0; k < 6 && key === this.moonKey && this.moonSats.some((m) => m.fail); k++) {
+      await new Promise((z) => setTimeout(z, MOON_RETRY_MS));
+      if (key === this.moonKey) await tur(this.moonSats.filter((m) => m.fail));
+    }
   }
   mkSprite(color) {
     if (!this.ringTex) {

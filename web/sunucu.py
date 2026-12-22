@@ -46,11 +46,11 @@ def key_lock(key):
 
 
 def prune_cache(now=None):
-    """istek başına yazılan önbellek dosyalarını (sbdb_*, hz_*) CACHE_KEEP_S'den eskiyse sil; silinen sayısı"""
+    """istek başına yazılan önbellek dosyalarını (sbdb*_, hz_*, gp_cat_*) CACHE_KEEP_S'den eskiyse sil; silinen sayısı"""
     now = now or time.time()
     n = 0
     for f in os.listdir(CACHE):
-        if f.startswith(('sbdb_', 'hz_')) and f.endswith('.json'):
+        if f.startswith(('sbdb_', 'sbdb2_', 'hz_', 'gp_cat_')) and f.endswith('.json'):
             p = os.path.join(CACHE, f)
             try:
                 if now - os.path.getmtime(p) > CACHE_KEEP_S:
@@ -527,17 +527,28 @@ def horizons(cmd, start, stop, step):
         if fresh:
             return data
     with HZ_LOCK:
-        return horizons_fetch(key, cmd, start, stop, step)
+        with LOCK:                                      # beklerken başka istek aynı veriyi almış olabilir
+            data, age, fresh = read_cache(key, 12 * 3600)
+        if fresh:
+            return data
+        try:
+            return horizons_fetch(key, cmd, start, stop, step)
+        except Exception:
+            if data is not None:                        # geçici arıza: eski kopya
+                return data
+            raise
 
 
 def horizons_fetch(key, cmd, start, stop, step):
-    tries, out, err = 0, None, None
+    """kapsam dışı: {hata} (kalıcı, önbelleğe yazılır); geçici arıza (meşgul, error, boş yanıt): istisna, önbelleğe YAZILMAZ (api/_ortak.js horizonsQuery ile aynı)"""
+    tries, out = 0, None
     while tries < 3 and out is None:
         tries += 1
         q = {'format': 'json', 'COMMAND': f"'{cmd}'", 'OBJ_DATA': "'NO'", 'MAKE_EPHEM': "'YES'", 'EPHEM_TYPE': "'VECTORS'",
              'CENTER': "'500@301'", 'REF_PLANE': "'FRAME'", 'REF_SYSTEM': "'ICRF'", 'VEC_TABLE': "'2'", 'OUT_UNITS': "'KM-S'",
              'CSV_FORMAT': "'YES'", 'START_TIME': f"'{start}'", 'STOP_TIME': f"'{stop}'", 'STEP_SIZE': f"'{step}'"}
-        res = json.loads(get_retry('https://ssd.jpl.nasa.gov/api/horizons.api?' + urllib.parse.urlencode(q), 90)).get('result', '')
+        j = json.loads(get_retry('https://ssd.jpl.nasa.gov/api/horizons.api?' + urllib.parse.urlencode(q), 90))
+        res = j.get('result') or ''
         if '$$SOE' in res:
             name = re.search(r'Target body name:\s*(.+?)\s{2,}', res)
             rows = []
@@ -555,11 +566,12 @@ def horizons_fetch(key, cmd, start, stop, step):
                 stop = iso
             else:
                 start = iso
+            if (start + ' 00:00')[:16] >= (stop + ' 00:00')[:16]:                           # istenen aralığın tamamı kapsam dışında
+                break
             continue
-        err = res.strip()[-300:] or 'Horizons yanıtı boş'
-        break
+        raise ValueError('Horizons: ' + (str(j.get('error') or '') or res.strip() or 'yanıt boş')[-160:])
     if out is None:
-        out = {'cmd': cmd, 'hata': err or 'kapsam dışı'}
+        out = {'cmd': cmd, 'hata': 'kapsam dışı'}
     raw = json.dumps(out).encode()
     with LOCK:
         write_cache(key, raw)

@@ -8,7 +8,7 @@ const CHECK_MS = 10 * 60 * 1000;
 export class Updater {
   constructor(handlers) {
     this.h = handlers;                  // { gp: (v) => …, neo: (v) => …, mb: …, sentry: …, launch: … }
-    this.seen = {}; this.last = null; this.next = null; this.info = null; this.err = null; this.onChange = null; this.timer = null;
+    this.seen = {}; this.okT = {}; this.last = null; this.next = null; this.info = null; this.err = null; this.onChange = null; this.timer = null;
   }
   start() {
     this.check(true);
@@ -17,6 +17,7 @@ export class Updater {
       if (!document.hidden && this.last && Date.now() - this.last > CHECK_MS) this.check(false);
     });
   }
+  // Sürüm ancak katman yüklenince "görülmüş" sayılır: işleyici hata fırlatır ya da false dönerse sonraki denetimde (10 dk) yeniden denenir.
   async check(first) {
     this.last = Date.now(); this.next = this.last + CHECK_MS;
     let s = null;
@@ -28,10 +29,16 @@ export class Updater {
     const changed = [], jobs = [];
     for (const k of Object.keys(this.h)) {
       const v = s && s.kaynaklar && s.kaynaklar[k] ? s.kaynaklar[k].surum : null;
-      if (first || (v != null && v !== this.seen[k])) {
+      if (v != null && this.seen[k] === null && this.okT[k]) {      // ilk denetim sürümü okuyamadı ama katman yüklendi: veri o zamandan beri değişmediyse yeniden indirme
+        const yas = s.kaynaklar[k].yas_s;
+        if (yas == null || yas * 1000 + 5000 >= Date.now() - this.okT[k]) this.seen[k] = v;
+      }
+      if (first || (v != null && v !== this.seen[k]) || !(k in this.seen)) {
         this.seen[k] = v;
         if (!first) changed.push(k);
-        jobs.push(Promise.resolve().then(() => this.h[k](v)));   // katmanlar kendi hatasını gösterir
+        jobs.push(Promise.resolve().then(() => this.h[k](v)).then((r) => r !== false, () => false).then((ok) => {     // katmanlar kendi hatasını gösterir
+          if (ok) this.okT[k] = Date.now(); else if (this.seen[k] === v) delete this.seen[k];
+        }));
       }
     }
     await Promise.allSettled(jobs);

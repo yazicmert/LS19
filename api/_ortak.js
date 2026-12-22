@@ -99,14 +99,17 @@ export function horizonsParse(cmd, res) {
   if (m) { const iso = `${m[2]}-${MON[m[3]]}-${m[4]} ${m[5]}`; return { retry: m[1] === 'after' ? { stop: iso } : { start: iso } }; }
   return { err: res.trim().slice(-300) || 'Horizons yanıtı boş' };
 }
-// en çok 3 deneme: kapsam dışı yanıtta aralık daraltılır. getJson(url) → Horizons JSON
+// en çok 3 deneme: kapsam dışı yanıtta aralık daraltılır. getJson(url) → Horizons JSON. İki ayrı sonuç:
+//   · { cmd, hata: 'kapsam dışı' }: JPL'de bu tarihlerde veri yok (kalıcı, önbelleğe girer) · geçici arıza (meşgul, error, boş yanıt): hata FIRLATILIR;
+//     çağıran 502 döner ya da eski kopyayı verir (eskiden 12 saat "veri yok" diye önbellekte kalıyordu)
+const dk = (s) => (s + ' 00:00').slice(0, 16);                                     // "2026-10-10" ve "2026-10-10 05:01" aynı biçimde karşılaştırılsın
 export async function horizonsQuery(cmd, start, stop, step, getJson) {
-  let out = null, err = null;
-  for (let tries = 0; tries < 3 && !out; tries++) {
-    const r = horizonsParse(cmd, (await getJson(horizonsUrl(cmd, start, stop, step))).result || '');
-    if (r.out) { out = r.out; break; }
-    if (r.retry) { if (r.retry.stop) stop = r.retry.stop; else start = r.retry.start; continue; }
-    err = r.err; break;
+  for (let tries = 0; tries < 3; tries++) {
+    const j = await getJson(horizonsUrl(cmd, start, stop, step)), r = horizonsParse(cmd, (j && j.result) || '');
+    if (r.out) return r.out;
+    if (!r.retry) throw new Error('Horizons: ' + String((j && j.error) || r.err).trim().slice(-160));
+    if (r.retry.stop) stop = r.retry.stop; else start = r.retry.start;
+    if (dk(start) >= dk(stop)) break;                                                     // istenen aralığın tamamı kapsam dışında
   }
-  return out || { cmd, hata: err || 'kapsam dışı' };
+  return { cmd, hata: 'kapsam dışı' };
 }
