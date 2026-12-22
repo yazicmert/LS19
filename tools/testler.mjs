@@ -4,9 +4,9 @@
 // çıktısının son 30 satırı yazılır; hepsi bitince başarısızlar sayılır ve çıkış kodu 1 olur. Kullanım: npm test  ya da  node tools/testler.mjs [süzgeç]
 // En uzun iki test parçalara bölünür (PARCA; test/parca.js birimleri ölçülen sürelerine göre dengeler): tek süreçte twostage 136 sn, pdg 85 sn
 // idi ve toplam süreyi tek başlarına belirliyordu; parçalarla en uzun iş ~37 sn. Parçaların denetimleri birlikte tam testle aynıdır (test_parca.js).
-// Sinyalle ölen iş (çıkış kodu yok) bir kez yeniden koşar: Node 22'nin V8'i ağır sayısal testlerde ara sıra deoptimizer içinde çöküyor
+// Sinyalle ölen iş (çıkış kodu yok) en çok iki kez yeniden koşar: Node 22'nin V8'i ağır sayısal testlerde ara sıra deoptimizer içinde çöküyor
 // ("Fatal error … unreachable code", SIGTRAP; 22.22 ve 22.23'te, --no-maglev ile de). Denetim hatası (çıkış 1) yeniden denenmez;
-// ikinci koşu da çökerse başarısız sayılır. Yeniden denenenler sonda ayrıca yazılır.
+// ağır testlerde koşu başına ~%5 ölçüldü, iki kez üst üste de görüldü; üçüncü koşu da çökerse başarısız sayılır. Yeniden denenenler sonda ayrıca yazılır.
 // Geçti sayılmanın üç şartı var: çıkış 0, süre sınırı içinde bitmek (LS19_TEST_SURE sn; aşan iş durdurulur, adı yazılır, yeniden denenmez) ve
 // sonda özet satırı (son dolu satır "TAMAM…" ya da "… geçti"): bekleyen bir söz çözülmeden biten süreç de çıkış 0 verir ama özetine varamaz.
 // Süzgeç hiçbir testle eşleşmezse çıkış 2.
@@ -32,6 +32,7 @@ const tests = fs.readdirSync(path.join(WEB, 'test')).filter((f) => /^test_.*\.js
 const files = tests.flatMap((f) => (PARCA[f] ? Array.from({ length: PARCA[f] }, (_, i) => [f, ['--parca', `${i + 1}/${PARCA[f]}`], `${f} [${i + 1}/${PARCA[f]}]`]) : [[f, [], f]]));
 const jobs = Math.max(1, Number(process.env.LS19_TEST_JOBS) || (os.availableParallelism ? os.availableParallelism() : os.cpus().length));
 const SURE = (Number(process.env.LS19_TEST_SURE) || 600) * 1000;              // en uzun iş yerelde ~40, GitHub'da ~90 sn
+const COKME_DENEME = 2;
 const OZET = /^(TAMAM\b|.*\b(geçti|başarılı)\b)/i;
 const t0 = Date.now(), failed = [], retried = [];
 if (!files.length) { console.error(`"${only}" süzgeciyle eşleşen test yok (web/test/test_*.js)`); process.exit(2); }
@@ -55,9 +56,9 @@ function neden(r) {
   return OZET.test(son) ? '' : `özet satırı yok (son satır: ${son.slice(0, 80) || 'çıktı yok'})`;
 }
 async function run([f, args, name]) {
-  let r = await kos(f, args), yeniden = false;
-  if (r.code === null && !r.asildi) {                                           // süreç çöktü (sinyal): bir kez daha
-    yeniden = true; retried.push(`${name} (${r.sig})`);
+  let r = await kos(f, args), yeniden = 0;
+  while (r.code === null && !r.asildi && yeniden < COKME_DENEME) {               // süreç çöktü (sinyal): yeniden
+    yeniden++; retried.push(`${name} (${r.sig})`);
     console.log(`== test/${name} ÇÖKTÜ (${r.s} sn, ${r.sig}); yeniden koşuluyor\n` + r.out.split('\n').filter((l) => /Fatal error|unreachable|Deoptimizer/.test(l)).slice(0, 3).join('\n'));
     r = await kos(f, args);
   }
