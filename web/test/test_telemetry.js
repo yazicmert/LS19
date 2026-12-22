@@ -338,6 +338,11 @@ const telOf = (smp, extra = {}) => T.computeTelemetry({ ...smp.h, ...extra }, O)
   const r1 = A({ v: add(vm, slow) });
   check('uyarı: alçak Ay yörüngesinde 150 m/s fren → "yörünge yüzeyi kesiyor" + çarpma süresi', r1.al.includes('surf') && r1.tl.tImpact > 0 && r1.tl.orbit.rp < R_SITE, `periselen ${(r1.tl.orbit.rp - R_SITE).toFixed(1)} km, çarpmaya ${r1.tl.tImpact.toFixed(0)} s`);
   check('uyarı: iniş aracının yakıtı bitti', A({ prop: 0 }).al.includes('burnout') && !A({ prop: 60, thr: 1 }).al.includes('burnout'));
+  { // yönelim uyarıları: her biri kendi durumunda çıkar, sağlam durumda hiçbiri çıkmaz
+    const six = samples.map((s) => s.h).find((h) => h.att && h.rcsUsed != null && h.phase === 'AY_YORUNGESI') || llo, tel0 = T.computeTelemetry(six, O), AD = ['attfree', 'rcsout', 'rcslow', 'atterr'];
+    const y = (att, F = 0) => T.alerts({ ...tel0, F, att: { mode: 'hold', err: 0, errT: 0, rcsCap: 100, rcsLeft: 90, rcsFrac: 0.9, ...att } }, [], O).map((a) => a.id).filter((id) => AD.includes(id)).join();
+    const r = [y({}), y({ mode: 'free', rcsLeft: 0, rcsFrac: 0 }), y({ rcsLeft: 10, rcsFrac: 0.1 }), y({ rcsLeft: 0, rcsFrac: 0 }), y({ mode: 'dyn', rcsLeft: 0, rcsFrac: 0 }, 10), y({ err: 0.2, errT: 10 }, 10), y({ err: 0.2, errT: 10 })];
+    check('uyarı: yönelim denetimsiz, RCS azaldı, RCS bitti (motor açıkken de), itki ekseni saptı', JSON.stringify(r) === JSON.stringify(['', 'attfree', 'rcslow', 'rcsout', 'rcsout', 'atterr', '']), r.join(' | ')); }
   { // uzak transferde koniğin periseleni yüzeyin altında olsa da (üçüncü cisim hatası ≫ delme derinliği) "yüzey" uyarısı verilmez
     const rad = unit(sub(llo.r, rm)), tan = unit(cross(rad, [0, 0, 1])), far = add(rm, scale(rad, 50000)), vin = add(vm, add(scale(rad, -0.3), scale(tan, 0.02))), farT = T.computeTelemetry(mkState(llo.t, far, vin, { phase: 'TRANSFER' }), O);
     check('uyarı: 50.000 km uzakta, periselen yüzeyin altında ama bozucu hatası delme derinliğinden büyük → "yüzey" uyarısı yok', farT.orbit.rp < R_SITE && farT.pertRatio > 1e-3 && !T.alerts(farT, [], O).some((a) => a.id === 'surf'), `periselen ${(farT.orbit.rp - R_SITE).toFixed(0)} km, bozucu/merkezi ${farT.pertRatio.toExponential(1)}, çarpmaya ${farT.tImpact == null ? '—' : farT.tImpact.toFixed(0) + ' s'}`);

@@ -15,6 +15,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { sahteKaynak, etkinListe } from './sahte-kaynak.mjs';
+import { kopanIstemci } from './kopan-istemci.mjs';
 
 const BURASI = path.dirname(fileURLToPath(import.meta.url)), CF = path.resolve(BURASI, '..'), ROOT = path.resolve(CF, '..', '..');
 const arg = process.argv.slice(2), TARAYICI = arg.includes('--tarayici');
@@ -66,6 +67,13 @@ bolum('1) Node birim testleri');
   check('arşiv kotaları: tanımsız/boş değişken varsayılana düşer (0 olmaz); geçersiz değer de', JSON.stringify(A.kotalar({})) === JSON.stringify(A.KOTA_VARSAYILAN) && A.kotalar({ LS19_ARSIV_GUNLUK_ADET: ' ' }).gunAdet === A.KOTA_VARSAYILAN.gunAdet && A.kotalar({ LS19_ARSIV_GUNLUK_ADET: 'x' }).gunAdet === A.KOTA_VARSAYILAN.gunAdet && A.kotalar({ LS19_ARSIV_GUNLUK_ADET: '3' }).gunAdet === 3);
   check('arşiv okuma yolu: yalnız rastgele sonekli model dosyaları (kayıtlar ve yol oyunları değil)', !A.OKUMA_YOL.test('arsiv/0123456789abcdef/meta-abcdefghijklmnop.json') && !A.OKUMA_YOL.test('arsiv/0123456789abcdef/model.stl') && !A.OKUMA_YOL.test('../arsiv/0123456789abcdef/model-abcdefghijklmnop.stl'));
 
+  {                                                                                    // R2: aynı nesneye saniyede ikinci yazma istisna atar
+    let v = null, son = 0; const depo = { get: async () => v && { etag: v.e, json: async () => JSON.parse(v.s) },
+      put: async (k, s) => { if (Date.now() - son < 1000) throw new Error('10058: rate limited'); son = Date.now(); v = { s, e: String(son) }; return {}; } };
+    const kt = A.kotalar({}), r = []; try { r.push(await A.kotaAyir(depo, kt, 10), await A.kotaAyir(depo, kt, 5)); } catch (e) { r.push(String(e)); }
+    check('arşiv kotası: R2 yazma sınırına takılan sayaç yeniden denenir, iki ayırma da sayılır', r[0] === true && r[1] === true && JSON.parse(v.s).bayt === 15, JSON.stringify(r));
+  }
+
   const B = await import('../build.mjs');
   check('derleme: dışarıda bırakılanlar (testler, Python, başlatıcılar, çekirdekler, önbellek, gizli dosyalar)',
     ['test/test_api.js', 'sunucu.py', '__pycache__/x.pyc', 'baslat.bat', 'data/de440s.bsp', 'data/moon_pa_de440_200625.bpc', 'data/cache/gp.json', '.env', 'package.json', 'BENIOKU.md'].every(B.disarida)
@@ -107,6 +115,9 @@ process.env.LS19_TEST_UPSTREAM = sk.url;
 }
 
 // ================================================================= 3) workerd (wrangler pages dev)
+bolum('3a) İstemcisi kopan istek (doğrudan workerd)');
+await kopanIstemci(check, tmp);
+
 bolum('3) Workers çalışma zamanı (wrangler pages dev, workerd)');
 const PORT = 8790 + Math.floor(Math.random() * 100), B = `http://127.0.0.1:${PORT}`;
 const wlog = [];
@@ -222,6 +233,9 @@ try {
   await Promise.all(['433', '1036', '4179', '25143', '101955'].map((d) => get('/api/sbdb?des=' + d)));
   kk = await kontrol('');
   check('JPL sırası: farklı 5 sorgu aynı anda gelse de kaynağa aynı anda en çok 1 istek (yalıtım içi)', kk.jplEnCok === 1 && kk.kayit.length === 5, 'en çok ' + kk.jplEnCok);
+  const gt = []; for (const n of [77, 78, 79]) gt.push((await get('/api/gp?catnr=' + n)).r.status);
+  check('/api/gp?catnr: "has not updated" ve boş gövde kaynak hatası (503); yalnız "No GP data found" kayıt yok (404)', JSON.stringify(gt) === '[503,503,404]', JSON.stringify(gt));
+  await bekle(2300);                                                                    // hata kayıtlarının süresi dolsun
   await kontrol('sifirla=1');
   for (let i = 0; i < 5; i++) await get('/api/gp?group=active&v=' + i);
   kk = await kontrol('');

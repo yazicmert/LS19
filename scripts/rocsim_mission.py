@@ -28,6 +28,7 @@ TLI_DUR_ERROR = 0.05
 PDI_ANGLE = math.radians(9.0)
 H_PDI = 15.0
 TF_BRAKE = 310.0
+ZEM_FREEZE = 3.0
 GATE_HI = dict(x=-0.700, z=1.500, vx=0.045, vz=-0.035)
 TF_APPROACH = 45.0
 GATE_LO = dict(x=0.0, z=0.250, vx=0.0, vz=-0.018)
@@ -304,19 +305,26 @@ class Mission:
             return p, v, g, Rf
         self.local = local
 
-        def zem(p, v, g, pf, vf, tgo):
-            return 6 * (pf - (p + v * tgo + 0.5 * g * tgo ** 2)) / tgo ** 2 - 2 * (vf - (v + g * tgo)) / tgo
+        # ZEM/ZEV: kapıya (pf, vf) tgo s'de varan en az çabalı yolun TOPLAM ivmesi (itki = a - g, aşağıda bir kez çıkarılır). Son ZEM_FREEZE s'ye
+        # girilince o andaki gerçek kalan süreyle çözülen doğrusal ivme profili sonuna dek uygulanır (web/js/mission.js zemLeg ile aynı)
+        def leg(t, tf, p, v, pf, vf):
+            fr = state.get("fr")
+            if fr:
+                return fr[1] + fr[2] * (t - fr[0])
+            left = tf - (t - state["t_ph"]); tgo = max(left, 0.5)
+            a = 6 * (pf - p - v * tgo) / tgo ** 2 - 2 * (vf - v) / tgo
+            if left <= ZEM_FREEZE:
+                state["fr"] = (t, a, 2 * (vf - v - a * tgo) / tgo ** 2)
+            return a
 
         def ctrl(Pp):
             p, v, g, Rf = local(Pp); t = Pp.s.t; ph = state["phase"]
             if ph == "BRAKE":
-                tgo = max(TF_BRAKE - (t - state["t_ph"]), 3.0)
-                a_cmd = zem(p, v, g, gate_hi, vgate_hi, tgo)
+                a_cmd = leg(t, TF_BRAKE, p, v, gate_hi, vgate_hi)
                 if t - state["t_ph"] >= TF_BRAKE:
-                    state["phase"] = "APPROACH"; state["t_ph"] = t; Pp.phase = "YAKLASMA"
+                    state["phase"] = "APPROACH"; state["t_ph"] = t; state["fr"] = None; Pp.phase = "YAKLASMA"
             elif ph == "APPROACH":
-                tgo = max(TF_APPROACH - (t - state["t_ph"]), 2.0)
-                a_cmd = zem(p, v, g, gate_lo, vgate_lo, tgo)
+                a_cmd = leg(t, TF_APPROACH, p, v, gate_lo, vgate_lo)
                 if p[2] <= GATE_LO["z"] + 0.0005 or t - state["t_ph"] >= TF_APPROACH:
                     state["phase"] = "TERMINAL"; state["t_ph"] = t; Pp.phase = "SON_INIS"
             else:

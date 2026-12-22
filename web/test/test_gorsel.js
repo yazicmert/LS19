@@ -23,7 +23,7 @@ const scene = sceneSrc();
 {
   check('atmosfer gölgelendiricisi: Rayleigh/Mie katsayıları ve ölçek yükseklikleri, 16×4 ışın yürütme, Dünya gölgesi, önçarpımlı çıkış',
     /BR = vec3\(5\.8e-3, 13\.5e-3, 33\.1e-3\)/.test(FS_ATM) && /BM = 21e-3, HR = 8\.0, HM = 1\.2/.test(FS_ATM) && /const int N = 16/.test(FS_ATM) && /j < 4/.test(FS_ATM)
-    && /Dünya'nın gölgesi/.test(FS_ATM) && /gl_FragColor = vec4\(col, 1\.0 - \(T\.r \+ T\.g \+ T\.b\) \/ 3\.0\)/.test(FS_ATM));
+    && /tpl = sph\(p, L, Rp\)[^}]*?\bcontinue;/.test(FS_ATM.replace(/\/\/.*$/gm, '')) && /gl_FragColor = vec4\(col, 1\.0 - \(T\.r \+ T\.g \+ T\.b\) \/ 3\.0\)/.test(FS_ATM));
   check('sahne: önçarpımlı karışım (ONE, ONE_MINUS_SRC_ALPHA), içeriden arka yüz, pozlama sabiti',
     /blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor/.test(scene) && /this\.atm\.material\.side = this\.earth\.position\.length\(\) < E\.R_E \* 1\.0125 \? THREE\.BackSide : THREE\.FrontSide/.test(scene)
     && /const ATM_K = [\d.]+;/.test(scene));

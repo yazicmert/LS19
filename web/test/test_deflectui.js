@@ -33,6 +33,11 @@ const T = await import('../js/labtext.js'), { ngFromSbdb } = await import('../js
   check('tarama gerçek motorla yakın geçiş bulur', tara.cas.length > 0, `${tara.cas.length} geçiş`);
   const p = { ca: 0, method: 'kinetic', M: 6.1e10, m: 600, U: 6, beta: 3, dir: 'along', hypo: true, etApply: tara.cas[0].et - 200 * 86400 };
   const r1 = await bekle('deflect', { p });
+  // sayılar bağımsız formülle: momentum aktarımı, F·t/M, STM ↔ tam tümleme, gereken Δv'nin tanımı, süre eğrisinin birimi (km)
+  { const r = r1.r, tam = Math.hypot(r.dXi, r.dZeta), stm = Math.hypot(r.lin.dXi, r.lin.dZeta), q = r.sweep.reduce((a, b) => (Math.abs(b.lead - 200) < Math.abs(a.lead - 200) ? b : a));
+    const f = (await bekle('deflect', { p: { ...p, method: 'thrust', F: 1, days: 30 } })).r, yak = (a, b, e = 1e-9) => Math.abs(a / b - 1) < e;
+    check('saptırma sayıları bağımsız formülle: Δv = β·m·U/(M+m) ve F·t/M', yak(r.dvMps, (3 * 600 * 6000) / (6.1e10 + 600)) && yak(f.dvMps, (30 * 86400) / 6.1e10), `${(r.dvMps * 1000).toFixed(4)} ve ${(f.dvMps * 1000).toFixed(4)} mm/s`);
+    check('tam tümleme STM ile aynı kaymayı verir; gereken Δv kaymayı b_E yapar; süre eğrisi km', Math.abs(tam - stm) < 0.03 * stm + 0.5 && r.dXi * r.lin.dXi + r.dZeta * r.lin.dZeta > 0 && yak((r.dvReqMps * stm) / r.dvMps, r.b0.bE, 1e-6) && q.shift > 0.3 * stm && q.shift < 3 * stm, `${tam.toFixed(1)} / ${stm.toFixed(1)} km`); }
   I.iste('deflect', { p: { ...p, m: 900 } }, {}); I.iptal();                                       // kullanıcı beklerken yeniden hesapladı
   const r2 = await bekle('deflect', { p });
   check('hesap iptal edilip iş parçacığı yeniden kurulunca aynı hesap aynı sonucu verir ("önce hedef seçin" demez)', isciler.length === 2 && isciler[0].olu && isciler[1].gelen[0].iz && JSON.stringify(r1.r) === JSON.stringify(r2.r));
@@ -99,7 +104,7 @@ const adim = (D, k) => D.steps[k - 1].querySelector('.ss').textContent;
   const D = await kur(), w = sonW(); w.onerror({ message: 'ağ yok' });
   check('iş parçacığı yüklenemezse hata yazılır ve ölü iş parçacığı bırakılır', w.olu && D.scanSt === 'hata' && /ağ yok/.test($('#dfScanStatus').textContent) && D.olay.some(([t]) => t === 'error'));
   D.scan(); check('sonraki tarama yeni iş parçacığıyla çalışır', sonW() !== w && sonW().son().cmd === 'target' && D.busy); tara(D);
-  D.porkchop(); sonW().onerror({}); check('pencere hesabında iş parçacığı çökerse düğme açılır', !$('#dfIcRun').disabled && /hatası/.test($('#dfIcMsg').textContent));
+  D.porkchop(); sonW().onerror({}); check('pencere hesabında iş parçacığı çökerse düğme açılır', !$('#dfIcRun').disabled && /iş parçacığı yüklenemedi: bağlantını denetle/.test($('#dfIcMsg').textContent));
   D.requestPath(); D.requestPath(); const p = sonW().son(); sonW().ver({ type: 'path', id: p.id, ca: 0, path: [] }); check('geçiş yolu isteği iş parçacığını kapatmaz', !sonW().olu && D.olay.filter(([t]) => t === 'path').length === 1);
   D.intercepts(['FH']); D.compute(); check('hesap, süren pencere hesabının yerine geçince brifinge bildirilir', D.olay.some(([t, d]) => t === 'iptal' && d === 'intercepts'));
 }

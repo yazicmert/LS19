@@ -6,6 +6,9 @@
 
 const KOMUT = { scan: 'target', deflect: 'deflect', porkchop: 'porkchop', path: 'path' };
 
+// 'error' olayının metni. Modül dosyası inmediğinde tarayıcı ileti vermez: nedeni ve yapılacağı söyleyen tam cümle kullanılır
+export const isciHatasi = (e) => (e && e.message ? 'Hesap iş parçacığı hatası: ' + e.message : 'Hesap iş parçacığı yüklenemedi: bağlantını denetleyip yeniden dene.');
+
 export class DfIsci {
   // kur(): yeni Worker (deflectui.js; Node sınamasında taklidi)
   constructor(kur) { this.kur = kur; this.w = null; this.yuklu = false; this.iz = null; this.istek = null; this.no = 0; }
@@ -35,7 +38,7 @@ export class DfIsci {
     w.onmessage = (e) => { if (this.w === w) this.yanit(e.data); };
     w.onerror = (e) => {                                                     // modül inmedi ya da çöktü: ölü iş parçacığı tutulmaz, sonraki istek yenisini kurar
       if (this.w !== w) return;
-      this.kapat(); if (this.istek) this.bitir(this.istek, 'hata', 'Hesap iş parçacığı hatası: ' + ((e && e.message) || ''));
+      this.kapat(); if (this.istek) this.bitir(this.istek, 'hata', isciHatasi(e));
     };
   }
   kapat() { const w = this.w; this.w = null; this.yuklu = false; if (w) { w.onmessage = w.onerror = null; w.terminate(); } }

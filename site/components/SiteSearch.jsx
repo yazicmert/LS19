@@ -4,6 +4,7 @@
 // Görevler (1957'den bu yana her fırlatma) /api/missions?find= ile, tüm uydular kataloğu (CelesTrak etkin kümesi) /api/sat?find= ile canlı aranır; modelli uydular dizinde olduğu için tekrar listelenmez.
 // Ülke adı yazılınca (iki dilde) o ülkenin uyduları, roketleri ve gezegen görevleri süzülmüş listelere bağlanır (?country=JP).
 // Klavye: ↑/↓ seçer, Enter açar, Esc kapatır. Combobox ARIA.
+import { liveRows } from '@/lib/liveRows';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { t, clsName } from '@/lib/i18n';
@@ -53,9 +54,7 @@ export default function SiteSearch({ lang }) {
   useEffect(() => {
     const s = q.trim(); if (s.length < 2) { setLive({ q: '', rows: [] }); return undefined; }
     const c = new AbortController(), tm = setTimeout(() => {
-      fetch(`/api/sb?find=${encodeURIComponent(s)}`, { signal: c.signal }).then((r) => r.json()).then((j) => setLive({ q: s, rows: Array.isArray(j.rows) ? j.rows : [] })).catch(() => {});
-      fetch(`/api/sat?find=${encodeURIComponent(s)}`, { signal: c.signal }).then((r) => r.json()).then((j) => setLiveSat({ q: s, rows: Array.isArray(j.rows) ? j.rows : [] })).catch(() => {});
-      fetch(`/api/missions?find=${encodeURIComponent(s)}`, { signal: c.signal }).then((r) => r.json()).then((j) => setLiveMs({ q: s, rows: Array.isArray(j.rows) ? j.rows : [] })).catch(() => {});
+      for (const [uc, yaz] of [['sb', setLive], ['sat', setLiveSat], ['missions', setLiveMs]]) liveRows(`/api/${uc}?find=${encodeURIComponent(s)}`, s, c.signal).then((r) => { if (r) yaz(r); });
     }, 280);
     return () => { clearTimeout(tm); c.abort(); };
   }, [q]);
@@ -66,7 +65,7 @@ export default function SiteSearch({ lang }) {
     else if (e.key === 'Enter') { e.preventDefault(); go(flat[active]); }
     else if (e.key === 'Escape') { if (q) setQ(''); else { setOpen(false); e.currentTarget.blur(); } }
   };
-  const listed = open && q.trim() !== '';
+  const listed = open && q.trim() !== '', down = [live, liveSat, liveMs].some((l) => l.failed && l.q === q.trim());
   let k = -1;
   return (
     <div className="ss" ref={box} role="search">
@@ -80,7 +79,8 @@ export default function SiteSearch({ lang }) {
         <div className="ss__pop" id={`${id}-list`} role="listbox" aria-label={S.results(flat.length)}>
           {state === 'loading' && !data ? <p className="ss__msg" role="status">{S.loading}</p> : null}
           {state === 'error' ? <p className="ss__msg" role="status">{S.error}</p> : null}
-          {data && !groups.length ? <p className="ss__msg" role="status">{S.none(q.trim())}</p> : null}
+          {data && !groups.length ? <p className="ss__msg" role="status">{down ? S.failed(q.trim()) : S.none(q.trim())}</p> : null}
+          {data && groups.length && down ? <p className="ss__msg" role="status">{S.partial}</p> : null}
           {groups.map(([g, rows]) => (
             <div key={g} role="group" aria-label={S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}>
               <p className="ss__grp" aria-hidden="true">{S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}</p>

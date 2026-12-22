@@ -4,6 +4,7 @@
 import { $, mk } from './uiutil.js';
 import { fmt } from './format.js';
 import { workerOpts } from './i18n.js';
+import { isciHatasi } from './dfisci.js';
 import { summarize, mcText, compareGuidance } from './mcstats.js';
 import { TOUCH } from './touchdown.js';
 
@@ -43,7 +44,7 @@ export class AyMC {
       const w = new Worker(new URL('./mcwork.js', import.meta.url), workerOpts()), seeds = [];
       for (let s = k + 1; s <= N; s += K) seeds.push(s);
       w.onmessage = (e) => this.onMsg(e.data, id);
-      w.onerror = (e) => { if (id === this.id) this.stop('Hesap iş parçacığı hatası: ' + (e.message || '')); };
+      w.onerror = (e) => { if (id === this.id) this.stop(isciHatasi(e)); };
       w.postMessage({ id, tStart: g.tStart, design: g.design, landing: g.landing, landings, seeds, tliSigma, nav, fault });
       this.ws.push(w);
     }

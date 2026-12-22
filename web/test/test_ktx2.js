@@ -7,7 +7,7 @@
 //  5) parseKtx2 bozuk/kısa dosyayı reddeder; texload KTX2 yolunun sözleşmeleri (WebP'ye dönüş, yükleyici atılır, bloklar bırakılır)
 //  6) çevirici dosyaları (three r170 basis_transcoder) ve KTX2Loader bağımlılıkları yerinde
 import fs from 'fs';
-import { createRequire } from 'module';
+import { createRequire, register } from 'module';
 import { TEX, ktxName, fileFor, ktxConfig, ktxWanted } from '../js/texplan.js';
 import { parseKtx2, fullMipLevels, MODEL, KTX2_ID } from '../../tools/ktx2.mjs';
 
@@ -124,6 +124,16 @@ const K = TEX.filter((s) => s.ktx);
     /if \(!t\) \{ plan = fileFor\(s, lowmem\); blob = await get\(plan\.file\); \}/.test(tl) && /if \(!t \|\| !t\.isCompressedTexture\) throw/.test(tl));
   check('texload: KTX2 dokusunda renk uzayı plandan, mip dosyadan; GPU\'ya yüklenince çevrilmiş bloklar bırakılır; yükleyici (işçiler, WASM belleği) çağrı sonunda atılır',
     /t\.colorSpace = s\.srgb \? THREE\.SRGBColorSpace : THREE\.NoColorSpace; t\.anisotropy = 8;/.test(tl) && /t\.userData\.release = \(\) => \{ t\.mipmaps = \[\]; \}/.test(tl) && /if \(kl\) kl\.dispose\(\);/.test(tl) && /ktxWanted\(typeof location !== 'undefined' \? location\.search : ''\)/.test(tl));
+}
+
+// WebP yolu (KTX2 yok ya da ?ktx=0) çalıştırılır: her dokunun renk uzayı plandaki gibi
+{
+  register('./importmap_loader.mjs', import.meta.url);
+  globalThis.location = { search: '?ktx=0' }; globalThis.requestAnimationFrame = (f) => setTimeout(f, 0); globalThis.ImageData = class { constructor(d, w, h) { Object.assign(this, { data: d, width: w, height: h }); } };
+  globalThis.createImageBitmap = async () => ({ width: 8, height: 4, close() {} }); globalThis.OffscreenCanvas = class { getContext() { return { drawImage() {}, getImageData: () => ({ data: [0, 0, 255, 255] }) }; } };
+  globalThis.fetch = async () => new Response('x'); const { loadTextures } = await import('../js/texload.js');
+  const o = await loadTextures({ initTexture() {}, getContext: () => ({ NO_ERROR: 0, getError: () => 0 }), extensions: { has: () => false } }, 'http://x/'), kotu = TEX.filter((s) => { const t = o[s.key ?? s.k ?? s.name]; return !t || t.colorSpace !== (s.srgb ? 'srgb' : ''); });
+  check('texload WebP yolu: renk dokuları sRGB, veri dokuları (normal, yükseklik) doğrusal', TEX.some((s) => s.srgb) && TEX.some((s) => !s.srgb) && !kotu.length, kotu.map((s) => JSON.stringify(s).slice(0, 60)).join(' '));
 }
 
 // ---------------------------------------------------------------- 6) çevirici ve yükleyici dosyaları

@@ -103,7 +103,10 @@ roll_back() {   # never returns
   fi
   switch_link "$LS19_CURRENT" "$LS19_RELEASES/$PREV"
   svc restart 9>&- || true
-  if ! wait_healthy "$PREV" "$LS19_HEALTH_TIMEOUT"; then      # pending.json stays: the next timer run tries the rollback again
+  if ! wait_healthy "$PREV" "$LS19_HEALTH_TIMEOUT"; then
+    # neither release is healthy. pending.json is marked "critical": later runs look for a newer build first and, when there is
+    # none, try this rollback again. It must not block the deploy that would repair the site.
+    jq '.critical = true' "$LS19_PENDING" > "$LS19_PENDING.tmp" && mv -f "$LS19_PENDING.tmp" "$LS19_PENDING"
     history_add "CRITICAL rollback to $PREV unhealthy"; die "CRITICAL: rollback to $PREV is not healthy either" 2
   fi
   history_add "rolled back to $PREV"
@@ -133,9 +136,15 @@ resume_pending() (   # subshell: its variables must not leak into the deploy tha
   [[ $(running_sha 2>/dev/null || true) == "$SHA" ]] || svc restart 9>&- || true
   settle
 )
-if [[ -f $LS19_PENDING && $DRY == 0 ]]; then resume_pending; fi
+# a "critical" record (the rollback was unhealthy too) does not stop this run: a newer build may be the repair. pending_write replaces it.
+CRITICAL=0
+if [[ -f $LS19_PENDING && $DRY == 0 ]]; then
+  if [[ $(jq -r '.critical // false' "$LS19_PENDING" 2>/dev/null) == true ]]; then CRITICAL=1; else resume_pending; fi
+fi
+retry_critical() { if (( CRITICAL )); then resume_pending; fi; }     # called where the run would otherwise end without a new build
 
 if [[ $MODE == auto && -z $SHA && -z $FILE && -f $LS19_STATE/HOLD ]]; then
+  retry_critical
   log "automatic deploys are on hold ($(cat "$LS19_STATE/HOLD")); 'deploy.sh --unhold' resumes"; exit 0
 fi
 
@@ -170,27 +179,30 @@ else
   # newest successful run of the deploy workflow, built from a push to (or manual run on) main in this repository itself:
   # runs for pull requests or forks are never deployable, whatever they contain
   runs=$(gh_api "/repos/$LS19_REPO/actions/workflows/$LS19_WORKFLOW/runs?branch=$LS19_BRANCH&status=success&per_page=30&exclude_pull_requests=true") \
-    || die "GitHub API request failed (token, network or repository settings)"
+    || { retry_critical; die "GitHub API request failed (token, network or repository settings)"; }
   run=$(jq -c --arg b "$LS19_BRANCH" --arg r "$LS19_REPO" --arg wf ".github/workflows/$LS19_WORKFLOW" --arg sha "$SHA" '
     [.workflow_runs[] | select(.conclusion == "success" and .head_branch == $b and (.event == "push" or .event == "workflow_dispatch")
        and .head_repository.full_name == $r and .repository.full_name == $r and (.path | startswith($wf)))
        | select($sha == "" or .head_sha == $sha)] | sort_by(.run_number) | last // empty' <<<"$runs")
-  [[ -n $run ]] || { if [[ -n $SHA ]]; then die "no successful $LS19_WORKFLOW run on $LS19_BRANCH for $SHA"; fi; log "no successful build found yet"; exit 0; }
+  [[ -n $run ]] || { if [[ -n $SHA ]]; then die "no successful $LS19_WORKFLOW run on $LS19_BRANCH for $SHA"; fi; retry_critical; log "no successful build found yet"; exit 0; }
   SHA=$(jq -r .head_sha <<<"$run"); RUN_ID=$(jq -r .id <<<"$run"); RUN_NUMBER=$(jq -r .run_number <<<"$run")
   is_sha "$SHA" || die "API returned an invalid head_sha"
 fi
 
 LIVE=$(current_sha 2>/dev/null || true)
 if [[ $SHA == "$LIVE" ]]; then
+  retry_critical
   (( SHA_ARG || FORCE )) && log "$SHA is already live (to restart it: systemctl restart $LS19_SERVICE)"
   exit 0
 fi
 if [[ -f $LS19_STATE/failed/$SHA && $FORCE == 0 ]]; then
+  retry_critical
   log "build $SHA was rejected or failed its health check earlier; skipping (deploy.sh --sha $SHA --force to retry)"; exit 0
 fi
 # out-of-order protection: the timer never moves back to an older run than the one deployed (an explicit --sha may)
 DEPLOYED_RUN=$(jq -r '.run_number // 0' "$LS19_STATE/deployed.json" 2>/dev/null || echo 0)
 if (( ! SHA_ARG && ! FORCE )) && [[ -z $FILE ]] && (( RUN_NUMBER < DEPLOYED_RUN )); then
+  retry_critical
   log "newest successful run #$RUN_NUMBER is older than deployed run #$DEPLOYED_RUN; nothing to do"; exit 0
 fi
 log "target $SHA${RUN_ID:+ (run #$RUN_NUMBER, id $RUN_ID)}; live ${LIVE:-none}"

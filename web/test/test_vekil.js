@@ -25,6 +25,19 @@ sifirla(() => new Response('Forbidden', { status: 403 }));
 { const a = [await al('gp', '?group=geo'), await al('gp', '?group=geo'), await al('gp', '?group=weather'), await al('gp', '?catnr=5')].map((x) => x.s);
   esit('CelesTrak 403: sonraki istekler (başka gruplar dahil) kaynağa gitmez', [a, istek.length], [[503, 503, 503, 503], 1]); }
 
+// ---- tek uydu: yalnız "No GP data found" ya da boş dizi "kayıt yok" demektir
+{ const r = []; for (const t of ['GP data has not updated since your last successful download', '', '[]', 'No GP data found', gp]) { sifirla(() => new Response(t)); r.push((await al('gp', '?catnr=25544')).s); }
+  esit('gp?catnr: anlaşılmayan yanıt 503, kesin "yok" 404', r, [503, 503, 404, 404, 200]);
+  const py = JSON.parse(execFileSync('python3', ['-c', `import sys,json; sys.dont_write_bytecode=True; sys.path.insert(0,'.'); import sunucu as S
+r=[]
+for t in json.loads(sys.argv[1]):
+  S.http_get=lambda *a,**k: t.encode()
+  try: S.fetch_gp_one(25544); r.append(200)
+  except S.NoRecord: r.append(404)
+  except ValueError: r.append(503)
+print(json.dumps(r))`, J(['GP data has not updated since your last successful download', '', '[]', 'No GP data found', gp])], { cwd: new URL('..', import.meta.url).pathname }));
+  esit('… sunucu.py aynı kararı verir', py, r); }
+
 // ---- 200 koduyla gelen bakım sayfası saklanmaz
 sifirla(() => new Response('<html>maintenance</html>'));
 { const a = [await al('sbdb', '?des=433'), await al('gp', '?group=geo'), await al('gp', '?catnr=5')];

@@ -4,11 +4,10 @@
 import fs from 'fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
-const { pickLod, sphereGeometry } = await import('../js/scenegeom.js');
+const { pickLod, sphereGeometry, chordSag: sag, screenErr } = await import('../js/scenegeom.js');
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
-const sag = (R, n) => R * (1 - Math.cos(Math.SQRT2 * Math.PI / n));
 
 // 1) pickLod
 {
@@ -47,10 +46,13 @@ check('scene.js: atmosfer en ince 256×128 (içeriden ve yakından), kaba düzey
 const rel = sc.match(/const MOON_RELIEF = \[([0-9., ]+)\]/), R = rel ? rel[1].split(',').map(Number) : [];
 check('Ay kabartma payı düzey başına, tools/ay_lod.py ölçümünün (8,93 / 12,39 / 14,20 km) üstünde', R.length === 4 && R[1] >= 8.93 && R[2] >= 12.39 && R[3] >= 14.21, JSON.stringify(R));
 
-// 4) örnek: 1280×800, fov 50°: hangi uzaklıkta hangi düzey (scene.js lodErr ile aynı ölçek)
+// 4) örnek: 1280×800, fov 50°: hangi uzaklıkta hangi düzey (scene.js'in kullandığı chordSag ve screenErr)
 {
-  const t2 = Math.tan(25 * Math.PI / 180) ** 2, asp = 1.6, kPx = 800 / 2 / Math.sqrt(t2) * (1 + t2 * (1 + asp * asp));
-  const lodAt = (d, Rb, rel4) => pickLod(0, 4, (k) => { const h = d - Rb - (rel4 ? 11.05 : 0); return h > 0 ? (sag(Rb, [1024, 256, 64, 32][k]) + (rel4 ? rel4[k] : 0)) * kPx / h : Infinity; }, 0.2, 0.3);
+  // elle hesap: tan 25° = 0,466308; 400/0,466308 = 857,80 px; köşe çarpanı 1 + 0,217443·3,56 = 1,774097 → 1.521,82 px/rad
+  const cam = { fov: 50, aspect: 1.6, height: 800 };
+  check('ekran hatası elle hesapla aynı: 1 km, 1.000 km uzakta 1,5218 px; 256 dilimli Dünya ağının kiriş hatası 0,960 km; yüzeyde sonsuz', Math.abs(screenErr(1000, 1, cam) - 1.52182) < 1e-4 && Math.abs(sag(6378.137, 256) - 0.9605) < 1e-3 && screenErr(0, 1, cam) === Infinity && screenErr(NaN, 1, cam) === Infinity
+    && /screenErr\(h, s, \{ fov: this\.camera\.fov, aspect: this\.camera\.aspect, height: this\.renderer\.domElement\.height \}\)/.test(sc), `${screenErr(1000, 1, cam).toFixed(5)} px, ${sag(6378.137, 256).toFixed(4)} km`);
+  const lodAt = (d, Rb, rel4) => pickLod(0, 4, (k) => { const h = d - Rb - (rel4 ? 11.05 : 0); return screenErr(h, sag(Rb, [1024, 256, 64, 32][k]) + (rel4 ? rel4[k] : 0), cam); }, 0.2, 0.3);
   const e = [400, 3e4, 2e5, 1.3e6].map((d) => lodAt(6378 + d, 6378.137)), m = [3e3, 1e5, 3.8e5, 1.3e6].map((d) => lodAt(1737 + d, 1737.4, R));
   check('Dünya: alçak yörüngede ince, uzaklaştıkça kabalaşır (400 km, 30.000 km, 200.000 km, 1,3 milyon km)', e[0] === 0 && e[1] >= 1 && e[2] >= 2 && e[3] === 3, JSON.stringify(e));
   check('Ay: yakında ince, Dünya–Ay uzaklığında ve ötesinde kaba', m[0] === 0 && m[2] >= 2 && m[3] === 3, JSON.stringify(m));

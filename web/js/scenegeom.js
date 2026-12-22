@@ -41,6 +41,13 @@ export function sphereGeometry(R, nLon, nLat, like = null, patch = null) {
 }
 // Ayrıntı düzeyi seçimi: düzey 0 en ince, n − 1 en kaba; err(k) k düzeyinin ekrandaki en kötü hatası (piksel). Hatası eşiğin altında kalan en kaba düzey seçilir;
 // şimdikinden kabaya geçmek için inn (0,2), şimdiki ya da daha ince düzeyde kalmak için out (0,3) yeter: histerezis bandı, eşikte titreme olmaz. Hiçbiri olmazsa 0.
+// boylamı n dilimli küre ağının en büyük kiriş hatası (km) ve s km'lik sapmanın ekranda en kötü boyu (piksel): h görünür yüzeye en kısa uzaklık (km),
+// fov dikey görüş açısı (derece), height piksel; görüntü köşesinde piksel/radyan büyür. Yüzeyde/içeride (h ≤ 0) ya da sayı değilse sonsuz
+export const chordSag = (R, n) => R * (1 - Math.cos(Math.SQRT2 * Math.PI / n));
+export function screenErr(h, s, { fov, aspect, height }) {
+  const t2 = Math.tan(fov * Math.PI / 360) ** 2;
+  return h > 0 ? s * (height / 2 / Math.sqrt(t2) * (1 + t2 * (1 + aspect * aspect))) / h : Infinity;
+}
 export function pickLod(cur, n, err, inn, out) {
   for (let k = n - 1; k >= 1; k--) if (err(k) <= (k > cur ? inn : out)) return k;
   return 0;

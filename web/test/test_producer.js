@@ -119,7 +119,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('cinema.js: kurgu uygulanır (applyCut), afterCut durum güdümlü çekimi de yakalar, ileri besleme süre ölçeğini bir kez sayar, sesler kurguya bağlı',
     /applyCut\(buildShots\(/.test(cin) && /\(s\.afterCut && gap > 60\)/.test(cin) && /ff = dT \/ dur;/.test(cin) && !/1 \/ this\.opts\.scale/.test(cin) && /new CineAudio\(\{ mood: K\.mood, sfx: K\.sfx \}\)/.test(cin) && /K\.ch\.asc\.on && RA/.test(cin) && /\|\| !this\.cut\.cues\) return;/.test(cin));
   check('app.js: masa (ProducerDesk), film düğmesi masayı açar, C doğrudan oynatır, Y masa (klavyeyle: animasyonsuz), paylaşılan kurgu #kurgu= ile (decodeCut)',
-    /new ProducerDesk\(/.test(app) && /\$\('#btnCine'\)\.onclick = \(\) => \{ if \(cinema\.on\) cinema\.stop\(\); else openDesk\(\); \}/.test(app) && /k === 'c'\) \{ pushLayer\('cine'\); playCine\(\); \}/.test(app) && /k === 'y'\) openDesk\(\{ key: true \}\)/.test(app) && /new URLSearchParams\(location\.hash\.slice\(1\)\), hk = hp\.get\('kurgu'\)/.test(app) && /uydumPaylasilanAyarla\(paylasimCoz\(hp\.get\('uydu'\)\)\)/.test(app) && /decodeCut\(hk\)/.test(app));
+    /new ProducerDesk\(/.test(app) && /\$\('#btnCine'\)\.onclick = \(\) => \{ if \(cinema\.on\) cinema\.stop\(\); else openDesk\(\); \}/.test(app) && /k === 'c'\) \{ if \(!kayitta\(\)\) gosterim\(\(\) => playCine\(\)\); \}/.test(app) && /k === 'y'\) openDesk\(\{ key: true \}\)/.test(app) && /new URLSearchParams\(location\.hash\.slice\(1\)\), hk = hp\.get\('kurgu'\)/.test(app) && /uydumPaylasilanAyarla\(paylasimCoz\(hp\.get\('uydu'\)\)\)/.test(app) && /decodeCut\(hk\)/.test(app));
   check('index.html: producer.css bağlı; cinema.css: kadraj seçenekleri (1,85:1, tam ekran), grafik gizleme, sahne atlama levhası',
     /css\/producer\.css/.test(html) && /\.cine\[data-ar="185"\]/.test(css) && /\.cine\[data-ar="full"\] > \* \{ --bar: 0px; \}/.test(css) && /\.cine\.hide-strip \.cine-strip/.test(css) && /\.cine-slate \{/.test(css) && !/rgba\(255, 179, 92/.test(css));
 }
@@ -338,6 +338,14 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     && API.anahtarAdi({ BLOB_READ_WRITE_TOKEN: 'a', X_BLOB_READ_WRITE_TOKEN: 'b' }) === 'BLOB_READ_WRITE_TOKEN' && !JSON.stringify(g0).includes('vercel_blob_rw'));
   process.env.LS19_ARSIV = '1'; process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_deneme_0000';
   const p1 = await post(tok, 'https://evil.example'), p2 = await post(tok), g1 = await (await API.GET()).json();
+  // kurallar ve kota gerçekten anahtar isteğine bağlı: kural dışı yol, eski şart sürümü ve dolu kota anahtar almaz
+  const izinli = 'arsiv/0123456789abcdef/model.stl', iste = async (pathname, surum) => { const r = await post({ type: 'blob.generate-client-token', payload: { pathname, clientPayload: JSON.stringify({ surum, onay: 1 }), multipart: false } }, 'https://ls19web.vercel.app'), j = await r.json(); return `${r.status} ${j.clientToken ? 'ANAHTAR' : j.error}`; };
+  // depo sayımı önceden (boş depo) belleğe alınır: istek ağa çıkmaz
+  const kota0 = process.env.LS19_ARSIV_GUNLUK_ADET, say = async () => { API.kotaTemizle(); await API.kotaAyir(1, undefined, async () => ({ blobs: [], hasMore: false })); };
+  await say(); const uc = [await iste('baska/kotu.html', A.SART_SURUM), await iste(izinli, 'eski'), await iste(izinli, A.SART_SURUM)];
+  process.env.LS19_ARSIV_GUNLUK_ADET = '0'; await say(); uc.push(await iste(izinli, A.SART_SURUM));
+  if (kota0 === undefined) delete process.env.LS19_ARSIV_GUNLUK_ADET; else process.env.LS19_ARSIV_GUNLUK_ADET = kota0; API.kotaTemizle();
+  check('api/arsiv uçtan uca: kural dışı yol ve eski şart sürümü 400, dolu kota 507, kurala uyan istek anahtar alır', uc.join() === '400 yol,400 onay,200 ANAHTAR,507 arsiv-dolu', uc.join());
   const kr = (y, c) => { try { return API.kurallar(y, c); } catch (e) { return e.message; } }, cp = JSON.stringify({ surum: A.SART_SURUM, onay: 1 });
   const km = kr('arsiv/0123456789abcdef/model.stl', cp), kk = kr('arsiv/0123456789abcdef/meta.json', cp);
   for (const k of ['LS19_ARSIV', 'BLOB_READ_WRITE_TOKEN']) if (env0[k] === undefined) delete process.env[k]; else process.env[k] = env0[k];

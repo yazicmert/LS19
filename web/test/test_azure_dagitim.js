@@ -10,9 +10,10 @@ const D = new URL('../../deploy/azure/', import.meta.url).pathname;
 const eksik = process.platform !== 'linux' ? 'linux değil' : ['jq', 'zstd', 'zip', 'unzip', 'flock', 'curl', 'tar'].filter((c) => { try { execFileSync('sh', ['-c', 'command -v ' + c]); return false; } catch (e) { return true; } }).join(', ');
 if (eksik) { console.log('ATLANDI: gereken araçlar yok (' + eksik + ')'); process.exit(process.env.CI ? 1 : 0); }
 let fail = 0; const J = JSON.stringify, esit = (ad, a, b) => { const ok = J(a) === J(b); console.log((ok ? 'TAMAM ' : 'HATA  ') + ad + (ok ? '' : ' — ' + J(a))); if (!ok) fail++; };
-const A = 'a'.repeat(40), B = 'b'.repeat(40), KOK = fs.mkdtempSync(path.join(os.tmpdir(), 'ls19az-')), temizle = [];
+const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40), KOK = fs.mkdtempSync(path.join(os.tmpdir(), 'ls19az-')), temizle = [];
 
-async function kur(ad, { saglam = true, bozuk = false } = {}) {
+// boz: 'catal' (çalışma başka depodan) · 'digest' (indirilen paket kayıttaki özete uymuyor) · 'ozet' (arşivin .sha256'sı yanlış) · 'baglanti' (arşivde dışarı çıkan bağlantı)
+async function kur(ad, { saglam = true, bozuk = false, boz = '' } = {}) {
   const w = path.join(KOK, ad), p = (...x) => path.join(w, ...x), yaz = (f, s, m) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); if (m) fs.chmodSync(f, m); };
   for (const k of ['etc', 'b/releases', 'b/shared/state', 'b/tmp', 'zip', 'bin']) fs.mkdirSync(p(k), { recursive: true });
   const agac = (r, sha, iyi) => {
@@ -21,16 +22,18 @@ async function kur(ad, { saglam = true, bozuk = false } = {}) {
     if (iyi) yaz(path.join(r, 'SAGLAM'), '1');
     yaz(path.join(r, 'RELEASE.json'), J({ app: 'lookstar19-site', sha, repository: 'yazicmert/LS19', run_id: '7' }));
   };
-  agac(p('b/releases', A), A, true); fs.symlinkSync(p('b/releases', A), p('b/current')); agac(p('src'), B, saglam);
+  agac(p('b/releases', A), A, true); fs.symlinkSync(p('b/releases', A), p('b/current')); agac(p('src'), B, saglam); let H = B;
   if (bozuk) fs.rmSync(p('src/public/tex'), { recursive: true });
-  const ars = `lookstar19-site-${B}.tar.zst`;
-  execFileSync('bash', ['-c', `cd "$1/zip" && tar -C "$1/src" -cf - . | zstd -q -o ${ars} && sha256sum ${ars} > ${ars}.sha256 && cp "$1/src/RELEASE.json" . && zip -q a.zip RELEASE.json ${ars} ${ars}.sha256`, '-', w]);
-  const z = fs.readFileSync(p('zip/a.zip')), say = { zip: 0 };
+  if (boz === 'baglanti') fs.symlinkSync('/etc/passwd', p('src/public/tex/gizli'));
+  const paketle = () => { const ars = `lookstar19-site-${H}.tar.zst`;
+    execFileSync('bash', ['-c', `cd "$1/zip" && rm -f * && tar -C "$1/src" -cf - . | zstd -q -o ${ars} && sha256sum ${ars} ${boz === 'ozet' ? "| tr '0-9a-f' '1-9a-f0'" : ''} > ${ars}.sha256 && cp "$1/src/RELEASE.json" . && zip -q a.zip RELEASE.json ${ars} ${ars}.sha256`, '-', w]); return fs.readFileSync(p('zip/a.zip')); };
+  let z = paketle(); const say = { zip: 0 };
+  const yenile = () => { H = C; agac(p('src'), C, true); z = paketle(); };                                                                       // main'e düzeltilmiş bir derleme gelir
   const srv = http.createServer((q, r) => {
     const yanit = (b, s = 200) => { r.writeHead(s, { 'content-length': Buffer.byteLength(b) }); r.end(b); }, depo = { full_name: 'yazicmert/LS19' };
-    if (q.url.includes('/workflows/')) return yanit(J({ workflow_runs: [{ id: 7, run_number: 12, conclusion: 'success', head_branch: 'main', event: 'push', head_sha: B, path: '.github/workflows/azure-launch.yml', head_repository: depo, repository: depo }] }));
+    if (q.url.includes('/workflows/')) return yanit(J({ workflow_runs: [{ id: 7, run_number: H === B ? 12 : 13, conclusion: 'success', head_branch: 'main', event: 'push', head_sha: H, path: '.github/workflows/azure-launch.yml', head_repository: boz === 'catal' ? { full_name: 'baska/LS19' } : depo, repository: depo }] }));
     if (q.url.endsWith('/zip')) { say.zip++; return yanit(z); }
-    if (q.url.includes('/artifacts')) return yanit(J({ artifacts: [{ id: 1, name: 'lookstar19-site-' + B, expired: false, size_in_bytes: z.length, digest: 'sha256:' + crypto.createHash('sha256').update(z).digest('hex') }] }));
+    if (q.url.includes('/artifacts')) return yanit(J({ artifacts: [{ id: 1, name: 'lookstar19-site-' + H, expired: false, size_in_bytes: z.length, digest: 'sha256:' + crypto.createHash('sha256').update(boz === 'digest' ? 'baska' : z).digest('hex') }] }));
     let iyi = false; try { iyi = fs.existsSync(`/proc/${fs.readFileSync(p('pid'), 'utf8').trim()}/cwd/SAGLAM`); } catch (e) { iyi = false; }          // sahte uygulama: çalışan sürecin sürümüne göre
     return iyi ? yanit('lang="en" lang="tr" "rows"') : yanit('x', 500);
   });
@@ -62,7 +65,7 @@ exit 0
   const dur = () => { const l = (f) => { try { return path.basename(fs.readlinkSync(p('b', f)))[0]; } catch (e) { return null; } }, st = (f) => fs.existsSync(p('b/shared/state', f));
     let cal = null; try { cal = path.basename(fs.readlinkSync(`/proc/${fs.readFileSync(p('pid'), 'utf8').trim()}/cwd`))[0]; } catch (e) { cal = null; }
     return { current: l('current'), previous: l('previous'), calisan: cal, bekleyen: st('pending.json'), kotu: st('failed/' + B), kayit: st('deployed.json') }; };
-  return { calis, dur, say, p, basladi: () => { try { return fs.readFileSync(p('svc.log'), 'utf8').split('restart').length > 2; } catch (e) { return false; } } };
+  return { calis, dur, say, p, yenile, basladi: () => { try { return fs.readFileSync(p('svc.log'), 'utf8').split('restart').length > 2; } catch (e) { return false; } } };
 }
 try {
   const isler = [
@@ -72,9 +75,17 @@ try {
       await k.calis(); esit('başarısız derleme yeniden indirilmez', k.say.zip, 1); },
     async () => { const k = await kur('kesik', { saglam: false }); await k.calis([], { sn: 30, oldur: k.basladi }); esit('sağlık denetimi sürerken öldürülen dağıtım: kötü sürüm yayında, kayıt bekliyor', [k.dur().current, k.dur().bekleyen], ['b', true]);
       const r = await k.calis(); esit('… sonraki tur denetimi bitirir ve geri alır', [r.kod, k.dur()], [1, { current: 'a', previous: null, calisan: 'a', bekleyen: false, kotu: true, kayit: false }]); },
+    async () => { const k = await kur('kritik', { saglam: false }); fs.rmSync(k.p('b/releases', A, 'SAGLAM'));                 // yeni de eski de sağlıksız
+      const r = [(await k.calis()).kod, k.dur().bekleyen]; fs.writeFileSync(k.p('b/releases', A, 'SAGLAM'), '1');
+      const g = await k.calis(); esit('geri dönülen sürüm de sağlıksızsa kayıt kalır; yeni derleme yokken geri dönüş yeniden denenir', [...r, g.kod, k.dur().current, k.dur().bekleyen], [2, true, 1, 'a', false]); },
+    async () => { const k = await kur('onarim', { saglam: false }); fs.rmSync(k.p('b/releases', A, 'SAGLAM')); const r = [(await k.calis()).kod];
+      k.yenile(); const g = await k.calis(); esit('… düzeltilmiş yeni derleme bekleyen kayda takılmadan yayına girer', [...r, g.kod, k.dur().current, k.dur().calisan, k.dur().bekleyen], [2, 0, 'c', 'c', false]); },
     async () => { const k = await kur('kesikiyi'); await k.calis([], { sn: 30, oldur: () => fs.existsSync(k.p('b/shared/state/pending.json')) }); const r = await k.calis(); const d = k.dur();
       esit('sağlam sürümde öldürülen dağıtım sonraki turda tamamlanır', [r.kod, d.current, d.calisan, d.bekleyen, d.kayit], [0, 'b', 'b', false, true]); },
     async () => { const k = await kur('bozuk', { bozuk: true }), r = []; for (let i = 0; i < 3; i++) r.push((await k.calis()).kod); esit('yapısı bozuk derleme bir kez indirilir, sonra atlanır; yayındaki sürüme dokunulmaz', [r, k.say.zip, k.dur().current, k.dur().kotu], [[1, 0, 0], 1, 'a', true]); },
+    ...['catal', 'digest', 'ozet', 'baglanti'].map((boz) => async () => { const k = await kur('boz-' + boz, { boz }), r = await k.calis(), d = k.dur();
+      esit(`güvenlik: ${{ catal: 'başka depodan gelen çalışma', digest: 'özeti kayda uymayan paket', ozet: 'sağlaması yanlış arşiv', baglanti: 'içinde sembolik bağlantı olan arşiv' }[boz]} yayına girmez, yayındaki sürüme dokunulmaz`,
+        [boz === 'catal' ? k.say.zip : r.kod !== 0, d.current, d.calisan, d.kayit], [boz === 'catal' ? 0 : true, 'a', 'a', false]); }),
   ];
   await Promise.all(isler.map((f) => f()));
   // setsecret.sh: sonunda satır sonu olmayan belirteç sessizce yutulmaz (yanlış biçimli belirteç ağ isteğinden önce, iletiyle reddedilir)

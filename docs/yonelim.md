@@ -54,7 +54,7 @@ Uzaktaki enkazın işaretçisinin etiketi de sabit "TLI kademesi" yazıyordu (in
 
 ### 2.3 Güdüm düzeltmeleri
 
-- **ZEM/ZEV:** itki asla aşağı yönde değildir (`limitTilt`: dikey bileşen ≤ 0 ise itki dikey ve en küçük gazla). PDI Δv'si 1913 → 1906 m/s, temasta kalan yakıt 186 → 190 kg (Apollo).
+- **ZEM/ZEV:** itki asla aşağı yönde değildir (`limitTilt`: dikey bileşen ≤ 0 ise itki dikey ve en küçük gazla). PDI Δv'si 1913 → 1906 m/s, temasta kalan yakıt 186 → 190 kg (Apollo). Bu belgedeki ZEM/ZEV sayıları yerçekiminin iki kez çıkarıldığı sürümdendir; düzeltilmiş hâli 1898 m/s ve 200 kg ([optimal_inis.md §5](optimal_inis.md)).
 - **Son iniş yasası:** PD kazançları kp 0,15 → 0,06, kd 0,8 → 0,5 s⁻¹ (yönelim gecikmesi altında yatay döngü salınım yapmasın; bkz. tarama aşağıda).
 - **Optimal plan, dengeli mod:** ikinci işaretleme konisi (`point2`): son 20 s'de itki dikeyden ≤ 15° (bu basamaklı koniler sonradan kalan süreye göre koni çizelgesiyle değiştirildi: [6dof.md §5](6dof.md)). Plan kapıya dikeye yakın varır; son iniş yasasına geçişte 40–70° dönme ve salınım olmaz.
   Bedeli ~7 kg yakıt (Apollo 209 → 202 kg). *Serbest* mod saf yakıt-optimal kalır (kapıda hızla döner, son iniş dönüşü ~170°).

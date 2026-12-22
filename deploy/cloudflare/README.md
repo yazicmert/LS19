@@ -143,7 +143,7 @@ point its proxied CNAME at the branch alias (`<branch>.ls19.pages.dev`). A test 
    - `curl -sI https://<preview>/api/gp?group=active` returns 200, with `X-LS19-Kaynak: CelesTrak%20(2%20saatlik%20kopya)`
    - In the browser, test Canlı Gökyüzü (satellites, asteroids, launches), the Ay görevi, TR/EN, and a GLB/STEP upload (local).
    - Workers & Pages → ls19 → **Functions → Metrics**: median/p99 CPU time per invocation, errors, requests per day.
-4. Only after validation **and explicit approval**: Custom domains → Add `ls19.lookstar19.org`. The zone is on the same
+4. Step-by-step move and rollback plan: [docs/TASIMA.md](docs/TASIMA.md). Only after validation **and explicit approval**: Custom domains → Add `ls19.lookstar19.org`. The zone is on the same
    account, so Pages creates the proxied CNAME itself. That is the only DNS change, and it is not done by this PR.
    Vercel stays configured until then and can serve as the fallback.
 

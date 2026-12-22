@@ -358,7 +358,9 @@ export class ProducerDesk {
     // sürüklenirken topuz kullanıcının elindedir; bırakılınca, geri almada ve varsayılana dönüşte modele uyar (odak sürgüde kalsa da)
     let surukleniyor = false;
     r.oninput = () => { surukleniyor = true; this.duzenle(() => set(unmap ? unmap(+r.value) : +r.value)); };
-    r.onchange = () => { surukleniyor = false; this.hist.seal(); w.sync(); };      // sürgü bırakıldı: sürükleme tek adım
+    // sürgü bırakıldı: sürükleme tek geri alma adımı. Değer başladığı yere döndüyse tarayıcı 'change' göndermez: parmağın kalkması ve odağın gitmesi de bırakmadır
+    const birak = () => { if (!surukleniyor) return; surukleniyor = false; this.hist.seal(); w.sync(); };
+    r.onchange = r.onpointerup = r.onpointercancel = r.onblur = birak;
     r.ondblclick = () => { if (def != null) set(def); };                          // çift tıklama: varsayılan
     top.append(l, out, rs); w.append(top, r);
     if (ends) { const e = el('div', 'pd-ends'); e.setAttribute('aria-hidden', 'true'); for (const t of ends) e.append(el('span', null, t)); w.append(e); }

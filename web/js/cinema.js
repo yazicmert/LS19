@@ -372,6 +372,8 @@ export class Cinema {
     if (!gecerli()) { if (uydu) uydu.kaldir(); return false; }
     this.uydu = uydu;
     W.cine.place = uydu ? (x, info, rel, q) => { if (this.uydu && this.P0) this.uydu.yerlestir(x, info, rel, q, this.P0.INS + SAT_T.ayr, this.P0.TLI ?? Infinity); } : null;
+    const A = this.h.ascent && this.h.ascent();                                      // düğmeyle açılmış ya da önceki filmden yüklenmekte olan kalkış: bitmeden film başlamaz
+    if (A && (A.active || A.starting)) { await A.stop(); if (!gecerli()) return false; }
     await loadFonts([this.cut.hFont, this.cut.tFont]);                               // seçilen yazı tipleri (en çok 1,5 s beklenir)
     return gecerli();
   }
@@ -594,9 +596,9 @@ export class Cinema {
   }
   toggleMute() { if (!this.audio) return; this.audio.setMuted(!this.audio.muted); this.ui.setMuted(this.audio.muted); }
   skip() { if (this.state === 'ascent') { this.stopAscent(); return; } if (this.shot && !this.shot.closing) this.endShot(true); }
-  // yeniden izle: aynı ayarlarla baştan; ilk gösterimden önceki kamera ve zaman hızı saklı kalır (çıkınca onlara dönülür)
+  // yeniden izle: aynı ayarlar ve şu anki kurguyla (oynarken değişmiş olabilir) baştan; ilk gösterimden önceki kamera ve zaman hızı saklı kalır (çıkınca onlara dönülür)
   async restart() {
-    const o = this.opts0 || {}, onceki = this.saved;
+    const o = { ...this.opts0, cut: this.cut }, onceki = this.saved;
     this.on = false; this.state = 'idle'; this.sok(true);
     await this.h.world.setCinematic(false);
     return this.start(o, onceki);
@@ -709,13 +711,13 @@ export class Cinema {
     this.state = 'asc-boot';
     const run = this.run;
     const ok = await A.start({ quiet: true, from: ASC.FROM, onCue: (text, ms) => { if (this.on && this.state === 'ascent' && this.cut.cues && this.wall >= (this.cueNext || 0)) ui.cue(text, Math.min(ms || 3200, 3600)); }, onCredit: (text) => { if (this.on) ui.credit(text); } });
-    if (!this.on || this.run !== run) { if (ok && !this.on) await A.stop(); return; }
+    if (!this.on || this.run !== run) return;                                          // durduran (sok) ya da yeni film (hazirla) kalkışı da kapattı
     if (!ok) { this.asc = null; ui.ticks(this.tickMarks()); this.h.send({ cmd: 'warp', value: 1 }); this.h.play(true); this.wall = 0; this.startShot(0); return; }
     a.wall0 = this.wall; a.card = false; a.chap = false; a.narr = false; this.cueNext = 0; a.warp = 1; a.real = ASC.FROM; a.prev = ASC.FROM;
     if (this.audio) { this.audio.chapter(0); if (this.audio.intensity) this.audio.intensity(0.55); }
     this.state = 'ascent'; ui.root.classList.remove('nostrip'); ui.fade(0, 900);
   }
-  stopAscent() { const A = this.h.ascent && this.h.ascent(); if (A && A.active) A.stop(); }
+  stopAscent() { const A = this.h.ascent && this.h.ascent(); if (A && (A.active || A.starting)) A.stop(); }
   tickAscent(dt) {
     const A = this.h.ascent(), a = this.asc, ui = this.ui;
     if (!A.active) { this.state = 'post-asc'; this.restartAt = performance.now(); ui.fade(1, 0); ui.credit(''); return; }   // bitti: app.js onEnd görevi girişe sarar

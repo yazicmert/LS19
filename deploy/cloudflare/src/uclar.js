@@ -5,7 +5,7 @@
 //     kümeleri, Sentry ve fırlatma kataloğu GitHub Actions'ta önceden hazırlanıp gzip'lenir (veri/yayimla.mjs → "cf-veri" Release'i).
 //   · Küresel hız sınırı isteyen kaynaklar (CelesTrak toplu grupları: 2 saatte bir; JPL küme sorguları: sırayla; Launch Library 2: IP başına
 //     saatte 15) tek merkezden çekilir. Workers'tan doğrudan giden istekler yalnız tekil, küçük sorgulardır (tek uydu, tek asteroit, Horizons).
-import { PERIODS, SUP_FILES, GP_GROUPS, NORAD_OK, DES_OK, horizonsGirdi, sbdbGecerli, celestrakGroupUrl, celestrakCatnrUrl, celestrakSupUrl,
+import { PERIODS, SUP_FILES, GP_GROUPS, NORAD_OK, DES_OK, horizonsGirdi, sbdbGecerli, gpTekKayit, celestrakGroupUrl, celestrakCatnrUrl, celestrakSupUrl,
   sbdbOneUrl, SENTRY_URL, compactSentry, sentryBody, versionsBody, horizonsQuery } from '../../../api/_ortak.js';
 import { RLL_NEXT, buildCatalog } from '../../../web/js/launchdata.js';
 import { ortam } from './ortam.js';
@@ -76,9 +76,9 @@ async function tekUydu(b, s) {
   try {
     r = await onbellekli(b, { key: 'gp:catnr:' + n, ttl: PERIODS.gp, stale: 86400, bekle: b.o.bekle, loader: async () => {
       const g = await celestrakIle(b.o, () => getir(b.o, celestrakCatnrUrl(n), { tries: 1, timeoutMs: 8000 }));        // CelesTrak Cloudflare IP'lerini sık sık reddeder: kısa bekle, tarayıcı kendisi sorar (satlayer.js)
-      const txt = metin(g.buf); let arr = null; try { arr = JSON.parse(txt); } catch (e) { /* "No GP data found" düz metni */ }
-      if (!arr && /^\s*</.test(txt)) throw new KaynakHatasi('beklenmeyen yanıt');                // bakım sayfası "kayıt yok" sayılmasın
-      if (!Array.isArray(arr) || !arr.some((o) => +o.NORAD_CAT_ID === n)) return { buf: enc.encode(JSON.stringify({ hata: 'güncel yörünge verisi yok' })).buffer, meta: { status: 404 } };
+      const txt = metin(g.buf), kayit = gpTekKayit(txt, n);
+      if (kayit === null) throw new KaynakHatasi('beklenmeyen yanıt');                          // bakım sayfası, boş gövde, "has not updated…": kayıt yok sayılmaz
+      if (!kayit) return { buf: enc.encode(JSON.stringify({ hata: 'güncel yörünge verisi yok' })).buffer, meta: { status: 404 } };
       return { buf: g.buf, meta: { ct: 'application/json; charset=utf-8', veriT: Date.now(), h: { 'X-LS19-Kaynak': 'CelesTrak' } } };
     } });
   } catch (e) { return hata('CelesTrak verisi alınamadı: ' + kisa(e)); }

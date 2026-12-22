@@ -48,8 +48,10 @@ r = G.runFrom(EM, 'L4', { dr: [100, 0, 0], days: 365 });
 check(r.outcome === 'stay' && r.maxKm < 5000 && r.dC < 1e-9, 'L4\'e 100 km hatayla bırakılan araç bir yıl çevresinde salınır (Truva noktası)', `en çok ${Math.round(r.maxKm)} km`);
 r = G.runFrom(G.systemOf('ozel', 0.05), 'L4', { dr: [100, 0, 0], days: 365 });
 check(r.outcome !== 'stay', 'μ = 0,05 (Routh sınırının üstü): aynı L4 deneyinde araç noktadan ayrılır', r.outcome);
-r = G.runFrom(EM, 'L1', { dv: [0, -60, 0], days: 60 });
-check(['hit1', 'hit2', 'leave', 'escape'].includes(r.outcome) && Number.isFinite(r.tEnd) && r.t.length === r.d.length && r.pts.length === r.t.length, 'çarpma/kaçış durumunda tümleme durur, örnekler tutarlı', r.outcome);
+for (const [dv, son, ad] of [[[100, 0, 0], 'hit2', 'L1\'den Ay\'a doğru +100 m/s: Ay\'a çarpar'], [[1000, 0, 0], 'escape', 'L1\'den +1.000 m/s: sistemden kaçar']]) {
+  r = G.runFrom(EM, 'L1', { dv, days: 60 });
+  check(r.outcome === son && r.tEnd < 60 && r.t.length === r.d.length && r.pts.length === r.t.length, `${ad}; tümleme orada durur, örnekler tutarlı`, `${r.outcome}, ${r.tEnd.toFixed(1)} gün`);
+}
 const v = G.verdict(G.runFrom(EM, 'L2', { dr: [10, 0, 0], days: 30 }), EM);
 check(v.kind === 'bad' && /L2 noktasında kalmaz/.test(v.title) && /uzaklaştı/.test(v.detail), 'yargı kartı: kararsız noktada "kalmaz"');
 

@@ -32,5 +32,15 @@ ok(Math.abs(showDist('iss') - 16.35) < 0.01 && showDist('cygnss') === 1.5, 'gör
 // alçak yörüngede ~40 m fark yaratıyordu: yakından bakılan model (ör. SWOT, 37 m'den) kamera odağından kayıyordu
 const src = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
 ok(['satlayer.js', 'tracker.js', 'sats.js'].every((f) => !/E\.precession\(/.test(src(f)) && /temeToIcrf/.test(src(f))), 'TEME -> ICRF: satlayer, tracker ve sats worker yalnız earth.temeToIcrf kullanır');
+// uydu worker'ı gerçekten çalıştırılır: konumu = temeToIcrf · SGP4 (dönüşüm uygulanmasa alçak yörüngede ~45 km kayar)
+{
+  const E = await import('../js/engine.js'), EO = await import('../js/earth.js'), PS = await import('../js/passes.js'), SG = await import(new URL(src('sats.js').match(/import \* as S from '([^']+)'/)[1], new URL('../js/', import.meta.url)).href);
+  let son; globalThis.self = globalThis; globalThis.onmessage = null; globalThis.postMessage = (m) => { son = m; }; await import('../js/sats.js');
+  const omm = [{ OBJECT_NAME: 'DENEME', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 25544, EPOCH: '2026-11-26T00:00:00.000000', MEAN_MOTION: 15.5, ECCENTRICITY: 0.0004, INCLINATION: 51.63, RA_OF_ASC_NODE: 10, ARG_OF_PERICENTER: 20, MEAN_ANOMALY: 30, BSTAR: 1e-4, MEAN_MOTION_DOT: 0, MEAN_MOTION_DDOT: 0, REV_AT_EPOCH: 1, ELEMENT_SET_NO: 999, EPHEMERIS_TYPE: 0, CLASSIFICATION_TYPE: 'U' }];
+  const ms = Date.parse('2026-11-26T06:00:00Z'), jdTT = ms / 86400000 + 2440587.5 + 69.2 / 86400;
+  globalThis.onmessage({ data: { cmd: 'load', omm, eo: JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url), 'utf8')) } }); globalThis.onmessage({ data: { cmd: 'prop', utcMs: ms, jdTT, t: 0, id: 1 } });
+  const teme = PS.propagate(SG.json2satrec(omm[0]), ms).p, q = E.mv(EO.temeToIcrf(jdTT), teme), p = [...son.pos], fark = (a) => Math.hypot(...a.map((x, i) => x - p[i]));
+  ok(fark(q) < 0.01 && fark(teme) > 10, `uydu worker'ı: konum temeToIcrf · SGP4 (fark ${fark(q).toFixed(4)} km; dönüşümsüz ${fark(teme).toFixed(0)} km)`);
+}
 if (fail) process.exit(1);
 console.log('TAMAM: test_satmodels');

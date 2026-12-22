@@ -42,7 +42,9 @@ export function losses(next, old) {
     if (!next.scenes[p]) continue;
     const x = next.bodies[p]; if (!x) { out.push(`yönelim ${p}`); continue; }
     if (b.w && !x.w) out.push(`dönme açısı ${p}`);
-    if (x.sun.length < 0.8 * b.sun.length) out.push(`Güneş yönü ${p}: ${b.sun.length} → ${x.sun.length}`);
+    const say = (s) => (s || []).filter((q) => q.every(Number.isFinite)).length, s0 = say(b.sun), s1 = say(x.sun);      // bozuk (null) örnekler sayılmaz
+    // yıllık 73 örneğin çoğu gerekli; yollara göre eklenen sık örneklerin sayısı yol kısalınca azalabilir
+    if (s1 < 0.8 * Math.min(s0, 73)) out.push(`Güneş yönü ${p}: ${s0} → ${s1}`);
   }
   return out;
 }

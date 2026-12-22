@@ -1,13 +1,15 @@
-// JPL'den canlı veri (sunucuda): 1,59 milyonluk katalog için tek cisim kaydı ve liste sorguları. Yanıtlar Next veri önbelleğinde bir gün
-// tutulur (aynı cisim ve aynı sorgu günde bir kez JPL'e gider). Eşleme ve doğrulama statik veriyle aynı işlevlerle (lib/jpl.js).
+// JPL'den canlı veri (sunucuda): 1,59 milyonluk katalog için tek cisim kaydı ve liste sorguları. Doğrulanmış yanıtlar Next veri önbelleğinde bir
+// gün tutulur (aynı cisim ve aynı sorgu günde bir kez JPL'e gider). Eşleme ve doğrulama statik veriyle aynı işlevlerle (lib/jpl.js).
 import { mapSbdb, mapCad, mapSentry, CAD_MAX_AU, CAD_RANGE } from './jpl.js';
 import { serialQueue } from './serial.js';
 
 const API = 'https://ssd-api.jpl.nasa.gov', DAY = 86400;
 // JPL istek yapanın kimliğini ve iletişim adresini ister, eşzamanlı istekleri reddedebilir: kimlikli başlık, bu süreçte aynı anda tek istek
-// (sınırlı kuyruk, aynı adres için tek uçuş; lib/serial.js). Bütün JPL çağrıları buradan geçer.
+// (sınırlı kuyruk, aynı adres için tek uçuş; lib/serial.js). Bütün JPL çağrıları buradan geçer. Next bu dosyayı sayfa ve rota paketlerine ayrı ayrı
+// kopyalar: kuyruk süreç genelinde tek olsun diye globalThis'te durur.
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };
-const jplSerial = serialQueue({ max: 20, waitMs: 20_000 });
+const KUYRUK = Symbol.for('ls19.jpl');
+const jplSerial = (globalThis[KUYRUK] ||= serialQueue({ max: 20, waitMs: 20_000 }));
 // JPL yanıtı veri mi? 200 her zaman; SBDB "birden çok eşleşme"yi 300 + liste ile, "bulunamadı"yı (kimi uçlarda 400/404 ile) açık iletiyle bildirir.
 // Bunların dışındaki her durum (429, 403, 5xx, JSON olmayan bakım sayfası) hatadır: "bulunamadı" sayılsaydı gerçek bir cismin sayfası 404 olur, arama boş kalırdı
 export const isAnswer = (status, body) => {
@@ -16,28 +18,35 @@ export const isAnswer = (status, body) => {
   if (status === 300) return Array.isArray(body.list);
   return (status === 400 || status === 404) && /not found|no matching|no data/i.test(String(body.message || body.error || ''));
 };
-const getJson = (url, { revalidate = DAY, timeout = 15_000 } = {}) => jplSerial(url, async () => {
-  const r = await fetch(url, { headers: UA, next: { revalidate }, signal: AbortSignal.timeout(timeout) });
+const ask = (url, timeout) => jplSerial(url, async () => {
+  const r = await fetch(url, { headers: UA, cache: 'no-store', signal: AbortSignal.timeout(timeout) });
   const body = await r.json().catch(() => null);
   if (!isAnswer(r.status, body)) throw new Error(`JPL ${r.status}${body ? '' : ' (JSON değil)'}`);
   return body;
 });
+// Ham yanıt değil, doğrulanmış JSON saklanır: hata atan istek önbelleğe girmez (fetch'in kendi önbelleği 200 ile gelen bakım sayfasını bir gün tutardı).
+// Next dışında (Node sınaması) saklama yoktur
+async function getJson(url, { revalidate = DAY, timeout = 15_000 } = {}) {
+  if (!process.env.NEXT_RUNTIME) return ask(url, timeout);
+  const { unstable_cache: sakla } = await import('next/cache');
+  return sakla(() => ask(url, timeout), ['jpl', url], { revalidate })();
+}
 // adres: birincil gösterim, boşluk yerine alt çizgi ("2004_MN4", "99942", "3524_P-L")
 export const desToSlug = (des) => String(des).trim().replace(/ /g, '_');
 export const slugToDes = (slug) => decodeURIComponent(String(slug)).replace(/_/g, ' ').trim();
 export const validDes = (des) => /^[0-9A-Za-z][0-9A-Za-z /-]{0,30}$/.test(des);
 
-// tek cisim: SBDB (yörünge, belirsizlik, fiziksel, keşif), CAD (yakın geçişler), Sentry (NEO ise). Bulunamazsa ya da asteroit değilse null
+// tek cisim: SBDB (yörünge, belirsizlik, fiziksel, keşif), CAD (yakın geçişler), Sentry (NEO ise). Bulunamazsa ya da asteroit değilse null.
+// Biri bile alınamazsa hata: eksik veriyle üretilen sayfa "yakın geçiş yok" ya da "riski yok" izlenimi verir ve bir gün saklanırdı; hatada son iyi sayfa kalır
 export async function liveAsteroid(des) {
   if (!validDes(des)) return null;
   const d = await getJson(`${API}/sbdb.api?sstr=${encodeURIComponent(des)}&phys-par=1&full-prec=1&discovery=1&alt-des=1`);
   if (!d || !d.object || !d.orbit || !/^a/.test(d.object.kind || '')) return null;
   const s = mapSbdb(d);
-  const [cad, sen] = await Promise.all([
-    getJson(`${API}/cad.api?des=${encodeURIComponent(s.des)}&date-min=${CAD_RANGE[0]}&date-max=${CAD_RANGE[1]}&dist-max=${CAD_MAX_AU}&body=Earth`).catch(() => null),
-    s.neo ? getJson(`${API}/sentry.api?des=${encodeURIComponent(s.des)}`).then(mapSentry).catch(() => null) : null,
-  ]);
-  return { id: desToSlug(s.des), sstr: s.des, ...s, approaches: cad ? mapCad(cad) : [], cadOk: !!cad, sentry: sen, model: null, spkid: d.object.spkid || null };
+  const cad = await getJson(`${API}/cad.api?des=${encodeURIComponent(s.des)}&date-min=${CAD_RANGE[0]}&date-max=${CAD_RANGE[1]}&dist-max=${CAD_MAX_AU}&body=Earth`);
+  const sentry = s.neo ? mapSentry(await getJson(`${API}/sentry.api?des=${encodeURIComponent(s.des)}`)) : null;
+  if (s.neo && !sentry) throw new Error('JPL Sentry yanıtı beklenmeyen biçimde');
+  return { id: desToSlug(s.des), sstr: s.des, ...s, approaches: mapCad(cad), sentry, model: null, spkid: d.object.spkid || null };
 }
 
 // katalog sorgusu: yalnız izin verilen süzgeçler ve sıralamalar (sorguya kullanıcı metni girmez)

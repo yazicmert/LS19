@@ -42,12 +42,20 @@ export class DeflectBrief extends BriefShell {
     this.sel = { des: T ? T.des : null, ca: D.caSel, hypo: D.hypo(), method: D.method(), rocket: null, lead: D.leadId };
     this.scan = T ? (D.scanned ? 'ok' : D.scanSt === 'suruyor' ? 'busy' : D.scanSt === 'hata' ? 'err' : 'idle') : 'idle';
     this.det = T && T.i != null ? this.A.details(T.i, this.h.latest().t) : null;
-    this.path = null; this.ic = null; this.res = null; this.err = null; this.msg = ''; this.q = '';
+    this.path = null; this.pathReq = null; this.pathErr = null; this.ic = null; this.res = null; this.err = null; this.msg = ''; this.q = '';
     D.hook = (type, d) => this.onEvent(type, d);
     if (this.scan === 'ok' && D.caSel >= 0) this.needPath();
   }
-  // seçili geçişin yolu (iş parçacığı tek: sonraki istek öncekini iptal eder; yol yoksa yeniden istenir)
-  needPath() { const D = this.dui; if (this.path && this.path.ca === D.caSel) return; if ((this.ic && this.ic.st === 'busy') || this.waiting) return; if (this.pathReq === D.caSel && D.mode === 'path') return; if (D.requestPath()) this.pathReq = D.caSel; }
+  // seçili geçişin yolu (iş parçacığı tek: sonraki istek öncekini iptal eder; yol yoksa yeniden istenir). Hatası geçişe bağlı saklanır: kart her çizimde burayı
+  // çağırır, aynı geçiş kendiliğinden yeniden istenmez; "Yeniden dene" düğmesi, adıma yeniden girmek ya da başka geçiş seçmek yeniden ister
+  needPath() {
+    const D = this.dui;
+    if (this.path && this.path.ca === D.caSel) return;
+    if (this.pathErr && this.pathErr.ca === D.caSel) return;
+    if ((this.ic && this.ic.st === 'busy') || this.waiting) return;
+    if (this.pathReq === D.caSel && D.mode === 'path') return;
+    if (D.requestPath()) this.pathReq = D.caSel;
+  }
   onClosing() { if (this.dui.hook) this.dui.hook = null; this.waiting = false; }
 
   introCard(kind) {
@@ -71,14 +79,14 @@ export class DeflectBrief extends BriefShell {
     if (type === 'progress') { this.msg = d; const w = this.card.querySelector('.brief-wait span:last-child'); if (w) w.textContent = tr(d); return; }
     if (type === 'target') { this.det = d; if (this.stepKey() === 'hedef') this.redraw(); return; }
     if (type === 'scan') {
-      this.scan = 'ok'; this.path = null; this.ic = null; this.res = null;
+      this.scan = 'ok'; this.path = null; this.pathErr = null; this.ic = null; this.res = null;
       const k = recommendCa(D.cas, D.scanEt0);
       if (k >= 0) { D.selectCa(k); this.sel.ca = k; this.sel.hypo = !caFacts(D.cas[k], D.scanEt0).impact; this.needPath(); } else this.sel.ca = -1;
       if (['hedef', 'gecis'].includes(this.stepKey())) this.redraw();
       return;
     }
-    if (type === 'iptal') { if (this.ic && this.ic.st === 'busy') this.ic = null; return; }                                                         // başka bir hesap pencere hesabının yerine geçti: gerekince yeniden istenir
-    if (type === 'path') { this.pathReq = null; if (d.ca === D.caSel) this.path = { ca: d.ca, pts: d.path }; this.ensureIc(); if (this.stepKey() === 'arac') this.redraw(); return; }      // yol geldi: fırlatma penceresi arka planda (yöntem adımı gerçek roket sayılarıyla karşılaştırır)
+    if (type === 'iptal') { this.pathReq = null; if (this.ic && this.ic.st === 'busy') this.ic = null; return; }                                                         // başka bir hesap pencere hesabının yerine geçti: gerekince yeniden istenir
+    if (type === 'path') { this.pathReq = null; this.pathErr = null; if (d.ca === D.caSel) this.path = { ca: d.ca, pts: d.path }; this.ensureIc(); if (this.stepKey() === 'arac') this.redraw(); return; }      // yol geldi: fırlatma penceresi arka planda (yöntem adımı gerçek roket sayılarıyla karşılaştırır)
     if (type === 'intercepts') {
       this.ic = { key: this.icKey(), bests: d.bests || {}, bE: d.bE, st: 'ok' };
       if (!this.sel.rocket || !this.ic.bests[this.sel.rocket]) this.sel.rocket = recommendRocket(this.ic.bests) || Object.keys(this.ic.bests).find((id) => this.ic.bests[id]) || null;
@@ -93,6 +101,7 @@ export class DeflectBrief extends BriefShell {
     if (type === 'error') {                                                          // hata yalnız çıktığı işin adımında gösterilir; adıma yeniden girilince ya da düğmeyle iş yeniden denenir
       if (this.scan === 'busy') this.scan = 'err';
       if (this.ic && this.ic.st === 'busy') this.ic.st = 'err';
+      if (this.pathReq != null) { this.pathErr = { ca: this.pathReq, m: String(d || '') }; this.pathReq = null; }
       this.err = String(d || ''); this.hesapHatasi = this.waiting; this.waiting = false;
       this.redraw();
     }
@@ -131,6 +140,7 @@ export class DeflectBrief extends BriefShell {
   yenidenDene(k) {
     const D = this.dui;
     if (k === 'gecis' && this.sel.des && D.target && D.target.el && (this.scan === 'err' || this.scan === 'idle')) { this.scan = 'busy'; this.err = null; this.msg = ''; D.scan(); }
+    this.pathErr = null;
     if ((k === 'yontem' || k === 'arac') && this.ic && this.ic.st === 'err') { this.ic = null; this.err = null; }
     if (k === 'brifing') this.hesapHatasi = false;
   }
@@ -140,7 +150,7 @@ export class DeflectBrief extends BriefShell {
   pickTarget(des) {
     const A = this.A, i = A.index && A.index.get(des); if (i == null) return;
     this.sel = { ...this.sel, des, ca: -1, rocket: null };
-    this.scan = 'busy'; this.det = A.details(i, this.h.latest().t); this.path = null; this.ic = null; this.res = null; this.err = null; this.msg = '';
+    this.scan = 'busy'; this.det = A.details(i, this.h.latest().t); this.path = null; this.pathErr = null; this.ic = null; this.res = null; this.err = null; this.msg = '';
     this.dui.setTarget(i);
     this.redraw();
   }
@@ -186,8 +196,12 @@ export class DeflectBrief extends BriefShell {
       body.appendChild(el('p', 'brief-lead', esc(tr('Bu asteroit önümüzdeki 50 yılda Dünya\'ya 0,05 AB\'den (19 Ay uzaklığı) yaklaşmıyor. Başka bir hedef seç.'))));
       next.disabled = true; return;
     }
-    const pick = (k) => { D.selectCa(k); this.sel.ca = k; this.sel.hypo = !caFacts(D.cas[k], D.scanEt0).impact; this.path = null; this.ic = null; this.res = null; this.needPath(); this.redraw(); };
+    const pick = (k) => { D.selectCa(k); this.sel.ca = k; this.sel.hypo = !caFacts(D.cas[k], D.scanEt0).impact; this.path = null; this.pathErr = null; this.ic = null; this.res = null; this.needPath(); this.redraw(); };
     this.needPath();
+    if (this.pathErr && this.pathErr.ca === D.caSel) {
+      const b = el('div', 'brief-rec', `<p class="brief-err" role="alert">${esc(tr('Asteroidin yolu çizilemedi: {0}', tr(this.pathErr.m)))}</p><p><button type="button" class="ghost" data-act="yeniden">${esc(tr('Yeniden dene'))}</button></p>`);
+      b.querySelector('[data-act="yeniden"]').onclick = () => this.tekrar(); body.appendChild(b);
+    }
     this.rec(body, 'gecis', this.sel.ca, pick);
     this.options(body, 'Yakın geçiş', D.cas.map((c, k) => {
       const cd = caDist(c.dist), f = caFacts(c, D.scanEt0);

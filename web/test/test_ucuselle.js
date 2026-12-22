@@ -8,13 +8,13 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../js/engine.js';
 import * as EO from '../js/earth.js';
 import { makeLive } from '../js/live.js';
-import { Mission, twoStageDesign } from '../js/mission.js';
+import { zemLeg, Mission, twoStageDesign } from '../js/mission.js';
 import { Dyn6 } from '../js/attctl.js';
 import { initConic } from '../js/conic.js';
 import { verdict, sumSonuc } from '../js/aytext.js';
 import { parca } from './parca.js';
 
-let fail = 0; const check = (ok, name, detail = '') => { console.log(`  ${ok ? '✓' : '✗'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
+let fail = 0, nCheck = 0; const check = (ok, name, detail = '') => { nCheck++; console.log(`  ${ok ? '✓' : '✗'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
 await initConic();
 const ab = (f) => { const b = fs.readFileSync(new URL(f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const SPK = ab('../data/de440s.bsp'), PCK = ab('../data/moon_pa_de440_200625.bpc'), eo = JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url)));
@@ -30,7 +30,7 @@ const hover = (M, vz) => () => {
   const { v, Rf } = M.localState(), r = M.P.s.seleno()[0], z = E.unit(r), a = [-0.2 * v[0], -0.2 * v[1], E.MU_M / E.dot(r, r) + 1.0 * (vz() - v[2])];
   const u = [0, 1, 2].map((i) => Rf[0][i] * a[0] + Rf[1][i] * a[1] + z[i] * a[2]); return [Math.min(1, (E.norm(u) * M.veh.mass()) / M.veh.active.T), E.unit(u)];
 };
-const P = parca({ yakit: 9, elle: 8, opt: 10, zem: 12, temas: 8, worker: 8, tarama: 3 });
+const P = parca({ yakit: 9, elle: 8, opt: 10, zem: 12, temas: 8, worker: 12, tarama: 3, kacik: 10, dusus: 14, serbest: 12 });
 
 if (P('yakit')) {
   console.log('yakıtı yakış ortasında biten kademe');
@@ -78,7 +78,33 @@ if (P('opt')) {
 }
 if (P('zem')) {
   console.log('inişte devralma: ZEM/ZEV');
+  { // evre yasası tek başına: son 3 s'ye (yuvarlamayla 3,00…01 s'de) girince komut sıçramaz ve hedefe varır. Eskiden 2,95 s kala 3 s varmış gibi çözülüp gaz 0,58 → 0,75 sıçrıyordu
+    const yasa = zemLeg(), pf = [-0.7, 0, 1.5], vf = [0.045, 0, -0.035], p = [-1.16, 0.01, 1.76], v = [0.09, -0.002, -0.028], h = 0.05; let once = null, adim = 0;
+    for (let k = 0; k < 160; k++) { const a = yasa(8.0000001 - k * h, p, v, pf, vf); if (once) adim = Math.max(adim, E.norm(E.sub(a, once))); once = a; for (let i = 0; i < 3; i++) { p[i] += v[i] * h + 0.5 * a[i] * h * h; v[i] += a[i] * h; } }
+    check(adim < 1.5e-4 && E.norm(E.sub(p, pf)) < 1e-3 && E.norm(E.sub(v, vf)) < 1e-3, 'ZEM/ZEV komutu son 3 saniyeye girerken sürekli, araç kapıya varır', `en büyük adım ${(adim * 1e3).toFixed(3)} m/s², ıska ${(E.norm(E.sub(p, pf)) * 1e3).toFixed(2)} m`); }
   for (const [h, w] of [[4, 60], [6, 20], [9, 40]]) { const { M, at } = takeover('zem', h, w), R = M.result; check(R.ok && Math.hypot(...R.posErr_m) < 50, `${h} km'de ${w} s elle uçuştan sonra iner`, `devralma ${at.toFixed(1)} km, hata ${Math.hypot(...R.posErr_m).toFixed(1)} m, yatay ${Math.hypot(R.v_mps[0], R.v_mps[1]).toFixed(2)} m/s, ${R.prop.toFixed(0)} kg`); }
+}
+// devralma güç durumda: yakıt da irtifa da boşa gitmeden inmeli. bos(): motorsuz düşüş; yana(): alçakta iniş yerinden uzağa kayıp durmak
+const izle = (M) => { const h0 = alt(M); let top = 0; const t0 = M.P.s.t; while (!M.done && M.P.s.t - t0 < 1500) { go(M, M.P.s.t + 10); top = Math.max(top, alt(M) - h0); } const R = M.result || { v_mps: [9, 9, 9], posErr_m: [9e9] }; return { R, top, hata: Math.hypot(...R.posErr_m), oz: `${R.prop && R.prop.toFixed(0)} kg, yatay ${Math.hypot(R.v_mps[0], R.v_mps[1]).toFixed(2)} m/s, tepe +${Math.max(0, top).toFixed(2)} km` }; };
+const inise = (land, h) => { E.setMoonZone(E.SOI_M); makeLive(SPK, PCK, eo, ALL.tStart); const M = new Mission({ design: APOLLO, landing: land }); M.attachHistory(); goTo(M, 'PDI'); while (alt(M) > h) go(M, M.P.s.t + 0.25); M.setAuto(false, M.P.s.t); return M; };
+const bos = (land, h, s) => { const M = inise(land, h); go(M, M.P.s.t + s, () => [0, M.P.att.axis()]); M.setAuto(true, M.P.s.t); return izle(M); };
+if (P('dusus')) {
+  console.log('motorsuz düşüşten sonra devralma: ZEM/ZEV');
+  for (const [h, s, kg] of [[5, 1, 280], [4.8, 5, 280], [3, 1, 280], [9, 20, 280], [6, 20, 200]]) { const r = bos('zem', h, s); check(r.R.ok && r.hata < 50 && r.R.prop > kg && r.top < 1, `${h} km'de ${s} s: iner, tırmanmaz, yakıt kalır`, r.oz); }
+}
+if (P('serbest')) {
+  console.log('motorsuz düşüşten sonra devralma: serbest güdüm');
+  for (const h of [5, 0.6]) { const r = bos('free', h, 1); check(r.R.ok && r.hata < 50, `${h} km'de 1 s: kapıya yatık varıp yana kaymaz`, r.oz); }
+}
+if (P('kacik')) {
+  console.log('alçakta iniş yerinden uzakta devralma');
+  for (const [land, h] of [['opt', 0.15], ['zem', 0.05]]) {
+    const M = inise(land, h), t0 = M.P.s.t, sinir = (x, m) => Math.max(-m, Math.min(m, x));
+    go(M, t0 + 60, () => { const { p, v, Rf } = M.localState(), r = M.P.s.seleno()[0], z = E.unit(r), vt = M.P.s.t - t0 > 35 ? 0 : 0.02, a = [sinir(0.1 * (vt - v[0]), 4e-4), sinir(-0.1 * v[1], 4e-4), E.MU_M / E.dot(r, r) + 0.8 * (sinir(0.1 * (h - p[2]), 0.01) - v[2])];
+      const u = [0, 1, 2].map((i) => Rf[0][i] * a[0] + Rf[1][i] * a[1] + z[i] * a[2]); return [Math.min(1, (E.norm(u) * M.veh.mass()) / M.veh.active.T), E.unit(u)]; });
+    const L = M.localState(), uzak = Math.hypot(L.p[0], L.p[1]) * 1000; M.setAuto(true, M.P.s.t); const r = izle(M);
+    check(uzak > 400 && r.R.ok && r.hata < 50, `${land}: ${(h * 1000).toFixed(0)} m yukarıda ${uzak.toFixed(0)} m yandan iniş yerine döner (eskiden 35–49 m/s yatay hızla çarpıyordu)`, r.oz);
+  }
 }
 if (P('temas')) {
   console.log('temas ışığından sonra tırmanma');
@@ -109,6 +135,28 @@ if (P('worker')) {
   send({ cmd: 'design', startMs: ALL.startMs + Y * 1000, tStart: ALL.tStart + Y, design: { ...D, label: 'A' }, landing: 'opt' }); await new Promise((r) => setTimeout(r, 20));
   send({ cmd: 'design', startMs: ALL.startMs, tStart: ALL.tStart, design: { ...D, label: 'B' }, landing: 'zem' }); await new Promise((r) => setTimeout(r, 2500));
   const rd = out.filter((m) => m.type === 'ready' || m.type === 'error');
+  { // iz: çarpmadan sonrası ve geri sarılan gelecek gönderilmez
+    slow = false; let n = 0; const iz = []; send({ cmd: 'clock', manual: true });
+    const adim = async (k = 1) => { let s; for (let i = 0; i < k; i++) { const p = until((m) => m.type === 'state' && m.step === n); send({ cmd: 'step', dt: 1, n }); s = await p; n++; if (s.trailReset) iz.length = 0; iz.push(...s.trail); } return s; };
+    const ol = (k) => rd[0].plan.find((q) => q.key === k).t, kur = (t) => { send({ cmd: 'seek', t }); send({ cmd: 'pause', on: false }); send({ cmd: 'autoWarp', on: false }); send({ cmd: 'warp', value: 100 }); };
+    kur(ol('MCC-1') + 7200); await adim(5); send({ cmd: 'auto', on: false }); send({ cmd: 'manual', mode: 'NML' }); send({ cmd: 'warp', value: 10 }); await adim(4); send({ cmd: 'manual', throttle: 1 }); await adim(12); send({ cmd: 'manual', throttle: 0 }); send({ cmd: 'warp', value: 100 }); await adim(20);
+    check(iz.length > 3 && iz.every((x, i) => !i || x.t > iz[i - 1].t), 'elle uçuşa geçince geri sarılan fiziğin gelecekteki iz noktaları atılır (iz zamanı hep ileri)', iz.length + ' nokta');
+    kur(ol('LOI-2') + 4000); send({ cmd: 'auto', on: false }); send({ cmd: 'warp', value: 10 }); send({ cmd: 'manual', mode: 'RETRO' }); await adim(4); send({ cmd: 'manual', throttle: 1 }); await adim(8); send({ cmd: 'manual', throttle: 0 }); send({ cmd: 'warp', value: 1000 });
+    let s; do s = await adim(); while (!s.done && n < 400); await adim(4); const tc = s.result && s.result.t, son = iz.at(-1), h = (x) => (E.norm(E.sub(x.r, E.moonPos(x.t))) - Math.hypot(...E.sub(s.r, E.moonPos(s.t)))) * 1000;
+    check(s.done && Math.abs(son.t - tc) < 1e-6 && iz.every((x) => h(x) > -30), 'çarpmada iz temas anında ve yüzeyde biter (eskiden 38 s sonrasına, 4,7 km derine uzanıyordu)', `son nokta çarpma ${(son.t - tc).toFixed(1)} s, ${h(son).toFixed(0)} m`);
+  }
+  { // iletilerin davranışı: duraklat, sınırlı hızlandırma, elle saat, elle itki
+    let son = null; const yaz = globalThis.postMessage, uyu = (ms) => new Promise((r) => setTimeout(r, ms)); globalThis.postMessage = (m) => { if (m.type === 'state') son = m; yaz(m); };
+    send({ cmd: 'design', startMs: ALL.startMs, tStart: ALL.tStart, design: D, landing: 'zem' }); const t0 = (await until((m) => m.type === 'ready')).t0;
+    send({ cmd: 'clock', manual: false }); send({ cmd: 'autoWarp', on: false }); send({ cmd: 'warp', value: 100 }); send({ cmd: 'pause', on: false }); await uyu(500); const t1 = son.t;
+    send({ cmd: 'pause', on: true }); await uyu(150); const t2 = son.t; await uyu(400);
+    check(t1 > t0 + 5 && son.t === t2, 'worker: oynatınca saat ilerler, duraklatınca durur', `${(t1 - t0).toFixed(0)} s, sonra ${(son.t - t2).toFixed(1)} s`);
+    const U = son.t + 120; send({ cmd: 'warp', value: 1000, until: U }); send({ cmd: 'pause', on: false }); await uyu(900);
+    check(son.t <= U + 1e-6 && son.t > t2 + 60, 'worker: hızlandırma verilen anı geçmez', `sınıra ${(U - son.t).toFixed(1)} s`);
+    send({ cmd: 'pause', on: true }); send({ cmd: 'warp', value: 10 }); send({ cmd: 'clock', manual: true }); send({ cmd: 'pause', on: false }); const t3 = son.t; send({ cmd: 'step', dt: 1, n: 1 }); const dt = son.t - t3;
+    send({ cmd: 'auto', on: false }); const dv0 = son.dv; send({ cmd: 'manual', mode: 'PRO', throttle: 1 }); for (let i = 0; i < 20; i++) send({ cmd: 'step', dt: 1, n: 2 + i });
+    check(Math.abs(dt - 10) < 1e-6 && son.dv > dv0 + 0.01, 'worker: elle saatte 1 sn × 10 = 10 s; elle itki Δv harcar', `${dt.toFixed(3)} s, ${((son.dv - dv0) * 1000).toFixed(0)} m/s`);
+    send({ cmd: 'manual', throttle: 0 }); send({ cmd: 'pause', on: true }); globalThis.postMessage = yaz; }
   check(rd.length === 1 && rd[0].design.label === 'B' && rd[0].tStart === ALL.tStart && rd[0].landing === 'zem', 'geç gelen eski kurulum son kurulumun üstüne yazmaz', rd.map((m) => m.type + ' ' + (m.design ? m.design.label : m.msg)).join(', '));
 }
 
@@ -128,10 +176,14 @@ if (P('tarama')) {
   check(last.rows.length === 1 && last.rows.every((r) => !r.busy) && last.msg === 'Tarama durduruldu.', 'durdurulan taramada yarım satır kalmaz');
   { const own = E.getProvider(), other = { ...own }; globalThis.fetch = () => new Promise(() => {}); w = scanner(); const p = w.day(); await new Promise((r) => setTimeout(r, 50)); E.setProvider(other); w.cancel(); const t0 = Date.now(); await p;
     check(Date.now() - t0 < 1000 && E.getProvider() === other, 'hava yanıtı beklenirken durdurulabilir ve sonradan kurulan efemeris kaynağı değişmez'); E.setProvider(own); }
+  { const own = E.getProvider(), other = { ...own }; let ac; w = scanner(); w.noWorker = true; S.K.eph.ensure = () => new Promise((c) => { ac = c; }); const p = w.day(); await new Promise((r) => setTimeout(r, 20));
+    w.cancel(); E.setProvider(other); ac(); await p; S.K.eph.ensure = async () => {};
+    check(E.getProvider() === other, 'efemeris inerken durdurulan yedek tarama yeni görevin kaynağını ezmez'); E.setProvider(own); }
   const shown = []; let rocket = 'GENEL'; S.START_MS = ALL.startMs; const cache = new Map();
   const c = new ProfileCompare({ ui: { get rocket() { return rocket; }, getConfig: () => ({}), setCompare: (r) => shown.push(r.map((x) => ({ ...x }))) }, cachedDesign: (ms, cfg) => cache.get(ms + cfg.rocket + cfg.n) || null, designCache: cache, cacheKey: (ms, cfg) => ms + '|' + JSON.stringify(cfg), tOfUtcMs: () => 1e6, missionEtWindow: () => [0, 1] });
   c.job = { run: async () => { throw new Error('iniş aracı yakıtı yetmiyor'); }, drop() {} }; await c.run();
   check(shown.at(-1).every((r) => /yakıtı yetmiyor/.test(r.err)), 'karşılaştırma bitince başarısız profillerin nedeni tabloda kalır');
   rocket = 'F9'; c.refresh(); check(shown.at(-1).every((r) => !r.err), 'roket değişince eski neden görünmez');
 }
+if (!P.bitir(nCheck)) fail++;
 console.log(fail ? `HATA: ${fail}` : 'TAMAM'); process.exit(fail ? 1 : 0);
