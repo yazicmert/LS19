@@ -74,7 +74,7 @@ check(Df.LAUNCH.siteId === 80 && Df.ASCENT && Df.TLI_NEED > 0 && Df.STAGES[0].pr
 console.log('arayüz');
 const html = read('index.html'), app = read('js/app.js') + '\n' + read('js/windowscan.js'), lui = read('js/launchui.js');
 check(/id="padSel"/.test(html) && /id="padInfo"/.test(html) && /id="wxBox"/.test(html) && /id="btnScan"/.test(html) && /id="wintable"/.test(html), '1. adım: rampa seçimi, rampa bilgisi, hava kutusu, pencere tarayıcı');
-check(/launch\.padFor\(id\)/.test(app) && /E\.setProvider\(prov0\)/.test(app) && /scanner\.cancel\(\)/.test(app) && /this\.cancelled/.test(app), 'roket değişince uygun rampaya geçilir; tarama efemeris kaynağını geri yükler ve iptal edilebilir');
+check(/launch\.padFor\(id\)/.test(app) && /E\.getProvider\(\) === own\) E\.setProvider\(before\)/.test(app) && /scanner\.cancel\(\)/.test(app) && /this\.cancelled/.test(app), 'roket değişince uygun rampaya geçilir; tarama yalnız kendi kurduğu efemeris kaynağını geri yükler ve iptal edilebilir');
 check(/padAllowed\(rk, id\)/.test(lui) && /optgroup/.test(lui) && /this\.site \|\| this\.homeSite\(\)/.test(lui), 'rampa listesi ülkelere göre gruplu; seçili roketin uçmadığı rampalar (varsayılan LC-39B dahil) devre dışı; site yokken roketin kendi rampası gösterilir');
 check(/id="btnDay"/.test(html) && /id="daytable"/.test(html) && /async day\(\)/.test(app) && /pickLaunch\(/.test(app) && /dailyIncls\(/.test(app) && /onPickInc/.test(app),
   'günlük fırlatma penceresi: aday eğimler tasarlanır, hava değerlendirilir, önerilen seçilir; satır görevi o eğimle kurar');

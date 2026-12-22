@@ -23,23 +23,29 @@ async function loadKernels() {
 // UTC ms -> motor zamanı (TDB s), sağlayıcıdan bağımsız
 function tOfUtcMs(ms) { const jdU = ms / 86400000 + 2440587.5; return (jdU + EO.ttMinusUtc(jdU + 69 / 86400) / 86400 - E.jdTdb(0)) * 86400; }
 // d: { startMs, tStart?, design?, nominal? } — tasarım normalde ana iş parçacığından hazır gelir;
-// gelmezse (eski istemci) burada hesaplanır
+// gelmezse (eski istemci) burada hesaplanır.
+// Her kurulumun numarası vardır: yıl dosyası inerken yeni bir istek gelirse eskisi sessizce bırakılır. Efemeris, tasarım, başlangıç ve görev ancak bütün beklemeler
+// bittikten sonra, araya giremeyecek tek bir adımda değişir. Döner: görev kuruldu mu.
+let setupNo = 0;
 async function setupDate(d) {
+  const no = ++setupNo, startMs = d.startMs;
   await loadKernels();
-  if (d.landing && LANDING_MODES[d.landing]) landingMode = d.landing;
-  const startMs = d.startMs;
+  if (no !== setupNo) return false;
   // hazır tasarım (Apollo 11 iniş yeri) yalnız varsayılan Ay iniş yerinde kullanılır: başka yer seçiliyse tasarım baştan yapılır
   const def = !d.design && K.def && Math.abs(K.def.startMs - startMs) < 1000 && !(d.cfg && validSite(d.cfg.moonSite) !== DEFAULT_SITE) ? K.def : null;
-  T_START = d.design ? d.tStart : def ? def.tStart : tOfUtcMs(startMs) - 86400;   // efemeris başlangıcı: seçilen günden 1 gün önce
-  await K.eph.ensure(etOf(T_START) - 86400, etOf(T_START) + ephSpanDays(d.design || d.cfg) * 86400);       // efemeris başlangıcı + görev süresi (ana iş parçacığıyla aynı pencere)
-  makeLive(K.spk, K.pck, K.eo, T_START);
-  let nominal = null;
-  if (d.design) { DESIGN = d.design; nominal = d.nominal || null; }
-  else if (def) { DESIGN = def.design; nominal = def.nominal || null; }
-  else DESIGN = designMission(tOfUtcMs(startMs), (msg, frac) => postMessage({ type: 'designProgress', msg, frac }), d.cfg, { retry: true });
+  const tStart = d.design ? d.tStart : def ? def.tStart : tOfUtcMs(startMs) - 86400;   // efemeris başlangıcı: seçilen günden 1 gün önce
+  await K.eph.ensure(etOf(tStart) - 86400, etOf(tStart) + ephSpanDays(d.design || d.cfg) * 86400);       // efemeris başlangıcı + görev süresi (ana iş parçacığıyla aynı pencere)
+  if (no !== setupNo) return false;
+  // buradan sonrası eşzamanlı
+  makeLive(K.spk, K.pck, K.eo, tStart);
+  const ready = d.design ? d : def;
+  const design = ready ? ready.design : designMission(tOfUtcMs(startMs), (msg, frac) => postMessage({ type: 'designProgress', msg, frac }), d.cfg, { retry: true });
+  if (d.landing && LANDING_MODES[d.landing]) landingMode = d.landing;
+  T_START = tStart; DESIGN = design;
   E.setMoonZone(DESIGN.profile === 'HALO' ? 1.25 * DESIGN.HALO.stats.raKm : E.SOI_M);
   newMission(); paused = true;
-  postMessage({ type: 'ready', t0: M.P.s.t, plan: M.plan, stages: DESIGN.STAGES || STAGES, design: DESIGN, tStart: T_START, startMs, nominal, landing: landingMode, optimalOk: conicReady(), optimalErr: conicErr });
+  postMessage({ type: 'ready', t0: M.P.s.t, plan: M.plan, stages: DESIGN.STAGES || STAGES, design: DESIGN, tStart: T_START, startMs, nominal: (ready && ready.nominal) || null, landing: landingMode, optimalOk: conicReady(), optimalErr: conicErr });
+  return true;
 }
 
 let M = null, tDisp = 0, warp = 1, autoWarp = true, paused = true, maxWarp = 20000;
@@ -191,7 +197,7 @@ function tick(step = null) {
   x = M.stateAt(tDisp);
   if (!x) return;
   // ayrılan kademeler: her biri kendi yörüngesinde ve ayrıldığı andaki (eylemsiz sabit) yönelimiyle; stage: en son ayrılanın konumu (işaretçi, etiket)
-  const debris = M.debris.filter((d) => d.t <= tDisp + 1e-6).map((d) => { if (d.P.s.t < tDisp) d.P.runUntil(tDisp); return { id: d.id, kind: d.kind, name: d.name, r: d.P.s.geo()[0], q: M.debrisQ(d, tDisp) }; });      // fizik ekranın önündeyse henüz ayrılmamış kademe çizilmez
+  const debris = M.debrisAt(tDisp);      // fizik ekranın önünde koşabilir: kademe ekran anında gösterilir
   const stage = debris.length ? debris[debris.length - 1].r : null;
   // yerel iniş verisi (iniş yerine yakınken)
   let local = null;
@@ -221,8 +227,8 @@ onmessage = (e) => {
     case 'init':
     case 'design':
       M = null;
-      setupDate(d).then(() => { lastReal = performance.now(); if (!timer && !manualClock) timer = setInterval(tick, TICK_MS); })
-        .catch((err) => postMessage({ type: 'error', msg: String(err.message || err) }));
+      setupDate(d).then((ok) => { if (!ok) return; lastReal = performance.now(); if (!timer && !manualClock) timer = setInterval(tick, TICK_MS); })
+        .catch(((no) => (err) => { if (no === setupNo) postMessage({ type: 'error', msg: String(err.message || err) }); })(setupNo));      // bırakılmış kurulumun hatası bildirilmez
       break;
     case 'restart': if (!M) break; newMission(); paused = true; postMessage({ type: 'restarted', t0: M.P.s.t, plan: M.plan }); break;
     case 'pause': paused = d.on; lastReal = performance.now(); break;
@@ -237,7 +243,7 @@ onmessage = (e) => {
       if (d.on && manual.throttle > 0) endManualBurn();
       M.setAuto(d.on, tDisp); manual.throttle = 0; manual.hold = null; break;
     case 'manual':
-      if (d.mode) { manual.mode = d.mode; if (d.mode === 'HOLD') manual.hold = M.manualDir('PRO'); }
+      if (d.mode) { manual.mode = d.mode; if (d.mode === 'HOLD') manual.hold = M.holdDir(); }
       if (d.throttle !== undefined) {
         const th = Math.max(0, Math.min(1, d.throttle));
         if (manual.throttle <= 0 && th > 0) manual.dv0 = M.P.dvUsed;                 // elle yakış başladı

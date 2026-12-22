@@ -58,6 +58,7 @@ export function sumUcus({ designing, ready, running, done, met, started = true }
 export function sumSonuc({ done, result }) {
   if (!done || !result) return 'İnişte belli olur';
   if (result.reentry) return 'Atmosfere girdi';
+  if (result.stranded) return 'Yörüngede kaldı';
   return result.ok ? `İniş ✓ · ${fmt(result.prop, 0)} kg yakıt` : 'Sert temas';
 }
 // '1g 04:12' (İngilizcede '1d 04:12') / '04:12:30' (özet satırı için kısa süre)
@@ -72,6 +73,7 @@ function durShort(s) {
 export function verdict(result, { dvUsed = null, dvNominal = null, profileName = '', vehicle = 'two', landing = 'opt', rocket = null } = {}) {
   if (!result) return { kind: 'info', title: 'Görev sürüyor', detail: 'Sonuç Ay yüzeyine temasla belli olur. Uçuş adımında Başlat ile görevi uçurun; zaman hızı ya da çizelgedeki olaya atlama uçuşu kısaltır.', rows: [] };
   if (result.reentry) return { kind: 'bad', title: 'Görev sona erdi', detail: 'Araç Dünya atmosferine girdi: yörünge Ay\'a ulaşmadı. Elle yakışları ya da bozulmaları geri alıp görevi baştan uçurun.', rows: [] };
+  if (result.stranded) return { kind: 'bad', title: 'Yakıt bitti', detail: 'Aracın yakıtı bitti ve yörüngesi Ay yüzeyine inmiyor: araç Ay yörüngesinde kaldı. Elle yakışları azaltıp görevi baştan uçurun.', rows: [] };
   const [ex, ey] = result.posErr_m || [NaN, NaN], [vx, vy, vz] = result.v_mps || [NaN, NaN, NaN];
   const pos = Math.hypot(ex, ey), vh = Math.hypot(vx, vy), vzMax = velEnvelope(vz, vh).vzMax;
   const rows = [

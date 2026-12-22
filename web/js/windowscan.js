@@ -1,6 +1,6 @@
 // Fırlatma pencereleri (app.js'ten ayrıldı): günlük pencere (aynı gün, menzilin izin verdiği park eğimleri: farklı azimut → farklı saat; her fırsatın
-// fırlatma anındaki hava, önerilen: hava uygun olanlar arasında en az yakıt) ve sonraki N pencere taraması. Ana iş parçacığının efemeris kaynağı
-// her taramanın sonunda geri yüklenir. Durum: scanning (sürüyor), cancelled (durdurma isteği: cancel()).
+// fırlatma anındaki hava, önerilen: hava uygun olanlar arasında en az yakıt) ve sonraki N pencere taraması. Tarama tasarımı kendi iş parçacığında yapar ve ana iş
+// parçacığının efemeris kaynağına dokunmaz; yalnız yedek yol (iş parçacığı yok) kaynağı değiştirir ve değiştirdiğini geri koyar. Durum: scanning (sürüyor), cancelled (durdurma isteği: cancel()).
 import * as E from './engine.js';
 import { makeLive } from './live.js';
 import { designMissionAsync } from './design.js';
@@ -9,80 +9,90 @@ import { launchWeather, pickLaunch } from './weather.js';
 import { S } from './appstate.js';
 import { DesignJob } from './designjob.js';
 
+// durdurulabilen bekleme: söz sonuçlanır ya da durdurma istenir (null)
+const orStop = (p, stop) => new Promise((res, rej) => {
+  const t = setInterval(() => { if (stop()) { clearInterval(t); res(null); } }, 200);
+  p.then((x) => { clearInterval(t); res(x); }, (e) => { clearInterval(t); rej(e); });
+});
+const propNeed = (D) => (D.LANDER_NEED ?? D.STAGES.slice(1).reduce((q, x) => q + x.prop, 0)) + (D.TLI_NEED ?? D.STAGES[0].prop);     // iniş aracının ve TLI'ın gerektirdiği (tasarım tabanları olmadan): fırsatlar arasındaki gerçek fark
+const propMargin = (D) => (D.STAGES[0].rocket && D.STAGES[0].rocket !== 'GENEL' ? D.STAGES[0].prop - D.TLI_NEED : null);                // gerçek roketin yakıt payı; genel kademe ihtiyaca göre boyutlanır, payı yoktur
+const weatherOf = (L) => launchWeather(L.lat ?? LEGACY_SITE.lat, L.lon ?? LEGACY_SITE.lon, E.utcMsFromT(L.t_launch));
+const pickRow = (rows) => pickLaunch(rows.map((r) => (r.D ? { t: r.D.LAUNCH.t_launch, cost: r.cost, wx: r.wx } : null)));
+
 export class WindowScanner {
   // deps: { ui, launch (LaunchUI), siteIncl, tOfUtcMs, missionEtWindow, dateStr }; çekirdekler, tasarım ve tasarım durumu ortak durumdan (appstate.js)
   constructor(deps) { Object.assign(this, deps); this.scanning = false; this.cancelled = false; this.job = new DesignJob(); }
   cancel() { this.cancelled = true; this.job.drop(); }
-  // tasarım iş parçacığında (designjob.js); kurulamazsa ana iş parçacığında (ana efemeris kaynağı kurulur, tarama sonunda geri yüklenir)
-  async design(tFrom, tStart, cfg, prog) {
-    const stop = () => this.cancelled || S.designing, K = S.K;
+  stopped() { return this.cancelled || S.designing; }
+  // tasarım iş parçacığında (designjob.js); kurulamazsa ana iş parçacığında. Yedek yol kendi efemeris kaynağını kurar; bitince kaynak hâlâ onunkiyse eskisini geri koyar
+  // (tarama sürerken gökyüzü görünümüne geçilmiş ya da başka görev kurulmuşsa o kaynağa dokunulmaz).
+  async design(tFrom, cfg, prog) {
+    const stop = () => this.stopped(), K = S.K, tStart = tFrom - 86400;
     let D = this.noWorker ? undefined : await this.job.run({ tFrom, tStart, cfg, win: this.missionEtWindow(tStart, cfg) }, prog, stop);
-    if (D === undefined) { makeLive(K.spk, K.pck, K.eo, tStart); D = await designMissionAsync(tFrom, prog, stop, cfg); }
+    if (D === undefined && !stop()) {
+      const before = E.getProvider();
+      await K.eph.ensure(...this.missionEtWindow(tStart, cfg));
+      makeLive(K.spk, K.pck, K.eo, tStart);
+      const own = E.getProvider();
+      try { D = await designMissionAsync(tFrom, prog, stop, cfg); } finally { if (E.getProvider() === own) E.setProvider(before); }
+    }
     return D && !stop() ? D : null;
+  }
+  // ortak tarama döngüsü. step(k): bir satırı işler, false → tarama biter; end(): son çizim. Bir hata taramayı 'sürüyor' durumunda bırakmaz.
+  async loop(n, step, end) {
+    this.scanning = true; this.cancelled = false; let err = null;
+    try { for (let k = 0; k < n && !this.stopped(); k++) if ((await step(k)) === false) break; }
+    catch (e) { err = String(e.message || e).slice(0, 90); }
+    finally { this.scanning = false; this.job.drop(); }
+    end(err);
   }
   // günlük fırlatma penceresi: aynı gün, menzilin izin verdiği park eğimleriyle (farklı azimut → farklı saat) fırsatlar; her birinin fırlatma anındaki hava;
   // önerilen: hava uygun olanlar arasında en az yakıt (weather.js pickLaunch)
   async day() {
-    const K = S.K;
-    if (this.scanning || S.designing || !K || !S.DESIGN) return;
-    this.scanning = true; this.cancelled = false;
+    if (this.scanning || S.designing || !S.K || !S.DESIGN) return;
     const cfg0 = this.ui.getConfig(), st = cfg0.site || LEGACY_SITE, ir = this.siteIncl(cfg0.site) || [minIncl(st.lat), 90];
-    const incs = dailyIncls(Math.max(ir[0], minIncl(st.lat)), ir[1]), prov0 = E.getProvider(), rows = incs.map((inc) => ({ inc, busy: true }));
-    const tFrom = this.tOfUtcMs(Date.parse(this.dateStr() + 'T00:00:00Z')), tStart = tFrom - 86400;
-    const render = (msg, busy) => { this.launch.setDay(rows, msg, busy, busy ? null : pickLaunch(rows.map((r) => (r.D ? { t: r.D.LAUNCH.t_launch, cost: r.cost, wx: r.wx } : null)))); };
-    try {
-      await K.eph.ensure(...this.missionEtWindow(tStart));
-      for (let k = 0; k < rows.length && !this.cancelled; k++) {
-        const row = rows[k]; render(`${k + 1}/${rows.length}: eğim ${row.inc}° tasarlanıyor…`, true);
-        try {
-          const cfg = JSON.parse(JSON.stringify(cfg0)); cfg.earth.inc = row.inc;
-          const D = await this.design(tFrom, tStart, cfg, () => {});
-          if (!D) break;
-          row.D = D; row.busy = false;
-          row.cost = (D.LANDER_NEED ?? D.STAGES.slice(1).reduce((q, x) => q + x.prop, 0)) + (D.TLI_NEED ?? D.STAGES[0].prop);
-          row.margin = D.STAGES[0].rocket && D.STAGES[0].rocket !== 'GENEL' ? D.STAGES[0].prop - D.TLI_NEED : null;
-          row.wx = await launchWeather(D.LAUNCH.lat ?? LEGACY_SITE.lat, D.LAUNCH.lon ?? LEGACY_SITE.lon, E.utcMsFromT(D.LAUNCH.t_launch));
-        } catch (err) { row.busy = false; row.err = String(err.message || err).slice(0, 80); }
+    let rows = dailyIncls(Math.max(ir[0], minIncl(st.lat)), ir[1]).map((inc) => ({ inc, busy: true }));
+    const n = rows.length, tFrom = this.tOfUtcMs(Date.parse(this.dateStr() + 'T00:00:00Z'));
+    const step = async (k) => {
+      const row = rows[k]; this.launch.setDay(rows, `${k + 1}/${n}: eğim ${row.inc}° tasarlanıyor…`, true, null);
+      try {
+        const cfg = JSON.parse(JSON.stringify(cfg0)); cfg.earth.inc = row.inc;
+        const D = await this.design(tFrom, cfg, () => {}); if (!D) return false;
+        const wx = await orStop(weatherOf(D.LAUNCH), () => this.stopped());
+        Object.assign(row, { D, wx, busy: false, cost: propNeed(D), margin: propMargin(D) });
+      } catch (err) { row.busy = false; row.err = String(err.message || err).slice(0, 80); }
+      return true;
+    };
+    await this.loop(n, step, (err) => {
+      const fail = err || (rows.find((r) => r.err) || {}).err;
+      // aynı fırsata düşen eğimler (±10 dk): yalnız en az yakıtlı kalır; saate göre sıralı
+      const uniq = [];
+      for (const r of rows.filter((x) => x.D).sort((a, b) => a.D.LAUNCH.t_launch - b.D.LAUNCH.t_launch)) {
+        const last = uniq[uniq.length - 1];
+        if (!last || r.D.LAUNCH.t_launch - last.D.LAUNCH.t_launch >= 600) uniq.push(r); else if (r.cost < last.cost) uniq[uniq.length - 1] = r;
       }
-      // aynı fırsata düşen eğimler (±10 dk): yalnız en az yakıtlı kalır; saate göre sırala
-      const ok = rows.filter((r) => r.D).sort((a, b) => a.D.LAUNCH.t_launch - b.D.LAUNCH.t_launch), uniq = [];
-      for (const r of ok) { const prev = uniq[uniq.length - 1]; if (prev && Math.abs(prev.D.LAUNCH.t_launch - r.D.LAUNCH.t_launch) < 600) { if (r.cost < prev.cost) uniq[uniq.length - 1] = r; } else uniq.push(r); }
-      rows.length = 0; rows.push(...uniq);
-    } finally {
-      E.setProvider(prov0); this.scanning = false; this.job.drop();
-      const p = pickLaunch(rows.map((r) => ({ t: r.D.LAUNCH.t_launch, cost: r.cost, wx: r.wx })));
-      render(this.cancelled ? 'Durduruldu.' : rows.length ? `${rows.length} fırsat · ${p.index >= 0 ? 'önerilen ★: ' : ''}${p.why}` : 'Fırsat bulunamadı.', false);
-    }
+      rows = uniq; const p = pickRow(rows);
+      const msg = this.stopped() ? 'Durduruldu.' : rows.length ? `${rows.length} fırsat · ${p.index >= 0 ? 'önerilen ★: ' : ''}${p.why}` : fail ? `Fırsat bulunamadı: ${fail}` : 'Fırsat bulunamadı.';
+      this.launch.setDay(rows, msg, false, p);
+    });
   }
-  // sonraki N pencere: her biri bir öncekinin fırlatmasından 1 gün sonrasından aranır; ana iş parçacığının efemeris kaynağı tarama sonunda geri yüklenir
+  // sonraki N pencere: her biri bir öncekinin fırlatmasından 1 gün sonrasından aranır
   async scan(N = 4) {
-    const K = S.K;
-    if (this.scanning || S.designing || !K) return;
-    this.scanning = true; this.cancelled = false;
-    const cfg = this.ui.getConfig(), prov0 = E.getProvider(), rows = [];
-    let tFrom = this.tOfUtcMs(Date.parse(this.dateStr() + 'T00:00:00Z'));
-    try {
-      for (let k = 0; k < N && !this.cancelled; k++) {
-        const row = { from: E.utcString(tFrom).slice(0, 10), busy: true }; rows.push(row); this.launch.setScan(rows, `${k + 1}/${N} tasarlanıyor…`, true);
-        try {
-          const tStart = tFrom - 86400;
-          await K.eph.ensure(...this.missionEtWindow(tStart));
-          const D = await this.design(tFrom, tStart, cfg, (m) => this.launch.setScan(rows, `${k + 1}/${N}: ${m.slice(0, 50)}`, true));
-          if (!D) break;
-          // yakıt: iniş aracının ve TLI'ın gerektirdiği (tasarım tabanları olmadan) — pencereler arasındaki gerçek fark
-          const pay = D.LANDER_NEED ?? D.STAGES.slice(1).reduce((q, x) => q + x.prop, 0);
-          row.D = D; row.busy = false;
-          row.dvTot = Object.values(D.DV || {}).reduce((q, x) => q + x, 0);
-          row.cost = pay + (D.TLI_NEED ?? D.STAGES[0].prop);
-          row.margin = D.STAGES[0].rocket ? D.STAGES[0].prop - D.TLI_NEED : null;
-          const L = D.LAUNCH;
-          launchWeather(L.lat ?? LEGACY_SITE.lat, L.lon ?? LEGACY_SITE.lon, E.utcMsFromT(L.t_launch)).then((w) => { row.wx = w; if (!this.scanning) this.launch.setScan(rows, ''); });
-          tFrom = L.t_launch + 86400;
-        } catch (err) { row.busy = false; row.err = String(err.message || err).slice(0, 90); break; }
-      }
-    } finally {
-      E.setProvider(prov0); this.scanning = false; this.job.drop();
-      this.launch.setScan(rows, this.cancelled ? 'Tarama durduruldu.' : '', false);
-    }
+    if (this.scanning || S.designing || !S.K) return;
+    const cfg = this.ui.getConfig(), rows = []; let tFrom = this.tOfUtcMs(Date.parse(this.dateStr() + 'T00:00:00Z')), msgEnd = '';
+    const step = async (k) => {
+      const row = { from: E.utcString(tFrom).slice(0, 10), busy: true }; rows.push(row); this.launch.setScan(rows, `${k + 1}/${N} tasarlanıyor…`, true);
+      try {
+        const D = await this.design(tFrom, cfg, (m) => this.launch.setScan(rows, `${k + 1}/${N}: ${m.slice(0, 50)}`, true)); if (!D) return false;
+        Object.assign(row, { D, busy: false, dvTot: Object.values(D.DV || {}).reduce((q, x) => q + x, 0), cost: propNeed(D), margin: propMargin(D) });
+        weatherOf(D.LAUNCH).then((w) => { row.wx = w; if (!this.scanning && this.shown === rows) this.launch.setScan(rows, msgEnd); }, () => {});        // hava sonradan gelir; yeni tarama başladıysa eski satırlar çizilmez
+        tFrom = D.LAUNCH.t_launch + 86400; return true;
+      } catch (err) { row.busy = false; row.err = String(err.message || err).slice(0, 90); return false; }
+    };
+    this.shown = rows;
+    await this.loop(N, step, (err) => {
+      for (let i = rows.length - 1; i >= 0; i--) if (rows[i].busy) rows.splice(i, 1);            // yarıda kesilen satır 'hesaplanıyor' diye kalmaz
+      msgEnd = this.stopped() ? 'Tarama durduruldu.' : err || ''; this.launch.setScan(rows, msgEnd, false);
+    });
   }
 }

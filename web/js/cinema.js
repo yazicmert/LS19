@@ -201,7 +201,7 @@ export function cueOf(e) {
   if (k === 'LOI-2') return { text: `LOI-2 · daireselleştirme Δv ${fmt(e.dvm ?? 0, 2)} m/s`, pri: 3 };
   if (k === 'LOI_END') { const p = num(m, /periselen ([\d.]+) km, aposelen ([\d.]+) km/); return { text: p ? `Ay yörüngesi · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'Ay yörüngesinde', pri: 3 }; }
   if (k === 'DOI') return { text: 'DOI · alçalma yörüngesine geçiş', pri: 3 };
-  if (k === 'DOI_END') { const p = num(m, /periselen ([\d.]+) km/); return { text: p ? `DOI tamam · periselen ${fmt(p[0], 1)} km` : 'DOI tamam', pri: 3 }; }
+  if (k === 'DOI_END') { if (/yarım kaldı/.test(m)) return { text: 'DOI yarım kaldı', pri: 3 }; const p = num(m, /periselen ([\d.]+) km/); return { text: p ? `DOI tamam · periselen ${fmt(p[0], 1)} km` : 'DOI tamam', pri: 3 }; }
   // LOS/AOS: yalnız Ay'ın arkası ve uzun sessizlik (yolculukta istasyonlar arası kısa boşluklar ×10⁴ hızda gürültüdür)
   if (k === 'LOS') return e.cause === 'moon' ? { text: "LOS · Ay'ın arkasında, Dünya ile bağlantı yok", pri: 3 } : null;
   if (k === 'AOS') return e.dur != null && e.dur >= 300 ? { text: `AOS · bağlantı yeniden kuruldu (${fmt(e.dur / 60, 0)} dk sessizlik)`, pri: 3 } : null;

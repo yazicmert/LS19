@@ -196,7 +196,7 @@ export class ControlPanel {
     this.el.result.hidden = !R;
     if (R) {
       const rc = 'kp-result ' + (R.ok ? 'good' : 'bad'); if (this.el.result.className !== rc) this.el.result.className = rc;
-      setText(this.el.result, R.reentry ? 'Dünya atmosferine girdi — görev sona erdi' : `${R.ok ? 'TEMAS' : 'ÇARPMA'}${R.manual ? ' (elle)' : ''}: dikey ${fmt(Math.abs(R.v_mps[2]), 2)} m/s, yatay ${fmt(Math.hypot(R.v_mps[0], R.v_mps[1]), 2)} m/s, konum hatası ${fmt(Math.hypot(...R.posErr_m), 1)} m, kalan yakıt ${fmt(R.prop, 0)} kg`);
+      setText(this.el.result, R.reentry ? 'Dünya atmosferine girdi — görev sona erdi' : R.stranded ? 'Yakıt bitti: araç Ay yörüngesinde kaldı' : `${R.ok ? 'TEMAS' : 'ÇARPMA'}${R.manual ? ' (elle)' : ''}: dikey ${fmt(Math.abs(R.v_mps[2]), 2)} m/s, yatay ${fmt(Math.hypot(R.v_mps[0], R.v_mps[1]), 2)} m/s, konum hatası ${fmt(Math.hypot(...R.posErr_m), 1)} m, kalan yakıt ${fmt(R.prop, 0)} kg`);
     }
     // uyarılar
     const sig = al.map((a) => a.level + a.text).join('|');
