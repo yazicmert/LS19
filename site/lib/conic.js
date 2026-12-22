@@ -13,3 +13,8 @@ export function conicPoints({ a, e, q = a * (1 - e) }, rMax = Infinity, n = 96) 
   for (let k = 0; k <= n; k++) { const nu = nu1 * ((2 * k) / n - 1), r = p / (1 + e * Math.cos(nu)); pts.push([r * Math.cos(nu), r * Math.sin(nu)]); }
   return pts;
 }
+// yörünge düzlemindeki nokta (en yakın nokta +x) → başvuru düzlemine izdüşümü; düğüm Ω, eğim i, en yakın nokta açısı ω (derece). i = 0'da yalnız Ω + ω dönmesi
+export function projector(om, i, w) {
+  const D = Math.PI / 180, cO = Math.cos(om * D), sO = Math.sin(om * D), cw = Math.cos(w * D), sw = Math.sin(w * D), ci = Math.cos(i * D);
+  return ([x, y]) => [(cO * cw - sO * sw * ci) * x + (-cO * sw - sO * cw * ci) * y, (sO * cw + cO * sw * ci) * x + (-sO * sw + cO * cw * ci) * y];
+}

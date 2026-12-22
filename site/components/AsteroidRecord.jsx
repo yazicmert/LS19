@@ -132,7 +132,7 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
             {M ? (
               <ModelViewer src={`/models/ast/${M.key}.glb`} label={A.viewer(o.name)} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
                 scaleLabel={A.scale} scaleValue={`${sig(lang, longest, 3)} ${A.km}`} />
-            ) : <OrbitPlan a={E.a} e={E.e} q={E.q} w={E.w} om={E.om} lang={lang} name={o.name} />}
+            ) : <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />}
           </div>
         </div>
         {spec ? (

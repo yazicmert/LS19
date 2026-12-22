@@ -2,7 +2,7 @@
 // Görsel dil: mürekkep çizgiler (başvuru: Dünya, ekliptik, ekvator, Ay), kobalt nesne, eş aralıklı ölçü etiketleri; gölge ve süs yok.
 // Açıklama cümlesi i18n.js "viz" sözlüğünden gelir; şema aria-hidden, anlamı cümle taşır.
 import { num, sig } from '@/lib/i18n';
-import { conicPoints, isOpen } from '@/lib/conic';
+import { conicPoints, isOpen, projector } from '@/lib/conic';
 
 export const W = 300, H = 150, D2R = Math.PI / 180;
 export const RE_KM = 6378.137, LD_KM = 384399, AU_KM = 149597870.7;
@@ -317,11 +317,11 @@ export const withViz = (rows, map) => rows.map((r) => {
   const x = [...r]; while (x.length < 6) x.push(null); x[6] = map[r[1]]; return x;
 });
 // yörünge planı (şekil modeli olmayan cisimler için büyük çizim; açık yolda da): Güneş merkezde, gezegen yörüngeleri ölçekli (çember), cismin yörüngesi
-// ekliptiğe izdüşümle (günberi boylamı ϖ = Ω + ω), günberi noktası işaretli. Ölçek cismin günötesine göre; Dünya her zaman çizilir.
+// ekliptiğe izdüşümüyle (Ω, i, ω), günberi noktası işaretli. Ölçek cismin günötesine göre; Dünya her zaman çizilir.
 const PLANETS = [[0.387, 'Mercury', 'Merkür'], [0.723, 'Venus', 'Venüs'], [1, 'Earth', 'Dünya'], [1.524, 'Mars', 'Mars'], [5.203, 'Jupiter', 'Jüpiter'], [9.537, 'Saturn', 'Satürn'], [19.19, 'Uranus', 'Uranüs'], [30.07, 'Neptune', 'Neptün']];
-export function OrbitPlan({ a, e, q: q0 = null, w = 0, om = 0, lang, name }) {
+export function OrbitPlan({ a, e, q: q0 = null, i = 0, w = 0, om = 0, lang, name }) {
   const q = q0 ?? a * (1 - e), R = isOpen(e) ? Math.max(4 * q, 2) : Math.max(a * (1 + e) * 1.08, 1.15),   // açık yolda günötesi yok: günberi çevresi, en az 2 au
-     S = 136 / R, c = 150, varpi = ((om + w) % 360) * D2R, tr = lang === 'tr';
+     S = 136 / R, c = 150, iz = projector(om, i, w), [px, py] = iz([q, 0]), tr = lang === 'tr';
   const shown = PLANETS.filter(([r]) => r <= R && r * S > 4);
   return (
     <figure className="op">
@@ -332,8 +332,8 @@ export function OrbitPlan({ a, e, q: q0 = null, w = 0, om = 0, lang, name }) {
             <Lab x={c + r * S * Math.cos(ang)} y={c - r * S * Math.sin(ang) - 4} a="middle" size={9}>{tr ? trn : en}</Lab>
           </g>
         ); })}
-        <path d={orbitD({ a, e, q }, S, c, c, varpi, R * 1.45)} className="vz-obj" />
-        <circle cx={f(c + q * S * Math.cos(varpi))} cy={f(c - q * S * Math.sin(varpi))} r="3.5" className="vz-dot" />
+        <path d={`M${conicPoints({ a, e, q }, R * 1.45).map(iz).map(([x, y]) => `${f(c + x * S)},${f(c - y * S)}`).join('L')}${isOpen(e) ? '' : 'Z'}`} className="vz-obj" />
+        <circle cx={f(c + px * S)} cy={f(c - py * S)} r="3.5" className="vz-dot" />
         <circle cx={c} cy={c} r="3.5" className="vz-sun" />
       </svg>
       <figcaption className="op__cap">

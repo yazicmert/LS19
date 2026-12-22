@@ -13,7 +13,7 @@ const yanit = (status, body) => ({ status, ok: status >= 200 && status < 300, js
 const uyku = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 1) JPL
-const gercek = globalThis.fetch; let kur = () => yanit(200, {}); const giden = []; let ayni = 0, enCok = 0;
+let kur = () => yanit(200, {}); const giden = []; let ayni = 0, enCok = 0;
 globalThis.fetch = async (u) => { giden.push(String(u)); enCok = Math.max(enCok, ++ayni); try { await uyku(1); return await kur(String(u)); } finally { ayni--; } };
 const SL = await al('lib/sbdb-live.js'), YOK = { message: 'specified object was not found', code: '200' };
 const bul = async (q) => { const r = await SL.liveFind(q); return Array.isArray(r) ? { rows: r } : r; };
@@ -33,7 +33,7 @@ await dene('çok eşleşme (300 + liste) ve tek eşleşme okunur; sorgulardan bi
 });
 check('JPL\'e aynı anda en çok bir istek gider', enCok === 1, `en çok ${enCok}`);
 await dene('katalog sayıları: ilk hatada durur, 21 sorguyu birden sıraya koymaz', async () => { giden.length = 0; kur = () => yanit(503, {}); const s = await SL.catalogStats(); return [s.ok === false && giden.length === 1, `${giden.length} istek`]; });
-globalThis.fetch = gercek;
+kur = () => { throw new Error('sınamada gerçek ağ yok'); };                // sahte ağ dosyanın sonuna kadar kalır: hiçbir sınama JPL'e gidemez
 await dene('kuyruk: dolunca yeni istek hemen hata alır, bekleme süresi dolan gönderilmez, aynı adres tek uçuş', async () => {
   const { serialQueue } = await al('lib/serial.js'), q = serialQueue({ max: 2, waitMs: 40 }), ran = []; let birak;
   const ilk = q('a', () => { ran.push('a'); return new Promise((r) => { birak = r; }); }), ikiz = q('a', () => ran.push('a2'));
@@ -120,11 +120,12 @@ await dene('açık yörünge (1I/ʻOumuamua: a = −1,27, e = 1,20): noktalar so
 
 // 6) sürükleme ve temizlik
 const oge = () => { const m = {}; return { m, addEventListener: (n, f) => { (m[n] ||= new Set()).add(f); }, removeEventListener: (n, f) => { m[n].delete(f); }, setPointerCapture() {}, at(n, o = {}) { for (const f of [...(m[n] || [])]) f({ pointerId: 1, pointerType: 'touch', clientX: 0, clientY: 0, preventDefault() {}, ...o }); } }; };
-await dene('sürükleme: pointercancel ve yakalamanın yitmesi bitirir, dokunma sayılmaz; ikinci parmak devralmaz; sınır ve klavye', async () => {
+await dene('sürükleme: pointercancel ve yakalamanın yitmesi bitirir, dokunma sayılmaz; ikinci parmak devralmaz, basılıyken dönme durur; sınır ve klavye', async () => {
   const { orbitDrag } = await al('lib/orbitDrag.js'), el = oge(); let tap = 0, hov = 0;
   const v = orbitDrag(el, { pitch: 0.3, k: 0.01, min: -1, max: 1, keys: { ArrowLeft: [0.1, 0] }, onTap: () => tap++, onHover: () => hov++ });
   el.at('pointerdown'); el.at('pointercancel'); const a = v.drag === null && tap === 0; el.at('pointermove', { clientX: 90, pointerType: 'mouse' }); const b = v.yaw === 0 && hov === 1;
-  el.at('pointerdown'); el.at('pointerdown', { pointerId: 2, clientX: 500 }); el.at('pointermove', { pointerId: 2, clientX: 900 }); el.at('pointermove', { clientX: 50, clientY: 900 }); const c = Math.abs(v.yaw - 0.5) < 1e-12 && v.pitch === 1;
+  el.at('pointerdown'); el.at('pointerdown', { pointerId: 2, clientX: 500 }); el.at('pointermove', { pointerId: 2, clientX: 900 }); el.at('pointermove', { clientX: 230 }); const c0 = v.yaw === 0;
+  el.at('pointerup', { pointerId: 2 }); el.at('pointermove', { clientX: 280, clientY: 900 }); const c = c0 && Math.abs(v.yaw - 0.5) < 1e-12 && v.pitch === 1;
   el.at('pointerup', { clientX: 50 }); const d = v.drag === null && tap === 0; el.at('pointerdown'); el.at('pointerup'); el.at('lostpointercapture'); el.at('keydown', { key: 'ArrowLeft' });
   const e = tap === 1 && Math.abs(v.yaw - 0.6) < 1e-12; v.dispose(); return [a && b && c && d && e && Object.values(el.m).every((s) => s.size === 0), [a, b, c, d, e].join()];
 });
@@ -134,14 +135,49 @@ await dene('temizlik listesi: sondan başa; kapandıktan sonra gelen kaynak heme
   return [o.join() === '2,1,geç' && b.closed && n.join() === 'g,t,m', o.join()];
 });
 
-// 7) sayfa bağlantıları (kaynak denetimi)
+// 7) canlı veri: eksik kayıt yayımlanmaz, süreçte tek kuyruk; arama hatası; fırlatma yönü; izdüşüm; görev yolları
+await dene('yakın geçiş ya da Sentry verisi alınamazsa cisim sayfası hata verir ("yakın geçiş yok" yazılmaz)', async () => {
+  const S = { object: { des: '99942', fullname: '99942 Apophis', kind: 'an', neo: true, orbit_class: { code: 'ATE' } }, orbit: { elements: [], model_pars: [] }, phys_par: [] }, r = [];
+  for (const bozuk of ['cad.api', 'sentry.api']) { kur = (u) => (u.includes(bozuk) ? yanit(503, {}) : u.includes('sbdb.api') ? yanit(200, S) : u.includes('cad.api') ? yanit(200, { count: 0 }) : yanit(200, { error: 'specified object not found' })); r.push(await SL.liveAsteroid('99942').then(() => 'geldi', (e) => (/JPL 503/.test(e.message) ? 'hata' : e.message))); }
+  return [r.join() === 'hata,hata', r.join()];
+});
+await dene('ayrı paketlere kopyalanan modül JPL için aynı kuyruğu kullanır', async () => {
+  const { pathToFileURL } = await import('node:url'), { SITE } = await import('./site_yukle.js'), u = pathToFileURL(`${SITE}/lib/sbdb-live.js`).href, [a, b] = await Promise.all([import(`${u}?a`), import(`${u}?b`)]);
+  kur = () => yanit(200, YOK); enCok = 0; await Promise.all([a.liveFind('ceres'), b.liveFind('vesta'), a.liveFind('juno')]); return [enCok === 1, `${enCok} eşzamanlı`];
+});
+await dene('kütüphane araması: 502 "sonuç yok" sayılmaz, vazgeçilen istek yok sayılır', async () => {
+  const { liveRows } = await al('lib/liveRows.js'), c = new AbortController(), al1 = (r) => liveRows('/x', 'q', c.signal, async () => r);
+  const a = await al1(yanit(502, { error: 'JPL' })), b = await al1(yanit(200, { rows: [{ des: '1' }] })), d = await liveRows('/x', 'q', c.signal, async () => { throw new Error('ağ'); }); c.abort(); const e = await liveRows('/x', 'q', c.signal, async () => { throw new Error('iptal'); });
+  return a.failed && !b.failed && b.rows.length === 1 && d.failed && e === null && /S\.failed\(q\.trim\(\)\)/.test(oku('components/SiteSearch.jsx'));
+});
+await dene('fırlatma yönü izinli azimut aralığındaki koldan: Vandenberg 97° → 188,5°, 51,6° ve Kourou sınırları', async () => {
+  const { launchAzimuth: A, RANGES: G } = await al('lib/launchsite.js'), y = (x) => (x.out ? 'dışarıda' : x.az == null ? 'yok' : x.az.toFixed(1)), V = 34.6;
+  const r = [A(V, 97, G.vandenberg.az), A(V, 51.6, G.vandenberg.az), A(28.5, 51.6, G.canaveral.az), A(5.2, 98, G.kourou.az), A(28.5, 10, G.canaveral.az), A(45.9, 97, null)].map(y);
+  return [r[0] === '188.5' && r[1] === 'dışarıda' && Math.abs(r[2] - 45) < 0.2 && r[3] === '352.0' && r[4] === 'yok' && +r[5] > 345 && /launchAzimuth\(lat, inc, R && R\.az\)/.test(oku('components/LaunchCalc.jsx')), r.join(', ')];
+});
+await dene('yörünge planı gerçek izdüşüm: ʻOumuamua günberisi 159,3°; eğim 0 iken yalnız Ω + ω', async () => {
+  const { projector } = await al('lib/conic.js'), aci = ([x, y]) => ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360, a = aci(projector(24.6, 122.7, 241.8)([0.256, 0])), b = aci(projector(30, 0, 50)([1, 0]));
+  return [Math.abs(a - 159.3) < 0.5 && Math.abs(b - 80) < 1e-9 && /i=\{E\.i\}/.test(oku('components/AsteroidRecord.jsx')), `${a.toFixed(1)}°`];
+});
+await dene('görev yolları: yörüngede ölen ya da taşınan araç kapalı yörüngede sayılır, ayrılan parça sayılmaz; pencere örnek aralığına göre daralır', async () => {
+  const Y = await al('scripts/yolkesit.mjs'), C = JSON.parse(oku('data/craft.json')).craft, k = (id, pl) => { const c = C.find((x) => x.id === id); return Y.closedEvents(c.events, pl, c.main).map((e) => e.s).join('+'); };
+  const r = [k('2007-039', 'moon'), k('2013-047', 'moon'), k('2007-043', 'sb/vesta'), k('2018-042', 'mars')], G = 86400000, w = Y.flybyWindow(0, 5000 * G, 100 * G, 1838, 4902.8), g = Y.flybyWindow(0, 10 * G, 5 * G, 1e5, 4902.8);
+  return [r.join() === 'D,D,OE,' && w[1] - w[0] < 4 * G && w[0] < 100 * G && w[1] > 100 * G && g[1] === 10 * G, `${r.join()}; ${((w[1] - w[0]) / G).toFixed(1)} gün`];
+});
+await dene('yayımlanan yollar cismin içinden geçmez; Güneş yönü örnekleri sonlu', async () => {
+  const fs = await import('node:fs'), { SITE } = await import('./site_yukle.js'), Y = await al('scripts/yolkesit.mjs'), I = JSON.parse(oku('data/yollar.json')), d = `${SITE}/public/yol/`;
+  const T = Object.values(I.scenes).flat().filter((t) => t.file), kotu = T.filter((t) => !fs.existsSync(d + t.file) || JSON.parse(fs.readFileSync(d + t.file, 'utf8')).seg.some((s) => Y.chordShare(s.p) > 0.05)).map((t) => t.name);
+  return [T.length > 40 && !kotu.length && Object.values(I.bodies).every((b) => b.sun === null || (b.sun.length && b.sun.every((q) => q.every(Number.isFinite)))), `${T.length} yol ${kotu.join()}`];
+});
+
+// 8) sayfa bağlantıları (kaynak denetimi)
 await dene('hata sayfası: bölümü yoldan seçer; fırlatmada Launch Library, bilinmeyende genel ileti; iki dilde', async () => {
   const { errorSection } = await al('lib/errorSection.js'), { t } = await al('lib/i18n.js'), h = (s) => errorSection(s).href;
   const tam = ['en', 'tr'].every((l) => ['sb', 'sat', 'launches', 'rockets', 'constructor'].every((s) => { const x = errorSection(s).text(t(l)); return x.errTitle && x.errBody && x.retry && x.back; }));
   return h('sb') === '/asteroids' && h('satellites') === '/satellites' && h('launches') === '/launches' && h('rockets') === '' && h('constructor') === '' && tam && /Launch Library/.test(errorSection('launches').text(t('tr')).errBody) && /errorSection\(p\[2\]/.test(oku('app/[lang]/error.jsx'));
 });
-await dene('dört küre ortak sürüklemeyi kullanır; görev yolu sahnesi her await\'ten sonra kapanışa bakar; arama seçimi adresle tutulur; /api/sb eksik sonucu saklamaz', async () => {
-  const k = ['SiteGlobe', 'LaunchGlobe', 'MissionOrbit', 'PlanetGlobe'].every((n) => { const s = oku(`components/${n}.jsx`); return /orbitDrag\(el/.test(s) && /view\.dispose\(\)/.test(s) && !/addEventListener\('pointerdown'/.test(s); });
+await dene('dört küre ve görev yolu sahnesi ortak sürüklemeyi kullanır; sahne her await\'ten sonra kapanışa bakar; arama seçimi adresle tutulur; /api/sb eksik sonucu saklamaz', async () => {
+  const k = ['SiteGlobe', 'LaunchGlobe', 'MissionOrbit', 'PlanetGlobe', 'TrajectoryScene'].every((n) => { const s = oku(`components/${n}.jsx`); return /orbitDrag\(el/.test(s) && /view\.dispose\b/.test(s) && !/addEventListener\('pointerdown'/.test(s); });
   const T = oku('components/TrajectoryScene.jsx').split('const start = async')[1].split('const tok =')[1].split('// yollar:')[0].split('\n');
   const acik = T.filter((l, i) => /await (load\(body|Promise\.all|\(?new GLTF)|\(await new GLTF/.test(l) && !/bag\.closed/.test(l + T.slice(i + 1, i + 9).join(' ')));
   const S = oku('components/SiteSearch.jsx');

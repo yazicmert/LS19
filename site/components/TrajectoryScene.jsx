@@ -12,6 +12,7 @@
 // Renkler belirteçlerden (kobalt alan üstünde --on-cobalt*). three yalnız görününce yüklenir; azaltılmış harekette kendiliğinden oynamaz.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cleanupBag, disposeTree } from '@/lib/cleanup';
+import { orbitDrag } from '@/lib/orbitDrag';
 
 const D2R = Math.PI / 180, DAYMS = 86400000;
 // cismin ekvator çerçevesi (x, y ekvatorda, z kuzey) → three (y yukarı)
@@ -194,7 +195,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           return cur;
         };
         // kamera: sürükleyerek döndür, tekerlek/kıstırma ile yaklaş; boşta yavaşça döner; kilitliyken araca bakar
-        let yaw = 0.6, pitch = 0.42, dist = span * 1.6, drag = null, idle = 2, pinch = null, auto = true;   // auto: kamera oynayan yolu çerçeveler (kullanıcı yaklaşınca kapanır)
+        let yaw = 0.6, pitch = 0.42, dist = span * 1.6, idle = 2, pinch = null, auto = true;   // auto: kamera oynayan yolu çerçeveler (kullanıcı yaklaşınca kapanır)
         // tek araçta ilk bakış: yolun yanından (yaklaşma doğrultusuna dik) ve Güneş'in aydınlattığı taraftan; dümdüz yaklaşan yol nokta gibi görünmesin
         // tarih kipinde: kamera Güneş'in aydınlattığı taraftan (ilk görevin anında)
         if (mode !== 'craft') { const sv = sunAt(body.sun, objs[0].segs[0].ts[0]); if (sv) { const sd = toV(sv[0], sv[1], sv[2]); yaw = Math.atan2(sd[0], sd[2]) + 0.6; } }
@@ -206,15 +207,13 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         }
         const target = new THREE.Vector3();
         const size = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; };
-        const down = (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; el.setPointerCapture?.(e.pointerId); idle = 0; };
-        const move = (e) => { if (!drag) return; yaw = drag.yaw - (e.clientX - drag.x) * 0.007; pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.007)); idle = 0; dirty = true; };
-        const up = () => { drag = null; };
+        const uyan = () => { idle = 0; dirty = true; };
+        const view = orbitDrag(el, { yaw, pitch, k: 0.007, kYaw: -0.007, min: -1.45, max: 1.45, keys: { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }, onStart: uyan, onChange: uyan });
+        bag.add(view.dispose);
         const wheel = (e) => { e.preventDefault(); auto = false; dist = Math.max(1.4, Math.min(span * 6, dist * Math.exp(e.deltaY * 0.0012))); idle = 0; dirty = true; };
         const touch = (e) => { if (e.touches.length !== 2) { pinch = null; return; } const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) { auto = false; dist = Math.max(1.4, Math.min(span * 6, dist * (pinch / d))); } pinch = d; dirty = true; };
-        const key = (e) => { const k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (!k) return; e.preventDefault(); yaw += k[0]; pitch = Math.max(-1.45, Math.min(1.45, pitch + k[1])); idle = 0; dirty = true; };
         const listen = (n, f, o) => { el.addEventListener(n, f, o); bag.add(() => el.removeEventListener(n, f, o)); };
-        listen('pointerdown', down); listen('pointermove', move); listen('pointerup', up); listen('pointercancel', up);
-        listen('wheel', wheel, { passive: false }); listen('touchmove', touch, { passive: true }); listen('keydown', key);
+        listen('wheel', wheel, { passive: false }); listen('touchmove', touch, { passive: true });
         const mo = new MutationObserver(recolor); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         const ro = new ResizeObserver(size); ro.observe(el); size(); recolor();
         const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);
@@ -223,14 +222,14 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!visible) return;
           idle += dt;
           if (play) { clock += dt * spd; if (clock > total + 1.5) { clock = 0; } dirty = true; }
-          if (!drag && !reduce && idle > 2.5) { yaw += dt * 0.05; dirty = true; }
+          if (!view.drag && !reduce && idle > 2.5) { view.yaw += dt * 0.05; dirty = true; }
           if (!dirty) return; dirty = play;
           const cur = apply();
           // kamera çerçevesi: yaklaşma/geçiş/iniş yollarında aracın uzaklığına göre (araç yaklaştıkça kamera da yaklaşır); yörüngelerde yolun çoğunu kapsar
           if (auto && cur) { const S_ = cur.p.s, want = Math.max(2.4, Math.min(span * 2.4, S_.open ? craftDot.position.length() * 2.3 : S_.r80 * 1.5)); dist += (want - dist) * Math.min(1, dt * (S_.open ? 2.5 : 1.6)); dirty = true; }
           const want = fol && craftDot.visible ? craftDot.position : new THREE.Vector3(); target.lerp(want, fol ? 0.08 : 0.05);
           const d = fol && craftDot.visible ? Math.min(dist, Math.max(1.6, craftDot.position.length() * 0.9)) : dist;
-          cam.position.set(target.x + d * Math.cos(pitch) * Math.sin(yaw), target.y + d * Math.sin(pitch), target.z + d * Math.cos(pitch) * Math.cos(yaw));
+          cam.position.set(target.x + d * Math.cos(view.pitch) * Math.sin(view.yaw), target.y + d * Math.sin(view.pitch), target.z + d * Math.cos(view.pitch) * Math.cos(view.yaw));
           cam.near = Math.max(0.01, d * 0.002); cam.far = d + span * 8; cam.updateProjectionMatrix(); cam.lookAt(target);
           craftDot.scale.setScalar(Math.max(1, d / 8));   // uzak kamerada da görünür kalsın
           const tiny = !!body.model && cam.position.distanceTo(world.position) > 70;   // cisim ~6 pikselden küçük
