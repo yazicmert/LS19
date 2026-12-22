@@ -31,6 +31,9 @@ export const UPGRADE = { earth: ['day', 'night', 'clouds', 'stars'], moon: ['mco
 // düşük öncelikle iner (scene.js loadMoonLo). Ay'a yakın açılabilen adreslerde (zamanda ileri: seek; sinematik: cine; Ay kamerası: cam=moon) baştan iner.
 // index.html #earlyFetch aynı kuralı uygular (test_texplan.js).
 export const moonFirst = (search = '') => { const q = new URLSearchParams(search); return q.has('seek') || q.has('cine') || /^moon$/i.test(q.get('cam') || ''); };
+// Bulut dokusu (1,8 MB: ilk görüntünün beklediği baytların üçte birinden çoğu) da beklenmez: sahne bulutsuz kurulur, doku kurulumun hemen ardından iner ve
+// bulutlar yumuşakça belirir (scene.js startClouds, cloudOn). Sinematik ve zamanda ileri açılışlarda (moonFirst) ilk kare eksiksiz olsun diye baştan iner.
+export const laterKeys = (search = '') => (moonFirst(search) ? [] : [...UPGRADE.moon, 'clouds']);
 // Araç modelleri (iniş aracı, kademeler; 0,72 MB) de ilk görüntüyü beklemez: Laboratuvar açılışında araç gizli (app.js vehHidden). Aracın açılışta görünebildiği
 // adreslerde (Ay'a yakın açılışlar, play, cam=vehicle) baştan iner; öbür durumlarda araç görünür olursa yükleme örtüsü modelleri bekler (scene.js modelWait).
 export const vehicleFirst = (search = '') => { const q = new URLSearchParams(search); return moonFirst(search) || q.has('play') || /^vehicle$/i.test(q.get('cam') || ''); };

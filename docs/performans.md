@@ -891,3 +891,48 @@ Sınama: `test_bitkilod.js`.
 - Uzak biçimler: üçgen sayısı, dışa bakan yüzler, boy, öznitelikler.
 - `splitByPx`: boy eşiği, görüş alanı dışı ve payları, değişmeyince 0.
 - `OsmNature`: kurulum ve lod; geniş ve tele kamerada kümeler; ağlara doğru yazım; kamera kıpırdamazsa yeniden dağıtılmaz.
+
+## 20. Aralık 2026: Cloudflare Pages üzerinde ölçüm; uydu döngüsü ve ilk açılışın indirme sırası
+
+**Yöntem.** Teslim süreleri canlı adresten (`ls19.pages.dev`, HTTP/2, ABD'deki ölçüm makinesi). Açılış, yayın paketinin aynısını veren yerel HTTP/2 sunucusundan (`_headers` kuralları, brotli, ETag), Chromium'da ağ kısıtlamasıyla:
+"4G" 20 Mbit/s ve 60 ms, "yavaş" 5 Mbit/s ve 150 ms. Çizim yazılımla (SwiftShader) yapılır: "hazır" sürelerinin ~2–3 sn'si bu yüzdendir ve gerçek ekran kartında kısadır. Kare hızı burada ölçülemez; JavaScript süreleri ölçülebilir.
+
+### 20.1 Cloudflare darboğaz değil
+
+| | Canlı ölçüm |
+|---|---|
+| 170 JS modülünün tamamı, tek bağlantı | 0,23–0,43 sn |
+| `/api/gp` (16.957 uydu, 1,3 MB aktarım) | 0,45–0,56 sn |
+| `/api/asteroids` neo · mb | 0,23–0,42 · 0,19–0,26 sn |
+| Sentry, fırlatmalar, sürüm | 0,10–0,17 sn |
+
+- Yeniden ziyarette aktarım ~0,01 MB: her şey tarayıcı önbelleğinden, modüller yalnız ETag ile doğrulanır.
+- **Modülleri paketlemek kazandırmaz (ölçüldü, yapılmadı):** 170 ayrı dosya 826 kB, esbuild paketi 873 kB (brotli).
+- 6,5 MB'lık tam bulut dokusu yalnız NASA GIBS'e ulaşılamayınca iner (§5.1); bu ortamda ulaşılamadığı için ölçümlerde görünür.
+
+### 20.2 Bulunan darboğazlar ve düzeltmeler
+
+| Bulgu | Düzeltme |
+|---|---|
+| `SatInstancer.update` ~17.000 uyduyu her karede gezer: Canlı Gökyüzü'nde kare başına JS'in yarısından çoğu (§8 ve §19'daki "küçük" değerlendirmesi, uydu listesi ve modeller tam yüklüyken geçerli değil) | `Math.hypot` yerine karekök, uzaklık elemesi önce; en yakın 1.500 için tam sıralama yerine hızlı seçim; örnek matrisi kuaterniyona uğramadan doğrudan diziye |
+| İlk görüntü `earth_clouds_lo.webp`'yi (1,8 MB; beklenen ~5 MB'ın üçte birinden çoğu) bekliyordu | `laterKeys`: doku sahne kurulunca iner, gelince ~1 sn'de belirir (`cloudOn`). Sinematik ve zamanda ileri açılışlarda eskisi gibi baştan |
+| Uydu listesi asteroit kümeleri ve tam çözünürlüklü dokularla aynı anda iniyordu, yavaş ağda en sona kalıyordu | `Updater` (`once`, `geri`): önce uydu listesi, sonra asteroitler. `World.netTurn`: büyük dokular ve modeller örtü kalkıp uydu listesi inince. Takılmaya karşı üst sınır 15 sn |
+
+| Ölçüt | Önce | Sonra |
+|---|---|---|
+| `SatInstancer.update`, 16.957 gerçek uydu, 1.500 model (Node) | 5,5 ms | **1,9 ms** |
+| Canlı Gökyüzü, kare başına JS (tarayıcı, medyan · p95) | 10,2 · 21,4 ms | **5,5 · 9,3 ms** |
+| Yavaş ağ, ilk ziyaret: ekran hazır | 12,9 sn | **10,5 sn** |
+| Yavaş ağ, ilk ziyaret: uydular | 30,3 sn | **14,2 sn** |
+| 4G, ilk ziyaret (2 ölçüm): ekran hazır | 5,8–6,1 sn | 5,6–5,7 sn |
+| 4G, ilk ziyaret (2 ölçüm): uydular | 11,3–11,6 sn | **8,2–8,3 sn** |
+
+Bedeli: 4G'de asteroitler ~2 sn sonra gelir (10,6–11,1 → 12,5–12,7 sn; yavaş ağda fark yok) ve bulutlar ekran hazır olduktan ~1,5–2 sn sonra belirir. Son görüntü aynıdır.
+
+Uydu döngüsünün eski ve yeni sürümü 60 kamera görünümünde karşılaştırıldı: 1,1 milyon matris elemanının hepsi aynı. Sınama: `test_satinstancer.js`, `test_texplan.js`, `test_yenileme.js`.
+
+### 20.3 Kalanlar (yapılmadı)
+
+- Uydu listesinin 7 MB'lık JSON'u ana iş parçacığında ayrıştırılıp worker'a kopyalanıyor. Ayrıştırmayı worker'a taşımak telefonda takılmayı azaltır.
+- Dünya ve Ay ağlarının üretimi (`sphereGeometry`) açılışta ana iş parçacığında (~0,3 sn); worker'da üretilebilir.
+- Gerçek ekran kartında kare hızı ölçülmedi: `?olcum=1` göstergesiyle kullanıcı cihazından alınmalı.

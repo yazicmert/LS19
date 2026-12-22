@@ -7,7 +7,7 @@
 //  6) ilk yükleme her cihazda önceden küçültülmüş dosyalar (index.html erken indirmesi aynı liste; KTX2 ya da ?ktx=0 ise WebP); masaüstü tam çözünürlüğe yükseltir
 //  (KTX2 dosyalarının kendisi: test/test_ktx2.js)
 import fs from 'fs';
-import { TEX, lowMemoryFrom, fileFor, UPGRADE, ktxWanted, moonFirst } from '../js/texplan.js';
+import { TEX, lowMemoryFrom, fileFor, UPGRADE, ktxWanted, moonFirst, laterKeys } from '../js/texplan.js';
 import { sceneSrc } from './scenesrc.js';
 
 let fail = 0;
@@ -154,7 +154,7 @@ function dims(file) {
     vm.runInNewContext(m[1], { document, window, fetch, location: { search: c.search }, navigator: { deviceMemory: c.deviceMemory || undefined, userAgent: c.ua }, URLSearchParams });
     window.fetch = fetch; fetched.length = 0; links.length = 0;
     vm.runInNewContext(m[1], { document, window, fetch, location: { search: c.search }, navigator: { deviceMemory: c.deviceMemory || undefined, userAgent: c.ua }, URLSearchParams });
-    const k = ktxWanted(c.search), tex = fetched.map(([u]) => u.slice(9)), want = TEX.filter((s) => moonFirst(c.search) || !UPGRADE.moon.includes(s.key)).map((s) => fileFor(s, true, false, k).file);          // Ay dokuları yalnız Ay'a yakın açılabilen adreslerde baştan          // ilk yükleme her cihazda aynı (KTX2 ya da ?ktx=0 ise WebP)
+    const k = ktxWanted(c.search), tex = fetched.map(([u]) => u.slice(9)), want = TEX.filter((s) => !laterKeys(c.search).includes(s.key)).map((s) => fileFor(s, true, false, k).file);          // Ay dokuları yalnız Ay'a yakın açılabilen adreslerde baştan          // ilk yükleme her cihazda aynı (KTX2 ya da ?ktx=0 ise WebP)
     if (JSON.stringify(tex) !== JSON.stringify(want) || !fetched.every(([u, o]) => u.startsWith('textures/') && o.priority === 'low') || JSON.stringify(Object.keys(window.LS19_EARLY.tex)) !== JSON.stringify(want)) bad.push(JSON.stringify(c));
     if (!links.some((l) => l.href === 'data/eph/v1/index.json') || !links.some((l) => l.href === 'data/eph/v1/head.bin') || links.some((l) => /textures\//.test(l.href))) bad.push('eph ' + JSON.stringify(c));
     if (links.some((l) => /basis_transcoder/.test(l.href))) bad.push('çevirici preload ' + JSON.stringify(c));      // büyük preload yanıtı fetch ile eşlenirken ara sıra hata verir (§12.3): texload.js init() ile hemen indirir
@@ -173,7 +173,7 @@ function dims(file) {
   check('yükseltme grupları: Dünya (gündüz, gece, bulut, yıldız) ve Ay (renk, normal, yükseklik); hepsinin küçük dosyası var, küçük dosyası olan her doku bir grupta',
     keys.every((k) => TEX.find((s) => s.key === k && s.flo)) && TEX.filter((s) => s.flo).every((s) => keys.includes(s.key)), keys.join(','));
   check('yükseltme: yalnız düşük bellekli olmayan ve veri tasarrufu kapalı cihazda; Dünya ilk görüntüden sonra, Ay kamera ~40 Ay yarıçapına yaklaşınca; tek sefer',
-    /if \(!lowmem && !saveData\) \{ this\.texUp = \{\}; setTimeout\(\(\) => this\.upgradeTextures\('earth'\)/.test(sc) && /this\.texUp && !this\.texUp\.moon && this\.moon\.position\.length\(\) < 40 \* E\.R_M\) this\.upgradeTextures\('moon'\)/.test(sc) && /if \(!this\.texUp \|\| this\.texUp\[group\]\) return;/.test(up));
+    /if \(!lowmem && !saveData\) \{ this\.texUp = \{\}; setTimeout\(\(\) => this\.netTurn\(\)\.then\(\(\) => this\.upgradeTextures\('earth'\)\)/.test(sc) && /this\.texUp && !this\.texUp\.moon && this\.moon\.position\.length\(\) < 40 \* E\.R_M\) this\.upgradeTextures\('moon'\)/.test(sc) && /if \(!this\.texUp \|\| this\.texUp\[group\]\) return;/.test(up));
   check('yükseltme: tam dosyalar düşük öncelikle, tek tek, GPU yüklemesi tarayıcı boştayken; yükseklikte boyut da güncellenir; eski doku atılır, inmeyen küçük kalır',
     /lowmem: false, conc: 1, priority: 'low', idle: true/.test(up) && /requestIdleCallback\(\(\) => res\(\), \{ timeout: 2000 \}\)/.test(rd('../js/texload.js')) && /day: \[eu, 'dayMap'\][^\n]*mh: \[mu, 'heightMap'\]/.test(up) && /mu\.hSize\.value\.set\(\.\.\.t\.userData\.size\)/.test(up) &&
     /old\.dispose\(\)/.test(up) && /if \(!t\) continue;/.test(up) && /swap\(old, t\);/.test(up));
@@ -197,6 +197,18 @@ function dims(file) {
       a.n === 1 && a.skipped && a.done === 'eksik' && b.n === 2 && !b.skipped && c.n === 1 && c.skipped && d.n === 2 && !d.skipped, JSON.stringify({ a, b, c, d }));
     check('gerçek bulut: aynı gün ikinci istek hemen döner, sürmekte olan indirme beklenir (realBusy); sonuç realP\'de', /this\.realBusy = B\.bulutMozaigi\(/.test(sc) && /while \(this\.realBusy\) await this\.realBusy/.test(sc) && /setRealClouds\(ms\) \{ const p = this\.loadRealClouds\(ms\); this\.realP = p; return p; \}/.test(sc));
   }
+  // bulut dokusu ilk görüntüyü beklemez, gelince yumuşakça belirir; büyük indirmeler örtüyü ve uydu listesini bekler
+  {
+    const { World } = await import('../js/scene.js'), bek = (ms) => new Promise((r) => setTimeout(r, ms)), P = World.prototype;
+    check('bulut dokusu ilk yüklemede beklenmez; zamanda ileri, sinematik ve Ay kamerası adreslerinde baştan iner', laterKeys('').includes('clouds') && laterKeys('?mode=sky').includes('clouds') && !laterKeys('?cine=1').length && !laterKeys('?seek=9').length
+      && /later\.includes\('clouds'\)\) this\.startClouds\(\);/.test(sc) && /cs = cloudOn \* smoothstep/.test(rd('../js/bodyshaders.js')));
+    const w = { earthU: { cloudOn: { value: 1 } }, texKat: {}, texIsrar: () => ({ ilk: Promise.resolve(true) }) }; P.startClouds.call(w);
+    P.cloudFade.call(w, 0.5); const yok = w.earthU.cloudOn.value; w.texKat.clouds = 1; P.cloudFade.call(w, 0.4); const ara = w.earthU.cloudOn.value; for (let i = 0; i < 5; i++) P.cloudFade.call(w, 0.4);
+    check('bulutlar doku gelmeden görünmez, gelince kademeli belirir ve tam görünürlükte kalır', yok === 0 && ara === 0.4 && w.earthU.cloudOn.value === 1, [yok, ara, w.earthU.cloudOn.value].join());
+    const sira = async (v, once) => { const iz = [], q = Object.assign(Object.create(P), once ? { netFirst: once } : {}); q.netTurn(v, v).then(() => iz.push('doku')); await bek(20); iz.push('örtü'); q.revealed(); await bek(20); iz.push('ara'); await bek(80); return iz.join(); };
+    const gpli = await sira(5000, bek(70)), gpsiz = await sira(5000, null), takili = await sira(30, new Promise(() => {}));
+    check('büyük dokular: önce örtü kalkar, sonra uydu listesi iner, sonra dokular; Ay görevinde yalnız örtü beklenir; uydu isteği takılırsa süre dolunca iner', gpli === 'örtü,ara,doku' && gpsiz === 'örtü,doku,ara' && takili === 'örtü,ara,doku', [gpli, gpsiz, takili].join(' | '));
+  }
   // Ay dokuları ilk görüntüyü beklemez (açılışta Ay ekranda ~8 piksel); Ay'a yakın açılabilen adreslerde baştan iner
   {
     const { World } = await import('../js/scene.js');
@@ -212,7 +224,7 @@ function dims(file) {
     const W = (def, pend, d) => { const w = { moonDeferred: def, moonPending: pend, starts: 0, moon: { position: { length: () => d } } }; w.startMoonLo = () => { w.starts++; w.moonDeferred = false; w.moonPending = true; }; return [World.prototype.moonTexWait.call(w), w.starts]; };
     const near = W(true, false, 3e4), far = W(true, false, 3e5), busy = W(false, true, 3e4), done = W(false, false, 3e4);
     check('Ay dokuları yükleme örtüsü kalkınca başlar; kamera Ay\'a yakınsa (< 40 Ay yarıçapı) hemen başlar ve örtü onları bekler (en çok 15 sn; yalnız konumlanmış sahnede); uzaktaysa ya da indiyse beklenmez',
-      near[0] && near[1] === 1 && !far[0] && far[1] === 0 && busy[0] && !done[0] && /!\(placed && \(world\.modelWait\(\) \| world\.moonTexWait\(\)\) && now < revealAt \+ 15000\)/.test(rd('../js/app.js')) && /\$\('#loading'\)\.style\.display = 'none';\n  world\.startModels\(\); world\.startMoonLo\(\);/.test(rd('../js/app.js')));
+      near[0] && near[1] === 1 && !far[0] && far[1] === 0 && busy[0] && !done[0] && /!\(placed && \(world\.modelWait\(\) \| world\.moonTexWait\(\)\) && now < revealAt \+ 15000\)/.test(rd('../js/app.js')) && /\$\('#loading'\)\.style\.display = 'none';\n  world\.revealed\(\); world\.netTurn\(\)\.then\(\(\) => \{ world\.startModels\(\); world\.startMoonLo\(\); \}\);/.test(rd('../js/app.js')));
     check('ertelenen yükleme: küçük dosyalar istenir (tam çözünürlük önce uygulandıysa atılır: test_cizim); arazi malzemesi map\'li yer tutucuyla derlenir',
       /this\.texIsrar\(UPGRADE\.moon, 1\)/.test(sc) && /\.\.\.\(mcol0 \? \{ mcol: mcol0 \} : \{\}\)/.test(sc) && /this\.moonDeferred = deferMoon;/.test(sc));
   }

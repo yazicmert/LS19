@@ -106,8 +106,6 @@ export class SatInstancer {
     this.mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * 0.30;'); };
     this.group = new THREE.Group(); this.group.visible = false; scene.add(this.group);
     this.frustum = new THREE.Frustum(); this.tmpV = new THREE.Matrix4();
-    this.tmpM = new THREE.Matrix4(); this.tmpQ = new THREE.Quaternion(); this.tmpS = new THREE.Vector3(); this.tmpP = new THREE.Vector3();
-    this.vx = new THREE.Vector3(); this.vy = new THREE.Vector3(); this.vz = new THREE.Vector3(); this.tmpB = new THREE.Matrix4();
     this.loadAll();
   }
   // Aile modelleri birbirinden bağımsız iner; inmeyenler artan aralıkla yeniden denenir. Eksik ailenin uyduları o sürede genel uydu gövdesiyle (o da
@@ -152,62 +150,77 @@ export class SatInstancer {
   update(P, V, dt, eye, camera, canvasH, mask, groups, mu, enabled, realIdx, active, exact) {
     this.realNear = [];
     if (!enabled || !this.ready || !this.famOf || !P || P.length / 3 !== this.famOf.length) { this.group.visible = false; this.count = 0; this.hideRadius = 0; return; }
-    const n = this.famOf.length, D = this.dist, f = this.famOf, half = 0.5 * dt * dt;
+    // Kare başına ~17.000 uydu gezilir: karekök yalnız gerekince alınır (Math.hypot V8'de Math.sqrt'ten kat kat yavaştır), kesin eleme (uzaklık) önce yapılır
+    const n = this.famOf.length, D = this.dist, f = this.famOf, half = 0.5 * dt * dt, sizes = this.sizeKmOf, MAX2 = MAX_DIST * MAX_DIST;
     const theta = PX * 2 * Math.tan(camera.fov * Math.PI / 360) / canvasH;   // PX pikselin açısı (rad)
     // görüş alanı (sahne kameraya göre çizilir: kamera orijinde, konumlar eye'a göre) ve Dünya'nın örtmesi: görünmeyen uyduya model verilmez
     const pl = this.frustum.setFromProjectionMatrix(this.tmpV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).planes;
-    const ex = -eye[0], ey = -eye[1], ez = -eye[2], R2 = R_OCC * R_OCC;
+    const e0 = eye[0], e1 = eye[1], e2 = eye[2], ex = -e0, ey = -e1, ez = -e2, R2 = R_OCC * R_OCC, order = this.order;
     let m = 0;
     for (let i = 0; i < n; i++) {
-      D[i] = Infinity;
       if (f[i] < 0 || !mask[groups[i]]) continue;
-      const x0 = P[3 * i], y0 = P[3 * i + 1], z0 = P[3 * i + 2]; if (x0 !== x0) continue;
-      const r = Math.hypot(x0, y0, z0), k = -mu / (r * r * r) * half;
-      const dx = x0 + V[3 * i] * dt + x0 * k - eye[0], dy = y0 + V[3 * i + 1] * dt + y0 * k - eye[1], dz = z0 + V[3 * i + 2] * dt + z0 * k - eye[2];
-      const d = Math.hypot(dx, dy, dz); if (d > MAX_DIST) continue;
-      if (!seen(pl, dx, dy, dz, d * theta + 2 * this.sizeKmOf[f[i]], ex, ey, ez, R2)) {      // pay: ekrandaki model boyu (büyütülmüş ya da gerçek)
+      const j = 3 * i, x0 = P[j], y0 = P[j + 1], z0 = P[j + 2]; if (x0 !== x0) continue;
+      const rr = x0 * x0 + y0 * y0 + z0 * z0, k1 = 1 - mu / (rr * Math.sqrt(rr)) * half;
+      const dx = x0 * k1 + V[j] * dt - e0, dy = y0 * k1 + V[j + 1] * dt - e1, dz = z0 * k1 + V[j + 2] * dt - e2;
+      const dd = dx * dx + dy * dy + dz * dz; if (dd > MAX2) continue;
+      const d = Math.sqrt(dd);
+      if (!seen(pl, dx, dy, dz, d * theta + 2 * sizes[f[i]], ex, ey, ez, R2)) {             // pay: ekrandaki model boyu (büyütülmüş ya da gerçek)
         const re = realIdx && realIdx.get(i); if (re && d < re.show * 1.3) this.realNear.push(re.entry);   // gerçek model ekran dışında da önceden yüklensin
         continue;
       }
-      D[i] = d; this.order[m++] = i;
+      D[i] = d; order[m++] = i;
     }
     // en yakın MAX_INST: fazlaysa uzaklığa göre sırala
-    let ord = this.order.subarray(0, m);
+    let ord = order.subarray(0, m);
     if (m > MAX_INST) {                                                     // anahtar = uzaklık(m) · 131072 + indeks -> karşılaştırıcısız yerel sıralama
-      const keys = this.keys && this.keys.length >= m ? this.keys.subarray(0, m) : (this.keys = new Float64Array(this.order.length)).subarray(0, m);
-      for (let j = 0; j < m; j++) keys[j] = Math.floor(D[ord[j]] * 1000) * 131072 + ord[j];
-      keys.sort(); ord = new Uint32Array(MAX_INST); for (let j = 0; j < MAX_INST; j++) ord[j] = keys[j] % 131072;
+      const all = this.keys && this.keys.length >= m ? this.keys : (this.keys = new Float64Array(order.length));
+      for (let j = 0; j < m; j++) all[j] = Math.floor(D[ord[j]] * 1000) * 131072 + ord[j];
+      enKucukler(all, m, MAX_INST); all.subarray(0, MAX_INST).sort();       // hepsini değil yalnız seçilen en yakınları sırala
+      ord = this.near || (this.near = new Uint32Array(MAX_INST)); for (let j = 0; j < MAX_INST; j++) ord[j] = all[j] % 131072;
     }
-    for (const f2 of this.fam.values()) f2.n = f2.nLo = 0;
+    const byIdx = FAMILY_KEYS.map((k) => this.fam.get(k)); for (const f2 of this.fam.values()) f2.n = f2.nLo = 0;
     let far = 0, total = 0, nExact = 0;
     for (const i of ord) {
-      const key = FAMILY_KEYS[f[i]], fam = this.fam.get(key), re = realIdx && realIdx.get(i); let d = D[i];
+      const fam = byIdx[f[i]], re = realIdx && realIdx.get(i); let d = D[i];
       if (re) {                                                             // gerçek modeli olan: yakında SatModels çizer
         if (d < re.show * 1.3) this.realNear.push(re.entry);
         if (active && active(re.entry.uid)) continue;
       }
       if (fam.n + fam.nLo >= MAX_INST) continue;
-      const x0 = P[3 * i], y0 = P[3 * i + 1], z0 = P[3 * i + 2], r = Math.hypot(x0, y0, z0), k = -mu / (r * r * r) * half;
-      let px = x0 + V[3 * i] * dt + x0 * k, py = y0 + V[3 * i + 1] * dt + y0 * k, pz = z0 + V[3 * i + 2] * dt + z0 * k;
+      const j = 3 * i, x0 = P[j], y0 = P[j + 1], z0 = P[j + 2], rr = x0 * x0 + y0 * y0 + z0 * z0, q3 = -mu / (rr * Math.sqrt(rr)), k = q3 * half;
+      let px = x0 + V[j] * dt + x0 * k, py = y0 + V[j + 1] * dt + y0 * k, pz = z0 + V[j + 2] * dt + z0 * k;
       if (exact && d < EXACT_DIST && nExact < MAX_EXACT) {
-        const q = exact(i); if (q) { px = q[0]; py = q[1]; pz = q[2]; d = Math.hypot(px - eye[0], py - eye[1], pz - eye[2]); nExact++; }
+        const q = exact(i); if (q) { px = q[0]; py = q[1]; pz = q[2]; d = Math.sqrt((px - e0) ** 2 + (py - e1) ** 2 + (pz - e2) ** 2); nExact++; }
       }
-      const vx = V[3 * i] + (-mu / (r * r * r)) * x0 * dt, vy = V[3 * i + 1] + (-mu / (r * r * r)) * y0 * dt, vz = V[3 * i + 2] + (-mu / (r * r * r)) * z0 * dt;
-      // yönelim: Y = başucu, Z = hız yönü, X = yörünge normali (satmodels.js ile aynı)
-      const up = this.vy.set(px, py, pz).normalize();
-      const vel = this.vz.set(vx, vy, vz); vel.addScaledVector(up, -vel.dot(up)).normalize();
-      const xa = this.vx.crossVectors(up, vel);
-      this.tmpB.makeBasis(xa, up, vel); this.tmpQ.setFromRotationMatrix(this.tmpB);
-      const qs = d * theta / fam.sizeKm, s = Math.max(1, qs);                   // gerçek ölçek x büyütme (m -> km: 0,001)
-      this.tmpS.setScalar(0.001 * s); this.tmpP.set(px - eye[0], py - eye[1], pz - eye[2]);
-      this.tmpM.compose(this.tmpP, this.tmpQ, this.tmpS);
-      if (qs > LOD_Q) fam.lo.setMatrixAt(fam.nLo++, this.tmpM); else fam.im.setMatrixAt(fam.n++, this.tmpM);
-      total++; far = Math.max(far, d);
+      const s = 0.001 * Math.max(1, d * theta / fam.sizeKm);                   // gerçek ölçek x büyütme (m -> km: 0,001)
+      const lo = d * theta / fam.sizeKm > LOD_Q, im = lo ? fam.lo : fam.im, o = 16 * (lo ? fam.nLo++ : fam.n++);
+      yonMatrisi(im.instanceMatrix.array, o, px, py, pz, V[j] + q3 * x0 * dt, V[j + 1] + q3 * y0 * dt, V[j + 2] + q3 * z0 * dt, s, e0, e1, e2);
+      total++; if (d > far) far = d;
     }
     for (const f2 of this.fam.values()) for (const [im, c] of [[f2.im, f2.n], [f2.lo, f2.nLo]]) { im.count = c; im.visible = c > 0; if (c) im.instanceMatrix.needsUpdate = true; }
     this.count = total; this.group.visible = total > 0;
     // MAX_INST dolduysa en uzak modelin ötesi nokta kalır; dolmadıysa MAX_DIST'e kadar her şey model
     this.hideRadius = ord.length >= MAX_INST ? far : MAX_DIST;
+  }
+}
+
+// Örnek matrisini doğrudan diziye yaz (sütun sırası). Yönelim: Y = başucu, Z = hız yönü (yatay bileşen), X = yörünge normali (satmodels.js ile aynı)
+export function yonMatrisi(a, o, px, py, pz, vx, vy, vz, s, e0, e1, e2) {
+  const r = 1 / (Math.sqrt(px * px + py * py + pz * pz) || 1), ux = px * r, uy = py * r, uz = pz * r, h = vx * ux + vy * uy + vz * uz;
+  let wx = vx - ux * h, wy = vy - uy * h, wz = vz - uz * h; const w = 1 / (Math.sqrt(wx * wx + wy * wy + wz * wz) || 1); wx *= w; wy *= w; wz *= w;
+  a[o] = (uy * wz - uz * wy) * s; a[o + 1] = (uz * wx - ux * wz) * s; a[o + 2] = (ux * wy - uy * wx) * s; a[o + 3] = 0;
+  a[o + 4] = ux * s; a[o + 5] = uy * s; a[o + 6] = uz * s; a[o + 7] = 0;
+  a[o + 8] = wx * s; a[o + 9] = wy * s; a[o + 10] = wz * s; a[o + 11] = 0;
+  a[o + 12] = px - e0; a[o + 13] = py - e1; a[o + 14] = pz - e2; a[o + 15] = 1;
+}
+
+// a[0..m) içindeki en küçük k değeri a[0..k)'ya getir (hızlı seçim; sıraları belirsiz)
+export function enKucukler(a, m, k) {
+  let lo = 0, hi = m - 1;
+  while (lo < hi) {
+    const x = a[(lo + hi) >> 1]; let i = lo, j = hi;
+    while (i <= j) { while (a[i] < x) i++; while (a[j] > x) j--; if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; } }
+    if (k - 1 <= j) hi = j; else if (k - 1 >= i) lo = i; else return;
   }
 }
 

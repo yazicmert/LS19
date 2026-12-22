@@ -6,7 +6,10 @@ const fmt1 = (x) => x.toLocaleString(LOC, { minimumFractionDigits: 1, maximumFra
 const CHECK_MS = 10 * 60 * 1000;
 
 export class Updater {
-  constructor(handlers) {
+  // once: açılışta önce inmesi gereken kaynak; geri: onu bekleyen büyük kümeler. Yavaş ağda hepsi birlikte inince uydu listesi en sona kalıyordu.
+  // Beklemenin üst sınırı var: ilk kaynak takılırsa öbürleri yine iner. Yalnız ilk denetimde uygulanır
+  constructor(handlers, { once = null, geri = [], bekleMs = 15000 } = {}) {
+    this.once = once; this.geri = geri; this.bekleMs = bekleMs; this.onceP = new Promise((r) => { this.onceBitti = r; });
     this.h = handlers;                  // { gp: (v) => …, neo: (v) => …, mb: …, sentry: …, launch: … }
     this.seen = {}; this.okT = {}; this.last = null; this.next = null; this.info = null; this.err = null; this.onChange = null; this.timer = null;
   }
@@ -36,7 +39,9 @@ export class Updater {
       if (first || (v != null && v !== this.seen[k]) || !(k in this.seen)) {
         this.seen[k] = v;
         if (!first) changed.push(k);
-        jobs.push(Promise.resolve().then(() => this.h[k](v)).then((r) => r !== false, () => false).then((ok) => {     // katmanlar kendi hatasını gösterir
+        const sira = first && this.once in this.h && this.geri.includes(k) ? Promise.race([this.onceP, new Promise((r) => setTimeout(r, this.bekleMs))]) : Promise.resolve();
+        jobs.push(sira.then(() => this.h[k](v)).then((r) => r !== false, () => false).then((ok) => {     // katmanlar kendi hatasını gösterir
+          if (k === this.once) this.onceBitti();
           if (ok) this.okT[k] = Date.now(); else if (this.seen[k] === v) delete this.seen[k];
         }));
       }

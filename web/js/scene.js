@@ -27,7 +27,7 @@ import { makeSpaceEnv, ENV_HALF_DEG, makePlume, plumeGeometry, setPlume, plumeTi
 import { PointStore, synodicBasis } from './pointstore.js';
 import { mergeByMaterial } from './meshmerge.js';
 import { loadTextures, lowMemory } from './texload.js';
-import { TEX, UPGRADE, moonFirst, vehicleFirst } from './texplan.js';
+import { TEX, UPGRADE, laterKeys, moonFirst, vehicleFirst } from './texplan.js';
 
 
 const { add, sub, scale, dot, cross, norm, unit } = E;
@@ -109,8 +109,8 @@ export class World {
   async load(base, onProgress = () => {}) {
     this.base = base;
     const search = typeof location !== 'undefined' ? location.search : '';
-    // Ay dokuları ilk görüntüyü beklemez (texplan.js moonFirst): sahne yer tutucularla kurulur, dokular hazırdan sonra iner (startMoonLo)
-    const deferMoon = !moonFirst(search), first = deferMoon ? TEX.filter((s) => !UPGRADE.moon.includes(s.key)) : TEX;
+    // Ay ve bulut dokuları ilk görüntüyü beklemez (texplan.js laterKeys): sahne yer tutucularla kurulur, dokular sonra iner (startMoonLo, startClouds)
+    const deferMoon = !moonFirst(search), later = laterKeys(search), first = TEX.filter((s) => !later.includes(s.key));
     const deferModels = !vehicleFirst(search);
     const lowmem = this.lowMem = lowMemory(), total = first.length * 2 + (deferModels ? 2 : 5); let done = 0;       // doku başına 2 adım (çözüldü, GPU'da) + arazi verisi + 3 model + derleme
     const tick = (n) => { done++; onProgress(Math.min(1, done / total), n); };
@@ -121,6 +121,7 @@ export class World {
     // Ay renk dokusunun yer tutucusu: iniş arazisi malzemesi aynı programla (map'li) derlensin; doku gelince yerine geçer (applyUpgrade)
     const mcol0 = T.mcol ? null : new THREE.DataTexture(new Uint8Array([150, 150, 150, 255]), 1, 1); if (mcol0) { mcol0.colorSpace = THREE.SRGBColorSpace; mcol0.needsUpdate = true; }
     this.build({ ...T, ...(mcol0 ? { mcol: mcol0 } : {}), dem, ...models });
+    if (later.includes('clouds')) this.startClouds();                     // ilk görüntünün dokuları indi: bant genişliği boş
     await this.precompile(); tick('gölgelendiriciler');
     this.ready = true;
     this.modelsDeferred = MODEL_KINDS.some((k) => !this.modelVar[k]);     // eksik araç modelleri yükleme örtüsü kalkınca iner (startModels); araç görünürse hemen (modelWait)
@@ -128,8 +129,22 @@ export class World {
     this.texIsrar(first.map((s) => s.key), 1);                            // ilk yüklemede inmeyenler
     // masaüstü: Dünya ve yıldızların tam çözünürlüğü ilk görüntüden kısa süre sonra; Ay'ınki kamera yaklaşınca (placeFrame). Veri tasarrufunda yükseltme yok.
     const saveData = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
-    if (!lowmem && !saveData) { this.texUp = {}; setTimeout(() => this.upgradeTextures('earth'), 1500); }
+    if (!lowmem && !saveData) { this.texUp = {}; setTimeout(() => this.netTurn().then(() => this.upgradeTextures('earth')), 1500); }
   }
+  // Büyük dokuların ve modellerin ağ sırası: yükleme örtüsü kalkınca (revealed; app.js), canlı katmanın asıl verisi (netFirst: uydu listesi, app.js initSky)
+  // indikten sonra. Birlikte inince yavaş ağda uydular en sona kalıyordu. İki bekleyişin de üst sınırı var; Ay görevinde netFirst yoktur, beklenmez
+  async netTurn(revealMs = 30000, firstMs = 15000) {
+    const wait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(r, ms))]);
+    if (!this.isRevealed) await wait(this.revealP || (this.revealP = new Promise((r) => { this.revealDone = r; })), revealMs);
+    await wait(this.netFirst, firstMs);
+  }
+  revealed() { this.isRevealed = true; if (this.revealDone) this.revealDone(); }
+  // bulut dokusu (küçük): kurulumdan sonra iner, gelince ~1 sn'de belirir (cloudFade). Tam çözünürlüğü upgradeTextures seçer
+  startClouds() {
+    this.earthU.cloudOn.value = 0;
+    return (this.cloudsP = this.texIsrar(['clouds'], 1).ilk);
+  }
+  cloudFade(dt) { const u = this.earthU && this.earthU.cloudOn; if (u && u.value < 1 && this.texKat && this.texKat.clouds) u.value = Math.min(1, u.value + dt); }
   // Dokunun sahnedeki katı (texKat): yok 0, küçük 1, tam 2. Yalnız uygulanan doku sayılır; bir dokuya daha düşük kat sonradan yazılmaz
   eksikDoku(keys, kat) { const var_ = this.texKat || {}; return TEX.filter((s) => keys.includes(s.key) && (var_[s.key] || 0) < kat); }
   // eksik dokuları indir ve uygula → hepsi istenen kata ulaştı mı. Tam çözünürlük kullanıcı gezinirken iner: düşük öncelik, tek tek, GPU yüklemesi tarayıcı boştayken
@@ -328,7 +343,7 @@ export class World {
     this.satFill = new THREE.DirectionalLight(0xbfd0ff, 0); this.satFill.name = 'satFill'; S.add(this.satFill); S.add(this.satFill.target);      // sinematik kipte soğuk dolgu ışığı (kameradan): gölgedeki gövde silüete dönmesin
     // Dünya
     const eu = { dayMap: { value: A.day || flat([40, 80, 160, 255]) }, nightMap: { value: A.night || flat([0, 0, 0, 255]) },
-      cloudMap: { value: A.clouds || flat([0, 0, 0, 255]) }, specMap: { value: A.spec || flat([0, 0, 0, 255]) },
+      cloudMap: { value: A.clouds || flat([0, 0, 0, 255]) }, cloudOn: { value: 1 }, specMap: { value: A.spec || flat([0, 0, 0, 255]) },
       normalMap: { value: A.enorm || flat([128, 128, 255, 255]) }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, sunI: { value: EARTH_I },
       heightMap: { value: flat([0, 0, 0, 255]) }, hSize: { value: new THREE.Vector2(1, 1) }, radius: { value: E.R_E }, useHeight: { value: 0 }, obsMode: { value: 0 },
       tileMap: { value: flat([0, 0, 0, 255]) }, useTile: { value: 0 }, tileKind: { value: 0 },
@@ -1073,7 +1088,7 @@ export class World {
 
   render() {
     if (!this.ready) return;
-    const now = performance.now(), raw = (now - this._lastRender) / 1000 || 0.016, dt = Math.min(0.1, raw); this._lastRender = now;
+    const now = performance.now(), raw = (now - this._lastRender) / 1000 || 0.016, dt = Math.min(0.1, raw); this._lastRender = now; this.cloudFade(dt);
     if (this.cine.on && this.post && this.post.active) this.post.render(dt, raw); else this.renderer.render(this.scene, this.camera);
   }
 

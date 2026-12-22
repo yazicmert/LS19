@@ -47,6 +47,7 @@ export const FS_EARTH = /* glsl */`
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D dayMap, nightMap, cloudMap, specMap, normalMap, tileMap; uniform vec3 sunDir; uniform float sunI; uniform float obsMode; uniform float useTile, tileKind;
 uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (tiles.js): ata parça (ya da taban doku) → yeni parça
+uniform float cloudOn;                                                                    // bulut dokusu sonradan gelince 0 → 1 (scene.js startClouds)
 uniform sampler2D realMap; uniform float useReal;                                       // görev gününün gerçek renk mozaiği (bulutlar.js; 0: durağan bulut dokusu)
 uniform sampler2D seasonMap; uniform float useSeason;                                   // görev döneminin kara rengi (mevsim.js): log2 oranı, A = geçerlilik
 varying vec2 vUvT;
@@ -61,7 +62,7 @@ vec3 seasonal(vec2 uv, vec3 c, float land) {
   vec4 s = texture2D(seasonMap, uv); return c * exp2((s.rgb - 0.5) * 12.0 * (s.a * land));
 }
 float cloudAt(vec2 uv) {
-  float cs = smoothstep(0.08, 0.9, texture2D(cloudMap, uv).r);
+  float cs = cloudOn * smoothstep(0.08, 0.9, texture2D(cloudMap, uv).r);
   if (useReal < 0.5) return cs;
   vec3 rc = texture2D(realMap, uv).rgb, gr = pow(clamp(seasonal(uv, texture2D(dayMap, uv).rgb, 1.0 - smoothstep(0.1, 0.5, texture2D(specMap, uv).r)), 0.0, 1.0), vec3(1.0 / 2.2));
   vec3 a3 = (rc - gr) / (1.001 - gr); float al = min(a3.r, min(a3.g, a3.b));

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-const { farGeometry, seen, SatInstancer } = await import('../js/satinstancer.js');
+const { farGeometry, seen, SatInstancer, yonMatrisi, enKucukler } = await import('../js/satinstancer.js');
 const { FAMILY_KEYS } = await import('../js/satfamilies.js');
 
 let fail = 0;
@@ -64,6 +64,20 @@ check('seen: görüş alanı kenarının hemen dışında pay kadar görünür',
   check('seen: Dünya\'nın arkasında değil', !seen(pl2, 28000, 0, 0, 1, ...E, R2));
   check('seen: Dünya\'nın önünde görünür', seen(pl2, 12000, 100, 0, 1, ...E, R2));
   check('seen: ufkun üstünde görünür, hemen altında görünmez', seen(pl2, 28000, 12000, 0, 1, ...E, R2) && !seen(pl2, 28000, 7000, 0, 1, ...E, R2));
+}
+
+// doğrudan yazılan örnek matrisi = THREE'nin kuaterniyonlu yolu (Y başucu, Z hız yönü, X yörünge normali); hızlı seçim = tam sıralama
+{
+  let r = 11, fark = 0, secim = true; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647 - 0.5;
+  for (let k = 0; k < 200; k++) {
+    const p = new THREE.Vector3(rnd(), rnd(), rnd()).multiplyScalar(80000), v = new THREE.Vector3(rnd(), rnd(), rnd()).multiplyScalar(15), e = [rnd() * 5e4, rnd() * 5e4, rnd() * 5e4], s = 0.001 * (1 + 900 * (rnd() + 0.5)), a = new Float64Array(32);
+    yonMatrisi(a, 16, p.x, p.y, p.z, v.x, v.y, v.z, s, ...e);
+    const up = p.clone().normalize(), vel = v.clone().addScaledVector(up, -v.dot(up)).normalize(), M = new THREE.Matrix4().compose(p.clone().sub(new THREE.Vector3(...e)), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, vel), up, vel)), new THREE.Vector3(s, s, s));
+    M.elements.forEach((x, i) => { fark = Math.max(fark, Math.abs(x - a[16 + i]) / (i % 16 >= 12 ? 1e5 : s)); });
+    const m = 1 + Math.floor((rnd() + 0.5) * 400), d = Float64Array.from({ length: m + 5 }, () => Math.floor((rnd() + 0.5) * (k % 2 ? 50 : 1e9))), kk = 1 + Math.floor((rnd() + 0.5) * (m - 1)), tam = d.slice(0, m).sort().slice(0, kk).join();
+    enKucukler(d, m, kk); secim = secim && d.slice(0, kk).sort().join() === tam;
+  }
+  check('örnek matrisi THREE\'nin kurduğuyla aynı (200 rastgele yön); en yakınların seçimi tam sıralamayla aynı', fark < 1e-9 && secim, fark.toExponential(1));
 }
 
 // update: iki aile, yapay uydular. Kamera Dünya merkezinden 36000 km (+Z), Dünya'ya bakar.
