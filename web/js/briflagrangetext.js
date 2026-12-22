@@ -2,7 +2,6 @@
 // Akış: 1 Hangi sistem? → 2 Hangi nokta? → 3 Ne kadar hata? (konum hatası, izleme süresi) → 4 Brifing (sonuç).
 // Sayılar lagrange.js'ten (CR3BP: doğrusal kuram ve tümleme); burada yalnız öneri, gerekçe ve seçenek listeleri.
 import * as G from './lagrange.js';
-import { fmt } from './format.js';
 
 export const LG_STEPS = [
   { k: 'sistem', t: 'Hangi sistem?', s: 'Sistem' },
@@ -60,7 +59,7 @@ export function reasonsLg(step, sel, ctx = {}) {
   const out = [], sys = ctx.sys;
   if (step === 'sistem' && sys) {
     const P = ctx.points, L1 = P[0], L2 = P[1];
-    out.push({ t: 'Kütle oranı μ = {0}: küçük cisim sistemin kütlesinin bu kadarı.', a: [sys.mu >= 1e-3 ? fmt(sys.mu, 5) : sys.mu.toExponential(2).replace('.', ',')] });
+    out.push({ t: 'Kütle oranı μ = {0}: küçük cisim sistemin kütlesinin bu kadarı.', a: [G.muText(sys.mu)] });
     out.push({ t: 'L1 ve L2 küçük cisme {0} ve {1} uzakta.', a: [G.fmtKm(L1.d2Km), G.fmtKm(L2.d2Km)] });
     out.push({ t: 'L1\'de hata her {0} günde e katına çıkar; L4 ve L5 kararlıdır (μ < 0,0385, Routh ölçütü).', a: [{ n: L1.efoldDays, d: L1.efoldDays < 10 ? 1 : 0 }] });
   } else if (step === 'nokta' && ctx.point) {

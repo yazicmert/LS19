@@ -20,6 +20,13 @@ const satFix = (list) => {
 };
 const proxy = { chapterInfo: () => satFix((link && link.chapters) || fallbackChapters()), estimate: (cut, parts) => (link ? link.estimate(cut, parts) : null) };
 const send = (t, o) => { if (link) link.send(t, o); };
+// oynayan bölüm; LS19 sekmesinde video kaydedilirken oynatma, önizleme ve dışa aktarma orada kabul edilmez: bant söyler
+let kayit = false;
+const durum = (st) => {
+  desk.setNowPlaying(st.grp, st.on);
+  if (!!st.kayit === kayit) return; kayit = !!st.kayit;
+  desk.setBanner(kayit ? 'LS19 penceresinde video kaydediliyor: bitene dek oynatma ve önizleme kapalı. Düzenlemelerin kaydediliyor.' : '', [], 'info');
+};
 const openLS19 = () => { const u = new URL('./', location.href); u.searchParams.set('mode', 'lab'); u.searchParams.set('exp', 'ay'); window.open(u.href, '_blank'); };
 const lostBanner = () => desk.setBanner('LS19 penceresi bulunamadı: düzenlemelerin bu tarayıcıya kaydediliyor; oynatmak ve önizlemek için LS19 açık olmalı.', [['LS19’u aç', openLS19]], 'warn');
 
@@ -28,7 +35,7 @@ const desk = new ProducerDesk({
   onPlay: (cut) => send('play', { cut }),
   onPreview: (cut, k) => send('preview', { cut, k }),
   onChange: (cut) => send('cut', { cut }),
-  onExport: (cut) => { send('export', { cut }); desk.say('Video dışa aktarımı LS19 penceresinde açıldı.'); },
+  onExport: (cut) => { if (kayit) return; send('export', { cut }); desk.say('Video dışa aktarımı LS19 penceresinde açıldı.'); },
 });
 const open = (cut) => { desk.open(cut || loadCut()); opened = true; };
 
@@ -38,14 +45,14 @@ else {
     onInfo: (info) => {
       if (!opened) open(info.cut);                                            // LS19'un kurgusu (paylaşılan bağlantıdan gelmiş olabilir)
       else { desk.chapters = info.chapters; desk.buildChapters(); desk.fill(); }
-      desk.setBanner('LS19 penceresine bağlı: değişiklikler anında yansır.', [], 'ok'); setTimeout(() => { if (!link.lost) desk.setBanner(''); }, 3500);
-      if (info.state) desk.setNowPlaying(info.state.grp, info.state.on);
+      desk.setBanner('LS19 penceresine bağlı: değişiklikler anında yansır.', [], 'ok'); setTimeout(() => { if (!link.lost && !kayit) desk.setBanner(''); }, 3500); kayit = false;
+      if (info.state) durum(info.state);
     },
     onCut: (cut) => desk.load(cut),
     onEst: () => desk.buildStrip(),
-    onState: (st) => desk.setNowPlaying(st.grp, st.on),
+    onState: (st) => durum(st),
     onLost: () => { if (!opened) open(); lostBanner(); desk.setNowPlaying(null, false); },
-    onBack: () => { desk.setBanner('LS19 penceresine yeniden bağlandı.', [], 'ok'); send('chapters'); setTimeout(() => { if (!link.lost) desk.setBanner(''); }, 3000); },
+    onBack: () => { desk.setBanner('LS19 penceresine yeniden bağlandı.', [], 'ok'); send('chapters'); setTimeout(() => { if (!link.lost && !kayit) desk.setBanner(''); }, 3000); },
   });
   setTimeout(() => { if (!opened) { open(); lostBanner(); } }, 2500);            // LS19 yanıt vermediyse masa yine açılır
 }

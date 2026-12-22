@@ -114,11 +114,11 @@ export function solarCycleF107(ms) {
 // aylık tablo: { ilkAy: 'YYYY-AA', f: [sfu…] } (f107.json); null -> ortalama çevrim. Değerler ay ortasına yerleştirilip doğrusal aradeğerlenir.
 let SOLAR = null;
 export function setSolarTable(j) {
-  if (!j || !Array.isArray(j.f) || !/^\d{4}-\d{2}$/.test(j.ilkAy || '')) { SOLAR = null; return false; }
+  if (!j || !Array.isArray(j.f) || j.f.length < 2 || !j.f.every((x) => x > 30) || !/^\d{4}-\d{2}$/.test(j.ilkAy || '')) { SOLAR = null; return false; }     // bozuk tablo yerine ortalama çevrim
   const [y, m] = j.ilkAy.split('-').map(Number), mid = (k) => Date.UTC(y, m - 1 + k, 15, 12);
   // Ap: gözlenen aylar; sonrası (tahmin) son 12 gözlenen ayın ortalaması
   const ap = Array.isArray(j.ap) ? j.ap.filter((x) => x != null && x >= 0) : [], apTail = ap.length ? ap.slice(-12).reduce((s, x) => s + x, 0) / Math.min(12, ap.length) : AP;
-  // günlük (son ~3 yıl, gözlenen): 81 günlük ortalama F10.7 ve günlük Ap; bu aralıkta aylık değerlerin yerine geçer
+  // günlük (son ~3 yıl, gözlenen): 81 günlük ortalama F10.7 ve günlük Ap; bu aralıkta aylık değerlerin yerine geçer, ölçümü olmayan gün (null) aylık değere döner
   const g = j.gunluk && Array.isArray(j.gunluk.f81) && /^\d{4}-\d{2}-\d{2}$/.test(j.gunluk.ilkGun || '') ? j.gunluk : null;
   const d0 = g ? Date.parse(g.ilkGun + 'T00:00:00Z') : 0;
   // ay başları ve ay ortaları bir kez (tümleyici her adımda sorar; Date.UTC ve new Date her çağrıda pahalıydı): ms0[k] ≤ t < ms0[k+1] ise t, tablonun k. ayında

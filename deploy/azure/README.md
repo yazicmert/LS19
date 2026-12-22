@@ -53,7 +53,7 @@ VM layout after bootstrap:
   releases/<sha>/            one directory per commit (root-owned; only the ISR cache dirs are writable by the app)
   current  -> releases/<sha> the live release (atomic symlink switch)
   previous -> releases/<sha> the one before (rollback target; nginx also serves its old /_next/static chunks)
-  shared/state/              deployed.json, history.log, HOLD, failed/<sha>, deploy.lock
+  shared/state/              deployed.json, pending.json, history.log, HOLD, failed/<sha>, deploy.lock
   shared/maintenance/        page nginx shows while Next.js restarts
   bin/                       installed copies of the scripts above
   tmp/                       download staging (same filesystem as releases/, cleaned automatically)

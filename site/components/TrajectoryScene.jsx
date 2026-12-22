@@ -11,6 +11,7 @@
 // uzaktan olabildiği için sahne boyutu en yakın geçişe göre büyür, araç noktası kamera uzaklığıyla ölçeklenir.
 // Renkler belirteçlerden (kobalt alan üstünde --on-cobalt*). three yalnız görününce yüklenir; azaltılmış harekette kendiliğinden oynamaz.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { cleanupBag, disposeTree } from '@/lib/cleanup';
 
 const D2R = Math.PI / 180, DAYMS = 86400000;
 // cismin ekvator çerçevesi (x, y ekvatorda, z kuzey) → three (y yukarı)
@@ -58,38 +59,43 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
   const [solo, setSolo] = useState(null), [hud, setHud] = useState({ date: '', name: '', seg: '' });
   const schem = useMemo(() => tracks.some((t) => !t.file), [tracks]);
   useEffect(() => {
-    let disposed = false, raf = 0, renderer = null, ro = null, io = null, mo = null, started = false, cleanup = () => {};
+    // kapanışta bırakılacak her şey kurulduğu anda bag'e yazılır; her await'ten sonra bag.closed'a bakılır (dokular inerken kapatılan sahne kurulmaz)
+    const bag = cleanupBag(); let started = false;
     const el = host.current; if (!el) return undefined;
     const start = async () => {
       if (started) return; started = true; setState('loading');
       try {
         const THREE = await import('three');
         const data = await Promise.all(tracks.map((t) => (t.file ? fetch(`/yol/${t.file}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null)));
-        if (disposed) return;
+        if (bag.closed) return;
         const tok = (v) => getComputedStyle(el).getPropertyValue(v).trim();
-        const load = (u) => new Promise((res) => new THREE.TextureLoader().load(u, res, undefined, () => res(null)));
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+        const load = async (u) => { const x = await new Promise((res) => new THREE.TextureLoader().load(u, res, undefined, () => res(null))); if (x) bag.add(() => x.dispose()); return x; };
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+        bag.add(() => { renderer.dispose(); renderer.domElement.remove(); });
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.01, 4000);
+        bag.add(() => disposeTree(scene));
         const sun = new THREE.DirectionalLight(0xffffff, body.model ? 3.4 : 2.6); sun.position.set(-4, 1.5, 3); scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, body.model ? 0.55 : body.sun ? 0.16 : 0.35));   // gerçek ışıkta gece yüzü loş; küçük cisimler çok koyu (Bennu %4 yansıtır), şekli seçilsin diye daha aydınlık
         const world = new THREE.Group(); scene.add(world);
         // cisim
         let globe;
         if (body.model) {
           // şekil modeli: ortası merkeze, ortalama yarı boyutu 1'e; dokusuz parçalar gri taş
-          const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+          const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
+          if (bag.closed) return;
           const root = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(body.model)).scene;
+          bag.add(() => disposeTree(root)); if (bag.closed) return;
           root.traverse((o) => { if (!o.isMesh) return; if (!o.material || !o.material.map) o.material = new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: 0.95, metalness: 0 }); else { o.material.roughness = 0.95; o.material.metalness = 0; } });
           const box = new THREE.Box3().setFromObject(root), sz = box.getSize(new THREE.Vector3()), k = 2 / ((sz.x + sz.y + sz.z) / 3 || 1);
           root.position.sub(box.getCenter(new THREE.Vector3())); globe = new THREE.Group(); const inner = new THREE.Group(); inner.add(root); inner.scale.setScalar(k); globe.add(inner);
         } else {
-          const map = body.tex ? await load(body.tex) : null; if (map) map.colorSpace = THREE.SRGBColorSpace;
+          const map = body.tex ? await load(body.tex) : null; if (bag.closed) return; if (map) map.colorSpace = THREE.SRGBColorSpace;
           globe = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : 0x9a9690, roughness: 1, metalness: 0 }));
         }
         world.add(globe);
         if (body.ring) {
-          const rm = await load(body.ring);
+          const rm = await load(body.ring); if (bag.closed) return;
           if (rm) {
             rm.colorSpace = THREE.SRGBColorSpace;
             const r0 = 1.28, r1 = 2.35, g = new THREE.RingGeometry(r0, r1, 128, 1), uv = g.attributes.uv, pos = g.attributes.position, v = new THREE.Vector3();
@@ -109,8 +115,9 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), new THREE.LineBasicMaterial({ transparent: true, opacity: 0.35 }));
           const tx = m.tex ? await load(m.tex) : null; if (tx) tx.colorSpace = THREE.SRGBColorSpace;
           const ball = new THREE.Mesh(new THREE.SphereGeometry(Math.max(m.r, 0.05), 24, 16), new THREE.MeshStandardMaterial({ map: tx, color: tx ? 0xffffff : 0xb8b4ad, roughness: 1 }));
-          world.add(line, ball); return { m, line, ball };
+          world.add(line, ball); if (bag.closed) disposeTree(world); return { m, line, ball };
         }));
+        if (bag.closed) return;
         // yollar: her biri kesitler listesi { pts (three), t (0..1 ya da ms), t0, t1, real }
         const segsOf = (t, d) => {
           if (d && d.seg) return d.seg.map((s) => { const b = Date.parse(s.t0), pts = []; for (let k = 0; k < s.p.length; k += 3) pts.push(...toV(s.p[k], s.p[k + 1], s.p[k + 2])); return { kind: s.kind, pts, ts: s.t.map((x) => b + x * 60000), real: true }; });
@@ -205,11 +212,13 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         const wheel = (e) => { e.preventDefault(); auto = false; dist = Math.max(1.4, Math.min(span * 6, dist * Math.exp(e.deltaY * 0.0012))); idle = 0; dirty = true; };
         const touch = (e) => { if (e.touches.length !== 2) { pinch = null; return; } const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) { auto = false; dist = Math.max(1.4, Math.min(span * 6, dist * (pinch / d))); } pinch = d; dirty = true; };
         const key = (e) => { const k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (!k) return; e.preventDefault(); yaw += k[0]; pitch = Math.max(-1.45, Math.min(1.45, pitch + k[1])); idle = 0; dirty = true; };
-        el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-        el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('touchmove', touch, { passive: true }); el.addEventListener('keydown', key);
-        mo = new MutationObserver(recolor); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-        ro = new ResizeObserver(size); ro.observe(el); size(); recolor();
-        io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);
+        const listen = (n, f, o) => { el.addEventListener(n, f, o); bag.add(() => el.removeEventListener(n, f, o)); };
+        listen('pointerdown', down); listen('pointermove', move); listen('pointerup', up); listen('pointercancel', up);
+        listen('wheel', wheel, { passive: false }); listen('touchmove', touch, { passive: true }); listen('keydown', key);
+        const mo = new MutationObserver(recolor); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        const ro = new ResizeObserver(size); ro.observe(el); size(); recolor();
+        const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);
+        let raf = 0; bag.add(() => { cancelAnimationFrame(raf); mo.disconnect(); ro.disconnect(); io.disconnect(); api.current = null; });
         const loop = (now) => {
           raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!visible) return;
           idle += dt;
@@ -241,12 +250,12 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           seek: (f) => { clock = f * total; dirty = true; },
         };
         raf = requestAnimationFrame(loop); setState('ready');
-        cleanup = () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); el.removeEventListener('touchmove', touch); el.removeEventListener('keydown', key); };
-      } catch { if (!disposed) setState('error'); }
+      } catch { if (!bag.closed) setState('error'); }
     };
     // yalnız görünür olunca yüklenir
     const lazy = new IntersectionObserver(([en]) => { if (en.isIntersecting) { lazy.disconnect(); start(); } }, { rootMargin: '200px' }); lazy.observe(el);
-    return () => { disposed = true; lazy.disconnect(); cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); mo?.disconnect(); if (renderer) { renderer.dispose(); renderer.domElement.remove(); } api.current = null; };
+    bag.add(() => lazy.disconnect());
+    return bag.close;
   }, [tracks, moons, body, mode, lang]);
   const toggle = () => { const v = !playing; setPlaying(v); api.current?.play(v); };
   return (

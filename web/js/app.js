@@ -37,6 +37,8 @@ import { DeflectUI } from './deflectui.js';
 import { LagrangeUI } from './lagrangeui.js';
 import { LG_LINK_KEYS } from './lagrange.js';
 import { Updater } from './updater.js';
+import { kisayolTusu, sayiParam, secenekParam } from './girdi.js';
+import { kareDongusu } from './kare.js';
 import { Tracker } from './tracker.js';
 import { SkyUI, SkyClock } from './skyui.js';
 import { applyIcons, setBtn } from './icons.js';
@@ -46,11 +48,13 @@ import { MODELS } from './satmodels.js';
 import { srcOf } from './satcatalog.js';
 import { ImpactUI } from './impactui.js';
 import { Cinema } from './cinema.js';
+import { Katmanlar } from './katman.js';
 import { ProducerDesk } from './producerui.js';
 import { loadCut, decodeCut } from './producer.js';
 import { paylasimCoz, uydumPaylasilanAyarla } from './usersat.js';
 import { MainLink } from './producersync.js';
 import { PixelGovernor, floorRatio } from './perfgov.js';
+import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
 import { LOC, workerOpts, isEn, setLang } from './i18n.js';
 import { installGlossary } from './glossary.js';
@@ -115,11 +119,17 @@ world.onContextProblem = () => {
 let lastFrame = performance.now(), autoPilot = true;
 const manual = { throttle: 0, mode: 'PRO' };
 
-function resize() { world.resize(canvas.clientWidth, canvas.clientHeight); }
+// Tuval boyu ya da ekran yoğunluğu değişti (yakınlaştırma, pencerenin başka ekrana taşınması): çizim oranı sınırı ve uyarlanır çözünürlük yeni yoğunluğa göre kurulur
+function resize() {
+  if (world.syncDpr()) { gov.setMax(world.prMax, floorRatio(world.prMax)); if (!cinema.on) applyPixelRatio(gov.r); scaleDots(); }
+  world.resize(canvas.clientWidth, canvas.clientHeight);
+}
 window.addEventListener('resize', resize);
+// pencere başka yoğunlukta bir ekrana taşınınca boyut değişmeyebilir ('resize' gelmez): yoğunluk ayrıca izlenir
+(function dprIzle() { const q = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`); if (q.addEventListener) q.addEventListener('change', () => { resize(); dprIzle(); }, { once: true }); })();
 
-const worker = new Worker(new URL('./worker.js', import.meta.url), workerOpts());
-const send = (m) => worker.postMessage(m);
+const fizik = new FizikIsci({ ac: () => new Worker(new URL('./worker.js', import.meta.url), workerOpts()), ileti: (e) => fizikIleti(e), sorun: (m) => { if (S.designing) designFailed(m); else console.error('Fizik iş parçacığı:', m); } });
+const send = (m) => fizik.gonder(m);
 const ui = new UI(world, send);
 // Laboratuvar › Ay görevi: dört adımın özetleri ve sonuç kartı (ayui.js). Yalnız durumu okur; "Baştan uçur" görev çubuğundaki Baştan başlat ile aynı komuttur
 const ayui = new AyUI({ ui, restart: () => send({ cmd: 'restart' }),
@@ -133,31 +143,45 @@ const aymc = new AyMC({ get: () => (S.DESIGN && !S.designing ? { tStart: lastTSt
 function ayState() {
   const key = S.DESIGN ? ui.profileKeyOf(S.DESIGN.cfg || ui.getConfig()) : ui.profileKeyOf(ui.getConfig());
   return { profileName: PROFILES[key] ? PROFILES[key].name : 'Özel', dateISO: S.DESIGN && !S.designing ? E.utcString(S.DESIGN.LAUNCH.t_launch).slice(0, 10) : pendingDate,
-    designing: S.designing, ready: !!S.DESIGN && !S.designing && !!latestSentInit, running: S.running, done: !!(S.latest && S.latest.done), result: S.latest ? S.latest.result : null,
+    designing: S.designing, ready: !!S.DESIGN && !S.designing && fizik.kuruldu, running: S.running, done: !!(S.latest && S.latest.done), result: S.latest ? S.latest.result : null,
     met: S.latest && S.DESIGN ? S.latest.t - S.DESIGN.LAUNCH.t_launch : null, started: !!(S.latest && S.latest.t > ui.t0 + 1), vehicle: vehicleMode, landing: landingMode, optimalOk,
     rocket: S.DESIGN && S.DESIGN.STAGES && S.DESIGN.STAGES[0] ? S.DESIGN.STAGES[0].rocket : null };
 }
 let lastAy = 0;
 const ayRefresh = () => { lastAy = performance.now(); ayui.update(ayState()); };
 // sinematik "fragman" gösterimi (cinema.js): görevi baştan oynatır; kamera, zaman hızı ve bindirmeleri yönetir
-const cinema = new Cinema({ world, send, ui, root: $('#app'), latest: () => S.latest, play: (on) => setPlay(on), running: () => S.running, landing: () => landingMode, ascent: () => ascent,
+const BG = new URLSearchParams(location.search).get('bg') === '1';                    // ?bg=1: arka planda da sürsün
+const cinema = new Cinema({ world, send, ui, root: $('#app'), latest: () => S.latest, play: (on) => cinePlay(on), running: () => S.running, landing: () => landingMode, ascent: () => ascent, hidden: () => document.hidden && !BG,
   onStart: () => { document.querySelectorAll('.tm-pop').forEach((p) => { p.hidden = true; }); ui.hidePick(); $('#hoverTip').hidden = true; },
   onStop: () => { resize(); dropLayer('cine'); if (desk.docked) desk.setDock(false); }, openDesk: (o) => openDesk(o),
+  onError: () => { ui.designMsg && ui.designMsg('Fragman yüklenemedi: bağlantını denetleyip yeniden dene.'); },
   onShot: (st) => { link.setState(st); desk.setNowPlaying(st.grp, st.on); } });
 // Yapımcı masası (producerui.js): izleyici fragmanın kurgusunu kurar (bölümler, kamera, metinler, görünüm, ses); paylaşılan bağlantıdaki kurgu (#kurgu=…) bu oturumda önceliklidir
 let sharedCut = null;
+// video dışa aktarımı sürüyor: fragman kare kare kaydediliyor, onu durduracak ya da değiştirecek komutlar (masa, ayrı pencere, düğmeler) kabul edilmez
+const kayitta = () => !!(exportPanel && exportPanel.running);
 // yanaşık masa için geniş masaüstü ekranı (dar ekranda ve dokunmatikte masa fragmanı durdurup ortada açılır)
 const dockable = () => matchMedia('(min-width: 1100px) and (hover: hover)').matches;
-const playCut = (cut) => { sharedCut = null; if (cinema.on) cinema.stop(); pushLayer('cine'); cinema.start({ cut }); };
+// gösterimi başlat (fragman ya da bölüm önizlemesi): açık olan kapanır, geçmiş kaydı tıklama anında eklenir, başlamazsa geri alınır
+async function gosterim(basla) {
+  if (cinema.on) cinema.stop();
+  pushLayer('cine');
+  const ok = await basla();
+  if (!ok) { if (cinema.on) cinema.stop(); else dropLayer('cine'); }
+  return ok;
+}
+const playCut = (cut) => { if (kayitta()) return; sharedCut = null; gosterim(() => cinema.start({ cut })); };
+const previewCut = (cut, k, fromDesk) => gosterim(() => cinema.preview(null, 0.45, null, { cut, fromDesk, grp: k }));
 const desk = new ProducerDesk({ cinema, onPlay: (cut) => { if (desk.docked) { desk.setDock(false); desk.hide(); } playCut(cut); },
   onChange: (cut) => { sharedCut = null; link.sendCut(cut); if (cinema.on) cinema.liveCut(cut); },              // yerel düzenleme: oynayan fragmana canlı, ayrı pencereye eşit
   onDock: () => requestAnimationFrame(() => { resize(); if (cinema.on && cinema.shots) cinema.ui.ticks(cinema.tickMarks()); }),     // sahne daralır; çizelge etiketleri yeni genişliğe göre
   onPopOut: () => openPopOut(),
   onExport: (cut) => openExport(cut),
-  onPreview: (cut, k) => { pushLayer('cine'); cinema.preview(null, 0.45, null, { cut, fromDesk: true, grp: k }).then((ok) => { if (!ok && cinema.on) cinema.stop(); else if (!ok) desk.reopen(); }); } });
+  onPreview: (cut, k) => { previewCut(cut, k, true).then((ok) => { if (!ok && !desk.isOpen) desk.reopen(); }); } });
 // o.back: bölüm önizlemesinden dönüş (masa olduğu gibi); yoksa masa kayıtlı (ya da paylaşılan) kurguyla açılır.
 // Fragman oynarken geniş ekranda masa sağa yanaşır, fragman sürer ve değişiklikler canlı yansır; dar ekranda fragman durur.
 function openDesk(o = {}) {
+  if (kayitta()) return;
   if (o.back) { desk.reopen(); return; }
   if (desk.isOpen && desk.docked) { desk.close(); return; }                       // Y: yanaşık masayı kapat/aç
   const live = cinema.on && cinema.state !== 'preview' && dockable();
@@ -166,20 +190,22 @@ function openDesk(o = {}) {
 }
 // Ayrı pencerede editör (yapimci.html): bu sekmeyle BroadcastChannel üzerinden konuşur (producersync.js)
 const link = new MainLink({ chapters: () => cinema.chapterInfo(), cut: () => sharedCut || loadCut(), estimate: (cut) => cinema.estimate(cut, true),
-  onCut: (cut) => { sharedCut = null; desk.load(cut); if (cinema.on) cinema.liveCut(cut); },
-  onPlay: (cut) => { if (desk.isOpen) desk.close(); playCut(cut); },
-  onPreview: (cut, k) => { if (desk.isOpen) desk.hide(); if (cinema.on) cinema.stop(); pushLayer('cine'); cinema.preview(null, 0.45, null, { cut, fromDesk: 'pop', grp: k }).then((ok) => { if (!ok && cinema.on) cinema.stop(); }); },
-  onStop: () => { if (cinema.on) cinema.stop(); },
+  onCut: (cut) => { sharedCut = null; desk.load(cut); if (cinema.on && !kayitta()) cinema.liveCut(cut); },          // kaydedilen video, başlatıldığı kurguyla biter
+  onPlay: (cut) => { if (kayitta()) return; if (desk.isOpen) desk.close(); playCut(cut); },
+  onPreview: (cut, k) => { if (kayitta()) return; if (desk.isOpen) desk.hide(); previewCut(cut, k, 'pop'); },
+  onStop: () => { if (cinema.on && !kayitta()) cinema.stop(); },
   onExport: (cut) => { openExport(cut); try { window.focus(); } catch (e) { /* yok */ } } });
 // Video dışa aktarımı (4K): kare kare, sanal saatle (exporter.js; ilk kullanımda yüklenir). Panel exportui.js; masa ve ayrı pencere açar.
 let stepWaiter = null, exporter = null, exportPanel = null;
 const exportHost = { world, cinema, appEl: $('#app'), resize: () => resize(), send: (m) => send(m), step: (dt, n) => new Promise((resolve) => { stepWaiter = { n, resolve }; send({ cmd: 'step', dt, n }); }) };
 async function openExport(cut) {
+  if (kayitta()) return;                                                            // süren kaydın paneli zaten açık: ilerleme ve İptal yerinde kalır
   if (desk.isOpen) { if (desk.docked) desk.setDock(false); desk.close(); }
   if (cinema.on) cinema.stop();
   const [EX, UI] = await Promise.all([import('./exporter.js'), import('./exportui.js')]);
+  if (kayitta()) return;
   exporter = exporter || new EX.Exporter(exportHost);
-  exportPanel = exportPanel || new UI.ExportPanel({ exporter, EX, planned: () => (ui.plan || []).length > 0, estimate: (c) => cinema.estimate(c), onClose: () => {} });
+  exportPanel = exportPanel || new UI.ExportPanel({ exporter, EX, planned: () => (ui.plan || []).length > 0, estimate: (c) => cinema.estimate(c), onRun: (on) => link.setState({ kayit: on }) });
   exportPanel.open(cut || sharedCut || loadCut());
 }
 function openPopOut() {
@@ -282,7 +308,7 @@ function initSky() {
   // ışıklarıyla derlenen program gökyüzünde kullanılmıyordu). Gökyüzüyle açılışta bu örtünün altında olur. Aile modelleri yüklenince sıraya eklenir.
   skyWarm = [S.sats.points, S.asts.points];
   if (S.sats.inst.ready) skyWarm.push(S.sats.inst.group); else S.sats.inst.onReady = () => skyWarm.push(S.sats.inst.group);
-  if (gov.r !== gov.max) { S.sats.setPixelScale(gov.r / world.prMax); S.asts.setPixelScale(gov.r / world.prMax); }          // oran önceden düşmüşse yeni katmanlar da aynı ölçekte
+  if (gov.r !== gov.max) scaleDots();          // oran önceden düşmüşse yeni katmanlar da aynı ölçekte
   const jobs = {};
   if (q.get('sats') !== '0') jobs.gp = (v) => S.sats.load(v);
   if (q.get('ast') !== '0') Object.assign(jobs, { neo: (v) => S.asts.load('neo', v), mb: (v) => S.asts.load('mb', v), sentry: (v) => S.asts.loadSentry(v) });
@@ -417,12 +443,13 @@ BRIEF_NAV.go = (exp) => { labui.show(exp); enteredExp(exp); };                  
 // geri/ileri: adresteki alanı ve deneyi kur (adres yazılmaz; kayıt zaten o adreste)
 // Ekranı kaplayan katmanlar (kalkış izleme, sinematik gösterim) geçmişte ayrı kayıt: telefonda geri önce katmanı kapatır, görünüm aynı kalır.
 // Kayıt kullanıcı tıklamasında, beklemeden önce eklenir (etkileşimsiz eklenen kaydı tarayıcı geri düğmesinde atlar); katman kendiliğinden bitince kaydı geri alınır.
-function pushLayer(layer) { const st = history.state || {}; if (st.layer !== layer) history.pushState({ ...st, layer }, '', location.href); }
-function dropLayer(layer) { setTimeout(() => { if (history.state && history.state.layer === layer) history.back(); }, 0); }          // bir tur sonra: katman alan geçişiyle kapandıysa yeni kayıt zaten üstte, geri alınmaz
+const katmanlar = new Katmanlar(history);
+function pushLayer(layer) { katmanlar.ac(layer); }
+function dropLayer(layer) { katmanlar.kapat(layer); }
 window.addEventListener('popstate', () => {
+  const layer = katmanlar.geriGeldi();
   if (!urlApplied) return;
-  const layer = (history.state && history.state.layer) || null;
-  if (cinema.on && layer !== 'cine') cinema.stop();
+  if (cinema.on && layer !== 'cine') cinema.stop();                                  // dışa aktarımda da: kayıt iptal olur (exporter.js)
   else if (ascent.active && layer !== 'asc') ascent.stop();
   const q = new URLSearchParams(location.search);
   const r = resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab: null, tabOwner: () => null }) || { view: 'lab', exp: LAB_HOME };
@@ -515,7 +542,7 @@ async function startDesign(dateStr) {
   S.START_MS = ms; pendingDate = dateStr; S.designing = true; S.latest = null;
   $('#dateInput').value = dateStr; ui.beginDesign(dateStr);
   if (nomWorker) { nomWorker.terminate(); nomWorker = null; }
-  if (latestSentInit) send({ cmd: 'pause', on: true });
+  send({ cmd: 'pause', on: true });
   S.running = false; setBtn($('#btnPlay'), 'play', 'Başlat');
   if (!(brief && brief.active)) { $('#loading').style.display = 'grid'; $('#loadBar').style.width = '0%'; $('#loadBack').hidden = true; }      // brifingde örtü yok: brifing kendi bekleme göstergesini gösterir
   $('#loadMsg').textContent = 'Görev tasarlanıyor: ' + dateStr;
@@ -548,7 +575,7 @@ async function startDesign(dateStr) {
   }
   $('#loadMsg').textContent = 'Görev kuruluyor…';
   if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design) };
-  send({ cmd: latestSentInit ? 'design' : 'init', ...msg, landing: landingMode }); latestSentInit = true;
+  fizik.gorev({ ...msg, landing: landingMode });
 }
 function designFailed(m) {
   if (/gönderemez/.test(m) && ui.rocket !== rocketOk) {                     // roketin yakıtı yetmedi: önceki rokete dön (Geri dön düğmesi onunla tasarlar)
@@ -560,7 +587,7 @@ function designFailed(m) {
   ui.designMsg('Bu tarih için tasarım başarısız: ' + m);
   if (brief && brief.waiting) { $('#loading').style.display = 'none'; brief.onFail(m); }          // brifing: hata brifingde gösterilir, seçimler değiştirilebilir
 }
-let latestSentInit = false, pendingDate = null, goodDate = null, urlApplied = false;
+let pendingDate = null, goodDate = null, urlApplied = false;
 ui.onDesign = startDesign;
 $('#loadBack').onclick = () => startDesign(goodDate && goodDate !== pendingDate ? goodDate : DEFAULT_DATE);
 // Δv panelinin "Nominal" sütunu: aynı tarihin bozulmasız otopilot uçuşu, ayrı bir iş parçacığında (~5 s)
@@ -603,7 +630,7 @@ function setVehicle(mode) {
   if (mode === vehicleMode) return; vehicleMode = mode;
   try { localStorage.setItem('ls19.vehicle', mode); } catch (e) { /* özel pencere */ }
   syncLanding();
-  if (latestSentInit && pendingDate) startDesign(pendingDate);               // araç değişince görev (önbellekteki tasarımla) yeniden kurulur
+  if (fizik.kuruldu && pendingDate) startDesign(pendingDate);               // araç değişince görev (önbellekteki tasarımla) yeniden kurulur
 }
 // roket: TLI kademesini (itki, Isp, park yörüngesindeki yakıt) değiştirir → görev yeniden tasarlanır. Roket bu aracı Ay'a gönderemezse (yakıt yetmez)
 // tasarım hata verir: önceki rokete dönülür ve neden gösterilir
@@ -614,7 +641,7 @@ ui.onRocketInfo = (id) => rocketSheet.open(id);
 // kalkış canlandırması (ascentplay.js): rampadan yörüngeye girişe; bitince görev girişten sürer
 let insState = null;
 const ascent = new AscentPlayer({ world, E, send, getDesign: () => S.DESIGN, getIns: () => insState, getState: () => S.latest,
-  onEnd: () => { send({ cmd: 'seek', t: ui.t0 }); dropLayer('asc'); if (ascentThenPlay) { ascentThenPlay = false; setTimeout(() => setPlay(true), 300); } } });     // brifingden "Rampadan fırlat": kalkıştan sonra görev sürer
+  onEnd: ({ quiet }) => { if (quiet && !cinema.on) return; send({ cmd: 'seek', t: ui.t0 }); dropLayer('asc'); if (ascentThenPlay) { ascentThenPlay = false; setTimeout(() => setPlay(true), 300); } } });     // brifingden "Rampadan fırlat": kalkıştan sonra görev sürer
 initG3dPanel(world);                                                                // Google 3B karolar ayarları (kalkış çubuğu)
 $('#btnAscent').addEventListener('click', async () => {
   const btn = $('#btnAscent');
@@ -679,16 +706,16 @@ const briefJob = new DesignJob(), briefPaths = new Map();
 async function briefDesign(sel, key, onProg, stop) {
   const ms = Date.parse(sel.date + 'T00:00:00Z'); if (!Number.isFinite(ms) || !S.K) return null;
   const p = launch.padFor(sel.rocket), site = p !== undefined ? p : ui.site;
-  const cfg = { ...PROFILES[key].cfg, rocket: sel.rocket, ...(sel.rocket === CUSTOM_ID ? { ozel: sel.ozel } : {}), lander: sel.lander || undefined, site: site || undefined, moonSite: sel.site }, ck = cacheKey(ms, cfg), tFrom = tOfUtcMs(ms), tStart = tFrom - 86400;
-  const win = missionEtWindow(tStart, cfg);
+  const cfg = { ...PROFILES[key].cfg, rocket: sel.rocket, ...(sel.rocket === CUSTOM_ID ? { ozel: sel.ozel } : {}), lander: sel.lander || undefined, site: site || undefined, moonSite: sel.site }, ck = cacheKey(ms, cfg), tFrom = tOfUtcMs(ms);
+  const is = (tStart, ek) => briefJob.run({ tFrom, tStart, cfg, win: missionEtWindow(tStart, cfg), ...ek }, onProg, stop);
   let hit = cachedDesign(ms, cfg);
   if (!hit) {
-    const D = await briefJob.run({ tFrom, tStart, cfg, win, path: true }, onProg, stop);
-    if (!D) return null;
+    const tStart = tFrom - 86400, D = await is(tStart, { path: true });
+    if (!D) return null;                                                      // iptal ya da iş parçacığı yok
     hit = { tStart, design: D, nominal: null }; designCache.set(ck, hit); briefPaths.set(ck, briefJob.lastPath);
   } else if (!briefPaths.has(ck) && !stop()) {
-    await briefJob.run({ tFrom, tStart: hit.tStart, cfg, win: missionEtWindow(hit.tStart, cfg), pathFor: hit.design }, () => {}, stop);
-    briefPaths.set(ck, briefJob.lastPath);
+    // hazır tasarımın yolu yalnız çizim içindir: hesaplanamazsa tasarım yine geçerli (şematik çizim kalır)
+    await is(hit.tStart, { pathFor: hit.design }).catch(() => null); if (briefJob.lastPath) briefPaths.set(ck, briefJob.lastPath);
   }
   return { D: hit.design, path: briefPaths.get(ck) || null };
 }
@@ -722,7 +749,7 @@ $('#btnBrief').addEventListener('click', () => { if (!S.designing) { brief.open(
 document.querySelectorAll('[data-vehicle]').forEach((b) => b.addEventListener('click', () => setVehicle(b.dataset.vehicle)));
 document.querySelectorAll('[data-landing]').forEach((b) => b.addEventListener('click', () => setLanding(b.dataset.landing)));
 
-worker.onmessage = (e) => {
+function fizikIleti(e) {
   const d = e.data;
   if (d.type === 'designProgress') {
     $('#loadMsg').textContent = d.msg; if (d.frac != null) $('#loadBar').style.width = (100 * d.frac).toFixed(0) + '%';
@@ -754,7 +781,7 @@ worker.onmessage = (e) => {
     if (d.type === 'restarted') cinema.onRestarted();
     world.resetTrail(); world.resetDynamic && world.resetDynamic();
     if (d.type === 'ready') revealAt = performance.now() + 1500; else $('#loading').style.display = 'none';      // yeni görev: örtü ilk gerçek kare bitince kalkar (frame › reveal)
-    if (d.seek) { if (!S.running) setPlay(true); }
+    if (d.seek) { const on = d.play !== false; if (S.running !== on) setPlay(on); }
     else { S.running = false; setBtn($('#btnPlay'), 'play', 'Başlat'); }
     if (d.type === 'ready' && !urlApplied) { urlApplied = true; applyUrlParams(); { const B = briefFor(labui.page), ent = briefEntered.has(labui.page), bk = B && briefKind({ search: ent ? '' : location.search, visited: B.seen(), view: S.VIEW, exp: labui.page, entered: ent, briefed: briefed() }); if (bk) B.open(bk); } initHistory(); if (new URLSearchParams(location.search).get('prefetch') === '1') initSky(); if (narrowScreen() && S.VIEW === 'lab') $('#labPanel').classList.add('open'); }      // telefon: ilk açılışta deney paneli açık (hangi deney, geri dönüş görünsün)
     if (d.type === 'ready') syncAyUrl();
@@ -770,16 +797,15 @@ worker.onmessage = (e) => {
     if (cinema.on && ((d.events && d.events.length) || (d.disp && d.disp.length))) cinema.onEvents(d.events || [], d.disp || []);   // fragman alt yazıları
     if (d.auto !== autoPilot) { autoPilot = d.auto; syncAuto(); }
   }
-};
+}
 
 let lastUpd = 0, lastSkyHud = 0, lastSatTab = 0;
 // Uyarlanır çizim çözünürlüğü (perfgov.js): kare süresi sürekli yüksekse piksel oranı kademeli düşer. Kapalı: ?adapt=0, otomasyon (webdriver), sinematik kip (post hattı kendi kalitesini yönetir)
 const gov = new PixelGovernor({ max: world.prMax, min: floorRatio(world.prMax) });          // taban: yüksek yoğunluklu ekranda en çok %25 düşüş (pikselleşme yok)
 const govOn = !navigator.webdriver && new URLSearchParams(location.search).get('adapt') !== '0';
-function applyPixelRatio(r) {
-  world.setPixelRatio(r);
-  const k = r / world.prMax; if (S.sats) S.sats.setPixelScale(k); if (S.asts) S.asts.setPixelScale(k);
-}
+// uydu/asteroit noktalarının ekrandaki boyu: geçerli oran / en yüksek oran
+function scaleDots() { const k = gov.r / world.prMax; if (S.sats) S.sats.setPixelScale(k); if (S.asts) S.asts.setPixelScale(k); }
+function applyPixelRatio(r) { world.setPixelRatio(r); scaleDots(); }
 // ?olcum=1: cihazda başarım okuması (perfhud.js; yalnız bu parametreyle yüklenir)
 let perfHud = null;
 if (new URLSearchParams(location.search).get('olcum') === '1') import('./perfhud.js').then((m) => { perfHud = new m.PerfHud(world); }).catch(() => {});
@@ -815,7 +841,6 @@ function frame(now) {
   if (!primed && !S.designing && placed && S.MODE === 'mission') { primed = true; world.primeHidden(); }     // alevler vb. uçuş ortasında ilk kez görünecek nesneler: ilk çizim ilk görev karesinde (açılışta örtü altında; scene.js)
   if (revealAt && !S.designing && (placed || now > revealAt) && !(placed && (world.modelWait() | world.moonTexWait()) && now < revealAt + 15000)) reveal(placed);     // Araç görünüyorsa ertelenen modeller, Ay'a yakın açılışta ertelenen Ay dokuları beklenir (en çok 15 sn; scene.js modelWait, loadMoonLo); ikisi de denetlenir (|) ki gerekeni hemen başlasın. Yalnız konumlanmış sahnede: öncesinde Ay sıfır noktasında, yakın sanılırdı
   if (perfHud) perfHud.frame(now, dtMs);
-  requestAnimationFrame(frame);
 }
 // Yükleme örtüsünü kaldır. İlk gerçek karenin GPU işi (gölgelendiricilerin ve dokuların ilk kullanımı) örtünün altında bitsin diye 1×1 okumayla beklenir:
 // yoksa örtü kalktıktan sonra ilk kareler sırada birikip sayfa saniyelerce donmuş görünüyordu (docs/performans.md §16). Durum 1,5 sn içinde gelmezse beklemeden kalkar.
@@ -848,9 +873,11 @@ function skyFrame(ms, now, dt) {
     if (ui.skyTab === 'uydular' && now - lastSatTab > 400) { lastSatTab = now; ui.satTab(t); }
     if (updater && now - lastUpd > 5000) { lastUpd = now; S.astui.renderUpdater(updater); }
 }
-requestAnimationFrame(frame);
+requestAnimationFrame(kareDongusu(frame));                                       // bir karedeki hata döngüyü durdurmaz (kare.js)
 
 // ------------------------------------------------------------------ kontroller
+// yönetmenin oynat/duraklat komutu: sekme gizliyken oynatma dönüşe bırakılır (gösterim de bekler)
+function cinePlay(on) { bgPaused = on && document.hidden && !BG && !kayitta(); setPlay(on && !bgPaused); }
 function setPlay(on) {
   if (on) setVehReady();
   S.running = on; send({ cmd: 'pause', on: !on });
@@ -861,7 +888,7 @@ $('#btnPlay').onclick = () => setPlay(!S.running);
 // (kullanıcı kendisi duraklattıysa dokunulmaz). ?bg=1: arka planda sürsün.
 let bgPaused = false;
 document.addEventListener('visibilitychange', () => {
-  if (new URLSearchParams(location.search).get('bg') === '1') return;
+  if (BG) return;
   if (exporter && exporter.busy) return;                                       // video dışa aktarımı: fizik elle ilerler, duraklatılmaz (sekme arka planda da sürer)
   if (document.hidden) { if (S.running && !S.designing) { bgPaused = true; setPlay(false); } }
   else if (bgPaused) { bgPaused = false; setPlay(true); }
@@ -906,8 +933,7 @@ document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click
 attachCanvasInput(canvas, { world, ui, curT, focusOn, followSat, lookAtSat, setCam, setSkyCam });
 // klavye
 window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
-  const k = e.key.toLowerCase();
+  const k = kisayolTusu(e); if (!k) return;                                        // Ctrl/⌘ birleşimleri, yazı alanları, odaktaki düğmede Boşluk: kısayol değil (girdi.js)
   if (briefOn() && k !== 'escape') return;                                        // brifing açıkken uçuş kısayolları yok
   if (k === 'escape') { if (e.defaultPrevented) return; if (!$('#pick').hidden) ui.hidePick(); else if (S.VIEW === 'lab' && labui.page !== LAB_HOME) labui.show(LAB_HOME); return; }       // Esc: önce bilgi kartı, sonra deneyden Laboratuvar ana sayfasına
   if (k === 'm') { setWorkspace(S.VIEW === 'sky' ? 'lab' : 'sky'); return; }                        // M: Canlı Gökyüzü ↔ Laboratuvar
@@ -948,21 +974,22 @@ ui.onProfile = (key) => {
 };
 function applyUrlParams() {
   const q = new URLSearchParams(location.search);
-  if (q.get('cam')) setCam(q.get('cam').toUpperCase());
-  if (q.get('seek')) send({ cmd: 'seek', t: parseFloat(q.get('seek')) });
-  if (q.get('warp')) setWarp(parseFloat(q.get('warp')));
-  if (q.get('play') === '1' && !q.get('seek')) setPlay(true);
+  const cam = secenekParam(q, 'cam', ['AUTO', ...Object.keys(CAM_DEFAULT)]), seek = sayiParam(q, 'seek'), wp = sayiParam(q, 'warp', 0);      // geçersiz değer yok sayılır (girdi.js)
+  if (cam) setCam(cam);
+  if (seek != null) send({ cmd: 'seek', t: seek });
+  if (wp) setWarp(wp);
+  if (q.get('play') === '1' && seek == null) setPlay(true);
   // ?mode=sky | lab [&exp=ay|saptirma]; eski adresler: ?mode=mission → Laboratuvar › Ay görevi, ?tab=<görev sekmesi> → Ay görevi, ?tab=saptirma → saptırma
   let stored = null, storedExp = null; try { stored = localStorage.getItem('ls19.mode'); storedExp = localStorage.getItem('ls19.exp'); } catch (e) { /* özel pencere */ }
   const qm = q.get('mode'), tab = q.get('tab');
   const r = resolveView({ mode: qm || stored, exp: qm ? q.get('exp') : (q.get('exp') || storedExp), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
   if (r) setWorkspace(r.view, false, r.exp); else syncWorkspace(false);                     // değer yok: açılış deney merkezi (HTML ilk durumu; motor ve araç görünürlüğü eşlenir)
   if (tab) ui.setTab(tab);
-  if (q.get('skycam')) setSkyCam(q.get('skycam').toUpperCase());
+  const sc = secenekParam(q, 'skycam', Object.keys(SKY_CAM)); if (sc) setSkyCam(sc);
   // paylaşılan kurgu: #kurgu=… (adresin # kısmı sunucuya gitmez); ?cine= ile açılışta oynar, yoksa Yapımcı masası açılır
   const hp = new URLSearchParams(location.hash.slice(1)), hk = hp.get('kurgu'); sharedCut = hk ? decodeCut(hk) : null;
   uydumPaylasilanAyarla(paylasimCoz(hp.get('uydu')));                             // bağlantıdaki kullanıcı uydusu (arşiv adresi; usersat.js)
-  if (q.get('cine') && !q.get('seek')) setTimeout(() => playCine({ scale: Math.max(0.2, parseFloat(q.get('cine')) || 1) }), 800);       // ?cine=1: açılışta sinematik gösterim (sayı: süre ölçeği)
+  if (q.get('cine') && seek == null) setTimeout(() => playCine({ scale: Math.max(0.2, parseFloat(q.get('cine')) || 1) }), 800);       // ?cine=1: açılışta sinematik gösterim (sayı: süre ölçeği)
   else if (sharedCut) setTimeout(() => openDesk(), 800);
 }
 $('#btnPanel').onclick = () => $('#labPanel').classList.toggle('open');

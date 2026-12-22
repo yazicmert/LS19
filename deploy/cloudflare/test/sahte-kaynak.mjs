@@ -28,7 +28,7 @@ function horizonsMetni(cmd, start) {
 }
 
 export async function sahteKaynak({ token, cfVeriKlasor }) {
-  const kayit = [], durum = { celestrak: 'ok', kopya: 'ok', cfveri: 'ok', jpl: 'ok', ll2: 'ok', rll: 'ok', gecikme: 0 };
+  const kayit = [], durum = { celestrak: 'ok', kopya: 'ok', cfveri: 'ok', jpl: 'ok', horizons: 'ok', ll2: 'ok', rll: 'ok', gecikme: 0 };
   let jplAcik = 0, jplEnCok = 0;
   const gp = etkinListe(), gpGz = gzipSync(gp);
   const srv = http.createServer(async (req, res) => {
@@ -80,9 +80,10 @@ export async function sahteKaynak({ token, cfVeriKlasor }) {
         if (durum.jpl !== 'ok') return gonder(503, '{"message":"busy"}');
         if (yol === '/sbdb_query.api') return gonder(200, fx(u.searchParams.get('sb-group') === 'neo' ? 'sb_neo.json' : 'sb_mb.json'));
         if (yol === '/sentry.api') return gonder(200, fx('sentry.json'));
-        if (yol === '/sbdb.api') return gonder(200, fx('sbdb_99942.json'));
+        if (yol === '/sbdb.api') return durum.sbdb === 'html' ? gonder(200, '<html>maintenance</html>', 'text/html') : gonder(200, fx('sbdb_99942.json'));
         if (yol === '/api/horizons.api') {
           const st = (u.searchParams.get('START_TIME') || '').replace(/'/g, '');
+          if (durum.horizons !== 'ok') return gonder(200, '{"error":"temporarily unavailable"}');       // JPL geçici arızayı 200 ile de bildirir
           return gonder(200, JSON.stringify({ result: horizonsMetni((u.searchParams.get('COMMAND') || '').replace(/'/g, ''), st) }));
         }
       }

@@ -33,3 +33,4 @@ ok(badRot === 0, `dönme verisi (λ, β, P, JD0, φ0) geçerli (${badRot} hatal�
 ok(maxExt < 4, `en uzak köşe ${maxExt.toFixed(2)} birim (nicemleme sınırı içinde)`);
 const p = idx.m['2']; ok(p && Math.abs(p[4] - 35) < 15 && Math.abs(p[5] + 12) < 10, 'Pallas kutbu ~(35°, −12°)');
 if (fail) process.exit(1);
+console.log('TAMAM: test_damit');

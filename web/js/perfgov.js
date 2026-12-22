@@ -19,6 +19,13 @@ export class PixelGovernor {
     this.pending = null; this.noGainUntil = 0; this.ceilMed = 0;
   }
   get active() { return this.max > this.min; }
+  // ekran yoğunluğu değişti (yakınlaştırma, başka ekran): sınırlar yenilenir, oran sınıra göre aynı kalır; eski yoğunlukta ölçülenler (tavan, bekleme, denemeler) geçersizdir
+  setMax(max, min = 1) {
+    const k = this.r / this.max;
+    this.max = max; this.min = Math.min(min, max); this.r = k >= 1 ? max : Math.max(this.min, max * k);
+    this.buf.length = 0; this.pending = null; this.fails = 0; this.cool = 0; this.noGainUntil = 0; this.ceil = max; this.ceilUntil = 0; this.ceilMed = 0; this.base = Infinity;
+    return this.r;
+  }
   tick(frameMs, now, busy = false) {
     if (!this.active || !(frameMs > 0)) return null;
     if (busy) { this.buf.length = 0; return null; }                                         // akış (GPU yüklemesi) sürüyor: ölçülmez

@@ -46,3 +46,4 @@ ok(uRunout(8) === '9,2°–41°' && uRunout(9) === '> 41°' && uRunout(0).starts
   ok(j.epok > 2461000 && j.n === o.length && o.length > 5000 && o.every((x) => x.length === 8 && x[0] < j.epok && x[3] < 1) && j.carpan.length >= 11, `neo_epok.json: ${j.n} cisim, ${j.carpan.length} çarpan, dönem JD ${j.epok}`);
   ok(['2008 TC3', '2014 AA', '2018 LA', '2019 MO', '2022 EB5', '2022 WJ1', '2023 CX1', '2024 BX1', '2024 RW1', '2024 UQ', '2024 XA1'].every((d) => j.carpan.some((c) => c.des === d)), 'çarpmadan önce keşfedilmiş bilinen 11 cismin (2008–2024) hepsi çarpan listesinde'); }
 if (fail) process.exit(1);
+console.log('TAMAM: test_neoepok');

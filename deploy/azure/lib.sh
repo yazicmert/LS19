@@ -6,6 +6,7 @@ LS19_BASE=${LS19_BASE:-/opt/lookstar19}
 LS19_ETC=${LS19_ETC:-/etc/lookstar19}
 LS19_RELEASES="$LS19_BASE/releases"
 LS19_STATE="$LS19_BASE/shared/state"
+LS19_PENDING="$LS19_STATE/pending.json"     # a switch that has not been verified yet (deploy.sh)
 LS19_TMP="$LS19_BASE/tmp"
 LS19_CURRENT="$LS19_BASE/current"
 LS19_PREVIOUS="$LS19_BASE/previous"
@@ -26,11 +27,17 @@ warn() { printf '%s WARN %s\n' "$(date -u +%H:%M:%SZ)" "$*" >&2; }
 die()  { printf '%s ERROR %s\n' "$(date -u +%H:%M:%SZ)" "$1" >&2; exit "${2:-1}"; }
 
 # Service control. Overridable (LS19_SVC_CTL=<script>) so the deploy flow can be exercised without systemd.
+# restart clears the unit's failed state and start counter first: a release that crash-loops uses up StartLimitBurst, and
+# systemd would then refuse the restart that brings the previous release back (the site would stay down after a rollback).
+svc_ctl() {
+  if [[ -n ${LS19_SVC_CTL:-} ]]; then "$LS19_SVC_CTL" "$1"; else systemctl "$1" "$LS19_SERVICE"; fi
+}
 svc() {
-  if [[ -n ${LS19_SVC_CTL:-} ]]; then "$LS19_SVC_CTL" "$@"; return; fi
   case $1 in
-    mainpid) systemctl show -p MainPID --value "$LS19_SERVICE" ;;
-    *)       systemctl "$1" "$LS19_SERVICE" ;;
+    mainpid) if [[ -n ${LS19_SVC_CTL:-} ]]; then svc_ctl mainpid; else systemctl show -p MainPID --value "$LS19_SERVICE"; fi ;;
+    restart) svc_ctl reset-failed >/dev/null 2>&1 || true
+             svc_ctl restart || { warn "restarting $LS19_SERVICE failed"; return 1; } ;;
+    *)       svc_ctl "$1" ;;
   esac
 }
 

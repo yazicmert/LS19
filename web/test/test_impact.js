@@ -408,3 +408,4 @@ function cart(hp, ha, inc, raan, argp, t0, days, flags) {
   const m = assessSat(gp, t0 + T1 * 864e5, false, { ...h, segDays: 50, aLast: a1, epochDay: (t0 + T1 * 864e5) / 864e5 }, { solar: false, lunisolar: false }), left = tr.lifeDays - T1;
   ok(tr.lifeDays > 80 && m.method === 'hist' && Math.abs(m.lifeDays / left - 1) < 0.25, `eksantrik (160×9.000 km) geçmiş eğiminden kalan ömür ${m.lifeDays.toFixed(0)} ↔ ${left.toFixed(0)} gün`); }
 if (fail) process.exit(1);
+console.log('TAMAM: test_impact');

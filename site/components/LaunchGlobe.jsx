@@ -4,6 +4,7 @@
 // Yükseklik sıkıştırılmış ölçekte (lib/orbit-shapes.js). three yalnız görününce yüklenir; azaltılmış harekette kendiliğinden dönmez.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t, num } from '@/lib/i18n';
+import { orbitDrag } from '@/lib/orbitDrag';
 import { orbitGroup, orbitPath, globeSummary, xyz } from '@/lib/orbit-shapes';
 
 export default function LaunchGlobe({ lang, rows, sel, onPick }) {
@@ -43,24 +44,21 @@ export default function LaunchGlobe({ lang, rows, sel, onPick }) {
         };
         const emph = (id) => { for (const m of orbits) { const on = !id || m.userData.g.id === id; m.material.opacity = on ? 0.9 : 0.08; } dirty = true; };
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let yaw = -((rows.find((r) => r.lon != null) || {}).lon || -80) * Math.PI / 180, pitch = 0.35, drag = null, dirty = true, visible = true, idle = 0, last = performance.now();
+        let dirty = true, visible = true, idle = 0, last = performance.now();
+        const wake = () => { dirty = true; idle = 0; };
+        const view = orbitDrag(el, { yaw: -((rows.find((r) => r.lon != null) || {}).lon || -80) * Math.PI / 180, pitch: 0.35, keys: { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }, onStart: wake, onChange: wake });
         const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.z = 7.4 / Math.min(1, cam.aspect * 1.05); cam.updateProjectionMatrix(); dirty = true; };
-        const down = (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; el.setPointerCapture?.(e.pointerId); idle = 0; };
-        const move = (e) => { if (!drag) return; yaw = drag.yaw + (e.clientX - drag.x) * 0.008; pitch = Math.max(-1.3, Math.min(1.3, drag.pitch + (e.clientY - drag.y) * 0.008)); dirty = true; idle = 0; };
-        const up = () => { drag = null; };
-        const key = (e) => { const k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (!k) return; e.preventDefault(); yaw += k[0]; pitch = Math.max(-1.3, Math.min(1.3, pitch + k[1])); dirty = true; idle = 0; };
-        el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('keydown', key);
         mo = new MutationObserver(recolor); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         const mq = window.matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener('change', recolor);
         ro = new ResizeObserver(size); ro.observe(el); size(); recolor();
         io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);
         const loop = (now) => {
           raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; idle += dt; if (!visible) return;
-          if (!reduce && !drag && idle > 2) { yaw += dt * 0.12; dirty = true; }
-          if (!dirty) return; dirty = false; globe.rotation.set(pitch, yaw, 0, 'XYZ'); renderer.render(scene, cam);
+          if (!reduce && !view.drag && idle > 2) { view.yaw += dt * 0.12; dirty = true; }
+          if (!dirty) return; dirty = false; globe.rotation.set(view.pitch, view.yaw, 0, 'XYZ'); renderer.render(scene, cam);
         };
         api.current = { emph }; raf = requestAnimationFrame(loop); setState('ready');
-        cleanup = () => { mq.removeEventListener('change', recolor); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('keydown', key); };
+        cleanup = () => { mq.removeEventListener('change', recolor); view.dispose(); };
       } catch { if (!disposed) setState('error'); }
     })();
     return () => { disposed = true; cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); mo?.disconnect(); if (renderer) { renderer.dispose(); renderer.domElement.remove(); } api.current = null; };

@@ -12,13 +12,14 @@
 //
 // Çıktı: <ad>-<içerik özeti 12>.json.gz dosyaları ve manifest.json { surum: 1, uretim, dosyalar: { ad: { dosya, bayt, sha256, t, n, kaynak } } }.
 // Bir küme alınamazsa önceki manifestteki kaydı korunur (bayat ama geçerli veri); hiç kaydı yoksa çıkış kodu 1.
+// --onceki verilip dosya okunamazsa ve yalnız bazı kümeler üretiliyorsa durulur (çıkış 1): eksik manifest öteki kümelerin yayından silinmesine yol açar.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { UA, JPL_UA, isJpl, PERIODS, compactSbdb, sbdbSetQueries, asteroidBody, compactSentry, sentryBody, SENTRY_URL } from '../../../api/_ortak.js';
-import { LL2_UPCOMING, LL2_PREVIOUS, RLL_NEXT, buildCatalog } from '../../../web/js/launchdata.js';
+import { LL2_UPCOMING, LL2_PREVIOUS, RLL_NEXT, LL2_ESKI_MS, launchCatalogOf } from '../../../web/js/launchdata.js';
 
 export const KUMELER = ['launches', 'sentry', 'asteroids_neo', 'asteroids_mb'];
 const bekle = (ms) => new Promise((z) => setTimeout(z, ms));
@@ -57,18 +58,15 @@ export const URETICI = {
     const t = Date.now();
     return { govde: sentryBody(data, t), n: data.length, kaynak: 'JPL Sentry', t };
   },
-  async launches() {
-    let up = null, prev = [];
-    try { up = await getJson(LL2_UPCOMING, { tries: 2, timeoutMs: 30000 }); } catch (e) { up = null; }
-    if (up && Array.isArray(up.results)) {
-      try { const p = await getJson(LL2_PREVIOUS, { tries: 2, timeoutMs: 30000 }); prev = p.results || []; } catch (e) { prev = []; }
-      const cat = buildCatalog('ll2', up.results, prev);
-      if (cat.yaklasan.length) return { govde: cat, n: cat.yaklasan.length + cat.gecmis.length, kaynak: cat.kaynak, t: cat.t };
-    }
-    const r = await getJson(RLL_NEXT, { tries: 2, timeoutMs: 30000 });
-    if (!Array.isArray(r.result) || !r.result.length) throw new Error('LL2 ve RocketLaunch.Live boş');
-    const cat = buildCatalog('rll', r.result, []);
-    return { govde: cat, n: cat.yaklasan.length, kaynak: cat.kaynak, t: cat.t };
+  // onceki: manifestteki kayıt. LL2 eksik kalırsa ve yayındaki LL2 kataloğu 2 saatten yeniyse o korunur (launchdata.js launchCatalogOf ile aynı kural;
+  // burada eski kataloğun içeriği değil yalnız kaydı var, bu yüzden "koru" kararı hata fırlatarak verilir)
+  async launches(onceki) {
+    const al = (u) => getJson(u, { tries: 2, timeoutMs: 30000 }).catch(() => undefined);
+    const up = await al(LL2_UPCOMING), prev = up ? await al(LL2_PREVIOUS) : undefined;
+    const tam = up && Array.isArray(up.results) && prev && Array.isArray(prev.results);
+    if (!tam && onceki && /Launch Library/.test(onceki.kaynak || '') && Date.now() - onceki.t < LL2_ESKI_MS) throw new Error('LL2 yanıtı eksik; yayındaki katalog 2 saatten yeni');
+    const { cat } = await launchCatalogOf({ up, prev, rll: () => getJson(RLL_NEXT, { tries: 2, timeoutMs: 30000 }) });
+    return { govde: cat, n: cat.yaklasan.length + cat.gecmis.length, kaynak: cat.kaynak, t: cat.t };
   },
 };
 async function asteroitKumesi(set) {
@@ -87,7 +85,7 @@ export async function yayimla(cikti, { kumeler = KUMELER, onceki = null, log = c
   for (const ad of kumeler) {
     if (!URETICI[ad]) throw new Error('bilinmeyen küme: ' + ad);
     try {
-      const r = await URETICI[ad]();
+      const r = await URETICI[ad](m.dosyalar[ad]);
       const ham = Buffer.from(JSON.stringify(r.govde));
       const gz = zlib.gzipSync(ham, { level: 9 });
       const sha = crypto.createHash('sha256').update(gz).digest('hex');
@@ -112,7 +110,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!cikti) { console.log('kullanım: node deploy/cloudflare/veri/yayimla.mjs <çıktı> [--kume a,b] [--onceki manifest.json]'); process.exit(2); }
   const kumeler = opt('--kume') ? opt('--kume').split(',').map((s) => s.trim()).filter(Boolean) : KUMELER;
   let onceki = null;
-  if (opt('--onceki') && fs.existsSync(opt('--onceki'))) { try { onceki = JSON.parse(fs.readFileSync(opt('--onceki'), 'utf8')); } catch (e) { onceki = null; } }
+  if (opt('--onceki')) {
+    try { onceki = JSON.parse(fs.readFileSync(opt('--onceki'), 'utf8')); if (!onceki || onceki.surum !== 1 || !onceki.dosyalar) throw new Error('biçim'); }
+    catch (e) {
+      if (!KUMELER.every((k) => kumeler.includes(k))) { console.log(`önceki manifest okunamadı (${String(e.message || e).slice(0, 80)}): yalnız ${kumeler.join(', ')} üretilirse öteki kümeler yayından düşer; durduruldu`); process.exit(1); }
+      onceki = null;
+    }
+  }
   const r = await yayimla(path.resolve(cikti), { kumeler, onceki });
   console.log(`yeni: ${r.yeni.join(', ') || '-'} · korunan: ${r.korunan.join(', ') || '-'} · eksik: ${r.eksik.join(', ') || '-'}`);
   process.exit(r.eksik.length ? 1 : 0);

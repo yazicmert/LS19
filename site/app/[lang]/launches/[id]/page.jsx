@@ -6,19 +6,17 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import LaunchDetail from '@/components/LaunchDetail';
 import { pageMeta } from '@/lib/seo';
-import { LANGS } from '@/lib/config';
 import { t, netLabel } from '@/lib/i18n';
-import { getUpcoming, getLaunch } from '@/lib/launches';
+import { getLaunch } from '@/lib/launches';
 import { mapLaunchDetail, gcatByTag, recentFlights } from '@/lib/launch-detail';
 import { objectsForLaunch } from '@/lib/launch-objects';
 import { ROCKETS, RK_UPDATED, rocketForLL2 } from '@/lib/rockets';
 
 export const revalidate = 1800;
 export const dynamicParams = true;
-export async function generateStaticParams() {
-  const up = await getUpcoming();
-  return up.ok ? LANGS.flatMap((lang) => up.launches.map((l) => ({ lang, id: l.id }))) : [];
-}
+// derlemede sayfa üretilmez, her fırlatma ilk ziyarette üretilir (ISR): derleme önbelleğindeki eski listeyle başlayıp kaynak o an yanıt
+// vermezse tek bir fırlatma sayfası bütün yayını durduruyordu. Ziyarette liste zaten önbellektedir, fırlatma başına ek istek gitmez
+export function generateStaticParams() { return []; }
 
 async function load(id) {
   const r = await getLaunch(id);

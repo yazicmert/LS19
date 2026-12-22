@@ -33,3 +33,4 @@ ok(Math.abs(showDist('iss') - 16.35) < 0.01 && showDist('cygnss') === 1.5, 'gör
 const src = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
 ok(['satlayer.js', 'tracker.js', 'sats.js'].every((f) => !/E\.precession\(/.test(src(f)) && /temeToIcrf/.test(src(f))), 'TEME -> ICRF: satlayer, tracker ve sats worker yalnız earth.temeToIcrf kullanır');
 if (fail) process.exit(1);
+console.log('TAMAM: test_satmodels');

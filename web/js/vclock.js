@@ -63,7 +63,9 @@ export class VirtualClock {
       g.clearTimeout = (id) => (typeof id === 'string' && map.has(id) ? o.ct.call(g, map.get(id)) : ct.call(g, id));
       g.clearInterval = (id) => (typeof id === 'string' && map.has(id) ? (o.ct.call(g, map.get(id)), o.ci.call(g, map.get(id))) : ci.call(g, id));
     }
-    for (const fn of this.raf.values()) o.raf.call(g, fn);
+    // rAF damgası performance.now ile aynı tabanda kalır: fark eklenmezse `now - son > 500` biçimindeki denetimler dışa aktarımın kazandığı süre boyunca susardı
+    if (ahead > 0) g.requestAnimationFrame = (fn) => o.raf.call(g, (ts) => fn(ts + ahead));
+    for (const fn of this.raf.values()) g.requestAnimationFrame(fn);
     this.raf.clear();
   }
 }

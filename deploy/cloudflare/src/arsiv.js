@@ -60,31 +60,28 @@ export function yuklemeKurallari(yol, { onay, tur, uzunluk }) {
   return { anahtar: kok + (kayit ? `meta-${sonek()}.json` : `model-${sonek()}.${ext}`), tur: kayit ? 'application/json' : BICIMLER[ext].tur, bayt: n, kayit, id: yol.split('/')[1], onay: p };
 }
 
-// ---------------------------------------------------------------- kota: R2 nesnesinde sayaç, koşullu yazma (etag eşleşmesi) ile karşılaştır-ve-değiştir
-const gun = () => new Date().toISOString().slice(0, 10);
-async function sayacGuncelle(depo, anahtar, degis) {
-  for (let i = 0; i < 5; i++) {
-    const o = await depo.get(anahtar);
-    const v = o ? await o.json() : { n: 0, bayt: 0 };
+// ---------------------------------------------------------------- kota: tek R2 nesnesinde sayaç, koşullu yazma (etag) ile karşılaştır-ve-değiştir
+// Toplam ve günlük sayaç aynı nesnededir: ayırma ya bütünüyle olur ya hiç olmaz (iki ayrı nesnede ikincisi hata verince toplam eksik kalıyordu).
+const KOTA_NESNESI = 'sistem/kota/sayac.json', gun = () => new Date().toISOString().slice(0, 10);
+async function sayacGuncelle(depo, degis) {
+  for (let i = 0; i < 8; i++) {
+    if (i) await new Promise((z) => setTimeout(z, Math.random() * 40 * 2 ** Math.min(i, 5)));      // yarışan yüklemeler aynı anda yeniden denemesin
+    const o = await depo.get(KOTA_NESNESI), g = gun();
+    const v = o ? await o.json() : { bayt: 0, n: 0 };
+    if (v.gun !== g) Object.assign(v, { gun: g, gunN: 0, gunBayt: 0 });
     const y = degis(v);
     if (!y) return false;
-    const r = await depo.put(anahtar, JSON.stringify(y), { httpMetadata: { contentType: 'application/json' }, onlyIf: o ? { etagMatches: o.etag } : { etagDoesNotMatch: '*' } });
-    if (r) return true;                                                              // null: bu arada başkası yazdı → yeniden oku
+    if (await depo.put(KOTA_NESNESI, JSON.stringify(y), { httpMetadata: { contentType: 'application/json' }, onlyIf: o ? { etagMatches: o.etag } : { etagDoesNotMatch: '*' } })) return true;      // null: bu arada başkası yazdı
   }
   throw new Error('sayaç yarışı');
 }
-export async function kotaAyir(depo, k, bayt) {
-  const g = `sistem/kota/gun-${gun()}.json`, t = 'sistem/kota/toplam.json';
-  if (!(await sayacGuncelle(depo, t, (v) => (v.bayt + bayt > k.toplamBayt ? null : { n: v.n + 1, bayt: v.bayt + bayt })))) return false;
-  const ok = await sayacGuncelle(depo, g, (v) => (v.n + 1 > k.gunAdet || v.bayt + bayt > k.gunBayt ? null : { n: v.n + 1, bayt: v.bayt + bayt }));
-  if (!ok) await kotaIade(depo, bayt, false);
-  return ok;
-}
-async function kotaIade(depo, bayt, gunluk = true) {
-  try {
-    await sayacGuncelle(depo, 'sistem/kota/toplam.json', (v) => ({ n: Math.max(0, v.n - 1), bayt: Math.max(0, v.bayt - bayt) }));
-    if (gunluk) await sayacGuncelle(depo, `sistem/kota/gun-${gun()}.json`, (v) => ({ n: Math.max(0, v.n - 1), bayt: Math.max(0, v.bayt - bayt) }));
-  } catch (e) { /* sayaç yalnız üst sınır: iade edilemezse kota biraz erken dolar */ }
+export const kotaAyir = (depo, k, bayt) => sayacGuncelle(depo, (v) => (v.bayt + bayt > k.toplamBayt || v.gunN + 1 > k.gunAdet || v.gunBayt + bayt > k.gunBayt ? null
+  : { ...v, n: v.n + 1, bayt: v.bayt + bayt, gunN: v.gunN + 1, gunBayt: v.gunBayt + bayt }));
+// ayrildigi: ayırmanın yapıldığı gün (gece yarısından sonra iade yeni günün sayacından düşülmez)
+export async function kotaIade(depo, bayt, ayrildigi) {
+  const az = (a, b) => Math.max(0, a - b);
+  try { await sayacGuncelle(depo, (v) => { const ayni = v.gun === ayrildigi; return { ...v, n: az(v.n, 1), bayt: az(v.bayt, bayt), gunN: ayni ? az(v.gunN, 1) : v.gunN, gunBayt: ayni ? az(v.gunBayt, bayt) : v.gunBayt }; }); }
+  catch (e) { /* sayaç yalnız üst sınır: iade edilemezse kota biraz erken dolar */ }
 }
 
 // onay başlığı URI kodlu gelir (HTTP başlığı yalnız Latin-1 taşır; şart sürümünde "ı" var)
@@ -107,7 +104,7 @@ export async function yukle(context, yol) {
     govde = txt;
   }
   const depo = o.arsivDepo, kt = kotalar(context.env);
-  let ayrildi = false;
+  const ayrildigi = gun(); let ayrildi = false;
   try { ayrildi = await kotaAyir(depo, kt, k.bayt); } catch (e) { return hata('kota', 503); }
   if (!ayrildi) return hata('arsiv-dolu', 507);
   try {
@@ -117,10 +114,11 @@ export async function yukle(context, yol) {
       govde.pipeTo(f.writable).catch(() => {});
       akis = f.readable;
     }
-    await depo.put(k.anahtar, akis, { httpMetadata: { contentType: k.tur }, customMetadata: { onay_surum: k.onay.surum, onay_t: String(k.onay.onay) },
+    const yazildi = await depo.put(k.anahtar, akis, { httpMetadata: { contentType: k.tur }, customMetadata: { onay_surum: k.onay.surum, onay_t: String(k.onay.onay) },
       onlyIf: { etagDoesNotMatch: '*' } });                                         // anahtar yeni olmalı (rastgele sonek; çakışırsa yazılmaz)
+    if (!yazildi) throw new Error('anahtar çakıştı');
   } catch (e) {
-    await kotaIade(depo, k.bayt);
+    await kotaIade(depo, k.bayt, ayrildigi);
     return hata('yükleme', 500);
   }
   const u = new URL(request.url), url = `${u.origin}/api/arsiv/d/${k.anahtar}`;

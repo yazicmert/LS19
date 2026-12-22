@@ -7,9 +7,9 @@
 //   İstatistik — seçili yılın sayıları, yıllara göre fırlatmalar (tek seri sütun; seçili yıl vurgulu, üzerine gelince değer; tıklayınca o yıl),
 //               en çok fırlatan roketler / ülkeler / yerler ve ana yükün amacına göre dağılım (dokununca Geçmiş o süzgeçle açılır).
 // Veritabanı yalnız Geçmiş ya da İstatistik ilk açılınca indirilir. Kaynak verisi (roket, görev, açıklama) çevrilmez: translate="no".
-import { DONE, CREDITS, catalogObjects } from './launchdata.js';
-import { loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, ORBIT } from './launchdb.js';
-import { whenText, cdText, statusChip } from './launchcal.js';
+import { bekliyor, CREDITS, catalogObjects } from './launchdata.js';
+import { canliUyar, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, ORBIT } from './launchdb.js';
+import { whenText, cdText, statusChip, saatBelli } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
 import { fmt } from './format.js';
@@ -27,9 +27,10 @@ const dateLong = (ms) => new Date(ms).toLocaleDateString(LOC, { day: 'numeric', 
 const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 const pct = (x) => (isEn ? `${fmt(100 * x, 1)}%` : `%${fmt(100 * x, 1)}`);
 const place = (l) => (l.yer || l.rampa || '').split(',')[0].trim();
-function dayTile(ms) {
-  const d = new Date(ms), el = mk('span', 'lp-day');
-  el.append(mk('b', null, String(d.getDate())), mk('span', null, d.toLocaleDateString(LOC, { month: 'short' })));
+// utc: saati belli olmayan ya da geçmiş kayıt (yanındaki tarih de UTC günüdür)
+function dayTile(ms, utc) {
+  const el = mk('span', 'lp-day'), bic = (o) => new Date(ms).toLocaleDateString(LOC, { ...o, ...(utc ? { timeZone: 'UTC' } : {}) });
+  el.append(mk('b', null, bic({ day: 'numeric' })), mk('span', null, bic({ month: 'short' })));
   return el;
 }
 function outcomeChip(db, i) {
@@ -90,7 +91,7 @@ export class LaunchPanel {
   renderUpcoming() {
     const L = this.launches, cat = L.cat, now = Date.now(), out = [];
     if (!cat) { out.push(mk('p', 'tk-empty', L.err || 'Fırlatma takvimi yükleniyor…')); this.body.replaceChildren(...out); this.setSrc(null); return; }
-    const up = cat.yaklasan.filter((l) => !DONE.has(l.durum) && (l.net >= now - 3600e3 || l.durum === 'ucusta'));
+    const up = cat.yaklasan.filter((l) => bekliyor(l, now));
     const ul = mk('ul', 'tk-passes lp-list');
     if (!up.length) ul.appendChild(mk('li', 'tk-empty', 'Yaklaşan fırlatma bilgisi yok'));
     for (const l of up) ul.appendChild(this.liveItem(l, false, now));
@@ -105,7 +106,7 @@ export class LaunchPanel {
     // saat önde: uzun yer adı kırpılsa da görünür kalsın (geri sayım ayrıntıda büyük)
     const meta = mk('span', 'tk-pmeta'); meta.append(mk('span', null, past ? dateLong(l.net) : whenText(l, now)), ' · ', noTr(mk('span', null, place(l))));
     main.append(nm, meta);
-    btn.append(dayTile(l.net), main, statusChip(l.durum));
+    btn.append(dayTile(l.net, past || !saatBelli(l)), main, statusChip(l.durum));
     btn.addEventListener('click', () => this.toggle(key));
     li.appendChild(btn);
     if (on) { const det = this.liveDetail(l, past, now); li.appendChild(det); this.enter(det); }
@@ -191,10 +192,8 @@ export class LaunchPanel {
     const db = this.db, box = this.list; if (!box) return;
     if (!db) { box.replaceChildren(mk('p', 'tk-empty', this.dbErr ? `Fırlatma veritabanı alınamadı (${this.dbErr})` : 'Fırlatma veritabanı yükleniyor…')); this.setSrc(null, true); return; }
     const idx = filterIdx(db, this.f), now = Date.now(), lastT = db.c.t[size(db) - 1] * 1000;
-    // veritabanından yeni son günler (canlı LL2): süzgeç yoksa ya da yalnız bu yıl seçiliyse ve aramaya uyuyorsa
-    const cat = this.launches.cat, words = this.f.q.toLocaleLowerCase('tr').split(/\s+/).filter(Boolean);
-    const fresh = cat && !this.f.ulke && !this.f.amac && this.f.sonuc !== 'F' && (this.f.yil === null || this.f.yil === new Date(now).getUTCFullYear())
-      ? cat.gecmis.filter((l) => l.net > lastT + 60e3 && words.every((w) => `${l.roket} ${l.gorev} ${l.yer} ${l.saglayici} ${l.cospar || ''}`.toLocaleLowerCase('tr').includes(w))) : [];
+    // veritabanından yeni son günler (canlı LL2), aynı süzgeçle
+    const cat = this.launches.cat, fresh = cat ? cat.gecmis.filter((l) => l.net > lastT + 60e3 && canliUyar(l, this.f)) : [];
     const head = mk('div', 'lp-count');
     head.append(mk('span', null, `${fmt(idx.length + fresh.length, 0)} fırlatma`));
     if (this.f.q || this.f.yil !== null || this.f.ulke || this.f.sonuc || this.f.amac) {

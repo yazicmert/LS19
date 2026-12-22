@@ -1,23 +1,27 @@
 // Dış kaynak istekleri (Workers fetch): kimlikli User-Agent, zaman aşımı, sınırlı yeniden deneme, JPL için sıra.
 // Gövde AYRIŞTIRILMAZ: baytlar olduğu gibi döner (ArrayBuffer). Büyük veri (CelesTrak kopyası ~7 MB) ayrıştırılırsa 10 ms CPU sınırı aşılır;
 // tarayıcı ham OMM dizisini de, sütunlu biçimi de açar (web/js/gpdata.js ommFromColumns).
-import { UA, JPL_UA, isJpl } from '../../../api/_ortak.js';
+import { UA, JPL_UA, isJpl, KaynakHatasi, reddedildi, sinirliSira } from '../../../api/_ortak.js';
 import { kaynakAdresi } from './ortam.js';
 
 // JPL SSD API'leri eşzamanlı istekleri reddedebilir: bu yalıtım (isolate) içinde aynı anda tek JPL isteği. Bu, KÜRESEL bir sıra değildir:
 // farklı Cloudflare veri merkezlerindeki yalıtımlar ayrı sıradadır. Ağır JPL sorguları (asteroit kümeleri, Sentry) bu yüzden Workers'ta değil,
 // tek bir GitHub Actions işinde sırayla yapılır (deploy/cloudflare/veri/yayimla.mjs); burada yalnız tekil, küçük sorgular kalır (sbdb, horizons).
-let jplTail = Promise.resolve();
-const jplSerial = (fn) => { const p = jplTail.then(fn, fn); jplTail = p.catch(() => {}); return p; };
+// Sıra sınırlıdır (_ortak.js sinirliSira): dolunca ya da bekleme uzayınca 503; yavaş bir JPL yanıtı arkasındakileri sonsuza dek bekletmez.
+const jplSira = sinirliSira();
+export { KaynakHatasi };
 
-export class KaynakHatasi extends Error {
-  constructor(msg, status = 0) { super(msg); this.status = status; }
+// CelesTrak 403/429 verdiyse bu yalıtım bir süre (o.bekle.ret) hiçbir CelesTrak adresini sormaz: çok hata IP engelini uzatır
+let celestrakBekle = 0;
+export async function celestrakIle(o, is) {
+  if (Date.now() < celestrakBekle) throw new KaynakHatasi('CelesTrak bu adresi reddetti; bir süre sorulmaz', 403);
+  try { return await is(); } catch (e) { if (reddedildi(e)) celestrakBekle = Date.now() + o.bekle.ret * 1000; throw e; }
 }
 
 // getir(o, url, { tries, timeoutMs, headers, identity }) → { buf: ArrayBuffer, status, headers }
 //   identity: kaynaktan sıkıştırmasız iste (çalışma zamanının gzip açması CPU harcamasın; yanıtı Cloudflare'in kenarı sıkıştırır)
 export async function getir(o, url, opts = {}) {
-  return isJpl(url) ? jplSerial(() => getir1(o, url, opts)) : getir1(o, url, opts);
+  return isJpl(url) ? jplSira(() => getir1(o, url, opts)) : getir1(o, url, opts);
 }
 async function getir1(o, url, { tries = 2, timeoutMs = 25000, headers = {}, identity = false, kabul = [200] } = {}) {
   let last;

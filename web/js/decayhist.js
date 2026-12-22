@@ -1,24 +1,35 @@
 // Geçmiş yörünge özeti (web/data/gecmis.json; tools/gecmis_derle.mjs) ve onunla kalibre edilmiş yeniden giriş tahmini.
 // Çarpma sekmesi (impactui.js) ile uydu bilgi kartı (satlayer.js) aynı işlevi kullanır: aynı uydu için iki yerde aynı tarih çıkar.
-// Dosya (~1,7 MB) ilk gerektiğinde bir kez indirilir; inene kadar (ya da inemezse) tahmin geçmişsiz, yalnız B* / MEAN_MOTION_DOT ile yapılır.
+// Dosya (~1,7 MB) ilk gerektiğinde indirilir; inene kadar tahmin geçmişsiz, yalnız B* / MEAN_MOTION_DOT ile yapılır (süreler belirgin uzar: arayüz bunu
+// söyler, histEksik). İnemeyen dosya sonraki isteklerde, en erken 1 dk arayla yeniden denenir.
 // Aynı anda aylık F10.7 tablosu da (web/data/f107.json, ~6 kB; tools/uzay_havasi.mjs) yüklenir: Güneş aktivitesi gözlenen ve CelesTrak'ın tahmin ettiği
 // değerlerle hesaplanır; inemezse impact.js ortalama çevrim biçimini kullanır.
 import { assessSat, histRow, calibHist, setSolarTable } from './impact.js';
 
-let data = null, pending = null, rows = new Map(), version = 0;
+let rows = new Map(), version = 0;
 // adres modülün kendi yerine göre (js/ → data/): ana iş parçacığında ve bozunma iş parçacığında (decaywork.js) aynı dosya
 const getJson = (u) => fetch(new URL('../' + u, import.meta.url).href).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const TEKRAR_MS = 60e3;
+const DOSYA = {
+  gecmis: { yol: 'data/gecmis.json', uygun: (j) => !!(j && j.sats), kur: () => { rows = new Map(); } },
+  f107: { yol: 'data/f107.json', uygun: (j) => setSolarTable(j), kur() {} },                 // setSolarTable: uygunsa tabloyu kurar ve true döner
+};
+let suren = null, sonDeneme = -Infinity;
+// eldeki geçmiş verisiyle (yoksa null) çözülür; eksik dosya varsa ve son denemenin üstünden süre geçtiyse yalnız onu ister
 export function loadHist() {
-  return pending || (pending = Promise.all([getJson('data/gecmis.json'), getJson('data/f107.json')]).then(([j, f]) => {
-    data = j && j.sats ? j : null; rows = new Map(); setSolarTable(f); version++; return data;
-  }));
+  const eksik = Object.values(DOSYA).filter((d) => !d.veri);
+  if (suren || !eksik.length || Date.now() - sonDeneme < TEKRAR_MS) return suren || Promise.resolve(histData());
+  sonDeneme = Date.now();
+  suren = Promise.all(eksik.map(async (d) => { const j = await getJson(d.yol); if (d.uygun(j)) { d.veri = j; d.kur(); version++; } })).then(() => { suren = null; return histData(); });
+  return suren;
 }
+export const histEksik = () => ({ gecmis: !DOSYA.gecmis.veri, f107: !DOSYA.f107.veri });
 // yüklenen veri değiştikçe artar (bilgi kartı önbelleği için)
 export const dataVersion = () => version;
-export const histData = () => data;
+export const histData = () => DOSYA.gecmis.veri || null;
 // NORAD no -> geçmiş özeti (+ sınıf); veri yoksa null
 export function histOf(id) {
-  if (!data) return null;
+  const data = histData(); if (!data) return null;
   let h = rows.get(+id);
   if (h === undefined) { const r = data.sats[id]; h = r ? histRow(r) : null; rows.set(+id, h); }
   return h;

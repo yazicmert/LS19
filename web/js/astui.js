@@ -3,7 +3,7 @@ import { AU } from './deflect.js';
 import { AST_GROUPS } from './asteroids.js';
 import { fmt } from './format.js';
 import { sig, LD, distText as dist } from './labtext.js';
-import { $, mk } from './uiutil.js';
+import { $, mk, aramaKutusu, listeKur } from './uiutil.js';
 import { LOC, t } from './i18n.js';
 
 // katalog kümelerinin adları (sunucunun Türkçe "aciklama" alanı yerine: arayüz dilinde gösterilsin)
@@ -12,13 +12,11 @@ export class AstUI {
   // openLab(i, opts): Laboratuvar çalışma alanında saptırma deneyini bu asteroitle açar (app.js)
   constructor({ world, asts, getT, focusOn, setCam, ui, openLab }) {
     Object.assign(this, { world, asts, getT, focusOn, setCam, ui });
-    this.deflect = null; this.openLabCb = openLab;                       // deflect: DeflectUI (app.js kurar)
+    this.deflect = null; this.impact = null; this.openLabCb = openLab;    // deflect: DeflectUI, impact: ImpactUI (app.js kurar); katalog ya da Sentry değişince ikisine de bildirilir
     // katalog sekmesi
     $('#chkAst').addEventListener('change', (e) => { asts.enabled = e.target.checked; });
-    let tmr = null;
-    $('#astSearch').addEventListener('input', (e) => { clearTimeout(tmr); tmr = setTimeout(() => this.search(e.target.value, '#astResults', (i) => { asts.select(i); $('#astSearch').value = asts.label(i); }), 150); });
-    $('#astSearch').addEventListener('keydown', (e) => e.stopPropagation());
-    asts.onChange = () => { this.renderCatalog(); if (this.deflect) this.deflect.onCatalog(); if (this.ui.pick && this.ui.pick.kind === 'ast') this.ui.renderPick(this.getT()); };
+    this.kutu = aramaKutusu($('#astSearch'), $('#astResults'), (q) => this.search(q));
+    asts.onChange = () => { this.renderCatalog(); if (this.deflect) this.deflect.onCatalog(); if (this.impact) this.impact.refreshAst(); if (this.ui.pick && this.ui.pick.kind === 'ast') this.ui.renderPick(this.getT()); };
     this.renderCatalog();
   }
   openLab(i, opts) { if (this.openLabCb) this.openLabCb(i, opts); }
@@ -54,14 +52,11 @@ export class AstUI {
     }
   }
   renderUpdater(U) { for (const id of ['#updStatus', '#updStatus2']) { const el = $(id); if (!el) continue; el.replaceChildren(...U.text().map((t) => mk('div', null, t))); } }
-  search(q, ulSel, onPick) {
-    const A = this.asts, ul = $(ulSel); ul.replaceChildren();
-    if (!q) return;
-    for (const i of A.search(q)) {
-      const li = mk('li', null, `${A.label(i)} · ${A.C.cls[i]}${A.C.pha[i] ? ' · PHA' : ''}`);
-      li.addEventListener('click', () => { onPick(i); ul.replaceChildren(); });
-      ul.appendChild(li);
-    }
+  // sonuçlar kalıcı adla (des) bağlanır: liste açıkken katalog yenilenirse sıra numaraları kayar
+  search(q) {
+    const A = this.asts, sira = (des) => (A.index ? A.index.get(des) : undefined);
+    listeKur($('#astResults'), (q ? A.search(q) : []).map((i) => { const des = A.C.des[i];
+      return { li: mk('li', null, `${A.label(i)} · ${A.C.cls[i]}${A.C.pha[i] ? ' · PHA' : ''}`), sec: () => { const k = sira(des); if (k != null) { A.select(k); this.kutu.bitti(A.label(k)); } } }; }));
   }
   follow(i) {
     const A = this.asts; A.select(i);

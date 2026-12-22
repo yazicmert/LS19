@@ -131,7 +131,7 @@ export function reasonsDf(step, sel, ctx = {}) {
 // brifing çizelgesi: fırlatma → çarpma (kinetik) ya da itki başlangıcı → yakın geçiş; dt fırlatmadan (ya da itkiden) beri saniye
 export function dfTimeline(o) {
   const rows = [];
-  if (o.etL != null) rows.push({ k: 'Fırlatma', t: o.etL });
+  if (o.etL != null) rows.push({ k: 'Fırlatma anı', t: o.etL });
   if (o.etA != null) rows.push({ k: o.kinetic ? 'Çarpma' : 'İtki başlar', t: o.etA });
   if (o.etEnd != null) rows.push({ k: 'İtki biter', t: o.etEnd });
   if (o.caEt != null) rows.push({ k: 'Yakın geçiş', t: o.caEt });

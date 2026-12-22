@@ -12,6 +12,12 @@ export const minIncl = (lat) => Math.abs(lat);
 export const rotBoost = (inc) => V_EQ * Math.cos(inc * D2R);              // eğim i'deki yörüngeye dönüşün katkısı (m/s)
 // eğim i için fırlatma azimutu (°; doğuya doğru kol). Ulaşılamıyorsa null
 export function azimuthFor(lat, inc) { const s = Math.cos(inc * D2R) / Math.cos(lat * D2R); return Math.abs(s) > 1 ? null : Math.asin(s) / D2R; }
+// enlem φ'deki üsten doğrudan çıkılabilen eğimler [|φ|, 180° − |φ|] (cos i = cos φ · sin A, her iki yöne). İstenen eğim dışarıdaysa en yakın
+// sınıra (tam doğu ya da tam batı) fırlatılıp düzlem uzayda Δi kadar çevrilir: { ok, launchInc, di, side: 'low' | 'high' | null, lim }
+export function reach(lat, inc) {
+  const lo = minIncl(lat), hi = 180 - lo, launchInc = Math.max(lo, Math.min(hi, inc)), di = Math.abs(inc - launchInc), ok = di < 1e-9;
+  return { ok, launchInc, di: ok ? 0 : di, side: ok ? null : inc < lo ? 'low' : 'high', lim: inc < lo ? lo : hi };
+}
 // izinli azimut aralığından ulaşılabilen ileri yönlü eğimler [en küçük, en büyük] (°); geri yönlü (i > 90°) ayrıca
 export function inclFromAz(lat, [a0, a1]) {
   let lo = 180, hi = 0; const cf = Math.cos(lat * D2R);

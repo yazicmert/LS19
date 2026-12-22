@@ -186,6 +186,8 @@ export class Mission {
     this.tliCutErr = (tliCutErr || 0) / 1000 + (tliDisp && tliDisp.sigma ? (tliDisp.sigma / 1000) * gaussSeeded(tliDisp.seed ?? 1) : 0);
     this.stage = null;                 // ayrılan TLI kademesi (separation.js SpentStage)
     this.auto = true; this.status = ''; this.tNext = null; this.done = false; this.result = null;
+    this.fuelOut = [];                 // yakıtı yakış ortasında biten kademeler: { stage, burn } (sonuç kartındaki neden)
+    this.takeover = 0;                 // otopilotun elle uçuştan sonra kaç kez devraldığı: güdüm eski planını bununla geçersiz sayar
     this.stageP = null; this.t_sep = null; this.local = null; this.drAxis = null;
     // park yörüngesinde TLI ateşlemesinden geriye: giriş anındaki durum (J2 dahil tutarlı)
     let s0;
@@ -323,6 +325,27 @@ export class Mission {
     }
     return false;
   }
+  // ayrılabilecek boş kademe: Ay yörünge kademesi (iki kademeli iniş). TLI kademesinin ayrılması kendi çizelgesindedir (run), son kademenin ardı yoktur.
+  hasNextStage() { return !this.compat && this.veh.k >= 1 && this.veh.k < this.veh.stages.length - 1; }
+  // Yakış: until gibi, ama kademe durumunu izler. Etkin kademenin yakıtı yakış bitmeden tükenirse boş kademe ayrılır ve yakış sıradaki kademeyle sürer
+  // (kumandalar bu yüzden kademeyi this.veh.active'den okur). dvWant (km/s) verilirse yakış sürelidir: süre her kademe için kalan Δv'den kurulur; verilmezse stop ölçütü
+  // ya da tEnd bitirir. Döner: true yakış amacına ulaştı, false yakıt yetmedi (ya da süre doldu ve ölçüt sağlanmadı).
+  *burn(name, tEnd, control, stop = null, dvWant = null) {
+    const P = this.P, dv0 = P.dvUsed;
+    for (;;) {
+      const st = this.veh.active; let met = false;
+      yield* this.until(tEnd, control, (Pp) => (met = !!(stop && stop(Pp))) || (st.prop <= 0 && this.veh.active === st));
+      const left = dvWant == null ? 0 : dvWant - (P.dvUsed - dv0);
+      if (met || st.prop > 0 || (dvWant != null && left < 1e-6)) return met || dvWant != null;
+      if (this.veh.active !== st) continue;                                   // kademe bu arada elle ayrıldı: yakış yeni kademeyle sürer
+      this.fuelOut.push({ stage: st.name, burn: name });
+      const next = this.hasNextStage();
+      this.log(next ? `${st.name} yakıtı ${name} yakışında bitti: boş kademe ayrılıyor, yakış sıradaki kademeyle sürüyor` : `${st.name} yakıtı ${name} yakışında bitti, yakış yarım kaldı`, 'STAGE_OUT');
+      if (!next) return false;
+      this.separateStage();
+      if (dvWant != null) tEnd = P.s.t + burnTime(this.veh, left);
+    }
+  }
   *stepOnce(control = null) {
     yield* this.waitClock();
     this.P.step(Math.min(1e9, this.P.tLimit - this.P.s.t), control);
@@ -385,9 +408,10 @@ export class Mission {
     this.logTliCut();
     P.phase = 'SUZULME'; P.hMaxCoast = 120.0;
     this.tNext = this.tSepPlan = P.s.t + this.sepCoast();
-    yield* this.until(this.tSepPlan);
-    // kademe ayrılması; kademe kendi yayınımı ve tutum denetimiyle uçar, işleri (CCAM, bertaraf, boşaltma, pasifleştirme) zamanında kaydedilir
-    this.separateStage();
+    yield* this.until(this.tSepPlan, null, () => this.veh.k > 0);
+    // kademe ayrılması; kademe kendi yayınımı ve tutum denetimiyle uçar, işleri (CCAM, bertaraf, boşaltma, pasifleştirme) zamanında kaydedilir.
+    // Kullanıcı kademeyi elle ayırdıysa (B) bekleme biter ve başka kademe atılmaz.
+    this.separateStage(0);
     P.hMaxCoast = 1800.0;
     if (this.stage) yield* this.stageEvents();
     const refS = this.referenceTrajectory(), ref = (t) => this.refAt(refS, t);
@@ -463,7 +487,7 @@ export class Mission {
     return out;
   }
   *nri() {
-    const P = this.P, { ARRIVAL } = this.D, stg = this.veh.active;
+    const P = this.P, { ARRIVAL } = this.D;
     const dvEst = (this.D.DV && this.D.DV.NRI ? this.D.DV.NRI / 1000 : 0.3), tb = burnTime(this.veh, dvEst);
     P.phase = 'SUZULME'; this.tNext = ARRIVAL.t_P - tb / 2; P.hMaxCoast = 600;
     yield* this.until(ARRIVAL.t_P - tb / 2 - 300);
@@ -475,13 +499,13 @@ export class Mission {
     const t0 = P.s.t, t1 = t0 + 1.5 * tb + 60, vT = vTof(t0, t1);
     P.phase = 'NRI'; P.hMaxBurn = 0.2;
     this.log(`NRI ateşleme: halo yörüngesine giriş (${this.D.HALO.name})`, 'NRI');
-    const ctrl = (Pp) => { const [, vs] = Pp.s.seleno(), dv = sub(vT(Pp.s.t), vs), amax = stg.T / this.veh.mass();
+    const ctrl = (Pp) => { const [, vs] = Pp.s.seleno(), dv = sub(vT(Pp.s.t), vs), stg = this.veh.active, amax = stg.T / this.veh.mass();
       return [Math.min(1.0, Math.max(stg.thr_min, norm(dv) / (amax * 2.0))), unit(dv)]; };
     const stop = (Pp) => norm(sub(vT(Pp.s.t), Pp.s.seleno()[1])) < 0.0004;
-    yield* this.until(t1, ctrl, stop);
+    const met = yield* this.burn('NRI', t1, ctrl, stop);
     this.attMode = null;
     const [rs] = P.s.seleno(), rr = this.halo.state(P.s.t)[0];
-    this.log(`NRI tamam: referansa uzaklık ${norm(sub(rs, rr)).toFixed(2)} km`, 'NRI_END');
+    this.log(met ? `NRI tamam: referansa uzaklık ${norm(sub(rs, rr)).toFixed(2)} km` : `NRI yarım kaldı: referansa uzaklık ${norm(sub(rs, rr)).toFixed(2)} km`, 'NRI_END');
     P.phase = 'HALO'; P.hMaxCoast = 1800;
   }
   *haloOps() {
@@ -514,9 +538,10 @@ export class Mission {
   // momentum korunur (separation.js springSplit): iniş aracı +Δv_L, kademe −Δv_S, kütlelerle ters orantılı. 6-DOF'ta iki gövde ayrılma dönmesi (tip-off) alır:
   // iniş aracı SEP.tipL (Atlas V sınırları içinde), kademe eşit ve zıt açısal momentum. TLI kademesi kendi tutum denetimiyle uçan bir SpentStage olur (CCAM, bertaraf,
   // boşaltma, pasifleştirme, takla); Ay yörünge kademesi ayrılır ayrılmaz denetimsizdir (torksuz serbest dönme). Döner: şimdi ayrıldıysa true.
-  separateStage() {
-    const P = this.P, k = this.veh.k, st = this.veh.stages[k];
-    if (k >= this.veh.stages.length - 1) return false;
+  // k: ayrılması istenen kademe; etkin kademe o değilse (daha önce ayrılmışsa) hiçbir şey atılmaz.
+  separateStage(k = this.veh.k) {
+    const P = this.P, st = this.veh.stages[k];
+    if (k !== this.veh.k || k >= this.veh.stages.length - 1) return false;
     if (this.compat) {                                                  // Python sürümü: kademe 0,5 m/s geri, iniş aracına itki yok
       const sst = P.s.copy(); sst.v = sub(sst.v, scale(unit(sst.v), 0.0005));
       this.stageP = this.prop(sst, new E.Vehicle([{ name: 'kademe', dry: st.dry, prop: st.prop, T: 0, isp: 1 }]), 1800.0);
@@ -687,8 +712,8 @@ export class Mission {
     const fx = norm(F) > 1 ? (mode === 'peri' ? ` (rp ${F[0].toFixed(1)} km, düzlem ${(F[1] / 100).toFixed(3)}, t_peri ${(F[2] * 10).toFixed(0)} s)` : '') : '';
     this.log(`${name}: Δv=${(dvm * 1000).toFixed(2)} m/s, kalan hedef hatası ${norm(F).toFixed(4)}${fx}`, k, { dvm: dvm * 1000 });
     if (dvm > 1e-6) {
-      const tb = burnTime(this.veh, dvm), u = scale(dv, 1 / dvm); P.hMaxBurn = 0.5;
-      yield* this.until(P.s.t + tb, () => [1.0, u]);
+      const u = scale(dv, 1 / dvm); P.hMaxBurn = 0.5;
+      yield* this.burn(name, P.s.t + burnTime(this.veh, dvm), () => [1.0, u], null, dvm);
     }
     this.attMode = null;
     P.phase = coastPhase === 'TRANSFER' ? 'TRANSFER' : coastPhase;
@@ -705,7 +730,7 @@ export class Mission {
   *loi(planeN = null) {
     const P = this.P, { ARRIVAL } = this.D, tArr = this.halo ? this.D.LLO.tP : ARRIVAL.t_P;
     P.phase = this.halo ? 'TRANSFER' : 'SUZULME';
-    const stg = this.veh.active;
+    let met = true;                                       // yakış hedefine ulaştı mı (yakıt yettiyse)
     const tToPeri = (Pp) => { const [rs, vs] = Pp.s.seleno(); return -dot(rs, vs) / dot(vs, vs); };
     // ateşleme yönü (dairesel hıza ulaştıran Δv); ateşlemeden önce yönelim bu yöne çevrilir
     const dirLoi = (Pp) => { const [rs, vs] = Pp.s.seleno(), hd = planeN ? unit(planeN) : unit(cross(rs, vs)); return unit(sub(scale(unit(cross(hd, rs)), Math.sqrt(E.MU_M / norm(rs))), vs)); };
@@ -738,7 +763,7 @@ export class Mission {
     if (this.compat) {                                  // Python sürümü: tek yakış, bittiği yarıçapta dairesel (hedef irtifadan 2–5 km yüksek biter)
       const vt = (rs) => scale(unit(cross(hdir, rs)), Math.sqrt(E.MU_M / norm(rs)));
       const loiCtrl = (Pp) => {
-        const [rs, vs] = Pp.s.seleno(), dv = sub(vt(rs), vs), amax = stg.T / this.veh.mass();
+        const [rs, vs] = Pp.s.seleno(), dv = sub(vt(rs), vs), stg = this.veh.active, amax = stg.T / this.veh.mass();
         return [Math.min(1.0, Math.max(stg.thr_min, norm(dv) / (amax * 2.0))), unit(dv)];
       };
       const loiStop = (Pp) => { const [rs, vs] = Pp.s.seleno(); return norm(sub(vt(rs), vs)) < 0.0004; };
@@ -751,10 +776,10 @@ export class Mission {
       // tb/2 önce (~7 km yukarıda) başlayıp radyal hızı erken söndürdüğü için yörünge hedefin 2–6 km üstünde bitiyordu (Apollo 114,7 × 116,5, NRHO 102,0 × 103,7 km).
       const rT = E.R_M + this.hLlo, Tp = TWO_PI * Math.sqrt(rT ** 3 / E.MU_M);
       // LOI-1 (kapalı döngü): periselen hedefte, aposelen olabildiğince alçak. Osküle periselen hedefi, kopya üzerinde uçulan yakıştan sonraki GERÇEK en yakın yükseklik hedefe eşit olana dek düzeltilir.
-      { const L = this.loiLaw(hdir, lp.rpT, rT, this.veh); P.hMaxBurn = 0.05; yield* this.until(P.s.t + 2000, L.ctrl, L.stop); this.attMode = null; }
+      { const L = this.loiLaw(hdir, lp.rpT, rT, this.veh); P.hMaxBurn = 0.05; met = yield* this.burn(nm, P.s.t + 2000, L.ctrl, L.stop); this.attMode = null; }
       const [p1, a1] = this.rRange(P.s, 1.2 * Tp);
       this.tLlo = P.s.t;                                // Ay yörüngesinin başlangıcı: DOI zamanlaması buna göre (LOI-2 araya girse de iniş zamanı değişmez)
-      this.log(`${nm} 1. yakış tamam: periselen ${p1.toFixed(1)} km, aposelen ${a1.toFixed(1)} km`, 'LOI-1_END');
+      this.log(met ? `${nm} 1. yakış tamam: periselen ${p1.toFixed(1)} km, aposelen ${a1.toFixed(1)} km` : `${nm} 1. yakış yarım kaldı: periselen ${p1.toFixed(1)} km, aposelen ${a1.toFixed(1)} km`, 'LOI-1_END');
       P.phase = 'AY_YORUNGESI'; P.hMaxCoast = 60.0;
       // LOI-2 (Apollo 11'de LOI-1'den iki tur sonra periselende daireselleştirme): en yakın noktada kısa düzeltme yakışı; yörünge hedefe zaten yakınsa yakılmaz.
       // Tek turluk LLO'da (DOI yarım turdan sonra) yer yoktur.
@@ -764,7 +789,7 @@ export class Mission {
       } else this.log(`LOI-2 gerekmedi: yörünge hedeften en çok ${LOI_TRIM.TOL} km sapıyor`, 'LOI-2_SKIP');
     }
     const [rp, ra] = this.compat ? orbit() : this.rRange(P.s, 1.2 * TWO_PI * Math.sqrt((E.R_M + this.hLlo) ** 3 / E.MU_M));
-    this.log(`${nm} tamam: periselen ${rp.toFixed(1)} km, aposelen ${ra.toFixed(1)} km`, 'LOI_END');
+    this.log(met ? `${nm} tamam: periselen ${rp.toFixed(1)} km, aposelen ${ra.toFixed(1)} km` : `${nm} yarım kaldı: periselen ${rp.toFixed(1)} km, aposelen ${ra.toFixed(1)} km`, 'LOI_END');
     P.phase = 'AY_YORUNGESI'; P.hMaxCoast = 60.0;
   }
   // LOI-1 öngörüsü (kopya üzerinde uçulan kapalı döngü yakış): ateşleme anı ve osküle periselen hedefi, yakıştan sonraki bir turda GERÇEK en yakın yükseklik hedefe eşit olacak
@@ -807,7 +832,6 @@ export class Mission {
   // itki farka doğru, bitişe yaklaştıkça kısılır; fark LOI_TRIM.DV_STOP'un altına inince (ya da en küçük değerinden artmaya başlayınca) kesilir.
   // Nokta hedef periselenin altındaysa periselen orada, aposelen hedefinin üstündeyse aposelen orada alınır (yörünge bulunulan noktadan geçmek zorundadır).
   loiLaw(hdir, rpT, raT, veh) {
-    const stg = veh.active;
     const vReq = (rs, vs) => {
       const r = norm(rs), rh = scale(rs, 1 / r), th = unit(cross(hdir, rh)), rp = Math.min(rpT, r), ra = Math.max(raT, r), a = 0.5 * (rp + ra);
       const vt = Math.sqrt(E.MU_M * 2 * rp * ra / (rp + ra)) / r, vr2 = E.MU_M * (2 / r - 1 / a) - vt * vt;
@@ -816,7 +840,7 @@ export class Mission {
     const gap = (Pp) => { const [rs, vs] = Pp.s.seleno(); return sub(vReq(rs, vs), vs); };
     let best = Infinity;
     return {
-      ctrl: (Pp) => { const dv = gap(Pp), amax = stg.T / veh.mass(); return [Math.min(1.0, Math.max(stg.thr_min, norm(dv) / (amax * 2.0))), unit(dv)]; },
+      ctrl: (Pp) => { const dv = gap(Pp), stg = veh.active, amax = stg.T / veh.mass(); return [Math.min(1.0, Math.max(stg.thr_min, norm(dv) / (amax * 2.0))), unit(dv)]; },
       stop: (Pp) => { const g = norm(gap(Pp)); if (g < LOI_TRIM.DV_STOP || (best < 0.002 && g > best + 1e-4)) return true; best = Math.min(best, g); return false; } };
   }
   // LOI-2: LOI-1'den 0,3–0,8 tur sonraki en yakın noktada (yayınımla bulunur; planda yarım tur) hız doğrultusunda anlık Δv Gauss–Newton ile çözülür: sonraki turda
@@ -850,7 +874,7 @@ export class Mission {
     yield* this.approach(tMin - tb / 2, u);
     P.phase = 'LOI-2'; P.hMaxBurn = 0.05;
     this.log(`LOI-2 ateşleme: Δv=${(dvm * 1000).toFixed(2)} m/s (en yakın nokta ${lo1.toFixed(1)} km → ${this.hLlo.toFixed(1)} km dairesel)`, 'LOI-2', { dvm: dvm * 1000 });
-    yield* this.until(P.s.t + tb, (Pp) => [1.0, u(Pp)]);
+    yield* this.burn('LOI-2', P.s.t + tb, (Pp) => [1.0, u(Pp)], null, dvm);
     this.attMode = null;
   }
 
@@ -863,7 +887,7 @@ export class Mission {
   }
 
   *lunarOps() {
-    const P = this.P, stg = this.veh.active;
+    const P = this.P;
     const n = Math.sqrt(E.MU_M / (E.R_M + this.hLlo) ** 3), Tp = TWO_PI / n;
     const tMinDoi = (this.tLlo ?? P.s.t) + (this.nLlo - 0.5) * Tp, doiAng = Math.PI + PDI_ANGLE;          // LLO başlangıcından (LOI-1 sonu; LOI-2 araya girse de)
     P.hMaxCoast = 60.0;
@@ -880,23 +904,23 @@ export class Mission {
     }
     P.phase = 'DOI'; P.hMaxBurn = 0.05;
     this.log('DOI ateşleme', 'DOI');
-    const doiCtrl = (Pp) => { const [rs, vs] = Pp.s.seleno(), el = E.elements(rs, vs, E.MU_M);
+    const doiCtrl = (Pp) => { const [rs, vs] = Pp.s.seleno(), el = E.elements(rs, vs, E.MU_M), stg = this.veh.active;
       return [Math.min(1.0, Math.max(stg.thr_min, (el.rp - (this.site.r + H_PDI)) / 20.0)), scale(unit(vs), -1)]; };
     const doiStop = (Pp) => { const [rs, vs] = Pp.s.seleno(); return E.elements(rs, vs, E.MU_M).rp <= this.site.r + H_PDI; };
-    yield* this.until(P.s.t + 300, doiCtrl, doiStop);
+    const met = yield* this.burn('DOI', P.s.t + 300, doiCtrl, doiStop);
     { const [rs, vs] = P.s.seleno(), el = E.elements(rs, vs, E.MU_M);
-      this.log(`DOI tamam: periselen ${(el.rp - this.site.r).toFixed(2)} km (iniş yerine göre)`, 'DOI_END'); }
+      this.log(met ? `DOI tamam: periselen ${(el.rp - this.site.r).toFixed(2)} km (iniş yerine göre)` : `DOI yarım kaldı: periselen ${(el.rp - this.site.r).toFixed(2)} km (iniş yerine göre)`, 'DOI_END'); }
     P.phase = 'INIS_SUZULME';
     const sep2 = this.D.SEP2 && this.veh.k === 1 && this.veh.stages.length > 2;
     for (;;) {
       const rem = mod2pi(this.angleToSite(P.s.t + 650.0) - PDI_ANGLE);
       if (rem < 2e-5 || rem > TWO_PI - 0.02) break;
-      if (sep2 && this.veh.k === 1 && norm(P.s.seleno()[0]) - this.site.r <= this.D.SEP2.hSep) this.separateStage();       // iniş kademesinin son H_SEP km'si
+      if (sep2 && this.veh.k === 1 && norm(P.s.seleno()[0]) - this.site.r <= this.D.SEP2.hSep) this.separateStage(1);       // iniş kademesinin son H_SEP km'si
       this.tNext = P.s.t + rem / n;
       P.hMaxCoast = Math.max(0.1, Math.min(60.0, (rem / n) * 0.5));
       yield* this.stepOnce();
     }
-    if (sep2 && this.veh.k === 1) this.separateStage();                       // irtifa ölçütü sağlanmadan PDI geldiyse ateşlemeden hemen önce ayır
+    if (sep2) this.separateStage(1);                       // irtifa ölçütü sağlanmadan PDI geldiyse ateşlemeden hemen önce ayır
     yield* ((this.landing === 'opt' || this.landing === 'free') && conicReady() ? this.descentOptimal() : this.descent());
   }
 
@@ -947,25 +971,65 @@ export class Mission {
   navSel() { const [rs, vs] = this.P.s.seleno(); return this.nav ? this.nav.estimate(rs, vs) : [rs, vs]; }            // güdümün bildiği Ay merkezli durum
   localNav(t = this.P.s.t) { const [rs, vs] = this.navSel(); return this.localState(t, rs, vs); }                 // güdümün bildiği yerel durum (iniş yerine göre)
 
-  *descent() {
+  // yaklaşma ekseni (yerel çerçevenin x'i): aracın yatay hız yönü. Elle uçuştan devralırken araç neredeyse duruyorsa hız yön vermez: iniş yerine doğru olan yön alınır.
+  approachAxis() {
+    const { t } = this.P.s, [rs, vs] = this.P.s.seleno(), s = this.site.icrf(t), up = unit(s), flat = (a) => sub(a, scale(up, dot(a, up)));
+    const vh = flat(vs);
+    if (!this.takeover) return unit(vh);
+    const vr = flat(sub(vs, cross(E.omegaMoon(t), rs))), to = flat(sub(s, rs));
+    return norm(vr) > 0.02 ? unit(vh) : norm(to) > 0.01 ? unit(to) : this.drAxis || unit(vh);
+  }
+
+  // devam: iniş ortasında devralma (elle uçuştan sonra ya da optimal plan bulunamayınca): evre süreleri çizelgeden değil, aracın o anki durumundan seçilir
+  *descent(devam = false) {
     const P = this.P, stg = this.veh.active;
-    const [, vs0] = P.s.seleno(), s0 = this.site.icrf(P.s.t), up0 = unit(s0);
-    this.drAxis = unit(sub(vs0, scale(up0, dot(vs0, up0))));
-    const st = { phase: 'BRAKE', tph: P.s.t }, jn = new Join();
+    this.drAxis = this.approachAxis();
+    const st = { phase: 'BRAKE', tph: P.s.t, tf: TF_BRAKE, take: this.takeover }, jn = new Join();
     if (!this.nav) this.navStart();
     P.phase = 'PDI'; P.hMaxBurn = 0.2;
-    this.log(`PDI ateşleme (irtifa ${(norm(P.s.seleno()[0]) - this.site.r).toFixed(2)} km)`, 'PDI');
+    if (devam) st.take = -1; else this.log(`PDI ateşleme (irtifa ${(norm(P.s.seleno()[0]) - this.site.r).toFixed(2)} km)`, 'PDI');
     const gHi = [GATE_HI.x, 0, GATE_HI.z], vHi = [GATE_HI.vx, 0, GATE_HI.vz], gLo = [GATE_LO.x, 0, GATE_LO.z], vLo = [GATE_LO.vx, 0, GATE_LO.vz];
     const zem = (p, v, g, pf, vf, tgo) => [0, 1, 2].map((k) =>
       (6 * (pf[k] - (p[k] + v[k] * tgo + 0.5 * g[k] * tgo * tgo))) / (tgo * tgo) - (2 * (vf[k] - (v[k] + g[k] * tgo))) / tgo);
+    // devralma: sıradaki evre ve süresi aracın durumundan seçilir. Her aday (süren evrenin kalan süresi, yaklaşma, frenleme) ZEM/ZEV yolu boyunca denenir; zorluk =
+    // yolda istenen en büyük itki / %85 gaz (yaklaşmada ayrıca yatış / TILT_MAX_LOW), yol kapının altına inerse sonsuz. Zorluğu 1'i aşmayan ilk aday, yoksa en kolayı uçulur.
+    const pickLeg = (t) => {
+      this.drAxis = this.approachAxis();
+      const { p, v, g } = this.localNav(t), aMax = (0.85 * stg.T) / this.veh.mass(), n = 40;
+      const effort = (pf, vf, tilt, tf) => {
+        const h = tf / n, q = p.slice(), w = v.slice(); let e = 0;
+        for (let k = 0; k < n; k++) {
+          const a = zem(q, w, g, pf, vf, tf - k * h), at = sub(a, g);
+          if (k < n - 2) e = Math.max(e, norm(at) / aMax, tilt ? Math.atan2(Math.hypot(at[0], at[1]), at[2]) / tilt : 0);
+          for (let i = 0; i < 3; i++) { q[i] += w[i] * h + 0.5 * a[i] * h * h; w[i] += a[i] * h; }
+          if (q[2] < 0.6 * Math.min(pf[2], p[2])) return Infinity;
+        }
+        return e;
+      };
+      const best = { e: Infinity, tf: 180, phase: 'APPROACH' };
+      const consider = (phase, tf) => {
+        const e = phase === 'BRAKE' ? effort(gHi, vHi, 0, tf) : effort(gLo, vLo, TILT_MAX_LOW, tf);
+        if (e < best.e) Object.assign(best, { e, tf, phase });
+        return e <= 1;
+      };
+      const legs = p[2] > GATE_HI.z ? ['APPROACH', 'BRAKE'] : ['APPROACH'], left = st.tf - (t - st.tph);
+      const pick = () => {
+        if (legs.includes(st.phase) && left > 15 && (consider(st.phase, left) || best.e < 1.5)) return;             // süren evre: kısa süreli doygunluğu kapalı döngü karşılar
+        for (const phase of legs) for (let tf = 15; tf <= 600; tf += 5) if (consider(phase, tf)) return;
+      };
+      if (p[2] <= GATE_LO.z) { st.phase = 'TERMINAL'; P.phase = 'SON_INIS'; }
+      else { pick(); st.phase = best.phase; st.tf = best.tf; P.phase = best.phase === 'BRAKE' ? 'PDI' : 'YAKLASMA'; }
+      st.tph = t; st.sw = 0; st.take = this.takeover;
+    };
     const ctrl = (Pp) => {
+      if (st.take !== this.takeover) pickLeg(Pp.s.t);
       this.navTick(); this.callouts(); const { p, v, g, Rf } = this.localNav(Pp.s.t); const t = Pp.s.t; let a;
       if (st.phase === 'BRAKE') {
-        const tgo = Math.max(TF_BRAKE - (t - st.tph), 3.0); a = zem(p, v, g, gHi, vHi, tgo);
-        if (t - st.tph >= TF_BRAKE) { st.phase = 'APPROACH'; st.tph = t; Pp.phase = 'YAKLASMA'; st.sw = CMD.HANDOVER_FAST; }
+        const tgo = Math.max(st.tf - (t - st.tph), 3.0); a = zem(p, v, g, gHi, vHi, tgo);
+        if (t - st.tph >= st.tf) { st.tf = TF_APPROACH; st.phase = 'APPROACH'; st.tph = t; Pp.phase = 'YAKLASMA'; st.sw = CMD.HANDOVER_FAST; }
       } else if (st.phase === 'APPROACH') {
-        const tgo = Math.max(TF_APPROACH - (t - st.tph), 2.0); a = zem(p, v, g, gLo, vLo, tgo);
-        if (p[2] <= GATE_LO.z + 0.0005 || t - st.tph >= TF_APPROACH) { st.phase = 'TERMINAL'; st.tph = t; Pp.phase = 'SON_INIS'; st.sw = CMD.HANDOVER_FAST; }
+        const tgo = Math.max(st.tf - (t - st.tph), 2.0); a = zem(p, v, g, gLo, vLo, tgo);
+        if (p[2] <= GATE_LO.z + 0.0005 || t - st.tph >= st.tf) { st.phase = 'TERMINAL'; st.tph = t; Pp.phase = 'SON_INIS'; st.sw = CMD.HANDOVER_FAST; }
       } else {
         const atT = terminalAccel(p, v, g, (stg.thr_min * stg.T) / this.veh.mass()), T = this.veh.mass() * norm(atT);
         if (st.sw) { jn.start(t, st.sw); st.sw = 0; }                        // yaklaşma → son iniş yasası: komut CMD.HANDOVER_FAST s'de yumuşak adımla (dengeli güdümdeki gibi)
@@ -1001,20 +1065,19 @@ export class Mission {
         target: (tf) => { const tl = t0 + tf, sU = this.site.icrf(tl), up = unit(sU), rf = add(scale(sU, 1000), scale(up, O.GATE_H)), vsite = cross(E.omegaMoon(tl), rf);
           return { rf, vf: sub(vsite, scale(up, O.VD_GATE)), up, vsite }; } };
     };
-    const [, vs0] = P.s.seleno(), s0 = this.site.icrf(P.s.t), up0 = unit(s0);
     this.navStart();
     this.status = 'İniş yörüngesi hesaplanıyor…'; yield 'COMPUTE';
     const t0 = P.s.t, R = solvePDG(mk(t0), { Nfinal: O.N });
     this.status = '';
     if (!R.ok) { this.log(`Optimal iniş planı bulunamadı (${R.why}): ZEM/ZEV güdümü`, 'PLAN_FAIL'); yield* this.descent(); return; }
-    this.drAxis = unit(sub(vs0, scale(up0, dot(vs0, up0))));
+    this.drAxis = this.approachAxis();
     let plan = { t0, sol: R.sol };
     const info = this.descentInfo = { tf: R.tf, fuel: R.fuel, calls: R.calls, planMs: R.ms, replans: 0, fails: 0, replanMs: 0, violMax: R.sol.violMax ?? 0, gateT: null, plan };
     P.phase = 'PDI'; P.hMaxBurn = 0.2;
     this.log(`PDI ateşleme (irtifa ${(norm(P.s.seleno()[0]) - this.site.r).toFixed(2)} km)`, 'PDI');
     this.log(`Optimal iniş planı (SOCP): ${R.tf.toFixed(0)} s, ~${R.fuel.toFixed(0)} kg yakıt (Δv ${(stg.isp * G0m * Math.log(this.veh.mass() / R.sol.m[R.sol.N])).toFixed(0)} m/s), ${R.calls} çözüm / ${R.ms} ms`, 'PLAN', { fuel: R.fuel, tf: R.tf });
     const alt = () => norm(this.navSel()[0]) - this.site.r, altTrue = () => norm(P.s.seleno()[0]) - this.site.r;          // km: güdümün bildiği / gerçek irtifa
-    const st = { mode: 'PDG', fails: 0 };
+    const st = { mode: 'PDG', fails: 0, take: this.takeover, solves: 0 };
     const clampThr = (T) => Math.min(1.0, Math.max(stg.thr_min, T / stg.T));
     let lastU = null;                                                         // en son uygulanan itki ivmesi vektörü (m/s²): yeni plana kesintisiz geçiş için
     const jn = new Join();                                                    // plandan son iniş yasasına geçişte yumuşak adım
@@ -1057,17 +1120,33 @@ export class Mission {
       return jn.apply(Pp.s.t, clampThr(this.veh.mass() * norm(at)), mtv(Rf, unit(at)), stg.thr_min);
     };
     const surface = () => altTrue() <= 0.0, gate = () => alt() <= O.GATE_H / 1000 + 0.002;
+    const low = () => alt() <= (2 * O.GATE_H) / 1000;                          // son iniş yasasının işi: kapı ve hemen üstü
+    const taken = () => this.takeover !== st.take;                           // otopilot elle uçuştan devraldı: araç artık planın yolunda değil
     this.tNext = null;
     for (;;) {
       if (st.mode === 'PDG') {
-        const tEnd = plan.t0 + plan.sol.tf, tgo = tEnd - P.s.t;
-        if (tgo <= 0.5 || gate()) {
+        // Plan geçersiz: devralma ya da süresi kapıdan yüksekte dolmuş plan. O anki durumdan yeni plan çözülür; çözüm yoksa iniş ZEM/ZEV güdümüyle sürer
+        // (son iniş yasası kilometrelerce yukarıdan ve iniş yerinden uzaktan uçurmak için değildir).
+        const stale = taken() || plan.t0 + plan.sol.tf - P.s.t <= 0.5;
+        if (stale && !low()) {
+          st.take = this.takeover; this.drAxis = this.approachAxis();
+          this.status = 'İniş yörüngesi yeniden hesaplanıyor…'; yield 'COMPUTE';
+          const R2 = st.solves++ < 6 ? solvePDG(mk(P.s.t), { Nfinal: O.N }) : { ok: false, why: 'yeniden çözüm sınırı' };
+          this.status = '';
+          if (!R2.ok) { this.log(`Optimal iniş planı yeniden kurulamadı (${R2.why}): ZEM/ZEV güdümü`, 'PLAN_FAIL'); yield* this.descent(true); return; }
+          plan = info.plan = { t0: P.s.t, sol: R2.sol }; st.fails = 0; st.dPrev = null; lastU = null; info.replans++; info.replanMs += R2.ms;
+          this.log(`İniş planı o anki durumdan yeniden kuruldu: ${R2.tf.toFixed(0)} s, ~${R2.fuel.toFixed(0)} kg yakıt`, 'REPLAN', { fuel: R2.fuel, tf: R2.tf });
+          continue;
+        }
+        st.take = this.takeover;
+        const tEnd = plan.t0 + plan.sol.tf, tgo = tEnd - P.s.t;                 // stale burada yalnız alçakta doğrudur: planın sonu ya da kapının hemen üstünde devralma
+        if (stale || gate()) {
           st.mode = 'TERMINAL'; st.sw = smooth ? CMD.HANDOVER : 0; P.phase = 'SON_INIS'; info.gateT = P.s.t;
           const { v } = this.localNav();
           this.log(`Son iniş kapısı: irtifa ${(alt() * 1000).toFixed(0)} m, dikey hız ${(v[2] * 1000).toFixed(1)} m/s, yatay ${(Math.hypot(v[0], v[1]) * 1000).toFixed(1)} m/s`, 'GATE');
           continue;
         }
-        const hit = yield* this.until(Math.min(P.s.t + (tgo > 60 ? O.REPLAN : 4), tEnd), ctrl, (Pp) => surface() || gate());
+        const hit = yield* this.until(Math.min(P.s.t + (tgo > 60 ? O.REPLAN : 4), tEnd), ctrl, () => surface() || gate() || taken());
         if (hit && surface()) { this.touchdown(); return; }
         if (hit || P.s.t >= tEnd - 1e-9) continue;
         const left = tEnd - P.s.t;
@@ -1077,10 +1156,12 @@ export class Mission {
           if (q.ok) { plan = info.plan = { t0: P.s.t, sol: q.sol, join: smooth && CMD.JOIN ? lastU : null }; st.fails = 0; info.replans++; info.replanMs += q.ms; info.violMax = Math.max(info.violMax, q.sol.violMax ?? 0); }
           else {
             info.fails++; st.fails++;
-            if (st.fails >= 4) { st.mode = 'TERMINAL'; st.sw = smooth ? CMD.HANDOVER : 0; P.phase = 'SON_INIS'; this.log('Optimal iniş planı sürdürülemedi: son iniş yasasına geçildi', 'PLAN_FAIL'); }
+            if (st.fails >= 4 && low()) { st.mode = 'TERMINAL'; st.sw = smooth ? CMD.HANDOVER : 0; P.phase = 'SON_INIS'; this.log('Optimal iniş planı sürdürülemedi: son iniş yasasına geçildi', 'PLAN_FAIL'); }
+            else if (st.fails >= 4) { this.log('Optimal iniş planı sürdürülemedi: ZEM/ZEV güdümüne geçildi', 'PLAN_FAIL'); yield* this.descent(true); return; }
           }
         }
-      } else { yield* this.finalContact(ctrl); return; }
+      } else if (yield* this.finalContact(ctrl, () => taken() && !low())) return;
+      else st.mode = 'PDG';                                                  // son inişte elle yükseltilip geri verildi: yeni plan
     }
   }
 
@@ -1090,38 +1171,68 @@ export class Mission {
     const [rs] = this.P.s.seleno(), up = unit(rs), ax = this.P.att ? this.P.att.axis() : up;
     return (norm(rs) - this.site.r) * 1000 - TOUCH.R_PAD * Math.sqrt(Math.max(0, 1 - dot(ax, up) ** 2));
   }
-  // temas ışığı: ayakların altından sarkan 1,70 m'lik sondalardan biri yüzeye değdi
+  // temas ışığı: ayakların altından sarkan 1,70 m'lik sondalardan biri yüzeye değdi. Işık anlık bir durumdur: araç yeniden yükselince (elle tırmanış, otopilotun
+  // devralması) söner; motoru havada kesecek eski bir temas kaydı kalmaz.
   contactLight() {
     if (this.contact) return;
-    const { v } = this.localState();
     this.contact = { t: this.P.s.t, tStop: null };
-    this.log(`Temas ışığı: sonda yüzeye değdi (ayaklar ~${TOUCH.PROBE.toFixed(2)} m yukarıda), dikey hız ${(v[2] * 1000).toFixed(2)} m/s`, 'CONTACT');
+    this.log(`Temas ışığı: sonda yüzeye değdi (ayaklar ~${TOUCH.PROBE.toFixed(2)} m yukarıda), dikey hız ${(this.touchFrame().v[2] * 1000).toFixed(2)} m/s`, 'CONTACT');
+  }
+  probesUp() {                                          // sondalar yerden kalktıysa temas kaydını siler (0,3 m pay: sınırda gidip gelmesin)
+    if (this.padAlt() <= TOUCH.PROBE + 0.3) return false;
+    this.contact = null; return true;
   }
   // Son metreler (sonda kipi, TN D-6850): güdüm sonda temasına dek sürer → temas ışığı → TOUCH.REACT s sonra motor kesme (itki TOUCH.DECAY s'de söner) →
   // araç ayaklarına düşer (yönelim kesmedeki eksende tutulur). Temas fiziği touchdown()'da: yönelim fizikten gelir (dikeye ışınlanmaz).
-  *finalContact(ctrl) {
-    const P = this.P, pads = () => this.padAlt() <= 0;
-    if (!this.contact) {
-      yield* this.until(P.s.t + 1500, ctrl, () => this.padAlt() <= TOUCH.PROBE);
-      if (!pads()) this.contactLight();
-    }
-    const h0 = [P.hMaxBurn, P.hMaxCoast]; P.hMaxBurn = Math.min(P.hMaxBurn, 0.02); P.hMaxCoast = Math.min(P.hMaxCoast, 0.02);          // temas anı ~2 cm içinde
-    if (!pads()) yield* this.until(this.contact.t + TOUCH.REACT, ctrl, pads);
-    if (!pads()) {
+  // Bu sırada kullanıcı aracı yeniden yükseltip otopilotu açarsa baştan başlanır; lift() doğruysa (son iniş yasasının uçuramayacağı kadar yüksek) inişi bırakır.
+  // Döner: görev bitti mi.
+  *finalContact(ctrl, lift = null) {
+    const P = this.P, pads = () => this.padAlt() <= 0, h0 = [P.hMaxBurn, P.hMaxCoast];
+    for (;;) {
+      [P.hMaxBurn, P.hMaxCoast] = h0;
+      this.probesUp();
+      while (!this.contact && !(yield* this.until(P.s.t + 1500, ctrl, () => this.padAlt() <= TOUCH.PROBE || (lift && lift())))) if (this.stranded()) return true;
+      if (lift && lift()) return false;
+      if (pads()) break;
+      this.contactLight();
+      P.hMaxBurn = Math.min(P.hMaxBurn, 0.02); P.hMaxCoast = Math.min(P.hMaxCoast, 0.02);          // temas anı ~2 cm içinde
+      yield* this.until(this.contact.t + TOUCH.REACT, ctrl, pads);
+      if (pads()) break;
+      if (this.probesUp()) continue;
       const tc = P.s.t, thr0 = P.lastThr, hold = P.att ? P.att.axis() : unit(this.site.icrf(tc));
-      this.contact.tStop = tc;
+      this.contactLight(); this.contact.tStop = tc;
       this.log(`Motor durduruldu: temas ışığından ${(tc - this.contact.t).toFixed(1)} s sonra (itki ${TOUCH.DECAY.toFixed(1)} s'de söner), araç ${this.padAlt().toFixed(2)} m'den ayaklarına düşüyor`, 'ENGINE_STOP');
       const decay = (Pp) => { const f = (Pp.s.t - tc) / TOUCH.DECAY; return [f < 1 ? thr0 * (1 - f) : 0, hold]; };
-      yield* this.until(P.s.t + 120, decay, pads);
+      yield* this.until(P.s.t + 120, decay, () => pads() || this.padAlt() > TOUCH.PROBE + 0.3);
+      if (pads()) break;
     }
     [P.hMaxBurn, P.hMaxCoast] = h0;
-    this.touchdown();
+    this.touchdown(); return true;
+  }
+  // yakıt bitti ve yörünge yüzeye inmiyor (ya da araç Ay'dan uzaklaşıyor): iniş hiç olmayacak, görev burada biter. Döner: bitti mi
+  stranded() {
+    if (this.veh.active.prop > 0) return false;
+    const [rs, vs] = this.P.s.seleno(), el = E.elements(rs, vs, E.MU_M);
+    if (el.rp < this.site.r && (el.e < 1 || dot(rs, vs) < 0)) return false;                 // eninde sonunda yüzeye iner
+    this.log(`Yakıt bitti: araç Ay yörüngesinde kaldı (periselen ${(el.rp - this.site.r).toFixed(1)} km)`, 'STRANDED');
+    this.result = { ok: false, stranded: true, prop: 0, why: this.fuelWhy() }; this.done = true;
+    return true;
+  }
+  fuelWhy() { return this.fuelOut.map((f) => `${f.stage} yakıtı ${f.burn} yakışında bitti`); }
+
+  // temasın yerel çerçevesi: z aracın altındaki yerel dikey (iniş yerininki değil: 200 km ötede dikey 6,6° döner), x yaklaşma ekseninin yatay izdüşümü;
+  // hız yüzeye göredir. Konum hatası localState'te iniş yerine göre kalır.
+  touchFrame() {
+    const [rs, vs] = this.P.s.seleno(), t = this.P.s.t, up = unit(rs), ax = this.drAxis || vs;
+    let xh = sub(ax, scale(up, dot(ax, up))); if (norm(xh) < 1e-6 * norm(ax)) xh = cross([0, 1, 0], up);
+    const x = unit(xh), Rf = [x, cross(up, x), up];
+    return { Rf, v: mv(Rf, sub(vs, cross(E.omegaMoon(t), rs))) };
   }
 
   // Temas: yüzeye göre hız, yönelim ve açısal hız fizikten; başarı = hız zarfı (10-7-4) + devrilmeme (enerji) + eğim ≤ 12°. Temas yönelimi ya da açısal hız
   // 3σ zarfını (6°, 6°/s, sapma 1,5°/s) aşarsa iniş 'sınırda' sayılır (uyarı). Sonra yüzey evresi: araç dönen Ay'a bağlanır, saat işlemeye devam eder (surfaceAdvance).
   touchdown(manual = false) {
-    const P = this.P, t = P.s.t, { p, v, Rf } = this.localState(), D2R = Math.PI / 180;
+    const P = this.P, t = P.s.t, { p } = this.localState(), { v, Rf } = this.touchFrame(), D2R = Math.PI / 180;
     P.phase = 'INDI';
     const vh = Math.hypot(v[0], v[1]) * 1000, vz = v[2] * 1000;
     const q = P.att ? P.att.q.slice() : null, wB = P.att && P.att.dynamic && P.att.w ? P.att.w : [0, 0, 0];
@@ -1136,6 +1247,7 @@ export class Mission {
     if (!env.ok) why.push(`hız zarfı aşıldı (dikey sınır ${env.vzMax.toFixed(2)} m/s, yatay ${TOUCH.VH.toFixed(2)} m/s)`);
     if (!tip.stable) why.push(`araç devrildi (yön ${tip.dirDeg}°)`);
     if (!slopeOk) why.push(`eğim ${slopeDeg.toFixed(1)}° > ${TOUCH.SLOPE.toFixed(0)}°`);
+    if (!ok) why.push(...this.fuelWhy());
     if (ok && !attOk) why.push(`temas yönelimi ${tilt.toFixed(1)}° > ${TOUCH.TILT.toFixed(0)}°`);
     if (ok && !rateOk) why.push(`temas açısal hızı ${rate.toFixed(1)}°/s (sapma ${yawRate.toFixed(1)}°/s)`);
     this.result = { t, utc: E.utcString(t), posErr_m: [p[0] * 1000, p[1] * 1000], v_mps: [v[0] * 1000, v[1] * 1000, vz], prop: this.veh.active.prop, ok, manual,
@@ -1192,10 +1304,7 @@ export class Mission {
   attachHistory() {
     this.hist = [];
     const push = () => {
-      const P = this.P, [g, gv] = P.s.geo();
-      this.hist.push({ t: P.s.t, r: g, v: gv, m: this.veh.mass(), prop: this.veh.active.prop, k: this.veh.k,
-                       thr: P.lastThr, u: P.lastU, q: P.att ? P.att.q.slice() : null, w: P.att && P.att.dynamic ? P.att.w.slice() : null, att: P.att && P.att.dynamic ? P.att.diag() : null,
-                       rcsUsed: this.veh.active.rcsUsed || 0, phase: P.phase, dv: P.dvUsed });
+      this.hist.push(this.snapshot());
       if (this.hist.length > 4000) this.hist.splice(0, 2000);
     };
     push();
@@ -1203,13 +1312,24 @@ export class Mission {
     this.pushHist = push;
   }
 
+  // fiziğin şimdiki durumu (yer merkezli); geçmişin ve ara değerin birimi
+  snapshot() {
+    const P = this.P, [g, gv] = P.s.geo();
+    return { t: P.s.t, r: g, v: gv, m: this.veh.mass(), prop: this.veh.active.prop, k: this.veh.k,
+             thr: P.lastThr, u: P.lastU, q: P.att ? P.att.q.slice() : null, w: P.att && P.att.dynamic ? P.att.w.slice() : null, att: P.att && P.att.dynamic ? P.att.diag() : null,
+             rcsUsed: this.veh.active.rcsUsed || 0, phase: P.phase, dv: P.dvUsed };
+  }
   // ekran zamanındaki durum (ara değer)
   stateAt(td) {
     const H = this.hist; if (!H || !H.length) return null;
     let j = H.length - 1;
     while (j > 0 && H[j - 1].t > td) j--;
     if (j === 0 || td >= H[H.length - 1].t) { const x = H[Math.max(0, Math.min(j, H.length - 1))]; return { ...x, t: Math.min(td, x.t) }; }
-    const a = H[j - 1], b = H[j], h = b.t - a.t, s = Math.max(0, Math.min(1, (td - a.t) / h));
+    return this.between(H[j - 1], H[j], td);
+  }
+  // iki fizik durumu arasında (bir adım) Hermite ara değer
+  between(a, b, td) {
+    const h = b.t - a.t, s = Math.max(0, Math.min(1, (td - a.t) / h));
     const h00 = 2 * s ** 3 - 3 * s ** 2 + 1, h10 = s ** 3 - 2 * s ** 2 + s, h01 = -2 * s ** 3 + 3 * s ** 2, h11 = s ** 3 - s ** 2;
     const d00 = 6 * s * s - 6 * s, d10 = 3 * s * s - 4 * s + 1, d01 = -6 * s * s + 6 * s, d11 = 3 * s * s - 2 * s;
     const r = [0, 1, 2].map((k) => h00 * a.r[k] + h10 * h * a.v[k] + h01 * b.r[k] + h11 * h * b.v[k]);
@@ -1224,6 +1344,11 @@ export class Mission {
   // otopilottan elle uçuşa geçerken fiziği ekran zamanına geri al
   rewindTo(td) {
     const x = this.stateAt(td); if (!x || x.t >= this.P.s.t - 1e-9) return;
+    this.restore(x);
+    this.hist = this.hist.filter((e) => e.t <= td); this.pushHist();
+  }
+  // fiziği daha önceki bir duruma (snapshot/between) geri koy
+  restore(x) {
     const st = new E.State(x.t, x.r, x.v, this.nbody ? 'N' : 'E');
     if (!this.nbody && norm(sub(x.r, E.moonPos(x.t))) < E.SOI_M) { st.r = sub(x.r, E.moonPos(x.t)); st.v = sub(x.v, E.moonVel(x.t)); st.central = 'M'; }
     this.P.s = st; this.P.h = 1.0;
@@ -1231,7 +1356,6 @@ export class Mission {
     this.P.dvUsed = x.dv;
     if (this.P.att && x.q) this.P.att.set(x.q, x.w);
     if (x.rcsUsed != null && this.veh.k === x.k) { const st = this.veh.active; st.rcsUsed = x.rcsUsed; st.dry = (st.dry0 != null ? st.dry0 : st.dry) - x.rcsUsed; }
-    this.hist = this.hist.filter((e) => e.t <= td); this.pushHist();
   }
 
   // tTarget'e kadar ilerle; bütçe (ms) aşılırsa bırak. Döner: 'COMPUTE' | 'DONE' | null
@@ -1241,18 +1365,19 @@ export class Mission {
     if (!this.auto) {                          // elle uçuş: adımlar ekran saatine kırpılır (anında tepki)
       P.tLimit = tTarget;
       while (P.s.t < tTarget - 1e-9 && now() - t0 < budgetMs) {
+        const before = this.snapshot();
         P.step(Math.min(1e9, tTarget - P.s.t), manualCtrl);
-        if (this.checkSurface(true)) return 'DONE';
+        if (this.checkSurface(true, before)) return 'DONE';
       }
       return null;
     }
     P.tLimit = Infinity;
     while (P.s.t < tTarget - 1e-9 && now() - t0 < budgetMs) {
-      const r = this.gen.next();
+      const before = this.snapshot(), r = this.gen.next();
       if (r.done) { this.done = true; return 'DONE'; }
       if (r.value === 'COMPUTE') return 'COMPUTE';
       if (r.value === 0) break;
-      if (P.phase !== 'PDI' && P.phase !== 'YAKLASMA' && P.phase !== 'SON_INIS' && this.checkSurface(false)) return 'DONE';
+      if (P.phase !== 'PDI' && P.phase !== 'YAKLASMA' && P.phase !== 'SON_INIS' && this.checkSurface(false, before)) return 'DONE';
     }
     return this.done ? 'DONE' : null;
   }
@@ -1261,7 +1386,7 @@ export class Mission {
   setAuto(on, td) {
     if (on === this.auto || this.done) return;
     if (!on) { this.rewindTo(td); this.auto = false; this.P.attFast = true; this.log('Otopilot kapatıldı — elle kontrol', 'AUTO_OFF'); }
-    else { this.auto = true; this.P.attFast = false; this.log('Otopilot yeniden devrede (rota düzeltmeleri o anki durumdan hedefler)', 'AUTO_ON'); }
+    else { this.auto = true; this.takeover++; this.P.attFast = false; this.log('Otopilot yeniden devrede (rota düzeltmeleri o anki durumdan hedefler)', 'AUTO_ON'); }
   }
   perturb(td, dvMps, dir = null) {
     if (this.done) return;
@@ -1274,6 +1399,48 @@ export class Mission {
   }
   manualSeparate(td) { if (this.veh.k < this.veh.stages.length - 1 && !this.done) { this.rewindTo(td); this.separateStage(); this.pushHist(); } }
 
+  // adım içinde yüzeye varış anı (ikiye bölme) ve o andaki durum
+  backToSurface(a) {
+    const b = this.snapshot(); if (!a || !(b.t - a.t > 1e-6)) return;
+    const altOf = (x) => { const rs = sub(x.r, E.moonPos(x.t)), up = unit(rs), ax = x.q ? qRot(x.q, Z_AXIS) : up; return (norm(rs) - this.site.r) * 1000 - TOUCH.R_PAD * Math.sqrt(Math.max(0, 1 - dot(ax, up) ** 2)); };
+    if (altOf(a) <= 0) return;
+    let lo = a.t, hi = b.t; for (let i = 0; i < 60 && hi - lo > 1e-6; i++) { const m = 0.5 * (lo + hi); if (altOf(this.between(a, b, m)) > 0) lo = m; else hi = m; }
+    const x = this.between(a, b, hi); this.restore(x);
+    if (this.hist) { this.hist = this.hist.filter((e) => e.t < x.t - 1e-9); this.pushHist(); }
+  }
+  // Ayrılan kademelerin t anındaki durumu (ekran için): { id, kind, name, r, q }. Yüzeye varan kademe orada durur: Ay'a çarpan, çarpma noktasında Ay'la birlikte döner;
+  // Dünya atmosferine giren listeden düşer. Varış günlüğe yazılır.
+  debrisAt(t) {
+    const out = [];
+    for (const d of this.debris) {
+      if (d.t > t + 1e-6) continue;
+      if (!d.end) this.advanceDebris(d, t);
+      if (d.end && !d.end.rMe) continue;
+      const r = d.end ? add(mtv(E.moonIcrfToMe(t), d.end.rMe), E.moonPos(t)) : d.P.s.geo()[0];
+      out.push({ id: d.id, kind: d.kind, name: d.name, r, q: d.end ? d.end.q : this.debrisQ(d, t) });
+    }
+    return out;
+  }
+  advanceDebris(d, t) {
+    const S = d.P, H_ATM = 80, look = () => {                                  // en yakın cismin yüzeyine uzaklık ve oraya en erken varış süresi
+      const [r, v] = S.s.geo(), rs = sub(r, E.moonPos(S.s.t)), moon = norm(rs) < E.SOI_M, x = moon ? rs : r, w = moon ? sub(v, E.moonVel(S.s.t)) : v;
+      const R = moon ? E.R_M : E.R_E + H_ATM, mu = moon ? E.MU_M : E.MU_E, n = norm(x);
+      return { moon, alt: n - R, tMin: (n - R) / Math.sqrt(dot(w, w) + 2 * mu * Math.max(0, 1 / R - 1 / n)), x };
+    };
+    while (t - S.s.t > 1e-9) {
+      const a = look();
+      if (a.alt <= 0) {
+        d.end = { t: S.s.t, rMe: a.moon ? mv(E.moonIcrfToMe(S.s.t), scale(unit(a.x), E.R_M)) : null, q: this.debrisQ(d, S.s.t) };
+        const ev = { t: S.s.t, utc: E.utcString(S.s.t), phase: this.P.phase, key: 'DEBRIS_END', msg: a.moon ? `${d.name} Ay yüzeyine çarptı` : `${d.name} Dünya atmosferine girdi`, m: this.veh.mass(), dv: this.P.dvUsed };
+        const i = this.events.findIndex((e) => e.t > ev.t); if (i < 0) this.events.push(ev); else this.events.splice(i, 0, ev);        // günlük zamana göre sıralıdır (ekran sırayla okur)
+        return;
+      }
+      S.runUntil(Math.min(t, S.s.t + Math.max(0.5, a.tMin)));
+    }
+  }
+
+  // 'sabit' yönün başlangıcı: aracın o an baktığı yön (yönelim izlenmiyorsa son komut)
+  holdDir() { const P = this.P; return P.att ? P.att.axis() : P.lastCmd || (norm(P.lastU) > 0 ? unit(P.lastU) : this.manualDir('PRO')); }
   // elle yönelim modları (merkez cisme göre)
   manualDir(mode, hold) {
     const P = this.P, moon = P.s.inMoonFrame(), [r, v] = moon ? P.s.seleno() : P.s.geo();      // merkez cisme göre (Ay'ın çevresinde Ay'a göre)
@@ -1291,12 +1458,13 @@ export class Mission {
     }
   }
 
-  // Ay yüzeyine (ya da Dünya atmosferine) çarpma / elle temas denetimi
-  checkSurface(manual) {
+  // Ay yüzeyine (ya da Dünya atmosferine) çarpma / elle temas denetimi; before: adımdan önceki durum (snapshot).
+  // Süzülürken bir adım 60 s sürebilir (~100 km): adımın sonunda araç yüzeyin kilometrelerce altındadır. Temas, ayakların yüzeye vardığı ana geri alınarak değerlendirilir.
+  checkSurface(manual, before = null) {
     const P = this.P;
     if (P.s.inMoonFrame()) {
-      if (this.padAlt() <= 0) { this.touchdown(manual); return true; }
-      if (manual && !this.contact && this.padAlt() <= TOUCH.PROBE) this.contactLight();
+      if (this.padAlt() <= 0) { this.backToSurface(before); this.touchdown(manual); return true; }
+      if (manual && !this.probesUp() && this.padAlt() <= TOUCH.PROBE) this.contactLight();
     } else if (norm(P.s.geo()[0]) < E.R_E + 80) {
       this.log('Dünya atmosferine girdi — görev sona erdi', 'REENTRY'); this.done = true; this.result = { ok: false, reentry: true }; return true;
     }

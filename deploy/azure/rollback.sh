@@ -48,9 +48,10 @@ reason=$(validate_release_tree "$LS19_RELEASES/$TO" "$TO" 2>&1) || die "release 
 PREV_BEFORE=$(previous_sha 2>/dev/null || true)
 [[ -n $PREV_BEFORE && -d $LS19_RELEASES/$PREV_BEFORE ]] || PREV_BEFORE=''
 log "rolling back: $LIVE -> $TO"
+rm -f "$LS19_PENDING"        # an interrupted deploy is settled by this manual choice
 switch_link "$LS19_CURRENT" "$LS19_RELEASES/$TO"
 [[ -n $LIVE ]] && switch_link "$LS19_PREVIOUS" "$LS19_RELEASES/$LIVE"
-svc restart 9>&- || warn "restart command failed"
+svc restart 9>&- || true
 if wait_healthy "$TO" "$LS19_HEALTH_TIMEOUT"; then
   history_add "rollback $LIVE -> $TO"
   if (( HOLD )); then

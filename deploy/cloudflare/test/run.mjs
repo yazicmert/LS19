@@ -158,7 +158,7 @@ try {
   const yd = [];
   for (const p of ['/api/asteroids?set=neo', '/api/asteroids?set=mb', '/api/sentry']) { const y = await get(p); const j = JSON.parse((y.buf[0] === 0x1f ? gunzipSync(y.buf) : y.buf).toString()); yd.push([p, y.r.status, y.r.headers.get('x-ls19-onbellek'), j.n]); }
   check('hazır veri yedeği: soğuk önbellek + GitHub 429 → derlemedeki kopyadan 200 (dist/hazir)', yd.every(([, s, k, n]) => s === 200 && k === 'derleme' && n > 100), JSON.stringify(yd));
-  await kontrol('cfveri=ok');
+  await kontrol('cfveri=ok'); await new Promise((z) => setTimeout(z, 2300));      // hata kaydının süresi (testte 2 sn) dolsun
 
   // ---- API uyumluluğu (biçim, durum kodu, doğrulama)
   await kontrol('sifirla=1');
@@ -182,7 +182,7 @@ try {
   const bad = [];
   for (const [p, st] of [['/api/gp?group=evil', 400], ['/api/gp?catnr=abc', 400], ['/api/gp?catnr=0', 400], ['/api/gp?catnr=1234567', 400], ['/api/supgp?file=../x', 400], ['/api/asteroids?set=x', 400],
     ['/api/sbdb?des=' + encodeURIComponent('a;b<script>'), 400], ['/api/horizons?cmd=499&start=2026-01-01&stop=2026-01-02', 400], ['/api/horizons?cmd=-85&start=2026-1-1&stop=2026-01-02', 400],
-    ['/api/horizons?cmd=-85&start=2026-01-01&stop=2026-01-02&step=1y', 400], ['/api/bilinmeyen', 404], ['/api/gp?catnr=99', 404]]) {
+    ['/api/horizons?cmd=-85&start=2026-01-01&stop=2026-01-02&step=1y', 400], ['/api/horizons?cmd=-85&start=2026-02-30&stop=2026-03-02', 400], ['/api/horizons?cmd=-85&start=2026-01-01&stop=2026-12-31&step=1m', 400], ['/api/bilinmeyen', 404], ['/api/gp?catnr=99', 404]]) {
     const { r, json } = await get(p); let j = null; try { j = json(); } catch (e) { j = null; }
     bad.push([p, r.status, r.status === st && j && typeof j.hata === 'string' && r.headers.get('cache-control') === 'no-store']);
   }
@@ -207,6 +207,9 @@ try {
   check('/api/sbdb: JPL yanıtı olduğu gibi (object, orbit)', sb.r.status === 200 && sb.json().object && sb.json().orbit);
   const hz = await get('/api/horizons?cmd=-85&start=2026-10-10&stop=2026-10-11&step=10m');
   check('/api/horizons: { cmd, ad, satirlar } (JD + 6 bileşen)', hz.r.status === 200 && hz.json().cmd === '-85' && hz.json().satirlar.length === 6 && hz.json().satirlar[0].length === 7);
+  await kontrol('horizons=hata'); const hzA = await get('/api/horizons?cmd=-85&start=2026-10-12&stop=2026-10-13&step=10m');
+  await kontrol('horizons=ok'); await new Promise((z) => setTimeout(z, 2300)); const hzB = await get('/api/horizons?cmd=-85&start=2026-10-12&stop=2026-10-13&step=10m');
+  check('/api/horizons: geçici JPL arızası 5xx döner ve önbelleğe girmez (sonraki istek veriyi alır)', hzA.r.status >= 500 && hzB.r.status === 200 && hzB.json().satirlar.length === 6, `${hzA.r.status} → ${hzB.r.status}`);
   const kayitlar = (await kontrol('')).kayit;
   check('Launch Library 2: Workers LL2\'yi hiç sormaz (hazır katalog; anahtarsız IP sınırı korunur)', !kayitlar.some((k) => k.host === 'll.thespacedevs.com'));
 
@@ -230,7 +233,20 @@ try {
   check('kaynak hatası: CelesTrak düşük ve kopya yok → 503 { hata }, no-store (hata önbelleklenmez)', c404.r.status === 503 && c404.json().hata && c404.r.headers.get('cache-control') === 'no-store');
   await kontrol('celestrak=ok');
   const c200 = await get('/api/gp?group=stations');
-  check('kaynak hatası: düzelince hemen veri (hata kaydı tutulmamış)', c200.r.status === 200 && Array.isArray(c200.json()));
+  check('kaynak hatası: hemen ardından gelen istek kaynağa gitmez, aynı hata (hata kaydı; testte 2 sn, üretimde 1–30 dk)', c200.r.status === 503 && c200.r.headers.get('cache-control') === 'no-store');
+  const cAyri = await get('/api/gp?group=weather'), kc = (await kontrol('')).kayit.filter((k) => k.host === 'celestrak.org').length;
+  check('CelesTrak 403: başka gruplar da kaynağa gitmez (toplam 1 istek)', cAyri.r.status === 503 && kc === 1, kc + ' istek');
+  await new Promise((z) => setTimeout(z, 2300));
+  const cSon = await get('/api/gp?group=stations');
+  check('kaynak hatası: bekleme dolunca veri', cSon.r.status === 200 && Array.isArray(cSon.json()));
+  // istek birleştirme, akışlı liste: öncü deftere yükleyiciden ÖNCE yazılır
+  await kontrol('sifirla=1&gecikme=300');
+  const apar = await Promise.all(Array.from({ length: 8 }, () => get('/api/gp?group=geo-protected'.replace('geo-protected', 'gps-ops'))));
+  const ka = (await kontrol('gecikme=0')).kayit.filter((k) => k.host === 'celestrak.org').length;
+  check('istek birleştirme (akışlı liste): 8 eşzamanlı istek → CelesTrak\'a 1 istek, hepsi tam gövde', apar.every((p) => p.r.status === 200 && p.buf.length === apar[0].buf.length) && ka === 1, ka + ' istek');
+  await kontrol('sbdb=html');
+  const sh = await get('/api/sbdb?des=887'); await kontrol('sbdb=ok');
+  check('/api/sbdb: 200 koduyla gelen HTML bakım sayfası 503 olur, saklanmaz', sh.r.status === 503);
   await kontrol('jpl=fail');
   const jf = await get('/api/sbdb?des=3200');
   check('kaynak hatası: JPL 503 → { hata } 503', jf.r.status === 503 && /SBDB/.test(jf.json().hata));
@@ -317,7 +333,7 @@ try {
     const gercekFetch = globalThis.fetch, gercekCaches = globalThis.caches;
     globalThis.fetch = async (u) => {
       const x = new URL(typeof u === 'string' ? u : u.url), h = x.host, yol = x.pathname;
-      if (h === 'raw.githubusercontent.com') return new Response(yol.endsWith('meta.json') ? JSON.stringify({ t: Date.now() }) : yol.endsWith('gp_active.json') ? gpB : fxd('sup_iss.json'));
+      if (h === 'raw.githubusercontent.com') return new Response(yol.endsWith('meta.json') ? JSON.stringify({ t: Date.now() - 3 * 3600e3, indirme: { 'sup_iss.json': Date.now() - 3600e3 } }) : yol.endsWith('gp_active.json') ? gpB : fxd('sup_iss.json'));
       if (h === 'github.com') { const f = path.join(cfvKlasor, path.basename(yol)); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('yok', { status: 404 }); }
       if (h === 'ssd-api.jpl.nasa.gov') return new Response(fxd(yol === '/sentry.api' ? 'sentry.json' : 'sbdb_99942.json'));
       if (h === 'celestrak.org') return new Response(gpB);
@@ -347,6 +363,8 @@ try {
       ms.sort((a, b) => a - b); v8['taban: Node 7 MB Response taklidi'] = { n: 100, medyan_ms: +ms[50].toFixed(3), p95_ms: +ms[95].toFixed(3), en_cok_ms: +ms[99].toFixed(3) };
       console.log(`  V8 ${'taban: Node 7 MB Response taklidi'.padEnd(42)} medyan ${ms[50].toFixed(3)} ms · p95 ${ms[95].toFixed(3)} ms (işlev payı değil)`); }
     try {
+      { const yas = async (p) => { const r = await cagir(p); await r.body?.cancel(); return +r.headers.get('x-ls19-yas') / 3600; }, [liste, iss] = [await yas('/api/gp?group=active'), await yas('/api/supgp?file=iss')];
+        check('kopyanın yaşı dosyanın kendi indirme anından (meta.json indirme), yoksa ortak t\'den', Math.abs(liste - 3) < 0.01 && Math.abs(iss - 1) < 0.01, `${liste.toFixed(2)} sa, ${iss.toFixed(2)} sa`); }
       await olcV8('/api/surum', '/api/surum', 500);
       await olcV8('/api/gp etkin (Cache API isabeti, 7 MB akış)', '/api/gp?group=active', 200);
       await olcV8('/api/gp etkin (kaçırma: kopyadan 7 MB akış)', '/api/gp?group=active', 50, { kacir: true });

@@ -272,24 +272,34 @@ export class ProducerDesk {
   }
 
   // ---------------------------------------------------------------- değişiklik, geçmiş, kayıt
-  // değişiklik: süzülür, geçmişe yazılır (key: aynı alanın art arda düzenlemeleri tek adım), saklanır, görünüm tazelenir (yazı alanları yeniden kurulmaz: imleç yerinde kalır)
+  // değişiklik: süzülür, geçmişe yazılır, saklanır, görünüm tazelenir (yazı alanları yeniden kurulmaz: imleç yerinde kalır).
+  // key: sürmekte olan düzenleme (yazma, sürükleme) tek geri alma adımıdır; adım, alandan çıkınca ya da sürgü bırakılınca biter (hist.seal). Düğme ve seçimlerde key yok
+  // sayılır: her seçim ayrı adım
   update(mut, key = null) {
     const prev = JSON.stringify(this.cut), c = structuredClone(this.cut); mut(c); const next = normalize(c);
     if (JSON.stringify(next) === prev) { this.fill(); return; }
-    this.hist.record(prev, key, Date.now(), Infinity); this.commit(next);            // aynı alan: alandan çıkana / sürgü bırakılana dek tek adım
+    this.hist.record(prev, this.duzenleniyor ? key : null, Date.now(), Infinity); this.sakla(next);
   }
+  // alan düzenlemesi: içindeki değişiklikler tek adımda birleşir
+  duzenle(fn) { this.duzenleniyor = true; try { fn(); } finally { this.duzenleniyor = false; } }
   // tüm kurguyu değiştir (hazır kurgu, sıfırlama): tek geri alınabilir adım
-  replace(cut, msg) { const prev = JSON.stringify(this.cut); this.hist.record(prev, null); this.commit(normalize(cut)); this.say(msg, true); }
-  commit(cut) {
-    this.cut = cut; saveCut(this.cut); if (this.h.onChange) this.h.onChange(this.cut);
-    if (this.shared) { this.shared = false; this.say('Kurgu bu tarayıcıya kaydedildi.'); }
-    this.fill(); this.flashSaved();
+  replace(cut, msg) { this.hist.record(JSON.stringify(this.cut), null); this.sakla(normalize(cut)); this.say(msg, true); }
+  // kurgunun tek kayıt yolu (düzenleme, geri alma): tarayıcıya yazılır, öteki pencereye bildirilir, görünüm tazelenir. Yazılamazsa (depolama dolu ya da kapalı)
+  // "Kaydedildi" denmez; kalıcı bant söyler, ilk başarılı kayıtta kalkar
+  sakla(cut) {
+    this.cut = cut; const ok = saveCut(cut); if (this.h.onChange) this.h.onChange(cut);
+    if (this.shared) { this.shared = false; if (ok) this.say('Kurgu bu tarayıcıya kaydedildi.'); }
+    this.fill();
+    if (ok) this.flashSaved();
+    if (!ok && !this.saklanamadi) this.setBanner('Kurgu bu tarayıcıda saklanamıyor (depolama dolu ya da kapalı). Sayfayı kapatmadan bağlantısını kopyala.', [['Bağlantıyı kopyala', () => this.share()]], 'warn');
+    if (ok && this.saklanamadi) this.setBanner('');
+    this.saklanamadi = !ok;
   }
   flashSaved() { const s = this.saved; s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); clearTimeout(this.savedT); this.savedT = setTimeout(() => s.classList.remove('in'), 1600); }
   // key: Ctrl+Z / Ctrl+Y — sık tekrarlanan klavye işlemi: bildirim kaymadan, anında görünür
   undo(key = false) { const s = this.hist.undo(JSON.stringify(this.cut)); if (s == null) return; this.restore(s); this.say('Geri alındı.', false, key); }
   redo(key = false) { const s = this.hist.redo(JSON.stringify(this.cut)); if (s == null) return; this.restore(s); this.say('Yinelendi.', false, key); }
-  restore(s) { this.cut = normalize(JSON.parse(s)); saveCut(this.cut); if (this.h.onChange) this.h.onChange(this.cut); this.fill(); this.flashSaved(); }
+  restore(s) { this.sakla(normalize(JSON.parse(s))); }
   reset() { if (isDefault(this.cut)) { this.say('Zaten yönetmenin kurgusundasın.'); return; } this.replace({}, 'Yönetmenin kurgusuna dönüldü.'); }
   async share() {
     const u = new URL(location.href); u.searchParams.delete('seek'); u.searchParams.set('cine', '1');
@@ -331,7 +341,7 @@ export class ProducerDesk {
     const id = nextId('pdf'), w = el('div', 'pd-field'), l = el('label', null, label); l.htmlFor = id;
     const i = el(multiline ? 'textarea' : 'input'); i.id = id; i.maxLength = max; i.placeholder = placeholder || ''; i.spellcheck = true; i.autocomplete = 'off'; if (multiline) i.rows = 2; else i.type = 'text';
     const n = el('small', 'pd-count'); n.setAttribute('aria-hidden', 'true');
-    i.oninput = () => { set(i.value); n.textContent = `${[...i.value].length}/${max}`; };
+    i.oninput = () => { this.duzenle(() => set(i.value)); n.textContent = `${[...i.value].length}/${max}`; };
     i.onblur = () => { if (i.value !== get()) i.value = get(); this.hist.seal(); };   // süzülmüş biçim (boşluklar) ayrılınca görünür; yazma adımı biter
     w.append(l, i, n); if (hint) { const h = el('small', 'pd-hint', hint); h.id = id + 'h'; i.setAttribute('aria-describedby', h.id); i.title = translateText(hint); w.append(h); }
     w.sync = () => { if (document.activeElement !== i) i.value = get(); n.textContent = `${[...i.value].length}/${max}`; };
@@ -345,12 +355,14 @@ export class ProducerDesk {
     const out = el('output', 'pd-out'); out.htmlFor = id;
     const rs = iconBtn('pd-mini', '<i data-icon="restart"></i>', `${translateText(label)}: ${translateText('varsayılana dön')}`); rs.hidden = true;
     if (def != null) rs.onclick = () => set(def);
-    r.oninput = () => set(unmap ? unmap(+r.value) : +r.value);
-    r.onchange = () => this.hist.seal();                                         // sürgü bırakıldı: sürükleme tek adım
+    // sürüklenirken topuz kullanıcının elindedir; bırakılınca, geri almada ve varsayılana dönüşte modele uyar (odak sürgüde kalsa da)
+    let surukleniyor = false;
+    r.oninput = () => { surukleniyor = true; this.duzenle(() => set(unmap ? unmap(+r.value) : +r.value)); };
+    r.onchange = () => { surukleniyor = false; this.hist.seal(); w.sync(); };      // sürgü bırakıldı: sürükleme tek adım
     r.ondblclick = () => { if (def != null) set(def); };                          // çift tıklama: varsayılan
     top.append(l, out, rs); w.append(top, r);
     if (ends) { const e = el('div', 'pd-ends'); e.setAttribute('aria-hidden', 'true'); for (const t of ends) e.append(el('span', null, t)); w.append(e); }
-    w.sync = () => { const v = get(); if (document.activeElement !== r) r.value = String(map ? map(v) : v); out.textContent = fmt(v); r.setAttribute('aria-valuetext', out.textContent); rs.hidden = def == null || v === def; };
+    w.sync = () => { const v = get(); if (!surukleniyor) r.value = String(map ? map(v) : v); out.textContent = fmt(v); r.setAttribute('aria-valuetext', out.textContent); rs.hidden = def == null || v === def; };
     return w;
   }
   select(label, order, labels, get, set, { tips = null, cls = '', hint = '' } = {}) {

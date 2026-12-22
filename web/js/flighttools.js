@@ -6,7 +6,7 @@ import { etOf } from './live.js';
 import { BODIES, IS, IE, IM } from './ephem.js';
 import { sunElevationAtSite } from './design.js';
 import { VIEW } from './moonsite.js';
-import { fmt, fmtDur } from './format.js';
+import { fmt, fmtDur, fmtUs } from './format.js';
 import { $, setText, setWidth, utcShort } from './uiutil.js';
 
 const AU = 149597870.7, D2R = Math.PI / 180, R2AS = 180 / Math.PI * 3600;
@@ -65,7 +65,7 @@ export class FlightTools {
   // kuvvet dökümü: Dünya, Ay, Güneş (+gezegenler), şekil terimleri ve itki; çubuklar logaritmik (10⁻⁹ … 10¹ m/s²)
   forceTab(s) {
     const f = s.forces; if (!f) return;
-    const fx = (x) => (x > 0 ? x.toExponential(2).replace('.', ',').replace('e+', '·10^').replace('e-', '·10^−') : '—');
+    const fx = (x) => (x > 0 ? fmtUs(x, 2).replace('e+', '·10^').replace('e-', '·10^−') : '—');
     const sup = (t) => t.replace(/\^(−?)(\d+)/, (m, sg, d) => (sg ? '⁻' : '') + d.split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join(''));
     const rows = [['Dünya', f.earth, f.earthEff], ['Ay', f.moon, f.moonEff], ['Güneş', f.sun, f.sunEff], ['Gezegenler (toplam)', null, f.planets],
       ['Dünya J2 (basıklık)', null, f.earthJ2], ['Ay J2/C22 (şekil)', null, f.moonFig], ['İtki', null, f.thrust]];

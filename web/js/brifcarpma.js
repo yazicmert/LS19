@@ -22,7 +22,13 @@ export class ImpactBrief extends BriefShell {
   get iu() { return this.h.iu; }
   onOpen() {
     this.sel = { type: this.iu.mode === 'ast' ? 'ast' : 'sat', id: null };
-    this.iu.hook = (type, d) => { if (!this.active) return; if (type === 'progress') { this.prog = d; const w = this.card.querySelector('.brief-wait span:last-child'); if (w) w.textContent = tr('Yörünge bozunması hesaplanıyor… %{0}', Math.round(100 * d)); } else if (type === 'sats') this.redraw(); };
+    this.iu.hook = (type, d) => this.olay(type, d);
+  }
+  // panelin verisi (ImpactUI.emit): 'progress' bozunma hesabının payı, 'sats' hesap bitti, 'asts' Sentry ya da katalog geldi/yenilendi
+  olay(type, d) {
+    if (!this.active) return;
+    if (type === 'progress') { this.prog = d; const w = this.card.querySelector('.brief-wait span:last-child'); if (w) w.textContent = tr('Yörünge bozunması hesaplanıyor… %{0}', Math.round(100 * d)); return; }
+    if (this.stepKey() === 'tur' || type === (this.sel.type === 'ast' ? 'asts' : 'sats')) this.redraw();
   }
   onClosing() { if (this.iu.hook) this.iu.hook = null; }
   label(des) { const A = this.h.asts, i = A.index ? A.index.get(des) : null; return i != null ? A.label(i) : des; }

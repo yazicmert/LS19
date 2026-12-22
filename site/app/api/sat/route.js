@@ -13,6 +13,8 @@ export async function GET(req) {
     if (sp.has('find')) return Response.json({ rows: await liveFindSat(sp.get('find')) }, { headers: CACHE });
     return Response.json(await liveCatalog((k) => sp.get(k), sp.get('f') === '1'), { headers: CACHE });
   } catch (e) {
-    return Response.json({ error: String((e && e.message) || e).slice(0, 120) }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+    const neden = [e?.message || String(e), e?.cause?.code].filter(Boolean).join(' · ').slice(0, 120);      // "fetch failed" tek başına nedeni söylemez
+    console.warn(`lookstar19: uydu kataloğu okunamadı (${neden})`);
+    return Response.json({ error: neden }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
   }
 }

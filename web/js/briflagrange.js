@@ -8,7 +8,7 @@ import * as E from './engine.js';
 import * as G from './lagrange.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
 import { LG_STEPS, LG_SYSTEMS, LG_ORDER, ERRORS_KM, DAYS, pointsOf, leaveDays, daysFor, recommendLg, reasonsLg } from './briflagrangetext.js';
-import { fmt } from './format.js';
+import { fmtUs } from './format.js';
 import { t as tr } from './i18n.js';
 
 const SEEN = 'ls19.brifing.lagrange';
@@ -75,7 +75,7 @@ export class LagrangeBrief extends BriefShell {
   pickPoint(v) { this.sel.point = v; this.sel.days = daysFor(this.sel.sys, this.info(), this.nearKm(), this.sel.errKm); this.run = null; this.redraw(); }
   stepSystem(body) {
     this.rec(body, 'sistem', this.sel.sys, (v) => this.pickSystem(v));
-    this.options(body, 'Sistem', LG_ORDER.map((id) => { const S = G.systemOf(id); return { v: id, t: LG_SYSTEMS[id].t, meta: 'μ = ' + (S.mu >= 1e-3 ? fmt(S.mu, 5) : S.mu.toExponential(2).replace('.', ',')), s: LG_SYSTEMS[id].s }; }), this.sel.sys, (v) => this.pickSystem(v));
+    this.options(body, 'Sistem', LG_ORDER.map((id) => { const S = G.systemOf(id); return { v: id, t: LG_SYSTEMS[id].t, meta: 'μ = ' + G.muText(S.mu), s: LG_SYSTEMS[id].s }; }), this.sel.sys, (v) => this.pickSystem(v));
     body.appendChild(el('p', 'brief-note', esc(tr('Sahne dönen çerçevede: iki cisim yerinde durur, noktalar onlarla birlikte döner. Varsayımsal sistem (kütle oranı serbest) panelde.'))));
   }
   stepPoint(body) {
@@ -100,7 +100,7 @@ export class LagrangeBrief extends BriefShell {
     const r = this.runNow(), S = this.sys, I = this.info(), v = G.verdict(r, S), em = this.sel.sys === 'em';
     const rows = [['Sistem', LG_SYSTEMS[this.sel.sys].t], ['Nokta', `${I.id} · ${tr(I.efoldDays != null ? 'kararsız' : 'kararlı')}`], ['Başlangıç hatası', G.fmtKm(this.sel.errKm)], ['İzleme', tr('{0} gün', this.sel.days)],
       [I.efoldDays != null ? 'e-katlanma (kuram)' : 'Salınım (kuram)', G.fmtDays(I.efoldDays != null ? I.efoldDays : Math.max(...I.oscDays))], ['Noktadan ayrılış', r.tLeave != null ? G.fmtDays(r.tLeave) : '—'],
-      ['En büyük uzaklık', G.fmtKm(r.maxKm)], ['Tümleme doğruluğu (ΔC)', r.dC.toExponential(1).replace('.', ',')]];
+      ['En büyük uzaklık', G.fmtKm(r.maxKm)], ['Tümleme doğruluğu (ΔC)', fmtUs(r.dC)]];
     if (r.growthMeas && r.growthLin > 0 && Math.abs(r.growthMeas / r.growthLin - 1) < 0.25) rows.splice(5, 0, ['e-katlanma (tümlemeden)', G.fmtDays(1 / r.growthMeas)]);
     const lesson = I.efoldDays != null
       ? (em && ['L1', 'L2'].includes(I.id) ? 'Kararsız noktada durmak için araç düzenli küçük düzeltmeler yapar ya da noktanın çevresindeki halo yörüngesine yerleşir: Gateway\'in NRHO\'su böyle bir yörünge.' : 'Kararsız noktada durmak için araç düzenli küçük yörünge düzeltmeleri yapar; JWST ve SOHO böyle durur.')

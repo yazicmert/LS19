@@ -5,11 +5,11 @@
 //     kümeleri, Sentry ve fırlatma kataloğu GitHub Actions'ta önceden hazırlanıp gzip'lenir (veri/yayimla.mjs → "cf-veri" Release'i).
 //   · Küresel hız sınırı isteyen kaynaklar (CelesTrak toplu grupları: 2 saatte bir; JPL küme sorguları: sırayla; Launch Library 2: IP başına
 //     saatte 15) tek merkezden çekilir. Workers'tan doğrudan giden istekler yalnız tekil, küçük sorgulardır (tek uydu, tek asteroit, Horizons).
-import { PERIODS, SUP_FILES, GP_GROUPS, NORAD_OK, DES_OK, HZ_TARGETS, HZ_DATE_OK, HZ_STEP_OK, celestrakGroupUrl, celestrakCatnrUrl, celestrakSupUrl,
+import { PERIODS, SUP_FILES, GP_GROUPS, NORAD_OK, DES_OK, horizonsGirdi, sbdbGecerli, celestrakGroupUrl, celestrakCatnrUrl, celestrakSupUrl,
   sbdbOneUrl, SENTRY_URL, compactSentry, sentryBody, versionsBody, horizonsQuery } from '../../../api/_ortak.js';
 import { RLL_NEXT, buildCatalog } from '../../../web/js/launchdata.js';
 import { ortam } from './ortam.js';
-import { getir, getirAkis, metin, ilkBayt, KaynakHatasi } from './kaynak.js';
+import { getir, getirAkis, celestrakIle, metin, KaynakHatasi } from './kaynak.js';
 import { onbellekli, akisli, bellekDurumu } from './onbellek.js';
 import { json, hata, kayittan, akistan } from './yanit.js';
 
@@ -24,35 +24,36 @@ const yasBasligi = (veriT) => String(Math.max(0, Math.round((Date.now() - veriT)
 
 // ---------------------------------------------------------------- CelesTrak: özel kopya (LS19-data) ya da CelesTrak'ın kendisi
 const KOPYA_TTL = 1800;                // kopya GitHub'dan okunur (CelesTrak'tan değil): yarım saatte bir tazelenebilir; kopyanın kendisi 2 saatte bir yenilenir
-async function kopyaZamani(b) {
-  const r = await onbellekli(b, { key: 'kopya:meta', ttl: 300, stale: 86400, loader: async () => {
+// kopyadaki dosyanın son başarılı indirildiği an (meta.json `indirme`; eski kopyada yalnız ortak `t` vardı)
+async function kopyaZamani(b, dosya) {
+  const zaman = (buf) => { const m = JSON.parse(metin(buf)), t = Number(m.indirme?.[dosya] ?? m.t); if (!Number.isFinite(t)) throw new Error('meta.json'); return t; };
+  const r = await onbellekli(b, { key: 'kopya:meta', ttl: 300, stale: 86400, bekle: b.o.yayimBekle, loader: async () => {
     const g = await getir(b.o, b.o.dataRaw + 'meta.json', { tries: 1, timeoutMs: 8000, headers: { Authorization: 'token ' + b.o.token } });
-    const t = Number(JSON.parse(metin(g.buf)).t);
-    if (!Number.isFinite(t)) throw new Error('meta.json');
-    return { buf: g.buf, meta: { veriT: t } };
+    zaman(g.buf);
+    return { buf: g.buf, meta: {} };
   } });
-  return r.entry.meta.veriT;
+  return zaman(r.entry.buf);
 }
 // OMM JSON dizisi: önce kopya (jeton varsa), olmazsa CelesTrak. Gövde ayrıştırılmaz, belleğe alınmaz ve JS'te okunmaz: gzip'li gelir,
 // açılmadan akış olarak istemciye ve Cache API'ye gider (onbellek.js akisli). Kopyadan gelen kayıt 30 dk, CelesTrak'tan gelen 2 sa taze sayılır.
 async function celestrakListesi(b, { key, mirrorFile, url, etiket }) {
-  return akisli(b, { key, ttl: PERIODS.gp, stale: 3 * 86400, loader: async () => {
+  return akisli(b, { key, ttl: PERIODS.gp, stale: 3 * 86400, bekle: b.o.bekle, loader: async () => {
     let ilkHata = null;
     if (mirrorFile && b.o.token) {
       try {
         const g = await getirAkis(b.o, b.o.dataRaw + mirrorFile, { tries: 2, timeoutMs: 30000, identity: false, headers: { Authorization: 'token ' + b.o.token } });
         const uz = g.headers.get('content-length');
         if (uz !== null && Number(uz) < 64) { await g.body.cancel(); throw new Error('kopya boş'); }
-        let veriT = Date.now(); try { veriT = await kopyaZamani(b); } catch (e) { /* üst bilgi isteğe bağlı */ }
+        let veriT = Date.now(); try { veriT = await kopyaZamani(b, mirrorFile); } catch (e) { /* üst bilgi isteğe bağlı */ }
         return { body: g.body, meta: { ct: 'application/json; charset=utf-8', ce: gzipli(g), ttl: KOPYA_TTL, veriT, h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak (2 saatlik kopya)') } } };
       } catch (e) { ilkHata = e; }
     }
     // CelesTrak: aynı grup 2 saatten sık indirilmez (ttl 2 sa, veri merkezi başına)
     try {
-      const g = await getirAkis(b.o, url, { tries: 1, timeoutMs: 20000, identity: false });
+      const g = await celestrakIle(b.o, () => getirAkis(b.o, url, { tries: 1, timeoutMs: 20000, identity: false }));
       if (!/json/i.test(g.headers.get('content-type') || '')) { await g.body.cancel(); throw new Error('beklenmeyen yanıt'); }   // hata iletileri düz metin/HTML
       return { body: g.body, meta: { ct: 'application/json; charset=utf-8', ce: gzipli(g), ttl: PERIODS.gp, veriT: Date.now(), h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak') } } };
-    } catch (e) { throw new Error(ilkHata ? `kopya: ${kisa(ilkHata)} · CelesTrak: ${kisa(e)}` : kisa(e)); }
+    } catch (e) { throw ilkHata ? new Error(`kopya: ${kisa(ilkHata)} · CelesTrak: ${kisa(e)}`) : e; }                 // kopya da denenmişse kısa beklenir (kopya düzelebilir)
   } });
 }
 const celestrakYaniti = (r) => akistan(r, { maxAge: 600, swr: 6 * PERIODS.gp, headers: { 'X-LS19-Yas': yasBasligi(r.meta.veriT || r.meta.t) } });
@@ -73,9 +74,10 @@ async function tekUydu(b, s) {
   const n = +s;
   let r;
   try {
-    r = await onbellekli(b, { key: 'gp:catnr:' + n, ttl: PERIODS.gp, stale: 86400, loader: async () => {
-      const g = await getir(b.o, celestrakCatnrUrl(n), { tries: 1, timeoutMs: 8000 });        // CelesTrak Cloudflare IP'lerini sık sık reddeder: kısa bekle, tarayıcı kendisi sorar (satlayer.js)
-      let arr = null; try { arr = JSON.parse(metin(g.buf)); } catch (e) { /* "No GP data found" düz metni */ }
+    r = await onbellekli(b, { key: 'gp:catnr:' + n, ttl: PERIODS.gp, stale: 86400, bekle: b.o.bekle, loader: async () => {
+      const g = await celestrakIle(b.o, () => getir(b.o, celestrakCatnrUrl(n), { tries: 1, timeoutMs: 8000 }));        // CelesTrak Cloudflare IP'lerini sık sık reddeder: kısa bekle, tarayıcı kendisi sorar (satlayer.js)
+      const txt = metin(g.buf); let arr = null; try { arr = JSON.parse(txt); } catch (e) { /* "No GP data found" düz metni */ }
+      if (!arr && /^\s*</.test(txt)) throw new KaynakHatasi('beklenmeyen yanıt');                // bakım sayfası "kayıt yok" sayılmasın
       if (!Array.isArray(arr) || !arr.some((o) => +o.NORAD_CAT_ID === n)) return { buf: enc.encode(JSON.stringify({ hata: 'güncel yörünge verisi yok' })).buffer, meta: { status: 404 } };
       return { buf: g.buf, meta: { ct: 'application/json; charset=utf-8', veriT: Date.now(), h: { 'X-LS19-Kaynak': 'CelesTrak' } } };
     } });
@@ -93,24 +95,22 @@ export async function supgp(b) {
 
 // ---------------------------------------------------------------- hazır veri kümeleri ("cf-veri" Release'i; veri/yayimla.mjs)
 let manifestCache = { t: -1, m: null };
-export async function yayimManifesti(b) {
-  const r = await onbellekli(b, { key: 'yayim:manifest', ttl: 120, stale: 30 * 86400, loader: async () => {
+// → { m, bayat }: bayat, Release'e ulaşılamadığı için eski manifest sunuluyor
+async function manifestAl(b) {
+  const r = await onbellekli(b, { key: 'yayim:manifest', ttl: 120, stale: 30 * 86400, bekle: b.o.yayimBekle, loader: async () => {
     const g = await getir(b.o, b.o.cfVeri + 'manifest.json', { tries: 1, timeoutMs: 10000 });
     const m = JSON.parse(metin(g.buf));
     if (!m || m.surum !== 1 || typeof m.dosyalar !== 'object') throw new Error('manifest biçimi');
     return { buf: g.buf, meta: {} };
   } });
   if (manifestCache.t !== r.entry.meta.t) manifestCache = { t: r.entry.meta.t, m: JSON.parse(metin(r.entry.buf)) };
-  return manifestCache.m;
+  return { m: manifestCache.m, bayat: r.katman === 'bayat' };
 }
-async function hazirBilgi(b, ad) {
-  const m = await yayimManifesti(b), d = m.dosyalar[ad];
-  if (!d || !/^[a-z0-9_]+-[0-9a-f]{12}\.json\.gz$/.test(d.dosya || '') || !Number.isFinite(d.t)) throw new Error(ad + ' yayımlanmamış');
-  return d;
-}
+export const yayimManifesti = async (b) => (await manifestAl(b)).m;
+const kayitAl = (m, ad) => { const d = m && m.dosyalar[ad]; return d && /^[a-z0-9_]+-[0-9a-f]{12}\.json\.gz$/.test(d.dosya || '') && Number.isFinite(d.t) ? d : null; };
 // dosya adı içerik özetini taşır: kayıt hiç değişmez, uzun süre tutulur. Gövde akış olarak geçer (asteroit kümesi gzip 2+ MB).
 async function hazirAkis(b, ad, d) {
-  return akisli(b, { key: 'yayim:' + d.dosya, ttl: 30 * 86400, stale: 30 * 86400, loader: async () => {
+  return akisli(b, { key: 'yayim:' + d.dosya, ttl: 30 * 86400, stale: 30 * 86400, bekle: b.o.yayimBekle, loader: async () => {
     const g = await getirAkis(b.o, b.o.cfVeri + d.dosya, { tries: 1, timeoutMs: 30000 });
     const uz = g.headers.get('content-length');
     if (uz !== null && Number(uz) !== d.bayt) { await g.body.cancel(); throw new Error(ad + ': boyut tutmuyor'); }
@@ -121,7 +121,7 @@ const hazirYanit = (r, d, period) => akistan(r, { maxAge: Math.min(period, 3600)
 // Yedek: derlemede siteye eklenen kopya (dist/hazir/, veri/kopyala.mjs). GitHub, Cloudflare'in paylaşımlı çıkış IP'lerine 429 verebilir; o zaman
 // önbelleği soğuk veri merkezi bu kopyayı sunar (en çok son dağıtım kadar eski; X-LS19-Yas gerçek yaşı söyler). ASSETS okuması dış istek değildir.
 let yerelManifest = null;
-async function yerelAl(b, ad) {
+async function yerelKayit(b, ad) {
   if (!b.o.varlik) return null;
   try {
     if (!yerelManifest) {
@@ -129,24 +129,28 @@ async function yerelAl(b, ad) {
       if (r.status !== 200) { await r.body?.cancel(); return null; }
       yerelManifest = await r.json();
     }
-    const d = yerelManifest.dosyalar[ad];
-    if (!d || !/^[a-z0-9_]+-[0-9a-f]{12}\.json\.gz$/.test(d.dosya || '') || !Number.isFinite(d.t)) return null;
-    const r = await b.o.varlik.fetch(new URL('/hazir/' + d.dosya, b.url));
-    if (r.status !== 200 || !r.body) { await r.body?.cancel(); return null; }
-    return { d, r: { body: r.body, katman: 'derleme', meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } } };
+    return kayitAl(yerelManifest, ad);
   } catch (e) { return null; }
 }
-// GitHub reddettiyse bu yalıtım 5 dakika yeniden sormaz (429'u uzatmamak ve yedeği bekletmeden vermek için)
-let yayimBekle = 0;
+async function yerelAkis(b, d) {
+  const r = await b.o.varlik.fetch(new URL('/hazir/' + d.dosya, b.url));
+  if (r.status !== 200 || !r.body) { await r.body?.cancel(); throw new Error('derleme kopyası yok'); }
+  return { body: r.body, katman: 'derleme', meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } };
+}
+// Hazır küme: elde olanların en yenisi. Sıra: manifestteki sürüm (Cache API'de ya da GitHub'da) → bu yalıtımın son sunduğu sürüm → derleme kopyası.
+// GitHub'a gitme sıklığını önbellek katmanının hata kaydı sınırlar (küme ve dosya başına; o.yayimBekle): bir kümenin arızası ötekileri ya da
+// önbellekteki veriyi engellemez.
+const SON_SUNULAN = new Map();
 async function hazirAl(b, ad) {
-  if (Date.now() < yayimBekle) { const y = await yerelAl(b, ad); if (y) return y; }
-  try { const d = await hazirBilgi(b, ad); return { d, r: await hazirAkis(b, ad, d) }; }
-  catch (e) {
-    const y = await yerelAl(b, ad);
-    if (!y) throw e;
-    if (!b.o.test) yayimBekle = Date.now() + 300e3;
-    return y;
-  }
+  let y = null, ilkHata = null; const aday = [];
+  try { const x = await manifestAl(b); y = x.bayat; const d = kayitAl(x.m, ad); if (!d) throw new Error(ad + ' yayımlanmamış'); aday.push(d); } catch (e) { y = true; ilkHata = e; }
+  const son = SON_SUNULAN.get(ad), dene = async (d, yerel) => { const r = yerel ? await yerelAkis(b, d) : await hazirAkis(b, ad, d); if (!yerel) SON_SUNULAN.set(ad, d); return { d, r }; };
+  if (son && !aday.some((d) => d.dosya === son.dosya)) aday.push(son);
+  const yd = y ? await yerelKayit(b, ad) : null;                                        // manifest tazeyse derleme kopyasına ancak dosya inmezse bakılır
+  const sira = [...aday.map((d) => [d, false]), ...(yd ? [[yd, true]] : [])].sort((p, q) => q[0].t - p[0].t);
+  for (const [d, yerel] of sira) { try { return await dene(d, yerel); } catch (e) { ilkHata = ilkHata || e; } }
+  if (!yd) { const d = await yerelKayit(b, ad); if (d) { try { return await dene(d, true); } catch (e) { ilkHata = ilkHata || e; } } }
+  throw ilkHata;
 }
 const hazir = async (b, ad, period) => { const { d, r } = await hazirAl(b, ad); return hazirYanit(r, d, r.katman === 'derleme' ? Math.min(period, 600) : period); };
 
@@ -162,7 +166,7 @@ export async function asteroids(b) {
 export async function sentry(b) {
   try { return await hazir(b, 'sentry', PERIODS.sentry); } catch (e0) {
     try {
-      const r = await onbellekli(b, { key: 'canli:sentry', ttl: PERIODS.sentry, stale: 7 * 86400, loader: async () => {
+      const r = await onbellekli(b, { key: 'canli:sentry', ttl: PERIODS.sentry, stale: 7 * 86400, bekle: b.o.bekle, loader: async () => {
         const g = await getir(b.o, SENTRY_URL, { tries: 2, timeoutMs: 30000 });
         return { buf: enc.encode(JSON.stringify(sentryBody(compactSentry(JSON.parse(metin(g.buf)))))).buffer, meta: { ct: 'application/json; charset=utf-8' } };
       } });
@@ -182,7 +186,7 @@ export async function launches(b) {
     eskiHazir = h;
   } catch (e0) { /* yedeğe geç */ }
   try {
-    const r = await onbellekli(b, { key: 'canli:rll', ttl: 600, stale: 3600, loader: async () => {
+    const r = await onbellekli(b, { key: 'canli:rll', ttl: 600, stale: 3600, bekle: b.o.bekle, loader: async () => {
       const g = await getir(b.o, RLL_NEXT, { tries: 2, timeoutMs: 20000 }), j = JSON.parse(metin(g.buf));
       if (!Array.isArray(j.result) || !j.result.length) throw new KaynakHatasi('boş yanıt');
       const cat = buildCatalog('rll', j.result, []);
@@ -202,9 +206,9 @@ export async function sbdb(b) {
   const des = (b.q.get('des') || '').trim();
   if (!DES_OK.test(des)) return hata('geçersiz tanım', 400);
   try {
-    const r = await onbellekli(b, { key: 'sbdb:' + des, ttl: 86400, stale: 7 * 86400, loader: async () => {
+    const r = await onbellekli(b, { key: 'sbdb:' + des, ttl: 86400, stale: 7 * 86400, bekle: b.o.bekle, loader: async () => {
       const g = await getir(b.o, sbdbOneUrl(des), { tries: 2, timeoutMs: 30000, identity: true });
-      if (ilkBayt(g.buf) !== '{') throw new Error('beklenmeyen yanıt');
+      if (!sbdbGecerli(metin(g.buf))) throw new KaynakHatasi('beklenmeyen yanıt');
       return { buf: g.buf, meta: { ct: 'application/json; charset=utf-8' } };
     } });
     return kayittan(r, { maxAge: 3600, swr: 7 * 86400 });
@@ -213,10 +217,9 @@ export async function sbdb(b) {
 // /api/horizons?cmd=-85&start=…&stop=…&step=10m — yalnız Ay uyduları katmanının hedefleri (HZ_TARGETS)
 export async function horizons(b) {
   const cmd = b.q.get('cmd') || '', step = b.q.get('step') || '10m', start = b.q.get('start') || '', stop = b.q.get('stop') || '';
-  if (!HZ_TARGETS.has(cmd)) return hata('geçersiz hedef', 400);
-  if (!HZ_DATE_OK.test(start) || !HZ_DATE_OK.test(stop) || !HZ_STEP_OK.test(step)) return hata('geçersiz tarih/adım', 400);
+  const h = horizonsGirdi(cmd, start, stop, step); if (h) return hata(h, 400);
   try {
-    const r = await onbellekli(b, { key: `hz:${cmd}|${start}|${stop}|${step}`, ttl: 43200, stale: 7 * 86400, loader: async () => {
+    const r = await onbellekli(b, { key: `hz:${cmd}|${start}|${stop}|${step}`, ttl: 43200, stale: 7 * 86400, bekle: b.o.bekle, loader: async () => {
       const out = await horizonsQuery(cmd, start, stop, step, async (u) => JSON.parse(metin((await getir(b.o, u, { tries: 2, timeoutMs: 30000 })).buf)));
       return { buf: enc.encode(JSON.stringify(out)).buffer, meta: { ct: 'application/json; charset=utf-8' } };
     } });

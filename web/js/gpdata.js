@@ -20,6 +20,21 @@ export function epochMs(o) {
   return Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(s) ? s : s + 'Z');
 }
 
+// Tek GP kaydı: yörüngesi hesaplanabilir mi (NORAD numarası, çağ, sonlu ve anlamlı öğeler). Uygunsa kayıt döner (adı yoksa "NORAD n"), değilse null:
+// bozuk bir kayıt aramayı, seçimi ya da geçiş hesabını düşürmesin.
+export function gpKayit(o) {
+  if (!o || !(Number.isInteger(+o.NORAD_CAT_ID) && +o.NORAD_CAT_ID > 0) || !Number.isFinite(epochMs(o))) return null;
+  const e = +o.ECCENTRICITY; if (!(+o.MEAN_MOTION > 0) || !(e >= 0 && e < 1)) return null;
+  for (const k of ['INCLINATION', 'RA_OF_ASC_NODE', 'ARG_OF_PERICENTER', 'MEAN_ANOMALY']) if (o[k] == null || !Number.isFinite(+o[k])) return null;
+  return typeof o.OBJECT_NAME === 'string' && o.OBJECT_NAME.trim() ? o : { ...o, OBJECT_NAME: 'NORAD ' + o.NORAD_CAT_ID };
+}
+// liste → geçerli kayıtlar; dizi değilse ya da hiç geçerli kayıt yoksa hata (çağıran öteki kaynağa geçer)
+export function gpListe(L) {
+  const out = Array.isArray(L) ? L.map(gpKayit).filter(Boolean) : [];
+  if (!out.length) throw new Error('boş yanıt');
+  return out;
+}
+
 export function newestEpochMs(omm) {
   let m = -Infinity;
   for (const o of omm || []) { const e = epochMs(o); if (e > m) m = e; }

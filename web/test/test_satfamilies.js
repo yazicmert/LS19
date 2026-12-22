@@ -23,3 +23,4 @@ ok(modelFor(26900, 'INTELSAT 902 (IS-902)').key === 'ssl1300' && /SSL-1300/.test
 ok(modelFor(25560, 'SWAS').key === 'swas' && modelFor(27651, 'SORCE').key === 'sorce', 'SWAS, SORCE');
 ok(modelFor(44714, 'STARLINK-1008') === null, 'Starlink gerçek modelsiz -> aile');
 if (fail) process.exit(1);
+console.log('TAMAM: test_satfamilies');

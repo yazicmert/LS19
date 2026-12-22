@@ -28,10 +28,11 @@ function deps(file) {
   }
   return out;
 }
+const kirik = [];                                                                     // var olmayan dosyayı içe aktaran satırlar
 function graph(entry, seen = new Set()) {
   if (seen.has(entry)) return seen;
   seen.add(entry);
-  for (const d of deps(entry)) if (fs.existsSync(root + d)) graph(d, seen);
+  for (const d of deps(entry)) { if (fs.existsSync(root + d)) graph(d, seen); else kirik.push(`${entry} → ${d}`); }
   return seen;
 }
 const mainG = graph('js/app.js'), workerG = graph('js/worker.js');
@@ -41,7 +42,7 @@ const hinted = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].m
 if (process.argv.includes('--print')) { for (const f of want) console.log(`<link rel="modulepreload" href="${f}">`); process.exit(0); }
 
 check(`grafik çıkarıldı: ana ${mainG.size} modül, yalnız worker'da ${want.length - mainG.size}`, mainG.has('js/scene.js') && mainG.has('lib/three.module.js') && workerG.has('js/mission.js'));
-check('statik import\'lar dosya sisteminde çözülür (kırık yol yok)', [...mainG, ...workerG].every((f) => fs.existsSync(root + f)));
+check('statik import\'lar dosya sisteminde çözülür (kırık yol yok)', kirik.length === 0, kirik.join(', '));
 const miss = want.filter((f) => !hinted.includes(f)), extra = hinted.filter((f) => !want.includes(f));
 check('index.html modulepreload listesi modül grafiğini tam kapsar', miss.length === 0, miss.slice(0, 6).join(', ') + (miss.length > 6 ? ` … (+${miss.length - 6})` : ''));
 check('modulepreload listesinde grafik dışı/olmayan dosya yok', extra.length === 0 && hinted.every((f) => fs.existsSync(root + f)), extra.join(', '));

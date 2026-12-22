@@ -59,13 +59,16 @@ process.env.LS19_VERI_TOKEN = 'deneme-jetonu';
 globalThis.fetch = async (url, o = {}) => { const u = String(url); if (u.includes('celestrak')) return new Response('Forbidden', { status: 403 });
   if (u.includes('raw.githubusercontent.com')) rawAuth.push([u, (o.headers || {}).Authorization]);
   if (u.includes('raw.githubusercontent.com') && u.endsWith('gp_active.json')) return new Response(file('gp_active.json'));
-  if (u.includes('raw.githubusercontent.com') && u.endsWith('meta.json')) return new Response(JSON.stringify({ t: Date.now() - 3600e3 }));
+  if (u.includes('raw.githubusercontent.com') && u.endsWith('meta.json')) return new Response(JSON.stringify({ t: Date.now() - 3600e3, indirme: { 'gp_active.json': Date.now() - 7200e3 } }));
   return realFetch(url); };
-const gm = await call('gp', '?group=active&v=x'); check(gm.status === 200 && Array.isArray(gm.j) && /kopya/.test(decodeURIComponent(gm.hk || '')), 'CelesTrak 403 → özel depodaki kopya');
+(await import('../../api/_lib.js')).bellekTemizle();                       // bellekteki taze liste kopya yolunu gizlemesin
+const gm = await call('gp', '?group=active'); check(gm.status === 200 && Array.isArray(gm.j) && /kopya/.test(decodeURIComponent(gm.hk || '')), 'CelesTrak 403 → özel depodaki kopya');
 check(rawAuth.length >= 2 && rawAuth.every(([u, a]) => u.startsWith('https://raw.githubusercontent.com/yazicmert/LS19-data/data/') && a === 'token deneme-jetonu'),
   'kopya özel depodan (yazicmert/LS19-data) salt okunur jetonla okunur');
-const gmc = await call('gp', '?group=active&fmt=col&v=x'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
-globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN;
+{ const L = await import('../../api/_lib.js'), k = await L.celestrakOrMirror('https://celestrak.org/yas-denemesi', 'gp_active.json');
+  check(Math.abs(k.yas - 7200) < 5, `kopyanın yaşı dosyanın kendi indirme anından (${k.yas} sn)`); }
+const gmc = await call('gp', '?group=active&fmt=col'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
+globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN; (await import('../../api/_lib.js')).bellekTemizle();
 { const sl = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
   check(!/raw\.githubusercontent|DATA_RAW/.test(sl) && !fs.existsSync(new URL('../../.github/workflows/celestrak-data.yml', import.meta.url)),
     'tarayıcı CelesTrak kopyasını okumaz (yalnız vekil); kopyalayan iş akışı bu herkese açık depoda çalışmaz'); }
@@ -74,6 +77,31 @@ const kova = (p) => { const b0 = Math.floor(Date.now() / p); return (v) => v ===
 const kGp = kova(7.2e6), kLa = kova(1.8e6), sv = await call('surum');
 check(sv.j.mod === 'bulut' && kGp(sv.j.kaynaklar.gp.surum), 'surum kovaları');
 check(sv.j.kaynaklar.launch && sv.j.kaynaklar.launch.aralik_s === 1800 && kLa(sv.j.kaynaklar.launch.surum), 'surum: fırlatma kataloğu 30 dk kovası');
+// Horizons: geçici arıza hata olarak döner (önbelleğe girmez), kapsam dışı kalıcı yanıttır; bulut (_ortak.js) ve sunucu.py aynı davranır
+{ const { horizonsQuery } = await import('../../api/_ortak.js');
+  const kapsam = { result: 'No ephemeris for target "X" after A.D. 2026-OCT-05 05:01:09.0000 TDB' }, veri = { result: 'Target body name: X   {s}\n$$SOE\n2461000.5, A.D., 1,2,3,4,5,6,\n$$EOE' };
+  const dene = async (yanit, bas = '2026-10-10', son = '2026-10-12') => { let n = 0; try { const r = await horizonsQuery('-85', bas, son, '10m', async () => yanit[Math.min(n++, yanit.length - 1)]); return [r.satirlar ? 'veri' : r.hata, n]; } catch (e) { return ['istisna', n]; } };
+  const js = [await dene([{ error: 'temporarily unavailable' }]), await dene([{ result: 'Horizons busy, try again' }]), await dene([{}]), await dene([kapsam]), await dene([kapsam, veri], '2026-10-01'), await dene([veri]), await dene([kapsam, veri], '2026-10-05', '2026-10-06')];
+  check(JSON.stringify(js) === JSON.stringify([['istisna', 1], ['istisna', 1], ['istisna', 1], ['kapsam dışı', 1], ['veri', 2], ['veri', 1], ['veri', 2]]), `Horizons: geçici arıza istisna, kapsam dışı kalıcı, daraltılan aralık yeniden sorulur (${JSON.stringify(js)})`);
+  const py = JSON.parse(execFileSync('python3', ['-c', `import json,sys,os,tempfile,time; sys.path.insert(0,'.'); import sunucu as S
+S.CACHE = tempfile.mkdtemp(); V = json.dumps(${JSON.stringify(veri)}).encode(); K = json.dumps(${JSON.stringify(kapsam)}).encode(); out = []
+def dene(yanit, bas='2026-10-10', son='2026-10-12', kez=1):
+    n = [0]; S.FAILS.clear()
+    def gr(u, t=0):
+        n[0] += 1
+        return yanit[min(n[0], len(yanit)) - 1]
+    S.get_retry = gr
+    for i in range(kez):
+        try:
+            r = json.loads(S.horizons('-85', bas, son, '10m')); s = 'veri' if 'satirlar' in r else r['hata']
+        except Exception:
+            s = 'istisna'
+    return [s, n[0]]
+out.append(dene([b'{"error":"x"}'])); out.append(dene([b'{"result":"busy"}'])); out.append(dene([b'{}'])); out.append(dene([K])); out.append(dene([K, V], '2026-10-01')); out.append(dene([V], '2026-11-01', '2026-11-02', 3))
+for f in os.listdir(S.CACHE): os.utime(os.path.join(S.CACHE, f), (time.time() - 86400,) * 2)
+out.append(dene([b'{}'], '2026-11-01', '2026-11-02'))
+print(json.dumps(out))`], { cwd: new URL('..', import.meta.url).pathname }).toString());
+  check(JSON.stringify(py) === JSON.stringify([['istisna', 1], ['istisna', 1], ['istisna', 1], ['kapsam dışı', 1], ['veri', 2], ['veri', 1], ['veri', 1]]), `sunucu.py Horizons: aynı ayrım; arıza önbelleğe yazılmaz, veri yazılır, arızada eski kopya verilir (${JSON.stringify(py)})`); }
 // Horizons vekili yalnız Ay uyduları katmanının araçlarını sorar (satlayer.js MOON_SATS = api HZ_TARGETS = sunucu.py HZ_TARGETS)
 { const { HZ_TARGETS } = await import('../../api/horizons.js');
   const src = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8'), ms = src.slice(src.indexOf('const MOON_SATS'), src.indexOf('];', src.indexOf('const MOON_SATS')));
@@ -101,11 +129,13 @@ check(/s-maxage=1800/.test(la.cc) && /Launch Library 2/.test(decodeURIComponent(
 check(/github\.com\/yazicmert\/LS19/.test(seenUA['ll.thespacedevs.com'] || ''), 'LL2 isteği de iletişim adresli User-Agent taşır');
 const fetchOk = globalThis.fetch;
 globalThis.fetch = async (url, o) => (String(url).includes('thespacedevs.com') ? new Response('Too Many Requests', { status: 429 }) : fetchOk(url, o));
+(await import('../../api/_lib.js')).bellekTemizle();
 const lr = await call('launches');
 check(lr.status === 200 && lr.j.kod === 'rll' && lr.j.kaynak === 'Data by RocketLaunch.Live' && lr.j.yaklasan.length === 3 && lr.j.gecmis.length === 0 && /s-maxage=600/.test(lr.cc), 'LL2 429 → RocketLaunch.Live (10 dk önbellek)');
 const rl = Object.fromEntries(lr.j.yaklasan.map((l) => [l.id, l]));
 check(rl['rll-6261'].durum === 'tbd' && rl['rll-6261'].kesinlik === 'dk' && rl['rll-6261'].gorev === 'Ornek Yuk' && rl['rll-6300'].kesinlik === 'ay' && rl['rll-6257'].yer === 'Vandenberg SFB, California, United States', 'RocketLaunch.Live: sonuç yok ≠ başarısız, pencere, tahmini ay, yer');
 globalThis.fetch = async (url, o) => (/thespacedevs|rocketlaunch/.test(String(url)) ? new Response('yok', { status: 503 }) : fetchOk(url, o));
+(await import('../../api/_lib.js')).bellekTemizle();
 const lf = await call('launches'); check(lf.status === 503 && /Fırlatma verisi alınamadı/.test(lf.j.hata), 'iki kaynak da yoksa 503');
 globalThis.fetch = fetchOk;
 // yerel sunucuyla aynı biçim
@@ -126,14 +156,14 @@ for (const [kod, a, b] of [['ll2', 'll2_upcoming.json', 'll2_previous.json'], ['
 // sunucu.py: tam eşleşme (sondaki satır sonu reddedilir), anahtar başına kilit, istek başına önbellek dosyalarının budanması
 { const r = execFileSync('python3', ['-c', `import json,sys,os,time,tempfile; sys.path.insert(0,'.'); import sunucu as S
 d = tempfile.mkdtemp(); S.CACHE = d; old = time.time() - S.CACHE_KEEP_S - 60
-for f, t in [('sbdb_a.json', old), ('hz_b.json', old), ('sbdb_c.json', None), ('gp_active.json', old)]:
+for f, t in [('sbdb_a.json', old), ('hz_b.json', old), ('sbdb_c.json', None), ('gp_active.json', old), ('sbdb2_d.json', old), ('gp_cat_900.json', old)]:
     open(os.path.join(d, f), 'w').write('{}')
     if t: os.utime(os.path.join(d, f), (t, t))
 n = S.prune_cache()
 print(json.dumps({'n': n, 'kalan': sorted(os.listdir(d)), 'nl': S.DES_OK.fullmatch('99942\\n') is None, 'ok': S.DES_OK.fullmatch('2024 XA1') is not None,
   'kilit': S.key_lock('x') is S.key_lock('x') and S.key_lock('x') is not S.key_lock('y'), 'hz': sorted(S.HZ_TARGETS)}))`], { cwd: new URL('..', import.meta.url).pathname }).toString();
   const o = JSON.parse(r);
-  check(o.n === 2 && o.kalan.join() === 'gp_active.json,sbdb_c.json' && o.nl && o.ok && o.kilit, `sunucu.py: eski tek cisim/Horizons önbelleği budanır (${o.n} dosya), kaynak önbelleği kalır; tam eşleşme; anahtar başına kilit`); }
+  check(o.n === 4 && o.kalan.join() === 'gp_active.json,sbdb_c.json' && o.nl && o.ok && o.kilit, `sunucu.py: eski tek cisim/Horizons önbelleği budanır (${o.n} dosya), kaynak önbelleği kalır; tam eşleşme; anahtar başına kilit`); }
 const pyCol = execFileSync('python3', ['-c', `import json,sys; sys.path.insert(0,'.'); import sunucu as S; print(json.dumps(S.omm_columns(json.load(open('${dir}gp_active.json'))), separators=(',',':'), ensure_ascii=False))`],
   { cwd: new URL('..', import.meta.url).pathname, maxBuffer: 1e9 }).toString();
 const { ommColumns } = await import('../../api/_lib.js');
@@ -158,9 +188,14 @@ check(pyOne[0] === '[{"NORAD_CAT_ID":5}]' && pyOne[1] === 'yok', 'sunucu.py tek 
   check(jplPeak === 1 && ua('jpl.nasa.gov').length === 3 && ua('jpl.nasa.gov').every((a) => a.includes('Muzaffer Mert <info@lookstar19.org>')) && !ua('celestrak')[0].includes('info@')
     && seen.findIndex(([u]) => u.includes('celestrak')) < 2, 'JPL: kimlikli User-Agent (Muzaffer Mert, info@lookstar19.org), aynı anda tek istek; CelesTrak beklemez');
   const py = execFileSync('python3', ['-c', "import sys; sys.path.insert(0,'.'); import sunucu as S; print(S.JPL_UA['User-Agent'])"], { cwd: new URL('..', import.meta.url).pathname }).toString();
-  const sb = fs.readFileSync(new URL('../../site/lib/sbdb-live.js', import.meta.url), 'utf8'), gz = fs.readFileSync(new URL('../../site/scripts/gezegenler.mjs', import.meta.url), 'utf8');
-  check(py.includes('Muzaffer Mert <info@lookstar19.org>') && /JPL_LOCK/.test(fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8')) && /info@lookstar19\.org/.test(sb) && /jplSerial\(async/.test(sb)
+  const gz = fs.readFileSync(new URL('../../site/scripts/gezegenler.mjs', import.meta.url), 'utf8');
+  // site: aynı anda gelen üç arama JPL'e sırayla, kimlikli başlıkla gider
+  const { al: siteAl } = await import('./site_yukle.js'), SL = await siteAl('lib/sbdb-live.js'); let sAct = 0, sPeak = 0; const sUa = [];
+  globalThis.fetch = async (url, o) => { sPeak = Math.max(sPeak, ++sAct); sUa.push(o.headers['User-Agent']); await new Promise((r) => setTimeout(r, 5)); sAct--; return new Response('{"message":"specified object was not found"}'); };
+  try { await Promise.all(['apophis', 'bennu', 'ceres'].map((q) => SL.liveFind(q))); } finally { globalThis.fetch = real; }
+  check(sPeak === 1 && sUa.length >= 3 && sUa.every((a) => a.includes('Muzaffer Mert <info@lookstar19.org>')), 'site canlı SBDB: eşzamanlı aramalar JPL\'e tek tek, kimlikli başlıkla gider');
+  check(py.includes('Muzaffer Mert <info@lookstar19.org>') && /JPL_LOCK/.test(fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8'))
     && /jplT\.push\(await get\(u, f\)\)/.test(gz) && !/Promise\.all\(\[q\(/.test(fs.readFileSync(new URL('../../api/asteroids.js', import.meta.url), 'utf8')),
-    'JPL kimliği ve sıra: sunucu.py (kilit), site canlı SBDB (sıra), gezegen derlemesi (sırayla), /api/asteroids (sırayla)');
+    'JPL kimliği ve sıra: sunucu.py (kilit), gezegen derlemesi (sırayla), /api/asteroids (sırayla)');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

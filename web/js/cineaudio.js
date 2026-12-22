@@ -107,10 +107,10 @@ export class CineAudio {
       return { o1, o2, g, k2: 2 };
     });
     this.sub = c.createOscillator(); this.sub.type = 'sine'; this.sub.frequency.value = fs0[0] / 2; const subG = c.createGain(); subG.gain.value = 0.16; this.sub.connect(subG); subG.connect(this.music); this.sub.start();
-    if (musicOn) this.music.gain.setTargetAtTime(0.3, now, 2.5);
+    if (musicOn) this.musicTo([0.3, 0, 2.5]);
     // çanlar: akorun seslerinden seyrek, yumuşak notalar (sinüs, 2,6 s sönüm) yankıya; müziğe hareket verir
     this.bellOut = c.createGain(); this.bellOut.gain.value = 0.5; this.bellOut.connect(rev); const bd = c.createGain(); bd.gain.value = 0.25; this.bellOut.connect(bd); bd.connect(this.master);
-    this.bellN = 0; if (musicOn && !this.offline) this.bellTimer = setInterval(() => this.bell(), 2300);
+    this.bellN = 0; this.cansayar(musicOn);
     // gerilim katmanı (nabız): alçak sinüs vuruşu + ince gürültü; zarf düşen testere LFO'dan (saldırı anlık, üstel sönüm) — zamanlayıcı yok, çevrimdışı üretimde de aynı.
     // Yoğunluk (intensity) bölüme göre: kazanç ve tempo; müzik kapalıyken sessiz
     this.perc = c.createGain(); this.perc.gain.value = 0; this.perc.connect(this.master); const pw = c.createGain(); pw.gain.value = 0.18; this.perc.connect(pw); pw.connect(rev);
@@ -169,7 +169,7 @@ export class CineAudio {
   stop() {
     const c = this.ctx; if (!c) return;
     if (this.resume) { window.removeEventListener('pointerdown', this.resume); window.removeEventListener('keydown', this.resume); }
-    clearInterval(this.bellTimer); this.utter = [];
+    this.cansayar(false); this.utter = [];
     try { if (this.onVoices && window.speechSynthesis && speechSynthesis.removeEventListener) speechSynthesis.removeEventListener('voiceschanged', this.onVoices); } catch (e) { /* yok */ }
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* yok */ }
     this.master.gain.setTargetAtTime(0, c.currentTime, 0.25);
@@ -180,16 +180,32 @@ export class CineAudio {
     if (this.ctx) { this.master.gain.setTargetAtTime(on ? 0 : 0.8, this.ctx.currentTime, 0.15); if (!on && this.ctx.state === 'suspended') this.ctx.resume(); }
     if (on) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* yok */ } }
   }
+  // müzik kazancı tek yoldan: önce eski zamanlamalar silinir (bölüm kabarmasının ya da temasın ileriki adımı, sonradan kapatılan müziği geri açardı), sonra
+  // adımlar [hedef, gecikme s, yumuşatma s] sırayla kurulur. Müzik kapalıysa hedef her zaman 0
+  musicTo(...adimlar) {
+    const c = this.ctx; if (!c) return; const g = this.music.gain, t = c.currentTime;
+    if (this.mood === 'off') adimlar = [[0, 0, 0.6]];
+    if (typeof g.cancelAndHoldAtTime === 'function') g.cancelAndHoldAtTime(t); else { const v = g.value; g.cancelScheduledValues(t); g.setValueAtTime(v, t); }
+    for (const [v, d, tau] of adimlar) g.setTargetAtTime(v, t + d, tau);
+  }
+  // çan zamanlayıcısı: yalnız canlı çalarken ve müzik açıkken (çevrimdışı üretimde çanları renderAudio çizelgeler)
+  cansayar(on) {
+    if (on && !this.offline) { if (!this.bellTimer) this.bellTimer = setInterval(() => this.bell(), 2300); }
+    else { clearInterval(this.bellTimer); this.bellTimer = 0; }
+  }
   // yapımcının canlı değişikliği (Yapımcı masası, fragman oynarken): müzik ruhu ve efekt kanalı
   setMix({ mood = this.mood, sfx = this.sfx } = {}) {
-    const c = this.ctx; this.sfx = sfx !== false;
-    if (c) this.fx.gain.setTargetAtTime(this.sfx ? 1 : 0, c.currentTime, 0.15);
-    if (mood === this.mood) return;
-    const was = this.mood; this.mood = mood; if (!c) return;
-    if (mood === 'off') { this.music.gain.setTargetAtTime(0, c.currentTime, 0.6); clearInterval(this.bellTimer); this.bellTimer = 0; if (this.perc) this.perc.gain.setTargetAtTime(0, c.currentTime, 0.6); return; }
-    if (was === 'off') { this.music.gain.setTargetAtTime(0.3, c.currentTime, 1.2); if (!this.bellTimer) this.bellTimer = setInterval(() => this.bell(), 2300); this.intensity(this.intens || 0); }
+    const c = this.ctx, was = this.mood; this.sfx = sfx !== false; this.mood = mood;
+    if (!c) return;
+    this.fx.gain.setTargetAtTime(this.sfx ? 1 : 0, c.currentTime, 0.15);
+    if (mood === was) return;
+    this.cansayar(mood !== 'off');
+    if (mood === 'off') { this.musicTo(); if (this.perc) this.perc.gain.setTargetAtTime(0, c.currentTime, 0.6); return; }
+    if (was === 'off') { this.musicTo([0.3, 0, 1.2]); this.intensity(this.intens || 0); }
     const k = Math.max(0, this.chord); this.chord = -1; this.chapter(k);              // akor yeni ruhla
   }
+  // sekme gizlenince (gösterim bekler) ses de bekler
+  suspend(on) { const c = this.ctx; if (!c || this.offline) return; if (on) { c.suspend(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* yok */ } } else c.resume(); }
   // her denetim adımı: gaz, zaman hızı, atmosfer (kalkış)
   update(thr, warp, air) {
     const c = this.ctx; if (!c) return;
@@ -205,7 +221,7 @@ export class CineAudio {
     this.voices.forEach((v, k) => { v.o1.frequency.setTargetAtTime(fs[k], t, 0.9); v.o2.frequency.setTargetAtTime(fs[k] * 2, t, 0.9); });
     this.sub.frequency.setTargetAtTime(fs[0] / 2, t, 1.2);
     const f = this.musicLp.frequency; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.linearRampToValueAtTime(1300, t + 1.2); f.linearRampToValueAtTime(620, t + 4.5);
-    this.music.gain.setTargetAtTime(0.4, t, 0.6); this.music.gain.setTargetAtTime(0.3, t + 2.5, 1.5);
+    this.musicTo([0.4, 0, 0.6], [0.3, 2.5, 1.5]);
   }
   // ayrılma: boğuk çarpma (alçak sinüs ve gürültü patlaması, hızlı sönüm)
   thump() {
@@ -241,9 +257,8 @@ export class CineAudio {
     const c = this.ctx; if (!c) return; const t = c.currentTime;
     if (this.perc) { this.perc.gain.cancelScheduledValues(t); this.perc.gain.setTargetAtTime(0, t, 0.08); this.intens = 0; }
     if (this.mood === 'off') return;
-    this.music.gain.setTargetAtTime(0.12, t, 0.2);
     const f = this.musicLp.frequency; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.setValueAtTime(f.value, t + 1.1); f.linearRampToValueAtTime(1900, t + 3.4); f.linearRampToValueAtTime(900, t + 9);
-    this.music.gain.setTargetAtTime(0.5, t + 1.1, 0.7); this.music.gain.setTargetAtTime(0.32, t + 6, 2);
+    this.musicTo([0.12, 0, 0.2], [0.5, 1.1, 0.7], [0.32, 6, 2]);
     const fs = chordFreqs(7, this.mood); this.voices.forEach((v, k) => { v.o1.frequency.setTargetAtTime(fs[k], t + 1.1, 0.3); v.o2.frequency.setTargetAtTime(fs[k] * 2, t + 1.1, 0.3); }); this.chord = 7;
     for (const [d, m] of [[1.15, 4], [1.6, 4], [2.1, 8]]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = fs[d === 2.1 ? 2 : 0] * m; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.07, t + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0008, t + d + 2.8); o.connect(g); g.connect(this.bellOut); o.start(t + d); o.stop(t + d + 2.9); }
   }
@@ -255,7 +270,7 @@ export class CineAudio {
     const fs = chordFreqs(0, this.mood);
     this.voices.forEach((v, k) => { v.o1.frequency.setTargetAtTime(fs[k], t, 0.6); v.o2.frequency.setTargetAtTime(fs[k] * 2, t, 0.6); }); this.chord = 0;
     const f = this.musicLp.frequency; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.linearRampToValueAtTime(1500, t + 1.5); f.linearRampToValueAtTime(500, t + 8);
-    this.music.gain.setTargetAtTime(0.45, t, 0.5); this.music.gain.setTargetAtTime(0, t + 3.5, 1.8);
+    this.musicTo([0.45, 0, 0.5], [0, 3.5, 1.8]);
     [0, 2, 3].forEach((i, n) => { const d = 0.2 + n * 0.55, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = fs[i] * 4; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.08, t + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0008, t + d + 3.2); o.connect(g); g.connect(this.bellOut); o.start(t + d); o.stop(t + d + 3.3); });
   }
   // konuşma sesi: gösterim boyunca TEK ses. Ses listesi tarayıcıda geç yüklenir; ilk sözce listesiz (dilin varsayılan sesiyle), sonrakiler listeden seçilen başka bir

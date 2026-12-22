@@ -1,0 +1,210 @@
+// Yan panellerin arayüz mantığı, sahte sayfada (Node 20+): cd web && node test/test_paneller.js
+//  uiutil (liste, arama kutusu) · takip ve konum · uydu ve asteroit araması · çarpma riski · Lagrange deneyi · roket kartı · yük izleme · baslat.command
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { spawnSync } from 'child_process';
+import { register } from 'node:module';
+import { El, sahteSayfa } from './sahte_dom.js';
+register('./importmap_loader.mjs', import.meta.url);
+
+let fail = 0;
+const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+const { $, liste, document } = sahteSayfa(), { localStorage } = globalThis;
+const pencere = new El(); globalThis.addEventListener = (t, f) => pencere.addEventListener(t, f);
+let WS = [];
+globalThis.Worker = class { constructor(u) { this.u = String(u); this.gelen = []; WS.push(this); } postMessage(m) { this.gelen.push(m); } terminate() { this.olu = true; } };
+globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => null });
+const THREE = await import('three');
+const { listeKur, aramaKutusu } = await import('../js/uiutil.js');
+
+// ---------------------------------------------------------------- ortak liste ve arama kutusu
+{
+  const ul = new El('ul'); let sec = [];
+  const kur = (on) => listeKur(ul, ['a', 'b', 'c'].map((k) => ({ li: Object.assign(new El('li'), { textContent: k }), on: k === on, sec: () => { sec.push(k); kur(k); } })).concat({ li: new El('li') }));
+  kur(null); const li = () => ul.children;
+  check('liste: tek sekme durağı, seçilemeyen satır atlanır', li()[0].tabIndex === 0 && li()[1].tabIndex === -1 && li()[3].getAttribute('aria-disabled') === 'true');
+  li()[0].focus(); li()[0].olay('keydown', { key: 'ArrowDown' }); check('liste: ↓ sonraki satıra geçer', document.activeElement === li()[1]);
+  li()[1].olay('keydown', { key: 'End' }); check('liste: End son seçilebilir satır', document.activeElement === li()[2]);
+  li()[2].olay('keydown', { key: 'Enter' }); check('liste: Enter seçer, yeniden kurulunca odak seçili satırda kalır', sec.join() === 'c' && document.activeElement === li()[2] && li()[2].getAttribute('aria-selected') === 'true');
+  const inp = new El('input'), ul2 = new El('ul'), al = [];
+  aramaKutusu(inp, ul2, (q) => listeKur(ul2, [{ li: new El('li'), sec: () => al.push(q) }]), 30);
+  inp.value = 'H'; inp.olay('input'); await bekle(50); inp.value = 'HST'; inp.olay('input'); inp.olay('keydown', { key: 'Enter' });
+  check('arama: Enter önceki aramanın değil yazılanın sonucunu seçer', al.join() === 'HST');
+}
+
+// ---------------------------------------------------------------- tuval girdisi: üç parmaktan ikiye, uydu kartı NORAD numarasına bağlı
+{
+  const { attachCanvasInput } = await import('../js/canvasinput.js'), { S } = await import('../js/appstate.js');
+  const cv = new El('canvas'); cv.setPointerCapture = () => {}; let kart = null;
+  const cam = { mode: 'EARTH', dist: 40000, az: 0, el: 0 }, ctx = { world: { cam, camera: {}, eye: [0, 0, 0], pickPlanet: () => null }, curT: () => 0, followSat() {}, lookAtSat() {}, ui: { showPick: (k) => { kart = k; }, hidePick() {} } };
+  attachCanvasInput(cv, ctx);
+  const p = (t, id, x, y = 0) => cv.olay(t, { pointerId: id, clientX: x, clientY: y, pointerType: 'touch' });
+  p('pointerdown', 1, 0); p('pointerdown', 2, 100); p('pointerdown', 3, 1000); p('pointerup', 1, 0); p('pointermove', 2, 101);
+  check('üç parmaktan biri kalkınca yakınlık sıçramaz', Math.abs(cam.dist / 40000 - 1) < 0.01, `${cam.dist.toFixed(0)}`);
+  p('pointermove', 3, 551); check('kalan iki parmak yakınlaştırmayı sürdürür', Math.abs(cam.dist / 80000 - 1) < 0.03, `${cam.dist.toFixed(0)}`);
+  p('pointerup', 2, 101); p('pointerup', 3, 551);
+  const E = await import('../js/engine.js'), saglayici = E.getProvider(); E.setProvider({ ttMinusUtc: () => 69.184 });
+  const eski = { MODE: S.MODE, sats: S.sats, asts: S.asts, tracker: S.tracker };
+  let ids = [100, 200]; const secilen = [];
+  S.MODE = 'sky'; S.asts = null; S.tracker = { has: () => false, state: () => null, passes: [] };
+  S.sats = { get ids() { return ids; }, names: ['A', 'B'], pick: () => ({ kind: 'sat', i: 1, d2: 0 }), modelOf: () => null, indexOf: (id) => ids.indexOf(id), satDetails: (i) => ({ id: ids[i] }), select: (i) => secilen.push(ids[i]), familySizeM: () => 1 };
+  p('pointerdown', 1, 5); p('pointerup', 1, 5);
+  ids = [50, 100, 200]; check('uydu kartı: katalog yenilenip sıra kayınca aynı uyduyu gösterir', kart.refresh(0).id === 200);
+  kart.actions.find((a) => a.label === 'Yörüngesini göster').fn(); check('uydu kartı: yörünge düğmesi aynı uyduyu seçer', secilen.join() === '200');
+  ids = [50, 100]; check('uydu listeden çıkınca kart kapanır', kart.refresh(0) === null);
+  Object.assign(S, eski); E.setProvider(saglayici);
+}
+
+// ---------------------------------------------------------------- geçmiş yörünge verisi: eksik dosya yeniden denenir
+{
+  const H = await import('../js/decayhist.js'), f0 = globalThis.fetch, saat = Date.now; let an = 1e12, istek = [], acik = false;
+  Date.now = () => an; globalThis.fetch = async (u) => { istek.push(String(u).split('/').pop()); return { ok: acik, json: async () => ({ sats: {} }) }; };
+  await H.loadHist(); check('geçmiş inmeyince eksik bildirilir', H.histData() === null && H.histEksik().gecmis && istek.length === 2);
+  await H.loadHist(); check('bir dakika dolmadan yeniden istenmez', istek.length === 2);
+  an += 61e3; acik = true; const v = H.dataVersion(); istek = []; await H.loadHist();
+  check('sonra yeniden denenir, gelen dosya sürümü artırır', istek.length === 2 && !H.histEksik().gecmis && H.dataVersion() > v);
+  an += 61e3; istek = []; await H.loadHist(); check('yalnız eksik dosya istenir', istek.every((x) => x === 'f107.json'));
+  Date.now = saat; globalThis.fetch = f0;
+}
+
+// ---------------------------------------------------------------- takip listesi ve konum
+const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 25544, EPOCH: new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 23), MEAN_MOTION: 15.5, ECCENTRICITY: 0.0005, INCLINATION: 51.63, RA_OF_ASC_NODE: 100, ARG_OF_PERICENTER: 60, MEAN_ANOMALY: 300, BSTAR: 1.5e-4, MEAN_MOTION_DOT: 1e-4, MEAN_MOTION_DDOT: 0, EPHEMERIS_TYPE: 0, CLASSIFICATION_TYPE: 'U', ELEMENT_SET_NO: 999, REV_AT_EPOCH: 1 };
+{
+  const { Tracker, takipOku, gozlemciOku, TAKIP_MAX } = await import('../js/tracker.js'), { SkyUI, SkyClock } = await import('../js/skyui.js');
+  const S = await import('../lib/satellite.esm.js');
+  check('saklanan liste: bozuk biçim null, yinelenen ve geçersiz numara atılır', takipOku({}) === null && takipOku(5) === null && takipOku(['25544', 25544, -1, 1.5, 20580]).join() === '25544,20580');
+  check('gözlemci: boş ya da aralık dışı değer geçersiz, 0–360 boylam çevrilir', !gozlemciOku({ name: 'a' }) && !gozlemciOku({ lat: '', lon: 5 }) && !gozlemciOku({ lat: 123, lon: 5 }) && !gozlemciOku({ lat: 5, lon: 999 }) && gozlemciOku({ lat: 5, lon: 350 }).lon === -10);
+  localStorage.setItem('ls19.watch.v1', '{}'); localStorage.setItem('ls19.observer.v1', '{"name":"a"}');
+  const sats = { n: 1, ids: [25544], names: ['ISS (ZARYA)'], byId: null, satrec: (id) => (sats.byId && +id === 25544 ? S.json2satrec(iss) : null), recordOf: (id) => (+id === 25544 ? iss : null), search: () => [0] };
+  const sahne = new THREE.Scene(), T = new Tracker(sahne, new El(), sats); check('bozuk depo kurucuyu düşürmez', T.watch.length === 3 && Number.isFinite(T.observer.lat));
+  const ui = new SkyUI({ clock: new SkyClock(), tracker: T, sats, asts: { n: 0 }, setSkyCam() {}, lookAt() {}, follow() {} });
+  for (const id of [1, 2, 3, 4, 5].map((x) => 100 + x)) T.add(id);
+  const renk = new Map(T.watch.map((id) => [id, T.colorOf(id)])); T.remove(25544);
+  check('takipten çıkarınca kalanların rengi değişmez, ilk 8 uydunun rengi ayrıdır', T.watch.every((id) => T.colorOf(id) === renk.get(id)) && new Set(renk.values()).size === renk.size);
+  for (let k = 0; T.watch.length < TAKIP_MAX; k++) T.add(1000 + k);
+  let ileti = ''; T.onToast = (m) => { ileti = m; }; const dolu = T.add(9999);
+  check('sınırda ekleme reddedilir ve söylenir; kaydedilen liste yeniden aynen okunur', dolu === false && /dolu/.test(ileti) && new Tracker(sahne, new El(), sats).watch.length === TAKIP_MAX);
+  // liste katalogdan önce kurulur; katalog gelince (geçişler çizilirken liste yeniden kurulmaz) ad saniyelik yenilemeyle yerleşir
+  const kayit = sats.recordOf; sats.recordOf = () => null; T.watch = [25544]; ui.renderWatch(); const satir = $('#watchList').children[0], adi = () => satir.querySelector('.wname').textContent, once = adi();
+  sats.recordOf = kayit; liste.set('#watchList .witem', [satir]); ui.renderWatchValues(Date.now()); check('takip satırının adı katalog gelince yerleşir', once === 'NORAD 25544' && adi() === 'ISS (ZARYA)'); liste.delete('#watchList .witem');
+  // konum formu: enlem değişince başlayan geçiş hesabı biterken boylam yazılıyor
+  sats.byId = new Map(); T.watch = [25544]; T.renkVer(25544); ui.render();
+  $('#obsLat').value = '39.9334'; $('#obsLon').value = '29'; $('#obsH').value = '900'; $('#obsLat').olay('change');
+  check('özel konum alanlardan okunur', T.observer.lat === 39.9334 && T.observer.lon === 29);
+  T.computePasses(true); $('#obsLon').value = '32.85'; for (let k = 0; T.passBusy && k < 400; k++) await bekle(10);
+  check('geçiş hesabı bitince yazılmakta olan boylam ezilmez', !T.passBusy && $('#obsLon').value === '32.85');
+  $('#obsLat').value = ''; $('#obsLat').olay('change');
+  check('boş enlem 0° sayılmaz: eski konum kalır, neden yazılır', T.observer.lat === 39.9334 && /Enlem/.test($('#obsInfo').textContent) && $('#obsLat').getAttribute('aria-invalid') === 'true');
+  $('#obsLat').value = '40'; $('#obsLat').olay('change');
+  $('#liveBadge').append(new El('span'));
+  const ust = () => { ui.hud(0, Date.now()); return $('#skyNext').textContent; };
+  T.watch = []; T.passes = []; check('liste boşken üst kart "hesaplanıyor" demez', /takip listesi boş/.test(ust()));
+  T.watch = [25544]; T.passBusy = false; T.passT = Date.now(); check('hesap bitip geçiş yoksa üst kart bunu söyler', /geçiş yok/.test(ust()) && !/hesaplanıyor/.test(ust()));
+}
+
+// ---------------------------------------------------------------- uydu katmanı: seçim, arama, yükleme sırası
+{
+  const { SatLayer } = await import('../js/satlayer.js'), { gpKayit, gpListe } = await import('../js/gpdata.js');
+  check('GP kaydı: adsız kayda ad verilir, bozuk kayıt atılır', gpKayit({ ...iss, OBJECT_NAME: undefined }).OBJECT_NAME === 'NORAD 25544' && !gpKayit({ ...iss, MEAN_MOTION: 'x' }) && !gpKayit({ ...iss, EPOCH: null }) && !gpKayit(null) && !gpKayit({ ...iss, RA_OF_ASC_NODE: null }) && gpListe([null, iss]).length === 1);
+  const L = new SatLayer(new THREE.Scene(), new El(), {}), w = L.worker, sat = (id, ad) => ({ ...iss, NORAD_CAT_ID: id, OBJECT_NAME: ad });
+  const son = () => w.gelen.filter((m) => m.cmd === 'load').pop(), ver = (m) => w.onmessage({ data: { type: 'loaded', no: m.no, n: m.omm.length, ids: m.omm.map((o) => o.NORAD_CAT_ID), names: m.omm.map((o) => o.OBJECT_NAME), groups: Uint8Array.from(m.omm, () => 5), fams: m.omm.map(() => 'bus'), mkeys: m.omm.map(() => null), epochMs: 1, epochMin: 1, epochMax: 1 } });
+  const A = sat(11, 'ISS DEB'), B = sat(12, 'IRIDIUM 7'), C = sat(13, 'ışık-1'), yukle = (o) => { L.gp = o; L.apply(o); };
+  yukle([A, B, C]); ver(son()); L.select(1);
+  yukle([B, C]); check('yeni liste kurulurken seçim durur', L.selId === 12); ver(son());
+  check('sıralar kayınca seçim aynı uyduda kalır', L.selId === 12 && L.ids[L.sel] === 12 && L.selLabel.textContent === 'IRIDIUM 7');
+  yukle([A, C]); L.select(1); ver(son()); check('yükleme sürerken yapılan seçim korunur', L.selId === 13 && +L.ids[L.sel] === 13);
+  yukle([A]); ver(son()); check('listeden çıkan uydunun seçimi kalkar', L.sel === -1 && L.selId === null);
+  yukle([A, B, C]); ver(son()); const ad = (q) => L.search(q).map((i) => L.names[i]).join();
+  check('uydu araması büyük/küçük ve I/İ/ı ayrımı yapmaz', ad('iss') === 'ISS DEB' && ad('İRİDİUM') === 'IRIDIUM 7' && ad('ISIK') === 'ışık-1' && ad('12') === 'IRIDIUM 7');
+  // tek uydu ekleme, yoldaki eski yüklemenin yanıtıyla bitmez
+  yukle([A, B]); const eski = son(); globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [sat(77, 'YENI')] });
+  L.base = L.gp; let bitti = false; const p = L.addByNorad(77).then(() => { bitti = true; }); await bekle(20); ver(eski); await bekle(5);
+  const erken = bitti; ver(son()); await p; check('addByNorad kendi yüklemesini bekler', !erken && L.indexOf(77) >= 0);
+  globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => null });
+}
+
+// ---------------------------------------------------------------- asteroit araması, çarpma riski
+{
+  const { AsteroidLayer } = await import('../js/asteroids.js'), { AstUI } = await import('../js/astui.js'), { ImpactUI } = await import('../js/impactui.js');
+  const A = new AsteroidLayer(new THREE.Scene(), new El()), kat = (L) => ({ t: 1, n: L.length, cols: Object.fromEntries([['des', L.map((x) => x[0])], ['name', L.map((x) => x[1])], ...['cls'].map((k) => [k, L.map(() => 'APO')]), ...[['pha', 0], ['H', 20], ['D', 0.3], ['alb', 0.2], ['ep', 61000], ['a', 1.2], ['e', 0.2], ['i', 5], ['om', 1], ['w', 1], ['ma', 1], ['moid', 0.01]].map(([k, v]) => [k, L.map(() => v)])]) });
+  const L1 = [['25143', 'Itokawa'], ['99942', 'Apophis'], ['243', 'Ida'], ['1981', 'Midas'], ['2010 RF12', null]];
+  const yukle = (L) => { A.sets.neo = kat(L); A.combine(); };
+  yukle(L1); const ad = (q) => A.search(q).map((i) => A.C.des[i]).join();
+  check('asteroit araması I/i ayrımı yapmaz', ad('itokawa') === '25143' && ad('APOPHIS') === '99942' && ad('ıtokawa') === '25143');
+  check('asteroit araması: tam ad önce, içinde geçen sonra; tam tanımlayıcı bulunur', ad('ida') === '243,1981' && ad('2010 rf12') === '2010 RF12' && ad('') === '');
+  // epok dosyası inmezse yeniden istenir
+  let istek = 0; globalThis.fetch = async (u) => { if (/neo_epok/.test(u)) istek++; return { ok: false, status: 503, json: async () => null }; };
+  A.epokAl(); await bekle(5); clearTimeout(A.epokT); A.epokAl(); await bekle(5); clearTimeout(A.epokT); check('taşınmış NEO öğeleri inmezse yeniden istenir', istek === 2 && A.epokAra === 120e3);
+  const izle = []; const astui = new AstUI({ world: { cam: {} }, asts: A, ui: {}, getT: () => 0, focusOn() {}, setCam() {}, openLab: (i) => izle.push('lab ' + A.C.des[i]) });
+  astui.follow = (i) => izle.push('izle ' + A.C.des[i]);
+  const sats = { gp: null, omm: null, ids: [], groups: [], indexOf: () => -1, select() {} }, I = new ImpactUI({ sats, asts: A, astui, follow() {} });
+  $('#cpYear').value = '9999'; $('#cpSort').value = 'ip'; $('#cpAstQ').value = '';
+  I.mode = 'ast'; I.opened = true; I.render(); check('Sentry inmeden: "henüz yüklenmedi"', /henüz/.test($('#cpAstSum').textContent)); const olay = []; I.hook = (t) => olay.push(t);
+  const s = (des, ip) => ({ des, ip, ps: -3, ts: 0, range: '2050-2090', n_imp: 3, h: 22, diameter: 0.1, v_inf: 10, last_obs: '2020' });
+  A.sentry = new Map([['25143', s('25143', 1e-4)], ['99942', s('99942', 1e-5)], ['2099 ZZ', s('2099 ZZ', 1e-6)]]); A.changed();
+  check('Sentry sonradan gelince asteroit listesi kendiliğinden dolar, brifinge haber verilir', $('#cpAstList').children.length === 3 && olay.includes('asts'));
+  const once = olay.length; A.changed(); check('değişmeyen veride yeniden kurulmaz', olay.length === once);
+  $('#cpAstList').children[0].olay('keydown', { key: 'Enter' });
+  check('risk listesi klavyeyle seçilir, kart açılır', I.selAst === '25143' && !$('#cpAstDet').hidden && A.sel === 0);
+  yukle([['1', 'Başka'], ...L1]); $('#cpAstDet').querySelectorAll('button')[0].click(); $('#cpAstDet').querySelectorAll('button')[1].click();
+  check('katalog yenilenince karttaki düğmeler aynı asteroidi açar', izle.join() === 'izle 25143,lab 25143');
+  const eskiDugme = $('#cpAstDet').querySelectorAll('button')[0]; A.index.delete('25143'); izle.length = 0; eskiDugme.click();
+  check('asteroit katalogdan çıktıysa düğme başka cisme gitmez, kart söyler', !izle.length && /katmanda yok/.test($('#cpAstDet').textContent));
+  $('#cpAstQ').value = 'ITOK'; yukle(L1); I.renderAstList(); check('risk listesinin süzgeci de I/i ayrımı yapmaz', $('#cpAstList').children.length === 1);
+}
+
+// ---------------------------------------------------------------- Lagrange deneyi
+{
+  const { LagrangeUI } = await import('../js/lagrangeui.js'), G = await import('../js/lagrange.js');
+  for (const s of ['em', 'se', 'ozel']) { const b = new El('button'); b.dataset.lgsys = s; liste.set('[data-lgsys]', [...(liste.get('[data-lgsys]') || []), b]); }
+  const U = new LagrangeUI(); U.shown = true; U.fill(); U.renderSys();
+  U.setSys('ozel'); U.st.mu = 1e-3; U.renderSys(); U.st.point = 'L4'; $('#lgDays').value = '60'; $('#lgDr').value = '10'; $('#lgDir').value = 'x'; U.doRun();
+  check('deney koşar', !!U.run && !$('#lgVerdict').hidden);
+  $('#lgMu').value = '-0.5'; $('#lgMu').olay('input');
+  check('μ değişince eski deneyin hükmü kalkar', U.run === null && $('#lgVerdict').hidden && !/kalır/.test($('#lgSum3').textContent));
+  $('#lgDays').value = ''; $('#lgDays').olay('change'); check('boş süre: son geçerli değer alana döner; durum ve bağlantı aynı', $('#lgDays').value === '60' && U.st.days === 60 && U.linkState().sure === '60');
+  $('#lgDays').value = '99999'; $('#lgDays').olay('change'); check('sınır dışı süre kırpılır ve alanda görünür', $('#lgDays').value === '3650' && U.st.days === 3650);
+  U.setSys('se'); U.open(4); const c = U.cerceve();
+  check('halo adımı Güneş–Dünya seçiliyken de Dünya–Ay çerçevesinde çizilir', c.S.id === 'em' && c.P[0].x === G.points(G.systemOf('em').mu)[0].x);
+  U.open(2); check('öteki adımlar seçilen sistemde', U.cerceve().S.id === 'se');
+}
+
+// ---------------------------------------------------------------- roket kartı
+{
+  const { RocketSheet } = await import('../js/rocketsheet.js');
+  const govde = new El('body'), sayfa = new El('main'), kok = new El(); kok.hidden = true; govde.append(sayfa, kok);
+  const R = new RocketSheet(kok), V = []; let ac;
+  const modul = new Promise((r) => { ac = r; }); R.modul = () => modul;
+  class RocketViewer { constructor() { V.push(this); } async show() {} dispose() { this.atildi = true; } }
+  const bir = R.open('SATURN_V'); check('kart açıkken arkadaki sayfa inert', sayfa.inert === true && R.isOpen);
+  R.close(); const iki = R.open('SATURN_V'); ac({ RocketViewer }); await bir; await iki;
+  check('ilk yükleme sürerken kapatılıp açılınca tek görüntüleyici kurulur', V.length === 1 && R.viewer === V[0]);
+  pencere.olay('keydown', { key: 'Escape', target: document.body });
+  check('Esc odak kartın dışındayken de kapatır, görüntüleyici bırakılır', !R.isOpen && V[0].atildi && sayfa.inert === false);
+}
+
+// ---------------------------------------------------------------- 3B'de izle (yükler)
+{
+  const { PayloadUI } = await import('../js/payloadui.js').then((m) => ({ PayloadUI: Object.values(m).find((x) => typeof x === 'function' && x.prototype && x.prototype.watchBtn) }));
+  const coz = {}, git = [], P = Object.assign(Object.create(PayloadUI.prototype), { busy: new Set(), err: new Map(), refresh() {}, follow: (n) => git.push(n), sats: { addByNorad: (n) => new Promise((r) => { coz[n] = r; }) } });
+  P.watchBtn({ n: 1, ad: 'A' }, () => {}).click(); P.watchBtn({ n: 2, ad: 'B' }, () => {}).click(); coz[2](); await bekle(1); coz[1](); await bekle(1);
+  check('geç gelen ilk istek kamerayı sonradan seçilenden almaz', git.join() === '2');
+}
+
+// ---------------------------------------------------------------- baslat.command (sahte lsof/ps/kill)
+if (spawnSync('bash', ['-c', 'true']).status === 0) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ls19-baslat-')), yaz = (ad, s) => fs.writeFileSync(path.join(d, ad), '#!/bin/bash\n' + s, { mode: 0o755 });
+  const kopya = path.join(d, 'site'); fs.mkdirSync(kopya); fs.copyFileSync(new URL('../baslat.command', import.meta.url), path.join(kopya, 'baslat.command'));
+  // dinleyen süreç 111; bağlı tarayıcı 222 yalnız LISTEN süzgeci yoksa listelenir
+  yaz('lsof', 'case "$*" in *LISTEN*) echo 111;; *) echo 111; echo 222;; esac'); yaz('ps', 'echo "$KOMUT"'); yaz('python3', 'echo SUNUCU'); yaz('xdg-open', ':'); yaz('open', ':'); yaz('sleep', ':');
+  const kos = (KOMUT) => spawnSync('bash', ['-c', `kill() { echo "KILL $*"; }; export -f kill; bash "${path.join(kopya, 'baslat.command')}"`], { env: { PATH: d + ':' + process.env.PATH, KOMUT }, encoding: 'utf8' });
+  const eski = kos('python3 sunucu.py'), baska = kos('/usr/bin/node baska.js');
+  check('baslat.command: yalnız kapıyı dinleyen eski sunucu kapatılır, bağlı tarayıcıya dokunulmaz', /KILL 111/.test(eski.stdout) && !/222/.test(eski.stdout) && /SUNUCU/.test(eski.stdout));
+  check('baslat.command: kapı başka programdaysa kapatmaz, söyler ve çıkar', baska.status === 1 && !/KILL/.test(baska.stdout) && /baska\.js/.test(baska.stdout) && !/SUNUCU/.test(baska.stdout));
+  fs.rmSync(d, { recursive: true, force: true });
+}
+
+console.log(`\n${fail ? fail + ' HATA' : 'Tümü geçti'}`);
+process.exit(fail ? 1 : 0);

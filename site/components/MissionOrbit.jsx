@@ -4,6 +4,7 @@
 // Eğiklik yoksa elips ekvator düzleminde. Dünya, üs yörünge düzleminin altından geçecek biçimde döndürülür. Kamera uzak noktaya göre ölçeklenir.
 // three yalnız görününce yüklenir; alan ModelViewer'daki gibi kobalt (--cobalt-field); renkler CSS değişkenlerinden. Sürükleyerek döner; azaltılmış harekette kendiliğinden dönmez.
 import { useEffect, useRef, useState } from 'react';
+import { orbitDrag } from '@/lib/orbitDrag';
 
 const D2R = Math.PI / 180, RE = 6378.137;
 export default function MissionOrbit({ hp, ha, inc = null, lat = null, lon = null, omega = 0, label, loading, error, hint }) {
@@ -53,26 +54,22 @@ export default function MissionOrbit({ hp, ha, inc = null, lat = null, lon = nul
         if (has) earth.rotation.y = Math.atan2(sd.z, sd.x) - Math.atan2(tz, tx);
         // kamera: uzak noktayı kadraja sığdır
         const span = Math.max(ra * 1.12, 1.25), reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let yaw = -0.5, pitch = 0.4, drag = null, dirty = true, visible = true;
+        let dirty = true, visible = true;
+        const view = orbitDrag(el, { yaw: -0.5, pitch: 0.4, k: 0.01, keys: { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }, onChange: () => { dirty = true; } });
         const size = () => { const wd = el.clientWidth, h = el.clientHeight; renderer.setSize(wd, h, false); cam.aspect = wd / h; const f = Math.tan((cam.fov * D2R) / 2); cam.position.set(0, 0, (span / f) * Math.max(1, 1 / cam.aspect)); cam.updateProjectionMatrix(); dirty = true; };
-        const down = (ev) => { drag = { x: ev.clientX, y: ev.clientY, yaw, pitch }; el.setPointerCapture?.(ev.pointerId); };
-        const move = (ev) => { if (!drag) return; yaw = drag.yaw + (ev.clientX - drag.x) * 0.01; pitch = Math.max(-1.3, Math.min(1.3, drag.pitch + (ev.clientY - drag.y) * 0.01)); dirty = true; };
-        const up = () => { drag = null; };
-        const key = (ev) => { const d = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[ev.key]; if (!d) return; ev.preventDefault(); yaw += d[0]; pitch = Math.max(-1.3, Math.min(1.3, pitch + d[1])); dirty = true; };
-        el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('keydown', key);
         ro = new ResizeObserver(size); ro.observe(el); size();
         io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);
         let last = performance.now();
         const loop = (now) => {
           raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!visible) return;
-          if (!reduce && !drag) { yaw += dt * 0.12; dirty = true; }
-          if (!dirty) return; dirty = false; root.rotation.set(pitch, yaw, 0); renderer.render(scene, cam);
+          if (!reduce && !view.drag) { view.yaw += dt * 0.12; dirty = true; }
+          if (!dirty) return; dirty = false; root.rotation.set(view.pitch, view.yaw, 0); renderer.render(scene, cam);
         };
         raf = requestAnimationFrame(loop); setState('ready');
         // tema değişince renkleri değişkenlerden yeniden oku
         const recolor = () => { const c = tok('--on-cobalt'); orbitMat.color.set(c); dotMat.color.set(c); pin.material.color.set(c); halo.material.color.set(c); refMat.color.set(tok('--on-cobalt-2')); dirty = true; };
         mo = new MutationObserver(recolor); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-        cleanup = () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('keydown', key); map.dispose(); };
+        cleanup = () => { view.dispose(); map.dispose(); };
       } catch { if (!disposed) setState('error'); }
     };
     lazy = new IntersectionObserver(([en]) => { if (en.isIntersecting) { lazy.disconnect(); start(); } }, { rootMargin: '200px' }); lazy.observe(el);

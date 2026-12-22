@@ -33,3 +33,4 @@ for (const [d, P] of Object.entries(pds)) ok(Math.abs(cat[d].dims[2] - P[2]) < 0
 const src = fs.readFileSync(new URL('../js/asteroids.js', import.meta.url), 'utf8');
 ok(/sh\.tex/.test(src) && /m\.y = -m\.y/.test(src) && /FS_TROCK[\s\S]*colorspace_fragment/.test(src) && /setMeshoptDecoder/.test(src), 'asteroids.js: dokulu modeller (meshopt, normal haritası, renk uzayı)');
 if (fail) process.exit(1);
+console.log('TAMAM: test_astshapes');

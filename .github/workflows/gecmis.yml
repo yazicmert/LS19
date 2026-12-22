@@ -37,7 +37,7 @@ jobs:
       - name: Uzay havası (F10.7) tablosunu üret
         run: |
           if curl -fsS --retry 2 --retry-delay 10 --max-time 120 -A "LS19 (+https://github.com/${{ github.repository }})" -o "$RUNNER_TEMP/SW-All.txt" https://celestrak.org/SpaceData/SW-All.txt; then
-            node tools/uzay_havasi.mjs --girdi "$RUNNER_TEMP/SW-All.txt" --cikti web/data/f107.json
+            node tools/uzay_havasi.mjs --girdi "$RUNNER_TEMP/SW-All.txt" --cikti web/data/f107.json || echo "::warning::SW-All.txt kullanılamadı (önceki tablo korunuyor)"
           else
             echo "::warning::SW-All.txt alınamadı (önceki tablo korunuyor)"
           fi
@@ -47,6 +47,10 @@ jobs:
       # Bot işlemesi (GITHUB_TOKEN) "denetim" iş akışını tetiklemez: yeni veri main'e girmeden önce tüm testler burada koşar
       - name: Bağımlılıklar (test araçları)
         run: npm ci
+      # Testler yerel dosyaları bildirimle (varliklar.json) karşılaştırır: yeni üretilen veri için bildirim testlerden ÖNCE yeniden yazılmalı,
+      # yoksa veri değişen her koşu "Varlıklar eksik ya da eski" ile durur. Yükleme ve işleme testlerden sonradır.
+      - name: Bildirimi yeni veriyle güncelle
+        run: node tools/varliklar.mjs paketle
       - name: Tüm testler
         run: npm test
       - name: Değiştiyse yükle, işle ve gönder

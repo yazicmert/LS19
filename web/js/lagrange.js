@@ -5,7 +5,7 @@
 import * as E from './engine.js';
 import * as C from './cr3bp.js';
 import { haloMember, HALO_PRESETS } from './halo.js';
-import { fmt } from './format.js';
+import { fmt, fmtUs } from './format.js';
 
 const AU = 149597870.7, YEAR = 365.256363004 * 86400, R_SUN = 695700;
 // sistem: { id, name, mu, L_km (uzunluk birimi), T_s (zaman birimi = 1/n), p1/p2: { name, R (km) } }
@@ -170,6 +170,7 @@ export function verdict(run, sys) {
 }
 const HIT_TITLE = { 'Dünya': "Dünya'ya düşer", 'Ay': "Ay'a düşer", 'Güneş': "Güneş'e düşer", 'Büyük cisim': 'Büyük cisme düşer', 'Küçük cisim': 'Küçük cisme düşer' };
 const nf = (x, d = 0) => fmt(x, d);
+export const muText = (mu) => (mu >= 1e-3 ? nf(mu, 5) : fmtUs(mu, 2));
 export const fmtKm = (km) => (km >= 1e6 ? nf(km / 1e6, 2) + ' milyon km' : km >= 100 ? nf(Math.round(km)) + ' km' : nf(km, 1) + ' km');
 export const fmtDays = (d) => (d >= 730 ? nf(d / 365.25, 1) + ' yıl' : d >= 10 ? nf(d, 0) + ' gün' : nf(d, 1) + ' gün');
 
@@ -181,9 +182,15 @@ export const DIRS = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 export function lgLinkFromState(st) {
   const o = { sistem: st.sys, nokta: st.point, sapma: String(st.drKm), hata: String(st.dvMps), yonu: st.dir, sure: String(st.days) };
   if (st.sys === 'ozel') o.kutle = String(st.mu);
-  if (Number.isFinite(st.Cj)) o.enerji = st.Cj.toFixed(5);
+  if (Number.isFinite(st.Cj)) o.enerji = String(st.Cj);                     // tam duyarlık: Güneş–Dünya'da C(L1) − C(L2) ≈ 4·10⁻⁶, yuvarlanan C kapıların durumunu değiştirir
   if (st.haloL) { o.aile = st.haloL; if (st.haloL !== 'nrho') o.genlik = String(st.haloAz); }
   return o;
+}
+// deneyin sayı alanları: sınır dışı kırpılır; boş, sayı olmayan ya da eksi değer (sürede 0 da) geçersizdir → null
+export const LG_SINIR = { drKm: { en: 1e6 }, dvMps: { en: 1000 }, days: { en: 3650, sifirYok: true } };
+export function lgAlan(k, ham) {
+  const s = String(ham ?? '').trim(), v = s === '' ? NaN : +s, S = LG_SINIR[k];
+  return !Number.isFinite(v) || v < 0 || (S.sifirYok && v === 0) ? null : Math.min(S.en, v);
 }
 const numOf = (s) => (s != null && s !== '' && Number.isFinite(+s) ? +s : null);
 // q: URLSearchParams → durum ya da null (anahtar yoksa); bozuk değerler atılır, sınırlar kırpılır
@@ -193,10 +200,8 @@ export function lgStateFromLink(q) {
   const s = q.get('sistem'); if (s === 'em' || s === 'se' || s === 'ozel') st.sys = s;
   const mu = numOf(q.get('kutle')); if (mu != null && mu > 0) st.mu = Math.min(MU_MAX, Math.max(MU_MIN, mu));
   const p = q.get('nokta'); if (/^L[1-5]$/.test(p || '')) st.point = p;
-  const dr = numOf(q.get('sapma')); if (dr != null && dr >= 0) st.drKm = Math.min(1e6, dr);
-  const dv = numOf(q.get('hata')); if (dv != null && dv >= 0) st.dvMps = Math.min(1000, dv);
+  for (const [ad, k] of [['sapma', 'drKm'], ['hata', 'dvMps'], ['sure', 'days']]) { const v = lgAlan(k, q.get(ad)); if (v != null) st[k] = v; }
   const d = q.get('yonu'); if (Object.hasOwn(DIRS, d || '')) st.dir = d;
-  const t = numOf(q.get('sure')); if (t != null && t > 0) st.days = Math.min(3650, t);
   const c = numOf(q.get('enerji')); if (c != null) st.Cj = c;
   const a = q.get('aile'); if (a === '1' || a === '2' || a === 'nrho') st.haloL = a;
   const az = numOf(q.get('genlik')); if (az != null && az > 0) st.haloAz = az;

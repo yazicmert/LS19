@@ -49,7 +49,7 @@ check('hızlı hedefler panelinkilerle aynı (Apophis, Bennu, Didymos, 2024 YR4)
 {
   const tl = T.dfTimeline({ etL: 100, etA: 200, caEt: 900, kinetic: true }), tn = T.dfTimeline({ etA: 200, etEnd: 500, caEt: 900, kinetic: false });
   check('çizelge: fırlatma → çarpma → yakın geçiş (kinetik); itki başlar → biter → yakın geçiş (öteki yöntemler); süre ilk olaydan',
-    tl.map((q) => q.k).join() === 'Fırlatma,Çarpma,Yakın geçiş' && tl[2].dt === 800 && tn.map((q) => q.k).join() === 'İtki başlar,İtki biter,Yakın geçiş' && tn[0].dt === 0);
+    tl.map((q) => q.k).join() === 'Fırlatma anı,Çarpma,Yakın geçiş' && tl[2].dt === 800 && tn.map((q) => q.k).join() === 'İtki başlar,İtki biter,Yakın geçiş' && tn[0].dt === 0);
 }
 
 // ---------------------------------------------------------------- 2) arayüz sözleşmesi
@@ -60,7 +60,7 @@ check('hesap deneyin kendi motorunda: hedef, tarama, geçiş yolu, fırlatma pen
 check('DeflectUI olayları: katalog, hedef, tarama, yol, önleme, saptırma, hata, ilerleme',
   ['catalog', 'target', 'scan', 'path', 'intercepts', 'deflect', 'error', 'progress'].every((k) => new RegExp(`this\\.emit\\('${k}'`).test(dui)) && /this\.hook = null;/.test(dui));
 check('iş parçacığı: seçili geçişin nominal yolu (tam tümleme) ve tüm roketler için tek örgüden önleme çözümleri', /d\.cmd === 'path'/.test(work) && /geoPath\(etA, stateAt\(etA\)/.test(work) && /caps: p\.rockets\.map/.test(work) && /bests: pc\.bests/.test(work));
-check('fırlatma penceresi geçiş seçilince arka planda başlar; yöntemden bağımsız (yöntem değişince korunur)', /this\.ensureIc\(\); return; \}/.test(br) && /fırlatma penceresi yöntemden bağımsız: korunur/.test(br));
+check('fırlatma penceresi geçiş seçilince arka planda başlar; yöntemden bağımsız (yöntem değişince korunur)', /type === .path.\) \{[^\n]*this\.ensureIc\(\);/.test(br) && /fırlatma penceresi yöntemden bağımsız: korunur/.test(br));
 check('app.js: saptırma brifingi gökyüzü motoru kurulunca yapılır (deney merkezinden seçilince); roketler: başarımı yayımlanmış olanlar',
   /saptirma: \(\) => deflect && new DeflectBrief\(/.test(app) && /rockets: \(\) => ROCKET_IDS\.filter\(\(id\) => tliCapacity\(id\) > 0\)/.test(app) && /const briefFor = \(exp\) =>/.test(app));
 check('sahne: Güneş sistemi (hedefler işaretli, dokununca seçilir) → Dünya yakını (yol, yer eşzamanlı kuşak, Ay) → asteroidin yakın planı → rampa → sonuç yolları',

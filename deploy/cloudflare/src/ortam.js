@@ -22,6 +22,8 @@ export function ortam(env = {}) {
     arsivDepo: env.ARSIV && typeof env.ARSIV.put === 'function' ? env.ARSIV : null,
     varlik: env.ASSETS && typeof env.ASSETS.fetch === 'function' ? env.ASSETS : null,      // Pages'in durağan dosyaları (hazır veri yedeği: /hazir/)
     test: test ? slash(test) : '',
+    // kaynak hatasından sonra bekleme (sn, onbellek.js): olağan arıza, 403/429; yayim: GitHub'ın 429'u paylaşımlı IP'den gelir, kısa sürer. Testte hepsi 2 sn
+    bekle: test ? { hata: 2, ret: 2 } : { hata: 60, ret: 1800 }, yayimBekle: test ? { hata: 2, ret: 2 } : { hata: 60, ret: 300 },
   };
 }
 

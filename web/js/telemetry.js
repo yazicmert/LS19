@@ -312,7 +312,7 @@ export function alerts(tel, margins = [], o = {}) {
   if (!tel.isMoon && o_.bound && o_.ra < 100000 && o_.altPeri < 80) push('reentry', 'bad', `Dünya atmosferine giriş yörüngesi: perije irtifası ${f1(o_.altPeri)} km`);
   const L = tel.land, descending = landing && tel.phase !== 'INDI';           // temas sonrası iniş uyarıları anlamsız (sonuç ayrıca bildirilir)
   if (L && descending) {
-    if (tel.twrMax != null && st && st.k >= 1 && tel.twrMax < 1) push('twr', 'bad', `İtki/ağırlık ${tel.twrMax.toFixed(2).replace('.', ',')} < 1: azami itkıyla bile askıda kalınamaz`);
+    if (tel.twrMax != null && st && st.k >= 1 && tel.twrMax < 1) push('twr', 'bad', `İtki/ağırlık ${fmt(tel.twrMax, 2)} < 1: azami itkıyla bile askıda kalınamaz`);
     else if (L.hoverOk === false && L.h < 1) push('hover', 'warn', 'En düşük itki ağırlıktan büyük (ya da azami itki yetmiyor): askıda kalınamaz');
     if (L.h > 0 && L.stopMargin < 0 && L.vz < 0 && L.h < 20) push('stop', 'bad', `Durma yüksekliğinin altında: ${f0(L.h * 1000)} m irtifada ${f1(-L.vz * 1000)} m/s alçalışı azami itkı ${f0(L.stopH * 1000)} m'de durdurabilir`);
     if (touchRisk(tel, lim)) push('touch', 'warn', `Temas hızı sınırın üstünde: dikey ${f1(Math.abs(L.vz) * 1000)} m/s (sınır ${f1(lim.vz)}), yatay ${f1(L.vh * 1000)} m/s (sınır ${f1(lim.vh)})`);

@@ -45,6 +45,13 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     g.setTimeout === orig.st && g.requestAnimationFrame === orig.raf && realTimers.some((t) => Math.abs(t.ms - 100) < 1e-6) && g.performance.now() >= 1000 + 66);
 }
 
+{
+  let gercek = 1000; const bekleyen = [], g = { performance: { now: () => gercek }, Date: { now: () => gercek }, requestAnimationFrame: (f) => { bekleyen.push(f); return bekleyen.length; }, cancelAnimationFrame() {}, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {} };
+  const C = new VirtualClock(g), farklar = []; const kare = (ts) => { farklar.push(Math.abs(ts - g.performance.now())); g.requestAnimationFrame(kare); };
+  C.install(); g.requestAnimationFrame(kare); C.advance(10000); C.uninstall(); farklar.length = 0;
+  for (let i = 0; i < 3; i++) { gercek += 16; bekleyen.shift()(gercek); }
+  check('hızlı dışa aktarımdan sonra çizim döngüsünün zaman damgası performance.now ile aynı tabanda (paneller kazanılan süre kadar donmaz)', farklar.length === 3 && Math.max(...farklar) < 1, farklar.join());
+}
 // ---------------------------------------------------------------- 2) düzey, bit hızı, boy, ad
 {
   check('H.264 düzeyi: 4K30 → 5.1, 4K60 → 5.2, 1440p60 → 5.1, 1080p30 → 4.0, 1080p60 → 4.2', X.avcCodec(3840, 2160, 30) === 'avc1.640033' && X.avcCodec(3840, 2160, 60) === 'avc1.640034' && X.avcCodec(2560, 1440, 60) === 'avc1.640033' && X.avcCodec(1920, 1080, 30) === 'avc1.640028' && X.avcCodec(1920, 1080, 60) === 'avc1.64002a',
@@ -108,10 +115,10 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     /case 'clock':/.test(wk) && /if \(!manualClock\) timer = setInterval\(tick, TICK_MS\);/.test(wk) && /case 'step': if \(manualClock\) tick\(\{ dt:/.test(wk) && /if \(step\) for \(let k = 0; k < 100000 && M\.P\.s\.t < tTarget - 1e-9/.test(wk) && /step: step \? step\.n : undefined/.test(wk));
   check('sahne: dışa aktarımda piksel oranı tam çıktı boyuna (prOverride); CSS katmanı kap birimleriyle (vw/vh yok)', /this\.cine\.prOverride \|\| this\._prOf/.test(sc) && !/\dv[wh]\b/.test(css) && /\.cine\.exporting \.cine-exit/.test(css));
   check('yönetmen: dışa aktarımda ses kaydedici, düz sayılar (gölge DOM yok); app.js: adım bekleyici, panel ve dışa aktarıcı ilk kullanımda yüklenir',
-    /this\.opts\.export \? this\.opts\.export\.recorder/.test(cin) && /ui\.plain = !!this\.opts\.export/.test(cin) && /stepWaiter && d\.step === stepWaiter\.n/.test(app) && /import\('\.\/exporter\.js'\), import\('\.\/exportui\.js'\)/.test(app) && /if \(exporter && exporter\.busy\) return;/.test(app));
+    /disa \? disa\.recorder/.test(cin) && /ui\.plain = !!this\.opts\.export/.test(cin) && /stepWaiter && d\.step === stepWaiter\.n/.test(app) && /import\('\.\/exporter\.js'\), import\('\.\/exportui\.js'\)/.test(app) && /if \(exporter && exporter\.busy\) return;/.test(app) && /if \(kayitta\(\)\) return;/.test(app));
   check('dışa aktarıcı: önce kodlayıcı/GPU/yazı katmanı denetimi; sanal saat ve elle fizik; çizimden hemen sonra kareye kopya; kodlayıcı kuyruğu sınırlı; bitince her şey geri (yönetmen sanal saat kaldırılmadan durur)',
     /pickVideoConfig\(R\.w, R\.h, fps, vbps\); if \(!vcfg\) throw new ExportError\('codec'\)/.test(ex) && /cmd: 'clock', manual: true/.test(ex) && /clock\.install\(\)/.test(ex) && /cx\.drawImage\(W\.renderer\.domElement/.test(ex) && /encodeQueueSize > 3/.test(ex)
-    && ex.indexOf("if (H.cinema.on) H.cinema.stop(); } catch") < ex.indexOf('if (clock) clock.uninstall();') && /cmd: 'clock', manual: false/.test(ex) && /fastStart: false/.test(ex));
+    && ex.indexOf('if (J.clock && H.cinema.on) H.cinema.stop(); } catch') > 0 && ex.indexOf('if (J.clock && H.cinema.on) H.cinema.stop(); } catch') < ex.indexOf('J.clock.uninstall();') && /cmd: 'clock', manual: false/.test(ex) && /fastStart: false/.test(ex));
   check('masa ve panel: "Video olarak kaydet"; panel seçenekleri hatırlar, diske yazma seçicisi, İptal, indirme bağlantısı; ayrı pencere LS19\'a iletir',
     /Video olarak kaydet/.test(desk) && /'ls19\.export'/.test(ui) && /showSaveFilePicker/.test(ui) && /this\.o\.exporter\.cancel\(\)/.test(ui) && /a\.download = name/.test(ui) && /send\('export', \{ cut \}\)/.test(rd('../js/yapimci.js')));
   check('lib/mp4-muxer.esm.js ve lisansı (MIT) yerel', fs.existsSync(new URL('../lib/mp4-muxer.esm.js', import.meta.url)) && /MIT License/.test(rd('../lib/mp4-muxer.LICENSE.md')));

@@ -10,6 +10,7 @@
 //                                            Uydu modelleri önce gzip'lenir (.glb → .glb.gz; tarayıcı DecompressionStream ile açar).
 //   node tools/varliklar.mjs yukle           Release'te olmayan paketleri yükler (GITHUB_TOKEN gerekir; .github/workflows/varliklar.yml).
 //                                            Yerel dosyalar bildirimle aynı olmalı; değilse yükleme yapılmaz.
+// Paketler (yerelde ve Release'te) yarım kalmış olabilir: adı tutan ama boyutu ya da içeriği tutmayan paket yok sayılır, yeniden üretilir ve yüklenir.
 // Gereken: Node ≥ 20 (fetch), tar. Bağımlılık yok.
 import fs from 'fs';
 import path from 'path';
@@ -81,6 +82,34 @@ function uyduGz() {                                                  // uydu mod
   return n;
 }
 
+// Paketin yerel tar'ı: .varliklar/<ad>. Varsa içeriği bildirimle karşılaştırılır (yarım kalmış bir paket geçerli sayılmasın), yoksa ya da
+// tutmuyorsa yerel dosyalardan üretilir. Geçici adla yazılıp taşınır: aynı addaki dosya her zaman tamdır.
+export function tarUret(g, pk, { ara = ARA, kok = ROOT } = {}) {
+  const hedef = path.join(ara, pk.ad), gecici = `${hedef}.${process.pid}.yeni`, lst = `${hedef}.${process.pid}.liste`;
+  fs.mkdirSync(ara, { recursive: true });
+  if (fs.existsSync(hedef)) {
+    if (tarTam(hedef, pk)) return hedef;
+    console.log(`${g}: yerel ${pk.ad} yarım ya da bozuk, yeniden üretiliyor`);
+  }
+  try {
+    fs.writeFileSync(lst, Object.keys(pk.dosyalar).sort().join('\n') + '\n');
+    execFileSync('tar', ['-cf', gecici, '-C', kok, '-T', lst]);
+    if (!tarTam(gecici, pk)) throw new Error(`${pk.ad}: üretilen paket bildirimle uyuşmuyor (dosyalar değişiyor mu?)`);
+    fs.renameSync(gecici, hedef);
+  } finally { fs.rmSync(lst, { force: true }); fs.rmSync(gecici, { force: true }); }
+  return hedef;
+}
+// tar'daki dosyalar bildirimle birebir mi (hepsi var, özetleri tutuyor, fazlası yok)
+export function tarTam(dosya, pk) {
+  const tmp = fs.mkdtempSync(path.join(path.dirname(dosya), 'bak-'));
+  try {
+    const liste = execFileSync('tar', ['-tf', dosya], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64e6 }).split('\n').filter((x) => x && !x.endsWith('/'));
+    if (liste.length !== Object.keys(pk.dosyalar).length || !liste.every((p) => pk.dosyalar[p])) return false;
+    execFileSync('tar', ['-xf', dosya, '-C', tmp, '--no-same-owner', '--no-same-permissions'], { stdio: 'ignore' });
+    return liste.every((p) => { const f = path.join(tmp, p); return fs.lstatSync(f).isFile() && sha(fs.readFileSync(f)) === pk.dosyalar[p]; });
+  } catch (e) { return false; } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
 function paketle() {
   const gz = uyduGz(); if (gz) console.log(`uydu: ${gz} model gzip'lendi (.glb.gz)`);
   const b = { surum: 1, depo: DEPO, etiket: ETIKET, aciklama: 'Ağır varlıklar GitHub Release\'te; indir: node tools/varliklar.mjs indir', paketler: {} };
@@ -96,8 +125,7 @@ function paketle() {
     for (const p of liste) { const buf = fs.readFileSync(path.join(ROOT, p)); dosyalar[p] = sha(buf); bayt += buf.length; }
     const ad = paketAdi(g, dosyalar);
     b.paketler[g.ad] = { ad, site: g.site, bayt, dosyalar };
-    const hedef = path.join(ARA, ad);
-    if (!fs.existsSync(hedef)) { const lst = path.join(ARA, g.ad + '.liste'); fs.writeFileSync(lst, liste.join('\n') + '\n'); execFileSync('tar', ['-cf', hedef, '-C', ROOT, '-T', lst]); fs.rmSync(lst); }
+    tarUret(g.ad, b.paketler[g.ad]);
     console.log(`${g.ad}: ${liste.length} dosya, ${mb(bayt)} → ${ad}`);
   }
   fs.writeFileSync(BILDIRIM, JSON.stringify(b, null, 1) + '\n');
@@ -133,16 +161,33 @@ async function indirPaket(b, pk, rel_) {
   throw new Error(`${pk.ad} indirilemedi (${son})`);
 }
 
+// Paketi geçici klasöre açar, YALNIZ bildirimdeki dosyaları özetleri tutuyorsa yerine koyar. Doğrudan depo köküne açmak, paketin içindeki
+// bildirimde olmayan bir dosyanın (ör. web/js/app.js ya da tools/…) depodaki kodun üzerine yazılması demekti.
+export function paketAc(tarYolu, pk, kok = ROOT) {
+  const tmp = fs.mkdtempSync(path.join(path.dirname(tarYolu), 'ac-'));
+  const sorun = [], dosyalar = Object.entries(pk.dosyalar);
+  execFileSync('tar', ['-xf', tarYolu, '-C', tmp, '--no-same-owner', '--no-same-permissions']);
+  for (const [p, h] of dosyalar) {
+    const k = path.join(tmp, p);
+    if (!/^web\//.test(p) || p.split('/').includes('..') || !fs.existsSync(k) || !fs.lstatSync(k).isFile() || sha(fs.readFileSync(k)) !== h) sorun.push(p);
+  }
+  if (sorun.length) throw new Error(`paket bildirimle uyuşmuyor: ${sorun.length} dosya (ör. ${sorun[0]}); hiçbir dosya yazılmadı`);
+  for (const [p] of dosyalar) {
+    const hedef = path.join(kok, p), ara = hedef + '.yeni';
+    fs.mkdirSync(path.dirname(hedef), { recursive: true });
+    fs.copyFileSync(path.join(tmp, p), ara); fs.renameSync(ara, hedef);                    // yarım yazılmış dosya kalmaz
+  }
+  return dosyalar.length;
+}
+
 async function indir(site) {
   const b = oku(); let rel_ = null, n = 0;
   for (const [g, pk] of secili(b, site)) {
     const k = karsilastir(pk);
     if (!k.eksik.length && !k.farkli.length) { console.log(`${g}: güncel (${Object.keys(pk.dosyalar).length} dosya)`); continue; }
     const t0 = Date.now(), buf = await indirPaket(b, pk, rel_);
-    const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ls19v-')), pk.ad);
-    fs.writeFileSync(tmp, buf);
-    execFileSync('tar', ['-xf', tmp, '-C', ROOT]);
-    fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+    const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'ls19v-')), tmp = path.join(gecici, 'paket.tar');
+    try { fs.writeFileSync(tmp, buf); paketAc(tmp, pk); } finally { fs.rmSync(gecici, { recursive: true, force: true }); }
     const s = karsilastir(pk);
     if (s.eksik.length || s.farkli.length) throw new Error(`${g}: paket açıldı ama ${s.eksik.length} dosya eksik, ${s.farkli.length} dosya farklı (ör. ${[...s.eksik, ...s.farkli][0]})`);
     console.log(`${g}: ${pk.ad} indirildi ve doğrulandı (${mb(buf.length)}, ${((Date.now() - t0) / 1000).toFixed(1)} sn)`); n++;
@@ -159,23 +204,33 @@ function denetle(site, sessiz = false) {
   return kotu === 0;
 }
 
+// Release'teki varlık kullanılabilir mi: yüklemesi bitmiş (yarıda kalan "starter" olarak durur, indirilemez) ve en az içeriği kadar büyük
+// (tar'ın kendi boyutu tar sürümüne göre biraz değişebildiğinden eşitlik aranmaz)
+export const varlikTam = (a, pk) => !!a && a.state === 'uploaded' && a.size > pk.bayt;
+// Paketi yükler. Aynı adda yarım varlık varsa önce silinir (GitHub aynı ada ikinci kez izin vermez); yüklenen boyut yanıttan doğrulanır.
+export async function yuklePaket(rr, pk, buf, { istek = api } = {}) {
+  const eski = rr.assets.find((a) => a.name === pk.ad);
+  if (eski) {
+    const s = await istek(eski.url, { method: 'DELETE' });
+    if (!s.ok) throw new Error(`${pk.ad}: yarım varlık silinemedi (${s.status})`);
+  }
+  const r = await istek(rr.upload_url.replace(/\{.*\}$/, '') + `?name=${encodeURIComponent(pk.ad)}`, { method: 'POST', body: buf, headers: { 'Content-Type': 'application/x-tar', 'Content-Length': String(buf.length) } });
+  if (!r.ok) throw new Error(`${pk.ad} yüklenemedi (${r.status}): ${(await r.text()).slice(0, 200)}`);
+  const a = await r.json();
+  if (a.state !== 'uploaded' || a.size !== buf.length) throw new Error(`${pk.ad} eksik yüklendi (${a.state}, ${a.size}/${buf.length} bayt); yeniden çalıştırın`);
+}
+
 async function yukle() {
   if (!process.env.GITHUB_TOKEN) throw new Error('GITHUB_TOKEN gerekli');
   const gz = uyduGz(); if (gz) console.log(`uydu: ${gz} model gzip'lendi (.glb.gz)`);    // dosyalar git'te .glb olarak duruyorsa (ilk taşıma)
-  const b = oku(), rr = await release(b, true), var_ = new Set(rr.assets.map((a) => a.name));
+  const b = oku(), rr = await release(b, true);
   for (const [g, pk] of Object.entries(b.paketler)) {
-    if (var_.has(pk.ad)) { console.log(`${g}: ${pk.ad} zaten Release'te`); continue; }
+    const uzak = rr.assets.find((a) => a.name === pk.ad);
+    if (varlikTam(uzak, pk)) { console.log(`${g}: ${pk.ad} zaten Release'te`); continue; }
     const k = karsilastir(pk);
-    if (k.eksik.length || k.farkli.length) throw new Error(`${g}: ${pk.ad} Release'te yok ve yerel dosyalar bildirimle aynı değil (${k.eksik.length} eksik, ${k.farkli.length} farklı): önce paketle`);
-    let dosya = path.join(ARA, pk.ad);
-    if (!fs.existsSync(dosya)) {
-      fs.mkdirSync(ARA, { recursive: true }); const lst = path.join(ARA, g + '.liste');
-      fs.writeFileSync(lst, Object.keys(pk.dosyalar).join('\n') + '\n'); execFileSync('tar', ['-cf', dosya, '-C', ROOT, '-T', lst]); fs.rmSync(lst);
-    }
-    const buf = fs.readFileSync(dosya);
-    const u = rr.upload_url.replace(/\{.*\}$/, '') + `?name=${encodeURIComponent(pk.ad)}`;
-    const r = await api(u, { method: 'POST', body: buf, headers: { 'Content-Type': 'application/x-tar', 'Content-Length': String(buf.length) } });
-    if (!r.ok) throw new Error(`${pk.ad} yüklenemedi (${r.status}): ${(await r.text()).slice(0, 200)}`);
+    if (k.eksik.length || k.farkli.length) throw new Error(`${g}: ${pk.ad} Release'te ${uzak ? 'yarım' : 'yok'} ve yerel dosyalar bildirimle aynı değil (${k.eksik.length} eksik, ${k.farkli.length} farklı): önce paketle`);
+    const buf = fs.readFileSync(tarUret(g, pk));
+    await yuklePaket(rr, pk, buf);
     console.log(`${g}: ${pk.ad} yüklendi (${mb(buf.length)})`);
   }
 }

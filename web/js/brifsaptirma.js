@@ -40,7 +40,7 @@ export class DeflectBrief extends BriefShell {
   onOpen() {
     const D = this.dui, T = D.target;
     this.sel = { des: T ? T.des : null, ca: D.caSel, hypo: D.hypo(), method: D.method(), rocket: null, lead: D.leadId };
-    this.scan = T ? (D.scanned ? 'ok' : D.busy ? 'busy' : 'idle') : 'idle';
+    this.scan = T ? (D.scanned ? 'ok' : D.scanSt === 'suruyor' ? 'busy' : D.scanSt === 'hata' ? 'err' : 'idle') : 'idle';
     this.det = T && T.i != null ? this.A.details(T.i, this.h.latest().t) : null;
     this.path = null; this.ic = null; this.res = null; this.err = null; this.msg = ''; this.q = '';
     D.hook = (type, d) => this.onEvent(type, d);
@@ -77,7 +77,8 @@ export class DeflectBrief extends BriefShell {
       if (['hedef', 'gecis'].includes(this.stepKey())) this.redraw();
       return;
     }
-    if (type === 'path') { this.pathReq = null; if (d.ca === D.caSel) this.path = { ca: d.ca, pts: d.path }; this.ensureIc(); return; }      // yol geldi: fırlatma penceresi arka planda (yöntem adımı gerçek roket sayılarıyla karşılaştırır)
+    if (type === 'iptal') { if (this.ic && this.ic.st === 'busy') this.ic = null; return; }                                                         // başka bir hesap pencere hesabının yerine geçti: gerekince yeniden istenir
+    if (type === 'path') { this.pathReq = null; if (d.ca === D.caSel) this.path = { ca: d.ca, pts: d.path }; this.ensureIc(); if (this.stepKey() === 'arac') this.redraw(); return; }      // yol geldi: fırlatma penceresi arka planda (yöntem adımı gerçek roket sayılarıyla karşılaştırır)
     if (type === 'intercepts') {
       this.ic = { key: this.icKey(), bests: d.bests || {}, bE: d.bE, st: 'ok' };
       if (!this.sel.rocket || !this.ic.bests[this.sel.rocket]) this.sel.rocket = recommendRocket(this.ic.bests) || Object.keys(this.ic.bests).find((id) => this.ic.bests[id]) || null;
@@ -89,10 +90,10 @@ export class DeflectBrief extends BriefShell {
       if (this.stepKey() === 'brifing') this.redraw();
       return;
     }
-    if (type === 'error') {
+    if (type === 'error') {                                                          // hata yalnız çıktığı işin adımında gösterilir; adıma yeniden girilince ya da düğmeyle iş yeniden denenir
       if (this.scan === 'busy') this.scan = 'err';
       if (this.ic && this.ic.st === 'busy') this.ic.st = 'err';
-      this.err = String(d || ''); this.waiting = false;
+      this.err = String(d || ''); this.hesapHatasi = this.waiting; this.waiting = false;
       this.redraw();
     }
   }
@@ -101,7 +102,8 @@ export class DeflectBrief extends BriefShell {
     const D = this.dui, key = this.icKey();
     if (this.ic && (this.ic.key === key || this.ic.st === 'busy')) return;
     if (D.caSel < 0 || D.busy || this.waiting) return;
-    this.ic = { key, st: 'busy' }; if (!D.intercepts(this.h.rockets(), this.sel.rocket || 'FH')) this.ic = null;
+    const ok = D.intercepts(this.h.rockets(), this.sel.rocket || 'FH');
+    this.ic = ok ? { key, st: D.mode === 'porkchop' ? 'busy' : 'err' } : null;
   }
   icKey() { const s = this.sel; return [s.des, s.ca, Math.round(this.dui.mass())].join('|'); }
   resKey() { const s = this.sel; return [s.des, s.ca, s.hypo, s.method, s.method === 'kinetic' ? s.rocket : s.lead].join('|'); }
@@ -116,13 +118,23 @@ export class DeflectBrief extends BriefShell {
   nextLabel(k) { return k === 'arac' ? 'Sonucu hesapla' : 'Devam'; }
   recommendFor(step) { return recommendDf(step, this.sel, this.ctx()); }
   reasonsFor(step) { return reasonsDf(step, this.sel, this.ctx()); }
-  renderStep(k, body, next) {
+  renderStep(k, body, next, yeni) {
+    if (yeni) this.yenidenDene(k);
     if (k === 'hedef') this.stepTarget(body, next);
     else if (k === 'gecis') this.stepPass(body, next);
     else if (k === 'yontem') this.stepMethod(body);
     else if (k === 'arac') this.stepVehicle(body, next);
     else this.stepBrief(body);
   }
+
+  // Geçici hatalar (efemeris parçası indirilemedi…) kalıcı değildir: adımın işi hatada kaldıysa ya da hiç başlamadıysa yeniden kurulur
+  yenidenDene(k) {
+    const D = this.dui;
+    if (k === 'gecis' && this.sel.des && D.target && D.target.el && (this.scan === 'err' || this.scan === 'idle')) { this.scan = 'busy'; this.err = null; this.msg = ''; D.scan(); }
+    if ((k === 'yontem' || k === 'arac') && this.ic && this.ic.st === 'err') { this.ic = null; this.err = null; }
+    if (k === 'brifing') this.hesapHatasi = false;
+  }
+  tekrar() { this.yenidenDene(this.stepKey()); this.redraw(); }
 
   // 1: hedef — hızlı hedefler (Güneş sisteminde işaretli, dokununca seçilir) ve katalogda arama
   pickTarget(des) {
@@ -157,7 +169,7 @@ export class DeflectBrief extends BriefShell {
       }
       if (!res.children.length) res.appendChild(el('p', 'brief-note', esc(tr('Eşleşen asteroit yok'))));
     };
-    let tm = null; inp.oninput = () => { clearTimeout(tm); tm = setTimeout(find, 150); };
+    let tm = null; inp.oninput = () => { this.q = inp.value; clearTimeout(tm); tm = setTimeout(find, 150); };
     body.append(row, res); if (this.q) find();
     if (!ready) body.appendChild(el('p', 'brief-note', esc(tr((A.info && A.info.status) || 'Katalog yükleniyor…'))));
     if (this.scan === 'busy') body.appendChild(el('div', 'brief-wait', `<span class="brief-spin" aria-hidden="true"></span><span>${esc(tr(this.msg || 'Yakın geçişler taranıyor…'))}</span>`));
@@ -169,7 +181,7 @@ export class DeflectBrief extends BriefShell {
   stepPass(body, next) {
     const D = this.dui;
     if (this.scan === 'busy' || this.scan === 'idle') { this.waitBox(body, 'LS19 yakın geçişleri tarıyor: asteroidin yolu 50 yıl boyunca tam fizikle tümleniyor.', this.msg || 'Yakın geçişler taranıyor…'); next.disabled = true; return; }
-    if (this.scan === 'err') { this.failBox(body, tr('Tarama yapılamadı: {0}', this.err || ''), 'Başka bir hedef dene.'); return; }
+    if (this.scan === 'err') { this.failBox(body, tr('Tarama yapılamadı: {0}', this.err || ''), 'Başka bir hedef dene.', () => this.tekrar()); return; }
     if (!D.cas.length) {
       body.appendChild(el('p', 'brief-lead', esc(tr('Bu asteroit önümüzdeki 50 yılda Dünya\'ya 0,05 AB\'den (19 Ay uzaklığı) yaklaşmıyor. Başka bir hedef seç.'))));
       next.disabled = true; return;
@@ -213,9 +225,9 @@ export class DeflectBrief extends BriefShell {
       return;
     }
     const ids = this.h.rockets();
-    this.ensureIc(); if (!this.ic) this.ic = { key: this.icKey(), st: 'err' };
-    if (this.ic.st === 'busy') { this.waitBox(body, 'LS19 her roket için önleme yörüngelerini deniyor: her fırlatma günü ve uçuş süresi için Lambert yörüngesi, kalkış enerjisi ve çarpma hızı.', this.msg || 'Hesaplanıyor…'); next.disabled = true; return; }
-    if (this.ic.st === 'err') { this.failBox(body, tr('Fırlatma penceresi hesaplanamadı: {0}', this.err || ''), 'Daha uzak bir yakın geçiş seç.'); return; }
+    this.ensureIc(); const yol = !this.ic && D.busy; if (!this.ic && !yol) this.ic = { key: this.icKey(), st: 'err' };      // yol: önceki iş (geçişin yolu) sürüyor, bitince pencere hesabı başlar
+    if (yol || this.ic.st === 'busy') { this.waitBox(body, 'LS19 her roket için önleme yörüngelerini deniyor: her fırlatma günü ve uçuş süresi için Lambert yörüngesi, kalkış enerjisi ve çarpma hızı.', this.msg || 'Hesaplanıyor…'); next.disabled = true; return; }
+    if (this.ic.st === 'err') { this.failBox(body, tr('Fırlatma penceresi hesaplanamadı: {0}', this.err || ''), 'Daha uzak bir yakın geçiş seç.', () => this.tekrar()); return; }
     const B = this.ic.bests, pick = (v) => { this.sel.rocket = v; this.res = null; this.redraw(); };
     this.rec(body, 'arac', this.sel.rocket, pick);
     this.options(body, 'Roket', ids.map((id) => {
@@ -230,12 +242,12 @@ export class DeflectBrief extends BriefShell {
   // 5: hesap (DeflectUI.compute) ve özet
   stepBrief(body) {
     if (this.res && this.res.key === this.resKey()) { this.renderSummary(body); return; }
-    if (this.err && !this.waiting && this.lastRun === this.resKey()) { this.failBox(body, tr('Hesaplanamadı: {0}', this.err), 'Başka bir geçiş ya da yöntem dene.'); return; }
+    if (this.hesapHatasi) { this.failBox(body, tr('Hesaplanamadı: {0}', this.err), 'Başka bir geçiş ya da yöntem dene.', () => this.tekrar()); return; }
     const D = this.dui;
     this.waitBox(body, 'LS19 saptırmayı hesaplıyor: itki anında asteroidin hızı değişir, yol yakın geçişe kadar yeniden tümlenir ve geçiş noktasının kayması ölçülür.', this.msg || 'Hesaplanıyor…');
     this.card.querySelector('.brief-nav').hidden = true;
     if (this.waiting) return;
-    this.waiting = true; this.err = null; this.lastRun = this.resKey(); this.msg = '';
+    this.waiting = true; this.err = null; this.msg = '';
     D.setScenario(this.sel.hypo);
     if (this.sel.method === 'kinetic') { const b = this.ic && this.ic.bests[this.sel.rocket]; D.setMethod('kinetic'); if (b) D.useIntercept(b, this.sel.rocket); }
     else { D.setMethod(this.sel.method); D.pickLead(this.sel.lead); }

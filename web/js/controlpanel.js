@@ -4,7 +4,7 @@
 import * as T from './telemetry.js';
 import { R_E } from './engine.js';
 import { LANDING_MODES } from './mission.js';
-import { fmt } from './format.js';
+import { fmt, fmtUs } from './format.js';
 import { mk } from './uiutil.js';
 import { DAY, ns, ew } from './i18n.js';
 import { linkState, NET_NAME, DSN } from './groundnet.js';
@@ -103,7 +103,7 @@ const SECTIONS = [
     ['Periapsise · apoapsise kalan', (t) => (t.orbit.tPeri != null ? `${dur(t.orbit.tPeri)} · ${t.orbit.tApo != null ? dur(t.orbit.tApo) : '—'}` : '— (dairesel)'), 'Kepler denklemi: M = E − e·sinE (hiperbolde M = e·sinhF − F)'],
     ['Özgül enerji', (t) => `${fmt(t.orbit.energy, 4)} km²/s²${t.orbit.vInf != null ? ` · v∞ ${fmt(t.orbit.vInf, 3)} km/s` : ''}`, 'ε = v²/2 − μ/r; ε > 0 ise kaçış yörüngesi, v∞ = √(2ε)'],
     ['Dairesel · kaçış hızı', (t) => `${fmt(t.orbit.vCirc, 3)} · ${fmt(t.orbit.vEsc, 3)} km/s (v/v_k ${fmt(t.v / t.orbit.vEsc, 3)})`, 'bu yarıçapta v_c = √(μ/r), v_kaçış = √(2μ/r); v_k: kaçış hızı'],
-    ['Koniğin geçerliliği', (t) => { const r = t.pertRatio.toExponential(1).replace('.', ','); return t.pertRatio < 1e-3 ? [`iyi (bozucu/merkezi ${r})`, 'good'] : t.pertRatio < 1e-2 ? [`yaklaşık (${r})`, 'warn'] : [`kaba: periapsis/apoapsis güvenilmez (${r})`, 'bad']; }, 'Üçüncü cisimlerin (Ay/Dünya, Güneş) bozucu ivmesi ÷ merkezi çekim. Küçükse konik gelecek hareketi iyi tarif eder; büyükse periapsis/apoapsis yaklaşıktır.'],
+    ['Koniğin geçerliliği', (t) => { const r = fmtUs(t.pertRatio); return t.pertRatio < 1e-3 ? [`iyi (bozucu/merkezi ${r})`, 'good'] : t.pertRatio < 1e-2 ? [`yaklaşık (${r})`, 'warn'] : [`kaba: periapsis/apoapsis güvenilmez (${r})`, 'bad']; }, 'Üçüncü cisimlerin (Ay/Dünya, Güneş) bozucu ivmesi ÷ merkezi çekim. Küçükse konik gelecek hareketi iyi tarif eder; büyükse periapsis/apoapsis yaklaşıktır.'],
   ], canvas: 'orbit' },
   { id: 'ortam', title: 'Ortam ve haberleşme', open: true, rows: [
     ['Dünya\'ya uzaklık', (t) => `${km(t.dEarth)} (yüzeyden ${km(t.dEarth - R_E)})`, 'Dünya merkezine; parantez içinde yüzeyden'],
@@ -182,7 +182,7 @@ export class ControlPanel {
   // s: çalışan görev durumu (worker); c: { stages, design, events, nominal, siteIcrf, rSite, tLaunch, phaseName, next }
   update(s, c) {
     let tel;
-    try { tel = T.computeTelemetry(s, { stages: c.stages, siteIcrf: c.siteIcrf, rSite: c.rSite, tLaunch: c.tLaunch }); } catch (err) { this.el.phase.textContent = 'Telemetri hesaplanamadı'; console.error(err); return; }
+    try { tel = T.computeTelemetry(s, { stages: c.stages, siteIcrf: c.siteIcrf, rSite: c.rSite, tLaunch: c.tLaunch }); } catch (err) { setText(this.el.phase, 'Telemetri hesaplanamadı'); console.error(err); return; }
     this.tel = tel; this.s = s;
     const budget = T.dvBudget(c.design, c.nominal, c.events, s, c.stages), al = T.alerts(tel, budget.rows, { stages: c.stages, rSite: c.rSite });
     // başlık
@@ -196,7 +196,7 @@ export class ControlPanel {
     this.el.result.hidden = !R;
     if (R) {
       const rc = 'kp-result ' + (R.ok ? 'good' : 'bad'); if (this.el.result.className !== rc) this.el.result.className = rc;
-      setText(this.el.result, R.reentry ? 'Dünya atmosferine girdi — görev sona erdi' : `${R.ok ? 'TEMAS' : 'ÇARPMA'}${R.manual ? ' (elle)' : ''}: dikey ${fmt(Math.abs(R.v_mps[2]), 2)} m/s, yatay ${fmt(Math.hypot(R.v_mps[0], R.v_mps[1]), 2)} m/s, konum hatası ${fmt(Math.hypot(...R.posErr_m), 1)} m, kalan yakıt ${fmt(R.prop, 0)} kg`);
+      setText(this.el.result, R.reentry ? 'Dünya atmosferine girdi — görev sona erdi' : R.stranded ? 'Yakıt bitti: araç Ay yörüngesinde kaldı' : `${R.ok ? 'TEMAS' : 'ÇARPMA'}${R.manual ? ' (elle)' : ''}: dikey ${fmt(Math.abs(R.v_mps[2]), 2)} m/s, yatay ${fmt(Math.hypot(R.v_mps[0], R.v_mps[1]), 2)} m/s, konum hatası ${fmt(Math.hypot(...R.posErr_m), 1)} m, kalan yakıt ${fmt(R.prop, 0)} kg`);
     }
     // uyarılar
     const sig = al.map((a) => a.level + a.text).join('|');
@@ -238,7 +238,7 @@ export class ControlPanel {
       if (txt == null) { if (!row.tr.hidden) row.tr.hidden = true; continue; }
       if (row.tr.hidden) row.tr.hidden = false;
       if (typeof row.label === 'function') { const l = row.label(tel); if (l !== row.lastLabel) { row.a.textContent = l; row.lastLabel = l; } }
-      if (typeof row.tip === 'function' && !row.tr.title) row.tr.title = row.tip(ctx2);
+      if (typeof row.tip === 'function') { const ip = row.tip(ctx2); if (ip !== row.lastTip) { row.tr.title = ip; row.lastTip = ip; } }     // iniş yeri değişince yeniden yazılır
       if (txt !== row.last) { row.b.textContent = txt; row.last = txt; }
       if (cls !== row.cls) { row.b.className = 'num kp-v' + (cls ? ' ' + cls : ''); row.cls = cls; }
     }

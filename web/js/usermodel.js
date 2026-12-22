@@ -9,14 +9,47 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a
 const unt = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 // ---------------------------------------------------------------- model çözme ve sahneye hazırlama
+// Dosya (kullanıcının ya da paylaşım bağlantısındaki başkasının) → çizime hazır model. Her yol buradan geçer: üçgen sınırı yüklemede de sahnede de aynıdır.
+// Hatalar: 'bos', 'ucgen', 'dis-kaynak', çözücünün kendi hatası. Reddedilen modelin belleği bırakılır
+export async function modelAl(buf, bicim) {
+  const g = await modelCoz(buf, bicim), ucgen = ucgenSay(g), hata = !ucgen ? 'bos' : ucgen > SINIR.ucgen ? 'ucgen' : null;
+  if (hata) { modelBirak(g); throw new Error(hata); }
+  return { g, ucgen };
+}
+// GLB'nin JSON bölümü, model çözülmeden önce. Yalnız dosyanın kendi içindeki veri kabul edilir: dış adresli tampon ya da doku, modeli açan
+// herkesin tarayıcısından o adrese istek gönderirdi (paylaşılan bağlantıda izleme). Üçgen sayısı da bellek ayrılmadan önce buradan denetlenir
+export function glbDenetle(buf) {
+  const v = new DataView(buf), n = buf.byteLength;
+  let metin;
+  if (n >= 20 && v.getUint32(0, true) === 0x46546c67) {
+    const boy = v.getUint32(12, true);
+    if (v.getUint32(16, true) !== 0x4e4f534a || 20 + boy > n) throw new Error('GLB bozuk');
+    metin = new Uint8Array(buf, 20, boy);
+  } else metin = new Uint8Array(buf);                                        // GLTFLoader düz glTF JSON'unu da açar
+  const j = JSON.parse(new TextDecoder().decode(metin)), dizi = (a) => (Array.isArray(a) ? a.filter(Boolean) : []);
+  if ([...dizi(j.buffers), ...dizi(j.images)].some((x) => x.uri !== undefined && !/^data:/i.test(String(x.uri)))) throw new Error('dis-kaynak');
+  const say = (i) => { const a = dizi(j.accessors)[i]; return a ? Number(a.count) || 0 : 0; };
+  if (dizi(j.accessors).some((a) => !(a.count <= SINIR.ucgen * 3))) throw new Error('ucgen');
+  const ag = dizi(j.meshes).map((m) => dizi(m.primitives).reduce((s, p) => {
+    const k = say(p.indices ?? (p.attributes || {}).POSITION), mod = p.mode ?? 4; return s + (mod === 4 ? k / 3 : mod === 5 || mod === 6 ? Math.max(0, k - 2) : 0);
+  }, 0));
+  let top = 0;
+  for (const d of dizi(j.nodes)) {
+    if (d.mesh === undefined) continue;
+    const ornek = ((d.extensions || {}).EXT_mesh_gpu_instancing || {}).attributes;
+    top += (ag[d.mesh] || 0) * (ornek ? Math.max(0, ...Object.values(ornek).map(say)) : 1);
+  }
+  if (top > SINIR.ucgen) throw new Error('ucgen');
+  return j;
+}
 export async function modelCoz(buf, bicim) {
   if (BICIMLER[bicim] && BICIMLER[bicim].cad) return cadCoz(buf, bicim);
   if (bicim === 'glb') {
+    glbDenetle(buf);
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
-    const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const gl = await new Promise((res, rej) => L.parse(buf, '', res, rej));
-    return gl.scene;
+    const yonet = new THREE.LoadingManager(); yonet.setURLModifier((u) => (/^(blob|data):/i.test(u) ? u : 'data:,'));          // ikinci engel: yükleyici ağa hiç çıkmaz
+    return (await new GLTFLoader(yonet).setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '')).scene;
   }
   const mat = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.2, roughness: 0.55, side: THREE.DoubleSide });   // çift yüz: CAD ağlarında yüz yönü tutarsız olabilir          // CAD çıktısı renksiz: mat boya gibi (ortam yansıması olmadan da Güneş'te okunur)
   if (bicim === 'stl') {
@@ -67,9 +100,10 @@ export function cadCoz(buf, bicim, sure = 180e3) {
     const kopya = buf.slice(0); w.postMessage({ bicim, buf: kopya }, [kopya]);          // kopya aktarılır: çağıranın tamponu (özet, saklama) bozulmasın
   });
 }
+// çizilecek üçgen sayısı: örneklenmiş ağ (InstancedMesh) her kopyasıyla sayılır
 export function ucgenSay(g) {
   let n = 0;
-  g.traverse((o) => { if (!o.isMesh || !o.geometry) return; const G = o.geometry; n += (G.index ? G.index.count : (G.attributes.position ? G.attributes.position.count : 0)) / 3; });
+  g.traverse((o) => { if (!o.isMesh || !o.geometry) return; const G = o.geometry; n += (G.index ? G.index.count : (G.attributes.position ? G.attributes.position.count : 0)) / 3 * (o.isInstancedMesh ? o.count : 1); });
   return Math.round(n);
 }
 export function modelBirak(g) {
@@ -128,9 +162,9 @@ export async function uydumSahneKur(scene) {
       const res = await fetch(p.url); if (!res.ok) throw new Error('HTTP ' + res.status);
       const n = Number(res.headers.get('content-length') || 0); if (n > SINIR.bayt) throw new Error('boyut');
       const buf = await res.arrayBuffer(); if (buf.byteLength > SINIR.bayt) throw new Error('boyut');
-      return new UydumSahne(scene, p, await modelCoz(buf, p.bicim));
+      return new UydumSahne(scene, p, (await modelAl(buf, p.bicim)).g);
     }
     const r = await uydumKayit(); if (!r || !r.dosya) return null;
-    return new UydumSahne(scene, r, await modelCoz(await r.dosya.arrayBuffer(), r.bicim));
+    return new UydumSahne(scene, r, (await modelAl(await r.dosya.arrayBuffer(), r.bicim)).g);
   } catch (e) { console.warn('uydum:', e); return null; }
 }

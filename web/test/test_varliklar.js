@@ -1,6 +1,10 @@
 // Ağır varlıklar GitHub Release'te (varliklar.json, tools/varliklar.mjs, docs/varliklar.md): bildirim tutarlı, git'e girmiyorlar, herkes indiriyor
 import fs from 'fs';
-import { GRUPLAR } from '../../tools/varliklar.mjs';
+import os from 'os';
+import path from 'path';
+import crypto from 'crypto';
+import { execFileSync } from 'child_process';
+import { GRUPLAR, paketAc } from '../../tools/varliklar.mjs';
 const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 let fail = 0; const check = (name, ok, extra = '') => { console.log((ok ? 'TAMAM ' : 'HATA  ') + name + (extra ? ' — ' + extra : '')); if (!ok) fail++; };
 const b = JSON.parse(rd('../../varliklar.json')), pk = b.paketler, gi = rd('../../.gitignore');
@@ -15,7 +19,24 @@ check('indirenler: Vercel derlemesi (--site), CI (denetim, gecmis), npm run varl
   && /"varliklar": "node tools\/varliklar\.mjs indir"/.test(rd('../../package.json')) && /def varliklari_hazirla/.test(rd('../sunucu.py')) && /sunucu\.py --varliklar/.test(rd('../../Dockerfile')));
 check('uydu modelleri .glb.gz: tarayıcı gzip imzasına bakıp DecompressionStream ile açar',
   /fetchGlb\(`models\/sats\/\$\{key\}\.glb\.gz`\)/.test(rd('../js/satmodels.js')) && /buf\[0\] === 0x1f && buf\[1\] === 0x8b/.test(rd('../js/satmodels.js')));
-check('sunucu.py paketten yalnız web/ altındaki düz dosyaları çıkarır', /m\.isfile\(\) or not m\.name\.startswith\('web\/'\) or '\.\.' in m\.name\.split\('\/'\)/.test(rd('../sunucu.py')));
+// paket açma: yalnız bildirimdeki dosyalar, özeti tutarsa; fazladan dosya (ör. web/js/app.js) kodun üzerine yazılamaz, sorunlu paketten hiçbir şey yazılmaz
+{ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ls19t-')), kay = path.join(tmp, 'kay'), ozet = (s) => crypto.createHash('sha256').update(s).digest('hex');
+  for (const [p, s] of [['web/textures/a.jpg', 'A'], ['web/js/app.js', 'KOTU'], ['tools/x.mjs', 'KOTU']]) { fs.mkdirSync(path.dirname(path.join(kay, p)), { recursive: true }); fs.writeFileSync(path.join(kay, p), s); }
+  const tar = path.join(tmp, 'p.tar'); execFileSync('tar', ['-cf', tar, '-C', kay, 'web', 'tools']);
+  const dene = (ad, h) => { const kok = path.join(tmp, ad); fs.mkdirSync(path.join(kok, 'web/js'), { recursive: true }); fs.writeFileSync(path.join(kok, 'web/js/app.js'), 'IYI');
+    let hata = false; try { paketAc(tar, { dosyalar: { 'web/textures/a.jpg': h } }, kok); } catch (e) { hata = true; }
+    return [hata, fs.readFileSync(path.join(kok, 'web/js/app.js'), 'utf8'), fs.existsSync(path.join(kok, 'web/textures/a.jpg')), fs.existsSync(path.join(kok, 'tools'))]; };
+  const iyi = dene('iyi', ozet('A')), kotu = dene('kotu', ozet('B'));
+  check('varliklar.mjs: paketten yalnız bildirimdeki dosya, özeti tutarsa yazılır', JSON.stringify([iyi, kotu]) === JSON.stringify([[false, 'IYI', true, false], [true, 'IYI', false, false]]), JSON.stringify([iyi, kotu]));
+  const py = (ad, h) => { const kok = path.join(tmp, ad); fs.mkdirSync(path.join(kok, 'web/js'), { recursive: true }); fs.writeFileSync(path.join(kok, 'web/js/app.js'), 'IYI');
+    fs.writeFileSync(path.join(kok, 'varliklar.json'), JSON.stringify({ depo: 'a/b', etiket: 'v', paketler: { doku: { ad: 'p.tar', site: true, bayt: 1, dosyalar: { 'web/textures/a.jpg': h } } } }));
+    execFileSync('python3', ['-c', `import sys; sys.dont_write_bytecode = True; sys.path.insert(0, '.'); import sunucu as S
+S.ROOT = ${JSON.stringify(path.join(kok, 'web'))}; S.urllib.request.urlopen = lambda r, timeout=0: open(${JSON.stringify(tar)}, 'rb')
+S.varliklari_hazirla()`], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore' });
+    return [fs.readFileSync(path.join(kok, 'web/js/app.js'), 'utf8'), fs.existsSync(path.join(kok, 'web/textures/a.jpg')), fs.existsSync(path.join(kok, 'tools'))]; };
+  const pi = py('pyiyi', ozet('A')), pk2 = py('pykotu', ozet('B'));
+  check('sunucu.py: paketten yalnız bildirimdeki dosya, özeti tutarsa yazılır', JSON.stringify([pi, pk2]) === JSON.stringify([['IYI', true, false], ['IYI', false, false]]), JSON.stringify([pi, pk2]));
+  fs.rmSync(tmp, { recursive: true, force: true }); }
 // model başına boyut sınırı (yeni modeller de uymalı; otomasyon bu sınırı aşan modeli eklemez): uydu .glb.gz ≤ 1,2 MB, asteroit .glb ≤ 600 KB
 const SINIR = { 'web/models/sats/': 1.2 * 1048576, 'web/models/ast/': 600 * 1024 };
 const asan = Object.entries(SINIR).flatMap(([k, n]) => Object.keys(pk[k.includes('sats') ? 'uydu' : 'asteroit'].dosyalar)

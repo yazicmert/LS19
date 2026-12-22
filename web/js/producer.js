@@ -106,11 +106,12 @@ export const DEFAULT_CUT = Object.freeze({
 });
 
 // metin süzgeci: denetim karakterleri (satır sonu dahil) boşluğa, boşluklar teke, uçlar kırpılır, uzunluk sınırı (kod noktası; vekil çiftler bölünmez)
-const CTRL = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069\\ufeff]', 'g');    // denetim, sıfır genişlikli ve yön değiştiren karakterler
+// ve XML'de geçersiz kodlar (U+FFFE/FFFF: yazı katmanı videoya SVG olarak geçer). Eşi olmayan vekil (yarım emoji) U+FFFD olur: yoksa encodeURIComponent her dışa aktarımı düşürür.
+const CTRL = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069\\ufeff\\ufffe\\uffff]', 'g');    // denetim, sıfır genişlikli ve yön değiştiren karakterler
 export function cleanText(s, max) {
   if (typeof s !== 'string') return '';
-  const t = s.replace(CTRL, ' ').replace(/\s+/g, ' ').trim();
-  return [...t].slice(0, max).join('').trim();
+  const kod = [...s].map((c) => { const k = c.codePointAt(0); return k >= 0xd800 && k <= 0xdfff ? '\ufffd' : c; });       // kod noktaları: eşli vekiller tek öğedir
+  return [...kod.join('').replace(CTRL, ' ').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim();
 }
 const pick = (v, list) => (list.includes(v) ? v : list[0]);
 const bool = (v, d) => (typeof v === 'boolean' ? v : d);

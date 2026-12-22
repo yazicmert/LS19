@@ -264,6 +264,6 @@ export class AscentPlayer {
     document.body.classList.remove('launch-cine', 'asc-ui-on');
     await this.world.setAscent(null);
     Object.assign(this.world.cam, this.camPrev || {});
-    this.onEnd && this.onEnd();
+    this.onEnd && this.onEnd({ quiet: this.quiet });
   }
 }

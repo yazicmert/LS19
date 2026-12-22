@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t } from '@/lib/i18n';
+import { orbitDrag } from '@/lib/orbitDrag';
 
 const D2R = Math.PI / 180;
 const xyz = (lat, lon, r = 1) => [r * Math.cos(lat * D2R) * Math.sin(lon * D2R), r * Math.sin(lat * D2R), r * Math.cos(lat * D2R) * Math.cos(lon * D2R)];
@@ -43,8 +44,18 @@ export default function SiteGlobe({ sites, focus = null, lang, height = 440 }) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.35, 32), new THREE.MeshBasicMaterial({ color: white.clone(), side: THREE.DoubleSide })); ring.visible = false; globe.add(ring);
         // yönelim: yaw (boylam) ve pitch (enlem); hedefe yumuşak geçiş
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let yaw = 0, pitch = 0.35, ty = null, tp = null, auto = !reduce && !focus, drag = null, dirty = true, visible = true;
-        const lookAt = (s) => { ty = -s.lon * D2R; tp = Math.max(-1.2, Math.min(1.2, s.lat * D2R)); while (ty - yaw > Math.PI) ty -= 2 * Math.PI; while (yaw - ty > Math.PI) ty += 2 * Math.PI; if (reduce) { yaw = ty; pitch = tp; ty = tp = null; } dirty = true; };
+        let ty = null, tp = null, auto = !reduce && !focus, dirty = true, visible = true;
+        const view = orbitDrag(el, {
+          pitch: 0.35, keys: { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] },
+          onStart: () => { auto = false; ty = tp = null; }, onChange: () => { dirty = true; },
+          onTap: (e) => { const b = pick(e.clientX, e.clientY); if (b) setSel(b.d.s.slug); },
+          onHover: (e) => { const b = pick(e.clientX, e.clientY); setTip(b ? { slug: b.d.s.slug, x: b.x, y: b.y } : null); el.style.cursor = b ? 'pointer' : 'grab'; },
+        });
+        const lookAt = (s) => {
+          ty = -s.lon * D2R; tp = Math.max(-1.2, Math.min(1.2, s.lat * D2R));
+          ty -= 2 * Math.PI * Math.round((ty - view.yaw) / (2 * Math.PI));               // en kısa yoldan
+          if (reduce) { view.yaw = ty; view.pitch = tp; ty = tp = null; } dirty = true;
+        };
         const select = (slug) => {
           const d = dots.find((x) => x.s.slug === slug); if (!d) { ring.visible = false; dirty = true; return; }
           ring.visible = true; ring.position.copy(d.p.clone().multiplyScalar(1.0005)); ring.scale.setScalar(d.r * 1.25); ring.quaternion.copy(d.m.quaternion); auto = false; lookAt(d.s);   // yönelim noktanınki (küre dönükken lookAt dünya koordinatında yanlış olur)
@@ -60,36 +71,24 @@ export default function SiteGlobe({ sites, focus = null, lang, height = 440 }) {
           }
           return best;
         };
-        const down = (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; auto = false; ty = tp = null; el.setPointerCapture?.(e.pointerId); };
-        const move = (e) => {
-          if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 3) drag.moved = true; yaw = drag.yaw + dx * 0.008; pitch = Math.max(-1.3, Math.min(1.3, drag.pitch + dy * 0.008)); dirty = true; return; }
-          if (e.pointerType !== 'mouse') return;
-          const b = pick(e.clientX, e.clientY); setTip(b ? { slug: b.d.s.slug, x: b.x, y: b.y } : null); el.style.cursor = b ? 'pointer' : 'grab';
-        };
-        const up = (e) => { const was = drag; drag = null; if (was && !was.moved) { const b = pick(e.clientX, e.clientY); if (b) setSel(b.d.s.slug); } };
-        const key = (e) => {
-          const k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (!k) return;
-          e.preventDefault(); auto = false; ty = tp = null; yaw += k[0]; pitch = Math.max(-1.3, Math.min(1.3, pitch + k[1])); dirty = true;
-        };
-        el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('keydown', key);
-        el.addEventListener('pointerleave', () => setTip(null));
+        const leave = () => setTip(null); el.addEventListener('pointerleave', leave);
         ro = new ResizeObserver(size); ro.observe(el); size();
         io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);
         const loop = () => {
           raf = requestAnimationFrame(loop); if (!visible) return;
-          if (auto) { yaw += 0.0016; dirty = true; }
-          if (ty != null) { yaw += (ty - yaw) * 0.12; pitch += (tp - pitch) * 0.12; if (Math.abs(ty - yaw) < 1e-3 && Math.abs(tp - pitch) < 1e-3) { yaw = ty; pitch = tp; ty = tp = null; } dirty = true; }
+          if (auto) { view.yaw += 0.0016; dirty = true; }
+          if (ty != null) { view.yaw += (ty - view.yaw) * 0.12; view.pitch += (tp - view.pitch) * 0.12; if (Math.abs(ty - view.yaw) < 1e-3 && Math.abs(tp - view.pitch) < 1e-3) { view.yaw = ty; view.pitch = tp; ty = tp = null; } dirty = true; }
           if (!dirty) return; dirty = false;
-          globe.rotation.set(pitch, yaw, 0, 'XYZ'); globe.updateMatrixWorld(); renderer.render(scene, cam);
+          globe.rotation.set(view.pitch, view.yaw, 0, 'XYZ'); globe.updateMatrixWorld(); renderer.render(scene, cam);
         };
         // tema değişince (data-theme ya da işletim sistemi tercihi) renkleri değişkenlerden yeniden oku
         const recolor = () => { sphere.material.color.set(tok('--cobalt-deep')); for (const l of lines) l.material.color.set(tok('--on-cobalt-2')); const w = tok('--on-cobalt'); for (const d of dots) d.m.material.color.set(w); ring.material.color.set(w); dirty = true; };
         const mo = new MutationObserver(recolor); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         const mq = window.matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener('change', recolor);
         api.current = { select };
-        if (focus) select(focus); else { const s0 = sites[0]; if (s0) { yaw = -s0.lon * D2R; } }
+        if (focus) select(focus); else { const s0 = sites[0]; if (s0) view.yaw = -s0.lon * D2R; }
         loop(); setState('ready');
-        cleanup = () => { mo.disconnect(); mq.removeEventListener('change', recolor); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('keydown', key); };
+        cleanup = () => { mo.disconnect(); mq.removeEventListener('change', recolor); view.dispose(); el.removeEventListener('pointerleave', leave); };
       } catch {
         if (!disposed) setState('error');
       }

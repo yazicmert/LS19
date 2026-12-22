@@ -55,6 +55,7 @@ export class CineUI {
 
   // giriş: HUD kapanır, letterbox kayar. İki aşama (kare arası) ki geçiş başlangıç durumundan çalışsın
   enter() {
+    clearTimeout(this.leaveT); this.timers.delete(this.leaveT);                       // önceki gösterimin gecikmiş kapanışı yeni gösterimi gizlemesin
     document.body.classList.add('cine-on'); this.root.classList.add('live');
     requestAnimationFrame(() => requestAnimationFrame(() => this.root.classList.add('on')));
     this.showHint(true);
@@ -64,7 +65,7 @@ export class CineUI {
     this.root.classList.remove('on'); document.body.classList.remove('cine-on');
     this.cards.textContent = ''; this.numbers = []; this.tags([]); this.credit(''); clearTimeout(this.cueT); if (this.f.cue) this.f.cue.classList.remove('in');
     this.fade(0, 0); this.slate(null); this.intro(null); this.end(null); this.cache = {};
-    if (instant) this.root.classList.remove('live'); else this.after(700, () => this.root.classList.remove('live'));
+    if (instant) this.root.classList.remove('live'); else this.leaveT = this.after(700, () => this.root.classList.remove('live'));
   }
 
   // bölüm kartı: {idx, total, title, sub, kind: 'chapter' | 'open' | 'close', hold (s)}; yeni kart eskisini söndürür

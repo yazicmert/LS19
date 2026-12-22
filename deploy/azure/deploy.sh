@@ -6,7 +6,7 @@
 # the commit SHA in RELEASE.json, a safe archive listing and the release structure), extracts it into
 # /opt/lookstar19/releases/<sha>, switches /opt/lookstar19/current atomically, restarts lookstar19.service, and health-checks it.
 # A release that fails the health check is rolled back automatically and remembered as failed, so the timer does not retry
-# it every few minutes.
+# it every few minutes; the same goes for a build whose contents are rejected. An interrupted deploy is finished by the next run.
 #
 # Usage:
 #   deploy.sh                       deploy the newest successful main build if it is not live yet (what the timer runs)
@@ -58,6 +58,7 @@ case $MODE in
     echo "previous:  $(previous_sha 2>/dev/null || echo none)"
     [[ -f $LS19_STATE/deployed.json ]] && echo "deployed:  $(jq -c '{sha,run_number,run_id,at}' "$LS19_STATE/deployed.json")"
     if [[ -f $LS19_STATE/HOLD ]]; then echo "hold:      YES — $(cat "$LS19_STATE/HOLD")"; else echo "hold:      no"; fi
+    [[ -f $LS19_PENDING ]] && echo "pending:   $(jq -c '{sha,prev}' "$LS19_PENDING") (interrupted; the next run finishes it)"
     echo "failed:    $(ls "$LS19_STATE/failed" 2>/dev/null | tr '\n' ' ')"
     echo "releases:  $(ls -1t "$LS19_RELEASES" 2>/dev/null | grep -E '^[0-9a-f]{40}$' | tr '\n' ' ')"
     echo "history:"; tail -n 10 "$LS19_STATE/history.log" 2>/dev/null | sed 's/^/  /'
@@ -73,6 +74,67 @@ esac
 exec 9>"$LS19_STATE/deploy.lock"
 flock -n 9 || { log "another deploy is running; exiting"; exit 0; }
 
+# ---------------------------------------------------------------- verification of a switch, in two phases
+# pending.json is written before the symlink switch and removed once the new release is healthy or the old one is back. If the
+# script dies in between (OOM, reboot, TimeoutStartSec), the next run finds it and finishes the check or the rollback;
+# without it an unhealthy release would stay live, because the timer sees "SHA is already live" and does nothing.
+# These functions use: SHA PREV OLD_PREVIOUS RUN_ID RUN_NUMBER MANUAL
+pending_write() {
+  jq -n --arg sha "$SHA" --arg prev "$PREV" --arg old "$OLD_PREVIOUS" --arg run_id "${RUN_ID:-local}" --argjson run_number "${RUN_NUMBER:-0}" --argjson manual "$MANUAL" \
+    '{sha:$sha, prev:$prev, old_previous:$old, run_id:$run_id, run_number:$run_number, manual:$manual}' > "$LS19_PENDING.tmp"
+  mv -f "$LS19_PENDING.tmp" "$LS19_PENDING"
+}
+record_success() {
+  jq -n --arg sha "$SHA" --arg run_id "${RUN_ID:-local}" --argjson run_number "${RUN_NUMBER:-0}" --arg at "$(date -u +%FT%TZ)" --arg prev "$PREV" \
+    '{sha:$sha, run_id:$run_id, run_number:$run_number, at:$at, previous:$prev}' > "$LS19_STATE/deployed.json.tmp"
+  mv -f "$LS19_STATE/deployed.json.tmp" "$LS19_STATE/deployed.json"
+  rm -f "$LS19_STATE/failed/$SHA"
+  if [[ $MANUAL == true ]]; then
+    echo "pinned by manual deploy of $SHA ($(date -u +%FT%TZ))" > "$LS19_STATE/HOLD"
+    log "automatic deploys paused so this manual deploy stays live; resume with: deploy.sh --unhold"
+  fi
+  rm -f "$LS19_PENDING"
+  history_add "deployed $SHA run=${RUN_NUMBER:-local} prev=${PREV:-none}"
+  log "deploy of $SHA succeeded"
+}
+roll_back() {   # never returns
+  if [[ -z $PREV || $PREV == "$SHA" || ! -d $LS19_RELEASES/$PREV ]]; then
+    rm -f "$LS19_PENDING"; die "no previous release to roll back to; the site is down" 2
+  fi
+  switch_link "$LS19_CURRENT" "$LS19_RELEASES/$PREV"
+  svc restart 9>&- || true
+  if ! wait_healthy "$PREV" "$LS19_HEALTH_TIMEOUT"; then      # pending.json stays: the next timer run tries the rollback again
+    history_add "CRITICAL rollback to $PREV unhealthy"; die "CRITICAL: rollback to $PREV is not healthy either" 2
+  fi
+  history_add "rolled back to $PREV"
+  # restore the previous-release link as it was, and drop the failed tree (its artifact stays on GitHub for 7 days)
+  if [[ -n $OLD_PREVIOUS && -d $LS19_RELEASES/$OLD_PREVIOUS ]]; then switch_link "$LS19_PREVIOUS" "$LS19_RELEASES/$OLD_PREVIOUS"; else rm -f "$LS19_PREVIOUS"; fi
+  rm -rf "${LS19_RELEASES:?}/$SHA"
+  rm -f "$LS19_PENDING"
+  die "rolled back to $PREV; $SHA is marked failed" 1
+}
+settle() {      # the switch is done: verify it, or go back
+  if wait_healthy "$SHA" "$LS19_HEALTH_TIMEOUT"; then record_success; return 0; fi
+  touch "$LS19_STATE/failed/$SHA"
+  history_add "FAILED $SHA run=${RUN_NUMBER:-local}; rolling back to ${PREV:-none}"
+  warn "deploy of $SHA failed its health check; recent service log:"
+  journalctl -u "$LS19_SERVICE" -n 30 --no-pager 2>/dev/null | sed 's/^/    /' >&2 || true
+  roll_back
+}
+resume_pending() (   # subshell: its variables must not leak into the deploy that follows
+  SHA=$(jq -r '.sha // ""' "$LS19_PENDING" 2>/dev/null || true)
+  if ! is_sha "$SHA"; then rm -f "$LS19_PENDING"; exit 0; fi
+  PREV=$(jq -r .prev "$LS19_PENDING"); OLD_PREVIOUS=$(jq -r .old_previous "$LS19_PENDING"); RUN_ID=$(jq -r .run_id "$LS19_PENDING")
+  RUN_NUMBER=$(jq -r .run_number "$LS19_PENDING"); MANUAL=$(jq -r .manual "$LS19_PENDING")
+  warn "an earlier deploy of $SHA was interrupted before it was verified; finishing it"
+  if [[ -f $LS19_STATE/failed/$SHA ]]; then roll_back; fi                                    # interrupted during the rollback
+  if [[ $(current_sha 2>/dev/null || true) != "$SHA" ]]; then rm -f "$LS19_PENDING"; exit 0; fi   # interrupted before the switch
+  [[ -n $PREV && $PREV != "$SHA" && -d $LS19_RELEASES/$PREV ]] && switch_link "$LS19_PREVIOUS" "$LS19_RELEASES/$PREV"
+  [[ $(running_sha 2>/dev/null || true) == "$SHA" ]] || svc restart 9>&- || true
+  settle
+)
+if [[ -f $LS19_PENDING && $DRY == 0 ]]; then resume_pending; fi
+
 if [[ $MODE == auto && -z $SHA && -z $FILE && -f $LS19_STATE/HOLD ]]; then
   log "automatic deploys are on hold ($(cat "$LS19_STATE/HOLD")); 'deploy.sh --unhold' resumes"; exit 0
 fi
@@ -86,6 +148,12 @@ gh_api() {  # gh_api <path> → JSON on stdout
   auth_header | curl -fsS --retry 3 --retry-delay 5 --retry-all-errors -m 60 \
     -H @- -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
     -H 'User-Agent: lookstar19-deploy' "$LS19_API$1"
+}
+# reject <reason>: this build can never be deployed (its contents are wrong). Remembered like a failed health check, so the timer
+# does not download it again every few minutes. Network and disk errors use die: those are worth another try.
+reject() {
+  if [[ -z $FILE ]]; then touch "$LS19_STATE/failed/$SHA"; history_add "REJECTED $SHA run=${RUN_NUMBER:-?}: $*"; fi
+  die "$*"
 }
 auth_header() { printf 'Authorization: Bearer %s\n' "$(<"$LS19_GITHUB_TOKEN_FILE")"; }   # printf is a builtin: no process
 
@@ -118,7 +186,7 @@ if [[ $SHA == "$LIVE" ]]; then
   exit 0
 fi
 if [[ -f $LS19_STATE/failed/$SHA && $FORCE == 0 ]]; then
-  log "build $SHA failed its health check earlier; skipping (deploy.sh --sha $SHA --force to retry)"; exit 0
+  log "build $SHA was rejected or failed its health check earlier; skipping (deploy.sh --sha $SHA --force to retry)"; exit 0
 fi
 # out-of-order protection: the timer never moves back to an older run than the one deployed (an explicit --sha may)
 DEPLOYED_RUN=$(jq -r '.run_number // 0' "$LS19_STATE/deployed.json" 2>/dev/null || echo 0)
@@ -143,26 +211,26 @@ if [[ -z $FILE ]]; then
     -H @- -H 'Accept: application/vnd.github+json' -H 'User-Agent: lookstar19-deploy' \
     -o "$WORK/artifact.zip" "$LS19_API/repos/$LS19_REPO/actions/artifacts/$ART_ID/zip" || die "artifact download failed"
   if [[ $ART_DIGEST == sha256:* ]]; then
-    [[ $(sha256sum "$WORK/artifact.zip" | cut -d' ' -f1) == "${ART_DIGEST#sha256:}" ]] || die "artifact zip does not match GitHub's digest"
+    [[ $(sha256sum "$WORK/artifact.zip" | cut -d' ' -f1) == "${ART_DIGEST#sha256:}" ]] || reject "artifact zip does not match GitHub's digest"
     log "artifact digest verified"
   else
     warn "GitHub returned no artifact digest; relying on the SHA-256 file inside"
   fi
   # the zip must hold exactly the three files the workflow uploads, with plain names
-  listing=$(unzip -Z1 "$WORK/artifact.zip") || die "artifact is not a valid zip"
+  listing=$(unzip -Z1 "$WORK/artifact.zip") || reject "artifact is not a valid zip"
   expected=$(printf '%s\n' RELEASE.json "lookstar19-site-$SHA.tar.zst" "lookstar19-site-$SHA.tar.zst.sha256" | sort)
-  [[ $(sort <<<"$listing") == "$expected" ]] || die "unexpected artifact contents: $(tr '\n' ' ' <<<"$listing")"
+  [[ $(sort <<<"$listing") == "$expected" ]] || reject "unexpected artifact contents: $(tr '\n' ' ' <<<"$listing")"
   unzip -q -o "$WORK/artifact.zip" -d "$WORK" && rm -f "$WORK/artifact.zip"
   ARCHIVE="$WORK/lookstar19-site-$SHA.tar.zst"
 fi
 
-(cd "$WORK" && sha256sum -c --strict --quiet "$(basename "$ARCHIVE").sha256") || die "archive checksum mismatch"
+(cd "$WORK" && sha256sum -c --strict --quiet "$(basename "$ARCHIVE").sha256") || reject "archive checksum mismatch"
 log "archive checksum verified"
 if [[ -f $WORK/RELEASE.json ]]; then
-  [[ $(jq -r .sha "$WORK/RELEASE.json") == "$SHA" ]] || die "RELEASE.json names another commit"
+  [[ $(jq -r .sha "$WORK/RELEASE.json") == "$SHA" ]] || reject "RELEASE.json names another commit"
   if [[ -z $FILE ]]; then
-    [[ $(jq -r .repository "$WORK/RELEASE.json") == "$LS19_REPO" ]] || die "RELEASE.json names another repository"
-    [[ $(jq -r .run_id "$WORK/RELEASE.json") == "$RUN_ID" ]] || die "RELEASE.json was built by another run"
+    [[ $(jq -r .repository "$WORK/RELEASE.json") == "$LS19_REPO" ]] || reject "RELEASE.json names another repository"
+    [[ $(jq -r .run_id "$WORK/RELEASE.json") == "$RUN_ID" ]] || reject "RELEASE.json was built by another run"
   fi
 fi
 
@@ -170,19 +238,19 @@ fi
 # The listing is written to a file first: grep exiting early inside a pipeline would hide a failure under pipefail.
 zstd -dc "$ARCHIVE" | tar -tvf - > "$WORK/listing.txt" || die "archive is unreadable"
 if awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d" { bad = 1 } END { exit !bad }' "$WORK/listing.txt"; then
-  die "archive contains links or special files: $(awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d"' "$WORK/listing.txt" | head -3)"
+  reject "archive contains links or special files: $(awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d"' "$WORK/listing.txt" | head -3)"
 fi
 zstd -dc "$ARCHIVE" | tar -tf - > "$WORK/names.txt" || die "archive is unreadable"
-if grep -qE '(^/|(^|/)\.\.(/|$))' "$WORK/names.txt"; then die "archive contains absolute or parent paths"; fi
+if grep -qE '(^/|(^|/)\.\.(/|$))' "$WORK/names.txt"; then reject "archive contains absolute or parent paths"; fi
 
 # ---------------------------------------------------------------- extract into an isolated release directory
 IN="$LS19_RELEASES/.incoming-$SHA"
 rm -rf "$IN"; mkdir -p "$IN"
 zstd -dc "$ARCHIVE" | tar -xf - -C "$IN" --no-same-owner --no-same-permissions || die "extraction failed"
 rm -f "$ARCHIVE"
-reason=$(validate_release_tree "$IN" "$SHA" 2>&1) || die "release structure invalid: $reason"
+reason=$(validate_release_tree "$IN" "$SHA" 2>&1) || reject "release structure invalid: $reason"
 # the manifest inside the archive must be the very one the workflow published beside it
-if [[ -f $WORK/RELEASE.json ]]; then cmp -s "$WORK/RELEASE.json" "$IN/RELEASE.json" || die "RELEASE.json inside the archive differs from the published one"; fi
+if [[ -f $WORK/RELEASE.json ]]; then cmp -s "$WORK/RELEASE.json" "$IN/RELEASE.json" || reject "RELEASE.json inside the archive differs from the published one"; fi
 prepare_release_perms "$IN"
 DEST="$LS19_RELEASES/$SHA"
 if [[ -d $DEST ]]; then
@@ -194,41 +262,13 @@ log "release extracted to $DEST ($(du -sh "$DEST" | cut -f1))"
 
 # ---------------------------------------------------------------- activate, restart, verify, roll back on failure
 PREV=$(current_sha 2>/dev/null || true); OLD_PREVIOUS=$(previous_sha 2>/dev/null || true)
+MANUAL=false; (( (SHA_ARG || ${#FILE}) && ! NOHOLD )) && MANUAL=true
+pending_write
 switch_link "$LS19_CURRENT" "$DEST"
 [[ -n $PREV && $PREV != "$SHA" ]] && switch_link "$LS19_PREVIOUS" "$LS19_RELEASES/$PREV"
 log "current -> $SHA; restarting $LS19_SERVICE (brief downtime while Next.js starts)"
-svc restart 9>&- || warn "restart command failed"
-
-if wait_healthy "$SHA" "$LS19_HEALTH_TIMEOUT"; then
-  jq -n --arg sha "$SHA" --arg run_id "${RUN_ID:-local}" --argjson run_number "${RUN_NUMBER:-0}" --arg at "$(date -u +%FT%TZ)" --arg prev "${PREV:-}" \
-    '{sha:$sha, run_id:$run_id, run_number:$run_number, at:$at, previous:$prev}' > "$LS19_STATE/deployed.json.tmp"
-  mv -f "$LS19_STATE/deployed.json.tmp" "$LS19_STATE/deployed.json"
-  rm -f "$LS19_STATE/failed/$SHA"
-  history_add "deployed $SHA run=${RUN_NUMBER:-local} prev=${PREV:-none}"
-  log "deploy of $SHA succeeded"
-  if (( (SHA_ARG || ${#FILE}) && ! NOHOLD )); then
-    echo "pinned by manual deploy of $SHA ($(date -u +%FT%TZ))" > "$LS19_STATE/HOLD"
-    log "automatic deploys paused so this manual deploy stays live; resume with: deploy.sh --unhold"
-  fi
-else
-  touch "$LS19_STATE/failed/$SHA"
-  history_add "FAILED $SHA run=${RUN_NUMBER:-local}; rolling back to ${PREV:-none}"
-  warn "deploy of $SHA failed its health check; recent service log:"
-  journalctl -u "$LS19_SERVICE" -n 30 --no-pager 2>/dev/null | sed 's/^/    /' >&2 || true
-  if [[ -n $PREV && $PREV != "$SHA" && -d $LS19_RELEASES/$PREV ]]; then
-    switch_link "$LS19_CURRENT" "$LS19_RELEASES/$PREV"
-    svc restart 9>&- || true
-    if wait_healthy "$PREV" "$LS19_HEALTH_TIMEOUT"; then
-      history_add "rolled back to $PREV"
-      # restore the previous-release link as it was, and drop the failed tree (its artifact stays on GitHub for 7 days)
-      if [[ -n $OLD_PREVIOUS && -d $LS19_RELEASES/$OLD_PREVIOUS ]]; then switch_link "$LS19_PREVIOUS" "$LS19_RELEASES/$OLD_PREVIOUS"; else rm -f "$LS19_PREVIOUS"; fi
-      rm -rf "${LS19_RELEASES:?}/$SHA"
-      die "rolled back to $PREV; $SHA is marked failed" 1
-    fi
-    history_add "CRITICAL rollback to $PREV unhealthy"; die "CRITICAL: rollback to $PREV is not healthy either" 2
-  fi
-  die "no previous release to roll back to; the site is down" 2
-fi
+svc restart 9>&- || true
+settle
 
 # ---------------------------------------------------------------- keep a few releases, clean up
 keep_live=$(current_sha); keep_prev=$(previous_sha 2>/dev/null || true)

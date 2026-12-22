@@ -18,6 +18,7 @@ const HATA = {
   occt: 'CAD dönüştürücüsü yüklenemedi. Sayfayı yenileyip yeniden dene.',
   ucgen: 'Model 1,5 milyon üçgenden fazla. CAD programında daha kaba bir ağla (mesh) dışa aktar.',
   bos: 'Dosyada çizilebilir bir yüzey bulunamadı.',
+  'dis-kaynak': 'Model başka adreslerdeki dosyalara bağlı. Dokuları ve geometriyi dosyanın içine gömerek (GLB) yeniden dışa aktar.',
 };
 // boy sürgüsü: logaritmik (0,1–120 m)
 const L0 = Math.log(SINIR.boyMin), L1 = Math.log(SINIR.boyMax);
@@ -48,8 +49,10 @@ export class SatPane {
     const durum = () => { const on = cb.checked; pick.disabled = !on; drop.classList.toggle('kapali', !on); drop.title = on ? '' : translateText('Önce kullanım şartını onayla.'); };
     cb.onchange = durum; durum();
     const al = async (f) => {
-      if (!f) return; if (!cb.checked) { err.textContent = translateText(HATA.sart); err.hidden = false; return; }
-      err.hidden = true; busy.hidden = false; pick.disabled = true;
+      if (!f) return;
+      if (this.okunuyor) { err.textContent = translateText('Önceki dosya hâlâ okunuyor; bitince yenisini bırak.'); err.hidden = false; return; }          // geç biten ilk dosya sonrakinin üstüne yazmasın
+      if (!cb.checked) { err.textContent = translateText(HATA.sart); err.hidden = false; return; }
+      this.okunuyor = true; err.hidden = true; busy.hidden = false; pick.disabled = true;
       try {
         const eski = uydum();
         await uydumYukle(f, { onay: true, boy: eski ? eski.boy : 3, renk: eski ? eski.renk : RENKLER[0] });
@@ -60,7 +63,7 @@ export class SatPane {
         const k = e && HATA[e.message] ? e.message : null;
         err.textContent = translateText(k ? HATA[k] : 'Model okunamadı. Dosya bozuk ya da desteklenmeyen bir glTF uzantısı kullanıyor olabilir.'); err.hidden = false;
         if (!k) console.warn('uydum:', e);
-      } finally { busy.hidden = true; durum(); }
+      } finally { this.okunuyor = false; busy.hidden = true; durum(); }
     };
     pick.onclick = () => inp.click(); inp.onchange = () => { al(inp.files[0]); inp.value = ''; };
     drop.ondragover = (e) => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); drop.classList.add('ust'); };
@@ -136,7 +139,7 @@ export class SatPane {
     let M, THREE;
     try { [M, THREE] = await Promise.all([import('./usermodel.js'), import('three')]); } catch (e) { cv.replaceWith(el('p', 'pd-note', 'Önizleme bu pencerede açılamadı.')); return; }
     const { uydumKayit } = await import('./usersat.js'), r = await uydumKayit(); if (!r || !cv.isConnected) return;
-    let model; try { model = await M.modelCoz(await r.dosya.arrayBuffer(), r.bicim); } catch (e) { return; }
+    let model; try { model = (await M.modelAl(await r.dosya.arrayBuffer(), r.bicim)).g; } catch (e) { return; }
     if (!cv.isConnected) { M.modelBirak(model); return; }
     let ren; try { ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { M.modelBirak(model); return; }
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.01, 100);

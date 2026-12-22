@@ -16,6 +16,7 @@ import draco3d from 'draco3dgltf';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { ROOT, ARA } from './ortak.mjs';
+import { bagliYol } from './yol.mjs';
 
 await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule(), 'meshopt.encoder': MeshoptEncoder });
@@ -43,7 +44,7 @@ async function indir(anahtar, kaynak, yol) {
   if (ad.endsWith('.gltf')) {
     const j = JSON.parse(fs.readFileSync(hedef, 'utf8')), taban = KAYNAK[kaynak] + enc(path.dirname(yol)) + '/';
     for (const u of [...(j.buffers || []), ...(j.images || [])].map((x) => x.uri).filter((u) => u && !u.startsWith('data:'))) {
-      const p = path.join(dir, decodeURIComponent(u)); if (fs.existsSync(p)) continue;
+      const p = bagliYol(dir, u); if (fs.existsSync(p)) continue;
       fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, await getBuf(taban + u));
     }
   }

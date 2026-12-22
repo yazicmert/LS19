@@ -182,7 +182,7 @@ export function reasons(step, sel = {}, ctx = {}) {
 // brifing çizelgesi: görevin ana anları (fırlatmadan T+ ile). Halo profillerinde halo yörüngesine giriş ve ayrılış da
 export function briefTimeline(D) {
   if (!D || !D.LAUNCH) return [];
-  const t0 = D.LAUNCH.t_launch, out = [['Fırlatma', t0]];
+  const t0 = D.LAUNCH.t_launch, out = [['Fırlatma anı', t0]];
   if (D.TLI && D.TLI.t_ign) out.push(['Ay\'a aktarma yakışı (TLI)', D.TLI.t_ign]);
   if (D.ARRIVAL && D.ARRIVAL.t_P) out.push([D.HALO ? 'Halo yörüngesine giriş' : 'Ay yörüngesine giriş (LOI)', D.ARRIVAL.t_P]);
   if (D.HALO && D.HALO.tDep) out.push(['Halodan ayrılış', D.HALO.tDep]);

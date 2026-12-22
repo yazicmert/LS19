@@ -100,7 +100,7 @@ check('gerekçeler sayılarla: en kısa/en ucuz karşılaştırması, iniş yak�
   && RR.some((q) => /katı/.test(q.t) && Math.abs(q.a[1].n - 13) < 0.1) && RY.some((q) => /Enlem/.test(q.t) && Math.abs(q.a[0].n - 26.13) < 1e-9) && R.every((q) => q.a.every((x) => typeof x === 'string' || Number.isFinite(x.n))));
 check('canlı tasarım: seçilen yer, tarih, roket ve rampasıyla iş parçacığında (önce seçili profil), ortak önbelleğe yazılır (son tasarım anında), yol da hesaplanır; seçim değişince yeniden, brifing kapanınca durur',
   /async function briefDesign\(sel, key, onProg, stop\)/.test(app) && /designCache\.set\(ck, hit\)/.test(app) && /path: true/.test(app) && /pathFor: hit\.design/.test(app)
-  && /liveKey\(\) \{ const s = this\.sel; return \[s\.site, s\.date, s\.rocket\]\.join\('\|'\); \}/.test(br) && /this\.sel\.profile\].st === 'wait' \? this\.sel\.profile/.test(br)
+  && /liveKey\(\) \{ return secimAnahtari\(this\.sel\); \}/.test(br) && /this\.sel\.profile\].st === 'wait' \? this\.sel\.profile/.test(br)
   && /this\.stopLive\(\); this\.stopSearch\(\); this\.waitLive = false;/.test(br) && /if \(row && row\.st === 'busy'\) \{ this\.waitLive = true; return; \}/.test(br)
   && /missionPath\(design\)/.test(read('js/designwork.js')) && /this\.lastPath = d\.path \|\| null/.test(read('js/designjob.js')));
 check('Ay\'da yer seçme: altı yer işaretli, Nereye adımında işarete dokununca seçilir; Ay görünüm için aydınlatılır (görev gününde yer gecede olabilir)',
@@ -114,7 +114,7 @@ check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), 
 {
   const tl = B.briefTimeline(defs.profiles.APOLLO.design), tn = B.briefTimeline(defs.profiles.NRHO.design);
   check('brifing çizelgesi: fırlatma → TLI → Ay yörüngesine giriş → iniş (sıralı, T+); halo profilinde halo girişi ve ayrılışı',
-    tl.map((r) => r.k).join() === "Fırlatma,Ay'a aktarma yakışı (TLI),Ay yörüngesine giriş (LOI),İniş" && tl[0].dt === 0 && tl.every((r, i) => !i || r.dt >= tl[i - 1].dt)
+    tl.map((r) => r.k).join() === "Fırlatma anı,Ay'a aktarma yakışı (TLI),Ay yörüngesine giriş (LOI),İniş" && tl[0].dt === 0 && tl.every((r, i) => !i || r.dt >= tl[i - 1].dt)
     && tn.map((r) => r.k).includes('Halo yörüngesine giriş') && tn.map((r) => r.k).includes('Halodan ayrılış') && B.tPlus(4 * 86400 + 7 * 3600 + 4 * 60 + 30).d === 4 && B.tPlus(4 * 86400 + 7 * 3600 + 4 * 60).m === 4);
   check('arka plan hesabı: ötekiler yalnız profil adımında; roket ve brifing adımlarında yalnız seçili profil; profil adımına dönünce döngü sürer',
     /const k = L\.rows\[this\.sel\.profile\] && L\.rows\[this\.sel\.profile\]\.st === 'wait' \? this\.sel\.profile : onProfile \?/.test(br) && /if \(!this\.liveState\.running\) this\.runLive\(this\.liveState\)/.test(br) && /L\.running = false;/.test(br));
@@ -135,7 +135,7 @@ check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), 
     /export class Briefing extends BriefShell/.test(ayb) && /super\(host, \{ id: 'ay', domId: 'brief'/.test(ayb) && !/setViewOffset|placePin\(key, p, label/.test(ayb)
     && ['introCard', 'renderStep', 'recommendFor', 'reasonsFor', 'aim'].every((m) => new RegExp('\\n  ' + m + '\\(').test(ayb)));
   check('kabuk: alt sınıfın dolduracağı yerler boş varsayılanlı (aim → null, keepVisible → false); adım anahtarı, yeniden çizim, başlatma düğmeleri, bekleme ve hata kutusu ortak',
-    /aim\(\) \{ return null; \}/.test(ksh) && /keepVisible\(\) \{ return false; \}/.test(ksh) && /stepKey\(\)/.test(ksh) && /goButtons\(acts, backLabel, onGo\)/.test(ksh) && /waitBox\(body, lead, note\)/.test(ksh) && /failBox\(body, msg, hint\)/.test(ksh));
+    /aim\(\) \{ return null; \}/.test(ksh) && /keepVisible\(\) \{ return false; \}/.test(ksh) && /stepKey\(\)/.test(ksh) && /goButtons\(acts, backLabel, onGo\)/.test(ksh) && /waitBox\(body, lead, note\)/.test(ksh) && /failBox\(body, msg, hint, yeniden = null\)/.test(ksh));
   check('app.js: deney → brifing kaydı; açık brifing deneyin motorundayken kare alır; brifingi olmayan deney (?brifing=1) açılmaz',
     /const briefs = \{\}, briefEntered = new Set\(\);/.test(app) && /if \(B && S\.MODE === EXPERIMENTS\[B\.id\]\.engine && !ascent\.active\) B\.frame\(dt\);/.test(app)
     && K('?brifing=1', false, 'lab', 'lagrange', false) === null && B.briefKind({ search: '?brifing=1', view: 'lab', exp: 'saptirma', briefed: ['ay', 'saptirma'] }) === 'new'

@@ -79,7 +79,10 @@ check('extras: tüm kademelerde exitZ, exitR, rcsZ, rcsR sayı; Ay yörünge kad
   const src = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8');
   check('scene.js: yerleşim sayıları sahne extras\'ından (userData) okunur; modeller meshopt çözücüyle yüklenir; yığın yerleşimi len\'e bağlı', ['exitZ', 'exitR', 'rcsZ', 'rcsR', 'len'].every((k) => src.includes(`'${k}'`)) && /userData/.test(src) && /setMeshoptDecoder/.test(src) && /this\.place\.orb\.len/.test(src));
   const mis = fs.readFileSync(new URL('../js/mission.js', import.meta.url), 'utf8');
-  check('model dosyaları yüklenir: scene.js lander.glb, orb.glb ve stage.glb adlarını kullanır', ['lander.glb', 'orb.glb', 'stage.glb'].every((n) => src.includes(n)) && mis.length > 0);
+  // dosya adı araç türünden kurulur (models/<tür>.glb): türler ve dosyalar birlikte denetlenir
+  const kinds = (/MODEL_KINDS = \[([^\]]+)\]/.exec(src) || /MODEL_KINDS = (Object\.keys\(MODEL_PLACE\))/.exec(src) || [])[1] || '', place = (/MODEL_PLACE = \{(.*)\};/.exec(src) || [])[1] || '';
+  check('model dosyaları yüklenir: scene.js lander, orb ve stage türlerini models/<tür>.glb adıyla indirir; dosyalar var', ['lander', 'orb', 'stage'].every((n) => (/Object/.test(kinds) ? place : kinds).includes(n) && fs.existsSync(new URL(`../models/${n}.glb`, import.meta.url)))
+    && /loadAsync\(`\$\{this\.base\}models\/\$\{k\}\.glb`\)/.test(src) && mis.length > 0);
 }
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

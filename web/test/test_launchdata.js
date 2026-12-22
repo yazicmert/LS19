@@ -1,7 +1,7 @@
 // Fırlatma kataloğu: kaynak kayıtlarının küçük biçime çevrilmesi (LL2, RocketLaunch.Live), takvim seçimi, geri sayım ve T-0 kesinliği,
 // son fırlatmaların uydu kataloğuyla COSPAR eşleşmesi (js/launchdata.js, js/launchcal.js). Örnek kayıtlar: test/fixtures/ll2_*.json, rll_next.json.
 import fs from 'fs';
-import { buildCatalog, nextLaunches, countdown, catalogObjects, precRank, PREC, CREDITS, LAUNCH_PERIOD_S } from '../js/launchdata.js';
+import { bekliyor, donemSonu, katalogSec, buildCatalog, nextLaunches, countdown, catalogObjects, precRank, PREC, CREDITS, LAUNCH_PERIOD_S } from '../js/launchdata.js';
 import { cdText, whenText } from '../js/launchcal.js';
 
 let fail = 0;
@@ -20,6 +20,27 @@ ok(next.map((l) => l.id).join() === 'u-2,u-1,u-4', 'sıradaki 3 fırlatma zaman 
 ok(nextLaunches(cat, Date.parse('2026-11-07T01:30:00Z'), 1)[0].id === 'u-1', 'T-0 geçtikten sonra 1 saat daha listede (T+)');
 ok(nextLaunches(cat, Date.parse('2026-11-07T02:00:00Z'), 1)[0].id === 'u-4', '1 saatten sonra listeden düşer');
 ok(nextLaunches(null).length === 0, 'veri yoksa boş');
+{
+  // kaba kesinlikte net dönemin başıdır (00:00Z): dönem bitmeden listeden düşmez
+  const U = (s) => Date.parse(s + 'Z'), k = (kesinlik, net) => ({ durum: 'tbd', kesinlik, net: U(net) }), var_ = (l, s) => bekliyor(l, U(s));
+  ok(var_(k('gun', '2026-12-25T00:00:00'), '2026-12-25T20:00:00') && !var_(k('gun', '2026-12-25T00:00:00'), '2026-12-26T00:01:00'), 'günü belli fırlatma o gün boyunca listede');
+  ok(var_(k('hafta', '2026-12-21T00:00:00'), '2026-12-26T12:00:00') && var_(k('ay', '2026-12-01T00:00:00'), '2026-12-31T23:00:00') && !var_(k('ay', '2026-12-01T00:00:00'), '2027-01-01T01:00:00'), 'hafta ve ay kesinliği dönem sonuna dek');
+  ok([['ceyrek', '2027-01-01'], ['yariyil', '2027-01-01'], ['yil', '2027-01-01']].every(([p, s]) => donemSonu(k(p, '2026-10-01T00:00:00')) === U(s + 'T00:00:00')), 'çeyrek, yarıyıl ve yıl takvim sonunda biter');
+  ok(!bekliyor({ ...k('yil', '2026-01-01T00:00:00'), durum: 'basarili' }, now), 'kalkmış fırlatma bekleyen sayılmaz');
+  // aday kataloglar
+  const s = 3600e3, c = (kod, saat) => ({ kod, t: now - saat * s });
+  ok(katalogSec([c('ll2', 24 * 20), c('rll', 0)], now).kod === 'rll' && katalogSec([c('ll2', 2), c('rll', 0)], now).kod === 'll2' && katalogSec([c('ll2', 24), null], now).kod === 'll2' && katalogSec([null], now) === null, 'haftalar önceki LL2 kopyası taze yedeğin yerine geçmez; birkaç saatlik LL2 yeğlenir');
+}
+{
+  // Launches.load: vekil yedeğe düştü, LL2 429, önbellekte eski kopya
+  const { Launches } = await import('../js/launches.js'), bos = { yaklasan: [], gecmis: [] };
+  const eski = { ...bos, kod: 'll2', t: Date.now() - 20 * 86400e3 }, rll = { ...bos, kod: 'rll', t: Date.now() };
+  globalThis.caches = { open: async () => ({ match: async () => new Response(JSON.stringify(eski), { headers: { 'X-LS19-T': String(eski.t) } }), put: async () => {} }) };
+  let vekil = rll; globalThis.fetch = async (u) => (/^api/.test(u) && vekil ? new Response(JSON.stringify(vekil)) : new Response('{}', { status: 429 }));
+  const L = new Launches(); ok(await L.load() === true && L.cat.kod === 'rll', 'LL2 429: vekilin taze yedeği kalır');
+  vekil = null; const M = new Launches(); ok(await M.load() === false && M.cat.kod === 'll2', 'hiçbiri alınamazsa eski kopya gösterilir ama yeniden denenir (false)');
+  delete globalThis.caches; delete globalThis.fetch;
+}
 
 // geri sayım: saniye/dakika kesinliğinde tam, saatte ≈, gün ve kabasında yok
 const u = Object.fromEntries(cat.yaklasan.map((l) => [l.id, l]));
@@ -33,6 +54,11 @@ ok(cdText(u['u-2'], now) === '≈T− 01:35:00', 'saat kesinliğinde ≈: ' + cd
 ok(cdText(u['u-3'], now) === null, 'ay kesinliğinde geri sayım metni yok');
 ok(/^Kasım 2026$/.test(whenText(u['u-3'], now)) && /^4\. çeyrek 2026$/.test(whenText(u['u-5'], now)), `kaba tarih: "${whenText(u['u-3'], now)}", "${whenText(u['u-5'], now)}"`);
 ok(/≈/.test(whenText(u['u-2'], now)) && !/≈/.test(whenText(u['u-1'], now)), 'saat kesinliğinde zamanın önünde ≈');
+{
+  const tz = process.env.TZ, l = { net: Date.parse('2026-12-25T00:00:00Z'), kesinlik: 'gun' }; process.env.TZ = 'America/New_York';
+  ok(/^25 Ara/.test(whenText(l, Date.parse('2026-12-20T12:00:00Z'))) && whenText(l, Date.parse('2026-12-24T12:00:00Z')) === 'Yarın', `günü belli fırlatma New York'ta da aynı gün: "${whenText(l, Date.parse('2026-12-20T12:00:00Z'))}"`);
+  if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+}
 
 // son fırlatmalar ↔ uydu kataloğu (OBJECT_ID = COSPAR + parça harfi)
 const omm = [{ NORAD_CAT_ID: 1, OBJECT_NAME: 'STARLINK-A', OBJECT_ID: '2026-246A' }, { NORAD_CAT_ID: 3, OBJECT_NAME: 'STARLINK-AB', OBJECT_ID: '2026-246AB' },

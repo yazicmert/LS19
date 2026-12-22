@@ -3,10 +3,11 @@
 //  • Asteroitler: JPL Sentry sanal çarpıcıları (olasılık, olası yıllar); seçilince N-cisim taraması için Saptırma laboratuvarı
 import { fmtReentry, fmtSpan, fmtDate, sentryRows, fmtOdds, ageYears, controlNote, selectSats, CONF_TR, KLASS_TR, SAT_FIELDS } from './impact.js';
 import { packOmm } from './gpdata.js';
-import { loadHist, histData, decayOf } from './decayhist.js';
+import { loadHist, histData, histEksik, decayOf } from './decayhist.js';
 import { fmt } from './format.js';
+import { hepsiVar } from './arama.js';
 import { SAT_GROUPS } from './satlayer.js';
-import { $, mk } from './uiutil.js';
+import { $, mk, listeKur } from './uiutil.js';
 import { LOC, workerOpts } from './i18n.js';
 
 const DOT = { high: '#34d399', mid: '#f5b93a', low: '#8591a3' };
@@ -21,8 +22,8 @@ const LIMIT = 80;
 export class ImpactUI {
   constructor({ sats, asts, astui, follow }) {
     this.sats = sats; this.asts = asts; this.astui = astui; this.follow = follow;
-    this.mode = 'sat'; this.res = null; this.doneFor = null; this.selId = null;
-    this.hook = null;                                                                     // brifing (brifcarpma.js): 'sats' (bozunma hesabı bitti), 'progress'
+    this.mode = 'sat'; this.res = null; this.doneFor = null; this.selId = null; this.selAst = null; this.eksik = null; astui.impact = this;      // eksik: son hesapta bulunmayan yardımcı veriler
+    this.hook = null;                                                                     // brifing (brifcarpma.js): 'sats' (bozunma hesabı bitti), 'progress', 'asts' (Sentry ya da katalog yenilendi)
     $('#cpGroup').append(...[['all', 'Tüm gruplar'], ...SAT_GROUPS.map((g, i) => [String(i), g.name])].map(([v, t]) => { const o = mk('option', null, t); o.value = v; return o; }));
     document.querySelectorAll('#cpMode button').forEach((b) => b.addEventListener('click', () => { this.mode = b.dataset.m; this.render(); }));
     for (const id of ['#cpGroup', '#cpCtl', '#cpHorizon', '#cpSatQ', '#cpSort', '#cpYear', '#cpAstQ']) $(id).addEventListener(id.endsWith('Q') ? 'input' : 'change', () => this.renderList());
@@ -56,6 +57,22 @@ export class ImpactUI {
   }
   // uydu kataloğu yenilendi (app.js sats.onData): sekme daha önce açıldıysa uydu listesi yeni veriyle hesaplanır (aynı katalogsa bir şey yapmaz)
   refresh() { if (this.opened && this.mode === 'sat') this.computeSats(); }
+  // Sentry listesi ya da asteroit kataloğu yenilendi (astui.js, asts.onChange: sık çağrılır, yalnız nesne değiştiyse iş yapar)
+  refreshAst() {
+    const A = this.asts; if (this.astSrc === A.sentry && this.astIdx === A.index) return;
+    this.astSrc = A.sentry; this.astIdx = A.index;
+    if (this.opened && this.mode === 'ast') this.renderAst();
+    this.emit('asts');
+  }
+  // geçmiş ya da F10.7 dosyası inmediyse tahminler belirgin uzar: dosya artan aralıkla istenir, gelince liste yeniden hesaplanır
+  eksikBekle() {
+    clearTimeout(this.eksikT); if (!this.eksik || !(this.eksik.gecmis || this.eksik.f107)) { this.eksikAra = 0; return; }
+    this.eksikAra = Math.min(30 * 60e3, this.eksikAra ? 2 * this.eksikAra : 65e3);
+    this.eksikT = setTimeout(() => loadHist().then(() => {
+      const y = histEksik(), e = this.eksik;
+      if (e && ((e.gecmis && !y.gecmis) || (e.f107 && !y.f107))) { this.doneFor = null; this.refresh(); } else this.eksikBekle();
+    }), this.eksikAra);
+  }
   render() {
     document.querySelectorAll('#cpMode button').forEach((b) => b.classList.toggle('on', b.dataset.m === this.mode));
     $('#cpSat').hidden = this.mode !== 'sat'; $('#cpAst').hidden = this.mode !== 'ast';
@@ -70,7 +87,7 @@ export class ImpactUI {
     this.doneFor = omm; this.res = null; const now = Date.now();
     $('#cpSatList').replaceChildren(); $('#cpSatDet').hidden = true; this.selId = null;                 // eski katalogdan kalan liste ve seçim
     const prog = (i) => { $('#cpSatSum').textContent = `Yörünge bozunması hesaplanıyor… ${i.toLocaleString(LOC)} / ${omm.length.toLocaleString(LOC)}`; this.emit('progress', i / omm.length); };
-    const finish = (res) => { if (this.doneFor !== omm) return; this.res = res; this.groupOf = new Map((this.sats.ids || []).map((id, k) => [+id, this.sats.groups[k]])); this.renderList(); this.emit('sats'); };
+    const finish = (res, eksik) => { if (this.doneFor !== omm) return; this.res = res; this.eksik = eksik; this.eksikBekle(); this.groupOf = new Map((this.sats.ids || []).map((id, k) => [+id, this.sats.groups[k]])); this.renderList(); this.emit('sats'); };
     prog(0);
     // iş parçacığında (decaywork.js): ana iş parçacığı ve çizim serbest. Sonuç omm sırasıyla gelir; GP kaydı (o) buradaki nesnedir (geri taşınmaz)
     const w = this.decayWorker();
@@ -79,7 +96,7 @@ export class ImpactUI {
       this.decayCb = (d) => {
         if (d.id !== id || this.doneFor !== omm) return;
         if (d.type === 'progress') prog(d.i);
-        else if (d.type === 'done') { this.decayMs = d.ms; finish(omm.map((o, k) => ({ o, id: +o.NORAD_CAT_ID, ...d.out[k] }))); }        // decayMs: iş parçacığındaki süre (ölçüm)
+        else if (d.type === 'done') { this.decayMs = d.ms; finish(omm.map((o, k) => ({ o, id: +o.NORAD_CAT_ID, ...d.out[k] })), d.eksik); }        // decayMs: iş parçacığındaki süre (ölçüm)
       };
       const p = packOmm(omm, SAT_FIELDS); w.postMessage({ cmd: 'run', id, n: p.n, cols: p.cols, now }, p.transfer);        // sütunlu: yalnız hesabın okuduğu alanlar; sayı sütunları kopyalanmadan
       return;
@@ -91,7 +108,7 @@ export class ImpactUI {
       const t0 = performance.now();
       while (i < omm.length && performance.now() - t0 < 12) { const o = omm[i++]; res.push({ o, id: +o.NORAD_CAT_ID, ...decayOf(o, now, false) }); }
       prog(i);
-      if (i < omm.length) setTimeout(step, 0); else finish(res);
+      if (i < omm.length) setTimeout(step, 0); else finish(res, histEksik());
     };
     step();
   }
@@ -112,18 +129,19 @@ export class ImpactUI {
     if (!this.res || !omm || this.res.length < omm.length) return;                                    // hesap sürüyor
     const now = Date.now(), ctl = $('#cpCtl').value, days = (x) => (x.r.reentryMs - now) / 864e5, ageOf = (x) => ageYears(x.o, now);
     const { sel, live, alive, byHist, minAge, stale, nKept, n1, n5, nHigh } = selectSats(this.res, { now, ctl, group: $('#cpGroup').value, horizonDays: HORIZON[$('#cpHorizon').value], q: $('#cpSatQ').value, groupOf: (id) => this.groupOf.get(id) });
-    $('#cpSatSum').innerHTML = `${byHist ? 'Son ~14 ayda <b>hiç yükseltme yapmadan serbestçe alçalan</b> (gözlenen bozunma B*\'la uyumlu)' : minAge > 0 ? `Fırlatmadan ≥ ${minAge} yıl geçmiş, <b>kontrolsüz olabilecek</b>` : 'Tüm aktif katalogda (manevrasız senaryo)'} <b>${live.length.toLocaleString(LOC)}</b> cisim${minAge > 0 || byHist ? ` (katalogda bozunan ${alive.length.toLocaleString(LOC)} cisimden)` : ''} · <b>${n1.toLocaleString(LOC)}</b> tanesi 1 yıl, <b>${n5.toLocaleString(LOC)}</b> tanesi 5 yıl içinde yeniden girer · ${nHigh.toLocaleString(LOC)} cisim çok yüksek yörüngede (bozunma ihmal edilebilir)${nKept ? ` · yaşı yeterli ama son ~14 ayda yörüngesini koruyan ${nKept.toLocaleString(LOC)} cisim elendi` : ''}${histData() ? '' : ' · geçmiş verisi yüklenemedi (yalnız yaş süzgeci)'}${stale ? ` · ${stale.toLocaleString(LOC)} cismin hesaplanan süresi veri çağından beri dolmuş (veri eski ya da çoktan yeniden girdi)` : ''}`;
-    const ul = $('#cpSatList'); ul.replaceChildren();
+    $('#cpSatSum').innerHTML = `${byHist ? 'Son ~14 ayda <b>hiç yükseltme yapmadan serbestçe alçalan</b> (gözlenen bozunma B*\'la uyumlu)' : minAge > 0 ? `Fırlatmadan ≥ ${minAge} yıl geçmiş, <b>kontrolsüz olabilecek</b>` : 'Tüm aktif katalogda (manevrasız senaryo)'} <b>${live.length.toLocaleString(LOC)}</b> cisim${minAge > 0 || byHist ? ` (katalogda bozunan ${alive.length.toLocaleString(LOC)} cisimden)` : ''} · <b>${n1.toLocaleString(LOC)}</b> tanesi 1 yıl, <b>${n5.toLocaleString(LOC)}</b> tanesi 5 yıl içinde yeniden girer · ${nHigh.toLocaleString(LOC)} cisim çok yüksek yörüngede (bozunma ihmal edilebilir)${nKept ? ` · yaşı yeterli ama son ~14 ayda yörüngesini koruyan ${nKept.toLocaleString(LOC)} cisim elendi` : ''}${this.eksik && this.eksik.gecmis ? ' · <b>geçmiş verisi yüklenemedi</b>: yalnız yaş süzgeci, süreler olduğundan uzun çıkabilir' : ''}${this.eksik && this.eksik.f107 ? ' · <b>Güneş etkinliği tablosu yüklenemedi</b>: ortalama çevrim kullanıldı' : ''}${stale ? ` · ${stale.toLocaleString(LOC)} cismin hesaplanan süresi veri çağından beri dolmuş (veri eski ya da çoktan yeniden girdi)` : ''}`;
+    const L = [];
     for (const x of sel.slice(0, LIMIT)) {
       const li = mk('li', 'cp-li' + (x.id === this.selId ? ' on' : '')), left = mk('div'), rem = days(x);
       const ag = ageOf(x);
       left.append(mk('b', null, x.o.OBJECT_NAME), mk('div', 'k small', `perije ${Math.round(x.r.perigeeKm)} km${x.r.ecc > 0.01 ? ` · apoje ${Math.round(x.r.apogeeKm)} km` : ''}${ag != null ? ` · ${Math.round(ag)} yıllık` : ''}${x.h ? ` · geçmiş: ${KLASS_TR[x.h.ctl.klass]}` : ''}${x.r.deep ? (x.r.lunisolar ? ' · Ay–Güneş çekimi dahil' : ' · Ay–Güneş etkisi modelde yok') : ''}`));
       const right = mk('div', 'cp-r'), dot = mk('i', 'cp-dot'); dot.style.background = DOT[x.r.conf] || DOT.low; dot.title = 'güven: ' + (CONF_TR[x.r.conf] || CONF_TR.low);
       right.append(mk('div', null, rem <= 0 ? 'şimdi' : rem < 730 ? fmtDate(x.r.reentryMs) : String(new Date(x.r.reentryMs).getUTCFullYear())), mk('div', 'k small', rem <= 0 ? '—' : fmtSpan(rem) + ' sonra')); right.prepend(dot);
-      li.append(left, right); li.addEventListener('click', () => this.pickSat(x)); ul.appendChild(li);
+      li.append(left, right); L.push({ li, on: x.id === this.selId, sec: () => this.pickSat(x) });
     }
-    if (sel.length > LIMIT) ul.appendChild(mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (filtreleyin)`));
-    if (!sel.length) ul.appendChild(mk('li', 'k small', 'Bu filtreyle eşleşen cisim yok.'));
+    if (sel.length > LIMIT) L.push({ li: mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (filtreleyin)`) });
+    if (!sel.length) L.push({ li: mk('li', 'k small', 'Bu filtreyle eşleşen cisim yok.') });
+    listeKur($('#cpSatList'), L);
   }
   pickSat(x) {
     this.selId = x.id; const i = this.sats.indexOf(x.id); if (i >= 0) this.sats.select(i);
@@ -176,42 +194,50 @@ export class ImpactUI {
   // ---------------------------------------------------------------- asteroitler
   renderAst() {
     const A = this.asts;
-    if (!A.sentry || !A.sentry.size) { $('#cpAstSum').textContent = 'Sentry verisi henüz yüklenmedi.'; $('#cpAstList').replaceChildren(); return; }
+    if (!A.sentry || !A.sentry.size) { $('#cpAstSum').textContent = 'Sentry verisi henüz yüklenmedi.'; $('#cpAstList').replaceChildren(); this.astRows = null; return; }
     this.astRows = sentryRows(A.sentry); this.renderAstList();
+    if (this.selAst != null) this.renderAstDet();                                          // açık kart da yeni veriyle (düğmeleri katalog gelince açılır)
   }
   // canlı katmandaki sıra no; asteroit kataloğu henüz inmediyse ya da inemediyse (Sentry ayrı indirilir) null
   astIndex(des) { const m = this.asts.index; return m ? m.get(des) ?? null : null; }
   renderAstList() {
     const rows = this.astRows; if (!rows) return;
-    const lim = +$('#cpYear').value, sort = $('#cpSort').value, q = $('#cpAstQ').value.trim().toLowerCase();
+    const lim = +$('#cpYear').value, sort = $('#cpSort').value, q = $('#cpAstQ').value.trim();
     const label = (d) => { const i = this.astIndex(d.des); return i != null ? this.asts.label(i) : d.des; };
-    const sel = rows.filter((d) => (d.y0 == null || d.y0 <= lim) && (!q || label(d).toLowerCase().includes(q)));
+    const sel = rows.filter((d) => (d.y0 == null || d.y0 <= lim) && (!q || hepsiVar(label(d), q)));
     sel.sort(sort === 'ip' ? (a, b) => b.ip - a.ip : sort === 'ps' ? (a, b) => b.ps - a.ps : (a, b) => (a.y0 ?? 9999) - (b.y0 ?? 9999) || b.ip - a.ip);
     const t1 = rows.filter((d) => +d.ts >= 1).length, high = rows.filter((d) => d.ip >= 1e-3).length;
     $('#cpAstSum').innerHTML = `JPL Sentry'de <b>${rows.length.toLocaleString(LOC)}</b> asteroit için sıfır olmayan çarpma olasılığı var · olasılığı ≥ 1/1000 olan: <b>${high}</b> · Torino ≥ 1: <b>${t1}</b>. <b>Kesin çarpacağı bilinen asteroit yok</b>; bunlar yörünge belirsizliğinden doğan olasılıklardır.`;
-    const ul = $('#cpAstList'); ul.replaceChildren();
+    const L = [];
     for (const d of sel.slice(0, LIMIT)) {
       const li = mk('li', 'cp-li' + (d.des === this.selAst ? ' on' : '')), left = mk('div'), right = mk('div', 'cp-r');
       left.append(mk('b', null, label(d)), mk('div', 'k small', `${d.y0 === d.y1 ? d.y0 : d.y0 + '–' + d.y1} · Ø ${diam(d.D)} · ${d.n} sanal çarpıcı`));
       right.append(mk('div', null, fmtOdds(d.ip)), mk('div', 'k small', [d.inYears == null ? null : d.inYears === 0 ? 'bu yıl' : `${`${d.inYears} yıl`} sonra`, `Palermo ${fmt(d.ps, 1)}`, +d.ts >= 1 ? `Torino ${d.ts}` : null].filter(Boolean).join(' · ')));
-      li.append(left, right); li.addEventListener('click', () => this.pickAst(d)); ul.appendChild(li);
+      li.append(left, right); L.push({ li, on: d.des === this.selAst, sec: () => this.pickAst(d) });
     }
-    if (sel.length > LIMIT) ul.appendChild(mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (filtreleyin)`));
-    if (!sel.length) ul.appendChild(mk('li', 'k small', 'Bu filtreyle eşleşen asteroit yok.'));
+    if (sel.length > LIMIT) L.push({ li: mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (filtreleyin)`) });
+    if (!sel.length) L.push({ li: mk('li', 'k small', 'Bu filtreyle eşleşen asteroit yok.') });
+    listeKur($('#cpAstList'), L);
   }
   pickAst(d) {
-    this.selAst = d.des; const i = this.astIndex(d.des), el = $('#cpAstDet'); el.replaceChildren();
+    this.selAst = d.des; const i = this.astIndex(d.des); if (i != null) this.asts.select(i);
+    this.renderAstDet(); this.renderAstList();
+  }
+  // seçili asteroidin kartı; Sentry listesinden çıkmışsa kapanır
+  renderAstDet() {
+    const d = (this.astRows || []).find((q) => q.des === this.selAst), el = $('#cpAstDet'); el.replaceChildren();
+    if (!d) { this.selAst = null; el.hidden = true; return; }
     const rows = [['Olası çarpma yılı', d.y0 === d.y1 ? String(d.y0) : `${d.y0} – ${d.y1}`], ['Toplam çarpma olasılığı', `${sci(d.ip)}  (${fmtOdds(d.ip)})`],
       ['Palermo / Torino', `${fmt(d.ps, 2)} / ${d.ts ?? '— (100 yıldan uzak: ölçek uygulanmaz)'}`], ['Çap (tahmini)', diam(d.D, 2)], ['Dünya\'ya varış hızı (v∞)', `${fmt(+d.vinf, 1)} km/s`],
       ['Son gözlem', d.last_obs || '—']];
     const tb = mk('table', 'tbl'); for (const [k, v] of rows) { const tr = mk('tr'); tr.append(mk('td', 'k', k), mk('td', null, v)); tb.appendChild(tr); } el.appendChild(tb);
     const note = mk('p', 'note', 'Yıl aralığı, Sentry\'nin yörünge belirsizliği içindeki sanal çarpıcılarının (olası yörüngelerinin) Dünya\'ya çarpabileceği yıllardır. Olasılık, bunların toplamıdır. Gözlem arttıkça çoğu kez sıfıra iner.'); el.appendChild(note);
     const act = mk('div', 'daterow');
-    if (i != null) {
-      const b1 = mk('button', 'sm', 'Haritada izle'); b1.addEventListener('click', () => this.astui.follow(i));
-      const b2 = mk('button', 'sm', 'Laboratuvarda dene (N-cisim taraması)'); b2.addEventListener('click', () => this.astui.openLab(i, { hypo: true }));        // sanal çarpıcı: "çarpacak olsaydı" senaryosuyla başlar
-      act.append(b1, b2); this.asts.select(i);
+    if (this.astIndex(d.des) != null) {
+      // sıra numarası tıklama anında bulunur (katalog yenilenince kayar); cisim katalogdan çıktıysa kart bunu söyleyerek yeniden çizilir
+      const dug = (ad, is) => { const b = mk('button', 'sm', ad); b.addEventListener('click', () => { const i = this.astIndex(d.des); if (i != null) is(i); else this.renderAstDet(); }); return b; };
+      act.append(dug('Haritada izle', (i) => this.astui.follow(i)), dug('Laboratuvarda dene (N-cisim taraması)', (i) => this.astui.openLab(i, { hypo: true })));        // sanal çarpıcı: "çarpacak olsaydı" senaryosuyla başlar
     } else act.appendChild(mk('span', 'k small', 'Bu asteroit canlı katmanda yok (çok sönük/kısa yay).'));
-    el.appendChild(act); el.hidden = false; this.renderAstList();
+    el.appendChild(act); el.hidden = false;
   }
 }

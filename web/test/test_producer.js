@@ -117,7 +117,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('vurgu renkleri ve seçenekler eşleşir', P.OPT.accent.every((a) => /^#[0-9a-f]{6}$/i.test(P.ACCENTS[a])) && P.OPT.film.every((f) => P.FILM_LOOK[f]) && P.OPT.len.every((l) => P.LEN_K[l] > 0));
   const cin = rd('../js/cinema.js'), app = rd('../js/app.js'), html = rd('../index.html'), css = rd('../css/cinema.css');
   check('cinema.js: kurgu uygulanır (applyCut), afterCut durum güdümlü çekimi de yakalar, ileri besleme süre ölçeğini bir kez sayar, sesler kurguya bağlı',
-    /applyCut\(buildShots\(/.test(cin) && /\(s\.afterCut && gap > 60\)/.test(cin) && /ff = dT \/ dur;/.test(cin) && !/1 \/ this\.opts\.scale/.test(cin) && /new CineAudio\(\{ mood: this\.cut\.mood, sfx: this\.cut\.sfx \}\)/.test(cin) && /this\.cut\.ch\.asc\.on/.test(cin) && /\|\| !this\.cut\.cues\) return;/.test(cin));
+    /applyCut\(buildShots\(/.test(cin) && /\(s\.afterCut && gap > 60\)/.test(cin) && /ff = dT \/ dur;/.test(cin) && !/1 \/ this\.opts\.scale/.test(cin) && /new CineAudio\(\{ mood: K\.mood, sfx: K\.sfx \}\)/.test(cin) && /K\.ch\.asc\.on && RA/.test(cin) && /\|\| !this\.cut\.cues\) return;/.test(cin));
   check('app.js: masa (ProducerDesk), film düğmesi masayı açar, C doğrudan oynatır, Y masa (klavyeyle: animasyonsuz), paylaşılan kurgu #kurgu= ile (decodeCut)',
     /new ProducerDesk\(/.test(app) && /\$\('#btnCine'\)\.onclick = \(\) => \{ if \(cinema\.on\) cinema\.stop\(\); else openDesk\(\); \}/.test(app) && /k === 'c'\) \{ pushLayer\('cine'\); playCine\(\); \}/.test(app) && /k === 'y'\) openDesk\(\{ key: true \}\)/.test(app) && /new URLSearchParams\(location\.hash\.slice\(1\)\), hk = hp\.get\('kurgu'\)/.test(app) && /uydumPaylasilanAyarla\(paylasimCoz\(hp\.get\('uydu'\)\)\)/.test(app) && /decodeCut\(hk\)/.test(app));
   check('index.html: producer.css bağlı; cinema.css: kadraj seçenekleri (1,85:1, tam ekran), grafik gizleme, sahne atlama levhası',
@@ -167,7 +167,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     ['--cine-hf', '--cine-tf', '--cine-k', '--cine-tk', '--cine-hw', '--cine-ls', '--cine-tt', '--cine-shade', '--cine-ink-2'].every((v) => ui.includes(`'${v}'`)) && /r\.dataset\.cue = /.test(ui) && /r\.dataset\.bug = /.test(ui) && /pos-' \+ c\.pos/.test(ui) && /previewBar\(o\)/.test(ui));
   check('cinema.js: geniş kamera düzeneği (cisme yakın / sistem), kart konumu ve "kart yok", kart süresi ölçeği, parlama geçişi, yazı tipi yükleme, önizleme masadan (Esc masaya döner, benzetim eski anına sarılır), atlanan sürenin olayları süzülür',
     /RIG\.wideBody = /.test(cin) && /mode: 'SYSTEM'/.test(cin) && /if \(pos === 'none'\) return null;/.test(cin) && /hold \* this\.cut\.hold/.test(cin) && /s\.flashIn && !this\.reduced/.test(cin) && /await loadFonts\(/.test(cin)
-    && /this\.opts\.fromDesk === true && this\.h\.openDesk/.test(cin) && /if \(this\.opts\.preview\) \{[^}]*if \(this\.saved\.t != null\) this\.h\.send\(\{ cmd: 'seek', t: this\.saved\.t \}\);\s+this\.h\.play\(this\.saved\.running\);/.test(cin) && /e\.t < this\.evFloor/.test(cin));
+    && /this\.opts\.fromDesk === true && this\.h\.openDesk/.test(cin) && /if \(this\.opts\.preview\) \{[^}]*if \(S\.t != null\) this\.h\.send\(\{ cmd: 'seek', t: S\.t, play: S\.running \}\);\s+this\.h\.play\(S\.running\);/.test(cin) && /e\.t < this\.evFloor/.test(cin));
   check('producerui.js ve app.js: bölüm önizlemesi, özel kamera paneli ve kroki, kart konum seçicisi, sahne maketi; masa önizlemeden olduğu gibi döner',
     /preview\(k\)/.test(desk) && /cameraPanel\(/.test(desk) && /spotPicker\(/.test(desk) && /pd-frame/.test(desk) && /onPreview: \(cut, k\) =>/.test(app) && /if \(o\.back\) \{ desk\.reopen\(\); return; \}/.test(app));
 }
@@ -200,7 +200,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const main = new S.MainLink({ chapters: () => [{ k: 'tli', name: 'TLI', title: 'T', sub: '', live: false }], cut: () => P.normalize({ title: 'ANA' }), estimate: (c) => ({ total: c.tempo * 100, parts: { tli: 50 } }),
     onCut: (c) => got.cut.push(c), onPlay: (c) => got.play.push(c), onPreview: (c, k) => got.preview.push(k), onStop: () => got.stop++ });
   const other = new S.MainLink({ chapters: () => [], cut: () => P.normalize({ title: 'BAŞKA' }), estimate: () => null, onCut: () => got.cut.push('YANLIŞ'), onPlay: () => {}, onPreview: () => {}, onStop: () => {} });
-  const pop = new S.PopLink(main.id, { onInfo: (i) => popGot.info.push(i), onCut: (c) => popGot.cut.push(c), onEst: () => popGot.est++, onState: (st) => popGot.state.push(st), onLost: () => { popGot.lost = true; }, onBack: () => {} });
+  const pop = new S.PopLink(main.id, { onInfo: (i) => popGot.info.push(i), onCut: (c) => popGot.cut.push(c), onEst: () => popGot.est++, onState: (st) => popGot.state.push(st), onLost: () => { popGot.lost = true; }, onBack: () => { popGot.back = (popGot.back || 0) + 1; } });
   await wait(80);
   check('ayrı pencere: selama yalnız bağlandığı LS19 sekmesi yanıt verir (bölümler ve kurgu gelir)', popGot.info.length === 1 && popGot.info[0].cut.title === 'ANA' && pop.chapters[0].k === 'tli' && main.connected);
   pop.send('cut', { cut: { title: 'YENİ', hFont: 'cinzel', zararlı: '<script>' } }); pop.send('play', { cut: { tempo: 0.5 } }); pop.send('preview', { cut: {}, k: 'llo' }); pop.send('stop');
@@ -212,7 +212,12 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('tahmini süre: istek LS19\'da hesaplanır, aynı kurgu için bir kez istenir, yanıt masaya döner', popGot.est === 1 && pop.estimate(c1, true).total === 150 && pop.estimate(c1, false) === 150);
   main.sendCut(P.normalize({ title: 'SAYFA İÇİ' })); main.setState({ on: true, grp: 'pdi' }); await wait(80);
   check('LS19 → ayrı pencere: sayfa içi masanın düzenlemesi ve oynayan bölüm', popGot.cut.length === 1 && popGot.cut[0].title === 'SAYFA İÇİ' && popGot.state.at(-1).grp === 'pdi' && popGot.state.at(-1).on === true);
-  main.close(); other.close(); pop.last = Date.now() - 6000; pop.tick(); pop.close();
+  pop.tick(); await wait(80);
+  check('ayrı pencere: yanıtlanan yoklama kaybı sıfırlar; pencere arka planda kısılıp seyrek yoklasa da bağlantı kopmuş sayılmaz', pop.yanit === null && !popGot.lost);
+  main.close(); pop.tick(); pop.yanit = Date.now() - 6000; pop.tick(); const kayip = popGot.lost === true && pop.main === null; await wait(80);
+  check('ayrı pencere: LS19 sekmesi kapanınca ya da yenilenince kayıp bildirilir ve yanıt veren sekmeye yeniden bağlanılır (bölümler ondan gelir)',
+    kayip && pop.main === other.id && popGot.back === 1 && popGot.info.at(-1).cut.title === 'BAŞKA' && pop.lost === false);
+  other.close(); pop.tick(); pop.yanit = Date.now() - 6000; popGot.lost = false; pop.tick(); pop.close();
   check('bağlantı kopması: 5,5 s yanıt yoksa ayrı pencere bilir', popGot.lost === true);
   const cin = rd('../js/cinema.js'), app = rd('../js/app.js'), css = rd('../css/producer.css'), html = rd('../yapimci.html'), pj = rd('../js/yapimci.js'), desk = rd('../js/producerui.js');
   check('canlı uygulama: cinema.liveCut görünümü, yazıyı, rengi, sesi hemen; çekim listesini yeniden kurar (o anki çekimin kamerası ve kartı hemen, τ korunur; kapatılan bölümün çekimi biter, sonraki yakalanır)',
@@ -332,14 +337,18 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     g0.denetim && g0.denetim.LS19_ARSIV === false && g0.denetim.anahtar === 'yok' && API.anahtarAdi(env1) === 'X_BLOB_READ_WRITE_TOKEN' && API.bayrak(env1) && API.bayrak({ LS19_ARSIV: 'true' }) && !API.bayrak({ LS19_ARSIV: '0' })
     && API.anahtarAdi({ BLOB_READ_WRITE_TOKEN: 'a', X_BLOB_READ_WRITE_TOKEN: 'b' }) === 'BLOB_READ_WRITE_TOKEN' && !JSON.stringify(g0).includes('vercel_blob_rw'));
   process.env.LS19_ARSIV = '1'; process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_deneme_0000';
-  const p1 = await post(tok, 'https://evil.example'), g1 = await (await API.GET()).json();
+  const p1 = await post(tok, 'https://evil.example'), p2 = await post(tok), g1 = await (await API.GET()).json();
   const kr = (y, c) => { try { return API.kurallar(y, c); } catch (e) { return e.message; } }, cp = JSON.stringify({ surum: A.SART_SURUM, onay: 1 });
   const km = kr('arsiv/0123456789abcdef/model.stl', cp), kk = kr('arsiv/0123456789abcdef/meta.json', cp);
   for (const k of ['LS19_ARSIV', 'BLOB_READ_WRITE_TOKEN']) if (env0[k] === undefined) delete process.env[k]; else process.env[k] = env0[k];
-  check('api/arsiv: açılmadan kapalı (GET acik:false, anahtar isteği 503); açıkken başka kökene 403; kurallar: yol, güncel şart sürümü, biçime göre içerik türü ve boyut, rastgele sonek',
-    g0.acik === false && p0.status === 503 && g1.acik === true && p1.status === 403 && km.maximumSizeInBytes === U.SINIR.bayt && km.allowedContentTypes.includes('model/stl') && km.addRandomSuffix === true
+  check('api/arsiv: açılmadan kapalı (GET acik:false, anahtar isteği 503); açıkken başka kökene ve kökensiz isteğe 403; kurallar: yol, güncel şart sürümü, biçime göre içerik türü ve boyut, rastgele sonek',
+    g0.acik === false && p0.status === 503 && g1.acik === true && p1.status === 403 && p2.status === 403 && km.maximumSizeInBytes === U.SINIR.bayt && km.allowedContentTypes.includes('model/stl') && km.addRandomSuffix === true
     && kk.maximumSizeInBytes === U.SINIR.kayit && JSON.stringify(kk.allowedContentTypes) === '["application/json"]' && kr('arsiv/0123456789abcdef/../../x.stl', cp) === 'yol' && kr('baska/0123456789abcdef/model.stl', cp) === 'yol'
     && kr('arsiv/0123456789abcdef/model.stl', JSON.stringify({ surum: 'eski', onay: 1 })) === 'onay' && kr('arsiv/0123456789abcdef/model.stl', 'bozuk') === 'onay', JSON.stringify({ g0, p0: p0.status, p1: p1.status, km, kk }));
+  { const now = Date.parse('2026-05-02T12:00:00Z'), dun = '2026-05-01T10:00:00Z', bugun = '2026-05-02T01:00:00Z', k = { gunAdet: 3, gunBayt: 100, toplamBayt: 1000 };
+    const dene = async (blobs, bayt, kez = 1, kk = k) => { API.kotaTemizle(); const r = []; let n = 0; for (let i = 0; i < kez; i++) r.push(await API.kotaAyir(bayt, kk, async () => { n++; return { blobs, hasMore: false }; }, now)); return [r.join(), n]; };
+    const s = [await dene([], 10, 4), await dene([{ size: 95, uploadedAt: bugun }], 10), await dene([{ size: 95, uploadedAt: dun }], 10), await dene([{ size: 995, uploadedAt: dun }], 10), await dene([], 60, 2)];
+    check('api/arsiv kotası: günlük adet ve bayt, toplam bayt; verilmiş anahtarlar da sayılır, depo dakikada bir sayılır', JSON.stringify(s) === JSON.stringify([['true,true,true,false', 1], ['false', 1], ['true', 1], ['false', 1], ['true,false', 1]]), JSON.stringify(s)); API.kotaTemizle(); }
   const usrc = fs.readFileSync(new URL('../js/usersat.js', import.meta.url), 'utf8'), uisrc = fs.readFileSync(new URL('../js/usersatui.js', import.meta.url), 'utf8'), msrc = fs.readFileSync(new URL('../js/usermodel.js', import.meta.url), 'utf8');
   const csrc = fs.readFileSync(new URL('../js/cinema.js', import.meta.url), 'utf8'), ssrc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8'), yh = fs.readFileSync(new URL('../yapimci.html', import.meta.url), 'utf8');
   check('Uydum güvenliği: innerHTML yok; şart onaylanmadan dosya düğmesi kapalı; usersat.js three.js içe aktarmaz (ayrı pencere hafif), three yalnız usermodel.js\'te; ayrı pencerede importmap var; paylaşılan model boyut sınırıyla indirilir; paylaşımda önce arşiv',

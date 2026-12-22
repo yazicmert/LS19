@@ -4,7 +4,8 @@
 //   brifing.js (Ay görevi) · brifsaptirma.js (Asteroit saptırma) …
 // Alt sınıfın doldurduğu yerler:
 //   introCard(kind) → { eye, h, lead, acts: [{ act, t, cls }], fine }   giriş kartı; onAct(act) düğmesi
-//   renderStep(k, body, next)                                           adımın gövdesi (next: "Devam" düğmesi; kapatılabilir, etiketi değişebilir)
+//   renderStep(k, body, next, yeni)                                     adımın gövdesi (next: "Devam" düğmesi; kapatılabilir, etiketi değişebilir;
+//                                                                       yeni: adıma şimdi girildi, değilse aynı adım yenileniyor)
 //   nextLabel(k) · recommendFor(k) → { v, why, a } · reasonsFor(k) → [{ t, a }]
 //   aim(c, x, show, dt) → { az, el } | null                             sahne: kameranın bakışı ve işaretler (show: bu karede görünen işaretler)
 //   frameExtra(c, x) · onOpen(kind) · onClosing(how)
@@ -93,30 +94,60 @@ export class BriefShell {
   onAct() {}
 
   // ---------------------------------------------------------------- adımlar
+  // Adım değişince kartın tamamı kurulur; aynı adımda yalnız gövde yenilenir: düğmeler yerinde kalır (basılmakta olan düğmenin tıklaması kaybolmaz),
+  // gövdedeki odak ve kaydırma korunur
   go(i) {
-    const N = this.steps.length, to = Math.max(0, Math.min(N - 1, i));
-    const prevStep = this.step, prevBody = this.card.querySelector('.brief-body'), keepScroll = prevBody && prevStep === to ? prevBody.scrollTop : 0;
+    const to = Math.max(0, Math.min(this.steps.length - 1, i));
+    if (this.step === to && this.card.querySelector('.brief-body')) { this.govde(false); return; }
     this.step = to;
     this.root.classList.remove('is-intro');
-    const S = this.steps[this.step];
-    this.setScene(S.k);
-    this.card.className = 'brief-card brief-step';
+    this.setScene(this.steps[to].k);
+    this.kart(); this.govde(true); this.card.scrollTop = 0;
+    this.focusTitle();
+  }
+  // adımın çatısı: tutamak, deney seçici, adım noktaları, başlık, boş gövde, gezinme
+  kart() {
+    const S = this.steps[this.step], N = this.steps.length;
     const dots = this.steps.map((q, k) => `<li class="${k < this.step ? 'done' : k === this.step ? 'cur' : ''}"><span>${k + 1}</span><em>${esc(tr(q.t))}</em></li>`).join('');
-    this.card.classList.toggle('full', !!this.full);
+    this.card.className = 'brief-card brief-step' + (this.full ? ' full' : '');
     this.card.innerHTML = `<button type="button" class="brief-grab" aria-expanded="${this.full ? 'true' : 'false'}" aria-label="Listeyi büyüt ya da sahneyi göster"><span></span></button>${this.navHtml()}<ol class="brief-dots" aria-label="Adımlar">${dots}</ol>
       <p class="brief-eye">${this.step + 1} / ${N} · ${esc(tr(S.s))}</p>
       <h2 class="brief-h" tabindex="-1">${esc(tr(S.t))}</h2>
       <div class="brief-body"></div>
-      <div class="brief-nav"><button type="button" class="ghost" data-act="back">${this.step === 0 ? 'Giriş' : 'Geri'}</button><button type="button" class="primary" data-act="next"></button></div>`;
-    const body = this.card.querySelector('.brief-body'), next = this.card.querySelector('[data-act="next"]'), grab = this.card.querySelector('.brief-grab');
-    this.bindNav();
+      <div class="brief-nav"><button type="button" class="ghost" data-act="back"></button><button type="button" class="primary" data-act="next"></button></div>`;
+    const grab = this.card.querySelector('.brief-grab');
     grab.onclick = () => { this.full = !this.full; this.card.classList.toggle('full', this.full); grab.setAttribute('aria-expanded', String(this.full)); };      // telefon: tam ekran liste ↔ sahne
     this.card.querySelector('[data-act="back"]').onclick = () => (this.step === 0 ? this.intro(this.kind) : this.go(this.step - 1));
-    next.textContent = tr(this.nextLabel(S.k));
-    next.onclick = () => this.go(this.step + 1);
-    this.renderStep(S.k, body, next);
-    if (keepScroll) body.scrollTop = keepScroll;
-    if (prevStep !== this.step) this.focusTitle();                                   // aynı adım yeniden çizilince (canlı sonuç) odak yerinde kalır
+    this.card.querySelector('[data-act="next"]').onclick = () => this.go(this.step + 1);
+    this.bindNav();
+  }
+  // adımın içeriği; yeni: adıma şimdi girildi (geçici hatalar yeniden denenir), değilse aynı adımın yenilenmesi
+  govde(yeni) {
+    const k = this.stepKey(), body = this.card.querySelector('.brief-body'), nav = this.card.querySelector('.brief-nav');
+    const next = nav.querySelector('[data-act="next"]'), back = nav.querySelector('[data-act="back"]');
+    const ciz = () => {
+      const go = this.card.querySelector('.brief-go'); if (go) go.remove();
+      nav.hidden = false; next.hidden = false; next.disabled = false;
+      next.textContent = tr(this.nextLabel(k)); back.textContent = tr(this.step === 0 ? 'Giriş' : 'Önceki adım');
+      body.replaceChildren(); this.renderStep(k, body, next, yeni);
+    };
+    if (yeni) ciz(); else this.odakla(this.card, () => { const y = body.scrollTop; ciz(); if (y) body.scrollTop = y; });
+  }
+  // kutunun içi yeniden kurulurken klavye odağı aynı öğede kalır. Öğe kimliği: seçenek değeri, düğme görevi, yoksa etiket ve sınıfla sırası;
+  // öğe artık yoksa (ör. "LS19 seçsin" → "Seçili") seçili seçeneğe, o da yoksa başlığa geçer. Yazı alanında yazılan ve imleç de korunur
+  odakla(kutu, ciz) {
+    const a = document.activeElement;
+    if (!a || a === kutu || !kutu.contains(a)) { ciz(); return; }
+    const sec = ['v', 'go', 'act', 'exp'].filter((q) => a.dataset && a.dataset[q] != null).map((q) => `[data-${q}="${CSS.escape(a.dataset[q])}"]`)[0] || a.tagName.toLowerCase() + (a.type && a.tagName === 'INPUT' ? `[type="${a.type}"]` : '');
+    const sira = [...kutu.querySelectorAll(sec)].indexOf(a), yazi = a.tagName === 'INPUT' ? a.value : null;
+    let bas = null; try { bas = a.selectionStart; } catch (e) { /* imleci olmayan alan türü */ }
+    ciz();
+    if (kutu.contains(a) && !a.hidden) return;
+    let n = kutu.querySelectorAll(sec)[sira];
+    if (!n || n.disabled || n.className.split(' ')[0] !== a.className.split(' ')[0]) n = kutu.querySelector('.brief-opt.on:not(:disabled)');
+    if (!n) { this.focusTitle(); return; }
+    n.focus({ preventScroll: true });
+    if (yazi != null && n.tagName === 'INPUT' && n.type === 'search') { n.value = yazi; if (bas != null) n.setSelectionRange(bas, bas); }
   }
   nextLabel() { return 'Devam'; }
   stepKey() { const S = this.steps[this.step]; return S ? S.k : null; }
@@ -137,8 +168,10 @@ export class BriefShell {
   waitBox(body, lead, note) {
     body.innerHTML = `<p class="brief-lead">${esc(tr(lead))}</p><div class="brief-wait" role="status"><span class="brief-spin" aria-hidden="true"></span><span>${esc(tr(note))}</span></div>`;
   }
-  failBox(body, msg, hint) {
-    body.innerHTML = `<p class="brief-err" role="alert">${esc(msg)}</p>${hint ? `<p class="brief-note">${esc(tr(hint))}</p>` : ''}`;
+  // hata kutusu; yeniden verilirse "Yeniden dene" düğmesi (geçici hatalar: ağ, efemeris parçası)
+  failBox(body, msg, hint, yeniden = null) {
+    body.innerHTML = `<p class="brief-err" role="alert">${esc(msg)}</p>${hint ? `<p class="brief-note">${esc(tr(hint))}</p>` : ''}${yeniden ? `<p><button type="button" class="ghost" data-act="yeniden">${esc(tr('Yeniden dene'))}</button></p>` : ''}`;
+    if (yeniden) body.querySelector('[data-act="yeniden"]').onclick = yeniden;
     const nav = this.card.querySelector('.brief-nav'); nav.hidden = false; nav.querySelector('[data-act="next"]').hidden = true;
   }
 
@@ -241,7 +274,7 @@ export class BriefShell {
     const W = this.h.world, eye = W.eye, cam = W.camera;
     let n = this.pins[key];
     if (!n) { n = this.pins[key] = el(o.pick !== undefined ? 'button' : 'div', 'brief-pin' + (cen || o.pick !== undefined ? '' : ' body'), '<i></i><b></b>'); if (n.tagName === 'BUTTON') n.type = 'button'; this.root.insertBefore(n, this.card); }
-    n.classList.toggle('on', !!o.on); n.classList.toggle('pick', !!o.pick); n.classList.toggle('left', !!o.left); n.classList.toggle('up', !!o.up); n.classList.toggle('down', !!o.down); n.onclick = o.pick || null; if (n.tagName === 'BUTTON') { n.disabled = !o.pick; n.setAttribute('aria-pressed', String(!!o.on)); }
+    n.classList.toggle('on', !!o.on); n.classList.toggle('pick', !!o.pick); n.classList.toggle('left', !!o.left); n.classList.toggle('up', !!o.up); n.classList.toggle('down', !!o.down); n.onclick = o.pick || null; if (n.tagName === 'BUTTON') { n.disabled = !o.pick && document.activeElement !== n; n.setAttribute('aria-pressed', String(!!o.on)); }
     if (!eye || !cam) { n.hidden = true; return; }
     const v = cam.position.clone().set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]).project(cam);
     let facing = true;

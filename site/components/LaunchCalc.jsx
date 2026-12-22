@@ -2,18 +2,19 @@
 // hesaplayıcı: üs ve hedef eğim → fırlatma azimutu, dönüşün katkısı, doğrudan ulaşılabilirlik, gereken düzlem değişimi, GTO → GEO.
 // Bağıntılar lib/launchsite.js'te (sayfadaki açıklamalarla aynı).
 import { useState } from 'react';
-import { azimuthFor, rotBoost, minIncl, planeChange, gtoToGeo, inclFromAz, RANGES } from '@/lib/launchsite';
+import { azimuthFor, rotBoost, minIncl, reach, planeChange, gtoToGeo, inclFromAz, RANGES } from '@/lib/launchsite';
 import { num, t } from '@/lib/i18n';
 
 export default function LaunchCalc({ lang, sites }) {
   const C = t(lang).ls.calc, [slug, setSlug] = useState(sites[0].slug), [inc, setInc] = useState(51.6);
-  const s = sites.find((x) => x.slug === slug) || sites[0], lat = s.lat, mi = minIncl(lat), ok = inc >= mi - 1e-9;
-  const az = ok ? azimuthFor(lat, inc) : null, R = RANGES[slug], ir = R ? inclFromAz(lat, R.az) : null;
+  const s = sites.find((x) => x.slug === slug) || sites[0], lat = s.lat, mi = minIncl(lat), go = reach(lat, inc);
+  const az = go.ok ? azimuthFor(lat, inc) : null, R = RANGES[slug], ir = R ? inclFromAz(lat, R.az) : null;
+  // ulaşılamayan eğimde: dönüşün katkısı gerçekten fırlatılan (en yakın) eğimden, düzlem değişimi aradaki farktan
   const out = [
-    [C.direct, ok ? C.yes : C.no(num(lang, mi, 1))],
+    [C.direct, go.ok ? C.yes : C.no(num(lang, go.lim, 1), go.side)],
     [C.azimuth, az == null ? '—' : `${num(lang, az, 1)}°`],
-    [C.boost, `${num(lang, rotBoost(Math.min(inc, 180)), 0)} m/s`],
-    [C.change, ok ? '0 m/s' : `≈ ${num(lang, planeChange(mi - inc), 0)} m/s (Δi = ${num(lang, mi - inc, 1)}°)`],
+    [C.boost, `${num(lang, rotBoost(go.launchInc), 0)} m/s`],
+    [C.change, go.ok ? '0 m/s' : `≈ ${num(lang, planeChange(go.di), 0)} m/s (Δi = ${num(lang, go.di, 1)}°)`],
     [C.geo, `${num(lang, gtoToGeo(Math.max(mi, Math.min(inc, 90))), 0)} m/s`],
   ];
   return (
