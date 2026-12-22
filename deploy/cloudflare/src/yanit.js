@@ -27,6 +27,7 @@ export function akistan({ body, meta, katman }, { maxAge = 0, swr = 0, headers =
     'X-LS19-Onbellek': katman, ...(meta.h || {}), ...headers };
   if (katman === 'bayat') h['X-LS19-Bayat'] = '1';
   if (meta.enc === 'gzip') { h['Content-Encoding'] = 'gzip'; return new Response(body, { status: 200, headers: h, encodeBody: 'manual' }); }
+  if (meta.ce) h['Content-Encoding'] = 'gzip';                       // kaynaktan gzip'li gelen gövde açılmadan geçer (encodeBody: automatic)
   return new Response(body, { status: 200, headers: h });
 }
 

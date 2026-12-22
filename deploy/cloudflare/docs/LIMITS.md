@@ -110,6 +110,25 @@ Measured from outside on `ls19-test.lookstar19.org` (commit `d52f4c6`, data cent
 - CelesTrak often rejects Cloudflare (HTTP 522). Only `/api/gp?catnr=` depends on it; the timeout is now 8 s, after
   which the browser asks CelesTrak itself.
 
+### 4. Billed CPU from Functions → Metrics (2026-12-22, commits `d52f4c6` and `8fd2ef0`)
+
+The dashboard labels the axis "ms" but the values are microseconds (a 2,115 ms median is impossible for responses that
+arrive in 0.2 s). 821 requests, mostly automated tests:
+
+| | P50 | P75 | P99 | P99.9 |
+|---|---:|---:|---:|---:|
+| CPU | 2.1 ms | 3.5 ms | **119 ms** | **320 ms** |
+
+`Exceeded CPU Time Limits` 0, `Exceeded Memory` 0, `Internal` 22 (cause not identified). No request was
+rejected, but only because the runtime tolerates occasional overruns: the tail was far above the 10 ms limit.
+
+Cause, isolated in workerd with a 7 MB body (whole-process CPU per request, empty request 3 ms): a stream wrapped or
+read in JavaScript costs about 100 ms, a native pass-through 10 ms. The first-byte check wrapped every upstream stream.
+Fix: bodies are no longer inspected in JavaScript (validation uses status and headers), and the mirror is fetched gzipped
+and passed through without decompression. Active list, cache miss, gzip client: 330–370 ms before, 10–20 ms after.
+`run.mjs` now fails if this regresses and compares the bytes for hits and misses. **The billed CPU of the fixed version still has
+to be read from Metrics.**
+
 ### What must be measured on Cloudflare before claiming Free-plan compatibility
 
 1. **CPU time per invocation** for `/api/gp?group=active` (hit and miss) and `/api/supgp`: Workers & Pages → ls19

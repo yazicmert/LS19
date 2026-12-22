@@ -73,6 +73,9 @@ export async function onbellekli({ host, waitUntil }, { key, ttl, stale = 7 * 86
 }
 
 // ---------------------------------------------------------------- akışlı önbellek (büyük gövdeler: CelesTrak listeleri ~7 MB, hazır kümeler ≤ 2,5 MB)
+// AKIŞ JS'TEN GEÇMEZ: gövdeyi JS'te okuyan (getReader) ya da saran (new ReadableStream) her adım 7 MB'ta ~100 ms CPU tutar (workerd ölçümü;
+// gerçek Cloudflare'de P99 119 ms görüldü, docs/LIMITS.md). Bu yüzden gövdenin içine bakılmaz; doğrulama başlıklardan yapılır.
+// meta.ce: gövde aktarım kodlamalı (Content-Encoding: gzip) geldi. Aynı kodlamayla iletilince çalışma zamanı sıkıştırılmış baytları açmadan geçirir.
 // Gövde JS belleğine HİÇ alınmaz: kaynaktan gelen akış ikiye ayrılır (tee), biri istemciye, biri Cache API'ye gider; isabette Cache API yanıtının
 // akışı olduğu gibi döner. Bellekte tamponlamak (arrayBuffer) 7 MB'ta tek başına 10 ms CPU sınırına yaklaşır (docs/LIMITS.md, V8 ölçümü).
 // Tazelik: kayıt başlığındaki x-ls19-meta.t. Süresi dolan kayıt `stale` saniye daha tutulur ve kaynak düşerse "bayat" olarak döner.
@@ -86,6 +89,9 @@ async function kenarYanit(host, key) {
     if (!r) return null;
     const meta = JSON.parse(r.headers.get('x-ls19-meta') || 'null');
     if (!meta || !Number.isFinite(meta.t)) { await r.body?.cancel(); return null; }
+    // Cache API gzip'li kaydı açmadan verir: Content-Encoding başlığı duruyorsa baytlar gzip'tir ve olduğu gibi gider (meta.enc, encodeBody: manual).
+    // Başlık yoksa kenar gövdeyi açmıştır: düz metin olarak gider.
+    if (meta.ce) { meta.ce = false; if (r.headers.get('content-encoding') === 'gzip') meta.enc = 'gzip'; }
     return { res: r, meta };
   } catch (e) { return null; }
 }
@@ -117,26 +123,10 @@ export async function akisli({ host, waitUntil }, { key, ttl, stale = 7 * 86400,
   if (typeof caches === 'undefined') return { body: r.body, meta, katman: 'kaynak' };
   const [istemci, kayit] = r.body.tee();
   const yaz = caches.default.put(anahtarIstegi(host, key), new Response(kayit, { headers: {
-    'content-type': 'application/octet-stream', 'cache-control': `public, max-age=${Math.max(60, Math.round(stale))}`, 'x-ls19-meta': JSON.stringify(meta) } }))
+    'content-type': 'application/octet-stream', 'cache-control': `public, max-age=${Math.max(60, Math.round(stale))}`, 'x-ls19-meta': JSON.stringify(meta),
+    ...(meta.ce ? { 'content-encoding': 'gzip' } : {}) } }))
     .catch(() => {}).finally(() => AKIS_SURUYOR.delete(key));
   AKIS_SURUYOR.set(key, yaz);
   if (waitUntil) waitUntil(yaz);
   return { body: istemci, meta, katman: 'kaynak' };
-}
-
-// ilk parçaya bakıp akışı bozmadan sürdür: { ilk: Uint8Array, akis: ReadableStream }
-export async function ilkParca(body) {
-  const rd = body.getReader();
-  const { value } = await rd.read();
-  const ilk = value || new Uint8Array(0);
-  let verildi = false;
-  const akis = new ReadableStream({
-    async pull(c) {
-      if (!verildi) { verildi = true; if (ilk.byteLength) { c.enqueue(ilk); return; } }
-      const { value: v, done } = await rd.read();
-      if (done) c.close(); else c.enqueue(v);
-    },
-    cancel(neden) { return rd.cancel(neden); },
-  });
-  return { ilk, akis };
 }

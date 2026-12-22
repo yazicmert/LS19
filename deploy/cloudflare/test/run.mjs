@@ -14,7 +14,7 @@ import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { sahteKaynak } from './sahte-kaynak.mjs';
+import { sahteKaynak, etkinListe } from './sahte-kaynak.mjs';
 
 const BURASI = path.dirname(fileURLToPath(import.meta.url)), CF = path.resolve(BURASI, '..'), ROOT = path.resolve(CF, '..', '..');
 const arg = process.argv.slice(2), TARAYICI = arg.includes('--tarayici');
@@ -169,6 +169,14 @@ try {
   const gk = await kontrol('');
   check('sır yalıtımı: jeton yalnız raw.githubusercontent.com isteklerinde gider', gk.kayit.filter((k) => k.auth).every((k) => k.host === 'raw.githubusercontent.com') && gk.kayit.some((k) => k.auth === 'token ' + TOKEN));
   check('CelesTrak kuralı: kopya varken CelesTrak toplu grubu hiç indirilmez', !gk.kayit.some((k) => k.host === 'celestrak.org'));
+  {
+    // gzip'li geçiş: kaçırma ve isabette, gzip isteyen ve istemeyen istemciye aynı baytlar
+    const asil = etkinListe(), son = [];
+    for (const [ad, p] of [['kaçırma', '/api/gp?group=geo'], ['isabet', '/api/gp?group=geo'], ['kopya isabet', '/api/gp?group=active']]) for (const ae of ['gzip', 'identity']) {
+      const y = await get(p, { headers: { 'accept-encoding': ae } }); son.push([ad, ae, y.r.status, y.r.headers.get('x-ls19-onbellek'), Buffer.compare(y.buf, asil) === 0]);
+    }
+    check('gzip geçişi: 7 MB liste kaynaktan ve önbellekten bayt bayt aynı (gzip ve identity istemci)', son.every((x) => x[2] === 200 && x[4]) && son.some((x) => x[3] === 'kenar'), JSON.stringify(son));
+  }
   const bad = [];
   for (const [p, st] of [['/api/gp?group=evil', 400], ['/api/gp?catnr=abc', 400], ['/api/gp?catnr=0', 400], ['/api/gp?catnr=1234567', 400], ['/api/supgp?file=../x', 400], ['/api/asteroids?set=x', 400],
     ['/api/sbdb?des=' + encodeURIComponent('a;b<script>'), 400], ['/api/horizons?cmd=499&start=2026-01-01&stop=2026-01-02', 400], ['/api/horizons?cmd=-85&start=2026-1-1&stop=2026-01-02', 400],
@@ -295,13 +303,14 @@ try {
   // önbellek kaçırma: her istek yeni anahtar (kaynaktan getir + belleğe yaz + Cache API'ye koy)
   { const c0 = cpuMs(), n = 40; for (let i = 0; i < n; i++) await (await fetch(`${B}/api/sbdb?des=${1000 + i}`)).arrayBuffer(); sonuc.olcum['/api/sbdb (kaçırma)'] = { istek: n, cpu_ms_istek: +((cpuMs() - c0) / n).toFixed(3) }; console.log(`  ${'/api/sbdb (kaçırma)'.padEnd(28)} ${String(sonuc.olcum['/api/sbdb (kaçırma)'].cpu_ms_istek).padStart(7)} ms CPU/istek`); }
   { const c0 = cpuMs(); await (await fetch(`${B}/api/gp?group=weather`)).arrayBuffer(); sonuc.olcum['/api/gp 7 MB (kaçırma, tek)'] = { istek: 1, cpu_ms_istek: cpuMs() - c0 }; console.log(`  ${'/api/gp 7 MB (kaçırma, tek)'.padEnd(28)} ${String(sonuc.olcum['/api/gp 7 MB (kaçırma, tek)'].cpu_ms_istek).padStart(7)} ms CPU`); }
-  { const c0 = cpuMs(), n = 3; for (const gr of ['science', 'geo', 'galileo']) await (await fetch(`${B}/api/gp?group=${gr}`, { headers: { 'accept-encoding': 'identity' } })).arrayBuffer(); sonuc.olcum['/api/gp 7 MB (kaçırma, identity)'] = { istek: n, cpu_ms_istek: +((cpuMs() - c0) / n).toFixed(1) }; console.log(`  ${'/api/gp 7 MB (kaçırma, identity)'.padEnd(28)} ${String(sonuc.olcum['/api/gp 7 MB (kaçırma, identity)'].cpu_ms_istek).padStart(7)} ms CPU/istek`); }
+  { const c0 = cpuMs(), n = 3; for (const gr of ['science', 'beidou', 'galileo']) await (await fetch(`${B}/api/gp?group=${gr}`, { headers: { 'accept-encoding': 'identity' } })).arrayBuffer(); sonuc.olcum['/api/gp 7 MB (kaçırma, identity)'] = { istek: n, cpu_ms_istek: +((cpuMs() - c0) / n).toFixed(1) }; console.log(`  ${'/api/gp 7 MB (kaçırma, identity)'.padEnd(28)} ${String(sonuc.olcum['/api/gp 7 MB (kaçırma, identity)'].cpu_ms_istek).padStart(7)} ms CPU/istek`); }
+  check('CPU gerilemesi: 7 MB liste kaçırması JS\'te akıtılmaz (süreç CPU < 100 ms; JS\'ten geçince ~330 ms)', sonuc.olcum['/api/gp 7 MB (kaçırma, tek)'].cpu_ms_istek < 100, sonuc.olcum['/api/gp 7 MB (kaçırma, tek)'].cpu_ms_istek + ' ms');
   sonuc.olcum.workerd_rss_mb = +rssMb().toFixed(1);
   console.log(`  workerd RSS (bütün süreç, Wrangler'in yerel R2/önbellek benzetimi dahil): ${sonuc.olcum.workerd_rss_mb} MB`);
   // ---- işlev kodunun kendi CPU süresi (V8, Node): Workers'ın faturaladığı "CPU time"a en yakın yerel ölçü. Dış istekler bellekten
   // yanıtlanır (ağ ve sunucu süresi girmez), Cache API yok (yalnız bellek katmanı), yanıt gövdesi okunmaz (Workers'ta gövde aktarımı JS dışında).
   {
-    const Yd = await import('../src/yonlendir.js'), Ob = await import('../src/onbellek.js'), { etkinListe } = await import('./sahte-kaynak.mjs');
+    const Yd = await import('../src/yonlendir.js'), Ob = await import('../src/onbellek.js');
     const gpB = etkinListe(), fxd = (f) => fs.readFileSync(path.join(ROOT, 'web/test/fixtures', f));
     const gercekFetch = globalThis.fetch, gercekCaches = globalThis.caches;
     globalThis.fetch = async (u) => {

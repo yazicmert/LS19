@@ -9,11 +9,12 @@ import { PERIODS, SUP_FILES, GP_GROUPS, NORAD_OK, DES_OK, HZ_TARGETS, HZ_DATE_OK
   sbdbOneUrl, SENTRY_URL, compactSentry, sentryBody, versionsBody, horizonsQuery } from '../../../api/_ortak.js';
 import { RLL_NEXT, buildCatalog } from '../../../web/js/launchdata.js';
 import { ortam } from './ortam.js';
-import { getir, getirAkis, metin, ilkBayt, ilkKarakter, KaynakHatasi } from './kaynak.js';
-import { onbellekli, akisli, ilkParca, bellekDurumu } from './onbellek.js';
+import { getir, getirAkis, metin, ilkBayt, KaynakHatasi } from './kaynak.js';
+import { onbellekli, akisli, bellekDurumu } from './onbellek.js';
 import { json, hata, kayittan, akistan } from './yanit.js';
 
 const enc = new TextEncoder();
+const gzipli = (g) => g.headers.get('content-encoding') === 'gzip';
 const kisa = (e) => String((e && e.message) || e).slice(0, 160);
 export function baglam(context) {
   const u = new URL(context.request.url);
@@ -32,26 +33,25 @@ async function kopyaZamani(b) {
   } });
   return r.entry.meta.veriT;
 }
-// OMM JSON dizisi: önce kopya (jeton varsa), olmazsa CelesTrak. Gövde ayrıştırılmaz ve belleğe alınmaz: ilk parçası '[' mi diye bakılır,
-// akış olarak istemciye ve Cache API'ye gider (onbellek.js akisli). Kopyadan gelen kayıt 30 dk, CelesTrak'tan gelen 2 sa taze sayılır.
+// OMM JSON dizisi: önce kopya (jeton varsa), olmazsa CelesTrak. Gövde ayrıştırılmaz, belleğe alınmaz ve JS'te okunmaz: gzip'li gelir,
+// açılmadan akış olarak istemciye ve Cache API'ye gider (onbellek.js akisli). Kopyadan gelen kayıt 30 dk, CelesTrak'tan gelen 2 sa taze sayılır.
 async function celestrakListesi(b, { key, mirrorFile, url, etiket }) {
   return akisli(b, { key, ttl: PERIODS.gp, stale: 3 * 86400, loader: async () => {
     let ilkHata = null;
     if (mirrorFile && b.o.token) {
       try {
-        const g = await getirAkis(b.o, b.o.dataRaw + mirrorFile, { tries: 2, timeoutMs: 30000, headers: { Authorization: 'token ' + b.o.token } });
-        const { ilk, akis } = await ilkParca(g.body);
-        if (ilkKarakter(ilk) !== '[') { await akis.cancel(); throw new Error('kopya beklenmeyen biçimde'); }
+        const g = await getirAkis(b.o, b.o.dataRaw + mirrorFile, { tries: 2, timeoutMs: 30000, identity: false, headers: { Authorization: 'token ' + b.o.token } });
+        const uz = g.headers.get('content-length');
+        if (uz !== null && Number(uz) < 64) { await g.body.cancel(); throw new Error('kopya boş'); }
         let veriT = Date.now(); try { veriT = await kopyaZamani(b); } catch (e) { /* üst bilgi isteğe bağlı */ }
-        return { body: akis, meta: { ct: 'application/json; charset=utf-8', ttl: KOPYA_TTL, veriT, h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak (2 saatlik kopya)') } } };
+        return { body: g.body, meta: { ct: 'application/json; charset=utf-8', ce: gzipli(g), ttl: KOPYA_TTL, veriT, h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak (2 saatlik kopya)') } } };
       } catch (e) { ilkHata = e; }
     }
     // CelesTrak: aynı grup 2 saatten sık indirilmez (ttl 2 sa, veri merkezi başına)
     try {
-      const g = await getirAkis(b.o, url, { tries: 1, timeoutMs: 20000 });
-      const { ilk, akis } = await ilkParca(g.body);
-      if (ilkKarakter(ilk) !== '[') { await akis.cancel(); throw new Error('beklenmeyen yanıt'); }
-      return { body: akis, meta: { ct: 'application/json; charset=utf-8', ttl: PERIODS.gp, veriT: Date.now(), h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak') } } };
+      const g = await getirAkis(b.o, url, { tries: 1, timeoutMs: 20000, identity: false });
+      if (!/json/i.test(g.headers.get('content-type') || '')) { await g.body.cancel(); throw new Error('beklenmeyen yanıt'); }   // hata iletileri düz metin/HTML
+      return { body: g.body, meta: { ct: 'application/json; charset=utf-8', ce: gzipli(g), ttl: PERIODS.gp, veriT: Date.now(), h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak') } } };
     } catch (e) { throw new Error(ilkHata ? `kopya: ${kisa(ilkHata)} · CelesTrak: ${kisa(e)}` : kisa(e)); }
   } });
 }
@@ -111,12 +111,10 @@ async function hazirBilgi(b, ad) {
 // dosya adı içerik özetini taşır: kayıt hiç değişmez, uzun süre tutulur. Gövde akış olarak geçer (asteroit kümesi gzip 2+ MB).
 async function hazirAkis(b, ad, d) {
   return akisli(b, { key: 'yayim:' + d.dosya, ttl: 30 * 86400, stale: 30 * 86400, loader: async () => {
-    const g = await getirAkis(b.o, b.o.cfVeri + d.dosya, { tries: 1, timeoutMs: 30000, identity: false });
+    const g = await getirAkis(b.o, b.o.cfVeri + d.dosya, { tries: 1, timeoutMs: 30000 });
     const uz = g.headers.get('content-length');
     if (uz !== null && Number(uz) !== d.bayt) { await g.body.cancel(); throw new Error(ad + ': boyut tutmuyor'); }
-    const { ilk, akis } = await ilkParca(g.body);
-    if (!(ilk[0] === 0x1f && ilk[1] === 0x8b)) { await akis.cancel(); throw new Error(ad + ': gzip değil'); }
-    return { body: akis, meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } };
+    return { body: g.body, meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } };
   } });
 }
 const hazirYanit = (r, d, period) => akistan(r, { maxAge: Math.min(period, 3600), swr: 2 * period, headers: { 'X-LS19-Yas': yasBasligi(d.t), 'X-LS19-Hazir': '1' } });
@@ -135,9 +133,7 @@ async function yerelAl(b, ad) {
     if (!d || !/^[a-z0-9_]+-[0-9a-f]{12}\.json\.gz$/.test(d.dosya || '') || !Number.isFinite(d.t)) return null;
     const r = await b.o.varlik.fetch(new URL('/hazir/' + d.dosya, b.url));
     if (r.status !== 200 || !r.body) { await r.body?.cancel(); return null; }
-    const { ilk, akis } = await ilkParca(r.body);
-    if (!(ilk[0] === 0x1f && ilk[1] === 0x8b)) { await akis.cancel(); return null; }
-    return { d, r: { body: akis, katman: 'derleme', meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } } };
+    return { d, r: { body: r.body, katman: 'derleme', meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } } };
   } catch (e) { return null; }
 }
 // GitHub reddettiyse bu yalıtım 5 dakika yeniden sormaz (429'u uzatmamak ve yedeği bekletmeden vermek için)

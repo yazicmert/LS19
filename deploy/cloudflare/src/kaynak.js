@@ -40,7 +40,7 @@ export async function getirAkis(o, url, { tries = 2, timeoutMs = 30000, headers 
   for (let i = 0; i < tries; i++) {
     try {
       const h = { ...(isJpl(url) ? JPL_UA : UA), ...headers };
-      if (identity) h['Accept-Encoding'] = 'identity';
+      h['Accept-Encoding'] = identity ? 'identity' : 'gzip';        // gzip: gövde açılmadan iletilir (onbellek.js meta.ce)
       const r = await fetch(kaynakAdresi(o, url), { headers: h, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
       if ([429, 502, 503, 504].includes(r.status) && i < tries - 1) { await r.body?.cancel(); await new Promise((z) => setTimeout(z, 1500 + 2500 * i)); continue; }
       if (r.status !== 200 || !r.body) { await r.body?.cancel(); throw new KaynakHatasi('HTTP ' + r.status, r.status); }
@@ -59,5 +59,3 @@ export function ilkBayt(buf) {
   return '';
 }
 export const gzipMi = (buf) => buf.byteLength > 18 && new Uint8Array(buf, 0, 2)[0] === 0x1f && new Uint8Array(buf, 0, 2)[1] === 0x8b;
-// Uint8Array'in ilk anlamlı karakteri (akışın ilk parçası için)
-export const ilkKarakter = (u8) => ilkBayt(u8.buffer.slice(u8.byteOffset, u8.byteOffset + Math.min(u8.byteLength, 64)));

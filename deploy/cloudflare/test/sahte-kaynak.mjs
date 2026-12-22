@@ -5,6 +5,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const FX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'web', 'test', 'fixtures');
@@ -29,7 +30,7 @@ function horizonsMetni(cmd, start) {
 export async function sahteKaynak({ token, cfVeriKlasor }) {
   const kayit = [], durum = { celestrak: 'ok', kopya: 'ok', cfveri: 'ok', jpl: 'ok', ll2: 'ok', rll: 'ok', gecikme: 0 };
   let jplAcik = 0, jplEnCok = 0;
-  const gp = etkinListe();
+  const gp = etkinListe(), gpGz = gzipSync(gp);
   const srv = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x'), parca = u.pathname.split('/').filter(Boolean), host = parca.shift() || '', yol = '/' + parca.join('/');
     if (host === '__kontrol') {                                                       // test denetimi: durum değiştir / kayıtları oku
@@ -40,6 +41,10 @@ export async function sahteKaynak({ token, cfVeriKlasor }) {
     }
     const k = { host, yol, q: u.search, auth: req.headers.authorization || null, ua: req.headers['user-agent'] || '', t: Date.now() };
     kayit.push(k);
+    const gpGonder = (ct) => {                                                        // gerçek kaynaklar gibi: istenirse gzip'li (Content-Encoding)
+      const z = /gzip/.test(req.headers['accept-encoding'] || ''), b = z ? gpGz : gp;
+      res.writeHead(200, { 'content-type': ct, 'content-length': b.length, ...(z ? { 'content-encoding': 'gzip' } : {}) }); res.end(b);
+    };
     const gonder = (status, body, ct = 'application/json') => { res.writeHead(status, { 'content-type': ct, 'content-length': Buffer.byteLength(body) }); res.end(body); };
     const jpl = /\.jpl\.nasa\.gov$/.test(host);
     if (jpl) { jplAcik++; jplEnCok = Math.max(jplEnCok, jplAcik); }
@@ -54,13 +59,13 @@ export async function sahteKaynak({ token, cfVeriKlasor }) {
           return gonder(200, 'No GP data found', 'text/plain');
         }
         if (yol.includes('supplemental')) return gonder(200, fx('sup_iss.json'));
-        return gonder(200, gp);
+        return gpGonder('application/json');
       }
       if (host === 'raw.githubusercontent.com') {                                    // özel depo: jetonsuz 404 (GitHub özel depoyu gizler)
         if (k.auth !== 'token ' + token) return gonder(404, '404: Not Found', 'text/plain');
         if (durum.kopya !== 'ok') return gonder(500, 'err', 'text/plain');
         if (yol.endsWith('/meta.json')) return gonder(200, JSON.stringify({ t: Date.now() - 3600e3 }));
-        if (yol.endsWith('/gp_active.json')) return gonder(200, gp);
+        if (yol.endsWith('/gp_active.json')) return gpGonder('text/plain; charset=utf-8');
         if (/\/sup_[a-z]+\.json$/.test(yol)) return gonder(200, fx('sup_iss.json'));
         return gonder(404, '404: Not Found', 'text/plain');
       }
