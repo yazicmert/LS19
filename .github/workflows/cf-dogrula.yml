@@ -1,0 +1,93 @@
+# LS19 simülasyonunun Cloudflare Pages derlemesini doğrular (deploy/cloudflare/). Yayın YAPMAZ: Pages, GitHub bağlantısıyla kendisi derler
+# (docs/cloudflare-pages.md). Bu iş aynı derleme komutunu koşar ve çıktıyı gerçek Workers çalışma zamanında (workerd, `wrangler pages dev`)
+# sahte kaynaklarla sınar: durağan dosyalar (MIME, önbellek, güvenlik başlıkları, 25 MiB / 20.000 dosya sınırı, SHA-256), API uyumluluğu,
+# doğrulama, önbellek, JPL sırası, kaynak hataları, sır yalıtımı, R2 arşivi, başsız Chromium'da uygulama. Sır kullanmaz; internete (Cloudflare'e
+# ya da veri kaynaklarına) istek atmaz (yalnız varlık paketleri GitHub Release'ten iner).
+# Yalnız simülatörü etkileyen değişikliklerde koşar: site/ (lookstar19, Azure) ve Azure dosyaları tetiklemez.
+name: Cloudflare Pages doğrulama
+
+on:
+  pull_request:
+    paths:
+      - web/**
+      - api/**
+      - deploy/cloudflare/**
+      - tools/varliklar.mjs
+      - tools/kucult.mjs
+      - tools/occt_kopyala.mjs
+      - varliklar.json
+      - package.json
+      - package-lock.json
+      - eslint.config.mjs
+      - .github/workflows/cf-dogrula.yml
+  push:
+    branches: [main]
+    paths:
+      - web/**
+      - api/**
+      - deploy/cloudflare/**
+      - tools/varliklar.mjs
+      - tools/kucult.mjs
+      - tools/occt_kopyala.mjs
+      - varliklar.json
+      - package.json
+      - package-lock.json
+      - eslint.config.mjs
+      - .github/workflows/cf-dogrula.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cf-dogrula-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dogrula:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.23.4
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            deploy/cloudflare/test/package-lock.json
+      # Pages derleme komutunun aynısı (kök dizinden): npm ci → varlıklar → build.mjs
+      - name: Bağımlılıklar
+        run: npm ci
+      - name: Varlıklar (GitHub Release, SHA-256)
+        run: node tools/varliklar.mjs indir --site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Cloudflare derlemesi (dist/, _headers, _routes.json, denetim, envanter)
+        run: node deploy/cloudflare/build.mjs
+      - name: Test bağımlılıkları (Wrangler, sabit sürüm)
+        working-directory: deploy/cloudflare/test
+        run: npm ci
+      - name: Workers çalışma zamanı + tarayıcı testleri
+        working-directory: deploy/cloudflare/test
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CHROME: /usr/bin/google-chrome
+        run: node run.mjs --tarayici
+      - name: Özet
+        if: always()
+        run: |
+          if [ -f deploy/cloudflare/.cikti/envanter.md ]; then cat deploy/cloudflare/.cikti/envanter.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f deploy/cloudflare/.cikti/test-sonuc.json ]; then
+            node -e "const r=require('./deploy/cloudflare/.cikti/test-sonuc.json');const ok=r.testler.filter(t=>t.ok).length;console.log('\n## Testler: '+ok+'/'+r.testler.length+'\n');for(const t of r.testler.filter(t=>!t.ok))console.log('- ✗ '+t.ad+' — '+t.ayrinti);console.log('\n## Yerel ölçüm (workerd süreci; Cloudflare değeri değil)\n\n| Ölçüm | ms CPU/istek |\n|---|---:|');for(const [k,v] of Object.entries(r.olcum))if(v&&v.cpu_ms_istek!==undefined)console.log('| '+k+' | '+v.cpu_ms_istek+' |')" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # yalnız envanter ve test sonucu (sır yok: testler rastgele, sahte bir jetonla koşar); dist/ yüklenmez
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloudflare-envanter-${{ github.sha }}
+          path: |
+            deploy/cloudflare/.cikti/envanter.json
+            deploy/cloudflare/.cikti/envanter.md
+            deploy/cloudflare/.cikti/test-sonuc.json
+          retention-days: 30

@@ -1,0 +1,23 @@
+# LS19 simülasyonu — Cloudflare Pages projesi (ls19.lookstar19.org). Kurulum: docs/cloudflare-pages.md
+# Pages, bu dosya varken bağlamaları ve değişkenleri buradan okur (panodan değil). Sırlar (LS19_VERI_TOKEN) buraya YAZILMAZ: panodan
+# "Encrypted" olarak ya da `wrangler pages secret put LS19_VERI_TOKEN --project-name ls19` ile girilir.
+name = "ls19"
+pages_build_output_dir = "dist"
+# İşlevler Node API'si kullanmaz (Buffer, node:zlib, process.env yok): nodejs_compat GEREKMEZ.
+compatibility_date = "2026-12-01"
+compatibility_flags = []
+
+[vars]
+# "Kendi uydum" arşivi. Açmak için: R2 kovası oluştur, aşağıdaki r2_buckets bloğunu aç ve "1" yap (ücret/sınırlar: docs/cloudflare-pages.md).
+LS19_ARSIV = "0"
+# Arşiv kotaları (R2 ücretsiz katmanı 10 GB-ay depolama): günlük yükleme adedi, günlük bayt, toplam bayt
+LS19_ARSIV_GUNLUK_ADET = "50"
+LS19_ARSIV_GUNLUK_BAYT = "500000000"
+LS19_ARSIV_TOPLAM_BAYT = "8000000000"
+# Hazır veri kümeleri (JPL SBDB/Sentry, fırlatma kataloğu): .github/workflows/cf-veri.yml bu Release'e yayımlar
+LS19_CF_VERI = "https://github.com/yazicmert/LS19/releases/download/cf-veri/"
+
+# R2 — YALNIZ açık onaydan sonra (kova adı örnek; kova herkese açık yapılmaz, r2.dev adresi açılmaz):
+# [[r2_buckets]]
+# binding = "ARSIV"
+# bucket_name = "ls19-arsiv"

@@ -1,0 +1,76 @@
+# Cloudflare Pages işlevlerinin hazır veri kümeleri (deploy/cloudflare/veri/yayimla.mjs): JPL SBDB asteroit kümeleri ve Sentry (günlük), fırlatma kataloğu
+# (Launch Library 2, yedek RocketLaunch.Live; 30 dakikada bir). Kaynaklar TEK merkezden sorulur: JPL sırayla (aynı anda tek istek), LL2 30 dakikada 2 istek
+# (anahtarsız sınır IP başına saatte 15). Çıktı bu deponun "cf-veri" GitHub Release'ine yüklenir (herkese açık: yalnız herkese açık kaynakların,
+# /api/* yanıtlarında zaten sunulan küçük biçimleri). Özel LS19-data kopyası (CelesTrak) burada KULLANILMAZ ve yayımlanmaz.
+# Dosya adları içerik özetlidir; manifest.json en son yüklenir (işlev eksik dosyaya işaret eden bir manifest görmez); eski dosyalar bir kuşak tutulur.
+# Bir küme alınamazsa önceki kaydı korunur (işlevler bayat ama geçerli veri sunar); hiç kaydı yoksa iş başarısız olur.
+# Zamanlanmış işler yalnız varsayılan dalda (main) koşar.
+name: Cloudflare hazır veri
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'        # fırlatma kataloğu: 30 dakikada bir
+    - cron: '23 4 * * *'          # JPL (asteroit kümeleri, Sentry): günde bir, 04:23 UTC
+  workflow_dispatch:
+    inputs:
+      kume:
+        description: 'Kümeler (virgülle): launches,sentry,asteroids_neo,asteroids_mb'
+        required: false
+        default: 'launches,sentry,asteroids_neo,asteroids_mb'
+
+permissions:
+  contents: write                 # yalnız Release dosyası yüklemek/silmek için
+
+concurrency:
+  group: cf-veri
+  cancel-in-progress: false
+
+jobs:
+  yayimla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ETIKET: cf-veri
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.23.4
+      - name: Kümeler
+        id: kume
+        env:
+          GIRDI: ${{ github.event.inputs.kume }}
+          ZAMAN: ${{ github.event.schedule }}
+        run: |
+          if [ -n "$GIRDI" ]; then k="$GIRDI"
+          elif [ "$ZAMAN" = "23 4 * * *" ]; then k="sentry,asteroids_neo,asteroids_mb"
+          else k="launches"; fi
+          echo "$k" | grep -Eq '^(launches|sentry|asteroids_neo|asteroids_mb)(,(launches|sentry|asteroids_neo|asteroids_mb))*$' || { echo "geçersiz küme: $k"; exit 1; }
+          echo "kume=$k" >> "$GITHUB_OUTPUT"
+      - name: Release (yoksa oluştur; "latest" yapılmaz)
+        run: |
+          gh release view "$ETIKET" >/dev/null 2>&1 || gh release create "$ETIKET" --title "Cloudflare hazır veri" --latest=false \
+            --notes "LS19 Cloudflare Pages işlevlerinin hazır veri kümeleri (.github/workflows/cf-veri.yml). Otomatik yenilenir; elle değiştirmeyin. Kaynaklar: JPL SBDB/Sentry (kamu malı), The Space Devs Launch Library 2, RocketLaunch.Live."
+      - name: Önceki manifest
+        run: |
+          mkdir -p "$RUNNER_TEMP/onceki" "$RUNNER_TEMP/cikti"
+          gh release download "$ETIKET" -p manifest.json -D "$RUNNER_TEMP/onceki" || echo "önceki manifest yok"
+      - name: Üret
+        run: node deploy/cloudflare/veri/yayimla.mjs "$RUNNER_TEMP/cikti" --kume "${{ steps.kume.outputs.kume }}" --onceki "$RUNNER_TEMP/onceki/manifest.json"
+      - name: Yükle (önce veri, en son manifest) ve eski kuşağı temizle
+        run: |
+          cd "$RUNNER_TEMP/cikti"
+          mevcut=$(gh release view "$ETIKET" --json assets -q '.assets[].name')
+          for f in *.json.gz; do
+            [ -e "$f" ] || continue
+            if echo "$mevcut" | grep -qx "$f"; then echo "zaten var: $f"; else gh release upload "$ETIKET" "$f"; fi
+          done
+          gh release upload "$ETIKET" manifest.json --clobber
+          # tutulacaklar: yeni ve önceki manifestin işaret ettikleri
+          tut=$(node -e "const fs=require('fs');const s=new Set(['manifest.json']);for(const p of process.argv.slice(1)){try{for(const d of Object.values(JSON.parse(fs.readFileSync(p,'utf8')).dosyalar))s.add(d.dosya)}catch(e){}}console.log([...s].join('\n'))" manifest.json "$RUNNER_TEMP/onceki/manifest.json")
+          for a in $(gh release view "$ETIKET" --json assets -q '.assets[].name'); do
+            echo "$tut" | grep -qx "$a" || { echo "siliniyor: $a"; gh release delete-asset "$ETIKET" "$a" -y; }
+          done
+      - name: Özet
+        run: node -e "const m=require(process.argv[1]);console.log('| Küme | Kayıt | gzip kB | Yaş |\n|---|---:|---:|---|');for(const [k,d] of Object.entries(m.dosyalar))console.log('| '+k+' | '+d.n+' | '+(d.bayt/1024).toFixed(0)+' | '+Math.round((Date.now()-d.t)/60000)+' dk |')" "$RUNNER_TEMP/cikti/manifest.json" >> "$GITHUB_STEP_SUMMARY"
