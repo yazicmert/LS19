@@ -3137,6 +3137,7 @@ const dict = {
   "LS19 penceresine yeniden bağlandı.": "Reconnected to the LS19 window.",
   "Bu tarayıcı bu çözünürlükte video kodlayamıyor. Daha düşük bir çözünürlük seç ya da Chrome veya Edge kullan.": "This browser can't encode video at this resolution. Choose a lower resolution or use Chrome or Edge.",
   "Ekran kartın bu çözünürlükte çizemiyor. Daha düşük bir çözünürlük seç.": "Your graphics card can't draw at this resolution. Choose a lower resolution.",
+  "LL2 ve RocketLaunch.Live yanıt vermedi ({0})": "LL2 and RocketLaunch.Live didn't respond ({0})",
   "Fizik hesabı yanıt vermedi. Sayfayı yenileyip yeniden dene.": "The physics computation stopped responding. Reload the page and try again.",
   "Çizim boyu ayarlanamadı. Pencereyi büyütüp yeniden dene.": "The render size couldn't be set. Enlarge the window and try again.",
   "Zaten bir dışa aktarım sürüyor.": "An export is already running.",
