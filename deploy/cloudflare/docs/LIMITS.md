@@ -132,6 +132,18 @@ undecodable SupGP responses on the real preview. Active list, cache miss, gzip c
 `run.mjs` compares the bytes for hits and misses and fails above 200 ms. **The billed CPU of the fixed version still has to be
 read from Metrics; Free-plan compatibility is not established until then.**
 
+CPU after the fix (`09dc881`, dashboard, 2026-12-22 01:29 UTC, one-minute bucket that holds the test traffic): P50 1.2 ms,
+P75 1.8 ms, P99 = P99.9 12.5 ms. The later minutes with light browsing stayed at or below about 4.5 ms (read off the chart).
+The sample is small.
+
+### 5. Automatic `Link` header (found on the real preview)
+
+Pages turns `<link rel="modulepreload">` tags into a `Link` response header. With the files already in the browser cache,
+those modules are processed before the import map in the HTML is parsed, `three` cannot be resolved and the page stays on
+"Loading textures". It happened after switching the language, which reloads the page, and can affect any reload.
+`_headers` therefore contains `! Link`. The tags in the HTML still preload the modules. Local wrangler does not generate
+this header, so only a test against a real deployment can reproduce the failure.
+
 ### What must be measured on Cloudflare before claiming Free-plan compatibility
 
 1. **CPU time per invocation** for `/api/gp?group=active` (hit and miss) and `/api/supgp`: Workers & Pages → ls19

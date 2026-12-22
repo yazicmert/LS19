@@ -139,6 +139,8 @@ try {
     else vs.push([p, ok, r.status, r.headers.get('content-type'), r.headers.get('cache-control')]);
   }
   check('durağan: doğru MIME (HTML, JS, CSS, WASM, GLB, KTX2, gzip, ikili), önbellek süreleri ve güvenlik başlıkları', vs.every((v) => v[1]), JSON.stringify(vs.filter((v) => !v[1])));
+  // yerel wrangler bu başlığı üretmez, gerçek Pages üretir: burada yalnız kapatma kuralının yayımlandığı denetlenir (docs/LIMITS.md)
+  check('durağan: _headers Pages\'in kendiliğinden Link başlığını kapatıyor (modüller importmap\'ten önce işlenmesin)', /^\/\*\n(?: {2}.+\n)* {2}! Link$/m.test(fs.readFileSync(path.join(dist, '_headers'), 'utf8')));
   const ws = fs.readFileSync(path.join(dist, 'lib/occt/occt-import-js.wasm')), wg = await get('/lib/occt/occt-import-js.wasm');
   check('durağan: WASM bayt bayt aynı (SHA-256 korunur)', Buffer.compare(ws, wg.buf) === 0);
   const gizli = [];
@@ -394,6 +396,18 @@ try {
         check('tarayıcı: asteroit kümeleri, Sentry, fırlatma kataloğu işlevden 200', ['/api/asteroids?set=neo', '/api/asteroids?set=mb', '/api/sentry', '/api/launches'].every((p) => yol(p).some(([, s]) => s === 200)), JSON.stringify(g.api));
         check('tarayıcı: bütün API yanıtları < 400 ve yerel durağan dosyalarda 4xx/5xx yok', g.api.every(([, s]) => s < 400) && g.yerel404.length === 0, JSON.stringify({ api: g.api.filter(([, s]) => s >= 400), yerel: g.yerel404.slice(0, 8) }));
         await g.ctx.close();
+        // dil değiştirme sayfayı yeniden yükler: modüller önbellekteyken de açılmalı (importmap'ten önce işlenen modül "three"yi çözemez)
+        {
+          const ctx = await br.newContext({ locale: 'tr-TR', viewport: { width: 800, height: 600 } }), page = await ctx.newPage(), hatalar = [], diller = [];
+          page.on('pageerror', (x) => hatalar.push(x.message));
+          await page.route((u) => !u.host.startsWith('127.0.0.1'), (r) => r.abort());
+          await page.goto(B + '/?sats=0&ast=0&launch=0', { waitUntil: 'commit' });
+          const acildi = (dil) => page.waitForFunction((l) => !!window.LS19 && document.documentElement.lang === l, dil, { timeout: 60000 }).then(() => diller.push(dil), () => diller.push(dil + ':AÇILMADI'));
+          await acildi('tr');
+          for (const dil of ['en', 'tr', 'en']) { await page.evaluate(() => document.getElementById('langBtn').click()).catch(() => {}); await acildi(dil); }
+          check('tarayıcı: dil değişimi TR → EN → TR → EN, sayfa her seferinde açılıyor', diller.join() === 'tr,en,tr,en' && !hatalar.some((x) => /module specifier/.test(x)), diller.join() + ' ' + hatalar.slice(0, 3).join(' | '));
+          await ctx.close();
+        }
         // Ay görevi (İngilizce): görev motoru, efemeris, WASM, Three.js
         const e = await ac('?mode=lab&exp=ay&sats=0&ast=0&launch=0', 'en');
         await e.page.waitForTimeout(6000);

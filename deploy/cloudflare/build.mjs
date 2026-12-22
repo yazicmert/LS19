@@ -56,7 +56,7 @@ const sha256 = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).dig
 // ÇAKIŞMAZ: data/ altındaki her öğe ayrı yazılır (data/eph/ değişmez, kalanı haftalık). Güvenlik başlıkları tek, genel kuralda.
 export function headersMetni(dist = DIST) {
   const k = [];
-  const kural = (yol, h) => k.push(yol + '\n' + Object.entries(h).map(([a, b]) => `  ${a}: ${b}`).join('\n'));
+  const kural = (yol, h, ek = []) => k.push(yol + '\n' + [...Object.entries(h).map(([a, b]) => `  ${a}: ${b}`), ...ek.map((x) => '  ' + x)].join('\n'));
   kural('/*', {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -64,7 +64,10 @@ export function headersMetni(dist = DIST) {
     // yalnız gömme, temel adres ve eklenti kısıtları: kaynak yükleme (CelesTrak, GIBS, Google 3D Tiles, yazı tipleri…) kısıtlanmaz
     'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
     'Permissions-Policy': 'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)',
-  });
+  },
+  // Pages <link rel=modulepreload> etiketlerinden kendiliğinden Link başlığı üretir. Başlıktaki modüller HTML'deki importmap okunmadan işlenir;
+  // dosyalar tarayıcı önbelleğindeyken "three" çözülemez ve sayfa "Dokular yükleniyor"da kalır (dil değişimi, yenileme). Etiketler zaten aynı işi yapar.
+  ['! Link']);
   const hafta = 'public, max-age=604800, stale-while-revalidate=2592000';        // vercel.json ile aynı süreler
   const degismez = 'public, max-age=31536000, immutable';
   const gun = 'public, max-age=86400, stale-while-revalidate=2592000';
