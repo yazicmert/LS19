@@ -2007,6 +2007,7 @@ const dict = {
   "İniş yörüngesi hesaplanıyor…": "Computing descent trajectory…",
   "Optimal iniş planı bulunamadı ({0}): ZEM/ZEV güdümü": "No optimal descent plan found ({0}): ZEM/ZEV guidance",
   "Optimal iniş planı yeniden kurulamadı ({0}): ZEM/ZEV güdümü": "The optimal descent plan could not be rebuilt ({0}): ZEM/ZEV guidance",
+  "Devralma son iniş yasasının erişemeyeceği yerde: ZEM/ZEV ile iniş yerinin üstüne": "Takeover is out of reach of the terminal descent law: flying to above the landing site with ZEM/ZEV",
   "Optimal iniş planı sürdürülemedi: ZEM/ZEV güdümüne geçildi": "The optimal descent plan could not be continued: switched to ZEM/ZEV guidance",
   "İniş yörüngesi yeniden hesaplanıyor…": "Recomputing descent trajectory…",
   "yeniden çözüm sınırı": "re-solve limit",

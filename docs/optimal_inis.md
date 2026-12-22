@@ -78,19 +78,23 @@ Sabit son zaman tf için bu bir SOCP'dir. Yakıt, tf'nin tek tepeli bir işlevid
 
 ## 5. Bulgular
 
-Aynı PDI durumundan (2729 kg, 13,79 km, Apollo profili; yönelim 6-DOF rijit cisim dinamiği, [docs/6dof.md](6dof.md)), kalan yakıt ve toplam motorlu iniş Δv'si:
+Aynı PDI durumundan (2742 kg, 13,8 km, Apollo profili; yönelim 6-DOF rijit cisim dinamiği, [docs/6dof.md](6dof.md)), kalan yakıt ve toplam motorlu iniş Δv'si:
 
 | Güdüm | Δv (m/s) | kalan yakıt (kg) |
 |---|---|---|
-| ZEM/ZEV (eski, Apollo benzeri) | 1906 | 190 |
-| Optimal, dengeli | 1892 | 198 |
-| Optimal, serbest | 1809 | 238 |
+| ZEM/ZEV (Apollo benzeri) | 1898 | 200 |
+| Optimal, dengeli | 1901 | 199 |
+| Optimal, serbest | 1807 | 244 |
 | (kuramsal) kısıtsız yakıt-optimal, kapısız | ~1736 | — |
 
 Kısıtsız en iyi çözüm yüzeye yatay bir "sürünme" ile iner (son 10 s'de 85 m irtifada 97 m/s yatay hız) ve gerçekçi değildir; işaretleme ve hız koridoru bu yüzden eklenir. Güvenlik koridoru yakıt öder:
-iyi tasarlanmış bir Apollo profili (ZEM/ZEV) bu kısıtlar altındaki optimuma %1–2 yaklaşır; kazanç kısıtlar gevşedikçe büyür. En pahalı kısıt işaretleme açısıdır (tek başına kaldırılınca ~60–70 m/s).
-Dengeli ön ayarın kazancı (ZEM/ZEV'e göre −%0,7 Δv, +8 kg) bilerek mütevazıdır: koni, yönelimin (RCS + gimbal, ≤ 15°/s) izleyebileceği kadar yavaş daralır; önceki hızlı daralan çizelge 6 kg daha çok yakıt kazandırıyordu (204 kg, Δv 1881 m/s) ama yaklaşmada
-yönelim planın gerisinde kalıp hata 29°'ye, dönme hızı sınıra çıkıyordu ([docs/6dof.md §5](6dof.md)). Saf yakıt-optimal davranış için *serbest* ön ayar vardır (son ~12 s'de kapıda hızla dönmesi, yani görüntüde sert bir burun indirme, bu güdümün doğasıdır).
+iyi tasarlanmış bir Apollo profili (ZEM/ZEV) bu kısıtlar altındaki optimumla aynı düzeydedir; kazanç kısıtlar gevşedikçe büyür (serbest mod: −%5 Δv, +44 kg). En pahalı kısıt işaretleme açısıdır (tek başına kaldırılınca ~60–70 m/s).
+**Dengeli ön ayar ZEM/ZEV'e göre yakıt kazandırmaz** (Apollo'da 1 kg az, öteki profillerde −2…+1 kg): kattığı şey yakıt değil, işaretleme konisi ve hız koridorunun güvencesi ve sakin yönelimdir (yaklaşmada itki ekseni hatası ZEM/ZEV'de ~40°'ye çıkar,
+dengelide ≤ 5°). Koni, yönelimin (RCS + gimbal, ≤ 15°/s) izleyebileceği kadar yavaş daralır; önceki hızlı daralan çizelge 6 kg daha az yakıt harcıyordu ama yaklaşmada yönelim planın gerisinde kalıp hata 29°'ye, dönme hızı sınıra çıkıyordu
+([docs/6dof.md §5](6dof.md)). Saf yakıt-optimal davranış için *serbest* ön ayar vardır (son ~12 s'de kapıda hızla dönmesi, yani görüntüde sert bir burun indirme, bu güdümün doğasıdır).
+
+> **Düzeltme (2026-12-22).** ZEM/ZEV yasasının verdiği ivme yerçekimi dahil toplam ivmedir; eski kod yerçekimini iki kez çıkarıyordu ve araç kapılara tasarlanandan hızlı iniyordu (dikey −44 ve −12 m/s; tasarım −35 ve −18). Düzeltince ZEM/ZEV
+> 1906 → 1898 m/s ve 190 → 200 kg oldu. Bu belgenin önceki sürümündeki "dengeli güdüm +8 kg kazandırır" sonucu o hatadan geliyordu.
 
 ## 6. İki kademeli iniş (Ay yörünge kademesi + iniş kademesi)
 
@@ -109,7 +113,7 @@ iniş kademesi: 12 kN, Isp 325 s, en küçük kısma %10
 ```
 
 Apollo profilinde 3600 kg = 380 + 890 (yörünge) + 980 + 1350 (iniş); NRHO'da 4160 kg = 380 + 1720 + 980 + 1080. Kademe değerleri **temsilidir**, belirli bir aracın verisi değildir. İniş kademesi itkisi
-12 kN seçildi: Apollo'da 16/14/12 kN'da üç güdümle de temas ve kalan yakıt neredeyse aynı (ZEM 289/289/290 kg); 10 kN'da ZEM/ZEV ve serbest mod yüzeye çarpar, dengeli iniş ise ~690 s sürüp (12 kN'da ~340–400 s) yalnız ~100 kg
+12 kN seçildi: Apollo'da 16/14/12 kN'da üç güdümle de temas ve kalan yakıt neredeyse aynı (ZEM 305/305/305 kg); 10 kN'da ZEM/ZEV yüzeye çarpar, optimal iki mod ise ~700 s sürüp (12 kN'da ~350–420 s) yalnız ~108 kg
 yakıt bırakır (yerçekimi kaybı); 8 kN'da üçü de çarpar.
 
 **Ayrılma.** Yörünge kademesi, DOI'dan sonraki alçalış yayında irtifa ≤ 15 km olunca atılır (PDI'dan 138–282 s önce; ayrılan kademe aynı konum ve hızdan kendi kütlesiyle serbest uçurulur ve çizilir).
@@ -119,14 +123,14 @@ Motorlu iniş problemi (§2–3) iniş kademesinin kütlesi, itki sınırları (
 
 | Profil | ZEM/ZEV | Optimal, dengeli | Optimal, serbest | Ayrılma (PDI'dan önce, irtifa, atılan yakıt) |
 |---|---|---|---|---|
-| Apollo (Apollo 11 ve yükseltmeli de) | 190 → 302 | 198 → 304 | 238 → 335 | 208–211 s, 14,7–14,8 km, 23–24 kg |
-| NRHO | 60 → 155 | 68 → 159 | 106 → 191 | 142 s, 14,9 km, 50 kg |
-| L2 | 77 → 151 | 85 → 156 | 124 → 188 | 233 s, 14,5 km, 84 kg |
-| L1 | 76 → 157 | 85 → 162 | 123 → 194 | 240 s, 14,7 km, 73 kg |
+| Apollo (Apollo 11 ve yükseltmeli de) | 200 → 305 | 199 → 303 | 244 → 335 | 208–211 s, 14,7–14,8 km, 23–24 kg |
+| NRHO | 68 → 158 | 67 → 157 | 110 → 191 | 142 s, 14,9 km, 50 kg |
+| L2 | 85 → 160 | 86 → 159 | 127 → 193 | 233 s, 14,5 km, 84 kg |
+| L1 | 78 → 160 | 79 → 159 | 120 → 194 | 240 s, 14,7 km, 73 kg |
 
-Kazancın kaynağı: iniş kademesinin Isp'si araçla aynı (320 s) alınınca Apollo'da 290 / 291 / 325 kg kalır (NRHO 144 / 149 / 180); yani 325 s varsayımı ~10–13 kg, **geri kalanı (Apollo ~87–100, NRHO ~74–84 kg) ölü kütlenin
+Kazancın kaynağı: iniş kademesinin Isp'si araçla aynı (320 s) alınınca Apollo'da 293 / 289 / 326 kg kalır (NRHO 147 / 145 / 181); yani 325 s varsayımı ~9–13 kg, **geri kalanı (Apollo ~82–93, NRHO ~71–80 kg) ölü kütlenin
 atılmasındandır**.
-Optimal güdümün ZEM/ZEV'e göre kazancı kg olarak iki kademede küçülür (dengeli +8 → +2, serbest +48 → +33 kg): araç hafiflediğinden aynı Δv tasarrufu daha az yakıt eder.
+Serbest güdümün ZEM/ZEV'e göre kazancı kg olarak iki kademede küçülür (+44 → +30 kg): araç hafiflediğinden aynı Δv tasarrufu daha az yakıt eder.
 Bu, §5'teki bulguyu pekiştirir: iyi tasarlanmış bir profilde en büyük kaldıraç güdüm yasası değil **kütle düzenidir**.
 
 Üç kademeli Δv bütçesi (telemetri): planlı PDI manevrası iniş kademesine yazılır, bozulmasız uçuşta kademe başına pay sabit kalır (yayılım 0,00 m/s).

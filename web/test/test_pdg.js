@@ -7,9 +7,9 @@
 //  5) Ay yörüngesinden iniş (merkezi çekim, eylemsiz çerçeve): kayıpsızlık (‖u‖ = σ), itki sınırları, gerçek merkezi çekimle bağımsız RK4 tümlemesi planla uyuşur
 //  6) Gevşek kısıtlar: sert halde bulunamayan durum çözülür ve aşım bildirilir; aşım yoksa sonuç değişmez
 //  7) Kapalı döngü (sıcak başlangıçlı yeniden çözüm): hız bozulmasına rağmen kapıya ve yüzeye ulaşır
-//  8) Tam görev (N-cisim motor): ZEM/ZEV ile iki optimal mod temasla biter; yakıt sıralaması serbest ≥ dengeli ≥ ZEM; iniş sırasında ve öncesinde rastgele hız bozulmalarına dayanıklı
+//  8) Tam görev (N-cisim motor): ZEM/ZEV ile iki optimal mod temasla biter; serbest mod en az yakıtı harcar, dengeli ile ZEM/ZEV birbirine 5 kg'dan yakın; iniş sırasında ve öncesinde rastgele hız bozulmalarına dayanıklı
 //  6b) İşaretleme konisi çizelgesi (kalan süreye göre parçalı doğrusal açı) ve uçuşta kullanılan sürekli kumanda (controlAtSmooth: aralık ortalarında düğüm değeri, aralık sınırlarında süreklilik, aralık ortalaması)
-//  9) Altı görev profilinin hepsi (Apollo, Apollo 11, NRHO, L2, L1, yörünge yükseltmeli) her optimal modla temasla biter; yakıt payı ZEM'den fazladır
+//  9) Altı görev profilinin hepsi (Apollo, Apollo 11, NRHO, L2, L1, yörünge yükseltmeli) her optimal modla temasla biter; yakıt sıralaması 8'deki gibi
 import fs from 'fs';
 import { initConic, Conic } from '../js/conic.js';
 import { solveFixed, solvePDG, replanPDG, controlAt, controlAtSmooth, expm } from '../js/pdg.js';
@@ -230,8 +230,10 @@ if (P('gorev')) {
     check(`tam görev, iniş güdümü ${mode}: temasla biter (|dikey| < 1,8 m/s: sonda kipi, yatay < ${vhLim} m/s, konum hatası < 5 m)`, ok(M) && vz(M) < 1.8 && vh(M) < vhLim && er(M) < 5,
       `dikey ${M.result.v_mps[2].toFixed(2)} m/s, yatay ${vh(M).toFixed(2)} m/s, hata ${er(M).toFixed(1)} m, kalan yakıt ${M.result.prop.toFixed(0)} kg${M.descentInfo ? `, ${M.descentInfo.replans} yeniden çözüm (${M.descentInfo.fails} başarısız)` : ''}`);
   }
-  // dengeli > ZEM (aşağıdaki profil denetimleriyle aynı ölçüt). Eski 5 kg payı keyfiydi: Ay ME çerçevesi düzeltilip iniş yeri gerçek Apollo 11 konumuna (1,66 km) taşınınca fark 8 → 4 kg oldu
-  check('tam görev: yakıt sıralaması serbest ≥ dengeli > ZEM/ZEV (kalan yakıt)', res.free.result.prop >= res.opt.result.prop && res.opt.result.prop > res.zem.result.prop,
+  // dengeli mod işaretleme konisi ve hız hunisi için yakıt öder: ZEM/ZEV yerçekimini doğru (bir kez) çıkarınca ikisi aynı düzeyde kalır. Eskiden "dengeli > ZEM"
+  // çıkması ZEM/ZEV'in hatalı komutundandı
+  const SIRA = (z, o, f) => f > Math.max(z, o) + 25 && Math.abs(o - z) < 5;
+  check('tam görev: serbest mod en az yakıtı harcar (> 25 kg fark), dengeli ile ZEM/ZEV aynı düzeyde (< 5 kg)', SIRA(res.zem.result.prop, res.opt.result.prop, res.free.result.prop),
     `kalan yakıt: serbest ${res.free.result.prop.toFixed(0)}, dengeli ${res.opt.result.prop.toFixed(0)}, ZEM/ZEV ${res.zem.result.prop.toFixed(0)} kg`);
   check('tam görev: optimal iniş planı ve yeniden çözümler hızlı (ilk plan < 3 s, yeniden çözüm ortalama < 250 ms)', res.opt.descentInfo.planMs < 3000 && res.opt.descentInfo.replanMs / res.opt.descentInfo.replans < 250,
     `ilk plan ${res.opt.descentInfo.planMs} ms, ortalama yeniden çözüm ${(res.opt.descentInfo.replanMs / res.opt.descentInfo.replans).toFixed(0)} ms`);
@@ -268,7 +270,7 @@ if (PROFS.some((k) => P(k))) {
     }
     const okAll = Object.values(out).every((M) => M.result && M.result.ok && Math.abs(M.result.v_mps[2]) < 1.8 && Math.hypot(...M.result.posErr_m) < 5);
     const f = (m) => out[m].result.prop, fails = out.opt.descentInfo.fails + out.free.descentInfo.fails;
-    check(`profil ${name}: üç iniş güdümüyle de yumuşak temas; kalan yakıt serbest ≥ dengeli > ZEM/ZEV; başarısız yeniden çözüm yok`, okAll && f('free') >= f('opt') && f('opt') > f('zem') && fails === 0,
+    check(`profil ${name}: üç iniş güdümüyle de yumuşak temas; serbest en az yakıtı harcar (> 25 kg fark), dengeli ile ZEM/ZEV aynı düzeyde (< 5 kg); başarısız yeniden çözüm yok`, okAll && f('free') > Math.max(f('zem'), f('opt')) + 25 && Math.abs(f('opt') - f('zem')) < 5 && fails === 0,
       `kalan yakıt ZEM ${f('zem').toFixed(0)} · dengeli ${f('opt').toFixed(0)} · serbest ${f('free').toFixed(0)} kg (plan süresi dengeli ${out.opt.descentInfo.tf.toFixed(0)} s, serbest ${out.free.descentInfo.tf.toFixed(0)} s)`);
   }
 }

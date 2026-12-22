@@ -108,8 +108,8 @@ serbest ≤ 0,45). Her görev Node'da 0,5–4 s'de uçulur (16–28 bin denetim 
 | RCS yakıtı (TLI yığını, bütçe 60 kg) | 0,5–4,3 kg | 0,6–5,4 kg |
 | azami açısal hız, iniş (sınır 15°/s) | dengeli 4,8–6,8°/s · ZEM/ZEV ve serbest 15,2–15,4°/s | dengeli 5,8–7,3°/s (Apollo 11'de 15,0) · ZEM/ZEV ve serbest 15,1–15,6°/s |
 
-Yakışlar (TLI, MCC, NRI, SK, DEP, LOI, DOI) ateşlemede itki vektörü hizasıyla başlar (testte hata ≤ 1,5°; çoğu 0,00°); PDI'da önceki ters yönelimle sürüldüğünden 1,8–5,3° (testte ≤ 12°). Kalan yakıt (kg, tek → iki kademe, ZEM/ZEV · dengeli · serbest): Apollo 190 · 198 · 238 → 302 · 304 · 335,
-NRHO 60 · 68 · 106 → 155 · 159 · 191.
+Yakışlar (TLI, MCC, NRI, SK, DEP, LOI, DOI) ateşlemede itki vektörü hizasıyla başlar (testte hata ≤ 1,5°; çoğu 0,00°); PDI'da önceki ters yönelimle sürüldüğünden 1,8–5,3° (testte ≤ 12°). Kalan yakıt (kg, tek → iki kademe, ZEM/ZEV · dengeli · serbest): Apollo 200 · 199 · 244 → 305 · 303 · 335,
+NRHO 68 · 67 · 110 → 158 · 157 · 191.
 
 **Kinematik modele göre değişenler** (`attitude: 'kin'` ile karşılaştırma): MCC-1 6,8 → 7,9 m/s (RCS kütle kaybı ve ofsetli itki), PDI Δv ~+1 m/s; serbest güdümde yatay temas hızı iki modelde de 0,2–0,5 m/s; yönelim dönüşleri artık RCS yakıtı harcar. RCS yakıtı kuru
 kütlenin parçası olduğundan harcandıkça araç hafifler ve ana motorun Δv kapasitesi artar (≈ +1 m/s / kg RCS; Apollo tek kademede iniş sonunda +5…+7 m/s): Δv payı (kalan − gerekli) bozulmasız uçuşta artık sabit değil, RCS tüketimiyle orantılı artar
@@ -166,7 +166,7 @@ Bildirilen sorun: *"Ay yörüngesinde araç takla atıyor; inişte fizik doğru 
 | yaklaşma: itki ekseni hatası (azami) | 16–38° | 2–5° |
 | son iniş (< 120 m): rms \|ω\| · azami hata | 3,9–4,9°/s · 12–27° | 1,2–3,8°/s (11 görevde ≤ 2,0) · 2–9° |
 | itki komutunun yönü: bir adımda (0,05 s) azami değişim | 28–48° | 0,2–0,8° |
-| Apollo, tek kademe: kalan yakıt · PDI Δv | 204 kg · 1881 m/s | 198 kg · 1892 m/s (ZEM/ZEV: 190 kg · 1906 m/s) |
+| Apollo, tek kademe: kalan yakıt · PDI Δv | 204 kg · 1881 m/s | 198 kg · 1892 m/s (ZEM/ZEV: 190 kg · 1906 m/s; yerçekimi düzeltmesinden sonra 200 kg · 1898 m/s, [optimal_inis.md §5](optimal_inis.md)) |
 
 ZEM/ZEV ve serbest mod güdüm olarak değişmedi; gimbal girdabı düzeltmesi ZEM/ZEV'in son inişini sakinleştirdi (rms |ω| 3,9 → 1,9°/s, > 8°/s adım 9–67 → 0–35). Hâlâ kalan davranışlar §6'dadır.
 

@@ -305,13 +305,13 @@ class Mission:
             return p, v, g, Rf
         self.local = local
 
-        # ZEM/ZEV: kapıya (pf, vf) tgo s'de varan en az çabalı yolun TOPLAM ivmesi (itki = a - g, aşağıda bir kez çıkarılır). Son ZEM_FREEZE s'de yeniden
-        # çözülmez: o andaki doğrusal ivme profili sonuna dek uygulanır (web/js/mission.js legAccel ile aynı)
+        # ZEM/ZEV: kapıya (pf, vf) tgo s'de varan en az çabalı yolun TOPLAM ivmesi (itki = a - g, aşağıda bir kez çıkarılır). Son ZEM_FREEZE s'ye
+        # girilince o andaki gerçek kalan süreyle çözülen doğrusal ivme profili sonuna dek uygulanır (web/js/mission.js zemLeg ile aynı)
         def leg(t, tf, p, v, pf, vf):
             fr = state.get("fr")
             if fr:
                 return fr[1] + fr[2] * (t - fr[0])
-            left = tf - (t - state["t_ph"]); tgo = max(left, ZEM_FREEZE)
+            left = tf - (t - state["t_ph"]); tgo = max(left, 0.5)
             a = 6 * (pf - p - v * tgo) / tgo ** 2 - 2 * (vf - v) / tgo
             if left <= ZEM_FREEZE:
                 state["fr"] = (t, a, 2 * (vf - v - a * tgo) / tgo ** 2)

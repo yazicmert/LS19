@@ -78,6 +78,17 @@ class Join {
 }
 // ZEM/ZEV: kapıya (pf, vf) tgo s'de varan en az çabalı yolun TOPLAM ivmesi (yerçekimi dahil; itki = a − g, bir kez çıkarılır). İvme bu yolda zamanla doğrusaldır.
 export const zemAccel = (p, v, pf, vf, tgo) => [0, 1, 2].map((k) => (6 * (pf[k] - p[k] - v[k] * tgo)) / (tgo * tgo) - (2 * (vf[k] - v[k])) / tgo);
+// bir evrenin komutu: (kalan süre, p, v, pf, vf) → toplam ivme. Kazançlar tgo → 0'da sonsuza gider: son ZEM_FREEZE s'ye girilince yol o andaki GERÇEK kalan süreyle bir
+// kez daha çözülür ve doğrusal ivme profili (a + j·Δt) sonuna dek uygulanır. Uçuş ve devralmadaki öngörü aynı işlevi kullanır; her evre yeni bir zemLeg() ile başlar
+export const zemLeg = () => {
+  let fr = null;
+  return (left, p, v, pf, vf) => {
+    if (fr) return fr.a.map((x, k) => x + fr.j[k] * (fr.left - left));
+    const tgo = Math.max(left, 0.5), a = zemAccel(p, v, pf, vf, tgo);
+    if (left <= ZEM_FREEZE) fr = { left, a, j: a.map((x, k) => (2 * (vf[k] - v[k] - x * tgo)) / (tgo * tgo)) };
+    return a;
+  };
+};
 const gHi = [GATE_HI.x, 0, GATE_HI.z], vHi = [GATE_HI.vx, 0, GATE_HI.vz], gLo = [GATE_LO.x, 0, GATE_LO.z], vLo = [GATE_LO.vx, 0, GATE_LO.vz];
 // yerel çerçevede (x, y yatay, z yukarı) istenen itki ivmesini sınırla: itki ASLA aşağı yönde olamaz ve dikeyden TILT_MAX_LOW'dan fazla yatmaz.
 // aMin (km/s²; en küçük gazın ivmesi): istenen itki en küçük gazın altındaysa (ya da aşağı yöndeyse) itki en küçük gazla verilir ve yön, istenen YATAY ivmeyi
@@ -117,9 +128,9 @@ export function terminalReach(p0, v0, g, aFull, thrMin) {
 // kuru kütleye yedek (kg), yeniden çözüm aralığı (s), düğüm sayısı, gevşek kısıt ağırlığı, kumanda sürekliliği (REG: yeniden çözümde komutun önceki plandan sapma cezası; dengeli güdümde yüksek). Ön ayarlar (güvenlik koridoru):
 //   opt  (dengeli): itki yönü dikeyden en çok CONE çizelgesindeki açı kadar sapar ([kalan süre s, açı °]; aralarında doğrusal): 180 s kalana dek 110° (kısıt yok gibi), 100 s kalana dek 45°'ye iner,
 //                   60 s kalana dek 45°, 20 s kalana dek 20°'ye daralır ve kapıya dek 20° kalır (kapıya dikeye yakın varılır). Koni açısı basamak yerine eğimdir ve daralma yönelimin izleyebileceği kadar yavaştır:
-//                   10 s'lik daralma (30 → 20 s) yönelimi planın gerisinde bırakıp son 30 s'de ani dönmelere (hata ≤ 29°, 15°/s) yol açıyordu; yakıt maliyeti ZEM'e göre kazancın bir kısmıdır.
+//                   10 s'lik daralma (30 → 20 s) yönelimi planın gerisinde bırakıp son 30 s'de ani dönmelere (hata ≤ 29°, 15°/s) yol açıyordu; yakıt maliyeti ~6 kg.
 //                   Daha dar son koni (≤ 15°) yakıtı artırır ve geç gelen bozulmayı gidermeyi güçleştirir (50 s'lik daralma + 15°'de 10 m/s bozulmalardan biri iniş planını bozdu; sona doğru 5° ve 0,5° koniler yakıtı bitirdi);
-//                   son 200 s'de iniş hızı ≤ vd + 0,06·h ve yatay hız ≤ 1 + 0,15·h (yüzeye göre); ZEM'e göre ~%0,5–1 daha az Δv
+//                   son 200 s'de iniş hızı ≤ vd + 0,06·h ve yatay hız ≤ 1 + 0,15·h (yüzeye göre); Δv ZEM/ZEV ile aynı düzeyde (kazancı yakıt değil, koridor ve sakin yönelim)
 //   free (serbest): işaretleme sınırı yok, hız hunisi gevşek (0,25 / 0,6, son 120 s) — saf yakıt-optimale en yakın; ZEM'e göre ~%5 daha az Δv (kapıda hızla döner)
 export const OPT_DESCENT = { GATE_H: 120, THR_MARGIN: 0.9, RESERVE: 25, REPLAN: 10, N: 60, SOFT: 200, REG: 0.003,
   PRESETS: { opt: { CONE: [[180, 110], [100, 45], [60, 45], [20, 20], [0, 20]], REG: 0.3, KD: 0.06, VH0: 1.0, KH: 0.15, FUNNEL_TAIL: 200 }, free: { POINT_DEG: 0, POINT_TAIL: 0, END_DEG: 0, END_TAIL: 0, KD: 0.25, VH0: 1.0, KH: 0.6, FUNNEL_TAIL: 120 } } };
@@ -1004,17 +1015,11 @@ export class Mission {
   *descent(devam = false) {
     const P = this.P, stg = this.veh.active;
     this.drAxis = this.approachAxis();
-    const st = { phase: 'BRAKE', tph: P.s.t, tf: TF_BRAKE, take: this.takeover, fr: null, own: false, ek: 0 }, jn = new Join();
+    const st = { phase: 'BRAKE', tph: P.s.t, tf: TF_BRAKE, take: this.takeover, yasa: zemLeg(), own: false, ek: 0 }, jn = new Join();
     if (!this.nav) this.navStart();
     P.phase = 'PDI'; P.hMaxBurn = 0.2;
     if (devam) st.take = -1; else this.log(`PDI ateşleme (irtifa ${(norm(P.s.seleno()[0]) - this.site.r).toFixed(2)} km)`, 'PDI');
-    // evre komutu: tgo → 0'da kazançlar sonsuza gider; son ZEM_FREEZE s'de yeniden çözülmez, o andaki doğrusal ivme profili (a + j·Δt) sonuna dek uygulanır
-    const legAccel = (t, p, v, pf, vf) => {
-      if (st.fr) return st.fr.a.map((x, k) => x + st.fr.j[k] * (t - st.fr.t));
-      const left = st.tf - (t - st.tph), tgo = Math.max(left, ZEM_FREEZE), a = zemAccel(p, v, pf, vf, tgo);
-      if (left <= ZEM_FREEZE) st.fr = { t, a, j: a.map((x, k) => (2 * (vf[k] - v[k] - x * tgo)) / (tgo * tgo)) };
-      return a;
-    };
+    const legAccel = (t, p, v, pf, vf) => st.yasa(st.tf - (t - st.tph), p, v, pf, vf);
     // devralma: sıradaki evre ve süresi aracın durumundan seçilir. Her aday (yaklaşma ya da frenleme + yaklaşma, 15–600 s) kapalı döngüde uçurulur: gaz sınırı,
     // yaklaşmada yatış sınırı, itki ekseninin dönme hızı (DONME) ve azalan kütleyle. Hedefine varan (kapıya yakın; yaklaşmada ayrıca son iniş
     // yasasının iniş yerine erişebildiği bir durumda), yolu alçalmayan, tepesi başlangıcın en çok TOP_UP üstünde kalan ve yakıta sığan
@@ -1022,9 +1027,9 @@ export class Mission {
     // uçuştan sonra araç 21 km'ye tırmanıp yakıtını bitiriyordu.
     // Yol gerçek geometride tümlenir (küresel Ay, merkezî çekim); yasa yerel durumu localState'teki gibi görür: x, y iniş yerinin düzleminde, z irtifa.
     const TOP_UP = 0.5, DONME = 10 * Math.PI / 180, ve = stg.isp * E.G0, R0 = this.site.r, leg = (p, v, m, pf, vf, low, tf, yon0 = null) => {
-      const n = Math.ceil(tf), h = tf / n, s = [p[0], p[1], Math.sqrt((R0 + p[2]) ** 2 - p[0] ** 2 - p[1] ** 2)], w = v.slice(); let dv = 0, top = p[2], q = p, yon = yon0;
+      const n = Math.ceil(tf), h = tf / n, yasa = zemLeg(), s = [p[0], p[1], Math.sqrt((R0 + p[2]) ** 2 - p[0] ** 2 - p[1] ** 2)], w = v.slice(); let dv = 0, top = p[2], q = p, yon = yon0;
       for (let k = 0; k < n; k++) {
-        const g = scale(s, -E.MU_M / norm(s) ** 3), full = stg.T / m, at = sub(zemAccel(q, w, pf, vf, Math.max(tf - k * h, ZEM_FREEZE)), g); if (low) limitTilt(at, TILT_MAX_LOW, stg.thr_min * full);
+        const g = scale(s, -E.MU_M / norm(s) ** 3), full = stg.T / m, at = sub(yasa(tf - k * h, q, w, pf, vf), g); if (low) limitTilt(at, TILT_MAX_LOW, stg.thr_min * full);
         const u = Math.min(full, Math.max(stg.thr_min * full, norm(at))), hedef = unit(at), aci = yon ? vAngle(yon, hedef) : 0;
         yon = aci > DONME * h ? unit(blendVec(yon, hedef, (DONME * h) / aci)) : hedef;
         for (let i = 0; i < 3; i++) { const a = yon[i] * u + g[i]; s[i] += w[i] * h + 0.5 * a * h * h; w[i] += a * h; }
@@ -1036,7 +1041,7 @@ export class Mission {
       return { miss: (low ? miss < 0.2 && terminalReach(q, w, scale(s, -E.MU_M / norm(s) ** 3), stg.T / m, stg.thr_min) : miss < 0.12) ? 0 : miss, dv, top, m };
     };
     const pickLeg = (t, legs = null) => {
-      this.drAxis = this.approachAxis(); st.take = this.takeover; st.sw = 0; st.fr = null;
+      this.drAxis = this.approachAxis(); st.take = this.takeover; st.sw = 0; st.yasa = zemLeg();
       const { p, v, g, Rf } = this.localNav(t), m = this.veh.mass(), eksen = P.att ? mv(Rf, P.att.axis()) : null, left = st.tf - (t - st.tph);
       if (p[2] <= GATE_LO.z && terminalReach(p, v, g, stg.T / m, stg.thr_min)) { Object.assign(st, { phase: 'TERMINAL', tph: t }); P.phase = 'SON_INIS'; return; }
       const dvHave = 0.9 * ve * Math.log(m / (m - stg.prop)), dene = (phase, tf) => {
@@ -1055,7 +1060,7 @@ export class Mission {
       this.navTick(); this.callouts(); const { p, v, g, Rf } = this.localNav(Pp.s.t); const t = Pp.s.t; let a;
       if (st.phase === 'BRAKE') {
         a = legAccel(t, p, v, gHi, vHi);
-        if (t - st.tph >= st.tf) { st.tf = TF_APPROACH; st.phase = 'APPROACH'; st.tph = t; st.fr = null; Pp.phase = 'YAKLASMA'; if (st.own) pickLeg(t, ['APPROACH']); st.sw = CMD.HANDOVER_FAST; }
+        if (t - st.tph >= st.tf) { st.tf = TF_APPROACH; st.phase = 'APPROACH'; st.tph = t; st.yasa = zemLeg(); Pp.phase = 'YAKLASMA'; if (st.own) pickLeg(t, ['APPROACH']); st.sw = CMD.HANDOVER_FAST; }
       } else if (st.phase === 'APPROACH') {
         a = legAccel(t, p, v, gLo, vLo);
         // devralmadan sonra (own) araç kapıya kaçırarak varabilir ya da kapının altından başlayabilir: son iniş yasasının erişemeyeceği yerdeyse yeni evre seçilir
