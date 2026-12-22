@@ -40,6 +40,8 @@ export function horizonsGirdi(cmd, start, stop, step) {
 // Kaynak bakımdayken 200 koduyla HTML ya da düz metin döndürebilir; denetlenmeden saklanırsa bir gün boyunca JSON diye sunulur.
 const ayristir = (txt) => { try { return JSON.parse(txt); } catch (e) { return undefined; } };
 export const gpGecerli = (txt) => { const a = ayristir(txt); return Array.isArray(a) && a.length > 0; };
+// tek uydu yanıtı: true (kayıt var) · false (CelesTrak kesin olarak "yok" diyor) · null (yanıt anlaşılmadı: kaynak hatası, saklanmaz)
+export const gpTekKayit = (txt, n) => { const a = ayristir(txt); return Array.isArray(a) ? a.some((o) => +o.NORAD_CAT_ID === n) : /^\s*No GP data found/i.test(txt) ? false : null; };
 export const sbdbGecerli = (txt) => { const o = ayristir(txt); return !!o && typeof o === 'object' && !Array.isArray(o); };      // "cisim yok" iletisi de JPL'in geçerli JSON yanıtıdır
 
 export class KaynakHatasi extends Error {
@@ -49,23 +51,42 @@ export class KaynakHatasi extends Error {
 export const reddedildi = (e) => !!e && [403, 429].includes(e.status);
 export class MesgulHatasi extends KaynakHatasi { constructor() { super('kaynak sırası dolu, birazdan yeniden deneyin', 503); this.mesgul = true; } }
 
+// ---- istekler arasında paylaşılan iş
+// Workers'ta istemcisi kopan isteğin bağlamı yok edilir: o isteğin sözü HİÇ çözülmez, zamanlayıcıları durur. Bu yüzden istekler birbirinin sözünü
+// beklemez; paylaşılan şey düz bir kayıttır ve sahibi yaşadığı sürece nabzını yazar. Nabzı duran kayıt ölüdür, bekleyen onun yerine geçer.
+const NABIZ_MS = 500, OLU_MS = 3000, uyu = (ms) => new Promise((z) => setTimeout(z, ms));
+export function isKaydi(azamiMs) {
+  const k = { durum: 'suruyor', nabiz: Date.now(), son: Date.now() + azamiMs }, z = setInterval(() => { k.nabiz = Date.now(); }, NABIZ_MS);
+  k.bitir = (durum, ek) => { clearInterval(z); Object.assign(k, ek, { durum }); };
+  return k;
+}
+export const isCanli = (k) => !!k && k.durum === 'suruyor' && Date.now() - k.nabiz < OLU_MS && Date.now() < k.son;
+const aralik = (i) => Math.min(250, 20 * 1.4 ** i);                                     // yoklama seyrekleşir: 25 saniyelik bekleme ~110 kısa uyanış
+// → 'bitti' | 'hata' (sahibinin yazdığı durum) | 'oldu' (sahibi yok edildi) | 'asildi' (ms doldu)
+export async function isBekle(k, ms) {
+  const bitis = Date.now() + ms;
+  for (let i = 0; isCanli(k); i++) { if (Date.now() >= bitis) return 'asildi'; await uyu(aralik(i)); }
+  return k.durum === 'suruyor' ? 'oldu' : k.durum;
+}
+
 // Aynı anda tek iş (JPL kuralı), SINIRLI bekleme: sırada en çok `enCok` iş durur, hiçbiri `beklemeMs`den uzun beklemez; dolunca MesgulHatasi.
-// Bir işin hatası sırayı durdurmaz. İş `takildiMs` içinde bitmezse (istemcisi kopan Workers isteğinin sözü hiç çözülmeyebilir) sıra yeniden kurulur.
+// Bir işin hatası sırayı durdurmaz. İsteği yok edilen iş ya da bekleyen ~3 sn'de sıradan düşer; `takildiMs`i aşan iş de sırayı tutamaz.
 export function sinirliSira({ enCok = 8, beklemeMs = 25000, takildiMs = 90000 } = {}) {
-  let son = Promise.resolve(), bekleyen = 0, basladi = 0;
-  return (is) => {
-    if (basladi && Date.now() - basladi > takildiMs) { son = Promise.resolve(); basladi = 0; }
-    if (bekleyen >= enCok) return Promise.reject(new MesgulHatasi());
-    bekleyen++;
-    return new Promise((coz, red) => {
-      let durum = 'bekliyor';
-      const z = setTimeout(() => { if (durum === 'bekliyor') { durum = 'birakti'; bekleyen--; red(new MesgulHatasi()); } }, beklemeMs);
-      son = son.then(async () => {
-        if (durum !== 'bekliyor') return;
-        durum = 'calisiyor'; bekleyen--; clearTimeout(z); const t = basladi = Date.now();
-        try { coz(await is()); } catch (e) { red(e); } finally { if (basladi === t) basladi = 0; }
-      });
-    });
+  let calisan = null, sira = [];
+  return async (is) => {
+    sira = sira.filter(isCanli);
+    if (sira.length >= enCok) throw new MesgulHatasi();
+    const ben = isKaydi(beklemeMs); sira.push(ben);
+    try {
+      for (let i = 0; ; i++) {
+        ben.nabiz = Date.now(); sira = sira.filter(isCanli);
+        if (!sira.includes(ben)) throw new MesgulHatasi();                               // bekleme süresi doldu
+        if (sira[0] === ben && !isCanli(calisan)) break;
+        await uyu(aralik(i));
+      }
+    } finally { ben.bitir('gecti'); }
+    const kira = calisan = isKaydi(takildiMs);
+    try { return await is(); } finally { kira.bitir('bitti'); }
   };
 }
 

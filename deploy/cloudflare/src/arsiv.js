@@ -63,17 +63,24 @@ export function yuklemeKurallari(yol, { onay, tur, uzunluk }) {
 // ---------------------------------------------------------------- kota: tek R2 nesnesinde sayaç, koşullu yazma (etag) ile karşılaştır-ve-değiştir
 // Toplam ve günlük sayaç aynı nesnededir: ayırma ya bütünüyle olur ya hiç olmaz (iki ayrı nesnede ikincisi hata verince toplam eksik kalıyordu).
 const KOTA_NESNESI = 'sistem/kota/sayac.json', gun = () => new Date().toISOString().slice(0, 10);
-async function sayacGuncelle(depo, degis) {
-  for (let i = 0; i < 8; i++) {
-    if (i) await new Promise((z) => setTimeout(z, Math.random() * 40 * 2 ** Math.min(i, 5)));      // yarışan yüklemeler aynı anda yeniden denemesin
+// R2 aynı nesneye saniyede bir yazma kabul eder: fazlasında put istisna atar; koşul tutmazsa null döner. İkisi de yeniden denenir (en çok ~5 sn).
+async function sayacGuncelle(depo, degis, sureMs = 5000) {
+  const bitis = Date.now() + sureMs; let son = null;
+  for (let i = 0; ; i++) {
     const o = await depo.get(KOTA_NESNESI), g = gun();
     const v = o ? await o.json() : { bayt: 0, n: 0 };
     if (v.gun !== g) Object.assign(v, { gun: g, gunN: 0, gunBayt: 0 });
     const y = degis(v);
     if (!y) return false;
-    if (await depo.put(KOTA_NESNESI, JSON.stringify(y), { httpMetadata: { contentType: 'application/json' }, onlyIf: o ? { etagMatches: o.etag } : { etagDoesNotMatch: '*' } })) return true;      // null: bu arada başkası yazdı
+    let cakisti = false;
+    try {
+      if (await depo.put(KOTA_NESNESI, JSON.stringify(y), { httpMetadata: { contentType: 'application/json' }, onlyIf: o ? { etagMatches: o.etag } : { etagDoesNotMatch: '*' } })) return true;
+      cakisti = true;
+    } catch (e) { son = e; }
+    const ara = cakisti ? Math.random() * 40 * 2 ** Math.min(i + 1, 5) : 1000 + Math.random() * 400;      // yarışan yüklemeler aynı anda yeniden denemesin
+    if (Date.now() + ara > bitis) throw son || new Error('sayaç yarışı');
+    await new Promise((z) => setTimeout(z, ara));
   }
-  throw new Error('sayaç yarışı');
 }
 export const kotaAyir = (depo, k, bayt) => sayacGuncelle(depo, (v) => (v.bayt + bayt > k.toplamBayt || v.gunN + 1 > k.gunAdet || v.gunBayt + bayt > k.gunBayt ? null
   : { ...v, n: v.n + 1, bayt: v.bayt + bayt, gunN: v.gunN + 1, gunBayt: v.gunBayt + bayt }));

@@ -3,7 +3,7 @@
 // /api/gp?catnr=5 — tek uydu (NORAD): etkin listede olmayan, görevi bitmiş ama yörüngedeki yükler (Fırlatmalar > yükler > 3B'de izle).
 // CelesTrak kaydı yoksa (atmosfere girmiş ya da izlenmiyor) 404.
 // &fmt=col: liste sütunlu biçimde ({ n, cols }, _ortak.js ommColumns; ~%30 küçük). Varsayılan OMM dizisi kalır (dağıtım sırasında açık eski sekmeler bozulmasın).
-import { sorgu, sun, fail, celestrakGetir, celestrakOrMirror, celestrakGroupUrl, celestrakCatnrUrl, gpGecerli, ommColumns, NORAD_OK, GP_GROUPS, PERIODS } from './_lib.js';
+import { sorgu, sun, fail, celestrakGetir, celestrakOrMirror, celestrakGroupUrl, celestrakCatnrUrl, gpGecerli, gpTekKayit, ommColumns, NORAD_OK, GP_GROUPS, PERIODS } from './_lib.js';
 const HATA = 'CelesTrak verisi alınamadı: ', secenek = { ttl: PERIODS.gp, swr: 6 * PERIODS.gp, hata: HATA };
 export async function GET(req) {
   const g = sorgu(req, ['group', 'fmt', 'catnr'], 'gp'); if (g.yanit) return g.yanit;
@@ -22,8 +22,8 @@ async function one(s) {
   const n = +s;
   return sun('gp:catnr:' + n, { ...secenek, loader: async () => {
     const txt = await celestrakGetir(celestrakCatnrUrl(n), { timeoutMs: 20000 });
-    if (gpGecerli(txt) && JSON.parse(txt).some((o) => +o.NORAD_CAT_ID === n)) return { body: txt, headers: { 'X-LS19-Kaynak': 'CelesTrak', 'X-LS19-Yas': '0' } };
-    if (/^\s*</.test(txt)) throw new Error('beklenmeyen yanıt');                                         // bakım sayfası "kayıt yok" sayılmasın
-    return { body: { hata: 'güncel yörünge verisi yok' }, status: 404 };                                 // "No GP data found" düz metni
+    const kayit = gpTekKayit(txt, n);
+    if (kayit === null) throw new Error('beklenmeyen yanıt');                                            // bakım sayfası, boş gövde, "has not updated…": kayıt yok sayılmaz
+    return kayit ? { body: txt, headers: { 'X-LS19-Kaynak': 'CelesTrak', 'X-LS19-Yas': '0' } } : { body: { hata: 'güncel yörünge verisi yok' }, status: 404 };
   } });
 }

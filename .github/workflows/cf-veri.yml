@@ -56,6 +56,8 @@ jobs:
           gh release view "$ETIKET" >/dev/null 2>&1 || gh release create "$ETIKET" --title "Cloudflare hazır veri" --latest=false \
             --notes "LS19 Cloudflare Pages işlevlerinin hazır veri kümeleri (.github/workflows/cf-veri.yml). Otomatik yenilenir; elle değiştirmeyin. Kaynaklar: JPL SBDB/Sentry (kamu malı), The Space Devs Launch Library 2, RocketLaunch.Live."
       - name: Önceki manifest
+        env:
+          KUME: ${{ steps.kume.outputs.kume }}
         run: |
           mkdir -p "$RUNNER_TEMP/onceki" "$RUNNER_TEMP/cikti"
           # "manifest yok" (ilk çalıştırma) ile "manifest inmedi" (geçici hata) ayrı durumlardır: ikincisinde durulur, yoksa eksik manifest
@@ -64,10 +66,12 @@ jobs:
           if grep -qx manifest.json <<<"$varliklar"; then
             for i in 1 2 3; do gh release download "$ETIKET" -p manifest.json -D "$RUNNER_TEMP/onceki" --clobber && break; sleep $((i * 5)); done
             [ -s "$RUNNER_TEMP/onceki/manifest.json" ] || { echo "manifest Release'te var ama inmedi"; exit 1; }
-          else echo "önceki manifest yok (ilk çalıştırma)"; fi
+          else
+            # manifest olmadan yarım liste yayımlanamaz: ilk kurulumda ve manifesti kaybolmuş bir Release'te bütün kümeler üretilir
+            echo "önceki manifest yok: bütün kümeler üretilecek"; KUME="launches,sentry,asteroids_neo,asteroids_mb"
+          fi
+          echo "KUME=$KUME" >> "$GITHUB_ENV"
       - name: Üret
-        env:
-          KUME: ${{ steps.kume.outputs.kume }}
         run: node deploy/cloudflare/veri/yayimla.mjs "$RUNNER_TEMP/cikti" --kume "$KUME" --onceki "$RUNNER_TEMP/onceki/manifest.json"
       - name: Yükle (önce veri, en son manifest) ve eski kuşağı temizle
         run: |
@@ -77,7 +81,9 @@ jobs:
             [ -e "$f" ] || continue
             if echo "$mevcut" | grep -qx "$f"; then echo "zaten var: $f"; else gh release upload "$ETIKET" "$f"; fi
           done
-          gh release upload "$ETIKET" manifest.json --clobber
+          # --clobber eskiyi silip yenisini yükler; arada kesilirse Release manifestsiz kalır, bu yüzden yeniden denenir
+          tamam=0; for i in 1 2 3 4; do gh release upload "$ETIKET" manifest.json --clobber && { tamam=1; break; }; sleep $((i * 5)); done
+          [ "$tamam" = 1 ] || { echo "manifest yüklenemedi"; exit 1; }
           # tutulacaklar: yeni ve önceki manifestin işaret ettikleri
           tut=$(node -e "const fs=require('fs');const s=new Set(['manifest.json']);for(const p of process.argv.slice(1)){try{for(const d of Object.values(JSON.parse(fs.readFileSync(p,'utf8')).dosyalar))s.add(d.dosya)}catch(e){}}console.log([...s].join('\n'))" manifest.json "$RUNNER_TEMP/onceki/manifest.json")
           for a in $(gh release view "$ETIKET" --json assets -q '.assets[].name'); do

@@ -56,6 +56,8 @@ export async function sahteKaynak({ token, cfVeriKlasor }) {
         if (u.searchParams.get('CATNR')) {
           const n = Number(u.searchParams.get('CATNR')), iss = JSON.parse(fx('iss_omm.json')), arr = Array.isArray(iss) ? iss : [iss];
           if (n === 25544) return gonder(200, JSON.stringify(arr));
+          if (n === 77) return gonder(200, 'GP data has not updated since your last successful download of CATNR=77', 'text/plain');
+          if (n === 78) return gonder(200, '', 'text/plain');
           return gonder(200, 'No GP data found', 'text/plain');
         }
         if (yol.includes('supplemental')) return gonder(200, fx('sup_iss.json'));

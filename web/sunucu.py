@@ -214,11 +214,13 @@ def fetch_gp_one(n):
     raw = http_get(f'https://celestrak.org/NORAD/elements/gp.php?CATNR={n}&FORMAT=json', 30)
     try:
         arr = json.loads(raw)
-    except ValueError:                               # "No GP data found" düz metni: atmosfere girmiş ya da izlenmiyor
-        if raw.lstrip()[:1] == b'<':                 # bakım sayfası "kayıt yok" sayılmasın
+    except ValueError:
+        if raw.lstrip()[:16].lower() != b'no gp data found':       # bakım sayfası, boş gövde, "has not updated…": kayıt yok sayılmaz
             raise ValueError('beklenmeyen yanıt')
-        arr = None
-    if not isinstance(arr, list) or not any(str(o.get('NORAD_CAT_ID')) == str(n) for o in arr):
+        arr = []                                                   # atmosfere girmiş ya da izlenmiyor
+    if not isinstance(arr, list):
+        raise ValueError('beklenmeyen yanıt')
+    if not any(str(o.get('NORAD_CAT_ID')) == str(n) for o in arr):
         raise NoRecord('güncel yörünge verisi yok')
     return raw
 
