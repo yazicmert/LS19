@@ -14,14 +14,15 @@ const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toLocaleString(LOC, { maximumFraction
 const ERR = {
   codec: 'Bu tarayıcı bu çözünürlükte video kodlayamıyor. Daha düşük bir çözünürlük seç ya da Chrome veya Edge kullan.',
   gpu: 'Ekran kartın bu çözünürlükte çizemiyor. Daha düşük bir çözünürlük seç.',
-  start: 'Fragman başlatılamadı: görev henüz hazır değil. Biraz bekleyip yeniden dene.',
+  start: 'Fragman başlatılamadı: görev henüz hazır değil ya da bir dosya yüklenemedi. Biraz bekleyip yeniden dene.',
+  disk: 'Dosya diske yazılamadı: disk dolmuş ya da izin geri alınmış olabilir. Başka bir konum seçip yeniden dene.',
   worker: 'Fizik hesabı yanıt vermedi. Sayfayı yenileyip yeniden dene.',
   size: 'Çizim boyu ayarlanamadı. Pencereyi büyütüp yeniden dene.',
   busy: 'Zaten bir dışa aktarım sürüyor.',
 };
 
 export class ExportPanel {
-  // o: { exporter, EX (exporter modülü), planned(), estimate(cut) → s }
+  // o: { exporter, EX (exporter modülü), planned(), estimate(cut) → s, onRun(sürüyor mu) }
   constructor(o) {
     this.o = o; this.cut = null; this.url = null;
     let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
@@ -37,7 +38,7 @@ export class ExportPanel {
   res() { return this.opt.bicim === 'dikey' ? 'dikey' : this.opt.res; }
   say(t) { this.sr.textContent = t ? translateText(t) : ''; }   // sanal saat rAF/setTimeout'u tutabilir: doğrudan yaz
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.opt)); } catch (e) { /* özel pencere */ } }
-  open(cut) { this.cut = cut; this.root.hidden = false; this.root.classList.remove('running'); this.viewOptions(); }
+  open(cut) { if (this.running) return; this.cut = cut; this.root.hidden = false; this.root.classList.remove('running'); this.viewOptions(); }
   close() { if (this.running) return; this.root.hidden = true; if (this.url) { URL.revokeObjectURL(this.url); this.url = null; } }
   head(title, sub) {
     const h = el('header', 'xp-head'), t = el('div'), h2 = el('h2', null, title); h2.id = 'xpTitle'; t.append(h2); if (sub) t.append(el('p', 'xp-sub', sub));
@@ -107,17 +108,18 @@ export class ExportPanel {
       try { handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'MP4', accept: { 'video/mp4': ['.mp4'] } }] }); }
       catch (e) { if (e && e.name === 'AbortError') return; handle = null; }      // vazgeçildi; başka hata: bellekte toplanıp indirilir
     }
-    this.running = true; this.root.classList.add('running'); this.viewProgress();
+    this.surduruyor(true); this.viewProgress();
     const t0 = Date.now();
     try {
       const r = await this.o.exporter.run({ cut: this.cut, res: this.res(), fps: O.fps, quality: O.quality, audio: O.audio, handle, onProgress: (p) => this.progress(p) });
-      this.running = false; this.root.classList.remove('running'); this.viewDone(r, handle, name, (Date.now() - t0) / 1000);
+      this.surduruyor(false); this.viewDone(r, handle, name, (Date.now() - t0) / 1000);
     } catch (e) {
-      this.running = false; this.root.classList.remove('running');
+      this.surduruyor(false);
       if (e && e.code === 'cancel') this.viewMessage('Dışa aktarım iptal edildi.', handle ? 'Yarım dosya diske yazılmadı.' : '');
       else { console.error(e); this.viewMessage('Dışa aktarım tamamlanamadı', translateText(ERR[e && e.code] || '') || String((e && e.message) || e)); }
     }
   }
+  surduruyor(on) { this.running = on; this.root.classList.toggle('running', on); if (this.o.onRun) this.o.onRun(on); }
   viewProgress() {
     const b = this.box; b.replaceChildren();
     const row = el('div', 'xp-prog'), txt = el('div', 'xp-ptext'), bar = el('div', 'xp-bar'), fill = el('i');
@@ -147,6 +149,7 @@ export class ExportPanel {
     b.append(this.head('Video hazır', `${name} · ${mb(r.bytes)} · ${mmss(r.seconds)} · ${r.codec}`));
     const body = el('div', 'xp-body');
     body.append(el('p', 'pd-note', `${translateText('Dışa aktarım')} ${mmss(took)} ${translateText('sürdü.')}${r.overlay ? '' : ' ' + translateText('Yazılar bu tarayıcıda videoya giremedi.')}`));
+    if (r.audioFailed) body.append(el('p', 'pd-note', 'Ses eklenemedi: video sessiz kaydedildi.'));
     const foot = el('footer', 'xp-foot'), close = el('button', null, 'Kapat'); close.type = 'button'; close.onclick = () => this.close();
     if (r.blob) {
       if (this.url) URL.revokeObjectURL(this.url);

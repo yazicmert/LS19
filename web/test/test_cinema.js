@@ -264,9 +264,9 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
   // soğuk giriş ve son kart
   const cj = fs.readFileSync(new URL('../js/cinema.js', import.meta.url), 'utf8'), cu = fs.readFileSync(new URL('../js/cinemaui.js', import.meta.url), 'utf8'), xj = fs.readFileSync(new URL('../js/exporter.js', import.meta.url), 'utf8');
   check('soğuk giriş: görev kurulunca siyah üstünde "… sunar" + tarih, sonra kalkış ya da ilk çekim; son kart: kararma, amblem, davet, adres; dışa aktarım girişten kaydeder ve son kartı tutar; metinler textContent',
-    /this\.wall = 0; this\.playIntro\(\);/.test(cj) && /this\.state = 'intro'; this\.h\.play\(false\); ui\.fade\(1, 0\);/.test(cj) && /\|\| this\.state === 'intro'\) return;/.test(cj)
+    /this\.wall = 0; this\.playIntro\(\);/.test(cj) && /this\.state = 'intro'; this\.h\.play\(false\); ui\.fade\(1, 0\);/.test(cj) && /this\.state === 'intro'\) \{ this\.tickIntro\(dt\); return; \}/.test(cj)
     && /ui\.end\(translateText\('Kendi Ay görevini tasarla'\), url\)/.test(cj) && /introO\.textContent = over/.test(cu) && /endS\.textContent = sub/.test(cu)
-    && /st === 'intro' \|\| st === 'ascent' \|\| st === 'run'/.test(xj) && /tail = kf \+ Math\.round\(fps \* 6\)/.test(xj) && /this\.stopAscent\(\); this\.dropSat\(\);/.test(cj));
+    && /st === 'intro' \|\| st === 'ascent' \|\| st === 'run'/.test(xj) && /tail = kf \+ Math\.round\(fps \* 6\)/.test(xj));
 }
 {
   // ses: gerilim katmanı, darbe, temas ve final; kayıt (dışa aktarım) aynı olayları yazar

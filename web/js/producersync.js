@@ -2,7 +2,7 @@
 //   · LS19 sekmesi (MainLink): kimliği (id) vardır; editör penceresine bölümleri, kayıtlı kurguyu, tahmini süreleri ve oynayan bölümü bildirir;
 //     editörden gelen kurguyu oynayan fragmana canlı uygular, "oynat", "önizle", "durdur" komutlarını yürütür.
 //   · Editör penceresi (PopLink): bağlandığı LS19 sekmesinin kimliğiyle konuşur (adreste ?ana=…; yoksa ilk yanıt veren sekme); 2 s'de bir yoklar,
-//     5 s yanıt gelmezse bağlantı koptu sayar.
+//     5 s yanıt gelmezse bağlantı koptu sayar ve yanıt veren ilk LS19 sekmesine yeniden bağlanır.
 // İletiler düz nesnedir ({ t: tür, from|to: sekme kimliği, … }); kurgu her alımda normalize ile süzülür (producer.js), başka bir şey yürütülmez.
 // Kurgu iki yönde eşitlenir: hangi taraf değiştirirse öbürü günceller (yalnız yerel düzenleme yayınlanır: yankı olmaz).
 import { normalize } from './producer.js';
@@ -49,23 +49,25 @@ export class MainLink {
 }
 
 // Editör penceresi tarafı. h: { onInfo(info), onCut(cut), onEst(), onState(state), onLost(), onBack() }
+// Bağlı olunan sekme (main) yanıt vermezse bağlantı bırakılır ve herkese selam verilir: LS19 sekmesi yenilenince (yeni kimlik) ya da başka sekmede açılınca ona bağlanılır.
+// Kayıp, yanıtsız kalan ilk yoklamadan sayılır (yanit): bu pencere arka planda kısılıp seyrek yoklasa da bağlantı kopmuş sayılmaz.
 export class PopLink {
   constructor(mainId, h) {
-    this.h = h; this.id = rid(); this.main = mainId || null; this.est = null; this.estKey = ''; this.n = 0; this.last = 0; this.lost = false; this.chapters = null;
+    this.h = h; this.id = rid(); this.main = mainId || null; this.est = null; this.estKey = ''; this.n = 0; this.yanit = null; this.lost = false; this.chapters = null;
     if (!hasChannel()) return;
     this.ch = new BroadcastChannel(CHANNEL);
     this.ch.onmessage = (e) => this.recv(e.data || {});
-    this.send('hello');
+    this.yokla('hello');
     this.timer = setInterval(() => this.tick(), PING_MS);
     if (typeof addEventListener === 'function') addEventListener('pagehide', () => this.send('bye'));
   }
   send(t, o = {}) { if (this.ch) this.ch.postMessage({ t, pop: this.id, to: this.main || undefined, ...o }); }
+  yokla(t) { if (this.yanit == null) this.yanit = Date.now(); this.send(t); }
   recv(m) {
     if (!m || typeof m.t !== 'string' || !m.from || m.pop) return;                   // yalnız LS19 sekmelerinden
-    if (m.to ? m.to !== this.id : !this.main || m.from !== this.main) return;      // bana ya da bağlı olduğum sekmenin yayını
-    if (this.main && m.from !== this.main) return;
-    if (!this.main && m.t === 'info') this.main = m.from;                             // kimliksiz açıldıysa ilk yanıt veren LS19 sekmesi
-    this.last = Date.now();
+    if (this.main ? m.from !== this.main || (m.to && m.to !== this.id) : m.t !== 'info' || m.to !== this.id) return;      // bağlı sekmeden: bana ya da yayın; bağlı değilken: selamıma yanıt
+    if (!this.main) { this.main = m.from; this.estKey = ''; }                         // ilk yanıt veren LS19 sekmesi; süre tahmini ondan yeniden istenir
+    this.yanit = null;
     if (this.lost) { this.lost = false; this.h.onBack && this.h.onBack(); }
     if (m.t === 'info') { if (Array.isArray(m.chapters)) this.chapters = m.chapters; this.h.onInfo({ chapters: this.chapters, cut: m.cut ? normalize(m.cut) : null, state: m.state || {} }); }
     else if (m.t === 'est' && m.n === this.n) { this.est = m.est; this.h.onEst && this.h.onEst(); }
@@ -74,9 +76,11 @@ export class PopLink {
   }
   close() { clearInterval(this.timer); if (this.ch) { this.send('bye'); this.ch.close(); } }
   tick() {
-    if (this.main) this.send('ping'); else this.send('hello');
-    if (!this.lost && this.last && Date.now() - this.last > LOST_MS) { this.lost = true; this.h.onLost && this.h.onLost(); }
-    if (!this.last && !this.lost && performance.now() > LOST_MS) { this.lost = true; this.h.onLost && this.h.onLost(); }
+    if (this.yanit != null && Date.now() - this.yanit > LOST_MS) {
+      this.main = null;
+      if (!this.lost) { this.lost = true; this.h.onLost && this.h.onLost(); }
+    }
+    this.yokla(this.main ? 'ping' : 'hello');
   }
   // masanın cinema.estimate yerine: son yanıtı döndürür, kurgu değiştiyse yenisini ister (yanıt gelince onEst)
   estimate(cut, parts) {

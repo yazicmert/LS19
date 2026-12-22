@@ -1041,7 +1041,7 @@ export class World {
             applyPixelRatio: (l) => this.renderer.setPixelRatio(this._prOf(l)),
             onLevel: (l) => { this.cine.level = l; this.resize(this.canvas.clientWidth, this.canvas.clientHeight); if (this._cineOnLevel) this._cineOnLevel(l); } });
         });
-        this.post = await this._postLoad;
+        try { this.post = await this._postLoad; } catch (e) { this._postLoad = null; throw e; }                    // yüklenemedi (ağ): sonraki deneme yeniden ister
       }
       this._cineOnLevel = opts.onLevel || null;
       if (opts.level) { if (this.post.level !== opts.level) this.post.setLevel(opts.level); this.post.locked = true; } else this.post.locked = false;       // sabit kalite (deneme/ayar): uyarlama kapalı

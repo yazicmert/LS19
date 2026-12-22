@@ -48,6 +48,7 @@ import { MODELS } from './satmodels.js';
 import { srcOf } from './satcatalog.js';
 import { ImpactUI } from './impactui.js';
 import { Cinema } from './cinema.js';
+import { Katmanlar } from './katman.js';
 import { ProducerDesk } from './producerui.js';
 import { loadCut, decodeCut } from './producer.js';
 import { paylasimCoz, uydumPaylasilanAyarla } from './usersat.js';
@@ -142,24 +143,38 @@ function ayState() {
 let lastAy = 0;
 const ayRefresh = () => { lastAy = performance.now(); ayui.update(ayState()); };
 // sinematik "fragman" gösterimi (cinema.js): görevi baştan oynatır; kamera, zaman hızı ve bindirmeleri yönetir
-const cinema = new Cinema({ world, send, ui, root: $('#app'), latest: () => S.latest, play: (on) => setPlay(on), running: () => S.running, landing: () => landingMode, ascent: () => ascent,
+const BG = new URLSearchParams(location.search).get('bg') === '1';                    // ?bg=1: arka planda da sürsün
+const cinema = new Cinema({ world, send, ui, root: $('#app'), latest: () => S.latest, play: (on) => cinePlay(on), running: () => S.running, landing: () => landingMode, ascent: () => ascent, hidden: () => document.hidden && !BG,
   onStart: () => { document.querySelectorAll('.tm-pop').forEach((p) => { p.hidden = true; }); ui.hidePick(); $('#hoverTip').hidden = true; },
   onStop: () => { resize(); dropLayer('cine'); if (desk.docked) desk.setDock(false); }, openDesk: (o) => openDesk(o),
+  onError: () => { ui.designMsg && ui.designMsg('Fragman yüklenemedi: bağlantını denetleyip yeniden dene.'); },
   onShot: (st) => { link.setState(st); desk.setNowPlaying(st.grp, st.on); } });
 // Yapımcı masası (producerui.js): izleyici fragmanın kurgusunu kurar (bölümler, kamera, metinler, görünüm, ses); paylaşılan bağlantıdaki kurgu (#kurgu=…) bu oturumda önceliklidir
 let sharedCut = null;
+// video dışa aktarımı sürüyor: fragman kare kare kaydediliyor, onu durduracak ya da değiştirecek komutlar (masa, ayrı pencere, düğmeler) kabul edilmez
+const kayitta = () => !!(exportPanel && exportPanel.running);
 // yanaşık masa için geniş masaüstü ekranı (dar ekranda ve dokunmatikte masa fragmanı durdurup ortada açılır)
 const dockable = () => matchMedia('(min-width: 1100px) and (hover: hover)').matches;
-const playCut = (cut) => { sharedCut = null; if (cinema.on) cinema.stop(); pushLayer('cine'); cinema.start({ cut }); };
+// gösterimi başlat (fragman ya da bölüm önizlemesi): açık olan kapanır, geçmiş kaydı tıklama anında eklenir, başlamazsa geri alınır
+async function gosterim(basla) {
+  if (cinema.on) cinema.stop();
+  pushLayer('cine');
+  const ok = await basla();
+  if (!ok) { if (cinema.on) cinema.stop(); else dropLayer('cine'); }
+  return ok;
+}
+const playCut = (cut) => { if (kayitta()) return; sharedCut = null; gosterim(() => cinema.start({ cut })); };
+const previewCut = (cut, k, fromDesk) => gosterim(() => cinema.preview(null, 0.45, null, { cut, fromDesk, grp: k }));
 const desk = new ProducerDesk({ cinema, onPlay: (cut) => { if (desk.docked) { desk.setDock(false); desk.hide(); } playCut(cut); },
   onChange: (cut) => { sharedCut = null; link.sendCut(cut); if (cinema.on) cinema.liveCut(cut); },              // yerel düzenleme: oynayan fragmana canlı, ayrı pencereye eşit
   onDock: () => requestAnimationFrame(() => { resize(); if (cinema.on && cinema.shots) cinema.ui.ticks(cinema.tickMarks()); }),     // sahne daralır; çizelge etiketleri yeni genişliğe göre
   onPopOut: () => openPopOut(),
   onExport: (cut) => openExport(cut),
-  onPreview: (cut, k) => { pushLayer('cine'); cinema.preview(null, 0.45, null, { cut, fromDesk: true, grp: k }).then((ok) => { if (!ok && cinema.on) cinema.stop(); else if (!ok) desk.reopen(); }); } });
+  onPreview: (cut, k) => { previewCut(cut, k, true).then((ok) => { if (!ok && !desk.isOpen) desk.reopen(); }); } });
 // o.back: bölüm önizlemesinden dönüş (masa olduğu gibi); yoksa masa kayıtlı (ya da paylaşılan) kurguyla açılır.
 // Fragman oynarken geniş ekranda masa sağa yanaşır, fragman sürer ve değişiklikler canlı yansır; dar ekranda fragman durur.
 function openDesk(o = {}) {
+  if (kayitta()) return;
   if (o.back) { desk.reopen(); return; }
   if (desk.isOpen && desk.docked) { desk.close(); return; }                       // Y: yanaşık masayı kapat/aç
   const live = cinema.on && cinema.state !== 'preview' && dockable();
@@ -168,20 +183,22 @@ function openDesk(o = {}) {
 }
 // Ayrı pencerede editör (yapimci.html): bu sekmeyle BroadcastChannel üzerinden konuşur (producersync.js)
 const link = new MainLink({ chapters: () => cinema.chapterInfo(), cut: () => sharedCut || loadCut(), estimate: (cut) => cinema.estimate(cut, true),
-  onCut: (cut) => { sharedCut = null; desk.load(cut); if (cinema.on) cinema.liveCut(cut); },
-  onPlay: (cut) => { if (desk.isOpen) desk.close(); playCut(cut); },
-  onPreview: (cut, k) => { if (desk.isOpen) desk.hide(); if (cinema.on) cinema.stop(); pushLayer('cine'); cinema.preview(null, 0.45, null, { cut, fromDesk: 'pop', grp: k }).then((ok) => { if (!ok && cinema.on) cinema.stop(); }); },
-  onStop: () => { if (cinema.on) cinema.stop(); },
+  onCut: (cut) => { sharedCut = null; desk.load(cut); if (cinema.on && !kayitta()) cinema.liveCut(cut); },          // kaydedilen video, başlatıldığı kurguyla biter
+  onPlay: (cut) => { if (kayitta()) return; if (desk.isOpen) desk.close(); playCut(cut); },
+  onPreview: (cut, k) => { if (kayitta()) return; if (desk.isOpen) desk.hide(); previewCut(cut, k, 'pop'); },
+  onStop: () => { if (cinema.on && !kayitta()) cinema.stop(); },
   onExport: (cut) => { openExport(cut); try { window.focus(); } catch (e) { /* yok */ } } });
 // Video dışa aktarımı (4K): kare kare, sanal saatle (exporter.js; ilk kullanımda yüklenir). Panel exportui.js; masa ve ayrı pencere açar.
 let stepWaiter = null, exporter = null, exportPanel = null;
 const exportHost = { world, cinema, appEl: $('#app'), resize: () => resize(), send: (m) => send(m), step: (dt, n) => new Promise((resolve) => { stepWaiter = { n, resolve }; send({ cmd: 'step', dt, n }); }) };
 async function openExport(cut) {
+  if (kayitta()) return;                                                            // süren kaydın paneli zaten açık: ilerleme ve İptal yerinde kalır
   if (desk.isOpen) { if (desk.docked) desk.setDock(false); desk.close(); }
   if (cinema.on) cinema.stop();
   const [EX, UI] = await Promise.all([import('./exporter.js'), import('./exportui.js')]);
+  if (kayitta()) return;
   exporter = exporter || new EX.Exporter(exportHost);
-  exportPanel = exportPanel || new UI.ExportPanel({ exporter, EX, planned: () => (ui.plan || []).length > 0, estimate: (c) => cinema.estimate(c), onClose: () => {} });
+  exportPanel = exportPanel || new UI.ExportPanel({ exporter, EX, planned: () => (ui.plan || []).length > 0, estimate: (c) => cinema.estimate(c), onRun: (on) => link.setState({ kayit: on }) });
   exportPanel.open(cut || sharedCut || loadCut());
 }
 function openPopOut() {
@@ -419,12 +436,13 @@ BRIEF_NAV.go = (exp) => { labui.show(exp); enteredExp(exp); };                  
 // geri/ileri: adresteki alanı ve deneyi kur (adres yazılmaz; kayıt zaten o adreste)
 // Ekranı kaplayan katmanlar (kalkış izleme, sinematik gösterim) geçmişte ayrı kayıt: telefonda geri önce katmanı kapatır, görünüm aynı kalır.
 // Kayıt kullanıcı tıklamasında, beklemeden önce eklenir (etkileşimsiz eklenen kaydı tarayıcı geri düğmesinde atlar); katman kendiliğinden bitince kaydı geri alınır.
-function pushLayer(layer) { const st = history.state || {}; if (st.layer !== layer) history.pushState({ ...st, layer }, '', location.href); }
-function dropLayer(layer) { setTimeout(() => { if (history.state && history.state.layer === layer) history.back(); }, 0); }          // bir tur sonra: katman alan geçişiyle kapandıysa yeni kayıt zaten üstte, geri alınmaz
+const katmanlar = new Katmanlar(history);
+function pushLayer(layer) { katmanlar.ac(layer); }
+function dropLayer(layer) { katmanlar.kapat(layer); }
 window.addEventListener('popstate', () => {
+  const layer = katmanlar.geriGeldi();
   if (!urlApplied) return;
-  const layer = (history.state && history.state.layer) || null;
-  if (cinema.on && layer !== 'cine') cinema.stop();
+  if (cinema.on && layer !== 'cine') cinema.stop();                                  // dışa aktarımda da: kayıt iptal olur (exporter.js)
   else if (ascent.active && layer !== 'asc') ascent.stop();
   const q = new URLSearchParams(location.search);
   const r = resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab: null, tabOwner: () => null }) || { view: 'lab', exp: LAB_HOME };
@@ -616,7 +634,7 @@ ui.onRocketInfo = (id) => rocketSheet.open(id);
 // kalkış canlandırması (ascentplay.js): rampadan yörüngeye girişe; bitince görev girişten sürer
 let insState = null;
 const ascent = new AscentPlayer({ world, E, send, getDesign: () => S.DESIGN, getIns: () => insState, getState: () => S.latest,
-  onEnd: () => { send({ cmd: 'seek', t: ui.t0 }); dropLayer('asc'); if (ascentThenPlay) { ascentThenPlay = false; setTimeout(() => setPlay(true), 300); } } });     // brifingden "Rampadan fırlat": kalkıştan sonra görev sürer
+  onEnd: ({ quiet }) => { if (quiet && !cinema.on) return; send({ cmd: 'seek', t: ui.t0 }); dropLayer('asc'); if (ascentThenPlay) { ascentThenPlay = false; setTimeout(() => setPlay(true), 300); } } });     // brifingden "Rampadan fırlat": kalkıştan sonra görev sürer
 initG3dPanel(world);                                                                // Google 3B karolar ayarları (kalkış çubuğu)
 $('#btnAscent').addEventListener('click', async () => {
   const btn = $('#btnAscent');
@@ -756,7 +774,7 @@ worker.onmessage = (e) => {
     if (d.type === 'restarted') cinema.onRestarted();
     world.resetTrail(); world.resetDynamic && world.resetDynamic();
     if (d.type === 'ready') revealAt = performance.now() + 1500; else $('#loading').style.display = 'none';      // yeni görev: örtü ilk gerçek kare bitince kalkar (frame › reveal)
-    if (d.seek) { if (!S.running) setPlay(true); }
+    if (d.seek) { const on = d.play !== false; if (S.running !== on) setPlay(on); }
     else { S.running = false; setBtn($('#btnPlay'), 'play', 'Başlat'); }
     if (d.type === 'ready' && !urlApplied) { urlApplied = true; applyUrlParams(); { const B = briefFor(labui.page), ent = briefEntered.has(labui.page), bk = B && briefKind({ search: ent ? '' : location.search, visited: B.seen(), view: S.VIEW, exp: labui.page, entered: ent, briefed: briefed() }); if (bk) B.open(bk); } initHistory(); if (new URLSearchParams(location.search).get('prefetch') === '1') initSky(); if (narrowScreen() && S.VIEW === 'lab') $('#labPanel').classList.add('open'); }      // telefon: ilk açılışta deney paneli açık (hangi deney, geri dönüş görünsün)
     if (d.type === 'ready') syncAyUrl();
@@ -852,6 +870,8 @@ function skyFrame(ms, now, dt) {
 requestAnimationFrame(kareDongusu(frame));                                       // bir karedeki hata döngüyü durdurmaz (kare.js)
 
 // ------------------------------------------------------------------ kontroller
+// yönetmenin oynat/duraklat komutu: sekme gizliyken oynatma dönüşe bırakılır (gösterim de bekler)
+function cinePlay(on) { bgPaused = on && document.hidden && !BG && !kayitta(); setPlay(on && !bgPaused); }
 function setPlay(on) {
   if (on) setVehReady();
   S.running = on; send({ cmd: 'pause', on: !on });
@@ -862,7 +882,7 @@ $('#btnPlay').onclick = () => setPlay(!S.running);
 // (kullanıcı kendisi duraklattıysa dokunulmaz). ?bg=1: arka planda sürsün.
 let bgPaused = false;
 document.addEventListener('visibilitychange', () => {
-  if (new URLSearchParams(location.search).get('bg') === '1') return;
+  if (BG) return;
   if (exporter && exporter.busy) return;                                       // video dışa aktarımı: fizik elle ilerler, duraklatılmaz (sekme arka planda da sürer)
   if (document.hidden) { if (S.running && !S.designing) { bgPaused = true; setPlay(false); } }
   else if (bgPaused) { bgPaused = false; setPlay(true); }

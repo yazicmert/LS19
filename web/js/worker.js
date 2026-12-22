@@ -249,6 +249,6 @@ onmessage = (e) => {
     case 'landing': if (LANDING_MODES[d.mode]) { landingMode = d.mode; if (!M.done) M.landing = conicReady() ? landingMode : 'zem'; } break;     // PDI'dan önce etkili (iniş başlamışsa sürmekte olan güdüm değişmez)
     case 'perturb': M.perturb(tDisp, d.dv); break;
     case 'separate': M.manualSeparate(tDisp); break;
-    case 'seek': seek(d.t); postMessage({ type: 'restarted', t0: M.t0, plan: M.plan, seek: true }); break;
+    case 'seek': seek(d.t); postMessage({ type: 'restarted', t0: M.t0, plan: M.plan, seek: true, play: d.play }); break;                                  // play: sarmadan sonraki oynama durumu (verilmezse oynar)
   }
 };

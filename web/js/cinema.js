@@ -318,7 +318,7 @@ export function buildShots(P, opts = {}) {
   return S;
 }
 
-const tStart0 = (s, P) => s.T(P)[0][1];
+const tStart0 = (s, P) => s.T(P)[0][1], INTRO_S = 3.4;
 // görev kontrol anonsları (konuşma sentezi): olay anahtarı → kısa söz (alt yazı gösterilirken söylenir)
 // müzikteki gerilim (nabız) düzeyi, bölüme göre (cineaudio.js intensity): yolculukta sakin, yakışlarda ve inişte yüksek; kapanışta yok
 export const GERILIM = { open: 0.15, uydu: 0.25, park: 0.2, tli: 0.8, sep: 0.5, coast: 0.18, loi: 0.7, llo: 0.32, sep2: 0.5, pdi: 0.88, land: 1, outro: 0 };
@@ -326,11 +326,12 @@ export const SAY = { CONTACT: 'Temas ışığı', ENGINE_STOP: 'Motor durduruldu
 const COUNT = isEn ? ['one', 'two', 'three', 'four', 'five'] : ['bir', 'iki', 'üç', 'dört', 'beş'];
 // ---------------------------------------------------------------- yönetmen
 export class Cinema {
-  // host: { world, send(msg), ui, root (DOM), latest() → son durum, play(on), running() }
+  // host: { world, send(msg), ui, root (DOM), latest() → son durum, play(on), running(), hidden() → sekme gizli ve fizik duraklatılmış, onStart(), onStop(), onError(hata) }
   constructor(host) {
     this.h = host; this.on = false; this.state = 'idle'; this.opts = { scale: 1 };
     this.q = new THREE.Quaternion(); this.qInit = false; this.cu = null;
     this.i = -1; this.shot = null; this.shotT = 0; this.wall = 0; this.warpCmd = 1; this.lastSend = 0; this.lastStrip = 0; this.lastDeb = 0; this.paused = false; this.pending = null;
+    this.run = 0; this.catchUp = null; this.askida = false; this.saved = null;
     this.keyHandler = null; this.moveHandler = null; this.activeTimer = 0; this.timer = 0; this.lastStep = 0; this.lastPose = 0; this.dt = 0.016;
   }
   get ui() { return this.cu || (this.cu = new CineUI(this.h.root)); }
@@ -338,31 +339,50 @@ export class Cinema {
   // plan (ui.plan) → anahtar:zaman; temas gerçekleştiyse INDI gerçek temas anıdır (plan tahmini ±40 s sapar: kapanış çekimi yüzey olaylarını kaçırmasın)
   planMap() { const P = {}; for (const p of this.h.ui.plan || []) P[p.key] = p.t; if (this.simLand != null) P.INDI = this.simLand; return P; }
 
-  async start(opts = {}) {
+  // gösterimi kur ve başlat → başladı mı. Yükleme beklenirken durdurulursa ya da yeni gösterim başlatılırsa (run değişir) bu çağrı yalnız kendi eklediğini geri alıp çekilir;
+  // bir şey yüklenemezse her şey sökülür (on = false), kullanıcıya onError ile söylenir. onceki: yeniden izlemede (restart) ilk gösterimin sakladığı durum
+  async start(opts = {}, onceki = null) {
     if (this.on || !this.h.latest() || !this.h.ui.plan || !this.h.ui.plan.length) return false;
-    this.on = true; this.state = 'boot'; this.opts0 = opts; this.simLand = null; this.landed = false; this.wasBurn = false;
+    this.on = true; const run = ++this.run, gecerli = () => this.on && this.run === run;
+    this.state = 'boot'; this.opts0 = opts; this.simLand = null; this.landed = false; this.wasBurn = false; this.paused = false; this.kuruldu = false;
     // yapımcı kurgusu: verilmediyse tarayıcıda saklanan (yoksa yönetmenin kurgusu); tempo süre ölçeğiyle çarpılır (?cine=0.5 ile birlikte)
     this.cut = normalize(opts.cut || loadCut()); this.evFloor = null;
     this.opts = { ...opts, scale: (opts.scale || 1) * this.cut.tempo };
-    const W = this.h.world, chk = document.querySelector('#chkAutoWarp');
-    this.saved = { t: (this.h.latest() || {}).t, cam: { ...W.cam }, autoWarp: chk ? chk.checked : true, running: this.h.running(), warp: (this.h.latest() || {}).warpSet || 1 };
+    const W = this.h.world, chk = document.querySelector('#chkAutoWarp'), x = this.h.latest();
+    this.saved = onceki || { t: x.t, cam: { ...W.cam }, autoWarp: chk ? chk.checked : true, running: this.h.running(), warp: x.warpSet || 1 };
+    this.keyHandler = (e) => this.key(e); window.addEventListener('keydown', this.keyHandler, true);          // yüklenirken de Esc vazgeçirir
     this.h.onStart && this.h.onStart();
+    try { if (!(await this.hazirla(gecerli))) { if (!this.on) await W.setCinematic(false); return false; } }
+    catch (e) {
+      console.error('Fragman kurulamadı', e);
+      if (gecerli()) { this.stop(); if (this.h.onError) this.h.onError(e); }
+      return false;
+    }
+    this.kur();
+    return true;
+  }
+  // yüklenenler: son işlem, kullanıcının uydusu, yazı tipleri; false: bu arada durduruldu
+  async hazirla(gecerli) {
+    const W = this.h.world;
     await W.setCinematic(true, { onLevel: (l) => this.onLevel(l), level: this.opts.quality });
-    if (!this.on) { await W.setCinematic(false); return false; }                 // yüklenirken iptal
+    if (!gecerli()) return false;
     if (W.post && W.post.setLook) W.post.setLook(filmLook(this.cut));                // film dokusu ve renk düzeni
     // kullanıcının uydusu (bölüm açıksa): model IndexedDB'den çözülür, sahneye eklenir; scene.js her karede cine.place ile yerleştirir
-    this.uydu = uydum() && this.cut.ch.uydu.on && W.scene ? await uydumSahneKur(W.scene) : null;
-    if (!this.on) { this.dropSat(); await W.setCinematic(false); return false; }
-    W.cine.place = this.uydu ? (x, info, rel, q) => { if (this.uydu && this.P0) this.uydu.yerlestir(x, info, rel, q, this.P0.INS + SAT_T.ayr, this.P0.TLI ?? Infinity); } : null;
+    const uydu = uydum() && this.cut.ch.uydu.on && W.scene ? await uydumSahneKur(W.scene) : null;
+    if (!gecerli()) { if (uydu) uydu.kaldir(); return false; }
+    this.uydu = uydu;
+    W.cine.place = uydu ? (x, info, rel, q) => { if (this.uydu && this.P0) this.uydu.yerlestir(x, info, rel, q, this.P0.INS + SAT_T.ayr, this.P0.TLI ?? Infinity); } : null;
     await loadFonts([this.cut.hFont, this.cut.tFont]);                               // seçilen yazı tipleri (en çok 1,5 s beklenir)
-    if (!this.on) { await W.setCinematic(false); return false; }
-    const ui = this.ui; ui.root.classList.remove('ended', 'closing'); ui.look(this.cut); ui.bug(this.cut.over || translateText('Ay görevi'), this.cut.title || 'LS19');
+    return gecerli();
+  }
+  // yüklendi: bindirmeler, ses, tuşlar, çekim listesi ve denetim zamanlayıcısı (beklemesiz: yarıda kalamaz)
+  kur() {
+    const W = this.h.world, ui = this.ui, K = this.cut, disa = this.opts.export; this.kuruldu = true;
+    ui.root.classList.remove('ended', 'closing'); ui.look(K); ui.bug(K.over || translateText('Ay görevi'), K.title || 'LS19');
     ui.enter(); ui.fade(1, 0); ui.quality(W.cine.level === 'ultra' ? '4K' : 'HD');
-    if (this.audio) this.audio.stop();
-    this.audio = this.opts.export ? this.opts.export.recorder : new CineAudio({ mood: this.cut.mood, sfx: this.cut.sfx }); if (!this.opts.preview) this.audio.start();   // dışa aktarımda ses kaydedilir (exporter.js), çalınmaz
-    ui.plain = !!this.opts.export; ui.root.classList.toggle('exporting', !!this.opts.export);
+    this.audio = disa ? disa.recorder : new CineAudio({ mood: K.mood, sfx: K.sfx }); if (!this.opts.preview) this.audio.start();   // dışa aktarımda ses kaydedilir (exporter.js), çalınmaz
+    ui.plain = !!this.opts.export; ui.root.classList.toggle('exporting', !!disa);
     ui.setMuted(this.audio.muted); ui.muteBtn.onclick = () => this.toggleMute();
-    this.keyHandler = (e) => this.key(e); window.addEventListener('keydown', this.keyHandler, true);
     this.moveHandler = () => { ui.root.classList.add('active'); clearTimeout(this.activeTimer); this.activeTimer = setTimeout(() => ui.root.classList.remove('active'), 2600); };
     window.addEventListener('pointermove', this.moveHandler, { passive: true });
     ui.exitBtn.onclick = () => this.stop();
@@ -371,20 +391,22 @@ export class Cinema {
     this.h.send({ cmd: 'autoWarp', on: false });
     // kalkış açılışı: tasarımın roketi kalkış verisi taşıyorsa ve kalkış oynatıcısı varsa (önizlemede yok)
     const D = this.h.ui.design, rk = D && D.STAGES && D.STAGES[0] ? rocketOf(D.STAGES[0].rocket) : null, RA = rk && rk.ascent;
-    this.asc = !this.opts.preview && this.opts.ascent !== false && this.cut.ch.asc.on && RA && this.h.ascent && this.h.ascent()
+    this.asc = !this.opts.preview && this.opts.ascent !== false && K.ch.asc.on && RA && this.h.ascent && this.h.ascent()
       ? { events: RA.events || [], tIns: RA.tIns, dur: ascentDuration(RA.events || [], RA.tIns), rocket: rk.name, site: ((D.LAUNCH && D.LAUNCH.site) || rk.pad || '').replace(/\s*\([^()]*\)\s*$/, '') } : null;          // rampa adı (koordinatsız)
     this.P0 = this.planMap();                                                         // çekim eğrileri bu nesneyi kapanışta tutar (temas anı sonradan buraya yazılır)
-    this.shots = applyCut(buildShots(this.P0, { landing: this.h.landing && this.h.landing(), ascent: !!this.asc, userSat: this.satOpt(this.cut) }), this.cut);
-    this.i = -1; this.shot = null; this.paused = false; this.pending = null; this.lastStep = performance.now(); this.cues = []; this.cueNext = 0;
-    let n = this.asc ? 1 : 0;                                                       // kalkış bölümü 01
-    for (const s of this.shots) if (s.chapter) s.chIdx = ++n;
-    this.chTotal = n;
+    this.i = -1; this.shot = null; this.pending = null; this.catchUp = null; this.askida = false; this.lastStep = performance.now(); this.cues = []; this.cueNext = 0;
+    this.shots = this.cekimler();
     ui.ticks(this.tickMarks());
     if (this.opts.preview) { this.state = 'preview'; ui.fade(0, 0); }               // deneme: çekimler elle (preview) gösterilir, görev yeniden kurulmaz
     else { this.h.send({ cmd: 'restart' }); this.restartAt = performance.now(); }
     // denetim, çizimden bağımsız zamanlayıcıyla (kare hızı düşse de zaman hızı ve çekim süreleri gerçek zamanda yürür)
     this.timer = setInterval(() => { const now = performance.now(), dt = Math.min(0.25, (now - this.lastStep) / 1000); this.lastStep = now; this.tick(dt); }, 30);
-    return true;
+  }
+  // kurgunun çekim listesi (bölüm sıra numaralarıyla; kalkış bölümü 01)
+  cekimler() {
+    const L = applyCut(buildShots(this.P0, { landing: this.h.landing && this.h.landing(), ascent: !!this.asc, userSat: this.satOpt(this.cut) }), this.cut);
+    let n = this.asc ? 1 : 0; for (const s of L) if (s.chapter) s.chIdx = ++n;
+    this.chTotal = n; return L;
   }
   // fragmanda kullanıcının uydusu: yüklendiyse ve bölümü açıksa { ad }
   satOpt(K) { return this.uydu && K.ch.uydu.on ? { ad: this.uydu.ad } : null; }
@@ -430,10 +452,16 @@ export class Cinema {
     this.ui.look(K); this.ui.bug(K.over || translateText('Ay görevi'), K.title || 'LS19');
     if (this.audio && this.audio.setMix) this.audio.setMix({ mood: K.mood, sfx: K.sfx });
     if (!this.shots || !this.P0 || this.state === 'ended') return;
-    const P = this.planMap(), fresh = applyCut(buildShots(this.P0, { landing: this.h.landing && this.h.landing(), ascent: !!this.asc, userSat: this.satOpt(K) }), K);
-    let n = this.asc ? 1 : 0; for (const s of fresh) if (s.chapter) s.chIdx = ++n; this.chTotal = n;
+    this.listeyiDegistir(this.cekimler());
     const cur = this.shot, started = cur && this.i >= 0;
-    if (started) {
+    this.ui.ticks(this.tickMarks()); if (started) this.ui.progress(this.progressAt(this.i, clamp(this.shotT / Math.max(0.1, this.durOf(cur)), 0, 1)));
+    if (this.state === 'preview' && started) this.previewCards(cur);                // önizleme: kart ve alt yazı yeni ayarlarla
+  }
+  // oynayan gösterimin çekim listesini yenisiyle değiştir: süren çekim yerinde kalır (kamerası sıçramaz), sıradaki hedefler (yakalama, kararma sonrası) yeni listede
+  // kimlikleriyle bulunur (sıra numaraları eski listenindi)
+  listeyiDegistir(fresh) {
+    const cur = this.shot, W = this.h.world, P = this.planMap(), hedef = (this.state === 'catch' && this.catchUp && this.catchUp.shot) || (this.pending && this.pending.shot) || null;
+    if (cur && this.i >= 0) {
       const j = fresh.findIndex((s) => s.id === cur.id);
       if (j >= 0) {                                                                  // çekim kurguda: kamerası, kartı, bayrakları, uzunluğu hemen
         const f = fresh[j], oldDur = this.durOf(cur);
@@ -442,15 +470,26 @@ export class Cinema {
         cur.durEff = Math.max(cur.dur, Math.max(0, cur.tEnd - cur.tStart) / ((cur.wmax || 20000) * 0.85));
         const nd = this.durOf(cur); if (oldDur > 0) this.shotT *= nd / oldDur;    // τ korunur: kamera sıçramaz
         W.cine.lines = !!cur.lines; W.cine.syn = !!cur.syn; W.cine.osc = !!cur.osc; W.cine.beacon = !!cur.beacon; this.qInit = false;
-        fresh[j] = cur; this.shots = fresh; this.i = j;
+        fresh[j] = cur; this.i = j;
       } else {                                                                       // bölümü kapatıldı: bu çekim biter, sonra kurgudaki ilk sonraki çekim (yakalama ile)
-        const nx = fresh.findIndex((s) => tStart0(s, P) >= cur.tStart); const at = nx < 0 ? fresh.length : nx;
+        const nx = fresh.findIndex((s) => tStart0(s, P) >= cur.tStart), at = nx < 0 ? fresh.length : nx;
         if (fresh[at]) fresh[at].afterCut = true;
-        fresh.splice(at, 0, cur); this.shots = fresh; this.i = at;
+        fresh.splice(at, 0, cur); this.i = at;
       }
-    } else { this.shots = fresh; }
-    this.ui.ticks(this.tickMarks()); if (started) this.ui.progress(this.progressAt(this.i, clamp(this.shotT / Math.max(0.1, this.durOf(cur)), 0, 1)));
-    if (this.state === 'preview' && started) this.previewCards(cur);                // önizleme: kart ve alt yazı yeni ayarlarla
+    }
+    this.shots = fresh;
+    if (!hedef) return;
+    const ayni = fresh.findIndex((s) => s.id === hedef.id), t0 = tStart0(hedef, P);
+    const n = ayni >= 0 ? ayni : fresh.findIndex((s, k) => k > this.i && tStart0(s, P) >= t0 - 1);      // hedefin bölümü kapatıldı: ondan sonraki ilk çekim
+    if (n < 0) { this.pending = null; this.ui.slate(null); this.finish(); return; }
+    if (ayni < 0) fresh[n].afterCut = true;
+    if (this.state === 'catch') this.yakala(n); else this.pending.shot = fresh[n];
+  }
+  // kararma altında çekimin başlangıcına hızla ilerle (tick 'catch'); süren yakalamanın süresi (t0) korunur
+  yakala(i) {
+    const s = this.shots[i], t0 = this.state === 'catch' && this.catchUp ? this.catchUp.t0 : this.wall;
+    this.catchUp = { shot: s, tStart: tStart0(s, this.planMap()) - (s.wf ? 20 : 0), t0, cut: !!s.afterCut, name: s.grp ? (GROUPS.find((g) => g.k === s.grp) || {}).name : '' };
+    this.state = 'catch';
   }
   // önizlemede kartlar ve anlatıcı notu
   previewCards(s) {
@@ -493,24 +532,35 @@ export class Cinema {
     this.state = 'wait'; this.restartAt = performance.now();
   }
 
-  stop() {
-    if (!this.on) return;
-    this.on = false; this.state = 'idle'; clearInterval(this.timer); this.timer = 0;
+  // gösterimin kurduğu her şeyi sök (durdurma ve yeniden izleme): zamanlayıcı, tuşlar, kalkış oynatıcısı, ses, uydu, kamera bayrakları, bindirmeler
+  sok(aninda = false) {
+    clearInterval(this.timer); this.timer = 0; clearTimeout(this.activeTimer);
+    if (this.keyHandler) window.removeEventListener('keydown', this.keyHandler, true);
+    if (this.moveHandler) window.removeEventListener('pointermove', this.moveHandler);
+    this.keyHandler = this.moveHandler = null;
     this.stopAscent();
     if (this.audio) { this.audio.stop(); this.audio = null; }
-    const W = this.h.world, ui = this.cu;
-    window.removeEventListener('keydown', this.keyHandler, true); window.removeEventListener('pointermove', this.moveHandler);
-    W.cine.rig = null; W.cine.syn = false; W.cine.lines = false; W.cine.osc = false; W.cine.beacon = false; this.dropSat();
-    Object.assign(W.cam, this.saved.cam);
-    this.h.send({ cmd: 'autoWarp', on: this.saved.autoWarp }); this.h.send({ cmd: 'warp', value: this.saved.warp });
-    const chk = document.querySelector('#chkAutoWarp'); if (chk) chk.checked = this.saved.autoWarp;
-    if (this.opts.preview) {                                                          // bölüm önizlemesi benzetimi o ana sardı: önceki ana ve oynama durumuna dön
-      if (this.saved.t != null) this.h.send({ cmd: 'seek', t: this.saved.t });
-      this.h.play(this.saved.running);
+    const c = this.h.world.cine; c.rig = null; c.syn = c.lines = c.osc = c.beacon = false; this.dropSat();
+    this.pending = null; this.catchUp = null;
+    if (this.cu) { this.cu.leave(aninda); this.cu.previewBar(null); }
+  }
+  stop() {
+    if (!this.on) return;
+    this.on = false; this.state = 'idle';                                             // önce kapanır: sökülen kalkış oynatıcısının bitişi görevi oynatmaz (app.js onEnd)
+    this.sok();
+    const W = this.h.world, S = this.saved;
+    Object.assign(W.cam, S.cam);
+    if (this.kuruldu) {
+      this.h.send({ cmd: 'autoWarp', on: S.autoWarp }); this.h.send({ cmd: 'warp', value: S.warp });
+      const chk = document.querySelector('#chkAutoWarp'); if (chk) chk.checked = S.autoWarp;
+    }
+    if (!this.kuruldu) { /* yüklenirken vazgeçildi ya da yüklenemedi: görev hiç değişmedi, olduğu yerde sürer */ }
+    else if (this.opts.preview) {                                                          // bölüm önizlemesi benzetimi o ana sardı: önceki ana ve oynama durumuna dön
+      if (S.t != null) this.h.send({ cmd: 'seek', t: S.t, play: S.running });
+      this.h.play(S.running);
     } else {                                                                          // fragman görevin girişidir: çıkınca (Esc, Çık, bitiş, dışa aktarım) görev
       this.h.send({ cmd: 'restart' }); this.h.play(false);                            // kaldığı yerden sürmez; baştan kurulur ve duraklatılmış bekler
     }
-    if (ui) { ui.leave(); ui.previewBar(null); }
     W.setCinematic(false);
     this.h.onStop && this.h.onStop();
     if (this.h.onShot) this.h.onShot({ on: false, grp: null, preview: false });
@@ -521,9 +571,14 @@ export class Cinema {
   onLevel(l) { if (!this.cu) return; this.cu.quality(l === 'ultra' ? '4K' : 'HD'); if (l !== 'ultra') this.cu.cue(translateText(l === 'high' ? 'Yüksek: 4K yerine ekran çözünürlüğü' : l === 'medium' ? 'Orta: çizgi parlama ve MSAA kapalı' : 'Düşük: son işlem kapalı'), 2600); }   // küçük alt yazı: başlık ve bölüm kartlarının yerini almaz
 
   key(e) {
+    if (this.opts.export) {                                                         // dışa aktarım: tuşlar panelin (İptal); panel dışındakiler de kaydı etkilemez
+      if (!(e.target && e.target.closest && e.target.closest('.xpanel'))) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
     if (e.target && e.target.closest && e.target.closest('#cineDesk')) return;      // yanaşık Yapımcı masası: tuşlar masanın (yazı, Esc)
     const k = e.key.toLowerCase();
     if (k === 'escape') { e.preventDefault(); e.stopPropagation(); this.stop(); return; }
+    if (this.state === 'boot') { e.preventDefault(); e.stopPropagation(); return; }                                 // yükleniyor: yalnız Esc
     if (this.state === 'preview') { if (!(e.target && e.target.closest && e.target.closest('.cine-pv'))) e.stopPropagation(); return; }     // önizleme: yalnız Esc ve önizleme çubuğu
     if (k === ' ') { e.preventDefault(); e.stopPropagation(); this.setPaused(!this.paused); return; }
     if (k === 'arrowright') { e.preventDefault(); e.stopPropagation(); this.skip(); return; }
@@ -533,13 +588,19 @@ export class Cinema {
     e.stopPropagation();                                                          // sinematik kipte diğer kısayollar kapalı
   }
   setPaused(on) {
-    this.paused = on; if (this.state !== 'ascent' && this.state !== 'asc-boot') this.h.play(!on); this.ui.paused = on;   // kalkışta fizik zaten duraklı (kalkış oynatıcısı hızı 0'a çeker)
+    this.paused = on; if (this.state !== 'ascent' && this.state !== 'asc-boot' && this.state !== 'intro') this.h.play(!on); this.ui.paused = on;   // kalkışta fizik zaten duraklı (kalkış oynatıcısı hızı 0'a çeker)
     const hint = this.ui.f.hint; hint.innerHTML = on ? '<kbd>Boşluk</kbd> devam · <kbd>Esc</kbd> çık' : '<kbd>Esc</kbd> çık · <kbd>Boşluk</kbd> duraklat · <kbd>→</kbd> sonraki çekim · <kbd>M</kbd> ses aç/kapat'; hint.classList.toggle('show', on);
     if (!on) this.ui.showHint(false);
   }
   toggleMute() { if (!this.audio) return; this.audio.setMuted(!this.audio.muted); this.ui.setMuted(this.audio.muted); }
   skip() { if (this.state === 'ascent') { this.stopAscent(); return; } if (this.shot && !this.shot.closing) this.endShot(true); }
-  async restart() { const o = this.opts0 || {}; this.stopAscent(); this.dropSat(); if (this.audio) { this.audio.stop(); this.audio = null; } this.ui.leave(true); this.on = false; this.state = 'idle'; clearInterval(this.timer); this.timer = 0; window.removeEventListener('keydown', this.keyHandler, true); window.removeEventListener('pointermove', this.moveHandler); this.h.world.cine.rig = null; await this.h.world.setCinematic(false); await this.start(o); }
+  // yeniden izle: aynı ayarlarla baştan; ilk gösterimden önceki kamera ve zaman hızı saklı kalır (çıkınca onlara dönülür)
+  async restart() {
+    const o = this.opts0 || {}, onceki = this.saved;
+    this.on = false; this.state = 'idle'; this.sok(true);
+    await this.h.world.setCinematic(false);
+    return this.start(o, onceki);
+  }
 
   // ----- çekim yaşam döngüsü
   // çekimi kur (zaman eğrisi, kamera, bayraklar); atlama mantığı startShot'ta
@@ -565,8 +626,7 @@ export class Cinema {
     // yapımcının çıkardığı bölümün ardından (afterCut) durum güdümlü çekimler de yakalanır: hedef, olaydan biraz önce (plan tahmini sapabilir)
     const gap = tStart0(s, P) - x.t;
     if ((!s.wf && gap > 4) || (s.afterCut && gap > 60)) {
-      this.catchUp = { i, tStart: tStart0(s, P) - (s.wf ? 20 : 0), t0: this.wall, cut: !!s.afterCut, name: s.grp ? (GROUPS.find((g) => g.k === s.grp) || {}).name : '' };
-      this.state = 'catch'; this.ui.fade(1, 260); return;
+      this.yakala(i); this.ui.fade(1, 260); return;
     }
     this.beginShot(i);
     const ui = this.ui;
@@ -586,10 +646,10 @@ export class Cinema {
     const ui = this.ui, name = s.grp ? translateText((GROUPS.find((g) => g.k === s.grp) || {}).name || '') : s.id;
     if (this.opts.fromDesk) { ui.fade(1, 0); ui.slate(translateText('Önizleme hazırlanıyor'), name); }
     this.h.send({ cmd: 'seek', t: tSim });
-    const t0 = performance.now();
+    const t0 = performance.now(), run = this.run;
     const tA = (this.h.latest() || {}).t ?? tSim;
     while (performance.now() - t0 < 40000) {
-      await new Promise((r) => setTimeout(r, 200)); if (!this.on) return false; const x = this.h.latest(); if (x && Math.abs(x.t - tSim) < 3) break;
+      await new Promise((r) => setTimeout(r, 200)); if (!this.on || this.run !== run) return false; const x = this.h.latest(); if (x && Math.abs(x.t - tSim) < 3) break;
       if (this.opts.fromDesk && x) { const t0m = Math.min(tA, P.INS ?? tA), pct = Math.round(clamp((x.t - t0m) / ((tSim - t0m) || 1), 0, 0.99) * 100); ui.slate(translateText('Önizleme hazırlanıyor'), `${name} · %${pct} · ${translateText('Esc: vazgeç')}`); }    // benzetim o ana hesaplanıyor
     }
     this.h.play(false); this.paused = true; this.state = 'preview';
@@ -610,20 +670,22 @@ export class Cinema {
   endShot(manual) {
     const nxt = this.i + 1, s = this.shots[nxt];
     if (!s) { this.finish(); return; }
-    if (s.dip && !this.pending) { this.ui.fade(1, 280); this.pending = { i: nxt, at: this.wall + 0.3 }; } else this.startShot(nxt);
+    if (s.dip && !this.pending) { this.ui.fade(1, 280); this.pending = { shot: s, at: this.wall + 0.3 }; } else this.startShot(nxt);
   }
   // soğuk giriş: görev kuruldu, sahne siyah; "LS19 sunar" (ya da yapımcı), tarih ve roket; sonra kalkış açılışı ya da ilk çekim (başlık görüntünün üstünde gelir)
   playIntro() {
-    const K = this.cut, ui = this.ui, ms = 3400;
+    const K = this.cut, ui = this.ui;
     this.state = 'intro'; this.h.play(false); ui.fade(1, 0); if (this.audio && this.audio.intensity) this.audio.intensity(0.06);
     ui.intro(K.producer ? tr('{0} sunar', K.producer) : translateText('LS19 sunar'), this.titleLines());
-    ui.after(ms - 650, () => ui.intro(null));
-    ui.after(ms, () => {
-      if (!this.on || this.state !== 'intro') return;
-      this.wall = 0;
-      if (this.asc) this.startAscent();
-      else { this.h.send({ cmd: 'warp', value: 1 }); this.h.play(true); this.startShot(0); }
-    });
+    this.introT = 0; this.introOut = false;
+  }
+  tickIntro(dt) {
+    if (this.paused) return; this.introT += dt;
+    if (!this.introOut && this.introT >= INTRO_S - 0.65) { this.introOut = true; this.ui.intro(null); }
+    if (this.introT < INTRO_S) return;
+    this.wall = 0;
+    if (this.asc) this.startAscent();
+    else { this.h.send({ cmd: 'warp', value: 1 }); this.h.play(true); this.startShot(0); }
   }
   finish() {
     this.state = 'ended'; this.ui.fade(0, 0);
@@ -645,8 +707,9 @@ export class Cinema {
   async startAscent() {
     const A = this.h.ascent(), a = this.asc, ui = this.ui;
     this.state = 'asc-boot';
+    const run = this.run;
     const ok = await A.start({ quiet: true, from: ASC.FROM, onCue: (text, ms) => { if (this.on && this.state === 'ascent' && this.cut.cues && this.wall >= (this.cueNext || 0)) ui.cue(text, Math.min(ms || 3200, 3600)); }, onCredit: (text) => { if (this.on) ui.credit(text); } });
-    if (!this.on) { if (ok) await A.stop(); return; }
+    if (!this.on || this.run !== run) { if (ok && !this.on) await A.stop(); return; }
     if (!ok) { this.asc = null; ui.ticks(this.tickMarks()); this.h.send({ cmd: 'warp', value: 1 }); this.h.play(true); this.wall = 0; this.startShot(0); return; }
     a.wall0 = this.wall; a.card = false; a.chap = false; a.narr = false; this.cueNext = 0; a.warp = 1; a.real = ASC.FROM; a.prev = ASC.FROM;
     if (this.audio) { this.audio.chapter(0); if (this.audio.intensity) this.audio.intensity(0.55); }
@@ -752,11 +815,16 @@ export class Cinema {
     this.reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.dt = dt;
     const ui = this.ui;
-    if (this.state === 'boot' || this.state === 'preview' || this.state === 'asc-boot' || this.state === 'intro') return;
+    // sekme gizli ve fizik duraklatılmış: gösterim de bekler (yoksa dönünce film, aracın henüz varmadığı sahnede olurdu)
+    const askida = !this.opts.export && !!(this.h.hidden && this.h.hidden());
+    if (askida !== this.askida) { this.askida = askida; if (this.audio && this.audio.suspend) this.audio.suspend(askida); }
+    if (askida) { this.dt = 0; return; }
+    if (this.state === 'boot' || this.state === 'preview' || this.state === 'asc-boot') return;
+    if (this.state === 'intro') { this.tickIntro(dt); return; }
     if (this.state === 'ascent') { this.tickAscent(dt); return; }
     if (this.state === 'post-asc') {                                                // kalkış bitti: görev girişe sarılınca (t ≈ INS) çekimler başlar
       const P = this.planMap();
-      if (performance.now() - this.restartAt > 250 && Math.abs(x.t - P.INS) < 400) { this.h.send({ cmd: 'warp', value: 1 }); this.h.play(true); this.startShot(0); }
+      if (!this.paused && performance.now() - this.restartAt > 250 && Math.abs(x.t - P.INS) < 400) { this.h.send({ cmd: 'warp', value: 1 }); this.h.play(true); this.startShot(0); }
       return;
     }
     if (this.state === 'catch') {
@@ -764,8 +832,8 @@ export class Cinema {
       if (c.cut && this.wall - c.t0 > 0.6) this.ui.slate(translateText('Kurgu: sahne atlanıyor') + (c.name ? ' → ' + translateText(c.name) : ''), 'T+' + fmtDur(Math.max(0, x.t - (this.h.ui.tLaunch || 0))));
       if (behind <= 0.8 || this.wall - c.t0 > (c.cut ? 90 : 30)) {
         this.evFloor = c.tStart - 30; this.cues = [];                              // geçilen sürenin olayları (worker'dan geç gelir) sonraki sahnede alt yazı olmasın
-        this.state = 'run'; this.warpCmd = 1; this.lastUntil = undefined; this.h.send({ cmd: 'warp', value: 1 }); this.startShotNoCatch(c.i); }
-      else { const w = clamp(behind / 0.9, 1, 40000); this.warpCmd = w; if (performance.now() - this.lastSend > 60) { this.lastSend = performance.now(); this.lastUntil = undefined; this.h.send({ cmd: 'warp', value: w, until: c.tStart }); } this.wall += dt; }      // yakalama: hedefin ötesine geçilmez
+        this.state = 'run'; this.warpCmd = 1; this.lastUntil = undefined; this.h.send({ cmd: 'warp', value: 1 }); this.catchUp = null; this.startShotNoCatch(this.shots.indexOf(c.shot)); }
+      else { const w = clamp(behind / 0.9, 1, 40000); this.warpCmd = w; if (performance.now() - this.lastSend > 60) { this.lastSend = performance.now(); this.lastUntil = undefined; this.h.send({ cmd: 'warp', value: w, until: c.tStart }); } if (!this.paused) this.wall += dt; }      // yakalama: hedefin ötesine geçilmez
       return;
     }
     if (this.state === 'wait') {
@@ -778,7 +846,7 @@ export class Cinema {
     }
     if (this.paused) { this.dt = 0; }
     else this.wall += dt;
-    if (this.pending && this.wall >= this.pending.at) { const n = this.pending.i; this.pending = null; this.startShot(n); }
+    if (this.pending && this.wall >= this.pending.at) { const n = this.shots.indexOf(this.pending.shot); this.pending = null; this.startShot(n); }
     const s = this.shot; if (!s) return;
     if (this.state === 'ended') { this.tickCues(); this.strip(x); return; }
     if (!this.paused) this.shotT += dt;

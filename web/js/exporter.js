@@ -99,19 +99,26 @@ export class BlobSink {
 }
 
 // yazı tiplerini veri adresi olarak göm (foreignObject içindeki metin dış yazı tipi yükleyemez); yalnız latin ve latin-ext alt kümeleri
-export async function embedFonts(families, fetchFn = globalThis.fetch) {
+// süre sınırı ve iptal: yazı tipi sunucusu yanıt vermezse (takılan ağ) dışa aktarım yerel yazı tipleriyle sürer
+export async function embedFonts(families, fetchFn = globalThis.fetch, { ms = 6000, signal = null } = {}) {
   if (!families.length || !fetchFn) return '';
-  try {
-    const css = await (await fetchFn('https://fonts.googleapis.com/css2?' + families.map((f) => 'family=' + f).join('&') + '&display=swap')).text();
-    const blocks = css.split(/(?=\/\* )/).filter((b) => /^\/\* (latin|latin-ext) \*\//.test(b));
-    const urls = [...new Set(blocks.join('').match(/url\((https:[^)]+)\)/g) || [])].map((u) => u.slice(4, -1));
-    const data = {};
-    await Promise.all(urls.map(async (u) => {
-      const b = new Uint8Array(await (await fetchFn(u)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-      data[u] = 'data:font/woff2;base64,' + btoa(s);
-    }));
-    return blocks.join('').replace(/url\((https:[^)]+)\)/g, (m, u) => (data[u] ? `url(${data[u]})` : m));
-  } catch (e) { return ''; }                                                       // çevrimdışı: yerel yedek yazı tipleri
+  const ac = new AbortController(), dur = () => ac.abort(), to = RT.st(dur, ms);
+  if (signal) { if (signal.aborted) dur(); else signal.addEventListener('abort', dur, { once: true }); }
+  const kesildi = new Promise((r) => { if (ac.signal.aborted) r(null); else ac.signal.addEventListener('abort', () => r(null), { once: true }); });
+  try { return (await Promise.race([fontCssOf(families, (u) => fetchFn(u, { signal: ac.signal })), kesildi])) || ''; }
+  catch (e) { return ''; }                                                         // çevrimdışı: yerel yedek yazı tipleri
+  finally { RT.ct(to); if (signal) signal.removeEventListener('abort', dur); }
+}
+async function fontCssOf(families, get) {
+  const css = await (await get('https://fonts.googleapis.com/css2?' + families.map((f) => 'family=' + f).join('&') + '&display=swap')).text();
+  const blocks = css.split(/(?=\/\* )/).filter((b) => /^\/\* (latin|latin-ext) \*\//.test(b));
+  const urls = [...new Set(blocks.join('').match(/url\((https:[^)]+)\)/g) || [])].map((u) => u.slice(4, -1));
+  const data = {};
+  await Promise.all(urls.map(async (u) => {
+    const b = new Uint8Array(await (await get(u)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    data[u] = 'data:font/woff2;base64,' + btoa(s);
+  }));
+  return blocks.join('').replace(/url\((https:[^)]+)\)/g, (m, u) => (data[u] ? `url(${data[u]})` : m));
 }
 
 // yazı katmanını (sinematik DOM) kareye dök: hesaplanmış stiller satır içi, sözde öğeler kural olarak, SVG içindeki değişkenler çözülmüş
@@ -178,126 +185,166 @@ export async function overlaySupported() {
 
 export class ExportError extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
 
+// dosya hedefi: yazmalar tek zincirde sırayla; ret (disk doldu, izin geri alındı) hemen onHata'ya gider, sonraki yazmalar atlanır. bekleyen: henüz yazılmamış bayt
+export class DiskSink {
+  constructor(writable, onHata) { this.w = writable; this.onHata = onHata; this.zincir = Promise.resolve(); this.bekleyen = 0; this.hata = null; }
+  write(data, position) {
+    const d = data.slice(); this.bekleyen += d.byteLength;
+    this.zincir = this.zincir.then(() => (this.hata ? null : this.w.write({ type: 'write', data: d, position })))
+      .catch((e) => { if (!this.hata) { this.hata = e; this.onHata(e); } }).then(() => { this.bekleyen -= d.byteLength; });
+  }
+  bitti() { return this.zincir; }
+}
+const DISK_BEKLE = 96 * 1024 * 1024;                                               // bu kadar bayt sıradaysa kare döngüsü diski bekler
+
 // sürücü. host: { world, cinema, appEl, resize(), send(msg), step(dt, n) → Promise<durum> }
 export class Exporter {
-  constructor(host) { this.h = host; this.busy = false; this.cancelled = false; }
-  cancel() { this.cancelled = true; }
+  constructor(host) { this.h = host; this.busy = false; this.cancelled = false; this.ac = null; }
+  cancel() { this.cancelled = true; if (this.ac) this.ac.abort(); }
   // olanaklar: kodlayıcı, ses, GPU boyu, yazı katmanı (masa seçenekleri gösterirken çağırır)
   async probe(res, fps, quality, audio) {
-    const R = RES[res], gl = this.h.world.renderer.getContext();
-    const maxPx = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, (gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096])[0], gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096);
+    const R = RES[res], maxPx = this.maxPx();
     const v = await pickVideoConfig(R.w, R.h, fps, videoBitrate(res, fps, quality)), a = audio ? await pickAudioConfig() : null;
     return { video: v, audio: a, gpuOk: Math.max(R.w, R.h) <= maxPx, maxPx, overlay: await overlaySupported(), webcodecs: typeof VideoEncoder === 'function', disk: typeof window.showSaveFilePicker === 'function' };
   }
+  maxPx() { const gl = this.h.world.renderer.getContext(); return Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, (gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096])[0], gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096); }
 
-  // o: { cut, res, fps, quality, audio, handle (FileSystemFileHandle | null), maxSec, onProgress(p) } → { blob | null, bytes, frames, seconds, codec }
+  // o: { cut, res, fps, quality, audio, handle (FileSystemFileHandle | null), maxSec, onProgress(p) } → { blob | null, bytes, frames, seconds, codec, overlay, audioFailed }
+  // Aşamalar: hazırlık → sahne → kareler → ses → kapanış. Her beklemeden sonra denetle(): kodlayıcı/disk hatası ya da iptal hemen sonuçlanır. Fragman, bitişine varmadan
+  // dışarıdan durdurulursa (geri tuşu, başka alan) bu bir iptaldir: yarım video hazır diye verilmez.
   async run(o) {
-    if (this.busy) throw new ExportError('busy'); this.busy = true; this.cancelled = false;
-    // o.size: [w, h] (yalnız deneme: küçük çıktı, 16:9)
-    const H = this.h, W = H.world, R = o.size ? { w: o.size[0], h: o.size[1], name: 'deneme', level: 'high', cw: CSS_W, ch: CSS_H } : RES[o.res] || RES[2160], fps = o.fps || 30, pr = R.w / R.cw;
-    const cut = normalize(R.ch > R.cw ? { ...normalize(o.cut), aspect: 'full' } : o.cut);          // dikeyde sinema bandı yok: kadrajın tamamı resim
-    const vbps = o.size ? 4e6 : videoBitrate(o.res, fps, o.quality), prog = o.onProgress || (() => {});
-    let clock = null, restore = null, venc = null, fail = null, sink = null, writable = null, overlay = null;
+    if (this.busy) throw new ExportError('busy');
+    this.busy = true; this.cancelled = false; this.ac = new AbortController();
+    const J = { o, prog: o.onProgress || (() => {}), hata: null, venc: null, writable: null, disk: null, sink: null, clock: null, restore: null, overlay: null };
     try {
-      prog({ phase: 'prepare' });
-      const vcfg = await pickVideoConfig(R.w, R.h, fps, vbps); if (!vcfg) throw new ExportError('codec');
-      const acfg = o.audio ? await pickAudioConfig() : null;
-      const gl = W.renderer.getContext(), maxPx = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, (gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096])[0]);
-      if (Math.max(R.w, R.h) > maxPx) throw new ExportError('gpu');
-      const ovOk = await overlaySupported();
-      await loadFonts([cut.hFont, cut.tFont]);
-      const fams = ['Exo:wght@400;500;600;700', 'Roboto+Mono:wght@400;500', ...new Set([FONTS[cut.hFont].g, FONTS[cut.tFont].g].filter(Boolean))];
-      const fontCss = ovOk ? await embedFonts(fams) : '';
-      const MM = await import('../lib/mp4-muxer.esm.js');
-      let target;
-      if (o.handle) { writable = await o.handle.createWritable(); target = new MM.FileSystemWritableFileStreamTarget(writable, { chunkSize: 16 * 1024 * 1024 }); }
-      else { sink = new BlobSink(); target = new MM.StreamTarget({ onData: (d, pos) => sink.write(d, pos), chunked: true, chunkSize: 16 * 1024 * 1024 }); }
-      const muxer = new MM.Muxer({ target, video: { codec: vcfg.mux, width: R.w, height: R.h, frameRate: fps }, audio: acfg ? { codec: acfg.mux, numberOfChannels: 2, sampleRate: 48000 } : undefined, fastStart: false, firstTimestampBehavior: 'offset' });
-      venc = new VideoEncoder({ output: (chunk, meta) => { try { muxer.addVideoChunk(chunk, meta); } catch (e) { fail = e; } }, error: (e) => { fail = e; } });
-      venc.configure(vcfg.config);
-
-      // sahne: yerleşim R.cw × R.ch CSS px (yatay 1920 × 1080, dikey 1080 × 1920), ekranda sığacak kadar küçültülmüş; çizim tam çıktı boyunda
-      if (H.cinema.on) H.cinema.stop();
-      const app = H.appEl, prevStyle = app.getAttribute('style');
-      const k = Math.min(innerWidth / R.cw, innerHeight / R.ch);
-      document.body.classList.add('exporting');
-      app.style.cssText = (prevStyle || '') + `;position:fixed;left:0;top:0;right:auto;bottom:auto;width:${R.cw}px;height:${R.ch}px;transform-origin:0 0;transform:translate(${Math.round((innerWidth - R.cw * k) / 2)}px,${Math.round((innerHeight - R.ch * k) / 2)}px) scale(${k});`;
-      W.cine.prOverride = pr;
-      restore = () => { if (prevStyle == null) app.removeAttribute('style'); else app.setAttribute('style', prevStyle); document.body.classList.remove('exporting'); W.cine.prOverride = 0; H.resize(); };
-      H.resize();
-
-      // saat: fizik elle, sayfa sanal
-      H.send({ cmd: 'clock', manual: true });
-      clock = new VirtualClock(window); clock.install();
-      const recorder = new AudioRecorder({ mood: cut.mood, sfx: cut.sfx });
-      const ok = await H.cinema.start({ cut, quality: R.level, export: { recorder } });
-      if (!ok) throw new ExportError('start');
-      H.resize();
-      if (W.renderer.domElement.width !== R.w || W.renderer.domElement.height !== R.h) throw new ExportError('size', `${W.renderer.domElement.width}×${W.renderer.domElement.height}`);
-
-      const comp = document.createElement('canvas'); comp.width = R.w; comp.height = R.h; const cx = comp.getContext('2d', { alpha: false });
-      overlay = ovOk ? new OverlayCapture(H.cinema.ui.root, R.w, R.h, fontCss, R.cw, R.ch) : null;
-      const dt = 1 / fps, maxFrames = Math.round((o.maxSec || 900) * fps);
-      let n = 0, kf = 0, capturing = false, tail = null;
-      const started = Date.now();
-      while (!this.cancelled) {
-        if (fail) throw fail;
-        if (!H.cinema.on) break;
-        const stepP = H.step(dt, ++n), to = realWait(120000).then(() => { throw new ExportError('worker'); });
-        await Promise.race([stepP, to]);
-        clock.advance(dt * 1000);                                                    // yönetmen (30 ms denetim), kart zamanlayıcıları, çizim döngüsü (sahne çizilir)
-        const st = H.cinema.state;
-        if (!capturing && (st === 'intro' || st === 'ascent' || st === 'run')) { capturing = true; recorder.t0 = clock.now; }      // soğuk girişten itibaren
-        if (!capturing) continue;
-        if (W.tilesBusy) { for (let i = 0; i < 60 && W.tilesBusy; i++) await realWait(100); W.render(); }   // Ay yüzeyi parçaları yüklenirken bekle (kare eksik çizilmesin)
-        cx.drawImage(W.renderer.domElement, 0, 0, R.w, R.h);                         // çizimden hemen sonra (aynı görevde): tampon geçerli
-        if (overlay) { overlay.sync(clock.now); const img = await overlay.image(); if (img) cx.drawImage(img, 0, 0, R.w, R.h); }
-        const vf = new VideoFrame(comp, { timestamp: Math.round(kf * 1e6 / fps), duration: Math.round(1e6 / fps) });
-        venc.encode(vf, { keyFrame: kf % (fps * 2) === 0 }); vf.close(); kf++;
-        while (venc.encodeQueueSize > 3 && !fail) await new Promise((r) => { venc.addEventListener('dequeue', r, { once: true }); RT.st(r, 2000); });
-        if (st === 'ended' && tail == null) tail = kf + Math.round(fps * 6);         // kararma ve son kart (cinema.js finish) görünsün
-        if ((tail != null && kf >= tail) || kf >= maxFrames) break;
-        if (kf % 3 === 0) {
-          const s = H.cinema.shot, el = (Date.now() - started) / 1000, est = H.cinema.estimate ? H.cinema.estimate(cut) : null;
-          prog({ phase: 'video', frames: kf, seconds: kf / fps, total: est, grp: s && s.grp, elapsed: el, rate: kf / Math.max(0.001, el) / fps, bytes: estimateBytes(kf / fps, vbps) });
-          await realWait(0);                                                          // arayüz (ilerleme, İptal) nefes alsın
-        }
+      await this.hazirla(J);
+      await this.sahneKur(J);
+      await this.kareler(J);
+      const audioFailed = await this.sesEkle(J);
+      return { ...(await this.kapat(J)), frames: J.kf, seconds: J.kf / J.fps, codec: J.vcfg.name + (J.acfg && !audioFailed ? ' + ' + J.acfg.name : ''), overlay: !!J.overlay, audioFailed };
+    } finally { await this.topla(J); this.ac = null; this.busy = false; }
+  }
+  denetle(J) { if (this.cancelled) throw new ExportError('cancel'); if (J.hata) throw J.hata; }
+  // kodlayıcı, yazı tipleri, dosya hedefi
+  async hazirla(J) {
+    const { o } = J, bitirse = async (p) => { const v = await p; this.denetle(J); return v; };
+    // o.size: [w, h] (yalnız deneme: küçük çıktı, 16:9)
+    const R = J.R = o.size ? { w: o.size[0], h: o.size[1], name: 'deneme', level: 'high', cw: CSS_W, ch: CSS_H } : RES[o.res] || RES[2160], fps = J.fps = o.fps || 30;
+    const cut = J.cut = normalize(R.ch > R.cw ? { ...normalize(o.cut), aspect: 'full' } : o.cut);          // dikeyde sinema bandı yok: kadrajın tamamı resim
+    const vbps = J.vbps = o.size ? 4e6 : videoBitrate(o.res, fps, o.quality);
+    J.prog({ phase: 'prepare' });
+    const vcfg = J.vcfg = await pickVideoConfig(R.w, R.h, fps, vbps); if (!vcfg) throw new ExportError('codec');
+    const acfg = J.acfg = o.audio ? await pickAudioConfig() : null;
+    if (Math.max(R.w, R.h) > this.maxPx()) throw new ExportError('gpu');
+    J.ovOk = await bitirse(overlaySupported());
+    await bitirse(loadFonts([cut.hFont, cut.tFont]));
+    const fams = ['Exo:wght@400;500;600;700', 'Roboto+Mono:wght@400;500', ...new Set([FONTS[cut.hFont].g, FONTS[cut.tFont].g].filter(Boolean))];
+    J.fontCss = J.ovOk ? await bitirse(embedFonts(fams, globalThis.fetch, { signal: this.ac.signal })) : '';
+    const MM = await bitirse(import('../lib/mp4-muxer.esm.js'));
+    if (o.handle) { J.writable = await o.handle.createWritable(); J.disk = new DiskSink(J.writable, (e) => { J.hata = J.hata || new ExportError('disk', String((e && e.message) || e)); }); }
+    else J.sink = new BlobSink();
+    const hedef = J.disk || J.sink, target = new MM.StreamTarget({ onData: (d, pos) => hedef.write(d, pos), chunked: true, chunkSize: 16 * 1024 * 1024 });
+    J.muxer = new MM.Muxer({ target, video: { codec: vcfg.mux, width: R.w, height: R.h, frameRate: fps }, audio: acfg ? { codec: acfg.mux, numberOfChannels: 2, sampleRate: 48000 } : undefined, fastStart: false, firstTimestampBehavior: 'offset' });
+    J.venc = new VideoEncoder({ output: (chunk, meta) => { try { J.muxer.addVideoChunk(chunk, meta); } catch (e) { J.hata = J.hata || e; } }, error: (e) => { J.hata = J.hata || e; } });
+    J.venc.configure(vcfg.config);
+    this.denetle(J);
+  }
+  // sahne: yerleşim R.cw × R.ch CSS px (yatay 1920 × 1080, dikey 1080 × 1920), ekranda sığacak kadar küçültülmüş; çizim tam çıktı boyunda. Fizik elle, sayfa sanal saatle
+  async sahneKur(J) {
+    const H = this.h, W = H.world, { R, cut } = J;
+    if (H.cinema.on) H.cinema.stop();
+    const app = H.appEl, prevStyle = app.getAttribute('style'), k = Math.min(innerWidth / R.cw, innerHeight / R.ch);
+    document.body.classList.add('exporting');
+    app.style.cssText = (prevStyle || '') + `;position:fixed;left:0;top:0;right:auto;bottom:auto;width:${R.cw}px;height:${R.ch}px;transform-origin:0 0;transform:translate(${Math.round((innerWidth - R.cw * k) / 2)}px,${Math.round((innerHeight - R.ch * k) / 2)}px) scale(${k});`;
+    W.cine.prOverride = R.w / R.cw;
+    J.restore = () => { if (prevStyle == null) app.removeAttribute('style'); else app.setAttribute('style', prevStyle); document.body.classList.remove('exporting'); W.cine.prOverride = 0; H.resize(); };
+    H.resize();
+    H.send({ cmd: 'clock', manual: true });
+    J.clock = new VirtualClock(window); J.clock.install();
+    J.recorder = new AudioRecorder({ mood: cut.mood, sfx: cut.sfx });
+    const ok = await H.cinema.start({ cut, quality: R.level, export: { recorder: J.recorder } });
+    this.denetle(J);
+    if (!ok) throw new ExportError('start');
+    H.resize();
+    if (W.renderer.domElement.width !== R.w || W.renderer.domElement.height !== R.h) throw new ExportError('size', `${W.renderer.domElement.width}×${W.renderer.domElement.height}`);
+    J.comp = document.createElement('canvas'); J.comp.width = R.w; J.comp.height = R.h; J.cx = J.comp.getContext('2d', { alpha: false });
+    J.overlay = J.ovOk ? new OverlayCapture(H.cinema.ui.root, R.w, R.h, J.fontCss, R.cw, R.ch) : null;
+  }
+  async kareler(J) {
+    const H = this.h, W = H.world, { R, fps, clock, recorder, overlay, cx, venc } = J, dt = 1 / fps, maxFrames = Math.round((J.o.maxSec || 900) * fps), started = Date.now();
+    let n = 0, capturing = false, tail = null; J.kf = 0;
+    for (;;) {
+      this.denetle(J);
+      if (!H.cinema.on) throw new ExportError('cancel');                           // fragman bitmeden durduruldu (doğal bitişte 'ended' durumunda açık kalır)
+      await this.adim(dt, ++n);
+      clock.advance(dt * 1000);                                                    // yönetmen (30 ms denetim), kart zamanlayıcıları, çizim döngüsü (sahne çizilir)
+      const st = H.cinema.state;
+      if (!capturing && (st === 'intro' || st === 'ascent' || st === 'run')) { capturing = true; recorder.t0 = clock.now; }      // soğuk girişten itibaren
+      if (!capturing) continue;
+      if (W.tilesBusy) { for (let i = 0; i < 60 && W.tilesBusy; i++) await realWait(100); W.render(); }   // Ay yüzeyi parçaları yüklenirken bekle (kare eksik çizilmesin)
+      cx.drawImage(W.renderer.domElement, 0, 0, R.w, R.h);                         // çizimden hemen sonra (aynı görevde): tampon geçerli
+      if (overlay) { overlay.sync(clock.now); const img = await overlay.image(); if (img) cx.drawImage(img, 0, 0, R.w, R.h); }
+      this.denetle(J);
+      const vf = new VideoFrame(J.comp, { timestamp: Math.round(J.kf * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      venc.encode(vf, { keyFrame: J.kf % (fps * 2) === 0 }); vf.close(); const kf = ++J.kf;
+      while (venc.encodeQueueSize > 3 && !J.hata && !this.cancelled) await new Promise((r) => { venc.addEventListener('dequeue', r, { once: true }); RT.st(r, 2000); });
+      while (J.disk && J.disk.bekleyen > DISK_BEKLE && !J.hata && !this.cancelled) await realWait(50);
+      if (st === 'ended' && tail == null) tail = kf + Math.round(fps * 6);         // kararma ve son kart (cinema.js finish) görünsün
+      if ((tail != null && kf >= tail) || kf >= maxFrames) break;
+      if (kf % 3 === 0) {
+        const s = H.cinema.shot, el = (Date.now() - started) / 1000, est = H.cinema.estimate ? H.cinema.estimate(J.cut) : null;
+        J.prog({ phase: 'video', frames: kf, seconds: kf / fps, total: est, grp: s && s.grp, elapsed: el, rate: kf / Math.max(0.001, el) / fps, bytes: estimateBytes(kf / fps, J.vbps) });
+        await realWait(0);                                                          // arayüz (ilerleme, İptal) nefes alsın
       }
-      if (this.cancelled) throw new ExportError('cancel');
-      await venc.flush(); venc.close(); venc = null;
-      if (fail) throw fail;
-      const seconds = kf / fps;
-      // ses: kayıttan çevrimdışı üretim, sonra kodlama
-      if (acfg && kf > 0) {
-        prog({ phase: 'audio', seconds });
-        const buf = await renderAudio(recorder, seconds);
-        if (buf) {
-          const aenc = new AudioEncoder({ output: (chunk, meta) => { try { muxer.addAudioChunk(chunk, meta); } catch (e) { fail = e; } }, error: (e) => { fail = e; } });
-          aenc.configure(acfg.config);
-          const L = buf.getChannelData(0), Rr = buf.getChannelData(1), STEP = 4800;
-          for (let i = 0; i < buf.length; i += STEP) {
-            const nfr = Math.min(STEP, buf.length - i), d = new Float32Array(nfr * 2); d.set(L.subarray(i, i + nfr), 0); d.set(Rr.subarray(i, i + nfr), nfr);
-            const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: nfr, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / 48000), data: d });
-            aenc.encode(ad); ad.close();
-          }
-          await aenc.flush(); aenc.close();
-        }
-      }
-      prog({ phase: 'finish' });
-      muxer.finalize();
-      let blob = null, bytes = 0;
-      if (writable) { await writable.close(); writable = null; const f = await o.handle.getFile(); bytes = f.size; }
-      else { blob = sink.build('video/mp4'); bytes = blob.size; }
-      return { blob, bytes, frames: kf, seconds, codec: vcfg.name + (acfg ? ' + ' + acfg.name : ''), overlay: !!overlay };
-    } finally {
-      try { if (venc && venc.state !== 'closed') venc.close(); } catch (e) { /* kapalı */ }
-      if (writable) { try { await writable.abort(); } catch (e) { /* yok */ } }
-      try { if (H.cinema.on) H.cinema.stop(); } catch (e) { console.error(e); }      // sanal saat kaldırılmadan: yönetmenin zamanlayıcısı sanal tabloda silinir
-      if (clock) clock.uninstall();
-      H.send({ cmd: 'clock', manual: false });
-      if (overlay && document.getAnimations) for (const a of document.getAnimations()) { try { if (a.playState === 'paused') a.play(); } catch (e) { /* yok */ } }
-      if (restore) restore();
-      this.busy = false;
     }
+    await venc.flush(); venc.close(); J.venc = null;
+    this.denetle(J);
+  }
+  // fizik işçisinin bir kare adımı; 2 dakika yanıt gelmezse hata
+  async adim(dt, n) {
+    let to; const sure = new Promise((_, ret) => { to = RT.st(() => ret(new ExportError('worker')), 120000); });
+    try { await Promise.race([this.h.step(dt, n), sure]); } finally { RT.ct(to); }
+  }
+  // ses: kayıttan çevrimdışı üretim, sonra kodlama → olmadı mı. Ses hatası bitmiş görüntüyü götürmez: video sessiz (ya da eldeki sesle) kapanır, panel söyler
+  async sesEkle(J) {
+    if (!J.acfg || !J.kf) return false;
+    const seconds = J.kf / J.fps; let aenc = null, hata = null;
+    J.prog({ phase: 'audio', seconds });
+    try {
+      const buf = await renderAudio(J.recorder, seconds); this.denetle(J);
+      if (!buf) return true;
+      aenc = new AudioEncoder({ output: (chunk, meta) => { try { J.muxer.addAudioChunk(chunk, meta); } catch (e) { hata = hata || e; } }, error: (e) => { hata = hata || e; } });
+      aenc.configure(J.acfg.config);
+      const L = buf.getChannelData(0), Rr = buf.getChannelData(1), STEP = 4800;
+      for (let i = 0; i < buf.length && !hata; i += STEP) {
+        const nfr = Math.min(STEP, buf.length - i), d = new Float32Array(nfr * 2); d.set(L.subarray(i, i + nfr), 0); d.set(Rr.subarray(i, i + nfr), nfr);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: nfr, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / 48000), data: d });
+        aenc.encode(ad); ad.close();
+      }
+      if (!hata) await aenc.flush();
+    } catch (e) { if (e instanceof ExportError) throw e; hata = hata || e; }
+    finally { try { if (aenc && aenc.state !== 'closed') aenc.close(); } catch (e) { /* kapalı */ } }
+    this.denetle(J);
+    if (hata) console.error('Ses eklenemedi', hata);
+    return !!hata;
+  }
+  async kapat(J) {
+    J.prog({ phase: 'finish' });
+    J.muxer.finalize();
+    if (!J.disk) { const blob = J.sink.build('video/mp4'); return { blob, bytes: blob.size }; }
+    await J.disk.bitti(); this.denetle(J);
+    try { await J.writable.close(); } catch (e) { throw new ExportError('disk', String((e && e.message) || e)); }
+    J.writable = null;
+    return { blob: null, bytes: (await J.o.handle.getFile()).size };
+  }
+  // başarılı ya da değil: sahne, saat ve dosya eski hâline
+  async topla(J) {
+    const H = this.h;
+    try { if (J.venc && J.venc.state !== 'closed') J.venc.close(); } catch (e) { /* kapalı */ }
+    if (J.writable) { try { await J.writable.abort(); } catch (e) { /* yok */ } }
+    try { if (J.clock && H.cinema.on) H.cinema.stop(); } catch (e) { console.error(e); }      // sanal saat kaldırılmadan: yönetmenin zamanlayıcısı sanal tabloda silinir
+    if (J.clock) { J.clock.uninstall(); H.send({ cmd: 'clock', manual: false }); }
+    if (J.overlay && document.getAnimations) for (const a of document.getAnimations()) { try { if (a.playState === 'paused') a.play(); } catch (e) { /* yok */ } }
+    if (J.restore) J.restore();
   }
 }
