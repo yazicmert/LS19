@@ -48,8 +48,10 @@ export class SatPane {
     const durum = () => { const on = cb.checked; pick.disabled = !on; drop.classList.toggle('kapali', !on); drop.title = on ? '' : translateText('Önce kullanım şartını onayla.'); };
     cb.onchange = durum; durum();
     const al = async (f) => {
-      if (!f) return; if (!cb.checked) { err.textContent = translateText(HATA.sart); err.hidden = false; return; }
-      err.hidden = true; busy.hidden = false; pick.disabled = true;
+      if (!f) return;
+      if (this.okunuyor) { err.textContent = translateText('Önceki dosya hâlâ okunuyor; bitince yenisini bırak.'); err.hidden = false; return; }          // geç biten ilk dosya sonrakinin üstüne yazmasın
+      if (!cb.checked) { err.textContent = translateText(HATA.sart); err.hidden = false; return; }
+      this.okunuyor = true; err.hidden = true; busy.hidden = false; pick.disabled = true;
       try {
         const eski = uydum();
         await uydumYukle(f, { onay: true, boy: eski ? eski.boy : 3, renk: eski ? eski.renk : RENKLER[0] });
@@ -60,7 +62,7 @@ export class SatPane {
         const k = e && HATA[e.message] ? e.message : null;
         err.textContent = translateText(k ? HATA[k] : 'Model okunamadı. Dosya bozuk ya da desteklenmeyen bir glTF uzantısı kullanıyor olabilir.'); err.hidden = false;
         if (!k) console.warn('uydum:', e);
-      } finally { busy.hidden = true; durum(); }
+      } finally { this.okunuyor = false; busy.hidden = true; durum(); }
     };
     pick.onclick = () => inp.click(); inp.onchange = () => { al(inp.files[0]); inp.value = ''; };
     drop.ondragover = (e) => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); drop.classList.add('ust'); };

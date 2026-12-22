@@ -699,16 +699,16 @@ const briefJob = new DesignJob(), briefPaths = new Map();
 async function briefDesign(sel, key, onProg, stop) {
   const ms = Date.parse(sel.date + 'T00:00:00Z'); if (!Number.isFinite(ms) || !S.K) return null;
   const p = launch.padFor(sel.rocket), site = p !== undefined ? p : ui.site;
-  const cfg = { ...PROFILES[key].cfg, rocket: sel.rocket, ...(sel.rocket === CUSTOM_ID ? { ozel: sel.ozel } : {}), lander: sel.lander || undefined, site: site || undefined, moonSite: sel.site }, ck = cacheKey(ms, cfg), tFrom = tOfUtcMs(ms), tStart = tFrom - 86400;
-  const win = missionEtWindow(tStart, cfg);
+  const cfg = { ...PROFILES[key].cfg, rocket: sel.rocket, ...(sel.rocket === CUSTOM_ID ? { ozel: sel.ozel } : {}), lander: sel.lander || undefined, site: site || undefined, moonSite: sel.site }, ck = cacheKey(ms, cfg), tFrom = tOfUtcMs(ms);
+  const is = (tStart, ek) => briefJob.run({ tFrom, tStart, cfg, win: missionEtWindow(tStart, cfg), ...ek }, onProg, stop);
   let hit = cachedDesign(ms, cfg);
   if (!hit) {
-    const D = await briefJob.run({ tFrom, tStart, cfg, win, path: true }, onProg, stop);
-    if (!D) return null;
+    const tStart = tFrom - 86400, D = await is(tStart, { path: true });
+    if (!D) return null;                                                      // iptal ya da iş parçacığı yok
     hit = { tStart, design: D, nominal: null }; designCache.set(ck, hit); briefPaths.set(ck, briefJob.lastPath);
   } else if (!briefPaths.has(ck) && !stop()) {
-    await briefJob.run({ tFrom, tStart: hit.tStart, cfg, win: missionEtWindow(hit.tStart, cfg), pathFor: hit.design }, () => {}, stop);
-    briefPaths.set(ck, briefJob.lastPath);
+    // hazır tasarımın yolu yalnız çizim içindir: hesaplanamazsa tasarım yine geçerli (şematik çizim kalır)
+    await is(hit.tStart, { pathFor: hit.design }).catch(() => null); if (briefJob.lastPath) briefPaths.set(ck, briefJob.lastPath);
   }
   return { D: hit.design, path: briefPaths.get(ck) || null };
 }

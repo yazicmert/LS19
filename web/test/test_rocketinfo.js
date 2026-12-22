@@ -41,6 +41,6 @@ console.log('arayüz');
 const html = read('index.html'), ui = read('js/ui.js'), app = read('js/app.js'), sheet = read('js/rocketsheet.js');
 check(/id="rocketSheet"[^>]*role="dialog"[^>]*aria-modal="true"/.test(html) && /class="rs-close"/.test(html) && /<canvas aria-label=/.test(html), 'bilgi kartı: erişilebilir iletişim kutusu (rol, modal, kapat düğmesi, tuval etiketi)');
 check(/dataset\.rocketInfo/.test(ui) && /onRocketInfo/.test(ui) && /rocketSheet\.open\(id\)/.test(app), 'her roket kartında ⓘ düğmesi bilgi kartını açar');
-check(/await import\('\.\/rocketviewer\.js'\)/.test(sheet) && !/rocketviewer/.test(html) && /viewer\.dispose\(\)/.test(sheet), '3B görüntüleyici tembel yüklenir (ön yükleme listesinde yok) ve kapanınca serbest bırakılır');
+check(/return import\('\.\/rocketviewer\.js'\)/.test(sheet) && !/rocketviewer/.test(html) && /viewer\.dispose\(\)/.test(sheet), '3B görüntüleyici tembel yüklenir (ön yükleme listesinde yok) ve kapanınca serbest bırakılır');
 check(/Escape/.test(sheet) && /this\.back\.focus\(\)/.test(sheet) && /Bu roketle uçur/.test(sheet), 'Esc ile kapanır, odak geri döner; "Bu roketle uçur" görevi o roketle kurar');
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

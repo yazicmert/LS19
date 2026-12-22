@@ -28,14 +28,14 @@ onmessage = (e) => {
       try {
         const sr = S.json2satrec(o);
         if (!sr || sr.error) continue;
-        recs.push(sr); groups.push(classify(o)); names.push(o.OBJECT_NAME); ids.push(o.NORAD_CAT_ID);
+        recs.push(sr); groups.push(classify(o)); names.push(o.OBJECT_NAME || 'NORAD ' + o.NORAD_CAT_ID); ids.push(o.NORAD_CAT_ID);
         // model ailesi ve gerçek 3B modeli burada (16 bin kayıtta telefonda ~100–130 ms ana iş parçacığı işiydi: satlayer.js 'loaded')
         fams.push(familyOf(o)); const m = modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME); mkeys.push(m ? m.key : null);
         epochs.push(Date.parse(o.EPOCH + 'Z'));
       } catch (err) { /* bozuk kayıt */ }
     }
     epochs.sort((a, b) => a - b);
-    postMessage({ type: 'loaded', n: recs.length, groups: Uint8Array.from(groups), names, ids, fams, mkeys, epochMs: epochs[Math.floor(epochs.length / 2)] || 0,
+    postMessage({ type: 'loaded', no: d.no, n: recs.length, groups: Uint8Array.from(groups), names, ids, fams, mkeys, epochMs: epochs[Math.floor(epochs.length / 2)] || 0,
       epochMin: epochs[0] || 0, epochMax: epochs[epochs.length - 1] || 0 });
     return;
   }

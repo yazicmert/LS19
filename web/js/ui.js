@@ -169,7 +169,9 @@ export class UI {
       const moon = dv ? Object.entries(dv).filter(([k]) => k !== 'TLI' && k !== 'RAISE').reduce((a, [, v]) => a + v, 0) : null;
       const tot = dv ? moon + dv.TLI + (dv.RAISE || 0) : null;
       const days = D ? (D.t_L - D.LAUNCH.t_launch) / 86400 : null;
-      tr.append(td([txt(r.name), txt(D ? `fırlatma ${utcShort(D.LAUNCH.t_launch).slice(0, 10)}, iniş aracı yakıtı ${fmt(D.STAGES[1].prop, 0)} kg` : (r.err || (r.busy ? 'hesaplanıyor…' : '—')), true)]),
+      // seçim düğmesi: satır fareyle de tıklanır (düğmenin tıklaması satıra çıkar)
+      const sec = document.createElement('button'); sec.type = 'button'; sec.className = 'cmp-sec'; sec.textContent = r.name; if (r.key === curKey) sec.setAttribute('aria-current', 'true');
+      tr.append(td([sec, txt(D ? `fırlatma ${utcShort(D.LAUNCH.t_launch).slice(0, 10)}, iniş aracı yakıtı ${fmt(D.STAGES[1].prop, 0)} kg` : (r.err || (r.busy ? 'hesaplanıyor…' : '—')), true)]),
         td([txt(moon != null ? fmt(moon, 0) : '')], 'num'), td([txt(tot != null ? fmt(tot, 0) : '')], 'num'), td([txt(days != null ? fmt(days, 1) + ' g' : '')], 'num'));
       tr.addEventListener('click', () => this.onProfile && this.onProfile(r.key));
       tb.appendChild(tr);
@@ -347,7 +349,7 @@ export class UI {
       const c = (txt, cls) => { const td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; return td; };
       if (nom != null) sumNom += nom;
       const d = v != null && nom != null ? v - nom : null;
-      const dTxt = d == null ? '' : Math.abs(d) < 0.05 ? '0,0' : (d > 0 ? '+' : '−') + fmt(Math.abs(d), 1);
+      const dTxt = d == null ? '' : Math.abs(d) < 0.05 ? fmt(0, 1) : (d > 0 ? '+' : '−') + fmt(Math.abs(d), 1);
       tr.append(c(DV_NAMES[k] || k), c(nom != null ? fmt(nom, 1) : N ? '—' : '…', 'num'), c(v != null ? fmt(v, 1) : '—', 'num'), c(dTxt, 'num ' + (d != null && Math.abs(d) > 1 ? 'dev' : '')));
       tb.appendChild(tr);
     }

@@ -1,9 +1,9 @@
 // Canlı Gökyüzü çalışma alanının arayüzü: gerçek saat, üst bilgi kartı, zaman denetimleri, Takip sekmesi (izleme listesi,
 // gözlemci, yaklaşan geçişler, gökyüzü çizimi, bildirimler). Ay görevinin fizik motorundan tamamen bağımsızdır.
 import * as P from './passes.js';
-import { CITIES } from './tracker.js';
+import { CITIES, gozlemciOku } from './tracker.js';
 import { fmt } from './format.js';
-import { $, mk } from './uiutil.js';
+import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 import { applyIcons, icon } from './icons.js';
 import { ns, ew, compass16, LOC, t, UNIT } from './i18n.js';
 
@@ -28,6 +28,10 @@ export class SkyClock {
   isLive() { return !this.paused && this.rate === 1 && Math.abs(this.nowMs() - Date.now()) < 3000; }
 }
 
+const KONUM = ['#obsLat', '#obsLon', '#obsH'];
+// görünür geçiş yokken üst karttaki metin (Tracker.passState)
+const UST_DURUM = { bos: 'takip listesi boş', veri: 'uydu verisi bekleniyor…', hesap: 'hesaplanıyor…', yok: '3 gün içinde geçiş yok', gorunmez: '3 gün içinde çıplak gözle görünen geçiş yok', var: '3 gün içinde çıplak gözle görünen geçiş yok' };
+
 export class SkyUI {
   constructor({ clock, tracker, sats, asts, setSkyCam, lookAt, follow }) {
     Object.assign(this, { clock, tracker, sats, asts, setSkyCam, lookAt, follow });
@@ -44,8 +48,8 @@ export class SkyUI {
       const c = CITIES.find((x) => x.name === sel.value);
       if (c) { this.customOpen = false; tracker.setObserver(c); }
     });
-    for (const id of ['#obsLat', '#obsLon', '#obsH']) {
-      $(id).addEventListener('change', () => tracker.setObserver({ name: 'Özel konum', lat: +$('#obsLat').value, lon: +$('#obsLon').value, h: (+$('#obsH').value || 0) / 1000 }));
+    for (const id of KONUM) {
+      $(id).addEventListener('change', () => this.konumOku());
       $(id).addEventListener('keydown', (e) => e.stopPropagation());
     }
     $('#obsGeo').addEventListener('click', () => {
@@ -56,15 +60,8 @@ export class SkyUI {
         tracker.setObserver({ name: 'Konumum', lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4), h: Math.max(0, (p.coords.altitude || 0) / 1000) });
       }, (e) => { $('#obsGeo').disabled = false; this.toast('Konum alınamadı: ' + e.message); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
     });
-    // izleme listesine ekle: yazdıkça öneriler; Enter ilk öneriyi ekler, Esc temizler
-    let tmr = null;
-    const add = $('#watchAdd');
-    add.addEventListener('input', (e) => { clearTimeout(tmr); tmr = setTimeout(() => this.searchAdd(e.target.value), 150); });
-    add.addEventListener('keydown', (e) => {
-      e.stopPropagation();
-      if (e.key === 'Enter') { const first = $('#watchResults li:not(.dim)'); if (first) first.click(); }
-      else if (e.key === 'Escape') { add.value = ''; $('#watchResults').replaceChildren(); }
-    });
+    // izleme listesine ekle: yazdıkça öneriler; Enter yazılanın ilk önerisini ekler, Esc temizler
+    this.kutu = aramaKutusu($('#watchAdd'), $('#watchResults'), (q) => this.searchAdd(q));
     // geçiş süzgeci (Görünür | Tümü) ve bildirim
     this.visOnly = true;
     document.querySelectorAll('#passFilter [data-vis]').forEach((b) => b.addEventListener('click', () => { this.visOnly = b.dataset.vis === '1'; this.syncPassControls(); this.renderPasses(); }));
@@ -78,7 +75,7 @@ export class SkyUI {
       tracker.setNotify(on); this.syncPassControls();
     });
     this.syncPassControls();
-    tracker.onChange = () => this.render();
+    tracker.onChange = (ne) => this.render(ne);
     tracker.onToast = (m) => this.toast(m);
     this.render();
   }
@@ -87,16 +84,20 @@ export class SkyUI {
     setTimeout(() => d.classList.add('out'), 7000); setTimeout(() => d.remove(), 7600);
   }
   searchAdd(q) {
-    const L = this.sats, ul = $('#watchResults'); ul.replaceChildren();
-    if (!q || !L.search) return;
-    for (const i of L.search(q)) {
-      const id = +L.ids[i], have = this.tracker.has(id), li = mk('li');
-      const nm = mk('span', 'tk-rname', L.names[i]); nm.setAttribute('translate', 'no');
+    const L = this.sats, T = this.tracker, ul = $('#watchResults');
+    listeKur(ul, (q && L.search ? L.search(q) : []).map((i) => {
+      const id = +L.ids[i], have = T.has(id), li = mk('li', have ? 'dim' : ''), nm = mk('span', 'tk-rname', L.names[i]); nm.setAttribute('translate', 'no');
       li.append(nm, mk('span', 'k', have ? 'listede' : `#${id}`));
-      if (have) li.classList.add('dim');
-      else li.addEventListener('click', () => { this.tracker.add(id); ul.replaceChildren(); $('#watchAdd').value = ''; this.tracker.computePasses(true); });
-      ul.appendChild(li);
-    }
+      return { li, sec: have ? null : () => { if (T.add(id)) { this.kutu.bitti(); T.computePasses(true); } } };
+    }));
+  }
+  // özel konum formu tek yerde okunur ve doğrulanır; geçersizken eski konum geçerli kalır, neden yazılır
+  konumOku() {
+    const v = KONUM.map((id) => $(id).value.trim()), h = v[2] === '' ? 0 : +v[2] / 1000, o = { name: 'Özel konum', lat: v[0], lon: v[1], h };
+    const bozuk = [!gozlemciOku({ ...o, lon: 0, h: 0 }), !gozlemciOku({ ...o, lat: 0, h: 0 }), !gozlemciOku({ lat: 0, lon: 0, h })];
+    KONUM.forEach((id, k) => { if (bozuk[k]) $(id).setAttribute('aria-invalid', 'true'); else $(id).removeAttribute('aria-invalid'); });
+    if (bozuk.some(Boolean)) { $('#obsInfo').textContent = t(['Enlem −90 ile 90 arasında olmalı.', 'Boylam −180 ile 180 arasında olmalı.', 'Yükseklik −500 ile 9000 m arasında olmalı.'][bozuk.indexOf(true)]); return; }
+    this.tracker.setObserver(o);
   }
   syncPassControls() {
     document.querySelectorAll('#passFilter [data-vis]').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.vis === '1') === this.visOnly ? 'true' : 'false'));
@@ -130,7 +131,7 @@ export class SkyUI {
       const tl = np.visFrom || np.rise.ms, dt = tl - Date.now();
       el.replaceChildren(mk('div', 'k', 'Sonraki görünür geçiş'), mk('b', null, np.name),
         mk('div', null, dt > 0 ? `${day(tl)} ${hm(tl)} · ${fmtDelta(dt)} sonra · en yüksek ${fmt(np.max.el, 0)}° ${P.compass(np.max.az)}` : `ŞİMDİ gökte · en yüksek ${fmt(np.max.el, 0)}° ${P.compass(np.max.az)}`));
-    } else el.replaceChildren(mk('div', 'k', 'Sonraki görünür geçiş'), mk('div', null, this.tracker.passes.length ? '3 gün içinde çıplak gözle görünen geçiş yok' : 'hesaplanıyor…'));
+    } else el.replaceChildren(mk('div', 'k', 'Sonraki görünür geçiş'), mk('div', null, UST_DURUM[this.tracker.passState()]));
     $('#skyCounts').textContent = `${fmt(this.sats.n || 0, 0)} uydu · ${fmt(this.asts.n || 0, 0)} asteroit`;
     if (performance.now() - this.lastList > 1000) { this.lastList = performance.now(); this.renderWatchValues(ms); }
   }
@@ -139,16 +140,24 @@ export class SkyUI {
   // Sade düzen: konum kartı · takip listesi (boşken tek dokunuşla öneriler) · geçiş kartları (seçilen geçişin ayrıntısı ve gökyüzü
   // çizimi yalnız o kartın altında açılır). Hareket: basınca hafif küçülme (CSS), ayrıntı 200 ms ease-out ile açılır; azaltılmış
   // hareket tercihinde yalnız saydamlık.
-  render() {
-    const T = this.tracker, o = T.observer;
-    // konum
-    const sel = $('#obsCity'), isCity = CITIES.some((c) => c.name === o.name);
+  // ne: değişen bölüm (Tracker.changed); boşsa hepsi. Konum formu yalnız konum değişince yazılır: kullanıcı yazarken biten geçiş hesabı alanları ezmez
+  render(ne = '') {
+    if (!ne || ne === 'konum') this.renderObserver();
+    if (ne !== 'gecis' && ne !== 'konum') this.renderWatch();
+    if (ne === 'konum') this.renderWatchValues(this.clock.nowMs());
+    if (ne !== 'iz') this.renderPasses();
+  }
+  renderObserver() {
+    const o = this.tracker.observer, sel = $('#obsCity'), isCity = CITIES.some((c) => c.name === o.name);
     let cur = sel.querySelector('option[value="__cur"]');
     if (isCity) { if (cur) cur.remove(); sel.value = o.name; }
     else { if (!cur) { cur = mk('option'); cur.value = '__cur'; sel.prepend(cur); } cur.textContent = o.name; sel.value = '__cur'; }
     $('#obsCustom').hidden = !(this.customOpen || o.name === 'Özel konum');
-    $('#obsLat').value = o.lat; $('#obsLon').value = o.lon; $('#obsH').value = Math.round((o.h || 0) * 1000);
+    [o.lat, o.lon, Math.round((o.h || 0) * 1000)].forEach((v, k) => { const e = $(KONUM[k]); e.value = v; e.removeAttribute('aria-invalid'); });
     $('#obsInfo').textContent = `${fmt(Math.abs(o.lat), 3)}° ${ns(o.lat)} · ${fmt(Math.abs(o.lon), 3)}° ${ew(o.lon)} · ${fmt((o.h || 0) * 1000, 0)} m`;
+  }
+  renderWatch() {
+    const T = this.tracker;
     // takip listesi
     const ul = $('#watchList'); ul.replaceChildren();
     $('#watchCount').textContent = T.watch.length ? String(T.watch.length) : '';
@@ -159,7 +168,7 @@ export class SkyUI {
       for (const [id, nm] of SUGGEST) {
         const b = mk('button', 'tk-chip'); b.type = 'button'; b.title = `${nm} (#${id}) takip listesine ekle`;
         b.innerHTML = '<i data-icon="plus"></i>'; const sp = mk('span', null, nm); sp.setAttribute('translate', 'no'); b.appendChild(sp);
-        b.addEventListener('click', () => { T.add(id); T.computePasses(true); });
+        b.addEventListener('click', () => { if (T.add(id)) T.computePasses(true); });
         chips.appendChild(b);
       }
       li.appendChild(chips); applyIcons(li); ul.appendChild(li);
@@ -180,12 +189,12 @@ export class SkyUI {
       li.append(top, vals, acts); applyIcons(li); ul.appendChild(li);
     }
     this.renderWatchValues(this.clock.nowMs());
-    this.renderPasses();
   }
   renderWatchValues(ms) {
     const T = this.tracker;
     document.querySelectorAll('#watchList .witem').forEach((li) => {
       const id = +li.dataset.id, s = T.state(id, ms), v = li.querySelector('.wvals'); if (!v) return;
+      li.querySelector('.wname').textContent = T.name(id);                // liste veriden önce kurulmuş olabilir: ad katalog gelince yerleşir
       v.classList.toggle('msg', !s);                                      // açıklama metni sayı yazı tipiyle değil
       if (!s) { v.textContent = this.sats.byId ? 'Yörünge verisi yok (liste güncel değil ya da uydu artık aktif değil)' : 'veri bekleniyor…'; return; }
       const up = s.el > 0;
@@ -202,9 +211,10 @@ export class SkyUI {
     const list = all.filter((p) => p.kind === 'sabit' || !this.visOnly || p.visible).slice(0, 40);
     if (!list.length) {
       const li = mk('li', 'tk-empty');
-      if (!T.watch.length) li.appendChild(mk('p', null, 'Geçişleri görmek için takip listesine uydu ekle.'));
-      else if (!this.sats.byId) li.appendChild(mk('p', null, 'Uydu verisi bekleniyor…'));
-      else if (T.passBusy && !all.length) li.appendChild(mk('p', null, 'Geçişler hesaplanıyor…'));
+      const st = T.passState();
+      if (st === 'bos') li.appendChild(mk('p', null, 'Geçişleri görmek için takip listesine uydu ekle.'));
+      else if (st === 'veri') li.appendChild(mk('p', null, 'Uydu verisi bekleniyor…'));
+      else if (st === 'hesap') li.appendChild(mk('p', null, 'Geçişler hesaplanıyor…'));
       else if (this.visOnly && all.length) {
         li.appendChild(mk('p', null, '3 gün içinde çıplak gözle görünen geçiş yok.'));
         const b = mk('button', 'xs', 'Tüm geçişleri göster'); b.type = 'button';

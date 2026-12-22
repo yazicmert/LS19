@@ -14,12 +14,12 @@ export function attachCanvasInput(canvas, ctx) {
   canvas.addEventListener('pointerdown', (e) => {
     $('#hoverTip').hidden = true; canvas.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { pinchD = spread(); drag = null; press = null; return; }       // ikinci parmak: döndürme ve seçim biter, yakınlaştırma başlar
-    if (pts.size > 2) return;
+    if (pts.size > 1) { pinchD = spread(); drag = null; press = null; return; }         // ikinci parmak: döndürme ve seçim biter, yakınlaştırma başlar
     drag = { x: e.clientX, y: e.clientY }; press = { x: e.clientX, y: e.clientY, t: performance.now() };
   });
   const lift = (e, tap) => {
     const had = pts.size; pts.delete(e.pointerId);
+    if (pts.size > 1) { pinchD = spread(); return; }                                   // üç parmaktan biri kalktı: ölçü yeni çifte göre baştan (yakınlık sıçramaz)
     if (had === 2 && pts.size === 1) { const [q] = pts.values(); drag = { x: q.x, y: q.y }; press = null; pinchD = 0; return; }   // kalan parmak döndürmeye sıçramadan devam eder
     if (pts.size) return;
     drag = null;
@@ -61,15 +61,16 @@ export function attachCanvasInput(canvas, ctx) {
       ctx.ui.showPick({ kind: 'planet', refresh: (tt) => ctx.world.planetInfo(c.i, tt),
         actions: [{ label: 'Yakınlaş', fn: () => ctx.focusOn({ kind: 'planet', i: c.i }, 6 * R) }] }, mx, my, t);
     } else if (c.kind === 'sat') {
-      const id = +S.sats.ids[c.i];
-      const watchAct = () => (S.tracker.has(id) ? { label: 'Takipten çıkar', fn: () => { S.tracker.remove(id); ctx.ui.hidePick(); } } : { label: 'Takibe al', fn: () => { S.tracker.add(id); S.tracker.computePasses(true); ctx.ui.hidePick(); S.skyui.toast(S.VIEW === 'lab' ? `${S.sats.names[c.i]} takip listesine eklendi (Canlı Gökyüzü › Takip).` : `${S.sats.names[c.i]} takip listesine eklendi (Takip sekmesi).`); } });
+      // kart sıraya değil NORAD numarasına bağlanır: katalog yenilenince sıralar kayar; uydu listeden çıkarsa kart kapanır (refresh null)
+      const id = +S.sats.ids[c.i], ad = S.sats.names[c.i];
+      const watchAct = () => (S.tracker.has(id) ? { label: 'Takipten çıkar', fn: () => { S.tracker.remove(id); ctx.ui.hidePick(); } } : { label: 'Takibe al', fn: () => { ctx.ui.hidePick(); if (!S.tracker.add(id)) return; S.tracker.computePasses(true); S.skyui.toast(S.VIEW === 'lab' ? `${ad} takip listesine eklendi (Canlı Gökyüzü › Takip).` : `${ad} takip listesine eklendi (Takip sekmesi).`); } });
       const mdl = S.sats.modelOf(id);
       ctx.ui.showPick({ kind: 'sat', refresh: (tt) => {
-        const d = S.sats.satDetails(c.i, tt); if (!d) return d;
+        const i = S.sats.indexOf(id), d = i >= 0 ? S.sats.satDetails(i, tt) : null; if (!d) return null;
         const s = S.tracker.state(id, E.utcMsFromT(tt)); if (s) { d.obsName = S.tracker.observer.name; d.obsEl = s.el; d.obsAz = s.az; d.obsRange = s.range; }
         const np = S.tracker.passes.find((p) => p.id === id && p.rise && p.set.ms > Date.now()); if (np) d.nextPass = np;
         return d; },
-      actions: [watchAct(), { label: 'Yörüngesini göster', fn: () => S.sats.select(c.i) }, { label: 'Kamerayla izle', fn: () => ctx.followSat(id) },
+      actions: [watchAct(), { label: 'Yörüngesini göster', fn: () => { const i = S.sats.indexOf(id); if (i >= 0) S.sats.select(i); } }, { label: 'Kamerayla izle', fn: () => ctx.followSat(id) },
         { label: '3B modeli yakından gör', fn: () => ctx.followSat(id, (mdl ? mdl.size : S.sats.familySizeM(id) || 10) * 2.4 / 1000) },
         { label: 'Gökte izle', fn: () => ctx.lookAtSat(id) }] }, mx, my, t);
     } else if (c.kind === 'ast') {

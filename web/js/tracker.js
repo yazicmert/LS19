@@ -5,7 +5,7 @@ import * as E from './engine.js';
 import * as P from './passes.js';
 import * as EO from './earth.js';
 import { placeScreenLabel } from './screenlabel.js';
-import { LOC } from './i18n.js';
+import { LOC, t as tr } from './i18n.js';
 
 const LS_WATCH = 'ls19.watch.v1', LS_OBS = 'ls19.observer.v1', LS_NOTIFY = 'ls19.notify.v1';
 export const CITIES = [
@@ -17,16 +17,28 @@ export const CITIES = [
 const DEFAULT_WATCH = [25544, 48274, 20580];                 // ISS, Tiangong (Tianhe), Hubble
 const WATCH_COLORS = [0x5ee7ff, 0xff8fd8, 0xb6ff7a, 0xffc15e, 0xa99bff, 0xff7a7a, 0x7affc7, 0xfff17a];
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
+export const TAKIP_MAX = 40;                                 // her uydu kare başına bir SGP4 ve geçiş taramasında ~90 ms: sınır eklerken söylenir, okurken kesilmez
+// saklanan ya da girilen değerler: bozuksa null (çağıran varsayılana düşer ya da kullanıcıya söyler)
+export const takipOku = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((x) => Number.isInteger(x) && x > 0))] : null);
+// { name, lat (°), lon (°), h (km) }; boylam 0–360 da verilebilir, −180…180'e çevrilir. Boş alan 0 sayılmaz
+export function gozlemciOku(o) {
+  const say = (x) => (x === '' || x == null || typeof x === 'boolean' ? NaN : +x);
+  if (!o || typeof o !== 'object') return null;
+  const lat = say(o.lat), lon = say(o.lon), h = o.h == null || o.h === '' ? 0 : +o.h;
+  if (!(Math.abs(lat) <= 90) || !(lon >= -180 && lon <= 360) || !(h >= -0.5 && h <= 9)) return null;
+  return { name: String(o.name || 'Özel konum').slice(0, 60), lat, lon: lon > 180 ? lon - 360 : lon, h };
+}
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* özel pencere */ } };
 
 export class Tracker {
   constructor(scene, labelsEl, sats) {
     this.scene = scene; this.labelsEl = labelsEl; this.sats = sats;
-    this.watch = load(LS_WATCH, DEFAULT_WATCH).map(Number).filter(Boolean).slice(0, 12);
+    this.watch = takipOku(load(LS_WATCH, null)) || [...DEFAULT_WATCH];
+    this.renk = new Map(); for (const id of this.watch) this.renkVer(id);   // renk uyduyla kalır: listeden biri çıkınca ötekilerin rengi değişmez
     this.trackOn = new Set(this.watch.slice(0, 1));             // yer izi açık olanlar (varsayılan: ilk uydu)
-    this.observer = load(LS_OBS, CITIES[0]);
+    this.observer = gozlemciOku(load(LS_OBS, null)) || CITIES[0];
     this.notify = !!load(LS_NOTIFY, false);
-    this.passes = []; this.passT = 0; this.timers = []; this.onChange = null; this.visOnly = true;
+    this.passes = []; this.passT = 0; this.timers = []; this.onChange = null; this.onToast = null;
     this.items = new Map();                                    // id -> { sprite, label, track, trackPast, foot, color }
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(32, 32, 20, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 6, 0, 7); g.fill();
@@ -37,20 +49,40 @@ export class Tracker {
     this.obsLabel = this.mkLabel('lbl lbl-obs');
   }
   mkLabel(cls) { const d = document.createElement('div'); d.className = cls; d.style.display = 'none'; this.labelsEl.appendChild(d); return d; }
-  changed() { if (this.onChange) this.onChange(); }
-  colorOf(id) { const k = this.watch.indexOf(+id); return WATCH_COLORS[(k < 0 ? 0 : k) % WATCH_COLORS.length]; }
+  // ne: 'liste' | 'konum' | 'gecis' | 'iz' — arayüz yalnız ilgili bölümü yeniler (geçiş hesabı bitince konum formu yeniden yazılmaz)
+  changed(ne) { if (this.onChange) this.onChange(ne); }
+  // en az kullanılan ilk renk
+  renkVer(id) {
+    const say = WATCH_COLORS.map((c) => [...this.renk.values()].filter((x) => x === c).length), c = WATCH_COLORS[say.indexOf(Math.min(...say))];
+    this.renk.set(id, c); return c;
+  }
+  colorOf(id) { return this.renk.get(+id) ?? WATCH_COLORS[0]; }
 
   // ---------------------------------------------------------------- liste ve gözlemci
   has(id) { return this.watch.includes(+id); }
-  add(id) { id = +id; if (!id || this.has(id)) return; this.watch.push(id); save(LS_WATCH, this.watch); this.passT = 0; this.changed(); }
-  remove(id) {
-    id = +id; this.watch = this.watch.filter((x) => x !== id); this.trackOn.delete(id); save(LS_WATCH, this.watch);
-    const it = this.items.get(id); if (it) { for (const o of [it.sprite, it.track, it.trackPast, it.foot]) this.scene.remove(o); it.label.remove(); this.items.delete(id); }
-    this.passT = 0; this.changed();
+  // eklenemezse (sınır dolu, geçersiz numara) false; nedeni kullanıcıya söylenir
+  add(id) {
+    id = +id; if (!Number.isInteger(id) || id <= 0) return false;
+    if (this.has(id)) return true;
+    if (this.watch.length >= TAKIP_MAX) { if (this.onToast) this.onToast(tr('Takip listesi dolu ({0} uydu): eklemek için önce birini çıkar.', TAKIP_MAX)); return false; }
+    this.watch.push(id); this.renkVer(id); this.listeDegisti(); return true;
   }
-  toggleTrack(id) { id = +id; if (this.trackOn.has(id)) this.trackOn.delete(id); else this.trackOn.add(id); const it = this.items.get(id); if (it) it.trackT = null; this.changed(); }
+  remove(id) {
+    id = +id; if (!this.has(id)) return;
+    this.watch = this.watch.filter((x) => x !== id); this.trackOn.delete(id); this.renk.delete(id); this.sil3b(id);
+    this.passes = this.passes.filter((p) => p.id !== id); this.listeDegisti();
+  }
+  listeDegisti() { save(LS_WATCH, this.watch); this.passT = 0; this.changed('liste'); }
+  sil3b(id) {
+    const it = this.items.get(id); if (!it) return;
+    for (const o of [it.sprite, it.track, it.trackPast, it.foot]) { this.scene.remove(o); o.material.dispose(); if (o !== it.sprite) o.geometry.dispose(); }      // işaret geometrisi ve dokusu ortaktır
+    it.label.remove(); this.items.delete(id);
+  }
+  toggleTrack(id) { id = +id; if (this.trackOn.has(id)) this.trackOn.delete(id); else this.trackOn.add(id); const it = this.items.get(id); if (it) it.trackT = null; this.changed('iz'); }
+  // geçersiz konumda false (konum değişmez). Eski konumun geçişleri yeni konum için gösterilmez
   setObserver(o) {
-    this.observer = { name: o.name || 'Özel konum', lat: +o.lat, lon: +o.lon, h: +(o.h || 0) }; save(LS_OBS, this.observer); this.passT = 0; this.changed();
+    const g = gozlemciOku(o); if (!g) return false;
+    this.observer = g; save(LS_OBS, g); this.passes = []; this.passT = 0; this.passBusy = false; this.passTok = (this.passTok || 0) + 1; this.changed('konum'); return true;
   }
   setNotify(on) { this.notify = on; save(LS_NOTIFY, on); this.schedule(); }
   // ICRF (motor çerçevesi) <- ECF (GMST'li PEF): önce ECF -> TEME, sonra TEME -> ICRF (ekinoks denklemi + presesyon-nütasyon; uydu worker'ıyla aynı)
@@ -84,7 +116,7 @@ export class Tracker {
     const tok = this.passTok = (this.passTok || 0) + 1, ids = [...this.watch], all = []; let cur = null;
     const finish = () => {
       this.passes = all.filter((p) => p.kind === 'sabit' || p.set.ms > now).sort((a, b) => (a.rise ? a.rise.ms : 0) - (b.rise ? b.rise.ms : 0));
-      this.passBusy = false; this.schedule(); this.changed();
+      this.passBusy = false; this.schedule(); this.changed('gecis');
     };
     const slice = () => {
       if (tok !== this.passTok) return;                                  // daha yeni bir hesap başladı
@@ -100,6 +132,14 @@ export class Tracker {
       setTimeout(slice, 0);
     };
     slice();
+  }
+  // üst kart ve geçiş listesi aynı durumu söyler: 'bos' liste boş | 'veri' uydu verisi bekleniyor | 'hesap' hesaplanıyor | 'yok' | 'gorunmez' (yalnız görünmeyen geçiş var) | 'var'
+  passState() {
+    if (!this.watch.length) return 'bos';
+    const now = Date.now(), L = this.passes.filter((p) => p.kind === 'sabit' || p.set.ms > now);
+    if (L.some((p) => p.visible)) return 'var';
+    if (L.length) return 'gorunmez';
+    return !this.sats.byId ? 'veri' : this.passBusy || !this.passT ? 'hesap' : 'yok';
   }
   nextPass(visibleOnly = true) { const now = Date.now(); return this.passes.find((p) => p.rise && p.set.ms > now && (!visibleOnly || p.visible)) || null; }
   // bildirim: görünür geçişten 5 dk önce (sayfa açıkken)
@@ -145,7 +185,7 @@ export class Tracker {
     // ECF (yaklaşık) -> ICRF: ITRF'ye çok yakın; çizimde Dünya'yla birlikte döner
     const toIcrf = (q) => E.mtv(Mi, q);
     const keep = new Set(this.watch);
-    for (const id of this.items.keys()) if (!keep.has(id)) this.remove(id);
+    for (const id of this.items.keys()) if (!keep.has(id)) this.sil3b(id);
     for (const id of this.watch) {
       const it = this.item(id), rec = this.sats.satrec(id);
       const pv = rec ? P.propagate(rec, ms) : null;

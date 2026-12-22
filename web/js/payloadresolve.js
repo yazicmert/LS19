@@ -8,6 +8,7 @@
 // Görevlerin kendi sitelerinden doğrudan metin çekilmez (her site farklı, tarayıcı izin vermez); bağlantıları gösterilir.
 // Saf yardımcılar Node'da sınanır (test/test_payloadresolve.js); ağ işlevleri fetchFn alır.
 import { nameStem } from './payloads.js';
+import { fold as katla } from './arama.js';
 
 // LL2 görev türü -> amaç grubu
 export const LL2_TYPE = {
@@ -17,7 +18,7 @@ export const LL2_TYPE = {
 };
 export const ll2Group = (type) => LL2_TYPE[type] || '';
 
-const fold = (s) => String(s || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const fold = (s) => katla(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // görev adından aranacak adlar: ayraç dışı ad, ayraç içindekiler, tam ad ("Martian Moons eXploration (MMX)" -> "Martian Moons eXploration", "MMX")
 export function nameCandidates(s, max = 3) {
   const t = String(s || '').replace(/\?/g, '').replace(/\s+/g, ' ').trim();

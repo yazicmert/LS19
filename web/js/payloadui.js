@@ -87,10 +87,10 @@ export class PayloadView {
     b.title = t('{0}: kamerayı uyduya kilitle', p.ad);
     b.addEventListener('click', async () => {
       if (!this.sats) return;
-      this.err.delete(p.n);
+      this.err.delete(p.n); this.sonIzle = p.n;                                    // son istenen yük: geç gelen önceki kayıt kamerayı almasın
       if (this.sats.byId && this.sats.byId.has(p.n)) { this.follow(p.n); return; }
       this.busy.add(p.n); redo();
-      try { await this.sats.addByNorad(p.n); this.busy.delete(p.n); this.refresh(); this.follow(p.n); }
+      try { await this.sats.addByNorad(p.n); this.busy.delete(p.n); this.refresh(); if (this.sonIzle === p.n) this.follow(p.n); }
       catch (e) { this.busy.delete(p.n); this.err.set(p.n, t('3B gösterilemedi: {0}', t(e.message))); this.refresh(); }
     });
     return b;

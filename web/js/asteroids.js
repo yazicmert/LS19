@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as E from './engine.js';
 import { keplerHelio, AU, helioElements } from './deflect.js';
 import { placeScreenLabel } from './screenlabel.js';
+import { fold } from './arama.js';
 import { workerOpts } from './i18n.js';
 
 export const AST_GROUPS = [
@@ -147,12 +148,21 @@ export class AsteroidLayer {
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.cols) throw new Error(d.hata || ('HTTP ' + r.status));
       this.sets[set] = d; this.src[set] = { kaynak: d.kaynak || 'JPL SBDB', t: d.t };
-      if (set === 'neo' && !this.epokP) this.epokP = fetch('data/neo_epok.json').then((x) => (x.ok ? x.json() : null)).catch(() => null)
-        .then((j) => { if (j && j.o) { this.epok = j; if (this.C || this.combineT) this.combineSoon(); } });
+      if (set === 'neo') this.epokAl();
       this.combineSoon(); return true;
     } catch (err) {
       this.info = { status: 'Asteroit verisi alınamadı: ' + err.message }; this.changed(); return false;             // updater.js sonraki denetimde yeniden dener
     }
+  }
+  // güncel döneme taşınmış NEO öğeleri: inmezse artan aralıkla (1, 2, 4… en çok 30 dk) yeniden istenir; bir kez inince bir daha istenmez
+  epokAl() {
+    if (this.epok || this.epokP) return;
+    this.epokP = fetch('data/neo_epok.json').then((x) => (x.ok ? x.json() : null)).catch(() => null).then((j) => {
+      this.epokP = null;
+      if (j && j.o) { this.epok = j; if (this.C || this.combineT) this.combineSoon(); return; }
+      this.epokAra = Math.min(30 * 60e3, this.epokAra ? 2 * this.epokAra : RETRY_MS);
+      clearTimeout(this.epokT); this.epokT = setTimeout(() => this.epokAl(), this.epokAra);
+    });
   }
   async loadSentry(v) {
     try {
@@ -237,16 +247,17 @@ export class AsteroidLayer {
   selPos(t) { return this.sel >= 0 ? this.geoPos(this.sel, t) : null; }
 
   // ---------------------------------------------------------------- arama, seçim
+  // en çok 12 dizin: önce tam tanımlayıcı ("433"), sonra adı ya da numarası öyle başlayanlar, sonra içinde geçenler
   search(q) {
-    if (!this.C || !q) return [];
-    const s = q.trim().toLocaleLowerCase('tr-TR'), out = [];
-    const exact = this.index.get(q.trim()); if (exact != null) out.push(exact);
-    for (let i = 0; i < this.n && out.length < 12; i++) {
-      if (i === exact) continue;
-      const nm = (this.C.name[i] || '').toLocaleLowerCase('tr-TR'), ds = String(this.C.des[i]).toLowerCase();
-      if (nm.startsWith(s) || ds === s || ds.startsWith(s + ' ') || (s.length > 2 && (nm.includes(s) || ds.includes(s)))) out.push(i);
+    const s = fold(q).trim(); if (!this.C || !s) return [];
+    if (!this.katli || this.katli.C !== this.C) this.katli = { C: this.C, ad: this.C.name.map(fold), no: this.C.des.map(fold) };          // 55.000 ad katalog başına bir kez katlanır
+    const { ad, no } = this.katli, tam = [], bas = [], ic = [];
+    for (let i = 0; i < this.n; i++) {
+      if (no[i] === s || ad[i] === s) tam.push(i);
+      else if (bas.length < 12 && (ad[i].startsWith(s) || no[i].startsWith(s + ' '))) bas.push(i);
+      else if (s.length > 2 && ic.length < 12 && (ad[i].includes(s) || no[i].includes(s))) ic.push(i);
     }
-    return out;
+    return [...tam, ...bas, ...ic].slice(0, 12);
   }
   select(i) {
     this.sel = i; this.selOrbit = null;

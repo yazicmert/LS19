@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { SAT_GROUPS } from './satlayer.js';
 import { fmt } from './format.js';
-import { $ } from './uiutil.js';
+import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 
 export class SatPanel {
   // ------------------------------------------------------------------ uydular
@@ -10,9 +10,7 @@ export class SatPanel {
     this.sats = L;
     $('#chkSats').addEventListener('change', (e) => { L.enabled = e.target.checked; });
     $('#chkMoonSats').addEventListener('change', (e) => { L.moonEnabled = e.target.checked; });
-    let tmr = null;
-    $('#satSearch').addEventListener('input', (e) => { clearTimeout(tmr); tmr = setTimeout(() => this.satSearch(e.target.value), 150); });
-    $('#satSearch').addEventListener('keydown', (e) => e.stopPropagation());
+    this.satKutu = aramaKutusu($('#satSearch'), $('#satResults'), (q) => this.satSearch(q));
     L.onChange = () => this.renderSats();
     this.renderSats();
   }
@@ -38,12 +36,11 @@ export class SatPanel {
     this.renderMoonSats();
   }
   satSearch(q) {
-    const L = this.sats, ul = $('#satResults'); ul.replaceChildren();
-    for (const i of L.search(q)) {
-      const li = document.createElement('li'); li.textContent = `${L.names[i]} (${L.ids[i]})`;
-      li.addEventListener('click', () => { L.select(i); ul.replaceChildren(); $('#satSearch').value = L.names[i]; });
-      ul.appendChild(li);
-    }
+    const L = this.sats;
+    listeKur($('#satResults'), (q ? L.search(q) : []).map((i) => {
+      const id = +L.ids[i], ad = L.names[i];                                 // sıra numarası değil: liste açıkken katalog yenilenebilir
+      return { li: mk('li', null, `${ad} (${id})`), sec: () => { const k = L.indexOf(id); if (k >= 0) L.select(k); this.satKutu.bitti(ad); } };
+    }));
     if (!q) L.select(-1);
   }
   renderMoonSats(t = null) {

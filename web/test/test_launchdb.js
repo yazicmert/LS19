@@ -43,5 +43,10 @@ const codes = new Set(Array.from({ length: n }, (_, i) => countryOf(db, i)));
 ok([...codes].filter((c) => c && !COUNTRY[c]).length === 0, 'her ülke kodunun adı var');
 ok(countryName('CN') === 'Çin' && countryName('XX') === 'XX', 'ülke adları');
 
+{
+  const check = (m, c) => ok(c, m), { canliUyar } = await import('../js/launchdb.js'), l = { roket: 'Falcon 9', gorev: 'ISS CRS-40', yer: 'Cape Canaveral', saglayici: 'SpaceX', durum: 'basarisiz', net: Date.parse('2026-12-20T00:00:00Z') };
+  check('canlı kayıt sonuç süzgeci: başarısız fırlatma yalnız "Başarısız"da', !canliUyar(l, { sonuc: 'S' }) && canliUyar(l, { sonuc: 'F' }) && canliUyar({ ...l, durum: 'kismi' }, { sonuc: 'F' }) && canliUyar({ ...l, durum: 'basarili' }, { sonuc: 'S' }) && !canliUyar({ ...l, durum: 'ucusta' }, { sonuc: 'S' }));
+  check('canlı kayıtta küçük harfli arama ve yıl/ülke', canliUyar(l, { q: 'iss falcon' }) && !canliUyar(l, { q: 'soyuz' }) && canliUyar(l, { yil: 2026 }) && !canliUyar(l, { yil: 2025 }) && !canliUyar(l, { ulke: 'US' }));
+}
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

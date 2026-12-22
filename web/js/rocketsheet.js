@@ -10,12 +10,17 @@ const dateTr = (iso) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ''); r
 
 export class RocketSheet {
   constructor(root, { onFly } = {}) {
-    this.root = root; this.onFly = onFly; this.viewer = null; this.id = null; this.back = null;
+    this.root = root; this.onFly = onFly; this.viewer = null; this.id = null; this.back = null; this.no = 0; this.arka = [];     // no: açılış sırası (geç gelen modül eski açılışa aitse atılır); arka: kart açıkken inert yapılan öğeler
     this.box = root.querySelector('.rs-box'); this.title = root.querySelector('#rsTitle'); this.status = root.querySelector('.rs-status');
     this.canvas = root.querySelector('.rs-view canvas'); this.cap = root.querySelector('.rs-cap'); this.state = root.querySelector('.rs-state'); this.info = root.querySelector('.rs-info');
     root.querySelector('.rs-close').addEventListener('click', () => this.close());
     root.addEventListener('click', (e) => { if (e.target === root) this.close(); });
-    root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.close(); } else e.stopPropagation(); });
+    // klavye: kart açıkken Esc her yerden kapatır; sayfanın kısayolları (Boşluk…) çalışmaz
+    window.addEventListener('keydown', (e) => {
+      if (!this.isOpen) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(); } else if (!root.contains(e.target)) e.stopPropagation();
+    }, true);
+    root.addEventListener('keydown', (e) => e.stopPropagation());
   }
   get isOpen() { return !this.root.hidden; }
   // kaynak numaraları: [1, 3] → ¹ ³ bağlantıları (kartın altındaki listeye)
@@ -24,23 +29,29 @@ export class RocketSheet {
     for (const n of nums || []) { const a = el('a', null, `[${n}]`); a.href = `#rs-src-${n}`; a.addEventListener('click', (e) => { e.preventDefault(); const t = this.root.querySelector(`#rs-src-${n}`); if (t) { t.scrollIntoView({ block: 'nearest' }); t.classList.add('hl'); setTimeout(() => t.classList.remove('hl'), 1200); } }); s.append(a); }
     return s;
   }
+  // odak karttan çıkamasın: kart açıkken sayfanın geri kalanı inert
+  arkaKapat(on) {
+    if (on) { this.arka = [...this.root.parentElement.children].filter((x) => x !== this.root && !x.inert); for (const x of this.arka) x.inert = true; } else { for (const x of this.arka) x.inert = false; this.arka = []; }
+  }
   async open(id) {
     const r = ROCKETS[id], I = ROCKET_INFO[id]; if (!r || !I) return;
-    this.id = id; this.back = document.activeElement;
-    this.title.textContent = r.name; this.status.textContent = `${I.country} · ${I.status}`;
-    this.render(id, r, I);
-    this.root.hidden = false; document.body.classList.add('rs-open');
-    this.root.querySelector('.rs-close').focus();
+    const no = ++this.no, gecerli = () => no === this.no;
+    if (!this.isOpen) { this.back = document.activeElement; this.root.hidden = false; document.body.classList.add('rs-open'); this.arkaKapat(true); }
+    this.id = id; this.title.textContent = r.name; this.status.textContent = `${I.country} · ${I.status}`;
+    this.render(id, r, I); this.root.querySelector('.rs-close').focus();
     // 3B
+    const durum = (t) => { if (!gecerli()) return; this.state.textContent = t; this.state.hidden = !t; };
     this.cap.replaceChildren(document.createTextNode(I.model.credit + ' '), this.cite(I.model.src), document.createTextNode(' · sürükle: döndür, tekerlek: yakınlaş · turuncu: 1,8 m insan'));
     try {
-      if (!this.viewer) { const { RocketViewer } = await import('./rocketviewer.js'); if (this.id !== id || !this.isOpen) return; this.viewer = new RocketViewer(this.canvas); }
-      await this.viewer.show(I.model, (t) => { this.state.textContent = t; this.state.hidden = !t; });
-    } catch (e) { this.state.textContent = '3B görünüm açılamadı'; this.state.hidden = false; }
+      const { RocketViewer } = await this.modul(); if (!gecerli()) return;
+      this.viewer = this.viewer || new RocketViewer(this.canvas);
+      await this.viewer.show(I.model, durum);
+    } catch (e) { durum('3B görünüm açılamadı'); }
   }
+  modul() { return import('./rocketviewer.js'); }
   close() {
-    if (this.root.hidden) return;
-    this.root.hidden = true; document.body.classList.remove('rs-open');
+    if (!this.isOpen) return;
+    this.no++; this.arkaKapat(false); this.root.hidden = true; document.body.classList.remove('rs-open');
     if (this.viewer) { this.viewer.dispose(); this.viewer = null; }
     const c = this.canvas.cloneNode(false); this.canvas.replaceWith(c); this.canvas = c;          // kaybedilen WebGL bağlamı yerine taze tuval
     if (this.back && this.back.focus) this.back.focus();

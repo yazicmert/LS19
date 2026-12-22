@@ -6,6 +6,7 @@
 // Yalnız Fırlatmalar sekmesinin Geçmiş ya da İstatistik görünümü açılınca indirilir (~190 KB sıkıştırılmış).
 
 import { groupOf } from './payloads.js';
+import { fold, hepsiVar } from './arama.js';
 
 // GCAT ülke kodu -> ad (arayüz çevirir)
 export const COUNTRY = {
@@ -40,7 +41,13 @@ export function row(db, i) {
 export const success = (db, i) => db.c.r[i] === 'S' && (db.c.fr[i] === null || db.c.fr[i] >= 75);
 export const partial = (db, i) => db.c.fr[i] !== null && db.c.fr[i] < 100;
 
-const fold = (s) => String(s || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
+// veritabanından yeni canlı kayıt (LL2) aynı süzgeçten geçer mi. Ülke ve amaç canlı kayıtta yoktur: seçiliyse gösterilmez; sonucu belli olmayan yalnız süzgeçsiz
+const SONUC = { basarili: 'S', basarisiz: 'F', kismi: 'F' };
+export function canliUyar(l, { q = '', yil = null, ulke = null, sonuc = null, amac = null } = {}) {
+  if (ulke || amac || (sonuc && SONUC[l.durum] !== sonuc) || (yil !== null && new Date(l.net).getUTCFullYear() !== yil)) return false;
+  return hepsiVar([l.roket, l.gorev, l.yer, l.saglayici, l.cospar].filter(Boolean).join(' '), q);
+}
+
 // arama ve süzme: q (roket, görev, COSPAR, yer, kuruluş, yük adı ve programı; boşlukla ayrılan her sözcük geçmeli), yil, ulke, sonuc ('S'|'F'),
 // amac (payloads.js GROUPS: ins, gez, bil, yer, com, nav, ask, tek) -> dizinler (yeniden eskiye)
 export function filterIdx(db, { q = '', yil = null, ulke = null, sonuc = null, amac = null } = {}) {

@@ -8,7 +8,7 @@ import * as E from './engine.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
 import { VEH_STEPS, VEH_SITES, DEFAULT_LANDER, vehicleFacts, rankSites, siteScore, siteErr, marginsDiffer, BRIEF_STEPS, SITE_NOTES, PROFILE_NOTES, PROFILE_ORDER, datePresets, profileStats, rocketFit, designEta, recommend, briefSummary, profilePath, profileSvg, reasons, statsOf, livePath, briefTimeline, tPlus, DEFAULT_BRIEF_DATE } from './brifingtext.js';
 import { LUNAR_SITES, siteOf } from './moonsite.js';
-import { ROCKETS, ROCKET_IDS, tliCapacity, rocketOf, CUSTOM_ID, CUSTOM_LIMITS, validCustom, setCustomRocket } from './rockets.js';
+import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, tliCapacity, rocketOf, CUSTOM_ID, CUSTOM_LIMITS, validCustom, setCustomRocket } from './rockets.js';
 import { validLander, LANDER_LIMITS } from './design.js';
 import { DV_NAMES } from './dvbudget.js';
 import { fmt } from './format.js';
@@ -16,6 +16,10 @@ import { ns, ew, t as tr, UNIT } from './i18n.js';
 
 const SEEN = 'ls19.brifing';
 const utc = (t) => E.utcString(t).slice(0, 16).replace('T', ' ') + ' UTC';
+// Tasarımı belirleyen seçimler (app.js briefDesign ve design'ın yapılandırmaya yazdıkları): yer, tarih, roket (kendi roketinde sayıları), iniş aracı.
+// ek: yalnız kurulan görevi etkileyenler (profil, araç, güdüm)
+const secimAnahtari = (s, ...ek) => JSON.stringify([s.site, s.date, s.rocket, s.rocket === CUSTOM_ID ? s.ozel : null, s.lander || null, ...ek]);
+const DATE_LIMITS = ['1850-01-01', '2149-12-01'];                                             // DE440 kapsamı
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
 // sahne: adım → kamera (kip, uzaklık, yükseklik açısı, dönme hızı rad/s)
@@ -47,12 +51,15 @@ export class Briefing extends BriefShell {
   static seen() { try { return localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
 
   // ---------------------------------------------------------------- açılış ve kapanış
+  // İki akışın seçimleri ayrıdır: this.tasarim (adım adım: listedeki roketler, LS19'un iniş aracı) ve "Kendi aracımla" (startVehicle). this.sel açık akışınki
   onOpen() {
-    this.result = null;
-    this.sel = { ...this.h.current() };
-    if (!PROFILE_ORDER.includes(this.sel.profile)) this.sel.profile = 'APOLLO';
+    const cur = this.h.current(), ozel = cur.rocket === CUSTOM_ID || !!cur.lander;
+    this.result = null; this.veh = null; this.kurulu = cur.ozel || null;                                        // kurulu: süren görevin kendi roketi (form onu değiştirirse kapanışta geri gelir)
+    this.tasarim = { ...cur, ozel: null, lander: null, ...(cur.rocket === CUSTOM_ID ? { rocket: DEFAULT_ROCKET } : {}), ...(ozel ? { vehicle: 'two' } : {}) };
+    if (!PROFILE_ORDER.includes(this.tasarim.profile)) this.tasarim.profile = 'APOLLO';
+    this.sel = this.tasarim;
   }
-  onClosing() { this.stopLive(); this.stopSearch(); this.waitLive = false; }
+  onClosing() { this.stopLive(); this.stopSearch(); this.waitLive = false; setCustomRocket(this.kurulu); }
 
   // ---------------------------------------------------------------- giriş kartı
   introCard(kind) {
@@ -70,7 +77,7 @@ export class Briefing extends BriefShell {
     if (act === 'vehicle') { this.startVehicle(); return; }
     const w = act === 'watch'; this.close(w ? 'cine' : null); if (w) this.h.launch('cine');
   }
-  intro(kind) { this.steps = BRIEF_STEPS; this.flow = 'design'; this.stopSearch(); super.intro(kind); }       // giriş: adım adım tasarım yolu (varsayılan)
+  intro(kind) { this.steps = BRIEF_STEPS; this.flow = 'design'; this.stopSearch(); this.sel = this.tasarim; super.intro(kind); }       // giriş: adım adım tasarım yolu (varsayılan)
 
   // ---------------------------------------------------------------- adımlar
   nextLabel(k) { return k === 'roket' || k === 'ara' ? 'Görevi tasarla' : k === 'arac' ? 'Yolu ve yeri hesapla' : 'Devam'; }
@@ -79,7 +86,7 @@ export class Briefing extends BriefShell {
     if (k === 'ara') { this.stepSearch(body, next); return; }
     if (k === 'profil' || k === 'roket') this.ensureLive();
     if (k === 'yer') this.stepSite(body);
-    else if (k === 'tarih') this.stepDate(body);
+    else if (k === 'tarih') this.stepDate(body, next);
     else if (k === 'profil') this.stepProfile(body);
     else if (k === 'roket') this.stepRocket(body, next);
     else this.stepBrief(body);
@@ -106,14 +113,23 @@ export class Briefing extends BriefShell {
     }), this.sel.site, pick);
     body.appendChild(el('p', 'brief-note', 'Ay burada her yer görünsün diye tam aydınlatılmış gösterilir. Ay\'daki işarete dokunarak da seçebilirsin. Görev gününde iniş yerinde Güneş alçakta olur.'));
   }
-  stepDate(body) {
-    const today = todayStr(), pick = (v) => { this.sel.date = v; this.go(this.step); };
-    this.rec(body, 'tarih', this.sel.date, pick);
-    const pre = datePresets(today);
-    this.options(body, 'Fırlatma tarihi', pre.map((p) => ({ v: p.d, t: p.t, meta: p.d, s: p.s })), this.sel.date, pick);
-    const row = el('label', 'brief-date', `<span>Başka bir gün</span><input type="date" min="1850-01-01" max="2149-12-01" value="${esc(this.sel.date || today)}">`);
-    row.querySelector('input').onchange = (e) => { if (e.target.value) pick(e.target.value); };
-    body.appendChild(row);
+  // Tarih alanı kendi bölümünde durur: yazarken alan yeniden kurulmaz, yalnız öneri ve seçenekler yenilenir
+  stepDate(body, next) {
+    const today = todayStr(), ust = el('div'), row = el('label', 'brief-date', `<span>Başka bir gün</span><input type="date" min="${DATE_LIMITS[0]}" max="${DATE_LIMITS[1]}" value="${esc(this.sel.date || today)}" aria-describedby="briefDateErr">`);
+    const inp = row.querySelector('input'), uyari = el('p', 'brief-err'); uyari.id = 'briefDateErr'; uyari.setAttribute('role', 'alert');
+    const ciz = () => this.odakla(ust, () => {
+      ust.replaceChildren(); this.rec(ust, 'tarih', this.sel.date, pick);
+      this.options(ust, 'Fırlatma tarihi', datePresets(today).map((p) => ({ v: p.d, t: p.t, meta: p.d, s: p.s })), this.sel.date, pick);
+    });
+    const gecerli = (ok) => { next.disabled = !ok; inp.setAttribute('aria-invalid', String(!ok)); uyari.hidden = ok; uyari.textContent = ok ? '' : tr('Tarih {0} ile {1} arasında olmalı.', ...DATE_LIMITS); };
+    const pick = (v) => { this.sel.date = v; inp.value = v; gecerli(true); ciz(); };
+    inp.onchange = () => {                                                                    // yazarken her geçerli ara değerde gelir (yılın ilk rakamı: 0002)
+      const v = inp.value, ok = /^\d{4}-\d\d-\d\d$/.test(v) && v >= DATE_LIMITS[0] && v <= DATE_LIMITS[1];
+      if (ok && v !== this.sel.date) { this.sel.date = v; ciz(); }
+      gecerli(ok);
+    };
+    ciz(); gecerli(true);
+    body.append(ust, row, uyari);
     body.appendChild(el('p', 'brief-note', 'LS19 seçtiğin günden sonraki ilk uygun pencereyi bulur: iniş yerinde Güneş alçakta (5°–20°) olmalı, uzun gölgeler araziyi gösterir. Pencere sonraki aya kayarsa brifingde gerçek tarih yazar.'));
   }
   stepProfile(body) {
@@ -132,7 +148,7 @@ export class Briefing extends BriefShell {
     body.appendChild(el('p', 'brief-note', 'LS19 her profili seçtiğin yer, tarih ve roketle gerçekten tasarlar (fırlatma penceresi, Ay\'a aktarma, iniş; roketin yakıtıyla): süre, Δv ve yakıt hesap bitince gelir, çizim gerçek yola döner. Halo profilleri 1–2 dakika sürer. Çizimler üstten, Ay\'la dönen çerçevede.'));
   }
   // ---------------------------------------------------------------- canlı tasarım (host.live → app.js briefDesign: önbellek ya da iş parçacığı)
-  liveKey() { const s = this.sel; return [s.site, s.date, s.rocket].join('|'); }
+  liveKey() { return secimAnahtari(this.sel); }
   // profilin özeti: canlı tasarım; yoksa hazır tasarım (yalnız aynı yer, tarih ve genel kademe için geçerli)
   stats(k) {
     const row = this.liveState && this.liveState.rows[k];
@@ -199,9 +215,11 @@ export class Briefing extends BriefShell {
   // 5: tasarım (host.design) ve özet
   stepBrief(body) {
     if (this.result && this.result.key === this.key()) { this.renderSummary(body); return; }
+    const suruyor = this.waiting;                                                              // tasarım sürerken yenileme ikinci bir tasarım başlatmaz
     this.waiting = true; this.result = null;
     this.waitBox(body, 'LS19 görevini hesaplıyor: fırlatma penceresi, park yörüngesi, Ay\'a aktarma, Ay yörüngesi ve iniş.', tr('Tasarım süresi: {0}.', tr(designEta(this.sel).t)));
     this.card.querySelector('.brief-nav').hidden = true;
+    if (suruyor) return;
     const row = this.liveState && this.liveState.key === this.liveKey() && this.liveState.rows[this.sel.profile];
     if (row && row.st === 'busy') { this.waitLive = true; return; }                // seçili profil zaten hesaplanıyor: onu bekle (iki kez hesaplanmasın)
     this.startDesign();
@@ -209,9 +227,10 @@ export class Briefing extends BriefShell {
   startDesign() {
     const row = this.liveState && this.liveState.rows[this.sel.profile];
     if (!(row && row.st === 'ok')) this.stopLive();                               // hazır değilse arka plan hesabı durur (işlemci tasarıma kalsın)
+    if (this.sel.rocket === CUSTOM_ID) this.kurulu = this.sel.ozel;                              // kurulan görev bu roketle: kapanışta da kurulu kalır
     this.h.design({ ...this.sel }).catch((e) => this.onFail(String((e && e.message) || e)));
   }
-  key() { const s = this.sel; return [s.site, s.date, s.profile, s.rocket, s.vehicle, s.landing].join('|'); }
+  key() { const s = this.sel; return secimAnahtari(s, s.profile, s.vehicle, s.landing); }
   // app.js: görev hazır (tasarım worker'a kuruldu)
   onReady(D) {
     if (!this.active || !this.waiting) return;
@@ -222,16 +241,16 @@ export class Briefing extends BriefShell {
     if (!this.active || !this.waiting) return;
     this.waiting = false;
     const body = this.card.querySelector('.brief-body'); if (!body) return;
-    this.failBox(body, tr('Bu seçimlerle görev tasarlanamadı: {0}', msg), 'Başka bir tarih, profil ya da daha güçlü bir roket dene.');
+    this.failBox(body, tr('Bu seçimlerle görev tasarlanamadı: {0}', msg), 'Başka bir tarih, profil ya da daha güçlü bir roket dene.', () => this.go(this.step));
   }
   renderSummary(body) {
-    const D = this.result.D, sm = briefSummary(D, utc), s = siteOf(this.sel.site), R = rocketOf(this.sel.rocket);
-    const rows = [['İniş yeri', `Apollo ${this.sel.site.slice(1)} · ${SITE_NOTES[this.sel.site].t}`], ['Fırlatma', sm.launch], ['İniş', sm.landing || '—'],
+    const D = this.result.D, sm = briefSummary(D, utc), yer = `Apollo ${this.sel.site.slice(1)} · ${tr(SITE_NOTES[this.sel.site].t)}`, R = rocketOf(this.sel.rocket);
+    const rows = [['İniş yeri', yer], ['Fırlatma anı', sm.launch], ['İniş', sm.landing || '—'],
       ['Süre', sm.days != null ? tr('{0} gün', fmt(sm.days, 1)) : '—'], ['Profil', PROFILE_NOTES[this.sel.profile].t], ['Roket', R ? R.name : '—'],
       ['İnişte Güneş', sm.sunEl != null ? `${fmt(sm.sunEl, 1)}°` : '—']];
     if (this.flow === 'vehicle' && D.LANDER_NEED != null && D.STAGES[1]) rows.push(['İniş yakıtı', tr('{0} / {1} kg (gereken / tank)', fmt(D.LANDER_NEED, 0), fmt(D.STAGES[1].prop, 0))], ['TLI yakıtı', tr('{0} / {1} kg', fmt(D.TLI_NEED, 0), fmt(D.STAGES[0].prop, 0))]);
     const dv = sm.dv.map(([k, v]) => `<tr><td>${esc(tr(DV_NAMES[k] || k))}</td><td>${fmt(v, 0)} m/s</td></tr>`).join('');
-    body.innerHTML = `<p class="brief-lead">${esc(tr('Görev hazır. {0} yerine iniş, {1} gün sürecek.', s.name, fmt(sm.days, 1)))}</p>
+    body.innerHTML = `<p class="brief-lead">${esc(tr('Görev hazır. {0} yerine iniş, {1} gün sürecek.', yer, fmt(sm.days, 1)))}</p>
       <dl class="brief-sum">${rows.map(([k, v]) => `<div><dt>${esc(tr(k))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       <ol class="brief-tl" aria-label="${esc(tr('Görev çizelgesi'))}">${briefTimeline(D).map((r) => { const p = tPlus(r.dt); return `<li><span>T+${p.d}${UNIT.d} ${String(p.h).padStart(2, '0')}${UNIT.h} ${String(p.m).padStart(2, '0')}${UNIT.min}</span><b>${esc(tr(r.k))}</b><em>${esc(utc(r.t))}</em></li>`; }).join('')}</ol>
       <details class="brief-adv"><summary>${esc(tr('Δv bütçesi: toplam {0} m/s', fmt(sm.total, 0)))}</summary><table class="brief-dv">${dv}</table></details>`;
@@ -242,37 +261,41 @@ export class Briefing extends BriefShell {
 
   // ---------------------------------------------------------------- "Kendi aracımla": roket ve iniş aracı sayılarla, LS19 yolu ve yeri hesaplar
   startVehicle() {
-    this.flow = 'vehicle'; this.steps = VEH_STEPS;
+    this.stopLive(); this.flow = 'vehicle'; this.steps = VEH_STEPS;                            // adım adım akışın arka plan hesabı durur: iş parçacığı bu akışındır
     const cur = this.h.current();
-    this.veh = { ozel: validCustom(cur.ozel) || { ...ROCKET_STARTS.find((r) => r.id === 'SLS1').spec }, lander: validLander(cur.lander) || { ...DEFAULT_LANDER }, start: 'SLS1' };
-    Object.assign(this.sel, { profile: 'APOLLO', vehicle: 'one', date: todayStr(), rocket: CUSTOM_ID });
-    setCustomRocket(this.veh.ozel);                                                            // rampa işareti ve kalkış ön yüklemesi kendi roketinle          // tek kademe: girilen itki ve Isp inişte de geçerli (iki kademe modunda iniş kademesi sabit)
+    this.veh = this.veh || { ozel: validCustom(cur.ozel) || { ...ROCKET_STARTS.find((r) => r.id === 'SLS1').spec }, lander: validLander(cur.lander) || { ...DEFAULT_LANDER }, start: 'SLS1' };
+    // tek kademe: girilen itki ve Isp inişte de geçerli (iki kademe modunda iniş kademesi sabit)
+    this.sel = { ...this.tasarim, profile: 'APOLLO', vehicle: 'one', date: todayStr(), rocket: CUSTOM_ID, ozel: { ...this.veh.ozel }, lander: { ...this.veh.lander } };
+    setCustomRocket(this.veh.ozel);                                                            // rampa işareti ve kalkış ön yüklemesi kendi roketinle
     this.search = null; this.go(0);
   }
   vehOk() { return !!(validCustom(this.veh.ozel) && validLander(this.veh.lander)); }
+  // Form bir kez kurulur; sayı değişince yalnız denetim kutusu, alanın uyarısı ve ilerleme düğmesi yenilenir (odak ve basılan düğme yerinde kalır).
+  // Sınır dışı alan varken ilerlenmez: hesap yalnız ekranda yazan sayılarla yapılır
   stepVehicleSpec(body, next) {
-    const V = this.veh, f = this.vehOk() ? vehicleFacts(V.ozel, V.lander, this.h.defs()) : null;
-    body.appendChild(el('p', 'brief-lead', esc(tr('Roketinin Ay\'a giden üst kademesini ve iniş aracını sayılarla ver. LS19 altı iniş yeri için yolu bu araçla gerçekten hesaplar; yakıt payına ve inişteki ışığa göre en uygun yeri önerir.'))));
-    this.why(body, 'arac');                                                                // LS19'un anında denetimi formun üstünde (sayılar değişince yenilenir)
+    const V = this.veh, denetim = el('div'), alanlar = [];
+    const yenile = () => {
+      const f = this.vehOk() && alanlar.every((a) => a.ok) ? vehicleFacts(V.ozel, V.lander, this.h.defs()) : null;
+      denetim.replaceChildren(); if (f) this.why(denetim, 'arac');                             // LS19'un anında denetimi formun üstünde
+      next.disabled = !f; next.textContent = tr(f && (!f.fits || !f.dvOk) ? 'Yine de hesapla' : this.nextLabel('arac'));
+    };
+    const degisti = () => { this.stopSearch(); setCustomRocket(V.ozel); yenile(); };
+    const alan = (obj, [k, lab, unit], [a, b]) => {
+      const id = `bf-${obj === V.ozel ? 'r' : 'l'}-${k}`, row = el('div', 'brief-field', `<label for="${id}">${esc(tr(lab))}</label><input id="${id}" type="number" inputmode="decimal" min="${a}" max="${b}" step="any" aria-describedby="${id}-u"><em>${unit}</em><small id="${id}-u" hidden></small>`);
+      const inp = row.querySelector('input'), uyari = row.querySelector('small'), kayit = { ok: true };
+      const goster = () => { inp.classList.toggle('bad', !kayit.ok); inp.setAttribute('aria-invalid', String(!kayit.ok)); uyari.hidden = kayit.ok; uyari.textContent = kayit.ok ? '' : tr('İzinli aralık: {0} – {1} {2}', fmt(a, a % 1 ? 1 : 0), fmt(b, 0), unit); };
+      kayit.yaz = (v) => { obj[k] = v; inp.value = v; kayit.ok = true; goster(); };
+      inp.oninput = () => { const v = inp.value.trim() === '' ? NaN : +inp.value; kayit.ok = v >= a && v <= b; if (kayit.ok) obj[k] = v; goster(); degisti(); };
+      kayit.yaz(obj[k]); kayit.obj = obj; kayit.k = k; alanlar.push(kayit); return row;
+    };
+    const form = (title, obj, fields, lim) => { const box = el('fieldset', 'brief-form'); box.append(el('legend', null, esc(tr(title))), ...fields.map((f) => alan(obj, f, lim[f[0]]))); return box; };
     // başlangıç değerleri: gerçek bir roketten (alanlar onunla dolar, sonra değiştirilebilir)
     const pre = el('label', 'brief-date', `<span>${esc(tr('Başlangıç değerleri'))}</span><select>${ROCKET_STARTS.map((r) => `<option value="${r.id}"${r.id === V.start ? ' selected' : ''}>${esc(r.t)}</option>`).join('')}</select>`);
-    pre.querySelector('select').onchange = (e) => { const r = ROCKET_STARTS.find((q) => q.id === e.target.value); if (r) { V.start = r.id; V.ozel = { ...r.spec }; this.stopSearch(); setCustomRocket(V.ozel); this.go(this.step); } };
-    body.appendChild(pre);
-    const form = (title, obj, fields, lim) => {
-      const box = el('fieldset', 'brief-form'); box.appendChild(el('legend', null, esc(tr(title))));
-      for (const [k, lab, unit] of fields) {
-        const [a, b] = lim[k], row = el('label', 'brief-field', `<span>${esc(tr(lab))}</span><input type="number" inputmode="decimal" min="${a}" max="${b}" step="any" value="${obj[k]}"><em>${unit}</em>`);
-        const inp = row.querySelector('input');
-        inp.onchange = () => { const v = +inp.value; inp.classList.toggle('bad', !(v >= a && v <= b)); if (v >= a && v <= b) { obj[k] = v; this.stopSearch(); if (obj === V.ozel) setCustomRocket(V.ozel); this.go(this.step); } };
-        box.appendChild(row);
-      }
-      body.appendChild(box);
-    };
-    form('Roketin üst kademesi', V.ozel, ROCKET_FIELDS, CUSTOM_LIMITS);
-    form('İniş aracı', V.lander, LANDER_FIELDS, LANDER_LIMITS);
-    body.appendChild(el('p', 'brief-note', esc(tr('Ay\'a yük kapasitesi: roketin yayımlanmış TLI (C3 ≈ −2 km²/s²) yükü; üst kademenin park yörüngesindeki yakıtı bundan türetilir. Araç tek kademe uçar: girdiğin itki ve Isp inişte de kullanılır. Tank doludur.'))));
-    next.disabled = !f;
-    if (f && (!f.fits || !f.dvOk)) next.textContent = tr('Yine de hesapla');
+    pre.querySelector('select').onchange = (e) => { const r = ROCKET_STARTS.find((q) => q.id === e.target.value); if (!r) return; V.start = r.id; for (const a of alanlar) if (a.obj === V.ozel) a.yaz(r.spec[a.k]); degisti(); };
+    body.append(el('p', 'brief-lead', esc(tr('Roketinin Ay\'a giden üst kademesini ve iniş aracını sayılarla ver. LS19 altı iniş yeri için yolu bu araçla gerçekten hesaplar; yakıt payına ve inişteki ışığa göre en uygun yeri önerir.'))),
+      denetim, pre, form('Roketin üst kademesi', V.ozel, ROCKET_FIELDS, CUSTOM_LIMITS), form('İniş aracı', V.lander, LANDER_FIELDS, LANDER_LIMITS),
+      el('p', 'brief-note', esc(tr('Ay\'a yük kapasitesi: roketin yayımlanmış TLI (C3 ≈ −2 km²/s²) yükü; üst kademenin park yörüngesindeki yakıtı bundan türetilir. Araç tek kademe uçar: girdiğin itki ve Isp inişte de kullanılır. Tank doludur.'))));
+    yenile();
   }
   vehReasons(step) {
     if (step === 'arac') {
@@ -312,7 +335,7 @@ export class Briefing extends BriefShell {
   pinShort(k) { const r = this.search.rows[k]; return r.st === 'ok' ? `${fmt(r.D.sunElAtLanding ?? 0, 0)}°` : r.st === 'err' ? '×' : '…'; }
   pinNote(k) { const r = this.search.rows[k]; return r.st === 'ok' ? tr('Güneş {0}°', fmt(r.D.sunElAtLanding ?? 0, 0)) : r.st === 'err' ? tr('olmaz') : '…'; }      // Ay'daki işaret: kısa (komşu adlar çakışmasın)
   ensureSearch() {
-    const key = JSON.stringify([this.veh.ozel, this.veh.lander, this.sel.date]);
+    const key = JSON.stringify([validCustom(this.veh.ozel), validLander(this.veh.lander), this.sel.date]);
     if (this.search && this.search.key === key) { if (!this.search.running) this.runSearch(this.search); return; }
     this.stopSearch();
     setCustomRocket(this.veh.ozel);

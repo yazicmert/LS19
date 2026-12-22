@@ -195,10 +195,30 @@ export async function launchCatalogOf({ up, prev, son = null, rll, now = Date.no
   } catch (e) { throw new Error('LL2 ve RocketLaunch.Live yanıt vermedi (' + String((e && e.message) || e).slice(0, 80) + ')'); }
 }
 
-// ana ekrandaki takvim: henüz kalkmamış ya da az önce (≤ 1 sa) kalkmış görünenler, zaman sırasıyla
-export function nextLaunches(cat, now = Date.now(), n = 3) {
-  if (!cat) return [];
-  return cat.yaklasan.filter((l) => !DONE.has(l.durum) && (l.net >= now - 3600e3 || l.durum === 'ucusta')).slice(0, n);
+// tarihin söylediği dönemin sonu (ms). Kaba kesinlikte net, dönemin başıdır (LL2: 00:00:00Z): "25 Aralık" günün, "Aralık" ayın sonuna dek sürer
+export function donemSonu(l) {
+  const d = new Date(l.net), y = d.getUTCFullYear(), m = d.getUTCMonth(), g = Date.UTC(y, m, d.getUTCDate());
+  switch (PREC.includes(l.kesinlik) ? l.kesinlik : 'gun') {
+    case 'gun': return g + 86400e3;
+    case 'hafta': return g + 7 * 86400e3;
+    case 'ay': return Date.UTC(y, m + 1, 1);
+    case 'ceyrek': return Date.UTC(y, 3 * Math.floor(m / 3) + 3, 1);
+    case 'yariyil': return Date.UTC(y, m < 6 ? 6 : 12, 1);
+    case 'yil': return Date.UTC(y + 1, 0, 1);
+    default: return l.net + 3600e3;                                       // saat bellidir: T-0'dan sonra bir saat daha (T+)
+  }
+}
+// henüz kalkmamış, uçuşu süren ya da az önce kalkmış mı (ana ekran ve Fırlatmalar › Yaklaşan aynı ölçüt)
+export const bekliyor = (l, now = Date.now()) => !DONE.has(l.durum) && (l.durum === 'ucusta' || now <= donemSonu(l));
+// ana ekrandaki takvim: bekleyenler, zaman sırasıyla
+export function nextLaunches(cat, now = Date.now(), n = 3) { return cat ? cat.yaklasan.filter((l) => bekliyor(l, now)).slice(0, n) : []; }
+
+// Tarayıcıdaki aday kataloglardan (vekil, doğrudan LL2, önbellek, eldeki) gösterilecek olan: birkaç saatlik LL2 yeğlenir (50 kayıt, ayrıntılı);
+// yoksa en taze olan. Haftalar önceki bir LL2 kopyası taze yedek takvimin yerine geçmez.
+export const LL2_TAZE_MS = 6 * 3600e3;
+export function katalogSec(adaylar, now = Date.now()) {
+  const L = adaylar.filter(Boolean).sort((a, b) => (b.t || 0) - (a.t || 0));
+  return L.find((c) => c.kod === 'll2' && now - (c.t || 0) < LL2_TAZE_MS) || L[0] || null;
 }
 
 // geri sayım metni için: T− / T+ ve kalan süre; kesinlik günden kabaysa geri sayım yok (yalnız tarih)

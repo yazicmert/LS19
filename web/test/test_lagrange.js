@@ -71,7 +71,13 @@ console.log('bağlantı ve sözleşme');
 check(G.LG_LINK_KEYS.every((k) => !LINK_KEYS.includes(k) && !AY_LINK_KEYS.includes(k)), 'bağlantı anahtarları saptırma ve Ay görevi anahtarlarıyla çakışmaz');
 const st = { sys: 'ozel', mu: 0.03, point: 'L4', drKm: 100, dvMps: 0.5, dir: 'y', days: 365, Cj: 3.0123456, haloL: '2', haloAz: 20000 };
 const back = G.lgStateFromLink(new URLSearchParams(G.lgLinkFromState(st)));
-check(back.sys === 'ozel' && back.mu === 0.03 && back.point === 'L4' && back.drKm === 100 && back.dvMps === 0.5 && back.dir === 'y' && back.days === 365 && near(back.Cj, 3.01235, 1e-9) && back.haloL === '2' && back.haloAz === 20000, 'bağlantı → durum gidiş-dönüş');
+check(back.sys === 'ozel' && back.mu === 0.03 && back.point === 'L4' && back.drKm === 100 && back.dvMps === 0.5 && back.dir === 'y' && back.days === 365 && back.Cj === st.Cj && back.haloL === '2' && back.haloAz === 20000, 'bağlantı → durum gidiş-dönüş');
+{
+  // Güneş–Dünya: C(L1) − C(L2) ≈ 4·10⁻⁶; bağlantıyı açan kapıların aynı durumunu görmeli (varsayılan C, C(L2), C(L3) düğmeleri)
+  const P = G.points(G.systemOf('se').mu), durum = (c) => JSON.stringify(G.gates(c, P)), git = (Cj) => G.lgStateFromLink(new URLSearchParams(G.lgLinkFromState({ ...st, sys: 'se', Cj }))).Cj;
+  check([0.5 * (P[0].C + P[1].C), P[0].C, P[1].C, P[2].C].every((c) => durum(git(c)) === durum(c)), 'Güneş–Dünya: paylaşılan enerji kapıların durumunu değiştirmez');
+  check(G.lgStateFromLink(new URLSearchParams({ sistem: 'se', enerji: '3.00089' })).Cj === 3.00089, 'eski (5 haneli) bağlantılar okunur');
+}
 const bad = G.lgStateFromLink(new URLSearchParams({ sistem: 'mars', nokta: 'L7', sapma: '-1', yonu: 'w', sure: '0', kutle: '9' }));
 check(!bad.sys && !bad.point && bad.drKm == null && !bad.dir && bad.days == null && bad.mu === G.MU_MAX && G.lgStateFromLink(new URLSearchParams({ hedef: '1' })) === null, 'bozuk değerler atılır, μ sınırlanır; anahtar yoksa durum yok');
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');

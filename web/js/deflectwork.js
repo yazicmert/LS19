@@ -1,5 +1,6 @@
 // Saptırma iş parçacığı: DeflectEngine'i (deflect.js) arayüzden bağımsız koşturur.
 //   target  : asteroidin öğeleri -> başlangıç durumu, yakın geçiş taraması (Dünya'ya < 0,05 AB)
+//             (yanıttaki "iz", bu durumun kopyasıdır: iş parçacığı kapatılıp yeniden kurulursa istekle geri verilir; dfisci.js)
 //   deflect : seçilen yakın geçiş için itki senaryosu -> doğrusal (STM) + doğrusal olmayan sonuç, önceden uyarı süresi eğrisi, 3B yollar
 import * as D from './deflect.js';
 import { cometaryToKepler, stateJacobian, bplaneCov, bplaneCov8, nongravSens } from './uncert.js';
@@ -60,6 +61,10 @@ globalThis.onmessage = async (ev) => {
   const id = d.id; let my = 0; const stopped = () => my !== busy;
   try {
     await ready(); my = ++busy;                       // sayaç efemeris inince artar: yükleme sırasında gelen istekler de sırayla yanıtlanır
+    if (d.iz) {                                                          // yeniden kurulan iş parçacığı: taranmış hedefin durumu
+      await need(...d.iz.aralik); if (stopped()) return;
+      T = d.iz.T; eng.ng = d.iz.ng;
+    }
     if (d.cmd === 'target') {
       const el = d.el, etEp = D.etFromJd(el.epoch);
       if (!(d.etStart > D.ET_MIN && d.etStart < D.ET_MAX)) throw new Error('başlangıç tarihi 1850–2149 dışında');
@@ -67,7 +72,8 @@ globalThis.onmessage = async (ev) => {
       eng.ng = d.ng || null;                                             // Yarkovsky (JPL model_pars); katalog öğelerinde yok
       post({ type: 'progress', id, msg: 'Efemeris yükleniyor…', f: 0.01 });
       const etCov = d.cov ? D.etFromJd(d.cov.epoch) : etEp;
-      await need(Math.min(etEp, etCov, d.etStart), Math.max(etEp, et1));
+      const aralik = [Math.min(etEp, etCov, d.etStart), Math.max(etEp, et1)];
+      await need(...aralik);
       if (stopped()) return;
       const [r, v] = D.keplerHelio(el, etEp), [ps, vs] = eng.sun(etEp);
       const yEp = [r[0] + ps[0], r[1] + ps[1], r[2] + ps[2], v[0] + vs[0], v[1] + vs[1], v[2] + vs[2]];
@@ -79,7 +85,7 @@ globalThis.onmessage = async (ev) => {
       if (stopped()) return;
       T = { el, et0: d.etStart, y0, name: d.name, cas: sc.list, cov: d.cov || null };
       const cas = sc.list.map((c) => { const b = eng.bplaneAt(c); return { et: c.et, dist: c.dist, vrel: c.vrel, bp: b && { xi: b.xi, zeta: b.zeta, b: b.b, bE: b.bE, rp: b.rp, vinf: b.vinf, impact: b.impact } }; });
-      post({ type: 'target', id, cas, et0: d.etStart, et1, ms: performance.now() - T0, steps: sc.steps });
+      post({ type: 'target', id, cas, et0: d.etStart, et1, ms: performance.now() - T0, steps: sc.steps, iz: { T, ng: eng.ng, aralik } });
       return;
     }
     if (d.cmd === 'path') {

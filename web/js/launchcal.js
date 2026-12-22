@@ -22,17 +22,19 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const noTr = (el) => { el.setAttribute('translate', 'no'); return el; };
 const place = (l) => (l.yer || l.rampa || '').split(',')[0].trim();
 const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
-function dayLabel(ms, now) {
-  const d = new Date(ms), dd = Math.round((new Date(d.toDateString()) - new Date(new Date(now).toDateString())) / 86400000);
-  return dd === 0 ? t('Bugün') : dd === 1 ? t('Yarın') : dd === -1 ? t('Dün') : d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' });
+// gün adı; utc: saati belli olmayan tarih bir UTC takvim günüdür (00:00Z), yerel saate çevrilirse Amerika'da bir gün önce görünürdü
+export const saatBelli = (l) => precRank(l.kesinlik) <= precRank('sa');
+function dayLabel(ms, now, utc = false) {
+  const d = new Date(ms), gun = (x) => { const q = new Date(x); return Math.round((utc ? Date.UTC(q.getUTCFullYear(), q.getUTCMonth(), q.getUTCDate()) : Date.UTC(q.getFullYear(), q.getMonth(), q.getDate())) / 86400000); }, dd = gun(ms) - gun(now);
+  return dd === 0 ? t('Bugün') : dd === 1 ? t('Yarın') : dd === -1 ? t('Dün') : d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short', ...(utc ? { timeZone: 'UTC' } : {}) });
 }
 // T-0 zamanı, kesinliğe göre: saniye/dakika -> gün + saat; saat -> "≈"; gün/hafta -> yalnız gün; ay/çeyrek/yıl -> kaba tarih
 export function whenText(l, now = Date.now()) {
   const d = new Date(l.net), r = precRank(l.kesinlik);
   if (r <= precRank('dk')) return `${dayLabel(l.net, now)} ${hm(l.net)}`;
   if (l.kesinlik === 'sa') return `${dayLabel(l.net, now)} ≈${hm(l.net)}`;
-  if (l.kesinlik === 'gun') return dayLabel(l.net, now);
-  if (l.kesinlik === 'hafta') return '~' + dayLabel(l.net, now);
+  if (l.kesinlik === 'gun') return dayLabel(l.net, now, true);
+  if (l.kesinlik === 'hafta') return '~' + dayLabel(l.net, now, true);
   if (l.kesinlik === 'ay') return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
   if (l.kesinlik === 'ceyrek') return t('{0}. çeyrek {1}', Math.floor(d.getUTCMonth() / 3) + 1, d.getUTCFullYear());
   return String(d.getUTCFullYear());

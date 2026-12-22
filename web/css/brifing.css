@@ -203,3 +203,20 @@ button.brief-pin:disabled { opacity: 1; cursor: default; }                      
 @media (hover: hover) and (pointer: fine) { .brief-labnav button:not(.on):hover { color: var(--text-primary); border-color: var(--text-muted); } }
 .brief-labnav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brief-intro .brief-labnav { margin-bottom: 22px; }
+/* form alanının uyarısı (izinli aralık) ve alçak ekran (yatay telefon, 390 px): kartın tamamı kaydırılır, gezinme altta yapışık kalır; özet hiçbir yükseklikte sıfıra inmez */
+.brief-field small { grid-column: 1 / -1; color: var(--bad); font-size: 12px; text-align: right; }
+.brief-field small[hidden], .brief-err[hidden] { display: none; }
+@media (max-height: 520px) {
+  .brief-step { display: block; top: calc(60px + var(--st)); bottom: calc(8px + var(--sb)); max-height: none; padding: 10px 14px 0; overflow-y: auto; overscroll-behavior: contain; }
+  .brief-step .brief-h { font-size: 20px; }
+  .brief-step .brief-labnav, .brief-step .brief-dots { margin-bottom: 8px; }
+  .brief-step .brief-body { overflow: visible; }
+  .brief-step .brief-nav { position: sticky; bottom: 0; padding: 8px 0; background: var(--surface-1); }
+  .brief-step .brief-go + .brief-nav { position: static; }
+  .brief-intro { max-height: calc(100dvh - 72px); overflow-y: auto; }
+  .brief-intro .brief-h { font-size: 26px; }
+  .brief-intro .brief-labnav { margin-bottom: 10px; }
+  .brief-intro .brief-lead { margin-top: 8px; font-size: 14px; }
+  .brief-acts { margin-top: 12px; }
+  .brief-fine { margin-top: 10px; }
+}

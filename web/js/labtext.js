@@ -177,7 +177,7 @@ export function uncertText(mc, o) {
 // b: porkchop en iyi hücresi, bE: yakalama yarıçapı (km), rocket: roket adı
 export function interceptRows(b, bE, rocket) {
   return [
-    ['Fırlatma', `${dateLong(b.etL)} · ${rocket}`],
+    ['Fırlatma anı', `${dateLong(b.etL)} · ${rocket}`],
     ['Uçuş süresi', `${fmt(b.tofDays, 0)} gün → çarpma ${dateLong(b.etA)}`],
     ['Kalkış enerjisi C3', `${fmt(b.C3, 1)} km²/s² (v∞ ${fmt(b.vinf, 2)} km/s)`],
     ['Çarpıcı kütlesi', `${fmt(b.m, 0)} kg (roketin bu C3'te taşıyabildiği)`],

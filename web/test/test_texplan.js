@@ -133,7 +133,7 @@ function dims(file) {
   {
     const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), inst = fs.readFileSync(new URL('../js/satinstancer.js', import.meta.url), 'utf8');
     check('gökyüzü katmanlarının programları ilk gökyüzü karesinde, gökyüzü ışıklarıyla ısıtılır (uydu/asteroit noktaları, aile modelleri yüklenince); yalnız vekiller derlenir, nesneler 1. sahneden', /skyWarm = \[S\.sats\.points, S\.asts\.points\];/.test(app) && /S\.sats\.inst\.onReady = \(\) => skyWarm\.push\(S\.sats\.inst\.group\)/.test(app)
-      && /world\.updateSky\(skyT, \{ dtReal: dt \}\);\s*if \(skyWarm && skyWarm\.length\) \{ world\.warm\(skyWarm\); skyWarm = \[\]; \}/.test(app) && /if \(this\.ready && this\.onReady\) this\.onReady\(\);/.test(inst)
+      && /world\.updateSky\(skyT, \{ dtReal: dt \}\);\s*if \(skyWarm && skyWarm\.length\) \{ world\.warm\(skyWarm\); skyWarm = \[\]; \}/.test(app) && /if \(ilk && this\.ready && this\.onReady\) this\.onReady\(\);/.test(inst)
       && /async warm\(objs\)[^]*new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)[^]*r\.compileAsync\(tmp, this\.camera, this\.scene\)/.test(sc) && !/async warm\(objs\)[^]*?debug\.checkShaderErrors =[^]*?build\(A\)/.test(sc));
   }
   check('tiles: bu karede istenen yaprağın dokusu açılırken hemen yüklenir (initTexture); öne bakan/ata parçalar tembel kalır (bellek); katmanlara çizici verilir', /W\.clear\(\); for \(const n of leaves\) W\.add\(n\.key\);/.test(tiles) && /if \(R && D && D\.has\(e\.n\.key\)\) R\.initTexture\(e\.tex\)/.test(tiles)

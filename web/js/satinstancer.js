@@ -93,6 +93,10 @@ export function farGeometry(geo) {
   return g;
 }
 
+const YEDEK_AILE = 'bus';
+function kutuGeometrisi() {
+  const g = new THREE.BoxGeometry(2, 2, 3); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.6), 3)); return g;
+}
 export class SatInstancer {
   constructor(scene) {
     this.scene = scene; this.fam = new Map(); this.ready = false; this.count = 0; this.hideRadius = 0; this.realNear = [];
@@ -106,32 +110,42 @@ export class SatInstancer {
     this.vx = new THREE.Vector3(); this.vy = new THREE.Vector3(); this.vz = new THREE.Vector3(); this.tmpB = new THREE.Matrix4();
     this.loadAll();
   }
-  async loadAll() {
-    const loader = new GLTFLoader();
-    await Promise.all(FAMILY_KEYS.map(async (key) => {
-      try {
-        const g = await loader.loadAsync(FAMILY_DIR + key + '.glb');
-        let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-        if (!mesh) return;
-        const geo = mesh.geometry.clone(); geo.applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
-        const size = geo.boundingBox.getSize(new THREE.Vector3());
-        const mk = (g) => { const im = new THREE.InstancedMesh(g, this.mat, MAX_INST); im.frustumCulled = false; im.count = 0; im.renderOrder = 5; this.group.add(im); return im; };
-        this.fam.set(key, { im: mk(geo), lo: mk(farGeometry(geo)), sizeKm: Math.max(size.x, size.y, size.z) / 1000, idx: [] });
-      } catch (e) { /* aile modeli yüklenemezse o aile nokta kalır */ }
-    }));
-    this.ready = this.fam.size > 0; this.bindFamilies();
-    if (this.ready && this.onReady) this.onReady();                                  // app.js: programlar ilk çizimden önce derlensin (World.warm)
+  // Aile modelleri birbirinden bağımsız iner; inmeyenler artan aralıkla yeniden denenir. Eksik ailenin uyduları o sürede genel uydu gövdesiyle (o da
+  // yoksa kutuyla) çizilir: noktalar yakında topluca gizlendiği için modeli olmayan uydu tamamen görünmez kalırdı.
+  async loadAll(araliklar = [20e3, 60e3, 300e3, 900e3]) {
+    const loader = new GLTFLoader(), eksik = () => FAMILY_KEYS.filter((k) => !this.fam.has(k) || this.fam.get(k).yedek);
+    for (let k = 0; ; k++) {
+      await Promise.all(eksik().map(async (key) => {
+        try {
+          const g = await loader.loadAsync(FAMILY_DIR + key + '.glb');
+          let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+          if (!mesh) return;
+          const geo = mesh.geometry.clone(); geo.applyMatrix4(mesh.matrixWorld); this.aileKur(key, geo, farGeometry(geo));
+        } catch (e) { /* sonraki turda yeniden */ }
+      }));
+      if (this.fam.size && !this.fam.has(YEDEK_AILE)) { this.aileKur(YEDEK_AILE, kutuGeometrisi()); this.fam.get(YEDEK_AILE).yedek = true; }
+      const ilk = !this.ready; this.ready = this.fam.size > 0; this.bindFamilies();
+      if (ilk && this.ready && this.onReady) this.onReady();                         // app.js: programlar ilk çizimden önce derlensin (World.warm)
+      if (!eksik().length || k >= araliklar.length) return;
+      await new Promise((r) => setTimeout(r, araliklar[k]));
+    }
+  }
+  aileKur(key, geo, uzak = geo) {
+    const eski = this.fam.get(key); if (eski) for (const im of [eski.im, eski.lo]) { this.group.remove(im); im.geometry.dispose(); im.dispose(); }
+    geo.computeBoundingBox(); const size = geo.boundingBox.getSize(new THREE.Vector3());
+    const mk = (g) => { const im = new THREE.InstancedMesh(g, this.mat, MAX_INST); im.frustumCulled = false; im.count = 0; im.renderOrder = 5; this.group.add(im); return im; };
+    this.fam.set(key, { im: mk(geo), lo: mk(uzak), sizeKm: Math.max(size.x, size.y, size.z) / 1000, idx: [] });
   }
   // famKeys: uydu indeksi -> aile anahtarı dizisi
   setFamilies(famKeys) { this.famKeys = famKeys; this.bindFamilies(); }
   bindFamilies() {
     if (!this.famKeys || !this.ready) return;
     const n = this.famKeys.length, f = new Int8Array(n);
-    for (let i = 0; i < n; i++) { const k = this.famKeys[i]; f[i] = this.fam.has(k) ? FAMILY_KEYS.indexOf(k) : -1; }
+    for (let i = 0; i < n; i++) { f[i] = FAMILY_KEYS.indexOf(this.fam.has(this.famKeys[i]) ? this.famKeys[i] : YEDEK_AILE); }
     this.famOf = f; this.dist = new Float32Array(n); this.order = new Uint32Array(n);
     this.sizeKmOf = new Float64Array(FAMILY_KEYS.length); for (const [k, fm] of this.fam) this.sizeKmOf[FAMILY_KEYS.indexOf(k)] = fm.sizeKm;
   }
-  sizeOf(key) { const f = this.fam.get(key); return f ? f.sizeKm * 1000 : 0; }
+  sizeOf(key) { const f = this.fam.get(key) || this.fam.get(YEDEK_AILE); return f ? f.sizeKm * 1000 : 0; }
 
   // P, V: ağ iş parçacığından gelen ICRF konum/hız (km, km/s), dt: onlardan bu yana süre (s) · mask/groups: grup görünürlüğü
   // exact(i): ana iş parçacığı SGP4 konumu (yakın uydular için: ağ iş parçacığının dönüşümüyle ~250 m fark vardır) · realIdx: Map(uydu indeksi -> { uid, key }) gerçek modeli olanlar · active(uid): gerçek model şu an çiziliyor mu
