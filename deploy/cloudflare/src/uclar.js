@@ -7,7 +7,7 @@
 //     saatte 15) tek merkezden çekilir. Workers'tan doğrudan giden istekler yalnız tekil, küçük sorgulardır (tek uydu, tek asteroit, Horizons).
 import { PERIODS, SUP_FILES, GP_GROUPS, NORAD_OK, DES_OK, horizonsGirdi, sbdbGecerli, gpTekKayit, celestrakGroupUrl, celestrakCatnrUrl, celestrakSupUrl,
   sbdbOneUrl, SENTRY_URL, compactSentry, sentryBody, versionsBody, horizonsQuery } from '../../../api/_ortak.js';
-import { RLL_NEXT, buildCatalog } from '../../../web/js/launchdata.js';
+import { RLL_NEXT, LL2_TAZE_MS, buildCatalog } from '../../../web/js/launchdata.js';
 import { ortam } from './ortam.js';
 import { getir, getirAkis, celestrakIle, metin, KaynakHatasi } from './kaynak.js';
 import { onbellekli, akisli, bellekDurumu } from './onbellek.js';
@@ -176,13 +176,15 @@ export async function sentry(b) {
 }
 
 // /api/launches — hazır katalog (GitHub Actions 30 dakikada bir LL2'den üretir). Launch Library 2 anahtarsız IP başına saatte 15 istek verir ve
-// Cloudflare'in çıkış IP'leri paylaşımlıdır: Workers LL2'yi HİÇ sormaz. Hazır katalog yoksa ya da 2 saatten eskiyse RocketLaunch.Live'ın ücretsiz
+// Cloudflare'in çıkış IP'leri paylaşımlıdır: Workers LL2'yi HİÇ sormaz. Hazır katalog yoksa ya da LL2_TAZE_MS'ten (6 saat; tarayıcıdaki katalogSec ile
+// aynı ölçüt) eskiyse RocketLaunch.Live'ın ücretsiz
 // akışına (sonraki 5) düşer (api/launches.js ile aynı yedek); o da olmazsa 503 ve tarayıcı LL2'yi kendisi dener (web/js/launches.js, CORS açık).
+// Ölçüt eskiden 2 saatti: GitHub zamanlanmış işleri saatlerce atlayabildiği için uç sık sık 50 kayıt yerine 5 kayıtlık yedeğe düşüyordu.
 export async function launches(b) {
   let eskiHazir = null;
   try {
     const h = await hazirAl(b, 'launches');
-    if (Date.now() - h.d.t < 4 * PERIODS.launch * 1000) return hazirYanit(h.r, h.d, h.r.katman === 'derleme' ? 600 : PERIODS.launch);
+    if (Date.now() - h.d.t < LL2_TAZE_MS) return hazirYanit(h.r, h.d, h.r.katman === 'derleme' ? 600 : PERIODS.launch);
     eskiHazir = h;
   } catch (e0) { /* yedeğe geç */ }
   try {

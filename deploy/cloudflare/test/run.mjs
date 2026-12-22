@@ -111,6 +111,8 @@ process.env.LS19_TEST_UPSTREAM = sk.url;
   const r2 = await Y.yayimla(path.join(tmp, 'cf2'), { onceki: m, kumeler: ['sentry', 'launches'], log: () => {} });
   check('yayımlayıcı: kaynak düşünce önceki kayıt korunur (bayat ama geçerli), yeni dosya yazılmaz', r2.korunan.length === 2 && r2.manifest.dosyalar.sentry.dosya === m.dosyalar.sentry.dosya, JSON.stringify(r2));
   sk.durum.jpl = 'ok'; sk.durum.ll2 = 'ok'; sk.durum.rll = 'ok';
+  // GitHub zamanlanmış işi saatlerce atlayabilir: fırlatma kataloğu 5 saatlikmiş gibi sunulur, uç yine LL2 kataloğunu vermelidir (aşağıda)
+  const mf = path.join(cfv, 'manifest.json'), my = JSON.parse(fs.readFileSync(mf)); my.dosyalar.launches.t -= 5 * 3600e3; fs.writeFileSync(mf, JSON.stringify(my));
   sonuc.olcum.yayimlayici = { sure_ms: Date.now() - t0, dosyalar: Object.fromEntries(Object.entries(m.dosyalar).map(([k, d]) => [k, { gzip: d.bayt, ham: d.ham, n: d.n }])) };
 }
 
@@ -213,7 +215,7 @@ try {
   check('/api/sentry: { kaynak, t, n, data }', se.r.status === 200 && sej.kaynak === 'JPL Sentry' && sej.n === sej.data.length && 'ip' in sej.data[0]);
   const la = await get('/api/launches'); const laj = JSON.parse((la.buf[0] === 0x1f ? gunzipSync(la.buf) : la.buf).toString());
   const { buildCatalog } = await import('../../../web/js/launchdata.js');
-  check('/api/launches: LL2 kataloğu (launchdata.js buildCatalog biçimi), kaynak adı', la.r.status === 200 && laj.kod === 'll2' && Array.isArray(laj.yaklasan) && Array.isArray(laj.gecmis) && Object.keys(buildCatalog('ll2', [], [])).every((k) => k in laj));
+  check('/api/launches: 5 saatlik LL2 kataloğu sunulur, 5 kayıtlık yedeğe düşülmez (launchdata.js buildCatalog biçimi), kaynak adı', la.r.status === 200 && laj.kod === 'll2' && Array.isArray(laj.yaklasan) && Array.isArray(laj.gecmis) && Object.keys(buildCatalog('ll2', [], [])).every((k) => k in laj));
   const sb = await get('/api/sbdb?des=99942');
   check('/api/sbdb: JPL yanıtı olduğu gibi (object, orbit)', sb.r.status === 200 && sb.json().object && sb.json().orbit);
   const hz = await get('/api/horizons?cmd=-85&start=2026-10-10&stop=2026-10-11&step=10m');
