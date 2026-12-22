@@ -59,12 +59,14 @@ process.env.LS19_VERI_TOKEN = 'deneme-jetonu';
 globalThis.fetch = async (url, o = {}) => { const u = String(url); if (u.includes('celestrak')) return new Response('Forbidden', { status: 403 });
   if (u.includes('raw.githubusercontent.com')) rawAuth.push([u, (o.headers || {}).Authorization]);
   if (u.includes('raw.githubusercontent.com') && u.endsWith('gp_active.json')) return new Response(file('gp_active.json'));
-  if (u.includes('raw.githubusercontent.com') && u.endsWith('meta.json')) return new Response(JSON.stringify({ t: Date.now() - 3600e3 }));
+  if (u.includes('raw.githubusercontent.com') && u.endsWith('meta.json')) return new Response(JSON.stringify({ t: Date.now() - 3600e3, indirme: { 'gp_active.json': Date.now() - 7200e3 } }));
   return realFetch(url); };
 (await import('../../api/_lib.js')).bellekTemizle();                       // bellekteki taze liste kopya yolunu gizlemesin
 const gm = await call('gp', '?group=active'); check(gm.status === 200 && Array.isArray(gm.j) && /kopya/.test(decodeURIComponent(gm.hk || '')), 'CelesTrak 403 → özel depodaki kopya');
 check(rawAuth.length >= 2 && rawAuth.every(([u, a]) => u.startsWith('https://raw.githubusercontent.com/yazicmert/LS19-data/data/') && a === 'token deneme-jetonu'),
   'kopya özel depodan (yazicmert/LS19-data) salt okunur jetonla okunur');
+{ const L = await import('../../api/_lib.js'), k = await L.celestrakOrMirror('https://celestrak.org/yas-denemesi', 'gp_active.json');
+  check(Math.abs(k.yas - 7200) < 5, `kopyanın yaşı dosyanın kendi indirme anından (${k.yas} sn)`); }
 const gmc = await call('gp', '?group=active&fmt=col'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
 globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN; (await import('../../api/_lib.js')).bellekTemizle();
 { const sl = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
@@ -186,9 +188,14 @@ check(pyOne[0] === '[{"NORAD_CAT_ID":5}]' && pyOne[1] === 'yok', 'sunucu.py tek 
   check(jplPeak === 1 && ua('jpl.nasa.gov').length === 3 && ua('jpl.nasa.gov').every((a) => a.includes('Muzaffer Mert <info@lookstar19.org>')) && !ua('celestrak')[0].includes('info@')
     && seen.findIndex(([u]) => u.includes('celestrak')) < 2, 'JPL: kimlikli User-Agent (Muzaffer Mert, info@lookstar19.org), aynı anda tek istek; CelesTrak beklemez');
   const py = execFileSync('python3', ['-c', "import sys; sys.path.insert(0,'.'); import sunucu as S; print(S.JPL_UA['User-Agent'])"], { cwd: new URL('..', import.meta.url).pathname }).toString();
-  const sb = fs.readFileSync(new URL('../../site/lib/sbdb-live.js', import.meta.url), 'utf8'), gz = fs.readFileSync(new URL('../../site/scripts/gezegenler.mjs', import.meta.url), 'utf8');
-  check(py.includes('Muzaffer Mert <info@lookstar19.org>') && /JPL_LOCK/.test(fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8')) && /info@lookstar19\.org/.test(sb) && /jplSerial\(async/.test(sb)
+  const gz = fs.readFileSync(new URL('../../site/scripts/gezegenler.mjs', import.meta.url), 'utf8');
+  // site: aynı anda gelen üç arama JPL'e sırayla, kimlikli başlıkla gider
+  const { al: siteAl } = await import('./site_yukle.js'), SL = await siteAl('lib/sbdb-live.js'); let sAct = 0, sPeak = 0; const sUa = [];
+  globalThis.fetch = async (url, o) => { sPeak = Math.max(sPeak, ++sAct); sUa.push(o.headers['User-Agent']); await new Promise((r) => setTimeout(r, 5)); sAct--; return new Response('{"message":"specified object was not found"}'); };
+  try { await Promise.all(['apophis', 'bennu', 'ceres'].map((q) => SL.liveFind(q))); } finally { globalThis.fetch = real; }
+  check(sPeak === 1 && sUa.length >= 3 && sUa.every((a) => a.includes('Muzaffer Mert <info@lookstar19.org>')), 'site canlı SBDB: eşzamanlı aramalar JPL\'e tek tek, kimlikli başlıkla gider');
+  check(py.includes('Muzaffer Mert <info@lookstar19.org>') && /JPL_LOCK/.test(fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8'))
     && /jplT\.push\(await get\(u, f\)\)/.test(gz) && !/Promise\.all\(\[q\(/.test(fs.readFileSync(new URL('../../api/asteroids.js', import.meta.url), 'utf8')),
-    'JPL kimliği ve sıra: sunucu.py (kilit), site canlı SBDB (sıra), gezegen derlemesi (sırayla), /api/asteroids (sırayla)');
+    'JPL kimliği ve sıra: sunucu.py (kilit), gezegen derlemesi (sırayla), /api/asteroids (sırayla)');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

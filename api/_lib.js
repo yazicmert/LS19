@@ -130,6 +130,6 @@ export async function celestrakOrMirror(url, mirrorFile) {
   try { txt = await getText(DATA_RAW + mirrorFile, { tries: 2, timeoutMs: 20000, headers: dataAuth(), bitis }); if (!gpGecerli(txt)) throw new KaynakHatasi('kopya boş'); }
   catch (e) { throw new KaynakHatasi(`${kisa(ilk).slice(0, 60)} · kopya: ${kisa(e).slice(0, 60)}`); }
   let yas = 0;
-  try { const m = JSON.parse(await getText(DATA_RAW + 'meta.json', { tries: 1, timeoutMs: 8000, headers: dataAuth(), bitis })); if (Number.isFinite(m.t)) yas = Math.max(0, Math.round((Date.now() - m.t) / 1000)); } catch (e) { /* üst bilgi isteğe bağlı */ }
+  try { const m = JSON.parse(await getText(DATA_RAW + 'meta.json', { tries: 1, timeoutMs: 8000, headers: dataAuth(), bitis })); const t = m.indirme?.[mirrorFile] ?? m.t; if (Number.isFinite(t)) yas = Math.max(0, Math.round((Date.now() - t) / 1000)); } catch (e) { /* üst bilgi isteğe bağlı */ }
   return { txt, kaynak: 'CelesTrak (2 saatlik kopya)', yas };
 }

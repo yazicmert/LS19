@@ -333,7 +333,7 @@ try {
     const gercekFetch = globalThis.fetch, gercekCaches = globalThis.caches;
     globalThis.fetch = async (u) => {
       const x = new URL(typeof u === 'string' ? u : u.url), h = x.host, yol = x.pathname;
-      if (h === 'raw.githubusercontent.com') return new Response(yol.endsWith('meta.json') ? JSON.stringify({ t: Date.now() }) : yol.endsWith('gp_active.json') ? gpB : fxd('sup_iss.json'));
+      if (h === 'raw.githubusercontent.com') return new Response(yol.endsWith('meta.json') ? JSON.stringify({ t: Date.now() - 3 * 3600e3, indirme: { 'sup_iss.json': Date.now() - 3600e3 } }) : yol.endsWith('gp_active.json') ? gpB : fxd('sup_iss.json'));
       if (h === 'github.com') { const f = path.join(cfvKlasor, path.basename(yol)); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('yok', { status: 404 }); }
       if (h === 'ssd-api.jpl.nasa.gov') return new Response(fxd(yol === '/sentry.api' ? 'sentry.json' : 'sbdb_99942.json'));
       if (h === 'celestrak.org') return new Response(gpB);
@@ -363,6 +363,8 @@ try {
       ms.sort((a, b) => a - b); v8['taban: Node 7 MB Response taklidi'] = { n: 100, medyan_ms: +ms[50].toFixed(3), p95_ms: +ms[95].toFixed(3), en_cok_ms: +ms[99].toFixed(3) };
       console.log(`  V8 ${'taban: Node 7 MB Response taklidi'.padEnd(42)} medyan ${ms[50].toFixed(3)} ms · p95 ${ms[95].toFixed(3)} ms (işlev payı değil)`); }
     try {
+      { const yas = async (p) => { const r = await cagir(p); await r.body?.cancel(); return +r.headers.get('x-ls19-yas') / 3600; }, [liste, iss] = [await yas('/api/gp?group=active'), await yas('/api/supgp?file=iss')];
+        check('kopyanın yaşı dosyanın kendi indirme anından (meta.json indirme), yoksa ortak t\'den', Math.abs(liste - 3) < 0.01 && Math.abs(iss - 1) < 0.01, `${liste.toFixed(2)} sa, ${iss.toFixed(2)} sa`); }
       await olcV8('/api/surum', '/api/surum', 500);
       await olcV8('/api/gp etkin (Cache API isabeti, 7 MB akış)', '/api/gp?group=active', 200);
       await olcV8('/api/gp etkin (kaçırma: kopyadan 7 MB akış)', '/api/gp?group=active', 50, { kacir: true });

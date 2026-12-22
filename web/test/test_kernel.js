@@ -1,12 +1,16 @@
-import fs from 'fs';
+// JPL çekirdek okuyucusu (js/jplkernel.js): DE440s konum/hızları ve Ay asal eksen açıları, jplephem ile üretilmiş başvuruya karşı (ref_kernel.json).
+// Başvurunun zamanı çift duyarlıklı jülyen günüdür, ~2·10⁻⁵ s'ye yuvarlanır: konum farkı cismin hızı × o kadardır (Ay 1 km/s, Jüpiter 13 km/s).
 import { SPKKernel, PCKKernel } from '../js/jplkernel.js';
-const ab = (f) => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-const spk = new SPKKernel(ab(new URL('../data/de440s.bsp', import.meta.url))), pck = new PCKKernel(ab(new URL('../data/moon_pa_de440_200625.bpc', import.meta.url)));
-const R = JSON.parse(fs.readFileSync(new URL('./ref_kernel.json', import.meta.url)));
-const md = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])));
-for (const r of R) {
-  const [m, mv] = spk.rel(3, 301, r.et), [e] = spk.rel(3, 399, r.et), [s] = spk.rel(0, 10, r.et), [j] = spk.rel(0, 5, r.et);
-  const [a, ar] = pck.angles(r.et);
-  console.log(r.et, 'ay', md(m, r.moon).toExponential(1), 'ayv', md(mv, r.moonv).toExponential(1), 'dünya', md(e, r.earth).toExponential(1), 'güneş', md(s, r.sun).toExponential(1), 'jüpiter', md(j, r.jup).toExponential(1),
-    'açı', md(a, r.ang).toExponential(1), 'hız', md(ar, r.rate.map((x) => x / 86400)).toExponential(1), md(ar, r.rate).toExponential(1));
+import { enCok, bitir, okuJson, cekirdekler, enBuyukFark as f } from './denetim.js';
+
+const K = cekirdekler(), spk = new SPKKernel(K.spk), pck = new PCKKernel(K.pck);
+for (const r of okuJson('./ref_kernel.json')) {
+  const [ay, ayV] = spk.rel(3, 301, r.et), [aci, hiz] = pck.angles(r.et);
+  enCok(`et ${r.et}: Ay konumu`, f(ay, r.moon), 5e-5, 'km');
+  enCok(`et ${r.et}: Ay hızı`, f(ayV, r.moonv), 1e-9, 'km/s');
+  enCok(`et ${r.et}: Dünya ve Güneş konumu`, Math.max(f(spk.rel(3, 399, r.et)[0], r.earth), f(spk.rel(0, 10, r.et)[0], r.sun)), 1e-6, 'km');
+  enCok(`et ${r.et}: Jüpiter konumu`, f(spk.rel(0, 5, r.et)[0], r.jup), 5e-4, 'km');
+  enCok(`et ${r.et}: Ay asal eksen açıları`, f(aci, r.ang), 1e-9, 'rad');
+  enCok(`et ${r.et}: açı hızları`, f(hiz, r.rate), 1e-15, 'rad/s');
 }
+bitir('test_kernel', 30);

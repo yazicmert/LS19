@@ -1,25 +1,18 @@
-import fs from 'fs';
+// Görev tasarımı (js/design.js designMission) verilen tarihten bir Apollo benzeri iniş kurar ve kurduğu görev uçurulur.
+// Kullanım: node test/test_design.js [tarih,tarih…]     (ör. 2026-10-13T00:00:00Z,2027-03-01T00:00:00Z)
 import * as E from '../js/engine.js';
-import { makeLive } from '../js/live.js';
 import { designMission } from '../js/design.js';
-import { Mission } from '../js/mission.js';
-const ab = (f) => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-const eo = JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url)));
-const spkB = ab(new URL('../data/de440s.bsp', import.meta.url)), pckB = ab(new URL('../data/moon_pa_de440_200625.bpc', import.meta.url));
-const dates = (process.argv[2] || '2026-10-13T00:00:00Z').split(',');
-for (const ds of dates) {
-  const T0 = performance.now();
-  // efemerisin başlangıç anı: seçilen tarih
+import { canli, ucur, denetleUcus } from './gorevucus.js';
+import { check, bitir } from './denetim.js';
+
+const tarihler = (process.argv[2] || '2026-10-13T00:00:00Z').split(',');
+for (const ds of tarihler) {
   E.setProvider(null);
-  const ms = Date.parse(ds);
-  const jdU = ms / 86400000 + 2440587.5, tStart = (jdU + 69.18 / 86400 - E.jdTdb(0)) * 86400;
-  const { L } = makeLive(spkB, pckB, eo, tStart);
-  const tFrom = E.tFromUtcMs(ms);
-  const D = designMission(tFrom, (m) => console.log('   ', m));
-  const T1 = performance.now();
-  const M = new Mission({ design: D }); M.P.tLimit = Infinity;
-  for (;;) { const r = M.gen.next(); if (r.done) break; }
-  const ev = M.events.filter((e) => /MCC|LOI tamam|TEMAS|ÇARPMA/.test(e.msg)).map((e) => e.utc.slice(0, 19) + ' ' + e.msg.slice(0, 80));
-  console.log(ds, 'tasarım', ((T1 - T0) / 1000).toFixed(1), 's, uçuş', ((performance.now() - T1) / 1000).toFixed(1), 's'); ev.forEach((x) => console.log('   ', x));
-  console.log('    toplam Δv', (M.P.dvUsed * 1000).toFixed(1), 'm/s, Güneş yüksekliği', D.sunElAtLanding.toFixed(1), '°, efemeris adımı', L.steps);
+  const ms = Date.parse(ds), gun = ds.slice(0, 10), t0 = performance.now();
+  canli((ms / 86400000 + 2440587.5 + 69.18 / 86400 - E.jdTdb(0)) * 86400);
+  const D = designMission(E.tFromUtcMs(ms), () => {}), sure = (performance.now() - t0) / 1000;
+  check(`${gun}: tasarım ${sure.toFixed(1)} sn'de bitti; iniş yerinde Güneş ${D.sunElAtLanding.toFixed(1)}° (5–25° penceresi)`, D.sunElAtLanding > 5 && D.sunElAtLanding < 25);
+  const M = ucur({ design: D }), r = denetleUcus(gun, M, { sira: ['PARK', 'TLI', 'SUZULME', 'LOI', 'DOI', 'PDI', 'YAKLASMA', 'SON_INIS', 'INDI'], dv: [5800, 6050], mcc: 5, loi: 110 });
+  check(`${gun}: fırlatma ve iniş istenen tarihten sonra, 40 gün içinde`, r.t > E.tFromUtcMs(ms) && r.t < E.tFromUtcMs(ms) + 40 * 86400 && M.events[0].t > E.tFromUtcMs(ms) - 60);
 }
+bitir('test_design', 8 * tarihler.length);

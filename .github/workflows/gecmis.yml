@@ -37,7 +37,7 @@ jobs:
       - name: Uzay havası (F10.7) tablosunu üret
         run: |
           if curl -fsS --retry 2 --retry-delay 10 --max-time 120 -A "LS19 (+https://github.com/${{ github.repository }})" -o "$RUNNER_TEMP/SW-All.txt" https://celestrak.org/SpaceData/SW-All.txt; then
-            node tools/uzay_havasi.mjs --girdi "$RUNNER_TEMP/SW-All.txt" --cikti web/data/f107.json
+            node tools/uzay_havasi.mjs --girdi "$RUNNER_TEMP/SW-All.txt" --cikti web/data/f107.json || echo "::warning::SW-All.txt kullanılamadı (önceki tablo korunuyor)"
           else
             echo "::warning::SW-All.txt alınamadı (önceki tablo korunuyor)"
           fi

@@ -22,6 +22,44 @@ console.log('  görünür geçişler (UTC):', vis.join(', '));
 const ok = found === REF.length && worst < 2500 && worstEl < 0.05 && vis.includes('2026-09-29T17:03');
 console.log(ok ? 'TAMAM' : 'HATA');
 
+// Görünürlük kararı: iki yerde 6 günlük bütün geçişler Skyfield'in listesiyle birebir (fixtures/iss_gecis.json, tools/gecis_basvurusu.py): ne eksik
+// ne fazla geçiş, her birinin türü (görünür / gölgede / gündüz) ve görünür aralığın iki ucu
+const G = JSON.parse(fs.readFileSync(new URL('./fixtures/iss_gecis.json', import.meta.url)));
+let okV = true;
+for (const y of G.yerler) {
+  const liste = P.findPasses(rec, y, G.bas, G.gun, { minMaxEl: 0 }), say = {}; let turHata = 0, enUc = 0, enZaman = 0;
+  // başvuru periyodun başında ve sonunda yarım kalan geçişi almaz
+  const tam = liste.filter((p) => p.rise.ms > G.bas + 1000 && p.set.ms < G.bas + G.gun * 864e5 - 1000);
+  y.gecis.forEach((r, i) => {
+    const p = tam[i]; if (!p) return;
+    say[r.tur] = (say[r.tur] || 0) + 1;
+    enZaman = Math.max(enZaman, Math.abs(p.rise.ms - r.r), Math.abs(p.set.ms - r.s), Math.abs(p.max.el - r.el) * 1000);
+    if (p.kind !== r.tur || p.visible !== !!r.v) { turHata++; return; }
+    if (r.v) enUc = Math.max(enUc, Math.abs(p.visFrom - r.v[0]), Math.abs(p.visTo - r.v[1]));
+  });
+  const iyi = tam.length === y.gecis.length && !turHata && enUc < 7000 && enZaman < 3000 && say['görünür'] >= 5;
+  okV &&= iyi;
+  console.log(`  ${y.ad}: ${tam.length}/${y.gecis.length} geçiş (${Object.entries(say).map(([k, n]) => `${n} ${k}`).join(', ')}); ${turHata} tür farkı, görünür aralığın ucunda en çok ${(enUc / 1000).toFixed(1)} sn, doğuş/batışta ${(enZaman / 1000).toFixed(1)} sn → ${iyi ? 'TAMAM' : 'HATA'}`);
+}
+// gölgeye giren geçiş: görünür aralık batıştan önce biter
+const giren = G.yerler.flatMap((y) => y.gecis).filter((r) => r.v && r.s - r.v[1] > 20000).length;
+okV &&= giren >= 1;
+// yer izi ve kapsama dairesi: alt nokta Skyfield'in enlem/boylamında, daire uydunun ufkunda (kenardan uydu 0° yükseklikte görünür)
+const D2 = Math.PI / 180, aciK = (a, b) => { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; return Math.atan2(Math.hypot(...c), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / D2; };
+let enIz = 0, enAlt = 0, enDaire = 0;
+for (const [ms, lat, lon, alt] of G.iz) {
+  const st = P.stateAt(rec, ms), yon = [Math.cos(lat * D2) * Math.cos(lon * D2), Math.cos(lat * D2) * Math.sin(lon * D2), Math.sin(lat * D2)];
+  const iz = P.groundTrack(rec, ms, 0, 1, 4).pts[0];
+  enIz = Math.max(enIz, aciK(iz.p, yon)); enAlt = Math.max(enAlt, Math.abs(st.alt - alt));
+  for (const minEl of [0, 10]) for (const q of P.footprint(iz.p, st.alt, minEl, 16)) {
+    // merkez açı λ: kenardaki gözlemci uyduyu tam minEl yükseklikte görür (küre): tan(el) = (cos λ − R/r) / sin λ
+    const lam = aciK(q, iz.p) * D2, el = Math.atan2(Math.cos(lam) - P.R_E / (P.R_E + st.alt), Math.sin(lam)) / D2;
+    enDaire = Math.max(enDaire, Math.abs(el - minEl));
+  }
+}
+const okI = enIz < 0.02 && enAlt < 0.5 && enDaire < 1e-6;
+console.log(`  yer izi Skyfield'den en çok ${enIz.toFixed(4)}° (${G.iz.length} an), irtifa ${enAlt.toFixed(2)} km; kapsama dairesinin kenarında yükseklik hatası ${enDaire.toExponential(1)}° → ${okI ? 'TAMAM' : 'HATA'}`);
+
 // zaman dilimli tarama (findPassesIter): aynı sonucu verir, tek uzun görev yerine çok sayıda kısa dilim yapar (Tracker.computePasses dilimler arasında tarayıcıya döner)
 const t0 = performance.now(), it = P.findPassesIter(rec, obs, Date.parse('2026-09-29T00:00:00Z'), 3, { minMaxEl: 0 });
 let slices = 0, r, maxSlice = 0, tl = performance.now();
@@ -58,4 +96,4 @@ for (let k = 0; k < 24; k++) {
 console.log(`  çerçeve zinciri: TEME→ICRF→ITRF ile TEME→PEF (GMST) arasında en büyük fark ${worstChain.toFixed(1)} m (UT1−UTC ≈ 0,09 s ihmali)`);
 const okC = worstChain < 150;
 const tem = P.observerFrame(10, 20, 0).east, okE = Math.abs(Math.hypot(...tem) - 1) < 1e-15;
-console.log(ok2 && ok3 && ok4 && okE && okC ? 'TAMAM' : 'HATA'); process.exit(ok && ok2 && ok3 && ok4 && okE && okC ? 0 : 1);
+console.log(ok && okV && okI && ok2 && ok3 && ok4 && okE && okC ? 'TAMAM' : 'HATA'); process.exit(ok && okV && okI && ok2 && ok3 && ok4 && okE && okC ? 0 : 1);

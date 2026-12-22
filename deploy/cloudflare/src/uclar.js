@@ -24,14 +24,15 @@ const yasBasligi = (veriT) => String(Math.max(0, Math.round((Date.now() - veriT)
 
 // ---------------------------------------------------------------- CelesTrak: özel kopya (LS19-data) ya da CelesTrak'ın kendisi
 const KOPYA_TTL = 1800;                // kopya GitHub'dan okunur (CelesTrak'tan değil): yarım saatte bir tazelenebilir; kopyanın kendisi 2 saatte bir yenilenir
-async function kopyaZamani(b) {
+// kopyadaki dosyanın son başarılı indirildiği an (meta.json `indirme`; eski kopyada yalnız ortak `t` vardı)
+async function kopyaZamani(b, dosya) {
+  const zaman = (buf) => { const m = JSON.parse(metin(buf)), t = Number(m.indirme?.[dosya] ?? m.t); if (!Number.isFinite(t)) throw new Error('meta.json'); return t; };
   const r = await onbellekli(b, { key: 'kopya:meta', ttl: 300, stale: 86400, bekle: b.o.yayimBekle, loader: async () => {
     const g = await getir(b.o, b.o.dataRaw + 'meta.json', { tries: 1, timeoutMs: 8000, headers: { Authorization: 'token ' + b.o.token } });
-    const t = Number(JSON.parse(metin(g.buf)).t);
-    if (!Number.isFinite(t)) throw new Error('meta.json');
-    return { buf: g.buf, meta: { veriT: t } };
+    zaman(g.buf);
+    return { buf: g.buf, meta: {} };
   } });
-  return r.entry.meta.veriT;
+  return zaman(r.entry.buf);
 }
 // OMM JSON dizisi: önce kopya (jeton varsa), olmazsa CelesTrak. Gövde ayrıştırılmaz, belleğe alınmaz ve JS'te okunmaz: gzip'li gelir,
 // açılmadan akış olarak istemciye ve Cache API'ye gider (onbellek.js akisli). Kopyadan gelen kayıt 30 dk, CelesTrak'tan gelen 2 sa taze sayılır.
@@ -43,7 +44,7 @@ async function celestrakListesi(b, { key, mirrorFile, url, etiket }) {
         const g = await getirAkis(b.o, b.o.dataRaw + mirrorFile, { tries: 2, timeoutMs: 30000, identity: false, headers: { Authorization: 'token ' + b.o.token } });
         const uz = g.headers.get('content-length');
         if (uz !== null && Number(uz) < 64) { await g.body.cancel(); throw new Error('kopya boş'); }
-        let veriT = Date.now(); try { veriT = await kopyaZamani(b); } catch (e) { /* üst bilgi isteğe bağlı */ }
+        let veriT = Date.now(); try { veriT = await kopyaZamani(b, mirrorFile); } catch (e) { /* üst bilgi isteğe bağlı */ }
         return { body: g.body, meta: { ct: 'application/json; charset=utf-8', ce: gzipli(g), ttl: KOPYA_TTL, veriT, h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak (2 saatlik kopya)') } } };
       } catch (e) { ilkHata = e; }
     }

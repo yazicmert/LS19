@@ -1,24 +1,25 @@
-import fs from 'fs';
+// Canlı efemeris (js/ephem.js LiveEphemeris: Güneş–Dünya–Ay N-cisim + Ay dönmesi, DE440'tan başlatılır) doğrudan DE440 ile karşılaştırılır.
+// Sınırlar görev süresine göre: 6 güne kadar Ay konumu 50 m, 35 güne kadar 0,6 km; tümleme geriye doğru da aynı doğruluktadır.
 import { SPKKernel, PCKKernel } from '../js/jplkernel.js';
 import * as EO from '../js/earth.js';
 import { LiveEphemeris, IS, IE, IM, qToMat, paEuler } from '../js/ephem.js';
-const ab = (f) => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-EO.loadEarthOrientation(JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url))));
-const spk = new SPKKernel(ab(new URL('../data/de440s.bsp', import.meta.url))), pck = new PCKKernel(ab(new URL('../data/moon_pa_de440_200625.bpc', import.meta.url)));
-const et0 = (2461314.5 - 2451545.0) * 86400 + 12 * 86400;   // 2026-10-13
-const T0 = performance.now();
+import { check, enCok, bitir, okuJson, cekirdekler, uzunluk, fark } from './denetim.js';
+
+EO.loadEarthOrientation(okuJson('../data/earth_orient.json'));
+const K = cekirdekler(), spk = new SPKKernel(K.spk), pck = new PCKKernel(K.pck), R2AS = 180 / Math.PI * 3600;
+const et0 = (2461314.5 - 2451545.0) * 86400 + 12 * 86400;                      // 2026-10-13
 const L = new LiveEphemeris(spk, pck, et0);
-const sub = (a, b) => a.map((x, i) => x - b[i]), norm = (a) => Math.hypot(...a);
-const r2as = 180 / Math.PI * 3600;
-for (const dd of [0.25, 1, 2, 4, 6, 10, 20, 35, -2, -10]) {
-  const et = et0 + dd * 86400;
-  const mE = sub(L.body(IM, et)[0], L.body(IE, et)[0]), mE_ref = sub(spk.ssb(301, et)[0], spk.ssb(399, et)[0]);
-  const vE = sub(L.body(IM, et)[1], L.body(IE, et)[1]), vE_ref = sub(spk.ssb(301, et)[1], spk.ssb(399, et)[1]);
-  const sE = sub(L.body(IS, et)[0], L.body(IE, et)[0]), sE_ref = sub(spk.ssb(10, et)[0], spk.ssb(399, et)[0]);
-  const e = L.body(IE, et)[0], e_ref = spk.ssb(399, et)[0];
-  const { q } = L.moonAttitude(et); const M = qToMat(q), Mip = M[0].map((_, j) => [M[0][j], M[1][j], M[2][j]]);
-  const ang = paEuler(Mip), [angRef] = pck.angles(et);
-  const dAng = ang.map((x, i) => { let d = x - angRef[i]; d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return d * r2as; });
-  console.log(`${String(dd).padStart(5)} g: Ay(yer merkezli) ${(norm(sub(mE, mE_ref)) * 1000).toFixed(1)} m, hız ${(norm(sub(vE, vE_ref)) * 1e6).toFixed(3)} mm/s | Güneş ${(norm(sub(sE, sE_ref))).toFixed(3)} km | Dünya SSB ${(norm(sub(e, e_ref))).toFixed(3)} km | Ay PA açıları (″) ${dAng.map((x) => x.toFixed(2)).join(' ')}`);
+const bagil = (a, b, et, k) => fark(L.body(a, et)[k], L.body(b, et)[k]), jpl = (a, b, et, k) => fark(spk.ssb(a, et)[k], spk.ssb(b, et)[k]);
+const sar = (d) => ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+//            gün   Ay m  Ay mm/s  Güneş/Dünya km  yönelim ″
+for (const [gun, ayM, ayV, uzakKm, aci] of [[0.25, 0.2, 0.01, 0.001, 0.02], [1, 2, 0.05, 0.001, 0.05], [2, 6, 0.1, 0.001, 0.1], [4, 20, 0.15, 0.002, 0.3], [6, 50, 0.25, 0.002, 0.5],
+  [10, 170, 0.6, 0.005, 2], [20, 600, 1.5, 0.01, 5], [35, 700, 2, 0.02, 5], [-2, 6, 0.1, 0.001, 0.1], [-10, 170, 0.6, 0.005, 2]]) {
+  const et = et0 + gun * 86400, M = qToMat(L.moonAttitude(et).q), [ref] = pck.angles(et);
+  const dA = paEuler(M[0].map((_, j) => [M[0][j], M[1][j], M[2][j]])).map((x, i) => Math.abs(sar(x - ref[i])) * R2AS);
+  enCok(`${gun} gün: Ay (yer merkezli) konumu`, uzunluk(fark(bagil(IM, IE, et, 0), jpl(301, 399, et, 0))) * 1e3, ayM, 'm');
+  enCok(`${gun} gün: Ay hızı`, uzunluk(fark(bagil(IM, IE, et, 1), jpl(301, 399, et, 1))) * 1e6, ayV, 'mm/s');
+  enCok(`${gun} gün: Güneş (yer merkezli) ve Dünya (SSB)`, Math.max(uzunluk(fark(bagil(IS, IE, et, 0), jpl(10, 399, et, 0))), uzunluk(fark(L.body(IE, et)[0], spk.ssb(399, et)[0]))), uzakKm, 'km');
+  enCok(`${gun} gün: Ay yönelimi`, Math.max(...dA), aci, '″');
 }
-console.log('adım sayısı', L.steps, 'süre', (performance.now() - T0).toFixed(0), 'ms');
+check(`tümleyici adımı makul (${L.steps})`, L.steps > 50 && L.steps < 3000);
+bitir('test_ephem', 41);

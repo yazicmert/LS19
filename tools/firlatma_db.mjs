@@ -15,7 +15,9 @@
 // vekili ancak NODE_USE_ENV_PROXY=1 ile kullanır.
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { nameStem } from '../web/js/payloads.js';
+import { kumeYaz, firlatmaSorunlari } from './dosya_yaz.mjs';
 
 const BASE = 'https://planet4589.org/space/gcat/tsv/';
 const FILES = { launch: 'launch/launch.tsv', orgs: 'tables/orgs.tsv', sites: 'tables/sites.tsv',
@@ -256,14 +258,19 @@ cols.am = cols.tag.map((tg) => P.main.get(tg) || '');            // ana yükün 
 cols.ny = cols.tag.map((tg) => (P.by.get(tg) || []).length);    // yük sayısı
 cols.yn = cols.tag.map((tg, i) => P.words(tg, cols.mis[i], cols.pl[i]));   // aramada yük adları ve programlar
 
-const out = { meta: { ...META, n: cols.t.length }, lv: LV.list, site: SITE.list, ag: AG.list, c: cols };
-fs.writeFileSync(new URL('../web/data/launchdb.json', import.meta.url), JSON.stringify(out));
-const pdir = new URL('../web/data/payloads/', import.meta.url);
-fs.mkdirSync(pdir, { recursive: true });
-for (const f of fs.readdirSync(pdir)) if (/^\d{4}\.json$/.test(f)) fs.unlinkSync(new URL(f, pdir));
-fs.writeFileSync(new URL('../web/data/payload_families.json', import.meta.url), JSON.stringify({ meta: { ...META, alanlar: ['amaç', 'araştırma', 'program', 'sınıf', 'sahip', 'ülke', 'sayı', 'ilk yıl', 'son yıl'] }, f: P.families }));
-let pBytes = 0;
-for (const [y, file] of P.years) { const txt = JSON.stringify({ meta: { ...META, wiki: P.wikiNote, yil: y }, ...file }); pBytes += txt.length; fs.writeFileSync(new URL(`${y}.json`, pdir), txt); }
+// Çıktılar önce bellekte hazırlanır ve önceki veritabanıyla karşılaştırılır; GCAT hata sayfası ya da kesik tablo döndürdüyse hiçbir dosyaya dokunulmaz
+const VERI = fileURLToPath(new URL('../web/data/', import.meta.url));
+const okunan = (p) => { try { return JSON.parse(fs.readFileSync(path.join(VERI, p), 'utf8')); } catch (e) { return null; } };
+const eskiDb = okunan('launchdb.json'), sorun = firlatmaSorunlari({ firlatma: cols.t.length, yuk: P.n, yuksuz: cols.ny.filter((x) => !x).length },
+  eskiDb && { firlatma: eskiDb.meta.n, yuk: eskiDb.c.ny.reduce((s, x) => s + x, 0) });
+if (sorun.length) { console.error(`HATA: GCAT verisi yetersiz: ${sorun.join('; ')}. Dosyalar değiştirilmedi.`); process.exit(1); }
+const yillar = Object.fromEntries([...P.years].map(([y, file]) => [`payloads/${y}.json`, JSON.stringify({ meta: { ...META, wiki: P.wikiNote, yil: y }, ...file })]));
+kumeYaz(VERI, {
+  'launchdb.json': JSON.stringify({ meta: { ...META, n: cols.t.length }, lv: LV.list, site: SITE.list, ag: AG.list, c: cols }),
+  'payload_families.json': JSON.stringify({ meta: { ...META, alanlar: ['amaç', 'araştırma', 'program', 'sınıf', 'sahip', 'ülke', 'sayı', 'ilk yıl', 'son yıl'] }, f: P.families }),
+  ...yillar,
+}, { eskisi: /^payloads\/\d{4}\.json$/ });
+const pBytes = Object.values(yillar).reduce((s, x) => s + x.length, 0);
 console.log(`yük aileleri: ${Object.keys(P.families).length}`);
 console.log(`yükler: ${P.n} (${P.nAct} etkin, ${P.nWiki} Vikipedi maddesi; ${P.wikiNote}), ${P.years.size} yıl dosyası, ${(pBytes / 1024).toFixed(0)} KB; yüksüz fırlatma ${cols.ny.filter((x) => !x).length}`);
 const y = new Date().getUTCFullYear(), thisYear = cols.t.filter((t) => new Date(t * 1000).getUTCFullYear() === y).length;

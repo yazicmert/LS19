@@ -1,11 +1,9 @@
-import fs from 'fs';
-import { makeLive } from '../js/live.js';
-import { Mission } from '../js/mission.js';
-const ab = (f) => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-const eo = JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url)));
-const T0 = performance.now();
-const { L } = makeLive(ab(new URL('../data/de440s.bsp', import.meta.url)), ab(new URL('../data/moon_pa_de440_200625.bpc', import.meta.url)), eo, 1083171.0725 - 86400);
-const M = new Mission(); M.P.tLimit = Infinity;
-for (;;) { const r = M.gen.next(); if (r.done) break; }
-for (const e of M.events) console.log(e.utc, e.phase.padEnd(13), e.msg.slice(0, 100), (e.dv * 1000).toFixed(1));
-console.log('süre', ((performance.now() - T0) / 1000).toFixed(2), 's, efemeris adımı', L.steps);
+// Hazır görev (varsayılan tasarım) canlı efemerisle baştan sona uçar: evreler, Ay yörüngesi, iniş ve Δv.
+import { canli, ucur, denetleUcus } from './gorevucus.js';
+import { check, bitir } from './denetim.js';
+
+const { L } = canli(1083171.0725 - 86400), M = ucur();
+const r = denetleUcus('hazır görev', M, { sira: ['PARK', 'TLI', 'SUZULME', 'MCC-1', 'MCC-2', 'LOI', 'LOI-2', 'DOI', 'PDI', 'YAKLASMA', 'SON_INIS', 'INDI'], dv: [5870, 5965], mcc: 3, loi: 110 });
+check(`iniş anı tasarımdaki gibi (${r.utc})`, /^2026-10-17 19:1[2-4]/.test(r.utc || ''));
+check(`efemeris yalnız gerektiği kadar tümlenir (${L.steps} adım)`, L.steps > 20 && L.steps < 500);
+bitir('test_live_mission', 8);
