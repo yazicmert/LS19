@@ -17,7 +17,7 @@ import { SkyView } from './skyview.js';
 import { SurfaceView } from './surfaceview.js';
 import { VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE, earthshine } from './bodyshaders.js';
 import { patchRanges } from './bodyband.js';
-import { sphereGeometry, releaseAfterUpload, pickLod, m3ToQuat, glowTexture, ringTexture, unit3, conicEach, conicPoints, SUN_I } from './scenegeom.js';
+import { sphereGeometry, releaseAfterUpload, pickLod, chordSag as sag, screenErr, m3ToQuat, glowTexture, ringTexture, unit3, conicEach, conicPoints, SUN_I } from './scenegeom.js';
 import { mixin } from './mixin.js';
 import { meter, adapt, sunVisible } from './pozlama.js';
 
@@ -46,7 +46,6 @@ const KM = 0.001;                        // m -> km
 const EARTH_SEG = [[1024, 512], [256, 128], [64, 32], [32, 16]];
 const BODY_PATCH = [32, 32];                                                                    // ince ağın ufuk yamaları: 32 satır × 32 sütun (16 × 32 = 512 yama)
 const fullGroup = (g) => { g.addGroup(0, Infinity, 0); return g; };                             // malzeme dizisi: grubu olmayan ağ hiç çizilmez
-const sag = (R, n) => R * (1 - Math.cos(Math.SQRT2 * Math.PI / n));                          // km, n boylam dilimli ağın en büyük kiriş hatası
 const EARTH_SAG = EARTH_SEG.map(([n]) => sag(E.R_E, n));
 const ATM_R = E.R_E * 1.0125, ATM_SAG = EARTH_SEG.map(([n]) => sag(ATM_R, Math.min(n, 256)));      // atmosfer kabuğu en ince 256×128
 // Ay küresi LOD'u: kaba ağın köşeleri ince ağınkilerin alt kümesi (aynı uv, aynı LOLA yer değiştirmesi), bu yüzden hata ≤ kaba kiriş sapması +
@@ -662,11 +661,7 @@ export class World {
   moonLodErr(k = 1) { return this.lodErr(this.moon.position.length() - (E.R_M + 11.05), MOON_ERR[k]); }
   atmLodErr(k) { return this.lodErr(this.earth.position.length() - ATM_R, ATM_SAG[k]); }
   // en kötü ekran hatası (piksel): yüzey sapması s, görünür yüzeye en kısa uzaklık h; piksel/radyan görüntü köşesi büyümesiyle
-  lodErr(h, s) {
-    const c = this.camera, t2 = Math.tan(c.fov * Math.PI / 360) ** 2;
-    const kPx = this.renderer.domElement.height / 2 / Math.sqrt(t2) * (1 + t2 * (1 + c.aspect * c.aspect));
-    return h > 0 ? s * kPx / h : Infinity;
-  }
+  lodErr(h, s) { return screenErr(h, s, { fov: this.camera.fov, aspect: this.camera.aspect, height: this.renderer.domElement.height }); }
   moonLodUpdate() {
     const lod = pickLod(this.moonLod, EARTH_SEG.length, (k) => this.moonLodErr(k), EARTH_LOD_IN, EARTH_LOD_OUT);
     if (lod !== this.moonLod) { this.moonLod = lod; this.moon.geometry = this.moonGeo[lod]; }

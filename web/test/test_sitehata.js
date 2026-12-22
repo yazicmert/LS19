@@ -135,6 +135,15 @@ await dene('temizlik listesi: sondan başa; kapandıktan sonra gelen kaynak heme
   return [o.join() === '2,1,geç' && b.closed && n.join() === 'g,t,m', o.join()];
 });
 
+await dene('görevler: on yıl, ülke, grup ve arama süzgeçleri ile istatistik toplamları veriden ayrı sayımla aynı', async () => {
+  const S = await al('lib/gvstats.js'), M = JSON.parse(oku('data/gorevler.json')).missions, AS = JSON.parse(oku('data/insanli.json')).astronauts, n = (o) => G.queryMissions(sor(o)).count, el = (f) => M.filter(f).length;
+  const grup = (m) => { const y = (m.lcc || m.cc || [])[0]; return ['FR', 'I-ESA'].includes(y) ? 'EU' : y; }, top = (b) => b.reduce((a, x) => a + x.total, 0), yor = el((m) => !m.sub), Y = S.launchesPerYear().buckets, uc = new Set(AS.filter((a) => a.nf).map((a) => a.slug));
+  const r = [[n({ decade: '1960' }), el((m) => m.d.startsWith('196'))], [n({ country: 'JP' }), el((m) => [...m.cc, ...(m.lcc || [])].includes('JP'))], [n({ lg: 'EU' }), el((m) => grup(m) === 'EU')],
+    [top(Y), yor], [top(S.outcomePerDecade().buckets), yor], [top(S.kindPerDecade().buckets), yor], [Y.find((b) => b.key === 1965).vals[0], n({ year: '1965', lg: 'US', orb: '1' })]], q = n({ q: 'apollo' });
+  return [r.every(([a, b]) => a === b && a > 0) && q > 10 && q < 100 && S.topTime(500).every((x) => uc.has(x.s)), r.map((x) => x.join('=')).join(' ') + ` apollo ${q}`];
+});
+await dene('konum fiziği: yakıt payı roket denklemi (1.477 m/s, 320 s → %37,5)', async () => { const { propFraction: f } = await al('lib/launchsite.js'); return [Math.abs(f(1477, 320) - 0.3754) < 5e-4, f(1477, 320).toFixed(4)]; });
+
 // 7) canlı veri: eksik kayıt yayımlanmaz, süreçte tek kuyruk; arama hatası; fırlatma yönü; izdüşüm; görev yolları
 await dene('yakın geçiş ya da Sentry verisi alınamazsa cisim sayfası hata verir ("yakın geçiş yok" yazılmaz)', async () => {
   const S = { object: { des: '99942', fullname: '99942 Apophis', kind: 'an', neo: true, orbit_class: { code: 'ATE' } }, orbit: { elements: [], model_pars: [] }, phys_par: [] }, r = [];

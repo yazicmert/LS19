@@ -94,6 +94,9 @@ check(/LINK_KEYS/.test(app) && /exp !== 'saptirma'/.test(app), 'app.js: saptırm
   const mcH = { pImpact0: 1, pImpact: 0.04, shiftQ: [9000, 14000, 21000] };
   const uH = L.uncertText(mcH, { hypo: true, sM: 0.4, sBeta: 0.25, sDv: Math.hypot(0.4, 0.25), method: 'kinetic', SB: null, dvReqMps: 0.002, M: 2.7e10, p: { beta: 3.6, U: 6.1 } });
   check(uH.kind === 'good' && uH.title === 'Belirsizlikle: %96,0 olasılıkla ıskalar' && /kütle \(1σ %49\) ve β \(1σ %28\)/.test(uH.detail[0]) && /%95 güvenle/.test(uH.detail[2]) && /kg'lık çarpıcı/.test(uH.detail[2]), 'çarpacak olsaydı: olasılık, kaynaklar ve %95 güven için gereken çarpıcı');
+  // kütle elle: Δv·M/(β·U) = 0,01·6,1e10/(3·6.000) = 33.889 kg (belirsizlik 0)
+  const kg = L.uncertText(mcH, { hypo: true, sM: 0, sBeta: 0, sDv: 0, method: 'kinetic', SB: null, dvReqMps: 0.01, M: 6.1e10, p: { beta: 3, U: 6 } }).detail[2];
+  check(/Δv ≈ 10(,0)? mm\/s: ≈ 33\.889 kg'lık çarpıcı/.test(kg), 'gereken çarpıcı kütlesi elle hesapla aynı (33,9 t): ' + kg);
   const uR = L.uncertText({ pImpact0: 0.0005, pImpact: 0, shiftQ: [10, 20, 30] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'thrust', SB: [[400, 0], [0, 4]], dvReqMps: 1, M: 1, p: {} });
   check(uR.kind === 'good' && uR.title === 'Çarpma olasılığı: itkisiz %0,05 → itkili %0' && /yörünge belirsizliği \(1σ\) ≈ 20,0 km/.test(uR.detail[0]) && !/β/.test(uR.detail[1]), 'gerçek yörünge: itkisiz → itkili çarpma olasılığı, yörünge elipsi; sürekli itkide β yok');
   check(/kovaryansı yok/.test(L.uncertText({ pImpact0: 0, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'kinetic', SB: null, p: {} }).detail[0]), 'kovaryans yoksa bunu söyler');

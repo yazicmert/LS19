@@ -73,4 +73,5 @@ assert(Math.abs(dZeta - (bp2.zeta - bp.zeta)) < 0.01 * Math.abs(dZeta) && Math.a
 const M = 4.3e9, dvT = D.kineticDv(579.4, 6.1449, 3.61, M);
 const a = 1.206e3, P = 11.921 * 3600, vo = 2 * Math.PI * a / P;
 console.log('  DART Δv (başa baş)', (dvT * 1000).toFixed(2), 'mm/s; ölçülen Δv_T 2.70 mm/s -> ΔP', (3 * P * 2.70e-3 / vo / 60).toFixed(1), 'dk (gözlenen −33,0 ± 1,0 dk)');
+assert(Math.abs(dvT * 1000 - (3.61 * 579.4 * 6144.9) / (M + 579.4) * 1000) < 0.02 && dvT * 1000 > 2.4 && dvT * 1000 < 3.2, 'DART Δv ' + dvT);
 console.log('TAMAM: test_deflect');

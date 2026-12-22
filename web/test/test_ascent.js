@@ -95,20 +95,24 @@ for (const id of ['GENEL', 'SATURN_V', 'F9', 'VULCAN']) {
   const A = ROCKETS[id].ascent, Q = buildAscent({ site, tLaunch: D.LAUNCH.t_launch, ins, icrfToItrf: E.earthIcrfToItrf, rE: E.R_E, veh: A.veh, tInsReal: A.tIns, inc: D.inc });
   const k0 = A.tIns / Q.T, ev = scaleEvents(A.events, A.tIns, Q.T).find((e) => e.cut != null), me = { path: Q }, prop = AscentPlayer.prototype.propagate;
   let t = Q.tLaunch + ev.tScaled; const s0 = Q.at(t), d = { r: s0.r.slice(), v: s0.v.map((c, k) => c / k0 - 0.004 * s0.dir[k]) };
+  // sürüklenmesiz (iki cisim) uçuşun tepesi: gerçek parça bunun altında, ama yakınında kalmalı
+  const GM = 398600.4418, r0 = norm(d.r), h0 = r0 - Q.R0, vr = d.r.reduce((a, x, k) => a + x * d.v[k], 0) / r0, L2 = r0 * r0 * (norm(d.v) ** 2 - vr * vr), en = norm(d.v) ** 2 / 2 - GM / r0, e2 = Math.sqrt(Math.max(0, 1 + (2 * en * L2) / (GM * GM)));
+  const hVak = vr <= 0 ? h0 : (-GM / (2 * en)) * (1 + e2) - Q.R0, t00 = t; let omur = Infinity;
   let above = 0, hMax = -1, fell = false, rose = false, hPrev = -1; const dt = 0.25;
   while (t < Q.tIns - 1 && !d.gone) {
-    prop.call(me, d, dt * k0); t += dt;
+    prop.call(me, d, dt * k0); t += dt; if (d.gone) omur = (t - t00) * k0;
     const h = norm(d.r) - Q.R0, hr = norm(Q.at(t).r) - Q.R0;
     if (h > hr + 0.5) above++;
     if (hPrev >= 0 && h < hPrev - 1e-6) fell = true; else if (fell && h > hPrev + 1e-3) rose = true;
     hMax = Math.max(hMax, h); hPrev = h;
   }
   check(above === 0 && !rose, `${id}: ayrılan kademe (T ${Q.T.toFixed(0)} s, gerçek ${A.tIns} s) hiç aracın üstüne çıkmaz, tepesi ${hMax.toFixed(0)} km, düşerken yeniden yükselmez${d.gone ? ', yere iner' : ''}`);
+  check(hMax > h0 && hMax <= hVak + 0.5 && hMax - h0 > 0.5 * Math.min(hVak - h0, 1e9) && omur > 10, `${id}: ayrılan kademe balistik uçar: ${h0.toFixed(0)} km'den ${hMax.toFixed(0)} km'ye (havasız ${hVak.toFixed(0)} km)`);
 }
 // "Kalkışı izle" yeniden basılınca çift başlamaz: oynatıcı yüklenirken ikinci başlatmayı, sahne de yerini yeni çağrı alan kurulumu yok sayar; beklemeler sahneye dokunmadan önce
 {
   const av = read('js/ascentview.js'), iGen = av.indexOf('if (gen !== this._ascGen) return false;'), iAdd = av.indexOf('veh.add(L.root)'), body = av.slice(iGen, av.indexOf('setAscentWeather(c)'));
-  check(/this\.active \|\| this\.starting/.test(ap) && /finally \{ this\.starting = false; \}/.test(ap) && iGen > 0 && iAdd > iGen && !/\bawait\b/.test(body) && /delete this\._lvCache\[k\]/.test(av) && /btn\.disabled = true/.test(app),
+  check(/this\.active \|\| this\.starting/.test(ap) && /finally \{ this\.starting = null;/.test(ap) && iGen > 0 && iAdd > iGen && !/\bawait\b/.test(body) && /delete this\._lvCache\[k\]/.test(av) && /btn\.disabled = true/.test(app),
     'kalkış kurulumu: çift başlatma korumalı (oynatıcı + sahne çağrı kimliği + düğme), yüklenemeyen model önbellekte kalmaz, Saturn V modeli gelmezse genel roket');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

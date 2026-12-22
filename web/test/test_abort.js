@@ -8,35 +8,41 @@ import * as EO from '../js/earth.js';
 import * as E from '../js/engine.js';
 import { makeLive } from '../js/live.js';
 import { Mission, twoStageDesign } from '../js/mission.js';
-import { solveReturn, solveReturnWindow, returnPerigee, dvLeftMps } from '../js/abort.js';
+import { solveReturn, solveReturnWindow, dvLeftMps } from '../js/abort.js';
 import { abortSummary } from '../js/aytext.js';
+import { makeRef, integrate } from './nbody_ref.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
 const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url));
 const ab = (f) => { const b = rd(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const defs = JSON.parse(rd('data/designs_default.json')), SPK = ab('data/de440s.bsp'), PCK = ab('data/moon_pa_de440_200625.bpc'), eo = JSON.parse(rd('data/earth_orient.json'));
-EO.loadEarthOrientation(eo); makeLive(SPK, PCK, eo, defs.tStart); E.setMoonZone(E.SOI_M);
+EO.loadEarthOrientation(eo); const { L } = makeLive(SPK, PCK, eo, defs.tStart); E.setMoonZone(E.SOI_M);
 // görevi uçur, anları kaydet
 const M = new Mission({ design: twoStageDesign(defs.profiles.APOLLO.design), landing: 'zem' }); M.P.tLimit = Infinity;
 const snap = {}, seen = new Set();
 for (;;) { const r = M.gen.next(); if (r.done) break; for (const e of M.events) if (!seen.has(e)) { seen.add(e); const s = M.P.s.toFrame('N'); snap[e.key] ||= { t: s.t, r: s.r, v: s.v }; } if (snap.LOI_END && snap['SEP-EOM'] && snap['MCC-2']) break; }
-const hp = (x) => x.hp;
+// çözümden bağımsız perije: ayrı yazılmış N-cisim referansı (nbody_ref.js) girişten hemen önceye kadar tümlenir, oradaki oskülatör perije (km)
+const REF = makeRef(L);
+const hpRef = (t, r, v, tEntry) => {
+  const { y, v: w } = integrate(REF, t, r, v, tEntry - 900, { atol: 1e-6, rtol: 1e-11, hmax: 3600 }), n = E.norm(y), en = E.dot(w, w) / 2 - E.MU_E / n, h2 = E.norm(E.cross(y, w)) ** 2;
+  return h2 / E.MU_E / (1 + Math.sqrt(1 + (2 * en * h2) / E.MU_E ** 2)) - E.R_E;
+};
 
 // 1) çeviri yolculuğu
 for (const k of ['SEP-EOM', 'MCC-2']) {
-  const s = snap[k], t0 = performance.now(), sol = solveReturn(s.t, s.r, s.v), chk = returnPerigee(s.t, s.r, s.v.map((x, i) => x + sol.dv[i]));
-  console.log(`  ${k}: Δv ${sol.dvMag.toFixed(1)} m/s, perije ${sol.hp.toFixed(1)} km, giriş ${((sol.tEntry - s.t) / 86400).toFixed(2)} gün sonra (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
-  check(sol.ok && !sol.free && sol.dvMag > 1 && sol.dvMag < 200 && Math.abs(hp(chk) - 40) < 1 && sol.tEntry > s.t + 86400, `${k}: çeviri yolculuğundan dönüş birkaç on m/s, 40 km boşluk perijesi bağımsız süzülmeyle doğrulanır`);
+  const s = snap[k], t0 = performance.now(), sol = solveReturn(s.t, s.r, s.v), chk = hpRef(s.t, s.r, s.v.map((x, i) => x + sol.dv[i]), sol.tEntry);
+  console.log(`  ${k}: Δv ${sol.dvMag.toFixed(1)} m/s, perije ${sol.hp.toFixed(1)} km (referans ${chk.toFixed(1)}), giriş ${((sol.tEntry - s.t) / 86400).toFixed(2)} gün sonra (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
+  check(sol.ok && !sol.free && sol.dvMag > 1 && sol.dvMag < 200 && Math.abs(chk - 40) < 5 && sol.tEntry > s.t + 86400, `${k}: çeviri yolculuğundan dönüş birkaç on m/s, 40 km boşluk perijesi ayrı yazılmış N-cisim referansıyla doğrulanır`);
 }
 // 2) Ay yörüngesi
 {
   const s = snap.LOI_END, rs = E.sub(s.r, E.moonPos(s.t)), vs = E.sub(s.v, E.moonVel(s.t)), rn = E.norm(rs), vc = Math.sqrt(E.MU_M / rn), vesc = Math.sqrt(2 * E.MU_M / rn);
-  const t0 = performance.now(), w = solveReturnWindow(s.t, s.r, s.v), chk = returnPerigee(w.tBurn, ...(() => { const P = new E.Propagator(new E.State(s.t, s.r, s.v, 'N'), E.dummyVehicle(), 60, 1, { nbody: true }); P.runUntil(w.tBurn); return [P.s.r, P.s.v.map((x, i) => x + w.dv[i])]; })());
+  const t0 = performance.now(), w = solveReturnWindow(s.t, s.r, s.v), [rB, vB] = (() => { const P = new E.Propagator(new E.State(s.t, s.r, s.v, 'N'), E.dummyVehicle(), 60, 1, { nbody: true }); P.runUntil(w.tBurn); return [P.s.r, P.s.v.map((x, i) => x + w.dv[i])]; })(), chk = hpRef(w.tBurn, rB, vB, w.tEntry);
   console.log(`  LLO (${(rn - E.R_M).toFixed(0)} km, |v| ${E.norm(vs).toFixed(3)} km/s): en iyi an +${((w.tBurn - s.t) / 60).toFixed(0)} dk / periyot ${(w.period / 60).toFixed(0)} dk, Δv ${w.dvMag.toFixed(1)} m/s, giriş ${((w.tEntry - w.tBurn) / 86400).toFixed(2)} gün sonra (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
   check(w.ok && w.period > 100 * 60 && w.period < 130 * 60 && w.tBurn >= s.t && w.tBurn <= s.t + w.period, 'LLO: bir yörünge periyodu (~2 saat) içinde yakış anı bulunur');
   check(w.dvMag > (vesc - vc) * 1000 && w.dvMag < 1000.6, `LLO: Δv kaçış alt sınırının (${((vesc - vc) * 1000).toFixed(0)} m/s) üstünde, Apollo 11 TEI'sinin (1.000,6 m/s) altında`);
-  check(Math.abs(hp(chk) - 40) < 1, 'LLO dönüşü 40 km boşluk perijesini tutturur (bağımsız süzülme)');
+  check(Math.abs(chk - 40) < 5, `LLO dönüşü 40 km boşluk perijesini tutturur (N-cisim referansı: ${chk.toFixed(1)} km)`);
 }
 // kalan Δv birimi (m/s): park yörüngesinde TLI + Ay yörünge + iniş kademeleri, roket denklemiyle
 {

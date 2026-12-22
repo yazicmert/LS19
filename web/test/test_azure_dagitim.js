@@ -12,7 +12,8 @@ if (eksik) { console.log('ATLANDI: gereken araçlar yok (' + eksik + ')'); proce
 let fail = 0; const J = JSON.stringify, esit = (ad, a, b) => { const ok = J(a) === J(b); console.log((ok ? 'TAMAM ' : 'HATA  ') + ad + (ok ? '' : ' — ' + J(a))); if (!ok) fail++; };
 const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40), KOK = fs.mkdtempSync(path.join(os.tmpdir(), 'ls19az-')), temizle = [];
 
-async function kur(ad, { saglam = true, bozuk = false } = {}) {
+// boz: 'catal' (çalışma başka depodan) · 'digest' (indirilen paket kayıttaki özete uymuyor) · 'ozet' (arşivin .sha256'sı yanlış) · 'baglanti' (arşivde dışarı çıkan bağlantı)
+async function kur(ad, { saglam = true, bozuk = false, boz = '' } = {}) {
   const w = path.join(KOK, ad), p = (...x) => path.join(w, ...x), yaz = (f, s, m) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); if (m) fs.chmodSync(f, m); };
   for (const k of ['etc', 'b/releases', 'b/shared/state', 'b/tmp', 'zip', 'bin']) fs.mkdirSync(p(k), { recursive: true });
   const agac = (r, sha, iyi) => {
@@ -23,15 +24,16 @@ async function kur(ad, { saglam = true, bozuk = false } = {}) {
   };
   agac(p('b/releases', A), A, true); fs.symlinkSync(p('b/releases', A), p('b/current')); agac(p('src'), B, saglam); let H = B;
   if (bozuk) fs.rmSync(p('src/public/tex'), { recursive: true });
+  if (boz === 'baglanti') fs.symlinkSync('/etc/passwd', p('src/public/tex/gizli'));
   const paketle = () => { const ars = `lookstar19-site-${H}.tar.zst`;
-    execFileSync('bash', ['-c', `cd "$1/zip" && rm -f * && tar -C "$1/src" -cf - . | zstd -q -o ${ars} && sha256sum ${ars} > ${ars}.sha256 && cp "$1/src/RELEASE.json" . && zip -q a.zip RELEASE.json ${ars} ${ars}.sha256`, '-', w]); return fs.readFileSync(p('zip/a.zip')); };
+    execFileSync('bash', ['-c', `cd "$1/zip" && rm -f * && tar -C "$1/src" -cf - . | zstd -q -o ${ars} && sha256sum ${ars} ${boz === 'ozet' ? "| tr '0-9a-f' '1-9a-f0'" : ''} > ${ars}.sha256 && cp "$1/src/RELEASE.json" . && zip -q a.zip RELEASE.json ${ars} ${ars}.sha256`, '-', w]); return fs.readFileSync(p('zip/a.zip')); };
   let z = paketle(); const say = { zip: 0 };
   const yenile = () => { H = C; agac(p('src'), C, true); z = paketle(); };                                                                       // main'e düzeltilmiş bir derleme gelir
   const srv = http.createServer((q, r) => {
     const yanit = (b, s = 200) => { r.writeHead(s, { 'content-length': Buffer.byteLength(b) }); r.end(b); }, depo = { full_name: 'yazicmert/LS19' };
-    if (q.url.includes('/workflows/')) return yanit(J({ workflow_runs: [{ id: 7, run_number: H === B ? 12 : 13, conclusion: 'success', head_branch: 'main', event: 'push', head_sha: H, path: '.github/workflows/azure-launch.yml', head_repository: depo, repository: depo }] }));
+    if (q.url.includes('/workflows/')) return yanit(J({ workflow_runs: [{ id: 7, run_number: H === B ? 12 : 13, conclusion: 'success', head_branch: 'main', event: 'push', head_sha: H, path: '.github/workflows/azure-launch.yml', head_repository: boz === 'catal' ? { full_name: 'baska/LS19' } : depo, repository: depo }] }));
     if (q.url.endsWith('/zip')) { say.zip++; return yanit(z); }
-    if (q.url.includes('/artifacts')) return yanit(J({ artifacts: [{ id: 1, name: 'lookstar19-site-' + H, expired: false, size_in_bytes: z.length, digest: 'sha256:' + crypto.createHash('sha256').update(z).digest('hex') }] }));
+    if (q.url.includes('/artifacts')) return yanit(J({ artifacts: [{ id: 1, name: 'lookstar19-site-' + H, expired: false, size_in_bytes: z.length, digest: 'sha256:' + crypto.createHash('sha256').update(boz === 'digest' ? 'baska' : z).digest('hex') }] }));
     let iyi = false; try { iyi = fs.existsSync(`/proc/${fs.readFileSync(p('pid'), 'utf8').trim()}/cwd/SAGLAM`); } catch (e) { iyi = false; }          // sahte uygulama: çalışan sürecin sürümüne göre
     return iyi ? yanit('lang="en" lang="tr" "rows"') : yanit('x', 500);
   });
@@ -81,6 +83,9 @@ try {
     async () => { const k = await kur('kesikiyi'); await k.calis([], { sn: 30, oldur: () => fs.existsSync(k.p('b/shared/state/pending.json')) }); const r = await k.calis(); const d = k.dur();
       esit('sağlam sürümde öldürülen dağıtım sonraki turda tamamlanır', [r.kod, d.current, d.calisan, d.bekleyen, d.kayit], [0, 'b', 'b', false, true]); },
     async () => { const k = await kur('bozuk', { bozuk: true }), r = []; for (let i = 0; i < 3; i++) r.push((await k.calis()).kod); esit('yapısı bozuk derleme bir kez indirilir, sonra atlanır; yayındaki sürüme dokunulmaz', [r, k.say.zip, k.dur().current, k.dur().kotu], [[1, 0, 0], 1, 'a', true]); },
+    ...['catal', 'digest', 'ozet', 'baglanti'].map((boz) => async () => { const k = await kur('boz-' + boz, { boz }), r = await k.calis(), d = k.dur();
+      esit(`güvenlik: ${{ catal: 'başka depodan gelen çalışma', digest: 'özeti kayda uymayan paket', ozet: 'sağlaması yanlış arşiv', baglanti: 'içinde sembolik bağlantı olan arşiv' }[boz]} yayına girmez, yayındaki sürüme dokunulmaz`,
+        [boz === 'catal' ? k.say.zip : r.kod !== 0, d.current, d.calisan, d.kayit], [boz === 'catal' ? 0 : true, 'a', 'a', false]); }),
   ];
   await Promise.all(isler.map((f) => f()));
   // setsecret.sh: sonunda satır sonu olmayan belirteç sessizce yutulmaz (yanlış biçimli belirteç ağ isteğinden önce, iletiyle reddedilir)

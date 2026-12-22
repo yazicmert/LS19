@@ -8,13 +8,13 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../js/engine.js';
 import * as EO from '../js/earth.js';
 import { makeLive } from '../js/live.js';
-import { Mission, twoStageDesign } from '../js/mission.js';
+import { zemLeg, Mission, twoStageDesign } from '../js/mission.js';
 import { Dyn6 } from '../js/attctl.js';
 import { initConic } from '../js/conic.js';
 import { verdict, sumSonuc } from '../js/aytext.js';
 import { parca } from './parca.js';
 
-let fail = 0; const check = (ok, name, detail = '') => { console.log(`  ${ok ? '✓' : '✗'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
+let fail = 0, nCheck = 0; const check = (ok, name, detail = '') => { nCheck++; console.log(`  ${ok ? '✓' : '✗'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
 await initConic();
 const ab = (f) => { const b = fs.readFileSync(new URL(f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const SPK = ab('../data/de440s.bsp'), PCK = ab('../data/moon_pa_de440_200625.bpc'), eo = JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url)));
@@ -78,6 +78,10 @@ if (P('opt')) {
 }
 if (P('zem')) {
   console.log('inişte devralma: ZEM/ZEV');
+  { // evre yasası tek başına: son 3 s'ye (yuvarlamayla 3,00…01 s'de) girince komut sıçramaz ve hedefe varır. Eskiden 2,95 s kala 3 s varmış gibi çözülüp gaz 0,58 → 0,75 sıçrıyordu
+    const yasa = zemLeg(), pf = [-0.7, 0, 1.5], vf = [0.045, 0, -0.035], p = [-1.16, 0.01, 1.76], v = [0.09, -0.002, -0.028], h = 0.05; let once = null, adim = 0;
+    for (let k = 0; k < 160; k++) { const a = yasa(8.0000001 - k * h, p, v, pf, vf); if (once) adim = Math.max(adim, E.norm(E.sub(a, once))); once = a; for (let i = 0; i < 3; i++) { p[i] += v[i] * h + 0.5 * a[i] * h * h; v[i] += a[i] * h; } }
+    check(adim < 1.5e-4 && E.norm(E.sub(p, pf)) < 1e-3 && E.norm(E.sub(v, vf)) < 1e-3, 'ZEM/ZEV komutu son 3 saniyeye girerken sürekli, araç kapıya varır', `en büyük adım ${(adim * 1e3).toFixed(3)} m/s², ıska ${(E.norm(E.sub(p, pf)) * 1e3).toFixed(2)} m`); }
   for (const [h, w] of [[4, 60], [6, 20], [9, 40]]) { const { M, at } = takeover('zem', h, w), R = M.result; check(R.ok && Math.hypot(...R.posErr_m) < 50, `${h} km'de ${w} s elle uçuştan sonra iner`, `devralma ${at.toFixed(1)} km, hata ${Math.hypot(...R.posErr_m).toFixed(1)} m, yatay ${Math.hypot(R.v_mps[0], R.v_mps[1]).toFixed(2)} m/s, ${R.prop.toFixed(0)} kg`); }
 }
 // devralma güç durumda: yakıt da irtifa da boşa gitmeden inmeli. bos(): motorsuz düşüş; yana(): alçakta iniş yerinden uzağa kayıp durmak
@@ -141,6 +145,18 @@ if (P('worker')) {
     let s; do s = await adim(); while (!s.done && n < 400); await adim(4); const tc = s.result && s.result.t, son = iz.at(-1), h = (x) => (E.norm(E.sub(x.r, E.moonPos(x.t))) - Math.hypot(...E.sub(s.r, E.moonPos(s.t)))) * 1000;
     check(s.done && Math.abs(son.t - tc) < 1e-6 && iz.every((x) => h(x) > -30), 'çarpmada iz temas anında ve yüzeyde biter (eskiden 38 s sonrasına, 4,7 km derine uzanıyordu)', `son nokta çarpma ${(son.t - tc).toFixed(1)} s, ${h(son).toFixed(0)} m`);
   }
+  { // iletilerin davranışı: duraklat, sınırlı hızlandırma, elle saat, elle itki
+    let son = null; const yaz = globalThis.postMessage, uyu = (ms) => new Promise((r) => setTimeout(r, ms)); globalThis.postMessage = (m) => { if (m.type === 'state') son = m; yaz(m); };
+    send({ cmd: 'design', startMs: ALL.startMs, tStart: ALL.tStart, design: D, landing: 'zem' }); const t0 = (await until((m) => m.type === 'ready')).t0;
+    send({ cmd: 'clock', manual: false }); send({ cmd: 'autoWarp', on: false }); send({ cmd: 'warp', value: 100 }); send({ cmd: 'pause', on: false }); await uyu(500); const t1 = son.t;
+    send({ cmd: 'pause', on: true }); await uyu(150); const t2 = son.t; await uyu(400);
+    check(t1 > t0 + 5 && son.t === t2, 'worker: oynatınca saat ilerler, duraklatınca durur', `${(t1 - t0).toFixed(0)} s, sonra ${(son.t - t2).toFixed(1)} s`);
+    const U = son.t + 120; send({ cmd: 'warp', value: 1000, until: U }); send({ cmd: 'pause', on: false }); await uyu(900);
+    check(son.t <= U + 1e-6 && son.t > t2 + 60, 'worker: hızlandırma verilen anı geçmez', `sınıra ${(U - son.t).toFixed(1)} s`);
+    send({ cmd: 'pause', on: true }); send({ cmd: 'warp', value: 10 }); send({ cmd: 'clock', manual: true }); send({ cmd: 'pause', on: false }); const t3 = son.t; send({ cmd: 'step', dt: 1, n: 1 }); const dt = son.t - t3;
+    send({ cmd: 'auto', on: false }); const dv0 = son.dv; send({ cmd: 'manual', mode: 'PRO', throttle: 1 }); for (let i = 0; i < 20; i++) send({ cmd: 'step', dt: 1, n: 2 + i });
+    check(Math.abs(dt - 10) < 1e-6 && son.dv > dv0 + 0.01, 'worker: elle saatte 1 sn × 10 = 10 s; elle itki Δv harcar', `${dt.toFixed(3)} s, ${((son.dv - dv0) * 1000).toFixed(0)} m/s`);
+    send({ cmd: 'manual', throttle: 0 }); send({ cmd: 'pause', on: true }); globalThis.postMessage = yaz; }
   check(rd.length === 1 && rd[0].design.label === 'B' && rd[0].tStart === ALL.tStart && rd[0].landing === 'zem', 'geç gelen eski kurulum son kurulumun üstüne yazmaz', rd.map((m) => m.type + ' ' + (m.design ? m.design.label : m.msg)).join(', '));
 }
 
@@ -169,4 +185,5 @@ if (P('tarama')) {
   check(shown.at(-1).every((r) => /yakıtı yetmiyor/.test(r.err)), 'karşılaştırma bitince başarısız profillerin nedeni tabloda kalır');
   rocket = 'F9'; c.refresh(); check(shown.at(-1).every((r) => !r.err), 'roket değişince eski neden görünmez');
 }
+if (!P.bitir(nCheck)) fail++;
 console.log(fail ? `HATA: ${fail}` : 'TAMAM'); process.exit(fail ? 1 : 0);

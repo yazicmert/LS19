@@ -100,5 +100,17 @@ const fly = (landing, slope = null, o = {}) => {
     `duruş ${rest.toFixed(3)}°, 14°: ${B.result.why.join('; ')}`);
 }
 
+// ---------------------------------------------------------------- 5) çarpma kararı uçuşta: temas ışığından sonra hızı bozulan araç başarılı sayılmaz
+{
+  const M = new Mission({ design: twoStageDesign(ALL.profiles.APOLLO.design), landing: 'zem' }); M.P.tLimit = Infinity; M.attachHistory();
+  for (let vurdu = false; !M.gen.next().done;) {
+    if (vurdu || !M.events.some((e) => e.key === 'CONTACT')) continue;
+    vurdu = true; const up = E.unit(M.P.s.seleno()[0]), yan = E.unit(E.cross([0, 0, 1], up)); M.P.s.v = M.P.s.v.map((x, i) => x - up[i] * 0.008 + yan[i] * 0.006);
+  }
+  const R = M.result, msg = M.events.find((e) => e.key === 'INDI').msg;
+  check('çarpma: 8 m/s dikey, 6 m/s yatay vuruş başarısızdır (hız zarfı ve devrilme karara bağlı), günlükte ÇARPMA',
+    R.ok === false && R.grade === 'fail' && R.why.some((w) => /hız zarfı/.test(w)) && R.why.some((w) => /devril/.test(w)) && /ÇARPMA/.test(msg), `${R.v_mps.map((x) => x.toFixed(1)).join(', ')} m/s: ${R.why.join('; ')}`);
+}
+
 console.log(fail ? `\n${fail} HATA` : '\nTüm temas testleri geçti');
 process.exit(fail ? 1 : 0);

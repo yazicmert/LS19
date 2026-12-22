@@ -338,6 +338,14 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     && API.anahtarAdi({ BLOB_READ_WRITE_TOKEN: 'a', X_BLOB_READ_WRITE_TOKEN: 'b' }) === 'BLOB_READ_WRITE_TOKEN' && !JSON.stringify(g0).includes('vercel_blob_rw'));
   process.env.LS19_ARSIV = '1'; process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_deneme_0000';
   const p1 = await post(tok, 'https://evil.example'), p2 = await post(tok), g1 = await (await API.GET()).json();
+  // kurallar ve kota gerçekten anahtar isteğine bağlı: kural dışı yol, eski şart sürümü ve dolu kota anahtar almaz
+  const izinli = 'arsiv/0123456789abcdef/model.stl', iste = async (pathname, surum) => { const r = await post({ type: 'blob.generate-client-token', payload: { pathname, clientPayload: JSON.stringify({ surum, onay: 1 }), multipart: false } }, 'https://ls19web.vercel.app'), j = await r.json(); return `${r.status} ${j.clientToken ? 'ANAHTAR' : j.error}`; };
+  // depo sayımı önceden (boş depo) belleğe alınır: istek ağa çıkmaz
+  const kota0 = process.env.LS19_ARSIV_GUNLUK_ADET, say = async () => { API.kotaTemizle(); await API.kotaAyir(1, undefined, async () => ({ blobs: [], hasMore: false })); };
+  await say(); const uc = [await iste('baska/kotu.html', A.SART_SURUM), await iste(izinli, 'eski'), await iste(izinli, A.SART_SURUM)];
+  process.env.LS19_ARSIV_GUNLUK_ADET = '0'; await say(); uc.push(await iste(izinli, A.SART_SURUM));
+  if (kota0 === undefined) delete process.env.LS19_ARSIV_GUNLUK_ADET; else process.env.LS19_ARSIV_GUNLUK_ADET = kota0; API.kotaTemizle();
+  check('api/arsiv uçtan uca: kural dışı yol ve eski şart sürümü 400, dolu kota 507, kurala uyan istek anahtar alır', uc.join() === '400 yol,400 onay,200 ANAHTAR,507 arsiv-dolu', uc.join());
   const kr = (y, c) => { try { return API.kurallar(y, c); } catch (e) { return e.message; } }, cp = JSON.stringify({ surum: A.SART_SURUM, onay: 1 });
   const km = kr('arsiv/0123456789abcdef/model.stl', cp), kk = kr('arsiv/0123456789abcdef/meta.json', cp);
   for (const k of ['LS19_ARSIV', 'BLOB_READ_WRITE_TOKEN']) if (env0[k] === undefined) delete process.env[k]; else process.env[k] = env0[k];
