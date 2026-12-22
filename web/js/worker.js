@@ -56,9 +56,21 @@ let manualClock = false;                                           // dışa akt
 let nbody = true, forces = null, lastForces = -1e9;                // çözücü: true N-cisim (tek çerçeve), false etki küresi; kuvvet dökümü (~2 Hz)
 const TICK_MS = 1000 / 60;
 
-let trailPending = [], trailLast = null, trailReset = true;
+// Uçuş izi ve grafik örnekleri. Fizik ekranın önünde koşar: gönderilmeyi bekleyen örnekler ekran saatine göre gelecektedir. Fizik geri sarılırsa (elle uçuşa
+// geçiş) ya da görev yüzeyde biterse (çarpma anı son adımın içindedir) o andan sonraki örnekler hiç yaşanmamıştır, atılır.
+let trailPending = [], trailLast = null, trailReset = true, trailEnd = false;
+function trimTrail(t) {
+  trailPending = trailPending.filter((x) => x.t <= t + 1e-9);
+  if (trailLast && trailLast.t > t) trailLast = null;
+}
+function endTrail() {                                              // son örnek: temas anı
+  if (trailEnd || !M.done || !M.result) return;
+  trailEnd = true; const t = M.result.t, x = M.stateAt(t); trimTrail(t);
+  if (x) trailPending.push({ t, r: x.r, v: x.v, thr: x.thr, ph: x.phase });
+}
 function sampleTrail() {
-  const h = M.hist[M.hist.length - 1]; if (!h) return;
+  const h = M.hist[M.hist.length - 1]; if (!h || trailEnd) return;
+  if (trailLast && h.t < trailLast.t) trimTrail(h.t);
   const rm = E.moonPos(h.t), rs = E.sub(h.r, rm), nearM = E.norm(rs) < E.MOON_ZONE;
   const p = nearM ? rs : h.r, step = nearM ? Math.max(0.5, E.norm(rs) * 0.004) : Math.max(2, E.norm(h.r) * 0.003);
   const dtLog = Math.max(1, 0.003 * (h.t - M.t0));          // grafikler için log-zaman örneklemesi
@@ -128,7 +140,7 @@ function newMission() {
   scan = null; scanLast = null; dispPending = []; fc = null; fcVer++; fcReal = -1e9;
   const push = M.P.onStep; M.P.onStep = (...a) => { push(...a); sampleTrail(); scanHook(); };
   tDisp = M.P.s.t; sentEvents = 0; status = '';
-  trailPending = []; trailLast = null; trailReset = true; sampleTrail();
+  trailPending = []; trailLast = null; trailReset = true; trailEnd = false; sampleTrail();
   manual = { throttle: 0, mode: 'PRO', hold: null };
 }
 const MODE_TR = { PRO: 'ileri', RETRO: 'geri', NML: 'normal', ANML: 'anti-normal', RADOUT: 'radyal dış', RADIN: 'radyal iç', SRFRETRO: 'yüzeye göre geri', HOLD: 'sabit' };
@@ -193,6 +205,7 @@ function tick(step = null) {
     tDisp = Math.min(tTarget, M.P.s.t);
     if (M.done) tDisp = Math.max(tDisp, M.P.s.t);
   }
+  endTrail();
   M.pruneHistory(tDisp);
   x = M.stateAt(tDisp);
   if (!x) return;

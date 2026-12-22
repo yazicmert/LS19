@@ -30,8 +30,9 @@ export class WindowScanner {
     const stop = () => this.stopped(), K = S.K, tStart = tFrom - 86400;
     let D = this.noWorker ? undefined : await this.job.run({ tFrom, tStart, cfg, win: this.missionEtWindow(tStart, cfg) }, prog, stop);
     if (D === undefined && !stop()) {
-      const before = E.getProvider();
       await K.eph.ensure(...this.missionEtWindow(tStart, cfg));
+      if (stop()) return null;                                                // dosya inerken durdurulduysa (yeni görev kurulmuş olabilir) kaynağa dokunulmaz
+      const before = E.getProvider();
       makeLive(K.spk, K.pck, K.eo, tStart);
       const own = E.getProvider();
       try { D = await designMissionAsync(tFrom, prog, stop, cfg); } finally { if (E.getProvider() === own) E.setProvider(before); }

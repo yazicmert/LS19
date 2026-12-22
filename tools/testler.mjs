@@ -2,7 +2,7 @@
 // ubuntu-latest makinesinde 4). Uzun sürenler önce başlar ki toplam süre en uzun teste yaklaşsın (sıralı ~5 dk → ~2 dk).
 // Her test ayrı süreçte koşar (testler ortak dosya yazmaz; test_profiles yalnız kendi anahtarlı geçici dosyasını yazar). Başarısız testin
 // çıktısının son 30 satırı yazılır; hepsi bitince başarısızlar sayılır ve çıkış kodu 1 olur. Kullanım: npm test  ya da  node tools/testler.mjs [süzgeç]
-// En uzun iki test parçalara bölünür (PARCA; test/parca.js birimleri ölçülen sürelerine göre dengeler): tek süreçte twostage 136 sn, pdg 85 sn
+// En uzun üç test parçalara bölünür (PARCA; test/parca.js birimleri ölçülen sürelerine göre dengeler): tek süreçte twostage 136 sn, pdg 85 sn, ucuselle 100 sn
 // idi ve toplam süreyi tek başlarına belirliyordu; parçalarla en uzun iş ~37 sn. Parçaların denetimleri birlikte tam testle aynıdır (test_parca.js).
 // Sinyalle ölen iş (çıkış kodu yok) en çok iki kez yeniden koşar: Node 22'nin V8'i ağır sayısal testlerde ara sıra deoptimizer içinde çöküyor
 // ("Fatal error … unreachable code", SIGTRAP; 22.22 ve 22.23'te, --no-maglev ile de). Denetim hatası (çıkış 1) yeniden denenmez;
@@ -23,8 +23,8 @@ if (!process.env.LS19_TEST_KOK) try {
   if (d.status !== 0) { console.error('Varlıklar eksik ya da eski: önce  npm run varliklar  (node tools/varliklar.mjs indir)'); process.exit(1); }
 } catch (e) { /* denetlenemezse testler yine koşar */ }
 // yerelde ölçülen en uzunlar (sn): landnav 90 (50 tohumlu Monte Carlo; en son başlayınca paketi tek başına uzatıyordu), twostage 136 (4 parça), pdg 85 (3 parça), impact 57, rockets 27, raise 26, dynamics6 22, profiles 18, attitude 12, pads 10, nominalby 7
-const PARCA = { 'test_twostage.js': 4, 'test_pdg.js': 3 };
-const SLOW = ['test_landnav.js', 'test_twostage.js', 'test_raise.js', 'test_pdg.js', 'test_rockets.js', 'test_impact.js', 'test_dynamics6.js', 'test_profiles.js', 'test_attitude.js', 'test_pads.js', 'test_nominalby.js', 'test_telemetry.js'];
+const PARCA = { 'test_twostage.js': 4, 'test_pdg.js': 3, 'test_ucuselle.js': 4 };
+const SLOW = ['test_landnav.js', 'test_twostage.js', 'test_ucuselle.js', 'test_raise.js', 'test_pdg.js', 'test_rockets.js', 'test_impact.js', 'test_dynamics6.js', 'test_profiles.js', 'test_attitude.js', 'test_pads.js', 'test_nominalby.js', 'test_telemetry.js'];
 const rank = (f) => { const i = SLOW.indexOf(f); return i < 0 ? SLOW.length : i; };
 const only = process.argv[2] || '';
 const tests = fs.readdirSync(path.join(WEB, 'test')).filter((f) => /^test_.*\.js$/.test(f) && f.includes(only)).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));

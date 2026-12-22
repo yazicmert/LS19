@@ -320,7 +320,8 @@ export function alerts(tel, margins = [], o = {}) {
   const A = tel.att;
   if (A) {
     if (A.mode === 'free') push('attfree', 'bad', 'Yönelim denetimsiz: RCS yakıtı bitti, gimbal yok — araç torksuz serbest dönüyor');
-    else if (A.rcsFrac != null && A.rcsFrac < 0.2 && A.rcsLeft > 0) push('rcslow', 'warn', `RCS yakıtı azaldı: ${f1(A.rcsLeft)} kg kaldı (bütçe ${f0(A.rcsCap)} kg)`);
+    else if (A.rcsLeft != null && A.rcsLeft <= 0) push('rcsout', 'bad', 'RCS yakıtı bitti: araç yalnız motor çalışırken (gimballe) yönelebilir');
+    else if (A.rcsFrac != null && A.rcsFrac < 0.2) push('rcslow', 'warn', `RCS yakıtı azaldı: ${f1(A.rcsLeft)} kg kaldı (bütçe ${f0(A.rcsCap)} kg)`);
     if (tel.F > 0 && A.errT >= 8 && tel.phase !== 'INDI') push('atterr', 'warn', `İtki ekseni komuttan ${f1(A.err * 180 / Math.PI)}° saptı ve ${f0(A.errT)} s'dir düzelmiyor (itki gerçek eksen boyunca uygulanıyor)`);
   }
   if (!tel.earthVisible) push('los', 'info', 'Dünya ile görüş hattı yok: Ay engelliyor (haberleşme kesik)');
