@@ -1,30 +1,29 @@
-// /api/gp?group=active — CelesTrak GP (OMM JSON). CelesTrak kuralı: aynı grup 2 saatten sık indirilmez -> CDN 2 sa tutar.
+// /api/gp?group=active — CelesTrak GP (OMM JSON). CelesTrak kuralı: aynı grup 2 saatten sık indirilmez -> CDN ve örnek belleği 2 sa tutar.
 // CelesTrak bulut IP'sini engellerse özel veri deposundaki (LS19-data) 2 saatlik kopyaya düşer (yalnız "active" grubu; _lib.js).
 // /api/gp?catnr=5 — tek uydu (NORAD): etkin listede olmayan, görevi bitmiş ama yörüngedeki yükler (Fırlatmalar > yükler > 3B'de izle).
 // CelesTrak kaydı yoksa (atmosfere girmiş ya da izlenmiyor) 404.
-// &fmt=col: liste sütunlu biçimde ({ n, cols }, _lib.js ommColumns; ~%30 küçük). Varsayılan OMM dizisi kalır (dağıtım sırasında açık eski sekmeler bozulmasın).
-import { send, fail, getText, celestrakOrMirror, ommColumns, PERIODS } from './_lib.js';
-const GROUPS = new Set(['active', 'stations', 'starlink', 'gps-ops', 'glo-ops', 'galileo', 'beidou', 'geo', 'weather', 'science', 'oneweb', 'last-30-days']);
+// &fmt=col: liste sütunlu biçimde ({ n, cols }, _ortak.js ommColumns; ~%30 küçük). Varsayılan OMM dizisi kalır (dağıtım sırasında açık eski sekmeler bozulmasın).
+import { sorgu, sun, fail, celestrakGetir, celestrakOrMirror, celestrakGroupUrl, celestrakCatnrUrl, gpGecerli, ommColumns, NORAD_OK, GP_GROUPS, PERIODS } from './_lib.js';
+const HATA = 'CelesTrak verisi alınamadı: ', secenek = { ttl: PERIODS.gp, swr: 6 * PERIODS.gp, hata: HATA };
 export async function GET(req) {
-  const q = new URL(req.url).searchParams;
-  if (q.has('catnr')) return one(q.get('catnr'));
-  const group = q.get('group') || 'active';
-  if (!GROUPS.has(group)) return fail('bilinmeyen grup', 400);
-  const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=json`;
-  try {
-    const r = group === 'active' ? await celestrakOrMirror(url, 'gp_active.json') : { txt: await getText(url, { tries: 2 }), kaynak: 'CelesTrak', yas: 0 };
-    let body = r.txt;
-    if (q.get('fmt') === 'col') { const arr = JSON.parse(r.txt); if (!Array.isArray(arr) || !arr.length) throw new Error('beklenmeyen yanıt'); body = JSON.stringify(ommColumns(arr)); }
-    return send(body, { sMaxAge: PERIODS.gp, swr: 6 * PERIODS.gp, headers: { 'X-LS19-Kaynak': encodeURIComponent(r.kaynak), 'X-LS19-Yas': String(r.yas) } });
-  } catch (e) { return fail('CelesTrak verisi alınamadı: ' + String(e.message || e).slice(0, 160)); }
+  const g = sorgu(req, ['group', 'fmt', 'catnr'], 'gp'); if (g.yanit) return g.yanit;
+  if (g.q.has('catnr')) return one(g.q.get('catnr'));
+  const group = g.q.get('group') || 'active', col = g.q.get('fmt') === 'col';
+  if (!GP_GROUPS.has(group)) return fail('bilinmeyen grup', 400);
+  if (g.q.has('fmt') && !col) return fail('bilinmeyen biçim', 400);
+  return sun(`gp:${group}:${col ? 'col' : 'omm'}`, { ...secenek, loader: async () => {
+    const r = group === 'active' ? await celestrakOrMirror(celestrakGroupUrl(group), 'gp_active.json') : { txt: await celestrakGetir(celestrakGroupUrl(group), { timeoutMs: 40000 }), kaynak: 'CelesTrak', yas: 0 };
+    if (!gpGecerli(r.txt)) throw new Error('beklenmeyen yanıt');                                         // "GP data has not updated…" düz metni JSON diye saklanmasın
+    return { body: col ? JSON.stringify(ommColumns(JSON.parse(r.txt))) : r.txt, headers: { 'X-LS19-Kaynak': encodeURIComponent(r.kaynak), 'X-LS19-Yas': String(r.yas) } };
+  } });
 }
 async function one(s) {
-  if (!/^\d{1,6}$/.test(s || '') || +s < 1) return fail('geçersiz NORAD numarası', 400);
+  if (!NORAD_OK(s)) return fail('geçersiz NORAD numarası', 400);
   const n = +s;
-  let txt;
-  try { txt = await getText(`https://celestrak.org/NORAD/elements/gp.php?CATNR=${n}&FORMAT=json`, { tries: 2, timeoutMs: 20000 }); }
-  catch (e) { return fail('CelesTrak verisi alınamadı: ' + String(e.message || e).slice(0, 160)); }
-  let arr = null; try { arr = JSON.parse(txt); } catch (e) { /* "No GP data found" düz metni */ }
-  if (!Array.isArray(arr) || !arr.some((o) => +o.NORAD_CAT_ID === n)) return send(JSON.stringify({ hata: 'güncel yörünge verisi yok' }), { status: 404, sMaxAge: PERIODS.gp });
-  return send(txt, { sMaxAge: PERIODS.gp, swr: 6 * PERIODS.gp, headers: { 'X-LS19-Kaynak': 'CelesTrak', 'X-LS19-Yas': '0' } });
+  return sun('gp:catnr:' + n, { ...secenek, loader: async () => {
+    const txt = await celestrakGetir(celestrakCatnrUrl(n), { timeoutMs: 20000 });
+    if (gpGecerli(txt) && JSON.parse(txt).some((o) => +o.NORAD_CAT_ID === n)) return { body: txt, headers: { 'X-LS19-Kaynak': 'CelesTrak', 'X-LS19-Yas': '0' } };
+    if (/^\s*</.test(txt)) throw new Error('beklenmeyen yanıt');                                         // bakım sayfası "kayıt yok" sayılmasın
+    return { body: { hata: 'güncel yörünge verisi yok' }, status: 404 };                                 // "No GP data found" düz metni
+  } });
 }

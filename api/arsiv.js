@@ -6,10 +6,13 @@
 //     tarayıcıda uploadPresigned). Kurallar iki kipte aynı.
 //   · Yol arsiv/<16 onaltılık>/model.<uzantı> ya da meta.json; içerik türü ve boyut biçime göre; ad sonuna rastgele sonek (üzerine yazılamaz).
 //   · Onay güncel şart sürümüyle (web/js/usersart.js SART_SURUM) verilmiş olmalı.
-//   · Tarayıcıdan gelen istek aynı kökenden olmalı (başka sitenin sayfası anahtar alamaz). Yükleme bitti geri çağrısı kullanılmaz (kayıt tarayıcıdan ikinci dosya olarak gelir).
+//   · Origin başlığı zorunlu ve bu sitenin kendisi olmalı (başka sitenin sayfası ve başlıksız istemci anahtar alamaz).
+//   · Kota: günlük adet ve bayt, toplam bayt (Cloudflare R2 sürümüyle aynı sınırlar: LS19_ARSIV_GUNLUK_ADET/_GUNLUK_BAYT/_TOPLAM_BAYT). Dolunca
+//     507 'arsiv-dolu'. Depodaki dosyalar ile bu örneğin verip henüz yüklenmemiş saydığı anahtarlar (en büyük boylarıyla) sayılır; anahtar 15 dakika geçerlidir.
+//   Yükleme bitti geri çağrısı kullanılmaz (kayıt tarayıcıdan ikinci dosya olarak gelir).
 // GET: { acik, kip } — tarayıcı yüklemeye girişmeden önce sorar.
 import { handleUpload, handleUploadPresigned } from '@vercel/blob/client';
-import { issueSignedToken } from '@vercel/blob';
+import { issueSignedToken, list } from '@vercel/blob';
 import { SART_SURUM, SINIR, BICIMLER, ARSIV_YOL } from '../web/js/usersart.js';
 
 // Blob anahtarı: BLOB_READ_WRITE_TOKEN ya da depo bağlanırken ön ek seçildiyse <ÖNEK>_BLOB_READ_WRITE_TOKEN
@@ -40,13 +43,44 @@ export function kurallar(pathname, clientPayload) {
   };
 }
 
+// ---------------------------------------------------------------- kota
+const sayi = (v, d) => { const t = String(v ?? '').trim(), n = Number(t); return t && Number.isFinite(n) && n >= 0 ? n : d; };
+export const kotalar = (env = process.env) => ({ gunAdet: sayi(env.LS19_ARSIV_GUNLUK_ADET, 50), gunBayt: sayi(env.LS19_ARSIV_GUNLUK_BAYT, 500e6), toplamBayt: sayi(env.LS19_ARSIV_TOPLAM_BAYT, 8e9) });
+const ANAHTAR_MS = 15 * 60e3;
+let sayim = null, verilen = [];                                                // sayim: { t, gun, gunN, gunBayt, bayt } · verilen: [{ t, bayt }]
+export function kotaTemizle() { sayim = null; verilen = []; }                  // yalnız testler
+async function depoSay(listele, now) {
+  const gun = new Date(now).toISOString().slice(0, 10), s = { t: now, gun, gunN: 0, gunBayt: 0, bayt: 0 };
+  for (let cursor, i = 0; i < 20; i++) {
+    const r = await listele({ prefix: 'arsiv/', limit: 1000, cursor });
+    for (const b of r.blobs) { s.bayt += b.size; if (new Date(b.uploadedAt).toISOString().slice(0, 10) === gun) { s.gunN++; s.gunBayt += b.size; } }
+    if (!r.hasMore) return s;
+    cursor = r.cursor;
+  }
+  return { ...s, bayt: Infinity };                                             // 20.000'den çok dosya: sayılamıyorsa dolu say
+}
+// yer varsa ayırır (true); depo sayımı en çok bir dakika bellekte kalır
+export async function kotaAyir(bayt, k = kotalar(), listele = (o) => list({ ...o, token: process.env[anahtarAdi()] }), now = Date.now()) {
+  if (!sayim || now - sayim.t > 60e3 || sayim.gun !== new Date(now).toISOString().slice(0, 10)) sayim = await depoSay(listele, now);
+  verilen = verilen.filter((v) => now - v.t < ANAHTAR_MS);
+  const bek = verilen.reduce((a, v) => a + v.bayt, 0);
+  if (sayim.gunN + verilen.length + 1 > k.gunAdet || sayim.gunBayt + bek + bayt > k.gunBayt || sayim.bayt + bek + bayt > k.toplamBayt) return false;
+  verilen.push({ t: now, bayt }); return true;
+}
+// kurallar + kota (iki kip de buradan geçer)
+async function izin(pathname, clientPayload) {
+  const k = kurallar(pathname, clientPayload);
+  if (!(await kotaAyir(k.maximumSizeInBytes))) throw new Error('arsiv-dolu');
+  return { ...k, validUntil: Date.now() + ANAHTAR_MS };
+}
+
 export async function POST(request) {
   let body; try { body = await request.json(); } catch (e) { return json({ error: 'gövde' }, 400); }
   const tur = body && body.type, istek = tur === 'blob.generate-client-token' || tur === 'blob.generate-presigned-url';
   if (istek) {
     if (!acik()) return json({ error: 'arsiv-kapali' }, 503);
-    const o = request.headers.get('origin');
-    if (o) { let ok = false; try { ok = new URL(o).host === new URL(request.url).host; } catch (e) { ok = false; } if (!ok) return json({ error: 'köken' }, 403); }
+    let ok = false; try { ok = new URL(request.headers.get('origin')).host === new URL(request.url).host; } catch (e) { ok = false; }
+    if (!ok) return json({ error: 'köken' }, 403);
   }
   try {
     if (tur === 'blob.generate-presigned-url' || (!istek && kip() === 'oidc')) {
@@ -54,8 +88,8 @@ export async function POST(request) {
       const r = await handleUploadPresigned({
         body, request, webhookPublicKey: process.env.BLOB_WEBHOOK_PUBLIC_KEY || 'kullanilmiyor',
         getSignedToken: async (pathname, clientPayload) => {
-          const k = kurallar(pathname, clientPayload);
-          const token = await issueSignedToken({ pathname, operations: ['put'], allowedContentTypes: k.allowedContentTypes, maximumSizeInBytes: k.maximumSizeInBytes, validUntil: Date.now() + 15 * 60e3 });
+          const k = await izin(pathname, clientPayload);
+          const token = await issueSignedToken({ pathname, operations: ['put'], allowedContentTypes: k.allowedContentTypes, maximumSizeInBytes: k.maximumSizeInBytes, validUntil: k.validUntil });
           return { token, urlOptions: { allowedContentTypes: k.allowedContentTypes, maximumSizeInBytes: k.maximumSizeInBytes, addRandomSuffix: true } };
         },
       });
@@ -63,11 +97,12 @@ export async function POST(request) {
     }
     const r = await handleUpload({
       body, request, token: process.env[anahtarAdi()],
-      onBeforeGenerateToken: async (pathname, clientPayload) => kurallar(pathname, clientPayload),
+      onBeforeGenerateToken: izin,
     });
     return json(r);
   } catch (e) {
     const m = String((e && e.message) || e);
+    if (m === 'arsiv-dolu') return json({ error: m }, 507);
     if (!/^(yol|onay)$/.test(m)) console.error('arsiv:', m);                         // Vercel günlüğünde neden görünsün (anahtar/belirteç değeri yazılmaz)
     return json({ error: /^(yol|onay)$/.test(m) ? m : 'yükleme' }, /^(yol|onay)$/.test(m) ? 400 : 500);
   }

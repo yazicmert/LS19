@@ -47,7 +47,9 @@ jobs:
           if [ -n "$GIRDI" ]; then k="$GIRDI"
           elif [ "$ZAMAN" = "23 4 * * *" ]; then k="sentry,asteroids_neo,asteroids_mb"
           else k="launches"; fi
-          echo "$k" | grep -Eq '^(launches|sentry|asteroids_neo|asteroids_mb)(,(launches|sentry|asteroids_neo|asteroids_mb))*$' || { echo "geçersiz küme: $k"; exit 1; }
+          # bütün metin denetlenir ([[ =~ ]]): grep satır satır bakar, çok satırlı girdinin ilk satırı denetimden kaçar
+          ad='(launches|sentry|asteroids_neo|asteroids_mb)'
+          [[ "$k" =~ ^$ad(,$ad)*$ ]] || { echo "geçersiz küme"; exit 1; }
           echo "kume=$k" >> "$GITHUB_OUTPUT"
       - name: Release (yoksa oluştur; "latest" yapılmaz)
         run: |
@@ -56,9 +58,17 @@ jobs:
       - name: Önceki manifest
         run: |
           mkdir -p "$RUNNER_TEMP/onceki" "$RUNNER_TEMP/cikti"
-          gh release download "$ETIKET" -p manifest.json -D "$RUNNER_TEMP/onceki" || echo "önceki manifest yok"
+          # "manifest yok" (ilk çalıştırma) ile "manifest inmedi" (geçici hata) ayrı durumlardır: ikincisinde durulur, yoksa eksik manifest
+          # yayımlanır ve temizlik öteki kümelerin dosyalarını siler
+          varliklar=$(gh release view "$ETIKET" --json assets -q '.assets[].name')
+          if grep -qx manifest.json <<<"$varliklar"; then
+            for i in 1 2 3; do gh release download "$ETIKET" -p manifest.json -D "$RUNNER_TEMP/onceki" --clobber && break; sleep $((i * 5)); done
+            [ -s "$RUNNER_TEMP/onceki/manifest.json" ] || { echo "manifest Release'te var ama inmedi"; exit 1; }
+          else echo "önceki manifest yok (ilk çalıştırma)"; fi
       - name: Üret
-        run: node deploy/cloudflare/veri/yayimla.mjs "$RUNNER_TEMP/cikti" --kume "${{ steps.kume.outputs.kume }}" --onceki "$RUNNER_TEMP/onceki/manifest.json"
+        env:
+          KUME: ${{ steps.kume.outputs.kume }}
+        run: node deploy/cloudflare/veri/yayimla.mjs "$RUNNER_TEMP/cikti" --kume "$KUME" --onceki "$RUNNER_TEMP/onceki/manifest.json"
       - name: Yükle (önce veri, en son manifest) ve eski kuşağı temizle
         run: |
           cd "$RUNNER_TEMP/cikti"

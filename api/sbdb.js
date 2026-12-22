@@ -1,10 +1,12 @@
 // /api/sbdb?des=99942 — tek cisim: tam duyarlıklı öğeler, fiziksel özellikler, keşif, Dünya yakın geçişleri, Sentry sanal çarpıcıları
-import { send, fail, getText } from './_lib.js';
-const DES_OK = /^[A-Za-z0-9 ()/'\-]{1,40}$/;
+import { sorgu, sun, fail, getText, sbdbOneUrl, sbdbGecerli, DES_OK } from './_lib.js';
 export async function GET(req) {
-  const des = (new URL(req.url).searchParams.get('des') || '').trim();
+  const g = sorgu(req, ['des']); if (g.yanit) return g.yanit;
+  const des = (g.q.get('des') || '').trim();
   if (!DES_OK.test(des)) return fail('geçersiz tanım', 400);
-  const q = new URLSearchParams({ sstr: des, 'phys-par': '1', 'ca-data': '1', 'ca-body': 'Earth', discovery: '1', 'vi-data': '1', 'full-prec': '1', cov: 'mat' });   // cov=mat: yörünge kovaryansı (saptırma belirsizliği, uncert.js)
-  try { return send(await getText('https://ssd-api.jpl.nasa.gov/sbdb.api?' + q), { sMaxAge: 86400, swr: 7 * 86400 }); }
-  catch (e) { return fail('SBDB verisi alınamadı: ' + String(e.message || e).slice(0, 160)); }
+  return sun('sbdb:' + des, { ttl: 86400, swr: 7 * 86400, hata: 'SBDB verisi alınamadı: ', loader: async () => {
+    const txt = await getText(sbdbOneUrl(des));
+    if (!sbdbGecerli(txt)) throw new Error('beklenmeyen yanıt');                                         // bakım sayfası bir gün boyunca JSON diye sunulmasın
+    return { body: txt };
+  } });
 }

@@ -11,6 +11,9 @@ Every deploy waits up to 120 s for the new release to be healthy (process runnin
 2. switches `current` back to the previous release and restarts,
 3. checks the old release is healthy again, removes the failed release directory, and exits with an error.
 
+If the deploy itself is interrupted in the middle (reboot, out of memory), `shared/state/pending.json` stays behind and the next
+timer run finishes the check or the rollback. A build whose contents are rejected (checksum, structure) is marked as failed too.
+
 See what happened:
 
 ```bash

@@ -61,11 +61,12 @@ globalThis.fetch = async (url, o = {}) => { const u = String(url); if (u.include
   if (u.includes('raw.githubusercontent.com') && u.endsWith('gp_active.json')) return new Response(file('gp_active.json'));
   if (u.includes('raw.githubusercontent.com') && u.endsWith('meta.json')) return new Response(JSON.stringify({ t: Date.now() - 3600e3 }));
   return realFetch(url); };
-const gm = await call('gp', '?group=active&v=x'); check(gm.status === 200 && Array.isArray(gm.j) && /kopya/.test(decodeURIComponent(gm.hk || '')), 'CelesTrak 403 → özel depodaki kopya');
+(await import('../../api/_lib.js')).bellekTemizle();                       // bellekteki taze liste kopya yolunu gizlemesin
+const gm = await call('gp', '?group=active'); check(gm.status === 200 && Array.isArray(gm.j) && /kopya/.test(decodeURIComponent(gm.hk || '')), 'CelesTrak 403 → özel depodaki kopya');
 check(rawAuth.length >= 2 && rawAuth.every(([u, a]) => u.startsWith('https://raw.githubusercontent.com/yazicmert/LS19-data/data/') && a === 'token deneme-jetonu'),
   'kopya özel depodan (yazicmert/LS19-data) salt okunur jetonla okunur');
-const gmc = await call('gp', '?group=active&fmt=col&v=x'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
-globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN;
+const gmc = await call('gp', '?group=active&fmt=col'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
+globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN; (await import('../../api/_lib.js')).bellekTemizle();
 { const sl = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
   check(!/raw\.githubusercontent|DATA_RAW/.test(sl) && !fs.existsSync(new URL('../../.github/workflows/celestrak-data.yml', import.meta.url)),
     'tarayıcı CelesTrak kopyasını okumaz (yalnız vekil); kopyalayan iş akışı bu herkese açık depoda çalışmaz'); }
@@ -83,7 +84,7 @@ check(sv.j.kaynaklar.launch && sv.j.kaynaklar.launch.aralik_s === 1800 && kLa(sv
   const py = JSON.parse(execFileSync('python3', ['-c', `import json,sys,os,tempfile,time; sys.path.insert(0,'.'); import sunucu as S
 S.CACHE = tempfile.mkdtemp(); V = json.dumps(${JSON.stringify(veri)}).encode(); K = json.dumps(${JSON.stringify(kapsam)}).encode(); out = []
 def dene(yanit, bas='2026-10-10', son='2026-10-12', kez=1):
-    n = [0]
+    n = [0]; S.FAILS.clear()
     def gr(u, t=0):
         n[0] += 1
         return yanit[min(n[0], len(yanit)) - 1]
@@ -126,11 +127,13 @@ check(/s-maxage=1800/.test(la.cc) && /Launch Library 2/.test(decodeURIComponent(
 check(/github\.com\/yazicmert\/LS19/.test(seenUA['ll.thespacedevs.com'] || ''), 'LL2 isteği de iletişim adresli User-Agent taşır');
 const fetchOk = globalThis.fetch;
 globalThis.fetch = async (url, o) => (String(url).includes('thespacedevs.com') ? new Response('Too Many Requests', { status: 429 }) : fetchOk(url, o));
+(await import('../../api/_lib.js')).bellekTemizle();
 const lr = await call('launches');
 check(lr.status === 200 && lr.j.kod === 'rll' && lr.j.kaynak === 'Data by RocketLaunch.Live' && lr.j.yaklasan.length === 3 && lr.j.gecmis.length === 0 && /s-maxage=600/.test(lr.cc), 'LL2 429 → RocketLaunch.Live (10 dk önbellek)');
 const rl = Object.fromEntries(lr.j.yaklasan.map((l) => [l.id, l]));
 check(rl['rll-6261'].durum === 'tbd' && rl['rll-6261'].kesinlik === 'dk' && rl['rll-6261'].gorev === 'Ornek Yuk' && rl['rll-6300'].kesinlik === 'ay' && rl['rll-6257'].yer === 'Vandenberg SFB, California, United States', 'RocketLaunch.Live: sonuç yok ≠ başarısız, pencere, tahmini ay, yer');
 globalThis.fetch = async (url, o) => (/thespacedevs|rocketlaunch/.test(String(url)) ? new Response('yok', { status: 503 }) : fetchOk(url, o));
+(await import('../../api/_lib.js')).bellekTemizle();
 const lf = await call('launches'); check(lf.status === 503 && /Fırlatma verisi alınamadı/.test(lf.j.hata), 'iki kaynak da yoksa 503');
 globalThis.fetch = fetchOk;
 // yerel sunucuyla aynı biçim

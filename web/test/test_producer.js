@@ -332,14 +332,18 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     g0.denetim && g0.denetim.LS19_ARSIV === false && g0.denetim.anahtar === 'yok' && API.anahtarAdi(env1) === 'X_BLOB_READ_WRITE_TOKEN' && API.bayrak(env1) && API.bayrak({ LS19_ARSIV: 'true' }) && !API.bayrak({ LS19_ARSIV: '0' })
     && API.anahtarAdi({ BLOB_READ_WRITE_TOKEN: 'a', X_BLOB_READ_WRITE_TOKEN: 'b' }) === 'BLOB_READ_WRITE_TOKEN' && !JSON.stringify(g0).includes('vercel_blob_rw'));
   process.env.LS19_ARSIV = '1'; process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_deneme_0000';
-  const p1 = await post(tok, 'https://evil.example'), g1 = await (await API.GET()).json();
+  const p1 = await post(tok, 'https://evil.example'), p2 = await post(tok), g1 = await (await API.GET()).json();
   const kr = (y, c) => { try { return API.kurallar(y, c); } catch (e) { return e.message; } }, cp = JSON.stringify({ surum: A.SART_SURUM, onay: 1 });
   const km = kr('arsiv/0123456789abcdef/model.stl', cp), kk = kr('arsiv/0123456789abcdef/meta.json', cp);
   for (const k of ['LS19_ARSIV', 'BLOB_READ_WRITE_TOKEN']) if (env0[k] === undefined) delete process.env[k]; else process.env[k] = env0[k];
-  check('api/arsiv: açılmadan kapalı (GET acik:false, anahtar isteği 503); açıkken başka kökene 403; kurallar: yol, güncel şart sürümü, biçime göre içerik türü ve boyut, rastgele sonek',
-    g0.acik === false && p0.status === 503 && g1.acik === true && p1.status === 403 && km.maximumSizeInBytes === U.SINIR.bayt && km.allowedContentTypes.includes('model/stl') && km.addRandomSuffix === true
+  check('api/arsiv: açılmadan kapalı (GET acik:false, anahtar isteği 503); açıkken başka kökene ve kökensiz isteğe 403; kurallar: yol, güncel şart sürümü, biçime göre içerik türü ve boyut, rastgele sonek',
+    g0.acik === false && p0.status === 503 && g1.acik === true && p1.status === 403 && p2.status === 403 && km.maximumSizeInBytes === U.SINIR.bayt && km.allowedContentTypes.includes('model/stl') && km.addRandomSuffix === true
     && kk.maximumSizeInBytes === U.SINIR.kayit && JSON.stringify(kk.allowedContentTypes) === '["application/json"]' && kr('arsiv/0123456789abcdef/../../x.stl', cp) === 'yol' && kr('baska/0123456789abcdef/model.stl', cp) === 'yol'
     && kr('arsiv/0123456789abcdef/model.stl', JSON.stringify({ surum: 'eski', onay: 1 })) === 'onay' && kr('arsiv/0123456789abcdef/model.stl', 'bozuk') === 'onay', JSON.stringify({ g0, p0: p0.status, p1: p1.status, km, kk }));
+  { const now = Date.parse('2026-05-02T12:00:00Z'), dun = '2026-05-01T10:00:00Z', bugun = '2026-05-02T01:00:00Z', k = { gunAdet: 3, gunBayt: 100, toplamBayt: 1000 };
+    const dene = async (blobs, bayt, kez = 1, kk = k) => { API.kotaTemizle(); const r = []; let n = 0; for (let i = 0; i < kez; i++) r.push(await API.kotaAyir(bayt, kk, async () => { n++; return { blobs, hasMore: false }; }, now)); return [r.join(), n]; };
+    const s = [await dene([], 10, 4), await dene([{ size: 95, uploadedAt: bugun }], 10), await dene([{ size: 95, uploadedAt: dun }], 10), await dene([{ size: 995, uploadedAt: dun }], 10), await dene([], 60, 2)];
+    check('api/arsiv kotası: günlük adet ve bayt, toplam bayt; verilmiş anahtarlar da sayılır, depo dakikada bir sayılır', JSON.stringify(s) === JSON.stringify([['true,true,true,false', 1], ['false', 1], ['true', 1], ['false', 1], ['true,false', 1]]), JSON.stringify(s)); API.kotaTemizle(); }
   const usrc = fs.readFileSync(new URL('../js/usersat.js', import.meta.url), 'utf8'), uisrc = fs.readFileSync(new URL('../js/usersatui.js', import.meta.url), 'utf8'), msrc = fs.readFileSync(new URL('../js/usermodel.js', import.meta.url), 'utf8');
   const csrc = fs.readFileSync(new URL('../js/cinema.js', import.meta.url), 'utf8'), ssrc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8'), yh = fs.readFileSync(new URL('../yapimci.html', import.meta.url), 'utf8');
   check('Uydum güvenliği: innerHTML yok; şart onaylanmadan dosya düğmesi kapalı; usersat.js three.js içe aktarmaz (ayrı pencere hafif), three yalnız usermodel.js\'te; ayrı pencerede importmap var; paylaşılan model boyut sınırıyla indirilir; paylaşımda önce arşiv',

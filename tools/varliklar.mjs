@@ -133,16 +133,33 @@ async function indirPaket(b, pk, rel_) {
   throw new Error(`${pk.ad} indirilemedi (${son})`);
 }
 
+// Paketi geçici klasöre açar, YALNIZ bildirimdeki dosyaları özetleri tutuyorsa yerine koyar. Doğrudan depo köküne açmak, paketin içindeki
+// bildirimde olmayan bir dosyanın (ör. web/js/app.js ya da tools/…) depodaki kodun üzerine yazılması demekti.
+export function paketAc(tarYolu, pk, kok = ROOT) {
+  const tmp = fs.mkdtempSync(path.join(path.dirname(tarYolu), 'ac-'));
+  const sorun = [], dosyalar = Object.entries(pk.dosyalar);
+  execFileSync('tar', ['-xf', tarYolu, '-C', tmp, '--no-same-owner', '--no-same-permissions']);
+  for (const [p, h] of dosyalar) {
+    const k = path.join(tmp, p);
+    if (!/^web\//.test(p) || p.split('/').includes('..') || !fs.existsSync(k) || !fs.lstatSync(k).isFile() || sha(fs.readFileSync(k)) !== h) sorun.push(p);
+  }
+  if (sorun.length) throw new Error(`paket bildirimle uyuşmuyor: ${sorun.length} dosya (ör. ${sorun[0]}); hiçbir dosya yazılmadı`);
+  for (const [p] of dosyalar) {
+    const hedef = path.join(kok, p), ara = hedef + '.yeni';
+    fs.mkdirSync(path.dirname(hedef), { recursive: true });
+    fs.copyFileSync(path.join(tmp, p), ara); fs.renameSync(ara, hedef);                    // yarım yazılmış dosya kalmaz
+  }
+  return dosyalar.length;
+}
+
 async function indir(site) {
   const b = oku(); let rel_ = null, n = 0;
   for (const [g, pk] of secili(b, site)) {
     const k = karsilastir(pk);
     if (!k.eksik.length && !k.farkli.length) { console.log(`${g}: güncel (${Object.keys(pk.dosyalar).length} dosya)`); continue; }
     const t0 = Date.now(), buf = await indirPaket(b, pk, rel_);
-    const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ls19v-')), pk.ad);
-    fs.writeFileSync(tmp, buf);
-    execFileSync('tar', ['-xf', tmp, '-C', ROOT]);
-    fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
+    const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'ls19v-')), tmp = path.join(gecici, 'paket.tar');
+    try { fs.writeFileSync(tmp, buf); paketAc(tmp, pk); } finally { fs.rmSync(gecici, { recursive: true, force: true }); }
     const s = karsilastir(pk);
     if (s.eksik.length || s.farkli.length) throw new Error(`${g}: paket açıldı ama ${s.eksik.length} dosya eksik, ${s.farkli.length} dosya farklı (ör. ${[...s.eksik, ...s.farkli][0]})`);
     console.log(`${g}: ${pk.ad} indirildi ve doğrulandı (${mb(buf.length)}, ${((Date.now() - t0) / 1000).toFixed(1)} sn)`); n++;

@@ -20,6 +20,54 @@ export const DES_OK = /^[A-Za-z0-9 ()/'\-]{1,40}$/;
 // Ay uyduları katmanının istediği araçlar (web/js/satlayer.js MOON_SATS; sunucu.py HZ_TARGETS ile aynı): vekil keyfî Horizons sorgusu taşımaz
 export const HZ_TARGETS = new Set(['-85', '-155', '-152', 'THEMIS-B', 'THEMIS-C', '-1176']);
 export const HZ_DATE_OK = /^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/, HZ_STEP_OK = /^\d{1,3}[mhd]$/;
+// Horizons isteğinin anlamı da denetlenir (sunucu.py horizons_girdi ile aynı): geçersiz takvim günü, ters aralık, sıfır adım ve çok uzun tablo
+// JPL'e hiç gitmez. Ay uyduları katmanı 8 günü 10 dakikayla ister (1153 satır); 90.000 satırlık bir tablo işlevin CPU sınırını aşıyordu.
+export const HZ_SATIR = 5000;
+const hzAn = (s) => {
+  const m = HZ_DATE_OK.test(s || '') && /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?$/.exec(s); if (!m) return NaN;
+  const [y, a, g, sa, dk] = [m[1], m[2], m[3], m[4] || 0, m[5] || 0].map(Number), t = Date.UTC(y, a - 1, g, sa, dk), d = new Date(t);
+  return y >= 1900 && d.getUTCMonth() === a - 1 && d.getUTCDate() === g && sa < 24 && dk < 60 ? t : NaN;
+};
+// → null (geçerli) ya da kullanıcıya dönecek hata metni (400)
+export function horizonsGirdi(cmd, start, stop, step) {
+  if (!HZ_TARGETS.has(cmd)) return 'geçersiz hedef';
+  const t0 = hzAn(start), t1 = hzAn(stop), adim = HZ_STEP_OK.test(step || '') ? parseInt(step, 10) * { m: 6e4, h: 36e5, d: 864e5 }[step.slice(-1)] : 0;
+  if (!(t1 > t0) || !(adim > 0)) return 'geçersiz tarih/adım';
+  return (t1 - t0) / adim + 1 > HZ_SATIR ? 'aralık çok uzun' : null;
+}
+
+// ---------------------------------------------------------------- kaynak yanıtlarının denetimi (önbelleğe girmeden önce)
+// Kaynak bakımdayken 200 koduyla HTML ya da düz metin döndürebilir; denetlenmeden saklanırsa bir gün boyunca JSON diye sunulur.
+const ayristir = (txt) => { try { return JSON.parse(txt); } catch (e) { return undefined; } };
+export const gpGecerli = (txt) => { const a = ayristir(txt); return Array.isArray(a) && a.length > 0; };
+export const sbdbGecerli = (txt) => { const o = ayristir(txt); return !!o && typeof o === 'object' && !Array.isArray(o); };      // "cisim yok" iletisi de JPL'in geçerli JSON yanıtıdır
+
+export class KaynakHatasi extends Error {
+  constructor(msg, status = 0) { super(msg); this.status = status; }
+}
+// kaynak bizi reddetti (sınır ya da engel): hemen yeniden sormak engeli uzatır
+export const reddedildi = (e) => !!e && [403, 429].includes(e.status);
+export class MesgulHatasi extends KaynakHatasi { constructor() { super('kaynak sırası dolu, birazdan yeniden deneyin', 503); this.mesgul = true; } }
+
+// Aynı anda tek iş (JPL kuralı), SINIRLI bekleme: sırada en çok `enCok` iş durur, hiçbiri `beklemeMs`den uzun beklemez; dolunca MesgulHatasi.
+// Bir işin hatası sırayı durdurmaz. İş `takildiMs` içinde bitmezse (istemcisi kopan Workers isteğinin sözü hiç çözülmeyebilir) sıra yeniden kurulur.
+export function sinirliSira({ enCok = 8, beklemeMs = 25000, takildiMs = 90000 } = {}) {
+  let son = Promise.resolve(), bekleyen = 0, basladi = 0;
+  return (is) => {
+    if (basladi && Date.now() - basladi > takildiMs) { son = Promise.resolve(); basladi = 0; }
+    if (bekleyen >= enCok) return Promise.reject(new MesgulHatasi());
+    bekleyen++;
+    return new Promise((coz, red) => {
+      let durum = 'bekliyor';
+      const z = setTimeout(() => { if (durum === 'bekliyor') { durum = 'birakti'; bekleyen--; red(new MesgulHatasi()); } }, beklemeMs);
+      son = son.then(async () => {
+        if (durum !== 'bekliyor') return;
+        durum = 'calisiyor'; bekleyen--; clearTimeout(z); const t = basladi = Date.now();
+        try { coz(await is()); } catch (e) { red(e); } finally { if (basladi === t) basladi = 0; }
+      });
+    });
+  };
+}
 
 // ---------------------------------------------------------------- kaynak adresleri (yalnız denetlenmiş girdilerle kurulur: açık vekil yok)
 export const celestrakGroupUrl = (group) => `https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=json`;

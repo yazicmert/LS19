@@ -28,15 +28,15 @@ HOST = os.environ.get('LS19_HOST', '127.0.0.1')
 UA = {'User-Agent': 'LS19/1.1 (Look Star 19 egitim simulasyonu; +https://github.com/yazicmert/LS19)'}
 # JPL SSD API'leri istek yapanın kimliğini ve iletişim adresini ister, eşzamanlı istekleri reddedebilir: kimlikli başlık, aynı anda tek istek
 JPL_UA = {'User-Agent': 'LS19/1.1 (Look Star 19 egitim simulasyonu; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)'}
-JPL_LOCK = threading.Lock()
+JPL_LOCK = threading.Lock()                         # aynı anda tek JPL isteği
+JPL_WAITERS = threading.BoundedSemaphore(8)         # sırada en çok 8 istek, en çok 25 sn bekler (api/_ortak.js sinirliSira ile aynı)
+JPL_WAIT_S = 25
 GROUPS = {'active', 'stations', 'starlink', 'gps-ops', 'glo-ops', 'galileo', 'beidou', 'geo', 'weather', 'science', 'oneweb', 'last-30-days'}
 # Ay uyduları katmanının istediği araçlar (web/js/satlayer.js MOON_SATS; api/horizons.js ile aynı): vekil yalnız bunları sorar
 HZ_TARGETS = {'-85', '-155', '-152', 'THEMIS-B', 'THEMIS-C', '-1176'}
 DES_OK = re.compile(r"^[A-Za-z0-9 ()/'\-]{1,40}$")
-LOCK = threading.Lock()
-HZ_LOCK = threading.Lock()                          # Horizons'a aynı anda tek istek (hız sınırı)
-SB_LOCK = threading.Lock()
-KEY_LOCKS, KEY_GUARD = {}, threading.Lock()         # tek cisim istekleri: anahtar başına kilit (yavaş bir istek ötekileri bekletmesin)
+SB_LOCK = threading.Lock()                          # SBDB kümeleri ve Sentry: sırayla
+KEY_LOCKS, KEY_GUARD = {}, threading.Lock()         # önbellek anahtarı başına kilit (yavaş bir istek ötekileri bekletmesin)
 CACHE_KEEP_S = 30 * 86400                           # tek cisim / Horizons önbellek dosyaları bu süre dokunulmazsa silinir
 
 
@@ -67,12 +67,27 @@ SBQ = 'https://ssd-api.jpl.nasa.gov/sbdb_query.api?'
 SB_FIELDS = 'pdes,name,class,pha,H,diameter,albedo,epoch,a,e,i,om,w,ma,moid,rot_per,spec_B,spec_T,condition_code,data_arc,GM'
 
 
+class Busy(Exception):
+    """sıra dolu: kaynağın arızası değil, bekleme kaydı tutulmaz"""
+
+
 def http_get(url, timeout=90):
     jpl = urllib.parse.urlsplit(url).hostname.endswith('.jpl.nasa.gov')
     req = urllib.request.Request(url, headers=JPL_UA if jpl else UA)
     if jpl:
-        with JPL_LOCK, urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.read()
+        if not JPL_WAITERS.acquire(blocking=False):
+            raise Busy('JPL sırası dolu, birazdan yeniden deneyin')
+        try:
+            got = JPL_LOCK.acquire(timeout=JPL_WAIT_S)
+        finally:
+            JPL_WAITERS.release()
+        if not got:
+            raise Busy('JPL sırası dolu, birazdan yeniden deneyin')
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        finally:
+            JPL_LOCK.release()
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
@@ -93,35 +108,65 @@ def cache_path(key):
 
 
 def read_cache(key, max_age):
-    p = cache_path(key)
-    if os.path.exists(p):
-        age = time.time() - os.path.getmtime(p)
-        with open(p, 'rb') as f:
+    """(veri, yaş s, taze mi); kilit gerekmez: write_cache dosyayı tek adımda değiştirir"""
+    try:
+        with open(cache_path(key), 'rb') as f:
+            age = max(0, time.time() - os.fstat(f.fileno()).st_mtime)
             return f.read(), age, age <= max_age
-    return None, None, False
+    except FileNotFoundError:
+        return None, None, False
 
 
 def write_cache(key, data):
     p = cache_path(key)
-    with open(p + '.tmp', 'wb') as f:
+    tmp = f'{p}.{threading.get_ident()}.tmp'
+    with open(tmp, 'wb') as f:
         f.write(data)
-    os.replace(p + '.tmp', p)
+    os.replace(tmp, p)
 
 
-def cached(key, max_age, fetch, lock=LOCK, force=False):
-    """önbellekten ver; süresi dolmuşsa yenile, alınamazsa eski kopya"""
-    with lock:
-        data, age, fresh = read_cache(key, max_age)
+# Kaynak hata verdiyse aynı veri hemen yeniden istenmez: anahtar -> (bu ana dek bekle, hata). Süre dolana dek eski kopya ya da aynı hata döner.
+# 403/429 (reddedildik: sınır ya da engel) kaynağın kendi yenileme aralığı kadar, en çok 2 saat; öteki hatalar 2 dakika beklenir.
+FAILS = {}
+FAIL_S, FAIL_MAX_S = 120, 2 * 3600
+
+
+class KnownAnswer(Exception):
+    """kaynağın kesin yanıtı ("kayıt yok"): arıza değildir, yenileme aralığı boyunca aynen yinelenir"""
+
+
+def fail_wait(e, max_age):
+    if isinstance(e, KnownAnswer) or (isinstance(e, urllib.error.HTTPError) and e.code in (403, 429)):
+        return min(max_age, FAIL_MAX_S)
+    return min(max_age, FAIL_S)
+
+
+def cached(key, max_age, fetch, lock=None, force=False):
+    """önbellekten ver; süresi dolmuşsa yenile, alınamazsa eski kopya. Taze kayıt kilitsiz okunur; indirme anahtar başına tektir
+    (yavaş bir kaynak yalnız kendi verisini bekletir). lock: birden çok anahtarı sıraya sokan kaynaklar için (SBDB kümeleri)."""
+    data, age, fresh = read_cache(key, max_age)
+    if fresh and not force:
+        return data, {'kaynak': 'önbellek', 'yas_s': round(age)}
+    with lock or key_lock(key):
+        data, age, fresh = read_cache(key, max_age)              # beklerken başka istek yenilemiş olabilir
         if fresh and not force:
             return data, {'kaynak': 'önbellek', 'yas_s': round(age)}
-        try:
-            raw = fetch()
-            write_cache(key, raw)
-            return raw, {'kaynak': 'canlı', 'yas_s': 0}
-        except Exception as e:
-            if data is not None:
-                return data, {'kaynak': 'eski önbellek', 'yas_s': round(age), 'hata': str(e)[:200]}
-            raise
+        until, err = FAILS.get(key, (0, None))
+        if time.time() >= until or force:
+            try:
+                raw = fetch()
+                write_cache(key, raw)
+                FAILS.pop(key, None)
+                return raw, {'kaynak': 'canlı', 'yas_s': 0}
+            except Exception as e:
+                err = e
+                if len(FAILS) > 2000:
+                    FAILS.clear()
+                if not isinstance(e, Busy):
+                    FAILS[key] = (time.time() + fail_wait(e, max_age), e)
+        if data is not None and not isinstance(err, KnownAnswer):
+            return data, {'kaynak': 'eski önbellek', 'yas_s': round(age), 'hata': str(err)[:200]}
+        raise err
 
 
 # ---------------------------------------------------------------- CelesTrak
@@ -161,7 +206,7 @@ def celestrak_columns(group):
     return hit[1], info
 
 
-class NoRecord(Exception):
+class NoRecord(KnownAnswer):
     pass
 
 
@@ -170,6 +215,8 @@ def fetch_gp_one(n):
     try:
         arr = json.loads(raw)
     except ValueError:                               # "No GP data found" düz metni: atmosfere girmiş ya da izlenmiyor
+        if raw.lstrip()[:1] == b'<':                 # bakım sayfası "kayıt yok" sayılmasın
+            raise ValueError('beklenmeyen yanıt')
         arr = None
     if not isinstance(arr, list) or not any(str(o.get('NORAD_CAT_ID')) == str(n) for o in arr):
         raise NoRecord('güncel yörünge verisi yok')
@@ -265,7 +312,13 @@ def sentry(force=False):
 def sbdb_one(des):
     key = 'sbdb2_' + hashlib.sha1(des.encode()).hexdigest()[:16] + '.json'          # sbdb2: kovaryanslı yanıt (eski önbellek kullanılmaz)
     q = {'sstr': des, 'phys-par': '1', 'ca-data': '1', 'ca-body': 'Earth', 'discovery': '1', 'vi-data': '1', 'full-prec': '1', 'cov': 'mat'}
-    return cached(key, 24 * 3600, lambda: get_retry('https://ssd-api.jpl.nasa.gov/sbdb.api?' + urllib.parse.urlencode(q), 60), key_lock(key))[0]
+
+    def fetch():
+        raw = get_retry('https://ssd-api.jpl.nasa.gov/sbdb.api?' + urllib.parse.urlencode(q), 60)
+        if not isinstance(json.loads(raw), dict):    # bakım sayfası (HTML) bir gün boyunca JSON diye saklanmasın
+            raise ValueError('beklenmeyen yanıt')
+        return raw
+    return cached(key, 24 * 3600, fetch)[0]
 
 
 # ---------------------------------------------------------------- fırlatma kataloğu (web/js/launchdata.js ile aynı biçim)
@@ -492,54 +545,82 @@ def build_launch_catalog(kod, upcoming, previous, t=None):
     return {'kod': kod, 'kaynak': LAUNCH_CREDITS[kod], 't': int(time.time() * 1000) if t is None else t, 'yaklasan': up, 'gecmis': prev}
 
 
-def fetch_launches():
-    try:
-        up = json.loads(http_get(LL2_UPCOMING, 30)).get('results')
-    except Exception:
-        up = None
+LL2_OLD_S = 2 * 3600                                # bu yaştan yeni LL2 kataloğu, 5 kayıtlık yedeğe yeğlenir (launchdata.js LL2_ESKI_MS)
+
+
+def launch_catalog_of(up, prev, last, rll):
+    """LL2 yanıtları (alınamadıysa None), eldeki son katalog ve yedek işlevden sunulacak katalog: (katalog, tam mı) — launchdata.js launchCatalogOf ile aynı"""
+    old = last if isinstance(last, dict) and last.get('kod') == 'll2' and last.get('yaklasan') else None
     if isinstance(up, list):
-        try:
-            prev = json.loads(http_get(LL2_PREVIOUS, 30)).get('results') or []
-        except Exception:
-            prev = []
-        cat = build_launch_catalog('ll2', up, prev)
-    else:
-        res = json.loads(get_retry(RLL_NEXT, 30)).get('result')
-        if not isinstance(res, list) or not res:
-            raise ValueError('fırlatma verisi alınamadı (LL2 ve RocketLaunch.Live)')
-        cat = build_launch_catalog('rll', res, [])
-    return json.dumps(cat, separators=(',', ':'), ensure_ascii=False).encode()
+        cat = build_launch_catalog('ll2', up, prev or [])
+        if not isinstance(prev, list) and old:
+            cat['gecmis'] = old['gecmis']
+        if cat['yaklasan']:
+            return cat, isinstance(prev, list)
+    if old and time.time() * 1000 - old['t'] < LL2_OLD_S * 1000:
+        return old, False
+    res = rll()
+    if not isinstance(res, list) or not res:
+        raise ValueError('fırlatma verisi alınamadı (LL2 ve RocketLaunch.Live)')
+    return build_launch_catalog('rll', res, []), False
 
 
 def launches(force=False):
-    data, info = cached(SOURCES['launch'][0], SOURCES['launch'][1], fetch_launches, force=force)
-    if info['kaynak'] == 'canlı' and b'"kod":"rll"' in data[:40]:      # yedek kaynak: LL2 10 dakika sonra yeniden denensin
-        past = time.time() - (SOURCES['launch'][1] - 600)
-        os.utime(cache_path(SOURCES['launch'][0]), (past, past))
+    key, iv = SOURCES['launch']
+    full = [True]
+
+    def ll2(url):
+        try:
+            return json.loads(http_get(url, 30)).get('results')
+        except Exception:
+            return None
+
+    def fetch():
+        try:
+            last = json.loads(read_cache(key, 0)[0] or b'null')
+        except ValueError:
+            last = None
+        up = ll2(LL2_UPCOMING)
+        cat, full[0] = launch_catalog_of(up, ll2(LL2_PREVIOUS) if up is not None else None, last, lambda: json.loads(get_retry(RLL_NEXT, 30)).get('result'))
+        return json.dumps(cat, separators=(',', ':'), ensure_ascii=False).encode()
+
+    data, info = cached(key, iv, fetch, force=force)
+    if info['kaynak'] == 'canlı' and not full[0]:                # eksik ya da yedek katalog: 10 dakika sonra yeniden denensin
+        past = time.time() - (iv - 600)
+        os.utime(cache_path(key), (past, past))
     return data, info
 
 
 # ---------------------------------------------------------------- JPL Horizons (Ay uyduları)
-def horizons(cmd, start, stop, step):
-    key = 'hz_' + hashlib.sha1(f'{cmd}|{start}|{stop}|{step}'.encode()).hexdigest()[:16] + '.json'
-    with LOCK:
-        data, age, fresh = read_cache(key, 12 * 3600)
-        if fresh:
-            return data
-    with HZ_LOCK:
-        with LOCK:                                      # beklerken başka istek aynı veriyi almış olabilir
-            data, age, fresh = read_cache(key, 12 * 3600)
-        if fresh:
-            return data
+HZ_ROWS = 5000                                      # en çok satır (api/_ortak.js HZ_SATIR)
+
+
+def horizons_girdi(cmd, start, stop, step):
+    """None (geçerli) ya da 400 ile dönecek hata metni; kurallar api/_ortak.js horizonsGirdi ile aynı"""
+    if cmd not in HZ_TARGETS:
+        return 'geçersiz hedef'
+
+    def an(x):
+        if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2})?', x) or x < '1900':
+            return None
         try:
-            return horizons_fetch(key, cmd, start, stop, step)
-        except Exception:
-            if data is not None:                        # geçici arıza: eski kopya
-                return data
-            raise
+            return calendar.timegm(time.strptime(x if ' ' in x else x + ' 00:00', '%Y-%m-%d %H:%M'))
+        except ValueError:
+            return None
+    t0, t1 = an(start), an(stop)
+    dt = int(step[:-1]) * {'m': 60, 'h': 3600, 'd': 86400}[step[-1]] if re.fullmatch(r'[0-9]{1,3}[mhd]', step) else 0
+    if t0 is None or t1 is None or t1 <= t0 or dt <= 0:
+        return 'geçersiz tarih/adım'
+    return 'aralık çok uzun' if (t1 - t0) / dt + 1 > HZ_ROWS else None
 
 
-def horizons_fetch(key, cmd, start, stop, step):
+def horizons(cmd, start, stop, step):
+    """12 saat önbellek; geçici arızada eski kopya, o da yoksa hata (cached). Aynı anda tek JPL isteği http_get'te"""
+    key = 'hz_' + hashlib.sha1(f'{cmd}|{start}|{stop}|{step}'.encode()).hexdigest()[:16] + '.json'
+    return cached(key, 12 * 3600, lambda: horizons_fetch(cmd, start, stop, step))[0]
+
+
+def horizons_fetch(cmd, start, stop, step):
     """kapsam dışı: {hata} (kalıcı, önbelleğe yazılır); geçici arıza (meşgul, error, boş yanıt): istisna, önbelleğe YAZILMAZ (api/_ortak.js horizonsQuery ile aynı)"""
     tries, out = 0, None
     while tries < 3 and out is None:
@@ -572,10 +653,7 @@ def horizons_fetch(key, cmd, start, stop, step):
         raise ValueError('Horizons: ' + (str(j.get('error') or '') or res.strip() or 'yanıt boş')[-160:])
     if out is None:
         out = {'cmd': cmd, 'hata': 'kapsam dışı'}
-    raw = json.dumps(out).encode()
-    with LOCK:
-        write_cache(key, raw)
-    return raw
+    return json.dumps(out).encode()
 
 
 # ---------------------------------------------------------------- sürümler ve 10 dakikalık denetim
@@ -687,13 +765,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self.send_json(400, {'hata': 'geçersiz tanım'})
                 return self.send_json(200, sbdb_one(des))
             if u.path == '/api/horizons':
-                cmd = q.get('cmd', '')
-                if cmd not in HZ_TARGETS:
-                    return self.send_json(400, {'hata': 'geçersiz hedef'})
-                start, stop, step = q.get('start', ''), q.get('stop', ''), q.get('step', '10m')
-                if not re.fullmatch(r'\d{4}-\d\d-\d\d( \d\d:\d\d)?', start) or not re.fullmatch(r'\d{4}-\d\d-\d\d( \d\d:\d\d)?', stop) or not re.fullmatch(r'\d{1,3}[mhd]', step):
-                    return self.send_json(400, {'hata': 'geçersiz tarih/adım'})
-                return self.send_json(200, horizons(cmd, start, stop, step))
+                args = q.get('cmd', ''), q.get('start', ''), q.get('stop', ''), q.get('step', '10m')
+                bad = horizons_girdi(*args)
+                return self.send_json(400, {'hata': bad}) if bad else self.send_json(200, horizons(*args))
             if u.path == '/api/surum':
                 return self.send_json(200, versions())
             if u.path == '/api/arsiv':                                  # "Kendi uydum" arşivi yalnız bulutta (api/arsiv.js, Vercel Blob)
@@ -742,16 +816,22 @@ def varliklari_hazirla(sessiz=False):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r:
                 veri = r.read()
+            # yalnız bildirimdeki dosyalar, özeti tutarsa yazılır; önce hepsi denetlenir (paketteki fazladan bir dosya kodun üzerine yazamaz)
+            hazir = {}
             with tarfile.open(fileobj=io.BytesIO(veri)) as t:
-                for m in t.getmembers():                                   # yalnız web/ altındaki düz dosyalar (yol kaçışı yok)
-                    if not m.isfile() or not m.name.startswith('web/') or '..' in m.name.split('/'):
-                        continue
-                    hedef = os.path.join(kok, *m.name.split('/'))
-                    os.makedirs(os.path.dirname(hedef), exist_ok=True)
-                    with open(hedef, 'wb') as out:
-                        out.write(t.extractfile(m).read())
-            if eksik(pk):
+                for m in t.getmembers():
+                    if m.isfile() and m.name in pk['dosyalar'] and m.name.startswith('web/') and '..' not in m.name.split('/'):
+                        govde = t.extractfile(m).read()
+                        if hashlib.sha256(govde).hexdigest() == pk['dosyalar'][m.name]:
+                            hazir[m.name] = govde
+            if len(hazir) != len(pk['dosyalar']):
                 raise ValueError('paketteki dosyalar bildirimle uyuşmuyor')
+            for yol_, govde in hazir.items():
+                hedef = os.path.join(kok, *yol_.split('/'))
+                os.makedirs(os.path.dirname(hedef), exist_ok=True)
+                with open(hedef + '.yeni', 'wb') as out:
+                    out.write(govde)
+                os.replace(hedef + '.yeni', hedef)
         except Exception as e:  # noqa: BLE001 — site yine açılır; eksik doku/model yerine yedekler kullanılır
             tamam = False
             print(f'  {ad} indirilemedi: {e}\n  Elle: npm run varliklar  (ya da {url})', flush=True)

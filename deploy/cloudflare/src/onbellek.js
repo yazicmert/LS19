@@ -6,6 +6,8 @@
 // Kaynak hata verirse en çok `stale` saniyelik eski kayıt "bayat" olarak döner (X-LS19-Bayat: 1); o da yoksa hata yukarı gider.
 // Küresel hız sınırı GEREKEN kaynaklar (CelesTrak toplu grupları, JPL küme sorguları, Launch Library 2) burada değil, tek merkezden
 // GitHub Actions'ta çekilir (veri/yayimla.mjs, LS19-data); Workers yalnız hazır baytları dağıtır.
+import { reddedildi } from '../../../api/_ortak.js';
+
 const MEM = new Map();
 let memBytes = 0;
 // yalıtım belleği 128 MB ve eşzamanlı isteklerce paylaşılır (Workers sınırları): önbellek en çok 32 MiB, tek kayıt en çok 8 MiB (etkin liste ~7 MB)
@@ -21,7 +23,7 @@ function memPut(key, entry) {
 }
 function memGet(key) { const e = MEM.get(key); if (e) { MEM.delete(key); MEM.set(key, e); } return e || null; }
 export const bellekDurumu = () => ({ kayit: MEM.size, bayt: memBytes, sinir: MEM_MAX });
-export function bellekTemizle() { MEM.clear(); memBytes = 0; INFLIGHT.clear(); }
+export function bellekTemizle() { MEM.clear(); memBytes = 0; INFLIGHT.clear(); HATALAR.clear(); }
 
 const anahtarIstegi = (host, key) => new Request(`https://${host}/__ls19/onbellek2/${encodeURIComponent(key)}`);
 async function kenarGet(host, key) {
@@ -42,26 +44,55 @@ async function kenarPut(host, key, entry, staleS) {
   } catch (e) { /* önbellek isteğe bağlı */ }
 }
 
-// onbellekli(ctx, { key, ttl, stale, loader }) → { entry: { buf, meta }, katman, yas }
+// ---------------------------------------------------------------- hata kaydı
+// Kaynak hata verdiyse aynı anahtar için bir süre yeniden sorulmaz (bellek + bu veri merkezinin Cache API'si): yoksa düşük ya da bizi reddeden
+// bir kaynağa her ziyaretçi yeni istek yollar. Süre `bekle`den gelir (ortam.js): hata — olağan arıza, ret — 403/429. Yalnız KAYNAĞA gitmeyi
+// engeller; önbellekteki eski kayıt sunulmaya devam eder. İstemciye giden hata yanıtı yine no-store'dur (yanit.js).
+const HATALAR = new Map(), BEKLE = { hata: 60, ret: 1800 };
+async function hataOku(host, key) {
+  const now = Date.now(); let k = HATALAR.get(key);
+  if (!k && typeof caches !== 'undefined') {
+    try { const r = await caches.default.match(anahtarIstegi(host, 'hata:' + key)); if (r) { k = await r.json(); HATALAR.set(key, k); } } catch (e) { /* kayıt isteğe bağlı */ }
+  }
+  if (!k) return null;
+  if (now >= k.bitis) { HATALAR.delete(key); return null; }
+  const e = new Error(k.ileti); e.status = k.status; e.kayitli = true; return e;
+}
+async function hataYaz(host, key, e, bekle) {
+  if (e.kayitli || e.mesgul) return;                                                    // sıra dolu: kaynağın arızası değil
+  const s = reddedildi(e) ? bekle.ret : bekle.hata, k = { bitis: Date.now() + s * 1000, ileti: String(e.message || e).slice(0, 200), status: e.status || 0 };
+  if (HATALAR.size > 500) HATALAR.clear();
+  HATALAR.set(key, k);
+  try { if (typeof caches !== 'undefined') await caches.default.put(anahtarIstegi(host, 'hata:' + key), new Response(JSON.stringify(k), { headers: { 'cache-control': `public, max-age=${s}` } })); } catch (x) { /* */ }
+}
+
+// Süren yükleme defteri. İstemcisi kopan bir Workers isteğinin sözü hiç çözülmeyebilir: 60 saniyeden eski kayıt yok sayılır.
+const SUREN_MS = 60000;
+const surenAl = (m, key) => { const x = m.get(key); return x && Date.now() - x.t < SUREN_MS ? x.p : null; };
+function surenYaz(m, key, p) { const x = { p, t: Date.now() }; m.set(key, x); return () => { if (m.get(key) === x) m.delete(key); }; }
+
+// onbellekli(ctx, { key, ttl, stale, bekle, loader }) → { entry: { buf, meta }, katman, yas }
 //   loader() → { buf, meta: { ct, enc, status, h } }   (meta.t burada yazılır)
-export async function onbellekli({ host, waitUntil }, { key, ttl, stale = 7 * 86400, loader }) {
+export async function onbellekli({ host, waitUntil }, { key, ttl, stale = 7 * 86400, bekle = BEKLE, loader }) {
   const now = Date.now(), fresh = (e) => e && now - e.meta.t < ttl * 1000;
   let eski = memGet(key);
   if (fresh(eski)) return { entry: eski, katman: 'bellek', yas: (now - eski.meta.t) / 1000 };
   const k = await kenarGet(host, key);
   if (k && (!eski || k.meta.t > eski.meta.t)) { memPut(key, k); eski = k; }
   if (fresh(eski)) return { entry: eski, katman: 'kenar', yas: (now - eski.meta.t) / 1000 };
-  let p = INFLIGHT.get(key);
+  let p = surenAl(INFLIGHT, key);
   if (!p) {
     p = (async () => {
-      const r = await loader();
-      const entry = { buf: r.buf, meta: { ...r.meta, t: r.meta.t || Date.now() } };
-      memPut(key, entry);
-      const put = kenarPut(host, key, entry, stale);
-      if (waitUntil) waitUntil(put); else await put;
-      return entry;
-    })().finally(() => INFLIGHT.delete(key));
-    INFLIGHT.set(key, p);
+      try {
+        const kayitli = await hataOku(host, key); if (kayitli) throw kayitli;
+        const r = await loader(), entry = { buf: r.buf, meta: { ...r.meta, t: r.meta.t || Date.now() } };
+        memPut(key, entry);
+        const put = kenarPut(host, key, entry, stale);
+        if (waitUntil) waitUntil(put); else await put;
+        return entry;
+      } catch (e) { await hataYaz(host, key, e, bekle); throw e; }
+    })();
+    const bitti = surenYaz(INFLIGHT, key, p); p.then(bitti, bitti);
   }
   try {
     const entry = await p;
@@ -96,35 +127,40 @@ async function kenarYanit(host, key) {
 }
 const birak = (k) => { try { k && k.res.body && k.res.body.cancel(); } catch (e) { /* */ } };
 
-// akisli(ctx, { key, ttl, stale, loader }) → { body: ReadableStream, meta, katman, hata? }
+const enCok = (p, ms) => { let z; return Promise.race([p, new Promise((c) => { z = setTimeout(() => c({ asildi: true }), ms); })]).finally(() => clearTimeout(z)); };
+
+// akisli(ctx, { key, ttl, stale, bekle, loader }) → { body: ReadableStream, meta, katman, hata? }
 //   loader() → { body: ReadableStream, meta }    (meta.t burada yazılır)
-export async function akisli({ host, waitUntil }, { key, ttl, stale = 7 * 86400, loader }) {
+// İlk istek deftere yükleyici ÇAĞRILMADAN yazılır; söz { } (Cache API yazımı bitti) ya da { hata } ile çözülür, hiç reddedilmez.
+export async function akisli({ host, waitUntil }, { key, ttl, stale = 7 * 86400, bekle = BEKLE, loader }) {
   // kaydın kendi ttl'i (meta.ttl) varsa o geçerli: ör. kopyadan gelen liste 30 dk, CelesTrak'tan gelen 2 sa (aynı anahtar)
   const now = Date.now(), taze = (k) => k && now - k.meta.t < (k.meta.ttl || ttl) * 1000;
-  let eski = await kenarYanit(host, key);
+  const eski = await kenarYanit(host, key);
   if (taze(eski)) return { body: eski.res.body, meta: eski.meta, katman: 'kenar' };
-  const suren = AKIS_SURUYOR.get(key);
-  if (suren) {
-    await suren.catch(() => {});
+  const eskiYaDa = (e) => {
+    if (eski && now - eski.meta.t < stale * 1000) return { body: eski.res.body, meta: eski.meta, katman: 'bayat', hata: e };
+    birak(eski); throw e;
+  };
+  for (let tur = 0; tur < 2; tur++) {                                                   // ikinci tur: ilk yazım başarısızsa yeni bir öncü çıkmış olabilir
+    const suren = surenAl(AKIS_SURUYOR, key); if (!suren) break;
+    const s = await enCok(suren, 20000);                                                // yavaş bir ilk istemci ötekileri sonsuza dek bekletmesin
+    if (s.hata) return eskiYaDa(s.hata);
     const k2 = await kenarYanit(host, key);
     if (taze(k2)) { birak(eski); return { body: k2.res.body, meta: k2.meta, katman: 'kenar' }; }
     birak(k2);
+    if (s.asildi) break;
   }
+  let coz; const sil = surenYaz(AKIS_SURUYOR, key, new Promise((c) => { coz = c; })), bitir = (d) => { sil(); coz(d); };
   let r;
-  try { r = await loader(); }
-  catch (e) {
-    if (eski && now - eski.meta.t < stale * 1000) return { body: eski.res.body, meta: eski.meta, katman: 'bayat', hata: e };
-    birak(eski);
-    throw e;
-  }
+  try { const kayitli = await hataOku(host, key); if (kayitli) throw kayitli; r = await loader(); }
+  catch (e) { await hataYaz(host, key, e, bekle); bitir({ hata: e }); return eskiYaDa(e); }
   birak(eski);
   const meta = { ...r.meta, t: r.meta.t || Date.now() };
-  if (typeof caches === 'undefined') return { body: r.body, meta, katman: 'kaynak' };
+  if (typeof caches === 'undefined') { bitir({}); return { body: r.body, meta, katman: 'kaynak' }; }
   const [istemci, kayit] = r.body.tee();
   const yaz = caches.default.put(anahtarIstegi(host, key), new Response(kayit, { headers: {
     'content-type': 'application/octet-stream', 'cache-control': `public, max-age=${Math.max(60, Math.round(stale))}`, 'x-ls19-meta': JSON.stringify({ ...meta, ce: false }) } }))
-    .catch(() => {}).finally(() => AKIS_SURUYOR.delete(key));
-  AKIS_SURUYOR.set(key, yaz);
+    .catch(() => {}).finally(() => bitir({}));
   if (waitUntil) waitUntil(yaz);
   return { body: istemci, meta, katman: 'kaynak' };
 }

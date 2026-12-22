@@ -12,8 +12,9 @@ ETC=${LS19_ETC:-/etc/lookstar19}
 kind=${1:-}
 case $kind in github-token|veri-token) ;; *) sed -n '2,9p' "$0"; exit 2 ;; esac
 
-if [[ -t 0 ]]; then read -rsp "Paste the $kind (input hidden): " tok; echo; else read -r tok; fi
+if [[ -t 0 ]]; then read -rsp "Paste the $kind (input hidden): " tok; echo; else read -r tok || [[ -n ${tok:-} ]] || true; fi      # input without a final newline (printf %s … |) is complete too
 tok=${tok//[$'\t\r\n ']/}
+[[ -n $tok ]] || { echo "no token was given on standard input" >&2; exit 1; }
 [[ $tok =~ ^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$ ]] || { echo "that does not look like a GitHub token" >&2; exit 1; }
 
 # the token reaches curl on stdin (-H @-), never on a command line (visible to every local user in ps / /proc)

@@ -1,24 +1,15 @@
 // /api/launches — fırlatma kataloğu: yaklaşan 30 ve son 20 fırlatma (küçük biçim: web/js/launchdata.js; yerel karşılığı sunucu.py).
-// Kaynak The Space Devs Launch Library 2 (ücretsiz, anahtarsız; IP başına saatte 15 istek): CDN yanıtı 30 dk paylaşımlı tutar, kova başına
-// bölge başına 2 istek gider. LL2'nin yaklaşan listesi alınamazsa (ör. paylaşılan bulut IP'si sınıra takıldı) RocketLaunch.Live'ın ücretsiz
-// akışına (sonraki 5 fırlatma) düşer; tarayıcı bu durumda LL2'yi kendisi de dener (CORS açık).
-import { send, fail, getJson, PERIODS } from './_lib.js';
-import { LL2_UPCOMING, LL2_PREVIOUS, RLL_NEXT, buildCatalog } from '../web/js/launchdata.js';
+// Kaynak The Space Devs Launch Library 2 (ücretsiz, anahtarsız; IP başına saatte 15 istek): CDN ve örnek belleği yanıtı 30 dk tutar.
+// LL2 alınamazsa: elde 2 saatten yeni LL2 kataloğu varsa o sunulur (30 + 20 kayıt); yoksa RocketLaunch.Live'ın ücretsiz akışı (sonraki 5 fırlatma).
+// Tarayıcı yedek durumda LL2'yi kendisi de dener (CORS açık).
+import { sorgu, sun, getJson, PERIODS } from './_lib.js';
+import { LL2_UPCOMING, LL2_PREVIOUS, RLL_NEXT, launchCatalogOf } from '../web/js/launchdata.js';
 
-export async function GET() {
-  const [up, prev] = await Promise.allSettled([getJson(LL2_UPCOMING, { tries: 1, timeoutMs: 20000 }), getJson(LL2_PREVIOUS, { tries: 1, timeoutMs: 20000 })]);
-  if (up.status === 'fulfilled' && Array.isArray(up.value.results)) {
-    const cat = buildCatalog('ll2', up.value.results, prev.status === 'fulfilled' ? prev.value.results : []);
-    return send(cat, { sMaxAge: PERIODS.launch, swr: 2 * PERIODS.launch, headers: { 'X-LS19-Kaynak': encodeURIComponent(cat.kaynak) } });
-  }
-  try {
-    const r = await getJson(RLL_NEXT, { tries: 2, timeoutMs: 20000 });
-    if (!Array.isArray(r.result) || !r.result.length) throw new Error('boş yanıt');
-    const cat = buildCatalog('rll', r.result, []);
-    // yedek kaynak: LL2 kısa sürede yeniden denensin
-    return send(cat, { sMaxAge: 600, swr: 600, headers: { 'X-LS19-Kaynak': encodeURIComponent(cat.kaynak) } });
-  } catch (e) {
-    const why = up.status === 'rejected' ? String(up.reason && up.reason.message || up.reason) : 'beklenmeyen yanıt';
-    return fail('Fırlatma verisi alınamadı (LL2: ' + why.slice(0, 80) + ' · RocketLaunch.Live: ' + String(e.message || e).slice(0, 80) + ')');
-  }
+export async function GET(req) {
+  const g = sorgu(req, [], 'launch'); if (g.yanit) return g.yanit;
+  return sun('launches', { ttl: PERIODS.launch, swr: 2 * PERIODS.launch, hata: 'Fırlatma verisi alınamadı: ', loader: async (son) => {
+    const [up, prev] = await Promise.allSettled([LL2_UPCOMING, LL2_PREVIOUS].map((u) => getJson(u, { tries: 1, timeoutMs: 20000 })));
+    const y = await launchCatalogOf({ up: up.value, prev: prev.value, son: son && son.ek, rll: () => getJson(RLL_NEXT, { tries: 2, timeoutMs: 15000 }) });
+    return { body: y.cat, ttl: y.tam ? undefined : 600, ek: y.cat.kod === 'll2' ? y.cat : undefined, headers: { 'X-LS19-Kaynak': encodeURIComponent(y.cat.kaynak) } };      // eksik katalog: 10 dk sonra yeniden dene
+  } });
 }

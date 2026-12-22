@@ -80,7 +80,7 @@ export async function sahteKaynak({ token, cfVeriKlasor }) {
         if (durum.jpl !== 'ok') return gonder(503, '{"message":"busy"}');
         if (yol === '/sbdb_query.api') return gonder(200, fx(u.searchParams.get('sb-group') === 'neo' ? 'sb_neo.json' : 'sb_mb.json'));
         if (yol === '/sentry.api') return gonder(200, fx('sentry.json'));
-        if (yol === '/sbdb.api') return gonder(200, fx('sbdb_99942.json'));
+        if (yol === '/sbdb.api') return durum.sbdb === 'html' ? gonder(200, '<html>maintenance</html>', 'text/html') : gonder(200, fx('sbdb_99942.json'));
         if (yol === '/api/horizons.api') {
           const st = (u.searchParams.get('START_TIME') || '').replace(/'/g, '');
           if (durum.horizons !== 'ok') return gonder(200, '{"error":"temporarily unavailable"}');       // JPL geçici arızayı 200 ile de bildirir

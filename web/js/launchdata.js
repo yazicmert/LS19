@@ -175,6 +175,26 @@ export function buildCatalog(kod, upcoming, previous, t = Date.now()) {
   return { kod, kaynak: CREDITS[kod].t, t, yaklasan: up, gecmis: prev };
 }
 
+// Kaynak yanıtlarından sunulacak katalog (Vercel, Cloudflare yayımlayıcısı; sunucu.py launch_catalog_of aynı kural): → { cat, tam }
+//   up/prev: LL2 yanıtları (alınamadıysa undefined) · son: elde tutulan son LL2 kataloğu · rll(): RocketLaunch.Live yanıtını getiren işlev
+// Kısa süreli bir LL2 arızası 50 kayıtlık kataloğu 5 kayıtlık yedekle değiştirmesin: 2 saatten yeni LL2 kataloğu yedeğe yeğlenir.
+// Yalnız geçmiş listesi alınamadıysa o bölüm son katalogdan gelir. tam: false → çağıran kısa süre sonra yeniden dener.
+export const LL2_ESKI_MS = 2 * 3600e3;
+export async function launchCatalogOf({ up, prev, son = null, rll, now = Date.now(), build = buildCatalog }) {
+  const eski = son && son.kod === 'll2' && Array.isArray(son.yaklasan) && son.yaklasan.length ? son : null;
+  if (up && Array.isArray(up.results)) {
+    const tamGecmis = !!prev && Array.isArray(prev.results), cat = build('ll2', up.results, tamGecmis ? prev.results : [], now);
+    if (!tamGecmis && eski) cat.gecmis = eski.gecmis;
+    if (cat.yaklasan.length) return { cat, tam: tamGecmis };
+  }
+  if (eski && now - eski.t < LL2_ESKI_MS) return { cat: eski, tam: false };
+  try {
+    const r = await rll(), cat = r && Array.isArray(r.result) && r.result.length ? build('rll', r.result, [], now) : null;
+    if (cat && cat.yaklasan.length) return { cat, tam: false };
+    throw new Error('boş yanıt');
+  } catch (e) { throw new Error('LL2 ve RocketLaunch.Live yanıt vermedi (' + String((e && e.message) || e).slice(0, 80) + ')'); }
+}
+
 // ana ekrandaki takvim: henüz kalkmamış ya da az önce (≤ 1 sa) kalkmış görünenler, zaman sırasıyla
 export function nextLaunches(cat, now = Date.now(), n = 3) {
   if (!cat) return [];
