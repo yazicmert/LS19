@@ -21,6 +21,8 @@ const HOST = args.host && args.host !== true ? String(args.host) : null;
 const headers = { 'User-Agent': 'lookstar19-smoke/1.0', ...(HOST ? { Host: HOST, 'X-Forwarded-Proto': 'https' } : {}) };
 
 const results = [];
+// reason carried by a JSON error body ({"error": "GP 404"}): without it a 502 in the CI log does not say what failed upstream
+const reason = (b) => { try { const e = JSON.parse(b.toString()).error; return typeof e === 'string' && e ? `: ${e.slice(0, 120)}` : ''; } catch { return ''; } };
 async function hit(path, { expect = [200], check, redirect = 'manual', timeout = 60_000 } = {}) {
   const t = performance.now();
   let status = 0, err = null, body = null, res = null;
@@ -29,7 +31,7 @@ async function hit(path, { expect = [200], check, redirect = 'manual', timeout =
     status = res.status;
     body = Buffer.from(await res.arrayBuffer());
     if (expect.includes(status) && check) { const m = check(res, body); if (m !== true) err = m || 'check failed'; }
-    else if (!expect.includes(status)) err = `HTTP ${status} (expected ${expect.join('/')})`;
+    else if (!expect.includes(status)) err = `HTTP ${status} (expected ${expect.join('/')})${reason(body)}`;
   } catch (e) { err = String(e.cause?.code || e.name || e.message); }
   const r = { path, status, ms: Math.round(performance.now() - t), bytes: body ? body.length : 0, err };
   results.push(r);
