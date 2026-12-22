@@ -104,7 +104,8 @@ export function satRecordOf(index, norad) {
 export const REGIMES = ['LEO', 'MEO', 'GEO', 'HEO', 'HIGH'];
 export const CAT_SORTS = { norad: (r) => r.k, name: (r) => r.n, owner: (r) => r.o[0] || null, state: (r, lang) => (lang === 'tr' ? r.ct : r.ce), launched: (r) => r.y, regime: (r) => r.r, alt: (r) => r.hp, i: (r) => r.i, period: (r) => r.p, mass: (r) => r.m };
 export const CAT_PAGE = 50;
-const CODE = /^[A-Za-z0-9][A-Za-z0-9 .&+'()-]{0,31}$/;
+// süzgeç değeri biçimi: GCAT kodları soru işaretiyle bitebilir ("ZLZB?": işletmeci kesin değil); verideki her değer buna uyar (test_site.js)
+export const CODE = /^[A-Za-z0-9][A-Za-z0-9 .&+'()?-]{0,31}$/;
 export function parseCatQuery(get) {
   const g = (k) => String(get(k) || '').trim();
   const q = g('q').slice(0, 40), regime = REGIMES.includes(g('regime')) ? g('regime') : '', sort = Object.hasOwn(CAT_SORTS, g('sort')) ? g('sort') : 'norad';

@@ -16,6 +16,7 @@ import { SMALL } from '@/lib/smallbodies';
 import { LS19_URL } from '@/lib/config';
 import { t, num, sig, sci, date, clsName } from '@/lib/i18n';
 import { auKm, ls19Link } from '@/lib/asteroids';
+import { isOpen } from '@/lib/conic';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { OrbitTop, OrbitPlan, Incl, Node, ArgPeri, MeanAnom, Ticks, Ladder, Scale, Size, Spin, Albedo, Arc, Odds, withViz, LD_KM } from '@/components/viz';
 
@@ -66,16 +67,18 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
   // değişken şemaları (etikete göre): kaydın gerçek değerleriyle
   const V = L.viz, tr = lang === 'tr', ld = (au) => (au * 149597870.7) / LD_KM;
   const pal = (v) => <Scale v={v} min={-10} max={2} zero={0} lang={lang} label={num(lang, v, 2)} ticks={[[-10, '−10'], [-6, '−6'], [-2, '−2'], [0, '0'], [2, '+2']]} left={tr ? 'arka plan riskinin altında' : 'below background'} right={tr ? 'üstünde' : 'above'} />;
+  // açık yol (e ≥ 1; HYA sınıfı): günöte, dönem ve "bir turun payı" (M) yok, a uzaklık ortalaması değil → o şemalar çizilmez
+  const open = isOpen(E.e), top = (mark) => <OrbitTop a={E.a} e={E.e} q={E.q} mark={mark} lang={lang} />;
   const vz = {
-    [el.a]: { node: <OrbitTop a={E.a} e={E.e} mark="a" lang={lang} />, text: V.a },
-    [el.e]: { node: <OrbitTop a={E.a} e={E.e} mark="e" lang={lang} />, text: V.e('sun') },
+    [el.a]: open ? null : { node: top('a'), text: V.a },
+    [el.e]: open && E.a == null ? null : { node: top('e'), text: open ? V.eOpen : V.e('sun') },
     [el.i]: { node: <Incl i={E.i} lang={lang} />, text: V.i('ecliptic') },
     [el.om]: { node: <Node om={E.om} lang={lang} />, text: V.om('ecliptic') },
     [el.w]: { node: <ArgPeri w={E.w} e={E.e} lang={lang} />, text: V.w('sun') },
-    [el.ma]: { node: <MeanAnom M={E.ma} lang={lang} />, text: V.ma('sun') },
-    [el.q]: { node: <OrbitTop a={E.a} e={E.e} mark="q" lang={lang} />, text: V.q },
-    [el.ad]: { node: <OrbitTop a={E.a} e={E.e} mark="Q" lang={lang} />, text: V.Q },
-    [el.per]: { node: <Ticks value={E.per} unit={365.25} lang={lang} unitLabel={tr ? 'Dünya yılı: 365,25 gün' : 'Earth year: 365.25 days'} valueLabel={`P = ${num(lang, E.per, 1)} ${A.days}`} />, text: V.per },
+    [el.ma]: open ? null : { node: <MeanAnom M={E.ma} lang={lang} />, text: V.ma('sun') },
+    [el.q]: { node: top('q'), text: V.q },
+    [el.ad]: open ? null : { node: top('Q'), text: V.Q },
+    [el.per]: open ? null : { node: <Ticks value={E.per} unit={365.25} lang={lang} unitLabel={tr ? 'Dünya yılı: 365,25 gün' : 'Earth year: 365.25 days'} valueLabel={`P = ${num(lang, E.per, 1)} ${A.days}`} />, text: V.per },
     [el.moid]: o.moid != null ? { node: <Ladder ld={ld(o.moid)} lang={lang} label={`MOID = ${sig(lang, ld(o.moid), 3)} LD`} />, text: V.moid } : null,
     [el.H]: P.H != null ? { node: <Scale v={P.H} min={0} max={30} lang={lang} label={`H = ${num(lang, P.H, 2)}`} ticks={[[0, '0'], [10, '10'], [17.75, '≈ 1 km'], [22, '≈ 140 m'], [30, '30']]} left={tr ? 'parlak' : 'bright'} right={tr ? 'sönük' : 'faint'} />, text: V.H } : null,
     [el.D]: P.diameter != null ? { node: <Size km={P.diameter} lang={lang} />, text: V.D } : null,
@@ -129,7 +132,7 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
             {M ? (
               <ModelViewer src={`/models/ast/${M.key}.glb`} label={A.viewer(o.name)} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
                 scaleLabel={A.scale} scaleValue={`${sig(lang, longest, 3)} ${A.km}`} />
-            ) : <OrbitPlan a={E.a} e={E.e} w={E.w} om={E.om} lang={lang} name={o.name} />}
+            ) : <OrbitPlan a={E.a} e={E.e} q={E.q} w={E.w} om={E.om} lang={lang} name={o.name} />}
           </div>
         </div>
         {spec ? (

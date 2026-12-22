@@ -16,7 +16,7 @@ const load = () => (index ? index.promise : (index = { promise: fetch('/search.j
 export default function SiteSearch({ lang }) {
   const L = t(lang), S = L.search, id = useId(), router = useRouter(), box = useRef(null);
   const [live, setLive] = useState({ q: '', rows: [] }), [liveSat, setLiveSat] = useState({ q: '', rows: [] }), [liveMs, setLiveMs] = useState({ q: '', rows: [] });
-  const [q, setQ] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0), [data, setData] = useState(null), [state, setState] = useState('idle');
+  const [q, setQ] = useState(''), [open, setOpen] = useState(false), [picked, setPicked] = useState(null), [data, setData] = useState(null), [state, setState] = useState('idle');
   const ensure = () => { if (data || state === 'loading') return; setState('loading'); load().then((d) => { setData(d); setState('ready'); }, () => { index = null; setState('error'); }); };
   const pages = useMemo(() => [
     ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/missions', L.gv.title], ['/missions/today', L.gvt.title], ['/missions/programs', L.gvp.title], ['/astronauts', L.as.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/missions/stats', L.gvs.title], ['/planets/craft', L.cc.title],
@@ -41,10 +41,14 @@ export default function SiteSearch({ lang }) {
     const pr = rank(data.pr || [], q, (x) => [x.en, x.tr]).slice(0, 3).map((x) => ({ href: `/${lang}/missions/programs/${x.id}`, name: x[lang], meta: L.gvp.title, num: null }));
     const as = rank(data.as || [], q, (a) => [a.n]).slice(0, 4).map((a) => ({ href: `/${lang}/astronauts/${a.id}`, name: a.n, meta: [a.ag, a.y].filter(Boolean).join(' · '), num: null }));
     const ms = liveMs.q === q.trim() ? liveMs.rows.map((r) => ({ href: `/${lang}/missions/${r.id}`, name: r.n, meta: `${r.d.slice(0, 4)} · ${L.gv.kinds[r.kind]}`, num: null })) : [];
-    return [['ast', ast], ['jpl', jpl], ['ms', ms], ['pr', pr], ['as', as], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].filter(([, r]) => r.length);
+    // aynı sayfa iki grupta çıkarsa ilkinde kalır (seçim adresle tutulur: adres listede tek)
+    const seen = new Set(), once = (r) => r.filter((x) => !seen.has(x.href) && seen.add(x.href));
+    return [['ast', ast], ['jpl', jpl], ['ms', ms], ['pr', pr], ['as', as], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].map(([g, r]) => [g, once(r)]).filter(([, r]) => r.length);
   }, [q, data, lang, pages, live, liveSat, liveMs]);
   const flat = useMemo(() => [...groups.flatMap(([, r]) => r), ...(q.trim() ? [{ href: `/${lang}/asteroids?q=${encodeURIComponent(q.trim())}`, name: S.catalog(q.trim()), meta: '', action: true }, { href: `/${lang}/satellites?q=${encodeURIComponent(q.trim())}`, name: L.satcat.searchAll(q.trim()), meta: '', action: true }, { href: `/${lang}/launches?q=${encodeURIComponent(q.trim())}`, name: S.launches(q.trim()), meta: '', action: true }] : [])], [groups, q, lang, S]);
-  useEffect(() => { setActive(0); }, [q]);
+  // seçili satır adresiyle tutulur: canlı sonuçlar listenin ortasına girince vurgu ve Enter aynı sonuçta kalır; adres listede yoksa ilk satır
+  const active = Math.max(0, flat.findIndex((r) => r.href === picked)), step = (d) => { const r = flat[Math.max(0, Math.min(active + d, flat.length - 1))]; setPicked(r ? r.href : null); };
+  useEffect(() => { setPicked(null); }, [q]);
   // JPL kataloğu (1,6 milyon): 2 karakterden sonra, kısa bir beklemeyle ön ekli arama (/api/sb?find=)
   useEffect(() => {
     const s = q.trim(); if (s.length < 2) { setLive({ q: '', rows: [] }); return undefined; }
@@ -57,8 +61,8 @@ export default function SiteSearch({ lang }) {
   }, [q]);
   const go = (r) => { if (!r) return; setOpen(false); setQ(''); router.push(r.href); };
   const onKey = (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, flat.length - 1)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); step(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
     else if (e.key === 'Enter') { e.preventDefault(); go(flat[active]); }
     else if (e.key === 'Escape') { if (q) setQ(''); else { setOpen(false); e.currentTarget.blur(); } }
   };
@@ -82,7 +86,7 @@ export default function SiteSearch({ lang }) {
               <p className="ss__grp" aria-hidden="true">{S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}</p>
               {rows.map((r) => { k += 1; const me = k; return (
                 <div key={r.href} id={`${id}-o${me}`} role="option" aria-selected={active === me} className={active === me ? 'ss__opt is-on' : 'ss__opt'}
-                  onMouseEnter={() => setActive(me)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>
+                  onMouseEnter={() => setPicked(r.href)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>
                   <span className="ss__num">{r.num ?? ''}</span><span className="ss__name">{r.name}</span><span className="ss__meta">{r.meta}</span>
                 </div>
               ); })}
@@ -90,7 +94,7 @@ export default function SiteSearch({ lang }) {
           ))}
           {flat.map((r, me) => (r.action ? (
             <div key={r.href} id={`${id}-o${me}`} role="option" aria-selected={active === me} className={`ss__opt ss__opt--act${active === me ? ' is-on' : ''}${flat[me - 1] && flat[me - 1].action ? ' ss__opt--act2' : ''}`}
-              onMouseEnter={() => setActive(me)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>
+              onMouseEnter={() => setPicked(r.href)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>
               <span className="ss__num" /><span className="ss__name">{r.name}</span><span className="ss__meta" />
             </div>
           ) : null))}

@@ -12,12 +12,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { horizons, hasTable, soeRows, vecRows, losses } from './horizons.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site');
 const OUTDIR = path.join(SITE, 'public/yol'), INDEX = path.join(SITE, 'data/yollar.json');
 const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), RAPOR = arg('--rapor'), ALL = process.argv.includes('--hepsi');
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
-const HZ = 'https://ssd.jpl.nasa.gov/api/horizons.api';
+const hz = horizons({ fetch, headers: UA });
+// önceki çıktı: bir cisim ya da uydu bu kez alınamazsa kaydı buradan korunur
+const OLD = fs.existsSync(INDEX) ? JSON.parse(fs.readFileSync(INDEX, 'utf8')) : null;
 const CRAFT = JSON.parse(fs.readFileSync(path.join(SITE, 'data/craft.json'), 'utf8')).craft;
 const PLANETS = JSON.parse(fs.readFileSync(path.join(SITE, 'data/planets.json'), 'utf8')).bodies;
 const G = 6.6743e-20;                                                          // km³/(kg·s²)
@@ -44,42 +47,35 @@ function bodyOf(place) {
   return { R: mo.r, GM: mo.gm };
 }
 
-async function hz(params, tries = 3) {
-  const q = Object.entries({ format: 'json', ...params }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-  for (let k = 1; ; k++) {
-    try {
-      const r = await fetch(`${HZ}?${q}`, { headers: UA, signal: AbortSignal.timeout(120_000) });
-      if (r.status === 503 || r.status === 429) throw new Error(`HTTP ${r.status}`);
-      const j = await r.json(); return j.result || j.error || '';
-    } catch (e) { if (k >= tries) throw e; await new Promise((res) => setTimeout(res, 4000 * k)); }
-  }
-}
 // Horizons'un uzay aracı listesi: COSPAR parça kimliği → Horizons kimliği
 async function spacecraftList() {
-  const t = await hz({ COMMAND: "'MB'", MAKE_EPHEM: 'NO' }), map = new Map();
+  const t = await hz({ COMMAND: "'MB'", MAKE_EPHEM: 'NO' }, { table: false }), map = new Map();
   for (const l of t.split('\n')) { const id = /^\s*(-\d+)\s+(.*?)\s{2,}/.exec(l), p = /(\d{4}-\d{3}[A-Z]+)/.exec(l); if (id && p && !map.has(p[1])) map.set(p[1], { id: id[1], name: id[2] }); }
+  if (map.size < 50) throw new Error(`Horizons uzay aracı listesi okunamadı (${map.size} satır)`);
   return map;
 }
 const MON = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' };
 const hzDate = (s) => { const m = /(\d{4})-([A-Z]{3})-(\d{2}) (\d{2}):(\d{2})/.exec(s); return m ? Date.UTC(+m[1], +MON[m[2]] - 1, +m[3], +m[4], +m[5]) : null; };
 const fmt = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
-// vektörler: [{t (ms), x, y, z (km)}]; kapsama dışına taşan aralık Horizons'un bildirdiği sınıra kırpılır
+// vektörler: [{t (ms), x, y, z (km)}]; kapsama dışına taşan aralık Horizons'un bildirdiği sınıra kırpılır. Yanıt bozuksa hata (çağıran önceki
+// dosyayı korur); null yalnız "bu aralıkta/merkezde yok" demektir
 async function vectors(id, center, t0, t1, n = 1500, plane = "'BODY EQUATOR'", opts = {}) {
+  const ask = (cmd, cen) => hz({ COMMAND: `'${cmd}'`, CENTER: `'500@${cen}'`, EPHEM_TYPE: 'VECTORS', VEC_TABLE: "'1'", CSV_FORMAT: 'YES', OUT_UNITS: "'KM-S'",
+    REF_PLANE: plane, START_TIME: `'${fmt(t0)}'`, STOP_TIME: `'${fmt(t1)}'`, STEP_SIZE: `'${n}'` });
   for (let k = 0; k < 3; k++) {
     if (!(t1 > t0)) return null;
-    const res = await hz({ COMMAND: `'${id}'`, CENTER: `'500@${center}'`, EPHEM_TYPE: 'VECTORS', VEC_TABLE: "'1'", CSV_FORMAT: 'YES', OUT_UNITS: "'KM-S'",
-      REF_PLANE: plane, START_TIME: `'${fmt(t0)}'`, STOP_TIME: `'${fmt(t1)}'`, STEP_SIZE: `'${n}'` });
+    const res = await ask(id, center);
     const before = /No ephemeris for target .* prior to A\.D\. (\S+ \S+)/.exec(res), after = /No ephemeris for target .* after A\.D\. (\S+ \S+)/.exec(res);
     if (before) { t0 = hzDate(before[1]) + 60_000; continue; }
     if (after) { t1 = hzDate(after[1]) - 60_000; continue; }
-    if (/Cannot find central body/.test(res) && opts.diff) {
-      const helio = async (cmd) => { const r = await hz({ COMMAND: `'${cmd}'`, CENTER: "'500@10'", EPHEM_TYPE: 'VECTORS', VEC_TABLE: "'1'", CSV_FORMAT: 'YES', OUT_UNITS: "'KM-S'", REF_PLANE: plane, START_TIME: `'${fmt(t0)}'`, STOP_TIME: `'${fmt(t1)}'`, STEP_SIZE: `'${n}'` }); const a = r.indexOf('$$SOE'), b = r.indexOf('$$EOE'); return a < 0 || b < 0 ? null : r.slice(a + 5, b).trim().split('\n').map((l) => l.split(',').map((x) => x.trim())); };
-      const A = await helio(id), B = await helio(opts.diff); if (!A || !B || A.length !== B.length) return null;
-      const out = A.map((c, k) => ({ t: Math.round((+c[0] - 2440587.5) * 86400000), x: +c[2] - +B[k][2], y: +c[3] - +B[k][3], z: +c[4] - +B[k][4] })).filter((q) => Number.isFinite(q.x));
+    if (/Cannot find central body/.test(res)) {
+      if (!opts.diff) return null;
+      const a = await ask(id, 10), b = await ask(opts.diff, 10); if (!hasTable(a) || !hasTable(b)) return null;
+      const A = vecRows(a), B = vecRows(b); if (A.length !== B.length) return null;
+      const out = A.map((q, i) => ({ t: q.t, x: q.x - B[i].x, y: q.y - B[i].y, z: q.z - B[i].z }));
       out.diff = true; return out;                                     // Güneş merkezli fark: en yakın nokta sonra GCAT'e göre düzeltilir
     }
-    const i = res.indexOf('$$SOE'), j = res.indexOf('$$EOE'); if (i < 0 || j < 0) return null;
-    return res.slice(i + 5, j).trim().split('\n').map((l) => { const c = l.split(','); return { t: Math.round((+c[0] - 2440587.5) * 86400000), x: +c[2], y: +c[3], z: +c[4] }; }).filter((p) => Number.isFinite(p.x));
+    return hasTable(res) ? vecRows(res) : null;
   }
   return null;
 }
@@ -225,11 +221,14 @@ for (const [place, code] of Object.entries(CODE)) {
   const [p, m] = place.split('/');
   try {
     const res = await hz({ COMMAND: `'${code}'`, CENTER: `'500@${CODE[p]}'`, EPHEM_TYPE: 'ELEMENTS', CSV_FORMAT: 'YES', REF_PLANE: "'BODY EQUATOR'", START_TIME: "'2010-01-01'", STOP_TIME: "'2010-01-02'", STEP_SIZE: "'1'" });
-    const i = res.indexOf('$$SOE'), row = res.slice(i + 5).trim().split('\n')[0].split(',').map((s) => s.trim());
     // JDTDB, Calendar, EC, QR, IN, OM, W, Tp, N, MA, TA, A, AD, PR
+    const row = soeRows(res, [2, 4, 5, 6, 8, 9, 11])[0];
     const { R } = bodyOf(p), mo = PLANETS.find((x) => x.slug === p).moonList.find((x) => x.slug === m);
     (moons[p] ||= []).push({ slug: m, name: mo.name, r: mo.r / R, e: +row[2], i: +row[4], om: +row[5], w: +row[6], n: +row[8], ma: +row[9], a: +row[11] / R, epoch: '2010-01-01' });
-  } catch (e) { console.warn(`uydu ${place}: ${e.message}`); }
+  } catch (e) {
+    const eski = OLD && OLD.moons[p] && OLD.moons[p].find((x) => x.slug === m); if (eski) (moons[p] ||= []).push(eski);
+    console.warn(`uydu ${place}: ${e.message}${eski ? ' (önceki kayıt korundu)' : ''}`);
+  }
 }
 // cismin yönelimi ve Güneş'in yönü (sahnede kürenin dönüşü ve ışık): yıllık örnekler, 1958–2030. Dönme hızı IAU WGCCRE 2015'ten
 // (Archinal ve ark. 2018; derece/gün), dönme açısının kendisi her örnekte Horizons'tan ölçülür: Güneş'ten bakışın cisim üstündeki noktası
@@ -246,7 +245,7 @@ for (const place of Object.keys(scenes)) {
   const code = CODE[place], span = { START_TIME: "'1958-01-01'", STOP_TIME: "'2030-01-01'", STEP_SIZE: "'72'" };
   try {
     const v = await hz({ COMMAND: "'10'", CENTER: `'500@${code}'`, EPHEM_TYPE: 'VECTORS', VEC_TABLE: "'1'", CSV_FORMAT: 'YES', REF_PLANE: PLANE(place), ...span });
-    const vr = v.slice(v.indexOf('$$SOE') + 5, v.indexOf('$$EOE')).trim().split('\n').map((l) => l.split(',')).map((c) => ({ t: Math.round((+c[0] - 2440587.5) * DAYMS), x: +c[2], y: +c[3], z: +c[4] }));
+    const vr = vecRows(v);
     const unit = (q) => { const r = Math.hypot(q.x, q.y, q.z); return [q.t, ...[q.x, q.y, q.z].map((u) => Math.round((u / r) * 1e4) / 1e4)]; };
     const sun = vr.map(unit);
     // yıllık örnekler yalnız yavaş değişen yön için yeter: Merkür'ün yılı 88 gün, yakın-Dünya asteroitlerinin bir yıl kadar. Her yolun kendi
@@ -261,16 +260,21 @@ for (const place of Object.keys(scenes)) {
       const n = Math.max(2, Math.min(200, Math.ceil((b0 - a0) / (4 * DAYMS))));
       try {
         const d = await hz({ COMMAND: "'10'", CENTER: `'500@${code}'`, EPHEM_TYPE: 'VECTORS', VEC_TABLE: "'1'", CSV_FORMAT: 'YES', REF_PLANE: PLANE(place), START_TIME: `'${fmt(a0)}'`, STOP_TIME: `'${fmt(b0 + 60000)}'`, STEP_SIZE: `'${n}'` });
-        if (d.includes('$$SOE')) for (const l of d.slice(d.indexOf('$$SOE') + 5, d.indexOf('$$EOE')).trim().split('\n')) { const c = l.split(','); const q = { t: Math.round((+c[0] - 2440587.5) * DAYMS), x: +c[2], y: +c[3], z: +c[4] }; if (Number.isFinite(q.x)) sun.push(unit(q)); }
-      } catch (e) { console.warn(`Güneş ${place}: ${e.message}`); }
+for (const q of vecRows(d)) sun.push(unit(q));
+      } catch (e) {                                                      // önceki dosyanın bu aralıktaki örnekleri kalır
+        for (const q of (OLD && OLD.bodies[place] && OLD.bodies[place].sun) || []) if (q[0] >= a0 && q[0] <= b0 && !vr.some((y) => y.t === q[0])) sun.push(q);
+        console.warn(`Güneş ${place}: ${e.message}`);
+      }
     }
     sun.sort((p1, p2) => p1[0] - p2[0]);
     let w = null;
     if (WD[place] != null) {
       const o = await hz({ COMMAND: `'${code}'`, CENTER: "'500@10'", EPHEM_TYPE: 'OBSERVER', QUANTITIES: "'14'", CSV_FORMAT: 'YES', ...span });
-      const lons = o.slice(o.indexOf('$$SOE') + 5, o.indexOf('$$EOE')).trim().split('\n').map((l) => +l.split(',').map((x) => x.trim()).filter(Boolean)[1]);
+      // gözlemci tablosunda boş işaret sütunları var: dolu ikinci alan boylam
+      const lons = soeRows(o, []).map((c) => +c.filter(Boolean)[1]);
+      if (lons.length !== vr.length || !lons.every(Number.isFinite)) throw new Error('gözlemci altı boylam okunamadı');
       const east = WD[place] < 0 || place === 'moon';
-      if (lons.length === vr.length && lons.every(Number.isFinite)) w = vr.map((q, k) => {
+      w = vr.map((q, k) => {
         const lt = (Math.hypot(q.x, q.y, q.z) / 299792.458) * 1000, alpha = (Math.atan2(q.y, q.x) * 180) / Math.PI, lonE = east ? lons[k] : 360 - lons[k];
         return [Math.round(q.t - lt), Math.round((((alpha - lonE) % 360) + 360) % 360 * 100) / 100];
       });
@@ -279,10 +283,15 @@ for (const place of Object.keys(scenes)) {
     const sbr = isSmall(place) ? SMALL.find((x) => `sb/${x.slug}` === place) : null;
     if (sbr && sbr.rot > 0) { bodies[place] = { wd: Math.round((8640 / sbr.rot) * 1e4) / 1e4, w: [[Date.UTC(2000, 0, 1), 0]], sun, approx: true }; continue; }
     bodies[place] = { wd: WD[place] ?? null, w, sun };
-  } catch (e) { console.warn(`yönelim ${place}: ${e.message}`); }
+  } catch (e) {
+    const eski = OLD && OLD.bodies[place]; if (eski) bodies[place] = eski;
+    console.warn(`yönelim ${place}: ${e.message}${eski ? ' (önceki kayıt korundu)' : ''}`);
+  }
 }
 const nScenes = Object.keys(scenes).length;
 if (log.real < 40 || nScenes < 15 || !scenes.saturn || !(moons.saturn || []).some((x) => x.slug === 'titan') || !(bodies.mars && bodies.mars.w && bodies.mars.sun.length > 60)) { console.error(`yollar yazılmadı: gerçek ${log.real}, sahne ${nScenes}`); process.exit(1); }
+const yiten = losses({ scenes, moons, bodies }, OLD);
+if (yiten.length) { console.error(`yollar yazılmadı: önceki dosyaya göre veri yitiyor: ${yiten.slice(0, 12).join('; ')}`); process.exit(1); }
 for (const v of Object.values(scenes)) v.sort((a, b) => (a.arrive || '9') < (b.arrive || '9') ? -1 : 1);
 fs.writeFileSync(INDEX, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), scenes, moons, bodies }) + '\n');
 const summary = `${nScenes} sahne; ${log.real} gerçek yol (Horizons; bu çalıştırmada ${log.fetched} sorgu), ${log.schem} şematik (GCAT), ${log.none} veri yok.`;

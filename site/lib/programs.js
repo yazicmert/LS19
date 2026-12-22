@@ -35,11 +35,11 @@ export const PROGRAMS = [
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-027A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-032A'],
   },
   {
-    slug: 'mercury', group: 'crew', ag: ['NASA'], cc: ['US'], rule: [{ hw: /^Mercury\b/ }],
+    slug: 'mercury', group: 'crew', ag: ['NASA'], cc: ['US'], rule: [{ hw: /^Mercury\b/ }, { n: /^Mercury-Redstone\b/ }],
     name: { en: 'Mercury', tr: 'Mercury' },
     desc: {
-      en: 'Project Mercury was the first American human spaceflight programme, flying one-person capsules between 1961 and 1963. Two crewed flights were suborbital Redstone hops, which this orbital catalogue leaves out; four crewed flights reached orbit on Atlas rockets, after uncrewed tests. John Glenn’s Friendship 7 in February 1962 made him the first American in Earth orbit.',
-      tr: 'Mercury Projesi, ABD’nin ilk insanlı uzay uçuşu programıydı ve 1961–1963 arasında tek kişilik kapsüllerle uçtu. İnsanlı uçuşların ikisi Redstone ile yapılan yörünge altı sıçramaydı ve bu yörünge kataloğunda yer almaz; dördü ise insansız denemelerin ardından Atlas roketleriyle yörüngeye ulaştı. John Glenn, Şubat 1962’de Friendship 7 ile Dünya yörüngesine çıkan ilk Amerikalı oldu.',
+      en: 'Project Mercury was the first American human spaceflight programme, flying one-person capsules between 1961 and 1963. Two crewed flights were suborbital hops on Redstone rockets; four crewed flights reached orbit on Atlas rockets, after uncrewed tests. John Glenn’s Friendship 7 in February 1962 made him the first American in Earth orbit.',
+      tr: 'Mercury Projesi, ABD’nin ilk insanlı uzay uçuşu programıydı ve 1961–1963 arasında tek kişilik kapsüllerle uçtu. İnsanlı uçuşların ikisi Redstone roketleriyle yapılan yörünge altı sıçramaydı; dördü ise insansız denemelerin ardından Atlas roketleriyle yörüngeye ulaştı. John Glenn, Şubat 1962’de Friendship 7 ile Dünya yörüngesine çıkan ilk Amerikalı oldu.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1962-003A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1963-015A'],
   },

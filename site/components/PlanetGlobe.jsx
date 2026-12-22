@@ -1,8 +1,10 @@
 'use client';
-// dokulu gezegen küresi: gerçek doku (public/tex/), eksen eğikliği JPL değeriyle, ters dönenler ters yönde; Satürn'de halka (iç ve dış
+// dokulu gezegen küresi: gerçek doku (public/tex/), eksen eğikliği JPL değeriyle, ters dönenler ters yönde (lib/spinAxis.js); Satürn'de halka (iç ve dış
 // yarıçap C halkasının içi ile A halkasının dışı, Satürn yarıçapı birimiyle). Sürükleyerek çevrilir; azaltılmış harekette kendiliğinden dönmez.
 // three yalnız görününce yüklenir; alan ModelViewer'daki gibi kobalt (--cobalt-field).
 import { useEffect, useRef, useState } from 'react';
+import { orbitDrag } from '@/lib/orbitDrag';
+import { spinAxis } from '@/lib/spinAxis';
 
 const D2R = Math.PI / 180;
 // pitchMin: aşağı bakışın sınırı (radyan). Plüton'da güney hiç görüntülenmedi (gri); sürükleyip alttan bakınca küre gri bir diske dönmesin
@@ -23,7 +25,7 @@ export default function PlanetGlobe({ tex, ring = null, tilt = 0, retro = false,
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
         const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-3, 1.2, 2.5); scene.add(sun); scene.add(new THREE.AmbientLight(0xffffff, 0.22));
-        const axis = new THREE.Group(); axis.rotation.z = -tilt * D2R; scene.add(axis);
+        const ax = spinAxis(tilt, retro), axis = new THREE.Group(); axis.rotation.z = -ax.tilt * D2R; scene.add(axis);
         const body = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 })); axis.add(body);
         let span = 1.25;
         if (ringMap) {
@@ -34,22 +36,19 @@ export default function PlanetGlobe({ tex, ring = null, tilt = 0, retro = false,
           rm.rotation.x = -Math.PI / 2; axis.add(rm); span = 2.45;
         }
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let yaw = 0, pitch = 0.25, drag = null, last = performance.now(), idle = 3, visible = true;
+        let last = performance.now(), idle = 3, visible = true;
+        const wake = () => { idle = 0; };
+        const view = orbitDrag(el, { pitch: 0.25, k: 0.01, min: pitchMin, max: 1.2, keys: { ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0] }, onStart: wake, onChange: wake });
         const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; const f = Math.tan((cam.fov * D2R) / 2); cam.position.set(0, 0, (span / f) * Math.max(1, 1 / cam.aspect) * 1.08); cam.updateProjectionMatrix(); };
-        const down = (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; el.setPointerCapture?.(e.pointerId); idle = 0; };
-        const move = (e) => { if (!drag) return; yaw = drag.yaw + (e.clientX - drag.x) * 0.01; pitch = Math.max(pitchMin, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * 0.01)); idle = 0; };
-        const up = () => { drag = null; };
-        const key = (e) => { const d = { ArrowLeft: -0.2, ArrowRight: 0.2 }[e.key]; if (d == null) return; e.preventDefault(); yaw += d; idle = 0; };
-        el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('keydown', key);
         ro = new ResizeObserver(size); ro.observe(el); size();
         io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);
         const loop = (now) => {
           raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; idle += dt; if (!visible) return;
-          if (!reduce && !drag && idle > 1.5) body.rotation.y += dt * 0.25 * (retro ? -1 : 1);
-          scene.rotation.set(pitch, yaw, 0); renderer.render(scene, cam);
+          if (!reduce && !view.drag && idle > 1.5) body.rotation.y += dt * 0.25 * ax.spin;
+          scene.rotation.set(view.pitch, view.yaw, 0); renderer.render(scene, cam);
         };
         raf = requestAnimationFrame(loop); setState('ready');
-        cleanup = () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('keydown', key); map.dispose(); ringMap?.dispose(); };
+        cleanup = () => { view.dispose(); map.dispose(); ringMap?.dispose(); };
       } catch { if (!disposed) setState('error'); }
     })();
     return () => { disposed = true; cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); if (renderer) { renderer.dispose(); renderer.domElement.remove(); } };

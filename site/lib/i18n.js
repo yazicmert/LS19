@@ -428,7 +428,7 @@ const T = {
       ],
       calcT: 'Try it: a launch from any site',
       calcLead: 'Pick a site and the orbit tilt you want. The figures use the formulas above; real missions add gravity and drag losses that do not depend on the site.',
-      calc: { site: 'Launch site', inc: 'Orbit inclination', azimuth: 'Launch direction (azimuth)', direct: 'Reachable directly', yes: 'Yes', no: (lat) => `No: below the site’s latitude (${lat}°)`, boost: 'Speed from Earth’s rotation', change: 'Plane change needed in a 400 km orbit', geo: 'GTO → geostationary', range: (a, b, lo, hi) => `Range limits: azimuth ${a}°–${b}° → inclinations ${lo}°–${hi}°.`, noRange: 'No published azimuth limits for this site in our sources.' },
+      calc: { site: 'Launch site', inc: 'Orbit inclination', azimuth: 'Launch direction (azimuth)', direct: 'Reachable directly', yes: 'Yes', no: (lim, side) => (side === 'high' ? `No: above ${lim}° (180° minus the site’s latitude)` : `No: below the site’s latitude (${lim}°)`), boost: 'Speed from Earth’s rotation', change: 'Plane change needed in a 400 km orbit', geo: 'GTO → geostationary', range: (a, b, lo, hi) => `Range limits: azimuth ${a}°–${b}° → inclinations ${lo}°–${hi}°.`, noRange: 'No published azimuth limits for this site in our sources.' },
       tableT: 'Every site', tableLead: 'Sorted by number of launches. GTO → GEO is the extra burn that turns a transfer orbit (200 km × 35,786 km, tilted at the site’s latitude) into a geostationary orbit; the last column is what that costs beyond an equatorial site.',
       cols: { site: 'Site', country: 'Country', lat: 'Latitude', n: 'Launches', years: 'Years', rot: 'Rotation (m/s)', minInc: 'Lowest incl.', geo: 'GTO → GEO (m/s)', extra: 'Extra vs equator' },
       fuelNote: (pct0, pct1) => `As propellant: with a 320 s engine, the GTO → GEO burn uses ${pct0} of the satellite’s mass from an equatorial site and ${pct1} from 28.5° N.`,
@@ -687,6 +687,7 @@ const T = {
       om: (ref) => `Where the orbit crosses ${ref === 'equator' ? 'the equator' : 'the ecliptic'} going north, measured as an angle from the direction of the vernal equinox.`,
       w: (body) => `The angle within the orbit from the northward crossing (ascending node) to the closest point to ${body === 'earth' ? 'Earth (perigee)' : 'the Sun (perihelion)'}.`,
       ma: (body) => `The share of one orbit that has passed since the last ${body === 'earth' ? 'perigee' : 'perihelion'}, as an angle that grows at a steady rate (360° per orbit).`,
+      eOpen: 'Above 1 the path is not a closed ellipse but a hyperbola: the object passes the Sun once and leaves. The value is the distance c from the centre of the hyperbola to the Sun, divided by the distance from that centre to perihelion.',
       q: 'The closest distance to the Sun (perihelion). Earth’s orbit is the dashed circle.',
       Q: 'The farthest distance from the Sun (aphelion). Earth’s orbit is the dashed circle.',
       per: 'One trip around the Sun, against Earth’s year.',
@@ -804,6 +805,11 @@ const T = {
       noLogo: 'Agency logos, seals and insignia are not used to brand this site. Some NASA spacecraft models carry the markings painted on the real vehicle; they are part of the model and imply no endorsement. Mission names appear as facts only.',
       full: 'Full licence list, including the software libraries (LICENSE)',
       code: 'Site and simulator source code',
+    },
+    // sayfa hatası (veri kaynağı yanıt vermedi); asteroit ve uydu sayfalarının iletileri cat ve satcat'te
+    err: {
+      launches: { errTitle: 'The launch list is not loading', errBody: 'This page is built from Launch Library 2, and it did not answer just now. Try again in a moment.', retry: 'Try again', back: 'All launches' },
+      any: { errTitle: 'This page did not load', errBody: 'Something went wrong while the page was being built. Try again in a moment.', retry: 'Try again', back: 'Home' },
     },
     nf: {
       title: 'Not in this circular',
@@ -1341,7 +1347,7 @@ const T = {
       ],
       calcT: 'Deneyin: herhangi bir üsten fırlatma',
       calcLead: 'Bir üs ve istediğiniz yörünge eğimini seçin. Sonuçlar yukarıdaki bağıntılardan; gerçek görevlerde üsten bağımsız kütleçekimi ve sürüklenme kayıpları da eklenir.',
-      calc: { site: 'Fırlatma üssü', inc: 'Yörünge eğimi', azimuth: 'Fırlatma yönü (azimut)', direct: 'Doğrudan ulaşılır mı', yes: 'Evet', no: (lat) => `Hayır: üssün enleminin (${lat}°) altında`, boost: 'Dünya’nın dönüşünden gelen hız', change: '400 km yörüngede gereken düzlem değişimi', geo: 'GTO → yer eşzamanlı', range: (a, b, lo, hi) => `Menzil sınırı: azimut ${a}°–${b}° → eğim ${lo}°–${hi}°.`, noRange: 'Kaynaklarımızda bu üs için yayımlanmış azimut sınırı yok.' },
+      calc: { site: 'Fırlatma üssü', inc: 'Yörünge eğimi', azimuth: 'Fırlatma yönü (azimut)', direct: 'Doğrudan ulaşılır mı', yes: 'Evet', no: (lim, side) => (side === 'high' ? `Hayır: ${lim}° sınırının (180° eksi üssün enlemi) üstünde` : `Hayır: üssün enleminin (${lim}°) altında`), boost: 'Dünya’nın dönüşünden gelen hız', change: '400 km yörüngede gereken düzlem değişimi', geo: 'GTO → yer eşzamanlı', range: (a, b, lo, hi) => `Menzil sınırı: azimut ${a}°–${b}° → eğim ${lo}°–${hi}°.`, noRange: 'Kaynaklarımızda bu üs için yayımlanmış azimut sınırı yok.' },
       tableT: 'Bütün üsler', tableLead: 'Fırlatma sayısına göre sıralı. GTO → GEO, aktarım yörüngesini (200 km × 35.786 km, üssün enlemi kadar eğik) yer eşzamanlı yörüngeye çeviren ek ateşlemedir; son sütun bunun ekvatordaki bir üsse göre fazlasıdır.',
       cols: { site: 'Üs', country: 'Ülke', lat: 'Enlem', n: 'Fırlatma', years: 'Yıllar', rot: 'Dönüş (m/s)', minInc: 'En düşük eğim', geo: 'GTO → GEO (m/s)', extra: 'Ekvatora göre fazla' },
       fuelNote: (pct0, pct1) => `Yakıt olarak: 320 s’lik bir motorla GTO → GEO ateşlemesi, ekvatordaki bir üsten fırlatılan uydunun kütlesinin ${pct0} kadarını, 28,5° K’dan fırlatılanınkinin ${pct1} kadarını yakar.`,
@@ -1599,6 +1605,7 @@ const T = {
       om: (ref) => `Yörüngenin ${ref === 'equator' ? 'ekvatoru' : 'ekliptiği'} kuzeye doğru kestiği yer; ilkbahar noktası yönünden ölçülen açı.`,
       w: (body) => `Yörünge içinde, kuzeye geçiş noktasından (çıkış düğümü) ${body === 'earth' ? 'Dünya’ya en yakın noktaya (yerberi)' : 'Güneş’e en yakın noktaya (günberi)'} olan açı.`,
       ma: (body) => `Son ${body === 'earth' ? 'yerberiden' : 'günberiden'} bu yana geçen yörünge payı; düzgün artan bir açı (her turda 360°).`,
+      eOpen: '1’in üstünde yol kapalı bir elips değil, hiperboldür: cisim Güneş’in yanından bir kez geçer ve gider. Değer, hiperbolün merkezinden Güneş’e uzaklık c’nin, merkezden günberiye uzaklığa oranıdır.',
       q: 'Güneş’e en yakın uzaklık (günberi). Kesikli çember Dünya’nın yörüngesi.',
       Q: 'Güneş’ten en uzak uzaklık (günöte). Kesikli çember Dünya’nın yörüngesi.',
       per: 'Güneş çevresinde bir tur; Dünya yılıyla karşılaştırmalı.',
@@ -1716,6 +1723,10 @@ const T = {
       noLogo: 'Kurum logoları, mühürleri ve amblemleri bu sitenin kimliği olarak kullanılmaz. Bazı NASA uzay aracı modellerinde gerçek araç üstündeki işaretler bulunur; bunlar modelin parçasıdır ve onay anlamı taşımaz. Görev adları yalnız olgu olarak geçer.',
       full: 'Yazılım kütüphaneleri dahil tam lisans listesi (LICENSE)',
       code: 'Site ve simülasyonun kaynak kodu',
+    },
+    err: {
+      launches: { errTitle: 'Fırlatma listesi yüklenmiyor', errBody: 'Bu sayfa Launch Library 2 verisinden kurulur ve kaynak az önce yanıt vermedi. Biraz sonra yeniden deneyin.', retry: 'Yeniden dene', back: 'Bütün fırlatmalar' },
+      any: { errTitle: 'Sayfa yüklenmedi', errBody: 'Sayfa kurulurken bir sorun çıktı. Biraz sonra yeniden deneyin.', retry: 'Yeniden dene', back: 'Ana sayfa' },
     },
     nf: {
       title: 'Bu sirkülerde yok',

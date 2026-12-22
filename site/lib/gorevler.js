@@ -27,13 +27,15 @@ const LGS = [...LAUNCH_GROUPS, 'o'];
 // arama anahtarları (bir kez): ad, donanım adı, uçuş kimliği, etiket, roket, yüklerin adları
 const IDX = MISSIONS.map((m) => ({ m, key: [m.n, m.hw, m.f, m.tag, m.lv, ...m.p.map((x) => x.n)].filter(Boolean).map(norm), y: +m.d.slice(0, 4) }));
 const coll = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }), collTr = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
-export const MS_SORTS = { date: (r) => r.m.d + (r.m.t || ''), name: (r) => r.m.n, lv: (r) => r.m.lv, site: (r) => r.m.st, n: (r) => r.m.p.length };
+// tarih anahtarı düz dizgi olarak karşılaştırılır (sayı duyarlı harmanlayıcı "04" ile "0412:30"u sayı sayıp ayın başına atıyordu); saati bilinmeyen gün başına
+export const MS_SORTS = { date: (r) => `${r.m.d}T${r.m.t || '00:00'}`, name: (r) => r.m.n, lv: (r) => r.m.lv, site: (r) => r.m.st, n: (r) => r.m.p.length };
 const DEC = /^(19[5-9]|20[0-3])0$/, YEAR = /^(19[5-9]\d|20[0-3]\d)$/;
+const LVS = new Set(MISSIONS.map((m) => m.lv));                            // roket süzgeci verideki adlarla doğrulanır ("Delta 4M+(4,2)")
 export function parseMsQuery(get) {
   const g = (k) => String(get(k) || '').trim();
   return {
     q: g('q').slice(0, 40), kind: KINDS.includes(g('kind')) ? g('kind') : '', country: validCc(g('country')) ? g('country') : '',
-    decade: DEC.test(g('decade')) ? g('decade') : '', year: YEAR.test(g('year')) ? g('year') : '', lg: LGS.includes(g('lg')) ? g('lg') : '', orb: g('orb') === '1', fe: g('fe') === '1', ok: OUTCOMES.includes(g('ok')) ? g('ok') : '', lv: /^[\w .+/()-]{1,40}$/.test(g('lv')) ? g('lv') : '',
+    decade: DEC.test(g('decade')) ? g('decade') : '', year: YEAR.test(g('year')) ? g('year') : '', lg: LGS.includes(g('lg')) ? g('lg') : '', orb: g('orb') === '1', fe: g('fe') === '1', ok: OUTCOMES.includes(g('ok')) ? g('ok') : '', lv: LVS.has(g('lv')) ? g('lv') : '',
     sort: Object.hasOwn(MS_SORTS, g('sort')) ? g('sort') : 'date', dir: g('dir') === 'asc' ? 'asc' : 'desc', lang: g('lang') === 'tr' ? 'tr' : 'en',
     page: Math.max(0, Math.min(Number.parseInt(g('page'), 10) || 0, 10000)),
   };
@@ -49,11 +51,13 @@ export function queryMissions(Q) {
   const rows = filter(Q), k = norm(Q.q), get = MS_SORTS[Q.sort] || MS_SORTS.date, sgn = Q.dir === 'asc' ? 1 : -1, C = Q.lang === 'tr' ? collTr : coll;
   // metin aramasında tarih sıralamasıysa: adı arananla başlayanlar önce
   const pre = (r) => (k && Q.sort === 'date' && r.key[0].startsWith(k) ? 0 : 1);
+  const cmp = (x, y) => (typeof x !== 'string' ? x - y : Q.sort === 'date' ? (x < y ? -1 : x > y ? 1 : 0) : C.compare(x, y));
+  const newest = (a, b) => (a.m.d !== b.m.d ? (a.m.d < b.m.d ? 1 : -1) : a.m.id < b.m.id ? -1 : 1);   // eşitlikte yeni olan önce, sonra kimlik
   rows.sort((a, b) => {
     const p = pre(a) - pre(b); if (p) return p;
     const x = get(a), y = get(b);
-    if (x == null || y == null) return x == null && y == null ? 0 : x == null ? 1 : -1;
-    const d = typeof x === 'string' ? C.compare(x, y) : x - y; return d ? sgn * d : (a.m.d < b.m.d ? 1 : -1);
+    if (x == null || y == null) return x == null && y == null ? newest(a, b) : x == null ? 1 : -1;
+    return sgn * cmp(x, y) || newest(a, b);
   });
   const pages = Math.max(1, Math.ceil(rows.length / MS_PAGE)), page = Math.min(Q.page, pages - 1);
   return { count: rows.length, total: MISSIONS.length, page, rows: rows.slice(page * MS_PAGE, (page + 1) * MS_PAGE).map((r) => pub(r.m)) };

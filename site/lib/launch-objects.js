@@ -9,17 +9,16 @@ const BASE = process.env.LS19_DATA_RAW?.replace(/\/$/, '') || 'https://raw.githu
 export const GP_COPY_URL = `${BASE}/gp_active.json`;
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 
-function getText(url, timeout = 20_000) {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { ...UA, ...(process.env.LS19_VERI_TOKEN ? { Authorization: 'token ' + process.env.LS19_VERI_TOKEN } : {}) }, timeout }, (res) => {
-      if (res.statusCode !== 200) { res.resume(); reject(new Error(`HTTP ${res.statusCode}`)); return; }
-      res.setEncoding('utf8'); let d = '';
-      res.on('data', (c) => { d += c; if (d.length > 40e6) req.destroy(new Error('too large')); });
-      res.on('end', () => resolve(d));
-    });
-    req.on('timeout', () => req.destroy(new Error('timeout')));
-    req.on('error', reject);
-  });
+// metin indir: timeout TOPLAM süredir (bağlantı + gövde). Gövde yarıda kesilirse (sunucu soketi kapatır) akış yinelemesi hata atar: söz hiç asılı kalmaz
+export async function getText(url, timeout = 30_000, { get = https.get, max = 40e6 } = {}) {
+  const headers = { ...UA, ...(process.env.LS19_VERI_TOKEN ? { Authorization: 'token ' + process.env.LS19_VERI_TOKEN } : {}) };
+  const res = await new Promise((resolve, reject) => { get(url, { headers, signal: AbortSignal.timeout(timeout) }, resolve).on('error', reject); });
+  if (res.statusCode !== 200) { res.destroy(); throw new Error(`HTTP ${res.statusCode}`); }
+  res.setEncoding('utf8');
+  let d = '';
+  for await (const c of res) { d += c; if (d.length > max) throw new Error('too large'); }      // döngüden çıkış akışı kapatır
+  if (!res.complete) throw new Error('yanıt yarıda kesildi');
+  return d;
 }
 // { objects, copied } | null
 export async function objectsForLaunch(designator) {

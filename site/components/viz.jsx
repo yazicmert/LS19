@@ -2,6 +2,7 @@
 // Görsel dil: mürekkep çizgiler (başvuru: Dünya, ekliptik, ekvator, Ay), kobalt nesne, eş aralıklı ölçü etiketleri; gölge ve süs yok.
 // Açıklama cümlesi i18n.js "viz" sözlüğünden gelir; şema aria-hidden, anlamı cümle taşır.
 import { num, sig } from '@/lib/i18n';
+import { conicPoints, isOpen } from '@/lib/conic';
 
 export const W = 300, H = 150, D2R = Math.PI / 180;
 export const RE_KM = 6378.137, LD_KM = 384399, AU_KM = 149597870.7;
@@ -12,14 +13,10 @@ export function Svg({ children, h = H }) {
 export const Lab = ({ x, y, children, a = 'start', obj = false, size }) => (
   <text x={f(x)} y={f(y)} textAnchor={a} className={obj ? 'vz-t vz-t--obj' : 'vz-t'} style={size ? { fontSize: size } : undefined}>{children}</text>
 );
-// elips (odak başlangıçta, yakın nokta +x): noktalar
-export function ellipse(a, e, s, cx, cy, rot = 0, n = 96) {
-  const b = a * Math.sqrt(1 - e * e), pts = [];
-  for (let k = 0; k <= n; k++) {
-    const E = (k / n) * 2 * Math.PI, x = a * (Math.cos(E) - e), y = b * Math.sin(E);
-    pts.push(`${f(cx + (x * Math.cos(rot) - y * Math.sin(rot)) * s)},${f(cy - (x * Math.sin(rot) + y * Math.cos(rot)) * s)}`);
-  }
-  return `M${pts.join('L')}Z`;
+// yörüngenin çizim yolu (odak cx, cy'de; en yakın nokta rot yönünde; ölçek s): elipste kapalı, açık yolda (e ≥ 1) rMax uzaklığına dek tek kol
+export function orbitD(o, s, cx, cy, rot = 0, rMax = Infinity) {
+  const c = Math.cos(rot), n = Math.sin(rot);
+  return `M${conicPoints(o, rMax).map(([x, y]) => `${f(cx + (x * c - y * n) * s)},${f(cy - (x * n + y * c) * s)}`).join('L')}${isOpen(o.e) ? '' : 'Z'}`;
 }
 export const arc = (cx, cy, r, a0, a1) => {                                       // derece, saat yönünün tersi (y yukarı)
   const p = (a) => `${f(cx + r * Math.cos(a * D2R))},${f(cy - r * Math.sin(a * D2R))}`;
@@ -50,9 +47,11 @@ export const T = (lang, en, tr) => (lang === 'tr' ? tr : en);
 
 // yörünge, üstten: odakta merkez cisim (Güneş ya da ölçekli Dünya; rc verilirse yarıçapı rc km olan cName gezegeni, ölçekli); Dünya
 // yörüngesi kesikli; işaret: a, q, Q, e, qQ (günberi ve günöte birlikte)
-export function OrbitTop({ a, e, mark, central = 'sun', rc = null, cName = null, lang }) {
-  const isEarth = central === 'earth' || rc != null, R = rc != null ? rc : isEarth ? RE_KM : 1, Q = a * (1 + e), q = a * (1 - e), b = a * Math.sqrt(1 - e * e);
-  const xmin = Math.min(-Q, -R), xmax = Math.max(q, R), ymax = Math.max(b, R), top = 28, bot = 122;
+export function OrbitTop({ a, e, q: q0 = null, mark, central = 'sun', rc = null, cName = null, lang }) {
+  const isEarth = central === 'earth' || rc != null, R = rc != null ? rc : isEarth ? RE_KM : 1, open = isOpen(e), Q = a * (1 + e), q = q0 ?? a * (1 - e);
+  // çerçeve: elipste bütün yörünge; açık yolda en yakın noktanın çevresi (rO uzaklığına dek) ve hiperbolün merkezi (mark = e)
+  const rO = open ? Math.max(4 * q, 1.6 * R) : 0, cX = open && mark === 'e' ? -a * e : 0, b = open ? rO : a * Math.sqrt(1 - e * e);
+  const xmin = open ? -rO : Math.min(-Q, -R), xmax = Math.max(q, R, cX), ymax = Math.max(b, R), top = 28, bot = 122;
   const s = Math.min(276 / (xmax - xmin), (bot - top) / (2 * ymax)), cx = 12 - xmin * s + (276 - (xmax - xmin) * s) / 2, cy = (top + bot) / 2;
   const X = (x) => cx + x * s, u = isEarth ? 'km' : 'au', v = (x) => (isEarth ? num(lang, x, 0) : sig(lang, x, 3));
   const val = mark === 'a' ? `a = ${v(a)} ${u}` : mark === 'e' ? `e = ${num(lang, e, 4)}` : mark === 'qQ' ? `q = ${v(q)} au · Q = ${v(Q)} au`
@@ -60,14 +59,14 @@ export function OrbitTop({ a, e, mark, central = 'sun', rc = null, cName = null,
   return (
     <Svg>
       {isEarth ? <circle cx={f(cx)} cy={cy} r={f(Math.max(R * s, 2))} className="vz-earth" /> : <circle cx={f(cx)} cy={cy} r={f(R * s)} className="vz-ref vz-dash" />}
-      <path d={ellipse(a, e, s, cx, cy)} className="vz-obj" />
+      <path d={orbitD({ a, e, q }, s, cx, cy, 0, rO)} className="vz-obj" />
       {!isEarth ? <circle cx={f(cx)} cy={cy} r="3" className="vz-sun" /> : null}
       {mark === 'a' ? <><line x1={f(X(-a * e))} y1={cy} x2={f(X(q))} y2={cy} className="vz-mark" /><circle cx={f(X(-a * e))} cy={cy} r="2" className="vz-dot" /></> : null}
       {mark === 'q' || mark === 'qQ' ? <><line x1={f(X(isEarth ? R : 0))} y1={cy} x2={f(X(q))} y2={cy} className="vz-mark" /><circle cx={f(X(q))} cy={cy} r="3" className="vz-dot" /></> : null}
       {mark === 'Q' || mark === 'qQ' ? <><line x1={f(X(isEarth ? -R : 0))} y1={cy} x2={f(X(-Q))} y2={cy} className="vz-mark" /><circle cx={f(X(-Q))} cy={cy} r="3" className="vz-dot" /></> : null}
       {mark === 'e' ? <><line x1={f(X(-a * e))} y1={cy} x2={f(cx)} y2={cy} className="vz-mark" /><circle cx={f(X(-a * e))} cy={cy} r="2" className="vz-dot" /></> : null}
       <Val>{val}</Val>
-      {mark === 'e' ? <Val line={1}>c = a·e = {isEarth ? `${num(lang, a * e, 0)} km` : `${sig(lang, a * e, 3)} au`}</Val> : null}
+      {mark === 'e' ? <Val line={1}>c = {open ? '|a|' : 'a'}·e = {isEarth ? `${num(lang, Math.abs(a) * e, 0)} km` : `${sig(lang, Math.abs(a) * e, 3)} au`}</Val> : null}
       {mark === 'a' && rc != null ? <Val line={1}>= {num(lang, a / rc, 1)} R</Val> : null}
       <Keys items={isEarth ? [['earth', cName ? T(lang, `${cName}, to scale`, `${cName}, ölçekli`) : T(lang, 'Earth, to scale', 'Dünya, ölçekli')], ['obj', T(lang, 'orbit', 'yörünge')]]
         : [['sun', T(lang, 'Sun', 'Güneş')], ['dash', T(lang, 'Earth orbit, 1 au', 'Dünya yörüngesi, 1 au')], ['obj', T(lang, 'orbit', 'yörünge')]]} />
@@ -108,16 +107,17 @@ export function Node({ om, plane = 'ecliptic', lang }) {
 }
 // günberi/yerberi açısı: yörünge düzleminde, çıkış düğümünden en yakın noktaya (gerçek dış merkezlikle)
 export function ArgPeri({ w, e = 0, lang, earth = false }) {
-  const cx = 150, cy = 68, a = 46, q = a * (1 - e), px = cx + q * Math.cos(w * D2R), py = cy - q * Math.sin(w * D2R);
-  const s = Math.min(1, 50 / (a * (1 + e)));
+  // elips: yarı büyük eksen 46 piksel, taşarsa küçültülür; açık yol: en yakın uzaklık 16 piksel, kollar 50 piksele dek
+  const open = isOpen(e), a = 46, s = open ? 1 : Math.min(1, 50 / (a * (1 + e))), o = open ? { e, q: 16 } : { a: a * s, e };
+  const cx = 150, cy = 68, q = open ? 16 : a * (1 - e) * s, px = cx + q * Math.cos(w * D2R), py = cy - q * Math.sin(w * D2R);
   return (
     <Svg>
       <line x1={cx - 126} y1={cy} x2={cx + 126} y2={cy} className="vz-ref vz-dash" />
-      <path d={ellipse(a * s, e, 1, cx, cy, w * D2R)} className="vz-obj" />
+      <path d={orbitD(o, 1, cx, cy, w * D2R, 50)} className="vz-obj" />
       {earth ? <circle cx={cx} cy={cy} r="6" className="vz-earth" /> : <circle cx={cx} cy={cy} r="3" className="vz-sun" />}
       <circle cx={cx + 116} cy={cy} r="3.5" className="vz-sun" />
       <path d={arc(cx, cy, 20, 0, w)} className="vz-mark" />
-      <line x1={cx} y1={cy} x2={f(cx + (px - cx) * s)} y2={f(cy + (py - cy) * s)} className="vz-mark" /><circle cx={f(cx + (px - cx) * s)} cy={f(cy + (py - cy) * s)} r="3.5" className="vz-dot" />
+      <line x1={cx} y1={cy} x2={f(px)} y2={f(py)} className="vz-mark" /><circle cx={f(px)} cy={f(py)} r="3.5" className="vz-dot" />
       <Val>ω = {num(lang, w, 1)}°</Val>
       <Keys y={H - 20} items={[['dash', T(lang, 'line of nodes', 'düğüm çizgisi')], ['sun', T(lang, 'ascending node (right)', 'çıkış düğümü (sağda)')]]} />
       <Keys items={[['dot', earth ? T(lang, 'perigee', 'yerberi') : T(lang, 'perihelion', 'günberi')], ['obj', T(lang, 'orbit', 'yörünge')]]} />
@@ -316,11 +316,12 @@ export const withViz = (rows, map) => rows.map((r) => {
   if (!r || !map[r[1]]) return r;
   const x = [...r]; while (x.length < 6) x.push(null); x[6] = map[r[1]]; return x;
 });
-// yörünge planı (şekil modeli olmayan cisimler için büyük çizim): Güneş merkezde, gezegen yörüngeleri ölçekli (çember), cismin yörüngesi
+// yörünge planı (şekil modeli olmayan cisimler için büyük çizim; açık yolda da): Güneş merkezde, gezegen yörüngeleri ölçekli (çember), cismin yörüngesi
 // ekliptiğe izdüşümle (günberi boylamı ϖ = Ω + ω), günberi noktası işaretli. Ölçek cismin günötesine göre; Dünya her zaman çizilir.
 const PLANETS = [[0.387, 'Mercury', 'Merkür'], [0.723, 'Venus', 'Venüs'], [1, 'Earth', 'Dünya'], [1.524, 'Mars', 'Mars'], [5.203, 'Jupiter', 'Jüpiter'], [9.537, 'Saturn', 'Satürn'], [19.19, 'Uranus', 'Uranüs'], [30.07, 'Neptune', 'Neptün']];
-export function OrbitPlan({ a, e, w = 0, om = 0, lang, name }) {
-  const Q = a * (1 + e), R = Math.max(Q * 1.08, 1.15), S = 136 / R, c = 150, varpi = ((om + w) % 360) * D2R, tr = lang === 'tr';
+export function OrbitPlan({ a, e, q: q0 = null, w = 0, om = 0, lang, name }) {
+  const q = q0 ?? a * (1 - e), R = isOpen(e) ? Math.max(4 * q, 2) : Math.max(a * (1 + e) * 1.08, 1.15),   // açık yolda günötesi yok: günberi çevresi, en az 2 au
+     S = 136 / R, c = 150, varpi = ((om + w) % 360) * D2R, tr = lang === 'tr';
   const shown = PLANETS.filter(([r]) => r <= R && r * S > 4);
   return (
     <figure className="op">
@@ -331,8 +332,8 @@ export function OrbitPlan({ a, e, w = 0, om = 0, lang, name }) {
             <Lab x={c + r * S * Math.cos(ang)} y={c - r * S * Math.sin(ang) - 4} a="middle" size={9}>{tr ? trn : en}</Lab>
           </g>
         ); })}
-        <path d={ellipse(a, e, S, c, c, varpi)} className="vz-obj" />
-        <circle cx={f(c + a * (1 - e) * S * Math.cos(varpi))} cy={f(c - a * (1 - e) * S * Math.sin(varpi))} r="3.5" className="vz-dot" />
+        <path d={orbitD({ a, e, q }, S, c, c, varpi, R * 1.45)} className="vz-obj" />
+        <circle cx={f(c + q * S * Math.cos(varpi))} cy={f(c - q * S * Math.sin(varpi))} r="3.5" className="vz-dot" />
         <circle cx={c} cy={c} r="3.5" className="vz-sun" />
       </svg>
       <figcaption className="op__cap">
@@ -360,7 +361,7 @@ export function SatOrbitPlan({ a, e, w = 0, lang, name }) {
         ); })}
         <line x1={c} y1={c} x2={296} y2={c} className="vz-ref vz-dash" />
         <circle cx={c} cy={c} r={f(RE_KM * S)} className="vz-earth" />
-        <path d={ellipse(a, e, S, c, c, rot)} className="vz-obj" />
+        <path d={orbitD({ a, e }, S, c, c, rot)} className="vz-obj" />
         <circle cx={f(c + a * (1 - e) * S * Math.cos(rot))} cy={f(c - a * (1 - e) * S * Math.sin(rot))} r="3.5" className="vz-dot" />
       </svg>
       <figcaption className="op__cap">

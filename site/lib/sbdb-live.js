@@ -1,15 +1,26 @@
 // JPL'den canlı veri (sunucuda): 1,59 milyonluk katalog için tek cisim kaydı ve liste sorguları. Yanıtlar Next veri önbelleğinde bir gün
 // tutulur (aynı cisim ve aynı sorgu günde bir kez JPL'e gider). Eşleme ve doğrulama statik veriyle aynı işlevlerle (lib/jpl.js).
 import { mapSbdb, mapCad, mapSentry, CAD_MAX_AU, CAD_RANGE } from './jpl.js';
+import { serialQueue } from './serial.js';
 
 const API = 'https://ssd-api.jpl.nasa.gov', DAY = 86400;
 // JPL istek yapanın kimliğini ve iletişim adresini ister, eşzamanlı istekleri reddedebilir: kimlikli başlık, bu süreçte aynı anda tek istek
+// (sınırlı kuyruk, aynı adres için tek uçuş; lib/serial.js). Bütün JPL çağrıları buradan geçer.
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };
-const jplSerial = (() => { let tail = Promise.resolve(); return (fn) => { const p = tail.then(fn, fn); tail = p.catch(() => {}); return p; }; })();
-const getJson = (url, { revalidate = DAY, timeout = 15_000 } = {}) => jplSerial(async () => {
+const jplSerial = serialQueue({ max: 20, waitMs: 20_000 });
+// JPL yanıtı veri mi? 200 her zaman; SBDB "birden çok eşleşme"yi 300 + liste ile, "bulunamadı"yı (kimi uçlarda 400/404 ile) açık iletiyle bildirir.
+// Bunların dışındaki her durum (429, 403, 5xx, JSON olmayan bakım sayfası) hatadır: "bulunamadı" sayılsaydı gerçek bir cismin sayfası 404 olur, arama boş kalırdı
+export const isAnswer = (status, body) => {
+  if (!body || typeof body !== 'object') return false;
+  if (status === 200) return true;
+  if (status === 300) return Array.isArray(body.list);
+  return (status === 400 || status === 404) && /not found|no matching|no data/i.test(String(body.message || body.error || ''));
+};
+const getJson = (url, { revalidate = DAY, timeout = 15_000 } = {}) => jplSerial(url, async () => {
   const r = await fetch(url, { headers: UA, next: { revalidate }, signal: AbortSignal.timeout(timeout) });
-  if (r.status >= 500) throw new Error(`JPL ${r.status}`);
-  return r.json();
+  const body = await r.json().catch(() => null);
+  if (!isAnswer(r.status, body)) throw new Error(`JPL ${r.status}${body ? '' : ' (JSON değil)'}`);
+  return body;
 });
 // adres: birincil gösterim, boşluk yerine alt çizgi ("2004_MN4", "99942", "3524_P-L")
 export const desToSlug = (des) => String(des).trim().replace(/ /g, '_');
@@ -60,19 +71,24 @@ export async function liveList(opts) {
   }));
   return { count: j.count ?? rows.length, rows };
 }
-// ön ekle arama: "apo" → apo* (ad, numara ya da gösterim); tek eşleşmede nesne, çoğunda liste
+// ön ekle arama: "apo" → apo* (ad, numara ya da gösterim); tek eşleşmede nesne, çoğunda liste. { rows, partial }:
+// sorguların hepsi başarısızsa hata atar (uç 502 verir, yanıt saklanmaz); biri başarısızsa partial = true (eksik sonuç bir gün saklanmaz)
+const findRows = (j) => {
+  if (j.object) return /^a/.test(j.object.kind || 'a') ? [{ des: j.object.des, full: String(j.object.fullname).trim(), kind: j.object.kind }] : [];
+  return Array.isArray(j.list) ? j.list.slice(0, 30).map((x) => ({ des: String(x.pdes).trim(), full: String(x.name).trim() })) : [];
+};
 export async function liveFind(q) {
   let s = String(q || '').trim();
   // geçici gösterim ("2024 yr4") JPL'de büyük harfle: yıl + harfler; adlar büyük/küçük harf duyarsız
   if (/^\d{4}\s*[a-z]{1,2}\d*$/i.test(s)) s = s.toUpperCase().replace(/^(\d{4})\s*/, '$1 ');
-  if (!s || s.length > 30 || !/^[0-9A-Za-z][0-9A-Za-z '()-]*$/.test(s)) return [];
-  const ask = (x) => getJson(`${API}/sbdb.api?sstr=${encodeURIComponent(x)}`, { timeout: 10_000 }).catch(() => null);
-  const rows = (j) => (j && j.object ? [{ des: j.object.des, full: String(j.object.fullname).trim(), kind: j.object.kind }].filter((x) => /^a/.test(x.kind || 'a'))
-    : j && Array.isArray(j.list) ? j.list.slice(0, 30).map((x) => ({ des: String(x.pdes).trim(), full: String(x.name).trim() })) : []);
+  if (!s || s.length > 30 || !/^[0-9A-Za-z][0-9A-Za-z '()-]*$/.test(s)) return { rows: [], partial: false };
   // yalnız sayı yazıldıysa önce o numaralı cisim (433 → Eros), sonra bununla başlayanlar
-  const [exact, pre] = await Promise.all([/^\d+$/.test(s) ? ask(s) : null, ask(s.endsWith('*') ? s : `${s}*`)]);
-  const out = [...rows(exact), ...rows(pre)], seen = new Set();
-  return out.filter((r) => !seen.has(r.des) && seen.add(r.des)).slice(0, 30);
+  const terms = [...(/^\d+$/.test(s) ? [s] : []), `${s}*`];
+  const res = await Promise.allSettled(terms.map((x) => getJson(`${API}/sbdb.api?sstr=${encodeURIComponent(x)}`, { timeout: 10_000 })));
+  const ok = res.filter((r) => r.status === 'fulfilled');
+  if (!ok.length) throw res[0].reason;
+  const seen = new Set(), rows = ok.flatMap((r) => findRows(r.value)).filter((r) => !seen.has(r.des) && seen.add(r.des)).slice(0, 30);
+  return { rows, partial: ok.length < res.length };
 }
 // katalogdaki asteroit sayısı (derlemede ve günde bir); JPL yanıt vermezse son bilinen değer
 export const KNOWN_COUNT = 1589842;
@@ -95,10 +111,14 @@ export function statQueries() {
     ...Object.fromEntries(STAT_CLASSES.map((c) => [`cls.${c}`, q({ 'sb-class': c })])),
   };
 }
+// sayımlar sırayla sorulur (kuyrukta tek yer tutar); biri bile alınamazsa kalanlar sorulmaz: karışık veri göstermeyelim
 export async function catalogStats() {
-  const Q = Object.entries(statQueries());
-  const res = await Promise.all(Q.map(([, u]) => getJson(u, { timeout: 15_000 }).then((j) => (Number.isFinite(+j.count) ? +j.count : null)).catch(() => null)));
-  if (res.some((v) => v == null)) return { ...KNOWN_STATS, ok: false };          // biri bile eksikse karışık veri göstermeyelim
+  const Q = Object.entries(statQueries()), res = [];
+  for (const [, u] of Q) {
+    const n = await getJson(u, { timeout: 15_000 }).then((j) => (Number.isFinite(+j.count) ? +j.count : null), () => null);
+    if (n == null) return { ...KNOWN_STATS, ok: false };
+    res.push(n);
+  }
   const out = { retrieved: new Date().toISOString().slice(0, 10), cls: {}, ok: true };
   Q.forEach(([k], i) => { if (k.startsWith('cls.')) out.cls[k.slice(4)] = res[i]; else out[k] = res[i]; });
   return out;
