@@ -125,9 +125,12 @@ rejected, but only because the runtime tolerates occasional overruns: the tail w
 Cause, isolated in workerd with a 7 MB body (whole-process CPU per request, empty request 3 ms): a stream wrapped or
 read in JavaScript costs about 100 ms, a native pass-through 10 ms. The first-byte check wrapped every upstream stream.
 Fix: bodies are no longer inspected in JavaScript (validation uses status and headers), and the mirror is fetched gzipped
-and passed through without decompression. Active list, cache miss, gzip client: 330–370 ms before, 10–20 ms after.
-`run.mjs` now fails if this regresses and compares the bytes for hits and misses. **The billed CPU of the fixed version still has
-to be read from Metrics.**
+and sent to the client without decompression. The cache copy is stored decompressed, because reading back a gzipped
+entry differs between local workerd and Cloudflare: commit `56470a8` stored it gzipped, passed locally, and served
+undecodable SupGP responses on the real preview. Active list, cache miss, gzip client (whole local process, single sample,
+10 ms clock): 330-370 ms before, 80 ms after, which includes decompressing and writing the cache copy.
+`run.mjs` compares the bytes for hits and misses and fails above 200 ms. **The billed CPU of the fixed version still has to be
+read from Metrics; Free-plan compatibility is not established until then.**
 
 ### What must be measured on Cloudflare before claiming Free-plan compatibility
 
