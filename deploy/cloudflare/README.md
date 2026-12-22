@@ -40,6 +40,7 @@ Created:
 | `deploy/cloudflare/src/kaynak.js` | Upstream fetch: identifying User-Agent, timeouts, retries, JPL serial queue, no parsing; streaming variant for large bodies |
 | `deploy/cloudflare/src/yanit.js` | Response builders (no-store on errors, security headers, pre-gzipped passthrough) |
 | `deploy/cloudflare/src/ortam.js` | Runtime bindings → config (`LS19_VERI_TOKEN`, `LS19_ARSIV`, `ARSIV`, …) |
+| `deploy/cloudflare/veri/kopyala.mjs` | Build step: copies the public `cf-veri` files to `dist/hazir/` as the Function's fallback |
 | `deploy/cloudflare/veri/yayimla.mjs` | Data publisher (GitHub Actions): JPL SBDB/Sentry + launch catalogue → gzip + manifest |
 | `deploy/cloudflare/test/run.mjs`, `sahte-kaynak.mjs`, `package.json` | Integration tests in workerd (`wrangler pages dev`) with a fake upstream; benchmarks; headless Chromium |
 | `deploy/cloudflare/docs/AUDIT.md` | Vercel dependency audit and API compatibility report |
@@ -106,6 +107,18 @@ build output (`build.mjs` scans `dist/` for it and for token patterns and fails 
 logs, or repository files. `/api/durum` reports only `veri_jetonu: true/false`. The tests assert all of this
 (see `docs/LIMITS.md`). Without the secret, `gp` and `supgp` fall back to CelesTrak directly; CelesTrak blocks
 many cloud IPs, so the satellite catalogue may be unavailable server-side and the browser then tries CelesTrak itself.
+
+## Custom domain: browser cache setting
+
+On a custom domain the zone's *Browser Cache TTL* (default 4 hours) overrides the shorter `max-age=0, must-revalidate`
+that Pages sends for JS and CSS, so after a deployment a browser can mix new HTML with old modules for up to 4 hours.
+`*.pages.dev` is not affected. Add one Cache Rule (Caching → Cache Rules), limited to the simulator's hostname so that
+`lookstar19.org` is untouched: *If* Hostname equals `ls19.lookstar19.org` → *Browser TTL*: Respect origin TTL.
+Check: `curl -sI https://<host>/js/app.js` must show `max-age=0`.
+
+`pages.dev` is reported to be blocked in Turkey. To test a branch from there, attach a test hostname to the project and
+point its proxied CNAME at the branch alias (`<branch>.ls19.pages.dev`). A test hostname does not get the
+`X-Robots-Tag: noindex` that `pages.dev` previews get; remove it after testing.
 
 ## First deployment (preview only)
 

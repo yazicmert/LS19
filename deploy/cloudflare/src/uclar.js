@@ -74,7 +74,7 @@ async function tekUydu(b, s) {
   let r;
   try {
     r = await onbellekli(b, { key: 'gp:catnr:' + n, ttl: PERIODS.gp, stale: 86400, loader: async () => {
-      const g = await getir(b.o, celestrakCatnrUrl(n), { tries: 2, timeoutMs: 20000 });
+      const g = await getir(b.o, celestrakCatnrUrl(n), { tries: 1, timeoutMs: 8000 });        // CelesTrak Cloudflare IP'lerini sık sık reddeder: kısa bekle, tarayıcı kendisi sorar (satlayer.js)
       let arr = null; try { arr = JSON.parse(metin(g.buf)); } catch (e) { /* "No GP data found" düz metni */ }
       if (!Array.isArray(arr) || !arr.some((o) => +o.NORAD_CAT_ID === n)) return { buf: enc.encode(JSON.stringify({ hata: 'güncel yörünge verisi yok' })).buffer, meta: { status: 404 } };
       return { buf: g.buf, meta: { ct: 'application/json; charset=utf-8', veriT: Date.now(), h: { 'X-LS19-Kaynak': 'CelesTrak' } } };
@@ -95,7 +95,7 @@ export async function supgp(b) {
 let manifestCache = { t: -1, m: null };
 export async function yayimManifesti(b) {
   const r = await onbellekli(b, { key: 'yayim:manifest', ttl: 120, stale: 30 * 86400, loader: async () => {
-    const g = await getir(b.o, b.o.cfVeri + 'manifest.json', { tries: 2, timeoutMs: 10000 });
+    const g = await getir(b.o, b.o.cfVeri + 'manifest.json', { tries: 1, timeoutMs: 10000 });
     const m = JSON.parse(metin(g.buf));
     if (!m || m.surum !== 1 || typeof m.dosyalar !== 'object') throw new Error('manifest biçimi');
     return { buf: g.buf, meta: {} };
@@ -111,7 +111,7 @@ async function hazirBilgi(b, ad) {
 // dosya adı içerik özetini taşır: kayıt hiç değişmez, uzun süre tutulur. Gövde akış olarak geçer (asteroit kümesi gzip 2+ MB).
 async function hazirAkis(b, ad, d) {
   return akisli(b, { key: 'yayim:' + d.dosya, ttl: 30 * 86400, stale: 30 * 86400, loader: async () => {
-    const g = await getirAkis(b.o, b.o.cfVeri + d.dosya, { tries: 2, timeoutMs: 30000, identity: false });
+    const g = await getirAkis(b.o, b.o.cfVeri + d.dosya, { tries: 1, timeoutMs: 30000, identity: false });
     const uz = g.headers.get('content-length');
     if (uz !== null && Number(uz) !== d.bayt) { await g.body.cancel(); throw new Error(ad + ': boyut tutmuyor'); }
     const { ilk, akis } = await ilkParca(g.body);
@@ -120,7 +120,39 @@ async function hazirAkis(b, ad, d) {
   } });
 }
 const hazirYanit = (r, d, period) => akistan(r, { maxAge: Math.min(period, 3600), swr: 2 * period, headers: { 'X-LS19-Yas': yasBasligi(d.t), 'X-LS19-Hazir': '1' } });
-const hazir = async (b, ad, period) => { const d = await hazirBilgi(b, ad); return hazirYanit(await hazirAkis(b, ad, d), d, period); };
+// Yedek: derlemede siteye eklenen kopya (dist/hazir/, veri/kopyala.mjs). GitHub, Cloudflare'in paylaşımlı çıkış IP'lerine 429 verebilir; o zaman
+// önbelleği soğuk veri merkezi bu kopyayı sunar (en çok son dağıtım kadar eski; X-LS19-Yas gerçek yaşı söyler). ASSETS okuması dış istek değildir.
+let yerelManifest = null;
+async function yerelAl(b, ad) {
+  if (!b.o.varlik) return null;
+  try {
+    if (!yerelManifest) {
+      const r = await b.o.varlik.fetch(new URL('/hazir/manifest.json', b.url));
+      if (r.status !== 200) { await r.body?.cancel(); return null; }
+      yerelManifest = await r.json();
+    }
+    const d = yerelManifest.dosyalar[ad];
+    if (!d || !/^[a-z0-9_]+-[0-9a-f]{12}\.json\.gz$/.test(d.dosya || '') || !Number.isFinite(d.t)) return null;
+    const r = await b.o.varlik.fetch(new URL('/hazir/' + d.dosya, b.url));
+    if (r.status !== 200 || !r.body) { await r.body?.cancel(); return null; }
+    const { ilk, akis } = await ilkParca(r.body);
+    if (!(ilk[0] === 0x1f && ilk[1] === 0x8b)) { await akis.cancel(); return null; }
+    return { d, r: { body: akis, katman: 'derleme', meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } } };
+  } catch (e) { return null; }
+}
+// GitHub reddettiyse bu yalıtım 5 dakika yeniden sormaz (429'u uzatmamak ve yedeği bekletmeden vermek için)
+let yayimBekle = 0;
+async function hazirAl(b, ad) {
+  if (Date.now() < yayimBekle) { const y = await yerelAl(b, ad); if (y) return y; }
+  try { const d = await hazirBilgi(b, ad); return { d, r: await hazirAkis(b, ad, d) }; }
+  catch (e) {
+    const y = await yerelAl(b, ad);
+    if (!y) throw e;
+    if (!b.o.test) yayimBekle = Date.now() + 300e3;
+    return y;
+  }
+}
+const hazir = async (b, ad, period) => { const { d, r } = await hazirAl(b, ad); return hazirYanit(r, d, r.katman === 'derleme' ? Math.min(period, 600) : period); };
 
 // /api/asteroids?set=neo|mb — JPL SBDB (sütunlu). Canlı yedek yok: on binlerce satırı işlevde dönüştürmek CPU sınırını aşar.
 export async function asteroids(b) {
@@ -149,9 +181,9 @@ export async function sentry(b) {
 export async function launches(b) {
   let eskiHazir = null;
   try {
-    const d = await hazirBilgi(b, 'launches');
-    if (Date.now() - d.t < 4 * PERIODS.launch * 1000) return hazirYanit(await hazirAkis(b, 'launches', d), d, PERIODS.launch);
-    eskiHazir = d;
+    const h = await hazirAl(b, 'launches');
+    if (Date.now() - h.d.t < 4 * PERIODS.launch * 1000) return hazirYanit(h.r, h.d, h.r.katman === 'derleme' ? 600 : PERIODS.launch);
+    eskiHazir = h;
   } catch (e0) { /* yedeğe geç */ }
   try {
     const r = await onbellekli(b, { key: 'canli:rll', ttl: 600, stale: 3600, loader: async () => {
@@ -160,9 +192,10 @@ export async function launches(b) {
       const cat = buildCatalog('rll', j.result, []);
       return { buf: enc.encode(JSON.stringify(cat)).buffer, meta: { ct: 'application/json; charset=utf-8', h: { 'X-LS19-Kaynak': encodeURIComponent(cat.kaynak) } } };
     } });
+    if (eskiHazir) eskiHazir.r.body?.cancel().catch(() => {});
     return kayittan(r, { maxAge: 300, swr: 600 });
   } catch (e) {
-    if (eskiHazir) { try { return hazirYanit(await hazirAkis(b, 'launches', eskiHazir), eskiHazir, 600); } catch (e2) { /* aşağıda hata */ } }   // eski LL2 kataloğu, yedek de yoksa
+    if (eskiHazir) return hazirYanit(eskiHazir.r, eskiHazir.d, 600);                 // eski LL2 kataloğu, yedek de yoksa
     return hata('Fırlatma verisi alınamadı: ' + kisa(e));
   }
 }

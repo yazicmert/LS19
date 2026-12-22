@@ -65,7 +65,7 @@ export async function sahteKaynak({ token, cfVeriKlasor }) {
         return gonder(404, '404: Not Found', 'text/plain');
       }
       if (host === 'github.com' && yol.startsWith('/yazicmert/LS19/releases/download/cf-veri/')) {
-        if (durum.cfveri !== 'ok') return gonder(404, 'Not Found', 'text/plain');
+        if (durum.cfveri !== 'ok') return gonder(429, 'Too Many Requests', 'text/plain');
         const f = path.join(cfVeriKlasor, path.basename(yol));
         if (!fs.existsSync(f)) return gonder(404, 'Not Found', 'text/plain');
         const b = fs.readFileSync(f);

@@ -94,6 +94,22 @@ simulated Cache API/R2, all together. These are upper bounds, not billed CPU. Ev
 workerd RSS (whole process incl. simulators): ≈ 530 MB. This is not the 128 MB isolate limit, which can only be
 observed on Cloudflare (`Exceeded memory limit` in Functions → Metrics).
 
+### 3. Real Cloudflare preview (2026-12-22, external measurements only)
+
+Measured from outside on `ls19-test.lookstar19.org` (commit `d52f4c6`, data centres BOS, ATL, CMH):
+
+- All endpoints, invalid parameters, security headers and unpublished paths behaved as specified. Active list: 16,948
+  unique objects, 7.15 MB raw, about 1.27 MB on the wire (Brotli at the edge).
+- About 130 requests for the active list, hits and misses, returned no 1102 (CPU limit) error. This is **not** proof of staying under
+  10 ms: Cloudflare tolerates occasional overruns, and billed CPU is only visible in Functions → Metrics.
+- Headless Chromium, live sky: 23 Function calls, 16,948 satellites and 55,990 asteroids, no page errors.
+- **Defect found:** GitHub answers HTTP 429 to Cloudflare's shared egress IPs, so a data centre with a cold cache (CMH)
+  returned 503 for `/api/asteroids`. Fixed: the build copies the public `cf-veri` files to `dist/hazir/`
+  (`veri/kopyala.mjs`) and the Function serves them when the Release is unreachable (`X-LS19-Onbellek: derleme`).
+  The fallback is as old as the last deployment; `X-LS19-Yas` reports the real age.
+- CelesTrak often rejects Cloudflare (HTTP 522). Only `/api/gp?catnr=` depends on it; the timeout is now 8 s, after
+  which the browser asks CelesTrak itself.
+
 ### What must be measured on Cloudflare before claiming Free-plan compatibility
 
 1. **CPU time per invocation** for `/api/gp?group=active` (hit and miss) and `/api/supgp`: Workers & Pages → ls19

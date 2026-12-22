@@ -151,6 +151,13 @@ try {
   const yp = await get('/api/yapilandirma');
   check('/api/yapilandirma: durağan JSON (işlev çalıştırmaz), sunucu.py biçimi', yp.r.status === 200 && /^application\/json/.test(yp.r.headers.get('content-type')) && JSON.stringify(yp.json()) === '{}', yp.r.headers.get('content-type'));
 
+  // ---- soğuk önbellekte GitHub reddi (gerçek Cloudflare'de görüldü: paylaşımlı çıkış IP'lerine HTTP 429) → derlemedeki kopya
+  await kontrol('sifirla=1&cfveri=fail');
+  const yd = [];
+  for (const p of ['/api/asteroids?set=neo', '/api/asteroids?set=mb', '/api/sentry']) { const y = await get(p); const j = JSON.parse((y.buf[0] === 0x1f ? gunzipSync(y.buf) : y.buf).toString()); yd.push([p, y.r.status, y.r.headers.get('x-ls19-onbellek'), j.n]); }
+  check('hazır veri yedeği: soğuk önbellek + GitHub 429 → derlemedeki kopyadan 200 (dist/hazir)', yd.every(([, s, k, n]) => s === 200 && k === 'derleme' && n > 100), JSON.stringify(yd));
+  await kontrol('cfveri=ok');
+
   // ---- API uyumluluğu (biçim, durum kodu, doğrulama)
   await kontrol('sifirla=1');
   const sv = await get('/api/surum'), s = sv.json();

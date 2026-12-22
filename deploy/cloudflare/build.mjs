@@ -80,6 +80,7 @@ export function headersMetni(dist = DIST) {
   // gzip'li uydu/asteroit modelleri tarayıcıda DecompressionStream ile açılır: ham gzip baytı olarak gitmeli (Content-Encoding YOK)
   kural('/models/sats/*', { 'Content-Type': MIME.gz });
   kural('/models/ast/damit/*', { 'Content-Type': MIME.gz });
+  if (fs.existsSync(path.join(dist, 'hazir'))) kural('/hazir/*', { 'Content-Type': MIME.gz, 'Cache-Control': 'public, max-age=3600' });   // işlevin yedek verisi (veri/kopyala.mjs)
   kural('/api/yapilandirma', { 'Content-Type': MIME.json, 'Cache-Control': 'public, max-age=300' });
   return k.join('\n\n') + '\n';
 }
@@ -166,6 +167,7 @@ export function derle({ log = console.log, env = process.env } = {}) {
   log(`   ${n} dosya kopyalandı, ${atlanan} dosya dışarıda bırakıldı`);
   log('3/5 küçültme (tools/kucult.mjs)…');
   execFileSync(process.execPath, [path.join(ROOT, 'tools', 'kucult.mjs'), DIST], { stdio: 'inherit', cwd: ROOT });
+  execFileSync(process.execPath, [path.join(BURASI, 'veri', 'kopyala.mjs'), path.join(DIST, 'hazir')], { stdio: 'inherit' });
   log('4/5 _headers, _routes.json, api/yapilandirma, 404.html…');
   fs.mkdirSync(path.join(DIST, 'api'), { recursive: true });
   fs.writeFileSync(path.join(DIST, 'api', 'yapilandirma'), JSON.stringify(yapilandirma(env)));

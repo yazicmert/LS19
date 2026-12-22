@@ -20,6 +20,7 @@ export function ortam(env = {}) {
     token: String(env.LS19_VERI_TOKEN || '').trim(),
     arsivBayrak: /^(1|true|evet)$/i.test(String(env.LS19_ARSIV || '').trim().replace(/^["']|["']$/g, '')),
     arsivDepo: env.ARSIV && typeof env.ARSIV.put === 'function' ? env.ARSIV : null,
+    varlik: env.ASSETS && typeof env.ASSETS.fetch === 'function' ? env.ASSETS : null,      // Pages'in durağan dosyaları (hazır veri yedeği: /hazir/)
     test: test ? slash(test) : '',
   };
 }
