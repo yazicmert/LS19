@@ -38,6 +38,13 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
   surum = false; const u4 = yeni(() => { n++; }); await u4.check(true); surum = true; yas = 5; kay += 600e3; await u4.check(false); await u4.check(false);
   check('… veri o arada yenilendiyse (sürüm yüklemeden genç) indirilir', n === 2, `${n} çağrı`);
 }
+{ // açılış sırası: uydu listesi önce, asteroit kümeleri ondan sonra; küçük kaynaklar beklemez; uydu isteği takılırsa süre dolunca öbürleri yine iner
+  const { Updater } = await import('../js/updater.js'), bek = (ms) => new Promise((r) => setTimeout(r, ms));
+  ag = async () => ({ ok: true, json: async () => ({ kaynaklar: {} }) });
+  const kos = async (gp, bekleMs) => { const iz = []; const u = new Updater({ gp: () => { iz.push('gp'); return gp().then(() => { iz.push('gp bitti'); }); }, neo: () => { iz.push('neo'); }, launch: () => { iz.push('launch'); } }, { once: 'gp', geri: ['neo'], bekleMs }); u.check(true); await bek(120); return iz.join(); };
+  const a = await kos(() => bek(40), 5000), b = await kos(() => new Promise(() => {}), 50), c = await kos(async () => { throw new Error('503'); }, 5000);
+  check('açılışta uydu listesi önce iner, asteroitler ardından; fırlatmalar beklemez; uydu isteği takılır ya da düşerse asteroitler yine iner', a === 'gp,launch,gp bitti,neo' && b === 'gp,launch,neo' && c === 'gp,launch,neo', [a, b, c].join(' | '));
+}
 
 // ---------------------------------------------------------------- 2) asteroit katmanı
 { ag = async () => ({ ok: false, status: 503, json: async () => ({ hata: 'JPL meşgul' }) });

@@ -314,7 +314,7 @@ function initSky() {
   if (q.get('sats') !== '0') jobs.gp = (v) => S.sats.load(v);
   if (q.get('ast') !== '0') Object.assign(jobs, { neo: (v) => S.asts.load('neo', v), mb: (v) => S.asts.load('mb', v), sentry: (v) => S.asts.loadSentry(v) });
   if (q.get('launch') !== '0') jobs.launch = (v) => S.launches.load(v);
-  updater = new Updater(jobs); updater.onChange = () => S.astui.renderUpdater(updater); updater.start();
+  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'] }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => S.astui.renderUpdater(updater); updater.start();
 }
 // ------------------------------------------------------------------ çalışma alanları
 const curT = () => (S.MODE === 'sky' ? skyT : S.latest ? S.latest.t : 0);
@@ -857,7 +857,7 @@ function reveal(drawn) {
   revealAt = 0;
   if (drawn) { try { const gl = world.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } catch (e) { /* bağlam kaybı: beklemeden kaldır */ } }
   $('#loading').style.display = 'none';
-  world.startModels(); world.startMoonLo();                                       // ertelenen araç modelleri ve Ay dokuları (scene.js): ilk görüntüden sonra
+  world.revealed(); world.netTurn().then(() => { world.startModels(); world.startMoonLo(); });                                       // ertelenen araç modelleri ve Ay dokuları (scene.js): ilk görüntüden sonra
 }
 // Canlı Gökyüzü karesi (efemeris kurulu iken)
 let skyPlaced = false, skyWarm = null;
