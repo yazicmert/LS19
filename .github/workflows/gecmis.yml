@@ -47,6 +47,10 @@ jobs:
       # Bot işlemesi (GITHUB_TOKEN) "denetim" iş akışını tetiklemez: yeni veri main'e girmeden önce tüm testler burada koşar
       - name: Bağımlılıklar (test araçları)
         run: npm ci
+      # Testler yerel dosyaları bildirimle (varliklar.json) karşılaştırır: yeni üretilen veri için bildirim testlerden ÖNCE yeniden yazılmalı,
+      # yoksa veri değişen her koşu "Varlıklar eksik ya da eski" ile durur. Yükleme ve işleme testlerden sonradır.
+      - name: Bildirimi yeni veriyle güncelle
+        run: node tools/varliklar.mjs paketle
       - name: Tüm testler
         run: npm test
       - name: Değiştiyse yükle, işle ve gönder
