@@ -2,27 +2,40 @@
 // Protobuf tel biçimi: varint, 64-bit, uzunluk ön ekli, 32-bit. Kaynak: https://github.com/mapbox/vector-tile-spec (2.1).
 // Kullanım: decodeTile(Uint8Array) → { katmanAdı: { extent, features: [{ type, props, rings: [[[x, y], …], …] }] } } (x, y karo biriminde 0…extent).
 
-function Reader(buf) { this.b = buf; this.p = 0; }
-Reader.prototype.varint = function () {
-  let r = 0, s = 0, b;
-  do { b = this.b[this.p++]; if (s < 28) r |= (b & 0x7f) << s; else r += (b & 0x7f) * 2 ** s; s += 7; } while (b & 0x80);
-  return r >>> 0 === r ? r : r;                                     // 2^32'den küçükler için tamsayı
-};
-Reader.prototype.svarint = function () { const n = this.varint(); return n % 2 ? -(n + 1) / 2 : n / 2; };
-Reader.prototype.skip = function (wt) {
-  if (wt === 0) this.varint(); else if (wt === 1) this.p += 8; else if (wt === 2) { const l = this.varint(); this.p += l; } else if (wt === 5) this.p += 4; else throw new Error('MVT: bilinmeyen tel türü ' + wt);
-};
-Reader.prototype.sub = function () { const l = this.varint(), r = new Reader(this.b.subarray(this.p, this.p + l)); this.p += l; return r; };
-Reader.prototype.str = function () { const l = this.varint(), s = new TextDecoder().decode(this.b.subarray(this.p, this.p + l)); this.p += l; return s; };
-Reader.prototype.packed = function () { const r = this.sub(), out = []; while (r.p < r.b.length) out.push(r.varint()); return out; };
+// Kesik ya da bozuk karo hata verir (sessizce sonsuz döngüye ya da NaN köşelere dönüşmez): çağıran karoyu yok sayar.
+class Reader {
+  constructor(buf) { this.b = buf; this.p = 0; }
+  // sıradaki n baytı geç; geçilen parçanın başını döndürür
+  take(n) { const p = this.p; if (!(n >= 0 && p + n <= this.b.length)) throw new Error('MVT: karo kesik'); this.p = p + n; return p; }
+  varint() {
+    let r = 0;
+    for (let s = 0; s < 70; s += 7) {
+      const b = this.b[this.take(1)];
+      if (s < 28) r |= (b & 0x7f) << s; else r += (b & 0x7f) * 2 ** s;
+      if (b < 0x80) return r;
+    }
+    throw new Error('MVT: geçersiz varint');
+  }
+  svarint() { return unzigzag(this.varint()); }
+  skip(wt) {
+    if (wt === 0) this.varint(); else if (wt === 1) this.take(8); else if (wt === 2) this.take(this.varint()); else if (wt === 5) this.take(4);
+    else throw new Error('MVT: bilinmeyen tel türü ' + wt);
+  }
+  bytes() { const n = this.varint(), p = this.take(n); return this.b.subarray(p, p + n); }
+  sub() { return new Reader(this.bytes()); }
+  str() { return new TextDecoder().decode(this.bytes()); }
+  packed() { const r = this.sub(), out = []; while (r.p < r.b.length) out.push(r.varint()); return out; }
+  view(n) { return new DataView(this.b.buffer, this.b.byteOffset + this.take(n), n); }
+}
+const unzigzag = (n) => (n % 2 ? -(n + 1) / 2 : n / 2);
 
 function value(r) {
   let v = null;
   while (r.p < r.b.length) {
     const t = r.varint(), f = t >> 3, w = t & 7;
     if (f === 1) v = r.str();
-    else if (f === 2) { v = new DataView(r.b.buffer, r.b.byteOffset + r.p, 4).getFloat32(0, true); r.p += 4; }
-    else if (f === 3) { v = new DataView(r.b.buffer, r.b.byteOffset + r.p, 8).getFloat64(0, true); r.p += 8; }
+    else if (f === 2) v = r.view(4).getFloat32(0, true);
+    else if (f === 3) v = r.view(8).getFloat64(0, true);
     else if (f === 4 || f === 5) v = r.varint();
     else if (f === 6) v = r.svarint();
     else if (f === 7) v = !!r.varint();
@@ -30,17 +43,20 @@ function value(r) {
   }
   return v;
 }
-// geometri komutları → halkalar (yalnız MoveTo/LineTo/ClosePath; noktalar ve çizgiler de halka dizisi olarak döner)
+// geometri komutları → halkalar (yalnız MoveTo/LineTo/ClosePath; noktalar ve çizgiler de halka dizisi olarak döner).
+// Komut sayısı kalan parametrelerle sınırlıdır: bozuk karodaki 2^29'luk bir sayı milyonlarca NaN köşe üretip sekmeyi kilitlerdi
 export function geomRings(cmds) {
   const rings = []; let x = 0, y = 0, cur = null, i = 0;
   while (i < cmds.length) {
-    const c = cmds[i++], id = c & 7, n = c >> 3;
-    if (id === 1 || id === 2) {
-      for (let k = 0; k < n; k++) {
-        const dx = cmds[i++], dy = cmds[i++]; x += dx % 2 ? -(dx + 1) / 2 : dx / 2; y += dy % 2 ? -(dy + 1) / 2 : dy / 2;
-        if (id === 1) { cur = [[x, y]]; rings.push(cur); } else cur.push([x, y]);
-      }
-    } else if (id === 7) { /* halka kapanır */ } else break;
+    const c = cmds[i++], id = c & 7, n = Math.floor(c / 8);
+    if (id === 7) continue;                                                // ClosePath: halka kapanır, parametresi yok
+    if (id !== 1 && id !== 2) throw new Error('MVT: bilinmeyen geometri komutu ' + id);
+    if (n > (cmds.length - i) / 2) throw new Error('MVT: geometri kesik');
+    if (id === 2 && n && !cur) throw new Error('MVT: başlangıç noktası yok');
+    for (let k = 0; k < n; k++) {
+      x += unzigzag(cmds[i++]); y += unzigzag(cmds[i++]);
+      if (id === 1) { cur = [[x, y]]; rings.push(cur); } else cur.push([x, y]);
+    }
   }
   return rings;
 }

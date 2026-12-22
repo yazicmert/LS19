@@ -54,6 +54,7 @@ import { loadCut, decodeCut } from './producer.js';
 import { paylasimCoz, uydumPaylasilanAyarla } from './usersat.js';
 import { MainLink } from './producersync.js';
 import { PixelGovernor, floorRatio } from './perfgov.js';
+import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
 import { LOC, workerOpts, isEn, setLang } from './i18n.js';
 import { installGlossary } from './glossary.js';
@@ -118,11 +119,17 @@ world.onContextProblem = () => {
 let lastFrame = performance.now(), autoPilot = true;
 const manual = { throttle: 0, mode: 'PRO' };
 
-function resize() { world.resize(canvas.clientWidth, canvas.clientHeight); }
+// Tuval boyu ya da ekran yoğunluğu değişti (yakınlaştırma, pencerenin başka ekrana taşınması): çizim oranı sınırı ve uyarlanır çözünürlük yeni yoğunluğa göre kurulur
+function resize() {
+  if (world.syncDpr()) { gov.setMax(world.prMax, floorRatio(world.prMax)); if (!cinema.on) applyPixelRatio(gov.r); scaleDots(); }
+  world.resize(canvas.clientWidth, canvas.clientHeight);
+}
 window.addEventListener('resize', resize);
+// pencere başka yoğunlukta bir ekrana taşınınca boyut değişmeyebilir ('resize' gelmez): yoğunluk ayrıca izlenir
+(function dprIzle() { const q = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`); if (q.addEventListener) q.addEventListener('change', () => { resize(); dprIzle(); }, { once: true }); })();
 
-const worker = new Worker(new URL('./worker.js', import.meta.url), workerOpts());
-const send = (m) => worker.postMessage(m);
+const fizik = new FizikIsci({ ac: () => new Worker(new URL('./worker.js', import.meta.url), workerOpts()), ileti: (e) => fizikIleti(e), sorun: (m) => { if (S.designing) designFailed(m); else console.error('Fizik iş parçacığı:', m); } });
+const send = (m) => fizik.gonder(m);
 const ui = new UI(world, send);
 // Laboratuvar › Ay görevi: dört adımın özetleri ve sonuç kartı (ayui.js). Yalnız durumu okur; "Baştan uçur" görev çubuğundaki Baştan başlat ile aynı komuttur
 const ayui = new AyUI({ ui, restart: () => send({ cmd: 'restart' }),
@@ -136,7 +143,7 @@ const aymc = new AyMC({ get: () => (S.DESIGN && !S.designing ? { tStart: lastTSt
 function ayState() {
   const key = S.DESIGN ? ui.profileKeyOf(S.DESIGN.cfg || ui.getConfig()) : ui.profileKeyOf(ui.getConfig());
   return { profileName: PROFILES[key] ? PROFILES[key].name : 'Özel', dateISO: S.DESIGN && !S.designing ? E.utcString(S.DESIGN.LAUNCH.t_launch).slice(0, 10) : pendingDate,
-    designing: S.designing, ready: !!S.DESIGN && !S.designing && !!latestSentInit, running: S.running, done: !!(S.latest && S.latest.done), result: S.latest ? S.latest.result : null,
+    designing: S.designing, ready: !!S.DESIGN && !S.designing && fizik.kuruldu, running: S.running, done: !!(S.latest && S.latest.done), result: S.latest ? S.latest.result : null,
     met: S.latest && S.DESIGN ? S.latest.t - S.DESIGN.LAUNCH.t_launch : null, started: !!(S.latest && S.latest.t > ui.t0 + 1), vehicle: vehicleMode, landing: landingMode, optimalOk,
     rocket: S.DESIGN && S.DESIGN.STAGES && S.DESIGN.STAGES[0] ? S.DESIGN.STAGES[0].rocket : null };
 }
@@ -301,7 +308,7 @@ function initSky() {
   // ışıklarıyla derlenen program gökyüzünde kullanılmıyordu). Gökyüzüyle açılışta bu örtünün altında olur. Aile modelleri yüklenince sıraya eklenir.
   skyWarm = [S.sats.points, S.asts.points];
   if (S.sats.inst.ready) skyWarm.push(S.sats.inst.group); else S.sats.inst.onReady = () => skyWarm.push(S.sats.inst.group);
-  if (gov.r !== gov.max) { S.sats.setPixelScale(gov.r / world.prMax); S.asts.setPixelScale(gov.r / world.prMax); }          // oran önceden düşmüşse yeni katmanlar da aynı ölçekte
+  if (gov.r !== gov.max) scaleDots();          // oran önceden düşmüşse yeni katmanlar da aynı ölçekte
   const jobs = {};
   if (q.get('sats') !== '0') jobs.gp = (v) => S.sats.load(v);
   if (q.get('ast') !== '0') Object.assign(jobs, { neo: (v) => S.asts.load('neo', v), mb: (v) => S.asts.load('mb', v), sentry: (v) => S.asts.loadSentry(v) });
@@ -535,7 +542,7 @@ async function startDesign(dateStr) {
   S.START_MS = ms; pendingDate = dateStr; S.designing = true; S.latest = null;
   $('#dateInput').value = dateStr; ui.beginDesign(dateStr);
   if (nomWorker) { nomWorker.terminate(); nomWorker = null; }
-  if (latestSentInit) send({ cmd: 'pause', on: true });
+  send({ cmd: 'pause', on: true });
   S.running = false; setBtn($('#btnPlay'), 'play', 'Başlat');
   if (!(brief && brief.active)) { $('#loading').style.display = 'grid'; $('#loadBar').style.width = '0%'; $('#loadBack').hidden = true; }      // brifingde örtü yok: brifing kendi bekleme göstergesini gösterir
   $('#loadMsg').textContent = 'Görev tasarlanıyor: ' + dateStr;
@@ -568,7 +575,7 @@ async function startDesign(dateStr) {
   }
   $('#loadMsg').textContent = 'Görev kuruluyor…';
   if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design) };
-  send({ cmd: latestSentInit ? 'design' : 'init', ...msg, landing: landingMode }); latestSentInit = true;
+  fizik.gorev({ ...msg, landing: landingMode });
 }
 function designFailed(m) {
   if (/gönderemez/.test(m) && ui.rocket !== rocketOk) {                     // roketin yakıtı yetmedi: önceki rokete dön (Geri dön düğmesi onunla tasarlar)
@@ -580,7 +587,7 @@ function designFailed(m) {
   ui.designMsg('Bu tarih için tasarım başarısız: ' + m);
   if (brief && brief.waiting) { $('#loading').style.display = 'none'; brief.onFail(m); }          // brifing: hata brifingde gösterilir, seçimler değiştirilebilir
 }
-let latestSentInit = false, pendingDate = null, goodDate = null, urlApplied = false;
+let pendingDate = null, goodDate = null, urlApplied = false;
 ui.onDesign = startDesign;
 $('#loadBack').onclick = () => startDesign(goodDate && goodDate !== pendingDate ? goodDate : DEFAULT_DATE);
 // Δv panelinin "Nominal" sütunu: aynı tarihin bozulmasız otopilot uçuşu, ayrı bir iş parçacığında (~5 s)
@@ -623,7 +630,7 @@ function setVehicle(mode) {
   if (mode === vehicleMode) return; vehicleMode = mode;
   try { localStorage.setItem('ls19.vehicle', mode); } catch (e) { /* özel pencere */ }
   syncLanding();
-  if (latestSentInit && pendingDate) startDesign(pendingDate);               // araç değişince görev (önbellekteki tasarımla) yeniden kurulur
+  if (fizik.kuruldu && pendingDate) startDesign(pendingDate);               // araç değişince görev (önbellekteki tasarımla) yeniden kurulur
 }
 // roket: TLI kademesini (itki, Isp, park yörüngesindeki yakıt) değiştirir → görev yeniden tasarlanır. Roket bu aracı Ay'a gönderemezse (yakıt yetmez)
 // tasarım hata verir: önceki rokete dönülür ve neden gösterilir
@@ -742,7 +749,7 @@ $('#btnBrief').addEventListener('click', () => { if (!S.designing) { brief.open(
 document.querySelectorAll('[data-vehicle]').forEach((b) => b.addEventListener('click', () => setVehicle(b.dataset.vehicle)));
 document.querySelectorAll('[data-landing]').forEach((b) => b.addEventListener('click', () => setLanding(b.dataset.landing)));
 
-worker.onmessage = (e) => {
+function fizikIleti(e) {
   const d = e.data;
   if (d.type === 'designProgress') {
     $('#loadMsg').textContent = d.msg; if (d.frac != null) $('#loadBar').style.width = (100 * d.frac).toFixed(0) + '%';
@@ -790,16 +797,15 @@ worker.onmessage = (e) => {
     if (cinema.on && ((d.events && d.events.length) || (d.disp && d.disp.length))) cinema.onEvents(d.events || [], d.disp || []);   // fragman alt yazıları
     if (d.auto !== autoPilot) { autoPilot = d.auto; syncAuto(); }
   }
-};
+}
 
 let lastUpd = 0, lastSkyHud = 0, lastSatTab = 0;
 // Uyarlanır çizim çözünürlüğü (perfgov.js): kare süresi sürekli yüksekse piksel oranı kademeli düşer. Kapalı: ?adapt=0, otomasyon (webdriver), sinematik kip (post hattı kendi kalitesini yönetir)
 const gov = new PixelGovernor({ max: world.prMax, min: floorRatio(world.prMax) });          // taban: yüksek yoğunluklu ekranda en çok %25 düşüş (pikselleşme yok)
 const govOn = !navigator.webdriver && new URLSearchParams(location.search).get('adapt') !== '0';
-function applyPixelRatio(r) {
-  world.setPixelRatio(r);
-  const k = r / world.prMax; if (S.sats) S.sats.setPixelScale(k); if (S.asts) S.asts.setPixelScale(k);
-}
+// uydu/asteroit noktalarının ekrandaki boyu: geçerli oran / en yüksek oran
+function scaleDots() { const k = gov.r / world.prMax; if (S.sats) S.sats.setPixelScale(k); if (S.asts) S.asts.setPixelScale(k); }
+function applyPixelRatio(r) { world.setPixelRatio(r); scaleDots(); }
 // ?olcum=1: cihazda başarım okuması (perfhud.js; yalnız bu parametreyle yüklenir)
 let perfHud = null;
 if (new URLSearchParams(location.search).get('olcum') === '1') import('./perfhud.js').then((m) => { perfHud = new m.PerfHud(world); }).catch(() => {});

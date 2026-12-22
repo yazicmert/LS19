@@ -122,9 +122,7 @@ export async function uydumYukle(dosya, { ad, boy, renk, onay } = {}) {
   const bicim = bicimOf(adi); if (!bicim) throw new Error('bicim');
   if (buf.byteLength > SINIR.bayt) throw new Error('boyut');
   const M = await import('./usermodel.js');                                    // three.js yalnız gerekince (ayrı pencere hafif açılır)
-  const g = await M.modelCoz(buf, bicim), ucgen = M.ucgenSay(g), boyanir = !!g.userData.boyanir; M.modelBirak(g);
-  if (!ucgen) throw new Error('bos');
-  if (ucgen > SINIR.ucgen) throw new Error('ucgen');
+  const { g, ucgen } = await M.modelAl(buf, bicim), boyanir = !!g.userData.boyanir; M.modelBirak(g);          // 'bos', 'ucgen', 'dis-kaynak' burada
   const ozet = hex(await crypto.subtle.digest('SHA-256', buf));
   const a = ayarSuz({ ad: ad || adi.replace(/\.[^.]+$/, ''), boy, renk });
   return yaz({ ...a, dosya: new Blob([buf]), dosyaAdi: adi.slice(0, 120), bicim, bayt: buf.byteLength, ucgen, ozet,

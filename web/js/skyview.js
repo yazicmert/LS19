@@ -55,8 +55,8 @@ export class SkyView {
       this.skyDome.visible = k > 0; this.skyDome.material.opacity = 0.82 * k;
       this.skyDome.material.color.setRGB(0.08 + 0.15 * k, 0.16 + 0.27 * k, 0.32 + 0.37 * k);
       this.skyDome.position.set(0, 0, 0);
-      this.stars.material.color.setScalar(0.55 * (1 - k));
-    } else { if (this.skyDome) this.skyDome.visible = false; this.stars.material.color.setScalar(0.55); }
+      this.starLight(0.55 * (1 - k));
+    } else { if (this.skyDome) this.skyDome.visible = false; this.starLight(0.55); }
     const solarV = this.cam.mode === 'SOLAR' || obs;
     this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && !solarV, 0);
     const moonUp = !obs || dot(unit(sub(rm, eye)), this.obsPose(t).up) > 0;

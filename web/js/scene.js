@@ -7,6 +7,7 @@ import { makeUpperStage } from './rocketmodels.js';
 import { rocketOf } from './rockets.js';
 import * as E from './engine.js';
 import { loadTerrain, terrainBasis, HOLE_R } from './terrain.js';
+import { israrla } from './israr.js';
 import { VIEW, DEFAULT_SITE } from './moonsite.js';
 import { BODIES } from './ephem.js';
 import { HaloRef } from './halo.js';
@@ -68,11 +69,12 @@ const DEBRIS_SPIN_MAX = 0.2;
 // model dosyalarının yerleşim sayıları (glTF sahne extras'ı: çan çıkışı z/yarıçap, iticiler halkası z/yarıçap, len: kademe boyu; m). Modeller ertelenince
 // (vehicleFirst) alevler ve iticiler bu sayılarla kurulur; model gelince aynı değerleri yazar (test_texplan.js dosyalarla karşılaştırır)
 export const MODEL_PLACE = { lander: { exitZ: -2.65, exitR: 0.4, rcsZ: -0.26, rcsR: 1.5 }, stage: { exitZ: -8.96, exitR: 0.92, rcsZ: -7, rcsR: 2.15 }, orb: { exitZ: -6.19, exitR: 1.09, len: 4.55, rcsZ: -1.3, rcsR: 1.95 } };
+const MODEL_KINDS = Object.keys(MODEL_PLACE);
 export class World {
   constructor(canvas, labelsEl) {
     this.canvas = canvas; this.labelsEl = labelsEl;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
-    this.prMax = Math.min(window.devicePixelRatio, 2); this.renderer.setPixelRatio(this.prMax);          // prMax: en yüksek çizim oranı (uyarlanır düşürme perfgov.js)
+    this.prMax = 0; this.syncDpr(); this.renderer.setPixelRatio(this.prMax);          // prMax: en yüksek çizim oranı (uyarlanır düşürme perfgov.js)
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -102,65 +104,77 @@ export class World {
   // Yükleme hattı: dokular (texload.js: ana iş parçacığı dışında çözme, GPU'ya kareler arasında yükleme), arazi verisi ve modeller birlikte iner;
   // sahne kurulunca gölgelendiriciler önceden derlenir (ilk çizim derleme için donmasın). Dokular her cihazda önce önceden küçültülmüş (_lo)
   // dosyalardan gelir (masaüstünde ~29 MB yerine ~9 MB); masaüstü tam çözünürlüğü sonra alır (upgradeTextures).
+  // İnmeyen her doku ve model yer tutucuyla kurulur ve artan aralıkla yeniden istenir (israr.js): tek bir ağ hatası oturum boyunca eksik görüntü bırakmaz.
   async load(base, onProgress = () => {}) {
     this.base = base;
-    // Ay dokuları ilk görüntüyü beklemez (texplan.js moonFirst): sahne yer tutucularla kurulur, dokular hazırdan sonra iner (loadMoonLo)
-    const deferMoon = !moonFirst(typeof location !== 'undefined' ? location.search : ''), first = deferMoon ? TEX.filter((s) => !UPGRADE.moon.includes(s.key)) : TEX;
-    const deferModels = !vehicleFirst(typeof location !== 'undefined' ? location.search : '');
+    const search = typeof location !== 'undefined' ? location.search : '';
+    // Ay dokuları ilk görüntüyü beklemez (texplan.js moonFirst): sahne yer tutucularla kurulur, dokular hazırdan sonra iner (startMoonLo)
+    const deferMoon = !moonFirst(search), first = deferMoon ? TEX.filter((s) => !UPGRADE.moon.includes(s.key)) : TEX;
+    const deferModels = !vehicleFirst(search);
     const lowmem = this.lowMem = lowMemory(), total = first.length * 2 + (deferModels ? 2 : 5); let done = 0;       // doku başına 2 adım (çözüldü, GPU'da) + arazi verisi + 3 model + derleme
     const tick = (n) => { done++; onProgress(Math.min(1, done / total), n); };
-    const json = (f) => fetch(base + f).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((x) => { tick('dem'); return x; });
-    const models = () => this.fetchModels(tick);                       // NASA resmî Apollo modelleri: LM, S-IVB, hizmet modülü (tools/apollo_modelleri.mjs)
-    if (deferModels) for (const k of Object.keys(MODEL_PLACE)) Object.assign(this.place[k], MODEL_PLACE[k]);
-    const [T, dem, [lander, stage, orb]] = await Promise.all([loadTextures(this.renderer, base, { specs: first, lowmem: true, conc: lowmem ? 2 : 3, tick }), json('data/site_dem.json'),
-      deferModels ? [null, null, null] : models()]);
-    // ertelenen Ay renk dokusunun yer tutucusu: iniş arazisi malzemesi aynı programla (map'li) derlensin; gelince yerine geçer (applyUpgrade)
-    const mcol0 = deferMoon ? new THREE.DataTexture(new Uint8Array([150, 150, 150, 255]), 1, 1) : null; if (mcol0) { mcol0.colorSpace = THREE.SRGBColorSpace; mcol0.needsUpdate = true; }
-    this.build({ ...T, ...(mcol0 ? { mcol: mcol0 } : {}), dem, lander, stage, orb, modelsLater: deferModels });
+    const [T, dem, models] = await Promise.all([loadTextures(this.renderer, base, { specs: first, lowmem: true, conc: lowmem ? 2 : 3, tick }),
+      this.siteDem(DEFAULT_SITE).then((d) => { tick('dem'); return d; }), deferModels ? {} : this.fetchModels(MODEL_KINDS, tick)]);          // NASA resmî Apollo modelleri: LM, S-IVB, hizmet modülü (tools/apollo_modelleri.mjs)
+    this.texKat = {}; for (const [k, t] of Object.entries(T)) if (t) this.texKat[k] = 1;
+    this.modelVar = {}; for (const k of MODEL_KINDS) { if (models[k]) this.modelVar[k] = true; else Object.assign(this.place[k], MODEL_PLACE[k]); }
+    // Ay renk dokusunun yer tutucusu: iniş arazisi malzemesi aynı programla (map'li) derlensin; doku gelince yerine geçer (applyUpgrade)
+    const mcol0 = T.mcol ? null : new THREE.DataTexture(new Uint8Array([150, 150, 150, 255]), 1, 1); if (mcol0) { mcol0.colorSpace = THREE.SRGBColorSpace; mcol0.needsUpdate = true; }
+    this.build({ ...T, ...(mcol0 ? { mcol: mcol0 } : {}), dem, ...models });
     await this.precompile(); tick('gölgelendiriciler');
     this.ready = true;
-    this.modelsDeferred = deferModels;                                    // araç modelleri yükleme örtüsü kalkınca iner (startModels); araç görünürse hemen (modelWait)
+    this.modelsDeferred = MODEL_KINDS.some((k) => !this.modelVar[k]);     // eksik araç modelleri yükleme örtüsü kalkınca iner (startModels); araç görünürse hemen (modelWait)
     this.moonDeferred = deferMoon;                                        // Ay dokuları yükleme örtüsü kalkınca iner (startMoonLo; app.js reveal); Ay yakınsa hemen (moonTexWait)
+    this.texIsrar(first.map((s) => s.key), 1);                            // ilk yüklemede inmeyenler
     // masaüstü: Dünya ve yıldızların tam çözünürlüğü ilk görüntüden kısa süre sonra; Ay'ınki kamera yaklaşınca (placeFrame). Veri tasarrufunda yükseltme yok.
     const saveData = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
     if (!lowmem && !saveData) { this.texUp = {}; setTimeout(() => this.upgradeTextures('earth'), 1500); }
   }
-  // önceden küçültülmüş dokuyu tam çözünürlüklüsüyle değiştir (düşük öncelikli indirme, tek tek çözme); eski doku GPU'dan atılır.
+  // Dokunun sahnedeki katı (texKat): yok 0, küçük 1, tam 2. Yalnız uygulanan doku sayılır; bir dokuya daha düşük kat sonradan yazılmaz
+  eksikDoku(keys, kat) { const var_ = this.texKat || {}; return TEX.filter((s) => keys.includes(s.key) && (var_[s.key] || 0) < kat); }
+  // eksik dokuları indir ve uygula → hepsi istenen kata ulaştı mı. Tam çözünürlük kullanıcı gezinirken iner: düşük öncelik, tek tek, GPU yüklemesi tarayıcı boştayken
+  async texGetir(keys, kat) {
+    const specs = this.eksikDoku(keys, kat); if (!specs.length) return true;
+    const o = kat === 2 ? { lowmem: false, conc: 1, priority: 'low', idle: true } : { lowmem: true, conc: 2, priority: 'low' };
+    let T = {}; try { T = await loadTextures(this.renderer, this.base, { specs, ...o }); } catch (e) { T = {}; }
+    this.applyUpgrade(T, kat);
+    return !this.eksikDoku(keys, kat).length;
+  }
+  texIsrar(keys, kat) { return israrla(() => this.texGetir(keys, kat)); }
+  // önceden küçültülmüş dokuları tam çözünürlüklüleriyle değiştir; ilk deneme beklenir, inmeyenler arkada yeniden denenir.
   // Yüzey parçaları aynı uniform nesnelerini paylaşır ({ ...eu }): değer burada değişince onlarda da değişir.
   async upgradeTextures(group) {
     if (!this.texUp || this.texUp[group]) return;
     this.texUp[group] = 'iniyor';
-    const all = TEX.filter((s) => UPGRADE[group].includes(s.key) && s.flo), cl = all.find((s) => s.key === 'clouds'), specs = all.filter((s) => s !== cl);
-    const load = async (sp) => { try { return await loadTextures(this.renderer, this.base, { specs: sp, lowmem: false, conc: 1, priority: 'low', idle: true }); } catch (e) { return {}; } };
-    this.applyUpgrade(await load(specs));
+    const isler = [this.texIsrar(UPGRADE[group].filter((k) => k !== 'clouds'), 2)];
+    await isler[0].ilk;
     // statik bulut dokusu (8192×4096, ~6,5 MB) en sona: görev gününün gerçek bulutları (setRealClouds) gelirse bulut onlardan okunur, statik doku yalnız
     // buzul ve kapsam boşluğunda kullanılır (bodyshaders.js cloudAt) ve orada önceden küçültülmüş 4096×2048'lik doku yeter: tam doku hiç indirilmez.
     // Gerçek bulutlar gelmezse (bulut=0, ağ hatası, istenmedi) eskisi gibi indirilir.
-    if (cl) {
+    if (UPGRADE[group].includes('clouds')) {
       await this.realCloudsSettled();
-      if (this.earthU.useReal.value > 0.5) this.texUp.cloudsSkipped = true; else this.applyUpgrade(await load([cl]));
+      isler.push(israrla(async () => { this.texUp.cloudsSkipped = this.earthU.useReal.value > 0.5; return this.texUp.cloudsSkipped || this.texGetir(['clouds'], 2); }));
     }
-    this.texUp[group] = 'tamam';
+    const bitti = async (p) => (await Promise.all(isler.map((x) => x[p]))).every(Boolean);
+    this.texUp[group] = (await bitti('ilk')) ? 'tamam' : 'eksik';
+    if (this.texUp[group] === 'eksik') bitti('son').then((t) => { if (t) this.texUp[group] = 'tamam'; });
   }
-  // ertelenen Ay dokuları (önceden küçültülmüş): ilk görüntüden sonra düşük öncelikle; o sırada tam çözünürlük (upgradeTextures('moon')) başladıysa atılır
-  async loadMoonLo() {
-    this.moonPending = true;
-    let T = {};
-    try { T = await loadTextures(this.renderer, this.base, { specs: TEX.filter((s) => UPGRADE.moon.includes(s.key)), lowmem: true, conc: 2, priority: 'low' }); } catch (e) { T = {}; }
-    if (this.texUp && this.texUp.moon) { for (const t of Object.values(T)) if (t) t.dispose(); } else this.applyUpgrade(T);
-    this.moonPending = false;
-    return T;
+  // araç modelleri: istenen türler → { tür: sahne } (inmeyen tür yok)
+  async fetchModels(kinds, tick = () => {}) {
+    const gl = new GLTFLoader(), M = {}; gl.setMeshoptDecoder(MeshoptDecoder);
+    await Promise.all(kinds.map((k) => gl.loadAsync(`${this.base}models/${k}.glb`).then((g) => { M[k] = g.scene; tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
+    return M;
   }
-  fetchModels(tick = () => {}) {
-    const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
-    const glb = (f) => new Promise((res) => gl.load(this.base + 'models/' + f, (g) => { tick(f); res(g.scene); }, undefined, () => { tick(f + ' (yok)'); res(null); }));
-    return Promise.all([glb('lander.glb'), glb('stage.glb'), glb('orb.glb')]);
+  // eksik modelleri indir ve yerlerine koy → hepsi geldi mi
+  async modelGetir() {
+    const M = await this.fetchModels(MODEL_KINDS.filter((k) => !this.modelVar[k]));
+    this.applyModels(M); for (const k of Object.keys(M)) this.modelVar[k] = true;
+    return MODEL_KINDS.every((k) => this.modelVar[k]);
   }
-  // ertelenen araç modellerini başlat (bir kez): yükleme örtüsü kalkınca ya da araç görünür olunca
+  // eksik araç modellerini başlat (bir kez): yükleme örtüsü kalkınca ya da araç görünür olunca. İlk deneme beklenir, inmeyenler arkada yeniden denenir
   startModels() {
     if (this.modelsDeferred) {
       this.modelsDeferred = false; this.modelsPending = true;
-      this.modelsP = this.fetchModels().then(([lander, stage, orb]) => { this.applyModels({ lander, stage, orb }); }).catch(() => {}).finally(() => { this.modelsPending = false; });
+      this.modelsP = israrla(() => this.modelGetir()).ilk.finally(() => { this.modelsPending = false; });
     }
     return this.modelsP;
   }
@@ -171,28 +185,36 @@ export class World {
     this.startModels(); return true;
   }
   // gelen modeller yer tutucuların yerine geçer: şablon (landerModel, S-IVB şablonu, orbModel) ve ondan klonlanmış yığındaki kopyalar. Alevler, iticiler ve
-  // motor ışığı grupta kalır (yerleşim MODEL_PLACE ile aynı). Model inmediyse: iniş aracı/S-IVB yer tutucusu kalır, Ay yörünge kademesi çizimle kurulur.
+  // motor ışığı grupta kalır (yerleşim MODEL_PLACE ile aynı). İnmeyen tür: iniş aracı/S-IVB yer tutucusu kalır, Ay yörünge kademesi çizimle kurulur;
+  // model sonraki denemede gelirse çizimin de yerine geçer.
   applyModels(M) {
     const slotOf = (g) => (g ? g.children.find((c) => c.userData.modelSlot) : null);
     const sivb = this.stageModels && this.stageModels.sivb ? this.stageModels.sivb.group : this.stageModel;
     const holders = { lander: [this.landerModel], stage: [sivb, this.stageKey === 'sivb' ? this.stackStage : null], orb: [this.orbModel, this.orbStage] };
-    for (const kind of ['lander', 'stage', 'orb']) {
-      const src = M[kind] ? this.prepModel(M[kind], kind) : kind === 'orb' ? this.makeOrbitalStage() : null;
+    let degisti = false;
+    for (const kind of MODEL_KINDS) {
+      const old = slotOf(holders[kind][0]), cizim = kind === 'orb' && old && old.userData.yerTutucu;
+      const src = M[kind] ? this.prepModel(M[kind], kind) : cizim ? this.makeOrbitalStage() : null;
       if (!src) continue;
       let inner = slotOf(src);
       if (!inner) { inner = new THREE.Group(); while (src.children.length) inner.add(src.children[0]); }       // çizimle kurulan kademe: parçalar doğrudan grupta
-      inner.userData.modelSlot = true;
-      const old = slotOf(holders[kind][0]);
+      inner.userData.modelSlot = true; degisti = true;
       if (old) old.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material) o.material.dispose(); } });   // yer tutucu (kopyalar aynı geometriyi paylaşır)
       holders[kind].forEach((g, i) => { const s = slotOf(g); if (!g || !s) return; g.remove(s); g.add(i ? inner.clone() : inner); });
+      if (kind === 'orb' && this.flameO) this.flameO.position.z = this.place.orb.exitZ;                 // çizilen kademenin çanı modelinkinden kısa: alev çıkışa taşınır
     }
+    if (!degisti) return;
     for (const m of this.debrisMeshes.values()) this.scene.remove(m);
     this.debrisMeshes.clear();
     this.warm([this.landerModel, sivb, this.orbModel]);                  // yeni malzemelerin programları çizimden önce
   }
   // ertelenen Ay dokularını başlat (bir kez): yükleme örtüsü kalkınca ya da kamera Ay'a yaklaşınca. İlk görüntüye gereken verilerle (efemeris, görev
   // durumu) bant genişliği paylaşılmasın diye örtü kalkmadan başlamaz
-  startMoonLo() { if (this.moonDeferred) { this.moonDeferred = false; this.moonPending = true; this.moonTexP = this.loadMoonLo(); } return this.moonTexP; }
+  // (küçük dosyalar, düşük öncelikle). O sırada tam çözünürlük uygulandıysa küçükler atılır (applyUpgrade); inmediyse küçükler kalır
+  startMoonLo() {
+    if (this.moonDeferred) { this.moonDeferred = false; this.moonPending = true; this.moonTexP = this.texIsrar(UPGRADE.moon, 1).ilk.finally(() => { this.moonPending = false; }); }
+    return this.moonTexP;
+  }
   // Ay dokuları henüz yokken kamera Ay'a yakın mı (~40 Ay yarıçapı, tam çözünürlük eşiği): yükleme örtüsü dokuları bekler (app.js reveal); indirme hemen başlar
   moonTexWait() {
     if (!(this.moonDeferred || this.moonPending) || !this.moon || !(this.moon.position.length() < 40 * E.R_M)) return false;
@@ -205,8 +227,10 @@ export class World {
     if (this.realP) await this.realP.catch(() => false);
     while (this.realBusy) await this.realBusy.catch(() => null).then(() => new Promise((r) => setTimeout(r, 0)));     // aynı gün ikinci istek hemen döner: sürmekte olan indirme beklenir
   }
-  applyUpgrade(T) {
-    const slot = { day: [this.earthU, 'dayMap'], night: [this.earthU, 'nightMap'], clouds: [this.earthU, 'cloudMap'], mcol: [this.moonU, 'colorMap'], mnorm: [this.moonU, 'normalMap'], mh: [this.moonU, 'heightMap'] };
+  // gelen dokuları sahneye koy (kat: 1 küçük, 2 tam); kullanılmayan her doku atılır (GPU belleği)
+  applyUpgrade(T, kat = 1) {
+    const eu = this.earthU, mu = this.moonU, varKat = this.texKat || (this.texKat = {});
+    const slot = { day: [eu, 'dayMap'], night: [eu, 'nightMap'], clouds: [eu, 'cloudMap'], spec: [eu, 'specMap'], enorm: [eu, 'normalMap'], mcol: [mu, 'colorMap'], mnorm: [mu, 'normalMap'], mh: [mu, 'heightMap'] };
     // eski dokuyu kullanan her malzemede (iniş arazisi Ay renk dokusunu map olarak kullanır) ve uniform'da yenisiyle değiştir: atılan doku bir daha
     // çizilirse kapatılmış bitmap'ten yeniden yüklenmeye çalışılır (WebGL hatası, siyah yüzey)
     const swap = (old, t) => this.scene.traverse((o) => {
@@ -216,14 +240,17 @@ export class World {
       }
     });
     for (const [k, t] of Object.entries(T)) {
-      if (!t) continue;                                                            // inmediyse küçük doku kalır
-      const old = k === 'stars' ? this.stars.material.map : slot[k] ? slot[k][0][slot[k][1]].value : null;
-      if (!old || old === t) continue;
-      swap(old, t);
-      if (k === 'mh') { this.moonU.hSize.value.set(...t.userData.size); this.moonU.useHeight.value = 1; }      // ertelenmiş yüklemede kabartma ilk kez burada açılır
-      if (!old.isDataTexture) old.dispose();
+      if (!t) continue;                                                            // inmediyse eldeki kalır
+      if ((varKat[k] || 0) >= kat) { t.dispose(); continue; }                      // bu arada aynı ya da daha yüksek kat uygulandı
+      const old = k === 'stars' ? this.stars.material.map : slot[k][0][slot[k][1]].value;
+      if (old) swap(old, t); else { this.stars.material.map = t; this.stars.material.needsUpdate = true; }          // yıldız dokusu ilk yüklemede inmediyse malzemede map yoktur
+      varKat[k] = kat;
+      if (k === 'mh') { mu.hSize.value.set(...t.userData.size); mu.useHeight.value = 1; }      // ertelenmiş yüklemede kabartma ilk kez burada açılır
+      if (old && !old.isDataTexture) old.dispose();
     }
   }
+  // yıldızların parlaklığı (0–1); doku yokken karanlık: dokusuz küre düz gri gökyüzü çizerdi
+  starLight(k) { this.stars.material.color.setScalar(this.stars.material.map ? k : 0); }
   // Programları (gölgelendirici bağlama) ilk çizimden önce derle: KHR_parallel_shader_compile varsa ana iş parçacığını tutmadan.
   // Eşzamanlı hata denetimi paralel derlemeyi engeller: derleme sırasında kapatılır, sonra bağlama durumu toplu denetlenir.
   async precompile() {
@@ -285,9 +312,8 @@ export class World {
     const flat = (c) => { const d = new THREE.DataTexture(new Uint8Array(c), 1, 1); d.needsUpdate = true; return d; };
     // yıldızlar
     const starGeo = sphereGeometry(1e7, 64, 32);
-    const starMat = new THREE.MeshBasicMaterial({ map: A.stars, side: THREE.BackSide, depthWrite: false, color: new THREE.Color(0.55, 0.55, 0.6) });
-    if (!A.stars) starMat.color.set(0, 0, 0);
-    this.stars = new THREE.Mesh(starGeo, starMat); this.stars.renderOrder = -10; this.stars.frustumCulled = false; S.add(this.stars);
+    const starMat = new THREE.MeshBasicMaterial({ map: A.stars || null, side: THREE.BackSide, depthWrite: false });
+    this.stars = new THREE.Mesh(starGeo, starMat); this.stars.renderOrder = -10; this.stars.frustumCulled = false; this.starLight(0.55); S.add(this.stars);
     // Güneş
     this.sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,244,225,1)'), sizeAttenuation: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     this.sunSprite.scale.set(0.09, 0.09, 1); this.sunSprite.renderOrder = -9; S.add(this.sunSprite);
@@ -337,8 +363,8 @@ export class World {
     this.buildTiles(eu, mu);                                           // yüzey parçaları (surfaceview.js)
     // iniş arazisi: üretimi Web Worker'da (~0,9 sn, ana iş parçacığını tutmaz). Gelene dek aynı öznitelik/malzeme kümesiyle yer tutucu ağ durur:
     // gölgelendirici derlemesi (precompile) hazır olur, Ay küresinde delik açılmaz (holeCos 2.0); hazır olunca geometri ve ayrıntı dokusu yerine geçer
-    this.dem11 = A.dem; this.terrainSeq = 0; this.moonSite = VIEW.site;
-    if (A.dem) {
+    this.dem11 = A.dem; this.terrainSeq = 0; this.terrainJob = 0; this.moonSite = VIEW.site;
+    {
       const S0 = this.moonSite, B = terrainBasis(S0.latDeg, S0.lonDeg, E.R_M, S0.r - E.R_M);
       const ph = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); ph.channel = 1; ph.needsUpdate = true;          // yer tutucu normal haritası (aynı uv kanalı: aynı program)
       const mat = new THREE.MeshStandardMaterial({ map: A.mcol, vertexColors: true, roughness: 1.0, metalness: 0.0, color: new THREE.Color(0.8, 0.8, 0.8),
@@ -347,19 +373,13 @@ export class World {
       for (const [n, k] of [['position', 3], ['normal', 3], ['uv', 2], ['uv1', 2], ['color', 3]]) g0.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k));
       this.terrain = new THREE.Mesh(g0, mat); this.terrain.receiveShadow = true; this.terrain.visible = false; this.terrain.frustumCulled = false;
       this.terrainSite = B.sitePos; this.terrainReady = false; S.add(this.terrain);
-      const seq = this.terrainSeq;
-      loadTerrain(A.dem, S0.latDeg, S0.lonDeg, E.R_M, S0.r - E.R_M).then(({ geometry, detail }) => {
-        if (seq !== this.terrainSeq) { geometry.dispose(); detail.dispose(); return; }        // bu arada başka iniş yeri seçildi
-        const t = this.terrain, old = t.geometry, oldMap = t.material.normalMap;
-        t.geometry = geometry; t.material.normalMap = detail; t.frustumCulled = true; old.dispose(); oldMap.dispose();
-        this.holeCos0 = Math.cos(HOLE_R / E.R_M); this.terrainReady = true;                // sonraki karede placeTerrain görünürlüğü ve deliği ayarlar
-      });
+      this.buildSiteTerrain();                                                       // geometri ayrı iş parçacığında kurulur; hazır olunca placeTerrain görünürlüğü ve deliği ayarlar
     }
     // araç
     this.vehicle = new THREE.Group(); S.add(this.vehicle);
     this.landerModel = this.prepModel(A.lander, 'lander');
     this.stageModel = this.prepModel(A.stage, 'stage');             // TLI kademesi (şablon; araçtaki ve ayrılan kopyalar bundan klonlanır)
-    this.orbModel = A.orb ? this.prepModel(A.orb, 'orb') : A.modelsLater ? this.prepModel(null, 'orb') : this.makeOrbitalStage();         // Ay yörünge kademesi (iki kademeli iniş aracı; şablon); ertelenmişse yer tutucu
+    this.orbModel = this.prepModel(A.orb, 'orb');                   // Ay yörünge kademesi (iki kademeli iniş aracı; şablon); model henüz yoksa yer tutucu (startModels indirir, inmezse çizimle kurulur)
     this.vehicle.add(this.landerModel);
     // yığın (üstten alta): iniş aracı / Ay yörünge kademesi (varsa) / TLI kademesi; motorlar en altta
     this.orbStage = this.orbModel.clone(); this.orbStage.position.set(0, 0, -3.05 * KM); this.vehicle.add(this.orbStage);
@@ -455,24 +475,43 @@ export class World {
   // Dosya yoksa basit yedek geometri çizilir.
   // Ay iniş yeri değişince (app.js, görev hazır): küredeki delik yönü, arazi yaması ve işaretçi birlikte taşınır. Apollo 11: ölçülmüş LOLA 16 ppd yaması
   // (site_dem.json); öteki yerler: küresel dokudan türetilmiş yama (site_dems.json, yalnız gerekince indirilir). Eski yükleme sıra numarasıyla atılır.
-  async setMoonSite(site) {
-    if (!this.terrain || (this.moonSite && this.moonSite.id === site.id)) return;
-    this.moonSite = site; const seq = ++this.terrainSeq;
-    if (this.labels.site) this.labels.site.textContent = `${site.name.split(' · ')[0]} iniş yeri`;
-    this.moonU.siteDir.value.set(site.me[0], site.me[1], site.me[2]);            // yüzey parçaları da aynı uniform nesnesini paylaşır
-    this.terrainReady = false; this.terrain.visible = false; this.holeCos0 = 2.0; this.moonU.holeCos.value = 2.0;
-    let dem = this.dem11;
-    if (site.id !== DEFAULT_SITE) {
-      this.demsP ||= fetch('data/site_dems.json').then((r) => { if (!r.ok) throw new Error('site_dems.json'); return r.json(); });
-      try { dem = (await this.demsP).sites[site.id]; } catch (e) { this.demsP = null; dem = null; }
+  setMoonSite(site) {
+    if (!this.terrain) return Promise.resolve();
+    if (!this.moonSite || this.moonSite.id !== site.id) {
+      this.moonSite = site; this.terrainJob = 0;
+      if (this.labels.site) this.labels.site.textContent = `${site.name.split(' · ')[0]} iniş yeri`;
+      this.moonU.siteDir.value.set(site.me[0], site.me[1], site.me[2]);            // yüzey parçaları da aynı uniform nesnesini paylaşır
+      this.terrainReady = false; this.terrain.visible = false; this.holeCos0 = 2.0; this.moonU.holeCos.value = 2.0;
     }
-    if (seq !== this.terrainSeq || !dem) return;
-    const hS = site.r - E.R_M, B = terrainBasis(site.latDeg, site.lonDeg, E.R_M, hS);
-    const { geometry, detail } = await loadTerrain(dem, site.latDeg, site.lonDeg, E.R_M, hS);
-    if (seq !== this.terrainSeq) { geometry.dispose(); detail.dispose(); return; }
-    const t = this.terrain, old = t.geometry, oldMap = t.material.normalMap;
-    t.geometry = geometry; t.material.normalMap = detail; t.frustumCulled = true; old.dispose(); if (oldMap) oldMap.dispose();
-    this.terrainSite = B.sitePos; this.holeCos0 = Math.cos(HOLE_R / E.R_M); this.terrainReady = true;
+    return this.terrainReady || this.terrainJob ? Promise.resolve() : this.buildSiteTerrain();          // aynı yer: hazırsa ya da kuruluyorsa iş yok; önceki deneme başarısızsa yeniden
+  }
+  // iniş yerinin yükseklik verisi; dosya inmezse null (sonraki çağrı yeniden indirir)
+  async siteDem(id) {
+    const al = (f) => fetch((this.base || '') + f).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+    try {
+      if (id === DEFAULT_SITE) return this.dem11 || (this.dem11 = await al('data/site_dem.json'));
+      this.demsP ||= al('data/site_dems.json');
+      return (await this.demsP).sites[id] || null;
+    } catch (e) { if (id !== DEFAULT_SITE) this.demsP = null; return null; }
+  }
+  // geçerli iniş yerinin arazisini kur; veri inmezse ya da kurulum düşerse artan aralıkla yeniden dener. Eski iş sıra numarasıyla geçersizleşir.
+  // terrainJob: o an süren denemenin numarası (bekleme sırasında 0: setMoonSite beklemeden yeniden başlatabilir)
+  buildSiteTerrain() {
+    const site = this.moonSite, seq = ++this.terrainSeq, hS = site.r - E.R_M, eskidi = () => seq !== this.terrainSeq;
+    return israrla(async () => {
+      if (eskidi()) return true;
+      this.terrainJob = seq;
+      try {
+        const dem = await this.siteDem(site.id); if (eskidi()) return true;
+        if (!dem) return false;
+        const { geometry, detail } = await loadTerrain(dem, site.latDeg, site.lonDeg, E.R_M, hS);
+        if (eskidi()) { geometry.dispose(); detail.dispose(); return true; }        // bu arada başka iniş yeri seçildi
+        const t = this.terrain, old = t.geometry, oldMap = t.material.normalMap;
+        t.geometry = geometry; t.material.normalMap = detail; t.frustumCulled = true; old.dispose(); if (oldMap) oldMap.dispose();
+        this.terrainSite = terrainBasis(site.latDeg, site.lonDeg, E.R_M, hS).sitePos; this.holeCos0 = Math.cos(HOLE_R / E.R_M); this.terrainReady = true;
+        return true;
+      } finally { if (this.terrainJob === seq) this.terrainJob = 0; }
+    }).ilk;
   }
   prepModel(scene3, kind) {
     const g = new THREE.Group();
@@ -480,7 +519,7 @@ export class World {
       const mat = new THREE.MeshStandardMaterial({ color: kind === 'lander' ? 0xc8a24a : 0xdadde2, metalness: 0.6, roughness: 0.4 });
       const m = kind === 'lander' ? new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 3.2, 16), mat) : new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 12, 16), mat);
       m.rotation.x = Math.PI / 2; if (kind !== 'lander') m.position.z = -8;
-      m.userData.modelSlot = true;                                     // yer tutucu: model gelince yerine geçer (applyModels)
+      m.userData.modelSlot = m.userData.yerTutucu = true;              // yer tutucu: model gelince yerine geçer (applyModels)
       g.add(m); g.scale.setScalar(KM);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       return g;
@@ -604,6 +643,13 @@ export class World {
     }
   }
 
+  // ekran yoğunluğu → en yüksek çizim oranı (en çok 2×). Değiştiyse true; sinematik kipten dönüşte kullanılacak oran (_pr0) da yeni yoğunluğa taşınır
+  syncDpr() {
+    const m = Math.min(window.devicePixelRatio || 1, 2), eski = this.prMax;
+    if (m === eski) return false;
+    this.prMax = m; if (this._pr0 && eski) this._pr0 *= m / eski;
+    return true;
+  }
   setPixelRatio(r) { this.renderer.setPixelRatio(r); this.resize(this.canvas.clientWidth, this.canvas.clientHeight); }          // uyarlanır çözünürlük: tampon yeni orana göre yeniden boyutlanır
   // cine.prOverride: video dışa aktarımı (exporter.js) tam çıktı boyunu ister (sinematik kademenin piksel oranı yerine)
   resize(w, h) { if (this.cine.on && this.post && this._prOf) this.renderer.setPixelRatio(this.cine.prOverride || this._prOf(this.post.level)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.post) this.post.setSize(w, h); }
@@ -681,24 +727,31 @@ export class World {
     const M = await import('./mevsim.js'), gunler = M.mevsimDonemleri(ms), anahtar = gunler[0];
     if (anahtar === this.seasonKey) return true;
     this.seasonKey = anahtar; if (this.seasonAbort) this.seasonAbort.abort(); const ac = this.seasonAbort = new AbortController();
-    let kareler; try { kareler = (await Promise.all(gunler.map((g) => M.mevsimKaresi(g, { signal: ac.signal })))).filter(Boolean); } catch (e) { return false; }
-    if (ac.signal.aborted || this.seasonKey !== anahtar) return false;
-    const taban = kareler.length >= 2 ? this.seasonBase(M.MW, M.MH) : null;
-    if (!taban) { this.seasonKey = null; return false; }
-    let r = null;
+    const gecerli = () => !ac.signal.aborted && this.seasonKey === anahtar;
+    let oldu = false;
     try {
-      const w = new Worker(new URL('./mevsimworker.js', import.meta.url), { type: 'module' });
-      r = await new Promise((ok, no) => { w.onmessage = (e) => ok(e.data); w.onerror = no; w.postMessage({ kareler, taban }, [taban.buffer, ...kareler.map((k) => k.buffer)]); });
-      w.terminate();
-    } catch (e) { return false; }
-    if (ac.signal.aborted || this.seasonKey !== anahtar) return false;
-    const W = M.MW, H = M.MH, d = new Uint8Array(W * H * 4);              // DataTexture: satır 0 = v 0 = güney (oran kuzeyden başlar)
-    for (let y = 0; y < H; y++) d.set(r.data.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+      const kareler = (await Promise.all(gunler.map((g) => M.mevsimKaresi(g, { signal: ac.signal })))).filter(Boolean);
+      const taban = gecerli() && kareler.length >= 2 ? this.seasonBase(M.MW, M.MH) : null;
+      const r = taban ? await this.seasonRatio(kareler, taban) : null;
+      if (r && gecerli()) { this.applySeason(r.data, M.MW, M.MH); oldu = true; }
+    } catch (e) { /* ağ ya da iş parçacığı hatası: taban doku kalır */ }
+    if (!oldu && this.seasonKey === anahtar) this.seasonKey = null;            // başarısız dönem "yüklü" sayılmaz: sonraki görev kurulumu yeniden dener
+    return oldu;
+  }
+  // oran dokusu ayrı iş parçacığında; iş parçacığı sonuç, hata ve ileti hatasında kapatılır
+  async seasonRatio(kareler, taban) {
+    const w = new Worker(new URL('./mevsimworker.js', import.meta.url), { type: 'module' });
+    try {
+      return await new Promise((ok, no) => { w.onmessage = (e) => ok(e.data); w.onerror = w.onmessageerror = () => no(new Error('mevsim')); w.postMessage({ kareler, taban }, [taban.buffer, ...kareler.map((k) => k.buffer)]); });
+    } finally { w.terminate(); }
+  }
+  applySeason(oran, W, H) {
+    const d = new Uint8Array(W * H * 4);                                   // DataTexture: satır 0 = v 0 = güney (oran kuzeyden başlar)
+    for (let y = 0; y < H; y++) d.set(oran.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
     const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     const eu = this.earthU, old = eu.seasonMap.value; eu.seasonMap.value = t; eu.useSeason.value = 1;
     if (old && old.isDataTexture && old.image.width > 1) old.dispose();
-    return true;
   }
   // taban: gündüz dokusu (sRGB) + özyansıma (A), W × H, satır 0 = kuzey. Doku henüz yoksa null
   seasonBase(W, H) {
@@ -866,7 +919,7 @@ export class World {
     this.updateCelestial(t, rm, eye);
     // yıldızlar: aydınlık Ay yüzeyine ya da gündüz Dünya'ya pozlanan kamerada görünmez (Apollo fotoğraflarındaki gibi)
     const onSurface = extra.local && extra.local.p[2] < 30;
-    this.stars.material.color.setScalar(onSurface ? 0.08 : 0.55);
+    this.starLight(onSurface ? 0.08 : 0.55);
     this.central = central; this.info = info;
     if (this.cine.on) this.applyCineVis();
   }

@@ -121,7 +121,7 @@ function dims(file) {
   check('texload: yükleme boyutları userData.size\'da saklanır (kapatılan bitmap\'te image.width 0 olur)', /userData\.size = \[w, h\]/.test(tl) && /userData\.size/.test(sc) && !/A\.mh\.image/.test(sc));
   check('texload: nearest/mip ayarı yükleme öncesi (finish) yapılır; build() sonradan değiştirmez', /nearest\) \{ t\.magFilter = t\.minFilter = THREE\.NearestFilter; t\.generateMipmaps = false/.test(tl) && !/A\.mh\.(magFilter|minFilter|generateMipmaps|flipY)/.test(sc));
   check('texload: R8 yalnız bitmap yolunda (yedek yol RGBA: eski davranış)', /if \(s\.red\) \{ t\.format = THREE\.RedFormat/.test(tl) && !/decodeImage[\s\S]{0,400}RedFormat/.test(tl));
-  check('World.load: dokular (her cihazda önce küçük dosyalar), arazi verisi ve modeller birlikte iner; derleme ardından ready', /Promise\.all\(\[loadTextures\(this\.renderer, base, \{ specs: first, lowmem: true, conc: lowmem \? 2 : 3, tick \}\)/.test(sc) && /deferModels \? \[null, null, null\] : models\(\)\]\)/.test(sc) && /await this\.precompile\(\);[^]*this\.ready = true/.test(sc) && /first\.length \* 2 \+ \(deferModels \? 2 : 5\)/.test(sc));
+  check('World.load: dokular (her cihazda önce küçük dosyalar), arazi verisi ve modeller birlikte iner; derleme ardından ready', /Promise\.all\(\[loadTextures\(this\.renderer, base, \{ specs: first, lowmem: true, conc: lowmem \? 2 : 3, tick \}\)/.test(sc) && /deferModels \? \{\} : this\.fetchModels\(MODEL_KINDS, tick\)\]\)/.test(sc) && /await this\.precompile\(\);[^]*this\.ready = true/.test(sc) && /first\.length \* 2 \+ \(deferModels \? 2 : 5\)/.test(sc));
   check('precompile: derleme sırasında checkShaderErrors kapalı (paralel derleme), sonra eski değer ve bağlama durumu denetimi; 10 sn zaman aşımı; eklenti yoksa eşzamanlı compile (uyarı yok)', /checkShaderErrors = false/.test(sc) && /finally \{ r\.debug\.checkShaderErrors = was;/.test(sc) && /LINK_STATUS/.test(sc) && /setTimeout\(res, 10000\)/.test(sc) && /extensions\.has\('KHR_parallel_shader_compile'\)/.test(sc) && /else r\.compile\(this\.scene, this\.camera\)/.test(sc));
   check('bağlam kaybı: webglcontextlost preventDefault; geri gelince bir kez yenile (30 sn içinde ikinci kayıpta döngü yok)', /webglcontextlost[^\n]*preventDefault/.test(sc) && /webglcontextrestored/.test(sc) && /ls19\.ctxReload/.test(sc) && /Date\.now\(\) - last > 30000/.test(sc));
   check('precompile: bindirme katmanlarının saydam geçiş malzemesi (warmMaterial) de derlenir, sonra sahneden çıkarılır; malzeme atılmaz (warmMats)', /warmMaterial\(\) \{[^]*m\.transparent = true/.test(tiles) && /\[this\.earthWeld, this\.earthHls, this\.moonTiles2\][^\n]*L\.warmMaterial\(\)/.test(sc) && /this\.warmMats = warm\.map/.test(sc) && /for \(const o of warm\) \{ this\.scene\.remove\(o\); o\.geometry\.dispose\(\); \}/.test(sc));
@@ -168,14 +168,14 @@ function dims(file) {
 
 // ---------------------------------------------------------------- 7) tam çözünürlüğe yükseltme (masaüstü)
 {
-  const sc = sceneSrc(), ua = sc.indexOf('  applyUpgrade(T) {'), up = sc.slice(sc.indexOf('  async upgradeTextures('), sc.indexOf('\n  }\n', ua));      // yükseltme + uygulama (applyUpgrade)
+  const sc = sceneSrc(), ua = sc.indexOf('  applyUpgrade(T, kat = 1) {'), up = sc.slice(sc.indexOf('  eksikDoku('), sc.indexOf('\n  }\n', ua));      // yükseltme + uygulama (applyUpgrade)
   const keys = [...UPGRADE.earth, ...UPGRADE.moon];
   check('yükseltme grupları: Dünya (gündüz, gece, bulut, yıldız) ve Ay (renk, normal, yükseklik); hepsinin küçük dosyası var, küçük dosyası olan her doku bir grupta',
     keys.every((k) => TEX.find((s) => s.key === k && s.flo)) && TEX.filter((s) => s.flo).every((s) => keys.includes(s.key)), keys.join(','));
   check('yükseltme: yalnız düşük bellekli olmayan ve veri tasarrufu kapalı cihazda; Dünya ilk görüntüden sonra, Ay kamera ~40 Ay yarıçapına yaklaşınca; tek sefer',
     /if \(!lowmem && !saveData\) \{ this\.texUp = \{\}; setTimeout\(\(\) => this\.upgradeTextures\('earth'\)/.test(sc) && /this\.texUp && !this\.texUp\.moon && this\.moon\.position\.length\(\) < 40 \* E\.R_M\) this\.upgradeTextures\('moon'\)/.test(sc) && /if \(!this\.texUp \|\| this\.texUp\[group\]\) return;/.test(up));
   check('yükseltme: tam dosyalar düşük öncelikle, tek tek, GPU yüklemesi tarayıcı boştayken; yükseklikte boyut da güncellenir; eski doku atılır, inmeyen küçük kalır',
-    /lowmem: false, conc: 1, priority: 'low', idle: true/.test(up) && /requestIdleCallback\(\(\) => res\(\), \{ timeout: 2000 \}\)/.test(rd('../js/texload.js')) && /day: \[this\.earthU, 'dayMap'\][^\n]*mh: \[this\.moonU, 'heightMap'\]/.test(up) && /this\.moonU\.hSize\.value\.set\(\.\.\.t\.userData\.size\)/.test(up) &&
+    /lowmem: false, conc: 1, priority: 'low', idle: true/.test(up) && /requestIdleCallback\(\(\) => res\(\), \{ timeout: 2000 \}\)/.test(rd('../js/texload.js')) && /day: \[eu, 'dayMap'\][^\n]*mh: \[mu, 'heightMap'\]/.test(up) && /mu\.hSize\.value\.set\(\.\.\.t\.userData\.size\)/.test(up) &&
     /old\.dispose\(\)/.test(up) && /if \(!t\) continue;/.test(up) && /swap\(old, t\);/.test(up));
   check('yükseltme: eski doku sahnedeki her malzemede (özellikler ve uniform\'lar) yenisiyle değişir, sonra atılır (iniş arazisi Ay renk dokusunu map olarak kullanır)',
     /this\.scene\.traverse\(/.test(up) && /if \(m\[k\] === old\) \{ m\[k\] = t; m\.needsUpdate = true; \}/.test(up) && /if \(u && u\.value === old\) u\.value = t;/.test(up) && up.indexOf('swap(old, t)') < up.indexOf('old.dispose()') && /map: A\.mcol/.test(sc));
@@ -184,7 +184,7 @@ function dims(file) {
     const { register } = await import('node:module'); register('./importmap_loader.mjs', import.meta.url);
     const { World } = await import('../js/scene.js');
     const run = async (real, { early = true, never = false } = {}) => {
-      const calls = [], w = { texUp: {}, renderer: null, base: '', earthU: { useReal: { value: 0 } }, applyUpgrade: (T) => calls.push(T) };
+      const calls = [], w = Object.assign(Object.create(World.prototype), { texUp: {}, renderer: null, base: '', earthU: { useReal: { value: 0 } }, applyUpgrade: (T) => calls.push(T) });
       const job = new Promise((r) => setTimeout(() => { if (real) w.earthU.useReal.value = 1; r(real); }, 30));
       if (!never && early) w.realP = job;
       if (!never && !early) setTimeout(() => { w.realP = job; }, 10);
@@ -194,7 +194,7 @@ function dims(file) {
     };
     const a = await run(true), b = await run(false), c = await run(true, { early: false }), d = await run(false, { never: true });
     check('statik bulut: gündüz/gece/yıldız önce; bulut en sonda ve gerçek bulutlar gelirse hiç indirilmez (tek uygulama); gelmezse, sonradan istenip gelmezse ya da hiç istenmezse indirilir',
-      a.n === 1 && a.skipped && a.done === 'tamam' && b.n === 2 && !b.skipped && c.n === 1 && c.skipped && d.n === 2 && !d.skipped, JSON.stringify({ a, b, c, d }));
+      a.n === 1 && a.skipped && a.done === 'eksik' && b.n === 2 && !b.skipped && c.n === 1 && c.skipped && d.n === 2 && !d.skipped, JSON.stringify({ a, b, c, d }));
     check('gerçek bulut: aynı gün ikinci istek hemen döner, sürmekte olan indirme beklenir (realBusy); sonuç realP\'de', /this\.realBusy = B\.bulutMozaigi\(/.test(sc) && /while \(this\.realBusy\) await this\.realBusy/.test(sc) && /setRealClouds\(ms\) \{ const p = this\.loadRealClouds\(ms\); this\.realP = p; return p; \}/.test(sc));
   }
   // Ay dokuları ilk görüntüyü beklemez (açılışta Ay ekranda ~8 piksel); Ay'a yakın açılabilen adreslerde baştan iner
@@ -213,8 +213,8 @@ function dims(file) {
     const near = W(true, false, 3e4), far = W(true, false, 3e5), busy = W(false, true, 3e4), done = W(false, false, 3e4);
     check('Ay dokuları yükleme örtüsü kalkınca başlar; kamera Ay\'a yakınsa (< 40 Ay yarıçapı) hemen başlar ve örtü onları bekler (en çok 15 sn; yalnız konumlanmış sahnede); uzaktaysa ya da indiyse beklenmez',
       near[0] && near[1] === 1 && !far[0] && far[1] === 0 && busy[0] && !done[0] && /!\(placed && \(world\.modelWait\(\) \| world\.moonTexWait\(\)\) && now < revealAt \+ 15000\)/.test(rd('../js/app.js')) && /\$\('#loading'\)\.style\.display = 'none';\n  world\.startModels\(\); world\.startMoonLo\(\);/.test(rd('../js/app.js')));
-    check('ertelenen yükleme: tam çözünürlük (upgradeTextures moon) önce başladıysa küçük dosyalar atılır; arazi malzemesi map\'li yer tutucuyla derlenir',
-      /if \(this\.texUp && this\.texUp\.moon\) \{ for \(const t of Object\.values\(T\)\) if \(t\) t\.dispose\(\); \} else this\.applyUpgrade\(T\);/.test(sc) && /\.\.\.\(mcol0 \? \{ mcol: mcol0 \} : \{\}\)/.test(sc) && /this\.moonDeferred = deferMoon;/.test(sc));
+    check('ertelenen yükleme: küçük dosyalar istenir (tam çözünürlük önce uygulandıysa atılır: test_cizim); arazi malzemesi map\'li yer tutucuyla derlenir',
+      /this\.texIsrar\(UPGRADE\.moon, 1\)/.test(sc) && /\.\.\.\(mcol0 \? \{ mcol: mcol0 \} : \{\}\)/.test(sc) && /this\.moonDeferred = deferMoon;/.test(sc));
   }
   // araç modelleri ilk görüntüyü beklemez (Laboratuvar açılışında araç gizli); yer tutucular gelen modelle değişir
   {

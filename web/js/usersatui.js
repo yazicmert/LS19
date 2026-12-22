@@ -18,6 +18,7 @@ const HATA = {
   occt: 'CAD dönüştürücüsü yüklenemedi. Sayfayı yenileyip yeniden dene.',
   ucgen: 'Model 1,5 milyon üçgenden fazla. CAD programında daha kaba bir ağla (mesh) dışa aktar.',
   bos: 'Dosyada çizilebilir bir yüzey bulunamadı.',
+  'dis-kaynak': 'Model başka adreslerdeki dosyalara bağlı. Dokuları ve geometriyi dosyanın içine gömerek (GLB) yeniden dışa aktar.',
 };
 // boy sürgüsü: logaritmik (0,1–120 m)
 const L0 = Math.log(SINIR.boyMin), L1 = Math.log(SINIR.boyMax);
@@ -138,7 +139,7 @@ export class SatPane {
     let M, THREE;
     try { [M, THREE] = await Promise.all([import('./usermodel.js'), import('three')]); } catch (e) { cv.replaceWith(el('p', 'pd-note', 'Önizleme bu pencerede açılamadı.')); return; }
     const { uydumKayit } = await import('./usersat.js'), r = await uydumKayit(); if (!r || !cv.isConnected) return;
-    let model; try { model = await M.modelCoz(await r.dosya.arrayBuffer(), r.bicim); } catch (e) { return; }
+    let model; try { model = (await M.modelAl(await r.dosya.arrayBuffer(), r.bicim)).g; } catch (e) { return; }
     if (!cv.isConnected) { M.modelBirak(model); return; }
     let ren; try { ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { M.modelBirak(model); return; }
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.01, 100);

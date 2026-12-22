@@ -23,6 +23,7 @@ export class SatModels {
   // posFn(entry, t) -> ICRF konum (km) · entries: [{ uid, key, name }] (model eşleşen uydular)
   constructor(scene) {
     this.scene = scene; this.entries = []; this.cache = new Map(); this.on = new Map(); this.lastScan = 0; this.onLoad = null; this.nearest = [];
+    this.hata = new Map();                                            // inmeyen model: anahtar → { n: art arda hata, t: yeniden deneme anı (ms) }
     this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     // kamera yönünden yumuşak dolgu ışığı: Güneş'in görmediği yüzler (ve Dünya'nın gölgesindeki uydular) kapkara kalmasın.
     // Yalnız model çizilirken açık; gölgedeyken daha güçlü (kartta ve bildirimde "gölgede" yazar).
@@ -32,26 +33,35 @@ export class SatModels {
   }
   setEntries(list) { this.entries = list; }
   isReady(uid) { const o = this.on.get(uid); return !!(o && o.obj); }
-  // model şablonu: bir kez indirilir, her uydu için kopyalanır; boyut gerçek ölçeğe (km) getirilir
+  // model şablonu: bir kez indirilir, her uydu için kopyalanır; boyut gerçek ölçeğe (km) getirilir. İnmezse kayıt silinir ve bekleme başlar (cooling)
   template(key) {
     let c = this.cache.get(key);
     if (c) { c.used = performance.now(); return c; }
     c = { used: performance.now(), obj: null, err: null };
-    c.promise = fetchGlb(`models/sats/${key}.glb.gz`).then((buf) => this.loader.parseAsync(buf, 'models/sats/')).then((g) => {
-      const root = g.scene, box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), cen = box.getCenter(new THREE.Vector3());
-      const k = MODELS[key].size / 1000 / Math.max(size.x, size.y, size.z);
-      root.traverse((o) => {
-        if (!o.isMesh) return; o.frustumCulled = false;
-        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          if (m.metalness > 0.4) m.metalness = 0.4;                    // ortam haritası yok: tam metal yüzeyler kapkara görünmesin
-          m.side = THREE.DoubleSide;
-        }
+    c.promise = fetchGlb(`models/sats/${key}.glb.gz`).then((buf) => this.loader.parseAsync(buf, 'models/sats/')).then(
+      (g) => { c.obj = this.prepare(g.scene, MODELS[key]); this.hata.delete(key); return c; },
+      (e) => {
+        c.err = e; this.cache.delete(key);
+        const n = ((this.hata.get(key) || {}).n || 0) + 1; this.hata.set(key, { n, t: performance.now() + Math.min(300e3, 10e3 * 2 ** (n - 1)) });
+        return c;
       });
-      const pivot = new THREE.Group(), inner = new THREE.Group(); root.position.copy(cen).multiplyScalar(-1); inner.add(root); pivot.add(inner); pivot.scale.setScalar(k);
-      if (MODELS[key].rot) inner.rotation.set(...MODELS[key].rot);
-      c.obj = pivot; return c;
-    }).catch((e) => { c.err = e; });
     this.cache.set(key, c); this.trim(); return c;
+  }
+  // inmeyen modelin bekleme süresi sürüyor mu (300 ms'lik tarama aynı dosyayı art arda istemesin)
+  cooling(key, now) { const h = this.hata.get(key); return !!h && now < h.t; }
+  prepare(root, md) {
+    const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), cen = box.getCenter(new THREE.Vector3());
+    root.traverse((o) => {
+      if (!o.isMesh) return; o.frustumCulled = false;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (m.metalness > 0.4) m.metalness = 0.4;                    // ortam haritası yok: tam metal yüzeyler kapkara görünmesin
+        m.side = THREE.DoubleSide;
+      }
+    });
+    const pivot = new THREE.Group(), inner = new THREE.Group(); root.position.copy(cen).multiplyScalar(-1); inner.add(root); pivot.add(inner);
+    pivot.scale.setScalar(md.size / 1000 / Math.max(size.x, size.y, size.z));
+    if (md.rot) inner.rotation.set(...md.rot);
+    return pivot;
   }
   trim() {                                                           // en eski kullanılan şablonları GPU'dan at
     if (this.cache.size <= KEEP) return;
@@ -62,31 +72,35 @@ export class SatModels {
       c.obj.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); m.dispose(); } } });
     }
   }
+  // en yakın modelli uyduları seç, uzaklaşanı kaldır, yaklaşanın modelini iste (saniyede ~3 kez; tüm liste birkaç düzine).
+  // Modeli inmeyen uydu yakında kaldıkça bekleme dolunca yeniden denenir; uzaklaşıp yeniden yaklaşılınca beklenmez
+  scan(t, eye, posFn, forced, now) {
+    const near = [], cand = forced && !this.entries.some((e) => e.uid === forced.uid) ? [...this.entries, forced] : this.entries;
+    for (const e of cand) {
+      const p = posFn(e, t); if (!p) continue;
+      const d = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+      if (d < showDist(e.key)) near.push({ e, d });
+    }
+    near.sort((a, b) => a.d - b.d); this.nearest = near.slice(0, MAX_ON).map((x) => x.e);
+    const want = new Set(this.nearest.map((e) => e.uid)), keys = new Set(near.map((x) => x.e.key));
+    for (const [uid, o] of this.on) if (!want.has(uid)) { if (o.obj) this.scene.remove(o.obj); this.on.delete(uid); }
+    for (const key of this.hata.keys()) if (!keys.has(key)) this.hata.delete(key);
+    for (const e of this.nearest) if (!this.on.has(e.uid) && !this.cooling(e.key, now)) this.request(e);
+  }
+  request(e) {
+    const o = { key: e.key, obj: null, e }, c = this.template(e.key), bildir = (d) => { if (this.onLoad) this.onLoad(e, d); };
+    this.on.set(e.uid, o);
+    if (!c.obj) bildir('start');
+    c.promise.then(() => {
+      const gecerli = this.on.get(e.uid) === o;
+      if (c.err) { if (gecerli) this.on.delete(e.uid); bildir('error'); return; }
+      if (gecerli) { o.obj = c.obj.clone(); this.scene.add(o.obj); bildir('done'); }
+    });
+  }
   // her kare: eye (ICRF, km), posFn(entry, t) konum; forced: kamera odağındaki uydu (her zaman aday)
   update(t, eye, posFn, sunDir, forced = null) {
     const now = performance.now();
-    if (now - this.lastScan > 300) {                                  // en yakın modelli uyduları seç (tüm liste birkaç düzine)
-      this.lastScan = now;
-      const near = [];
-      const cand = forced && !this.entries.some((e) => e.uid === forced.uid) ? [...this.entries, forced] : this.entries;
-      for (const e of cand) {
-        const p = posFn(e, t); if (!p) continue;
-        const d = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
-        if (d < showDist(e.key)) near.push({ e, d });
-      }
-      near.sort((a, b) => a.d - b.d); this.nearest = near.slice(0, MAX_ON).map((x) => x.e);
-      const want = new Set(this.nearest.map((e) => e.uid));
-      for (const [uid, o] of this.on) if (!want.has(uid)) { if (o.obj) this.scene.remove(o.obj); this.on.delete(uid); }
-      for (const e of this.nearest) if (!this.on.has(e.uid)) {
-        const o = { key: e.key, obj: null, e }; this.on.set(e.uid, o);
-        const c = this.template(e.key);
-        if (!c.obj && !c.err && this.onLoad) this.onLoad(e, 'start');
-        c.promise.then(() => {
-          if (this.on.get(e.uid) !== o || !c.obj) { if (c.err && this.onLoad) this.onLoad(e, 'error'); return; }
-          o.obj = c.obj.clone(); this.scene.add(o.obj); if (this.onLoad) this.onLoad(e, 'done');
-        });
-      }
-    }
+    if (now - this.lastScan > 300) { this.lastScan = now; this.scan(t, eye, posFn, forced, now); }
     let any = false, lead = null; this.hideRadius = 0;
     for (const o of this.on.values()) {
       if (!o.obj) continue;
