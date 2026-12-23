@@ -67,7 +67,7 @@ export class UI {
   constructor(world, send) {
     this.world = world; this.send = send;
     this.events = []; this.plan = []; this.t0 = 0; this.tLaunch = 0; this.dispEvents = []; this.fc = null; this.fcSig = '';
-    this.series = { t: [], alt: [], spd: [] }; this.lastSample = -Infinity;
+    this.series = { t: [], alt: [], spd: [], ref: null }; this.lastSample = -Infinity;
     this.lastHud = 0; this.lastEph = 0; this.tab = 'gorev'; this.nominal = null; this.live = null; this.design = null;
     this.skyTab = 'takip';
     document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
@@ -258,7 +258,7 @@ export class UI {
   pickTick(t, now) { if (this.pick && now - (this.lastPick || 0) > 500) { this.lastPick = now; this.renderPick(t); } }
   reset(plan, t0, tLaunch) {
     this.plan = plan; this.t0 = t0; this.tLaunch = tLaunch; this.events = []; this.evVer = (this.evVer || 0) + 1; this.planUi = null;
-    this.series = { t: [], alt: [], spd: [] }; this.lastSample = -Infinity;
+    this.series = { t: [], alt: [], spd: [], ref: null }; this.lastSample = -Infinity;
     this.dispEvents = []; this.fc = null; this.fcSig = '';
     $('#log').replaceChildren(); this.renderPlan(t0); this.renderDv(); this.cp.reset();
   }
@@ -358,19 +358,23 @@ export class UI {
 
   // grafik örnekleri worker'ın yol noktalarından (olaya atlamada geçmiş de gelir)
   addSamples(points, reset) {
-    if (reset) this.series = { t: [], alt: [], spd: [] };
+    if (reset) this.series = { t: [], alt: [], spd: [], ref: null };
+    const S = this.series;
     for (const q of points) {
       const rm = E.moonPos(q.t), rsv = E.sub(q.r, rm), rs = E.norm(rsv), nearM = rs < E.MOON_ZONE;
-      let alt, vv;
+      let alt, vv, ref = 'E';
       // Ay: ortalama yarıçapa göre (Ay yörüngesi panel ve günlükle aynı); motorlu inişte (q.ph: PDI → temas) iniş yeri yüzeyine göre ve yüzeye göre hız
       if (nearM) {
-        const vs = E.sub(q.v, E.moonVel(q.t)), powered = LANDING_PHASES.has(q.ph);
+        const vs = E.sub(q.v, E.moonVel(q.t)), powered = LANDING_PHASES.has(q.ph); ref = powered ? 'S' : 'M';
         alt = powered ? rs - VIEW.site.r : rs - E.R_M;
         vv = powered ? E.norm(E.sub(vs, E.cross(E.omegaMoon(q.t), rsv))) : E.norm(vs);
       } else { alt = ellipsoidAlt(q.r, E.earthIcrfToItrf(q.t)[2]); vv = E.norm(q.v); }
-      this.series.t.push((q.t - this.tLaunch) / 3600); this.series.alt.push(Math.max(alt, 0.001)); this.series.spd.push(vv);
+      const th = (q.t - this.tLaunch) / 3600;
+      if (S.ref && S.ref !== ref) { S.t.push(th); S.alt.push(NaN); S.spd.push(NaN); }          // başvuru değişti (Dünya → Ay → iniş yeri): iki tanımın değerleri çizgiyle birleştirilmez
+      S.ref = ref; S.t.push(th); S.alt.push(Math.max(alt, 0.001)); S.spd.push(vv);
     }
-    if (this.series.t.length > 8000) for (const k of ['t', 'alt', 'spd']) this.series[k].splice(0, 2000);
+    // uzun görev: baştaki örnekler atılmaz (kalkış grafikten kaybolurdu); her iki örnekten biri kalır, kopukluklar ve son örnek korunur
+    if (S.t.length > 8000) { const n = S.t.length, kal = S.t.map((_, i) => i % 2 === 0 || i === n - 1 || !Number.isFinite(S.alt[i])); for (const k of ['t', 'alt', 'spd']) S[k] = S[k].filter((_, i) => kal[i]); }
   }
 
   // evre adı (HUD ve kontrol paneli ortak): park yörüngesinde irtifa da yazar
