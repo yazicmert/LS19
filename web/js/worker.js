@@ -254,7 +254,7 @@ onmessage = (e) => {
     case 'autoWarp': autoWarp = d.on; break;
     case 'auto':
       if (d.on && manual.throttle > 0) endManualBurn();
-      M.setAuto(d.on, tDisp); manual.throttle = 0; manual.hold = null; break;
+      M.setAuto(d.on, tDisp); manual.throttle = 0; manual.hold = !d.on && manual.mode === 'HOLD' ? M.holdDir() : null; break;       // 'sabit' seçili kaldıysa araç o anki yönünü tutar
     case 'manual':
       if (d.mode) { manual.mode = d.mode; if (d.mode === 'HOLD') manual.hold = M.holdDir(); }
       if (d.throttle !== undefined) {
@@ -265,7 +265,7 @@ onmessage = (e) => {
       }
       break;
     case 'solver': nbody = !!d.nbody; M.setSolver(nbody); break;
-    case 'landing': if (LANDING_MODES[d.mode]) { landingMode = d.mode; if (!M.done) M.landing = conicReady() ? landingMode : 'zem'; } break;     // PDI'dan önce etkili (iniş başlamışsa sürmekte olan güdüm değişmez)
+    case 'landing': if (LANDING_MODES[d.mode]) { landingMode = d.mode; if (!M.done && !M.events.some((x) => x.key === 'DOI_END')) M.landing = conicReady() ? landingMode : 'zem'; } break;     // iniş süzülmesinden önce etkili (güdüm DOI bitince seçilir); sonra M.landing uçulan güdüm olarak kalır, yeni seçim baştan uçurunca geçerli olur
     case 'perturb': M.perturb(tDisp, d.dv); break;
     case 'separate': M.manualSeparate(tDisp); break;
     case 'seek': seek(d.t); postMessage({ type: 'restarted', t0: M.t0, plan: M.plan, seek: true, play: d.play }); break;                                  // play: sarmadan sonraki oynama durumu (verilmezse oynar)

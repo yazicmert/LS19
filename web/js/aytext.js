@@ -171,7 +171,7 @@ export function ayLinkFromState({ date, cfg, profileKey, vehicle, landing }) {
 export function ayStateFromLink(q, { profiles = {}, validSite = (x) => x } = {}) {
   if (!AY_LINK_KEYS.some((k) => q.has(k))) return null;
   const L = { full: q.has('arac') || q.has('gudum') };
-  const d = q.get('date'); if (ISO_DAY.test(d || '') && Number.isFinite(Date.parse(d + 'T00:00:00Z'))) L.date = d;
+  const d = q.get('date'); const ms = ISO_DAY.test(d || '') ? Date.parse(d + 'T00:00:00Z') : NaN; if (Number.isFinite(ms) && new Date(ms).toISOString().startsWith(d)) L.date = d;       // takvimde olmayan gün (31 Şubat) JS'te sonraki aya kayar: atılır
   const pk = (q.get('profile') || '').toUpperCase(); if (Object.hasOwn(profiles, pk)) L.profile = pk;
   if (!L.profile) {
     const c = {}; let n = 0;
