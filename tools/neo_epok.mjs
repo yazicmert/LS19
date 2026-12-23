@@ -41,8 +41,17 @@ export function tasi(eng, el, jd1, opt = {}) {
   return { el: oscElements([y[0] - p1[0], y[1] - p1[1], y[2] - p1[2]], [y[3] - v1[0], y[4] - v1[1], y[5] - v1[2]]) };
 }
 
+// JPL yarım yanıt verirse iyi dosyanın yerini almasın: bilinen NEO sayısı 43 binin üstünde ve yalnız artar
+export const ENAZ_NEO = 40000;
+export function neoSorunu(d, enAz = ENAZ_NEO) {
+  if (!d || !Array.isArray(d.fields) || !Array.isArray(d.data)) return 'beklenmeyen yanıt biçimi';
+  const eksik = FIELDS.split(',').filter((f) => !d.fields.includes(f)); if (eksik.length) return 'eksik alan: ' + eksik.join(', ');
+  return d.data.length < enAz ? `${d.data.length} NEO (en az ${enAz})` : '';
+}
+
 async function main() {
-  const d = await veri(), F = d.fields, ix = Object.fromEntries(F.map((f, k) => [f, k]));
+  const d = await veri(), sorun = neoSorunu(d, arg('--girdi') ? 1 : ENAZ_NEO); if (sorun) throw new Error(`SBDB: ${sorun}; dosya yazılmadı`);
+  const F = d.fields, ix = Object.fromEntries(F.map((f, k) => [f, k]));
   const jd1 = arg('--epok') ? +arg('--epok') : Math.floor(Date.now() / 86400000 + 2440587.5 - 0.5) + 0.5;   // bugünün 0h'si (TDB ~ UTC, 69 s fark önemsiz)
   const b = fs.readFileSync(path.join(ROOT, 'web/data/de440s.bsp')), eng = new DeflectEngine(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   const satir = d.data.map((x) => ({ des: x[ix.pdes], ep: +x[ix.epoch], a: +x[ix.a], e: +x[ix.e], i: +x[ix.i], om: +x[ix.om], w: +x[ix.w], ma: +x[ix.ma],
@@ -64,7 +73,7 @@ async function main() {
   const out = { aciklama: 'Eski dönemli JPL SBDB NEO öğeleri, N-cisim tümlemesiyle (DE440s) ortak döneme taşınmış; Dünya\'ya çarpmış cisimler ayrı',
     kaynak: 'JPL SBDB (oskülatör öğeler) + LS19 N-cisim tümleyicisi', t: Date.now(), epok: jd1, esikGun: ESIK,
     alanlar: ['kaynakDonem', 'kaynakA', 'a', 'e', 'i', 'om', 'w', 'ma'], n: Object.keys(o).length, o, carpan };
-  fs.writeFileSync(CIKTI, JSON.stringify(out));
+  fs.writeFileSync(CIKTI + '.yeni', JSON.stringify(out)); fs.renameSync(CIKTI + '.yeni', CIKTI);          // yarıda kalan yazma eski dosyayı bozmaz
   console.error(`${is.length} cisim tümlendi (${((Date.now() - t0) / 1000).toFixed(0)} s): ${out.n} yeni dönem, ${carpan.length} çarpma → ${CIKTI}`);
   for (const c of carpan) console.error(`  çarpmış: ${c.des}  JD ${c.jd}  ${c.km} km`);
 }
