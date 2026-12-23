@@ -48,7 +48,7 @@ okV &&= giren >= 1;
 const D2 = Math.PI / 180, aciK = (a, b) => { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; return Math.atan2(Math.hypot(...c), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / D2; };
 let enIz = 0, enAlt = 0, enDaire = 0;
 for (const [ms, lat, lon, alt] of G.iz) {
-  const st = P.stateAt(rec, ms), yon = [Math.cos(lat * D2) * Math.cos(lon * D2), Math.cos(lat * D2) * Math.sin(lon * D2), Math.sin(lat * D2)];
+  const st = P.stateAt(rec, ms), yon = P.ecfFromGeodetic(lat, lon, 0);          // jeodezik alt noktanın yer merkezinden yönü (3B küre de haritayı bu yöne çizer)
   const iz = P.groundTrack(rec, ms, 0, 1, 4).pts[0];
   enIz = Math.max(enIz, aciK(iz.p, yon)); enAlt = Math.max(enAlt, Math.abs(st.alt - alt));
   for (const minEl of [0, 10]) for (const q of P.footprint(iz.p, st.alt, minEl, 16)) {
