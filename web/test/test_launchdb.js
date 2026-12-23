@@ -48,5 +48,22 @@ ok(countryName('CN') === 'Çin' && countryName('XX') === 'XX', 'ülke adları');
   check('canlı kayıt sonuç süzgeci: başarısız fırlatma yalnız "Başarısız"da', !canliUyar(l, { sonuc: 'S' }) && canliUyar(l, { sonuc: 'F' }) && canliUyar({ ...l, durum: 'kismi' }, { sonuc: 'F' }) && canliUyar({ ...l, durum: 'basarili' }, { sonuc: 'S' }) && !canliUyar({ ...l, durum: 'ucusta' }, { sonuc: 'S' }));
   check('canlı kayıtta küçük harfli arama ve yıl/ülke', canliUyar(l, { q: 'iss falcon' }) && !canliUyar(l, { q: 'soyuz' }) && canliUyar(l, { yil: 2026 }) && !canliUyar(l, { yil: 2025 }) && !canliUyar(l, { ulke: 'US' }));
 }
+{
+  const { yeniler, eksikAra, veriGunu } = await import('../js/launchdb.js');
+  // İstatistik satırındaki sayı, dokununca açılan listenin sayısıdır (her yıl, her satır)
+  let satir = 0, fark = 0;
+  for (const y of py.yillar) { const s = yearSummary(db, y);
+    for (const [ad, L] of Object.entries({ roket: s.roket, yer: s.yer, ulke: s.ulke, amac: s.amac })) for (const [k, c] of L) { satir++; if (filterIdx(db, { yil: y, [ad]: k }).length !== c) fark++; } }
+  ok(fark === 0, `istatistik satırı = açılan liste: ${satir} satır, ${fark} fark`);
+  // McDowell'in yıllık raporları (Space Activities in 2023/2024/2025, Tablo 1a): ülkelere göre. Raporda sayılan 3 yarı yörüngesel Starship (2023-F05, F11, 2024-U01) GCAT'te bugün N kodlu
+  const say = (y, u) => filterIdx(db, { yil: y, ulke: u }).length, B = [[2023, 'US', 107], [2023, 'CN', 67], [2023, 'RU', 19], [2023, 'NZ', 7], [2024, 'US', 144], [2024, 'CN', 68], [2024, 'RU', 17], [2024, 'NZ', 13], [2024, 'J', 7], [2025, 'US', 181], [2025, 'CN', 92], [2025, 'RU', 17], [2025, 'NZ', 17]];
+  ok(B.every(([y, u, c]) => say(y, u) === c) && py.toplam[k2025] === 329, 'ülke sayıları McDowell raporlarıyla aynı (2025 toplam 329)');
+  const T0 = Date.UTC(2026, 10, 2), mini = { c: { tag: ['2026-245', '2026-F05', '2026-246'], t: [T0 / 1000 - 9e4, T0 / 1000 - 8e4, T0 / 1000] }, meta: { veri: '2026 Nov  6' } };
+  const G = (cospar, net) => ({ cospar, net });
+  const y = yeniler(mini, [G('2026-248', T0 + 9e7), G(null, T0 + 8e7), G('2026-246', T0 + 480e3), G(null, T0 - 9e6)]);
+  ok(y.length === 2 && y[0].cospar === '2026-248' && y[1].cospar === null, 'canlı kayıt COSPAR ile eşlenir: saati 8 dk farklı aynı fırlatma iki kez görünmez');
+  ok(eksikAra(mini, [G('2026-248', T0 + 9e7)]).t1 === T0 + 9e7 && eksikAra(mini, [G('2026-247', T0 + 9e7)]) === null && eksikAra(mini, [G('2027-003', T0 + 9e9)]) && !eksikAra(mini, [G('2027-001', T0 + 9e9)]) && !eksikAra(mini, []) && !eksikAra(mini, [G('2026-244', T0 - 9e7), G('2026-250', T0 + 9e7)]), 'veritabanı ile canlı katalog arasındaki boşluk COSPAR sırasından');
+  ok(veriGunu(mini) === Date.UTC(2026, 10, 6) && veriGunu({ meta: {} }) === null && veriGunu(db) > Date.UTC(2026, 0, 1), 'verinin alındığı gün');
+}
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);
