@@ -8,7 +8,7 @@
 //               en çok fırlatan roketler / ülkeler / yerler ve ana yükün amacına göre dağılım (dokununca Geçmiş o süzgeçle açılır).
 // Veritabanı yalnız Geçmiş ya da İstatistik ilk açılınca indirilir. Kaynak verisi (roket, görev, açıklama) çevrilmez: translate="no".
 import { bekliyor, CREDITS, catalogObjects } from './launchdata.js';
-import { canliUyar, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, ORBIT } from './launchdb.js';
+import { canliUyar, veriBoslugu, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, ORBIT } from './launchdb.js';
 import { whenText, cdText, statusChip, saatBelli } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
@@ -203,6 +203,9 @@ export class LaunchPanel {
     }
     const ul = mk('ul', 'tk-passes lp-list');
     for (const l of fresh) ul.appendChild(this.liveItem(l, true, now));
+    // veritabanı eskidikçe canlı listenin son 20 fırlatmasıyla arasında boşluk kalır: liste eksiksiz sanılmasın
+    const bos = cat && !this.f.q && !this.f.ulke && !this.f.sonuc && !this.f.amac ? veriBoslugu(db, cat.gecmis) : null;
+    if (bos && (this.f.yil === null || [bos.from, bos.to].some((x) => new Date(x).getUTCFullYear() === this.f.yil))) ul.appendChild(mk('li', 'tk-empty', `${dateLong(bos.from)} – ${dateLong(bos.to)} arasındaki fırlatmalar bu listede yok: veritabanı henüz yenilenmedi.`));
     for (const i of idx.slice(0, Math.max(0, this.shown - fresh.length))) ul.appendChild(this.dbItem(db, i));
     if (!idx.length && !fresh.length) ul.appendChild(mk('li', 'tk-empty', 'Bu süzgeçle fırlatma yok.'));
     const kids = [head, ul];

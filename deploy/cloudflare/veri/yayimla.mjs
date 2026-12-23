@@ -78,6 +78,10 @@ async function asteroitKumesi(set) {
   return { govde: asteroidBody(set, cols, t), n: cols.a.length, kaynak: 'JPL SBDB', t };
 }
 
+// Kaynak yarım yanıt verirse (ör. iki sorgudan biri boş) iyi veri onunla değişmesin: yeni küme yayındakinin en az bu oranı kadar olmalı
+// (celestrak_kopya.py ile aynı düşünce). Asteroit kümeleri yalnız büyür; Sentry'den cisim düşebilir. Küme bilerek küçültülecekse --onceki verilmeden çalıştırılır.
+export const KUCULME = { asteroids_neo: 0.9, asteroids_mb: 0.9, sentry: 0.5 };
+
 export async function yayimla(cikti, { kumeler = KUMELER, onceki = null, log = console.log } = {}) {
   fs.mkdirSync(cikti, { recursive: true });
   const m = { surum: 1, uretim: Date.now(), dosyalar: { ...((onceki && onceki.surum === 1 && onceki.dosyalar) || {}) } };
@@ -85,7 +89,8 @@ export async function yayimla(cikti, { kumeler = KUMELER, onceki = null, log = c
   for (const ad of kumeler) {
     if (!URETICI[ad]) throw new Error('bilinmeyen küme: ' + ad);
     try {
-      const r = await URETICI[ad](m.dosyalar[ad]);
+      const onc = m.dosyalar[ad], r = await URETICI[ad](onc), enAz = onc && KUCULME[ad] ? Math.floor(KUCULME[ad] * (onc.n || 0)) : 0;
+      if (r.n < enAz) throw new Error(`${r.n} kayıt (yayında ${onc.n}; en az ${enAz})`);
       const ham = Buffer.from(JSON.stringify(r.govde));
       const gz = zlib.gzipSync(ham, { level: 9 });
       const sha = crypto.createHash('sha256').update(gz).digest('hex');

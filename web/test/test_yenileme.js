@@ -38,6 +38,11 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
   surum = false; const u4 = yeni(() => { n++; }); await u4.check(true); surum = true; yas = 5; kay += 600e3; await u4.check(false); await u4.check(false);
   check('… veri o arada yenilendiyse (sürüm yüklemeden genç) indirilir', n === 2, `${n} çağrı`);
 }
+{ // gösterilen veri yaşı: sürüm kovasının değil, eldeki verinin yaşı (bulutta /api/surum yas_s = kovanın başından beri geçen süre)
+  const { Updater } = await import('../js/updater.js'), h = 3600e3; ag = async () => ({ ok: true, json: async () => ({ mod: 'bulut', kaynaklar: { gp: { surum: 1, yas_s: 60 }, neo: { surum: 1, yas_s: 60 }, sentry: { surum: 1, yas_s: 60 }, launch: { surum: 1, yas_s: 60 } } }) });
+  const u = new Updater({}, { veriAni: () => ({ gp: Date.now() - 50 * h, neo: Date.now() - 30 * 60e3, sentry: undefined, launch: null }) }); await u.check(true); const s = u.text().find((x) => x.startsWith('Veri yaşı'));
+  check('veri yaşı satırı eldeki verinin yaşını yazar; bilinmeyen kaynak "—"', s === 'Veri yaşı: uydular 50,0 sa, asteroitler 30 dk, Sentry —, fırlatmalar —', s);
+}
 { // açılış sırası: uydu listesi önce, asteroit kümeleri ondan sonra; küçük kaynaklar beklemez; uydu isteği takılırsa süre dolunca öbürleri yine iner
   const { Updater } = await import('../js/updater.js'), bek = (ms) => new Promise((r) => setTimeout(r, ms));
   ag = async () => ({ ok: true, json: async () => ({ kaynaklar: {} }) });

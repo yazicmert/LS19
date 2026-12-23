@@ -4,7 +4,7 @@ import fs from 'fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const D = await import('../js/deflect.js');
-const { tasi } = await import('../../tools/neo_epok.mjs');
+const { tasi, neoSorunu } = await import('../../tools/neo_epok.mjs');
 const { applyEpok } = await import('../js/astveri.js');
 const { uRunout } = await import('../js/astui.js');
 let fail = 0;
@@ -36,6 +36,10 @@ for (const [ad, c, kLim] of [['Bennu', R.bennu, 3e6], ['2011 BG10', R.eski, 5e7]
   const s = applyEpok(C, ep);
   ok(s.degisen === 1 && s.cikan === 1 && C.des.join() === 'A,B,C' && C.ep[0] === 2461357.5 && C.ma[0] === 99 && C.ep0[0] === 2455000.5 && C.ep0[1] === null && C.ma[2] === 15 && C.name.length === 3,
     'applyEpok: çarpan çıkarıldı, eski dönemli taşındı, JPL çözümü değişmiş olana dokunulmadı'); }
+
+// yarım ya da biçimi değişmiş JPL yanıtı iyi dosyanın yerini almaz
+{ const f = 'pdes,epoch,a,e,i,om,w,ma,moid,condition_code'.split(','), d = (n) => ({ fields: f, data: Array(n).fill([]) });
+  ok(!neoSorunu(d(43492)) && neoSorunu(d(300)) && neoSorunu({ ...d(43492), fields: f.slice(1) }) && neoSorunu({ message: 'x' }) && neoSorunu(null), 'yazma denetimi: tam küme geçer; az kayıtlı, alanı eksik ya da boş yanıt durdurulur'); }
 
 // MPC U: 10 yılda ortalama anomali belirsizliği sınırları
 ok(uRunout(8) === '9,2°–41°' && uRunout(9) === '> 41°' && uRunout(0).startsWith('<') && uRunout(null) === null && uRunout('') === null, `uRunout: U8 ${uRunout(8)}, U9 ${uRunout(9)}, U5 ${uRunout(5)}`);
