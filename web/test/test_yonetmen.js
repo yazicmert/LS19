@@ -95,6 +95,22 @@ const oynarken = async (cut = {}) => { const T = kurulum(); await T.C.start({ cu
   c.stop();
 }
 
+{
+  // canlı kurguda film hızı ya da bölüm uzunluğu değişince: çekimdeki konum (τ) ve yakış, temas, kart anından geçen süre aynı kalır
+  const T = await oynarken(), c = T.C, tau = () => c.shotT / c.durOf(c.shot), dur0 = c.durOf(c.shot), sonuc = [];
+  for (const cut of [{ tempo: 1.3 }, { tempo: 0.7 }, { ch: { uydu: { len: 'long' }, park: { len: 'long' } } }, {}]) {
+    c.shotT = 0.6 * c.durOf(c.shot); c.burnStart = c.shotT - 0.5; c.landT = c.shotT - 0.2; c.cardAt = c.shotT - 1; const t0 = tau();
+    c.liveCut(P.normalize(cut)); sonuc.push([tau() - t0, c.shotT - c.burnStart - 0.5, c.shotT - c.landT - 0.2, c.shotT - c.cardAt - 1, c.durOf(c.shot) / dur0]);
+  }
+  check('canlı kurguda film hızı ve uzunluk değişince kamera sıçramaz: τ aynı, yakış/temas/kart süreleri değişmez', sonuc.every((r) => r.slice(0, 4).every((x) => Math.abs(x) < 1e-9)) && Math.abs(sonuc[0][4] - 1.3) < 1e-9, sonuc.map((r) => `${r[0].toExponential(1)} (×${r[4].toFixed(2)})`).join(', '));
+  c.stop();
+}
+{
+  // TLI kartındaki hız Dünya'ya göredir (şeritteki sayıyla aynı); Ay'ın hızı (~1 km/s) karışmaz
+  const D1 = C.buildShots({ INS: 0, TLI: 6000, SEP: 6600 }, {}).find((q) => q.id === 'tli-ignite'), yazi = D1.chapter.sub({ x: { v: [0, 7.79, 0] }, vrel: 8.74 });
+  check('TLI kartı: yakıştan önceki hız Dünya\'ya göre', /7[.,]79 km\/s/.test(yazi), yazi);
+}
+
 // ---------------------------------------------------------------- 2) dışa aktarıcı
 class Parca { constructor(o) { Object.assign(this, o); this.byteLength = 64; } copyTo(d) { new Uint8Array(d.buffer || d, d.byteOffset || 0, 64).fill(7); } }
 globalThis.EncodedVideoChunk = globalThis.EncodedAudioChunk = Parca;

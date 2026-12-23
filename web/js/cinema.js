@@ -255,7 +255,7 @@ export function buildShots(P, opts = {}) {
     add_({ id: 'park-close', dur: 5.5, wmax: 400, T: () => [[0, t('TLI', -420)], [0.62, t('TLI', -70)], [1, t('TLI', -7)]], rig: { type: 'lvlh', az: [2.35, 3.05], el: [0.24, 0.13], dist: [0.075, 0.048], fov: [34, 30], look: 'mid' }, dip: true });
     // 2 TLI: ateşleme (motor yakın planı) → yakış. Yakış süresi tasarıma bağlı: zaman hızı yakış durumundan (itki, geçen süre) gelir, çekim yakış bitince kapanır
     add_({ id: 'tli-ignite', dur: 7, wmax: 60, T: () => [[0, t('TLI', -7)], [1, t('TLI', 40)]], wf: (x, c) => (c.burnT < 0 ? clamp((P.TLI - x.t) / 2.2, 1, 20) : c.burnT < 2.2 ? 1 : 5), until: (x, c) => c.burnT > 4.2, minT: 3, shake: 0.7,
-      chapter: { short: 'TLI', title: "AY'A TRANSFER YAKIŞI", sub: (c) => `TLI · ${fmt(c.vrel, 2)} km/s'den hızlanıyor`, at: 1.0, hold: 3.8 },
+      chapter: { short: 'TLI', title: "AY'A TRANSFER YAKIŞI", sub: (c) => `TLI · ${fmt(norm(c.x.v), 2)} km/s'den hızlanıyor`, at: 1.0, hold: 3.8 },
       rig: { type: 'body', ref: 'engine', eye: [[7, -3.5, -17], [12, -2, -24]], tgt: [[0, 0, 4], [0, 0, 2]], fov: [30, 36], up: 'body' } });
     add_({ id: 'tli-burn', dur: 9, wmax: 90, T: () => [[0, t('TLI', 40)], [1, t('TLI', tliBurn)]], wf: (x) => (isBurn(x) ? 28 : 4), until: (x, c) => c.burnT >= 0 && !isBurn(x), minT: 3, shake: 0.5,
       rig: { type: 'lvlh', az: [2.55, 3.55], el: [0.18, 0.34], dist: [0.055, 0.075], fov: [30, 36], look: 'mid' } });
@@ -448,29 +448,30 @@ export class Cinema {
   liveCut(cut) {
     if (!this.on) return;
     const K = normalize(cut), W = this.h.world;
-    this.cut = K; this.opts.scale = ((this.opts0 && this.opts0.scale) || 1) * K.tempo;
+    const olcek0 = this.opts.scale; this.cut = K; this.opts.scale = ((this.opts0 && this.opts0.scale) || 1) * K.tempo;
     if (W.post && W.post.setLook) W.post.setLook(filmLook(K));
     loadFonts([K.hFont, K.tFont]);
     this.ui.look(K); this.ui.bug(K.over || translateText('Ay görevi'), K.title || 'LS19');
     if (this.audio && this.audio.setMix) this.audio.setMix({ mood: K.mood, sfx: K.sfx });
     if (!this.shots || !this.P0 || this.state === 'ended') return;
-    this.listeyiDegistir(this.cekimler());
+    this.listeyiDegistir(this.cekimler(), olcek0);
     const cur = this.shot, started = cur && this.i >= 0;
     this.ui.ticks(this.tickMarks()); if (started) this.ui.progress(this.progressAt(this.i, clamp(this.shotT / Math.max(0.1, this.durOf(cur)), 0, 1)));
     if (this.state === 'preview' && started) this.previewCards(cur);                // önizleme: kart ve alt yazı yeni ayarlarla
   }
   // oynayan gösterimin çekim listesini yenisiyle değiştir: süren çekim yerinde kalır (kamerası sıçramaz), sıradaki hedefler (yakalama, kararma sonrası) yeni listede
-  // kimlikleriyle bulunur (sıra numaraları eski listenindi)
-  listeyiDegistir(fresh) {
+  // kimlikleriyle bulunur (sıra numaraları eski listenindi). olcek0: değişiklikten önceki film hızı ölçeği (süren çekimin eski süresi onunla hesaplanır)
+  listeyiDegistir(fresh, olcek0 = this.opts.scale) {
     const cur = this.shot, W = this.h.world, P = this.planMap(), hedef = (this.state === 'catch' && this.catchUp && this.catchUp.shot) || (this.pending && this.pending.shot) || null;
     if (cur && this.i >= 0) {
       const j = fresh.findIndex((s) => s.id === cur.id);
       if (j >= 0) {                                                                  // çekim kurguda: kamerası, kartı, bayrakları, uzunluğu hemen
-        const f = fresh[j], oldDur = this.durOf(cur);
+        const f = fresh[j], oldDur = (cur.durEff || cur.dur) * olcek0;
         for (const key of ['rig', 'rigs', 'shake', 'lines', 'osc', 'beacon', 'syn', 'tags', 'cardPos', 'chapter', 'card', 'narr', 'userCam', 'chIdx', 'dur']) cur[key] = f[key];
         if (!f.rigs) delete cur.rigs;
         cur.durEff = Math.max(cur.dur, Math.max(0, cur.tEnd - cur.tStart) / ((cur.wmax || 20000) * 0.85));
-        const nd = this.durOf(cur); if (oldDur > 0) this.shotT *= nd / oldDur;    // τ korunur: kamera sıçramaz
+        const kay = oldDur > 0 ? this.shotT * (this.durOf(cur) / oldDur - 1) : 0; this.shotT += kay;    // τ korunur: kamera sıçramaz
+        for (const k of ['burnStart', 'landT', 'cardAt']) if (this[k] != null) this[k] += kay;             // yakış, temas ve kart anları da kayar: geçen süreleri değişmez
         W.cine.lines = !!cur.lines; W.cine.syn = !!cur.syn; W.cine.osc = !!cur.osc; W.cine.beacon = !!cur.beacon; this.qInit = false;
         fresh[j] = cur; this.i = j;
       } else {                                                                       // bölümü kapatıldı: bu çekim biter, sonra kurgudaki ilk sonraki çekim (yakalama ile)

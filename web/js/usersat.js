@@ -11,7 +11,7 @@ import { SART_SURUM, SART_METNI, SINIR, BICIMLER, bicimOf, zipMi, catiaMi, arsiv
 export const RENKLER = ['#c9ccd2', '#d8b25a', '#e8e4da', '#3b4a63', '#8f2f2f'];
 
 // ---------------------------------------------------------------- saklama (IndexedDB) ve pencereler arası duyuru
-const DB = 'ls19-uydum', ST = 'uydu', ANAHTAR = 'aktif';
+const DB = 'ls19-uydum', ST = 'uydu', ANAHTAR = 'aktif', AG = 'ag';                // AG: STEP/IGES'in üçgen ağı { ozet, parca } (usermodel.js uydumModel)
 let meta = null, hazir = null; const dinleyici = new Set();
 const kanal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ls19-uydum') : null;
 const ac = () => new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -33,16 +33,22 @@ export function hazirla() {
 export const uydum = () => meta;                                               // { ad, boy, renk, dosyaAdi, bicim, bayt, ucgen, ozet, onay, uretim } | null
 export const uydumDinle = (f) => { dinleyici.add(f); return () => dinleyici.delete(f); };
 export async function uydumKayit() { return islem('readonly', (s) => s.get(ANAHTAR)); }
-async function yaz(r) { await islem('readwrite', (s) => s.put(r, ANAHTAR)); meta = metaOf(r); duyur(); return meta; }
-export async function uydumSil() { await islem('readwrite', (s) => s.delete(ANAHTAR)); meta = null; duyur(); }
-// ad, boy, renk değişikliği (model aynı)
-export async function uydumGuncelle(degis) {
-  const r = await uydumKayit(); if (!r) return null;
-  const n = { ...r, ...ayarSuz({ ad: degis.ad ?? r.ad, boy: degis.boy ?? r.boy, renk: degis.renk ?? r.renk }) };
-  return yaz(n);
+async function yaz(r) { await islem('readwrite', (s) => { if (!BICIMLER[r.bicim].cad) s.delete(AG); return s.put(r, ANAHTAR); }); meta = metaOf(r); duyur(); return meta; }
+export async function uydumSil() { await islem('readwrite', (s) => { s.delete(AG); return s.delete(ANAHTAR); }); meta = null; duyur(); }
+// saklı kaydı tek işlemde oku-değiştir-yaz: üst üste gelen değişiklikler (ad, boy sürgüsü, arşiv; ayrı penceredeki masa) birbirini ezmez, silinen model geri gelmez.
+// f(kayıt) → yeni kayıt | null (yazma). Döner: yeni meta | null
+async function degistir(f) {
+  let yeni = null;
+  await islem('readwrite', (s) => { const q = s.get(ANAHTAR); q.onsuccess = () => { yeni = q.result ? f(q.result) : null; if (yeni) s.put(yeni, ANAHTAR); }; });
+  if (!yeni) return null;
+  meta = metaOf(yeni); duyur(); return meta;
 }
+export async function uydumAg(ozet) { const k = await islem('readonly', (s) => s.get(AG)).catch(() => null); return k && k.ozet === ozet ? k.parca : null; }
+export async function uydumAgYaz(ozet, parca) { await islem('readwrite', (s) => s.put({ ozet, parca }, AG)).catch(() => {}); }          // yer yoksa: bir dahaki sefere yeniden üçgenlenir
+// ad, boy, renk değişikliği (model aynı)
+export const uydumGuncelle = (degis) => degistir((r) => ({ ...r, ...ayarSuz({ ad: degis.ad ?? r.ad, boy: degis.boy ?? r.boy, renk: degis.renk ?? r.renk }) }));
 // fragman üretildi (video dışa aktarımı): arşiv kaydı için zaman
-export async function uydumUretildi(t = Date.now(), kurgu = null) { const r = await uydumKayit(); if (!r) return; r.uretim = [...(r.uretim || []), t].slice(-50); if (kurgu) r.kurgu = kurgu; await yaz(r); }
+export async function uydumUretildi(t = Date.now(), kurgu = null) { await degistir((r) => ({ ...r, uretim: [...(r.uretim || []), t].slice(-50), ...(kurgu ? { kurgu } : {}) })); }
 
 // ---------------------------------------------------------------- arşiv (api/arsiv.js) ve paylaşım
 const ARSIV_UC = ['', 'api', 'arsiv'].join('/');                               // api/arsiv.js
@@ -69,8 +75,8 @@ async function arsivle(kurgu) {
   const m = await upload(kok + 'model.' + r.bicim, r.dosya, { ...opt, contentType: BICIMLER[r.bicim].tur, multipart: r.bayt > 8e6 });
   const kayit = { id, ad: r.ad, boy: r.boy, renk: r.renk, bicim: r.bicim, dosyaAdi: r.dosyaAdi, bayt: r.bayt, ucgen: r.ucgen, ozet: r.ozet, onay: r.onay, uretim: r.uretim || [], kurgu: kurgu || r.kurgu || null, model: m.url, t: Date.now() };
   const k = await upload(kok + 'meta.json', new Blob([JSON.stringify(kayit)], { type: 'application/json' }), { ...opt, contentType: 'application/json' });
-  const n = await uydumKayit(); if (!n || n.ozet !== r.ozet) return null;          // bu arada model değişti
-  n.arsiv = { id, model: m.url, kayit: k.url, t: Date.now() }; await yaz(n); return n.arsiv;
+  const n = await degistir((q) => (q.ozet === r.ozet ? { ...q, arsiv: { id, model: m.url, kayit: k.url, t: Date.now() } } : null));          // null: bu arada model değişti
+  return n && n.arsiv;
 }
 // Cloudflare R2 arşivine yükleme (Vercel Blob istemcisinin upload'ıyla aynı imza ve dönüş: { url })
 async function r2Yukle(yol, govde, opt) {
@@ -100,7 +106,7 @@ export const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).p
 export const sartOzeti = async () => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(SART_SURUM + '\n' + SART_METNI.join('\n'))));
 // ad, boy, renk süzgeci (kullanıcı metni: denetim ve yön karakterleri atılır)
 export function ayarSuz(o) {
-  const ad = String(o.ad || '').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, SINIR.ad) || 'Uydum';
+  const ad = [...String(o.ad || '').replace(/[\p{Cc}\p{Cf}\p{Cs}\ufffe\uffff]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, SINIR.ad).join('').trim() || 'Uydum';          // kod noktasıyla kesilir: yarım emoji video dışa aktarımını bozardı
   const b = Number(o.boy), boy = Number.isFinite(b) ? Math.min(SINIR.boyMax, Math.max(SINIR.boyMin, b)) : 3;
   const renk = RENKLER.includes(o.renk) ? o.renk : RENKLER[0];
   return { ad, boy, renk };
@@ -122,10 +128,10 @@ export async function uydumYukle(dosya, { ad, boy, renk, onay } = {}) {
   const bicim = bicimOf(adi); if (!bicim) throw new Error('bicim');
   if (buf.byteLength > SINIR.bayt) throw new Error('boyut');
   const M = await import('./usermodel.js');                                    // three.js yalnız gerekince (ayrı pencere hafif açılır)
-  const { g, ucgen } = await M.modelAl(buf, bicim), boyanir = !!g.userData.boyanir; M.modelBirak(g);          // 'bos', 'ucgen', 'dis-kaynak' burada
-  const ozet = hex(await crypto.subtle.digest('SHA-256', buf));
+  const ozet = hex(await crypto.subtle.digest('SHA-256', buf)), dosyaB = new Blob([buf]);
+  const { g, ucgen } = await M.uydumModel({ dosya: dosyaB, bicim, ozet }), boyanir = !!g.userData.boyanir; M.modelBirak(g);          // 'bos', 'ucgen', 'dis-kaynak' burada
   const a = ayarSuz({ ad: ad || adi.replace(/\.[^.]+$/, ''), boy, renk });
-  return yaz({ ...a, dosya: new Blob([buf]), dosyaAdi: adi.slice(0, 120), bicim, bayt: buf.byteLength, ucgen, ozet,
+  return yaz({ ...a, dosya: dosyaB, dosyaAdi: adi.slice(0, 120), bicim, bayt: buf.byteLength, ucgen, ozet,
     boyanir, onay: { surum: SART_SURUM, t: Date.now(), metin: await sartOzeti() }, uretim: [] });
 }
 
@@ -158,11 +164,14 @@ export async function zipAc(buf) {
   if (aday.yontem === 0) cikti = ham.slice();
   else if (aday.yontem === 8) {
     const r = new Blob([ham]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parca = []; let top = 0;
-    for (;;) { const { done, value } = await r.read(); if (done) break; top += value.length; if (top > SINIR.bayt) { r.cancel(); throw new Error('boyut'); } parca.push(value); }
+    for (;;) {
+      const { done, value } = await r.read().catch(() => { throw new Error('zip'); }); if (done) break;                      // bozuk sıkıştırma
+      top += value.length; if (top > SINIR.bayt) { r.cancel(); throw new Error('boyut'); } parca.push(value);
+    }
     cikti = new Uint8Array(top); let o = 0; for (const c of parca) { cikti.set(c, o); o += c.length; }
   } else throw new Error('zip');
   if (cikti.length !== aday.usz) throw new Error('zip');
-  return { ad: aday.ad.split('/').pop(), buf: cikti.buffer };
+  return { ad: aday.ad.split(/[\\/]/).pop(), buf: cikti.buffer };
 }
 
 // ---------------------------------------------------------------- göreli hareket (Clohessy–Wiltshire), LVLH: x radyal dış, y yörünge yönü, z yörünge normali
