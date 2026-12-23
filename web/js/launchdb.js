@@ -48,6 +48,17 @@ export function canliUyar(l, { q = '', yil = null, ulke = null, sonuc = null, am
   return hepsiVar([l.roket, l.gorev, l.yer, l.saglayici, l.cospar].filter(Boolean).join(' '), q);
 }
 
+// Veritabanının son fırlatması ile canlı listenin (LL2: son 20 fırlatma) en eskisi arasında kayıt eksik mi → { from, to } (ms) ya da null.
+// Aynı yılın COSPAR numaraları varsa kesin sayılır; yoksa 3 günü aşan aralık eksik sayılır (yılda 300'den çok fırlatma var)
+export function veriBoslugu(db, gecmis) {
+  const n = size(db), L = (gecmis || []).filter((l) => l.net > 0).sort((a, b) => a.net - b.net); if (!n || !L.length) return null;
+  const from = db.c.t[n - 1] * 1000, to = L[0].net; if (!(to > from + 60e3)) return null;
+  const no = (s) => { const m = /^(\d{4})-(\d{3})/.exec(s || ''); return m ? [+m[1], +m[2]] : null; };
+  let son = null; for (let i = n - 1; i >= 0 && !son; i--) son = no(db.c.tag[i]);
+  const ilk = no((L.find((l) => l.cospar) || {}).cospar);
+  return (son && ilk && son[0] === ilk[0] ? ilk[1] > son[1] + 1 : to - from > 3 * 86400e3) ? { from, to } : null;
+}
+
 // arama ve süzme: q (roket, görev, COSPAR, yer, kuruluş, yük adı ve programı; boşlukla ayrılan her sözcük geçmeli), yil, ulke, sonuc ('S'|'F'),
 // amac (payloads.js GROUPS: ins, gez, bil, yer, com, nav, ask, tek) -> dizinler (yeniden eskiye)
 export function filterIdx(db, { q = '', yil = null, ulke = null, sonuc = null, amac = null } = {}) {

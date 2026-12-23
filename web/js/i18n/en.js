@@ -2641,6 +2641,7 @@ const dict = {
   "Fırlatma veritabanı yükleniyor…": "Loading launch database…",
   "Süzgeci temizle": "Clear filters",
   "Bu süzgeçle fırlatma yok.": "No launches match these filters.",
+  "{0} – {1} arasındaki fırlatmalar bu listede yok: veritabanı henüz yenilenmedi.": "Launches between {0} and {1} are missing from this list: the database has not been updated yet.",
   "Daha fazla göster ({0})": "Show more ({0})",
   "Yük": "Payload",
   "Kuruluş": "Organization",

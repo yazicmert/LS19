@@ -1,7 +1,7 @@
 // Fırlatma veritabanı (data/launchdb.json, tools/firlatma_db.mjs; GCAT — J. McDowell, CC-BY-4.0) ve sorguları (js/launchdb.js):
 // bütünlük (sütun uzunlukları, dizinler), bilinen fırlatmalar (Sputnik 1, Vanguard TV3 başarısızlığı, Apollo 11, Starlink 15-18), arama/süzgeç, yıllık sayılar.
 import fs from 'fs';
-import { row, size, success, filterIdx, perYear, yearSummary, tagIndex, countryOf, countryName, yearOf, COUNTRY } from '../js/launchdb.js';
+import { row, size, success, filterIdx, perYear, yearSummary, tagIndex, countryOf, countryName, yearOf, COUNTRY, veriBoslugu } from '../js/launchdb.js';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('HATA', m); } else console.log('tamam', m); };
@@ -32,6 +32,11 @@ ok(a.length > 50 && a.every((i) => db.lv[db.c.lv[i]] === 'Falcon 9' && yearOf(db
 ok(filterIdx(db, { q: 'cin', yil: 2025 }).length === filterIdx(db, { ulke: 'CN', yil: 2025 }).length, 'ülke adıyla arama ("cin" = Çin)');
 const f = filterIdx(db, { sonuc: 'F', yil: 2025 }), s = filterIdx(db, { sonuc: 'S', yil: 2025 });
 ok(f.length > 0 && f.length + s.length === filterIdx(db, { yil: 2025 }).length, `2025: ${s.length} başarılı + ${f.length} başarısız`);
+
+// veritabanı ile canlı liste (LL2 son 20) arasındaki boşluk
+{ const g = 86400e3, son = db.c.t[n - 1] * 1000, m = /^(\d{4})-(\d{3})/.exec(db.c.tag[n - 1]), L = (gun, no) => ({ net: son + gun * g, cospar: no ? `${m[1]}-${String(+m[2] + no).padStart(3, '0')}` : null });
+  ok(veriBoslugu(db, [L(40, 40), L(30, 27)])?.to === son + 30 * g && !veriBoslugu(db, [L(5, 2), L(4, 1)]) && veriBoslugu(db, [L(10)]) && !veriBoslugu(db, [L(2)]) && !veriBoslugu(db, [L(3, 1), L(-2)]) && !veriBoslugu(db, []) && !veriBoslugu(db, null),
+    'boşluk: COSPAR numarası atlıyorsa ya da numarasız 3 günü aşıyorsa bildirilir; örtüşen ya da ardışık listede yok'); }
 
 // yıllar ve özet
 const py = perYear(db), k2025 = py.yillar.indexOf(2025);
