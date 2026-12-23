@@ -232,9 +232,9 @@ export function countdown(l, now = Date.now()) {
 export function catalogObjects(cospar, omm) {
   if (!cospar || !omm) return [];
   const c = cospar.trim(), n = c.length, out = [];
-  for (const o of omm) {
-    const id = o.OBJECT_ID || '';
-    if (id.length > n && id.startsWith(c) && /[A-Z]/.test(id[n])) out.push({ id: +o.NORAD_CAT_ID, ad: o.OBJECT_NAME, parca: id });
+  for (let i = 0; i < omm.length; i++) {                                     // omm: dizi ya da OmmTablo (gpdata.js): yalnız bulunan kayıt kurulur
+    const id = (omm.deger ? omm.deger(i, 'OBJECT_ID') : omm[i].OBJECT_ID) || '';
+    if (id.length > n && id.startsWith(c) && /[A-Z]/.test(id[n])) { const o = omm.at(i); out.push({ id: +o.NORAD_CAT_ID, ad: o.OBJECT_NAME, parca: id }); }
   }
   return out.sort((a, b) => (a.parca.length - b.parca.length) || (a.parca < b.parca ? -1 : a.parca > b.parca ? 1 : 0));
 }

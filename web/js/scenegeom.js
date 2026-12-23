@@ -1,42 +1,23 @@
 // Sahne yardımcıları (scene.js'ten ayrıldı): küre geometrisi, yönelim matrisleri, ışıltı/halka dokuları, oskülatör konik örnekleme.
 import * as THREE from 'three';
 import { sub, scale, dot, cross, norm, unit } from './vec3.js';
-import { patchIndex, patchTable } from './bodyband.js';
+import { kureDizileri } from './kureag.js';
 
 export const SUN_I = 1.6;                       // tonlamadan önce Güneş aydınlığı (Ay, araç, arazi)
 
 // like: aynı ızgaralı başka bir küre (sphereGeometry). Doku koordinatları ve üçgen dizini yarıçaptan bağımsızdır: onunkiler paylaşılır, yalnız konumlar
 // hesaplanır (Dünya ve Ay 1024×512: dizin 12,6 MB + uv 4,2 MB bir kez; ekran kartında da tek arabellek, three öznitelik nesnesine göre arabellek tutar)
 // patch: [pr, pc] verilirse dizin ufuk yamaları sırasında (bodyband.js patchIndex; userData.patches: yama tablosu). like ile paylaşılır.
-export function sphereGeometry(R, nLon, nLat, like = null, patch = null) {
+// hazir: iş parçacığında üretilmiş diziler (kureag.js kureDizileri; kurework.js): verilirse burada hesap yapılmaz
+export function sphereGeometry(R, nLon, nLat, like = null, patch = null, hazir = null) {
   const sh = like && like.userData.grid === `${nLon}x${nLat}` && !!like.userData.patches === !!patch ? like : null;
-  // dizin sayısı kesin bilinir (kutup şeritlerinde tek üçgen): düz tipli dizi, ara JS dizisi (3 milyon eleman) ve boyut dönüşümü yok
-  const n = (nLon + 1) * (nLat + 1), pos = new Float32Array(n * 3), uv = sh ? null : new Float32Array(n * 2), idx = sh ? null : new (n > 65535 ? Uint32Array : Uint16Array)(6 * nLon * (nLat - 1));
-  const cx = new Float64Array(nLon + 1), sx = new Float64Array(nLon + 1);                  // boylam kosinüs/sinüsü satırdan satıra aynı
-  for (let k = 0; k <= nLon; k++) { const lon = -Math.PI + (k / nLon) * 2 * Math.PI; cx[k] = Math.cos(lon); sx[k] = Math.sin(lon); }
-  let i = 0;
-  for (let j = 0; j <= nLat; j++) {
-    const v = j / nLat, lat = -Math.PI / 2 + v * Math.PI, cl = Math.cos(lat), sl = Math.sin(lat);
-    for (let k = 0; k <= nLon; k++) {
-      pos[i * 3] = R * cl * cx[k]; pos[i * 3 + 1] = R * cl * sx[k]; pos[i * 3 + 2] = R * sl;
-      if (uv) { uv[i * 2] = k / nLon; uv[i * 2 + 1] = v; }
-      i++;
-    }
-  }
-  let q = 0;
-  if (idx && patch) patchIndex(nLon, nLat, patch[0], patch[1], idx);
-  else if (idx) for (let j = 0; j < nLat; j++) for (let k = 0; k < nLon; k++) {
-    const a = j * (nLon + 1) + k, b = a + 1, c = a + nLon + 1, d = c + 1;
-    if (j > 0) { idx[q++] = a; idx[q++] = b; idx[q++] = d; }
-    if (j < nLat - 1) { idx[q++] = a; idx[q++] = d; idx[q++] = c; }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('uv', sh ? sh.getAttribute('uv') : new THREE.BufferAttribute(uv, 2));
-  g.setIndex(sh ? sh.index : new THREE.BufferAttribute(idx, 1));
+  const h = hazir && (sh || hazir.idx) ? hazir : kureDizileri(R, nLon, nLat, !sh, patch), g = new THREE.BufferGeometry(), s = h.sinir;
+  g.setAttribute('position', new THREE.BufferAttribute(h.pos, 3));
+  g.setAttribute('uv', sh ? sh.getAttribute('uv') : new THREE.BufferAttribute(h.uv, 2));
+  g.setIndex(sh ? sh.index : new THREE.BufferAttribute(h.idx, 1));
   g.userData.grid = `${nLon}x${nLat}`;
-  if (patch) g.userData.patches = sh ? sh.userData.patches : patchTable(nLon, nLat, patch[0], patch[1]);
-  g.computeBoundingSphere();
+  if (patch) g.userData.patches = sh ? sh.userData.patches : h.patches;
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s[0], s[1], s[2]), s[3]);
   return g;
 }
 // Ayrıntı düzeyi seçimi: düzey 0 en ince, n − 1 en kaba; err(k) k düzeyinin ekrandaki en kötü hatası (piksel). Hatası eşiğin altında kalan en kaba düzey seçilir;

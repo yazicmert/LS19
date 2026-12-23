@@ -5,11 +5,12 @@ import * as E from './engine.js';
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
 import { SUP_FILES } from './config.js';
-import { dataAgeS, gpKayit, gpListe, isStale, mergeSupGP, ommFromColumns } from './gpdata.js';
+import { gpKayit, isStale, OmmTablo } from './gpdata.js';
 import { fold } from './arama.js';
+import { IsciSoru, tamAdres } from './iscisoru.js';
 import { SatModels, modelFor, MOON_MODELS, MODELS, showDist } from './satmodels.js';
 import { SatInstancer } from './satinstancer.js';
-import { familyOf, FAMILIES } from './satfamilies.js';
+import { FAMILIES } from './satfamilies.js';
 import { loadHist, dataVersion, decayOf } from './decayhist.js';
 import { placeScreenLabel } from './screenlabel.js';
 import { workerOpts } from './i18n.js';
@@ -67,12 +68,6 @@ const FS = `
 const GP_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json';
 // bulut vekilinin kaynak etiketi (X-LS19-Kaynak; api/_lib.js celestrakOrMirror): panelde gösterilir, çeviri sözlüğü de bilsin
 export const PROXY_LABELS = ['CelesTrak (2 saatlik kopya)'];
-async function fetchOmm(url, kaynak = null) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).hata || ('HTTP ' + r.status));
-  const omm = gpListe(ommFromColumns(await r.json()));                // vekil sütunlu verir (&fmt=col); kopya ve SupGP dizi
-  return { omm, kaynak: kaynak || decodeURIComponent(r.headers.get('X-LS19-Kaynak') || 'CelesTrak'), yas: dataAgeS(r.headers.get('X-LS19-Yas'), omm) };
-}
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
 const DIRECT_TIMEOUT_MS = 90e3, STALE_DIRECT_S = 12 * 3600;
 const timeoutOpt = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
@@ -82,20 +77,22 @@ const directBlocked = () => { try { return Date.now() - +(localStorage.getItem(D
 // ağ hatası ve zaman aşımı da beklemeyi başlatır (CelesTrak'ı yoran tam da budur); yalnız tarayıcı çevrimdışıysa istek hiç gitmemiştir
 const directFailed = () => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return; try { localStorage.setItem(DIRECT_BACKOFF_KEY, String(Date.now())); } catch (e) { /* */ } };
 const directFetch = async (url, ms) => { try { return await fetch(url, timeoutOpt(ms)); } catch (e) { directFailed(); throw e; } };
-async function celestrakDirect() {
+// oku(metin, yaş): metni iş parçacığında çözer ve doğrular (SatLayer.oku); bozuk yanıt hata verir ve önbelleğe girmez
+async function celestrakDirect(oku) {
+  const eski = async (kaynak) => ({ ...await oku(await hit.text(), (Date.now() - tHit) / 1000), kaynak });
   let cache = null, hit = null;
   try { cache = await caches.open('ls19-celestrak'); hit = await cache.match(GP_URL); } catch (e) { cache = null; }
   const tHit = hit ? +hit.headers.get('X-LS19-T') : 0;
-  if (hit && Date.now() - tHit < 2 * 3600e3) { const omm = gpListe(await hit.json()); return { omm, kaynak: 'CelesTrak (tarayıcı önbelleği)', yas: dataAgeS((Date.now() - tHit) / 1000, omm) }; }
+  if (hit && Date.now() - tHit < 2 * 3600e3) return await eski('CelesTrak (tarayıcı önbelleği)');
   try {
     if (directBlocked()) throw new Error('son denemede hata; 2 saat beklenir');
     const r = await directFetch(GP_URL, DIRECT_TIMEOUT_MS);
     if (!r.ok) { directFailed(); throw new Error('HTTP ' + r.status); }
-    const txt = await r.text(), omm = gpListe(JSON.parse(txt));
+    const txt = await r.text(), d = await oku(txt, 0);
     if (cache) try { await cache.put(GP_URL, new Response(txt, { headers: { 'Content-Type': 'application/json', 'X-LS19-T': String(Date.now()) } })); } catch (e) { /* önbellek isteğe bağlı */ }
-    return { omm, kaynak: 'CelesTrak (doğrudan)', yas: dataAgeS(0, omm) };
+    return { ...d, kaynak: 'CelesTrak (doğrudan)' };
   } catch (e) {
-    if (hit) { const omm = gpListe(await hit.json()); return { omm, kaynak: 'CelesTrak (eski tarayıcı önbelleği)', yas: dataAgeS((Date.now() - tHit) / 1000, omm) }; }
+    if (hit) return await eski('CelesTrak (eski tarayıcı önbelleği)');
     throw e;
   }
 }
@@ -134,6 +131,7 @@ export class SatLayer {
     this.selId = null; this.sel = -1;                          // seçim NORAD numarasıdır; sel onun geçerli listedeki sırası (liste yenilenince yeniden bulunur)
     this.worker = new Worker(new URL('./sats.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data);
+    this.soru = new IsciSoru(this.worker, 'uydu iş parçacığı çalışmadı');
     this.mat = new THREE.ShaderMaterial({
       uniforms: { eye: { value: new THREE.Vector3() }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, obsView: { value: 0 }, nearHide: { value: 0 }, dt: { value: 0 }, mu: { value: E.MU_E }, px: { value: window.devicePixelRatio || 1 },
         mask: { value: this.mask.slice() }, sizes: { value: SAT_GROUPS.map((g) => g.size) }, colors: { value: SAT_GROUPS.map((g) => new THREE.Color(g.color)) } },
@@ -150,77 +148,67 @@ export class SatLayer {
     this.inst = new SatInstancer(scene); this.realIdx = new Map();
     this.models = new SatModels(scene); this.modelEntries = []; this.moonModelEntries = [];
     this.onChange = null;
+    this.tablo = this.gpTablo = null; this.gpNo = this.supNo = 0;
     this.extra = new Map(); this.yukNo = 0; this.bekleyen = [];             // etkin listede olmayan, sonradan eklenen uydular (yükler: geçmiş görevler)
   }
   mkLabel(cls) { const d = document.createElement('div'); d.className = cls; d.style.display = 'none'; this.labelsEl.appendChild(d); return d; }
 
   // ---------------------------------------------------------------- Dünya uyduları
+  // Liste iş parçacığında indirilir, çözülür ve birleştirilir (sats.js, satveri.js); buraya sütunlu tablo gelir (gpdata.js OmmTablo)
+  oku(m) { return this.soru.sor({ cmd: 'oku', ...m }); }
+  birak(d) { if (d && d.no) this.worker.postMessage({ cmd: 'birak', no: d.no }); }
+  get byId() { return this.tablo; }                                     // NORAD -> OMM kaydı (has, get); liste kurulmadan null
+  get omm() { return this.tablo ? this.tablo.liste() : null; }          // bütün kayıtlar: yalnız gerçekten gerekince (17 bin nesne kurulur)
+  get gp() { return this.gpTablo ? this.gpTablo.liste() : null; }       // operatör verisi katılmamış standart GP
   async load(v) {
     if (!this.n) { this.info = { status: 'CelesTrak verisi alınıyor…' }; this.changed(); }
     const errs = [], token = (this.loadId = (this.loadId || 0) + 1);
     let d = null, direct = false;
     // 1) sunucu vekili (yerel sunucu.py ya da bulut api/; bulut gerekirse özel depodaki kopyayı okur) · 2) tarayıcıdan doğrudan CelesTrak.
-    try { d = await fetchOmm('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')); } catch (e) { errs.push('vekil: ' + e.message); }
-    if (!d) try { d = await celestrakDirect(); direct = true; } catch (e) { errs.push('doğrudan: ' + e.message); }
-    if (token !== this.loadId) return;                            // bu arada daha yeni bir yükleme başladı
+    try { d = await this.oku({ url: tamAdres('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')) }); } catch (e) { errs.push('vekil: ' + e.message); }
+    const metin = (txt, yas) => this.oku({ txt, yas });
+    // iş parçacığı kurulamadıysa sorulmaz: veri çözülemez, CelesTrak boşuna yorulur
+    if (!d && !this.soru.yok) try { d = await celestrakDirect(metin); direct = true; } catch (e) { errs.push('doğrudan: ' + e.message); }
+    if (token !== this.loadId) { this.birak(d); return; }         // bu arada daha yeni bir yükleme başladı
     if (!d) { this.info = { status: 'Uydu verisi alınamadı (' + errs.join(' · ') + ')' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
-    this.sup = null; this.supInfo = null;
+    this.supNo = 0; this.supInfo = null;
     this.setGp(d);                                                // eldeki veri hemen gösterilir
     this.loadSup(v, token);                                       // operatör verisi arkadan gelir
     // Tarayıcıdan doğrudan CelesTrak yalnız son çare: vekilin verisi 12 saatten eskiyse (kopyalama hattı aksıyor demektir) arka planda
     // bir kez denenir; daha tazesi gelirse onunla değiştirilir. Okul gibi tek IP arkasındaki ziyaretçiler CelesTrak'ı yormasın.
     if (!direct && isStale(d.yas, STALE_DIRECT_S)) {
-      celestrakDirect().then((dd) => {
-        if (token !== this.loadId || !(dd.yas < this.src.yas)) return;
+      celestrakDirect(metin).then((dd) => {
+        if (token !== this.loadId || !(dd.yas < this.src.yas)) { this.birak(dd); return; }
         this.setGp(dd);
       }).catch(() => { /* eski veri kalır; panel yaşını gösterir */ });
     }
     return !direct || !isStale(d.yas, STALE_DIRECT_S);            // vekil düşükken eski tarayıcı kopyası gösteriliyorsa vekil yeniden denensin
   }
-  // GP listesini kur; operatör verisi varsa onunla birleştirip uygula (seçili uydu korunur)
-  setGp(d) {
-    this.src = { kaynak: d.kaynak, yas: d.yas, t: Date.now() };
-    this.gp = d.omm; this.gpMap = null;
-    if (this.sup) this.mergeSup();
-    else this.apply(this.gp);
-  }
-  // CelesTrak Supplemental GP: operatörlerin kendi yörünge çözümleri (ISS, Starlink, OneWeb, GPS…), GP'den daha doğru
+  // GP listesini kur; operatör verisi varsa onunla birleştirilir (seçili uydu korunur)
+  setGp(d) { this.src = { kaynak: d.kaynak, yas: d.yas, t: Date.now() }; this.gpNo = d.no; this.apply(); }
+  // CelesTrak Supplemental GP: operatörlerin kendi yörünge çözümleri (ISS, Starlink, OneWeb, GPS…), GP'den daha doğru.
+  // Operatör kaydı yalnız normal GP kaydından yeniyse kullanılır (gpdata.js mergeSupGP): bayat kopya taze GP'yi bozmasın
   async loadSup(v, token) {
-    const got = {}, stats = {};
-    await Promise.all(SUP_FILES.map(async (f) => {
-      let d = null;
-      try { d = await fetchOmm(`api/supgp?file=${f}` + (v != null ? '&v=' + v : '')); } catch (e) { stats[f] = 0; return; }   // bayatsa birleştirmede elenir (gpdata.js)
-      got[f] = d.omm; stats[f] = d.omm.length;
-    }));
-    if (token !== this.loadId) return;
-    this.supStats = stats;
-    if (!Object.keys(got).length) { this.supInfo = { n: 0, older: 0, files: stats }; this.changed(); return; }
-    this.sup = got;
-    this.mergeSup();
+    let d; try { d = await this.soru.sor({ cmd: 'sup', urls: Object.fromEntries(SUP_FILES.map((f) => [f, tamAdres(`api/supgp?file=${f}` + (v != null ? '&v=' + v : ''))])) }); } catch (e) { return; }
+    if (token !== this.loadId) { this.birak(d); return; }
+    this.supStats = d.files;
+    if (!d.no) { this.supInfo = { n: 0, older: 0, files: d.files }; this.changed(); return; }
+    this.supNo = d.no; this.apply();
   }
-  // operatör kaydı yalnız normal GP kaydından yeniyse kullanılır (bayat kopya taze GP'yi bozmasın)
-  mergeSup() {
-    const { merged, n, older } = mergeSupGP(this.gp, this.sup);
-    this.supInfo = { n, older, files: this.supStats || {} };
-    this.apply(merged);
-  }
-  // listeyi iş parçacığına yükler; dönen numaralı yükleme 'loaded' ile biter. Seçim iş parçacığı yeni listeyi kurunca kimliğiyle eşlenir
-  apply(omm) {
-    this.base = omm;
-    if (this.extra.size) { const have = new Set(omm.map((o) => +o.NORAD_CAT_ID)); omm = omm.concat([...this.extra.values()].filter((o) => !have.has(+o.NORAD_CAT_ID))); }
-    this.omm = omm; this.byId = new Map(omm.map((o) => [+o.NORAD_CAT_ID, o])); this.recCache = new Map();
-    const no = ++this.yukNo; this.worker.postMessage({ cmd: 'load', no, omm, eo: this.eo });
-    if (this.onData) this.onData();
+  // iş parçacığı seçili listeyi kurar; dönen numaralı yükleme 'loaded' ile biter. Seçim yeni listede kimliğiyle eşlenir
+  apply() {
+    const no = ++this.yukNo, eo = this.eoGitti ? null : this.eo; this.eoGitti = true;
+    this.worker.postMessage({ cmd: 'kur', no, gp: this.gpNo, sup: this.supNo, ek: [...this.extra.values()], eo });
     return no;
   }
   // etkin listede olmayan uyduyu (NORAD) CelesTrak'tan alıp sahneye ekle; uydu iş parçacığı yeni listeyi kurunca biter (seçili uydu korunur)
   async addByNorad(n, v = null) {
     n = +n;
     if (this.byId && this.byId.has(n)) return this.byId.get(n);
-    if (!this.base) throw new Error('uydu verisi henüz yüklenmedi');
+    if (!this.gpNo) throw new Error('uydu verisi henüz yüklenmedi');
     const o = await fetchGpCatnr(n, v);
     this.extra.set(n, { ...o, _extra: true });
-    const no = this.apply(this.base);
+    const no = this.apply();
     await new Promise((bitti) => this.bekleyen.push({ no, bitti }));           // yoldaki önceki yükleme bu uyduyu içermez: onun yanıtı sayılmaz
     return o;
   }
@@ -244,13 +232,16 @@ export class SatLayer {
     return E.mv(EO.temeToIcrf(E.jdTdb(t)), [pv.position.x, pv.position.y, pv.position.z]);     // uydu worker'ı ve kamera odağıyla aynı TEME -> ICRF
   }
   // sürüklenme (B*) için standart GP kaydı: operatör (SupGP) çözümleri yörünge konumu için daha iyi ama B* değerleri bozunma için güvenilir değil (ör. ISS ~10×)
-  gpRecord(id) { if (!this.gp) return this.recordOf(id); if (!this.gpMap) this.gpMap = new Map(this.gp.map((o) => [+o.NORAD_CAT_ID, o])); return this.gpMap.get(+id) || this.recordOf(id); }
+  gpRecord(id) { return (this.gpTablo && this.gpTablo.get(id)) || this.recordOf(id); }
   recordOf(id) { return this.byId ? this.byId.get(+id) || null : null; }
   indexOf(id) { if (!this.ids) return -1; if (!this.idIndex || this.idIndex.n !== this.n) { this.idIndex = new Map(this.ids.map((x, i) => [+x, i])); this.idIndex.n = this.n; } const i = this.idIndex.get(+id); return i == null ? -1 : i; }
   setPixelScale(k) { this.mat.uniforms.px.value = (window.devicePixelRatio || 1) * k; }          // uyarlanır çözünürlük: nokta boyu ekranda sabit kalsın (k = geçerli oran / en yüksek oran)
   onMsg(d) {
+    if (this.soru.yanit(d)) return;
     if (d.type === 'loaded') {
-      this.n = d.n; this.groups = d.groups; this.names = d.names; this.ids = d.ids; this.epochMs = d.epochMs;
+      this.tablo = new OmmTablo(d.tablo); if (d.ayni) this.gpTablo = this.tablo; else if (d.ham) this.gpTablo = new OmmTablo(d.ham);
+      this.recCache = new Map(); if (d.sup) this.supInfo = { ...d.sup, files: this.supStats || {} };
+      this.n = d.n; this.groups = d.groups; this.names = d.n ? d.names.split('\n') : []; this.ids = d.ids; this.epochMs = d.epochMs;
       this.counts = SAT_GROUPS.map((_, i) => d.groups.reduce((s, g) => s + (g === i), 0));
       this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
       this.geo.setAttribute('vel', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
@@ -260,17 +251,10 @@ export class SatLayer {
       this.satrecs = null; this.idIndex = null;
       // gerçek 3B modeli olan uydular (yakınlaşınca çizilir)
       this.modelEntries = [];
-      // aile ve model anahtarları iş parçacığından (sats.js); yoksa (eski iş parçacığı) burada
-      const mk = d.mkeys && d.mkeys.length === this.n ? d.mkeys : null, fk = d.fams && d.fams.length === this.n ? d.fams : null;
-      for (let i = 0; i < this.n; i++) { const key = mk ? mk[i] : (modelFor(this.ids[i], this.names[i]) || {}).key; if (key) this.modelEntries.push({ uid: 'e' + this.ids[i], id: +this.ids[i], key, name: this.names[i] }); }
+      for (const [i, key] of d.models) this.modelEntries.push({ uid: 'e' + this.ids[i], id: +this.ids[i], key, name: this.names[i] });          // aile ve model anahtarları iş parçacığından (sats.js)
       this.models.setEntries([...this.modelEntries, ...this.moonModelEntries]);
       // tüm uydular için model ailesi (gerçek modeli olanlar yakında SatModels'e bırakılır)
-      this.famKeys = new Array(this.n); this.realIdx = new Map();
-      const entryById = new Map(this.modelEntries.map((e) => [e.id, e]));
-      for (let i = 0; i < this.n; i++) {
-        if (fk) this.famKeys[i] = fk[i]; else { const o = this.recordOf(this.ids[i]); this.famKeys[i] = o ? familyOf(o) : 'bus'; }
-        const e = entryById.get(+this.ids[i]); if (e) this.realIdx.set(i, { entry: e, show: showDist(e.key) });
-      }
+      this.famKeys = Array.from(d.fams, (f) => d.famAd[f]); this.realIdx = new Map(d.models.map(([i, key], k) => [i, { entry: this.modelEntries[k], show: showDist(key) }]));
       this.inst.setFamilies(this.famKeys);
       if (this.selId != null) this.select(this.indexOf(this.selId));        // listeden çıktıysa (−1) seçim kalkar
       if (this.onData) this.onData();

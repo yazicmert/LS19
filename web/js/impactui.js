@@ -30,7 +30,7 @@ export class ImpactUI {
   }
   emit(type, d) { if (this.hook) this.hook(type, d); }
   // ---------------------------------------------------------------- brifingin kullandığı arayüz
-  satsReady() { const omm = this.sats.gp || this.sats.omm; return !!(this.res && omm && this.doneFor === omm && this.res.length >= omm.length); }
+  satsReady() { if (!this.res) return false; const omm = this.sats.gp || this.sats.omm; return !!(omm && this.doneFor === omm && this.res.length >= omm.length); }
   // kontrolsüz olabilecek (≥ 10 yıllık, yörüngesi korunmayan) cisimler, yeniden giriş sırasıyla; ve sayılar (panelin varsayılan süzgeciyle aynı)
   // Brifing bunu her karede ister (sahnede seçili uydunun adı; brifcarpma.js aim): 17.000 cisimlik süzgeç masaüstünde 6–10 ms sürdüğü için sonuç saklanır.
   // Yeni hesap (res, groupOf yeni nesne) ya da 1 dk sonra yenilenir: süzgeç yalnız "şimdi"ye göre geçmişte kalanları ayıklar, dakikalar içinde değişmez.

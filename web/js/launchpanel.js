@@ -248,7 +248,7 @@ export class LaunchPanel {
   }
   // COSPAR -> etkin uydu kataloğundaki nesneler ve İzle
   catalogRow(cospar) {
-    const omm = this.sats && this.sats.omm, row = mk('div', 'lc-cat'), objs = catalogObjects(cospar, omm);
+    const omm = this.sats && (this.sats.tablo || this.sats.omm), row = mk('div', 'lc-cat'), objs = catalogObjects(cospar, omm);
     if (!omm) row.append(mk('span', 'k', 'Uydu verisi bekleniyor…'));
     else if (!objs.length) row.append(mk('span', 'k', 'Bu fırlatmadan etkin uydu kataloğunda nesne yok'));
     else {

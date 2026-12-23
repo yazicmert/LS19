@@ -1,6 +1,8 @@
 // Canlı asteroitler: JPL Small-Body Database (Dünya'ya yakın tüm asteroitler + büyük ana kuşak ve Jüpiter Truvalıları).
 // Konumlar ayrı iş parçacığında (astwork.js) Kepler çözümüyle hesaplanır, GPU'da kısa süre ileri taşınır.
 // Tıklanan asteroidin ayrıntıları (fiziksel özellikler, keşif, Dünya yakın geçişleri, Sentry çarpma riski) istek üzerine alınır.
+import { capKm, grupTaban, sutunOku } from './astveri.js';
+import { IsciSoru, tamAdres } from './iscisoru.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -105,7 +107,7 @@ export class AsteroidLayer {
     this.sets = {}; this.src = {}; this.n = 0; this.sentry = new Map(); this.enabled = true; this.mask = [1, 1, 1, 1, 1];
     this.info = { status: 'bekleniyor' }; this.sel = -1; this.detail = new Map(); this.etProp = null; this.pending = false; this.reqId = 0; this.lastReq = 0;
     this.worker = new Worker(new URL('./astwork.js', import.meta.url), workerOpts());
-    this.worker.onmessage = (e) => this.onMsg(e.data);
+    this.worker.onmessage = (e) => this.onMsg(e.data); this.soru = new IsciSoru(this.worker, 'asteroit iş parçacığı çalışmadı'); this.birNo = 0;
     this.mat = new THREE.ShaderMaterial({
       uniforms: { off: { value: new THREE.Vector3() }, sunGeo: { value: new THREE.Vector3() }, dt: { value: 0 }, mu: { value: GM_SUN },
         px: { value: window.devicePixelRatio || 1 }, nearLim: { value: 1e12 }, mask: { value: this.mask.slice() },
@@ -135,7 +137,7 @@ export class AsteroidLayer {
     fetch('models/ast/damit/damit.json').then((r) => (r.ok ? r.json() : null)).then((j) => { this.damit = j; }).catch(() => {});
     // eski dönemli NEO'lar: N-cisim ile güncel döneme taşınmış öğeler ve Dünya'ya çarpmış cisimler (tools/neo_epok.mjs, haftalık).
     // Yalnız NEO kümesi yüklenirken istenir ve beklenmez: katman önce JPL öğeleriyle görünür, dosya gelince yeniden kurulur.
-    this.epokP = null; this.epok = null;
+    this.epokP = null; this.epok = false;                                  // epok: taşınmış öğeler iş parçacığına indi mi
     this.onChange = null;
   }
   changed() { if (this.onChange) this.onChange(); }
@@ -144,10 +146,8 @@ export class AsteroidLayer {
   async load(set, v) {
     this.info = { status: 'JPL SBDB verisi alınıyor…' }; this.changed();
     try {
-      const r = await fetch(`api/asteroids?set=${set}${v != null ? '&v=' + v : ''}`);
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.cols) throw new Error(d.hata || ('HTTP ' + r.status));
-      this.sets[set] = d; this.src[set] = { kaynak: d.kaynak || 'JPL SBDB', t: d.t };
+      const d = await this.soru.sor({ cmd: 'oku', set, url: tamAdres(`api/asteroids?set=${set}${v != null ? '&v=' + v : ''}`) });      // iş parçacığında indirilir ve çözülür (astveri.js)
+      this.sets[set] = { n: d.n, t: d.t }; this.src[set] = { kaynak: d.kaynak, t: d.t };
       if (set === 'neo') this.epokAl();
       this.combineSoon(); return true;
     } catch (err) {
@@ -157,9 +157,9 @@ export class AsteroidLayer {
   // güncel döneme taşınmış NEO öğeleri: inmezse artan aralıkla (1, 2, 4… en çok 30 dk) yeniden istenir; bir kez inince bir daha istenmez
   epokAl() {
     if (this.epok || this.epokP) return;
-    this.epokP = fetch('data/neo_epok.json').then((x) => (x.ok ? x.json() : null)).catch(() => null).then((j) => {
+    this.epokP = this.soru.sor({ cmd: 'epok', url: tamAdres('data/neo_epok.json') }).then(() => true, () => false).then((ok) => {
       this.epokP = null;
-      if (j && j.o) { this.epok = j; if (this.C || this.combineT) this.combineSoon(); return; }
+      if (ok) { this.epok = true; if (this.C || this.combineT || this.birNo) this.combineSoon(); return; }
       this.epokAra = Math.min(30 * 60e3, this.epokAra ? 2 * this.epokAra : RETRY_MS);
       clearTimeout(this.epokT); this.epokT = setTimeout(() => this.epokAl(), this.epokAra);
     });
@@ -180,12 +180,10 @@ export class AsteroidLayer {
     clearTimeout(this.combineT);
     this.combineT = setTimeout(() => { this.combineT = null; this.combineT0 = 0; this.combine(); }, Math.max(0, Math.min(800, this.combineT0 + 3000 - now)));
   }
-  combine() {
-    const order = ['neo', 'mb'].filter((k) => this.sets[k]);
-    const keys = ['des', 'name', 'cls', 'pha', 'H', 'D', 'alb', 'ep', 'a', 'e', 'i', 'om', 'w', 'ma', 'moid', 'rot', 'spec', 'cc', 'arc', 'gm'];
-    const C = {};
-    for (const k of keys) C[k] = [].concat(...order.map((s) => { const c = this.sets[s].cols; return c[k] || new Array(c.a.length).fill(null); }));          // concat: push(...) yığına açıp ~5 kat yavaştı
-    applyEpok(C, this.epok, keys);
+  combine() { this.worker.postMessage({ cmd: 'birlestir', no: ++this.birNo }); }           // yanıtı 'birlesti' → kur
+  // iş parçacığının birleştirdiği katalog (astveri.js birlestir + sutunYaz)
+  kur(d) {
+    const C = sutunOku(d.C);
     const selDes = this.C && this.sel >= 0 ? this.C.des[this.sel] : null;                // yeniden kurulumda seçim korunur (dizinler değişebilir)
     this.C = C; this.n = C.a.length; this.sel = -1; this.etProp = null; this.selOrbit = null;
     this.reqId++; this.pending = false;                                                   // yoldaki konum yanıtı eski listenin boyundadır: sayılmasın, yenisi hemen istensin
@@ -194,17 +192,14 @@ export class AsteroidLayer {
     this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
     this.geo.setAttribute('vel', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
     this.geo.setAttribute('grp', new THREE.BufferAttribute(new Float32Array(this.n), 1));
-    this.geo.setAttribute('sz', new THREE.BufferAttribute(new Float32Array(this.n), 1));
+    this.geo.setAttribute('sz', new THREE.BufferAttribute(d.sz, 1)); this.grp0 = d.grp;
     this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e12);
-    const sz = this.geo.attributes.sz.array;
-    for (let i = 0; i < this.n; i++) { const D = this.diam(i); sz[i] = D >= 300 ? 2.2 : D >= 100 ? 1.6 : D >= 10 ? 1.15 : 1.0; }
     this.regroup();
-    this.worker.postMessage({ cmd: 'load', cols: { a: C.a, e: C.e, i: C.i, om: C.om, w: C.w, ma: C.ma, ep: C.ep } });
-    this.info = { status: 'Konumlar hesaplanıyor…' }; this.changed();
+    this.info = { status: 'hazır' }; this.changed();
     // büyükler için kalıcı etiket (Güneş sistemi görünümünde)
     for (const b of this.bigLabels) b.el.remove();
     this.bigLabels = [];
-    for (let i = 0; i < this.n; i++) if (this.diam(i) >= 400) {
+    for (const i of d.buyuk) {
       const el = document.createElement('div'); el.className = 'lbl lbl-astbig'; el.textContent = this.C.name[i] || this.C.des[i]; el.style.display = 'none';
       this.labelsEl.appendChild(el); this.bigLabels.push({ i, el });
     }
@@ -212,20 +207,18 @@ export class AsteroidLayer {
   groupOf(i) {
     const C = this.C;
     if (this.sentry.has(C.des[i])) return 0;
-    if (C.pha[i]) return 1;
-    if (['APO', 'AMO', 'ATE', 'IEO'].includes(C.cls[i])) return 2;
-    if (C.cls[i] === 'TJN') return 3;
-    return 4;
+    return grupTaban(C, i);
   }
   regroup() {
     const g = this.geo.attributes.grp; if (!g) return;
-    this.counts = [0, 0, 0, 0, 0];
-    for (let i = 0; i < this.n; i++) { const k = this.groupOf(i); g.array[i] = k; this.counts[k]++; }
+    g.array.set(this.grp0); for (const des of this.sentry.keys()) { const i = this.index.get(des); if (i !== undefined) g.array[i] = 0; }           // groupOf ile aynı: yalnız Sentry'dekiler aranır
+    this.counts = [0, 0, 0, 0, 0]; for (let i = 0; i < this.n; i++) this.counts[g.array[i]]++;
     g.needsUpdate = true;
   }
   setPixelScale(k) { this.mat.uniforms.px.value = (window.devicePixelRatio || 1) * k; }          // uyarlanır çözünürlük: nokta boyu ekranda sabit kalsın (k = geçerli oran / en yüksek oran)
   onMsg(d) {
-    if (d.type === 'loaded') { this.info = { status: 'hazır' }; this.changed(); }
+    if (this.soru.yanit(d)) return;
+    if (d.type === 'birlesti') { if (d.no === this.birNo) this.kur(d); }
     else if (d.type === 'pos' && d.id === this.reqId) {
       this.geo.attributes.position.array.set(d.pos); this.geo.attributes.position.needsUpdate = true;
       this.geo.attributes.vel.array.set(d.vel); this.geo.attributes.vel.needsUpdate = true;
@@ -239,7 +232,7 @@ export class AsteroidLayer {
     }
   }
   setMask(i, on) { this.mask[i] = on ? 1 : 0; this.mat.uniforms.mask.value = this.mask.slice(); }
-  diam(i) { const C = this.C; return C.D[i] > 0 ? C.D[i] : 1329 / Math.sqrt(C.alb[i] > 0 ? C.alb[i] : 0.14) * Math.pow(10, -C.H[i] / 5); }
+  diam(i) { return capKm(this.C, i); }
   label(i) { const C = this.C; return C.name[i] ? `${C.des[i]} ${C.name[i]}` : C.des[i]; }
   elementsOf(i) { const C = this.C; return { a: C.a[i], e: C.e[i], i: C.i[i], om: C.om[i], w: C.w[i], ma: C.ma[i], epoch: C.ep[i] }; }
   helio(i, t) { return keplerHelio(this.elementsOf(i), etOfT(t)); }
@@ -441,26 +434,6 @@ function damitMatrix(sh, jd) {
   const m = new THREE.Matrix4().makeRotationX(EPS_J2000);
   m.multiply(new THREE.Matrix4().makeRotationZ(sh.lam * Math.PI / 180)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 - sh.bet * Math.PI / 180)).multiply(new THREE.Matrix4().makeRotationZ(ph));
   return m;
-}
-// tools/neo_epok.mjs çıktısını birleştir: Dünya'ya çarpmış cisimleri çıkar; eski dönemlilerin öğelerini N-cisim ile taşınmış olanlarla değiştir.
-// Değişim yalnız JPL çözümü dosya üretildiğindekiyle aynıysa (aynı dönem ve a) yapılır; JPL yeni gözlemle güncellediyse onun öğeleri kalır.
-// C.ep0: değiştirilen cisimlerde JPL'in özgün dönemi (kartta gösterilir), diğerlerinde null.
-export function applyEpok(C, ep, keys = Object.keys(C)) {
-  // döngüler doğrudan dizilerde (dilim/yapı bozma ve sütun başına süzme yok): 38 bin NEO'da masaüstünde ~35 → birkaç ms (telefonda ×4)
-  const n = C.a.length, ep0 = new Array(n).fill(null); C.ep0 = ep0;
-  if (!ep || !ep.o) return { degisen: 0, cikan: 0 };
-  const gone = new Set((ep.carpan || []).map((c) => c.des)), { des, a, e, om, w, ma } = C, EP = C.ep, I = C.i, O = ep.o, ek = ep.epok;
-  let degisen = 0;
-  for (let k = 0; k < n; k++) {
-    const o = O[des[k]];
-    if (!o || Math.abs(o[0] - EP[k]) > 1e-4 || Math.abs(o[1] - a[k]) > 1e-9 * a[k] || !(ek > EP[k])) continue;
-    ep0[k] = EP[k]; EP[k] = ek; a[k] = o[2]; e[k] = o[3]; I[k] = o[4]; om[k] = o[5]; w[k] = o[6]; ma[k] = o[7]; degisen++;
-  }
-  if (!gone.size) return { degisen, cikan: 0 };
-  const keep = []; for (let k = 0; k < n; k++) if (!gone.has(des[k])) keep.push(k);
-  const cikan = n - keep.length;
-  if (cikan) for (const key of [...keys, 'ep0']) { const src = C[key], dst = new Array(keep.length); for (let j = 0; j < keep.length; j++) dst[j] = src[keep[j]]; C[key] = dst; }
-  return { degisen, cikan };
 }
 // CAD kaydının JD'si (sbdb.api ca_data'da "jd" alanı yok: "cd" tarih metninden)
 function cadJd(c) {

@@ -114,12 +114,14 @@ export class World {
     const deferModels = !vehicleFirst(search);
     const lowmem = this.lowMem = lowMemory(), total = first.length * 2 + (deferModels ? 2 : 5); let done = 0;       // doku başına 2 adım (çözüldü, GPU'da) + arazi verisi + 3 model + derleme
     const tick = (n) => { done++; onProgress(Math.min(1, done / total), n); };
+    const aglar = this.inceAglar();                                        // dokular inerken iş parçacığında
     const [T, dem, models] = await Promise.all([loadTextures(this.renderer, base, { specs: first, lowmem: true, conc: lowmem ? 2 : 3, tick }),
       this.siteDem(DEFAULT_SITE).then((d) => { tick('dem'); return d; }), deferModels ? {} : this.fetchModels(MODEL_KINDS, tick)]);          // NASA resmî Apollo modelleri: LM, S-IVB, hizmet modülü (tools/apollo_modelleri.mjs)
     this.texKat = {}; for (const [k, t] of Object.entries(T)) if (t) this.texKat[k] = 1;
     this.modelVar = {}; for (const k of MODEL_KINDS) { if (models[k]) this.modelVar[k] = true; else Object.assign(this.place[k], MODEL_PLACE[k]); }
     // Ay renk dokusunun yer tutucusu: iniş arazisi malzemesi aynı programla (map'li) derlensin; doku gelince yerine geçer (applyUpgrade)
     const mcol0 = T.mcol ? null : new THREE.DataTexture(new Uint8Array([150, 150, 150, 255]), 1, 1); if (mcol0) { mcol0.colorSpace = THREE.SRGBColorSpace; mcol0.needsUpdate = true; }
+    this.aglar = await aglar;
     this.build({ ...T, ...(mcol0 ? { mcol: mcol0 } : {}), dem, ...models });
     if (later.includes('clouds')) this.startClouds();                     // ilk görüntünün dokuları indi: bant genişliği boş
     await this.precompile(); tick('gölgelendiriciler');
@@ -130,6 +132,14 @@ export class World {
     // masaüstü: Dünya ve yıldızların tam çözünürlüğü ilk görüntüden kısa süre sonra; Ay'ınki kamera yaklaşınca (placeFrame). Veri tasarrufunda yükseltme yok.
     const saveData = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
     if (!lowmem && !saveData) { this.texUp = {}; setTimeout(() => this.netTurn().then(() => this.upgradeTextures('earth')), 1500); }
+  }
+  // Dünya ve Ay'ın ince ağları (kurework.js) → { dunya, ay }; iş parçacığı yoksa, hata verirse ya da 4 sn'de yetişmezse null: build ağları kendisi kurar
+  async inceAglar(ms = 4000) {
+    let w = null, z = 0;
+    try {
+      w = new Worker(new URL('./kurework.js', import.meta.url), { type: 'module', name: 'ls19:kure' });
+      return await new Promise((ok, no) => { z = setTimeout(() => ok(null), ms); w.onmessage = (e) => ok(e.data); w.onerror = w.onmessageerror = () => no(new Error('kurework')); w.postMessage({ Re: E.R_E, Rm: E.R_M, seg: EARTH_SEG[0], patch: BODY_PATCH }); });
+    } catch (e) { return null; } finally { clearTimeout(z); if (w) w.terminate(); }
   }
   // Büyük dokuların ve modellerin ağ sırası: yükleme örtüsü kalkınca (revealed; app.js), canlı katmanın asıl verisi (netFirst: uydu listesi, app.js initSky)
   // indikten sonra. Birlikte inince yavaş ağda uydular en sona kalıyordu. İki bekleyişin de üst sınırı var; Ay görevinde netFirst yoktur, beklenmez
@@ -352,7 +362,8 @@ export class World {
       seasonMap: { value: flat([128, 128, 128, 0]) }, useSeason: { value: 0 } };    // görev döneminin kara rengi (setSeason)
     // ince ağın dizini ufuk yamaları sırasında (bodyband.js): her karede yalnız görülebilen yamalar çizilir (bodyBand; geometry.groups). Gruplar yalnız
     // malzeme dizisiyle çizildiği için Dünya ve Ay'ın malzemesi tek elemanlı dizi; kaba düzeylerde ağın tamamı tek grup.
-    this.earthGeo = EARTH_SEG.map(([a, b], i) => fullGroup(sphereGeometry(E.R_E, a, b, null, i === 0 ? BODY_PATCH : null))); this.earthLod = 0;          // ayrıntı düzeyleri (earthLodUpdate); hiçbiri atılmaz
+    const hz = this.aglar; this.aglar = null;
+    this.earthGeo = EARTH_SEG.map(([a, b], i) => fullGroup(sphereGeometry(E.R_E, a, b, null, i === 0 ? BODY_PATCH : null, i === 0 && hz ? hz.dunya : null))); this.earthLod = 0;          // ayrıntı düzeyleri (earthLodUpdate); hiçbiri atılmaz
     this.earth = new THREE.Mesh(this.earthGeo[0], [new THREE.ShaderMaterial({ uniforms: eu, vertexShader: VS_BODY, fragmentShader: FS_EARTH })]);
     S.add(this.earth);                                    // görüş dışındaki cisim köşe işlemeye girmez (frustum culling): her biri ~1 milyon üçgen
     // atmosfer (bodyshaders.js FS_ATM): tek saçılmalı ışın yürütme; önçarpımlı karışım (saçılan ışık + yüzeyi puslayan geçirgenlik). Kamera atmosferin içindeyken
@@ -371,7 +382,7 @@ export class World {
       siteDir: { value: new THREE.Vector3(sd[0], sd[1], sd[2]) }, albScale: { value: 0.8 }, holeCos: { value: 2.0 },          // delik (arazi yaması varken küre çizilmez): arazi hazır olunca açılır (loadTerrain)
       tileMap: { value: flat([128, 128, 128, 255]) }, useTile: { value: 0 }, lodDelta: { value: 0 }, tileAlpha: { value: 0 }, latCut: { value: 2 }, tilePull: { value: 0 },
       parentMap: { value: flat([128, 128, 128, 255]) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 } };
-    this.moonGeo = EARTH_SEG.map(([a, b], i) => { const g = fullGroup(sphereGeometry(E.R_M, a, b, this.earthGeo[i], i === 0 ? BODY_PATCH : null)); g.boundingSphere.radius = E.R_M + 15; return g; }); this.moonLod = 0;   // LOLA yer değiştirmesi (±11 km) küre sınırının dışına taşabilir
+    this.moonGeo = EARTH_SEG.map(([a, b], i) => { const g = fullGroup(sphereGeometry(E.R_M, a, b, this.earthGeo[i], i === 0 ? BODY_PATCH : null, i === 0 && hz ? hz.ay : null)); g.boundingSphere.radius = E.R_M + 15; return g; }); this.moonLod = 0;   // LOLA yer değiştirmesi (±11 km) küre sınırının dışına taşabilir
     for (const g of new Set([...this.earthGeo, ...this.moonGeo, ...this.atmGeo])) releaseAfterUpload(g);          // uv ve dizin Dünya ile Ay arasında ortak (sphereGeometry like); JS kopyaları yüklenince bırakılır
     this.moon = new THREE.Mesh(this.moonGeo[0], [new THREE.ShaderMaterial({ uniforms: mu, vertexShader: VS_BODY, fragmentShader: FS_MOON })]);
     S.add(this.moon);
@@ -459,7 +470,7 @@ export class World {
       const pl = { i, m, o, d }, info = PLANETS[i];
       if (info) {
         const vis = PLANET_VIS[i], pv = poleVec(info.pole); pl.vis = vis;
-        pl.mesh = new THREE.Mesh(sphereGeometry(info.R, 256, 128), planetMaterial(info, vis, pv));
+        pl.mesh = new THREE.Mesh(sphereGeometry(info.R, 256, 128, this.earthGeo[1]), planetMaterial(info, vis, pv));
         pl.mesh.frustumCulled = false; pl.mesh.visible = false; S.add(pl.mesh);
         pl.atm = atmosphereMesh(info, vis, sphereGeometry, pl.mesh.material.uniforms.sunDir); if (pl.atm) { pl.atm.renderOrder = 3; S.add(pl.atm); }
         if (info.ring) {
