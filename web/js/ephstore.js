@@ -66,14 +66,14 @@ export class EphStore {
   }
   apply(k, buf) {
     const [cs, ce] = chunkSpan(this.ix, k), src = new Float64Array(buf);
+    // boyut yazmadan önce denetlenir: kısa parça yarım yazılıp kayıtları "yüklü" işaretleseydi eksik aralık sessizce sıfır okunurdu
+    const parca = this.segs.filter((s) => !s.inHead).map((s) => [s, recordRange(s, cs, ce)]).filter((x) => x[1]), bek = parca.reduce((t, [s, r]) => t + (r[1] - r[0] + 1) * s.rsize, 0);
+    if (bek !== src.length) throw new Error(`Efemeris parçası y${k}.bin bozuk: ${src.length} sözcük, beklenen ${bek}`);
     let o = 0;
-    for (const s of this.segs) {
-      if (s.inHead) continue;
-      const r = recordRange(s, cs, ce); if (!r) continue;
+    for (const [s, r] of parca) {
       const n = (r[1] - r[0] + 1) * s.rsize, dst = new Float64Array(this.bufs[s.kernel], (s.start - 1 + r[0] * s.rsize) * 8, n);
       dst.set(src.subarray(o, o + n)); o += n;
       s.cheb.loaded.fill(1, r[0], r[1] + 1);
     }
-    if (o !== src.length) throw new Error(`Efemeris parçası y${k}.bin bozuk: ${src.length} sözcük, beklenen ${o}`);
   }
 }
