@@ -4,8 +4,12 @@
 //  3) Yer tutucular: anahtar ve karşılıkta aynı {n} kümesi.
 //  4) Çevirmen: tam eşleşme, uç boşluklar, kalıplar (boş yer tutucu, sıra değişimi, özyineleme), " · "/" — "/cümle/parantez bölme, yüzde,
 //     sayı şekli önbelleği, t() doldurma.
+//     İngilizcede 1 değeriyle tekil ad, tek tek anahtarların yer tutuculu eşleşmesi.
 //  5) Node'da dil Türkçe: sözlük yüklenmedikçe metinler aynen kalır (öteki testler Türkçe çıktıyı denetler).
-import { extractKeys, isTurkish } from '../../tools/i18n_cikar.mjs';
+//  6) Sezgiden bağımsız kapsam: ekrana yazılan her sabit metin (extractSinks) çevrilir ya da aşağıdaki DILSIZ listesindedir (birim, kısaltma, özel ad).
+//  7) Yazım: İngilizcede tek yazım (İngiliz), Türkçede ondalık virgül ve değere yapışan bulunma/ayrılma eki yok; hazır metindeki ondalık nokta.
+import fs from 'fs';
+import { extractKeys, extractJs, extractSinks, isTurkish } from '../../tools/i18n_cikar.mjs';
 import EN, { manual, same } from '../js/i18n/en.js';
 import * as I from '../js/i18n.js';
 
@@ -89,6 +93,59 @@ const self = Object.entries(EN).filter(([k, v]) => !/\{\d+\}/.test(k) && I.trans
 check('sözlükteki sabit anahtarlar kendi karşılığına çevrilir', self.length === 0, show(self));
 const sample = I.translateText('{0} gün'.replace('{0}', '42'));
 check('gerçek sözlükle "{0} gün" kalıbı', sample === '42 days', sample);
+
+// kalıplar: her yer tutuculu anahtar doldurulunca kendi karşılığını verir (başka kalıp araya girmez)
+{
+  const dol = (s, v) => s.replace(/\{(\d+)\}/g, (m, n) => v(+n)), kotu = [];
+  for (const v of [(n) => String(7 + 13 * n), (n) => 'Xq' + 'abcdef'[n % 6] + 'z']) for (const [k, e] of Object.entries(EN)) if (/\{\d+\}/.test(k) && I.normKey(I.translateText(dol(k, v))) !== I.normKey(dol(e, v))) kotu.push(k);
+  check('yer tutuculu her anahtar sayı ve adla doldurulunca kendi karşılığını verir', kotu.length === 0, show(kotu));
+}
+check('İngilizcede 1 tekil ad alır', I.translateText('1 gün') === '1 day' && I.translateText('kalan 1 gün') === '1 day to go' && I.t('{0} gün', 1) === '1 day' && I.t('{0} gün', '1') === '1 day');
+check('1,5 / 11 / 21 / 0 çoğul kalır', ['1.5', '11', '21', '0', '1,001'].every((x) => I.translateText(x + ' gün') === x + ' days' && I.t('{0} gün', x) === x + ' days'));
+
+// ---------------------------------------------------------------- 6) ekrana yazılan sabit metinler (sezgisiz)
+{
+  // çevrilmeyenler: birimler, evre ve yakış kısaltmaları, özel adlar, iki dilde aynı yazılanlar
+  const DILSIZ = new Set(('km kg kN mm TNT Δv Hz fps ms dpr GB MB KB UTC TR EN Esc COSPAR NORAD Wikidata Palermo Torino NRHO CC BY SA WGS JSON Program nominal bE TLI SEP SEP2 LOI PDI ZIP LS19 GPU ' +
+    'hypo real').split(' '));                                      // hypo/real: seçenek değeri (ekranda yanındaki ad görünür)
+  const kac = [];
+  for (const f of fs.readdirSync(new URL('../js/', import.meta.url)).filter((x) => x.endsWith('.js') && x !== 'i18n.js')) {
+    for (const { satir, k } of extractSinks(fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'))) {
+      if (k in EN || keep.has(k) || I.translateText(k) !== k) continue;
+      const kalan = (k.replace(/\{\d+\}/g, ' ').match(/[\p{L}][\p{L}\d]+/gu) || []).filter((w) => !DILSIZ.has(w));
+      if (kalan.length) kac.push(`${f}:${satir} ${k}`);
+    }
+  }
+  check('ekrana yazılan sabit metinlerin hepsi çevrilir', kac.length === 0, show(kac));
+  // bulut işlevlerinin hata iletileri arayüzde "veri alınamadı: …" satırına düşer
+  const GORUNMEZ = new Set(['gövde', 'köken', 'yükleme', 'sayaç yarışı', 'anahtar çakıştı', 'Ana kuşak (H<13,5) + Jüpiter Truvalıları (H<13)', '{0}CelesTrak (2 saatlik kopya)']);     // arşiv kodları, küme açıklaması, kaynak başlığı
+  const sunucu = [];
+  for (const d of ['../../api/', '../../deploy/cloudflare/src/']) for (const f of fs.readdirSync(new URL(d, import.meta.url)).filter((x) => x.endsWith('.js'))) {
+    for (const k of extractJs(fs.readFileSync(new URL(d + f, import.meta.url), 'utf8'))) {
+      if (/^LS19\/|^\/|\/$|\/api\/|\.json$|^[a-z]+:\S/.test(k) || GORUNMEZ.has(k) || I.translateText(/: ?$/.test(k) ? k + ' x' : k) !== (/: ?$/.test(k) ? k + ' x' : k)) continue;
+      sunucu.push(f + ' ' + k);
+    }
+  }
+  check('sunucu hata iletilerinin İngilizcesi var', sunucu.length === 0, show(sunucu));
+}
+
+// ---------------------------------------------------------------- 7) yazım
+{
+  const ABD = /\b(center|centers|centered|color|colors|defense|maneuver\w*|catalog|catalogs|kilometers?|fueled|gray|aluminum|reentry|toward|cutoff|lift-off|Tranquillity|modeled|canceled|license)\b/i;
+  const ozel = /Space (Flight )?Center/g;                          // resmî kurum adları
+  const abd = Object.values(EN).filter((v) => ABD.test(v.replace(ozel, '')));
+  check('İngilizce karşılıklarda tek yazım (İngiliz)', abd.length === 0, show(abd));
+  const surum = /\bMSIS \d\.\d|CC BY(-SA)? \d\.\d/g;
+  const nokta = [...keys].filter((k) => k in EN && /(?<![\d.,A-Za-z])\d+\.\d{1,2}(?![\d.])/.test(k.replace(surum, '')));
+  check('Türkçe metinde ondalık virgül', nokta.length === 0, show(nokta));
+  // ek, değerin okunuşuna göre değişir ("20:40'ta", "20:30'da"; "%6'sı", "%5'i"): değere ek yapıştırılmaz (birimden sonra serbest: "5 kg'lık")
+  const EK = new Set(["Hız değişimi {0} mm/s: geçiş noktası {1} kayar (yakalama yarıçapının %{2}'i)."]);
+  const ekli = [...keys].filter((k) => /\{\d+\}['’](\p{L}+)/u.test(k) && !EK.has(k));
+  check('yer tutucuya Türkçe ek yapışmıyor', ekli.length === 0, show(ekli));
+  const { ondalik } = await import('../js/format.js');
+  check('hazır metindeki ondalık nokta arayüz dilinin ayracıyla gösterilir', ondalik('periselen 110.0 km, Δv=-0.35 m/s, 10.5°') === 'periselen 110,0 km, Δv=-0,35 m/s, 10,5°' &&
+    ondalik('16.07.1969 13:32, v1.2, 3. tur. 30 kg') === '16.07.1969 13:32, v1.2, 3. tur. 30 kg' && ondalik('uzaklık 5.') === 'uzaklık 5.', ondalik('periselen 110.0 km, Δv=-0.35 m/s, 10.5°'));
+}
 I.useDictionary(null);
 
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti');
