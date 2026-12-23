@@ -314,7 +314,7 @@ function designAt(K, tP, x0, incT, log) {
   const R = new E.Propagator(stP.copy(), dummy(), 1800.0); R.runUntil(tTgt);
   const rRef = R.s.geo()[0];
   let F = null;
-  for (let it = 0; it < 15; it++) {
+  for (let it = 0; it < 40; it++) {                                  // adım sınırlı (düzlem dönüşü ≤ 0,002 rad): 180°'ye yakın aktarmada 15 adım yetmiyordu
     F = sub(flyTli(K, x, ref, tTgt).s.geo()[0], rRef);
     if (norm(F) < 0.2) break;
     const steps = [2e-6, 2e-4, 2e-6, 2e-7], Sd = [1e-3, 1, 1e-3, 1e-3];
@@ -582,6 +582,9 @@ function* designAttempt(cfg, tFrom, log) {
   }
 }
 
+// fırlatma fazlaması yinelemesi: tasarım ↔ en yakın fırlatma anı; bir fırsatın varışı çözümsüzse sıradaki fırsata (öteki azimut ya da ertesi gün) geçilir
+const PHASE_ITERS = 20, NEXT_OPP = '  bu fırsatta varış çözümü yok; sıradaki fırlatma fırsatı deneniyor';
+
 // ---------------------------------------------------------------- Apollo profili (LLO)
 function* designApollo(K, tFrom, log) {
   K.arrState = (tP, x) => stPof(K, tP, x[0], x[1]);
@@ -600,21 +603,29 @@ function* designApollo(K, tFrom, log) {
   }
   if (!x0) throw new Error('Varış geometrisi çözülemedi');
   log(`Geri çözüm: uP=${x0[0].toFixed(2)}°, β=${x0[1].toFixed(2)}°, eğim ${incT}°`, 0.15); yield;
-  let sol = null, opt = null, chain = null;
-  for (let it = 0; it < 10; it++) {
-    sol = designAt(K, tP, x0, incT, (m) => log(m, 0.2 + it * 0.07));
+  let sol = null, opt = null, chain = null, alt = [];
+  for (let it = 0; it < PHASE_ITERS; it++) {
+    const fr = Math.min(0.85, 0.2 + it * 0.07), say = (m) => log(m, fr);
+    sol = designAt(K, tP, x0, incT, say);
+    if (!sol && it > 0) {                                           // kaydırmadan sonra eski başlangıç tahmini yakınsamayabilir: varış geometrisi yeniden taranır
+      const cands = scanBack(K, tP, incT, APOLLO_GRID); yield;
+      for (const c of cands.slice(0, 5)) { const sb = solveBack(K, tP, c.x, incT); yield; if (sb) { sol = designAt(K, tP, sb.x, incT, say); if (sol) break; } }
+    }
+    if (!sol && alt.length) { tP = alt.shift(); log(NEXT_OPP, fr); yield; continue; }
     if (!sol) throw new Error('TLI tasarımı yakınsamadı');
     yield;
     x0 = sol.xArr;
     chain = raiseChainFor(K, sol);
-    if (chain) { log(`  yükseltme: ${chain.burns.map((b) => `${b.dur.toFixed(0)} s (apoje ${b.apoAfter.toFixed(0)} km)`).join(' → ')}; park ${chain.leoAlt.toFixed(0)} km`, 0.2 + it * 0.07); yield; }
+    if (chain) { log(`  yükseltme: ${chain.burns.map((b) => `${b.dur.toFixed(0)} s (apoje ${b.apoAfter.toFixed(0)} km)`).join(' → ')}; park ${chain.leoAlt.toFixed(0)} km`, fr); yield; }
     const opts = phasingShift(K, sol, chain && { t: chain.S1.t, r: chain.S1.r, v: chain.S1.v }).filter((o) => o.delta > -3 * 3600).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta));
     if (!opts.length) throw new Error(`${K.site.short || K.site.name}: fırlatma fırsatı bulunamadı`);
     opt = opts[0];
-    log(`Fazlama ${it + 1}: fırlatma ${E.utcString(opt.t_launch)}, azimut ${opt.az.toFixed(1)}°, kaydırma ${(opt.delta / 60).toFixed(2)} dk`, 0.25 + it * 0.07); yield;
+    log(`Fazlama ${it + 1}: fırlatma ${E.utcString(opt.t_launch)}, azimut ${opt.az.toFixed(1)}°, kaydırma ${(opt.delta / 60).toFixed(2)} dk`, fr); yield;
     if (Math.abs(opt.delta) < 1.0) break;
+    alt = opts.slice(1, 4).map((o) => tP + o.delta);
     tP += opt.delta;
   }
+  if (!sol) throw new Error('TLI tasarımı yakınsamadı');
   return {
     profile: 'APOLLO',
     TLI: { x: sol.x, t_ign: sol.t_ign, phat: sol.phat, hhat: sol.hhat },
@@ -756,12 +767,16 @@ function* designHaloInner(K, tFrom, log) {
   // iniş aracı boyutlandırma
   const skRes = (preset.by === 'period' ? 0.002 : 0.010) * (hc.revs + 1);
   sizeLander(K, arr.dv + skRes + dep.dv1 + dep.dv2);
-  let sol = null, opt = null, chain = null;
-  for (let it = 0; it < 10; it++) {
-    sol = designAt(K, tA, x0, incT, (m) => log(m, 0.55 + it * 0.04));
+  let sol = null, opt = null, chain = null, alt = [];
+  for (let it = 0; it < PHASE_ITERS; it++) {
+    const fr = Math.min(0.95, 0.55 + it * 0.04);
+    sol = designAt(K, tA, x0, incT, (m) => log(m, fr));
     if (!sol && it > 0) {                                           // fazlama kaydırması büyükse eski başlangıç tahmini yakınsamayabilir: varış çözümü yeniden taranır
       const r = yield* solveAt(tA, incT);
-      if (r) { x0 = r.x; sol = designAt(K, tA, x0, incT, (m) => log(m, 0.55 + it * 0.04)); }
+      if (r) { x0 = r.x; sol = designAt(K, tA, x0, incT, (m) => log(m, fr)); }
+    }
+    if (!sol && alt.length) {                                       // en yakın fırlatma fırsatının varışı çözümsüz: sıradaki fırsat (öteki azimut ya da ertesi gün) denenir
+      tA = alt.shift(); log(NEXT_OPP, fr); yield; continue;
     }
     if (!sol) throw new Error('TLI tasarımı yakınsamadı');
     yield;
@@ -772,10 +787,12 @@ function* designHaloInner(K, tFrom, log) {
     const all = phasingShift(K, sol, chain && { t: chain.S1.t, r: chain.S1.r, v: chain.S1.v }), opts = all.filter((o) => o.delta > lo && o.delta < hi).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta));
     if (!opts.length) throw new Error(`${K.site.short || K.site.name}: fırlatma fırsatı bulunamadı`);
     opt = opts[0];
-    log(`Fazlama ${it + 1}: fırlatma ${E.utcString(opt.t_launch)}, azimut ${opt.az.toFixed(1)}°, varış kaydırma ${(opt.delta / 60).toFixed(2)} dk`, 0.58 + it * 0.04); yield;
+    log(`Fazlama ${it + 1}: fırlatma ${E.utcString(opt.t_launch)}, azimut ${opt.az.toFixed(1)}°, varış kaydırma ${(opt.delta / 60).toFixed(2)} dk`, fr); yield;
     if (Math.abs(opt.delta) < 1.0) break;
+    alt = opts.slice(1, 4).map((o) => tA + o.delta);
     tA += opt.delta;
   }
+  if (!sol) throw new Error('TLI tasarımı yakınsamadı');
   const nri = nriDv(sol.t_P, sol.xArr);
   const [, vH] = ref.state(sol.t_P);
   return {

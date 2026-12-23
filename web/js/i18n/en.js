@@ -1669,6 +1669,7 @@ const dict = {
   "varış fazı {0} (i={1}°): {2}": "arrival phase {0} (i={1}°): {2}",
   "çözüm yok": "no solution",
   "istenen kalışla doğrudan varış bulunamadı; varış yarım tur geciktiriliyor": "no direct arrival with the requested stay; delaying arrival by half an orbit",
+  "bu fırsatta varış çözümü yok; sıradaki fırlatma fırsatı deneniyor": "no arrival solution for this opportunity; trying the next launch opportunity",
   "Dünya→halo varış geometrisi çözülemedi": "Earth→halo arrival geometry could not be solved",
   "Halo varışı: {0} (faz {1}), NRI ~{2} m/s, eğim {3}°, halo'da ~{4} tur": "Halo arrival: {0} (phase {1}), NRI ~{2} m/s, inclination {3}°, ~{4} orbits in the halo",
   "Fazlama {0}: fırlatma {1}, azimut {2}°, varış kaydırma {3} dk": "Phasing {0}: launch {1}, azimuth {2}°, arrival shift {3} min",
