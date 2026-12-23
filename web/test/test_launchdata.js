@@ -84,6 +84,14 @@ ok(drg.length === 1 && drg[0].arac === true && drg[0].tur === 'Cargo Dragon 2' &
 const sl = cat.gecmis.find((l) => /Starlink/.test(l.gorev)).d;
 ok(sl.gorevTur === 'Communications' && sl.site.length === 2 && sl.site[0].resmi === true && sl.site[0].u.startsWith('https://www.spacex.com') && !sl.site.some((x) => x.u.startsWith('http:')), 'görev türü ve kendi sayfası: resmî sayfa önde, http bağ atlanır');
 
+// kaynak satırı: karma takvimde iki kaynak, bağlarıyla; tek kaynaklıda biri; geçmiş kayıtlar LL2'den
+{
+  const { kaynaklari, CREDITS: C } = await import('../js/launchdata.js'), { karmaKatalog } = await import('../../deploy/cloudflare/src/firlatma.js').catch(() => ({}));
+  const rll = { kod: 'rll', kaynak: C.rll.t, t: 1, yaklasan: [{ id: 'rll-1', gorev: 'A', net: 5, cospar: null }], gecmis: [] }, ll2 = { kod: 'll2', kaynak: C.ll2.t, t: 1, yaklasan: [{ id: 'b', gorev: 'B', net: 9, cospar: null }], gecmis: [{ id: 'c', net: 1 }] };
+  const karma = karmaKatalog ? karmaKatalog(rll, ll2) : { ...rll, kaynak: `${C.rll.t} · ${C.ll2.t}`, gecmis: ll2.gecmis }, u = (c, g) => kaynaklari(c, g).map((x) => x.u).join();
+  ok(u(karma) === [C.rll.u, C.ll2.u].join() && u(karma, true) === C.ll2.u && u(rll) === C.rll.u && u(ll2) === C.ll2.u && u({ kod: 'rll' }) === C.rll.u && u({}) === C.ll2.u, 'karma takvimin kaynak satırı RocketLaunch.Live ve LL2\'yi bağlarıyla sayar');
+}
+
 // yük bırakıldı (LL2 durum 9): fırlatılmış sayılır, "Belirsiz" görünmez
 {
   const { fromLL2, DONE, bekliyor: bk, LL2_UPCOMING, LL2_PREVIOUS } = await import('../js/launchdata.js'), { whenText: wt } = await import('../js/launchcal.js');

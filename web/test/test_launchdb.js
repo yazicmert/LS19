@@ -1,7 +1,7 @@
 // Fırlatma veritabanı (data/launchdb.json, tools/firlatma_db.mjs; GCAT — J. McDowell, CC-BY-4.0) ve sorguları (js/launchdb.js):
 // bütünlük (sütun uzunlukları, dizinler), bilinen fırlatmalar (Sputnik 1, Vanguard TV3 başarısızlığı, Apollo 11, Starlink 15-18), arama/süzgeç, yıllık sayılar.
 import fs from 'fs';
-import { row, size, success, filterIdx, perYear, yearSummary, tagIndex, countryOf, countryName, yearOf, COUNTRY } from '../js/launchdb.js';
+import { row, size, success, filterIdx, perYear, yearSummary, tagIndex, countryOf, countryName, yearOf, COUNTRY, veriBoslugu } from '../js/launchdb.js';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('HATA', m); } else console.log('tamam', m); };
@@ -33,6 +33,11 @@ ok(filterIdx(db, { q: 'cin', yil: 2025 }).length === filterIdx(db, { ulke: 'CN',
 const f = filterIdx(db, { sonuc: 'F', yil: 2025 }), s = filterIdx(db, { sonuc: 'S', yil: 2025 });
 ok(f.length > 0 && f.length + s.length === filterIdx(db, { yil: 2025 }).length, `2025: ${s.length} başarılı + ${f.length} başarısız`);
 
+// veritabanı ile canlı liste (LL2 son 20) arasındaki boşluk
+{ const g = 86400e3, son = db.c.t[n - 1] * 1000, m = /^(\d{4})-(\d{3})/.exec(db.c.tag[n - 1]), L = (gun, no) => ({ net: son + gun * g, cospar: no ? `${m[1]}-${String(+m[2] + no).padStart(3, '0')}` : null });
+  ok(veriBoslugu(db, [L(40, 40), L(30, 27)])?.to === son + 30 * g && !veriBoslugu(db, [L(5, 2), L(4, 1)]) && veriBoslugu(db, [L(10)]) && !veriBoslugu(db, [L(2)]) && !veriBoslugu(db, [L(3, 1), L(-2)]) && !veriBoslugu(db, []) && !veriBoslugu(db, null),
+    'boşluk: COSPAR numarası atlıyorsa ya da numarasız 3 günü aşıyorsa bildirilir; örtüşen ya da ardışık listede yok'); }
+
 // yıllar ve özet
 const py = perYear(db), k2025 = py.yillar.indexOf(2025);
 ok(py.yillar[0] === 1957 && py.toplam.reduce((x, y) => x + y, 0) === n && py.toplam[k2025] === filterIdx(db, { yil: 2025 }).length, 'yıllık sayılar toplamı tutar');
@@ -49,7 +54,7 @@ ok(countryName('CN') === 'Çin' && countryName('XX') === 'XX', 'ülke adları');
   check('canlı kayıtta küçük harfli arama ve yıl/ülke', canliUyar(l, { q: 'iss falcon' }) && !canliUyar(l, { q: 'soyuz' }) && canliUyar(l, { yil: 2026 }) && !canliUyar(l, { yil: 2025 }) && !canliUyar(l, { ulke: 'US' }));
 }
 {
-  const { yeniler, eksikAra, veriGunu } = await import('../js/launchdb.js');
+  const { yeniler, veriGunu } = await import('../js/launchdb.js');
   // İstatistik satırındaki sayı, dokununca açılan listenin sayısıdır (her yıl, her satır)
   let satir = 0, fark = 0;
   for (const y of py.yillar) { const s = yearSummary(db, y);
@@ -62,7 +67,6 @@ ok(countryName('CN') === 'Çin' && countryName('XX') === 'XX', 'ülke adları');
   const G = (cospar, net) => ({ cospar, net });
   const y = yeniler(mini, [G('2026-248', T0 + 9e7), G(null, T0 + 8e7), G('2026-246', T0 + 480e3), G(null, T0 - 9e6)]);
   ok(y.length === 2 && y[0].cospar === '2026-248' && y[1].cospar === null, 'canlı kayıt COSPAR ile eşlenir: saati 8 dk farklı aynı fırlatma iki kez görünmez');
-  ok(eksikAra(mini, [G('2026-248', T0 + 9e7)]).t1 === T0 + 9e7 && eksikAra(mini, [G('2026-247', T0 + 9e7)]) === null && eksikAra(mini, [G('2027-003', T0 + 9e9)]) && !eksikAra(mini, [G('2027-001', T0 + 9e9)]) && !eksikAra(mini, []) && !eksikAra(mini, [G('2026-244', T0 - 9e7), G('2026-250', T0 + 9e7)]), 'veritabanı ile canlı katalog arasındaki boşluk COSPAR sırasından');
   ok(veriGunu(mini) === Date.UTC(2026, 10, 6) && veriGunu({ meta: {} }) === null && veriGunu(db) > Date.UTC(2026, 0, 1), 'verinin alındığı gün');
 }
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');

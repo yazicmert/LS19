@@ -7,8 +7,8 @@
 //   İstatistik — seçili yılın sayıları, yıllara göre fırlatmalar (tek seri sütun; seçili yıl vurgulu, üzerine gelince değer; tıklayınca o yıl),
 //               en çok fırlatan roketler / ülkeler / yerler ve ana yükün amacına göre dağılım (dokununca Geçmiş o süzgeçle açılır).
 // Veritabanı yalnız Geçmiş ya da İstatistik ilk açılınca indirilir. Kaynak verisi (roket, görev, açıklama) çevrilmez: translate="no".
-import { bekliyor, CREDITS, catalogObjects, precRank } from './launchdata.js';
-import { canliUyar, yeniler, eksikAra, veriGunu, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, countryOf, ORBIT } from './launchdb.js';
+import { bekliyor, kaynaklari, catalogObjects, precRank } from './launchdata.js';
+import { canliUyar, yeniler, veriBoslugu, veriGunu, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, countryOf, ORBIT } from './launchdb.js';
 import { whenText, cdText, statusChip, saatBelli } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
@@ -219,9 +219,12 @@ export class LaunchPanel {
     }
     const ul = mk('ul', 'tk-passes lp-list');
     for (const l of fresh) ul.appendChild(this.liveItem(l, true, now));
+    // veritabanı eskidikçe canlı listenin son 20 fırlatmasıyla arasında boşluk kalır: liste eksiksiz sanılmasın
+    const bos = cat && !this.f.q && !this.f.ulke && !this.f.sonuc && !this.f.amac && !tamAd.length ? veriBoslugu(db, cat.gecmis) : null;
+    if (bos && (this.f.yil === null || [bos.from, bos.to].some((x) => new Date(x).getUTCFullYear() === this.f.yil))) ul.appendChild(mk('li', 'tk-empty', `${dateLong(bos.from)} – ${dateLong(bos.to)} arasındaki fırlatmalar bu listede yok: veritabanı henüz yenilenmedi.`));
     for (const i of idx.slice(0, Math.max(0, this.shown - fresh.length))) ul.appendChild(this.dbItem(db, i));
     if (!idx.length && !fresh.length) ul.appendChild(mk('li', 'tk-empty', 'Bu süzgeçle fırlatma yok.'));
-    const ara = cat ? eksikAra(db, cat.gecmis) : null, kids = [head, ...(ara ? [mk('p', 'note lp-gap', `${dateLong(ara.t0)} – ${dateLong(ara.t1)} arasındaki fırlatmalar henüz veritabanında yok.`)] : []), ul];
+    const kids = [head, ul];
     if (idx.length + fresh.length > this.shown) {
       const more = mk('button', 'xs lp-more', `Daha fazla göster (${fmt(idx.length + fresh.length - this.shown, 0)})`); more.type = 'button';
       more.addEventListener('click', () => { this.shown += PAGE * 2; this.renderHistoryList(); });
@@ -378,8 +381,8 @@ export class LaunchPanel {
         ...(m ? [' · ', mk('span', null, `${fmt(m.n, 0)} fırlatma`), ' · ', mk('span', null, `veri: ${veriGunu(this.db) !== null ? dateLong(veriGunu(this.db)) : m.veri}`)] : [])]);
     }
     if (cat || this.launches.cat) {
-      const c = cat || this.launches.cat, src = CREDITS[c.kod] || CREDITS.ll2;
-      parts.push([mk('span', null, db ? 'Son günler:' : 'Kaynak:'), ' ', link(t(src.t), src.u), ' · ', mk('span', null, `${fmt(Math.max(0, (Date.now() - c.t) / 60000), 0)} dk önce alındı`)]);
+      const c = cat || this.launches.cat, src = kaynaklari(c, db);                 // karma takvimde iki kaynak
+      parts.push([mk('span', null, db ? 'Son günler:' : 'Kaynak:'), ' ', ...src.flatMap((x, i) => [...(i ? [' · '] : []), link(t(x.t), x.u)]), ' · ', mk('span', null, `${fmt(Math.max(0, (Date.now() - c.t) / 60000), 0)} dk önce alındı`)]);
     }
     parts.forEach((ps, k) => { if (k) p.appendChild(mk('br')); p.append(...ps); });
     if (!db) p.append(mk('br'), mk('span', null, 'Saatler yerel saattir; T-0 kesinliği kaynağın bildirdiği kadardır.'));

@@ -56,15 +56,15 @@ export function yeniler(db, gecmis) {
   const T = tagIndex(db), son = db.c.t[size(db) - 1] * 1000;
   return (gecmis || []).filter((l) => (l.cospar ? !T.has(l.cospar) : l.net > son + 300e3));
 }
-// veritabanının sonu ile canlı kataloğun başı arasında hiçbir kaynakta olmayan fırlatma var mı (COSPAR sıra numarasından): { t0, t1 } (ms) ya da null
-export function eksikAra(db, gecmis) {
-  const no = (tag) => { const m = /^(\d{4})-(\d{3})$/.exec(tag || ''); return m ? [+m[1], +m[2]] : null; };
-  let son = null, ilk = null;
-  for (let i = size(db) - 1; i >= 0 && !son; i--) { const k = no(db.c.tag[i]); if (k) son = { k, t: db.c.t[i] * 1000 }; }
-  for (const l of gecmis || []) { const k = no(l.cospar); if (k && (!ilk || l.net < ilk.t)) ilk = { k, t: l.net }; }
-  if (!son || !ilk || ilk.t <= son.t) return null;
-  const bos = ilk.k[0] === son.k[0] ? ilk.k[1] - son.k[1] > 1 : ilk.k[1] > 1;
-  return bos ? { t0: son.t, t1: ilk.t } : null;
+// Veritabanının son fırlatması ile canlı listenin (LL2: son 20 fırlatma) en eskisi arasında kayıt eksik mi → { from, to } (ms) ya da null.
+// Aynı yılın COSPAR numaraları varsa kesin sayılır; yoksa 3 günü aşan aralık eksik sayılır (yılda 300'den çok fırlatma var)
+export function veriBoslugu(db, gecmis) {
+  const n = size(db), L = (gecmis || []).filter((l) => l.net > 0).sort((a, b) => a.net - b.net); if (!n || !L.length) return null;
+  const from = db.c.t[n - 1] * 1000, to = L[0].net; if (!(to > from + 60e3)) return null;
+  const no = (s) => { const m = /^(\d{4})-(\d{3})/.exec(s || ''); return m ? [+m[1], +m[2]] : null; };
+  let son = null; for (let i = n - 1; i >= 0 && !son; i--) son = no(db.c.tag[i]);
+  const ilk = no((L.find((l) => l.cospar) || {}).cospar);
+  return (son && ilk && son[0] === ilk[0] ? ilk[1] > son[1] + 1 : to - from > 3 * 86400e3) ? { from, to } : null;
 }
 
 // aramada bakılan metinler, bir kez katlanıp saklanır (ilk aramada; her tuşta 7.400 kaydı yeniden katlamak telefonda yazmayı takıyordu)

@@ -17,6 +17,15 @@ const KOK = new URL('../../', import.meta.url).pathname, TMP = fs.mkdtempSync(pa
 const hata = async (f) => { try { await f(); return ''; } catch (e) { return e.message; } };
 process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
 
+// ---------------------------------------------------------------- yayimla: yarım küme yayındaki iyi verinin yerini almaz
+{
+  const Y = await import('../../deploy/cloudflare/veri/yayimla.mjs'), asil = { ...Y.URETICI }, kayit = (n) => ({ dosya: `x-${'0'.repeat(12)}.json.gz`, n, t: 1 });
+  const kos = async (ad, n, eski) => { Y.URETICI[ad] = async () => ({ govde: { n }, n, kaynak: 'k', t: 2 }); const r = await Y.yayimla(path.join(TMP, 'y'), { kumeler: [ad], onceki: eski ? { surum: 1, dosyalar: { [ad]: kayit(eski) } } : null, log: () => {} }); return r.manifest.dosyalar[ad].n; };
+  check('yayımlayıcı: Truvalıları eksik ana kuşak (12512 → 10954) ve yarım NEO kümesi alınmaz, büyüyen ve az küçülen küme alınır; önceki kayıt yoksa denetlenmez',
+    await kos('asteroids_mb', 10954, 12512) === 12512 && await kos('asteroids_neo', 20000, 43492) === 43492 && await kos('asteroids_neo', 43600, 43492) === 43600 && await kos('sentry', 2200, 2283) === 2200 && await kos('sentry', 900, 2283) === 2283 && await kos('sentry', 900, 0) === 900);
+  Object.assign(Y.URETICI, asil);
+}
+
 // ---------------------------------------------------------------- gecmis_derle: anlık görüntüler
 {
   const T0 = Date.UTC(2026, 0, 5), top = (l) => { let s = 0; for (const c of l) s += c >= '0' && c <= '9' ? +c : c === '-' ? 1 : 0; return l + (s % 10); };
@@ -161,4 +170,4 @@ except K.Hata as e: print('HATA', e); sys.exit(1)`, JSON.stringify(plan)], { enc
   check('koşturucu: kalan, özetsiz biten, asılan ve çöken testler adıyla başarısız', hepsi.kod === 1 && /5 test başarısız/.test(hepsi.m) && /test_kalan\.js BAŞARISIZ [^\n]*çıkış 1/.test(hepsi.m) && /test_dalgin\.js BAŞARISIZ [^\n]*özet satırı yok/.test(hepsi.m)
     && /test_sessiz\.js BAŞARISIZ/.test(hepsi.m) && /test_asili\.js BAŞARISIZ [^\n]*3 sn'de bitmedi/.test(hepsi.m) && /test_cokuk\.js ÇÖKTÜ/.test(hepsi.m) && /test_cokuk\.js BAŞARISIZ/.test(hepsi.m), hepsi.m);
 }
-bitir('test_araclar', 30);
+bitir('test_araclar', 31);
