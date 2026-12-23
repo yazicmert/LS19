@@ -230,7 +230,7 @@ export class AscentPlayer {
     for (const c of this.callouts || []) if (real >= c.t && real < c.t + 8 && !this.coShown.has(c)) { this.coShown.add(c); this.flash(c.name, 3000); }   // anonslar (kule, Mach 1, motor kesme)
     if (last && last !== this.lastEv) { this.lastEv = last; this.flash(last.name); }                            // yeni olay: yayın alt yazısı
     else if (mq && !this.qShown && real >= mq.t && real < mq.t + 20) { this.qShown = true; this.flash(`MAX-Q · ${(mq.q / 1000).toFixed(0)} kPa`); }
-    const full = msg + ` · irtifa ${hG.toFixed(hG < 10 ? 1 : 0)} km` + (s.q != null && met > 0 && h < 100 ? ` · q ${(s.q / 1000).toFixed(1)} kPa` : '') + nearQ;
+    const full = msg + ` · irtifa ${fmt(hG, hG < 10 ? 1 : 0)} km` + (s.q != null && met > 0 && h < 100 ? ` · q ${fmt(s.q / 1000, 1)} kPa` : '') + nearQ;
     if (full !== this.lastMsg) { this.txt.textContent = full; this.lastMsg = full; }
     const cr = this.world.asc && h < 40 ? this.world.asc.credit : '';
     if (this.quiet) { if (cr !== this.lastCredit) { this.lastCredit = cr; if (this.onCredit) this.onCredit(cr); } }      // sessiz kip: atıf fragmanın bindirmesinde

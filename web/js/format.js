@@ -1,4 +1,4 @@
-// Sayı ve tarih biçimleri (arayüz diline göre tr-TR ya da en-US; js/i18n.js). Intl biçimleyicileri bir kez kurulup önbelleğe alınır:
+// Sayı ve tarih biçimleri (arayüz diline göre tr-TR ya da en-GB; js/i18n.js). Intl biçimleyicileri bir kez kurulup önbelleğe alınır:
 // Number.prototype.toLocaleString(yerel, seçenek) her çağrıda yeni biçimleyici kurar (~27 µs); önbellekli NumberFormat.format ~0,6 µs.
 // Arayüz her 100 ms'de onlarca değer biçimlediği için fark ölçülebilir (kontrol sekmesi ~250 değer/güncelleme).
 import { LOC, DAY } from './i18n.js';
@@ -18,6 +18,10 @@ const AYRAC = numberFormat(1).format(1.5)[1];
 export const fmtUs = (x, d = 1) => (Number.isFinite(x) ? x.toExponential(d).replace('.', AYRAC) : '—');
 // yuvarlanmış tamsayı: seçeneksiz toLocaleString V8'de hızlı yoldadır
 export const fmtInt = (x) => Math.round(x).toLocaleString(LOC);
+
+// Hazır metindeki ondalık noktayı arayüz dilinin ayracına çevirir. Görev günlüğü, tasarım ve hesap iletileri sayıyı toFixed ile yazar (metni testler ve sinematik
+// ayrıştırır, işçiler gönderir): "periselen 110.0 km" ekranda "110,0 km" görünür. Tarih (16.07.1969), sürüm ve "30. gün" gibi yazımlar değişmez.
+export const ondalik = (s) => (AYRAC === '.' || typeof s !== 'string' ? s : s.replace(/(?<![\d.,\p{L}])(\d+)\.(\d+)(?!\d|[.,]\d)/gu, `$1${AYRAC}$2`));
 
 // tarih/saat biçimleyicileri (seçenek kümesi başına bir kez)
 const dtf = new Map();

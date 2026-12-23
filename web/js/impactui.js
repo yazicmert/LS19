@@ -147,7 +147,7 @@ export class ImpactUI {
     this.selId = x.id; const i = this.sats.indexOf(x.id); if (i >= 0) this.sats.select(i);
     const { h, r } = decayOf(x.o, Date.now(), true), el = $('#cpSatDet'); el.replaceChildren();
     const rows = [['Tahmini yeniden giriş', fmtReentry(r)], ['Kontrol durumu', controlNote(ageYears(x.o), this.groupOf.get(x.id) === 0)], ['Yörünge', `${Math.round(r.perigeeKm)} × ${Math.round(r.apogeeKm)} km · e ${fmt(r.ecc, 4)}`],
-      ['Sürüklenme kaynağı', r.method === 'hist' ? `gözlenen a(t) eğimi (${h.segDays.toFixed(0)} gün)${r.ratio ? ` ile B* birlikte · eğim / B* oranı ${fmt(r.ratio, 2)}` : ''}` : r.method === 'bstar' ? `B* = ${sci(+x.o.BSTAR)}${r.ratio ? ` · gözlenen bozunmayla (MEAN_MOTION_DOT) oran ${fmt(r.ratio, 2)}` : ''}` : 'MEAN_MOTION_DOT (gözlenen bozunma)'], ['Veri çağı (epoch)', fmtDate(r.epochMs)]];
+      ['Sürüklenme kaynağı', r.method === 'hist' ? `gözlenen a(t) eğimi (${fmt(h.segDays, 0)} gün)${r.ratio ? ` ile B* birlikte · eğim / B* oranı ${fmt(r.ratio, 2)}` : ''}` : r.method === 'bstar' ? `B* = ${sci(+x.o.BSTAR)}${r.ratio ? ` · gözlenen bozunmayla (MEAN_MOTION_DOT) oran ${fmt(r.ratio, 2)}` : ''}` : 'MEAN_MOTION_DOT (gözlenen bozunma)'], ['Veri çağı (epoch)', fmtDate(r.epochMs)]];
     if (r.deep) rows.splice(1, 0, ['Model sınırı', r.lunisolar ? 'Periyot ≥ 225 dk: perijeyi Ay ve Güneş\'in çekimi değiştirir. Ortalama (yörünge üzerinden) Ay–Güneş ve J2 modeli kullanılır; 1975–2016 arasında yeniden girmiş 464 GTO/HEO cisminde 0,7 yıldan uzun tahminlerin %88\'i gerçeğin 2 katı içindeydi, son aylarda isabet düşer: güven düşük' : 'Periyot ≥ 225 dk: perijeyi Ay ve Güneş\'in çekimi değiştirir; yörünge açıları olmadığından yalnız atmosfer sürüklenmesi hesaplandı, tahmin güvenilmez']);
     if (h) rows.splice(r.deep ? 3 : 2, 0, ['Geçmiş yörünge (CelesTrak, ~' + Math.round(h.spanDays / 30.4) + ' ay)', this.histText(h)]);
     const tb = mk('table', 'tbl'); for (const [k, v] of rows) { const tr = mk('tr'); tr.append(mk('td', 'k', k), mk('td', null, v)); tb.appendChild(tr); } el.appendChild(tb);
@@ -171,7 +171,7 @@ export class ImpactUI {
     if (pts.length < 2) return;
     const t0 = pts[0][0], t1 = pts[pts.length - 1][0], ys = pts.map((p) => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(0.5, (hi - lo) * 0.15), L = 44, B = 16, R = 8, Tp = 8;
     const X = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R), Y = (y) => Tp + (1 - (y - (lo - pad)) / (hi - lo + 2 * pad)) * (H - Tp - B);
-    g.fillStyle = '#8591a3'; g.font = '10px "Roboto Mono", monospace'; g.fillText(hi.toFixed(0) + ' km', 2, Y(hi) + 3); g.fillText(lo.toFixed(0) + ' km', 2, Y(lo) + 3);
+    g.fillStyle = '#8591a3'; g.font = '10px "Roboto Mono", monospace'; g.fillText(fmt(hi, 0) + ' km', 2, Y(hi) + 3); g.fillText(fmt(lo, 0) + ' km', 2, Y(lo) + 3);
     g.fillText('0', L, H - 3); g.fillText(Math.round(t1 - t0) + ' gün', W - R - 48, H - 3);
     g.strokeStyle = '#ffd166'; g.lineWidth = 1.5; g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke();
     if (h && h.slopeKmDay) { const yEnd = pts[pts.length - 1][1], yStart = yEnd - h.slopeKmDay * (t1 - t0); g.strokeStyle = '#5ee7ff'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(t0), Y(yStart)); g.lineTo(X(t1), Y(yEnd)); g.stroke(); g.setLineDash([]); }
@@ -185,7 +185,7 @@ export class ImpactUI {
     const X = (d) => L + (T(d) / T(tmax || 1)) * (W - L - R), Y = (h) => Tp + (1 - (h - hmin) / (hmax - hmin)) * (H - Tp - B);
     g.strokeStyle = 'rgba(255,255,255,.12)'; g.fillStyle = '#8591a3'; g.font = '10px "Roboto Mono", monospace'; g.lineWidth = 1;
     for (let h = Math.ceil(hmin / 100) * 100; h <= hmax; h += Math.max(50, Math.ceil((hmax - hmin) / 4 / 50) * 50)) { g.beginPath(); g.moveTo(L, Y(h)); g.lineTo(W - R, Y(h)); g.stroke(); g.fillText(String(h), 4, Y(h) + 3); }
-    g.fillText('0', L, H - 6); g.fillText(`${T(tmax).toFixed(T(tmax) < 10 ? 1 : 0)} ${unit}`, W - R - 44, H - 6);
+    g.fillText('0', L, H - 6); g.fillText(`${fmt(T(tmax), T(tmax) < 10 ? 1 : 0)} ${unit}`, W - R - 44, H - 6);
     g.strokeStyle = '#f87171'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(L, Y(120)); g.lineTo(W - R, Y(120)); g.stroke(); g.setLineDash([]); g.fillStyle = '#f87171'; g.fillText('120 km · yeniden giriş', L + 4, Y(120) - 4);
     const line = (idx, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); C.forEach((c, k) => { const x = X(c[0]), y = Y(c[idx]); k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
     if (r.ecc > 0.005) line(2, '#5ee7ff'); line(1, '#ffd166');

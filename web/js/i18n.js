@@ -9,7 +9,7 @@
 //     Sayıları farklı aynı biçimdeki metinler (telemetri) "şekil" önbelleğiyle tek aramada çözülür. Bütünün karşılığı yoksa
 //     " · " / " — " parçaları, cümleler ve parantez içi ayrı ayrı denenir. Aynı sözcüğün başka anlamı için öğe data-en taşır.
 //  2) t(): DOM'a gitmeyen metinler (tuval çizimleri, toast/başlık gibi elle kurulanlar) ve yer tutucu doldurma.
-//  3) LOC, yön harfleri, ay adları: sayı/tarih biçimi (tr-TR / en-US), K/G/D/B ↔ N/S/E/W.
+//  3) LOC, yön harfleri, ay adları: sayı/tarih biçimi (tr-TR / en-GB: sözlük İngiliz yazımı kullanır, tarih "13 October 2026", saat 24 saatlik), K/G/D/B ↔ N/S/E/W.
 //  Tuval yazıları (fillText/strokeText/measureText) İngilizcede aynı sözlükle çevrilir.
 // Dil seçimi: ?lang=en|tr (hatırlanır) → localStorage 'ls19.lang' → tarayıcı dili (tr* ise Türkçe, değilse İngilizce).
 // index.html'deki erken betik aynı kuralla window.LS19_LANG'i kurar ve İngilizcede sayfayı çeviri bitene dek gizler (i18n-wait).
@@ -33,7 +33,7 @@ function detect() {
 }
 
 export const lang = detect();
-export const LOC = lang === 'en' ? 'en-US' : 'tr-TR';
+export const LOC = lang === 'en' ? 'en-GB' : 'tr-TR';
 export const isEn = lang === 'en';
 export const workerOpts = () => ({ type: 'module', name: 'ls19:' + lang });
 
@@ -92,6 +92,14 @@ let DIGIT_PATS = [];                 // sabit metninde rakam olan kalıplar (şe
 const SHAPE = new Map();             // sayıları '#' yapılmış metin → kalıp sırası (−1: yok)
 const SHAPE_MAX = 20000;
 const PH = /\{(\d+)\}/g;
+// İngilizcede sayı 1 ise çoğul ad tekil yazılır: "{0} gün" → "{0} days", ama "1 gün" → "1 day". Yalnız karşılıkta yer tutucunun hemen ardından gelen (araya en çok
+// iki sözcük girebilir) ve aşağıda sayılan adlar değişir; "1,5" ya da "11" gibi değerlerde çoğul kalır.
+const TEKIL = { asteroids: 'asteroid', approaches: 'approach', burns: 'burn', days: 'day', flights: 'flight', hours: 'hour', impactors: 'impactor', landings: 'landing', launches: 'launch',
+  manoeuvres: 'manoeuvre', months: 'month', objects: 'object', opportunities: 'opportunity', orbits: 'orbit', passes: 'pass', payloads: 'payload', satellites: 'satellite', seconds: 'second',
+  solves: 'solve', 're-solves': 're-solve', steps: 'step', trajectories: 'trajectory', trials: 'trial', windows: 'window', years: 'year' };
+const COGUL = new RegExp('\\{(\\d+)\\}((?: [a-z-]+){0,2}?) (' + Object.keys(TEKIL).join('|') + ')\\b', 'g');
+// karşılıktaki çoğul adları, değeri tam 1 olan yer tutucularda tekile çevirir (al(n): n. yer tutucunun değeri)
+const tekil = (en, al) => en.replace(COGUL, (s, n, ara, ad) => (String(al(+n)).trim() === '1' ? `{${n}}${ara} ${TEKIL[ad]}` : s));
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // sözlüğü kur (tarayıcıda en.js'ten; testlerde elle)
@@ -125,7 +133,7 @@ function findPattern(core, list = PATS) {
 function fill(p, core, depth) {
   const m = p.re.exec(core); if (!m) return null;
   const cap = {}; p.order.forEach((n, gi) => { cap[n] = m[gi + 1]; });
-  return p.en.replace(PH, (s, n) => (n in cap ? translateText(cap[n], depth + 1) : s));
+  return tekil(p.en, (n) => cap[n]).replace(PH, (s, n) => (n in cap ? translateText(cap[n], depth + 1) : s));
 }
 function translateCore(core, depth) {
   const ex = EXACT.get(core); if (ex !== undefined) return ex;
@@ -169,12 +177,12 @@ export function translateText(text, depth = 0) {
 }
 // açık çeviri + yer tutucu doldurma: t('{0} gün', 5) → "5 days" (Türkçede "5 gün")
 export function t(s, ...args) {
-  const out = translateText(s);
+  const src = translateText(s), out = args.length && EXACT ? tekil(src, (n) => args[n]) : src;
   return args.length ? out.replace(PH, (m, n) => (+n < args.length ? String(args[+n]) : m)) : out;
 }
 
 // ---------------------------------------------------------------- DOM çevirmeni
-const ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
+const ATTRS = ['title', 'aria-label', 'aria-valuetext', 'placeholder', 'alt', 'label'];             // label: açılır listedeki ülke grupları (optgroup)
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT', 'svg', 'SVG']);
 const LETTERS = /\p{L}/u;
 function skipEl(el) { return SKIP.has(el.tagName) || el.getAttribute('translate') === 'no'; }

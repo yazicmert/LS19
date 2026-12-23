@@ -2,7 +2,7 @@
 // arızası) birkaç iş parçacığında art arda uçurur (mcwork.js → nominalrun.js › flyDispersed) ve başarı oranını, yakıt payını, iniş dağılımını gösterir.
 // Görev worker'ına komut göndermez: canlı uçuş etkilenmez. Özet ve metin: mcstats.js (saf).
 import { $, mk } from './uiutil.js';
-import { fmt } from './format.js';
+import { fmt, ondalik } from './format.js';
 import { workerOpts } from './i18n.js';
 import { isciHatasi } from './dfisci.js';
 import { summarize, mcText, compareGuidance } from './mcstats.js';
@@ -77,7 +77,7 @@ export class AyMC {
     const tb = $('#mcTbl tbody'); tb.replaceChildren();
     for (const [k, v] of t.rows) { const tr = mk('tr'); tr.append(mk('td', null, k), cell('num', v)); tb.appendChild(tr); }
     const why = {}; for (const f of s.fails) for (const w of f.why) why[w] = (why[w] || 0) + 1;
-    $('#mcFails').textContent = s.fails.length ? 'Başarısız uçuşların nedeni: ' + Object.entries(why).map(([w, n]) => `${w} (${n})`).join('; ') : '';
+    $('#mcFails').textContent = s.fails.length ? 'Başarısız uçuşların nedeni: ' + Object.entries(why).map(([w, n]) => `${ondalik(w)} (${n})`).join('; ') : '';
     this.draw();
   }
   renderCmp() {

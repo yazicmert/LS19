@@ -7,7 +7,7 @@ import { sunElevationAtSite, PROFILES, normalizeConfig, validLander } from './de
 import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, rocketOf, tliCapacity, parkPropellant, isRocket, CUSTOM_ID, customSpec, setCustomRocket } from './rockets.js';
 import { ROCKET_INFO } from './rocketinfo.js';
 import { dvKeys, DV_NAMES, dvFromEvents } from './dvbudget.js';
-import { fmt, fmtDur } from './format.js';
+import { fmt, fmtDur, ondalik } from './format.js';
 import { ns, ew } from './i18n.js';
 
 import { ellipsoidAlt, OMEGA_E } from './geo.js';
@@ -186,7 +186,7 @@ export class UI {
     this.nominal = null;
   }
   designLog(msg) {
-    const li = document.createElement('li'); li.textContent = msg; $('#designLog').appendChild(li);
+    const li = document.createElement('li'); li.textContent = ondalik(msg); $('#designLog').appendChild(li);
   }
   setDesign(D, startMs) {
     this.design = D;
@@ -216,7 +216,7 @@ export class UI {
     } else line([['Ay yörüngesine varış: ~' + utcShort(D.ARRIVAL.t_P)]]);
     line([['İniş: ~'], [utcShort(tTouch), true]]);
     line([[`İniş yerinde Güneş ${fmt(sunElevationAtSite(tTouch), 1)}° (Apollo 11'de 10,8°)`]]);
-    if (day >= '1969-07-01' && day <= '1969-07-31') line([['Gerçek Apollo 11: fırlatma 16.07.1969 13:32 UTC, iniş 20.07.1969 20:17 UTC']]);
+    if (day >= '1969-07-01' && day <= '1969-07-31') line([['Gerçek Apollo 11: fırlatma 16 Temmuz 1969 13:32 UTC, iniş 20 Temmuz 1969 20:17 UTC']]);
     // tasarım Δv bütçesi (itkisel tahmin) ve araç
     if (D.DV) {
       const tbl = document.createElement('table'); tbl.className = 'dvmini';
@@ -299,7 +299,7 @@ export class UI {
       this.events.push(e);
       const li = document.createElement('li');
       const tm = document.createElement('span'); tm.className = 'ev-t'; tm.textContent = 'T+' + fmtDur(e.t - this.tLaunch);
-      const tx = document.createElement('span'); tx.className = 'ev-m'; tx.textContent = e.msg;
+      const tx = document.createElement('span'); tx.className = 'ev-m'; tx.textContent = ondalik(e.msg);
       li.append(tm, tx);
       if (e.key === 'PERTURB') li.classList.add('warn');
       if (e.key === 'INDI' && /ÇARPMA/.test(e.msg)) li.classList.add('bad');

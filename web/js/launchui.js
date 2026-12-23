@@ -68,7 +68,7 @@ export class LaunchUI {
   renderInfo() {
     const eff = this.site || this.homeSite(), s = eff || LEGACY_SITE, p = eff ? this.pads.get(eff.id) : null, r = p ? rangeOf(p.loc) : { name: 'Doğu Menzili', az: [35, 120] };
     const ir = s.az ? inclRange(s.lat, s.az) : [minIncl(s.lat), 90];
-    const lat = `${Math.abs(s.lat).toFixed(3)}° ${ns(s.lat)}`, lon = `${Math.abs(s.lon).toFixed(3)}° ${ew(s.lon)}`;
+    const lat = `${fmt(Math.abs(s.lat), 3)}° ${ns(s.lat)}`, lon = `${fmt(Math.abs(s.lon), 3)}° ${ew(s.lon)}`;
     const t = [];
     t.push(`${p ? `${p.loc} · ${p.name}` : eff ? eff.name : LEGACY_SITE.name + ' (varsayılan)'} — ${lat}, ${lon}.`);
     t.push(r ? `${r.name}: izinli azimut ${r.az[0]}°–${r.az[1]}° → park eğimi ${ir ? `${fmt(ir[0], 1)}°–${fmt(ir[1], 1)}°` : 'yok'}.` : `Menzil güvenliği sınırı verisi yok: yalnız enlem sınırı (eğim ≥ ${fmt(minIncl(s.lat), 1)}°).`);

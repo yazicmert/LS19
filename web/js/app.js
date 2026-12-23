@@ -58,6 +58,7 @@ import { PixelGovernor, floorRatio } from './perfgov.js';
 import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
 import { LOC, workerOpts, isEn, setLang } from './i18n.js';
+import { ondalik } from './format.js';
 import { installGlossary } from './glossary.js';
 import { initG3dPanel } from './g3dpanel.js';
 import { Launches } from './launches.js';
@@ -760,7 +761,7 @@ document.querySelectorAll('[data-landing]').forEach((b) => b.addEventListener('c
 function fizikIleti(e) {
   const d = e.data;
   if (d.type === 'designProgress') {
-    $('#loadMsg').textContent = d.msg; if (d.frac != null) $('#loadBar').style.width = (100 * d.frac).toFixed(0) + '%';
+    $('#loadMsg').textContent = ondalik(d.msg); if (d.frac != null) $('#loadBar').style.width = (100 * d.frac).toFixed(0) + '%';
     ui.designLog(d.msg);
     return;
   }
