@@ -1,7 +1,7 @@
 // Roket bilgi kartlarındaki tam fırlatma aracı modellerini (web/models/rockets/<anahtar>.glb) resmî NASA 3D Resources modellerinden üretir:
 //   saturnv ← "3D Models/Saturn V/Saturn V.glb"
-//   ml      ← "3D Models/Mobile Launcher/Mobile Launcher (assembled).glb" (kalkış canlandırmasında SLS'in rampası; roket ekseni modelde x = −0,165, z = 0,03 birim,
-//             platform üstü y = 0,34 birim → metrede ×47,08: x −7,8 m, z 1,4 m, platform 16 m)
+//   ml      ← "3D Models/Mobile Launcher/Mobile Launcher (assembled).glb" (kalkış canlandırmasında SLS'in rampası; roket ekseni modelin orijini: SRB destek
+//             ayakları z ±6 m, tepesi 15,5 m; kule +x'te. Yerleşim ve döndürme: web/js/padmodels.js ML)
 //   (SLS Block 1: NASA 3D Resources'taki "Block 1 (GNC markings).blend" denendi; çekirdek kademe ve SRB'lerin ana kabukları dosyada yok —
 //    yalnız besleme boruları, bağlantılar, motorlar ve üst kısım var. SLS bu yüzden ölçüden çizilir: rocketmodels.js makeLaunchVehicle('sls').)
 // Çıktı: glTF Y-yukarı, roket ekseni +Y, taban y = 0, gerçek boy METRE (Saturn V 110,6 m); malzeme paletiyle birleştirilmiş,

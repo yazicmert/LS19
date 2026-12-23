@@ -168,3 +168,23 @@ export function makeLaunchVehicle(key) {
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
+// Hazır (GLB) modelde yMin'in (m, model +Y) üstünde kalan üçgenleri aynı malzemeyle ayrı ağlara taşır ve etiketler (ör. Saturn V kaçış kulesi 'las': NASA modelinde
+// ayrı parça değildir). Köşeler paylaşılır, yalnız dizin bölünür. Döner: ayrılan üçgen sayısı
+export function splitAbove(root, yMin, part) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), v = new THREE.Vector3(), list = []; let n = 0;
+  root.traverse((o) => { if (o.isMesh && o.geometry.index) list.push(o); });
+  for (const o of list) {
+    const g = o.geometry, P = g.attributes.position, I = g.index.array, M = inv.clone().multiply(o.matrixWorld), up = new Uint8Array(P.count), alt = [], ust = [];
+    for (let i = 0; i < P.count; i++) up[i] = v.fromBufferAttribute(P, i).applyMatrix4(M).y >= yMin ? 1 : 0;
+    for (let i = 0; i < I.length; i += 3) (up[I[i]] && up[I[i + 1]] && up[I[i + 2]] ? ust : alt).push(I[i], I[i + 1], I[i + 2]);
+    if (!ust.length) continue;
+    n += ust.length / 3;
+    const h = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) h.setAttribute(k, a);
+    h.setIndex(ust); g.setIndex(alt); g.computeBoundingSphere(); g.computeBoundingBox();
+    const m = new THREE.Mesh(h, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.userData.part = part;
+    if (alt.length) o.add(m); else { o.userData.part = part; o.geometry = h; }
+  }
+  return n;
+}
+export const LAS_Y = 100.7;                                     // Saturn V modelinde kaçış kulesinin dibi (kapsül konisinin tepesi, m)

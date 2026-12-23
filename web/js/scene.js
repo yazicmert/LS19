@@ -635,6 +635,7 @@ export class World {
     if (!e) { const m = makeUpperStage(key); if (!m) return; e = this.stageModels[key] = m; }
     this.stageKey = key; this.stageModel = e.group; Object.assign(this.place.stage, e.place);
     const MS = this.place.stage;
+    for (const f of [this.flameS, ...this.flameSx, ...this.rcsSets.tli.jets.map((j) => j.m)]) { f.material.dispose(); if (f.geometry !== this._rcsGeo) f.geometry.dispose(); if (f.userData.glow) f.userData.glow.material.dispose(); }   // eski alevler yalnız buradaydı
     this.vehicle.remove(this.stackStage);
     this.stackStage = e.group.clone(); this.stackStage.position.set(0, 0, -3.05 * KM); this.vehicle.add(this.stackStage);
     this.flameS = this.makeStagePlume(this.stackStage, MS, e.plume, e.place.engines || [[0, 0]]);
