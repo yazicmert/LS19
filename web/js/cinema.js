@@ -301,7 +301,7 @@ export function buildShots(P, opts = {}) {
     // irtifa (km) → hedef zaman hızı: log-doğrusal ara değerleme; son metrelerde yavaş çekim
     const LW = [[12, 60], [4, 40], [1.6, 22], [0.6, 12], [0.25, 8], [0.08, 5.5], [0.025, 3.2], [0.008, 1.7], [0, 1.0]];
     const landWarp = (x) => { const a = Math.max(0, alt(x)); if (!Number.isFinite(a) || a > LW[0][0]) return LW[0][1]; for (let i = 0; i < LW.length - 1; i++) { const [a0, w0] = LW[i], [a1, w1] = LW[i + 1]; if (a <= a0 && a >= a1) { const k = (a0 - a) / Math.max(1e-9, a0 - a1); return Math.exp(lerp(Math.log(w0), Math.log(w1), k)); } } return LW[LW.length - 1][1]; };
-    add_({ id: 'pdi', dur: 10, wmax: 70, T: () => [[0, t('PDI', -14)], [0.14, t('PDI', 0)], [1, t('PDI', 240)]], wf: (x, c) => (c.burnT < 0 ? clamp((P.PDI + 16 - x.t) / 2.2, 1.5, 40) : c.burnT < 2.4 ? 1.2 : landWarp(x)), until: (x) => alt(x) < 1.3 && x.t > P.PDI + 60, minT: 4, shake: 0.35,
+    add_({ id: 'pdi', dur: 10, wmax: 400, T: () => [[0, t('PDI', -14)], [0.14, t('PDI', 0)], [1, t('PDI', 240)]], wf: (x, c) => (c.burnT < 0 ? clamp((P.PDI + 16 - x.t) / 2.2, 1.5, 400) : c.burnT < 2.4 ? 1.2 : landWarp(x)), until: (x) => alt(x) < 1.3 && x.t > P.PDI + 60, minT: 4, shake: 0.35,
       chapter: { short: 'İniş', title: 'MOTORLU İNİŞ', sub: land, at: 1.0, hold: 3.6 },
       rigs: [{ to: 0.2, rig: { type: 'body', ref: 'engine', eye: [[6, -2.5, -5], [7, -1.5, -8]], tgt: [[0, 0, 1.5], [0, 0, 1]], fov: [28, 32], up: 'body' } },
         { to: 1, rig: { type: 'lvlh', az: [2.1, 2.45], el: [0.12, 0.08], dist: [0.055, 0.04], fov: [34, 30], look: 'mid' } }], dip: true });
@@ -811,14 +811,23 @@ export class Cinema {
     if (this.audio) { if (c.key === 'CONTACT') this.audio.beep(); if (SAY[c.key] && this.cut.voice) this.audio.say(c.key + (c.key === 'LOS' || c.key === 'AOS' ? Math.floor(this.wall) : ''), translateText(SAY[c.key])); }
   }
 
+  // Plandaki anlar anma değeridir; fizik sıradaki yakışın gerçek anını bilince (tNext) sonraki çekimler ona göre kurulur (P0'ı eğriler kapanışta tutar):
+  // LOI yakışın süresine bağlıdır (en yakın geçişten yarı süre önce); DOI ve ona bağlı ayrılma, PDI, temas iniş yerinin yörünge altına gelmesini bekler (NRHO'da ~50 dk geç)
+  gercekAnlar(x) {
+    const P = this.P0; if (!P || !(x.t < x.tNext)) return;
+    if (P.LOI != null && x.t < P.LOI && Math.abs(x.tNext - P.LOI) < 600) P.LOI = x.tNext;
+    const k = x.phase === 'AY_YORUNGESI' ? 'DOI' : x.phase === 'INIS_SUZULME' ? 'PDI' : null;
+    if (!k || P[k] == null || x.tNext < P[k] - 2000) return;                          // Ay yörüngesinde sıradaki yakış LOI-2 de olabilir (DOI'den en az bir tur önce)
+    const d = x.tNext - P[k]; if (d) for (const q of ['DOI', 'SEP2', 'PDI', 'INDI']) if (P[q] != null && (k === 'DOI' || q === 'PDI' || q === 'INDI')) P[q] += d;
+  }
+
   // ----- her kare (app.js, world.update'ten önce)
   tick(dt) {
     if (!this.on) return;
     const x = this.h.latest(); if (!x) return;
     this.reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.dt = dt;
-    // LOI ateşlemesi yakışın süresine bağlıdır (en yakın geçişten yarı süre önce); plandaki an anma değeridir. Fizik gerçek anı bilince (tNext) çekimler ona göre kurulur
-    if (this.P0 && this.P0.LOI != null && x.t < x.tNext && x.t < this.P0.LOI && Math.abs(x.tNext - this.P0.LOI) < 600) this.P0.LOI = x.tNext;
+    this.gercekAnlar(x);
     const ui = this.ui;
     // sekme gizli ve fizik duraklatılmış: gösterim de bekler (yoksa dönünce film, aracın henüz varmadığı sahnede olurdu)
     const askida = !this.opts.export && !!(this.h.hidden && this.h.hidden());
@@ -833,7 +842,8 @@ export class Cinema {
       return;
     }
     if (this.state === 'catch') {
-      const c = this.catchUp, behind = c.tStart - x.t;
+      const c = this.catchUp; c.tStart = tStart0(c.shot, this.P0) - (c.shot.wf ? 20 : 0);                 // gerçek an yolda kesinleşebilir
+      const behind = c.tStart - x.t;
       if (c.cut && this.wall - c.t0 > 0.6) this.ui.slate(translateText('Kurgu: sahne atlanıyor') + (c.name ? ' → ' + translateText(c.name) : ''), 'T+' + fmtDur(Math.max(0, x.t - (this.h.ui.tLaunch || 0))));
       if (behind <= 0.8 || this.wall - c.t0 > (c.cut ? 90 : 30)) {
         this.evFloor = c.tStart - 30; this.cues = [];                              // geçilen sürenin olayları (worker'dan geç gelir) sonraki sahnede alt yazı olmasın
@@ -927,13 +937,13 @@ export class Cinema {
   }
 
   closingCard(x) {
-    const ui = this.ui, r = x.result || {}, ok = r.ok !== false;
+    const ui = this.ui, r = x.result || {}, ok = !!x.result && r.ok !== false;                    // sonuç yoksa (iniş tamamlanmadan bittiyse) başarı yazılmaz
     (async () => {
       const dvUsed = (x.dv || 0) * 1000, met = x.t - (this.h.ui.tLaunch || 0);
       const stats = await ui.summary([
         { label: 'Görev süresi', text: 'T+' + fmtDur(met) },
         { label: 'Kullanılan Δv', value: dvUsed, unit: 'm/s', format: { maximumFractionDigits: 0 } },
-        { label: 'Temas: dikey', value: r.v_mps ? Math.abs(r.v_mps[2]) : 0, unit: 'm/s', format: { minimumFractionDigits: 2, maximumFractionDigits: 2 } },
+        ...(r.v_mps ? [{ label: 'Temas: dikey', value: Math.abs(r.v_mps[2]), unit: 'm/s', format: { minimumFractionDigits: 2, maximumFractionDigits: 2 } }] : []),
         { label: 'Kalan yakıt', value: r.prop != null ? r.prop : (x.prop || 0), unit: 'kg', format: { maximumFractionDigits: 0 } }]);
       const K = this.cut, ko = K.ch.outro;                                             // yapımcı: kapanış başlığı ve sözü (başarısız görevde başlık yine "GÖREV SONA ERDİ")
       const d = ui.card({ kind: 'close', title: ok ? ko.title || 'İNİŞ BAŞARILI' : 'GÖREV SONA ERDİ', user: ok && !!ko.title, sub: ko.sub || (K.title ? K.title : 'LS19 · Look Star 19'), userSub: !!(ko.sub || K.title), extra: '' });
