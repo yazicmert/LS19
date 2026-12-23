@@ -2833,6 +2833,7 @@ const dict = {
   "periyot {0}": "period {0}",
   "ilk yörüngesi": "initial orbit",
   "güncel yörünge verisi yok": "no current orbit data",
+  "uydu verisi hizmetine ulaşılamıyor": "satellite data service is unreachable",
   "geçersiz NORAD numarası": "invalid NORAD number",
   "uydu verisi henüz yüklenmedi": "satellite data not loaded yet",
   "CelesTrak GP (tek kayıt, etkin listede değil)": "CelesTrak GP (single record, not in the active list)",

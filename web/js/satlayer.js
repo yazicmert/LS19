@@ -103,13 +103,15 @@ async function celestrakDirect(oku) {
 // tek uydu (NORAD) — etkin listede olmayan, görevi bitmiş ama hâlâ yörüngedeki yükler için: vekil (api/gp?catnr=) ya da tarayıcıdan CelesTrak.
 // Aynı kayıt 2 saatten sık indirilmez (Cache Storage). Atmosfere girmiş ya da izlenmeyen nesnede CelesTrak "No GP data found" der -> hata.
 const gpCatUrl = (n) => `https://celestrak.org/NORAD/elements/gp.php?CATNR=${n}&FORMAT=json`;
-const oneRecord = (arr, n) => { const o = gpKayit(Array.isArray(arr) ? arr.find((x) => x && +x.NORAD_CAT_ID === n) : null); if (!o) throw new Error('güncel yörünge verisi yok'); return o; };
+const KAYIT_YOK = 'güncel yörünge verisi yok';
+const oneRecord = (arr, n) => { const o = gpKayit(Array.isArray(arr) ? arr.find((x) => x && +x.NORAD_CAT_ID === n) : null); if (!o) throw new Error(KAYIT_YOK); return o; };
 export async function fetchGpCatnr(n, v = null) {
   n = +n;
   if (!(n > 0 && n < 1e6)) throw new Error('geçersiz NORAD numarası');
   try {
     const r = await fetch(`api/gp?catnr=${n}` + (v != null ? '&v=' + v : ''));
-    if (r.status === 404) throw Object.assign(new Error('güncel yörünge verisi yok'), { final: true });
+    // kaydın olmadığını yalnız vekilin JSON yanıtı söyler; JSON olmayan 404 (günlük kota dolunca gelen sayfa, API'siz sunucu) hizmetin yokluğudur
+    if (r.status === 404 && ((await r.json().catch(() => null)) || {}).hata === KAYIT_YOK) throw Object.assign(new Error(KAYIT_YOK), { final: true });
     if (r.ok) return oneRecord(await r.json(), n);
   } catch (e) { if (e.final) throw e; /* vekil yok: doğrudan */ }
   const url = gpCatUrl(n);
@@ -117,9 +119,10 @@ export async function fetchGpCatnr(n, v = null) {
   try { cache = await caches.open('ls19-celestrak'); hit = await cache.match(url); } catch (e) { cache = null; }
   if (hit && Date.now() - +hit.headers.get('X-LS19-T') < 2 * 3600e3) return oneRecord(await hit.json(), n);
   if (directBlocked()) throw new Error('son denemede hata; 2 saat beklenir');
-  const r = await directFetch(url, 30e3), txt = await r.text();
+  let r, txt;
+  try { r = await directFetch(url, 30e3); txt = await r.text(); } catch (e) { throw new Error('uydu verisi hizmetine ulaşılamıyor'); }
   if (!r.ok && !/No GP data/i.test(txt)) { directFailed(); throw new Error('HTTP ' + r.status); }
-  let arr = null; try { arr = JSON.parse(txt); } catch (e) { throw new Error(/No GP data/i.test(txt) ? 'güncel yörünge verisi yok' : 'beklenmeyen yanıt'); }
+  let arr = null; try { arr = JSON.parse(txt); } catch (e) { throw new Error(/No GP data/i.test(txt) ? KAYIT_YOK : 'beklenmeyen yanıt'); }
   const o = oneRecord(arr, n);
   if (cache) try { await cache.put(url, new Response(txt, { headers: { 'Content-Type': 'application/json', 'X-LS19-T': String(Date.now()) } })); } catch (e) { /* önbellek isteğe bağlı */ }
   return o;
