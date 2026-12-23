@@ -10,7 +10,7 @@ import { DfIsci } from './dfisci.js';
 import { sig, kmText, distText, caDist, sizeText, dateLong, etToISO, etFromISO, RHO, QUICK_TARGETS, leadChoices, defaultLead, leadText, verdictOf, needText,
   targetSummary, caSummary, pushSummary, DIRS, dartNote, ngText, LINK_KEYS, linkFromState, stateFromLink, historyRow, historyCsv, uncertText, interceptRows, disruptionOf, laterRows, passText } from './labtext.js';
 import { circlesInView } from './keyhole.js';
-import { workerOpts } from './i18n.js';
+import { workerOpts, t as tr } from './i18n.js';
 import { covFromSbdb, massSigma, diamSigma, dvSigma, monteCarlo, ellipse, BETA_SIG } from './uncert.js';
 import { ROCKET_IDS, rocketOf, tliCapacity } from './rockets.js';
 
@@ -283,7 +283,7 @@ export class DeflectUI {
     const msg = $('#dfLinkMsg'); if (!this.result || !this.resLink) return;                // ekrandaki sonucun bağlantısı (geçmiş temizlense de)
     const url = this.linkUrl(this.resLink);
     try { await navigator.clipboard.writeText(url); msg.textContent = 'Bağlantı kopyalandı.'; }
-    catch (e) { msg.textContent = ''; window.prompt('Bağlantıyı kopyalayın:', url); }
+    catch (e) { msg.textContent = ''; window.prompt(tr('Bağlantıyı kopyalayın:'), url); }
     setTimeout(() => { if (msg.textContent === 'Bağlantı kopyalandı.') msg.textContent = ''; }, 4000);
   }
   // ---------------------------------------------------------------- deneme geçmişi

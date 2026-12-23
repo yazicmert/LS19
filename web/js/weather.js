@@ -10,6 +10,8 @@
 //   Sıcaklık (kriyojenik yakıt): 24 saat ortalaması 41,4°F (5,2°C) altındaysa yakıt doldurulmaz → 2 m sıcaklığı < 5,2°C: riskli
 // Open-Meteo: 16 güne kadar tahmin; geçmiş için past_days ≤ 92 gün.
 
+import { fmt } from './format.js';
+
 export const WX_SOURCES = [
   { t: 'NASA — Artemis I fırlatma hava kriterleri (bilgi notu)', u: 'https://www.nasa.gov/wp-content/uploads/2022/03/artemis_i_weather_criteria_fact_sheet_0.pdf' },
   { t: '45. Hava Filosu — fırlatma tahminleri (ör. Falcon 9 Starlink 6-92)', u: 'https://45thweathersquadron.nebula.spaceforce.mil/assets/LaunchForecasts/Falcon%209%20Starlink%206-92%20L-2%20Forecast%20-%207%20Dec%20Launch.pdf' },
@@ -50,7 +52,7 @@ export function evaluate(h) {
   const c = [], add = (k, v, st, rule) => c.push({ k, v, st, rule });
   const num = (x) => (Number.isFinite(x) ? x : null);
   const pr = num(h.precipitation), pp = num(h.precipitation_probability);
-  add('Yağış', pr == null ? '—' : `${pr.toFixed(1)} mm/sa${pp != null ? `, olasılık %${pp}` : ''}`, pr == null ? 'na' : pr >= 0.2 ? 'nogo' : pp != null && pp >= 40 ? 'risk' : 'go', 'Yağmur altında fırlatılmaz');
+  add('Yağış', pr == null ? '—' : `${fmt(pr, 1)} mm/sa${pp != null ? `, olasılık %${pp}` : ''}`, pr == null ? 'na' : pr >= 0.2 ? 'nogo' : pp != null && pp >= 40 ? 'risk' : 'go', 'Yağmur altında fırlatılmaz');
   const cape = num(h.cape);
   add('Yıldırım', h.storm ? 'gök gürültülü fırtına' : cape == null ? '—' : `CAPE ${Math.round(cape)} J/kg`, h.storm ? 'nogo' : cape == null ? 'na' : cape >= 1000 ? 'risk' : 'go', '10 deniz mili içinde yıldırım: bekleme; CAPE konveksiyon göstergesi');
   const w = num(h.wind_speed_120m), g = num(h.wind_gusts_10m), wmax = Math.max(w ?? -1, g ?? -1);
@@ -61,7 +63,7 @@ export function evaluate(h) {
   const up = num(h.wind_speed_250hPa);
   add('Üst seviye rüzgâr', up == null ? '—' : `${Math.round(up)} kt (250 hPa)`, up == null ? 'na' : up >= 100 ? 'risk' : 'go', 'Rüzgâr kesmesi yapıya yük bindirir');
   const T = num(h.temperature_2m);
-  add('Sıcaklık', T == null ? '—' : `${T.toFixed(1)} °C`, T == null ? 'na' : T < 5.2 ? 'risk' : 'go', 'Kriyojenik yakıt: 24 sa ortalaması 41,4°F (5,2°C) altındaysa doldurulmaz');
+  add('Sıcaklık', T == null ? '—' : `${fmt(T, 1)} °C`, T == null ? 'na' : T < 5.2 ? 'risk' : 'go', 'Kriyojenik yakıt: 24 sa ortalaması 41,4°F\'ın (5,2°C) altındaysa doldurulmaz');
   const status = c.every((x) => x.st === 'na') ? 'na' : c.reduce((s, x) => (RANK[x.st] > RANK[s] ? x.st : s), 'go');   // hiç veri yoksa: veri yok
   return { status, checks: c };
 }

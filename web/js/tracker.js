@@ -155,7 +155,7 @@ export class Tracker {
   }
   fire(p) {
     const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
-    const body = `${hm(p.visFrom || p.rise.ms)}'de ${P.compass(p.rise.az)} yönünden doğuyor, en yüksek ${Math.round(p.max.el)}° (${P.compass(p.max.az)}), ${hm(p.set.ms)}'de batıyor.`;
+    const body = `Doğuş ${hm(p.visFrom || p.rise.ms)} (${P.compass(p.rise.az)}), en yüksek ${Math.round(p.max.el)}° (${P.compass(p.max.az)}), batış ${hm(p.set.ms)}.`;
     try { if ('Notification' in window && Notification.permission === 'granted') new Notification(`${p.name} geçişi 5 dk sonra`, { body, icon: 'icon-192.png', tag: 'ls19-' + p.id + '-' + p.rise.ms }); } catch (e) { /* bazı tarayıcılar */ }
     if (this.onToast) this.onToast(`${p.name} geçişi 5 dk sonra — ${body}`);
   }

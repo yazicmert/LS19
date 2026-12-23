@@ -545,7 +545,7 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
     catch (e) {
       if (!(k < retry && /yakınsamadı/.test(e.message))) throw k ? new Error(`${e.message}: ${siteOf(cfg.moonSite).name} için ${k + 1} aydınlanma penceresi denendi`) : e;
       tF += LUNATION_RETRY;
-      log(`Bu aydınlanma penceresinde ${e.message.toLowerCase()}; sonraki pencere deneniyor (${E.utcString(tF).slice(0, 10)} sonrası)`, 0.05);
+      log(`Bu aydınlanma penceresinde ${e.message}; sonraki pencere deneniyor (${E.utcString(tF).slice(0, 10)} sonrası)`, 0.05);
     }
   }
   D.cfg = cfg; D.STAGES = K.STAGES.map((s) => ({ ...s }));
