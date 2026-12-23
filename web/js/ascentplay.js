@@ -213,7 +213,7 @@ export class AscentPlayer {
     const see = { track: sight(siteEye(padP, SITES.track), rv, this.E.R_E), air: sight(siteEye(padP, SITES.air), rv, this.E.R_E) };
     const shot = directShot({ met: real, events: this.A.events, maxQ: P.sim && P.sim.maxQ, user: this.camUser, see });
     if (!this.userWarp) { const w = autoWarp(real, shot.slow); if (w !== this.warp) { this.warp = w; this.syncBar(); } }
-    const vRel = s.vRel ? Math.hypot(...s.vRel) : 0;
+    const vRel = s.sim ? s.sim.v : s.vRel ? Math.hypot(...s.vRel) : 0;                  // fiziksel yolda benzetimin hızı (çizilen yolun yayı giriş noktasına ölçekli; ascent.js)
     // gösterge değerleri: irtifa HUD ile aynı tanım (WGS-84, gerçek kutup; yol yüksekliği h rampa yarıçapına göredir ve girişte görev irtifasından ~70 m sapardı),
     // Mach, yer menzili, eksenel (hissedilen) ivme, eylemsiz hız (görev fiziğine geçişte gösterge bununla sürer)
     const hG = ellipsoidAlt(s.r, this.E.earthIcrfToItrf(this.t)[2]), X = this.ascX(s, real, met, hG, vRel);
@@ -230,7 +230,7 @@ export class AscentPlayer {
     for (const c of this.callouts || []) if (real >= c.t && real < c.t + 8 && !this.coShown.has(c)) { this.coShown.add(c); this.flash(c.name, 3000); }   // anonslar (kule, Mach 1, motor kesme)
     if (last && last !== this.lastEv) { this.lastEv = last; this.flash(last.name); }                            // yeni olay: yayın alt yazısı
     else if (mq && !this.qShown && real >= mq.t && real < mq.t + 20) { this.qShown = true; this.flash(`MAX-Q · ${(mq.q / 1000).toFixed(0)} kPa`); }
-    const full = msg + ` · irtifa ${hG.toFixed(hG < 10 ? 1 : 0)} km` + (s.q != null && met > 0 && h < 100 ? ` · q ${(s.q / 1000).toFixed(1)} kPa` : '') + nearQ;
+    const full = msg + ` · irtifa ${fmt(hG, hG < 10 ? 1 : 0)} km` + (s.q != null && met > 0 && h < 100 ? ` · q ${fmt(s.q / 1000, 1)} kPa` : '') + nearQ;
     if (full !== this.lastMsg) { this.txt.textContent = full; this.lastMsg = full; }
     const cr = this.world.asc && h < 40 ? this.world.asc.credit : '';
     if (this.quiet) { if (cr !== this.lastCredit) { this.lastCredit = cr; if (this.onCredit) this.onCredit(cr); } }      // sessiz kip: atıf fragmanın bindirmesinde
@@ -245,11 +245,11 @@ export class AscentPlayer {
       stage: burning ? 'Yanan kademe' : after ? 'Son kademe' : 'Sıradaki kademe', left: met < 0 ? 1 : burning ? ms.left : after ? null : 1 };
     this.hud = { ...x, altKm: hG, asc }; return { ...x, r: this.drawR(s.r) };
   }
-  // kalkış göstergesinin türetilmiş değerleri: Mach (yere göre hız / ses hızı; U.S. Standard Atmosphere 1976, 86 km'ye dek), yer menzili (rampa ile alt nokta arası yay,
-  // rampa yarıçapıyla), eksenel ivme (benzetimin hız türevi − yerçekimi: itki − sürüklenme, g₀ biriminde; kademe arası süzülmede ~0), eylemsiz hız (km/s)
+  // kalkış göstergesinin türetilmiş değerleri: Mach (yere göre hız / ses hızı; U.S. Standard Atmosphere 1976, 86 km'ye dek), yer menzili (benzetimin yayı − Dünya dönüşü;
+  // fiziksel yol yoksa rampa ile alt nokta arası), eksenel ivme (benzetimin hız türevi − yerçekimi: itki − sürüklenme, g₀ biriminde; kademe arası süzülmede ~0), eylemsiz hız (km/s)
   ascX(s, real, met, hG, vRel) {
     const P = this.path, u = s.r.map((c) => c / Math.hypot(...s.r)), pad = P.padAt(this.t);
-    const down = P.R0 * Math.acos(Math.max(-1, Math.min(1, u[0] * pad[0] + u[1] * pad[1] + u[2] * pad[2])));
+    const down = s.sim ? s.sim.down : P.R0 * Math.acos(Math.max(-1, Math.min(1, u[0] * pad[0] + u[1] * pad[1] + u[2] * pad[2])));
     const mach = met > 0 && hG < 86 ? vRel / soundSpeed(atmosphere(hG).T) : met > 0 ? null : 0;
     let gAx = met > 0 ? null : 1;
     if (met > 0 && P.sim) {
@@ -257,7 +257,7 @@ export class AscentPlayer {
       const ar = (b.vr - a.vr) / dt - vt * vt / r + MU / (r * r), at = (b.vt - a.vt) / dt + vr * vt / r;
       gAx = Math.hypot(ar, at) / 9.80665e-3;
     }
-    return { mach, down, gAx, vIn: Math.hypot(...s.v) };
+    return { mach, down, gAx, vIn: s.sim ? s.sim.vi : Math.hypot(...s.v) };
   }
   // oynarken durdurur; model yüklenirken başlatmayı geçersiz kılar. Dönünce yeni kalkış başlatılabilir
   async stop() {
