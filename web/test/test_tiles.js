@@ -121,7 +121,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   let T = 0, kip = 'ok'; const eski = performance.now; performance.now = () => T;
   const kat = () => {
     const L = dunya(), bek = []; L.reqs = []; L.decode = async () => new THREE.Texture();
-    L.getBlob = (u, ctl) => new Promise((ok, no) => { L.reqs.push(T); ctl.signal.addEventListener('abort', () => no(Object.assign(new Error('iptal'), { name: 'AbortError' }))); const k = kip; if (k !== 'asili') bek.push([T + 300, () => (k === 'ok' ? ok({ size: 6e4 }) : no(Object.assign(new Error('x'), k === '404' ? { status: 404 } : {})))]); });
+    L.getBlob = (u, ctl) => new Promise((ok, no) => { L.reqs.push(T); ctl.signal.addEventListener('abort', () => no(Object.assign(new Error('iptal'), { name: 'AbortError' }))); const k = kip; if (k !== 'asili') bek.push([T + 300, () => (k === 'ok' ? ok({ size: 6e4 }) : no(Object.assign(new Error('x'), +k ? { status: +k } : {})))]); });
     L.tik = () => { for (let i = bek.length - 1; i >= 0; i--) if (bek[i][0] <= T) bek.splice(i, 1)[0][1](); }; return L;
   };
   const kos = async (L, sn, poz) => { for (const e = T + sn * 1000; T < e;) { T += 100; L.tik(); await new Promise((r) => setImmediate(r)); const c = poz(); L.update(c, c.clone().normalize().negate(), 45 * D2R, 1.6, 800); } };
@@ -138,6 +138,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   kip = 'ok'; await kos(L, 320, sabit); check('sunucu dönünce parçalar gelir', L.stats.drawn > 10 && L.downK === 0);
   kip = '404'; L = kat(); await kos(L, 200, sabit); const r4 = L.reqs.length; kip = 'ok';
   check('olmayan parça (404) sunucuyu "kapalı" saydırmaz, 5 dk dolmadan yeniden istenmez', L.downUntil === 0 && new Set(L.cache.keys()).size >= r4, `${r4} istek`);
+  kip = '403'; L = kat(); await kos(L, 200, sabit); check('geri çeviren sunucu (403) da "erişilemiyor" sayılır: birkaç yoklama', L.reqs.length <= 40 && L.downK > 0, `${L.reqs.length} istek`);
   kip = 'asili'; L = kat(); await kos(L, TIMEOUT_MS / 1000 - 1, sabit); const as = L.loading.size; kip = 'ok'; await kos(L, 60, sabit);
   check('yanıt vermeyen istek yuvayı tutup kalmaz: süre dolunca bırakılır, katman toparlanır', as === 16 && L.stats.drawn > 10, `asılı ${as}, sonra çizilen ${L.stats.drawn}`);
   performance.now = eski;

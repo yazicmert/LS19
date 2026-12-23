@@ -7,7 +7,7 @@
 // yakından uzağa öncelik; her parça için iki seviye üst ata da hemen istenir (önce bulanık, sonra net, boşluk yok) ·
 // kamera yaklaşırken bir sonraki seviye önceden istenir (boşta bant genişliğiyle) · gerekmeyen istekler iptal edilir ·
 // kare başına en çok MAX_PROMOTE yeni parça GPU'ya yüklenir (takılma olmasın).
-// Bozuk ağ: yanıt vermeyen istek TIMEOUT_MS sonra bırakılır · başarısız parça artan aralıkla yeniden denenir (RETRY: 15 sn … 5 dk; 4xx = parça yok: hemen en
+// Bozuk ağ: yanıt vermeyen istek TIMEOUT_MS sonra bırakılır · başarısız parça artan aralıkla yeniden denenir (RETRY: 15 sn … 5 dk; 404 = parça yok: hemen en
 // uzunu) · art arda DOWN_N başarısızlıkta sunucu "erişilemiyor" sayılır: katman bekler, sonra tek istekle yoklar; yanıt gelince ya da bağlantı dönünce sürer.
 // Bellek: en çok maxTextures doku; katman RELEASE_MS boyunca kapalı kalırsa (Dünya görünmüyor, öbür kaplama seçili) hepsi bırakılır (geri dönüşte Cache API'den).
 // Yer: harita enlemi jeodeziktir, küredeki yön ise yer merkezli. cfg.e2 verilirse parça köşeleri gerçek yönlerine konur (merkezEnlem): uydu alt noktaları,
@@ -250,7 +250,7 @@ export class TileLayer {
         t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; e.ready = t; this.okCount++; this.nReady++;
       }).catch((err) => {
         this.loading.delete(e); e.loading = false; if (this.cache.get(e.n.key) !== e) return;                     // iptal edilen istek (artık gerekmiyor)
-        const at = performance.now(), yok = err && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429;       // sunucu yanıt verdi: parça yok
+        const at = performance.now(), yok = err && [400, 404, 410].includes(err.status);       // sunucu yanıt verdi: parça yok (401, 403, 429, 5xx: sunucu geri çeviriyor)
         e.failed = true; e.failedAt = at; e.nFail = (e.nFail || 0) + 1; e.retryAt = at + RETRY[yok ? RETRY.length - 1 : Math.min(e.nFail, RETRY.length) - 1]; this.fails++;
         if (yok) { this.failRun = 0; this.downK = 0; return; }
         if ((++this.failRun >= DOWN_N || this.downK) && at >= this.downUntil) { this.downAt = at; this.downUntil = at + RETRY[Math.min(this.downK, RETRY.length - 1)]; this.downK++; }
