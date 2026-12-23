@@ -305,7 +305,12 @@ export class LagrangeUI {
     const dmin = Math.max(1e-3, Math.min(...r.d)), dmax = Math.max(dmin * 10, ...r.d), l0 = Math.log10(dmin), l1 = Math.log10(dmax);
     const X = (tt) => pad + (w - pad - 8) * tt / T, Y = (d) => h - 16 - (h - 30) * (Math.log10(Math.max(d, dmin)) - l0) / (l1 - l0);
     g.strokeStyle = COL.grid; g.fillStyle = COL.text;
-    for (let e = Math.ceil(l0); e <= Math.floor(l1); e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 8, y); g.stroke(); g.fillText(e >= 9 ? `${fmt(10 ** (e - 9))}G` : e >= 6 ? `${fmt(10 ** (e - 6))}M` : e >= 3 ? `${fmt(10 ** (e - 3))}k` : fmt(10 ** e, Math.max(0, -e)), 2, y + 4); }
+    const ara = l1 - l0 < 2 ? [1, 2, 5] : [1];                                       // dar aralıkta (kararlı nokta) 2 ve 5 katları da: tek çizgiyle ölçek okunmaz
+    for (let e = Math.floor(l0); e <= Math.floor(l1); e++) for (const m of ara) {
+      const v = m * 10 ** e; if (v < dmin || v > dmax) continue;
+      const y = Y(v); g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 8, y); g.stroke();
+      g.fillText(e >= 9 ? `${fmt(v / 1e9)}G` : e >= 6 ? `${fmt(v / 1e6)}M` : e >= 3 ? `${fmt(v / 1e3)}k` : fmt(v, Math.max(0, -e)), 2, y + 4);
+    }
     const son = t('km · gün →'), sag = w - 8 - g.measureText(son).width; g.fillText(son, sag, h - 3);
     for (const v of gunCizgileri(T)) {                                             // zaman ekseni: yuvarlak günler; birim yazısının altına düşen yazılmaz
       const x = X(v), yazi = fmt(v, v % 1 ? 1 : 0); g.beginPath(); g.moveTo(x, h - 16); g.lineTo(x, h - 12); g.stroke();
