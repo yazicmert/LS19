@@ -4,7 +4,7 @@
 // Sahne (gökyüzü motoru, gerçek an): uydular → Dünya ve seçilen cisim (yakından); asteroitler → Güneş sistemi, seçilen asteroit işaretli.
 import { BriefShell, el, esc } from './brifkabuk.js';
 import { CP_STEPS, CP_TYPES, CP_ORDER, recommendCp, reasonsCp, recommendSat, recommendAst, impactMt, mtText } from './brifcarpmatext.js';
-import { fmtReentry, fmtOdds, fmtSpan, fmtDate, controlNote, ageYears, CONF_TR } from './impact.js';
+import { fmtReentry, fmtOdds, fmtDiam, fmtVinf, fmtSpan, fmtDate, controlNote, ageYears, CONF_TR } from './impact.js';
 import { fmt } from './format.js';
 import { t as tr } from './i18n.js';
 
@@ -40,7 +40,7 @@ export class ImpactBrief extends BriefShell {
       eye: 'LS19 · Gezegen savunması',
       h: ret ? 'Gökyüzünden ne düşüyor?' : 'Gökyüzünden ne düşebilir?',
       lead: ret ? 'Liste panelde duruyor. İstersen LS19 en yakın yeniden girişi ya da en olası çarpıcıyı yeniden seçsin.'
-        : 'Eskiyen uydular ve roket gövdeleri atmosfere girer; bazı asteroitlerin de çok küçük bir çarpma olasılığı var. LS19 en yakın tehlikeyi seçer, ne zaman ve ne kadar olası olduğunu sayılarla söyler.',
+        : 'Eskiyen uydular atmosfere girer; bazı asteroitlerin de çok küçük bir çarpma olasılığı var. LS19 en yakın tehlikeyi seçer, ne zaman ve ne kadar olası olduğunu sayılarla söyler.',
       acts: [{ act: 'start', t: ret ? 'LS19 seçsin' : 'Başla', cls: 'primary' }, { act: 'panel', t: ret ? 'Kaldığım yerden devam' : 'Listeyi kendim tarayayım' }],
       fine: ret ? '' : 'Kaynaklar: CelesTrak GP kayıtları ve yörünge geçmişi, NRL MSIS 2.1 atmosferi, JPL Sentry.',
     };
@@ -76,7 +76,7 @@ export class ImpactBrief extends BriefShell {
     this.rec(body, 'cisim', this.sel.id, pick);
     const now = Date.now();
     this.options(body, ast ? 'Asteroit' : 'Cisim', ast
-      ? c.asts.list.map((d) => ({ v: d.des, t: this.label(d.des), meta: fmtOdds(d.ip), s: [d.y0 === d.y1 ? String(d.y0) : `${d.y0}–${d.y1}`, d.D ? (d.D >= 1 ? `Ø ${fmt(d.D, 1)} km` : `Ø ${Math.round(d.D * 1000)} m`) : '', tr('Palermo {0}', fmt(d.ps, 1))].filter(Boolean).join(' · ') }))
+      ? c.asts.list.map((d) => ({ v: d.des, t: this.label(d.des), meta: fmtOdds(d.ip), s: [d.y0 === d.y1 ? String(d.y0) : `${d.y0}–${d.y1}`, d.D ? `Ø ${fmtDiam(d.D)}` : '', tr('Palermo {0}', fmt(d.ps, 1))].filter(Boolean).join(' · ') }))
       : c.sats.list.map((x) => ({ v: x.id, t: x.o.OBJECT_NAME, meta: fmtDate(x.r.reentryMs), s: [tr('perije {0} km', Math.round(x.r.perigeeKm)), tr('{0} sonra', fmtSpan((x.r.reentryMs - now) / 864e5)), tr('güven: {0}', CONF_TR[x.r.conf] || CONF_TR.low)].join(' · ') })), this.sel.id, pick);
     next.disabled = this.sel.id == null;
   }
@@ -87,8 +87,8 @@ export class ImpactBrief extends BriefShell {
       const d = c.asts && c.asts.list.find((q) => q.des === this.sel.id); if (!d) { this.go(1); return; }
       const mt = impactMt(d.D, +d.vinf);
       v = { kind: 'info', title: tr('{0}: çarpma olasılığı {1}', this.label(d.des), fmtOdds(d.ip)), detail: tr('Kesin değil: yörünge belirsizliği içindeki olası yolların bir kısmı Dünya\'ya çarpıyor. Gözlem arttıkça bu olasılık çoğu kez sıfıra iner.') };
-      rows = [['Olası çarpma yılı', d.y0 === d.y1 ? String(d.y0) : `${d.y0} – ${d.y1}`], ['Olasılık', fmtOdds(d.ip)], ['Palermo / Torino', `${fmt(d.ps, 2)} / ${d.ts ?? '—'}`],
-        ['Çap', d.D ? (d.D >= 1 ? `${fmt(d.D, 2)} km` : `${Math.round(d.D * 1000)} m`) : '—'], ['v∞', `${fmt(+d.vinf, 1)} km/s`], ['Çarpsaydı', mt != null ? tr('≈ {0} TNT', mtText(mt)) : '—']];
+      rows = [['Olası çarpma yılı', d.y0 === d.y1 ? String(d.y0) : `${d.y0} – ${d.y1}`], ['Olasılık', fmtOdds(d.ip)], ['Palermo / Torino (en yüksek)', `${fmt(d.ps, 2)} / ${d.ts ?? '—'}`],
+        ['Çap', fmtDiam(d.D, 2)], ['v∞', fmtVinf(d.vinf)], ['Çarpsaydı', mt != null ? tr('≈ {0} TNT', mtText(mt)) : '—']];
       acts = [{ go: 'lab', t: 'Saptırma deneyinde dene' }, { go: 'follow', t: 'Haritada izle' }, { go: 'panel', t: 'Panelde ayrıntılar' }];
     } else {
       const x = c.sats && c.sats.list.find((q) => q.id === this.sel.id); if (!x) { this.go(1); return; }

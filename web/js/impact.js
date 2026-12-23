@@ -11,7 +11,7 @@
 //   • Periyodu ≥ 225 dk ve e > 0,1 olan yörüngelerde (GTO, Molniya, Cluster) yörünge ortalamalı Ay–Güneş + J2 denklemleri (Tremaine vd. 2009) sürüklenmeyle
 //     birlikte tümlenir; irtifa Dünya basıklığıyla perije enleminde düzeltilir (Molniya'da ~17 km); yeniden giriş 60 km ortalama perijede. Güven düşüktür.
 //   • Gerçek kayıtla karşılaştırma (test/test_impact.js; gerçek anlar GCAT): 758 cismin 1965–2016 yeniden girişlerinde 1,5–3 / 3–12 yıl kala medyan tahmin/gerçek
-//     1,05 / 1,05, 2 kat içinde %87 / %75 (gözlenen F10.7 ile); 249 cismin 2025–26 yeniden girişlerinde %68'i 0,81–1,33 katı (o günkü tahminle);
+//     1,05 / 1,05, 2 kat içinde %87 / %75 (gözlenen F10.7 ile); 249 cismin 2025–26 yeniden girişlerinde %68'i 0,73–1,30 katı (o günkü tahminle);
 //     464 GTO/HEO cismi (1975–2016) 0,7 yıldan uzun kala medyan 0,97, %88'i 2 kat içinde; Cluster II (ESA) 60–397 gün kala 0,65–1,24 katı.
 //   • Her tahmine gerçek kayıtla ayarlanmış %68 olası aralık eşlik eder (lifeRange): sansürlü veriyle Kaplan–Meier, gelecek Güneş çevrimi bilinmiyormuş gibi.
 //   • Sınırlar: 60 yılı aşan tahminlerde (derin uzayda 25) tarih verilmez (HORIZON_YEARS); aylık Ap ortalama yoğunluğu 400 km'de medyan %2 düşük verir; aktif uydular yörüngelerini korur;
@@ -197,7 +197,9 @@ function kRhoFromNdot(ndotRevDay2, a0, e0, lnr0, col0, off = 0) {
 // Eğimi bugünkü yörüngenin hızı saymak, bozunma hızlandığı için genliği küçültüyordu (gerçek yeniden girişlerde 60–120 gün kala ömür %40 uzun çıkıyordu).
 function krFromSlope(hist, a0, e0, lnr0, epochMs, solar, off = 0, season = true) {
   const half = hist.segDays / 2, endMs = hist.epochDay > 0 ? hist.epochDay * 864e5 : epochMs;
-  const aRef = (hist.aLast > RE ? hist.aLast : a0) - hist.slopeKmDay * half, eRef = e0 > 0.1 ? Math.max(0, Math.min(0.99, 1 - a0 * (1 - e0) / aRef)) : Math.min(0.99, a0 * e0 / aRef);   // çok eksantrikte sürüklenme perijeyi neredeyse sabit tutar, a’yı indirir
+  // dilim ortasındaki yörünge: varsa B*'la geriye tümlenmiş olan (hızlanan alçalmada doğrusal uzatma orta irtifayı çok alçak, genliği ~2 kat küçük gösterir), yoksa eğimle doğrusal
+  const aRef = hist.mid ? hist.mid.a : (hist.aLast > RE ? hist.aLast : a0) - hist.slopeKmDay * half;
+  const eRef = hist.mid ? hist.mid.e : e0 > 0.1 ? Math.max(0, Math.min(0.99, 1 - a0 * (1 - e0) / aRef)) : Math.min(0.99, a0 * e0 / aRef);   // çok eksantrikte sürüklenme perijeyi neredeyse sabit tutar, a’yı indirir
   return krFromDadt(hist.slopeKmDay / DAY, aRef, eRef, lnr0, colAt(endMs - half * 864e5, solar, season), off);
 }
 
@@ -287,7 +289,7 @@ export const BSTAR_PRIOR = { R: [4.2e-5, 4.8e-4, 1.0e-3], D: [2.6e-4, 1.16e-3, 5
 // GP kaydı -> sınıf: R roket gövdesi, D enkaz/parça, P yük (varsayılan)
 export function objClass(o) {
   const t = String(o.OBJECT_TYPE || '').toUpperCase(), n = String(o.OBJECT_NAME || '').toUpperCase();
-  if (/ROCKET|R\/B/.test(t) || /\bR\/B\b|ROCKET BODY|\bAKM\b|\bPKM\b|CENTAUR|BREEZE|FREGAT|AGENA/.test(n)) return 'R';
+  if (/ROCKET|R\/B/.test(t) || /\bR\/B\b|ROCKET BODY|\b(AKM|PKM|CENTAUR|BREEZE|FREGAT|AGENA)\b/.test(n)) return 'R';
   if (/DEB|DEBRIS/.test(t) || /\bDEB\b|DEBRIS|\bFRAG|COOLANT/.test(n)) return 'D';
   return 'P';
 }
@@ -401,6 +403,11 @@ export function confidence({ ratio, lifeDays }) {
   return ratio == null && lifeDays < 30 ? 'mid' : 'low';
 }
 
+// Geçmişe göre güven: B* ile ṅ aynı yörünge uydurmasından gelir; itkili uyduda ikisi birlikte itkiyi "sürüklenme" sanır ve uyumlu görünür. Şubat, Haziran
+// ve Kasım 2026 kayıtlarında yörüngesini koruyan sınıfta "yüksek" güvenli 1.043 tahminin yalnız %4'ü gerçeğin 2 katı içindeydi, serbest bozunan (takımyıldız
+// dışı) 130 tahminin %88'i. Bu yüzden: korunuyor -> düşük; belirsiz -> bir kademe düşük; serbest ya da geçmişi yok -> aynı
+export const confWithHistory = (conf, h) => (!h || !h.ctl || h.ctl.klass === 'free' ? conf : h.ctl.klass === 'kept' || conf !== 'high' ? 'low' : 'mid');
+
 // ---------------------------------------------------------------- geçmiş yörünge analizi
 // S: [{t (ms), a (km)}] zaman sıralı yarı büyük eksen serisi -> manevra (yükseltme) sıçramaları ve bozunma eğimi (Theil–Sen, son manevradan beri)
 export function analyzeHistory(S, { boostKm = 0.35 } = {}) {
@@ -436,15 +443,41 @@ export function controlFromHistory(h, nowMs = Date.now()) {
   const obs = -h.slopeKmDay, ratio = h.expKmDay > 0 ? obs / h.expKmDay : null, recent = h.lastBoostMs && nowMs - h.lastBoostMs < 120 * 864e5;
   if (recent) return { klass: 'kept', ratio, neden: 'son 120 günde yörünge yükseltme' };
   if (ratio != null && ratio < 0.4) return { klass: 'kept', ratio, neden: 'gözlenen bozunma beklenenin çok altında (sürekli itki)' };
-  if (h.rms != null && h.rms > 3) return { klass: 'unknown', ratio, neden: 'yarı büyük eksen düzensiz değişiyor (aşağı manevra ya da yörünge değişimi)' };
+  if (h.rms != null && h.rms > 3 + (h.rmsModel || 0)) return { klass: 'unknown', ratio, neden: 'yarı büyük eksen düzensiz değişiyor (aşağı manevra ya da yörünge değişimi)' };
   if (ratio != null && ratio > 5) return { klass: 'unknown', ratio, neden: 'gözlenen bozunma beklenenden çok hızlı (itkiyle alçalıyor olabilir)' };
   if ((ratio != null && ratio >= 0.6) || (ratio == null && obs > 0.002 && h.boostCount === 0)) return { klass: 'free', ratio, neden: h.boostCount ? `son manevra ${Math.round((nowMs - h.lastBoostMs) / 864e5)} gün önce` : 'geçmişte hiç yükseltme yok' };
   return { klass: 'unknown', ratio, neden: 'gözlenen ve beklenen bozunma uyuşmuyor' };
 }
 
-// gecmis.json satırı (tools/gecmis_derle.mjs `alanlar`) -> geçmiş özeti + sınıf
-export function histRow(r, nowMs = Date.now()) {
+// B*'tan beklenen bozunma (expKmDay) son öğelerin hızıdır; gözlenen eğim ise dilimin ortancası. İrtifa düştükçe bozunma hızlandığından ikisi doğrudan
+// karşılaştırılamaz: yeniden girişe haftalar kala son hız, aylar boyu ortanca eğimin 5–100 katıdır ve serbestçe düşen cisim "yörüngesini koruyor" sayılıyordu
+// (7 Kasım 2026 kaydında sonraki 43 günde inen, takımyıldız dışı 17 cismin 16'sı; hepsi varsayılan listeden düşüyordu). Bu yüzden aynı sürüklenmeyle
+// (B*'ın son hızına ölçeklenir) yörünge geriye tümlenir ve eğimle aynı biçimde özetlenir: dilim ortasındaki hız ve doğrusal uyumdan kalan rms (eğrilik).
+// h: histRow özeti, e: dış merkezlik -> { exp (km/gün), rms (km) }; düzeltme önemsizse (dilim boyunca düşüş ölçek yüksekliğinin %5'inden az) null
+export function expectedOverSegment(h, e = 0) {
+  if (!(h.expKmDay > 0) || !(h.segDays > 0) || !(h.aLast * (1 - e) - RE > 90)) return null;
+  const tEnd = h.epochDay * 864e5, col0 = colAt(tEnd, true);
+  if (h.expKmDay * h.segDays < 0.05 * scaleAt(col0, h.aLast * (1 - e) - RE)) return null;
+  let a = h.aLast, ee = e, hp = a * (1 - e) - RE, t = 0;
+  const kr = h.expKmDay / DAY / -derivs(a, ee, 1, 0, col0)[0], T = [0], A = [a];
+  let exp = h.expKmDay, aMid = a, eMid = ee;
+  while (t < h.segDays) {
+    const col = colAt(tEnd - t * 864e5, true), [dadt, dedt] = derivs(a, ee, kr, 0, col), da = -dadt * DAY, dp = da * (1 - ee) + a * dedt * DAY;     // km/gün; geriye doğru ikisi de büyür
+    if (t <= h.segDays / 2) { exp = da; aMid = a; eMid = ee; }
+    const dt = Math.min(h.segDays - t, h.segDays / 24, Math.max(0.02, 0.05 * scaleAt(col, hp) / Math.max(dp, 1e-9)));
+    a += da * dt; hp = Math.min(hp + dp * dt, a - RE); ee = Math.max(0, 1 - (hp + RE) / a); t += dt; T.push(t); A.push(a);
+  }
+  // eğriyi eşit aralıkla örnekleyip doğrusal uyumdan kalan rms (yalnız eğrilikten gelen; analyzeHistory'nin rms'inin karşılığı)
+  const N = 25, y = new Float64Array(N); let j = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let k = 0; k < N; k++) { const x = h.segDays * k / (N - 1); while (j < T.length - 2 && T[j + 1] < x) j++; y[k] = A[j] + (A[j + 1] - A[j]) * Math.min(1, (x - T[j]) / (T[j + 1] - T[j])); sx += x; sy += y[k]; sxx += x * x; sxy += x * y[k]; }
+  const b = (N * sxy - sx * sy) / (N * sxx - sx * sx), c = (sy - b * sx) / N; let ss = 0;
+  for (let k = 0; k < N; k++) ss += (y[k] - c - b * h.segDays * k / (N - 1)) ** 2;
+  return { exp, rms: Math.sqrt(ss / N), a: aMid, e: eMid };
+}
+// gecmis.json satırı (tools/gecmis_derle.mjs `alanlar`) -> geçmiş özeti + sınıf. e: cismin dış merkezliği (GP kaydından; satırda yok)
+export function histRow(r, nowMs = Date.now(), e = 0) {
   const h = { n: r[0], spanDays: r[1], boostCount: r[2], lastBoostMs: r[3] * 864e5, slopeKmDay: r[4], rms: r[5], aLast: r[6], epochDay: r[7], expKmDay: r[8], segDays: r[9] };
+  const m = expectedOverSegment(h, e); if (m) { h.expKmDay = m.exp; h.rmsModel = m.rms; h.mid = { a: m.a, e: m.e }; }
   h.ctl = controlFromHistory(h, nowMs); return h;
 }
 // sürüklenme kalibrasyonunda kullanılacak geçmiş: yalnız serbest bozunanlar (aksi halde eğim manevra izidir)
@@ -452,11 +485,12 @@ export const calibHist = (h) => (h && h.ctl && h.ctl.klass === 'free' ? h : null
 
 // ---------------------------------------------------------------- liste süzgeci (saf; arayüz: impactui.js)
 // res: [{ o, id, h, r }] · ctl: 'hist' | en az yaş (yıl; 0 = tümü) · group: 'all' | grup no · groupOf: id -> grup no (0 = istasyonlar)
+const REENTRY_STALE_MS = 5 * 864e5;
 export function selectSats(res, { now = Date.now(), ctl = 0, group = 'all', horizonDays = Infinity, q = '', groupOf = () => undefined } = {}) {
   const byHist = ctl === 'hist', minAge = byHist ? 0 : +ctl || 0, Q = String(q).trim().toUpperCase();
   const days = (x) => (x.r.reentryMs - now) / 864e5;
   const all = res.filter((x) => x.r.durum === 'decaying' || x.r.durum === 'reentry');
-  const alive = all.filter((x) => x.r.durum === 'reentry' || days(x) > 0);
+  const alive = all.filter((x) => (x.r.durum === 'reentry' ? now - x.r.epochMs < REENTRY_STALE_MS : days(x) > 0));        // perijesi 120 km altına inmiş cismin öğeleri birkaç günden eskiyse cisim çoktan inmiştir
   const ageOf = (x) => ageYears(x.o, now), old = (x) => groupOf(x.id) !== 0 && ageOf(x) != null && ageOf(x) >= minAge;
   const kept = (x) => !!x.h && x.h.ctl.klass === 'kept', free = (x) => !!x.h && x.h.ctl.klass === 'free';
   const live = byHist ? alive.filter(free) : minAge > 0 ? alive.filter((x) => old(x) && !kept(x)) : alive;
@@ -495,6 +529,10 @@ export function sentryRows(map, nowYear = new Date().getUTCFullYear()) {
   }
   return out;
 }
+// çap (km) -> metin: Sentry'nin verdiği duyarlıkla (10 m'den küçükte ondalık: 1,5 m "2 m" olmasın)
+export const fmtDiam = (D, d = 1) => (!(D > 0) ? '—' : D >= 1 ? `${fmt(D, d)} km` : `${fmt(D * 1000, D < 0.01 ? 1 : 0)} m`);
+// v∞ (km/s) -> metin; Sentry geçici uydu olmuş cisimlerde (ör. 2020 CD3, 2006 RH120) v∞ vermez
+export const fmtVinf = (v) => (v == null || v === '' || !Number.isFinite(+v) ? '—' : `${fmt(+v, 1)} km/s`);
 export const fmtOdds = (ip) => (ip > 0 ? '1 / ' + Math.round(1 / ip).toLocaleString(LOC) : '—');
 
 // ---------------------------------------------------------------- biçimlendirme
