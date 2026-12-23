@@ -1584,6 +1584,7 @@ const dict = {
   "Gelişmiş bölümünde hedefin çapını ve yoğunluğunu girin.": "Enter the target's diameter and density in the Advanced section.",
   "İtki tarihini seçin.": "Choose the push date.",
   "İtki, yakın geçişten önce olmalı.": "The push must come before the close approach.",
+  "Hedefin çapı ve yoğunluğu gerekli: JPL bu cismin çapını vermiyorsa bir değer girin.": "The target needs a diameter and a density: if JPL gives no diameter for this object, enter one.",
   "Araç kütlesi ve çarpma hızı pozitif, β ≥ 1 olmalı.": "Spacecraft mass and impact speed must be positive, β ≥ 1.",
   "Kuvvet ve süre pozitif olmalı.": "Force and duration must be positive.",
   "İtki süresi yakın geçişe kadar bitmeli: süreyi kısaltın ya da daha erken başlatın.": "The push must end before the close approach: shorten it or start earlier.",
