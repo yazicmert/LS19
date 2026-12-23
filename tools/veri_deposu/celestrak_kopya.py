@@ -5,7 +5,9 @@ Kurallar:
   - önceki kopya alınamazsa iş durur (dal hiç yoksa ilk kurulumdur); alınamayan bir kopyanın üzerine asla yazılmaz
   - inen dosya en az kayıt sayısını (büyük listelerde önceki kopyanın yarısını da) tutturmazsa kullanılmaz, önceki kopya kalır
   - meta.json: t = gp_active.json'un gerçekten indiği an; indirme = dosya başına son başarılı indirme anı (okuyanlar tazeliği buna göre ölçer)
-  - hiçbir dosya yenilenmediyse dal değişmez ve iş başarısız sayılır
+  - CelesTrak kuralı (aynı dosya en sık 2 saatte bir) burada uygulanır: son indirmesinden bu yana 2 saat geçmemiş dosya sorulmaz. GitHub zamanlanmış işleri
+    atladığı ve geciktirdiği için iş saatte bir denenir; kuralı zamanlamanın kendisi tutamaz
+  - denenen dosyaların hiçbiri yenilenmediyse dal değişmez ve iş başarısız sayılır; süresi gelen dosya yoksa iş sessizce biter
 """
 import argparse
 import json
@@ -17,12 +19,14 @@ import time
 UA = 'LS19/1.1 (Look Star 19 egitim simulasyonu; +https://github.com/yazicmert/LS19)'
 GP = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json'
 SUP = 'https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE=%s&FORMAT=json'
-# dosya -> (adres, en az kayıt). CelesTrak kuralı: her dosya en sık 2 saatte bir (iş akışının zamanlaması), sıkıştırılmış aktarım
+# dosya -> (adres, en az kayıt). CelesTrak kuralı: her dosya en sık 2 saatte bir (ARALIK_MS), sıkıştırılmış aktarım
 KAYNAKLAR = {'gp_active.json': (GP, 5000)}
 for _ad, _enaz in (('iss', 1), ('starlink', 1000), ('oneweb', 100), ('planet', 10), ('gps', 20), ('glonass', 10), ('intelsat', 10), ('ses', 10), ('kuiper', 1), ('ast', 1), ('cpf', 1)):
     KAYNAKLAR['sup_%s.json' % _ad] = (SUP % _ad, _enaz)
 ORAN, ORAN_ALT = 0.5, 100      # önceki kopyada 100+ kayıt varsa onun en az yarısı (küçük listeler, ör. iss, kendiliğinden yarılanabilir)
 ARA_SN = 3
+ARALIK_MS = 2 * 3600 * 1000
+PAY_MS = 120 * 1000          # süresinin dolmasına en çok 2 dakika kalan dosya için beklenir: iki saat sonraki koşu birkaç saniye erken başlarsa aralık 3 saate çıkmasın
 
 
 class Hata(Exception):
@@ -86,15 +90,22 @@ def yaz(yol, d):
 
 
 def yenile(klasor, getir=indir, simdi=lambda: int(time.time() * 1000), bekle=time.sleep):
-    """Dosyaları yeniler, meta.json'u yazar; yenilenen dosyaların adlarını döndürür."""
+    """Süresi gelen dosyaları yeniler, meta.json'u yazar; (yenilenen, denenen) dosya adlarını döndürür."""
     meta = oku(os.path.join(klasor, 'meta.json')) or {}
     # eski biçimdeki meta'da dosya başına zaman yoktu: t o turun anıydı, dosyalar en geç o an inmişti
     indirme = {ad: t for ad, t in {**{ad: meta.get('t') for ad in meta.get('dosyalar', {})}, **meta.get('indirme', {})}.items() if t}
-    yeni = []
-    for i, (ad, (url, enaz)) in enumerate(KAYNAKLAR.items()):
-        if i:
-            bekle(ARA_SN)
+    yeni, denenen = [], []
+    for ad, (url, enaz) in KAYNAKLAR.items():
         yol = os.path.join(klasor, ad)
+        if ad in indirme and 0 <= simdi() - indirme[ad] < ARALIK_MS and os.path.exists(yol):
+            kalan = ARALIK_MS - (simdi() - indirme[ad])
+            if kalan > PAY_MS:
+                print('atlandı %s (son indirme %d dk önce)' % (ad, (simdi() - indirme[ad]) // 60000))
+                continue
+            bekle(kalan / 1000)
+        if denenen:
+            bekle(ARA_SN)
+        denenen.append(ad)
         try:
             d = denetle(getir(url), enaz, oku(yol))
         except Hata as e:
@@ -107,7 +118,7 @@ def yenile(klasor, getir=indir, simdi=lambda: int(time.time() * 1000), bekle=tim
     dosyalar = {f: os.path.getsize(os.path.join(klasor, f)) for f in sorted(os.listdir(klasor)) if f.endswith('.json') and f not in ('meta.json', 'vercel.json')}
     if yeni:
         yaz(os.path.join(klasor, 'meta.json'), {'t': indirme.get('gp_active.json', 0), 'kaynak': 'CelesTrak', 'dosyalar': dosyalar, 'indirme': {f: indirme[f] for f in dosyalar if f in indirme}})
-    return yeni
+    return yeni, denenen
 
 
 def gonder(uzak, klasor):
@@ -129,13 +140,16 @@ def ana(argv):
     if os.path.exists(a.klasor):
         raise Hata('%s zaten var' % a.klasor)
     onceki_kopya(uzak, a.klasor)
-    yeni = yenile(a.klasor)
+    yeni, denenen = yenile(a.klasor)
+    if not denenen:
+        print('süresi gelen dosya yok')
+        return
     if not yeni:
         raise Hata('hiçbir dosya yenilenemedi; data dalı olduğu gibi bırakıldı')
     if not os.path.exists(os.path.join(a.klasor, 'gp_active.json')):
         raise Hata('gp_active.json yok')
     gonder(uzak, a.klasor)
-    print('%d/%d dosya yenilendi' % (len(yeni), len(KAYNAKLAR)))
+    print('%d/%d dosya yenilendi' % (len(yeni), len(denenen)))
 
 
 if __name__ == '__main__':
