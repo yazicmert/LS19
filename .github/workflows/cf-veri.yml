@@ -1,5 +1,5 @@
 # Cloudflare Pages işlevlerinin hazır veri kümeleri (deploy/cloudflare/veri/yayimla.mjs): JPL SBDB asteroit kümeleri ve Sentry (günlük), fırlatma kataloğu
-# (Launch Library 2, yedek RocketLaunch.Live; 30 dakikada bir). Kaynaklar TEK merkezden sorulur: JPL sırayla (aynı anda tek istek), LL2 30 dakikada 2 istek
+# (Launch Library 2, yedek RocketLaunch.Live; saatte 4 zamanlama: GitHub yoğunken çoğunu atlar, 2026-12-23'te art arda çalışmaların arası 2–7 saatti). Kaynaklar TEK merkezden sorulur: JPL sırayla (aynı anda tek istek), LL2 çalıştırma başına 2, en çok saatte 8 istek
 # (anahtarsız sınır IP başına saatte 15). Çıktı bu deponun "cf-veri" GitHub Release'ine yüklenir (herkese açık: yalnız herkese açık kaynakların,
 # /api/* yanıtlarında zaten sunulan küçük biçimleri). Özel LS19-data kopyası (CelesTrak) burada KULLANILMAZ ve yayımlanmaz.
 # Dosya adları içerik özetlidir; manifest.json en son yüklenir (işlev eksik dosyaya işaret eden bir manifest görmez); eski dosyalar bir kuşak tutulur.
@@ -9,8 +9,8 @@ name: Cloudflare hazır veri
 
 on:
   schedule:
-    - cron: '7,37 * * * *'        # fırlatma kataloğu: 30 dakikada bir
-    - cron: '23 4 * * *'          # JPL (asteroit kümeleri, Sentry): günde bir, 04:23 UTC
+    - cron: '7,22,37,52 * * * *'  # fırlatma kataloğu
+    - cron: '23 4 * * *'          # JPL (asteroit kümeleri, Sentry) ve fırlatma kataloğu: günde bir, 04:23 UTC
   workflow_dispatch:
     inputs:
       kume:
@@ -45,7 +45,7 @@ jobs:
           ZAMAN: ${{ github.event.schedule }}
         run: |
           if [ -n "$GIRDI" ]; then k="$GIRDI"
-          elif [ "$ZAMAN" = "23 4 * * *" ]; then k="sentry,asteroids_neo,asteroids_mb"
+          elif [ "$ZAMAN" = "23 4 * * *" ]; then k="launches,sentry,asteroids_neo,asteroids_mb"
           else k="launches"; fi
           # bütün metin denetlenir ([[ =~ ]]): grep satır satır bakar, çok satırlı girdinin ilk satırı denetimden kaçar
           ad='(launches|sentry|asteroids_neo|asteroids_mb)'

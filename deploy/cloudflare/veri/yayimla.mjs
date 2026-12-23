@@ -1,7 +1,7 @@
 // Cloudflare için hazır veri kümeleri: kaynaklardan TEK merkezden (GitHub Actions) çekilir, küçük biçime çevrilir, gzip'lenir.
 // Pages Functions bunları ayrıştırmadan, olduğu gibi aktarır (deploy/cloudflare/src/uclar.js hazirKume). Böylece:
 //   · istek başına CPU: JSON ayrıştırma/dönüştürme/sıkıştırma Workers'ta yapılmaz (10 ms sınırı)
-//   · kaynak kuralları küresel olarak korunur: JPL sorguları tek iş içinde SIRAYLA (aynı anda tek istek), Launch Library 2 30 dakikada 2 istek
+//   · kaynak kuralları küresel olarak korunur: JPL sorguları tek iş içinde SIRAYLA (aynı anda tek istek), Launch Library 2 çalıştırma başına 2 istek
 //     (anahtarsız sınır IP başına saatte 15), Cloudflare'in yüzlerce veri merkezinden ayrı ayrı değil
 //   · dönüşüm Vercel ve yerel sunucuyla aynıdır (api/_ortak.js compactSbdb/compactSentry, web/js/launchdata.js buildCatalog)
 // Yalnız herkese açık kaynaklar: JPL SBDB/Sentry (kamu malı, ABD hükümeti), Launch Library 2 (The Space Devs; anahtarsız herkese açık API,

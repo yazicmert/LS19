@@ -107,7 +107,7 @@ Measured from outside on `ls19-test.lookstar19.org` (commit `d52f4c6`, data cent
   returned 503 for `/api/asteroids`. Fixed: the build copies the public `cf-veri` files to `dist/hazir/`
   (`veri/kopyala.mjs`) and the Function serves them when the Release is unreachable (`X-LS19-Onbellek: derleme`).
   The fallback is as old as the last deployment; `X-LS19-Yas` reports the real age.
-- CelesTrak often rejects Cloudflare (HTTP 522). Only `/api/gp?catnr=` depends on it; the timeout is now 8 s, after
+- CelesTrak often rejects Cloudflare (HTTP 522). Only `/api/gp?catnr=` depends on it; the timeout is now 4 s, after
   which the browser asks CelesTrak itself.
 
 ### 4. Billed CPU from Functions → Metrics (2026-12-22, commits `d52f4c6` and `8fd2ef0`)
@@ -191,7 +191,7 @@ the 11 SupGP files as one bundle (−10 calls per load). Not changed here, to ke
 |---|---|---|
 | CelesTrak | same group not more often than every 2 h | the private mirror is refreshed centrally every 2 h; Functions read the mirror (GitHub), not CelesTrak. Direct CelesTrak only if the mirror fails, 2 h per data centre, and per-object `catnr` lookups (2 h cache) |
 | JPL SSD | no concurrent requests, identified User-Agent | asteroid sets and Sentry: one GitHub Actions job, strictly sequential with 1.5 s spacing. Live sbdb/horizons: serial per isolate, cached 24 h/12 h. Fully global serialisation of these small queries would need a Durable Object (free on Workers Free, but a separate Worker project); not built: the volume is a few requests per data centre per day |
-| Launch Library 2 | 15 requests/hour/IP anonymous | never called from Workers; 2 requests every 30 min from GitHub Actions |
+| Launch Library 2 | 15 requests/hour/IP anonymous | never called from Workers; 2 requests per run, at most 8/h, from GitHub Actions |
 | RocketLaunch.Live | attribution | `kaynak` kept in the catalogue; fallback only |
 
 Attribution is preserved in every body (`kaynak`) and in `X-LS19-Kaynak`.

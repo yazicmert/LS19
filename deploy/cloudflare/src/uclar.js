@@ -75,7 +75,7 @@ async function tekUydu(b, s) {
   let r;
   try {
     r = await onbellekli(b, { key: 'gp:catnr:' + n, ttl: PERIODS.gp, stale: 86400, bekle: b.o.bekle, loader: async () => {
-      const g = await celestrakIle(b.o, () => getir(b.o, celestrakCatnrUrl(n), { tries: 1, timeoutMs: 8000 }));        // CelesTrak Cloudflare IP'lerini sık sık reddeder: kısa bekle, tarayıcı kendisi sorar (satlayer.js)
+      const g = await celestrakIle(b.o, () => getir(b.o, celestrakCatnrUrl(n), { tries: 1, timeoutMs: 4000 }));        // CelesTrak Cloudflare IP'lerini sık sık reddeder: kısa bekle, tarayıcı kendisi sorar (satlayer.js)
       const txt = metin(g.buf), kayit = gpTekKayit(txt, n);
       if (kayit === null) throw new KaynakHatasi('beklenmeyen yanıt');                          // bakım sayfası, boş gövde, "has not updated…": kayıt yok sayılmaz
       if (!kayit) return { buf: enc.encode(JSON.stringify({ hata: 'güncel yörünge verisi yok' })).buffer, meta: { status: 404 } };

@@ -279,7 +279,14 @@ export class World {
   starLight(k) { this.stars.material.color.setScalar(this.stars.material.map ? k : 0); }
   // Programları (gölgelendirici bağlama) ilk çizimden önce derle: KHR_parallel_shader_compile varsa ana iş parçacığını tutmadan.
   // Eşzamanlı hata denetimi paralel derlemeyi engeller: derleme sırasında kapatılır, sonra bağlama durumu toplu denetlenir.
+  // Program anahtarı görünür nokta ışığı sayısını taşır: araç (iniş motorunun ışığı) gizliyken sayı 1'den 0'a düşer, açılışta derlenen programlar kullanılmaz ve
+  // ilk karede yeniden derlenirdi (performans.md §22). Görünen nokta ışığı yoksa yerine parlaklığı sıfır yedek ışık sayılır: sayı hep 1, görüntü aynı.
+  isikDengele() {
+    const gorunur = (o) => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === this.scene) return true; } return false; };
+    this.yedekIsik.visible = !(gorunur(this.engineLight) || (this.asc && this.asc.plumeLight && gorunur(this.asc.plumeLight)));
+  }
   async precompile() {
+    this.isikDengele();
     const r = this.renderer, gl = r.getContext(), was = r.debug.checkShaderErrors;
     // bindirme parçalarının (WELD/HLS, Kaguya) saydam geçiş programları da: derleme boyunca sahnede görünmez boyutta bir mesh; malzeme atılmaz (program önbellekte kalır)
     const warm = [this.earthWeld, this.earthHls, this.moonTiles2].filter((L) => L && L.overlay).map((L) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1e-6, 1e-6), L.warmMaterial()); o.frustumCulled = false; this.scene.add(o); return o; });
@@ -319,6 +326,7 @@ export class World {
   // asıl sahneden gelir (three r170: compile(nesneSahnesi, kamera, hedefSahne)). Bütün sahne derlenseydi bu görünümde hiç çizilmeyen nesnelerin programları da
   // derlenirdi (gökyüzüyle açılışta 16 fazla program). Paralel derleme varsa ana iş parçacığı tutulmaz.
   async warm(objs) {
+    this.isikDengele();
     const r = this.renderer, tmp = new THREE.Scene();
     for (const root of objs) if (root) root.traverse((o) => {
       if (!o.material || !o.geometry) return;
@@ -425,6 +433,7 @@ export class World {
     this.flameS = this.makeStagePlume(this.stackStage, MS);
     this.flameO = addPlume(this.orbStage, MO, 13, C(2.6, 2.0, 1.2), C(0.35, 0.45, 1.5), 0.65, { widen: 1.8, kS: 3.2 }, C(1.4, 1.0, 0.6), 4.2);
     this.engineLight = new THREE.PointLight(0xffb070, 0, 0.1, 2); this.engineLight.position.set(0, 0, ML.exitZ - 1.0); this.landerModel.add(this.engineLight);
+    this.yedekIsik = new THREE.PointLight(0x000000, 0, 0.1, 2); this.yedekIsik.name = 'yedekIsik'; S.add(this.yedekIsik); S.onBeforeRender = () => this.isikDengele();
     this.rcsSets = { lander: this.makeRcsPlumes(ML.rcsZ, ML.rcsR), orb: this.makeRcsPlumes(-3.05 + MO.rcsZ, MO.rcsR), tli: this.makeRcsPlumes(-3.05 + MS.rcsZ, MS.rcsR) };      // iticiler (gövde z, yarıçap; m); tli halkası yığın düzenine göre update'te kaydırılır
     for (const g of Object.values(this.rcsSets)) { this.vehicle.add(g.grp); g.grp.visible = false; }
     // parçacıklar: Ay tozu (iniş yerine bağlı çerçeve, normal harman) ve ayrılma pufları (aracı izleyen eylemsiz çerçeve, toplamalı)
