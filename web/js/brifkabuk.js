@@ -257,7 +257,8 @@ export class BriefShell {
   // (sayfa altta; tam ekran listede kaydırma yok). Girişte başlık solda/altta: sahne sağa/yukarı. İşaretler aynı izdüşümle (project) yerinde kalır
   viewOffset(W, off = false) {
     const cam = W.camera, cv = W.canvas; if (!cam || !cv) return;
-    const w = cv.clientWidth, h = cv.clientHeight, narrow = w <= 700, intro = this.root.classList.contains('is-intro');
+    const w = cv.clientWidth, h = cv.clientHeight; this.olcu = { w, h };                                      // karenin tek tuval ölçümü (placePin de kullanır)
+    const narrow = w <= 700, intro = this.root.classList.contains('is-intro');
     let ox = 0, oy = 0;
     if (!off) {
       const sys = this.cam && (this.cam.mode === 'SYSTEM' || this.cam.wide), site = this.cam && this.cam.site;
@@ -281,17 +282,18 @@ export class BriefShell {
     const W = this.h.world, eye = W.eye, cam = W.camera;
     let n = this.pins[key];
     if (!n) { n = this.pins[key] = el(o.pick !== undefined ? 'button' : 'div', 'brief-pin' + (cen || o.pick !== undefined ? '' : ' body'), '<i></i><b></b>'); if (n.tagName === 'BUTTON') n.type = 'button'; this.root.insertBefore(n, this.card); }
-    n.classList.toggle('on', !!o.on); n.classList.toggle('pick', !!o.pick); n.classList.toggle('left', !!o.left); n.classList.toggle('up', !!o.up); n.classList.toggle('down', !!o.down); n.onclick = o.pick || null; if (n.tagName === 'BUTTON') { n.disabled = !o.pick && document.activeElement !== n; n.setAttribute('aria-pressed', String(!!o.on)); }
+    n.classList.toggle('on', !!o.on); n.classList.toggle('pick', !!o.pick); n.classList.toggle('up', !!o.up); n.classList.toggle('down', !!o.down); n.onclick = o.pick || null; if (n.tagName === 'BUTTON') { n.disabled = !o.pick && document.activeElement !== n; n.setAttribute('aria-pressed', String(!!o.on)); }
     if (!eye || !cam) { n.hidden = true; return; }
     const v = cam.position.clone().set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]).project(cam);
     let facing = true;
     if (cen) { const toEye = unit([eye[0] - p[0], eye[1] - p[1], eye[2] - p[2]]), up = unit(E.sub(p, cen)); facing = toEye[0] * up[0] + toEye[1] * up[1] + toEye[2] * up[2] > 0.05; }
     if (!facing || v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { n.hidden = true; return; }
-    const r = W.canvas.getBoundingClientRect(), px = (v.x + 1) / 2 * r.width;
-    n.hidden = false; n.style.transform = `translate(${px.toFixed(1)}px, ${((1 - v.y) / 2 * r.height).toFixed(1)}px)`;
+    const { w: gw, h: gh } = this.olcu || (this.olcu = { w: W.canvas.clientWidth, h: W.canvas.clientHeight }), px = (v.x + 1) / 2 * gw;
+    n.hidden = false; n.style.transform = `translate(${px.toFixed(1)}px, ${((1 - v.y) / 2 * gh).toFixed(1)}px)`;
     const b = n.querySelector('b'), tl = tr(label); if (b.textContent !== tl) b.textContent = tl;
+    // ad genişliği yalnız ad, pencere ya da yazı tipi değişince ölçülür: işaret başına her karede ölçmek tarayıcıya her seferinde biçem hesabı yaptırırdı
+    const ok = `${tl}|${gw}|${document.fonts ? document.fonts.status : ''}`; if (n.adK !== ok || !n.adW) { n.adK = ok; n.adW = b.offsetWidth; }
     // ad ekrana sığmıyorsa işaretin öbür yanına geçer (telefonda kenara düşen işaretler kesilmesin)
-    const bw = b.offsetWidth + 24, left = o.left ? px > bw : px + bw > r.width;
-    if (left !== !!o.left) n.classList.toggle('left', left);
+    const bw = n.adW + 24; n.classList.toggle('left', o.left ? px > bw : px + bw > gw);
   }
 }

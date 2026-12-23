@@ -114,9 +114,11 @@ const canvas = $('#view'), chkNbody = $('#chkNbody');
 const world = new World(canvas, $('#labels'));
 // GPU bağlamı 30 sn içinde ikinci kez kaybolursa dokular geri yüklenemez (bellek için bırakılmıştı) ve sayfa yenileme döngüye girerdi: kullanıcıya bildirilir
 world.onContextProblem = () => {
-  $('#loading').style.display = 'grid'; $('#loadBar').style.width = '100%'; $('#loadMsg').textContent = 'Grafik bağlamı tekrar kayboldu; dokular geri yüklenemedi. Sayfayı yenileyin.';
+  $('#loading').style.display = 'grid'; $('#loadBar').style.width = '100%'; $('#loadMsg').textContent = 'Grafik bağlamı kayboldu; dokular geri yüklenemedi. Sayfayı yenileyin.';
   $('#loadBack').hidden = false; $('#loadBack').textContent = 'Sayfayı yenile'; $('#loadBack').onclick = () => location.reload();
 };
+// tarayıcı kaybolan bağlamı hiç geri vermezse 'restored' olayı gelmez ve ekran kara kalırdı: 6 sn beklenir (video kaydındaysa nedeni kayıt paneli anlatır)
+canvas.addEventListener('webglcontextlost', () => setTimeout(() => { if (world.renderer.getContext().isContextLost() && !kayitta()) world.onContextProblem(); }, 6000));
 let lastFrame = performance.now(), autoPilot = true;
 const manual = { throttle: 0, mode: 'PRO' };
 
@@ -917,6 +919,7 @@ $('#btnPerturb').onclick = () => send({ cmd: 'perturb', dv: 2.0 });
 $('#btnRestart').onclick = () => { send({ cmd: 'restart' }); };
 $('#thrSlider').oninput = (e) => { manual.throttle = e.target.value / 100; $('#thrSet').textContent = '%' + e.target.value; send({ cmd: 'manual', throttle: manual.throttle }); };
 document.querySelectorAll('#manual [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+$('#btnSeparate').addEventListener('click', () => send({ cmd: 'separate' }));          // B kısayolunun dokunmatik karşılığı
 function setMode(m) {
   manual.mode = m; send({ cmd: 'manual', mode: m });
   document.querySelectorAll('#manual [data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
@@ -1074,4 +1077,6 @@ window.LS19 = { get brief() { return brief; }, briefs, world, ui, send, ascent, 
   get sats() { return S.sats; }, get asts() { return S.asts; }, get astui() { return S.astui; }, get updater() { return updater; }, get tracker() { return S.tracker; }, get skyui() { return S.skyui; }, get launches() { return S.launches; } };
 window.ROCSIM = window.LS19;
 
-boot().catch((err) => { $('#loadMsg').textContent = 'Hata: ' + err.message + ' — siteyi yerel sunucuyla (baslat.command) ya da bulutta açın.'; console.error(err); });
+// modüller çalıştı: açılış bekçisi (index.html) susar; açılış verisi inmezse nedeni ve "Sayfayı yenile" yine onunla gösterilir
+window.LS19_ACILIS.hazir();
+boot().catch((err) => { window.LS19_ACILIS.hata(/fetch|load|network|http|json|\b[45]\d\d\b/i.test(err.message) ? 'veri' : 'kod', err.message); console.error(err); });

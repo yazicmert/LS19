@@ -87,7 +87,7 @@ body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: 
   background: var(--card); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
 #modebar .brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: .08em; font-size: 14px; }
 #modebar .seg { display: flex; gap: 4px; }
-#modebar .seg button { font-family: var(--font); font-size: 13px; border-radius: 999px; padding: 6px 14px; font-weight: 600; background: transparent; border-color: transparent; color: var(--text-secondary); }
+#modebar .seg button { font-family: var(--font); font-size: 13px; border-radius: 999px; padding: 6px 14px; font-weight: 600; white-space: nowrap; background: transparent; border-color: transparent; color: var(--text-secondary); }
 @media (hover: hover) and (pointer: fine) { #modebar .seg button:hover { color: var(--text-primary); background: var(--surface-2); } }
 #modebar .seg button.on { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
 #modebar .langbtn { font-family: var(--font); font-size: 12px; font-weight: 700; letter-spacing: .06em; border-radius: 999px; padding: 6px 10px; background: transparent; border-color: var(--line-2); color: var(--text-secondary); }
@@ -174,7 +174,8 @@ body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: 
 .warp { min-width: 64px; text-align: center; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; }
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
 
-#manual { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(78px + var(--sb)); width: min(720px, calc(100% - 28px)); padding: 10px 12px; background: rgba(34, 22, 8, 0.88); border: 1px solid #6b4a17; border-radius: var(--radius); }
+/* elle kumanda: Laboratuvar panelinin solunda kalan alanın ortasında (ekranın ortasında durunca sağdaki düğmeler ve kaydırıcının ucu panelin altında kalıyordu) */
+#manual { position: absolute; left: calc(14px + var(--sl)); right: calc(396px + var(--sr)); margin: 0 auto; bottom: calc(78px + var(--sb)); max-width: 720px; padding: 10px 12px; background: rgba(34, 22, 8, 0.88); border: 1px solid #6b4a17; border-radius: var(--radius); }
 .mrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
 .mrow input[type=range] { flex: 1; accent-color: #f08a3c; }
 .mrow.hint { font-size: 12px; color: var(--text-secondary); }
@@ -299,6 +300,7 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
    (özgüllüğü #labPanel.open'dan yüksek; eskiden telefonda Laboratuvar paneli 300 px kalıyor, arkadaki uçuş göstergesi sağda görünüyordu). */
 @media (min-width: 761px) and (max-width: 1100px) {
   body[data-engine="mission"] #labPanel { width: 300px; }
+  #manual { right: calc(328px + var(--sr)); }
 }
 @media (max-width: 760px) {
   #btnPanel { display: inline-block; }
@@ -595,6 +597,15 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
   #skyPanel.open, #labPanel.open { top: calc(60px + var(--st)); bottom: calc(64px + var(--sb)); }
 }
 @media (max-width: 520px) { #modebar .seg button:not(.on) span { display: none; } }
+@media (max-width: 760px) {
+  #manual { right: calc(14px + var(--sr)); }
+  /* zaman hızı uzayınca (×1.799) panel düğmesi ekrandan taşmasın: kamera adı kısalır; dar telefonda (360 px) yalnız simge kalır (ad düğmenin title'ında) */
+  #controls .tm:not(.flighttm), #controls .tm:not(.flighttm) .tm-btn { min-width: 40px; max-width: 100%; }
+  #controls .tm:not(.flighttm) { flex: 0 1 auto; } #controls > button, #controls .warpgrp, #controls .flighttm { flex: none; }
+  #controls { gap: 4px; } #controls .tm-btn { padding: 7px 6px; }
+  #controls .tm-btn .tm-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 385px) { #controls .tm:not(.flighttm) .tm-val { display: none; } }
 /* ---------------------------------------------------------------- telefon yerleşimi: 3B görünüme yer (≤ 760 px)
    Bilgi kartları tek satır (dokununca tam kart: .open), paneller alttan açılan sayfa (tutamaçla yarım/tam/kapalı; app.js sheetGrip),
    Ay görevi alt çubuğunda Başlat, hız, kamera, ⋯ (uçuş seçenekleri + sinematik), panel; üst çubuk ince. Bulanıklaştırma (backdrop-filter)
@@ -640,6 +651,23 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 }
 @keyframes rd-fade { from { opacity: 0; } }
 
+/* uçuş göstergesi alt çubuğun ve elle kumandanın altına uzanmaz: sığmayanı kendi içinde kayar */
+@media (min-width: 761px) {
+  #hud { max-height: calc(100dvh - 148px - var(--st) - var(--sb)); overflow-y: auto; }
+  #skyHud { max-height: calc(100dvh - 78px - var(--st) - var(--sb)); overflow-y: auto; }
+  body:has(#manual:not([hidden])) #hud { max-height: calc(100dvh - 372px - var(--st) - var(--sb)); }
+}
+/* yatay telefon ve çok alçak pencere: başlık ve sekmeler sayfaya yer bırakmıyordu; panel başlığıyla birlikte tek parça kayar */
+@media (max-height: 520px) {
+  #labPanel, #skyPanel { overflow-y: auto; overscroll-behavior: contain; }
+  :is(#labPanel, #skyPanel) > *, :is(#labPanel, #skyPanel) :is(.labpage, .tabpage) { flex: none; }
+  :is(#labPanel, #skyPanel) :is(.labpage, .tabpage) { overflow: visible; }
+  .sheet-grip { position: sticky; top: 0; z-index: 2; background: rgb(13, 16, 23); border-radius: 16px 16px 0 0; }
+  #manual { padding: 6px 10px; } #manual .hint { display: none; }
+}
+@media (max-height: 520px) and (min-width: 761px) { body:has(#manual:not([hidden])) #hud { max-height: calc(100dvh - 262px - var(--st) - var(--sb)); } }
+@media (pointer: coarse) { #manual :is(.hint, kbd) { display: none; } }          /* tuş ipuçları dokunmatikte yer kaplamasın */
+
 /* yüzey parçası yükleme göstergesi */
 .tilestatus { position: fixed; left: calc(16px + var(--sl)); bottom: calc(80px + var(--sb)); z-index: 5; padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); pointer-events: none; }
 .tilestatus[hidden] { display: none; }
@@ -655,6 +683,10 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tilemode[hidden] { display: none; }
 .tilemode:disabled { cursor: default; opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .tilemode:disabled:hover { color: var(--text-secondary); border-color: var(--line-2); } }
+@media (min-width: 761px) { body[data-mode="lab"]:has(#manual:not([hidden])) :is(.tilestatus, .tilemode) { bottom: calc(256px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
+@media (max-height: 520px) { body:has(#manual:not([hidden])) :is(.tilestatus, .tilemode) { display: none; } .tilestatus.warn { max-width: 210px; } }
+@media (max-height: 520px) and (min-width: 761px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) :is(.tilestatus, .tilemode) { left: calc(306px + var(--sl)); }          /* gösterge solu dolduruyor */
+  body[data-mode="sky"] .tilestatus { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: calc(100% - 500px); } body[data-mode="sky"] .tilemode { left: calc(346px + var(--sl)); bottom: calc(62px + var(--sb)); } }
 body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalkış: alt bant ve hız düğmeleriyle çakışmasın (atıf zaten görünür) */
 
 /* Çarpma sekmesi */
@@ -1054,15 +1086,20 @@ body.launch-cine .asctele { background: linear-gradient(180deg, rgba(6, 8, 14, .
   #modebar button.langbtn::after { inset: -11px -6px; }          /* :is() listesinin özgüllüğüne eşit, sonra geldiği için geçerli */
   #controls :is(#btnPlay, #btnSlow, #btnFast, .tm-btn, #btnPanel) { min-width: 40px; }          /* bitişik dar düğmeler: komşuya taşmadan 44 px'e erişsin diye kendileri biraz genişler */
   .ascbtns button { padding: 7px 10px; font-size: 13px; }
+  .launches .lc-head button.xs { padding: 6px 12px; } #obsCity { min-height: 32px; }
+  .rs-info sup a, .rs-cap sup a { position: relative; } :is(.rs-info, .rs-cap) sup a::after { content: ''; position: absolute; inset: -12px -2px; }          /* kaynak numaraları */
   .ascbtns button::after { inset: -4px -2px; }
 }
 
-/* telefon: Ay görevi adım çubuğu sığsın. Etkin olmayan adımlar yalnız numara ve ad (içerik genişliğinde, kesilmez); etkin adım kalan yeri alır, özeti onda.
+/* telefon ve daralan panel (≤ 1100 px): Ay görevi adım çubuğu sığsın. Etkin olmayan adımlar yalnız numara ve ad (içerik genişliğinde, kesilmez); etkin adım kalan yeri alır, özeti onda.
    Panel arka planı opak: bulanıklık telefonda kapalı olduğundan yarı saydam zeminden 3B sahne etiketleri sızıyordu. */
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   #lab-ay .ays .tab:not(.on) { flex: 0 0 auto; grid-template-columns: 18px auto; }
   #lab-ay .ays .tab:not(.on) .ss { display: none; }
   #lab-ay .ays .tab.on { flex: 1 1 auto; min-width: 0; }
+}
+@media (min-width: 761px) and (max-width: 1100px) { #lab-ay .ays { gap: 2px; } #lab-ay .ays .tab { padding: 5px 4px; column-gap: 4px; } }
+@media (max-width: 760px) {
   .panel { background: rgb(13, 16, 23); }
 }
 

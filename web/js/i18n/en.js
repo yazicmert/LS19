@@ -387,8 +387,8 @@ const dict = {
   "Sabit tut": "Hold attitude",
   "itki ±,": "throttle ±,",
   "tam,": "full,",
-  "kes,": "cut,",
-  "kademe ayır": "stage separation",
+  "motoru kes": "cut engine",
+  "Kademeyi ayır": "Separate stage",
   "Görev denetimleri": "Mission controls",
   "Oynat / duraklat (Boşluk)": "Play / pause (Space)",
   "Başlat": "Start",
@@ -702,7 +702,7 @@ const dict = {
   "Anahtarı sil": "Remove key",
   "Anahtar nasıl alınır?": "How to get a key?",
   // ---------------------------------------------------------------- js/app.js
-  "Grafik bağlamı tekrar kayboldu; dokular geri yüklenemedi. Sayfayı yenileyin.": "The graphics context was lost again; textures could not be restored. Reload the page.",
+  "Grafik bağlamı kayboldu; dokular geri yüklenemedi. Sayfayı yenileyin.": "The graphics context was lost; textures could not be restored. Reload the page.",
   "Sayfayı yenile": "Reload page",
   "Yükleniyor: {0}": "Loading: {0}",
   "JPL efemeris çekirdekleri yükleniyor…": "Loading JPL ephemeris kernels…",
@@ -720,7 +720,6 @@ const dict = {
   "Kalkış canlandırması başlatılamadı (görev henüz hazır değil).": "Launch animation could not start (mission not ready yet).",
   "Rampa {0} olarak değiştirildi (roketin gerçek rampası).": "Pad changed to {0} (the rocket's real pad).",
   "Devam": "Continue",
-  "Hata: {0} — siteyi yerel sunucuyla (baslat.command) ya da bulutta açın.": "Error: {0} — open the site with the local server (baslat.command) or in the cloud.",
   // ---------------------------------------------------------------- js/ascentplay.js
   "HIZ": "SPEED",
   "İRTİFA": "ALTITUDE",
@@ -3398,6 +3397,7 @@ export const manual = {
 
 // Kaynakta Türkçe gibi görünen ama çevrilmeyecek metinler (ad, kısaltma, bağlantı): çıkarıcı bulur, sözlüğe girmez.
 export const same = [
+"LS19 JavaScript gerektirir. · LS19 requires JavaScript.",
  "OZEL",
  "ls19.brifing", "ls19.celestrak.hata",
  "ls19.brifing.carpma",

@@ -37,11 +37,14 @@ export const LOC = lang === 'en' ? 'en-US' : 'tr-TR';
 export const isEn = lang === 'en';
 export const workerOpts = () => ({ type: 'module', name: 'ls19:' + lang });
 
-// dili değiştir: hatırla ve sayfayı yeniden yükle (modüller dili açılışta bir kez okur)
+// dili değiştir: hatırla ve sayfayı yeniden yükle (modüller dili açılışta bir kez okur). Depolama kapalıysa ya da doluysa dil adreste taşınır (?lang=).
+// reload(): location.replace aynı adrese giderken # kısmı (paylaşılan kurgu) varsa sayfayı yenilemez, yalnız kaydırırdı; geçmiş kaydının durumunu da silerdi
 export function setLang(l) {
   if (!LANGS.includes(l) || typeof window === 'undefined') return;
-  try { localStorage.setItem(KEY, l); } catch { /* yok */ }
-  const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.href);
+  let kayitli = false; try { localStorage.setItem(KEY, l); kayitli = localStorage.getItem(KEY) === l; } catch { /* depolama kapalı ya da dolu */ }
+  const u = new URL(location.href); if (kayitli) u.searchParams.delete('lang'); else u.searchParams.set('lang', l);
+  if (u.href !== location.href) history.replaceState(history.state, '', u.href);
+  location.reload();
 }
 
 // yön harfleri

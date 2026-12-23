@@ -79,5 +79,10 @@ document.addEventListener('click', (e) => {
   if (tip && !tip.hidden && tip.dataset.for === ab.dataset.gl) { hide(); return; }
   show(ab); tip.dataset.for = ab.dataset.gl;
 }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('abbr.gl')) { e.preventDefault(); show(e.target); tip.dataset.for = e.target.dataset.gl; } });
+// Kutu açıkken Esc yalnız onu kapatır (preventDefault: app.js aynı Esc ile deneyden çıkmaz); kısaltmada Boşluk/Enter tanımı açar, benzetimi duraklatmaz
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (tip && !tip.hidden) { e.preventDefault(); hide(); } return; }
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches || !e.target.matches('abbr.gl')) return;
+  e.preventDefault(); e.stopPropagation(); show(e.target); tip.dataset.for = e.target.dataset.gl;
+});
 document.addEventListener('scroll', hide, true);

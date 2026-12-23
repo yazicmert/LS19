@@ -27,7 +27,8 @@ export class LineChart {
     // yeni örnek, boyut, imleç ya da renk değişmedikçe yeniden çizilmez (HUD her 100 ms'de çağırır)
     const C = this.colors(), n0 = this.x.length, sig = `${n0}:${n0 ? this.x[n0 - 1] : ''}:${n0 ? this.y[n0 - 1] : ''}:${W}x${H}:${dpr}:${this.hover}:${C.sig}`;
     if (sig === this._sig) return; this._sig = sig;
-    if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);                        // tuval boyu tam sayıdır: kesirli oranda (%125 ölçek) karşılaştırma hiç tutmaz, tuval her çizimde yeniden ayrılırdı
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const ink2 = C.ink2, grid = C.grid, ser = C.ser;
     const L = 60, R = 12, T = 22, B = 22;
