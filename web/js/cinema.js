@@ -280,8 +280,8 @@ export function buildShots(P, opts = {}) {
   }
   // 5 LOI
   if (has('LOI')) {
-    add_({ id: 'loi-approach', dur: 4.5, wmax: 800, T: () => [[0, t('LOI', -1200)], [1, t('LOI', -75)]], rig: { type: 'ots', body: 'M', dist: [80, 70], side: [-36, -28], lift: [10, 6], aim: 0.08, fov: [34, 38], look: 'mid' }, dip: true });
-    add_({ id: 'loi-burn', dur: 9, wmax: 90, T: () => [[0, t('LOI', -75)], [1, t('LOI', loiBurn)]], wf: (x, c) => (c.burnT < 0 ? clamp((P.LOI - 60 - x.t) / 2.2, 1.5, 40) : c.burnT < 2.5 ? 1 : 18), until: (x, c) => c.burnT >= 2.5 && !isBurn(x), minT: 3, shake: 0.5,
+    add_({ id: 'loi-approach', dur: 4.5, wmax: 800, T: () => [[0, t('LOI', -1200)], [1, t('LOI', -15)]], rig: { type: 'ots', body: 'M', dist: [80, 70], side: [-36, -28], lift: [10, 6], aim: 0.08, fov: [34, 38], look: 'mid' }, dip: true });
+    add_({ id: 'loi-burn', dur: 9, wmax: 90, T: () => [[0, t('LOI', -15)], [1, t('LOI', loiBurn)]], wf: (x, c) => (c.burnT < 0 ? clamp((P.LOI - x.t) / 2.2, 1.5, 40) : c.burnT < 2.5 ? 1 : 18), until: (x, c) => c.burnT >= 2.5 && !isBurn(x), minT: 3, shake: 0.5,
       chapter: { short: 'LOI', title: 'AY YÖRÜNGESİNE GİRİŞ', sub: (c) => `LOI · Ay'a göre ${fmt(c.vrel * 1000, 0)} m/s`, at: 0.8, hold: 3.6 },
       rigs: [{ to: 0.3, rig: { type: 'body', ref: 'engine', eye: [[9, -3.5, -12], [11, -2.5, -16]], tgt: [[0, 0, 4], [0, 0, 3]], fov: [32, 36], up: 'body' } },
         { to: 1, rig: { type: 'lvlh', az: [2.6, 3.7], el: [0.2, 0.3], dist: [0.05, 0.07], fov: [32, 36], look: 'mid' } }] });
@@ -491,7 +491,7 @@ export class Cinema {
   // kararma altında çekimin başlangıcına hızla ilerle (tick 'catch'); süren yakalamanın süresi (t0) korunur
   yakala(i) {
     const s = this.shots[i], t0 = this.state === 'catch' && this.catchUp ? this.catchUp.t0 : this.wall;
-    this.catchUp = { shot: s, tStart: tStart0(s, this.planMap()) - (s.wf ? 20 : 0), t0, cut: !!s.afterCut, name: s.grp ? (GROUPS.find((g) => g.k === s.grp) || {}).name : '' };
+    this.catchUp = { shot: s, tStart: tStart0(s, this.planMap()) - (s.wf ? 20 : 0), t0, cut: !!s.afterCut, w: 0, name: s.grp ? (GROUPS.find((g) => g.k === s.grp) || {}).name : '' };
     this.state = 'catch';
   }
   // önizlemede kartlar ve anlatıcı notu
@@ -817,6 +817,8 @@ export class Cinema {
     const x = this.h.latest(); if (!x) return;
     this.reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.dt = dt;
+    // LOI ateşlemesi yakışın süresine bağlıdır (en yakın geçişten yarı süre önce); plandaki an anma değeridir. Fizik gerçek anı bilince (tNext) çekimler ona göre kurulur
+    if (this.P0 && this.P0.LOI != null && x.t < x.tNext && x.t < this.P0.LOI && Math.abs(x.tNext - this.P0.LOI) < 600) this.P0.LOI = x.tNext;
     const ui = this.ui;
     // sekme gizli ve fizik duraklatılmış: gösterim de bekler (yoksa dönünce film, aracın henüz varmadığı sahnede olurdu)
     const askida = !this.opts.export && !!(this.h.hidden && this.h.hidden());
@@ -836,7 +838,7 @@ export class Cinema {
       if (behind <= 0.8 || this.wall - c.t0 > (c.cut ? 90 : 30)) {
         this.evFloor = c.tStart - 30; this.cues = [];                              // geçilen sürenin olayları (worker'dan geç gelir) sonraki sahnede alt yazı olmasın
         this.state = 'run'; this.warpCmd = 1; this.lastUntil = undefined; this.h.send({ cmd: 'warp', value: 1 }); this.catchUp = null; this.startShotNoCatch(this.shots.indexOf(c.shot)); }
-      else { const w = clamp(behind / 0.9, 1, 40000); this.warpCmd = w; if (performance.now() - this.lastSend > 60) { this.lastSend = performance.now(); this.lastUntil = undefined; this.h.send({ cmd: 'warp', value: w, until: c.tStart }); } if (!this.paused) this.wall += dt; }      // yakalama: hedefin ötesine geçilmez
+      else { const w = c.w = Math.max(c.w, clamp(behind / 0.9, 1, 40000)); this.warpCmd = w; if (performance.now() - this.lastSend > 60) { this.lastSend = performance.now(); this.lastUntil = undefined; this.h.send({ cmd: 'warp', value: w, until: c.tStart }); } if (!this.paused) this.wall += dt; }      // yakalama: hız sabit kalır (kalan süreyle azalsa ekran 4–6 s siyah kalıyordu), hedefin ötesine 'until' geçirmez
       return;
     }
     if (this.state === 'wait') {
@@ -860,17 +862,18 @@ export class Cinema {
     if (isBurn(x)) { if (this.burnStart == null) this.burnStart = this.shotT; } else if (this.burnStart != null && this.shotT - this.burnStart > 0.5 && !s.keepBurn) { /* yakış bitti: burnT korunur (until bunu görür) */ }
     const cx = { tau, shotT: this.shotT, burnT: this.burnStart != null ? this.shotT - this.burnStart : -1, sinceLand: this.landT != null ? this.shotT - this.landT : -1 };
     let w = s.wf ? s.wf(x, cx) : ff + err / 0.8;
-    if (this.pending) w = 1;                                                        // kararma bekleyen çekim sonunda sim olayı geçmesin
     // yaklaşma sınırlayıcı: zaman hedefli çekimlerde kalan benzetim süresi / 0.45 s'den hızlı gidilmez (worker→ana iş parçacığı gecikmesi yüzünden hedef aşılmasın)
     if (!s.wf && !s.until) w = Math.min(w, Math.max(s.wmin ?? 1, (s.tEnd - x.t) / 0.45));
     w = clamp(w, s.wmin ?? 1, Math.min(s.wmax || 20000, wBurn));
     if (x.phase === 'INDI' || x.done) { if (this.landT == null) this.landT = this.shotT; if (!this.landed) { this.landed = true; if (this.audio && this.audio.land) this.audio.land(); } if (this.simLand == null) { this.simLand = x.result && x.result.tContact != null ? x.result.tContact : x.t; if (this.P0) this.P0.INDI = this.simLand; } } else this.landT = null;
     if (this.paused) w = 1;
-    // artışta yumuşak, azalışta anında (olayı geçmesin)
-    this.warpCmd = w > this.warpCmd ? this.warpCmd + (w - this.warpCmd) * (1 - Math.exp(-dt / 0.35)) : w;
     // zaman hedefli çekimde benzetim çekimin bitişini geçemez (until): ana iş parçacığı takılınca (uzun kare, parça yükleme) son komut ×20 000'de kalıp
     // fizik işçisi bir sonraki çekimin olayını (ör. LOI yakışı) tek seferde geçiyordu; sınırda bekler, sonraki çekim yeni komutla açar
     const un = !s.wf && !s.until ? s.tEnd : null;
+    // kararma sürerken çekimden kalan benzetim süresi tamamlanır: sonraki çekim siyah ekranda beklemeden başlar. Durum güdümlü çekimde sim olayı geçmesin: ×1
+    const kalan = this.pending && !this.paused ? (un != null ? clamp((un - x.t) / Math.max(0.05, this.pending.at - this.wall), 1, Math.min(s.wmax || 20000, wBurn)) : 1) : 0;
+    // artışta yumuşak, azalışta anında (olayı geçmesin)
+    this.warpCmd = kalan || (w > this.warpCmd ? this.warpCmd + (w - this.warpCmd) * (1 - Math.exp(-dt / 0.35)) : w);
     if (performance.now() - this.lastSend > 60 && (un !== this.lastUntil || Math.abs(this.warpCmd - (this.lastWarp || 0)) > Math.max(0.02, 0.02 * this.warpCmd))) { this.lastSend = performance.now(); this.lastWarp = this.warpCmd; this.lastUntil = un; this.h.send({ cmd: 'warp', value: this.warpCmd, until: un }); }
     // olaylar: ayrılma parlaması
     const nd = (x.debris || []).length; if (nd > this.sepSeen) { if (s.flashOnSep && !this.reduced) ui.flash(); if (this.audio) this.audio.thump(); this.sepSeen = nd; }

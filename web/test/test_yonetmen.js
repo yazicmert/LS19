@@ -111,6 +111,27 @@ const oynarken = async (cut = {}) => { const T = kurulum(); await T.C.start({ cu
   check('TLI kartı: yakıştan önceki hız Dünya\'ya göre', /7[.,]79 km\/s/.test(yazi), yazi);
 }
 
+{
+  // fragman baştan sona, hafif fizikle: saat yönetmenin zaman hızıyla yürür, 'until' sınırını geçmez; yakışlar APOLLO görevinde ölçülen anlarında (plan LOI anma değeridir: gerçek ateşleme 2–32 s sonra)
+  const now0 = performance.now, T = kurulum(), c = T.C, Pl = Object.fromEntries(PLAN.map((p) => [p.key, p.t])); let saat = now0.call(performance), kara = 0, enUzun = 0, sure = 0, loi = 0, tli = 0, sonW = { value: 1, until: null }, sonraki = Infinity;
+  const loi0 = Pl.LOI + 31.9, yakis = [[Pl.TLI + 0.1, Pl.TLI + 272.8], [loi0, loi0 + 118.7], [Pl.PDI, Pl.INDI]];
+  performance.now = () => saat;
+  try {
+    c.closingCard = () => {}; T.C.cu.after = () => {}; await c.start({ ascent: false }); clearInterval(c.timer); T.C.onRestarted(); let kar = 1; c.cu.fade = undefined;
+    const ui = c.cu; c.cu = new Proxy(ui, { get: (t, k) => (k === 'fade' ? (to) => { kar = to; } : k === 'dark' ? kar : t[k]) });
+    for (let k = 0; k < 30 * 400 && c.state !== 'ended'; k++) {
+      saat += 1000 / 30; const w = T.ileti.filter((m) => m.cmd === 'warp').at(-1); if (w) sonW = w; T.ileti.length = 0; if (w) T.ileti.push(w);
+      if (T.calisir !== false) { let h = T.x.t + sonW.value / 30; if (sonW.until != null) h = Math.min(h, Math.max(T.x.t, sonW.until)); const y = yakis.find((q) => h >= q[0] && h < q[1]); sonraki = T.x.t < loi0 ? loi0 : Infinity;
+        T.x = { ...T.x, t: h, thr: y ? 1 : 0, tNext: sonraki, phase: y ? ['TLI', 'LOI', 'PDI'][yakis.indexOf(y)] : h >= Pl.INDI ? 'INDI' : 'SUZULME', done: h >= Pl.INDI }; }
+      c.tick(1 / 30); if (c.state === 'intro' || c.state === 'wait') continue;
+      sure += 1 / 30; if (kar > 0.5) { kara += 1 / 30; enUzun = Math.max(enUzun, (c._k = (c._k || 0) + 1 / 30)); } else c._k = 0;
+      if (T.x.thr && c.state === 'run' && c.shot.id === 'loi-burn') loi += 1 / 30; if (T.x.thr && c.state === 'run' && /^tli/.test(c.shot.id)) tli += 1 / 30;
+    }
+  } finally { performance.now = now0; }
+  check('fragman baştan sona: çekim aralarında ekran en çok ~2 s siyah kalır (toplam < 16 s); TLI ve LOI yakışı kendi çekiminde görünür', c.state === 'ended' && enUzun < 2.2 && kara < 16 && loi > 5 && tli > 8, `film ${sure.toFixed(0)} s, siyah ${kara.toFixed(1)} s (en uzun ${enUzun.toFixed(1)}), çekimde yakış: TLI ${tli.toFixed(1)} s, LOI ${loi.toFixed(1)} s; ${c.state} ${c.shot && c.shot.id}`);
+  c.stop();
+}
+
 // ---------------------------------------------------------------- 2) dışa aktarıcı
 class Parca { constructor(o) { Object.assign(this, o); this.byteLength = 64; } copyTo(d) { new Uint8Array(d.buffer || d, d.byteOffset || 0, 64).fill(7); } }
 globalThis.EncodedVideoChunk = globalThis.EncodedAudioChunk = Parca;
