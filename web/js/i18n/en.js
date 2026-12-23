@@ -3288,6 +3288,10 @@ const dict = {
 // Çıkarıcının bilerek almadığı ama ekranda görünen metinler: boşluksuz küçük harfli sözcükler (kimliklerle karışmasın diye
 // tools/i18n_cikar.mjs bunları atlar) ve çalışma anında parçalardan birleşen metinler.
 export const manual = {
+  "Kinetik": "Kinetic",
+  "Playfair (zarif)": "Playfair (elegant)",
+  "Georgia (klasik)": "Georgia (classic)",
+  "Daktilo": "Typewriter",
   "Modeller": "Models",
   "Benzetim": "Simulation",
   "Kalite": "Quality",

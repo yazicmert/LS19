@@ -98,8 +98,8 @@ const TEKIL = { asteroids: 'asteroid', approaches: 'approach', burns: 'burn', da
   manoeuvres: 'manoeuvre', months: 'month', objects: 'object', opportunities: 'opportunity', orbits: 'orbit', passes: 'pass', payloads: 'payload', satellites: 'satellite', seconds: 'second',
   solves: 'solve', 're-solves': 're-solve', steps: 'step', trajectories: 'trajectory', trials: 'trial', windows: 'window', years: 'year' };
 const COGUL = new RegExp('\\{(\\d+)\\}((?: [a-z-]+){0,2}?) (' + Object.keys(TEKIL).join('|') + ')\\b', 'g');
-// karşılıktaki çoğul adları, değeri tam 1 olan yer tutucularda tekile çevirir (al(n): n. yer tutucunun değeri)
-const tekil = (en, al) => en.replace(COGUL, (s, n, ara, ad) => (String(al(+n)).trim() === '1' ? `{${n}}${ara} ${TEKIL[ad]}` : s));
+// karşılıktaki çoğul adları, değeri 1 olan (ya da parantezli bir adın ardından "(1" ile biten) yer tutucularda tekile çevirir (al(n): n. yer tutucunun değeri)
+const tekil = (en, al) => en.replace(COGUL, (s, n, ara, ad) => (/(?:^|\()1$/.test(String(al(+n)).trim()) ? `{${n}}${ara} ${TEKIL[ad]}` : s));
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // sözlüğü kur (tarayıcıda en.js'ten; testlerde elle)
@@ -162,7 +162,7 @@ function joined(core, depth) {
   for (const sep of SEPS) if (core.includes(sep)) { const r = each(core.split(sep), sep); if (r) return r; }
   const sent = core.split(SENT); if (sent.length > 1) { const r = each(sent, ' '); if (r) return r; }
   const ci = core.indexOf(': '); if (ci > 0) { const r = each([core.slice(0, ci), core.slice(ci + 2)], ': '); if (r) return r; }   // "etiket: değer"
-  const m = /^(.+?) (\([^()]+\))$/.exec(core);
+  const m = /^(.+?) (\((?:[^()]|\([^()]*\))+\))$/.exec(core);                  // iç içe parantez: "0,2 mm/s (yörünge boyunca (ileri))"
   if (m) { const a = translateText(m[1], depth + 1); let b = translateText(m[2], depth + 1); if (b === m[2]) b = `(${translateText(m[2].slice(1, -1), depth + 1)})`; if (a !== m[1] || b !== m[2]) return `${a} ${b}`; }
   return core;
 }

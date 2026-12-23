@@ -101,6 +101,8 @@ check('gerçek sözlükle "{0} gün" kalıbı', sample === '42 days', sample);
   check('yer tutuculu her anahtar sayı ve adla doldurulunca kendi karşılığını verir', kotu.length === 0, show(kotu));
 }
 check('İngilizcede 1 tekil ad alır', I.translateText('1 gün') === '1 day' && I.translateText('kalan 1 gün') === '1 day to go' && I.t('{0} gün', 1) === '1 day' && I.t('{0} gün', '1') === '1 day');
+check('parantezli ad: rampa listesinde tekil, iç içe parantez çevrilir', I.translateText('Sea Launch · Novomoskovsk (K-407) (1 fırlatma, etkin değil)').includes('(1 launch,') &&
+  I.translateText('0.238 mm/s (yörünge boyunca (ileri))') === '0.238 mm/s (along the orbit (forward))', I.translateText('0.238 mm/s (yörünge boyunca (ileri))'));
 check('1,5 / 11 / 21 / 0 çoğul kalır', ['1.5', '11', '21', '0', '1,001'].every((x) => I.translateText(x + ' gün') === x + ' days' && I.t('{0} gün', x) === x + ' days'));
 
 // ---------------------------------------------------------------- 6) ekrana yazılan sabit metinler (sezgisiz)

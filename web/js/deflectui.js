@@ -633,7 +633,7 @@ export class DeflectUI {
     const X = (v) => L + (Math.log10(v) - x0) / (x1 - x0 || 1) * (w - L - R), Y = (v) => T + (1 - (Math.log10(Math.max(v, 1e-9)) - y0) / (y1 - y0 || 1)) * (h - T - B);
     g.fillStyle = '#9aa3b2'; g.fillText(`Aynı Δv (${sig(r.dvMps * 1000, 3)} mm/s) ile kayma — itki anına göre`, 6, 12);
     g.strokeStyle = '#262b34';
-    for (let e = y0; e <= y1; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(e >= 3 ? `${10 ** (e - 3)} bin km`.replace('1 bin', '1000').replace('10 bin', '10⁴').replace('100 bin', '10⁵') : `${10 ** e} km`, 2, y + 4); }
+    for (let e = y0; e <= y1; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(e >= 3 ? `${10 ** (e - 3)} bin km`.replace('1 bin', '1000').replace('10 bin', '10⁴').replace('100 bin', '10⁵') : `${fmt(10 ** e, Math.max(0, -e))} km`, 2, y + 4); }
     for (const d of [1, 10, 100, 1000, 10000]) if (Math.log10(d) >= x0 - 0.01 && Math.log10(d) <= x1 + 0.01) { const x = X(d); g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); g.fillText(d >= 1000 ? `${fmt(d / 365.25, 1)} yıl` : `${d} gün`, Math.min(x - 12, w - 50), h - 8); }
     g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.moveTo(L, Y(r.b0.bE)); g.lineTo(w - R, Y(r.b0.bE)); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#e66767'; g.fillText('bE', w - R - 16, Y(r.b0.bE) - 4);

@@ -35,7 +35,7 @@ export class SatPane {
   // ---- yükleme: kullanım şartı + dosya
   upload(m) {
     const p = this.p, g = el('fieldset', 'pd-group us-sart'); g.append(el('legend', null, 'Kullanım şartı'));
-    const ol = el('ol', 'us-terms'); for (const t of SART_METNI) ol.append(el('li', null, t)); g.append(ol, el('small', 'pd-hint us-version', `${translateText('Sürüm')} ${SART_SURUM}`));
+    const ol = el('ol', 'us-terms'); for (const t of SART_METNI) ol.append(el('li', null, t)); g.append(ol, el('small', 'pd-hint us-version', `${translateText('Sürüm')} ${translateText(SART_SURUM)}`));
     const lab = el('label', 'pd-check us-ok'), cb = el('input'); cb.type = 'checkbox';
     lab.append(cb, el('span', null, 'Şartları okudum. Yüklediğim modelin haklarının bende olduğunu ve bu modelle fragman üretilir ya da paylaşılırsa LS19 arşivinde saklanıp gösterilmesine izin verdiğimi beyan ederim.'));
     g.append(lab);
@@ -116,7 +116,7 @@ export class SatPane {
     };
     acts.append(ch, rm); p.append(acts);
     const tarih = new Date(m.onay.t).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
-    p.append(el('p', 'pd-note us-legal', `${translateText('Kullanım şartını onayladın')}: ${tarih} (${translateText('sürüm')} ${m.onay.surum}).`));
+    p.append(el('p', 'pd-note us-legal', `${translateText('Kullanım şartını onayladın')}: ${tarih} (${translateText('sürüm')} ${translateText(m.onay.surum)}).`));
     this.arsivSatiri(m);
     this.startView(cv, m);
   }
