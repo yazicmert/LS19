@@ -301,7 +301,7 @@ export function buildShots(P, opts = {}) {
     // irtifa (km) → hedef zaman hızı: log-doğrusal ara değerleme; son metrelerde yavaş çekim
     const LW = [[12, 60], [4, 40], [1.6, 22], [0.6, 12], [0.25, 8], [0.08, 5.5], [0.025, 3.2], [0.008, 1.7], [0, 1.0]];
     const landWarp = (x) => { const a = Math.max(0, alt(x)); if (!Number.isFinite(a) || a > LW[0][0]) return LW[0][1]; for (let i = 0; i < LW.length - 1; i++) { const [a0, w0] = LW[i], [a1, w1] = LW[i + 1]; if (a <= a0 && a >= a1) { const k = (a0 - a) / Math.max(1e-9, a0 - a1); return Math.exp(lerp(Math.log(w0), Math.log(w1), k)); } } return LW[LW.length - 1][1]; };
-    add_({ id: 'pdi', dur: 10, wmax: 400, T: () => [[0, t('PDI', -14)], [0.14, t('PDI', 0)], [1, t('PDI', 240)]], wf: (x, c) => (c.burnT < 0 ? clamp((P.PDI + 16 - x.t) / 2.2, 1.5, 400) : c.burnT < 2.4 ? 1.2 : landWarp(x)), until: (x) => alt(x) < 1.3 && x.t > P.PDI + 60, minT: 4, shake: 0.35,
+    add_({ id: 'pdi', dur: 10, wmax: 70, T: () => [[0, t('PDI', -14)], [0.14, t('PDI', 0)], [1, t('PDI', 240)]], wf: (x, c) => (c.burnT < 0 ? clamp((P.PDI + 16 - x.t) / 2.2, 1.5, 40) : c.burnT < 2.4 ? 1.2 : landWarp(x)), until: (x) => alt(x) < 1.3 && x.t > P.PDI + 60, minT: 4, shake: 0.35,
       chapter: { short: 'İniş', title: 'MOTORLU İNİŞ', sub: land, at: 1.0, hold: 3.6 },
       rigs: [{ to: 0.2, rig: { type: 'body', ref: 'engine', eye: [[6, -2.5, -5], [7, -1.5, -8]], tgt: [[0, 0, 1.5], [0, 0, 1]], fov: [28, 32], up: 'body' } },
         { to: 1, rig: { type: 'lvlh', az: [2.1, 2.45], el: [0.12, 0.08], dist: [0.055, 0.04], fov: [34, 30], look: 'mid' } }], dip: true });
@@ -337,7 +337,7 @@ export class Cinema {
   get ui() { return this.cu || (this.cu = new CineUI(this.h.root)); }
 
   // plan (ui.plan) → anahtar:zaman; temas gerçekleştiyse INDI gerçek temas anıdır (plan tahmini ±40 s sapar: kapanış çekimi yüzey olaylarını kaçırmasın)
-  planMap() { const P = {}; for (const p of this.h.ui.plan || []) P[p.key] = p.t; if (this.simLand != null) P.INDI = this.simLand; return P; }
+  planMap(anma = false) { const P = {}; for (const p of this.h.ui.plan || []) P[p.key] = p.t; if (!anma && this.simLand != null) P.INDI = this.simLand; return P; }
 
   // gösterimi kur ve başlat → başladı mı. Yükleme beklenirken durdurulursa ya da yeni gösterim başlatılırsa (run değişir) bu çağrı yalnız kendi eklediğini geri alıp çekilir;
   // bir şey yüklenemezse her şey sökülür (on = false), kullanıcıya onError ile söylenir. onceki: yeniden izlemede (restart) ilk gösterimin sakladığı durum
@@ -433,7 +433,7 @@ export class Cinema {
   estimate(cut, parts = false) {
     if (!(this.h.ui.plan || []).length) return null;
     const K = normalize(cut), D = this.h.ui.design, rk = D && D.STAGES && D.STAGES[0] ? rocketOf(D.STAGES[0].rocket) : null, RA = rk && rk.ascent, asc = !!(RA && K.ch.asc.on && this.h.ascent);
-    const P = this.planMap(), shots = applyCut(buildShots(P, { landing: this.h.landing && this.h.landing(), ascent: asc, userSat: uydum() && K.ch.uydu.on ? uydum() : null }), K), by = {};
+    const P = this.planMap(true), shots = applyCut(buildShots(P, { landing: this.h.landing && this.h.landing(), ascent: asc, userSat: uydum() && K.ch.uydu.on ? uydum() : null }), K), by = {};
     let sum = asc ? ascentDuration(RA.events || [], RA.tIns) : 0; if (asc) by.asc = sum;
     for (const s of shots) { const T = s.T(P), span = Math.max(0, T[T.length - 1][1] - T[0][1]), d = Math.max(s.dur, span / ((s.wmax || 20000) * 0.85)) * K.tempo; sum += d; if (s.grp) by[s.grp] = (by[s.grp] || 0) + d; }
     return parts ? { total: sum, parts: by } : sum;
@@ -628,7 +628,8 @@ export class Cinema {
     // sim planlanan başlangıcın gerisindeyse (hesap duraklaması vb.): kararma altında hızla ilerletilir, sonra çekim başlar
     // yapımcının çıkardığı bölümün ardından (afterCut) durum güdümlü çekimler de yakalanır: hedef, olaydan biraz önce (plan tahmini sapabilir)
     const gap = tStart0(s, P) - x.t;
-    if ((!s.wf && gap > 4) || (s.afterCut && gap > 60)) {
+    // olayı hâlâ uzaktaysa (geç gelen PDI) durum güdümlü çekim de yakalanır: kendi hız sınırıyla (×40) dakikalarca beklerdi
+    if ((!s.wf && gap > 4) || (s.afterCut && gap > 60) || gap > 300) {
       this.yakala(i); this.ui.fade(1, 260); return;
     }
     this.beginShot(i);
