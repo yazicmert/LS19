@@ -655,7 +655,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 @media (min-width: 761px) {
   #hud { max-height: calc(100dvh - 148px - var(--st) - var(--sb)); overflow-y: auto; }
   #skyHud { max-height: calc(100dvh - 78px - var(--st) - var(--sb)); overflow-y: auto; }
-  body:has(#manual:not([hidden])) #hud { max-height: calc(100dvh - 372px - var(--st) - var(--sb)); }
+  body:has(#manual:not([hidden])) #hud { max-height: calc(100dvh - 412px - var(--st) - var(--sb)); }
 }
 /* yatay telefon ve çok alçak pencere: başlık ve sekmeler sayfaya yer bırakmıyordu; panel başlığıyla birlikte tek parça kayar */
 @media (max-height: 520px) {
@@ -683,9 +683,11 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tilemode[hidden] { display: none; }
 .tilemode:disabled { cursor: default; opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .tilemode:disabled:hover { color: var(--text-secondary); border-color: var(--line-2); } }
-@media (min-width: 761px) { body[data-mode="lab"]:has(#manual:not([hidden])) :is(.tilestatus, .tilemode) { bottom: calc(256px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
+@media (min-width: 761px) { body[data-mode="lab"]:has(#manual:not([hidden])) :is(.tilestatus, .tilemode) { bottom: calc(296px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
 @media (max-height: 520px) { body:has(#manual:not([hidden])) :is(.tilestatus, .tilemode) { display: none; } .tilestatus.warn { max-width: 210px; } }
 @media (max-height: 520px) and (min-width: 761px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) :is(.tilestatus, .tilemode) { left: calc(306px + var(--sl)); }          /* gösterge solu dolduruyor */
+}
+@media (max-height: 700px) and (min-width: 761px) {
   body[data-mode="sky"] .tilestatus { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: calc(100% - 500px); } body[data-mode="sky"] .tilemode { left: calc(346px + var(--sl)); bottom: calc(62px + var(--sb)); } }
 body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalkış: alt bant ve hız düğmeleriyle çakışmasın (atıf zaten görünür) */
 
@@ -724,7 +726,6 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 .ays .ss { grid-column: 2; font-size: 10.5px; font-weight: 500; }
 .ays .tab.done .sn { background: var(--good); color: #052e1d; }
 .ays .tab.on .sn { background: var(--accent-fill); color: #fff; }
-#lab-ay .ays .tab.on { flex-grow: 1.8; }          /* etkin adımın özeti okunur kalsın; ötekiler kısalır (tamamı title'da) */
 .ays .tab.on .ss { color: var(--text-secondary); }
 .ays .tab.new .sn { box-shadow: 0 0 0 3px rgba(52, 211, 153, .4); animation: ayNew 1.6s var(--ease) 3; }
 @keyframes ayNew { 50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); } }
@@ -798,6 +799,9 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 .labnav button.on { flex: 1 1 auto; min-width: 0; color: var(--text-primary); background: rgba(59, 130, 246, .14); border-color: var(--accent); }
 .labnav button.on span { overflow: hidden; text-overflow: ellipsis; }
 .labnav .labbrief { margin-left: auto; color: var(--accent-2); border-color: var(--line-2); }          /* bu deneyin brifingini yeniden aç */
+/* deneyin adı kesilmesin: dar tablette (300 px panel) ve dar telefonda boşluklar küçülür */
+@media (min-width: 761px) and (max-width: 1100px) { .labnav { gap: 2px; padding: 6px; } .labnav button { min-width: 36px; } .labnav button.on { padding: 0 6px; } }
+@media (max-width: 385px) { .labnav { gap: 3px; padding: 6px 8px; } .labnav button.on { padding: 0 7px; } }
 @media (hover: hover) and (pointer: fine) { .labnav button:not(.on):hover { color: var(--text-primary); background: var(--surface-2); } }
 .labtitles h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
 .labpage { padding: 10px 12px 14px; overflow-y: auto; flex: 1; overscroll-behavior: contain; }
@@ -1091,13 +1095,11 @@ body.launch-cine .asctele { background: linear-gradient(180deg, rgba(6, 8, 14, .
   .ascbtns button::after { inset: -4px -2px; }
 }
 
-/* telefon ve daralan panel (≤ 1100 px): Ay görevi adım çubuğu sığsın. Etkin olmayan adımlar yalnız numara ve ad (içerik genişliğinde, kesilmez); etkin adım kalan yeri alır, özeti onda.
+/* Ay görevi adım çubuğu sığsın. Etkin olmayan adımlar yalnız numara ve ad (içerik genişliğinde, kesilmez); etkin adım kalan yeri alır, özeti onda.
    Panel arka planı opak: bulanıklık telefonda kapalı olduğundan yarı saydam zeminden 3B sahne etiketleri sızıyordu. */
-@media (max-width: 1100px) {
-  #lab-ay .ays .tab:not(.on) { flex: 0 0 auto; grid-template-columns: 18px auto; }
-  #lab-ay .ays .tab:not(.on) .ss { display: none; }
-  #lab-ay .ays .tab.on { flex: 1 1 auto; min-width: 0; }
-}
+#lab-ay .ays .tab:not(.on) { flex: 0 0 auto; grid-template-columns: 18px auto; }
+#lab-ay .ays .tab:not(.on) .ss { display: none; }
+#lab-ay .ays .tab.on { flex: 1 1 auto; min-width: 0; }
 @media (min-width: 761px) and (max-width: 1100px) { #lab-ay .ays { gap: 2px; } #lab-ay .ays .tab { padding: 5px 4px; column-gap: 4px; } }
 @media (max-width: 760px) {
   .panel { background: rgb(13, 16, 23); }
