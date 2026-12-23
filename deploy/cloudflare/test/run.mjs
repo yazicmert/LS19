@@ -142,7 +142,7 @@ try {
     ['/', /^text\/html/, null], ['/js/app.js', /javascript/, null], ['/lib/occt/occt-import-js.wasm', /^application\/wasm$/, /max-age=86400/],
     [`/models/craft/${ilk('models/craft', /\.glb$/)}`, /^model\/gltf-binary$/, /max-age=86400/], [`/textures/${ilk('textures', /\.ktx2$/)}`, /^image\/ktx2$/, /max-age=86400/],
     [`/models/sats/${ilk('models/sats', /\.glb\.gz$/)}`, /^application\/gzip$/, /max-age=86400/], ['/data/eph/v1/y207.bin', /^application\/octet-stream$/, /immutable/],
-    ['/data/launchdb.json', /^application\/json/, /max-age=604800/], ['/css/' + ilk('css', /\.css$/), /^text\/css/, null],
+    ['/data/launchdb.json', /^application\/json/, /max-age=604800/], ['/models/ast/damit/damit.json', /^application\/json/, /max-age=86400/], ['/css/' + ilk('css', /\.css$/), /^text\/css/, null],
   ];
   const vs = [];
   for (const [p, ct, cc] of varlik) {

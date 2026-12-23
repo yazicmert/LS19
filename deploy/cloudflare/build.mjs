@@ -68,6 +68,8 @@ export function headersMetni(dist = DIST) {
   // Pages <link rel=modulepreload> etiketlerinden kendiliğinden Link başlığı üretir. Başlıktaki modüller HTML'deki importmap okunmadan işlenir;
   // dosyalar tarayıcı önbelleğindeyken "three" çözülemez ve sayfa "Dokular yükleniyor"da kalır (dil değişimi, yenileme). Etiketler zaten aynı işi yapar.
   ['! Link']);
+  // *.pages.dev aynı sitenin ikinci adresidir: arama motorları yalnız gerçek alan adını dizinlesin (önizlemelerde Pages bunu kendisi ekler)
+  kural('https://:proje.pages.dev/*', { 'X-Robots-Tag': 'noindex' });
   const hafta = 'public, max-age=604800, stale-while-revalidate=2592000';        // vercel.json ile aynı süreler
   const degismez = 'public, max-age=31536000, immutable';
   const gun = 'public, max-age=86400, stale-while-revalidate=2592000';
@@ -81,9 +83,10 @@ export function headersMetni(dist = DIST) {
   kural('/gok/*', { 'Cache-Control': gun });
   kural('/lib/*', { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' });
   // gzip'li uydu/asteroit modelleri tarayıcıda DecompressionStream ile açılır: ham gzip baytı olarak gitmeli (Content-Encoding YOK)
-  kural('/models/sats/*', { 'Content-Type': MIME.gz });
-  kural('/models/ast/damit/*', { 'Content-Type': MIME.gz });
-  if (fs.existsSync(path.join(dist, 'hazir'))) kural('/hazir/*', { 'Content-Type': MIME.gz, 'Cache-Control': 'public, max-age=3600' });   // işlevin yedek verisi (veri/kopyala.mjs)
+  // Yalnız .gz: aynı klasördeki JSON (damit.json) gzip türüyle gidince Cloudflare onu sıkıştırmıyordu (98 kB yerine 352 kB)
+  kural('/models/sats/*.gz', { 'Content-Type': MIME.gz });
+  kural('/models/ast/damit/*.gz', { 'Content-Type': MIME.gz });
+  if (fs.existsSync(path.join(dist, 'hazir'))) kural('/hazir/*', { 'Cache-Control': 'public, max-age=3600' });   // işlevin yedek verisi (veri/kopyala.mjs)
   kural('/api/yapilandirma', { 'Content-Type': MIME.json, 'Cache-Control': 'public, max-age=300' });
   return k.join('\n\n') + '\n';
 }

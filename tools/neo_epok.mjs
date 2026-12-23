@@ -41,8 +41,16 @@ export function tasi(eng, el, jd1, opt = {}) {
   return { el: oscElements([y[0] - p1[0], y[1] - p1[1], y[2] - p1[2]], [y[3] - v1[0], y[4] - v1[1], y[5] - v1[2]]) };
 }
 
+// Kaynağın yarım yanıtı iyi dosyanın üstüne yazılmasın: bildirilen kayıt sayısı (count) tutmalı, taşınan cisim sayısı öncekinin yarısının altına düşmemeli.
+// Sorunun metni ya da null
+export const SINIR_EPOK = { kayit: 30000, oncekine: 0.5 };
+export const yanitSorunu = (d) => (!d || !Array.isArray(d.fields) || !Array.isArray(d.data) ? 'SBDB yanıtı beklenen biçimde değil'
+  : d.count != null && Number(d.count) !== d.data.length ? `yarım yanıt (${d.data.length}/${d.count})` : d.data.length < SINIR_EPOK.kayit ? `yalnız ${d.data.length} kayıt (en az ${SINIR_EPOK.kayit})` : null);
+export const sonucSorunu = (n, onceki) => (onceki && onceki.n > 0 && n < SINIR_EPOK.oncekine * onceki.n ? `taşınan cisim ${onceki.n} → ${n}` : null);
+
 async function main() {
-  const d = await veri(), F = d.fields, ix = Object.fromEntries(F.map((f, k) => [f, k]));
+  const d = await veri(), sorun = arg('--girdi') ? null : yanitSorunu(d); if (sorun) throw new Error(sorun + '; dosya yazılmadı');        // --girdi: elle verilen (kısaltılmış olabilir) dosya
+  const F = d.fields, ix = Object.fromEntries(F.map((f, k) => [f, k]));
   const jd1 = arg('--epok') ? +arg('--epok') : Math.floor(Date.now() / 86400000 + 2440587.5 - 0.5) + 0.5;   // bugünün 0h'si (TDB ~ UTC, 69 s fark önemsiz)
   const b = fs.readFileSync(path.join(ROOT, 'web/data/de440s.bsp')), eng = new DeflectEngine(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   const satir = d.data.map((x) => ({ des: x[ix.pdes], ep: +x[ix.epoch], a: +x[ix.a], e: +x[ix.e], i: +x[ix.i], om: +x[ix.om], w: +x[ix.w], ma: +x[ix.ma],
@@ -64,7 +72,9 @@ async function main() {
   const out = { aciklama: 'Eski dönemli JPL SBDB NEO öğeleri, N-cisim tümlemesiyle (DE440s) ortak döneme taşınmış; Dünya\'ya çarpmış cisimler ayrı',
     kaynak: 'JPL SBDB (oskülatör öğeler) + LS19 N-cisim tümleyicisi', t: Date.now(), epok: jd1, esikGun: ESIK,
     alanlar: ['kaynakDonem', 'kaynakA', 'a', 'e', 'i', 'om', 'w', 'ma'], n: Object.keys(o).length, o, carpan };
-  fs.writeFileSync(CIKTI, JSON.stringify(out));
+  let onceki = null; try { onceki = JSON.parse(fs.readFileSync(CIKTI, 'utf8')); } catch (e) { /* ilk üretim */ }
+  const s2 = SINIR || arg('--girdi') ? null : sonucSorunu(out.n, onceki); if (s2) throw new Error(s2 + '; dosya yazılmadı');
+  fs.writeFileSync(CIKTI + '.yeni', JSON.stringify(out)); fs.renameSync(CIKTI + '.yeni', CIKTI);
   console.error(`${is.length} cisim tümlendi (${((Date.now() - t0) / 1000).toFixed(0)} s): ${out.n} yeni dönem, ${carpan.length} çarpma → ${CIKTI}`);
   for (const c of carpan) console.error(`  çarpmış: ${c.des}  JD ${c.jd}  ${c.km} km`);
 }
