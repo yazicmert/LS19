@@ -98,8 +98,24 @@ const relErr = (a, b) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
   for (let i = 0; i < 200; i++) { const r = rk4Rot(qq, ww, Ia, [2, 1, -1], 0.01), dq = qMul(qConj(qq), r.q), wf = [2 * dq[0] / 0.01, 2 * dq[1] / 0.01, 2 * dq[2] / 0.01], wm = [0, 1, 2].map((k) => 0.5 * (ww[k] + r.w[k])); worst = Math.max(worst, norm(sub(wf, wm)) / norm(wm)); qq = r.q; ww = r.w; }
   check('kuaterniyon kinematiği: q\'nun sonlu fark dönme hızı (gövde) = ω', worst < 2e-3, `en büyük bağıl fark ${worst.toExponential(1)}`);
   // serbest dönme (debris yardımcısı) = küçük adımlı RK4
-  const wd = [0.005, 0.009, 0.003], a = freeRot(qNormalize([0.1, -0.2, 0.3, 0.9]), wd, Ia, 3600, 5), b = (() => { let r = { q: qNormalize([0.1, -0.2, 0.3, 0.9]), w: wd.slice() }; for (let i = 0; i < 36000; i++) r = rk4Rot(r.q, r.w, Ia, [0, 0, 0], 0.1); return r; })();
-  check('freeRot (ayrılan kademe, ω ~ 0,5°/s): 1 saatlik süreyi 5 s RK4 adımlarına böler, 0,1 s adımlı referansla aynı', qAngle(a.q, b.q) < 1e-5 && norm(sub(a.w, b.w)) < 1e-8, `fark ${qAngle(a.q, b.q).toExponential(1)} rad, ω farkı ${norm(sub(a.w, b.w)).toExponential(1)} rad/s`);
+  const wd = [0.005, 0.009, 0.003], a = freeRot(qNormalize([0.1, -0.2, 0.3, 0.9]), wd, Ia, 3600), b = (() => { let r = { q: qNormalize([0.1, -0.2, 0.3, 0.9]), w: wd.slice() }; for (let i = 0; i < 36000; i++) r = rk4Rot(r.q, r.w, Ia, [0, 0, 0], 0.1); return r; })();
+  // hızlı dönen kademe (elle uçuşta 15°/s'de ayrılma): 3 gün sonra enerji ve açısal momentum aynı; kısa sürede küçük adımlı RK4 ile aynı yönelim. (Sabit 5 s adımla enerjinin %98'i erirdi.)
+  for (const [nm, I, w] of [['TLI kademesi', [52746, 52746, 2637], [0.21, -0.07, 0.14]], ['iniş aracı', [2457, 2457, 1470], [0.21, -0.07, 0.14]], ['simetrik olmayan', Ia, [0.02, 0.2, 0.03]]]) {
+    const q0 = qNormalize([0.1, -0.2, 0.3, 0.9]), L = angMomentum(q0, w, I), T = I === Ia ? 7200 : 3 * 86400, F = freeRot(q0, w, I, T), k = freeRot(q0, w, I, 600);
+    let r = { q: q0, w }; for (let i = 0; i < 60000; i++) r = rk4Rot(r.q, r.w, I, [0, 0, 0], 0.01);
+    const dE = Math.abs(rotEnergy(F.w, I) / rotEnergy(w, I) - 1), dL = norm(sub(angMomentum(F.q, F.w, I), L)) / norm(L);
+    check(`freeRot hızlı dönme (${nm}, ${(norm(w) * DEG).toFixed(0)}°/s): ${T / 3600} saat sonra enerji ve açısal momentum korunur, 600 s'de küçük adımlı RK4 ile aynı`, dE < 1e-6 && dL < 1e-6 && qAngle(k.q, r.q) < 1e-4,
+      `ΔE/E ${dE.toExponential(1)}, |ΔL|/|L| ${dL.toExponential(1)}, yönelim farkı ${qAngle(k.q, r.q).toExponential(1)} rad`);
+  }
+  // denetimsiz kip (RCS yakıtı bitti, 10 s adım) aynı korunumu sağlar
+  {
+    const st = [{ name: 'İniş kademesi', dry: 980, prop: 300, prop0: 1350, T: 12, isp: 325, thr_min: 0.1 }], mp = massProps(st, 0), d = new Dyn6([0, 0, 1]); d.w = [0.21, -0.07, 0.14];
+    const e0 = rotEnergy(d.w, mp.I), L0 = angMomentum(d.q, d.w, mp.I);
+    for (let i = 0; i < 8640; i++) { const R = d.integrate({ mp, sp: mp.sp, T: 0, free: true }, 10, {}); d.q = R.q1; d.w = R.w1; }
+    const dE = Math.abs(rotEnergy(d.w, mp.I) / e0 - 1), dL = norm(sub(angMomentum(d.q, d.w, mp.I), L0)) / norm(L0);
+    check('denetimsiz kipte (itki ve RCS yok, 10 s adım) 15°/s dönme 1 günde enerji ve açısal momentumu korur', dE < 1e-9 && dL < 1e-9, `ΔE/E ${dE.toExponential(1)}, |ΔL|/|L| ${dL.toExponential(1)}`);
+  }
+  check('freeRot (ayrılan kademe, ω ~ 0,5°/s): 1 saatlik sürede 0,1 s adımlı RK4 referansıyla aynı', qAngle(a.q, b.q) < 1e-5 && norm(sub(a.w, b.w)) < 1e-8, `fark ${qAngle(a.q, b.q).toExponential(1)} rad, ω farkı ${norm(sub(a.w, b.w)).toExponential(1)} rad/s`);
 }
 
 // ---------------------------------------------------------------- 3) gravite gradyanı: çubuk gövdenin salınım frekansı
