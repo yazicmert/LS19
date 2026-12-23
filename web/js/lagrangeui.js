@@ -193,8 +193,8 @@ export class LagrangeUI {
   worker() {
     if (this.haloWk || typeof Worker === 'undefined') return;
     this.haloWk = new Worker(new URL('./lagrangework.js', import.meta.url), workerOpts());
-    this.haloWk.onmessage = (e) => { const r = e.data; if ('kos' in r) { if (this.kosCb && r.id === this.kosSeq) this.kosCb(r.kos); return; } const cb = this.haloCb && this.haloCb.get(r.id); if (cb) { this.haloCb.delete(r.id); cb(r.h, r.err); } this.haloGonder(); };
-    this.haloWk.onerror = () => { const cbs = [...this.haloCb.values(), ...(this.haloSira ? [this.haloSira.done] : [])]; this.haloCb = new Map(); this.haloSira = null; this.haloWk = null; for (const cb of cbs) cb(null, 'worker'); if (this.kosCb) this.kosCb(null); };
+    this.haloWk.onmessage = (e) => { const r = e.data; if ('kos' in r) { const f = this.kosCb; if (f && r.id === this.kosSeq) { this.kosCb = null; f(r.kos); } return; } const cb = this.haloCb && this.haloCb.get(r.id); if (cb) { this.haloCb.delete(r.id); cb(r.h, r.err); } this.haloGonder(); };
+    this.haloWk.onerror = () => { const cbs = [...this.haloCb.values(), ...(this.haloSira ? [this.haloSira.done] : [])]; this.haloCb = new Map(); this.haloSira = null; this.haloWk = null; for (const cb of cbs) cb(null, 'worker'); const f = this.kosCb; this.kosCb = null; if (f) f(null); };
     this.haloCb = new Map();
   }
   renderHalo() {

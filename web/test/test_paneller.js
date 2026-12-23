@@ -181,6 +181,7 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   check('10 yıllık deney iş parçacığına gider, beklenirken eski sonuç görünmez', ilk && ilk.kos.opts.days === 3650 && U.run === null && /hesaplanıyor/.test($('#lgVT').textContent));
   U.st.point = 'L2'; U.deneyiBirak(); U.doRun(); cevap(ilk); check('eski deneyin geç gelen yanıtı atılır', U.run === null);
   cevap(son()); check('son deneyin yanıtı gösterilir', U.run && U.run.id === 'L2' && U.run.girdi.drKm === 10 && /L2/.test($('#lgVT').textContent));
+  W.onerror(); check('iş parçacığı sonradan ölürse gösterilen sonuç silinmez', U.run && U.run.id === 'L2'); U.haloWk = W;
   // halo: ilk istek sürerken gelenlerden yalnız sonuncusu hesaplanır
   U.haloSeq = 0; U.haloCb.clear(); U.haloSira = null; W.gelen.length = 0; U.st.haloL = '2';
   for (const az of [5000, 6000, 7000, 8000]) { U.st.haloAz = az; U.computeHalo(); }
