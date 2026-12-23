@@ -2060,6 +2060,7 @@ const dict = {
   "Yükselti: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 ve diğerleri)": "Elevation: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 and others)",
   // ---------------------------------------------------------------- js/passes.js
   "görünür": "visible",
+  "uzak": "too far",
   "gölgede": "in shadow",
   "gündüz": "daylight",
   // ---------------------------------------------------------------- js/pdg.js
@@ -2402,6 +2403,8 @@ const dict = {
   "veri bekleniyor…": "waiting for data…",
   "Güneşte": "Sunlit",
   "Gölgede": "In shadow",
+  "Sönük": "Too faint",
+  "uydu çıplak gözle seçilemeyecek kadar uzakta": "satellite is too far away to see with the naked eye",
   "Gökte {0}° {1}": "In the sky {0}° {1}",
   "Ufkun altında": "Below the horizon",
   "sürekli gökte · {0}° {1}": "always in the sky · {0}° {1}",
@@ -2449,7 +2452,7 @@ const dict = {
   "(yok)": "(missing)",
   "{0} (GPU, yok)": "{0} (GPU, missing)",
   // ---------------------------------------------------------------- js/tracker.js
-  "{0}'de {1} yönünden doğuyor, en yüksek {2}° ({3}), {4}'de batıyor.": "Rises in the {1} at {0}, max {2}° ({3}), sets at {4}.",
+  "{0}'de {1} yönünde görünüyor, en yüksek {2}° ({3}), {4}'de batıyor.": "Appears in the {1} at {0}, max {2}° ({3}), sets at {4}.",
   "{0} geçişi 5 dk sonra": "{0} pass in 5 min",
   "{0} geçişi 5 dk sonra — {1}": "{0} pass in 5 min — {1}",
   // ---------------------------------------------------------------- js/tracker.js

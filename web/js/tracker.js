@@ -38,7 +38,7 @@ export class Tracker {
     this.trackOn = new Set(this.watch.slice(0, 1));             // yer izi açık olanlar (varsayılan: ilk uydu)
     this.observer = gozlemciOku(load(LS_OBS, null)) || CITIES[0];
     this.notify = !!load(LS_NOTIFY, false);
-    this.passes = []; this.passT = 0; this.timers = []; this.onChange = null; this.onToast = null;
+    this.passes = []; this.passT = 0; this.timers = []; this.bildirilen = []; this.onChange = null; this.onToast = null;
     this.items = new Map();                                    // id -> { sprite, label, track, trackPast, foot, color }
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(32, 32, 20, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 6, 0, 7); g.fill();
@@ -78,15 +78,13 @@ export class Tracker {
     for (const o of [it.sprite, it.track, it.trackPast, it.foot]) { this.scene.remove(o); o.material.dispose(); if (o !== it.sprite) o.geometry.dispose(); }      // işaret geometrisi ve dokusu ortaktır
     it.label.remove(); this.items.delete(id);
   }
-  toggleTrack(id) { id = +id; if (this.trackOn.has(id)) this.trackOn.delete(id); else this.trackOn.add(id); const it = this.items.get(id); if (it) it.trackT = null; this.changed('iz'); }
+  toggleTrack(id) { id = +id; if (this.trackOn.has(id)) this.trackOn.delete(id); else this.trackOn.add(id); this.changed('iz'); }
   // geçersiz konumda false (konum değişmez). Eski konumun geçişleri yeni konum için gösterilmez
   setObserver(o) {
     const g = gozlemciOku(o); if (!g) return false;
     this.observer = g; save(LS_OBS, g); this.passes = []; this.passT = 0; this.passBusy = false; this.passTok = (this.passTok || 0) + 1; this.changed('konum'); return true;
   }
   setNotify(on) { this.notify = on; save(LS_NOTIFY, on); this.schedule(); }
-  // ICRF (motor çerçevesi) <- ECF (GMST'li PEF): önce ECF -> TEME, sonra TEME -> ICRF (ekinoks denklemi + presesyon-nütasyon; uydu worker'ıyla aynı)
-  ecfToIcrf(ecf, ms, t) { const g = P.gmst(ms), p = P.ecfToEci(ecf, g); return E.mv(EO.temeToIcrf(E.jdTdb(t)), p); }
   obsEcf() { return P.ecfFromGeodetic(this.observer.lat, this.observer.lon, this.observer.h || 0); }
   // Gözlemci kamerası: gerçek konum (WGS-84 + yükseklik) ve jeodezik dikey, ICRF (passes.observerFrame; Dünya yönelimi earth.js)
   obsTrue(t) { const o = this.observer; return P.observerFrame(o.lat, o.lon, o.h || 0, E.earthIcrfToItrf(t)); }
@@ -154,8 +152,12 @@ export class Tracker {
     }
   }
   fire(p) {
+    // liste, bildirimin hemen ardından yeniden hesaplanırsa aynı geçiş ikinci kez bildirilmez (doğuş anı yeni veriyle saniyelerce oynayabilir)
+    if (this.bildirilen.some((x) => x.id === p.id && Math.abs(x.ms - p.rise.ms) < 10 * 60000)) return;
+    this.bildirilen = [...this.bildirilen.slice(-40), { id: p.id, ms: p.rise.ms }];
     const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
-    const body = `${hm(p.visFrom || p.rise.ms)}'de ${P.compass(p.rise.az)} yönünden doğuyor, en yüksek ${Math.round(p.max.el)}° (${P.compass(p.max.az)}), ${hm(p.set.ms)}'de batıyor.`;
+    // görünür olduğu an ve o andaki yönü: gölgeden çıkan uydu ufukta değil, gökyüzünün ortasında belirir
+    const body = `${hm(p.visFrom || p.rise.ms)}'de ${P.compass(p.visAz ?? p.rise.az)} yönünde görünüyor, en yüksek ${Math.round(p.max.el)}° (${P.compass(p.max.az)}), ${hm(p.set.ms)}'de batıyor.`;
     try { if ('Notification' in window && Notification.permission === 'granted') new Notification(`${p.name} geçişi 5 dk sonra`, { body, icon: 'icon-192.png', tag: 'ls19-' + p.id + '-' + p.rise.ms }); } catch (e) { /* bazı tarayıcılar */ }
     if (this.onToast) this.onToast(`${p.name} geçişi 5 dk sonra — ${body}`);
   }
@@ -166,9 +168,10 @@ export class Tracker {
     const color = this.colorOf(id);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color, sizeAttenuation: false, depthTest: false, toneMapped: false }));
     sprite.scale.set(0.016, 0.016, 1); sprite.renderOrder = 12; this.scene.add(sprite);
+    // yer izi ve kapsama dairesi Dünya'ya bağlı eksenlerde (ECF, km) tutulur; her karede yalnız nesnenin konumu ve dönüşü verilir
     const line = (n, op) => { const l = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)),
       new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false })); l.frustumCulled = false; l.visible = false; this.scene.add(l); return l; };
-    it = { color, sprite, label: this.mkLabel('lbl lbl-watch'), track: line(320, 0.95), trackPast: line(320, 0.35), foot: line(130, 0.7), trackT: null };
+    it = { color, sprite, label: this.mkLabel('lbl lbl-watch'), track: line(P.IZ_EN_COK + 1, 0.95), trackPast: line(P.IZ_EN_COK + 1, 0.35), foot: line(129, 0.7), izMs: null, izRec: null, izP: 0, iz: null };
     it.label.style.color = '#' + color.toString(16).padStart(6, '0');
     this.items.set(id, it); return it;
   }
@@ -180,27 +183,27 @@ export class Tracker {
     if (!show) { this.hideAll(); return; }
     const ms = E.utcMsFromT(t), Mi = E.earthIcrfToItrf(t);
     const place = (d, p, dy = 12) => placeScreenLabel(d, p, eye, camera, canvas, dy);
-    const setLine = (l, pts) => { const a = l.geometry.attributes.position.array; for (let k = 0; k < pts.length; k++) { a[3 * k] = pts[k][0] - eye[0]; a[3 * k + 1] = pts[k][1] - eye[1]; a[3 * k + 2] = pts[k][2] - eye[2]; }
-      l.geometry.setDrawRange(0, pts.length); l.geometry.attributes.position.needsUpdate = true; l.visible = pts.length > 1; };
-    // ECF (yaklaşık) -> ICRF: ITRF'ye çok yakın; çizimde Dünya'yla birlikte döner
-    const toIcrf = (q) => E.mtv(Mi, q);
+    // Dünya'yla birlikte dönen çizgi: ECF noktaları -> ICRF, kameraya göre
+    const [a, b, c] = Mi, don = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1));
+    const setLine = (l, pts) => { const A = l.geometry.attributes.position; for (let k = 0; k < pts.length; k++) A.setXYZ(k, pts[k][0], pts[k][1], pts[k][2]); A.needsUpdate = true;
+      l.geometry.setDrawRange(0, pts.length); l.visible = pts.length > 1; l.position.set(-eye[0], -eye[1], -eye[2]); l.quaternion.copy(don); };
+    const Mt = this.watch.length && !far ? EO.temeToIcrf(E.jdTdb(t)) : null;     // işaret modelle ve uydu noktasıyla aynı dönüşümde
     const keep = new Set(this.watch);
     for (const id of this.items.keys()) if (!keep.has(id)) this.sil3b(id);
     for (const id of this.watch) {
       const it = this.item(id), rec = this.sats.satrec(id);
       const pv = rec ? P.propagate(rec, ms) : null;
       if (!pv || far) { it.sprite.visible = it.track.visible = it.trackPast.visible = it.foot.visible = false; it.label.style.display = 'none'; continue; }
-      const g = P.gmst(ms), ecf = P.eciToEcf(pv.p, g), p = toIcrf(ecf);
+      const p = E.mv(Mt, pv.p);
       it.sprite.visible = true; it.sprite.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
       const nm = this.name(id); if (it.nm !== nm) { it.nm = nm; it.label.textContent = nm; } place(it.label, p, 12);          // metin yalnız değişince (her yazım düzeni geçersiz kılar)
       if (this.trackOn.has(id)) {
-        if (!it.trackT || Math.abs(ms - it.trackT) > it.trackP / 60) {
-          const gt = P.groundTrack(rec, ms, 0.5, 1.5, 300); it.trackT = ms; it.trackP = gt.P;
-          it.pastPts = gt.pts.filter((q) => q.past).map((q) => q.p); it.futPts = gt.pts.filter((q) => !q.past).map((q) => q.p);
+        // iz turun 1/60'ında bir ya da yörünge verisi yenilenince hesaplanır; geçmiş ile geleceğin sınırı ise her karede uydunun altındadır
+        if (it.izRec !== rec || Math.abs(ms - it.izMs) > it.izP / 60) {
+          const gt = P.groundTrack(rec, ms); it.izMs = ms; it.izRec = rec; it.izP = gt.P; it.iz = gt.pts;
         }
-        setLine(it.trackPast, it.pastPts.map(toIcrf)); setLine(it.track, it.futPts.map(toIcrf));
-        const gd = P.geodeticFromEcf(ecf);
-        setLine(it.foot, P.footprint(ecf, gd.h, 0).map(toIcrf));
+        const ecf = P.eciToEcf(pv.p, P.gmst(ms)), { gecmis, gelecek } = P.izBol(it.iz, ms, P.izNoktasi(ecf));
+        setLine(it.trackPast, gecmis); setLine(it.track, gelecek); setLine(it.foot, P.footprint(ecf));
       } else { it.track.visible = it.trackPast.visible = it.foot.visible = false; }
     }
     // gözlemci
