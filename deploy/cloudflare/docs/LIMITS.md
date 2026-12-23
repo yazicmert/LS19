@@ -13,7 +13,7 @@
 | Pages files | 20,000 per site (Free) | `/pages/platform/limits/` | 1,149 files; build fails above 20,000 |
 | Pages file size | 25 MiB per asset | `/pages/platform/limits/` | largest 11.08 MiB; build fails above 25 MiB |
 | Builds | 500/month, 1 concurrent, 20 min timeout (Free) | `/pages/platform/limits/` | build watch paths; local build ≈ 3 s after assets; asset download dominates |
-| `_headers` | 100 rules, 2,000 chars per line | `/pages/platform/limits/` | 23 rules generated; checked by the build |
+| `_headers` | 100 rules, 2,000 chars per line | `/pages/platform/limits/` | 24 rules generated; checked by the build |
 | `_routes.json` | ≥ 1 include, ≤ 100 rules, ≤ 100 chars each | `/pages/functions/routing/` | 1 include, 1 exclude |
 | `_headers` vs Functions | `_headers` is **not** applied to Function responses | `/pages/configuration/headers/` | Functions set their own `nosniff`/`Referrer-Policy`/cache headers |
 | Duplicate header rules | values joined with a comma | `/pages/configuration/headers/` | no two rules set the same header on one path |
