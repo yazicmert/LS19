@@ -10,7 +10,7 @@ import { DfIsci } from './dfisci.js';
 import { sig, kmText, distText, caDist, sizeText, dateLong, etToISO, etFromISO, RHO, QUICK_TARGETS, leadChoices, defaultLead, leadText, verdictOf, needText,
   targetSummary, caSummary, pushSummary, DIRS, dartNote, ngText, LINK_KEYS, linkFromState, stateFromLink, historyRow, historyCsv, uncertText, interceptRows, disruptionOf, laterRows, passText } from './labtext.js';
 import { circlesInView } from './keyhole.js';
-import { workerOpts, t as tr } from './i18n.js';
+import { workerOpts, isEn, t as tr } from './i18n.js';
 import { covFromSbdb, massSigma, diamSigma, dvSigma, monteCarlo, ellipse, BETA_SIG } from './uncert.js';
 import { ROCKET_IDS, rocketOf, tliCapacity } from './rockets.js';
 
@@ -308,8 +308,8 @@ export class DeflectUI {
   downloadCsv() {
     if (!this.hist.length) return;
     const rows = this.hist.map((h) => ({ ...h, link: this.linkUrl(h.link) }));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([historyCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'ls19_saptirma_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff', historyCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    a.download = isEn ? 'ls19_deflection_runs.csv' : 'ls19_saptirma_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   // ---------------------------------------------------------------- önleme görevi (fırlatma penceresi)

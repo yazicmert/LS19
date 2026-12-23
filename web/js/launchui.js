@@ -5,7 +5,7 @@ import { launchWeather, STATUS_TR, WX_SOURCES } from './weather.js';
 import { fmt } from './format.js';
 import { utcMsFromT } from './engine.js';
 import { $ } from './uiutil.js';
-import { ns, ew } from './i18n.js';
+import { ns, ew, LOC, translateText } from './i18n.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const COUNTRY_TR = { US: 'ABD', RU: 'Rusya', KZ: 'Kazakistan', CN: 'Çin', FR: 'Fransız Guyanası (Fransa)', GF: 'Fransız Guyanası (Fransa)', JP: 'Japonya', IN: 'Hindistan', NZ: 'Yeni Zelanda',
@@ -33,7 +33,7 @@ export class LaunchUI {
       const g = COUNTRY_TR[p.cc] || p.country || p.cc || '—';
       if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p);
     }
-    for (const g of [...groups.keys()].sort((a, b) => a.localeCompare(b, 'tr'))) {
+    for (const g of [...groups.keys()].sort((a, b) => translateText(a).localeCompare(translateText(b), LOC))) {
       const og = document.createElement('optgroup'); og.label = g;
       for (const p of groups.get(g).sort((a, b) => b.n - a.n)) {
         if (p.id === DEFAULT_PAD_ID) continue;

@@ -5,7 +5,7 @@ import { AY_STEPS, sumGorev, sumArac, sumUcus, sumSonuc, verdict, dateShort, ayH
 import { fmt } from './format.js';
 import { dvKeys, dvFromEvents } from './dvbudget.js';
 import { $ } from './uiutil.js';
-import { t } from './i18n.js';
+import { t, isEn } from './i18n.js';
 
 const setText = (el, t) => { if (el && el._t !== t) { el._t = t; el.textContent = t; } };
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -100,7 +100,7 @@ export class AyUI {
   downloadCsv() {
     if (!this.hist.length) return;
     const rows = this.hist.map((h) => ({ ...h, link: this.urlOf(h.link) }));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ayHistoryCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'ls19_ay_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff', ayHistoryCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    a.download = isEn ? 'ls19_moon_missions.csv' : 'ls19_ay_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 }

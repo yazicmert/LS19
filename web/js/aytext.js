@@ -2,7 +2,7 @@
 // Fizik buradan hesaplanmaz: temasın başarılı sayılıp sayılmadığı mission.js'in touchdown() kararıdır (result.ok); burada yalnız düz dille anlatılır.
 import { fmt } from './format.js';
 import { ROCKETS } from './rockets.js';
-import { MONTHS_SHORT, UNIT } from './i18n.js';
+import { MONTHS_SHORT, UNIT, isEn, translateText } from './i18n.js';
 import { TOUCH, velEnvelope } from './touchdown.js';
 const rocketShort = (id) => (id && id !== 'GENEL' && ROCKETS[id] ? ROCKETS[id].short : '');
 
@@ -205,6 +205,7 @@ export function ayHistoryRow(r, v, { date, launchISO = '', setup = '', site = ''
 // CSV (tablolama programları için; ondalık nokta, alan ayırıcı virgül). rows: ayHistoryRow + link tam adres
 export function ayHistoryCsv(rows) {
   const q = (x) => (x == null ? '' : /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x));
-  const head = ['tarih', 'firlatma', 'duzen', 'inis_yeri', 'sonuc', 'kalan_yakit_kg', 'inis_yerine_uzaklik_m', 'dikey_hiz_mps', 'yatay_hiz_mps', 'kullanilan_dv_mps', 'baglanti'];
-  return [head.join(','), ...rows.map((h) => [h.date, h.launch, h.setup, h.site, h.title, h.prop, h.miss, h.vz, h.vh, h.dv, h.link].map(q).join(','))].join('\n') + '\n';
+  const head = isEn ? ['date', 'launch', 'setup', 'landing_site', 'result', 'propellant_left_kg', 'distance_to_site_m', 'vertical_speed_mps', 'horizontal_speed_mps', 'dv_used_mps', 'link']
+    : ['tarih', 'firlatma', 'duzen', 'inis_yeri', 'sonuc', 'kalan_yakit_kg', 'inis_yerine_uzaklik_m', 'dikey_hiz_mps', 'yatay_hiz_mps', 'kullanilan_dv_mps', 'baglanti'];
+  return [head.join(','), ...rows.map((h) => [h.date, h.launch, translateText(h.setup), translateText(h.site), translateText(h.title), h.prop, h.miss, h.vz, h.vh, h.dv, h.link].map(q).join(','))].join('\n') + '\n';
 }
