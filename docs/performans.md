@@ -931,8 +931,34 @@ Bedeli: 4G'de asteroitler ~2 sn sonra gelir (10,6–11,1 → 12,5–12,7 sn; yav
 
 Uydu döngüsünün eski ve yeni sürümü 60 kamera görünümünde karşılaştırıldı: 1,1 milyon matris elemanının hepsi aynı. Sınama: `test_satinstancer.js`, `test_texplan.js`, `test_yenileme.js`.
 
-### 20.3 Kalanlar (yapılmadı)
+### 20.3 Kalanlar
 
-- Uydu listesinin 7 MB'lık JSON'u ana iş parçacığında ayrıştırılıp worker'a kopyalanıyor. Ayrıştırmayı worker'a taşımak telefonda takılmayı azaltır.
-- Dünya ve Ay ağlarının üretimi (`sphereGeometry`) açılışta ana iş parçacığında (~0,3 sn); worker'da üretilebilir.
+- Uydu listesinin çözülmesi ve Dünya–Ay ağlarının üretimi ana iş parçacığındaydı: §21'de taşındı.
 - Gerçek ekran kartında kare hızı ölçülmedi: `?olcum=1` göstergesiyle kullanıcı cihazından alınmalı.
+
+## 21. Aralık 2026: telefonda açılış takılmaları; veri çözme ve küre ağları iş parçacığında
+
+**Yöntem.** Yayın paketi yerel HTTP/2 sunucusundan, Chromium'da telefon taklidi (390×760, işlemci 4 kat yavaş). Çizim ve doku yükleme çağrıları boşa bağlandı: yazılımsal ekran kartı ölçümü bozmasın, kalan süre JavaScript'in olsun.
+"Takılma": 50 ms'yi aşan görevlerin aşan kısmının toplamı. Gerçek telefon ölçümü değildir.
+
+| Canlı Gökyüzü ile açılış (3'er ölçüm, en az – en çok) | Önce | Sonra |
+|---|---|---|
+| Asteroitler gelene kadar toplam takılma | 3.027–3.206 ms | **1.987–2.191 ms** |
+| Ekran hazır olmadan en uzun takılma | 986–1.186 ms | **507–637 ms** |
+| Ekran hazır | 3,2–3,4 sn | **2,8–2,9 sn** |
+| Uydular | 5,1–5,4 sn | **4,1–4,6 sn** |
+| Asteroitler | 7,1–7,3 sn | **5,6–5,9 sn** |
+
+| İş | Önce | Sonra |
+|---|---|---|
+| Uydu listesi (7 MB) ve SupGP (~6 MB) | ana iş parçacığında çözülür, doğrulanır, birleştirilir; 17 bin nesne iki kez iş parçacığına kopyalanır | `satveri.js` (iş parçacığı) indirir ve birleştirir; ana tarafa sütunlu tablo gelir (`OmmTablo`), kayıt istenince kurulur |
+| Asteroit kümeleri (9 MB) ve taşınmış öğeler (1,4 MB) | ana iş parçacığında çözülür ve birleştirilir | `astveri.js` (iş parçacığı); ana taraftaki kurulum 91 → 13 ms (Node, masaüstü) |
+| Dünya ve Ay'ın 1024×512 ağları | sahne kurulurken | `kurework.js`: dokular inerken. İş parçacığı yoksa ya da 4 sn'de yetişmezse sahne eskisi gibi kendisi kurar |
+| Gezegen küreleri | her biri kendi doku koordinatı ve dizinini üretir | Dünya'nın 256×128 ızgarasını paylaşır |
+
+- Takip listesinin geçişleri artık yalnız liste kurulunca hesaplanır (yükleme başına 4 yerine 2 kez).
+- İş parçacığı kurulamazsa yükleme hata verip biter; CelesTrak'a doğrudan istek gitmez (`iscisoru.js`). İstek sayısı ve sırası, önbellek ve CelesTrak kuralları değişmedi.
+
+Gerçek veriyle eski ve yeni yol karşılaştırıldı: 16.957 uydu kaydı (12.427'si operatör verisi) ve 55.991 asteroitin bütün sütunları birebir, küre ağları bit bit aynı. Sınama: `test_satveri.js`, `test_astveri.js`, `test_kurelod.js`.
+
+**Kalan takılmalar** tek bir işe ait değil: görev kurulumu ve ilk efemeris adımları, ortam ışığı (`makeSpaceEnv`), gölgelendirici bağlama ve model birleştirme.

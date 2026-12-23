@@ -1,11 +1,11 @@
 // Eski dönemli NEO öğelerinin N-cisim tümlemesiyle güncel döneme taşınması (tools/neo_epok.mjs) ve Dünya'ya çarpmış cisimlerin bulunması;
-// canlı katmana birleştirme (asteroids.js applyEpok) ve MPC U belirsizlik açıklaması (astui.js uRunout). Başvurular JPL SBDB + Horizons.
+// canlı katmana birleştirme (astveri.js applyEpok) ve MPC U belirsizlik açıklaması (astui.js uRunout). Başvurular JPL SBDB + Horizons.
 import fs from 'fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const D = await import('../js/deflect.js');
 const { tasi } = await import('../../tools/neo_epok.mjs');
-const { applyEpok } = await import('../js/asteroids.js');
+const { applyEpok } = await import('../js/astveri.js');
 const { uRunout } = await import('../js/astui.js');
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('HATA', m); } else console.log('tamam', m); };

@@ -36,6 +36,24 @@ for (const [n, m] of [[32, 16], [64, 32], [256, 128]]) {
     && e.userData.patches.total === e.index.count);
 }
 
+// 2c) iş parçacığı (kurework.js): sahnenin kurduğu ince ağlarla bit bit aynı; hazır diziler kopyalanmadan kullanılır; sınır küresi three'ninkiyle aynı
+{
+  const THREE = await import('three'), Re = 6378.137, Rm = 1737.4, seg = [1024, 512], patch = [32, 32]; let m = null, akt = 0;
+  globalThis.self = globalThis; globalThis.postMessage = (d, t) => { m = d; akt = t.length; }; await import('../js/kurework.js'); globalThis.onmessage({ data: { Re, Rm, seg, patch } });
+  const ayni = (a, b) => a.constructor === b.constructor && a.length === b.length && Buffer.compare(Buffer.from(a.buffer), Buffer.from(b.buffer)) === 0;
+  const e0 = sphereGeometry(Re, ...seg, null, patch), a0 = sphereGeometry(Rm, ...seg, e0, patch), e1 = sphereGeometry(Re, ...seg, null, patch, m.dunya), a1 = sphereGeometry(Rm, ...seg, e1, patch, m.ay);
+  const p = (g) => g.getAttribute('position').array, T = (g) => JSON.stringify(Object.entries(g.userData.patches).map(([k, v]) => [k, v.length ? [...v] : v]));
+  check('iş parçacığının ağları ana iş parçacığınınkiyle bit bit aynı (konum, uv, dizin, yama tablosu, sınır küresi); diziler doğrudan kullanılır, dizin Ay ile ortak',
+    ayni(p(e0), p(e1)) && ayni(p(a0), p(a1)) && ayni(e0.getAttribute('uv').array, e1.getAttribute('uv').array) && ayni(e0.index.array, e1.index.array) && T(e0) === T(e1) && e0.boundingSphere.equals(e1.boundingSphere) && a0.boundingSphere.equals(a1.boundingSphere)
+    && p(e1) === m.dunya.pos && p(a1) === m.ay.pos && a1.index === e1.index && a1.userData.patches === e1.userData.patches && akt === 4);
+  const s = a1.boundingSphere.clone(); a1.computeBoundingSphere(); check("sınır küresi three'nin hesabıyla aynı", s.equals(a1.boundingSphere) && s instanceof THREE.Sphere);
+  // iş parçacığı yoksa, hata verirse ya da yetişmezse sahne ağları kendisi kurar
+  const { World } = await import('../js/scene.js'), dene = async (W, ms) => { globalThis.Worker = W; try { return await World.prototype.inceAglar.call({}, ms); } finally { delete globalThis.Worker; } }; let kapandi = 0;
+  const isci = (f) => class { constructor() { this.postMessage = (d) => f(this, d); } terminate() { kapandi++; } };
+  const iyi = await dene(isci((w, d) => { setTimeout(() => w.onmessage({ data: { dunya: d.Re, ay: d.Rm, seg: d.seg } }), 0); }), 500), hata = await dene(isci((w) => setTimeout(() => w.onerror({}), 0)), 500), gec = await dene(isci(() => {}), 20), yok = await dene(class { constructor() { throw new Error('yok'); } }, 20);
+  check('ağ iş parçacığı: sonuç gelir ve kapatılır; hata, gecikme ya da iş parçacığı yokluğunda null (sahne kendisi kurar)', iyi.seg.join() === '1024,512' && iyi.dunya > 6378 && hata === null && gec === null && yok === null && kapandi === 3, `${kapandi} kapandı`);
+}
+
 // 3) sahne sözleşmesi
 const sc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8');
 check('scene.js: dört düzey (1024×512, 256×128, 64×32, 32×16); Dünya, Ay ve atmosfer pickLod ile', /const EARTH_SEG = \[\[1024, 512\], \[256, 128\], \[64, 32\], \[32, 16\]\];/.test(sc)

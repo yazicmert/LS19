@@ -111,3 +111,45 @@ export function unpackOmm(d) {
   }
   return out;
 }
+
+// Listenin tamamı iş parçacığından ana iş parçacığına (satveri.js → satlayer.js) sütunlu tabloyla gelir: 17 bin nesnenin kopyalanması yerine sayı
+// sütunları kopyalanmadan aktarılır, metin sütunları tek metindir; kayıtlar istendikçe kurulur (OmmTablo).
+//   sütun türleri: f sayı (Float64Array) · s metin (satır sonuyla birleşik) · o iç içe kayıt (ör. _sup) · x karışık (düz dizi)
+//   var: kaydı olmayan satırlar varsa Uint8Array (1 = alan var). null değer korunur.
+export function tabloYaz(omm, transfer = []) {
+  const n = omm.length, keys = new Set(), cols = {};
+  for (const o of omm) if (o) for (const k in o) keys.add(k);
+  for (const k of keys) {
+    let num = true, str = true, obj = true, eksik = 0;
+    for (let i = 0; i < n; i++) {
+      const v = omm[i] ? omm[i][k] : undefined; if (v === undefined) { eksik++; continue; }
+      const t = typeof v; if (t !== 'number') num = false; if (t !== 'string' || v.includes('\n')) str = false; if (t !== 'object' || v === null || Array.isArray(v)) obj = false;
+    }
+    const al = (bos) => { const a = new Array(n); for (let i = 0; i < n; i++) { const v = omm[i] ? omm[i][k] : undefined; a[i] = v === undefined ? bos : v; } return a; };
+    const c = num ? { t: 'f', a: Float64Array.from(al(0)) } : str ? { t: 's', a: al('').join('\n') } : obj ? { t: 'o', a: tabloYaz(al(undefined), transfer).cols } : { t: 'x', a: al(null) };
+    if (num) transfer.push(c.a.buffer);
+    if (eksik) { c.var = new Uint8Array(n); for (let i = 0; i < n; i++) if (omm[i] && omm[i][k] !== undefined) c.var[i] = 1; transfer.push(c.var.buffer); }
+    cols[k] = c;
+  }
+  return { n, cols, transfer };
+}
+const hucre = (c, i, n) => {
+  if (c.var && !c.var[i]) return undefined;
+  if (c.t === 'o') { const o = {}; for (const k in c.a) { const v = hucre(c.a[k], i, n); if (v !== undefined) o[k] = v; } return o; }
+  if (c.t === 's' && typeof c.a === 'string') c.a = n ? c.a.split('\n') : [];
+  return c.a[i];
+};
+// Tablo: NORAD numarasıyla Map gibi (has, get), sırayla dizi gibi (length, at, liste) okunur. Aynı kayıt hep aynı nesnedir.
+export class OmmTablo {
+  constructor({ n, cols }) { this.length = n; this.cols = cols; this.o = new Map(); this.sira = null; this.hep = null; }
+  deger(i, k) { const c = this.cols[k]; return c ? hucre(c, i, this.length) : undefined; }
+  at(i) {
+    let o = this.o.get(i); if (o) return o;
+    o = {}; for (const k in this.cols) { const v = this.deger(i, k); if (v !== undefined) o[k] = v; }
+    this.o.set(i, o); return o;
+  }
+  indeks(id) { if (!this.sira) { this.sira = new Map(); for (let i = 0; i < this.length; i++) this.sira.set(+this.deger(i, 'NORAD_CAT_ID'), i); } const i = this.sira.get(+id); return i === undefined ? -1 : i; }
+  has(id) { return this.indeks(id) >= 0; }
+  get(id) { const i = this.indeks(id); return i < 0 ? undefined : this.at(i); }
+  liste() { return this.hep || (this.hep = Array.from({ length: this.length }, (_, i) => this.at(i))); }        // bütün kayıtlar (Çarpma riski deneyi)
+}

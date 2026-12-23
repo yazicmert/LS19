@@ -108,19 +108,22 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
 {
   const { SatLayer } = await import('../js/satlayer.js'), { gpKayit, gpListe } = await import('../js/gpdata.js');
   check('GP kaydı: adsız kayda ad verilir, bozuk kayıt atılır', gpKayit({ ...iss, OBJECT_NAME: undefined }).OBJECT_NAME === 'NORAD 25544' && !gpKayit({ ...iss, MEAN_MOTION: 'x' }) && !gpKayit({ ...iss, EPOCH: null }) && !gpKayit(null) && !gpKayit({ ...iss, RA_OF_ASC_NODE: null }) && gpListe([null, iss]).length === 1);
-  const L = new SatLayer(new THREE.Scene(), new El(), {}), w = L.worker, sat = (id, ad) => ({ ...iss, NORAD_CAT_ID: id, OBJECT_NAME: ad });
-  const son = () => w.gelen.filter((m) => m.cmd === 'load').pop(), ver = (m) => w.onmessage({ data: { type: 'loaded', no: m.no, n: m.omm.length, ids: m.omm.map((o) => o.NORAD_CAT_ID), names: m.omm.map((o) => o.OBJECT_NAME), groups: Uint8Array.from(m.omm, () => 5), fams: m.omm.map(() => 'bus'), mkeys: m.omm.map(() => null), epochMs: 1, epochMin: 1, epochMax: 1 } });
-  const A = sat(11, 'ISS DEB'), B = sat(12, 'IRIDIUM 7'), C = sat(13, 'ışık-1'), yukle = (o) => { L.gp = o; L.apply(o); };
-  yukle([A, B, C]); ver(son()); L.select(1);
-  yukle([B, C]); check('yeni liste kurulurken seçim durur', L.selId === 12); ver(son());
+  // gerçek uydu iş parçacığı kodu (sats.js) aynı süreçte; 'kur' iletileri bekletilir, ver() ile işlenir: yükleme sırası denetlenebilsin
+  let hedef = null; globalThis.self = globalThis; globalThis.onmessage = null; globalThis.postMessage = (m) => hedef(structuredClone(m)); await import('../js/sats.js'); const isci = globalThis.onmessage;
+  const L = new SatLayer(new THREE.Scene(), new El(), null), w = L.worker, sat = (id, ad) => ({ ...iss, NORAD_CAT_ID: id, OBJECT_NAME: ad }), kurlar = [];
+  hedef = (m) => w.onmessage({ data: m }); w.postMessage = (m) => { m = structuredClone(m); if (m.cmd === 'kur') kurlar.push(m); else isci({ data: m }); };
+  const son = () => kurlar[kurlar.length - 1], ver = (m) => isci({ data: m });
+  const A = sat(11, 'ISS DEB'), B = sat(12, 'IRIDIUM 7'), C = sat(13, 'ışık-1'), yukle = async (o) => { L.setGp(await L.oku({ txt: JSON.stringify(o) })); };
+  await yukle([A, B, C]); ver(son()); L.select(1);
+  await yukle([B, C]); check('yeni liste kurulurken seçim durur', L.selId === 12); ver(son());
   check('sıralar kayınca seçim aynı uyduda kalır', L.selId === 12 && L.ids[L.sel] === 12 && L.selLabel.textContent === 'IRIDIUM 7');
-  yukle([A, C]); L.select(1); ver(son()); check('yükleme sürerken yapılan seçim korunur', L.selId === 13 && +L.ids[L.sel] === 13);
-  yukle([A]); ver(son()); check('listeden çıkan uydunun seçimi kalkar', L.sel === -1 && L.selId === null);
-  yukle([A, B, C]); ver(son()); const ad = (q) => L.search(q).map((i) => L.names[i]).join();
+  await yukle([A, C]); L.select(1); ver(son()); check('yükleme sürerken yapılan seçim korunur', L.selId === 13 && +L.ids[L.sel] === 13);
+  await yukle([A]); ver(son()); check('listeden çıkan uydunun seçimi kalkar', L.sel === -1 && L.selId === null);
+  await yukle([A, B, C]); ver(son()); const ad = (q) => L.search(q).map((i) => L.names[i]).join();
   check('uydu araması büyük/küçük ve I/İ/ı ayrımı yapmaz', ad('iss') === 'ISS DEB' && ad('İRİDİUM') === 'IRIDIUM 7' && ad('ISIK') === 'ışık-1' && ad('12') === 'IRIDIUM 7');
   // tek uydu ekleme, yoldaki eski yüklemenin yanıtıyla bitmez
-  yukle([A, B]); const eski = son(); globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [sat(77, 'YENI')] });
-  L.base = L.gp; let bitti = false; const p = L.addByNorad(77).then(() => { bitti = true; }); await bekle(20); ver(eski); await bekle(5);
+  await yukle([A, B]); const eski = son(); globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [sat(77, 'YENI')] });
+  let bitti = false; const p = L.addByNorad(77).then(() => { bitti = true; }); await bekle(20); ver(eski); await bekle(5);
   const erken = bitti; ver(son()); await p; check('addByNorad kendi yüklemesini bekler', !erken && L.indexOf(77) >= 0);
   globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => null });
 }
@@ -130,7 +133,8 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   const { AsteroidLayer } = await import('../js/asteroids.js'), { AstUI } = await import('../js/astui.js'), { ImpactUI } = await import('../js/impactui.js');
   const A = new AsteroidLayer(new THREE.Scene(), new El()), kat = (L) => ({ t: 1, n: L.length, cols: Object.fromEntries([['des', L.map((x) => x[0])], ['name', L.map((x) => x[1])], ...['cls'].map((k) => [k, L.map(() => 'APO')]), ...[['pha', 0], ['H', 20], ['D', 0.3], ['alb', 0.2], ['ep', 61000], ['a', 1.2], ['e', 0.2], ['i', 5], ['om', 1], ['w', 1], ['ma', 1], ['moid', 0.01]].map(([k, v]) => [k, L.map(() => v)])]) });
   const L1 = [['25143', 'Itokawa'], ['99942', 'Apophis'], ['243', 'Ida'], ['1981', 'Midas'], ['2010 RF12', null]];
-  const yukle = (L) => { A.sets.neo = kat(L); A.combine(); };
+  const AV = new (await import('../js/astveri.js')).AstVeri(), yukle = (L) => { AV.sets.neo = kat(L); A.kur(AV.birlestir()); };                // iş parçacığı kodu aynı süreçte
+  A.soru.sor = (m) => (m.cmd === 'epok' ? AV.epokOku(m) : AV.oku(m));
   yukle(L1); const ad = (q) => A.search(q).map((i) => A.C.des[i]).join();
   check('asteroit araması I/i ayrımı yapmaz', ad('itokawa') === '25143' && ad('APOPHIS') === '99942' && ad('ıtokawa') === '25143');
   check('asteroit araması: tam ad önce, içinde geçen sonra; tam tanımlayıcı bulunur', ad('ida') === '243,1981' && ad('2010 rf12') === '2010 RF12' && ad('') === '');

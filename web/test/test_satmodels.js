@@ -38,7 +38,7 @@ ok(['satlayer.js', 'tracker.js', 'sats.js'].every((f) => !/E\.precession\(/.test
   let son; globalThis.self = globalThis; globalThis.onmessage = null; globalThis.postMessage = (m) => { son = m; }; await import('../js/sats.js');
   const omm = [{ OBJECT_NAME: 'DENEME', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 25544, EPOCH: '2026-11-26T00:00:00.000000', MEAN_MOTION: 15.5, ECCENTRICITY: 0.0004, INCLINATION: 51.63, RA_OF_ASC_NODE: 10, ARG_OF_PERICENTER: 20, MEAN_ANOMALY: 30, BSTAR: 1e-4, MEAN_MOTION_DOT: 0, MEAN_MOTION_DDOT: 0, REV_AT_EPOCH: 1, ELEMENT_SET_NO: 999, EPHEMERIS_TYPE: 0, CLASSIFICATION_TYPE: 'U' }];
   const ms = Date.parse('2026-11-26T06:00:00Z'), jdTT = ms / 86400000 + 2440587.5 + 69.2 / 86400;
-  globalThis.onmessage({ data: { cmd: 'load', omm, eo: JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url), 'utf8')) } }); globalThis.onmessage({ data: { cmd: 'prop', utcMs: ms, jdTT, t: 0, id: 1 } });
+  await globalThis.onmessage({ data: { cmd: 'oku', s: 1, txt: JSON.stringify(omm) } }); globalThis.onmessage({ data: { cmd: 'kur', no: 1, gp: son.no, eo: JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url), 'utf8')) } }); globalThis.onmessage({ data: { cmd: 'prop', utcMs: ms, jdTT, t: 0, id: 1 } });
   const teme = PS.propagate(SG.json2satrec(omm[0]), ms).p, q = E.mv(EO.temeToIcrf(jdTT), teme), p = [...son.pos], fark = (a) => Math.hypot(...a.map((x, i) => x - p[i]));
   ok(fark(q) < 0.01 && fark(teme) > 10, `uydu worker'ı: konum temeToIcrf · SGP4 (fark ${fark(q).toFixed(4)} km; dönüşümsüz ${fark(teme).toFixed(0)} km)`);
 }

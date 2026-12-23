@@ -52,10 +52,11 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
   const A = new AsteroidLayer({ add() {} }, el());
   const cols = (n) => { const c = {}; for (const k of ['H', 'D', 'alb', 'i', 'om', 'w', 'ma', 'moid', 'rot', 'cc', 'arc', 'gm', 'pha', 'a']) c[k] = Array(n).fill(1); c.e = Array(n).fill(0.1); c.ep = Array(n).fill(2461000.5); c.des = Array.from({ length: n }, (_, i) => 'd' + i); c.name = Array(n).fill(''); c.cls = Array(n).fill('APO'); c.spec = Array(n).fill(''); return { cols: c }; };
   const yolda = () => { A.pending = true; return ++A.reqId; }, konum = (id, n, d) => { try { A.onMsg({ type: 'pos', id, et: 5, pos: new Float32Array(3 * n).fill(d), vel: new Float32Array(3 * n) }); return true; } catch (e) { return false; } };
-  A.sets.neo = cols(100); A.combine();
-  const id1 = yolda(); A.sets.neo = cols(90); A.combine(); const iyi1 = konum(id1, 100, 7);
+  const { AstVeri } = await import('../js/astveri.js'), AV = new AstVeri(), kur = (n) => { AV.sets.neo = cols(n); A.kur(AV.birlestir()); }; A.soru.sor = (m) => AV.oku(m);          // iş parçacığı kodu aynı süreçte
+  kur(100);
+  const id1 = yolda(); kur(90); const iyi1 = konum(id1, 100, 7);
   check('liste kısalınca yoldaki eski yanıt hata vermez, katman yeni konum isteyebilir', iyi1 && !A.pending && A.etProp === null);
-  const id2 = yolda(); A.sets.neo = cols(200); A.combine(); konum(id2, 90, 7); const bos = A.etProp === null;
+  const id2 = yolda(); kur(200); konum(id2, 90, 7); const bos = A.etProp === null;
   const id3 = yolda(); konum(id3, 200, 3); const P = A.geo.attributes.position.array;
   check('liste uzayınca eski yanıt sayılmaz (cisimler (0,0,0)’da kalmaz); yeni yanıt uygulanır', bos && A.etProp === 5 && !A.pending && P.length === 600 && P.every((x) => x === 3));
   check('yükleme sonucu bildirilir: HTTP hatası → false', await A.load('neo') === false && await A.loadSentry() === false);
@@ -66,7 +67,8 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
 
 // ---------------------------------------------------------------- 3) uydular: CelesTrak'a doğrudan istek
 { const { SatLayer, fetchGpCatnr } = await import('../js/satlayer.js');
-  const L = Object.create(SatLayer.prototype); Object.assign(L, { n: 0, info: {}, changed() {} });
+  const L = Object.create(SatLayer.prototype); const { SatVeri } = await import('../js/satveri.js'), V = new SatVeri();
+  Object.assign(L, { n: 0, info: {}, changed() {}, soru: { sor: async () => { throw new Error('yok'); } }, oku: (m) => V.oku(m) });                  // iş parçacığı kodu aynı süreçte
   const dogrudan = () => istekler.filter((u) => u.includes('celestrak.org')).length;
   ag = async (u) => { if (u.includes('celestrak.org')) throw new TypeError('Failed to fetch'); return { ok: false, status: 503, json: async () => ({}), text: async () => '' }; };
   istekler.length = 0; const r1 = await L.load(); const r2 = await L.load(); const tek = await fetchGpCatnr(25544).then(() => 'veri', (e) => e.message);
