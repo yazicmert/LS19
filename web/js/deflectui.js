@@ -5,6 +5,7 @@ import * as E from './engine.js';
 import { AU, R_E, massOf, ngFromSbdb, tractorForce } from './deflect.js';
 import { CLASS_TR } from './asteroids.js';
 import { fmt } from './format.js';
+import { yazSigdir, yazYer, usKm } from './linechart.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 import { DfIsci } from './dfisci.js';
 import { sig, kmText, distText, caDist, sizeText, dateLong, etToISO, etFromISO, RHO, QUICK_TARGETS, leadChoices, defaultLead, leadText, verdictOf, needText,
@@ -563,7 +564,7 @@ export class DeflectUI {
   prep(c) {
     const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
     if (!w || !h) return null;                                                // gizli (kapalı adım ya da katlanmış ayrıntı): görünür olunca ResizeObserver yeniden çizer
-    c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     g.font = '11px system-ui, sans-serif'; return { g, w, h };
   }
   drawBplane() {
@@ -577,7 +578,7 @@ export class DeflectUI {
     const P = (q) => [cx + q[0] * s, cy - q[1] * s];
     g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(0, cy); g.lineTo(w, cy); g.moveTo(cx, 16); g.lineTo(cx, h); g.stroke();
     g.fillStyle = '#9aa3b2'; g.fillText('ξ', w - 12, cy - 4); g.fillText('ζ', cx + 5, 26);
-    g.fillText(`Dünya'ya göre geçiş noktası (ölçek ±${kmText(ext)})`, 6, 12);
+    const baslik = yazSigdir(g, [`Dünya'ya göre geçiş noktası (ölçek ±${kmText(ext)})`, `ölçek ±${kmText(ext)}`], 6, 12, w), dolu = [baslik, [cx + 3, 16, cx + 12, 28], [w - 14, cy - 14, w, cy]];
     g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.arc(cx, cy, bE * s, 0, 7); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#2f6fbf'; g.beginPath(); g.arc(cx, cy, Math.max(2, R_E * s), 0, 7); g.fill();
     const a = P(n0), b = P(n1), mc = this.mc;
@@ -588,7 +589,7 @@ export class DeflectUI {
         const cy2 = cy - C.D * AU * s, rr = C.R * AU * s; if (rr > 50 * w) continue;
         g.beginPath(); g.arc(cx, cy2, rr, 0, 2 * Math.PI); g.stroke();
         const ang = Math.atan2(-(a[1] - cy2), a[0] - cx), lx = cx + rr * Math.cos(-ang), ly = cy2 + rr * Math.sin(-ang);       // etiket: nominal noktaya en yakın yerde
-        if (lx > 4 && lx < w - 30 && ly > 20 && ly < h - 4) g.fillText(`${C.k}:${C.h}`, lx + 3, ly - 3);
+        if (lx > 4 && lx < w - 30 && ly > 28 && ly < h - 4) yazYer(g, `${C.k}:${C.h}`, [[lx + 3, ly - 3], [lx + 3, ly + 11], [lx - 3, ly - 3, 1]], dolu, w, h);
       }
       g.setLineDash([]); g.restore();
     }
@@ -606,7 +607,7 @@ export class DeflectUI {
     g.strokeStyle = '#ff8a3d'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.lineWidth = 1;
     g.fillStyle = '#d8dde6'; g.beginPath(); g.arc(a[0], a[1], 4, 0, 7); g.fill();
     g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(b[0], b[1], 4, 0, 7); g.fill();
-    g.fillStyle = '#e66767'; { const tx = 'yakalama yarıçapı', tw = g.measureText(tx).width; g.fillText(tx, Math.min(cx + bE * s * 0.72, w - tw - 4), Math.max(28, cy - bE * s * 0.72)); }
+    g.fillStyle = '#e66767'; { const q = bE * s * 0.72; yazYer(g, 'yakalama yarıçapı', [[cx + q, cy - q], [cx + q, cy + q + 9], [cx - q, cy - q, 1], [cx - q, cy + q + 9, 1]], dolu, w, h); }
     const dB = Math.hypot(r.dXi, r.dZeta);
     if (dB * s < 14) {                                       // kayma ölçekte görünmüyor: yakın plan kutusu
       const bw = 120, bx = w - bw - 6, by = h - bw - 6, m = [(n0[0] + n1[0]) / 2, (n0[1] + n1[1]) / 2], e2 = Math.max(dB, 1e-6) * 0.9, s2 = bw / 2 / e2;
@@ -619,8 +620,9 @@ export class DeflectUI {
       g.fillStyle = '#d8dde6'; g.fillText(p.hypo ? 'çarpma noktası (varsayım)' : 'nominal', 6, h - 8);
       g.fillStyle = '#ff8a3d'; g.fillText('saptırılmış', 6, h - 22);
     } else {
-      g.fillStyle = '#d8dde6'; g.fillText(p.hypo ? 'çarpma noktası (varsayım)' : 'nominal', a[0] + 7, a[1] + 14);
-      g.fillStyle = '#ff8a3d'; g.fillText('saptırılmış', b[0] + 7, b[1] - 6);
+      const yer = (q, asagi) => { const o = asagi ? [14, -6] : [-6, 14]; return [[q[0] + 7, q[1] + o[0]], [q[0] + 7, q[1] + o[1]], [q[0] - 7, q[1] + o[0], 1], [q[0] - 7, q[1] + o[1], 1]]; };       // noktanın çevresinde ilk boş yer, tuvalin içinde
+      g.fillStyle = '#d8dde6'; yazYer(g, p.hypo ? 'çarpma noktası (varsayım)' : 'nominal', yer(a, true), dolu, w, h);
+      g.fillStyle = '#ff8a3d'; yazYer(g, 'saptırılmış', yer(b, false), dolu, w, h);
     }
   }
   drawSweep() {
@@ -628,18 +630,20 @@ export class DeflectUI {
     const P0 = this.prep($('#dfSweep')); if (!P0) return;
     const { g, w, h } = P0;
     const L = 44, R = 8, T = 24, B = 26, xs = r.sweep.map((q) => q.lead), ys = r.sweep.map((q) => q.shift).filter((v) => v > 0);
+    if (!ys.length) return;
     const x0 = Math.log10(Math.min(...xs)), x1 = Math.log10(Math.max(...xs));
     const y0 = Math.floor(Math.log10(Math.min(...ys, r.b0.bE / 3))), y1 = Math.ceil(Math.log10(Math.max(...ys, r.b0.bE * 3)));
-    const X = (v) => L + (Math.log10(v) - x0) / (x1 - x0 || 1) * (w - L - R), Y = (v) => T + (1 - (Math.log10(Math.max(v, 1e-9)) - y0) / (y1 - y0 || 1)) * (h - T - B);
-    g.fillStyle = '#9aa3b2'; g.fillText(`Aynı Δv (${sig(r.dvMps * 1000, 3)} mm/s) ile kayma — itki anına göre`, 6, 12);
-    g.strokeStyle = '#262b34';
-    for (let e = y0; e <= y1; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(e >= 3 ? `${10 ** (e - 3)} bin km`.replace('1 bin', '1000').replace('10 bin', '10⁴').replace('100 bin', '10⁵') : `${10 ** e} km`, 2, y + 4); }
-    for (const d of [1, 10, 100, 1000, 10000]) if (Math.log10(d) >= x0 - 0.01 && Math.log10(d) <= x1 + 0.01) { const x = X(d); g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); g.fillText(d >= 1000 ? `${fmt(d / 365.25, 1)} yıl` : `${d} gün`, Math.min(x - 12, w - 50), h - 8); }
+    const X = (v) => L + (Math.log10(v) - x0) / (x1 - x0 || 1) * (w - L - R), Y = (v) => T + (1 - (Math.log10(v) - y0) / (y1 - y0 || 1)) * (h - T - B);
+    const dv = sig(r.dvMps * 1000, 3); g.fillStyle = '#9aa3b2'; yazSigdir(g, [`Aynı Δv (${dv} mm/s) ile kayma — itki anına göre`, `Δv ${dv} mm/s`], 6, 12, w);
+    g.strokeStyle = '#262b34'; const atla = Math.max(1, Math.ceil((y1 - y0) / 7));                                     // çok geniş aralıkta her onluğa yazı sığmaz
+    for (let e = y0; e <= y1; e += atla) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(usKm(e), 2, y + 4); }
+    let sonX = -Infinity;
+    for (const d of [1, 10, 100, 1000, 10000]) if (Math.log10(d) >= x0 - 0.01 && Math.log10(d) <= x1 + 0.01) { const x = X(d); g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); const s = d >= 1000 ? `${fmt(d / 365.25, 1)} yıl` : `${d} gün`; if (x - 12 > sonX) sonX = yazSigdir(g, s, x - 12, h - 8, w)[2] + 6; }
     g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.moveTo(L, Y(r.b0.bE)); g.lineTo(w - R, Y(r.b0.bE)); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#e66767'; g.fillText('bE', w - R - 16, Y(r.b0.bE) - 4);
-    g.strokeStyle = '#ffb36b'; g.lineWidth = 1.6; g.beginPath();
-    r.sweep.forEach((q, k) => { const x = X(q.lead), y = Y(q.shift); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
-    const dB = Math.hypot(r.dXi, r.dZeta); g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(X(r.leadDays), Y(dB), 4, 0, 7); g.fill();
+    g.strokeStyle = '#ffb36b'; g.lineWidth = 1.6; g.beginPath(); let kalem = false;                                       // sıfır kayma log ölçekte yoktur: çizgi orada kesilir
+    for (const q of r.sweep) { if (!(q.shift > 0)) { kalem = false; continue; } const x = X(q.lead), y = Y(q.shift); if (kalem) g.lineTo(x, y); else g.moveTo(x, y); kalem = true; } g.stroke(); g.lineWidth = 1;
+    const dB = Math.hypot(r.dXi, r.dZeta); if (dB > 0) { g.save(); g.beginPath(); g.rect(L - 5, T - 5, w - L, h - T - B + 10); g.clip(); g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(X(r.leadDays), Y(dB), 4, 0, 7); g.fill(); g.restore(); }
     g.fillStyle = '#9aa3b2'; g.fillText('önceden uyarı süresi →', L + 6, h - B - 4);
   }
 

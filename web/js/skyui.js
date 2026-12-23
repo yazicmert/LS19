@@ -3,6 +3,7 @@
 import * as P from './passes.js';
 import { CITIES, gozlemciOku } from './tracker.js';
 import { fmt } from './format.js';
+import { yazYer } from './linechart.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 import { applyIcons, icon } from './icons.js';
 import { ns, ew, compass16, LOC, t, UNIT } from './i18n.js';
@@ -253,12 +254,13 @@ export class SkyUI {
     row('Doğuş', `${hm(p.rise.ms, true)} · ${P.compass(p.rise.az)} (${fmt(p.rise.az, 0)}°)`);
     row('En yüksek', `${hm(p.max.ms, true)} · ${fmt(p.max.el, 1)}° · ${P.compass(p.max.az)} · uzaklık ${fmt(p.max.range, 0)} km`);
     row('Batış', `${hm(p.set.ms, true)} · ${P.compass(p.set.az)} (${fmt(p.set.az, 0)}°)`);
-    row('Süre', `${Math.floor(p.duration / 60)} ${UNIT.min} ${Math.round(p.duration % 60)} s`);
+    const sn = Math.round(p.duration); row('Süre', `${Math.floor(sn / 60)} ${UNIT.min} ${sn % 60} s`);
     const vis = mk('p', 'tk-vis' + (p.visible ? ' yes' : ''), p.visible ? `çıplak gözle görünür: ${hm(p.visFrom)}–${hm(p.visTo)} (uydu Güneş'te, gökyüzü karanlık)` : p.kind === 'gölgede' ? "uydu Dünya'nın gölgesinde (görünmez)" : 'gökyüzü aydınlık (gündüz ya da alacakaranlık)');
     const cv = mk('canvas', 'tk-sky'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Geçişin gökyüzündeki yolu');
     const go = mk('button', 'primary tk-go'); go.type = 'button'; go.innerHTML = '<i data-icon="telescope"></i>'; go.appendChild(mk('span', null, 'Gökte izle'));
     go.addEventListener('click', () => this.lookAt(p.id));                  // saat atlatılmaz (Canlı Gökyüzü hep gerçek zaman): ufkun altındaysa sonraki geçiş bildirilir
-    box.append(dl, vis, cv, go); applyIcons(box);
+    const acik = mk('p', 'tk-acik', 'Orta: başucu, kenar: ufuk. Mavi: görünür, gri: gökyüzü aydınlık, noktalı: Dünya\'nın gölgesinde.');
+    box.append(dl, vis, cv, acik, go); applyIcons(box);
     requestAnimationFrame(() => this.drawSky(p, cv));                  // boyut yerleşimden sonra belli olur
     return box;
   }
@@ -266,7 +268,7 @@ export class SkyUI {
   drawSky(p, c) {
     const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
     if (!w || !h || !p) return;
-    c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 18;
     const XY = (az, el) => { const r = R * (90 - el) / 90, a = az * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; };
     g.fillStyle = 'rgba(94, 231, 255, 0.035)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
@@ -274,19 +276,23 @@ export class SkyUI {
     for (const e of [0, 30, 60]) { g.strokeStyle = e ? '#1d2636' : '#2a3547'; g.beginPath(); g.arc(cx, cy, R * (90 - e) / 90, 0, 7); g.stroke(); }
     g.strokeStyle = '#1d2636';
     for (let a = 0; a < 360; a += 90) { const q = XY(a, 0); g.beginPath(); g.moveTo(cx, cy); g.lineTo(q[0], q[1]); g.stroke(); }
-    g.fillStyle = '#8591a3'; g.font = '10.5px "Roboto Mono", ui-monospace, monospace'; g.textAlign = 'center';
-    for (const az of [0, 90, 180, 270]) { const q = XY(az, -8); g.fillText(compass16(az), q[0], q[1] + 4); }
-    g.textAlign = 'left'; g.fillStyle = '#5b6779'; g.fillText('30°', cx + 3, cy - R * 60 / 90 - 3); g.fillText('60°', cx + 3, cy - R * 30 / 90 - 3);
-    // yol: görünür kısım parlak, Güneş'teki gündüz kısmı soluk, gölgedeki kısım koyu
-    g.lineCap = 'round';
-    for (let k = 1; k < p.path.length; k++) {
-      const a = p.path[k - 1], b = p.path[k], A = XY(a.az, Math.max(0, a.el)), B = XY(b.az, Math.max(0, b.el));
-      g.strokeStyle = b.vis ? '#5ee7ff' : b.sunlit ? '#64748b' : '#334155'; g.lineWidth = b.vis ? 2.5 : 1.75;
-      g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
+    g.fillStyle = '#8591a3'; g.font = '10.5px "Roboto Mono", ui-monospace, monospace'; const dolu = [];
+    const yon = (az) => { const q = XY(az, -8), y = q[1] + 4, s = compass16(az), k = g.measureText(s).width / 2; g.fillText(s, q[0] - k, y); dolu.push([q[0] - k, y - 9, q[0] + k, y + 2]); };
+    g.textAlign = 'left'; for (const az of [0, 90, 180, 270]) yon(az);
+    // yol: görünür kısım parlak ve kalın, aydınlık gökyüzündeki kısım gri, gölgedeki kısım noktalı (yalnız renkle ayrılmaz; açıklaması çizimin altında)
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const tur = (q) => (q.vis ? 0 : q.sunlit ? 1 : 2), BIC = [['#5ee7ff', 2.5, []], ['#94a3b8', 1.75, []], ['#7c8aa0', 1.75, [0.5, 5]]];
+    for (let k = 1; k < p.path.length;) {
+      const u = tur(p.path[k]), [r, kal, kesik] = BIC[u]; g.strokeStyle = r; g.lineWidth = kal; g.setLineDash(kesik); g.beginPath(); g.moveTo(...XY(p.path[k - 1].az, Math.max(0, p.path[k - 1].el)));
+      for (; k < p.path.length && tur(p.path[k]) === u; k++) g.lineTo(...XY(p.path[k].az, Math.max(0, p.path[k].el)));
+      g.stroke();
     }
-    const dotAt = (ms, lbl, col, r) => { const q = p.path.reduce((best, x) => (Math.abs(x.ms - ms) < Math.abs(best.ms - ms) ? x : best), p.path[0]); const [x, y] = XY(q.az, Math.max(0, q.el));
-      g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#e2e8f0'; g.textAlign = x > cx + R * 0.45 ? 'right' : 'left'; g.fillText(lbl, x + (x > cx + R * 0.45 ? -7 : 7), y - 6); };
-    dotAt(p.rise.ms, hm(p.rise.ms), '#8591a3', 3); dotAt(p.set.ms, hm(p.set.ms), '#8591a3', 3); dotAt(p.max.ms, `${hm(p.max.ms)} · ${Math.round(p.max.el)}°`, '#5ee7ff', 4);
+    g.setLineDash([]); g.lineWidth = 1;
+    // noktalar yolun kendi örneğinde; yazılar birbirini, yön harflerini ve tuvalin kenarını örtmeyecek yere
+    const dotAt = (ms, lbl, col, r) => { const q = p.path.reduce((best, x) => (Math.abs(x.ms - ms) < Math.abs(best.ms - ms) ? x : best), p.path[0]), [x, y] = XY(q.az, Math.max(0, q.el)), sag = [[x + 7, y - 6], [x + 7, y + 13]], sol = [[x - 7, y - 6, 1], [x - 7, y + 13, 1]];
+      g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); dolu.push([x - r, y - r, x + r, y + r]); return () => { g.fillStyle = '#e2e8f0'; yazYer(g, lbl, [...(x > cx + R * 0.45 ? [...sol, ...sag] : [...sag, ...sol]), [x - 20, y - 18], [x - 20, y + 24]], dolu, w, h); }; };
+    const yaz = [dotAt(p.max.ms, `${hm(p.max.ms)} · ${Math.round(p.max.el)}°`, '#5ee7ff', 4), dotAt(p.rise.ms, hm(p.rise.ms), '#8591a3', 3), dotAt(p.set.ms, hm(p.set.ms), '#8591a3', 3)]; yaz.forEach((f) => f());
+    g.fillStyle = '#8591a3'; for (const e of [30, 60]) yazYer(g, `${e}°`, [0, 180, 90, 270].map((a) => { const q = XY(a, e); return [q[0] + 3, q[1] - 3]; }), dolu, w, h);
   }
 }
 function fmtDelta(ms) {

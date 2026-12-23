@@ -415,6 +415,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tk-dl dt { color: var(--text-muted); }
 .tk-dl dd { margin: 0; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .tk-vis { margin: 0 0 6px; font-size: 12.5px; color: var(--text-muted); }
+.tk-acik { margin: -4px 0 10px; font-size: 11.5px; color: var(--text-muted); text-align: center; }
 .tk-vis.yes { color: var(--accent-2); }
 .tk-vis::first-letter { text-transform: uppercase; }
 .tk-sky { display: block; width: 100%; max-width: 236px; aspect-ratio: 1 / 1; margin: 2px auto 10px; }
@@ -667,7 +668,8 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 .cp-li b { font-weight: 600; color: var(--text-primary); }
 .cp-r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-#cpChart { width: 100%; height: 150px; display: block; margin: 6px 0; }
+#cpChart, #cpHist { width: 100%; height: 150px; display: block; margin: 6px 0; }
+#cpHist { height: 120px; }
 #cpSatDet, #cpAstDet { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
 .cp-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
 .cp-filters label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); min-width: 0; }

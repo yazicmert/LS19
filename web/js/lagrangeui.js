@@ -2,6 +2,7 @@
 // Tümleme kısa sürer (Dünya–Ay L1, 60 gün: ~40 ms); halo üyesi yarım saniyeye dek sürebilir: hesaptan önce durum yazılır, çizim sonraki karede.
 import * as G from './lagrange.js';
 import { fmt, fmtUs } from './format.js';
+import { yazSigdir, guzelAdim } from './linechart.js';
 import { $ } from './uiutil.js';
 import { t, workerOpts } from './i18n.js';
 
@@ -279,7 +280,8 @@ export class LagrangeUI {
     }
     g.fillStyle = COL.text;
     const scale = G.fmtKm(2 * half * S.L_km / Math.min(w, h - 16) * 80);
-    g.fillText(t('Dönen çerçeve · {0}', haloMode ? { xy: t('üstten (x–y)'), xz: t('yandan (x–z)'), yz: t('önden (y–z)') }[proj] : t('üstten (x–y)')) + ` · 80 px ≈ ${scale}`, 6, 12);
+    const bak = haloMode ? { xy: t('üstten (x–y)'), xz: t('yandan (x–z)'), yz: t('önden (y–z)') }[proj] : t('üstten (x–y)'), olc = `80 px ≈ ${scale}`;
+    yazSigdir(g, [t('Dönen çerçeve · {0}', bak) + ' · ' + olc, bak + ' · ' + olc, olc], 6, 12, w);
   }
   drawDistNow() {
     const r = this.run; if (!this.shown || !r || this.st.step !== 3) return;
@@ -289,7 +291,10 @@ export class LagrangeUI {
     const X = (tt) => pad + (w - pad - 8) * tt / T, Y = (d) => h - 16 - (h - 30) * (Math.log10(Math.max(d, dmin)) - l0) / (l1 - l0);
     g.strokeStyle = COL.grid; g.fillStyle = COL.text;
     for (let e = Math.ceil(l0); e <= Math.floor(l1); e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 8, y); g.stroke(); g.fillText(10 ** e >= 1000 ? `${10 ** (e - 3)}k` : String(10 ** e), 2, y + 4); }
-    g.fillText(t('km · gün →'), w - 70, h - 3);
+    const km = yazSigdir(g, t('km · gün →'), w - 70, h - 3, w);
+    // zaman ekseni: 1–2–5 adımı (gün); yazı, sağdaki birim yazısına değmez
+    const ax = guzelAdim(T, w < 340 ? 3 : 5);
+    for (let k = 0; k * ax.adim <= T * (1 + 1e-12); k++) { const x = X(k * ax.adim), s = fmt(k * ax.adim, ax.basamak), q = g.measureText(s).width; g.beginPath(); g.moveTo(x, h - 16); g.lineTo(x, h - 12); g.stroke(); if (x + q / 2 < km[0] - 6) g.fillText(s, x - q / 2, h - 3); }
     const near = r.nearKm; if (near < dmax) { g.setLineDash([2, 3]); g.strokeStyle = COL.bad; g.beginPath(); g.moveTo(pad, Y(near)); g.lineTo(w - 8, Y(near)); g.stroke(); g.setLineDash([]); }
     if (r.growthLin > 0) {                                                         // doğrusal kuramın eğimi: d0·e^(λt)
       g.setLineDash([5, 4]); g.strokeStyle = COL.text; g.beginPath(); g.moveTo(X(0), Y(r.d0Km));

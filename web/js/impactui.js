@@ -5,6 +5,7 @@ import { fmtReentry, fmtSpan, fmtDate, sentryRows, fmtOdds, ageYears, controlNot
 import { packOmm } from './gpdata.js';
 import { loadHist, histData, histEksik, decayOf } from './decayhist.js';
 import { fmt } from './format.js';
+import { yazSigdir, guzelAdim } from './linechart.js';
 import { hepsiVar } from './arama.js';
 import { SAT_GROUPS } from './satlayer.js';
 import { $, mk, listeKur } from './uiutil.js';
@@ -152,40 +153,54 @@ export class ImpactUI {
     if (h) rows.splice(r.deep ? 3 : 2, 0, ['Geçmiş yörünge (CelesTrak, ~' + Math.round(h.spanDays / 30.4) + ' ay)', this.histText(h)]);
     const tb = mk('table', 'tbl'); for (const [k, v] of rows) { const tr = mk('tr'); tr.append(mk('td', 'k', k), mk('td', null, v)); tb.appendChild(tr); } el.appendChild(tb);
     const ser = histData() && histData().seri && histData().seri[x.id];
-    if (ser) { const hc = mk('canvas'); hc.id = 'cpHist'; hc.height = 120; el.append(mk('div', 'k small', 'Geçmiş: ortalama irtifa (a − Rₑ) ve gözlenen eğim'), hc); this.drawHist(hc, ser, h); }
+    const cizilen = [];
+    if (ser) { const hc = mk('canvas'); hc.id = 'cpHist'; hc.setAttribute('role', 'img'); hc.setAttribute('aria-label', 'Geçmiş: ortalama irtifa (a − Rₑ) ve gözlenen eğim'); el.append(mk('div', 'k small', 'Geçmiş: ortalama irtifa (a − Rₑ) ve gözlenen eğim'), hc); cizilen.push([hc, () => this.drawHist(hc, ser, h)]); }
     el.append(mk('div', 'k small', 'Tahmin: perije (sarı) ve apoje (mavi) yüksekliği'));
-    const cv = mk('canvas'); cv.id = 'cpChart'; cv.height = 150; el.appendChild(cv); this.drawCurve(cv, r);
+    const cv = mk('canvas'); cv.id = 'cpChart'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Tahmin: perije (sarı) ve apoje (mavi) yüksekliği'); el.appendChild(cv); cizilen.push([cv, () => this.drawCurve(cv, r)]);
     const act = mk('div', 'daterow'), b = mk('button', 'sm', 'Kamerayla izle'); b.addEventListener('click', () => this.follow(x.id)); act.appendChild(b); el.appendChild(act);
-    el.hidden = false; this.renderSatList();
+    el.hidden = false;
+    // kart görünür olduktan sonra gerçek genişlikte çizilir; genişlik değişince (telefon dönünce) yeniden (gözlemci tuvalle birlikte bırakılır)
+    for (const [c, ciz] of cizilen) if (window.ResizeObserver) { let w0 = -1; new ResizeObserver(() => { if (c.clientWidth !== w0) { w0 = c.clientWidth; ciz(); } }).observe(c); } else ciz();
+    this.renderSatList();
   }
   histText(h) {
     const c = h.ctl, last = h.lastBoostMs ? `son yükseltme ${fmtDate(h.lastBoostMs)}` : 'yükseltme yok', slope = h.slopeKmDay ? `${fmt(-h.slopeKmDay * 365.25, 1)} km/yıl alçalma` : 'ölçülebilir eğim yok';
     const exp = h.expKmDay > 0 ? ` (B*'tan beklenen ${fmt(h.expKmDay * 365.25, 1)})` : '';
     return `${h.boostCount} manevra · ${last} · ${slope}${exp} → ${KLASS_LONG[c.klass]} (${c.neden})`;
   }
-  // a(t) geçmişi: dikey eksen irtifa (a − Rₑ), düz çizgi Theil–Sen eğimi
-  drawHist(cv, ser, h) {
-    const dpr = window.devicePixelRatio || 1, W = Math.max(240, cv.clientWidth || 320), H = 120; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
-    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const ax = histData().meta.eksen, pts = []; ser.forEach((a, k) => { if (a != null) pts.push([ax[k], a - 6378.135]); });
+  tuval(cv, H) {
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 320; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.font = '10px "Roboto Mono", monospace'; return { g, W };
+  }
+  // a(t) geçmişi: dikey eksen irtifa (a − Rₑ); kesikli çizgi Theil–Sen eğimi, yalnız hesaplandığı son serbest bölüm boyunca (h.segDays). Örnek olmayan aralık
+  // (üç örnekleme adımından uzun) çizgiyle doldurulmaz: soluk noktalı bağ, "veri yok" demektir
+  drawHist(cv, ser, h, meta = histData().meta) {
+    const H = 120, { g, W } = this.tuval(cv, H), ax = meta.eksen, pts = []; ser.forEach((a, k) => { if (a != null) pts.push([ax[k], a - 6378.135]); });
     if (pts.length < 2) return;
-    const t0 = pts[0][0], t1 = pts[pts.length - 1][0], ys = pts.map((p) => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(0.5, (hi - lo) * 0.15), L = 44, B = 16, R = 8, Tp = 8;
-    const X = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R), Y = (y) => Tp + (1 - (y - (lo - pad)) / (hi - lo + 2 * pad)) * (H - Tp - B);
-    g.fillStyle = '#8591a3'; g.font = '10px "Roboto Mono", monospace'; g.fillText(hi.toFixed(0) + ' km', 2, Y(hi) + 3); g.fillText(lo.toFixed(0) + ' km', 2, Y(lo) + 3);
-    g.fillText('0', L, H - 3); g.fillText(Math.round(t1 - t0) + ' gün', W - R - 48, H - 3);
-    g.strokeStyle = '#ffd166'; g.lineWidth = 1.5; g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke();
-    if (h && h.slopeKmDay) { const yEnd = pts[pts.length - 1][1], yStart = yEnd - h.slopeKmDay * (t1 - t0); g.strokeStyle = '#5ee7ff'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(t0), Y(yStart)); g.lineTo(X(t1), Y(yEnd)); g.stroke(); g.setLineDash([]); }
+    const t0 = pts[0][0], t1 = pts[pts.length - 1][0], ys = pts.map((p) => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(0.5, (hi - lo) * 0.15), L = 50, B = 16, R = 8, Tp = 8, bos = 3 * (meta.adimGun || 7);
+    const X = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R), Y = (y) => Tp + (1 - (y - (lo - pad)) / (hi - lo + 2 * pad)) * (H - Tp - B), d = hi - lo < 3 ? 1 : 0;
+    g.fillStyle = '#8591a3'; g.fillText(fmt(hi, d) + ' km', 2, Y(hi) + 3); if (Y(lo) - Y(hi) > 11) g.fillText(fmt(lo, d) + ' km', 2, Y(lo) + 3);
+    g.fillText('0', L, H - 3); yazSigdir(g, `${fmt(t1 - t0, 0)} gün`, W, H - 3, W - R + 2);
+    const kes = pts.map((p, k) => k > 0 && p[0] - pts[k - 1][0] > bos);
+    g.strokeStyle = 'rgba(133,145,163,.6)'; g.lineWidth = 1; g.setLineDash([1, 4]); g.beginPath(); pts.forEach((p, k) => { if (kes[k]) { g.moveTo(X(pts[k - 1][0]), Y(pts[k - 1][1])); g.lineTo(X(p[0]), Y(p[1])); } }); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = g.fillStyle = '#ffd166'; g.lineWidth = 1.5; g.beginPath(); pts.forEach((p, k) => (k && !kes[k] ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke();
+    pts.forEach((p, k) => { if ((!k || kes[k]) && (k + 1 >= pts.length || kes[k + 1])) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 1.5, 0, 7); g.fill(); } });      // iki boşluk arasında tek örnek
+    if (h && h.slopeKmDay) {
+      const s0 = Math.max(t0, t1 - (h.segDays || t1 - t0)), S = pts.filter((p) => p[0] >= s0), fark = S.map((p) => p[1] - h.slopeKmDay * (p[0] - t1)).sort((a, b) => a - b), son = fark[fark.length >> 1];       // Theil–Sen: kesişim, artıkların ortancası
+      g.save(); g.beginPath(); g.rect(L, 0, W - L, H - B + 2); g.clip(); g.strokeStyle = '#5ee7ff'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(s0), Y(son + h.slopeKmDay * (s0 - t1))); g.lineTo(X(t1), Y(son)); g.stroke(); g.restore(); g.setLineDash([]);
+    }
   }
   drawCurve(cv, r) {
-    const dpr = window.devicePixelRatio || 1, W = Math.max(240, cv.clientWidth || 320), H = 150; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
-    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const H = 150, { g, W } = this.tuval(cv, H);
     const C = r.curve; if (!C || C.length < 2) return;
     const tmax = C[C.length - 1][0], useY = tmax > 400, T = (d) => (useY ? d / 365.25 : d), unit = useY ? 'yıl' : 'gün';
-    const hs = C.flatMap((c) => [c[1], c[2]]), hmax = Math.ceil(Math.max(...hs) / 50) * 50 + 20, hmin = 100, L = 40, B = 20, R = 8, Tp = 8;
+    const hs = C.flatMap((c) => [c[1], c[2]]), hmax = Math.ceil(Math.max(...hs) / 50) * 50 + 20, hmin = 100, B = 20, R = 8, Tp = 8, adim = guzelAdim(hmax - hmin, 5).adim, ek = [];
+    for (let h = Math.ceil(hmin / adim) * adim; h <= hmax; h += adim) ek.push(h);
+    const L = Math.max(...ek.map((h) => g.measureText(fmt(h, 0) + ' km').width)) + 8;
     const X = (d) => L + (T(d) / T(tmax || 1)) * (W - L - R), Y = (h) => Tp + (1 - (h - hmin) / (hmax - hmin)) * (H - Tp - B);
-    g.strokeStyle = 'rgba(255,255,255,.12)'; g.fillStyle = '#8591a3'; g.font = '10px "Roboto Mono", monospace'; g.lineWidth = 1;
-    for (let h = Math.ceil(hmin / 100) * 100; h <= hmax; h += Math.max(50, Math.ceil((hmax - hmin) / 4 / 50) * 50)) { g.beginPath(); g.moveTo(L, Y(h)); g.lineTo(W - R, Y(h)); g.stroke(); g.fillText(String(h), 4, Y(h) + 3); }
-    g.fillText('0', L, H - 6); g.fillText(`${T(tmax).toFixed(T(tmax) < 10 ? 1 : 0)} ${unit}`, W - R - 44, H - 6);
+    g.strokeStyle = 'rgba(255,255,255,.12)'; g.fillStyle = '#8591a3'; g.lineWidth = 1;
+    for (const h of ek) { g.beginPath(); g.moveTo(L, Y(h)); g.lineTo(W - R, Y(h)); g.stroke(); g.fillText(fmt(h, 0) + ' km', 2, Math.max(9, Y(h) + 3)); }
+    g.fillText('0', L, H - 6); yazSigdir(g, `${fmt(T(tmax), T(tmax) < 10 ? 1 : 0)} ${unit}`, W, H - 6, W - R + 2);
     g.strokeStyle = '#f87171'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(L, Y(120)); g.lineTo(W - R, Y(120)); g.stroke(); g.setLineDash([]); g.fillStyle = '#f87171'; g.fillText('120 km · yeniden giriş', L + 4, Y(120) - 4);
     const line = (idx, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); C.forEach((c, k) => { const x = X(c[0]), y = Y(c[idx]); k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
     if (r.ecc > 0.005) line(2, '#5ee7ff'); line(1, '#ffd166');

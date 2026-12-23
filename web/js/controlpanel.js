@@ -309,7 +309,8 @@ export class ControlPanel {
     // temas sınırı: son 10 m'de |v| ≤ 3 m/s
     g.strokeStyle = '#34d399'; g.setLineDash([4, 3]); g.strokeRect(px(-T.LIMITS.vz), py(10), px(0) - px(-T.LIMITS.vz), py(0) - py(10)); g.setLineDash([]);
     // iz ve şimdiki nokta
-    if (this.trail.length > 1) { g.strokeStyle = col('--series-1'); g.lineWidth = 2; g.beginPath(); this.trail.forEach((q, i) => (i ? g.lineTo(px(q.v), py(q.h)) : g.moveTo(px(q.v), py(q.h)))); g.stroke(); }
+    // iz çizim alanına kırpılır: −70 m/s'den hızlı alçalış eksen yazılarının üstüne taşmasın
+    if (this.trail.length > 1) { g.save(); g.beginPath(); g.rect(ml, mt - 4, W - ml - mr, H - mt - mb + 8); g.clip(); g.strokeStyle = col('--series-1'); g.lineWidth = 2; g.beginPath(); this.trail.forEach((q, i) => (i ? g.lineTo(px(q.v), py(q.h)) : g.moveTo(px(q.v), py(q.h)))); g.stroke(); g.restore(); }
     if (L.h * 1000 <= hMax) {
       const ok = L.stopMargin >= 0, X = Math.max(px(L.vz * 1000), ml + 5), Y = py(L.h * 1000); g.fillStyle = col('--surface-1'); g.beginPath(); g.arc(X, Y, 6, 0, 7); g.fill();
       g.fillStyle = ok ? '#ffe0a3' : '#f87171'; g.beginPath(); g.arc(X, Y, 4, 0, 7); g.fill();
