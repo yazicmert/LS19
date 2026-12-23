@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeLaunchVehicle } from './rocketmodels.js';
+import { modelDoku } from './modeldoku.js';
 import { LaunchSmoke } from './launchfx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildPad } from './padmodels.js';
@@ -144,7 +145,7 @@ export class AscentView {
   // GLB önbelleği (roket, Mobile Launcher, VAB, Crawler); yüklenemeyen model önbellekte kalmaz (sonraki denemede yeniden istenir)
   _glb(k, f) {
     const C = this._lvCache || (this._lvCache = {});
-    return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => g.scene).catch(() => { delete this._lvCache[k]; return null; }));
+    return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => modelDoku(g.scene)).catch(() => { delete this._lvCache[k]; return null; }));
   }
   // kalkış ön yüklemesi: setAscent'in beklediği her şey (roket ve rampa modelleri, gökyüzü gölgelendiricisi) ve rampa çevresi (uydu görüntüsü, kabartma,
   // OSM binaları, VAB/Crawler) görünmez bir grupta önceden hazırlanır. setAscent aynı rampa için grubu sahneye taşır: kalkış beklemeden açılır.

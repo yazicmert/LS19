@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { cw, lvlh, uydumKayit, uydumPaylasilan } from './usersat.js';
 import { SINIR, BICIMLER } from './usersart.js';
+import { modelDoku } from './modeldoku.js';
 
 const KM = 0.001, MU_E = 398600.435507;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -49,7 +50,7 @@ export async function modelCoz(buf, bicim) {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
     const yonet = new THREE.LoadingManager(); yonet.setURLModifier((u) => (/^(blob|data):/i.test(u) ? u : 'data:,'));          // ikinci engel: yükleyici ağa hiç çıkmaz
-    return (await new GLTFLoader(yonet).setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '')).scene;
+    return modelDoku((await new GLTFLoader(yonet).setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '')).scene);
   }
   const mat = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.2, roughness: 0.55, side: THREE.DoubleSide });   // çift yüz: CAD ağlarında yüz yönü tutarsız olabilir          // CAD çıktısı renksiz: mat boya gibi (ortam yansıması olmadan da Güneş'te okunur)
   if (bicim === 'stl') {
@@ -61,8 +62,15 @@ export async function modelCoz(buf, bicim) {
   if (bicim === 'obj') {
     const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js');
     const g = new OBJLoader().parse(new TextDecoder().decode(buf));
-    g.traverse((o) => { if (o.isMesh) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material = mat; } else if (o.isLine || o.isPoints) o.visible = false; });
-    g.userData.boyanir = true; return g;
+    // köşe renkli OBJ ("v x y z r g b": tarama ve ağ düzenleme çıktıları): renk dosyadan, boyanmaz. Doku/MTL ayrı dosyadadır, tek dosya yüklemede gelmez
+    const renkli = mat.clone(); renkli.vertexColors = true; renkli.color.set(0xffffff); let renk = false;
+    g.traverse((o) => {
+      if (!o.isMesh) { if (o.isLine || o.isPoints) o.visible = false; return; }
+      if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+      const c = o.geometry.attributes.color; o.material = c ? renkli : mat; if (!c) return;
+      renk = true; for (let i = 0; i < c.array.length; i++) if (!Number.isFinite(c.array[i])) c.array[i] = 1;          // renksiz köşeler beyaz (yükleyici tanımsız bırakır)
+    });
+    g.userData.boyanir = !renk; return g;
   }
   throw new Error('bicim');
 }

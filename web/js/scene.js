@@ -26,6 +26,7 @@ import { PLANETS, poleVec, PLANET_VIS, planetMaterial, atmosphereMesh, ringMater
 import { makeSpaceEnv, ENV_HALF_DEG, makePlume, plumeGeometry, setPlume, plumeTick, makeGlow, Particles } from './fx.js';
 import { PointStore, synodicBasis } from './pointstore.js';
 import { mergeByMaterial } from './meshmerge.js';
+import { modelDoku } from './modeldoku.js';
 import { loadTextures, lowMemory } from './texload.js';
 import { TEX, UPGRADE, laterKeys, moonFirst, vehicleFirst } from './texplan.js';
 
@@ -187,7 +188,7 @@ export class World {
   // araç modelleri: istenen türler → { tür: sahne } (inmeyen tür yok)
   async fetchModels(kinds, tick = () => {}) {
     const gl = new GLTFLoader(), M = {}; gl.setMeshoptDecoder(MeshoptDecoder);
-    await Promise.all(kinds.map((k) => gl.loadAsync(`${this.base}models/${k}.glb`).then((g) => { M[k] = g.scene; tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
+    await Promise.all(kinds.map((k) => gl.loadAsync(`${this.base}models/${k}.glb`).then((g) => { M[k] = modelDoku(g.scene); tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
     return M;
   }
   // eksik modelleri indir ve yerlerine koy → hepsi geldi mi

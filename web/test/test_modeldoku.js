@@ -1,0 +1,57 @@
+// Yüklenen 3B modellerde ve gök cisimlerinde doku kaybı olmaması (Node 20+): cd web && node test/test_modeldoku.js
+//  1) modelDoku: her malzemenin her dokusu anizotropi 8, metal tavanı; bütün GLTFLoader yolları bu işlevden geçer
+//  2) gezegen dokusu: inmeyen dosya önbellekte kalmaz, yeniden deneme yalnız eksik olanı ister
+//  3) KTX2 çeviricisi yanıt vermezse (WASM kurulamadı) yükleme asılı kalmaz: bekleyenlerin hepsi ve sonrakiler WebP yoluna düşer
+//  4) opak gök cismi gölgelendiricileri ton eşleme ve renk uzayı çevrimi yapar (dokusuz asteroit doğrusal değer yazıyordu: koyu)
+//  5) köşe renkli OBJ rengini korur, renksiz OBJ boyanır
+import { register } from 'node:module';
+import fs from 'fs';
+register('./importmap_loader.mjs', import.meta.url);
+const THREE = await import('three');
+const { modelDoku, ANIZOTROPI } = await import('../js/modeldoku.js');
+const { loadPlanetTextures } = await import('../js/planets.js');
+
+let fail = 0;
+const check = (ad, ok, ek = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${ad}${ek ? ' — ' + ek : ''}`); if (!ok) fail++; };
+const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+
+{
+  const t = () => new THREE.Texture(), a = new THREE.MeshStandardMaterial({ map: t(), normalMap: t(), metalnessMap: t(), metalness: 1 }), b = new THREE.MeshStandardMaterial({ emissiveMap: t(), metalness: 0.2 });
+  b.emissiveMap.anisotropy = 16;
+  const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BufferGeometry(), [a, b]));
+  modelDoku(g);
+  check('modelDoku: renk, normal ve metal haritası anizotropi 8, daha yükseği düşürülmez', [a.map, a.normalMap, a.metalnessMap].every((x) => x.anisotropy === ANIZOTROPI) && b.emissiveMap.anisotropy === 16);
+  check('modelDoku: metal tavanı yalnız istenince', a.metalness === 1 && (modelDoku(g, { metalTavan: 0.4 }), a.metalness === 0.4 && b.metalness === 0.2));
+  const yollar = ['satmodels', 'scene', 'ascentview', 'rocketviewer', 'asteroids', 'usermodel'].filter((f) => !/modelDoku\(/.test(rd(`../js/${f}.js`)));
+  check('dokulu GLB yükleyen her modül modelDoku çağırır', !yollar.length, yollar.join(', '));
+}
+{
+  const istek = [], eski = THREE.TextureLoader.prototype.load; let bozuk = new Set(['h.webp']);
+  THREE.TextureLoader.prototype.load = function (u, ok, _, no) { const f = u.split('/').pop(); istek.push(f); queueMicrotask(() => (bozuk.has(f) ? no(new Error('ağ')) : ok(new THREE.Texture()))); };
+  const vis = { tex: 's.webp', ringTex: 'h.webp' }, r1 = await loadPlanetTextures('', vis);
+  bozuk = new Set(); const r2 = await loadPlanetTextures('', vis), r3 = await loadPlanetTextures('', vis);
+  THREE.TextureLoader.prototype.load = eski;
+  check('gezegen: halka inmedi → tam değil, gövde dokusu yine de gelir', r1.tam === false && !!r1.map && !r1.ring);
+  check('gezegen: yeniden denemede yalnız halka istenir, sonra önbellekten', r2.tam && !!r2.ring && r2.map === r1.map && r3.ring === r2.ring && istek.join() === 's.webp,h.webp,h.webp', istek.join());
+  check('skyview: gezegen dokusu israrla ile yeniden denenir', /israrla\(\(\) => loadPlanetTextures\(/.test(rd('../js/skyview.js')));
+}
+{
+  const { ktxCevir } = await import('../js/texload.js'), kod = (p) => p.then(() => 'çözüldü', (e) => e.message);
+  const l = { n: 0, parse() { this.n++; } }, t0 = Date.now(), son = await Promise.all([ktxCevir(l, null, 60), ktxCevir(l, null, 5000)].map(kod));
+  check('KTX2: yanıt vermeyen çevirici süre dolunca bırakılır, bekleyen öteki doku da', son.every((x) => x === 'ktx-yanit-yok') && Date.now() - t0 < 2000);
+  check('KTX2: bozuk çeviriciye yeni doku verilmez', await kod(ktxCevir(l, null, 5000)) === 'ktx-yanit-yok' && l.n === 2);
+  check('KTX2: sağlam çevirici sonucu değişmeden döner', await ktxCevir({ parse: (b, ok) => ok(b) }, 7, 50) === 7);
+  check('KTX2: çevirici WASM dosyası geçerli', WebAssembly.validate(fs.readFileSync(new URL('../lib/addons/libs/basis/basis_transcoder.wasm', import.meta.url))));
+}
+{
+  const s = rd('../js/asteroids.js'), fs2 = [...s.matchAll(/const (FS_\w+) = `([^`]*)`/g)].filter((m) => !/tonemapping_fragment[\s\S]*colorspace_fragment/.test(m[2])).map((m) => m[1]);
+  check('asteroit yüzeyi gölgelendiricileri ton eşleme ve renk uzayı çevrimi yapar', !fs2.length && /const FS_ROCK/.test(s), fs2.join(', '));
+}
+{
+  const { modelCoz } = await import('../js/usermodel.js'), oku = async (v) => { const g = await modelCoz(new TextEncoder().encode(v.map((x) => `v ${x}`).join('\n') + '\nf 1 2 3\n').buffer, 'obj'); let m; g.traverse((o) => { if (o.isMesh) m = o; }); return { g, m }; };
+  const r = await oku(['0 0 0 1 0 0', '1 0 0 0 1 0', '0 1 0 0 0 1']), d = await oku(['0 0 0', '1 0 0', '0 1 0']), k = await oku(['0 0 0 1 0 0', '1 0 0', '0 1 0']);
+  check('OBJ köşe rengi: malzeme dosyadaki rengi gösterir, boyanmaz', r.m.material.vertexColors && r.m.material.color.getHex() === 0xffffff && !r.g.userData.boyanir && r.m.geometry.attributes.color.getX(0) === 1);
+  check('OBJ renksiz: seçilen renge boyanır', !d.m.material.vertexColors && d.g.userData.boyanir);
+  check('OBJ yarısı renkli: renksiz köşe beyaz (NaN değil)', [...k.m.geometry.attributes.color.array].every(Number.isFinite));
+}
+console.log(fail ? `\n${fail} HATA` : '\nTümü geçti'); process.exit(fail ? 1 : 0);

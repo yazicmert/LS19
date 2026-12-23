@@ -61,6 +61,7 @@ async function decodeBitmap(blob, s, lowmem) {
 // KTX2: tek yükleyici (çevirici web işçileri + WASM) bir loadTextures çağrısı boyunca yaşar, sonra atılır: işçilerin WASM belleği
 // (8192'lik dokuda ~100 MB) geri verilmez, işçi kapanınca boşalır. Bir sonraki çağrı (tam çözünürlüğe yükseltme) yenisini kurar (çevirici HTTP önbelleğinden).
 function ktxLoader(renderer, base, workers) {
+  if (typeof WebAssembly !== 'object') return null;                               // WASM kapalı (ör. iOS kilit kipi): çevirici çalışamaz, WebP
   try {
     const l = new KTX2Loader().setTranscoderPath(base + 'lib/addons/libs/basis/').setWorkerLimit(workers).detectSupport(renderer);
     const c = ktxConfig(l.workerConfig, (n) => renderer.extensions.has(n));
@@ -70,8 +71,23 @@ function ktxLoader(renderer, base, workers) {
     return l;
   } catch (e) { console.warn('KTX2 kullanılamıyor: ' + (e && e.message)); return null; }
 }
+// Çevirici işçisi WASM'ı kuramazsa (bozuk dosya, bellek yetmedi, işçi çöktü) hiç yanıt vermez ve KTX2Loader bunu bildirmez: yükleme ekranı sonsuza dek
+// bekliyordu. WASM önce burada denetlenir; işçi KTX_SURE içinde yanıt vermezse yükleyici bozuk sayılır ve kalan bütün dokular beklemeden WebP'den gelir.
+const KTX_SURE = 30e3;
+const wasmSaglam = (l) => { if (l.saglam === undefined) l.saglam = WebAssembly.validate(l.transcoderBinary); return l.saglam; };
+export function ktxCevir(l, buf, sure = KTX_SURE) {
+  const hata = () => new Error('ktx-yanit-yok');
+  if (l.bozuk) return Promise.reject(hata());
+  if (!l.kesP) l.kesP = new Promise((_, rej) => { l.kes = () => { l.bozuk = true; rej(hata()); }; });      // biri takılırsa bekleyenlerin hepsi bırakılır
+  return new Promise((res, rej) => {
+    const z = setTimeout(() => l.kes(), sure), son = (f) => (x) => { clearTimeout(z); f(x); };
+    l.kesP.catch(son(rej)); l.parse(buf, son(res), son(rej));
+  });
+}
 async function decodeKtx(loader, blob, s) {
-  const buf = await blob.arrayBuffer(), t = await new Promise((res, rej) => loader.parse(buf, res, rej));
+  await loader.init();
+  if (!wasmSaglam(loader)) throw new Error('ktx-wasm-bozuk');
+  const t = await ktxCevir(loader, await blob.arrayBuffer());
   if (!t || !t.isCompressedTexture) throw new Error('sıkıştırılmış doku değil');      // yalnız sıkıştırmasız RGBA32'ye çevrilebildiyse WebP daha iyi
   t.colorSpace = s.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8;          // DFD ile aynı (tools/doku_ktx2.mjs denetler); mip'ler dosyada
   t.userData.size = [t.image.width, t.image.height];
