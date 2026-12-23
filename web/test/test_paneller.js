@@ -173,6 +173,19 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   U.setSys('se'); U.open(4); const c = U.cerceve();
   check('halo adımı Güneş–Dünya seçiliyken de Dünya–Ay çerçevesinde çizilir', c.S.id === 'em' && c.P[0].x === G.points(G.systemOf('em').mu)[0].x);
   U.open(2); check('öteki adımlar seçilen sistemde', U.cerceve().S.id === 'se');
+  $('#lgDv').value = '0,5'; $('#lgDr').value = '1.234,5'; $('#lgDr').olay('change');
+  check('ondalık virgül: 0,5 m/s ve 1.234,5 km okunur, alan arayüz dilinin ayracıyla yazılır', U.st.dvMps === 0.5 && U.st.drKm === 1234.5 && $('#lgDv').value === '0,5' && $('#lgDr').value === '1234,5');
+  // uzun deney iş parçacığında; araya giren yeni düzenek eski yanıtı geçersiz kılar
+  const W = U.haloWk, kos = () => W.gelen.filter((m) => m.kos), son = () => kos()[kos().length - 1], cevap = (m) => W.onmessage({ data: { id: m.id, kos: G.runFrom(G.systemOf(m.kos.sys, m.kos.mu), m.kos.point, { ...m.kos.opts, days: 5 }) } });
+  U.setSys('em'); U.st.point = 'L1'; $('#lgDays').value = '3650'; $('#lgDr').value = '10'; $('#lgDv').value = '0'; U.doRun(); const ilk = son();
+  check('10 yıllık deney iş parçacığına gider, beklenirken eski sonuç görünmez', ilk && ilk.kos.opts.days === 3650 && U.run === null && /hesaplanıyor/.test($('#lgVT').textContent));
+  U.st.point = 'L2'; U.deneyiBirak(); U.doRun(); cevap(ilk); check('eski deneyin geç gelen yanıtı atılır', U.run === null);
+  cevap(son()); check('son deneyin yanıtı gösterilir', U.run && U.run.id === 'L2' && U.run.girdi.drKm === 10 && /L2/.test($('#lgVT').textContent));
+  // halo: ilk istek sürerken gelenlerden yalnız sonuncusu hesaplanır
+  U.haloSeq = 0; U.haloCb.clear(); U.haloSira = null; W.gelen.length = 0; U.st.haloL = '2';
+  for (const az of [5000, 6000, 7000, 8000]) { U.st.haloAz = az; U.computeHalo(); }
+  check('hızlı kaydırılan genlikte tek istek yolda', W.gelen.length === 1 && W.gelen[0].spec.Az === 5000);
+  W.onmessage({ data: { id: W.gelen[0].id, h: null } }); check('yanıttan sonra yalnız son genlik gönderilir', W.gelen.length === 2 && W.gelen[1].spec.Az === 8000);
 }
 
 // ---------------------------------------------------------------- roket kartı
