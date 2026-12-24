@@ -3527,6 +3527,7 @@ export const manual = {
 
 // Kaynakta Türkçe gibi görünen ama çevrilmeyecek metinler (ad, kısaltma, bağlantı): çıkarıcı bulur, sözlüğe girmez.
 export const same = [
+  "gok/gezegen/pluto.webp",
   "1950 DA",
   "ZEM/ZEV",
 "LS19 JavaScript gerektirir. · LS19 requires JavaScript.",

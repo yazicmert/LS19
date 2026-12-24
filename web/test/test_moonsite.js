@@ -12,6 +12,7 @@ import { designMission, findLandingWindow, normalizeConfig, DEFAULT_CONFIG, PROF
 import { Mission, twoStageDesign, siteIcrf, siteMe, R_SITE } from '../js/mission.js';
 import { initConic } from '../js/conic.js';
 import * as MS from '../js/moonsite.js';
+import * as PS from '../js/pointstore.js';
 const { siteOf, LUNAR_SITES, DEFAULT_SITE, validSite, ephSpanDays, planTime } = MS;
 
 const TOL_SITE_M = 50, MIN_FROM_A11_KM = 100;
@@ -114,12 +115,25 @@ for (const id of Object.keys(LUNAR_SITES)) {
     'efemeris penceresi: Apollo 11 dışında 200 gün (iki yeniden deneme + görev sığar), varsayılanda 120 gün (eskisi gibi)');
 }
 
+// Dünya–Ay görünümünde izin sürekliliği (pointstore.js; scene.js addTrail/updateLines aynı işlevleri kullanır): eskiden Ay bölgesine girişte 12.000–98.000 km kopuktu
+function izDenetle(k, iz) {
+  const say = (s) => PS.synodicBasis(E.moonPos(s), E.moonVel(s)), Z = E.MOON_ZONE, SM = new PS.PointStore(), Mo = new PS.PointStore(), S = [];
+  for (const [t, r] of iz) { const rm = E.moonPos(t), rel = E.sub(r, rm); if (E.norm(rel) < Z) { SM.push(PS.moonSynodic(rel, rm, say(t), Z)); Mo.push(rel); } else S.push([r, t]); }
+  const t1 = iz[iz.length - 1][0], rm1 = E.moonPos(t1), B1 = say(t1), out = new Float64Array(SM.n * 3), P = [];
+  PS.fillMoonSynodic(out, SM, Mo, B1, E.norm(rm1), Z, [0, 0, 0]); for (let i = 0; i < SM.n; i++) P.push([out[i * 3], out[i * 3 + 1], out[i * 3 + 2]]);
+  const [r0, t0] = S[S.length - 1], e = PS.fromSynodic(PS.toSynodic(r0, say(t0)), B1), kop = E.norm(E.sub(P[0], e));
+  let adim = 0, ay = 0; for (let i = 1; i < P.length; i++) { adim = Math.max(adim, E.norm(E.sub(P[i], P[i - 1]))); const h = E.norm(Mo.at(i)); if (h < 2000) ay = Math.max(ay, Math.abs(E.norm(E.sub(P[i], rm1)) - h)); }
+  check(kop < 2500 && adim < 2500 && ay < 60, `${k}: Dünya–Ay görünümünde iz bölgeye girişte sürekli (${kop.toFixed(0)} km; en büyük adım ${adim.toFixed(0)} km), Ay'ın yanında ${ay.toFixed(0)} km içinde yerinde`);
+}
 // 5) görev çizelgesi: plandaki anlar uçulanla aynı (eskiden L2 profilinde temas 20 dk geç, NRHO'da 50 dk erken yazılıyordu)
 {
   const A = JSON.parse(fs.readFileSync(new URL('../data/designs_default.json', import.meta.url)));
   for (const [k, p] of Object.entries(A.profiles)) {
     makeLive(SPK, PCK, eo, A.tStart); E.setMoonZone(E.SOI_M);
-    const M = new Mission({ design: twoStageDesign(p.design), landing: 'opt' }); M.P.tLimit = Infinity; for (;;) if (M.gen.next().done) break;
+    const M = new Mission({ design: twoStageDesign(p.design), landing: 'opt' }); M.P.tLimit = Infinity; const iz = []; let son = -1e9;
+    E.setMoonZone(p.design.profile === 'HALO' ? 1.25 * p.design.HALO.stats.raKm : E.SOI_M);          // görevin gösterim bölgesi (app.js)
+    for (;;) { const bit = M.gen.next().done; if (M.P.s.t - son > 300) { son = M.P.s.t; iz.push([son, M.P.s.geo()[0]]); } if (bit) break; }
+    izDenetle(k, iz);
     const d = ['LOI', 'DOI', 'SEP2', 'PDI', 'INDI'].map((q) => { const e = M.events.find((x) => x.key === q), pl = M.plan.find((x) => x.key === q); return [q, e && pl ? pl.t - e.t : NaN]; });
     check(d.every(([q, x]) => Math.abs(x) < (q === 'INDI' ? 60 : q === 'SEP2' ? 100 : 20)) && Math.abs(p.design.tTouch - M.plan.find((x) => x.key === 'INDI').t) < 1, `${k}: plan − uçulan ${d.map(([q, x]) => `${q} ${x.toFixed(0)} s`).join(', ')}`);
   }

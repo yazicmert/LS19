@@ -24,7 +24,7 @@ import { meter, adapt, sunVisible } from './pozlama.js';
 export { conicEach, conicPoints };
 import { PLANETS, poleVec, PLANET_VIS, planetMaterial, atmosphereMesh, ringMaterial } from './planets.js';
 import { makeSpaceEnv, ENV_HALF_DEG, makePlume, plumeGeometry, setPlume, plumeTick, makeGlow, Particles } from './fx.js';
-import { PointStore, synodicBasis } from './pointstore.js';
+import { PointStore, synodicBasis, moonSynodic, fillMoonSynodic } from './pointstore.js';
 import { mergeByMaterial } from './meshmerge.js';
 import { modelDoku } from './modeldoku.js';
 import { loadTextures, lowMemory } from './texload.js';
@@ -90,7 +90,7 @@ export class World {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, 1, 1e-5, 1e11);
     this.cam = { mode: 'VEHICLE', az: -2.3, el: 0.22, dist: 0.055, auto: true, key: '' };
-    this.trail = { E: new PointStore(), M: new PointStore(), S: new PointStore() };          // Dünya ve Ay merkezli iz (düz Float64 depolar); S: Dünya merkezli izin Ay'la dönen çerçevedeki koordinatları
+    this.trail = { E: new PointStore(), M: new PointStore(), S: new PointStore(), SM: new PointStore() };          // Dünya ve Ay merkezli iz (düz Float64 depolar); S: Dünya merkezli izin Ay'la dönen çerçevedeki koordinatları
     this.labels = {};
     this.attQ = null;                // görüntülenen araç yönelimi (THREE.Quaternion): fizik motorundan gelir (durum x.q)
     this.nStages = 2;                // görev tasarımındaki kademe sayısı (2: TLI kademesi + iniş aracı; 3: + Ay yörünge kademesi)
@@ -674,13 +674,14 @@ export class World {
     }
   }
 
-  resetTrail() { this.trail = { E: new PointStore(), M: new PointStore(), S: new PointStore() }; }
+  resetTrail() { this.izSon = null; this.trail = { E: new PointStore(), M: new PointStore(), S: new PointStore(), SM: new PointStore() }; }
   addTrail(points, reset) {
     if (reset) this.resetTrail();
     for (const q of points) {
       const rm = E.moonPos(q.t), rs = sub(q.r, rm);
-      if (norm(rs) < E.MOON_ZONE) this.trail.M.push(rs);
-      else { this.trail.E.push(q.r); const B = synodicBasis(rm, E.moonVel(q.t)); this.trail.S.push([dot(q.r, B[0]), dot(q.r, B[1]), dot(q.r, B[2])]); }   // o anki Dünya→Ay eksenlerinde
+      const T = this.trail, B = synodicBasis(rm, E.moonVel(q.t)), ay = (p, m, b) => { T.M.push(p); T.SM.push(moonSynodic(p, m, b, E.MOON_ZONE)); };
+      if (norm(rs) < E.MOON_ZONE) { if (this.izSon) ay(...this.izSon); this.izSon = null; ay(rs, rm, B); }                    // bölgeye girişte önceki nokta da eklenir: iki iz birleşir
+      else { T.E.push(q.r); T.S.push([dot(q.r, B[0]), dot(q.r, B[1]), dot(q.r, B[2])]); this.izSon = [rs, rm, B]; }   // o anki Dünya→Ay eksenlerinde
     }
   }
 
@@ -1047,7 +1048,7 @@ export class World {
     this.oscEl = { ...el, central };
     // iz: Dünya merkezli ve Ay merkezli ayrı (Ay yörüngesi Ay'la birlikte taşınır); noktalar fizik worker'ından gelir
     const T = this.trail;
-    if (T.E.n > 39000) { T.E.dropFirst(1000); T.S.dropFirst(1000); } if (T.M.n > 39000) T.M.dropFirst(1000);
+    if (T.E.n > 39000) { T.E.dropFirst(1000); T.S.dropFirst(1000); } if (T.M.n > 39000) { T.M.dropFirst(1000); T.SM.dropFirst(1000); }
     const nearGround = !!this.asc || (extra.local && extra.local.p[2] < 20);             // kalkışta görev izi (yörüngeye girişten sonrası) çizilmez: yatay hareket izlenimi vermesin
     const trailsOn = !nearGround && (!this.cine.on || !!this.cine.lines);                 // görünmeyecek iz tamponları doldurulmaz/yüklenmez
     this.trailLineM.visible = !nearGround; this.trailLineE.visible = !nearGround;
@@ -1064,7 +1065,10 @@ export class World {
       const B = synodicBasis(rm, E.moonVel(t)), attr = this.trailLineE.geometry.attributes.position, a = attr.array, sa = T.S.a, n = T.S.n;
       for (let i = 0; i < n * 3; i += 3) { const u = sa[i], v = sa[i + 1], w = sa[i + 2]; a[i] = u * B[0][0] + v * B[1][0] + w * B[2][0] - eye[0]; a[i + 1] = u * B[0][1] + v * B[1][1] + w * B[2][1] - eye[1]; a[i + 2] = u * B[0][2] + v * B[1][2] + w * B[2][2] - eye[2]; }
       let m = n; if (n && central === 'E') { a[n * 3] = x.r[0] - eye[0]; a[n * 3 + 1] = x.r[1] - eye[1]; a[n * 3 + 2] = x.r[2] - eye[2]; m = n + 1; }
-      this.trailLineE.geometry.setDrawRange(0, m); this.upload(attr, m); fill(this.trailLineM, T.M, rm, central === 'M');
+      this.trailLineE.geometry.setDrawRange(0, m); this.upload(attr, m);
+      const aM = this.trailLineM.geometry.attributes.position; let k = fillMoonSynodic(aM.array, T.SM, T.M, B, norm(rm), E.MOON_ZONE, eye);
+      if (k && central === 'M') { for (let i = 0; i < 3; i++) aM.array[k * 3 + i] = x.r[i] - eye[i]; k++; }
+      this.trailLineM.geometry.setDrawRange(0, k); this.upload(aM, k);
       this.osc.visible = false;                                                           // anlık yörünge elipsi eylemsiz çerçevededir: dönen çerçevedeki izle çelişir
     } else if (trailsOn) { fill(this.trailLineE, T.E, [0, 0, 0], central === 'E'); fill(this.trailLineM, T.M, rm, central === 'M'); }
     // Ay'ın yolu (±4 gün)
