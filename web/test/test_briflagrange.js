@@ -81,7 +81,7 @@ check('Çarpma riski: hesap deneyin kendi motorunda (ImpactUI: olaylar, en yakı
 check('Lagrange: noktalar girişte de görünür; Hangi nokta? adımı bütün sistemi kartın üstündeki alana sığdırır (beş nokta dokunularak seçilir); seçili işaret soluklaşmaz',
   !/if \(c\.k === 'intro'\) continue;/.test(lg) && /nokta: \{ mode: 'SYSTEM'[^}]*sys: true, fit: true \}/.test(lg) && /this\.cam\.fit && !intro && !this\.full/.test(read('js/brifkabuk.js'))
   && /button\.brief-pin:disabled \{ opacity: 1;/.test(read('css/brifing.css')) && /cen \|\| o\.pick !== undefined \? '' : ' body'/.test(read('js/brifkabuk.js')));
-check('Lagrange brifingi: gökyüzünün Ay yörüngesi (çift çizgi) ve asteroit bulutu gizli', /const HIDE = \['embEarth', 'embMoon'/.test(lg) && /briefs\.lagrange && briefs\.lagrange\.active\) S\.asts\.hideAll\(\)/.test(app));
+check('Lagrange brifingi: gökyüzünün Ay yörüngesi (çift çizgi) ve asteroit bulutu gizli', /const HIDE = \['moonPath', 'embEarth', 'embMoon'/.test(lg) && /briefs\.lagrange && briefs\.lagrange\.active\) S\.asts\.hideAll\(\)/.test(app));
 {
   const { lagrangeLeft } = await import('../js/briflagrange.js');
   const P = G.points(0.01215).map((q) => ({ id: q.id, x: q.x, y: q.y }));
