@@ -6,7 +6,7 @@ import SiteGlobe from '@/components/SiteGlobe';
 import LaunchCalc from '@/components/LaunchCalc';
 import { pageMeta } from '@/lib/seo';
 import { t, num, date, tblName } from '@/lib/i18n';
-import { SITES, SITES_RETRIEVED, SITES_UPDATED, SITES_TOTAL, countryName, globeSites, fmtLat } from '@/lib/sites';
+import { SITES, SITES_RETRIEVED, SITES_UPDATED, SITES_TOTAL, countryName, globeSites, fmtLat, siteName } from '@/lib/sites';
 import { V_EQ, rotSpeed, planeChange, gtoToGeo, propFraction, siteSummary, siteFeatures } from '@/lib/launchsite';
 
 export async function generateMetadata({ params }) {
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }) {
 export default async function LaunchSites({ params }) {
   const { lang } = await params, T = t(lang), L = T.ls, C = L.cols;
   const pct = (x) => `%${num(lang, 100 * x, 1)}`, pctEn = (x) => `${num(lang, 100 * x, 1)}%`, P = lang === 'tr' ? pct : pctEn;
-  const calcSites = SITES.filter((s) => s.lat != null && !s.sea).map((s) => ({ slug: s.slug, name: s.name, lat: s.lat }));
+  const calcSites = SITES.filter((s) => s.lat != null && !s.sea).map((s) => ({ slug: s.slug, name: siteName(lang, s), lat: s.lat }));
   return (
     <>
       <Masthead lang={lang} current="sites" altPath="/launches/sites" />
@@ -56,7 +56,7 @@ export default async function LaunchSites({ params }) {
                   const E = siteSummary(s), y0 = s.stats.first.slice(0, 4), y1 = s.stats.last.slice(0, 4);
                   return (
                     <tr key={s.slug}>
-                      <th scope="row"><Link href={`/${lang}/launches/sites/${s.slug}`}>{s.name}</Link>{s.sea ? <span className="flag flag--sm">{L.sea}</span> : null}{siteFeatures(s, SITES_RETRIEVED).active ? null : <span className="flag flag--sm">{L.feat.off}</span>}</th>
+                      <th scope="row"><Link href={`/${lang}/launches/sites/${s.slug}`}>{siteName(lang, s)}</Link>{s.sea ? <span className="flag flag--sm">{L.sea}</span> : null}{siteFeatures(s, SITES_RETRIEVED).active ? null : <span className="flag flag--sm">{L.feat.offFlag}</span>}</th>
                       <td className="txt">{countryName(lang, s.cc)}</td>
                       <td className="r">{fmtLat(lang, s.lat)}</td>
                       <td className="r">{num(lang, s.stats.total, 0)}</td>
@@ -73,6 +73,7 @@ export default async function LaunchSites({ params }) {
           </div>
           <p className="note">{L.assume}</p>
           <p className="note">{L.seaNote}</p>
+          <p className="note">{L.feat.offNote} {L.countNote}</p>
           <p className="note">{L.src(date(lang, SITES_RETRIEVED), SITES_UPDATED)} · {L.launchesN(num(lang, SITES_TOTAL, 0))}</p>
         </section>
       </main>

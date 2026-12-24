@@ -4,7 +4,7 @@ export const LL2_UPCOMING = 'https://ll.thespacedevs.com/2.3.0/launches/upcoming
 export const REVALIDATE = 1800;
 const str = (x) => (typeof x === 'string' && x.trim() ? x.trim() : null);
 // kaynak bilinmeyeni yazıyla verir ("Unknown", "TBD", "N/A", görev açıklamasında "Details TBD."): gösterilmez
-const PLACEHOLDER = /^(unknown|tbd|tba|tbc|n\/a|none|details tbd\.?|unknown payload)$/i;
+const PLACEHOLDER = /^(unknown|tbd|tba|tbc|n\/a|none|details tbd\.?|unknown payload|unknown pad)$/i;
 export const known = (x) => { const v = str(x); return v && !PLACEHOLDER.test(v) ? v : null; };
 // bağlantı süzgeci (ayrıntı sayfası): yalnız http(s) ve geçerli bir ana makine; javascript:, data:, göreli, "//" ile başlayan ya da
 // kullanıcı adı/parola taşıyan adresler atılır
@@ -39,6 +39,12 @@ export function precisionOf(name) {
   return { kind: 'day' };                                                    // tanınmayan: güne yuvarla (saat gösterme)
 }
 export const countable = (p) => !p || p.kind === 'exact' || p.kind === 'hour';            // kesinliği bilinmeyen kayıt kesin sayılır
+// sonuçlanmış durumlar (yük bırakıldı: fırlatılmış, kaynak sonucu henüz kapatmamış) ve geri sayımı durmuş olan (Hold)
+export const DONE = ['Success', 'Failure', 'Partial Failure', 'Payload Deployed'];
+// kaynağın durum kaydı → { abbrev, name }; 9 numaralı durum kimliğinden tanınır
+export const statusOf = (st) => ({ abbrev: st && st.id === 9 ? 'Payload Deployed' : str(st && st.abbrev), name: str(st && st.name) });
+export const isDone = (st) => DONE.includes(st.abbrev) || DONE.includes(st.name);
+export const isHeld = (st) => st.abbrev === 'Hold';
 const https = (u) => { const v = str(u); return v && /^https:\/\//.test(v) ? v : null; };
 
 const agencyName = (a) => str(a && (a.abbrev && a.name && a.name.length > 28 ? a.abbrev : a.name));
@@ -53,7 +59,7 @@ export function mapLaunch(r) {
   const sc = ((r.rocket && r.rocket.spacecraft_stage) || [])[0], cnt = (lsp.country && (Array.isArray(lsp.country) ? lsp.country[0] : lsp.country)) || {};
   return {
     id: str(r.id), name: str(r.name), net: str(r.net), precision: precisionOf(r.net_precision && r.net_precision.name), updated: str(r.last_updated),
-    status: { abbrev: str(st.abbrev), name: str(st.name) }, live: r.webcast_live === true,
+    status: statusOf(st), live: r.webcast_live === true,
     vehicle: str(cfg.full_name) || str(cfg.name), provider: str(lsp.name), providerCountry: str(cnt.alpha_2_code),
     payload,
     mission: {
@@ -66,7 +72,7 @@ export function mapLaunch(r) {
       landing: land && land.attempt === true ? (known(landType && landType.abbrev) || 'yes') : land && land.attempt === false ? 'none' : null, landingAt: known(landLoc && (landLoc.abbrev || landLoc.name)),
     } : null,
     spacecraft: sc ? str((sc.spacecraft && sc.spacecraft.name) || null) : null, crew: sc && Array.isArray(sc.launch_crew) ? sc.launch_crew.length : 0,
-    pad: { name: str(pad.name), location: str(loc.name), lat: Number.isFinite(+pad.latitude) && pad.latitude !== null ? +pad.latitude : null, lon: Number.isFinite(+pad.longitude) && pad.longitude !== null ? +pad.longitude : null },
+    pad: { name: known(pad.name), location: str(loc.name), lat: Number.isFinite(+pad.latitude) && pad.latitude !== null ? +pad.latitude : null, lon: Number.isFinite(+pad.longitude) && pad.longitude !== null ? +pad.longitude : null },
     streams,
   };
 }
@@ -75,7 +81,9 @@ export const listRow = (l, rocket = null) => {
   const { description, ...mission } = l.mission;
   return { ...l, rocket, mission, streams: l.streams.map(({ url, official }) => ({ url, official })) };
 };
-// { ok, launches, fetched }. Derlemede kaynak yanıt vermezse ok: false (sayfa veri uydurmaz, kaynağın sınırını söyler; derleme sürer).
+// yanıtın kaynaktan alındığı an: Next önbelleğindeki yanıt kendi Date başlığını taşır (sayfanın üretildiği an değil)
+const fetchedAt = (r) => { const t = Date.parse((r.headers && r.headers.get && r.headers.get('date')) || ''); return new Date(Number.isFinite(t) ? t : Date.now()).toISOString(); };
+// { ok, launches, fetched }. Boş liste de geçersiz yanıttır (dünyada her zaman planlı fırlatma var). Derlemede kaynak yanıt vermezse ok: false (sayfa veri uydurmaz, kaynağın sınırını söyler; derleme sürer).
 // Yayındayken (ISR yenilemesi) hata fırlatılır: Next yeni sayfayı kaydetmez, son başarılı sayfa sunulmaya devam eder; böylece geçici bir
 // 429 ya da zaman aşımı, 30 dakika boyunca "veri alınamıyor" yazan bir sayfa bırakmaz.
 export const TIMEOUT_MS = 10_000;
@@ -94,9 +102,9 @@ export async function getUpcoming({ fetchImpl = fetch, atBuild = graceful() } = 
       if (j && Array.isArray(j.results)) {
         const raw = [], launches = [];
         for (const x of j.results) { const l = x && mapLaunch(x); if (l && l.id && l.net && l.name && Number.isFinite(Date.parse(l.net))) { raw.push(x); launches.push(l); } }
-        return { ok: true, launches, raw, fetched: new Date().toISOString() };
-      }
-      fail = 'unexpected response shape';
+        if (launches.length) return { ok: true, launches, raw, fetched: fetchedAt(r) };
+        fail = 'empty list';
+      } else fail = 'unexpected response shape';
     } else fail = `HTTP ${r.status}`;
   } catch (e) { fail = String((e && e.message) || e).slice(0, 80); }
   if (!atBuild) throw new Error(`Launch Library 2: ${fail}`);
@@ -111,15 +119,15 @@ export async function getLaunch(id, { fetchImpl = fetch, atBuild = graceful() } 
   let up;
   try { up = await getUpcoming({ fetchImpl, atBuild }); } catch (e) { return { error: String(e.message || e) }; }
   const hit = up.raw.find((x) => x.id === id);
-  if (hit) return { raw: hit, from: 'list' };
+  if (hit) return { raw: hit, from: 'list', fetched: up.fetched };
   try {
     const r = await fetchImpl(LL2_LAUNCH(id), { headers: UA, next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (r.status === 404) return { notFound: true };
     if (!r.ok) return { error: `Launch Library 2: HTTP ${r.status}` };
     const j = await r.json();
-    return j && j.id === id && mapLaunch(j).net ? { raw: j, from: 'single' } : { notFound: true };
+    return j && j.id === id && mapLaunch(j).net ? { raw: j, from: 'single', fetched: fetchedAt(r) } : { notFound: true };
   } catch (e) { return { error: `Launch Library 2: ${String((e && e.message) || e).slice(0, 80)}` }; }
 }
 // sıradaki: zamanı geçmemiş, sonuçlanmamış ve saati bilinen (saniye/dakika/saat kesinliğinde) ilk fırlatma: geri sayım yalnız ona.
 // Tarihi yalnız ay ya da çeyrek olarak bilinenler listede kalır ama "sıradaki" sayılmaz.
-export const nextLaunch = (list, now = Date.now()) => list.find((l) => Date.parse(l.net) > now - 60_000 && !['Success', 'Failure'].includes(l.status.abbrev) && countable(l.precision)) || null;
+export const nextLaunch = (list, now = Date.now()) => list.find((l) => Date.parse(l.net) > now - 60_000 && !isDone(l.status) && countable(l.precision)) || null;
