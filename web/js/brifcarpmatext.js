@@ -54,7 +54,7 @@ export function reasonsCp(step, sel, ctx = {}) {
   if (step === 'tur') {
     if (sel.type === 'sat' && ctx.sats) {
       out.push({ t: 'Kontrolsüz olabilecek {0} cisim (≥ 10 yıllık, son ~14 ayda yörüngesini korumamış): {1} tanesi 1 yıl, {2} tanesi 5 yıl içinde atmosfere girer.', a: [{ n: ctx.sats.live, d: 0 }, { n: ctx.sats.n1, d: 0 }, { n: ctx.sats.n5, d: 0 }] });
-      out.push({ t: 'Yeniden giriş 120 km perijede sayılır. Güneş etkinliği değişeceği için uzun süreli tahminlerde belirsizlik 2–5 kattır.', a: [] });
+      out.push({ t: 'Yeniden giriş 120 km perijede (çok eksantrik yörüngelerde 60 km) sayılır. Güneş etkinliği değişeceği için uzun süreli tahminlerde belirsizlik 2–5 kattır.', a: [] });
     } else if (sel.type === 'ast' && ctx.asts) {
       const R = ctx.asts.all, hi = R.filter((d) => d.ip >= 1e-3).length, t1 = R.filter((d) => +d.ts >= 1).length;
       out.push({ t: 'Sentry\'de {0} asteroit için sıfır olmayan çarpma olasılığı var; 1/1000\'den büyük olan {1}, Torino ≥ 1 olan {2}.', a: [{ n: R.length, d: 0 }, { n: hi, d: 0 }, { n: t1, d: 0 }] });

@@ -4,7 +4,8 @@
 // Sahne (gökyüzü motoru, gerçek an): uydular → Dünya ve seçilen cisim (yakından); asteroitler → Güneş sistemi, seçilen asteroit işaretli.
 import { BriefShell, el, esc } from './brifkabuk.js';
 import { CP_STEPS, CP_TYPES, CP_ORDER, recommendCp, reasonsCp, recommendSat, recommendAst, impactMt, mtText } from './brifcarpmatext.js';
-import { fmtReentry, fmtOdds, fmtDiam, fmtVinf, fmtSpan, fmtDate, controlNote, ageYears, CONF_TR } from './impact.js';
+import { fmtReentry, fmtOdds, fmtDiam, fmtVinf, fmtSpan, fmtDate, controlNote, ageYears, asteroitAdi, CONF_TR } from './impact.js';
+import * as E from './engine.js';
 import { fmt } from './format.js';
 import { t as tr } from './i18n.js';
 
@@ -31,7 +32,7 @@ export class ImpactBrief extends BriefShell {
     if (this.stepKey() === 'tur' || type === (this.sel.type === 'ast' ? 'asts' : 'sats')) this.redraw();
   }
   onClosing() { if (this.iu.hook) this.iu.hook = null; }
-  label(des) { const A = this.h.asts, i = A.index ? A.index.get(des) : null; return i != null ? A.label(i) : des; }
+  label(des) { const A = this.h.asts, i = A.index ? A.index.get(des) : null; return asteroitAdi(des, i != null ? A.label(i) : des); }
   ctx() { return { sats: this.iu.topSats(6), asts: this.iu.topAsts(6), label: (d) => this.label(d), now: Date.now() }; }
 
   introCard(kind) {
@@ -78,7 +79,7 @@ export class ImpactBrief extends BriefShell {
     const now = Date.now();
     this.options(body, ast ? 'Asteroit' : 'Cisim', ast
       ? c.asts.list.map((d) => ({ v: d.des, t: this.label(d.des), meta: fmtOdds(d.ip), s: [d.y0 === d.y1 ? String(d.y0) : `${d.y0}–${d.y1}`, d.D ? `Ø ${fmtDiam(d.D)}` : '', tr('Palermo {0}', fmt(d.ps, 1))].filter(Boolean).join(' · ') }))
-      : c.sats.list.map((x) => ({ v: x.id, t: x.o.OBJECT_NAME, meta: fmtDate(x.r.reentryMs), s: [tr('perije {0} km', Math.round(x.r.perigeeKm)), tr('{0} sonra', fmtSpan((x.r.reentryMs - now) / 864e5)), tr('güven: {0}', CONF_TR[x.r.conf] || CONF_TR.low)].join(' · ') })), this.sel.id, pick);
+      : c.sats.list.map((x) => ({ v: x.id, t: x.o.OBJECT_NAME, meta: fmtDate(x.r.reentryMs), s: [tr('perije {0} km', fmt(x.r.perigeeKm, 0)), tr('{0} sonra', fmtSpan((x.r.reentryMs - now) / 864e5)), tr('güven: {0}', CONF_TR[x.r.conf] || CONF_TR.low)].join(' · ') })), this.sel.id, pick);
     next.disabled = this.sel.id == null;
   }
   stepBrief(body) {
@@ -94,8 +95,8 @@ export class ImpactBrief extends BriefShell {
     } else {
       const x = c.sats && c.sats.list.find((q) => q.id === this.sel.id); if (!x) { this.go(1); return; }
       const r = x.r, rem = (r.reentryMs - now) / 864e5;
-      v = { kind: 'info', title: tr('{0}: {1} atmosfere girer', x.o.OBJECT_NAME, rem < 730 ? fmtDate(r.reentryMs) : String(new Date(r.reentryMs).getUTCFullYear())), detail: tr('{0} sonra (güven: {1}). Tahmin manevrasız senaryodur; çoğu parça yanar.', tr(fmtSpan(rem)), tr(CONF_TR[r.conf] || CONF_TR.low)) };
-      rows = [['NORAD', String(x.id)], ['Yörünge', `${Math.round(r.perigeeKm)} × ${Math.round(r.apogeeKm)} km`], ['Tahmini yeniden giriş', fmtReentry(r, now)], ['Kontrol durumu', controlNote(ageYears(x.o, now))]];
+      v = { kind: 'info', title: tr('{0}: yeniden giriş {1}', x.o.OBJECT_NAME, rem < 730 ? fmtDate(r.reentryMs) : String(new Date(r.reentryMs).getUTCFullYear())), detail: tr('{0} sonra (güven: {1}). Tahmin manevrasız senaryodur; çoğu parça yanar.', tr(fmtSpan(rem)), tr(CONF_TR[r.conf] || CONF_TR.low)) };
+      rows = [['NORAD', String(x.id)], ['Yörünge', `${fmt(r.perigeeKm, 0)} × ${fmt(r.apogeeKm, 0)} km`], ['Tahmini yeniden giriş', fmtReentry(r, now)], ['Kontrol durumu', controlNote(ageYears(x.o, now))]];
       acts = [{ go: 'follow', t: 'Kamerayla izle' }, { go: 'panel', t: 'Panelde ayrıntılar' }];
     }
     body.innerHTML = `<div class="brief-verdict ${esc(v.kind)}" role="status"><b>${esc(v.title)}</b><p>${esc(v.detail)}</p></div>
@@ -124,12 +125,13 @@ export class ImpactBrief extends BriefShell {
     let a = null;
     if (c.type || c.obj) {
       if (ast) {                                                                   // asteroitler: Güneş sistemi, seçilen asteroit işaretli
-        c.mode = 'SOLAR'; c.dist = 4.6e8; c.el = 1.05; c.wide = true;
+        c.mode = 'SOLAR'; c.dist = 4.6e8; c.el = 1.05; c.wide = c.fit = true;
         this.placePin('E', [0, 0, 0], 'Dünya'); show.add('E');
         const i = this.sel.id && A.index ? A.index.get(this.sel.id) : null, p = i != null ? A.geoPos(i, t) : null;
+        c.dist = this.gunesUzaklik(p, E.sunPos(t));
         if (c.obj && p) { if (A.sel !== i) A.select(i); this.placePin('a', p, this.label(this.sel.id), null, { on: true }); show.add('a'); }
       } else {                                                                     // uydular: Dünya; seçilen cisim yakından (arkada Dünya)
-        c.mode = 'EARTH'; c.wide = false;
+        c.mode = 'EARTH'; c.wide = false; c.fit = !!c.obj;
         const p = c.obj && this.sel.id != null ? this.h.satPos(this.sel.id, t) : null;
         if (p) {
           const n = Math.hypot(...p), u = p.map((q) => q / n);
@@ -143,5 +145,12 @@ export class ImpactBrief extends BriefShell {
     if (c.spin && !a && c.mode === 'EARTH') a = { az: c.az + c.spin * c.t, el: c.el };
     return a;
   }
-  portraitScale(c, asp) { return c.mode === 'SOLAR' ? Math.min(2.2, 0.95 / asp) : 1.6; }
+  // Güneş, Dünya ve seçilen asteroit kartın açıkta bıraktığı alana sığsın (telefonda kartın üstü, masaüstünde sağı): en uzaktakinin uzaklığı alanın yarı boyunun ~%84'ü
+  gunesUzaklik(p, S) {
+    const W = this.h.world, cv = W.canvas; if (!cv || !W.camera) return 4.6e8;
+    const w = cv.clientWidth, h = cv.clientHeight, r = Math.max(Math.hypot(...S), p ? Math.hypot(p[0] - S[0], p[1] - S[1], p[2] - S[2]) : 0);
+    const px = 0.42 * (this.fitH ? Math.min(this.fitH, w) : Math.min(h, w > 700 ? w - (this.card.offsetWidth || 432) - 14 : w));
+    return Math.max(4.6e8, r * h / 2 / Math.tan(W.camera.fov * Math.PI / 360) / px);
+  }
+  portraitScale(c) { return c.mode === 'SOLAR' ? 1 : 1.6; }
 }

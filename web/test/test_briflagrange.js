@@ -10,6 +10,7 @@ import * as G from '../js/lagrange.js';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const { ImpactUI } = await import('../js/impactui.js');
+const { ImpactBrief } = await import('../js/brifcarpma.js');
 const I = await import('../js/impact.js');
 
 let fail = 0;
@@ -95,6 +96,23 @@ check('modül ön yüklemesi', ['briflagrange', 'briflagrangetext', 'brifcarpma'
   const once = [u.yokNeden('sat'), u.yokNeden('ast')]; u.asts.sentryHata = true; u.yuklemeBitti(); const ilk = olay.splice(0).join();
   u.sats = { gp: [{}] }; u.asts.sentry.set('x', {}); u.yuklemeBitti();
   check('uydu ya da Sentry verisi alınamayınca panel ve brifing bunu söyler', /alınamadı/.test(once[0]) && /henüz/.test(once[1]) && /alınamadı/.test(u.yokNeden('ast')) && ilk === 'render,sats,asts' && !olay.length && /impactui\.yuklemeBitti\(\)/.test(app)); }
+
+{ // kart çizimleri: eksen tarihleri, "şimdi" çizgisi, apoje çizgisi, boşlukta kopan geçmiş; eğim metni
+  const { yukseklikEkseni, dilimle } = await import('../js/impactui.js'), u = Object.create(ImpactUI.prototype), gun = 864e5, bugun = Date.now();
+  const yazi = [], cizgi = [], g = new Proxy({ textAlign: 'left' }, { get: (o, k) => (k === 'fillText' ? (s, x) => yazi.push([s, x, o.textAlign]) : k === 'lineTo' ? () => cizgi.push(o.strokeStyle) : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  globalThis.window ??= {}; const cv = { style: {}, clientWidth: 342, getContext: () => g };
+  u.drawCurve(cv, { epochMs: bugun - 2 * gun, lunisolar: false, ecc: 0.0008, curve: [[0, 230, 241], [2, 200, 208], [4, 120, 121]] });
+  const T = yazi.map((y) => y[0]);
+  check('tahmin grafiği: uçlarda takvim tarihi, "şimdi" işareti, dairesele yakın yörüngede de apoje çizgisi, son etiket sağa hizalı', T.includes(I.fmtDate(bugun - 2 * gun)) && T.includes(I.fmtDate(bugun + 2 * gun)) && T.includes('şimdi') && !T.includes('0') && cizgi.includes('#5ee7ff')
+    && yazi.find((y) => y[0] === I.fmtDate(bugun + 2 * gun))[2] === 'right', T.join(' | '));
+  const E1 = yukseklikEkseni(100, 241), E2 = yukseklikEkseni(40, 60170), E3 = yukseklikEkseni(100, 1400);
+  check('dikey eksen: yuvarlak adımlar; yüksek yörüngede logaritmik', E1.isaret.join() === '100,150,200' && E2.log && E2.isaret.join() === '100,300,1000,3000,10000,30000' && E3.isaret.join() === '500,1000');
+  check('geçmiş çizgisi iki örnek adımından uzun boşlukta kopar', dilimle([[0, 1], [7, 1], [14, 1], [40, 1], [47, 1], [61, 1]]).map((d) => d.length).join() === '3,3');
+  const h = (v, n = 0) => u.histText({ ctl: { klass: 'free', neden: 'x' }, lastBoostMs: 0, slopeKmDay: v / 365.25, expKmDay: 0, boostCount: n });
+  check('yükselen yörünge "eksi alçalma" diye yazılmaz', /3,7 km\/yıl yükselme/.test(h(3.7)) && /12,0 km\/yıl alçalma/.test(h(-12)) && /ölçülebilir eğim yok/.test(h(-0.02)) && !/-/.test(h(3.7)));
+  const S = { camera: { fov: 50 }, canvas: { clientWidth: 390, clientHeight: 780 } }, uz = (fitH, p) => ImpactBrief.prototype.gunesUzaklik.call({ h: { world: S }, fitH, card: { offsetWidth: 374 } }, p, [1.5e8, 0, 0]);
+  check('telefonda Güneş–Dünya–asteroit kartın üstündeki alana sığar', uz(200, null) > 1.2e9 && uz(200, [9e8, 0, 0]) > 4 * uz(200, null));
+}
 
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);
