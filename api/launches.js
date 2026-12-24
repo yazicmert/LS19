@@ -7,9 +7,9 @@ import { LL2_UPCOMING, LL2_PREVIOUS, RLL_NEXT, launchCatalogOf } from '../web/js
 
 export async function GET(req) {
   const g = sorgu(req, [], 'launch'); if (g.yanit) return g.yanit;
-  return sun('launches', { ttl: PERIODS.launch, swr: 2 * PERIODS.launch, hata: 'Fırlatma verisi alınamadı: ', loader: async (son) => {
+  return sun('launches', { ttl: PERIODS.launch, swr: 2 * PERIODS.launch, hata: 'Fırlatma verisi alınamadı', loader: async (son) => {
     const [up, prev] = await Promise.allSettled([LL2_UPCOMING, LL2_PREVIOUS].map((u) => getJson(u, { tries: 1, timeoutMs: 20000 })));
     const y = await launchCatalogOf({ up: up.value, prev: prev.value, son: son && son.ek, rll: () => getJson(RLL_NEXT, { tries: 2, timeoutMs: 15000 }) });
-    return { body: y.cat, ttl: y.tam ? undefined : 600, ek: y.cat.kod === 'll2' ? y.cat : undefined, headers: { 'X-LS19-Kaynak': encodeURIComponent(y.cat.kaynak) } };      // eksik katalog: 10 dk sonra yeniden dene
+    return { body: y.cat, veriT: y.cat.t, ttl: y.tam ? undefined : 600, ek: y.cat.kod === 'll2' ? y.cat : undefined, headers: { 'X-LS19-Kaynak': encodeURIComponent(y.cat.kaynak) } };      // eksik katalog: 10 dk sonra yeniden dene
   } });
 }

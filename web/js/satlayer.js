@@ -73,7 +73,7 @@ const FS = `
 // yanıt tarayıcının Cache Storage'ında 2 saat saklanır; ağ hatasında eski kopya kullanılır.
 const GP_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json';
 // bulut vekilinin kaynak etiketi (X-LS19-Kaynak; api/_lib.js celestrakOrMirror): panelde gösterilir, çeviri sözlüğü de bilsin
-export const PROXY_LABELS = ['CelesTrak (2 saatlik kopya)'];
+export const PROXY_LABELS = ['CelesTrak kopyası'];
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
 const DIRECT_TIMEOUT_MS = 90e3, STALE_DIRECT_S = 12 * 3600;
 const timeoutOpt = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
@@ -166,6 +166,12 @@ export class SatLayer {
   // Liste iş parçacığında indirilir, çözülür ve birleştirilir (sats.js, satveri.js); buraya sütunlu tablo gelir (gpdata.js OmmTablo)
   oku(m) { return this.soru.sor({ cmd: 'oku', ...m }); }
   birak(d) { if (d && d.no) this.worker.postMessage({ cmd: 'birak', no: d.no }); }
+  // gösterilen listenin yaşı (ms): iniş anındaki yaş + o andan beri geçen süre; liste yoksa null
+  yasMs() { return this.src ? 1000 * this.src.yas + Date.now() - this.src.t : null; }
+  // inmeyen operatör dosyası varsa { inen, n }; hepsi indiyse ya da henüz denenmediyse null
+  supEksik() { const F = Object.values(this.supStats || {}), inen = F.filter((x) => x != null).length; return F.length && inen < F.length ? { inen, n: F.length } : null; }
+  // sonuç vermeyen aramada yazılacak not: listenin yokluğu "bulunamadı" sayılmaz
+  aramaNotu() { return this.n ? 'Eşleşen uydu yok' : this.hata ? 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' : 'Uydu verisi henüz yüklenmedi.'; }
   get byId() { return this.tablo; }                                     // NORAD -> OMM kaydı (has, get); liste kurulmadan null
   get omm() { return this.tablo ? this.tablo.liste() : null; }          // bütün kayıtlar: yalnız gerçekten gerekince (17 bin nesne kurulur)
   get gp() { return this.gpTablo ? this.gpTablo.liste() : null; }       // operatör verisi katılmamış standart GP
@@ -179,7 +185,7 @@ export class SatLayer {
     // iş parçacığı kurulamadıysa sorulmaz: veri çözülemez, CelesTrak boşuna yorulur
     if (!d && !this.soru.yok) try { d = await celestrakDirect(metin); direct = true; } catch (e) { errs.push(tr('doğrudan') + ': ' + hataMetni(e)); }
     if (token !== this.loadId) { this.birak(d); return; }         // bu arada daha yeni bir yükleme başladı
-    if (!d) { this.hata = true; this.info = { status: tr('Uydu verisi alınamadı ({0})', errs.join(' · ')) }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
+    if (!d) { this.hata = true; console.warn('LS19 uydu verisi:', errs.join(' · ')); this.info = { status: 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
     this.hata = false; this.supNo = 0; this.supInfo = null;
     this.setGp(d);                                                // eldeki veri hemen gösterilir
     this.loadSup(v, token);                                       // operatör verisi arkadan gelir
@@ -295,7 +301,7 @@ export class SatLayer {
         const q = new URLSearchParams({ cmd: m.cmd, start: iso(t0), stop: iso(t1), step });
         const r = await fetch('api/horizons?' + q.toString()), d = await r.json();
         if (key !== this.moonKey) return;
-        if (!r.ok) { m.fail = true; m.status = 'veri alınamadı (bağlantı)'; return; }
+        if (!r.ok) { m.fail = true; m.status = 'veri alınamadı'; return; }
         if (d.hata || !d.satirlar || d.satirlar.length < 2) { m.status = 'bu tarihlerde veri yok'; return; }
         m.rows = d.satirlar.map((row) => ({ t: E.tFromJdTdb(row[0]), r: row.slice(1, 4), v: row.slice(4, 7) }));
         m.status = 'hazır';
@@ -304,7 +310,7 @@ export class SatLayer {
           new THREE.LineBasicMaterial({ color: 0xff9ee8, transparent: true, opacity: 0.55, toneMapped: false }));
         m.trail.frustumCulled = false; this.scene.add(m.trail);
         if (MOON_MODELS[m.name]) { this.moonModelEntries.push({ uid: 'm' + m.name, m, key: MOON_MODELS[m.name], name: m.name, center: (tt) => E.moonPos(tt) }); this.models.setEntries([...this.modelEntries, ...this.moonModelEntries]); }
-      } catch (err) { m.fail = true; m.status = 'veri alınamadı'; } finally { if (key === this.moonKey) this.changed(); }
+      } catch (err) { m.fail = true; m.status = err instanceof TypeError ? 'veri alınamadı (bağlantı)' : 'veri alınamadı'; } finally { if (key === this.moonKey) this.changed(); }
     };
     // sırayla (JPL: aynı anda tek istek); geçici hatada yalnız inmeyenler 10 dk arayla, en çok 6 kez yeniden sorulur; tarih aralığı değişince durur
     const tur = async (kalan) => { for (const m of kalan) { if (key !== this.moonKey) return; await al(m); } };

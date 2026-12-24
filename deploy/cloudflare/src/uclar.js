@@ -21,7 +21,11 @@ export function baglam(context) {
   const u = new URL(context.request.url);
   return { o: ortam(context.env), url: u, q: u.searchParams, host: u.host, waitUntil: context.waitUntil ? (p) => context.waitUntil(p) : null };
 }
-const yasBasligi = (veriT) => String(Math.max(0, Math.round((Date.now() - veriT) / 1000)));
+// verinin kaynaktan alındığı an (ms). Yaş değil an gider: tarayıcı yanıtı önbellekten yeniden kullanınca yazılı yaş eski kalırdı. Bilinmiyorsa başlık yok
+// (tarayıcı en yeni yörünge çağından alt sınır bulur)
+const zamanBasligi = (veriT) => (veriT ? { 'X-LS19-T': String(veriT) } : {});
+// kaynak alınamadı: `hata` ziyaretçiye gösterilebilecek cümle, `ayrinti` teknik neden (tarayıcı yalnız konsola yazar)
+const veriYok = (msg, e) => json({ hata: msg, ayrinti: kisa(e) }, { status: 503 });
 
 // ---------------------------------------------------------------- CelesTrak: özel kopya (LS19-data) ya da CelesTrak'ın kendisi
 const KOPYA_TTL = 1800;                // kopya GitHub'dan okunur (CelesTrak'tan değil): yarım saatte bir tazelenebilir; kopyanın kendisi 2 saatte bir yenilenir
@@ -46,8 +50,8 @@ async function celestrakListesi(b, { key, mirrorFile, url, etiket }) {
         const g = await getirAkis(b.o, b.o.dataRaw + mirrorFile, { tries: 2, timeoutMs: 30000, identity: false, redirect: 'manual', headers: { Authorization: 'token ' + b.o.token } });
         const uz = g.headers.get('content-length');
         if (uz !== null && Number(uz) < 64) { await g.body.cancel(); throw new Error('kopya boş'); }
-        let veriT = Date.now(); try { veriT = await kopyaZamani(b, mirrorFile); } catch (e) { /* üst bilgi isteğe bağlı */ }
-        return { body: g.body, meta: { ct: 'application/json; charset=utf-8', ce: gzipli(g), ttl: KOPYA_TTL, veriT, h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak (2 saatlik kopya)') } } };
+        let veriT = null; try { veriT = await kopyaZamani(b, mirrorFile); } catch (e) { /* üst bilgi isteğe bağlı */ }
+        return { body: g.body, meta: { ct: 'application/json; charset=utf-8', ce: gzipli(g), ttl: KOPYA_TTL, veriT, h: { 'X-LS19-Kaynak': encodeURIComponent(etiket + 'CelesTrak kopyası') } } };
       } catch (e) { ilkHata = e; }
     }
     // CelesTrak: aynı grup 2 saatten sık indirilmez (ttl 2 sa, veri merkezi başına); başarısız indirme de yarım saat yinelenmez
@@ -62,7 +66,7 @@ async function celestrakListesi(b, { key, mirrorFile, url, etiket }) {
     } catch (e) { throw ilkHata ? new Error(`kopya: ${kisa(ilkHata)} · CelesTrak: ${kisa(e)}`) : e; }                 // kopya da denenmişse kısa beklenir (kopya düzelebilir)
   } });
 }
-const celestrakYaniti = (r) => akistan(r, { maxAge: 600, swr: 6 * PERIODS.gp, headers: { 'X-LS19-Yas': yasBasligi(r.meta.veriT || r.meta.t) } });
+const celestrakYaniti = (r) => akistan(r, { maxAge: 600, swr: 6 * PERIODS.gp, headers: zamanBasligi(r.meta.veriT) });
 
 // /api/gp?group=active[&fmt=col] · /api/gp?catnr=N
 // fmt=col: Vercel sürümü sütunlu biçim ({ n, cols }) üretir; burada üretilmez, ham OMM dizisi döner (7 MB'lık JSON'u ayrıştırıp dönüştürmek
@@ -73,7 +77,7 @@ export async function gp(b) {
   if (!GP_GROUPS.has(group)) return hata('bilinmeyen grup', 400);
   try {
     return celestrakYaniti(await celestrakListesi(b, { key: 'gp:' + group, mirrorFile: group === 'active' ? 'gp_active.json' : null, url: celestrakGroupUrl(group), etiket: '' }));
-  } catch (e) { return hata('CelesTrak verisi alınamadı: ' + kisa(e)); }
+  } catch (e) { return veriYok('CelesTrak verisi alınamadı', e); }
 }
 async function tekUydu(b, s) {
   if (!NORAD_OK(s)) return hata('geçersiz NORAD numarası', 400);
@@ -87,8 +91,8 @@ async function tekUydu(b, s) {
       if (!kayit) return { buf: enc.encode(JSON.stringify({ hata: 'güncel yörünge verisi yok' })).buffer, meta: { status: 404 } };
       return { buf: g.buf, meta: { ct: 'application/json; charset=utf-8', veriT: Date.now(), h: { 'X-LS19-Kaynak': 'CelesTrak' } } };
     } });
-  } catch (e) { return hata('CelesTrak verisi alınamadı: ' + kisa(e)); }
-  return kayittan(r, { maxAge: 600, swr: 6 * PERIODS.gp, headers: { 'X-LS19-Yas': yasBasligi(r.entry.meta.veriT || r.entry.meta.t) } });
+  } catch (e) { return veriYok('CelesTrak verisi alınamadı', e); }
+  return kayittan(r, { maxAge: 600, swr: 6 * PERIODS.gp });
 }
 
 // /api/supgp?file=iss — CelesTrak Supplemental GP (operatörlerin kendi yörünge çözümleri)
@@ -96,7 +100,7 @@ export async function supgp(b) {
   const f = b.q.get('file') || '';
   if (!SUP_FILES.has(f)) return hata('bilinmeyen dosya', 400);
   try { return celestrakYaniti(await celestrakListesi(b, { key: 'sup:' + f, mirrorFile: `sup_${f}.json`, url: celestrakSupUrl(f), etiket: 'SupGP · ' })); }
-  catch (e) { return hata('SupGP verisi alınamadı: ' + kisa(e)); }
+  catch (e) { return veriYok('SupGP verisi alınamadı', e); }
 }
 
 // ---------------------------------------------------------------- hazır veri kümeleri ("cf-veri" Release'i; veri/yayimla.mjs)
@@ -123,9 +127,9 @@ async function hazirAkis(b, ad, d) {
     return { body: g.body, meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } };
   } });
 }
-const hazirYanit = (r, d, period) => akistan(r, { maxAge: Math.min(period, 3600), swr: 2 * period, headers: { 'X-LS19-Yas': yasBasligi(d.t), 'X-LS19-Hazir': '1' } });
+const hazirYanit = (r, d, period) => akistan(r, { maxAge: Math.min(period, 3600), swr: 2 * period, headers: { ...zamanBasligi(d.t), 'X-LS19-Hazir': '1' } });
 // Yedek: derlemede siteye eklenen kopya (dist/hazir/, veri/kopyala.mjs). GitHub, Cloudflare'in paylaşımlı çıkış IP'lerine 429 verebilir; o zaman
-// önbelleği soğuk veri merkezi bu kopyayı sunar (en çok son dağıtım kadar eski; X-LS19-Yas gerçek yaşı söyler). ASSETS okuması dış istek değildir.
+// önbelleği soğuk veri merkezi bu kopyayı sunar (en çok son dağıtım kadar eski; X-LS19-T gerçek anı söyler). ASSETS okuması dış istek değildir.
 let yerelManifest = null;
 async function yerelKayit(b, ad) {
   if (!b.o.varlik) return null;
@@ -165,7 +169,7 @@ export async function asteroids(b) {
   const set = b.q.get('set') || 'neo';
   if (!['neo', 'mb'].includes(set)) return hata('bilinmeyen küme', 400);
   try { return await hazir(b, 'asteroids_' + set, PERIODS[set]); }
-  catch (e) { return hata('JPL SBDB verisi alınamadı: ' + kisa(e)); }
+  catch (e) { return veriYok('JPL SBDB verisi alınamadı', e); }
 }
 
 // /api/sentry — hazır küme; yoksa JPL'den canlı (liste küçük: ~2 bin kayıt)
@@ -177,7 +181,7 @@ export async function sentry(b) {
         return { buf: enc.encode(JSON.stringify(sentryBody(compactSentry(JSON.parse(metin(g.buf)))))).buffer, meta: { ct: 'application/json; charset=utf-8' } };
       } });
       return kayittan(r, { maxAge: 3600, swr: 7 * PERIODS.sentry });
-    } catch (e) { return hata('Sentry verisi alınamadı: ' + kisa(e)); }
+    } catch (e) { return veriYok('Sentry verisi alınamadı', e); }
   }
 }
 
@@ -207,7 +211,7 @@ export async function launches(b) {
     return kayittan(r, { maxAge: 300, swr: 600 });
   } catch (e) {
     if (eskiHazir) return hazirYanit(eskiHazir.r, eskiHazir.d, 600);                 // eski LL2 kataloğu, yedek de yoksa
-    return hata('Fırlatma verisi alınamadı: ' + kisa(e));
+    return veriYok('Fırlatma verisi alınamadı', e);
   }
 }
 
@@ -223,7 +227,7 @@ export async function sbdb(b) {
       return { buf: g.buf, meta: { ct: 'application/json; charset=utf-8' } };
     } });
     return kayittan(r, { maxAge: 3600, swr: 7 * 86400 });
-  } catch (e) { return hata('SBDB verisi alınamadı: ' + kisa(e)); }
+  } catch (e) { return veriYok('SBDB verisi alınamadı', e); }
 }
 // /api/horizons?cmd=-85&start=…&stop=…&step=10m — yalnız Ay uyduları katmanının hedefleri (HZ_TARGETS)
 export async function horizons(b) {
@@ -238,7 +242,7 @@ export async function horizons(b) {
       return { buf: enc.encode(JSON.stringify(out)).buffer, meta: { ct: 'application/json; charset=utf-8' } };
     } });
     return kayittan(r, { maxAge: 3600, swr: 86400 });
-  } catch (e) { return hata('Horizons verisi alınamadı: ' + kisa(e)); }
+  } catch (e) { return veriYok('Horizons verisi alınamadı', e); }
 }
 
 // /api/surum — zaman kovaları (Vercel ile aynı "bulut" kipi)

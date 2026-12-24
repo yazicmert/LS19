@@ -2,7 +2,7 @@
 // gözlemci, yaklaşan geçişler, gökyüzü çizimi, bildirimler). Ay görevinin fizik motorundan tamamen bağımsızdır.
 import * as P from './passes.js';
 import { CITIES, gozlemciOku } from './tracker.js';
-import { fmt, fmtEksi } from './format.js';
+import { fmt, fmtEksi, yasMetni, ESKI_MS } from './format.js';
 import { saat, gun, fark, tarih, dilimAdi } from './gecissaati.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 import { applyIcons, icon } from './icons.js';
@@ -28,7 +28,7 @@ export class SkyClock {
 
 const KONUM = ['#obsLat', '#obsLon', '#obsH'];
 // görünür geçiş yokken üst karttaki metin (Tracker.passState)
-const UST_DURUM = { bos: 'takip listesi boş', veri: 'uydu verisi bekleniyor…', hesap: 'hesaplanıyor…', yok: '3 gün içinde geçiş yok', gorunmez: '3 gün içinde çıplak gözle görünen geçiş yok', var: '3 gün içinde çıplak gözle görünen geçiş yok' };
+const UST_DURUM = { bos: 'takip listesi boş', veri: 'uydu verisi bekleniyor…', verihata: 'uydu verisi alınamadı; 10 dakikada bir yeniden denenir', hesap: 'hesaplanıyor…', yok: '3 gün içinde geçiş yok', gorunmez: '3 gün içinde çıplak gözle görünen geçiş yok', var: '3 gün içinde çıplak gözle görünen geçiş yok' };
 
 export class SkyUI {
   constructor({ clock, tracker, sats, asts, setSkyCam, lookAt, follow }) {
@@ -83,7 +83,9 @@ export class SkyUI {
   }
   searchAdd(q) {
     const L = this.sats, T = this.tracker, ul = $('#watchResults');
-    listeKur(ul, (q && L.search ? L.search(q) : []).map((i) => {
+    const R = q && L.search ? L.search(q) : [];
+    if (q && !R.length) { listeKur(ul, [{ li: mk('li', 'dim', L.aramaNotu()) }]); return; }
+    listeKur(ul, R.map((i) => {
       const id = +L.ids[i], have = T.has(id), li = mk('li', have ? 'dim' : ''), nm = mk('span', 'tk-rname', L.names[i]); nm.setAttribute('translate', 'no');
       li.append(nm, mk('span', 'k', have ? 'listede' : `#${id}`));
       return { li, sec: have ? null : () => { if (T.add(id)) { this.kutu.bitti(); T.computePasses(true); } } };
@@ -128,11 +130,16 @@ export class SkyUI {
     if (np) {
       const tl = np.visFrom || np.rise.ms, dt = tl - Date.now();
       el.replaceChildren(mk('div', 'k', 'Sonraki görünür geçiş'), mk('b', null, np.name),
-        mk('div', null, dt > 0 ? t('{0} {1} ({2}) · {3} sonra · en yüksek {4}° {5}', gun(tl, o), saat(tl, o), fark(tl, o), fmtDelta(dt), fmt(np.max.el, 0), P.compass(np.max.az)) : t('ŞİMDİ görünür · bitiş {0} ({1}) · en yüksek {2}° {3}', saat(np.visTo, o), fark(tl, o), fmt(np.max.el, 0), P.compass(np.max.az))));
-    } else el.replaceChildren(mk('div', 'k', 'Sonraki görünür geçiş'), mk('div', null, UST_DURUM[this.tracker.passState()]));
-    $('#skyCounts').textContent = `${fmt(this.sats.n || 0, 0)} uydu · ${fmt(this.asts.n || 0, 0)} asteroit`;
+        mk('div', null, dt > 0 ? t('{0} {1} ({2}) · {3} sonra · en yüksek {4}° {5}', gun(tl, o), saat(tl, o), fark(tl, o), fmtDelta(dt), fmt(np.max.el, 0), P.compass(np.max.az)) : t('ŞİMDİ görünür · bitiş {0} ({1}) · en yüksek {2}° {3}', saat(np.visTo, o), fark(tl, o), fmt(np.max.el, 0), P.compass(np.max.az))),
+        ...(this.sats.yasMs() > ESKI_MS ? [mk('div', 'veri-eski', `Yörünge verisi ${yasMetni(this.sats.yasMs())} önce alındı; geçiş saatleri kayabilir.`)] : []));
+    } else el.replaceChildren(mk('div', 'k', 'Sonraki görünür geçiş'), mk('div', null, UST_DURUM[this.gecisDurumu()]));
+    const nu = this.sats.n ? fmt(this.sats.n, 0) : '—', na = this.asts.n ? fmt(this.asts.n, 0) : '—';                       // inmeyen katman 0 değil —
+    $('#skyCounts').textContent = this.asts.n && this.asts.kumeHatasi() ? `${nu} uydu · ${na} asteroit (eksik)` : `${nu} uydu · ${na} asteroit`;
     if (performance.now() - this.lastList > 1000) { this.lastList = performance.now(); this.renderWatchValues(ms); }
   }
+
+  // Tracker.passState; uydu listesi alınamadıysa 'veri' (bekleniyor) yerine 'verihata'
+  gecisDurumu() { const s = this.tracker.passState(); return s === 'veri' && this.sats.hata ? 'verihata' : s; }
 
   // ---------------------------------------------------------------- Takip sekmesi
   // Sade düzen: konum kartı · takip listesi (boşken tek dokunuşla öneriler) · geçiş kartları (seçilen geçişin ayrıntısı ve gökyüzü
@@ -210,9 +217,10 @@ export class SkyUI {
     const list = all.filter((p) => p.kind === 'sabit' || !this.visOnly || p.visible).slice(0, 40);
     if (!list.length) {
       const li = mk('li', 'tk-empty');
-      const st = T.passState();
+      const st = this.gecisDurumu();
       if (st === 'bos') li.appendChild(mk('p', null, 'Geçişleri görmek için takip listesine uydu ekle.'));
       else if (st === 'veri') li.appendChild(mk('p', null, 'Uydu verisi bekleniyor…'));
+      else if (st === 'verihata') li.appendChild(mk('p', null, this.sats.aramaNotu()));
       else if (st === 'hesap') li.appendChild(mk('p', null, 'Geçişler hesaplanıyor…'));
       else if (this.visOnly && all.length) {
         li.appendChild(mk('p', null, '3 gün içinde çıplak gözle görünen geçiş yok.'));

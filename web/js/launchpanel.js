@@ -7,15 +7,15 @@
 //   İstatistik — seçili yılın sayıları, yıllara göre fırlatmalar (tek seri sütun; seçili yıl vurgulu, üzerine gelince değer; tıklayınca o yıl),
 //               en çok fırlatan roketler / ülkeler / yerler ve ana yükün amacına göre dağılım (dokununca Geçmiş o süzgeçle açılır).
 // Veritabanı yalnız Geçmiş ya da İstatistik ilk açılınca indirilir. Kaynak verisi (roket, görev, açıklama) çevrilmez: translate="no".
-import { bekliyor, kaynaklari, catalogObjects, precRank } from './launchdata.js';
+import { bekliyor, kaynaklari, kaynakT, catalogObjects, precRank } from './launchdata.js';
 import { ilkYorunge, aracDahil, cosparMi, kesinKod, canliUyar, yeniler, veriBoslugu, veriGunu, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, countryOf, ORBIT } from './launchdb.js';
 import { whenText, cdText, statusChip, saatBelli } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
-import { fmt, HM } from './format.js';
+import { fmt, HM, yasMetni } from './format.js';
 import { $, mk } from './uiutil.js';
 import { applyIcons } from './icons.js';
-import { LOC, t, isEn } from './i18n.js';
+import { LOC, t, isEn, hataMetni } from './i18n.js';
 
 const PAGE = 40;
 const NOF = () => ({ q: '', yil: null, ulke: null, sonuc: null, amac: null, roket: null, yer: null });
@@ -89,7 +89,7 @@ export class LaunchPanel {
   }
   async loadDb() {
     this.dbLoading = true; this.dbErr = null;
-    try { this.db = await loadLaunchDb(); } catch (e) { this.dbErr = e.message; }
+    try { this.db = await loadLaunchDb(); } catch (e) { this.dbErr = hataMetni(e); }
     this.dbLoading = false; this.render();
   }
   visible() { return this.root && !this.root.closest('.tabpage').hidden; }
@@ -401,7 +401,7 @@ export class LaunchPanel {
     }
     if (cat || this.launches.cat) {
       const c = cat || this.launches.cat, src = kaynaklari(c, db);                 // karma takvimde iki kaynak
-      parts.push([mk('span', null, db ? 'Son günler:' : 'Kaynak:'), ' ', ...src.flatMap((x, i) => [...(i ? [' · '] : []), link(t(x.t), x.u)]), ' · ', mk('span', null, `${fmt(Math.max(0, (Date.now() - c.t) / 60000), 0)} dk önce alındı`)]);
+      parts.push([mk('span', null, db ? 'Son günler:' : 'Kaynak:'), ' ', ...src.flatMap((x, i) => [...(i ? [' · '] : []), link(t(x.t), x.u), ' · ', mk('span', null, `${yasMetni(Date.now() - kaynakT(c, x, db))} önce alındı`)])]);
     }
     parts.forEach((ps, k) => { if (k) p.appendChild(mk('br')); p.append(...ps); });
     if (!db) p.append(mk('br'), mk('span', null, 'Saatler yerel saattir; T-0 kesinliği kaynağın bildirdiği kadardır.'));

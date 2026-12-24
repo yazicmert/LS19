@@ -38,7 +38,7 @@ const EPOK = { epok: 2461200.5, n: 1, o: { '2024 XX': [2460000.5, 2, 2.01, 0.21,
   A.pending = true; A.worker.postMessage({ cmd: 'prop', id: ++A.reqId, et: 8e8 }); await kur(() => A.etProp === 8e8); const p = A.geo.attributes.position.array, h = A.helio(0, 0);
   check('konumlar yeni katalogdan hesaplanır', A.etProp === 8e8 && !A.pending && p.length === 21 && p.every(Number.isFinite) && !!h);
   const no = A.birNo; A.onMsg({ type: 'birlesti', no: no - 1 }); check('eski birleştirme yanıtı sayılmaz', A.n === 7);
-  durum = 503; check('HTTP hatası: yükleme başarısız, katalog durur', await A.load('neo') === false && A.n === 7 && /JPL meşgul/.test(A.info.status), A.info.status); durum = 200;
+  durum = 503; check('HTTP hatası: yükleme başarısız, katalog durur', await A.load('neo') === false && A.n === 7 && A.kHata.neo && A.kume('neo').var && A.grupEksik(1) === null, J(A.kHata)); durum = 200;
   const M = new AsteroidLayer(new THREE.Scene(), el()); M.worker.postMessage = () => {}; const q = M.load('neo'); M.worker.onerror({}); check('çalışmayan iş parçacığı: yükleme başarısız biter, asılı kalmaz', await q === false && await M.load('mb') === false, M.info.status);
   clearTimeout(A.epokT); clearTimeout(M.epokT);
 }

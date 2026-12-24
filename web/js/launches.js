@@ -2,14 +2,13 @@
 // Sıra: 1) sunucu vekili api/launches (yerel sunucu.py ya da bulut; LL2, yedek RocketLaunch.Live) · 2) vekil yoksa, yedeğe düştüyse ya da
 // LL2 kataloğu saatlerdir yenilenmediyse (yayımlayıcı durmuş) Launch Library 2'ye tarayıcıdan doğrudan (CORS açık; anahtarsız IP başına saatte 15 istek: yanıt Cache Storage'da 30 dk tutulur).
 // LL2'ye ulaşılamazsa eldekilerden en uygunu gösterilir (launchdata.js katalogSec): vekilin yedeği, önbellekteki kopya ya da ekrandaki katalog.
-import { t } from './i18n.js';
-import { LL2_UPCOMING, LL2_PREVIOUS, LL2_TAZE_MS, LAUNCH_PERIOD_S, buildCatalog, katalogSec } from './launchdata.js';
+import { LL2_UPCOMING, LL2_PREVIOUS, LL2_TAZE_MS, LAUNCH_PERIOD_S, buildCatalog, katalogSec, gecmisAl } from './launchdata.js';
 
 const CACHE_NAME = 'ls19-launches';
 const valid = (c) => !!(c && Array.isArray(c.yaklasan) && Array.isArray(c.gecmis) && c.kod);
 async function getJson(url) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).hata || ('HTTP ' + r.status));
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error([j.hata, j.ayrinti].filter(Boolean).join(': ') || 'HTTP ' + r.status); }
   return r.json();
 }
 // önbellekteki LL2 kataloğu: { cat, t } ya da null
@@ -27,7 +26,7 @@ async function ll2Iste(son) {
   const [u, p] = await Promise.all([getJson(LL2_UPCOMING), getJson(LL2_PREVIOUS).catch(() => null)]);
   if (!Array.isArray(u.results)) throw new Error('beklenmeyen yanıt');
   const tam = !!p && Array.isArray(p.results), cat = buildCatalog('ll2', u.results, tam ? p.results : []);
-  if (!tam && son) cat.gecmis = son.gecmis;
+  if (!tam && son) gecmisAl(cat, son);
   await sakla(cat); return cat;
 }
 
@@ -37,7 +36,7 @@ export class Launches {
   async load(v) {
     this.loading = true;
     const errs = [], dene = async (ad, f) => { try { const c = await f(); if (!valid(c)) throw new Error('beklenmeyen yanıt'); return c; } catch (e) { errs.push(ad + ': ' + e.message); return null; } };
-    const vekil = await dene(t('sunucu yanıtı'), () => getJson('api/launches' + (v != null ? '?v=' + v : '')));
+    const vekil = await dene('sunucu', () => getJson('api/launches' + (v != null ? '?v=' + v : '')));
     const taze = (c) => !!c && c.kod === 'll2' && Date.now() - (c.t || 0) < LL2_TAZE_MS;
     let guncel = vekil, eski = null;
     if (!taze(vekil)) {
@@ -46,7 +45,7 @@ export class Launches {
       if (d) guncel = d;
     }
     const sec = taze(guncel) ? guncel : katalogSec([vekil, eski && eski.cat, this.cat]);
-    if (sec) { this.cat = sec; this.err = null; } else this.err = 'Fırlatma takvimi alınamadı (' + errs.join(' · ') + ')';
+    if (sec) { this.cat = sec; this.err = null; } else { this.err = 'Fırlatma takvimi alınamadı; 10 dakikada bir yeniden denenir.'; console.warn('LS19 fırlatma takvimi:', errs.join(' · ')); }
     this.loading = false;
     if (this.onChange) this.onChange();
     return !!guncel;

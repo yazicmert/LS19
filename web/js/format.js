@@ -1,7 +1,7 @@
 // Sayı ve tarih biçimleri (arayüz diline göre tr-TR ya da en-US; js/i18n.js). Intl biçimleyicileri bir kez kurulup önbelleğe alınır:
 // Number.prototype.toLocaleString(yerel, seçenek) her çağrıda yeni biçimleyici kurar (~27 µs); önbellekli NumberFormat.format ~0,6 µs.
 // Arayüz her 100 ms'de onlarca değer biçimlediği için fark ölçülebilir (kontrol sekmesi ~250 değer/güncelleme).
-import { LOC, DAY, MONTHS_SHORT } from './i18n.js';
+import { LOC, DAY, MONTHS_SHORT, UNIT, t } from './i18n.js';
 export { LOC };
 const nf = new Map();
 
@@ -15,6 +15,13 @@ export function numberFormat(d = 0) {
 export const fmt = (x, d = 0) => (Number.isFinite(x) ? numberFormat(d).format(x) : '—');
 // eksi işareti U+2212 ve "-0,00" yok: işaretin elle de yazıldığı panellerde (kontrol, efemeris) tek biçim
 export const fmtEksi = (x, d = 0) => { const s = fmt(x, d); return s[0] !== '-' ? s : /[1-9]/.test(s) ? '−' + s.slice(1) : s.slice(1); };
+// verinin yaşı (ms), her panelde aynı birimle: 90 dakikaya dek dk, 48 saate dek sa, sonra gün; bilinmiyorsa '—'
+export function yasMetni(ms) {
+  if (!Number.isFinite(ms)) return '—';
+  const s = Math.max(60, ms / 1000);
+  return s < 5400 ? `${fmt(s / 60, 0)} ${UNIT.min}` : s < 48 * 3600 ? `${fmt(s / 3600, s < 36e3 ? 1 : 0)} ${UNIT.h}` : t('{0} gün', fmt(s / 86400, 0));
+}
+export const ESKI_MS = 24 * 3600e3;                      // bundan eski yörünge verisi panelde uyarı rengiyle yazılır
 // yüzde, dile göre: "%12" (İngilizcede "12%"); işaret yanına yazılacaksa çevirmenin yüzde kuralı tutmaz
 export const yuzde = (x, d = 0) => (LOC === 'en-US' ? fmt(x, d) + '%' : '%' + fmt(x, d));
 // üstel yazım, arayüz dilinin ondalık ayracıyla: 3.04e-6 → "3,04e-6" (İngilizcede "3.04e-6")

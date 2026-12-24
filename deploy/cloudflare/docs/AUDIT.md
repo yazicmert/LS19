@@ -65,7 +65,7 @@ checked by `deploy/cloudflare/test/run.mjs` in workerd.
 
 | Endpoint | Parameters and validation (unchanged) | Status codes | Body | Cloudflare source | Difference from Vercel |
 |---|---|---|---|---|---|
-| `/api/gp?group=` | group ∈ 12 names, default `active` | 200, 400, 503 | OMM JSON array | private mirror (`gp_active.json`) when token set, else CelesTrak; streamed | `fmt=col` returns the raw array (client accepts both); `X-LS19-Kaynak`, `X-LS19-Yas` kept |
+| `/api/gp?group=` | group ∈ 12 names, default `active` | 200, 400, 503 | OMM JSON array | private mirror (`gp_active.json`) when token set, else CelesTrak; streamed | `fmt=col` returns the raw array (client accepts both); `X-LS19-Kaynak`, `X-LS19-T` (time of the data, ms) |
 | `/api/gp?catnr=` | `^\d{1,6}$`, ≥ 1 | 200, 400, 404 `{hata:'güncel yörünge verisi yok'}`, 503 | OMM array | CelesTrak, 2 h cache | none |
 | `/api/supgp?file=` | file ∈ 11 names | 200, 400, 503 | OMM array | mirror `sup_<f>.json`, else CelesTrak | none (`SupGP · …` source header kept) |
 | `/api/asteroids?set=` | `neo` \| `mb` | 200, 400, 503 | `{set, aciklama, kaynak, t, n, cols}` | prebuilt (`cf-veri`), gzip passthrough; build-time copy if GitHub refuses | data age up to 24 h + publish delay (Vercel: same 24 h bucket). No live fallback |

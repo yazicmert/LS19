@@ -11,7 +11,7 @@ import { fmt } from './format.js';
 import { mk } from './uiutil.js';
 import { applyIcons } from './icons.js';
 import { COUNTRY, cosparMi } from './launchdb.js';
-import { LOC, t, lang, UNIT } from './i18n.js';
+import { LOC, t, lang, UNIT, hataMetni } from './i18n.js';
 
 const MEMBERS = 30;                                  // açılan grupta önce gösterilen yük sayısı
 const noTr = (el) => { el.setAttribute('translate', 'no'); return el; };
@@ -42,7 +42,7 @@ export class PayloadView {
     else {
       box.appendChild(mk('p', 'py-wait', 'Yükler yükleniyor…'));
       loadPayloads(year).then((pd) => { DATA.set(year, pd); if (box.isConnected) done(pd); })
-        .catch((e) => { if (box.isConnected) box.replaceChildren(mk('p', 'py-wait', t('Yük verisi alınamadı ({0})', e.message)), ...(fallback ? [fallback()] : [])); });
+        .catch((e) => { if (box.isConnected) box.replaceChildren(mk('p', 'py-wait', t('Yük verisi alınamadı ({0})', hataMetni(e))), ...(fallback ? [fallback()] : [])); });
     }
     return box;
   }

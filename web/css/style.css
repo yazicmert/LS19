@@ -150,6 +150,7 @@ body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: 
 .tbl th { color: var(--text-muted); font-weight: 500; }
 .tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tbl td.dev { color: var(--warn); }
+.veri-eski { color: var(--warn); }                     /* eski ya da alınamayan veri */
 .tbl tfoot td { color: var(--text-secondary); }
 .note { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
 .note.warn { color: var(--warn, #f0a14a); }

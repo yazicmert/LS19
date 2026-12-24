@@ -132,7 +132,7 @@ export class DeflectUI {
   // ---------------------------------------------------------------- 1 · hedef
   search(q) {
     const A = this.asts, ul = $('#dfResults'), L = q ? A.search(q) : [];
-    if (q && !L.length) { listeKur(ul, [{ li: mk('li', 'dim', A.n ? 'Eşleşen asteroit yok' : 'Katalog yükleniyor…') }]); return; }
+    if (q && !L.length) { listeKur(ul, [{ li: mk('li', 'dim', A.n ? A.aramaNotu() : (A.info && A.info.status) || 'Katalog yükleniyor…') }]); return; }
     listeKur(ul, L.map((i) => {
       const c = A.C.cls[i], des = A.C.des[i];
       return { li: mk('li', null, `${A.label(i)} · ${(CLASS_TR[c] || c || '').split(' (')[0]}${A.C.pha[i] ? ' · potansiyel tehlikeli' : ''}`), sec: () => { this.kutu.bitti(); this.setTargetDes(des); } };

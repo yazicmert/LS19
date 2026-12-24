@@ -1,7 +1,7 @@
 // Uydular sekmesi (ui.js'ten ayrıldı; UI'ya karıştırılır): uydu katmanına bağlanma, grup listesi, arama, Ay uyduları ve seçili uydunun ayrıntı tablosu.
 import * as E from './engine.js';
-import { SAT_GROUPS, PROXY_LABELS } from './satlayer.js';
-import { fmt } from './format.js';
+import { SAT_GROUPS } from './satlayer.js';
+import { fmt, yasMetni, ESKI_MS } from './format.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 
 export class SatPanel {
@@ -17,11 +17,13 @@ export class SatPanel {
   renderSats() {
     const L = this.sats; if (!L) return;
     const st = $('#satStatus'); st.replaceChildren();
-    const line = (txt) => { const d = document.createElement('div'); d.textContent = txt; st.appendChild(d); };
+    const line = (txt, uyari) => { const d = document.createElement('div'); d.textContent = txt; if (uyari) d.className = 'veri-eski'; st.appendChild(d); };
     if (L.n > 0) {
       const ep = new Date(L.epochMs).toISOString().slice(0, 16).replace('T', ' ');
-      const y0 = L.src ? L.src.yas + (Date.now() - L.src.t) / 1000 : 0, yas = y0 >= 60 ? y0 : 0;      // iniş anındaki yaş + o andan beri geçen süre
-      line(`${fmt(L.n, 0)} aktif uydu · kaynak: ${!L.src ? '—' : PROXY_LABELS.includes(L.src.kaynak) ? 'CelesTrak kopyası' : L.src.kaynak}${!yas ? '' : yas < 48 * 3600 ? ` (${fmt(yas / 3600, 1)} sa önce)` : ` (${fmt(yas / 86400, 0)} gün önce)`}`);
+      const yas = L.yasMs(), ek = L.supEksik();
+      line(`${fmt(L.n, 0)} aktif uydu · kaynak: ${L.src ? L.src.kaynak : '—'}${yas > 60e3 ? ` (${yasMetni(yas)} önce)` : ''}`, yas > ESKI_MS);
+      if (L.hata) line('Yenilenemedi; eldeki veri gösteriliyor, 10 dakikada bir yeniden denenir.', true);
+      if (ek) line(`Operatör verisi: ${ek.inen}/${ek.n} dosya alındı; ötekilerde standart CelesTrak öğeleri kullanılıyor.`);
       line(`Yörünge öğeleri çağı: ~${ep} UTC`);
     } else line(L.info.status);
     const ul = $('#satGroups'); ul.replaceChildren();
@@ -36,8 +38,9 @@ export class SatPanel {
     this.renderMoonSats();
   }
   satSearch(q) {
-    const L = this.sats;
-    listeKur($('#satResults'), (q ? L.search(q) : []).map((i) => {
+    const L = this.sats, R = q ? L.search(q) : [];
+    if (q && !R.length) listeKur($('#satResults'), [{ li: mk('li', 'dim', L.aramaNotu()) }]);
+    else listeKur($('#satResults'), R.map((i) => {
       const id = +L.ids[i], ad = L.names[i];                                 // sıra numarası değil: liste açıkken katalog yenilenebilir
       return { li: mk('li', null, `${ad} (${id})`), sec: () => { const k = L.indexOf(id); if (k >= 0) L.select(k); this.satKutu.bitti(ad); } };
     }));
