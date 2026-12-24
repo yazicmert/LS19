@@ -846,7 +846,7 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 .labnav .labbrief { margin-left: auto; color: var(--accent-2); border-color: var(--line-2); }          /* bu deneyin brifingini yeniden aç */
 /* deneyin adı kesilmesin: dar tablette (300 px panel) ve dar telefonda boşluklar küçülür */
 @media (min-width: 761px) and (max-width: 1100px) { .labnav { gap: 2px; padding: 6px; } .labnav button { min-width: 36px; } .labnav button.on { padding: 0 6px; } }
-@media (max-height: 430px) and (min-width: 761px) and (max-width: 1100px) { #labPanel .labnav button.on svg { display: none; } }          /* yatay telefon: deneyin adı ("Moon mission") kesilmesin */
+@media (max-height: 430px) and (min-width: 761px) and (max-width: 1100px) { #labPanel .labnav button.on { padding: 0 4px; } #labPanel .labnav button.on svg { display: none; } }          /* yatay telefon: deneyin adı ("Moon mission") kesilmesin */
 @media (max-width: 385px) { .labnav { gap: 3px; padding: 6px 8px; } .labnav button.on { padding: 0 7px; } }
 @media (hover: hover) and (pointer: fine) { .labnav button:not(.on):hover { color: var(--text-primary); background: var(--surface-2); } }
 .labtitles h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
