@@ -56,6 +56,14 @@ const temiz = () => { depo.clear(); O.bellekTemizle(); ag = []; };
   kopya = 200; ilerle(65);
   const d = await iste('/api/gp?group=active');
   check('kopya düzelince taze veri hemen gelir', d.s === 200 && d.h.get('x-ls19-bayat') === null && /kopya/.test(decodeURIComponent(d.h.get('x-ls19-kaynak'))));
+  // verinin anı (X-LS19-T): kopyanın kendi indirme anı; önbellekten sunulunca değişmez, bilinmiyorsa hiç yazılmaz. Eski X-LS19-Yas (donmuş yaş) yok
+  { const T0 = Date.now() - 3600e3; let meta = 200; const once = yanit; yanit = (k, u) => (k.yol.endsWith('meta.json') ? J({ t: T0, indirme: {} }, meta) : once(k, u)); temiz();
+    const x = await iste('/api/gp?group=active'); ilerle(600); const y = await iste('/api/gp?group=active'); meta = 500; temiz(); const z = await iste('/api/gp?group=active'); yanit = once;
+    check('verinin anı: kopyanın indirildiği an, önbellekten de aynı; bilinmiyorsa başlık yok (taze denmez)', x.h.get('x-ls19-t') === String(T0) && y.h.get('x-ls19-t') === String(T0) && y.h.get('x-ls19-yas') === null && z.s === 200 && z.h.get('x-ls19-t') === null, [x, y, z].map((q) => q.h.get('x-ls19-t')).join()); }
+  // hazır küme yokken Sentry JPL'den canlı gelir: boş ya da kesik liste sunulmaz ve saklanmaz; nedeni ayrı alanda
+  { const once = yanit; for (const [ad, g] of [['boş', { count: 0, data: [] }], ['kesik', { count: '1900', data: [{ des: 'x' }] }]]) {
+    yanit = (k) => (k.host === 'ssd-api.jpl.nasa.gov' ? J(g) : null); temiz(); const s = await iste('/api/sentry');
+    check(`Sentry ${ad}: 503, önbelleğe girmez, iletide teknik ayrıntı yok`, s.s === 503 && s.h.get('cache-control') === 'no-store' && s.j.hata === 'Sentry verisi alınamadı' && /eksik yanıt/.test(s.j.ayrinti), JSON.stringify([s.s, s.j]).slice(0, 200)); } yanit = once; }
   // 403 bütün veri merkezinde geçerli: yalıtım belleği silinse de (yeni yalıtım) Cache API'deki kayıt tutar
   temiz(); ct = 403;
   await iste('/api/gp?catnr=25544'); O.bellekTemizle(); const n1 = say('celestrak.org');
@@ -80,6 +88,7 @@ const paket = (ad, govde, t, kaynak) => { const gz = zlib.gzipSync(JSON.stringif
   check('9 saatlik katalog (GitHub zamanlamayı atladı): takvim 5 kayda düşmez — sonraki 5 yedekten, gerisi ve son 20 fırlatma eldekinden', b.s === 200 && b.j.kod === 'rll' && b.j.yaklasan.length === rllKat.yaklasan.length + 28 && b.j.gecmis.length === 20,
     `kod ${b.j.kod}, yaklaşan ${b.j.yaklasan.length}, geçmiş ${b.j.gecmis.length}`);
   check('karma takvim: aynı görev iki kez yok, zaman sırasında, iki kaynağın adı da var', new Set(adlar).size === adlar.length && b.j.yaklasan.every((l, i, d) => !i || i < rllKat.yaklasan.length || l.net >= d[i - 1].net) && /RocketLaunch/.test(b.j.kaynak) && /Space Devs/.test(b.j.kaynak), b.j.kaynak);
+  check('karma takvim: LL2 bölümünün gerçek anı gider (ll2T), kaynak başına yaş yazılır', Math.abs(Date.now() - b.j.ll2T - 9 * 3600e3) < 5000 && Math.abs(Date.now() - b.j.t) < 5000 && L.enEskiT(b.j) === b.j.ll2T && L.kaynakT(b.j, L.CREDITS.ll2) === b.j.ll2T && L.kaynakT(b.j, L.CREDITS.rll) === b.j.t && L.kaynakT(b.j, L.CREDITS.ll2, true) === b.j.ll2T);
   ag = []; const b2 = await iste('/api/launches');
   check('karma takvim önbellekten gelir (yedek 10 dakikada bir sorulur)', b2.j.yaklasan.length === b.j.yaklasan.length && say('fdo.rocketlaunch.live') === 0);
   kur(9); rllDurum = 500; const c = await iste('/api/launches');

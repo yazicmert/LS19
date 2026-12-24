@@ -22,7 +22,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { UA, JPL_UA, isJpl, PERIODS, compactSbdb, sbdbSetQueries, asteroidBody, compactSentry, sentryBody, SENTRY_URL, HZ_TARGETS, HZ_ADIM, horizonsQuery, horizonsHazirAd, horizonsAralik } from '../../../api/_ortak.js';
+import { UA, JPL_UA, isJpl, PERIODS, compactSbdb, jplTam, sbdbSetQueries, asteroidBody, compactSentry, sentryBody, SENTRY_URL, HZ_TARGETS, HZ_ADIM, horizonsQuery, horizonsHazirAd, horizonsAralik } from '../../../api/_ortak.js';
 import { LL2_UPCOMING, LL2_PREVIOUS, RLL_NEXT, LL2_ESKI_MS, launchCatalogOf } from '../../../web/js/launchdata.js';
 import { KARMA_MS } from '../src/firlatma.js';
 import { CF_VERI_DEFAULT } from '../src/ortam.js';
@@ -40,7 +40,6 @@ export const horizonsIsleri = (now = Date.now()) => [now - 864e5, now].flatMap((
 
 // yarım yanıt denetimi: kaynağın bildirdiği sayı ve önceki yayın. Küme gerçekten küçüldüyse 10 gün sonra kabul edilir (yayın kilitlenip kalmasın)
 export const AZALMA = 0.9, AZALMA_MS = 10 * 86400e3;
-const tamMi = (j) => { if (!j || !Array.isArray(j.data) || (j.count != null && Number(j.count) !== j.data.length)) throw new Error(`yarım yanıt (${(j && j.data && j.data.length) || 0}/${(j && j.count) ?? '?'})`); return j; };
 const azalmaDenetle = (n, onceki) => { if (onceki && n < AZALMA * onceki.n && Date.now() - onceki.t < AZALMA_MS) throw new Error(`küme küçüldü (${onceki.n} → ${n})`); };
 
 const bekle = (ms) => new Promise((z) => setTimeout(z, ms));
@@ -74,8 +73,7 @@ export const URETICI = {
   async asteroids_neo(onceki) { return asteroitKumesi('neo', onceki); },
   async asteroids_mb(onceki) { return asteroitKumesi('mb', onceki); },
   async sentry(onceki) {
-    const data = compactSentry(tamMi(await getJson(SENTRY_URL)));
-    if (data.length < 10) throw new Error('Sentry listesi eksik');
+    const data = compactSentry(await getJson(SENTRY_URL));
     azalmaDenetle(data.length, onceki);
     const t = Date.now();
     return { govde: sentryBody(data, t), n: data.length, kaynak: 'JPL Sentry', t };
@@ -105,7 +103,7 @@ async function yayindaki(d) {
 }
 async function asteroitKumesi(set, onceki) {
   const parts = [];
-  for (const u of sbdbSetQueries(set)) parts.push(tamMi(await getJson(u, { timeoutMs: 120000 })));        // JPL: sırayla
+  for (const u of sbdbSetQueries(set)) parts.push(jplTam(await getJson(u, { timeoutMs: 120000 })));        // JPL: sırayla
   const cols = compactSbdb(parts);
   if (cols.a.length < 100) throw new Error('SBDB yanıtı eksik');
   azalmaDenetle(cols.a.length, onceki);

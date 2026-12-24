@@ -106,7 +106,7 @@ Measured from outside on `ls19-test.lookstar19.org` (commit `d52f4c6`, data cent
 - **Defect found:** GitHub answers HTTP 429 to Cloudflare's shared egress IPs, so a data centre with a cold cache (CMH)
   returned 503 for `/api/asteroids`. Fixed: the build copies the public `cf-veri` files to `dist/hazir/`
   (`veri/kopyala.mjs`) and the Function serves them when the Release is unreachable (`X-LS19-Onbellek: derleme`).
-  The fallback is as old as the last deployment; `X-LS19-Yas` reports the real age.
+  The fallback is as old as the last deployment; `X-LS19-T` carries the real time of the data.
 - CelesTrak often rejects Cloudflare (HTTP 522). Only `/api/gp?catnr=` depends on it; the timeout is now 4 s, after
   which the browser asks CelesTrak itself.
 

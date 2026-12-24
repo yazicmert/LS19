@@ -150,8 +150,16 @@ export function compactSbdb(parts) {
 export const asteroidBody = (set, cols, t = Date.now()) => ({ set, aciklama: ASTEROID_SETS[set], kaynak: 'JPL SBDB', t, n: cols.a.length, cols });
 // son gözlem günü: JPL bir kayıtta kesirli gün verir (Bennu: "2020-10-3.80160") → YYYY-AA-GG; başka biçim olduğu gibi kalır
 const gozlemGunu = (s) => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:\.\d+)?$/.exec(s ?? ''); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : s; };
+// JPL liste yanıtı (sbdb_query, Sentry) tam mı: liste var, JPL'in bildirdiği sayıyı (count) tutuyor, en az `enAz` kayıt. Boş ya da kesik yanıt iyi veri
+// diye bir gün saklanmasın: Cloudflare işlevleri, api/ ve yayımlayıcı bunu kullanır; sunucu.py jpl_tam ile aynı kural.
+export function jplTam(j, enAz = 1) {
+  const n = j && Array.isArray(j.data) ? j.data.length : -1;
+  if (n < enAz || (j.count != null && Number(j.count) !== n)) throw new Error(`eksik yanıt (${Math.max(0, n)}/${(j && j.count) ?? '?'})`);
+  return j;
+}
+export const SENTRY_ENAZ = 10;
 export function compactSentry(j) {
-  return (j.data || []).map((s) => ({ des: s.des, ip: num(s.ip, 4), ps: num(s.ps_max, 3), ts: s.ts_max, range: s.range, n: s.n_imp,
+  return jplTam(j, SENTRY_ENAZ).data.map((s) => ({ des: s.des, ip: num(s.ip, 4), ps: num(s.ps_max, 3), ts: s.ts_max, range: s.range, n: s.n_imp,
     D: num(s.diameter, 3), vinf: num(s.v_inf, 4), last_obs: gozlemGunu(s.last_obs) }));
 }
 export const sentryBody = (data, t = Date.now()) => ({ kaynak: 'JPL Sentry', t, n: data.length, data });
