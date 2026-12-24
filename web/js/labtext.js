@@ -174,6 +174,7 @@ export function uncertText(mc, o) {
   }
   const orbit = o.SB ? `Geçiş noktasının yörünge belirsizliği (1σ) ≈ ${kmText(ellipse(o.SB).s1)} (JPL kovaryansı).` : 'Yörünge kovaryansı yok: yalnız itkinin belirsizliği hesaba katıldı.';
   const p0 = mc.pImpact0, p1 = mc.pImpact, kind = Math.max(p0, p1) < P_SIFIR || Math.abs(p1 - p0) < 0.01 * p0 ? 'info' : p1 < p0 ? 'good' : 'bad';
+  if (!o.SB && Math.max(p0, p1) < P_SIFIR) return { kind, title: 'Çarpma olasılığı bilinmiyor', detail: [orbit, src, range] };          // nominal yörünge ıskalıyor, ne kadar belirsiz olduğu bilinmiyor: "%0" denemez
   return { kind, title: `Çarpma olasılığı: itkisiz %${pct(mc.pImpact0)} → itkili %${pct(mc.pImpact)}`, detail: [orbit, src, range] };
 }
 

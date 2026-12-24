@@ -1429,6 +1429,7 @@ const dict = {
   "%95 güvenle kurtarmak için Δv ≈ {0} mm/s.": "To save Earth with 95% confidence: Δv ≈ {0} mm/s.",
   "Belirsizlikle: %{0} olasılıkla ıskalar": "With uncertainty: misses with {0}% probability",
   "Geçiş noktasının yörünge belirsizliği (1σ) ≈ {0} (JPL kovaryansı).": "Orbit uncertainty of the encounter point (1σ) ≈ {0} (JPL covariance).",
+  "Çarpma olasılığı bilinmiyor": "Impact probability unknown",
   "Yörünge kovaryansı yok: yalnız itkinin belirsizliği hesaba katıldı.": "No orbit covariance: only the push's uncertainty is included.",
   "Çarpma olasılığı: itkisiz %{0} → itkili %{1}": "Impact probability: {0}% without the push → {1}% with it",
   "Dağılım denemesi (Monte Carlo)": "Dispersion run (Monte Carlo)",
