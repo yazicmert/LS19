@@ -9,6 +9,7 @@ import { ROCKET_INFO } from './rocketinfo.js';
 import { dvKeys, DV_NAMES, dvFromEvents } from './dvbudget.js';
 import { fmt, fmtDur } from './format.js';
 import { ns, ew } from './i18n.js';
+import { homeSite, LEGACY_SITE } from './pads.js';
 
 import { ellipsoidAlt, OMEGA_E } from './geo.js';
 import { linkState, shadowAt, envAt, stationById, NET_NAME, HANDOVER_KM } from './groundnet.js';
@@ -53,7 +54,7 @@ function rocketCard(id) {
   w.className = 'rcard'; b.className = 'optcard'; b.type = 'button'; b.dataset.rocket = id;
   const t = document.createElement('b'); t.textContent = r.name;
   const sm = document.createElement('small');
-  sm.textContent = `${r.status} · ${r.pad}. TLI kademesi ${st.name}${st.engine ? ' (' + st.engine + ')' : ''}: ${fmt(st.T, 1)} kN, Isp ${fmt(st.isp, 1)} s, ${st.prop}` +
+  sm.textContent = `${r.status} · ${homeSite(id) || !r.ref ? r.pad : LEGACY_SITE.short + (r.pad === LEGACY_SITE.short ? '' : ` (gerçekte çoğu ${r.pad})`)}. TLI kademesi${st.name === 'TLI kademesi' ? '' : ' ' + st.name}${st.engine ? ' (' + st.engine + ')' : ''}: ${fmt(st.T, 1)} kN, Isp ${fmt(st.isp, 1)} s, ${st.prop}` +
     (cap ? ` · TLI kapasitesi ≈ ${fmt(cap / 1000, 1)} t` : ' · yakıt göreve göre boyutlanır');
   b.append(t, sm); w.append(b);
   if (ROCKET_INFO[id]) {                                                   // bilgi kartı (3B, tarihçe, görevler, kaynaklar)

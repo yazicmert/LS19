@@ -24,7 +24,7 @@ import * as CR from './cr3bp.js';
 import { solve as linSolve } from './linalg.js';
 import { lambert } from './lambert.js';
 import { ROLES } from './rigidbody.js';
-import { ns, ew } from './i18n.js';
+import { ns, ew, t as tr } from './i18n.js';
 const { add, sub, scale, dot, cross, norm, unit, mtv } = E;
 
 // fırlatmadan yörüngeye girişe süre: seçili roketin gerçek giriş zamanı (rockets.js ascent.tIns; genel kademe 600 s) — kalkış canlandırması
@@ -88,10 +88,10 @@ export function normalizeConfig(c) {
 }
 function configLabel(cfg) {
   const e = cfg.earth, m = cfg.moon;
-  const park = `Dünya park ${e.h} km, i ${e.inc}°, ${e.revs} tur` + (e.raise && e.raise.n ? ` + ${e.raise.n} yükseltme yakışı (apoje ${e.raise.ha} km)` : '');
-  const moon = m.type === 'HALO' ? `${HALO_PRESETS[m.halo.preset].name}, ${m.halo.revs} tur + LLO ${m.llo.h} km, ${m.llo.revs} tur`
-                                  : `LLO ${m.llo.h} km, ${m.llo.revs} tur`;
-  return (cfg.rocket ? rocketOf(cfg.rocket).name + ' · ' : '') + (cfg.site ? cfg.site.name + ' · ' : '') + `${park} · ${moon}` + (cfg.moonSite ? ' · ' + siteOf(cfg.moonSite).name : '');
+  // parçalar ayrı ayrı çevrilir (birleşik satır tek kalıba uymaz)
+  const park = tr('Dünya park {0} km, i {1}°, {2} tur', e.h, e.inc, e.revs) + (e.raise && e.raise.n ? ' ' + tr('+ {0} yükseltme yakışı (apoje {1} km)', e.raise.n, e.raise.ha) : '');
+  const moon = (m.type === 'HALO' ? tr('{0}, {1} tur', tr(HALO_PRESETS[m.halo.preset].name), m.halo.revs) + ' + ' : '') + tr('LLO {0} km, {1} tur', m.llo.h, m.llo.revs);
+  return (cfg.rocket ? tr(rocketOf(cfg.rocket).name) + ' · ' : '') + (cfg.site ? cfg.site.name + ' · ' : '') + `${park} · ${moon}` + (cfg.moonSite ? ' · ' + tr(siteOf(cfg.moonSite).name) : '');
 }
 
 // tasarım bağlamı: yapılandırmadan türetilen sabitler
@@ -574,7 +574,7 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
   const cfg = normalizeConfig(cfg0);
   const log = (m, f) => progress(m, f);
   log('Yapılandırma: ' + configLabel(cfg), 0.01);
-  if (cfg.rocket && cfg.site && !padAllowed(cfg.rocket, cfg.site.id)) throw new Error(`${rocketOf(cfg.rocket).name} ${cfg.site.name} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seçin)`);
+  if (cfg.rocket && cfg.site && !padAllowed(cfg.rocket, cfg.site.id)) throw new Error(`${rocketOf(cfg.rocket).name}: ${cfg.site.name} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seçin)`);
   // Bir aydınlanma penceresi tasarlanamazsa (varış geometrisi, TLI, fırlatma fırsatı) sonraki pencere (≈ 1 kameri ay sonra) denenir: "Tasarla" o tarihten sonraki
   // ilk UYGUN pencereyi kurar. Her deneme tasarım bağlamını (K) baştan kurar. Apollo 11 yerinde bir kez (efemeris 120 gün yüklüdür), öteki yerlerde en çok iki kez (200 gün).
   const retry = !opts.retry ? 0 : cfg.moonSite && cfg.moonSite !== DEFAULT_SITE ? 2 : 1;
@@ -584,7 +584,7 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
     catch (e) {
       if (!(k < retry && /yakınsamadı|geometrisi çözülemedi|fırsatı bulunamadı|transferi bulunamadı/.test(e.message))) throw k ? new Error(`${e.message}: ${siteOf(cfg.moonSite).name} için ${k + 1} aydınlanma penceresi denendi`) : e;
       tF += LUNATION_RETRY;
-      log(`Bu aydınlanma penceresinde ${e.message.toLowerCase()}; sonraki pencere deneniyor (${E.utcString(tF).slice(0, 10)} sonrası)`, 0.05);
+      log(`Bu aydınlanma penceresinde görev kurulamadı (${e.message}); sonraki pencere deneniyor (${E.utcString(tF).slice(0, 10)} sonrası)`, 0.05);
     }
   }
   D.cfg = cfg; D.STAGES = K.STAGES.map((s) => ({ ...s }));
@@ -594,8 +594,8 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
   if (K.LANDER_NEED != null) D.LANDER_NEED = K.LANDER_NEED;
   D.EARTH = { h: K.H_PARK, revs: K.PARK_REVS }; D.LLO = { ...(D.LLO || {}), h: K.H_LLO, revs: K.N_REV, P: K.P_LLO };
   if (K.moonSite.id !== DEFAULT_SITE) D.MOONSITE = K.moonSite.id;           // yalnız varsayılan değilse: Mission ve görüntü yeri buradan alır (moonsite.js siteOf)
-  D.sunElAtLanding = sunElevationAtSite(D.t_L - 1620, K.moonSite);
   D.tTouch = lunarTimes(D).INDI;
+  D.sunElAtLanding = sunElevationAtSite(D.tTouch, K.moonSite);
   const m0 = D.STAGES.reduce((s, q) => s + q.dry + q.prop, 0);
   log(`Araç: toplam ${m0.toFixed(0)} kg (TLI kademesi yakıtı ${D.STAGES[0].prop} kg, iniş aracı yakıtı ${D.STAGES[1].prop} kg)`, 0.99);
   log(`Tasarım tamam: fırlatma ${E.utcString(D.LAUNCH.t_launch)}, iniş ~${E.utcString(D.tTouch)}, Güneş ${D.sunElAtLanding.toFixed(1)}°`, 1);
@@ -609,7 +609,7 @@ function* designAttempt(cfg, tFrom, log) {
   // Yapılandırmaya yazılmaz (cfg aynı kalır: önbellek anahtarı değişmez); fırlatma kaydı (LAUNCH.site, siteId, lat, lon) bu rampadandır
   const home = cfg.rocket && !cfg.site ? homeSite(cfg.rocket) : null;
   if (home) { K.site = home; K.SITE = home; log(`Rampa: ${home.name} (roketin kendi rampası)`, 0.015); }
-  if (cfg.rocket) { const r = rocketOf(cfg.rocket), st = r.stage; log(`Fırlatma aracı: ${r.name} (${r.pad}); TLI kademesi ${st.name}: ${st.engine}, ${st.T} kN, Isp ${st.isp} s, kuru ${st.dry} kg`, 0.02); }
+  if (cfg.rocket) { const r = rocketOf(cfg.rocket), st = r.stage; log(`Fırlatma aracı: ${r.name} (${K.site.short || K.site.name}); TLI kademesi ${st.name}: ${st.engine}, ${st.T} kN, Isp ${st.isp} s, kuru ${st.dry} kg`, 0.02); }
   for (;;) {
     try { return { D: cfg.moon.type === 'HALO' ? yield* designHalo(K, tFrom, log) : yield* designApollo(K, tFrom, log), K }; }
     catch (e) {

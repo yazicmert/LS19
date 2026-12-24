@@ -8,10 +8,10 @@ import { minIncl, LEGACY_SITE, dailyIncls } from './pads.js';
 import { launchWeather, pickLaunch } from './weather.js';
 import { S } from './appstate.js';
 import { DesignJob } from './designjob.js';
-import { t } from './i18n.js';
+import { hataMetni } from './i18n.js';
 
 // tasarım iletisi: önce çevrilir, sonra kısaltılır (kesik Türkçe metnin sözlükte karşılığı yoktur)
-export const kisa = (m, n = 200) => { const s = t(String(m)); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+export const kisa = (m, n = 200) => { const s = hataMetni(m); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 // durdurulabilen bekleme: söz sonuçlanır ya da durdurma istenir (null)
 const orStop = (p, stop) => new Promise((res, rej) => {

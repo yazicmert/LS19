@@ -57,7 +57,7 @@ import { MainLink } from './producersync.js';
 import { PixelGovernor, floorRatio } from './perfgov.js';
 import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
-import { LOC, workerOpts, isEn, setLang, t as tr } from './i18n.js';
+import { LOC, workerOpts, isEn, setLang, hataMetni, t as tr } from './i18n.js';
 import { installGlossary } from './glossary.js';
 import { initG3dPanel } from './g3dpanel.js';
 import { Launches } from './launches.js';
@@ -329,7 +329,7 @@ function ensureSky(t) {
   if (skySrc && t > skySrc.tStart - 30 * 86400 && t < skySrc.tStart + 400 * 86400) return true;
   const et = etOf(t - 86400);
   if (!S.K.eph.has(et)) {
-    if (!skyEphPending) skyEphPending = S.K.eph.ensure(et - 86400, et + 2 * 86400).catch((err) => { if (S.skyui) S.skyui.toast('Efemeris parçası indirilemedi: ' + (err.message || err)); }).finally(() => { skyEphPending = null; });
+    if (!skyEphPending) skyEphPending = S.K.eph.ensure(et - 86400, et + 2 * 86400).catch((err) => { if (S.skyui) S.skyui.toast(tr('Efemeris parçası indirilemedi: {0}', hataMetni(err))); }).finally(() => { skyEphPending = null; });
     return false;
   }
   skySrc = makeLiveSource(S.K.spk, S.K.pck, S.K.eo, t - 86400);
@@ -588,15 +588,16 @@ async function startDesign(dateStr) {
   fizik.gorev({ ...msg, landing: landingMode });
 }
 let tasarimHatasi = false;                                          // son tasarım başarısız, görev kurulu değil: çıkış yolu (geri dön düğmesi) görünür kalmalı
-function designFailed(m) {
+function designFailed(ham) {
+  const m = hataMetni(ham);                                                // İngilizcede neden önce çevrilir (i18n.js)
   tasarimHatasi = true;
-  if (/gönderemez/.test(m) && ui.rocket !== rocketOk) {                     // roketin yakıtı yetmedi: önceki rokete dön (Geri dön düğmesi onunla tasarlar)
+  if (/gönderemez/.test(ham) && ui.rocket !== rocketOk) {                     // roketin yakıtı yetmedi: önceki rokete dön (Geri dön düğmesi onunla tasarlar)
     ui.setRocket(rocketOk, m + '.');
     try { localStorage.setItem('ls19.rocket', ui.rocket); } catch (e) { /* özel pencere */ }
   }
-  $('#loadMsg').textContent = 'Tasarım başarısız: ' + m; $('#loadBack').hidden = false;
+  $('#loadMsg').textContent = tr('Tasarım başarısız: {0}', m); $('#loadBack').hidden = false;
   $('#loadBack').textContent = kurulan ? goodDate + ' görevine dön' : 'Varsayılan göreve dön';
-  ui.designMsg('Bu tarih için tasarım başarısız: ' + m);
+  ui.designMsg(tr('Bu tarih için tasarım başarısız: {0}', m));
   if (brief && brief.waiting) { $('#loading').style.display = 'none'; brief.onFail(m); }          // brifing: hata brifingde gösterilir, seçimler değiştirilebilir; brifing görev kurulmadan kapanırsa örtü geri gelir (brief.onClose)
 }
 let pendingDate = null, goodDate = null, urlApplied = false;
