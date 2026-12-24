@@ -26,7 +26,7 @@ const OK_CLS = { S: 'ser--1', P: 'ser--4', F: 'ser--2' };
 const CREW_CLS = { orb: 'ser--1', sub: 'ser--2' };
 
 export default async function GvStatsPage({ params }) {
-  const { lang } = await params, L = t(lang), T = L.gvs, n0 = (x) => num(lang, x, 0), pc = (x) => `${n0(Math.round(x))}%`;
+  const { lang } = await params, L = t(lang), T = L.gvs, n0 = (x) => num(lang, x, 0), pc = (x) => (lang === 'tr' ? `%${n0(Math.round(x))}` : `${n0(Math.round(x))}%`);
   const tot = (c) => c.buckets.reduce((s, b) => s + b.total, 0), sum = (c, j) => c.buckets.reduce((s, b) => s + b.vals[j], 0);
   const yearBuckets = (c) => c.buckets.map((b) => ({ key: b.key, label: String(b.key), vals: b.vals, total: b.total, tick: b.key % 5 === 0 }));
   const decBuckets = (c) => c.buckets.map((b) => ({ key: b.key, label: T.decade(b.key), vals: b.vals, total: b.total, tick: true }));

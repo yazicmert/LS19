@@ -1,5 +1,5 @@
 // lookstar19 görevler: 1957'den bu yana her yörünge ve derin uzay fırlatması bir görev kaydı (GCAT launch.tsv, LaunchCode O/D):
-//   tarih, roket, üs ve rampa, görev adı, sonuç, ulaşılan yörünge sınıfı, fırlatan kuruluş, taşınan yükler (satcat.tsv, Type P*: ad, sahibi,
+//   tarih, roket, üs ve rampa, görev adı, sonuç, hedeflenen yörünge sınıfı, fırlatan kuruluş, taşınan yükler (satcat.tsv, Type P*: ad, sahibi,
 //   devleti, NORAD numarası) ve bunlardan türeyen tür (insanlı, Ay, gezegen/küçük cisim, derin uzay, Dünya yörüngesi) ile ülkeler.
 //   Bağlantılar: üs (data/sites.json), roket (data/rockets.json), gezegen aracı (data/craft.json), etkin uydu (data/satcat.json, satellites.json).
 // Çıktı: site/data/gorevler.json. Kaynak: GCAT, J. McDowell (planet4589.org), CC BY 4.0.
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseTsv, gcatDate } from '../lib/sat.js';
 import { ccKeys } from '../lib/country.js';
 import { missionId } from '../lib/missionId.js';
+import { outcomeOf, cleanName, NAMES, KIND_OF, UNCREWED, atmospheric, flightTime, fixDesc } from '../lib/gorevKural.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site'), OUT = path.join(SITE, 'data/gorevler.json');
 const GCAT = 'https://planet4589.org/space/gcat/tsv', UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
@@ -53,28 +54,30 @@ for (const o of sat) {
   });
   pay.set(tag, list);
 }
-// yörünge sınıfı: Category'nin ikinci sözcüğü (GCAT: LEO, SSO, GTO, ISS, MOL Molniya, GEO, EEO kaçış, DSO derin uzay, LSS alçak/eğik…)
+// yörünge sınıfı: Category'nin ikinci sözcüğü. GCAT'te HEDEFLENEN yörüngedir, başarısız fırlatmada da yazılıdır (LEO, SSO, GTO, ISS, LSS öteki
+// uzay istasyonları, MOL Molniya, HEO çok basık, GEO, EEO kaçış, DSO uzak noktası 150 000 km'nin ötesinde)
 const orbitOf = (cat) => (String(cat || '').split(/\s+/)[1] || null);
-const outcome = (code) => { const c = String(code || '').trim()[1]; return c === 'S' ? 'S' : c === 'F' ? 'F' : 'P'; };
 const PLANETS = /^(mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|sb)\b/;
 
 const out = [];
 for (const l of launches) {
   const tag = txt(l.Launch_Tag), D = gcatDate(l.Launch_Date); if (!tag || !D || !D.iso) continue;
-  const P = pay.get(tag) || [], craft = craftOf.get(tag), places = craft ? craft.at.map((a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug)) : [];
+  const P = (pay.get(tag) || []).map((x) => { if (!UNCREWED.has(tag)) return x; const { h: _h, ...y } = x; return y; }), craft = craftOf.get(tag), places = craft ? craft.at.map((a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug)) : [];
   const deep = /^D/.test(String(l.LaunchCode).trim()) || ['EEO', 'DSO'].includes(orbitOf(l.Category));
-  const kind = P.some((x) => x.h) ? 'crew' : places.some((p) => PLANETS.test(p)) ? 'planet' : places.some((p) => p === 'moon' || p.startsWith('earth/') || p === 'earth/moon') ? 'moon' : deep ? 'deep' : 'sat';
+  const kind = P.some((x) => x.h) ? 'crew' : KIND_OF.has(tag) ? KIND_OF.get(tag) : places.some((p) => PLANETS.test(p)) ? 'planet' : places.some((p) => p === 'moon' || p.startsWith('earth/') || p === 'earth/moon') ? 'moon' : deep ? 'deep' : 'sat';
   const ag = String(l.Agency || '').split('/').map(txt).filter(Boolean), agState = ag.map((a) => (orgs.get(a) ? txt(orgs.get(a).StateCode) : null)).filter(Boolean);
   const cc = ccKeys(P.map((x) => x.cc)), lcc = ccKeys(agState);
   // görevin adı: GCAT'in uçuş adı ("Apollo 11", "Dragon Crew-7"); yoksa yükün (görev) adı. Donanım adı (Mission: "Apollo CM-107") ikinci satırda
-  const hw = txt(l.Mission), name = txt(l.Flight) || hw || (P[0] && P[0].n) || tag;
+  const hw = txt(l.Mission), name = NAMES[tag] || cleanName(l.Flight) || cleanName(hw) || (P[0] && P[0].n) || tag;
+  // uzak nokta: kaçış yolunda eksi (hiperbol) ya da kayıt yanlışı (yakın noktadan alçak) olabiliyor; bunlar yazılmaz
+  const hp = num(l.Perigee), ha = num(l.Apogee), haOk = ha != null && ha >= 0 && !(hp != null && hp > ha);
   out.push({
     id: missionId(tag), tag, d: D.iso, ...(D.time ? { t: D.time } : {}), ...(D.uncertain ? { u: 1 } : {}),
     n: name, ...(hw && hw !== name ? { hw } : {}), ...(txt(l.Flight_ID) && txt(l.Flight_ID) !== name ? { f: txt(l.Flight_ID) } : {}),
     lv: txt(l.LV_Type), ...(txt(l.Variant) ? { lvv: txt(l.Variant) } : {}), ...(ROCKETS.has(txt(l.LV_Type)) ? { lvs: ROCKETS.get(txt(l.LV_Type)) } : {}),
     st: txt(l.Launch_Site), ...(siteOf.get(tag) ? { ss: siteOf.get(tag) } : {}), ...(txt(l.Launch_Pad) ? { pad: txt(l.Launch_Pad) } : {}),
-    ok: outcome(l.LaunchCode), orb: orbitOf(l.Category), kind, ag, cc: cc.length ? cc : lcc, ...(lcc.join() !== (cc.length ? cc : lcc).join() ? { lcc } : {}),
-    ...(num(l.Perigee) != null ? { hp: num(l.Perigee) } : {}), ...(num(l.Apogee) != null ? { ha: num(l.Apogee) } : {}), ...(num(l.Inc) != null ? { i: num(l.Inc) } : {}),
+    ...outcomeOf(l.LaunchCode), orb: orbitOf(l.Category), kind, ag, cc: cc.length ? cc : lcc, ...(lcc.join() !== (cc.length ? cc : lcc).join() ? { lcc } : {}),
+    ...(hp != null ? { hp } : {}), ...(haOk ? { ha } : {}), ...(num(l.Inc) != null ? { i: num(l.Inc) } : {}),
     ...(craft ? { cr: craft.id, to: [...new Set(places)] } : {}), p: P,
   });
 }
@@ -82,12 +85,12 @@ for (const l of launches) {
 // yoksa aynı gün kalkan insanlı fırlatma); alt yörünge uçuşları (Mercury-Redstone, X-15, New Shepard…) ayrı insanlı görev olarak eklenir
 const INS = fs.existsSync(path.join(SITE, 'data/insanli.json')) ? read('insanli.json') : { flights: [], astronauts: [] };
 const astroCc = new Map(INS.astronauts.map((a) => [a.slug, a.cc]));
-const crewOf = (f) => ({ crew: f.crew, ...(f.dur ? { dur: f.dur } : {}), ...(f.end ? { end: f.end } : {}), ...(f.sc ? { sc: f.sc } : {}), ...(f.desc ? { desc: f.desc } : {}), ll: f.ll });
+const crewOf = (f) => ({ crew: f.crew, ...flightTime(f), ...(f.sc ? { sc: f.sc } : {}), ...(f.desc ? { desc: fixDesc(f.tag, f.desc) } : {}), ll: f.ll });
 const OKOF = { success: 'S', failure: 'F' }, used = new Set(out.map((m) => m.id)), unmatched = [];
 for (const f of INS.flights) {
   if (f.sub) {
     let id = missionId(f.name); if (used.has(id)) id = `${id}-${f.d.slice(0, 4)}`; used.add(id);
-    out.push({ id, tag: null, d: f.d, ...(f.t ? { t: f.t } : {}), n: f.name, lv: f.lv, st: f.loc, ...(f.pad ? { pad: f.pad } : {}), ok: OKOF[f.ok] || 'P', orb: 'SUB', kind: 'crew', sub: 1,
+    out.push({ id, tag: null, d: f.d, ...(f.t ? { t: f.t } : {}), n: f.name, lv: f.lv, st: f.loc, ...(f.pad ? { pad: f.pad } : {}), ok: OKOF[f.ok] || 'P', orb: 'SUB', kind: 'crew', sub: 1, ...(atmospheric(f) ? { atm: 1 } : {}),
       ag: f.lsp ? [f.lsp] : [], cc: ccKeys(f.crew.flatMap(([a]) => astroCc.get(a) || [])), p: [], ...crewOf(f) });
     continue;
   }
