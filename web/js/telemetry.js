@@ -17,6 +17,7 @@ import { dvKeys } from './dvbudget.js';
 import { massProps, stageSpec } from './rigidbody.js';
 import { CTL } from './attctl.js';
 import { fmt, fmtInt } from './format.js';
+import { velEnvelope } from './touchdown.js';
 
 const { add, sub, scale, dot, cross, norm, unit } = E;
 const C_LIGHT = 299792.458;                 // ışık hızı, km/s
@@ -285,15 +286,15 @@ export function computeTelemetry(s, o) {
 
 // ------------------------------------------------------------------ uyarılar
 // Fiziksel eşiklere dayalı uyarılar (seviye: bad kırmızı, warn sarı, info mavi). margins: dvMargins çıktısı.
-// Sert temas riski: temasa 10 m kala dikey ya da yatay hız sınırı aşıyorsa. Nominal iniş profili burada dikey ≲ 0,7 m/s'dir (vz_ref = −0,001 − 0,07·h km/s),
+// Sert temas riski: temasa 10 m kala hız, inişin başarısını belirleyen zarfın (touchdown.js velEnvelope: dikey sınır yatay hızla azalır) dışındaysa. Nominal iniş profili burada dikey ≲ 0,7 m/s'dir (vz_ref = −0,001 − 0,07·h km/s),
 // bu yüzden daha yüksekteki hızlar uyarı sayılmaz; yüksekte sorun, durma yüksekliği uyarısıyla (stopMargin) yakalanır.
-export function touchRisk(tel, lim = LIMITS) {
+export function touchRisk(tel) {
   const L = tel.land;
-  return !!L && tel.phase !== 'INDI' && L.h * 1000 < 10 && (Math.abs(L.vz) * 1000 > lim.vz || L.vh * 1000 > lim.vh);
+  return !!L && tel.phase !== 'INDI' && L.h * 1000 < 10 && !velEnvelope(L.vz * 1000, L.vh * 1000).ok;
 }
-const f0 = fmtInt, f1 = (x) => fmt(x, 1);                          // önbellekli biçimleyiciler (format.js)
+const f0 = fmtInt, f1 = (x) => fmt(x, 1), f2 = (x) => fmt(x, 2);                          // önbellekli biçimleyiciler (format.js)
 export function alerts(tel, margins = [], o = {}) {
-  const out = [], push = (id, level, text) => out.push({ id, level, text }), lim = o.limits || LIMITS, landing = LANDING_PHASES.has(tel.phase);
+  const out = [], push = (id, level, text) => out.push({ id, level, text }), landing = LANDING_PHASES.has(tel.phase);
   const names = o.stages || [];
   for (const q of margins) {
     if (!(q.req > 0)) continue;
@@ -312,10 +313,10 @@ export function alerts(tel, margins = [], o = {}) {
   if (!tel.isMoon && o_.bound && o_.ra < 100000 && o_.altPeri < 80) push('reentry', 'bad', `Dünya atmosferine giriş yörüngesi: perije irtifası ${f1(o_.altPeri)} km`);
   const L = tel.land, descending = landing && tel.phase !== 'INDI';           // temas sonrası iniş uyarıları anlamsız (sonuç ayrıca bildirilir)
   if (L && descending) {
-    if (tel.twrMax != null && st && st.k >= 1 && tel.twrMax < 1) push('twr', 'bad', `İtki/ağırlık ${fmt(tel.twrMax, 2)} < 1: azami itkıyla bile askıda kalınamaz`);
+    if (tel.twrMax != null && st && st.k >= 1 && tel.twrMax < 1) push('twr', 'bad', `İtki/ağırlık ${fmt(tel.twrMax, 2)} < 1: azami itkiyle bile askıda kalınamaz`);
     else if (L.hoverOk === false && L.h < 1) push('hover', 'warn', 'En düşük itki ağırlıktan büyük (ya da azami itki yetmiyor): askıda kalınamaz');
-    if (L.h > 0 && L.stopMargin < 0 && L.vz < 0 && L.h < 20) push('stop', 'bad', `Durma yüksekliğinin altında: ${f0(L.h * 1000)} m irtifada ${f1(-L.vz * 1000)} m/s alçalışı azami itkı ${f0(L.stopH * 1000)} m'de durdurabilir`);
-    if (touchRisk(tel, lim)) push('touch', 'warn', `Temas hızı sınırın üstünde: dikey ${f1(Math.abs(L.vz) * 1000)} m/s (sınır ${f1(lim.vz)}), yatay ${f1(L.vh * 1000)} m/s (sınır ${f1(lim.vh)})`);
+    if (L.h > 0 && L.stopMargin < 0 && L.vz < 0 && L.h < 20) push('stop', 'bad', `Durma yüksekliğinin altında: ${f0(L.h * 1000)} m irtifada ${f1(-L.vz * 1000)} m/s alçalışı azami itki ${f0(L.stopH * 1000)} m'de durdurabilir`);
+    if (touchRisk(tel)) push('touch', 'warn', `Temas hızı sınırın üstünde: dikey ${f2(Math.abs(L.vz) * 1000)} m/s (sınır ${f2(velEnvelope(L.vz * 1000, L.vh * 1000).vzMax)}), yatay ${f2(L.vh * 1000)} m/s (sınır ${f2(LIMITS.vh)})`);
   }
   const A = tel.att;
   if (A) {

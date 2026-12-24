@@ -8,7 +8,7 @@ is **not** part of this and is not touched.
  git push (main / PR branch)
    └─▶ Cloudflare Pages build (root deploy/cloudflare, Node 22.23.4)            GitHub Actions
          npm ci → varliklar indir --site (SHA-256) → build.mjs                   ├─ cf-dogrula.yml: same build + workerd tests (PRs)
-         ├─ dist/  static: HTML/JS/CSS (minified copy), textures, KTX2, GLB,    └─ cf-veri.yml: JPL (daily) + launch catalogue (30 min)
+         ├─ dist/  static: HTML/JS/CSS (minified copy), textures, KTX2, GLB,    └─ cf-veri.yml: JPL (daily) + launch catalogue (15 min tries)
          │         WASM, ephemeris chunks · _headers · _routes.json · 404.html         → GitHub Release "cf-veri" (gzip, content-hashed)
          └─ functions/api/[[yol]].js  →  src/ (Workers runtime, no Node APIs)
                                              │
@@ -38,6 +38,7 @@ Created:
 | `deploy/cloudflare/src/arsiv.js` | "Kendi uydum" archive on R2 (upload via Function, quotas, read-only model serving) |
 | `deploy/cloudflare/src/onbellek.js` | Memory LRU → Cache API → loader for small bodies; streaming Cache API path (never buffered) for the 7 MB satellite list and prebuilt sets; request coalescing; stale fallback |
 | `deploy/cloudflare/src/kaynak.js` | Upstream fetch: identifying User-Agent, timeouts, retries, JPL serial queue, no parsing; streaming variant for large bodies |
+| `deploy/cloudflare/src/firlatma.js` | Launch calendar while the LL2 catalogue is stale: next 5 from RocketLaunch.Live, the rest from the catalogue at hand |
 | `deploy/cloudflare/src/yanit.js` | Response builders (no-store on errors, security headers, pre-gzipped passthrough) |
 | `deploy/cloudflare/src/ortam.js` | Runtime bindings → config (`LS19_VERI_TOKEN`, `LS19_ARSIV`, `ARSIV`, …) |
 | `deploy/cloudflare/veri/kopyala.mjs` | Build step: copies the public `cf-veri` files to `dist/hazir/` as the Function's fallback |
@@ -135,7 +136,8 @@ point its proxied CNAME at the branch alias (`<branch>.ls19.pages.dev`). A test 
    gh release create cf-veri --repo yazicmert/LS19 --latest=false --title "Cloudflare hazır veri" --notes "Otomatik: .github/workflows/cf-veri.yml" /tmp/cf-veri/*
    ```
 
-   After the merge, `cf-veri.yml` keeps it fresh (launches every 30 min, JPL daily). Without this release,
+   After the merge, `cf-veri.yml` keeps it fresh: every run renews the launches and whichever daily JPL set is older than 20 h,
+   so a schedule that GitHub drops is made up by the next run. (GitHub turns schedules off after 60 days without a commit in a public repository.) Without this release,
    `/api/asteroids` answers 503 (no live fallback: transforming tens of thousands of rows in a Function would break
    the 10 ms CPU limit), `/api/sentry` falls back to live JPL, `/api/launches` to RocketLaunch.Live.
 3. Check the preview:

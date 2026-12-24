@@ -12,26 +12,31 @@ export const LAYERS = [
 ];
 export const R_EDGE = 90000;                              // m: katmanların yarıçapı (ufka doğru söner)
 
-// Open-Meteo saatlik değerleri → { low, mid, high (0..1), visKm, rain (bool), known (bool) }; eksik değerler açık hava sayılır
+// Open-Meteo saatlik değerleri → { low, mid, high (0..1), visKm, rain (bool), known (bool), var: { low, mid, high, tot, vis } }; eksik değerler çizimde açık hava
+// sayılır, alt yazıda yazılmaz (var: kaynağın gerçekten verdiği değerler, yoksa null)
 export function cloudState(h) {
   const f = (x) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x / 100)) : null);
-  if (!h) return { low: 0, mid: 0, high: 0, visKm: 40, rain: false, known: false };
+  if (!h) return { low: 0, mid: 0, high: 0, visKm: 40, rain: false, known: false, var: { low: null, mid: null, high: null, tot: null, vis: null } };
   const low = f(h.cloud_cover_low), mid = f(h.cloud_cover_mid), high = f(h.cloud_cover_high), tot = f(h.cloud_cover);
   const any = low != null || mid != null || high != null;
   const vis = Number.isFinite(h.visibility) ? h.visibility / 1000 : null;
   return { low: any ? low ?? 0 : tot ?? 0, mid: mid ?? 0, high: high ?? 0, visKm: vis != null ? Math.max(0.2, Math.min(80, vis)) : 40,
-    rain: Number.isFinite(h.precipitation) && h.precipitation >= 0.2, known: any || tot != null || vis != null };
+    rain: Number.isFinite(h.precipitation) && h.precipitation >= 0.2, known: any || tot != null || vis != null, var: { low, mid, high, tot, vis } };
 }
 // pus sönüm uzunluğu (km; padground.js hava perspektifi): meteorolojik görüş V ≈ 3,9 / σ (Koschmieder) → 1/σ = V / 3,9; 1,5–30 km
 export const hazeLength = (visKm) => Math.max(1.5, Math.min(30, visKm / 3.9 * 1.5));
-// alt yazı: "Hava · alçak bulut %40 · orta %10 · görüş 16 km" (örtüsü %5'ten az katmanlar yazılmaz; hiç bulut yoksa "açık")
+// alt yazı: "Hava · alçak bulut %40 · orta %10 · görüş 16 km" (örtüsü %5'ten az katmanlar yazılmaz; hiç bulut yoksa "açık"; verilmeyen değer yazılmaz)
 export function wxSummary(c, en = false) {
   const p = (x) => (en ? `${Math.round(x * 100)}%` : `%${Math.round(x * 100)}`), parts = [];   // yüzde işareti dile göre (çeviri kalıbının dışında)
-  if (c.low >= 0.05) parts.push(`alçak bulut ${p(c.low)}`);
-  if (c.mid >= 0.05) parts.push(`orta bulut ${p(c.mid)}`);
-  if (c.high >= 0.05) parts.push(`yüksek bulut ${p(c.high)}`);
-  if (!parts.length) parts.push('açık');
-  return `Hava · ${parts.join(' · ')} · görüş ${Math.round(c.visKm)} km${c.rain ? ' · yağış' : ''}`;
+  const v = c.var, kat = [v.low, v.mid, v.high], any = kat.some((x) => x != null);
+  if (v.low >= 0.05) parts.push(`alçak bulut ${p(v.low)}`);
+  if (v.mid >= 0.05) parts.push(`orta bulut ${p(v.mid)}`);
+  if (v.high >= 0.05) parts.push(`yüksek bulut ${p(v.high)}`);
+  if (!any && v.tot >= 0.05) parts.push(`bulut ${p(v.tot)}`);                                // yalnız toplam örtü: katmanı bilinmiyor
+  if (!parts.length) parts.push(kat.every((x) => x != null) || (!any && v.tot != null) ? 'açık' : 'bulut bilgisi eksik');
+  if (v.vis != null) parts.push(`görüş ${Math.round(c.visKm)} km`);
+  if (c.rain) parts.push('yağış');
+  return `Hava · ${parts.join(' · ')}`;
 }
 // bulut altındaki doğrudan Güneş ışığının kesri (yerde): her katman örtüsüyle karartır (alçak en çok)
 export const sunDim = (c) => (1 - 0.7 * c.low) * (1 - 0.45 * c.mid) * (1 - 0.15 * c.high);

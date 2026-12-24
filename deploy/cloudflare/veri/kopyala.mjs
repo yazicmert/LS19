@@ -22,6 +22,7 @@ if (!hedef) { console.error('kullanım: node veri/kopyala.mjs <hedef klasör>');
 try {
   const m = JSON.parse((await indir(kok + 'manifest.json')).toString('utf8'));
   if (m.surum !== 1 || !m.dosyalar) throw new Error('manifest biçimi');
+  for (const ad of Object.keys(m.dosyalar)) if (ad.startsWith('hz_')) delete m.dosyalar[ad];             // günlük Horizons kümeleri ertesi gün geçersizdir: yedeğe girmez
   const al = await Promise.all(Object.entries(m.dosyalar).map(async ([ad, d]) => {
     if (!DOSYA_OK.test(d.dosya || '')) throw new Error(ad + ': dosya adı');
     const b = await indir(kok + d.dosya);

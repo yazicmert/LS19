@@ -1,7 +1,7 @@
 // Uydu iş parçacığı: CelesTrak GP (OMM) kayıtlarından SGP4 ile konum/hız, TEME -> ICRF (IAU 2006/2000A)
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
-import { familyOf } from './satfamilies.js';
+import { familyOf, grupOf } from './satfamilies.js';
 import { modelFor } from './satcatalog.js';
 import { SatVeri } from './satveri.js';
 import { tabloYaz } from './gpdata.js';
@@ -10,16 +10,6 @@ import { yanitla } from './iscisoru.js';
 let recs = [], eoLoaded = false;
 const veri = new SatVeri();
 
-// grup: 0 istasyon, 1 Starlink, 2 OneWeb, 3 GNSS, 4 yer sabit (GEO), 5 diğer
-function classify(o) {
-  const n = o.OBJECT_NAME || '', mm = +o.MEAN_MOTION;
-  if (/^(ISS|CSS|TIANHE|TIANGONG|WENTIAN|MENGTIAN)\b/.test(n)) return 0;
-  if (/^STARLINK/.test(n)) return 1;
-  if (/^ONEWEB/.test(n)) return 2;
-  if (/NAVSTAR|GPS|GLONASS|GALILEO|BEIDOU|QZS|IRNSS|NAVIC/.test(n) || (mm > 1.7 && mm < 2.3 && +o.ECCENTRICITY < 0.05)) return 3;
-  if (mm > 0.95 && mm < 1.05 && +o.ECCENTRICITY < 0.05) return 4;
-  return 5;
-}
 // TEME -> GCRS: r = NPBᵀ · R3(−eqeq) · r_TEME (earth.js temeToIcrf; takip listesi ve "Gökte izle" de aynı dönüşümü kullanır)
 const temeToIcrf = EO.temeToIcrf;
 
@@ -36,9 +26,9 @@ onmessage = (e) => {
       try {
         const sr = S.json2satrec(o);
         if (!sr || sr.error) continue;
-        const f = familyOf(o), m = modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME); if (!famAd.has(f)) famAd.set(f, famAd.size);
+        const f = familyOf(o), m = modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION); if (!famAd.has(f)) famAd.set(f, famAd.size);
         if (m) models.push([recs.length, m.key]);
-        recs.push(sr); groups.push(classify(o)); names.push(String(o.OBJECT_NAME || 'NORAD ' + o.NORAD_CAT_ID).replace(/\n/g, ' ')); ids.push(o.NORAD_CAT_ID); fams.push(famAd.get(f));
+        recs.push(sr); groups.push(grupOf(o)); names.push(String(o.OBJECT_NAME || 'NORAD ' + o.NORAD_CAT_ID).replace(/\n/g, ' ')); ids.push(o.NORAD_CAT_ID); fams.push(famAd.get(f));
         epochs.push(Date.parse(o.EPOCH + 'Z'));
       } catch (err) { /* bozuk kayıt */ }
     }

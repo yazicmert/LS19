@@ -16,6 +16,7 @@ const J = JSON.parse(read('data/pads.json')), idx = P.padIndex(J), pad = (id) =>
 
 console.log('rampa verisi');
 check(J.pads.length > 150 && J.pads.every((p) => p.n > 0 && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 && p.name && p.loc) && /Launch Library 2/.test(J.kaynak), `${J.pads.length} yörüngesel rampa (LL2), koordinat ve deneme sayısı geçerli`);
+check(!J.pads.some(P.ayYeri) && P.padIndex({ pads: [{ id: 223, name: 'Tranquility Base', loc: 'Mare Tranquillitatis, Moon' }, { id: 1, name: 'x', loc: 'Moonbase, Florida' }] }).size === 1 && idx.has(13), 'Ay\'daki iniş yerleri (Apollo, Luna, Chang\'e) rampa listesinde yok; deniz rampası Odyssey duruyor');
 check(new Set(J.pads.map((p) => p.id)).size === J.pads.length, 'kimlikler tekil (LL2 sayfalaması ordering=id ile)');
 const near = (id, lat, lon, tol = 0.05) => { const p = pad(id); return p && Math.abs(p.lat - lat) < tol && Math.abs(p.lon - lon) < tol; };
 check(near(87, 28.608, -80.604) && near(4, 28.627, -80.621) && near(80, 28.562, -80.577) && near(29, 28.583, -80.583) && near(16, 34.632, -120.611), 'roketlerin rampaları: LC-39A, LC-39B, SLC-40, SLC-41, SLC-4E (bilinen koordinatlar)');
@@ -61,10 +62,10 @@ for (const [id, label] of [[32, 'Baykonur 1/5'], [67, 'Kourou ELA-4'], [16, 'Van
     `${label}: park eğimi ${D.inc}°, azimut ${L.az.toFixed(1)}° (cos i = cos φ sin A ile ${A.toFixed(1)}°${st.az ? ', menzil içinde' : ''}); Ay'a güvenli iniş`);
 }
 let err = null; try { design({ rocket: 'F9', site: P.siteOf(pad(32)) }); } catch (e) { err = e.message; }
-check(err && /Falcon 9 Block 5 .*rampasından fırlatılmıyor/.test(err), 'gerçek roket yalnız kendi rampalarından (Falcon 9 Baykonur\'dan: anlaşılır hata)');
+check(err && /Falcon 9 Block 5: .*rampasından fırlatılmıyor/.test(err), 'gerçek roket yalnız kendi rampalarından (Falcon 9 Baykonur\'dan: anlaşılır hata)');
 let errV = null; try { design({ rocket: 'VULCAN', site: P.LEGACY_SITE }); } catch (e) { errV = e.message; }
 let errV4 = null; try { design({ rocket: 'VULCAN', site: { id: 4, name: 'KSC LC-39B', lat: pad(4).lat, lon: pad(4).lon } }); } catch (e) { errV4 = e.message; }
-check(errV && errV4 && /Vulcan Centaur VC2S .*rampasından fırlatılmıyor/.test(errV) && /rampasından fırlatılmıyor/.test(errV4), 'açık Vulcan + LC-39B isteği (rampa 0 ya da LL2 4) anlaşılır hatayla durur');
+check(errV && errV4 && /Vulcan Centaur VC2S: .*rampasından fırlatılmıyor/.test(errV) && /rampasından fırlatılmıyor/.test(errV4), 'açık Vulcan + LC-39B isteği (rampa 0 ya da LL2 4) anlaşılır hatayla durur');
 const Dv = design({ rocket: 'VULCAN' });
 check(Dv.LAUNCH.siteId === 29 && Math.abs(Dv.LAUNCH.lat - pad(29).lat) < 1e-4 && /Space Launch Complex 41/.test(Dv.LAUNCH.site) && !('site' in Dv.cfg),
   `site verilmeyen Vulcan kendi rampasından: ${Dv.LAUNCH.site} (yapılandırmaya yazılmaz)`);

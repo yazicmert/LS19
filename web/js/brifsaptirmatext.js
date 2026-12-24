@@ -2,7 +2,7 @@
 // Akış: 1 Hangi asteroit? → 2 Ne zaman? (yakın geçiş, senaryo) → 3 Nasıl? (yöntem) → 4 Neyle? (roket ve fırlatma ya da itki zamanı) → 5 Brifing (sonuç).
 // Sayılar gerçek hesaptan gelir: yakın geçişler ve fırlatma penceresi deflectwork.js'te (tam tümleme, JPL çözümü), Δv tahminleri burada (aynı fizik: deflect.js).
 import { fmt } from './format.js';
-import { QUICK_TARGETS, kmText, sizeText, leadText, LD, sig } from './labtext.js';
+import { QUICK_TARGETS, kmText, sizeText, leadText, LD, sig, kgSayi } from './labtext.js';
 import { G_SI, R_E } from './deflect.js';
 import { ROCKETS } from './rockets.js';
 
@@ -51,17 +51,20 @@ export function recommendCa(cas, nowEt, minYears = 1) {
 }
 // bugün uçan roket mi (rockets.js status "Etkin…"): öneri yalnız bunlardan; tarihî roketler (Saturn V) karşılaştırma için listede kalır
 export const activeRocket = (id) => !!ROCKETS[id] && /^Etkin/.test(ROCKETS[id].status || '');
-// önerilen roket: bugün uçanlar arasında en büyük kayma (bests: { roket: { shift } | null }); hiçbiri ulaşamıyorsa null
+// çözümün çarpıcısı asteroidi parçalar mı? (parca: Q/Q*_D, DeflectUI.parcalanma; parçalanan asteroitte itki modeli geçersizdir)
+export const parcalar = (b) => !!b && b.parca >= 1;
+// önerilen roket: bugün uçanlar arasında asteroidi parçalamadan en büyük kayma (bests: { roket: { shift, parca } | null }); hepsi parçalıyorsa eşiği en az aşan; hiçbiri ulaşamıyorsa null
 export function recommendRocket(bests, ok = activeRocket) {
-  let v = null; for (const [id, b] of Object.entries(bests || {})) if (b && ok(id) && (!v || b.shift > bests[v].shift)) v = id;
-  return v;
+  const L = Object.entries(bests || {}).filter(([id, b]) => b && ok(id)), S = L.filter(([, b]) => !parcalar(b));
+  const v = S.length ? S.reduce((a, q) => (q[1].shift > a[1].shift ? q : a)) : L.length ? L.reduce((a, q) => (q[1].parca < a[1].parca ? q : a)) : null;
+  return v && v[0];
 }
 // kinetik çarpıcının gerçek Δv'si (mm/s): bugün uçan roketlerin en iyi önleme çözümü (fırlatma penceresinden); yoksa null
 export function kineticBest(bests) { const id = recommendRocket(bests); return id ? { id, b: bests[id], dv: bests[id].dvMps * 1000 } : null; }
-// önerilen yöntem: en büyük Δv (kinetik: gerçek roketle bulunduysa onun; eşitlikte kinetik: tek seferlik, en olgun teknoloji)
-export function recommendMethod(M, R, kinDv = null) {
+// önerilen yöntem: en büyük Δv (kinetik: gerçek roketle bulunduysa onun; eşitlikte kinetik: tek seferlik, en olgun teknoloji). kir: her roketin çarpıcısı asteroidi parçalıyor
+export function recommendMethod(M, R, kinDv = null, kir = false) {
   const dv = (k) => (k === 'kinetic' && kinDv != null ? kinDv : methodDv(k, M, R));
-  return METHOD_ORDER.reduce((b, k) => (dv(k) > dv(b) * 1.0001 ? k : b), 'kinetic');
+  return METHOD_ORDER.filter((k) => !kir || k !== 'kinetic').reduce((b, k) => (dv(k) > dv(b) * 1.0001 ? k : b), kir ? 'thrust' : 'kinetic');
 }
 
 // LS19 önerisi: { v, why } (why çevrilir; sayılar hazır biçimli)
@@ -76,14 +79,16 @@ export function recommendDf(step, sel, ctx = {}) {
     case 'yontem': {
       if (!(ctx.M > 0)) return null;
       if (ctx.kinPending) return { v: null, why: 'Kinetik çarpıcının gerçek kütlesi ve çarpma hızı fırlatma penceresinden gelir: LS19 bugün uçan roketlerle önleme yörüngelerini hesaplıyor…' };
-      const K = kineticBest(ctx.bests), v = recommendMethod(ctx.M, ctx.R, K ? K.dv : null), dv = v === 'kinetic' && K ? K.dv : methodDv(v, ctx.M, ctx.R);
+      const K = kineticBest(ctx.bests), kir = !!K && parcalar(K.b), v = recommendMethod(ctx.M, ctx.R, K ? K.dv : null, kir), dv = v === 'kinetic' && K ? K.dv : methodDv(v, ctx.M, ctx.R);
       if (v === 'kinetic') return K ? { v, why: 'Kinetik çarpıcı: {1} ile en büyük hız değişimi ({0} mm/s) ve DART\'la denenmiş tek yöntem.', a: [sig(dv, 3), ROCKETS[K.id].name] }
         : { v, why: 'Kinetik çarpıcı: varsayılan araçlarla en büyük hız değişimi ({0} mm/s) ve DART\'la denenmiş tek yöntem.', a: [sig(dv, 3)] };
-      return { v, why: K ? 'Bu asteroitte {1}, bugünkü roketlerle kinetik çarpıcıdan büyük hız değişimi verir ({0} mm/s).' : 'Bu asteroitte {1}, kinetik çarpıcıdan büyük hız değişimi verir ({0} mm/s).', a: [sig(dv, 3), METHODS[v].t] };
+      return { v, why: kir ? 'Bugünkü roketlerin tam yüklü çarpıcısı bu asteroidi parçalar. Dokunmadan iten yöntemlerden en büyük hız değişimini veren: {1} ({0} mm/s).'
+        : K ? 'Bu asteroit için en büyük hız değişimi ({0} mm/s): {1}. Bugünkü roketlerle kinetik çarpıcıdan fazla.' : 'Bu asteroit için en büyük hız değişimi ({0} mm/s): {1}. Kinetik çarpıcıdan fazla.', a: [sig(dv, 3), METHODS[v].t] };
     }
     case 'arac': {
       if (sel.method !== 'kinetic') return null;
       const v = recommendRocket(ctx.bests); if (!v) return null;
+      if (parcalar(ctx.bests[v])) return { v, why: 'Bütün roketlerin tam yüklü çarpıcısı bu asteroidi parçalar; eşiği en az aşan {0} ({1} katı). Asteroide dokunmayan bir yöntem daha güvenli.', a: [ctx.rocketName ? ctx.rocketName(v) : v, sig(ctx.bests[v].parca, 2)] };
       return { v, why: '{0}: bugün uçan roketler arasında bu geçiş için en büyük kayma ({1}). Roket ne kadar ağır bir çarpıcıyı hızla gönderirse kayma o kadar büyük.', a: [ctx.rocketName ? ctx.rocketName(v) : v, kmText(ctx.bests[v].shift)] };
     }
     default: return null;
@@ -96,7 +101,7 @@ export function reasonsDf(step, sel, ctx = {}) {
   if (step === 'hedef') {
     const d = ctx.det; if (!d) return out;
     if (d.D > 0) out.push({ t: 'Çap: {0}{1}.', a: [sizeText(d.D), d.Dmeas ? '' : ' (parlaklığından tahmin)'] });
-    if (ctx.M > 0) out.push({ t: 'Kütle ≈ {0} kg: itilecek olan bu.', a: [sig(ctx.M, 2)] });
+    if (ctx.M > 0) out.push({ t: 'Kütle ≈ {0} kg: itilecek olan bu.', a: [kgSayi(ctx.M, 2)] });
     if (d.moid != null) out.push({ t: 'Yörüngesi Dünya\'nın yörüngesine en çok {0} yaklaşır (MOID).', a: [kmText(d.moid * 149597870.7)] });
     if (d.sentry) out.push({ t: 'JPL Sentry listesinde: çarpma olasılığı {0}.', a: [sig(d.sentry.ip, 2)] });
     if (d.moid > 0.05) out.push({ t: 'Dünya\'ya 0,05 AB\'den fazla yaklaşmıyor: yakın geçiş bulunamayabilir.', a: [] });
@@ -117,13 +122,15 @@ export function reasonsDf(step, sel, ctx = {}) {
       : { t: 'Çarpıcı: {0} kg, {1} km/s, β {2} (DART benzeri). Sonraki adımda roket gerçek kütleyi ve hızı verir.', a: [{ n: METHOD_DEFAULTS.m, d: 0 }, { n: METHOD_DEFAULTS.U, d: 1 }, { n: METHOD_DEFAULTS.beta, d: 1 }] });
     else if (sel.method === 'thrust') out.push({ t: 'Sürekli itki: {0} N, {1} gün. Hız değişimi itkiyle ve süreyle doğrusal büyür.', a: [{ n: METHOD_DEFAULTS.F, d: 0 }, { n: METHOD_DEFAULTS.days, d: 0 }] });
     else if (sel.method === 'tractor') out.push({ t: 'Çekim traktörü: {0} kg araç, {1} yarıçap uzakta, {2} gün. Asteroidin kütlesinden bağımsız; küçük asteroitlerde etkili.', a: [{ n: METHOD_DEFAULTS.gm, d: 0 }, { n: METHOD_DEFAULTS.gk, d: 1 }, { n: METHOD_DEFAULTS.days, d: 0 }] });
+    if (sel.method === 'kinetic' && K && parcalar(K.b)) out.push({ t: 'Bu çarpıcı asteroidi parçalar: çarpma enerjisi parçalanma eşiğinin {0} katı, kayma sayıları geçersiz.', a: [sig(K.b.parca, 2)] });
     out.push({ t: 'Aynı hız değişimi ne kadar erken verilirse geçiş noktası o kadar kayar: yörüngede biriken zamanlama farkı.', a: [] });
   } else if (step === 'arac') {
     const b = ctx.bests && ctx.bests[sel.rocket]; if (!b) return out;
     out.push({ t: 'Fırlatma {0}, {1} gün uçuş, çarpma {2}.', a: [ctx.date(b.etL), { n: b.tofDays, d: 0 }, ctx.date(b.etA)] });
     out.push({ t: 'Çarpıcı {0} kg, çarpma hızı {1} km/s, kalkış enerjisi C3 {2} km²/s².', a: [{ n: b.m, d: 0 }, { n: b.U, d: 1 }, { n: b.C3, d: 1 }] });
-    out.push({ t: 'Hız değişimi {0} mm/s: geçiş noktası {1} kayar (yakalama yarıçapının %{2}\'i).', a: [sig(b.dvMps * 1000, 3), kmText(b.shift), { n: 100 * b.shift / ctx.bE, d: b.shift < 0.1 * ctx.bE ? 1 : 0 }] });
-    if (!activeRocket(sel.rocket)) out.push({ t: '{0} bugün uçmuyor ({1}): karşılaştırma için listede.', a: [ROCKETS[sel.rocket].name, ROCKETS[sel.rocket].status] });
+    out.push({ t: 'Hız değişimi {0} mm/s: geçiş noktası {1} kayar; yakalama yarıçapına oranı %{2}.', a: [sig(b.dvMps * 1000, 3), kmText(b.shift), { n: 100 * b.shift / ctx.bE, d: b.shift < 0.1 * ctx.bE ? 1 : 0 }] });
+    if (parcalar(b)) out.push({ t: 'Bu çarpıcı asteroidi parçalar: çarpma enerjisi parçalanma eşiğinin {0} katı, kayma sayıları geçersiz.', a: [sig(b.parca, 2)] });
+    if (!activeRocket(sel.rocket)) out.push({ t: '{0} bugün uçmuyor: karşılaştırma için listede.', a: [ROCKETS[sel.rocket].name] });
   }
   return out;
 }
@@ -131,7 +138,7 @@ export function reasonsDf(step, sel, ctx = {}) {
 // brifing çizelgesi: fırlatma → çarpma (kinetik) ya da itki başlangıcı → yakın geçiş; dt fırlatmadan (ya da itkiden) beri saniye
 export function dfTimeline(o) {
   const rows = [];
-  if (o.etL != null) rows.push({ k: 'Fırlatma anı', t: o.etL });
+  if (o.etL != null) rows.push({ k: 'Fırlatma günü', t: o.etL });
   if (o.etA != null) rows.push({ k: o.kinetic ? 'Çarpma' : 'İtki başlar', t: o.etA });
   if (o.etEnd != null) rows.push({ k: 'İtki biter', t: o.etEnd });
   if (o.caEt != null) rows.push({ k: 'Yakın geçiş', t: o.caEt });

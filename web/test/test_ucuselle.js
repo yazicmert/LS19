@@ -3,6 +3,7 @@
 //  2) Elle uçuş: erken kademe ayırma, inişte devralma (optimal ve ZEM/ZEV), temas ışığından sonra tırmanma, süzülerek çarpma, uzak iniş, yakıtsız yörüngede kalma
 //  3) Ayrılan kademe yüzeyde durur; worker'da birbirini geçen kurulumlar karışmaz
 //  4) Fırlatma penceresi taraması ve profil karşılaştırması: hata görünür, durdurma çalışır, başkasının efemeris kaynağına dokunulmaz
+import { sade } from './sade.js';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../js/engine.js';
@@ -24,7 +25,7 @@ const mk = (landing = 'zem', opts = {}) => { E.setMoonZone(E.SOI_M); makeLive(SP
 const go = (M, t, ctl = null) => { while (M.P.s.t < t - 1e-9 && !M.done) if (M.advance(t, 1e9, ctl) === 'DONE') break; };
 const has = (M, key) => M.events.some((e) => e.key === key), ev = (M, key) => M.events.find((e) => e.key === key) || { msg: '' };
 const goTo = (M, key) => { while (!has(M, key) && !M.done) go(M, M.P.s.t + 5); };
-const alt = (M) => E.norm(M.P.s.seleno()[0]) - M.site.r, num = (s, re) => +((s.match(re) || [])[1] ?? NaN);
+const alt = (M) => E.norm(M.P.s.seleno()[0]) - M.site.r, num = (s, re) => +((sade(s).match(re) || [])[1] ?? NaN);
 // elle kumanda: dikey hızı vz(), yatay hızı sıfıra götürür
 const hover = (M, vz) => () => {
   const { v, Rf } = M.localState(), r = M.P.s.seleno()[0], z = E.unit(r), a = [-0.2 * v[0], -0.2 * v[1], E.MU_M / E.dot(r, r) + 1.0 * (vz() - v[2])];
@@ -156,6 +157,13 @@ if (P('worker')) {
     send({ cmd: 'pause', on: true }); send({ cmd: 'warp', value: 10 }); send({ cmd: 'clock', manual: true }); send({ cmd: 'pause', on: false }); const t3 = son.t; send({ cmd: 'step', dt: 1, n: 1 }); const dt = son.t - t3;
     send({ cmd: 'auto', on: false }); const dv0 = son.dv; send({ cmd: 'manual', mode: 'PRO', throttle: 1 }); for (let i = 0; i < 20; i++) send({ cmd: 'step', dt: 1, n: 2 + i });
     check(Math.abs(dt - 10) < 1e-6 && son.dv > dv0 + 0.01, 'worker: elle saatte 1 sn × 10 = 10 s; elle itki Δv harcar', `${dt.toFixed(3)} s, ${((son.dv - dv0) * 1000).toFixed(0)} m/s`);
+    // 'sabit' seçiliyken otopilot açılıp kapanınca araç o anki yönünü tutar (eskiden hız yönüne dönüyordu)
+    const eks = (q) => [2 * (q[0] * q[2] + q[3] * q[1]), 2 * (q[1] * q[2] - q[3] * q[0]), 1 - 2 * (q[0] ** 2 + q[1] ** 2)], aci = (a, b) => Math.acos(Math.max(-1, Math.min(1, E.dot(E.unit(a), E.unit(b))))) * 180 / Math.PI, kos = (k, dt = 1) => { for (let i = 0; i < k; i++) send({ cmd: 'step', dt, n: 100 + i }); };
+    send({ cmd: 'manual', throttle: 0, mode: 'RADOUT' }); kos(60); send({ cmd: 'manual', mode: 'HOLD' }); kos(1); const h0 = eks(son.q); send({ cmd: 'auto', on: true }); kos(1, 0.1); send({ cmd: 'auto', on: false }); kos(60);
+    check(son.manual.mode === 'HOLD' && aci(eks(son.q), h0) < 5 && aci(h0, son.v) > 15, "worker: otopilot aç/kapa sonrası 'sabit' kip yönü korur", `yön değişimi ${aci(eks(son.q), h0).toFixed(1)}°, hız yönüne ${aci(h0, son.v).toFixed(0)}°`);
+    // iniş başladıktan sonra seçilen güdüm uçulan güdüm diye bildirilmez; baştan uçurunca geçerli olur
+    const tP = D.t_L - 2015; send({ cmd: 'seek', t: tP + 60 }); kos(1); const g0 = son.landing; send({ cmd: 'landing', mode: 'opt' }); kos(1); const g1 = son.landing; send({ cmd: 'restart' }); kos(1);
+    check(g0 === 'zem' && g1 === 'zem' && son.landing === 'opt', 'worker: inişte değişen seçim uçulan güdümü değiştirmez, yeni uçuşta geçerlidir', [g0, g1, son.landing].join(' → '));
     send({ cmd: 'manual', throttle: 0 }); send({ cmd: 'pause', on: true }); globalThis.postMessage = yaz; }
   check(rd.length === 1 && rd[0].design.label === 'B' && rd[0].tStart === ALL.tStart && rd[0].landing === 'zem', 'geç gelen eski kurulum son kurulumun üstüne yazmaz', rd.map((m) => m.type + ' ' + (m.design ? m.design.label : m.msg)).join(', '));
 }
@@ -184,6 +192,11 @@ if (P('tarama')) {
   c.job = { run: async () => { throw new Error('iniş aracı yakıtı yetmiyor'); }, drop() {} }; await c.run();
   check(shown.at(-1).every((r) => /yakıtı yetmiyor/.test(r.err)), 'karşılaştırma bitince başarısız profillerin nedeni tabloda kalır');
   rocket = 'F9'; c.refresh(); check(shown.at(-1).every((r) => !r.err), 'roket değişince eski neden görünmez');
+  { // satır, tıklanınca kurulacak görevin aynısıdır: kullanıcının roketi (tanımıyla), iniş aracı, rampa, iniş yeri; süren hesap baştaki seçimle biter
+    const sec = { ozel: { dry: 5000, tank: 90000, T: 900, isp: 450, P: 30000 }, lander: { dry: 900, tank: 2600, T: 30, isp: 320 }, site: { id: 87, name: 'LC-39A', lat: 28.608, lon: -80.604 }, moonSite: 'A15' }, gelen = [];
+    let ui = sec; rocket = 'OZEL'; c.ui.getConfig = () => ui; c.job = { run: async (j) => { gelen.push(j.cfg); ui = { moonSite: 'A17' }; return { D: 1 }; }, drop() {} }; await c.run();
+    check(gelen.length === 6 && gelen.every((g) => g.rocket === 'OZEL' && g.ozel === sec.ozel && g.lander === sec.lander && g.site === sec.site && g.moonSite === 'A15'), 'karşılaştırma seçili roketi, iniş aracını, rampayı ve iniş yerini kullanır; hesap sürerken değişen seçim karışmaz', gelen.length + ' profil');
+  }
 }
 if (!P.bitir(nCheck)) fail++;
 console.log(fail ? `HATA: ${fail}` : 'TAMAM'); process.exit(fail ? 1 : 0);

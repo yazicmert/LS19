@@ -1,6 +1,7 @@
 // Çarpma / yeniden giriş modeli: büyüklük sıraları, tutarlılık, eksantrik yörünge, biçimlendirme, Sentry ayrıştırma
-import { assessSat, atmosphereDensity, fmtReentry, fmtSpan, sentryRows, fmtOdds, launchYear, ageYears, controlNote, analyzeHistory, expectedDecayKmDay, controlFromHistory, confidence, parseEpoch, histRow, calibHist, selectSats, CONF_TR, KLASS_TR, solarF107, solarCycleF107, solarDensityFactor, setSolarTable, solarTableInfo, lifeRange, fmtRange, sgp4C1, BAND, objClass, HORIZON_YEARS } from '../js/impact.js';
+import { assessSat, atmosphereDensity, fmtReentry, fmtSpan, sentryRows, fmtOdds, launchYear, ageYears, controlNote, analyzeHistory, expectedDecayKmDay, controlFromHistory, confidence, parseEpoch, histRow, calibHist, selectSats, expectedOverSegment, confWithHistory, fmtDiam, fmtVinf, CONF_TR, KLASS_TR, solarF107, solarCycleF107, solarDensityFactor, setSolarTable, solarTableInfo, lifeRange, fmtRange, sgp4C1, BAND, objClass, HORIZON_YEARS } from '../js/impact.js';
 let fail = 0;
+const OLCUM = {};          // panelde yazan isabet değerleri (en sonda index.html ve kart metniyle karşılaştırılır)
 // model içi tutarlılık ve referans karşılaştırmaları sabit (ortalama aktivite) atmosferle yapılır; Güneş çevrimi ayrıca sınanır
 const assessStatic = (o, t, c, h = null) => assessSat(o, t, c, h, { solar: false });
 const ok = (c, m) => { if (!c) { fail++; console.log('HATA', m); } else console.log('tamam', m); };
@@ -258,6 +259,7 @@ function cart(hp, ha, inc, raan, argp, t0, days, flags) {
   const TAB = JSON.parse(fs.readFileSync(new URL('./fixtures/f107_2025-07-20.json', import.meta.url), 'utf8')); setSolarTable(TAB);
   const R = run(undefined), all = st(R), near = st(R.filter((x) => x.lead < 70)), mid = st(R.filter((x) => x.lead >= 70 && x.lead < 220)), far = st(R.filter((x) => x.lead >= 220));
   ok(F.satirlar.length > 450 && F.meta.cisim > 200 && /GCAT/.test(F.meta.gercek) && all.n >= F.satirlar.length - 5, `gerçek yeniden giriş örneği: ${F.meta.cisim} cisim, ${F.satirlar.length} tahmin girdisi`);
+  OLCUM.son = [F.meta.cisim, all.lo.toFixed(2).replace('.', ','), all.hi.toFixed(2).replace('.', ','), Math.round(100 * all.in2)];
   ok(all.med > 0.88 && all.med < 1.12 && all.in2 > 0.93, `gerçek ↔ model (tümü): ${txt(all)}`);
   ok(near.med > 0.9 && near.med < 1.15 && near.lo > 0.75 && near.hi < 1.5, `gerçek ↔ model (~45 gün kala): ${txt(near)}`);
   ok(mid.med > 0.8 && mid.med < 1.15 && mid.lo > 0.62 && mid.hi < 1.6, `gerçek ↔ model (~150 gün kala): ${txt(mid)}`);
@@ -298,7 +300,7 @@ function cart(hp, ha, inc, raan, argp, t0, days, flags) {
   const mad = (a) => qt(a.map((x) => (x > 0 && Number.isFinite(x) ? Math.abs(Math.log(x)) : 9)), 0.5), med = (a) => qt(a.filter(Number.isFinite), 0.5);
   ok(H.satirlar.length > 2500 && H.meta.cisim > 600, `tarihsel örnek: ${H.meta.cisim} cisim, ${H.satirlar.length} tahmin (1965–2016 yeniden girişleri)`);
   for (const [lo, hi, min2] of [[0, 0.15, 0.9], [0.15, 1.5, 0.82], [1.5, 3, 0.78], [3, 12, 0.65]]) {
-    const a = sel(T, lo, hi);
+    const a = sel(T, lo, hi); OLCUM.cisim = H.meta.cisim; OLCUM[lo] = Math.round(100 * in2(a));
     ok(a.length > 300 && med(a) > 0.9 && med(a) < 1.2 && in2(a) > min2, `tarihsel ${lo}–${hi} yıl kala (n=${a.length}): medyan ${med(a).toFixed(2)}, %68 ${qt(a, 0.16).toFixed(2)}–${qt(a, 0.84).toFixed(2)}, 2× içinde %${(100 * in2(a)).toFixed(0)}`);
   }
   const t3 = sel(T, 1.5, 12), c3 = sel(C, 1.5, 12), s3 = sel(S, 1.5, 12);
@@ -325,6 +327,7 @@ function cart(hp, ha, inc, raan, argp, t0, days, flags) {
   const in2 = (a) => a.filter((x) => x > 0.5 && x < 2).length / a.length, med = (a) => qt(a.filter(Number.isFinite), 0.5);
   const far = R.filter((x) => x.y >= 0.7).map((x) => x.q), mid = R.filter((x) => x.y >= 0.15 && x.y < 0.7).map((x) => x.q), near = R.filter((x) => x.y < 0.15).map((x) => x.q);
   ok(H.meta.cisim > 400 && R.filter((x) => x.r.deep && x.r.lunisolar).length > 0.97 * R.length, `GTO/HEO örneği: ${H.meta.cisim} cisim, ${H.satirlar.length} tahmin; %${(100 * R.filter((x) => x.r.deep && x.r.lunisolar).length / R.length).toFixed(1)}'i Ay–Güneş hesaplı (gerisi yeniden giriş aşamasında ya da e ≤ 0,1)`);
+  OLCUM.heo = [H.meta.cisim, Math.round(100 * in2(far))];
   ok(med(far) > 0.85 && med(far) < 1.1 && in2(far) > 0.8, `GTO/HEO 0,7–10 yıl kala (n=${far.length}): medyan ${med(far).toFixed(2)}, %68 ${qt(far, 0.16).toFixed(2)}–${qt(far, 0.84).toFixed(2)}, 2× içinde %${(100 * in2(far)).toFixed(0)}`);
   ok(med(mid) > 0.65 && med(mid) < 1.1 && in2(mid) > 0.72, `GTO/HEO 2 ay – 0,7 yıl kala (n=${mid.length}): medyan ${med(mid).toFixed(2)}, 2× içinde %${(100 * in2(mid)).toFixed(0)} (bilinen sınır: kısa)`);
   ok(med(near) > 0.8 && med(near) < 1.3 && in2(near) > 0.8, `GTO/HEO < 2 ay kala (n=${near.length}): medyan ${med(near).toFixed(2)}, 2× içinde %${(100 * in2(near)).toFixed(0)} (60 km eşiği; B* ≤ 0 kayıtlarda roket gövdesi öncül B*'ı)`);
@@ -371,6 +374,16 @@ function cart(hp, ha, inc, raan, argp, t0, days, flags) {
   ok(P.length > 2500 && K.satirlar.filter((r) => !r.olay).length > 500, `sansürlü örnek: ${K.meta.cisim} cisim, ${K.satirlar.length} tahmin, ${K.satirlar.filter((r) => !r.olay).length} sansürlü (yörüngede, ${K.meta.sansurTarihi})`);
   ok(cov.length >= 6 && cov.every((x) => x.ok), `LEO olası aralığın Kaplan–Meier kapsaması (hedef %68), bağımsız örnek: ${msg.join(' · ')}`);
 }
+// ================================================================ ortalama Ay–Güneş modelinin geçerlilik sınırı (Chandra, MMS)
+// Temmuz 2025 – Aralık 2026 (17 ay): ortalama model perijede Chandra'da 580, MMS'te 730 km saptı; tam sayısal çözüm (≤ 60 km sapma) yeniden giriş göstermiyor. Tarih verilmemeli;
+// model sınırının altındaki SMILE türü yörünge (a ≈ 69.000 km) tahmin almaya devam eder.
+{
+  const T0 = NOW, gp = (hp, ha, inc, raan, argp, b) => ({ ...rec(hp, ha, b), INCLINATION: inc, RA_OF_ASC_NODE: raan, ARG_OF_PERICENTER: argp });
+  const mms = assessSat(gp(11151, 171024, 60, 10, 160, 0), T0, false), cxo = assessSat(gp(13401, 135426, 50, 100, 310, 0), T0, false), smile = assessSat(gp(7709, 118280, 70, 100, 290, 0), T0, false);
+  ok(mms.durum === 'uzak' && cxo.durum === 'uzak' && smile.durum !== 'uzak', 'a > 75.000 km: ortalama Ay–Güneş modeliyle yeniden giriş tarihi verilmez');
+  ok(/tarih verilmez/.test(fmtReentry(mms, T0)) && !selectSats([{ o: {}, id: 1, h: null, r: mms }], { now: T0, ctl: 0 }).sel.length, 'uzak yörünge: metin tarih içermez, düşecekler listesine girmez');
+}
+
 // ================================================================ derin uzay gerçek yeniden girişler (Cluster II, ESA)
 // Çok eksantrik yörüngeli (a ≈ 72.000 km, e ≈ 0,85) Cluster uyduları; perijeyi Ay–Güneş çekimi bir yılda ~4.600 km'den indirdi. TLE: CelesTrak geçmişi;
 // yeniden giriş anları ESA'nın açıklamaları (tools/yeniden_giris_ornegi.mjs, --derin). B* = 0: sürüklenme bilgisi yok, iniş yalnız Ay–Güneş + J2'den.
@@ -407,5 +420,44 @@ function cart(hp, ha, inc, raan, argp, t0, days, flags) {
   const h = analyzeHistory(S), gp = { ...g, EPOCH: new Date(t0 + T1 * 864e5).toISOString().slice(0, 19), MEAN_MOTION: Math.sqrt(MU / a1 ** 3) * 86400 / (2 * Math.PI), ECCENTRICITY: e1, BSTAR: 0 };
   const m = assessSat(gp, t0 + T1 * 864e5, false, { ...h, segDays: 50, aLast: a1, epochDay: (t0 + T1 * 864e5) / 864e5 }, { solar: false, lunisolar: false }), left = tr.lifeDays - T1;
   ok(tr.lifeDays > 80 && m.method === 'hist' && Math.abs(m.lifeDays / left - 1) < 0.25, `eksantrik (160×9.000 km) geçmiş eğiminden kalan ömür ${m.lifeDays.toFixed(0)} ↔ ${left.toFixed(0)} gün`); }
+if (fail) process.exit(1);
+// ---- geçmiş sınıfı: hızlanan alçalma "yörüngesini koruyor" sayılmaz (gerçek yeniden girişler), gerçekten korunanlar korunuyor kalır
+{
+  const fs0 = await import('node:fs'), qt = (a, p) => { const x = [...a].sort((u, v) => u - v); return x[Math.min(x.length - 1, Math.floor(p * x.length))]; };
+  const F = JSON.parse(fs0.readFileSync(new URL('./fixtures/gecmis_sinif.json', import.meta.url), 'utf8'));
+  setSolarTable(JSON.parse(fs0.readFileSync(new URL('./fixtures/f107_2026-11-12.json', import.meta.url), 'utf8')));
+  const R = F.satirlar.map((r) => { const t = Date.parse(r.epoch + 'Z'), h = histRow(r.gecmis, t, r.e), o = { EPOCH: r.epoch, MEAN_MOTION: r.n, ECCENTRICITY: r.e, INCLINATION: r.i, BSTAR: r.bstar, MEAN_MOTION_DOT: r.ndot, NORAD_CAT_ID: r.id, OBJECT_NAME: r.ad, OBJECT_ID: '2010-001A' }; return { r, h, o, id: r.id, r2: assessSat(o, t, false, calibHist(h)) }; });
+  const inen = R.filter((x) => x.r.kalanGun != null), duran = R.filter((x) => x.r.kalanGun == null), pay = (a, k) => a.filter((x) => x.h.ctl.klass === k).length;
+  ok(inen.length > 40 && pay(inen, 'kept') <= 0.1 * inen.length && pay(inen, 'free') >= 0.75 * inen.length, `60 günden az kala gerçekte inen ${inen.length} cisim: serbest ${pay(inen, 'free')}, korunuyor ${pay(inen, 'kept')} (eğim son hızla karşılaştırılırken neredeyse hepsi "korunuyor"du)`);
+  ok(pay(duran, 'kept') >= 0.95 * duran.length, `hâlâ yörüngede ve korunan ${duran.length} uydudan ${pay(duran, 'kept')} tanesi korunuyor kalır`);
+  const q = inen.map((x) => x.r2.lifeDays / x.r.kalanGun), in2 = q.filter((x) => x > 0.5 && x < 2).length / q.length;
+  ok(qt(q, 0.5) > 0.8 && qt(q, 0.5) < 1.15 && in2 > 0.9, `bu cisimlerde geçmişle kalibre tahmin / gerçek: medyan ${qt(q, 0.5).toFixed(2)}, 2× içinde %${(100 * in2).toFixed(0)}`);
+  const L = selectSats(inen.map((x) => ({ o: x.o, id: x.id, h: x.h, r: x.r2 })), { now: Date.parse('2026-06-10T00:00:00Z'), ctl: '10' }).sel.length;
+  ok(L >= 0.9 * inen.length, `varsayılan süzgeç (≥ 10 yıl, korunmayan) inecek cisimleri düşürmez: ${L}/${inen.length}`);
+  const f = { segDays: 300, epochDay: 20600, aLast: 6378.135 + 550, expKmDay: 0.001 };
+  ok(expectedOverSegment(f) === null && expectedOverSegment({ ...f, expKmDay: 0 }) === null, 'irtifası az değişen ya da B*\'ı olmayan cisimde düzeltme yapılmaz');
+}
+// ---- geçmişe göre güven, sınıf adı, çap ve v∞ metni, eski "yeniden giriş aşamasında" kaydı
+{
+  const h = (k) => ({ ctl: { klass: k } });
+  ok(confWithHistory('high', h('kept')) === 'low' && confWithHistory('mid', h('kept')) === 'low' && confWithHistory('high', h('unknown')) === 'mid' && confWithHistory('mid', h('unknown')) === 'low' && confWithHistory('high', h('free')) === 'high' && confWithHistory('high', null) === 'high', 'güven: korunuyor → düşük, belirsiz → bir kademe düşük, serbest ya da geçmişsiz → aynı');
+  ok(objClass({ OBJECT_NAME: 'CENTAURI-6' }) === 'P' && objClass({ OBJECT_NAME: 'ATLAS CENTAUR R/B' }) === 'R' && objClass({ OBJECT_NAME: 'RS-44 & BREEZE-KM R/B' }) === 'R', 'sınıf: Centauri uyduları roket gövdesi sayılmaz');
+  ok(fmtDiam(0.0015) === '1,5 m' && fmtDiam(0.018) === '18 m' && fmtDiam(1.3) === '1,3 km' && fmtDiam(0.49, 2) === '490 m' && fmtDiam(null) === '—', 'çap metni: 10 m altında ondalık');
+  ok(fmtVinf(null) === '—' && fmtVinf('5.1') === '5,1 km/s' && fmtVinf(0) === '0,0 km/s', 'v∞ yoksa 0 değil "—"');
+  const now = Date.parse('2026-12-22T00:00:00Z'), re = (g) => ({ o: { OBJECT_NAME: 'X', OBJECT_ID: '2010-001A' }, id: 1, h: null, r: { durum: 'reentry', epochMs: now - g * 864e5, reentryMs: now - g * 864e5 } });
+  ok(selectSats([re(1)], { now }).sel.length === 1 && selectSats([re(9)], { now }).sel.length === 0 && selectSats([re(9)], { now }).stale === 1, 'perijesi 120 km altındaki eski kayıt listede "şimdi" diye kalmaz');
+}
+// ---- arama, ad ve tarih metni; paneldeki isabet değerleri bu sınamanın sonucuyla aynı
+{
+  const { readFileSync } = await import('node:fs'), oku = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), { asteroitAdi, fmtGozlem } = await import('../js/impact.js');
+  const now = NOW0, R = [['ISS (ZARYA)', 25544], ['STARLINK-3005', 48881]].map(([n, id]) => ({ o: { OBJECT_NAME: n, OBJECT_ID: '1998-067A' }, id, h: null, r: { durum: 'decaying', epochMs: now, reentryMs: now + 9 * 864e5 } }));
+  const ara = (q) => selectSats(R, { now, q }).sel.map((x) => x.id).join();
+  ok(['İss', 'ıss', 'iss', 'ISS', '25544'].every((q) => ara(q) === '25544') && ara('starlink 3005') === '48881' && ara('STARLINK-3005') === '48881' && ara('zzz') === '' && ara(' ').length > 10, 'uydu araması: I/İ/ı ve sözcük ayrımı yapmaz, NORAD numarası tam eşleşir');
+  ok(fmtGozlem('2020-10-3.80160') === '3 Eki 2020' && fmtGozlem('2026-12-07') === '7 Ara 2026' && fmtGozlem('2020') === '2020' && fmtGozlem(null) === '—', 'son gözlem günü tarih olarak');
+  ok(asteroitAdi('29075') === '29075 (1950 DA)' && asteroitAdi('101955', '101955 Bennu') === '101955 Bennu' && asteroitAdi('29075', '29075 Ad') === '29075 Ad', '29075: 1950 DA adıyla');
+  const html = oku('index.html'), ui = oku('js/impactui.js'), M = [`${OLCUM.cisim} cisimde (tarihler`, `1,5–3 yıl önceki tahminlerin %${OLCUM[1.5]}'`, `3–12 yıl öncekilerin %${OLCUM[3]}'`, `${OLCUM.son[0]} cisimde tahminlerin %68'i gerçeğin ${OLCUM.son[1]}–${OLCUM.son[2]} katı, %${OLCUM.son[3]}'`,
+    `${OLCUM.heo[0]} GTO/HEO cisminde 0,7 yıldan uzun tahminlerin %${OLCUM.heo[1]}'`], yok = M.filter((m) => !html.includes(m));
+  ok(!yok.length && ui.replace(/\\'/g, "'").includes(M[4]), `panelde yazan isabet değerleri sınama sonucuyla aynı${yok.length ? ': ' + yok.join(' | ') : ''}`);
+}
 if (fail) process.exit(1);
 console.log('TAMAM: test_impact');

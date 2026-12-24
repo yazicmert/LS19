@@ -1,7 +1,7 @@
 // Yapımcı masası, "Uydum" sekmesi: kullanıcı kendi uydusunun 3B modelini ya da CAD çıktısını (GLB, STL, OBJ) ekler.
 // Yüklemeden önce kullanım şartı onaylanmalı (dosya düğmesi ve bırakma alanı o zamana dek kapalı). Model eklenince: dönen önizleme, ad, boy, renk, fragmanda aç/kapa, değiştir, kaldır.
 // Kullanıcı metni yalnız textContent/value ile yazılır. Önizleme three.js'i yalnız bu sekme açılınca yükler (usermodel.js).
-import { SART_METNI, SART_SURUM, SINIR, RENKLER, BICIMLER, KALDIRMA, uydum, uydumYukle, uydumGuncelle, uydumSil, uydumArsivle, arsivDurumu } from './usersat.js';
+import { SART_METNI, SART_SURUM, SINIR, RENKLER, BICIMLER, KALDIRMA, uydum, uydumKayit, uydumYukle, uydumGuncelle, uydumSil, uydumArsivle, arsivDurumu } from './usersat.js';
 import { translateText, LOC } from './i18n.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = translateText(String(text)); return e; };
@@ -17,6 +17,8 @@ const HATA = {
   'cad-sure': 'CAD dosyası 3 dakikada üçgenlere çevrilemedi: montaj çok büyük. Gereksiz parçaları (vida, kablo) çıkarıp yeniden dışa aktar.',
   occt: 'CAD dönüştürücüsü yüklenemedi. Sayfayı yenileyip yeniden dene.',
   ucgen: 'Model 1,5 milyon üçgenden fazla. CAD programında daha kaba bir ağla (mesh) dışa aktar.',
+  parca: 'Model 20 000’den fazla ayrı parçadan oluşuyor. Parçaları birleştirip (join) yeniden dışa aktar.',
+  doku: 'Modelde 8192 pikselden büyük bir doku var. Dokuları küçültüp yeniden dışa aktar.',
   bos: 'Dosyada çizilebilir bir yüzey bulunamadı.',
   'dis-kaynak': 'Model başka adreslerdeki dosyalara bağlı. Dokuları ve geometriyi dosyanın içine gömerek (GLB) yeniden dışa aktar.',
 };
@@ -26,9 +28,10 @@ const boyTo = (v) => Math.round(((Math.log(v) - L0) / (L1 - L0)) * 1000), toBoy 
 
 export class SatPane {
   // desk: ProducerDesk (update, say, cut); pane: sekme gövdesi
-  constructor(desk, pane) { this.d = desk; this.p = pane; this.yeni = false; this.view = null; this.build(); }
+  constructor(desk, pane) { this.d = desk; this.p = pane; this.yeni = false; this.view = null; this.no = 0; this.goz = null; this.zaman = []; this.build(); }
   build() {
-    this.stopView(); const p = this.p; p.replaceChildren(); const m = uydum();
+    if (this.goz) this.goz.disconnect(); for (const t of this.zaman) clearTimeout(t);          // bekleyen ad/boy yazması eski modelindi
+    const p = this.p; this.goz = null; this.zaman = []; p.replaceChildren(); this.stopView(); this.onSw = null; const m = uydum();
     p.append(el('p', 'pd-note', 'Kendi uydunun 3B modelini ya da CAD çiziminin dışa aktarımını ekle: uydun fragmanda park yörüngesinde araçtan ayrılır, kamera ona döner.'));
     if (m && !this.yeni) this.loaded(m); else this.upload(m);
   }
@@ -81,7 +84,7 @@ export class SatPane {
     card.append(cv, info); p.append(card);
     // ad
     const fAd = el('div', 'pd-field'), lAd = el('label', null, 'Uydunun adı'), iAd = el('input'); iAd.type = 'text'; iAd.id = 'usAd'; lAd.htmlFor = iAd.id; iAd.maxLength = SINIR.ad; iAd.value = m.ad; iAd.autocomplete = 'off';
-    let tAd = 0; iAd.oninput = () => { clearTimeout(tAd); tAd = setTimeout(() => uydumGuncelle({ ad: iAd.value }), 400); };
+    let tAd = 0; iAd.oninput = () => { clearTimeout(tAd); this.zaman.push(tAd = setTimeout(() => uydumGuncelle({ ad: iAd.value }), 400)); };
     iAd.onblur = () => { clearTimeout(tAd); uydumGuncelle({ ad: iAd.value }).then((n) => { if (n) iAd.value = n.ad; }); };
     fAd.append(lAd, iAd, el('small', 'pd-hint', 'Bölüm kartında büyük harfle görünür.'));
     // boy
@@ -89,7 +92,7 @@ export class SatPane {
     r.type = 'range'; r.id = 'usBoy'; lB.htmlFor = r.id; r.min = '0'; r.max = '1000'; r.step = '1'; r.value = String(boyTo(m.boy));
     const yaz = (b) => { out.textContent = `${b.toLocaleString(LOC)} m`; r.setAttribute('aria-valuetext', out.textContent); };
     yaz(m.boy); let tB = 0;
-    r.oninput = () => { const b = toBoy(+r.value); yaz(b); clearTimeout(tB); tB = setTimeout(() => uydumGuncelle({ boy: b }), 250); if (this.view) this.view.boy(b); };
+    r.oninput = () => { const b = toBoy(+r.value); yaz(b); clearTimeout(tB); this.zaman.push(tB = setTimeout(() => uydumGuncelle({ boy: b }), 250)); };
     top.append(lB, out); fB.append(top, r, el('small', 'pd-hint', 'En uzun kenarı (ör. küp uydu 0,3 m, iletişim uydusu 7 m). Model birimi ne olursa olsun bu boya ölçeklenir.'));
     p.append(fAd, fB);
     // renk (renksiz STL/OBJ)
@@ -118,7 +121,17 @@ export class SatPane {
     const tarih = new Date(m.onay.t).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
     p.append(el('p', 'pd-note us-legal', `${translateText('Kullanım şartını onayladın')}: ${tarih} (${translateText('sürüm')} ${m.onay.surum}).`));
     this.arsivSatiri(m);
-    this.startView(cv, m);
+    this.izle(cv);
+  }
+  // Önizleme yalnız tuval gerçekten görünürken yaşar (masa ve sekme açık): sayfa açılışında ve fragman oynarken model çözülmez, ikinci çizim bağlamı açılmaz.
+  // Gizlenince bağlam bırakılır, yerine boş tuval konur (bırakılan bağlam aynı tuvalde yeniden açılamaz)
+  izle(cv) {
+    this.goz = new ResizeObserver(() => {
+      if (cv.clientWidth > 0) { if (!this.view && !this.acilan) this.startView(cv); return; }
+      const vardi = this.view; this.stopView(); if (!vardi || !cv.isConnected) return;
+      const y = cv.cloneNode(false); cv.replaceWith(y); this.goz.disconnect(); this.izle(y);
+    });
+    this.goz.observe(cv);
   }
   // arşiv durumu: arşivde (kimlik, kaldırma yolu) · bekliyor (arşiv kapalı ya da ağ yok) · henüz gerekmedi
   async arsivSatiri(m) {
@@ -134,26 +147,29 @@ export class SatPane {
     n.textContent = translateText('Bu modelle fragman ürettiğinde ya da uydulu bir bağlantı paylaştığında LS19 arşivine yüklenir.');
   }
   sync() { if (this.onSw) this.onSw.checked = this.d.cut.ch.uydu.on; }
-  // ---- dönen önizleme (yalnız sekme görünürken çizer)
-  async startView(cv, m) {
-    let M, THREE;
-    try { [M, THREE] = await Promise.all([import('./usermodel.js'), import('three')]); } catch (e) { cv.replaceWith(el('p', 'pd-note', 'Önizleme bu pencerede açılamadı.')); return; }
-    const { uydumKayit } = await import('./usersat.js'), r = await uydumKayit(); if (!r || !cv.isConnected) return;
-    let model; try { model = (await M.modelAl(await r.dosya.arrayBuffer(), r.bicim)).g; } catch (e) { return; }
-    if (!cv.isConnected) { M.modelBirak(model); return; }
-    let ren; try { ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { M.modelBirak(model); return; }
-    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
-    scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x1a1c22, 0.9)); const sun = new THREE.DirectionalLight(0xfff4e2, 2.6); sun.position.set(3, 2, 4); scene.add(sun);
-    M.modelBoya(model, r.renk); const obj = M.modelOlcekle(model, 2, 1); scene.add(obj);              // önizleme: en uzun kenar 2 birim
-    cam.position.set(0, 0.9, 4.2); cam.lookAt(0, 0, 0);
-    let raf = 0, a = 0.6;
-    const ciz = () => {
-      raf = requestAnimationFrame(ciz); if (this.p.hidden || document.hidden) return;
-      const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * devicePixelRatio)) { ren.setPixelRatio(devicePixelRatio); ren.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) a += 0.006; obj.rotation.y = a; ren.render(scene, cam);
-    };
-    ciz();
-    this.view = { stop: () => { cancelAnimationFrame(raf); M.modelBirak(obj); ren.dispose(); }, renk: (c) => M.modelBoya(model, c), boy: () => {} };
+  // ---- dönen önizleme (loaded açar ve kapatır). Çözme sürerken kapanırsa (no değişir) sonuç atılır
+  async startView(cv) {
+    const no = ++this.no, gecerli = () => this.no === no && cv.isConnected; this.acilan = true;
+    try {
+      let M, THREE;
+      try { [M, THREE] = await Promise.all([import('./usermodel.js'), import('three')]); } catch (e) { if (gecerli()) cv.replaceWith(el('p', 'pd-note', 'Önizleme bu pencerede açılamadı.')); return; }
+      const r = await uydumKayit(); if (!r || !gecerli()) return;
+      let model; try { model = (await M.uydumModel(r)).g; } catch (e) { return; }
+      if (!gecerli()) { M.modelBirak(model); return; }
+      let ren; try { ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { M.modelBirak(model); return; }
+      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+      scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x1a1c22, 0.9)); const sun = new THREE.DirectionalLight(0xfff4e2, 2.6); sun.position.set(3, 2, 4); scene.add(sun);
+      M.modelBoya(model, r.renk); const obj = M.modelOlcekle(model, 2, 1); scene.add(obj);              // önizleme: en uzun kenar 2 birim
+      cam.position.set(0, 0.9, 4.2); cam.lookAt(0, 0, 0);
+      let raf = 0, a = 0.6;
+      const ciz = () => {
+        raf = requestAnimationFrame(ciz); if (document.hidden) return;
+        const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * devicePixelRatio)) { ren.setPixelRatio(devicePixelRatio); ren.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) a += 0.006; obj.rotation.y = a; ren.render(scene, cam);
+      };
+      ciz();
+      this.view = { stop: () => { cancelAnimationFrame(raf); M.modelBirak(obj); ren.dispose(); ren.forceContextLoss(); }, renk: (c) => M.modelBoya(model, c) };
+    } finally { if (this.no === no) this.acilan = false; }
   }
-  stopView() { if (this.view) { this.view.stop(); this.view = null; } this.onSw = null; }
+  stopView() { this.no++; this.acilan = false; if (this.view) { this.view.stop(); this.view = null; } }
 }

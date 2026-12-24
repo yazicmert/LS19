@@ -692,3 +692,11 @@ body.exporting #toasts, body.exporting #cineDesk { display: none !important; }
 .pdesk .us-rm { color: #ffb4b4; }
 .pdesk .us-legal { font-size: 11.5px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .pdesk .us-drop { transition: none; } }
+
+/* dar bilgisayar penceresi (761–960 px): başlık iki satıra sarar, sütunlar daralır; eskiden masa ekrandan taşıyor, kapatma düğmesi dışarıda kalıyordu */
+@media (min-width: 761px) and (max-width: 960px) {
+  .pdesk:not(.docked) .pd-box { min-width: 0; max-width: calc(100vw - 32px); }
+  .pdesk:not(.docked) .pd-head { flex-wrap: wrap; row-gap: 8px; }
+  .pdesk:not(.docked) .pd-headbtns { margin-left: auto; }
+  .pdesk:not(.docked) .pd-work { grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); }
+}

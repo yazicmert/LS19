@@ -1,0 +1,52 @@
+# Ayda iki kez: 1957'den bugüne fırlatma veritabanını (web/data/launchdb.json), yük dosyalarını (web/data/payloads/) ve yük ailelerini GCAT'ten yeniler
+# (tools/firlatma_db.mjs; J. McDowell, CC BY 4.0). Canlı liste (Launch Library 2) yalnız son 20 fırlatmayı verir, bu da ~20 güne karşılık gelir:
+# veritabanı bundan eski kalırsa aradaki fırlatmalar hiçbir listede görünmez. Araç kayıp ve azalmayı kendisi denetler; testler geçmeden main'e yazılmaz.
+# Elle de çalıştırılabilir (Actions > "Fırlatma veritabanını yenile" > Run workflow).
+name: Fırlatma veritabanını yenile
+
+on:
+  schedule:
+    - cron: '41 2 1,15 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firlatma
+  cancel-in-progress: false
+
+jobs:
+  yenile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4          # denetim.yml ve gecmis.yml ile aynı
+          cache: npm
+      - name: Veritabanını üret
+        run: node tools/firlatma_db.mjs
+      - name: Değişti mi
+        id: fark
+        run: |
+          git add web/data/launchdb.json web/data/payloads web/data/payload_families.json
+          if git diff --cached --quiet; then echo "değişiklik yok"; echo "var=false" >> "$GITHUB_OUTPUT"; else git diff --cached --shortstat; echo "var=true" >> "$GITHUB_OUTPUT"; fi
+      # Bot işlemesi (GITHUB_TOKEN) "denetim" iş akışını tetiklemez: yeni veri main'e girmeden önce tüm testler burada koşar
+      - name: Varlıklar ve test araçları
+        if: steps.fark.outputs.var == 'true'
+        run: node tools/varliklar.mjs indir && npm ci
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tüm testler
+        if: steps.fark.outputs.var == 'true'
+        run: npm test
+      - name: İşle ve gönder
+        if: steps.fark.outputs.var == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Fırlatma veritabanı yenilendi ($(date -u +%F))"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

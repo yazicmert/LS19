@@ -4,14 +4,19 @@ import { fmtReentry, controlNote } from './impact.js';
 import { fmt } from './format.js';
 import { srcOf } from './satcatalog.js';
 import { $ } from './uiutil.js';
-import { ns, ew, LOC, UNIT } from './i18n.js';
+import { ns, ew, UNIT, t as tr } from './i18n.js';
+import { saat, tarih, fark } from './gecissaati.js';
+
+const KALICI = new Set(['high', 'uzak']);                    // yeniden girişi öngörülmeyen yörünge (impact.js): yaşına bakıp yeniden giriş adayı denmez
+const yas = (g) => (g > -0.05 ? `${fmt(Math.max(0, g), 1)} gün` : tr('çağ {0} gün ileride: operatör öngörüsü', fmt(-g, 1)));
 
 export class PickCard {
   // ------------------------------------------------------------------ tıklanan cisim bilgisi (gezegen / uydu)
   showPick(obj, mx, my, t) {
     this.pick = obj; this.lastPick = 0;
+    if (matchMedia('(max-width: 760px)').matches) for (const p of document.querySelectorAll('#skyPanel.open, #labPanel.open')) p.classList.remove('open');      // telefonda panel kartı örtmesin
     const el = $('#pick'), app = $('#app'), W = app.clientWidth;
-    el.hidden = false; this.pickAnchor = [mx, my];
+    el.hidden = false; document.body.classList.add('kart-acik'); this.pickAnchor = [mx, my];
     el.style.left = Math.min(W - 308, Math.max(8, mx + 14)) + 'px';
     $('#pick').replaceChildren();
     this.renderPick(t, true);
@@ -23,7 +28,7 @@ export class PickCard {
     const h = el.offsetHeight;
     el.style.top = Math.max(top0, Math.min(A[1] - 20, H - bottom - h)) + 'px';
   }
-  hidePick() { this.pick = null; $('#pick').hidden = true; }
+  hidePick() { this.pick = null; $('#pick').hidden = true; document.body.classList.remove('kart-acik'); }
   renderPick(t, full = false) {
     const P = this.pick; if (!P) return;
     const root = $('#pick');
@@ -41,17 +46,17 @@ export class PickCard {
       ttl.append(mk('div', 'pt', d.name), mk('div', 'ps', `NORAD ${d.norad} · COSPAR ${d.cospar}${d.launchYear ? ` · fırlatma ${d.launchYear}` : ''}`));
       rows.push(['Grup', d.group], ['Yörünge türü', d.orbitType]);
       if (d.alt != null) rows.push(['İrtifa', km(d.alt)], ['Hız', fmt(d.speed, 3) + ' km/s'],
-        ['Yer izi', `${fmt(Math.abs(d.lat), 2)}° ${ns(d.lat)}, ${fmt(Math.abs(d.lon), 2)}° ${ew(d.lon)}`],
+        ['Altındaki nokta', `${fmt(Math.abs(d.lat), 2)}° ${ns(d.lat)}, ${fmt(Math.abs(d.lon), 2)}° ${ew(d.lon)}`],
         ['Aydınlanma', d.sunlit ? 'Güneş ışığında' : "Dünya'nın gölgesinde"]);
       rows.push(['Periyot', d.periodMin > 180 ? fmt(d.periodMin / 60, 2) + ' ' + UNIT.h : fmt(d.periodMin, 1) + ' ' + UNIT.min], ['Eğim', fmt(d.inc, 2) + '°'],
-        ['Perije / apoje', `${fmt(d.perigee, 0)} / ${fmt(d.apogee, 0)} km`], ['Dış merkezlik', fmt(d.ecc, 5)],
-        ['Öğelerin yaşı', `${fmt(d.epochAgeDays, 1)} gün`], ['Yörünge verisi', d.source || 'CelesTrak GP']);
+        ['Ortalama perije / apoje', tr("{0} / {1} km (ekvator yarıçapı 6378 km'den ölçülür)", fmt(d.perigee, 0), fmt(d.apogee, 0))], ['Dış merkezlik', fmt(d.ecc, 5)],
+        ['Öğelerin yaşı', yas(d.epochAgeDays)], ['Yörünge verisi', d.source || 'CelesTrak GP']);
       rows.push(['Tahmini yeniden giriş', fmtReentry(d.decay)]);
-      rows.push(['Kontrol durumu', controlNote(d.decay && d.decay.age, d.group === SAT_GROUPS[0].name)]);
-      rows.push(['3B model', d.model ? `${d.model.note || d.model.title} · ${srcOf(d.model)} (~${fmt(d.model.size, d.model.size < 10 ? 1 : 0)} m)` : d.family ? `${d.family.title} · temsili aile modeli (${d.family.note})` : 'nokta']);
-      if (d.obsEl != null) rows.push([`${d.obsName}'dan`, d.obsEl > 0 ? `gökte ${fmt(d.obsEl, 1)}° · az ${fmt(d.obsAz, 0)}° · ${fmt(d.obsRange, 0)} km` : 'ufkun altında']);
-      if (d.nextPass) { const p = d.nextPass, tt = new Date(p.rise.ms);
-        rows.push(['Sonraki geçiş', `${tt.toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · en yüksek ${fmt(p.max.el, 0)}°${p.visible ? ' · görünür' : ''}`]); }
+      rows.push(['Kontrol durumu', d.decay && KALICI.has(d.decay.durum) ? 'yörüngede kalır: bu yükseklikte yeniden giriş beklenmez' : controlNote(d.decay && d.decay.age, d.group === SAT_GROUPS[0].name)]);
+      rows.push(['3B model', d.model ? `${d.model.note || d.model.title} · ${srcOf(d.model)} (~${fmt(d.model.size, d.model.size < 10 ? 1 : 0)} m)` : d.family ? `${d.family.title} · temsili aile modeli: ${d.family.note}` : 'nokta']);
+      if (d.obsEl != null) rows.push([tr('Konumdan ({0})', tr(d.obsName)), d.obsEl > 0 ? `gökte ${fmt(d.obsEl, 1)}° · az ${fmt(d.obsAz, 0)}° · ${fmt(d.obsRange, 0)} km` : 'ufkun altında']);
+      if (d.nextPass) { const p = d.nextPass, o = d.obs, an = `${tarih(p.rise.ms, o, { weekday: 'short' })} ${saat(p.rise.ms, o)} (${fark(p.rise.ms, o)})`, yk = fmt(p.max.el, 0);
+        rows.push(['Sonraki geçiş', p.visible ? tr('{0} · en yüksek {1}° · çıplak gözle görünür (tahmin)', an, yk) : tr('{0} · en yüksek {1}°', an, yk)]); }
     } else if (P.kind === 'msat') {
       ttl.append(mk('div', 'pt', d.name), mk('div', 'ps', 'Ay yörüngesinde · JPL Horizons'));
       rows.push(["İrtifa (Ay'a göre)", km(d.alt)], ['Hız', fmt(d.speed, 3) + ' km/s'],
@@ -59,10 +64,10 @@ export class PickCard {
       if (d.model) rows.push(['3B model', `${d.model.title} · ${srcOf(d.model)}`]);
     } else if (P.kind === 'planet') {
       ttl.append(mk('div', 'pt', d.name), mk('div', 'ps', 'Canlı efemeris (DE440 başlangıçlı N-cisim)'));
-      rows.push(['Yarıçap', fmt(d.R, 0) + ' km'], ["Güneş'e uzaklık", fmt(d.dSun, 4) + ' AB'],
-        ["Dünya'ya uzaklık", `${fmt(d.dEarth, 4)} AB (ışık ${fmt(d.lightMin, 1)} dk)`], ['Yörünge hızı', fmt(d.v, 2) + ' km/s'],
+      rows.push(['Yarıçap', fmt(d.R, 0) + ' km'], ["Güneş'e uzaklık", fmt(d.dSun, 4) + ' ' + UNIT.au],
+        ["Dünya'ya uzaklık", `${fmt(d.dEarth, 4)} ${UNIT.au} (ışık ${fmt(d.lightMin, 1)} ${UNIT.min})`], ['Yörünge hızı', fmt(d.v, 2) + ' km/s'],
         ['Yörünge periyodu', d.periodDays > 1000 ? fmt(d.periodDays / 365.25, 2) + ' yıl' : fmt(d.periodDays, 1) + ' gün'],
-        ['Yarı büyük eksen / e', `${fmt(d.a, 4)} AB / ${fmt(d.e, 4)}`]);
+        ['Yarı büyük eksen / e', `${fmt(d.a, 4)} ${UNIT.au} / ${fmt(d.e, 4)}`]);
     }
     head.append(ttl, x); el.appendChild(head);
     const tb = mk('table');

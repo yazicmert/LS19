@@ -278,7 +278,7 @@ def compact_sbdb(parts):
 
 
 def sbq(params):
-    return json.loads(get_retry(SBQ + urllib.parse.urlencode(params), 180))
+    return jpl_tam(json.loads(get_retry(SBQ + urllib.parse.urlencode(params), 180)))
 
 
 def fetch_asteroids(which):
@@ -300,10 +300,26 @@ def asteroids(which, force=False):
     return cached(SOURCES[which][0], SOURCES[which][1], lambda: fetch_asteroids(which), SB_LOCK, force)
 
 
+def jpl_tam(j, en_az=1):
+    """JPL liste yanıtı tam mı: liste var, bildirilen sayıyı (count) tutuyor, en az en_az kayıt (api/_ortak.js jplTam ile aynı kural)"""
+    d = j.get('data') if isinstance(j, dict) else None
+    n = len(d) if isinstance(d, list) else 0
+    c = j.get('count') if isinstance(j, dict) else None
+    if not isinstance(d, list) or n < en_az or (c is not None and str(c) != str(n)):
+        raise ValueError(f"eksik yanıt ({n}/{'?' if c is None else c})")
+    return j
+
+
+def gozlem_gunu(s):
+    """son gözlem günü: kesirli gün ("2020-10-3.80160") → YYYY-AA-GG; başka biçim olduğu gibi (api/_ortak.js gozlemGunu ile aynı)"""
+    m = re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})(?:\.\d+)?', s or '')
+    return f'{m[1]}-{m[2].zfill(2)}-{m[3].zfill(2)}' if m else s
+
+
 def fetch_sentry():
-    j = json.loads(get_retry('https://ssd-api.jpl.nasa.gov/sentry.api', 120))
+    j = jpl_tam(json.loads(get_retry('https://ssd-api.jpl.nasa.gov/sentry.api', 120)), 10)
     data = [{'des': s.get('des'), 'ip': num(s.get('ip'), 4), 'ps': num(s.get('ps_max'), 3), 'ts': s.get('ts_max'), 'range': s.get('range'),
-             'n': s.get('n_imp'), 'D': num(s.get('diameter'), 3), 'vinf': num(s.get('v_inf'), 4), 'last_obs': s.get('last_obs')} for s in j.get('data', [])]
+             'n': s.get('n_imp'), 'D': num(s.get('diameter'), 3), 'vinf': num(s.get('v_inf'), 4), 'last_obs': gozlem_gunu(s.get('last_obs'))} for s in j['data']]
     return json.dumps({'kaynak': 'JPL Sentry', 't': int(time.time() * 1000), 'n': len(data), 'data': data}, separators=(',', ':')).encode()
 
 
@@ -320,7 +336,7 @@ def sbdb_one(des):
         if not isinstance(json.loads(raw), dict):    # bakım sayfası (HTML) bir gün boyunca JSON diye saklanmasın
             raise ValueError('beklenmeyen yanıt')
         return raw
-    return cached(key, 24 * 3600, fetch)[0]
+    return cached(key, 24 * 3600, fetch)
 
 
 # ---------------------------------------------------------------- fırlatma kataloğu (web/js/launchdata.js ile aynı biçim)
@@ -331,8 +347,8 @@ LL2_UPCOMING = LL2_BASE + 'launches/upcoming/?limit=30&mode=detailed&hide_recent
 LL2_PREVIOUS = LL2_BASE + 'launches/previous/?limit=20&mode=detailed'
 RLL_NEXT = 'https://fdo.rocketlaunch.live/json/launches/next/5'
 LAUNCH_CREDITS = {'ll2': 'The Space Devs — Launch Library 2 (ücretsiz, anahtarsız)', 'rll': 'Data by RocketLaunch.Live'}
-LAUNCH_STATUS = {1: 'go', 2: 'tbd', 3: 'basarili', 4: 'basarisiz', 5: 'bekleme', 6: 'ucusta', 7: 'kismi', 8: 'tbc'}
-LAUNCH_DONE = {'basarili', 'basarisiz', 'kismi'}
+LAUNCH_STATUS = {1: 'go', 2: 'tbd', 3: 'basarili', 4: 'basarisiz', 5: 'bekleme', 6: 'ucusta', 7: 'kismi', 8: 'tbc', 9: 'birakildi'}
+LAUNCH_DONE = {'basarili', 'basarisiz', 'kismi', 'birakildi'}
 ISO_RE = re.compile(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|[+-]\d\d:?\d\d)?$')
 
 
@@ -556,7 +572,7 @@ def launch_catalog_of(up, prev, last, rll):
     if isinstance(up, list):
         cat = build_launch_catalog('ll2', up, prev or [])
         if not isinstance(prev, list) and old:
-            cat['gecmis'] = old['gecmis']
+            cat['gecmis'], cat['gecmisT'] = old['gecmis'], old.get('gecmisT') or old.get('ll2T') or old['t']
         if cat['yaklasan']:
             return cat, isinstance(prev, list)
     if old and time.time() * 1000 - old['t'] < LL2_OLD_S * 1000:
@@ -691,6 +707,11 @@ def refresher():
         time.sleep(CHECK_S)
 
 
+def kunye(kaynak, info):
+    """kaynak adı ve verinin alındığı an (ms): bulut vekilleriyle aynı başlıklar. Yaş değil an gider; önbellekten gelen kopyanın kaynağı da aynıdır"""
+    return {'X-LS19-Kaynak': urllib.parse.quote(kaynak), 'X-LS19-T': str(int((time.time() - info['yas_s']) * 1000))}
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=ROOT, **k)
@@ -737,35 +758,37 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     data, info = celestrak_one(int(n))
                 except NoRecord as e:
                     return self.send_json(404, {'hata': str(e)})
-                return self.send_json(200, data, {'X-LS19-Kaynak': urllib.parse.quote('CelesTrak · ' + info['kaynak']), 'X-LS19-Yas': str(info['yas_s'])})
+                return self.send_json(200, data, kunye('CelesTrak', info))
             if u.path == '/api/gp':
                 group = q.get('group', 'active')
                 if group not in GROUPS:
                     return self.send_json(400, {'hata': 'bilinmeyen grup'})
                 data, info = celestrak_columns(group) if q.get('fmt') == 'col' else celestrak(group)
-                return self.send_json(200, data, {'X-LS19-Kaynak': urllib.parse.quote(info['kaynak']), 'X-LS19-Yas': str(info['yas_s'])})
+                return self.send_json(200, data, kunye('CelesTrak', info))
             if u.path == '/api/asteroids':
                 which = q.get('set', 'neo')
                 if which not in ('neo', 'mb'):
                     return self.send_json(400, {'hata': 'bilinmeyen küme'})
                 data, info = asteroids(which)
-                return self.send_json(200, data, {'X-LS19-Kaynak': urllib.parse.quote(info['kaynak']), 'X-LS19-Yas': str(info['yas_s'])})
+                return self.send_json(200, data, kunye('JPL SBDB', info))
             if u.path == '/api/supgp':
                 f = q.get('file', '')
                 if f not in SUP_FILES:
                     return self.send_json(400, {'hata': 'bilinmeyen dosya'})
                 data, info = supgp(f)
-                return self.send_json(200, data, {'X-LS19-Kaynak': urllib.parse.quote('CelesTrak SupGP · ' + info['kaynak']), 'X-LS19-Yas': str(info['yas_s'])})
+                return self.send_json(200, data, kunye('SupGP · CelesTrak', info))
             if u.path == '/api/launches':
                 data, info = launches()
-                return self.send_json(200, data, {'X-LS19-Yas': str(info['yas_s'])})
+                return self.send_json(200, data, {'X-LS19-T': str(json.loads(data).get('t') or '')})
             if u.path == '/api/sentry':
-                return self.send_json(200, sentry()[0])
+                data, info = sentry()
+                return self.send_json(200, data, kunye('JPL Sentry', info))
             if u.path == '/api/sbdb':
                 des = q.get('des', '').strip()
                 if not DES_OK.fullmatch(des):
                     return self.send_json(400, {'hata': 'geçersiz tanım'})
-                return self.send_json(200, sbdb_one(des))
+                data, info = sbdb_one(des)
+                return self.send_json(200, data, kunye('JPL SBDB', info))
             if u.path == '/api/horizons':
                 args = q.get('cmd', ''), q.get('start', ''), q.get('stop', ''), q.get('step', '10m')
                 bad = horizons_girdi(*args)
@@ -780,7 +803,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if u.path == '/api/durum':
                 return self.send_json(200, {'sunucu': 'LS19', 'onbellek': sorted(os.listdir(CACHE)), **versions()})
         except Exception as e:
-            return self.send_json(503, {'hata': 'veri alınamadı: ' + str(e)[:200]})
+            return self.send_json(503, {'hata': 'veri alınamadı', 'ayrinti': str(e)[:200]})
         return super().do_GET()
 
 

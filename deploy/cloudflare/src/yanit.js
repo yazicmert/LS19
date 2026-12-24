@@ -14,7 +14,7 @@ export const hata = (msg, status = 503, headers = {}) => json({ hata: msg }, { s
 export function kayittan({ entry, katman, yas }, { maxAge = 0, swr = 0, headers = {} } = {}) {
   const m = entry.meta, status = m.status || 200;
   const h = { 'Content-Type': m.ct || 'application/json; charset=utf-8', 'Cache-Control': cc(status, maxAge, swr), ...GUVENLIK,
-    'X-LS19-Onbellek': katman, ...(m.h || {}), ...headers };
+    'X-LS19-Onbellek': katman, ...(m.veriT === null ? {} : { 'X-LS19-T': String(m.veriT || m.t) }), ...(m.h || {}), ...headers };      // verinin alındığı an: bayat kayıtta da gerçek; bilinmiyorsa (null) yazılmaz
   if (katman === 'bayat') h['X-LS19-Bayat'] = '1';
   if (m.enc === 'gzip') { h['Content-Encoding'] = 'gzip'; return new Response(entry.buf, { status, headers: h, encodeBody: 'manual' }); }
   void yas;

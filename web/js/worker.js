@@ -7,6 +7,8 @@ import { initConic, conicReady } from './conic.js';
 import { makeLive, etOf } from './live.js';
 import { EphStore } from './ephstore.js';
 import { designMission } from './design.js';
+import { LANDING_PHASES } from './telemetry.js';
+import { fmt } from './format.js';
 import { EventScanner, hermitePos, scanPath } from './groundnet.js';
 
 let K = null, DESIGN = null, T_START = 0, landingMode = 'opt', conicErr = null;     // landingMode: iniş güdümü (LANDING_MODES); konik çözücü yüklenemezse ZEM kullanılır
@@ -65,7 +67,10 @@ function trimTrail(t) {
 }
 function endTrail() {                                              // son örnek: temas anı
   if (trailEnd || !M.done || !M.result) return;
-  trailEnd = true; const t = M.result.t, x = M.stateAt(t); trimTrail(t);
+  trailEnd = true; const t = M.result.t, H = M.hist; let x = M.stateAt(t); trimTrail(t);
+  if (H.length && H[0].t > t + 1e-6) {                             // inişi aşan uzak atlama: temas anı geçmişten budanmış, durum yüzeydeki araçtan kurulur (eskiden günler sonraki konum temas anına yazılırdı)
+    x = null; if (M.surf) { const rs = E.mtv(E.moonIcrfToMe(t), M.surf.rMe); x = { r: E.add(E.moonPos(t), rs), v: E.add(E.moonVel(t), E.cross(E.omegaMoon(t), rs)), thr: 0, phase: 'INDI' }; }
+  }
   if (x) trailPending.push({ t, r: x.r, v: x.v, thr: x.thr, ph: x.phase });
 }
 function sampleTrail() {
@@ -74,7 +79,7 @@ function sampleTrail() {
   const rm = E.moonPos(h.t), rs = E.sub(h.r, rm), nearM = E.norm(rs) < E.MOON_ZONE;
   const p = nearM ? rs : h.r, step = nearM ? Math.max(0.5, E.norm(rs) * 0.004) : Math.max(2, E.norm(h.r) * 0.003);
   const dtLog = Math.max(1, 0.003 * (h.t - M.t0));          // grafikler için log-zaman örneklemesi
-  if (!trailLast || trailLast.c !== nearM || E.norm(E.sub(p, trailLast.p)) > step || h.t - trailLast.t > dtLog) {
+  if (!trailLast || trailLast.c !== nearM || (LANDING_PHASES.has(h.phase) && h.t - trailLast.t >= 1) || E.norm(E.sub(p, trailLast.p)) > step || h.t - trailLast.t > dtLog) {
     trailPending.push({ t: h.t, r: h.r, v: h.v, thr: h.thr, ph: h.phase }); trailLast = { p, c: nearM, t: h.t };          // ph: grafik irtifa tanımı (motorlu inişte iniş yeri)
   }
 }
@@ -143,10 +148,10 @@ function newMission() {
   trailPending = []; trailLast = null; trailReset = true; trailEnd = false; sampleTrail();
   manual = { throttle: 0, mode: 'PRO', hold: null };
 }
-const MODE_TR = { PRO: 'ileri', RETRO: 'geri', NML: 'normal', ANML: 'anti-normal', RADOUT: 'radyal dış', RADIN: 'radyal iç', SRFRETRO: 'yüzeye göre geri', HOLD: 'sabit' };
+const MODE_TR = { PRO: 'ileri yönde', RETRO: 'geri yönde', NML: 'normal', ANML: 'anti-normal', RADOUT: 'radyal dış', RADIN: 'radyal iç', SRFRETRO: 'yüzeye göre geri', HOLD: 'sabit' };
 function endManualBurn() {
   const dv = (M.P.dvUsed - (manual.dv0 ?? M.P.dvUsed)) * 1000; manual.dv0 = null;
-  if (dv > 0.01) M.log(`Elle yakış (${MODE_TR[manual.mode] || manual.mode}): Δv=${dv.toFixed(2)} m/s`, 'MANUAL', { dvm: dv });
+  if (dv > 0.01) M.log(`Elle yakış (${MODE_TR[manual.mode] || manual.mode}): Δv=${fmt(dv, 2)} m/s`, 'MANUAL', { dvm: dv });
 }
 function seek(t) {
   newMission();
@@ -254,7 +259,7 @@ onmessage = (e) => {
     case 'autoWarp': autoWarp = d.on; break;
     case 'auto':
       if (d.on && manual.throttle > 0) endManualBurn();
-      M.setAuto(d.on, tDisp); manual.throttle = 0; manual.hold = null; break;
+      M.setAuto(d.on, tDisp); manual.throttle = 0; manual.hold = !d.on && manual.mode === 'HOLD' ? M.holdDir() : null; break;       // 'sabit' seçili kaldıysa araç o anki yönünü tutar
     case 'manual':
       if (d.mode) { manual.mode = d.mode; if (d.mode === 'HOLD') manual.hold = M.holdDir(); }
       if (d.throttle !== undefined) {
@@ -265,7 +270,7 @@ onmessage = (e) => {
       }
       break;
     case 'solver': nbody = !!d.nbody; M.setSolver(nbody); break;
-    case 'landing': if (LANDING_MODES[d.mode]) { landingMode = d.mode; if (!M.done) M.landing = conicReady() ? landingMode : 'zem'; } break;     // PDI'dan önce etkili (iniş başlamışsa sürmekte olan güdüm değişmez)
+    case 'landing': if (LANDING_MODES[d.mode]) { landingMode = d.mode; if (!M.done && !M.events.some((x) => x.key === 'DOI_END')) M.landing = conicReady() ? landingMode : 'zem'; } break;     // iniş süzülmesinden önce etkili (güdüm DOI bitince seçilir); sonra M.landing uçulan güdüm olarak kalır, yeni seçim baştan uçurunca geçerli olur
     case 'perturb': M.perturb(tDisp, d.dv); break;
     case 'separate': M.manualSeparate(tDisp); break;
     case 'seek': seek(d.t); postMessage({ type: 'restarted', t0: M.t0, plan: M.plan, seek: true, play: d.play }); break;                                  // play: sarmadan sonraki oynama durumu (verilmezse oynar)

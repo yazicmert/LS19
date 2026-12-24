@@ -6,16 +6,18 @@ import { IsciSoru, tamAdres } from './iscisoru.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { modelDoku } from './modeldoku.js';
 import * as E from './engine.js';
 import { keplerHelio, AU, helioElements } from './deflect.js';
 import { placeScreenLabel } from './screenlabel.js';
 import { fold } from './arama.js';
+import { jplTarih } from './gecissaati.js';
 import { workerOpts } from './i18n.js';
 
 export const AST_GROUPS = [
   { name: 'Sentry risk listesi', color: 0xff4fd8, size: 2.0 },
   { name: 'Potansiyel tehlikeli (PHA)', color: 0xff6a3d, size: 2.4 },
-  { name: "Dünya'ya yakın (NEO)", color: 0xffd24a, size: 1.7 },
+  { name: "Diğer Dünya'ya yakın (NEO)", color: 0xffd24a, size: 1.7 },
   { name: 'Jüpiter Truvalıları', color: 0x8be37a, size: 1.8 },
   { name: 'Ana kuşak (büyük)', color: 0x9fb4d9, size: 1.8 },
 ];
@@ -54,7 +56,9 @@ const FS = `
     #include <logdepthbuf_fragment>
     vec2 c = gl_PointCoord - 0.5; float d = dot(c, c);
     if (d > 0.25 || vOn < 0.5) discard;
-    gl_FragColor = vec4(vCol * (1.2 - 1.4 * d), 1.0 - smoothstep(0.12, 0.25, d));
+    gl_FragColor = vec4(vCol, 1.0 - smoothstep(0.12, 0.25, d));
+    #include <colorspace_fragment>
+    gl_FragColor.rgb *= (1.2 - 1.4 * d);                                  // gölgeleme ekran renginde: noktanın rengi lejanttaki renktir
   }`;
 // yakın plan kaya modeli (birim yarıçap; ölçek = yarıçap km)
 const VS_ROCK = `#include <common>
@@ -69,7 +73,9 @@ const FS_ROCK = `#include <common>
   void main() {
     #include <logdepthbuf_fragment>
     float l = max(dot(normalize(vN), sunDir), 0.0);
-    gl_FragColor = vec4(color * (0.07 + 1.1 * pow(l, 0.9)), 1.0);
+    gl_FragColor = vec4(color * (0.03 + 1.1 * pow(l, 0.9)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 
 // dokulu yakın plan modeli (uzay aracı görüntülerinden NASA Eyes modelleri): renk dokusu + teğet uzayı normal haritası.
@@ -100,11 +106,13 @@ const FS_TROCK = `#include <common>
     #include <colorspace_fragment>
   }`;
 
+const GRUP_KUME = [['neo', 'sentry'], ['neo'], ['neo'], ['mb'], ['mb']];            // AST_GROUPS sırasıyla: grubun sayısı hangi kümelerden çıkar
 const RETRY_MS = 60e3;                                                         // inmeyen ayrıntı ya da şekil en erken bu süre sonra yeniden istenir
 export class AsteroidLayer {
   constructor(scene, labelsEl) {
     this.scene = scene; this.labelsEl = labelsEl;
-    this.sets = {}; this.src = {}; this.n = 0; this.sentry = new Map(); this.enabled = true; this.mask = [1, 1, 1, 1, 1];
+    // kHata: son denemesi başarısız kümeler · kurulu: çizilen katalogdaki kümeler
+    this.sets = {}; this.src = {}; this.n = 0; this.kHata = {}; this.kurulu = new Set(); this.sentry = new Map(); this.enabled = true; this.mask = [1, 1, 1, 1, 1];
     this.info = { status: 'bekleniyor' }; this.sel = -1; this.detail = new Map(); this.etProp = null; this.pending = false; this.reqId = 0; this.lastReq = 0;
     this.worker = new Worker(new URL('./astwork.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data); this.soru = new IsciSoru(this.worker, 'asteroit iş parçacığı çalışmadı'); this.birNo = 0;
@@ -141,17 +149,26 @@ export class AsteroidLayer {
     this.onChange = null;
   }
   changed() { if (this.onChange) this.onChange(); }
+  // kümenin (neo, mb, sentry) kendi durumu: { var, hata }. Var olmayan küme hiçbir yerde 0 ya da "bulunamadı" diye gösterilmez
+  kume(k) { return { var: k === 'sentry' ? !!this.sentryT : this.kurulu.has(k), hata: k === 'sentry' ? !!this.sentryHata : !!this.kHata[k] }; }
+  // AST_GROUPS[g] sayısının dayandığı kümelerden eksik olanın durumu: 'hata' | 'bekle'; sayı geçerliyse null
+  grupEksik(g) { const e = GRUP_KUME[g].map((k) => this.kume(k)).filter((x) => !x.var); return !e.length ? null : e.some((x) => x.hata) ? 'hata' : 'bekle'; }
+  kumeHatasi() { return ['neo', 'mb'].some((k) => !this.kurulu.has(k) && this.kHata[k]); }
+  aramaNotu() { const e = ['neo', 'mb'].filter((k) => !this.kurulu.has(k)); return !e.length ? 'Eşleşen asteroit yok' : e.some((k) => this.kHata[k]) ? 'Asteroit listesinin bir bölümü alınamadığı için arama eksik; 10 dakikada bir yeniden denenir.' : 'Asteroit listesi henüz tam yüklenmedi; arama eksik olabilir.'; }
 
   // ---------------------------------------------------------------- veri
   async load(set, v) {
-    this.info = { status: 'JPL SBDB verisi alınıyor…' }; this.changed();
+    if (!this.n) this.info = { status: 'JPL SBDB verisi alınıyor…' };
+    this.changed();
     try {
       const d = await this.soru.sor({ cmd: 'oku', set, url: tamAdres(`api/asteroids?set=${set}${v != null ? '&v=' + v : ''}`) });      // iş parçacığında indirilir ve çözülür (astveri.js)
-      this.sets[set] = { n: d.n, t: d.t }; this.src[set] = { kaynak: d.kaynak, t: d.t };
+      this.sets[set] = { n: d.n, t: d.t }; this.src[set] = { kaynak: d.kaynak, t: d.t }; this.kHata[set] = false;
       if (set === 'neo') this.epokAl();
       this.combineSoon(); return true;
     } catch (err) {
-      this.info = { status: 'Asteroit verisi alınamadı: ' + err.message }; this.changed(); return false;             // updater.js sonraki denetimde yeniden dener
+      console.warn('LS19 asteroit verisi (' + set + '):', err.message); this.kHata[set] = true;
+      if (!this.n) this.info = { status: 'Asteroit verisi alınamadı; 10 dakikada bir yeniden denenir.' };
+      this.changed(); return false;             // updater.js sonraki denetimde yeniden dener
     }
   }
   // güncel döneme taşınmış NEO öğeleri: inmezse artan aralıkla (1, 2, 4… en çok 30 dk) yeniden istenir; bir kez inince bir daha istenmez
@@ -167,11 +184,11 @@ export class AsteroidLayer {
   async loadSentry(v) {
     try {
       const r = await fetch('api/sentry' + (v != null ? '?v=' + v : '')), d = await r.json();
-      if (!r.ok || !d.data) return false;
-      this.sentry = new Map(d.data.map((s) => [s.des, s])); this.sentryT = d.t;
+      if (!r.ok || !d.data || !d.data.length) throw new Error([d.hata, d.ayrinti].filter(Boolean).join(': ') || 'HTTP ' + r.status);
+      this.sentry = new Map(d.data.map((s) => [s.des, s])); this.sentryT = d.t; this.sentryHata = false;
       if (this.n) this.regroup();
       this.changed(); return true;
-    } catch (err) { return false; /* risk listesi isteğe bağlı */ }
+    } catch (err) { console.warn('LS19 Sentry verisi:', err.message); this.sentryHata = true; this.changed(); return false; /* risk listesi isteğe bağlı; çarpma riski deneyi söyler (impactui.js yokNeden) */ }
   }
   // NEO, ana kuşak ve epok dosyası ~1–2 sn içinde ayrı ayrı gelir; her biri baştan yeniden kurulumdu (telefon taklidinde üç kez ~200 ms).
   // Son gelişten 800 ms sonra tek kurulum (ilk gelişten en çok 3 sn sonra mutlaka).
@@ -180,12 +197,12 @@ export class AsteroidLayer {
     clearTimeout(this.combineT);
     this.combineT = setTimeout(() => { this.combineT = null; this.combineT0 = 0; this.combine(); }, Math.max(0, Math.min(800, this.combineT0 + 3000 - now)));
   }
-  combine() { this.worker.postMessage({ cmd: 'birlestir', no: ++this.birNo }); }           // yanıtı 'birlesti' → kur
+  combine() { this.birKume = Object.keys(this.sets); this.worker.postMessage({ cmd: 'birlestir', no: ++this.birNo }); }           // yanıtı 'birlesti' → kur
   // iş parçacığının birleştirdiği katalog (astveri.js birlestir + sutunYaz)
   kur(d) {
     const C = sutunOku(d.C);
     const selDes = this.C && this.sel >= 0 ? this.C.des[this.sel] : null;                // yeniden kurulumda seçim korunur (dizinler değişebilir)
-    this.C = C; this.n = C.a.length; this.sel = -1; this.etProp = null; this.selOrbit = null;
+    this.C = C; this.n = C.a.length; this.kurulu = new Set(this.birKume); this.nearCount = null; this.sel = -1; this.etProp = null; this.selOrbit = null;
     this.reqId++; this.pending = false;                                                   // yoldaki konum yanıtı eski listenin boyundadır: sayılmasın, yenisi hemen istensin
     this.index = new Map(); for (let i = 0; i < this.n; i++) this.index.set(C.des[i], i);
     if (selDes != null && this.index.has(selDes)) this.sel = this.index.get(selDes);
@@ -262,8 +279,8 @@ export class AsteroidLayer {
     const des = this.C.des[i];
     const eski = this.detail.get(des);
     if (eski && !(eski.hata && Date.now() - eski.hataT > RETRY_MS)) return eski;           // hata kalıcı sayılmaz: bir dakika sonra yeniden seçilince sorulur
-    const p = fetch('api/sbdb?des=' + encodeURIComponent(des)).then((r) => r.json()).then((d) => (d && d.object ? d : { hata: d.hata || 'yanıt yok' }))
-      .catch((e) => ({ hata: e.message }));
+    const p = fetch('api/sbdb?des=' + encodeURIComponent(des)).then(async (r) => { const d = await r.json(); if (!d || !d.object) throw new Error([d && d.hata, d && d.ayrinti].filter(Boolean).join(': ') || 'HTTP ' + r.status); d.alindiT = +r.headers.get('X-LS19-T') || null; return d; })
+      .catch((e) => { console.warn('LS19 asteroit ayrıntısı:', e.message); return { hata: true }; });
     this.detail.set(des, p);
     const d = await p; if (d.hata) d.hataT = Date.now(); this.detail.set(des, d); this.changed(); return d;
   }
@@ -288,6 +305,7 @@ export class AsteroidLayer {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(f16, 1)); g.computeVertexNormals(); e.geo = g;
       }).catch(() => { e.hataT = Date.now(); });
       else new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`models/ast/${sh.key}.glb`).then((g) => {
+        modelDoku(g.scene);
         if (!sh.tex) { g.scene.traverse((o) => { if (o.isMesh && !e.geo) e.geo = o.geometry; }); return; }
         // dokulu model: her malzeme için renk + normal haritalı gölgelendirici (Güneş yönü ortak uniform)
         g.scene.traverse((o) => {
@@ -330,7 +348,7 @@ export class AsteroidLayer {
       const ca = (det.ca_data || []).map((c) => ({ ...c, jd: +c.jd || null })).filter((c) => c.body === 'Earth');
       const nxt = ca.find((c) => cadJd(c) > now);
       if (nxt) out.nextCa = { cd: nxt.cd, dist: +nxt.dist * AU, v: +nxt.v_rel };
-      const disc = det.discovery; if (disc) out.discovery = (disc.date ? disc.date + ' · ' : '') + (disc.location || disc.site || '') + (disc.who ? ' · ' + disc.who : '');
+      const disc = det.discovery; if (disc) out.discovery = (disc.date ? jplTarih(disc.date) + ' · ' : '') + (disc.location || disc.site || '') + (disc.who ? ' · ' + disc.who : '');
       out.kind = det.object.kind; out.fullname = det.object.fullname;
       const pp = det.phys_par || []; const pv = (n) => { const x = pp.find((q) => q.name === n); return x ? x.value : null; };
       const ps = (n) => { const x = pp.find((q) => q.name === n); return x && +x.sigma > 0 ? +x.sigma : null; };          // 1σ (saptırma belirsizliği: uncert.js)
@@ -340,8 +358,8 @@ export class AsteroidLayer {
       if (pv('GM')) { out.GM = +pv('GM'); out.GMsig = ps('GM'); }
       if (pv('extent')) out.extent = pv('extent');
       if (det.vi_data && det.vi_data.length) out.vi = det.vi_data.length;
-      out.detailOk = true;
-    } else if (det && det.hata) out.detailErr = det.hata;
+      out.detailOk = true; out.detailT = det.alindiT;
+    } else if (det && det.hata) out.detailErr = true;
     else out.detailLoading = true;
     return out;
   }
@@ -414,7 +432,7 @@ export class AsteroidLayer {
         this.rock.geometry = shGeo || this.rockDefault; this.rockKey = key;
         if (obj !== this.rockObj) { this.rockObj.visible = false; this.rockObj = obj; }
       }
-      const R = (sh && shGeo ? (sh.damit && this.C.D[this.sel] > 0 ? this.C.D[this.sel] / 2 : sh.req_km) : this.diam(this.sel) / 2), dCam = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+      const R = (sh && shGeo ? (sh.damit && this.C.D[this.sel] > 0 ? this.C.D[this.sel] / 2 : sh.req_km) : (this.diam(this.sel) || 0.1) / 2), dCam = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
       const rk = this.rockObj; rk.visible = dCam < 600 * R;
       this.selRing.visible = nearOk && !rk.visible;
       this.selRing.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);

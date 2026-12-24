@@ -1,7 +1,7 @@
 // Roket bilgi kartlarındaki tam fırlatma aracı modellerini (web/models/rockets/<anahtar>.glb) resmî NASA 3D Resources modellerinden üretir:
 //   saturnv ← "3D Models/Saturn V/Saturn V.glb"
-//   ml      ← "3D Models/Mobile Launcher/Mobile Launcher (assembled).glb" (kalkış canlandırmasında SLS'in rampası; roket ekseni modelde x = −0,165, z = 0,03 birim,
-//             platform üstü y = 0,34 birim → metrede ×47,08: x −7,8 m, z 1,4 m, platform 16 m)
+//   ml      ← "3D Models/Mobile Launcher/Mobile Launcher (assembled).glb" (kalkış canlandırmasında SLS'in rampası; roket ekseni modelin orijini: SRB destek
+//             ayakları z ±6 m, tepesi 15,5 m; kule +x'te. Yerleşim ve döndürme: web/js/padmodels.js ML)
 //   (SLS Block 1: NASA 3D Resources'taki "Block 1 (GNC markings).blend" denendi; çekirdek kademe ve SRB'lerin ana kabukları dosyada yok —
 //    yalnız besleme boruları, bağlantılar, motorlar ve üst kısım var. SLS bu yüzden ölçüden çizilir: rocketmodels.js makeLaunchVehicle('sls').)
 // Çıktı: glTF Y-yukarı, roket ekseni +Y, taban y = 0, gerçek boy METRE (Saturn V 110,6 m); malzeme paletiyle birleştirilmiş,
@@ -21,6 +21,8 @@ const SPEC = { saturnv: { height: 110.6, maxT: 60000, err: 0.01 },
   // NASA 3D Resources "Mobile Launcher (assembled)" (SLS ML-1): kule + platform, boy 116 m (380 ft); taban ortalanmaz (roketin yeri: aşağıya bakın)
   ml: { height: 116, maxT: 40000, err: 0.01, keepXZ: true } };
 const only = process.argv.slice(2), out = {};
+// Renk paleti (düz renkli malzemelerin 4 piksellik bloklardan oluşan şeridi) kayıpsız: kayıplı WebP renkleri komşu bloğa taşırıyordu (ΔE 3,6'ya kadar)
+const DOKU = [textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82, pattern: /^(?!Palette)/ }), textureCompress({ encoder: sharp, targetFormat: 'webp', lossless: true, pattern: /^Palette/ })];
 fs.mkdirSync('out', { recursive: true });
 const tris = (doc) => doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + (p.getIndices() ? p.getIndices().getCount() : p.getAttribute('POSITION').getCount()) / 3, 0);
 for (const [key, sp] of Object.entries(SPEC)) {
@@ -39,7 +41,7 @@ for (const [key, sp] of Object.entries(SPEC)) {
   }
   const t0 = tris(doc);
   if (t0 > sp.maxT) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: sp.maxT / t0, error: sp.err, lockBorder: false }));
-  await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82 }), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }));
+  await doc.transform(prune(), ...DOKU, reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   await io.write(`out/${key}.glb`, doc);
   const b2 = getBounds(doc.getRoot().listScenes()[0]);

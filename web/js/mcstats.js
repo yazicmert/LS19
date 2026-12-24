@@ -1,5 +1,23 @@
 // Ay görevi Monte Carlo özetleri (saf; DOM yok, Node'da sınanır: test/test_aymc.js). runs: nominalrun.js › flyDispersed sonuçları.
 import { fmt } from './format.js';
+import { TOUCH } from './touchdown.js';
+
+// "TLI kesme 1σ" alanı (m/s): ondalık ayraç virgül de nokta da olabilir. Boş, sayı olmayan ya da 0–10 dışındaki değer null (deneme başlamaz; sessizce 0'a ya da 10'a çevrilmez)
+export function sigmaOku(ham) {
+  const s = String(ham ?? '').trim().replace(',', '.'), v = s === '' ? NaN : +s; return Number.isFinite(v) && v >= 0 && v <= 10 ? v : null;
+}
+// başarısızlık nedenleri → [{ text, n }] (çoktan aza). Nedenlerdeki uçuşa özgü sayılar (o uçuşun dikey sınırı, devrilme yönü) aynı nedeni ayrı satırlara
+// bölmesin: metin sayılar çıkarılıp gruplanır, sayılar en küçük–en büyük aralığı olarak arayüz dilinde yazılır. "LOI-2" gibi adlardaki rakamlara dokunulmaz.
+const SAYI = /(?<![\p{L}\d.-])-?\d+(?:\.\d+)?/gu;
+export function failReasons(fails) {
+  const m = new Map();
+  for (const f of fails) for (const w of f.why) {
+    const xs = (w.match(SAYI) || []), k = w.replace(SAYI, '\u0000'); let q = m.get(k);
+    if (!q) m.set(k, q = { n: 0, v: xs.map((x) => ({ lo: +x, hi: +x, d: (x.split('.')[1] || '').length })) });
+    q.n++; xs.forEach((x, i) => { q.v[i].lo = Math.min(q.v[i].lo, +x); q.v[i].hi = Math.max(q.v[i].hi, +x); });
+  }
+  return [...m].map(([k, q]) => { let i = 0; return { n: q.n, text: k.replace(/\u0000/g, () => { const { lo, hi, d } = q.v[i++]; return lo === hi ? fmt(lo, d) : `${fmt(lo, d)} … ${fmt(hi, d)}`; }) }; }).sort((a, b) => b.n - a.n);
+}
 
 // p-yüzdelik (doğrusal ara değer); boş dizi → null
 export function quantile(xs, p) {
@@ -51,4 +69,13 @@ export function compareGuidance(runs, order = ['opt', 'free', 'zem'], ref = 'zem
     paired[l] = { n: pr.length, dProp: d('prop'), dMiss: d('miss'), dVh: d('vh') };
   }
   return { rows, paired, ref };
+}
+
+// saçılım grafiğinin ölçeği (aymc.js draw). Başarılı uçuşlar her zaman içeride; başarısızlar ölçeği en çok 2,5 kat büyütebilir, daha uzağa düşen ölçeği etkilemez ve kenarda gösterilir
+// (tek bir çarpma öteki noktaları tek piksele indirmesin). Hiç başarılı uçuş yoksa iniş noktalarında medyan uzaklık esas alınır.
+export function mcOlcek(R) {
+  const uz = (r) => Math.hypot(r.pos[0], r.pos[1]), iyi = R.filter((r) => r.ok), taban = Math.max(5, ...(iyi.length ? iyi.map(uz) : [quantile(R.map(uz), 0.5) || 0]));
+  const sig = (t, xs) => Math.max(t, ...xs.filter((x) => x <= 2.5 * t));
+  const sut = (lim, f) => sig(Math.max(lim, ...iyi.map(f)), R.map(f)) * 1.05;
+  return { ext: sig(taban, R.map(uz)) * 1.2, vhMax: sut(TOUCH.VH * 1.3, (r) => r.vh || 0), vzMax: sut(TOUCH.VZ0 * 1.2, (r) => -r.vz || 0) };
 }

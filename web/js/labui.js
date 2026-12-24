@@ -31,6 +31,7 @@ export function resolveView({ mode, exp, tab, tabOwner }) {
   if (mode === 'mission') return { view: 'lab', exp: 'ay' };
   if (mode === 'sky') return { view: 'sky', exp: null };
   if (mode === 'lab') return { view: 'lab', exp: LAB_PAGES[exp] ? exp : LAB_HOME };
+  if (exp && LAB_PAGES[exp]) return { view: 'lab', exp };          // yalnız ?exp=…: ilk ziyarette de deneyin kendisi açılır (eskiden ana sayfa)
   return null;                                                   // değer yok: varsayılan açılış (Laboratuvar › Ay görevi)
 }
 

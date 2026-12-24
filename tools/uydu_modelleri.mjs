@@ -9,25 +9,47 @@
 // Adımlar: Draco çöz, tekrarları birleştir, ≥80 bin üçgende sadeleştir, dokular en çok 1024 px WebP, meshopt sıkıştırma + nicemleme.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { dedup, weld, simplify, prune, textureCompress, quantize, flatten, join, getBounds, reorder, instance } from '@gltf-transform/functions';
+import { dedup, weld, prune, textureCompress, simplifyPrimitive, quantize, flatten, join, getBounds, reorder, instance } from '@gltf-transform/functions';
 import draco3d from 'draco3dgltf';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import fs from 'fs';
 await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule(), 'meshopt.encoder': MeshoptEncoder });
-// dış (eksik) doku adresleri -> 1x1 gri PNG
-const PX = 'data:image/png;base64,' + (await sharp({ create: { width: 4, height: 4, channels: 3, background: { r: 170, g: 170, b: 170 } } }).png().toBuffer()).toString('base64');
+// dış (eksik) dokulu malzemeler dokusuz bırakılır, renk çarpanı olduğu gibi kalır (yerine konan gri doku Terra'nın güneş panellerini 2,5–6 kat karartıyordu)
+const eksikDoku = (json, t) => { const im = (json.images || [])[((json.textures || [])[t.index] || {}).source]; return !!(im && im.uri === PX); };
+const PX = 'data:image/png;base64,' + (await sharp({ create: { width: 4, height: 4, channels: 3, background: { r: 255, g: 255, b: 255 } } }).png().toBuffer()).toString('base64');
 function patchGlb(buf) {
   const jl = buf.readUInt32LE(12), json = JSON.parse(buf.slice(20, 20 + jl).toString());
   let ch = false; for (const im of json.images || []) if (im.uri && !im.uri.startsWith('data:')) { im.uri = PX; ch = true; }
   if (!ch) return buf;
+  for (const m of json.materials || []) for (const o of [m, m.pbrMetallicRoughness || {}]) for (const [k, t] of Object.entries(o)) if (/Texture$/.test(k) && eksikDoku(json, t)) delete o[k];
   let s = Buffer.from(JSON.stringify(json)); const pad = (4 - s.length % 4) % 4; s = Buffer.concat([s, Buffer.alloc(pad, 0x20)]);
   const rest = buf.slice(20 + jl), out = Buffer.alloc(12 + 8 + s.length + rest.length);
   buf.copy(out, 0, 0, 12); out.writeUInt32LE(s.length, 12); out.writeUInt32LE(0x4E4F534A, 16); s.copy(out, 20); rest.copy(out, 20 + s.length); out.writeUInt32LE(out.length, 8);
   return out;
 }
 const MAXT = +(process.env.MAXT || 80000);
+// Güneş hücreleri çoğu modelde doku değil, panelin üstünde ayrı renkte küçük dörtgenlerdir: birbirine bağlı olmayan 1–4 üçgenlik parçalar.
+// Sadeleştirici bunları şekli bozmadan "silebildiği" için ağın geri kalanına dokunmadan önce hücreleri atıyordu (Fermi, GPM, ICESat-2, SSL-1300, TDRS-3:
+// hücre alanının %50–70'i gitmişti). Ortalama parçası bu kadar küçük olan ağlar sadeleştirilmez; üçgen payı öteki ağlardan alınır.
+function parcali(p) {
+  const ix = p.getIndices(), a = p.getAttribute('POSITION'), N = ix ? ix.getCount() : a.getCount(); if (N < 60) return false;
+  const kim = new Map(), ust = [], v = [], bul = (x) => { while (ust[x] !== x) x = ust[x] = ust[ust[x]]; return x; };      // aynı konumdaki köşe tek düğüm
+  const kose = (i) => { const k = a.getElement(ix ? ix.getScalar(i) : i, v).join(); let n = kim.get(k); if (n === undefined) { n = ust.length; ust.push(n); kim.set(k, n); } return n; };
+  for (let i = 0; i < N; i += 3) { const x = bul(kose(i)); ust[bul(kose(i + 1))] = x; ust[bul(kose(i + 2))] = bul(x); }
+  let parca = 0; for (let i = 0; i < ust.length; i++) if (ust[i] === i) parca++;
+  return N / 3 / parca <= 4;
+}
+// alfa kanalı yalnız saydam ya da kesmeli malzemenin renk dokusunda işe yarar; ötekilerde küçültme ve kayıplı WebP, alfası 0 olan yerin rengini karartır
+// (normal haritasında uzaktan görünen koyu dikiş): kanal atılır
+async function alfaAt(doc) {
+  for (const t of doc.getRoot().listTextures()) {
+    const gerek = doc.getRoot().listMaterials().some((m) => m.getAlphaMode() !== 'OPAQUE' && m.getBaseColorTexture() === t);
+    if (gerek || !(await sharp(t.getImage()).metadata()).hasAlpha) continue;
+    t.setImage(await sharp(t.getImage()).removeAlpha().png().toBuffer()).setMimeType('image/png'); if (t.getURI()) t.setURI(t.getURI().replace(/\.\w+$/, '.png'));
+  }
+}
 fs.mkdirSync('out', { recursive: true });
 const only = process.argv.slice(2);
 const inputs = fs.readdirSync('.').filter((f) => f.startsWith('raw_') && (f.endsWith('.glb') || fs.statSync(f).isDirectory()));
@@ -41,7 +63,14 @@ for (const f of inputs) {
   let tris = 0; const count = () => { tris = 0; for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const i = p.getIndices(); tris += (i ? i.getCount() : p.getAttribute('POSITION').getCount()) / 3; } return tris; };
   const t0 = count();
   await doc.transform(dedup(), instance({ min: 3 }), flatten(), join(), weld());
-  if (count() > MAXT) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: MAXT / tris, error: 0.02, lockBorder: false }));
+  if (count() > MAXT) {
+    let sabit = 0; const sade = [];
+    for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const n = (p.getIndices() || p.getAttribute('POSITION')).getCount() / 3; if (parcali(p)) sabit += n; else sade.push(p); }
+    const oran = Math.max(0.2, (MAXT - sabit) / Math.max(1, tris - sabit));
+    if (oran < 1) for (const p of sade) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: oran, error: 0.02, lockBorder: false });
+  }
+  for (const m of doc.getRoot().listMaterials()) m.setExtension('KHR_materials_transmission', null);          // dışa aktarıcı artığı (RADARSAT-1 kaynağı: bütün gövde cam)
+  await alfaAt(doc);
   await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80 }), reorder({ encoder: MeshoptEncoder }), quantize());
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   const b = getBounds(doc.getRoot().listScenes()[0]);

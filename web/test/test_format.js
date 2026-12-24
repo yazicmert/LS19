@@ -3,7 +3,7 @@
 //  2) sonlu olmayan değerlerde '—'
 //  3) biçimleyiciler önbelleklenir (aynı basamak sayısı → aynı nesne) ve önbellekli yol, seçenekli toLocaleString'ten en az 5 kat hızlıdır
 //  4) tarih/saat biçimleyicisi toLocale*String ile aynı metni üretir
-import { fmt, fmtInt, numberFormat, dateFormat, HM, HMS } from '../js/format.js';
+import { fmt, fmtEksi, yuzde, fmtInt, numberFormat, dateFormat, HM, HMS } from '../js/format.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -28,6 +28,8 @@ const t = Date.UTC(2026, 9, 6, 13, 7, 9);
 check('dateFormat: toLocaleTimeString(tr-TR) ile aynı saat metni; aynı seçenek aynı nesne',
   dateFormat(HM).format(t) === new Date(t).toLocaleTimeString('tr-TR', HM) && dateFormat(HMS).format(t) === new Date(t).toLocaleTimeString('tr-TR', HMS) && dateFormat(HM) === dateFormat({ hour: '2-digit', minute: '2-digit' }),
   `${dateFormat(HMS).format(t)}`);
+
+check('fmtEksi: gerçek eksi işareti, "-0,00" yok; yuzde Türkçede başta', fmtEksi(-85.23, 1) === '−85,2' && fmtEksi(-0.001, 2) === '0,00' && fmtEksi(-0) === '0' && fmtEksi(3.14159, 2) === '3,14' && fmtEksi(NaN) === '—' && yuzde(96) === '%96');
 
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti');
 process.exit(fail ? 1 : 0);

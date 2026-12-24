@@ -94,9 +94,21 @@ export function solveAscent(veh, tgt) {
     if (!ok) break;
   }
   d = Math.exp(ld);
+  // Newton yerel bir çukurda durduysa (SLS'te ayrılma irtifası 47 yerine 38 km kalıyordu): her k'de δ ayrılma irtifasına uydurulur (ikiye bölme), k'de v = v1 kökü taranır
+  if (n0 > 1e-2) {
+    const dOf = (kk) => { let a = 0.001, b = 0.8; for (let j = 0; j < 24; j++) { const m = Math.sqrt(a * b); if (hAt1(m, kk) > hSep) a = m; else b = m; } return Math.sqrt(a * b); };
+    const F = (kk) => { const dd = dOf(kk); return { k: kk, d: dd, f: vEnd(dd, kk) - tgt.v1, h: Math.abs(hAt1(dd, kk) - hSep) }; };       // h: bu k'de istenen ayrılma irtifasına ulaşılamıyorsa kök sayılmaz
+    let a = F(0.8), best = null;
+    for (let kk = 0.825; kk < 1.31 && !best; kk += 0.025) {
+      let b = F(kk);
+      if (a.f * b.f < 0 && a.h < 1 && b.h < 1) { for (let j = 0; j < 16; j++) { const m = F(0.5 * (a.k + b.k)); if (a.f * m.f <= 0) b = m; else a = m; } best = b; }
+      a = b;
+    }
+    if (best) { d = best.d; k = best.k; }
+  }
   const e = fly(veh, tgt, [d, k, 0], { record: true });
   const res = Math.hypot((e.r - tgt.r1) / 10, e.vr * 10, (Math.hypot(e.vr, e.vt) - tgt.v1) * 10);
-  const ok = Math.abs(e.r - tgt.r1) < 1 && Math.abs(e.vr) < 0.08 && Math.abs(Math.hypot(e.vr, e.vt) - tgt.v1) < 0.01;   // 1 km, 80 m/s düşey, 10 m/s hız (kalan fark canlandırmada yumuşakça birleşir)
+  const ok = Math.abs(hAt1(d, k) - hSep) < 1 && Math.abs(e.r - tgt.r1) < 1 && Math.abs(e.vr) < 0.08 && Math.abs(Math.hypot(e.vr, e.vt) - tgt.v1) < 0.01;   // 1 km, 80 m/s düşey, 10 m/s hız (kalan fark canlandırmada yumuşakça birleşir)
   return { x: [d, k], res, samples: e.out, maxQ: e.maxQ, ok, thEnd: e.th, h1: hAt1(d, k) };
 }
 // t (gerçek s) anında araç kütlesinin kalkış kütlesine oranı ve yanan kademe (fly() ile aynı varsayım: kademe sonunda kuru kütlenin drop ≈ %85'i atılır).

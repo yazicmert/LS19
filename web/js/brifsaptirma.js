@@ -7,10 +7,11 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
-import { DF_STEPS, TARGETS, METHODS, METHOD_ORDER, methodDv, caFacts, recommendCa, recommendRocket, recommendDf, reasonsDf, dfTimeline, kineticBest, activeRocket } from './brifsaptirmatext.js';
-import { kmText, caDist, sizeText, dateLong, leadText, needText, sig } from './labtext.js';
+import { DF_STEPS, TARGETS, METHODS, METHOD_ORDER, methodDv, caFacts, recommendCa, recommendRocket, recommendDf, reasonsDf, dfTimeline, kineticBest, activeRocket, parcalar } from './brifsaptirmatext.js';
+import { kmText, caDist, sizeText, dateLong, leadText, needText, sig, disruptionOf, not3b } from './labtext.js';
 import { rocketOf } from './rockets.js';
 import { fmt } from './format.js';
+import { ecfFromGeodetic } from './geo.js';
 import { t as tr } from './i18n.js';
 
 const SEEN = 'ls19.brifing.saptirma';
@@ -88,7 +89,8 @@ export class DeflectBrief extends BriefShell {
     if (type === 'iptal') { this.pathReq = null; if (this.ic && this.ic.st === 'busy') this.ic = null; return; }                                                         // başka bir hesap pencere hesabının yerine geçti: gerekince yeniden istenir
     if (type === 'path') { this.pathReq = null; this.pathErr = null; if (d.ca === D.caSel) this.path = { ca: d.ca, pts: d.path }; this.ensureIc(); if (this.stepKey() === 'arac') this.redraw(); return; }      // yol geldi: fırlatma penceresi arka planda (yöntem adımı gerçek roket sayılarıyla karşılaştırır)
     if (type === 'intercepts') {
-      this.ic = { key: this.icKey(), bests: d.bests || {}, bE: d.bE, st: 'ok' };
+      const bests = Object.fromEntries(Object.entries(d.bests || {}).map(([id, b]) => [id, b && { ...b, parca: D.parcalanma(b.m, b.U).ratio }]));
+      this.ic = { key: this.icKey(), bests, bE: d.bE, st: 'ok' };
       if (!this.sel.rocket || !this.ic.bests[this.sel.rocket]) this.sel.rocket = recommendRocket(this.ic.bests) || Object.keys(this.ic.bests).find((id) => this.ic.bests[id]) || null;
       if (['arac', 'yontem'].includes(this.stepKey())) this.redraw();
       return;
@@ -218,7 +220,7 @@ export class DeflectBrief extends BriefShell {
     this.ensureIc();
     const c = this.ctx(), K = kineticBest(c.bests), pick = (v) => { this.sel.method = v; this.dui.setMethod(v); this.res = null; this.redraw(); };          // fırlatma penceresi yöntemden bağımsız: korunur
     this.rec(body, 'yontem', this.sel.method, pick);
-    const dvOf = (k) => (k === 'kinetic' ? (K ? tr('Δv ≈ {0} mm/s', sig(K.dv, 3)) : c.kinPending ? tr('hesaplanıyor…') : tr('Δv ≈ {0} mm/s', sig(methodDv(k, c.M, c.R), 3))) : tr('Δv ≈ {0} mm/s', sig(methodDv(k, c.M, c.R), 3)));
+    const dvOf = (k) => (k === 'kinetic' ? (K && parcalar(K.b) ? tr('asteroidi parçalar') : K ? tr('Δv ≈ {0} mm/s', sig(K.dv, 3)) : c.kinPending ? tr('hesaplanıyor…') : tr('Δv ≈ {0} mm/s', sig(methodDv(k, c.M, c.R), 3))) : tr('Δv ≈ {0} mm/s', sig(methodDv(k, c.M, c.R), 3)));
     this.options(body, 'Yöntem', METHOD_ORDER.map((k) => ({ v: k, t: METHODS[k].t, meta: c.M > 0 ? dvOf(k) : '', s: METHODS[k].s })), this.sel.method, pick);
     body.appendChild(el('p', 'brief-note', esc(tr(K ? 'Kinetik çarpıcı: bugün uçan roketlerin en iyi önleme çözümüyle. Sürekli itki 1 N, çekim traktörü 20 t; ikisi de bir yıl. Araç değerleri panelin Gelişmiş bölümünde değiştirilebilir.'
       : 'Hız değişimleri varsayılan araçlarla (DART benzeri çarpıcı; 1 N sürekli itki ve 20 t traktör, birer yıl). Araç değerleri panelin Gelişmiş bölümünde değiştirilebilir.'))));
@@ -247,7 +249,7 @@ export class DeflectBrief extends BriefShell {
     this.options(body, 'Roket', ids.map((id) => {
       const b = B[id], R = rocketOf(id);
       const old = activeRocket(id) ? '' : ' ' + tr('Tarihî: bugün uçmuyor.');
-      return { v: id, t: R.name, meta: b ? tr('kayma {0} · %{1}', kmText(b.shift), fmt(100 * b.shift / this.ic.bE, b.shift < 0.1 * this.ic.bE ? 1 : 0)) : '', s: (b ? tr('Fırlatma {0}, {1} kg çarpıcı, {2} km/s.', dateLong(b.etL), fmt(b.m, 0), fmt(b.U, 1)) : tr('Bu geçişten önce ulaşan bir yörünge yok.')) + old, disabled: !b };
+      return { v: id, t: R.name, meta: b ? (parcalar(b) ? tr('asteroidi parçalar (eşiğin {0} katı)', sig(b.parca, 2)) : tr('kayma {0} · %{1}', kmText(b.shift), fmt(100 * b.shift / this.ic.bE, b.shift < 0.1 * this.ic.bE ? 1 : 0))) : '', s: (b ? tr('Fırlatma {0}, {1} kg çarpıcı, {2} km/s.', dateLong(b.etL), fmt(b.m, 0), fmt(b.U, 1)) : tr('Bu geçişten önce ulaşan bir yörünge yok.')) + old, disabled: !b };
     }), this.sel.rocket, pick);
     body.appendChild(el('p', 'brief-note', esc(tr('Yüzde: geçiş noktasının kayması, yakalama yarıçapına oranla. %100 ve üstü: çarpacak olsaydı Dünya kurtulurdu.'))));
     next.disabled = !this.sel.rocket || !B[this.sel.rocket];
@@ -272,14 +274,16 @@ export class DeflectBrief extends BriefShell {
     const b = kin && this.ic ? this.ic.bests[this.sel.rocket] : null;
     const dB = Math.hypot(r.dXi, r.dZeta), bE = r.b0.bE;
     const rows = [['Hedef', T.name], ['Yakın geçiş', `${dateLong(ca.et)} · ${kmText(ca.dist)}`], ['Senaryo', this.sel.hypo ? 'Çarpacak olsaydı' : 'Gerçek yörünge'],
-      ['Yöntem', METHODS[this.sel.method].t], ...(kin ? [['Roket', rocketOf(this.sel.rocket).name], ['Çarpıcı', tr('{0} kg · {1} km/s', fmt(p.m, 0), fmt(p.U, 1))]] : [['İtki', tr('{0} önce', leadText(r.leadDays))]]),
-      ['Hız değişimi', tr('{0} mm/s', sig(r.dvMps * 1000, 3))], ['Kayma', tr('{0} (gereken {1})', kmText(dB), kmText(bE))]];
+      ['Yöntem', METHODS[this.sel.method].t], ...(kin ? [['Roket', rocketOf(this.sel.rocket).name], ['Çarpıcı', tr('{0} kg · {1} km/s', fmt(p.m, 0), fmt(p.U, 1))]] : [['İtki zamanı', tr('{0} önce', tr(leadText(r.leadDays)))]]),
+      ['Hız değişimi', tr('{0} mm/s', sig(r.dvMps * 1000, 3))], ...(v.parcalanir ? [] : [['Kayma', tr('{0} (gereken {1})', kmText(dB), kmText(bE))]])];
+    const kir = kin && p.D > 0 ? disruptionOf(p.m, p.U, r.M, p.D, p.rho) : null, not = not3b(r, this.sel.hypo);       // 'bad' ise yargı zaten bunu söyler; 'warn' ayrıca yazılır
     const tl = dfTimeline({ etL: b ? b.etL : null, etA: ca.et - r.leadDays * 86400, etEnd: !kin && p.days ? ca.et - r.leadDays * 86400 + p.days * 86400 : null, caEt: ca.et, kinetic: kin });
     body.innerHTML = `<div class="brief-verdict ${esc(v.kind)}" role="status"><b>${esc(tr(v.title))}</b><p>${esc(tr(v.detail))}</p></div>
+      ${kir && kir.kind === 'warn' ? `<p class="brief-note"><b>${esc(tr('Parçalanma riski'))}</b> ${esc(tr(kir.text))}</p>` : ''}
       <dl class="brief-sum">${rows.map(([k, x]) => `<div><dt>${esc(tr(k))}</dt><dd>${esc(tr(x))}</dd></div>`).join('')}</dl>
       <ol class="brief-tl" aria-label="${esc(tr('Görev çizelgesi'))}">${tl.map((q, k) => `<li><span>${k ? esc(tr('{0} sonra', leadText(q.dt / 86400))) : 'T0'}</span><b>${esc(tr(q.k))}</b><em>${esc(dateLong(q.t))}</em></li>`).join('')}</ol>
       ${unc ? `<details class="brief-adv"><summary>${esc(tr(unc.title))}</summary><p class="brief-note">${unc.detail.map((q) => esc(tr(q))).join(' ')}</p></details>` : ''}
-      <p class="brief-note">${esc(tr(needText(r, p)))}</p>`;
+      <p class="brief-note">${esc(tr(needText(r, p)))}</p>${not ? `<p class="brief-note">${esc(not)}</p>` : ''}`;
     this.goButtons([{ go: '3d', t: '3B\'de yolu izle' }, { go: 'panel', t: 'Ayrıntılar panelde' }], 'Seçimleri değiştir', (how) => {
       this.close(how);
       if (how === '3d') D.show3d(); else document.querySelector('#labPanel').classList.add('open');
@@ -305,8 +309,8 @@ export class DeflectBrief extends BriefShell {
       const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
       a = { az: Math.atan2(d[1] * B1[1] + d[2] * B1[2], d[0]) + 0.7, el: Math.max(-1.2, Math.min(1.2, Math.asin(d[1] * B2[1] + d[2] * B2[2]) + 0.25)) };
     } else if (c.pad && this.h.padOf && this.sel.rocket) {                          // rampa (Ay brifingiyle aynı bakış): Dünya üzerinde ortada, stüdyo ışığı
-      const P = this.h.padOf(this.sel.rocket), la = P.lat * Math.PI / 180, lo = P.lon * Math.PI / 180;
-      const d = unit(E.mtv(E.earthIcrfToItrf(t), [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)]));
+      const P = this.h.padOf(this.sel.rocket);
+      const d = unit(E.mtv(E.earthIcrfToItrf(t), ecfFromGeodetic(P.lat, P.lon, 0)));
       const east = unit(E.cross([0, 0, 1], d)), north = E.cross(d, east), v = unit(E.add(d, E.scale(north, -0.12)));
       a = { az: Math.atan2(v[1], v[0]), el: Math.asin(Math.max(-1, Math.min(1, v[2]))) };
       if (W.earthU && W.earthU.sunDir) W.earthU.sunDir.value.set(...unit(E.add(E.add(E.scale(d, 0.8), E.scale(east, 0.5)), E.scale(north, 0.3))));
@@ -328,7 +332,7 @@ export class DeflectBrief extends BriefShell {
         if (gap < 0.04 * c.dist) {                                                 // kayma bu ölçekte görünmez: tek işaret (iki ad üst üste binmesin)
           this.placePin('d', dd.p, `${tr('Saptırılmış')} · ${kmText(dd.d)} · ${tr('kayma {0}', kmText(Math.hypot(res.dXi, res.dZeta)))}`, null, { on: true }); show.add('d');
         } else {
-          this.placePin('n', n.p, `${tr('Nominal')} · ${kmText(n.d)}`, null, { left: true }); show.add('n');
+          this.placePin('n', n.p, `${tr(this.sel.hypo ? 'Gerçek yörünge' : 'Nominal')} · ${kmText(n.d)}`, null, { left: true }); show.add('n');
           this.placePin('d', dd.p, `${tr('Saptırılmış')} · ${kmText(dd.d)}`, null, { on: true }); show.add('d');
         }
         if (!D.paths) D.paths = { N: res.pathN, D: res.pathD };                  // DeflectUI.update çizer (gökyüzü motoru, Dünya kipinde)
