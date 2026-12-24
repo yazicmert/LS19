@@ -246,6 +246,21 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
   check('geri sayım sesi: gösterim boyunca tek ses (bir kez seçilir), sayılar ölçülen konuşma gecikmesi kadar erken söyletilir, tık tam saniyede',
     /if \(this\.voiceSet\) return this\.voice;/.test(ca) && /this\.voiceSet = true;/.test(ca) && /u\.onstart = /.test(ca) && /get lead\(\)/.test(ca) && !/getVoices\(\)\.find\(\(x\) => x\.lang[^;]*; if \(v\) u\.voice = v;\s*S\.speak/.test(ca)
     && /const ld = au\.lead, pl = prev \+ ld, rl = real \+ ld;/.test(cin) && /if \(prev < -n && real >= -n\) au\.tick\(\);/.test(cin)); }
+// ---------------------------------------------------------------- Dünya–Ay görünümü: iki cisim ve yol panelin bıraktığı alanda (camerarig.js; ölçülen panel yerleri)
+{
+  const { bosAlan, sistemKadraj, K_EMB } = await import('../js/camerarig.js'), kotu = [], ks = [];
+  const EKR = [[1280, 800, [[429, 12, 851, 54], [319, 738, 961, 786], [898, 64, 1266, 724]]], [1920, 1080, [[749, 12, 1171, 54], [639, 1018, 1281, 1066], [1538, 14, 1906, 1004]]], [390, 780, [[8, 8, 382, 42], [8, 726, 382, 772], [8, 310, 382, 716]]]];
+  for (const [w, h, r] of EKR) for (const R of [357000, 406000]) for (const yol of [[[0.65, 0.27, 0]], [[0.7, 0.45, 0], [1.19, 0.1, 0], [1.04, 0, -0.18]]]) {
+    const alan = bosAlan(w, h, r), p = [[0, 0, 0], [1, 0, 0], ...yol].map((q) => [(q[0] - K_EMB) * R, q[1] * R, q[2] * R]), g = sistemKadraj({ w, h, alan, az: -1.2, el: 1.05, ref: 900000, fov: 50, p }), D = 900000 * g.k, f = h / 2 / Math.tan(25 * Math.PI / 180);
+    ks.push(g.k);
+    for (const [x, y, z] of p) {                                                     // bağımsız izdüşüm: kamera ekseni, sağ ve yukarı vektörlerle
+      const e = [Math.cos(1.05) * Math.cos(-1.2) * D, Math.cos(1.05) * Math.sin(-1.2) * D, Math.sin(1.05) * D], n = e.map((v) => -v / D), sg = [n[1], -n[0], 0], L = Math.hypot(...sg), s = sg.map((v) => v / L), u = [s[1] * n[2] - s[2] * n[1], s[2] * n[0] - s[0] * n[2], s[0] * n[1] - s[1] * n[0]];
+      const q = [x - e[0], y - e[1], z - e[2]], d = q[0] * n[0] + q[1] * n[1] + q[2] * n[2], X = w / 2 - g.ox + f * (q[0] * s[0] + q[1] * s[1]) / d, Y = h / 2 - g.oy - f * (q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / d;
+      if (X < alan[0] + 12 || X > alan[2] - 12 || Y < alan[1] + 12 || Y > alan[3] - 8) kotu.push(`${w}: ${X.toFixed(0)},${Y.toFixed(0)} / ${alan}`);
+    }
+  }
+  check('Dünya–Ay görünümü: Dünya, Ay ve uçuş yolu 1280, 1920 ve telefon genişliğinde panelin bıraktığı alanda; geniş ekranda uzaklaşılmaz', kotu.length === 0 && ks[4] === 1, kotu.slice(0, 3).join(' ; ') || ks.map((k) => k.toFixed(2)).join(' '));
+}
 // ---------------------------------------------------------------- Dünya–Ay görünümü: iz Ay'la dönen çerçevede (pointstore.js synodicBasis)
 {
   const PS = await import('../js/pointstore.js'), E2 = await import('../js/engine.js');

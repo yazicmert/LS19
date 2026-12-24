@@ -38,7 +38,7 @@ export class SkyView {
     const rm = E.moonPos(t), sun = E.sunPos(t), Mme = E.moonIcrfToMe(t), Mitrf = E.earthIcrfToItrf(t);
     const info = { rm, central: 'E', vehPos: [0, 0, 0] };
     if (this.cam.mode !== 'OBS' && this.cam.mode !== 'SITE' && this.camera.fov !== 50 && !this.cam.userFov) { this.camera.fov = 50; this.camera.updateProjectionMatrix(); }
-    const pose = this.cameraPose({ t, r: [0, 0, E.R_E * 3], v: [1, 0, 0] }, info);
+    const pose = this.kadrajla(this.cameraPose({ t, r: [0, 0, E.R_E * 3], v: [1, 0, 0] }, info));
     const { eye, sd } = this.placeFrame(pose, sun, rm, Mitrf, Mme);
     this.sunLight.intensity = Math.PI * SUN_I; this.sunLight.castShadow = false; this.ambient.intensity = 0.02; this.eclipse = 1;
     this.expCur = 1; this.expEye = null; this.renderer.toneMappingExposure = this.expBase || 1;          // gökyüzü görünümünde pozlama uyarlaması yok (meterFrame)
@@ -84,7 +84,7 @@ export class SkyView {
       setLine(this.embMoon, this.embPts.map((q) => add(emb, scale(q, 1 - K_EMB))));
       this.embMarker.position.set(emb[0] - eye[0], emb[1] - eye[1], emb[2] - eye[2]);
     }
-    this.placeLabel('emb', emb, embMode, 10);
+    this.placeLabel('emb', emb, embMode && this.canvas.clientWidth > 700, -26);                // işaretin altında: Dünya'nın adı üstte, uzaktan ikisi aynı yerde; telefonda sığmaz
     // halo yolu: Ay'a göre (Ay'la birlikte taşınır) ve L1/L2
     const showHalo = !this.skyMode && !!this.haloPts && mode !== 'SOLAR' && norm(sub(rm, eye)) > 12000;
     this.haloPath.visible = showHalo;
@@ -163,6 +163,7 @@ export class SkyView {
     }
     // Güneş görüntüsü gerçek konumunda (uzaklık uzak düzlemin içinde)
     const sg = E.sunPos(t);
+    this.placeLabel('sun', sg, mode === 'SOLAR', 12);
     if (mode === 'SOLAR' || focusPl) this.sunSprite.position.set(sg[0] - eye[0], sg[1] - eye[1], sg[2] - eye[2]);
   }
   planetName(i) { return PLANETS[i] ? PLANETS[i].name : BODIES[i].name; }

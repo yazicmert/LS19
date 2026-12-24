@@ -40,7 +40,8 @@ export class FlightTools {
     const pole = nearM ? E.mtv(E.moonIcrfToMe(t), [0, 0, 1]) : E.precession(t)[2];
     const inc = Math.acos(E.dot(E.unit(el.h), pole)) * 180 / Math.PI;
     const period = el.e < 1 ? 2 * Math.PI * Math.sqrt(el.a ** 3 / mu) : NaN;
-    const rows = [['Merkez cisim', nearM ? 'Ay' : 'Dünya'], ['Tür', el.e < 1 ? 'elips' : 'hiperbol'],
+    const uzak = nearM && E.norm(r) > E.SOI_M;                       // halo görevi: Ay'ın etki küresi dışında da Ay'a göre (kuvvet dökümü orada Dünya'yı baskın sayar)
+    const rows = [['Merkez cisim', uzak ? 'Ay (etki küresi dışında; halo yolu Ay\'a göre gösterilir)' : nearM ? 'Ay' : 'Dünya'], ['Tür', el.e < 1 ? 'elips' : 'hiperbol'],
       ['Yarı büyük eksen', Number.isFinite(el.a) ? fmt(el.a, 0) + ' km' : '—'], ['Dış merkezlik', fmt(el.e, 5)],
       ['Eğim (ekvatora göre)', fmt(inc, 2) + '°'], ['Periapsis irtifası', fmt(el.rp - Rb, 1) + ' km'],
       ['Apoapsis irtifası', el.e < 1 ? fmt(el.ra - Rb, 1) + ' km' : '∞'], ['Periyot', Number.isFinite(period) ? fmtDur(period) : '—'],

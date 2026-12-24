@@ -468,7 +468,7 @@ export class World {
     this.embMoon = line(400, 0xb9c4d0, 0.6);
     this.embMarker = mk(0xffffff, 0.013); this.embMarker.material.depthTest = false;
     // halo referans yörüngesi (Ay merkezli, eylemsiz) ve Dünya–Ay L1/L2 noktaları
-    this.haloPath = line(4000, 0xc38cff, 0.75); this.haloPath.visible = false;
+    this.haloPath = line(4000, 0x5fd6c0, 0.75); this.haloPath.visible = false;
     this.lMarkers = [mk(0xd7b8ff, 0.011), mk(0xd7b8ff, 0.011)];
     // dönüş eksenleri ve başlangıç meridyeni (dönüşü gözle görünür kılar)
     const axisLine = (color) => { const l = line(2, color, 0.9); l.geometry.setDrawRange(0, 2); return l; };
@@ -505,7 +505,7 @@ export class World {
       this.planets.push(pl);
     }
     // etiketler
-    for (const [k, txt] of [['stagetag', ''], ['earth', 'Dünya'], ['moon', 'Ay'], ['veh', 'Araç'], ['site', 'Apollo 11 iniş yeri'], ['emb', 'Dünya–Ay kütle merkezi'], ['lp', 'L1'], ['lp2', 'L2']]) {
+    for (const [k, txt] of [['stagetag', ''], ['earth', 'Dünya'], ['sun', 'Güneş'], ['moon', 'Ay'], ['veh', 'Araç'], ['site', 'Apollo 11 iniş yeri'], ['emb', 'Dünya–Ay kütle merkezi'], ['lp', 'L1'], ['lp2', 'L2']]) {
       const d = document.createElement('div'); d.className = 'lbl lbl-' + k; d.textContent = txt; this.labelsEl.appendChild(d); this.labels[k] = d;
     }
   }
@@ -846,7 +846,7 @@ export class World {
     const vehPos = this.asc ? x.r.slice() : add(x.r, [zNow.x * 0.0029, zNow.y * 0.0029, zNow.z * 0.0029]);     // kalkışta roket tabanı = fiziksel nokta (rampaya oturur)
     const info = { rm, central, vehPos, drAxis: extra.drAxis, local: extra.local, axis: [zNow.x, zNow.y, zNow.z] };
     this.autoCamera(x, info);
-    const pose = this.blendedPose(x, info, extra.dtReal || 0.016);
+    const pose = this.kadrajla(this.blendedPose(x, info, extra.dtReal || 0.016));
     const { eye, rel, sd } = this.placeFrame(pose, sun, rm, Mitrf, Mme);          // kamera, Güneş, Dünya, Ay, yüzey (skyview ile ortak)
     // araç
     rel(vehPos, this.vehicle.position); this.vehicle.quaternion.copy(this.attQ);

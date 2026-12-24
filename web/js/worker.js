@@ -67,7 +67,10 @@ function trimTrail(t) {
 }
 function endTrail() {                                              // son örnek: temas anı
   if (trailEnd || !M.done || !M.result) return;
-  trailEnd = true; const t = M.result.t, x = M.stateAt(t); trimTrail(t);
+  trailEnd = true; const t = M.result.t, H = M.hist; let x = M.stateAt(t); trimTrail(t);
+  if (H.length && H[0].t > t + 1e-6) {                             // inişi aşan uzak atlama: temas anı geçmişten budanmış, durum yüzeydeki araçtan kurulur (eskiden günler sonraki konum temas anına yazılırdı)
+    x = null; if (M.surf) { const rs = E.mtv(E.moonIcrfToMe(t), M.surf.rMe); x = { r: E.add(E.moonPos(t), rs), v: E.add(E.moonVel(t), E.cross(E.omegaMoon(t), rs)), thr: 0, phase: 'INDI' }; }
+  }
   if (x) trailPending.push({ t, r: x.r, v: x.v, thr: x.thr, ph: x.phase });
 }
 function sampleTrail() {
