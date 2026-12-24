@@ -2,6 +2,7 @@
 // Her bilgi numaralı kaynağa bağlanır (rocketinfo.js). 3B görüntüleyici (rocketviewer.js) tembel yüklenir ve kart kapanınca serbest bırakılır.
 import { ROCKET_INFO } from './rocketinfo.js';
 import { ROCKETS, tliCapacity, parkMass } from './rockets.js';
+import { homeSite, LEGACY_SITE } from './pads.js';
 import { fmt } from './format.js';
 import { MONTHS, isEn, t } from './i18n.js';
 
@@ -64,7 +65,8 @@ export class RocketSheet {
     const sec = (t) => { const s = el('section', 'rs-sec'); s.append(el('h3', null, t)); box.append(s); return s; };
     // genel
     let s = sec('Genel bilgiler');
-    const p = el('p'); p.append(document.createTextNode(`Üretici: ${I.maker}. Rampa (simülasyonda): ${r.pad}.`)); s.append(p);
+    // rampa seçilmemişken benzetimin kullandığı rampa: LC-39B'den fırlayabilen roket orada kalır (Saturn V de; gerçekte çoğu Apollo LC-39A'dan kalktı)
+    const p = el('p'); p.append(document.createTextNode(`Üretici: ${I.maker}. Varsayılan rampa (simülasyonda): ${homeSite(id) ? r.pad : LEGACY_SITE.short}.`)); s.append(p);
     const tb = el('table', 'tbl rs-specs'), tbody = el('tbody');
     for (const [k, v, src] of I.specs) { const tr = el('tr'), td = el('td'); td.append(document.createTextNode(deger(v)), this.cite(src)); tr.append(el('th', null, k), td); tbody.append(tr); }
     tb.append(tbody); s.append(tb);

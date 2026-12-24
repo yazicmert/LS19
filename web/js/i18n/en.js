@@ -2333,7 +2333,7 @@ const dict = {
   "· sürükle: döndür · tekerlek ya da iki parmak: yakınlaş · turuncu: 1,8 m insan": "· drag: rotate · wheel or pinch: zoom · orange: 1.8 m person",
   "Genel bilgiler": "Overview",
   "3B görünüm açılamadı": "3D view could not be opened",
-  "Üretici: {0}. Rampa (simülasyonda): {1}.": "Manufacturer: {0}. Pad (in the simulation): {1}.",
+  "Üretici: {0}. Varsayılan rampa (simülasyonda): {1}.": "Manufacturer: {0}. Default pad (in the simulation): {1}.",
   "Kademeler ve yakıt": "Stages and propellant",
   "Tarihçe": "History",
   "Önemli görevler": "Notable missions",

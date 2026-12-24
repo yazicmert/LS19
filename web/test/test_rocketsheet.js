@@ -30,4 +30,8 @@ for (const id of Object.keys(ROCKET_INFO)) {
   for (const x of [I0.maker, I0.country, I0.status, I0.model.credit]) if (I.isTurkish(I.translateText(x))) check(`${id}: çevrilmemiş alan`, false, x);
 }
 I.useDictionary(null);
+// kartın "varsayılan rampa"sı, rampa seçilmemiş tasarımın gerçekten kullandığı rampadır (pads.js homeSite)
+const { homeSite } = await import('../js/pads.js'), { padKey } = await import('../js/padmodels.js');
+const rampa = Object.keys(ROCKET_INFO).filter((id) => { const x = /Varsayılan rampa \(simülasyonda\): (.+)\.$/.exec(texts(sheet(id)).find((s) => /^Üretici/.test(s))); return !x || padKey(x[1]) !== (homeSite(id) ? padKey(homeSite(id).name) : 'LC-39B'); });
+check('kartın varsayılan rampası benzetimin rampasıyla aynı (Saturn V: LC-39B)', !rampa.length, rampa.join());
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);
