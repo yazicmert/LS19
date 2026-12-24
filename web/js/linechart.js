@@ -5,11 +5,12 @@ import { UNIT } from './i18n.js';
 // ------------------------------------------------------------------ çizgi grafiği (tek seri, çapraz imleçli)
 export class LineChart {
   constructor(canvas, title, unit, log) {
-    this.c = canvas; this.title = title; this.unit = unit; this.log = log; this.x = []; this.y = []; this.hover = null;
+    this.c = canvas; this.title = title; this.unit = unit; this.log = log; this.x = []; this.y = []; this.hover = null; this.isaret = [];
     canvas.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); this.hover = e.clientX - r.left; this.redraw(); });
     canvas.addEventListener('pointerleave', () => { this.hover = null; this.redraw(); });
   }
-  set(x, y) { this.x = x; this.y = y; }
+  // isaret: [{ x, ad }] tanımın değiştiği anlar (merkez cisim): ince dikey çizgi ve adı; eğri orada kesilir
+  set(x, y, isaret = []) { this.x = x; this.y = y; this.isaret = isaret; }
   redraw() { if (this._raf) return; this._raf = requestAnimationFrame(() => { this._raf = 0; this.draw(); }); }      // imleç olayları (yüksek hızlı fare) kare başına tek çizime indirgenir
   // tema renkleri: getComputedStyle stil hesabını zorlar; renkler 1 sn önbelleklenir (tema değişimi yine görünür)
   colors() {
@@ -25,7 +26,7 @@ export class LineChart {
     const c = this.c, dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
     if (!W || !H) return;
     // yeni örnek, boyut, imleç ya da renk değişmedikçe yeniden çizilmez (HUD her 100 ms'de çağırır)
-    const C = this.colors(), n0 = this.x.length, sig = `${n0}:${n0 ? this.x[n0 - 1] : ''}:${n0 ? this.y[n0 - 1] : ''}:${W}x${H}:${dpr}:${this.hover}:${C.sig}`;
+    const C = this.colors(), n0 = this.x.length, sig = `${n0}:${n0 ? this.x[n0 - 1] : ''}:${n0 ? this.y[n0 - 1] : ''}:${W}x${H}:${dpr}:${this.hover}:${this.isaret.map((q) => q.x).join()}:${C.sig}`;
     if (sig === this._sig) return; this._sig = sig;
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);                        // tuval boyu tam sayıdır: kesirli oranda (%125 ölçek) karşılaştırma hiç tutmaz, tuval her çizimde yeniden ayrılırdı
     if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
@@ -39,8 +40,9 @@ export class LineChart {
     const fy = this.log ? (v) => Math.log10(Math.max(v, 1e-3)) : (v) => v;
     let ymin = Infinity, ymax = -Infinity; for (const v of this.y) { const f = fy(v); ymin = Math.min(ymin, f); ymax = Math.max(ymax, f); }
     if (this.log) { ymin = Math.floor(ymin); ymax = Math.ceil(ymax); } else { ymin = 0; ymax = ymax * 1.08 || 1; }
-    const ticks = this.log ? Array.from({ length: ymax - ymin + 1 }, (_, i) => ymin + i) : [0, 0.25, 0.5, 0.75, 1].map((k) => ymin + k * (ymax - ymin));
-    const etiket = (f) => { if (!this.log) return fmt(f, f < 10 ? 1 : 0); const v = 10 ** f; return fmt(v, v < 1 ? -Math.round(f) : 0); };       // log ölçekte 0,001 … 1.000.000: aynı sayı biçimi
+    const us = 10 ** Math.floor(Math.log10(ymax / 4 || 1)), adim = us * [1, 2, 5, 10].find((q) => q * us >= ymax / 5);          // doğrusal eksende yuvarlak bölme (1, 2, 5 × 10ⁿ)
+    const ticks = this.log ? Array.from({ length: ymax - ymin + 1 }, (_, i) => ymin + i) : Array.from({ length: Math.floor(ymax / adim + 1e-9) + 1 }, (_, i) => i * adim);
+    const etiket = (f) => { if (!this.log) return fmt(f, Math.max(0, -Math.floor(Math.log10(adim) + 1e-9))); const v = 10 ** f; return fmt(v, v < 1 ? -Math.round(f) : 0); };       // log ölçekte 0,001 … 1.000.000: aynı sayı biçimi
     L = Math.max(L, ...ticks.map((f) => g.measureText(etiket(f)).width + 10));                       // geniş etiket (1.000.000) solda kesilmesin
     const px = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R), py = (f) => T + (1 - (f - ymin) / (ymax - ymin || 1)) * (H - T - B);
     // ızgara + eksen etiketleri
@@ -54,8 +56,19 @@ export class LineChart {
     for (let k = 0; k <= 4; k++) { const xv = x0 + (k / 4) * span, s = fmt(xv, xd) + ' ' + UNIT.h; g.fillText(s, Math.min(px(xv), W - 2 - g.measureText(s).width / 2), H - 6); }
     // seri
     g.strokeStyle = ser; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
-    for (let i = 0; i < n; i++) { const X = px(this.x[i]), Y = py(fy(this.y[i])); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }
+    const gec = this.isaret.filter((q) => q.x > x0 && q.x <= x1); let j0 = 0;
+    for (let i = 0; i < n; i++) {
+      const X = px(this.x[i]), Y = py(fy(this.y[i])), kes = j0 < gec.length && this.x[i] >= gec[j0].x; if (kes) j0++;
+      if (i && !kes) g.lineTo(X, Y); else g.moveTo(X, Y);
+    }
     g.stroke();
+    g.strokeStyle = ink2; g.fillStyle = ink2; g.lineWidth = 1;
+    let onceki = L + g.measureText(`${this.title} (${this.unit})`).width + 8;                                // adlar başlık satırında: eğriyi örtmez
+    for (const q of gec) {
+      const X = Math.round(px(q.x)) + 0.5, wq = g.measureText(q.ad).width, sag = X + 4 + wq <= W - R, xa = sag ? X + 4 : X - 4 - wq;
+      g.beginPath(); g.moveTo(X, T); g.lineTo(X, H - B); g.stroke();
+      if (xa > onceki) { g.textAlign = 'left'; g.fillText(q.ad, xa, 14); onceki = xa + wq + 6; }                // üst üste binen ad yazılmaz
+    }
     // uç noktası
     const lx = px(this.x[n - 1]), ly = py(fy(this.y[n - 1]));
     g.fillStyle = C.s1; g.beginPath(); g.arc(lx, ly, 6, 0, 7); g.fill();

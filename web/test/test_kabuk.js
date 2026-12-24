@@ -73,6 +73,11 @@ sahteSayfa({ html: true }); globalThis.innerWidth = 1200;
   const c = new El('canvas'); c.clientWidth = 333; c.clientHeight = 151; let ayir = 0, w = 300, h = 150;
   Object.defineProperties(c, { width: { get: () => w, set: (v) => { w = Math.trunc(v); ayir++; } }, height: { get: () => h, set: (v) => { h = Math.trunc(v); } } });
   const g = new LineChart(c, 'Hız', 'km/s', false); for (let i = 1; i <= 20; i++) { g.set(Array.from({ length: i }, (_, k) => k), Array.from({ length: i }, (_, k) => k)); g.draw(); }
+  // merkez cisim değişimi: çizgi, ad ve kesilen eğri; doğrusal eksende yuvarlak bölmeler
+  const yaz = [], cag = [], ctx = new Proxy({}, { get: (o, k) => (k === 'measureText' ? (s) => ({ width: s.length * 6 }) : k === 'fillText' ? (s) => yaz.push(s) : k in o ? o[k] : (...a) => cag.push([k, ...a])), set: (o, k, v) => { o[k] = v; return true; } });
+  const c2 = new El('canvas'); c2.clientWidth = 400; c2.clientHeight = 151; c2.getContext = () => ctx; const g2 = new LineChart(c2, 'Hız', 'km/s', false);
+  g2.set([0, 10, 20, 30, 40], [10.9, 5, 2, 1, 2.4], [{ x: 20, ad: "Ay'a göre" }]); g2.draw(); const parca = Math.max(...cag.map((q, i) => (q[0] === 'beginPath' ? cag.slice(i + 1, cag.findIndex((r, j) => j > i && r[0] === 'stroke')).filter((r) => r[0] === 'moveTo').length : 0)));
+  check("grafikte merkez cisim değişimi çizgi ve adla gösterilir, eğri orada kesilir; hız ekseni yuvarlak bölmeli (0, 5, 10)", yaz.includes("Ay'a göre") && parca === 2 && ['0', '5', '10'].every((q) => yaz.includes(q)) && !yaz.some((q) => /^(2,9|5,9|8,8|11,8)/.test(q)), yaz.join(' | '));
   check('kesirli ekran ölçeğinde (%125) 20 çizimde tuval bir kez ayrılır', ayir === 1 && w === 416 && h === 189, `${ayir} ayırma, ${w}×${h}`); }
 
 // 6) brifing işaretleri

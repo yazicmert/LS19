@@ -1,4 +1,4 @@
-// Gezegen yüzeyleri: gerçek dokular (Solar System Scope CC BY 4.0, Plüton için NASA/JHUAPL/SwRI New Horizons), IAU dönme fazı,
+// Gezegen yüzeyleri: gerçek dokular (Solar System Scope CC BY 4.0, Plüton için NASA Eyes'taki New Horizons haritası), IAU dönme fazı,
 // kabartma (dokunun parlaklığından), zoom'da ince ayrıntı, terminatör, kenar kararması, atmosfer ışıması ve Satürn halkasının
 // gerçek dokusu / gölgesi. Dokular gezegene yaklaşılınca indirilir (ilk açılışa eklenmez).
 import * as THREE from 'three';
@@ -25,7 +25,9 @@ export const PLANET_VIS = {
   7: { tex: 'saturn.jpg', W: [38.90, 810.7939024], bump: 0, detail: 0, limb: 0.5, term: 0.05, gain: 1.55, atm: [[0.92, 0.83, 0.62], 0.22, 3.0, 0.006], ringTex: 'saturn_ring.png' },
   8: { tex: 'uranus.jpg', W: [203.81, -501.1600928], bump: 0, detail: 0, limb: 0.4, term: 0.05, gain: 1.45, atm: [[0.55, 0.88, 0.92], 0.55, 2.8, 0.008] },
   9: { tex: 'neptune.jpg', W: [249.978, 541.1397757], bump: 0, detail: 0, limb: 0.45, term: 0.05, gain: 1.5, atm: [[0.3, 0.5, 1.0], 0.6, 2.8, 0.008] },
-  10: { tex: 'pluto.jpg', W: [302.695, 56.3625225], bump: 5, detail: 1, limb: 0.0, term: 0.0, gain: 1.7, atm: [[0.45, 0.62, 1.0], 0.22, 3.4, 0.02] },
+  // Plüton: bütün küre haritası (tools/model/kup_esdik.py; New Horizons'ın yakın yüzü ayrıntılı, uzak yüzü düşük çözünürlüklü, hiç görüntülenmeyen güney düz gri). 0° boylamı
+  // ortada: Sputnik Planitia 175° D'de, Charon'a bakan yüzün arkasında. Eski doku (textures/planets/pluto.jpg) yarı siyahtı ve 180° dönüktü
+  10: { tex: 'gok/gezegen/pluto.webp', W: [302.695, 56.3625225], bump: 5, detail: 1, limb: 0.0, term: 0.0, gain: 1.7, atm: [[0.45, 0.62, 1.0], 0.22, 3.4, 0.02] },
 };
 
 // ortak gürültü (hash, değer gürültüsü, fraktal) — Dünya/Ay gölgelendiricileri de kullanır
@@ -163,7 +165,7 @@ const cache = new Map();
 export function loadPlanetTextures(base, vis) {
   const load = (f) => {
     if (!f) return null;
-    if (!cache.has(f)) cache.set(f, new Promise((res) => new THREE.TextureLoader().load(`${base}textures/planets/${f}`, (t) => {
+    if (!cache.has(f)) cache.set(f, new Promise((res) => new THREE.TextureLoader().load(base + (f.includes('/') ? f : 'textures/planets/' + f), (t) => {
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; res(t);
     }, undefined, () => { cache.delete(f); res(null); })));
     return cache.get(f);

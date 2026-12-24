@@ -12,6 +12,7 @@
 // Open-Meteo: bugün (UTC) dahil 16 günlük tahmin; geçmiş için past_days ≤ 92 gün. Yağış, yağış olasılığı ve esinti ÖNCEKİ saatin toplamı/en büyüğüdür
 // (14:00 değeri 13–14 arası); öbürleri o andaki değer.
 import { fmt } from './format.js';
+import { hataMetni } from './i18n.js';
 
 export const WX_SOURCES = [
   { t: 'NASA — Artemis I fırlatma hava kriterleri (bilgi notu)', u: 'https://www.nasa.gov/wp-content/uploads/2022/03/artemis_i_weather_criteria_fact_sheet_0.pdf' },
@@ -99,7 +100,7 @@ export async function launchHour(lat, lon, tMs, { nowMs = Date.now(), fetchFn = 
   let p = cache.get(key);
   if (!p && nowMs < kota) return { why: KOTA_WHY };
   if (!p) { p = fetchFn(url).then(async (r) => { const j = await r.json().catch(() => ({})); if (r.status === 429) { kota = kotaSonu(j.reason, nowMs); throw new Error('429'); } if (!r.ok || j.error) throw new Error(j.reason || 'HTTP ' + r.status); return j; }); cache.set(key, p); p.catch(() => cache.delete(key)); }
-  let data; try { data = await p; } catch (e) { return { why: e.message === '429' ? KOTA_WHY : 'Open-Meteo: ' + String(e.message || e).slice(0, 80) }; }
+  let data; try { data = await p; } catch (e) { return { why: e.message === '429' ? KOTA_WHY : 'Open-Meteo: ' + hataMetni(e).slice(0, 80) }; }
   const h = hourAt(data, tMs); if (!h) return { why: 'bu saat için veri yok' };
   return { h, kind: cov.kind };
 }

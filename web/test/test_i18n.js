@@ -5,6 +5,7 @@
 //  4) Çevirmen: tam eşleşme, uç boşluklar, kalıplar (boş yer tutucu, sıra değişimi, özyineleme), " · "/" — "/cümle/parantez bölme, yüzde,
 //     sayı şekli önbelleği, t() doldurma.
 //  5) Node'da dil Türkçe: sözlük yüklenmedikçe metinler aynen kalır (öteki testler Türkçe çıktıyı denetler).
+import fs from 'fs';
 import { extractKeys, isTurkish } from '../../tools/i18n_cikar.mjs';
 import EN, { manual, same } from '../js/i18n/en.js';
 import * as I from '../js/i18n.js';
@@ -15,6 +16,7 @@ const show = (a) => a.slice(0, 8).map((x) => JSON.stringify(x)).join(', ') + (a.
 
 // ---------------------------------------------------------------- 5) Node varsayılanı
 check('Node\'da dil Türkçe, yerel ayar tr-TR', I.lang === 'tr' && I.LOC === 'tr-TR' && !I.isEn);
+check('Türkçede ağ hatası Türkçe', I.hataMetni('Failed to fetch') === 'ağ bağlantısı kurulamadı');
 check('sözlüksüz t() metni aynen döndürür', I.t('Görev süresi') === 'Görev süresi' && I.t('{0} gün', 3) === '3 gün');
 check('yön harfleri ve pusula Türkçe', I.ns(1) === 'K' && I.ns(-1) === 'G' && I.ew(1) === 'D' && I.ew(-1) === 'B' && I.compass16(0) === 'K' && I.compass16(225) === 'GB' && I.compass16(-22.5) === 'KKB');
 
@@ -91,6 +93,24 @@ check('işaretli yüzde İngilizcede arkaya geçer', tt('+%12') === '+12%' && tt
   const A = await import('../js/aytext.js'), H = await import('../js/labtext.js');
   const csv = A.ayHistoryCsv([{ at: 0, launch: '2026-10-13', setup: 'İki kademe · Optimal', site: 'Apollo 11 · Huzur Denizi', title: 'İniş başarılı', link: '' }]), h = H.historyCsv([]);
   check('geçmiş CSV dosyaları İngilizcede İngilizce (başlık ve değerler)', csv.startsWith('date,launch,') && csv.includes(',Two stages · Optimal,Apollo 11 · Sea of Tranquility,Landing successful,') && !isTurkish(csv) && h.startsWith('date,target,') && h.trim().endsWith(',scenario,result,link'), csv);
+}
+{
+  // tasarlanamayan tarih ya da roket: design.js ve halo.js'teki her hata şablonu, ekrandaki üç biçimiyle (kart, açılış örtüsü, günlükteki yeniden deneme) İngilizcede Türkçesiz
+  const src = ['design.js', 'halo.js'].map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
+  const doldur = (x) => x.replace(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g, (m, e) => (/rocketOf|r\.name/.test(e) ? 'Falcon 9 Block 5' : /stage\.name/.test(e) ? 'Falcon 9 ikinci kademe' : /site\.(short|name)/.test(e) ? 'KSC LC-39B' : '12'));
+  const T = [...new Set([...src.matchAll(/new Error\((['`])((?:\\.|(?!\1).)*)\1\)/g)].map((m) => doldur(m[2])).filter((x) => !/aydınlanma penceresi denendi/.test(x)))];
+  T.push("Genel TLI kademesi bu aracı Ay'a gönderemez: 50000 kg yük için TLI yakışı 67 dakika sürer (en çok 35); üst kademenin itkisi 100 kN. Daha hafif araç ya da daha güçlü roket seç");
+  const cikti = [], son = 'Apollo 11 · Huzur Denizi için 2 aydınlanma penceresi denendi';
+  for (const m of T) for (const x of [m, `${m}: ${son}`]) {
+    const h = I.hataMetni(x); cikti.push(I.t('Bu tarih için tasarım başarısız: {0}', h), I.t('Tasarım başarısız: {0}', h), I.t('Bu seçimlerle görev tasarlanamadı: {0}', h));
+    if (x === m) cikti.push(I.translateText(`Bu aydınlanma penceresinde görev kurulamadı (${m}); sonraki pencere deneniyor (2027-04-03 sonrası)`));
+  }
+  const { PROFILES, designMission } = await import('../js/design.js');
+  for (const cfg of [...Object.values(PROFILES).map((p) => p.cfg), { ...PROFILES.NRHO.cfg, moonSite: 'A15', rocket: 'F9', site: { id: 1, name: 'KSC LC-39B', lat: 28.6, lon: -80.6 } }])
+    try { designMission(0, (m) => { cikti.push(I.translateText(m)); throw new Error('dur'); }, cfg); } catch (e) { if (e.message !== 'dur') throw e; }
+  const kalan = cikti.filter((x) => /[çğışöüÇĞŞÖÜİ]/.test(x) || /\b(tur|park|için|kademe|rampa|tasarım)\b(?! \d)/i.test(x.replace(/Earth parking/g, '')) || /\bBu\b/.test(x) || /\b1 orbits/.test(x));
+  check(`tasarlanamayan görevin hata metinleri ve günlüğün ilk satırı İngilizcede Türkçesiz (${T.length} şablon, ${cikti.length} metin)`, T.length >= 16 && kalan.length === 0, show(kalan));
+  check('tarayıcının ağ hatası iki dilde de çevrilir; tekil biçim', I.hataMetni(new TypeError('Failed to fetch')) === 'no network connection' && I.t('LLO {0} km, {1} tur', 100, 1) === 'LLO 100 km, 1 orbit' && I.translateText('21 fırsat · x').startsWith('21 opportunities'));
 }
 const self = Object.entries(EN).filter(([k, v]) => !/\{\d+\}/.test(k) && I.translateText(k) !== v).map(([k]) => k);
 check('sözlükteki sabit anahtarlar kendi karşılığına çevrilir', self.length === 0, show(self));

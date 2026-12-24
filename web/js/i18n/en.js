@@ -710,6 +710,12 @@ const dict = {
   "JPL efemeris çekirdekleri yükleniyor…": "Loading JPL ephemeris kernels…",
   "{0}: gerçek 3B model yükleniyor ({1})…": "{0}: loading the real 3D model ({1})…",
   "{0}: 3B model yüklenemedi, temsili model gösteriliyor.": "{0}: 3D model failed to load, showing a representative model.",
+  "(gerçekte çoğu {0})": "(in reality mostly {0})",
+  "UTC, 1972'den önce ve gelecekte artık saniyeler bilinmediğinden yaklaşıktır: Dünya'nın dönüş zamanından 1969'da ~2 s, 1850'de ~33 s, 2149'da ~76 s sapar. Hesaplar TDB ile yapılır, etkilenmez.": "UTC is approximate before 1972 and in the future, when leap seconds are unknown: it differs from Earth-rotation time by about 2 s in 1969, 33 s in 1850 and 76 s in 2149. The computations use TDB and are not affected.",
+  "Ay'a göre": "relative to the Moon",
+  "Dünya'ya göre": "relative to Earth",
+  "Ay (etki küresi dışında; halo yolu Ay'a göre gösterilir)": "Moon (outside its sphere of influence; the halo path is shown relative to the Moon)",
+  "Dikey çizgide merkez cisim değişir: hız Dünya'ya göreyken Ay'a göre olur (Ay'ın kendi hızı ~1 km/s çıkarılır), eğriler bu yüzden orada atlar.": "The central body changes at the vertical line: speed, until then relative to Earth, becomes relative to the Moon (the Moon's own speed of about 1 km/s is removed), so the curves jump there.",
   "Efemeris parçası indirilemedi: {0}": "Ephemeris segment could not be downloaded: {0}",
   "{0} şu an ufkun altında.": "{0} is below the horizon right now.",
   "Sonraki geçiş {0}, {1} yönünden.": "Next pass {0}, from the {1}.",
@@ -1618,7 +1624,7 @@ const dict = {
   "{0} iniş yeri": "{0} landing site",
   "{0} · yerel yarıçap {1} km ({2}). Değiştirince Tasarla'ya basın.": "{0} · local radius {1} km ({2}). Press Design after changing it.",
   "{0}: {1} için {2} aydınlanma penceresi denendi": "{0}: {2} lighting windows tried for {1}",
-  "Bu aydınlanma penceresinde {0}; sonraki pencere deneniyor ({1} sonrası)": "In this lighting window: {0}; trying the next window (after {1})",
+  "Bu aydınlanma penceresinde görev kurulamadı ({0}); sonraki pencere deneniyor ({1} sonrası)": "No mission could be built in this lighting window ({0}); trying the next window (after {1})",
   "Yarkovsky A2 = {0} AB/gün²": "Yarkovsky A2 = {0} au/d²",
   "kütleçekimsel olmayan ivme (JPL)": "non-gravitational acceleration (JPL)",
   "Isıl ışımanın (Yarkovsky etkisi) yörünge boyunca küçük ama sürekli itkisi: JPL bunu gözlemlerden kestirir. Yüzyıllık taşımalarda yakın geçişi binlerce km kaydırabilir; motor bunu hesaba katar.": "The small but steady push of thermal re-emission (the Yarkovsky effect) along the orbit, estimated by JPL from observations. Over century-long propagations it can shift a close approach by thousands of km; the engine includes it.",
@@ -1695,14 +1701,14 @@ const dict = {
   "Yörünge yükseltmeli: 3 yakış (apoje 40.000 km) + TLI + LLO": "Orbit raising: 3 burns (apogee 40,000 km) + TLI + LLO",
   "Dünya park {0} km, i {1}°, {2} tur": "Earth parking {0} km, i {1}°, {2} orbits",
   "+ {0} yükseltme yakışı (apoje {1} km)": "+ {0} raising burns (apogee {1} km)",
-  "{0}, {1} tur + LLO {2} km, {3} tur": "{0}, {1} orbits + LLO {2} km, {3} orbits",
+  "{0}, {1} tur": "{0}, {1} orbits",
   "LLO {0} km, {1} tur": "LLO {0} km, {1} orbits",
   "Aydınlanma penceresi bulunamadı": "No lighting window found",
   "TLI: ateşleme {0}, süre {1} s, uzak alan hatası {2} km": "TLI: ignition {0}, duration {1} s, far-field error {2} km",
   "Yörünge yükseltme zinciri çözülemedi": "Orbit-raising chain could not be solved",
   "{0} bu aracı Ay'a gönderemez: TLI için {1} kg yakıt gerekir, {2} park yörüngesinde {3} kg yakıtla kalır (yük {4} kg)": "{0} cannot send this vehicle to the Moon: TLI needs {1} kg of propellant, {2} is left in the parking orbit with {3} kg (payload {4} kg)",
   "Yapılandırma: {0}": "Configuration: {0}",
-  "{0} {1} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seçin)": "{0} does not launch from pad {1} (it cannot be chosen outside its real pads; choose the generic TLI stage for any pad)",
+  "{0}: {1} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seçin)": "{0}: cannot launch from {1} (it cannot be chosen outside its real pads; choose the generic TLI stage for any pad)",
   "Fırlatma aracı: {0} ({1}); TLI kademesi {2}: {3}, {4} kN, Isp {5} s, kuru {6} kg": "Launch vehicle: {0} ({1}); TLI stage {2}: {3}, {4} kN, Isp {5} s, dry {6} kg",
   "Rampa: {0} (roketin kendi rampası)": "Pad: {0} (the rocket's own pad)",
   "{0}: park eğimi {1}° ile yeniden deneniyor": "{0}: retrying with parking inclination {1}°",
@@ -2607,7 +2613,7 @@ const dict = {
   "dikey {0} m/s · yatay {1} m/s · iniş yerine {2}": "vertical {0} m/s · horizontal {1} m/s · {2} to the landing site",
   "Ay'a uzaklık {0} km · Dünya'ya {1} km": "Distance to Moon {0} km · to Earth {1} km",
   "Görev tamamlandı: iniş başarılı": "Mission complete: landing successful",
-  "{0} · {1}. TLI kademesi {2}{3}: {4} kN, Isp {5} s, {6}": "{0} · {1}. TLI stage {2}{3}: {4} kN, Isp {5} s, {6}",
+  "{0} · {1}. TLI kademesi{2}{3}: {4} kN, Isp {5} s, {6}": "{0} · {1}. TLI stage{2}{3}: {4} kN, Isp {5} s, {6}",
   "· TLI kapasitesi ≈ {0} t": "· TLI capacity ≈ {0} t",
   // ---------------------------------------------------------------- js/updater.js
   "Sürüm denetlenemedi: {0}": "Version check failed: {0}",
@@ -3407,6 +3413,7 @@ const dict = {
 // Çıkarıcının bilerek almadığı ama ekranda görünen metinler: boşluksuz küçük harfli sözcükler (kimliklerle karışmasın diye
 // tools/i18n_cikar.mjs bunları atlar) ve çalışma anında parçalardan birleşen metinler.
 export const manual = {
+  "ağ bağlantısı kurulamadı": "no network connection",
   // çarpma riski: İngilizcede tekil biçimler (metin kaynakta "{0} …" kalıbıyla kurulur)
   "1 saat": "1 hour",
   "son manevra 1 gün önce": "last manoeuvre 1 day ago",
@@ -3554,6 +3561,7 @@ export const manual = {
 
 // Kaynakta Türkçe gibi görünen ama çevrilmeyecek metinler (ad, kısaltma, bağlantı): çıkarıcı bulur, sözlüğe girmez.
 export const same = [
+  "gok/gezegen/pluto.webp",
   "1950 DA",
   "ZEM/ZEV",
 "LS19 JavaScript gerektirir. · LS19 requires JavaScript.",

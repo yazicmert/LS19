@@ -8,7 +8,8 @@ import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, rocketOf, tliCapacity, parkPropell
 import { ROCKET_INFO } from './rocketinfo.js';
 import { dvKeys, DV_NAMES, dvFromEvents } from './dvbudget.js';
 import { fmt, fmtDur } from './format.js';
-import { ns, ew } from './i18n.js';
+import { ns, ew, t as tr } from './i18n.js';
+import { homeSite, LEGACY_SITE } from './pads.js';
 
 import { ellipsoidAlt, OMEGA_E } from './geo.js';
 import { linkState, shadowAt, envAt, stationById, NET_NAME, HANDOVER_KM } from './groundnet.js';
@@ -53,7 +54,7 @@ function rocketCard(id) {
   w.className = 'rcard'; b.className = 'optcard'; b.type = 'button'; b.dataset.rocket = id;
   const t = document.createElement('b'); t.textContent = r.name;
   const sm = document.createElement('small');
-  sm.textContent = `${r.status} · ${r.pad}. TLI kademesi ${st.name}${st.engine ? ' (' + st.engine + ')' : ''}: ${fmt(st.T, 1)} kN, Isp ${fmt(st.isp, 1)} s, ${st.prop}` +
+  sm.textContent = `${r.status} · ${homeSite(id) || !r.ref ? r.pad : LEGACY_SITE.short + (r.pad === LEGACY_SITE.short ? '' : ` (gerçekte çoğu ${r.pad})`)}. TLI kademesi${st.name === 'TLI kademesi' ? '' : ' ' + st.name}${st.engine ? ' (' + st.engine + ')' : ''}: ${fmt(st.T, 1)} kN, Isp ${fmt(st.isp, 1)} s, ${st.prop}` +
     (cap ? ` · TLI kapasitesi ≈ ${fmt(cap / 1000, 1)} t` : ' · yakıt göreve göre boyutlanır');
   b.append(t, sm); w.append(b);
   if (ROCKET_INFO[id]) {                                                   // bilgi kartı (3B, tarihçe, görevler, kaynaklar)
@@ -68,7 +69,7 @@ export class UI {
   constructor(world, send) {
     this.world = world; this.send = send;
     this.events = []; this.plan = []; this.t0 = 0; this.tLaunch = 0; this.dispEvents = []; this.fc = null; this.fcSig = '';
-    this.series = { t: [], alt: [], spd: [] }; this.lastSample = -Infinity;
+    this.series = { t: [], alt: [], spd: [], gecis: [] }; this.lastSample = -Infinity;
     this.lastHud = 0; this.lastEph = 0; this.tab = 'gorev'; this.nominal = null; this.live = null; this.design = null;
     this.skyTab = 'takip';
     document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
@@ -260,7 +261,7 @@ export class UI {
   pickTick(t, now) { if (this.pick && now - (this.lastPick || 0) > 500) { this.lastPick = now; this.renderPick(t); } }
   reset(plan, t0, tLaunch) {
     this.plan = plan; this.t0 = t0; this.tLaunch = tLaunch; this.events = []; this.evVer = (this.evVer || 0) + 1; this.planUi = null;
-    this.series = { t: [], alt: [], spd: [] }; this.lastSample = -Infinity;
+    this.series = { t: [], alt: [], spd: [], gecis: [] }; this.lastSample = -Infinity;
     this.dispEvents = []; this.fc = null; this.fcSig = '';
     $('#log').replaceChildren(); this.renderPlan(t0); this.renderDv(); this.cp.reset();
   }
@@ -369,11 +370,11 @@ export class UI {
     const S = this.series, var_ = S.inis != null, b = $('#chartInis'); b.hidden = !var_;
     if (!var_ && b.getAttribute('aria-pressed') === 'true') b.setAttribute('aria-pressed', 'false');                  // yeni görev: tam görünüme dön
     const k = b.getAttribute('aria-pressed') === 'true' ? Math.max(0, S.t.findIndex((x) => x >= S.inis)) : 0, kes = (a) => (k ? a.slice(k) : a);
-    this.charts.forEach((c, i) => { c.set(kes(S.t), kes(i === 0 ? S.alt : S.spd)); c.draw(); });
+    this.charts.forEach((c, i) => { c.set(kes(S.t), kes(i === 0 ? S.alt : S.spd), S.gecis); c.draw(); });
   }
   // grafik örnekleri worker'ın yol noktalarından (olaya atlamada geçmiş de gelir)
   addSamples(points, reset) {
-    if (reset) { this.series = { t: [], alt: [], spd: [] }; this.cp.reset(); }
+    if (reset) { this.series = { t: [], alt: [], spd: [], gecis: [] }; this.cp.reset(); }
     for (const q of points) {
       const rm = E.moonPos(q.t), rsv = E.sub(q.r, rm), rs = E.norm(rsv), nearM = rs < E.MOON_ZONE;
       let alt, vv, powered = false;
@@ -385,6 +386,8 @@ export class UI {
         vv = powered ? E.norm(E.sub(vs, E.cross(E.omegaMoon(q.t), rsv))) : E.norm(vs);
       } else { alt = ellipsoidAlt(q.r, E.earthIcrfToItrf(q.t)[2]); vv = E.norm(q.v); }
       if (powered && this.series.inis == null) this.series.inis = (q.t - this.tLaunch) / 3600;       // motorlu inişin başı (iniş görünümü)
+      if (this.series.ay !== undefined && this.series.ay !== nearM) this.series.gecis.push({ x: (q.t - this.tLaunch) / 3600, ad: nearM ? tr("Ay'a göre") : tr("Dünya'ya göre") });      // irtifa ve hızın merkezi değişti
+      this.series.ay = nearM;
       this.series.t.push((q.t - this.tLaunch) / 3600); this.series.alt.push(Math.max(alt, 0.001)); this.series.spd.push(vv);
     }
     if (this.series.t.length > 8000) for (const k of ['t', 'alt', 'spd']) this.series[k].splice(0, 2000);

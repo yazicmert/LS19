@@ -74,8 +74,9 @@ In particular:
   - Vehicle and launch models (web/models/lander.glb, orb.glb, stage.glb,
     web/models/rockets/): derived from NASA 3D Resources (public domain).
   - Planet textures (web/textures/planets/): Solar System Scope, CC BY 4.0
-    (Mercury to Neptune, Saturn's rings); Pluto: NASA/JHUAPL/SwRI New Horizons
-    (PIA19956, public domain); Moon colour and height: NASA SVS CGI Moon Kit
+    (Mercury to Neptune, Saturn's rings); Pluto (web/gok/gezegen/pluto.webp):
+    NASA/JHUAPL/SwRI New Horizons, from the NASA Eyes map (NASA/JPL-Caltech);
+    26 % of the globe (south) was never imaged and is left plain grey; Moon colour and height: NASA SVS CGI Moon Kit
     (public domain). The Earth day, night and cloud maps and the star map
     (web/textures/earth_*, stars.*) have no documented source; their size,
     date and metadata match Solar System Scope's 8K textures, so they are
