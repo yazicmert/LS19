@@ -8,7 +8,7 @@ import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
 import { t, num, date, tblName } from '@/lib/i18n';
-import { fmtDur } from '@/lib/duration';
+import { fmtDur, fmtEva } from '@/lib/duration';
 import { trOf } from '@/lib/ceviri';
 import { ASTRONAUTS, AS_RETRIEVED, astronautBySlug, flightsOf, bioText, STATUS_GROUP } from '@/lib/insanli';
 
@@ -35,7 +35,7 @@ export default async function Astronaut({ params }) {
     ['N', R.nf, num(lang, a.nf, 0), null, null, !a.nf && fl.length ? A.noSpace : null],
     a.tis ? ['Δt', R.tis, fmtDur(lang, a.tis, 3), null, null, a.now ? A.nowOn(date(lang, AS_RETRIEVED)) : null] : null,
     a.nEva ? ['N', R.ne, num(lang, a.nEva, 0), null] : null,
-    a.eva ? ['Δt', R.eva, fmtDur(lang, a.eva, 3), null] : null,
+    a.eva ? ['Δt', R.eva, fmtEva(lang, a.eva), null] : null,
     a.first ? ['t₀', R.first, a.first, null] : null,
     a.last && a.last !== a.first ? ['tₙ', R.last, a.last, null] : null,
   ];

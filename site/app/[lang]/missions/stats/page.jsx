@@ -9,7 +9,7 @@ import { pageMeta } from '@/lib/seo';
 import { t, num, date } from '@/lib/i18n';
 import { MS_RETRIEVED, MS_GCAT } from '@/lib/gorevler';
 import { AS_RETRIEVED } from '@/lib/insanli';
-import { fmtDur } from '@/lib/duration';
+import { fmtDur, fmtEva } from '@/lib/duration';
 import { countryLabel } from '@/lib/country';
 import { headline, launchesPerYear, outcomePerDecade, kindPerDecade, crewedPerYear, topTime, topEva, peopleByCountry } from '@/lib/gvstats';
 
@@ -79,7 +79,7 @@ export default async function GvStatsPage({ params }) {
           <RankList id="gvs-time" title={T.timeT} lead={T.timeLead} aria={T.timeAria}
             rows={rankRows(TIME, (v) => fmtDur(lang, v, 2), (a) => `${countryLabel(lang, a.cc)} · ${T.flights(n0(a.x))}`)} />
           <RankList id="gvs-eva" title={T.evaT} lead={T.evaLead} aria={T.evaAria}
-            rows={rankRows(EVA, (v) => fmtDur(lang, v, 2), (a) => `${countryLabel(lang, a.cc)} · ${T.eva(n0(a.x))}`)} />
+            rows={rankRows(EVA, (v) => fmtEva(lang, v), (a) => `${countryLabel(lang, a.cc)} · ${T.eva(n0(a.x))}`)} />
           <RankList id="gvs-pcc" title={T.ccPT} lead={T.ccPLead} aria={T.ccPAria}
             rows={PCC.map((r) => ({ k: r.k, name: countryLabel(lang, r.k), v: r.v, text: T.persons(n0(r.v)) }))} />
         </section>

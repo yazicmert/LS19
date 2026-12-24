@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { t, num, tblName } from '@/lib/i18n';
 import { rank, sortBy } from '@/lib/search';
 import { countryLabel, countryCounts } from '@/lib/country';
-import { fmtDur } from '@/lib/duration';
+import { fmtDur, fmtEva } from '@/lib/duration';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', country: '', st: '', ty: '', flew: true, sort: 'first', dir: 'asc' };
@@ -49,7 +49,7 @@ export default function AstronautBrowser({ lang, rows, asked }) {
                   <td>{r.ag || '—'}</td>
                   <td className="r">{num(lang, r.nf, 0)}</td>
                   <td className="r mono">{r.tis ? fmtDur(lang, r.tis, 2) : '—'}</td>
-                  <td className="r mono">{r.eva ? fmtDur(lang, r.eva, 2) : '—'}</td>
+                  <td className="r mono">{r.eva ? fmtEva(lang, r.eva) : '—'}</td>
                 </tr>
               ))}
             </tbody>
