@@ -4,6 +4,7 @@
 //     kalan yakıt tek kademeli araçtan fazladır (ölü kütle motorlu inişe taşınmaz)
 //  3) Telemetri: üç kademeli Δv bütçesi — istisna yok, NaN yok, yanlış alarm yok, Δv payı sabit; PDI planlı manevrası iniş kademesine yazılır
 //  4) Dayanıklılık: Apollo profilinde DOI öncesi (yörünge kademesinin Δv payı) ve DOI'dan sonra, PDI'dan 300–900 s önce rastgele 10 m/s hız bozulmaları — hepsi yumuşak temas
+import { sade } from './sade.js';
 import fs from 'fs';
 import * as E from '../js/engine.js';
 import * as EO from '../js/earth.js';
@@ -53,12 +54,12 @@ for (const [name, entry] of Object.entries(ALL.profiles)) {
   const okAll = Object.values(out).every(({ two }) => two.result && two.result.ok && Math.abs(two.result.v_mps[2]) < 1.8 && Math.hypot(...two.result.posErr_m) < 5 && two.veh.k === 2);
   const sep = (M) => M.events.filter((e) => e.key === 'SEP2'), pdi = (M) => M.events.find((e) => e.key === 'PDI');
   const m = out.opt.two, sp = sep(m);
-  const dt = sp.length === 1 ? pdi(m).t - sp[0].t : NaN, alt = sp.length === 1 ? parseFloat(/irtifa ([\d.]+) km/.exec(sp[0].msg)[1]) : NaN;
+  const dt = sp.length === 1 ? pdi(m).t - sp[0].t : NaN, alt = sp.length === 1 ? parseFloat(/irtifa ([\d.]+) km/.exec(sade(sp[0].msg))[1]) : NaN;
   const more = ['zem', 'opt', 'free'].every((k) => out[k].two.result.prop > out[k].one.result.prop + 40);
   check(`profil ${name}: iki kademeli araç üç güdümle de yumuşak temas; yörünge kademesi PDI'dan önce ~15 km'de ayrılır; kalan yakıt tek kademeliden ≥ 40 kg fazla`,
     okAll && sp.length === 1 && dt > 0 && dt < 600 && alt <= 15.0 + 1e-6 && alt > 13.5 && more && m.stageP,
     `kalan yakıt (tek → iki kademe): ZEM ${out.zem.one.result.prop.toFixed(0)} → ${out.zem.two.result.prop.toFixed(0)}, dengeli ${out.opt.one.result.prop.toFixed(0)} → ${out.opt.two.result.prop.toFixed(0)}, serbest ${out.free.one.result.prop.toFixed(0)} → ${out.free.two.result.prop.toFixed(0)} kg; ayrılma PDI−${dt.toFixed(0)} s, ${alt.toFixed(1)} km`);
-  const p1left = parseFloat(/(\d+) kg yakıt atıldı/.exec(sp[0].msg)[1]), p1 = twoStageDesign(entry.design).STAGES[1].prop;
+  const p1left = parseFloat(/(\d+) kg yakıt atıldı/.exec(sade(sp[0].msg))[1]), p1 = twoStageDesign(entry.design).STAGES[1].prop;
   check(`profil ${name}: yörünge kademesi atılırken hâlâ yakıt payı var (atılan yakıt tasarım yakıtının %1–15'i)`, p1left > 0.01 * p1 && p1left < 0.15 * p1, `atılan ${p1left} kg / ${p1} kg`);
 }
 
@@ -102,7 +103,7 @@ if (P('bozulma')) {
       const u = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5], un = Math.hypot(...u), t = pick(), M = fly(D, 'opt');
       M.P.tLimit = t; for (let g = 0; g < 1e7; g++) { const r = M.gen.next(); if (r.done || r.value === 0) break; }
       M.P.s.v = M.P.s.v.map((v, k) => v + (u[k] / un) * 10 / 1000); M.P.tLimit = Infinity; run(M);
-      const R = M.result, sp = M.events.find((e) => e.key === 'SEP2'), left = sp ? parseFloat(/(\d+) kg yakıt atıldı/.exec(sp.msg)[1]) : 0;
+      const R = M.result, sp = M.events.find((e) => e.key === 'SEP2'), left = sp ? parseFloat(/(\d+) kg yakıt atıldı/.exec(sade(sp.msg))[1]) : 0;
       if (R && R.ok && Math.abs(R.v_mps[2]) < 1.5 && Math.hypot(...R.posErr_m) < 5 && left > 0) okN++;
       if (R) { worstV = Math.max(worstV, Math.abs(R.v_mps[2])); worstE = Math.max(worstE, Math.hypot(...R.posErr_m)); } minLeft = Math.min(minLeft, left); fails += M.descentInfo ? M.descentInfo.fails : 0;
     }

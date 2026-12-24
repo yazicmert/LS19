@@ -1,6 +1,7 @@
 // Ay görevinde roket seçimi (Node): cd web && node test/test_rockets.js
 // (1) rockets.js verisi ve türetmeler: park yörüngesi kütlesi, TLI kapasitesi, Apollo 17 denetimi; (2) tasarım: yapılandırma anahtarı, kademe kaydı,
 // yakıt yetmezse anlaşılır hata; (3) tam uçuş: her gerçek roketle (Apollo profili) Ay'a güvenli iniş; (4) arayüz/sahne sözleşmesi.
+import { sade } from './sade.js';
 import fs from 'fs';
 import * as E from '../js/engine.js';
 import { makeLive } from '../js/live.js';
@@ -54,7 +55,7 @@ for (const id of ['SATURN_V', 'SLS1', 'F9', 'VULCAN']) {
   check(s0.rocket === id && s0.T === st.T && s0.isp === st.isp && s0.dry === st.dry && Math.abs(s0.prop - avail) <= 10 && D.LAUNCH.siteId === SITE[id].id, `${id}: ${D.LAUNCH.site.replace(/ \(.*$/, '')} rampasından; TLI kademesi ${s0.name}, park yakıtı ${s0.prop} kg (roketin başarımından)`);
   const M = new Mission({ design: twoStageDesign(D) }); M.P.tLimit = Infinity;
   for (;;) { const r = M.gen.next(); if (r.done) break; }
-  const mcc = M.events.find((e) => /^MCC-1/.test(e.msg)), dvm = mcc ? +/Δv=([\d.]+)/.exec(mcc.msg)[1] : NaN;
+  const mcc = M.events.find((e) => /^MCC-1/.test(e.msg)), dvm = mcc ? +/Δv=([\d.]+)/.exec(sade(mcc.msg))[1] : NaN;
   res[id] = { ok: M.result && M.result.ok, mcc: dvm, sep: M.events.some((e) => e.msg === `${s0.name} ayrıldı`) };
   check(res[id].ok && res[id].sep && dvm < 15, `${id}: Ay'a güvenli iniş; "${s0.name} ayrıldı"; MCC-1 ${dvm} m/s (kesme hatası Δv cinsinden)`);
 }

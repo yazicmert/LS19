@@ -3,6 +3,7 @@
 //  2) Elle uçuş: erken kademe ayırma, inişte devralma (optimal ve ZEM/ZEV), temas ışığından sonra tırmanma, süzülerek çarpma, uzak iniş, yakıtsız yörüngede kalma
 //  3) Ayrılan kademe yüzeyde durur; worker'da birbirini geçen kurulumlar karışmaz
 //  4) Fırlatma penceresi taraması ve profil karşılaştırması: hata görünür, durdurma çalışır, başkasının efemeris kaynağına dokunulmaz
+import { sade } from './sade.js';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../js/engine.js';
@@ -24,7 +25,7 @@ const mk = (landing = 'zem', opts = {}) => { E.setMoonZone(E.SOI_M); makeLive(SP
 const go = (M, t, ctl = null) => { while (M.P.s.t < t - 1e-9 && !M.done) if (M.advance(t, 1e9, ctl) === 'DONE') break; };
 const has = (M, key) => M.events.some((e) => e.key === key), ev = (M, key) => M.events.find((e) => e.key === key) || { msg: '' };
 const goTo = (M, key) => { while (!has(M, key) && !M.done) go(M, M.P.s.t + 5); };
-const alt = (M) => E.norm(M.P.s.seleno()[0]) - M.site.r, num = (s, re) => +((s.match(re) || [])[1] ?? NaN);
+const alt = (M) => E.norm(M.P.s.seleno()[0]) - M.site.r, num = (s, re) => +((sade(s).match(re) || [])[1] ?? NaN);
 // elle kumanda: dikey hızı vz(), yatay hızı sıfıra götürür
 const hover = (M, vz) => () => {
   const { v, Rf } = M.localState(), r = M.P.s.seleno()[0], z = E.unit(r), a = [-0.2 * v[0], -0.2 * v[1], E.MU_M / E.dot(r, r) + 1.0 * (vz() - v[2])];

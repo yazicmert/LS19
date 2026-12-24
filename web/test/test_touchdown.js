@@ -83,7 +83,7 @@ const fly = (landing, slope = null, o = {}) => {
     `ME kayması ${drift.toFixed(3)} mm, yüzeye göre hız ${vRel.toFixed(3)} mm/s, duruş eğimi ${rest.toFixed(4)}°, son kayıt T+${(M.hist[M.hist.length - 1].t - t0).toFixed(0)} s`);
   const post = POST_LANDING.map((p) => [p, ev(p.key)]);
   check('temas sonrası olaylar Apollo 11 zamanlarıyla (temas ışığından +7, +18, +45, +89 s): motor emniyeti, duruş raporu, tank tahliyesi, kalış kararı',
-    post.every(([p, e]) => e && Math.abs(e.t - cl.t - p.dt) < 1e-6) && /0\.0° eğik/.test(ev('TILT').msg) && ev('TOUCH_ENV'),
+    post.every(([p, e]) => e && Math.abs(e.t - cl.t - p.dt) < 1e-6) && /0,0° eğik/.test(ev('TILT').msg) && ev('TOUCH_ENV'),
     post.map(([p, e]) => `${p.key} +${e ? (e.t - cl.t).toFixed(1) : '?'} s`).join(', '));
   // geçmişten ekran durumu: temas sonrası ara değer Ay'a bağlı noktada
   const x = M.stateAt(t0 + 300.5), rsX = E.sub(x.r, E.moonPos(x.t)), dX = E.norm(E.sub(E.mv(E.moonIcrfToMe(x.t), rsX), me0)) * 1e6;
