@@ -1130,7 +1130,7 @@ export class World {
   }
 
   render() {
-    if (!this.ready) return;
+    if (!this.ready || this.ctxLost) return;                       // bağlam kaybı: küre verisi yüklenince bırakıldı, sayfa yenilenene dek çizilemez
     const now = performance.now(), raw = (now - this._lastRender) / 1000 || 0.016, dt = Math.min(0.1, raw); this._lastRender = now; this.cloudFade(dt);
     if (this.cine.on && this.post && this.post.active) this.post.render(dt, raw); else this.renderer.render(this.scene, this.camera);
   }
