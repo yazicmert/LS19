@@ -2087,6 +2087,7 @@ const dict = {
   "LOI-2 (dairesel yörünge düzeltmesi)": "LOI-2 (circularisation trim)",
   "LOI hedefleniyor…": "Targeting LOI…",
   "LOI-2 atlandı: tek turluk Ay yörüngesinde zaman yok (periselen {0} km, aposelen {1} km)": "LOI-2 skipped: no time in a one-revolution lunar orbit (periselene {0} km, aposelene {1} km)",
+  "LOI-2 yapılamaz: yakıt bitti": "LOI-2 not possible: propellant depleted",
   "LOI-2 gerekmedi: yörünge hedeften en çok {0} km sapıyor": "LOI-2 not needed: the orbit is within {0} km of the target",
   "LOI-2 ateşleme: Δv={0} m/s (en yakın nokta {1} km → {2} km dairesel)": "LOI-2 ignition: Δv={0} m/s (closest point {1} km → {2} km circular)",
   "DOI ateşleme": "DOI ignition",
