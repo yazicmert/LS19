@@ -166,7 +166,7 @@ export class DeflectUI {
     }
     const msrc = { GM: d.GM || 0, GMsig: d.GMsig || 0, D: d.D, Dsig: d.Dsig || 0, Dmeasured: !!d.Dmeas, alb: d.alb, albSig: d.albSig || 0, rhoMeasured: !!d.rhoMeas };
     Object.assign(this.target, { el, src, ng, cov, msrc, ca: (det && det.ca_data) || [], Dkm: d.D, GM: d.GM || (A.C.gm[i] > 0 ? A.C.gm[i] : 0) });
-    $('#dfD').value = +d.D.toPrecision(4); this.massEdited = false; $('#dfRho').value = d.rho || RHO(d.spec);
+    $('#dfD').value = d.D > 0 ? +d.D.toPrecision(4) : ''; this.massEdited = false; $('#dfRho').value = d.rho || RHO(d.spec);
     if (L && L.D && L.rho) { $('#dfD').value = L.D; $('#dfRho').value = L.rho; this.massEdited = true; }
     this.renderTarget(d); this.renderMass(); this.refresh();
     this.emit('target', d);
@@ -463,7 +463,7 @@ export class DeflectUI {
   }
   compute() {
     const ca = this.cas[this.caSel]; if (!this.target || !ca) { this.setStep(2); return; }
-    const q = this.readParams(), bad = this.validate(q, ca);
+    const q = this.readParams(), bad = this.mass() > 0 ? this.validate(q, ca) : 'Hedefin çapı ve yoğunluğu gerekli: JPL bu cismin çapını vermiyorsa bir değer girin.';
     if (bad) { this.setMsg(bad, true); this.setStep(3); this.emit('error', bad); return; }
     const p = { ca: this.caSel, ...q, D: parseFloat($('#dfD').value), rho: parseFloat($('#dfRho').value), elleKutle: this.massEdited };
     const link = this.linkState(), girdi = this.girdiNo;                    // sonuç bu ayarlarındır: beklerken alanlar değişirse "eski" sayılır

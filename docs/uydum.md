@@ -7,13 +7,15 @@ Yapımcı masasının **Uydum** sekmesi, kullanıcının kendi uydusunun 3B mode
 1. **Kullanım şartı:** onay kutusu işaretlenmeden dosya düğmesi ve bırakma alanı kapalıdır. Onay (sürüm, zaman, metnin SHA-256 özeti) modelle birlikte saklanır.
 2. **Dosya:** STEP (`.step`, `.stp`), IGES (`.iges`, `.igs`), STL, OBJ ya da GLB; en çok 40 MB ve 1,5 milyon üçgen. Birden çok dosya zip'lenebilir (en çok 120 MB). Görsel (PNG, JPEG) kabul edilmez.
    - **Önerilen biçim STEP:** CATIA, SolidWorks, Fusion 360, FreeCAD gibi programlarda File › Save As › STEP. Montajın tamamı tek dosyada gelir; parça ve yüz renkleri korunur.
-   - **STEP/IGES nasıl açılır:** dosya ayrı bir iş parçacığında (`web/js/stepworker.js`) occt-import-js (OpenCascade, WebAssembly) ile üçgenlenir. İnceltme sınır kutusuna göre yapılır; süre sınırı 3 dakika. Dönüştürücü (7,6 MB) yalnız bir STEP/IGES açılınca indirilir.
+   - **STEP/IGES nasıl açılır:** dosya ayrı bir iş parçacığında (`web/js/stepworker.js`) occt-import-js (OpenCascade, WebAssembly) ile üçgenlenir. İnceltme sınır kutusuna göre yapılır; süre sınırı 3 dakika. Dönüştürücü (7,6 MB) yalnız bir STEP/IGES açılınca indirilir. Bütün parçalar renk başına tek ağda birleşir; ağ modelle birlikte saklanır, sonraki fragman ve önizlemelerde dönüştürücü çalışmaz.
+   - **STL/OBJ** de iş parçacığında okunur (`agwork.js`): büyük dosya sayfayı dondurmaz. Sonlu olmayan ve alansız üçgenler atılır.
+   - **GLB sınırları:** dış adres, döngülü ya da 1000 kattan derin düğüm ağacı, 20 000'den fazla ayrı parça, 8192 pikselden büyük doku reddedilir. Modelin ışığı ve kamerası sahneye alınmaz.
    - **Zip:** merkezi dizin okunur; `__MACOSX` ve `._` dosyaları atlanır. En uygun biçimin en büyük dosyası açılır (sıra: STEP › IGES › GLB › STL › OBJ). Açılan boyut akış sırasında da sınırlanır (zip bombası). Şifreli ve ZIP64 zip'ler desteklenmez.
    - **CATIA'nın kendi dosyaları** (`.CATPart`, `.CATProduct`, ya da yalnız bunları içeren bir zip): kapalı biçim olduğu için okunamaz. Kullanıcıya CATIA'da STEP'e nasıl aktaracağı söylenir.
    - Model birimi önemli değildir: model, girilen gerçek boya (en uzun kenar, 0,1–120 m) ölçeklenir.
    - STL'de yüz normalleri geometriden yeniden hesaplanır, çünkü CAD çıktılarında çoğu zaman sıfır ya da yanlıştır.
    - Renksiz modeller (STL, OBJ, renksiz STEP) çift yüzlü, mat bir malzemeyle çizilir; renk listeden seçilir.
-3. **Ayarlar:** ad (bölüm kartında büyük harfle), boy, renk, "Fragmanda göster", modeli değiştir, kaldır. Sekmede modelin dönen bir önizlemesi vardır.
+3. **Ayarlar:** ad (bölüm kartında büyük harfle), boy, renk, "Fragmanda göster", modeli değiştir, kaldır. Sekmede modelin dönen bir önizlemesi vardır; yalnız sekme görünürken çalışır, gizlenince ekran kartı belleği bırakılır.
 
 ## Fragmanda
 
@@ -31,7 +33,7 @@ Yapımcı masasının **Uydum** sekmesi, kullanıcının kendi uydusunun 3B mode
   - `api/arsiv.js` yalnız kısa ömürlü yükleme anahtarı verir. Kurallar: yol kalıbı, güncel şart sürümü, biçime göre içerik türü ve boyut, rastgele sonek (üzerine yazılamaz), aynı köken.
 - **Arşiv kapalıyken:** kayıt tarayıcıda bekler ve sonraki açılışta yeniden denenir. Uydum sekmesi durumu gösterir: arşivde (arşiv kimliğiyle), bekliyor ya da henüz gerekmedi.
 - **Paylaşım:** bağlantı `#…&uydu=<base64url JSON>` taşır: model adresi, ad, boy, renk, biçim. Bağlantıyı açan tarayıcı modeli bu adresten indirir.
-  - Adres yalnız `https://<depo>.public.blob.vercel-storage.com/arsiv/<16 onaltılık>/model….<uzantı>` olabilir; boyut sınırı 40 MB.
+  - Adres yalnız `https://<depo>.public.blob.vercel-storage.com/arsiv/<16 onaltılık>/model….<uzantı>` olabilir; boyut sınırı 40 MB, indirirken denetlenir. Model 60 s'de inmezse fragman uydusuz başlar.
   - Arşiv kapalıysa bağlantı uydusuz gider ve masa bunu söyler.
 - **Arşivden kaldırma:** kullanıcı `github.com/yazicmert/LS19/issues` adresinde arşiv kimliğini yazar. Dosyalar Vercel panelinde, Storage › Blob › `arsiv/<kimlik>/` altında silinir.
 
@@ -58,10 +60,11 @@ Yerel sunucuda (`web/sunucu.py`) arşiv yoktur: `/api/arsiv` her zaman kapalıd�
 | `web/js/usersat.js` | IndexedDB kaydı, süzgeç, arşive yükleme, paylaşım bağlantısı, Clohessy–Wiltshire ve LVLH (three.js içe aktarmaz) |
 | `api/arsiv.js` | arşiv ucu: yükleme anahtarı ve kurallar (Vercel Blob, `@vercel/blob`) |
 | `web/lib/vercel-blob-client.esm.js` | tarayıcı yükleme istemcisi (`tools/blob_paketle.mjs` üretir) |
-| `web/js/usermodel.js` | GLB/STL/OBJ çözme, ölçekleme, boyama, sahnedeki uydu (three.js) |
+| `web/js/usermodel.js` | GLB çözme ve denetimi, ölçekleme, boyama, sahnedeki uydu (three.js) |
+| `web/js/agcoz.js`, `agwork.js` | STL/OBJ → üçgen ağ (saf hesap) ve iş parçacığı |
 | `web/js/usersatui.js` | masanın Uydum sekmesi |
-| `web/lib/addons/loaders/STLLoader.js`, `OBJLoader.js` | three.js r170 yükleyicileri (MIT) |
+| `web/lib/addons/loaders/STLLoader.js`, `OBJLoader.js` | three.js r170 yükleyicileri (MIT): yalnız testte karşılaştırma için |
 | `web/js/stepworker.js` | STEP/IGES → üçgen ağ (iş parçacığı) |
 | `web/lib/occt/` | occt-import-js 0.0.23 (LGPL-2.1): git'e girmez; `npm ci` sonrası `tools/occt_kopyala.mjs` kopyalar (Vercel derlemesi dahil). Docker imajında STEP için önce yerelde `npm ci` çalıştırılmalı. |
 
-Testler: `web/test/test_producer.js` (9. bölüm).
+Testler: `web/test/test_uydum.js` (model okuma, düşmanca dosyalar, STEP, saklama, ayrılma) ve `web/test/test_producer.js` (9. bölüm).

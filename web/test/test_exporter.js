@@ -87,6 +87,17 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const b = S.build('video/mp4');
   const out = new Uint8Array(await b.arrayBuffer());
   check('bellek hedefi: sıralı parçalar Blob\'a; geri dönük yazımlar (MP4 mdat boyu) doğru konuma, parça sınırını aşsa da', out.join() === '1,2,3,90,91,6,7,8,9,10,11,99' && b.type === 'video/mp4' && b.size === 12, out.join());
+  let blob = 0, sayfada = 0; class SB extends Blob { constructor(p, o) { super(p, o); for (const q of p) if (q instanceof Uint8Array) blob += q.byteLength; } }
+  const U = new X.BlobSink(64e3, SB); for (let i = 0; i < 1000; i++) { U.write(new Uint8Array(1e3), i * 1e3); sayfada = Math.max(sayfada, U.pending.reduce((s, q) => s + q.byteLength, 0) + U.segs.filter((q) => q.parts).length); }
+  U.write(new Uint8Array(8), 100); const top = U.build();
+  check('bellek hedefi: sayfada en çok bir parça (64 birim) tutulur, bütün dosya ikinci kez kopyalanmaz', top.size === 1e6 && sayfada <= 64e3 && blob === 1e6 + 8, `${sayfada} bayt sayfada, ${blob} bayt Blob'a yazıldı`);
+}
+{
+  // gizli sekmede bekleme: tarayıcı sayfa zamanlayıcılarını saniyede bire indirir; süresiz bekleme zamanlayıcıya bağlı olmamalı
+  globalThis.document = { hidden: true }; const t0 = performance.now(); for (let i = 0; i < 200; i++) await X.realWait(0);
+  const ms = performance.now() - t0; let isci = 0; globalThis.Worker = class { constructor() { isci++; } postMessage([n, sure]) { setTimeout(() => this.onmessage({ data: n }), sure); } };
+  const t1 = performance.now(); await X.realWait(40); await X.realWait(1); const ms1 = performance.now() - t1; delete globalThis.Worker; delete globalThis.document;
+  check('gizli sekmede dışa aktarım yürür: süresiz bekleme ileti kanalından, süreli bekleme tek bir işçinin zamanlayıcısından', ms < 1000 && isci === 1 && ms1 >= 38 && ms1 < 900, `200 bekleme ${ms.toFixed(0)} ms, 41 ms bekleme ${ms1.toFixed(0)} ms`);
 }
 
 // ---------------------------------------------------------------- 5) ses kaydı ve yazı tipleri

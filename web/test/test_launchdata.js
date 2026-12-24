@@ -84,5 +84,39 @@ ok(drg.length === 1 && drg[0].arac === true && drg[0].tur === 'Cargo Dragon 2' &
 const sl = cat.gecmis.find((l) => /Starlink/.test(l.gorev)).d;
 ok(sl.gorevTur === 'Communications' && sl.site.length === 2 && sl.site[0].resmi === true && sl.site[0].u.startsWith('https://www.spacex.com') && !sl.site.some((x) => x.u.startsWith('http:')), 'görev türü ve kendi sayfası: resmî sayfa önde, http bağ atlanır');
 
+// kaynak satırı: karma takvimde iki kaynak, bağlarıyla; tek kaynaklıda biri; geçmiş kayıtlar LL2'den
+{
+  const { kaynaklari, CREDITS: C } = await import('../js/launchdata.js'), { karmaKatalog } = await import('../../deploy/cloudflare/src/firlatma.js').catch(() => ({}));
+  const rll = { kod: 'rll', kaynak: C.rll.t, t: 1, yaklasan: [{ id: 'rll-1', gorev: 'A', net: 5, cospar: null }], gecmis: [] }, ll2 = { kod: 'll2', kaynak: C.ll2.t, t: 1, yaklasan: [{ id: 'b', gorev: 'B', net: 9, cospar: null }], gecmis: [{ id: 'c', net: 1 }] };
+  const karma = karmaKatalog ? karmaKatalog(rll, ll2) : { ...rll, kaynak: `${C.rll.t} · ${C.ll2.t}`, gecmis: ll2.gecmis }, u = (c, g) => kaynaklari(c, g).map((x) => x.u).join();
+  ok(u(karma) === [C.rll.u, C.ll2.u].join() && u(karma, true) === C.ll2.u && u(rll) === C.rll.u && u(ll2) === C.ll2.u && u({ kod: 'rll' }) === C.rll.u && u({}) === C.ll2.u, 'karma takvimin kaynak satırı RocketLaunch.Live ve LL2\'yi bağlarıyla sayar');
+}
+
+// yük bırakıldı (LL2 durum 9): fırlatılmış sayılır, "Belirsiz" görünmez
+{
+  const { fromLL2, DONE, bekliyor: bk, LL2_UPCOMING, LL2_PREVIOUS } = await import('../js/launchdata.js'), { whenText: wt } = await import('../js/launchcal.js');
+  const K = (id, d, net, np = 1) => ({ id, name: 'A | B', net, status: { id: d }, net_precision: { id: np } });
+  const l9 = fromLL2(K('x', 9, '2026-12-21T21:13:57Z', 0));
+  ok(l9.durum === 'birakildi' && DONE.has(l9.durum) && !bk(l9, l9.net + 60e3), 'LL2 durum 9 (Payload Deployed): yük bırakıldı, bekleyenlerde değil');
+  ok(wt(fromLL2(K('y', 2, '2027-06-30T00:00:00Z', 12))) === '1. yarıyıl 2027' && wt(fromLL2(K('y', 2, '2027-12-31T00:00:00Z', 13))) === '2. yarıyıl 2027', 'yarıyıl kesinliği yarıyılıyla yazılır');
+  // tarayıcıdaki kaynak seçimi: sahte ağ ve Cache Storage
+  const { Launches } = await import('../js/launches.js'), { buildCatalog: bc } = await import('../js/launchdata.js');
+  const eskiF = globalThis.fetch, eskiC = globalThis.caches; let depo = null, istek = [], yanit = {};
+  globalThis.caches = { open: async () => ({ match: async () => depo && new Response(depo.b, { headers: depo.h }), put: async (u, r) => { depo = { b: await r.text(), h: Object.fromEntries(r.headers) }; } }) };
+  globalThis.fetch = async (u) => { istek.push(u); const v = u.startsWith('api/') ? yanit.vekil : u === LL2_UPCOMING ? yanit.up : u === LL2_PREVIOUS ? yanit.prev : null; return v ? new Response(JSON.stringify(v)) : new Response('{}', { status: 429 }); };
+  const iso = (dk) => new Date(Date.now() + dk * 60e3).toISOString(), U = { results: Array.from({ length: 30 }, (_, i) => K('u' + i, 1, iso(60 + i))) }, P = { results: Array.from({ length: 20 }, (_, i) => K('p' + i, 3, iso(-60 - i))) };
+  const R5 = bc('rll', Array.from({ length: 5 }, (_, i) => ({ id: i, t0: iso(60 + i), missions: [{ name: 'M' }], vehicle: { name: 'V' } })), []);
+  const dene = async (y, d = null) => { yanit = y; istek = []; depo = d; const L = new Launches(), r = await L.load(1); return { L, r, k: L.cat && L.cat.kod, n: L.cat && L.cat.yaklasan.length, g: L.cat && L.cat.gecmis.length, d: istek.filter((u) => /^https/.test(u)).length }; };
+  let x = await dene({ vekil: bc('ll2', U.results, P.results) }); ok(x.k === 'll2' && x.d === 0 && x.r, 'vekilin taze LL2 kataloğu: tarayıcı LL2\'ye sormaz');
+  x = await dene({ vekil: R5, up: U, prev: P }); ok(x.k === 'll2' && x.n === 30 && x.g === 20 && x.d === 2, 'vekil 5 kayıtlık yedekteyken tarayıcı LL2\'den 30+20 alır (2 istek)');
+  const dolu = depo; x = await dene({ vekil: R5 }, dolu); ok(x.k === 'll2' && x.n === 30 && x.d === 0, '30 dk içinde ikinci açılış: önbellekten, istek yok');
+  x = await dene({ vekil: R5 }); ok(x.k === 'rll' && x.n === 5 && x.r && !x.L.err, 'LL2 de yanıt vermezse 5 kayıtlık yedek, hata iletisi yok');
+  x = await dene({ up: U }, { ...dolu, h: { ...dolu.h, 'x-ls19-t': String(Date.now() - 3600e3) } }); ok(x.n === 30 && x.g === 20 && JSON.parse(depo.b).gecmis.length === 20, 'geçmiş listesi alınamazsa önceki kopyanınki kalır (boş liste saklanmaz)');
+  const bayat = bc('ll2', U.results.slice(0, 3), [], Date.now() - 3 * 86400e3);
+  x = await dene({ vekil: bayat, up: U, prev: P }); ok(x.n === 30 && x.d === 2, 'vekilin 3 gündür yenilenmeyen kataloğu: tarayıcı LL2\'ye sorar');
+  x = await dene({ vekil: bayat }); ok(x.n === 3 && x.r, 'LL2 de yoksa bayat katalog yine gösterilir');
+  x = await dene({}); ok(!x.k && x.r === false && /alınamadı/.test(x.L.err), 'hiçbiri yoksa hata iletisi, sonraki denetimde yeniden');
+  globalThis.fetch = eskiF; globalThis.caches = eskiC;
+}
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

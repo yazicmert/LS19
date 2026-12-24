@@ -6,7 +6,8 @@ CelesTrak verisi herkese açık bir ayna olarak yeniden dağıtılmaz.
 
 - İş akışı: bu klasördeki `celestrak-data.yml`, `yazicmert/LS19-data` deposunda `.github/workflows/celestrak-data.yml` olarak çalışır
   (kendi `GITHUB_TOKEN`'ıyla `data` dalına yazar; geçmişsiz). İşi yapan `celestrak_kopya.py` o deponun kökünde durur: ikisi birlikte
-  güncellenir. Önceki kopya okunamazsa ya da hiçbir dosya yenilenmezse dal olduğu gibi kalır ve iş başarısız görünür.
+  güncellenir. Önceki kopya okunamazsa ya da denenen hiçbir dosya yenilenmezse dal olduğu gibi kalır ve iş başarısız görünür.
+- Zamanlama saatte birdir, ama son indirmesinin üstünden 2 saat geçmemiş dosya sorulmaz (CelesTrak kuralı): GitHub bir koşuyu atlarsa bir sonraki saat telafi eder.
 - `meta.json`: `t` = `gp_active.json`'un indiği an, `indirme` = dosya başına son başarılı indirme anı (ms).
 - Okuma: salt okunur, yalnız bu depoya erişen ince ayarlı jeton (Contents: Read-only) → `LS19_VERI_TOKEN`
   - Vercel: simülatör projesi ve site projesi (Environment Variables)
