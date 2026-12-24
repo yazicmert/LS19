@@ -29,8 +29,9 @@ for (const f of jsonlar.filter((x) => x.startsWith('data/payloads/'))) { const j
   for (const [y, s] of yil) for (let i = 1; i <= Math.max(...s); i++) if (!s.has(i)) kotu.push(`${y}-${String(i).padStart(3, '0')}`);
   check(`COSPAR sıra numaraları ${yil.size} yılda da kesintisiz, etiketler tekil${ilk(kotu)}`, yil.size >= 64 && !kotu.length && new Set(c.tag).size === n); }
 { const kotu = []; for (let i = 0; i < n; i++) { const s = db.site[c.site[i]];
-    if (new Date(c.t[i] * 1000).getUTCFullYear() !== +c.tag[i].slice(0, 4) || !arada(c.kg[i], 0, 150e3) || (c.fr[i] !== null && !arada(c.fr[i], 0, 100)) || (c.inc[i] !== null && !arada(c.inc[i], 0, 180)) || (s[2] !== null && !arada(s[2], -90, 90)) || (s[3] !== null && !arada(s[3], -180, 180))) kotu.push(c.tag[i]); }
-  check(`${n} fırlatma: tarih etiketin yılında, kütle, başarı oranı, eğim ve fırlatma yeri olası sınırlarda${ilk(kotu)}`, !kotu.length); }
+    if (new Date(c.t[i] * 1000).getUTCFullYear() !== +c.tag[i].slice(0, 4) || (c.kg[i] !== null && !arada(c.kg[i], 0, 150e3)) || (c.fr[i] !== null && !arada(c.fr[i], 0, 100)) || (c.inc[i] !== null && !arada(c.inc[i], 0, 180)) || (s[2] !== null && !arada(s[2], -90, 90)) || (s[3] !== null && !arada(s[3], -180, 180))) kotu.push(c.tag[i]); }
+  check(`${n} fırlatma: tarih etiketin yılında, kütle, başarı oranı, eğim ve fırlatma yeri olası sınırlarda${ilk(kotu)}`, !kotu.length);
+  const bos = c.kg.filter((k) => k === null).length; check(`kütlesi yazılmayan fırlatma ${bos} (kaynağın toplamı tek bir yükten küçük; %1'den az)`, bos < 0.01 * n); }
 const norad = new Map(), cift = [];
 { const kotu = []; for (const { tag, p } of yukler) {
     if ((p.kg != null && !arada(p.kg, 0.01, 150e3)) || (p.inc != null && !arada(p.inc, 0, 180)) || (p.pe != null && !(p.pe >= -6800)) || (p.n != null && !(Number.isInteger(p.n) && p.n > 0 && p.n < 1e6))) kotu.push(`${tag} ${p.ad}`);

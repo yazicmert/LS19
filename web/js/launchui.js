@@ -100,7 +100,7 @@ export class LaunchUI {
     const when = new Date(tMs).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
     if (res.status === 'na') { node.append(document.createTextNode(`Hava (${when}): veri yok — ${res.why}.`)); return; }
     const badge = el('span', 'wx-badge ' + res.status, STATUS_TR[res.status]);
-    node.append(el('b', null, `Hava (${when}, ${res.kind === 'past' ? 'geçmiş, model' : 'tahmin'}): `), badge);
+    node.append(el('b', null, `Hava (${when}, ${res.kind === 'past' ? 'geçmiş, model' : 'model tahmini'}): `), badge);
     const ul = el('ul', 'wx-checks');
     for (const c of res.checks) { const li = el('li', 'st-' + c.st); li.append(el('span', 'k', c.k), el('span', 'v', c.v), el('span', 'r', STATUS_TR[c.st])); li.title = c.rule; ul.append(li); }
     node.append(ul);
@@ -125,7 +125,7 @@ export class LaunchUI {
         tr.append(el('td', null, (rec ? '★ ' : '') + new Date(ms).toISOString().slice(0, 16).replace('T', ' ')), el('td', 'num', fmt(L.az, 0) + '°'), el('td', 'num', fmt(D.inc, 1) + '°'),
           el('td', 'num', fmt(D.sunElAtLanding, 1) + '°'), el('td', 'num', fmt(r.cost, 0)), el('td', null, r.margin == null ? '—' : (r.margin >= 0 ? '+' : '−') + fmt(Math.abs(r.margin), 0) + ' kg'));
         const w = el('td'); w.append(el('span', 'wx-badge ' + (r.wx ? r.wx.status : 'na'), r.wx ? (r.wx.status === 'na' ? '—' : STATUS_TR[r.wx.status]) : '…'));
-        if (r.wx) w.title = r.wx.why || (r.wx.checks || []).filter((c) => c.st !== 'go').map((c) => `${c.k}: ${c.v}`).join(' · ') || 'tüm ölçütler uygun';
+        if (r.wx) w.title = r.wx.why || (r.wx.checks || []).filter((c) => c.st !== 'go').map((c) => `${t(c.k)}: ${t(c.v)}`).join(' · ') || 'tüm ölçütler uygun';
         tr.append(w);
       } else { const td = el('td', null, `eğim ${fmt(r.inc, 1)}°: ${r.busy ? 'hesaplanıyor…' : r.err || '—'}`); td.colSpan = 7; tr.append(td); }
       tb.append(tr);

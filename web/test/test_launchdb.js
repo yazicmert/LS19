@@ -69,5 +69,24 @@ ok(countryName('CN') === 'Çin' && countryName('XX') === 'XX', 'ülke adları');
   ok(y.length === 2 && y[0].cospar === '2026-248' && y[1].cospar === null, 'canlı kayıt COSPAR ile eşlenir: saati 8 dk farklı aynı fırlatma iki kez görünmez');
   ok(veriGunu(mini) === Date.UTC(2026, 10, 6) && veriGunu({ meta: {} }) === null && veriGunu(db) > Date.UTC(2026, 0, 1), 'verinin alındığı gün');
 }
+{
+  const { ilkYorunge, aracDahil, cosparMi, kesinKod, row, tagIndex } = await import('../js/launchdb.js'), { eksenAdimi } = await import('../js/launchpanel.js');
+  const T = tagIndex(db), R = (tag) => row(db, T.get(tag)), yo = Array.from({ length: n }, (_, i) => row(db, i));
+  ok(yo.every((r) => { const o = ilkYorunge(r); return !o || (o.perije >= 80 && o.apoje >= o.perije); }) && yo.filter((r) => r.perije != null && !ilkYorunge(r)).length > 100, 'imkânsız yörünge gösterilmez (negatif perije/apoje, ters sıra)');
+  ok(ilkYorunge(R('1969-059')).apoje === 192 && R('1969-059').yorunge === 'DSO' && ['2023-053', '2022-024', '2024-001'].every((x) => ilkYorunge(R(x)) === null), 'Apollo 11 park yörüngesi 188 × 192; JUICE, Noor 2 ve XPoSat satırında yörünge yazılmaz');
+  ok(aracDahil('Space Shuttle') && aracDahil('Starship V3') && aracDahil('Energiya/Buran') && !aracDahil('Energiya') && !aracDahil('Falcon 9'), 'yük kütlesine araç dahil olan roketler');
+  ok(cosparMi('2026-246') && cosparMi('1961 MU') && cosparMi('1962 A ALP') && cosparMi('1998-067A') && !cosparMi('2025-F05') && !cosparMi('2025-U02'), 'COSPAR kodu ile GCAT\'in kendi kodu ayrılır');
+  const tk = { 0: 0, 1: 0, 2: 0 }; for (const r of yo) tk[r.zamanK]++;
+  ok(tk[1] === 76 && tk[2] === 16 && R('2019-F02').zamanK === 2 && R('2026-246').zamanK === 0, `zaman kesinliği: ${tk[1]} saat belirsiz, ${tk[2]} yalnız gün`);
+  ok(yo.every((r) => r.gorev !== '?'), 'adsız fırlatmada ilk yükün adı');
+  const ilk = (q) => { const L = filterIdx(db, { q }); return L.length ? db.c.tag[L[0]] : null; };
+  const U = { 'vostok 1': '1961 MU', 'Luna 9': '1966-006', 'sputnik 1': '1957 ALP', 'explorer 1': '1958 ALP', 'salyut 1': '1971-032', 'venera 7': '1970-060', 'kosmos 954': '1977-090', 'apollo 11': '1969-059', hubble: '1990-037', '2019-F02': '2019-F02', '1961 MU': '1961 MU', 'james webb': '2021-130' };
+  ok(Object.entries(U).every(([q, tag]) => ilk(q) === tag), 'ünlü görev adıyla aranınca en önde: ' + Object.entries(U).filter(([q, tag]) => ilk(q) !== tag).map(([q]) => q + ' → ' + ilk(q)).join(', '));
+  const cz = ['Long March 5', 'chang zheng 5', 'CZ-5', 'cz 5'].map((q) => filterIdx(db, { q }));
+  ok(cz[0].length > 10 && cz.every((L) => L.slice(0, 15).every((i) => db.lv[db.c.lv[i]].startsWith('Chang Zheng 5'))), `Long March 5 = Chang Zheng 5 = CZ-5 (${cz[0].length} kayıt)`);
+  const mini = { c: { tag: ['2026-291', '2026-292'], t: [1000, 90000] } };
+  ok(kesinKod(mini, { cospar: '2026-291', net: 90100e3 }) === '2026-292' && kesinKod(mini, { cospar: '2026-300', net: 2e8 }) === '2026-300' && kesinKod(null, { cospar: 'x' }) === 'x', 'LL2 geçici numarası veritabanındaki kesin numaraya çevrilir');
+  ok([329, 97, 141, 12, 401, 1500].every((m) => { const { step, top } = eksenAdimi(m); return top >= m && top % step === 0; }) && eksenAdimi(329).top === 360, 'grafik ekseni tepeye yakın biter (329 → 360)');
+}
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

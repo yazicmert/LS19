@@ -2,6 +2,7 @@
 // Sıra: 1) sunucu vekili api/launches (yerel sunucu.py ya da bulut; LL2, yedek RocketLaunch.Live) · 2) vekil yoksa, yedeğe düştüyse ya da
 // LL2 kataloğu saatlerdir yenilenmediyse (yayımlayıcı durmuş) Launch Library 2'ye tarayıcıdan doğrudan (CORS açık; anahtarsız IP başına saatte 15 istek: yanıt Cache Storage'da 30 dk tutulur).
 // LL2'ye ulaşılamazsa eldekilerden en uygunu gösterilir (launchdata.js katalogSec): vekilin yedeği, önbellekteki kopya ya da ekrandaki katalog.
+import { t } from './i18n.js';
 import { LL2_UPCOMING, LL2_PREVIOUS, LL2_TAZE_MS, LAUNCH_PERIOD_S, buildCatalog, katalogSec } from './launchdata.js';
 
 const CACHE_NAME = 'ls19-launches';
@@ -36,7 +37,7 @@ export class Launches {
   async load(v) {
     this.loading = true;
     const errs = [], dene = async (ad, f) => { try { const c = await f(); if (!valid(c)) throw new Error('beklenmeyen yanıt'); return c; } catch (e) { errs.push(ad + ': ' + e.message); return null; } };
-    const vekil = await dene('vekil', () => getJson('api/launches' + (v != null ? '?v=' + v : '')));
+    const vekil = await dene(t('sunucu yanıtı'), () => getJson('api/launches' + (v != null ? '?v=' + v : '')));
     const taze = (c) => !!c && c.kod === 'll2' && Date.now() - (c.t || 0) < LL2_TAZE_MS;
     let guncel = vekil, eski = null;
     if (!taze(vekil)) {

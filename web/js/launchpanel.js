@@ -8,7 +8,7 @@
 //               en çok fırlatan roketler / ülkeler / yerler ve ana yükün amacına göre dağılım (dokununca Geçmiş o süzgeçle açılır).
 // Veritabanı yalnız Geçmiş ya da İstatistik ilk açılınca indirilir. Kaynak verisi (roket, görev, açıklama) çevrilmez: translate="no".
 import { bekliyor, kaynaklari, catalogObjects, precRank } from './launchdata.js';
-import { canliUyar, yeniler, veriBoslugu, veriGunu, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, countryOf, ORBIT } from './launchdb.js';
+import { ilkYorunge, aracDahil, cosparMi, kesinKod, canliUyar, yeniler, veriBoslugu, veriGunu, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, countryOf, ORBIT } from './launchdb.js';
 import { whenText, cdText, statusChip, saatBelli } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
@@ -19,12 +19,25 @@ import { LOC, t, isEn } from './i18n.js';
 
 const PAGE = 40;
 const NOF = () => ({ q: '', yil: null, ulke: null, sonuc: null, amac: null, roket: null, yer: null });
-const TYPE = { Commercial: 'Ticari', Government: 'Devlet', Multinational: 'Çok uluslu', Educational: 'Eğitim', Private: 'Özel' };
+const TYPE = { Commercial: 'Ticari', Government: 'Devlet', Multinational: 'Çok uluslu', Educational: 'Eğitim', Private: 'Özel şirket' };
 const LAND = { ASDS: 'gemi', RTLS: 'karaya dönüş', ATL: 'okyanus' };
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const noTr = (el) => { el.setAttribute('translate', 'no'); return el; };
 const dateLong = (ms) => new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+// kaynak metnindeki açık adresler bağ olur (LL2 güncelleme notları çoğu kez yalnız bir adrestir)
+function linkli(p, metin) {
+  for (const s of String(metin).split(/(https?:\/\/[^\s<>"]+)/)) {
+    const m = /^(https?:\/\/.+?)([.,;:!?)]*)$/.exec(s); if (!m) { if (s) p.append(s); continue; }
+    const a = mk('a', null, m[1]); a.href = m[1]; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.append(a, m[2]);
+  }
+  return p;
+}
+// sütun grafiğinin ekseni: 3 ya da 4 aralık, en az boşluk (tepe 329 → 0, 120, 240, 360)
+export function eksenAdimi(max) {
+  let iyi = null; for (const s of [5, 10, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500]) { const n = Math.ceil(max / s); if ((n === 3 || n === 4) && (!iyi || n * s < iyi.top)) iyi = { step: s, top: n * s }; }
+  return iyi || { step: Math.max(1, Math.ceil(max / 3)), top: 3 * Math.max(1, Math.ceil(max / 3)) };
+}
 const pct = (x) => (isEn ? `${fmt(100 * x, 1)}%` : `%${fmt(100 * x, 1)}`);
 const place = (l) => (l.yer || l.rampa || '').split(',')[0].trim();
 // saati belli olmayan ya da geçmiş kayıt UTC günüyle (yanındaki tarih de öyle). Günü belli olmayanda kaynak dönemin sonunu yazar (31 Aralık):
@@ -130,33 +143,34 @@ export class LaunchPanel {
     const box = mk('div', 'tk-pdet lp-det'), d = l.d || {};
     const cd = past ? null : cdText(l, now);
     if (cd) { const c = mk('div', 'lp-cd', cd); c._l = l; this.cdEl = c; box.appendChild(c); }
-    if (d.son && !past) box.appendChild(noTr(mk('p', 'lp-update', d.son.m)));
-    if (d.aciklama) box.appendChild(noTr(mk('p', 'lp-desc', d.aciklama)));
-    const dl = ddl();
+    if (d.son && !past) box.appendChild(linkli(noTr(mk('p', 'lp-update')), d.son.m));
+    if (d.aciklama) box.appendChild(linkli(noTr(mk('p', 'lp-desc')), d.aciklama));
+    // LL2'nin sıra sayıları yaklaşan fırlatmada tahmini takvime göredir (takvim kaydıkça değişir): yalnız gerçekleşende yazılır
+    const dl = ddl(), yilU = new Date(l.net).getUTCFullYear(), kod = past ? kesinKod(this.db, l) : '';
     dd(dl, 'Zaman', past ? `${dateLong(l.net)} ${new Date(l.net).toISOString().slice(11, 16)} UTC` : whenText(l, now));
     if (!past && l.pencere && l.pencere[1] - l.pencere[0] >= 60e3) dd(dl, 'Pencere', `${hm(l.pencere[0])}–${hm(l.pencere[1])}`);
     dd(dl, 'Sağlayıcı', [l.saglayici, d.tur && TYPE[d.tur] ? t(TYPE[d.tur]) : null].filter(Boolean).join(' · '));
     const r = d.roket;
-    if (r && r.toplam) dd(dl, 'Roket', [l.roket, `${fmt(r.toplam, 0)} fırlatma`, r.basarili != null ? `başarı ${pct(r.basarili / Math.max(1, r.basarili + (r.basarisiz || 0)))}` : null,
-      r.inis ? `${fmt(r.inis, 0)} iniş` : null].filter(Boolean).join(' · '));
+    if (r && r.toplam) dd(dl, 'Roket', [l.roket, r.toplam === 1 ? '1 fırlatma' : `${fmt(r.toplam, 0)} fırlatma`, r.basarili != null ? `başarı ${pct(r.basarili / Math.max(1, r.basarili + (r.basarisiz || 0)))}` : null,
+      r.inis === 1 ? '1 iniş' : r.inis ? `${fmt(r.inis, 0)} iniş` : null].filter(Boolean).map((x, k) => (k ? t(x) : x)).join(' · '), true);
     else dd(dl, 'Roket', l.roket, true);
     for (const s of d.itici || []) {
       const L = s.inis, parts = [s.seri, s.ucus ? `${s.ucus}. uçuş` : null, L ? `iniş: ${L.yer || '?'}` : null, L && L.tip ? t(LAND[L.tip] || L.tip) : null,
         L && L.mesafe ? `${fmt(L.mesafe, 0)} km` : null, L && L.basari === true ? 'iniş başarılı' : L && L.basari === false ? 'iniş başarısız' : null].filter(Boolean);
-      dd(dl, 'İtici', parts.join(' · '));
+      dd(dl, 'İtici', parts.map((x) => t(x)).join(' · '), true);      // parça parça: birleşik metinde "iniş başarılı" çoğul kalıba düşüyordu
     }
     dd(dl, 'Yörünge', l.yorunge ? `${l.yorunge}${ORBIT[l.yorunge] ? ` · ${t(ORBIT[l.yorunge])}` : ''}` : null);
     dd(dl, 'Müşteri', (d.musteri || []).join(', '), true);
     dd(dl, 'Program', (d.program || []).join(', '), true);
-    dd(dl, 'Rampa', [[l.rampa, place(l)].filter(Boolean).join(', '), d.sayac && d.sayac.rampaYil ? `bu yılın ${fmt(d.sayac.rampaYil, 0)}. fırlatması` : null].filter(Boolean).join(' · '));
+    dd(dl, 'Rampa', [[l.rampa, place(l)].filter(Boolean).join(', '), past && d.sayac && d.sayac.rampaYil ? `rampada ${yilU} yılının ${fmt(d.sayac.rampaYil, 0)}. fırlatması` : null].filter(Boolean).join(' · '));
     if (d.olasilik != null) dd(dl, 'Hava', [`%${fmt(d.olasilik, 0)} uygun`, d.hava].filter(Boolean).join(' · '));
     else if (d.hava) dd(dl, 'Hava', d.hava, true);
-    if (d.sayac && d.sayac.yil) dd(dl, 'Sıra', `${new Date(l.net).getUTCFullYear()} yılının ${fmt(d.sayac.yil, 0)}. yörüngesel fırlatma denemesi`);
+    if (past && d.sayac && d.sayac.yil) dd(dl, 'Sıra', `${yilU} yılının ${fmt(d.sayac.yil, 0)}. yörüngesel fırlatma denemesi`);
     if (d.hata) dd(dl, 'Neden', d.hata, true);
-    if (l.cospar) dd(dl, 'COSPAR', l.cospar);
+    if (kod) dd(dl, 'COSPAR', kod);
     box.appendChild(dl);
     box.appendChild(this.pv.liveSection(l));                      // görev yükü: LL2 yükleri, görev adından aile ve ansiklopedi, kendi sayfası
-    if (past && l.cospar) box.appendChild(this.catalogRow(l.cospar));
+    if (kod) box.appendChild(this.catalogRow(kod));
     const vids = d.yayin || [];
     if (vids.length) {
       const acts = mk('div', 'lp-acts');
@@ -246,18 +260,21 @@ export class LaunchPanel {
     li.appendChild(btn);
     if (on) {
       const box = mk('div', 'tk-pdet lp-det'), dl = ddl();
-      dd(dl, 'Zaman', `${dateLong(r.t)} ${new Date(r.t).toISOString().slice(11, 16)} UTC`);
+      const saat = `${new Date(r.t).toISOString().slice(11, 16)} UTC`;
+      dd(dl, 'Zaman', r.zamanK === 2 ? `${dateLong(r.t)} · ${t('saati bilinmiyor')}` : `${dateLong(r.t)} ${r.zamanK === 1 ? '≈ ' : ''}${saat}`, true);
       dd(dl, 'Roket', [r.roket, r.surum].filter(Boolean).join(' · '), true);
       dd(dl, 'Uçuş', r.ucus, true);
       if (r.yuk && !r.nYuk) dd(dl, 'Yük', r.yuk, true);
       dd(dl, 'Kuruluş', `${r.kurulus} · ${t(countryName(r.ulke))}`);
       dd(dl, 'Fırlatma yeri', [r.yer, r.rampa].filter(Boolean).join(' · '), true);
-      const orb = [r.yorunge ? `${r.yorunge}${ORBIT[r.yorunge] ? ` · ${t(ORBIT[r.yorunge])}` : ''}` : null,
-        r.perije != null && r.apoje != null ? `${fmt(r.perije, 0)} × ${fmt(r.apoje, 0)} km` : null, r.egim != null ? `${fmt(r.egim, 1)}°` : null].filter(Boolean);
+      // GCAT'in perije/apojesi yörüngeye giriş anına aittir: derin uzay görevinde park yörüngesi, öbürlerinde yükün ilk yörüngesi (bugünkü yükte)
+      const ilk = ilkYorunge(r), orb = [r.yorunge ? `${r.yorunge}${ORBIT[r.yorunge] ? ` · ${t(ORBIT[r.yorunge])}` : ''}` : null,
+        !ilk && r.sonuc === 'F' && r.perije != null && r.perije < 80 ? t('yörüngeye ulaşamadı') : null].filter(Boolean);
       if (orb.length) dd(dl, 'Yörünge', orb.join(' · '));
-      if (r.kg) dd(dl, 'Yük kütlesi', r.kg >= 1000 ? `${fmt(r.kg / 1000, 1)} t` : `${fmt(r.kg, 0)} kg`);
+      if (ilk) dd(dl, r.yorunge === 'DSO' ? 'Park yörüngesi' : 'İlk yörünge', [`${fmt(ilk.perije, 0)} × ${fmt(ilk.apoje, 0)} km`, ilk.egim != null ? `${fmt(ilk.egim, 1)}°` : null].filter(Boolean).join(' · '));
+      if (r.kg) { const kg = r.kg >= 1000 ? `${fmt(r.kg / 1000, 1)} t` : `${fmt(r.kg, 0)} kg`; if (aracDahil(r.roket)) dd(dl, 'Toplam kütle', `${kg} (${t('araç dahil')})`, true); else dd(dl, 'Yük kütlesi', kg); }
       if (r.oran !== null) dd(dl, 'Başarı oranı', `${r.oran}/100`);
-      dd(dl, 'COSPAR', r.tag);
+      dd(dl, cosparMi(r.tag) ? 'COSPAR' : 'GCAT kodu', r.tag);
       box.appendChild(dl);
       // yükler (veri yoksa — çok yeni fırlatma — etkin uydu kataloğundaki nesneler)
       box.appendChild(this.pv.section(r.tag, new Date(r.t).getUTCFullYear(), /^\d{4}-\d{3}$/.test(r.tag) ? () => this.catalogRow(r.tag) : null, r.t));
@@ -298,7 +315,7 @@ export class LaunchPanel {
     const tiles = mk('div', 'lp-tiles');
     const tile = (label, value, sub) => { const d = mk('div', 'lp-tile'); d.append(mk('span', 'lp-tl', label), mk('b', 'lp-tv', value)); if (sub) d.appendChild(mk('span', 'lp-ts', sub)); tiles.appendChild(d); };
     const kesim = veriGunu(db), partialYear = kesim !== null ? kesim < Date.UTC(y + 1, 0, 1) : y === new Date().getUTCFullYear();      // veri yılın sonuna ulaşmıyor
-    tile('Fırlatma', fmt(s.n, 0), [prev !== null ? `geçen yıl: ${fmt(prev, 0)}` : null, partialYear ? (kesim !== null ? `veri: ${dateLong(kesim)}` : 'yıl sürüyor') : null].filter(Boolean).join(' · ') || null);
+    tile('Fırlatma', fmt(s.n, 0), [prev !== null ? `${y - 1}: ${fmt(prev, 0)}` : null, partialYear ? (kesim !== null ? `veri: ${dateLong(kesim)}` : 'yıl sürüyor') : null].filter(Boolean).join(' · ') || null);
     tile('Başarı', s.oran === null ? '—' : pct(s.oran), `${fmt(s.basarili, 0)} başarılı`);
     tile('Başarısız', fmt(s.basarisiz, 0), s.basarisiz ? null : 'kayıp yok');
     out.push(tiles);
@@ -328,15 +345,15 @@ export class LaunchPanel {
   }
   // tek seri sütun grafiği (SVG): seçili yıl vurgulu; üzerine gelince yıl/sayı/başarısız; tıklayınca o yıl seçilir
   yearChart(py, sel) {
-    const W = 320, H = 132, padL = 28, padB = 18, padT = 6, n = py.yillar.length, max = Math.max(...py.toplam);
-    const step = [50, 100, 150, 200, 250].find((s) => max / s <= 3) || 100, top = Math.ceil(max / step) * step;
+    const W = 320, H = 132, padL = 30, padB = 19, padT = 6, n = py.yillar.length, max = Math.max(...py.toplam);
+    const { step, top } = eksenAdimi(max);
     const slot = (W - padL) / n, bw = Math.max(1.5, slot - 2), yOf = (v) => padT + (H - padT - padB) * (1 - v / top);
     const NS = 'http://www.w3.org/2000/svg', el = (tag, a) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
     const wrap = mk('div', 'lp-chart');
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t('Yıllara göre yörüngesel fırlatma sayısı, {0}–{1}; en çok {2} ({3})', py.yillar[0], py.yillar[n - 1], fmt(max, 0), py.yillar[py.toplam.indexOf(max)]) });
     for (let v = 0; v <= top; v += step) {
       const yy = yOf(v); svg.appendChild(el('line', { x1: padL, x2: W, y1: yy, y2: yy, class: 'lp-grid' }));
-      const tx = el('text', { x: padL - 5, y: yy + 3, class: 'lp-ax', 'text-anchor': 'end' }); tx.textContent = fmt(v, 0); svg.appendChild(tx);
+      const tx = el('text', { x: padL - 5, y: yy + 4, class: 'lp-ax', 'text-anchor': 'end' }); tx.textContent = fmt(v, 0); svg.appendChild(tx);
     }
     for (const yr of [1960, 1980, 2000, 2020]) {
       const k = py.yillar.indexOf(yr); if (k < 0) continue;
@@ -348,6 +365,7 @@ export class LaunchPanel {
       const g = el('g', { class: 'lp-bar' + (yr === sel ? ' on' : '') });
       // veri ucu yuvarlak, tabanda düz
       g.appendChild(el('path', { d: h > r ? `M${x},${H - padB}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${H - padB}Z` : `M${x},${H - padB}V${yy}H${x + bw}V${H - padB}Z` }));
+      const bz = py.basarisiz[k]; if (bz) { const y0 = yOf(bz); g.appendChild(el('rect', { x, y: y0, width: bw, height: H - padB - y0, class: 'lp-fail' })); }      // başarısızlar sütunun dibinde
       g.appendChild(el('rect', { x: padL + slot * k, y: padT, width: slot, height: H - padT - padB, class: 'lp-hit' }));      // isabet alanı sütundan geniş
       const show = () => {
         tip.replaceChildren(mk('b', null, String(yr)), mk('div', null, `${fmt(v, 0)} fırlatma`), ...(py.basarisiz[k] ? [mk('div', 'k', `${fmt(py.basarisiz[k], 0)} başarısız`)] : []));
@@ -361,7 +379,8 @@ export class LaunchPanel {
       g.addEventListener('click', () => { this.statYear = yr; this.render(); });
       svg.appendChild(g);
     });
-    wrap.append(svg, tip);
+    const an = mk('p', 'lp-leg'); an.append(mk('i', 'b'), mk('span', null, 'Başarılı'), mk('i', 'f'), mk('span', null, 'Başarısız'));
+    wrap.append(svg, tip, an);
     return wrap;
   }
 

@@ -10,7 +10,7 @@ import { nameCandidates, familyLookup, loadFamilies, wikidataLookup, ll2Group } 
 import { fmt } from './format.js';
 import { mk } from './uiutil.js';
 import { applyIcons } from './icons.js';
-import { COUNTRY } from './launchdb.js';
+import { COUNTRY, cosparMi } from './launchdb.js';
 import { LOC, t, lang, UNIT } from './i18n.js';
 
 const MEMBERS = 30;                                  // açılan grupta önce gösterilen yük sayısı
@@ -25,7 +25,7 @@ const mass = (kg) => (kg >= 1000 ? `${fmt(kg / 1000, 1)} t` : kg >= 10 ? `${fmt(
 const statusText = (p, s) => t(s.tpl, ...(p.st === 'A' || p.st === 'K' ? s.args : s.args.map((a) => t(a))));
 const purposeText = (p) => purposes(p).map((x) => t(x.ad) + (x.belirsiz ? ' (?)' : '')).join(' · ');
 // ülke: fırlatma listesindeki kısa adlar (ABD, SSCB…) varsa onlar, yoksa tarayıcının yerel adı
-const ownerText = (p) => (p.sahip ? [p.sahip[0], COUNTRY[p.sahip[2]] ? t(COUNTRY[p.sahip[2]]) : stateName(p.sahip[2], lang)].filter(Boolean).join(' · ') : '');
+const ownerText = (p) => (p.sahip ? [p.sahip[0], COUNTRY[p.sahip[2]] ? t(COUNTRY[p.sahip[2]]) : t(stateName(p.sahip[2], lang))].filter(Boolean).join(' · ') : '');
 
 export class PayloadView {
   constructor({ sats, follow, search = null }) {
@@ -118,7 +118,7 @@ export class PayloadView {
     if (p.r === 'F') dd('Sonuç', 'Yük görevini yapamadı (erken arıza)');
     else if (p.r === 'N' && p.st !== 'F') dd('Sonuç', 'Denenemedi (fırlatma sorunu)');
     dd('Öteki adlar', p.ad2, true);
-    dd('Kimlik', `COSPAR ${p.p}${p.n ? ` · NORAD ${p.n}` : ''}`);
+    dd('Kimlik', `${cosparMi(p.p) ? 'COSPAR' : 'GCAT kodu'} ${p.p}${p.n ? ` · NORAD ${p.n}` : ''}`);
     if (p.c) { dd('Not', p.c, true); dl.lastChild.lang = 'en'; }
     box.appendChild(dl);
     if (s.kind !== 'deep') { const f = orbitFigure(p, s.live); if (f) box.appendChild(f); }
@@ -149,7 +149,7 @@ export class PayloadView {
       else if (!g && f.k) pur.textContent = t(PURPOSE[f.k] || f.k);
       const yrs = f.y0 === f.y1 ? String(f.y0) : `${f.y0}–${f.y1}`;
       const line = mk('span', 'py-fl');
-      line.append(mk('span', null, t('Aynı aileden {0} yük ({1})', fmt(f.n, 0), yrs)), ...[f.pr, f.sahip, f.ulke ? (COUNTRY[f.ulke] ? t(COUNTRY[f.ulke]) : stateName(f.ulke, lang)) : null]
+      line.append(mk('span', null, t('Aynı aileden {0} yük ({1})', fmt(f.n, 0), yrs)), ...[f.pr, f.sahip, f.ulke ? (COUNTRY[f.ulke] ? t(COUNTRY[f.ulke]) : t(stateName(f.ulke, lang))) : null]
         .filter(Boolean).map((x) => noTr(mk('span', null, ' · ' + x))));
       fam.appendChild(line);
       if (this.search) { const b = mk('button', 'xs py-fb', 'Geçmişte göster'); b.type = 'button'; b.addEventListener('click', () => this.search(f.kok)); fam.appendChild(b); }
@@ -248,7 +248,8 @@ function wikiBlock(w) {
   const head = mk('div', 'py-wh');
   head.append(mk('span', 'py-wl', w.lang === 'en' && lang !== 'en' ? 'Vikipedi (İngilizce)' : 'Vikipedi'));
   const a = mk('a', 'lp-link'); a.href = wikiUrl(w.title, w.lang); a.target = '_blank'; a.rel = 'noopener noreferrer';
-  a.appendChild(mk('span', null, 'Maddeyi aç')); head.appendChild(a);
+  // maddenin adı yazılır: gemiye bağlı parçada (Wikidata aynı NORAD numarasını verir) taşıyıcının maddesi açılır
+  a.title = 'Maddeyi aç'; a.appendChild(noTr(mk('span', null, w.title.replace(/_/g, ' ')))); head.appendChild(a);
   const p = noTr(mk('p', 'py-wt', '…')); p.lang = w.lang;
   box.append(head, p);
   wikiSummary(w.title, w.lang).then((j) => {
