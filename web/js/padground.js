@@ -97,12 +97,19 @@ export const CREDITS = {
 };
 const CACHE = 'ls19-tiles-v2';                                // v1: eski Esri paftaları; açılışta silinir
 let cacheP = null;
-const openCache = () => (cacheP = cacheP || (typeof caches !== 'undefined' ? (caches.delete('ls19-tiles-v1').catch(() => {}), caches.open(CACHE).catch(() => null)) : Promise.resolve(null)));
+const openCache = () => (cacheP = cacheP || (typeof caches !== 'undefined' ? (caches.delete('ls19-tiles-v1').catch(() => {}), caches.open(CACHE).then((c) => { trimCache(c); return c; }, () => null)) : Promise.resolve(null)));
+// Pafta önbelleği sınırlı: her rampa birkaç yüz pafta bırakır, silinmezse gezilen rampalarla sınırsız büyürdü. Açılışta ve her 500 yeni paftada, sayı CACHE_MAX'ı aşınca
+// en eski kayıtlar (keys: ekleme sırası) CACHE_KEEP kalana dek silinir
+export const CACHE_MAX = 3000, CACHE_KEEP = 2000; let nPut = 0;
+export async function trimCache(c) {
+  try { const ks = await c.keys(); if (ks.length > CACHE_MAX) for (const k of ks.slice(0, ks.length - CACHE_KEEP)) await c.delete(k); } catch (e) { /* önbellek isteğe bağlı */ }
+}
 export async function getBlob(url, signal) {
   const c = await openCache();
   if (c) try { const hit = await c.match(url); if (hit) return await hit.blob(); } catch (e) { /* önbellek isteğe bağlı */ }
   const r = await fetch(url, { mode: 'cors', credentials: 'omit', signal }); if (!r.ok) throw new Error('HTTP ' + r.status);
   if (c) c.put(url, r.clone()).catch(() => {});
+  if (c && ++nPut % 500 === 0) trimCache(c);
   return r.blob();
 }
 // sınırlı eşzamanlılık (sıralı kuyruk): önce gelen önce. Bütün seviyelerin paftaları aynı kuyruktan geçer; kaba seviyeler önce kuyruğa girdiği için önce iner
