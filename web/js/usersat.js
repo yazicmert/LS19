@@ -21,9 +21,10 @@ const duyur = (yerel = true) => { for (const f of dinleyici) { try { f(meta); } 
 if (kanal) kanal.onmessage = () => { yenile().then(() => duyur(false)); };
 
 const yenile = async () => { try { meta = metaOf(await islem('readonly', (s) => s.get(ANAHTAR))); } catch (e) { meta = null; } return meta; };
+const depoYok = () => { try { return typeof indexedDB === 'undefined' || !indexedDB; } catch (e) { return true; } };          // depolama kapalıyken yalnız erişmek bile hata atabilir: sayfa yine açılır
 // sayfa açılışında bir kez (eşzamansız); uydum() o zamana dek null döner
 export function hazirla() {
-  if (!hazir) hazir = typeof indexedDB === 'undefined' ? Promise.resolve(null) : yenile().then((m) => {
+  if (!hazir) hazir = depoYok() ? Promise.resolve(null) : yenile().then((m) => {
     if (m) duyur(false);
     if (m && m.uretim.length && !m.arsiv) setTimeout(() => uydumArsivle().catch(() => {}), 8000);      // bekleyen arşiv kaydı: açılıştan biraz sonra yeniden dene
     return m;

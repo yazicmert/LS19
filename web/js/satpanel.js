@@ -31,7 +31,7 @@ export class SatPanel {
       const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = '#' + g.color.toString(16).padStart(6, '0');
       const nm = document.createElement('span'); nm.textContent = g.name;
       const c = document.createElement('span'); c.className = 'v'; c.textContent = fmt(L.counts[i], 0);
-      li.append(cb, sw, nm, c); ul.appendChild(li);
+      const et = document.createElement('label'); et.append(cb, sw, nm); li.append(et, c); ul.appendChild(li);          // ada dokunmak da kutuyu işaretler; ekran okuyucu grubun adını söyler
     });
     this.renderMoonSats();
   }

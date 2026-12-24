@@ -39,7 +39,7 @@ export class AstUI {
     if (A.counts) AST_GROUPS.forEach((g, i) => {
       const li = mk('li'), cb = mk('input'); cb.type = 'checkbox'; cb.checked = !!A.mask[i]; cb.addEventListener('change', () => A.setMask(i, cb.checked));
       const sw = mk('span', 'sw'); sw.style.background = '#' + g.color.toString(16).padStart(6, '0');
-      li.append(cb, sw, mk('span', null, g.name), mk('span', 'v', fmt(A.counts[i], 0))); ul.appendChild(li);
+      const et = mk('label'); et.append(cb, sw, mk('span', null, g.name)); li.append(et, mk('span', 'v', fmt(A.counts[i], 0))); ul.appendChild(li);
     });
     const sel = $('#astSel'); sel.replaceChildren();
     if (A.sel >= 0) {

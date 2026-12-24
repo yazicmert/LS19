@@ -93,4 +93,8 @@ check('kare başına biçem: style.css body üstünde :has() kullanmaz (gösterg
   !/body[^{,]*:has\(/.test(oku('css/style.css').replace(/\/\*[\s\S]*?\*\//g, '')) && /classList\.toggle\('elle-kumanda', !autoPilot\)/.test(app) && /classList\.toggle\('acik-kart'/.test(app));
 check('elle kumandada kademe ayırma düğmesi var (B tuşunun dokunmatik karşılığı)', /id="btnSeparate"/.test(html) && /#btnSeparate'\)\.addEventListener\('click', \(\) => send\(\{ cmd: 'separate' \}\)\)/.test(app));
 check('her saniye yenilenen takip listesi ekran okuyucuya duyurulmaz (aria-live yok)', /<ul id="watchList"(?![^>]*aria-live)/.test(html));
+check('uydu ve asteroit grubu kutularının adı var (dokunma alanı ve ekran okuyucu)', /et = document\.createElement\('label'\); et\.append\(cb, sw, nm\)/.test(oku('js/satpanel.js')) && /et = mk\('label'\); et\.append\(cb, sw,/.test(oku('js/astui.js')));
+{ Object.defineProperty(globalThis, 'indexedDB', { configurable: true, get() { throw new Error('SecurityError'); } });
+  const U = await import('../js/usersat.js'); let m = 'hata'; try { m = await U.hazirla(); } catch (e) { m = e.message; }
+  check('depolamaya erişim hata atarsa sayfa yine açılır; grafik bağlamı yeniden yükleme döngüsüne girmez', m === null && /let last = Date\.now\(\); try \{ last = \+sessionStorage/.test(oku('js/scene.js'))); }
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);

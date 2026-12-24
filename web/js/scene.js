@@ -83,7 +83,7 @@ export class World {
     // Video kaydı sürerken kaybolduysa (kayitta: exporter.js) kendiliğinden yenilenmez: kayıt hatayla biter, panel nedeni gösterir
     canvas.addEventListener('webglcontextrestored', () => {
       if (this.ctxKayitta) { if (this.onContextProblem) this.onContextProblem(); return; }
-      let last = 0; try { last = +sessionStorage.getItem('ls19.ctxReload') || 0; sessionStorage.setItem('ls19.ctxReload', String(Date.now())); } catch (err) { /* depolama kapalı */ }
+      let last = Date.now(); try { last = +sessionStorage.getItem('ls19.ctxReload') || 0; sessionStorage.setItem('ls19.ctxReload', String(Date.now())); } catch (err) { /* depolama kapalı: kayıplar sayılamaz, döngüye girmemek için yenilenmez, söylenir */ }
       if (Date.now() - last > 30000) location.reload(); else if (this.onContextProblem) this.onContextProblem();
     });
     this.scene = new THREE.Scene();
