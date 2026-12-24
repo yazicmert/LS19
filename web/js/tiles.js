@@ -181,7 +181,7 @@ export class TileLayer {
     this.evict();
     // erişilemeyen sunucuda bekleyen istek "iniyor" sayılmaz (kullanıcıya "alınamadı" denir: surfaceview.js)
     let need = 0; for (const e of this.queue) if (!e.ahead) need++; for (const e of this.loading) if (!e.ahead) need++;
-    this.stats = { drawn: draw.size, pending: this.downK ? 0 : need, cached: this.cache.size, maxZ, failed: this.fails, loaded: this.okCount, fading };
+    this.stats = { drawn: draw.size, pending: this.downK ? 0 : need, cached: this.cache.size, maxZ, failed: this.fails, loaded: this.okCount, fading, want: leaves.length };        // want: bu bakışta katmanın kapsadığı parça sayısı (0: henüz uzakta)
     this.busy = fading > 0 || now - (this.lastPromote || -1e9) < 400;                                        // GPU'ya yükleme / geçiş sürüyor (bkz. perfgov busy)
   }
   request(n, prio, ahead = false) {
@@ -199,11 +199,11 @@ export class TileLayer {
     e = { tex: null, ready: null, loading: false, queued: true, ahead, last: this.frame, t: now, n, prio, ctl: null }; this.cache.set(n.key, e); this.queue.push(e);
   }
   // adresleri sırayla dene; yeterli büyüklükte ilk yanıt kazanır (HLS'te günlük şeritler boş olabilir); hiçbiri yoksa null
-  async getBlobs(urls, ctl) {
+  async getBlobs(urls, ctl, e = null) {
     let last = null, err = null;
     for (const u of urls) {
       try { last = await this.getBlob(u, ctl); } catch (e) { if (e && e.name === 'AbortError') throw e; err = e; continue; }   // henüz yayımlanmamış tarih vb.: sonrakini dene
-      if (!this.minBytes || last.size >= this.minBytes) return last;
+      if (!this.minBytes || last.size >= this.minBytes) { if (e) e.src = u; return last; }                      // src: kazanan adres (HLS'te görüntünün günü: surfaceview.js)
     }
     if (this.minBytes && last) return null;                                                                  // yanıt geldi ama hepsi boş: veri yok
     throw err || new Error('veri yok');
@@ -243,7 +243,7 @@ export class TileLayer {
     const conc = this.downK ? 1 : this.concurrency;                                                            // yoklama: tek istek
     while (this.loading.size < conc && this.queue.length) {
       const e = this.queue.shift(); e.queued = false; e.loading = true; e.late = false; e.t0 = now; e.ctl = new AbortController(); this.loading.add(e);
-      this.getBlobs(this.urls ? this.urls(e.n.z, e.n.x, e.n.y) : [this.url(e.n.z, e.n.x, e.n.y)], e.ctl).then((b) => (b ? this.decode(b) : null)).then((t) => {
+      this.getBlobs(this.urls ? this.urls(e.n.z, e.n.x, e.n.y) : [this.url(e.n.z, e.n.x, e.n.y)], e.ctl, e).then((b) => (b ? this.decode(b) : null)).then((t) => {
         this.loading.delete(e); e.loading = false; this.failRun = 0; this.downK = 0; this.downUntil = 0;          // loading burada kapanmalı: evict yüklenen parçayı atmaz
         if (!t) { e.empty = true; return; }                                                                    // bu parçada veri yok (taban doku kalır)
         if (this.cache.get(e.n.key) !== e) { t.dispose(); closeBitmap(t); return; }

@@ -13,7 +13,7 @@ import { destPoint, R_M } from './padground.js';
 
 export const TILEJSON = 'https://tiles.openfreemap.org/planet';
 export const Z = 14, RADIUS_M = 8000, MIN_H = 2.5;
-export const ATTRIB = 'Binalar: © OpenStreetMap katkıcıları (ODbL) · © OpenMapTiles · OpenFreeMap';
+export const ATTRIB = ['Harita: © OpenStreetMap katkıcıları (ODbL)', '© OpenMapTiles', 'OpenFreeMap'].join(' · ');
 const R_E = 6378137, D2R = Math.PI / 180;
 
 // enlem/boylam → 14. seviye karo (kesirli)
@@ -167,7 +167,8 @@ export class OsmBuildings {
     this.T = THREE; this.parent = parent; this.site = site; this.onReady = onReady; this.fetch = fetchFn || ((u, o) => fetch(u, o)); this.customFetch = !!fetchFn; this.owner = ++osmOwner;
     this.ctl = new AbortController(); this.group = new THREE.Group(); parent.add(this.group); this.polys = []; this.tiles = []; this.exclude = []; this.ready = false; this.status = 'loading'; this.groundAt = null;
   }
-  credit() { return this.polys.length ? ATTRIB : ''; }
+  // bina olmasa da aynı karoların suyu ve bitkileri çizilir (osmnature.js): kaynak yine yazılır
+  credit() { const n = this.nature; return this.polys.length || (n ? n.polys.length || n.plants.length : this.tiles.length) ? ATTRIB : ''; }
   // rampanın r metresi içinde h metreden yüksek bina sayısı (prosedürel rampa yapılarını gizleme kararı)
   nearPad(r = 600, h = 20) { return this.polys.filter((p) => p.d <= r && p.h >= h).length; }
   // karolar iş parçacığında indirilip çözülür (osmwork.js: MVT, bina çokgenleri, doğa alanları ve bitki yerleşimi); özel fetchFn verilmişse (sınamalar)

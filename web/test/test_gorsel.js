@@ -87,7 +87,7 @@ const scene = sceneSrc();
   const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   check('sahne ve uygulama: setRealClouds (aynı gün yeniden inmez, eski doku bırakılır, düşük bellekte seviye 2, ?bulut=0 kapatır); görev kurulunca kalkış günüyle çağrılır',
     /setRealClouds\(ms\) \{ const p = this\.loadRealClouds\(ms\);/.test(scene) && /async loadRealClouds\(ms\)/.test(scene) && /if \(gun === this\.realGun\) return true;/.test(scene) && /this\.lowMem \? 2 : 3/.test(scene) && /bulut=0/.test(scene) && /old\.dispose\(\)/.test(scene)
-    && /realMap: \{ value: flat\(\[0, 0, 0, 255\]\) \}, useReal: \{ value: 0 \},/.test(scene) && /const ms = E\.utcMsFromT\(S\.DESIGN\.LAUNCH\.t_launch\); world\.setRealClouds\(ms\)/.test(app));
+    && /realMap: \{ value: flat\(\[0, 0, 0, 255\]\) \}, useReal: \{ value: 0 \},/.test(scene) && /goruntuAcik = true; goruntuGunu\(true\);/.test(app));
 }
 
 // yayımlanmamış gün, erişilemeyen sunucu, katmandan eski gün (sahte ağ ve tuval)
@@ -144,7 +144,7 @@ const scene = sceneSrc();
     /vec3 seasonal\(vec2 uv, vec3 c, float land\)/.test(FS_EARTH) && /exp2\(\(s\.rgb - 0\.5\) \* 12\.0 \* \(s\.a \* land\)\)/.test(FS_EARTH) && /day = seasonal\(vUv, day, landE\);/.test(FS_EARTH)
     && /gr = pow\(clamp\(seasonal\(uv, texture2D\(dayMap, uv\)\.rgb/.test(FS_EARTH)
     && /async setSeason\(ms\)/.test(scene) && /seasonBase\(W, H\)/.test(scene) && /readRenderTargetPixels/.test(scene) && /mevsim=0/.test(scene) && /mevsimworker\.js/.test(scene)
-    && /seasonMap: \{ value: flat\(\[128, 128, 128, 0\]\) \}, useSeason: \{ value: 0 \}/.test(scene) && /world\.setSeason\(ms\)/.test(app) && /mevsimOrani\(kareler, taban\)/.test(wk));
+    && /seasonMap: \{ value: flat\(\[128, 128, 128, 0\]\) \}, useSeason: \{ value: 0 \}/.test(scene) && /world\.setRealClouds\(ms\)\.catch\(\(\) => \{\}\); world\.setSeason\(ms\)/.test(app) && /mevsimOrani\(kareler, taban\)/.test(wk));
 }
 
 // ---------------------------------------------------------------- 5) Dünya ışığı ve dolunay parlaması

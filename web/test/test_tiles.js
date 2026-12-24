@@ -146,5 +146,29 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   check('önbellek adı: kalkış zemini yüzey parçalarının önbelleğini silmez', silinen && ad && silinen !== ad, `${ad} ≠ ${silinen}`);
 }
 
+// ---------------------------------------------------------------- 7) kaynak düğmesi: çizilen katman, tarih, bulut ve mevsim
+{
+  const { yuzeyMetni, havaMetni, kameraMetni } = await import('../js/surfaceview.js'), y = (o) => yuzeyMetni(o);
+  const a = [y({ kat: 'bm', m: 489, secili: 'weld' }), y({ kat: 'bm', m: 489, secili: 'weld', want: 6 }), y({ kat: 'bm', m: 489, secili: 'weld', want: 6, pending: 2 }), y({ kat: 'weld', m: 30.6, secili: 'weld' }), y({ kat: 'temel', m: 4892, secili: 'bm' }),
+    y({ kat: 'hls', m: 61, secili: 'hls', gunler: ['2027-01-02', '2026-12-28'] })];
+  check('Landsat yalnız çizilince yazılır; seçilip çizilmeyen ayrıntının nedeni yazar', a[0] === 'Dünya yüzeyi: Blue Marble ≈490 m · NASA GIBS · yaklaşınca Landsat' && a[1].endsWith('burada Landsat yok') && a[2].endsWith('NASA GIBS') && a[3] === 'Dünya yüzeyi: Landsat ≈31 m (bulutsuz, 2000 yılı dolayı) · NASA GIBS' && a[4] === 'Dünya yüzeyi: temel harita ≈5 km', a.slice(0, 5).join(' | '));
+  check('Sentinel-2: çizilen parçaların günleri ve Copernicus bildirimi (yıllarıyla)', a[5] === 'Dünya yüzeyi: Sentinel-2 (HLS S30) ≈61 m · görüntü günü 28.12.2026 – 2.01.2027 · değiştirilmiş Copernicus Sentinel verisi 2026, 2027 içerir · NASA GIBS' || /28\.12\.2026 – 0?2\.0?1\.2027 · değiştirilmiş Copernicus Sentinel verisi 2026, 2027 içerir/.test(a[5]), a[5]);
+  check('bulut ve mevsim: çizilen gün ve kaynak; mozaik yoksa temsilî', havaMetni(null, null) === 'Bulutlar temsilî' && /^Bulutlar 23\.12\.2026 · VIIRS, NASA GIBS$/.test(havaMetni('2026-12-23', null)) && /kar ve bitki örtüsü .*2026 – 10\.12\.2026 · VIIRS/.test(havaMetni('2026-12-23', ['2026-11-09', '2026-12-03'])) && kameraMetni(5012) === 'Kamera yüksekliği 5.000 km', havaMetni('2026-12-23', ['2026-11-09', '2026-12-03']));
+  const T1 = await import('../js/i18n.js'), EN = (await import('../js/i18n/en.js')).default, { ATTRIB } = await import('../js/osmbuildings.js'), P = await import('../js/padground.js'); T1.useDictionary(EN);
+  const en = [T1.translateText([P.CREDITS ? Object.values(P.CREDITS).join(' · ') : '', ATTRIB].filter(Boolean).join(' · ')), y({ kat: 'hls', m: 61, secili: 'hls', gunler: ['2026-12-28'] }), havaMetni('2026-12-23', ['2026-11-09', '2026-12-03'])];
+  check('İngilizcede kalkış atfı (birleşik metin) ve kaynak düğmesi çevrilir', /Map: © OpenStreetMap contributors \(ODbL\) · © OpenMapTiles · OpenFreeMap$/.test(en[0]) && !/katkıcı|içerir|örtüsü|Bulut|Dünya/.test(en.join()), en.join(' | ').slice(0, 330));
+  const fs1 = rd('../js/bodyshaders.js'), app = rd('../js/app.js');
+  check('güncel uydu görüntüsüne (HLS) mevsim oranı uygulanmaz', /if \(useTile < 0\.5 \|\| tileKind < 1\.5\) day = seasonal\(vUv, day, landE\);/.test(fs1));
+  // app.js goruntuGunu: canlı saatte gün değişince, motor değişince ister; her vuruşta istemez
+  const src = app.slice(app.indexOf('const GUN_BEKLE'), app.indexOf('const camStore = {')), ist = [], S = { MODE: 'sky', DESIGN: { LAUNCH: { t_launch: Date.UTC(2026, 9, 13, 12) } } }; let simdi = Date.UTC(2026, 11, 24, 12), saat = 0;
+  const f = new Function('S', 'clock', 'E', 'world', 'performance', src + '; return { ac: () => { goruntuAcik = true; goruntuGunu(true); }, vur: () => goruntuGunu() };')(S, { nowMs: () => simdi }, { utcMsFromT: (x) => x }, { setRealClouds: async (ms) => { ist.push(new Date(ms).toISOString().slice(0, 10)); }, setSeason: async () => {} }, { now: () => saat });
+  const dur = () => { for (let i = 0; i < 12; i++) { saat += 200; f.vur(); } };                  // gün 2 sn aynı kalınca istenir
+  f.vur(); const once = ist.length; f.ac(); for (let i = 0; i < 50; i++) { simdi += 200; f.vur(); } const bir = ist.length; simdi = Date.UTC(2026, 11, 25, 3); dur(); const erken = ist.length; simdi = Date.UTC(2026, 11, 25, 5); dur(); S.MODE = 'mission'; f.vur(); f.vur(); S.MODE = 'sky'; f.vur();
+  check('açılışta görüntü isteği adresin görünümü uygulandıktan sonra (yoksa kalkış gününün görüntüsü boşuna iner)', app.indexOf('goruntuAcik = true; goruntuGunu(true);') > app.indexOf('urlApplied = true; applyUrlParams();'));
+  check('bulut ve mevsim: açılışta tek istek; canlı gökyüzünde dün, günde bir yenilenir; Ay görevinde kalkış günü', once === 0 && bir === 1 && erken === 1 && ist.join() === '2026-12-23,2026-12-24,2026-10-13,2026-12-24', ist.join());
+  const n0 = ist.length; for (let i = 0; i < 100; i++) { saat += 200; simdi += 864e5; f.vur(); } const hizli = ist.length - n0; dur();
+  check('hızlandırılmış gökyüzü saatinde her gün için görüntü istenmez; gün durunca son gün istenir', hizli === 0 && ist.length === n0 + 1 && ist[n0] === new Date(simdi - 28 * 36e5).toISOString().slice(0, 10), `${hizli} · ${ist.slice(n0)}`);
+}
+
 console.log(fail ? `\n${fail} denetim BAŞARISIZ` : '\nTüm denetimler geçti');
 process.exit(fail ? 1 : 0);

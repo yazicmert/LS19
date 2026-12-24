@@ -102,7 +102,7 @@ void main() {
     bool pBad = tileKind > 0.5 && (pHas < 0.5 || (tileKind < 1.5 ? pq.r + pq.g + pq.b < 0.012 : pq.a < 0.5));   // kaplamanın atasında veri yok: saydamlıkla belirir
     day = mix(pBad ? day : pc, day, tileFade);
   }
-  day = seasonal(vUv, day, landE);
+  if (useTile < 0.5 || tileKind < 1.5) day = seasonal(vUv, day, landE);                  // HLS (tileKind 2) zaten güncel görüntüdür: mevsim oranı karı ikinci kez eklerdi
   day *= 1.0 + dnE * 0.5 * magE * landE;
   float tw = smoothstep(-0.12, 0.2, ndl);
   vec3 sunCol = mix(vec3(1.0, 0.55, 0.3), vec3(1.0), smoothstep(0.0, 0.35, ndl));

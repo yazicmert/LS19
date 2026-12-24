@@ -765,7 +765,8 @@ export class World {
   // 1280 × 640'a indirgenmiş hâli (mip ortalaması; ayrı indirme yok). Oran iş parçacığında hesaplanır. ?mevsim=0 kapatır; ağ yoksa taban doku olduğu gibi kalır
   async setSeason(ms) {
     if (/[?&]mevsim=0\b/.test(location.search)) return false;
-    const M = await import('./mevsim.js'), gunler = M.mevsimDonemleri(ms), anahtar = gunler[0];
+    const n = this.mevsimIstek = (this.mevsimIstek || 0) + 1, M = await import('./mevsim.js'), gunler = M.mevsimDonemleri(ms), anahtar = gunler[0];
+    if (n !== this.mevsimIstek) return false;
     if (anahtar === this.seasonKey) return true;
     this.seasonKey = anahtar; if (this.seasonAbort) this.seasonAbort.abort(); const ac = this.seasonAbort = new AbortController();
     const gecerli = () => !ac.signal.aborted && this.seasonKey === anahtar;
@@ -774,7 +775,7 @@ export class World {
       const kareler = (await Promise.all(gunler.map((g) => M.mevsimKaresi(g, { signal: ac.signal })))).filter(Boolean);
       const taban = gecerli() && kareler.length >= 2 ? this.seasonBase(M.MW, M.MH) : null;
       const r = taban ? await this.seasonRatio(kareler, taban) : null;
-      if (r && gecerli()) { this.applySeason(r.data, M.MW, M.MH); oldu = true; }
+      if (r && gecerli()) { this.applySeason(r.data, M.MW, M.MH); this.mevsimAralik = [gunler[3], gunler[0]]; oldu = true; }
     } catch (e) { /* ağ ya da iş parçacığı hatası: taban doku kalır */ }
     if (!oldu && this.seasonKey === anahtar) this.seasonKey = null;            // başarısız dönem "yüklü" sayılmaz: sonraki görev kurulumu yeniden dener
     return oldu;
@@ -815,7 +816,8 @@ export class World {
   setRealClouds(ms) { const p = this.loadRealClouds(ms); this.realP = p; return p; }
   async loadRealClouds(ms) {
     if (/[?&]bulut=0\b/.test(location.search)) return false;
-    const B = await import('./bulutlar.js'), gun = B.bulutGunu(ms);
+    const n = this.bulutIstek = (this.bulutIstek || 0) + 1, B = await import('./bulutlar.js'), gun = B.bulutGunu(ms);
+    if (n !== this.bulutIstek) return false;                                // modül inerken daha yeni gün istendi (eşzamanlı import'ların sırası belli değil)
     if (gun === this.realGun) return true;
     this.realGun = gun; if (this.realAbort) this.realAbort.abort(); const ac = this.realAbort = new AbortController();
     const job = this.realBusy = B.bulutMozaigi(gun, this.lowMem ? 2 : 3, { signal: ac.signal });      // sürmekte olan indirme: aynı gün yeniden istenirse beklenecek olan
@@ -824,7 +826,8 @@ export class World {
     if (!cv) { this.realGun = null; return false; }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     t.onUpdate = () => { t.onUpdate = null; cv.width = cv.height = 0; };                                    // ekran kartına yüklenince tuvalin belleği (52 MB) bırakılır
-    const eu = this.earthU, old = eu.realMap.value; eu.realMap.value = t; eu.useReal.value = 1;
+    const eu = this.earthU, old = eu.realMap.value; eu.realMap.value = t; eu.useReal.value = 1; this.bulutGun = cv.gun;      // çizilen mozaiğin günü (istenen gün yayımlanmadıysa bir öncesi): kaynak düğmesinde yazar
+   
     if (old && old.isCanvasTexture) old.dispose();
     return true;
   }
@@ -939,7 +942,7 @@ export class World {
     const solarV = this.cam.mode === 'SOLAR';                 // Güneş sistemi görünümünde gezegen etiketleri yeterli
     this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && !solarV, 0);
     this.placeLabel('moon', add(rm, [0, 0, E.R_M * 1.12]), norm(sub(rm, eye)) > 9000 && !solarV, 0);
-    this.placeLabel('veh', x.r, dCamVeh > 1.5 && !solarV && !this.asc, 14);
+    this.placeLabel('veh', x.r, dCamVeh > 1.5 && !solarV && !this.asc, 14); this.labelGive('earth', 'veh');
     // yakın planda (araç görünümü) TLI kademesinin etiketi: kademe takılıyken, kademenin ortasında
     if (this.labels.stagetag) {
       const on = this.stackStage.visible && dCamVeh < 0.6 && !this.cine.on && !!this.labels.stagetag.textContent;
@@ -1091,13 +1094,20 @@ export class World {
   // tamponun yalnız kullanılan ilk n noktasını GPU'ya yükle (varsayılan: tüm dizi; 40.000 noktalık iz tamponu ~480 KB'tır)
   upload(attr, n) { attr.clearUpdateRanges(); attr.addUpdateRange(0, n * 3); attr.needsUpdate = true; }
 
+  // araç Dünya'nın yanındayken iki yazı üst üste biner: Dünya'nınki çekilir (Dünya ekranda zaten görünür)
+  labelGive(k, over) {
+    const a = this.labels[k], b = this.labels[over]; if (!a || !b || a.style.display === 'none' || b.style.display === 'none' || !a.pos || !b.pos) return;
+    const w = (d) => (d.wT === d.textContent ? d.w : (d.wT = d.textContent, d.w = d.offsetWidth));          // genişlik metin değişince ölçülür (her karede yerleşim hesabı olmasın)
+    if (Math.abs(a.pos[0] - b.pos[0]) < (w(a) + w(b)) / 2 + 4 && Math.abs(a.pos[1] - b.pos[1]) < 20) a.style.display = 'none';
+  }
   placeLabel(k, p, vis, dy) {
     const d = this.labels[k]; if (!d) return;
     if (!vis) { d.style.display = 'none'; return; }
     const e = this.eye, v = new THREE.Vector3(p[0] - e[0], p[1] - e[1], p[2] - e[2]).project(this.camera);
     if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) { d.style.display = 'none'; return; }
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    d.style.display = 'block'; d.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h - dy}px) translate(-50%, -100%)`;
+    const X = d.pos = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h - dy];
+    d.style.display = 'block'; d.style.transform = `translate(${X[0]}px, ${X[1]}px) translate(-50%, -100%)`;
   }
 
   // pozlama uyarlaması ve Güneş mercek parlaması (pozlama.js): ölçüm sahne geometrisinden; kesmede (bakış 15°'den çok döner ya da göz hedefe uzaklığının
