@@ -15,17 +15,23 @@ import { missionsFor } from '@/lib/missions';
 import { SMALL } from '@/lib/smallbodies';
 import { LS19_URL } from '@/lib/config';
 import { t, num, sig, sci, date, clsName } from '@/lib/i18n';
+import { sizeEstimate, oddsOf } from '@/lib/jpl';
 import { auKm, ls19Link } from '@/lib/asteroids';
 import { isOpen } from '@/lib/conic';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { OrbitTop, OrbitPlan, Incl, Node, ArgPeri, MeanAnom, Ticks, Ladder, Scale, Size, Spin, Albedo, Arc, Odds, withViz, LD_KM } from '@/components/viz';
 
+// kaynağın verdiği basamak kadar (en çok max): 14.28 saat "14,2800" diye olduğundan kesin gösterilmez
+const given = (lang, x, max) => (x == null ? null : num(lang, x, Math.min(max, (String(x).split('.')[1] || '').length)));
 const fmtE = (e) => (e.prec === 'year' ? e.date.slice(0, 4) : e.prec === 'month' ? e.date.slice(0, 7) : e.date);
-export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altPath, back }) {
+export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, cad, missions, altPath, back }) {
   const L = t(lang), A = L.ast, E = o.elements, Sg = o.sigma || {}, P = o.phys, M = o.model, el = A.el, So = o.solution || {}, R = A.risk, sen = o.sentry;
   const pm = (k) => (Sg[k] != null ? `± ${sci(lang, Sg[k])}` : null);
   const spec = spectrumOf(o), Sp = A.spec;
   const moidKm = auKm(o.moid), longest = M ? Math.max(...M.dims) : null, visits = missionsFor(o.des, missions, retrieved), Ms = L.ms;
+  // çapı ölçülmemiş cisim: H'den tahmin, varsayımıyla birlikte. Şekil modelinin eşdeğer çapı JPL'nin çapından %25'ten çok ayrılıyorsa söylenir
+  const est = P.diameter == null ? sizeEstimate(P.H) : null, eu = est && est.d < 1 ? 1000 : 1;
+  const mD = M ? Math.cbrt(M.dims.reduce((a, b) => a * b, 1)) : null, off = mD && P.diameter ? mD / P.diameter : 1;
   const orbit = [
     ['a', el.a, num(lang, E.a, 6), 'au', null, pm('a')],
     ['e', el.e, num(lang, E.e, 6), null, null, pm('e')],
@@ -40,9 +46,9 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
   ];
   const phys = [
     ['H', el.H, num(lang, P.H, 2), null],
-    ['D', el.D, sig(lang, P.diameter, 3), A.km],
-    ['T', el.rot, P.rotPer != null ? num(lang, P.rotPer, P.rotPer < 10 ? 4 : 2) : null, A.hours],
-    ['pᵥ', el.alb, P.albedo != null ? num(lang, P.albedo, 3) : null, null],
+    est ? ['D', A.dEst, `≈ ${sig(lang, est.d * eu, 2)}`, eu > 1 ? A.m : A.km, null, A.dEstSub] : ['D', el.D, sig(lang, P.diameter, 3), A.km],
+    ['T', el.rot, given(lang, P.rotPer, 4), A.hours],
+    ['pᵥ', el.alb, given(lang, P.albedo, 3), null],
     ['λ', el.spec, [P.specB && `SMASS ${P.specB}`, P.specT && `Tholen ${P.specT}`].filter(Boolean).join(' · ') || null, null],
   ];
   const S = A.sol, u = o.conditionCode == null ? null : Number(o.conditionCode);
@@ -56,10 +62,10 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
     ['U', S.u, u == null ? null : String(u), null, null, S.uMeaning(u)],
   ];
   const risk = sen && sen.status === 'listed' ? [
-    ['Pᵢ', R.ip, sci(lang, sen.ip, 3), null, null, sen.ip > 0 ? R.oneIn(num(lang, Math.round(1 / sen.ip), 0)) : null],
+    ['Pᵢ', R.ip, sci(lang, sen.ip, 3), null, null, sen.ip > 0 ? R.oneIn(num(lang, oddsOf(sen.ip), 0)) : null],
     ['PS', R.psCum, num(lang, sen.psCum, 2), null],
     ['PSₘ', R.psMax, num(lang, sen.psMax, 2), null],
-    ['TS', R.tsMax, sen.tsMax == null ? '0' : String(sen.tsMax), null],
+    ['TS', R.tsMax, sen.tsMax == null ? R.tsNone : String(sen.tsMax), null, null, sen.tsMax == null ? R.tsNoneWhy : null],   // boş: 100 yıldan uzak çarpmalar, ölçeğin dışında (0 değil)
     ['N', R.nImp, num(lang, sen.nImp, 0), null],
     sen.years ? ['i:cal', R.years, sen.years[0] === sen.years[1] ? String(sen.years[0]) : `${sen.years[0]}–${sen.years[1]}`, null] : null,
     ['i:cal', R.computed, sen.computed, null],
@@ -80,17 +86,17 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
     [el.ad]: open ? null : { node: top('Q'), text: V.Q },
     [el.per]: open ? null : { node: <Ticks value={E.per} unit={365.25} lang={lang} unitLabel={tr ? 'Dünya yılı: 365,25 gün' : 'Earth year: 365.25 days'} valueLabel={`P = ${num(lang, E.per, 1)} ${A.days}`} />, text: V.per },
     [el.moid]: o.moid != null ? { node: <Ladder ld={ld(o.moid)} lang={lang} label={`MOID = ${sig(lang, ld(o.moid), 3)} LD`} />, text: V.moid } : null,
-    [el.H]: P.H != null ? { node: <Scale v={P.H} min={0} max={30} lang={lang} label={`H = ${num(lang, P.H, 2)}`} ticks={[[0, '0'], [10, '10'], [17.75, '≈ 1 km'], [22, '≈ 140 m'], [30, '30']]} left={tr ? 'parlak' : 'bright'} right={tr ? 'sönük' : 'faint'} />, text: V.H } : null,
+    [el.H]: P.H != null ? { node: <Scale v={P.H} min={Math.min(0, Math.floor(P.H))} max={Math.max(30, Math.ceil(P.H))} lang={lang} label={`H = ${num(lang, P.H, 2)}`} ticks={[[0, '0'], [10, '10'], [17.75, '1 km'], [22, '140 m'], [30, '30']]} left={tr ? 'parlak' : 'bright'} right={tr ? 'sönük' : 'faint'} />, text: V.H } : null,
     [el.D]: P.diameter != null ? { node: <Size km={P.diameter} lang={lang} />, text: V.D } : null,
     [el.rot]: P.rotPer != null ? { node: <Spin h={P.rotPer} lang={lang} />, text: V.rot } : null,
     [el.alb]: P.albedo != null ? { node: <Albedo p={P.albedo} lang={lang} />, text: V.alb } : null,
     [S.u]: u != null ? { node: <Scale v={u} min={-0.5} max={9.5} boxes={10} lang={lang} label={`U = ${u}`} ticks={[[0, '0'], [9, '9']]} left={tr ? 'iyi bilinen' : 'well known'} right={tr ? 'zayıf bilinen' : 'poorly known'} />, text: V.U } : null,
-    [S.arc]: So.first && So.last ? { node: <Arc first={So.first} last={So.last} lang={lang} />, text: V.arc } : null,
+    [S.arc]: So.first && So.last ? { node: <Arc first={So.first} last={So.last} />, text: V.arc } : null,
     ...(sen && sen.status === 'listed' ? {
       [R.ip]: { node: <Odds ip={sen.ip} lang={lang} />, text: V.ip },
       [R.psCum]: { node: pal(sen.psCum), text: V.ps },
       [R.psMax]: { node: pal(sen.psMax), text: V.ps },
-      [R.tsMax]: { node: <Scale v={sen.tsMax || 0} min={-0.5} max={10.5} boxes={11} lang={lang} label={`${sen.tsMax || 0}`} ticks={[[0, '0'], [10, '10']]} />, text: V.ts },
+      [R.tsMax]: sen.tsMax != null ? { node: <Scale v={sen.tsMax} min={-0.5} max={10.5} boxes={11} lang={lang} label={`${sen.tsMax}`} ticks={[[0, '0'], [10, '10']]} />, text: V.ts } : null,
     } : {}),
   };
   const model = M ? [
@@ -120,7 +126,9 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
             <p className="el__note">{A.sigmaNote}</p>
             <ElementBlock caption={S.title} rows={withViz(solution, vz)} />
             <ElementBlock caption={A.phys} rows={withViz(phys, vz)} />
+            {est ? <p className="el__note">{A.dEstNote(sig(lang, est.lo * eu, 2), sig(lang, est.hi * eu, 2), eu > 1 ? A.m : A.km)}</p> : null}
             {model ? <ElementBlock caption={A.model} rows={model} /> : null}
+            {off < 0.8 || off > 1.25 ? <p className="el__note">{A.modelDiff(sig(lang, mD, 2), sig(lang, P.diameter, 2))}</p> : null}
             {M ? (
               <div className="rec__act">
                 <a className="btn btn--cobalt" href={ls19Link(LS19_URL, o)} rel="noopener">{A.openLS19}<ArrowOut /></a>
@@ -129,10 +137,11 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
             ) : null}
           </div>
           <div className="rec__model">
-            {M ? (
+            {M ? (<>
               <ModelViewer src={`/models/ast/${M.key}.glb`} label={A.viewer(o.name)} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
                 scaleLabel={A.scale} scaleValue={`${sig(lang, longest, 3)} ${A.km}`} />
-            ) : <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />}
+              <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />
+            </>) : <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />}
           </div>
         </div>
         {spec ? (
@@ -172,7 +181,7 @@ export default function AsteroidRecord({ lang, o, retrieved, cad, missions, altP
         {o.neo || o.approaches.length ? (
           <section className="rec__sec" aria-labelledby="ca-h">
             <div className="sec__head"><h2 id="ca-h" className="sec__title">{A.ca.title}</h2></div>
-            <Approaches lang={lang} list={o.approaches} cad={cad} retrieved={retrieved} />
+            <Approaches lang={lang} list={o.approaches} cad={cad} today={today} />
           </section>
         ) : null}
         {sen ? (

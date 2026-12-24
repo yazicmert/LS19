@@ -9,6 +9,7 @@ import { OBJECTS, RETRIEVED, CAD, byId } from '@/lib/asteroids';
 // Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
 // başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
 export const dynamicParams = true;
+export const revalidate = 86400;                                          // "sıradaki geçiş" bugüne göre: geçen tarih listede kalmasın
 export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, o = byId(id); if (!o) return {};
@@ -21,5 +22,5 @@ export async function generateMetadata({ params }) {
 
 export default async function Asteroid({ params }) {
   const { lang, id } = await params, o = byId(id); if (!o) notFound();
-  return <AsteroidRecord lang={lang} o={o} retrieved={RETRIEVED} cad={CAD} missions={MISSIONS} altPath={`/asteroids/${o.id}`} back={{ href: `/${lang}/asteroids?m3d=1`, label: t(lang).ast.back }} />;
+  return <AsteroidRecord lang={lang} o={o} retrieved={RETRIEVED} today={new Date().toISOString().slice(0, 10)} cad={CAD} missions={MISSIONS} altPath={`/asteroids/${o.id}`} back={{ href: `/${lang}/asteroids?m3d=1`, label: t(lang).ast.back }} />;
 }
