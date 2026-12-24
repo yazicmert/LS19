@@ -84,6 +84,13 @@ for (const [s, id, o, son, gun, tol] of [
   check(G.runFrom(EM, 'L4', { dv: [10, 0, 0], days: 60 }).growthMeas === null, 'yalnız hız hatasında ölçülen oran uydurulmaz');
   check(G.runFrom(EM, 'L1', { dr: [10, 0, 0], days: 3650 }).t.length > 5000, 'uzun denemede yol sık örneklenir');
 }
+{
+  const yargi = (S, id, o) => { const r = G.runFrom(S, id, o); return [r, G.verdict(r, S)]; };
+  const [q, w] = yargi(EM, 'L4', { dr: [10, 0, 0], days: 60 }), [q2, w2] = yargi(EM, 'L4', { dr: [10, 0, 0], days: 120 }), [q3, w3] = yargi(SE, 'L4', { dv: [0, 1, 0], days: 3650 });
+  check(q.outcome === 'stay' && w.kind === 'info' && /en uzun salınım 92 gün/.test(w.detail) && w2.kind === 'good', 'L4: bir salınım (91,6 gün) tamamlanmadan "kalır" denmez', w.title + ' / ' + w2.title);
+  check(q3.outcome === 'stay' && w3.kind === 'info' && G.runFrom(SE, 'L4', { dv: [0, 1, 0], days: 7000 }).tLeave < 7000, 'Güneş–Dünya L4, 1 m/s, 10 yıl: hüküm açık bırakılır (sınır 16. yılda aşılır)', w3.title);
+  check(/Güneş'in çekimi bu modelde yok/.test(G.gunesNotu(q2, EM)) && !G.gunesNotu(q3, SE) && !G.gunesNotu(G.runFrom(EM, 'L1', { dr: [10, 0, 0], days: 30 }), EM), 'Güneş uyarısı yalnız Dünya–Ay L4/L5 hükmünde');
+}
 const v = G.verdict(G.runFrom(EM, 'L2', { dr: [10, 0, 0], days: 30 }), EM);
 check(v.kind === 'bad' && /L2 noktasında kalmaz/.test(v.title) && /uzaklaştı/.test(v.detail), 'yargı kartı: kararsız noktada "kalmaz"');
 
@@ -114,6 +121,8 @@ check(back.sys === 'ozel' && back.mu === 0.03 && back.point === 'L4' && back.drK
   check(G.lgStateFromLink(new URLSearchParams({ sistem: 'se', enerji: '3.00089' })).Cj === 3.00089, 'eski (5 haneli) bağlantılar okunur');
 }
 check([['0,5', 0.5], ['0.5', 0.5], ['1.234,5', 1234.5], ['1,234.5', 1234.5], ['12', 12], ['a', null], ['', null], ['-1', null], ['1,2,3', null]].every(([s, x]) => G.lgAlan('drKm', s) === x), 'sayı alanı ondalık virgülü ve noktayı okur');
+check(G.lgAlan('drKm', '1.000', ',') === 1000 && G.lgAlan('drKm', '1,000', '.') === 1000 && G.lgAlan('drKm', '1.5', ',') === 1.5 && G.lgAlan('drKm', '1,5', '.') === 1.5 && G.lgStateFromLink(new URLSearchParams({ sapma: '1.125' })).drKm === 1.125, 'yazılan "1.000" (Türkçe) ve "1,000" (İngilizce) bindir; bağlantıdaki "1.125" ondalıktır');
+check(G.fmtKm(10) === '10 km' && G.fmtKm(12.34) === '12,3 km' && G.fmtKm(999999.9) === '1,00 milyon km' && G.fmtKm(0.04) === '40 m' && G.muText(3.0404e-6) === '3,04·10⁻⁶' && G.kaymaText(0) === '< 10⁻¹⁵' && G.kaymaText(5.12e-12) === '5,1·10⁻¹²', 'uzaklık, kütle oranı ve kayma yazımı', [G.fmtKm(12.34), G.muText(3.0404e-6), G.kaymaText(5.12e-12)].join(' '));
 check(G.lgStateFromLink(new URLSearchParams({ genlik: '12345' })).haloAz === 12000 && G.lgStateFromLink(new URLSearchParams({ genlik: '999999' })).haloAz === 34000, 'bağlantıdaki genlik kaydırıcının adımına ve aralığına oturur');
 check(G.cDigits(G.points(SE.mu)) === 6 && G.cDigits(P) === 4 && (() => { const q = G.points(1e-7), d = G.cDigits(q); return q[0].C.toFixed(d) !== q[1].C.toFixed(d); })(), 'Jacobi sabitleri C(L1) ile C(L2) ayrılacak kadar basamakla yazılır (μ = 10⁻⁷\'de de)');
 const bad = G.lgStateFromLink(new URLSearchParams({ sistem: 'mars', nokta: 'L7', sapma: '-1', yonu: 'w', sure: '0', kutle: '9' }));

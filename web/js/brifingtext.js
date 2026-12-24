@@ -36,7 +36,7 @@ export const PROFILE_NOTES = {
   APOLLO: { t: 'Apollo, hızlı', s: 'Doğrudan Ay\'a, 110 km\'lik yörüngede 2 tur, iniş. En kısa ve en az yakıtlı yol.' },
   APOLLO11: { t: 'Apollo 11 gibi', s: 'Aynı yol, Ay yörüngesinde 13 tur: 1969\'daki gibi iniş öncesi uzun gözlem.' },
   YUKSELTME: { t: 'Yörünge yükseltmeli', s: 'Önce üç yakışla apoje 40.000 km\'ye, sonra Ay\'a: küçük roketlerin yolu.' },
-  NRHO: { t: 'Artemis (NRHO)', s: 'Gateway\'in yörüngesinde (NRHO 9:2) bekleme, sonra iniş: Artemis görevlerinin yolu.' },
+  NRHO: { t: 'Artemis (NRHO)', s: 'Artemis için seçilen yörüngede (NRHO 9:2) bekleme, sonra iniş.' },
   L2: { t: 'L2 halo', s: 'Ay\'ın arkasındaki L2 noktası çevresinde halo yörüngesi, sonra iniş.' },
   L1: { t: 'L1 halo', s: 'Dünya ile Ay arasındaki L1 noktası çevresinde halo yörüngesi, sonra iniş.' },
 };

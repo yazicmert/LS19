@@ -1075,7 +1075,8 @@ body.launch-cine .asctele { background: linear-gradient(180deg, rgba(6, 8, 14, .
 
 /* Laboratuvar › Lagrange noktaları */
 .chart.lgmap { height: 260px; position: sticky; top: 0; z-index: 2; margin-top: 6px; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .6); }
-@media (max-width: 760px) { .chart.lgmap { height: 210px; } }
+#lgDist { scroll-margin-top: 266px; }                                          /* yapışık haritanın altına girmesin */
+@media (max-width: 760px) { .chart.lgmap { height: 210px; } #lab-lagrange.grafikli .lgmap { height: 150px; } #lgDist { height: 140px; scroll-margin-top: 156px; } }
 #lab-lagrange .frow3 input { width: 100%; min-width: 0; }
 #lgMu, #lgC, #lgAz { flex: 1; min-width: 0; }
 #lgView { margin-top: 6px; }

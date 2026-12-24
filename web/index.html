@@ -557,7 +557,7 @@
           <div class="frow"><label for="cfgMt">Tür</label>
             <select id="cfgMt"><option value="LLO">Alçak dairesel yörünge (LLO)</option><option value="HALO">Halo / NRHO (sonra LLO)</option></select></div>
           <div class="frow" id="rowHalo"><label for="cfgHp">Halo</label>
-            <select id="cfgHp"><option value="NRHO92">NRHO 9:2 (L2 güney, Gateway)</option><option value="L2S13">L2 güney halo (Az 13.000 km)</option><option value="L1N10">L1 kuzey halo (Az 10.000 km)</option></select>
+            <select id="cfgHp"><option value="NRHO92">NRHO 9:2 (L2 güney, Artemis)</option><option value="L2S13">L2 güney halo (Az 13.000 km)</option><option value="L1N10">L1 kuzey halo (Az 10.000 km)</option></select>
             <label class="inl">Tur <input id="cfgHr" type="number" min="1" max="6" step="1"></label></div>
           <div class="frow3">
             <label>LLO irtifa<span><input id="cfgLh" type="number" min="30" max="500" step="5"> km</span></label>
@@ -714,9 +714,9 @@
     </div>
 
     <div id="lab-lagrange" class="labpage" hidden>
-      <p class="labsub">Dönen çerçeve: iki cisim sabit durur, x ekseni büyük cisimden küçüğe. Dairesel kısıtlı üç cisim problemi (CR3BP); turuncu noktalar kararsız, yeşiller kararlı.</p>
+      <p class="labsub">Dönen çerçeve: iki cisim sabit durur, x ekseni büyük cisimden küçüğe. Dairesel kısıtlı üç cisim problemi (CR3BP); turuncu çarpılar kararsız, yeşil halkalar kararlı noktalar.</p>
       <canvas id="lgMap" class="chart lgmap" role="img" aria-label="Dönen çerçevede iki cisim, beş Lagrange noktası ve seçili adımın çizimi"></canvas>
-      <div class="chips" id="lgView" role="radiogroup" aria-label="Görünüm"><button class="chip" type="button" data-lgview="all">Tüm sistem</button><button class="chip" type="button" data-lgview="near">Küçük cisim yakını</button></div>
+      <div class="chips" id="lgView" role="radiogroup" aria-label="Görünüm"><button class="chip" type="button" data-lgview="all">Tüm sistem</button><button class="chip" type="button" data-lgview="near">Küçük cisim yakını</button><button class="chip" type="button" data-lgview="point">Nokta ve yol</button></div>
       <ol id="lgSteps" class="steps">
         <li class="step open" data-lgstep="1">
           <button class="sh" type="button" aria-expanded="true" aria-controls="lgSb1"><span class="sn">1</span><span class="st">Sistem</span><span class="ss" id="lgSum1"></span></button>
@@ -749,29 +749,31 @@
               <label>Hız hatası<span><input id="lgDv" type="text" inputmode="decimal" autocomplete="off" value="0"> m/s</span></label>
               <label>Süre<span><input id="lgDays" type="text" inputmode="decimal" autocomplete="off" value="60"> gün</span></label>
             </div>
+            <p id="lgFormMsg" class="note" role="status" aria-live="polite" hidden></p>
             <div class="frow"><label for="lgDir">Yön</label><select id="lgDir"><option value="x">İki cismi birleştiren doğru (x)</option><option value="y">Yörünge yönü (y)</option><option value="z">Yörünge düzlemine dik (z)</option></select></div>
             <div class="daterow"><button id="lgRun" class="primary sm" type="button">Bırak ve izle</button></div>
             <div id="lgVerdict" class="verdict info" role="status" aria-live="polite" hidden>
               <div id="lgVT" class="vt"></div>
               <div id="lgVD" class="vd"></div>
+              <div id="lgVN" class="vd" hidden></div>
               <table id="lgVTbl" class="tbl ayres"><tbody></tbody></table>
             </div>
             <canvas id="lgDist" class="chart" role="img" aria-label="Noktaya uzaklığın zamanla değişimi (logaritmik)" hidden></canvas>
-            <p id="lgDistNote" class="note" hidden>Noktaya uzaklık (logaritmik). Kararsız noktada başta düz bir çizgi: üstel büyüme. Kesikli çizgi doğrusal kuramın öngörüsü.</p>
+            <p id="lgDistNote" class="note" hidden>Noktaya uzaklık (logaritmik). Kararsız noktada başta düz bir çizgi: üstel büyüme. Kesikli çizgi doğrusal kuramın öngörüsü, noktalı turuncu çizgi noktanın yakını sayılan sınır.</p>
             <div class="stepnav"><button class="primary sm" type="button" data-lggo="4">Devam: Halo yörüngeleri</button></div>
           </div>
         </li>
         <li class="step" data-lgstep="4">
           <button class="sh" type="button" aria-expanded="false" aria-controls="lgSb4"><span class="sn">4</span><span class="st">Halo yörüngeleri</span><span class="ss" id="lgSum4"></span></button>
           <div class="sb" id="lgSb4">
-            <p class="stepsub">L1 ve L2 kararsızdır ama çevrelerinde kapalı yörüngeler vardır: araç noktanın çevresinde döner, az yakıtla orada tutulur. Artemis'in bekleme yörüngesi NRHO, L2 ailesindendir. Yalnız Dünya–Ay.</p>
+            <p class="stepsub">L1 ve L2 kararsızdır ama çevrelerinde kapalı yörüngeler vardır: araç noktanın çevresinde döner, az yakıtla orada tutulur. Artemis için seçilen bekleme yörüngesi NRHO, L2 ailesindendir. Yalnız Dünya–Ay.</p>
             <div class="chips" id="lgFam" role="radiogroup" aria-label="Halo ailesi"><button class="chip" type="button" data-lgfam="1">L1 kuzey</button><button class="chip" type="button" data-lgfam="2">L2 güney</button><button class="chip" type="button" data-lgfam="nrho">NRHO 9:2</button></div>
             <div id="lgAzRow" class="frow"><label for="lgAz">Az</label><input id="lgAz" type="range" min="2000" max="34000" step="1000" aria-label="Düzleme dik genlik (km)"><span id="lgAzVal" class="k"></span></div>
             <div class="chips" id="lgProj" role="radiogroup" aria-label="İzdüşüm"><button class="chip" type="button" data-lgproj="xy">Üstten (x–y)</button><button class="chip" type="button" data-lgproj="xz">Yandan (x–z)</button><button class="chip" type="button" data-lgproj="yz">Önden (y–z)</button></div>
             <div class="tblwrap"><table id="lgHaloTbl" class="tbl"><tbody></tbody></table></div>
             <p id="lgHaloMsg" class="k small" role="status" aria-live="polite"></p>
             <div class="stepnav"><button id="lgFly" class="sm" type="button" hidden>Ay görevinde bu bekleme yörüngesiyle uç</button></div>
-            <p class="note">Genlik aralığı halo kodunun Richardson başlangıcı ve düzeltmesiyle yakınsadığı aralıktır (L1: 2.000–26.000 km, L2: 2.000–34.000 km); daha büyük üyeler aile boyunca süreklilik ister. Kararlılık indeksi ν: 1'e yakınsa yörünge neredeyse kararlıdır; büyüdükçe konumu korumak daha çok yakıt ister.</p>
+            <p class="note">Bu araç L1'de 2.000–26.000 km, L2'de 2.000–34.000 km genlikteki yörüngeleri hesaplar. Kararlılık indeksi ν: 1'e yakınsa yörünge neredeyse kararlıdır; büyüdükçe konumu korumak daha çok yakıt ister.</p>
           </div>
         </li>
       </ol>

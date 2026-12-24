@@ -6,6 +6,7 @@ import * as E from './engine.js';
 import * as C from './cr3bp.js';
 import { haloMember, HALO_PRESETS } from './halo.js';
 import { fmt, fmtUs } from './format.js';
+import { sayiOku } from './girdi.js';
 
 const AU = 149597870.7, YEAR = 365.256363004 * 86400, R_SUN = 695700;
 // sistem: { id, name, mu, L_km (uzunluk birimi), T_s (zaman birimi = 1/n), p1/p2: { name, R (km) } }
@@ -147,7 +148,7 @@ export function runFrom(sys, id, { dr = [0, 0, 0], dv = [0, 0, 0], days = 60, sa
   const ekle = (t, q) => { pts.push([q[0], q[1], q[2]]); ts.push(t * toDay); ds.push(dist(q) * L); };
   const son = (dC, tn) => ({ id, pts, t: ts, d: ds, outcome, tEnd: tn * toDay, tLeave: gecis.yakin == null ? null : gecis.yakin * toDay, maxKm: maxD * L, nearKm: near * L,
     growthMeas: gecis.on != null && gecis.yuz > gecis.on ? Math.log(10) / ((gecis.yuz - gecis.on) * toDay) : null,
-    growthLin: p.lin.stable ? 0 : p.lin.growth / toDay, linKm: k == null ? null : k * L, tLin: k > 0 && k < near ? Math.log(near / k) / p.lin.growth * toDay : null, dC, d0Km: d0 * L });
+    growthLin: p.lin.stable ? 0 : p.lin.growth / toDay, linKm: k == null ? null : k * L, tLin: k > 0 && k < near ? Math.log(near / k) / p.lin.growth * toDay : null, salinimGun: p.lin.stable ? 2 * Math.PI / Math.min(...p.lin.osc) * toDay : null, dC, d0Km: d0 * L });
   outcome = Math.hypot(Y0[0] + mu, Y0[1], Y0[2]) < R1 ? 'in1' : Math.hypot(Y0[0] - 1 + mu, Y0[1], Y0[2]) < R2 ? 'in2' : Math.hypot(Y0[0], Y0[1], Y0[2]) > 3 ? 'out' : 'stay';
   if (outcome !== 'stay') return son(0, 0);
   let bitis = null;                                                            // tümlemeyi durduran an ve yer (adımın içinde)
@@ -193,10 +194,14 @@ export function haloOf(spec) {
 
 // ---------------------------------------------------------------- düz dil
 // deney sonucu → kart { kind: 'good'|'bad'|'info', title, detail }
+// Dünya–Ay L4/L5'te hüküm yalnız modelin hükmüdür: Güneş'in çekimi eklenince (dairesel Güneş, 8 başlangıç evresi, hatasız araç) uzaklık bir yılda 23.000–115.000 km'ye
+// çıkar, evrelerin çoğunda sınır 13–160 günde aşılır. Tümleme değişmez, bu yanında yazılır
+export const gunesNotu = (run, sys) => (sys.id === 'em' && run.growthLin === 0 && !['in1', 'in2', 'out'].includes(run.outcome)
+  ? "Güneş'in çekimi bu modelde yok. Gerçekte Güneş, L4 ve L5'teki aracı on binlerce kilometre salındırır; araç çoğu zaman haftalar ya da aylar içinde bu sınırı aşar." : '');
 export function verdict(run, sys) {
   const where = run.id, near = yakinKm(run.nearKm), kararsiz = run.growthLin > 0;
-  if (run.outcome === 'in1' || run.outcome === 'in2') return { kind: 'info', title: 'Araç cismin içinde başlar', detail: `${where} noktasından bu hatayla bırakılan araç daha başlangıçta yüzeyin altındadır. Hatayı ya da (varsayımsal sistemde) kütle oranını değiştirin.` };
-  if (run.outcome === 'out') return { kind: 'info', title: 'Araç sistemin dışında başlar', detail: `Başlangıç hatası ${fmtKm(run.d0Km)}: iki cisim arasındaki uzaklığın katları. Daha küçük bir hata verin.` };
+  if (run.outcome === 'in1' || run.outcome === 'in2') return { kind: 'info', title: 'Araç cismin içinde başlar', detail: `${where} noktasından bu hatayla bırakılan araç daha başlangıçta yüzeyin altındadır. Daha küçük bir hata ya da (varsayımsal sistemde) başka bir kütle oranı gerekir.` };
+  if (run.outcome === 'out') return { kind: 'info', title: 'Araç sistemin dışında başlar', detail: `Başlangıç hatası ${fmtKm(run.d0Km)}: iki cisim arasındaki uzaklığın katları. Daha küçük bir hata gerekir.` };
   if (run.outcome === 'hit1' || run.outcome === 'hit2') {
     const b = run.outcome === 'hit1' ? sys.p1.name : sys.p2.name;
     return { kind: 'bad', title: HIT_TITLE[b] || 'Cisme düşer', detail: `${where} noktasından ayrılan araç ${fmtDays(run.tEnd)} sonra yüzeye ulaştı.` };
@@ -209,17 +214,23 @@ export function verdict(run, sys) {
     return { kind: 'bad', title, detail: `${fmtDays(run.tLeave)} sonra noktadan ${fmtKm(near)} uzaklaştı. Bu nokta kararsızdır: küçük bir hata üstel büyür; araç konumunu korumak için düzenli yakış yapmalıdır.` };
   }
   // kararsız noktada sınırın içinde kalmak yalnız sürenin kısalığındandır: hata büyümeye devam eder
-  if (kararsiz) return { kind: 'info', title: `${where} noktasından henüz ayrılmadı`, detail: `${fmtDays(run.tEnd)} boyunca noktadan en çok ${fmtKm(run.maxKm)} uzaklaştı (sınır ${fmtKm(near)}). Bu nokta kararsızdır: hata her ${fmtDays(1 / run.growthLin)} içinde e ≈ 2,7 katına çıkar, daha uzun izleyin.` };
+  if (kararsiz) return { kind: 'info', title: `${where} noktasından henüz ayrılmadı`, detail: `${fmtDays(run.tEnd)} boyunca noktadan en çok ${fmtKm(run.maxKm)} uzaklaştı (sınır ${fmtKm(near)}). Bu nokta kararsızdır: hata her ${fmtDays(1 / run.growthLin)} içinde e ≈ 2,7 katına çıkar, daha uzun izlemede ayrılır.` };
+  // kararlı noktada bir salınım bitmeden "kalır" denmez: Güneş–Dünya L4'te 1 m/s'lik hata 749.000 km sınırını 5.965. günde aşar, 10 yıllık izleme bunu görmez
+  if (run.tEnd < run.salinimGun * 0.999) return { kind: 'info', title: `${where} noktasından henüz ayrılmadı`, detail: `${fmtDays(run.tEnd)} boyunca noktadan en çok ${fmtKm(run.maxKm)} uzaklaştı (sınır ${fmtKm(near)}). Nokta kararlıdır, ama en uzun salınım ${fmtDays(run.salinimGun)} sürer: bu izleme, aracın sınırın içinde kalacağını göstermez.` };
   return { kind: 'good', title: `${where} noktası çevresinde kalır`, detail: `${fmtDays(run.tEnd)} boyunca noktadan en çok ${fmtKm(run.maxKm)} uzaklaştı (sınır ${fmtKm(near)}).` };
 }
 // yakın sınırının yazımı: en çok bin km'ye, küçük sistemde iki anlamlı basamağa yuvarlanır
-const yakinKm = (km) => { const b = Math.min(1000, 10 ** (Math.floor(Math.log10(km)) - 1)); return Math.round(km / b) * b; };
+export const yakinKm = (km) => { const b = Math.min(1000, 10 ** (Math.floor(Math.log10(km)) - 1)); return Math.round(km / b) * b; };
 const HIT_TITLE = { 'Dünya': "Dünya'ya düşer", 'Ay': "Ay'a düşer", 'Güneş': "Güneş'e düşer", 'Büyük cisim': 'Büyük cisme düşer', 'Küçük cisim': 'Küçük cisme düşer' };
 const nf = (x, d = 0) => fmt(x, d);
 // Jacobi sabitinin basamak sayısı: C(L1) ile C(L2) yazıda ayrılsın (Güneş–Dünya'da farkları 4·10⁻⁶, μ = 10⁻⁷'de 1,3·10⁻⁷); en az 4
 export const cDigits = (pts) => Math.min(9, Math.max(4, Math.ceil(-Math.log10(pts[0].C - pts[1].C))));
-export const muText = (mu) => (mu >= 1e-3 ? nf(mu, 5) : fmtUs(mu, 2));
-export const fmtKm = (km) => (km >= 1e6 ? nf(km / 1e6, 2) + ' milyon km' : km >= 100 ? nf(Math.round(km)) + ' km' : nf(km, 1) + ' km');
+// üstel yazım: 3,04·10⁻⁶ (panelin metinleriyle aynı biçim)
+const UST = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+export const us10 = (x, d = 1) => fmtUs(x, d).replace(/e([+-])(\d+)$/, (_, i, n) => '·10' + (i === '-' ? '⁻' : '') + n.replace(/\d/g, (c) => UST[c]));
+export const muText = (mu) => (mu >= 1e-3 ? nf(mu, 5) : us10(mu, 2));
+export const kaymaText = (dC) => (dC < 1e-15 ? '< 10⁻¹⁵' : us10(dC));                    // çift duyarlığın altındaki kayma "0" değildir, ölçülemez
+export const fmtKm = (km) => (km >= 999999.5 ? nf(km / 1e6, 2) + ' milyon km' : km >= 100 ? nf(Math.round(km)) + ' km' : km > 0 && km < 0.095 ? nf(km * 1000, km < 0.01 ? 1 : 0) + ' m' : nf(km, Number.isInteger(+km.toFixed(1)) ? 0 : 1) + ' km');
 export const fmtDays = (d) => (d >= 730 ? nf(d / 365.25, 1) + ' yıl' : d >= 10 ? nf(d, 0) + ' gün' : nf(d, 1) + ' gün');
 
 // ---------------------------------------------------------------- paylaşılabilir bağlantı
@@ -236,15 +247,10 @@ export function lgLinkFromState(st) {
 }
 // deneyin sayı alanları: sınır dışı kırpılır; boş, sayı olmayan ya da eksi değer (sürede 0 da) geçersizdir → null
 export const LG_SINIR = { drKm: { en: 1e6 }, dvMps: { en: 1000 }, days: { en: 3650, sifirYok: true } };
-export function lgAlan(k, ham) {
-  const s = ondalik(String(ham ?? '').trim()), v = s === '' ? NaN : +s, S = LG_SINIR[k];
+// ondalik: kullanıcının yazdığı alanda arayüz dilinin ondalık ayracı (binlik kuralı uygulanır); bağlantıda verilmez, orada sayı String(x) ile yazılmıştır ("1.125" bir tam sekizde birdir)
+export function lgAlan(k, ham, ondalik = null) {
+  const s = String(ham ?? '').trim(), o = sayiOku(s, ondalik || (s.includes(',') ? ',' : '.')), v = o ? o.v : NaN, S = LG_SINIR[k];
   return !Number.isFinite(v) || v < 0 || (S.sifirYok && v === 0) ? null : Math.min(S.en, v);
-}
-// yazılan sayı: ondalık ayraç virgül de nokta da olabilir ("0,5", "0.5"); ikisi birden varsa sondaki ondalık, öteki binliktir ("1.234,5", "1,234.5")
-function ondalik(s) {
-  const v = s.lastIndexOf(','), n = s.lastIndexOf('.');
-  if (v < 0) return s;
-  return n < 0 ? s.replace(',', '.') : v > n ? s.replaceAll('.', '').replace(',', '.') : s.replaceAll(',', '');
 }
 const numOf = (s) => (s != null && s !== '' && Number.isFinite(+s) ? +s : null);
 // q: URLSearchParams → durum ya da null (anahtar yoksa); bozuk değerler atılır, sınırlar kırpılır
