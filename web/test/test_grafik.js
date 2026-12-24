@@ -83,5 +83,5 @@ const olcek = (Y, yon, log) => { const p = Y.map((z) => [log ? Math.log10(sayi(z
   check('dağılım denemesi: tek çakılma ölçeği ezmez; kenarda çarpıyla çizilir ve ölçek dışında olduğu yazılır', X.length === 2 && /^1 uçuş/.test(oge['#mcDis'].textContent) && Math.max(...N.slice(0, 10).map((p) => p[0])) - Math.min(...N.slice(0, 10).map((p) => p[0])) > 20, `başarılı inişler ${(Math.max(...N.slice(0, 10).map((p) => p[0])) - Math.min(...N.slice(0, 10).map((p) => p[0]))).toFixed(0)} px'e yayılır`);
 }
 
-console.log(fail ? `\n${fail} HATA` : '\nTÜM KONTROLLER GEÇTİ');
+console.log(fail ? `\n${fail} HATA` : '\nTüm kontroller geçti');
 process.exit(fail ? 1 : 0);
