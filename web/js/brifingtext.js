@@ -99,15 +99,13 @@ export function briefKind({ search = '', visited = false, view = 'lab', exp = 'a
   return visited ? 'return' : 'new';
 }
 
-// öngörülen temas anı (moonsite.js lunarTimes; eski tasarımlarda t_L − 27 dk)
-const touchTime = (D) => D.tTouch ?? D.t_L - 1620;
 // brifing özeti (tasarlanmış görev): utc(t) → metin; DV sıralı (tasarımın sırası)
 export function briefSummary(D, utc) {
   if (!D || !D.LAUNCH) return null;
   const dv = Object.entries(D.DV || {}).filter(([, v]) => Number.isFinite(v));
   const total = dv.reduce((a, [, v]) => a + v, 0);
   const days = D.t_L != null ? (D.t_L - D.LAUNCH.t_launch) / 86400 : null;
-  return { launch: utc(D.LAUNCH.t_launch), landing: D.t_L != null ? '~' + utc(touchTime(D)) : null, days, dv, total, sunEl: D.sunElAtLanding ?? null, label: D.label || '' };
+  return { launch: utc(D.LAUNCH.t_launch), landing: D.t_L != null ? utc(D.t_L) : null, days, dv, total, sunEl: D.sunElAtLanding ?? null, label: D.label || '' };
 }
 
 // ---------------------------------------------------------------- Aşama 2: şematik profil yolları ve gerekçeler
@@ -188,7 +186,7 @@ export function briefTimeline(D) {
   if (D.TLI && D.TLI.t_ign) out.push(['Ay\'a aktarma yakışı (TLI)', D.TLI.t_ign]);
   if (D.ARRIVAL && D.ARRIVAL.t_P) out.push([D.HALO ? 'Halo yörüngesine giriş' : 'Ay yörüngesine giriş (LOI)', D.ARRIVAL.t_P]);
   if (D.HALO && D.HALO.tDep) out.push(['Halodan ayrılış', D.HALO.tDep]);
-  if (D.t_L != null) out.push(['İniş', touchTime(D)]);
+  if (D.t_L != null) out.push(['İniş', D.t_L]);
   return out.filter(([, t]) => Number.isFinite(t)).sort((a, b) => a[1] - b[1]).map(([k, t]) => ({ k, t, dt: t - t0 }));
 }
 // T+ süre metni: g sa dk (UNIT dile göre arayüzde; burada sayılar)

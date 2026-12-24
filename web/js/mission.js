@@ -913,10 +913,12 @@ export class Mission {
 
   *lunarOps() {
     const P = this.P;
+    // yakıtı biten ve inemeyecek araç burada durur: yoksa Ay'dan uzaklaşan araca aylarca iniş güdümü uçuruluyordu (dakikalarca işlemci). İki kademede iniş kademesinin yakıtı ayrıdır
+    if ((this.veh.k === this.veh.stages.length - 1 || E.elements(...P.s.seleno(), E.MU_M).e >= 1) && this.stranded()) return;
     const n = Math.sqrt(E.MU_M / (E.R_M + this.hLlo) ** 3), Tp = TWO_PI / n;
     const tMinDoi = (this.tLlo ?? P.s.t) + (this.nLlo - 0.5) * Tp, doiAng = Math.PI + PDI_ANGLE;          // LLO başlangıcından (LOI-1 sonu; LOI-2 araya girse de)
     P.hMaxCoast = 60.0;
-    this.tNext = tMinDoi + 600;
+    this.tNext = Math.max(tMinDoi, (this.plan.find((p) => p.key === 'DOI') || { t: 0 }).t);
     yield* this.until(tMinDoi);
     for (;;) {
       const tLand = P.s.t + (doiAng - PDI_ANGLE) / n + 700.0;
@@ -1269,7 +1271,7 @@ export class Mission {
     if (this.veh.active.prop > 0) return false;
     const [rs, vs] = this.P.s.seleno(), el = E.elements(rs, vs, E.MU_M);
     if (el.rp < this.site.r && (el.e < 1 || dot(rs, vs) < 0)) return false;                 // eninde sonunda yüzeye iner
-    this.log(`Yakıt bitti: araç Ay yörüngesinde kaldı (periselen ${(el.rp - this.site.r).toFixed(1)} km)`, 'STRANDED');
+    this.log(el.e >= 1 ? 'Yakıt bitti: araç Ay yörüngesine giremedi, Ay\'dan uzaklaşıyor' : `Yakıt bitti: araç Ay yörüngesinde kaldı (periselen ${(el.rp - this.site.r).toFixed(1)} km)`, 'STRANDED');
     this.result = { ok: false, stranded: true, prop: 0, why: this.fuelWhy() }; this.done = true;
     return true;
   }

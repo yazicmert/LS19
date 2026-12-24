@@ -127,5 +127,12 @@ const fly = (landing, slope = null, o = {}) => {
   check('serbest güdüm, TRN yok: iniş yeri kapıdan erişilemezse yanına yumuşak inilir', M.result.ok && vh < 0.8, `yatay ${vh.toFixed(2)} m/s, ıska ${Math.hypot(...M.result.posErr_m).toFixed(0)} m, ${M.events.some((e) => e.key === 'AIM') ? 'nişan kaydırıldı' : 'nişan yerinde'}`);
 }
 
+// ---------------------------------------------------------------- 8) LOI'de yakıtı biten araç: iniş güdümü boşuna uçurulmaz
+{
+  const M = new Mission({ design: ALL.profiles.APOLLO.design, landing: 'opt' }); M.P.tLimit = Infinity; let n = 0;
+  for (let az = false; !M.gen.next().done && n < 3e5; n++) if (!az && M.events.some((e) => e.key === 'LOI')) { az = true; M.veh.active.prop = 60; }
+  check('LOI\'de yakıt biterse görev orada sona erer (araç Ay\'dan uzaklaşıyor)', M.done && M.result.stranded && M.P.s.t < ALL.profiles.APOLLO.design.t_L && /uzaklaşıyor/.test(M.events[M.events.length - 1].msg), `${n} adım`);
+}
+
 console.log(fail ? `\n${fail} HATA` : '\nTüm temas testleri geçti');
 process.exit(fail ? 1 : 0);

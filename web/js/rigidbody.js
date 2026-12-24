@@ -26,7 +26,8 @@ export const ROLES = {
     ctl: { wMax: 2, wCruise: 1.5, Kw: 1.2, Ki: 0.35, thLin: 2.0, brake: 0.5, dt: 0.1 }, cgOff: [0.020, 0.015], align: [0.0008, -0.0006] },
 };
 export const Z_FEET = -2.9, GAP = 0.15;                           // iniş ayaklarının gövde çerçevesindeki z'si; kademeler arası boşluk (m)
-const stageRole = (st) => (st.dyn && st.dyn.role) || (st.T >= 50 ? 'tli' : /yörünge/i.test(st.name || '') ? 'orb' : 'lander');
+// önce ad: kullanıcının güçlü iniş aracı (itki ≥ 50 kN) da iniş aracı gövdesidir, 16 m'lik TLI kademesi değil (yanlış eylemsizlik ve denetleyiciyle inişte devriliyordu)
+const stageRole = (st) => (st.dyn && st.dyn.role) || (/yörünge/i.test(st.name || '') ? 'orb' : /^İniş/.test(st.name || '') ? 'lander' : st.T >= 50 ? 'tli' : 'lander');
 const SPEC = new WeakMap();
 export function stageSpec(st) {                                    // kademe nesnesine bağlı önbellekli özellikler (st.dyn ile üzerine yazılabilir)
   let s = SPEC.get(st);

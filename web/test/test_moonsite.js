@@ -12,7 +12,7 @@ import { designMission, findLandingWindow, normalizeConfig, DEFAULT_CONFIG, PROF
 import { Mission, twoStageDesign, siteIcrf, siteMe, R_SITE } from '../js/mission.js';
 import { initConic } from '../js/conic.js';
 import * as MS from '../js/moonsite.js';
-const { siteOf, LUNAR_SITES, DEFAULT_SITE, validSite, ephSpanDays } = MS;
+const { siteOf, LUNAR_SITES, DEFAULT_SITE, validSite, ephSpanDays, planTime } = MS;
 
 const TOL_SITE_M = 50, MIN_FROM_A11_KM = 100;
 let ok = true;
@@ -112,6 +112,19 @@ for (const id of Object.keys(LUNAR_SITES)) {
   check(/cfg, \{ retry: true \}\)/.test(src('app.js')) && !/retry/.test(src('windowscan.js')) && !/retry/.test(src('profilecompare.js')) && !/retry/.test(src('designwork.js').replace(/\/\/.*$/gm, '')), 'yeniden denemeyi yalnız Tasarla açar; pencere/gün taramaları ve profil karşılaştırması (iş parçacığı dahil) açmaz');
   check(ephSpanDays({ moonSite: 'A16' }) === 200 && ephSpanDays({ MOONSITE: 'A16' }) === 200 && ephSpanDays({}) === 120 && ephSpanDays(null) === 120,
     'efemeris penceresi: Apollo 11 dışında 200 gün (iki yeniden deneme + görev sığar), varsayılanda 120 gün (eskisi gibi)');
+}
+
+// 5) görev çizelgesi: plandaki anlar uçulanla aynı (eskiden L2 profilinde temas 20 dk geç, NRHO'da 50 dk erken yazılıyordu)
+{
+  const A = JSON.parse(fs.readFileSync(new URL('../data/designs_default.json', import.meta.url)));
+  for (const [k, p] of Object.entries(A.profiles)) {
+    makeLive(SPK, PCK, eo, A.tStart); E.setMoonZone(E.SOI_M);
+    const M = new Mission({ design: twoStageDesign(p.design), landing: 'opt' }); M.P.tLimit = Infinity; for (;;) if (M.gen.next().done) break;
+    const d = ['LOI', 'DOI', 'SEP2', 'PDI', 'INDI'].map((q) => { const e = M.events.find((x) => x.key === q), pl = M.plan.find((x) => x.key === q); return [q, e && pl ? pl.t - e.t : NaN]; });
+    check(d.every(([q, x]) => Math.abs(x) < (q === 'INDI' ? 60 : q === 'SEP2' ? 100 : 20)) && Math.abs(p.design.tTouch - M.plan.find((x) => x.key === 'INDI').t) < 1, `${k}: plan − uçulan ${d.map(([q, x]) => `${q} ${x.toFixed(0)} s`).join(', ')}`);
+  }
+  const q = { key: 'PDI', t: 1000 };
+  check(planTime(q, { t: 900 }, false, 950, 910).t === 900 && planTime(q, null, true, 950, 910).t === 950 && planTime(q, null, false, 950, 910).est && planTime({ key: 'SEP2', t: 800 }, null, true, 950, 700).t === 800, 'olaya atla: gerçekleşende gerçek an, sıradakinde fiziğin öngörüsü, sonrakilerde kestirim');
 }
 
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);
