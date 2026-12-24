@@ -175,8 +175,10 @@ export class CineUI {
   // Satır kırılır, hiçbir kaynak kesilmez (OpenStreetMap ve Mapzen adlarının görünmesi lisans koşulu); siyah bant yetmiyorsa alttaki öğeler --cr kadar yukarı çıkar
   credit(text) {
     const c = this.f.credit; if (!c || c.textContent === (text || '')) return;
-    c.textContent = text || ''; this.root.style.setProperty('--cr', text ? `${(c.offsetHeight || 0) + 10}px` : '0px');
+    c.textContent = text || ''; this.atifYeri();
+    if (!this.atifRO && typeof ResizeObserver !== 'undefined') { this.atifRO = new ResizeObserver(() => this.atifYeri()); this.atifRO.observe(c); }      // pencere boyu ya da yazı tipi değişince satır sayısı değişir
   }
+  atifYeri() { const c = this.f.credit, v = c.textContent ? `${c.offsetHeight + 10}px` : '0px'; if (this.cache.cr !== v) { this.cache.cr = v; this.root.style.setProperty('--cr', v); } }
   // ses düğmesi: sessizse "Sessiz" (üstü çizili hoparlör)
   setMuted(on) { const b = this.muteBtn; if (!b) return; setBtn(b, on ? 'mute' : 'volume', on ? 'Sessiz' : 'Ses'); b.setAttribute('aria-pressed', String(!!on)); b.setAttribute('aria-label', on ? 'Sesi aç' : 'Sesi kapat'); }
   // olay alt yazısı (kalkış anonsları, Ay'ın arkası, temas ışığı…): sağ altta kısa süre; yenisi eskisinin yerine geçer
