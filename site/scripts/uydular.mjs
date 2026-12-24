@@ -11,13 +11,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { modelFor, MODELS, srcOf } from '../../web/js/satcatalog.js';
-import { mapGp, mapGcat, parseTsv, indexBy, checkSat, compareSats } from '../lib/sat.js';
+import { mapGp, mapGcat, indexBy, checkSat, compareSats } from '../lib/sat.js';
+import { gcatOku, oncekiSatir, gcatGuncel } from './gcat.mjs';
 import { indexSatcat, buildCat, catJson, checkCat } from '../lib/satcat.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'site/data/satellites.json'), CAT_OUT = path.join(ROOT, 'site/data/satcat.json');
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 const RAPOR = process.argv.includes('--rapor') ? process.argv[process.argv.indexOf('--rapor') + 1] : null;
-const DATA = process.env.LS19_DATA_RAW?.replace(/\/$/, '') || 'https://raw.githubusercontent.com/yazicmert/LS19-data/data', GCAT = 'https://planet4589.org/space/gcat/tsv';
+const DATA = process.env.LS19_DATA_RAW?.replace(/\/$/, '') || 'https://raw.githubusercontent.com/yazicmert/LS19-data/data';
 const SKIP = new Set(['ssl1300']);
 const pick = (row, k) => { const v = row && String(row[k] || '').trim(); return v && v !== '-' ? v : null; };                                          // temsilî model: uydunun kendisinin değil
 // satcatalog.js başlıkları Türkçe; İngilizceleri (yalnız Türkçe sözcük içerenler)
@@ -32,12 +33,12 @@ const TITLE_EN = {
   themis: 'THEMIS / ARTEMIS', swas: 'SWAS (Submillimeter Wave Astronomy Satellite)', jason: 'Jason-2 (OSTM)',
 };
 
-async function get(url, as = 'json') {
+async function get(url) {
   for (let k = 1; ; k++) {
     try {
       const r = await fetch(url, { headers: { ...UA, ...(url.startsWith(DATA) && process.env.LS19_VERI_TOKEN ? { Authorization: 'token ' + process.env.LS19_VERI_TOKEN } : {}) }, signal: AbortSignal.timeout(180_000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return as === 'json' ? await r.json() : await r.text();
+      return await r.json();
     } catch (e) {
       if (k >= 3) throw new Error(`${url}: ${e.message}`);
       await new Promise((res) => setTimeout(res, 3000 * k));
@@ -45,17 +46,16 @@ async function get(url, as = 'json') {
   }
 }
 
-const [gp, meta, satcatTxt, launchTxt, orgsTxt, sitesTxt, psatTxt, sat100kTxt, psat100kTxt] = await Promise.all([
+const [gp, meta, { text, rows, gcatRows }] = await Promise.all([
   get(`${DATA}/gp_active.json`), get(`${DATA}/meta.json`),
-  get(`${GCAT}/cat/satcat.tsv`, 'text'), get(`${GCAT}/launch/launch.tsv`, 'text'), get(`${GCAT}/tables/orgs.tsv`, 'text'), get(`${GCAT}/tables/sites.tsv`, 'text'), get(`${GCAT}/cat/psatcat.tsv`, 'text'),
-  get(`${GCAT}/cat/satcat100k.tsv`, 'text'), get(`${GCAT}/cat/psatcat100k.tsv`, 'text'),          // 100 000 ve üstü NORAD numaraları ayrı dosyada
+  // 100 000 ve üstü NORAD numaraları ayrı dosyada (…100k)
+  gcatOku(['cat/satcat.tsv', 'cat/satcat100k.tsv', 'cat/psatcat.tsv', 'cat/psatcat100k.tsv', 'launch/launch.tsv', 'tables/orgs.tsv', 'tables/sites.tsv'], { onceki: oncekiSatir(OUT) }),
 ]);
 if (!Array.isArray(gp) || gp.length < 5000) throw new Error(`GP verisi beklenmeyen: ${Array.isArray(gp) ? gp.length : typeof gp} kayıt`);
-const gcatUpdated = (/# Updated (\d{4} \w{3} +\d{1,2})/.exec(satcatTxt) || [])[1] || null;
-const satRows = parseTsv(satcatTxt), psatRows = [...parseTsv(psatTxt), ...parseTsv(psat100kTxt)];
+const gcatUpdated = gcatGuncel(text['satcat.tsv']);
+const satRows = rows['satcat.tsv'], psatRows = [...rows['psatcat.tsv'], ...rows['psatcat100k.tsv']];
 const satcat = indexBy(satRows, 'Satcat'), psat = indexBy(psatRows, 'JCAT');
-const tables = { launches: indexBy(parseTsv(launchTxt), 'Launch_Tag'), orgs: indexBy(parseTsv(orgsTxt), 'Code'), sites: indexBy(parseTsv(sitesTxt), 'Site') };
-if (satcat.size < 50000 || tables.launches.size < 5000) throw new Error('GCAT tabloları eksik');
+const tables = { launches: indexBy(rows['launch.tsv'], 'Launch_Tag'), orgs: indexBy(rows['orgs.tsv'], 'Code'), sites: indexBy(rows['sites.tsv'], 'Site') };
 
 // seçim: modeli olan uydular; aynı modeli paylaşanlar (kardeş uydular) ayrı kayıt, model notuyla
 const picked = [];
@@ -80,14 +80,14 @@ const objects = picked.map(([g, m]) => {
 
 const next = {
   retrieved, gp: { source: 'CelesTrak GP (OMM), group "active"', copied: meta && meta.t ? new Date(meta.t).toISOString() : null },
-  gcat: { source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated: gcatUpdated }, objects,
+  gcat: { source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated: gcatUpdated }, gcatRows, objects,
 };
 const errors = objects.flatMap((s) => checkSat(s, retrieved));
 if (objects.length < 30) errors.push(`yalnız ${objects.length} uydu eşleşti`);
 const prev = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
 const { notes, stop } = compareSats(prev, next);
 // tüm uydular kataloğu: GCAT özeti (etkin kümenin tamamı; 100k üstü numaralar dahil)
-const cat = buildCat(gp, { satcat: indexSatcat([...satRows, ...parseTsv(sat100kTxt)]), psat, ...tables }, { retrieved, gcat: next.gcat, gp: { source: next.gp.source } });
+const cat = buildCat(gp, { satcat: indexSatcat([...satRows, ...rows['satcat100k.tsv']]), psat, ...tables }, { retrieved, gcat: next.gcat, gp: { source: next.gp.source } });
 const prevCat = fs.existsSync(CAT_OUT) ? JSON.parse(fs.readFileSync(CAT_OUT, 'utf8')) : null;
 const catErr = checkCat(cat, prevCat).map((x) => `katalog: ${x}`);
 if (!objects.every((o) => cat.sats.some((r) => r[0] === o.norad))) catErr.push('katalog: modelli uydulardan biri özette yok');

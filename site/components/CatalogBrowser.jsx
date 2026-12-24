@@ -55,7 +55,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
         {res && res.q ? (
           res.rows.length ? (
             <ul className="cat__find">
-              {res.rows.map((r) => <li key={r.des}><Link href={href(r.des)}>{r.full}</Link>{shapeIds[r.des] ? <span className="flag">{C.shape}</span> : null}{visited[r.des] ? <span className="flag flag--cobalt">{L.ms.short}</span> : null}</li>)}
+              {res.rows.map((r) => <li key={r.des}><Link href={href(r.des)} prefetch={false}>{r.full}</Link>{shapeIds[r.des] ? <span className="flag">{C.shape}</span> : null}{visited[r.des] ? <span className="flag flag--cobalt">{L.ms.short}</span> : null}</li>)}
             </ul>
           ) : res.partial ? null : <p className="flt__none">{F.none}</p>
         ) : res && res.rows.length ? (
@@ -67,7 +67,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
                   {res.rows.map((r) => (
                     <tr key={r.spk}>
                       <td className="tbl__num">{r.number ?? ''}</td>
-                      <th scope="row"><Link href={href(r.des)}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm">PHA</span> : r.neo ? <span className="flag flag--sm">NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">3D</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
+                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm">PHA</span> : r.neo ? <span className="flag flag--sm">NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">3D</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
                       <td className="txt">{clsName(lang, { code: r.cls, name: r.cls })}</td>
                       <td className="r">{r.H != null ? num(lang, r.H, 2) : '—'}</td>
                       <td className="r">{r.D != null ? sig(lang, r.D, 3) : '—'}</td>

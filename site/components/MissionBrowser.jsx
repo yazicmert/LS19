@@ -55,7 +55,7 @@ export default function MissionBrowser({ lang, total }) {
                   {res.rows.map((r) => (
                     <tr key={r.id}>
                       <td className="mono">{r.d}</td>
-                      <th scope="row"><Link href={`/${lang}/missions/${r.id}`}>{r.n}</Link>{r.fe ? <span className="flag flag--sm gv__fe">{G.fe}</span> : null}{r.ok !== 'S' ? <span className={`flag flag--sm${r.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[r.ok]}</span> : null}{r.hw ? <span className="plm__parts">{r.hw}</span> : null}</th>
+                      <th scope="row"><Link href={`/${lang}/missions/${r.id}`} prefetch={false}>{r.n}</Link>{r.fe ? <span className="flag flag--sm gv__fe">{G.fe}</span> : null}{r.ok !== 'S' ? <span className={`flag flag--sm${r.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[r.ok]}</span> : null}{r.hw ? <span className="plm__parts">{r.hw}</span> : null}</th>
                       <td><span className={`flag flag--sm gv__k--${r.kind}`}>{G.kinds[r.kind]}</span></td>
                       <td>{r.lvs ? <Link href={`/${lang}/rockets/${r.lvs}`}>{r.lv}</Link> : r.lv || '—'}</td>
                       <td>{r.ss ? <Link href={`/${lang}/launches/sites/${r.ss}`}>{r.st}</Link> : r.st || '—'}</td>

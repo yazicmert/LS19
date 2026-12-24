@@ -11,7 +11,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseTsv, gcatDate } from '../lib/sat.js';
+import { gcatDate } from '../lib/sat.js';
+import { gcatOku, oncekiSatir, gcatGuncel } from './gcat.mjs';
 import { gorevler, laterOrbit, txt, num, pieceBase, isPayload } from './gorevsonuc.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'site/data/planets.json');
@@ -19,7 +20,7 @@ const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 const JPL_UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };   // JPL: kimlik ve iletişim
 const isJpl = (url) => /^https:\/\/[^/]*\.jpl\.nasa\.gov\//.test(url);
-const JPL = 'https://ssd.jpl.nasa.gov', GCAT = 'https://planet4589.org/space/gcat/tsv';
+const JPL = 'https://ssd.jpl.nasa.gov';
 async function get(url, local) {
   if (YEREL) return fs.readFileSync(path.join(YEREL, local), 'utf8');
   for (let k = 1; ; k++) {
@@ -38,13 +39,13 @@ const BODIES = [
   { key: 'Neptune', slug: 'neptune', hz: 899, world: 'Neptune' }, { key: 'Pluto', slug: 'pluto', hz: 999, world: 'Pluto' },
 ];
 // GCAT birlikte, JPL sırayla (aynı anda tek istek)
-const gcatP = Promise.all([get(`${GCAT}/cat/lprcat.tsv`, 'lprcat.tsv'), get(`${GCAT}/cat/landercat.tsv`, 'landercat.tsv'), get(`${GCAT}/tables/orgs.tsv`, 'orgs.tsv')]);
+const gcatP = gcatOku(['cat/lprcat.tsv', 'cat/landercat.tsv', 'tables/orgs.tsv'], { yerel: YEREL, onceki: oncekiSatir(OUT) });
 const jplT = [], ELDE = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
 if (GCAT_ONLY && !ELDE) throw new Error('--gcat: data/planets.json yok');
 if (!GCAT_ONLY) for (const [u, f] of [[`${JPL}/planets/phys_par.html`, 'phys.html'], [`${JPL}/planets/approx_pos.html`, 'approx.html'], [`${JPL}/sats/discovery.html`, 'disc.html'], [`${JPL}/sats/phys_par/`, 'sphys.html'],
   [`${JPL}/sats/elem/`, 'selem.html'], ['https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=134340&full-prec=1', 'pluto.json'],
   ...BODIES.map((b) => [`${JPL}/api/horizons.api?format=text&COMMAND=%27${b.hz}%27&MAKE_EPHEM=NO&OBJ_DATA=YES`, `h${b.hz}.txt`])]) jplT.push(await get(u, f));
-const [physH = '', approxH = '', discH = '', sphysH = '', selemH = '', plutoJ, ...hz] = jplT, [lprT, landT, orgT] = await gcatP;
+const [physH = '', approxH = '', discH = '', sphysH = '', selemH = '', plutoJ, ...hz] = jplT, { text: gcatT, rows: gcatR, gcatRows } = await gcatP;
 const HZ = Object.fromEntries(BODIES.map((b, k) => [b.key, hz[k]]));
 
 // 1) fiziksel tablo: adın ardından 10 değer (± belirsizlikler atlanır): ekv. yarıçap, ort. yarıçap, kütle, yoğunluk, dönme (g; eksi = ters),
@@ -76,10 +77,10 @@ function horizons(t) {
 const disc = plain(discH), moons = (name) => { const m = new RegExp(`${name}: (\\d+) I `).exec(disc); return m ? +m[1] : 0; };
 
 // 5) görevler (GCAT): lprcat olayları ve landercat inişleri, fırlatmaya (Launch_Tag) göre
-const orgs = new Map(parseTsv(orgT).map((r) => [r.Code, r])), orgName = (codes) => (txt(codes) || '').split('/').map((c) => { const o = orgs.get(c.trim().replace(/\?$/, '')); return o ? txt(o.ShortEName) || txt(o.ShortName) || c : c; }).filter(Boolean);
-const lpr = parseTsv(lprT), land = parseTsv(landT);
+const orgs = new Map(gcatR['orgs.tsv'].map((r) => [r.Code, r])), orgName = (codes) => (txt(codes) || '').split('/').map((c) => { const o = orgs.get(c.trim().replace(/\?$/, '')); return o ? txt(o.ShortEName) || txt(o.ShortName) || c : c; }).filter(Boolean);
+const lpr = gcatR['lprcat.tsv'], land = gcatR['landercat.tsv'];
 const iso = (s) => { const d = gcatDate(s); return d ? d.iso : null; };
-const updated = (/# Updated (\d{4} \w{3} +\d{1,2})/.exec(lprT) || [])[1] || null;
+const updated = gcatGuncel(gcatT['lprcat.tsv']);
 const { missionsFor, event, landing } = gorevler({ lpr, land, iso, orgName, updated: iso(updated) });
 
 // 6) doğal uydular (JPL SSD): ortalama yörünge elemanları (sats/elem; Laplace düzlemi > ekvator > ekliptik), fiziksel parametreler
@@ -280,6 +281,8 @@ if (Math.abs(by.Earth.phys.r - 6371) > 1 || Math.abs(by.Jupiter.phys.r - 69911) 
 if (by.Mars.missions.length < 30 || by.Moon.missions.length < 80 || by.Venus.missions.length < 25 || by.Neptune.missions.length < 1) errors.push('görev sayıları az');
 const prev = ELDE;
 const nM = out.reduce((n, b) => n + b.missions.length, 0);
+// JPL sayfasının biçimi değişirse ayrıştırıcı boş döner: daha önce bilinen değer (eğiklik, sıcaklık, basınç, uydu sayısı) sessizce silinmesin
+for (const b of out) { const e = prev && prev.bodies.find((x) => x.key === b.key); for (const k of ['obliquity', 'temp', 'pressure', 'moons']) if (e && e[k] && !b[k]) errors.push(`${b.key}: ${k} okunamadı`); }
 if (prev && nM < prev.missionCount) errors.push(`görev sayısı azaldı: ${prev.missionCount} → ${nM}`);
 const nMoons = out.reduce((n, b) => n + (b.moonList || []).length, 0), io = (by.Jupiter.moonList || []).find((x) => x.name === 'Io'), titan = (by.Saturn.moonList || []).find((x) => x.name === 'Titan');
 if (nMoons < 400 || !io || Math.abs(io.a - 421800) > 1000 || !titan || Math.abs(titan.r - 2575) > 5) errors.push(`uydular: ${nMoons}, Io/Titan değerleri`);
@@ -290,7 +293,7 @@ const eksik = [...new Set(lpr.filter(isPayload).map((r) => txt(r.Primary)))].fil
 if (eksik.length) console.warn(`sayfası olmayan dünya: ${eksik.join(', ')}`);
 if (errors.length) { console.error(`veri yazılmadı:\n${errors.map((x) => `  - ${x}`).join('\n')}`); process.exit(1); }
 const today = new Date().toISOString().slice(0, 10);
-fs.writeFileSync(OUT, JSON.stringify({ retrieved: GCAT_ONLY ? ELDE.retrieved : today, gcatUpdated: updated, missionCount: nM, bodies: out, small }) + '\n');
+fs.writeFileSync(OUT, JSON.stringify({ retrieved: GCAT_ONLY ? ELDE.retrieved : today, gcatUpdated: updated, gcatRows, missionCount: nM, bodies: out, small }) + '\n');
 fs.writeFileSync(path.join(ROOT, 'site/data/craft.json'), JSON.stringify({ retrieved: today, gcatUpdated: updated, craft }) + '\n');
 fs.writeFileSync(PAY, JSON.stringify(pay) + '\n');
 const summary = `${out.length} cisim; ${small.length} küçük cisim (${small.reduce((n, x) => n + x.missions.length, 0)} görev); ${nMoons} uydu; ${craft.length} araç (${craft.filter((c) => c.instr.length).length} tanesinde alet listesi); ${nM} görev (${out.map((b) => `${b.key} ${b.missions.length}`).join(', ')}). GCAT ${updated}.`;
