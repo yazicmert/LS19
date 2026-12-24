@@ -140,7 +140,7 @@ export class AsteroidLayer {
     this.texSun = { value: new THREE.Vector3(1, 0, 0) }; this.rockObj = this.rock;
     this.rockDefault = this.rock.geometry; this.rockKey = null; this.shapeGeo = new Map(); this.shapes = null;
     fetch('models/ast/katalog.json').then((r) => (r.ok ? r.json() : null)).then((j) => { this.shapes = j; }).catch(() => {});
-    // DAMIT (ışık eğrisi tersine çevirme, CC BY 4.0): ~4400 asteroit için şekil + dönme ekseni; parçalar gzip'li, seçilince indirilir
+    // DAMIT (ışık eğrisi tersine çevirme, CC BY 4.0): ~5800 asteroit için şekil + dönme ekseni; parçalar gzip'li, seçilince indirilir
     this.damit = null; this.damitShards = new Map();
     fetch('models/ast/damit/damit.json').then((r) => (r.ok ? r.json() : null)).then((j) => { this.damit = j; }).catch(() => {});
     // eski dönemli NEO'lar: N-cisim ile güncel döneme taşınmış öğeler ve Dünya'ya çarpmış cisimler (tools/neo_epok.mjs, haftalık).
