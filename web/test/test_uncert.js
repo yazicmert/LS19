@@ -1,5 +1,5 @@
 // Saptırma belirsizliği (uncert.js): kovaryans ayrıştırma, öğe dönüşümleri, B-düzlemine doğrusal taşıma ↔ örneklenmiş yörüngelerin tam tümlemesi,
-// Monte Carlo olasılıkları ve kütle/β belirsizlik modeli.
+// çarpma olasılıkları ve kütle/β belirsizlik modeli.
 import fs from 'fs';
 import * as D from '../js/deflect.js';
 import * as U from '../js/uncert.js';
@@ -10,13 +10,19 @@ const ab = (f) => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOf
 const eng = new D.DeflectEngine(ab(new URL('../data/de440s.bsp', import.meta.url)));
 const j = JSON.parse(fs.readFileSync(new URL('./fixtures/sbdb_99942.json', import.meta.url)));
 eng.ng = D.ngFromSbdb(j.orbit.model_pars);
+// tohumlu normal dağılım (mulberry32 + Box–Muller): bağımsız örnekleme denetimleri için
+function rng(seed) {
+  let a = seed >>> 0;
+  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return { normal: () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u()) };
+}
 
 // ---------------------------------------------------------------- 1. tohumlu normal dağılım
 {
-  const R = U.rng(7); let s = 0, s2 = 0; const N = 20000;
+  const R = rng(7); let s = 0, s2 = 0; const N = 20000;
   for (let k = 0; k < N; k++) { const x = R.normal(); s += x; s2 += x * x; }
-  const R2 = U.rng(7);
-  check(Math.abs(s / N) < 0.02 && Math.abs(s2 / N - 1) < 0.03 && R2.normal() === U.rng(7).normal(), 'rng: ortalama 0, varyans 1, aynı tohum aynı dizi');
+  const R2 = rng(7);
+  check(Math.abs(s / N) < 0.02 && Math.abs(s2 / N - 1) < 0.03 && R2.normal() === rng(7).normal(), 'rng: ortalama 0, varyans 1, aynı tohum aynı dizi');
 }
 
 // ---------------------------------------------------------------- 2. kütle ve β belirsizliği
@@ -26,18 +32,21 @@ check(Math.abs(U.massSigma({}) - Math.hypot(1.05, 0.3)) < 1e-12 && U.massSigma({
 check(Math.abs(U.dvSigma('kinetic', 0.3) - Math.hypot(0.3, 0.25)) < 1e-12 && U.dvSigma('thrust', 0.3) === 0.3, 'Δv belirsizliği: kinetikte β da katılır');
 check(U.dvSigma('tractor', 1.1, 0.25, 0.35) === 0.7 && U.diamSigma({ Dmeasured: true, D: 0.34, Dsig: 0.04 }) === 0.04 / 0.34, 'çekim traktörü: Δv ∝ 1/R², kütleden bağımsız (σ = 2·σ_D)');
 
-// ---------------------------------------------------------------- 3. Monte Carlo
+// ---------------------------------------------------------------- 3. çarpma olasılığı
 {
-  const base = { n0: [0, 0], shift: [10000, 0], bE: 10000, sDv: 0.3, SB: null, N: 20000, seed: 3 };
-  const m = U.monteCarlo(base);
-  check(m.pImpact0 === 1 && Math.abs(m.pImpact - 0.5) < 0.02, 'kayma = yakalama yarıçapı, Δv belirsiz → kurtulma olasılığı %50: ' + (1 - m.pImpact).toFixed(3));
-  const need = U.dvForConfidence(1, 0.3, 1);                                  // 1σ: %84
-  const m2 = U.monteCarlo({ ...base, shift: [10000 * need, 0] });
-  check(Math.abs(1 - m2.pImpact - 0.8413) < 0.015, '%84 güven için gereken Δv çarpanı exp(σ): ' + (1 - m2.pImpact).toFixed(3));
-  const m3 = U.monteCarlo({ ...base, sDv: 0, shift: [3000, 4000], n0: [20000, 0] });
-  check(m3.pImpact0 === 0 && m3.pImpact === 0 && m3.kQ.every((k) => k === 1), 'belirsizlik yoksa sonuç deterministik');
-  const m4 = U.monteCarlo({ n0: [0, 0], shift: [0, 0], bE: 1, sDv: 0, SB: [[1, 0], [0, 1]], N: 40000, seed: 5 });
-  check(Math.abs(m4.pImpact0 - (1 - Math.exp(-0.5))) < 0.01, 'yörünge hatası: 2B normal, 1σ dairesinin içi %39,3: ' + m4.pImpact0.toFixed(3));
+  const base = { n0: [0, 0], shift: [10000, 0], bE: 10000, sDv: 0.3, SB: null }, m = U.carpmaOlasiligi(base);
+  check(m.pImpact0 === 1 && Math.abs(m.pImpact - 0.5) < 1e-6, 'kayma = yakalama yarıçapı, Δv belirsiz → kurtulma olasılığı %50');
+  const m2 = U.carpmaOlasiligi({ ...base, shift: [10000 * U.dvForConfidence(1, 0.3, 1), 0] });
+  check(Math.abs(1 - m2.pImpact - 0.841345) < 1e-5, '%84 güven için gereken Δv çarpanı exp(σ): ' + (1 - m2.pImpact).toFixed(5));
+  const m3 = U.carpmaOlasiligi({ ...base, sDv: 0, shift: [3000, 4000], n0: [20000, 0] });
+  check(m3.pImpact0 === 0 && m3.pImpact === 0 && m3.kQ.every((k) => k === 1), 'belirsizlik yoksa sonuç kesin');
+  check(Math.abs(U.daireOlasiligi([0, 0], [[1, 0], [0, 1]], 1) - (1 - Math.exp(-0.5))) < 1e-5, 'yörünge hatası: 2B normal, 1σ dairesinin içi %39,35 (kapalı biçim)');
+  const s = 5e6, a = 1.5e7, tail = U.daireOlasiligi([0, a], [[1, 0], [0, s * s]], 1e4), an = 2e4 / (s * Math.sqrt(2 * Math.PI)) * Math.exp(-a * a / 2 / s / s);
+  check(Math.abs(tail / an - 1) < 1e-3, `Sentry ölçeğinde küçük olasılık sıfıra yuvarlanmaz: ${tail.toExponential(3)} (kapalı biçim ${an.toExponential(3)})`);
+  // bağımsız örnekleme: eğik elips + belirsiz kayma
+  const o = { n0: [2e4, -5e3], shift: [1e3, 8e3], bE: 13773, sDv: 0.4, SB: [[9e7, 4e7], [4e7, 6e7]] }, r = U.carpmaOlasiligi(o), R = rng(5), N = 200000, l = Math.sqrt(9e7), c = 4e7 / l, q = Math.sqrt(6e7 - c * c); let h0 = 0, h1 = 0;
+  for (let k = 0; k < N; k++) { const z = R.normal(), x = o.n0[0] + l * z, y = o.n0[1] + c * z + q * R.normal(), kk = Math.exp(0.4 * R.normal()); if (Math.hypot(x, y) < o.bE) h0++; if (Math.hypot(x + kk * 1e3, y + kk * 8e3) < o.bE) h1++; }
+  check(Math.abs(r.pImpact0 - h0 / N) < 0.003 && Math.abs(r.pImpact - h1 / N) < 0.003, `sayısal tümlev ↔ 200.000 örnek: ${r.pImpact0.toFixed(4)} / ${(h0 / N).toFixed(4)}, itkili ${r.pImpact.toFixed(4)} / ${(h1 / N).toFixed(4)}`);
   const e = U.ellipse([[4, 0], [0, 1]]), e2 = U.ellipse([[2.5, 1.5], [1.5, 2.5]]);
   check(Math.abs(e.s1 - 2) < 1e-12 && Math.abs(e.s2 - 1) < 1e-12 && Math.abs(e.ang) < 1e-12 && Math.abs(e2.s1 - 2) < 1e-12 && Math.abs(e2.ang - Math.PI / 4) < 1e-12, 'kovaryans elipsi: yarı eksenler ve açı');
 }
@@ -69,7 +78,7 @@ console.log(`  doğrusal: σ1 ${E.s1.toFixed(2)} km, σ2 ${E.s2.toFixed(2)} km, 
 // örneklenmiş öğeler (Cholesky) → tam tümleme → B-düzlemi
 const L = (() => { const n = 6, A = cov.C, M = Array.from({ length: n }, () => new Array(n).fill(0));
   for (let i = 0; i < n; i++) for (let k = 0; k <= i; k++) { let s = A[i][k]; for (let p = 0; p < k; p++) s -= M[i][p] * M[k][p]; M[i][k] = i === k ? Math.sqrt(s) : s / M[k][k]; } return M; })();
-const R = U.rng(11), keys = ['e', 'q', 'tp', 'om', 'w', 'i'], pts = [];
+const R = rng(11), keys = ['e', 'q', 'tp', 'om', 'w', 'i'], pts = [];
 for (let k = 0; k < 150; k++) {
   const z = keys.map(() => R.normal()), el = { ...cov.el };
   keys.forEach((kk, i) => { let d = 0; for (let p = 0; p <= i; p++) d += L[i][p] * z[p]; el[kk] += d; });

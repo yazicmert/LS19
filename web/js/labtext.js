@@ -2,6 +2,7 @@
 import { fmt } from './format.js';
 import { AU, etFromJd, jdFromEt, kineticDv, G_SI, impactQ, qStarD } from './deflect.js';
 import { MONTHS, translateText } from './i18n.js';
+import { ellipse } from './uncert.js';
 
 export const LD = 384399;                                    // Ay uzaklığı, km
 const AYLAR = MONTHS;
@@ -77,9 +78,12 @@ export function needText(r, p) {
     return `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: ${fmt(p.gk, 1)} yarıçap uzaklıkta ${fmt(p.days, 0)} gün duran ≈ ${sig(mReq, 3)} kg'lık bir araç.`;
   }
   return p.method === 'kinetic'
-    ? `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: aynı hız ve β ile ≈ ${sig(req * r.M / (p.beta * p.U * 1000), 3)} kg'lık bir çarpıcı.`
+    ? `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: aynı hız ve β ile ≈ ${sig(gerekenKutle(req, r.M, p.beta, p.U) ?? Infinity, 3)} kg'lık bir çarpıcı.`
     : `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: ≈ ${sig(r.FreqN, 3)} N × ${fmt(p.days, 0)} gün itki.`;
 }
+
+// Δv (m/s) için gereken çarpıcı kütlesi: Δv = β·m·U/(M + m) ⇒ m = M·Δv/(β·U − Δv); çarpma hızı yetmiyorsa null
+export const gerekenKutle = (dvMps, M, beta, Ukms) => { const q = beta * Ukms * 1000 - dvMps; return q > 0 ? M * dvMps / q : null; };
 
 // ---------------------------------------------------------------- adım özetleri (başlık satırı)
 export const targetSummary = (t) => (t ? `${t.name}${t.Dkm ? ' · Ø ' + sizeText(t.Dkm) : ''}` : 'Asteroit seçin');
@@ -96,7 +100,7 @@ export function dartNote() {
   const M = 4.3e9, dv = kineticDv(579.4, 6.1449, 3.61, M), a = 1206, P = 11.921 * 3600, v = 2 * Math.PI * a / P;
   return `Doğrulama — DART/Dimorphos (2022): 579 kg, 6,14 km/s, β = 3,61, M = 4,3×10⁹ kg → başa baş Δv = ${fmt(dv * 1000, 2)} mm/s. `
     + `Ölçülen yörünge boyu bileşen 2,70 mm/s, ikili yörünge periyodunda ${fmt(3 * P * 2.7e-3 / v / 60, 1)} dk kısalma verir (gözlenen 33,0 ± 1,0 dk). `
-    + 'Apophis 2029 yakın geçişi bu motorla JPL CAD değerinden ~2 km farkla bulunur.';
+    + 'Apophis 2029 yakın geçişi bu motorla JPL CAD değerinden 1 km içinde bulunur.';
 }
 
 // ---------------------------------------------------------------- paylaşılabilir bağlantı ve deneme geçmişi
@@ -127,7 +131,7 @@ export function stateFromLink(q) {
     dir: Object.hasOwn(DIRS, yon || '') ? yon : null, hypo: sc === 'varsayim' ? true : sc === 'gercek' ? false : null };
   for (const k of ['m', 'U', 'beta', 'F', 'D', 'rho']) { const v = num(get(k)); s[k] = v != null && v > 0 ? v : null; }
   const g = num(get('gun')); s.days = g != null && g > 0 ? g : null;
-  const kk = num(get('k')); s.gk = kk != null && kk >= 1 && kk <= 50 ? kk : null;
+  const kk = num(get('k')); s.gk = kk != null && kk >= 1 ? kk : null;
   if (s.method === 'tractor') { s.gm = s.m; s.m = null; }
   const yv = (get('yv') || '').split(',').map(Number), yn = Math.hypot(...yv);
   s.dirVec = yv.length === 3 && yv.every(Number.isFinite) && yn > 0.5 ? yv.map((x) => x / yn) : null;
@@ -150,11 +154,11 @@ export function historyCsv(rows) {
   return [head.join(','), ...lines].join('\n') + '\n';
 }
 
-// ---------------------------------------------------------------- belirsizlik (uncert.js Monte Carlo sonucu → düz dil)
-// olasılık → yüzde sayısı ("%" şablondadır: çeviride "{0}%" olur); 4.000 örnekte en küçük adım %0,025
-const pct = (p) => (p <= 0 ? '0' : p >= 1 ? '100' : fmt(100 * p, p < 0.01 || p > 0.99 ? 2 : p < 0.1 || p > 0.9 ? 1 : 0));
+// ---------------------------------------------------------------- belirsizlik (uncert.js carpmaOlasiligi sonucu → düz dil)
+// olasılık → yüzde sayısı ("%" şablondadır: çeviride "{0}%" olur); küçük olasılık iki anlamlı basamakla yazılır (0,0010), 10⁻¹⁰'un altı 0
+const P_SIFIR = 1e-10, pct = (p) => (p < P_SIFIR ? '0' : 1 - p < P_SIFIR ? '100' : p < 0.01 ? sig(100 * p, 2) : p > 0.99 ? fmt(100 * p, Math.min(9, 1 - Math.floor(Math.log10(100 * (1 - p))))) : fmt(100 * p, p < 0.1 || p > 0.9 ? 1 : 0));
 export const sigPct = (s) => fmt(100 * (Math.exp(s) - 1), 0);                         // ln-σ → yüzde (çarpımsal 1σ)
-// mc: monteCarlo sonucu; o: { hypo, sM, sBeta, sDv, method, SB (2×2 ya da null), dvReqMps, M, p (parametreler) }
+// mc: carpmaOlasiligi sonucu; o: { hypo, sM, sBeta, sDv, method, SB (2×2 ya da null), dvReqMps, M, p (parametreler) }
 // Dönüş: { kind, title, detail: [cümle…] } (cümleler arayüzde ayrı metin düğümleri: çeviri her cümleyi ayrı eşler)
 export function uncertText(mc, o) {
   const src = o.method === 'kinetic' ? `Hız değişiminde kütle (1σ %${sigPct(o.sM)}) ve β (1σ %${sigPct(o.sBeta)}) belirsiz.`
@@ -164,12 +168,13 @@ export function uncertText(mc, o) {
   if (o.hypo) {
     const pm = 1 - mc.pImpact, kind = pm >= 0.95 ? 'good' : pm < 0.5 ? 'bad' : 'warn';
     const dv95 = o.dvReqMps * Math.exp(1.6449 * o.sDv);
-    const need = o.method === 'kinetic' ? `%95 güvenle kurtarmak için Δv ≈ ${sig(dv95 * 1000, 3)} mm/s: ≈ ${sig(dv95 * o.M / (o.p.beta * o.p.U * 1000), 3)} kg'lık çarpıcı.`
+    const need = o.method === 'kinetic' ? `%95 güvenle kurtarmak için Δv ≈ ${sig(dv95 * 1000, 3)} mm/s: ≈ ${sig(gerekenKutle(dv95, o.M, o.p.beta, o.p.U) ?? Infinity, 3)} kg'lık çarpıcı.`
       : `%95 güvenle kurtarmak için Δv ≈ ${sig(dv95 * 1000, 3)} mm/s.`;
     return { kind, title: `Belirsizlikle: %${pct(pm)} olasılıkla ıskalar`, detail: [src, range, need] };
   }
-  const orbit = o.SB ? `Geçiş noktasının yörünge belirsizliği (1σ) ≈ ${kmText(Math.sqrt(Math.max(o.SB[0][0], o.SB[1][1], 0)))} (JPL kovaryansı).` : 'Yörünge kovaryansı yok: yalnız itkinin belirsizliği hesaba katıldı.';
-  const kind = mc.pImpact < mc.pImpact0 ? 'good' : mc.pImpact > mc.pImpact0 ? 'bad' : 'info';
+  const orbit = o.SB ? `Geçiş noktasının yörünge belirsizliği (1σ) ≈ ${kmText(ellipse(o.SB).s1)} (JPL kovaryansı).` : 'Yörünge kovaryansı yok: yalnız itkinin belirsizliği hesaba katıldı.';
+  const p0 = mc.pImpact0, p1 = mc.pImpact, kind = Math.max(p0, p1) < P_SIFIR || Math.abs(p1 - p0) < 0.01 * p0 ? 'info' : p1 < p0 ? 'good' : 'bad';
+  if (!o.SB && Math.max(p0, p1) < P_SIFIR) return { kind, title: 'Çarpma olasılığı bilinmiyor', detail: [orbit, src, range] };          // nominal yörünge ıskalıyor, ne kadar belirsiz olduğu bilinmiyor: "%0" denemez
   return { kind, title: `Çarpma olasılığı: itkisiz %${pct(mc.pImpact0)} → itkili %${pct(mc.pImpact)}`, detail: [orbit, src, range] };
 }
 

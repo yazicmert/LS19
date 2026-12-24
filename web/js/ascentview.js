@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeLaunchVehicle } from './rocketmodels.js';
+import { makeLaunchVehicle, splitAbove, LAS_Y } from './rocketmodels.js';
 import { LaunchSmoke } from './launchfx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildPad } from './padmodels.js';
+import { buildPad, foldArm, padRoll, ML } from './padmodels.js';
+import { OMEGA_E } from './geo.js';
 import { OsmBuildings } from './osmbuildings.js';
 import { OsmNature } from './osmnature.js';
 import { VAB, CRAWLER, vabPlacement, namedLines, crawlerPark } from './kscmodels.js';
@@ -34,9 +35,20 @@ export class AscentView {
   // spec: { lv: 'saturnv' | 'sls' | 'f9' | 'fh' | 'vulcan' | 'generic', prop: 'hydrolox' | 'kerolox' } → araç grubundaki iniş aracı/kademeler gizlenir, roket gösterilir.
   // Model birimi metre, roket ekseni +Y, taban y = 0 → gövde çerçevesi (+z itki ekseni). Kademe ayrılması: kesme düzlemiyle (cut, m) alt kısım çizilmez; parça etiketli
   // olanlar (booster, fairing, las) gizlenir. null: kalkış biter, araç geri gelir.
+  // kalkış sahnesini bırak: katman sınıfları kendi kaynaklarını, burada kurulanlar (roket kopyaları, alev, rampa yapıları, ayrılan kademeler) geometri ve malzemesiyle atılır.
+  // userData.ortak: önbellekteki GLB'ler ve gökyüzü malzemesi (sonraki kalkışta yeniden kullanılır) kalır. Atılmazsa her kalkışta onlarca malzeme ve geometri birikiyordu
+  _dropAscent(A) {
+    this.vehicle.remove(A.root);
+    for (const k of ['smoke', 'ground', 'clouds', 'osm', 'nature', 'g3d']) if (A[k]) A[k].dispose();
+    if (A.world) this.scene.remove(A.world);
+    for (const r of [A.root, A.world, A.template]) if (r) r.traverse((o) => {
+      if (o.geometry && !o.geometry.userData.ortak && !o.isSprite) o.geometry.dispose();                 // Sprite geometrisi three'de tektir
+      for (const m of [].concat(o.material || [])) if (!m.userData.ortak) m.dispose();
+    });
+  }
   async setAscent(spec) {
     const veh = this.vehicle, gen = this._ascGen = (this._ascGen || 0) + 1;                // çağrı kimliği: yükleme sürerken gelen yeni çağrı eskisini geçersiz kılar
-    if (this.asc) { veh.remove(this.asc.root); if (this.asc.smoke) this.asc.smoke.dispose(); if (this.asc.ground) this.asc.ground.dispose(); if (this.asc.clouds) this.asc.clouds.dispose(); if (this.asc.osm) this.asc.osm.dispose(); if (this.asc.nature) this.asc.nature.dispose(); if (this.asc.g3d) this.asc.g3d.dispose(); if (this.asc.world) { this.scene.remove(this.asc.world); this.asc.world.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } this.asc = null; }
+    if (this.asc) { this._dropAscent(this.asc); this.asc = null; }
     for (const c of veh.children) if (c.userData.ascHidden !== undefined) { c.visible = c.userData.ascHidden; delete c.userData.ascHidden; }
     this.renderer.localClippingEnabled = false;
     if (!spec) return;
@@ -45,12 +57,13 @@ export class AscentView {
     // yeniden basılması) bu çağrı hiçbir şey eklemeden çıkar. Eskiden iki çağrı da roket ve dünya grubunu ekliyor, sıraya göre görünen roket gizli kalabiliyordu.
     // Saturn V modeli yüklenemezse roketsiz kalkış yerine ölçüden çizilen genel roket gösterilir.
     const template = (spec.lv === 'saturnv' ? await glb('saturnv', 'models/rockets/saturnv.glb') : null) || makeLaunchVehicle(spec.lv === 'saturnv' ? 'generic' : spec.lv);
+    if (spec.lv === 'saturnv' && template.userData.yedek) template.scale.set(5.03 / 1.7, 110.6 / 54, 5.03 / 1.7);      // yedek gövde Saturn V boyunda: kademe kesmeleri (42,1; 72,9 m) onun ölçüsündedir
     const skyMat = await (this._skyMatP || (this._skyMatP = this.skyMaterial())), mlScene = spec.pad === 'ml' ? await glb('ml', 'models/rockets/ml.glb') : null;
     if (gen !== this._ascGen) return false;
     // kesme düzlemli kopya: keep = [alt, üst] (m; üst yoksa yalnız alt sınır), parça = yalnız o etiketli parça görünür
     const prep = (src, nPlanes) => {
       const m = src.clone(true), planes = Array.from({ length: nPlanes }, () => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
-      m.traverse((o) => { if (!o.isMesh) return; o.material = [].concat(o.material).map((x) => { const c = x.clone(); c.clippingPlanes = planes; c.side = THREE.DoubleSide; return c; }); if (o.material.length === 1) o.material = o.material[0]; });
+      m.traverse((o) => { if (!o.isMesh) return; o.material = [].concat(o.material).map((x) => { const c = x.clone(); c.userData.ortak = false; c.clippingPlanes = planes; c.side = THREE.DoubleSide; return c; }); if (o.material.length === 1) o.material = o.material[0]; });
       const inner = new THREE.Group(); inner.rotation.x = Math.PI / 2; inner.add(m);
       const root = new THREE.Group(); root.add(inner); root.scale.setScalar(KM);
       return { root, inner, model: m, planes };
@@ -75,17 +88,17 @@ export class AscentView {
     const pad = new THREE.Group(); pad.scale.setScalar(KM); pad.matrixAutoUpdate = false; world.add(pad);
     const padProps = [];                                                                 // temsilî rampa (beton, çukur, direkler): gerçek 3B karolar varken gizlenir
     if (spec.pad === 'ml') {
-      const ml = mlScene;
-      // Mobile Launcher: roket ekseni modelde (−7,8; 16; 1,4) m — platform üstü yere oturur (kaideler gösterilmez)
-      if (ml) { const m = ml.clone(true); m.position.set(7.77, -16, -1.41); pad.add(m); }
+      // Mobile Launcher ayakları zeminde, kulesi kuzeyde (padmodels.js ML); roket güvertedeki destek ayaklarında: rampa zemini roket tabanının 'taban' m altında (applyAscent)
+      if (mlScene) { const m = mlScene.clone(true); m.rotation.y = ML.rotY; pad.add(m); }
     }
     // rampa yapıları (padmodels.js; rampaya göre: servis kulesi, alev hendeği, yıldırım kuleleri ve telleri, su kulesi, VIF): Google 3B karolar varken gizlenir
-    { const B = buildPad(THREE, mergeGeometries, spec.padKey || 'generic', { ml: spec.pad === 'ml' }); pad.add(B.group); padProps.push(...B.parts); }
+    let taban = 0;                                                                       // roket tabanının rampa zemininden yüksekliği (m)
+    { const B = buildPad(THREE, mergeGeometries, spec.padKey || 'generic', { ml: spec.pad === 'ml' }); pad.add(B.group); padProps.push(...B.parts); taban = mlScene ? ML.taban : B.top; }
     const len = new THREE.Box3().setFromObject(template).getSize(new THREE.Vector3()).y;      // roket boyu (m, +Y): kalkış kamerasının kadrajı
     const radius = { saturnv: 5.05, sls: 4.2, fh: 1.83, f9: 1.83, vulcan: 2.7 }[spec.lv] || 2.0;     // gövde yarıçapı (m): araç üstü kameranın yeri
     const big = spec.lv === 'saturnv' || spec.lv === 'sls' || spec.lv === 'fh';
     const smoke = new LaunchSmoke(pad, KM, { scale: big ? 1 : 0.65, trenchDir: [0, 0, 1] });             // alev çukuru kuzey–güney (LC-39A/B gibi)
-    this.asc = { root: L.root, inner: L.inner, model: L.model, plane: L.planes[0], holder, flame, plumeLight, smoke, cut: 0, spec, template, prep, world, sky, pad, padProps, debris: new Map(), state: null, credit: '', len, radius };
+    this.asc = { root: L.root, inner: L.inner, model: L.model, plane: L.planes[0], holder, flame, plumeLight, smoke, cut: 0, spec, template, prep, world, sky, pad, padProps, debris: new Map(), state: null, credit: '', len, radius, taban, roll: null };
     // yer: rampa çevresinin iç içe uydu görüntüsü ve kabartması (kaba seviyeler önce gelir; atıf yüklenen kaynağa göre)
     if (spec.site) {
       // ön yükleme (preloadAscent) aynı rampa içinse zemin ve binalar hazır: grubu rampaya taşı (indirme ve çözme yok)
@@ -144,7 +157,12 @@ export class AscentView {
   // GLB önbelleği (roket, Mobile Launcher, VAB, Crawler); yüklenemeyen model önbellekte kalmaz (sonraki denemede yeniden istenir)
   _glb(k, f) {
     const C = this._lvCache || (this._lvCache = {});
-    return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => g.scene).catch(() => { delete this._lvCache[k]; return null; }));
+    return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => {
+      if (k === 'saturnv') splitAbove(g.scene, LAS_Y, 'las');                               // kaçış kulesi ayrı parça (T+3:18'de atılır)
+      if (k === 'ml') foldArm(THREE, g.scene);                                            // ekip erişim kolu kalkışta geri çekilmiştir
+      g.scene.traverse((o) => { if (!o.isMesh) return; o.geometry.userData.ortak = true; for (const m of [].concat(o.material)) m.userData.ortak = true; });
+      return g.scene;
+    }).catch(() => { delete this._lvCache[k]; return null; }));
   }
   // kalkış ön yüklemesi: setAscent'in beklediği her şey (roket ve rampa modelleri, gökyüzü gölgelendiricisi) ve rampa çevresi (uydu görüntüsü, kabartma,
   // OSM binaları, VAB/Crawler) görünmez bir grupta önceden hazırlanır. setAscent aynı rampa için grubu sahneye taşır: kalkış beklemeden açılır.
@@ -180,9 +198,10 @@ export class AscentView {
       const u = THREE.UniformsUtils.clone(S.uniforms); Object.assign(u, { skyFade: { value: 0 }, skyGain: { value: 0.8 }, skyTint: { value: new THREE.Vector3(1, 1, 1) } });
       u.turbidity.value = 2.6; u.rayleigh.value = 1.3; u.mieCoefficient.value = 0.005; u.mieDirectionalG.value = 0.8;
       const m = new THREE.ShaderMaterial({ name: 'LS19Sky', uniforms: u, vertexShader: vs, fragmentShader: fs, side: THREE.BackSide, transparent: true, depthWrite: false });
-      m.userData.preetham = true; return m;
+      m.userData.preetham = m.userData.ortak = true; return m;
     } catch (e) {
-      return new THREE.MeshBasicMaterial({ color: 0x5f8fd8, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false });
+      const m = new THREE.MeshBasicMaterial({ color: 0x5f8fd8, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false });
+      m.userData.ortak = true; return m;
     }
   }
   // kalkış karesi: o = { cut (m), hidden (Set), thr, h (km), pAmb (Pa), sunUp (Güneş yüksekliğinin sinüsü), pad: { pos, east, north, up } (çizim konumu, km),
@@ -190,6 +209,9 @@ export class AscentView {
   ascentFrame(o) {
     const A = this.asc; if (!A) return;
     A.state = o; A.cut = o.cut;
+    // gövdenin rampadaki duruşu: yan iticiler doğu–batı (padmodels.js padRoll). Kalkış anındaki dikey, rampanın şimdiki dikeyi Dünya'nın dönüşü kadar geri alınarak bulunur;
+    // açı uçuş boyunca sabittir (ayrılan parçalar da aynı açıyla çizilir)
+    if (A.roll == null && o.pad) { const w = -OMEGA_E * (o.met || 0), c = Math.cos(w), n = Math.sin(w), u = o.pad.up; A.roll = padRoll([u[0] * c - u[1] * n, u[0] * n + u[1] * c, u[2]]); A.inner.rotation.y = A.roll; }
     A.model.traverse((x) => { const p = x.userData.part; if (p) x.visible = !o.hidden.has(p); });
     A.holder.position.set(0, 0, o.cut);                                                   // alev kalan yığının tabanında (gövde çerçevesi, m)
     setPlume(A.flame, o.thr);
@@ -241,7 +263,7 @@ export class AscentView {
       if (gl.userData.now) gl.material.color.copy(gl.userData.now).multiplyScalar(Math.min(2.5, 1 + 0.5 * (k / gl.userData.base - 1)));
     }
     if (o.pad) {
-      const P = o.pad, p = rel(P.pos), E3 = new THREE.Vector3(...P.east), U = new THREE.Vector3(...P.up), S = new THREE.Vector3(...P.north).multiplyScalar(-1);
+      const P = o.pad, p = rel(add(P.pos, scale(P.up, -A.taban * KM))), E3 = new THREE.Vector3(...P.east), U = new THREE.Vector3(...P.up), S = new THREE.Vector3(...P.north).multiplyScalar(-1);
       A.pad.matrix.makeBasis(E3, U, S).scale(new THREE.Vector3(KM, KM, KM)).setPosition(p); A.pad.matrixWorldNeedsUpdate = true;
       if (A.ground) {                                                                      // zemin: Güneş, kamera irtifası (pus), alevin ışığı (dünya km)
         const plume = PLUME_COL[o.prop] || PLUME_COL.kerolox, pc = plume[2], pm = Math.max(pc.r, pc.g, pc.b);
@@ -284,7 +306,7 @@ export class AscentView {
     for (const d of o.debris || []) {
       let e = A.debris.get(d.id);
       if (!e) {
-        e = A.prep(A.template, 2); A.world.add(e.root); A.debris.set(d.id, e);
+        e = A.prep(A.template, 2); e.inner.rotation.y = A.roll || 0; A.world.add(e.root); A.debris.set(d.id, e);
         e.model.traverse((x) => { if (x.isMesh) x.visible = !d.part; });
         if (d.part) e.model.traverse((x) => { if (x.userData.part === d.part) x.traverse((y) => { y.visible = true; }); });
         else e.model.traverse((x) => { const p = x.userData.part; if (p && d.hidden.includes(p)) x.visible = false; });
@@ -302,7 +324,7 @@ export class AscentView {
       if (e.glint.visible) { e.glint.position.copy(e.root.position); const sG = pxKm * (d.part ? 5 : 7); e.glint.scale.set(sG, sG, 1); e.glint.material.opacity = kG; }
       seen.add(d.id);
     }
-    for (const [id, e] of A.debris) if (!seen.has(id)) { A.world.remove(e.root); if (e.glint) { A.world.remove(e.glint); e.glint.material.dispose(); } A.debris.delete(id); }
+    for (const [id, e] of A.debris) if (!seen.has(id)) { A.world.remove(e.root); e.model.traverse((x) => { for (const m of [].concat(x.material || [])) m.dispose(); }); if (e.glint) { A.world.remove(e.glint); e.glint.material.dispose(); } A.debris.delete(id); }
   }
 
   // LAUNCH (kalkış canlandırması): her çekim gerçek bir yayın kamerasıdır (launchcam.js kurgu ve görünürlük):
@@ -311,7 +333,7 @@ export class AscentView {
   //   70 km uçuş yönünde, 40 km yanda; tele kamera (en dar 0,4°) · ARAÇ ÜSTÜ: gövdenin yanında, geriye bakar. Kamera yerleri sabittir (sürüklenmez).
   launchPose(x, info) {
     if (!(this.asc && this.asc.state && this.asc.state.pad && info.axis)) return null;
-    const o = this.asc.state, P = o.pad, h = o.h || 0, L = (this.asc.len || 60) / 1000, shot = (o.shot && o.shot.shot) || 'track', met = o.met || 0;
+    const o = this.asc.state, P = { ...o.pad, pos: add(o.pad.pos, scale(o.pad.up, -this.asc.taban * KM)) }, h = o.h || 0, L = (this.asc.len || 60) / 1000, shot = (o.shot && o.shot.shot) || 'track', met = o.met || 0;
     const cutK = (o.cut || 0) / 1000, base = add(info.vehPos, scale(info.axis, cutK)), mid = add(info.vehPos, scale(info.axis, (cutK + L) / 2));   // kalan yığının tabanı ve ortası
     const up = P.up, dr = P.dr || P.east, side = cross(up, dr);
     const key = o.shot ? o.shot.key : shot; if (key !== this.ascShotKey) { this.ascShotKey = key; this.ascAim = null; }       // kesme: operatör gecikmesi sıfırlanır
@@ -346,7 +368,9 @@ export class AscentView {
       return { eye: sh(g, 0.16), target: aimLag(g, tg, 0.12, 46), up, fov: 46 };
     }
     if (shot === 'onboard') {                                                            // araç üstü: gövdenin yanında, aşağı (geriye) bakar; Dünya ve alev, ayrılan kademe
-      const q = this.attQ, rad = new THREE.Vector3(1, 0, 0).applyQuaternion(q), rd = [rad.x, rad.y, rad.z], ax = info.axis;
+      // kamera yan iticilerin arasında: SLS ve Falcon Heavy'de iticiler gövdenin ±x'inde (kamera ±z'de; +x'te itici gövdesinin içinde kalırdı), ötekilerde batı yüzünde
+      // (uçuş doğuya yatınca üstte: geriye bakışta ufuk altta)
+      const yan = this.asc.spec.lv === 'sls' || this.asc.spec.lv === 'fh', rad = new THREE.Vector3(yan ? 0 : -1, 0, yan ? 1 : 0).applyQuaternion(this.asc.inner.quaternion).applyQuaternion(this.attQ), rd = [rad.x, rad.y, rad.z], ax = info.axis;
       const R = (this.asc.radius || 2) / 1000, m = o.shot.mount != null ? o.shot.mount / 1000 : L * 0.62;
       const e = add(add(info.vehPos, scale(ax, m)), scale(rd, R + 0.0028));                 // gövdeden 2,8 m dışarıda, ~9° dışa eğik
       const tg = add(add(e, scale(ax, -0.08)), scale(rd, 0.0125));

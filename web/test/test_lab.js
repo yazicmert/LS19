@@ -98,8 +98,10 @@ check(/LINK_KEYS/.test(app) && /exp !== 'saptirma'/.test(app), 'app.js: saptırm
   const kg = L.uncertText(mcH, { hypo: true, sM: 0, sBeta: 0, sDv: 0, method: 'kinetic', SB: null, dvReqMps: 0.01, M: 6.1e10, p: { beta: 3, U: 6 } }).detail[2];
   check(/Δv ≈ 10(,0)? mm\/s: ≈ 33\.889 kg'lık çarpıcı/.test(kg), 'gereken çarpıcı kütlesi elle hesapla aynı (33,9 t): ' + kg);
   const uR = L.uncertText({ pImpact0: 0.0005, pImpact: 0, shiftQ: [10, 20, 30] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'thrust', SB: [[400, 0], [0, 4]], dvReqMps: 1, M: 1, p: {} });
-  check(uR.kind === 'good' && uR.title === 'Çarpma olasılığı: itkisiz %0,05 → itkili %0' && /yörünge belirsizliği \(1σ\) ≈ 20,0 km/.test(uR.detail[0]) && !/β/.test(uR.detail[1]), 'gerçek yörünge: itkisiz → itkili çarpma olasılığı, yörünge elipsi; sürekli itkide β yok');
-  check(/kovaryansı yok/.test(L.uncertText({ pImpact0: 0, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'kinetic', SB: null, p: {} }).detail[0]), 'kovaryans yoksa bunu söyler');
+  check(uR.kind === 'good' && uR.title === 'Çarpma olasılığı: itkisiz %0,050 → itkili %0' && /yörünge belirsizliği \(1σ\) ≈ 20,0 km/.test(uR.detail[0]) && !/β/.test(uR.detail[1]), 'gerçek yörünge: itkisiz → itkili çarpma olasılığı, yörünge elipsi; sürekli itkide β yok');
+  const kucuk = L.uncertText({ pImpact0: 1.7e-5, pImpact: 3.2e-7, shiftQ: [10, 20, 30] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'thrust', SB: [[4, 4], [4, 4]], dvReqMps: 1, M: 1, p: {} });
+  check(kucuk.title === 'Çarpma olasılığı: itkisiz %0,0017 → itkili %0,000032' && /≈ 2,8 km/.test(kucuk.detail[0]), 'küçük olasılık %0 diye yazılmaz; yörünge belirsizliği elipsin büyük ekseni: ' + kucuk.title);
+  check(/kovaryansı yok/.test(L.uncertText({ pImpact0: 0, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'kinetic', SB: null, p: {} }).detail[0]) && L.uncertText({ pImpact0: 0, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'kinetic', SB: null, p: {} }).title === 'Çarpma olasılığı bilinmiyor', 'kovaryans yoksa bunu söyler; %0 demez');
 }
 // önleme görevi: bağlantıda çarpma yönü ve özet satırları
 {
