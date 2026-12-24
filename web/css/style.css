@@ -1091,7 +1091,7 @@ body.launch-cine .asctele { background: linear-gradient(180deg, rgba(6, 8, 14, .
 /* dokunmatik: sabit çubuklardaki düğmelerin dokunma alanı ≥ 44 px (görünüm değişmez; görünmez ::after kenarı genişletir, komşuya taşmayacak kadar).
    Üst çubuk ince kalır (kullanıcı tercihi); kalkış şeridinin satırları arası 8 px olduğundan orada düğmenin kendisi biraz büyür. */
 @media (pointer: coarse) {
-  :is(#modebar .seg button, #modebar .langbtn, #controls button, #skyControls button, .cine-mute, .cine-exit, .ascbtns button) { position: relative; }
+  :is(#modebar .seg button, #modebar .langbtn, #controls button, #skyControls button, .ascbtns button) { position: relative; }          /* fragmanın Ses ve Çık düğmeleri zaten absolute (cinema.css): burada anılırsa ekran dışına kayıyordu */
   :is(#modebar .seg button, #modebar .langbtn, #controls button, #skyControls button, .cine-mute, .cine-exit, .ascbtns button)::after { content: ''; position: absolute; inset: -9px -3px; }
   #modebar button.langbtn::after { inset: -11px -6px; }          /* :is() listesinin özgüllüğüne eşit, sonra geldiği için geçerli */
   #controls :is(#btnPlay, #btnSlow, #btnFast, .tm-btn, #btnPanel) { min-width: 40px; }          /* bitişik dar düğmeler: komşuya taşmadan 44 px'e erişsin diye kendileri biraz genişler */

@@ -13,6 +13,7 @@
 import { VirtualClock } from './vclock.js';
 import { AudioRecorder, renderAudio } from './cineaudio.js';
 import { FONTS, ACCENTS, loadFonts, normalize } from './producer.js';
+import { isEn } from './i18n.js';
 
 // gerçek zamanlayıcılar (sanal saat kurulmadan önce alınır)
 const RT = typeof window !== 'undefined' ? { st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window) } : { st: setTimeout, ct: clearTimeout };
@@ -29,12 +30,13 @@ export function realWait(ms) {
 }
 
 export const CSS_W = 1920, CSS_H = 1080;                                           // yazı katmanının yerleşim boyu (CSS px)
-// cw × ch: yazı katmanının yerleşim boyu (CSS px); dikey (9:16, Reels/TikTok): 1080 × 1920 — bindirmeler kap sorgusuyla dikey yerleşime geçer (css/cinema.css)
+// cw × ch: yazı katmanının yerleşim boyu (CSS px); dikey (9:16, Reels/TikTok): 540 × 960, piksel oranı 2 — bindirmeler kap sorgusuyla
+// dikey yerleşime geçer (css/cinema.css); 1080 px'lik yerleşimde yazılar telefonda ~3 px'e iniyordu
 export const RES = {
   2160: { w: 3840, h: 2160, name: '4K', mbps: 45, level: 'ultra', cw: CSS_W, ch: CSS_H },
   1440: { w: 2560, h: 1440, name: '1440p', mbps: 24, level: 'high', cw: CSS_W, ch: CSS_H },
   1080: { w: 1920, h: 1080, name: '1080p', mbps: 12, level: 'high', cw: CSS_W, ch: CSS_H },
-  dikey: { w: 1080, h: 1920, name: '1080x1920', mbps: 12, level: 'high', cw: 1080, ch: 1920 },
+  dikey: { w: 1080, h: 1920, name: '1080x1920', mbps: 12, level: 'high', cw: 540, ch: 960 },
 };
 export const dikeyMi = (res) => { const R = RES[res]; return !!R && R.ch > R.cw; };
 export const FPS = [24, 30, 60];
@@ -57,8 +59,8 @@ export function videoBitrate(res, fps, quality = 'high') {
 export const estimateBytes = (sec, vbps, abps = 0) => Math.round(sec * (vbps + abps) / 8 * 1.01);
 // dosya adı: LS19-<fragman adı>-<çözünürlük>-<fps>fps.mp4 (Türkçe harfler sadeleşir, güvenli karakterler)
 export function fileName(cut, res, fps) {
-  const c = normalize(cut), tr = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U' };
-  const base = (c.title || 'fragman').replace(/[çğıöşüÇĞİÖŞÜ]/g, (x) => tr[x]).normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'fragman';
+  const c = normalize(cut), ad = isEn ? 'trailer' : 'fragman', tr = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U' };
+  const base = (c.title || ad).replace(/[çğıöşüÇĞİÖŞÜ]/g, (x) => tr[x]).normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || ad;
   return `LS19-${base}-${(RES[res] || RES[2160]).name}-${fps}fps.mp4`;
 }
 
@@ -265,7 +267,7 @@ export class Exporter {
     J.venc.configure(vcfg.config);
     this.denetle(J);
   }
-  // sahne: yerleşim R.cw × R.ch CSS px (yatay 1920 × 1080, dikey 1080 × 1920), ekranda sığacak kadar küçültülmüş; çizim tam çıktı boyunda. Fizik elle, sayfa sanal saatle
+  // sahne: yerleşim R.cw × R.ch CSS px (yatay 1920 × 1080, dikey 540 × 960), ekranda sığacak kadar küçültülmüş; çizim tam çıktı boyunda. Fizik elle, sayfa sanal saatle
   async sahneKur(J) {
     const H = this.h, W = H.world, { R, cut } = J;
     if (H.cinema.on) H.cinema.stop();

@@ -172,7 +172,11 @@ export class CineUI {
   showHint(on) { this.f.hint.classList.toggle('show', on); if (on) this.after(5200, () => this.f.hint.classList.remove('show')); }
 
   // görüntü atfı (kalkış: EOX / USGS görüntüsü, OSM ya da Google 3B karolar): alt siyah bantta küçük satır
-  credit(text) { const c = this.f.credit; if (c && c.textContent !== (text || '')) c.textContent = text || ''; }
+  // Satır kırılır, hiçbir kaynak kesilmez (OpenStreetMap ve Mapzen adlarının görünmesi lisans koşulu); siyah bant yetmiyorsa alttaki öğeler --cr kadar yukarı çıkar
+  credit(text) {
+    const c = this.f.credit; if (!c || c.textContent === (text || '')) return;
+    c.textContent = text || ''; this.root.style.setProperty('--cr', text ? `${(c.offsetHeight || 0) + 10}px` : '0px');
+  }
   // ses düğmesi: sessizse "Sessiz" (üstü çizili hoparlör)
   setMuted(on) { const b = this.muteBtn; if (!b) return; setBtn(b, on ? 'mute' : 'volume', on ? 'Sessiz' : 'Ses'); b.setAttribute('aria-pressed', String(!!on)); b.setAttribute('aria-label', on ? 'Sesi aç' : 'Sesi kapat'); }
   // olay alt yazısı (kalkış anonsları, Ay'ın arkası, temas ışığı…): sağ altta kısa süre; yenisi eskisinin yerine geçer
@@ -198,7 +202,7 @@ export class CineUI {
       const row = el('div', 'cc-stat'), val = el('span', 'cc-sv'), unit = el('span', 'cc-su', r.unit || '');
       row.appendChild(el('span', 'cc-sk', r.label)); const wrap = el('span', 'cc-sval'); wrap.appendChild(val); wrap.appendChild(unit); row.appendChild(wrap); box.appendChild(row);
       if (NF && !r.text) { const n = document.createElement('number-flow'); n.format = r.format || { maximumFractionDigits: 1 }; n.locales = LOC; n.animated = true; n.update(0); val.appendChild(n); return { n, v: r.value }; }
-      val.textContent = r.text != null ? r.text : String(r.value); return null;
+      val.textContent = r.text != null ? r.text : r.value.toLocaleString(LOC, r.format || { maximumFractionDigits: 1 }); return null;
     });
     return { box, run: () => { for (const o of nodes) if (o) o.n.update(o.v); } };
   }
