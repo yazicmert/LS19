@@ -12,7 +12,7 @@ import { designMission, findLandingWindow, normalizeConfig, DEFAULT_CONFIG, PROF
 import { Mission, twoStageDesign, siteIcrf, siteMe, R_SITE } from '../js/mission.js';
 import { initConic } from '../js/conic.js';
 import * as MS from '../js/moonsite.js';
-const { siteOf, LUNAR_SITES, DEFAULT_SITE, validSite, ephSpanDays } = MS;
+const { siteOf, LUNAR_SITES, DEFAULT_SITE, validSite, ephSpanDays, planTime } = MS;
 
 const TOL_SITE_M = 50, MIN_FROM_A11_KM = 100;
 let ok = true;
@@ -86,29 +86,45 @@ for (const id of Object.keys(LUNAR_SITES)) {
   console.log(`  dağılımlı (tohum 1): iniş ${dsp.ok ? 'başarılı' : 'BAŞARISIZ'}, seçilen yere ${dsp.h15.toFixed(1)} m, Apollo 11 yerine ${dsp.d11.toFixed(0)} km`);
   check(dsp.ok && dsp.h15 < TOL_SITE_M && dsp.d11 > MIN_FROM_A11_KM, 'dağılımlı uçuş (TLI hatası + seyrüsefer) da seçilen yere iner');
 }
-// 4) bir aydınlanma penceresi yakınsamazsa sonraki pencere (yalnız Apollo 11 dışında): APOLLO11 profili × Apollo 16, 13 Ekim 2026'da yakınsamaz, bir ay sonra yakınsar
+// 4) bir aydınlanma penceresi tasarlanamazsa sonraki pencere: varsayılan yer, 10 Ocak 2033'te fırlatma fırsatı bulunamaz, bir ay sonra bulunur. (Eski örnek, APOLLO11 × A16,
+//    13 Ekim 2026, 180°'ye yakın aktarmada TLI hedeflemesi düzeltilince ilk pencerede yakınsıyor.)
 {
-  const t0 = performance.now(), logs = [];
-  makeLive(SPK, PCK, eo, tStart);
+  const t0 = performance.now(), logs = [], ms = Date.parse('2033-01-10T00:00:00Z'), tS = tOf(ms) - 86400;
+  makeLive(SPK, PCK, eo, tS);
   let noRetry = '';
-  try { designMission(tOf(startMs), () => {}, { ...PROFILES.APOLLO11.cfg, moonSite: 'A16' }); } catch (e) { noRetry = e.message; }
-  check(/yakınsamadı/.test(noRetry), 'yeniden deneme istenmezse (taramalar, profil karşılaştırması) yakınsamayan pencere hata olarak kalır: "bu tarih" başka aya kaymaz');
+  try { designMission(tOf(ms), () => {}, { ...PROFILES.APOLLO.cfg }); } catch (e) { noRetry = e.message; }
+  check(/fırsatı bulunamadı|yakınsamadı|çözülemedi/.test(noRetry), 'yeniden deneme istenmezse (taramalar, profil karşılaştırması) tasarlanamayan pencere hata olarak kalır: "bu tarih" başka aya kaymaz');
+  makeLive(SPK, PCK, eo, tS);
+  const D = JSON.parse(JSON.stringify(designMission(tOf(ms), (m) => logs.push(m), { ...PROFILES.APOLLO.cfg }, { retry: true }))), later = D.LAUNCH.t_launch - tOf(ms);
+  console.log(`  APOLLO × 2033-01-10: fırlatma ${E.utcString(D.LAUNCH.t_launch).slice(0, 16)} (${(later / 86400).toFixed(1)} gün sonra; ${((performance.now() - t0) / 1000).toFixed(1)} s)`);
+  check(later > 25 * 86400 && logs.some((m) => /sonraki pencere deneniyor/.test(m)), 'tasarlanamayan pencerede sonraki aydınlanma penceresi denenir ve günlüğe yazılır');
+  check(D.LAUNCH.t_launch + 40 * 86400 < tS + 120 * 86400 && Math.abs(D.tTouch - (D.t_L - 1620)) < 3600, 'görev, varsayılan yerin 120 günlük efemeris penceresine sığar; temas anı tasarımda');
   makeLive(SPK, PCK, eo, tStart);
-  const D = JSON.parse(JSON.stringify(designMission(tOf(startMs), (m) => logs.push(m), { ...PROFILES.APOLLO11.cfg, moonSite: 'A16' }, { retry: true })));
-  const later = D.LAUNCH.t_launch - tOf(startMs);
-  console.log(`  APOLLO11 × A16: fırlatma ${E.utcString(D.LAUNCH.t_launch).slice(0, 16)} (${(later / 86400).toFixed(1)} gün sonra; ${((performance.now() - t0) / 1000).toFixed(1)} s)`);
-  check(D.MOONSITE === 'A16' && later > 25 * 86400 && logs.some((m) => /sonraki pencere deneniyor/.test(m)), 'yakınsamayan pencerede sonraki aydınlanma penceresi denenir ve günlüğe yazılır; tasarım iniş yerini taşır');
-  const n = (() => { makeLive(SPK, PCK, eo, tStart); E.setMoonZone(E.SOI_M); const M = new Mission({ design: twoStageDesign(D), landing: 'opt' }); M.P.tLimit = Infinity; for (;;) { if (M.gen.next().done) break; }
+  const D16 = JSON.parse(JSON.stringify(designMission(tOf(startMs), () => {}, { ...PROFILES.APOLLO11.cfg, moonSite: 'A16' })));
+  const n = (() => { makeLive(SPK, PCK, eo, tStart); E.setMoonZone(E.SOI_M); const M = new Mission({ design: twoStageDesign(D16), landing: 'opt' }); M.P.tLimit = Infinity; for (;;) { if (M.gen.next().done) break; }
     const S = siteOf('A16'), [rs] = M.P.s.seleno(); return { ok: !!(M.result && M.result.ok), m: Math.acos(Math.min(1, E.dot(E.unit(S.icrf(M.P.s.t)), E.unit(rs)))) * S.r * 1000 }; })();
-  check(n.ok && n.m < TOL_SITE_M, `bir ay sonraki tasarım da seçilen yere iner (${n.m.toFixed(1)} m)`);
+  check(D16.MOONSITE === 'A16' && n.ok && n.m < TOL_SITE_M, `180°'ye yakın aktarma (APOLLO11 × Apollo 16) ilk pencerede tasarlanır ve seçilen yere iner (${n.m.toFixed(1)} m)`);
   check(!('BLOCKED' in MS) && !('siteBlocked' in MS) && !/siteBlocked|syncSiteBlock/.test(fs.readFileSync(new URL('../js/design.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8')),
     'kapalı profil × yer kombinasyonu yok (L2 halo × Apollo 12/17 de sonraki pencerede yakınsar: docs/laboratuvar.md)');
   let def = ''; try { designMission(tOf(startMs), () => {}, { ...PROFILES.APOLLO.cfg }); } catch (e) { def = e.message; }
   const src = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
-  check(def === '' && /retry = opts\.retry && cfg\.moonSite && cfg\.moonSite !== DEFAULT_SITE \? 2 : 0/.test(src('design.js')), 'yeniden deneme yalnız istenince ve yalnız Apollo 11 dışında (hazır tasarımlar bit düzeyinde aynı)');
+  check(def === '' && /retry = !opts\.retry \? 0 : cfg\.moonSite && cfg\.moonSite !== DEFAULT_SITE \? 2 : 1/.test(src('design.js')), 'yeniden deneme yalnız istenince (Apollo 11 yerinde bir, ötekilerde iki pencere; hazır tasarımlar bit düzeyinde aynı)');
   check(/cfg, \{ retry: true \}\)/.test(src('app.js')) && !/retry/.test(src('windowscan.js')) && !/retry/.test(src('profilecompare.js')) && !/retry/.test(src('designwork.js').replace(/\/\/.*$/gm, '')), 'yeniden denemeyi yalnız Tasarla açar; pencere/gün taramaları ve profil karşılaştırması (iş parçacığı dahil) açmaz');
-  check(ephSpanDays({ moonSite: 'A16' }) === 200 && ephSpanDays({ MOONSITE: 'A16' }) === 200 && ephSpanDays({}) === 120 && ephSpanDays(null) === 120 && D.LAUNCH.t_launch + 40 * 86400 < tStart + 200 * 86400,
+  check(ephSpanDays({ moonSite: 'A16' }) === 200 && ephSpanDays({ MOONSITE: 'A16' }) === 200 && ephSpanDays({}) === 120 && ephSpanDays(null) === 120,
     'efemeris penceresi: Apollo 11 dışında 200 gün (iki yeniden deneme + görev sığar), varsayılanda 120 gün (eskisi gibi)');
+}
+
+// 5) görev çizelgesi: plandaki anlar uçulanla aynı (eskiden L2 profilinde temas 20 dk geç, NRHO'da 50 dk erken yazılıyordu)
+{
+  const A = JSON.parse(fs.readFileSync(new URL('../data/designs_default.json', import.meta.url)));
+  for (const [k, p] of Object.entries(A.profiles)) {
+    makeLive(SPK, PCK, eo, A.tStart); E.setMoonZone(E.SOI_M);
+    const M = new Mission({ design: twoStageDesign(p.design), landing: 'opt' }); M.P.tLimit = Infinity; for (;;) if (M.gen.next().done) break;
+    const d = ['LOI', 'DOI', 'SEP2', 'PDI', 'INDI'].map((q) => { const e = M.events.find((x) => x.key === q), pl = M.plan.find((x) => x.key === q); return [q, e && pl ? pl.t - e.t : NaN]; });
+    check(d.every(([q, x]) => Math.abs(x) < (q === 'INDI' ? 60 : q === 'SEP2' ? 100 : 20)) && Math.abs(p.design.tTouch - M.plan.find((x) => x.key === 'INDI').t) < 1, `${k}: plan − uçulan ${d.map(([q, x]) => `${q} ${x.toFixed(0)} s`).join(', ')}`);
+  }
+  const q = { key: 'PDI', t: 1000 };
+  check(planTime(q, { t: 900 }, false, 950, 910).t === 900 && planTime(q, null, true, 950, 910).t === 950 && planTime(q, null, false, 950, 910).est && planTime({ key: 'SEP2', t: 800 }, null, true, 950, 700).t === 800, 'olaya atla: gerçekleşende gerçek an, sıradakinde fiziğin öngörüsü, sonrakilerde kestirim');
 }
 
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

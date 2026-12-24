@@ -574,7 +574,7 @@ async function startDesign(dateStr) {
         if (id !== designSeq) return;
         $('#loadMsg').textContent = m; if (f != null) $('#loadBar').style.width = (100 * f).toFixed(0) + '%';
         ui.designLog(m);
-      }, () => id !== designSeq, cfg, { retry: true });            // Tasarla: yakınsamayan pencereden sonraki aydınlanma penceresi denenebilir (Apollo 11 dışında)
+      }, () => id !== designSeq, cfg, { retry: true });            // Tasarla: tasarlanamayan pencereden sonraki aydınlanma penceresi denenebilir
       if (!design || id !== designSeq) return;
       designCache.set(cacheKey(ms, cfg), { tStart, design, nominal: null });
       msg = { startMs: ms, tStart, design, nominal: null };

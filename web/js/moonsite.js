@@ -7,7 +7,7 @@
 // (data/site_dems.json, tools/ay_yerleri.py). Doku eşlemesi Apollo 11'de ölçülmüş yamayla doğrulandı (korelasyon 0,9986; iniş noktasında 88 m fark:
 // öteki yerlerin yarıçap hata payı ≈ ±0,1 km). test_moonsite.js yarıçapların dosyadaki h_site ile aynı kaldığını denetler.
 import * as E from './engine.js';
-import { scale, mtv } from './vec3.js';
+import { scale, mtv, dot, cross, unit, sub } from './vec3.js';
 
 export const DEFAULT_SITE = 'A11';
 const SRC_DEM = 'LOLA 16 ppd yaması (ölçülmüş)', SRC_TEX = 'LOLA küresel doku, 8 ppd (≈ ±0,1 km)';
@@ -36,6 +36,26 @@ export function siteOf(x) {
   const me = [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)], r = S.r;
   const o = { id, name: S.name, lat, lon, latDeg: S.lat, lonDeg: S.lon, r, src: S.src, dem: S.dem, me, icrf: (t) => scale(mtv(E.moonIcrfToMe(t), me), r) };
   cache.set(id, o); return o;
+}
+
+// Ay yörüngesindeki olayların öngörülen anları (görev çizelgesi, iniş saati): LOI'den sonra dairesel yörünge, mission.js lunarOps'un kuralıyla (en az
+// revs − 0,5 tur, sonra iniş yeri DOI'den yarım tur + 9° ilerideyken DOI; PDI eliptik yayın sonunda). Uçulanla fark DOI/PDI'da birkaç saniye, kademe ayrılmasında (yörünge yer çekimi alanıyla 15 km'ye PDI'dan 200–360 s önce iner) ≤ ~90 s, temasta güdüme göre ≤ ~40 s.
+// Tasarımın t_L'si iniş yerinin düzlemden geçtiği andır: iniş yeri yörüngedeki evreye göre yarım tura (halo profillerinde 50 dakikaya) kadar önce ya da sonra gelir.
+export function lunarTimes(D, h = (D.LLO && D.LLO.h) || 110, revs = (D.LLO && D.LLO.revs) || 2) {
+  const L = D.DEP, r = L ? L.rP2 : D.ARRIVAL.rP, v = L ? L.vP2 : D.ARRIVAL.vP, t0 = L ? L.tP2 : D.ARRIVAL.t_P, s = siteOf(D), a = E.R_M + h, n = Math.sqrt(E.MU_M / a ** 3), PDI = Math.PI / 20;
+  const w = unit(cross(r, v)), e1 = unit(r), e2 = cross(w, e1), yarim = 84 * (L ? D.DV.LLOI / 826.6 : 1);           // LOI yakışının yarısı (Δv ile orantılı)
+  const kalan = (t) => { const S = s.icrf(t + Math.PI / n + 700), p = sub(S, scale(w, dot(S, w))), u = Math.atan2(dot(p, e2), dot(p, e1)) - n * (t - t0) - Math.PI - PDI; return u - 2 * Math.PI * Math.floor(u / (2 * Math.PI)); };
+  let DOI = t0 + yarim + (revs - 0.5) * 2 * Math.PI / n;
+  for (let k = 0; k < 6; k++) { const q = kalan(DOI); if (!k && q > 2 * Math.PI - 0.02) break; DOI += (k && q > Math.PI ? q - 2 * Math.PI : q) / n; }
+  const ae = (a + s.r + 15) / 2, tPdi = DOI + Math.PI * Math.sqrt(ae ** 3 / E.MU_M);
+  return { LOI: t0 - yarim, DOI, SEP2: D.SEP2 ? tPdi - 290 : null, PDI: tPdi, INDI: tPdi + 395 };
+}
+
+// görev çizelgesindeki olayın anı (ui.js): gerçekleştiyse gerçek anı; sıradaysa fiziğin öngörüsü (tNext; kademe ayrılması SEP2'de tNext PDI'yı gösterir);
+// değilse plandaki kestirim. → { t, est }  (est: kestirim)
+export function planTime(p, ev, next, tNext, now) {
+  if (ev) return { t: ev.t, est: false };
+  return next && p.key !== 'SEP2' && tNext != null && tNext > now + 1 ? { t: tNext, est: false } : { t: p.t, est: true };
 }
 
 // ana iş parçacığının görüntülediği yer (sahne, kamera, telemetri, HUD): tek yerde, app.js görev hazır olunca (ready) setViewSite(tasarım) ile günceller.

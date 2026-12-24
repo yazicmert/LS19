@@ -47,8 +47,8 @@ const HALO = new Set(['NRHO', 'L2', 'L1']);
 export function profileStats(defs, key) {
   const p = defs && defs.profiles && defs.profiles[key]; return p && p.design ? statsOf(p.design) : null;
 }
-// temas anı: t_L tasarımın iniş hedefi anıdır, araç yüzeye 1620 s önce değer (çizelge ve tasarım kartıyla aynı; design.js, mission.js)
-export const temasT = (D) => D.t_L - 1620;
+// temas anı (design.js lunarTimes; çizelge ve tasarım kartıyla aynı). tTouch taşımayan eski kayıtta: t_L tasarımın iniş hedefi anıdır, araç yüzeye ~1620 s önce değer
+export const temasT = (D) => D.tTouch ?? D.t_L - 1620;
 // bir tasarımın özeti: toplam Δv, süre, iniş aracı kütlesi ve yakıt (gereken / kademede olan: TLI kademesi ve iniş aracı)
 export function statsOf(D) {
   if (!D || !D.LAUNCH) return null;
@@ -240,6 +240,7 @@ export function marginsDiffer(rows) {
 export function siteErr(msg) {
   const m = String(msg || ''), e = /eksik (\d+) kg/.exec(m);
   if (/İniş aracının yakıtı/.test(m)) return { t: 'iniş yakıtı eksik {0} kg', a: [e ? e[1] : '?'] };
+  if (/İniş aracının itkisi/.test(m)) return { t: 'iniş aracının itkisi düşük', a: [] };
   if (/gönderemez/.test(m)) return { t: 'roket aracı Ay yoluna çıkaramaz', a: [] };
   return { t: 'bu pencerede yakınsamadı', a: [] };
 }

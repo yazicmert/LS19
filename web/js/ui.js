@@ -1,7 +1,7 @@
 // LS19 arayüzü: HUD, görev paneli (olaylar, Δv bütçesi, grafikler, yörünge elemanları)
 import * as E from './engine.js';
 import { STAGES } from './mission.js';
-import { VIEW, LUNAR_SITES, DEFAULT_SITE, siteOf } from './moonsite.js';
+import { VIEW, LUNAR_SITES, DEFAULT_SITE, siteOf, planTime } from './moonsite.js';
 import { ControlPanel } from './controlpanel.js';
 import { sunElevationAtSite, PROFILES, normalizeConfig, validLander } from './design.js';
 import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, rocketOf, tliCapacity, parkPropellant, isRocket, CUSTOM_ID, customSpec, setCustomRocket } from './rockets.js';
@@ -318,13 +318,19 @@ export class UI {
       dot.className = 'pl-dot'; name.className = 'pl-n'; name.textContent = p.name; when.className = 'pl-t';
       li.append(dot, name, when); ul.appendChild(li);
       li.title = 'Bu olaya atla'; li.tabIndex = 0;
-      const jump = () => this.onSeek && this.onSeek(p.t - (p.key === 'INS' ? 0 : p.key === 'INDI' ? 90 : p.key === 'PDI' ? 40 : 120));
+      const jump = () => this.onSeek && this.onSeek(this.planAt(p).t - (p.key === 'INS' ? 0 : p.key === 'INDI' ? 90 : p.key === 'PDI' ? 40 : 120));
       li.addEventListener('click', jump); li.addEventListener('keydown', (e) => { if (e.key === 'Enter') jump(); });
       items.push({ p, li, when, cls: '', evFor: null, evTxt: '', laterTxt: '' });
     }
     this.planUi = { plan: this.plan, items, evVer: -1, done: new Map() };
   }
+  // olayın bilinen en iyi anı (moonsite.js planTime): gerçekleşen → gerçek an, sıradaki → fiziğin öngörüsü, sonrakiler → kestirim ('~')
+  planAt(p) {
+    const olay = (q) => this.events.find((e) => e.key === q.key) || this.events.find((e) => e.key === q.key + '_SKIP');
+    return planTime(p, olay(p), this.plan.find((q) => !olay(q)) === p, this.tNext, this.planNow);
+  }
   renderPlan(t) {
+    this.planNow = t;
     if (!this.planUi || this.planUi.plan !== this.plan) this.buildPlan($('#plan'));
     const U = this.planUi;
     if (U.evVer !== this.evVer) { U.evVer = this.evVer; U.done = new Map(this.events.map((e) => [e.key, e])); }          // olaylar değişince tamamlanan anahtarlar
@@ -333,9 +339,9 @@ export class UI {
       const p = it.p, ev = U.done.get(p.key) || U.done.get(p.key + '_SKIP');
       let cls, when;
       if (ev) { cls = 'done'; if (it.evFor !== ev) { it.evFor = ev; it.evTxt = E.utcString(ev.t).slice(5, 19); } when = it.evTxt; }
-      else if (!nextMarked) { cls = 'next'; nextMarked = true; const tn = this.tNext != null && this.tNext > t + 1 ? this.tNext : p.t; when = countdown(p.key, tn - t); }
+      else if (!nextMarked) { cls = 'next'; nextMarked = true; const q = planTime(p, null, true, this.tNext, t); when = (q.est ? '~' : '') + countdown(p.key, q.t - t); }
       else { cls = 'later'; if (!it.laterTxt) it.laterTxt = '~' + E.utcString(p.t).slice(5, 16); when = it.laterTxt; }
-      if (it.cls !== cls) { it.cls = cls; it.li.className = cls; }
+      if (it.cls !== cls) { it.cls = cls; it.li.className = cls; it.li.title = cls === 'later' ? 'Bu olaya atla (an kestirimdir)' : 'Bu olaya atla'; }
       setText(it.when, when);
     }
     this.renderComm(t);
@@ -390,7 +396,7 @@ export class UI {
   nextEvent(t) {
     const done = new Set(this.events.map((e) => e.key)), p = this.plan.find((q) => !done.has(q.key) && !done.has(q.key + '_SKIP'));
     if (!p) return null;
-    const dt = (this.tNext != null && this.tNext > t + 1 ? this.tNext : p.t) - t;
+    const dt = planTime(p, null, true, this.tNext, t).t - t;
     return { name: p.name, key: p.key, dt, label: countdown(p.key, dt) };
   }
   // kontrol paneli bağlamı: araç kademeleri, tasarım, olaylar, nominal Δv, iniş yeri

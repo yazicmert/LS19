@@ -11,6 +11,8 @@ import * as R from '../js/rockets.js';
 import { designMission, normalizeConfig, PROFILES, validLander } from '../js/design.js';
 import { ayLinkFromState, ayStateFromLink } from '../js/aytext.js';
 import * as B from '../js/brifingtext.js';
+import { Mission } from '../js/mission.js';
+import { initConic } from '../js/conic.js';
 
 let fail = 0;
 const check = (name, ok) => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}`); if (!ok) fail++; };
@@ -45,6 +47,24 @@ const dX = run({ rocket: 'OZEL', ozel: slsSpec, lander: { dry: 1300, tank: 1500,
 check('yetersiz iniş aracı: gereken, tanktaki ve eksik yakıtla açık hata', /İniş aracının yakıtı bu göreve yetmez: \d+ kg gerekir, tankta 1500 kg \(eksik \d+ kg\)/.test(dX.err || ''));
 const dW = run({ rocket: 'OZEL', ozel: { dry: 3000, tank: 20000, T: 100, isp: 450, P: 2000 } });
 check('zayıf roket: "Kendi roketim bu aracı Ay\'a gönderemez" (gereken ve kalan yakıtla)', /Kendi roketim bu aracı Ay'a gönderemez/.test(dW.err || ''));
+
+// ---------------------------------------------------------------- 2b) sınırdaki araçlar: hafif ve ağır iniş aracı iner; inemeyecek olan açık nedenle reddedilir
+{
+  const D0 = JSON.parse(read('data/designs_default.json')), tF = D0.tStart + 86400; await initConic();
+  const kur = () => { makeLive(spkB, pckB, eo, D0.tStart); E.setMoonZone(E.SOI_M); };
+  const tasarla = (x, llo) => { kur(); const c = JSON.parse(JSON.stringify(PROFILES.APOLLO.cfg)); if (llo) c.moon.llo.h = llo; return JSON.parse(JSON.stringify(designMission(tF, () => {}, { ...c, ...(x ? { lander: { isp: 320, ...x } } : {}) }))); };
+  const hata = (x) => { try { tasarla(x); return ''; } catch (e) { return e.message; } };
+  const uc = (D) => { kur(); const M = new Mission({ design: D, landing: 'opt' }); M.P.tLimit = Infinity; while (!M.gen.next().done); return M.result; };
+  for (const x of [{ dry: 300, tank: 900, T: 8 }, { dry: 5000, tank: 14000, T: 60 }, { dry: 1300, tank: 4000, T: 16 }]) {
+    const D = tasarla(x), R1 = uc(D), harcanan = x.tank - R1.prop;
+    check(`iniş aracı ${x.dry}/${x.tank} kg, ${x.T} kN: yumuşak iner, gereken yakıt (${D.LANDER_NEED} kg) harcanana (${harcanan.toFixed(0)} kg) yakın`, R1.ok && D.LANDER_NEED > harcanan * 0.97 && D.LANDER_NEED < harcanan * 1.12);
+  }
+  check('itkisi düşük araç nedeniyle reddedilir (yakıt sığmıyor / ivme çok düşük)', /itkisi bu kütle için düşük.*yakıt/.test(hata({ dry: 1300, tank: 2300, T: 11 })) && /en az 2.5 m\/s²/.test(hata({ dry: 1300, tank: 4600, T: 10 })));
+  check('genel kademe için ağır araç: "yakınsamadı" değil, TLI yakışının süresi yazılır', /gönderemez.*dakika/.test(hata({ dry: 20000, tank: 30000, T: 200 })));
+  check('iniş Δv bütçesi yüksek LLO\'da büyür (500 km: +77 m/s), 110 km\'de aynı', Math.abs(tasarla(null, 500).DV.PDI - 1992) < 4 && tasarla(null).DV.PDI === D0.profiles.APOLLO.design.DV.PDI);
+  const bos = normalizeConfig({ earth: { h: '', inc: null, revs: '' }, moon: { llo: { h: '', revs: NaN }, halo: { revs: '' } } });
+  check('boş yörünge alanları varsayılanı alır (alt sınırı değil)', JSON.stringify(bos) === JSON.stringify(normalizeConfig({})));
+}
 
 // ---------------------------------------------------------------- 3) bağlantı
 {

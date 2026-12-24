@@ -2,14 +2,16 @@
 // kabartma (dokunun parlaklığından), zoom'da ince ayrıntı, terminatör, kenar kararması, atmosfer ışıması ve Satürn halkasının
 // gerçek dokusu / gölgesi. Dokular gezegene yaklaşılınca indirilir (ilk açılışa eklenmez).
 import * as THREE from 'three';
+import { elements } from './engine.js';
+import { unit, cross } from './vec3.js';
 
-// gezegen yarıçapları (km), renk, IAU kutup yönü (RA, Dec derece), bant belirginliği, halka (iç, dış km)
+// gezegen yarıçapları (km), renk, IAU kutup yönü (J2000'de RA, Dec derece; varsa yüzyıllık değişimleri: planetPole), bant belirginliği, halka (iç, dış km)
 export const PLANETS = {
-  1: { name: 'Merkür', R: 2439.7, c: 0x9a9591, pole: [281.01, 61.41] }, 2: { name: 'Venüs', R: 6051.8, c: 0xe8d8a8, pole: [272.76, 67.16] },
-  5: { name: 'Mars', R: 3389.5, c: 0xc1623f, pole: [317.68, 52.89] }, 6: { name: 'Jüpiter', R: 69911, c: 0xd9b98a, pole: [268.06, 64.50], bands: 1.0 },
-  7: { name: 'Satürn', R: 58232, c: 0xe3cf9b, pole: [40.59, 83.54], bands: 0.55, ring: [74500, 140220] },
-  8: { name: 'Uranüs', R: 25362, c: 0x9fdbe3, pole: [257.31, -15.18], bands: 0.1 }, 9: { name: 'Neptün', R: 24622, c: 0x4a6fe0, pole: [299.36, 43.46], bands: 0.3 },
-  10: { name: 'Plüton', R: 1188.3, c: 0xc8b49a, pole: [132.99, -6.16] } };
+  1: { name: 'Merkür', R: 2439.7, c: 0x9a9591, pole: [281.0103, 61.4155, -0.0328, -0.0049] }, 2: { name: 'Venüs', R: 6051.8, c: 0xe8d8a8, pole: [272.76, 67.16] },
+  5: { name: 'Mars', R: 3389.5, c: 0xc1623f, pole: [317.68143, 52.8865, -0.1061, -0.0609] }, 6: { name: 'Jüpiter', R: 69911, c: 0xd9b98a, pole: [268.056595, 64.495303, -0.006499, 0.002413], bands: 1.0 },
+  7: { name: 'Satürn', R: 58232, c: 0xe3cf9b, pole: [40.589, 83.537, -0.036, -0.004], bands: 0.55, ring: [74500, 140220] },
+  8: { name: 'Uranüs', R: 25362, c: 0x9fdbe3, pole: [257.311, -15.175], bands: 0.1 }, 9: { name: 'Neptün', R: 24622, c: 0x4a6fe0, pole: [299.36, 43.46], nut: [357.85, 52.316, 0.7, -0.51, -0.48], bands: 0.3 },
+  10: { name: 'Plüton', R: 1188.3, c: 0xc8b49a, pole: [132.993, -6.163] } };
 export const poleVec = ([ra, de]) => { const a = ra * Math.PI / 180, d = de * Math.PI / 180; return new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)); };
 
 const D2R = Math.PI / 180;
@@ -171,9 +173,29 @@ export function loadPlanetTextures(base, vis) {
 
 // gövde -> ICRF dönüşümü (IAU): Rz(α0+90°) · Rx(90°−δ0) · Rz(W), W = W0 + Wdot·gün
 const _a = new THREE.Matrix4(), _b = new THREE.Matrix4(), _c = new THREE.Matrix4();
+// Kutup yavaşça döner (rate: °/yüzyıl); Neptün'ün kutbu ve meridyeni Triton yüzünden N açısıyla salınır (IAU WGCCRE 2015: 0,70 sin N, −0,51 cos N, −0,48 sin N)
+export function planetPole(info, et) {
+  const T = et / 86400 / 36525, [ra, de, dra = 0, dde = 0] = info.pole;
+  if (!info.nut) return [ra + dra * T, de + dde * T, 0];
+  const N = (info.nut[0] + info.nut[1] * T) * D2R;
+  return [ra + info.nut[2] * Math.sin(N), de + info.nut[3] * Math.cos(N), info.nut[4] * Math.sin(N)];
+}
 export function planetQuaternion(info, vis, et, q = new THREE.Quaternion()) {
-  const d = et / 86400, W = (vis.W[0] + vis.W[1] * d) * D2R;
-  const [ra, de] = info.pole;
+  const [ra, de, dW] = planetPole(info, et), W = (vis.W[0] + vis.W[1] * (et / 86400) + dW) * D2R;
   _a.makeRotationZ(ra * D2R + Math.PI / 2); _b.makeRotationX(Math.PI / 2 - de * D2R); _c.makeRotationZ(W % (2 * Math.PI));
   return q.setFromRotationMatrix(_a.multiply(_b).multiply(_c));
+}
+
+// Gezegenin Güneş merkezli anlık (oskülatör) elipsi, n nokta (Güneş'e göre, km). İlk ve son nokta gezegenin kendisidir: örnekleme günberiden başlasaydı kirişler
+// gezegenin açığından geçerdi (Mars 6.000, Neptün 160.000, Plüton 187.000 km). Çizen, noktaları Güneş'in o anki konumuna taşır.
+// Yenileme aralığı (s): bu sürede gezegen ilk kirişten yarıçapının çok altında ayrılır (en çok Merkür: 0,3 R).
+export const ORBIT_REFRESH = 1800;
+export function orbitRing(r, v, mu, n = 361) {
+  const { e, p, evec, h } = elements(r, v, mu), W = unit(h), P = unit(e > 1e-8 ? evec : r), Q = cross(W, P);
+  const nu0 = Math.atan2(r[0] * Q[0] + r[1] * Q[1] + r[2] * Q[2], r[0] * P[0] + r[1] * P[1] + r[2] * P[2]), out = [];
+  for (let i = 0; i < n; i++) {
+    const nu = nu0 + (2 * Math.PI * i) / (n - 1), rr = p / (1 + e * Math.cos(nu)), a = rr * Math.cos(nu), b = rr * Math.sin(nu);
+    out.push([P[0] * a + Q[0] * b, P[1] * a + Q[1] * b, P[2] * a + Q[2] * b]);
+  }
+  return out;
 }
