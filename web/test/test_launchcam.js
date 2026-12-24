@@ -1,6 +1,6 @@
 // Kalkış yayını kurgusu (launchcam.js) ve bağlantıları: cd web && node test/test_launchcam.js
 import fs from 'fs';
-import { directShot, onboardWindows, autoWarp, shake, timeline, SITES, SHOT_NAMES, siteEye, lineOfSight, sight, groundCovers, AUTO_TRACK_KM, AUTO_AIR_KM, ascentCallouts, soundSpeed, TOWER_M } from '../js/launchcam.js';
+import { directShot, onboardWindows, autoWarp, shake, timeline, SITES, SHOT_NAMES, siteEye, lineOfSight, sight, groundCovers, AUTO_TRACK_KM, AUTO_AIR_KM, ascentCallouts, labelRows, soundSpeed, TOWER_M } from '../js/launchcam.js';
 import { massState, solveAscent, atmosphere } from '../js/ascentsim.js';
 import { ROCKETS } from '../js/rockets.js';
 let fail = 0;
@@ -64,6 +64,19 @@ check('ses hızı deniz düzeyinde 340,3 m/s (γRT, 288,15 K)', Math.abs(soundSp
   const ct = ascentCallouts({ samples: fake, veh: { stages: [] }, towerM: 100, tempK: (h) => atmosphere(h).T }).filter((c) => c.kind === 'thr');
   check('gaz verisi varsa: tek gaz azaltma (rampa birleşir) ve tek gaz artırma', ct.length === 2 && ct[0].name === 'Gaz azaltma' && ct[0].t === 60 && ct[1].name === 'Gaz artırma' && ct[1].t === 90);
 }
+// motor kesme anonsu kademenin gerçek adıyla: itici evresi kademe sayılmaz (SLS'te 128 s "1. kademe" değil itici sonu; Vulcan 300 s 1. kademe)
+{
+  const S = [{ t: 0, h: 0, vrel: 0, stage: 0 }, { t: 1, h: 0.01, vrel: 0, stage: 0 }], co = (id) => ascentCallouts({ samples: S, veh: ROCKETS[id].ascent.veh, tempK: () => 288 }).filter((c) => c.kind === 'co').map((c) => `${c.t} ${c.name.replace(' motor kesme', '')}`).join(' | ');
+  const B = 'Katı yakıtlı iticilerin yanması bitti';
+  check('motor kesme anonsları kademenin gerçek adıyla (Vulcan, SLS, Falcon Heavy)', co('VULCAN') === `100 ${B} | 300 1. kademe | 680 2. kademe` && co('SLS1') === `128 ${B} | 484 Çekirdek kademe` && co('FH') === '150 Yan iticiler | 185 Merkez çekirdek | 505 2. kademe' && co('F9') === '150 1. kademe | 515 2. kademe', co('FH'));
+  // "n. kademe" anonsu, o ana dek ayrılmış gövde sayısı + 1 = banttaki "n. KADEME" ile çelişmez
+  const bad = Object.keys(ROCKETS).flatMap((id) => { const A = ROCKETS[id].ascent; return ascentCallouts({ samples: S, veh: A.veh, tempK: () => 288 }).filter((c) => { const m = /^(\d)\. kademe/.exec(c.name); return m && +m[1] !== A.events.filter((e) => e.cut != null && e.t < c.t).length + 1; }).map((c) => id + ' ' + c.name); });
+  check('kademe numarası bandın kademesiyle aynı', !bad.length, bad.join(', '));
+}
+{
+  const sp = [[0, 100], [90, 200], [150, 260], [160, 300], [270, 330]], r = labelRows(sp), r2 = labelRows(sp, 2);
+  check('zaman çizgisi etiketleri: çakışan alt sıraya, boş sıra yoksa gizli; aynı sırada ≥ 8 px boşluk', r.join() === '0,1,0,2,0' && r2.join() === '0,1,0,-1,0' && labelRows([[0, 10], [18, 30]]).join() === '0,0' && labelRows([[0, 10], [17, 30]]).join() === '0,1', r.join());
+}
 const sc = sceneSrc(), Sky = fs.readFileSync(new URL('../lib/addons/objects/Sky.js', import.meta.url), 'utf8');
 check('Sky eklentisi (three r170) yamalanacak satırları içerir', Sky.includes('gl_Position.z = gl_Position.w; // set z to camera.far') && Sky.includes('gl_FragColor = vec4( retColor, 1.0 );') && Sky.includes('vec3 direction = normalize( vWorldPosition - cameraPosition );'));
 check('scene.js: kalkışta Sky, alev ışığı, bulut ve çekimler bağlı', /skyMaterial\(\)/.test(sc) && /plumeLight/.test(sc) && /new LaunchSmoke\(/.test(sc) && /shot === 'onboard'/.test(sc) && /shot === 'air'/.test(sc));
@@ -74,7 +87,7 @@ check('ascentview: izleme hatası görüş açısıyla sınırlı (dar açıda r
 check('surfaceview: rampa zemini yalnız kameranın gördüğü yeri kapsıyorsa; değilse küre ve yüzey parçaları (uzaktan kara küre + kare olmaz)', /groundCovers\(eyeE, padP\.pos, E\.R_E\)/.test(sc) && /AG\.mesh\.visible = padGround/.test(sc));
 const ap = fs.readFileSync(new URL('../js/ascentplay.js', import.meta.url), 'utf8'), uiSrc = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 check('bant T± görev saatiyle (sol üst gösterge, fmtDur ile aynı yuvarlama) aynı; görüş kamera yerlerinden hesaplanır; "gerçek uçuşta" yalnız eski (ölçekli) tasarımda',
-  /updTele\(real, met, hG, vRel/.test(ap) && /Math\.floor\(Math\.abs\(met\)\)/.test(ap) && /scaled \? `\$\{this\.rk\.name\} · gerçek uçuşta/.test(ap) && /sight\(siteEye\(padP, SITES\.track\)/.test(ap));
+  /updTele\(real, met, hG, vRel/.test(ap) && /Math\.floor\(Math\.abs\(met\)\)/.test(ap) && /scaled \? `\$\{this\.ad\} · gerçek uçuşta/.test(ap) && /sight\(siteEye\(padP, SITES\.track\)/.test(ap));
 // canlandırma gerçek zamanlı: tasarım roketin kendi giriş süresini kullanır (görev saati = roketin uçuş saati)
 const dsrc = fs.readFileSync(new URL('../js/design.js', import.meta.url), 'utf8');
 const { ascentTime } = await import('../js/design.js');

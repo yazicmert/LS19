@@ -162,14 +162,22 @@ function sampleOrbit(orb, n = 400, mu = MU) {
   pts.unshift({ t: 0, s: orb.X0.slice() });
   return pts;
 }
+// Ay'a en yakın uzaklık, iki örnek arasında r·v = 0 anına oturtulur (NRHO'da perilün hızlı geçilir: en yakın örnek 28 km uzaktı). rpGridKm ve tPeri örnektendir:
+// tasarımın başlangıç tahmini onlardan (hazır tasarımlar değişmesin)
+function closest(pts, k, mu) {
+  const at = (h) => (h ? integrate(Float64Array.from(pts[k - 1].s), 0, h, { mu }).Y : pts[k - 1].s), rv = (Y) => (Y[0] - 1 + mu) * Y[3] + Y[1] * Y[4] + Y[2] * Y[5];
+  let a = 0, b = pts[k + 1].t - pts[k - 1].t, Y = null;
+  for (let i = 0; i < 40; i++) { const m = 0.5 * (a + b); Y = at(m); if (rv(Y) < 0) a = m; else b = m; }
+  return Math.hypot(Y[0] - 1 + mu, Y[1], Y[2]);
+}
 export function orbitStats(orb, mu = MU) {
   const pts = sampleOrbit(orb, 800, mu);
-  let rp = Infinity, ra = 0, zmax = 0, tp = 0, ta = 0;
-  for (const p of pts) {
+  let rp = Infinity, ra = 0, zmax = 0, tp = 0, ta = 0, kp = 0;
+  for (const [k, p] of pts.entries()) {
     const d = Math.hypot(p.s[0] - 1 + mu, p.s[1], p.s[2]);
-    if (d < rp) { rp = d; tp = p.t; } if (d > ra) { ra = d; ta = p.t; }
+    if (d < rp) { rp = d; tp = p.t; kp = k; } if (d > ra) { ra = d; ta = p.t; }
     zmax = Math.max(zmax, Math.abs(p.s[2]));
   }
   const Tdays = 2 * orb.halfT * T_CR / 86400;
-  return { periodDays: Tdays, rpKm: rp * L_CR, raKm: ra * L_CR, AzKm: zmax * L_CR, tPeri: tp, tApo: ta, stability: null };
+  return { periodDays: Tdays, rpKm: (kp > 0 && kp < pts.length - 1 ? closest(pts, kp, mu) : rp) * L_CR, rpGridKm: rp * L_CR, raKm: ra * L_CR, AzKm: zmax * L_CR, tPeri: tp, tApo: ta, stability: null };
 }

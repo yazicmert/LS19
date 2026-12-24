@@ -18,9 +18,22 @@ export const CREDITS = {
   rll: { t: 'Data by RocketLaunch.Live', u: 'https://www.rocketlaunch.live' },
 };
 
-// LL2 fırlatma durumu (status.id) -> kod
-const STATUS = { 1: 'go', 2: 'tbd', 3: 'basarili', 4: 'basarisiz', 5: 'bekleme', 6: 'ucusta', 7: 'kismi', 8: 'tbc' };
-export const DONE = new Set(['basarili', 'basarisiz', 'kismi']);
+// kataloğun kaynakları (atıf ve bağ): sunucu LL2'si bayatken karma takvim sunar (kod 'rll'; ilk 5 kayıt RocketLaunch.Live, sonrakiler ve geçmiş LL2;
+// deploy/cloudflare/src/firlatma.js) ve `kaynak` ikisini de adıyla yazar. gecmis: yalnız geçmiş kayıtların kaynağı (RocketLaunch.Live geçmiş vermez)
+export function kaynaklari(cat, gecmis = false) {
+  const L = Object.values(CREDITS).filter((x) => String((cat && cat.kaynak) || '').includes(x.t)).sort((a, b) => cat.kaynak.indexOf(a.t) - cat.kaynak.indexOf(b.t));
+  if (gecmis && L.length > 1 && cat.gecmis.length) return [CREDITS.ll2];
+  return L.length ? L : [CREDITS[cat && cat.kod] || CREDITS.ll2];
+}
+
+// Katalogun bölümleri ayrı anlarda alınmış olabilir: t (katalog), ll2T (karma takvimin LL2 bölümü), gecmisT (önceki katalogdan kalan geçmiş listesi)
+export const gecmisAl = (cat, eski) => Object.assign(cat, { gecmis: eski.gecmis, gecmisT: eski.gecmisT || eski.ll2T || eski.t });
+export const kaynakT = (cat, src, gecmis = false) => (gecmis && cat.gecmisT) || (src === CREDITS.ll2 && cat.ll2T) || cat.t;
+export const enEskiT = (cat) => Math.min(...[cat.t, cat.ll2T, cat.gecmisT].filter((x) => x > 0));
+
+// LL2 fırlatma durumu (status.id) -> kod. 9 (Payload Deployed): yük bırakıldı, kaynak sonucu henüz "başarılı" diye kapatmadı
+const STATUS = { 1: 'go', 2: 'tbd', 3: 'basarili', 4: 'basarisiz', 5: 'bekleme', 6: 'ucusta', 7: 'kismi', 8: 'tbc', 9: 'birakildi' };
+export const DONE = new Set(['basarili', 'basarisiz', 'kismi', 'birakildi']);
 // T-0 kesinliği, kabadan inceye sıralı ölçek (sayı küçüldükçe kesin): LL2 net_precision.id ->
 //   0 saniye, 1 dakika, 2 saat, 3 sabah / 4 öğleden sonra / 5 gün, 6 hafta, 7 ay, 8–11 çeyrek, 12–13 yarıyıl, 14+ yıl
 // (kısaltmaya güvenilmez: "M" ay demektir, dakika "MIN")
@@ -184,7 +197,7 @@ export async function launchCatalogOf({ up, prev, son = null, rll, now = Date.no
   const eski = son && son.kod === 'll2' && Array.isArray(son.yaklasan) && son.yaklasan.length ? son : null;
   if (up && Array.isArray(up.results)) {
     const tamGecmis = !!prev && Array.isArray(prev.results), cat = build('ll2', up.results, tamGecmis ? prev.results : [], now);
-    if (!tamGecmis && eski) cat.gecmis = eski.gecmis;
+    if (!tamGecmis && eski) gecmisAl(cat, eski);
     if (cat.yaklasan.length) return { cat, tam: tamGecmis };
   }
   if (eski && now - eski.t < LL2_ESKI_MS) return { cat: eski, tam: false };

@@ -18,6 +18,7 @@ import { stageSpec } from '../js/rigidbody.js';
 import { dvFromEvents } from '../js/dvbudget.js';
 import * as T from '../js/telemetry.js';
 import { ellipsoidAlt } from '../js/geo.js';
+import { velEnvelope } from '../js/touchdown.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -350,6 +351,11 @@ const telOf = (smp, extra = {}) => T.computeTelemetry({ ...smp.h, ...extra }, O)
   const near = { ...llo, r: add(rm, scale(unit(sub(llo.r, rm)), R_SITE + 0.005)), v: add(vm, add(scale(unit(cross([0, 0, 1], sub(llo.r, rm))), 0.003), scale(unit(sub(llo.r, rm)), -0.005))), phase: 'SON_INIS' };
   const rt = T.computeTelemetry(near, O), at = T.alerts(rt, [], O).map((a) => a.id);
   check('uyarı: 5 m irtifada dikey 5 m/s, yatay ~3 m/s → temas hızı sınırın üstünde', at.includes('touch') && rt.land.h < 0.006, `h ${(rt.land.h * 1000).toFixed(0)} m, vz ${(rt.land.vz * 1000).toFixed(1)}, vh ${(rt.land.vh * 1000).toFixed(1)} m/s`);
+  { // uyarı, inişi başarısız sayan birleşik zarfla (dikey sınır yatay hızla azalır) her hızda aynı kararı verir
+    let fark = 0, n = 0; for (let vz = 0; vz <= 4; vz += 0.05) for (let vh = 0; vh <= 1.6; vh += 0.05) { n++; if (T.touchRisk({ ...rt, land: { ...rt.land, h: 0.005, vz: -vz / 1000, vh: vh / 1000 } }) === velEnvelope(vz, vh).ok) fark++; }
+    const t28 = { ...rt, land: { ...rt.land, vz: -0.0028, vh: 0.001 } }, m = T.alerts(t28, [], O).find((a) => a.id === 'touch');
+    check('uyarı: temas hızı kararı görevin başarı zarfıyla her noktada aynı; 2,80/1,00 m/s\'de geçerli sınır (2,30) yazılır', fark === 0 && !!m && /dikey 2,80 m\/s \(sınır 2,30\)/.test(m.text), `${n} nokta, ${fark} fark · ${m && m.text}`);
+  }
   check('uyarı: kütle çok büyükse itki/ağırlık < 1 → askıda kalınamaz', T.alerts(T.computeTelemetry({ ...near, m: 30000, prop: 1500 }, O), [], O).some((a) => a.id === 'twr'));
   const stopCase = T.computeTelemetry({ ...near, v: add(vm, scale(unit(sub(llo.r, rm)), -0.06)) }, O);     // 5 m'de 60 m/s: tam itkıyla bile durdurulamaz
   check('uyarı: durma yüksekliğinin altında (5 m irtifada 60 m/s alçalış)', stopCase.land.stopMargin < 0 && T.alerts(stopCase, [], O).some((a) => a.id === 'stop'), `durma ${(stopCase.land.stopH * 1000).toFixed(0)} m > irtifa ${(stopCase.land.h * 1000).toFixed(0)} m`);

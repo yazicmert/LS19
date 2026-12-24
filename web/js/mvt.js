@@ -16,6 +16,12 @@ class Reader {
     }
     throw new Error('MVT: geçersiz varint');
   }
+  // int64: eksi sayı 10 baytlık ikiye tümleyendir (varint onu 1,8·10¹⁹ okur: zeminin altından başlayan bina göğe çıkardı)
+  int64() {
+    const p = this.p, v = this.varint(); if (v < 2 ** 63) return v;
+    let n = 0n; for (let i = p; i < this.p; i++) n |= BigInt(this.b[i] & 0x7f) << BigInt(7 * (i - p));
+    return Number(BigInt.asIntN(64, n));
+  }
   svarint() { return unzigzag(this.varint()); }
   skip(wt) {
     if (wt === 0) this.varint(); else if (wt === 1) this.take(8); else if (wt === 2) this.take(this.varint()); else if (wt === 5) this.take(4);
@@ -36,7 +42,8 @@ function value(r) {
     if (f === 1) v = r.str();
     else if (f === 2) v = r.view(4).getFloat32(0, true);
     else if (f === 3) v = r.view(8).getFloat64(0, true);
-    else if (f === 4 || f === 5) v = r.varint();
+    else if (f === 4) v = r.int64();
+    else if (f === 5) v = r.varint();
     else if (f === 6) v = r.svarint();
     else if (f === 7) v = !!r.varint();
     else r.skip(w);

@@ -4,7 +4,7 @@
 // CelesTrak kaydı yoksa (atmosfere girmiş ya da izlenmiyor) 404.
 // &fmt=col: liste sütunlu biçimde ({ n, cols }, _ortak.js ommColumns; ~%30 küçük). Varsayılan OMM dizisi kalır (dağıtım sırasında açık eski sekmeler bozulmasın).
 import { sorgu, sun, fail, celestrakGetir, celestrakOrMirror, celestrakGroupUrl, celestrakCatnrUrl, gpGecerli, gpTekKayit, ommColumns, NORAD_OK, GP_GROUPS, PERIODS } from './_lib.js';
-const HATA = 'CelesTrak verisi alınamadı: ', secenek = { ttl: PERIODS.gp, swr: 6 * PERIODS.gp, hata: HATA };
+const HATA = 'CelesTrak verisi alınamadı', secenek = { ttl: PERIODS.gp, swr: 6 * PERIODS.gp, hata: HATA };
 export async function GET(req) {
   const g = sorgu(req, ['group', 'fmt', 'catnr'], 'gp'); if (g.yanit) return g.yanit;
   if (g.q.has('catnr')) return one(g.q.get('catnr'));
@@ -12,9 +12,9 @@ export async function GET(req) {
   if (!GP_GROUPS.has(group)) return fail('bilinmeyen grup', 400);
   if (g.q.has('fmt') && !col) return fail('bilinmeyen biçim', 400);
   return sun(`gp:${group}:${col ? 'col' : 'omm'}`, { ...secenek, loader: async () => {
-    const r = group === 'active' ? await celestrakOrMirror(celestrakGroupUrl(group), 'gp_active.json') : { txt: await celestrakGetir(celestrakGroupUrl(group), { timeoutMs: 40000 }), kaynak: 'CelesTrak', yas: 0 };
+    const r = group === 'active' ? await celestrakOrMirror(celestrakGroupUrl(group), 'gp_active.json') : { txt: await celestrakGetir(celestrakGroupUrl(group), { timeoutMs: 40000 }), kaynak: 'CelesTrak', t: Date.now() };
     if (!gpGecerli(r.txt)) throw new Error('beklenmeyen yanıt');                                         // "GP data has not updated…" düz metni JSON diye saklanmasın
-    return { body: col ? JSON.stringify(ommColumns(JSON.parse(r.txt))) : r.txt, headers: { 'X-LS19-Kaynak': encodeURIComponent(r.kaynak), 'X-LS19-Yas': String(r.yas) } };
+    return { body: col ? JSON.stringify(ommColumns(JSON.parse(r.txt))) : r.txt, veriT: r.t, headers: { 'X-LS19-Kaynak': encodeURIComponent(r.kaynak) } };
   } });
 }
 async function one(s) {
@@ -24,6 +24,6 @@ async function one(s) {
     const txt = await celestrakGetir(celestrakCatnrUrl(n), { timeoutMs: 20000 });
     const kayit = gpTekKayit(txt, n);
     if (kayit === null) throw new Error('beklenmeyen yanıt');                                            // bakım sayfası, boş gövde, "has not updated…": kayıt yok sayılmaz
-    return kayit ? { body: txt, headers: { 'X-LS19-Kaynak': 'CelesTrak', 'X-LS19-Yas': '0' } } : { body: { hata: 'güncel yörünge verisi yok' }, status: 404 };
+    return kayit ? { body: txt, headers: { 'X-LS19-Kaynak': 'CelesTrak' } } : { body: { hata: 'güncel yörünge verisi yok' }, status: 404 };
   } });
 }

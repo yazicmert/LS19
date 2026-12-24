@@ -79,7 +79,7 @@ export function extractJs(src) {
   const ast = espree.parse(src, { ecmaVersion: 'latest', sourceType: 'module' });
   const tpl = (q, exprs) => q.map((x, i) => (i < exprs ? x + '\u0000' : x)).join('');
   const visitor = (n, parent) => {
-    if (n.type === 'ImportDeclaration' || n.type === 'ExportAllDeclaration' || isConsole(n)) return false;
+    if (n.type === 'ImportDeclaration' || n.type === 'ImportExpression' || n.type === 'ExportAllDeclaration' || isConsole(n)) return false;
     if (n.type === 'ExportNamedDeclaration' && n.source) return false;
     if (n.type === 'Property' && !n.computed && isStr(n.key)) { walk(n.value, visitor, n); return false; }
     if (n.type === 'TemplateLiteral') {

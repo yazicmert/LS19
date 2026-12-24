@@ -47,6 +47,33 @@ export function porkchop(o) {
   }
   return { nL, nT, C3, U, m, shift, best, ...(caps.length ? { bests } : {}) };
 }
+// Örgünün en iyi hücresini iki yönde birer güne dek sıklaştır (desen araması): uzun aralıklarda örgü adımı haftalardır, fırlatma penceresi ise günlerle ölçülür.
+// o: { earthAt(et), astAt(et) → [r, v], SAt(et) → 2×3, cap, beta, M, c3Max, etMin, etMax (varış), tofMin, tofMax (s) }; b: porkchop hücresi; adim: ilk adım (gün)
+// Dönüş: aynı biçimde hücre (etL, etA, tofDays, C3, vinf, U, uDir, m, dvMps, shift); hiçbir komşu iyi değilse b'nin kendisi
+export function sikistir(o, b, adim) {
+  const DAY = 86400, bak = new Map();
+  const dene = (etL, etA) => {
+    const tof = etA - etL, ad = etL + '|' + etA;
+    if (etL < o.etMin - 1 || etA > o.etMax + 1 || tof < o.tofMin - 1 || tof > o.tofMax + 1) return null;
+    if (bak.has(ad)) return bak.get(ad);
+    const [rE, vE] = o.earthAt(etL), [rA, vA] = o.astAt(etA), t = transfer(rE, vE, rA, vA, tof); let c = null;
+    const m = t && t.C3 <= o.c3Max ? o.cap(t.C3) : 0;
+    if (m > 0) {
+      const S = o.SAt(etA), uDir = scale(t.u, 1 / t.U), dv = o.beta * m * t.U / (o.M + m);
+      c = { etL, etA, tofDays: tof / DAY, C3: t.C3, vinf: Math.sqrt(t.C3), U: t.U, uDir, m, dvMps: dv * 1000, shift: dv * Math.hypot(...S.map((q) => q[0] * uDir[0] + q[1] * uDir[1] + q[2] * uDir[2])) };
+    }
+    bak.set(ad, c); return c;
+  };
+  let en = b;
+  for (let h = Math.max(1, Math.round(adim)); h >= 1; h = Math.floor(h / 2)) {
+    for (let tur = 0; tur < 50; tur++) {
+      let y = en;
+      for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (i || j) { const c = dene(en.etL + i * h * DAY, en.etA + j * h * DAY); if (c && c.shift > y.shift) y = c; }
+      if (y === en) break; en = y;
+    }
+  }
+  return en;
+}
 // tek bir aktarım (doğrulama ve ayrıntı için): kalkış ve varış durumlarından C3, U
 export function transfer(rE, vE, rA, vA, tof) {
   const sol = lambert(rE, rA, tof, GM_SUN, cross(rE, vE)); if (!sol) return null;

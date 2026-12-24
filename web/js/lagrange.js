@@ -6,6 +6,7 @@ import * as E from './engine.js';
 import * as C from './cr3bp.js';
 import { haloMember, HALO_PRESETS } from './halo.js';
 import { fmt, fmtUs } from './format.js';
+import { sayiOku } from './girdi.js';
 
 const AU = 149597870.7, YEAR = 365.256363004 * 86400, R_SUN = 695700;
 // sistem: { id, name, mu, L_km (uzunluk birimi), T_s (zaman birimi = 1/n), p1/p2: { name, R (km) } }
@@ -75,10 +76,20 @@ export function points(mu) {
   const P = [['L1', x1, 0], ['L2', x2, 0], ['L3', x3, 0], ['L4', 0.5 - mu, Math.sqrt(3) / 2], ['L5', 0.5 - mu, -Math.sqrt(3) / 2]];
   return P.map(([id, x, y]) => ({ id, x, y, C: 2 * omega(x, y, 0, mu), lin: linearize(x, y, mu) }));
 }
-// noktanın sistem birimleriyle özeti: küçük cisme ve büyük cisme uzaklık (km), kararsızlıkta e-katlanma süresi (gün), salınım periyotları (gün)
+// Doğrusal kuramda ilk hatanın kararsız kipe düşen payı (L1–L3: tek gerçel λ > 0). Konum hatasının büyüyen bileşeni ≈ k·e^(λt); k, hatanın kendisi
+// değildir: x yönündeki hatada Dünya–Ay L1'de 0,66 katı, L3'te 16 katı (L3'te e-katlanma salınıma yakındır; hata önce büyük bir salınım kurar).
+// Sağ özvektör (1, σ, λ, λσ), σ = (λ² − Ωxx)/2λ; sol özvektör (Ωxx/λ, −σΩyy/λ, 1, −σ). dr, dv: boyutsuz [x, y, z]; z hatası bu kipi uyarmaz (k = 0).
+// Dönüş: k (boyutsuz uzunluk); kararlı noktada ve L4/L5'te (karmaşık λ) null
+export function unstableShare(p, mu, dr, dv = [0, 0, 0]) {
+  if (p.lin.stable || p.y !== 0) return null;
+  const H = hessOmega(p.x, 0, 0, mu), l = p.lin.growth, s = (l * l - H.xx) / (2 * l);
+  const pay = H.xx / l * dr[0] - s * H.yy / l * dr[1] + dv[0] - s * dv[1], payda = H.xx / l - s * s * H.yy / l + l * (1 - s * s);
+  return Math.abs(pay / payda) * Math.hypot(1, s);
+}
+// noktanın sistem birimleriyle özeti: küçük cisme ve büyük cisme uzaklık (km), kararsızlıkta e-katlanma süresi (gün), x yönündeki hatanın büyüyen payı, salınım periyotları (gün)
 export function pointInfo(p, sys) {
   const mu = sys.mu, d1 = Math.hypot(p.x + mu, p.y) * sys.L_km, d2 = Math.hypot(p.x - 1 + mu, p.y) * sys.L_km, day = sys.T_s / 86400;
-  return { ...p, d1Km: d1, d2Km: d2, efoldDays: p.lin.stable ? null : day / p.lin.growth,
+  return { ...p, d1Km: d1, d2Km: d2, efoldDays: p.lin.stable ? null : day / p.lin.growth, shareX: unstableShare(p, mu, [1, 0, 0]),
     oscDays: p.lin.osc.map((w) => 2 * Math.PI / w * day), zDays: 2 * Math.PI / p.lin.wz * day };
 }
 
@@ -102,39 +113,58 @@ export function forbiddenGrid(Cj, mu, view, n, m) {
 // ---------------------------------------------------------------- deney: noktaya bırakılan araç
 // noktanın "yakını": iki cisim arasında ölçek, küçük cisme L1 uzaklığının yarısı (Hill küresi ölçeği; Dünya–Ay ≈ 29.000 km, Güneş–Dünya ≈ 750.000 km)
 export const nearRadius = (pts, mu) => 0.5 * Math.abs(1 - mu - pts[0].x);
+// adım içindeki konum (s: 0…1): iki uçtaki konum ve hızdan kübik Hermite. Eşik geçişleri adımın içinde bulunur; uzun denemede adım günlerce sürebilir
+const stepPos = (Y, Yn, h, s) => {
+  const a = s * s * (3 - 2 * s), b = h * s * (1 - s) * (1 - s), c = -h * s * s * (1 - s);
+  return [0, 1, 2].map((k) => Y[k] + a * (Yn[k] - Y[k]) + b * Y[k + 3] + c * Yn[k + 3]);
+};
+// g(konum) işareti [0, s1] içinde değişir → değiştiği s
+const stepRoot = (pos, g, s1 = 1) => { const ilk = g(pos(0)) > 0; let a = 0, b = s1; for (let k = 0; k < 45; k++) { const m = 0.5 * (a + b); if ((g(pos(m)) > 0) === ilk) a = m; else b = m; } return b; };
+// g(konum) adımın içinde en küçük (az) ya da en büyük değerini aldığı s
+const stepTurn = (pos, g, az) => { let a = 0, b = 1; for (let k = 0; k < 40; k++) { const m1 = a + (b - a) / 3, m2 = b - (b - a) / 3; if ((g(pos(m1)) < g(pos(m2))) === az) b = m2; else a = m1; } return b; };
+// adım c'deki (x ekseni) R yarıçaplı cisme girer mi → s ya da null. En yakın geçiş adımın içindeyse o da denetlenir (iki ucu dışarıda kalan sıyırma)
+function stepHit(Y, Yn, h, c, R) {
+  const g = (q) => Math.hypot(q[0] - c, q[1], q[2]) - R, pos = (s) => stepPos(Y, Yn, h, s), yon = (S) => (S[0] - c) * S[3] + S[1] * S[4] + S[2] * S[5];
+  if (g(Yn) < 0) return stepRoot(pos, g);
+  if (!(yon(Y) < 0 && yon(Yn) > 0)) return null;
+  const s = stepTurn(pos, g, true);
+  return g(pos(s)) < 0 ? stepRoot(pos, g, s) : null;
+}
 // sys, id ('L1'…'L5'), dr: konum hatası (km, [x, y, z]), dv: hız hatası (m/s, [x, y, z]), days: süre
-// Dönüş: { pts: [[x, y, z]…] (boyutsuz, örneklenmiş), t: [gün…], d: [noktaya uzaklık km…], outcome: 'stay'|'leave'|'hit1'|'hit2'|'escape',
-//   tLeave (gün; yakından ilk çıkış), maxKm, growthMeas (ölçülen e-katlanma oranı, 1/gün; doğrusal bölgede 10× ve 100× büyüme arası), dC (Jacobi kayması) }
+// Dönüş: { pts: [[x, y, z]…] (boyutsuz, örneklenmiş), t: [gün…], d: [noktaya uzaklık km…],
+//   outcome: 'stay'|'leave'|'hit1'|'hit2'|'escape' ya da deney başlayamaz: 'in1'|'in2' (başlangıç cismin içinde), 'out' (sistemin dışında),
+//   tLeave (gün; yakından ilk çıkış, başlangıç yakının dışındaysa 0), maxKm, growthMeas (ölçülen e-katlanma oranı, 1/gün; doğrusal bölgede 10× ve 100× büyüme arası),
+//   linKm (hatanın büyüyen payı, km) ve tLin (gün; doğrusal kuramın öngördüğü çıkış) ya da null, dC (Jacobi kayması) }
 export function runFrom(sys, id, { dr = [0, 0, 0], dv = [0, 0, 0], days = 60, samples = 1500 } = {}) {
-  const mu = sys.mu, P = points(mu), p = P.find((q) => q.id === id) || P[0], L = sys.L_km, V = L / sys.T_s;     // km/s
-  const Y0 = Float64Array.from([p.x + dr[0] / L, p.y + dr[1] / L, dr[2] / L, dv[0] / 1000 / V, dv[1] / 1000 / V, dv[2] / 1000 / V]);
-  const tEnd = days * 86400 / sys.T_s, R1 = sys.p1.R / L, R2 = sys.p2.R / L, near = nearRadius(P, mu), C0 = jacobi(Y0, mu);
-  const dist = (Y) => Math.hypot(Y[0] - p.x, Y[1] - p.y, Y[2]);
-  const d0 = Math.max(dist(Y0), 1e-12);
-  let outcome = 'stay', tLeave = null, maxD = d0, t10 = null, t100 = null;
+  const mu = sys.mu, P = points(mu), p = P.find((q) => q.id === id) || P[0], L = sys.L_km, V = L / sys.T_s, toDay = sys.T_s / 86400;     // V: km/s
+  const e0 = dr.map((x) => x / L), v0 = dv.map((x) => x / 1000 / V), Y0 = Float64Array.from([p.x + e0[0], p.y + e0[1], e0[2], ...v0]);
+  const tEnd = days / toDay, R1 = sys.p1.R / L, R2 = sys.p2.R / L, near = nearRadius(P, mu), C0 = jacobi(Y0, mu);
+  const n = Math.max(samples, Math.ceil(tEnd / 0.05));                         // uzun denemede de örnekler sık kalsın: çizilen yol köşeli olmasın
+  const dist = (q) => Math.hypot(q[0] - p.x, q[1] - p.y, q[2]);
+  const d0 = Math.max(dist(Y0), 1e-12), k = unstableShare(p, mu, e0, v0);
   const pts = [[Y0[0], Y0[1], Y0[2]]], ts = [0], ds = [d0 * L];
-  const stop = (tn, Yn) => {
-    if (Math.hypot(Yn[0] + mu, Yn[1], Yn[2]) < R1) { outcome = 'hit1'; return true; }
-    if (Math.hypot(Yn[0] - 1 + mu, Yn[1], Yn[2]) < R2) { outcome = 'hit2'; return true; }
-    if (Math.hypot(Yn[0], Yn[1], Yn[2]) > 3) { outcome = 'escape'; return true; }
-    return false;
+  let outcome = 'stay', maxD = d0, last = 0; const gecis = { yakin: d0 > near ? 0 : null, on: null, yuz: null };
+  const esik = d0 > 1e-11 ? [['yakin', near], ['on', 10 * d0], ['yuz', 100 * d0]] : [['yakin', near]];     // yalnız hız hatasında ilk uzaklık sıfırdır: katları ölçülmez
+  const ekle = (t, q) => { pts.push([q[0], q[1], q[2]]); ts.push(t * toDay); ds.push(dist(q) * L); };
+  const son = (dC, tn) => ({ id, pts, t: ts, d: ds, outcome, tEnd: tn * toDay, tLeave: gecis.yakin == null ? null : gecis.yakin * toDay, maxKm: maxD * L, nearKm: near * L,
+    growthMeas: gecis.on != null && gecis.yuz > gecis.on ? Math.log(10) / ((gecis.yuz - gecis.on) * toDay) : null,
+    growthLin: p.lin.stable ? 0 : p.lin.growth / toDay, linKm: k == null ? null : k * L, tLin: k > 0 && k < near ? Math.log(near / k) / p.lin.growth * toDay : null, salinimGun: p.lin.stable ? 2 * Math.PI / Math.min(...p.lin.osc) * toDay : null, dC, d0Km: d0 * L });
+  outcome = Math.hypot(Y0[0] + mu, Y0[1], Y0[2]) < R1 ? 'in1' : Math.hypot(Y0[0] - 1 + mu, Y0[1], Y0[2]) < R2 ? 'in2' : Math.hypot(Y0[0], Y0[1], Y0[2]) > 3 ? 'out' : 'stay';
+  if (outcome !== 'stay') return son(0, 0);
+  let bitis = null;                                                            // tümlemeyi durduran an ve yer (adımın içinde)
+  const stop = (tn, Yn, Y, t) => {
+    const h = tn - t, pos = (s) => stepPos(Y, Yn, h, s), bit = (o, s) => { outcome = o; bitis = [t + s * h, pos(s)]; return true; }, d = dist(Yn);
+    for (const [ad, r] of esik) if (gecis[ad] == null && d > r) gecis[ad] = t + h * stepRoot(pos, (q) => dist(q) - r);
+    const h1 = stepHit(Y, Yn, h, -mu, R1), h2 = stepHit(Y, Yn, h, 1 - mu, R2);
+    if (h1 != null) return bit('hit1', h1);
+    if (h2 != null) return bit('hit2', h2);
+    return Math.hypot(Yn[0], Yn[1], Yn[2]) > 3 && bit('escape', stepRoot(pos, (q) => Math.hypot(...q) - 3));
   };
-  let last = 0;
-  const onStep = (t, Y) => {
-    const d = dist(Y); maxD = Math.max(maxD, d);
-    if (t10 == null && d > 10 * d0) t10 = t;
-    if (t100 == null && d > 100 * d0) t100 = t;
-    if (tLeave == null && d > near) tLeave = t;
-    if (t - last >= tEnd / samples) { pts.push([Y[0], Y[1], Y[2]]); ts.push(t * sys.T_s / 86400); ds.push(d * L); last = t; }
-  };
-  const res = C.integrate(Y0, 0, tEnd, { mu, stop, onStep, hmax: tEnd / samples });
-  const Yf = res.stopped ? res.Yn : res.Y;
-  pts.push([Yf[0], Yf[1], Yf[2]]); ts.push((res.stopped ? res.tn : res.t) * sys.T_s / 86400); ds.push(dist(Yf) * L);
-  if (outcome === 'stay' && tLeave != null) outcome = 'leave';
-  const toDay = sys.T_s / 86400;
-  return { id, pts, t: ts, d: ds, outcome, tEnd: ts[ts.length - 1], tLeave: tLeave == null ? null : tLeave * toDay, maxKm: maxD * L, nearKm: near * L,
-    growthMeas: t10 != null && t100 != null && t100 > t10 ? Math.log(10) / ((t100 - t10) * toDay) : null,
-    growthLin: p.lin.stable ? 0 : p.lin.growth / toDay, dC: Math.abs(jacobi(Yf, mu) - C0), d0Km: d0 * L };
+  const onStep = (t, Y) => { maxD = Math.max(maxD, dist(Y)); if (t - last >= tEnd / n) { ekle(t, Y); last = t; } };
+  const res = C.integrate(Y0, 0, tEnd, { mu, stop, onStep, hmax: tEnd / n });
+  const [tn, q] = bitis || [res.t, res.Y]; ekle(tn, q); maxD = Math.max(maxD, dist(q));
+  if (outcome === 'stay' && gecis.yakin != null) outcome = 'leave';
+  return son(Math.abs(jacobi(res.stopped ? res.Yn : res.Y, mu) - C0), tn);
 }
 
 // ---------------------------------------------------------------- halo yörüngeleri (yalnız Dünya–Ay: halo.js birimleri)
@@ -147,31 +177,60 @@ export function haloOf(spec) {
   if (spec.nrho) s = HALO_PRESETS.NRHO92;
   else { const L = spec.L === 1 ? 1 : 2, [a, b] = HALO_AZ[L]; s = { L, south: L === 2, by: 'Az', value: Math.round(Math.min(b, Math.max(a, +spec.Az || 10000)) / 100) * 100 }; }
   const h = haloMember({ L: s.L, south: s.south, by: s.by, value: s.value });
-  const T = h.T, pts = [];
-  let last = -1;
-  const r = C.integrate(Float64Array.from(h.X0), 0, T, { hmax: T / 300, onStep: (t, Y) => { if (t - last >= T / 300 * 0.999) { pts.push([Y[0], Y[1], Y[2]]); last = t; } } });
+  // Ay'a en yakın ve en uzak: her adımda, uzaklığın döndüğü adımda adımın içinde (stats.rpKm 800 örneğin en küçüğüdür; NRHO perilününü 28 km uzak bulur)
+  const T = h.T, pts = [], ay = (q) => Math.hypot(q[0] - 1 + C.MU, q[1], q[2]), yon = (Y) => (Y[0] - 1 + C.MU) * Y[3] + Y[1] * Y[4] + Y[2] * Y[5];
+  let last = -1, onceki = [0, Float64Array.from(h.X0)], rp = ay(h.X0), ra = rp;
+  const r = C.integrate(onceki[1], 0, T, { hmax: T / 300, onStep: (t, Y) => {
+    const [t0, Y0] = onceki, d = [ay(Y)]; onceki = [t, Y];
+    if (yon(Y0) * yon(Y) < 0) d.push(ay(stepPos(Y0, Y, t - t0, stepTurn((s) => stepPos(Y0, Y, t - t0, s), ay, yon(Y0) < 0))));
+    rp = Math.min(rp, ...d); ra = Math.max(ra, ...d);
+    if (t - last >= T / 300 * 0.999) { pts.push([Y[0], Y[1], Y[2]]); last = t; }
+  } });
   pts.unshift(h.X0.slice(0, 3));
   const closeKm = Math.hypot(r.Y[0] - h.X0[0], r.Y[1] - h.X0[1], r.Y[2] - h.X0[2]) * C.L_CR;
-  return { L: s.L, south: s.south, nrho: !!spec.nrho, Az: h.stats.AzKm, periodDays: h.stats.periodDays, rpKm: h.stats.rpKm, raKm: h.stats.raKm, stability: h.stability, pts, closeKm,
+  return { L: s.L, south: s.south, nrho: !!spec.nrho, Az: h.stats.AzKm, periodDays: h.stats.periodDays, rpKm: rp * C.L_CR, raKm: ra * C.L_CR, stability: h.stability, pts, closeKm,
     preset: spec.nrho ? 'NRHO' : (s.L === 2 && s.value === 13000 ? 'L2' : s.L === 1 && s.value === 10000 ? 'L1' : null) };
 }
 
 // ---------------------------------------------------------------- düz dil
 // deney sonucu → kart { kind: 'good'|'bad'|'info', title, detail }
+// Dünya–Ay L4/L5'te hüküm yalnız modelin hükmüdür: Güneş'in çekimi eklenince (dairesel Güneş, 8 başlangıç evresi, hatasız araç) uzaklık bir yılda 23.000–115.000 km'ye
+// çıkar, evrelerin çoğunda sınır 13–160 günde aşılır. Tümleme değişmez, bu yanında yazılır
+export const gunesNotu = (run, sys) => (sys.id === 'em' && run.growthLin === 0 && !['in1', 'in2', 'out'].includes(run.outcome)
+  ? "Güneş'in çekimi bu modelde yok. Gerçekte Güneş, L4 ve L5'teki aracı on binlerce kilometre salındırır; araç çoğu zaman haftalar ya da aylar içinde bu sınırı aşar." : '');
 export function verdict(run, sys) {
-  const where = run.id, near = Math.round(run.nearKm / 1000) * 1000;
+  const where = run.id, near = yakinKm(run.nearKm), kararsiz = run.growthLin > 0;
+  if (run.outcome === 'in1' || run.outcome === 'in2') return { kind: 'info', title: 'Araç cismin içinde başlar', detail: `${where} noktasından bu hatayla bırakılan araç daha başlangıçta yüzeyin altındadır. Daha küçük bir hata ya da (varsayımsal sistemde) başka bir kütle oranı gerekir.` };
+  if (run.outcome === 'out') return { kind: 'info', title: 'Araç sistemin dışında başlar', detail: `Başlangıç hatası ${fmtKm(run.d0Km)}: iki cisim arasındaki uzaklığın katları. Daha küçük bir hata gerekir.` };
   if (run.outcome === 'hit1' || run.outcome === 'hit2') {
     const b = run.outcome === 'hit1' ? sys.p1.name : sys.p2.name;
     return { kind: 'bad', title: HIT_TITLE[b] || 'Cisme düşer', detail: `${where} noktasından ayrılan araç ${fmtDays(run.tEnd)} sonra yüzeye ulaştı.` };
   }
   if (run.outcome === 'escape') return { kind: 'bad', title: 'Sistemden kaçar', detail: `${where} noktasından ayrılan araç ${fmtDays(run.tEnd)} içinde iki cisimden de uzaklaştı.` };
-  if (run.outcome === 'leave') return { kind: 'bad', title: `${where} noktasında kalmaz`, detail: `${fmtDays(run.tLeave)} sonra noktadan ${fmtKm(near)} uzaklaştı. Bu nokta kararsızdır: küçük bir hata üstel büyür; araç konumunu korumak için düzenli yakış yapmalıdır.` };
+  if (run.outcome === 'leave') {
+    const title = `${where} noktasında kalmaz`;
+    if (run.tLeave === 0) return { kind: 'bad', title, detail: `Başlangıç hatası ${fmtKm(run.d0Km)}, noktanın yakını sayılan ${fmtKm(near)} sınırından büyük: araç noktanın yakınında başlamaz.` };
+    if (!kararsiz) return { kind: 'bad', title, detail: `${fmtDays(run.tLeave)} sonra noktadan ${fmtKm(near)} uzaklaştı. Nokta küçük hatalara karşı kararlıdır; bu hata onun için büyük.` };
+    return { kind: 'bad', title, detail: `${fmtDays(run.tLeave)} sonra noktadan ${fmtKm(near)} uzaklaştı. Bu nokta kararsızdır: küçük bir hata üstel büyür; araç konumunu korumak için düzenli yakış yapmalıdır.` };
+  }
+  // kararsız noktada sınırın içinde kalmak yalnız sürenin kısalığındandır: hata büyümeye devam eder
+  if (kararsiz) return { kind: 'info', title: `${where} noktasından henüz ayrılmadı`, detail: `${fmtDays(run.tEnd)} boyunca noktadan en çok ${fmtKm(run.maxKm)} uzaklaştı (sınır ${fmtKm(near)}). Bu nokta kararsızdır: hata her ${fmtDays(1 / run.growthLin)} içinde e ≈ 2,7 katına çıkar, daha uzun izlemede ayrılır.` };
+  // kararlı noktada bir salınım bitmeden "kalır" denmez: Güneş–Dünya L4'te 1 m/s'lik hata 749.000 km sınırını 5.965. günde aşar, 10 yıllık izleme bunu görmez
+  if (run.tEnd < run.salinimGun * 0.999) return { kind: 'info', title: `${where} noktasından henüz ayrılmadı`, detail: `${fmtDays(run.tEnd)} boyunca noktadan en çok ${fmtKm(run.maxKm)} uzaklaştı (sınır ${fmtKm(near)}). Nokta kararlıdır, ama en uzun salınım ${fmtDays(run.salinimGun)} sürer: bu izleme, aracın sınırın içinde kalacağını göstermez.` };
   return { kind: 'good', title: `${where} noktası çevresinde kalır`, detail: `${fmtDays(run.tEnd)} boyunca noktadan en çok ${fmtKm(run.maxKm)} uzaklaştı (sınır ${fmtKm(near)}).` };
 }
+// yakın sınırının yazımı: en çok bin km'ye, küçük sistemde iki anlamlı basamağa yuvarlanır
+export const yakinKm = (km) => { const b = Math.min(1000, 10 ** (Math.floor(Math.log10(km)) - 1)); return Math.round(km / b) * b; };
 const HIT_TITLE = { 'Dünya': "Dünya'ya düşer", 'Ay': "Ay'a düşer", 'Güneş': "Güneş'e düşer", 'Büyük cisim': 'Büyük cisme düşer', 'Küçük cisim': 'Küçük cisme düşer' };
 const nf = (x, d = 0) => fmt(x, d);
-export const muText = (mu) => (mu >= 1e-3 ? nf(mu, 5) : fmtUs(mu, 2));
-export const fmtKm = (km) => (km >= 1e6 ? nf(km / 1e6, 2) + ' milyon km' : km >= 100 ? nf(Math.round(km)) + ' km' : nf(km, 1) + ' km');
+// Jacobi sabitinin basamak sayısı: C(L1) ile C(L2) yazıda ayrılsın (Güneş–Dünya'da farkları 4·10⁻⁶, μ = 10⁻⁷'de 1,3·10⁻⁷); en az 4
+export const cDigits = (pts) => Math.min(9, Math.max(4, Math.ceil(-Math.log10(pts[0].C - pts[1].C))));
+// üstel yazım: 3,04·10⁻⁶ (panelin metinleriyle aynı biçim)
+const UST = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+export const us10 = (x, d = 1) => fmtUs(x, d).replace(/e([+-])(\d+)$/, (_, i, n) => '·10' + (i === '-' ? '⁻' : '') + n.replace(/\d/g, (c) => UST[c]));
+export const muText = (mu) => (mu >= 1e-3 ? nf(mu, 5) : us10(mu, 2));
+export const kaymaText = (dC) => (dC < 1e-15 ? '< 10⁻¹⁵' : us10(dC));                    // çift duyarlığın altındaki kayma "0" değildir, ölçülemez
+export const fmtKm = (km) => (km >= 999999.5 ? nf(km / 1e6, 2) + ' milyon km' : km >= 100 ? nf(Math.round(km)) + ' km' : km > 0 && km < 0.095 ? nf(km * 1000, km < 0.01 ? 1 : 0) + ' m' : nf(km, Number.isInteger(+km.toFixed(1)) ? 0 : 1) + ' km');
 export const fmtDays = (d) => (d >= 730 ? nf(d / 365.25, 1) + ' yıl' : d >= 10 ? nf(d, 0) + ' gün' : nf(d, 1) + ' gün');
 
 // ---------------------------------------------------------------- paylaşılabilir bağlantı
@@ -188,8 +247,9 @@ export function lgLinkFromState(st) {
 }
 // deneyin sayı alanları: sınır dışı kırpılır; boş, sayı olmayan ya da eksi değer (sürede 0 da) geçersizdir → null
 export const LG_SINIR = { drKm: { en: 1e6 }, dvMps: { en: 1000 }, days: { en: 3650, sifirYok: true } };
-export function lgAlan(k, ham) {
-  const s = String(ham ?? '').trim(), v = s === '' ? NaN : +s, S = LG_SINIR[k];
+// ondalik: kullanıcının yazdığı alanda arayüz dilinin ondalık ayracı (binlik kuralı uygulanır); bağlantıda verilmez, orada sayı String(x) ile yazılmıştır ("1.125" bir tam sekizde birdir)
+export function lgAlan(k, ham, ondalik = null) {
+  const s = String(ham ?? '').trim(), o = sayiOku(s, ondalik || (s.includes(',') ? ',' : '.')), v = o ? o.v : NaN, S = LG_SINIR[k];
   return !Number.isFinite(v) || v < 0 || (S.sifirYok && v === 0) ? null : Math.min(S.en, v);
 }
 const numOf = (s) => (s != null && s !== '' && Number.isFinite(+s) ? +s : null);
@@ -204,6 +264,6 @@ export function lgStateFromLink(q) {
   const d = q.get('yonu'); if (Object.hasOwn(DIRS, d || '')) st.dir = d;
   const c = numOf(q.get('enerji')); if (c != null) st.Cj = c;
   const a = q.get('aile'); if (a === '1' || a === '2' || a === 'nrho') st.haloL = a;
-  const az = numOf(q.get('genlik')); if (az != null && az > 0) st.haloAz = az;
+  const az = numOf(q.get('genlik')); if (az != null && az > 0) st.haloAz = Math.min(HALO_AZ[2][1], Math.max(HALO_AZ[1][0], Math.round(az / 1000) * 1000));      // kaydırıcının adımı (1.000 km): yazılan genlik hesaplananla aynı olsun
   return st;
 }

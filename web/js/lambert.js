@@ -15,7 +15,7 @@ export function lambert(r1, r2, tof, mu, hRef) {
   const F = (z) => { const yy = y(z); if (yy < 0) return -1e30; return (yy / stumpC(z)) ** 1.5 * stumpS(z) + A * Math.sqrt(yy) - Math.sqrt(mu) * tof; };
   let lo = -200, hi = 4 * Math.PI * Math.PI - 1e-6;
   if (F(lo) > 0 || F(hi) < 0) return null;
-  for (let k = 0; k < 200; k++) { const m = 0.5 * (lo + hi); if (F(m) < 0) lo = m; else hi = m; }
+  for (let k = 0; k < 200; k++) { const m = 0.5 * (lo + hi); if (m === lo || m === hi) break; if (F(m) < 0) lo = m; else hi = m; }          // aralık son basamağa indi (~55 bölme): sonuç 200 bölmeyle bit düzeyinde aynı
   const z = 0.5 * (lo + hi), yy = y(z), f = 1 - yy / R1, g = A * Math.sqrt(yy / mu), gd = 1 - yy / R2;
   return { v1: scale(sub(r2, scale(r1, f)), 1 / g), v2: scale(sub(scale(r2, gd), r1), 1 / g) };
 }

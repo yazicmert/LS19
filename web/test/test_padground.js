@@ -3,6 +3,7 @@
 //  yer tutucu ayıklama, üstel köşe aralığı, ızgara (eğrilik, düz rampa çevresi, Mercator kayması ↔ seviye dönüşümü).
 import * as P from '../js/padground.js';
 import * as PM from '../js/padmodels.js';
+import { padIndex, siteOf, homeSite, LEGACY_SITE } from '../js/pads.js';
 import * as OB from '../js/osmbuildings.js';
 import * as ON from '../js/osmnature.js';
 import * as KS from '../js/kscmodels.js';
@@ -75,6 +76,23 @@ check('ızgara köşeleri küre yüzeyinde (+0,25 m)', okCurv, `en büyük sapma
   const [X2, Y2] = P.merc01(a2, b2);
   check('Mercator kayması + seviye dönüşümü = karo koordinatı', near(uvx, X2 * 2 ** 14 - rz.x0, 1e-3) && near(uvy, Y2 * 2 ** 14 - rz.y0, 1e-3), `${uvx.toFixed(4)},${uvy.toFixed(4)}`);
 }
+{ const kr = (o) => OB.OsmBuildings.prototype.credit.call({ polys: [], tiles: [], ...o });
+  check('OSM atfı: bina yokken de suyu ya da bitkisi çizilen karoda yazılır', kr({ polys: [1] }) === OB.ATTRIB && kr({ nature: { polys: [], plants: [1] } }) === OB.ATTRIB && kr({ nature: { polys: [], plants: [] }, tiles: [1] }) === '' && kr({}) === ''); }
+// MVT eksi tamsayı (int64, 10 baytlık varint): −7 → −7 (önceden 1,8·10¹⁹: render_min_height'i eksi bina göğe çıkardı)
+{
+  const eksi7 = [0xf9, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01], deger = [0x20, ...eksi7], nesne = [0x12, 2, 0, 0, 0x18, 3], kat = [0x0a, 1, 97, 0x12, nesne.length, ...nesne, 0x1a, 1, 104, 0x22, deger.length, ...deger, 0x78, 2];
+  const F = decodeTile(new Uint8Array([0x1a, kat.length, ...kat])).a.features[0];
+  check('MVT: eksi tamsayı özellik doğru okunur', F.props.h === -7, String(F.props.h));
+}
+// binalar zeminle aynı izdüşümde: 63° enlemde 8 km'deki karo köşesi, zemin ağının aynı enlem/boylamdaki yerinde (eşdikdörtgen yaklaşım 11 m kayıyordu)
+{
+  const { padXZ, padLL, tileXY } = await import('../js/osmbuildings.js'), site = { lat: 62.927, lon: 40.575 }; let w = 0, wi = 0;
+  for (let az = 0; az < 360; az += 15) for (const d of [500, 4000, 8000]) {
+    const [la, lo] = P.destPoint(site.lat, site.lon, az * Math.PI / 180, d), [tx, ty] = tileXY(la, lo), t = { x: Math.floor(tx), y: Math.floor(ty), z: 14 }, q = padXZ(t, 4096, (tx - t.x) * 4096, (ty - t.y) * 4096, site), r = P.R_M * Math.sin(d / P.R_M);
+    w = Math.max(w, Math.hypot(q[0] - r * Math.sin(az * Math.PI / 180), q[1] + r * Math.cos(az * Math.PI / 180))); const b = padLL(q[0], q[1], site); wi = Math.max(wi, Math.abs(b[0] - la) * 111e3, Math.abs(b[1] - lo) * 111e3 * Math.cos(la * Math.PI / 180));
+  }
+  check('OSM binaları zeminle aynı yerde (62,9° K, 8 km\'ye dek)', w < 0.01 && wi < 0.01, `en büyük fark ${w.toExponential(1)} m`);
+}
 // yükseklik işlevi: uzaktaki dağ yükselir, rampa çevresi düz kalır
 const G2 = P.buildGround({ lat: LAT, lon: LON, nSeg: 64, rMax: 1.65e6, heightAt: () => 500, hPad: 10 });
 check('kabartma: merkez düz, uzak köşe +490 m', near(G2.pos[mid * 3 + 1], 0.25, 1e-6) && near(G2.pos[1] - G.pos[1], 490, 1), `${(G2.pos[1] - G.pos[1]).toFixed(2)} m`);
@@ -87,6 +105,10 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
 {
   const k = ['Kennedy Uzay Merkezi LC-39B (28.6271°N, 80.6210°W)', 'KSC LC-39A', 'CCSFS SLC-40', 'Cape Canaveral SLC-41', 'Baikonur Site 1/5'].map(PM.padKey);
   check('rampa adı tanınır (LC-39A/B, SLC-40/41; diğerleri genel)', k.join() === 'LC-39B,LC-39A,SLC-40,SLC-41,generic', k.join());
+  // listedeki her rampanın gerçek adıyla (tasarımın LAUNCH.site metni siteOf'un adı + koordinattır): yalnız dört rampa tanınır, kimlikleri doğru
+  const pads = [...padIndex(JSON.parse(fs.readFileSync(new URL('../data/pads.json', import.meta.url), 'utf8'))).values()], got = pads.map((p) => [p.id, PM.padKey(`${(siteOf(p) || LEGACY_SITE).name} (${p.lat}, ${p.lon})`)]).filter(([, x]) => x !== 'generic');
+  check('rampa listesinin gerçek adları: 87 LC-39A, 4 LC-39B, 80 SLC-40, 29 SLC-41; öbürleri genel', got.sort((a, b) => a[0] - b[0]).join(' ') === '4,LC-39B 29,SLC-41 80,SLC-40 87,LC-39A', got.join(' '));
+  check('site seçilmemişken roketin kendi rampası da tanınır', ['F9', 'FH', 'VULCAN'].map((r) => PM.padKey(homeSite(r).name)).join() === 'SLC-40,LC-39A,SLC-41');
   const A = PM.padLayout('LC-39A'), B = PM.padLayout('LC-39B'), Bml = PM.padLayout('LC-39B', { ml: true });
   const fss = A.find((p) => p.type === 'lattice'), lm = A.find((p) => p.type === 'mast' && p.y0), tr = A.find((p) => p.type === 'trench'), wt = A.find((p) => p.type === 'water');
   check('LC-39A: FSS 75 m, yıldırım direğiyle 106 m; hendek 137 × 17,7 m; su kulesi 88 m [NASA KSC]', Math.abs(fss.h - 75.3) < 0.2 && Math.abs(lm.y0 + lm.h - 105.8) < 0.2 && Math.abs(tr.len - 137.2) < 0.2 && Math.abs(tr.w - 17.7) < 0.1 && Math.abs(wt.h - 88.4) < 0.2,
@@ -226,6 +248,11 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
     /import \{ composeLevel, demGrid, limiter \} from '\.\/padground\.js'/.test(wk) && /postMessage\(\{ id: d\.id, got, pix \}, \[pix\.buffer\]\)/.test(wk) && /postMessage\(\{ id: d\.id, grid \}, \[grid\.buffer\]\)/.test(wk)
     && /const w = await tileJob\(\{ cmd: 'level'/.test(src) && /await composeLevel\(g, n,/.test(src) && /new T\.DataTexture\(w\.pix, W, W, T\.RGBAFormat\); t\.flipY = true; t\.magFilter = T\.LinearFilter;/.test(src)
     && /await demGrid\(z, r, HEIGHT_N, this\.ctl\.signal, this\.slotDem\)/.test(src) && /tileW\.postMessage\(\{ cmd: 'abort', owner: this\.owner \}\)/.test(src) && /if \(cv\.data\) \{/.test(src));
+}
+{ // pafta önbelleği sınırlı (Cache API'nin Map ile taklidi; keys ekleme sırasında)
+  const m = (n) => { const S = new Map([...Array(n)].map((_, i) => ['u' + i, 1])); return { S, keys: async () => [...S.keys()], delete: async (k) => S.delete(k) }; };
+  const a = m(P.CACHE_MAX), b = m(P.CACHE_MAX + 700); await P.trimCache(a); await P.trimCache(b);
+  check('pafta önbelleği: sınırın altında dokunulmaz, aşınca en eskiler silinir', a.S.size === P.CACHE_MAX && b.S.size === P.CACHE_KEEP && !b.S.has('u0') && b.S.has('u' + (P.CACHE_MAX + 699)), `${P.CACHE_MAX + 700} → ${b.S.size}`);
 }
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti');
 process.exit(fail ? 1 : 0);

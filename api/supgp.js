@@ -5,8 +5,8 @@ export async function GET(req) {
   const g = sorgu(req, ['file'], 'gp'); if (g.yanit) return g.yanit;
   const f = g.q.get('file') || '';
   if (!SUP_FILES.has(f)) return fail('bilinmeyen dosya', 400);
-  return sun('sup:' + f, { ttl: PERIODS.gp, swr: 6 * PERIODS.gp, hata: 'SupGP verisi alınamadı: ', loader: async () => {
+  return sun('sup:' + f, { ttl: PERIODS.gp, swr: 6 * PERIODS.gp, hata: 'SupGP verisi alınamadı', loader: async () => {
     const r = await celestrakOrMirror(celestrakSupUrl(f), `sup_${f}.json`);
-    return { body: r.txt, headers: { 'X-LS19-Kaynak': encodeURIComponent('SupGP · ' + r.kaynak), 'X-LS19-Yas': String(r.yas) } };
+    return { body: r.txt, veriT: r.t, headers: { 'X-LS19-Kaynak': encodeURIComponent('SupGP · ' + r.kaynak) } };
   } });
 }

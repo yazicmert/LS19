@@ -36,8 +36,16 @@ In particular:
   - Earth orientation tables (web/data/earth_orient.json): IAU 2000A nutation
     coefficients and Delta-T / leap-second tables taken from Skyfield / ERFA
     (IERS data).
-  - Lunar terrain (web/data/site_dem.json) and lunar textures: NASA LRO/LOLA,
-    NASA SVS CGI Moon Kit (U.S. public domain).
+  - Lunar terrain (web/data/site_dem.json, web/data/site_dems.json) and lunar
+    textures: NASA LRO/LOLA, NASA SVS CGI Moon Kit (U.S. public domain).
+  - Lunar gravity field (web/js/moongrav_data.js): GRAIL GRGM1200A, truncated
+    to degree 100 (Goossens et al. 2016; NASA PDS Geosciences Node).
+  - Atmosphere table (web/js/msis_data.js): computed with NRL MSIS 2.1 (Emmert
+    et al. 2021) through pymsis; only the resulting table is distributed.
+  - Solar activity (web/data/f107.json): monthly and daily F10.7 / Ap derived
+    from CelesTrak's space weather file.
+  - Near-Earth object epochs (web/data/neo_epok.json): orbital elements from the
+    JPL Small-Body Database, propagated by this project to a common epoch.
   - Launch pads (web/data/pads.json): The Space Devs, Launch Library 2.
   - Launch database (web/data/launchdb.json): derived from GCAT, the General
     Catalog of Artificial Space Objects, by Jonathan C. McDowell
@@ -66,8 +74,9 @@ In particular:
   - Vehicle and launch models (web/models/lander.glb, orb.glb, stage.glb,
     web/models/rockets/): derived from NASA 3D Resources (public domain).
   - Planet textures (web/textures/planets/): Solar System Scope, CC BY 4.0
-    (Mercury to Neptune, Saturn's rings); Pluto: NASA/JHUAPL/SwRI New Horizons
-    (PIA19956, public domain); Moon colour and height: NASA SVS CGI Moon Kit
+    (Mercury to Neptune, Saturn's rings); Pluto (web/gok/gezegen/pluto.webp):
+    NASA/JHUAPL/SwRI New Horizons, from the NASA Eyes map (NASA/JPL-Caltech);
+    26 % of the globe (south) was never imaged and is left plain grey; Moon colour and height: NASA SVS CGI Moon Kit
     (public domain). The Earth day, night and cloud maps and the star map
     (web/textures/earth_*, stars.*) have no documented source; their size,
     date and metadata match Solar System Scope's 8K textures, so they are

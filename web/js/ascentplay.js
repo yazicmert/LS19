@@ -6,12 +6,12 @@ import { rocketOf } from './rockets.js';
 import { LEGACY_SITE } from './pads.js';
 import { atmosphere, massState, sampleAt } from './ascentsim.js';
 import { qMul } from './attitude.js';
-import { directShot, autoWarp, timeline, SHOT_NAMES, SITES, siteEye, sight, ascentCallouts, soundSpeed, TOWER_M } from './launchcam.js';
+import { directShot, autoWarp, timeline, SHOT_NAMES, SITES, siteEye, sight, ascentCallouts, labelRows, soundSpeed, TOWER_M } from './launchcam.js';
 import { MU_E as MU, OMEGA_E as OMEGA, ellipsoidAlt } from './geo.js';
 import { $ } from './uiutil.js';
 import { fmt } from './format.js';
 import { launchHour } from './weather.js';
-import { isEn } from './i18n.js';
+import { isEn, t as cevir } from './i18n.js';
 import { cloudState, wxSummary } from './clouds.js';
 import { padKey } from './padmodels.js';
 
@@ -64,7 +64,7 @@ export class AscentPlayer {
       this.pokeT = setTimeout(() => document.body.classList.remove('asc-ui-on'), ms);
     };
     this.onPoke = () => this.poke();
-    this.onResize = () => this.placeTele();
+    this.onResize = () => { this.placeTele(); this.placeLabels(); };
   }
   // sinematik kalkış (varsayılan): görev panelleri, üst gezinme ve alt denetimler gizlenir; ekranda sahne, yayın bandı ve olay alt yazıları kalır
   applyCine() {
@@ -95,9 +95,17 @@ export class AscentPlayer {
     T.innerHTML = `<div class="at-row"><span class="at-st" id="atSt"></span><span class="at-k">HIZ</span><b id="atV">0</b><span class="at-u">km/sa</span><span class="at-k">İRTİFA</span><b id="atH">0</b><span class="at-u">km</span>`
       + `<b id="atT" class="at-t">T−00:10</b><span class="at-cam"><span id="atCam"></span><small id="atCamNote"></small></span></div>`
       + `<div class="at-row at-sub"><span class="at-k">MACH</span><i id="atM">—</i><span class="at-k">MENZİL</span><i id="atR">0</i><span class="at-u">km</span><span class="at-k">EKSENEL İVME</span><i id="atG">—</i><span class="at-u">g</span><span class="at-k">EYLEMSİZ HIZ</span><i id="atVi">—</i><span class="at-u">km/sa</span></div><div class="at-flash" id="atFlash"></div>`
-      + `<div class="at-line"><i id="atFill"></i>${tl.map((e, i) => { const px = parseFloat(x(e.t)), edge = px > 80 ? ' at-r' : px < 20 ? ' at-l' : ''; return `<span class="at-ev at-${e.kind}${edge}${MINOR.has(e.kind) ? ' at-minor' : ''}" style="left:${x(e.t)}" data-i="${i}"><em>${e.name}</em></span>`; }).join('')}<span class="at-ev at-zero" style="left:${x(0)}"></span></div>`;
-    this.teleEl = { st: T.querySelector('#atSt'), v: T.querySelector('#atV'), h: T.querySelector('#atH'), t: T.querySelector('#atT'), m: T.querySelector('#atM'), r: T.querySelector('#atR'), g: T.querySelector('#atG'), vi: T.querySelector('#atVi'), fill: T.querySelector('#atFill'), ev: [...T.querySelectorAll('[data-i]')], cam: T.querySelector('#atCam'), note: T.querySelector('#atCamNote'), flash: T.querySelector('#atFlash') };
-    this.teleX = x; this.teleLast = 0; T.hidden = false; this.placeTele();
+      + `<div class="at-line"><i id="atFill"></i>${tl.map((e, i) => { const px = parseFloat(x(e.t)), edge = px > 80 ? ' at-r' : px < 20 ? ' at-l' : ''; return `<span class="at-ev at-${e.kind}${edge}${MINOR.has(e.kind) ? ' at-minor' : ''}" style="left:${x(e.t)}" data-i="${i}"><em>${cevir(e.name)}</em></span>`; }).join('')}<span class="at-ev at-zero" style="left:${x(0)}"></span></div><div class="at-next" id="atNext"></div>`;
+    this.teleEl = { st: T.querySelector('#atSt'), v: T.querySelector('#atV'), h: T.querySelector('#atH'), t: T.querySelector('#atT'), m: T.querySelector('#atM'), r: T.querySelector('#atR'), g: T.querySelector('#atG'), vi: T.querySelector('#atVi'), fill: T.querySelector('#atFill'), ev: [...T.querySelectorAll('[data-i]')], cam: T.querySelector('#atCam'), note: T.querySelector('#atCamNote'), flash: T.querySelector('#atFlash'), next: T.querySelector('#atNext') };
+    this.teleX = x; this.teleLast = 0; this.nextTxt = null; T.hidden = false; this.placeTele(); this.placeLabels();
+  }
+  // olay adları komşusuyla çakışmayan ilk sıraya (ölçülen genişlikle: dil ve ekran genişliği fark ettirir); dar ekranda adlar gizlidir, sıradaki olay ayrı satırda yazar
+  placeLabels() {
+    const T = this.tele; if (!T || T.hidden || !this.teleEl) return;
+    const em = [...T.querySelectorAll('.at-ev:not(.at-minor) em')], R = em.map((e) => e.getBoundingClientRect()); if (!R.length || !R[0].width) return;
+    const rows = labelRows(R.map((r) => [r.left, r.right])), n = Math.max(...rows) + 1;
+    em.forEach((e, i) => { e.style.top = `${11 + 14 * Math.max(0, rows[i])}px`; e.style.visibility = rows[i] < 0 ? 'hidden' : ''; });
+    T.querySelector('.at-line').style.marginBottom = `${10 + 14 * n}px`;
   }
   // T± görev saatidir (sol üst gösterge ve görev çizelgesiyle aynı); olay noktaları ve dolgu roketin uçuş zamanında (tasarım roketin giriş süresini kullandığından ikisi aynı)
   updTele(real, met, h, vRel, stageName, shot, X = null) {
@@ -109,6 +117,8 @@ export class AscentPlayer {
     if (X) { E.m.textContent = X.mach != null ? fmt(X.mach, X.mach < 10 ? 2 : 1) : '—'; E.r.textContent = fmt(X.down, X.down < 10 ? 1 : 0); E.g.textContent = X.gAx != null ? fmt(X.gAx, 2) : '—'; E.vi.textContent = fmt(X.vIn * 3600, 0); }
     E.st.textContent = stageName; E.fill.style.width = this.teleX(Math.max(-10, real)); E.cam.textContent = SHOT_NAMES[shot.shot] || ''; E.note.textContent = shot.note || '';
     this.tl.forEach((e, i) => E.ev[i].classList.toggle('done', real >= e.t));
+    const ne = this.tl.find((e) => e.t > real && !MINOR.has(e.kind)), nx = ne ? `Sıradaki: ${ne.name} · ${fmtMet(ne.t)}` : '';
+    if (nx !== this.nextTxt) { this.nextTxt = nx; E.next.textContent = nx; }
   }
   // opts.quiet: sinematik fragman kipi — kontrol çubuğu, yayın bandı ve panel gizleme yok (fragmanın kendi bindirmesi var), hızı fragman verir
   // (this.warp, userWarp), olay alt yazıları onCue(text, ms), görüntü atfı onCredit(text) ile iletilir; opts.from: başlangıç (kalkışa göre s, varsayılan −10)
@@ -128,7 +138,7 @@ export class AscentPlayer {
     if (!A) return false;
     const site = { lat: L.lat ?? LEGACY_SITE.lat, lon: L.lon ?? LEGACY_SITE.lon };
     this.path = buildAscent({ site, tLaunch: L.t_launch, ins, icrfToItrf: this.E.earthIcrfToItrf, rE: this.E.R_E, veh: A.veh, tInsReal: A.tIns, inc: D.inc });
-    this.events = scaleEvents(A.events, A.tIns, this.path.T); this.A = A; this.rk = rk; this.base = base;
+    this.events = scaleEvents(A.events, A.tIns, this.path.T); this.A = A; this.rk = rk; this.ad = rk.arac || rk.name; this.base = base;
     this.t = L.t_launch + (opts.from ?? -10); this.lastMsg = '';
     this.send({ cmd: 'pause', on: true });
     const cam = this.world.cam; this.camPrev = { mode: cam.mode, auto: cam.auto, dist: cam.dist, el: cam.el, az: cam.az };
@@ -154,13 +164,13 @@ export class AscentPlayer {
       for (const ev of ['pointermove', 'pointerdown', 'keydown']) window.addEventListener(ev, this.onPoke, { passive: true });
       window.addEventListener('resize', this.onResize);
     }
-    this.flash(`${rk.name} · ${L.site || rk.pad || ''}`.replace(/ · $/, ''), 5000);
+    this.flash(`${this.ad} · ${L.site || rk.pad || ''}`.replace(/ · $/, ''), 5000);
     // kalkış saatinin gerçek havası (Open-Meteo): bulut katmanları, pus; gelmezse açık hava kalır ve nedeni alt yazıda
     const tMs = this.E.utcMsFromT ? this.E.utcMsFromT(L.t_launch) : null;
     if (tMs != null) launchHour(site.lat, site.lon, tMs).then((r) => {
       if (!this.active) return;
       const c = cloudState(r.h); if (this.world.setAscentWeather) this.world.setAscentWeather(c);
-      setTimeout(() => { if (this.active) this.flash(r.h ? wxSummary(c, isEn) : `Hava verisi yok (${/limit|429/i.test(r.why || '') ? 'istek sınırı' : String(r.why || '').slice(0, 40)}): açık hava`, 4500); }, 5200);
+      setTimeout(() => { if (this.active) this.flash(r.h ? wxSummary(c, isEn) : `Hava verisi yok (${/limit|429|sınır/i.test(r.why || '') ? 'istek sınırı' : String(r.why || '').slice(0, 40)}): açık hava`, 4500); }, 5200);
     });
     return true;
   }
@@ -213,10 +223,10 @@ export class AscentPlayer {
     const see = { track: sight(siteEye(padP, SITES.track), rv, this.E.R_E), air: sight(siteEye(padP, SITES.air), rv, this.E.R_E) };
     const shot = directShot({ met: real, events: this.A.events, maxQ: P.sim && P.sim.maxQ, user: this.camUser, see });
     if (!this.userWarp) { const w = autoWarp(real, shot.slow); if (w !== this.warp) { this.warp = w; this.syncBar(); } }
-    const vRel = s.vRel ? Math.hypot(...s.vRel) : 0;
+    const vRel = s.sim ? s.sim.v : s.vRel ? Math.hypot(...s.vRel) : 0;                  // fiziksel yolda benzetimin hızı (çizilen yolun yayı giriş noktasına ölçekli; ascent.js)
     // gösterge değerleri: irtifa HUD ile aynı tanım (WGS-84, gerçek kutup; yol yüksekliği h rampa yarıçapına göredir ve girişte görev irtifasından ~70 m sapardı),
     // Mach, yer menzili, eksenel (hissedilen) ivme, eylemsiz hız (görev fiziğine geçişte gösterge bununla sürer)
-    const hG = ellipsoidAlt(s.r, this.E.earthIcrfToItrf(this.t)[2]), X = this.ascX(s, real, met, hG, vRel);
+    const hG = Math.max(0, ellipsoidAlt(s.r, this.E.earthIcrfToItrf(this.t)[2])), X = this.ascX(s, real, met, hG, vRel);
     const nSep = (this.A.events || []).filter((e) => e.cut != null && real >= e.t).length;                // kademe süzülmesinde de doğru kademe
     this.updTele(real, met, hG, vRel, met < 0 ? 'GERİ SAYIM' : `${nSep + 1}. KADEME`, shot, X);
     this.world.ascentFrame({ cut, hidden, thr: thrNow, h, pAmb: atmosphere(h).p, sunUp, prop: (this.A.props || [])[st], shot, met: real, dtFlight: dts * k0, q: s.q || 0,
@@ -224,8 +234,8 @@ export class AscentPlayer {
       pad: { pos: padP.pos, east, north, up: pu, dr },
       debris: this.debris.map((d) => ({ id: d.id, lo: d.lo, hi: d.hi, part: d.part, hidden: d.hidden, r: this.drawR(d.r), q: qMul(d.q0, half(d.spin * d.age * 0.02)) })) });
     // canlandırma gerçek zamanlıdır (tasarım roketin kendi giriş süresini kullanır: design.js ascentTime); eski bir tasarımda süre farklıysa gerçek uçuş zamanı da yazılır
-    const scaled = Math.abs(k0 - 1) > 0.005, msg = met < 0 ? `${this.rk.name} rampada · T−${Math.floor(-met)} s`
-      : scaled ? `${this.rk.name} · gerçek uçuşta ${fmtMet(real)}${last ? ` · ${last.name} (${fmtMet(last.t)})` : ''}` : `${this.rk.name}${last ? ` · ${last.name} (${fmtMet(last.t)})` : ''}`;
+    const scaled = Math.abs(k0 - 1) > 0.005, msg = met < 0 ? `${this.ad} rampada · T−${Math.floor(-met)} s`
+      : scaled ? `${this.ad} · gerçek uçuşta ${fmtMet(real)}${last ? ` · ${last.name} (${fmtMet(last.t)})` : ''}` : `${this.ad}${last ? ` · ${last.name} (${fmtMet(last.t)})` : ''}`;
     const mq = P.sim && P.sim.maxQ, nearQ = mq && Math.abs(real - mq.t) < 6 ? ` · MAX-Q ${(mq.q / 1000).toFixed(0)} kPa` : '';
     for (const c of this.callouts || []) if (real >= c.t && real < c.t + 8 && !this.coShown.has(c)) { this.coShown.add(c); this.flash(c.name, 3000); }   // anonslar (kule, Mach 1, motor kesme)
     if (last && last !== this.lastEv) { this.lastEv = last; this.flash(last.name); }                            // yeni olay: yayın alt yazısı
@@ -245,11 +255,11 @@ export class AscentPlayer {
       stage: burning ? 'Yanan kademe' : after ? 'Son kademe' : 'Sıradaki kademe', left: met < 0 ? 1 : burning ? ms.left : after ? null : 1 };
     this.hud = { ...x, altKm: hG, asc }; return { ...x, r: this.drawR(s.r) };
   }
-  // kalkış göstergesinin türetilmiş değerleri: Mach (yere göre hız / ses hızı; U.S. Standard Atmosphere 1976, 86 km'ye dek), yer menzili (rampa ile alt nokta arası yay,
-  // rampa yarıçapıyla), eksenel ivme (benzetimin hız türevi − yerçekimi: itki − sürüklenme, g₀ biriminde; kademe arası süzülmede ~0), eylemsiz hız (km/s)
+  // kalkış göstergesinin türetilmiş değerleri: Mach (yere göre hız / ses hızı; U.S. Standard Atmosphere 1976, 86 km'ye dek), yer menzili (benzetimin yayı − Dünya dönüşü;
+  // fiziksel yol yoksa rampa ile alt nokta arası), eksenel ivme (benzetimin hız türevi − yerçekimi: itki − sürüklenme, g₀ biriminde; kademe arası süzülmede ~0), eylemsiz hız (km/s)
   ascX(s, real, met, hG, vRel) {
     const P = this.path, u = s.r.map((c) => c / Math.hypot(...s.r)), pad = P.padAt(this.t);
-    const down = P.R0 * Math.acos(Math.max(-1, Math.min(1, u[0] * pad[0] + u[1] * pad[1] + u[2] * pad[2])));
+    const down = s.sim ? s.sim.down : P.R0 * Math.acos(Math.max(-1, Math.min(1, u[0] * pad[0] + u[1] * pad[1] + u[2] * pad[2])));
     const mach = met > 0 && hG < 86 ? vRel / soundSpeed(atmosphere(hG).T) : met > 0 ? null : 0;
     let gAx = met > 0 ? null : 1;
     if (met > 0 && P.sim) {
@@ -257,7 +267,7 @@ export class AscentPlayer {
       const ar = (b.vr - a.vr) / dt - vt * vt / r + MU / (r * r), at = (b.vt - a.vt) / dt + vr * vt / r;
       gAx = Math.hypot(ar, at) / 9.80665e-3;
     }
-    return { mach, down, gAx, vIn: Math.hypot(...s.v) };
+    return { mach, down, gAx, vIn: s.sim ? s.sim.vi : Math.hypot(...s.v) };
   }
   // oynarken durdurur; model yüklenirken başlatmayı geçersiz kılar. Dönünce yeni kalkış başlatılabilir
   async stop() {

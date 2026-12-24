@@ -28,3 +28,20 @@ export function synodicBasis(rm, vm) {
 // Dünya merkezli noktanın sinodik koordinatları (o anki eksenlerde) ve başka bir anın eksenlerine geri taşınması
 export const toSynodic = (r, B) => [0, 1, 2].map((k) => r[0] * B[k][0] + r[1] * B[k][1] + r[2] * B[k][2]);
 export const fromSynodic = (s, B) => [0, 1, 2].map((k) => s[0] * B[0][k] + s[1] * B[1][k] + s[2] * B[2][k]);
+
+// Ay bölgesindeki izin sinodik çizimi. Ay'ın uzaklığı değiştiği için iki uç ister: bölge sınırında Dünya merkezli izle birleşmek (nokta kendi anının Dünya→Ay
+// uzaklığıyla durur) ve Ay'ın yanında Ay'a göre doğru yerde kalmak (şimdiki uzaklık). Aradaki geçiş w = (Ay'dan uzaklık / bölge yarıçapı)², sınırda 1.
+// Saklanan: [ξ + w·|rm|, η, ζ] (ξ, η, ζ: Ay'a göre konum, o anki eksenlerde)
+const agirlik = (x, y, z, zone) => Math.min(1, (x * x + y * y + z * z) / (zone * zone));
+export function moonSynodic(rel, rm, B, zone) {
+  const s = toSynodic(rel, B); s[0] += agirlik(rel[0], rel[1], rel[2], zone) * Math.hypot(rm[0], rm[1], rm[2]); return s;
+}
+// dst'ye (şimdiki eksenlerdeki konum − göz): SM saklanan noktalar, M aynı noktaların Ay'a göre konumu (w için), R şimdiki Dünya–Ay uzaklığı
+export function fillMoonSynodic(dst, SM, M, B, R, zone, eye) {
+  const s = SM.a, m = M.a, n = SM.n * 3;
+  for (let i = 0; i < n; i += 3) {
+    const x = s[i] + (1 - agirlik(m[i], m[i + 1], m[i + 2], zone)) * R, y = s[i + 1], z = s[i + 2];
+    for (let k = 0; k < 3; k++) dst[i + k] = x * B[0][k] + y * B[1][k] + z * B[2][k] - eye[k];
+  }
+  return SM.n;
+}

@@ -77,7 +77,7 @@ const NOW = Date.parse('2026-11-20T00:00:00Z');
   I.setSolarTable(JSON.parse(read('test/fixtures/' + REF.f107)));
   const now = Date.parse(REF.now); let bad = 0, maxRel = 0, ecc = 0;
   for (const [id, durum, conf, method, life] of REF.rows) {
-    const o = byId.get(id), r = REF.hist[id], h = r ? I.histRow(r) : null, a = I.assessSat(o, now, false, I.calibHist(h));
+    const o = byId.get(id), r = REF.hist[id], h = r ? I.histRow(r, Date.now(), +o.ECCENTRICITY || 0) : null, a = I.assessSat(o, now, false, I.calibHist(h));
     if (a.ecc > 0.1) ecc++;
     if (a.durum !== durum || (a.conf ?? null) !== conf || (a.method ?? null) !== method) { bad++; continue; }
     const L = Number.isFinite(a.lifeDays) ? a.lifeDays : a.lifeDays == null ? null : 'inf';

@@ -5,22 +5,21 @@
 //      oradan durum geçiş matrisi Φ ve B-düzlemi türevleri J ile yakın geçişe taşınır: Σ_B = G C Gᵀ (2×2, km²). A1/A2 kestirilmişse ATILAMAZ: öğelerle güçlü
 //      ilişkilidirler; Apophis çözüm 220'de yalnız öğelerle (6×6) 2029 mesafe belirsizliği 17,3 km çıkar (16 kat fazla), A1/A2 sütunlarıyla (8×8) 1,093 km —
 //      JPL CAD'in 3σ aralığından 1,093 km (test/test_uncert.js). Bu yüzden A1/A2'nin duyarlılığı (nongravSens) da taşınır.
-//   3) Monte Carlo (tohumlu, yeniden üretilebilir): B-düzlemindeki geçiş noktası = nominal + yörünge hatası + k·kayma; |B| < bE ise çarpma.
+//   3) Çarpma olasılığı (sayısal tümlev, rastgele sayı yok): B-düzlemindeki geçiş noktası = nominal + yörünge hatası + k·kayma; |B| < bE olma olasılığı.
+//      Örneklemeyle (4.000 örnek) en küçük adım %0,025'ti: Sentry'nin olasılıkları (çoğu 10⁻⁴'ün altında) "%0" görünüyordu.
 import { AU, DAY } from './deflect.js';
 
 const D2R = Math.PI / 180, GM_SUN = 132712440041.279419;
 
-// ---------------------------------------------------------------- tohumlu normal dağılım (mulberry32 + Box–Muller)
-export function rng(seed = 1) {
-  let a = (seed >>> 0) || 1, spare = null;
-  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const normal = () => {
-    if (spare != null) { const s = spare; spare = null; return s; }
-    const r = Math.sqrt(-2 * Math.log(Math.max(1e-300, u()))), th = 2 * Math.PI * u();
-    spare = r * Math.sin(th); return r * Math.cos(th);
-  };
-  return { u, normal };
+// ---------------------------------------------------------------- normal dağılım
+// erfc (Press vd., Numerical Recipes §6.2: Chebyshev yaklaşımı, bağıl hata < 1,2×10⁻⁷ — kuyrukta da)
+function erfc(x) {
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
 }
+const ust = (z) => 0.5 * erfc(z / Math.SQRT2);                                    // P(Z > z)
+export const normalAralik = (a, b) => (!(b > a) ? 0 : a > 0 ? ust(a) - ust(b) : ust(-b) - ust(-a));          // P(a < Z < b); fark hep küçük kuyruktan alınır
 
 // ---------------------------------------------------------------- kütle ve β belirsizliği (doğal logaritmada 1σ)
 // Varsayımlar (belgede gerekçeli):
@@ -119,25 +118,32 @@ export function ellipse(S) {
   return { s1: Math.sqrt(Math.max(0, m + q)), s2: Math.sqrt(Math.max(0, m - q)), ang: 0.5 * Math.atan2(2 * b, a - d) };
 }
 
-// ---------------------------------------------------------------- Monte Carlo
-// o: { n0: [ξ, ζ] nominal geçiş noktası (çarpacak olsaydı: [0, 0]), shift: [Δξ, Δζ] nominal kayma, bE, sDv (ln-σ), SB (2×2 ya da null), N, seed }
-// Dönüş: { pImpact0 (itkisiz), pImpact (itkili), kQ: [5, 50, 95] yüzdelik Δv çarpanı, shiftQ (km), N }
-export function monteCarlo(o) {
-  const N = o.N || 4000, R = rng(o.seed || 1), bE2 = o.bE * o.bE, S = o.SB;
-  let L = null;                                                          // Cholesky (2×2)
-  if (S && S[0][0] > 0) { const l11 = Math.sqrt(S[0][0]), l21 = S[1][0] / l11; L = [l11, l21, Math.sqrt(Math.max(0, S[1][1] - l21 * l21))]; }
-  let hit0 = 0, hit = 0; const ks = new Float64Array(N);
-  for (let k = 0; k < N; k++) {
-    const kk = Math.exp(o.sDv * R.normal());                               // log-normal: medyan = nominal Δv
-    let ex = 0, ez = 0; if (L) { const z1 = R.normal(), z2 = R.normal(); ex = L[0] * z1; ez = L[1] * z1 + L[2] * z2; }
-    const x0 = o.n0[0] + ex, z0 = o.n0[1] + ez, x1 = x0 + kk * o.shift[0], z1 = z0 + kk * o.shift[1];
-    if (x0 * x0 + z0 * z0 < bE2) hit0++;
-    if (x1 * x1 + z1 * z1 < bE2) hit++;
-    ks[k] = kk;
+// ---------------------------------------------------------------- çarpma olasılığı
+// P(|n + e| < R), e ~ N(0, S): asal eksenlerde x boyunca tümlev (x = R sin θ), y yönü kapalı biçimde. S yoksa nokta içeride mi dışarıda mı
+export function daireOlasiligi(n, S, R, N = 400) {
+  const e = S ? ellipse(S) : null; if (!e || !(e.s1 > 0)) return n[0] * n[0] + n[1] * n[1] < R * R ? 1 : 0;
+  const c = Math.cos(e.ang), s = Math.sin(e.ang), a = n[0] * c + n[1] * s, b = -n[0] * s + n[1] * c, s2 = Math.max(e.s2, 1e-9 * e.s1);
+  const as = (x) => Math.asin(Math.max(-1, Math.min(1, x / R))), t0 = as(a - 9 * e.s1), t1 = as(a + 9 * e.s1), h = (t1 - t0) / N; if (!(h > 0)) return 0;
+  let p = 0;
+  for (let k = 0; k < N; k++) { const t = t0 + (k + 0.5) * h, y = R * Math.cos(t), q = (R * Math.sin(t) - a) / e.s1; p += Math.exp(-0.5 * q * q) * y * normalAralik((-y - b) / s2, (y - b) / s2); }
+  return Math.min(1, p * h / (e.s1 * Math.sqrt(2 * Math.PI)));
+}
+// o: { n0: [ξ, ζ] nominal geçiş noktası (çarpacak olsaydı: [0, 0]), shift: [Δξ, Δζ] nominal kayma, bE, sDv (ln-σ), SB (2×2 ya da null) }
+// Dönüş: { pImpact0 (itkisiz), pImpact (itkili), kQ: [5, 50, 95] yüzdelik Δv çarpanı (log-normal, medyan 1), shiftQ (km) }
+export function carpmaOlasiligi(o) {
+  const { n0, shift, bE, sDv, SB } = o, s0 = Math.hypot(...shift), at = (k) => [n0[0] + k * shift[0], n0[1] + k * shift[1]];
+  let p;
+  if (!(sDv > 0) || !(s0 > 0)) p = daireOlasiligi(at(1), SB, bE);
+  else if (!SB) {                                                             // |n0 + k·kayma| = bE'nin kökleri arasında kalan k (kapalı biçim)
+    const B = (n0[0] * shift[0] + n0[1] * shift[1]) / (s0 * s0), C = (n0[0] ** 2 + n0[1] ** 2 - bE * bE) / (s0 * s0), q = B * B - C, z = (k) => (k > 0 ? Math.log(k) / sDv : -Infinity);
+    p = q > 0 ? normalAralik(z(-B - Math.sqrt(q)), z(-B + Math.sqrt(q))) : 0;
+  } else {                                                                    // Δv çarpanının dağılımı üzerinden ortalama (±6σ, orta nokta)
+    const N = 1200, h = 12 / N; p = 0;
+    for (let k = 0; k < N; k++) { const z = -6 + (k + 0.5) * h; p += Math.exp(-0.5 * z * z) * daireOlasiligi(at(Math.exp(sDv * z)), SB, bE, 120); }
+    p *= h / Math.sqrt(2 * Math.PI);
   }
-  ks.sort();
-  const q = (p) => ks[Math.min(N - 1, Math.floor(p * N))], s0 = Math.hypot(o.shift[0], o.shift[1]);
-  return { pImpact0: hit0 / N, pImpact: hit / N, kQ: [q(0.05), q(0.5), q(0.95)], shiftQ: [q(0.05) * s0, q(0.5) * s0, q(0.95) * s0], N };
+  const kQ = [-1.6449, 0, 1.6449].map((z) => Math.exp(z * sDv));
+  return { pImpact0: daireOlasiligi(n0, SB, bE), pImpact: p, kQ, shiftQ: kQ.map((k) => k * s0) };
 }
 // "çarpacak olsaydı" senaryosunda belirli bir olasılıkla kurtarmak için gereken Δv çarpanı (yalnız Δv belirsizliği; yörünge hatası varsayımsal merkezde anlamsız):
 // P(k·s₀ ≥ bE) = p  ⇔  Δv_p = Δv_req · exp(z_p σ)

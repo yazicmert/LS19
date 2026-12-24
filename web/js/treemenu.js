@@ -48,7 +48,7 @@ export function initTreeMenus(root = document) {
     // seçim yapan öğeler (radyo gibi) menüyü kapatır; aç/kapa anahtarları ve gruplar açık bırakır
     pop.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || !pop.contains(b)) return;
-      if (!b.hasAttribute('data-keep')) setTimeout(() => close(tm), 0);
+      if (!b.hasAttribute('data-keep')) setTimeout(() => close(tm, pop.contains(document.activeElement)), 0);          // odak gizlenen öğede kalıp kaybolmasın
     });
     pop.querySelectorAll('input[type=checkbox]').forEach((c) => c.addEventListener('change', () => syncVal(tm)));
     pop.addEventListener('keydown', (e) => {

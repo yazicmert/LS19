@@ -40,6 +40,7 @@ check(A.verdict({ ok: false, reentry: true }).kind === 'bad' && /atmosfer/i.test
 
 // ---------------------------------------------------------------- 2. arayüz sözleşmesi
 console.log('arayüz sözleşmesi');
+check(/abortSummary\(\{[^}]*halo: c\.halo \}\)/.test(fs.readFileSync(new URL('../js/ayabort.js', import.meta.url), 'utf8')), 'görev iptali: NRHO/L1/L2 görevinde "yalnız tek yakışlık dönüş arandı" notu karta ulaşır');
 const ay = html.slice(html.indexOf('id="lab-ay"'), html.indexOf('id="lab-saptirma"'));
 const navs = [...ay.matchAll(/<nav class="tabs([^"]*)"[^>]*>([\s\S]*?)<\/nav>/g)];
 check(navs.length === 2 && /ays/.test(navs[0][1]) && /subtabs/.test(navs[1][1]), 'iki sekme çubuğu: adımlar ve Uçuş aletleri');
@@ -86,6 +87,7 @@ console.log('bağlantı');
   // bozuk ya da tanınmayan değerler atılır; eski ?profile= bağlantısı yalnız profil (full değil)
   L = A.ayStateFromLink(qs({ date: '2026-13-45', profile: 'YOK', yer: 'A13', roket: 'X', rampa: '-3', arac: 'üç', gudum: 'opt', park: 'abc', bekle: 'GEO' }), opt);
   check(L.full && !L.date && !L.profile && !L.moonSite && !L.rocket && !L.pad && !L.vehicle && L.landing === 'opt' && !L.custom, 'bozuk değerler atılır');
+  check(!A.ayStateFromLink(qs({ date: '2026-02-31' }), opt).date && !A.ayStateFromLink(qs({ date: '2027-02-29' }), opt).date && A.ayStateFromLink(qs({ date: '2028-02-29' }), opt).date === '2028-02-29', 'takvimde olmayan gün atılır (31 Şubat 3 Mart\'a kaymaz)');
   L = A.ayStateFromLink(qs({ profile: 'nrho', date: '2026-10-13' }), opt);
   check(!L.full && L.profile === 'NRHO' && L.date === '2026-10-13', 'eski ?profile=&date= bağlantısı çalışır (küçük harf de)');
   check(A.ayStateFromLink(qs({ mode: 'lab', exp: 'ay', tab: 'dv' }), opt) === null && A.ayStateFromLink(qs({ hedef: '99942' }), opt) === null, 'Ay görevi anahtarı yoksa bağlantı durumu yok');
@@ -98,5 +100,33 @@ console.log('bağlantı');
   check(csv[0].split(',').length === 11 && csv[1].includes('"https://x/?a=1,2"') && /^[\x00-\x7f]+$/.test(csv[0]), 'CSV: 11 sütun, ASCII başlık, virgüllü alan tırnaklı');
   check(/ayStateFromLink\(q, \{ profiles: PROFILES, validSite \}\)[\s\S]*await applyAyLink\(L\);\s*designAuto = !L;[^\n]*\n\s*startDesign\(/.test(app) && /writeAyUrl\(u\);/.test(app) && /if \(d\.type === 'ready'\) syncAyUrl\(\)/.test(app), 'app.js: açılışta bağlantı tasarımdan önce uygulanır; adres görev hazır olunca yazılır, deneyden çıkınca silinir');
   check(/id="ayLink"/.test(ay) && /id="ayHist"[\s\S]*id="ayHistTbl"[\s\S]*id="ayHistCsv"[\s\S]*id="ayHistClear"/.test(ay), 'Sonuç adımı: Bağlantıyı kopyala ve Denemelerim');
+}
+
+// ---------------------------------------------------------------- 4. sonuç kartı ve "Denemelerim": uçulan görev (ayui.js, sahte sayfa)
+console.log('sonuç kartı');
+{
+  const { sahteSayfa } = await import('./sahte_dom.js'), { $ } = sahteSayfa(), { AyUI } = await import('../js/ayui.js');
+  const ev = (key, dv, x = {}) => ({ key, dv, ...x }), ucus = [ev('TLI', 0), ev('TLI_CUT', 3.156), ev('MANUAL', 3.206, { dvm: 50 }), ev('MCC-1', 3.206, { dvm: 1 }), ev('LOI', 3.207), ev('LOI_END', 4.036), ev('DOI', 4.036), ev('DOI_END', 4.058), ev('PDI', 4.058), ev('INDI', 5.960)];
+  const N = { TLI: 3156, 'MCC-1': 1, 'MCC-2': 0, 'MCC-3': 0, LOI: 829, LLOI: 829, DOI: 22, PDI: 1902 }, ui = { nominal: N, design: { profile: 'APOLLO' }, events: ucus, tab: 'dv', setTab() {} }, gud = [];
+  const Y = new AyUI({ ui, restart() {}, link: (g) => { gud.push(g); return { qs: 'date=2026-10-13&gudum=' + g }; } });
+  const st = { profileName: 'Apollo, hızlı (LLO 110 km, 2 tur)', dateISO: '2026-10-13', ready: true, done: true, result: { ...res, ok: true }, vehicle: 'two', landing: 'opt', flown: 'opt', dvUsed: 5960, optimalOk: true };
+  Y.update(st); const satir = () => Object.fromEntries($('#ayVTbl tbody').children.map((r) => r.children.map((c) => c.textContent)));
+  check(satir()['Kullanılan Δv'] === '5.960,0 m/s' && satir()['Nominale göre'] === '+50,0 m/s' && Y.hist[0].dv === 5960, 'kullanılan Δv elle yakışı da sayar (50 m/s), nominale farkta görünür');
+  Y.update({ ...st, landing: 'zem' });
+  check(/Optimal/.test($('#ayVD').textContent) && !/ZEM/.test($('#ayVD').textContent) && gud.join() === 'opt' && Y.hist.length === 1 && /Optimal/.test(Y.hist[0].setup), 'inişten sonra seçilen güdüm biten uçuşun kartını ve geçmiş satırını yeniden adlandırmaz');
+  Y.update({ ...st, done: false, result: null }); ui.nominal = null; ui.events = ucus.filter((e) => e.key !== 'INDI'); Y.update({ ...st, dvUsed: 4500 });
+  check(satir()['Kullanılan Δv'] === '4.500,0 m/s' && !('Nominale göre' in satir()), 'nominal hazır değilse ya da iniş yakışı bitmediyse yalnız harcanan Δv yazılır');
+  // başarısız tasarımdan çıkış: yalnız tarih değil, son kurulan görevin bütün ayarları geri gelir (app.js)
+  const gd = app.slice(app.indexOf("$('#loadBack').onclick = () => {\n"), app.indexOf('// Δv panelinin "Nominal" sütunu'));
+  check(['rocket:', 'lander:', 'site:', 'moonSite:', 'vehicleMode = kurulan.vehicle', 'startDesign(kurulan ? goodDate : DEFAULT_DATE)'].every((s) => gd.includes(s)) && /kurulan = \{ cfg: d\.design\.cfg/.test(app), 'başarısız tasarımdan geri dönüş son kurulan görevi (yörünge, roket, rampa, iniş yeri, araç) geri getirir');
+  check(/type === 'restarted'\) \{\n\s*manual\.throttle = 0; modGoster\('PRO'\)/.test(app), 'baştan başlatınca ve olaya atlayınca elle kumanda düğmeleri de İleri kipine döner');
+}
+// ---------------------------------------------------------------- 5. kontrol paneli: iniş izi yol noktalarından dolar; efemeris açıları önce yuvarlanır
+{
+  const { ControlPanel } = await import('../js/controlpanel.js'), { dms } = await import('../js/flighttools.js'), P = Object.create(ControlPanel.prototype); P.reset();
+  for (const [t, v, h] of [[1, -60, 5000], [2, -50, 2900], [3, -40, 2000], [3, -40, 2000], [2.5, -45, 2400], [4, -1.4, 0.3]]) P.izEkle(t, v, h);
+  check(P.trail.map((q) => q.t).join() === '2,3,4' && dms(8 * 60 + 59.97) === '9′ 0,0″' && dms(3599.99) === '1° 0′ 0,0″' && dms(-3661.2) === '−1° 1′ 1,2″', 'faz düzlemi izi: 3 km altı, zaman sırasıyla ve yinelenmeden; 59,97″ → sonraki dakika');
+  const uis = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8');
+  check(/if \(powered\) this\.cp\.izEkle\(q\.t/.test(uis) && /LANDING_PHASES\.has\(h\.phase\) && h\.t - trailLast\.t >= 1/.test(wk), 'olaya atlanınca iniş izi worker yol noktalarından (motorlu inişte saniyede bir) çizilir');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

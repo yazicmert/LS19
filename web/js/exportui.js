@@ -2,7 +2,7 @@
 // tahmini süre ve dosya boyu; dışa aktarım sürerken altta ince ilerleme çubuğu (sahne üstte küçültülmüş görünür), İptal; bitince indirme / kaydedildi.
 // Seçimler tarayıcıda hatırlanır ('ls19.export'). Metinler textContent ile yazılır.
 import { applyIcons } from './icons.js';
-import { translateText, LOC } from './i18n.js';
+import { translateText, LOC, t as tr } from './i18n.js';
 import { destekKarti, destekBaglantisi } from './destek.js';
 import { uydum, uydumUretildi, uydumArsivle, uydumPaylasilan } from './usersat.js';
 import { normalize, encodeCut } from './producer.js';
@@ -155,7 +155,7 @@ export class ExportPanel {
     this.say('Video hazır');
     b.append(this.head('Video hazır', `${name} · ${mb(r.bytes)} · ${mmss(r.seconds)} · ${r.codec}`));
     const body = el('div', 'xp-body');
-    body.append(el('p', 'pd-note', `${translateText('Dışa aktarım')} ${mmss(took)} ${translateText('sürdü.')}${r.overlay ? '' : ' ' + translateText('Yazılar bu tarayıcıda videoya giremedi.')}`));
+    body.append(el('p', 'pd-note', `${tr('Dışa aktarım {0} sürdü.', mmss(took))}${r.overlay ? '' : ' ' + translateText('Yazılar bu tarayıcıda videoya giremedi.')}`));
     if (r.audioFailed) body.append(el('p', 'pd-note', 'Ses eklenemedi: video sessiz kaydedildi.'));
     const foot = el('footer', 'xp-foot'), close = el('button', null, 'Kapat'); close.type = 'button'; close.onclick = () => this.close();
     if (r.blob) {

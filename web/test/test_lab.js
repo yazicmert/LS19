@@ -33,7 +33,7 @@ check(L.verdictOf(r, { hypo: false }).kind === 'info', 'gerçek yörünge, ıska
 check(L.verdictOf({ ...r, b0: { ...r.b0, impact: true } }, { hypo: false }).kind === 'good', 'nominal çarpma, saptırılmış ıskalama → "Çarpma önlendi"');
 check(L.verdictOf({ ...r, after: { rp: 3000, impact: true } }, { hypo: false }).kind === 'bad', 'ıskalarken saptırma çarpmaya yol açarsa → kötü');
 check(L.verdictOf({ ...r, after: null }, { hypo: false }).kind === 'info', 'saptırılmış geçiş bulunamazsa çökmez');
-check(/2\.459 kg/.test(L.needText(r, { method: 'kinetic', beta: 3.6, U: 6.1, m: 580 })) && /3,50 N × 365 gün/.test(L.needText(r, { method: 'thrust', days: 365 })), '"ne kadar gerekir": kinetik kg, sürekli N × gün');
+check(/≈ 2\.500 kg/.test(L.needText(r, { method: 'kinetic', beta: 3.6, U: 6.1, m: 580 })) && /3,50 N × 365 gün/.test(L.needText(r, { method: 'thrust', days: 365 })), '"ne kadar gerekir": kinetik kg, sürekli N × gün');
 check(L.pushSummary({ method: 'kinetic', m: 580, U: 6.1 }, '2 yıl önce') === 'Kinetik · 580 kg × 6,1 km/s · 2 yıl önce', 'itki özeti');
 check(L.QUICK_TARGETS.length >= 4 && L.QUICK_TARGETS.every((q) => q.des && q.name && q.why), 'hızlı hedefler');
 check(/DART/.test(L.dartNote()) && /2,99 mm\/s/.test(L.dartNote()), 'DART doğrulama notu');
@@ -96,10 +96,12 @@ check(/LINK_KEYS/.test(app) && /exp !== 'saptirma'/.test(app), 'app.js: saptırm
   check(uH.kind === 'good' && uH.title === 'Belirsizlikle: %96,0 olasılıkla ıskalar' && /kütle \(1σ %49\) ve β \(1σ %28\)/.test(uH.detail[0]) && /%95 güvenle/.test(uH.detail[2]) && /kg'lık çarpıcı/.test(uH.detail[2]), 'çarpacak olsaydı: olasılık, kaynaklar ve %95 güven için gereken çarpıcı');
   // kütle elle: Δv·M/(β·U) = 0,01·6,1e10/(3·6.000) = 33.889 kg (belirsizlik 0)
   const kg = L.uncertText(mcH, { hypo: true, sM: 0, sBeta: 0, sDv: 0, method: 'kinetic', SB: null, dvReqMps: 0.01, M: 6.1e10, p: { beta: 3, U: 6 } }).detail[2];
-  check(/Δv ≈ 10(,0)? mm\/s: ≈ 33\.889 kg'lık çarpıcı/.test(kg), 'gereken çarpıcı kütlesi elle hesapla aynı (33,9 t): ' + kg);
+  check(/Δv ≈ 10(,0)? mm\/s: ≈ 34\.000 kg'lık çarpıcı/.test(kg), 'gereken çarpıcı kütlesi elle hesapla aynı (33,9 t, iki basamağa yuvarlı): ' + kg);
   const uR = L.uncertText({ pImpact0: 0.0005, pImpact: 0, shiftQ: [10, 20, 30] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'thrust', SB: [[400, 0], [0, 4]], dvReqMps: 1, M: 1, p: {} });
-  check(uR.kind === 'good' && uR.title === 'Çarpma olasılığı: itkisiz %0,05 → itkili %0' && /yörünge belirsizliği \(1σ\) ≈ 20,0 km/.test(uR.detail[0]) && !/β/.test(uR.detail[1]), 'gerçek yörünge: itkisiz → itkili çarpma olasılığı, yörünge elipsi; sürekli itkide β yok');
-  check(/kovaryansı yok/.test(L.uncertText({ pImpact0: 0, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'kinetic', SB: null, p: {} }).detail[0]), 'kovaryans yoksa bunu söyler');
+  check(uR.kind === 'good' && uR.title === 'Çarpma olasılığı: itkisiz %0,050 → itkili %0' && /yörünge belirsizliği \(1σ\) ≈ 20,0 km/.test(uR.detail[0]) && !/β/.test(uR.detail[1]), 'gerçek yörünge: itkisiz → itkili çarpma olasılığı, yörünge elipsi; sürekli itkide β yok');
+  const kucuk = L.uncertText({ pImpact0: 1.7e-5, pImpact: 3.2e-7, shiftQ: [10, 20, 30] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'thrust', SB: [[4, 4], [4, 4]], dvReqMps: 1, M: 1, p: {} });
+  check(kucuk.title === 'Çarpma olasılığı: itkisiz %0,0017 → itkili %0,000032' && /≈ 2,8 km/.test(kucuk.detail[0]), 'küçük olasılık %0 diye yazılmaz; yörünge belirsizliği elipsin büyük ekseni: ' + kucuk.title);
+  check(/kovaryansı yok/.test(L.uncertText({ pImpact0: 0, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'kinetic', SB: null, p: {} }).detail[0]) && L.uncertText({ pImpact0: 0, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: false, sM: 0.3, sBeta: 0.25, sDv: 0.3, method: 'kinetic', SB: null, p: {} }).title === 'Çarpma olasılığı bilinmiyor', 'kovaryans yoksa bunu söyler; %0 demez');
 }
 // önleme görevi: bağlantıda çarpma yönü ve özet satırları
 {
@@ -119,13 +121,14 @@ check(/LINK_KEYS/.test(app) && /exp !== 'saptirma'/.test(app), 'app.js: saptırm
   check(/Çekim traktörü · 20\.000 kg × 730 gün/.test(L.pushSummary({ method: 'tractor', gm: 20000, days: 730 }, '2 yıl önce')), 'itki özeti: çekim traktörü');
   const r = { dvReqMps: 0.002, b0: { bE: 13773 }, M: 4e10, FreqN: 1.2 }, nt = L.needText(r, { method: 'tractor', gk: 2, R: 170, days: 730 });
   const mReq = 1.2 * 340 * 340 / (6.6743e-11 * 4e10);
-  check(nt.includes(L.sig(mReq, 3)) && /2,0 yarıçap uzaklıkta 730 gün/.test(nt), '"ne kadar gerekir": traktör için gereken araç kütlesi m = F·d²/(G·M) = ' + L.sig(mReq, 3) + ' kg');
+  check(nt.includes(L.kgSayi(mReq, 2)) && /2,0 yarıçap uzaklıkta 730 gün/.test(nt), '"ne kadar gerekir": traktör için gereken araç kütlesi m = F·d²/(G·M) = ' + L.kgSayi(mReq, 2) + ' kg');
   const dart = L.disruptionOf(579.4, 6.1449, 4.3e9, 0.151, 2400), big = L.disruptionOf(2.6e5, 6.1, 2.7e10, 0.34, 2600), huge = L.disruptionOf(2e6, 10, 2.7e10, 0.34, 2600);
   check(dart.kind === 'ok' && dart.ratio < 0.01 && big.kind === 'warn' && huge.kind === 'bad' && /parçalanır/.test(huge.text), 'parçalanma: DART eşiğin %1\'inden az, 260 t uyarı, 2.000 t parçalanır');
   check(Math.abs(L.disruptionOf(1, 1, 1, 1, 2000).Q - 5e5) < 1e-6, 'Q = ½·m·U²/M');
 }
 const own = (t) => (['gorev', 'kontrol', 'dv', 'grafik', 'yorunge', 'efemeris'].includes(t) ? 'mission' : ['takip', 'uydular', 'asteroit'].includes(t) ? 'sky' : null);
 const rv = (o) => JSON.stringify(resolveView({ tabOwner: own, ...o }));
+check(rv({ exp: 'saptirma' }) === JSON.stringify({ view: 'lab', exp: 'saptirma' }) && rv({ exp: 'yok' }) === 'null' && /mode: qm \|\| \(q\.get\('exp'\) \? null : stored\)/.test(app), '?exp=… tek başına: ilk ziyarette ve son görünüm Canlı Gökyüzü iken de o deney açılır; tanınmayan ad yok sayılır');
 check(rv({ mode: 'mission' }) === '{"view":"lab","exp":"ay"}' && rv({ mode: 'sky' }) === '{"view":"sky","exp":null}' && rv({ mode: 'lab' }) === '{"view":"lab","exp":"home"}' && rv({ mode: 'lab', exp: 'saptirma' }) === '{"view":"lab","exp":"saptirma"}' && rv({ mode: 'lab', exp: 'xyz' }) === '{"view":"lab","exp":"home"}', 'adresler: ?mode=mission (eski) → Ay görevi; ?mode=lab[&exp=…]; bilinmeyen deney → ana sayfa');
 check(rv({ tab: 'kontrol' }) === '{"view":"lab","exp":"ay","tab":"kontrol"}' && rv({ tab: 'carpma', mode: 'sky' }) === '{"view":"lab","exp":"carpma"}' && rv({ tab: 'saptirma' }) === '{"view":"lab","exp":"saptirma"}' && rv({}) === 'null', 'eski ?tab= bağlantıları kendi alanını açar; değer yoksa varsayılan açılış');
 const steps = html.slice(html.indexOf('id="dfSteps"'), html.indexOf('</ol>', html.indexOf('id="dfSteps"')));
@@ -144,4 +147,30 @@ const used = [...new Set([...html.matchAll(/data-icon="(\w+)"/g)].map((m) => m[1
 check(used.every((u) => iconNames.has(u)), `index.html'deki tüm simgeler tanımlı (${used.length}); yeni: flask, shield`);
 check(/prefers-reduced-motion/.test(css) && /@starting-style \{ \.step\.open \.sb \{ opacity: 0; transform: translateY\(-4px\)/.test(css) && /\.step\.open \.sb \{ transition-property: opacity; \}/.test(css),
   'adım geçişi: transition + @starting-style (kesintisiz); azaltılmış harekette yalnız solma');
+// ---------------------------------------------------------------- dil, veri ve görsel denetiminin bulguları (Aralık 2026)
+{
+  const kir = { method: 'kinetic', hypo: true, m: 21490, U: 15.5, beta: 3.6, D: 0.06, rho: 2600 }, rk = { ...r, dXi: 4e6, dZeta: 0, M: 2.94e8 };
+  const vk = L.verdictOf(rk, kir), vg = L.verdictOf(rk, { ...kir, hypo: false }), vs = L.verdictOf(rk, { ...kir, method: 'thrust' });
+  check(vk.kind === 'bad' && /parçalanır/.test(vk.title) && vk.parcalanir > 10 && vg.kind === 'bad' && vs.kind === 'good', 'çarpma asteroidi parçalıyorsa kayma ne olursa olsun "Dünya kurtulur" denmez (iki senaryoda da); sürekli itkide denir');
+  check(L.uncertText({ pImpact0: 1, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: true, parcalanir: true }).kind === 'bad', 'parçalanan asteroit için ıskalama olasılığı verilmez');
+  check(/parçalar/.test(L.needText({ ...rk, dvReqMps: 5 }, kir)) && !/parçalar/.test(L.needText({ ...rk, dvReqMps: 1e-4 }, kir)), 'gereken kütle de parçalıyorsa söylenir');
+  check(/çok uzak/.test(L.needText({ ...r, ca: { dist: 5.8e6 } }, { method: 'thrust', days: 365 })) && !/çok uzak/.test(L.needText({ ...r, ca: { dist: 38011 } }, { method: 'thrust', days: 365 })), 'çok uzak geçişte B-düzlemi sayılarının yaklaşık olduğu yazılır');
+  check(L.sig(53506768318, 2) === '54.000.000.000' && L.kgSayi(53506768318) === '5,4×10¹⁰' && L.sig(41969, 3) === '42.000' && L.sig(5e-11, 2) === '5,0×10⁻¹¹' && L.sig(0.0123, 2) === '0,012', 'sayılar anlamlı basamağa yuvarlanır; çok küçük olasılık 0,000000000 olmaz');
+  const u = (pi) => L.uncertText({ pImpact0: 1, pImpact: pi, shiftQ: [1, 2, 3] }, { hypo: true, sM: 0.4, sBeta: 0.2, sDv: 0.45, method: 'thrust', dvReqMps: 1, M: 1, p: {} }).title;
+  check(/%99,9'un üstünde/.test(u(7.6e-10)) && /%0,1'in altında/.test(u(1 - 1e-9)) && /%96,0/.test(u(0.04)), 'varsayımlı senaryoda olasılık binde birden ince yazılmaz');
+  const N = Array.from({ length: 14 }, (_, k) => ({ et: k * 1e8, dist: 1e6, impact: k === 13 })), ls = L.laterRows({ N, D: [] });
+  check(ls.length === 12 && ls[11].n.impact && ls[10].et === 10e8 && L.laterRows({ N, D: [] }, Infinity).length === 14, 'sonraki geçişler tablosu kısaltılınca çarpma satırı düşmez');
+  const AU = 149597870.7, jp = { dist: 38000 / AU, dist_min: 37990 / AU, dist_max: 38010 / AU }, gn = { dist: 5e5 / AU, dist_min: 4e5 / AU, dist_max: 6e5 / AU };
+  check(/uyumlu/.test(L.jplText(38011, jp)) && L.jplText(39000, jp) === 'JPL: 38.000 km' && /uyumlu .*3σ ±100\.000 km/.test(L.jplText(4.7e5, gn)) && /4\/9/.test(L.jplText(1, null, 4)) && L.jplText(1, null, 0) === '' && L.jplText(1, null, 255) === '', 'JPL uyumu uzaklıkla ölçülür; geniş belirsizlik yazılır');
+  const kutu = [[0, 0, 300, 15]], al = Array.from({ length: 6 }, () => L.etiketYeri(kutu, 150, 150, 120, 300, 300, true)), bl = kutu.slice(1);
+  check(al.every(Boolean) && bl.every((q, i) => bl.every((p, j) => i === j || q[0] >= p[2] || q[2] <= p[0] || q[1] >= p[3] || q[3] <= p[1])) && L.etiketYeri([[0, 0, 300, 300]], 150, 150, 50, 300, 300) === null, 'aynı noktanın altı etiketi birbirine binmez; yer yoksa isteğe bağlı etiket yazılmaz');
+  const h = { method: 'kinetic', link: 'hedef=99942&yontem=kin&m=3543&U=12.8&beta=3.6', how: 'eski' };
+  check(L.howText(h) === '3.543 kg × 12,8 km/s' && L.howText({ method: 'thrust', link: 'hedef=1&yontem=sur&F=1&gun=365' }) === '1,0 N × 365 gün' && L.howText({ method: 'kinetic', link: '', how: 'eski' }) === 'eski', 'geçmişteki itki bağlantıdaki sayılardan yazılır (saklanan biçimli metinden değil)');
+  check(/gerçek yörüngeyi/.test(L.not3b({ b0: { rp: 278321 }, ca: { dist: 278321 }, after: { dist: 4.7e6 } }, true)) && /dışında/.test(L.not3b({ b0: { rp: 1 }, ca: { dist: 278321 }, after: { dist: 4.7e6 } }, false)) && L.not3b({ b0: { rp: 1 }, ca: { dist: 4e4 }, after: { dist: 4.1e4 } }, false) === '', '3B görünümün notu');
+  const I = await import('../js/i18n.js'); I.useDictionary((await import('../js/i18n/en.js')).default);
+  const ps = [L.pushSummary({ method: 'kinetic', m: 3542, U: 12.8 }, L.onceText(L.leadText(1))), L.pushSummary({ method: 'tractor', gm: 2e4, days: 365 }, L.onceText('2 yıl')), L.pushSummary({ method: 'thrust', F: 1, days: 365 }, L.onceText('5 yıl'))].join(' | ');
+  I.useDictionary(null);
+  check(/^Kinetic .* 1 day before \| Gravity tractor .* 2 years before \| Continuous .* 5 years before$/.test(ps), 'İngilizcede 3. adımın başlığı bütünüyle çevrilir: ' + ps);
+}
+
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

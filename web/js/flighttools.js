@@ -6,15 +6,16 @@ import { etOf } from './live.js';
 import { BODIES, IS, IE, IM } from './ephem.js';
 import { sunElevationAtSite } from './design.js';
 import { VIEW } from './moonsite.js';
-import { fmt, fmtDur, fmtUs } from './format.js';
+import { fmtEksi as fmt, fmtDur, fmtUs } from './format.js';
+import { UNIT } from './i18n.js';
 import { $, setText, setWidth, utcShort } from './uiutil.js';
 
 const AU = 149597870.7, D2R = Math.PI / 180, R2AS = 180 / Math.PI * 3600;
 const ECL_POLE = [0, -0.3977771559, 0.9174820621];                // J2000 ekliptik kutbu (ICRF)
 const K_EMB = BODIES[IM].gm / (BODIES[IE].gm + BODIES[IM].gm);   // Dünya–Ay kütle merkezinin Ay'a doğru kesri
 const hms = (x) => { const s = ((x % 86400) + 86400) % 86400; return fmtDur(s).replace(/^.*?(\d\d:\d\d:\d\d)$/, '$1'); };
-const dms = (as) => { const a = Math.abs(as), d = Math.floor(a / 3600), m = Math.floor((a % 3600) / 60), s = a % 60;
-  return (as < 0 ? '−' : '') + (d ? `${d}° ` : '') + `${m}′ ${fmt(s, 1)}″`; };
+export const dms = (as) => { const a = Math.round(Math.abs(as) * 10) / 10, d = Math.floor(a / 3600), m = Math.floor((a % 3600) / 60), s = a - 3600 * d - 60 * m;       // önce yuvarla, sonra böl: 59,97″ → sonraki dakika
+  return (as < 0 && a ? '−' : '') + (d ? `${d}° ` : '') + `${m}′ ${fmt(s, 1)}″`; };
 const mv = E.mv;
 // 3-1-3 Euler (φ, θ, ψ) -> ICRF->PA matrisi (DE440 PCK kuralı, ephem.paEuler'in tersi)
 function paFromEuler([phi, th, psi]) {
@@ -39,7 +40,8 @@ export class FlightTools {
     const pole = nearM ? E.mtv(E.moonIcrfToMe(t), [0, 0, 1]) : E.precession(t)[2];
     const inc = Math.acos(E.dot(E.unit(el.h), pole)) * 180 / Math.PI;
     const period = el.e < 1 ? 2 * Math.PI * Math.sqrt(el.a ** 3 / mu) : NaN;
-    const rows = [['Merkez cisim', nearM ? 'Ay' : 'Dünya'], ['Tür', el.e < 1 ? 'elips' : 'hiperbol'],
+    const uzak = nearM && E.norm(r) > E.SOI_M;                       // halo görevi: Ay'ın etki küresi dışında da Ay'a göre (kuvvet dökümü orada Dünya'yı baskın sayar)
+    const rows = [['Merkez cisim', uzak ? 'Ay (etki küresi dışında; halo yolu Ay\'a göre gösterilir)' : nearM ? 'Ay' : 'Dünya'], ['Tür', el.e < 1 ? 'elips' : 'hiperbol'],
       ['Yarı büyük eksen', Number.isFinite(el.a) ? fmt(el.a, 0) + ' km' : '—'], ['Dış merkezlik', fmt(el.e, 5)],
       ['Eğim (ekvatora göre)', fmt(inc, 2) + '°'], ['Periapsis irtifası', fmt(el.rp - Rb, 1) + ' km'],
       ['Apoapsis irtifası', el.e < 1 ? fmt(el.ra - Rb, 1) + ' km' : '∞'], ['Periyot', Number.isFinite(period) ? fmtDur(period) : '—'],
@@ -119,7 +121,7 @@ export class FlightTools {
       ['… Dünya yüzeyinin altında', fmt(E.R_E - K_EMB * d, 0) + ' km'],
       ["Dünya'nın kütle merkezi etrafında hızı", fmt(K_EMB * norm(vEM) * 1000, 1) + ' m/s'],
       ["Ay'ın kütle merkezi etrafında hızı", fmt((1 - K_EMB) * norm(vEM), 3) + ' km/s'],
-      ["Kütle merkezinin Güneş'e uzaklığı", fmt(norm(sub(pB, pS)) / AU, 5) + ' AB'],
+      ["Kütle merkezinin Güneş'e uzaklığı", fmt(norm(sub(pB, pS)) / AU, 5) + ' ' + UNIT.au],
       ["Kütle merkezinin Güneş etrafında hızı", fmt(norm(sub(vB, vS)), 3) + ' km/s'],
       ['Ay konumu: DE440 farkı', dMoon == null ? '—' : dMoon < 1000 ? fmt(dMoon, 1) + ' m' : fmt(dMoon / 1000, 2) + ' km'],
       ['Dünya konumu (Güneş sistemi merkezine göre): DE440 farkı', dEarth == null ? '—' : dEarth < 1 ? fmt(dEarth * 1000, 1) + ' m' : fmt(dEarth, 2) + ' km'],

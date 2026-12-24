@@ -12,6 +12,7 @@ import { Mission, twoStageDesign, R_SITE } from '../js/mission.js';
 import { qRot, Z_AXIS } from '../js/attitude.js';
 import { TOUCH, POST_LANDING, velEnvelope, tipOver } from '../js/touchdown.js';
 import { initConic } from '../js/conic.js';
+import { NAV_FAULTS } from '../js/nominalrun.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -82,7 +83,7 @@ const fly = (landing, slope = null, o = {}) => {
     `ME kayması ${drift.toFixed(3)} mm, yüzeye göre hız ${vRel.toFixed(3)} mm/s, duruş eğimi ${rest.toFixed(4)}°, son kayıt T+${(M.hist[M.hist.length - 1].t - t0).toFixed(0)} s`);
   const post = POST_LANDING.map((p) => [p, ev(p.key)]);
   check('temas sonrası olaylar Apollo 11 zamanlarıyla (temas ışığından +7, +18, +45, +89 s): motor emniyeti, duruş raporu, tank tahliyesi, kalış kararı',
-    post.every(([p, e]) => e && Math.abs(e.t - cl.t - p.dt) < 1e-6) && /0\.0° eğik/.test(ev('TILT').msg) && ev('TOUCH_ENV'),
+    post.every(([p, e]) => e && Math.abs(e.t - cl.t - p.dt) < 1e-6) && /0,0° eğik/.test(ev('TILT').msg) && ev('TOUCH_ENV'),
     post.map(([p, e]) => `${p.key} +${e ? (e.t - cl.t).toFixed(1) : '?'} s`).join(', '));
   // geçmişten ekran durumu: temas sonrası ara değer Ay'a bağlı noktada
   const x = M.stateAt(t0 + 300.5), rsX = E.sub(x.r, E.moonPos(x.t)), dX = E.norm(E.sub(E.mv(E.moonIcrfToMe(x.t), rsX), me0)) * 1e6;
@@ -110,6 +111,27 @@ const fly = (landing, slope = null, o = {}) => {
   const R = M.result, msg = M.events.find((e) => e.key === 'INDI').msg;
   check('çarpma: 8 m/s dikey, 6 m/s yatay vuruş başarısızdır (hız zarfı ve devrilme karara bağlı), günlükte ÇARPMA',
     R.ok === false && R.grade === 'fail' && R.why.some((w) => /hız zarfı/.test(w)) && R.why.some((w) => /devril/.test(w)) && /ÇARPMA/.test(msg), `${R.v_mps.map((x) => x.toFixed(1)).join(', ')} m/s: ${R.why.join('; ')}`);
+}
+
+// ---------------------------------------------------------------- 6) inişte yakıtı biten araç: neden sonuç kartında
+{
+  const M = new Mission({ design: ALL.profiles.APOLLO.design, landing: 'zem' }); M.P.tLimit = Infinity;
+  for (let az = false; !M.gen.next().done;) if (!az && M.events.some((e) => e.key === 'PDI')) { az = true; M.veh.active.prop -= 600; }
+  check('inişte yakıtı biten araç çarpar ve neden yakıt olarak yazılır', !M.result.ok && M.result.prop <= 0 && M.result.why.some((w) => /yakıtı iniş sırasında bitti/.test(w)), M.result.why.join('; '));
+}
+// ---------------------------------------------------------------- 7) serbest güdüm + seyrüsefer hatası: kapıya hızlı ve yana kaymış varan araç iniş yerini kovalayıp çarpmaz
+{
+  const M = new Mission({ design: ALL.profiles.APOLLO.design, landing: 'free', nav: { seed: 34 * 7919, ...NAV_FAULTS.trn } }); M.P.tLimit = Infinity;
+  while (!M.gen.next().done);
+  const v = M.result.v_mps, vh = Math.hypot(v[0], v[1]);
+  check('serbest güdüm, TRN yok: iniş yeri kapıdan erişilemezse yanına yumuşak inilir', M.result.ok && vh < 0.8, `yatay ${vh.toFixed(2)} m/s, ıska ${Math.hypot(...M.result.posErr_m).toFixed(0)} m, ${M.events.some((e) => e.key === 'AIM') ? 'nişan kaydırıldı' : 'nişan yerinde'}`);
+}
+
+// ---------------------------------------------------------------- 8) LOI'de yakıtı biten araç: iniş güdümü boşuna uçurulmaz
+{
+  const M = new Mission({ design: ALL.profiles.APOLLO.design, landing: 'opt' }); M.P.tLimit = Infinity; let n = 0;
+  for (let az = false; !M.gen.next().done && n < 3e5; n++) if (!az && M.events.some((e) => e.key === 'LOI')) { az = true; M.veh.active.prop = 60; }
+  check('LOI\'de yakıt biterse görev orada sona erer (araç Ay\'dan uzaklaşıyor)', M.done && M.result.stranded && M.P.s.t < ALL.profiles.APOLLO.design.t_L && /uzaklaşıyor/.test(M.events[M.events.length - 1].msg), `${n} adım`);
 }
 
 console.log(fail ? `\n${fail} HATA` : '\nTüm temas testleri geçti');

@@ -19,6 +19,9 @@ body.briefing .tilestatus, body.briefing .tilemode, body.briefing #pick { displa
 
 .brief-pin.body i { left: -5px; top: -5px; width: 10px; height: 10px; border-color: var(--text-secondary); box-shadow: none; }
 .brief-pin.body b { top: -22px; left: 10px; font-size: 11px; color: var(--text-secondary); background: transparent; border: 0; padding: 0; text-shadow: 0 1px 8px #000; letter-spacing: .14em; text-transform: uppercase; }
+/* seçilen cisim (uydu, asteroit): binlerce parlak nokta ve bulut üzerinde de seçilsin */
+.brief-pin.body.on i { left: -8px; top: -8px; width: 16px; height: 16px; border-color: var(--accent-2); box-shadow: 0 0 0 2px rgba(7, 8, 13, .75), 0 0 0 6px rgba(94, 231, 255, .25); }
+.brief-pin.body.on b { font-size: 12px; color: var(--text-primary); background: rgba(7, 8, 13, .8); border: 1px solid var(--accent-2); border-radius: 6px; padding: 1px 6px; }
 .brief-card { position: absolute; pointer-events: auto; color: var(--text-primary); }
 .brief-h:focus, .brief-h:focus-visible { outline: none !important; box-shadow: none !important; }
 .brief-eye { margin: 0 0 8px; font: 500 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent-2); }
@@ -154,7 +157,7 @@ button.brief-pin:disabled { opacity: 1; cursor: default; }                      
 /* telefon: tutamak düğmesi listeyi tam ekrana büyütür ya da sahneyi gösterir */
 .brief-grab { display: none; }
 @media (max-width: 700px) {
-  .brief-grab { display: block; align-self: center; width: 64px; height: 22px; margin: -8px auto 6px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .brief-grab { display: block; flex: none; align-self: center; width: 64px; height: 22px; margin: -8px auto 6px; padding: 0; border: 0; background: none; cursor: pointer; }
   .brief-grab span { display: block; width: 40px; height: 4px; margin: 0 auto; border-radius: 2px; background: var(--line-2); }
   .brief-step.full { top: calc(64px + var(--st)); max-height: none; }
 }

@@ -13,7 +13,7 @@
 | Pages files | 20,000 per site (Free) | `/pages/platform/limits/` | 1,149 files; build fails above 20,000 |
 | Pages file size | 25 MiB per asset | `/pages/platform/limits/` | largest 11.08 MiB; build fails above 25 MiB |
 | Builds | 500/month, 1 concurrent, 20 min timeout (Free) | `/pages/platform/limits/` | build watch paths; local build ≈ 3 s after assets; asset download dominates |
-| `_headers` | 100 rules, 2,000 chars per line | `/pages/platform/limits/` | 22 rules generated; checked by the build |
+| `_headers` | 100 rules, 2,000 chars per line | `/pages/platform/limits/` | 24 rules generated; checked by the build |
 | `_routes.json` | ≥ 1 include, ≤ 100 rules, ≤ 100 chars each | `/pages/functions/routing/` | 1 include, 1 exclude |
 | `_headers` vs Functions | `_headers` is **not** applied to Function responses | `/pages/configuration/headers/` | Functions set their own `nosniff`/`Referrer-Policy`/cache headers |
 | Duplicate header rules | values joined with a comma | `/pages/configuration/headers/` | no two rules set the same header on one path |
@@ -106,7 +106,7 @@ Measured from outside on `ls19-test.lookstar19.org` (commit `d52f4c6`, data cent
 - **Defect found:** GitHub answers HTTP 429 to Cloudflare's shared egress IPs, so a data centre with a cold cache (CMH)
   returned 503 for `/api/asteroids`. Fixed: the build copies the public `cf-veri` files to `dist/hazir/`
   (`veri/kopyala.mjs`) and the Function serves them when the Release is unreachable (`X-LS19-Onbellek: derleme`).
-  The fallback is as old as the last deployment; `X-LS19-Yas` reports the real age.
+  The fallback is as old as the last deployment; `X-LS19-T` carries the real time of the data.
 - CelesTrak often rejects Cloudflare (HTTP 522). Only `/api/gp?catnr=` depends on it; the timeout is now 4 s, after
   which the browser asks CelesTrak itself.
 
@@ -172,16 +172,18 @@ Measured per page load in headless Chromium against the local Pages server (Canl
 | **total** | **23** |
 
 An open tab then polls `/api/surum` every 10 min (6/h) and reloads a layer when its bucket changes: GP every 2 h
-(12 calls), launches every 30 min (1 call), asteroids/Sentry daily. Browser caching (`max-age` + `?v=`) makes reloads
-inside a bucket free. Lab-only visits start no `/api/*` calls (measured: 0 for `?mode=lab&exp=ay`) until the sky view is opened.
+(12 calls), launches every 30 min (1 call), asteroids/Sentry daily (3 calls). An hour with the tab open therefore costs
+23 + 6 (`surum`) + 2 (launches) + 6 (GP, on average) = **37 calls**; each clicked asteroid adds 1. Browser caching
+(`max-age` + `?v=`) makes a reload within 10 minutes nearly free. The default page (laboratory, Moon mission) starts no
+`/api/*` call (measured: 0 for `?mode=lab&exp=ay`) until the sky view or an experiment on the sky engine is opened.
 
 | Scenario | Function requests/day |
 |---|---:|
-| 1,000 sky sessions × (23 + ~10 during a 1 h session) | ≈ 33,000 |
-| 3,000 sky sessions | ≈ 99,000: at the Free limit |
+| 1,000 sky sessions of 1 h × 37 | 37,000 |
+| 2,700 sky sessions of 1 h, or 4,300 that leave within 10 minutes | ≈ 100,000: at the Free limit |
 | Static traffic (any amount) | 0 |
 
-Feasibility: comfortable up to ≈ 2,500 sky sessions/day. Beyond that, the cheapest reduction is client-side: fetch
+Feasibility: comfortable up to ≈ 2,000 one-hour sky sessions/day. Beyond that, the cheapest reduction is client-side: fetch
 the 11 SupGP files as one bundle (−10 calls per load). Not changed here, to keep the browser code as it is. With
 **Fail open**, exceeding the allowance degrades to the existing browser fallbacks rather than an error page.
 
@@ -189,8 +191,8 @@ the 11 SupGP files as one bundle (−10 calls per load). Not changed here, to ke
 
 | Source | Rule | How it is respected |
 |---|---|---|
-| CelesTrak | same group not more often than every 2 h | the private mirror is refreshed centrally every 2 h; Functions read the mirror (GitHub), not CelesTrak. Direct CelesTrak only if the mirror fails, 2 h per data centre, and per-object `catnr` lookups (2 h cache) |
-| JPL SSD | no concurrent requests, identified User-Agent | asteroid sets and Sentry: one GitHub Actions job, strictly sequential with 1.5 s spacing. Live sbdb/horizons: serial per isolate, cached 24 h/12 h. Fully global serialisation of these small queries would need a Durable Object (free on Workers Free, but a separate Worker project); not built: the volume is a few requests per data centre per day |
+| CelesTrak | same group not more often than every 2 h | the private mirror is refreshed centrally every 2 h; Functions read the mirror (GitHub), not CelesTrak. Direct CelesTrak only if the mirror fails **and** the data centre's copy is older than 2 h; a failed download is not repeated for 30 min, and a 403/429 stops every CelesTrak request of that data centre for 30 min. Per-object `catnr` lookups: 2 h cache |
+| JPL SSD | no concurrent requests, identified User-Agent | asteroid sets, Sentry and the six Horizons tables that every sky visit of a day asks for: one GitHub Actions job, strictly sequential with 1.5 s spacing (12 Horizons queries a day in total instead of 6 per data centre). Live sbdb (a clicked asteroid) and Horizons for other dates: serial per isolate, cached 24 h/12 h. Fully global serialisation of these small queries would need a Durable Object (free on Workers Free, but a separate Worker project); not built: the volume is a few requests per data centre per day |
 | Launch Library 2 | 15 requests/hour/IP anonymous | never called from Workers; 2 requests per run, at most 8/h, from GitHub Actions |
 | RocketLaunch.Live | attribution | `kaynak` kept in the catalogue; fallback only |
 

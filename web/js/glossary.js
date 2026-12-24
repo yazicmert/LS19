@@ -11,7 +11,7 @@ const TR = {
   PDI: 'Motorlu inişin başlangıcı (Powered Descent Initiation).',
   MCC: 'Rota düzeltme yakışı (Mid-Course Correction): yoldaki küçük sapmaları giderir.',
   LLO: 'Alçak Ay yörüngesi (Low Lunar Orbit).',
-  NRHO: 'Yakın doğrusal halo yörüngesi: Ay\'ın çevresinde, Artemis\'in Gateway istasyonu için seçilen uzun, uzun süreli kararlı yörünge.',
+  NRHO: 'Yakın doğrusal halo yörüngesi: Ay\'ın çevresinde, Artemis için seçilen, az yakıtla korunan uzamış yörünge.',
   Isp: 'Özgül itki: motorun yakıt verimi (saniye). Yüksekse aynı yakıtla daha çok Δv elde edilir.',
   C3: 'Fırlatma enerjisi: aracın Dünya\'nın çekiminden çıktığında kalan hızının karesi (km²/s²).',
   CR3BP: 'Kısıtlı üç cisim problemi: birbirinin çevresinde dönen iki büyük cismin (Dünya ve Ay) yanında küçük bir aracın hareket modeli.',
@@ -80,5 +80,10 @@ document.addEventListener('click', (e) => {
   if (tip && !tip.hidden && tip.dataset.for === ab.dataset.gl) { hide(); return; }
   show(ab); tip.dataset.for = ab.dataset.gl;
 }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('abbr.gl')) { e.preventDefault(); show(e.target); tip.dataset.for = e.target.dataset.gl; } });
+// Kutu açıkken Esc yalnız onu kapatır (preventDefault: app.js aynı Esc ile deneyden çıkmaz); kısaltmada Boşluk/Enter tanımı açar, benzetimi duraklatmaz
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (tip && !tip.hidden) { e.preventDefault(); hide(); } return; }
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches || !e.target.matches('abbr.gl')) return;
+  e.preventDefault(); e.stopPropagation(); show(e.target); tip.dataset.for = e.target.dataset.gl;
+});
 document.addEventListener('scroll', hide, true);

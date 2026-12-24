@@ -1,4 +1,5 @@
 // Görev testlerinin ortak parçası: canlı efemerisi kurar, görevi sonuna kadar uçurur ve olay sırasını, düzeltmeleri, temasın sonucunu denetler.
+import { sade } from './sade.js';
 import { makeLive } from '../js/live.js';
 import { Mission } from '../js/mission.js';
 import { check, cekirdekler, okuJson } from './denetim.js';
@@ -16,10 +17,10 @@ export function denetleUcus(ad, M, { sira, dv, mcc = 10, loi = null }) {
   check(`${ad}: temas ${r.v_mps ? r.v_mps.map((v) => v.toFixed(2)) : '-'} m/s, hedeften ${r.posErr_m ? Math.hypot(...r.posErr_m).toFixed(1) : '-'} m, eğim ${(r.tilt_deg ?? NaN).toFixed(1)}°, kalan yakıt ${(r.prop ?? NaN).toFixed(0)} kg`,
     !!r.v_mps && r.v_mps[2] < 0 && r.v_mps[2] > -2 && Math.hypot(r.v_mps[0], r.v_mps[1]) < 0.3 && Math.hypot(...r.posErr_m) < 20 && r.tilt_deg < 6 && r.prop > 50);
   check(`${ad}: toplam Δv ${toplam.toFixed(1)} m/s (${dv[0]}–${dv[1]})`, toplam >= dv[0] && toplam <= dv[1]);
-  const duz = M.events.map((e) => /^(?:MCC|TCM|SK)-?\d*: Δv=([\d.]+)/.exec(e.msg)).filter(Boolean).reduce((s, m) => s + +m[1], 0);
+  const duz = M.events.map((e) => /^(?:MCC|TCM|SK)-?\d*: Δv=([\d.]+)/.exec(sade(e.msg))).filter(Boolean).reduce((s, m) => s + +m[1], 0);
   check(`${ad}: rota düzeltmeleri toplam ${duz.toFixed(2)} m/s (en çok ${mcc})`, duz <= mcc);
   if (loi) {
-    const m = M.events.map((e) => /^(?:LOI|LLO girişi) tamam: periselen ([\d.]+) km, aposelen ([\d.]+) km/.exec(e.msg)).find(Boolean);
+    const m = M.events.map((e) => /^(?:LOI|LLO girişi) tamam: periselen ([\d.]+) km, aposelen ([\d.]+) km/.exec(sade(e.msg))).find(Boolean);
     check(`${ad}: Ay yörüngesi ${m ? m[1] + ' × ' + m[2] : '-'} km (hedef ${loi} km dairesel, ±3)`, !!m && Math.abs(m[1] - loi) < 3 && Math.abs(m[2] - loi) < 3);
   }
   return r;

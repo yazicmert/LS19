@@ -65,7 +65,7 @@ button { font: inherit; font-size: 13px; color: var(--text-primary); background:
 button:active:not(:disabled) { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) { button:hover { background: var(--surface-3); border-color: #3a4960; } }
 button:disabled { opacity: .5; cursor: default; }
-button.on { border-color: var(--accent); color: #fff; background: rgba(59, 130, 246, .22); }
+button.on, #chartInis[aria-pressed="true"] { border-color: var(--accent); color: #fff; background: rgba(59, 130, 246, .22); }
 button.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; font-weight: 600; min-width: 96px; }
 @media (hover: hover) and (pointer: fine) { button.primary:hover { background: var(--accent-fill-hover); border-color: var(--accent-fill-hover); } }
 button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
@@ -85,9 +85,9 @@ body[data-mode="lab"][data-exp="home"] .lbl-stagetag, body[data-mode="lab"][data
 body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: none !important; }
 #modebar { position: absolute; top: calc(12px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 12px;
   background: var(--card); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
-#modebar .brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: .08em; font-size: 14px; }
+#modebar .brand { display: inline-flex; align-items: center; gap: 7px; min-width: 0; min-height: 28px; padding: 0; font-family: var(--font); font-weight: 700; letter-spacing: .08em; font-size: 14px; color: var(--text-primary); background: none; border: 0; border-radius: 6px; }
 #modebar .seg { display: flex; gap: 4px; }
-#modebar .seg button { font-family: var(--font); font-size: 13px; border-radius: 999px; padding: 6px 14px; font-weight: 600; background: transparent; border-color: transparent; color: var(--text-secondary); }
+#modebar .seg button { font-family: var(--font); font-size: 13px; border-radius: 999px; padding: 6px 14px; font-weight: 600; white-space: nowrap; background: transparent; border-color: transparent; color: var(--text-secondary); }
 @media (hover: hover) and (pointer: fine) { #modebar .seg button:hover { color: var(--text-primary); background: var(--surface-2); } }
 #modebar .seg button.on { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
 #modebar .langbtn { font-family: var(--font); font-size: 12px; font-weight: 700; letter-spacing: .06em; border-radius: 999px; padding: 6px 10px; background: transparent; border-color: var(--line-2); color: var(--text-secondary); }
@@ -150,6 +150,7 @@ body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: 
 .tbl th { color: var(--text-muted); font-weight: 500; }
 .tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tbl td.dev { color: var(--warn); }
+.veri-eski { color: var(--warn); }                     /* eski ya da alınamayan veri */
 .tbl tfoot td { color: var(--text-secondary); }
 .note { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
 .note.warn { color: var(--warn, #f0a14a); }
@@ -172,9 +173,10 @@ body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: 
 .camdial .tm-pop { bottom: calc(100% + 12px); }
 .grp { display: flex; align-items: center; gap: 6px; }
 .warp { min-width: 64px; text-align: center; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; }
-.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.chk { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font-size: 13px; color: var(--text-secondary); }
 
-#manual { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(78px + var(--sb)); width: min(720px, calc(100% - 28px)); padding: 10px 12px; background: rgba(34, 22, 8, 0.88); border: 1px solid #6b4a17; border-radius: var(--radius); }
+/* elle kumanda: Laboratuvar panelinin solunda kalan alanın ortasında (ekranın ortasında durunca sağdaki düğmeler ve kaydırıcının ucu panelin altında kalıyordu) */
+#manual { position: absolute; left: calc(14px + var(--sl)); right: calc(396px + var(--sr)); margin: 0 auto; bottom: calc(78px + var(--sb)); max-width: 720px; padding: 10px 12px; background: rgba(34, 22, 8, 0.88); border: 1px solid #6b4a17; border-radius: var(--radius); }
 .mrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
 .mrow input[type=range] { flex: 1; accent-color: #f08a3c; }
 .mrow.hint { font-size: 12px; color: var(--text-secondary); }
@@ -191,7 +193,9 @@ button.sm { min-width: 0; padding: 6px 12px; }
 .cfg { margin: 8px 0 4px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; background: rgba(255,255,255,0.02); }
 .cfg summary { font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
 .cfg select, .cfg input { font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color-scheme: dark; }
-.cfg input[type=number] { width: 64px; }
+.cfg input.sayi { width: 64px; }
+.alanot { grid-column: 1 / -1; margin: 2px 0 6px; font-size: 12px; line-height: 1.4; color: var(--accent); }
+.alanot[hidden] { display: none; }
 .frow { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12.5px; color: var(--text-secondary); }
 .frow > label:first-child { min-width: 38px; }
 .frow select { flex: 1; min-width: 0; }
@@ -215,6 +219,7 @@ button.sm { min-width: 0; padding: 6px 12px; }
 .lbl-sat { color: #ffe08a; font-size: 12px; } .lbl-msat { color: #ff9ee8; font-size: 12px; }
 .sgroups, .sresults { list-style: none; margin: 4px 0; padding: 0; font-size: 12.5px; }
 .sgroups li { display: grid; grid-template-columns: 18px 12px 1fr auto; align-items: center; gap: 6px; padding: 3px 0; color: var(--text-secondary); }
+.sgroups label { display: contents; cursor: pointer; }
 .sgroups .sw { width: 10px; height: 10px; border-radius: 50%; }
 .sgroups .v { color: var(--text-primary); }
 .sresults li { padding: 4px 6px; border-radius: 6px; cursor: pointer; color: var(--text-secondary); }
@@ -248,6 +253,7 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
 .bcell { display: flex; align-items: flex-end; justify-content: flex-end; }
 .dfout .tbl td { font-size: 12px; } .dfout .tbl td.num { white-space: normal; }
 .dfout tr.hl td { color: var(--text-primary); font-weight: 600; } .dfout tr.good td.num { color: var(--good); } .dfout tr.bad td.num { color: var(--bad); }
+.chart.pork { height: 200px; }
 .chart.sq { aspect-ratio: 1 / 1; height: auto; }
 #btnPanel { display: none; }
 /* alt çubuk ağaç menüleri */
@@ -299,6 +305,7 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
    (özgüllüğü #labPanel.open'dan yüksek; eskiden telefonda Laboratuvar paneli 300 px kalıyor, arkadaki uçuş göstergesi sağda görünüyordu). */
 @media (min-width: 761px) and (max-width: 1100px) {
   body[data-engine="mission"] #labPanel { width: 300px; }
+  #manual { right: calc(328px + var(--sr)); }
 }
 @media (max-width: 760px) {
   #btnPanel { display: inline-block; }
@@ -318,7 +325,7 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
 .launches:empty { display: none; }
 .launches .lc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
 .launches .lc-head button.xs { padding: 1px 8px; font-size: 12px; }
-.lc-row { display: grid; grid-template-columns: 106px minmax(0, 1fr); grid-template-areas: "cd name" "chip sub"; column-gap: 8px; row-gap: 2px; padding: 5px 0; align-items: center; }
+.lc-row { display: grid; grid-template-columns: minmax(106px, auto) minmax(0, 1fr); grid-template-areas: "cd name" "chip sub"; column-gap: 8px; row-gap: 2px; padding: 5px 0; align-items: center; }
 .lc-row + .lc-row { border-top: 1px dashed var(--grid); }
 .lc-row .lc-cd { grid-area: cd; font: 500 12.5px var(--mono); font-variant-numeric: tabular-nums; color: var(--accent-2); white-space: nowrap; }
 .lc-row .lc-name { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
@@ -326,7 +333,7 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
 .lc-row .lc-sub { grid-area: sub; }
 .lc-sub { color: var(--text-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-note { color: var(--text-muted); font-size: 12px; padding: 3px 0; }
-.lc-chip { display: inline-block; font: 600 10px var(--font); letter-spacing: .03em; line-height: 16px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-secondary); white-space: nowrap; }
+.lc-chip { display: inline-block; font: 600 11px var(--font); letter-spacing: .01em; line-height: 16px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-secondary); white-space: nowrap; }
 .lc-chip.ok { color: var(--good); border-color: rgba(52, 211, 153, .5); } .lc-chip.warn { color: var(--warn); border-color: rgba(245, 185, 58, .5); }
 .lc-chip.bad { color: var(--bad); border-color: rgba(248, 113, 113, .5); } .lc-chip.dim { color: var(--text-muted); }
 .watch { list-style: none; margin: 4px 0; padding: 0; }
@@ -408,7 +415,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tk button.tk-prow:active:not(:disabled) { transform: scale(.985); }
 .tk-pmain { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tk-pmain b { font-size: 13px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tk-pmeta { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-pmeta { font-size: 12px; line-height: 1.4; color: var(--text-muted); font-variant-numeric: tabular-nums; }          /* dar ekranda (İngilizce saatler uzundur) ikinci satıra geçer, kesilmez */
 .tk-pass.on > .tk-prow { background: rgba(59, 130, 246, .12); }
 .tk-pdet { padding: 6px 8px 14px 27px; }
 .tk-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 2px 0 8px; font-size: 12.5px; }
@@ -417,6 +424,8 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tk-vis { margin: 0 0 6px; font-size: 12.5px; color: var(--text-muted); }
 .tk-vis.yes { color: var(--accent-2); }
 .tk-vis::first-letter { text-transform: uppercase; }
+.tk-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin: 0 0 10px; font-size: 11.5px; color: var(--text-muted); }
+.tk-key i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; border-radius: 2px; vertical-align: middle; }
 .tk-sky { display: block; width: 100%; max-width: 236px; aspect-ratio: 1 / 1; margin: 2px auto 10px; }
 .tk-go { width: 100%; min-width: 0; }
 .tk-about { margin: 16px 0 4px; }
@@ -438,12 +447,17 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .lp-seg button { flex: 1; padding: 6px 4px; font-size: 12.5px; }
 .lp-list { margin-top: 2px; }
 .lp-row { grid-template-columns: 38px minmax(0, 1fr) auto; }
+@media (max-width: 480px) { .lp-row { grid-template-columns: 38px minmax(0, 1fr); } .lp-row > :first-child { grid-row: 1 / span 2; } .lp-row > .lc-chip { grid-column: 2; justify-self: start; margin-top: 2px; } }      /* dar telefonda durum metnin altında: saat kırpılmasın */
 .lp-day { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9px; background: var(--surface-2); line-height: 1.05; }
 .lp-day b { font-size: 15px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.lp-day span { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.lp-day span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; }
+.lp-day .yr { font: 500 12px var(--mono); color: var(--text-muted); letter-spacing: 0; }
+.lp-exact { flex: 1; min-width: 0; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-yr { font: 500 12px var(--mono); color: var(--text-muted); width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
 .lp-det { padding-left: 56px; }
 .lp-cd { font: 500 20px var(--mono); letter-spacing: -.01em; color: var(--accent-2); font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+.lp-update, .lp-desc { overflow-wrap: anywhere; }
+.lp-update a { color: inherit; }
 .lp-update { margin: 0 0 6px; font-size: 12px; color: var(--warn); }
 .lp-desc { margin: 0 0 10px; font-size: 12.5px; line-height: 1.55; color: var(--text-secondary); }
 .lp-dl { grid-template-columns: 84px minmax(0, 1fr); }
@@ -472,11 +486,14 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .lp-chart { position: relative; margin-bottom: 16px; }
 .lp-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .lp-grid { stroke: #1f2633; stroke-width: 1; }
-.lp-ax { fill: var(--text-muted); font: 9.5px var(--mono); }
+.lp-ax { fill: var(--text-muted); font: 11px var(--mono); }
 .lp-bar path { fill: #4a6a94; transition: fill .12s ease; }
 .lp-bar.on path { fill: #5ee7ff; }
 .lp-bar.hover path { fill: #6b8dbd; }
 .lp-bar.on.hover path { fill: #8ff0ff; }
+.lp-fail { fill: var(--bad); pointer-events: none; }
+.lp-leg { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font-size: 11px; color: var(--text-muted); }
+.lp-leg i { width: 8px; height: 8px; border-radius: 2px; background: #4a6a94; } .lp-leg i.f { background: var(--bad); margin-left: 9px; }
 .lp-hit { fill: transparent; cursor: pointer; }
 .lp-tip { position: absolute; top: 2px; padding: 5px 8px; border-radius: 8px; background: var(--surface-3); border: 1px solid var(--line-2);
   font-size: 12px; color: var(--text-secondary); white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
@@ -595,6 +612,15 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
   #skyPanel.open, #labPanel.open { top: calc(60px + var(--st)); bottom: calc(64px + var(--sb)); }
 }
 @media (max-width: 520px) { #modebar .seg button:not(.on) span { display: none; } }
+@media (max-width: 760px) {
+  #manual { right: calc(14px + var(--sr)); }
+  /* zaman hızı uzayınca (×1.799) panel düğmesi ekrandan taşmasın: kamera adı kısalır; dar telefonda (360 px) yalnız simge kalır (ad düğmenin title'ında) */
+  #controls .tm:not(.flighttm), #controls .tm:not(.flighttm) .tm-btn { min-width: 40px; max-width: 100%; }
+  #controls .tm:not(.flighttm) { flex: 0 1 auto; } #controls > button, #controls .warpgrp, #controls .flighttm { flex: none; }
+  #controls { gap: 4px; } #controls .tm-btn { padding: 7px 6px; }
+  #controls .tm-btn .tm-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 385px) { #controls .tm:not(.flighttm) .tm-val { display: none; } }
 /* ---------------------------------------------------------------- telefon yerleşimi: 3B görünüme yer (≤ 760 px)
    Bilgi kartları tek satır (dokununca tam kart: .open), paneller alttan açılan sayfa (tutamaçla yarım/tam/kapalı; app.js sheetGrip),
    Ay görevi alt çubuğunda Başlat, hız, kamera, ⋯ (uçuş seçenekleri + sinematik), panel; üst çubuk ince. Bulanıklaştırma (backdrop-filter)
@@ -640,21 +666,69 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 }
 @keyframes rd-fade { from { opacity: 0; } }
 
+/* uçuş göstergesi alt çubuğun ve elle kumandanın altına uzanmaz: sığmayanı kendi içinde kayar */
+@media (min-width: 761px) {
+  #hud { max-height: calc(100dvh - 148px - var(--st) - var(--sb)); overflow-y: auto; }
+  #skyHud { max-height: calc(100dvh - 78px - var(--st) - var(--sb)); overflow-y: auto; }
+  body.elle-kumanda #hud { max-height: calc(100dvh - 412px - var(--st) - var(--sb)); }
+}
+/* yatay telefon ve çok alçak pencere: başlık ve sekmeler sayfaya yer bırakmıyordu; panel başlığıyla birlikte tek parça kayar */
+@media (max-height: 520px) {
+  #labPanel, #skyPanel { overflow-y: auto; overscroll-behavior: contain; }
+  :is(#labPanel, #skyPanel) > *, :is(#labPanel, #skyPanel) :is(.labpage, .tabpage) { flex: none; }
+  :is(#labPanel, #skyPanel) :is(.labpage, .tabpage) { overflow: visible; }
+  .sheet-grip { position: sticky; top: 0; z-index: 2; background: rgb(13, 16, 23); border-radius: 16px 16px 0 0; }
+  #manual { padding: 6px 10px; } #manual .hint { display: none; }
+}
+/* yatay telefon: başlık, deney çubuğu ve adımlar panelin 250 pikselinden 160'ını alıyordu. Başlıkla çubuk tek satır, adım özeti yalnız uzun ekranda;
+   geniş yatayda üst çubuk sola çekilir, panel ekranın üstünden başlar */
+@media (max-height: 430px) {
+  #labPanel .labhead { padding: 5px 10px; min-height: 40px; }
+  #labPanel .labnav { padding: 3px 6px; gap: 2px; } #labPanel .labnav button { min-width: 33px; padding: 0 7px; }
+  #lab-ay .ays { padding: 3px 6px; } #lab-ay .ays .ss { display: none; }
+}
+@media (max-height: 430px) and (min-width: 520px) {
+  #labPanel:has(> .labnav:not([hidden])) { grid-template-columns: auto minmax(0, 1fr); align-content: start; }
+  #labPanel > * { grid-column: 1 / -1; }
+  #labPanel:has(> .labnav:not([hidden])) > .labhead { grid-column: 1; } #labPanel > .labnav { grid-column: 2; border-bottom: 1px solid var(--line); }
+  #labPanel:has(> .labnav:not([hidden])) :is(.labtitles, .back span) { display: none; }
+}
+@media (max-height: 430px) and (min-width: 520px) and (max-width: 760px) { #labPanel.open, #skyPanel.open { height: var(--sheet-h, 100dvh); } #labPanel.open:has(> .labnav:not([hidden])) { display: grid; } }          /* tavanı yukarıdaki max-height koyar */
+@media (max-height: 430px) and (min-width: 761px) {
+  #modebar { left: calc(8px + var(--sl)); transform: none; top: calc(8px + var(--st)); }
+  #labPanel, #skyPanel { top: calc(8px + var(--st)); }
+  #labPanel:not([hidden]):has(> .labnav:not([hidden])) { display: grid; }
+}
+@media (max-height: 520px) and (min-width: 761px) { body.elle-kumanda #hud { max-height: calc(100dvh - 262px - var(--st) - var(--sb)); } }
+@media (pointer: coarse) { #manual :is(.hint, kbd) { display: none; } }          /* tuş ipuçları dokunmatikte yer kaplamasın */
+
 /* yüzey parçası yükleme göstergesi */
 .tilestatus { position: fixed; left: calc(16px + var(--sl)); bottom: calc(80px + var(--sb)); z-index: 5; padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); pointer-events: none; }
 .tilestatus[hidden] { display: none; }
 .tilestatus.warn { color: var(--warn); border-color: var(--warn); max-width: 360px; border-radius: 12px; }
-.tilemode { position: fixed; left: calc(16px + var(--sl)); bottom: calc(118px + var(--sb)); z-index: 5; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; }
+.tilemode { position: fixed; left: calc(16px + var(--sl)); bottom: calc(118px + var(--sb)); z-index: 5; padding: 6px 12px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; border-radius: 14px; max-width: min(480px, calc(100% - 32px)); text-align: left; line-height: 1.4; flex-direction: column; align-items: flex-start; gap: 0; }
+.tilemode span { display: block; }
+body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: min(480px, calc(100% - 414px)); }          /* sağdaki panelin (≤ 368 px) altına girmesin */
 @media (hover: hover) and (pointer: fine) { .tilemode:hover { color: var(--text-primary); border-color: var(--accent); } }
 @media (max-width: 760px) {
   /* yüzey parçası durumu ve kaynak düğmesi telefonda alt çubuğun ve kamera düğmesinin üstüne biniyordu: tek satır kartın altına */
   .tilestatus { left: calc(8px + var(--sl)); right: auto; bottom: auto; top: calc(92px + var(--st)); max-width: calc(100% - 16px - var(--sl) - var(--sr)); font-size: 12px; }
   .tilemode { left: calc(8px + var(--sl)); bottom: auto; top: calc(124px + var(--st)); font-size: 12px; }
-  body:has(#hud.open, #skyHud.open, #labPanel.open, #skyPanel.open) :is(.tilestatus, .tilemode) { display: none; }          /* açık kart ya da panel: durum hapı üstüne binmesin */
+  body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: calc(100% - 16px - var(--sl) - var(--sr)); }
+  body.acik-kart :is(.tilestatus, .tilemode) { display: none; }          /* açık kart ya da panel: durum hapı üstüne binmesin */
 }
 .tilemode[hidden] { display: none; }
 .tilemode:disabled { cursor: default; opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .tilemode:disabled:hover { color: var(--text-secondary); border-color: var(--line-2); } }
+@media (max-width: 760px), (max-height: 520px) { body.kart-acik :is(.tilestatus, .tilemode) { visibility: hidden; } }          /* dar ekranda yüzey künyesi açık bilgi kartının üstüne binmesin */
+@media (min-width: 761px) { body[data-mode="lab"].elle-kumanda :is(.tilestatus, .tilemode) { bottom: calc(296px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
+@media (max-height: 520px) { body.elle-kumanda :is(.tilestatus, .tilemode) { display: none; } .tilestatus.warn { max-width: 210px; } }
+@media (max-height: 520px) and (min-width: 761px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) :is(.tilestatus, .tilemode) { left: calc(306px + var(--sl)); }          /* gösterge solu dolduruyor */
+}
+@media (max-height: 700px) and (min-width: 761px) {
+  body[data-mode="sky"] .tilestatus { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } body[data-mode="sky"] .tilemode { left: calc(346px + var(--sl)); bottom: calc(62px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } }
+@media (max-height: 430px) and (min-width: 761px) { body[data-mode="sky"] :is(.tilestatus, .tilemode) { max-width: calc(100% - 744px - var(--sl) - var(--sr)); padding: 5px 8px; } body[data-mode="sky"] .tilemode span:not(:first-child) { display: none; } }          /* saatle panelin arası dar */
+@media (max-height: 430px) and (min-width: 761px) and (max-width: 839px) { body[data-mode="sky"] :is(.tilestatus, .tilemode) { display: none; } }
 body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalkış: alt bant ve hız düğmeleriyle çakışmasın (atıf zaten görünür) */
 
 /* Çarpma sekmesi */
@@ -667,7 +741,9 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 .cp-li b { font-weight: 600; color: var(--text-primary); }
 .cp-r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-#cpChart { width: 100%; height: 150px; display: block; margin: 6px 0; }
+#cpChart, #cpHist { width: 100%; height: 150px; display: block; margin: 6px 0; }
+#cpHist { height: 120px; }
+.cp-ad { display: block; margin-bottom: 4px; }
 #cpSatDet, #cpAstDet { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
 .cp-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
 .cp-filters label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); min-width: 0; }
@@ -687,12 +763,11 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 /* Laboratuvar › Ay görevi: dört adım (Görev → Araç ve güdüm → Uçuş → Sonuç). Adım düğmesi: numara, ad, tek satır özet (tamamı title'da) */
 #lab-ay .ays { flex-wrap: nowrap; gap: 4px; padding: 8px 6px; }
 #lab-ay .ays .tab { flex: 1 1 0; display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 6px; row-gap: 1px; align-items: center; text-align: left; padding: 5px 6px; }
-.ays .sn { grid-row: 1 / span 2; width: 18px; height: 18px; font-size: 10.5px; }
+.ays .sn { grid-row: 1; width: 18px; height: 18px; font-size: 10.5px; }
 .ays .st { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ays .ss { grid-column: 2; font-size: 10.5px; font-weight: 500; }
+.ays .ss { grid-column: 1 / -1; font-size: 10.5px; font-weight: 500; }
 .ays .tab.done .sn { background: var(--good); color: #052e1d; }
 .ays .tab.on .sn { background: var(--accent-fill); color: #fff; }
-#lab-ay .ays .tab.on { flex-grow: 1.8; }          /* etkin adımın özeti okunur kalsın; ötekiler kısalır (tamamı title'da) */
 .ays .tab.on .ss { color: var(--text-secondary); }
 .ays .tab.new .sn { box-shadow: 0 0 0 3px rgba(52, 211, 153, .4); animation: ayNew 1.6s var(--ease) 3; }
 @keyframes ayNew { 50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); } }
@@ -766,6 +841,9 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 .labnav button.on { flex: 1 1 auto; min-width: 0; color: var(--text-primary); background: rgba(59, 130, 246, .14); border-color: var(--accent); }
 .labnav button.on span { overflow: hidden; text-overflow: ellipsis; }
 .labnav .labbrief { margin-left: auto; color: var(--accent-2); border-color: var(--line-2); }          /* bu deneyin brifingini yeniden aç */
+/* deneyin adı kesilmesin: dar tablette (300 px panel) ve dar telefonda boşluklar küçülür */
+@media (min-width: 761px) and (max-width: 1100px) { .labnav { gap: 2px; padding: 6px; } .labnav button { min-width: 36px; } .labnav button.on { padding: 0 6px; } }
+@media (max-width: 385px) { .labnav { gap: 3px; padding: 6px 8px; } .labnav button.on { padding: 0 7px; } }
 @media (hover: hover) and (pointer: fine) { .labnav button:not(.on):hover { color: var(--text-primary); background: var(--surface-2); } }
 .labtitles h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
 .labpage { padding: 10px 12px 14px; overflow-y: auto; flex: 1; overscroll-behavior: contain; }
@@ -875,6 +953,22 @@ body.rs-open { overflow: hidden; }
 .rs-head h2 { margin: 0; font-size: 18px; }
 .rs-status { font-size: 12px; color: var(--text-muted); }
 .rs-close { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text-primary); font-size: 20px; line-height: 1; }
+/* kaynaklar ve lisanslar (kaynaklar.js) */
+.kaynakbag { margin-top: 10px; padding: 6px 0; min-height: 28px; font-size: 12.5px; color: var(--text-muted); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; }
+.kaynaklar { width: min(720px, calc(100vw - 24px)); max-height: min(88dvh, 860px); padding: 0; color: var(--text-secondary); background: var(--surface-1); border: 1px solid var(--line-2); border-radius: 16px; overflow: hidden; }
+.kaynaklar[open] { display: flex; flex-direction: column; }
+.kaynaklar::backdrop { background: rgba(3, 5, 10, .62); }
+.kaynaklar header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.kaynaklar h2 { margin: 0; font-size: 18px; color: var(--text-primary); }
+.kaynaklar .rs-close { min-width: 34px; padding: 0; }
+.kaynak-govde { overflow: auto; overscroll-behavior: contain; padding: 4px 16px 16px; font-size: 13px; line-height: 1.5; }
+.kaynaklar h3 { margin: 16px 0 6px; font-size: 13px; text-transform: none; color: var(--text-primary); }
+.kaynaklar ul { margin: 0; padding: 0; list-style: none; }
+.kaynaklar li { padding: 6px 0; border-top: 1px solid var(--line); }
+.kaynaklar li a { color: var(--accent); overflow-wrap: anywhere; }
+.kaynaklar li b { margin-left: 6px; font-weight: 500; color: var(--text-primary); }
+.kaynaklar li span { display: block; font-size: 12.5px; }
+
 .rs-body { display: grid; grid-template-columns: minmax(260px, 40%) 1fr; min-height: 0; flex: 1; }
 .rs-view { position: relative; margin: 0; background: radial-gradient(ellipse at 50% 30%, #1b2230, #0b0d13); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .rs-view canvas { flex: 1; width: 100%; min-height: 300px; touch-action: none; cursor: grab; display: block; }
@@ -976,14 +1070,14 @@ body.rs-open { overflow: hidden; }
 .asctele .at-cam { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; font-size: 10.5px; color: rgba(255, 255, 255, .6); margin-left: 10px; min-width: 9em; text-align: right; }
 .asctele .at-cam small { font-size: 9.5px; color: #f4c16b; }
 .asctele .at-cam small:empty { display: none; }
-/* olay adları çizginin ALTINDA iki sıra (sayı satırına yapışıp durum mesajı gibi okunmasın; komşu olaylar farklı sırada) */
+/* olay adları çizginin ALTINDA (sayı satırına yapışıp durum mesajı gibi okunmasın); sıra ve alt boşluk çakışmaya göre ascentplay.js placeLabels'ten */
 .asctele .at-line { position: relative; height: 2px; background: rgba(255, 255, 255, .22); margin: 12px 6px 34px; }
 .asctele .at-line i { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; }
 .asctele .at-ev { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1.5px solid #fff; background: rgba(6, 8, 14, .9); }
 .asctele .at-ev.done { background: #fff; }
 .asctele .at-ev.at-zero { width: 2px; height: 10px; margin: -5px 0 0 -1px; border: 0; border-radius: 0; background: rgba(255, 255, 255, .7); }
-.asctele .at-ev em { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 9.5px; color: rgba(255, 255, 255, .7); white-space: nowrap; }
-.asctele .at-ev:nth-child(odd) em { top: 24px; }
+.asctele .at-ev em { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; line-height: 14px; color: rgba(255, 255, 255, .85); white-space: nowrap; }
+.asctele .at-next { display: none; font-size: 11px; color: rgba(255, 255, 255, .85); padding-bottom: 2px; }
 .asctele .at-ev.at-r em { left: auto; right: -2px; transform: none; }
 .asctele .at-ev.at-l em { left: -2px; transform: none; }
 /* ikinci satır: Mach, menzil, eksenel ivme, eylemsiz hız (küçük); anons noktaları etiketsiz */
@@ -991,7 +1085,7 @@ body.rs-open { overflow: hidden; }
 .asctele .at-sub i { font-style: normal; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .asctele .at-ev.at-minor { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-width: 1px; } .asctele .at-ev.at-minor em { display: none; }
 @media (max-width: 760px) { .asctele .at-sub { flex-wrap: wrap; white-space: normal; row-gap: 0; } .asctele .at-sub .at-k ~ .at-k { margin-left: 6px; } }
-@media (max-width: 760px) { .asctele { bottom: 200px; padding: 6px 10px 2px; } .asctele b { font-size: 16px; } .asctele .at-cam { display: none; } .asctele .at-ev em { display: none; } .asctele .at-line { margin: 10px 4px 10px; } .asctele .at-cam small { display: none; } }
+@media (max-width: 760px) { .asctele { bottom: 200px; padding: 6px 10px 2px; } .asctele b { font-size: 16px; } .asctele .at-cam { display: none; } .asctele .at-ev em { display: none; } .asctele .at-line { margin: 10px 4px 8px; } .asctele .at-next { display: block; } .asctele .at-cam small { display: none; } }
 .asccredit { flex-basis: 100%; text-align: center; font-size: 10.5px; color: var(--text-muted); }
 .asccredit:empty { display: none; }
 /* yayın alt yazısı: olay adı bandın üstünde birkaç saniye (ascentplay.js flash) */
@@ -1016,7 +1110,7 @@ body.launch-cine:not(.asc-ui-on) .ascbar:not(:hover):not(:focus-within) .ascbtns
 body.launch-cine .asccredit { position: fixed; left: calc(12px + var(--sl)); bottom: calc(8px + var(--sb)); max-width: min(32vw, 520px); text-align: left; font-size: 10px; line-height: 1.35;
   color: rgba(255, 255, 255, .66); text-shadow: 0 1px 2px rgba(0, 0, 0, .85); pointer-events: none; }
 body.launch-cine .asctele { background: linear-gradient(180deg, rgba(6, 8, 14, .58), rgba(6, 8, 14, .44)); }
-@media (max-width: 760px) { body.launch-cine .asccredit { left: 8px; right: 8px; max-width: none; text-align: center; font-size: 9px; } body.launch-cine .ascbar { top: calc(8px + var(--st)); } }
+@media (max-width: 760px) { body.launch-cine .asccredit { left: 8px; right: 8px; max-width: none; text-align: center; font-size: 10px; } body.launch-cine .ascbar { top: calc(8px + var(--st)); } }
 /* telefon: telemetri bandı sığsın. Üst satır ikiye bölünür (durum · sayaç / hız · irtifa), alt satır kayar; olay alt yazısı satır kaydırır.
    Karo durum hapı kalkışta gizlenir (üstteki hız/kamera düğmeleriyle çakışıyordu). */
 @media (max-width: 760px) {
@@ -1033,7 +1127,8 @@ body.launch-cine .asctele { background: linear-gradient(180deg, rgba(6, 8, 14, .
 
 /* Laboratuvar › Lagrange noktaları */
 .chart.lgmap { height: 260px; position: sticky; top: 0; z-index: 2; margin-top: 6px; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .6); }
-@media (max-width: 760px) { .chart.lgmap { height: 210px; } }
+#lgDist { scroll-margin-top: 266px; }                                          /* yapışık haritanın altına girmesin */
+@media (max-width: 760px) { .chart.lgmap { height: 210px; } #lab-lagrange.grafikli .lgmap { height: 150px; } #lgDist { height: 140px; scroll-margin-top: 156px; } }
 #lab-lagrange .frow3 input { width: 100%; min-width: 0; }
 #lgMu, #lgC, #lgAz { flex: 1; min-width: 0; }
 #lgView { margin-top: 6px; }
@@ -1049,20 +1144,23 @@ body.launch-cine .asctele { background: linear-gradient(180deg, rgba(6, 8, 14, .
 /* dokunmatik: sabit çubuklardaki düğmelerin dokunma alanı ≥ 44 px (görünüm değişmez; görünmez ::after kenarı genişletir, komşuya taşmayacak kadar).
    Üst çubuk ince kalır (kullanıcı tercihi); kalkış şeridinin satırları arası 8 px olduğundan orada düğmenin kendisi biraz büyür. */
 @media (pointer: coarse) {
-  :is(#modebar .seg button, #modebar .langbtn, #controls button, #skyControls button, .cine-mute, .cine-exit, .ascbtns button) { position: relative; }
+  :is(#modebar .seg button, #modebar .langbtn, #controls button, #skyControls button, .ascbtns button) { position: relative; }          /* fragmanın Ses ve Çık düğmeleri zaten absolute (cinema.css): burada anılırsa ekran dışına kayıyordu */
   :is(#modebar .seg button, #modebar .langbtn, #controls button, #skyControls button, .cine-mute, .cine-exit, .ascbtns button)::after { content: ''; position: absolute; inset: -9px -3px; }
   #modebar button.langbtn::after { inset: -11px -6px; }          /* :is() listesinin özgüllüğüne eşit, sonra geldiği için geçerli */
   #controls :is(#btnPlay, #btnSlow, #btnFast, .tm-btn, #btnPanel) { min-width: 40px; }          /* bitişik dar düğmeler: komşuya taşmadan 44 px'e erişsin diye kendileri biraz genişler */
   .ascbtns button { padding: 7px 10px; font-size: 13px; }
+  .launches .lc-head button.xs { padding: 6px 12px; } #obsCity { min-height: 32px; }
+  .rs-info sup a, .rs-cap sup a { position: relative; } :is(.rs-info, .rs-cap) sup a::after { content: ''; position: absolute; inset: -12px -2px; }          /* kaynak numaraları */
   .ascbtns button::after { inset: -4px -2px; }
 }
 
-/* telefon: Ay görevi adım çubuğu sığsın. Etkin olmayan adımlar yalnız numara ve ad (içerik genişliğinde, kesilmez); etkin adım kalan yeri alır, özeti onda.
+/* Ay görevi adım çubuğu sığsın. Etkin olmayan adımlar yalnız numara ve ad (içerik genişliğinde, kesilmez); etkin adım kalan yeri alır, özeti onda.
    Panel arka planı opak: bulanıklık telefonda kapalı olduğundan yarı saydam zeminden 3B sahne etiketleri sızıyordu. */
+#lab-ay .ays .tab:not(.on) { flex: 0 0 auto; grid-template-columns: 18px auto; }
+#lab-ay .ays .tab:not(.on) .ss { display: none; }
+#lab-ay .ays .tab.on { flex: 1 1 auto; min-width: 0; }
+@media (min-width: 761px) and (max-width: 1100px) { #lab-ay .ays { gap: 2px; } #lab-ay .ays .tab { padding: 5px 4px; column-gap: 4px; } }
 @media (max-width: 760px) {
-  #lab-ay .ays .tab:not(.on) { flex: 0 0 auto; grid-template-columns: 18px auto; }
-  #lab-ay .ays .tab:not(.on) .ss { display: none; }
-  #lab-ay .ays .tab.on { flex: 1 1 auto; min-width: 0; }
   .panel { background: rgb(13, 16, 23); }
 }
 
