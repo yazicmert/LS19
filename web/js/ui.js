@@ -7,7 +7,7 @@ import { sunElevationAtSite, PROFILES, normalizeConfig, validLander } from './de
 import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, rocketOf, tliCapacity, parkPropellant, isRocket, CUSTOM_ID, customSpec, setCustomRocket } from './rockets.js';
 import { ROCKET_INFO } from './rocketinfo.js';
 import { dvKeys, DV_NAMES, dvFromEvents } from './dvbudget.js';
-import { fmt, fmtDur } from './format.js';
+import { fmt, fmtDur, olayAni } from './format.js';
 import { ns, ew, t as tr } from './i18n.js';
 import { homeSite, LEGACY_SITE } from './pads.js';
 
@@ -46,7 +46,7 @@ function dispText(e) {
 }
 // sayaç öneki: yakışlar ateşlemeye kalan süre (TIG−, time of ignition), diğer olaylar "kalan"; görev saati (T±) ile karışmasın
 const BURN_KEYS = /^(TLI|MCC-\d|LOI|NRI|DEP|DOI|PDI|SK-\d+|RAISE-\d+)$/;
-const countdown = (key, dt) => (BURN_KEYS.test(key || '') ? 'TIG−' : 'kalan ') + fmtDur(Math.max(0, dt));
+const countdown = (key, dt) => (BURN_KEYS.test(key || '') ? 'TIG−' + fmtDur(Math.max(0, dt)) : tr('kalan {0}', fmtDur(Math.max(0, dt))));
 const sameCfg = (a, b) => JSON.stringify(normalizeConfig(a)) === JSON.stringify(normalizeConfig(b));
 // roket kartı: ad, durum, rampa; TLI kademesi; türetilmiş TLI kapasitesi (rockets.js)
 function rocketCard(id) {
@@ -294,7 +294,7 @@ export class UI {
       const note = $('#commNote');
       if (note) note.textContent = F ? `Öngörü: şimdiki durumdan itkisiz N-cisim yayınımı (Dünya, Ay, Güneş)${F.burn ? `, ${F.burn} ateşlemesine dek` : ''}; küçük rota düzeltmeleri dahil değil.` : 'Öngörü yok: motor çalışıyor ya da görev bitti.';
     }
-    for (const it of this.commItems || []) setText(it.when, '~' + E.utcString(it.e.t).slice(11, 16) + ' · kalan ' + fmtDur(Math.max(0, it.e.t - t)));
+    for (const it of this.commItems || []) setText(it.when, '≈' + E.utcString(it.e.t).slice(11, 16) + ' · kalan ' + fmtDur(Math.max(0, it.e.t - t)));
   }
   addEvents(evs) {
     if (evs.length) this.evVer = (this.evVer || 0) + 1;
@@ -325,7 +325,7 @@ export class UI {
     }
     this.planUi = { plan: this.plan, items, evVer: -1, done: new Map() };
   }
-  // olayın bilinen en iyi anı (moonsite.js planTime): gerçekleşen → gerçek an, sıradaki → fiziğin öngörüsü, sonrakiler → kestirim ('~')
+  // olayın bilinen en iyi anı (moonsite.js planTime): gerçekleşen → gerçek an, sıradaki → fiziğin öngörüsü, sonrakiler → kestirim ('≈')
   planAt(p) {
     const olay = (q) => this.events.find((e) => e.key === q.key) || this.events.find((e) => e.key === q.key + '_SKIP');
     return planTime(p, olay(p), this.plan.find((q) => !olay(q)) === p, this.tNext, this.planNow);
@@ -339,9 +339,9 @@ export class UI {
     for (const it of U.items) {
       const p = it.p, ev = U.done.get(p.key) || U.done.get(p.key + '_SKIP');
       let cls, when;
-      if (ev) { cls = 'done'; if (it.evFor !== ev) { it.evFor = ev; it.evTxt = E.utcString(ev.t).slice(5, 19); } when = it.evTxt; }
-      else if (!nextMarked) { cls = 'next'; nextMarked = true; const q = planTime(p, null, true, this.tNext, t); when = (q.est ? '~' : '') + countdown(p.key, q.t - t); }
-      else { cls = 'later'; if (!it.laterTxt) it.laterTxt = '~' + E.utcString(p.t).slice(5, 16); when = it.laterTxt; }
+      if (ev) { cls = 'done'; if (it.evFor !== ev) { it.evFor = ev; it.evTxt = olayAni(E.utcString(ev.t), 19); } when = it.evTxt; }
+      else if (!nextMarked) { cls = 'next'; nextMarked = true; const q = planTime(p, null, true, this.tNext, t); when = (q.est ? '≈' : '') + countdown(p.key, q.t - t); }
+      else { cls = 'later'; if (!it.laterTxt) it.laterTxt = '≈' + olayAni(E.utcString(p.t)); when = it.laterTxt; }
       if (it.cls !== cls) { it.cls = cls; it.li.className = cls; it.li.title = cls === 'later' ? 'Bu olaya atla (an kestirimdir)' : 'Bu olaya atla'; }
       setText(it.when, when);
     }

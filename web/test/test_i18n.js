@@ -114,7 +114,8 @@ check('işaretli yüzde İngilizcede arkaya geçer', tt('+%12') === '+12%' && tt
     try { designMission(0, (m) => { cikti.push(I.translateText(m)); throw new Error('dur'); }, cfg); } catch (e) { if (e.message !== 'dur') throw e; }
   const kalan = cikti.filter((x) => /[çğışöüÇĞŞÖÜİ]/.test(x) || /\b(tur|park|için|kademe|rampa|tasarım)\b(?! \d)/i.test(x.replace(/Earth parking/g, '')) || /\bBu\b/.test(x) || /\b1 orbits/.test(x));
   check(`tasarlanamayan görevin hata metinleri ve günlüğün ilk satırı İngilizcede Türkçesiz (${T.length} şablon, ${cikti.length} metin)`, T.length >= 16 && kalan.length === 0, show(kalan));
-  check('tarayıcının ağ hatası iki dilde de çevrilir; tekil biçim', I.hataMetni(new TypeError('Failed to fetch')) === 'no network connection' && I.t('LLO {0} km, {1} tur', 100, 1) === 'LLO 100 km, 1 orbit' && I.translateText('21 fırsat · x').startsWith('21 opportunities'));
+  check('tarayıcının ağ hatası iki dilde de çevrilir; tekil biçim', I.hataMetni(new TypeError('Failed to fetch')) === 'no network connection' && I.t('LLO {0} km, {1} tur', 100, 1) === 'LLO 100 km, 1 orbit' && I.translateText('21 fırsat · x').startsWith('21 opportunities')
+    && I.translateText('1 asteroit') === '1 asteroid' && I.translateText('21 asteroit') === '21 asteroids' && I.translateText('1 cisim 1 yılda') === '1 object within 1 year' && I.t('kalan {0}', '00:00:05') === '00:00:05 to go');
 }
 const self = Object.entries(EN).filter(([k, v]) => !/\{\d+\}/.test(k) && I.translateText(k) !== v).map(([k]) => k);
 check('sözlükteki sabit anahtarlar kendi karşılığına çevrilir', self.length === 0, show(self));

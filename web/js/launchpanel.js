@@ -12,7 +12,7 @@ import { ilkYorunge, aracDahil, cosparMi, kesinKod, canliUyar, yeniler, veriBosl
 import { whenText, cdText, statusChip, saatBelli } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
-import { fmt } from './format.js';
+import { fmt, HM } from './format.js';
 import { $, mk } from './uiutil.js';
 import { applyIcons } from './icons.js';
 import { LOC, t, isEn } from './i18n.js';
@@ -24,7 +24,7 @@ const LAND = { ASDS: 'gemi', RTLS: 'karaya dönüş', ATL: 'okyanus' };
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const noTr = (el) => { el.setAttribute('translate', 'no'); return el; };
 const dateLong = (ms) => new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, HM);
 // kaynak metnindeki açık adresler bağ olur (LL2 güncelleme notları çoğu kez yalnız bir adrestir)
 function linkli(p, metin) {
   for (const s of String(metin).split(/(https?:\/\/[^\s<>"]+)/)) {

@@ -11,7 +11,7 @@ const TR = {
   PDI: 'Motorlu inişin başlangıcı (Powered Descent Initiation).',
   MCC: 'Rota düzeltme yakışı (Mid-Course Correction): yoldaki küçük sapmaları giderir.',
   LLO: 'Alçak Ay yörüngesi (Low Lunar Orbit).',
-  NRHO: 'Yakın doğrusal halo yörüngesi: Ay\'ın çevresinde, Artemis için seçilen uzun, uzun süreli kararlı yörünge.',
+  NRHO: 'Yakın doğrusal halo yörüngesi: Ay\'ın çevresinde, Artemis için seçilen, az yakıtla korunan uzamış yörünge.',
   Isp: 'Özgül itki: motorun yakıt verimi (saniye). Yüksekse aynı yakıtla daha çok Δv elde edilir.',
   C3: 'Fırlatma enerjisi: aracın Dünya\'nın çekiminden çıktığında kalan hızının karesi (km²/s²).',
   CR3BP: 'Kısıtlı üç cisim problemi: birbirinin çevresinde dönen iki büyük cismin (Dünya ve Ay) yanında küçük bir aracın hareket modeli.',

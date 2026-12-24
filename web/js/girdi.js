@@ -25,22 +25,6 @@ export function secenekParam(q, ad, izinli) {
   const s = (q.get(ad) || '').trim().toUpperCase(); return izinli.includes(s) ? s : null;
 }
 
-// Sayı alanında ondalık virgül. <input type="number"> ondalık ayracını tarayıcının dilinden alır: Türkçe tarayıcı virgülü de noktayı da kabul eder, İngilizce
-// tarayıcı virgülü sessizce yutar ("0,5" → 5, "6,1" → 61: değer 10 kat yanlış). Tarayıcının dili virgül kullanmıyorsa yazılan ya da yapıştırılan virgül noktaya
-// çevrilir; kullanıyorsa dokunulmaz. Yalnız Türkçe arayüzde bağlanır (app.js): İngilizcede "1,250" bin iki yüz ellidir. Sonradan eklenen alanlar da kapsanır (belge düzeyinde dinlenir).
-export const virgulYutulur = (nf = new Intl.NumberFormat()) => !nf.format(1.5).includes(',');
-export function virgulMetni(data) {              // çevrilecek metin ya da null (virgül yok; "1,250.5" ve "1,250,000" gibi binlik ayraçlı metne dokunulmaz)
-  const s = String(data ?? '').trim(); return /^[-+]?\d*,\d*$/.test(s) ? s.replace(',', '.') : null;
-}
-export function ondalikVirgul(doc) {
-  if (!virgulYutulur()) return;
-  doc.addEventListener('beforeinput', (e) => {
-    const t = e.target; if (!t || t.tagName !== 'INPUT' || t.type !== 'number' || e.isComposing) return;
-    const y = virgulMetni(e.data ?? (e.dataTransfer && e.dataTransfer.getData('text/plain'))); if (y === null) return;
-    e.preventDefault(); doc.execCommand('insertText', false, y);
-  }, true);
-}
-
 // Metin alanına yazılan sayı → { v, belirsiz } ya da null (sayı değil). ond: arayüz dilinin ondalık ayracı (',' ya da '.'); öteki ayraç o dilin binlik ayracıdır.
 //   · iki ayraç birden: sondaki ondalıktır ("1.234,5", "1,234.5"); yinelenen ayraç ve boşluk yalnız üçlü gruplarda binliktir ("1.000.000", "10 000")
 //   · tek ayraç ondalıktır ("0,5", "1.5"); ama dilin binlik ayracıysa ve ardından tam üç hane geliyorsa binliktir: Türkçede "1.000" bin, İngilizcede "1,000" bin.
@@ -56,6 +40,18 @@ export function sayiOku(ham, ond = ',') {
     else { belirsiz = t != null && !/^[-+]?0/.test(s); s = belirsiz && a !== ond ? t : s.replace(a, '.'); }
   }
   return s !== '' && Number.isFinite(+s) ? { v: +s, belirsiz } : null;
+}
+
+// Sayı alanı (sayialan.js): sayiOku'nun belirsiz bıraktığı "bir ayraç ve üç hane" ("20.000", "1,735") alanın aralığına ve adımına göre okunur → { v, belirsiz } ya da null
+//   1. okumalardan yalnız biri [min, max] içindeyse odur: ay ötesi apojede "40.000" kırk bin, enlemde "41.015" kırk bir derecedir
+//   2. alan tam sayı adımlıysa (kg, gün, m, km) binliktir: kimse bin gram duyarlığında kütle yazmaz
+//   3. küsuratlı alanda ayraç dilin ondalığıysa ondalıktır; dilin binlik ayracıysa son hane 0 iken binliktir ("20.000 N"), değilse ondalıktır ("1.735")
+// Belirsiz okunan değer alanda düz rakamla ve yanında notla gösterilir
+export function alanSayi(ham, { ond = ',', min = -Infinity, max = Infinity, tam = false } = {}) {
+  const o = sayiOku(ham, ond); if (!o || !o.belirsiz) return o;
+  const s = String(ham), a = s.includes(',') ? ',' : '.', kus = sayiOku(s, a).v, bin = sayiOku(s, a === ',' ? '.' : ',').v, ic = (v) => v >= min && v <= max;
+  const binlik = ic(kus) !== ic(bin) ? ic(bin) : tam || (a !== ond && /0\s*$/.test(s));
+  return { v: binlik ? bin : kus, belirsiz: true };
 }
 
 // Kullanıcının iniş aracı (design.js validLander) iki kademeli uçurulurken twoStageDesign'a (mission.js) verilecek değerler: iniş kademesi kullanıcının itkisini ve Isp'sini kullanır;

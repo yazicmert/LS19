@@ -2,6 +2,7 @@
 // Kaynakların kendi kuralları sunucuda uygulanır (CelesTrak aynı veriyi 2 saatten sık vermez, JPL SBDB/Sentry günlük, Launch Library 2 saatte 15 istek),
 // bu yüzden sık denetim kaynağa yük bindirmez: çoğu denetim "değişiklik yok" ile biter.
 import { LOC, UNIT } from './i18n.js';
+import { HM } from './format.js';
 const fmt1 = (x) => x.toLocaleString(LOC, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const CHECK_MS = 10 * 60 * 1000;
 
@@ -54,7 +55,7 @@ export class Updater {
     if (this.onChange) this.onChange();
   }
   text() {
-    const hm = (ms) => (ms ? new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) : '—');
+    const hm = (ms) => (ms ? new Date(ms).toLocaleTimeString(LOC, HM) : '—');
     const an = this.veriAni && this.veriAni(), age = (t) => { const s = t > 0 ? Math.max(0, (Date.now() - t) / 1000) : NaN; return !(s >= 0) ? '—' : s < 5400 ? `${Math.round(s / 60)} ${UNIT.min}` : `${fmt1(s / 3600)} ${UNIT.h}`; };
     const lines = [`Otomatik güncelleme: 10 dakikada bir denetim · son ${hm(this.last)}, sonraki ${hm(this.next)}${this.info ? (this.info.mod === 'bulut' ? ' (bulut)' : ' (yerel sunucu)') : ''}`];
     if (an) lines.push(`Veri yaşı: uydular ${age(an.gp)}, asteroitler ${age(an.neo)}, Sentry ${age(an.sentry)}, fırlatmalar ${age(an.launch)}`);

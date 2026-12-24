@@ -12,6 +12,7 @@ import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, tliCapacity, rocketOf, CUSTOM_ID, 
 import { validLander, LANDER_LIMITS } from './design.js';
 import { DV_NAMES } from './dvbudget.js';
 import { fmt } from './format.js';
+import { sayiAlani } from './sayialan.js';
 import { ecfFromGeodetic } from './geo.js';
 import { ns, ew, t as tr, UNIT } from './i18n.js';
 
@@ -283,8 +284,8 @@ export class Briefing extends BriefShell {
     };
     const degisti = () => { this.stopSearch(); setCustomRocket(V.ozel); yenile(); };
     const alan = (obj, [k, lab, unit], [a, b]) => {
-      const id = `bf-${obj === V.ozel ? 'r' : 'l'}-${k}`, row = el('div', 'brief-field', `<label for="${id}">${esc(tr(lab))}</label><input id="${id}" type="number" inputmode="decimal" min="${a}" max="${b}" step="any" aria-describedby="${id}-u"><em>${unit}</em><small id="${id}-u" hidden></small>`);
-      const inp = row.querySelector('input'), uyari = row.querySelector('small'), kayit = { ok: true };
+      const id = `bf-${obj === V.ozel ? 'r' : 'l'}-${k}`, row = el('div', 'brief-field', `<label for="${id}">${esc(tr(lab))}</label><input id="${id}" type="number" data-sinir="uyar" min="${a}" max="${b}" step="any" aria-describedby="${id}-u"><em>${unit}</em><small id="${id}-u" hidden></small>`);
+      const inp = sayiAlani(row.querySelector('input')), uyari = row.querySelector('small'), kayit = { ok: true };
       const goster = () => { inp.classList.toggle('bad', !kayit.ok); inp.setAttribute('aria-invalid', String(!kayit.ok)); uyari.hidden = kayit.ok; uyari.textContent = kayit.ok ? '' : tr('İzinli aralık: {0} – {1} {2}', fmt(a, a % 1 ? 1 : 0), fmt(b, 0), unit); };
       kayit.yaz = (v) => { obj[k] = v; inp.value = v; kayit.ok = true; goster(); };
       inp.oninput = () => { const v = inp.value.trim() === '' ? NaN : +inp.value; kayit.ok = v >= a && v <= b; if (kayit.ok) obj[k] = v; goster(); degisti(); };

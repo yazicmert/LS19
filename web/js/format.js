@@ -1,7 +1,7 @@
 // Sayı ve tarih biçimleri (arayüz diline göre tr-TR ya da en-US; js/i18n.js). Intl biçimleyicileri bir kez kurulup önbelleğe alınır:
 // Number.prototype.toLocaleString(yerel, seçenek) her çağrıda yeni biçimleyici kurar (~27 µs); önbellekli NumberFormat.format ~0,6 µs.
 // Arayüz her 100 ms'de onlarca değer biçimlediği için fark ölçülebilir (kontrol sekmesi ~250 değer/güncelleme).
-import { LOC, DAY } from './i18n.js';
+import { LOC, DAY, MONTHS_SHORT } from './i18n.js';
 export { LOC };
 const nf = new Map();
 
@@ -33,7 +33,11 @@ export function dateFormat(opt) {
   if (!f) { f = new Intl.DateTimeFormat(LOC, opt); dtf.set(k, f); }
   return f;
 }
-export const HM = { hour: '2-digit', minute: '2-digit' }, HMS = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+// saat: Türkçede "09:05", İngilizcede "9:05 AM"
+export const HM = { hour: LOC === 'en-US' ? 'numeric' : '2-digit', minute: '2-digit' }, HMS = { ...HM, second: '2-digit' };
+
+// görev çizelgesindeki an, utcString metninden (UTC; başlıkta yazar): önce gün, ay adı arayüz dilinde: "13 Eki 15:32", "13 Oct 15:32"
+export const olayAni = (s, son = 16) => `${+s.slice(8, 10)} ${MONTHS_SHORT[+s.slice(5, 7) - 1]} ${s.slice(11, son)}`;
 
 // görev süresi: [−][Ng ]SS:DD:ss (ör. 4g 06:32:06; İngilizcede 4d); arayüz ve sinematik şerit aynı biçimi kullanır
 export function fmtDur(s) {
