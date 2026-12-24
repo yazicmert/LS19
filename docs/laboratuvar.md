@@ -388,11 +388,11 @@ L1 ve L2'de kamera, nokta ile küçük cismin ortasına bakar; ikisi birlikte ka
 
 Deney merkezinden **Çarpma riski** seçilince önce brifing açılır (`js/brifcarpma.js`, saf mantık `js/brifcarpmatext.js`). Adımlar:
 
-1. **Ne düşebilir?** Uydular ve roket gövdeleri ya da asteroitler.
+1. **Ne düşebilir?** Uydular (boş roket gövdelerinin ve enkazın çoğu katalogda yoktur) ya da asteroitler.
 2. **Hangisi?**
    - Uydular: LS19, panelin varsayılan süzgecindeki (kontrolsüz olabilecek, ≥ 10 yıllık) cisimlerden güveni yüksek ya da orta olan en yakın yeniden girişi seçer. İlk altısı listelenir.
    - Asteroitler: Sentry'de çarpma olasılığı en yüksek olanı seçer.
-   - Gerekçeler: yörünge, tahmini tarih ve güven, sürüklenme kaynağı. Asteroitte ayrıca olası yıllar, olasılık, çap, hız, çarpsaydı açığa çıkacak enerji (½·m·v², yoğunluk 2.000 kg/m³ varsayımıyla) ve Palermo ölçeği.
+   - Gerekçeler: yörünge, tahmini tarih ve güven, sürüklenme kaynağı. Asteroitte ayrıca olası yıllar, olasılık, çap, hız, çarpsaydı açığa çıkacak enerji (½·m·v², JPL'in yoğunluk varsayımı 2.600 kg/m³ ile) ve Palermo ölçeği.
 3. **Brifing.** Başlatma düğmeleri:
    - Uydu: **Kamerayla izle** ve **Panelde ayrıntılar**.
    - Asteroit: **Saptırma deneyinde dene** ("çarpacak olsaydı" senaryosuyla), **Haritada izle** ve **Panelde ayrıntılar**.
