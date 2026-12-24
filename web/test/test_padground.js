@@ -242,5 +242,10 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
     && /const w = await tileJob\(\{ cmd: 'level'/.test(src) && /await composeLevel\(g, n,/.test(src) && /new T\.DataTexture\(w\.pix, W, W, T\.RGBAFormat\); t\.flipY = true; t\.magFilter = T\.LinearFilter;/.test(src)
     && /await demGrid\(z, r, HEIGHT_N, this\.ctl\.signal, this\.slotDem\)/.test(src) && /tileW\.postMessage\(\{ cmd: 'abort', owner: this\.owner \}\)/.test(src) && /if \(cv\.data\) \{/.test(src));
 }
+{ // pafta önbelleği sınırlı (Cache API'nin Map ile taklidi; keys ekleme sırasında)
+  const m = (n) => { const S = new Map([...Array(n)].map((_, i) => ['u' + i, 1])); return { S, keys: async () => [...S.keys()], delete: async (k) => S.delete(k) }; };
+  const a = m(P.CACHE_MAX), b = m(P.CACHE_MAX + 700); await P.trimCache(a); await P.trimCache(b);
+  check('pafta önbelleği: sınırın altında dokunulmaz, aşınca en eskiler silinir', a.S.size === P.CACHE_MAX && b.S.size === P.CACHE_KEEP && !b.S.has('u0') && b.S.has('u' + (P.CACHE_MAX + 699)), `${P.CACHE_MAX + 700} → ${b.S.size}`);
+}
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti');
 process.exit(fail ? 1 : 0);
