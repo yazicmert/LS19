@@ -97,8 +97,14 @@ const norad = new Map(), cift = [];
     ['Dünya yarıçapı', /\b6378\.\d+/g, ['6378.1363', '6378.137', '6378.135', '6378.0']], ['ışık hızı', /\b2997\d\d\.\d+/g, ['299792.458']], ['g₀', /\b9\.8\d+/g, ['9.80665']], ['Güneş yarıçapı', /\b69[56]\d00\b/g, ['695700']]];
   const kotu = [], sayi = {}; for (const f of fs.readdirSync(new URL('js/', WEB)).filter((x) => /\.js$/.test(x) && !/_data\.js$/.test(x))) { const s = oku('js/' + f).replace(/\/\/.*$/gm, ''); for (const [ad, re, iyi] of KURAL) for (const m of s.match(re) || []) { sayi[ad] = (sayi[ad] || 0) + 1; if (!iyi.includes(m)) kotu.push(`${f} ${ad} ${m}`); } }
   check(`fizik sabitleri bütün modüllerde aynı (${Object.values(sayi).reduce((a, b) => a + b, 0)} geçiş)${ilk(kotu)}`, KURAL.every((k) => sayi[k[0]] > 0) && !kotu.length); }
+// ---------------------------------------------------------------- aynı aracın sayıları: uçuş motoru, hazır tasarımlar, roket listesi, brifing; belgede yazılan sayı = dosyadaki
+{ const { STAGES } = await import('../js/mission.js'), { ROCKETS } = await import('../js/rockets.js'), { DEFAULT_LANDER } = await import('../js/brifingtext.js'), P = okuJson('../data/designs_default.json').profiles, kotu = [];
+  const ayni = (ad, x, y) => { for (const k of ['dry', 'T', 'isp']) if (x[k] !== y[k]) kotu.push(`${ad}.${k} ${x[k]}≠${y[k]}`); };
+  ayni('roket listesi', ROCKETS.GENEL.stage, STAGES[0]); ayni('brifing', DEFAULT_LANDER, STAGES[1]); for (const [k, p] of Object.entries(P)) p.design.STAGES.forEach((s, i) => ayni(k, s, STAGES[i]));
+  const nD = Object.keys(okuJson('../models/ast/damit/damit.json').m).length.toLocaleString('de-DE'); if (!fs.readFileSync(new URL('../README.md', WEB), 'utf8').includes(`**${nD} asteroit**`)) kotu.push(`README DAMIT sayısı ${nD} değil`);
+  check(`varsayılan aracın kuru kütlesi, itkisi ve Isp'si dört yerde aynı; README'deki şekil sayısı dosyadaki${ilk(kotu)}`, !kotu.length); }
 // ---------------------------------------------------------------- eski veri her panelde aynı kuralla uyarı rengine geçer
 { const { eskiMi } = await import('../js/format.js'), an = (sa) => Date.now() - sa * 3600e3, P = ['satpanel.js', 'skyui.js', 'astui.js', 'impactui.js', 'launchpanel.js'].filter((f) => !/veri-eski/.test(oku('js/' + f)) || !/eskiMi|ESKI_MS/.test(oku('js/' + f)));
   check(`eski veri: 24 sa (günlük JPL listeleri 48 sa) sonra uyarı; bilinmeyen an eski sayılmaz; beş panel aynı kuralı kullanır${ilk(P)}`, !P.length && eskiMi(an(25)) && !eskiMi(an(23)) && !eskiMi(an(47), true) && eskiMi(an(49), true) && !eskiMi(null) && !eskiMi(NaN) && !eskiMi(0)); }
 
-bitir('test_veri', 19);
+bitir('test_veri', 20);
