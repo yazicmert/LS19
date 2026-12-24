@@ -163,7 +163,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   const src = app.slice(app.indexOf('let goruntuAcik = false'), app.indexOf('const camStore = {')), ist = [], S = { MODE: 'sky', DESIGN: { LAUNCH: { t_launch: Date.UTC(2026, 9, 13, 12) } } }; let simdi = Date.UTC(2026, 11, 24, 12);
   const f = new Function('S', 'clock', 'E', 'world', src + '; return { ac: () => { goruntuAcik = true; goruntuGunu(true); }, vur: () => goruntuGunu() };')(S, { nowMs: () => simdi }, { utcMsFromT: (x) => x }, { setRealClouds: async (ms) => { ist.push(new Date(ms).toISOString().slice(0, 10)); }, setSeason: async () => {} });
   f.vur(); const once = ist.length; f.ac(); for (let i = 0; i < 50; i++) { simdi += 200; f.vur(); } const bir = ist.length; simdi = Date.UTC(2026, 11, 25, 3); f.vur(); const erken = ist.length; simdi = Date.UTC(2026, 11, 25, 5); f.vur(); S.MODE = 'mission'; f.vur(); f.vur(); S.MODE = 'sky'; f.vur();
-  check('açılışta görüntü isteği adresin görünümü uygulandıktan sonra (yoksa kalkış gününün görüntüsü boşuna iner)', app.indexOf('goruntuAcik = true; goruntuGunu(true);  ') > app.indexOf('urlApplied = true; applyUrlParams();'));
+  check('açılışta görüntü isteği adresin görünümü uygulandıktan sonra (yoksa kalkış gününün görüntüsü boşuna iner)', app.indexOf('goruntuAcik = true; goruntuGunu(true);') > app.indexOf('urlApplied = true; applyUrlParams();'));
   check('bulut ve mevsim: açılışta tek istek; canlı gökyüzünde dün, günde bir yenilenir; Ay görevinde kalkış günü', once === 0 && bir === 1 && erken === 1 && ist.join() === '2026-12-23,2026-12-24,2026-10-13,2026-12-24', ist.join());
 }
 
