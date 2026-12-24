@@ -57,7 +57,8 @@ import { MainLink } from './producersync.js';
 import { PixelGovernor, floorRatio } from './perfgov.js';
 import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
-import { LOC, workerOpts, isEn, setLang, hataMetni, t as tr } from './i18n.js';
+import { workerOpts, isEn, setLang, hataMetni, t as tr } from './i18n.js';
+import { saat, tarih, fark } from './gecissaati.js';
 import { installGlossary } from './glossary.js';
 import { initG3dPanel } from './g3dpanel.js';
 import { Launches } from './launches.js';
@@ -533,7 +534,7 @@ function lookAtSat(id) {
   world.cam.lookFn = (tt) => { const st = S.tracker.state(id, E.utcMsFromT(tt)); return st && st.el > 0 ? S.tracker.icrfOf(id, tt) : null; };
   if (s && s.el <= 0) {
     const np = S.tracker.passes.find((p) => p.id === +id && p.rise && p.rise.ms > Date.now());
-    S.skyui.toast(`${S.tracker.name(id)} şu an ufkun altında.` + (np ? ` Sonraki geçiş ${new Date(np.rise.ms).toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}, ${PS.compass(np.rise.az)} yönünden.` : ''));
+    S.skyui.toast(`${S.tracker.name(id)} şu an ufkun altında.` + (np ? ` Sonraki geçiş ${tarih(np.rise.ms, S.tracker.observer, { weekday: 'short' })} ${saat(np.rise.ms, S.tracker.observer)} (${fark(np.rise.ms, S.tracker.observer)}), ${PS.compass(np.rise.az)} yönünden.` : ''));
     if (s) Object.assign(world.cam, { az: s.az * Math.PI / 180, el: 0.15 });
   }
 }

@@ -110,4 +110,9 @@ for (let k = 0; k < 24; k++) {
 console.log(`  çerçeve zinciri: TEME→ICRF→ITRF ile TEME→PEF (GMST) arasında en büyük fark ${worstChain.toFixed(1)} m (UT1−UTC ≈ 0,09 s ihmali)`);
 const okC = worstChain < 150;
 const tem = P.observerFrame(10, 20, 0).east, okE = Math.abs(Math.hypot(...tem) - 1) < 1e-15;
-console.log(ok && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 'TAMAM' : 'HATA'); process.exit(ok && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 0 : 1);
+// parlaklık: geçişin kendisi (doğuş, tepe, batış) değişmez; bilinmeyen boyutta 'belirsiz', sönükte 'uzak' olur, görünür denmez
+const al = (kadir) => P.findPasses(rec, obs, Date.parse('2026-09-29T00:00:00Z'), 3, { minMaxEl: 0, kadir }), isp = al(-0.5), bel = al(null), son = al(12), an = (L) => L.map((p) => [p.rise.ms, p.max.ms, p.set.ms].join()).join('|');
+const okP = [isp, bel, son].every((L) => an(L) === an(ps)) && isp.filter((p) => p.visible).length === vis.length && isp.every((p) => !p.visible || (p.kadir < 3 && p.kadir > -5))
+  && bel.every((p) => !p.visible) && bel.filter((p) => p.kind === 'belirsiz' && p.visFrom < p.visTo).length === vis.length && son.every((p) => !p.visible) && son.some((p) => p.kind === 'uzak' && p.kadir > 6);
+console.log(`  parlaklık: ISS görünür ${isp.filter((p) => p.visible).map((p) => p.kadir.toFixed(1)).join(', ')} kadir; boyutu bilinmeyen ${bel.filter((p) => p.kind === 'belirsiz').length} belirsiz → ${okP ? 'TAMAM' : 'HATA'}`);
+console.log(ok && okP && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 'TAMAM' : 'HATA'); process.exit(ok && okP && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 0 : 1);

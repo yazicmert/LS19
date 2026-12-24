@@ -11,12 +11,13 @@ import * as E from './engine.js';
 import { keplerHelio, AU, helioElements } from './deflect.js';
 import { placeScreenLabel } from './screenlabel.js';
 import { fold } from './arama.js';
+import { jplTarih } from './gecissaati.js';
 import { workerOpts } from './i18n.js';
 
 export const AST_GROUPS = [
   { name: 'Sentry risk listesi', color: 0xff4fd8, size: 2.0 },
   { name: 'Potansiyel tehlikeli (PHA)', color: 0xff6a3d, size: 2.4 },
-  { name: "Dünya'ya yakın (NEO)", color: 0xffd24a, size: 1.7 },
+  { name: "Diğer Dünya'ya yakın (NEO)", color: 0xffd24a, size: 1.7 },
   { name: 'Jüpiter Truvalıları', color: 0x8be37a, size: 1.8 },
   { name: 'Ana kuşak (büyük)', color: 0x9fb4d9, size: 1.8 },
 ];
@@ -55,7 +56,9 @@ const FS = `
     #include <logdepthbuf_fragment>
     vec2 c = gl_PointCoord - 0.5; float d = dot(c, c);
     if (d > 0.25 || vOn < 0.5) discard;
-    gl_FragColor = vec4(vCol * (1.2 - 1.4 * d), 1.0 - smoothstep(0.12, 0.25, d));
+    gl_FragColor = vec4(vCol, 1.0 - smoothstep(0.12, 0.25, d));
+    #include <colorspace_fragment>
+    gl_FragColor.rgb *= (1.2 - 1.4 * d);                                  // gölgeleme ekran renginde: noktanın rengi lejanttaki renktir
   }`;
 // yakın plan kaya modeli (birim yarıçap; ölçek = yarıçap km)
 const VS_ROCK = `#include <common>
@@ -335,7 +338,7 @@ export class AsteroidLayer {
       const ca = (det.ca_data || []).map((c) => ({ ...c, jd: +c.jd || null })).filter((c) => c.body === 'Earth');
       const nxt = ca.find((c) => cadJd(c) > now);
       if (nxt) out.nextCa = { cd: nxt.cd, dist: +nxt.dist * AU, v: +nxt.v_rel };
-      const disc = det.discovery; if (disc) out.discovery = (disc.date ? disc.date + ' · ' : '') + (disc.location || disc.site || '') + (disc.who ? ' · ' + disc.who : '');
+      const disc = det.discovery; if (disc) out.discovery = (disc.date ? jplTarih(disc.date) + ' · ' : '') + (disc.location || disc.site || '') + (disc.who ? ' · ' + disc.who : '');
       out.kind = det.object.kind; out.fullname = det.object.fullname;
       const pp = det.phys_par || []; const pv = (n) => { const x = pp.find((q) => q.name === n); return x ? x.value : null; };
       const ps = (n) => { const x = pp.find((q) => q.name === n); return x && +x.sigma > 0 ? +x.sigma : null; };          // 1σ (saptırma belirsizliği: uncert.js)

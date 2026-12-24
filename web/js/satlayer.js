@@ -14,14 +14,15 @@ import { SatInstancer } from './satinstancer.js';
 import { FAMILIES } from './satfamilies.js';
 import { loadHist, dataVersion, decayOf } from './decayhist.js';
 import { placeScreenLabel } from './screenlabel.js';
-import { workerOpts } from './i18n.js';
+import { workerOpts, t as tr, hataMetni } from './i18n.js';
+import { fmt } from './format.js';
 
 export const SAT_GROUPS = [
   { name: 'Uzay istasyonları', color: 0xff5a5a, size: 5.0 },
   { name: 'Starlink', color: 0xcfe3ff, size: 1.6 },
   { name: 'OneWeb', color: 0x7fd6c2, size: 1.8 },
   { name: 'Seyrüsefer (GPS, GLONASS, Galileo, BeiDou)', color: 0xffc94d, size: 2.6 },
-  { name: 'Yer sabit (GEO)', color: 0x8dff7a, size: 2.4 },
+  { name: 'Yer eşzamanlı kuşak (GEO)', color: 0x8dff7a, size: 2.4 },
   { name: 'Diğer', color: 0x7fb3ff, size: 1.9 },
 ];
 const MOON_SATS = [
@@ -63,7 +64,9 @@ const FS = `
     #include <logdepthbuf_fragment>
     vec2 c = gl_PointCoord - 0.5; float d = dot(c, c);
     if (d > 0.25 || vOn < 0.5) discard;
-    gl_FragColor = vec4(vCol * (1.25 - 1.6 * d) * vLit, (1.0 - smoothstep(0.14, 0.25, d)) * (0.35 + 0.65 * vLit));
+    gl_FragColor = vec4(vCol, (1.0 - smoothstep(0.14, 0.25, d)) * (0.35 + 0.65 * vLit));
+    #include <colorspace_fragment>
+    gl_FragColor.rgb *= (1.25 - 1.6 * d) * vLit;                                  // gölgeleme ekran renginde: noktanın rengi lejanttaki renktir
   }`;
 
 // CelesTrak'tan doğrudan (kullanıcının tarayıcısından). CelesTrak kuralı: aynı veri 2 saatten sık indirilmez ->
@@ -171,12 +174,12 @@ export class SatLayer {
     const errs = [], token = (this.loadId = (this.loadId || 0) + 1);
     let d = null, direct = false;
     // 1) sunucu vekili (yerel sunucu.py ya da bulut api/; bulut gerekirse özel depodaki kopyayı okur) · 2) tarayıcıdan doğrudan CelesTrak.
-    try { d = await this.oku({ url: tamAdres('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')) }); } catch (e) { errs.push('vekil: ' + e.message); }
+    try { d = await this.oku({ url: tamAdres('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')) }); } catch (e) { errs.push(tr('sunucu') + ': ' + hataMetni(e)); }
     const metin = (txt, yas) => this.oku({ txt, yas });
     // iş parçacığı kurulamadıysa sorulmaz: veri çözülemez, CelesTrak boşuna yorulur
-    if (!d && !this.soru.yok) try { d = await celestrakDirect(metin); direct = true; } catch (e) { errs.push('doğrudan: ' + e.message); }
+    if (!d && !this.soru.yok) try { d = await celestrakDirect(metin); direct = true; } catch (e) { errs.push(tr('doğrudan') + ': ' + hataMetni(e)); }
     if (token !== this.loadId) { this.birak(d); return; }         // bu arada daha yeni bir yükleme başladı
-    if (!d) { this.hata = true; this.info = { status: 'Uydu verisi alınamadı (' + errs.join(' · ') + ')' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
+    if (!d) { this.hata = true; this.info = { status: tr('Uydu verisi alınamadı ({0})', errs.join(' · ')) }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
     this.hata = false; this.supNo = 0; this.supInfo = null;
     this.setGp(d);                                                // eldeki veri hemen gösterilir
     this.loadSup(v, token);                                       // operatör verisi arkadan gelir
@@ -228,7 +231,7 @@ export class SatLayer {
     this.recCache.set(id, r); return r;
   }
   familySizeM(id) { const i = this.indexOf(id); return i >= 0 && this.famKeys ? this.inst.sizeOf(this.famKeys[i]) : 0; }
-  modelOf(id) { const o = this.recordOf(id); return modelFor(id, o ? o.OBJECT_NAME : ''); }
+  modelOf(id) { const o = this.recordOf(id); return o ? modelFor(id, o.OBJECT_NAME, +o.MEAN_MOTION) : modelFor(id); }
   // model yerleşimi için konum: Dünya uyduları SGP4 (selPos ile aynı dönüşüm), Ay uyduları Horizons + Ay konumu
   modelPos(e, t) {
     if (e.m) { const r = this.moonEnabled ? this.moonState(e.m, t) : null; if (!r) return null; const rm = E.moonPos(t); return [rm[0] + r[0], rm[1] + r[1], rm[2] + r[2]]; }
@@ -407,8 +410,8 @@ export class SatLayer {
     const out = { name: o.OBJECT_NAME, norad: o.NORAD_CAT_ID, cospar: o.OBJECT_ID, group: SAT_GROUPS[this.groups[i]].name,
       periodMin: 1440 / o.MEAN_MOTION, inc: +o.INCLINATION, ecc, perigee: a * (1 - ecc) - E.R_E, apogee: a * (1 + ecc) - E.R_E,
       epochAgeDays: (E.utcMsFromT(t) - Date.parse(o.EPOCH + 'Z')) / 86400000, launchYear: (o.OBJECT_ID || '').slice(0, 4),
-      decay: this.decayFor(this.gpRecord(this.ids[i]) || o), model: modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME), family: FAMILIES[this.famKeys && this.famKeys[i]] || null,
-      source: o._sup ? `CelesTrak SupGP (${o._sup.src || o._sup.file}${o._sup.rms != null ? `, RMS ${o._sup.rms} km` : ''})` : o._extra ? 'CelesTrak GP (tek kayıt, etkin listede değil)' : 'CelesTrak GP' };
+      decay: this.decayFor(this.gpRecord(this.ids[i]) || o), model: modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION), family: FAMILIES[this.famKeys && this.famKeys[i]] || null,
+      source: o._sup ? `CelesTrak SupGP (${o._sup.src || o._sup.file}${o._sup.rms != null ? `, RMS ${fmt(+o._sup.rms, 3)} km` : ''})` : o._extra ? 'CelesTrak GP (tek kayıt, etkin listede değil)' : 'CelesTrak GP' };
     // takip listesiyle aynı hesap: WGS-84 elipsoidine göre irtifa, enlem ve boylam; Dünya'nın gölgesi
     if (st) { out.alt = st.alt; out.speed = st.speed; out.lat = st.lat; out.lon = st.lon; out.sunlit = st.sunlit; out.pos = E.mv(EO.temeToIcrf(E.jdTdb(t)), st.eci); }
     out.orbitType = out.perigee > 30000 ? (Math.abs(out.periodMin - 1436) < 30 ? 'yer eşzamanlı (GEO)' : 'yüksek') : ecc > 0.25 ? 'yüksek eliptik (HEO)' : a - E.R_E > 2000 ? 'orta (MEO)' : 'alçak (LEO)';

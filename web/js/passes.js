@@ -6,6 +6,7 @@
 import * as S from '../lib/satellite.esm.js';
 import { WGS84_A, WGS84_F, ecfFromGeodetic, geodeticFromEcf } from './geo.js';
 import { compass16 } from './i18n.js';
+import { kadir, GOZ_SINIRI } from './parlaklik.js';
 
 export const R_E = WGS84_A;
 const AU = 149597870.7;
@@ -74,7 +75,7 @@ export function findPasses(...args) {
 export function* findPassesIter(rec, obs, startMs, days = 3, opt = {}) {
   const yavas = rec.no * 1440 / (2 * Math.PI) < 1.1;                         // tur/gün
   const step = opt.stepMs || (yavas ? 120000 : 30000), minMax = opt.minMaxEl ?? 10, end = startMs + days * 86400000, out = [];
-  obs = { ...obs, ecf: ecfFromGeodetic(obs.lat, obs.lon, obs.h || 0) };
+  obs = { ...obs, ecf: ecfFromGeodetic(obs.lat, obs.lon, obs.h || 0), std: opt.kadir };
   const elAt = (ms) => { const pv = propagate(rec, ms); return pv ? lookAngles(obs, eciToEcf(pv.p, gmst(ms))).el : NaN; };
   const cross = (a, b, up) => ikiyeBol((ms) => (elAt(ms) > 0) === up, a, b);
   let prev = elAt(startMs), tRise = prev > 0 ? startMs : null, gecti = false;
@@ -103,31 +104,34 @@ function ikiyeBol(kosul, a, b) { while (b - a > 500) { const m = (a + b) / 2; if
 // (20.000 km) ~10, yer sabitler ~11 kadirdir. ISS daha uzaktan seçilir ama hiçbir geçişinde 2500 km'yi aşmaz.
 const GOZ_KM = 5000;
 // bir geçişin ayrıntısı: doğuş/en yüksek/batış, görünürlük, gökyüzü yolu (kutup çizimi için)
-// kind: 'görünür' · 'uzak' (Güneş'te ve gökyüzü karanlık, ama seçilemeyecek kadar uzakta) · 'gölgede' · 'gündüz'
+// kind: 'görünür' · 'uzak' (Güneş'te ve gökyüzü karanlık, ama seçilemeyecek kadar uzakta ya da sönük) · 'belirsiz' (aynı koşullar, uydunun boyutu bilinmiyor) · 'gölgede' · 'gündüz'
+// obs.std: standart kadir (parlaklik.js); null: bilinmiyor (görünür denmez) · tanımsız: yalnız uzaklık sınırı. visFrom–visTo 'belirsiz'de de verilir (Güneş'te ve karanlıkta olduğu aralık)
 function passDetail(rec, obs, tRise, tSet) {
   const N = Math.max(24, Math.min(180, Math.round((tSet - tRise) / 5000))), path = [];
-  const isikli = (s) => s.sunlit && s.obsSunEl < -6, gor = (s) => !!s && isikli(s) && s.el > 0 && s.range < GOZ_KM;
-  let max = null, ilk = -1, son = -1, uzak = false;
+  const std = obs.std, mag = (s) => (Number.isFinite(std) ? kadir(std, s.ecf, obs.ecf, eciToEcf(sunEci(s.ms), gmst(s.ms))) : null);
+  const isikli = (s) => s.sunlit && s.obsSunEl < -6, gor = (s) => !!s && isikli(s) && s.el > 0 && (Number.isFinite(std) ? mag(s) < GOZ_SINIRI : s.range < GOZ_KM);
+  let max = null, ilk = -1, son = -1, uzak = false, enParlak = null;
   for (let k = 0; k <= N; k++) {
     const ms = tRise + (tSet - tRise) * k / N, s = stateAt(rec, ms, obs); if (!s) continue;
     const vis = gor(s);
     path.push({ ms, az: s.az, el: s.el, vis, sunlit: s.sunlit });
     if (!max || s.el > max.el) max = { ms, az: s.az, el: s.el, range: s.range, sunlit: s.sunlit, obsSunEl: s.obsSunEl };
+    if (isikli(s) && s.el > 0 && Number.isFinite(std)) { const m = mag(s); if (enParlak == null || m < enParlak) enParlak = m; }
     if (vis) { if (ilk < 0) ilk = path.length - 1; son = path.length - 1; } else if (isikli(s)) uzak = true;
   }
   // görünür aralığın uçları iki örnek arasında incelenir (saatler süren geçişte örnekler dakikalarca aralıklıdır)
-  const an = (ms) => gor(stateAt(rec, ms, obs)), visible = ilk >= 0;
-  const visFrom = !visible ? null : ilk > 0 ? ikiyeBol(an, path[ilk - 1].ms, path[ilk].ms) : path[ilk].ms;
-  const visTo = !visible ? null : son < path.length - 1 ? ikiyeBol((ms) => !an(ms), path[son].ms, path[son + 1].ms) : path[son].ms;
+  const an = (ms) => gor(stateAt(rec, ms, obs)), var_ = ilk >= 0, visible = var_ && std !== null;
+  const visFrom = !var_ ? null : ilk > 0 ? ikiyeBol(an, path[ilk - 1].ms, path[ilk].ms) : path[ilk].ms;
+  const visTo = !var_ ? null : son < path.length - 1 ? ikiyeBol((ms) => !an(ms), path[son].ms, path[son + 1].ms) : path[son].ms;
   // en yüksek noktayı altın oranla incelt
   let a = Math.max(tRise, max.ms - (tSet - tRise) / N), b = Math.min(tSet, max.ms + (tSet - tRise) / N);
   const el = (ms) => { const s = stateAt(rec, ms, obs); return s ? s.el : -90; };
   for (let k = 0; k < 30; k++) { const m1 = b - (b - a) * 0.618, m2 = a + (b - a) * 0.618; if (el(m1) < el(m2)) a = m1; else b = m2; }
   const sm = stateAt(rec, (a + b) / 2, obs); if (sm) max = { ms: sm.ms, az: sm.az, el: sm.el, range: sm.range, sunlit: sm.sunlit, obsSunEl: sm.obsSunEl };
-  const r = stateAt(rec, tRise, obs), st = stateAt(rec, tSet, obs), v = visible ? stateAt(rec, visFrom, obs) : null;
+  const r = stateAt(rec, tRise, obs), st = stateAt(rec, tSet, obs), v = var_ ? stateAt(rec, visFrom, obs) : null;
   const dark = max.obsSunEl < -6;
   return { rise: { ms: tRise, az: r ? r.az : NaN }, max, set: { ms: tSet, az: st ? st.az : NaN }, duration: (tSet - tRise) / 1000,
-    visible, visFrom, visTo, visAz: v ? v.az : null, visEl: v ? v.el : null, dark, kind: visible ? 'görünür' : uzak ? 'uzak' : dark ? 'gölgede' : 'gündüz', path };
+    visible, visFrom, visTo, visAz: v ? v.az : null, visEl: v ? v.el : null, dark, kadir: enParlak, kind: visible ? 'görünür' : var_ ? 'belirsiz' : uzak ? 'uzak' : dark ? 'gölgede' : 'gündüz', path };
 }
 
 // ---------------------------------------------------------------- Dünya'ya izdüşüm (ECF, km)

@@ -263,6 +263,8 @@
 <link rel="modulepreload" href="js/kare.js">
 <link rel="modulepreload" href="js/tracker.js">
 <link rel="modulepreload" href="js/passes.js">
+<link rel="modulepreload" href="js/parlaklik.js">
+<link rel="modulepreload" href="js/gecissaati.js">
 <link rel="modulepreload" href="js/skyui.js">
 <link rel="modulepreload" href="js/treemenu.js">
 <link rel="modulepreload" href="js/impactui.js">
@@ -450,13 +452,14 @@
       <ul id="watchList" class="watch tk-watch"></ul>
       <div class="tk-head">
         <h3><i data-icon="clock"></i> Yaklaşan geçişler</h3>
-        <div id="passFilter" class="tk-seg" role="group" aria-label="Geçiş süzgeci"><button type="button" data-vis="1" title="Yalnız çıplak gözle görünen geçişler">Görünür</button><button type="button" data-vis="0" title="Gündüz ve gölgedekiler dahil tüm geçişler">Tümü</button></div>
+        <div id="passFilter" class="tk-seg" role="group" aria-label="Geçiş süzgeci"><button type="button" data-vis="1" title="Yalnız çıplak gözle görünmesi beklenen geçişler">Görünür</button><button type="button" data-vis="0" title="Gündüz ve gölgedekiler dahil tüm geçişler">Tümü</button></div>
         <button id="passNotify" class="tk-icbtn" type="button" aria-pressed="false" title="Görünür geçişten 5 dk önce bildir" aria-label="Görünür geçişten 5 dk önce bildir"><i data-icon="bell"></i></button>
       </div>
       <p class="tk-sub">3 gün içinde, en yüksek ≥ 10°</p>
+      <p id="passZone" class="tk-sub"></p>
       <ul id="passList" class="tk-passes"></ul>
       <details class="tk-about"><summary>Nasıl hesaplanıyor?</summary>
-        <p class="note">Konumlar CelesTrak yörünge verisinden SGP4 ile hesaplanır; ISS, Starlink, OneWeb, GPS gibi uydularda operatörlerin kendi verisi (Supplemental GP) kullanılır. Geçiş zamanları bağımsız bir kütüphaneyle (Skyfield) 1 saniye içinde uyumludur. "Görünür": uydu Güneş ışığında, gökyüzü karanlık (Güneş ufkun 6° altında). Bildirimler sayfa açıkken çalışır.</p>
+        <p class="note">Konumlar CelesTrak yörünge verisinden SGP4 ile hesaplanır; ISS, Starlink, OneWeb, GPS gibi uydularda operatörlerin kendi verisi (Supplemental GP) kullanılır. Geçiş zamanları bağımsız bir kütüphaneyle (Skyfield) 1 saniye içinde uyumludur. "Görünür": uydu Güneş ışığında, gökyüzü karanlık (Güneş ufkun 6° altında) ve tahmini parlaklığı 6 kadirden iyi. Parlaklık, uydunun yayımlanmış ortalamasından ya da boyutundan, uzaklık ve Güneş açısıyla kestirilir; 1–2 kadir yanılabilir. Boyutu bilinmeyen uydu için görünür denmez. Bildirimler sayfa açıkken çalışır.</p>
       </details>
     </div>
     <div id="tab-uydular" class="tabpage" role="tabpanel" hidden>
@@ -482,7 +485,7 @@
       <ul id="astResults" class="sresults"></ul>
       <div id="astSel" class="dinfo"></div>
       <div id="updStatus" class="dinfo small"></div>
-      <p class="note">Dünya'ya yakın tüm asteroitler (~42.500) ile büyük ana kuşak asteroitleri (H &lt; 13,5) ve Jüpiter Truvalıları. Konumlar JPL'in oskülatör öğelerinden Kepler çözümüyle hesaplanır. Güneş sistemi kamerasında hepsi, diğer kameralarda yalnız Dünya'nın 0,05 AB (≈19 Ay uzaklığı) yakınındakiler görünür. Bir asteroide tıkla: bilgi kartı; kartta yörünge, kamerayla izleme ve Laboratuvar'da saptırma denemesi.</p>
+      <p class="note">Dünya'ya yakın tüm asteroitler ile büyük ana kuşak asteroitleri (H &lt; 13,5) ve Jüpiter Truvalıları. Konumlar JPL'in oskülatör öğelerinden Kepler çözümüyle hesaplanır. Güneş sistemi kamerasında hepsi, diğer kameralarda yalnız Dünya'nın 0,05 AB (≈19 Ay uzaklığı) yakınındakiler görünür. Bir asteroide tıkla: bilgi kartı; kartta yörünge, kamerayla izleme ve Laboratuvar'da saptırma denemesi.</p>
     </div>
     <div id="tab-firlatma" class="tabpage tk" role="tabpanel" hidden>
       <div id="launchList" class="launchlist lp"></div>
