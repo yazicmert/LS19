@@ -66,7 +66,7 @@ check('app.js: saptırma brifingi gökyüzü motoru kurulunca yapılır (deney m
 check('sahne: Güneş sistemi (hedefler işaretli, dokununca seçilir) → Dünya yakını (yol, yer eşzamanlı kuşak, Ay) → asteroidin yakın planı → rampa → sonuç yolları',
   /c\.targets && A\.n > 0/.test(br) && /pick: on \? null : \(\) => this\.pickTarget\(q\.des\)/.test(br) && /GEO_R = 42164/.test(br) && /kind: 'ast', fn: \(tt\) => A\.selPos\(tt\)/.test(br) && /this\.placePin\('pad'/.test(br) && /D\.paths = \{ N: res\.pathN, D: res\.pathD \}/.test(br));
 check('modül ön yüklemesi ve stil', /modulepreload" href="js\/brifsaptirma\.js"/.test(html) && /modulepreload" href="js\/brifsaptirmatext\.js"/.test(html) && /\.brief-verdict\.good/.test(css) && /\.brief-search input/.test(css));
-check('işaret adı ekrana sığmıyorsa öbür yana geçer (kabuk; telefonda kenar işaretleri kesilmez)', /const bw = b\.offsetWidth \+ 24, left = o\.left \? px > bw : px \+ bw > r\.width;/.test(read('js/brifkabuk.js')));
+check('işaret adı ekrana sığmıyorsa öbür yana geçer (kabuk; telefonda kenar işaretleri kesilmez)', /n\.classList\.toggle\('left', o\.left \? px > bw : px \+ bw > gw\)/.test(read('js/brifkabuk.js')));
 
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

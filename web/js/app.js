@@ -114,9 +114,11 @@ const canvas = $('#view'), chkNbody = $('#chkNbody');
 const world = new World(canvas, $('#labels'));
 // GPU bağlamı 30 sn içinde ikinci kez kaybolursa dokular geri yüklenemez (bellek için bırakılmıştı) ve sayfa yenileme döngüye girerdi: kullanıcıya bildirilir
 world.onContextProblem = () => {
-  $('#loading').style.display = 'grid'; $('#loadBar').style.width = '100%'; $('#loadMsg').textContent = 'Grafik bağlamı tekrar kayboldu; dokular geri yüklenemedi. Sayfayı yenileyin.';
+  $('#loading').style.display = 'grid'; $('#loadBar').style.width = '100%'; $('#loadMsg').textContent = 'Grafik bağlamı kayboldu; dokular geri yüklenemedi. Sayfayı yenileyin.';
   $('#loadBack').hidden = false; $('#loadBack').textContent = 'Sayfayı yenile'; $('#loadBack').onclick = () => location.reload();
 };
+// tarayıcı kaybolan bağlamı hiç geri vermezse 'restored' olayı gelmez ve ekran kara kalırdı: 6 sn beklenir (video kaydındaysa nedeni kayıt paneli anlatır)
+canvas.addEventListener('webglcontextlost', () => setTimeout(() => { if (world.renderer.getContext().isContextLost() && !kayitta()) world.onContextProblem(); }, 6000));
 let lastFrame = performance.now(), autoPilot = true;
 const manual = { throttle: 0, mode: 'PRO' };
 
@@ -932,13 +934,14 @@ $('#chkAutoWarp').onchange = (e) => send({ cmd: 'autoWarp', on: e.target.checked
 chkNbody.onchange = (e) => send({ cmd: 'solver', nbody: e.target.checked });
 $('#chkAuto').onchange = (e) => { send({ cmd: 'auto', on: e.target.checked }); };
 function syncAuto() {
-  $('#chkAuto').checked = autoPilot; $('#manual').hidden = autoPilot; refreshTreeMenus();
+  $('#chkAuto').checked = autoPilot; $('#manual').hidden = autoPilot; document.body.classList.toggle('elle-kumanda', !autoPilot); refreshTreeMenus();          // sınıf: yerleşim kuralları (:has() her DOM değişiminde bütün sayfayı yeniden eşleştirir)
   if (!autoPilot) { manual.throttle = 0; $('#thrSlider').value = 0; $('#thrSet').textContent = '%0'; }
 }
 $('#btnPerturb').onclick = () => send({ cmd: 'perturb', dv: 2.0 });
 $('#btnRestart').onclick = () => { send({ cmd: 'restart' }); };
 $('#thrSlider').oninput = (e) => { manual.throttle = e.target.value / 100; $('#thrSet').textContent = '%' + e.target.value; send({ cmd: 'manual', throttle: manual.throttle }); };
 document.querySelectorAll('#manual [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+$('#btnSeparate').addEventListener('click', () => send({ cmd: 'separate' }));          // B kısayolunun dokunmatik karşılığı
 function setMode(m) {
   send({ cmd: 'manual', mode: m }); modGoster(m);
 }
@@ -1016,7 +1019,7 @@ function applyUrlParams() {
   // ?mode=sky | lab [&exp=ay|saptirma]; eski adresler: ?mode=mission → Laboratuvar › Ay görevi, ?tab=<görev sekmesi> → Ay görevi, ?tab=saptirma → saptırma
   let stored = null, storedExp = null; try { stored = localStorage.getItem('ls19.mode'); storedExp = localStorage.getItem('ls19.exp'); } catch (e) { /* özel pencere */ }
   const qm = q.get('mode'), tab = q.get('tab');
-  const r = resolveView({ mode: qm || stored, exp: qm ? q.get('exp') : (q.get('exp') || storedExp), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
+  const r = resolveView({ mode: qm || (q.get('exp') ? null : stored), exp: qm ? q.get('exp') : (q.get('exp') || storedExp), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
   if (r) setWorkspace(r.view, false, r.exp); else syncWorkspace(false);                     // değer yok: açılış deney merkezi (HTML ilk durumu; motor ve araç görünürlüğü eşlenir)
   if (tab) ui.setTab(tab);
   const sc = secenekParam(q, 'skycam', Object.keys(SKY_CAM)); if (sc) setSkyCam(sc);
@@ -1083,6 +1086,9 @@ function sheetGrip(panel) {
   });
 }
 sheetGrip($('#labPanel')); sheetGrip($('#skyPanel'));
+// açık kart ya da panel → body.acik-kart (style.css). Aynı kural :has() ile yazılınca göstergeler her yenilendiğinde bütün sayfanın biçemi yeniden hesaplanıyordu
+{ const K = ['#hud', '#skyHud', '#labPanel', '#skyPanel'].map((s) => $(s)), yaz = () => document.body.classList.toggle('acik-kart', K.some((e) => e.classList.contains('open')));
+  const g = new MutationObserver(yaz); for (const e of K) g.observe(e, { attributes: true, attributeFilter: ['class'] }); yaz(); }
 // iOS Safari touch-action'ı tam uygulamaz: sayfa büyütme hareketi kesilir
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 installGlossary([$('#labPanel'), $('#skyPanel')]);                                 // kısaltmalara dokununca tanım (glossary.js)
@@ -1100,4 +1106,6 @@ window.LS19 = { get brief() { return brief; }, briefs, world, ui, send, ascent, 
   get sats() { return S.sats; }, get asts() { return S.asts; }, get astui() { return S.astui; }, get updater() { return updater; }, get tracker() { return S.tracker; }, get skyui() { return S.skyui; }, get launches() { return S.launches; } };
 window.ROCSIM = window.LS19;
 
-boot().catch((err) => { $('#loadMsg').textContent = 'Hata: ' + err.message + ' — siteyi yerel sunucuyla (baslat.command) ya da bulutta açın.'; console.error(err); });
+// modüller çalıştı: açılış bekçisi (index.html) susar; açılış verisi inmezse nedeni ve "Sayfayı yenile" yine onunla gösterilir
+window.LS19_ACILIS.hazir();
+boot().catch((err) => { window.LS19_ACILIS.hata(/fetch|load|network|http|json|\b[45]\d\d\b/i.test(err.message) ? 'veri' : 'kod', err.message); console.error(err); });

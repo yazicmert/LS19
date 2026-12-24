@@ -154,7 +154,7 @@ button.brief-pin:disabled { opacity: 1; cursor: default; }                      
 /* telefon: tutamak düğmesi listeyi tam ekrana büyütür ya da sahneyi gösterir */
 .brief-grab { display: none; }
 @media (max-width: 700px) {
-  .brief-grab { display: block; align-self: center; width: 64px; height: 22px; margin: -8px auto 6px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .brief-grab { display: block; flex: none; align-self: center; width: 64px; height: 22px; margin: -8px auto 6px; padding: 0; border: 0; background: none; cursor: pointer; }
   .brief-grab span { display: block; width: 40px; height: 4px; margin: 0 auto; border-radius: 2px; background: var(--line-2); }
   .brief-step.full { top: calc(64px + var(--st)); max-height: none; }
 }

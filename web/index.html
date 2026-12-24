@@ -9,6 +9,12 @@
      Dokular <link rel=preload> ile DEĞİL, doğrudan fetch ile başlatılır ve söz window.LS19_EARLY'de saklanır; texload.js aynı sözü kullanır (tek istek).
      (Chromium büyük bir preload yanıtını sonraki fetch() ile eşlerken ara sıra "Failed to fetch" veriyordu: yedek dosya gereksiz iniyordu.)
      Dosya listesi js/texplan.js'in ilk yükleme planıyla aynı (test/test_texplan.js denetler). priority=low: önce JS modülleri insin. -->
+<!-- importmap her modül isteğinden ÖNCE durmalı: aşağıdaki dil betiği İngilizcede sözlüğü modulepreload ile ister. Tek importmap kuralındaki tarayıcılarda (Chrome 133 öncesi,
+     Firefox) ilk modül isteğinden sonra gelen importmap yok sayılır, "three" çözülemez ve sayfa açılmazdı. -->
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/",
+  "motion": "./lib/motion.esm.js", "number-flow": "./lib/number-flow.esm.js", "torph": "./lib/torph.esm.js" } }
+</script>
 <!-- Arayüz dili (js/i18n.js ile aynı kural): ?lang=en|tr (hatırlanır) → localStorage → tarayıcı dili (tr* ise Türkçe, değilse İngilizce).
      İngilizcede sözlük (js/i18n/en.js) erkenden indirilir ve sayfa çevrilene dek gizlenir (en çok 6 s). -->
 <script id="langBoot">
@@ -25,6 +31,48 @@
   }
 })();
 </script>
+<!-- Açılış bekçisi: modüller hiç çalışamazsa (dosya inmedi, WebGL yok, eski tarayıcı) app.js kendini anlatamaz; yükleme örtüsünde sonsuza dek beklemek yerine neden ve
+     "Sayfayı yenile" düğmesi gösterilir. Bu yüzden modül değildir ve iki dilin metnini kendisi taşır (sözlük inmemiş olabilir). app.js: hazir() ve hata(). -->
+<script id="acilisBekcisi">
+(function () {
+  var en = window.LS19_LANG === 'en' ? 1 : 0, hazir = false, gosterildi = false;
+  var M = {
+    ag: ['LS19 dosyalarının bir bölümü inmedi. İnternet bağlantını denetleyip sayfayı yenile.', 'Some LS19 files could not be downloaded. Check your internet connection and reload the page.'],
+    webgl: ['Bu tarayıcıda 3B grafik (WebGL 2) açılamadı. Donanım hızlandırmayı aç, öteki sekmeleri kapat ya da güncel bir tarayıcı dene.', 'This browser could not start 3D graphics (WebGL 2). Turn on hardware acceleration, close other tabs or try an up-to-date browser.'],
+    kod: ['LS19 bu tarayıcıda başlatılamadı. Tarayıcını güncelleyip sayfayı yenile.', 'LS19 could not start in this browser. Update your browser and reload the page.'],
+    veri: ['Açılış verileri inmedi. İnternet bağlantını denetleyip sayfayı yenile.', 'The startup data could not be downloaded. Check your internet connection and reload the page.'],
+    yerel: ['LS19 dosyadan açılamaz: web klasöründeki baslat.command (Windows: baslat.bat) ile başlat.', 'LS19 cannot run from a file: start it with baslat.command (Windows: baslat.bat) in the web folder.'],
+    yavas: ['Bağlantı yavaş: LS19 hâlâ iniyor. Biraz daha bekleyebilir ya da sayfayı yenileyebilirsin.', 'Slow connection: LS19 is still downloading. You can wait a little longer or reload the page.']
+  };
+  function goster(k, ayrinti) {
+    var ortu = document.getElementById('loading'), m = document.getElementById('loadMsg'), b = document.getElementById('loadBack');
+    if (!m || !b) { document.addEventListener('DOMContentLoaded', function () { goster(k, ayrinti); }); return; }
+    document.documentElement.classList.remove('i18n-wait');
+    ortu.style.display = 'grid'; m.setAttribute('role', 'alert'); m.setAttribute('translate', 'no');
+    m.textContent = M[location.protocol === 'file:' ? 'yerel' : k][en] + (ayrinti ? ' (' + String(ayrinti).slice(0, 160) + ')' : '');
+    b.textContent = ['Sayfayı yenile', 'Reload page'][en]; b.onclick = function () { location.reload(); }; b.hidden = false; gosterildi = k;
+  }
+  window.LS19_ACILIS = {
+    hata: goster,
+    hazir: function () {
+      hazir = true; clearTimeout(z); if (!gosterildi) return;
+      var m = document.getElementById('loadMsg'); m.removeAttribute('role'); m.removeAttribute('translate'); document.getElementById('loadBack').hidden = true;
+    }
+  };
+  function sorun(e, dosya) {
+    if (hazir || (gosterildi && gosterildi !== 'yavas') || (dosya && dosya.indexOf(location.origin) !== 0)) return;          // eklenti hataları bizim değil
+    var t = String((e && e.message) || e || '');
+    goster(/webgl/i.test(t) ? 'webgl' : /fetch|load|network/i.test(t) ? 'ag' : 'kod', /webgl/i.test(t) ? '' : t);
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') { if (!hazir) goster('ag'); } else if (t === window) sorun(e.error || e.message, e.filename);
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { sorun(e.reason); });
+  var z = setTimeout(function () { if (!hazir && !gosterildi) goster('yavas'); }, 45000);
+})();
+</script>
+<noscript><style>#loading { display: none !important; } .nojs { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 24px; text-align: center; background: #07080d; color: #f8fafc; font: 15px/1.5 system-ui, sans-serif; }</style></noscript>
 <style>html.i18n-wait #app { visibility: hidden; }</style>
 <script id="earlyFetch">
 (function () {
@@ -50,10 +98,13 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<!-- Paylaşım kartı ve asıl adres: WhatsApp, X ve LinkedIn göreli og:image'ı çözmez, tam adres ister. Asıl adres pages.dev kopyasını ve ?exp=… biçimlerini tek sayfada toplar (site oradan da açılır) -->
+<link rel="canonical" href="https://ls19.lookstar19.org/">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://ls19.lookstar19.org/">
 <meta property="og:title" content="LS19 · Look Star 19">
 <meta property="og:description" content="Dünya'dan Ay'a canlı görev, canlı uydular ve asteroitler, asteroit saptırma fizik motoru — tarayıcıda, gerçek zamanlı.">
-<meta property="og:image" content="og-image.jpg">
+<meta property="og:image" content="https://ls19.lookstar19.org/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -67,10 +118,6 @@
 <link rel="stylesheet" href="css/cinema.css">
 <link rel="stylesheet" href="css/producer.css">
 <link rel="stylesheet" href="css/brifing.css">
-<script type="importmap">
-{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/",
-  "motion": "./lib/motion.esm.js", "number-flow": "./lib/number-flow.esm.js", "torph": "./lib/torph.esm.js" } }
-</script>
 <!-- Modül grafiği düz liste olarak paralel indirilir (içe aktarma zinciri tek tek keşfedilirse her seviye bir ağ gidiş-dönüşü); liste test/test_preload.js ile grafikten doğrulanır (node test/test_preload.js --print) -->
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/engine.js">
@@ -247,6 +294,7 @@
 <link rel="modulepreload" href="js/worker.js">
 </head>
 <body data-mode="lab" data-engine="mission" data-exp="home">
+<noscript><p class="nojs" translate="no">LS19 JavaScript gerektirir. · LS19 requires JavaScript.</p></noscript>
 <div id="app">
   <canvas id="view"></canvas>
   <div id="labels"></div>
@@ -300,8 +348,9 @@
       <button data-mode="RADIN">Radyal iç <kbd>E</kbd></button>
       <button data-mode="SRFRETRO">Yüzeye göre geri <kbd>R</kbd></button>
       <button data-mode="HOLD">Sabit tut <kbd>H</kbd></button>
+      <button id="btnSeparate" type="button">Kademeyi ayır <kbd>B</kbd></button>
     </div>
-    <div class="mrow hint"><kbd>Shift</kbd>/<kbd>Ctrl</kbd> itki ±, <kbd>Z</kbd> tam, <kbd>X</kbd> kes, <kbd>B</kbd> kademe ayır</div>
+    <div class="mrow hint"><kbd>Shift</kbd>/<kbd>Ctrl</kbd> itki ±, <kbd>Z</kbd> tam, <kbd>X</kbd> motoru kes</div>
   </section>
 
   <footer id="controls" class="dock" data-for="lab@mission" aria-label="Görev denetimleri">
@@ -397,7 +446,7 @@
       <div class="tk-head"><h3><i data-icon="satellite"></i> Takip listesi</h3><span id="watchCount" class="tk-count"></span></div>
       <div class="tk-search"><i data-icon="search"></i><input id="watchAdd" type="search" placeholder="Uydu ekle: ad ya da NORAD no" aria-label="Takip listesine uydu ekle" autocomplete="off" spellcheck="false"></div>
       <ul id="watchResults" class="sresults tk-results"></ul>
-      <ul id="watchList" class="watch tk-watch" aria-live="polite"></ul>
+      <ul id="watchList" class="watch tk-watch"></ul>
       <div class="tk-head">
         <h3><i data-icon="clock"></i> Yaklaşan geçişler</h3>
         <div id="passFilter" class="tk-seg" role="group" aria-label="Geçiş süzgeci"><button type="button" data-vis="1" title="Yalnız çıplak gözle görünen geçişler">Görünür</button><button type="button" data-vis="0" title="Gündüz ve gölgedekiler dahil tüm geçişler">Tümü</button></div>
