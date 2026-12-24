@@ -24,8 +24,8 @@ gez('data/'); gez('models/');
 // ---------------------------------------------------------------- fırlatmalar ve yükler
 const db = okuJson('../data/launchdb.json'), c = db.c, n = c.t.length, yukler = [];
 for (const f of jsonlar.filter((x) => x.startsWith('data/payloads/'))) { const j = JSON.parse(oku(f)); for (const [tag, L] of Object.entries(j.L)) for (const p of L) yukler.push({ tag, p }); }
-{ // COSPAR sayıları her yıl 1'den başlayıp atlamadan gider: eksik kalan fırlatma burada görünür
-  const yil = new Map(), kotu = [], yilSon = +c.tag[n - 1].slice(0, 4);              // son 10 numara: GCAT yeni fırlatmayı geç yazabilir for (const t of c.tag) { const m = /^(\d{4})-(\d{3})$/.exec(t); if (m) { if (!yil.has(m[1])) yil.set(m[1], new Set()); yil.get(m[1]).add(+m[2]); } }
+{ // COSPAR sayıları her yıl 1'den başlayıp atlamadan gider: eksik kalan fırlatma burada görünür (son yılın son 10 numarası dışında: GCAT yeniyi geç yazabilir)
+  const yil = new Map(), kotu = [], yilSon = +c.tag[n - 1].slice(0, 4); for (const t of c.tag) { const m = /^(\d{4})-(\d{3})$/.exec(t); if (m) { if (!yil.has(m[1])) yil.set(m[1], new Set()); yil.get(m[1]).add(+m[2]); } }
   for (const [y, s] of yil) for (let i = 1, son = Math.max(...s) - (+y === yilSon ? 10 : 0); i <= son; i++) if (!s.has(i)) kotu.push(`${y}-${String(i).padStart(3, '0')}`);
   check(`COSPAR sıra numaraları ${yil.size} yılda da kesintisiz, etiketler tekil${ilk(kotu)}`, yil.size >= 64 && !kotu.length && new Set(c.tag).size === n); }
 { const kotu = []; for (let i = 0; i < n; i++) { const s = db.site[c.site[i]];
