@@ -84,7 +84,7 @@ export class World {
     // Video kaydı sürerken kaybolduysa (kayitta: exporter.js) kendiliğinden yenilenmez: kayıt hatayla biter, panel nedeni gösterir
     canvas.addEventListener('webglcontextrestored', () => {
       if (this.ctxKayitta) { if (this.onContextProblem) this.onContextProblem(); return; }
-      let last = 0; try { last = +sessionStorage.getItem('ls19.ctxReload') || 0; sessionStorage.setItem('ls19.ctxReload', String(Date.now())); } catch (err) { /* depolama kapalı */ }
+      let last = Date.now(); try { last = +sessionStorage.getItem('ls19.ctxReload') || 0; sessionStorage.setItem('ls19.ctxReload', String(Date.now())); } catch (err) { /* depolama kapalı: kayıplar sayılamaz, döngüye girmemek için yenilenmez, söylenir */ }
       if (Date.now() - last > 30000) location.reload(); else if (this.onContextProblem) this.onContextProblem();
     });
     this.scene = new THREE.Scene();
@@ -636,6 +636,7 @@ export class World {
     if (!e) { const m = makeUpperStage(key); if (!m) return; e = this.stageModels[key] = m; }
     this.stageKey = key; this.stageModel = e.group; Object.assign(this.place.stage, e.place);
     const MS = this.place.stage;
+    for (const f of [this.flameS, ...this.flameSx, ...this.rcsSets.tli.jets.map((j) => j.m)]) { f.material.dispose(); if (f.geometry !== this._rcsGeo) f.geometry.dispose(); if (f.userData.glow) f.userData.glow.material.dispose(); }   // eski alevler yalnız buradaydı
     this.vehicle.remove(this.stackStage);
     this.stackStage = e.group.clone(); this.stackStage.position.set(0, 0, -3.05 * KM); this.vehicle.add(this.stackStage);
     this.flameS = this.makeStagePlume(this.stackStage, MS, e.plume, e.place.engines || [[0, 0]]);
@@ -742,6 +743,9 @@ export class World {
     rel([0, 0, 0], this.earth.position); this.earth.quaternion.copy(m3ToQuat(E.mT(Mitrf)));
     this.atm.position.copy(this.earth.position); this.earthLodUpdate();
     this.atm.material.side = this.earth.position.length() < E.R_E * 1.0125 ? THREE.BackSide : THREE.FrontSide;      // atmosferin içinden (kalkış): arka yüz
+    // kalkışta kamera atmosferin içindeyken kabuk gök kubbesinden (ascentview.js, −9) ÖNCE çizilir: kubbe yerde opak, irtifayla saydamlaşır ve altından kabuk belirir.
+    // Kubbenin üstüne çizilince tek saçılmalı kabuk ufukta gökyüzünü söndürüp koyu zeytin yeşili bir şerit bırakıyordu
+    this.atm.renderOrder = this.asc && this.atm.material.side === THREE.BackSide ? -10 : 0;
     if (this.earthLod === 0) this.bodyBand(this.earth, E.R_E - 0.07, E.R_E);                          // ince ağ: yalnız ufkun berisindeki yamalar
     rel(rm, this.moon.position); this.moon.quaternion.copy(m3ToQuat(E.mT(Mme)));
     this.moonLodUpdate();

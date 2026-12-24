@@ -39,10 +39,11 @@ export const ROCKETS = {
     stage: { name: 'S-IVB + IU', dry: 13500 + 2041, tank: 106400, T: 1033.1, isp: 421, engines: 1, prop: 'LH2/LOX', engine: 'J-2' },
     ref: { kind: 'TLI', P: 46768, src: 'Apollo 17 TLI yükü: CSM 30.320 kg + LM 16.448 kg (NASA PDS)' },
     model: 'sivb',
-    // Apollo 11 uçuş günlüğü: S-IC/S-II ayrılması T+2:42, S-II/S-IVB T+9:09, yörüngeye giriş T+11:49
+    // Apollo 11 uçuş günlüğü: S-IC/S-II ayrılması T+2:42, kaçış kulesi T+3:18, S-II/S-IVB T+9:09, yörüngeye giriş T+11:49. S-II/S-IVB kesmesi S-IVB'nin silindirinin
+    // dibinde (modelde y 72,97 m): konik ara kademe S-II'de kalır (Saturn V Flight Manual SA-504, S-II/S-IVB interstage)
     // veh (yaklaşık): kalkış 2.940 t, 5 × F-1 (deniz seviyesi 6.770 kN, vakum 7.770 kN) → itki/ağırlık 1,18; S-IC yakıtı 2.077 t (kütle oranı ~3,4);
     // S-II: 5 × J-2 (5.100 kN), ~680 t → 237 t; S-IVB 1. yakış: J-2 1.033 kN. β = m/(Cd·A), A = 80 m², Cd ≈ 0,5
-    ascent: { tIns: 709, lv: 'saturnv', props: ['kerolox', 'hydrolox', 'hydrolox'], veh: { m0: 2940, hSep: 66.1, beta: 73500, tVert: 12, tPitch: 8, stages: [{ t0: 0, t1: 161.6, twr: 1.18, mr: 3.4, alt: 0.148 }, { t0: 164, t1: 548.2, twr: 0.77, mr: 2.87 }, { t0: 552, t1: 699, twr: 0.55, mr: 1.19 }] }, events: [{ t: 162, cut: 42.1, name: 'S-IC ayrıldı' }, { t: 549, cut: 67.0, name: 'S-II ayrıldı' }],
+    ascent: { tIns: 709, lv: 'saturnv', props: ['kerolox', 'hydrolox', 'hydrolox'], veh: { m0: 2940, hSep: 66.1, beta: 73500, tVert: 12, tPitch: 8, stages: [{ t0: 0, t1: 161.6, twr: 1.18, mr: 3.4, alt: 0.148 }, { t0: 164, t1: 548.2, twr: 0.77, mr: 2.87 }, { t0: 552, t1: 699, twr: 0.55, mr: 1.19 }] }, events: [{ t: 162, cut: 42.1, name: 'S-IC ayrıldı' }, { t: 198, part: 'las', name: 'Fırlatma iptal sistemi atıldı' }, { t: 549, cut: 72.9, name: 'S-II ayrıldı' }],
       src: { t: 'Apollo 11 Flight Journal — Day 1: Launch and Reaching Earth Orbit', u: 'https://www.nasa.gov/history/afj/ap11fj/01launch.html' } },
     stageNote: 'S-IVB + IU — Saturn V\'nin 3. kademesi (S-IC ve S-II kalkışta ayrıldı; yörüngeye yalnız bu kademe ulaşır)',
   },
@@ -92,9 +93,9 @@ export const ROCKETS = {
       dims: { D: 5.4, L: 11.7, bell: { exitD: 1.45, len: 2.2 } } },
     ref: { kind: 'TLI', P: 6200, src: 'VC2 TLI 6,2 t (ULA başarım tablosu, ikincil)' },
     model: 'centaur',
-    // yaklaşık Vulcan VC2S zaman çizelgesi (Cert-1): katı iticiler ~T+1:41, kaporta ~T+3:45, 1. kademe ayrılması ~T+5:05
+    // Vulcan VC2S zaman çizelgesi (ULA, Cert-1): katı iticiler T+1:50, 1. kademe ayrılması T+5:05, kaporta Centaur V ateşlendikten sonra T+5:23
     // veh (yaklaşık): kalkış ~547 t (VC2S), 2 × BE-4 (2.447 kN) + 2 × GEM 63XL; katı iticiler ~100 s, 1. kademe ~300 s, Centaur V
-    ascent: { tIns: 690, lv: 'vulcan', props: ['solid', 'methalox', 'hydrolox'], veh: { m0: 547, hSep: 38, beta: 80000, tVert: 10, tPitch: 6, stages: [{ t0: 0, t1: 100, twr: 1.5, mr: 1.7, alt: 0.1 }, { t0: 101, t1: 300, twr: 1.1, mr: 2.6 }, { t0: 310, t1: 680, twr: 0.45, mr: 1.9 }] }, events: [{ t: 101, part: 'booster', name: 'Katı yakıtlı iticiler ayrıldı' }, { t: 225, part: 'fairing', name: 'Burun kaportası atıldı' }, { t: 305, cut: 38.5, name: '1. kademe ayrıldı' }], approx: true,
+    ascent: { tIns: 690, lv: 'vulcan', props: ['solid', 'methalox', 'hydrolox'], veh: { m0: 547, hSep: 38, beta: 80000, tVert: 10, tPitch: 6, stages: [{ t0: 0, t1: 100, twr: 1.5, mr: 1.7, alt: 0.1 }, { t0: 101, t1: 300, twr: 1.1, mr: 2.6 }, { t0: 310, t1: 680, twr: 0.45, mr: 1.9 }] }, events: [{ t: 110, part: 'booster', name: 'Katı yakıtlı iticiler ayrıldı' }, { t: 305, cut: 38.5, name: '1. kademe ayrıldı' }, { t: 323, part: 'fairing', name: 'Burun kaportası atıldı' }], approx: true,
       src: { t: 'ULA — Vulcan', u: 'https://www.ulalaunch.com/rockets/vulcan-centaur' } },
     stageNote: 'Centaur V — Vulcan\'ın üst kademesi (birinci kademe ve katı iticiler kalkışta ayrıldı)',
   },

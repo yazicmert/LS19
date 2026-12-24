@@ -8,7 +8,8 @@ export class ProfileCompare {
   // deps: { ui, cachedDesign(ms, cfg), designCache (Map), cacheKey(ms, cfg), tOfUtcMs, missionEtWindow(tStart, cfg) }; başlangıç günü ve tasarım durumu ortak durumdan (appstate.js)
   constructor(deps) { Object.assign(this, deps); this.comparing = false; this.cancelled = false; this.job = new DesignJob(); this.errors = new Map(); }
   cancel() { this.cancelled = true; this.job.drop(); }
-  cfg(key) { return { ...PROFILES[key].cfg, rocket: this.ui.rocket, moonSite: this.ui.getConfig().moonSite }; }          // profil + seçili roket + seçili Ay iniş yeri
+  // profil + seçili roket (kullanıcınınki tanımıyla), iniş aracı, rampa ve Ay iniş yeri: satıra tıklayınca tasarlanacak görevin aynısı (ui.setConfig profilde bunları korur)
+  cfg(key) { const c = this.ui.getConfig(); return { ...PROFILES[key].cfg, rocket: this.ui.rocket, ozel: c.ozel, lander: c.lander, site: c.site, moonSite: c.moonSite }; }
   // başarısız tasarımın nedeni, tasarım önbelleğiyle aynı anahtarla saklanır: tarih, roket ya da iniş yeri değişince eski neden kendiliğinden görünmez olur
   rows() {
     const ms = S.START_MS;
@@ -28,11 +29,11 @@ export class ProfileCompare {
   async run() {
     if (this.comparing || S.designing) return;
     this.comparing = true; this.cancelled = false; this.errors.clear();                       // yeniden istenen karşılaştırma başarısız olanları da yeniden dener
-    const ms = S.START_MS, rows = this.rows(), tFrom = this.tOfUtcMs(ms), tStart = tFrom - 86400, show = (msg) => this.ui.setCompare(rows, msg);
+    const ms = S.START_MS, rows = this.rows(), cfgs = Object.fromEntries(rows.map((r) => [r.key, this.cfg(r.key)])), tFrom = this.tOfUtcMs(ms), tStart = tFrom - 86400, show = (msg) => this.ui.setCompare(rows, msg);
     try {
       for (const r of rows) {
         if (r.D) continue;
-        const cfg = this.cfg(r.key), id = this.cacheKey(ms, cfg);
+        const cfg = cfgs[r.key], id = this.cacheKey(ms, cfg);                                 // seçim karşılaştırma sürerken değişirse satırlar baştaki seçimle kalır
         r.busy = true; show(`${r.name} hesaplanıyor…`);
         try {
           r.D = await this.design({ tFrom, tStart, cfg }, (m) => show(`${r.name}: ${m.slice(0, 60)}`));

@@ -59,6 +59,7 @@ export function buildPad(THREE, mergeGeometries, key, opts = {}) {
   const group = new THREE.Group(), parts = [], L = padLayout(key, opts);
   const steel = new THREE.MeshLambertMaterial({ color: 0x8e9196 }), conc = new THREE.MeshLambertMaterial({ color: 0x9a978f }), dark = new THREE.MeshLambertMaterial({ color: 0x3a3936 });
   const white = new THREE.MeshLambertMaterial({ color: 0xe6e4de }), red = new THREE.MeshLambertMaterial({ color: 0xb8432f });
+  const top = (L.find((p) => p.type === 'octagon') || { h: 0 }).h;                              // rampa yüzeyi (m): roket tabanı buraya oturur (ascentview.js taban)
   let kind = 'struct';                                                                         // 'base': rampa zemini ve hendek (OSM binaları varken de kalır)
   const add = (m) => { m.userData.kind = kind; group.add(m); parts.push(m); return m; };
   const box = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
@@ -68,7 +69,7 @@ export function buildPad(THREE, mergeGeometries, key, opts = {}) {
       const g = new THREE.CylinderGeometry(p.r, p.r, p.h + 1.6, 8); g.rotateY(Math.PI / 8); g.translate(0, p.h / 2 - 0.8, 0); add(new THREE.Mesh(g, conc));
     } else if (p.type === 'trench') {                                                          // hendek: koyu taban ve iki duvar (rampa yüzeyinin hemen üstünde; derinlik görünmez)
       const ns = p.dir === 'ns', len = p.len, w = p.w;
-      const g = [box(ns ? w : len, 0.4, ns ? len : w, p.x, 0.3, p.z + (ns ? len / 2 - 8 : 0))];
+      const g = [box(ns ? w : len, 0.4, ns ? len : w, p.x, top - 0.15, p.z + (ns ? len / 2 - 8 : 0))];
       add(new THREE.Mesh(mergeGeometries(g), dark));
     } else if (p.type === 'lattice') {                                                         // kafes kule: dört köşe direği, her bölmede yatay kuşak ve çapraz
       const g = [], hw = p.w / 2, hd = p.d / 2, s = 0.45, nB = Math.max(1, Math.round(p.h / p.bay)), bay = p.h / nB;
@@ -101,5 +102,49 @@ export function buildPad(THREE, mergeGeometries, key, opts = {}) {
       add(new THREE.Mesh(box(p.w, p.h, p.d, p.x, p.h / 2, p.z), new THREE.MeshLambertMaterial({ color: p.color || 0xcccccc })));
     }
   }
-  return { group, parts };
+  return { group, parts, top };
+}
+
+// SLS Mobile Launcher (ml.glb): roket ekseni modelin orijinidir — alev açıklığının ortası, iki SRB'nin destek ayakları (z ±6 m) ve çekirdeğe yaslanan servis direkleri
+// orijine göre bakışımlıdır. Kule modelde +x'tedir; LC-39B'de rampanın KUZEYİNDE durur (rampa çerçevesinde −z): 90° döndürülür, SRB'ler doğu–batıya gelir.
+// taban: SRB eteklerinin oturduğu ayakların tepesi (m; 15,5 m, roket modelinde etek y = 0,2): roket tabanı rampa zemininden bu kadar yüksektedir
+export const ML = { rotY: Math.PI / 2, taban: 15.3, kol: { x: 15.6, z: 7.6, y0: 89.7, y1: 97.6, xMax: 10.5 } };
+// ekip erişim kolunu geri çek: modelde kola uzanmış (kapsüle dayalı) durur, kalkışta kulenin yanına dönmüştür. Kol, menteşeye (x, z) göre 90° döndürülür;
+// kolun parçaları, kol yüksekliğinde kalıp roketin yanına uzanan bağlı üçgen kümeleridir. Döner: döndürülen köşe sayısı
+export function foldArm(THREE, root, K = ML.kol) {
+  root.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), inv0 = root.matrixWorld.clone().invert(), R = new THREE.Matrix4().makeTranslation(K.x, 0, K.z).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(-K.x, 0, -K.z));
+  const seen = new Map(), up = [], pos = [], meshes = [];                                                       // konumla kaynaklanmış köşeler (2 cm) ve birleşik kümeler
+  const find = (a) => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry.index) return;
+    const P = o.geometry.attributes.position, M = inv0.clone().multiply(o.matrixWorld), id = new Int32Array(P.count), I = o.geometry.index.array;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(M); const k = Math.round(v.x * 50) + ',' + Math.round(v.y * 50) + ',' + Math.round(v.z * 50);
+      let n = seen.get(k); if (n === undefined) { n = up.length; seen.set(k, n); up.push(n); pos.push([v.x, v.y, v.z]); } id[i] = n;
+    }
+    for (let i = 0; i < I.length; i += 3) { const a = find(id[I[i]]); up[find(id[I[i + 1]])] = a; up[find(id[I[i + 2]])] = a; }
+    meshes.push({ o, id, M });
+  });
+  const B = new Map(); pos.forEach(([x, y], i) => { const r = find(i), b = B.get(r) || [Infinity, Infinity, -Infinity]; B.set(r, [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], y)]); });
+  const kol = (n) => { const b = B.get(find(n)); return b[0] < K.xMax && b[1] > K.y0 && b[2] < K.y1; };
+  let sayi = 0;
+  for (const { o, id, M } of meshes) {
+    if (!id.some(kol)) continue;
+    const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, p = new Float32Array(P.count * 3), nr = N && new Float32Array(P.count * 3), T = M.clone().invert().multiply(R).multiply(M), T3 = new THREE.Matrix3().getNormalMatrix(T);
+    for (let i = 0; i < P.count; i++) {
+      const on = kol(id[i]); v.fromBufferAttribute(P, i); if (on) { v.applyMatrix4(T); sayi++; } v.toArray(p, i * 3);
+      if (N) { v.fromBufferAttribute(N, i); if (on) v.applyMatrix3(T3).normalize(); v.toArray(nr, i * 3); }
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (N) g.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
+    g.computeBoundingBox(); g.computeBoundingSphere();
+  }
+  return sayi;
+}
+// rampada gövde x ekseninin (iki yan iticinin doğrultusu) doğuya gelmesi için gövdenin kendi ekseni çevresindeki dönüşü (rad). Yönelim quatZto'dan gelir (z → itki, en kısa
+// dönüş): yuvarlanma açısı rampanın o anki sağ açıklığına bağlı, yani rastgeleydi; iticiler Mobile Launcher'daki yerlerine oturmuyordu. up: kalkış ANINDA rampanın dikeyi (ICRF)
+export function padRoll(up) {
+  const n = Math.hypot(up[0], up[1], up[2]), [a, b, c] = up.map((k) => k / n), x = [1 - a * a / (1 + c), -a * b / (1 + c), -a], h = Math.hypot(a, b) || 1, e = [-b / h, a / h, 0];   // x: gövde x ekseni
+  const cr = [x[1] * e[2] - x[2] * e[1], x[2] * e[0] - x[0] * e[2], x[0] * e[1] - x[1] * e[0]];
+  return Math.atan2(cr[0] * a + cr[1] * b + cr[2] * c, x[0] * e[0] + x[1] * e[1] + x[2] * e[2]);
 }

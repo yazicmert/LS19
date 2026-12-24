@@ -49,9 +49,9 @@ if (GCAT) {
     if (line.startsWith('#JCAT')) { hdr = line.slice(1).split('\t'); continue; }
     if (!hdr || line.startsWith('#') || !line) continue;
     const p = line.split('\t').map((x) => x.trim()), r = Object.fromEntries(hdr.map((h, i) => [h, p[i]]));
-    if (!/^\d+$/.test(r.Satcat || '')) continue;
+    const no = /^\d+$/.test(r.Satcat || '') ? +r.Satcat : +(/^S0*(\d+)$/.exec(r.JCAT || '') || [])[1]; if (!no) continue;          // 'NNA' yazılmış olabilir: JCAT'in numarası
     const m = /^(\d{4})\s+([A-Z][a-z]{2})\s+(\d{1,2})(?:\s+(\d{2})(\d{2}))?/.exec(r.DDate || '');
-    gcat.set(+r.Satcat, { status: r.Status, t: m ? Date.UTC(+m[1], MON[m[2]], +m[3], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0) : null, kesin: !!(m && m[4]) && !/\?/.test(r.DDate) });
+    gcat.set(no, { status: r.Status, t: m ? Date.UTC(+m[1], MON[m[2]], +m[3], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0) : null, kesin: !!(m && m[4]) && !/\?/.test(r.DDate) });
   }
   console.log(`GCAT: ${gcat.size} kayıt`);
 }

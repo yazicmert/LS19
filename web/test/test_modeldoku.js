@@ -8,7 +8,7 @@ import { register } from 'node:module';
 import fs from 'fs';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { modelDoku, ANIZOTROPI } = await import('../js/modeldoku.js');
+const { modelDoku, yonDuzelt, ANIZOTROPI } = await import('../js/modeldoku.js');
 const { loadPlanetTextures } = await import('../js/planets.js');
 
 let fail = 0;
@@ -24,8 +24,12 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   check('modelDoku: metal tavanı yalnız istenince', a.metalness === 1 && (modelDoku(g, { metalTavan: 0.4 }), a.metalness === 0.4 && b.metalness === 0.2));
   const p = () => { const g2 = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ transmission: 1 }); g2.add(new THREE.Mesh(new THREE.BufferGeometry(), m)); return [g2, m]; }, [g3, cam] = p(), [g4, cam2] = p();
   modelDoku(g3); modelDoku(g4, { gecirgen: true });
-  check('modelDoku: dışa aktarıcı artığı geçirgenlik kapanır (VAB, RADARSAT-1 cam çizilmez), kullanıcı modelinde kalır', cam.transmission === 0 && cam2.transmission === 1 && /gecirgen: true/.test(rd('../js/usermodel.js')));
+  check('modelDoku: dışa aktarıcı artığı geçirgenlik kapanır (VAB cam çizilmez), kullanıcı modelinde kalır', cam.transmission === 0 && cam2.transmission === 1 && /gecirgen: true/.test(rd('../js/usermodel.js')));
   check('Mobile Launcher ortam yansıması olmadan mat çizilir', /metalTavan: k === 'ml' \? 0 : null/.test(rd('../js/ascentview.js')));
+  // köşe sırası ters küp (kaynak Hinode/SDO/Swift gibi): sıra düzelir, normal ve konum değişmez; sağlam küpün dizinine dokunulmaz
+  const kutu = new THREE.BoxGeometry(), eski = kutu.index, bozuk = new THREE.BoxGeometry(); for (let i = 0; i < 36; i += 3) { const x = bozuk.index.getX(i + 1); bozuk.index.setX(i + 1, bozuk.index.getX(i + 2)); bozuk.index.setX(i + 2, x); }
+  const sayi = [yonDuzelt(kutu), yonDuzelt(bozuk)], duz = bozuk.clone().toNonIndexed(); duz.deleteAttribute('normal'); duz.computeVertexNormals(); const b0 = bozuk.toNonIndexed().attributes.normal.array;
+  check('yonDuzelt: köşe sırası normale uyar, sağlam ağ değişmez', sayi[0] === 0 && kutu.index === eski && sayi[1] === 12 && duz.attributes.normal.array.every((x, i) => Math.abs(x - b0[i]) < 1e-6), sayi.join('/'));
   const yollar = ['satmodels', 'scene', 'ascentview', 'rocketviewer', 'asteroids', 'usermodel'].filter((f) => !/modelDoku\(/.test(rd(`../js/${f}.js`)));
   check('dokulu GLB yükleyen her modül modelDoku çağırır', !yollar.length, yollar.join(', '));
 }

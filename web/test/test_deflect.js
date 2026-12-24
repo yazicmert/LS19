@@ -43,7 +43,14 @@ assert(Math.abs(ca.dist - cad.dist * D.AU) < 1, 'Apophis 2029 JPL CAD ile 1 km i
   const s51 = eng.scan(ca.et, ca.y, D.etFromJd(j51 + 30), { maxDist: 0.05 * D.AU }).list.reduce((a, b) => (Math.abs(D.jdFromEt(a.et) - j51) < Math.abs(D.jdFromEt(b.et) - j51) ? a : b));
   const dd = s51.dist - c51.dist * D.AU, dt = (D.jdFromEt(s51.et) - j51) * 1440;
   console.log('  2051:', s51.dist.toFixed(0), 'km; JPL', (c51.dist * D.AU).toFixed(0), 'km; fark', dd.toFixed(0), 'km,', dt.toFixed(1), 'dk');
-  assert(Math.abs(dd) < 0.001 * c51.dist * D.AU && Math.abs(dt) < 5, '2051 geçişi JPL ile %0,1 ve 5 dk içinde'); }
+  // 2029'daki geçiş 0,1 km'lik farkı ~75.000 kat büyütür; ölçü JPL'in kendi belirsizliğidir (1σ ≈ 79.000 km)
+  const s1 = (c51.dist_max - c51.dist_min) / 6 * D.AU; console.log('        ', (dd / s1).toFixed(2), 'σ');
+  assert(Math.abs(dd) < 0.3 * s1 && Math.abs(dt) < 45, '2051 geçişi JPL ile 0,3σ ve 45 dk içinde'); }
+// yakınsama: taramayı 1980'den başlatmak (geri, sonra ileri tümleme) 2029 mesafesini değiştirmemeli (eski toleransla 69 km oynuyordu)
+{ const e80 = D.etFromJd(2444239.5), c80 = eng.scan(e80, eng.integrate(s.et, s.y, e80).y, ca.et + 5 * D.DAY, { maxDist: 0.01 * D.AU }).list.reduce((a, b) => (a.dist < b.dist ? a : b));
+  console.log('  1980\'den taranınca 2029 mesafesi farkı', (c80.dist - ca.dist).toFixed(2), 'km'); assert(Math.abs(c80.dist - ca.dist) < 2, 'sayısal hata birikmemeli'); }
+// bağımsız tümleyici (SciPy DOP853 + jplephem, ayrı yazılmış kuvvet modeli ve B-düzlemi, 1e-13): 38.011,326 km, ξ 9.474,896, ζ 47.362,116 km, JD 2462240,407092
+{ const b = eng.bplaneAt(ca); assert(Math.abs(ca.dist - 38011.326) < 0.05 && Math.abs(b.xi - 9474.896) < 0.05 && Math.abs(b.zeta - 47362.116) < 0.1 && Math.abs(D.jdFromEt(ca.et) - 2462240.407092) < 2e-6, `bağımsız tümleyiciyle aynı: ${ca.dist.toFixed(3)} ${b.xi.toFixed(3)} ${b.zeta.toFixed(3)}`); }
 const bp = eng.bplaneAt(ca);
 console.log('  B-düzlemi b', bp.b.toFixed(0), 'ξ', bp.xi.toFixed(0), 'ζ', bp.zeta.toFixed(0), 'bE', bp.bE.toFixed(0), 'rp', bp.rp.toFixed(1), 'vinf', bp.vinf.toFixed(3));
 // saptırma: 2027-01-01'de yörünge boyunca 1 cm/s

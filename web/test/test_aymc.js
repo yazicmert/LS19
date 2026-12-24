@@ -60,6 +60,8 @@ check(quantile([3, 1, 2], 0.5) === 2 && quantile([0, 10], 0.25) === 2.5 && quant
 {
   const html = rd('index.html').toString(), aymc = rd('js/aymc.js').toString(), app = rd('js/app.js').toString(), work = rd('js/mcwork.js').toString();
   const ids = [...aymc.matchAll(/\$\('#(\w+)'\)/g)].map((m) => m[1]), missing = ids.filter((id) => !html.includes(`id="${id}"`));
+  check(/aymc\.gorev\(\{ tStart: lastTStart/.test(app) && /gorev\(g\) \{[\s\S]{0,200}this\.stop\('Görev değişti/.test(aymc), 'görev değişince eski görevin denemesi durur ve sonuçları öyle etiketlenir');
+  check(/D\.sunElAtLanding \?\? sunElevationAtSite/.test(rd('js/ui.js').toString()), 'tasarım özetindeki Güneş yüksekliği seçili iniş yerinindir');
   check(ids.length >= 6 && missing.length === 0, `aymc.js'nin başvurduğu kimlikler index.html'de (${ids.length})` + (missing.length ? ': eksik ' + missing.join(',') : ''));
   check(/new Worker\(new URL\('\.\/mcwork\.js'/.test(aymc) && !/send\(\{ cmd/.test(aymc) && /flyDispersed/.test(work), 'Monte Carlo ayrı iş parçacıklarında; aymc.js görev worker\'ına komut göndermez');
   check(/new AyMC\(/.test(app) && /tStart: lastTStart/.test(app), 'app.js görevi (tarih, tasarım, güdüm) Monte Carlo\'ya verir');

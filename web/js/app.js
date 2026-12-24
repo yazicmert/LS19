@@ -37,7 +37,7 @@ import { DeflectUI } from './deflectui.js';
 import { LagrangeUI } from './lagrangeui.js';
 import { LG_LINK_KEYS } from './lagrange.js';
 import { Updater } from './updater.js';
-import { kisayolTusu, sayiParam, secenekParam, ondalikVirgul } from './girdi.js';
+import { kisayolTusu, sayiParam, secenekParam, ondalikVirgul, ikiKademe } from './girdi.js';
 import { kareDongusu } from './kare.js';
 import { Tracker } from './tracker.js';
 import { SkyUI, SkyClock } from './skyui.js';
@@ -114,9 +114,11 @@ const canvas = $('#view'), chkNbody = $('#chkNbody');
 const world = new World(canvas, $('#labels'));
 // GPU bağlamı 30 sn içinde ikinci kez kaybolursa dokular geri yüklenemez (bellek için bırakılmıştı) ve sayfa yenileme döngüye girerdi: kullanıcıya bildirilir
 world.onContextProblem = () => {
-  $('#loading').style.display = 'grid'; $('#loadBar').style.width = '100%'; $('#loadMsg').textContent = 'Grafik bağlamı tekrar kayboldu; dokular geri yüklenemedi. Sayfayı yenileyin.';
+  $('#loading').style.display = 'grid'; $('#loadBar').style.width = '100%'; $('#loadMsg').textContent = 'Grafik bağlamı kayboldu; dokular geri yüklenemedi. Sayfayı yenileyin.';
   $('#loadBack').hidden = false; $('#loadBack').textContent = 'Sayfayı yenile'; $('#loadBack').onclick = () => location.reload();
 };
+// tarayıcı kaybolan bağlamı hiç geri vermezse 'restored' olayı gelmez ve ekran kara kalırdı: 6 sn beklenir (video kaydındaysa nedeni kayıt paneli anlatır)
+canvas.addEventListener('webglcontextlost', () => setTimeout(() => { if (world.renderer.getContext().isContextLost() && !kayitta()) world.onContextProblem(); }, 6000));
 let lastFrame = performance.now(), autoPilot = true;
 const manual = { throttle: 0, mode: 'PRO' };
 
@@ -134,7 +136,7 @@ const send = (m) => fizik.gonder(m);
 const ui = new UI(world, send);
 // Laboratuvar › Ay görevi: dört adımın özetleri ve sonuç kartı (ayui.js). Yalnız durumu okur; "Baştan uçur" görev çubuğundaki Baştan başlat ile aynı komuttur
 const ayui = new AyUI({ ui, restart: () => send({ cmd: 'restart' }),
-  link: () => { const o = ayLinkNow(); return o ? { qs: String(new URLSearchParams(o)), url: ayLinkUrl(o) } : null; },
+  link: (gudum) => { const o = ayLinkNow(gudum); return o ? { qs: String(new URLSearchParams(o)), url: ayLinkUrl(o) } : null; },
   open: (qs) => openAyLink(qs), site: () => (S.DESIGN ? siteOf(S.DESIGN).name : ''), urlOf: (qs) => ayLinkUrl(Object.fromEntries(new URLSearchParams(qs))) });
 // Laboratuvar › Ay görevi › Uçuş: görev iptali okuması (ayrı iş parçacığı; canlı uçuşa dokunmaz)
 const ayabort = new AyAbort({ get: () => (S.latest && S.DESIGN && !S.designing ? { tStart: lastTStart, state: S.latest, stages: S.DESIGN.STAGES || MISSION_STAGES, halo: S.DESIGN.profile === 'HALO', utc: (t) => E.utcString(t).slice(0, 16) + ' UTC' } : null) });
@@ -145,7 +147,7 @@ function ayState() {
   const key = S.DESIGN ? ui.profileKeyOf(S.DESIGN.cfg || ui.getConfig()) : ui.profileKeyOf(ui.getConfig());
   return { profileName: PROFILES[key] ? PROFILES[key].name : 'Özel', dateISO: S.DESIGN && !S.designing ? E.utcString(S.DESIGN.LAUNCH.t_launch).slice(0, 10) : pendingDate,
     designing: S.designing, ready: !!S.DESIGN && !S.designing && fizik.kuruldu, running: S.running, done: !!(S.latest && S.latest.done), result: S.latest ? S.latest.result : null,
-    met: S.latest && S.DESIGN ? S.latest.t - S.DESIGN.LAUNCH.t_launch : null, started: !!(S.latest && S.latest.t > ui.t0 + 1), vehicle: vehicleMode, landing: landingMode, optimalOk,
+    met: S.latest && S.DESIGN ? S.latest.t - S.DESIGN.LAUNCH.t_launch : null, started: !!(S.latest && S.latest.t > ui.t0 + 1), vehicle: vehicleMode, landing: landingMode, flown: S.latest ? S.latest.landing : null, dvUsed: S.latest ? S.latest.dv * 1000 : null, optimalOk,
     rocket: S.DESIGN && S.DESIGN.STAGES && S.DESIGN.STAGES[0] ? S.DESIGN.STAGES[0].rocket : null };
 }
 let lastAy = 0;
@@ -268,10 +270,10 @@ async function openAyLink(qs) {
   startDesign(L.date || $('#dateInput').value || DEFAULT_DATE);
 }
 // şu anki görevin bağlantı anahtarları (görev hazır değilse null): tarih istenen tarihtir; yapılandırma tasarımın kendisinden
-function ayLinkNow() {
+function ayLinkNow(gudum = null) {
   if (!S.DESIGN || S.designing || !goodDate) return null;
   const cfg = S.DESIGN.cfg || ui.getConfig();
-  return ayLinkFromState({ date: goodDate, cfg, profileKey: ui.profileKeyOf(cfg), vehicle: vehicleMode, landing: landingMode });
+  return ayLinkFromState({ date: goodDate, cfg, profileKey: ui.profileKeyOf(cfg), vehicle: vehicleMode, landing: gudum || landingMode });
 }
 const ayLinkUrl = (o) => { const u = new URL(location.pathname, location.origin); u.searchParams.set('mode', 'lab'); u.searchParams.set('exp', 'ay'); for (const [k, v] of Object.entries(o)) u.searchParams.set(k, v); return u.href; };
 // Ay görevinin anahtarları yalnız o deneyde adreste durur; görev hazır değilken (açılış) gelen bağlantı olduğu gibi kalır
@@ -315,7 +317,7 @@ function initSky() {
   if (q.get('ast') !== '0') Object.assign(jobs, { neo: (v) => S.asts.load('neo', v), mb: (v) => S.asts.load('mb', v), sentry: (v) => S.asts.loadSentry(v) });
   if (q.get('launch') !== '0') jobs.launch = (v) => S.launches.load(v);
   const veriAni = () => { const g = S.sats.src, n = S.asts.sets.neo, c = S.launches.cat; return { gp: g ? g.t - 1000 * g.yas : null, neo: n ? n.t : null, sentry: S.asts.sentryT, launch: c ? c.t : null }; };
-  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'], veriAni }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => S.astui.renderUpdater(updater); updater.start();
+  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'], veriAni }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => { S.astui.renderUpdater(updater); impactui.yuklemeBitti(); }; updater.start();
 }
 // ------------------------------------------------------------------ çalışma alanları
 const curT = () => (S.MODE === 'sky' ? skyT : S.latest ? S.latest.t : 0);
@@ -458,6 +460,7 @@ window.addEventListener('popstate', () => {
   const q = new URLSearchParams(location.search);
   const r = resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab: null, tabOwner: () => null }) || { view: 'lab', exp: LAB_HOME };
   setWorkspace(r.view, false, r.view === 'lab' ? (r.exp || LAB_HOME) : null);
+  syncAyUrl();                                                                     // eski kaydın adresi başka bir görevi anlatıyor olabilir: kurulu göreve eşitlenir (yenileme ve kopyalama aynı görevi verir)
 });
 function openLab(i, opts) {
   setWorkspace('lab', true, 'saptirma');
@@ -581,7 +584,7 @@ async function startDesign(dateStr) {
     }
   }
   $('#loadMsg').textContent = 'Görev kuruluyor…';
-  if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design) };
+  if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design, ikiKademe(cfg.lander)) };
   fizik.gorev({ ...msg, landing: landingMode });
 }
 let tasarimHatasi = false;                                          // son tasarım başarısız, görev kurulu değil: çıkış yolu (geri dön düğmesi) görünür kalmalı
@@ -592,13 +595,23 @@ function designFailed(m) {
     try { localStorage.setItem('ls19.rocket', ui.rocket); } catch (e) { /* özel pencere */ }
   }
   $('#loadMsg').textContent = 'Tasarım başarısız: ' + m; $('#loadBack').hidden = false;
-  $('#loadBack').textContent = goodDate && goodDate !== pendingDate ? goodDate + ' tarihine dön' : 'Varsayılan tarihe dön';
+  $('#loadBack').textContent = kurulan ? goodDate + ' görevine dön' : 'Varsayılan göreve dön';
   ui.designMsg('Bu tarih için tasarım başarısız: ' + m);
   if (brief && brief.waiting) { $('#loading').style.display = 'none'; brief.onFail(m); }          // brifing: hata brifingde gösterilir, seçimler değiştirilebilir; brifing görev kurulmadan kapanırsa örtü geri gelir (brief.onClose)
 }
 let pendingDate = null, goodDate = null, urlApplied = false;
 ui.onDesign = startDesign;
-$('#loadBack').onclick = () => startDesign(goodDate && goodDate !== pendingDate ? goodDate : DEFAULT_DATE);
+// Geri dön: en son kurulan görevin tamamı (tarih, yörünge, roket, rampa, iniş yeri, iniş aracı, araç tipi; tasarımı önbellekte). Yalnız tarih geri alınsaydı başarısızlığa
+// yol açan ayar kalır, aynı tasarım yine düşer ve örtüden çıkılamazdı. Hiç görev kurulmadıysa (bozuk bağlantı) varsayılan görev
+let kurulan = null;
+$('#loadBack').onclick = () => {
+  const c = kurulan ? kurulan.cfg : PROFILES.APOLLO.cfg;
+  if (kurulan) vehicleMode = kurulan.vehicle;
+  ui.setConfig({ ...c, rocket: c.rocket || 'GENEL', lander: c.lander || null, site: c.site || null, moonSite: c.moonSite || DEFAULT_SITE });
+  try { localStorage.setItem('ls19.rocket', ui.rocket); localStorage.setItem('ls19.vehicle', vehicleMode); } catch (e) { /* özel pencere */ }
+  launch.syncRocket(); syncLanding();
+  startDesign(kurulan ? goodDate : DEFAULT_DATE);
+};
 // Δv panelinin "Nominal" sütunu: aynı tarihin bozulmasız otopilot uçuşu, ayrı bir iş parçacığında (~5 s)
 let nomWorker = null, nomId = 0;
 function runNominal(tStart, design, landing, done) {
@@ -616,7 +629,10 @@ try {
   const v = localStorage.getItem('ls19.landing'); if (v === 'zem' || v === 'opt' || v === 'free') landingMode = v;
   const w = localStorage.getItem('ls19.vehicle'); if (w === 'one' || w === 'two') vehicleMode = w;
 } catch (e) { /* özel pencere */ }
-const nominalKey = () => (optimalOk ? landingMode : 'zem') + (vehicleMode === 'two' ? '+2' : '');
+// uçulan güdüm: iniş başladıktan sonra seçilen güdüm bu uçuşu değiştirmez (worker.js 'landing'); nominal sütunu uçulanla karşılaştırılır, baştan uçurunca yeni seçime geçer
+const guncelGudum = () => (S.latest && S.latest.landing) || (optimalOk ? landingMode : 'zem');
+let nomGudum = null;
+const nominalKey = () => nomGudum + (vehicleMode === 'two' ? '+2' : '');
 function syncLanding() {
   document.querySelectorAll('[data-landing]').forEach((b) => {
     const needs = b.dataset.landing !== 'zem'; b.disabled = needs && !optimalOk; b.classList.toggle('on', b.dataset.landing === (optimalOk ? landingMode : 'zem'));
@@ -625,15 +641,16 @@ function syncLanding() {
   refreshTreeMenus(); ayRefresh();
 }
 function refreshNominal(preNominal, ce) {
+  nomGudum = guncelGudum();
   const key = nominalKey(), cached = key === 'zem' ? (preNominal || (ce && ce.nominal)) : (ce && ce.nominalBy && ce.nominalBy[key]);
   if (cached) { ui.setNominal(cached); return; }
-  runNominal(lastTStart, S.DESIGN, optimalOk ? landingMode : 'zem', (dv) => { if (!ce) return; if (key === 'zem') ce.nominal = dv; else (ce.nominalBy ||= {})[key] = dv; });
+  ui.setNominal(null);                                                              // hesap sürerken önceki güdümün sütunu yenisininmiş gibi durmasın
+  runNominal(lastTStart, S.DESIGN, nomGudum, (dv) => { if (!ce) return; if (key === 'zem') ce.nominal = dv; else (ce.nominalBy ||= {})[key] = dv; });
 }
 function setLanding(mode) {
   if (mode === landingMode) return; landingMode = mode;
   try { localStorage.setItem('ls19.landing', mode); } catch (e) { /* özel pencere */ }
-  send({ cmd: 'landing', mode }); syncLanding(); syncAyUrl();
-  if (S.DESIGN && lastTStart != null) refreshNominal(null, designCache.get(cacheKey(S.START_MS, S.DESIGN.cfg || ui.getConfig())));
+  send({ cmd: 'landing', mode }); syncLanding(); syncAyUrl();                      // nominal sütunu: durum iletisi uçulan güdümün değiştiğini bildirince (fizikIleti)
 }
 function setVehicle(mode) {
   if (mode === vehicleMode) return; vehicleMode = mode;
@@ -776,11 +793,12 @@ function fizikIleti(e) {
     // ana iş parçacığı da aynı başlangıçtan aynı canlı efemerisi kurar (deterministik: worker ile birebir)
     const lv = makeLive(S.K.spk, S.K.pck, S.K.eo, d.tStart);
     missionSrc = lv; ui.live = lv;
-    if (S.MODE === 'sky' && skySrc) { E.setProvider(skySrc.prov); world.live = skySrc; } else world.live = lv; S.DESIGN = d.design; world.setMoonSite(setViewSite(d.design)); ui.setDesign(d.design, d.startMs); goodDate = pendingDate; rocketOk = ui.rocket; launch.syncRocket(); launch.showDesign(S.DESIGN);
+    if (S.MODE === 'sky' && skySrc) { E.setProvider(skySrc.prov); world.live = skySrc; } else world.live = lv; S.DESIGN = d.design; world.setMoonSite(setViewSite(d.design)); ui.setDesign(d.design, d.startMs); goodDate = pendingDate; kurulan = { cfg: d.design.cfg || ui.getConfig(), vehicle: vehicleMode }; rocketOk = ui.rocket; launch.syncRocket(); launch.showDesign(S.DESIGN);
     E.setMoonZone(S.DESIGN.profile === 'HALO' ? 1.25 * S.DESIGN.HALO.stats.raKm : E.SOI_M);
     world.resetDynamic && world.resetDynamic(); world.setDesign(S.DESIGN);
     const ce = designCache.get(cacheKey(d.startMs, S.DESIGN.cfg || ui.getConfig()));
     lastTStart = d.tStart; if (d.type === 'ready') optimalOk = d.optimalOk !== false;
+    aymc.gorev({ tStart: lastTStart, design: S.DESIGN, vehicle: vehicleMode });
     syncLanding();
     refreshNominal(d.nominal, ce);
     refreshCompare();
@@ -788,6 +806,7 @@ function fizikIleti(e) {
     preloadLaunch();
   }
   if (d.type === 'ready' || d.type === 'restarted') {
+    manual.throttle = 0; modGoster('PRO');                        // worker yeni görevde elle kumandayı sıfırlar (newMission): düğmeler de
     ui.reset(d.plan, d.t0, S.DESIGN.LAUNCH.t_launch);
     if (d.type === 'ready' || !d.seek) { const ms = E.utcMsFromT(S.DESIGN.LAUNCH.t_launch); world.setRealClouds(ms).catch(() => {}); world.setSeason(ms).catch(() => {}); }      // görev gününün gerçek bulutları (bulutlar.js) ve mevsimi (mevsim.js); aynı gün yeniden inmez
     if (d.type === 'restarted') cinema.onRestarted();
@@ -800,6 +819,7 @@ function fizikIleti(e) {
     ayRefresh();
   } else if (d.type === 'state') {
     S.latest = d;
+    if (nomGudum && d.landing && d.landing !== nomGudum) refreshNominal(null, designCache.get(cacheKey(S.START_MS, S.DESIGN.cfg || ui.getConfig())));
     if (stepWaiter && d.step === stepWaiter.n) { const r = stepWaiter.resolve; stepWaiter = null; r(d); }       // dışa aktarım: elle saatte kare adımı (exporter.js)
     if (!insState && Math.abs(d.t - ui.t0) < 1) insState = { t: d.t, r: d.r.slice(), v: d.v.slice() };   // yörüngeye giriş durumu (kalkış canlandırmasının varış noktası)
     if (d.nbody !== undefined && chkNbody.checked !== d.nbody) chkNbody.checked = d.nbody;          // durum iletisi saniyede ~60: DOM sorgusu önbellekte
@@ -914,15 +934,19 @@ $('#chkAutoWarp').onchange = (e) => send({ cmd: 'autoWarp', on: e.target.checked
 chkNbody.onchange = (e) => send({ cmd: 'solver', nbody: e.target.checked });
 $('#chkAuto').onchange = (e) => { send({ cmd: 'auto', on: e.target.checked }); };
 function syncAuto() {
-  $('#chkAuto').checked = autoPilot; $('#manual').hidden = autoPilot; refreshTreeMenus();
+  $('#chkAuto').checked = autoPilot; $('#manual').hidden = autoPilot; document.body.classList.toggle('elle-kumanda', !autoPilot); refreshTreeMenus();          // sınıf: yerleşim kuralları (:has() her DOM değişiminde bütün sayfayı yeniden eşleştirir)
   if (!autoPilot) { manual.throttle = 0; $('#thrSlider').value = 0; $('#thrSet').textContent = '%0'; }
 }
 $('#btnPerturb').onclick = () => send({ cmd: 'perturb', dv: 2.0 });
 $('#btnRestart').onclick = () => { send({ cmd: 'restart' }); };
 $('#thrSlider').oninput = (e) => { manual.throttle = e.target.value / 100; $('#thrSet').textContent = '%' + e.target.value; send({ cmd: 'manual', throttle: manual.throttle }); };
 document.querySelectorAll('#manual [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+$('#btnSeparate').addEventListener('click', () => send({ cmd: 'separate' }));          // B kısayolunun dokunmatik karşılığı
 function setMode(m) {
-  manual.mode = m; send({ cmd: 'manual', mode: m });
+  send({ cmd: 'manual', mode: m }); modGoster(m);
+}
+function modGoster(m) {
+  manual.mode = m;
   document.querySelectorAll('#manual [data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
 }
 function setThrottle(v) { manual.throttle = Math.max(0, Math.min(1, v)); $('#thrSlider').value = Math.round(manual.throttle * 100); $('#thrSet').textContent = '%' + Math.round(manual.throttle * 100); send({ cmd: 'manual', throttle: manual.throttle }); }
@@ -995,7 +1019,7 @@ function applyUrlParams() {
   // ?mode=sky | lab [&exp=ay|saptirma]; eski adresler: ?mode=mission → Laboratuvar › Ay görevi, ?tab=<görev sekmesi> → Ay görevi, ?tab=saptirma → saptırma
   let stored = null, storedExp = null; try { stored = localStorage.getItem('ls19.mode'); storedExp = localStorage.getItem('ls19.exp'); } catch (e) { /* özel pencere */ }
   const qm = q.get('mode'), tab = q.get('tab');
-  const r = resolveView({ mode: qm || stored, exp: qm ? q.get('exp') : (q.get('exp') || storedExp), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
+  const r = resolveView({ mode: qm || (q.get('exp') ? null : stored), exp: qm ? q.get('exp') : (q.get('exp') || storedExp), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
   if (r) setWorkspace(r.view, false, r.exp); else syncWorkspace(false);                     // değer yok: açılış deney merkezi (HTML ilk durumu; motor ve araç görünürlüğü eşlenir)
   if (tab) ui.setTab(tab);
   const sc = secenekParam(q, 'skycam', Object.keys(SKY_CAM)); if (sc) setSkyCam(sc);
@@ -1062,6 +1086,9 @@ function sheetGrip(panel) {
   });
 }
 sheetGrip($('#labPanel')); sheetGrip($('#skyPanel'));
+// açık kart ya da panel → body.acik-kart (style.css). Aynı kural :has() ile yazılınca göstergeler her yenilendiğinde bütün sayfanın biçemi yeniden hesaplanıyordu
+{ const K = ['#hud', '#skyHud', '#labPanel', '#skyPanel'].map((s) => $(s)), yaz = () => document.body.classList.toggle('acik-kart', K.some((e) => e.classList.contains('open')));
+  const g = new MutationObserver(yaz); for (const e of K) g.observe(e, { attributes: true, attributeFilter: ['class'] }); yaz(); }
 // iOS Safari touch-action'ı tam uygulamaz: sayfa büyütme hareketi kesilir
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 installGlossary([$('#labPanel'), $('#skyPanel')]);                                 // kısaltmalara dokununca tanım (glossary.js)
@@ -1079,4 +1106,6 @@ window.LS19 = { get brief() { return brief; }, briefs, world, ui, send, ascent, 
   get sats() { return S.sats; }, get asts() { return S.asts; }, get astui() { return S.astui; }, get updater() { return updater; }, get tracker() { return S.tracker; }, get skyui() { return S.skyui; }, get launches() { return S.launches; } };
 window.ROCSIM = window.LS19;
 
-boot().catch((err) => { $('#loadMsg').textContent = 'Hata: ' + err.message + ' — siteyi yerel sunucuyla (baslat.command) ya da bulutta açın.'; console.error(err); });
+// modüller çalıştı: açılış bekçisi (index.html) susar; açılış verisi inmezse nedeni ve "Sayfayı yenile" yine onunla gösterilir
+window.LS19_ACILIS.hazir();
+boot().catch((err) => { window.LS19_ACILIS.hata(/fetch|load|network|http|json|\b[45]\d\d\b/i.test(err.message) ? 'veri' : 'kod', err.message); console.error(err); });

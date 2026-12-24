@@ -69,7 +69,7 @@ for (const f of inputs) {
     const oran = Math.max(0.2, (MAXT - sabit) / Math.max(1, tris - sabit));
     if (oran < 1) for (const p of sade) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: oran, error: 0.02, lockBorder: false });
   }
-  for (const m of doc.getRoot().listMaterials()) m.setExtension('KHR_materials_transmission', null);          // dışa aktarıcı artığı (RADARSAT-1: bütün gövde cam)
+  for (const m of doc.getRoot().listMaterials()) m.setExtension('KHR_materials_transmission', null);          // dışa aktarıcı artığı (RADARSAT-1 kaynağı: bütün gövde cam)
   await alfaAt(doc);
   await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80 }), reorder({ encoder: MeshoptEncoder }), quantize());
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });

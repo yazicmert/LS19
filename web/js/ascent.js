@@ -34,6 +34,7 @@ export function buildAscent({ site, tLaunch, ins, icrfToItrf, rE = 6378.137, veh
     // çıkar gibi eğik yükseliş). Düzeltme: c(t) = dv0 · t · (1 − s(τ)) — kalkışta roket rampanın tam hızını taşır (yere göre dikey yükselir), girişte
     // c = 0 ve c' = 0 (yol görevin giriş durumuna oturur); s: düzgün basamak (τ = 0,1'de %3).
     const plane = (tau) => { const s = sampleAt(S.samples, tau * tInsReal), th = s.th * kTh, d = add(scale(e0, Math.cos(th)), scale(e1, Math.sin(th))); return { s, d, R: R0 + (s.r - R0) * kH }; };
+    const wE = OMEGA * Math.cos(inc * Math.PI / 180), vRel1 = norm(sub(ins.v, cross([0, 0, OMEGA], ins.r)));      // ascentsim.js fly() ile aynı düzlem dönüşü; girişte havaya göre hız
     const horiz = (v, u) => sub(v, scale(u, dot(v, u)));
     const ep = 0.25 / T, vPath0 = horiz(scale(sub(scale(plane(ep).d, plane(ep).R), scale(d0, R0)), 1 / (ep * T)), d0);
     const vPad0 = horiz(scale(sub(padAt(tLaunch + 0.25), padAt(tLaunch - 0.25)), R0 / 0.5), d0), dv0 = sub(vPad0, vPath0);
@@ -41,7 +42,7 @@ export function buildAscent({ site, tLaunch, ins, icrfToItrf, rE = 6378.137, veh
     const posAt = (tau) => { const p = plane(tau); return add(scale(p.d, p.R), horiz(corr(tau), p.d)); };   // düzeltme yatay: irtifa değişmez
     const atP = (t) => {
       const tau = Math.max(0, Math.min(1, (t - tLaunch) / T));
-      if (tau <= 0) { const d = padAt(t), r = scale(d, R0), v = cross([0, 0, OMEGA], r); return { r, v, vRel: [0, 0, 0], up: d, h: 0, tau: 0, dir: d, q: 0, tReal: (t - tLaunch) * tInsReal / T, stage: 0 }; }
+      if (tau <= 0) { const d = padAt(t), r = scale(d, R0), v = cross([0, 0, OMEGA], r); return { r, v, vRel: [0, 0, 0], up: d, h: 0, tau: 0, dir: d, q: 0, tReal: (t - tLaunch) * tInsReal / T, stage: 0, sim: { v: 0, vi: norm(v), down: 0 } }; }
       const tr = tau * tInsReal, p = plane(tau), s = p.s, d = p.d, et = cross(nrm, d);
       // hız: çizilen yolun türevi (ölçek ve düzeltme dahil; yere göre hız kalkışta 0'dan başlar), son %8'de görevin giriş hızına yumuşak birleşme
       const h2 = Math.min(0.25 / T, tau, 1 - tau) || 1e-6;
@@ -50,7 +51,11 @@ export function buildAscent({ site, tLaunch, ins, icrfToItrf, rE = 6378.137, veh
       v = add(scale(v, 1 - w), scale(ins.v, w));
       const r = posAt(tau), up = unit(r), vRel = sub(v, cross([0, 0, OMEGA], r));
       const dir = s.stage >= 0 ? add(scale(d, Math.sin(s.psi)), scale(et, Math.cos(s.psi))) : unit(v);
-      return { r, v, vRel, up, h: p.R - R0, tau, dir: unit(add(scale(dir, 1 - w), scale(v1d, w))), q: s.q, tReal: tr, stage: s.stage };
+      // gösterge değerleri (sim) benzetimin kendisinden: çizilen yolun yay açısı görevin giriş noktasına sıkıştırıldığı için (Saturn V'de 25° → 16°) yolun türevi
+      // gerçek hız değildir (S-II kesmesinde 3,5 km/s; benzetim 6,51, Apollo 11 6,513). v yere göre, vi eylemsiz (km/s), down yer menzili (km); son %8'de giriş hızına birleşir
+      const wx = cross([0, 0, OMEGA], scale(d, s.r)), vi = add(add(scale(d, s.vr), scale(et, s.vt - wE * s.r)), wx);
+      const sim = { v: s.vrel * (1 - w) + vRel1 * w, vi: norm(vi) * (1 - w) + norm(ins.v) * w, down: Math.max(0, R0 * (s.th - wE * tr)) };
+      return { r, v, vRel, up, h: p.R - R0, tau, dir: unit(add(scale(dir, 1 - w), scale(v1d, w))), q: s.q, tReal: tr, stage: s.stage, sim };
     };
     return { T, th1, h1, R0, at: atP, tLaunch, tIns: ins.t, sim: S, physical: true, padAt };
   }

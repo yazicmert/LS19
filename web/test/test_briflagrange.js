@@ -39,14 +39,14 @@ check('Lagrange: dört adım (sistem → nokta → hata → brifing); iki gerçe
 // ---------------------------------------------------------------- 2) Çarpma riski
 check('Çarpma riski: üç adım (tür → cisim → brifing); uydular ve asteroitler', C.CP_STEPS.map((s) => s.k).join() === 'tur,cisim,brifing' && C.CP_ORDER.join() === 'sat,ast');
 {
-  const mt = C.impactMt(0.007, 5.1), e = 0.5 * Math.PI / 6 * 7 ** 3 * 2000 * ((5.1 ** 2 + 11.19 ** 2) * 1e6) / 4.184e15;
-  check('çarpma enerjisi: ½·m·v², v² = v∞² + v_kaçış² (7 m, 5,1 km/s, 2.000 kg/m³ → ~6,5 kt)', Math.abs(mt - e) < 1e-12 && Math.abs(mt * 1000 - 6.49) < 0.01 && C.mtText(mt) === '6,5 kt' && C.mtText(12.3) === '12 Mt' && C.impactMt(null, 5) === null);
+  const mt = C.impactMt(0.007, 5.1), e = 0.5 * Math.PI / 6 * 7 ** 3 * 2600 * ((5.1 ** 2 + 11.19 ** 2) * 1e6) / 4.184e15;
+  check('çarpma enerjisi: ½·m·v², v² = v∞² + v_kaçış² (7 m, 5,1 km/s, 2.600 kg/m³ → ~8,4 kt)', Math.abs(mt - e) < 1e-12 && Math.abs(mt * 1000 - 8.44) < 0.01 && C.mtText(mt) === '8,4 kt' && C.mtText(12.3) === '12 Mt' && C.impactMt(null, 5) === null);
   const sat = (id, conf, ms) => ({ id, o: { OBJECT_NAME: 'S' + id }, r: { conf, reentryMs: ms, perigeeKm: 300, apogeeKm: 320 } });
   check('uydu önerisi: güveni yüksek en yakın; yoksa orta; yoksa ilk', C.recommendSat([sat(1, 'low', 1), sat(2, 'mid', 2), sat(3, 'high', 3)]) === 3 && C.recommendSat([sat(1, 'low', 1), sat(2, 'mid', 2)]) === 2 && C.recommendSat([sat(1, 'low', 1)]) === 1 && C.recommendSat([]) === null);
   check('asteroit önerisi: en yüksek çarpma olasılığı', C.recommendAst([{ des: 'a', ip: 1e-5 }, { des: 'b', ip: 0.1 }]) === 'b' && C.recommendAst([]) === null);
   const d = { des: '2010 RF12', ip: 0.1, ps: -2.96, ts: '0', y0: 2095, y1: 2122, D: 0.007, vinf: '5.1' };
   const rs = C.reasonsCp('cisim', { type: 'ast', id: '2010 RF12' }, { asts: { list: [d], all: [d] } }).map((q) => q.t).join(' | ');
-  check('asteroit gerekçeleri: yıl ve olasılık, çap ve hız, enerji (varsayımıyla), Palermo (sıfırın altı: arka plandan küçük)', /Olası çarpma yılı/.test(rs) && /varış hızı/.test(rs) && /2\.000 kg\/m³ varsayımıyla/.test(rs) && /arka plan riskinden küçük/.test(rs));
+  check('asteroit gerekçeleri: yıl ve olasılık, çap ve hız, enerji (varsayımıyla), Palermo (sıfırın altı: arka plandan küçük)', /Olası çarpma yılı/.test(rs) && /varış hızı/.test(rs) && /2\.600 kg\/m³/.test(rs) && /arka plan riskinden küçük/.test(rs));
   check('tür gerekçesi: kesin çarpacağı bilinen asteroit yok', /Kesin çarpacağı bilinen asteroit yok/.test(C.reasonsCp('tur', { type: 'ast' }, { asts: { list: [d], all: [d] } }).map((q) => q.t).join()));
 }
 
@@ -89,6 +89,12 @@ check('Lagrange brifingi: gökyüzünün Ay yörüngesi (çift çizgi) ve astero
 }
 check('app.js: iki brifing deney merkezinden seçilince yapılır', /lagrange: \(\) => new LagrangeBrief\(/.test(app) && /carpma: \(\) => impactui && new ImpactBrief\(/.test(app) && /satPos: \(id, t\) => S\.tracker\.icrfOf\(id, t\)/.test(app));
 check('modül ön yüklemesi', ['briflagrange', 'briflagrangetext', 'brifcarpma', 'brifcarpmatext'].every((m) => html.includes(`modulepreload" href="js/${m}.js"`)));
+
+{ // veri alınamadıysa "henüz yüklenmedi" / "hesaplanıyor…" sonsuza dek kalmaz; tur bitince boş liste ve brifing yenilenir
+  const olay = [], u = Object.assign(Object.create(ImpactUI.prototype), { sats: { hata: true }, asts: { sentry: new Map(), sentryHata: false }, mode: 'sat', opened: true, render: () => olay.push('render'), hook: (t) => olay.push(t) });
+  const once = [u.yokNeden('sat'), u.yokNeden('ast')]; u.asts.sentryHata = true; u.yuklemeBitti(); const ilk = olay.splice(0).join();
+  u.sats = { gp: [{}] }; u.asts.sentry.set('x', {}); u.yuklemeBitti();
+  check('uydu ya da Sentry verisi alınamayınca panel ve brifing bunu söyler', /alınamadı/.test(once[0]) && /henüz/.test(once[1]) && /alınamadı/.test(u.yokNeden('ast')) && ilk === 'render,sats,asts' && !olay.length && /impactui\.yuklemeBitti\(\)/.test(app)); }
 
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

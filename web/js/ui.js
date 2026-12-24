@@ -215,7 +215,7 @@ export class UI {
       line([[`Halo'dan ayrılış (${D.DEP.from === 'apo' ? 'apolünden' : 'perilünden'}): ~${utcShort(D.DEP.t)} · LLO girişi ~${utcShort(D.LLO.tP)}`]]);
     } else line([['Ay yörüngesine varış: ~' + utcShort(D.ARRIVAL.t_P)]]);
     line([['İniş: ~'], [utcShort(tTouch), true]]);
-    line([[`İniş yerinde Güneş ${fmt(sunElevationAtSite(tTouch), 1)}° (Apollo 11'de 10,8°)`]]);
+    line([[`İniş yerinde Güneş ${fmt(D.sunElAtLanding ?? sunElevationAtSite(tTouch), 1)}° (Apollo 11'de 10,8°)`]]);
     if (day >= '1969-07-01' && day <= '1969-07-31') line([['Gerçek Apollo 11: fırlatma 16.07.1969 13:32 UTC, iniş 20.07.1969 20:17 UTC']]);
     // tasarım Δv bütçesi (itkisel tahmin) ve araç
     if (D.DV) {

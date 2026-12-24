@@ -1,7 +1,7 @@
 // "Çarpma" sekmesi: Dünya'ya çarpma / yeniden giriş tahmini
 //  • Uydular: yörünge bozunmasından tahmini yeniden giriş yılı (manevrasız); seçilince yükseklik-zaman eğrisi
 //  • Asteroitler: JPL Sentry sanal çarpıcıları (olasılık, olası yıllar); seçilince N-cisim taraması için Saptırma laboratuvarı
-import { fmtReentry, fmtSpan, fmtDate, sentryRows, fmtOdds, ageYears, controlNote, selectSats, CONF_TR, KLASS_TR, SAT_FIELDS } from './impact.js';
+import { fmtReentry, fmtSpan, fmtDate, sentryRows, fmtOdds, fmtDiam, fmtVinf, ageYears, controlNote, selectSats, CONF_TR, KLASS_TR, SAT_FIELDS } from './impact.js';
 import { packOmm } from './gpdata.js';
 import { loadHist, histData, histEksik, decayOf } from './decayhist.js';
 import { fmt } from './format.js';
@@ -15,7 +15,7 @@ const KLASS_LONG = { kept: 'yörüngesi korunuyor', free: 'serbestçe bozunuyor'
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 // 2.94e-6 -> "2,94×10⁻⁶" (arayüz dilinin ondalık ayracıyla)
 const sci = (x) => { if (!(x > 0)) return '—'; const [m, e] = x.toExponential(2).split('e'); return `${fmt(+m, 2)}×10${+e < 0 ? '⁻' : ''}${String(Math.abs(+e)).replace(/\d/g, (c) => SUP[c])}`; };
-const diam = (D, d = 1) => (D == null ? '—' : D >= 1 ? `${fmt(D, d)} km` : `${Math.round(D * 1000)} m`);
+const SINIF = { R: 'roket gövdesi', D: 'enkaz', P: 'yük' };
 const HORIZON = { all: Infinity, d30: 30, y1: 365.25, y5: 5 * 365.25, y25: 25 * 365.25, y100: 100 * 365.25 };
 const LIMIT = 80;
 
@@ -64,6 +64,17 @@ export class ImpactUI {
     if (this.opened && this.mode === 'ast') this.renderAst();
     this.emit('asts');
   }
+  // liste neden boş: veri daha gelmedi mi, alınamadı mı (updater.js 10 dakikada bir yeniden dener)
+  yokNeden(tur) {
+    if (tur === 'ast') return this.asts.sentryHata ? 'Sentry verisi alınamadı; 10 dakikada bir yeniden denenir.' : 'Sentry verisi henüz yüklenmedi.';
+    return this.sats.hata ? 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' : 'Uydu verisi henüz yüklenmedi.';
+  }
+  // bir yükleme turu bitti (app.js updater.onChange): boş listenin nedeni değişmiş olabilir
+  yuklemeBitti() {
+    const sat = !(this.sats.gp || this.sats.omm || []).length, ast = !(this.asts.sentry && this.asts.sentry.size);
+    if (this.opened && (this.mode === 'sat' ? sat : ast)) this.render();
+    if (sat) this.emit('sats'); if (ast) this.emit('asts');
+  }
   // geçmiş ya da F10.7 dosyası inmediyse tahminler belirgin uzar: dosya artan aralıkla istenir, gelince liste yeniden hesaplanır
   eksikBekle() {
     clearTimeout(this.eksikT); if (!this.eksik || !(this.eksik.gecmis || this.eksik.f107)) { this.eksikAra = 0; return; }
@@ -82,7 +93,7 @@ export class ImpactUI {
   // ---------------------------------------------------------------- uydular
   computeSats() {
     const omm = this.sats.gp || this.sats.omm;                                                  // standart GP: SupGP'nin B* değerleri bozunma için güvenilir değil
-    if (!omm || !omm.length) { $('#cpSatSum').textContent = 'Uydu verisi henüz yüklenmedi.'; $('#cpSatList').replaceChildren(); return; }
+    if (!omm || !omm.length) { $('#cpSatSum').textContent = this.yokNeden('sat'); $('#cpSatList').replaceChildren(); return; }
     if (this.doneFor === omm) { this.renderList(); return; }
     this.doneFor = omm; this.res = null; const now = Date.now();
     $('#cpSatList').replaceChildren(); $('#cpSatDet').hidden = true; this.selId = null;                 // eski katalogdan kalan liste ve seçim
@@ -129,7 +140,7 @@ export class ImpactUI {
     if (!this.res || !omm || this.res.length < omm.length) return;                                    // hesap sürüyor
     const now = Date.now(), ctl = $('#cpCtl').value, days = (x) => (x.r.reentryMs - now) / 864e5, ageOf = (x) => ageYears(x.o, now);
     const { sel, live, alive, byHist, minAge, stale, nKept, n1, n5, nHigh } = selectSats(this.res, { now, ctl, group: $('#cpGroup').value, horizonDays: HORIZON[$('#cpHorizon').value], q: $('#cpSatQ').value, groupOf: (id) => this.groupOf.get(id) });
-    $('#cpSatSum').innerHTML = `${byHist ? 'Son ~14 ayda <b>hiç yükseltme yapmadan serbestçe alçalan</b> (gözlenen bozunma B*\'la uyumlu)' : minAge > 0 ? `Fırlatmadan ≥ ${minAge} yıl geçmiş, <b>kontrolsüz olabilecek</b>` : 'Tüm aktif katalogda (manevrasız senaryo)'} <b>${live.length.toLocaleString(LOC)}</b> cisim${minAge > 0 || byHist ? ` (katalogda bozunan ${alive.length.toLocaleString(LOC)} cisimden)` : ''} · <b>${n1.toLocaleString(LOC)}</b> tanesi 1 yıl, <b>${n5.toLocaleString(LOC)}</b> tanesi 5 yıl içinde yeniden girer · ${nHigh.toLocaleString(LOC)} cisim çok yüksek yörüngede (bozunma ihmal edilebilir)${nKept ? ` · yaşı yeterli ama son ~14 ayda yörüngesini koruyan ${nKept.toLocaleString(LOC)} cisim elendi` : ''}${this.eksik && this.eksik.gecmis ? ' · <b>geçmiş verisi yüklenemedi</b>: yalnız yaş süzgeci, süreler olduğundan uzun çıkabilir' : ''}${this.eksik && this.eksik.f107 ? ' · <b>Güneş etkinliği tablosu yüklenemedi</b>: ortalama çevrim kullanıldı' : ''}${stale ? ` · ${stale.toLocaleString(LOC)} cismin hesaplanan süresi veri çağından beri dolmuş (veri eski ya da çoktan yeniden girdi)` : ''}`;
+    $('#cpSatSum').innerHTML = `${byHist ? 'Son ~14 ayda <b>hiç yükseltme yapmadan serbestçe alçalan</b> (gözlenen bozunma B*\'la uyumlu)' : minAge > 0 ? `Fırlatmadan ≥ ${minAge} yıl geçmiş, <b>kontrolsüz olabilecek</b>` : 'Tüm aktif katalogda (manevrasız senaryo)'} <b>${live.length.toLocaleString(LOC)}</b> cisim${minAge > 0 || byHist ? ` (katalogda bozunan ${alive.length.toLocaleString(LOC)} cisimden)` : ''} · <b>${n1.toLocaleString(LOC)}</b> tanesi 1 yıl, <b>${n5.toLocaleString(LOC)}</b> tanesi 5 yıl içinde yeniden girer · ${nHigh.toLocaleString(LOC)} cisim çok yüksek yörüngede (bozunma ihmal edilebilir)${nKept ? `<span> · yaşı yeterli ama son ~14 ayda yörüngesini koruyan ${nKept.toLocaleString(LOC)} cisim elendi</span>` : ''}${this.eksik && this.eksik.gecmis ? ' · <b>geçmiş verisi yüklenemedi</b>: yalnız yaş süzgeci, süreler olduğundan uzun çıkabilir' : ''}${this.eksik && this.eksik.f107 ? ' · <b>Güneş etkinliği tablosu yüklenemedi</b>: ortalama çevrim kullanıldı' : ''}${stale ? `<span> · ${stale.toLocaleString(LOC)} cismin hesaplanan süresi veri çağından beri dolmuş (veri eski ya da çoktan yeniden girdi)</span>` : ''}`;
     const L = [];
     for (const x of sel.slice(0, LIMIT)) {
       const li = mk('li', 'cp-li' + (x.id === this.selId ? ' on' : '')), left = mk('div'), rem = days(x);
@@ -147,7 +158,7 @@ export class ImpactUI {
     this.selId = x.id; const i = this.sats.indexOf(x.id); if (i >= 0) this.sats.select(i);
     const { h, r } = decayOf(x.o, Date.now(), true), el = $('#cpSatDet'); el.replaceChildren();
     const rows = [['Tahmini yeniden giriş', fmtReentry(r)], ['Kontrol durumu', controlNote(ageYears(x.o), this.groupOf.get(x.id) === 0)], ['Yörünge', `${Math.round(r.perigeeKm)} × ${Math.round(r.apogeeKm)} km · e ${fmt(r.ecc, 4)}`],
-      ['Sürüklenme kaynağı', r.method === 'hist' ? `gözlenen a(t) eğimi (${h.segDays.toFixed(0)} gün)${r.ratio ? ` ile B* birlikte · eğim / B* oranı ${fmt(r.ratio, 2)}` : ''}` : r.method === 'bstar' ? `B* = ${sci(+x.o.BSTAR)}${r.ratio ? ` · gözlenen bozunmayla (MEAN_MOTION_DOT) oran ${fmt(r.ratio, 2)}` : ''}` : 'MEAN_MOTION_DOT (gözlenen bozunma)'], ['Veri çağı (epoch)', fmtDate(r.epochMs)]];
+      ['Sürüklenme kaynağı', r.method === 'hist' ? `gözlenen a(t) eğimi (${h.segDays.toFixed(0)} gün)${r.ratio ? ` ile B* birlikte · eğim / B* oranı ${fmt(r.ratio, 2)}` : ''}` : r.method === 'bstar' ? `B* = ${sci(+x.o.BSTAR)}${r.ratio ? ` · gözlenen bozunmayla (MEAN_MOTION_DOT) oran ${fmt(r.ratio, 2)}` : ''}` : r.method === 'prior' ? `veri yok (B* ≤ 0): sınıfın (${SINIF[r.klass]}) tipik B* değeri` : r.method === 'ndot' ? 'MEAN_MOTION_DOT (gözlenen bozunma)' : '—'], ['Veri çağı (epoch)', fmtDate(r.epochMs)]];
     if (r.deep) rows.splice(1, 0, ['Model sınırı', r.lunisolar ? 'Periyot ≥ 225 dk: perijeyi Ay ve Güneş\'in çekimi değiştirir. Ortalama (yörünge üzerinden) Ay–Güneş ve J2 modeli kullanılır; 1975–2016 arasında yeniden girmiş 464 GTO/HEO cisminde 0,7 yıldan uzun tahminlerin %88\'i gerçeğin 2 katı içindeydi, son aylarda isabet düşer: güven düşük' : 'Periyot ≥ 225 dk: perijeyi Ay ve Güneş\'in çekimi değiştirir; yörünge açıları olmadığından yalnız atmosfer sürüklenmesi hesaplandı, tahmin güvenilmez']);
     if (h) rows.splice(r.deep ? 3 : 2, 0, ['Geçmiş yörünge (CelesTrak, ~' + Math.round(h.spanDays / 30.4) + ' ay)', this.histText(h)]);
     const tb = mk('table', 'tbl'); for (const [k, v] of rows) { const tr = mk('tr'); tr.append(mk('td', 'k', k), mk('td', null, v)); tb.appendChild(tr); } el.appendChild(tb);
@@ -174,19 +185,20 @@ export class ImpactUI {
     g.fillStyle = '#8591a3'; g.font = '10px "Roboto Mono", monospace'; g.fillText(hi.toFixed(0) + ' km', 2, Y(hi) + 3); g.fillText(lo.toFixed(0) + ' km', 2, Y(lo) + 3);
     g.fillText('0', L, H - 3); g.fillText(Math.round(t1 - t0) + ' gün', W - R - 48, H - 3);
     g.strokeStyle = '#ffd166'; g.lineWidth = 1.5; g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke();
-    if (h && h.slopeKmDay) { const yEnd = pts[pts.length - 1][1], yStart = yEnd - h.slopeKmDay * (t1 - t0); g.strokeStyle = '#5ee7ff'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(t0), Y(yStart)); g.lineTo(X(t1), Y(yEnd)); g.stroke(); g.setLineDash([]); }
+    if (h && h.slopeKmDay) { const ts = Math.max(t0, t1 - h.segDays), yEnd = pts[pts.length - 1][1], yStart = yEnd - h.slopeKmDay * (t1 - ts);          // eğim yalnız son manevradan beriki dilimin
+      g.strokeStyle = '#5ee7ff'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(ts), Y(yStart)); g.lineTo(X(t1), Y(yEnd)); g.stroke(); g.setLineDash([]); }
   }
   drawCurve(cv, r) {
     const dpr = window.devicePixelRatio || 1, W = Math.max(240, cv.clientWidth || 320), H = 150; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const C = r.curve; if (!C || C.length < 2) return;
     const tmax = C[C.length - 1][0], useY = tmax > 400, T = (d) => (useY ? d / 365.25 : d), unit = useY ? 'yıl' : 'gün';
-    const hs = C.flatMap((c) => [c[1], c[2]]), hmax = Math.ceil(Math.max(...hs) / 50) * 50 + 20, hmin = 100, L = 40, B = 20, R = 8, Tp = 8;
+    const hs = C.flatMap((c) => [c[1], c[2]]), hmax = Math.ceil(Math.max(...hs) / 50) * 50 + 20, hEsik = r.lunisolar ? 60 : 120, hmin = hEsik - 20, L = 40, B = 20, R = 8, Tp = 8;
     const X = (d) => L + (T(d) / T(tmax || 1)) * (W - L - R), Y = (h) => Tp + (1 - (h - hmin) / (hmax - hmin)) * (H - Tp - B);
     g.strokeStyle = 'rgba(255,255,255,.12)'; g.fillStyle = '#8591a3'; g.font = '10px "Roboto Mono", monospace'; g.lineWidth = 1;
     for (let h = Math.ceil(hmin / 100) * 100; h <= hmax; h += Math.max(50, Math.ceil((hmax - hmin) / 4 / 50) * 50)) { g.beginPath(); g.moveTo(L, Y(h)); g.lineTo(W - R, Y(h)); g.stroke(); g.fillText(String(h), 4, Y(h) + 3); }
     g.fillText('0', L, H - 6); g.fillText(`${T(tmax).toFixed(T(tmax) < 10 ? 1 : 0)} ${unit}`, W - R - 44, H - 6);
-    g.strokeStyle = '#f87171'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(L, Y(120)); g.lineTo(W - R, Y(120)); g.stroke(); g.setLineDash([]); g.fillStyle = '#f87171'; g.fillText('120 km · yeniden giriş', L + 4, Y(120) - 4);
+    g.strokeStyle = '#f87171'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(L, Y(hEsik)); g.lineTo(W - R, Y(hEsik)); g.stroke(); g.setLineDash([]); g.fillStyle = '#f87171'; g.fillText(`${hEsik} km · yeniden giriş`, L + 4, Y(hEsik) - 4);
     const line = (idx, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); C.forEach((c, k) => { const x = X(c[0]), y = Y(c[idx]); k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
     if (r.ecc > 0.005) line(2, '#5ee7ff'); line(1, '#ffd166');
   }
@@ -194,7 +206,7 @@ export class ImpactUI {
   // ---------------------------------------------------------------- asteroitler
   renderAst() {
     const A = this.asts;
-    if (!A.sentry || !A.sentry.size) { $('#cpAstSum').textContent = 'Sentry verisi henüz yüklenmedi.'; $('#cpAstList').replaceChildren(); this.astRows = null; return; }
+    if (!A.sentry || !A.sentry.size) { $('#cpAstSum').textContent = this.yokNeden('ast'); $('#cpAstList').replaceChildren(); this.astRows = null; return; }
     this.astRows = sentryRows(A.sentry); this.renderAstList();
     if (this.selAst != null) this.renderAstDet();                                          // açık kart da yeni veriyle (düğmeleri katalog gelince açılır)
   }
@@ -211,7 +223,7 @@ export class ImpactUI {
     const L = [];
     for (const d of sel.slice(0, LIMIT)) {
       const li = mk('li', 'cp-li' + (d.des === this.selAst ? ' on' : '')), left = mk('div'), right = mk('div', 'cp-r');
-      left.append(mk('b', null, label(d)), mk('div', 'k small', `${d.y0 === d.y1 ? d.y0 : d.y0 + '–' + d.y1} · Ø ${diam(d.D)} · ${d.n} sanal çarpıcı`));
+      left.append(mk('b', null, label(d)), mk('div', 'k small', `${d.y0 === d.y1 ? d.y0 : d.y0 + '–' + d.y1} · Ø ${fmtDiam(d.D)} · ${d.n} sanal çarpıcı`));
       right.append(mk('div', null, fmtOdds(d.ip)), mk('div', 'k small', [d.inYears == null ? null : d.inYears === 0 ? 'bu yıl' : `${`${d.inYears} yıl`} sonra`, `Palermo ${fmt(d.ps, 1)}`, +d.ts >= 1 ? `Torino ${d.ts}` : null].filter(Boolean).join(' · ')));
       li.append(left, right); L.push({ li, on: d.des === this.selAst, sec: () => this.pickAst(d) });
     }
@@ -228,7 +240,7 @@ export class ImpactUI {
     const d = (this.astRows || []).find((q) => q.des === this.selAst), el = $('#cpAstDet'); el.replaceChildren();
     if (!d) { this.selAst = null; el.hidden = true; return; }
     const rows = [['Olası çarpma yılı', d.y0 === d.y1 ? String(d.y0) : `${d.y0} – ${d.y1}`], ['Toplam çarpma olasılığı', `${sci(d.ip)}  (${fmtOdds(d.ip)})`],
-      ['Palermo / Torino', `${fmt(d.ps, 2)} / ${d.ts ?? '— (100 yıldan uzak: ölçek uygulanmaz)'}`], ['Çap (tahmini)', diam(d.D, 2)], ['Dünya\'ya varış hızı (v∞)', `${fmt(+d.vinf, 1)} km/s`],
+      ['Palermo / Torino (en yüksek)', `${fmt(d.ps, 2)} / ${d.ts ?? '— (100 yıldan uzak: ölçek uygulanmaz)'}`], ['Çap (tahmini)', fmtDiam(d.D, 2)], ['Dünya\'ya varış hızı (v∞)', fmtVinf(d.vinf)],
       ['Son gözlem', d.last_obs || '—']];
     const tb = mk('table', 'tbl'); for (const [k, v] of rows) { const tr = mk('tr'); tr.append(mk('td', 'k', k), mk('td', null, v)); tb.appendChild(tr); } el.appendChild(tb);
     const note = mk('p', 'note', 'Yıl aralığı, Sentry\'nin yörünge belirsizliği içindeki sanal çarpıcılarının (olası yörüngelerinin) Dünya\'ya çarpabileceği yıllardır. Olasılık, bunların toplamıdır. Gözlem arttıkça çoğu kez sıfıra iner.'); el.appendChild(note);
