@@ -24,7 +24,7 @@ check('Lagrange: dört adım (sistem → nokta → hata → brifing); iki gerçe
   check('Dünya–Ay: L1 Ay\'a ~58.000 km, e-katlanma ~1,5 gün; L4/L5 kararlı (salınım ~92 gün)', Math.abs(P[0].d2Km - 58072) < 50 && Math.abs(P[0].efoldDays - 1.48) < 0.02 && P[3].efoldDays == null && Math.abs(Math.max(...P[3].oscDays) - 91.6) < 0.5);
   check('Güneş–Dünya: L2 Dünya\'ya ~1,5 milyon km, e-katlanma ~23 gün', Math.abs(Q[1].d2Km - 1.5077e6) < 5e3 && Math.abs(Q[1].efoldDays - 23.4) < 0.2);
   const lv = L.leaveDays(P[0], nearEm, 10), run = G.runFrom(em, 'L1', { dr: [10, 0, 0], days: 30 });
-  check('çıkış süresi kuramı (τ·ln(yakın / hata)) tümlemeyle uyumlu: L1, 10 km → ~11,8 gün (tümleme ~12,2)', Math.abs(lv - 11.8) < 0.2 && Math.abs(run.tLeave - lv) / lv < 0.06);
+  check('çıkış süresi kuramı (τ·ln(yakın / (k·hata))) tümlemeyle uyumlu: L1, 10 km → ~12,5 gün (tümleme ~12,2); L3 → ~126,8 gün (tümleme ~126,7)', Math.abs(run.tLeave - lv) / lv < 0.03 && Math.abs(L.leaveDays(P[2], nearEm, 10) / G.runFrom(em, 'L3', { dr: [10, 0, 0], days: 180 }).tLeave - 1) < 0.01);
   check('hatayı 10 kat küçültmek yalnız τ·ln10 gün kazandırır', Math.abs(L.leaveDays(P[0], nearEm, 1) - lv - P[0].efoldDays * Math.log(10)) < 1e-9 && L.leaveDays(P[3], nearEm, 10) === null);
   check('izleme süresi önerisi: çıkışın en az 1,5 katı (L1 → 30 gün); kararlıda salınım (L4 → 180 gün); Güneş–Dünya L2 → 730 gün',
     L.daysFor('em', P[0], nearEm, 10) === 30 && L.daysFor('em', P[3], nearEm, 10) === 180 && L.daysFor('se', Q[1], G.nearRadius(G.points(se.mu), se.mu) * se.L_km, 10) === 730);
