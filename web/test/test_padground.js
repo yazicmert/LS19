@@ -75,6 +75,21 @@ check('ızgara köşeleri küre yüzeyinde (+0,25 m)', okCurv, `en büyük sapma
   const [X2, Y2] = P.merc01(a2, b2);
   check('Mercator kayması + seviye dönüşümü = karo koordinatı', near(uvx, X2 * 2 ** 14 - rz.x0, 1e-3) && near(uvy, Y2 * 2 ** 14 - rz.y0, 1e-3), `${uvx.toFixed(4)},${uvy.toFixed(4)}`);
 }
+// MVT eksi tamsayı (int64, 10 baytlık varint): −7 → −7 (önceden 1,8·10¹⁹: render_min_height'i eksi bina göğe çıkardı)
+{
+  const eksi7 = [0xf9, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01], deger = [0x20, ...eksi7], nesne = [0x12, 2, 0, 0, 0x18, 3], kat = [0x0a, 1, 97, 0x12, nesne.length, ...nesne, 0x1a, 1, 104, 0x22, deger.length, ...deger, 0x78, 2];
+  const F = decodeTile(new Uint8Array([0x1a, kat.length, ...kat])).a.features[0];
+  check('MVT: eksi tamsayı özellik doğru okunur', F.props.h === -7, String(F.props.h));
+}
+// binalar zeminle aynı izdüşümde: 63° enlemde 8 km'deki karo köşesi, zemin ağının aynı enlem/boylamdaki yerinde (eşdikdörtgen yaklaşım 11 m kayıyordu)
+{
+  const { padXZ, padLL, tileXY } = await import('../js/osmbuildings.js'), site = { lat: 62.927, lon: 40.575 }; let w = 0, wi = 0;
+  for (let az = 0; az < 360; az += 15) for (const d of [500, 4000, 8000]) {
+    const [la, lo] = P.destPoint(site.lat, site.lon, az * Math.PI / 180, d), [tx, ty] = tileXY(la, lo), t = { x: Math.floor(tx), y: Math.floor(ty), z: 14 }, q = padXZ(t, 4096, (tx - t.x) * 4096, (ty - t.y) * 4096, site), r = P.R_M * Math.sin(d / P.R_M);
+    w = Math.max(w, Math.hypot(q[0] - r * Math.sin(az * Math.PI / 180), q[1] + r * Math.cos(az * Math.PI / 180))); const b = padLL(q[0], q[1], site); wi = Math.max(wi, Math.abs(b[0] - la) * 111e3, Math.abs(b[1] - lo) * 111e3 * Math.cos(la * Math.PI / 180));
+  }
+  check('OSM binaları zeminle aynı yerde (62,9° K, 8 km\'ye dek)', w < 0.01 && wi < 0.01, `en büyük fark ${w.toExponential(1)} m`);
+}
 // yükseklik işlevi: uzaktaki dağ yükselir, rampa çevresi düz kalır
 const G2 = P.buildGround({ lat: LAT, lon: LON, nSeg: 64, rMax: 1.65e6, heightAt: () => 500, hPad: 10 });
 check('kabartma: merkez düz, uzak köşe +490 m', near(G2.pos[mid * 3 + 1], 0.25, 1e-6) && near(G2.pos[1] - G.pos[1], 490, 1), `${(G2.pos[1] - G.pos[1]).toFixed(2)} m`);

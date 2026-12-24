@@ -5,6 +5,7 @@
 // Oran = mozaik / taban (doğrusal), algılayıcı farkı ortanca ile ayıklanır (yalnız mevsim değişimi kalır). Kalan bulutlar: art arda 4 dönemin her pikselinde
 // parlaklığa göre alt ortanca seçilir (geçici bulut ve gölge elenir); tropiklerde aşırı parlama sınırlanır (orada kar yok, beyaz leke buluttur).
 // Saf hesaplar (dönemler, oran) DOM'suz: Node'da sınanır. Taban dokusu sahneden okunur (scene.js setSeason).
+import { parca } from './bulutlar.js';
 export const MEVSIM_KATMAN = 'VIIRS_NOAA20_L3_SurfaceReflectance_BandsM5-M4-M3_8Day';
 const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/';
 export const MW = 1280, MH = 640;                                   // 500m matrisi seviye 1: 3 × 2 parça (512 px), dünya 1280 × 640
@@ -39,8 +40,8 @@ export async function mevsimKaresi(gun, { signal } = {}) {
   let gelen = 0;
   await Promise.all([[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]].map(async ([x, y]) => {
     try {
-      const r = await fetch(mevsimAdresi(gun, x, y), { signal, mode: 'cors' }); if (!r.ok) return;
-      const bmp = await createImageBitmap(await r.blob()); g.drawImage(bmp, x * 512, y * 512); bmp.close(); gelen++;
+      const { blob } = await parca(mevsimAdresi(gun, x, y), signal); if (!blob) return;
+      const bmp = await createImageBitmap(blob); g.drawImage(bmp, x * 512, y * 512); bmp.close(); gelen++;
     } catch (e) { if (signal && signal.aborted) throw e; }
   }));
   return gelen >= 4 ? g.getImageData(0, 0, MW, MH).data : null;

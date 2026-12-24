@@ -126,8 +126,8 @@ export function groundTrack(rec, ms0, before = 0.5, after = 1.5, n = 300, liftKm
   const P = 86400000 / (rec.no * 1440 / (2 * Math.PI)), out = [];
   for (let k = 0; k <= n; k++) {
     const ms = ms0 + (-before + (before + after) * k / n) * P, pv = propagate(rec, ms); if (!pv) continue;
-    const ecf = eciToEcf(pv.p, gmst(ms)), gd = geodeticFromEcf(ecf), f = gd.lat * D2R, l = gd.lon * D2R, R = R_E + liftKm;
-    out.push({ ms, past: ms < ms0, p: [R * Math.cos(f) * Math.cos(l), R * Math.cos(f) * Math.sin(l), R * Math.sin(f)] });
+    const ecf = eciToEcf(pv.p, gmst(ms)), gd = geodeticFromEcf(ecf), g = ecfFromGeodetic(gd.lat, gd.lon, 0), k1 = (R_E + liftKm) / Math.hypot(...g);
+    out.push({ ms, past: ms < ms0, p: g.map((x) => x * k1) });          // alt noktanın gerçek yönü: harita jeodezik enlemini o yöne çizer (bodyshaders.js VS_BODY)
   }
   return { P, pts: out };
 }

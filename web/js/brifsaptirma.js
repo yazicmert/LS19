@@ -11,6 +11,7 @@ import { DF_STEPS, TARGETS, METHODS, METHOD_ORDER, methodDv, caFacts, recommendC
 import { kmText, caDist, sizeText, dateLong, leadText, needText, sig } from './labtext.js';
 import { rocketOf } from './rockets.js';
 import { fmt } from './format.js';
+import { ecfFromGeodetic } from './geo.js';
 import { t as tr } from './i18n.js';
 
 const SEEN = 'ls19.brifing.saptirma';
@@ -305,8 +306,8 @@ export class DeflectBrief extends BriefShell {
       const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
       a = { az: Math.atan2(d[1] * B1[1] + d[2] * B1[2], d[0]) + 0.7, el: Math.max(-1.2, Math.min(1.2, Math.asin(d[1] * B2[1] + d[2] * B2[2]) + 0.25)) };
     } else if (c.pad && this.h.padOf && this.sel.rocket) {                          // rampa (Ay brifingiyle aynı bakış): Dünya üzerinde ortada, stüdyo ışığı
-      const P = this.h.padOf(this.sel.rocket), la = P.lat * Math.PI / 180, lo = P.lon * Math.PI / 180;
-      const d = unit(E.mtv(E.earthIcrfToItrf(t), [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)]));
+      const P = this.h.padOf(this.sel.rocket);
+      const d = unit(E.mtv(E.earthIcrfToItrf(t), ecfFromGeodetic(P.lat, P.lon, 0)));
       const east = unit(E.cross([0, 0, 1], d)), north = E.cross(d, east), v = unit(E.add(d, E.scale(north, -0.12)));
       a = { az: Math.atan2(v[1], v[0]), el: Math.asin(Math.max(-1, Math.min(1, v[2]))) };
       if (W.earthU && W.earthU.sunDir) W.earthU.sunDir.value.set(...unit(E.add(E.add(E.scale(d, 0.8), E.scale(east, 0.5)), E.scale(north, 0.3))));
