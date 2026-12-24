@@ -23,6 +23,8 @@ const SPEC = {
   crawler: { keep: null, size: [40, null, null], maxT: 40000, err: 0.03, sloppy: true },   // çok sayıda küçük parça (korkuluk, palet): topoloji koruyan sadeleştirme yetmez
 };
 const only = process.argv.slice(2), out = {};
+// Renk paleti (düz renkli malzemelerin 4 piksellik bloklardan oluşan şeridi) kayıpsız: kayıplı WebP renkleri komşu bloğa taşırıyordu (ΔE 3,6'ya kadar)
+const DOKU = [textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82, pattern: /^(?!Palette)/ }), textureCompress({ encoder: sharp, targetFormat: 'webp', lossless: true, pattern: /^Palette/ })];
 fs.mkdirSync('out/ksc', { recursive: true });
 const tris = (doc) => doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + (p.getIndices() ? p.getIndices().getCount() : p.getAttribute('POSITION').getCount()) / 3, 0);
 const mul = (a, b) => { const r = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return r; };   // sütun-ana 4×4
@@ -61,7 +63,7 @@ for (const [key, sp] of Object.entries(SPEC)) {
     const [ix] = MeshoptSimplifier.simplifySloppy(Uint32Array.from(idx.getArray()), pos.getArray() instanceof Float32Array ? pos.getArray() : Float32Array.from(pos.getArray()), 3, null, Math.max(3, Math.floor(n * sp.maxT / t0 / 3) * 3), sp.err);
     p.setIndices(doc.createAccessor().setType('SCALAR').setArray(pos.getCount() > 65535 ? ix : Uint16Array.from(ix))); compactPrimitive(p);
   }
-  await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82 }), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }));
+  await doc.transform(prune(), ...DOKU, reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   await io.write(`out/ksc/${key}.glb`, doc);
   const b2 = getBounds(root.listScenes()[0]);
