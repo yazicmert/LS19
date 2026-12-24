@@ -176,8 +176,8 @@ export class SatLayer {
     // iş parçacığı kurulamadıysa sorulmaz: veri çözülemez, CelesTrak boşuna yorulur
     if (!d && !this.soru.yok) try { d = await celestrakDirect(metin); direct = true; } catch (e) { errs.push('doğrudan: ' + e.message); }
     if (token !== this.loadId) { this.birak(d); return; }         // bu arada daha yeni bir yükleme başladı
-    if (!d) { this.info = { status: 'Uydu verisi alınamadı (' + errs.join(' · ') + ')' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
-    this.supNo = 0; this.supInfo = null;
+    if (!d) { this.hata = true; this.info = { status: 'Uydu verisi alınamadı (' + errs.join(' · ') + ')' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
+    this.hata = false; this.supNo = 0; this.supInfo = null;
     this.setGp(d);                                                // eldeki veri hemen gösterilir
     this.loadSup(v, token);                                       // operatör verisi arkadan gelir
     // Tarayıcıdan doğrudan CelesTrak yalnız son çare: vekilin verisi 12 saatten eskiyse (kopyalama hattı aksıyor demektir) arka planda

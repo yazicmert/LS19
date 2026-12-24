@@ -90,5 +90,11 @@ check('Lagrange brifingi: gökyüzünün Ay yörüngesi (çift çizgi) ve astero
 check('app.js: iki brifing deney merkezinden seçilince yapılır', /lagrange: \(\) => new LagrangeBrief\(/.test(app) && /carpma: \(\) => impactui && new ImpactBrief\(/.test(app) && /satPos: \(id, t\) => S\.tracker\.icrfOf\(id, t\)/.test(app));
 check('modül ön yüklemesi', ['briflagrange', 'briflagrangetext', 'brifcarpma', 'brifcarpmatext'].every((m) => html.includes(`modulepreload" href="js/${m}.js"`)));
 
+{ // veri alınamadıysa "henüz yüklenmedi" / "hesaplanıyor…" sonsuza dek kalmaz; tur bitince boş liste ve brifing yenilenir
+  const olay = [], u = Object.assign(Object.create(ImpactUI.prototype), { sats: { hata: true }, asts: { sentry: new Map(), sentryHata: false }, mode: 'sat', opened: true, render: () => olay.push('render'), hook: (t) => olay.push(t) });
+  const once = [u.yokNeden('sat'), u.yokNeden('ast')]; u.asts.sentryHata = true; u.yuklemeBitti(); const ilk = olay.splice(0).join();
+  u.sats = { gp: [{}] }; u.asts.sentry.set('x', {}); u.yuklemeBitti();
+  check('uydu ya da Sentry verisi alınamayınca panel ve brifing bunu söyler', /alınamadı/.test(once[0]) && /henüz/.test(once[1]) && /alınamadı/.test(u.yokNeden('ast')) && ilk === 'render,sats,asts' && !olay.length && /impactui\.yuklemeBitti\(\)/.test(app)); }
+
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

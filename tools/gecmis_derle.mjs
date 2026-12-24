@@ -11,7 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
-import { analyzeHistory, expectedDecayKmDay, controlFromHistory } from '../web/js/impact.js';
+import { analyzeHistory, expectedDecayKmDay, expectedOverSegment, controlFromHistory } from '../web/js/impact.js';
 
 const REPO = 'jtmiclat/celestrak-historical', FILE = 'raw-data/tle-data.txt', MU = 398600.4418, RE = 6378.135, GUN = 864e5;
 const PARALEL = 4, DENEME = 3;
@@ -86,6 +86,7 @@ export function ozetle(picks, series, adimGun) {
     if (r.durum === 'short') continue;
     const exp = expectedDecayKmDay(last.a, last.e, last.bstar);
     const row = { n: r.n, spanDays: r.spanDays, boostCount: r.boostCount, lastBoostMs: r.lastBoostMs, slopeKmDay: r.slopeKmDay, expKmDay: exp, rms: r.slopeRms };
+    const beklenen = expectedOverSegment({ expKmDay: exp, segDays: r.segDays, aLast: last.a, epochDay: last.t / 864e5 }, last.e); if (beklenen) { row.expKmDay = beklenen.exp; row.rmsModel = beklenen.rms; }      // tarayıcıdaki sınıfla aynı (impact.js histRow)
     sats[id] = [r.n, +r.spanDays.toFixed(1), r.boostCount, r.lastBoostMs ? Math.round(r.lastBoostMs / 864e5) : 0, +r.slopeKmDay.toFixed(5), +r.slopeRms.toFixed(3), +last.a.toFixed(3), Math.round(last.t / 864e5), +exp.toFixed(5), +r.segDays.toFixed(1)];
     // serbest bozunanlar için a(t) (grafik): ortak zaman ekseni, eksik örnekler null
     if (controlFromHistory(row).klass === 'free' && r.slopeKmDay < -0.002) {

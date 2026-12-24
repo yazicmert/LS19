@@ -165,13 +165,14 @@ export class AsteroidLayer {
     });
   }
   async loadSentry(v) {
+    this.sentryHata = false;
     try {
       const r = await fetch('api/sentry' + (v != null ? '?v=' + v : '')), d = await r.json();
-      if (!r.ok || !d.data) return false;
+      if (!r.ok || !d.data) { this.sentryHata = true; return false; }
       this.sentry = new Map(d.data.map((s) => [s.des, s])); this.sentryT = d.t;
       if (this.n) this.regroup();
       this.changed(); return true;
-    } catch (err) { return false; /* risk listesi isteğe bağlı */ }
+    } catch (err) { this.sentryHata = true; return false; /* risk listesi isteğe bağlı; çarpma riski deneyi söyler (impactui.js yokNeden) */ }
   }
   // NEO, ana kuşak ve epok dosyası ~1–2 sn içinde ayrı ayrı gelir; her biri baştan yeniden kurulumdu (telefon taklidinde üç kez ~200 ms).
   // Son gelişten 800 ms sonra tek kurulum (ilk gelişten en çok 3 sn sonra mutlaka).

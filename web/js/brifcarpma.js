@@ -65,12 +65,13 @@ export class ImpactBrief extends BriefShell {
     const c = this.ctx();
     this.rec(body, 'tur', this.sel.type, (v) => this.pickType(v));
     this.options(body, 'Tür', CP_ORDER.map((k) => ({ v: k, t: CP_TYPES[k].t, s: CP_TYPES[k].s,
-      meta: k === 'sat' ? (c.sats ? tr('{0} cisim 1 yılda', fmt(c.sats.n1, 0)) : tr('hesaplanıyor…')) : (c.asts ? tr('{0} asteroit', fmt(c.asts.all.length, 0)) : '') })), this.sel.type, (v) => this.pickType(v));
+      meta: k === 'sat' ? (c.sats ? tr('{0} cisim 1 yılda', fmt(c.sats.n1, 0)) : this.iu.sats.hata ? tr('veri alınamadı') : tr('hesaplanıyor…')) : (c.asts ? tr('{0} asteroit', fmt(c.asts.all.length, 0)) : this.iu.asts.sentryHata ? tr('veri alınamadı') : '') })), this.sel.type, (v) => this.pickType(v));
   }
   stepObject(body, next) {
     const c = this.ctx(), ast = this.sel.type === 'ast';
+    if (!ast && !c.sats && this.iu.sats.hata) { body.appendChild(el('p', 'brief-lead', esc(tr(this.iu.yokNeden('sat'))))); next.disabled = true; return; }
     if (!ast && !c.sats) { this.waitBox(body, 'LS19 her cismin yörünge bozunmasını hesaplıyor: atmosfer yoğunluğu, sürüklenme ve son ~14 aydaki manevralar.', this.prog != null ? tr('Yörünge bozunması hesaplanıyor… %{0}', Math.round(100 * this.prog)) : 'Uydu verisi yükleniyor…'); next.disabled = true; return; }
-    if (ast && !c.asts) { body.appendChild(el('p', 'brief-lead', esc(tr('Sentry verisi henüz yüklenmedi.')))); next.disabled = true; return; }
+    if (ast && !c.asts) { body.appendChild(el('p', 'brief-lead', esc(tr(this.iu.yokNeden('ast'))))); next.disabled = true; return; }
     if (this.sel.id == null) this.sel.id = ast ? recommendAst(c.asts.list) : recommendSat(c.sats.list);
     const pick = (v) => { this.sel.id = v; this.redraw(); };
     this.rec(body, 'cisim', this.sel.id, pick);

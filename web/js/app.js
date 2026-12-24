@@ -315,7 +315,7 @@ function initSky() {
   if (q.get('ast') !== '0') Object.assign(jobs, { neo: (v) => S.asts.load('neo', v), mb: (v) => S.asts.load('mb', v), sentry: (v) => S.asts.loadSentry(v) });
   if (q.get('launch') !== '0') jobs.launch = (v) => S.launches.load(v);
   const veriAni = () => { const g = S.sats.src, n = S.asts.sets.neo, c = S.launches.cat; return { gp: g ? g.t - 1000 * g.yas : null, neo: n ? n.t : null, sentry: S.asts.sentryT, launch: c ? c.t : null }; };
-  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'], veriAni }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => S.astui.renderUpdater(updater); updater.start();
+  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'], veriAni }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => { S.astui.renderUpdater(updater); impactui.yuklemeBitti(); }; updater.start();
 }
 // ------------------------------------------------------------------ çalışma alanları
 const curT = () => (S.MODE === 'sky' ? skyT : S.latest ? S.latest.t : 0);

@@ -64,6 +64,17 @@ export class ImpactUI {
     if (this.opened && this.mode === 'ast') this.renderAst();
     this.emit('asts');
   }
+  // liste neden boş: veri daha gelmedi mi, alınamadı mı (updater.js 10 dakikada bir yeniden dener)
+  yokNeden(tur) {
+    if (tur === 'ast') return this.asts.sentryHata ? 'Sentry verisi alınamadı; 10 dakikada bir yeniden denenir.' : 'Sentry verisi henüz yüklenmedi.';
+    return this.sats.hata ? 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' : 'Uydu verisi henüz yüklenmedi.';
+  }
+  // bir yükleme turu bitti (app.js updater.onChange): boş listenin nedeni değişmiş olabilir
+  yuklemeBitti() {
+    const sat = !(this.sats.gp || this.sats.omm || []).length, ast = !(this.asts.sentry && this.asts.sentry.size);
+    if (this.opened && (this.mode === 'sat' ? sat : ast)) this.render();
+    if (sat) this.emit('sats'); if (ast) this.emit('asts');
+  }
   // geçmiş ya da F10.7 dosyası inmediyse tahminler belirgin uzar: dosya artan aralıkla istenir, gelince liste yeniden hesaplanır
   eksikBekle() {
     clearTimeout(this.eksikT); if (!this.eksik || !(this.eksik.gecmis || this.eksik.f107)) { this.eksikAra = 0; return; }
@@ -82,7 +93,7 @@ export class ImpactUI {
   // ---------------------------------------------------------------- uydular
   computeSats() {
     const omm = this.sats.gp || this.sats.omm;                                                  // standart GP: SupGP'nin B* değerleri bozunma için güvenilir değil
-    if (!omm || !omm.length) { $('#cpSatSum').textContent = 'Uydu verisi henüz yüklenmedi.'; $('#cpSatList').replaceChildren(); return; }
+    if (!omm || !omm.length) { $('#cpSatSum').textContent = this.yokNeden('sat'); $('#cpSatList').replaceChildren(); return; }
     if (this.doneFor === omm) { this.renderList(); return; }
     this.doneFor = omm; this.res = null; const now = Date.now();
     $('#cpSatList').replaceChildren(); $('#cpSatDet').hidden = true; this.selId = null;                 // eski katalogdan kalan liste ve seçim
@@ -195,7 +206,7 @@ export class ImpactUI {
   // ---------------------------------------------------------------- asteroitler
   renderAst() {
     const A = this.asts;
-    if (!A.sentry || !A.sentry.size) { $('#cpAstSum').textContent = 'Sentry verisi henüz yüklenmedi.'; $('#cpAstList').replaceChildren(); this.astRows = null; return; }
+    if (!A.sentry || !A.sentry.size) { $('#cpAstSum').textContent = this.yokNeden('ast'); $('#cpAstList').replaceChildren(); this.astRows = null; return; }
     this.astRows = sentryRows(A.sentry); this.renderAstList();
     if (this.selAst != null) this.renderAstDet();                                          // açık kart da yeni veriyle (düğmeleri katalog gelince açılır)
   }
