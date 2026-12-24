@@ -1450,7 +1450,7 @@ const dict = {
   "başarılı iniş": "successful landing",
   "başarısız": "failed",
   "başarısız (güdümünün renginde)": "failed (in the colour of its guidance)",
-  "{0} uçuş ölçeğin dışına düştü: soldaki grafikte kenarda gösterilir.": "Flights off the scale: {0}, shown at the edge of the left chart.",
+  "{0} uçuş ölçeğin dışında: grafiğin kenarında gösterilir.": "Flights off the scale: {0}, shown at the edge of the chart.",
   "TLI kesme 1σ 0 ile 10 m/s arasında bir sayı olmalı.": "TLI cut-off 1σ must be a number between 0 and 10 m/s.",
   "dikey ↑": "vertical ↑",
   "Yalnız iniş (PDI → temas)": "Landing only (PDI → touchdown)",

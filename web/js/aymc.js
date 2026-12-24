@@ -118,15 +118,15 @@ export class AyMC {
       const x0 = 6, cx = x0 + pw / 2, cy = h / 2 + 8, ext = D.ext, s = Math.min(pw, h - 30) / 2 / ext;
       g.fillStyle = '#9aa3b2'; g.fillText(`İniş noktaları (±${fmt(ext, ext < 10 ? 1 : 0)} m)`, x0, 12);
       g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(x0, cy); g.lineTo(x0 + pw, cy); g.moveTo(cx, 20); g.lineTo(cx, h - 4); g.stroke();
-      g.fillStyle = '#9aa3b2'; sagda('menzil →', x0 + pw - 2, cy - 4); g.fillText('yan', cx + 4, 28);
-      for (const r of R) { const d = Math.hypot(r.pos[0], r.pos[1]), k = d > ext ? ext / d : 1; if (k < 1) dis++; nokta(r, cx + r.pos[0] * k * s, cy - r.pos[1] * k * s); }
+      g.fillStyle = '#9aa3b2'; sagda('menzil →', x0 + pw - 2, h - 4); g.fillText('yan', cx + 4, 28);
+      for (const r of R) { const d = Math.hypot(r.pos[0], r.pos[1]), k = d > ext ? ext / d : 1; if (k < 1 || r.vh > D.vhMax || -r.vz > D.vzMax) dis++; nokta(r, cx + r.pos[0] * k * s, cy - r.pos[1] * k * s); }
       g.strokeStyle = '#d8dde6'; g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx + 6, cy); g.moveTo(cx, cy - 6); g.lineTo(cx, cy + 6); g.stroke();       // iniş yeri (artı: çarpı başarısız uçuştur)
     }
     // sağ: temas hızları ve 10-7-4 zarfı (touchdown.js)
     {
       const x0 = 12 + pw, L = 24, B = 32, T = 20, { vhMax, vzMax } = D;
       const X = (v) => x0 + L + v / vhMax * (pw - L - 6), Y = (v) => h - B - v / vzMax * (h - B - T);
-      g.fillStyle = '#9aa3b2'; g.fillText('Temas hızı (m/s)', x0, 12); sagda('yatay →', w - 6, h - 4); sagda('dikey ↑', w - 6, 12);
+      g.fillStyle = '#9aa3b2'; g.fillText('Temas hızı (m/s)', x0, 12); sagda('yatay →', w - 6, h - 4); g.fillText('dikey ↑', X(0) + 4, T + 6);
       g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(vhMax), Y(0)); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(vzMax)); g.stroke();
       const ax = vhMax > 2 ? 1 : 0.5, ay = vzMax > 5 ? 2 : 1;
       g.textAlign = 'center'; for (let v = 0; v <= vhMax; v += ax) { g.beginPath(); g.moveTo(X(v), Y(0)); g.lineTo(X(v), Y(0) + 3); g.stroke(); g.fillText(fmt(v, ax < 1 ? 1 : 0), X(v), Y(0) + 14); }
@@ -136,7 +136,7 @@ export class AyMC {
       for (const r of R) { if (r.vh == null) continue; nokta(r, X(Math.min(r.vh, vhMax)), Y(Math.max(0, Math.min(-r.vz, vzMax)))); }
     }
     const cmp = !!(this.opts && this.opts.cmp); $('#mcLeg').hidden = cmp; $('#mcLegCmp').hidden = !cmp;
-    $('#mcDis').textContent = dis ? `${dis} uçuş ölçeğin dışına düştü: soldaki grafikte kenarda gösterilir.` : '';
+    $('#mcDis').textContent = dis ? `${dis} uçuş ölçeğin dışında: grafiğin kenarında gösterilir.` : '';
   }
   col(r) { return this.opts && this.opts.cmp ? CMP_COL[r.landing] : r.ok ? 'rgba(52,211,153,.85)' : '#f87171'; }
   renderHist() {
