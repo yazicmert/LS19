@@ -1,5 +1,5 @@
 // Laboratuvar › Lagrange noktaları: arayüz (dört adım ve dönen çerçeve çizimi). Hesap lagrange.js'te (saf, Node'da sınanır).
-// Tümleme kısa sürer (Dünya–Ay L1, 60 gün: ~40 ms); halo üyesi yarım saniyeye dek sürebilir: hesaptan önce durum yazılır, çizim sonraki karede.
+// Tümleme kısa sürer (Dünya–Ay L1, 60 gün: ~40 ms; yıllar süren deney iş parçacığında); halo üyesi yarım saniyeye dek sürebilir: hesaptan önce durum yazılır, çizim sonraki karede.
 import * as G from './lagrange.js';
 import { fmt, fmtUs } from './format.js';
 import { $ } from './uiutil.js';
@@ -9,7 +9,10 @@ const IDS = ['L1', 'L2', 'L3', 'L4', 'L5'];
 const COL = { grid: '#2b313c', text: '#9aa3b2', p1: '#f2c94c', p1e: '#2f6fbf', p2: '#c9ced6', bad: '#ff8a3d', good: '#34d399', path: '#60a5fa', halo: '#b48cff', forb: [148, 163, 184, 70] };
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const ALANLAR = [['lgDr', 'drKm'], ['lgDv', 'dvMps'], ['lgDays', 'days']];                    // deney formunun sayı alanları → durum
-const cText = (c, sys) => fmt(c, sys.id === 'se' ? 6 : 4);
+const alanYaz = (x) => String(x).replace('.', fmt(0.5, 1)[1]);                                      // alanda arayüz dilinin ondalık ayracı, tam duyarlık (binlik ayraç yok)
+const UZUN = 100;                                                              // boyutsuz süre (Dünya–Ay 435 gün): daha uzun deney iş parçacığında tümlenir (10 yıl masaüstünde ~0,5 sn, telefonda birkaç katı)
+// zaman ekseninin yuvarlak günleri (1, 2, 5 × 10ⁿ aralıkla, en çok 5)
+const gunCizgileri = (T) => { const a = T / 4, b = 10 ** Math.floor(Math.log10(a)), d = b * [1, 2, 5, 10].find((m) => m * b >= a); return Array.from({ length: Math.floor(T / d) }, (_, k) => +((k + 1) * d).toPrecision(6)); };
 
 export class LagrangeUI {
   // onFly(profil): Ay görevini o halo profiliyle açar (app.js); onLink(o): adres çubuğunu yazar
@@ -46,17 +49,17 @@ export class LagrangeUI {
   }
   // form → durum (tek yer): geçersiz alan (boş, eksi) son geçerli değerine döner, sınır dışı kırpılır; alan her zaman kullanılan değeri gösterir
   formOku() {
-    for (const [id, k] of ALANLAR) { const v = G.lgAlan(k, $('#' + id).value); if (v != null) this.st[k] = v; $('#' + id).value = String(this.st[k]); }
+    for (const [id, k] of ALANLAR) { const v = G.lgAlan(k, $('#' + id).value); if (v != null) this.st[k] = v; $('#' + id).value = alanYaz(this.st[k]); }
     this.st.dir = Object.hasOwn(G.DIRS, $('#lgDir').value) ? $('#lgDir').value : 'x';
   }
   // sistem, μ ya da nokta değişti: eldeki deney artık başka bir düzeneğindir; kart, özet ve yol birlikte kalkar
-  deneyiBirak() { this.run = null; this.renderRun(); this.draw(); }
+  deneyiBirak() { this.kosSeq = (this.kosSeq || 0) + 1; this.run = null; this.renderRun(); this.draw(); }
   get sys() { return G.systemOf(this.st.sys, this.st.mu); }
   // brifingin seçimleri (briflagrange.js): sistem, nokta, konum hatası (x yönünde), süre → Deney adımı açık, deney koşulmuş
   applyBrief({ sys, point, errKm, days }) {
     if (sys !== this.st.sys) this.setSys(sys);
     Object.assign(this.st, { point, drKm: errKm, dvMps: 0, dir: 'x', days, view: null });
-    $('#lgDr').value = errKm; $('#lgDv').value = 0; $('#lgDays').value = days; $('#lgDir').value = 'x';
+    $('#lgDr').value = alanYaz(errKm); $('#lgDv').value = '0'; $('#lgDays').value = alanYaz(days); $('#lgDir').value = 'x';
     if (!this.shown) this.show();
     this.syncChips(); this.open(3); this.doRun();
   }
@@ -73,7 +76,7 @@ export class LagrangeUI {
   // ---------------------------------------------------------------- durum → arayüz
   fill() {
     const p = $('#lgPoint'); p.replaceChildren(...IDS.map((id) => { const b = mk('button', 'chip', id); b.type = 'button'; b.dataset.lgpt = id; return b; }));
-    $('#lgDr').value = this.st.drKm; $('#lgDv').value = this.st.dvMps; $('#lgDays').value = this.st.days; $('#lgDir').value = this.st.dir;
+    $('#lgDr').value = alanYaz(this.st.drKm); $('#lgDv').value = alanYaz(this.st.dvMps); $('#lgDays').value = alanYaz(this.st.days); $('#lgDir').value = this.st.dir;
     this.syncChips(); this.open(this.st.step || 1, true);
   }
   syncChips() {
@@ -98,6 +101,7 @@ export class LagrangeUI {
     this.st.sys = id; this.st.Cj = null; this.st.view = null;
     this.syncChips(); this.renderSys(); this.deneyiBirak(); this.link();
   }
+  cText(c) { return fmt(c, G.cDigits(this.P)); }
   cRange() {
     const P = this.P, c1 = P[0].C, c4 = P[3].C, d = Math.max(c1 - c4, 1e-9);
     return [c4 - 0.15 * d, c1 + 0.15 * d];
@@ -108,9 +112,9 @@ export class LagrangeUI {
     const tb = $('#lgPts tbody'); tb.replaceChildren();
     for (const p of this.I) {
       const tr = mk('tr'), st = p.lin.stable ? t('kararlı: salınım {0}', G.fmtDays(Math.max(...p.oscDays))) : t('kararsız: e-katlanma {0}', G.fmtDays(p.efoldDays));
-      tr.append(mk('td', null, p.id), mk('td', 'num', G.fmtKm(p.d2Km)), mk('td', 'num', cText(p.C, S)), mk('td', p.lin.stable ? 'good' : 'bad', st)); tb.appendChild(tr);
+      tr.append(mk('td', null, p.id), mk('td', 'num', G.fmtKm(p.d2Km)), mk('td', 'num', this.cText(p.C)), mk('td', p.lin.stable ? 'good' : 'bad', st)); tb.appendChild(tr);
     }
-    const note = S.id === 'em' ? 'Dünya–Ay: μ = 0,01215. L1 ve L2 Ay\'ın iki yanında, halo yörüngeleri ve Gateway (NRHO) burada.'
+    const note = S.id === 'em' ? 'Dünya–Ay: μ = 0,01215. L1 ve L2 Ay\'ın iki yanında, halo yörüngeleri ve Artemis\'in bekleme yörüngesi (NRHO) burada.'
       : S.id === 'se' ? 'Güneş–Dünya: μ = 3,04·10⁻⁶. L1\'de SOHO, L2\'de James Webb Uzay Teleskobu durur; L4 çevresinde Dünya\'nın Truva asteroidi 2010 TK7 salınır.'
       : (S.mu < G.MU_ROUTH ? 'Varsayımsal sistem (Dünya–Ay ölçeğinde): μ Routh sınırının (0,0385) altında, L4/L5 kararlı.' : 'Varsayımsal sistem (Dünya–Ay ölçeğinde): μ Routh sınırının (0,0385) üstünde, L4/L5 de kararsız.');
     $('#lgSysNote').textContent = note;
@@ -120,30 +124,37 @@ export class LagrangeUI {
     this.syncC();
   }
   syncC() {
-    const S = this.sys, [a, b] = this.cRange(), C = this.st.Cj;
-    $('#lgC').value = String(Math.round(1000 * (C - a) / (b - a))); $('#lgCVal').textContent = 'C = ' + cText(C, S);
+    const [a, b] = this.cRange(), C = this.st.Cj;
+    $('#lgC').value = String(Math.round(1000 * (C - a) / (b - a))); $('#lgCVal').textContent = 'C = ' + this.cText(C);
     const g = G.gates(C, this.P);
     const txt = !g.L1 ? 'Kapılar kapalı: araç başladığı cismin çevresinde hapsolur (öbür cisme geçemez, sistemden çıkamaz).'
       : !g.L2 ? 'L1 kapısı açık: araç iki cisim arasında gidip gelebilir ama sistemden çıkamaz.'
       : !g.L3 ? 'L1 ve L2 açık: araç küçük cismin ötesinden sistemden çıkabilir.'
       : !g.L4 ? 'L3 de açık: yalnız L4 ve L5 çevresindeki bölgeler yasak.'
-      : 'Tüm bölgeler açık: bu enerjide hiçbir yer yasak değil. Ay\'a giden araçlar TLI\'dan sonra bu enerjidedir (Apollo: C ≈ 2).';
-    $('#lgGate').textContent = txt;
-    $('#lgSum2').textContent = `C = ${cText(C, S)} · ${!g.L1 ? t('kapılar kapalı') : !g.L2 ? t('L1 açık') : !g.L3 ? t('L1, L2 açık') : !g.L4 ? t('L3 de açık') : t('her yer açık')}`;
+      : 'Tüm bölgeler açık: bu enerjide hiçbir yer yasak değil.';
+    $('#lgGate').textContent = t(txt) + (g.L4 && this.st.sys === 'em' ? ' ' + t('Ay\'a giden araçlar TLI\'dan sonra bu enerjidedir (Apollo: C ≈ 2).') : '');
+    $('#lgSum2').textContent = `C = ${this.cText(C)} · ${!g.L1 ? t('kapılar kapalı') : !g.L2 ? t('L1 açık') : !g.L3 ? t('L1, L2 açık') : !g.L4 ? t('L3 de açık') : t('her yer açık')}`;
   }
   // ---------------------------------------------------------------- deney
   doRun(quiet = false) {
-    this.formOku(); const S = this.sys, u = G.DIRS[this.st.dir];
+    this.formOku(); const S = this.sys, u = G.DIRS[this.st.dir], id = (this.kosSeq = (this.kosSeq || 0) + 1);
     if (!(this.st.drKm > 0) && !(this.st.dvMps > 0)) { this.run = null; this.renderRun(t('Konum ya da hız hatası verin: hatasız araç noktada sonsuza dek durur (kuramda).')); return; }
-    this.run = G.runFrom(S, this.st.point, { dr: u.map((x) => x * this.st.drKm), dv: u.map((x) => x * this.st.dvMps), days: this.st.days });
-    this.run.girdi = { drKm: this.st.drKm, dvMps: this.st.dvMps };
-    this.st.view = null; this.renderRun(); this.syncChips(); this.draw(); this.drawDist();
+    const point = this.st.point, girdi = { drKm: this.st.drKm, dvMps: this.st.dvMps };
+    const opts = { dr: u.map((x) => x * girdi.drKm), dv: u.map((x) => x * girdi.dvMps), days: this.st.days };
+    const done = (run) => {
+      if (id !== this.kosSeq) return;                                              // bu sırada düzenek değişti ya da yeni deney başladı
+      this.run = run && Object.assign(run, { girdi }); this.st.view = null; this.renderRun(run ? '' : ' ', t('Deney hesaplanamadı.')); this.syncChips(); this.draw(); this.drawDist();
+    };
+    if (opts.days * 86400 / S.T_s > UZUN && typeof Worker !== 'undefined') {
+      this.run = null; this.renderRun(' ', t('Deney hesaplanıyor…')); this.draw();
+      this.worker(); this.kosCb = done; this.haloWk.postMessage({ id, kos: { sys: this.st.sys, mu: this.st.mu, point, opts } });
+    } else done(G.runFrom(S, point, opts));
     if (!quiet) this.link();
   }
-  renderRun(msg = '') {
+  renderRun(msg = '', baslik = t('Deney yok')) {
     const box = $('#lgVerdict'), r = this.run;
     $('#lgDist').hidden = !r; $('#lgDistNote').hidden = !r;
-    if (!r) { box.hidden = !msg; box.className = 'verdict info'; $('#lgVT').textContent = msg ? t('Deney yok') : ''; $('#lgVD').textContent = msg; $('#lgVTbl tbody').replaceChildren(); $('#lgSum3').textContent = t('Henüz denenmedi'); return; }
+    if (!r) { box.hidden = !msg; box.className = 'verdict info'; $('#lgVT').textContent = msg ? baslik : ''; $('#lgVD').textContent = msg; $('#lgVTbl tbody').replaceChildren(); $('#lgSum3').textContent = t('Henüz denenmedi'); return; }
     const S = this.sys, v = G.verdict(r, S), I = this.I.find((p) => p.id === r.id);
     box.hidden = false; box.className = 'verdict ' + v.kind; $('#lgVT').textContent = v.title; $('#lgVD').textContent = v.detail;
     const rows = [];
@@ -152,6 +163,7 @@ export class LagrangeUI {
     else rows.push(['e-katlanma (doğrusal kuram)', G.fmtDays(I.efoldDays)]);
     // ölçülen oran yalnız saf üstel bölgede anlamlı: L3'te e-katlanma (Dünya–Ay 24 gün) salınım periyoduna (27 gün) yakın, büyüme salınımla karışır → gösterilmez
     if (r.growthMeas && r.growthLin > 0 && Math.abs(r.growthMeas / r.growthLin - 1) < 0.25) rows.push(['e-katlanma (tümlemeden ölçülen)', G.fmtDays(1 / r.growthMeas)]);
+    if (r.tLin != null) rows.push(['Noktadan ayrılış (doğrusal kuram)', G.fmtDays(r.tLin)]);
     if (r.tLeave != null) rows.push(['Noktadan ayrılış', G.fmtDays(r.tLeave)]);
     rows.push(['Noktaya en büyük uzaklık', G.fmtKm(r.maxKm)]);
     rows.push(['Jacobi sabitinin kayması', fmtUs(r.dC) + ' (' + t('tümleme doğruluğu') + ')']);
@@ -170,14 +182,19 @@ export class LagrangeUI {
       this.haloBusy = false; this.renderHalo(); this.draw(); if (!quiet) this.link();
     };
     if (typeof Worker === 'undefined') { setTimeout(() => { try { done(G.haloOf(spec)); } catch (e) { done(null, e); } }, 20); return; }
-    this.worker(); this.haloCb.set(id, done); this.haloWk.postMessage({ id, spec });
+    this.worker(); this.haloSira = { id, spec, done }; this.haloGonder();
+  }
+  // iş parçacığına bir seferde bir istek: kaydırıcı hızlı değişirken (ok tuşu basılı) aradaki genlikler hesaplanmaz, yalnız sonuncu gönderilir
+  haloGonder() {
+    const s = this.haloSira; if (!s || this.haloCb.size) return;
+    this.haloSira = null; this.haloCb.set(s.id, s.done); this.haloWk.postMessage({ id: s.id, spec: s.spec });
   }
   // iş parçacığı deney ilk açılınca kurulur (modülleri halo adımına gelmeden yüklensin: boş sayfada ilk yanıt ~0,23 sn, sonrakiler 0,15–0,2 sn)
   worker() {
     if (this.haloWk || typeof Worker === 'undefined') return;
     this.haloWk = new Worker(new URL('./lagrangework.js', import.meta.url), workerOpts());
-    this.haloWk.onmessage = (e) => { const r = e.data, cb = this.haloCb && this.haloCb.get(r.id); if (cb) { this.haloCb.delete(r.id); cb(r.h, r.err); } };
-    this.haloWk.onerror = () => { const cbs = this.haloCb; this.haloCb = new Map(); this.haloWk = null; for (const cb of cbs.values()) cb(null, 'worker'); };
+    this.haloWk.onmessage = (e) => { const r = e.data; if ('kos' in r) { const f = this.kosCb; if (f && r.id === this.kosSeq) { this.kosCb = null; f(r.kos); } return; } const cb = this.haloCb && this.haloCb.get(r.id); if (cb) { this.haloCb.delete(r.id); cb(r.h, r.err); } this.haloGonder(); };
+    this.haloWk.onerror = () => { const cbs = [...this.haloCb.values(), ...(this.haloSira ? [this.haloSira.done] : [])]; this.haloCb = new Map(); this.haloSira = null; this.haloWk = null; for (const cb of cbs) cb(null, 'worker'); const f = this.kosCb; this.kosCb = null; if (f) f(null); };
     this.haloCb = new Map();
   }
   renderHalo() {
@@ -288,19 +305,30 @@ export class LagrangeUI {
     const dmin = Math.max(1e-3, Math.min(...r.d)), dmax = Math.max(dmin * 10, ...r.d), l0 = Math.log10(dmin), l1 = Math.log10(dmax);
     const X = (tt) => pad + (w - pad - 8) * tt / T, Y = (d) => h - 16 - (h - 30) * (Math.log10(Math.max(d, dmin)) - l0) / (l1 - l0);
     g.strokeStyle = COL.grid; g.fillStyle = COL.text;
-    for (let e = Math.ceil(l0); e <= Math.floor(l1); e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 8, y); g.stroke(); g.fillText(10 ** e >= 1000 ? `${10 ** (e - 3)}k` : String(10 ** e), 2, y + 4); }
-    g.fillText(t('km · gün →'), w - 70, h - 3);
+    const ara = l1 - l0 < 2 ? [1, 2, 5] : [1];                                       // dar aralıkta (kararlı nokta) 2 ve 5 katları da: tek çizgiyle ölçek okunmaz
+    for (let e = Math.floor(l0); e <= Math.floor(l1); e++) for (const m of ara) {
+      const v = m * 10 ** e; if (v < dmin || v > dmax) continue;
+      const y = Y(v); g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 8, y); g.stroke();
+      g.fillText(e >= 9 ? `${fmt(v / 1e9)}G` : e >= 6 ? `${fmt(v / 1e6)}M` : e >= 3 ? `${fmt(v / 1e3)}k` : fmt(v, Math.max(0, -e)), 2, y + 4);
+    }
+    const son = t('km · gün →'), sag = w - 8 - g.measureText(son).width; g.fillText(son, sag, h - 3);
+    for (const v of gunCizgileri(T)) {                                             // zaman ekseni: yuvarlak günler; birim yazısının altına düşen yazılmaz
+      const x = X(v), yazi = fmt(v, v % 1 ? 1 : 0); g.beginPath(); g.moveTo(x, h - 16); g.lineTo(x, h - 12); g.stroke();
+      if (x + g.measureText(yazi).width < sag - 6) g.fillText(yazi, x + 2, h - 3);
+    }
     const near = r.nearKm; if (near < dmax) { g.setLineDash([2, 3]); g.strokeStyle = COL.bad; g.beginPath(); g.moveTo(pad, Y(near)); g.lineTo(w - 8, Y(near)); g.stroke(); g.setLineDash([]); }
-    if (r.growthLin > 0) {                                                         // doğrusal kuramın eğimi: d0·e^(λt)
-      g.setLineDash([5, 4]); g.strokeStyle = COL.text; g.beginPath(); g.moveTo(X(0), Y(r.d0Km));
-      const tEndLin = Math.min(T, Math.log(dmax / r.d0Km) / r.growthLin); g.lineTo(X(tEndLin), Y(r.d0Km * Math.exp(r.growthLin * tEndLin))); g.stroke(); g.setLineDash([]);
+    // doğrusal kuram: k·e^(λt), k hatanın büyüyen payı (z hatasında 0: kuram büyüme öngörmez, çizgi yok); L4/L5'te (karmaşık λ) yalnız eğim, ilk hatadan
+    const k0 = r.linKm == null ? r.d0Km : r.linKm;
+    if (r.growthLin > 0 && k0 > 1e-9 && k0 < dmax) {
+      const tA = Math.max(0, Math.log(dmin / k0) / r.growthLin), tB = Math.min(T, Math.log(dmax / k0) / r.growthLin);
+      if (tB > tA) { g.setLineDash([5, 4]); g.strokeStyle = COL.text; g.beginPath(); g.moveTo(X(tA), Y(k0 * Math.exp(r.growthLin * tA))); g.lineTo(X(tB), Y(k0 * Math.exp(r.growthLin * tB))); g.stroke(); g.setLineDash([]); }
     }
     g.strokeStyle = COL.path; g.lineWidth = 1.5; g.beginPath(); r.t.forEach((tt, k) => { const x = X(tt), y = Y(r.d[k]); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
   }
   // ---------------------------------------------------------------- bağlantı
   linkState() {
     const s = this.st;
-    return G.lgLinkFromState({ sys: s.sys, mu: s.mu, point: s.point, drKm: s.drKm, dvMps: s.dvMps, dir: s.dir, days: s.days, Cj: s.Cj, haloL: this.halo || s.step === 4 ? s.haloL : null, haloAz: s.haloAz });
+    return G.lgLinkFromState({ sys: s.sys, mu: s.mu, point: s.point, drKm: s.drKm, dvMps: s.dvMps, dir: s.dir, days: s.days, Cj: s.Cj, haloL: this.halo || this.haloBusy || s.step === 4 ? s.haloL : null, haloAz: s.haloAz });
   }
   link() { if (this.shown && this.onLink) this.onLink(this.linkState()); }
   async copyLink() {

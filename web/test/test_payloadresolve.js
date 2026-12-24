@@ -9,8 +9,9 @@ const ok = (c, m) => { if (!c) { fail++; console.log('HATA', m); } else console.
 const F = JSON.parse(fs.readFileSync(new URL('../data/payload_families.json', import.meta.url), 'utf8'));
 const db = JSON.parse(fs.readFileSync(new URL('../data/launchdb.json', import.meta.url), 'utf8'));
 
-// her fırlatmanın yük listesi var (son aylar GCAT satcat100k ile)
-ok(db.c.ny.every((n) => n > 0), `${db.c.ny.length} fırlatmanın hepsinde yük listesi`);
+// her fırlatmanın yük listesi var (son aylar GCAT satcat100k ile). Son 45 günde GCAT yükü henüz girmemiş olabilir: panel o fırlatmada uydu kataloğuna düşer
+const sinir = db.c.t[db.c.t.length - 1] - 45 * 86400;
+ok(db.c.ny.every((n, i) => n > 0 || db.c.t[i] > sinir) && db.c.ny.filter((n) => !n).length <= 5, `${db.c.ny.length} fırlatmanın hepsinde yük listesi (son 45 günde en çok 5 eksik)`);
 
 // ad kökü ve aday adlar
 ok(nameStem('Starlink Group 15-18') === 'starlink' && nameStem('Starlink 32713') === 'starlink' && nameStem('Glonass-K1 No. 19 (Kosmos 2620)') === 'glonass-k' &&

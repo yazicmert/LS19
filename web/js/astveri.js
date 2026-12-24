@@ -1,8 +1,9 @@
 // Asteroit kataloğunun iş parçacığı tarafı (astwork.js kullanır; saf, Node'da sınanır: test/test_astveri.js): indir, çöz, birleştir.
 // NEO kümesi ~7 MB, ana kuşak ~2 MB, taşınmış öğeler 1,4 MB JSON: ana iş parçacığında çözülüp birleştirilince telefonda yarım saniyeyi aşan takılmalar oluyordu.
 const KEYS = ['des', 'name', 'cls', 'pha', 'H', 'D', 'alb', 'ep', 'a', 'e', 'i', 'om', 'w', 'ma', 'moid', 'rot', 'spec', 'cc', 'arc', 'gm'], ORDER = ['neo', 'mb'];
-// çap (km): ölçülmüşse o, değilse mutlak parlaklıktan (özyansıma bilinmiyorsa 0,14)
-export const capKm = (C, i) => (C.D[i] > 0 ? C.D[i] : 1329 / Math.sqrt(C.alb[i] > 0 ? C.alb[i] : 0.14) * Math.pow(10, -C.H[i] / 5));
+// çap (km): ölçülmüşse o, değilse mutlak parlaklıktan (özyansıma bilinmiyorsa 0,14). İkisi de yoksa null: JPL'de birkaç NEO'nun H'si boştur ve
+// boş H sıfır sayılınca çapları 3552 km (Plüton'dan büyük) çıkıyordu
+export const capKm = (C, i) => (C.D[i] > 0 ? C.D[i] : C.H[i] == null || !Number.isFinite(+C.H[i]) ? null : 1329 / Math.sqrt(C.alb[i] > 0 ? C.alb[i] : 0.14) * Math.pow(10, -C.H[i] / 5));
 // grup (Sentry dışı): 1 potansiyel tehlikeli · 2 Dünya'ya yakın · 3 Jüpiter Truvalısı · 4 ana kuşak ve ötesi. Sentry'deki cisim 0'dır (asteroids.js regroup)
 export const grupTaban = (C, i) => (C.pha[i] ? 1 : ['APO', 'AMO', 'ATE', 'IEO'].includes(C.cls[i]) ? 2 : C.cls[i] === 'TJN' ? 3 : 4);
 

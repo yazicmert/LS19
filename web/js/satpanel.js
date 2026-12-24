@@ -20,7 +20,7 @@ export class SatPanel {
     const line = (txt) => { const d = document.createElement('div'); d.textContent = txt; st.appendChild(d); };
     if (L.n > 0) {
       const ep = new Date(L.epochMs).toISOString().slice(0, 16).replace('T', ' ');
-      const yas = L.src && L.src.yas >= 60 ? L.src.yas : 0;
+      const y0 = L.src ? L.src.yas + (Date.now() - L.src.t) / 1000 : 0, yas = y0 >= 60 ? y0 : 0;      // iniş anındaki yaş + o andan beri geçen süre
       line(`${fmt(L.n, 0)} aktif uydu · kaynak: ${L.src ? L.src.kaynak : '—'}${!yas ? '' : yas < 48 * 3600 ? ` (${fmt(yas / 3600, 1)} sa önce)` : ` (${fmt(yas / 86400, 0)} gün önce)`}`);
       line(`Yörünge öğeleri çağı: ~${ep} UTC`);
     } else line(L.info.status);

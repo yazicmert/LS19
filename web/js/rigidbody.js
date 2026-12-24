@@ -5,7 +5,7 @@
 // Birimler: SI (m, kg, s, N·m, rad). Gövde çerçevesi: z ekseni itki ekseni (motor çanı −z), başlangıç noktası iniş aracı modelinin başlangıç noktası
 // (iniş ayaklarının 2,9 m üstü); yığın üstten alta: iniş aracı / (Ay yörünge kademesi) / TLI kademesi.
 // Kademe geometrisi ve aktüatör değerleri TEMSİLİDİR (belirli bir aracın verisi değildir); doğrulama: test/test_dynamics6.js.
-import { qMul, qRot, qNormalize } from './attitude.js';
+import { qMul, qRot, qNormalize, qAxisAngle } from './attitude.js';
 import { cross } from './vec3.js';
 
 
@@ -81,11 +81,20 @@ export function rk4Rot(q, w, I, tau, h) {
   const w1 = w.map((x, i) => x + (h / 6) * (k1w[i] + 2 * k2w[i] + 2 * k3w[i] + k4w[i]));
   return { q: q1, w: w1 };
 }
-// serbest (torksuz) dönme, tau = 0: büyük süreleri küçük RK4 adımlarına böler (ayrılan kademelerin devrilmesi)
-export function freeRot(q, w, I, T, hMax = 5.0) {
-  const n = Math.max(1, Math.ceil(T / hMax)), h = T / n; let s = { q, w };
-  for (let i = 0; i < n; i++) s = rk4Rot(s.q, s.w, I, [0, 0, 0], h);
-  return s;
+// Serbest (torksuz) dönme. Eksen simetrik gövdede (Ix = Iy: massProps her zaman bunu verir) kapalı çözüm: gövde, sabit L doğrultusu çevresinde |L|/Ix hızıyla döner
+// ve kendi ekseninde (1 − Iz/Ix)·ω_z hızıyla yuvarlanır; her sürede ve dönme hızında enerji ile açısal momentum korunur. (Eskiden sabit 5 s'lik RK4 adımlarıydı:
+// 5°/s ile dönerken ayrılan Ay yörünge kademesinin yönelimi 3 günde ~50° şaşıyordu.) Simetrik olmayan gövdede RK4, adım başına ≤ 0,05 rad.
+export function freeRot(q, w, I, T) {
+  if (Math.abs(I[0] - I[1]) > 1e-12 * I[0]) {
+    const n = Math.max(1, Math.ceil(T * Math.hypot(w[0], w[1], w[2]) / 0.05)), h = T / n; let s = { q, w };
+    for (let i = 0; i < n; i++) s = rk4Rot(s.q, s.w, I, [0, 0, 0], h);
+    return s;
+  }
+  const L = [I[0] * w[0], I[0] * w[1], I[2] * w[2]], Ln = Math.hypot(L[0], L[1], L[2]);
+  if (!(Ln > 0)) return { q: q.slice(), w: w.slice() };
+  const a = (Ln / I[0]) * T, b = (1 - I[2] / I[0]) * w[2] * T, c = Math.cos(b), s = Math.sin(b);
+  const q1 = qNormalize(qMul(qMul(q, qAxisAngle([L[0] / Ln, L[1] / Ln, L[2] / Ln], a)), qAxisAngle([0, 0, 1], b)));
+  return { q: q1, w: [w[0] * c + w[1] * s, w[1] * c - w[0] * s, w[2]] };
 }
 // gravite gradyanı torku (gövde çerçevesi): τ = 3μ/r³ · r̂ × (I r̂); rb: merkez cisimden araca birim vektör (gövdede), k3 = 3μ/r³ (s⁻²)
 export function ggTorque(rb, k3, I) { const c = cross(rb, [I[0] * rb[0], I[1] * rb[1], I[2] * rb[2]]); return [k3 * c[0], k3 * c[1], k3 * c[2]]; }

@@ -37,7 +37,7 @@ import { DeflectUI } from './deflectui.js';
 import { LagrangeUI } from './lagrangeui.js';
 import { LG_LINK_KEYS } from './lagrange.js';
 import { Updater } from './updater.js';
-import { kisayolTusu, sayiParam, secenekParam } from './girdi.js';
+import { kisayolTusu, sayiParam, secenekParam, ondalikVirgul } from './girdi.js';
 import { kareDongusu } from './kare.js';
 import { Tracker } from './tracker.js';
 import { SkyUI, SkyClock } from './skyui.js';
@@ -57,7 +57,7 @@ import { MainLink } from './producersync.js';
 import { PixelGovernor, floorRatio } from './perfgov.js';
 import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
-import { LOC, workerOpts, isEn, setLang } from './i18n.js';
+import { LOC, workerOpts, isEn, setLang, t as tr } from './i18n.js';
 import { installGlossary } from './glossary.js';
 import { initG3dPanel } from './g3dpanel.js';
 import { Launches } from './launches.js';
@@ -316,7 +316,8 @@ function initSky() {
   if (q.get('sats') !== '0') jobs.gp = (v) => S.sats.load(v);
   if (q.get('ast') !== '0') Object.assign(jobs, { neo: (v) => S.asts.load('neo', v), mb: (v) => S.asts.load('mb', v), sentry: (v) => S.asts.loadSentry(v) });
   if (q.get('launch') !== '0') jobs.launch = (v) => S.launches.load(v);
-  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'] }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => S.astui.renderUpdater(updater); updater.start();
+  const veriAni = () => { const g = S.sats.src, n = S.asts.sets.neo, c = S.launches.cat; return { gp: g ? g.t - 1000 * g.yas : null, neo: n ? n.t : null, sentry: S.asts.sentryT, launch: c ? c.t : null }; };
+  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'], veriAni }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => S.astui.renderUpdater(updater); updater.start();
 }
 // ------------------------------------------------------------------ çalışma alanları
 const curT = () => (S.MODE === 'sky' ? skyT : S.latest ? S.latest.t : 0);
@@ -501,9 +502,12 @@ function setSkyCam(mode) {
 }
 function followSat(id, dist = 60) {
   if (S.MODE !== 'sky') setWorkspace('sky');
+  // konumu bilinmeyen uyduya kilitlenilmez (kamera Dünya'nın merkezine düşerdi); veri sonradan kesilirse son konumda kalınır
+  let son = S.tracker.icrfOf(id, curT());
+  if (!son) { S.skyui.toast(S.sats.byId ? tr('{0}: güncel yörünge verisi yok', S.tracker.name(id)) : tr('Uydu verisi henüz yüklenmedi.')); return; }
   const i = S.sats.indexOf(id); if (i >= 0) S.sats.select(i);
   const mdl = S.sats.modelOf(id);                                   // gerçek modeli olan uydunun içine girilmesin
-  focusOn({ kind: 'sat', fn: (tt) => S.tracker.icrfOf(id, tt), R: (mdl ? mdl.size : S.sats.familySizeM(id)) / 2000 }, dist); S.skyui.setCamButtons('');
+  focusOn({ kind: 'sat', fn: (tt) => (son = S.tracker.icrfOf(id, tt) || son), R: (mdl ? mdl.size : S.sats.familySizeM(id)) / 2000 }, dist); S.skyui.setCamButtons('');
 }
 function lookAtSat(id) {
   setSkyCam('OBS');
@@ -943,6 +947,7 @@ document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click
 // fare: sürükle döndür, tekerlek yakınlaştır
 attachCanvasInput(canvas, { world, ui, curT, focusOn, followSat, lookAtSat, setCam, setSkyCam });
 // klavye
+if (!isEn) ondalikVirgul(document);                                                 // sayı alanında "0,5" (girdi.js)
 window.addEventListener('keydown', (e) => {
   const k = kisayolTusu(e); if (!k) return;                                        // Ctrl/⌘ birleşimleri, yazı alanları, odaktaki düğmede Boşluk: kısayol değil (girdi.js)
   if (briefOn() && k !== 'escape') return;                                        // brifing açıkken uçuş kısayolları yok

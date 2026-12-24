@@ -90,6 +90,18 @@ const scene = sceneSrc();
     && /realMap: \{ value: flat\(\[0, 0, 0, 255\]\) \}, useReal: \{ value: 0 \},/.test(scene) && /const ms = E\.utcMsFromT\(S\.DESIGN\.LAUNCH\.t_launch\); world\.setRealClouds\(ms\)/.test(app));
 }
 
+// yayımlanmamış gün, erişilemeyen sunucu, katmandan eski gün (sahte ağ ve tuval)
+{
+  const now = Date.UTC(2026, 10, 23, 1), eski = { f: globalThis.fetch, d: globalThis.document, b: globalThis.createImageBitmap }; let ist = [], var_ = () => false, ag = true;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, drawImage() {} }) }) }; globalThis.createImageBitmap = async () => ({ close() {} });
+  globalThis.fetch = async (u) => { const g = u.match(/default\/([\d-]+)\//)[1]; ist.push(g); if (!ag) throw new TypeError('ağ'); return { ok: var_(g), status: var_(g) ? 200 : 404, blob: async () => ({}) }; };
+  const dene = async (gun, v, a = true) => { ist = []; var_ = v; ag = a; const cv = await BL.bulutMozaigi(gun, 3, { now }); return [cv && cv.gun, ist.length]; };
+  const tam = await dene('2026-11-22', () => true), dun = await dene('2026-11-22', (g) => g === '2026-11-21'), eskiGun = await dene('2026-10-13', (g) => g === '2026-10-12'), yok = await dene('2026-11-22', () => true, false), apollo = await dene('1969-07-16', () => true);
+  Object.assign(globalThis, { fetch: eski.f, document: eski.d, createImageBitmap: eski.b });
+  check('bulut mozaiği: en yeni gün henüz yoksa bir önceki gün; geçmiş görevde başka güne kayılmaz; sunucuya ulaşılamazsa birkaç istekten sonra vazgeçilir; 2018 öncesi istek yok',
+    tam[0] === '2026-11-22' && tam[1] === 50 && dun[0] === '2026-11-21' && dun[1] <= 62 && !eskiGun[0] && eskiGun[1] <= 12 && !yok[0] && yok[1] <= 12 && !apollo[0] && apollo[1] === 0, JSON.stringify({ tam, dun, eskiGun, yok, apollo }));
+}
+
 // ---------------------------------------------------------------- 4) mevsimsel Dünya
 {
   const now = Date.UTC(2026, 10, 23, 15), g = (y, m, d) => Date.UTC(y, m - 1, d, 9), D = (t) => MV.mevsimDonemleri(t, now).join(' ');
