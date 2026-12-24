@@ -3,10 +3,13 @@
 import { ROCKET_INFO } from './rocketinfo.js';
 import { ROCKETS, tliCapacity, parkMass } from './rockets.js';
 import { fmt } from './format.js';
-import { MONTHS } from './i18n.js';
+import { MONTHS, isEn, t } from './i18n.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dateTr = (iso) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ''); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : iso; };
+
+// tablo değeri: çevrilecek sözcüğü olan değer sözlükten, yalnız sayı ve birim olan ("≈ 2.610 t") İngilizcede ayraçları çevrilerek yazılır (çevirmen onları atlar)
+const deger = (v) => { const s = t(v); return isEn && s === v ? v.replace(/\d[\d.,]*\d/g, (x) => x.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'))) : s; };
 
 export class RocketSheet {
   constructor(root, { onFly } = {}) {
@@ -41,7 +44,7 @@ export class RocketSheet {
     this.render(id, r, I); this.root.querySelector('.rs-close').focus();
     // 3B
     const durum = (t) => { if (!gecerli()) return; this.state.textContent = t; this.state.hidden = !t; };
-    this.cap.replaceChildren(document.createTextNode(I.model.credit + ' '), this.cite(I.model.src), document.createTextNode(' · sürükle: döndür, tekerlek: yakınlaş · turuncu: 1,8 m insan'));
+    this.cap.replaceChildren(document.createTextNode(I.model.credit + ' '), this.cite(I.model.src), document.createTextNode(' · sürükle: döndür · tekerlek ya da iki parmak: yakınlaş · turuncu: 1,8 m insan'));
     try {
       const { RocketViewer } = await this.modul(); if (!gecerli()) return;
       this.viewer = this.viewer || new RocketViewer(this.canvas);
@@ -60,16 +63,17 @@ export class RocketSheet {
     const box = this.info; box.replaceChildren(); box.scrollTop = 0;
     const sec = (t) => { const s = el('section', 'rs-sec'); s.append(el('h3', null, t)); box.append(s); return s; };
     // genel
-    let s = sec('Genel');
+    let s = sec('Genel bilgiler');
     const p = el('p'); p.append(document.createTextNode(`Üretici: ${I.maker}. Rampa (simülasyonda): ${r.pad}.`)); s.append(p);
     const tb = el('table', 'tbl rs-specs'), tbody = el('tbody');
-    for (const [k, v, src] of I.specs) { const tr = el('tr'), td = el('td'); td.append(document.createTextNode(v), this.cite(src)); tr.append(el('th', null, k), td); tbody.append(tr); }
+    for (const [k, v, src] of I.specs) { const tr = el('tr'), td = el('td'); td.append(document.createTextNode(deger(v)), this.cite(src)); tr.append(el('th', null, k), td); tbody.append(tr); }
     tb.append(tbody); s.append(tb);
     // kademeler ve yakıt
     s = sec('Kademeler ve yakıt');
     const ul = el('ul', 'rs-stages');
     for (const st of I.stages) {
-      const li = el('li'); li.append(el('b', null, st.name), document.createTextNode(` — ${st.engines}; ${st.prop}.${st.note ? ' ' + st.note : ''}`), this.cite(st.src)); ul.append(li);
+      // her parça ayrı metin düğümü: çevirmen bütün düğümü sözlükte arar, birleşik satır eşleşmez
+      const li = el('li'); li.append(el('b', null, st.name), ' — ', st.engines, '; ', st.prop, '. ', st.note || '', this.cite(st.src)); ul.append(li);
     }
     s.append(ul);
     // tarihçe
@@ -87,7 +91,7 @@ export class RocketSheet {
     // simülasyondaki TLI kademesi (rockets.js)
     s = sec('Simülasyonda');
     const st = r.stage, cap = tliCapacity(id), M = parkMass(id), q = el('p');
-    q.append(document.createTextNode(`Ay görevi park yörüngesinde başlar; TLI'ı ${st.name} yapar: ${st.engine || ''} ${fmt(st.T, 1)} kN, Isp ${fmt(st.isp, 1)} s, kuru ${fmt(st.dry, 0)} kg${st.dryEst ? ' (tahmin)' : ''}, tank ${fmt(st.tank, 0)} kg. ` +
+    q.append(document.createTextNode(`Ay görevi park yörüngesinde başlar; TLI'ı yapan kademe ${st.name}: ${t(st.engine || '')} ${fmt(st.T, 1)} kN, Isp ${fmt(st.isp, 1)} s, kuru ${fmt(st.dry, 0)} kg${st.dryEst ? ' (tahmin)' : ''}, tank ${fmt(st.tank, 0)} kg. ` +
       `Park yörüngesindeki toplam kütle ${fmt(M / 1000, 1)} t, yayımlanmış başarımdan (${r.ref.src}) roket denklemiyle türetilir; türetilen TLI kapasitesi ≈ ${fmt(cap / 1000, 1)} t.`));
     s.append(q);
     const fly = el('button', 'primary sm', 'Bu roketle uçur'); fly.type = 'button'; fly.addEventListener('click', () => { this.close(); this.onFly && this.onFly(id); }); s.append(fly);

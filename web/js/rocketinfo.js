@@ -4,12 +4,12 @@
 
 export const ROCKET_INFO = {
   SATURN_V: {
-    maker: 'NASA Marshall Uzay Uçuş Merkezi (tasarım); S-IC Boeing, S-II North American Aviation, S-IVB Douglas, alet birimi IBM', country: 'ABD',
+    maker: 'NASA Marshall Uzay Uçuş Merkezi (tasarım); S-IC Boeing, S-II North American Aviation, S-IVB Douglas, araç aygıt birimi IBM', country: 'ABD',
     status: 'Emekli (1967–1973)',
     specs: [
       ['Boy', '110,6 m', [1, 2]], ['Çap', '10,1 m', [1, 2]], ['Kalkış kütlesi', '≈ 2.800–2.970 t (kaynaklar ayrışır)', [1, 2]],
       ['Kalkış itkisi', '≈ 33.900 kN (5 × F-1)', [1]], ['LEO yükü', '≈ 140 t (S-IVB ve kalan yakıt dahil)', [2]],
-      ['Ay yükü (TLI)', 'Apollo 17: 46,8 t (CSM 30.320 kg + LM 16.448 kg)', [3, 4]], ['Uçuş', '13 (1967–1973)', [1, 2]],
+      ['Ay yükü (TLI)', 'Apollo 17: 46,8 t (CSM 30.320 kg + LM 16.448 kg)', [3, 4]], ['Uçuş sayısı', '13 (1967–1973)', [1, 2]],
     ],
     stages: [
       { name: 'S-IC (1. kademe)', engines: '5 × F-1', prop: 'RP-1 (gazyağı) / sıvı oksijen', note: 'Yaklaşık 2,7 dakika yanar (Apollo 11: ~67 km irtifada ayrıldı).', src: [1] },
