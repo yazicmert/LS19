@@ -3,6 +3,7 @@
 //  yer tutucu ayıklama, üstel köşe aralığı, ızgara (eğrilik, düz rampa çevresi, Mercator kayması ↔ seviye dönüşümü).
 import * as P from '../js/padground.js';
 import * as PM from '../js/padmodels.js';
+import { padIndex, siteOf, homeSite, LEGACY_SITE } from '../js/pads.js';
 import * as OB from '../js/osmbuildings.js';
 import * as ON from '../js/osmnature.js';
 import * as KS from '../js/kscmodels.js';
@@ -102,6 +103,10 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
 {
   const k = ['Kennedy Uzay Merkezi LC-39B (28.6271°N, 80.6210°W)', 'KSC LC-39A', 'CCSFS SLC-40', 'Cape Canaveral SLC-41', 'Baikonur Site 1/5'].map(PM.padKey);
   check('rampa adı tanınır (LC-39A/B, SLC-40/41; diğerleri genel)', k.join() === 'LC-39B,LC-39A,SLC-40,SLC-41,generic', k.join());
+  // listedeki her rampanın gerçek adıyla (tasarımın LAUNCH.site metni siteOf'un adı + koordinattır): yalnız dört rampa tanınır, kimlikleri doğru
+  const pads = [...padIndex(JSON.parse(fs.readFileSync(new URL('../data/pads.json', import.meta.url), 'utf8'))).values()], got = pads.map((p) => [p.id, PM.padKey(`${(siteOf(p) || LEGACY_SITE).name} (${p.lat}, ${p.lon})`)]).filter(([, x]) => x !== 'generic');
+  check('rampa listesinin gerçek adları: 87 LC-39A, 4 LC-39B, 80 SLC-40, 29 SLC-41; öbürleri genel', got.sort((a, b) => a[0] - b[0]).join(' ') === '4,LC-39B 29,SLC-41 80,SLC-40 87,LC-39A', got.join(' '));
+  check('site seçilmemişken roketin kendi rampası da tanınır', ['F9', 'FH', 'VULCAN'].map((r) => PM.padKey(homeSite(r).name)).join() === 'SLC-40,LC-39A,SLC-41');
   const A = PM.padLayout('LC-39A'), B = PM.padLayout('LC-39B'), Bml = PM.padLayout('LC-39B', { ml: true });
   const fss = A.find((p) => p.type === 'lattice'), lm = A.find((p) => p.type === 'mast' && p.y0), tr = A.find((p) => p.type === 'trench'), wt = A.find((p) => p.type === 'water');
   check('LC-39A: FSS 75 m, yıldırım direğiyle 106 m; hendek 137 × 17,7 m; su kulesi 88 m [NASA KSC]', Math.abs(fss.h - 75.3) < 0.2 && Math.abs(lm.y0 + lm.h - 105.8) < 0.2 && Math.abs(tr.len - 137.2) < 0.2 && Math.abs(tr.w - 17.7) < 0.1 && Math.abs(wt.h - 88.4) < 0.2,

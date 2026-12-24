@@ -76,6 +76,8 @@ for (const [k, boy, en] of [['f9', 70, null], ['fh', 70, 12.2], ['sls', 98.1, nu
 { // Saturn V modeli inmezse: yedek gövde ölçeklenir, son kesmenin üstünde gövde kalır; atmosfer kabuğu gök kubbesinin altında çizilir
   const src = fs.readFileSync(new URL('../js/ascentview.js', import.meta.url), 'utf8'), m = /template\.scale\.set\(5\.03 \/ 1\.7, 110\.6 \/ (\d+)/.exec(src), g = RM.makeLaunchVehicle('generic'), h = lim(verts(g), 1);
   check('Saturn V yedek gövdesi Saturn V boyunda (kademe kesmeleri gövdenin içinde)', g.userData.yedek === true && m && Math.abs(h[1] * 110.6 / +m[1] - 110.6) < 0.5 && ROCKETS.SATURN_V.ascent.events.every((e) => !(e.cut > 100)), `${h[1].toFixed(1)} m → 110,6 m`);
+  const fx = fs.readFileSync(new URL('../js/fx.js', import.meta.url), 'utf8');
+  check('alev rampada zeminde kesilir (zemin görüntüsü gelmeden de zeminin altına uzanmaz), uçuşta kesilmez', /1\.0 - smoothstep\(0\.8 \* yer, yer, s\)/.test(fx) && /yer: \{ value: 1e3 \}/.test(fx) && /yer\.value = o\.h < 0\.5 \? .*o\.h \* 1000 \+ o\.cut \+ A\.taban.* : 1e3;/.test(src));
   const sc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8');
   check('kalkışta atmosfer kabuğu gök kubbesinden önce çizilir (ufukta koyu şerit yok)', /this\.atm\.renderOrder = this\.asc && [^;]*BackSide \? -10 : 0/.test(sc) && /sky\.renderOrder = -9/.test(src));
 }

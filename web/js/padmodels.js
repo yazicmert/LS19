@@ -12,9 +12,10 @@
 // Saf yerleşim (padLayout) Node'da sınanır: test/test_padground.js.
 
 const FT = 0.3048;
-// rampa kimliği: LAUNCH.site metninden ("Kennedy Uzay Merkezi LC-39B (…)", "CCSFS SLC-40" …)
+// rampa kimliği: LAUNCH.site metninden: kısa ad ("Kennedy Uzay Merkezi LC-39B (…)", "CCSFS SLC-40") ya da rampa listesinin uzun adı
+// ("Cape Canaveral SFS Space Launch Complex 40", "Kennedy Space Center Launch Complex 39A"; pads.js siteOf)
 export function padKey(site) {
-  const s = String(site || '');
+  const s = String(site || '').replace(/\bSpace Launch Complex\s+/gi, 'SLC-').replace(/\bLaunch Complex\s+/gi, 'LC-');
   const m = /\b(LC-39A|LC-39B|SLC-40|SLC-41)\b/.exec(s);
   return m ? m[1] : 'generic';
 }

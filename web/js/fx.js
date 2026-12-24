@@ -48,7 +48,7 @@ void main() {
 const FS_PLUME = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform float throttle, gain, time, diamonds, seed, kS;
+uniform float throttle, gain, time, diamonds, seed, kS, yer;
 uniform vec3 hot, cool;
 varying float vS; varying vec3 vN; varying vec3 vPos; varying vec3 vLoc;
 ${GLSL_NOISE}
@@ -62,6 +62,7 @@ void main() {
   float a = along * rad * (0.55 + 0.9 * n);
   a *= smoothstep(0.0, 0.03, s) * (1.0 - smoothstep(0.62, 1.0, s));  // çıkışta sert disk yok, uç yumuşak biter
   a += pow(max(0.0, sin(s * 30.0 + 0.6)), 8.0) * pow(ndv, 5.0) * along * diamonds;     // zayıf şok elmasları
+  a *= 1.0 - smoothstep(0.8 * yer, yer, s);                           // kalkış: alev zeminin altına geçmez (yer: zeminin alev boyundaki yeri)
   a *= smoothstep(1.5, 12.0, length(vPos) * 1000.0);                  // kameraya <12 m: solar
   vec3 c = mix(cool, hot, smoothstep(0.04, 0.6, along * rad));        // sıcak çekirdek → soğuk kenar
   gl_FragColor = vec4(c * a * gain * throttle, 1.0);
@@ -89,7 +90,7 @@ export function plumeGeometry(r0, len, widen = 2.4) {
 }
 function plumeMaterial(hot, cool, gain = 1.0, opts = {}) {
   const mat = new THREE.ShaderMaterial({ vertexShader: VS_PLUME, fragmentShader: FS_PLUME, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { throttle: { value: 0 }, gain: { value: gain }, time: { value: 0 }, diamonds: { value: opts.diamonds ?? 0.25 }, seed: { value: Math.random() * 50 }, kS: { value: opts.kS ?? 2.0 }, hot: { value: hot }, cool: { value: cool } } });
+    uniforms: { throttle: { value: 0 }, gain: { value: gain }, time: { value: 0 }, diamonds: { value: opts.diamonds ?? 0.25 }, seed: { value: Math.random() * 50 }, kS: { value: opts.kS ?? 2.0 }, yer: { value: 1e3 }, hot: { value: hot }, cool: { value: cool } } });
   return mat;
 }
 export function makePlume(r0, len, hot, cool, gain = 1.0, opts = {}, geometry = null) {

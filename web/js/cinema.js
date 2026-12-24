@@ -10,7 +10,7 @@ import { VIEW } from './moonsite.js';
 import { ellipsoidAlt } from './geo.js';
 import { LANDING_PHASES as POWERED } from './telemetry.js';
 import { CineUI } from './cinemaui.js';
-import { fmtDur } from './format.js';
+import { fmtDur, fmtOku } from './format.js';
 import { rocketOf } from './rockets.js';
 import { CineAudio } from './cineaudio.js';
 import { LOC, translateText, isEn, t as tr } from './i18n.js';
@@ -185,39 +185,39 @@ export function ascentDuration(events, tIns, from = ASC.FROM, to = tIns) {
 
 // ---------------------------------------------------------------- olay alt yazıları: görev olayları (mission.js log) ve gösterim olayları (groundnet.js)
 // cueOf(e) → { text, pri } | null. pri: 3 yakış, ayrılma, Ay'ın arkası, ağ devri; 1 gölge, pasifleştirme. İstasyon devri ve kısa LOS/AOS gösterilmez (sık ve önemsiz).
-const num = (m, re) => { const r = re.exec(m || ''); return r ? r.slice(1).map(Number) : null; };
+const num = (m, re) => { const r = re.exec(m || ''); return r ? r.slice(1).map(fmtOku) : null; };
 const NET_TXT = { NSN: 'Yakın Uzay Ağı', DSN: 'Derin Uzay Ağı', TDRS: 'TDRS' };
 export function cueOf(e) {
   const k = e.key || '', m = e.msg || '';
-  if (k === 'SEP-SPRING') { const d = num(m, /yaylar ([\d.]+) m\/s/); return { text: d ? `Kelepçe bandı açıldı · yaylar ${fmt(d[0], 1)} m/s` : 'Kelepçe bandı açıldı', pri: 3 }; }
+  if (k === 'SEP-SPRING') { const d = num(m, /yaylar ([\d.,]+) m\/s/); return { text: d ? `Kelepçe bandı açıldı · yaylar ${fmt(d[0], 1)} m/s` : 'Kelepçe bandı açıldı', pri: 3 }; }
   if (k === 'SEP-TURN') return { text: 'Kademe CCAM yönelimine dönüyor', pri: 3 };
   if (k === 'SEP-CCAM') return { text: 'CCAM · kademe hidrazin iticileriyle uzaklaşıyor', pri: 3 };
-  if (k === 'SEP-CCAM_END') { const d = num(m, /uzaklık ([\d.]+) m/); return { text: d ? `CCAM tamam · iniş aracına ${fmt(d[0], 0)} m` : 'CCAM tamam', pri: 3 }; }
+  if (k === 'SEP-CCAM_END') { const d = num(m, /uzaklık ([\d.,]+) m/); return { text: d ? `CCAM tamam · iniş aracına ${fmt(d[0], 0)} m` : 'CCAM tamam', pri: 3 }; }
   if (k === 'SEP-BD') return { text: 'Kademe kalan yakıtını boşaltıyor', pri: 3 };
   if (k === 'SEP-EOM') return { text: 'TLI kademesi pasifleştirildi', pri: 1 };
   if (/^MCC-\d$/.test(k)) return { text: `${k} · rota düzeltmesi Δv ${fmt(e.dvm ?? 0, 2)} m/s`, pri: 3 };
   if (/^TCM-\d$/.test(k)) return { text: `${k} · rota düzeltmesi Δv ${fmt(e.dvm ?? 0, 2)} m/s`, pri: 3 };
-  if (k === 'LOI-1_END') { if (/yarım kaldı/.test(m)) return { text: 'LOI-1 yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.]+) km, aposelen ([\d.]+) km/); return { text: p ? `LOI-1 tamam · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'LOI-1 tamam', pri: 3 }; }
+  if (k === 'LOI-1_END') { if (/yarım kaldı/.test(m)) return { text: 'LOI-1 yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.,]+) km, aposelen ([\d.,]+) km/); return { text: p ? `LOI-1 tamam · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'LOI-1 tamam', pri: 3 }; }
   if (k === 'LOI-2') return { text: `LOI-2 · daireselleştirme Δv ${fmt(e.dvm ?? 0, 2)} m/s`, pri: 3 };
-  if (k === 'LOI_END') { if (/yarım kaldı/.test(m)) return { text: 'LOI yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.]+) km, aposelen ([\d.]+) km/); return { text: p ? `Ay yörüngesi · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'Ay yörüngesinde', pri: 3 }; }
+  if (k === 'LOI_END') { if (/yarım kaldı/.test(m)) return { text: 'LOI yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.,]+) km, aposelen ([\d.,]+) km/); return { text: p ? `Ay yörüngesi · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'Ay yörüngesinde', pri: 3 }; }
   if (k === 'DOI') return { text: 'DOI · alçalma yörüngesine geçiş', pri: 3 };
-  if (k === 'DOI_END') { if (/yarım kaldı/.test(m)) return { text: 'DOI yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.]+) km/); return { text: p ? `DOI tamam · periselen ${fmt(p[0], 1)} km` : 'DOI tamam', pri: 3 }; }
+  if (k === 'DOI_END') { if (/yarım kaldı/.test(m)) return { text: 'DOI yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.,]+) km/); return { text: p ? `DOI tamam · periselen ${fmt(p[0], 1)} km` : 'DOI tamam', pri: 3 }; }
   // LOS/AOS: yalnız Ay'ın arkası; ikisi de aynı ölçütle (halo yörüngesinde istasyon boşluklarının AOS'u, kaybı hiç söylenmeden art arda yazılıyordu)
   if (k === 'LOS') return e.cause === 'moon' ? { text: "LOS · Ay'ın arkasında, Dünya ile bağlantı yok", pri: 3 } : null;
   if (k === 'AOS') return e.cause === 'moon' && e.dur != null && e.dur >= 300 ? { text: `AOS · bağlantı yeniden kuruldu (${fmt(e.dur / 60, 0)} dk sessizlik)`, pri: 3 } : null;
   if (k === 'NET') return { text: `Ağ devri · ${NET_TXT.NSN} → ${NET_TXT[e.net] || e.net}`, pri: 3 };
   // motorlu iniş ve son metreler (Apollo 11 çağrıları gibi)
-  if (k === 'CALL') { const c = num(m, /^(\d+) m: alçalış ([\d.]+) m\/s/); return c ? { text: `${fmt(c[0], 0)} m · alçalış ${fmt(c[1], 1)} m/s`, pri: 2, irtifa: true } : null; }
-  if (k === 'GATE') { const c = num(m, /irtifa (\d+) m/); return { text: c ? `Son iniş kapısı · ${fmt(c[0], 0)} m` : 'Son iniş kapısı', pri: 2, irtifa: true }; }
+  if (k === 'CALL') { const c = num(m, /^([\d.,]+) m: alçalış ([\d.,]+) m\/s/); return c ? { text: `${fmt(c[0], 0)} m · alçalış ${fmt(c[1], 1)} m/s`, pri: 2, irtifa: true } : null; }
+  if (k === 'GATE') { const c = num(m, /irtifa ([\d.,]+) m/); return { text: c ? `Son iniş kapısı · ${fmt(c[0], 0)} m` : 'Son iniş kapısı', pri: 2, irtifa: true }; }
   if (k === 'LOW_FUEL') return { text: 'Düşük yakıt · %5', pri: 3 };
-  if (k === 'FUEL') { const c = num(m, /(\d+) s/); return c ? { text: `Yakıt · askıda kalmaya ${fmt(c[0], 0)} s`, pri: 3 } : null; }
-  if (k === 'DUST') { const c = num(m, /yüzeyden (\d+) m/); return { text: c ? `Toz kalkıyor · motor çıkışı ${fmt(c[0], 0)} m yukarıda` : 'Toz kalkıyor', pri: 2, irtifa: true }; }
+  if (k === 'FUEL') { const c = num(m, /([\d.,]+) s/); return c ? { text: `Yakıt · askıda kalmaya ${fmt(c[0], 0)} s`, pri: 3 } : null; }
+  if (k === 'DUST') { const c = num(m, /yüzeyden ([\d.,]+) m/); return { text: c ? `Toz kalkıyor · motor çıkışı ${fmt(c[0], 0)} m yukarıda` : 'Toz kalkıyor', pri: 2, irtifa: true }; }
   if (k === 'CONTACT') return { text: 'Temas ışığı · sonda yüzeye değdi', pri: 3, hemen: true };
   if (k === 'ENGINE_STOP') return { text: 'Motor durduruldu · araç ayaklarına oturuyor', pri: 3, hemen: true };
-  if (k === 'TOUCH_ENV') { const c = num(m, /eğim ([\d.]+)°/); return { text: c ? `Temas zarfı içinde · eğim ${fmt(c[0], 1)}°` : 'Temas zarfı', pri: 1 }; }
+  if (k === 'TOUCH_ENV') { const c = num(m, /eğim ([\d.,]+)°/); return { text: c ? `Temas zarfı içinde · eğim ${fmt(c[0], 1)}°` : 'Temas zarfı', pri: 1 }; }
   // yüzey evresi (touchdown.js POST_LANDING; Apollo 11 zamanları)
   if (k === 'ENGINE_SAFE') return { text: 'Motor emniyete alındı', pri: 3 };
-  if (k === 'TILT') { const c = num(m, /dikeyden ([\d.]+)°/); return { text: c ? `Yüzeyde duruş · dikeyden ${fmt(c[0], 1)}° eğik` : 'Yüzeyde duruş raporu', pri: 3 }; }
+  if (k === 'TILT') { const c = num(m, /dikeyden ([\d.,]+)°/); return { text: c ? `Yüzeyde duruş · dikeyden ${fmt(c[0], 1)}° eğik` : 'Yüzeyde duruş raporu', pri: 3 }; }
   if (k === 'DPS_VENT') return { text: 'İniş kademesi tankları tahliye ediliyor', pri: 3 };
   if (k === 'STAY_T1') return { text: 'Yüzeyde kalış kararı (T1): KAL', pri: 3 };
   if (k === 'ECL_IN') return { text: e.by === 'Ay' ? "Ay'ın gölgesine giriş" : "Dünya'nın gölgesine giriş", pri: 1 };

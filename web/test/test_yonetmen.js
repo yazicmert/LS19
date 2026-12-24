@@ -148,9 +148,9 @@ for (const [ad, gec] of [['plana uyan iniş', 0], ['3000 s geç iniş', 3000], [
 }
 {
   // dışa aktarımda özet düz metindir: sayılar biçimlenir (ham 5911.0518894944435 yazıyordu)
-  const { CineUI } = await import('../js/cinemaui.js'), { LOC } = await import('../js/i18n.js'), ce = document.createElement, uretilen = []; document.createElement = () => { const e = dugum(); uretilen.push(e); return e; };
+  const { CineUI } = await import('../js/cinemaui.js'), { LOC } = await import('../js/i18n.js'), ce = globalThis.document.createElement, uretilen = []; globalThis.document.createElement = () => { const e = dugum(); uretilen.push(e); return e; };
   const r = [{ label: 'a', value: 5911.0518894944435, unit: 'm/s', format: { maximumFractionDigits: 0 } }, { label: 'b', value: 1.4174875944319396, format: { minimumFractionDigits: 2, maximumFractionDigits: 2 } }, { label: 'c', text: 'T+4g' }];
-  await CineUI.prototype.summary.call({ plain: true }, r); document.createElement = ce; const y = uretilen.map((e) => e.textContent).filter(Boolean);
+  await CineUI.prototype.summary.call({ plain: true }, r); globalThis.document.createElement = ce; const y = uretilen.map((e) => e.textContent).filter(Boolean);
   check('dışa aktarılan kapanış özeti: sayılar dilde biçimlenir, ham ondalık yazılmaz', y.includes((5911).toLocaleString(LOC)) && y.includes((1.42).toLocaleString(LOC)) && y.includes('T+4g') && !y.some((t) => /\d{5}/.test(t)), y.join(' | '));
 }
 {

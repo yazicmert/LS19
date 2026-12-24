@@ -222,6 +222,8 @@ export class AscentView {
     const pr = Math.max(0, Math.min(1, o.pAmb / 101325)), wid = 1 + 1.5 * Math.pow(1 - pr, 0.6), len = 1 + 0.8 * (1 - pr);
     A.flame.scale.x *= wid; A.flame.scale.y *= wid; A.flame.scale.z *= len;
     A.flame.material.uniforms.diamonds.value = 0.32 * pr;
+    // rampa yakınında alev zeminde kesilir (roket dik: eksen boyunca zemine uzaklık = roket tabanının yüksekliği): yoksa zeminin altına uzanıp kamerada zeminin önünde görünür
+    A.flame.material.uniforms.yer.value = o.h < 0.5 ? Math.max(0.01, (o.h * 1000 + o.cut + A.taban) / (A.flame.userData.len * A.flame.scale.z)) : 1e3;
     const g = A.flame.userData.glow; if (g) { g.visible = o.thr > 0.01; g.material.color.copy(g.userData.col).multiplyScalar(o.thr); g.userData.now = g.material.color.clone(); }
     // alev rengi o anda yanan kademenin yakıtına göre (ör. Saturn V: S-IC gazyağı → S-II/S-IVB hidrolox)
     if (o.prop && o.prop !== A.propNow) { A.propNow = o.prop; const c = PLUME_COL[o.prop] || PLUME_COL.kerolox; const u = A.flame.material.uniforms; u.hot.value.copy(c[0]); u.cool.value.copy(c[1]); const gl = A.flame.userData.glow; if (gl) gl.userData.col.copy(c[2]); }
