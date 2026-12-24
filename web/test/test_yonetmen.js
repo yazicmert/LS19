@@ -95,6 +95,64 @@ const oynarken = async (cut = {}) => { const T = kurulum(); await T.C.start({ cu
   c.stop();
 }
 
+{
+  // canlı kurguda film hızı ya da bölüm uzunluğu değişince: çekimdeki konum (τ) ve yakış, temas, kart anından geçen süre aynı kalır
+  const T = await oynarken(), c = T.C, tau = () => c.shotT / c.durOf(c.shot), dur0 = c.durOf(c.shot), sonuc = [];
+  for (const cut of [{ tempo: 1.3 }, { tempo: 0.7 }, { ch: { uydu: { len: 'long' }, park: { len: 'long' } } }, {}]) {
+    c.shotT = 0.6 * c.durOf(c.shot); c.burnStart = c.shotT - 0.5; c.landT = c.shotT - 0.2; c.cardAt = c.shotT - 1; const t0 = tau();
+    c.liveCut(P.normalize(cut)); sonuc.push([tau() - t0, c.shotT - c.burnStart - 0.5, c.shotT - c.landT - 0.2, c.shotT - c.cardAt - 1, c.durOf(c.shot) / dur0]);
+  }
+  check('canlı kurguda film hızı ve uzunluk değişince kamera sıçramaz: τ aynı, yakış/temas/kart süreleri değişmez', sonuc.every((r) => r.slice(0, 4).every((x) => Math.abs(x) < 1e-9)) && Math.abs(sonuc[0][4] - 1.3) < 1e-9, sonuc.map((r) => `${r[0].toExponential(1)} (×${r[4].toFixed(2)})`).join(', '));
+  c.stop();
+}
+{
+  // TLI kartındaki hız Dünya'ya göredir (şeritteki sayıyla aynı); Ay'ın hızı (~1 km/s) karışmaz
+  const D1 = C.buildShots({ INS: 0, TLI: 6000, SEP: 6600 }, {}).find((q) => q.id === 'tli-ignite'), yazi = D1.chapter.sub({ x: { v: [0, 7.79, 0] }, vrel: 8.74 });
+  check('TLI kartı: yakıştan önceki hız Dünya\'ya göre', /7[.,]79 km\/s/.test(yazi), yazi);
+}
+
+// fragman baştan sona, hafif fizikle: saat yönetmenin zaman hızıyla yürür, 'until' sınırını geçmez; yakışlar APOLLO görevinde ölçülen anlarında (plan LOI anma değeridir: gerçek ateşleme 2–32 s sonra).
+// gec: iniş yerinin yörünge altına geç gelmesi (NRHO görevinde ölçülen ~3000 s): DOI, PDI ve temas plandan geç
+const film = async (gec) => {
+  const now0 = performance.now, T = kurulum(), c = T.C, Pl = Object.fromEntries(PLAN.map((p) => [p.key, p.t])); let saat = now0.call(performance), kara = 0, enUzun = 0, sure = 0, loi = 0, tli = 0, inis = 0, temas = null, sonW = { value: 1, until: null }, sonraki = Infinity;
+  const loi0 = Pl.LOI + 31.9, yakis = [[Pl.TLI + 0.1, Pl.TLI + 272.8], [loi0, loi0 + 118.7], [Pl.PDI + gec, Pl.INDI + gec]], doi = (Pl.DOI ?? Pl.PDI - 3400) + gec;
+  performance.now = () => saat;
+  try {
+    c.closingCard = () => {}; T.C.cu.after = () => {}; await c.start({ ascent: false }); clearInterval(c.timer); T.C.onRestarted(); let kar = 1; c.cu.fade = undefined;
+    const ui = c.cu; c.cu = new Proxy(ui, { get: (t, k) => (k === 'fade' ? (to) => { kar = to; } : k === 'dark' ? kar : t[k]) });
+    for (let k = 0; k < 30 * 400 && c.state !== 'ended'; k++) {
+      saat += 1000 / 30; const w = T.ileti.filter((m) => m.cmd === 'warp').at(-1); if (w) sonW = w; T.ileti.length = 0; if (w) T.ileti.push(w);
+      if (T.calisir !== false) { let h = T.x.t + sonW.value / 30; if (sonW.until != null) h = Math.min(h, Math.max(T.x.t, sonW.until)); const y = yakis.find((q) => h >= q[0] && h < q[1]); const ayda = h > loi0 + 119, suzul = h >= doi; sonraki = T.x.t < loi0 ? loi0 : suzul ? (h < Pl.PDI + gec ? Pl.PDI + gec : null) : h > doi - 5000 ? doi : ayda ? doi - 5000 + 600 : Infinity;
+        T.x = { ...T.x, t: h, thr: y ? 1 : 0, tNext: sonraki, phase: y ? ['TLI', 'LOI', 'PDI'][yakis.indexOf(y)] : h >= Pl.INDI + gec ? 'INDI' : suzul ? 'INIS_SUZULME' : ayda ? 'AY_YORUNGESI' : 'SUZULME', done: h >= Pl.INDI + gec };
+        if (ayda) T.x.local = { p: [0, 0, h < Pl.PDI + gec ? 15 : Math.max(0, 15 * (1 - (h - Pl.PDI - gec) / (Pl.INDI - Pl.PDI)) ** 2)] }; }
+      c.tick(1 / 30); if (c.state === 'intro' || c.state === 'wait') continue;
+      sure += 1 / 30; if (kar > 0.5) { kara += 1 / 30; enUzun = Math.max(enUzun, (c._k = (c._k || 0) + 1 / 30)); } else c._k = 0;
+      if (T.x.thr && c.state === 'run' && c.shot.id === 'loi-burn') loi += 1 / 30; if (T.x.thr && c.state === 'run' && /^tli/.test(c.shot.id)) tli += 1 / 30;
+      if (T.x.thr && c.state === 'run' && ['pdi', 'approach', 'touchdown'].includes(c.shot.id)) inis += 1 / 30; if (temas == null && T.x.phase === 'INDI') temas = c.shot.id;
+    }
+  } finally { performance.now = now0; }
+  const bitti = c.state; c.stop();
+  return { bitti, sure, kara, enUzun, loi, tli, inis, temas };
+};
+for (const [ad, gec] of [['plana uyan iniş', 0], ['3000 s geç iniş', 3000], ['200 s erken iniş', -200]]) {
+  const f = await film(gec), oz = Object.entries(f).map(([k, v]) => `${k} ${typeof v === 'number' ? v.toFixed(1) : v}`).join(' · ');
+  check(`fragman baştan sona (${ad}): ekran en çok ~2 s siyah kalır (toplam < 16 s), TLI, LOI ve iniş yakışı kendi çekiminde görünür, temas iniş çekiminde`,
+    f.bitti === 'ended' && f.enUzun < 2.2 && f.kara < 16 && f.loi > 5 && f.tli > 8 && f.inis > 12 && /approach|touchdown/.test(f.temas), oz);
+}
+{
+  // iniş kademesinin ayrılma anı: iki cisim yayında yüksekliğe iniş süresi, bağımsız sayısal yayılımla (RK4, 0,05 s) aynı; periselen daha yüksekse null
+  const t = INS, m = E.MU_M, rp = E.R_M + 9, ra = E.R_M + 111, a = (rp + ra) / 2, R = E.R_M + 15, f = ([x, y, u, v]) => { const k = -m / Math.hypot(x, y) ** 3; return [u, v, k * x, k * y]; }, top = (p, q, h) => p.map((w, i) => w + q[i] * h);
+  let s = [ra, 0, 0, Math.sqrt(m * (2 / ra - 1 / a))], sn = 0, h = 0.05, x0 = null, dt0 = 0; while (Math.hypot(s[0], s[1]) > R && sn < 4000) { if (!x0 && sn > 700) { x0 = s.slice(); dt0 = sn; } const a1 = f(s), a2 = f(top(s, a1, h / 2)), a3 = f(top(s, a2, h / 2)), a4 = f(top(s, a3, h)); s = s.map((w, i) => w + h / 6 * (a1[i] + 2 * a2[i] + 2 * a3[i] + a4[i])); sn += h; }
+  const X = { t, r: E.add(E.moonPos(t), [x0[0], x0[1], 0]), v: E.add(E.moonVel(t), [x0[2], x0[3], 0]) }, dt = C.inisAni(X, R);
+  check('iniş kademesinin ayrılma anı (15 km): yay süresi sayısal yayılımla 0,1 s içinde aynı; ulaşılmayan yükseklikte null', Math.abs(dt - (sn - dt0)) < 0.1 && C.inisAni(X, rp - 1) === null, `${dt.toFixed(2)} / ${(sn - dt0).toFixed(2)} s`);
+}
+{
+  // sonuç yokken (iniş tamamlanmadan) kapanış kartı başarı yazmaz, temas hızı uydurmaz
+  const kart = async (x) => { let baslik = null, satir = null; const c = Object.create(C.Cinema.prototype); Object.assign(c, { cut: P.normalize({}), h: { ui: {} } }); Object.defineProperty(c, 'ui', { value: { summary: async (q) => { satir = q.map((a) => a.label); return { box: 0, run() {} }; }, card: (k) => { baslik = k.title; return dugum(); }, root: dugum(), credits: () => dugum(), after() {} } }); c.closingCard(x); await new Promise((r) => setTimeout(r)); return [baslik, satir.includes('Temas: dikey')]; };
+  const yok = await kart({ t: 1, dv: 1, result: null }), iyi = await kart({ t: 1, dv: 1, result: { ok: true, v_mps: [0, 0, -1] } }), kotu = await kart({ t: 1, dv: 1, result: { ok: false } });
+  check('kapanış kartı: "İNİŞ BAŞARILI" yalnız başarılı sonuçla; sonuç yoksa temas hızı yazılmaz', yok[0] === 'GÖREV SONA ERDİ' && !yok[1] && iyi[0] === 'İNİŞ BAŞARILI' && iyi[1] && kotu[0] === 'GÖREV SONA ERDİ', JSON.stringify([yok, iyi, kotu]));
+}
+
 // ---------------------------------------------------------------- 2) dışa aktarıcı
 class Parca { constructor(o) { Object.assign(this, o); this.byteLength = 64; } copyTo(d) { new Uint8Array(d.buffer || d, d.byteOffset || 0, 64).fill(7); } }
 globalThis.EncodedVideoChunk = globalThis.EncodedAudioChunk = Parca;

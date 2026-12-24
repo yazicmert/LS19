@@ -2871,6 +2871,8 @@ const dict = {
   "GLB (glTF ikili)": "GLB (binary glTF)",
   "Önce kullanım şartını onayla.": "Accept the terms of use first.",
   "Model 1,5 milyon üçgenden fazla. CAD programında daha kaba bir ağla (mesh) dışa aktar.": "The model has more than 1.5 million triangles. Export it with a coarser mesh from your CAD program.",
+  "Model 20 000’den fazla ayrı parçadan oluşuyor. Parçaları birleştirip (join) yeniden dışa aktar.": "The model is made of more than 20,000 separate parts. Join the parts and export it again.",
+  "Modelde 8192 pikselden büyük bir doku var. Dokuları küçültüp yeniden dışa aktar.": "The model has a texture larger than 8192 pixels. Shrink the textures and export it again.",
   "fizik motoru yüklenemedi": "the physics engine could not be loaded",
   "MVT: karo kesik": "MVT: truncated tile",
   "MVT: geçersiz varint": "MVT: invalid varint",
