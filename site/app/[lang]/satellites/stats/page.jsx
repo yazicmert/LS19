@@ -96,7 +96,7 @@ export default async function SatStatsPage({ params }) {
           <dl className="sst-method">
             {T.method.map(([h, body]) => <div key={h}><dt>{h}</dt><dd>{body}</dd></div>)}
           </dl>
-          <p className="note">{T.src(DATA.updated, date(lang, DATA.retrieved))}</p>
+          <p className="note">{T.src(date(lang, DATA.asOf), date(lang, DATA.retrieved))}</p>
         </section>
       </main>
       <Footer lang={lang} />

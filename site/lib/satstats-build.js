@@ -5,7 +5,7 @@
 // Yörüngeye ulaşamayanlar (ftocat) ve kendi katalog kaydı olmayanlar (auxcat) sayılmaz.
 // Biçim: aynı gün, sınıf, görev, ülke, araç ve işletmeci bileşimindeki yükler tek satırda toplanır (n); sütunlu diziler, boyutlar kod listesi
 // (sıklık sırasıyla), satırlar bu listelere sıra numarasıyla bağlanır; gün sayısı 1957-01-01'den, artış (delta) olarak yazılır.
-import { gcatDate } from './sat.js';
+import { gcatDate, orgShort, orgLong } from './sat.js';
 import { ccKey, countryLabel } from './country.js';
 
 const txt = (v) => { const s = v == null ? '' : String(v).trim(); return s && s !== '-' ? s : null; };
@@ -30,8 +30,7 @@ export function countryLabels(code, org) {
 }
 export function orgLabels(code, org) {
   if (!org) return { n: code };
-  const n = txt(org.ShortEName) && !/[()]/.test(org.ShortEName) && org.ShortEName.length <= 28 ? txt(org.ShortEName) : txt(org.ShortName) || code;
-  const f = txt(org.EName) || txt(org.Name);
+  const n = orgShort(org) || code, f = orgLong(org);
   return f && f !== n ? { n, f } : { n };
 }
 

@@ -2,6 +2,7 @@
 // Görsel dil: mürekkep çizgiler (başvuru: Dünya, ekliptik, ekvator, Ay), kobalt nesne, eş aralıklı ölçü etiketleri; gölge ve süs yok.
 // Açıklama cümlesi i18n.js "viz" sözlüğünden gelir; şema aria-hidden, anlamı cümle taşır.
 import { num, sig } from '@/lib/i18n';
+import { massNum } from '@/lib/sat';
 import { conicPoints, isOpen, projector } from '@/lib/conic';
 
 export const W = 300, H = 150, D2R = Math.PI / 180;
@@ -133,7 +134,7 @@ export function MeanAnom({ M, lang }) {
       <circle cx={cx} cy={cy} r={r} className="vz-ref" />
       {frac > 0.002 ? <path d={`M${cx},${cy}L${cx + r},${cy}A${r},${r} 0 ${frac > 0.5 ? 1 : 0} 0 ${f(end[0])},${f(end[1])}Z`} className="vz-sector" /> : null}
       <circle cx={cx + r} cy={cy} r="3" className="vz-hole" /><circle cx={f(end[0])} cy={f(end[1])} r="3.5" className="vz-dot" />
-      <Lab x={168} y={66} obj size={18}>{num(lang, frac * 100, 0)} %</Lab>
+      <Lab x={168} y={66} obj size={18}>{T(lang, `${num(lang, frac * 100, 0)}%`, `%${num(lang, frac * 100, 0)}`)}</Lab>
       <Lab x={168} y={86}>M = {num(lang, M, 1)}°</Lab>
     </Svg>
   );
@@ -277,7 +278,7 @@ export function Drift({ rate, lang }) {
 export function Mass({ kg, lang, refs = null, unit = 'kg' }) {
   const tr = lang === 'tr', R = refs || [[75, tr ? 'yetişkin insan' : 'adult person'], [1200, tr ? 'küçük otomobil' : 'small car'], [6000, tr ? 'Afrika fili' : 'African elephant'], [12000, tr ? 'şehir otobüsü' : 'city bus'], [40000, tr ? 'yüklü tır' : 'loaded lorry']];
   const above = R.find(([m]) => m >= kg) || R[R.length - 1], below = [...R].reverse().find(([m]) => m < kg) || R[0];
-  const rows = [[kg, `${num(lang, kg, 0)} ${unit}`, true], ...[below, above].filter((x, k, a) => a.indexOf(x) === k).map(([m, t]) => [m, `${t} ≈ ${num(lang, m, 0)} ${unit}`, false])];
+  const rows = [[kg, `${massNum(lang, kg)} ${unit}`, true], ...[below, above].filter((x, k, a) => a.indexOf(x) === k).map(([m, t]) => [m, `${t} ≈ ${num(lang, m, 0)} ${unit}`, false])];
   const max = Math.max(...rows.map((r) => r[0])), L = 230;
   return (
     <Svg>
@@ -345,18 +346,18 @@ export function OrbitPlan({ a, e, q: q0 = null, i = 0, w = 0, om = 0, lang, name
 }
 // yer yörüngesi planı (3B modeli olmayan katalog uyduları için büyük çizim): yörünge kendi düzleminde, Dünya odakta ve ölçekli; yatay
 // kesikli çizgi (sağa) çıkış düğümü yönü, yerberi bu yönden ω kadar dönük (nokta). Başvuru çemberleri, ölçeğe sığanlar: alçak yörünge sınırı
-// (2 000 km yükseklik; sitenin yörünge bölgesi tanımı), GPS yörüngesi (20 200 km) ve yer eşzamanlı yörünge (35 786 km).
-const EARTH_RINGS = [[RE_KM + 2000, '2 000 km'], [RE_KM + 20200, 'GPS'], [RE_KM + 35786, 'GEO']];
+// (2000 km yükseklik; sitenin yörünge bölgesi tanımı), GPS yörüngesi (20.200 km) ve yer eşzamanlı yörünge (35.786 km).
+const EARTH_RINGS = [[RE_KM + 2000, '2000 km'], [RE_KM + 20200, 'GPS'], [RE_KM + 35786, 'GEO']];
 export function SatOrbitPlan({ a, e, w = 0, lang, name }) {
   const Q = a * (1 + e), R = Math.max(Q * 1.1, RE_KM * 1.4), S = 136 / R, c = 150, rot = (w % 360) * D2R, tr = lang === 'tr';
   const rings = EARTH_RINGS.filter(([r]) => r <= R * 0.98);
   return (
     <figure className="op">
       <svg className="vz" viewBox="0 0 300 300" width="300" height="300" aria-hidden="true" focusable="false" overflow="hidden">
-        {rings.map(([r, lab], k) => { const ang = (128 - k * 22) * D2R; return (   // etiketler farklı açılarda: çemberler yakınsa üst üste binmesin
+        {rings.map(([r, lab], k) => { const ang = (128 - k * 22) * D2R, yan = Math.cos(ang) < -0.2; return (   // etiketler farklı açılarda (üst üste binmesin) ve çemberin dışında
           <g key={lab}>
             <circle cx={c} cy={c} r={f(r * S)} className="vz-ref vz-dash" />
-            <Lab x={c + r * S * Math.cos(ang)} y={c - r * S * Math.sin(ang) - 4} a="middle" size={9}>{lab}</Lab>
+            <Lab x={c + (r * S + 4) * Math.cos(ang)} y={c - (r * S + 4) * Math.sin(ang)} a={yan ? 'end' : 'middle'} size={9}>{lab}</Lab>
           </g>
         ); })}
         <line x1={c} y1={c} x2={296} y2={c} className="vz-ref vz-dash" />
