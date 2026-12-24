@@ -962,3 +962,20 @@ Uydu döngüsünün eski ve yeni sürümü 60 kamera görünümünde karşılaş
 Gerçek veriyle eski ve yeni yol karşılaştırıldı: 16.957 uydu kaydı (12.427'si operatör verisi) ve 55.991 asteroitin bütün sütunları birebir, küre ağları bit bit aynı. Sınama: `test_satveri.js`, `test_astveri.js`, `test_kurelod.js`.
 
 **Kalan takılmalar** tek bir işe ait değil: görev kurulumu ve ilk efemeris adımları, ortam ışığı (`makeSpaceEnv`), gölgelendirici bağlama ve model birleştirme.
+
+## 22. Aralık 2026: ilk karedeki yeniden derleme ve yüksek çözünürlüklü dokuların donması
+
+**Nokta ışığı sayısı.** Three.js program anahtarı görünür nokta ışığı sayısını taşır. Açılışta araç gizliyken sayı 1'den 0'a düşüyor, önceden derlenen programlar kullanılmıyor ve ilk karede yeniden derleniyordu. `World.isikDengele`: görünen nokta ışığı yoksa parlaklığı sıfır yedek ışık sayılır; sayı hep 1, görüntü aynı.
+
+**Açılıştan ~17 sn sonraki donma.** Yazılımsal çizimle (SwiftShader, başsız Chromium, 700 ms'yi aşan ana iş parçacığı boşlukları) ölçüldü.
+
+| Deneme | Hazırdan sonraki donmalar |
+|---|---|
+| Eski hâl | 18,2. sn'de tek parça **2,0 sn** |
+| Yüksek çözünürlüklü gündüz, gece ve yıldız dosyaları engellenmiş | yok |
+| Yalnız bulut dosyası engellenmiş | sürüyor |
+| Her doku ayrı karede devreye girer (2 ölçüm) | üç ayrı, **0,82–0,87 sn** ve **0,82–1,11 sn** |
+
+- O anda JavaScript'in payı ~5 ms. Tarayıcı izi, beklemenin ekran kartı sürecinde olduğunu gösteriyor: üç doku aynı karede devreye giriyor, ilk çizim üçünün aktarımını birden bekliyordu.
+- `texload.js` `loadTextures({ hazir })`: her doku ekran kartına geçince haber verir, iki kare bekler, sonrakine geçer. `scene.js` `texGetir` tam çözünürlükte dokuları böyle uygular. İndirme sırası ve dosyalar değişmedi.
+- Toplam bekleme azalmadı, bölündü. Yazılımsal çizim sıkıştırılmış dokuyu işlemcide açar; gerçek ekran kartının süresi **ölçülmedi**, cihazda bakılmalı.
