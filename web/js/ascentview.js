@@ -143,9 +143,10 @@ export class AscentView {
   // Sahnenin logaritmik derinliğine uyarlanır (uzak düzleme itilmez: ufuk mesafesindeki kubbe yıldızları örter, Dünya'yı örtmez) ve irtifayla saydamlaşır (skyFade).
   // Eklenti yüklenemezse düz renkli kubbe.
   // GLB önbelleği (roket, Mobile Launcher, VAB, Crawler); yüklenemeyen model önbellekte kalmaz (sonraki denemede yeniden istenir)
+  // Mobile Launcher dosyada tam metal (metalik = 1) ama yerde ortam yansıması yok: boyalı çelik gibi mat çizilir (VAB ve Crawler'da da öyle: tools/ksc_modelleri.mjs)
   _glb(k, f) {
     const C = this._lvCache || (this._lvCache = {});
-    return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => modelDoku(g.scene)).catch(() => { delete this._lvCache[k]; return null; }));
+    return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => modelDoku(g.scene, { metalTavan: k === 'ml' ? 0 : null })).catch(() => { delete this._lvCache[k]; return null; }));
   }
   // kalkış ön yüklemesi: setAscent'in beklediği her şey (roket ve rampa modelleri, gökyüzü gölgelendiricisi) ve rampa çevresi (uydu görüntüsü, kabartma,
   // OSM binaları, VAB/Crawler) görünmez bir grupta önceden hazırlanır. setAscent aynı rampa için grubu sahneye taşır: kalkış beklemeden açılır.

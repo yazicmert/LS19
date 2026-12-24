@@ -116,16 +116,22 @@ const frame = () => new Promise((res) => { let d = false; const go = () => { if 
 let r8 = null;
 // idle: yüklemeyi tarayıcının boşta olduğu ana bırak (en çok 2 sn bekler): tam çözünürlüğe yükseltme kullanıcı gezinirken kare kaçırtmasın
 const idleFrame = () => new Promise((res) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => res(), { timeout: 2000 }) : setTimeout(res, 50)));
-// ?bant=1 (deneme, varsayılan kapalı): tam çözünürlüğe yükseltmede (idle yolu) sıkıştırılmış dokunun 0. seviyesi tek çağrı yerine ~2 MB'lık
-// satır bantlarıyla karelere yayılır. Ölçüm (yazılım çizimi, SwiftShader): 8192×4096 BC7'nin 32 MB'lık 0. seviyesi tek çağrıda ana iş parçacığını
-// 1,3–3,6 sn kilitliyordu. Gerçek GPU'da bu sürenin ne olduğu bilinmiyor: bayrak açık/kapalı karşılaştırması için (?olcum=1 en uzun kare aralığını gösterir).
+// Tam çözünürlüğe yükseltmede (idle yolu; kullanıcı geziniyor) sıkıştırılmış dokunun büyük seviyeleri tek çağrı yerine ~2 MB'lık satır bantlarıyla karelere
+// yayılır; veri aynı veridir, görüntü birebir aynı kalır. 8192×4096 BC7'nin 32 MB'lık 0. seviyesi tek çağrıda ana iş parçacığını 1,3–3,6 sn kilitliyordu
+// (yazılım çizimi). Kare başına en çok KARE_BANT bant ve KARE_MS: 60 kare/sn'de dört dokunun tamamı ~0,5 sn sürer. ?bant=0 eski yol.
 // three r170'te copyTextureToTexture sıkıştırılmış biçimi renk uzayı olmadan çevirir (sRGB dokularda yanlış biçim → GL hatası): bu yüzden yer
 // three ile ayrılır (source.dataReady = false: texStorage2D, veri yok), bantlar doğrudan GL ile yazılır. Bir şey eksik ya da GL hatası olursa
 // dokunun tamamı three'nin olağan yoluyla yüklenir.
-const BANDED = typeof location !== 'undefined' && new URLSearchParams(location.search).get('bant') === '1';
-const BAND_BYTES = 2 * 1024 * 1024;
+const BANDED = typeof location !== 'undefined' && new URLSearchParams(location.search).get('bant') !== '0';
+const BAND_BYTES = 2 * 1024 * 1024, KARE_BANT = 4, KARE_MS = 4;
 // gerçek kare (rAF); sekme gizliyse rAF durur: o zaman kısa zamanlayıcı (çizilen kare yok, bekletmenin anlamı yok)
 const nextFrame = () => new Promise((res) => { if (typeof document !== 'undefined' && document.hidden) setTimeout(res, 16); else requestAnimationFrame(() => res()); });
+// GPU o ana dek verilen işleri bitirince çözülür (çit; beklemeden, kare kare yoklanır). En çok 5 sn
+async function bitince(gl) {
+  const c = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!c) return;
+  for (const son = performance.now() + 5e3; performance.now() < son;) { await nextFrame(); const d = gl.clientWaitSync(c, 0, 0); if (d !== gl.TIMEOUT_EXPIRED) break; }
+  gl.deleteSync(c);
+}
 // dönüş: 'tamam' (bantlar yüklendi), 'yedek' (GL hatası: three ilk çizimde tek parça yükler, veri bırakılmamalı), false (bantlanamaz: olağan yol)
 async function uploadBanded(renderer, t) {
   const m0 = t.mipmaps && t.mipmaps[0];
@@ -138,8 +144,9 @@ async function uploadBanded(renderer, t) {
   const tex = renderer.properties.get(t).__webglTexture;
   if (!tex) { t.source.dataReady = true; t.needsUpdate = true; return false; }
   const put = (level, y, w, h, data) => { renderer.state.bindTexture(gl.TEXTURE_2D, tex); gl.compressedTexSubImage2D(gl.TEXTURE_2D, level, 0, y, w, h, fmt, data); renderer.state.unbindTexture(); };
-  // BAND_BYTES'tan büyük her seviye bantlanır (8192'lik dokuda 0. seviye 32 MB, 1. seviye 8 MB); her banttan sonra gerçek bir kare beklenir
+  // BAND_BYTES'tan büyük her seviye bantlanır (8192'lik dokuda 0. seviye 32 MB, 1. seviye 8 MB); kare payı dolunca gerçek bir kare beklenir
   // (frame()'in 150 ms yedeği kullanılmaz: kare çizilmeden bant göndermek GPU kuyruğunu doldurup bir sonraki bantta bekletiyordu). Küçük seviyeler birlikte.
+  let pay = 0, t0 = performance.now();
   for (let l = 0; l < t.mipmaps.length; l++) {
     const m = t.mipmaps[l], b = m.data.byteLength;
     if (b <= BAND_BYTES || m.height < 8) { put(l, 0, m.width, m.height, m.data); continue; }
@@ -147,9 +154,10 @@ async function uploadBanded(renderer, t) {
     for (let r = 0; r < rows; r += per) {
       const n = Math.min(per, rows - r);
       put(l, r * 4, m.width, n * 4, m.data.subarray(r * rowB / E, (r + n) * rowB / E));
-      await nextFrame();
+      if (++pay >= KARE_BANT || performance.now() - t0 > KARE_MS) { await nextFrame(); pay = 0; t0 = performance.now(); }
     }
   }
+  await bitince(gl);                                                           // GPU kuyruğu boşalmadan getError ana iş parçacığını bekletirdi
   const err = gl.getError();                                                   // tek eşzamanlı denetim, son banttan sonra (önceden kalmış bir hata da tek parça yüklemeye düşürür: güvenli yön)
   t.source.dataReady = true;
   if (err !== gl.NO_ERROR) { t.needsUpdate = true; console.warn('Bantlı doku yüklemesi başarısız (GL ' + err + '): doku tek parça yüklenecek'); return 'yedek'; }

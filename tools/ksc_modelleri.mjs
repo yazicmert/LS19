@@ -55,7 +55,7 @@ for (const [key, sp] of Object.entries(SPEC)) {
   const S = [k[0], 0, 0, 0, 0, k[1], 0, 0, 0, 0, k[2], 0, 0, 0, 0, 1];
   const T = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -(b.max[0] + b.min[0]) / 2, -b.min[1], -(b.max[2] + b.min[2]) / 2, 1];
   for (const m of root.listMeshes()) transformMesh(m, mul(S, T));
-  for (const m of root.listMaterials()) m.setMetallicFactor(0).setRoughnessFactor(0.85);                       // kaynakta metalik = 1 (çevre haritası olmayan sahnede kara görünür): boyalı beton/çelik
+  for (const m of root.listMaterials()) m.setMetallicFactor(0).setRoughnessFactor(0.85).setExtension('KHR_materials_transmission', null);                       // kaynakta metalik = 1 (çevre haritası olmayan sahnede kara görünür): boyalı beton/çelik. Kaynaktaki tam geçirgenlik (metalikken etkisizdi) atılır, yoksa bina cam olur
   const t0 = tris(doc);
   if (t0 > sp.maxT && !sp.sloppy) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: sp.maxT / t0, error: sp.err, lockBorder: false }));
   if (t0 > sp.maxT && sp.sloppy) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) {          // kaba sadeleştirme (simplifySloppy): parçaları da birleştirir

@@ -22,6 +22,10 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   modelDoku(g);
   check('modelDoku: renk, normal ve metal haritası anizotropi 8, daha yükseği düşürülmez', [a.map, a.normalMap, a.metalnessMap].every((x) => x.anisotropy === ANIZOTROPI) && b.emissiveMap.anisotropy === 16);
   check('modelDoku: metal tavanı yalnız istenince', a.metalness === 1 && (modelDoku(g, { metalTavan: 0.4 }), a.metalness === 0.4 && b.metalness === 0.2));
+  const p = () => { const g2 = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ transmission: 1 }); g2.add(new THREE.Mesh(new THREE.BufferGeometry(), m)); return [g2, m]; }, [g3, cam] = p(), [g4, cam2] = p();
+  modelDoku(g3); modelDoku(g4, { gecirgen: true });
+  check('modelDoku: dışa aktarıcı artığı geçirgenlik kapanır (VAB, RADARSAT-1 cam çizilmez), kullanıcı modelinde kalır', cam.transmission === 0 && cam2.transmission === 1 && /gecirgen: true/.test(rd('../js/usermodel.js')));
+  check('Mobile Launcher ortam yansıması olmadan mat çizilir', /metalTavan: k === 'ml' \? 0 : null/.test(rd('../js/ascentview.js')));
   const yollar = ['satmodels', 'scene', 'ascentview', 'rocketviewer', 'asteroids', 'usermodel'].filter((f) => !/modelDoku\(/.test(rd(`../js/${f}.js`)));
   check('dokulu GLB yükleyen her modül modelDoku çağırır', !yollar.length, yollar.join(', '));
 }

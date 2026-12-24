@@ -103,7 +103,7 @@ export async function modelCoz(buf, bicim) {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
     const yonet = new THREE.LoadingManager(); yonet.setURLModifier((u) => (/^(blob|data):/i.test(u) ? u : 'data:,'));          // ikinci engel: yükleyici ağa hiç çıkmaz
-    return modelDoku(isikAt((await new GLTFLoader(yonet).setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '')).scene));
+    return modelDoku(isikAt((await new GLTFLoader(yonet).setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '')).scene), { gecirgen: true });
   }
   if (bicim !== 'stl' && bicim !== 'obj') throw new Error('bicim');
   const a = await agAl(buf, bicim), geo = new THREE.BufferGeometry(), renkli = !!a.renk;

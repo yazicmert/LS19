@@ -16,12 +16,14 @@ import sharp from 'sharp';
 import fs from 'fs';
 await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule(), 'meshopt.encoder': MeshoptEncoder });
-// dış (eksik) doku adresleri -> 4x4 beyaz PNG: renk çarpanı olduğu gibi kalır (gri doku Terra'nın güneş panellerini 2,6 kat karartıyordu)
+// dış (eksik) dokulu malzemeler dokusuz bırakılır, renk çarpanı olduğu gibi kalır (yerine konan gri doku Terra'nın güneş panellerini 2,5–6 kat karartıyordu)
+const eksikDoku = (json, t) => { const im = (json.images || [])[((json.textures || [])[t.index] || {}).source]; return !!(im && im.uri === PX); };
 const PX = 'data:image/png;base64,' + (await sharp({ create: { width: 4, height: 4, channels: 3, background: { r: 255, g: 255, b: 255 } } }).png().toBuffer()).toString('base64');
 function patchGlb(buf) {
   const jl = buf.readUInt32LE(12), json = JSON.parse(buf.slice(20, 20 + jl).toString());
   let ch = false; for (const im of json.images || []) if (im.uri && !im.uri.startsWith('data:')) { im.uri = PX; ch = true; }
   if (!ch) return buf;
+  for (const m of json.materials || []) for (const o of [m, m.pbrMetallicRoughness || {}]) for (const [k, t] of Object.entries(o)) if (/Texture$/.test(k) && eksikDoku(json, t)) delete o[k];
   let s = Buffer.from(JSON.stringify(json)); const pad = (4 - s.length % 4) % 4; s = Buffer.concat([s, Buffer.alloc(pad, 0x20)]);
   const rest = buf.slice(20 + jl), out = Buffer.alloc(12 + 8 + s.length + rest.length);
   buf.copy(out, 0, 0, 12); out.writeUInt32LE(s.length, 12); out.writeUInt32LE(0x4E4F534A, 16); s.copy(out, 20); rest.copy(out, 20 + s.length); out.writeUInt32LE(out.length, 8);
@@ -67,6 +69,7 @@ for (const f of inputs) {
     const oran = Math.max(0.2, (MAXT - sabit) / Math.max(1, tris - sabit));
     if (oran < 1) for (const p of sade) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: oran, error: 0.02, lockBorder: false });
   }
+  for (const m of doc.getRoot().listMaterials()) m.setExtension('KHR_materials_transmission', null);          // dışa aktarıcı artığı (RADARSAT-1: bütün gövde cam)
   await alfaAt(doc);
   await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80 }), reorder({ encoder: MeshoptEncoder }), quantize());
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
