@@ -105,7 +105,7 @@ export class AyMC {
   // (yalnız renge bağlı değil). Ölçek başarılı uçuşlara ve zarfa göre: uzağa düşen uçuş ölçeği ezmez, kenarda gösterilir. Açıklama grafiğin altında (index.html).
   draw() {
     const c = $('#mcScatter'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
-    c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.font = '11px system-ui, sans-serif';
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.font = '11px system-ui, sans-serif';
     const pw = (w - 18) / 2, R = this.runs.filter((r) => r.pos), D = mcOlcek(R); let dis = 0;
     const nokta = (r, x, y) => {
       g.fillStyle = g.strokeStyle = this.col(r);
@@ -126,13 +126,13 @@ export class AyMC {
     {
       const x0 = 12 + pw, L = 24, B = 32, T = 20, { vhMax, vzMax } = D;
       const X = (v) => x0 + L + v / vhMax * (pw - L - 6), Y = (v) => h - B - v / vzMax * (h - B - T);
-      g.fillStyle = '#9aa3b2'; g.fillText('Temas hızı (m/s)', x0, 12); sagda('yatay →', w - 6, h - 4); g.fillText('dikey ↑', X(0) + 4, T + 6);
+      g.fillStyle = '#9aa3b2'; g.fillText(g.measureText('Temas hızı (m/s)').width <= w - x0 - 2 ? 'Temas hızı (m/s)' : 'm/s', x0, 12); sagda('yatay →', w - 6, h - 4); g.fillText('dikey ↑', X(0) + 4, T + 6);
       g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(vhMax), Y(0)); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(vzMax)); g.stroke();
       const ax = vhMax > 2 ? 1 : 0.5, ay = vzMax > 5 ? 2 : 1;
       g.textAlign = 'center'; for (let v = 0; v <= vhMax; v += ax) { g.beginPath(); g.moveTo(X(v), Y(0)); g.lineTo(X(v), Y(0) + 3); g.stroke(); g.fillText(fmt(v, ax < 1 ? 1 : 0), X(v), Y(0) + 14); }
       g.textAlign = 'left'; for (let v = ay; v <= vzMax; v += ay) { g.beginPath(); g.moveTo(X(0) - 3, Y(v)); g.lineTo(X(0), Y(v)); g.stroke(); sagda(fmt(v, 0), X(0) - 5, Y(v) + 4); }
       g.strokeStyle = '#e66767'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(0), Y(TOUCH.VZ0)); g.lineTo(X(TOUCH.VH), Y(TOUCH.VZ4)); g.lineTo(X(TOUCH.VH), Y(0)); g.stroke(); g.setLineDash([]);
-      g.fillStyle = '#e66767'; g.fillText('güvenli temas sınırı', X(0) + 4, Y(TOUCH.VZ0) - 4);
+      g.fillStyle = '#e66767'; g.fillText('güvenli temas sınırı', Math.min(X(0) + 4, w - 2 - g.measureText('güvenli temas sınırı').width), Y(TOUCH.VZ0) - 4);
       for (const r of R) { if (r.vh == null) continue; nokta(r, X(Math.min(r.vh, vhMax)), Y(Math.max(0, Math.min(-r.vz, vzMax)))); }
     }
     const cmp = !!(this.opts && this.opts.cmp); $('#mcLeg').hidden = cmp; $('#mcLegCmp').hidden = !cmp;

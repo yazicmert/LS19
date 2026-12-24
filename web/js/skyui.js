@@ -269,7 +269,7 @@ export class SkyUI {
     const cv = mk('canvas', 'tk-sky'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Geçişin gökyüzündeki yolu');
     const go = mk('button', 'primary tk-go'); go.type = 'button'; go.innerHTML = '<i data-icon="telescope"></i>'; go.appendChild(mk('span', null, 'Gökte izle'));
     go.addEventListener('click', () => this.lookAt(p.id));                  // saat atlatılmaz (Canlı Gökyüzü hep gerçek zaman): ufkun altındaysa sonraki geçiş bildirilir
-    const acik = mk('p', 'tk-key'); for (const [c, ad] of [['#5ee7ff', 'görünür'], ['#64748b', "Güneş'te"], ['#334155', 'gölgede']]) { const s = mk('span', null, ad), i = mk('i'); i.style.background = c; s.prepend(i); acik.append(s); }
+    const acik = mk('p', 'tk-key'); for (const [c, ad] of [['#5ee7ff', 'görünür'], ['#94a3b8', "Güneş'te"], ['', 'gölgede']]) { const s = mk('span', null, ad), i = mk('i', c ? '' : 'nokta'); i.style.background = c; s.prepend(i); acik.append(s); }
     acik.append(mk('span', null, 'kuzey yukarıda, doğu sağda'), mk('span', null, t('saatler: {0}', dilimAdi(o, p.rise.ms))));
     box.append(dl, vis, cv, acik, go); applyIcons(box);
     requestAnimationFrame(() => this.drawSky(p, cv));                  // boyut yerleşimden sonra belli olur
@@ -280,7 +280,7 @@ export class SkyUI {
     const hm = (ms) => saat(ms, this.tracker.observer);
     const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
     if (!w || !h || !p) return;
-    c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 18;
     const XY = (az, el) => { const r = R * (90 - el) / 90, a = az * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; };
     g.fillStyle = 'rgba(94, 231, 255, 0.035)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
@@ -290,18 +290,19 @@ export class SkyUI {
     for (let a = 0; a < 360; a += 90) { const q = XY(a, 0); g.beginPath(); g.moveTo(cx, cy); g.lineTo(q[0], q[1]); g.stroke(); }
     g.fillStyle = '#8591a3'; g.font = '10.5px "Roboto Mono", ui-monospace, monospace'; g.textAlign = 'center';
     for (const az of [0, 90, 180, 270]) { const q = XY(az, -8); g.fillText(compass16(az), q[0], q[1] + 4); }
-    g.textAlign = 'left'; g.fillStyle = '#5b6779'; g.fillText('30°', cx + 3, cy - R * 60 / 90 - 3); g.fillText('60°', cx + 3, cy - R * 30 / 90 - 3);
-    // yol: görünür kısım parlak, Güneş'teki gündüz kısmı soluk, gölgedeki kısım koyu
+    g.textAlign = 'left'; g.fillText('30°', cx + 3, cy - R * 60 / 90 - 3); g.fillText('60°', cx + 3, cy - R * 30 / 90 - 3);
+    // yol: görünür kısım parlak ve kalın, Güneş'teki gündüz kısmı gri, gölgedeki kısım noktalı (yalnız renkle ayrılmaz)
     g.lineCap = 'round';
     for (let k = 1; k < p.path.length; k++) {
       const a = p.path[k - 1], b = p.path[k], A = XY(a.az, Math.max(0, a.el)), B = XY(b.az, Math.max(0, b.el));
-      g.strokeStyle = b.vis && p.visible ? '#5ee7ff' : b.sunlit ? '#64748b' : '#334155'; g.lineWidth = b.vis && p.visible ? 2.5 : 1.75;
+      g.strokeStyle = b.vis && p.visible ? '#5ee7ff' : b.sunlit ? '#94a3b8' : '#7c8ba1'; g.lineWidth = b.vis && p.visible ? 2.5 : 1.75; g.setLineDash(b.sunlit ? [] : [0.01, 3.5]);
       g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
     }
+    g.setLineDash([]);
     const dotAt = (ms, lbl, col, r) => { const q = p.path.reduce((best, x) => (Math.abs(x.ms - ms) < Math.abs(best.ms - ms) ? x : best), p.path[0]); const [x, y] = XY(q.az, Math.max(0, q.el));
       g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); return { x, y, lbl, w: g.measureText(lbl).width }; };
     const dog = dotAt(p.rise.ms, hm(p.rise.ms), '#8591a3', 3), bat = dotAt(p.set.ms, hm(p.set.ms), '#8591a3', 3), tepe = dotAt(p.max.ms, `${hm(p.max.ms)} · ${Math.round(p.max.el)}°`, '#5ee7ff', 4);
-    const yazi = [0, 90, 180, 270].map((az) => { const q = XY(az, -8), b = g.measureText(compass16(az)).width; return [q[0] - b / 2, q[1] - 5, b, 10]; }).concat(p.path.map((q) => { const [x, y] = XY(q.az, Math.max(0, q.el)); return [x - 2, y - 2, 4, 4]; }));       // etiket yolun da üstüne binmesin
+    const yazi = [0, 90, 180, 270].map((az) => { const q = XY(az, -8), b = g.measureText(compass16(az)).width; return [q[0] - b / 2, q[1] - 5, b, 10]; }).concat([60, 30].map((r) => [cx + 3, cy - (R * r) / 90 - 12, 20, 10]), p.path.map((q) => { const [x, y] = XY(q.az, Math.max(0, q.el)); return [x - 2, y - 2, 4, 4]; }));       // etiket yolun da üstüne binmesin
     g.fillStyle = '#e2e8f0'; g.textAlign = 'left';
     for (const e of etiketYerlestir([tepe, dog, bat], w, h, yazi)) g.fillText(e.lbl, e.lx, e.ly);
   }

@@ -96,7 +96,7 @@ body.pd-open { overflow: hidden; }
 .pd-tlgrid { display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: 16px 52px 20px; gap: 3px 6px; align-items: stretch; }
 .pd-trk { display: grid; place-items: center; border-radius: 5px; font: 600 10px var(--mono); color: var(--text-muted); background: var(--surface-2); }
 .pd-ruler { position: relative; border-bottom: 1px solid var(--line-2); }
-.pd-ruler span { position: absolute; bottom: 1px; transform: translateX(-50%); font: 500 9.5px var(--mono); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.pd-ruler span { position: absolute; bottom: 1px; transform: translateX(-50%); font: 500 10px var(--mono); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .pd-ruler span:first-child { transform: none; }
 .pd-ruler span::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 1px; height: 4px; background: var(--line-2); }
 .pd-ruler span:first-child::after { left: 0; }

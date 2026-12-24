@@ -3516,6 +3516,7 @@ const dict = {
 export const manual = {
   "3B model": "3D model",
   "sunucu": "server",
+  "kayma": "shift",
   "ağ bağlantısı kurulamadı": "no network connection",
   // çarpma riski: İngilizcede tekil biçimler (metin kaynakta "{0} …" kalıbıyla kurulur)
   "1 saat": "1 hour",
