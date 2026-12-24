@@ -282,7 +282,7 @@ const T = {
       model: 'Drawn from dimensions', modelNote: 'Schematic 3D view drawn from GCAT’s stage lengths and diameters; not a published model. Colours are neutral.',
       shrunk: 'GCAT’s stage lengths add up to more than the rocket’s height, so the stages are drawn shortened to fit it.',
       viewer: (name) => `Schematic 3D view of ${name}, drawn from its dimensions. Drag or use the arrow keys to rotate.`,
-      back: (n) => `All ${n} rockets`, family: 'Family', variant: 'Variant drawn',
+      back: (n) => `All ${n} rockets`, family: 'Family (GCAT code)', variant: 'Variant drawn (GCAT code)',
       src: (upd) => `Dimensions, stages and launches: GCAT, J. McDowell (planet4589.org), CC BY 4.0; catalogue of ${upd}.`,
       open: 'Rocket record',
       // kademe ayırma, kesit görünümü ve kademe bilgisi (components/RocketExplorer.jsx)
@@ -1206,7 +1206,7 @@ const T = {
       model: 'Ölçülerden çizim', modelNote: 'GCAT’teki kademe boyları ve çaplarından çizilmiş şematik 3B görünüm; yayımlanmış bir model değildir. Renkler yansızdır.',
       shrunk: 'GCAT’teki kademe boylarının toplamı roketin boyunu aşıyor; kademeler boya sığacak biçimde kısaltılarak çizildi.',
       viewer: (name) => `${name} şematik 3B görünümü, ölçülerinden çizildi. Döndürmek için sürükle ya da ok tuşlarını kullan.`,
-      back: (n) => `Tüm ${n} roket`, family: 'Aile', variant: 'Çizilen varyant',
+      back: (n) => `Tüm ${n} roket`, family: 'Aile (GCAT kodu)', variant: 'Çizilen varyant (GCAT kodu)',
       src: (upd) => `Ölçüler, kademeler ve fırlatmalar: GCAT, J. McDowell (planet4589.org), CC BY 4.0; ${upd} kataloğu.`,
       open: 'Roket kaydı',
       // kademe ayırma, kesit görünümü ve kademe bilgisi (components/RocketExplorer.jsx)

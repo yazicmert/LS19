@@ -419,6 +419,7 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
 .rec__risk .el { max-width: 640px; }
 .el__note { margin: 6px 0 26px; color: var(--ink-2); font-size: 13px; }
 .el__note + .el__note { margin-top: -18px; }
+.rkx .el > .el__note:last-child { margin-bottom: 0; }                              /* aralığı sonraki blok verir */
 .rec__warn { color: var(--ink); }
 .yr { border-bottom: 1px solid var(--hair); }
 .yr summary { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; cursor: pointer; list-style: none; }

@@ -58,6 +58,8 @@ export function engineRings(n) {
 // spec.src'de), sonra tutarlılık süzgeci: 0 "bilinmiyor"dur; kademelerinin toplamından belirgin hafif araç ve ağırlığını kaldıramayan kalkış
 // itkisi gösterilmez (spec.dropped, sayfa bunu yazar). all: bütün araçlar (stagesFrom başka aracın kademe kaydını kullanır).
 const SPEC_KEYS = ['length', 'launchMass', 'thrust', 'leo', 'gto', 'tli'], G0 = 9.80665, isStage = (s) => /^[0-9]$/.test(s.no);
+// GCAT uçuş numarası: bilinmeyen parça "xxx" ya da "-" ile doldurulur ("xxx/B1081.29 F706"); yer tutucu ziyaretçiye gösterilmez
+export const flightNo = (f) => String(f || '').replace(/^\s*(?:xxx|-)\s*(?:\/\s*|\s(?=\S))/i, '').replace(/\s+/g, ' ').trim().replace(/^[?-]*$/, '') || null;
 export function mergeVehicle(v, detail, all = []) {
   const cur = ((detail && detail.vehicles) || []).find((e) => e.slugs.includes(v.slug)) || {}, own = cur.spec || {};
   const S = { ...v.spec, src: {}, dropped: [] };
@@ -95,7 +97,7 @@ export function mergeVehicle(v, detail, all = []) {
   // rampada patlayan araç (GCAT sonucu E; ör. Amos 6) fırlatılmamıştır: fırlatma sayısına, orana ve son fırlatma tarihine girmez
   const flown = v.launches.filter((l) => l.outcome !== 'E'), pad = v.launches.length - flown.length;
   const stats = pad ? { ...v.stats, total: flown.length, pad, first: flown.length ? flown[0].date : null, last: flown.length ? flown[flown.length - 1].date : null } : { ...v.stats, pad: 0 };
-  return { ...v, spec: S, stats };
+  return { ...v, spec: S, stats, launches: v.launches.map((l) => ({ ...l, flight: flightNo(l.flight) })) };
 }
 
 // kademe tanımları: sayfa ve 3B görünüm için tek kaynak. Kaporta ve uçak (F, A, C) kademe değildir.

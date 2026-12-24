@@ -20,6 +20,7 @@ check('sayılar listeyle aynı; rampada patlama (E) sayılmaz', M.map((v) => { c
   return (s.success !== n('S') || s.failure !== n('F') || s.pad !== n('E') || s.total !== v.launches.length - n('E')) && v.slug; }));
 const names = D.map((v) => v.name), pairs = [['Falcon 9 Block 5', 'Falcon 9'], ['Long March 3B/E', 'Chang Zheng 3B'], ['Long March 2F/G', 'Chang Zheng 2F'], ['Vulcan VC4S', 'Vulcan Centaur VC4S'], ['Long March 10', null], ['Long March 10B', 'Chang Zheng 10B'], ['Soyuz 2.1a', 'Soyuz-2-1A'], [null, null]];
 check('Launch Library adı → roket', pairs.map(([a, b]) => { const r = matchRocket(a, names); return r !== b && `${a} → ${r}`; }));
+check('uçuş numarasında yer tutucu yok (xxx, baştaki -)', M.flatMap((v) => v.launches.map((l) => l.flight && /xxx|^[-?/ ]|\s{2}/i.test(l.flight) && `${v.slug} "${l.flight}"`)));
 const f9 = by('falcon9').spec;
 check('Falcon 9: üreticinin değerleri (22 800 / 8300 kg, 549 t, 7607 kN)', [(f9.leo !== 22800 || f9.gto !== 8300 || Math.round(f9.launchMass) !== 549 || f9.thrust !== 7607) && JSON.stringify([f9.leo, f9.gto, f9.launchMass, f9.thrust])]);
 if (bad) { console.log(`\n${bad} hata`); process.exit(1); }
