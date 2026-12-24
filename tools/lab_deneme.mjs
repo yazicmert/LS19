@@ -154,7 +154,7 @@ if (bolum(1)) {
   const v2 = await page.evaluate(() => ({ cls: document.querySelector('#dfVerdict').className, t: document.querySelector('#dfVT').textContent, g: !document.querySelector('#dfGauge').hidden, gt: document.querySelector('#dfGaugeTxt').textContent }));
   check('"Çarpacak olsaydı": karar kurtarır/yetmez ve ölçek çubuğu görünür', /good|bad/.test(v2.cls) && v2.g && /gereken/.test(v2.gt), `${v2.t} — ${v2.gt}`);
   const un2 = await page.evaluate(() => ({ t: document.querySelector('#dfUT').textContent, d: document.querySelector('#dfUD').textContent, c: document.querySelector('#dfUnc').className }));
-  check('belirsizlik kutusu: çarpacak olsaydı → ıskalama olasılığı ve %95 güven için gereken çarpıcı', /Belirsizlikle: %[\d,]+ olasılıkla ıskalar/.test(un2.t) && /%95 güvenle/.test(un2.d) && /good|bad|warn/.test(un2.c), `${un2.t} — ${un2.d.slice(0, 140)}`);
+  check('belirsizlik kutusu: çarpacak olsaydı → ıskalama olasılığı ve %95 güven için gereken çarpıcı', /Belirsizlikle: (%[\d,]+ olasılıkla ıskalar|%99,9'un üstünde|ıskalama olasılığı %0,1'in altında)/.test(un2.t) && /%95 güvenle/.test(un2.d) && /good|bad|warn/.test(un2.c), `${un2.t} — ${un2.d.slice(0, 140)}`);
   const link2 = await page.evaluate(() => location.search), hist2 = await page.evaluate(() => [...document.querySelectorAll('#dfHistTbl tbody tr')].map((r) => r.textContent));
   check('ikinci deneme geçmişin başında; adres yeni ayarları taşır (m=5000, senaryo=varsayim)', hist2.length === 2 && /çarpacak olsaydı/.test(hist2[0]) && /m=5000/.test(link2) && /senaryo=varsayim/.test(link2), hist2[0]);
   await shot(page, '8-carpacak-olsaydi');

@@ -17,6 +17,7 @@ export const sig = (x, n = 3) => {
 // kütle (yalnız sayı): on milyondan büyükse üslü; asteroit kütlesi en çok iki basamak bilinir
 export const kgSayi = (x, n = 2) => (Number.isFinite(x) && x >= 1e7 ? sci(x, n) : sig(x, n));
 export const kmText = (v) => (Math.abs(v) >= 1e6 ? `${sig(v / 1e6, 3)} ${UNIT.mkm}` : `${fmt(v, Math.abs(v) >= 100 ? 0 : 1)} km`);
+export const kmEksen = (v) => (v >= 1e6 ? `${fmt(v / 1e6, 0)} ${UNIT.mkm}` : `${v < 1 ? sig(v, 1) : fmt(v, 0)} km`);      // eksen değeri: 10'un kuvveti, gereksiz ondalık yok
 export const distText = (v) => (v > 0.02 * AU ? `${sig(v / AU, 4)} ${UNIT.au}` : `${kmText(v)} (${sig(v / LD, 3)} ${UNIT.ld})`);
 // yakın geçiş kartı için: ana değer + sezgisel karşılaştırma
 export const caDist = (v) => ({ main: kmText(v), sub: v > 0.02 * AU ? `${sig(v / AU, 3)} ${UNIT.au}` : `Ay uzaklığının ${sig(v / LD, 2)} katı` });
@@ -227,7 +228,7 @@ export function interceptRows(b, bE, rocket) {
 export function disruptionOf(m, U, M, D, rho) {
   const Q = impactQ(m, U, M), Qs = qStarD(D * 500, rho || 2000), ratio = Q / Qs;
   const base = `Çarpmanın özgül enerjisi ${sig(Q, 2)} J/kg; parçalanma eşiği Q*_D ≈ ${sig(Qs, 2)} J/kg (Benz ve Asphaug 1999)`;
-  if (ratio >= 1) return { Q, Qs, ratio, kind: 'bad', text: `${base}. Asteroit itilmez, parçalanır: parçalar aynı yörüngede kalabilir; saptırma modeli burada geçersizdir. Daha hafif ya da birden çok çarpıcı deneyin.` };
+  if (ratio >= 1) return { Q, Qs, ratio, kind: 'bad', olcu: `${base}.`, text: `${base}. Asteroit itilmez, parçalanır: parçalar aynı yörüngede kalabilir; saptırma modeli burada geçersizdir. Daha hafif ya da birden çok çarpıcı deneyin.` };
   if (ratio >= 0.1) return { Q, Qs, ratio, kind: 'warn', text: `${base}. Eşiğe oranı %${fmt(100 * ratio, 0)}: moloz yığını bir asteroit dağılabilir.` };
   return { Q, Qs, ratio, kind: 'ok', text: `${base}: eşiğin çok altında, asteroit bütün kalır.` };
 }

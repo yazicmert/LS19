@@ -8,7 +8,7 @@ import { fmt } from './format.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 import { DfIsci } from './dfisci.js';
 import { sig, kmText, distText, caDist, sizeText, dateLong, etToISO, etFromISO, RHO, QUICK_TARGETS, leadChoices, defaultLead, leadText, verdictOf, needText,
-  targetSummary, caSummary, pushSummary, DIRS, dartNote, ngText, LINK_KEYS, linkFromState, stateFromLink, historyRow, historyCsv, uncertText, interceptRows, disruptionOf, laterRows, passText, kgSayi, onceText, howText, jplText, not3b, etiketYeri } from './labtext.js';
+  targetSummary, caSummary, pushSummary, DIRS, dartNote, ngText, LINK_KEYS, linkFromState, stateFromLink, historyRow, historyCsv, uncertText, interceptRows, disruptionOf, laterRows, passText, kgSayi, onceText, kmEksen, howText, jplText, not3b, etiketYeri } from './labtext.js';
 import { circlesInView } from './keyhole.js';
 import { workerOpts, t as tr } from './i18n.js';
 import { covFromSbdb, massSigma, diamSigma, dvSigma, carpmaOlasiligi, ellipse, BETA_SIG } from './uncert.js';
@@ -396,7 +396,7 @@ export class DeflectUI {
     if (r.bE >= 10 ** lo && r.bE <= mx) { const x = bx(r.bE); g.fillStyle = '#ffffff'; g.fillRect(x - 1, by - 2, 2, 11); const tw = g.measureText('bE').width, q = Math.min(Math.max(x - tw / 2, L), w - tw - 2); g.fillText('bE', q, h - 7); dolu.push([q - 6, q + tw + 6]); }
     g.fillStyle = '#9aa3b2';
     for (let e = Math.ceil(lo); 10 ** e <= mx; e++) {
-      const x = bx(10 ** e), tx = kmText(10 ** e), tw = g.measureText(tx).width, q = Math.min(Math.max(x - tw / 2, L), w - tw - 2); g.fillRect(x, by + 7, 1, 3);
+      const x = bx(10 ** e), tx = kmEksen(10 ** e), tw = g.measureText(tx).width, q = Math.min(Math.max(x - tw / 2, L), w - tw - 2); g.fillRect(x, by + 7, 1, 3);
       if (!dolu.some((d) => q < d[1] && q + tw > d[0])) { g.fillText(tx, q, h - 7); dolu.push([q - 6, q + tw + 6]); }
     }
   }
@@ -539,7 +539,7 @@ export class DeflectUI {
     }
     $('#dfNeed').textContent = needText(r, p); $('#df3dNote').textContent = not3b(r, p.hypo);
     const dq = p.method === 'kinetic' ? disruptionOf(p.m, p.U, r.M, p.D, p.rho) : null, dbx = $('#dfDisrupt');
-    dbx.hidden = !dq || dq.kind === 'ok'; if (dq) { dbx.className = 'unc ' + (dq.kind === 'bad' ? 'bad' : 'warn'); $('#dfDT').textContent = dq.kind === 'bad' ? 'Asteroit parçalanır' : 'Parçalanma riski'; $('#dfDD').textContent = dq.text; }
+    dbx.hidden = !dq || dq.kind === 'ok'; if (dq) { dbx.className = 'unc ' + (dq.kind === 'bad' ? 'bad' : 'warn'); $('#dfDT').textContent = dq.kind === 'bad' ? 'Parçalanma ölçütü' : 'Parçalanma riski'; $('#dfDD').textContent = dq.olcu || dq.text; }
     this.renderUnc();
     this.renderLater();
     this.renderTable();
@@ -664,7 +664,7 @@ export class DeflectUI {
       g.strokeStyle = '#ff8a3d'; g.beginPath(); g.moveTo(a3[0], a3[1]); g.lineTo(b3[0], b3[1]); g.stroke();
       g.fillStyle = '#d8dde6'; g.beginPath(); g.arc(a3[0], a3[1], 3.5, 0, 7); g.fill();
       g.restore();
-      g.fillStyle = '#9aa3b2'; g.fillText(`Dünya yakını: bE ${kmText(bE)}`, bx + 4, by + 12);
+      const tx = `Dünya · bE ${kmText(bE)}`; g.fillStyle = 'rgba(12,15,21,0.85)'; g.fillRect(bx + 1, by + 1, BW - 2, 15); g.fillStyle = '#9aa3b2'; g.fillText(tx, bx + 4, by + 12);
     }
     const yaz = (tx, x, y, c, zorunlu) => { const q = etiketYeri(dolu, x, y, g.measureText(tx).width, w, h, zorunlu); if (q) { g.fillStyle = c; g.fillText(tx, q.x, q.y); } };
     yaz('saptırılmış', b[0], b[1], '#ff8a3d', true);
@@ -679,11 +679,11 @@ export class DeflectUI {
     const R = 8, T = 24, B = 26, xs = r.sweep.map((q) => q.lead), ys = r.sweep.map((q) => q.shift).filter((v) => v > 0);
     const x0 = Math.log10(Math.min(...xs)), x1 = Math.log10(Math.max(...xs));
     const y0 = Math.floor(Math.log10(Math.min(...ys, r.b0.bE / 3))), y1 = Math.ceil(Math.log10(Math.max(...ys, r.b0.bE * 3)));
-    const L = 8 + Math.max(...Array.from({ length: y1 - y0 + 1 }, (_, k) => g.measureText(kmText(10 ** (y0 + k))).width));          // eksen payı yazıların genişliğinden
+    const L = 8 + Math.max(...Array.from({ length: y1 - y0 + 1 }, (_, k) => g.measureText(kmEksen(10 ** (y0 + k))).width));          // eksen payı yazıların genişliğinden
     const X = (v) => L + (Math.log10(v) - x0) / (x1 - x0 || 1) * (w - L - R), Y = (v) => T + (1 - (Math.log10(Math.max(v, 1e-9)) - y0) / (y1 - y0 || 1)) * (h - T - B);
     g.fillStyle = '#9aa3b2'; g.fillText(`Aynı Δv (${sig(r.dvMps * 1000, 3)} mm/s) ile kayma — itki anına göre`, 6, 12);
     g.strokeStyle = '#262b34';
-    for (let e = y0; e <= y1; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(kmText(10 ** e), 2, y + 4); }
+    for (let e = y0; e <= y1; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(kmEksen(10 ** e), 2, y + 4); }
     for (const d of [1, 10, 100, 1000, 10000]) if (Math.log10(d) >= x0 - 0.01 && Math.log10(d) <= x1 + 0.01) { const x = X(d); g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); g.fillText(`${fmt(d, 0)} gün`, Math.min(x - 12, w - g.measureText(`${fmt(d, 0)} gün`).width - 2), h - 8); }
     g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.moveTo(L, Y(r.b0.bE)); g.lineTo(w - R, Y(r.b0.bE)); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#e66767'; g.fillText('bE', w - R - 16, Y(r.b0.bE) - 4);
@@ -692,7 +692,7 @@ export class DeflectUI {
     const dB = Math.hypot(r.dXi, r.dZeta), p = this.lastP; g.fillStyle = g.strokeStyle = '#ff8a3d';
     if (p.method !== 'kinetic') { g.lineWidth = 3; g.beginPath(); g.moveTo(X(r.leadDays), Y(dB)); g.lineTo(X(Math.max(10 ** x0, r.leadDays - p.days)), Y(dB)); g.stroke(); g.lineWidth = 1; }         // sürekli itki: başından sonuna yatay çizgi (eğri tek andaki itkinindir)
     g.beginPath(); g.arc(X(r.leadDays), Y(dB), 4, 0, 7); g.fill();
-    g.fillStyle = '#9aa3b2'; g.fillText('önceden uyarı süresi →', L + 6, h - B - 4);
+    g.fillStyle = '#9aa3b2'; g.fillText('önceden uyarı süresi →', w - R - 4 - g.measureText('önceden uyarı süresi →').width, h - B - 4);
   }
 
   // ---------------------------------------------------------------- adımlar
