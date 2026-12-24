@@ -328,7 +328,7 @@ export class LagrangeUI {
   // ---------------------------------------------------------------- bağlantı
   linkState() {
     const s = this.st;
-    return G.lgLinkFromState({ sys: s.sys, mu: s.mu, point: s.point, drKm: s.drKm, dvMps: s.dvMps, dir: s.dir, days: s.days, Cj: s.Cj, haloL: this.halo || s.step === 4 ? s.haloL : null, haloAz: s.haloAz });
+    return G.lgLinkFromState({ sys: s.sys, mu: s.mu, point: s.point, drKm: s.drKm, dvMps: s.dvMps, dir: s.dir, days: s.days, Cj: s.Cj, haloL: this.halo || this.haloBusy || s.step === 4 ? s.haloL : null, haloAz: s.haloAz });
   }
   link() { if (this.shown && this.onLink) this.onLink(this.linkState()); }
   async copyLink() {

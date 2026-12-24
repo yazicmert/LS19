@@ -185,6 +185,7 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   // halo: ilk istek sürerken gelenlerden yalnız sonuncusu hesaplanır
   U.haloSeq = 0; U.haloCb.clear(); U.haloSira = null; W.gelen.length = 0; U.st.haloL = '2';
   for (const az of [5000, 6000, 7000, 8000]) { U.st.haloAz = az; U.computeHalo(); }
+  U.halo = null; U.st.step = 1; check('halo hesaplanırken adres ailesini ve genliğini taşır (bağlantıyla açılış onları silmesin)', U.linkState().aile === '2' && U.linkState().genlik === '8000');
   check('hızlı kaydırılan genlikte tek istek yolda', W.gelen.length === 1 && W.gelen[0].spec.Az === 5000);
   W.onmessage({ data: { id: W.gelen[0].id, h: null } }); check('yanıttan sonra yalnız son genlik gönderilir', W.gelen.length === 2 && W.gelen[1].spec.Az === 8000);
 }
