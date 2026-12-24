@@ -49,6 +49,8 @@ function gcatTime(s) {
   if (!m || !(m[2] in MON)) return null;
   return Math.round(Date.UTC(+m[1], MON[m[2]], m[3] ? +m[3] : 1, m[4] ? +m[4] : 0, m[5] ? +m[5] : 0, m[6] ? +m[6] : 0) / 1000);
 }
+// tarihin kesinliği: 0 saati kesin, 1 saati belirsiz ("0956?"), 2 yalnız gün ("1963 Jan  4")
+const zamanKesinligi = (s) => (!/^\d{4}\s+[A-Z][a-z]{2}\s+\d{1,2}\s+\d{4}/.test(s) ? 2 : s.includes('?') ? 1 : 0);
 const num = (s, k = 1) => { const v = Number(String(s).replace(/[^0-9.+-]/g, '')); return s && s !== '-' && Number.isFinite(v) ? Math.round(v * k) : null; };
 const dash = (s) => (!s || s === '-' ? '' : s);
 const deg = (s) => { const v = num(s, 1e3); return v === null ? null : v / 1e3; };
@@ -61,7 +63,7 @@ const rel = (/Release\s+(\d+\.\d+(?:\.\d+)?)/.exec(L) || [])[1] || null, upd = (
 // tekrar eden adlar dizin tablosunda
 const table = () => { const list = [], at = new Map(); return { list, id: (key, make) => { if (!at.has(key)) { at.set(key, list.length); list.push(make()); } return at.get(key); } }; };
 const LV = table(), SITE = table(), AG = table();
-const C = { tag: [], t: [], lv: [], v: [], mis: [], pl: [], flt: [], site: [], pad: [], ag: [], r: [], fr: [], orb: [], kg: [], pe: [], ap: [], inc: [] };
+const C = { tag: [], t: [], tk: [], lv: [], v: [], mis: [], pl: [], flt: [], site: [], pad: [], ag: [], r: [], fr: [], orb: [], kg: [], pe: [], ap: [], inc: [] };
 let skipped = 0;
 for (const row of launch.rows) {
   const code = launch.get(row, 'LaunchCode');
@@ -73,6 +75,7 @@ for (const row of launch.rows) {
   const mission = dash(launch.get(row, 'Mission')), flight = dash(launch.get(row, 'Flight'));
   C.tag.push(launch.get(row, 'Launch_Tag'));
   C.t.push(t);
+  C.tk.push(zamanKesinligi(launch.get(row, 'Launch_Date')));
   C.lv.push(LV.id(launch.get(row, 'LV_Type'), () => launch.get(row, 'LV_Type')));
   C.v.push(dash(launch.get(row, 'Variant')));
   // görünen ad: uçuş adı (Apollo 11, JWST, NVS-03); Starlink'te iç sıra adı yerine kamuya açık grup adı. Öteki ad yük/görev olarak saklanır.
@@ -87,6 +90,8 @@ for (const row of launch.rows) {
   C.fr.push(frac ? Math.min(100, +frac[1].padEnd(3, '0').slice(0, 3) / 10) : null);   // OS75 -> 75, OF40 -> 40
   C.orb.push(code[0] === 'D' && cat[1] !== 'DSO' ? 'DSO' : (cat[1] || ''));
   C.kg.push(num(launch.get(row, 'OrbPay'), 1000));
+  // GCAT Launch List: ilk yörüngeye giriş (park) yörüngesi; yörünge altı uçuşta balistik yolun negatif perijesi. Arayüz yalnız kapalı ve atmosferin
+  // üstündeki değerleri gösterir (js/launchdb.js ilkYorunge)
   C.pe.push(num(launch.get(row, 'Perigee')));
   C.ap.push(num(launch.get(row, 'Apogee')));
   const inc = Number(launch.get(row, 'Inc')); C.inc.push(Number.isFinite(inc) && launch.get(row, 'Inc') !== '-' ? Math.round(inc * 10) / 10 : null);
@@ -106,7 +111,7 @@ function vdate(s) {
 function statusOf(x) {
   let m;
   if (x === 'In Earth orbit') return ['O'];
-  if ((m = /^(Attached to|Docked with) [ADS]\d+\s*(?:\/[ADS]\d+)?\s*(.*)$/.exec(x))) return [m[1] === 'Docked with' ? 'K' : 'A', m[2]];
+  if ((m = /^(Attached to|Docked with) [ADST]\d+\s*(?:\/[ADST]\d+)?\s*(.*)$/.exec(x))) return [m[1] === 'Docked with' ? 'K' : 'A', m[2]];
   if (/^Reentered/.test(x)) return ['R'];
   if (/^Deorbited/.test(x)) return ['D'];
   if (/^Landed (?:on Earth|attached|inside)/.test(x)) return ['L'];
@@ -230,7 +235,7 @@ async function payloads(cols) {
   const words = (tg, mis, pl) => {
     const list = by.get(tg) || [], have = fold(`${mis} ${pl}`), out = new Set();
     for (const o of list) if (o.pr) out.add(o.pr);
-    if (list.length <= 12) for (const o of list) out.add(o.ad);
+    if (list.length <= 12) for (const o of list) { out.add(o.ad); if (o.we) out.add(o.we); if (o.wt) out.add(o.wt); }      // Vikipedi adı: PS-1 "Sputnik 1" diye de bulunur
     return [...out].filter((w) => !have.includes(fold(w))).join(' · ');
   };
   // yük aileleri (ad kökü -> en sık amaç, araştırma alanı, program, sınıf, sahip, ülke, sayı, ilk/son yıl): canlı fırlatmanın adından çıkarım
@@ -258,6 +263,9 @@ const META = { kaynak: 'GCAT — General Catalog of Artificial Space Objects, J.
 // ---------------------------------------------------------------- yükler
 const P = await payloads(cols);
 cols.am = cols.tag.map((tg) => P.main.get(tg) || '');            // ana yükün amacı (en ağır yükün ilk kategorisi: COM, SCI, SS…)
+// GCAT'in fırlatma satırındaki yük kütlesi yaklaşıktır; tek bir yükten bile küçükse çelişkilidir, yazılmaz
+cols.kg = cols.kg.map((k, i) => (k && (P.by.get(cols.tag[i]) || []).some((o) => o.kg > 1.02 * k) ? null : k));
+cols.mis = cols.mis.map((m, i) => { const p = m === '?' && (P.by.get(cols.tag[i]) || []).find((o) => o.ad !== '?'); return p ? p.ad : m; });      // adı yazılmamış fırlatma: ilk yükünün adı
 cols.ny = cols.tag.map((tg) => (P.by.get(tg) || []).length);    // yük sayısı
 cols.yn = cols.tag.map((tg, i) => P.words(tg, cols.mis[i], cols.pl[i]));   // aramada yük adları ve programlar
 
