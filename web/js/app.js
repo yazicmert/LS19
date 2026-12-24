@@ -820,13 +820,13 @@ function fizikIleti(e) {
   if (d.type === 'ready' || d.type === 'restarted') {
     manual.throttle = 0; modGoster('PRO');                        // worker yeni görevde elle kumandayı sıfırlar (newMission): düğmeler de
     ui.reset(d.plan, d.t0, S.DESIGN.LAUNCH.t_launch);
-    if (d.type === 'ready' || !d.seek) { goruntuAcik = true; goruntuGunu(true); }
     if (d.type === 'restarted') cinema.onRestarted();
     world.resetTrail(); world.resetDynamic && world.resetDynamic();
     if (d.type === 'ready') revealAt = performance.now() + 1500; else $('#loading').style.display = 'none';      // yeni görev: örtü ilk gerçek kare bitince kalkar (frame › reveal)
     if (d.seek) { const on = d.play !== false; if (S.running !== on) setPlay(on); }
     else { S.running = false; setBtn($('#btnPlay'), 'play', 'Başlat'); }
     if (d.type === 'ready' && !urlApplied) { urlApplied = true; applyUrlParams(); { const B = briefFor(labui.page), ent = briefEntered.has(labui.page), bk = B && briefKind({ search: ent ? '' : location.search, visited: B.seen(), view: S.VIEW, exp: labui.page, entered: ent, briefed: briefed() }); if (bk) B.open(bk); } initHistory(); if (new URLSearchParams(location.search).get('prefetch') === '1') initSky(); if (narrowScreen() && S.VIEW === 'lab') $('#labPanel').classList.add('open'); }      // telefon: ilk açılışta deney paneli açık (hangi deney, geri dönüş görünsün)
+    if (d.type === 'ready' || !d.seek) { goruntuAcik = true; goruntuGunu(true); }        // adresin görünümü uygulandıktan sonra: açılışta yalnız bir günün görüntüsü istenir
     if (d.type === 'ready') syncAyUrl();
     ayRefresh();
   } else if (d.type === 'state') {

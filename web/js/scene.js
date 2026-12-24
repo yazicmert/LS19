@@ -765,7 +765,8 @@ export class World {
   // 1280 × 640'a indirgenmiş hâli (mip ortalaması; ayrı indirme yok). Oran iş parçacığında hesaplanır. ?mevsim=0 kapatır; ağ yoksa taban doku olduğu gibi kalır
   async setSeason(ms) {
     if (/[?&]mevsim=0\b/.test(location.search)) return false;
-    const M = await import('./mevsim.js'), gunler = M.mevsimDonemleri(ms), anahtar = gunler[0];
+    const n = this.mevsimIstek = (this.mevsimIstek || 0) + 1, M = await import('./mevsim.js'), gunler = M.mevsimDonemleri(ms), anahtar = gunler[0];
+    if (n !== this.mevsimIstek) return false;
     if (anahtar === this.seasonKey) return true;
     this.seasonKey = anahtar; if (this.seasonAbort) this.seasonAbort.abort(); const ac = this.seasonAbort = new AbortController();
     const gecerli = () => !ac.signal.aborted && this.seasonKey === anahtar;
@@ -815,7 +816,8 @@ export class World {
   setRealClouds(ms) { const p = this.loadRealClouds(ms); this.realP = p; return p; }
   async loadRealClouds(ms) {
     if (/[?&]bulut=0\b/.test(location.search)) return false;
-    const B = await import('./bulutlar.js'), gun = B.bulutGunu(ms);
+    const n = this.bulutIstek = (this.bulutIstek || 0) + 1, B = await import('./bulutlar.js'), gun = B.bulutGunu(ms);
+    if (n !== this.bulutIstek) return false;                                // modül inerken daha yeni gün istendi (eşzamanlı import'ların sırası belli değil)
     if (gun === this.realGun) return true;
     this.realGun = gun; if (this.realAbort) this.realAbort.abort(); const ac = this.realAbort = new AbortController();
     const job = this.realBusy = B.bulutMozaigi(gun, this.lowMem ? 2 : 3, { signal: ac.signal });      // sürmekte olan indirme: aynı gün yeniden istenirse beklenecek olan

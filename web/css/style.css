@@ -682,7 +682,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tilestatus { position: fixed; left: calc(16px + var(--sl)); bottom: calc(80px + var(--sb)); z-index: 5; padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); pointer-events: none; }
 .tilestatus[hidden] { display: none; }
 .tilestatus.warn { color: var(--warn); border-color: var(--warn); max-width: 360px; border-radius: 12px; }
-.tilemode { position: fixed; left: calc(16px + var(--sl)); bottom: calc(118px + var(--sb)); z-index: 5; padding: 6px 12px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; border-radius: 14px; max-width: min(480px, calc(100% - 32px)); text-align: left; line-height: 1.4; }
+.tilemode { position: fixed; left: calc(16px + var(--sl)); bottom: calc(118px + var(--sb)); z-index: 5; padding: 6px 12px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; border-radius: 14px; max-width: min(480px, calc(100% - 32px)); text-align: left; line-height: 1.4; flex-direction: column; align-items: flex-start; gap: 0; }
 .tilemode span { display: block; }
 body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: min(480px, calc(100% - 414px)); }          /* sağdaki panelin (≤ 368 px) altına girmesin */
 @media (hover: hover) and (pointer: fine) { .tilemode:hover { color: var(--text-primary); border-color: var(--accent); } }
