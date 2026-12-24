@@ -216,7 +216,7 @@ export class AscentPlayer {
     const vRel = s.sim ? s.sim.v : s.vRel ? Math.hypot(...s.vRel) : 0;                  // fiziksel yolda benzetimin hızı (çizilen yolun yayı giriş noktasına ölçekli; ascent.js)
     // gösterge değerleri: irtifa HUD ile aynı tanım (WGS-84, gerçek kutup; yol yüksekliği h rampa yarıçapına göredir ve girişte görev irtifasından ~70 m sapardı),
     // Mach, yer menzili, eksenel (hissedilen) ivme, eylemsiz hız (görev fiziğine geçişte gösterge bununla sürer)
-    const hG = ellipsoidAlt(s.r, this.E.earthIcrfToItrf(this.t)[2]), X = this.ascX(s, real, met, hG, vRel);
+    const hG = Math.max(0, ellipsoidAlt(s.r, this.E.earthIcrfToItrf(this.t)[2])), X = this.ascX(s, real, met, hG, vRel);
     const nSep = (this.A.events || []).filter((e) => e.cut != null && real >= e.t).length;                // kademe süzülmesinde de doğru kademe
     this.updTele(real, met, hG, vRel, met < 0 ? 'GERİ SAYIM' : `${nSep + 1}. KADEME`, shot, X);
     this.world.ascentFrame({ cut, hidden, thr: thrNow, h, pAmb: atmosphere(h).p, sunUp, prop: (this.A.props || [])[st], shot, met: real, dtFlight: dts * k0, q: s.q || 0,
