@@ -126,6 +126,7 @@ check(/LINK_KEYS/.test(app) && /exp !== 'saptirma'/.test(app), 'app.js: saptırm
 }
 const own = (t) => (['gorev', 'kontrol', 'dv', 'grafik', 'yorunge', 'efemeris'].includes(t) ? 'mission' : ['takip', 'uydular', 'asteroit'].includes(t) ? 'sky' : null);
 const rv = (o) => JSON.stringify(resolveView({ tabOwner: own, ...o }));
+check(rv({ exp: 'saptirma' }) === JSON.stringify({ view: 'lab', exp: 'saptirma' }) && rv({ exp: 'yok' }) === 'null' && /mode: qm \|\| \(q\.get\('exp'\) \? null : stored\)/.test(app), '?exp=… tek başına: ilk ziyarette ve son görünüm Canlı Gökyüzü iken de o deney açılır; tanınmayan ad yok sayılır');
 check(rv({ mode: 'mission' }) === '{"view":"lab","exp":"ay"}' && rv({ mode: 'sky' }) === '{"view":"sky","exp":null}' && rv({ mode: 'lab' }) === '{"view":"lab","exp":"home"}' && rv({ mode: 'lab', exp: 'saptirma' }) === '{"view":"lab","exp":"saptirma"}' && rv({ mode: 'lab', exp: 'xyz' }) === '{"view":"lab","exp":"home"}', 'adresler: ?mode=mission (eski) → Ay görevi; ?mode=lab[&exp=…]; bilinmeyen deney → ana sayfa');
 check(rv({ tab: 'kontrol' }) === '{"view":"lab","exp":"ay","tab":"kontrol"}' && rv({ tab: 'carpma', mode: 'sky' }) === '{"view":"lab","exp":"carpma"}' && rv({ tab: 'saptirma' }) === '{"view":"lab","exp":"saptirma"}' && rv({}) === 'null', 'eski ?tab= bağlantıları kendi alanını açar; değer yoksa varsayılan açılış');
 const steps = html.slice(html.indexOf('id="dfSteps"'), html.indexOf('</ol>', html.indexOf('id="dfSteps"')));
