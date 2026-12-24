@@ -4,7 +4,7 @@
 // söyler, histEksik). İnemeyen dosya sonraki isteklerde, en erken 1 dk arayla yeniden denenir.
 // Aynı anda aylık F10.7 tablosu da (web/data/f107.json, ~6 kB; tools/uzay_havasi.mjs) yüklenir: Güneş aktivitesi gözlenen ve CelesTrak'ın tahmin ettiği
 // değerlerle hesaplanır; inemezse impact.js ortalama çevrim biçimini kullanır.
-import { assessSat, histRow, calibHist, setSolarTable } from './impact.js';
+import { assessSat, histRow, calibHist, confWithHistory, setSolarTable } from './impact.js';
 
 let rows = new Map(), version = 0;
 // adres modülün kendi yerine göre (js/ → data/): ana iş parçacığında ve bozunma iş parçacığında (decaywork.js) aynı dosya
@@ -27,15 +27,17 @@ export const histEksik = () => ({ gecmis: !DOSYA.gecmis.veri, f107: !DOSYA.f107.
 // yüklenen veri değiştikçe artar (bilgi kartı önbelleği için)
 export const dataVersion = () => version;
 export const histData = () => DOSYA.gecmis.veri || null;
-// NORAD no -> geçmiş özeti (+ sınıf); veri yoksa null
-export function histOf(id) {
+// NORAD no (ve dış merkezlik) -> geçmiş özeti (+ sınıf); veri yoksa null
+export function histOf(id, e = 0) {
   const data = histData(); if (!data) return null;
   let h = rows.get(+id);
-  if (h === undefined) { const r = data.sats[id]; h = r ? histRow(r) : null; rows.set(+id, h); }
+  if (h === undefined) { const r = data.sats[id]; h = r ? histRow(r, Date.now(), e) : null; rows.set(+id, h); }
   return h;
 }
 // o: GP kaydı -> { h, r }: geçmiş özeti ve (serbest bozunuyorsa geçmiş eğimiyle kalibre edilmiş) tahmin
 export function decayOf(o, nowMs = Date.now(), withCurve = false) {
-  const h = histOf(+o.NORAD_CAT_ID);
-  return { h, r: assessSat(o, nowMs, withCurve, calibHist(h)) };
+  const h = histOf(+o.NORAD_CAT_ID, +o.ECCENTRICITY || 0);
+  const r = assessSat(o, nowMs, withCurve, calibHist(h));
+  if (r.conf) r.conf = confWithHistory(r.conf, h);
+  return { h, r };
 }

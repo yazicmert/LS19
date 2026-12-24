@@ -423,6 +423,40 @@ Bu ölçekte hata kaynaklarının çoğu modelde değil:
 - Yük sınıfı öncülü küçük bir örnekten (87 TLE) çıktı.
 - Temmuz 2025 Güneş tahmininin hatası, 2025–26 tahmin koşulu sınamalarında açıkta.
 
+### 4.2i Alan adı geçişinden önceki denetim: sınıf, güven, ileriye dönük sınama
+
+**Bağımsız başvurular.**
+- *Atmosfer:* pymsis 0.13 (MSIS 2.1), 260 nokta, 110–900 km: medyan fark −%1,6, %95'i %4,3 içinde, en büyük %6,3.
+- *SGP4 C₁:* Python `sgp4` ile 3.000 gerçek uyduda en büyük göreli fark 3,6·10⁻⁷.
+- *Dairesel yörünge ömrü (180–500 km):* yerel MSIS ile yörünge boyunca tümlemenin 0,98–1,10 katı. Eksantrik yörüngelerde 0,92–1,43.
+
+**Düzeltilen: inmek üzere olan uydular "yörüngesini koruyor" sayılıyordu.** `histRow` beklenen alçalmayı dilimin sonundaki (en alçak) yörüngeden, gözleneni ise dilim ortalamasından alıyordu; alçalma hızlandıkça oran küçülüyor ve cisim listeden çıkıyordu. Beklenen hız artık dilim boyunca geriye tümlenerek bulunur (`expectedOverSegment`).
+- Yalnız o gün bilinen veriyle sınama (haftalık CelesTrak geçmişi, GCAT sonuçları): 7 Kasım 2026'da, sonraki 43 günde kendiliğinden inen 19 uydudan 18'i "korunuyor" sayılıyordu; şimdi 2.
+- ≥ 10 yaşındaki cisimlerden varsayılan listede atlananlar: Ocak 2026'da 4/12 → 0, Haziran'da 3/8 → 0.
+- Yörüngesi gerçekten korunan 80 uydunun 78'i yine "korunuyor" (`fixtures/gecmis_sinif.json`).
+
+**Güven.** Yörüngesini koruyan uyduda manevrasız tahmin gerçeğin 2 katı içinde yalnız %2–6 kaldı. Güven bu cisimlerde "düşük", geçmişi belirsiz olanlarda bir basamak aşağıdır (`confWithHistory`).
+
+**Olası aralığın ileriye dönük kapsaması (hedef %68).** Ekim 2025 – Ekim 2026 arasında 13 aylık tarih, takımyıldız dışı, yörüngesini korumayan cisimler. Aylık tarihler aynı cisimleri yineler, örnekler bağımsız değildir.
+
+| Tahmin edilen süre | Temmuz 2025 F10.7 tahminiyle | Gözlenen F10.7 ile |
+|---|---|---|
+| 0–30 gün | %76 (n = 361) | %84 (n = 322) |
+| 30–120 gün | **%47** (n = 1.134) | %76 (n = 903) |
+| 120–365 gün | %68 (n = 2.535) | %87 (n = 1.904) |
+
+30–120 gün diliminde eksik, Güneş tahmininin fazla yüksek olmasından gelir (tahminler erken). Uygulama Güneş tahminini haftalık yeniler; %47 bu yüzden kötümser bir durumdur. Dilimin sınırları değiştirilmedi.
+
+**Ay–Güneş modelinin geçerlilik sınırı.** Temmuz 2025 TLE'lerinden Aralık 2026 perijesi (17 ay) 36 uyduda karşılaştırıldı. Başvuru: J2 + Ay + Güneş (DE440s) tam sayısal tümleme.
+- a ≤ 67.000 km, manevrasız: ortalama model gerçekten en çok ~60 km saptı.
+- Chandra (a = 80.800 km): ortalama model +584 km, tam sayısal −33 km. MMS 1–4 (97.500 km): −723…−754 km, tam sayısal −27…−57 km.
+- Ortalama model MMS'e 3,7, Chandra'ya 6,0 yıl sonra yeniden giriş veriyordu; tam sayısal çözümde 12 yılda perije 380 ve 470 km'nin altına inmiyor.
+- Daha alçak yörüngelerde ikisi uyuşuyor: PROBA-3 2,86/2,80, SJ-31 6,06/6,06, SMILE 6,25/6,80, Meridian 9 11,23/11,26 yıl.
+
+*Karar.* a > 75.000 km'de tarih verilmez (durum `uzak`).
+
+**Sentry.** Palermo ölçeğinden geri hesaplanan kütleler (tek çarpıcılı 467 kayıt) 2.600 kg/m³ yoğunlukla uyuşuyor (medyan fark −0,013; 2.000 ile +0,078). Enerji hesabı buna geçti.
+
 ### 4.3 Sınırlar
 
 - Uydu gölgesi silindirik kabul edilir (yarı gölge yok); geçişlerin doğuş/batışı geometrik ufka göredir (kırılma yok: ufukta ≈ 0,57°, birkaç saniye).
