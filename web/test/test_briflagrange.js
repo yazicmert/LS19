@@ -75,7 +75,7 @@ check('ortak kabuğun alt sınıfları', /export class LagrangeBrief extends Bri
 check('Lagrange: brifing kapanınca deney panelde aynı seçimlerle (LagrangeUI.applyBrief → Deney adımı, koşulmuş); halo adımına ve Ay görevine (NRHO) geçiş',
   /applyBrief\(\{ sys, point, errKm, days \}\)/.test(lui) && /this\.open\(3\); this\.doRun\(\);/.test(lui) && /this\.h\.lg\.applyBrief\(sel\)/.test(lg) && /this\.h\.lg\.open\(4\)/.test(lg) && /this\.h\.onFly\('NRHO'\)/.test(lg));
 check('Lagrange sahnesi: dönen çerçeveden gerçek konuma (Dünya–Ay: Ay\'ın yörünge normali; Güneş–Dünya: ekliptik); noktalar dokununca seçilir; deney yolu çizilir',
-  /zz = unit\(E\.cross\(rm, vm\)\)/.test(lg) && /zz = ECL/.test(lg) && /pick = c\.k === 'nokta' && !on \? \(\) => this\.pickPoint\(p\.id\)/.test(lg) && /put\(L\.path, r\.pts\)/.test(lg));
+  /zz = unit\(E\.cross\(rm, vm\)\)/.test(lg) && /zz = ECL/.test(lg) && /pick = c\.k === 'nokta' && !on \? \(\) => this\.pickPoint\(p\.id\)/.test(lg) && /put\(L\.path, r\.pts, \[p\.x, p\.y, 0\]\)/.test(lg));
 check('Çarpma riski: hesap deneyin kendi motorunda (ImpactUI: olaylar, en yakın yeniden girişler, Sentry sıralaması); panelde aynı cisim açılır',
   /emit\('sats'\)/.test(iui) && /topSats\(n = 6\)/.test(iui) && /topAsts\(n = 6\)/.test(iui) && /this\.iu\.pickSat\(x\)/.test(cp) && /this\.iu\.pickAst\(d\)/.test(cp) && /openLab\(i, \{ hypo: true \}\)/.test(cp));
 check('Lagrange: noktalar girişte de görünür; Hangi nokta? adımı bütün sistemi kartın üstündeki alana sığdırır (beş nokta dokunularak seçilir); seçili işaret soluklaşmaz',

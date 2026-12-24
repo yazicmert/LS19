@@ -714,9 +714,9 @@
     </div>
 
     <div id="lab-lagrange" class="labpage" hidden>
-      <p class="labsub">Dönen çerçeve: iki cisim sabit durur, x ekseni büyük cisimden küçüğe. Dairesel kısıtlı üç cisim problemi (CR3BP); turuncu noktalar kararsız, yeşiller kararlı.</p>
+      <p class="labsub">Dönen çerçeve: iki cisim sabit durur, x ekseni büyük cisimden küçüğe. Dairesel kısıtlı üç cisim problemi (CR3BP); turuncu çarpılar kararsız, yeşil halkalar kararlı noktalar.</p>
       <canvas id="lgMap" class="chart lgmap" role="img" aria-label="Dönen çerçevede iki cisim, beş Lagrange noktası ve seçili adımın çizimi"></canvas>
-      <div class="chips" id="lgView" role="radiogroup" aria-label="Görünüm"><button class="chip" type="button" data-lgview="all">Tüm sistem</button><button class="chip" type="button" data-lgview="near">Küçük cisim yakını</button></div>
+      <div class="chips" id="lgView" role="radiogroup" aria-label="Görünüm"><button class="chip" type="button" data-lgview="all">Tüm sistem</button><button class="chip" type="button" data-lgview="near">Küçük cisim yakını</button><button class="chip" type="button" data-lgview="point">Nokta ve yol</button></div>
       <ol id="lgSteps" class="steps">
         <li class="step open" data-lgstep="1">
           <button class="sh" type="button" aria-expanded="true" aria-controls="lgSb1"><span class="sn">1</span><span class="st">Sistem</span><span class="ss" id="lgSum1"></span></button>
@@ -759,7 +759,7 @@
               <table id="lgVTbl" class="tbl ayres"><tbody></tbody></table>
             </div>
             <canvas id="lgDist" class="chart" role="img" aria-label="Noktaya uzaklığın zamanla değişimi (logaritmik)" hidden></canvas>
-            <p id="lgDistNote" class="note" hidden>Noktaya uzaklık (logaritmik). Kararsız noktada başta düz bir çizgi: üstel büyüme. Kesikli çizgi doğrusal kuramın öngörüsü.</p>
+            <p id="lgDistNote" class="note" hidden>Noktaya uzaklık (logaritmik). Kararsız noktada başta düz bir çizgi: üstel büyüme. Kesikli çizgi doğrusal kuramın öngörüsü, noktalı turuncu çizgi noktanın yakını sayılan sınır.</p>
             <div class="stepnav"><button class="primary sm" type="button" data-lggo="4">Devam: Halo yörüngeleri</button></div>
           </div>
         </li>

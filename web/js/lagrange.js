@@ -220,7 +220,7 @@ export function verdict(run, sys) {
   return { kind: 'good', title: `${where} noktası çevresinde kalır`, detail: `${fmtDays(run.tEnd)} boyunca noktadan en çok ${fmtKm(run.maxKm)} uzaklaştı (sınır ${fmtKm(near)}).` };
 }
 // yakın sınırının yazımı: en çok bin km'ye, küçük sistemde iki anlamlı basamağa yuvarlanır
-const yakinKm = (km) => { const b = Math.min(1000, 10 ** (Math.floor(Math.log10(km)) - 1)); return Math.round(km / b) * b; };
+export const yakinKm = (km) => { const b = Math.min(1000, 10 ** (Math.floor(Math.log10(km)) - 1)); return Math.round(km / b) * b; };
 const HIT_TITLE = { 'Dünya': "Dünya'ya düşer", 'Ay': "Ay'a düşer", 'Güneş': "Güneş'e düşer", 'Büyük cisim': 'Büyük cisme düşer', 'Küçük cisim': 'Küçük cisme düşer' };
 const nf = (x, d = 0) => fmt(x, d);
 // Jacobi sabitinin basamak sayısı: C(L1) ile C(L2) yazıda ayrılsın (Güneş–Dünya'da farkları 4·10⁻⁶, μ = 10⁻⁷'de 1,3·10⁻⁷); en az 4
