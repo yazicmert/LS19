@@ -76,6 +76,8 @@ check('ızgara köşeleri küre yüzeyinde (+0,25 m)', okCurv, `en büyük sapma
   const [X2, Y2] = P.merc01(a2, b2);
   check('Mercator kayması + seviye dönüşümü = karo koordinatı', near(uvx, X2 * 2 ** 14 - rz.x0, 1e-3) && near(uvy, Y2 * 2 ** 14 - rz.y0, 1e-3), `${uvx.toFixed(4)},${uvy.toFixed(4)}`);
 }
+{ const kr = (o) => OB.OsmBuildings.prototype.credit.call({ polys: [], tiles: [], ...o });
+  check('OSM atfı: bina yokken de suyu ya da bitkisi çizilen karoda yazılır', kr({ polys: [1] }) === OB.ATTRIB && kr({ nature: { polys: [], plants: [1] } }) === OB.ATTRIB && kr({ nature: { polys: [], plants: [] }, tiles: [1] }) === '' && kr({}) === ''); }
 // MVT eksi tamsayı (int64, 10 baytlık varint): −7 → −7 (önceden 1,8·10¹⁹: render_min_height'i eksi bina göğe çıkardı)
 {
   const eksi7 = [0xf9, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01], deger = [0x20, ...eksi7], nesne = [0x12, 2, 0, 0, 0x18, 3], kat = [0x0a, 1, 97, 0x12, nesne.length, ...nesne, 0x1a, 1, 104, 0x22, deger.length, ...deger, 0x78, 2];

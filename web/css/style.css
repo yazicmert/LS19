@@ -682,12 +682,15 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tilestatus { position: fixed; left: calc(16px + var(--sl)); bottom: calc(80px + var(--sb)); z-index: 5; padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); pointer-events: none; }
 .tilestatus[hidden] { display: none; }
 .tilestatus.warn { color: var(--warn); border-color: var(--warn); max-width: 360px; border-radius: 12px; }
-.tilemode { position: fixed; left: calc(16px + var(--sl)); bottom: calc(118px + var(--sb)); z-index: 5; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; }
+.tilemode { position: fixed; left: calc(16px + var(--sl)); bottom: calc(118px + var(--sb)); z-index: 5; padding: 6px 12px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; border-radius: 14px; max-width: min(480px, calc(100% - 32px)); text-align: left; line-height: 1.4; }
+.tilemode span { display: block; }
+body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: min(480px, calc(100% - 414px)); }          /* sağdaki panelin (≤ 368 px) altına girmesin */
 @media (hover: hover) and (pointer: fine) { .tilemode:hover { color: var(--text-primary); border-color: var(--accent); } }
 @media (max-width: 760px) {
   /* yüzey parçası durumu ve kaynak düğmesi telefonda alt çubuğun ve kamera düğmesinin üstüne biniyordu: tek satır kartın altına */
   .tilestatus { left: calc(8px + var(--sl)); right: auto; bottom: auto; top: calc(92px + var(--st)); max-width: calc(100% - 16px - var(--sl) - var(--sr)); font-size: 12px; }
   .tilemode { left: calc(8px + var(--sl)); bottom: auto; top: calc(124px + var(--st)); font-size: 12px; }
+  body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: calc(100% - 16px - var(--sl) - var(--sr)); }
   body.acik-kart :is(.tilestatus, .tilemode) { display: none; }          /* açık kart ya da panel: durum hapı üstüne binmesin */
 }
 .tilemode[hidden] { display: none; }
@@ -698,7 +701,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 @media (max-height: 520px) and (min-width: 761px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) :is(.tilestatus, .tilemode) { left: calc(306px + var(--sl)); }          /* gösterge solu dolduruyor */
 }
 @media (max-height: 700px) and (min-width: 761px) {
-  body[data-mode="sky"] .tilestatus { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: calc(100% - 500px); } body[data-mode="sky"] .tilemode { left: calc(346px + var(--sl)); bottom: calc(62px + var(--sb)); } }
+  body[data-mode="sky"] .tilestatus { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } body[data-mode="sky"] .tilemode { left: calc(346px + var(--sl)); bottom: calc(62px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } }
 body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalkış: alt bant ve hız düğmeleriyle çakışmasın (atıf zaten görünür) */
 
 /* Çarpma sekmesi */
@@ -1064,7 +1067,7 @@ body.launch-cine:not(.asc-ui-on) .ascbar:not(:hover):not(:focus-within) .ascbtns
 body.launch-cine .asccredit { position: fixed; left: calc(12px + var(--sl)); bottom: calc(8px + var(--sb)); max-width: min(32vw, 520px); text-align: left; font-size: 10px; line-height: 1.35;
   color: rgba(255, 255, 255, .66); text-shadow: 0 1px 2px rgba(0, 0, 0, .85); pointer-events: none; }
 body.launch-cine .asctele { background: linear-gradient(180deg, rgba(6, 8, 14, .58), rgba(6, 8, 14, .44)); }
-@media (max-width: 760px) { body.launch-cine .asccredit { left: 8px; right: 8px; max-width: none; text-align: center; font-size: 9px; } body.launch-cine .ascbar { top: calc(8px + var(--st)); } }
+@media (max-width: 760px) { body.launch-cine .asccredit { left: 8px; right: 8px; max-width: none; text-align: center; font-size: 10px; } body.launch-cine .ascbar { top: calc(8px + var(--st)); } }
 /* telefon: telemetri bandı sığsın. Üst satır ikiye bölünür (durum · sayaç / hız · irtifa), alt satır kayar; olay alt yazısı satır kaydırır.
    Karo durum hapı kalkışta gizlenir (üstteki hız/kamera düğmeleriyle çakışıyordu). */
 @media (max-width: 760px) {

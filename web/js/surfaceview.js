@@ -6,11 +6,34 @@ import { TileLayer } from './tiles.js';
 import { VS_BODY, FS_EARTH, FS_MOON } from './bodyshaders.js';
 import { add, sub, norm, dot, mtv } from './vec3.js';
 import { t } from './i18n.js';
+import { fmt, dateFormat } from './format.js';
 import { groundCovers } from './launchcam.js';
 import { WGS84_F } from './geo.js';
 
 // Dünya haritalarının enlemi jeodeziktir: küredeki yön yer merkezli enlemdedir (tiles.js merkezEnlem, bodyshaders.js VS_BODY)
 export const EARTH_E2 = WGS84_F * (2 - WGS84_F);
+// kaynak düğmesinin metni: yalnız gerçekten çizilen katman, çözünürlüğü (çizilen en ince seviye) ve varsa tarihi; seçilen ayrıntı daha çizilmiyorsa nedeni.
+// kat: 'weld' | 'hls' | 'bm' | 'temel', m: çözünürlük (m), gunler: HLS parçalarının günleri, secili: seçilen kaplama, want / pending: seçilen katmanın durumu
+const gunYaz = (g) => dateFormat({ day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(g + 'T00:00:00Z'));
+const araYaz = (a, b) => (a === b ? gunYaz(a) : `${gunYaz(a)} – ${gunYaz(b)}`);
+const ikiHane = (x) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.round(x / k) * k; };       // iki anlamlı hane
+export function yuzeyMetni({ kat, m, gunler = [], secili = 'bm', want = 0, pending = 0 }) {
+  const res = m >= 1000 ? `${fmt(m / 1000)} km` : `${fmt(ikiHane(m))} m`, g = [...gunler].sort();
+  const p = [kat === 'weld' ? t('Dünya yüzeyi: Landsat ≈{0} (bulutsuz, 2000 yılı dolayı)', res) : kat === 'hls' ? t('Dünya yüzeyi: Sentinel-2 (HLS S30) ≈{0}', res)
+    : kat === 'bm' ? t('Dünya yüzeyi: Blue Marble ≈{0}', res) : t('Dünya yüzeyi: temel harita ≈{0}', res)];
+  if (kat === 'hls' && g.length) p.push(t('görüntü günü {0}', araYaz(g[0], g[g.length - 1])), t('değiştirilmiş Copernicus Sentinel verisi {0} içerir', [...new Set(g.map((x) => x.slice(0, 4)))].join(', ')));
+  if (kat !== 'temel') p.push('NASA GIBS');
+  if (secili !== kat && secili !== 'bm') { const ad = secili === 'hls' ? 'Sentinel-2' : 'Landsat'; if (!want) p.push(t('yaklaşınca {0}', ad)); else if (!pending) p.push(t('burada {0} yok', ad)); }
+  return p.join(' · ');
+}
+// bulut ve mevsim: çizilen günler; gerçek mozaik yoksa bulutlar temsilîdir. bulut: gün ya da null, mevsim: [ilk dönem, son dönem] ya da null (dönemler 8 günlük)
+export function havaMetni(bulut, mevsim) {
+  const p = [bulut ? t('Bulutlar {0}', gunYaz(bulut)) : t('Bulutlar temsilî')];
+  if (mevsim) p.push(t('kar ve bitki örtüsü {0}', araYaz(mevsim[0], new Date(Date.parse(mevsim[1]) + 7 * 864e5).toISOString().slice(0, 10))));
+  if (bulut || mevsim) p.push('VIIRS, NASA GIBS');
+  return p.join(' · ');
+}
+export const kameraMetni = (h) => t('Kamera yüksekliği {0} km', h < 10 ? fmt(h, 1) : fmt(ikiHane(h)));
 const TERRAIN_FAR_KM = 25000;            // iniş arazisi yamasının (60 km yarıçap) çizildiği en büyük kamera uzaklığı
 
 export class SurfaceView {
@@ -87,13 +110,32 @@ export class SurfaceView {
       mb = this.tileModeEl = document.createElement('button'); mb.className = 'tilemode'; mb.hidden = true; document.body.appendChild(mb);
       mb.addEventListener('click', () => { if (this.tileModeMoon) return; const o = ['weld', 'hls', 'bm']; this.earthDetail = o[(o.indexOf(this.earthDetail) + 1) % 3]; try { localStorage.setItem('ls19.earthdetail', this.earthDetail); } catch (e) { /* */ } this.tileModeTxt = null; });
     }
-    const showMode = !padGround && this.earthTiles && this.earthTiles.stats.drawn > 0 && this.earth.visible, label = t({ weld: 'Dünya yüzeyi: Landsat 30 m (bulutsuz, ~2000 görüntüleri)', hls: 'Dünya yüzeyi: güncel HLS 30 m (Sentinel-2/Landsat; bulutlu, yamalı)', bm: 'Dünya yüzeyi: Blue Marble ≈490 m' }[this.earthDetail]) + ' · NASA GIBS  ⟳';   // GIBS teşekkür ister
+    // Dünya ekranda büyükken (yarıçapı görüş açısının ~1/8'inden çok) görünür: bulutların ve kar örtüsünün günü uzaktan da okunsun
+    const eu = this.earthU, dE = camE.length(), dM = this.moon.position.length();
+    const showMode = !padGround && this.earth.visible && dE < E.R_E * 60 && Math.asin(Math.min(1, E.R_E / dE)) > fov / 8;
     // Ay'da ince parçalar çizilirken aynı yerde kaynak atfı (Kaguya TC JAXA verisidir; düğme orada geçiş yapmaz)
     const kaguya = this.moonTiles2 && this.moonTiles2.stats.drawn > 0, showMoon = !padGround && !showMode && this.moon.visible && this.moonTiles && (this.moonTiles.stats.drawn > 0 || kaguya);
-    const txt = showMode ? label : showMoon ? t(kaguya ? 'Ay yüzeyi: Kaguya TC ©JAXA/SELENE · LRO WAC NASA/GSFC/ASU · NASA Trek' : 'Ay yüzeyi: LRO WAC NASA/GSFC/ASU · NASA Trek') : null;
-    if (mb.hidden === !!txt) mb.hidden = !txt;
-    this.tileModeMoon = showMoon;
-    if (txt && this.tileModeTxt !== txt) { this.tileModeTxt = txt; mb.textContent = txt; mb.title = showMode ? t('Tıklayın: Landsat (temiz) → güncel HLS → yalnız Blue Marble') : ''; mb.disabled = !showMode; }
+    const now = performance.now();
+    if (now - (this.tileModeT || -1e9) > 250 || mb.hidden === (showMode || showMoon)) {
+      this.tileModeT = now; let sat = null;
+      if (showMode) {
+        const L = { weld: this.earthWeld, hls: this.earthHls }[mode], ust = L && L.userOn && L.stats.drawn > 0, bm = this.earthTiles && this.earthTiles.stats.drawn > 0, day = eu.dayMap.value;
+        const kat = ust ? mode : bm ? 'bm' : 'temel', C = ust ? L : this.earthTiles, w = (day && day.image && day.image.width) || 8192;
+        const m = kat === 'temel' ? 2 * Math.PI * E.R_E * 1000 / Math.max(w, 1024) : C.S.span(C.stats.maxZ) * Math.PI / 180 * E.R_E * 1000 / C.tileSize;
+        const gunler = kat === 'hls' ? [...new Set([...L.visSet].map((k) => { const e = L.cache.get(k), g = e && e.src && /\/default\/([\d-]{10})\//.exec(e.src); return g ? g[1] : null; }).filter(Boolean))] : [];
+        sat = [yuzeyMetni({ kat, m, gunler, secili: mode, want: L ? L.stats.want || 0 : 0, pending: L ? L.stats.pending : 0 }) + '  ⟳',
+          havaMetni(eu.useReal.value > 0.5 ? this.bulutGun : null, eu.useSeason.value > 0.5 && kat !== 'hls' ? this.mevsimAralik : null), kameraMetni(Math.max(0, dE - E.R_E))];
+      } else if (showMoon) sat = [t(kaguya ? 'Ay yüzeyi: Kaguya TC ©JAXA/SELENE · LRO WAC NASA/GSFC/ASU · NASA Trek' : 'Ay yüzeyi: LRO WAC NASA/GSFC/ASU · NASA Trek'), kameraMetni(Math.max(0, dM - E.R_M))];
+      const txt = sat ? sat.join('\n') : null;
+      if (mb.hidden === !!txt) mb.hidden = !txt;
+      this.tileModeMoon = showMoon;
+      if (txt && this.tileModeTxt !== txt) {
+        this.tileModeTxt = txt; mb.disabled = !showMode; mb.title = showMode ? t('Tıklayın: Landsat (2000) → güncel Sentinel-2 → yalnız Blue Marble') : '';
+        while (mb.children.length < sat.length) mb.appendChild(document.createElement('span'));
+        while (mb.children.length > sat.length) mb.lastChild.remove();
+        sat.forEach((x, i) => { if (mb.children[i].textContent !== x) mb.children[i].textContent = x; });
+      }
+    }
     // kullanıcıya geri bildirim: yüzey ayrıntısı iniyor mu, alınamıyor mu
     let el = this.tileStatusEl; if (!el) { el = this.tileStatusEl = document.createElement('div'); el.className = 'tilestatus'; el.hidden = true; document.body.appendChild(el); }
     if (padGround) pending = failed = 0;                                                     // kalkışta zemin padground.js'ten (kendi atfı ascBar'da)

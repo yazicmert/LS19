@@ -81,7 +81,10 @@ check(WX_SOURCES.length >= 3 && WX_SOURCES.every((s) => /^https:\/\//.test(s.u))
   check(HOURLY.includes('cloud_cover_low') && HOURLY.includes('cloud_cover_high') && HOURLY.includes('visibility') && weatherUrl(28.6, -80.6, Date.UTC(2026, 9, 13), Date.UTC(2026, 9, 10)).includes('visibility'), 'istekte bulut katmanları ve görüş var');
   check(hazeLength(80) === 30 && hazeLength(0.2) === 1.5 && Math.abs(hazeLength(16) - 16 / 3.9 * 1.5) < 1e-9, `pus sönüm uzunluğu görüşten (16 km → ${hazeLength(16).toFixed(1)} km), 1,5–30 km`);
   check(sunDim({ low: 0, mid: 0, high: 0 }) === 1 && sunDim({ low: 1, mid: 0, high: 0 }) < 0.31 && sunDim({ low: 0, mid: 0, high: 1 }) > 0.8, 'bulut altında Güneş: alçak katman en çok karartır');
-  check(wxSummary(c) === 'Hava · alçak bulut %40 · orta bulut %10 · yüksek bulut %80 · görüş 16 km' && wxSummary(n) === 'Hava · açık · görüş 40 km', `alt yazı: ${wxSummary(c)}`);
+  check(wxSummary(c) === 'Hava · alçak bulut %40 · orta bulut %10 · yüksek bulut %80 · görüş 16 km' && wxSummary({ ...c, rain: true }).endsWith(' · yağış'), `alt yazı: ${wxSummary(c)}`);
+  const eksik = [[{ visibility: 16000 }, 'Hava · bulut bilgisi eksik · görüş 16 km'], [{ cloud_cover: 65 }, 'Hava · bulut %65'], [{ cloud_cover: 0, visibility: 9000 }, 'Hava · açık · görüş 9 km'],
+    [{ cloud_cover_low: 0, visibility: 9000 }, 'Hava · bulut bilgisi eksik · görüş 9 km'], [{ cloud_cover_low: 0, cloud_cover_mid: 0, cloud_cover_high: 0 }, 'Hava · açık'], [{}, 'Hava · bulut bilgisi eksik']];
+  check(eksik.every(([h, s]) => wxSummary(cloudState(h)) === s) && cloudState({}).visKm === 40, 'alt yazı: verilmeyen görüş ve bulut katmanı uydurulmaz (40 km yalnız çizimde)');
   check(LAYERS.every((L, i) => i === 0 || L.h > LAYERS[i - 1].h) && LAYERS[0].h >= 1000 && LAYERS[2].h <= 12000, 'katman yükseklikleri: alçak < orta < yüksek, 1–12 km');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

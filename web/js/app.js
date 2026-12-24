@@ -341,6 +341,16 @@ function ensureSky(t) {
 function withMission(fn) {
   if (S.MODE === 'sky' && missionSrc && skySrc) { E.setProvider(missionSrc.prov); try { fn(); } finally { E.setProvider(skySrc.prov); } } else fn();
 }
+// Gerçek bulutlar (bulutlar.js) ve mevsim (mevsim.js) çalışan motorun gününü izler: Ay görevinde kalkış günü, gökyüzü motorunda canlı saat. İlk görev hazır
+// olunca başlar (açılışın indirme sırası: docs/performans.md §16–22); sonra yalnız gün ya da motor değişince istenir, aynı gün yeniden inmez.
+// Canlı saatte 28 sa geriden: günlük mozaik ertesi gün ~04.00 UTC'den önce eksik olur
+let goruntuAcik = false, goruntuKey = '';
+function goruntuGunu(yeni = false) {
+  if (!goruntuAcik || S.designing) return;
+  const ms = S.MODE === 'sky' ? clock.nowMs() - 28 * 36e5 : S.DESIGN ? E.utcMsFromT(S.DESIGN.LAUNCH.t_launch) : NaN, key = S.MODE + Math.floor(ms / 864e5);
+  if (!Number.isFinite(ms) || (!yeni && key === goruntuKey)) return;
+  goruntuKey = key; world.setRealClouds(ms).catch(() => {}); world.setSeason(ms).catch(() => {});
+}
 const camStore = { mission: null, sky: { mode: 'EARTH', dist: 36000, el: 0.45, az: 0.6, auto: false, key: '' } };
 function switchEngine(m) {                                       // mission ↔ sky motoru (lab görünümü sky motorunu kullanır)
   if (m === 'sky' && cinema.on) cinema.stop();
@@ -358,6 +368,7 @@ function switchEngine(m) {                                       // mission ↔ 
     E.setProvider(missionSrc.prov); world.live = missionSrc; world.resetDynamic && world.resetDynamic();
     world.setSkyMode(false);
   }
+  goruntuGunu();
 }
 // Görünüm ve motoru eşler: body[data-mode] görünümü, body[data-engine] çalışan motoru, body[data-exp] açık deneyi taşır (CSS data-for kuralları bunlara bakar).
 // Motor yalnız gerekince değişir (switchEngine): Laboratuvar ↔ Canlı Gökyüzü geçişi gökyüzü motorunu yeniden kurmaz.
@@ -809,7 +820,7 @@ function fizikIleti(e) {
   if (d.type === 'ready' || d.type === 'restarted') {
     manual.throttle = 0; modGoster('PRO');                        // worker yeni görevde elle kumandayı sıfırlar (newMission): düğmeler de
     ui.reset(d.plan, d.t0, S.DESIGN.LAUNCH.t_launch);
-    if (d.type === 'ready' || !d.seek) { const ms = E.utcMsFromT(S.DESIGN.LAUNCH.t_launch); world.setRealClouds(ms).catch(() => {}); world.setSeason(ms).catch(() => {}); }      // görev gününün gerçek bulutları (bulutlar.js) ve mevsimi (mevsim.js); aynı gün yeniden inmez
+    if (d.type === 'ready' || !d.seek) { goruntuAcik = true; goruntuGunu(true); }
     if (d.type === 'restarted') cinema.onRestarted();
     world.resetTrail(); world.resetDynamic && world.resetDynamic();
     if (d.type === 'ready') revealAt = performance.now() + 1500; else $('#loading').style.display = 'none';      // yeni görev: örtü ilk gerçek kare bitince kalkar (frame › reveal)
@@ -902,7 +913,7 @@ function skyFrame(ms, now, dt) {
       S.tracker.update(t, eye, world.camera, canvas, !labExp, full);
     }
     loadMoonSats(t);
-    if (now - lastSkyHud > 200) { lastSkyHud = now; S.skyui.hud(t, ms); S.launchcal.tick(); ui.pickTick(t, now); S.tracker.computePasses(); }
+    if (now - lastSkyHud > 200) { lastSkyHud = now; goruntuGunu(); S.skyui.hud(t, ms); S.launchcal.tick(); ui.pickTick(t, now); S.tracker.computePasses(); }
     if (ui.skyTab === 'uydular' && now - lastSatTab > 400) { lastSatTab = now; ui.satTab(t); }
     if (updater && now - lastUpd > 5000) { lastUpd = now; S.astui.renderUpdater(updater); }
 }
