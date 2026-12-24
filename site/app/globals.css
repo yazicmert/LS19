@@ -865,7 +865,7 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .plm__kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
 .plm__k .mono { margin-left: 4px; }
 .plm__parts { display: block; font-weight: 400; color: var(--ink-2); font-size: 13px; }
-.flag.plm__k--landFail, .flag.plm__k--lost, .flag.plm__k--failed, .flag.plm__k--missed { border-style: dashed; }
+.flag.plm__k--landFail, .flag.plm__k--lost, .flag.plm__k--failed, .flag.plm__k--missed, .flag.plm__k--silent, .flag.plm__k--noOrbit { border-style: dashed; }
 /* görevler (lookstar19 /missions): bir bakışta sayılar, tür işaretleri (insanlı dolu kobalt), ayrıntı sayfasında bağlantılar ve gezinme */
 .gv__stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 14px; }
 .gv__stats p { margin: 0; color: var(--ink-2); }

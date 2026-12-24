@@ -11,11 +11,12 @@ import CraftModels from '@/components/CraftModels';
 import CraftTrajectories from '@/components/CraftTrajectories';
 import { Place, placeName, tjStrings } from '@/components/Place';
 import VarTip from '@/components/VarTip';
+import PlanetKinds, { orbitLines } from '@/components/PlanetKinds';
 import { withViz } from '@/components/viz';
 import { craftViz, flybyViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { t, num, date, tblName } from '@/lib/i18n';
-import { CRAFT, CR_RETRIEVED, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf } from '@/lib/craft';
+import { CRAFT, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf } from '@/lib/craft';
 import CountryLinks from '@/components/CountryLinks';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
@@ -30,6 +31,8 @@ export async function generateMetadata({ params }) {
 }
 // küçük cisim adresi: "sb/<slug>"
 const atKey = (a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug);
+// GCAT olay kodu; sondaki "?" kaydın belirsiz olduğunu söyler
+const evName = (C, s) => { const k = String(s || '').replace(/\?$/, ''); return k ? `${C.ev[k] || k}${k !== s ? ' (?)' : ''}` : '—'; };
 const km = (lang, v) => (v == null ? '—' : num(lang, v, 0));
 
 export default async function Craft({ params }) {
@@ -83,9 +86,9 @@ export default async function Craft({ params }) {
             {where.map((a) => { const at = atKey(a); return (
               <li key={at} className="crw__i">
                 <p className="crw__n"><Place lang={lang} L={L} at={at} /></p>
-                <p>{a.kinds.map((k) => <span key={k} className={`flag flag--sm plm__k--${k}`}>{P.kinds[k]}</span>)}</p>
+                <p><PlanetKinds P={P} kinds={a.kinds} who={a.who} /></p>
                 <p className="mono crw__f">{a.arrive || '—'}</p>
-                {a.orb ? <p className="mono crw__f">{C.orbit(km(lang, a.orb.peri), km(lang, a.orb.apo), num(lang, a.orb.inc, 1))}</p> : a.close != null ? <p className="mono crw__f">{(() => { const fv = flybyViz(lang, a); return fv ? <VarTip label={C.close(km(lang, a.close))} text={fv.text}>{fv.node}</VarTip> : C.close(km(lang, a.close)); })()}</p> : null}
+                {a.orb ? orbitLines(lang, C, a).map((x) => <p key={x} className="mono crw__f">{x}</p>) : a.close != null ? <p className="mono crw__f">{(() => { const fv = flybyViz(lang, a); return fv ? <VarTip label={C.close(km(lang, a.close))} text={fv.text}>{fv.node}</VarTip> : C.close(km(lang, a.close)); })()}</p> : null}
               </li>
             ); })}
           </ul>
@@ -128,10 +131,10 @@ export default async function Craft({ params }) {
                     <tr key={k}>
                       <th scope="row">{l.name}</th>
                       <td><Place lang={lang} L={L} at={l.at} /></td>
-                      <td>{C.res[l.status === 'LC' ? 'LC' : (l.status || '')[0]] || l.status || '—'}</td>
+                      <td>{C.res[l.active ? 'active' : l.idle ? 'idle' : (l.status || '')[0]] || l.status || '—'}</td>
                       <td className="mono">{l.landed || '—'}</td>
                       <td>{l.site || '—'}{l.lat != null && l.lon != null ? <span className="plm__parts mono">{num(lang, l.lat, 2)}°, {num(lang, l.lon, 2)}°</span> : null}</td>
-                      <td>{l.dur != null ? (l.status === 'LC' ? P.surfActive : P.surfDays)(num(lang, l.dur, l.dur < 10 ? 1 : 0)) : '—'}</td>
+                      <td>{l.dur != null && !l.idle ? (l.active ? P.surfActive : P.surfDays)(num(lang, l.dur, l.dur < 10 ? 1 : 0)) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -178,7 +181,7 @@ export default async function Craft({ params }) {
                           <td className="mono">{e.d}</td>
                           <td className="mono">{e.end || '—'}</td>
                           <td>{e.who}</td>
-                          <td>{C.ev[e.s] || e.s || '—'}</td>
+                          <td>{e.plan ? C.plan : evName(C, e.s)}</td>
                           <td className="r mono">{e.peri != null || e.apo != null ? `${km(lang, e.peri)} / ${km(lang, e.apo)}` : '—'}</td>
                           <td className="r mono">{e.inc != null ? `${num(lang, e.inc, 1)}°` : '—'}</td>
                           <td>{e.dest ? <Place lang={lang} L={L} at={e.dest} /> : '—'}</td>
@@ -191,7 +194,7 @@ export default async function Craft({ params }) {
             ))}
           </div>
         </section>
-        <p className="note">{C.src(date(lang, CR_RETRIEVED), CR_GCAT)}</p>
+        <p className="note">{C.src(date(lang, c.instrD), CR_GCAT)}</p>
       </main>
       <Footer lang={lang} />
     </>
