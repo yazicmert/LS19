@@ -7,7 +7,7 @@ import ElementBlock from './ElementBlock';
 import Countdown from './Countdown';
 import Freshness from './Freshness';
 import { ArrowOut, ArrowRight, Play } from './Icon';
-import { t, num, date, dateTime, netLabel, ll2tr, tblName } from '@/lib/i18n';
+import { t, num, pct, date, dateTime, netLabel, ll2tr, tblName } from '@/lib/i18n';
 import { countable, isDone, isHeld } from '@/lib/launches';
 import { minInclination, flightId } from '@/lib/launch-detail';
 import { countryName } from '@/lib/country';
@@ -88,7 +88,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
     exact && d.windowEnd ? ['t₁', F.close, dateTime(lang, d.windowEnd), null] : null,
     exact && winLen != null && winLen >= 0 ? ['Δt', F.winLength, winLen === 0 ? F.instant : dur(lang, winLen), null] : null,
     exact ? ['i:clock', F.local, localTime(lang, d.net, p.tz), null, null, p.tz] : null,
-    d.probability != null ? ['P', F.prob, tr ? `%${int(lang, d.probability)}` : `${int(lang, d.probability)}%`, null] : null,
+    d.probability != null ? ['P', F.prob, pct(lang, d.probability / 100, 0), null] : null,
     d.weather ? ['i:cloud', F.weather, d.weather, null, 'text'] : null,
   ];
   const statusRows = [
@@ -161,7 +161,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
 
   return (
     <main id="main" className="wrap rec lcd">
-      <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/launches`}>{L.all}</Link></nav>
+      <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/launches`}>{L.all}</Link></nav>
       <header className="rec__head">
         <h1 className="rec__title lcd__title">{title}</h1>
         <p className="rec__des">

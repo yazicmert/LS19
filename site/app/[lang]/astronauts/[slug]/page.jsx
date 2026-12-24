@@ -7,7 +7,7 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
+import { t, num, date, dateText, tblName } from '@/lib/i18n';
 import { fmtDur, fmtEva } from '@/lib/duration';
 import { trOf } from '@/lib/ceviri';
 import { ASTRONAUTS, AS_RETRIEVED, astronautBySlug, flightsOf, bioText, STATUS_GROUP } from '@/lib/insanli';
@@ -30,20 +30,20 @@ export default async function Astronaut({ params }) {
     a.ag ? ['i:flag', R.ag, a.ag, null, 'text', a.agName && a.agName !== a.ag ? a.agName : null] : null,
     ['i:status', R.status, A.st[STATUS_GROUP(a.status)] || a.status || '—', null, 'text'],
     a.type ? ['i:person', R.type, A.ty[a.type] || a.type, null, 'text'] : null,
-    a.born ? ['i:cal', R.born, a.born, null] : null,
-    a.died ? ['i:cal', R.died, a.died, null] : null,
+    a.born ? ['i:cal', R.born, dateText(lang, a.born), null] : null,
+    a.died ? ['i:cal', R.died, dateText(lang, a.died), null] : null,
     ['N', R.nf, num(lang, a.nf, 0), null, null, !a.nf && fl.length ? A.noSpace : null],
     a.tis ? ['Δt', R.tis, fmtDur(lang, a.tis, 3), null, null, a.now ? A.nowOn(date(lang, AS_RETRIEVED)) : null] : null,
     a.nEva ? ['N', R.ne, num(lang, a.nEva, 0), null] : null,
     a.eva ? ['Δt', R.eva, fmtEva(lang, a.eva), null] : null,
-    a.first ? ['t₀', R.first, a.first, null] : null,
-    a.last && a.last !== a.first ? ['tₙ', R.last, a.last, null] : null,
+    a.first ? ['t₀', R.first, dateText(lang, a.first), null] : null,
+    a.last && a.last !== a.first ? ['tₙ', R.last, dateText(lang, a.last), null] : null,
   ];
   return (
     <>
       <Masthead lang={lang} current="missions" altPath={`/astronauts/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{A.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/astronauts`}>{A.title}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{A.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/astronauts`}>{A.title}</Link></nav>
         <header className="rec__head">
           <p className="rec__kicker">{A.kicker}</p>
           <h1 className="rec__title">{a.name}</h1>

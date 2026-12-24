@@ -1,8 +1,9 @@
 // arama ve filtre yardımcıları (saf; sunucu ve istemci): Türkçe ve İngilizce harf duyarsız eşleme, başlayan önce sıralama,
 // adres parametreleriyle filtre durumu, sütuna göre sıralama
-// norm: küçük harf, aksan yok (ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u, é→e), boşluk/tire/parantez/nokta yok: "İTOKAWA", "itokawa", "Itokawa" aynı
+// norm: küçük harf, aksan yok (ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u, é→e, ø→o, ł→l, æ→ae), boşluk/tire/parantez/nokta yok: "İTOKAWA", "itokawa", "Itokawa" aynı
+const HARF = { ø: 'o', ł: 'l', đ: 'd', ð: 'd', æ: 'ae', œ: 'oe', ß: 'ss', þ: 'th' };                                       // NFD'nin ayırmadığı harfler
 export function norm(s) {
-  return String(s ?? '').replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase().replace(/ı/g, 'i')
+  return String(s ?? '').replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase().replace(/ı/g, 'i').replace(/[øłđðæœßþ]/g, (c) => HARF[c])
     .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s()\-–—.,_/'’]+/g, '');
 }
 // keys(o): aranacak metinler; başlayanlar önce, sonra içerenler; boş sorguda liste olduğu gibi

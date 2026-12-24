@@ -14,7 +14,7 @@ import { asteroidEvents } from '@/lib/history';
 import { missionsFor } from '@/lib/missions';
 import { SMALL } from '@/lib/smallbodies';
 import { LS19_URL } from '@/lib/config';
-import { t, num, sig, sci, date, clsName } from '@/lib/i18n';
+import { t, num, sig, sci, date, dateText, clsName } from '@/lib/i18n';
 import { sizeEstimate, oddsOf } from '@/lib/jpl';
 import { auKm, ls19Link } from '@/lib/asteroids';
 import { isOpen } from '@/lib/conic';
@@ -23,7 +23,7 @@ import { OrbitTop, OrbitPlan, Incl, Node, ArgPeri, MeanAnom, Ticks, Ladder, Scal
 
 // kaynağın verdiği basamak kadar (en çok max): 14.28 saat "14,2800" diye olduğundan kesin gösterilmez
 const given = (lang, x, max) => (x == null ? null : num(lang, x, Math.min(max, (String(x).split('.')[1] || '').length)));
-const fmtE = (e) => (e.prec === 'year' ? e.date.slice(0, 4) : e.prec === 'month' ? e.date.slice(0, 7) : e.date);
+const fmtE = (lang, e) => dateText(lang, e.prec === 'year' ? e.date.slice(0, 4) : e.prec === 'month' ? e.date.slice(0, 7) : e.date);
 export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, cad, missions, altPath, back }) {
   const L = t(lang), A = L.ast, E = o.elements, Sg = o.sigma || {}, P = o.phys, M = o.model, el = A.el, So = o.solution || {}, R = A.risk, sen = o.sentry;
   const pm = (k) => (Sg[k] != null ? `± ${sci(lang, Sg[k])}` : null);
@@ -54,10 +54,10 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
   const S = A.sol, u = o.conditionCode == null ? null : Number(o.conditionCode);
   const solution = [
     ['i:tag', S.id, So.id, null],
-    ['i:cal', S.date, So.date, null],
+    ['i:cal', S.date, dateText(lang, So.date), null],
     ['i:eye', S.obs, num(lang, So.nObs, 0), null],
     (So.nDel || So.nDop) ? ['i:eye', S.radar, `${num(lang, So.nDel || 0, 0)} / ${num(lang, So.nDop || 0, 0)}`, null] : null,
-    ['Δt', S.arc, So.first && So.last ? `${So.first} – ${So.last}` : null, null, null, o.dataArc != null ? `${num(lang, o.dataArc, 0)} ${A.days}` : null],
+    ['Δt', S.arc, So.first && So.last ? `${dateText(lang, So.first)} – ${dateText(lang, So.last)}` : null, null, null, o.dataArc != null ? `${num(lang, o.dataArc, 0)} ${A.days}` : null],
     ['σ', S.rms, num(lang, So.rms, 3), '″'],
     ['U', S.u, u == null ? null : String(u), null, null, S.uMeaning(u)],
   ];
@@ -91,7 +91,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
     [el.rot]: P.rotPer != null ? { node: <Spin h={P.rotPer} lang={lang} />, text: V.rot } : null,
     [el.alb]: P.albedo != null ? { node: <Albedo p={P.albedo} lang={lang} />, text: V.alb } : null,
     [S.u]: u != null ? { node: <Scale v={u} min={-0.5} max={9.5} boxes={10} lang={lang} label={`U = ${u}`} ticks={[[0, '0'], [9, '9']]} left={tr ? 'iyi bilinen' : 'well known'} right={tr ? 'zayıf bilinen' : 'poorly known'} />, text: V.U } : null,
-    [S.arc]: So.first && So.last ? { node: <Arc first={So.first} last={So.last} />, text: V.arc } : null,
+    [S.arc]: So.first && So.last ? { node: <Arc first={So.first} last={So.last} lang={lang} />, text: V.arc } : null,
     ...(sen && sen.status === 'listed' ? {
       [R.ip]: { node: <Odds ip={sen.ip} lang={lang} />, text: V.ip },
       [R.psCum]: { node: pal(sen.psCum), text: V.ps },
@@ -109,7 +109,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
     <>
       <Masthead lang={lang} current="asteroids" altPath={altPath} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={back.href}>{back.label}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={back.href}>{back.label}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{o.name}</h1>
           <p className="rec__des">
@@ -122,7 +122,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
         </header>
         <div className="rec__grid">
           <div className="rec__data">
-            <ElementBlock caption={`${A.orbit} · ${A.epoch} ${o.epoch.date} TDB`} rows={withViz(orbit, vz)} />
+            <ElementBlock caption={`${A.orbit} · ${A.epoch} ${dateText(lang, o.epoch.date)} TDB`} rows={withViz(orbit, vz)} />
             <p className="el__note">{A.sigmaNote}</p>
             <ElementBlock caption={S.title} rows={withViz(solution, vz)} />
             <ElementBlock caption={A.phys} rows={withViz(phys, vz)} />
@@ -166,9 +166,9 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
                     <p className="ms__tags"><span className="flag">{m.agency}</span><span className={status === 'planned' ? 'flag' : 'flag flag--ink'}>{Ms.status[status]}</span></p>
                     <dl className="ms__facts">
                       <div><dt>{Ms.role}</dt><dd>{Ms.roles[tg.role]}</dd></div>
-                      <div><dt>{status === 'planned' ? Ms.when : Ms.dates}</dt><dd className="mono">{a === z ? fmtE(a) : `${fmtE(a)} – ${fmtE(z)}`}</dd></div>
+                      <div><dt>{status === 'planned' ? Ms.when : Ms.dates}</dt><dd className="mono">{a === z ? fmtE(lang, a) : `${fmtE(lang, a)} – ${fmtE(lang, z)}`}</dd></div>
                       {closest != null ? <div><dt>{Ms.closest}</dt><dd className="mono">{`≈ ${num(lang, closest, closest < 10 ? 1 : 0)} ${A.km}`}</dd></div> : null}
-                      <div><dt>{Ms.launch}</dt><dd className="mono">{m.launch}</dd></div>
+                      <div><dt>{Ms.launch}</dt><dd className="mono">{dateText(lang, m.launch)}</dd></div>
                     </dl>
                     <p className="ms__desc">{m[lang] || m.en}</p>
                   </li>

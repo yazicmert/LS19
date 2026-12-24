@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { t, date } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { REPO_URL } from '@/lib/config';
-import { RETRIEVED } from '@/lib/asteroids';
 import { ArrowOut } from './Icon';
 import Mark from './Mark';
 
@@ -16,7 +15,6 @@ export default function Footer({ lang }) {
           <li><Link href={`/${lang}/launches/sites`}>{L.nav.sites}</Link></li>
           <li><Link href={`/${lang}/sources`}>{L.src.title}</Link></li>
           <li><a href={REPO_URL} rel="noopener">{L.footer.repo}<ArrowOut size={11} /></a></li>
-          <li className="foot__date">{L.footer.built(date(lang, RETRIEVED))}</li>
         </ul>
       </div>
     </footer>

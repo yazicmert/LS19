@@ -15,7 +15,7 @@ import PlanetKinds, { orbitLines } from '@/components/PlanetKinds';
 import { withViz } from '@/components/viz';
 import { craftViz, flybyViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
+import { t, num, date, dateText, tblName } from '@/lib/i18n';
 import { CRAFT, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf } from '@/lib/craft';
 import CountryLinks from '@/components/CountryLinks';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
@@ -27,7 +27,7 @@ export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) return {};
   const L = t(lang), places = [...new Set(c.at.map((a) => placeName(L, atKey(a))))].join(', ');
-  return pageMeta(lang, `/planets/craft/${id}`, { title: c.name, description: `${L.cr.kicker}: ${c.name} (${c.owner.join(', ')}, ${c.launch || ''}) — ${places}. GCAT, NASA NSSDCA.` });
+  return pageMeta(lang, `/planets/craft/${id}`, { title: c.name, description: `${L.cr.kicker}: ${c.name} (${[...c.owner, dateText(lang, c.launch)].filter(Boolean).join(', ')}) — ${places}. GCAT, NASA NSSDCA.` });
 }
 // küçük cisim adresi: "sb/<slug>"
 const atKey = (a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug);
@@ -50,7 +50,7 @@ export default async function Craft({ params }) {
     main.motor ? ['i:motor', R.motor, main.motor, null] : null,
     ['i:flag', R.owner, c.owner.join(', '), null],
     cc.length ? ['i:globe', L.cc.label, <CountryLinks lang={lang} keys={cc} what="cr" sep=", " />, null, 'text'] : null,   // ülke: parçaların GCAT devletleri, ana aracınki önce
-    ['i:rocket', R.launch, c.launch || '—', null],
+    ['i:rocket', R.launch, dateText(lang, c.launch) || '—', null],
   ];
   const size = sizeOf(main), models = modelsOf(c).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${c.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: !x.part && size ? `${num(lang, size, 1)} m` : '' }));
   // gittiği yerler: aynı cisim birden çok kez geçmez (Voyager 2: dört gezegen)
@@ -63,11 +63,11 @@ export default async function Craft({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/craft/${id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{C.back}</Link> · <Link href={`/${lang}/planets/craft`}>{L.cc.title}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{C.back}</Link> · <Link href={`/${lang}/planets/craft`}>{L.cc.title}</Link></nav>
         <header className="rec__head">
           <p className="rec__kicker">{C.kicker}</p>
           <h1 className="rec__title">{c.name}</h1>
-          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="cr" sep=", " /></span> : null}<span>{c.owner.join(', ')}</span><Link className="mono" href={missionHref(lang, c.tags[0])}>{C.launched(c.launch || '—')}</Link></p>
+          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="cr" sep=", " /></span> : null}<span>{c.owner.join(', ')}</span><Link className="mono" href={missionHref(lang, c.tags[0])}>{C.launched(dateText(lang, c.launch) || '—')}</Link></p>
         </header>
         <div className="rec__grid">
           <div className="rec__data">
@@ -87,7 +87,7 @@ export default async function Craft({ params }) {
               <li key={at} className="crw__i">
                 <p className="crw__n"><Place lang={lang} L={L} at={at} /></p>
                 <p><PlanetKinds P={P} kinds={a.kinds} who={a.who} /></p>
-                <p className="mono crw__f">{a.arrive || '—'}</p>
+                <p className="mono crw__f">{dateText(lang, a.arrive) || '—'}</p>
                 {a.orb ? orbitLines(lang, C, a).map((x) => <p key={x} className="mono crw__f">{x}</p>) : a.close != null ? <p className="mono crw__f">{(() => { const fv = flybyViz(lang, a); return fv ? <VarTip label={C.close(km(lang, a.close))} text={fv.text}>{fv.node}</VarTip> : C.close(km(lang, a.close)); })()}</p> : null}
               </li>
             ); })}

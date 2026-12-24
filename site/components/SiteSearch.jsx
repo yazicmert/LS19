@@ -3,7 +3,7 @@
 // (Türkçe/İngilizce harf duyarsız, başlayan önce). Sorgu varken son satır yaklaşan fırlatmaları bu sorguyla süzer (/launches?q=).
 // Görevler (1957'den bu yana her fırlatma) /api/missions?find= ile, tüm uydular kataloğu (CelesTrak etkin kümesi) /api/sat?find= ile canlı aranır; modelli uydular dizinde olduğu için tekrar listelenmez.
 // Ülke adı yazılınca (iki dilde) o ülkenin uyduları, roketleri ve gezegen görevleri süzülmüş listelere bağlanır (?country=JP).
-// Klavye: ↑/↓ seçer, Enter açar, Esc kapatır. Combobox ARIA.
+// Klavye: ↑/↓ seçer, Enter açar, Esc kapatır. Combobox ARIA; durum iletileri listbox'ın dışında (içinde yalnız seçenek ve grup olabilir).
 import { liveRows } from '@/lib/liveRows';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -58,10 +58,13 @@ export default function SiteSearch({ lang }) {
     }, 280);
     return () => { clearTimeout(tm); c.abort(); };
   }, [q]);
+  // seçili satır kaydırılan listede görünür kalsın (yalnız klavyeyle seçerken; fareyle gezinmek listeyi kaydırmaz)
+  const kbd = useRef(false);
+  useEffect(() => { if (kbd.current) { kbd.current = false; document.getElementById(`${id}-o${active}`)?.scrollIntoView({ block: 'nearest' }); } }, [active, id]);
   const go = (r) => { if (!r) return; setOpen(false); setQ(''); router.push(r.href); };
   const onKey = (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); step(1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); kbd.current = true; step(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); kbd.current = true; step(-1); }
     else if (e.key === 'Enter') { e.preventDefault(); go(flat[active]); }
     else if (e.key === 'Escape') { if (q) setQ(''); else { setOpen(false); e.currentTarget.blur(); } }
   };
@@ -76,11 +79,12 @@ export default function SiteSearch({ lang }) {
         onFocus={() => { ensure(); setOpen(true); }} onBlur={(e) => { if (!box.current.contains(e.relatedTarget)) setOpen(false); }}
         onChange={(e) => { setQ(e.target.value); setOpen(true); ensure(); }} onKeyDown={onKey} />
       {listed ? (
-        <div className="ss__pop" id={`${id}-list`} role="listbox" aria-label={S.results(flat.length)}>
+        <div className="ss__pop">
           {state === 'loading' && !data ? <p className="ss__msg" role="status">{S.loading}</p> : null}
           {state === 'error' ? <p className="ss__msg" role="status">{S.error}</p> : null}
           {data && !groups.length ? <p className="ss__msg" role="status">{down ? S.failed(q.trim()) : S.none(q.trim())}</p> : null}
           {data && groups.length && down ? <p className="ss__msg" role="status">{S.partial}</p> : null}
+          <div id={`${id}-list`} role="listbox" aria-label={S.results(flat.filter((r) => !r.action).length)}>
           {groups.map(([g, rows]) => (
             <div key={g} role="group" aria-label={S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}>
               <p className="ss__grp" aria-hidden="true">{S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}</p>
@@ -98,6 +102,7 @@ export default function SiteSearch({ lang }) {
               <span className="ss__num" /><span className="ss__name">{r.name}</span><span className="ss__meta" />
             </div>
           ) : null))}
+          </div>
         </div>
       ) : null}
     </div>

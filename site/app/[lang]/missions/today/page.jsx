@@ -31,7 +31,7 @@ export default async function Today({ params, searchParams }) {
     <>
       <Masthead lang={lang} current="missions" altPath="/missions/today" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{G.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{G.back}</Link></nav>
         <h1 className="page__title">{isToday ? G.title : G.titleDay(label)}</h1>
         <p className="page__lead">{G.lead(label, isToday)}</p>
         {raw != null && raw !== '' && !valid && <p className="note gv__bad" role="status">{G.bad(String(raw).slice(0, 12))}</p>}

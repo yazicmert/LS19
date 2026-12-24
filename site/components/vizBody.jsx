@@ -1,13 +1,13 @@
 // fiziksel değişken şemaları (gezegen, uydu, uzay aracı, roket, fırlatma üssü): viz.jsx ile aynı görsel dil ve 300 × 150 kutu. Her biri kaydın
 // gerçek değeriyle ölçekli çizilir; karşılaştırma başvurusu (Dünya = 1, Ay, insan, Özgürlük Anıtı…) etiketlidir. Saf işlevler, sunucuda çalışır.
 // Renkler yalnız globals.css'teki vz-* sınıflarından (belirteçler); şema aria-hidden, anlamı açıklama cümlesi (i18n "vz2") taşır.
-import { num } from '@/lib/i18n';
+import { num, pct as yuzde } from '@/lib/i18n';
 import { Svg, Lab, Val, Keys, arc, f, T, H, D2R } from '@/components/viz';
 
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 // 10'un kuvveti: 0,001–1000 arası düz sayı, dışı üslü (10⁻⁸)
 export const pow10 = (lang, e) => (e >= -3 && e <= 3 ? num(lang, 10 ** e, Math.max(0, -e)) : `10${e < 0 ? '⁻' : ''}${String(Math.abs(e)).split('').map((c) => SUP[c]).join('')}`);
-const pct = (lang, x) => { const v = num(lang, 100 * x, x < 0.1 ? 1 : 0); return lang === 'tr' ? `%${v}` : `${v}%`; };
+const pct = (lang, x) => yuzde(lang, x, x < 0.1 ? 1 : 0);
 
 // küreler: cisim ve başvurular aynı ölçekte, aynı zemin çizgisinde; altlarında ad ve oran
 export function Globes({ items }) {

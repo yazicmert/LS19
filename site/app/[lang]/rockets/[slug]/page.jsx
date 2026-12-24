@@ -8,7 +8,7 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import RocketExplorer from '@/components/RocketExplorer';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
+import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
 import { ROCKETS, RK_UPDATED_ISO, rocketBySlug, rocketCountries } from '@/lib/rockets';
 import CountryLinks from '@/components/CountryLinks';
 import { stageList } from '@/lib/rocket-detail';
@@ -52,9 +52,9 @@ export default async function Rocket({ params }) {
     [Y.success, R.r.success, num(lang, St.success, 0), null],
     [Y.failure, R.r.failure, num(lang, St.failure, 0), null],
     St.pad ? [Y.pad, R.r.pad, num(lang, St.pad, 0), null] : null,
-    [Y.rate, R.r.rate, St.total ? `${num(lang, (100 * St.success) / St.total, 1)} %` : null, null],
-    [Y.first, R.r.first, St.first, null],
-    [Y.last, R.r.last, St.last, null],
+    [Y.rate, R.r.rate, St.total ? pct(lang, St.success / St.total) : null, null],
+    [Y.first, R.r.first, dateText(lang, St.first), null],
+    [Y.last, R.r.last, dateText(lang, St.last), null],
   ];
   // değişken şemaları (etikete göre): ölçüler ve başarı oranı
   const vz = { ...rocketViz(lang, { length: S.length, diameter: S.diameter, massT: S.launchMass, thrust: S.thrust, leo: S.leo, gto: S.gto }, R.d), [R.r.rate]: rateViz(lang, St.success, St.total) };
@@ -64,7 +64,7 @@ export default async function Rocket({ params }) {
     <>
       <Masthead lang={lang} current="rockets" altPath={`/rockets/${v.slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/rockets`}>{R.back(ROCKETS.length)}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/rockets`}>{R.back(ROCKETS.length)}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{v.name}</h1>
           <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="rk" /></span> : null}{v.manufacturer.length ? <span>{v.manufacturer.join(' / ')}</span> : null}{v.aka ? <span>{v.aka}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>

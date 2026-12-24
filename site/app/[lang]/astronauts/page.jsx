@@ -19,7 +19,7 @@ export default async function Astronauts({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath="/astronauts" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{A.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{A.back}</Link></nav>
         <h1 className="page__title">{A.title}</h1>
         <p className="page__lead">{A.lead(num(lang, PEOPLE.flown, 0), num(lang, nFlights, 0))}</p>
         <p className="note">{A.def(num(lang, PEOPLE.below100, 0))}</p>

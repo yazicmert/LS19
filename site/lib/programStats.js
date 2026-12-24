@@ -18,8 +18,8 @@ export function programStats(p) {
   const peak = years.reduce((a, b) => (b.n > a.n ? b : a), years[0]);
   const rk = new Map(); for (const m of l) if (m.lv) { const v = rk.get(m.lv) || { lv: m.lv, lvs: m.lvs || null, n: 0 }; v.n++; rk.set(m.lv, v); }
   const rockets = [...rk.values()].sort((a, b) => b.n - a.n || (a.lv < b.lv ? -1 : 1)).slice(0, 3);
-  // oran: tek başarısızlık da %100 görünmesin (en çok %99)
-  return { n: l.length, ok, fail, part: l.length - ok - fail, rate: l.length ? (ok === l.length ? 100 : Math.min(99, Math.round((100 * ok) / l.length))) : 0, first: l[0], last: l.at(-1), y0, y1, years, peak, rockets };
+  // rate: 0–1 pay; yazımı ve yuvarlaması lib/i18n.js pct'de
+  return { n: l.length, ok, fail, part: l.length - ok - fail, rate: l.length ? ok / l.length : 0, first: l[0], last: l.at(-1), y0, y1, years, peak, rockets };
 }
 // dizin sayfası: gruplara göre (ilk fırlatma yılına göre sıralı) programlar ve özetleri
 export function programGroups() {

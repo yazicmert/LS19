@@ -1,7 +1,7 @@
 // değişken şemaları: her biri kaydın gerçek değeriyle, ölçekli çizilen küçük bir SVG (300 × 150). Saf işlevler: sunucuda ve istemcide çalışır.
 // Görsel dil: mürekkep çizgiler (başvuru: Dünya, ekliptik, ekvator, Ay), kobalt nesne, eş aralıklı ölçü etiketleri; gölge ve süs yok.
 // Açıklama cümlesi i18n.js "viz" sözlüğünden gelir; şema aria-hidden, anlamı cümle taşır.
-import { num, sig } from '@/lib/i18n';
+import { num, sig, pct, dateText } from '@/lib/i18n';
 import { massNum } from '@/lib/sat';
 import { conicPoints, isOpen, projector } from '@/lib/conic';
 import { oddsOf } from '@/lib/jpl';
@@ -135,7 +135,7 @@ export function MeanAnom({ M, lang }) {
       <circle cx={cx} cy={cy} r={r} className="vz-ref" />
       {frac > 0.002 ? <path d={`M${cx},${cy}L${cx + r},${cy}A${r},${r} 0 ${frac > 0.5 ? 1 : 0} 0 ${f(end[0])},${f(end[1])}Z`} className="vz-sector" /> : null}
       <circle cx={cx + r} cy={cy} r="3" className="vz-hole" /><circle cx={f(end[0])} cy={f(end[1])} r="3.5" className="vz-dot" />
-      <Lab x={168} y={66} obj size={18}>{T(lang, `${num(lang, frac * 100, 0)}%`, `%${num(lang, frac * 100, 0)}`)}</Lab>
+      <Lab x={168} y={66} obj size={18}>{pct(lang, frac, 0)}</Lab>
       <Lab x={168} y={86}>M = {num(lang, M, 1)}°</Lab>
     </Svg>
   );
@@ -238,7 +238,7 @@ export function Albedo({ p, lang }) {
   );
 }
 // gözlem aralığı: ilk ve son gözlem; yıl çentikleri en çok 7 (1801'den bugüne 23 on yıl etiketi üst üste binerdi)
-export function Arc({ first, last }) {
+export function Arc({ first, last, lang }) {
   const y0 = +first.slice(0, 4), y1 = +last.slice(0, 4), step = [10, 20, 50, 100, 200].find((d) => (y1 + 1 - y0) / d <= 5) || 500;
   const a = Math.floor(y0 / step) * step, b = Math.ceil((y1 + 1) / step) * step, x0 = 20, L = 260, X = (y) => x0 + ((y - a) / (b - a)) * L;
   const fy = (d) => +d.slice(0, 4) + (+d.slice(5, 7) - 1) / 12, x1 = X(fy(first)), x2 = X(fy(last));
@@ -247,7 +247,7 @@ export function Arc({ first, last }) {
       <line x1={x0} y1="82" x2={x0 + L} y2="82" className="vz-ref" />
       {Array.from({ length: (b - a) / step + 1 }, (_, k) => a + k * step).map((y) => <g key={y}><line x1={f(X(y))} y1="78" x2={f(X(y))} y2="86" className="vz-ref" /><Lab x={X(y)} y="102" a="middle" size={9}>{y}</Lab></g>)}
       <rect x={f(x1)} y="70" width={f(Math.max(x2 - x1, 2))} height="10" className="vz-fill" />
-      <Lab x={Math.min(x1, 226)} y="62" obj>{first}</Lab><Lab x={Math.max(x2, 74)} y="50" a="end" obj>{last}</Lab>
+      <Lab x={Math.min(x1, 226)} y="62" obj>{dateText(lang, first)}</Lab><Lab x={Math.max(x2, 74)} y="50" a="end" obj>{dateText(lang, last)}</Lab>
     </Svg>
   );
 }
@@ -383,7 +383,7 @@ export function SatOrbitPlan({ a, e, w = 0, lang, name }) {
         <circle cx={f(c + a * (1 - e) * S * Math.cos(rot))} cy={f(c - a * (1 - e) * S * Math.sin(rot))} r="3.5" className="vz-dot" />
       </svg>
       <figcaption className="op__cap">
-        <span>{tr ? `${name}: yörünge kendi düzleminde, Dünya ile aynı ölçekte (Dünya odakta; nokta yerberi; sağa giden kesikli çizgi çıkış düğümü yönü). Ortalama elementlerden çizildi.` : `${name}: the orbit in its own plane, to scale with Earth (Earth at the focus; dot at perigee; the dashed line to the right points to the ascending node). Drawn from the mean elements.`}</span>
+        <span>{tr ? `${name}: yörünge kendi düzleminde, Dünya ile aynı ölçekte (Dünya odakta; nokta yerberi; sağa giden kesikli çizgi çıkış düğümü yönü). Ortalama öğelerden çizildi.` : `${name}: the orbit in its own plane, to scale with Earth (Earth at the focus; dot at perigee; the dashed line to the right points to the ascending node). Drawn from the mean elements.`}</span>
         <span className="mv__scale">{tr ? 'Ölçek' : 'Scale'} <b>{num(lang, R, 0)} km</b></span>
       </figcaption>
     </figure>

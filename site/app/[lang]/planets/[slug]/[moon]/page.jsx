@@ -50,7 +50,7 @@ export default async function Moon({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/${slug}/${moon}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{P.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/planets/${slug}#mo-h`}>{planet}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{P.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/planets/${slug}#mo-h`}>{planet}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{m.name}</h1>
           <p className="rec__des"><span>{M.of(planet)}</span>{m.n ? <span className="mono">{`${planet} ${m.n}`}</span> : null}{ms.length ? <a className="flag flag--cobalt" href="#ms-h">{P.missionsN(ms.length)}</a> : null}</p>

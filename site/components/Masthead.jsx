@@ -4,6 +4,7 @@ import { t, otherLang, date } from '@/lib/i18n';
 import { ISSUE, LS19_URL } from '@/lib/config';
 import { RETRIEVED } from '@/lib/asteroids';
 import { ArrowOut } from './Icon';
+import LangLink from './LangLink';
 import SiteSearch from './SiteSearch';
 import Mark from './Mark';
 import ThemeToggle from './ThemeToggle';
@@ -26,7 +27,7 @@ export default function Masthead({ lang, size = 'compact', current = null, altPa
             <span className="mast__date">{date(lang, RETRIEVED)}</span>
           </p>
         </div>
-        <nav className="mast__nav" aria-label="lookstar19">
+        <nav className="mast__nav" aria-label={L.nav.main}>
           <ul>
             {nav.map(([k, href]) => (
               <li key={k}><Link href={href} aria-current={current === k ? 'page' : sec === k ? 'true' : undefined}>{L.nav[k]}</Link></li>
@@ -38,7 +39,7 @@ export default function Masthead({ lang, size = 'compact', current = null, altPa
           <a className="mast__ls19" href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a>
           <SiteSearch lang={lang} />
           <ThemeToggle lang={lang} />
-          <Link className="mast__lang" href={`/${o}${altPath}`} hrefLang={o} lang={o}>{L.other}</Link>
+          <LangLink href={`/${o}${altPath}`} lang={o}>{L.other}</LangLink>
         </div>
       </div>
     </header>

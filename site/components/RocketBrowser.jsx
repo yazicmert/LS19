@@ -3,7 +3,7 @@
 // (?country=CN&ten=1). Ülke lib/country.js anahtarı; Ariane ve Vega hem Avrupa (ESA) hem üreticinin ülkesiyle eşleşir (lib/rockets.js)
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { t, num, tblName } from '@/lib/i18n';
+import { t, num, pct, tblName } from '@/lib/i18n';
 import { countryLabel, countryCounts } from '@/lib/country';
 import { rank, sortBy } from '@/lib/search';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
@@ -44,7 +44,7 @@ export default function RocketBrowser({ lang, rows }) {
                   <td className="txt">{v.cc.length ? v.cc.map((k) => countryLabel(lang, k)).join(' / ') : '—'}</td>
                   <td className="txt">{v.maker.join(' / ') || '—'}</td>
                   <td className="r">{num(lang, v.total, 0)}</td>
-                  <td className="r">{v.total ? `${num(lang, (100 * v.success) / v.total, v.success === v.total ? 0 : 1)} %` : '—'}</td>
+                  <td className="r">{v.total ? pct(lang, v.success / v.total) : '—'}</td>
                   <td className="r">{year(v.first)}</td>
                   <td className="r">{v.last || '—'}</td>
                   <td className="r">{v.length != null ? num(lang, v.length, 1) : '—'}</td>
