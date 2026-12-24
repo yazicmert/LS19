@@ -76,6 +76,14 @@ export function mergeVehicle(v, detail, all = []) {
   // yan yana üç gövde GCAT'te bazen "1. kademe × 3" yazılır (Lijian-2): ortadaki 1. kademe, ötekiler yan itici
   const one = st.find((s) => s.no === '1');
   if (one && one.mult > 1 && !st.some((s) => s.no === '0')) st = [{ ...one, no: '0', mult: one.mult - 1 }, ...st.map((s) => (s === one ? { ...one, mult: 1 } : s))];
+  // motor başına itki kademenin itkisiyle 2,5 kattan çok çelişiyorsa ya da kademe itkisi yokken 1. kademeninkini aşıyorsa (GCAT YF-85: 4000 kN)
+  // birim ya da sayı yanlıştır; hangisi olduğu bilinmediğinden motor başına değer gösterilmez
+  const t1 = one && one.thrust;
+  st = st.map((s) => {
+    const T = isStage(s) && s.eng && s.eng.thrust ? s.eng.thrust * (s.neng || 1) : 0;
+    const bad = T && (s.thrust ? T > 2.5 * s.thrust || T < 0.4 * s.thrust : t1 && s.no > '1' && T > t1);
+    return bad ? { ...s, eng: { ...s.eng, thrust: null } } : s;
+  });
   S.stages = st;
   const sum = (f, k) => st.filter((s) => isStage(s) && f(s)).reduce((n, s) => n + (s.mult || 1) * (s[k] || 0), 0);
   const drop = (k) => { if (S[k] != null && !S.src[k]) { S[k] = null; S.dropped.push(k); } };
