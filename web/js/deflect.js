@@ -131,7 +131,10 @@ export class DeflectEngine {
   constructor(spk) {
     this.spk = spk instanceof SPKKernel ? spk : new SPKKernel(spk);
     this.bp = new Float64Array(NP * 3); this.bEt = NaN; this.nfev = 0;
-    this.rtol = 1e-11; this.atolR = 1e-3; this.atolV = 1e-9;
+    // Ölçü yakınsamadan (Apophis 2029, 38.011 km): 1e-11 / 1e-3 km / 1e-9 km/s ile taramanın başlangıcı 1980 olunca 69 km, 1905 olunca 19.400 km sayısal hata
+    // birikiyordu (yörüngeler geçişlerde hatayı büyütür); bu değerlerle 0,4 ve 118 km. Türev çağrısı 2,6 katıdır (50 yıl ≈ 0,3 s).
+    this.rtol = 1e-13; this.atolR = 1e-5; this.atolV = 1e-12;
+    this.stmTol = [1e-11, 1e-3, 1e-9];                                    // STM yalnız türev verir: gevşek tolerans kısmi türevlere ~1e-6 bağıl hata katar
     this.ng = null;                                                       // kütleçekimsel olmayan model (ngFromSbdb); null: yalnız kütleçekim
     this.earthJ2 = true;                                                  // yakın geçişte Dünya J2
     this.pEt = NaN; this.pole = null;
@@ -302,6 +305,11 @@ export class DeflectEngine {
   }
   // STM ile tümleme: Φ(et1, et0); stops: ara anlar -> Φ(stop, et0) kaydı
   stm(et0, y0, et1, stops = [], opt = {}) {
+    const tol = [this.rtol, this.atolR, this.atolV];
+    [this.rtol, this.atolR, this.atolV] = this.stmTol;
+    try { return this.stmYol(et0, y0, et1, stops, opt); } finally { [this.rtol, this.atolR, this.atolV] = tol; }
+  }
+  stmYol(et0, y0, et1, stops, opt) {
     const Y = new Float64Array(42); Y.set(y0.slice(0, 6)); for (let i = 0; i < 6; i++) Y[6 + i * 7] = 1;
     const out = [];
     let et = et0, y = Y;
