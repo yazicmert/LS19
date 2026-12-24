@@ -318,6 +318,14 @@ export function buildShots(P, opts = {}) {
   return S;
 }
 
+// alçalan aracın Ay merkezinden R (km) uzaklığa inmesine kalan süre (s), iki cisim yayı; yay oraya inmiyorsa null
+export function inisAni(x, R) {
+  const r = sub(x.r, E.moonPos(x.t)), v = sub(x.v, E.moonVel(x.t)), { a, e, rp, ra } = E.elements(r, v, E.MU_M), rn = norm(r);
+  if (!(e < 1 && e > 1e-6) || R < rp || R > ra || rn < R) return null;
+  const ea = (q) => Math.acos(clamp((1 - q / a) / e, -1, 1)), kep = (u) => u - e * Math.sin(u), E1 = E.dot(r, v) < 0 ? -ea(rn) : ea(rn) - 2 * Math.PI;
+  return (kep(-ea(R)) - kep(E1)) / Math.sqrt(E.MU_M / a ** 3);
+}
+
 const tStart0 = (s, P) => s.T(P)[0][1], INTRO_S = 3.4;
 // görev kontrol anonsları (konuşma sentezi): olay anahtarı → kısa söz (alt yazı gösterilirken söylenir)
 // müzikteki gerilim (nabız) düzeyi, bölüme göre (cineaudio.js intensity): yolculukta sakin, yakışlarda ve inişte yüksek; kapanışta yok
@@ -820,6 +828,10 @@ export class Cinema {
     const k = x.phase === 'AY_YORUNGESI' ? 'DOI' : x.phase === 'INIS_SUZULME' ? 'PDI' : null;
     if (!k || P[k] == null || x.tNext < P[k] - 2000) return;                          // Ay yörüngesinde sıradaki yakış LOI-2 de olabilir (DOI'den en az bir tur önce)
     const d = x.tNext - P[k]; if (d) for (const q of ['DOI', 'SEP2', 'PDI', 'INDI']) if (P[q] != null && (k === 'DOI' || q === 'PDI' || q === 'INDI')) P[q] += d;
+    // Ay yörünge kademesi irtifa ölçütüyle ayrılır (hSep): o yüksekliğe iniş anı iki cisim yayından; plandaki "PDI − 200 s" 8–149 s sapar, ayrılma çekimden önce oluyordu
+    const D = this.h.ui.design; if (k === 'PDI' && P.SEP2 != null && x.k === 1 && D && D.SEP2) { const dt = inisAni(x, VIEW.site.r + D.SEP2.hSep); if (dt != null) P.SEP2 = x.t + dt; }
+    // süren Ay yörüngesi çekimi, öne gelen olayın önünde biter
+    const s = this.shot, son = P.SEP2 != null ? P.SEP2 - 110 : P.PDI - 400; if (s && s.id === 'llo' && son < s.tEnd) s.tEnd = Math.max(x.t, son);
   }
 
   // ----- her kare (app.js, world.update'ten önce)

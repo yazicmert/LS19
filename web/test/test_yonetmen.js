@@ -140,6 +140,13 @@ for (const [ad, gec] of [['plana uyan iniş', 0], ['3000 s geç iniş', 3000], [
     f.bitti === 'ended' && f.enUzun < 2.2 && f.kara < 16 && f.loi > 5 && f.tli > 8 && f.inis > 12 && /approach|touchdown/.test(f.temas), oz);
 }
 {
+  // iniş kademesinin ayrılma anı: iki cisim yayında yüksekliğe iniş süresi, bağımsız sayısal yayılımla (RK4, 0,05 s) aynı; periselen daha yüksekse null
+  const t = INS, m = E.MU_M, rp = E.R_M + 9, ra = E.R_M + 111, a = (rp + ra) / 2, R = E.R_M + 15, f = ([x, y, u, v]) => { const k = -m / Math.hypot(x, y) ** 3; return [u, v, k * x, k * y]; }, top = (p, q, h) => p.map((w, i) => w + q[i] * h);
+  let s = [ra, 0, 0, Math.sqrt(m * (2 / ra - 1 / a))], sn = 0, h = 0.05, x0 = null, dt0 = 0; while (Math.hypot(s[0], s[1]) > R && sn < 4000) { if (!x0 && sn > 700) { x0 = s.slice(); dt0 = sn; } const a1 = f(s), a2 = f(top(s, a1, h / 2)), a3 = f(top(s, a2, h / 2)), a4 = f(top(s, a3, h)); s = s.map((w, i) => w + h / 6 * (a1[i] + 2 * a2[i] + 2 * a3[i] + a4[i])); sn += h; }
+  const X = { t, r: E.add(E.moonPos(t), [x0[0], x0[1], 0]), v: E.add(E.moonVel(t), [x0[2], x0[3], 0]) }, dt = C.inisAni(X, R);
+  check('iniş kademesinin ayrılma anı (15 km): yay süresi sayısal yayılımla 0,1 s içinde aynı; ulaşılmayan yükseklikte null', Math.abs(dt - (sn - dt0)) < 0.1 && C.inisAni(X, rp - 1) === null, `${dt.toFixed(2)} / ${(sn - dt0).toFixed(2)} s`);
+}
+{
   // sonuç yokken (iniş tamamlanmadan) kapanış kartı başarı yazmaz, temas hızı uydurmaz
   const kart = async (x) => { let baslik = null, satir = null; const c = Object.create(C.Cinema.prototype); Object.assign(c, { cut: P.normalize({}), h: { ui: {} } }); Object.defineProperty(c, 'ui', { value: { summary: async (q) => { satir = q.map((a) => a.label); return { box: 0, run() {} }; }, card: (k) => { baslik = k.title; return dugum(); }, root: dugum(), credits: () => dugum(), after() {} } }); c.closingCard(x); await new Promise((r) => setTimeout(r)); return [baslik, satir.includes('Temas: dikey')]; };
   const yok = await kart({ t: 1, dv: 1, result: null }), iyi = await kart({ t: 1, dv: 1, result: { ok: true, v_mps: [0, 0, -1] } }), kotu = await kart({ t: 1, dv: 1, result: { ok: false } });
