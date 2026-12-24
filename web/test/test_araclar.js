@@ -99,22 +99,29 @@ def indir(url):
     if n is None: raise K.Hata('403')
     if n == 'html': return b'<html>'
     return json.dumps([{'OBJECT_NAME': 'X', 'EPOCH': 'e', 'MEAN_MOTION': plan['t']}] * n).encode()
-eski = K.yenile; K.yenile = lambda k: eski(k, getir=indir, simdi=lambda: plan['t'], bekle=lambda s: None)
+eski = K.yenile; K.yenile = lambda k: eski(k, getir=indir, simdi=lambda: plan['t'], bekle=lambda s: print('bekle %g' % s))
 try: K.ana(['--klasor', ${JSON.stringify(kl)} + '/out'])
 except K.Hata as e: print('HATA', e); sys.exit(1)`, JSON.stringify(plan)], { encoding: 'utf8', env: { ...process.env, LS19_UZAK: adres } });
     return { kod: r.status, cikti: r.stdout + r.stderr }; };
   const dal = () => { const s = spawnSync('git', ['--git-dir', uzak, 'rev-parse', 'data'], { encoding: 'utf8' }); return s.status ? null : s.stdout.trim(); };
   const oku = (f) => JSON.parse(execFileSync('git', ['--git-dir', uzak, 'show', 'data:' + f], { maxBuffer: 64e6 }));
+  const S2 = 2 * 3600e3;                                                                 // CelesTrak kuralı: aynı dosya en sık 2 saatte bir
   const a = kos({ t: 1000, n: { '*': 2000, 'gp_active.json': 6000 } }), m1 = a.kod === 0 ? oku('meta.json') : {};
   check('kopya: ilk kurulum (dal yok) bütün dosyaları ve indirme anlarını yazar', a.kod === 0 && m1.t === 1000 && Object.keys(m1.indirme).length === 12 && m1.dosyalar['gp_active.json'] > 1e5 && oku('vercel.json').git.deploymentEnabled === false);
-  const b = kos({ t: 2000, n: { '*': 2000, 'gp_active.json': 1, 'sup_iss.json': null } }), m2 = oku('meta.json');
-  check('kopya: tek kayıtlık yanıt büyük listenin yerine geçmez; t eski dosyanın gerçek anında kalır', b.kod === 0 && oku('gp_active.json').length === 6000 && m2.t === 1000 && m2.indirme['sup_iss.json'] === 1000 && m2.indirme['sup_starlink.json'] === 2000);
-  const once = dal(), c = kos({ t: 3000, n: { '*': 'html' } });
-  check('kopya: hiçbir dosya yenilenmediyse dal değişmez, iş başarısız', c.kod === 1 && dal() === once && oku('meta.json').t === 1000);
+  const a2 = kos({ t: 1000 + S2 - 600e3, n: { '*': 3000, 'gp_active.json': 7000 } });
+  check('kopya: 2 saat dolmadan koşan iş CelesTrak\'a hiç sormaz, başarılı biter, dal değişmez', a2.kod === 0 && /süresi gelen dosya yok/.test(a2.cikti) && !/ok gp_active/.test(a2.cikti) && oku('meta.json').t === 1000 && oku('gp_active.json').length === 6000, a2.cikti);
+  const b = kos({ t: 1000 + S2, n: { '*': 2000, 'gp_active.json': 1, 'sup_iss.json': null } }), m2 = oku('meta.json');
+  check('kopya: tek kayıtlık yanıt büyük listenin yerine geçmez; t eski dosyanın gerçek anında kalır', b.kod === 0 && oku('gp_active.json').length === 6000 && m2.t === 1000 && m2.indirme['sup_iss.json'] === 1000 && m2.indirme['sup_starlink.json'] === 1000 + S2);
+  const b2 = kos({ t: 2000 + S2, n: { '*': 2000, 'gp_active.json': 6500, 'sup_iss.json': 1500 } }), m3 = oku('meta.json');
+  check('kopya: sonraki saat yalnız inmeyenler yeniden sorulur', b2.kod === 0 && /2\/2 dosya/.test(b2.cikti) && m3.indirme['gp_active.json'] === 2000 + S2 && m3.indirme['sup_starlink.json'] === 1000 + S2, b2.cikti);
+  const b3 = kos({ t: 1000 + 2 * S2 - 30e3, n: { '*': 2000, 'gp_active.json': 6500 } });
+  check('kopya: sürenin dolmasına 30 saniye kala başlayan iş o kadar bekleyip indirir, bir saat kaybetmez', b3.kod === 0 && /bekle 30\n/.test(b3.cikti) && /12\/12 dosya|10\/10 dosya/.test(b3.cikti), b3.cikti);
+  const m4 = oku('meta.json'), once = dal(), c = kos({ t: 3000 + 4 * S2, n: { '*': 'html' } });
+  check('kopya: hiçbir dosya yenilenmediyse dal değişmez, iş başarısız', c.kod === 1 && dal() === once && oku('meta.json').t === m4.t);
   const d = kos({ t: 4000, n: { '*': 2000, 'gp_active.json': 6000 } }, path.join(TMP, 'olmayan.git'));
   check('kopya: depo okunamıyorsa durur (boş kopyayla üzerine yazılmaz)', d.kod === 1 && /okunamadı/.test(d.cikti) && dal() === once);
   const yml = fs.readFileSync(KOK + 'tools/veri_deposu/celestrak-data.yml', 'utf8');
-  check('kopya iş akışı betiği çağırır; 2 saatlik aralık ve tek seferde bir koşu korunur', /python3 celestrak_kopya\.py/.test(yml) && /17 \*\/2 \* \* \*/.test(yml) && /cancel-in-progress: false/.test(yml) && !/\|\| mkdir/.test(yml));
+  check('kopya iş akışı betiği çağırır; saatte bir denenir (2 saat kuralını betik tutar), tek seferde bir koşu', /python3 celestrak_kopya\.py/.test(yml) && /'17 \* \* \* \*'/.test(yml) && /cancel-in-progress: false/.test(yml) && !/\|\| mkdir/.test(yml));
 }
 
 // ---------------------------------------------------------------- varlık paketleri
@@ -161,4 +168,4 @@ except K.Hata as e: print('HATA', e); sys.exit(1)`, JSON.stringify(plan)], { enc
   check('koşturucu: kalan, özetsiz biten, asılan ve çöken testler adıyla başarısız', hepsi.kod === 1 && /5 test başarısız/.test(hepsi.m) && /test_kalan\.js BAŞARISIZ [^\n]*çıkış 1/.test(hepsi.m) && /test_dalgin\.js BAŞARISIZ [^\n]*özet satırı yok/.test(hepsi.m)
     && /test_sessiz\.js BAŞARISIZ/.test(hepsi.m) && /test_asili\.js BAŞARISIZ [^\n]*3 sn'de bitmedi/.test(hepsi.m) && /test_cokuk\.js ÇÖKTÜ/.test(hepsi.m) && /test_cokuk\.js BAŞARISIZ/.test(hepsi.m), hepsi.m);
 }
-bitir('test_araclar', 30);
+bitir('test_araclar', 33);

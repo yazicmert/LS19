@@ -441,6 +441,8 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .lp-day { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9px; background: var(--surface-2); line-height: 1.05; }
 .lp-day b { font-size: 15px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .lp-day span { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.lp-day .yr { font: 500 12px var(--mono); color: var(--text-muted); letter-spacing: 0; }
+.lp-exact { flex: 1; min-width: 0; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-yr { font: 500 12px var(--mono); color: var(--text-muted); width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
 .lp-det { padding-left: 56px; }
 .lp-cd { font: 500 20px var(--mono); letter-spacing: -.01em; color: var(--accent-2); font-variant-numeric: tabular-nums; margin: 2px 0 6px; }

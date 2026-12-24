@@ -103,7 +103,7 @@ export class LagrangeBrief extends BriefShell {
       ['En büyük uzaklık', G.fmtKm(r.maxKm)], ['Tümleme doğruluğu (ΔC)', fmtUs(r.dC)]];
     if (r.growthMeas && r.growthLin > 0 && Math.abs(r.growthMeas / r.growthLin - 1) < 0.25) rows.splice(5, 0, ['e-katlanma (tümlemeden)', G.fmtDays(1 / r.growthMeas)]);
     const lesson = I.efoldDays != null
-      ? (em && ['L1', 'L2'].includes(I.id) ? 'Kararsız noktada durmak için araç düzenli küçük düzeltmeler yapar ya da noktanın çevresindeki halo yörüngesine yerleşir: Gateway\'in NRHO\'su böyle bir yörünge.' : 'Kararsız noktada durmak için araç düzenli küçük yörünge düzeltmeleri yapar; JWST ve SOHO böyle durur.')
+      ? (em && ['L1', 'L2'].includes(I.id) ? 'Kararsız noktada durmak için araç düzenli küçük düzeltmeler yapar ya da noktanın çevresindeki halo yörüngesine yerleşir: Artemis\'in bekleme yörüngesi NRHO böyle bir yörüngedir.' : 'Kararsız noktada durmak için araç düzenli küçük yörünge düzeltmeleri yapar; JWST ve SOHO böyle durur.')
       : 'Kararlı noktada araç kendiliğinden kalır: Coriolis etkisi onu noktanın çevresinde döndürür. Truva asteroitleri milyarlarca yıldır böyle durur.';
     body.innerHTML = `<div class="brief-verdict ${esc(v.kind)}" role="status"><b>${esc(tr(v.title))}</b><p>${esc(tr(v.detail))}</p></div>
       <dl class="brief-sum">${rows.map(([k, x]) => `<div><dt>${esc(tr(k))}</dt><dd>${esc(tr(x))}</dd></div>`).join('')}</dl>

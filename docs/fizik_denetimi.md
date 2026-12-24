@@ -616,10 +616,12 @@ Kurallar NASA'nın Artemis I hava kriterleri bilgi notundan ve 45. Hava Filosu f
 |---|---|---|---|
 | Yağış | ≥ 0,2 mm/sa | Olasılık ≥ %40 | |
 | Yıldırım | WMO 95–99, ±1 saat | CAPE ≥ 1000 J/kg | |
-| Kalkış rüzgârı (120 m ya da 10 m esintisi) | ≥ 34 kt | ≥ 25 kt | Artemis I: 132,5 ft'te 29–39 kt |
+| Kalkış rüzgârı | 10 m esintisi ≥ 29 kt ya da 120 m ortalaması ≥ 34 kt | ≥ 25 kt | Artemis I tepe rüzgârı: 132,5 ft'te 29 kt, 457,5 ft'te 39 kt |
 | Kalın bulut | — | ≥ %90 | Katman kalınlığı modelde yok |
 | 250 hPa rüzgârı | — | ≥ 100 kt | |
 | Sıcaklık | — | < 5,2°C | 41,4°F, kriyojenik yakıt doldurma |
+
+Open-Meteo'da yağış, yağış olasılığı ve esinti önceki saatin değeridir; bunlar kalkış anını içeren saatten, öbürleri en yakın saatten alınıyor. Kota dolunca (HTTP 429) istek, sınırın açılacağı ana dek yinelenmiyor.
 
 Hiç veri yoksa sonuç "veri yok" oluyor; yanıltıcı "uygun" ya da "uygun değil" yazılmıyor. Resmî kurallardaki elektrik alanı, anvil ve debris bulutu mesafeleri modelde yok.
 

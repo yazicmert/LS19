@@ -9,6 +9,7 @@
 // Saf yardımcılar (tilesAround, ringArea, polygonsFromLayer, padXZ) Node'da sınanır: test/test_padground.js.
 import { decodeTile } from './mvt.js';
 import { inRect } from './kscmodels.js';
+import { destPoint, R_M } from './padground.js';
 
 export const TILEJSON = 'https://tiles.openfreemap.org/planet';
 export const Z = 14, RADIUS_M = 8000, MIN_H = 2.5;
@@ -32,9 +33,13 @@ export function tilesAround(lat, lon, r = RADIUS_M, z = Z) {
 // karo içi nokta → rampa çerçevesi (m): [doğu, güney] ve eğrilik düşüşü
 export function padXZ(tile, extent, px, py, site) {
   const n = 2 ** tile.z, lon = (tile.x + px / extent) / n * 360 - 180, yy = Math.PI * (1 - 2 * (tile.y + py / extent) / n), lat = Math.atan(Math.sinh(yy)) / D2R;
-  const east = (lon - site.lon) * D2R * R_E * Math.cos(site.lat * D2R), north = (lat - site.lat) * D2R * R_E;
-  return [east, -north];
+  // zeminin ağıyla (padground.js buildGround) aynı izdüşüm: küre noktasının rampadaki teğet düzleme dik izi. Eşdikdörtgen yaklaşım (Δboylam · cos φ₀)
+  // 8 km'de 28,6° enlemde 3 m, 63°'de 11 m kayıyor, binalar görüntüdeki yerlerinden ayrılıyordu
+  const p = lat * D2R, p0 = site.lat * D2R, dl = (lon - site.lon) * D2R;
+  return [R_M * Math.cos(p) * Math.sin(dl), -R_M * (Math.sin(p) * Math.cos(p0) - Math.cos(p) * Math.sin(p0) * Math.cos(dl))];
 }
+// tersi: rampa çerçevesi (doğu, güney; m) → [enlem, boylam] (derece)
+export function padLL(e, s, site) { const d = Math.hypot(e, s); return d > 0 ? destPoint(site.lat, site.lon, Math.atan2(e, -s), R_M * Math.asin(Math.min(1, d / R_M))) : [site.lat, site.lon]; }
 // işaretli alan (karo biriminde, y aşağı): > 0 saat yönü (MVT dış halkası)
 export function ringArea(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return a / 2; }
 // building katmanı → çokgenler { outer: [[x, z]], holes: [[[x, z]]], h, minH, color } (rampa çerçevesi, m); r metre dışı ve alçak yapılar atılır
@@ -229,7 +234,7 @@ export class OsmBuildings {
     let n = 0;
     for (const p of this.polys) {
       if (isSlender(p)) continue;
-      const lat = this.site.lat - p.c[1] / R_E / D2R, lon = this.site.lon + p.c[0] / (R_E * Math.cos(this.site.lat * D2R)) / D2R, v = sampler(lat, lon);
+      const v = sampler(...padLL(p.c[0], p.c[1], this.site));
       if (!v) continue;
       const m = (v[0] + v[1] + v[2]) / 3, k = m < 0.25 ? 0.25 / Math.max(m, 0.01) : m > 0.92 ? 0.92 / m : 1;
       p.rgb = v.map((x) => Math.min(1, x * k)); n++;

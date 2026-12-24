@@ -128,6 +128,19 @@ const R5 = solvePDG(lunar(), { Nfinal: 60 });
 }
 function sub3(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 
+// ---------------------------------------------------------------- 5b) son zaman araması: Pontryagin (dolaylı atış) çözümüyle
+{
+  // Merkezi çekim, yol kısıtı yok; 110×15 km yörüngenin perisinden 120 m'deki kapıya. Bağımsız çözüm: scipy'de eşdurum denklemleriyle atış (itki en az–en çok–en az–en çok yapısı serbest,
+  // artık < 1e-12): menzil açısı 12° → 981,8474 kg / 357,86 s, 16° → 981,2601 kg / 432,24 s. 16°'de aşama 1 araması son zamanı ~%9 uzağa koyar; pencere kaydırılmazsa 2,2 kg fazla yakıt.
+  const MU = 4902.800118e9, R = 1735470, rp = R + 15000, ra = 1737400 + 110000, v = Math.sqrt(2 * MU * ra / (rp * (rp + ra)));
+  for (const [deg, ref, tRef] of [[12, 981.8474, 357.86], [16, 981.2601, 432.24]]) {
+    const a = deg * Math.PI / 180, up = [Math.sin(a), 0, Math.cos(a)];
+    const S = solvePDG({ r0: [0, 0, rp], v0: [v, 0, 0], m0: 2330, mDry: 980, rho1: 1200, rho2: 10800, alpha: 1 / (325 * 9.80665), surfaceR: R, rf: up.map((x) => x * (R + 120)), vf: up.map((x) => -9.4 * x),
+      gfun: (r) => { const n = norm(r), k = -MU / n ** 3; return r.map((x) => x * k); } }, { Nfinal: 60, convPasses: 6 });
+    check(`son zaman araması, ${deg}° menzil: yakıt Pontryagin çözümünün %0,05 içinde (altında değil)`, S.ok && S.fuel > ref - 0.01 && S.fuel < ref * 1.0005, `${S.fuel?.toFixed(3)} kg / ${S.tf?.toFixed(1)} s (atış: ${ref} kg / ${tRef} s)`);
+  }
+}
+
 // ---------------------------------------------------------------- 6) gevşek kısıtlar
 {
   const slow = { funnel: { n: up, vd0: 9.4, kd: 0.03, vh0: 1, kh: 0.06, tail: 400, vsite: [0, 0, 0] } };            // çok yavaş iniş koridoru: sert halde uygun tf yok

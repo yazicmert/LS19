@@ -49,7 +49,7 @@ async function kenarPut(host, key, entry, staleS) {
 // bir kaynağa her ziyaretçi yeni istek yollar. Süre `bekle`den gelir (ortam.js): hata — olağan arıza, ret — 403/429. Yalnız KAYNAĞA gitmeyi
 // engeller; önbellekteki eski kayıt sunulmaya devam eder. İstemciye giden hata yanıtı yine no-store'dur (yanit.js).
 const HATALAR = new Map(), BEKLE = { hata: 60, ret: 1800 };
-async function hataOku(host, key) {
+export async function hataOku(host, key) {
   const now = Date.now(); let k = HATALAR.get(key);
   if (!k && typeof caches !== 'undefined') {
     try { const r = await caches.default.match(anahtarIstegi(host, 'hata:' + key)); if (r) { k = await r.json(); HATALAR.set(key, k); } } catch (e) { /* kayıt isteğe bağlı */ }
@@ -58,7 +58,7 @@ async function hataOku(host, key) {
   if (now >= k.bitis) { HATALAR.delete(key); return null; }
   const e = new Error(k.ileti); e.status = k.status; e.kayitli = true; return e;
 }
-async function hataYaz(host, key, e, bekle) {
+export async function hataYaz(host, key, e, bekle) {
   if (e.kayitli || e.mesgul) return;                                                    // sıra dolu: kaynağın arızası değil
   const s = reddedildi(e) ? bekle.ret : bekle.hata, k = { bitis: Date.now() + s * 1000, ileti: String(e.message || e).slice(0, 200), status: e.status || 0 };
   if (HATALAR.size > 500) HATALAR.clear();
@@ -133,7 +133,7 @@ async function kenarYanit(host, key) {
 const birak = (k) => { try { k && k.res.body && k.res.body.cancel(); } catch (e) { /* */ } };
 
 // akisli(ctx, { key, ttl, stale, bekle, loader }) → { body: ReadableStream, meta, katman, hata? }
-//   loader() → { body: ReadableStream, meta }    (meta.t burada yazılır)
+//   loader(son) → { body: ReadableStream, meta }    (meta.t burada yazılır) · son: süresi dolmuş kaydın meta'sı (yoksa null)
 // Öncü deftere yükleyici ÇAĞRILMADAN yazılır; kaydı 'bitti' (Cache API yazımı tamam) ya da 'hata' ile kapanır.
 export async function akisli({ host, waitUntil }, { key, ttl, stale = 7 * 86400, bekle = BEKLE, loader }) {
   // kaydın kendi ttl'i (meta.ttl) varsa o geçerli: ör. kopyadan gelen liste 30 dk, CelesTrak'tan gelen 2 sa (aynı anahtar)
@@ -157,7 +157,7 @@ export async function akisli({ host, waitUntil }, { key, ttl, stale = 7 * 86400,
   if (taze(son)) { birak(eski); bitir('bitti'); return { body: son.res.body, meta: son.meta, katman: 'kenar' }; }      // ilk bakıştan sonra başka bir istek yazmış olabilir
   birak(son);
   let r;
-  try { const kayitli = await hataOku(host, key); if (kayitli) throw kayitli; r = await loader(); }
+  try { const kayitli = await hataOku(host, key); if (kayitli) throw kayitli; r = await loader(eski && eski.meta); }
   catch (e) { await hataYaz(host, key, e, bekle); bitir('hata', { hata: e }); return eskiYaDa(e); }
   birak(eski);
   const meta = { ...r.meta, t: r.meta.t || Date.now() };
