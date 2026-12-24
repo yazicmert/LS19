@@ -179,12 +179,14 @@ function dims(file) {
     /old\.dispose\(\)/.test(up) && /if \(!t\) continue;/.test(up) && /swap\(old, t\);/.test(up));
   check('yükseltme: eski doku sahnedeki her malzemede (özellikler ve uniform\'lar) yenisiyle değişir, sonra atılır (iniş arazisi Ay renk dokusunu map olarak kullanır)',
     /this\.scene\.traverse\(/.test(up) && /if \(m\[k\] === old\) \{ m\[k\] = t; m\.needsUpdate = true; \}/.test(up) && /if \(u && u\.value === old\) u\.value = t;/.test(up) && up.indexOf('swap(old, t)') < up.indexOf('old.dispose()') && /map: A\.mcol/.test(sc));
-  // statik bulut dokusu: gerçek bulutlar gelirse tam çözünürlüklüsü indirilmez (davranış: sahte "this" ile; loadTextures Node'da başarısız olur ve {} döner)
+  check('yükseltme: her doku ekran kartına geçince ayrı karede devreye girer (üçü aynı karede girince o kare donuyordu)',
+    /if \(kat === 2\) o\.hazir = \(k, t\) => this\.applyUpgrade\(\{ \[k\]: t \}, kat\);/.test(up) && /if \(kat !== 2\) this\.applyUpgrade\(T, kat\);/.test(up) && /hazir\(s\.key, t\); await nextFrame\(\); await nextFrame\(\);/.test(rd('../js/texload.js')));
+  // statik bulut dokusu: gerçek bulutlar gelirse tam çözünürlüklüsü indirilmez (davranış: sahte "this" ile; indirme isteği sayılır, doku inmez)
   {
     const { register } = await import('node:module'); register('./importmap_loader.mjs', import.meta.url);
     const { World } = await import('../js/scene.js');
     const run = async (real, { early = true, never = false } = {}) => {
-      const calls = [], w = Object.assign(Object.create(World.prototype), { texUp: {}, renderer: null, base: '', earthU: { useReal: { value: 0 } }, applyUpgrade: (T) => calls.push(T) });
+      const calls = [], w = Object.assign(Object.create(World.prototype), { texUp: {}, renderer: null, base: '', earthU: { useReal: { value: 0 } }, texGetir: async (k) => { calls.push(k); return false; } });
       const job = new Promise((r) => setTimeout(() => { if (real) w.earthU.useReal.value = 1; r(real); }, 30));
       if (!never && early) w.realP = job;
       if (!never && !early) setTimeout(() => { w.realP = job; }, 10);

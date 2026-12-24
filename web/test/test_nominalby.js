@@ -63,7 +63,7 @@ const total = (n) => Object.entries(n).filter(([k, v]) => v != null && k !== 'LL
 {
   const app = rd('../js/app.js'), nom = rd('../js/nominal.js'), mk = rd('../test/make_designs.js');
   check('app.js: cachedDesign hazır tasarımla nominalBy\'ı taşır ve oturum önbelleğine koyar (sonradan hesaplananlar saklanır)', /nominalBy: \{ \.\.\.\(v\.nominalBy \|\| \{\}\) \}/.test(app) && /designCache\.set\(cacheKey\(ms, cfg\), e\); return e;/.test(app));
-  check('app.js: Δv nominal anahtarı güdüm + (\'+2\' iki kademe) ve nominalBy\'dan okunur', /const nominalKey = \(\) => \(optimalOk \? landingMode : 'zem'\) \+ \(vehicleMode === 'two' \? '\+2' : ''\)/.test(app) && /ce\.nominalBy\[key\]/.test(app));
+  check('app.js: Δv nominal anahtarı güdüm + (\'+2\' iki kademe) ve nominalBy\'dan okunur', /const nominalKey = \(\) => nomGudum \+ \(vehicleMode === 'two' \? '\+2' : ''\)/.test(app) && /nomGudum = guncelGudum\(\);/.test(app) && /guncelGudum[\s\S]{0,120}optimalOk \? landingMode : 'zem'/.test(app) && /ce\.nominalBy\[key\]/.test(app));
   check('nominal.js ve make_designs.js aynı koşu işlevini kullanır (flyNominal)', /flyNominal/.test(nom) && /flyNominal/.test(mk) && /NOMINAL_BY/.test(mk) && !/new Mission\(/.test(nom));
   const boot = app.slice(app.indexOf('async function boot()'), app.indexOf('let skyInit = false;')), init = app.slice(app.indexOf('function initSky()'), app.indexOf('function idleInitSky()'));
   check('gökyüzü katmanları (SatLayer, AsteroidLayer, Updater, Tracker, SkyUI…) açılışta kurulmaz', !/new (SatLayer|AsteroidLayer|Updater|Tracker|SkyUI|AstUI|ImpactUI)\(/.test(boot) && /new SatLayer\(/.test(init) && /new AsteroidLayer\(/.test(init) && /updater\.start\(\)/.test(init));

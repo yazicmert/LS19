@@ -162,8 +162,11 @@ export class World {
   async texGetir(keys, kat) {
     const specs = this.eksikDoku(keys, kat); if (!specs.length) return true;
     const o = kat === 2 ? { lowmem: false, conc: 1, priority: 'low', idle: true } : { lowmem: true, conc: 2, priority: 'low' };
+    // tam çözünürlükte her doku ekran kartına geçince ayrı karede devreye girer: aktarım ilk çizimde biter, üçü aynı karede girince o kare üçünü birden
+    // bekliyordu (yazılım çiziminde 2 sn donma; docs/performans.md §22)
+    if (kat === 2) o.hazir = (k, t) => this.applyUpgrade({ [k]: t }, kat);
     let T = {}; try { T = await loadTextures(this.renderer, this.base, { specs, ...o }); } catch (e) { T = {}; }
-    this.applyUpgrade(T, kat);
+    if (kat !== 2) this.applyUpgrade(T, kat);
     return !this.eksikDoku(keys, kat).length;
   }
   texIsrar(keys, kat) { return israrla(() => this.texGetir(keys, kat)); }

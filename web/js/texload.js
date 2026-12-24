@@ -187,7 +187,7 @@ async function upload(renderer, t, idle = false) {
 
 // { day, night, clouds, spec, enorm, mcol, mnorm, mh, stars } → THREE.Texture | null; tick(ad): ilerleme (doku başına 2 çağrı: çözüldü, GPU'da)
 // priority: fetch önceliği (tam çözünürlüğe yükseltme 'low' ister: etkileşimi ve parça indirmelerini geciktirmesin)
-export async function loadTextures(renderer, base, { specs = TEX, lowmem = false, tick = () => {}, conc = lowmem ? 2 : 3, priority = null, idle = false } = {}) {
+export async function loadTextures(renderer, base, { specs = TEX, lowmem = false, tick = () => {}, conc = lowmem ? 2 : 3, priority = null, idle = false, hazir = null } = {}) {
   const useBm = await bitmapSupported();
   // index.html'deki erken indirme (#earlyFetch) bu dosyayı başlattıysa aynı söz kullanılır (tek istek); başarısız indirme bir kez yeniden denenir
   const early = (globalThis.LS19_EARLY && globalThis.LS19_EARLY.tex) || {};
@@ -215,7 +215,7 @@ export async function loadTextures(renderer, base, { specs = TEX, lowmem = false
         if (b2) { try { t = await decode(b2, fb.spec); } catch (e) { t = null; } }
       }
       out[s.key] = t; tick(s.f + (t ? '' : ' (yok)'));
-      if (t) gpu = gpu.then(() => upload(renderer, t, idle)).then(() => tick(s.f + ' (GPU)')); else tick(s.f + ' (GPU, yok)');          // GPU yüklemeleri sıralı: tek GL bağlamı
+      if (t) gpu = gpu.then(() => upload(renderer, t, idle)).then(async () => { tick(s.f + ' (GPU)'); if (hazir) { hazir(s.key, t); await nextFrame(); await nextFrame(); } }); else tick(s.f + ' (GPU, yok)');          // GPU yüklemeleri sıralı: tek GL bağlamı
     }
   };
   await Promise.all(Array.from({ length: Math.min(conc, specs.length) }, worker));

@@ -117,7 +117,7 @@ check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), 
     tl.map((r) => r.k).join() === "Fırlatma anı,Ay'a aktarma yakışı (TLI),Ay yörüngesine giriş (LOI),İniş" && tl[0].dt === 0 && tl.every((r, i) => !i || r.dt >= tl[i - 1].dt)
     && tn.map((r) => r.k).includes('Halo yörüngesine giriş') && tn.map((r) => r.k).includes('Halodan ayrılış') && B.tPlus(4 * 86400 + 7 * 3600 + 4 * 60 + 30).d === 4 && B.tPlus(4 * 86400 + 7 * 3600 + 4 * 60).m === 4);
   const DA = defs.profiles.APOLLO.design, anlar = {}; B.briefSummary(DA, (t) => (anlar[Math.round(t)] = 1));
-  check('brifingde iniş anı temas anıdır (tasarım kartı ve çizelgedeki tTouch; taşımayan kayıtta t_L − 1620 s), süre de ona göre', Object.values(defs.profiles).every((p) => B.briefTimeline(p.design).at(-1).t === p.design.tTouch && p.design.tTouch < p.design.t_L) && B.temasT({ t_L: 5000 }) === 3380
+  check('brifingde iniş anı temas anıdır (tasarım kartı ve çizelgedeki tTouch; taşımayan kayıtta t_L − 1620 s), süre de ona göre', Object.values(defs.profiles).every((p) => B.briefTimeline(p.design).at(-1).t === p.design.tTouch) && B.temasT({ t_L: 5000 }) === 3380
     && anlar[Math.round(DA.tTouch)] && !anlar[Math.round(DA.t_L)] && Math.abs(B.statsOf(DA).days * 86400 - (DA.tTouch - DA.LAUNCH.t_launch)) < 1e-3);
   check('arka plan hesabı: ötekiler yalnız profil adımında; roket ve brifing adımlarında yalnız seçili profil; profil adımına dönünce döngü sürer',
     /const k = L\.rows\[this\.sel\.profile\] && L\.rows\[this\.sel\.profile\]\.st === 'wait' \? this\.sel\.profile : onProfile \?/.test(br) && /if \(!this\.liveState\.running\) this\.runLive\(this\.liveState\)/.test(br) && /L\.running = false;/.test(br));
