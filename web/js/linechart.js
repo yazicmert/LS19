@@ -38,7 +38,8 @@ export class LineChart {
     const n = this.x.length; if (n < 2) return;
     const x0 = this.x[0], x1 = this.x[n - 1] || x0 + 1;
     const fy = this.log ? (v) => Math.log10(Math.max(v, 1e-3)) : (v) => v;
-    let ymin = Infinity, ymax = -Infinity; for (const v of this.y) { const f = fy(v); ymin = Math.min(ymin, f); ymax = Math.max(ymax, f); }
+    let ymin = Infinity, ymax = -Infinity; let son = -1; this.y.forEach((v, i) => { if (!Number.isFinite(v)) return; const f = fy(v); ymin = Math.min(ymin, f); ymax = Math.max(ymax, f); son = i; });       // sonlu olmayan örnek ölçeğe girmez, üstünden çizgi çekilmez
+    if (son < 0) return;
     if (this.log) { ymin = Math.floor(ymin); ymax = Math.ceil(ymax); } else { ymin = 0; ymax = ymax * 1.08 || 1; }
     const us = 10 ** Math.floor(Math.log10(ymax / 4 || 1)), adim = us * [1, 2, 5, 10].find((q) => q * us >= ymax / 5);          // doğrusal eksende yuvarlak bölme (1, 2, 5 × 10ⁿ)
     const ticks = this.log ? Array.from({ length: ymax - ymin + 1 }, (_, i) => ymin + i) : Array.from({ length: Math.floor(ymax / adim + 1e-9) + 1 }, (_, i) => i * adim);
@@ -52,14 +53,23 @@ export class LineChart {
       g.fillText(etiket(f), L - 6, y + 4);
     }
     g.textAlign = 'center';
-    const span = x1 - x0, xd = span < 0.4 ? 2 : span < 40 ? 1 : 0;                                   // dar aralıkta (iniş görünümü) komşu etiketler aynı olmasın
-    for (let k = 0; k <= 4; k++) { const xv = x0 + (k / 4) * span, s = fmt(xv, xd) + ' ' + UNIT.h; g.fillText(s, Math.min(px(xv), W - 2 - g.measureText(s).width / 2), H - 6); }
+    // saat ekseni: yuvarlak adımlar (1, 2, 5 × 10ⁿ), yazılar birbirine değmeyecek kadar seyrek
+    const yuvarlak = (a) => { const u = 10 ** Math.floor(Math.log10(a) + 1e-9); return u * [1, 2, 5, 10].find((q) => q * u >= a * (1 - 1e-9)); };
+    const span = x1 - x0 || 1, saat = (v, a) => fmt(v, Math.max(0, -Math.floor(Math.log10(a) + 1e-9))) + ' ' + UNIT.h; let ax = yuvarlak(span / 5);
+    while (ax < span && g.measureText(saat(x1, ax)).width * 1.5 > (ax / span) * (W - L - R)) ax = yuvarlak(ax * 1.01);
+    for (let k = Math.ceil(x0 / ax - 1e-9) || 0; k * ax <= x1 + 1e-9 * span; k++) { const s = saat(k * ax, ax); g.fillText(s, Math.min(px(k * ax), W - 2 - g.measureText(s).width / 2), H - 6); }
     // seri
     g.strokeStyle = ser; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
-    const gec = this.isaret.filter((q) => q.x > x0 && q.x <= x1); let j0 = 0;
-    for (let i = 0; i < n; i++) {
-      const X = px(this.x[i]), Y = py(fy(this.y[i])), kes = j0 < gec.length && this.x[i] >= gec[j0].x; if (kes) j0++;
-      if (i && !kes) g.lineTo(X, Y); else g.moveTo(X, Y);
+    // bir piksel sütununa düşen örneklerden ilki, en küçüğü, en büyüğü ve sonuncusu çizilir: doruk kaybolmaz, binlerce örnek çizilmez
+    const gec = this.isaret.filter((q) => q.x > x0 && q.x <= x1), dolu = (i) => Number.isFinite(this.y[i]), koy = (i, bas) => { const X = px(this.x[i]), Y = py(fy(this.y[i])); if (bas) g.moveTo(X, Y); else g.lineTo(X, Y); }; let j0 = 0, kalem = false;
+    for (let i = 0; i < n;) {
+      if (!dolu(i)) { kalem = false; i++; continue; }
+      while (j0 < gec.length && this.x[i] >= gec[j0].x) { j0++; kalem = false; }
+      const sut = Math.floor(px(this.x[i])), bit = j0 < gec.length ? gec[j0].x : Infinity; let j = i, lo = i, hi = i;
+      while (j + 1 < n && dolu(j + 1) && this.x[j + 1] < bit && Math.floor(px(this.x[j + 1])) === sut) { j++; if (this.y[j] < this.y[lo]) lo = j; if (this.y[j] > this.y[hi]) hi = j; }
+      let once = -1; for (const k of [i, Math.min(lo, hi), Math.max(lo, hi), j]) { if (k === once) continue; koy(k, !kalem); kalem = true; once = k; }
+      if (i === j && !(j + 1 < n && dolu(j + 1) && this.x[j + 1] < bit)) g.lineTo(px(this.x[i]) + 0.01, py(fy(this.y[i])));       // iki kopukluk arasında tek örnek: nokta
+      i = j + 1;
     }
     g.stroke();
     g.strokeStyle = ink2; g.fillStyle = ink2; g.lineWidth = 1;
@@ -70,14 +80,14 @@ export class LineChart {
       if (xa > onceki) { g.textAlign = 'left'; g.fillText(q.ad, xa, 14); onceki = xa + wq + 6; }                // üst üste binen ad yazılmaz
     }
     // uç noktası
-    const lx = px(this.x[n - 1]), ly = py(fy(this.y[n - 1]));
+    const lx = px(this.x[son]), ly = py(fy(this.y[son]));
     g.fillStyle = C.s1; g.beginPath(); g.arc(lx, ly, 6, 0, 7); g.fill();
     g.fillStyle = ser; g.beginPath(); g.arc(lx, ly, 4, 0, 7); g.fill();
     // çapraz imleç + araç ipucu
     if (this.hover != null && this.hover >= L && this.hover <= W - R) {
       const xv = x0 + ((this.hover - L) / (W - L - R)) * (x1 - x0);
-      let j = 0; while (j < n - 1 && this.x[j + 1] < xv) j++;
-      if (j < n - 1 && this.x[j + 1] - xv < xv - this.x[j]) j++;                                     // en yakın örnek
+      let a = 0, b = n - 1; while (a < b) { const m = (a + b) >> 1; if (this.x[m] < xv) a = m + 1; else b = m; }       // en yakın örnek (ikili arama)
+      let j = a && xv - this.x[a - 1] < this.x[a] - xv ? a - 1 : a; for (let d = 1; !Number.isFinite(this.y[j]); d++) j = Number.isFinite(this.y[a - d]) ? a - d : Number.isFinite(this.y[a + d]) ? a + d : j;
       const X = px(this.x[j]); g.strokeStyle = ink2; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(X) + 0.5, T); g.lineTo(Math.round(X) + 0.5, H - B); g.stroke();
       const val = this.y[j], lab = `${fmt(val, val < 10 ? 3 : 0)} ${this.unit}`, sub = `T+${fmt(this.x[j], 2)} ${UNIT.h}`;
       g.font = '600 12px system-ui, sans-serif'; const w = Math.max(g.measureText(lab).width, g.measureText(sub).width) + 16;

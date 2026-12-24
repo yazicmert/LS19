@@ -301,7 +301,7 @@ export class ControlPanel {
   drawPhase(tel) {
     const L = tel.land, cx = this.canvas(this.phaseCv); if (!cx || !L) return;
     const { g, W, H, col } = cx, ml = 46, mr = 10, mt = 14, mb = 38, x1 = 10, hMax = 3000;
-    const x0 = Math.min(-70, 10 * Math.floor((Math.min(L.h * 1000 <= hMax ? L.vz * 1000 : 0, ...this.trail.map((q) => q.v)) - 3) / 10)), adim = x0 < -120 ? 40 : 20;     // serbest optimal iniş −70 m/s'yi aşar: eksen ize göre genişler
+    const x0 = Math.min(-70, 10 * Math.floor((Math.min(L.h * 1000 <= hMax ? L.vz * 1000 : 0, ...this.trail.map((q) => q.v)) - 3) / 10)), adim = [20, 40, 100, 200, 500].find((a) => (a / (x1 - x0)) * (W - ml - mr) >= 28) || 1000;     // serbest optimal iniş −70 m/s'yi aşar: eksen ize göre genişler
     const px = (v) => ml + ((v - x0) / (x1 - x0)) * (W - ml - mr), py = (h) => mt + (1 - Math.sqrt(Math.max(0, Math.min(h, hMax)) / hMax)) * (H - mt - mb);
     g.font = '11px system-ui, sans-serif'; g.fillStyle = col('--text-secondary'); g.strokeStyle = col('--grid'); g.lineWidth = 1; g.textAlign = 'right';
     for (const h of [0, 10, 100, 500, 1000, 3000]) { const y = Math.round(py(h)) + 0.5; g.beginPath(); g.moveTo(ml, y); g.lineTo(W - mr, y); g.stroke(); g.fillText(h >= 1000 ? fmt(h / 1000, 0) + ' km' : fmt(h, 0) + ' m', ml - 5, y + 4); }

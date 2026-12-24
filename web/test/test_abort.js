@@ -74,4 +74,9 @@ for (const k of ['SEP-EOM', 'MCC-2']) {
   const halo = abortSummary({ ...base, now: { ok: true, dvMag: 945, tEntry: 8e5, tBurn: 0 }, win: null, dvLeft: 2000, halo: true });
   check(halo.rows.some(([k, v]) => k === 'Kapsam' && /tek yakışlık/.test(v)), 'halo/NRHO: okumanın kapsamı (yalnız tek yakış) açıkça yazılır');
 }
+{ // yakıtı LOI'de biten uçuş hemen sonlanır: LOI-2 beklenmez (0,05 s'lik ~30.000 adım)
+  const Y = new Mission({ design: structuredClone(defs.profiles.APOLLO.design) }); Y.P.tLimit = Infinity; Y.veh.stages[Y.veh.stages.length - 1].prop *= 0.1;
+  let n = 0; while (!Y.done && !Y.gen.next().done) n++;
+  check(Y.result && Y.result.stranded && Y.fuelOut.length === 1 && n < 15000, `yakıtı LOI'de biten uçuş LOI-2'yi beklemeden sonlanır (${n} adım)`);
+}
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

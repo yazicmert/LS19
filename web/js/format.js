@@ -23,6 +23,8 @@ export function yasMetni(ms) {
   return s < 5400 ? `${fmt(s / 60, 0)} ${UNIT.min}` : s < 48 * 3600 ? `${fmt(s / 3600, s < 36e3 ? 1 : 0)} ${UNIT.h}` : t('{0} gün', fmt(s / 86400, 0));
 }
 export const ESKI_MS = 24 * 3600e3;                      // bundan eski yörünge verisi panelde uyarı rengiyle yazılır
+// t (ms) anında alınmış veri eski mi; gunluk: günde bir yenilenen JPL listeleri (asteroit, Sentry): bir güncelleme kaçınca, 48 sa'ten sonra. Bilinmeyen an eski sayılmaz
+export const eskiMi = (t, gunluk = false) => t > 0 && Date.now() - t > (gunluk ? 2 : 1) * ESKI_MS;
 // yüzde, dile göre: "%12" (İngilizcede "12%"); işaret yanına yazılacaksa çevirmenin yüzde kuralı tutmaz
 export const yuzde = (x, d = 0) => (LOC === 'en-US' ? fmt(x, d) + '%' : '%' + fmt(x, d));
 // üstel yazım, arayüz dilinin ondalık ayracıyla: 3.04e-6 → "3,04e-6" (İngilizcede "3.04e-6")

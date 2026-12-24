@@ -193,8 +193,8 @@ body.cine-on #view { cursor: none; }
 .cine-bug .cine-emblem { width: clamp(26px, 2.6cqw, 38px); height: auto; filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.7)); }
 .cb-t { display: flex; flex-direction: column; gap: 2px; line-height: 1; }
 .cb-t b { font: 600 clamp(11px, 1.05cqw, 14px) var(--cine-hf, var(--font)); letter-spacing: 0.34em; }
-.cb-t span { font: 500 9px var(--mono); letter-spacing: 0.26em; text-transform: uppercase; color: var(--cine-ink-2); }
-.cb-q { font: 600 9px var(--mono); font-style: normal; letter-spacing: 0.16em; padding: 3px 6px 2px; border: 1px solid rgba(243, 239, 230, 0.45); border-radius: 3px; color: var(--cine-ink-2); }
+.cb-t span { font: 500 10px var(--mono); letter-spacing: 0.17em; text-transform: uppercase; color: var(--cine-ink-2); }
+.cb-q { font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.08em; padding: 3px 6px 2px; border: 1px solid rgba(243, 239, 230, 0.45); border-radius: 3px; color: var(--cine-ink-2); }
 .cb-q:empty { display: none; }
 .cine-hint { top: calc(var(--bar) + clamp(52px, 7.5cqh, 76px)); }
 .cine.on.closing .cine-hint { left: auto; right: clamp(24px, 6cqw, 96px); text-align: right; }                              /* kapanış kartının başlığı solda: ipucu sağa geçer */
@@ -203,7 +203,7 @@ body.cine-on #view { cursor: none; }
 .ct-ticks i { top: -4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #0b0d12; border: 1px solid rgba(243, 239, 230, 0.6); transition: background-color 0.4s var(--cine-out), transform 0.4s var(--cine-out); }
 .ct-ticks i.done { background: var(--cine-accent); border-color: var(--cine-accent); }
 .ct-ticks i.cur { transform: scale(1.35); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cine-accent) 22%, transparent); }
-.ct-ticks i b { position: absolute; left: 50%; bottom: 13px; transform: translateX(-50%); font: 500 9px var(--mono); font-style: normal; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap;
+.ct-ticks i b { position: absolute; left: 50%; bottom: 13px; transform: translateX(-50%); font: 500 10px var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
   color: rgba(243, 239, 230, 0.5); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9); }
 .ct-ticks i.done b { color: rgba(243, 239, 230, 0.78); } .ct-ticks i.cur b { color: var(--cine-accent); }
 .ct-ticks i:first-child b { left: 0; transform: none; } .ct-ticks i:last-child b { left: auto; right: 0; transform: none; }
@@ -234,7 +234,7 @@ body.cine-on #view { cursor: none; }
 /* kapanış jeneriği: kaynaklar (özetin altında, gecikmeli belirir) */
 .cc-credits { margin-top: 22px; padding-top: 12px; border-top: 1px solid rgba(243, 239, 230, 0.2); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 30px; opacity: 0; transform: translateY(6px); transition: opacity 0.9s var(--cine-out), transform 0.9s var(--cine-out); }
 .cc-credits.in { opacity: 1; transform: none; }
-.cc-credits span { display: block; font: 500 9px var(--cine-tf, var(--mono)); letter-spacing: 0.22em; text-transform: uppercase; color: var(--cine-accent); }
+.cc-credits span { display: block; font: 500 10px var(--cine-tf, var(--mono)); letter-spacing: 0.14em; text-transform: uppercase; color: var(--cine-accent); }
 .cc-credits p { margin: 3px 0 0; font: 400 10px / 1.45 var(--cine-tf, var(--mono)); letter-spacing: 0.03em; color: var(--cine-ink-2); }
 
 @container (max-width: 900px) or (max-aspect-ratio: 1/1) { .ct-ticks i b { display: none; } .ct-ticks i.cur b { display: block; } } @container (max-width: 700px) or (max-aspect-ratio: 1/1) { .cc-credits { grid-template-columns: 1fr; } }

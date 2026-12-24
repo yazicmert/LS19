@@ -385,7 +385,8 @@ export class DeflectUI {
     g.strokeStyle = '#3a4150'; g.strokeRect(L, T, w - L - R, h - T - B);
     g.fillStyle = '#9aa3b2'; g.fillText('uçuş süresi (gün) ↑ · fırlatma günü →', 6, 12);
     for (let j = 0; j < r.nT; j += Math.max(1, Math.round(r.nT / 5))) g.fillText(fmt((r.j0 + j) * r.h / DAY, 0), 4, h - B - j * ch - 2);
-    for (let i = 0; i < r.nL; i += Math.max(1, Math.round(r.nL / 4))) g.fillText(etToISO(r.L0 + i * r.h, false).slice(0, 7), Math.min(L + i * cw, w - 48), h - B + 13);
+    const kisa = r.nL * r.h / DAY < 150; let sonX = -Infinity;                      // kısa pencerede ay adı yinelenirdi: gün de yazılır
+    for (let i = 0; i < r.nL; i += Math.max(1, Math.round(r.nL / (kisa ? 3 : 4)))) { const s = etToISO(r.L0 + i * r.h, false).slice(0, kisa ? 10 : 7), b = g.measureText(s).width, x = Math.min(L + i * cw, w - b - 2); if (x > sonX + 5) { g.fillText(s, x, h - B + 13); sonX = x + b; } }
     if (r.best) { const b = r.best; g.strokeStyle = '#5ee7ff'; g.lineWidth = 2; g.beginPath(); g.arc(L + (b.i + 0.5) * cw, h - B - (b.j + 0.5) * ch, 6, 0, 7); g.stroke(); g.lineWidth = 1; }
     if (!(mx > 0)) return;
     // renk ölçeği: 10'un kuvvetleri ve (aralıktaysa) yakalama yarıçapı bE
@@ -612,7 +613,7 @@ export class DeflectUI {
     const P = (q) => [cx + q[0] * s, cy - q[1] * s];
     g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(0, cy); g.lineTo(w, cy); g.moveTo(cx, 16); g.lineTo(cx, h); g.stroke();
     g.fillStyle = '#9aa3b2'; g.fillText('ξ', w - 12, cy - 4); g.fillText('ζ', cx + 5, 26);
-    g.fillText(`Dünya'ya göre geçiş noktası (ölçek ±${kmText(ext)})`, 6, 12);
+    const bas = `Dünya'ya göre geçiş noktası (ölçek ±${kmText(ext)})`; g.fillText(g.measureText(bas).width <= w - 8 ? bas : `±${kmText(ext)}`, 6, 12);
     g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.arc(cx, cy, bE * s, 0, 7); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#2f6fbf'; g.beginPath(); g.arc(cx, cy, Math.max(2, R_E * s), 0, 7); g.fill();
     const a = P(n0), b = P(n1), mc = this.mc, dB = Math.hypot(r.dXi, r.dZeta), rez = [];
@@ -681,14 +682,14 @@ export class DeflectUI {
     const y0 = Math.floor(Math.log10(Math.min(...ys, r.b0.bE / 3))), y1 = Math.ceil(Math.log10(Math.max(...ys, r.b0.bE * 3)));
     const L = 8 + Math.max(...Array.from({ length: y1 - y0 + 1 }, (_, k) => g.measureText(kmEksen(10 ** (y0 + k))).width));          // eksen payı yazıların genişliğinden
     const X = (v) => L + (Math.log10(v) - x0) / (x1 - x0 || 1) * (w - L - R), Y = (v) => T + (1 - (Math.log10(Math.max(v, 1e-9)) - y0) / (y1 - y0 || 1)) * (h - T - B);
-    g.fillStyle = '#9aa3b2'; g.fillText(`Aynı Δv (${sig(r.dvMps * 1000, 3)} mm/s) ile kayma — itki anına göre`, 6, 12);
+    const bas = `Aynı Δv (${sig(r.dvMps * 1000, 3)} mm/s) ile kayma — itki anına göre`; g.fillStyle = '#9aa3b2'; g.fillText(g.measureText(bas).width <= w - 8 ? bas : `Δv ${sig(r.dvMps * 1000, 3)} mm/s`, 6, 12);
     g.strokeStyle = '#262b34';
     for (let e = y0; e <= y1; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(kmEksen(10 ** e), 2, y + 4); }
-    for (const d of [1, 10, 100, 1000, 10000]) if (Math.log10(d) >= x0 - 0.01 && Math.log10(d) <= x1 + 0.01) { const x = X(d); g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); g.fillText(`${fmt(d, 0)} gün`, Math.min(x - 12, w - g.measureText(`${fmt(d, 0)} gün`).width - 2), h - 8); }
+    let sonX = -Infinity; for (const d of [1, 10, 100, 1000, 10000]) if (Math.log10(d) >= x0 - 0.01 && Math.log10(d) <= x1 + 0.01) { const x = X(d); g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); const s = `${fmt(d, 0)} gün`, b = g.measureText(s).width, xs = Math.min(x - 12, w - b - 2); if (xs < sonX + 6) continue; g.fillText(s, xs, h - 8); sonX = xs + b; }
     g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.moveTo(L, Y(r.b0.bE)); g.lineTo(w - R, Y(r.b0.bE)); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#e66767'; g.fillText('bE', w - R - 16, Y(r.b0.bE) - 4);
     g.strokeStyle = '#ffb36b'; g.lineWidth = 1.6; g.beginPath();
-    r.sweep.forEach((q, k) => { const x = X(q.lead), y = Y(q.shift); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
+    let kalem = false; for (const q of r.sweep) { if (!(q.shift > 0)) { kalem = false; continue; } const x = X(q.lead), y = Y(q.shift); if (kalem) g.lineTo(x, y); else g.moveTo(x, y); kalem = true; } g.stroke(); g.lineWidth = 1;
     const dB = Math.hypot(r.dXi, r.dZeta), p = this.lastP; g.fillStyle = g.strokeStyle = '#ff8a3d';
     if (p.method !== 'kinetic') { g.lineWidth = 3; g.beginPath(); g.moveTo(X(r.leadDays), Y(dB)); g.lineTo(X(Math.max(10 ** x0, r.leadDays - p.days)), Y(dB)); g.stroke(); g.lineWidth = 1; }         // sürekli itki: başından sonuna yatay çizgi (eğri tek andaki itkinindir)
     g.beginPath(); g.arc(X(r.leadDays), Y(dB), 4, 0, 7); g.fill();
