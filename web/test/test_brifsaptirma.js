@@ -43,13 +43,16 @@ check('hızlı hedefler panelinkilerle aynı (Apophis, Bennu, Didymos, 2024 YR4)
   check('kinetik en iyi: bugün uçan roketin önleme çözümü (mm/s)', T.kineticBest(bests).id === 'SLS1' && near(T.kineticBest(bests).dv, 4) && T.kineticBest({}) === null);
   const ctx = { bests, bE: 13773, date: () => 'D', rocketName: (id) => id };
   const ar = T.reasonsDf('arac', { rocket: 'SATURN_V' }, ctx).map((q) => q.t).join(' | ');
-  check('roket gerekçeleri: fırlatma, uçuş, çarpma; kütle, hız, C3; kayma yakalama yarıçapına oranla; tarihî roket notu', /Fırlatma \{0\}/.test(ar) && /C3/.test(ar) && /yakalama yarıçapının/.test(ar) && /bugün uçmuyor/.test(ar));
+  check('roket gerekçeleri: fırlatma, uçuş, çarpma; kütle, hız, C3; kayma yakalama yarıçapına oranla; tarihî roket notu', /Fırlatma \{0\}/.test(ar) && /C3/.test(ar) && /yakalama yarıçapına oranı/.test(ar) && /bugün uçmuyor/.test(ar));
+  { const k = (shift, parca) => ({ ...b(shift), parca }), hep = { SLS1: k(900, 24), FH: k(500, 5.5) };
+    check('asteroidi parçalayan roket önerilmez: parçalamayanların en iyisi; hepsi parçalıyorsa eşiği en az aşan ve yöntem dokunmayanlardan', T.recommendRocket({ SLS1: k(900, 24), FH: k(500, 0.4) }) === 'FH' && T.recommendRocket(hep) === 'FH'
+      && T.recommendDf('yontem', {}, { M: 4e10, R: 170, bests: hep }).v !== 'kinetic' && /parçalar/.test(T.recommendDf('arac', { method: 'kinetic' }, { ...ctx, bests: hep }).why) && T.reasonsDf('arac', { rocket: 'FH' }, { ...ctx, bests: hep }).some((q) => /parçalar/.test(q.t))); }
   check('yöntem önerisi fırlatma penceresi hesaplanırken bekler (gerçek kütle ve hız gelecek)', T.recommendDf('yontem', {}, { M: 4e10, R: 170, kinPending: true }).v === null && T.recommendDf('yontem', {}, { M: 4e10, R: 170, bests }).v === 'kinetic');
 }
 {
   const tl = T.dfTimeline({ etL: 100, etA: 200, caEt: 900, kinetic: true }), tn = T.dfTimeline({ etA: 200, etEnd: 500, caEt: 900, kinetic: false });
   check('çizelge: fırlatma → çarpma → yakın geçiş (kinetik); itki başlar → biter → yakın geçiş (öteki yöntemler); süre ilk olaydan',
-    tl.map((q) => q.k).join() === 'Fırlatma anı,Çarpma,Yakın geçiş' && tl[2].dt === 800 && tn.map((q) => q.k).join() === 'İtki başlar,İtki biter,Yakın geçiş' && tn[0].dt === 0);
+    tl.map((q) => q.k).join() === 'Fırlatma günü,Çarpma,Yakın geçiş' && tl[2].dt === 800 && tn.map((q) => q.k).join() === 'İtki başlar,İtki biter,Yakın geçiş' && tn[0].dt === 0);
 }
 
 // ---------------------------------------------------------------- 2) arayüz sözleşmesi

@@ -204,6 +204,9 @@ globalThis.onmessage = async (ev) => {
       post({ type: 'progress', id, msg: 'Önceden uyarı süresi eğrisi…', f: 0.6 });
       const leadMax = Math.min(ca.et - T.et0, 30 * D.YEAR), grid = [];
       for (let k = 0; k < 48; k++) grid.push(ca.et - Math.exp(Math.log(D.DAY) + (Math.log(leadMax) - Math.log(D.DAY)) * k / 47));
+      // eğri yörünge döneminde salınır: 100 günden uzakta en çok 30 günde bir nokta (yalnız logaritmik örneklemede son aralıklar 5 yılı bulur, olmayan "en iyi an"lar çizilirdi); hesaplanan an da eğrinin üstünde
+      for (let q = 100 * D.DAY; q < leadMax; q += 30 * D.DAY) grid.push(ca.et - q);
+      if (ca.et - etA > D.DAY && ca.et - etA < leadMax) grid.push(etA);
       grid.sort((a, b) => a - b);
       const etS = grid[0] - 1, yS = stateAt(etS);
       const recs = eng.stm(etS, yS, ca.et, grid, { stopped });

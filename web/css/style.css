@@ -250,6 +250,7 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
 .bcell { display: flex; align-items: flex-end; justify-content: flex-end; }
 .dfout .tbl td { font-size: 12px; } .dfout .tbl td.num { white-space: normal; }
 .dfout tr.hl td { color: var(--text-primary); font-weight: 600; } .dfout tr.good td.num { color: var(--good); } .dfout tr.bad td.num { color: var(--bad); }
+.chart.pork { height: 200px; }
 .chart.sq { aspect-ratio: 1 / 1; height: auto; }
 #btnPanel { display: none; }
 /* alt çubuk ağaç menüleri */
