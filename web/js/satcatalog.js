@@ -4,35 +4,37 @@
 // Dönüştürme: tools/uydu_modelleri.mjs (liste: uydu_modelleri.txt, uydu_modelleri_eyes.txt)
 // size: gerçek en uzun boyut (m, açılmış paneller ve antenler dahil, yaklaşık) · note: aynı tasarımdaki kardeş uydular için açıklama
 // rot: model eksenlerini sahneye (Y başucu, Z uçuş yönü) çeviren Euler XYZ (rad). Eyes modellerinde Eyes'ın kendi 'align' tanımından
-//      (Dünya'ya bakan eksen, uçuş yönündeki eksen) hesaplandı: alet yüzleri Dünya'ya bakar
+//      (Dünya'ya bakan eksen, uçuş yönündeki eksen) hesaplandı: alet yüzleri Dünya'ya bakar. NASA 3D Resources modellerinde eksenler modelin kendisinden
+//      okundu (antenler, alet yüzleri, modüller; test/test_satmodels.js ALIGN); rot'u olmayanlarda yönelim bilinmiyor ya da uydu gökyüzüne nişanlı
 import { OTO } from './satcatalog_oto.js';
 
+const H = Math.PI / 2;
 export const MODELS = {
-  iss:       { title: 'Uluslararası Uzay İstasyonu', size: 109, rot: [0, Math.PI / 2, 0] },   // kafes (truss) yörünge normali boyunca, modüller uçuş yönünde
+  iss:       { title: 'Uluslararası Uzay İstasyonu', size: 109, rot: [H, -H, 0] },   // Harmony önde, Zvezda arkada, kafes (truss) üstte ve yörünge normali boyunca, Kibo iskelede
   hubble:    { title: 'Hubble Uzay Teleskobu', size: 13.2 },
-  aqua:      { title: 'Aqua (EOS PM-1)', size: 16.7 },
+  aqua:      { title: 'Aqua (EOS PM-1)', size: 16.7, rot: [-H, -H, 0] },
   terra:     { title: 'Terra (EOS AM-1)', size: 17 },
-  aura:      { title: 'Aura (EOS CH-1)', size: 17 },
+  aura:      { title: 'Aura (EOS CH-1)', size: 17, rot: [H, -H, 0] },
   chandra:   { title: 'Chandra X-ışını Gözlemevi', size: 19.5 },
   fermi:     { title: 'Fermi Gama Işını Teleskobu', size: 14 },
   swift:     { title: 'Neil Gehrels Swift', size: 5.6 },
-  gpm:       { title: 'GPM Core Observatory', size: 13 },
+  gpm:       { title: 'GPM Core Observatory', size: 13, rot: [0, -H, 0] },
   icesat2:   { title: 'ICESat-2', size: 7.5 },
   landsat8:  { title: 'Landsat 8', size: 10 },
-  sentinel6: { title: 'Sentinel-6 Michael Freilich', size: 5.3 },
+  sentinel6: { title: 'Sentinel-6 Michael Freilich', size: 5.3, rot: [0, -H, 0] },
   oco2:      { title: 'OCO-2', size: 7 },
   npp:       { title: 'Suomi NPP', size: 9 },
   sdo:       { title: 'Solar Dynamics Observatory', size: 6.25 },
   tess:      { title: 'TESS', size: 4 },
   hinode:    { title: 'Hinode (Solar-B)', size: 6 },
-  cygnss:    { title: 'CYGNSS', size: 1.7 },
+  cygnss:    { title: 'CYGNSS', size: 1.7, rot: [H, 0, 0] },
   mms:       { title: 'Magnetospheric Multiscale', size: 3.5 },
   themis:    { title: 'THEMIS / ARTEMIS', size: 7 },
-  tdrs1:     { title: 'TDRS (1. kuşak)', size: 17.4 },
-  tdrs3:     { title: 'TDRS (3. kuşak, K–M)', size: 21 },
-  goes:      { title: 'GOES-R serisi', size: 11 },
+  tdrs1:     { title: 'TDRS (1. kuşak)', size: 17.4, rot: [Math.PI, 0, 0] },
+  tdrs3:     { title: 'TDRS (3. kuşak, K–M)', size: 21, rot: [-Math.PI, H, 0] },
+  goes:      { title: 'GOES-R serisi', size: 11, rot: [Math.PI, 0, 0] },
   grace:     { title: 'GRACE', size: 3.1 },
-  jason:     { title: 'Jason-2 (OSTM)', size: 3.8 },
+  jason:     { title: 'Jason-2 (OSTM)', size: 3.8, rot: [0, -H, 0] },
   lro:       { title: 'Lunar Reconnaissance Orbiter', size: 5 },
   ssl1300:   { title: 'SSL-1300 ticari GEO platformu', size: 30, rot: [0, 0, 0] },
   swas:      { title: 'SWAS (Submillimeter Wave Astronomy Satellite)', size: 3 },
