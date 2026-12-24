@@ -11,7 +11,7 @@
 //    kullanılamaz): yönelim komuta oturur, açısal hız komutun dönme hızıdır; sınır çevrimi ve tutma yakıtı modellenmez. Dönmeler (komut sıçraması), yakışlar ve iniş gerçek dinamikle koşar.
 //  Gravite gradyanı torku da eklenir (çok küçük). Sensör, kestirim, çalkantı, esneklik YOKTUR: yönelim bilgisi mükemmeldir.
 import { qMul, qRot, qConj, qNormalize, qFromZ, qSwing, vAngle, Z_AXIS, D2R } from './attitude.js';
-import { rk4Rot, ggTorque } from './rigidbody.js';
+import { rk4Rot, freeRot, ggTorque } from './rigidbody.js';
 import { dot, cross, norm, unit as unit0, Z_UP } from './vec3.js';
 
 const G0 = 9.80665;                                                // m/s²
@@ -154,7 +154,14 @@ export class Dyn6 {
     if (ctx.gg) tauG = ggTorque(qRot(qConj(this.q), ctx.gg.rhat), ctx.gg.k3, I);
     const tau = [tauT[0] + tauR[0] + tauG[0], tauT[1] + tauR[1] + tauG[1], tauT[2] + tauR[2] + tauG[2]];
     // dönme: iki yarım RK4 adımı (orta nokta itki ekseni için)
-    const A = rk4Rot(this.q, this.w, I, tau, h / 2), B = rk4Rot(A.q, A.w, I, tau, h / 2);
+    let A, B;
+    if (P.free && !(T > 0)) {
+      // denetimsiz kip (itkisiz, 10 s'ye varan adım): RK4 bu adımla hızlı dönen aracın enerjisini eritiyordu (15°/s'de saatte %0,3, 3 günde %21). Torksuz dönme kapalı
+      // çözümle, gravite gradyanı adımın iki ucunda yarım darbeyle verilir: enerji ve açısal momentum yalnız o torkla değişir
+      const kick = (w, g) => [0, 1, 2].map((i) => w[i] + 0.5 * h * g[i] / I[i]);
+      B = freeRot(this.q, kick(this.w, tauG), I, h);
+      if (ctx.gg) B.w = kick(B.w, ggTorque(qRot(qConj(B.q), ctx.gg.rhat), ctx.gg.k3, I));
+    } else { A = rk4Rot(this.q, this.w, I, tau, h / 2); B = rk4Rot(A.q, A.w, I, tau, h / 2); }
     let u = null;
     if (T > 0) {
       const u0 = qRot(this.q, dB), um = qRot(A.q, dB), u1 = qRot(B.q, dB);
