@@ -8,7 +8,7 @@ import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, rocketOf, tliCapacity, parkPropell
 import { ROCKET_INFO } from './rocketinfo.js';
 import { dvKeys, DV_NAMES, dvFromEvents } from './dvbudget.js';
 import { fmt, fmtDur, olayAni } from './format.js';
-import { ns, ew, t as tr } from './i18n.js';
+import { ns, ew, t as tr, translateText } from './i18n.js';
 import { homeSite, LEGACY_SITE } from './pads.js';
 
 import { ellipsoidAlt, OMEGA_E } from './geo.js';
@@ -416,7 +416,7 @@ export class UI {
     const A = L.active, D = 180 / Math.PI;
     const st = A ? `${A.net === 'DSN' ? 'DSN' : 'NSN'} ${stName(A.id)}${A.el != null ? ` · ${fmt(A.el * D, 1)}°` : ''} · gidiş-dönüş ${fmt(L.rtlt, 2)} s`
       : `LOS — ${L.cause === 'moon' ? 'Ay engelliyor' : 'ufkun üstünde istasyon yok'}`;
-    setText(H.linkSt, st + (sh.by === 'Ay' ? " · Ay'ın gölgesinde" : sh.by ? " · Dünya'nın gölgesinde" : ''));
+    setText(H.linkSt, translateText(st) + (sh.by ? ' ' + tr(sh.by === 'Ay' ? "· Ay'ın gölgesinde" : "· Dünya'nın gölgesinde") : ''));          // iki parça ayrı çevrilir: birleşik satır kalıba uymaz, yarısı Türkçe kalırdı
     if (H.link) H.link.classList.toggle('los', !A);
     const F = this.fc, nx = F ? F.ev.find((e) => e.t > s.t && e.key !== 'HANDOVER' && e.key !== 'NET') : null;
     setText(H.linkNext, nx ? `Sıradaki: ${DISP_SHORT[nx.key]}${nx.key === 'AOS' ? ' ' + stName(nx.to) : ''} · kalan ${fmtDur(nx.t - s.t)} (öngörü)` : '');

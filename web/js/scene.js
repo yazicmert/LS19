@@ -1106,7 +1106,7 @@ export class World {
     const e = this.eye, v = new THREE.Vector3(p[0] - e[0], p[1] - e[1], p[2] - e[2]).project(this.camera);
     if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) { d.style.display = 'none'; return; }
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    const X = d.pos = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h - dy];
+    const X = d.pos = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h - dy]; if (k === 'stagetag' && w > 310) X[0] = Math.max(150, Math.min(w - 150, X[0]));          // uzun açıklama (en çok 280 px) ekranın kenarında kesilmesin
     d.style.display = 'block'; d.style.transform = `translate(${X[0]}px, ${X[1]}px) translate(-50%, -100%)`;
   }
 

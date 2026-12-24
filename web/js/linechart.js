@@ -53,9 +53,11 @@ export class LineChart {
       g.fillText(etiket(f), L - 6, y + 4);
     }
     g.textAlign = 'center';
-    const span = x1 - x0, xd = [0, 1, 2, 3, 4].find((d) => Math.abs((span / 4) * 10 ** d - Math.round((span / 4) * 10 ** d)) < 1e-6 || 0.5 / 10 ** d < 0.03 * (span / 4)) ?? 5;      // yazılan saat çizginin gerçek yeri: çeyrek saat "0,3" diye yuvarlanmaz
-    const bx = g.measureText(fmt(x1, xd) + ' ' + UNIT.h).width, nx = bx + 8 + Math.max(0, bx / 2 - R + 2) > (W - L - R) / 4 ? 2 : 4;                 // dar panelde yazılar birbirine değmez
-    for (let k = 0; k <= nx; k++) { const xv = x0 + (k / nx) * span, s = fmt(xv, xd) + ' ' + UNIT.h; g.fillText(s, Math.min(px(xv), W - 2 - g.measureText(s).width / 2), H - 6); }
+    // saat ekseni: yuvarlak adımlar (1, 2, 5 × 10ⁿ), yazılar birbirine değmeyecek kadar seyrek
+    const yuvarlak = (a) => { const u = 10 ** Math.floor(Math.log10(a) + 1e-9); return u * [1, 2, 5, 10].find((q) => q * u >= a * (1 - 1e-9)); };
+    const span = x1 - x0 || 1, saat = (v, a) => fmt(v, Math.max(0, -Math.floor(Math.log10(a) + 1e-9))) + ' ' + UNIT.h; let ax = yuvarlak(span / 5);
+    while (ax < span && g.measureText(saat(x1, ax)).width * 1.5 > (ax / span) * (W - L - R)) ax = yuvarlak(ax * 1.01);
+    for (let k = Math.ceil(x0 / ax - 1e-9) || 0; k * ax <= x1 + 1e-9 * span; k++) { const s = saat(k * ax, ax); g.fillText(s, Math.min(px(k * ax), W - 2 - g.measureText(s).width / 2), H - 6); }
     // seri
     g.strokeStyle = ser; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
     // bir piksel sütununa düşen örneklerden ilki, en küçüğü, en büyüğü ve sonuncusu çizilir: doruk kaybolmaz, binlerce örnek çizilmez

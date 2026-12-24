@@ -704,31 +704,33 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 @media (pointer: coarse) { #manual :is(.hint, kbd) { display: none; } }          /* tuş ipuçları dokunmatikte yer kaplamasın */
 
 /* yüzey parçası yükleme göstergesi */
-.tilestatus { position: fixed; left: calc(16px + var(--sl)); bottom: calc(80px + var(--sb)); z-index: 5; padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); pointer-events: none; }
+/* yüzey künyesi (.tilemode) ve altında yükleme durumu (.tilestatus): konum yalnız ortak sütunda verilir, ikisi üst üste binmez */
+.tilebox { position: fixed; left: calc(16px + var(--sl)); bottom: calc(80px + var(--sb)); z-index: 5; max-width: min(480px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+.tilestatus { padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); pointer-events: none; }
 .tilestatus[hidden] { display: none; }
 .tilestatus.warn { color: var(--warn); border-color: var(--warn); max-width: 360px; border-radius: 12px; }
-.tilemode { position: fixed; left: calc(16px + var(--sl)); bottom: calc(118px + var(--sb)); z-index: 5; padding: 6px 12px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; border-radius: 14px; max-width: min(480px, calc(100% - 32px)); text-align: left; line-height: 1.4; flex-direction: column; align-items: flex-start; gap: 0; }
+.tilemode { pointer-events: auto; max-width: 100%; padding: 6px 12px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; border-radius: 14px; max-width: min(480px, calc(100% - 32px)); text-align: left; line-height: 1.4; flex-direction: column; align-items: flex-start; gap: 0; }
 .tilemode span { display: block; }
-body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: min(480px, calc(100% - 414px)); }          /* sağdaki panelin (≤ 368 px) altına girmesin */
+body:is([data-mode="sky"], [data-mode="lab"]) .tilebox { max-width: min(480px, calc(100% - 414px)); }          /* sağdaki panelin (≤ 368 px) altına girmesin */
 @media (hover: hover) and (pointer: fine) { .tilemode:hover { color: var(--text-primary); border-color: var(--accent); } }
 @media (max-width: 760px) {
   /* yüzey parçası durumu ve kaynak düğmesi telefonda alt çubuğun ve kamera düğmesinin üstüne biniyordu: tek satır kartın altına */
-  .tilestatus { left: calc(8px + var(--sl)); right: auto; bottom: auto; top: calc(92px + var(--st)); max-width: calc(100% - 16px - var(--sl) - var(--sr)); font-size: 12px; }
-  .tilemode { left: calc(8px + var(--sl)); bottom: auto; top: calc(124px + var(--st)); font-size: 12px; }
-  body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: calc(100% - 16px - var(--sl) - var(--sr)); }
+  .tilebox { left: calc(8px + var(--sl)); bottom: auto; top: calc(92px + var(--st)); }
+  body:is([data-mode="sky"], [data-mode="lab"]) .tilebox { max-width: calc(100% - 16px - var(--sl) - var(--sr)); }
   body.acik-kart :is(.tilestatus, .tilemode) { display: none; }          /* açık kart ya da panel: durum hapı üstüne binmesin */
 }
 .tilemode[hidden] { display: none; }
 .tilemode:disabled { cursor: default; opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .tilemode:disabled:hover { color: var(--text-secondary); border-color: var(--line-2); } }
 @media (max-width: 760px), (max-height: 520px) { body.kart-acik :is(.tilestatus, .tilemode) { visibility: hidden; } }          /* dar ekranda yüzey künyesi açık bilgi kartının üstüne binmesin */
-@media (min-width: 761px) { body[data-mode="lab"].elle-kumanda :is(.tilestatus, .tilemode) { bottom: calc(296px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
+@media (min-width: 761px) { body[data-mode="lab"].elle-kumanda .tilebox { bottom: calc(296px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
 @media (max-height: 520px) { body.elle-kumanda :is(.tilestatus, .tilemode) { display: none; } .tilestatus.warn { max-width: 210px; } }
-@media (max-height: 520px) and (min-width: 761px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) :is(.tilestatus, .tilemode) { left: calc(306px + var(--sl)); }          /* gösterge solu dolduruyor */
-}
+@media (max-height: 520px) and (min-width: 761px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) .tilebox { left: calc(306px + var(--sl)); max-width: calc(100% - 628px - var(--sl) - var(--sr)); } }          /* gösterge solu, panel (300 px) sağı dolduruyor */
+@media (max-height: 520px) and (min-width: 761px) and (max-width: 839px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) .tilebox { display: none; } }
 @media (max-height: 700px) and (min-width: 761px) {
-  body[data-mode="sky"] .tilestatus { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } body[data-mode="sky"] .tilemode { left: calc(346px + var(--sl)); bottom: calc(62px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } }
-@media (max-height: 430px) and (min-width: 761px) { body[data-mode="sky"] :is(.tilestatus, .tilemode) { max-width: calc(100% - 744px - var(--sl) - var(--sr)); padding: 5px 8px; } body[data-mode="sky"] .tilemode span:not(:first-child) { display: none; } }          /* saatle panelin arası dar */
+  body[data-mode="sky"] .tilebox { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } }
+@media (max-height: 430px) and (min-width: 761px) { body[data-mode="sky"] .tilebox { max-width: calc(100% - 744px - var(--sl) - var(--sr)); } body[data-mode="sky"] :is(.tilestatus, .tilemode) { padding: 5px 8px; } .tilemode span:not(:first-child) { display: none; } }          /* saatle panelin arası dar */
+@media (max-height: 430px) and (min-width: 761px) and (max-width: 899px) { body[data-mode="sky"] .tilestatus:not(.warn) { display: none; } }          /* 100 px'lik aralığa geçici "yükleniyor" sığmaz; kaynak künyesi kalır */
 @media (max-height: 430px) and (min-width: 761px) and (max-width: 839px) { body[data-mode="sky"] :is(.tilestatus, .tilemode) { display: none; } }
 body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalkış: alt bant ve hız düğmeleriyle çakışmasın (atıf zaten görünür) */
 
@@ -844,6 +846,7 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 .labnav .labbrief { margin-left: auto; color: var(--accent-2); border-color: var(--line-2); }          /* bu deneyin brifingini yeniden aç */
 /* deneyin adı kesilmesin: dar tablette (300 px panel) ve dar telefonda boşluklar küçülür */
 @media (min-width: 761px) and (max-width: 1100px) { .labnav { gap: 2px; padding: 6px; } .labnav button { min-width: 36px; } .labnav button.on { padding: 0 6px; } }
+@media (max-height: 430px) and (min-width: 761px) and (max-width: 1100px) { #labPanel .labnav button.on svg { display: none; } }          /* yatay telefon: deneyin adı ("Moon mission") kesilmesin */
 @media (max-width: 385px) { .labnav { gap: 3px; padding: 6px 8px; } .labnav button.on { padding: 0 7px; } }
 @media (hover: hover) and (pointer: fine) { .labnav button:not(.on):hover { color: var(--text-primary); background: var(--surface-2); } }
 .labtitles h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
@@ -1069,7 +1072,7 @@ body.rs-open { overflow: hidden; }
 .asctele .at-u { font-size: 10.5px; color: rgba(255, 255, 255, .6); }
 .asctele .at-t { margin-left: auto; min-width: 6.5ch; }
 .asctele .at-cam { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; font-size: 10.5px; color: rgba(255, 255, 255, .6); margin-left: 10px; min-width: 9em; text-align: right; }
-.asctele .at-cam small { font-size: 9.5px; color: #f4c16b; }
+.asctele .at-cam small { font-size: 10px; color: #f4c16b; }
 .asctele .at-cam small:empty { display: none; }
 /* olay adları çizginin ALTINDA (sayı satırına yapışıp durum mesajı gibi okunmasın); sıra ve alt boşluk çakışmaya göre ascentplay.js placeLabels'ten */
 .asctele .at-line { position: relative; height: 2px; background: rgba(255, 255, 255, .22); margin: 12px 6px 34px; }

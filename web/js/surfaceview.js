@@ -107,7 +107,8 @@ export class SurfaceView {
     this.tilesBusy = busy;                                                                  // parça GPU yüklemesi/geçişi sürüyor: app.js uyarlanır çözünürlüğe bildirir
     // Dünya kaplama kaynağı düğmesi: yalnız Dünya'da ince parçalar devredeyken görünür
     let mb = this.tileModeEl; if (!mb) {
-      mb = this.tileModeEl = document.createElement('button'); mb.className = 'tilemode'; mb.hidden = true; document.body.appendChild(mb);
+      const kutu = this.tileBox = document.createElement('div'); kutu.className = 'tilebox'; document.body.appendChild(kutu);          // kaynak künyesi ve altında yükleme durumu: tek sütun, uzun durum yazısı künyenin üstüne binmez
+      mb = this.tileModeEl = document.createElement('button'); mb.className = 'tilemode'; mb.hidden = true; kutu.appendChild(mb);
       mb.addEventListener('click', () => { if (this.tileModeMoon) return; const o = ['weld', 'hls', 'bm']; this.earthDetail = o[(o.indexOf(this.earthDetail) + 1) % 3]; try { localStorage.setItem('ls19.earthdetail', this.earthDetail); } catch (e) { /* */ } this.tileModeTxt = null; });
     }
     // Dünya ekranda büyükken (yarıçapı görüş açısının ~1/8'inden çok) görünür: bulutların ve kar örtüsünün günü uzaktan da okunsun
@@ -137,7 +138,7 @@ export class SurfaceView {
       }
     }
     // kullanıcıya geri bildirim: yüzey ayrıntısı iniyor mu, alınamıyor mu
-    let el = this.tileStatusEl; if (!el) { el = this.tileStatusEl = document.createElement('div'); el.className = 'tilestatus'; el.hidden = true; document.body.appendChild(el); }
+    let el = this.tileStatusEl; if (!el) { el = this.tileStatusEl = document.createElement('div'); el.className = 'tilestatus'; el.hidden = true; this.tileBox.appendChild(el); }
     if (padGround) pending = failed = 0;                                                     // kalkışta zemin padground.js'ten (kendi atfı ascBar'da)
     const msg = pending > 0 ? `Yüzey ayrıntısı yükleniyor… (${pending})` : (failed > 0 && loaded === 0 && drawn === 0 ? 'Yüzey ayrıntısı alınamadı: NASA parça sunucusuna erişilemiyor (ağ/reklam engelleyici?)' : '');
     if (msg !== this.tileMsg) { this.tileMsg = msg; el.textContent = msg; el.hidden = !msg; el.classList.toggle('warn', msg.startsWith('Yüzey ayrıntısı alınamadı')); }
