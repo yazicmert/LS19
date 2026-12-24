@@ -25,7 +25,7 @@ export function gun(ms, obs, simdi = Date.now()) {
 // "İstanbul saati (GMT+3)" · "cihazının saati, America/New_York (GMT−5)"
 export function dilimAdi(obs, ms = Date.now()) {
   const f = fark(ms, obs);
-  return obs && obs.tz ? t('{0} saati ({1})', obs.name, f) : t('cihazının saati: {0} ({1})', cihazDilimi().replace(/_/g, ' '), f);
+  return obs && obs.tz ? t('{0} saati ({1})', t(obs.name), f) : t('cihazının saati: {0} ({1})', cihazDilimi().replace(/_/g, ' '), f);
 }
 // JPL'in yakın geçiş ve keşif tarihleri ("2027-Dec-29 14:23", "2004-Jun-19") arayüzün biçiminde; ölçek (TDB) çağıranca yazılır. Çözülemeyen metin olduğu gibi kalır
 export function jplTarih(s) {

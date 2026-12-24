@@ -138,7 +138,6 @@ export class SatInstancer {
   // yoksa kutuyla) çizilir: noktalar yakında topluca gizlendiği için modeli olmayan uydu tamamen görünmez kalırdı.
   async loadAll(araliklar = [20e3, 60e3, 300e3, 900e3]) {
     const loader = new GLTFLoader(), eksik = () => FAMILY_KEYS.filter((k) => !FAMILIES[k].kod && !FAMILIES[k].cizilmez && (!this.fam.has(k) || this.fam.get(k).yedek));
-    for (const k of FAMILY_KEYS) if (KODLU[k]) { const g = KODLU[k](); this.aileKur(k, g, farGeometry(g)); }
     for (let k = 0; ; k++) {
       await Promise.all(eksik().map(async (key) => {
         try {
@@ -148,6 +147,7 @@ export class SatInstancer {
           const geo = mesh.geometry.clone(); geo.applyMatrix4(mesh.matrixWorld); this.aileKur(key, geo, farGeometry(geo));
         } catch (e) { /* sonraki turda yeniden */ }
       }));
+      if (this.fam.size) for (const key of Object.keys(KODLU)) if (!this.fam.has(key)) { const g = KODLU[key](); this.aileKur(key, g, farGeometry(g)); }
       if (this.fam.size && !this.fam.has(YEDEK_AILE)) { this.aileKur(YEDEK_AILE, kutuGeometrisi()); this.fam.get(YEDEK_AILE).yedek = true; }
       const ilk = !this.ready; this.ready = this.fam.size > 0; this.bindFamilies();
       if (ilk && this.ready && this.onReady) this.onReady();                         // app.js: programlar ilk çizimden önce derlensin (World.warm)

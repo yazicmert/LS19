@@ -29,7 +29,8 @@ check(`her Türkçe metnin İngilizcesi var (${keys.size} metin)`, missing.lengt
 const orphan = Object.keys(EN).filter((k) => !keys.has(k) && !man.has(k));
 // karşılıkta Türkçe birim ve kısaltma kalmasın (AM saat eki olabilir: yalnız sayı + AM + ayraç aranır)
 const kalan = Object.entries(EN).filter(([, v]) => typeof v === 'string' && /(^|[\s(])(sa|dk|AB|3B|vd\.)(?=$|[\s),;:/])/.test(v)); check('İngilizce karşılıklarda Türkçe birim ya da kısaltma yok (sa, dk, AB, 3B, vd.)', kalan.length === 0, show(kalan.map((x) => x[1])));
-{ const kb = fs.readFileSync(new URL('../js/astui.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/pickcard.js', import.meta.url), 'utf8'); check('kartlarda birimler dilden gelir (UNIT)', !/\} (sa|dk|AM|AB)[`)\s]/.test(kb)); }
+{ const kb = fs.readFileSync(new URL('../js/astui.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/pickcard.js', import.meta.url), 'utf8'); const { kaynakAdi } = await import('../js/labtext.js'); check('şekil künyeleri İngilizcede çevrilir, yazar adları kalır', ['Ostro vd. radar modeli (ana gövde)', 'Radar modeli', 'Rosetta OSIRIS modeli', 'NASA Eyes · Shepard vd. 2021 radar + uyarlamalı optik şekli; yüzey dokusu temsilî'].map((x) => kaynakAdi(x, true)).join('|') === 'Ostro et al. radar model (primary body)|Radar model|Rosetta OSIRIS model|NASA Eyes · Shepard et al. 2021 radar + adaptive-optics shape; illustrative surface texture');
+  check('kartlarda birimler dilden gelir (UNIT)', !/\} (sa|dk|AM|AB)[`)\s]/.test(kb)); }
 check('sözlükte artık (kaynakta olmayan) anahtar yok', orphan.length === 0, show(orphan));
 const sameIn = [...keep].filter((k) => k in EN);
 check('"same" listesindekiler sözlükte değil', sameIn.length === 0, show(sameIn));

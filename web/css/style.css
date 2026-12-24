@@ -698,6 +698,7 @@ body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: min(480px, 
 .tilemode[hidden] { display: none; }
 .tilemode:disabled { cursor: default; opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .tilemode:disabled:hover { color: var(--text-secondary); border-color: var(--line-2); } }
+@media (max-width: 760px), (max-height: 520px) { body:has(#pick:not([hidden])) :is(.tilestatus, .tilemode) { visibility: hidden; } }          /* dar ekranda yüzey künyesi açık bilgi kartının üstüne binmesin */
 @media (min-width: 761px) { body[data-mode="lab"].elle-kumanda :is(.tilestatus, .tilemode) { bottom: calc(296px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
 @media (max-height: 520px) { body.elle-kumanda :is(.tilestatus, .tilemode) { display: none; } .tilestatus.warn { max-width: 210px; } }
 @media (max-height: 520px) and (min-width: 761px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) :is(.tilestatus, .tilemode) { left: calc(306px + var(--sl)); }          /* gösterge solu dolduruyor */

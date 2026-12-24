@@ -1,7 +1,7 @@
 // Laboratuvar arayüzünün saf yardımcıları (DOM ve THREE yok; Node'da sınanır): düz dille biçimleme, itki zamanı seçenekleri, sonuç yargısı.
 import { fmt } from './format.js';
 import { AU, etFromJd, jdFromEt, kineticDv, G_SI, impactQ, qStarD } from './deflect.js';
-import { MONTHS, UNIT, translateText, t } from './i18n.js';
+import { MONTHS, UNIT, translateText, t, isEn } from './i18n.js';
 import { ellipse } from './uncert.js';
 
 export const LD = 384399;                                    // Ay uzaklığı, km
@@ -274,3 +274,8 @@ export function etiketYeri(dolu, x, y, tw, w, h, zorunlu = false) {
   for (const [bx, by] of ad) { const q = [bx - 1, by - H + 2, bx + tw + 1, by + 3]; if (bos(q)) { dolu.push(q); return { x: bx, y: by }; } }
   return null;
 }
+
+// şekil modellerinin künyesi katalogda Türkçedir (models/ast/katalog.json): yazar adları kalır, "vd.", "radar modeli" ve açıklamalar çevrilir
+const KUNYE = [[/ vd\./g, ' et al.'], [/ radar modeli/g, ' radar model'], [/^Radar modeli/, 'Radar model'], [/ modeli$/, ' model'], [/\(geri yönlü\)/, '(retrograde)'], [/\(ana gövde\)/, '(primary body)'],
+  [/radar \+ uyarlamalı optik şekli; yüzey dokusu temsilî/, 'radar + adaptive-optics shape; illustrative surface texture']];
+export const kaynakAdi = (s, en = isEn) => (en ? KUNYE.reduce((a, [k, v]) => a.replace(k, v), String(s)) : s);

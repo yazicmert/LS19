@@ -54,7 +54,7 @@ export class PickCard {
       rows.push(['Tahmini yeniden giriş', fmtReentry(d.decay)]);
       rows.push(['Kontrol durumu', d.decay && KALICI.has(d.decay.durum) ? 'yörüngede kalır: bu yükseklikte yeniden giriş beklenmez' : controlNote(d.decay && d.decay.age, d.group === SAT_GROUPS[0].name)]);
       rows.push(['3B model', d.model ? `${d.model.note || d.model.title} · ${srcOf(d.model)} (~${fmt(d.model.size, d.model.size < 10 ? 1 : 0)} m)` : d.family ? `${d.family.title} · temsili aile modeli: ${d.family.note}` : 'nokta']);
-      if (d.obsEl != null) rows.push([tr('Konumdan ({0})', d.obsName), d.obsEl > 0 ? `gökte ${fmt(d.obsEl, 1)}° · az ${fmt(d.obsAz, 0)}° · ${fmt(d.obsRange, 0)} km` : 'ufkun altında']);
+      if (d.obsEl != null) rows.push([tr('Konumdan ({0})', tr(d.obsName)), d.obsEl > 0 ? `gökte ${fmt(d.obsEl, 1)}° · az ${fmt(d.obsAz, 0)}° · ${fmt(d.obsRange, 0)} km` : 'ufkun altında']);
       if (d.nextPass) { const p = d.nextPass, o = d.obs, an = `${tarih(p.rise.ms, o, { weekday: 'short' })} ${saat(p.rise.ms, o)} (${fark(p.rise.ms, o)})`, yk = fmt(p.max.el, 0);
         rows.push(['Sonraki geçiş', p.visible ? tr('{0} · en yüksek {1}° · çıplak gözle görünür (tahmin)', an, yk) : tr('{0} · en yüksek {1}°', an, yk)]); }
     } else if (P.kind === 'msat') {

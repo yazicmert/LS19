@@ -254,9 +254,9 @@ export class SkyUI {
     row('Batış', `${hm(p.set.ms, true)} · ${P.compass(p.set.az)} (${fmt(p.set.az, 0)}°)`);
     row('Süre', `${Math.floor(p.duration / 60)} ${UNIT.min} ${Math.round(p.duration % 60)} s`);
     const ust = !p.visFrom ? '' : `${hm(p.visFrom)}–${hm(p.visTo)}`, kd = p.kadir == null ? '' : fmtEksi(p.kadir, 0);
-    const vis = mk('p', 'tk-vis' + (p.visible ? ' yes' : ''), p.visible ? (kd ? t("çıplak gözle görünür: {0} (uydu Güneş'te, gökyüzü karanlık). Tahmini en yüksek parlaklık ~{1} kadir", ust, kd) : t("çıplak gözle görünür: {0} (uydu Güneş'te, gökyüzü karanlık)", ust))
+    const vis = mk('p', 'tk-vis' + (p.visible ? ' yes' : ''), p.visible ? (kd ? t("çıplak gözle görünür: {0} (uydu Güneş'te, gökyüzü karanlık). Tahmini en yüksek parlaklık yaklaşık {1} kadir", ust, kd) : t("çıplak gözle görünür: {0} (uydu Güneş'te, gökyüzü karanlık)", ust))
       : p.kind === 'belirsiz' ? t("Güneş'te ve gökyüzü karanlık: {0}. Boyutu kayıtlı olmadığı için çıplak gözle görünüp görünmeyeceği bilinmiyor", ust)
-      : p.kind === 'gölgede' ? "uydu Dünya'nın gölgesinde (görünmez)" : p.kind === 'uzak' ? (kd ? t('çıplak göz için sönük: tahmini en yüksek parlaklık ~{0} kadir (sınır 6)', kd) : 'uydu çıplak gözle seçilemeyecek kadar uzakta') : 'gökyüzü aydınlık (gündüz ya da alacakaranlık)');
+      : p.kind === 'gölgede' ? "uydu Dünya'nın gölgesinde (görünmez)" : p.kind === 'uzak' ? (kd ? t('çıplak göz için sönük: tahmini en yüksek parlaklık yaklaşık {0} kadir (sınır 6)', kd) : 'uydu çıplak gözle seçilemeyecek kadar uzakta') : 'gökyüzü aydınlık (gündüz ya da alacakaranlık)');
     if (p.visible) vis.title = 'Parlaklık bir kestirimdir: uydunun yayımlanmış ortalamasından ya da boyutundan, uzaklık ve Güneş açısıyla hesaplanır; 1–2 kadir yanılabilir.';
     const cv = mk('canvas', 'tk-sky'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Geçişin gökyüzündeki yolu');
     const go = mk('button', 'primary tk-go'); go.type = 'button'; go.innerHTML = '<i data-icon="telescope"></i>'; go.appendChild(mk('span', null, 'Gökte izle'));
@@ -293,12 +293,12 @@ export class SkyUI {
     const dotAt = (ms, lbl, col, r) => { const q = p.path.reduce((best, x) => (Math.abs(x.ms - ms) < Math.abs(best.ms - ms) ? x : best), p.path[0]); const [x, y] = XY(q.az, Math.max(0, q.el));
       g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); return { x, y, lbl, w: g.measureText(lbl).width }; };
     const dog = dotAt(p.rise.ms, hm(p.rise.ms), '#8591a3', 3), bat = dotAt(p.set.ms, hm(p.set.ms), '#8591a3', 3), tepe = dotAt(p.max.ms, `${hm(p.max.ms)} · ${Math.round(p.max.el)}°`, '#5ee7ff', 4);
-    const yazi = [0, 90, 180, 270].map((az) => { const q = XY(az, -8), b = g.measureText(compass16(az)).width; return [q[0] - b / 2, q[1] - 5, b, 10]; });
+    const yazi = [0, 90, 180, 270].map((az) => { const q = XY(az, -8), b = g.measureText(compass16(az)).width; return [q[0] - b / 2, q[1] - 5, b, 10]; }).concat(p.path.map((q) => { const [x, y] = XY(q.az, Math.max(0, q.el)); return [x - 2, y - 2, 4, 4]; }));       // etiket yolun da üstüne binmesin
     g.fillStyle = '#e2e8f0'; g.textAlign = 'left';
     for (const e of etiketYerlestir([tepe, dog, bat], w, h, yazi)) g.fillText(e.lbl, e.lx, e.ly);
   }
 }
-// Gökyüzü çiziminin saat etiketleri: her biri noktasının çevresindeki yerlerden, çizimin içinde kalan ve önce yerleşenlerle (yönler, noktalar, öteki etiketler)
+// Gökyüzü çiziminin saat etiketleri: her biri noktasının çevresindeki yerlerden, çizimin içinde kalan ve önce yerleşenlerle (yönler, yol, noktalar, öteki etiketler)
 // en az çakışana konur. Sıra önceliktir: en yüksek nokta önce. e: { x, y, w } nokta ve yazı genişliği → lx, ly: yazının sol alt köşesi
 const YAZI_Y = 11;
 export function etiketYerlestir(L, w, h, dolu = []) {

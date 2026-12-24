@@ -3,16 +3,12 @@ import { AU } from './deflect.js';
 import { AST_GROUPS } from './asteroids.js';
 import { fmt, fmtEksi } from './format.js';
 import { jplTarih } from './gecissaati.js';
-import { sig, LD, sizeText, distText as dist } from './labtext.js';
+import { sig, LD, sizeText, kaynakAdi, distText as dist } from './labtext.js';
 import { $, mk, aramaKutusu, listeKur } from './uiutil.js';
-import { LOC, UNIT, t, isEn, hataMetni } from './i18n.js';
+import { LOC, UNIT, t, hataMetni } from './i18n.js';
 
 // katalog kümelerinin adları (sunucunun Türkçe "aciklama" alanı yerine: arayüz dilinde gösterilsin)
 const SET_NAMES = { neo: "Dünya'ya yakın asteroitler (tümü)", mb: 'Ana kuşak (H < 13,5) + Jüpiter Truvalıları (H < 13)' };
-// şekil modellerinin künyesi katalogda Türkçedir (models/ast/katalog.json): yazar adları kalır, "vd.", "radar modeli" ve açıklamalar çevrilir
-const KUNYE = [[/ vd\./g, ' et al.'], [/ radar modeli/g, ' radar model'], [/^Radar modeli/, 'Radar model'], [/ modeli$/, ' model'], [/\(geri yönlü\)/, '(retrograde)'], [/\(ana gövde\)/, '(primary body)'],
-  [/radar \+ uyarlamalı optik şekli; yüzey dokusu temsilî/, 'radar + adaptive-optics shape; illustrative surface texture']];
-export const kaynakAdi = (s, en = isEn) => (en ? KUNYE.reduce((a, [k, v]) => a.replace(k, v), String(s)) : s);
 export class AstUI {
   // openLab(i, opts): Laboratuvar çalışma alanında saptırma deneyini bu asteroitle açar (app.js)
   constructor({ world, asts, getT, focusOn, setCam, ui, openLab }) {
