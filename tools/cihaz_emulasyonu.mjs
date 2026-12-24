@@ -81,7 +81,7 @@ for (const sc of list) {
   let I = await info(page);
   if (sc === 'telefon' || sc === 'iphone') {
     check(sc, 'düşük bellek katmanı adres parametresi olmadan kendiliğinden açılır (mobil UA' + (sc === 'telefon' ? ' + deviceMemory 4' : '') + ')', I.lowMem === true);
-    check(sc, 'ana haritalar 4096×2048, Ay normal haritası 2880×1440, LOLA yükseklik haritası dokunulmamış (2880×1440)', okSize(I.day, 4096, 2048) && okSize(I.clouds, 4096, 2048) && okSize(I.mcol, 4096, 2048) && okSize(I.stars, 4096, 2048) && okSize(I.mnorm, 2880, 1440) && okSize(I.mh, 2880, 1440), JSON.stringify([I.day, I.mnorm, I.mh]));
+    check(sc, 'ana haritalar 4096×2048, Ay normal haritası 2880×1440, LOLA yükseklik haritası küçük sürüm (1440×720; tamı Ay yakınında iner)', okSize(I.day, 4096, 2048) && okSize(I.clouds, 4096, 2048) && okSize(I.mcol, 4096, 2048) && okSize(I.stars, 4096, 2048) && okSize(I.mnorm, 2880, 1440) && okSize(I.mh, 1440, 720), JSON.stringify([I.day, I.mnorm, I.mh]));
     const pr = Math.min(I.dpr, 2); check(sc, `çizim tamponu = CSS boyutu × min(DPR, 2): ${I.css.join('×')} × ${pr}`, I.buf[0] === Math.round(I.css[0] * pr) && I.buf[1] === Math.round(I.css[1] * pr), `${I.buf.join('×')}`);
     await park(page, sc + '-park'); await page.click('#btnPanel').catch(() => {}); await page.waitForTimeout(2500); await page.screenshot({ path: path.join(outDir, sc + '-panel.png'), timeout: 200000 });
   } else if (sc === 'resize-yok') {
