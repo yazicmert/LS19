@@ -15,7 +15,8 @@ export function generateStaticParams() { return []; }
 async function load(slug) {
   const des = slugToDes(slug), hit = OBJECTS.find((o) => o.des === des);
   if (hit) return { redirectTo: hit.id };
-  try { return { o: await liveAsteroid(des) }; } catch (e) { return { error: String(e.message || e) }; }
+  // ad ya da eski gösterimle gelindiyse (/sb/Apophis, /sb/2004_MN4) JPL'in birincil gösterimi şekil modelli bir cisim olabilir: zengin sayfası
+  try { const o = await liveAsteroid(des), m = o && OBJECTS.find((x) => x.des === o.des); return m ? { redirectTo: m.id } : { o }; } catch (e) { return { error: String(e.message || e) }; }
 }
 export async function generateMetadata({ params }) {
   const { lang, des } = await params, r = await load(des);

@@ -8,18 +8,20 @@ import { visitIndex } from '@/lib/missions';
 const slug = (des) => String(des).replace(/ /g, '_');
 export function PrimerStats({ lang, stats }) {
   const P = t(lang).pr, S = P.stats;
-  return (
+  return (<>
     <dl className="pr__stats">
       {['total', 'numbered', 'named', 'neo', 'pha', 'withD'].map((k) => <div key={k}><dt>{S[k]}</dt><dd className="mono">{num(lang, stats[k], 0)}</dd></div>)}
     </dl>
-  );
+    <p className="note">{(stats.ok ? P.counted : P.fallback)(date(lang, stats.retrieved))}</p>
+  </>);
 }
 
-// Güneş'ten 60 au'ya logaritmik şerit: gezegenler çizgi, asteroit toplulukları kobalt bant (yarı büyük eksen aralıkları, JPL sınıf sınırları)
+// Güneş'ten 60 au'ya logaritmik şerit: gezegenler çizgi, asteroit toplulukları kobalt bant (yarı büyük eksen aralıkları, JPL sınıf sınırları;
+// Dünya'ya yakınlar günberiyle, q < 1,3 au: yarı büyük eksenleri ana kuşağa uzanır)
 const X0 = 0.3, X1 = 60, W = 720, PADL = 24, PADR = 16, lx = (au) => PADL + ((Math.log(au) - Math.log(X0)) / (Math.log(X1) - Math.log(X0))) * (W - PADL - PADR);
-function BeltMap({ P }) {
+function BeltMap({ P, lang }) {
   const Z = P.zones, bands = [
-    [0.6, 1.3, Z.neo, 0.28], [2.0, 3.2, Z.belt, 0.85], [1.78, 2.0, null, 0.4], [3.2, 4.6, null, 0.4],
+    [X0, 1.3, Z.neo, 0.28], [2.0, 3.2, Z.belt, 0.85], [1.78, 2.0, null, 0.4], [3.2, 4.6, null, 0.4],
     [5.05, 5.36, Z.trojans, 0.85], [5.5, 30.1, Z.centaurs, 0.16], [30.1, 58, Z.tno, 0.5],
   ];
   return (
@@ -39,7 +41,7 @@ function BeltMap({ P }) {
             <text x={lx(au)} y="40" textAnchor="middle" className="pr__pn">{n}</text>
           </g>
         ))}
-        {[0.5, 1, 2, 5, 10, 20, 50].map((au) => <text key={au} x={lx(au)} y="126" textAnchor="middle" className="pr__tick">{au} au</text>)}
+        {[0.5, 1, 2, 5, 10, 20, 50].map((au) => <text key={au} x={lx(au)} y="126" textAnchor="middle" className="pr__tick">{num(lang, au, au < 1 ? 1 : 0)} au</text>)}
       </svg>
     </div>
   );
@@ -49,16 +51,16 @@ export default function AsteroidPrimer({ lang, stats, missions, shapeIds }) {
   const L = t(lang), P = L.pr, Ms = L.ms, C = stats.cls, total = stats.total;
   const visits = visitIndex(missions, stats.retrieved), nMissions = missions.missions.length;
   const href = (des) => (shapeIds[des] ? `/${lang}/asteroids/${shapeIds[des]}` : `/${lang}/sb/${slug(des)}`);
-  const pct = (n) => { const p = (100 * n) / total; return `${p >= 1 ? num(lang, p, 1) : sig(lang, p, 2)} %`; };
+  const pct = (n) => { const p = (100 * n) / total, x = p >= 1 ? num(lang, p, 1) : sig(lang, p, 2); return lang === 'tr' ? `%${x}` : `${x}%`; };
   return (
     <section className="pr" aria-labelledby="pr-h">
       <div className="sec__head"><h2 id="pr-h" className="sec__title">{P.title}</h2></div>
       <p className="pr__lead">{P.lead}</p>
-      {stats.ok ? null : <p className="note">{P.fallback}</p>}
 
+      {/* süzgeç bağlantıları (?cls=, ?group=) düz <a>: katalog süzgecini adresten yalnız açılışta okur, aynı sayfada istemci gezinmesi listeyi değiştirmezdi */}
       <h3 className="pr__h">{P.whereT}</h3>
       <p className="pr__p">{P.whereLead}</p>
-      <BeltMap P={P} />
+      <BeltMap P={P} lang={lang} />
       <div className="tbl" role="region" aria-label={tblName(lang, P.whereT)} tabIndex={0}>
         <table className="pr__cls">
           <thead><tr><th scope="col">{P.cols.cls}</th><th scope="col">{P.cols.def}</th><th scope="col" className="r">{P.cols.n}</th><th scope="col">{P.cols.share}</th></tr></thead>
@@ -67,7 +69,7 @@ export default function AsteroidPrimer({ lang, stats, missions, shapeIds }) {
               const name = clsName(lang, { code: c, name: c });
               return (
                 <tr key={c}>
-                  <th scope="row"><Link href={`/${lang}/asteroids?cls=${c}`} aria-label={P.filterLink(name)}>{name}</Link></th>
+                  <th scope="row"><a href={`/${lang}/asteroids?cls=${c}`} aria-label={P.filterLink(name)}>{name}</a></th>
                   <td className="txt pr__def">{P.defs[c]}</td>
                   <td className="r">{num(lang, C[c], 0)}</td>
                   <td className="pr__sh"><span className="pr__bar" aria-hidden="true"><span style={{ width: `${Math.max(0.4, (100 * C[c]) / total)}%` }} /></span><span className="mono">{pct(C[c])}</span></td>
@@ -83,7 +85,7 @@ export default function AsteroidPrimer({ lang, stats, missions, shapeIds }) {
           <h3 className="pr__h">{P.neoT}</h3>
           <p className="pr__p">{P.neoBody(num(lang, stats.neo, 0), num(lang, stats.pha, 0))}</p>
           <p className="pr__p">{P.neoSizes(num(lang, stats.neo1km, 0), num(lang, stats.neo140m, 0))}</p>
-          <p className="pr__links"><Link className="lnk" href={`/${lang}/asteroids?group=neo`}>{L.cat.groups.neo}</Link><Link className="lnk" href={`/${lang}/asteroids?group=pha`}>{L.cat.groups.pha}</Link></p>
+          <p className="pr__links"><a className="lnk" href={`/${lang}/asteroids?group=neo`}>{L.cat.groups.neo}</a><a className="lnk" href={`/${lang}/asteroids?group=pha`}>{L.cat.groups.pha}</a></p>
         </div>
         <div>
           <h3 className="pr__h">{P.sizeT}</h3>
