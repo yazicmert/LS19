@@ -655,7 +655,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 @media (min-width: 761px) {
   #hud { max-height: calc(100dvh - 148px - var(--st) - var(--sb)); overflow-y: auto; }
   #skyHud { max-height: calc(100dvh - 78px - var(--st) - var(--sb)); overflow-y: auto; }
-  body:has(#manual:not([hidden])) #hud { max-height: calc(100dvh - 412px - var(--st) - var(--sb)); }
+  body.elle-kumanda #hud { max-height: calc(100dvh - 412px - var(--st) - var(--sb)); }
 }
 /* yatay telefon ve çok alçak pencere: başlık ve sekmeler sayfaya yer bırakmıyordu; panel başlığıyla birlikte tek parça kayar */
 @media (max-height: 520px) {
@@ -665,7 +665,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
   .sheet-grip { position: sticky; top: 0; z-index: 2; background: rgb(13, 16, 23); border-radius: 16px 16px 0 0; }
   #manual { padding: 6px 10px; } #manual .hint { display: none; }
 }
-@media (max-height: 520px) and (min-width: 761px) { body:has(#manual:not([hidden])) #hud { max-height: calc(100dvh - 262px - var(--st) - var(--sb)); } }
+@media (max-height: 520px) and (min-width: 761px) { body.elle-kumanda #hud { max-height: calc(100dvh - 262px - var(--st) - var(--sb)); } }
 @media (pointer: coarse) { #manual :is(.hint, kbd) { display: none; } }          /* tuş ipuçları dokunmatikte yer kaplamasın */
 
 /* yüzey parçası yükleme göstergesi */
@@ -678,13 +678,13 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
   /* yüzey parçası durumu ve kaynak düğmesi telefonda alt çubuğun ve kamera düğmesinin üstüne biniyordu: tek satır kartın altına */
   .tilestatus { left: calc(8px + var(--sl)); right: auto; bottom: auto; top: calc(92px + var(--st)); max-width: calc(100% - 16px - var(--sl) - var(--sr)); font-size: 12px; }
   .tilemode { left: calc(8px + var(--sl)); bottom: auto; top: calc(124px + var(--st)); font-size: 12px; }
-  body:has(#hud.open, #skyHud.open, #labPanel.open, #skyPanel.open) :is(.tilestatus, .tilemode) { display: none; }          /* açık kart ya da panel: durum hapı üstüne binmesin */
+  body.acik-kart :is(.tilestatus, .tilemode) { display: none; }          /* açık kart ya da panel: durum hapı üstüne binmesin */
 }
 .tilemode[hidden] { display: none; }
 .tilemode:disabled { cursor: default; opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .tilemode:disabled:hover { color: var(--text-secondary); border-color: var(--line-2); } }
-@media (min-width: 761px) { body[data-mode="lab"]:has(#manual:not([hidden])) :is(.tilestatus, .tilemode) { bottom: calc(296px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
-@media (max-height: 520px) { body:has(#manual:not([hidden])) :is(.tilestatus, .tilemode) { display: none; } .tilestatus.warn { max-width: 210px; } }
+@media (min-width: 761px) { body[data-mode="lab"].elle-kumanda :is(.tilestatus, .tilemode) { bottom: calc(296px + var(--sb)); } }          /* alttaki elle kumandanın üstüne binmesin */
+@media (max-height: 520px) { body.elle-kumanda :is(.tilestatus, .tilemode) { display: none; } .tilestatus.warn { max-width: 210px; } }
 @media (max-height: 520px) and (min-width: 761px) { body[data-mode="lab"][data-engine="mission"]:not(.veh-off):not([data-exp="home"]) :is(.tilestatus, .tilemode) { left: calc(306px + var(--sl)); }          /* gösterge solu dolduruyor */
 }
 @media (max-height: 700px) and (min-width: 761px) {

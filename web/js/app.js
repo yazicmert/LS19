@@ -912,7 +912,7 @@ $('#chkAutoWarp').onchange = (e) => send({ cmd: 'autoWarp', on: e.target.checked
 chkNbody.onchange = (e) => send({ cmd: 'solver', nbody: e.target.checked });
 $('#chkAuto').onchange = (e) => { send({ cmd: 'auto', on: e.target.checked }); };
 function syncAuto() {
-  $('#chkAuto').checked = autoPilot; $('#manual').hidden = autoPilot; refreshTreeMenus();
+  $('#chkAuto').checked = autoPilot; $('#manual').hidden = autoPilot; document.body.classList.toggle('elle-kumanda', !autoPilot); refreshTreeMenus();          // sınıf: yerleşim kuralları (:has() her DOM değişiminde bütün sayfayı yeniden eşleştirir)
   if (!autoPilot) { manual.throttle = 0; $('#thrSlider').value = 0; $('#thrSet').textContent = '%0'; }
 }
 $('#btnPerturb').onclick = () => send({ cmd: 'perturb', dv: 2.0 });
@@ -1060,6 +1060,9 @@ function sheetGrip(panel) {
   });
 }
 sheetGrip($('#labPanel')); sheetGrip($('#skyPanel'));
+// açık kart ya da panel → body.acik-kart (style.css). Aynı kural :has() ile yazılınca göstergeler her yenilendiğinde bütün sayfanın biçemi yeniden hesaplanıyordu
+{ const K = ['#hud', '#skyHud', '#labPanel', '#skyPanel'].map((s) => $(s)), yaz = () => document.body.classList.toggle('acik-kart', K.some((e) => e.classList.contains('open')));
+  const g = new MutationObserver(yaz); for (const e of K) g.observe(e, { attributes: true, attributeFilter: ['class'] }); yaz(); }
 // iOS Safari touch-action'ı tam uygulamaz: sayfa büyütme hareketi kesilir
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 installGlossary([$('#labPanel'), $('#skyPanel')]);                                 // kısaltmalara dokununca tanım (glossary.js)

@@ -87,6 +87,10 @@ sahteSayfa({ html: true }); globalThis.innerWidth = 1200;
   check('kenara düşen ad işaretin soluna geçer, ortadaki sağda kalır', S.pins.M.classList.contains('left') && !S.pins.E.classList.contains('left'));
   S.placePin('M', [0.98, 0, 1], 'Ay yüzeyi'); check('ad değişince yeniden ölçülür', gen === 3 && b.textContent === 'Ay yüzeyi'); }
 
+{ const A = 'https://ls19.lookstar19.org/', al = (re) => (re.exec(html) || [])[1], g = al(/og:image" content="([^"]+)"/);
+  check('paylaşım: og:image tam adres ve dosya var; canonical ile og:url aynı', g === A + 'og-image.jpg' && fs.existsSync(new URL('../og-image.jpg', import.meta.url)) && al(/rel="canonical" href="([^"]+)"/) === A && al(/og:url" content="([^"]+)"/) === A); }
+check('kare başına biçem: style.css body üstünde :has() kullanmaz (gösterge her yenilendiğinde bütün sayfa eşleştirilirdi, kare başına 1,2–1,5 ms); yerine sınıflar',
+  !/body[^{,]*:has\(/.test(oku('css/style.css').replace(/\/\*[\s\S]*?\*\//g, '')) && /classList\.toggle\('elle-kumanda', !autoPilot\)/.test(app) && /classList\.toggle\('acik-kart'/.test(app));
 check('elle kumandada kademe ayırma düğmesi var (B tuşunun dokunmatik karşılığı)', /id="btnSeparate"/.test(html) && /#btnSeparate'\)\.addEventListener\('click', \(\) => send\(\{ cmd: 'separate' \}\)\)/.test(app));
 check('her saniye yenilenen takip listesi ekran okuyucuya duyurulmaz (aria-live yok)', /<ul id="watchList"(?![^>]*aria-live)/.test(html));
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);
