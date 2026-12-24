@@ -85,7 +85,7 @@ body[data-mode="lab"][data-exp="home"] .lbl-stagetag, body[data-mode="lab"][data
 body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: none !important; }
 #modebar { position: absolute; top: calc(12px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 12px;
   background: var(--card); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
-#modebar .brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: .08em; font-size: 14px; }
+#modebar .brand { display: inline-flex; align-items: center; gap: 7px; min-width: 0; min-height: 28px; padding: 0; font-family: var(--font); font-weight: 700; letter-spacing: .08em; font-size: 14px; color: var(--text-primary); background: none; border: 0; border-radius: 6px; }
 #modebar .seg { display: flex; gap: 4px; }
 #modebar .seg button { font-family: var(--font); font-size: 13px; border-radius: 999px; padding: 6px 14px; font-weight: 600; white-space: nowrap; background: transparent; border-color: transparent; color: var(--text-secondary); }
 @media (hover: hover) and (pointer: fine) { #modebar .seg button:hover { color: var(--text-primary); background: var(--surface-2); } }
@@ -928,6 +928,22 @@ body.rs-open { overflow: hidden; }
 .rs-head h2 { margin: 0; font-size: 18px; }
 .rs-status { font-size: 12px; color: var(--text-muted); }
 .rs-close { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text-primary); font-size: 20px; line-height: 1; }
+/* kaynaklar ve lisanslar (kaynaklar.js) */
+.kaynakbag { margin-top: 10px; padding: 6px 0; min-height: 28px; font-size: 12.5px; color: var(--text-muted); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; }
+.kaynaklar { width: min(720px, calc(100vw - 24px)); max-height: min(88dvh, 860px); padding: 0; color: var(--text-secondary); background: var(--surface-1); border: 1px solid var(--line-2); border-radius: 16px; overflow: hidden; }
+.kaynaklar[open] { display: flex; flex-direction: column; }
+.kaynaklar::backdrop { background: rgba(3, 5, 10, .62); }
+.kaynaklar header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.kaynaklar h2 { margin: 0; font-size: 18px; color: var(--text-primary); }
+.kaynaklar .rs-close { min-width: 34px; padding: 0; }
+.kaynak-govde { overflow: auto; overscroll-behavior: contain; padding: 4px 16px 16px; font-size: 13px; line-height: 1.5; }
+.kaynaklar h3 { margin: 16px 0 6px; font-size: 13px; text-transform: none; color: var(--text-primary); }
+.kaynaklar ul { margin: 0; padding: 0; list-style: none; }
+.kaynaklar li { padding: 6px 0; border-top: 1px solid var(--line); }
+.kaynaklar li a { color: var(--accent); overflow-wrap: anywhere; }
+.kaynaklar li b { margin-left: 6px; font-weight: 500; color: var(--text-primary); }
+.kaynaklar li span { display: block; font-size: 12.5px; }
+
 .rs-body { display: grid; grid-template-columns: minmax(260px, 40%) 1fr; min-height: 0; flex: 1; }
 .rs-view { position: relative; margin: 0; background: radial-gradient(ellipse at 50% 30%, #1b2230, #0b0d13); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .rs-view canvas { flex: 1; width: 100%; min-height: 300px; touch-action: none; cursor: grab; display: block; }

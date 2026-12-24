@@ -305,7 +305,7 @@
   <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
   <header id="modebar" aria-label="LS19">
-    <span class="brand"><img src="favicon.svg" alt="" width="22" height="22"><b>LS19</b></span>
+    <button class="brand" type="button" data-kaynaklar title="Kaynaklar ve lisanslar" aria-label="LS19: kaynaklar ve lisanslar"><img src="favicon.svg" alt="" width="22" height="22"><b>LS19</b></button>
     <div class="seg" role="tablist" aria-label="Çalışma alanı (M)">
       <button role="tab" data-workspace="sky" aria-selected="false" aria-label="Canlı Gökyüzü"><i data-icon="satellite"></i><span>Canlı Gökyüzü</span></button>
       <button role="tab" data-workspace="lab" class="on" aria-selected="true" aria-label="Laboratuvar"><i data-icon="flask"></i><span>Laboratuvar</span></button>
@@ -483,7 +483,7 @@
       <ul id="astResults" class="sresults"></ul>
       <div id="astSel" class="dinfo"></div>
       <div id="updStatus" class="dinfo small"></div>
-      <p class="note">Dünya'ya yakın tüm asteroitler (~42.500) ile büyük ana kuşak asteroitleri (H &lt; 13,5) ve Jüpiter Truvalıları. Konumlar JPL'in oskülatör öğelerinden Kepler çözümüyle hesaplanır. Güneş sistemi kamerasında hepsi, diğer kameralarda yalnız Dünya'nın 0,05 AB (≈19 Ay uzaklığı) yakınındakiler görünür. Bir asteroide tıkla: bilgi kartı; kartta yörünge, kamerayla izleme ve Laboratuvar'da saptırma denemesi.</p>
+      <p class="note">Dünya'ya yakın tüm asteroitler ile büyük ana kuşak asteroitleri (H &lt; 13,5) ve Jüpiter Truvalıları. Konumlar JPL'in oskülatör öğelerinden Kepler çözümüyle hesaplanır. Güneş sistemi kamerasında hepsi, diğer kameralarda yalnız Dünya'nın 0,05 AB (≈19 Ay uzaklığı) yakınındakiler görünür. Bir asteroide tıkla: bilgi kartı; kartta yörünge, kamerayla izleme ve Laboratuvar'da saptırma denemesi.</p>
     </div>
     <div id="tab-firlatma" class="tabpage tk" role="tabpanel" hidden>
       <div id="launchList" class="launchlist lp"></div>
@@ -504,7 +504,7 @@
     </nav>
 
     <div id="lab-home" class="labpage">
-      <p class="labsub">Gerçek veriyle "ya şöyle olsaydı?" denemeleri. Bir deney seçin; sonuçlar 3B görünümde de izlenir.</p>
+      <p class="labsub">Gerçek veriyle "ya şöyle olsaydı?" denemeleri. Bir deney seç; sonuçlar 3B görünümde de izlenir.</p>
       <ul class="labtree">
         <li><div class="grp">Görev tasarımı</div>
           <ul><li><button class="exp" type="button" data-exp="ay"><i data-icon="rocket" class="ei"></i><span><b>Ay görevi</b><small>Dünya park yörüngesinden Ay yüzeyine: profil, tarih, araç ve iniş güdümünü seç, görevi fizik motoruyla uçur, Δv bütçesini karşılaştır.</small></span><i data-icon="chev" class="go"></i></button></li></ul></li>
@@ -514,6 +514,7 @@
         <li><div class="grp">Yörünge mekaniği</div>
           <ul><li><button class="exp" type="button" data-exp="lagrange"><i data-icon="orbit" class="ei"></i><span><b>Lagrange noktaları</b><small>İki cismin çekiminin dengelendiği beş nokta: hangisinde durulur, hangisinden kayılır? Enerji kapılarını aç, araç bırak, halo yörüngelerini incele.</small></span><i data-icon="chev" class="go"></i></button></li></ul></li>
       </ul>
+      <button type="button" class="kaynakbag" data-kaynaklar>Kaynaklar ve lisanslar</button>
     </div>
 
     <div id="lab-ay" class="labpage labtabs" hidden>
@@ -621,7 +622,7 @@
         <div id="tab-plan" class="tabpage" role="tabpanel">
           <p class="stepsub">Alt çubuktaki <b>Başlat</b> görevi uçurur; zaman hızı ve olaya atlama uçuşu kısaltır. Çizelgedeki bir olaya tıklayınca oraya atlanır.</p>
           <div class="daterow"><button id="btnAscent" class="sm" type="button">▶ Kalkışı izle</button><span class="note">Seçili roket rampada tam boyuyla; kademeler gerçek uçuş zamanlarına göre ayrılır. Çıkış yolu bir itki ve sürükleme benzetiminden gelir; görev fiziği yörüngeye girişte başlar.</span></div>
-          <h3>Görev çizelgesi</h3>
+          <h3>Görev çizelgesi <small>(UTC)</small></h3>
           <ul id="plan" class="plan"></ul>
           <h3>İletişim ve gölge (öngörü)</h3>
           <ul id="commPlan" class="plan comm"></ul>

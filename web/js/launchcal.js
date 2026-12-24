@@ -5,6 +5,7 @@
 import { nextLaunches, countdown, precRank, CREDITS } from './launchdata.js';
 import { LaunchPanel } from './launchpanel.js';
 import { $, mk } from './uiutil.js';
+import { HM } from './format.js';
 import { LOC, DAY, MONTHS, t } from './i18n.js';
 
 // durum: etiket, açıklama, renk sınıfı
@@ -22,7 +23,7 @@ const STATUS = {
 const pad2 = (n) => String(n).padStart(2, '0');
 const noTr = (el) => { el.setAttribute('translate', 'no'); return el; };
 const place = (l) => (l.yer || l.rampa || '').split(',')[0].trim();
-const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, HM);
 // gün adı; utc: saati belli olmayan tarih bir UTC takvim günüdür (00:00Z), yerel saate çevrilirse Amerika'da bir gün önce görünürdü
 export const saatBelli = (l) => precRank(l.kesinlik) <= precRank('sa');
 function dayLabel(ms, now, utc = false) {

@@ -168,7 +168,7 @@ export function translateText(text, depth = 0) {
   const r = translateCore(core, depth);
   if (r === core) return text;
   const lead = text.match(/^\s*/)[0], trail = text.match(/\s*$/)[0];
-  return lead + r + trail;
+  return lead + tekil(r) + trail;
 }
 // açık çeviri + yer tutucu doldurma: t('{0} gün', 5) → "5 days" (Türkçede "5 gün")
 export function t(s, ...args) {
@@ -178,8 +178,8 @@ export function t(s, ...args) {
   return EXACT ? tekil(r) : r;
 }
 // İngilizcede tekil: kalıplar çoğul yazılır, sayı tam 1 ise ad tekilleşir ("1 orbits" → "1 orbit"; Türkçede ayrım yok)
-const TEKIL = { orbits: 'orbit', opportunities: 'opportunity', days: 'day' };
-const tekil = (s) => s.replace(/(^|[^\d.,])1 (orbits|opportunities|days)\b/g, (m, a, w) => `${a}1 ${TEKIL[w]}`);
+const TEKIL = { orbits: 'orbit', opportunities: 'opportunity', days: 'day', asteroids: 'asteroid', objects: 'object', flights: 'flight' };
+const tekil = (s) => s.replace(/(^|[^\d.,])1 (orbits|opportunities|days|asteroids|objects|flights)\b/g, (m, a, w) => `${a}1 ${TEKIL[w]}`);
 
 // Hata metni (tasarım, indirme): iç neden önce çevrilir, sonra dış cümleye konur; bütün cümle tek kalıpla aranınca dıştaki sözcükler ada karışıp yarısı Türkçe
 // kalıyordu. Tarayıcının kendi (İngilizce) ağ hatası da çevrilir

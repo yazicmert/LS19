@@ -987,6 +987,8 @@ function focusOn(focus, dist) {
 document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => setCam(b.dataset.cam)));
 // fare: sürükle döndür, tekerlek yakınlaştır
 attachCanvasInput(canvas, { world, ui, curT, focusOn, followSat, lookAtSat, setCam, setSkyCam });
+// kaynaklar ve lisanslar (üst çubukta LS19 adı, laboratuvar girişinin altı): içerik açılınca yüklenir
+document.querySelectorAll('[data-kaynaklar]').forEach((b) => b.addEventListener('click', () => import('./kaynaklar.js').then((m) => m.kaynaklariAc()).catch((e) => S.skyui && S.skyui.toast(hataMetni(e)))));
 // klavye
 window.addEventListener('keydown', (e) => {
   const k = kisayolTusu(e); if (!k) return;                                        // Ctrl/⌘ birleşimleri, yazı alanları, odaktaki düğmede Boşluk: kısayol değil (girdi.js)
