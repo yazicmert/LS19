@@ -16,7 +16,7 @@ export function earthshine(sun, rm) {
 export const VS_BODY = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-uniform sampler2D heightMap; uniform vec2 hSize; uniform float radius; uniform float useHeight;
+uniform sampler2D heightMap; uniform vec2 hSize; uniform float radius; uniform float useHeight; uniform float e2;      // e2: dışmerkezliğin karesi (Dünya; Ay 0)
 attribute vec2 uvT; varying vec2 vUvT;
 varying vec3 vN; varying vec3 vE; varying vec3 vPos; varying vec2 vUv; varying vec3 vLocal;
 float decH(vec4 c) { return (c.r * 255.0 * 256.0 + c.g * 255.0) / 65535.0 * 21.0 - 10.0; }
@@ -31,7 +31,11 @@ float hAt(vec2 uv) {
   return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
 }
 void main() {
-  vUv = uv; vUvT = uvT; vec3 dir = normalize(position); vLocal = dir;
+  vUvT = uvT; vec3 dir = normalize(position); vLocal = dir;
+  // harita enlemi jeodezik, küredeki yön yer merkezli: φ = φ′ + q sin 2φ′ + (q²/2) sin 4φ′ + …, q = e²/(2 − e²) (kalan < 1 m). Uygulanmazsa uydu alt noktası,
+  // rampa ve istasyonlar haritada ekvatora doğru kayar (45° enlemde 21 km)
+  float q = e2 / (2.0 - e2), s2 = 2.0 * dir.z * length(dir.xy);
+  vUv = vec2(uv.x, uv.y + q * s2 * (1.0 + q * (1.0 - 2.0 * dir.z * dir.z)) / PI);
   vec3 p = position;
   if (useHeight > 0.5) p = dir * (radius + hAt(uv));
   vec4 wp = modelMatrix * vec4(p, 1.0); vPos = wp.xyz;

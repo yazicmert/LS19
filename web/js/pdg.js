@@ -265,7 +265,21 @@ export function solvePDG(P, opts = {}) {
     const q = solve1(tf, Ns, ref, a1.zeta.slice(0, Ns)), pick = q.ok && costOf(q) <= costOf(a1) + 1e-9 ? q : a1, J = costOf(pick);
     search.push([tf, J, 2]); if (!best || J < costOf(best)) { best = pick; track(pick); } return J;
   };
-  if ((opts.refine ?? 1) > 0) { [tfb] = golden(J2, tfb * 0.96, tfb * 1.04, Math.max(0.25, 0.003 * tfb), 8); J2(tfb); }
+  if ((opts.refine ?? 1) > 0) {
+    // Aşama 1'in tek geçişli çekimi en iyi süreyi %5–10 şaşırtabilir (uzak referanstan gelen ilk nokta yanlış düşük çıkar). En iyi, pencerenin ucuna dayanırsa gerçek en iyi
+    // dışarıdadır: pencere o yöne kaydırılıp arama sürdürülür (yoksa uç değer en iyi sanılır: 16° menzilli denemede 2,2 kg fazla yakıt). Yakıt son zamanda çok düzdür:
+    // kazanç %0,1'den azsa ilk pencerenin süresi kalır (0,3 kg için 4 s kısa plan, serbest güdümde seyrüsefer hatasını düzeltecek payı bitiriyordu)
+    let x1 = tfb * 0.96, x2 = tfb * 1.04, ilk = null;
+    for (let k = 0; k < 4; k++) {
+      const tol = Math.max(0.25, 0.003 * tfb); [tfb] = golden(J2, x1, x2, tol, 8); J2(tfb);
+      if (!best) break;
+      ilk ||= best;
+      if (best.tf - x1 < 2 * tol && x1 > lo) { x2 = Math.min(hi, best.tf + 2 * tol); x1 = Math.max(lo, best.tf * 0.92); }
+      else if (x2 - best.tf < 2 * tol && x2 < hi) { x1 = Math.max(lo, best.tf - 2 * tol); x2 = Math.min(hi, best.tf * 1.08); }
+      else break;
+    }
+    if (ilk && costOf(best) > costOf(ilk) - 1e-3 * ilk.fuel) best = ilk;
+  }
   else { const q = solve1(tfb, Ns, ref); if (q.ok) best = q; }
   if (!best) return { ok: false, why: 'son çözüm başarısız', search, calls, ms: Date.now() - t0 };
   // son çözüm: istenen düğüm sayısında, çekim sabit noktasına kadar

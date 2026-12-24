@@ -24,3 +24,19 @@ export function sayiParam(q, ad, min = -Infinity) {
 export function secenekParam(q, ad, izinli) {
   const s = (q.get(ad) || '').trim().toUpperCase(); return izinli.includes(s) ? s : null;
 }
+
+// Sayı alanında ondalık virgül. <input type="number"> ondalık ayracını tarayıcının dilinden alır: Türkçe tarayıcı virgülü de noktayı da kabul eder, İngilizce
+// tarayıcı virgülü sessizce yutar ("0,5" → 5, "6,1" → 61: değer 10 kat yanlış). Tarayıcının dili virgül kullanmıyorsa yazılan ya da yapıştırılan virgül noktaya
+// çevrilir; kullanıyorsa dokunulmaz. Yalnız Türkçe arayüzde bağlanır (app.js): İngilizcede "1,250" bin iki yüz ellidir. Sonradan eklenen alanlar da kapsanır (belge düzeyinde dinlenir).
+export const virgulYutulur = (nf = new Intl.NumberFormat()) => !nf.format(1.5).includes(',');
+export function virgulMetni(data) {              // çevrilecek metin ya da null (virgül yok; "1,250.5" ve "1,250,000" gibi binlik ayraçlı metne dokunulmaz)
+  const s = String(data ?? '').trim(); return /^[-+]?\d*,\d*$/.test(s) ? s.replace(',', '.') : null;
+}
+export function ondalikVirgul(doc) {
+  if (!virgulYutulur()) return;
+  doc.addEventListener('beforeinput', (e) => {
+    const t = e.target; if (!t || t.tagName !== 'INPUT' || t.type !== 'number' || e.isComposing) return;
+    const y = virgulMetni(e.data ?? (e.dataTransfer && e.dataTransfer.getData('text/plain'))); if (y === null) return;
+    e.preventDefault(); doc.execCommand('insertText', false, y);
+  }, true);
+}

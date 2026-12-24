@@ -36,8 +36,16 @@ In particular:
   - Earth orientation tables (web/data/earth_orient.json): IAU 2000A nutation
     coefficients and Delta-T / leap-second tables taken from Skyfield / ERFA
     (IERS data).
-  - Lunar terrain (web/data/site_dem.json) and lunar textures: NASA LRO/LOLA,
-    NASA SVS CGI Moon Kit (U.S. public domain).
+  - Lunar terrain (web/data/site_dem.json, web/data/site_dems.json) and lunar
+    textures: NASA LRO/LOLA, NASA SVS CGI Moon Kit (U.S. public domain).
+  - Lunar gravity field (web/js/moongrav_data.js): GRAIL GRGM1200A, truncated
+    to degree 100 (Goossens et al. 2016; NASA PDS Geosciences Node).
+  - Atmosphere table (web/js/msis_data.js): computed with NRL MSIS 2.1 (Emmert
+    et al. 2021) through pymsis; only the resulting table is distributed.
+  - Solar activity (web/data/f107.json): monthly and daily F10.7 / Ap derived
+    from CelesTrak's space weather file.
+  - Near-Earth object epochs (web/data/neo_epok.json): orbital elements from the
+    JPL Small-Body Database, propagated by this project to a common epoch.
   - Launch pads (web/data/pads.json): The Space Devs, Launch Library 2.
   - Launch database (web/data/launchdb.json): derived from GCAT, the General
     Catalog of Artificial Space Objects, by Jonathan C. McDowell

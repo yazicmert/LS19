@@ -60,7 +60,7 @@ export class AstUI {
   }
   follow(i) {
     const A = this.asts; A.select(i);
-    const R = A.diam(i) / 2;
+    const R = (A.diam(i) || 0.1) / 2;
     this.focusOn({ kind: 'ast', fn: (t) => A.selPos(t), R }, Math.max(8 * R, 30));
     // Güneş'in aydınlattığı yandan bak (ekliptik tabanlı odak çerçevesi)
     const [r] = A.helio(i, this.getT()), n = Math.hypot(...r), d = r.map((x) => -x / n);
@@ -73,7 +73,7 @@ export class AstUI {
   card(d) {
     const rows = [];
     rows.push(['Grup', d.group], ['Sınıf', d.cls]);
-    rows.push(['Mutlak parlaklık H', fmt(d.H, 2)], ['Çap', `${sig(d.D, 3)} km ${d.Dmeas ? '(ölçülmüş)' : '(H ve albedodan tahmini)'}`]);
+    rows.push(['Mutlak parlaklık H', fmt(d.H, 2)], ['Çap', d.D > 0 ? `${sig(d.D, 3)} km ${d.Dmeas ? '(ölçülmüş)' : '(H ve albedodan tahmini)'}` : '—']);
     if (d.alb) rows.push(['Albedo', fmt(d.alb, 3)]);
     if (d.rot) rows.push(['Dönme periyodu', `${sig(d.rot, 4)} sa`]);
     if (d.spec) rows.push(['Tayf türü', d.spec]);
