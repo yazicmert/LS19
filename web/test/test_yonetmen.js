@@ -147,6 +147,13 @@ for (const [ad, gec] of [['plana uyan iniş', 0], ['3000 s geç iniş', 3000], [
   check('iniş kademesinin ayrılma anı (15 km): yay süresi sayısal yayılımla 0,1 s içinde aynı; ulaşılmayan yükseklikte null', Math.abs(dt - (sn - dt0)) < 0.1 && C.inisAni(X, rp - 1) === null, `${dt.toFixed(2)} / ${(sn - dt0).toFixed(2)} s`);
 }
 {
+  // dışa aktarımda özet düz metindir: sayılar biçimlenir (ham 5911.0518894944435 yazıyordu)
+  const { CineUI } = await import('../js/cinemaui.js'), { LOC } = await import('../js/i18n.js'), ce = globalThis.document.createElement, uretilen = []; globalThis.document.createElement = () => { const e = dugum(); uretilen.push(e); return e; };
+  const r = [{ label: 'a', value: 5911.0518894944435, unit: 'm/s', format: { maximumFractionDigits: 0 } }, { label: 'b', value: 1.4174875944319396, format: { minimumFractionDigits: 2, maximumFractionDigits: 2 } }, { label: 'c', text: 'T+4g' }];
+  await CineUI.prototype.summary.call({ plain: true }, r); globalThis.document.createElement = ce; const y = uretilen.map((e) => e.textContent).filter(Boolean);
+  check('dışa aktarılan kapanış özeti: sayılar dilde biçimlenir, ham ondalık yazılmaz', y.includes((5911).toLocaleString(LOC)) && y.includes((1.42).toLocaleString(LOC)) && y.includes('T+4g') && !y.some((t) => /\d{5}/.test(t)), y.join(' | '));
+}
+{
   // sonuç yokken (iniş tamamlanmadan) kapanış kartı başarı yazmaz, temas hızı uydurmaz
   const kart = async (x) => { let baslik = null, satir = null; const c = Object.create(C.Cinema.prototype); Object.assign(c, { cut: P.normalize({}), h: { ui: {} } }); Object.defineProperty(c, 'ui', { value: { summary: async (q) => { satir = q.map((a) => a.label); return { box: 0, run() {} }; }, card: (k) => { baslik = k.title; return dugum(); }, root: dugum(), credits: () => dugum(), after() {} } }); c.closingCard(x); await new Promise((r) => setTimeout(r)); return [baslik, satir.includes('Temas: dikey')]; };
   const yok = await kart({ t: 1, dv: 1, result: null }), iyi = await kart({ t: 1, dv: 1, result: { ok: true, v_mps: [0, 0, -1] } }), kotu = await kart({ t: 1, dv: 1, result: { ok: false } });

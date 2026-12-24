@@ -197,23 +197,23 @@ export function cueOf(e) {
   if (k === 'SEP-EOM') return { text: 'TLI kademesi pasifleştirildi', pri: 1 };
   if (/^MCC-\d$/.test(k)) return { text: `${k} · rota düzeltmesi Δv ${fmt(e.dvm ?? 0, 2)} m/s`, pri: 3 };
   if (/^TCM-\d$/.test(k)) return { text: `${k} · rota düzeltmesi Δv ${fmt(e.dvm ?? 0, 2)} m/s`, pri: 3 };
-  if (k === 'LOI-1_END') { const p = num(m, /periselen ([\d.,]+) km, aposelen ([\d.,]+) km/); return { text: p ? `LOI-1 tamam · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'LOI-1 tamam', pri: 3 }; }
+  if (k === 'LOI-1_END') { if (/yarım kaldı/.test(m)) return { text: 'LOI-1 yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.,]+) km, aposelen ([\d.,]+) km/); return { text: p ? `LOI-1 tamam · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'LOI-1 tamam', pri: 3 }; }
   if (k === 'LOI-2') return { text: `LOI-2 · daireselleştirme Δv ${fmt(e.dvm ?? 0, 2)} m/s`, pri: 3 };
-  if (k === 'LOI_END') { const p = num(m, /periselen ([\d.,]+) km, aposelen ([\d.,]+) km/); return { text: p ? `Ay yörüngesi · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'Ay yörüngesinde', pri: 3 }; }
+  if (k === 'LOI_END') { if (/yarım kaldı/.test(m)) return { text: 'LOI yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.,]+) km, aposelen ([\d.,]+) km/); return { text: p ? `Ay yörüngesi · ${fmt(p[0], 1)} × ${fmt(p[1], 1)} km` : 'Ay yörüngesinde', pri: 3 }; }
   if (k === 'DOI') return { text: 'DOI · alçalma yörüngesine geçiş', pri: 3 };
-  if (k === 'DOI_END') { if (/yarım kaldı/.test(m)) return { text: 'DOI yarım kaldı', pri: 3 }; const p = num(m, /periselen ([\d.,]+) km/); return { text: p ? `DOI tamam · periselen ${fmt(p[0], 1)} km` : 'DOI tamam', pri: 3 }; }
-  // LOS/AOS: yalnız Ay'ın arkası ve uzun sessizlik (yolculukta istasyonlar arası kısa boşluklar ×10⁴ hızda gürültüdür)
+  if (k === 'DOI_END') { if (/yarım kaldı/.test(m)) return { text: 'DOI yarım kaldı', pri: 3, yarim: true }; const p = num(m, /periselen ([\d.,]+) km/); return { text: p ? `DOI tamam · periselen ${fmt(p[0], 1)} km` : 'DOI tamam', pri: 3 }; }
+  // LOS/AOS: yalnız Ay'ın arkası; ikisi de aynı ölçütle (halo yörüngesinde istasyon boşluklarının AOS'u, kaybı hiç söylenmeden art arda yazılıyordu)
   if (k === 'LOS') return e.cause === 'moon' ? { text: "LOS · Ay'ın arkasında, Dünya ile bağlantı yok", pri: 3 } : null;
-  if (k === 'AOS') return e.dur != null && e.dur >= 300 ? { text: `AOS · bağlantı yeniden kuruldu (${fmt(e.dur / 60, 0)} dk sessizlik)`, pri: 3 } : null;
+  if (k === 'AOS') return e.cause === 'moon' && e.dur != null && e.dur >= 300 ? { text: `AOS · bağlantı yeniden kuruldu (${fmt(e.dur / 60, 0)} dk sessizlik)`, pri: 3 } : null;
   if (k === 'NET') return { text: `Ağ devri · ${NET_TXT.NSN} → ${NET_TXT[e.net] || e.net}`, pri: 3 };
   // motorlu iniş ve son metreler (Apollo 11 çağrıları gibi)
-  if (k === 'CALL') { const c = num(m, /^([\d.,]+) m: alçalış ([\d.,]+) m\/s/); return c ? { text: `${fmt(c[0], 0)} m · alçalış ${fmt(c[1], 1)} m/s`, pri: 2 } : null; }
-  if (k === 'GATE') { const c = num(m, /irtifa ([\d.,]+) m/); return { text: c ? `Son iniş kapısı · ${fmt(c[0], 0)} m` : 'Son iniş kapısı', pri: 2 }; }
+  if (k === 'CALL') { const c = num(m, /^([\d.,]+) m: alçalış ([\d.,]+) m\/s/); return c ? { text: `${fmt(c[0], 0)} m · alçalış ${fmt(c[1], 1)} m/s`, pri: 2, irtifa: true } : null; }
+  if (k === 'GATE') { const c = num(m, /irtifa ([\d.,]+) m/); return { text: c ? `Son iniş kapısı · ${fmt(c[0], 0)} m` : 'Son iniş kapısı', pri: 2, irtifa: true }; }
   if (k === 'LOW_FUEL') return { text: 'Düşük yakıt · %5', pri: 3 };
   if (k === 'FUEL') { const c = num(m, /([\d.,]+) s/); return c ? { text: `Yakıt · askıda kalmaya ${fmt(c[0], 0)} s`, pri: 3 } : null; }
-  if (k === 'DUST') { const c = num(m, /yüzeyden ([\d.,]+) m/); return { text: c ? `Toz kalkıyor · motor çıkışı ${fmt(c[0], 0)} m yukarıda` : 'Toz kalkıyor', pri: 2 }; }
-  if (k === 'CONTACT') return { text: 'Temas ışığı · sonda yüzeye değdi', pri: 3 };
-  if (k === 'ENGINE_STOP') return { text: 'Motor durduruldu · araç ayaklarına oturuyor', pri: 3 };
+  if (k === 'DUST') { const c = num(m, /yüzeyden ([\d.,]+) m/); return { text: c ? `Toz kalkıyor · motor çıkışı ${fmt(c[0], 0)} m yukarıda` : 'Toz kalkıyor', pri: 2, irtifa: true }; }
+  if (k === 'CONTACT') return { text: 'Temas ışığı · sonda yüzeye değdi', pri: 3, hemen: true };
+  if (k === 'ENGINE_STOP') return { text: 'Motor durduruldu · araç ayaklarına oturuyor', pri: 3, hemen: true };
   if (k === 'TOUCH_ENV') { const c = num(m, /eğim ([\d.,]+)°/); return { text: c ? `Temas zarfı içinde · eğim ${fmt(c[0], 1)}°` : 'Temas zarfı', pri: 1 }; }
   // yüzey evresi (touchdown.js POST_LANDING; Apollo 11 zamanları)
   if (k === 'ENGINE_SAFE') return { text: 'Motor emniyete alındı', pri: 3 };
@@ -245,7 +245,7 @@ export function buildShots(P, opts = {}) {
   if (us) {
     const u0 = P.INS + SAT_T.t0;
     add_({ id: 'sat-deploy', dur: 9, wmax: 120, T: () => [[0, u0], [0.3, P.INS + SAT_T.ayr + 25], [1, P.INS + SAT_T.son]],
-      chapter: { short: 'Uydum', title: String(us.ad || 'Uydum').toLocaleUpperCase(LOC), sub: (c) => `Yörüngeye bırakılıyor · ${fmt(c.alt, 0)} km`, at: 1.0, hold: 3.8 },
+      chapter: { short: 'Uydum', title: String(us.ad || 'Uydum').toLocaleUpperCase(LOC), user: !!us.ad, sub: (c) => `Yörüngeye bırakılıyor · ${fmt(c.alt, 0)} km`, at: 1.0, hold: 3.8 },
       rig: { type: 'sat', az: [-0.4, 0.35], el: [0.22, 0.08], k: [6.5, 3.2], min: [0.016, 0.009], fov: [36, 30] }, dip: true });
   }
   // 1 park yörüngesi: geniş zaman atlaması, sonra araca yaklaşma
@@ -270,7 +270,7 @@ export function buildShots(P, opts = {}) {
         { to: 1, rig: { type: 'lvlh', az: [1.95, 2.45], el: [0.2, 0.32], dist: [0.095, 0.32], fov: [38, 34], look: -7 } }] });
     // 4 Ay'a yolculuk
     const tc0 = t('SEP', 400), tcEnd = (has('LOI') ? P.LOI : P.SEP + 300000) - 1200, span = Math.max(4000, tcEnd - tc0), a = Math.min(span * 0.18, 90000), b = Math.min(span * 0.12, 40000);
-    add_({ id: 'coast-a', dur: 4.5, wmax: 30000, T: () => [[0, tc0], [1, tc0 + a]], chapter: { short: 'Yolculuk', title: "AY'A YOLCULUK", sub: (c) => `Dünya'dan ${fmt(c.rE, 0)} km uzakta`, at: 0.3, hold: 3.4 },
+    add_({ id: 'coast-a', dur: 4.5, wmax: 30000, T: () => [[0, tc0], [1, tc0 + a]], chapter: { short: 'Yolculuk', title: "AY'A YOLCULUK", sub: (c) => `Dünya'dan ${fmt(c.alt, 0)} km uzakta`, at: 0.3, hold: 3.4 },
       rig: { type: 'ots', body: 'E', dist: [30, 44], side: [13, 19], lift: [5, 8], aim: 0.04, fov: [40, 44], look: 'mid' }, dip: true });      // yakın takip: araç ön planda büyük, Dünya arkada küçülür
     // ortada: önce Dünya–Ay sistemi yukarıdan (gidiş yolu), sonra aracın arkasından hedefe — Ay önde büyür (yakın plan; iz çizgisi aracın içinden geçmesin diye yok)
     const tcM = tc0 + a + (tcEnd - b - tc0 - a) * 0.5;
@@ -404,7 +404,7 @@ export class Cinema {
     this.asc = !this.opts.preview && this.opts.ascent !== false && K.ch.asc.on && RA && this.h.ascent && this.h.ascent()
       ? { events: RA.events || [], tIns: RA.tIns, dur: ascentDuration(RA.events || [], RA.tIns), rocket: rk.name, site: ((D.LAUNCH && D.LAUNCH.site) || rk.pad || '').replace(/\s*\([^()]*\)\s*$/, '') } : null;          // rampa adı (koordinatsız)
     this.P0 = this.planMap();                                                         // çekim eğrileri bu nesneyi kapanışta tutar (temas anı sonradan buraya yazılır)
-    this.i = -1; this.shot = null; this.pending = null; this.catchUp = null; this.askida = false; this.lastStep = performance.now(); this.cues = []; this.cueNext = 0;
+    this.i = -1; this.shot = null; this.pending = null; this.catchUp = null; this.askida = false; this.lastStep = performance.now(); this.cues = []; this.cueNext = 0; this.cueSon = null;
     this.shots = this.cekimler();
     ui.ticks(this.tickMarks());
     if (this.opts.preview) { this.state = 'preview'; ui.fade(0, 0); }               // deneme: çekimler elle (preview) gösterilir, görev yeniden kurulmaz
@@ -624,7 +624,7 @@ export class Cinema {
     const span = Math.max(0, s.tEnd - s.tStart); s.durEff = Math.max(s.dur, span / ((s.wmax || 20000) * 0.85));
     W.cam.auto = false; W.cam.mode = 'CINE'; W.cine.rig = (xx, info, ww) => this.pose(xx, info, ww);
     W.cine.lines = !!s.lines; W.cine.syn = !!s.syn; W.cine.osc = !!s.osc; W.cine.beacon = !!s.beacon;
-    const ui = this.ui; ui.root.classList.toggle('nostrip', !!s.noStrip);
+    const ui = this.ui; ui.root.classList.toggle('nostrip', !!s.noStrip); ui.root.classList.remove('kunye');
     if (this.h.onShot) this.h.onShot({ on: true, grp: s.grp || null, preview: this.state === 'preview' || !!this.opts.preview });
     ui.progress(this.progressAt(i, tau0));
   }
@@ -799,25 +799,33 @@ export class Cinema {
     }
     return pose;
   }
-  // irtifa (HUD ile aynı tanım): Dünya'da gerçek kutupla WGS-84, Ay'da ortalama yarıçap; yalnız motorlu inişte (PDI → temas) iniş yeri yüzeyine göre
+  // irtifa (HUD ile aynı tanım): Dünya'da gerçek kutupla WGS-84, Ay'da ortalama yarıçap; alçalma yörüngesinden (DOI sonu) temasa iniş yeri yüzeyine göre (referans
+  // PDI'da değişse irtifa iniş başlarken ~2 km yükselmiş görünürdü)
   alt(x, info) {
     const rs = norm(sub(x.r, E.moonPos(x.t))), nearM = rs < E.MOON_ZONE;
-    return nearM ? (x.local && POWERED.has(x.phase) ? x.local.p[2] : rs - E.R_M) : ellipsoidAlt(x.r, E.earthIcrfToItrf(x.t)[2]);
+    return nearM ? (x.local && POWERED.has(x.phase) ? x.local.p[2] : rs - (x.phase === 'INIS_SUZULME' ? VIEW.site.r : E.R_M)) : ellipsoidAlt(x.r, E.earthIcrfToItrf(x.t)[2]);
   }
 
-  // ----- olay alt yazıları: kuyruk, en az CUE_GAP s arayla; yüksek zaman hızında art arda gelenlerden eskiler (> CUE_AGE s) ve düşük öncelikliler düşer
+  // ----- olay alt yazıları: kuyruk, 2,4 s arayla; kuyruk dolunca düşük öncelikliler, eşitlerde eskiler düşer (8 s'den eskiler de).
+  // İrtifa söyleyen yazı (irtifa) hemen altındaki şeritle çelişmesin: yenisi bekleyeni siler, birbirini 1,2 s'de izler, 0,6 s'den eskiyen gösterilmez.
+  // Temas ve motor durdurma (hemen) sıra beklemez; yalnız birbirini 1,2 s bekler
   onEvents(evs, disp) {
     if (!this.on || (this.state !== 'run' && this.state !== 'ended') || this.pending || !this.cut.cues) return;      // bitişten sonra da (yüzey olayları sürer); yapımcı alt yazıları kapattıysa yok
     const q = this.cues || (this.cues = []);
-    for (const e of [...evs, ...disp]) { if (this.evFloor != null && e.t != null && e.t < this.evFloor) continue; const c = cueOf(e); if (c) q.push({ ...c, key: e.key, at: this.wall }); }
-    if (q.length > 3) { q.sort((a, b) => b.pri - a.pri || a.at - b.at); q.length = 3; q.sort((a, b) => a.at - b.at); }
+    for (const e of [...evs, ...disp]) { if (this.evFloor != null && e.t != null && e.t < this.evFloor) continue; const c = cueOf(e); if (!c) continue;
+      if (c.irtifa || c.hemen) for (let i = q.length - 1; i >= 0; i--) if (q[i].irtifa) q.splice(i, 1);
+      q.push({ ...c, key: e.key, at: this.wall }); }
+    if (q.length > 3) { q.sort((a, b) => b.pri - a.pri || b.at - a.at); q.length = 3; q.sort((a, b) => a.at - b.at); }
   }
   tickCues() {
-    const q = this.cues; if (!q || !q.length || this.wall < (this.cueNext || 0)) return;
-    while (q.length && this.wall - q[0].at > 8) q.shift();
-    const c = q.shift(); if (!c) return;
+    const q = this.cues; if (!q || !q.length) return;
+    for (let i = q.length - 1; i >= 0; i--) if (this.wall - q[i].at > (q[i].irtifa ? 0.6 : 8)) q.splice(i, 1);
+    const acil = q.findIndex((c) => c.hemen), n = acil >= 0 ? acil : 0, c = q[n], o = this.cueSon; if (!c) return;
+    const once = o && ((c.hemen && !o.hemen) ? 0 : (c.hemen && o.hemen) || (c.irtifa && o.irtifa) ? o.at + 1.2 : null);     // bu yazı en erken ne zaman çıkabilir (null: genel aralık)
+    if (this.wall < (once ?? this.cueNext ?? 0)) return;
+    q.splice(n, 1); this.cueSon = { at: this.wall, irtifa: c.irtifa, hemen: c.hemen };
     this.ui.cue(c.text, 2600); this.cueNext = this.wall + 2.4;
-    if (this.audio) { if (c.key === 'CONTACT') this.audio.beep(); if (SAY[c.key] && this.cut.voice) this.audio.say(c.key + (c.key === 'LOS' || c.key === 'AOS' ? Math.floor(this.wall) : ''), translateText(SAY[c.key])); }
+    if (this.audio) { if (c.key === 'CONTACT') this.audio.beep(); if (SAY[c.key] && !c.yarim && this.cut.voice) this.audio.say(c.key + (c.key === 'LOS' || c.key === 'AOS' ? Math.floor(this.wall) : ''), translateText(SAY[c.key])); }
   }
 
   // Plandaki anlar anma değeridir; fizik sıradaki yakışın gerçek anını bilince (tNext) sonraki çekimler ona göre kurulur (P0'ı eğriler kapanışta tutar):
@@ -964,8 +972,8 @@ export class Cinema {
       d.appendChild(stats.box); setTimeout(() => stats.run(), 1100);
       // jenerik: veri ve model kaynakları (özetten sonra belirir)
       const cr = ui.credits([...(K.producer ? [[translateText('Yapımcı'), K.producer, true]] : []), [translateText('Efemeris ve yönelim'), 'JPL DE440 · IAU/IERS · GRAIL (GRGM)'], [translateText('Modeller'), 'NASA 3D Resources'],
-        [translateText('Görüntü ve harita'), 'NASA GIBS · NASA Trek (LRO WAC, Kaguya TC ©JAXA/SELENE) · Solar System Scope (CC BY 4.0) · Sentinel-2 cloudless 2016 (EOX, CC BY 4.0) · USGS The National Map · © OpenStreetMap (ODbL) · © OpenMapTiles · OpenFreeMap'], [translateText('Benzetim'), translateText('LS19 · gerçek efemeris, N-cisim fiziği')]]);
-      d.appendChild(cr); ui.after(4200, () => cr.classList.add('in'));
+        [translateText('Görüntü ve harita'), 'NASA GIBS · NASA Trek (LRO WAC, Kaguya TC ©JAXA/SELENE) · Solar System Scope (CC BY 4.0) · Sentinel-2 cloudless 2016 (EOX, CC BY 4.0) · USGS The National Map · © OpenStreetMap (ODbL) · © OpenMapTiles · OpenFreeMap · AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1)'], [translateText('Benzetim'), translateText('LS19 · gerçek efemeris, N-cisim fiziği')]]);
+      d.appendChild(cr); ui.after(4200, () => { ui.root.classList.add('kunye'); cr.classList.add('in'); });          // künye belirirken zaman çizelgesi söner: kaynak satırları okunur kalır
     })();
   }
 }

@@ -75,9 +75,20 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     I.useDictionary(null);
     check('İngilizce arayüzde görev alt yazıları ve görev kontrol anonsları tamamen İngilizce (sözlükte karşılıksız Türkçe kalmaz)', !left.length, left.length ? left.join(' | ') : `${texts.length} metin`);
   }
-  const disp = [{ key: 'LOS', cause: 'moon' }, { key: 'AOS', dur: 2760 }, { key: 'NET', net: 'DSN' }, { key: 'ECL_IN', by: 'Ay' }, { key: 'HANDOVER' }, { key: 'LOS', cause: 'horizon' }, { key: 'AOS', dur: 35 }].map((e) => C.cueOf(e));
-  check("gösterim olayları: LOS (Ay'ın arkası), AOS (sessizlik süresi), ağ devri ve gölge alt yazıları; istasyon devri, ufuk LOS'u ve kısa AOS gösterilmez",
+  const disp = [{ key: 'LOS', cause: 'moon' }, { key: 'AOS', dur: 2760, cause: 'moon' }, { key: 'NET', net: 'DSN' }, { key: 'ECL_IN', by: 'Ay' }, { key: 'HANDOVER' }, { key: 'LOS', cause: 'horizon' }, { key: 'AOS', dur: 5700, cause: 'horizon' }].map((e) => C.cueOf(e));
+  check("gösterim olayları: LOS (Ay'ın arkası), AOS (sessizlik süresi), ağ devri ve gölge alt yazıları; istasyon devri, ufuk LOS'u ve onun (uzun da olsa) AOS'u gösterilmez",
     disp[0] && /Ay'ın arkasında/.test(disp[0].text) && disp[1] && /46 dk/.test(disp[1].text) && disp[2] && /Derin Uzay/.test(disp[2].text) && disp[3] && disp[3].pri === 1 && disp[4] === null && disp[5] === null && disp[6] === null, disp.map((c) => (c ? c.text : '—')).join(' | '));
+}
+
+{
+  const q = [['LOI-1_END', 'LOI 1. yakış yarım kaldı: periselen 95.2 km, aposelen 8412.6 km'], ['LOI_END', 'LOI yarım kaldı'], ['DOI_END', 'DOI yarım kaldı: periselen 40 km (iniş yerine göre)']].map(([key, msg]) => C.cueOf({ key, msg }));
+  check('yarım kalan LOI ve DOI "tamam" diye yazılmaz, "Ay yörüngesindeyiz" diye seslendirilmez', q.every((c) => /yarım kaldı$/.test(c.text) && c.yarim === true), q.map((c) => c.text).join(' | '));
+  // iniş alt yazıları: ekrandaki irtifa yazısı şeritle çelişmez. Olaylar gerçek inişteki gibi sıkışık (NRHO: 500 m'den temasa ~11 s)
+  const c = Object.create(C.Cinema.prototype), cikan = []; Object.assign(c, { on: true, state: 'run', cut: { cues: true }, wall: 0, cu: { cue: (t) => cikan.push([c.wall, t]) } });
+  const olay = [[0, 'DOI_END', 'DOI tamam: periselen 14.9 km'], [0.3, 'CALL', '1000 m: alçalış 45.0 m/s'], [2.6, 'CALL', '500 m: alçalış 30.0 m/s'], [5, 'GATE', 'irtifa 122 m'], [5.4, 'CALL', '100 m: alçalış 8.0 m/s'], [7, 'CALL', '30 m: alçalış 2.0 m/s'], [7.3, 'DUST', 'yüzeyden 24 m'], [9, 'CALL', '10 m: alçalış 1.5 m/s'], [9.4, 'CONTACT', ''], [9.7, 'ENGINE_STOP', '']], an = {};
+  for (let k = 0; k < 150; k++) { c.wall = k / 10; const e = olay.filter((o) => Math.abs(o[0] - c.wall) < 1e-6).map(([, key, msg]) => ({ key, msg })); for (const x of e) an[C.cueOf(x).text] = c.wall; c.onEvents(e, []); c.tickCues(); }
+  const gec = cikan.filter(([, t]) => !/DOI|Motor/.test(t)).map(([w, t]) => w - an[t]), sira = cikan.map((x) => x[1]).join(' · ');
+  check('iniş alt yazıları: irtifa yazısı en çok 0,6 s geç çıkar (bekleyen eskisi düşer), temas ışığı hemen, motor durdurma ardından görünür', Math.max(...gec) <= 0.61 && /Temas ışığı.*Motor durduruldu/.test(sira) && cikan.find((x) => /Temas/.test(x[1]))[0] - an['Temas ışığı · sonda yüzeye değdi'] < 0.05, sira);
 }
 
 // ---------------------------------------------------------------- 1d) ses (cineaudio.js): motor düzeyi ve akorlar (Web Audio tarayıcıda; burada saf işlevler)
@@ -189,8 +200,12 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
   check('cinema.css: eğriler tanımlı (--cine-out güçlü ease-out, --cine-io ease-in-out) ve yalnız onlar kullanılır', /--cine-out: cubic-bezier\(0\.23, 1, 0\.32, 1\)/.test(css) && /--cine-io: cubic-bezier\(0\.77, 0, 0\.175, 1\)/.test(css) && !/ease-in[^-o]/.test(css.replace(/ease-in-out/g, '')));
   check('cinema.css: dar/dikey ve kısa kadraj düzenleri kap sorgusuyla (pencere değil fragman alanı: dikey dışa aktarımda da), 9:16 güvenli alan, genel konum kuralları sorgulardan önce; letterbox çubuğu dikey ekranda en çok %15; alt karartma yalnız opacity ile belirir',
     /@container \(max-width: 700px\) or \(max-aspect-ratio: 1\/1\)/.test(css) && /@container \(max-height: 600px\)/.test(css) && /@container \(max-aspect-ratio: 10\/16\)/.test(css) && /container-type: size/.test(css)
-    && css.indexOf('.cine-cue { bottom: calc(var(--bar) + clamp(104px') < css.indexOf('@container (max-width: 700px)') && /\.cine > \* \{ --bar: clamp\(0px, calc\(\(100cqh - 100cqw \/ 2\.39\) \/ 2\), 15cqh\); \}/.test(css) && /container-type: size/.test(css) && !/\dv[wh]\b/.test(css)
+    && css.indexOf('.cine-cue { bottom: calc(var(--alt) + clamp(104px') < css.indexOf('@container (max-width: 700px)') && /\.cine > \* \{ --bar: clamp\(0px, calc\(\(100cqh - 100cqw \/ 2\.39\) \/ 2\), 15cqh\); --alt: max\(var\(--bar\), var\(--cr, 0px\)\); \}/.test(css) && /container-type: size/.test(css) && !/\dv[wh]\b/.test(css)
     && /\.cine-scrim \{[^}]*transition: opacity/.test(css) && !/\.cine-scrim \{[^}]*transform/.test(css));
+  const kredi = /\.cine-credit \{([^}]*)\}/.exec(css)[1], stil = rd('../css/style.css');
+  check('görüntü atfı kesilmez (satır kırılır; OpenStreetMap ve Mapzen görünür kalır), alttaki öğeler boyunca yükselir; kapanış künyesi Mapzen\'i sayar ve zaman çizelgesiyle çakışmaz', !/nowrap|ellipsis|overflow/.test(kredi) && !/\n[^\n]*bottom: calc\(var\(--bar\)/.test(css) && /setProperty\('--cr'/.test(ui)
+    && /\.cine\.on\.kunye \.cine-timeline \{ opacity: 0/.test(css) && /classList\.add\('kunye'\)/.test(rd('../js/cinema.js')) && /AWS Terrain Tiles \(Mapzen/.test(rd('../js/cinema.js')));
+  check('dokunmatikte Ses ve Çık düğmeleri ekranda kalır: style.css konumlarını (absolute) ezmez', !/cine-(mute|exit)/.test(stil.replace(/\/\*[\s\S]*?\*\//g, '')) || !/cine-(mute|exit)[^{}]*\{ position: relative/.test(stil));
   // cinemaui.js sınıfları CSS'te tanımlı
   const cls = new Set([...ui.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => /^(cine|cs-|ct-|cc-)/.test(c)));
   for (const c of ['cine-card', 'live', 'on', 'in', 'out', 'open', 'close', 'chapter', 'active', 'nostrip', 'paused']) cls.add(c);
