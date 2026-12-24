@@ -13,6 +13,10 @@ export function numberFormat(d = 0) {
 }
 // sayı → "1.234,5" (İngilizcede "1,234.5"; sonlu değilse '—')
 export const fmt = (x, d = 0) => (Number.isFinite(x) ? numberFormat(d).format(x) : '—');
+// eksi işareti U+2212 ve "-0,00" yok: işaretin elle de yazıldığı panellerde (kontrol, efemeris) tek biçim
+export const fmtEksi = (x, d = 0) => { const s = fmt(x, d); return s[0] !== '-' ? s : /[1-9]/.test(s) ? '−' + s.slice(1) : s.slice(1); };
+// yüzde, dile göre: "%12" (İngilizcede "12%"); işaret yanına yazılacaksa çevirmenin yüzde kuralı tutmaz
+export const yuzde = (x, d = 0) => (LOC === 'en-US' ? fmt(x, d) + '%' : '%' + fmt(x, d));
 // üstel yazım, arayüz dilinin ondalık ayracıyla: 3.04e-6 → "3,04e-6" (İngilizcede "3.04e-6")
 const AYRAC = numberFormat(1).format(1.5)[1];
 export const fmtUs = (x, d = 1) => (Number.isFinite(x) ? x.toExponential(d).replace('.', AYRAC) : '—');

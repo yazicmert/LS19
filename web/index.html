@@ -618,7 +618,7 @@
         </nav>
         <div id="tab-plan" class="tabpage" role="tabpanel">
           <p class="stepsub">Alt çubuktaki <b>Başlat</b> görevi uçurur; zaman hızı ve olaya atlama uçuşu kısaltır. Çizelgedeki bir olaya tıklayınca oraya atlanır.</p>
-          <div class="daterow"><button id="btnAscent" class="sm" type="button">▶ Kalkışı izle</button><span class="note">Seçili roket rampada tam boyuyla; kademeler gerçek uçuş zamanlarına göre ayrılır. Kinematik canlandırma: görev fiziği yörüngeye girişte başlar.</span></div>
+          <div class="daterow"><button id="btnAscent" class="sm" type="button">▶ Kalkışı izle</button><span class="note">Seçili roket rampada tam boyuyla; kademeler gerçek uçuş zamanlarına göre ayrılır. Çıkış yolu bir itki ve sürükleme benzetiminden gelir; görev fiziği yörüngeye girişte başlar.</span></div>
           <h3>Görev çizelgesi</h3>
           <ul id="plan" class="plan"></ul>
           <h3>İletişim ve gölge (öngörü)</h3>
@@ -637,9 +637,9 @@
         <div id="tab-kontrol" class="tabpage" role="tabpanel" hidden></div>
         <div id="tab-grafik" class="tabpage" role="tabpanel" hidden>
           <div class="daterow"><button id="chartInis" class="sm" type="button" aria-pressed="false" hidden>Yalnız iniş (PDI → temas)</button></div>
-          <canvas id="chartAlt" class="chart" role="img" aria-label="İrtifa grafiği: fırlatmadan bu yana geçen süreye göre"></canvas>
-          <canvas id="chartSpd" class="chart" role="img" aria-label="Hız grafiği: fırlatmadan bu yana geçen süreye göre"></canvas>
-          <p class="note">İrtifa logaritmik ölçekte. Dünya'da WGS-84 elipsoidine (gerçek kutupla), Ay'ın etki küresinde Ay'ın ortalama yarıçapına (1737,4 km) göre; yalnız motorlu inişte (PDI → temas) iniş yeri yüzeyine göre ve hız yüzeye göre.</p>
+          <canvas id="chartAlt" class="chart" role="img" aria-label="İrtifa grafiği: fırlatmadan bu yana saat, km (logaritmik); anlık değer Kontrol sekmesinde"></canvas>
+          <canvas id="chartSpd" class="chart" role="img" aria-label="Hız grafiği: fırlatmadan bu yana saat, km/s; anlık değer Kontrol sekmesinde"></canvas>
+          <p class="note">İrtifa logaritmik ölçekte (en az 1 m gösterilir). Dünya'da WGS-84 elipsoidine (gerçek kutupla), Ay'ın etki küresinde Ay'ın ortalama yarıçapına (1737,4 km) göre; yalnız motorlu inişte (PDI → temas) iniş yeri yüzeyine göre ve hız yüzeye göre.</p>
         </div>
         <div id="tab-yorunge" class="tabpage" role="tabpanel" hidden>
           <h3>Anlık yörünge elemanları</h3>
@@ -703,7 +703,7 @@
           <tfoot><tr><td>Toplam nominal</td><td id="dvNom" class="num"></td><td></td><td></td></tr></tfoot>
         </table>
         <p class="note">Nominal: otopilotun bozulmasız uçuşu. Bozulma ya da elle yakış eklersen rota düzeltmeleri bunları telafi eder, fark burada görünür.</p>
-        <p class="note">Apollo 11 (planlanan, Press Kit): LOI 891 + 48, DOI 22,6, MCC-2 6,4 m/s.</p>
+        <p class="note">Apollo 11: LOI 891 + 48 ve DOI 22,6 m/s (planlanan, Press Kit), MCC-2 6,4 m/s (uçuşta).</p>
         <details id="ayCmpBox" class="adv"><summary>Profil karşılaştırması</summary>
         <table id="cmptable" class="tbl cmp"><thead><tr><th>Profil</th><th class="num">Ay Δv</th><th class="num">Toplam</th><th class="num">Görev</th></tr></thead><tbody></tbody></table>
         <div class="daterow"><button id="btnCompare" class="sm">Bu tarih için hesapla</button><span id="cmpStatus" class="k"></span></div>

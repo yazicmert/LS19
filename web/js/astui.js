@@ -4,7 +4,7 @@ import { AST_GROUPS } from './asteroids.js';
 import { fmt } from './format.js';
 import { sig, LD, distText as dist } from './labtext.js';
 import { $, mk, aramaKutusu, listeKur } from './uiutil.js';
-import { LOC, t } from './i18n.js';
+import { LOC, UNIT, t } from './i18n.js';
 
 // katalog kümelerinin adları (sunucunun Türkçe "aciklama" alanı yerine: arayüz dilinde gösterilsin)
 const SET_NAMES = { neo: "Dünya'ya yakın asteroitler (tümü)", mb: 'Ana kuşak (H < 13,5) + Jüpiter Truvalıları (H < 13)' };
@@ -77,10 +77,10 @@ export class AstUI {
     if (d.alb) rows.push(['Albedo', fmt(d.alb, 3)]);
     if (d.rot) rows.push(['Dönme periyodu', `${sig(d.rot, 4)} sa`]);
     if (d.spec) rows.push(['Tayf türü', d.spec]);
-    rows.push(['a / e / i', `${fmt(d.a, 4)} AB / ${fmt(d.e, 4)} / ${fmt(d.inc, 2)}°`], ['Günberi / günöte', `${fmt(d.q, 4)} / ${fmt(d.Q, 4)} AB`],
+    rows.push(['a / e / i', `${fmt(d.a, 4)} ${UNIT.au} / ${fmt(d.e, 4)} / ${fmt(d.inc, 2)}°`], ['Günberi / günöte', `${fmt(d.q, 4)} / ${fmt(d.Q, 4)} ${UNIT.au}`],
       ['Yörünge periyodu', d.P > 2 ? `${fmt(d.P, 2)} yıl` : `${fmt(d.P * 365.25, 1)} gün`],
-      ['Dünya MOID', d.moid != null ? `${fmt(d.moid, 5)} AB (${sig(d.moid * AU / LD, 3)} AM)` : '—'],
-      ["Güneş'e uzaklık", `${fmt(d.dSun, 4)} AB`], ["Dünya'ya uzaklık", dist(d.dEarth)], ['Güneş merkezli hız', `${fmt(d.v, 2)} km/s`]);
+      ['Dünya MOID', d.moid != null ? `${fmt(d.moid, 5)} ${UNIT.au} (${sig(d.moid * AU / LD, 3)} AM)` : '—'],
+      ["Güneş'e uzaklık", `${fmt(d.dSun, 4)} ${UNIT.au}`], ["Dünya'ya uzaklık", dist(d.dEarth)], ['Güneş merkezli hız', `${fmt(d.v, 2)} km/s`]);
     if (d.nextCa) rows.push(['Sonraki yakın geçiş (JPL)', `${d.nextCa.cd} · ${dist(d.nextCa.dist)}`]);
     if (d.sentry) rows.push(['Sentry çarpma olasılığı', `${sig(d.sentry.ip, 2)} (${d.sentry.range}, Palermo ${fmt(d.sentry.ps, 2)})`]);
     if (d.discovery) rows.push(['Keşif', d.discovery]);

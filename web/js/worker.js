@@ -7,6 +7,8 @@ import { initConic, conicReady } from './conic.js';
 import { makeLive, etOf } from './live.js';
 import { EphStore } from './ephstore.js';
 import { designMission } from './design.js';
+import { LANDING_PHASES } from './telemetry.js';
+import { fmt } from './format.js';
 import { EventScanner, hermitePos, scanPath } from './groundnet.js';
 
 let K = null, DESIGN = null, T_START = 0, landingMode = 'opt', conicErr = null;     // landingMode: iniş güdümü (LANDING_MODES); konik çözücü yüklenemezse ZEM kullanılır
@@ -74,7 +76,7 @@ function sampleTrail() {
   const rm = E.moonPos(h.t), rs = E.sub(h.r, rm), nearM = E.norm(rs) < E.MOON_ZONE;
   const p = nearM ? rs : h.r, step = nearM ? Math.max(0.5, E.norm(rs) * 0.004) : Math.max(2, E.norm(h.r) * 0.003);
   const dtLog = Math.max(1, 0.003 * (h.t - M.t0));          // grafikler için log-zaman örneklemesi
-  if (!trailLast || trailLast.c !== nearM || E.norm(E.sub(p, trailLast.p)) > step || h.t - trailLast.t > dtLog) {
+  if (!trailLast || trailLast.c !== nearM || (LANDING_PHASES.has(h.phase) && h.t - trailLast.t >= 1) || E.norm(E.sub(p, trailLast.p)) > step || h.t - trailLast.t > dtLog) {
     trailPending.push({ t: h.t, r: h.r, v: h.v, thr: h.thr, ph: h.phase }); trailLast = { p, c: nearM, t: h.t };          // ph: grafik irtifa tanımı (motorlu inişte iniş yeri)
   }
 }
@@ -143,10 +145,10 @@ function newMission() {
   trailPending = []; trailLast = null; trailReset = true; trailEnd = false; sampleTrail();
   manual = { throttle: 0, mode: 'PRO', hold: null };
 }
-const MODE_TR = { PRO: 'ileri', RETRO: 'geri', NML: 'normal', ANML: 'anti-normal', RADOUT: 'radyal dış', RADIN: 'radyal iç', SRFRETRO: 'yüzeye göre geri', HOLD: 'sabit' };
+const MODE_TR = { PRO: 'ileri yönde', RETRO: 'geri yönde', NML: 'normal', ANML: 'anti-normal', RADOUT: 'radyal dış', RADIN: 'radyal iç', SRFRETRO: 'yüzeye göre geri', HOLD: 'sabit' };
 function endManualBurn() {
   const dv = (M.P.dvUsed - (manual.dv0 ?? M.P.dvUsed)) * 1000; manual.dv0 = null;
-  if (dv > 0.01) M.log(`Elle yakış (${MODE_TR[manual.mode] || manual.mode}): Δv=${dv.toFixed(2)} m/s`, 'MANUAL', { dvm: dv });
+  if (dv > 0.01) M.log(`Elle yakış (${MODE_TR[manual.mode] || manual.mode}): Δv=${fmt(dv, 2)} m/s`, 'MANUAL', { dvm: dv });
 }
 function seek(t) {
   newMission();

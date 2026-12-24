@@ -5,11 +5,11 @@ import { launchWeather, STATUS_TR, WX_SOURCES } from './weather.js';
 import { fmt } from './format.js';
 import { utcMsFromT } from './engine.js';
 import { $ } from './uiutil.js';
-import { ns, ew } from './i18n.js';
+import { ns, ew, t, LOC } from './i18n.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const COUNTRY_TR = { US: 'ABD', RU: 'Rusya', KZ: 'Kazakistan', CN: 'Çin', FR: 'Fransız Guyanası (Fransa)', GF: 'Fransız Guyanası (Fransa)', JP: 'Japonya', IN: 'Hindistan', NZ: 'Yeni Zelanda',
-  KP: 'Kuzey Kore', KR: 'Güney Kore', IR: 'İran', IL: 'İsrail', BR: 'Brezilya', AU: 'Avustralya', GB: 'Birleşik Krallık', NO: 'Norveç', SE: 'İsveç', KE: 'Kenya', DZ: 'Cezayir', MH: 'Marshall Adaları', XX: 'Deniz / diğer' };
+  KP: 'Kuzey Kore', KR: 'Güney Kore', IR: 'İran', IL: 'İsrail', BR: 'Brezilya', AU: 'Avustralya', GB: 'Birleşik Krallık', NO: 'Norveç', SE: 'İsveç', KE: 'Kenya', DZ: 'Cezayir', IT: 'İtalya', ES: 'İspanya', MH: 'Marshall Adaları', XX: 'Deniz / diğer' };
 
 export class LaunchUI {
   constructor({ onSite, onScan, onPick, getRocket, onDay, onPickInc }) {
@@ -30,14 +30,14 @@ export class LaunchUI {
     // listedeki LC-39B (LL2 4) varsayılanın kendisi: ayrıca listelenmez
     const groups = new Map();
     for (const p of this.pads.values()) {
-      const g = COUNTRY_TR[p.cc] || p.country || p.cc || '—';
+      const g = t(COUNTRY_TR[/Algeria/.test(p.loc) ? 'DZ' : p.cc || 'XX'] || p.country || p.cc);         // Hammaguir: kaynak ülkeyi Fransa yazar, FR kodu burada Guyana'dır
       if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p);
     }
-    for (const g of [...groups.keys()].sort((a, b) => a.localeCompare(b, 'tr'))) {
+    for (const g of [...groups.keys()].sort((a, b) => a.localeCompare(b, LOC))) {
       const og = document.createElement('optgroup'); og.label = g;
       for (const p of groups.get(g).sort((a, b) => b.n - a.n)) {
         if (p.id === DEFAULT_PAD_ID) continue;
-        const o = el('option', null, `${p.loc.replace(/,.*$/, '')} · ${padShort(p.name)} (${p.n} fırlatma${p.active ? '' : ', etkin değil'})`); o.value = String(p.id); og.append(o);
+        const o = el('option', null, t(p.n === 1 ? '{0} · {1} (1 fırlatma{2})' : '{0} · {1} ({2} fırlatma{3})', p.loc.replace(/,.*$/, ''), padShort(p.name), ...(p.n === 1 ? [] : [p.n]), p.active ? '' : t(', etkin değil'))); o.value = String(p.id); og.append(o);
       }
       sel.append(og);
     }
@@ -68,12 +68,12 @@ export class LaunchUI {
   renderInfo() {
     const eff = this.site || this.homeSite(), s = eff || LEGACY_SITE, p = eff ? this.pads.get(eff.id) : null, r = p ? rangeOf(p.loc) : { name: 'Doğu Menzili', az: [35, 120] };
     const ir = s.az ? inclRange(s.lat, s.az) : [minIncl(s.lat), 90];
-    const lat = `${Math.abs(s.lat).toFixed(3)}° ${ns(s.lat)}`, lon = `${Math.abs(s.lon).toFixed(3)}° ${ew(s.lon)}`;
-    const t = [];
-    t.push(`${p ? `${p.loc} · ${p.name}` : eff ? eff.name : LEGACY_SITE.name + ' (varsayılan)'} — ${lat}, ${lon}.`);
-    t.push(r ? `${r.name}: izinli azimut ${r.az[0]}°–${r.az[1]}° → park eğimi ${ir ? `${fmt(ir[0], 1)}°–${fmt(ir[1], 1)}°` : 'yok'}.` : `Menzil güvenliği sınırı verisi yok: yalnız enlem sınırı (eğim ≥ ${fmt(minIncl(s.lat), 1)}°).`);
-    t.push(`Dünya dönüşünün katkısı ${fmt(V_EQ * 1000, 0)}·cos i m/s; en düşük eğimde ${fmt(V_EQ * 1000 * Math.cos((ir ? ir[0] : minIncl(s.lat)) * Math.PI / 180), 0)} m/s (Florida 28,5° için ${fmt(V_EQ * 1000 * Math.cos(28.5 * Math.PI / 180), 0)} m/s).`);
-    this.info.replaceChildren(document.createTextNode(t.join(' ')));
+    const lat = `${fmt(Math.abs(s.lat), 3)}° ${ns(s.lat)}`, lon = `${fmt(Math.abs(s.lon), 3)}° ${ew(s.lon)}`;
+    const m = [];
+    m.push(`${p ? `${p.loc} · ${p.name}` : eff ? eff.name : LEGACY_SITE.name + ' (varsayılan)'} — ${lat}, ${lon}.`);
+    m.push(r ? `${r.name}: izinli azimut ${r.az[0]}°–${r.az[1]}° → park eğimi ${ir ? `${fmt(ir[0], 1)}°–${fmt(ir[1], 1)}°` : 'yok'}.` : `Menzil güvenliği sınırı verisi yok: yalnız enlem sınırı (eğim ≥ ${fmt(minIncl(s.lat), 1)}°).`);
+    m.push(`Dünya dönüşünün katkısı ${fmt(V_EQ * 1000, 0)}·cos i m/s; en düşük eğimde ${fmt(V_EQ * 1000 * Math.cos((ir ? ir[0] : minIncl(s.lat)) * Math.PI / 180), 0)} m/s (Florida 28,5° için ${fmt(V_EQ * 1000 * Math.cos(28.5 * Math.PI / 180), 0)} m/s).`);
+    this.info.replaceChildren(document.createTextNode(m.join(' ')));
     if (p && p.wiki) { const a = el('a', null, 'Rampa hakkında'); a.href = p.wiki; a.target = '_blank'; a.rel = 'noopener noreferrer'; this.info.append(a); }
     const src = el('small', null, ` · Rampa listesi: ${this.meta ? this.meta.kaynak + ', ' + this.meta.derlendi : 'Launch Library 2'}`); this.info.append(src);
   }
@@ -100,7 +100,7 @@ export class LaunchUI {
     const when = new Date(tMs).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
     if (res.status === 'na') { node.append(document.createTextNode(`Hava (${when}): veri yok — ${res.why}.`)); return; }
     const badge = el('span', 'wx-badge ' + res.status, STATUS_TR[res.status]);
-    node.append(el('b', null, `Hava (${when}, ${res.kind === 'past' ? 'gerçekleşen' : 'tahmin'}): `), badge);
+    node.append(el('b', null, `Hava (${when}, ${res.kind === 'past' ? 'geçmiş, model' : 'tahmin'}): `), badge);
     const ul = el('ul', 'wx-checks');
     for (const c of res.checks) { const li = el('li', 'st-' + c.st); li.append(el('span', 'k', c.k), el('span', 'v', c.v), el('span', 'r', STATUS_TR[c.st])); li.title = c.rule; ul.append(li); }
     node.append(ul);

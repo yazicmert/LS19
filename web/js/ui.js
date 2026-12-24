@@ -14,6 +14,7 @@ import { ellipsoidAlt, OMEGA_E } from './geo.js';
 import { linkState, shadowAt, envAt, stationById, NET_NAME, HANDOVER_KM } from './groundnet.js';
 import { LANDING_PHASES } from './telemetry.js';
 import { $, setText, setWidth, utcShort } from './uiutil.js';
+import { temasT } from './brifingtext.js';
 import { mixin } from './mixin.js';
 import { PickCard } from './pickcard.js';
 import { SatPanel } from './satpanel.js';
@@ -169,7 +170,7 @@ export class UI {
       const D = r.D, dv = D ? D.DV : null;
       const moon = dv ? Object.entries(dv).filter(([k]) => k !== 'TLI' && k !== 'RAISE').reduce((a, [, v]) => a + v, 0) : null;
       const tot = dv ? moon + dv.TLI + (dv.RAISE || 0) : null;
-      const days = D ? (D.t_L - D.LAUNCH.t_launch) / 86400 : null;
+      const days = D ? (temasT(D) - D.LAUNCH.t_launch) / 86400 : null;
       // seçim düğmesi: satır fareyle de tıklanır (düğmenin tıklaması satıra çıkar)
       const sec = document.createElement('button'); sec.type = 'button'; sec.className = 'cmp-sec'; sec.textContent = r.name; if (r.key === curKey) sec.setAttribute('aria-current', 'true');
       tr.append(td([sec, txt(D ? `fırlatma ${utcShort(D.LAUNCH.t_launch).slice(0, 10)}, iniş aracı yakıtı ${fmt(D.STAGES[1].prop, 0)} kg` : (r.err || (r.busy ? 'hesaplanıyor…' : '—')), true)]),
@@ -193,7 +194,7 @@ export class UI {
     this.design = D;
     if (D.cfg) this.setConfig({ ...D.cfg, site: D.cfg.site || null });          // tasarımın rampası (varsayılan: null)
     this.setRocket((D.STAGES && D.STAGES[0] && D.STAGES[0].rocket) || DEFAULT_ROCKET);   // tasarımı yapan roket (hazır tasarımlar: genel kademe)
-    const day = new Date(startMs).toISOString().slice(0, 10), tl = D.LAUNCH.t_launch, tTouch = D.t_L - 1620;
+    const day = new Date(startMs).toISOString().slice(0, 10), tl = D.LAUNCH.t_launch, tTouch = temasT(D);
     const wait = (tl - E.tFromUtcMs(startMs)) / 86400;
     const el = $('#designInfo'); el.replaceChildren();
     const line = (parts) => {
@@ -366,7 +367,7 @@ export class UI {
   }
   // grafik örnekleri worker'ın yol noktalarından (olaya atlamada geçmiş de gelir)
   addSamples(points, reset) {
-    if (reset) this.series = { t: [], alt: [], spd: [] };
+    if (reset) { this.series = { t: [], alt: [], spd: [] }; this.cp.reset(); }
     for (const q of points) {
       const rm = E.moonPos(q.t), rsv = E.sub(q.r, rm), rs = E.norm(rsv), nearM = rs < E.MOON_ZONE;
       let alt, vv, powered = false;
@@ -374,6 +375,7 @@ export class UI {
       if (nearM) {
         const vs = E.sub(q.v, E.moonVel(q.t)); powered = LANDING_PHASES.has(q.ph);
         alt = powered ? rs - VIEW.site.r : rs - E.R_M;
+        if (powered) this.cp.izEkle(q.t, E.dot(vs, rsv) / rs * 1000, alt * 1000);
         vv = powered ? E.norm(E.sub(vs, E.cross(E.omegaMoon(q.t), rsv))) : E.norm(vs);
       } else { alt = ellipsoidAlt(q.r, E.earthIcrfToItrf(q.t)[2]); vv = E.norm(q.v); }
       if (powered && this.series.inis == null) this.series.inis = (q.t - this.tLaunch) / 3600;       // motorlu inişin başı (iniş görünümü)
