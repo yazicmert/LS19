@@ -40,7 +40,7 @@ export function sistemKadraj({ w, h, alan, az, el, ref, fov, p, pay = [30, 34, 3
   const b = kutu(D);
   return { k: D / ref, ox: Math.round(w / 2 + (b[0] + b[2]) / 2 - (alan[0] + pay[0] + gen / 2)), oy: Math.round(h / 2 + (b[1] + b[3]) / 2 - (alan[1] + pay[1] + yuk / 2)) };
 }
-const KADRAJ_EL = ['#modebar', '#hud', '#controls', '#labPanel', '#skyPanel'];
+const KADRAJ_EL = ['#modebar', '#hud', '#skyHud', '#controls', '#labPanel', '#skyPanel'];
 
 export class CameraRig {
   // Dünya–Ay kamerası: iki cisim ve uçuş yolu panelin ya da telefon sayfasının bıraktığı alana sığar. Yalnız bu kipte; brifing ve sinema kendi kadrajını kurar

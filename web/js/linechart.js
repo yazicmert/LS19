@@ -63,11 +63,11 @@ export class LineChart {
     }
     g.stroke();
     g.strokeStyle = ink2; g.fillStyle = ink2; g.lineWidth = 1;
-    let onceki = -Infinity;
+    let onceki = L + g.measureText(`${this.title} (${this.unit})`).width + 8;                                // adlar başlık satırında: eğriyi örtmez
     for (const q of gec) {
       const X = Math.round(px(q.x)) + 0.5, wq = g.measureText(q.ad).width, sag = X + 4 + wq <= W - R, xa = sag ? X + 4 : X - 4 - wq;
       g.beginPath(); g.moveTo(X, T); g.lineTo(X, H - B); g.stroke();
-      if (xa > onceki) { g.textAlign = 'left'; g.fillText(q.ad, xa, H - B - 5); onceki = xa + wq + 6; }                // üst üste binen ad yazılmaz
+      if (xa > onceki) { g.textAlign = 'left'; g.fillText(q.ad, xa, 14); onceki = xa + wq + 6; }                // üst üste binen ad yazılmaz
     }
     // uç noktası
     const lx = px(this.x[n - 1]), ly = py(fy(this.y[n - 1]));

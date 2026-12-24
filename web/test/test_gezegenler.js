@@ -1,5 +1,6 @@
 // Gezegenlerin çizilen yörüngesi ve IAU yönelimi (js/planets.js): yörünge elipsi gezegenin içinden geçer ve DE440'ın sonraki konumlarıyla örtüşür;
 // kutup ve başlangıç meridyeni IAU WGCCRE 2015'in bağımsız uygulamasıyla (NAIF CSPICE, aynı katsayılarla metin çekirdeği) uyumludur.
+import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import { SPKKernel } from '../js/jplkernel.js';
 import { BODIES } from '../js/ephem.js';
@@ -44,4 +45,6 @@ for (const [i, et, x, z] of SPICE) {
   const q = planetQuaternion(PLANETS[i], PLANET_VIS[i], et), f = (e, b) => { const v = new THREE.Vector3(...e).applyQuaternion(q); return Math.hypot(v.x - b[0], v.y - b[1], v.z - b[2]) * 180 / Math.PI; };
   enCok(`${BODIES[i].name} et ${et}: başlangıç meridyeni ve kutup`, Math.max(f([1, 0, 0], x), f([0, 0, 1], z)), 1e-4, '°');
 }
-bitir('test_gezegenler', 33);
+// Plüton: bütün küre haritası (eski pluto.jpg yarı siyahtı ve 180° dönüktü: Sputnik Planitia Charon'a bakan yüzde görünüyordu)
+check("Plüton dokusu bütün küre haritası (gok/gezegen/pluto.webp) ve paketteki dosya", PLANET_VIS[10].tex === 'gok/gezegen/pluto.webp' && readFileSync(new URL('../../varliklar.json', import.meta.url), 'utf8').includes('"web/gok/gezegen/pluto.webp"'));
+bitir('test_gezegenler', 34);
