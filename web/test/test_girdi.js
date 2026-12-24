@@ -4,7 +4,7 @@
 //  3) çizim döngüsü: tek karelik hata döngüyü durdurmaz (kare.js)   4) UTC metninde saniye "60.0" olmaz (engine.js utcString)   5) app.js bağlantıları
 //  6) sayı alanında ondalık virgül   7) kullanıcının iniş aracı iki kademeli uçurulunca itkisi ve Isp'si iniş kademesine geçer (girdi.js ikiKademe)
 import fs from 'fs';
-import { kisayolTusu, sayiParam, secenekParam, virgulYutulur, virgulMetni, ondalikVirgul, ikiKademe } from '../js/girdi.js';
+import { kisayolTusu, sayiParam, secenekParam, virgulYutulur, virgulMetni, ondalikVirgul, sayiOku, ikiKademe } from '../js/girdi.js';
 import { kareDongusu } from '../js/kare.js';
 import * as E from '../js/engine.js';
 import { twoStageDesign, STAGES } from '../js/mission.js';
@@ -51,6 +51,12 @@ check('app.js: kısayol süzgeci, dayanıklı döngü ve denetimli parametreler 
 
 // 6) sayı alanında ondalık virgül (İngilizce tarayıcı yutar: "0,5" 5 olurdu)
 check('virgül yalnız dili virgül kullanmayan tarayıcıda çevrilir (en: evet; tr, de: hayır)', virgulYutulur(new Intl.NumberFormat('en-US')) && !virgulYutulur(new Intl.NumberFormat('tr')) && !virgulYutulur(new Intl.NumberFormat('de')));
+{
+  const o = (s, d) => { const q = sayiOku(s, d); return q ? q.v + (q.belirsiz ? '?' : '') : 'yok'; }, tr = (s) => o(s, ','), en = (s) => o(s, '.');
+  check('sayiOku: ondalık ve binlik ayraç arayüz diline göre; iki türlü okunabilen işaretlenir', tr('1.000') === '1000?' && en('1,000') === '1000?' && tr('1,000') === '1?' && en('1.125') === '1.125?'
+    && [tr, en].every((f) => f('1.5') === '1.5' && f('1,5') === '1.5' && f('0.125') === '0.125' && f('1.234,5') === '1234.5' && f('1,234.5') === '1234.5' && f('1.000.000') === '1000000' && f('10 000') === '10000' && f('−2') === '-2')
+    && ['', 'a', '1,2,3', '12.34.567', '1,23.456,7'].every((s) => tr(s) === 'yok' && en(s) === 'yok'));
+}
 check('tek virgül ve yapıştırılan ondalık çevrilir; binlik ayraçlı metin ve rakam olduğu gibi', virgulMetni(',') === '.' && virgulMetni('6,1') === '6.1' && virgulMetni('-2,75') === '-2.75' && virgulMetni(' 0,5 ') === '0.5'
   && virgulMetni('1,250,000') === null && virgulMetni('1,250.5') === null && virgulMetni('7') === null && virgulMetni(null) === null);
 { const yaz = []; let f = null; const doc = { addEventListener: (ad, g) => { f = g; }, execCommand: (k, u, v) => yaz.push(v) }, kos = (t, data) => { let d = 0; f({ target: t, data, preventDefault: () => { d++; } }); return d; };

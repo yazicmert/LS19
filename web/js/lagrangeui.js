@@ -1,15 +1,16 @@
 // Laboratuvar › Lagrange noktaları: arayüz (dört adım ve dönen çerçeve çizimi). Hesap lagrange.js'te (saf, Node'da sınanır).
 // Tümleme kısa sürer (Dünya–Ay L1, 60 gün: ~40 ms; yıllar süren deney iş parçacığında); halo üyesi yarım saniyeye dek sürebilir: hesaptan önce durum yazılır, çizim sonraki karede.
 import * as G from './lagrange.js';
-import { fmt, fmtUs } from './format.js';
+import { fmt } from './format.js';
 import { $ } from './uiutil.js';
+import { sayiOku } from './girdi.js';
 import { t, workerOpts } from './i18n.js';
 
 const IDS = ['L1', 'L2', 'L3', 'L4', 'L5'];
 const COL = { grid: '#2b313c', text: '#9aa3b2', p1: '#f2c94c', p1e: '#2f6fbf', p2: '#c9ced6', bad: '#ff8a3d', good: '#34d399', path: '#60a5fa', halo: '#b48cff', forb: [148, 163, 184, 70] };
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const ALANLAR = [['lgDr', 'drKm'], ['lgDv', 'dvMps'], ['lgDays', 'days']];                    // deney formunun sayı alanları → durum
-const alanYaz = (x) => String(x).replace('.', fmt(0.5, 1)[1]);                                      // alanda arayüz dilinin ondalık ayracı, tam duyarlık (binlik ayraç yok)
+const ALANLAR = [['lgDr', 'drKm', 'km'], ['lgDv', 'dvMps', 'm/s'], ['lgDays', 'days', 'gün']];      // deney formunun sayı alanları → durum, birim
+const OND = fmt(0.5, 1)[1], alanYaz = (x) => String(x).replace('.', OND);                                      // alanda arayüz dilinin ondalık ayracı, tam duyarlık (binlik ayraç yok)
 const UZUN = 100;                                                              // boyutsuz süre (Dünya–Ay 435 gün): daha uzun deney iş parçacığında tümlenir (10 yıl masaüstünde ~0,5 sn, telefonda birkaç katı)
 // zaman ekseninin yuvarlak günleri (1, 2, 5 × 10ⁿ aralıkla, en çok 5)
 const gunCizgileri = (T) => { const a = T / 4, b = 10 ** Math.floor(Math.log10(a)), d = b * [1, 2, 5, 10].find((m) => m * b >= a); return Array.from({ length: Math.floor(T / d) }, (_, k) => +((k + 1) * d).toPrecision(6)); };
@@ -39,7 +40,7 @@ export class LagrangeUI {
     $('#lgMu').addEventListener('change', () => this.link());
     $('#lgC').addEventListener('input', () => { const [a, b] = this.cRange(); this.st.Cj = a + (b - a) * +$('#lgC').value / 1000; this.syncC(); this.drawSoon(); });
     $('#lgC').addEventListener('change', () => this.link());
-    $('#lgAz').addEventListener('input', () => { $('#lgAzVal').textContent = fmt(+$('#lgAz').value, 0) + ' km'; });
+    $('#lgAz').addEventListener('input', () => this.azYaz());
     $('#lgAz').addEventListener('change', () => { this.st.haloAz = +$('#lgAz').value; this.computeHalo(); });
     $('#lgRun').addEventListener('click', () => this.doRun());
     $('#lgFly').addEventListener('click', () => { if (this.halo && this.halo.preset && this.onFly) this.onFly(this.halo.preset); });
@@ -48,10 +49,22 @@ export class LagrangeUI {
     if (window.ResizeObserver) new ResizeObserver(() => { if (this.shown) { this.draw(); this.drawDist(); } }).observe($('#lgMap'));
   }
   // form → durum (tek yer): geçersiz alan (boş, eksi) son geçerli değerine döner, sınır dışı kırpılır; alan her zaman kullanılan değeri gösterir
+  // alanın yanında yazılır: okunamayan değer, sınıra çekilen değer ve iki türlü okunabilen binlik ("1.000" Türkçede bin, "1,000" İngilizcede bin)
   formOku() {
-    for (const [id, k] of ALANLAR) { const v = G.lgAlan(k, $('#' + id).value); if (v != null) this.st[k] = v; $('#' + id).value = alanYaz(this.st[k]); }
+    const msg = []; let degisti = false;
+    for (const [id, k, birim] of ALANLAR) {
+      const e = $('#' + id), ham = String(e.value).trim(); if (ham === alanYaz(this.st[k])) continue;
+      const v = G.lgAlan(k, ham, OND), o = sayiOku(ham, OND), deger = (x) => `${fmt(x, Math.min(6, (String(x).split('.')[1] || '').length))} ${t(birim)}`; degisti = true;
+      if (v != null) this.st[k] = v;
+      if (v == null) { if (ham) msg.push(t('"{0}" geçerli bir değer değil; {1} kullanılıyor.', ham, deger(this.st[k]))); }
+      else if (v < o.v) msg.push(t('En çok {0} girilebilir.', deger(v)));
+      else if (o.belirsiz) msg.push(t('"{0}" şöyle okundu: {1}.', ham, deger(v)));
+      e.value = alanYaz(this.st[k]);
+    }
+    if (degisti) this.formMsg(msg.join(' '));
     this.st.dir = Object.hasOwn(G.DIRS, $('#lgDir').value) ? $('#lgDir').value : 'x';
   }
+  formMsg(m = '') { $('#lgFormMsg').textContent = m; $('#lgFormMsg').hidden = !m; }
   // sistem, μ ya da nokta değişti: eldeki deney artık başka bir düzeneğindir; kart, özet ve yol birlikte kalkar
   deneyiBirak() { this.kosSeq = (this.kosSeq || 0) + 1; this.run = null; this.renderRun(); this.draw(); }
   get sys() { return G.systemOf(this.st.sys, this.st.mu); }
@@ -59,7 +72,7 @@ export class LagrangeUI {
   applyBrief({ sys, point, errKm, days }) {
     if (sys !== this.st.sys) this.setSys(sys);
     Object.assign(this.st, { point, drKm: errKm, dvMps: 0, dir: 'x', days, view: null });
-    $('#lgDr').value = alanYaz(errKm); $('#lgDv').value = '0'; $('#lgDays').value = alanYaz(days); $('#lgDir').value = 'x';
+    $('#lgDr').value = alanYaz(errKm); $('#lgDv').value = '0'; $('#lgDays').value = alanYaz(days); $('#lgDir').value = 'x'; this.formMsg();
     if (!this.shown) this.show();
     this.syncChips(); this.open(3); this.doRun();
   }
@@ -86,8 +99,9 @@ export class LagrangeUI {
     $('#lgMuRow').hidden = this.st.sys !== 'ozel';
     const fam = this.st.haloL, rng = G.HALO_AZ[fam === '1' ? 1 : 2];
     $('#lgAzRow').hidden = fam === 'nrho'; $('#lgAz').min = rng[0]; $('#lgAz').max = rng[1];
-    $('#lgAz').value = Math.min(rng[1], Math.max(rng[0], this.st.haloAz)); $('#lgAzVal').textContent = fmt(+$('#lgAz').value, 0) + ' km';
+    $('#lgAz').value = Math.min(rng[1], Math.max(rng[0], this.st.haloAz)); this.azYaz();
   }
+  azYaz() { const s = fmt(+$('#lgAz').value, 0) + ' km'; $('#lgAzVal').textContent = s; $('#lgAz').setAttribute('aria-valuetext', s); }
   open(n, quiet = false) {
     this.st.step = n;
     for (const li of document.querySelectorAll('#lgSteps > [data-lgstep]')) {
@@ -108,14 +122,14 @@ export class LagrangeUI {
   }
   renderSys() {
     const S = this.sys; this.P = G.points(S.mu); this.I = this.P.map((p) => G.pointInfo(p, S));
-    $('#lgMu').value = Math.log10(this.st.mu); $('#lgMuVal').textContent = 'μ = ' + G.muText(S.mu);
+    $('#lgMu').value = Math.log10(this.st.mu); $('#lgMuVal').textContent = 'μ = ' + G.muText(S.mu); $('#lgMu').setAttribute('aria-valuetext', G.muText(S.mu));
     const tb = $('#lgPts tbody'); tb.replaceChildren();
     for (const p of this.I) {
       const tr = mk('tr'), st = p.lin.stable ? t('kararlı: salınım {0}', G.fmtDays(Math.max(...p.oscDays))) : t('kararsız: e-katlanma {0}', G.fmtDays(p.efoldDays));
       tr.append(mk('td', null, p.id), mk('td', 'num', G.fmtKm(p.d2Km)), mk('td', 'num', this.cText(p.C)), mk('td', p.lin.stable ? 'good' : 'bad', st)); tb.appendChild(tr);
     }
-    const note = S.id === 'em' ? 'Dünya–Ay: μ = 0,01215. L1 ve L2 Ay\'ın iki yanında, halo yörüngeleri ve Artemis\'in bekleme yörüngesi (NRHO) burada.'
-      : S.id === 'se' ? 'Güneş–Dünya: μ = 3,04·10⁻⁶. L1\'de SOHO, L2\'de James Webb Uzay Teleskobu durur; L4 çevresinde Dünya\'nın Truva asteroidi 2010 TK7 salınır.'
+    const note = S.id === 'em' ? 'Dünya–Ay: μ = 0,01215. L1 ve L2 Ay\'ın iki yanında, halo yörüngeleri ve Artemis için seçilen bekleme yörüngesi (NRHO) burada.'
+      : S.id === 'se' ? 'Güneş–Dünya: μ = 3,04·10⁻⁶. L1\'de SOHO, L2\'de James Webb Uzay Teleskobu durur; L4 çevresinde Dünya\'nın iki Truva asteroidi (2010 TK7, 2020 XL5) salınır.'
       : (S.mu < G.MU_ROUTH ? 'Varsayımsal sistem (Dünya–Ay ölçeğinde): μ Routh sınırının (0,0385) altında, L4/L5 kararlı.' : 'Varsayımsal sistem (Dünya–Ay ölçeğinde): μ Routh sınırının (0,0385) üstünde, L4/L5 de kararsız.');
     $('#lgSysNote').textContent = note;
     $('#lgSum1').textContent = `${S.id === 'ozel' ? t('Varsayımsal') : S.name} · μ = ${G.muText(S.mu)}`;
@@ -125,14 +139,14 @@ export class LagrangeUI {
   }
   syncC() {
     const [a, b] = this.cRange(), C = this.st.Cj;
-    $('#lgC').value = String(Math.round(1000 * (C - a) / (b - a))); $('#lgCVal').textContent = 'C = ' + this.cText(C);
+    $('#lgC').value = String(Math.round(1000 * (C - a) / (b - a))); $('#lgCVal').textContent = 'C = ' + this.cText(C); $('#lgC').setAttribute('aria-valuetext', this.cText(C));
     const g = G.gates(C, this.P);
     const txt = !g.L1 ? 'Kapılar kapalı: araç başladığı cismin çevresinde hapsolur (öbür cisme geçemez, sistemden çıkamaz).'
       : !g.L2 ? 'L1 kapısı açık: araç iki cisim arasında gidip gelebilir ama sistemden çıkamaz.'
       : !g.L3 ? 'L1 ve L2 açık: araç küçük cismin ötesinden sistemden çıkabilir.'
       : !g.L4 ? 'L3 de açık: yalnız L4 ve L5 çevresindeki bölgeler yasak.'
       : 'Tüm bölgeler açık: bu enerjide hiçbir yer yasak değil.';
-    $('#lgGate').textContent = t(txt) + (g.L4 && this.st.sys === 'em' ? ' ' + t('Ay\'a giden araçlar TLI\'dan sonra bu enerjidedir (Apollo: C ≈ 2).') : '');
+    $('#lgGate').textContent = t(txt) + (g.L4 && this.st.sys === 'em' ? ' ' + t('Ay\'a giden araçlar TLI\'dan sonra bu enerjidedir (Apollo: C ≈ 1,7).') : '');
     $('#lgSum2').textContent = `C = ${this.cText(C)} · ${!g.L1 ? t('kapılar kapalı') : !g.L2 ? t('L1 açık') : !g.L3 ? t('L1, L2 açık') : !g.L4 ? t('L3 de açık') : t('her yer açık')}`;
   }
   // ---------------------------------------------------------------- deney
@@ -154,9 +168,9 @@ export class LagrangeUI {
   renderRun(msg = '', baslik = t('Deney yok')) {
     const box = $('#lgVerdict'), r = this.run;
     $('#lgDist').hidden = !r; $('#lgDistNote').hidden = !r;
-    if (!r) { box.hidden = !msg; box.className = 'verdict info'; $('#lgVT').textContent = msg ? baslik : ''; $('#lgVD').textContent = msg; $('#lgVTbl tbody').replaceChildren(); $('#lgSum3').textContent = t('Henüz denenmedi'); return; }
+    if (!r) { box.hidden = !msg; $('#lgVN').hidden = true; box.className = 'verdict info'; $('#lgVT').textContent = msg ? baslik : ''; $('#lgVD').textContent = msg; $('#lgVTbl tbody').replaceChildren(); $('#lgSum3').textContent = t('Henüz denenmedi'); return; }
     const S = this.sys, v = G.verdict(r, S), I = this.I.find((p) => p.id === r.id);
-    box.hidden = false; box.className = 'verdict ' + v.kind; $('#lgVT').textContent = v.title; $('#lgVD').textContent = v.detail;
+    box.hidden = false; box.className = 'verdict ' + v.kind; $('#lgVT').textContent = v.title; $('#lgVD').textContent = v.detail; const not = G.gunesNotu(r, S); $('#lgVN').textContent = not; $('#lgVN').hidden = !not;
     const rows = [];
     rows.push(['Başlangıç hatası', `${G.fmtKm(r.girdi.drKm)} · ${fmt(r.girdi.dvMps, 2)} m/s`]);
     if (I.lin.stable) rows.push(['Doğrusal kuram', t('kararlı: salınım {0}', G.fmtDays(Math.max(...I.oscDays)))]);
@@ -166,7 +180,7 @@ export class LagrangeUI {
     if (r.tLin != null) rows.push(['Noktadan ayrılış (doğrusal kuram)', G.fmtDays(r.tLin)]);
     if (r.tLeave != null) rows.push(['Noktadan ayrılış', G.fmtDays(r.tLeave)]);
     rows.push(['Noktaya en büyük uzaklık', G.fmtKm(r.maxKm)]);
-    rows.push(['Jacobi sabitinin kayması', fmtUs(r.dC) + ' (' + t('tümleme doğruluğu') + ')']);
+    rows.push(['Jacobi sabitinin kayması', G.kaymaText(r.dC) + ' (' + t('tümleme doğruluğu') + ')']);
     const tb = $('#lgVTbl tbody'); tb.replaceChildren();
     for (const [k, val] of rows) { const tr = mk('tr'); tr.append(mk('td', null, t(k)), mk('td', 'num', val)); tb.appendChild(tr); }
     $('#lgSum3').textContent = v.title;
@@ -201,7 +215,7 @@ export class LagrangeUI {
     const h = this.halo, tb = $('#lgHaloTbl tbody'); tb.replaceChildren();
     $('#lgFly').hidden = !(h && h.preset && this.onFly);
     if (!h) { $('#lgSum4').textContent = ''; return; }
-    const rows = [['Periyot', t('{0} gün', fmt(h.periodDays, 2))], ['Düzleme dik genlik (Az)', G.fmtKm(h.Az)], ['Ay\'a en yakın', G.fmtKm(h.rpKm - 1737.4) + ' ' + t('(yüzeyden)')], ['Ay\'a en uzak', G.fmtKm(h.raKm)],
+    const rows = [['Periyot', t('{0} gün', fmt(h.periodDays, 2))], ['Düzleme dik genlik (Az)', G.fmtKm(h.Az)], ['Ay\'a en yakın', G.fmtKm(h.rpKm - 1737.4) + ' ' + t('(yüzeyden)')], ['Ay\'a en uzak', G.fmtKm(h.raKm - 1737.4) + ' ' + t('(yüzeyden)')],
       ['Kararlılık indeksi ν', fmt(h.stability, h.stability < 10 ? 2 : 0)], ['Bir periyot sonra kapanma', h.closeKm * 1000 < 0.01 ? '< 1 cm' : fmt(h.closeKm * 1000, 2) + ' m']];
     if (h.preset) rows.push(['Ay görevinde', h.preset === 'NRHO' ? t('Artemis profili (NRHO 9:2)') : h.preset === 'L2' ? t('L2 halo profili') : t('L1 halo profili')]);
     for (const [k, v] of rows) { const tr = mk('tr'); tr.append(mk('td', null, t(k)), mk('td', 'num', v)); tb.appendChild(tr); }

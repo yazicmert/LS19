@@ -194,6 +194,11 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   U.open(2); check('öteki adımlar seçilen sistemde', U.cerceve().S.id === 'se');
   $('#lgDv').value = '0,5'; $('#lgDr').value = '1.234,5'; $('#lgDr').olay('change');
   check('ondalık virgül: 0,5 m/s ve 1.234,5 km okunur, alan arayüz dilinin ayracıyla yazılır', U.st.dvMps === 0.5 && U.st.drKm === 1234.5 && $('#lgDv').value === '0,5' && $('#lgDr').value === '1234,5');
+  $('#lgDr').value = '1.000'; $('#lgDr').olay('change');
+  check('"1.000" bin okunur ve okunan değer yanında yazılır', U.st.drKm === 1000 && $('#lgDr').value === '1000' && !$('#lgFormMsg').hidden && /1\.000 km/.test($('#lgFormMsg').textContent), $('#lgFormMsg').textContent);
+  U.formOku(); check('deney başlarken not silinmez', !$('#lgFormMsg').hidden);
+  $('#lgDr').value = 'on'; $('#lgDr').olay('change'); check('okunamayan değer söylenir, eskisi kalır', U.st.drKm === 1000 && /"on"/.test($('#lgFormMsg').textContent));
+  $('#lgDr').value = '1,5'; $('#lgDr').olay('change'); check('ondalık değerde not kalkar', U.st.drKm === 1.5 && $('#lgFormMsg').hidden);
   // uzun deney iş parçacığında; araya giren yeni düzenek eski yanıtı geçersiz kılar
   const W = U.haloWk, kos = () => W.gelen.filter((m) => m.kos), son = () => kos()[kos().length - 1], cevap = (m) => W.onmessage({ data: { id: m.id, kos: G.runFrom(G.systemOf(m.kos.sys, m.kos.mu), m.kos.point, { ...m.kos.opts, days: 5 }) } });
   U.setSys('em'); U.st.point = 'L1'; $('#lgDays').value = '3650'; $('#lgDr').value = '10'; $('#lgDv').value = '0'; U.doRun(); const ilk = son();

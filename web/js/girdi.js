@@ -41,6 +41,23 @@ export function ondalikVirgul(doc) {
   }, true);
 }
 
+// Metin alanına yazılan sayı → { v, belirsiz } ya da null (sayı değil). ond: arayüz dilinin ondalık ayracı (',' ya da '.'); öteki ayraç o dilin binlik ayracıdır.
+//   · iki ayraç birden: sondaki ondalıktır ("1.234,5", "1,234.5"); yinelenen ayraç ve boşluk yalnız üçlü gruplarda binliktir ("1.000.000", "10 000")
+//   · tek ayraç ondalıktır ("0,5", "1.5"); ama dilin binlik ayracıysa ve ardından tam üç hane geliyorsa binliktir: Türkçede "1.000" bin, İngilizcede "1,000" bin.
+//     Bir ayraç ve üç hane ("1.125", "1,125") öteki dilde başka sayıdır: belirsiz = true, arayüz okuduğu değeri yazar. "0.125" binlik olamaz
+export function sayiOku(ham, ond = ',') {
+  let s = String(ham ?? '').trim().replace('\u2212', '-'), belirsiz = false;
+  if (/^[-+]?\d{1,3}([ \u00a0\u202f]\d{3})+([.,]\d*)?$/.test(s)) s = s.replace(/[ \u00a0\u202f]/g, '');
+  const v = s.lastIndexOf(','), n = s.lastIndexOf('.'), grup = (q, a) => (new RegExp(`^[-+]?\\d{1,3}(\\${a}\\d{3})+$`).test(q) ? q.replaceAll(a, '') : null);
+  if (v >= 0 && n >= 0) { const o = v > n ? ',' : '.', b = o === ',' ? '.' : ',', k = s.lastIndexOf(o), t = grup(s.slice(0, k), b); if (t == null) return null; s = t + '.' + s.slice(k + 1); }
+  else if (v >= 0 || n >= 0) {
+    const a = v >= 0 ? ',' : '.', tek = s.indexOf(a) === s.lastIndexOf(a), t = grup(s, a);
+    if (!tek) { if (t == null) return null; s = t; }
+    else { belirsiz = t != null && !/^[-+]?0/.test(s); s = belirsiz && a !== ond ? t : s.replace(a, '.'); }
+  }
+  return s !== '' && Number.isFinite(+s) ? { v: +s, belirsiz } : null;
+}
+
 // Kullanıcının iniş aracı (design.js validLander) iki kademeli uçurulurken twoStageDesign'a (mission.js) verilecek değerler: iniş kademesi kullanıcının itkisini ve Isp'sini kullanır;
 // yörünge kademesinin kuru kütlesi ve ayırma cezası varsayılan araçtaki orandadır (1300 kg kuruda 380 ve 60 kg). Yoksa ağır araç 12 kN ile iner, hafif aracın kuru kütlesi eksiye düşerdi
 export function ikiKademe(lander) {

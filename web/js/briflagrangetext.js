@@ -10,7 +10,7 @@ export const LG_STEPS = [
   { k: 'brifing', t: 'Brifing', s: 'Sonuç' },
 ];
 export const LG_SYSTEMS = {
-  em: { t: 'Dünya–Ay', s: 'Ay\'a giden araçların sistemi. L1 ve L2\'nin çevresinde halo yörüngeleri var; Artemis\'in bekleme yörüngesi NRHO, L2 ailesindendir.' },
+  em: { t: 'Dünya–Ay', s: 'Ay\'a giden araçların sistemi. L1 ve L2\'nin çevresinde halo yörüngeleri var; Artemis için seçilen bekleme yörüngesi NRHO, L2 ailesindendir.' },
   se: { t: 'Güneş–Dünya', s: 'L1\'de SOHO Güneş\'i izler, L2\'de James Webb Uzay Teleskobu durur; L4 çevresinde Dünya\'nın Truva asteroitleri salınır.' },
 };
 export const LG_ORDER = ['em', 'se'];
@@ -19,7 +19,7 @@ export const POINT_IDS = ['L1', 'L2', 'L3', 'L4', 'L5'];
 export const RESIDENTS = {
   em: { L1: 'Dünya ile Ay arasında; ARTEMIS sondaları 2010–2011\'de L1 ve L2 çevresinde Lissajous yörüngelerinde dolandı.', L2: 'Ay\'ın arkasında; CAPSTONE 2022\'de bu ailenin NRHO üyesine girdi, Chang\'e 4\'ün röle uydusu Queqiao bu noktanın çevresinde.',
     L3: 'Dünya\'nın öbür yanında, Ay\'ın karşısında.', L4: 'Ay\'ın 60° önünde; Kordylewski toz bulutları burada olabilir.', L5: 'Ay\'ın 60° arkasında; Kordylewski toz bulutları burada olabilir.' },
-  se: { L1: 'Güneş\'e doğru 1,5 milyon km: SOHO, ACE, DSCOVR burada Güneş rüzgârını Dünya\'dan önce ölçer.', L2: 'Güneş\'in tersine 1,5 milyon km: James Webb ve Euclid burada; Güneş, Dünya ve Ay hep aynı yanda kalır.',
+  se: { L1: 'Güneş\'e doğru 1,5 milyon km: Güneş\'i ve Güneş rüzgârını Dünya\'dan önce gören uyduların yeri (SOHO, ACE, DSCOVR).', L2: 'Güneş\'in tersine 1,5 milyon km: James Webb ve Euclid burada; Güneş, Dünya ve Ay hep aynı yanda kalır.',
     L3: 'Güneş\'in ardında: Dünya\'dan hiç görülmez.', L4: 'Dünya\'nın 60° önünde: bilinen iki Truva asteroidi (2010 TK7, 2020 XL5) bunun çevresinde salınır.', L5: 'Dünya\'nın 60° arkasında: burada bilinen bir Truva asteroidi yok.' },
 };
 export const ERRORS_KM = [0.1, 1, 10, 100];
@@ -39,7 +39,7 @@ export function daysFor(sysId, I, nearKm, d0Km) {
 // LS19 önerisi: { v, why, a }
 export function recommendLg(step, sel, ctx = {}) {
   switch (step) {
-    case 'sistem': return { v: 'em', why: 'Dünya–Ay: araç kararsız noktadan birkaç günde ayrılır, kararsızlık gözünün önünde büyür. Halo yörüngeleri ve Artemis\'in bekleme yörüngesi NRHO da burada.' };
+    case 'sistem': return { v: 'em', why: 'Dünya–Ay: araç kararsız noktadan birkaç günde ayrılır, kararsızlık gözünün önünde büyür. Halo yörüngeleri ve Artemis için seçilen bekleme yörüngesi NRHO da burada.' };
     case 'nokta': {
       const P = ctx.points || [], fast = P.filter((p) => p.efoldDays != null).reduce((b, p) => (!b || p.efoldDays < b.efoldDays ? p : b), null);
       if (!fast) return null;
@@ -49,7 +49,9 @@ export function recommendLg(step, sel, ctx = {}) {
     case 'deney': {
       const I = ctx.point; if (!I) return null;
       const days = daysFor(sel.sys, I, ctx.nearKm, 10);
-      return { v: '10|' + days, why: I.efoldDays != null ? '10 km konum hatası, {0} gün izleme: kurama göre araç {1} sonra noktanın yakınından çıkar.' : '10 km konum hatası, {0} gün izleme: kararlı noktada araç salınır; en uzun salınım {2} gün.', a: [{ n: days, d: 0 }, G.fmtDays(leaveDays(I, ctx.nearKm, 10) || 0), { n: Math.max(...I.oscDays), d: 0 }] };
+      const lv = leaveDays(I, ctx.nearKm, 10);                                  // Güneş–Dünya L3'te ayrılış yüzyıllar sürer, L4/L5'te bir salınım 220 yıldır: seçeneklerin en uzunu bile yetmez, bu söylenir
+      return { v: '10|' + days, why: lv != null ? (lv < days ? '10 km konum hatası, {0} gün izleme: kurama göre araç {1} sonra noktanın yakınından çıkar.' : '10 km konum hatası, {0} gün izleme: kurama göre ayrılış {1} sürer, bu izlemede görülmez.')
+        : Math.max(...I.oscDays) <= days ? '10 km konum hatası, {0} gün izleme: kararlı noktada araç salınır; en uzun salınım {2} sürer.' : '10 km konum hatası, {0} gün izleme: en uzun salınım {2} sürer, burada yalnız başı görülür.', a: [{ n: days, d: 0 }, G.fmtDays(lv || 0), G.fmtDays(Math.max(...I.oscDays))] };
     }
     default: return null;
   }
@@ -67,12 +69,12 @@ export function reasonsLg(step, sel, ctx = {}) {
     const I = ctx.point;
     out.push({ t: '{0}: küçük cisme {1}, büyük cisme {2}.', a: [I.id, G.fmtKm(I.d2Km), G.fmtKm(I.d1Km)] });
     if (I.efoldDays != null) out.push({ t: 'Kararsız: küçük bir hata her {0} içinde e katına çıkar (doğrusal kuram).', a: [G.fmtDays(I.efoldDays)] });
-    else out.push({ t: 'Kararlı: araç noktanın çevresinde {0} ve {1} günlük salınımlarla dolanır.', a: [{ n: Math.max(...I.oscDays), d: 0 }, { n: Math.min(...I.oscDays), d: 1 }] });
+    else out.push({ t: 'Kararlı: araç noktanın çevresinde, biri {0}, öteki {1} süren iki salınımla dolanır.', a: [G.fmtDays(Math.max(...I.oscDays)), G.fmtDays(Math.min(...I.oscDays))] });
     if (RESIDENTS[sel.sys] && RESIDENTS[sel.sys][I.id]) out.push({ t: RESIDENTS[sel.sys][I.id], a: [] });
   } else if (step === 'deney' && ctx.point) {
     const I = ctx.point, r = ctx.run, lv = leaveDays(I, ctx.nearKm, sel.errKm);
     out.push({ t: 'Noktanın "yakını": küçük cisme L1 uzaklığının yarısı, {0}.', a: [G.fmtKm(ctx.nearKm)] });
-    if (lv != null) out.push({ t: 'Kurama göre {0} hata, {1} sonra bu sınırı aşar: τ·ln(sınır / (k·hata)), k = {2} hatanın büyüyen payı.', a: [G.fmtKm(sel.errKm), G.fmtDays(lv), { n: I.shareX, d: 2 }] });
+    if (lv != null) out.push({ t: 'Kurama göre {0} hata, {1} sonra bu sınırı aşar: τ·ln(sınır / (k·hata)), büyüme katsayısı k = {2}.', a: [G.fmtKm(sel.errKm), G.fmtDays(lv), { n: I.shareX, d: 2 }] });
     if (r) out.push(r.tLeave != null ? { t: 'Tümleme: araç {0} gün sonra ayrıldı, en çok {1} uzaklaştı.', a: [{ n: r.tLeave, d: 1 }, G.fmtKm(r.maxKm)] } : { t: 'Tümleme: {0} gün boyunca noktadan en çok {1} uzaklaştı.', a: [{ n: r.tEnd, d: 0 }, G.fmtKm(r.maxKm)] });
     if (lv != null && lv < 10 * 365.25) out.push({ t: 'Hatayı 10 kat küçültmek yalnız {0} kazandırır: kararsızlık üsteldir.', a: [G.fmtDays(I.efoldDays * Math.log(10))] });
   }

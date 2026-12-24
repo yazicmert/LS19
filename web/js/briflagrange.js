@@ -8,7 +8,6 @@ import * as E from './engine.js';
 import * as G from './lagrange.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
 import { LG_STEPS, LG_SYSTEMS, LG_ORDER, ERRORS_KM, DAYS, pointsOf, leaveDays, daysFor, recommendLg, reasonsLg } from './briflagrangetext.js';
-import { fmtUs } from './format.js';
 import { t as tr } from './i18n.js';
 
 const SEEN = 'ls19.brifing.lagrange';
@@ -85,27 +84,29 @@ export class LagrangeBrief extends BriefShell {
       s: tr('Küçük cisme {0}.', G.fmtKm(I.d2Km)), warn: false })), this.sel.point, (v) => this.pickPoint(v));
     body.appendChild(el('p', 'brief-note', esc(tr('e-katlanma: küçük bir hatanın 2,7 katına çıktığı süre. Sahnedeki noktalara dokunarak da seçebilirsin.'))));
   }
+  // hükmün altındaki uyarı (Dünya–Ay L4/L5: Güneş modelde yok)
+  not(r) { const m = G.gunesNotu(r, this.sys); return m ? `<p>${esc(tr(m))}</p>` : ''; }
   stepRun(body) {
     const I = this.info(), near = this.nearKm(), opts = DAYS[this.sel.sys];
     const pick = (v) => { const [e, d] = String(v).split('|').map(Number); this.sel.errKm = e; this.sel.days = d; this.run = null; this.redraw(); };
     this.rec(body, 'deney', this.sel.errKm + '|' + this.sel.days, pick);
-    this.options(body, 'Konum hatası', ERRORS_KM.map((e) => { const lv = leaveDays(I, near, e); return { v: e + '|' + this.sel.days, t: tr('{0} konum hatası', G.fmtKm(e)), meta: lv != null ? tr('kuram: {0} sonra ayrılır', G.fmtDays(lv)) : tr('kararlı: kalır'), s: '' }; }), this.sel.errKm + '|' + this.sel.days, pick);
+    this.options(body, 'Konum hatası', ERRORS_KM.map((e) => { const lv = leaveDays(I, near, e); return { v: e + '|' + this.sel.days, t: tr('{0} konum hatası', G.fmtKm(e)), meta: lv != null ? tr('kuram: {0} sonra ayrılır', G.fmtDays(lv)) : tr('kuram: kararlı, salınır'), s: '' }; }), this.sel.errKm + '|' + this.sel.days, pick);
     const adv = el('details', 'brief-adv', `<summary>${esc(tr('İzleme süresi'))}</summary>`); adv.open = true;
     this.seg(adv, 'İzleme süresi', String(this.sel.days), opts.map((d) => [String(d), tr('{0} gün', d)]), (v) => pick(this.sel.errKm + '|' + v));
     body.appendChild(adv);
     const r = this.runNow(), v = G.verdict(r, this.sys);
-    body.appendChild(el('div', 'brief-verdict ' + v.kind, `<b>${esc(tr(v.title))}</b><p>${esc(tr(v.detail))}</p>`));
+    body.appendChild(el('div', 'brief-verdict ' + v.kind, `<b>${esc(tr(v.title))}</b><p>${esc(tr(v.detail))}</p>${this.not(r)}`));
   }
   stepBrief(body) {
     const r = this.runNow(), S = this.sys, I = this.info(), v = G.verdict(r, S), em = this.sel.sys === 'em';
     const rows = [['Sistem', LG_SYSTEMS[this.sel.sys].t], ['Nokta', `${I.id} · ${tr(I.efoldDays != null ? 'kararsız' : 'kararlı')}`], ['Başlangıç hatası', G.fmtKm(this.sel.errKm)], ['İzleme', tr('{0} gün', this.sel.days)],
       [I.efoldDays != null ? 'e-katlanma (kuram)' : 'Salınım (kuram)', G.fmtDays(I.efoldDays != null ? I.efoldDays : Math.max(...I.oscDays))], ['Noktadan ayrılış', r.tLeave != null ? G.fmtDays(r.tLeave) : '—'],
-      ['En büyük uzaklık', G.fmtKm(r.maxKm)], ['Tümleme doğruluğu (ΔC)', fmtUs(r.dC)]];
+      ['En büyük uzaklık', G.fmtKm(r.maxKm)], ['Tümleme doğruluğu (ΔC)', G.kaymaText(r.dC)]];
     if (r.growthMeas && r.growthLin > 0 && Math.abs(r.growthMeas / r.growthLin - 1) < 0.25) rows.splice(5, 0, ['e-katlanma (tümlemeden)', G.fmtDays(1 / r.growthMeas)]);
     const lesson = I.efoldDays != null
-      ? (em && ['L1', 'L2'].includes(I.id) ? 'Kararsız noktada durmak için araç düzenli küçük düzeltmeler yapar ya da noktanın çevresindeki halo yörüngesine yerleşir: Artemis\'in bekleme yörüngesi NRHO böyle bir yörüngedir.' : 'Kararsız noktada durmak için araç düzenli küçük yörünge düzeltmeleri yapar; JWST ve SOHO böyle durur.')
-      : 'Kararlı noktada araç kendiliğinden kalır: Coriolis etkisi onu noktanın çevresinde döndürür. Truva asteroitleri milyarlarca yıldır böyle durur.';
-    body.innerHTML = `<div class="brief-verdict ${esc(v.kind)}" role="status"><b>${esc(tr(v.title))}</b><p>${esc(tr(v.detail))}</p></div>
+      ? (em && ['L1', 'L2'].includes(I.id) ? 'Kararsız noktada durmak için araç düzenli küçük düzeltmeler yapar ya da noktanın çevresindeki halo yörüngesine yerleşir: Artemis için seçilen bekleme yörüngesi NRHO böyle bir yörüngedir.' : 'Kararsız noktada durmak için araç düzenli küçük yörünge düzeltmeleri yapar; JWST ve SOHO böyle durur.')
+      : 'Kararlı noktada araç kendiliğinden kalır: Coriolis etkisi onu noktanın çevresinde döndürür. Jüpiter\'in Truva asteroitleri milyarlarca yıldır böyle durur.';
+    body.innerHTML = `<div class="brief-verdict ${esc(v.kind)}" role="status"><b>${esc(tr(v.title))}</b><p>${esc(tr(v.detail))}</p>${this.not(r)}</div>
       <dl class="brief-sum">${rows.map(([k, x]) => `<div><dt>${esc(tr(k))}</dt><dd>${esc(tr(x))}</dd></div>`).join('')}</dl>
       <p class="brief-note">${esc(tr(lesson))}</p>`;
     const acts = [{ go: 'panel', t: 'Panelde incele' }];
