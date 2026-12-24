@@ -9,6 +9,7 @@ import { validCc } from './country.js';
 // sayfaları durur, listeye ve sayılara girmez
 const ALL = DATA.missions.map((m) => (m.nl ? { ...m, ok: 'N' } : m));
 export const MISSIONS = ALL.filter((m) => !m.atm), MS_RETRIEVED = DATA.retrieved, MS_GCAT = DATA.updated;
+export const atmMissions = ALL.filter((m) => m.atm);
 const BY_ID = new Map(ALL.map((m) => [m.id, m])), BY_TAG = new Map(MISSIONS.map((m) => [m.tag, m]));
 export const missionById = (id) => BY_ID.get(String(id || '')) || null;
 // yükün NORAD numarasından fırlatmasının kaydı: etkin kümeden düşmüş uydunun (/sat/[norad]) bağlantısı 404 yerine göreve gider

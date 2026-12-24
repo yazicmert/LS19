@@ -30,7 +30,7 @@ export function GET() {
     rk: ROCKETS.map((v) => ({ id: v.slug, n: v.name, f: [v.aka, v.family].filter(Boolean).join(' '), m: v.manufacturer, k: v.stats.total })),
     mo: BODIES.flatMap((b) => majorMoons(b).map((m) => ({ p: b.slug, id: m.slug, n: m.name }))),
     sb: SMALL.map((s) => ({ id: s.slug, n: smallName(s), f: s.full, k: s.kind, m: s.missions.map((m) => m.name) })),
-    as: ASTRONAUTS.filter((a) => a.nf).map((a) => ({ id: a.slug, n: a.name, ag: a.ag, y: (a.first || '').slice(0, 4), cc: a.cc })),
+    as: ASTRONAUTS.filter((a) => a.flights.length).map((a) => ({ id: a.slug, n: a.name, ag: a.ag, y: (a.first || '').slice(0, 4), cc: a.cc })),
     cr: CRAFT.map((c) => ({ id: c.id, n: c.name, o: c.owner, y: (c.launch || '').slice(0, 4), x: c.parts.map((x) => x.name).filter((x) => x !== c.name).slice(0, 6) })),
     pr: PROGRAMS.map((p) => ({ id: p.slug, en: p.name.en, tr: p.name.tr })),
     cc: countries(),

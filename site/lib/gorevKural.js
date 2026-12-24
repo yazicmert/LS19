@@ -35,8 +35,13 @@ export const KIND_OF = new Map(Object.entries(KIND_TAGS).flatMap(([k, tags]) => 
 export const UNCREWED = new Set(['2025-272']);
 
 // SpaceShipTwo'nun atmosfer içi denemeleri (GF süzülüş, CF soğuk akış, PF motorlu, CC taşıyıcıda; VF-02 motor ateşlenmeden döndü): LL2 bunları
-// alt yörünge uçuşu sayar, ama uzaya çıkmadılar. Uzaya (80 km üstü) ilk çıkış VP-03
-export const atmospheric = (f) => /SpaceShipTwo/.test(f.lv || '') && /\b(?:GF|CF|PF|CC)\d+\b|\bVF-02\b/.test(f.name || '');
+// alt yörünge uçuşu sayar, ama uzaya çıkmadılar. Uzaya (80 km üstü) ilk çıkış VP-03. Unity 24 (26 Nisan 2023) motorsuz süzülüştü
+export const atmospheric = (f) => /SpaceShipTwo/.test(f.lv || '') && /\b(?:GF|CF|PF|CC)\d+\b|\bVF-02\b|\bUnity 24\b/.test(f.name || '');
+// uçuş uzaya çıktı mı (80 km üstü). Çıkmayanlar: atmosfer içi denemeler, Apollo 1 (rampada yangın), Soyuz T-10-1 (rampada kurtarma kulesiyle
+// kaçış) ve STS-51-L (kalkıştan 73 saniye sonra parçalandı). Kişi ve uçuş sayıları, uzayda geçen süre hep bu kurala bakar
+export const reachedSpace = (f) => !atmospheric(f) && !/^Apollo 1 \(|T-10-1|^STS-51-L$/.test(f.name || '');
+// 80 km'yi geçip 100 km'nin (Kármán çizgisi) altında kalan uçuşlar: SpaceShipTwo'nun hepsi; X-15'in Flight 90 (106 km) ve 91 (108 km) dışındakileri
+export const below100 = (f) => /SpaceShipTwo/.test(f.lv || '') || (/X-15/.test(f.lv || '') && !/^Flight 9[01]$/.test(f.name || ''));
 
 // Launch Library 2'nin eksik ya da yanlış dönüş anları (UTC). Kaynak: GCAT DDate; Apollo: NASA SP-4029 (suya iniş)
 const END = {
@@ -46,12 +51,14 @@ const END = {
   '2001-010': '2001-03-21T07:31:42Z', '2009-053': '2010-03-17T11:24:04Z', '2018-098': '2019-06-25T02:48:54Z', '2021-084': '2021-09-18T23:06:49Z',
   '2026-113': '2026-11-29T21:21:00Z',                                       // LL2'nin dönüş anı doğru, süresi 6 saat eksik
 };
-const NO_DUR = new Set(['Flight 77']);                                       // X-15: 2 sa 10 dk yazılı, uçuş yaklaşık 10 dakikaydı
+// kalkış anı yanlış uçuş: X-15 Flight 77 LL2'de iki saat erken (süresi 2 sa 10 dk görünüyordu); J. McDowell, insanlı uçuş veritabanı
+const FLIGHT = { 'Flight 77': { t: '18:59', dur: 584, end: '1963-01-17T19:09:21Z' } };
+export const fixFlight = (f) => (FLIGHT[f.name] ? { ...f, ...FLIGHT[f.name] } : f);
 // uçuşun süresi ve dönüşü: { dur, end }. Dönmemiş uçuşun süresi verinin alındığı gündeki değerdir, yazılmaz
 export function flightTime(f) {
   const end = END[f.tag] || f.end || null;
   if (END[f.tag]) return { dur: Math.round((Date.parse(end) - Date.parse(`${f.d}T${f.t || '00:00'}Z`)) / 1000), end };
-  if (!end || !f.dur || NO_DUR.has(f.name)) return end && f.dur == null && end.slice(0, 16) !== `${f.d}T${f.t}` ? { end } : {};
+  if (!end || !f.dur) return end && f.dur == null && end.slice(0, 16) !== `${f.d}T${f.t}` ? { end } : {};
   return { dur: f.dur, end };
 }
 

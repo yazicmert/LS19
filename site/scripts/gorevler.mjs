@@ -13,6 +13,7 @@ import { gcatOku, oncekiSatir, gcatGuncel } from './gcat.mjs';
 import { ccKeys } from '../lib/country.js';
 import { missionId } from '../lib/missionId.js';
 import { outcomeOf, cleanName, NAMES, KIND_OF, UNCREWED, atmospheric, flightTime, fixDesc } from '../lib/gorevKural.js';
+import { buildCrew } from '../lib/astronotKural.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site'), OUT = path.join(SITE, 'data/gorevler.json');
 const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), YEREL = arg('--yerel'), RAPOR = arg('--rapor');
@@ -77,7 +78,8 @@ for (const l of launches) {
 }
 // insanlı uçuşlar (data/insanli.json; scripts/insanli.mjs, Launch Library 2): yörünge uçuşlarının ekibi görev kaydına (fırlatma kimliği,
 // yoksa aynı gün kalkan insanlı fırlatma); alt yörünge uçuşları (Mercury-Redstone, X-15, New Shepard…) ayrı insanlı görev olarak eklenir
-const INS = fs.existsSync(path.join(SITE, 'data/insanli.json')) ? read('insanli.json') : { flights: [], astronauts: [] };
+// LL2'de olmayan SpaceShipOne uçuşları ve düzeltmeler lib/astronotKural.js'te
+const INS = fs.existsSync(path.join(SITE, 'data/insanli.json')) ? buildCrew(read('insanli.json')) : { flights: [], astronauts: [] };
 const astroCc = new Map(INS.astronauts.map((a) => [a.slug, a.cc]));
 const crewOf = (f) => ({ crew: f.crew, ...flightTime(f), ...(f.sc ? { sc: f.sc } : {}), ...(f.desc ? { desc: fixDesc(f.tag, f.desc) } : {}), ll: f.ll });
 const OKOF = { success: 'S', failure: 'F' }, used = new Set(out.map((m) => m.id)), unmatched = [];

@@ -9,8 +9,8 @@ export { LAUNCH_GROUPS, groupOf };
 const year = (m) => +m.d.slice(0, 4);
 export const YEAR_MIN = Math.min(...MISSIONS.map(year)), YEAR_MAX = Math.max(...MISSIONS.map(year));
 const LAUNCHES = MISSIONS.filter((m) => !m.sub && !m.nl);
-// uzaya çıkmış kişi: en az bir uçuşu görev kaydına bağlı. LL2'nin uçuş saydığı Apollo 1 (rampadaki yangın) ve atmosfer içi denemeler sayılmaz
-const FLIGHTS = new Set(MISSIONS.filter((m) => m.crew).map((m) => m.ll)), FLOWN = ASTRONAUTS.filter((a) => a.nf && a.flights.some((ll) => FLIGHTS.has(ll)));
+// uzaya çıkmış kişi: nf uzaya çıkan uçuşlarının sayısı (lib/astronotKural.js); astronot listesiyle aynı kural
+const FLOWN = ASTRONAUTS.filter((a) => a.nf);
 
 const range = (a, b, st = 1) => { const r = []; for (let v = a; v <= b; v += st) r.push(v); return r; };
 // kovalı yığılmış sayım: bucketOf(m) → kova, serOf(m) → seri anahtarı

@@ -142,7 +142,8 @@ export default async function Mission({ params }) {
               return (
                 <>
                   <h3 className="el__cap gv__crew">{AS.about}</h3>
-                  {tr ? <><p lang="tr" className="ca__lead">{tr}</p><p className="note">{AS.mtNote}</p><details className="as__orig"><summary>{AS.orig}</summary><p lang="en">{m.desc}</p></details></>
+                  {/^ss1-/.test(m.ll || '') ? <><p className="ca__lead">{tr || m.desc}</p><p className="note">{AS.ownNote}</p></>
+                    : tr ? <><p lang="tr" className="ca__lead">{tr}</p><p className="note">{AS.mtNote}</p><details className="as__orig"><summary>{AS.orig}</summary><p lang="en">{m.desc}</p></details></>
                     : <><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')}</p> : null}</>}
                 </>
               );
