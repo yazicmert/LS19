@@ -172,7 +172,7 @@ body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: 
 .camdial .tm-pop { bottom: calc(100% + 12px); }
 .grp { display: flex; align-items: center; gap: 6px; }
 .warp { min-width: 64px; text-align: center; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; }
-.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.chk { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font-size: 13px; color: var(--text-secondary); }
 
 /* elle kumanda: Laboratuvar panelinin solunda kalan alanın ortasında (ekranın ortasında durunca sağdaki düğmeler ve kaydırıcının ucu panelin altında kalıyordu) */
 #manual { position: absolute; left: calc(14px + var(--sl)); right: calc(396px + var(--sr)); margin: 0 auto; bottom: calc(78px + var(--sb)); max-width: 720px; padding: 10px 12px; background: rgba(34, 22, 8, 0.88); border: 1px solid #6b4a17; border-radius: var(--radius); }
@@ -677,6 +677,25 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
   .sheet-grip { position: sticky; top: 0; z-index: 2; background: rgb(13, 16, 23); border-radius: 16px 16px 0 0; }
   #manual { padding: 6px 10px; } #manual .hint { display: none; }
 }
+/* yatay telefon: başlık, deney çubuğu ve adımlar panelin 250 pikselinden 160'ını alıyordu. Başlıkla çubuk tek satır, adım özeti yalnız uzun ekranda;
+   geniş yatayda üst çubuk sola çekilir, panel ekranın üstünden başlar */
+@media (max-height: 430px) {
+  #labPanel .labhead { padding: 5px 10px; min-height: 40px; }
+  #labPanel .labnav { padding: 3px 8px; }
+  #lab-ay .ays { padding: 3px 6px; } #lab-ay .ays .ss { display: none; }
+}
+@media (max-height: 430px) and (min-width: 520px) {
+  #labPanel:has(> .labnav:not([hidden])) { grid-template-columns: auto minmax(0, 1fr); align-content: start; }
+  #labPanel > * { grid-column: 1 / -1; }
+  #labPanel:has(> .labnav:not([hidden])) > .labhead { grid-column: 1; } #labPanel > .labnav { grid-column: 2; border-bottom: 1px solid var(--line); }
+  #labPanel:has(> .labnav:not([hidden])) :is(.labtitles, .back span) { display: none; }
+}
+@media (max-height: 430px) and (min-width: 520px) and (max-width: 760px) { #labPanel.open, #skyPanel.open { height: var(--sheet-h, 100dvh); } #labPanel.open:has(> .labnav:not([hidden])) { display: grid; } }          /* tavanı yukarıdaki max-height koyar */
+@media (max-height: 430px) and (min-width: 761px) {
+  #modebar { left: calc(8px + var(--sl)); transform: none; top: calc(8px + var(--st)); }
+  #labPanel, #skyPanel { top: calc(8px + var(--st)); }
+  body[data-mode="lab"] #labPanel:not([hidden]):has(> .labnav:not([hidden])) { display: grid; }
+}
 @media (max-height: 520px) and (min-width: 761px) { body.elle-kumanda #hud { max-height: calc(100dvh - 262px - var(--st) - var(--sb)); } }
 @media (pointer: coarse) { #manual :is(.hint, kbd) { display: none; } }          /* tuş ipuçları dokunmatikte yer kaplamasın */
 
@@ -738,9 +757,9 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 /* Laboratuvar › Ay görevi: dört adım (Görev → Araç ve güdüm → Uçuş → Sonuç). Adım düğmesi: numara, ad, tek satır özet (tamamı title'da) */
 #lab-ay .ays { flex-wrap: nowrap; gap: 4px; padding: 8px 6px; }
 #lab-ay .ays .tab { flex: 1 1 0; display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 6px; row-gap: 1px; align-items: center; text-align: left; padding: 5px 6px; }
-.ays .sn { grid-row: 1 / span 2; width: 18px; height: 18px; font-size: 10.5px; }
+.ays .sn { grid-row: 1; width: 18px; height: 18px; font-size: 10.5px; }
 .ays .st { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ays .ss { grid-column: 2; font-size: 10.5px; font-weight: 500; }
+.ays .ss { grid-column: 1 / -1; font-size: 10.5px; font-weight: 500; }
 .ays .tab.done .sn { background: var(--good); color: #052e1d; }
 .ays .tab.on .sn { background: var(--accent-fill); color: #fff; }
 .ays .tab.on .ss { color: var(--text-secondary); }

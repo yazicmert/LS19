@@ -294,7 +294,7 @@ export class UI {
       const note = $('#commNote');
       if (note) note.textContent = F ? `Öngörü: şimdiki durumdan itkisiz N-cisim yayınımı (Dünya, Ay, Güneş)${F.burn ? `, ${F.burn} ateşlemesine dek` : ''}; küçük rota düzeltmeleri dahil değil.` : 'Öngörü yok: motor çalışıyor ya da görev bitti.';
     }
-    for (const it of this.commItems || []) setText(it.when, '~' + E.utcString(it.e.t).slice(11, 16) + ' · kalan ' + fmtDur(Math.max(0, it.e.t - t)));
+    for (const it of this.commItems || []) setText(it.when, '≈' + E.utcString(it.e.t).slice(11, 16) + ' · kalan ' + fmtDur(Math.max(0, it.e.t - t)));
   }
   addEvents(evs) {
     if (evs.length) this.evVer = (this.evVer || 0) + 1;

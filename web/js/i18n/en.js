@@ -1190,7 +1190,7 @@ const dict = {
   "Öngörü: şimdiki durumdan itkisiz N-cisim yayınımı (Dünya, Ay, Güneş){0}; küçük rota düzeltmeleri dahil değil.": "Forecast: unpowered N-body propagation from the current state (Earth, Moon, Sun){0}; small course corrections not included.",
   ", {0} ateşlemesine dek": ", up to the {0} ignition",
   "Öngörü yok: motor çalışıyor ya da görev bitti.": "No forecast: an engine is firing or the mission has ended.",
-  "~{0} · kalan {1}": "~{0} · {1} to go",
+  "≈{0} · kalan {1}": "≈{0} · {1} to go",
   "{0} {1}{2} · gidiş-dönüş {3} s": "{0} {1}{2} · round trip {3} s",
   "· Ay'ın gölgesinde": "· in the Moon's shadow",
   "· Dünya'nın gölgesinde": "· in Earth's shadow",
