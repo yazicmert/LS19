@@ -48,11 +48,11 @@ okV &&= giren >= 1;
 const D2 = Math.PI / 180, aciK = (a, b) => { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; return Math.atan2(Math.hypot(...c), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / D2; };
 let enIz = 0, enAlt = 0, enDaire = 0;
 for (const [ms, lat, lon, alt] of G.iz) {
-  const st = P.stateAt(rec, ms), yon = [Math.cos(lat * D2) * Math.cos(lon * D2), Math.cos(lat * D2) * Math.sin(lon * D2), Math.sin(lat * D2)];
+  const st = P.stateAt(rec, ms), yon = P.ecfFromGeodetic(lat, lon, 0);          // jeodezik alt noktanın yer merkezinden yönü (3B küre de haritayı bu yöne çizer)
   const iz = P.groundTrack(rec, ms, 0, 1, 4).pts[0];
   enIz = Math.max(enIz, aciK(iz.p, yon)); enAlt = Math.max(enAlt, Math.abs(st.alt - alt));
-  // haritada kenarın olduğu enlem ve boylamdaki (WGS-84) gözlemci uyduyu tam ufkunda görür
-  for (const q of P.footprint(st.ecf, 16)) enDaire = Math.max(enDaire, Math.abs(P.lookAngles({ lat: Math.asin(q[2] / Math.hypot(...q)) / D2, lon: Math.atan2(q[1], q[0]) / D2, h: 0 }, st.ecf).el));
+  // kenar noktasının yönündeki (WGS-84 elipsoidi) gözlemci uyduyu tam ufkunda görür
+  for (const q of P.footprint(st.ecf, 16)) enDaire = Math.max(enDaire, Math.abs(P.lookAngles({ lat: Math.atan(q[2] / Math.hypot(q[0], q[1]) / (1 - 1 / 298.257223563) ** 2) / D2, lon: Math.atan2(q[1], q[0]) / D2, h: 0 }, st.ecf).el));
 }
 const okI = enIz < 0.02 && enAlt < 0.5 && enDaire < 1e-6;
 console.log(`  yer izi Skyfield'den en çok ${enIz.toFixed(4)}° (${G.iz.length} an), irtifa ${enAlt.toFixed(2)} km; kapsama dairesinin kenarında yükseklik hatası ${enDaire.toExponential(1)}° → ${okI ? 'TAMAM' : 'HATA'}`);

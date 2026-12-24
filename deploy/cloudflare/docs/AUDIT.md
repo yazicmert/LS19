@@ -70,9 +70,9 @@ checked by `deploy/cloudflare/test/run.mjs` in workerd.
 | `/api/supgp?file=` | file ∈ 11 names | 200, 400, 503 | OMM array | mirror `sup_<f>.json`, else CelesTrak | none (`SupGP · …` source header kept) |
 | `/api/asteroids?set=` | `neo` \| `mb` | 200, 400, 503 | `{set, aciklama, kaynak, t, n, cols}` | prebuilt (`cf-veri`), gzip passthrough; build-time copy if GitHub refuses | data age up to 24 h + publish delay (Vercel: same 24 h bucket). No live fallback |
 | `/api/sentry` | none | 200, 503 | `{kaynak, t, n, data}` | prebuilt; live JPL fallback | none |
-| `/api/launches` | none | 200, 503 | `{kod, kaynak, t, yaklasan, gecmis}` | prebuilt LL2 (up to 4 runs/h, GitHub skips many); RocketLaunch.Live fallback | Workers never query LL2 |
+| `/api/launches` | none | 200, 503 | `{kod, kaynak, t, yaklasan, gecmis}` | prebuilt LL2 (up to 4 runs/h, GitHub skips many); older than 6 h: the next 5 launches from RocketLaunch.Live joined with the rest of an LL2 catalogue of at most 3 days (`kod: 'rll'`) | Workers never query LL2 |
 | `/api/sbdb?des=` | `^[A-Za-z0-9 ()/'\-]{1,40}$` | 200, 400, 503 | JPL response as is | live, cached 24 h, serial per isolate | none |
-| `/api/horizons` | cmd ∈ 6 targets; dates `^\d{4}-\d\d-\d\d( \d\d:\d\d)?$`; step `^\d{1,3}[mhd]$` | 200, 400, 503 | `{cmd, ad, satirlar}` or `{cmd, hata}` | live, cached 12 h, range-retry logic shared | none |
+| `/api/horizons` | cmd ∈ 6 targets; dates `^\d{4}-\d\d-\d\d( \d\d:\d\d)?$`; step `^\d{1,3}[mhd]$` | 200, 400, 503 | `{cmd, ad, satirlar}` or `{cmd, hata}` | today's sky query prebuilt; anything else live, cached 12 h, range-retry logic shared | none |
 | `/api/surum` | none | 200 | `{mod:'bulut', simdi, denetim_s, kaynaklar}` | computed | none |
 | `/api/arsiv` | GET | 200 | `{acik, surum, kip, denetim}` | env + R2 binding | `kip: 'r2'` or `null`; `denetim.depo` instead of `anahtar` |
 | `/api/arsiv/y/<yol>` | PUT, see `R2.md` | 201, 400, 403, 405, 411, 413, 415, 503, 507 | `{url, pathname, contentType}` | R2 | new (replaces Blob token issuing) |

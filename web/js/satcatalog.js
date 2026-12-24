@@ -34,7 +34,7 @@ export const MODELS = {
   tdrs3:     { title: 'TDRS (3. kuşak, K–M)', size: 21, rot: [-Math.PI, H, 0] },
   goes:      { title: 'GOES-R serisi', size: 11, rot: [Math.PI, 0, 0] },
   grace:     { title: 'GRACE', size: 3.1 },
-  jason:     { title: 'Jason-2 (OSTM)', size: 3.8, rot: [0, -H, 0] },
+  jason:     { title: 'Jason-2 (OSTM)', size: 3.8, rot: [-Math.PI, H, 0] },
   lro:       { title: 'Lunar Reconnaissance Orbiter', size: 5 },
   ssl1300:   { title: 'SSL-1300 ticari GEO platformu', size: 30, rot: [0, 0, 0] },
   swas:      { title: 'SWAS (Submillimeter Wave Astronomy Satellite)', size: 3 },

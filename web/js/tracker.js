@@ -88,11 +88,10 @@ export class Tracker {
   obsEcf() { return P.ecfFromGeodetic(this.observer.lat, this.observer.lon, this.observer.h || 0); }
   // Gözlemci kamerası: gerçek konum (WGS-84 + yükseklik) ve jeodezik dikey, ICRF (passes.observerFrame; Dünya yönelimi earth.js)
   obsTrue(t) { const o = this.observer; return P.observerFrame(o.lat, o.lon, o.h || 0, E.earthIcrfToItrf(t)); }
-  // Dünya küresi çizimindeki işaret için: küre üstünde (çizimle uyumlu) nokta
+  // Dünya küresi çizimindeki işaret için: küre üstünde, konumun yer merkezinden gerçek yönünde nokta (harita da o yöne çizilir: bodyshaders.js VS_BODY)
   obsIcrf(t, liftKm = 0) {
-    const o = this.observer, f = o.lat * Math.PI / 180, l = o.lon * Math.PI / 180, R = E.R_E + liftKm;
-    const Mi = E.earthIcrfToItrf(t);                          // küresel Dünya çizimiyle uyumlu nokta
-    return E.mtv(Mi, [R * Math.cos(f) * Math.cos(l), R * Math.cos(f) * Math.sin(l), R * Math.sin(f)]);
+    const o = this.observer, g = P.ecfFromGeodetic(o.lat, o.lon, 0), k = (E.R_E + liftKm) / Math.hypot(...g);
+    return E.mtv(E.earthIcrfToItrf(t), g.map((x) => x * k));
   }
   // izlenen uydunun anlık durumu (kart ve liste için)
   state(id, ms) { const rec = this.sats.satrec(id); return rec ? P.stateAt(rec, ms, this.observer) : null; }

@@ -414,7 +414,7 @@ export class AsteroidLayer {
         this.rock.geometry = shGeo || this.rockDefault; this.rockKey = key;
         if (obj !== this.rockObj) { this.rockObj.visible = false; this.rockObj = obj; }
       }
-      const R = (sh && shGeo ? (sh.damit && this.C.D[this.sel] > 0 ? this.C.D[this.sel] / 2 : sh.req_km) : this.diam(this.sel) / 2), dCam = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+      const R = (sh && shGeo ? (sh.damit && this.C.D[this.sel] > 0 ? this.C.D[this.sel] / 2 : sh.req_km) : (this.diam(this.sel) || 0.1) / 2), dCam = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
       const rk = this.rockObj; rk.visible = dCam < 600 * R;
       this.selRing.visible = nearOk && !rk.visible;
       this.selRing.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);

@@ -7,8 +7,8 @@
 //   İstatistik — seçili yılın sayıları, yıllara göre fırlatmalar (tek seri sütun; seçili yıl vurgulu, üzerine gelince değer; tıklayınca o yıl),
 //               en çok fırlatan roketler / ülkeler / yerler ve ana yükün amacına göre dağılım (dokununca Geçmiş o süzgeçle açılır).
 // Veritabanı yalnız Geçmiş ya da İstatistik ilk açılınca indirilir. Kaynak verisi (roket, görev, açıklama) çevrilmez: translate="no".
-import { bekliyor, CREDITS, catalogObjects } from './launchdata.js';
-import { canliUyar, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, ORBIT } from './launchdb.js';
+import { bekliyor, kaynaklari, catalogObjects, precRank } from './launchdata.js';
+import { canliUyar, yeniler, veriBoslugu, veriGunu, loadLaunchDb, row, size, filterIdx, perYear, yearSummary, success, partial, countryName, countryOf, ORBIT } from './launchdb.js';
 import { whenText, cdText, statusChip, saatBelli } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
@@ -18,7 +18,7 @@ import { applyIcons } from './icons.js';
 import { LOC, t, isEn } from './i18n.js';
 
 const PAGE = 40;
-const NOF = () => ({ q: '', yil: null, ulke: null, sonuc: null, amac: null });
+const NOF = () => ({ q: '', yil: null, ulke: null, sonuc: null, amac: null, roket: null, yer: null });
 const TYPE = { Commercial: 'Ticari', Government: 'Devlet', Multinational: 'Çok uluslu', Educational: 'Eğitim', Private: 'Özel' };
 const LAND = { ASDS: 'gemi', RTLS: 'karaya dönüş', ATL: 'okyanus' };
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,9 +27,15 @@ const dateLong = (ms) => new Date(ms).toLocaleDateString(LOC, { day: 'numeric', 
 const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 const pct = (x) => (isEn ? `${fmt(100 * x, 1)}%` : `%${fmt(100 * x, 1)}`);
 const place = (l) => (l.yer || l.rampa || '').split(',')[0].trim();
-// utc: saati belli olmayan ya da geçmiş kayıt (yanındaki tarih de UTC günüdür)
-function dayTile(ms, utc) {
-  const el = mk('span', 'lp-day'), bic = (o) => new Date(ms).toLocaleDateString(LOC, { ...o, ...(utc ? { timeZone: 'UTC' } : {}) });
+// saati belli olmayan ya da geçmiş kayıt UTC günüyle (yanındaki tarih de öyle). Günü belli olmayanda kaynak dönemin sonunu yazar (31 Aralık):
+// gün yazılmaz, yalnız ay ya da yıl
+function dayTile(l, past) {
+  const el = mk('span', 'lp-day'), utc = past || !saatBelli(l), bic = (o) => new Date(l.net).toLocaleDateString(LOC, { ...o, ...(utc ? { timeZone: 'UTC' } : {}) });
+  if (!past && precRank(l.kesinlik) >= precRank('ay')) {
+    if (l.kesinlik === 'ay') el.appendChild(mk('span', null, bic({ month: 'short' })));
+    el.appendChild(mk('span', 'yr', bic({ year: 'numeric' })));
+    return el;
+  }
   el.append(mk('b', null, bic({ day: 'numeric' })), mk('span', null, bic({ month: 'short' })));
   return el;
 }
@@ -85,7 +91,15 @@ export class LaunchPanel {
   // her saniye (launchcal.tick): açık ayrıntının geri sayımı
   tick() { if (this.cdEl && this.cdEl.isConnected) { const s = cdText(this.cdEl._l); if (s && this.cdEl.textContent !== s) this.cdEl.textContent = s; } }
   // katalogdaki uydular değişti (uydu verisi yüklendi)
-  satsChanged() { if (this.view !== 'ist' && this.open && this.visible()) this.render(); }
+  satsChanged() { if (this.view !== 'ist' && this.open && this.visible()) this.catalogChanged(); }
+  // canlı katalog yenilendi ya da ilk fırlatma listeden düştü. Geçmiş'te yalnız liste yeniden kurulur: arama kutusu yerinde kalır, yazan kişinin
+  // odağı ve yazdığı kaybolmaz. İstatistik canlı katalogdan yalnız kaynak satırını alır.
+  catalogChanged() {
+    if (!this.root) return;
+    if (this.view === 'gec' && this.list && this.list.isConnected) this.renderHistoryList();
+    else if (this.view === 'ist' && this.db) this.setSrc(null, true);
+    else this.render();
+  }
 
   // ---------------------------------------------------------------- Yaklaşan
   renderUpcoming() {
@@ -106,7 +120,7 @@ export class LaunchPanel {
     // saat önde: uzun yer adı kırpılsa da görünür kalsın (geri sayım ayrıntıda büyük)
     const meta = mk('span', 'tk-pmeta'); meta.append(mk('span', null, past ? dateLong(l.net) : whenText(l, now)), ' · ', noTr(mk('span', null, place(l))));
     main.append(nm, meta);
-    btn.append(dayTile(l.net, past || !saatBelli(l)), main, statusChip(l.durum));
+    btn.append(dayTile(l, past), main, statusChip(l.durum));
     btn.addEventListener('click', () => this.toggle(key));
     li.appendChild(btn);
     if (on) { const det = this.liveDetail(l, past, now); li.appendChild(det); this.enter(det); }
@@ -119,7 +133,7 @@ export class LaunchPanel {
     if (d.son && !past) box.appendChild(noTr(mk('p', 'lp-update', d.son.m)));
     if (d.aciklama) box.appendChild(noTr(mk('p', 'lp-desc', d.aciklama)));
     const dl = ddl();
-    dd(dl, 'Zaman', past ? `${dateLong(l.net)} ${hm(l.net)}` : whenText(l, now));
+    dd(dl, 'Zaman', past ? `${dateLong(l.net)} ${new Date(l.net).toISOString().slice(11, 16)} UTC` : whenText(l, now));
     if (!past && l.pencere && l.pencere[1] - l.pencere[0] >= 60e3) dd(dl, 'Pencere', `${hm(l.pencere[0])}–${hm(l.pencere[1])}`);
     dd(dl, 'Sağlayıcı', [l.saglayici, d.tur && TYPE[d.tur] ? t(TYPE[d.tur]) : null].filter(Boolean).join(' · '));
     const r = d.roket;
@@ -137,7 +151,7 @@ export class LaunchPanel {
     dd(dl, 'Rampa', [[l.rampa, place(l)].filter(Boolean).join(', '), d.sayac && d.sayac.rampaYil ? `bu yılın ${fmt(d.sayac.rampaYil, 0)}. fırlatması` : null].filter(Boolean).join(' · '));
     if (d.olasilik != null) dd(dl, 'Hava', [`%${fmt(d.olasilik, 0)} uygun`, d.hava].filter(Boolean).join(' · '));
     else if (d.hava) dd(dl, 'Hava', d.hava, true);
-    if (d.sayac && d.sayac.yil) dd(dl, 'Sıra', `${new Date(l.net).getFullYear()} yılının ${fmt(d.sayac.yil, 0)}. yörüngesel fırlatma denemesi`);
+    if (d.sayac && d.sayac.yil) dd(dl, 'Sıra', `${new Date(l.net).getUTCFullYear()} yılının ${fmt(d.sayac.yil, 0)}. yörüngesel fırlatma denemesi`);
     if (d.hata) dd(dl, 'Neden', d.hata, true);
     if (l.cospar) dd(dl, 'COSPAR', l.cospar);
     box.appendChild(dl);
@@ -177,7 +191,7 @@ export class LaunchPanel {
     if (db) {
       const y1 = new Date(db.c.t[size(db) - 1] * 1000).getUTCFullYear(), years = [['', 'Her yıl']];
       for (let y = y1; y >= 1957; y--) years.push([String(y), String(y)]);
-      const cc = new Map(); for (let i = 0; i < size(db); i++) { const c = db.ag[db.c.ag[i]][1] || db.site[db.c.site[i]][1]; cc.set(c, (cc.get(c) || 0) + 1); }
+      const cc = new Map(); for (let i = 0; i < size(db); i++) { const c = countryOf(db, i); cc.set(c, (cc.get(c) || 0) + 1); }
       const countries = [['', 'Her ülke'], ...[...cc.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => [c, t(countryName(c))])];
       fr.append(sel('Yıl', years, this.f.yil, (v) => { this.f.yil = v ? +v : null; }), sel('Ülke', countries, this.f.ulke, (v) => { this.f.ulke = v || null; }),
         sel('Sonuç', [['', 'Her sonuç'], ['S', 'Başarılı'], ['F', 'Başarısız']], this.f.sonuc, (v) => { this.f.sonuc = v || null; }),
@@ -191,18 +205,23 @@ export class LaunchPanel {
   renderHistoryList() {
     const db = this.db, box = this.list; if (!box) return;
     if (!db) { box.replaceChildren(mk('p', 'tk-empty', this.dbErr ? `Fırlatma veritabanı alınamadı (${this.dbErr})` : 'Fırlatma veritabanı yükleniyor…')); this.setSrc(null, true); return; }
-    const idx = filterIdx(db, this.f), now = Date.now(), lastT = db.c.t[size(db) - 1] * 1000;
+    const idx = filterIdx(db, this.f), now = Date.now();
     // veritabanından yeni son günler (canlı LL2), aynı süzgeçle
-    const cat = this.launches.cat, fresh = cat ? cat.gecmis.filter((l) => l.net > lastT + 60e3 && canliUyar(l, this.f)) : [];
+    const cat = this.launches.cat, yeni = cat ? yeniler(db, cat.gecmis) : [], fresh = yeni.filter((l) => canliUyar(l, this.f));
     const head = mk('div', 'lp-count');
     head.append(mk('span', null, `${fmt(idx.length + fresh.length, 0)} fırlatma`));
-    if (this.f.q || this.f.yil !== null || this.f.ulke || this.f.sonuc || this.f.amac) {
+    const tamAd = [this.f.roket, this.f.yer].filter(Boolean);                       // İstatistik'ten gelen tam ad (arama kutusunda değil)
+    if (tamAd.length) head.appendChild(noTr(mk('b', 'lp-exact', tamAd.join(' · '))));
+    if (this.f.q || this.f.yil !== null || this.f.ulke || this.f.sonuc || this.f.amac || tamAd.length) {
       const clr = mk('button', 'xs lp-clear', 'Süzgeci temizle'); clr.type = 'button';
       clr.addEventListener('click', () => { this.f = NOF(); this.shown = PAGE; this.open = null; this.renderHistory(); applyIcons(this.body); });
       head.appendChild(clr);
     }
     const ul = mk('ul', 'tk-passes lp-list');
     for (const l of fresh) ul.appendChild(this.liveItem(l, true, now));
+    // veritabanı eskidikçe canlı listenin son 20 fırlatmasıyla arasında boşluk kalır: liste eksiksiz sanılmasın
+    const bos = cat && !this.f.q && !this.f.ulke && !this.f.sonuc && !this.f.amac && !tamAd.length ? veriBoslugu(db, cat.gecmis) : null;
+    if (bos && (this.f.yil === null || [bos.from, bos.to].some((x) => new Date(x).getUTCFullYear() === this.f.yil))) ul.appendChild(mk('li', 'tk-empty', `${dateLong(bos.from)} – ${dateLong(bos.to)} arasındaki fırlatmalar bu listede yok: veritabanı henüz yenilenmedi.`));
     for (const i of idx.slice(0, Math.max(0, this.shown - fresh.length))) ul.appendChild(this.dbItem(db, i));
     if (!idx.length && !fresh.length) ul.appendChild(mk('li', 'tk-empty', 'Bu süzgeçle fırlatma yok.'));
     const kids = [head, ul];
@@ -278,8 +297,8 @@ export class LaunchPanel {
     // sayı kutucukları
     const tiles = mk('div', 'lp-tiles');
     const tile = (label, value, sub) => { const d = mk('div', 'lp-tile'); d.append(mk('span', 'lp-tl', label), mk('b', 'lp-tv', value)); if (sub) d.appendChild(mk('span', 'lp-ts', sub)); tiles.appendChild(d); };
-    const partialYear = y === new Date().getUTCFullYear();
-    tile('Fırlatma', fmt(s.n, 0), [prev !== null ? `geçen yıl: ${fmt(prev, 0)}` : null, partialYear ? 'yıl sürüyor' : null].filter(Boolean).join(' · ') || null);
+    const kesim = veriGunu(db), partialYear = kesim !== null ? kesim < Date.UTC(y + 1, 0, 1) : y === new Date().getUTCFullYear();      // veri yılın sonuna ulaşmıyor
+    tile('Fırlatma', fmt(s.n, 0), [prev !== null ? `geçen yıl: ${fmt(prev, 0)}` : null, partialYear ? (kesim !== null ? `veri: ${dateLong(kesim)}` : 'yıl sürüyor') : null].filter(Boolean).join(' · ') || null);
     tile('Başarı', s.oran === null ? '—' : pct(s.oran), `${fmt(s.basarili, 0)} başarılı`);
     tile('Başarısız', fmt(s.basarisiz, 0), s.basarisiz ? null : 'kayıp yok');
     out.push(tiles);
@@ -301,9 +320,9 @@ export class LaunchPanel {
       box.appendChild(ul); return box;
     };
     const toHist = (f) => { this.f = { ...NOF(), yil: y, ...f }; this.shown = PAGE; this.setView('gec'); };
-    out.push(rank('Roketler', s.roket, (k) => k, { data: true, fn: (k) => toHist({ q: k }) }));
+    out.push(rank('Roketler', s.roket, (k) => k, { data: true, fn: (k) => toHist({ roket: k }) }));
     out.push(rank('Ülkeler', s.ulke, (k) => t(countryName(k)), { fn: (k) => toHist({ ulke: k }) }));
-    out.push(rank('Fırlatma yerleri', s.yer, (k) => k, { data: true, fn: (k) => toHist({ q: k }) }));
+    out.push(rank('Fırlatma yerleri', s.yer, (k) => k, { data: true, fn: (k) => toHist({ yer: k }) }));
     if (s.amac.length) out.push(rank('Amaçlar (ana yük)', s.amac, (k) => t(groupName(k)), { fn: (k) => toHist({ amac: k }) }));
     this.body.replaceChildren(...out); this.setSrc(null, true);
   }
@@ -359,11 +378,11 @@ export class LaunchPanel {
     if (db) {
       const m = this.db && this.db.meta;
       parts.push([mk('span', null, 'Geçmiş:'), ' ', link('GCAT — J. McDowell, planet4589.org', 'https://planet4589.org/space/gcat'), ' (CC BY 4.0)',
-        ...(m ? [' · ', mk('span', null, `${fmt(m.n, 0)} fırlatma`), ' · ', mk('span', null, `veri: ${m.veri}`)] : [])]);
+        ...(m ? [' · ', mk('span', null, `${fmt(m.n, 0)} fırlatma`), ' · ', mk('span', null, `veri: ${veriGunu(this.db) !== null ? dateLong(veriGunu(this.db)) : m.veri}`)] : [])]);
     }
     if (cat || this.launches.cat) {
-      const c = cat || this.launches.cat, src = CREDITS[c.kod] || CREDITS.ll2;
-      parts.push([mk('span', null, db ? 'Son günler:' : 'Kaynak:'), ' ', link(t(src.t), src.u), ' · ', mk('span', null, `${fmt(Math.max(0, (Date.now() - c.t) / 60000), 0)} dk önce alındı`)]);
+      const c = cat || this.launches.cat, src = kaynaklari(c, db);                 // karma takvimde iki kaynak
+      parts.push([mk('span', null, db ? 'Son günler:' : 'Kaynak:'), ' ', ...src.flatMap((x, i) => [...(i ? [' · '] : []), link(t(x.t), x.u)]), ' · ', mk('span', null, `${fmt(Math.max(0, (Date.now() - c.t) / 60000), 0)} dk önce alındı`)]);
     }
     parts.forEach((ps, k) => { if (k) p.appendChild(mk('br')); p.append(...ps); });
     if (!db) p.append(mk('br'), mk('span', null, 'Saatler yerel saattir; T-0 kesinliği kaynağın bildirdiği kadardır.'));

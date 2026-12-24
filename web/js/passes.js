@@ -131,7 +131,7 @@ function passDetail(rec, obs, tRise, tSet) {
 }
 
 // ---------------------------------------------------------------- Dünya'ya izdüşüm (ECF, km)
-// Dünya küre olarak çizilir ve dokusu jeodezik enlemledir: yerdeki nokta kürede jeodezik enlem ve boylamının yönüne konur (haritayla örtüşür)
+// Dünya küre olarak çizilir; harita, elipsoitteki noktayı yer merkezinden gerçek yönüne koyar (bodyshaders.js VS_BODY): yerdeki nokta da o yöndedir
 const kureNoktasi = (n, R) => { const r = R / Math.hypot(n[0], n[1], n[2]); return [n[0] * r, n[1] * r, n[2] * r]; };
 // yer izi: ms0 çevresinde [-before, +after] tur, yavaş yörüngede en çok bu kadar yıldız günü. Adım, yerdeki nokta IZ_ADIM dereceden çok kaymayacak
 // biçimde uyarlanır (en çok turların n'de biri): eşit zaman adımı eliptik yörüngenin perijesinde onlarca derece atlayıp çizgiyi yerin içine sokuyordu
@@ -155,22 +155,22 @@ export function groundTrack(rec, ms0, before = 0.5, after = 1.5, n = 300, liftKm
 }
 // uydunun altındaki yer noktası (jeodezik enlem), çizilen kürede
 export function izNoktasi(ecf, liftKm = 12) {
-  const gd = geodeticFromEcf(ecf), f = gd.lat * D2R, l = gd.lon * D2R;
-  return kureNoktasi([Math.cos(f) * Math.cos(l), Math.cos(f) * Math.sin(l), Math.sin(f)], R_E + liftKm);
+  const gd = geodeticFromEcf(ecf);
+  return kureNoktasi(ecfFromGeodetic(gd.lat, gd.lon, 0), R_E + liftKm);
 }
 // izin ms anındaki geçmiş ve gelecek parçaları; ikisi de uydunun o anki yer noktasında (p) buluşur
 export function izBol(pts, ms, p) {
   return { gecmis: [...pts.filter((q) => q.ms < ms).map((q) => q.p), p], gelecek: [p, ...pts.filter((q) => q.ms > ms).map((q) => q.p)] };
 }
 // kapsama dairesi: uydunun ufkunun (0°) yerdeki çizgisi. WGS-84 elipsoidinde kesindir: kutup ekseni a/b ile uzatılınca elipsoit küre olur, teğetler
-// teğet kalır; uzatılmış uzayda teğet daire merkez açısı acos(a/|s|) olan dairedir. Kenar noktası elipsoidin oradaki normaliyle kürede yerine konur.
+// teğet kalır; uzatılmış uzayda teğet daire merkez açısı acos(a/|s|) olan dairedir.
 // ecf: uydunun konumu (km)
 export function footprint(ecf, n = 128, liftKm = 10) {
   const k = 1 / (1 - WGS84_F), s = [ecf[0], ecf[1], ecf[2] * k], r = Math.hypot(...s), u = s.map((x) => x / r), c = Math.min(1, R_E / r), sn = Math.sqrt(1 - c * c);
   const e1 = norm3(cross3(Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], u)), e2 = cross3(u, e1), out = [];
   for (let i = 0; i <= n; i++) {
     const th = 2 * Math.PI * i / n, ct = Math.cos(th) * sn, st = Math.sin(th) * sn, q = [0, 1, 2].map((j) => c * u[j] + ct * e1[j] + st * e2[j]);
-    out.push(kureNoktasi([q[0], q[1], q[2] * k], R_E + liftKm));           // normal: (x/a², y/a², z/b²) ∝ (qx, qy, qz·a/b)
+    out.push(kureNoktasi([q[0], q[1], q[2] / k], R_E + liftKm));
   }
   return out;
 }

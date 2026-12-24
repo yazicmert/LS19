@@ -36,6 +36,15 @@ export function horizonsGirdi(cmd, start, stop, step) {
   return (t1 - t0) / adim + 1 > HZ_SATIR ? 'aralık çok uzun' : null;
 }
 
+// Canlı Gökyüzü'nün Ay uyduları sorgusu (web/js/app.js loadMoonSats): bugünün 0h UTC'sinden bir gün önce → 7 gün sonra, 10 dakika. Aynı gün herkes aynı
+// altı sorguyu sorduğu için yayımlayıcı (deploy/cloudflare/veri/yayimla.mjs) bunları önceden, sırayla alır; sorgu bu kalıptaysa hazır kümenin adı döner.
+export const HZ_GUN = 8, HZ_ADIM = '10m';
+export function horizonsHazirAd(cmd, start, stop, step) {
+  if (step !== HZ_ADIM || !HZ_TARGETS.has(cmd) || !/ 00:00$/.test(start) || !(hzAn(stop) - hzAn(start) === HZ_GUN * 864e5)) return null;
+  return `hz_${cmd.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${start.slice(0, 10).replaceAll('-', '')}`;
+}
+export const horizonsAralik = (gunMs) => { const g = Math.floor(gunMs / 864e5) * 864e5, y = (t) => new Date(t).toISOString().slice(0, 10) + ' 00:00'; return [y(g), y(g + HZ_GUN * 864e5)]; };
+
 // ---------------------------------------------------------------- kaynak yanıtlarının denetimi (önbelleğe girmeden önce)
 // Kaynak bakımdayken 200 koduyla HTML ya da düz metin döndürebilir; denetlenmeden saklanırsa bir gün boyunca JSON diye sunulur.
 const ayristir = (txt) => { try { return JSON.parse(txt); } catch (e) { return undefined; } };
@@ -160,6 +169,7 @@ export const horizonsUrl = (cmd, start, stop, step) => 'https://ssd.jpl.nasa.gov
 // Horizons metin sonucunu çözer: { out } (satırlar), { retry: { start | stop } } (kapsam dışı: aralığı daralt) ya da { err }
 export function horizonsParse(cmd, res) {
   if (res.includes('$$SOE')) {
+    if (!res.includes('$$EOE')) return { err: 'Horizons tablosu yarım' };
     const name = /Target body name:\s*(.+?)\s{2,}/.exec(res);
     const rows = res.split('$$SOE')[1].split('$$EOE')[0].trim().split('\n').map((l) => { const c = l.split(',').map((x) => x.trim()); return [Number(c[0]), ...c.slice(2, 8).map(Number)]; });
     return { out: { cmd, ad: name ? name[1] : cmd, satirlar: rows } };

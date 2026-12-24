@@ -19,8 +19,8 @@ const rotV = (r, v) => { const [a, b, c] = r, R = (x, y, z) => [x, y, z];
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], n = (v) => v.map((q) => -q);
 const ALIGN = { swot: [n(Y), n(Z)], nisar: [n(Y), Z], pace: [n(Y), n(X)], smap: [n(Y), X], starling: [n(Y), X], prefire: [n(Y), X], acs3: [n(Z), n(Y)], tempo: [Y, Z],
   landsat9: [Y, X], noaa20: [Y, n(Z)], noaa21: [Y, n(Z)], gracefo: [n(Y), Z], polar: [n(Y), Z], image: [Z, X],
-  // NASA 3D Resources: eksenler modelin parçalarından (ISS: Harmony +Y, Rassvet +X; Aqua/Aura: gövde boyu uçuş yönünde, aletler ±X; GOES ve TDRS: alet yüzü ve çanaklar +Y; CYGNSS: antenler +Z)
-  iss: [X, Y], aura: [X, Y], aqua: [n(X), n(Y)], gpm: [n(Y), X], sentinel6: [n(Y), X], jason: [n(Y), X], goes: [Y, n(Z)], tdrs1: [Y, n(Z)], tdrs3: [Y, X], cygnss: [Z, Y] };
+  // NASA 3D Resources: eksenler modelin parçalarından (ISS: Harmony +Y, Rassvet +X; Aqua/Aura: gövde boyu uçuş yönünde, aletler ±X; GOES, TDRS, Jason: alet yüzü ve çanaklar +Y; CYGNSS: antenler +Z)
+  iss: [X, Y], aura: [X, Y], aqua: [n(X), n(Y)], gpm: [n(Y), X], sentinel6: [n(Y), X], jason: [Y, X], goes: [Y, n(Z)], tdrs1: [Y, n(Z)], tdrs3: [Y, X], cygnss: [Z, Y] };
 const near = (a, b) => a.every((q, i) => Math.abs(q - b[i]) < 1e-12);
 ok(Object.entries(ALIGN).every(([k, [e, v]]) => near(rotV(MODELS[k].rot, e), [0, -1, 0]) && near(rotV(MODELS[k].rot, v), [0, 0, 1])), `model yönelimleri: Dünya'ya bakan eksen başucunun tersine, uçuş ekseni hız yönüne (${Object.keys(ALIGN).length} model)`);
 const big = Object.keys(MODELS).filter((k) => fs.statSync(new URL(`../models/sats/${k}.glb.gz`, import.meta.url)).size > 2 * 1024 * 1024);

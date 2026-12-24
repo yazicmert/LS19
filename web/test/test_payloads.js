@@ -64,6 +64,7 @@ ok(row(db, filterIdx(db, { q: 'perseverance' })[0]).tag === '2020-052' && filter
 ok(row(db, filterIdx(db, { q: 'iss' })[0]).gorev.startsWith('ISS'), 'sözcük başında geçen önde ("iss": ISS uçuşları, "mission" değil)');
 
 // yörünge sınıfları, tarih, ülke adları
+ok(orbitInfo(vg) === null && orbitInfo({ pe: -6378, ap: 0, inc: 33 }) === null && orbitInfo(hst), 'yörüngeye ulaşamayan yük için yörünge (elips, periyot) üretilmez');
 const oc = (pe, ap, inc) => orbitInfo({ pe, ap, inc }).ad;
 ok(oc(35786, 35786, 0.05) === 'Yer eşzamanlı (GEO)' && oc(200, 35786, 27) === 'Yer eşzamanlı aktarma (GTO)' && oc(500, 39700, 63.4) === 'Molniya' && oc(700, 705, 98.2) === 'Alçak, Güneş eşzamanlı' && oc(20180, 20200, 55) === 'Orta (MEO)', 'yörünge sınıfları (GEO, GTO, Molniya, SSO, MEO)');
 const pvd = parseVague('1958-01-04?'), pm = parseVague('1969-07');
