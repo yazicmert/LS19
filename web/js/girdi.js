@@ -24,3 +24,11 @@ export function sayiParam(q, ad, min = -Infinity) {
 export function secenekParam(q, ad, izinli) {
   const s = (q.get(ad) || '').trim().toUpperCase(); return izinli.includes(s) ? s : null;
 }
+
+// Kullanıcının iniş aracı (design.js validLander) iki kademeli uçurulurken twoStageDesign'a (mission.js) verilecek değerler: iniş kademesi kullanıcının itkisini ve Isp'sini kullanır;
+// yörünge kademesinin kuru kütlesi ve ayırma cezası varsayılan araçtaki orandadır (1300 kg kuruda 380 ve 60 kg). Yoksa ağır araç 12 kN ile iner, hafif aracın kuru kütlesi eksiye düşerdi
+export function ikiKademe(lander) {
+  if (!lander) return {};
+  const k = lander.dry / 1300;
+  return { T2: lander.T, ISP2: lander.isp, D1: Math.round(380 * k), DPEN: Math.round(60 * k) };
+}

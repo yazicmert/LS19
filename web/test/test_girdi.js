@@ -2,10 +2,12 @@
 //  1) kısayollar: Ctrl/⌘/Alt birleşimleri tarayıcınındır; yazı alanları ve klavyeyle odaklanmış düğmede Boşluk kısayol değildir (girdi.js)
 //  2) adres parametreleri: geçersiz sayı ya da kamera yok sayılır (eskiden ?warp=abc saati NaN yapıyordu)
 //  3) çizim döngüsü: tek karelik hata döngüyü durdurmaz (kare.js)   4) UTC metninde saniye "60.0" olmaz (engine.js utcString)   5) app.js bağlantıları
+//  6) kullanıcının iniş aracı iki kademeli uçurulunca itkisi ve Isp'si iniş kademesine geçer (girdi.js ikiKademe)
 import fs from 'fs';
-import { kisayolTusu, sayiParam, secenekParam } from '../js/girdi.js';
+import { kisayolTusu, sayiParam, secenekParam, ikiKademe } from '../js/girdi.js';
 import { kareDongusu } from '../js/kare.js';
 import * as E from '../js/engine.js';
+import { twoStageDesign, STAGES } from '../js/mission.js';
 import { loadEarthOrientation, ttMinusUtc } from '../js/earth.js';
 loadEarthOrientation(JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url), 'utf8')));                  // TT − UTC
 E.setProvider({ ttMinusUtc });
@@ -46,6 +48,14 @@ check('bilinmeyen kamera yok sayılır, bilinen büyük harfe çevrilir', secene
 const src = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 check('app.js: kısayol süzgeci, dayanıklı döngü ve denetimli parametreler kullanılıyor', /const k = kisayolTusu\(e\); if \(!k\) return;/.test(src) && /requestAnimationFrame\(kareDongusu\(frame\)\)/.test(src) && !/requestAnimationFrame\(frame\)/.test(src)
   && /sayiParam\(q, 'seek'\)/.test(src) && /sayiParam\(q, 'warp', 0\)/.test(src) && !/parseFloat\(q\.get\('(seek|warp)'\)\)/.test(src));
+
+// 6) kullanıcının iniş aracı, iki kademeli
+{ const DV = { LOI: 826.6, DOI: 22.1 }, kur = (L) => { const S = [STAGES[0], { name: 'İniş aracı', dry: L.dry, prop: L.tank, T: L.T, isp: L.isp, thr_min: 0.1 }]; return twoStageDesign({ DV, STAGES: S }, ikiKademe(L)).STAGES; };
+  const agir = kur({ dry: 5000, tank: 14000, T: 60, isp: 310 }), hafif = kur({ dry: 300, tank: 900, T: 8, isp: 320 }), top = (S) => S.slice(1).reduce((q, x) => q + x.dry + x.prop, 0);
+  check('kendi iniş aracı, iki kademe: iniş kademesi kullanıcının itkisi ve Isp\'si ile, kuru kütleler artı, toplam kütle aynı', agir.length === 3 && agir[2].T === 60 && agir[2].isp === 310 && hafif[2].T === 8 && hafif[2].dry > 0 && hafif[1].dry > 0
+    && Math.abs(top(agir) - 19000) < 1e-9 && Math.abs(top(hafif) - 1200) < 1e-9, `${agir[2].T} kN, ${agir[2].dry} kg · ${hafif[2].T} kN, ${hafif[2].dry} kg`);
+  const a = twoStageDesign({ DV, STAGES }, ikiKademe(null)), b = twoStageDesign({ DV, STAGES });
+  check('varsayılan araç değişmedi; app.js bağlı', JSON.stringify(a) === JSON.stringify(b) && /twoStageDesign\(msg\.design, ikiKademe\(cfg\.lander\)\)/.test(src)); }
 
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti');
 process.exit(fail ? 1 : 0);

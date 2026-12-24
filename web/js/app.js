@@ -37,7 +37,7 @@ import { DeflectUI } from './deflectui.js';
 import { LagrangeUI } from './lagrangeui.js';
 import { LG_LINK_KEYS } from './lagrange.js';
 import { Updater } from './updater.js';
-import { kisayolTusu, sayiParam, secenekParam } from './girdi.js';
+import { kisayolTusu, sayiParam, secenekParam, ikiKademe } from './girdi.js';
 import { kareDongusu } from './kare.js';
 import { Tracker } from './tracker.js';
 import { SkyUI, SkyClock } from './skyui.js';
@@ -578,7 +578,7 @@ async function startDesign(dateStr) {
     }
   }
   $('#loadMsg').textContent = 'Görev kuruluyor…';
-  if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design) };
+  if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design, ikiKademe(cfg.lander)) };
   fizik.gorev({ ...msg, landing: landingMode });
 }
 let tasarimHatasi = false;                                          // son tasarım başarısız, görev kurulu değil: çıkış yolu (geri dön düğmesi) görünür kalmalı
