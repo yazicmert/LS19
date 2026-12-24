@@ -644,7 +644,7 @@ export class DeflectUI {
     g.strokeStyle = '#ffb36b'; g.lineWidth = 1.6; g.beginPath(); let kalem = false;                                       // sıfır kayma log ölçekte yoktur: çizgi orada kesilir
     for (const q of r.sweep) { if (!(q.shift > 0)) { kalem = false; continue; } const x = X(q.lead), y = Y(q.shift); if (kalem) g.lineTo(x, y); else g.moveTo(x, y); kalem = true; } g.stroke(); g.lineWidth = 1;
     const dB = Math.hypot(r.dXi, r.dZeta); if (dB > 0) { g.save(); g.beginPath(); g.rect(L - 5, T - 5, w - L, h - T - B + 10); g.clip(); g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(X(r.leadDays), Y(dB), 4, 0, 7); g.fill(); g.restore(); }
-    g.fillStyle = '#9aa3b2'; g.fillText('önceden uyarı süresi →', L + 6, h - B - 4);
+    g.fillStyle = '#9aa3b2'; yazSigdir(g, 'önceden uyarı süresi →', w, h - B - 4, w - R);
   }
 
   // ---------------------------------------------------------------- adımlar

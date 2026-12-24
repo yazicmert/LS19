@@ -121,7 +121,7 @@ export class AyMC {
       g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(vhMax), Y(0)); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(vzMax)); g.stroke();
       g.strokeStyle = '#e66767'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(0), Y(TOUCH.VZ0)); g.lineTo(X(TOUCH.VH), Y(TOUCH.VZ4)); g.lineTo(X(TOUCH.VH), Y(0)); g.stroke(); g.setLineDash([]);
       g.fillStyle = gri; g.textAlign = 'right'; g.fillText(fmt(TOUCH.VZ0, 1), X(0) - 4, Y(TOUCH.VZ0) + 4); g.textAlign = 'center'; if (X(TOUCH.VH) + 12 < yx) g.fillText(fmt(TOUCH.VH, 1), X(TOUCH.VH), h - B + 13);
-      g.fillStyle = '#e66767'; yazSigdir(g, ['güvenli temas sınırı', 'sınır'], X(0) + 4, Y(TOUCH.VZ0) - 4, w);
+      g.fillStyle = '#e66767'; yazSigdir(g, ['güvenli temas sınırı', 'sınır'], X(0) + 4, Y(TOUCH.VZ0) - 7, w);
       for (const r of R) { if (r.vh == null) continue; const vh = Math.min(r.vh, vhMax), vz = Math.min(-r.vz, vzMax); if (vh < r.vh || vz < -r.vz) dis++; this.isaret(g, r, X(vh), Y(Math.max(0, vz))); }
       say(dis, X(0) + 4, h - B - 5, w);
     }

@@ -43,6 +43,6 @@ export function kusurlar(cv, W, H, { zemin = '#101219', enKucuk = 10, karsit = 4
     if (z.px < enKucuk) out.push(`küçük yazı ${z.px}px "${z.t}"`);
     const k = karsitlik(z.renk, zemin); if (!(k >= karsit)) out.push(`soluk yazı ${k.toFixed(1)}:1 "${z.t}" (${z.renk})`);
   }
-  for (let i = 0; i < Y.length; i++) for (let j = i + 1; j < Y.length; j++) { const a = Y[i], b = Y[j], ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); if (ox > 1.5 && oy > 1.5) out.push(`çakışan yazı "${a.t}" ile "${b.t}"`); }
+  for (let i = 0; i < Y.length; i++) for (let j = i + 1; j < Y.length; j++) { const a = Y[i], b = Y[j], ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); if (ox > 1.5 && oy > 0) out.push(`çakışan yazı "${a.t}" ile "${b.t}"`); }
   return out;
 }

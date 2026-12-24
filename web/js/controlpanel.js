@@ -293,7 +293,7 @@ export class ControlPanel {
   // iniş faz düzlemi: x = dikey hız (m/s), y = √irtifa; tam gazla durdurma sınırı v² = 2(a−g)h bu eksenlerde doğrudur
   drawPhase(tel) {
     const L = tel.land, cx = this.canvas(this.phaseCv); if (!cx || !L) return;
-    const { g, W, H, col } = cx, ml = 46, mr = 10, mt = 14, mb = 26, x0 = -70, x1 = 10, hMax = 3000;
+    const { g, W, H, col } = cx, ml = 46, mr = 10, mt = 14, mb = 31, x0 = -70, x1 = 10, hMax = 3000;
     const px = (v) => ml + ((v - x0) / (x1 - x0)) * (W - ml - mr), py = (h) => mt + (1 - Math.sqrt(Math.max(0, Math.min(h, hMax)) / hMax)) * (H - mt - mb);
     g.font = '11px system-ui, sans-serif'; g.fillStyle = col('--text-secondary'); g.strokeStyle = col('--grid'); g.lineWidth = 1; g.textAlign = 'right';
     for (const h of [0, 10, 100, 500, 1000, 3000]) { const y = Math.round(py(h)) + 0.5; g.beginPath(); g.moveTo(ml, y); g.lineTo(W - mr, y); g.stroke(); g.fillText(h >= 1000 ? fmt(h / 1000, 0) + ' km' : fmt(h, 0) + ' m', ml - 5, y + 4); }

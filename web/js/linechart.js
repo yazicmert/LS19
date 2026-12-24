@@ -28,7 +28,7 @@ export function guzelAdim(aralik, n) {
 }
 // log eksende 10ᵏ km: küçük ve büyükte üslü (0,01 km, 1.000 km, 10⁴ km, 10⁻³ km)
 const UST = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-export const usKm = (k) => (k >= -2 && k <= 3 ? fmt(10 ** k, Math.max(0, -k)) : '10' + [...String(k)].map((c) => UST[c]).join('')) + ' km';
+export const us10 = (k) => (k >= -2 && k <= 3 ? fmt(10 ** k, Math.max(0, -k)) : '10' + [...String(k)].map((c) => UST[c]).join('')), usKm = (k) => us10(k) + ' km';
 
 // ------------------------------------------------------------------ çizgi grafiği (tek seri, çapraz imleçli)
 export class LineChart {

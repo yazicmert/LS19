@@ -2,7 +2,7 @@
 // Tümleme kısa sürer (Dünya–Ay L1, 60 gün: ~40 ms); halo üyesi yarım saniyeye dek sürebilir: hesaptan önce durum yazılır, çizim sonraki karede.
 import * as G from './lagrange.js';
 import { fmt, fmtUs } from './format.js';
-import { yazSigdir, guzelAdim } from './linechart.js';
+import { yazSigdir, guzelAdim, us10 } from './linechart.js';
 import { $ } from './uiutil.js';
 import { t, workerOpts } from './i18n.js';
 
@@ -290,7 +290,7 @@ export class LagrangeUI {
     const dmin = Math.max(1e-3, Math.min(...r.d)), dmax = Math.max(dmin * 10, ...r.d), l0 = Math.log10(dmin), l1 = Math.log10(dmax);
     const X = (tt) => pad + (w - pad - 8) * tt / T, Y = (d) => h - 16 - (h - 30) * (Math.log10(Math.max(d, dmin)) - l0) / (l1 - l0);
     g.strokeStyle = COL.grid; g.fillStyle = COL.text;
-    for (let e = Math.ceil(l0); e <= Math.floor(l1); e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 8, y); g.stroke(); g.fillText(10 ** e >= 1000 ? `${10 ** (e - 3)}k` : String(10 ** e), 2, y + 4); }
+    for (let e = Math.ceil(l0); e <= Math.floor(l1); e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 8, y); g.stroke(); g.fillText(us10(e), 2, y + 4); }
     const km = yazSigdir(g, t('km · gün →'), w - 70, h - 3, w);
     // zaman ekseni: 1–2–5 adımı (gün); yazı, sağdaki birim yazısına değmez
     const ax = guzelAdim(T, w < 340 ? 3 : 5);
