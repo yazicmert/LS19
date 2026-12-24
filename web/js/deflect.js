@@ -142,7 +142,7 @@ export class DeflectEngine {
   poleAt(et) { if (!(Math.abs(et - this.pEt) <= 86400)) { this.pole = earthPole(et); this.pEt = et; } return this.pole; }
   bodies(et) {
     if (et === this.bEt) return this.bp;
-    for (let j = 0; j < NP; j++) { const [p] = this.spk.ssb(PERT[j][0], et); this.bp[3 * j] = p[0]; this.bp[3 * j + 1] = p[1]; this.bp[3 * j + 2] = p[2]; }
+    for (let j = 0; j < NP; j++) { const [p, v] = this.spk.ssb(PERT[j][0], et); if (!j) this.vS = v; this.bp[3 * j] = p[0]; this.bp[3 * j + 1] = p[1]; this.bp[3 * j + 2] = p[2]; }
     this.bEt = et; return this.bp;
   }
   earth(et) { return this.spk.ssb(399, et); }
@@ -160,16 +160,17 @@ export class DeflectEngine {
       ax -= k * dx; ay -= k * dy; az -= k * dz;
       if (G) { const k5 = 3 * k / r2; G[0] += k5 * dx * dx - k; G[1] += k5 * dx * dy; G[2] += k5 * dx * dz; G[3] += k5 * dy * dy - k; G[4] += k5 * dy * dz; G[5] += k5 * dz * dz - k; }
     }
-    // Güneş 1PN düzeltmesi (Güneş merkezli göreli konum/hız; Güneş'in SSB hızı küçük, ihmal)
+    // Güneş 1PN düzeltmesi (Güneş merkezli göreli konum ve hız)
+    const vS = this.vS;
     {
-      const rx = x - bp[0], ry = yy - bp[1], rz = z - bp[2], vx = y[3], vy = y[4], vz = y[5];
+      const rx = x - bp[0], ry = yy - bp[1], rz = z - bp[2], vx = y[3] - vS[0], vy = y[4] - vS[1], vz = y[5] - vS[2];
       const r = Math.hypot(rx, ry, rz), v2 = vx * vx + vy * vy + vz * vz, rv = rx * vx + ry * vy + rz * vz;
       const k = GM_SUN / (C2 * r * r * r), a = 4 * GM_SUN / r - v2;
       ax += k * (a * rx + 4 * rv * vx); ay += k * (a * ry + 4 * rv * vy); az += k * (a * rz + 4 * rv * vz);
     }
     // kütleçekimsel olmayan ivme (Güneş merkezli r, v): g(r)·(A1 r̂ + A2 t̂ + A3 n̂), t̂ = n̂ × r̂ (yörünge düzleminde, hareket yönünde)
     if (this.ng) {
-      const ng = this.ng, rx = x - bp[0], ry = yy - bp[1], rz = z - bp[2], vx = y[3], vy = y[4], vz = y[5];
+      const ng = this.ng, rx = x - bp[0], ry = yy - bp[1], rz = z - bp[2], vx = y[3] - vS[0], vy = y[4] - vS[1], vz = y[5] - vS[2];
       const r = Math.hypot(rx, ry, rz), hx = ry * vz - rz * vy, hy = rz * vx - rx * vz, hz = rx * vy - ry * vx, hn = Math.hypot(hx, hy, hz);
       const g = ngG(ng, r) * NG_SCALE, ur = [rx / r, ry / r, rz / r], un = [hx / hn, hy / hn, hz / hn];
       const ut = [un[1] * ur[2] - un[2] * ur[1], un[2] * ur[0] - un[0] * ur[2], un[0] * ur[1] - un[1] * ur[0]];
