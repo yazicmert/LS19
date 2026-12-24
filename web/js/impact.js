@@ -21,6 +21,7 @@
 // ASTEROİTLER — JPL Sentry (sanal çarpıcılar): olasılık ve olası yıllar. Bilinen kesin çarpma yoktur.
 import { LOC, MONTHS_SHORT } from './i18n.js';
 import { fmt } from './format.js';
+import { hepsiVar } from './arama.js';
 import MSIS from './msis_data.js';
 import MEV from './msis_mevsim.js';
 const MU = 398600.4418, RE = 6378.135, DAY = 86400;
@@ -448,7 +449,7 @@ export function controlFromHistory(h, nowMs = Date.now()) {
   const obs = -h.slopeKmDay, ratio = h.expKmDay > 0 ? obs / h.expKmDay : null, recent = h.lastBoostMs && nowMs - h.lastBoostMs < 120 * 864e5;
   if (recent) return { klass: 'kept', ratio, neden: 'son 120 günde yörünge yükseltme' };
   if (ratio != null && ratio < 0.4) return { klass: 'kept', ratio, neden: 'gözlenen bozunma beklenenin çok altında (sürekli itki)' };
-  if (h.rms != null && h.rms > 3 + (h.rmsModel || 0)) return { klass: 'unknown', ratio, neden: 'yarı büyük eksen düzensiz değişiyor (aşağı manevra ya da yörünge değişimi)' };
+  if (h.rms != null && h.rms > 3 + (h.rmsModel || 0)) return { klass: 'unknown', ratio, neden: 'yarı büyük eksen düzensiz değişiyor: alçaltma manevrası ya da yörünge değişimi' };
   if (ratio != null && ratio > 5) return { klass: 'unknown', ratio, neden: 'gözlenen bozunma beklenenden çok hızlı (itkiyle alçalıyor olabilir)' };
   if ((ratio != null && ratio >= 0.6) || (ratio == null && obs > 0.002 && h.boostCount === 0)) return { klass: 'free', ratio, neden: h.boostCount ? `son manevra ${Math.round((nowMs - h.lastBoostMs) / 864e5)} gün önce` : 'geçmişte hiç yükseltme yok' };
   return { klass: 'unknown', ratio, neden: 'gözlenen ve beklenen bozunma uyuşmuyor' };
@@ -492,14 +493,14 @@ export const calibHist = (h) => (h && h.ctl && h.ctl.klass === 'free' ? h : null
 // res: [{ o, id, h, r }] · ctl: 'hist' | en az yaş (yıl; 0 = tümü) · group: 'all' | grup no · groupOf: id -> grup no (0 = istasyonlar)
 const REENTRY_STALE_MS = 5 * 864e5;
 export function selectSats(res, { now = Date.now(), ctl = 0, group = 'all', horizonDays = Infinity, q = '', groupOf = () => undefined } = {}) {
-  const byHist = ctl === 'hist', minAge = byHist ? 0 : +ctl || 0, Q = String(q).trim().toUpperCase();
+  const byHist = ctl === 'hist', minAge = byHist ? 0 : +ctl || 0, Q = String(q).trim();
   const days = (x) => (x.r.reentryMs - now) / 864e5;
   const all = res.filter((x) => x.r.durum === 'decaying' || x.r.durum === 'reentry');
   const alive = all.filter((x) => (x.r.durum === 'reentry' ? now - x.r.epochMs < REENTRY_STALE_MS : days(x) > 0));        // perijesi 120 km altına inmiş cismin öğeleri birkaç günden eskiyse cisim çoktan inmiştir
   const ageOf = (x) => ageYears(x.o, now), old = (x) => groupOf(x.id) !== 0 && ageOf(x) != null && ageOf(x) >= minAge;
   const kept = (x) => !!x.h && x.h.ctl.klass === 'kept', free = (x) => !!x.h && x.h.ctl.klass === 'free';
   const live = byHist ? alive.filter(free) : minAge > 0 ? alive.filter((x) => old(x) && !kept(x)) : alive;
-  const sel = live.filter((x) => (group === 'all' || groupOf(x.id) === +group) && days(x) <= horizonDays && (!Q || String(x.o.OBJECT_NAME || '').toUpperCase().includes(Q) || String(x.id) === Q));
+  const sel = live.filter((x) => (group === 'all' || groupOf(x.id) === +group) && days(x) <= horizonDays && (!Q || String(x.id) === Q || hepsiVar(x.o.OBJECT_NAME, Q)));
   sel.sort((a, b) => a.r.reentryMs - b.r.reentryMs);
   return { sel, live, alive, byHist, minAge, stale: all.length - alive.length, nKept: minAge > 0 ? alive.filter((x) => old(x) && kept(x)).length : 0,
     n1: live.filter((x) => days(x) <= YEAR).length, n5: live.filter((x) => days(x) <= 5 * YEAR).length, nHigh: res.filter((x) => x.r.durum === 'high').length };
@@ -538,6 +539,11 @@ export function sentryRows(map, nowYear = new Date().getUTCFullYear()) {
 export const fmtDiam = (D, d = 1) => (!(D > 0) ? '—' : D >= 1 ? `${fmt(D, d)} km` : `${fmt(D * 1000, D < 0.01 ? 1 : 0)} m`);
 // v∞ (km/s) -> metin; Sentry geçici uydu olmuş cisimlerde (ör. 2020 CD3, 2006 RH120) v∞ vermez
 export const fmtVinf = (v) => (v == null || v === '' || !Number.isFinite(+v) ? '—' : `${fmt(+v, 1)} km/s`);
+// Sentry'nin son gözlem günü: "2026-12-07" ya da kesirli gün ("2020-10-3.80160") -> öteki tarihlerle aynı biçim; çözülemeyen metin olduğu gibi
+export const fmtGozlem = (s) => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:\.\d+)?$/.exec(String(s ?? '').trim()); return m ? fmtDate(Date.UTC(+m[1], m[2] - 1, +m[3])) : s || '—'; };
+// numaralı ama adsız asteroitlerin geçici adı (JPL listesi yalnız numarayı taşır; 1950 DA bu adla bilinir ve aranır)
+const GECICI_AD = { 29075: '1950 DA' };
+export const asteroitAdi = (des, etiket = des) => (GECICI_AD[des] && etiket === String(des) ? `${des} (${GECICI_AD[des]})` : etiket);
 export const fmtOdds = (ip) => (ip > 0 ? '1 / ' + Math.round(1 / ip).toLocaleString(LOC) : '—');
 
 // ---------------------------------------------------------------- biçimlendirme
@@ -579,6 +585,6 @@ export function fmtReentry(r, nowMs = Date.now()) {
   if (r.beyond) return r.deep ? `> ${HORIZON_YEARS.deep} yıl (bu uzaklıkta tahmin sınanamaz) · ${deepNote(r)}${pn}`
     : `> ${HORIZON_YEARS.leo} yıl (tarih sınanamaz; en erken olası ~${r.range ? new Date(r.range.loMs).getUTCFullYear() : '—'})${pn}`;
   const rem = (r.reentryMs - nowMs) / 864e5;
-  if (rem <= 0) return `elemanlara göre yeniden girmiş olmalı (${fmtDate(r.reentryMs)}); veri eski olabilir`;
+  if (rem <= 0) return `yörünge öğelerine göre yeniden girmiş olmalı (${fmtDate(r.reentryMs)}); veri eski olabilir`;
   return `~${rem < 730 ? fmtDate(r.reentryMs) : new Date(r.reentryMs).getUTCFullYear()} (${fmtSpan(rem)} sonra${r.range ? `; olası aralık ${fmtRange(r.range, nowMs)}` : ''}) · güven: ${CONF_TR[r.conf] || CONF_TR.low}${r.deep ? ` · ${deepNote(r)}` : ''}${pn}`;
 }

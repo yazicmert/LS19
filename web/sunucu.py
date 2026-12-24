@@ -300,10 +300,16 @@ def asteroids(which, force=False):
     return cached(SOURCES[which][0], SOURCES[which][1], lambda: fetch_asteroids(which), SB_LOCK, force)
 
 
+def gozlem_gunu(s):
+    """son gözlem günü: kesirli gün ("2020-10-3.80160") → YYYY-AA-GG; başka biçim olduğu gibi (api/_ortak.js gozlemGunu ile aynı)"""
+    m = re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})(?:\.\d+)?', s or '')
+    return f'{m[1]}-{m[2].zfill(2)}-{m[3].zfill(2)}' if m else s
+
+
 def fetch_sentry():
     j = json.loads(get_retry('https://ssd-api.jpl.nasa.gov/sentry.api', 120))
     data = [{'des': s.get('des'), 'ip': num(s.get('ip'), 4), 'ps': num(s.get('ps_max'), 3), 'ts': s.get('ts_max'), 'range': s.get('range'),
-             'n': s.get('n_imp'), 'D': num(s.get('diameter'), 3), 'vinf': num(s.get('v_inf'), 4), 'last_obs': s.get('last_obs')} for s in j.get('data', [])]
+             'n': s.get('n_imp'), 'D': num(s.get('diameter'), 3), 'vinf': num(s.get('v_inf'), 4), 'last_obs': gozlem_gunu(s.get('last_obs'))} for s in j.get('data', [])]
     return json.dumps({'kaynak': 'JPL Sentry', 't': int(time.time() * 1000), 'n': len(data), 'data': data}, separators=(',', ':')).encode()
 
 

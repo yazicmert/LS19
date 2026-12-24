@@ -37,6 +37,9 @@ check(/s-maxage=86400/.test(neo.cc), 'CDN önbelleği 24 sa: ' + neo.cc);
 const mb = await call('asteroids', '?set=mb'); check(mb.status === 200 && mb.j.n > 0, `asteroids mb: ${mb.j.n}`);
 const bad = await call('asteroids', '?set=x'); check(bad.status === 400, 'geçersiz küme 400');
 const se = await call('sentry'); check(se.status === 200 && se.j.n > 0 && se.j.data[0].des, `sentry: ${se.j.n}`);
+{ const { compactSentry } = await import('../../api/_ortak.js'), D = ['2020-10-3.80160', '2026-12-07', '', undefined], js = compactSentry({ data: D.map((last_obs) => ({ des: 'x', last_obs })) }).map((s) => s.last_obs);
+  const src = fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8'), i = src.indexOf('def gozlem_gunu'), py = JSON.parse(execFileSync('python3', ['-I', '-c', 'import re, json\n' + src.slice(i, src.indexOf('def fetch_sentry')) + `\nprint(json.dumps([gozlem_gunu(s) for s in ${JSON.stringify(D.slice(0, 3))}]))`], { encoding: 'utf8' }));
+  check(js[0] === '2020-10-03' && js[1] === D[1] && js[2] === '' && js[3] === undefined && JSON.stringify(py) === JSON.stringify(js.slice(0, 3)), 'sentry: kesirli son gözlem günü YYYY-AA-GG olur (bulut ve sunucu.py aynı)'); }
 const sb = await call('sbdb', '?des=99942'); check(sb.status === 200 && sb.j.orbit && sb.j.object, 'sbdb 99942');
 const sbBad = await call('sbdb', '?des=' + encodeURIComponent('<script>')); check(sbBad.status === 400, 'geçersiz tanım 400');
 const gp = await call('gp', '?group=active'); check(gp.status === 200 && Array.isArray(gp.j) && gp.j.length > 0 && gp.size < 4.5e6, `gp: ${gp.j.length} uydu, gzip ${(gp.size / 1e6).toFixed(2)} MB`);
