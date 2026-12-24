@@ -10,7 +10,7 @@ const FIX = [
   ['talgat-musabayev', 'died', null, '2025-08-04'], ['aleksandr-samokutyayev', 'died', null, '2026-06-17'], ['vyacheslav-zudov', 'died', null, '2024-06-12'],
   ['michael-r-clifford', 'died', null, '2021-12-28'], ['kevin-r-kregel', 'died', null, '2026-12-06'], ['toyohiro-akiyama', 'died', null, '2026-08-26'],
   ['william-brian-binnie', 'died', null, '2022-09-15'],
-  ['pete-conrad', 'died', '1999-06-08', '1999-07-08'],                       // McDowell 9 Temmuz (UTC), yerel tarih 8 Temmuz
+  ['pete-conrad', 'died', '1999-06-08', '1999-07-08'],                       // 8 Temmuz yalnız arama özetinden (yerel tarih); McDowell 9 Temmuz (UTC)
   ['henry-hank-hartsfield', 'died', '2014-07-14', '2014-07-17'], ['william-e-thornton', 'died', '2020-01-14', '2021-01-11'],
   ['millie-hughes-fulford', 'died', '2021-02-04', '2021-02-02'], ['valeri-polyakov', 'died', '2022-09-19', '2022-09-07'],
   ['nikolai-budarin', 'born', '1963-04-29', '1953-04-29'], ['klaus-dietrich-flade', 'born', '1952-08-21', '1952-08-23'], ['vladimir-kovalyonok', 'born', '1943-03-03', '1942-03-03'],
@@ -33,7 +33,8 @@ const FIX = [
   ['salizhan-sharipov', 'cc', 'KG', ['RU', 'KG']], ['anousheh-ansari', 'cc', 'IR', ['US', 'IR']], ['charles-simonyi', 'cc', 'HU', ['US', 'HU']], ['richard-garriott', 'cc', 'GB', ['US', 'GB']],
   ['colin-bennett', 'cc', 'US', ['GB']], ['tushar-shah', 'cc', '', ['US']], ['amy-medina-jorge', 'cc', 'PR', ['US', 'PR']], ['deborah-martorell', 'cc', 'PR', ['US', 'PR']],
 ];
-// uzay yürüyüşü toplamları: [LL2'deki sayı, dakika, doğru sayı, dakika]
+// uzay yürüyüşü toplamları: [LL2'deki sayı, dakika, doğru sayı, dakika]. McDowell'ın başlangıç ve bitiş aralıklarıyla denetlendi; kesin süreler
+// kurum haberlerinden (yalnız arama özetinden okundu), Eylül 2025 yürüyüşünün süresi McDowell'dan
 const EVA = {
   'andy-thomas': [1, 536, 1, 381], 'paul-w-richards': [1, 536, 1, 381],      // STS-102'nin ilk değil ikinci yürüyüşü (6 sa 21 dk)
   'valeri-tokarev': [2, 774, 2, 665], 'william-s-mcarthur': [4, 1570, 4, 1461], 'philippe-perrin': [3, 1305, 3, 1171], 'franklin-chang-diaz': [3, 1305, 3, 1171],
