@@ -809,7 +809,9 @@ export class Mission {
       P.phase = 'AY_YORUNGESI'; P.hMaxCoast = 60.0;
       // LOI-2 (Apollo 11'de LOI-1'den iki tur sonra periselende daireselleştirme): en yakın noktada kısa düzeltme yakışı; yörünge hedefe zaten yakınsa yakılmaz.
       // Tek turluk LLO'da (DOI yarım turdan sonra) yer yoktur.
-      if (Math.abs(p1 - this.hLlo) > LOI_TRIM.TOL || Math.abs(a1 - this.hLlo) > LOI_TRIM.TOL) {
+      // Yakıtı LOI-1'de biten araç LOI-2'yi beklemez: yakılacak bir şey yoktur, bekleyiş dönüş adımlarıyla (0,05 s) hesaplanır ve uzun yörüngede dakikalar sürerdi.
+      if (!met && this.veh.active.prop <= 0) this.log('LOI-2 yapılamaz: yakıt bitti', 'LOI-2_SKIP');
+      else if (Math.abs(p1 - this.hLlo) > LOI_TRIM.TOL || Math.abs(a1 - this.hLlo) > LOI_TRIM.TOL) {
         if (this.nLlo >= 2) yield* this.loi2(hdir, rT, Tp);
         else this.log(`LOI-2 atlandı: tek turluk Ay yörüngesinde zaman yok (periselen ${fmt(p1, 1)} km, aposelen ${fmt(a1, 1)} km)`, 'LOI-2_SKIP');
       } else this.log(`LOI-2 gerekmedi: yörünge hedeften en çok ${LOI_TRIM.TOL} km sapıyor`, 'LOI-2_SKIP');

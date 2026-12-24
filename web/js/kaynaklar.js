@@ -21,7 +21,7 @@ export const KAYNAKLAR = [
     ['RocketLaunch.Live', 'https://www.rocketlaunch.live', '', 'yedek fırlatma takvimi'],
     ['Wikidata', 'https://www.wikidata.org', 'CC0', 'yüklerin madde eşlemesi'],
     ['Vikipedi', 'https://www.wikipedia.org', 'CC BY-SA 4.0', 'yük ve görev özetleri (madde bağı metnin altında)'],
-    ['Open-Meteo', 'https://open-meteo.com', '', 'rampada hava durumu'],
+    ['Open-Meteo', 'https://open-meteo.com', 'CC BY 4.0', 'rampada hava durumu'],
   ]],
   ['Görüntü, harita ve dokular', [
     ['Solar System Scope', SSS, 'CC BY 4.0', 'Merkür, Venüs, Mars, Jüpiter, Satürn ve halkaları, Uranüs, Neptün dokuları; Dünya\'nın gündüz, gece, bulut haritaları ve yıldız haritası da ona atfedilir'],
@@ -41,7 +41,7 @@ export const KAYNAKLAR = [
     ['DAMIT', 'https://damit.cuni.cz/projects/damit/', 'CC BY 4.0 · Ďurech, Sidorin, Kaasalainen 2010, A&A 513, A46', 'asteroit şekilleri ve dönüşleri; sadeleştirildi'],
   ]],
   ['Yazı tipleri ve kütüphaneler', [
-    ['Exo, Roboto Mono', 'https://fonts.google.com', 'Google Fonts', 'arayüz yazısı'],
+    ['Exo, Roboto Mono', 'https://fonts.google.com', 'SIL OFL 1.1', 'arayüz yazısı'],
     ['three.js', 'https://threejs.org', 'MIT', '3B çizim'],
     ['satellite.js', 'https://github.com/shashwatak/satellite-js', 'MIT', 'uydu konumu (SGP4)'],
     ['Clarabel', 'https://github.com/oxfordcontrol/Clarabel.rs', 'Apache-2.0', 'yakıt-optimal iniş çözücüsü'],

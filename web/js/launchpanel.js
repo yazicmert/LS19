@@ -12,7 +12,7 @@ import { ilkYorunge, aracDahil, cosparMi, kesinKod, canliUyar, yeniler, veriBosl
 import { whenText, cdText, statusChip, saatBelli } from './launchcal.js';
 import { PayloadView } from './payloadui.js';
 import { GROUPS, groupOf, groupName } from './payloads.js';
-import { fmt, HM, yasMetni } from './format.js';
+import { fmt, HM, yasMetni, eskiMi } from './format.js';
 import { $, mk } from './uiutil.js';
 import { applyIcons } from './icons.js';
 import { LOC, t, isEn, hataMetni } from './i18n.js';
@@ -401,7 +401,7 @@ export class LaunchPanel {
     }
     if (cat || this.launches.cat) {
       const c = cat || this.launches.cat, src = kaynaklari(c, db);                 // karma takvimde iki kaynak
-      parts.push([mk('span', null, db ? 'Son günler:' : 'Kaynak:'), ' ', ...src.flatMap((x, i) => [...(i ? [' · '] : []), link(t(x.t), x.u), ' · ', mk('span', null, `${yasMetni(Date.now() - kaynakT(c, x, db))} önce alındı`)])]);
+      parts.push([mk('span', null, db ? 'Son günler:' : 'Kaynak:'), ' ', ...src.flatMap((x, i) => [...(i ? [' · '] : []), link(t(x.t), x.u), ' · ', mk('span', eskiMi(kaynakT(c, x, db)) ? 'veri-eski' : null, `${yasMetni(Date.now() - kaynakT(c, x, db))} önce alındı`)])]);
     }
     parts.forEach((ps, k) => { if (k) p.appendChild(mk('br')); p.append(...ps); });
     if (!db) p.append(mk('br'), mk('span', null, 'Saatler yerel saattir; T-0 kesinliği kaynağın bildirdiği kadardır.'));

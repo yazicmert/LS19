@@ -1,7 +1,7 @@
 // Asteroit arayüzü: katalog sekmesi ve bilgi kartı satırları. Saptırma denemeleri Laboratuvar'dadır (deflectui.js); buradan yalnız oraya geçilir.
 import { AU } from './deflect.js';
 import { AST_GROUPS } from './asteroids.js';
-import { fmt, fmtEksi, yasMetni, ESKI_MS } from './format.js';
+import { fmt, fmtEksi, yasMetni, eskiMi } from './format.js';
 import { jplTarih } from './gecissaati.js';
 import { sig, LD, sizeText, kaynakAdi, distText as dist } from './labtext.js';
 import { $, mk, aramaKutusu, listeKur } from './uiutil.js';
@@ -28,13 +28,13 @@ export class AstUI {
     const A = this.asts, st = $('#astStatus'); st.replaceChildren();
     const line = (t, uyari) => st.appendChild(mk('div', uyari ? 'veri-eski' : null, t));
     // her küme kendi satırında: inmeyen küme adıyla söylenir, sayısı 0 yazılmaz
-    const kumeSatiri = (k, ad, v) => { const x = A.kume(k);
-      if (v) line(v); else if (!x.hata) line(`${t(ad)}: alınıyor…`);
+    const kumeSatiri = (k, ad, v, an) => { const x = A.kume(k);
+      if (v) line(v, eskiMi(an, true)); else if (!x.hata) line(`${t(ad)}: alınıyor…`);
       if (x.hata) line(v ? `${t(ad)}: yenilenemedi; eldeki veri gösteriliyor, 10 dakikada bir yeniden denenir.` : `${t(ad)}: alınamadı; 10 dakikada bir yeniden denenir.`, true); };
     if (A.n > 0) {
       line(`${fmt(A.n, 0)} asteroit · kaynak: JPL SBDB${A.sentry.size ? ` · Sentry risk listesi ${fmt(A.sentry.size, 0)}` : ''}`);
-      for (const k of ['neo', 'mb']) kumeSatiri(k, SET_NAMES[k], A.sets[k] && `${t(SET_NAMES[k])}: ${fmt(A.sets[k].n, 0)} (alındı ${new Date(A.sets[k].t).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })})`);
-      if (!A.sentry.size || A.sentryHata) kumeSatiri('sentry', 'Sentry risk listesi', A.sentry.size ? `${t('Sentry risk listesi')}: ${fmt(A.sentry.size, 0)} (alındı ${new Date(A.sentryT).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })})` : '');
+      for (const k of ['neo', 'mb']) kumeSatiri(k, SET_NAMES[k], A.sets[k] && `${t(SET_NAMES[k])}: ${fmt(A.sets[k].n, 0)} (alındı ${new Date(A.sets[k].t).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })})`, A.sets[k] && A.sets[k].t);
+      if (!A.sentry.size || A.sentryHata || eskiMi(A.sentryT, true)) kumeSatiri('sentry', 'Sentry risk listesi', A.sentry.size ? `${t('Sentry risk listesi')}: ${fmt(A.sentry.size, 0)} (alındı ${new Date(A.sentryT).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })})` : '', A.sentryT);
       if (A.nearCount != null && A.kume('neo').var) line(`Şu an Dünya'nın 0,05 AB (≈19 Ay uzaklığı) içinde: ${fmt(A.nearCount, 0)} asteroit. Güneş sistemi kamerası dışındaki görünümlerde yalnız bunlar çizilir.`);
       const b = mk('button', 'sm', 'Tümünü Güneş sistemi görünümünde göster');
       b.addEventListener('click', () => { this.setCam('SOLAR'); Object.assign(this.world.cam, { dist: 8.5e8, el: 1.05 }); });
@@ -103,7 +103,7 @@ export class AstUI {
     }
     if (d.detailLoading) rows.push(['Ayrıntılar', 'JPL SBDB’den alınıyor…']);
     if (d.detailErr) rows.push(['Ayrıntılar', 'alınamadı; asteroidi bir dakika sonra yeniden seçince sorulur']);
-    if (Date.now() - d.detailT > ESKI_MS && d.detailT) rows.push(['Ayrıntılar', `JPL SBDB’den ${yasMetni(Date.now() - d.detailT)} önce alındı`]);
+    if (eskiMi(d.detailT)) rows.push(['Ayrıntılar', `JPL SBDB’den ${yasMetni(Date.now() - d.detailT)} önce alındı`]);
     const fn = (d.fullname || '').trim();
     return { title: d.name, sub: `${fn && fn !== d.name ? fn : 'JPL Small-Body Database'}${d.pha ? ' · potansiyel tehlikeli' : ''}`, rows };
   }

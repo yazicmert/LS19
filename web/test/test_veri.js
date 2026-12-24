@@ -24,9 +24,9 @@ gez('data/'); gez('models/');
 // ---------------------------------------------------------------- fırlatmalar ve yükler
 const db = okuJson('../data/launchdb.json'), c = db.c, n = c.t.length, yukler = [];
 for (const f of jsonlar.filter((x) => x.startsWith('data/payloads/'))) { const j = JSON.parse(oku(f)); for (const [tag, L] of Object.entries(j.L)) for (const p of L) yukler.push({ tag, p }); }
-{ // COSPAR sayıları her yıl 1'den başlayıp atlamadan gider: eksik kalan fırlatma burada görünür
-  const yil = new Map(), kotu = []; for (const t of c.tag) { const m = /^(\d{4})-(\d{3})$/.exec(t); if (m) { if (!yil.has(m[1])) yil.set(m[1], new Set()); yil.get(m[1]).add(+m[2]); } }
-  for (const [y, s] of yil) for (let i = 1; i <= Math.max(...s); i++) if (!s.has(i)) kotu.push(`${y}-${String(i).padStart(3, '0')}`);
+{ // COSPAR sayıları her yıl 1'den başlayıp atlamadan gider: eksik kalan fırlatma burada görünür (son yılın son 10 numarası dışında: GCAT yeniyi geç yazabilir)
+  const yil = new Map(), kotu = [], yilSon = +c.tag[n - 1].slice(0, 4); for (const t of c.tag) { const m = /^(\d{4})-(\d{3})$/.exec(t); if (m) { if (!yil.has(m[1])) yil.set(m[1], new Set()); yil.get(m[1]).add(+m[2]); } }
+  for (const [y, s] of yil) for (let i = 1, son = Math.max(...s) - (+y === yilSon ? 10 : 0); i <= son; i++) if (!s.has(i)) kotu.push(`${y}-${String(i).padStart(3, '0')}`);
   check(`COSPAR sıra numaraları ${yil.size} yılda da kesintisiz, etiketler tekil${ilk(kotu)}`, yil.size >= 64 && !kotu.length && new Set(c.tag).size === n); }
 { const kotu = []; for (let i = 0; i < n; i++) { const s = db.site[c.site[i]];
     if (new Date(c.t[i] * 1000).getUTCFullYear() !== +c.tag[i].slice(0, 4) || (c.kg[i] !== null && !arada(c.kg[i], 0, 150e3)) || (c.fr[i] !== null && !arada(c.fr[i], 0, 100)) || (c.inc[i] !== null && !arada(c.inc[i], 0, 180)) || (s[2] !== null && !arada(s[2], -90, 90)) || (s[3] !== null && !arada(s[3], -180, 180))) kotu.push(c.tag[i]); }
@@ -81,4 +81,30 @@ const norad = new Map(), cift = [];
 
 { const yas = (t) => `${Math.round((Date.now() - t) / GUN)} gün`, g = okuJson('../data/gecmis.json').meta, d = Date.parse;
   console.log(`  bilgi   veri yaşı: fırlatma ve yük veritabanı ${yas(d(db.meta.derlendi))} (son fırlatma ${yas(1000 * c.t[n - 1])}), rampalar ${yas(d(okuJson('../data/pads.json').derlendi))}, uydu geçmişi ${yas(d(g.son))}, F10.7 ${yas(d(okuJson('../data/f107.json').sonGozlem))}, NEO dönemleri ${yas(okuJson('../data/neo_epok.json').t)}`); }
-bitir('test_veri', 16);
+// ---------------------------------------------------------------- kaynak bildirimi: pencere (js/kaynaklar.js), LICENSE ve README aynı şeyi söyler
+{ const { KAYNAKLAR } = await import('../js/kaynaklar.js'), S = KAYNAKLAR.flatMap((g) => g[1]), duz = (f) => fs.readFileSync(new URL(f, WEB), 'utf8').replace(/\s+/g, ' '), L = duz('../LICENSE'), R = duz('../README.md');
+  const AD = { 'Jonathan McDowell, GCAT': 'GCAT', Vikipedi: 'Wikipedia|Vikipedi', 'Exo, Roboto Mono': 'Exo and Roboto Mono|Exo ve Roboto Mono', 'Skyfield / ERFA (IERS)': 'Skyfield' }, var_ = (m, s) => new RegExp(AD[s[0]] || s[0].split(/[ ,(]/)[0]).test(m);
+  const eksik = S.flatMap((s) => [var_(L, s) ? null : `${s[0]}: LICENSE`, var_(R, s) ? null : `${s[0]}: README`]).filter(Boolean);
+  // atıf isteyen lisans pencerede ve LICENSE'ta aynı adla
+  for (const [ad, lis] of [['Solar System Scope', 'CC BY 4.0'], ['GCAT', 'CC BY 4.0|CC-BY-4.0'], ['DAMIT', 'CC BY 4.0|Commons Attribution 4.0'], ['Mahlke', 'CC BY 4.0'], ['Open-Meteo', 'CC BY 4.0'], ['Sentinel-2', 'CC BY 4.0'], ['OpenStreetMap', 'ODbL'], ['Roboto Mono', 'OFL|Open Font License']]) {
+    const s = S.find((x) => x[0].includes(ad)); if (!s || !new RegExp(lis).test(s[2]) || !new RegExp(`${ad}.{0,220}?(${lis})`).test(L)) eksik.push(`${ad}: ${lis}`); }
+  const kutup = fs.readdirSync(new URL('lib/', WEB)).filter((f) => /\.LICENSE\.md$/.test(f)).map((f) => f.split('.')[0]).filter((k) => !new RegExp(k.replace(/^vercel-blob.*/, '@vercel/blob').replace(/-/g, '-?'), 'i').test(S.map((x) => x[0]).join('|')));
+  check(`kaynaklar penceresi, LICENSE ve README birbirini tutar (${S.length} kaynak); her kütüphane pencerede${ilk([...eksik, ...kutup])}`, S.length >= 30 && !eksik.length && !kutup.length); }
+
+// ---------------------------------------------------------------- aynı fizik sabiti her modülde aynı değerde
+{ const KURAL = [['AB', /\b1?49[ _]?597[ _]?870[\d.]*/g, ['149597870.7']], ['GM Dünya', /\b39860\d\.\d+/g, ['398600.435507', '398600.4418', '398600.8']],                 // DE440 (TDB); EGM/WGS-84 (jeodezi, yük kartı); WGS-72 (SGP4)
+    ['GM Ay', /\b490[23]\.\d+/g, ['4902.800118', '4902.800066', '4902.800']], ['GM Güneş', /\b1327124400\d+[\d.]*/g, ['132712440041.279419', '132712440041.279']],
+    ['Dünya yarıçapı', /\b6378\.\d+/g, ['6378.1363', '6378.137', '6378.135', '6378.0']], ['ışık hızı', /\b2997\d\d\.\d+/g, ['299792.458']], ['g₀', /\b9\.8\d+/g, ['9.80665']], ['Güneş yarıçapı', /\b69[56]\d00\b/g, ['695700']]];
+  const kotu = [], sayi = {}; for (const f of fs.readdirSync(new URL('js/', WEB)).filter((x) => /\.js$/.test(x) && !/_data\.js$/.test(x))) { const s = oku('js/' + f).replace(/\/\/.*$/gm, ''); for (const [ad, re, iyi] of KURAL) for (const m of s.match(re) || []) { sayi[ad] = (sayi[ad] || 0) + 1; if (!iyi.includes(m)) kotu.push(`${f} ${ad} ${m}`); } }
+  check(`fizik sabitleri bütün modüllerde aynı (${Object.values(sayi).reduce((a, b) => a + b, 0)} geçiş)${ilk(kotu)}`, KURAL.every((k) => sayi[k[0]] > 0) && !kotu.length); }
+// ---------------------------------------------------------------- aynı aracın sayıları: uçuş motoru, hazır tasarımlar, roket listesi, brifing; belgede yazılan sayı = dosyadaki
+{ const { STAGES } = await import('../js/mission.js'), { ROCKETS } = await import('../js/rockets.js'), { DEFAULT_LANDER } = await import('../js/brifingtext.js'), P = okuJson('../data/designs_default.json').profiles, kotu = [];
+  const ayni = (ad, x, y) => { for (const k of ['dry', 'T', 'isp']) if (x[k] !== y[k]) kotu.push(`${ad}.${k} ${x[k]}≠${y[k]}`); };
+  ayni('roket listesi', ROCKETS.GENEL.stage, STAGES[0]); ayni('brifing', DEFAULT_LANDER, STAGES[1]); for (const [k, p] of Object.entries(P)) p.design.STAGES.forEach((s, i) => ayni(k, s, STAGES[i]));
+  const nD = Object.keys(okuJson('../models/ast/damit/damit.json').m).length, yazan = 1000 * (/\*\*([\d.]+) asteroit\*\*/.exec(fs.readFileSync(new URL('../README.md', WEB), 'utf8')) || [])[1]; if (!(Math.abs(yazan / nD - 1) < 0.1)) kotu.push(`README DAMIT sayısı ${yazan}, dosyada ${nD}`);     // paket ayda bir yenilenir: %10 pay
+  check(`varsayılan aracın kuru kütlesi, itkisi ve Isp'si dört yerde aynı; README'deki şekil sayısı dosyadaki${ilk(kotu)}`, !kotu.length); }
+// ---------------------------------------------------------------- eski veri her panelde aynı kuralla uyarı rengine geçer
+{ const { eskiMi } = await import('../js/format.js'), an = (sa) => Date.now() - sa * 3600e3, P = ['satpanel.js', 'skyui.js', 'astui.js', 'impactui.js', 'launchpanel.js'].filter((f) => !/veri-eski/.test(oku('js/' + f)) || !/eskiMi|ESKI_MS/.test(oku('js/' + f)));
+  check(`eski veri: 24 sa (günlük JPL listeleri 48 sa) sonra uyarı; bilinmeyen an eski sayılmaz; beş panel aynı kuralı kullanır${ilk(P)}`, !P.length && eskiMi(an(25)) && !eskiMi(an(23)) && !eskiMi(an(47), true) && eskiMi(an(49), true) && !eskiMi(null) && !eskiMi(NaN) && !eskiMi(0)); }
+
+bitir('test_veri', 20);

@@ -19,7 +19,7 @@ export const POINT_IDS = ['L1', 'L2', 'L3', 'L4', 'L5'];
 export const RESIDENTS = {
   em: { L1: 'Dünya ile Ay arasında; ARTEMIS sondaları 2010–2011\'de L1 ve L2 çevresinde Lissajous yörüngelerinde dolandı.', L2: 'Ay\'ın arkasında; CAPSTONE 2022\'de bu ailenin NRHO üyesine girdi, Chang\'e 4\'ün röle uydusu Queqiao bu noktanın çevresinde.',
     L3: 'Dünya\'nın öbür yanında, Ay\'ın karşısında.', L4: 'Ay\'ın 60° önünde; Kordylewski toz bulutları burada olabilir.', L5: 'Ay\'ın 60° arkasında; Kordylewski toz bulutları burada olabilir.' },
-  se: { L1: 'Güneş\'e doğru 1,5 milyon km: Güneş\'i ve Güneş rüzgârını Dünya\'dan önce gören uyduların yeri (SOHO, ACE, DSCOVR).', L2: 'Güneş\'in tersine 1,5 milyon km: James Webb ve Euclid burada; Güneş, Dünya ve Ay hep aynı yanda kalır.',
+  se: { L1: 'Güneş\'e doğru 1,5 milyon km: Güneş\'i ve Güneş rüzgârını Dünya\'dan önce gören uyduların yeri (SOHO, ACE, SOLAR-1).', L2: 'Güneş\'in tersine 1,5 milyon km: James Webb ve Euclid burada; Güneş, Dünya ve Ay hep aynı yanda kalır.',
     L3: 'Güneş\'in ardında: Dünya\'dan hiç görülmez.', L4: 'Dünya\'nın 60° önünde: bilinen iki Truva asteroidi (2010 TK7, 2020 XL5) bunun çevresinde salınır.', L5: 'Dünya\'nın 60° arkasında: burada bilinen bir Truva asteroidi yok.' },
 };
 export const ERRORS_KM = [0.1, 1, 10, 100];

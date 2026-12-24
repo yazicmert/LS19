@@ -4,7 +4,7 @@
 import { fmtReentry, fmtSpan, fmtDate, sentryRows, fmtOdds, fmtDiam, fmtVinf, fmtGozlem, asteroitAdi, ageYears, controlNote, selectSats, CONF_TR, KLASS_TR, SAT_FIELDS } from './impact.js';
 import { packOmm } from './gpdata.js';
 import { loadHist, histData, histEksik, decayOf } from './decayhist.js';
-import { fmt } from './format.js';
+import { fmt, eskiMi } from './format.js';
 import { hepsiVar } from './arama.js';
 import { SAT_GROUPS } from './satlayer.js';
 import { $, mk, listeKur } from './uiutil.js';
@@ -161,7 +161,7 @@ export class ImpactUI {
       this.eksik && this.eksik.gecmis ? `<b>${t('geçmiş verisi yüklenemedi: yalnız yaş süzgeci, süreler olduğundan uzun çıkabilir')}</b>` : '',
       this.eksik && this.eksik.f107 ? `<b>${t('Güneş etkinliği tablosu yüklenemedi: ortalama çevrim kullanıldı')}</b>` : '',
       stale ? t('{0} cismin hesaplanan süresi veri çağından beri dolmuş (veri eski ya da çoktan yeniden girdi)', fmt(stale, 0)) : '',
-      kat ? t('CelesTrak kataloğu: {0}', fmtDate(kat)) : ''].filter(Boolean).join(' · ');
+      kat ? `<span class="${eskiMi(kat) ? 'veri-eski' : ''}">${t('CelesTrak kataloğu: {0}', fmtDate(kat))}</span>` : ''].filter(Boolean).join(' · ');
     const L = [];
     for (const x of sel.slice(0, LIMIT)) {
       const li = mk('li', 'cp-li' + (x.id === this.selId ? ' on' : '')), left = mk('div'), rem = days(x);
@@ -250,7 +250,7 @@ export class ImpactUI {
     const sel = rows.filter((d) => (d.y0 == null || d.y0 <= lim) && (!q || hepsiVar(label(d), q)));
     sel.sort(sort === 'ip' ? (a, b) => b.ip - a.ip : sort === 'ps' ? (a, b) => b.ps - a.ps : (a, b) => (a.y0 ?? 9999) - (b.y0 ?? 9999) || b.ip - a.ip);
     const t1 = rows.filter((d) => +d.ts >= 1).length, high = rows.filter((d) => d.ip >= 1e-3).length;
-    $('#cpAstSum').innerHTML = `JPL Sentry'de <b>${rows.length.toLocaleString(LOC)}</b> asteroit için sıfır olmayan çarpma olasılığı var · olasılığı ≥ 1/1000 olan: <b>${high}</b> · Torino ≥ 1: <b>${t1}</b>. <b>Kesin çarpacağı bilinen asteroit yok</b>; bunlar yörünge belirsizliğinden doğan olasılıklardır.<span> ${this.asts.sentryT > 0 ? t('Sentry listesi: {0}', fmtDate(this.asts.sentryT)) : ''}</span>`;
+    $('#cpAstSum').innerHTML = `JPL Sentry'de <b>${rows.length.toLocaleString(LOC)}</b> asteroit için sıfır olmayan çarpma olasılığı var · olasılığı ≥ 1/1000 olan: <b>${high}</b> · Torino ≥ 1: <b>${t1}</b>. <b>Kesin çarpacağı bilinen asteroit yok</b>; bunlar yörünge belirsizliğinden doğan olasılıklardır.<span class="${eskiMi(this.asts.sentryT, true) ? 'veri-eski' : ''}"> ${this.asts.sentryT > 0 ? t('Sentry listesi: {0}', fmtDate(this.asts.sentryT)) : ''}</span>`;
     const L = [];
     for (const d of sel.slice(0, LIMIT)) {
       const li = mk('li', 'cp-li' + (d.des === this.selAst ? ' on' : '')), left = mk('div'), right = mk('div', 'cp-r');

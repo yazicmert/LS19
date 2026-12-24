@@ -123,13 +123,13 @@ export const ROCKET_INFO = {
     history: [
       ['Üç Falcon 9 birinci kademesinin yan yana bağlanmasıyla oluşur; ilk uçuşunda (6 Şubat 2018) bir Tesla Roadster\'ı Güneş yörüngesine gönderdi, iki yan itici aynı anda indi.', [1, 2]],
       ['NASA\'nın Psyche (2023) ve Europa Clipper (2024) gezegenler arası sondalarını fırlattı.', [2]],
-      ['Astrobotic\'in Griffin Ay iniş aracı (Griffin Mission One) Falcon Heavy ile fırlatılmak üzere planlanıyor (2026 sonu, tarih kesin değil).', [3]],
+      ['Astrobotic\'in Griffin Ay iniş aracı (Griffin Mission One) Falcon Heavy ile fırlatılmak üzere planlanıyor (Ocak 2027, tarih kesin değil).', [3]],
     ],
     missions: [
       { date: '2018-02-06', name: 'Test uçuşu (Tesla Roadster)', result: 'Başarılı', note: 'Merkez çekirdek gemiye inemedi.', src: [2] },
       { date: '2023-10-13', name: 'Psyche (NASA)', result: 'Başarılı', note: 'Metal zengini asteroit 16 Psyche\'ye.', src: [2] },
       { date: '2024-10-14', name: 'Europa Clipper (NASA)', result: 'Başarılı', note: 'Jüpiter\'in uydusu Europa\'ya.', src: [2] },
-      { date: 'planlanıyor', name: 'Griffin Mission One (Astrobotic, CLPS)', result: 'Planlanıyor', note: 'Ay güney kutbuna iniş; NET 2026 sonu.', src: [3] },
+      { date: 'planlanıyor', name: 'Griffin Mission One (Astrobotic, CLPS)', result: 'Planlanıyor', note: 'Ay güney kutbuna iniş; Ocak 2027 bekleniyor.', src: [3] },
     ],
     model: { kind: 'proc', key: 'fh', credit: 'Yayımlanmış ölçülerden çizim (resmî kamu malı model yok)', src: [1] },
     sources: [
