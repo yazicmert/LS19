@@ -65,7 +65,7 @@ button { font: inherit; font-size: 13px; color: var(--text-primary); background:
 button:active:not(:disabled) { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) { button:hover { background: var(--surface-3); border-color: #3a4960; } }
 button:disabled { opacity: .5; cursor: default; }
-button.on { border-color: var(--accent); color: #fff; background: rgba(59, 130, 246, .22); }
+button.on, #chartInis[aria-pressed="true"] { border-color: var(--accent); color: #fff; background: rgba(59, 130, 246, .22); }
 button.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; font-weight: 600; min-width: 96px; }
 @media (hover: hover) and (pointer: fine) { button.primary:hover { background: var(--accent-fill-hover); border-color: var(--accent-fill-hover); } }
 button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
