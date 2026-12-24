@@ -37,7 +37,7 @@ check('LS19 önerileri: Hadley; Apollo 11 yerinde hazır pencere, başka yerde b
 check('tarih seçenekleri: hazır pencere, bugün, Apollo 11 günü', B.datePresets('2026-11-24').map((d) => d.d).join() === '2026-10-13,2026-11-24,1969-07-16');
 check('iniş yeri notları LUNAR_SITES kimlikleriyle', Object.keys(B.SITE_NOTES).join() === 'A11,A12,A14,A15,A16,A17');
 const D = defs.profiles.APOLLO.design, sm = B.briefSummary(D, (t) => 'T' + Math.round(t));
-check('özet: fırlatma ve iniş anı, süre, Δv dökümü ve toplamı, inişte Güneş', sm.launch === 'T' + Math.round(D.LAUNCH.t_launch) && sm.landing === 'T' + Math.round(D.t_L)
+check('özet: fırlatma ve iniş anı, süre, Δv dökümü ve toplamı, inişte Güneş', sm.launch === 'T' + Math.round(D.LAUNCH.t_launch) && sm.landing === '~T' + Math.round(D.tTouch)
   && Math.abs(sm.days - st.days) < 1e-9 && sm.dv.map(([k]) => k).join() === 'TLI,LOI,DOI,PDI' && Math.abs(sm.total - st.dv) < 1e-9 && sm.sunEl > 5 && B.briefSummary(null, String) === null);
 
 // ---------------------------------------------------------------- 2) arayüz sözleşmesi

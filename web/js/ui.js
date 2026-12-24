@@ -192,7 +192,7 @@ export class UI {
     this.design = D;
     if (D.cfg) this.setConfig({ ...D.cfg, site: D.cfg.site || null });          // tasarımın rampası (varsayılan: null)
     this.setRocket((D.STAGES && D.STAGES[0] && D.STAGES[0].rocket) || DEFAULT_ROCKET);   // tasarımı yapan roket (hazır tasarımlar: genel kademe)
-    const day = new Date(startMs).toISOString().slice(0, 10), tl = D.LAUNCH.t_launch, tTouch = D.t_L - 1620;
+    const day = new Date(startMs).toISOString().slice(0, 10), tl = D.LAUNCH.t_launch, tTouch = D.tTouch ?? D.t_L - 1620;
     const wait = (tl - E.tFromUtcMs(startMs)) / 86400;
     const el = $('#designInfo'); el.replaceChildren();
     const line = (parts) => {

@@ -15,7 +15,7 @@
 //  Araç boyutlandırma: Δv bütçesinden iniş aracı ve TLI kademesi yakıtı (varsayılandan küçük olmaz).
 import * as E from './engine.js';
 import { STAGES as BASE_STAGES } from './mission.js';
-import { siteOf, validSite, DEFAULT_SITE } from './moonsite.js';
+import { siteOf, validSite, DEFAULT_SITE, lunarTimes } from './moonsite.js';
 const LUNATION_RETRY = 29.6 * 86400;                 // s: sonraki aydınlanma penceresi (kameri ay 29,53 gün; arama başlangıcı önceki pencereyi kesin geçsin)
 import { ROCKETS, DEFAULT_ROCKET, stageRecord, parkPropellant, rocketOf, CUSTOM_ID, validCustom, setCustomRocket } from './rockets.js';
 import { LEGACY_SITE, minIncl, incPenalty, padAllowed, homeSite, inclRange, azInRange } from './pads.js';
@@ -324,6 +324,21 @@ function designAt(K, tP, x0, incT, log) {
     const s = Math.min(1, ...d.map((v, i) => lim[i] / (Math.abs(v) + 1e-15)));
     x = x.map((v, i) => v + s * d[i]);
   }
+  // Aktarma 180°'ye çok yakınsa hedef −phat yönündedir: düzlemi phat çevresinde döndürmek (psi) onu düzlem dışına taşıyamaz, hedefleme binlerce km'de takılır.
+  // O zaman phat'ın kendisi de düzlem dışına eğilir (beşinci bilinmeyen, ε); bulunan eğim phat ve hhat'a işlenir
+  if (!(norm(F) < 50)) {
+    const phat0 = ref.phat, hhat0 = ref.hhat, tilt = (e) => ({ t_ign: ref.t_ign, phat: add(scale(phat0, Math.cos(e)), scale(hhat0, Math.sin(e))), hhat: sub(scale(hhat0, Math.cos(e)), scale(phat0, Math.sin(e))) });
+    const miss = (y) => sub(flyTli(K, y, tilt(y[4]), tTgt).s.geo()[0], rRef), steps = [2e-6, 2e-4, 2e-6, 2e-7, 2e-7], Sd = [1e-3, 1, 1e-3, 1e-3, 1e-3], lim = [0.01, 5, 0.01, 0.004, 0.004];
+    let y = [...x, 0];
+    for (let it = 0; it < 30; it++) {
+      F = miss(y); if (norm(F) < 0.2) break;
+      const J = [0, 1, 2].map(() => [0, 0, 0, 0, 0]);
+      steps.forEach((h, k) => { const yy = y.slice(); yy[k] += h; const Fk = miss(yy); for (let i = 0; i < 3; i++) J[i][k] = ((Fk[i] - F[i]) / h) * Sd[k]; });
+      const d = lstsq(J, F).map((v, i) => -v * Sd[i]), s = Math.min(1, ...d.map((v, i) => lim[i] / (Math.abs(v) + 1e-15)));
+      y = y.map((v, i) => v + s * d[i]);
+    }
+    Object.assign(ref, tilt(y[4])); x = y.slice(0, 4);
+  }
   log && log(`  TLI: ateşleme ${E.utcString(ref.t_ign)}, süre ${x[1].toFixed(1)} s, uzak alan hatası ${norm(F).toFixed(3)} km`);
   if (!(norm(F) < 50)) return null;                                // TLI hedeflemesi yakınsamadı
   return { t_P: tP, xArr: sb.x, rP: stP.r, vP: stP.v, t_ign: ref.t_ign, phat, hhat, x, inc: incT, farErr: norm(F), dvTli: dvImp };
@@ -556,9 +571,10 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
   D.EARTH = { h: K.H_PARK, revs: K.PARK_REVS }; D.LLO = { ...(D.LLO || {}), h: K.H_LLO, revs: K.N_REV, P: K.P_LLO };
   if (K.moonSite.id !== DEFAULT_SITE) D.MOONSITE = K.moonSite.id;           // yalnız varsayılan değilse: Mission ve görüntü yeri buradan alır (moonsite.js siteOf)
   D.sunElAtLanding = sunElevationAtSite(D.t_L - 1620, K.moonSite);
+  D.tTouch = lunarTimes(D).INDI;
   const m0 = D.STAGES.reduce((s, q) => s + q.dry + q.prop, 0);
   log(`Araç: toplam ${m0.toFixed(0)} kg (TLI kademesi yakıtı ${D.STAGES[0].prop} kg, iniş aracı yakıtı ${D.STAGES[1].prop} kg)`, 0.99);
-  log(`Tasarım tamam: fırlatma ${E.utcString(D.LAUNCH.t_launch)}, iniş ~${E.utcString(D.t_L - 1620)}, Güneş ${D.sunElAtLanding.toFixed(1)}°`, 1);
+  log(`Tasarım tamam: fırlatma ${E.utcString(D.LAUNCH.t_launch)}, iniş ~${E.utcString(D.tTouch)}, Güneş ${D.sunElAtLanding.toFixed(1)}°`, 1);
   return D;
 }
 
@@ -594,20 +610,30 @@ function* designApollo(K, tFrom, log) {
   const tL0 = findLandingWindow(tFrom + LAND_AFTER, K.moonSite);
   log(`Aydınlanma penceresi: iniş ~${E.utcString(tL0)} (Güneş ${SUN_EL_TARGET}° yükseklikte)`, 0.05); yield;
   let tP = tL0 - 700 - (K.N_REV + 0.5) * K.P_LLO;
-  let incT = K.incList[0], x0 = null;
-  for (const inc of K.incList) {
-    const cands = scanBack(K, tP, inc, APOLLO_GRID); yield;
-    for (const c of cands.slice(0, 5)) { const sb = solveBack(K, tP, c.x, inc); yield; if (sb) { x0 = sb.x; incT = inc; break; } }
-    if (x0) break;
-    log(`  i=${inc}° ile çözüm yok, eğim artırılıyor`, 0.1);
+  const tP0 = tP;
+  let incT = K.incList[0], x0 = null, sol = null;
+  // ilk varış anı çözümsüzse (geri yörünge perijeye oturmuyor ya da aktarma 180°'ye çok yakın: TLI hedeflemesi takılıyor) varış birkaç saat geciktirilir (Güneş saatte 0,5° yükselir)
+  for (const dh of [0, 4, 8, 12, 16]) {
+    tP = tP0 + dh * 3600; x0 = null;
+    if (dh) { log(`  varış ${dh} saat geciktiriliyor`, 0.12); yield; }
+    for (const inc of K.incList) {
+      const cands = scanBack(K, tP, inc, APOLLO_GRID); yield;
+      for (const c of cands.slice(0, 5)) { const sb = solveBack(K, tP, c.x, inc); yield; if (sb) { x0 = sb.x; incT = inc; break; } }
+      if (x0) break;
+      log(`  i=${inc}° ile çözüm yok, eğim artırılıyor`, 0.1);
+    }
+    if (!x0) continue;
+    sol = designAt(K, tP, x0, incT, (m) => log(m, 0.2)); yield;
+    if (sol) break;
   }
   if (!x0) throw new Error('Varış geometrisi çözülemedi');
   log(`Geri çözüm: uP=${x0[0].toFixed(2)}°, β=${x0[1].toFixed(2)}°, eğim ${incT}°`, 0.15); yield;
-  let sol = null, opt = null, chain = null, alt = [];
+  if (!sol) throw new Error('TLI tasarımı yakınsamadı');
+  let opt = null, chain = null, alt = [];
   for (let it = 0; it < PHASE_ITERS; it++) {
     const fr = Math.min(0.85, 0.2 + it * 0.07), say = (m) => log(m, fr);
-    sol = designAt(K, tP, x0, incT, say);
-    if (!sol && it > 0) {                                           // kaydırmadan sonra eski başlangıç tahmini yakınsamayabilir: varış geometrisi yeniden taranır
+    if (it > 0) sol = designAt(K, tP, x0, incT, say);
+    if (!sol) {                                           // kaydırmadan sonra eski başlangıç tahmini yakınsamayabilir: varış geometrisi yeniden taranır
       const cands = scanBack(K, tP, incT, APOLLO_GRID); yield;
       for (const c of cands.slice(0, 5)) { const sb = solveBack(K, tP, c.x, incT); yield; if (sb) { sol = designAt(K, tP, sb.x, incT, say); if (sol) break; } }
     }

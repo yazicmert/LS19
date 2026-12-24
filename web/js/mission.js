@@ -12,7 +12,7 @@ import { TOUCH, POST_LANDING, velEnvelope, tipOver, surfaceNormal, tiltDeg, dust
 import { LandNav, NAV } from './landnav.js';
 import { SEP, SpentStage, springSplit, tipOff, ccamDir, sepAxis, timeline } from './separation.js';
 import { solvePDG, replanPDG, controlAt, controlAtSmooth } from './pdg.js';
-import { siteOf } from './moonsite.js';
+import { siteOf, lunarTimes } from './moonsite.js';
 const { add, sub, scale, dot, cross, norm, unit, mv, mtv } = E;
 
 export const SITE_LAT = 0.67409 * Math.PI / 180, SITE_LON = 23.47298 * Math.PI / 180;
@@ -116,6 +116,7 @@ function terminalAccel(p, v, g, aMin = 0) {
 }
 // Son iniş yasası bu durumdan iniş yerine yumuşak iner mi? Yasa sabit kütleyle ve gaz sınırlarıyla sonuna dek uçurulur: alçalırken kapatamayacağı kadar uzakta
 // (ör. 150 m yukarıda, 650 m yanda) olan araç yere yatay hızla çarpar. aFull: tam gazın itki ivmesi (km/s²)
+const AIM_LEAD = 6;                                 // s: erişilemeyen iniş yerinde nişan, yatay hızın bu süredeki yolu kadar önde (durma yolu)
 export function terminalReach(p0, v0, g, aFull, thrMin) {
   const p = p0.slice(), v = v0.slice(), h = 0.25;
   for (let t = 0; t < 400 && p[2] > 0.001; t += h) {
@@ -227,6 +228,7 @@ export class Mission {
     this.P.phase = 'PARK';
     if (this.attitude) this.initAttitude();
     const Pl = 2 * Math.PI * Math.sqrt((E.R_M + this.hLlo) ** 3 / E.MU_M);
+    const LT = lunarTimes(design, this.hLlo, this.nLlo);
     this.plan = [
       { key: 'INS', name: 'Yörüngeye giriş', t: LAUNCH.t_ins },
       ...(design.RAISE ? design.RAISE.burns.map((b) => ({ key: 'RAISE-' + b.k, name: `Yörünge yükseltme ${b.k}/${design.RAISE.n} (apoje ${Math.round(b.apo)} km)`, t: b.t })) : []),
@@ -238,13 +240,12 @@ export class Mission {
       this.plan.push({ key: 'NRI', name: 'Halo girişi (NRI)', t: ARRIVAL.t_P - 60 });
       this.skTimes().forEach((sk, i) => this.plan.push({ key: 'SK-' + (i + 1), name: `İstasyon tutma ${i + 1}`, t: sk.t }));
       this.plan.push({ key: 'DEP', name: "Halo'dan ayrılış", t: design.DEP.t - 90 }, ...this.tcmTimes().map((c, i) => ({ key: c.key, name: `Transfer düzeltmesi ${i + 1}`, t: c.t })),
-        { key: 'LOI', name: 'LLO girişi', t: design.LLO.tP - 84 });
+        { key: 'LOI', name: 'LLO girişi', t: LT.LOI });
     } else this.plan.push({ key: 'LOI', name: 'LOI', t: ARRIVAL.t_P - 84 });
     // LOI-2: LOI-1'den yaklaşık yarım tur sonra (en yakın noktada) kısa düzeltme yakışı; tek turluk LLO'da ve Python uyumluluk kipinde yok
     if (!compat && this.nLlo >= 2) this.plan.push({ key: 'LOI-2', name: 'LOI-2 (dairesel yörünge düzeltmesi)', t: (this.halo ? design.LLO.tP : ARRIVAL.t_P) + 120 + 0.5 * Pl });
-    // SEP2 zamanı yaklaşıktır: alçalış yayında hSep irtifasına ulaşma, profile göre PDI'dan ~140–240 s önce
-    this.plan.push({ key: 'DOI', name: 'DOI', t: design.t_L - 1620 - 395 - 0.5 * Pl + 60 }, ...(design.SEP2 ? [{ key: 'SEP2', name: 'Ay yörünge kademesi ayrılır', t: design.t_L - 2015 - 200 }] : []), { key: 'PDI', name: 'PDI', t: design.t_L - 2015 },
-      { key: 'INDI', name: 'Temas', t: design.t_L - 1620 });
+    this.plan.push({ key: 'DOI', name: 'DOI', t: LT.DOI }, ...(design.SEP2 ? [{ key: 'SEP2', name: 'Ay yörünge kademesi ayrılır', t: LT.SEP2 }] : []), { key: 'PDI', name: 'PDI', t: LT.PDI },
+      { key: 'INDI', name: 'Temas', t: LT.INDI });
     this.gen = this.run();
   }
 
@@ -1114,7 +1115,7 @@ export class Mission {
     this.log(`PDI ateşleme (irtifa ${(norm(P.s.seleno()[0]) - this.site.r).toFixed(2)} km)`, 'PDI');
     this.log(`Optimal iniş planı (SOCP): ${R.tf.toFixed(0)} s, ~${R.fuel.toFixed(0)} kg yakıt (Δv ${(stg.isp * G0m * Math.log(this.veh.mass() / R.sol.m[R.sol.N])).toFixed(0)} m/s), ${R.calls} çözüm / ${R.ms} ms`, 'PLAN', { fuel: R.fuel, tf: R.tf });
     const alt = () => norm(this.navSel()[0]) - this.site.r, altTrue = () => norm(P.s.seleno()[0]) - this.site.r;          // km: güdümün bildiği / gerçek irtifa
-    const st = { mode: 'PDG', fails: 0, take: this.takeover, solves: 0 };
+    const st = { mode: 'PDG', fails: 0, take: this.takeover, solves: 0, aim: [0, 0], tAim: -Infinity, aimLog: false };
     const clampThr = (T) => Math.min(1.0, Math.max(stg.thr_min, T / stg.T));
     let lastU = null;                                                         // en son uygulanan itki ivmesi vektörü (m/s²): yeni plana kesintisiz geçiş için
     const jn = new Join();                                                    // plandan son iniş yasasına geçişte yumuşak adım
@@ -1152,7 +1153,19 @@ export class Mission {
         st.dPrev = o[1]; st.tPrev = Pp.s.t;
         jn.last = scale(o[1], o[0]); return o;
       }
-      const { p, v, g, Rf } = this.localNav(Pp.s.t), at = terminalAccel(p, v, g, (stg.thr_min * stg.T) / this.veh.mass());
+      const { p, v, g, Rf } = this.localNav(Pp.s.t), full = stg.T / this.veh.mass();
+      // seyrüsefer hatası plana geç yansıyınca (TRN'siz ~800 m) serbest plan kapıya hızlı ve yana kaymış varabilir: iniş yerini kovalayan yasa yere 10–16 m/s yatay hızla çarpıyordu.
+      // İniş yeri bu durumdan erişilemiyorsa nişan, araca doğru en az kaydırılmış erişilebilir noktaya alınır (yatay hız önce söner)
+      if (p[2] > 0.02 && !(Pp.s.t - st.tAim < 1)) {
+        st.tAim = Pp.s.t; const q = (a) => [p[0] - a[0], p[1] - a[1], p[2]], ok = (a) => terminalReach(q(a), v, g, full, stg.thr_min);
+        if (!ok(st.aim)) {
+          const son = [p[0] + v[0] * AIM_LEAD, p[1] + v[1] * AIM_LEAD]; let aim = son, lo = 0, hi = 1;
+          for (let k = 0; k < 7; k++) { const m = 0.5 * (lo + hi), a = st.aim.map((x, i) => x + (son[i] - x) * m); if (ok(a)) { hi = m; aim = a; } else lo = m; }
+          if (!st.aimLog) { st.aimLog = true; this.log(`İniş yerine bu hızla erişilemiyor: ${(Math.hypot(aim[0], aim[1]) * 1000).toFixed(0)} m yanına iniliyor`, 'AIM'); }
+          st.aim = aim;
+        }
+      }
+      const at = terminalAccel([p[0] - st.aim[0], p[1] - st.aim[1], p[2]], v, g, stg.thr_min * full);
       if (st.sw) { jn.start(Pp.s.t, st.sw); st.sw = 0; }
       return jn.apply(Pp.s.t, clampThr(this.veh.mass() * norm(at)), mtv(Rf, unit(at)), stg.thr_min);
     };
