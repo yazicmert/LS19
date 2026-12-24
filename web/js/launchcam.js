@@ -97,6 +97,12 @@ export const soundSpeed = (T) => Math.sqrt(1.4 * 287.053 * T) / 1000;
 // Rampa kulesi yüksekliği (m; roketin tabanı bunu geçince "kule geçildi" anonsu). Saturn V: fırlatma göbek kulesi (LUT) güverteden ~120 m + platform ~10 m (v);
 // SLS: Mobile Launcher kulesi ~107 m (v); Falcon: LC-39A sabit servis kulesi ~105 m (v); Vulcan: VIF dışında taşınabilir platform göbek direği ~60 m (v); genel 100 m (v)
 export const TOWER_M = { saturnv: 130, sls: 107, f9: 105, fh: 105, vulcan: 60, generic: 100 };
+// zaman çizgisi etiketlerinin sıraları: spans [x0, x1] (px, zaman sırasıyla) → her birine çakışmadığı ilk sıra (0…rows−1), boş sıra yoksa −1 (gizlenir)
+export function labelRows(spans, rows = 3, gap = 8) {
+  const end = new Array(rows).fill(-Infinity);
+  return spans.map(([a, b]) => { const k = end.findIndex((e) => a >= e + gap); if (k >= 0) end[k] = b; return k; });
+}
+
 // Çıkış durumundan anonslar (yayındaki gibi): kule geçildi, Mach 1, kademe yanma sonları (her kademenin t1'i; son kademe yörüngeye girişten önce) ve örneklerde gaz
 // (thr) varsa gaz azaltma/artırma. samples: ascentsim örnekleri ({ t, h (km), vrel (km/s, atmosfere göre), thr? }); veh: { stages: [{ t0, t1 }] };
 // tempK(h): sıcaklık (K). Dönüş: [{ t (gerçek s), name, kind }]
@@ -109,7 +115,7 @@ export function ascentCallouts({ samples, veh, towerM = 100, tempK }) {
   const tM1 = cross((s) => (s.h < 86 ? s.vrel / soundSpeed(tempK(s.h)) - 1 : -1));
   if (tM1 != null) out.push({ t: tM1, name: 'Mach 1', kind: 'm1' });
   const S = (veh && veh.stages) || [];
-  S.forEach((s, i) => out.push({ t: s.t1, name: `${i + 1}. kademe motor kesme`, kind: 'co' }));
+  S.forEach((s, i) => out.push({ t: s.t1, name: s.son || `${i + 1}. kademe motor kesme`, kind: 'co' }));
   if (samples.some((s) => typeof s.thr === 'number')) {                       // gaz değişimi (aynı kademe içinde, ≥ %5; bir rampa tek anons, 10 s içinde yinelenmez)
     let last = { dn: -Infinity, up: -Infinity };
     for (let i = 1; i < samples.length; i++) {

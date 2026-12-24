@@ -63,7 +63,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const got = new Map(); for (const e of M.events) { const c = C.cueOf(e); if (c) got.set(e.key, c.text); }
   const bad = [...got.values()].filter((t) => /undefined|NaN|null/.test(t)), miss = want.filter((k) => !got.has(k));
   const numOk = /\d/.test(got.get('SEP-CCAM_END') || '') && /\d.*×.*\d/.test(got.get('LOI_END') || '') && /\d/.test(got.get('SEP-SPRING') || '');
-  { const TD = await import('../js/touchdown.js'), post = TD.POST_LANDING.map((e) => C.cueOf({ ...e, msg: e.key === 'TILT' ? 'Yüzeyde duruş: araç dikeyden 1.2° eğik (temasta 0.9°, zemin eğimi 0.4°), kalkışa uygun' : e.msg }));
+  { const TD = await import('../js/touchdown.js'), post = TD.POST_LANDING.map((e) => C.cueOf({ ...e, msg: e.key === 'TILT' ? 'Yüzeyde duruş: araç dikeyden 1,2° eğik (temasta 0,9°, zemin eğimi 0,4°), kalkışa uygun' : e.msg }));
     check('yüzey evresi: motor emniyeti, duruş raporu (eğim iletiden), tank tahliyesi ve kalış kararı alt yazıları; kapanış çekimi temastan +96 s\'ye dek sürer (son olay +89 s)',
       post.every((c) => c && c.pri === 3) && /1,2°|1\.2°/.test(post[1].text) && Math.max(...TD.POST_LANDING.map((e) => e.dt)) < 96 - 5, post.map((c) => (c ? c.text : '—')).join(' | ')); }
   check('olay alt yazıları: APOLLO görevinin ayrılma/CCAM, MCC, LOI, DOI, irtifa çağrıları, toz, temas ışığı ve motor kesme olayları kısa metne döner; sayılar iletiden okunur', !miss.length && !bad.length && numOk,

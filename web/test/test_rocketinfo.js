@@ -23,7 +23,7 @@ for (const id of real) {
   check(I.sources.every((x, i) => /^https:\/\/[^\s]+$/.test(x.u) && x.t && used.has(i + 1)), `${id}: ${n} kaynak, hepsi https ve en az bir bilgiye bağlı`);
   const ds = I.missions.map((m) => m.date).filter((d) => d !== 'planlanıyor');
   check(ds.every((d) => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d + 'T00:00:00Z')) && d <= '2026-11-03') && ds.every((d, i) => !i || ds[i - 1] <= d) && I.missions.every((m) => m.date !== 'planlanıyor' || /Planlanıyor/.test(m.result)),
-    `${id}: ${I.missions.length} görev; tarihler geçerli, sıralı, 3 Kasım 2026'dan sonra değil (gelecek olanlar "planlanıyor")`);
+    `${id}: ${I.missions.length} görev; tarihler geçerli, sıralı, son fırlatma verisinden (23 Aralık 2026) sonra değil (gelecek olanlar "planlanıyor")`);
   check(I.stages.every((s) => s.engines && s.prop) && I.specs.length >= 6 && I.history.length >= 2, `${id}: kademeler (motor + yakıt), ≥ 6 teknik özellik, tarihçe`);
   const M = I.model;
   check(M.kind === 'glb' ? fs.existsSync(new URL('../' + M.file, import.meta.url)) && fs.statSync(new URL('../' + M.file, import.meta.url)).size < 1.5e6
