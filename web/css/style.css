@@ -681,7 +681,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
    geniş yatayda üst çubuk sola çekilir, panel ekranın üstünden başlar */
 @media (max-height: 430px) {
   #labPanel .labhead { padding: 5px 10px; min-height: 40px; }
-  #labPanel .labnav { padding: 3px 8px; }
+  #labPanel .labnav { padding: 3px 6px; gap: 2px; } #labPanel .labnav button { min-width: 33px; padding: 0 7px; }
   #lab-ay .ays { padding: 3px 6px; } #lab-ay .ays .ss { display: none; }
 }
 @media (max-height: 430px) and (min-width: 520px) {
@@ -694,7 +694,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 @media (max-height: 430px) and (min-width: 761px) {
   #modebar { left: calc(8px + var(--sl)); transform: none; top: calc(8px + var(--st)); }
   #labPanel, #skyPanel { top: calc(8px + var(--st)); }
-  body[data-mode="lab"] #labPanel:not([hidden]):has(> .labnav:not([hidden])) { display: grid; }
+  #labPanel:not([hidden]):has(> .labnav:not([hidden])) { display: grid; }
 }
 @media (max-height: 520px) and (min-width: 761px) { body.elle-kumanda #hud { max-height: calc(100dvh - 262px - var(--st) - var(--sb)); } }
 @media (pointer: coarse) { #manual :is(.hint, kbd) { display: none; } }          /* tuş ipuçları dokunmatikte yer kaplamasın */
@@ -723,6 +723,8 @@ body:is([data-mode="sky"], [data-mode="lab"]) .tilemode { max-width: min(480px, 
 }
 @media (max-height: 700px) and (min-width: 761px) {
   body[data-mode="sky"] .tilestatus { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } body[data-mode="sky"] .tilemode { left: calc(346px + var(--sl)); bottom: calc(62px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } }
+@media (max-height: 430px) and (min-width: 761px) { body[data-mode="sky"] :is(.tilestatus, .tilemode) { max-width: calc(100% - 744px - var(--sl) - var(--sr)); padding: 5px 8px; } body[data-mode="sky"] .tilemode span:not(:first-child) { display: none; } }          /* saatle panelin arası dar */
+@media (max-height: 430px) and (min-width: 761px) and (max-width: 839px) { body[data-mode="sky"] :is(.tilestatus, .tilemode) { display: none; } }
 body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalkış: alt bant ve hız düğmeleriyle çakışmasın (atıf zaten görünür) */
 
 /* Çarpma sekmesi */
