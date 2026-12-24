@@ -211,7 +211,6 @@ const dict = {
   "Tümleme: {0} gün boyunca noktadan en çok {1} uzaklaştı.": "Integration: over {0} days it got at most {1} from the point.",
   "Hatayı 10 kat küçültmek yalnız {0} kazandırır: kararsızlık üsteldir.": "Making the error 10 times smaller gains only {0}: the instability is exponential.",
   "kayma {0}": "shift {0}",
-  "kayma": "shift",
   "Saptırma brifingi": "Deflection briefing",
   "LS19 · Gezegen savunması": "LS19 · Planetary defence",
   "Yeni bir deneme kuralım mı?": "Shall we set up a new trial?",
@@ -3516,6 +3515,7 @@ const dict = {
 export const manual = {
   "3B model": "3D model",
   "sunucu": "server",
+  "kayma": "shift",
   "ağ bağlantısı kurulamadı": "no network connection",
   // çarpma riski: İngilizcede tekil biçimler (metin kaynakta "{0} …" kalıbıyla kurulur)
   "1 saat": "1 hour",
