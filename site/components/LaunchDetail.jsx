@@ -5,10 +5,12 @@
 import Link from 'next/link';
 import ElementBlock from './ElementBlock';
 import Countdown from './Countdown';
+import Freshness from './Freshness';
 import { ArrowOut, ArrowRight, Play } from './Icon';
 import { t, num, date, dateTime, netLabel, ll2tr, tblName } from '@/lib/i18n';
-import { countable } from '@/lib/launches';
-import { minInclination } from '@/lib/launch-detail';
+import { countable, isDone, isHeld } from '@/lib/launches';
+import { minInclination, flightId } from '@/lib/launch-detail';
+import { countryName } from '@/lib/country';
 import { withViz } from './viz';
 import { rocketViz, minIncViz } from './vizRows';
 
@@ -23,9 +25,9 @@ function dur(lang, sec) {
   return m ? `${m} ${U.m}` : `${s % 60} ${U.s}`;
 }
 // geri sayım çizelgesi: T−00:38:00, T+00:02:30 (gün varsa önde)
-export function tOffset(sec) {
+export function tOffset(sec, lang = 'en') {
   const s = Math.round(Math.abs(sec)), d = Math.floor(s / 86400), r = s % 86400;
-  return `T${sec < 0 ? '−' : '+'}${d ? `${d}d ` : ''}${pad2(Math.floor(r / 3600))}:${pad2(Math.floor((r % 3600) / 60))}:${pad2(r % 60)}`;
+  return `T${sec < 0 ? '−' : '+'}${d ? `${d} ${lang === 'tr' ? 'g' : 'd'} ` : ''}${pad2(Math.floor(r / 3600))}:${pad2(Math.floor((r % 3600) / 60))}:${pad2(r % 60)}`;
 }
 function localTime(lang, iso, tz) {
   if (!tz || !iso) return null;
@@ -33,7 +35,9 @@ function localTime(lang, iso, tz) {
     return new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: tz, timeZoneName: 'short' }).format(new Date(iso));
   } catch { return null; }
 }
-const coord = (lang, lat, lon) => (Number.isFinite(lat) && Number.isFinite(lon) ? `${num(lang, Math.abs(lat), 4)}° ${lat >= 0 ? 'N' : 'S'}, ${num(lang, Math.abs(lon), 4)}° ${lon >= 0 ? 'E' : 'W'}` : null);
+// yön harfleri dile göre (üs sayfalarıyla aynı): 34,6320° K, 120,6110° B
+const coord = (lang, lat, lon) => { const [n, s, e, w] = lang === 'tr' ? 'KGDB' : 'NSEW'; return Number.isFinite(lat) && Number.isFinite(lon) ? `${num(lang, Math.abs(lat), 4)}° ${lat >= 0 ? n : s}, ${num(lang, Math.abs(lon), 4)}° ${lon >= 0 ? e : w}` : null; };
+const countryOf = (lang, c) => (c.code ? countryName(lang, c.code) : c.name);
 const int = (lang, x) => (x == null ? null : num(lang, x, 0));
 const Ext = ({ href, children, className = 'lnk' }) => <a className={className} href={href} rel="noopener noreferrer" target="_blank">{children}<ArrowOut size={11} /></a>;
 const Src = ({ children }) => <p className="el__note lcd__src">{children}</p>;
@@ -46,7 +50,7 @@ function Sec({ id, title, children, className = '' }) {
   );
 }
 
-export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdated, flown }) {
+export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdated, flown, fetched }) {
   const T = t(lang), L = T.launch, F = L.f, tr = lang === 'tr', en = tr ? 'en' : undefined;
   const m = d.mission, v = d.vehicle, p = d.pad, c = d.counts;
   const unknown = d.payload === 'unknown';
@@ -55,7 +59,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
   const orbitName = m.orbit ? ll2tr(lang, 'orbit', m.orbit.abbrev, m.orbit.name) || m.orbit.abbrev : null;
   const orbitText = m.orbit ? `${orbitName}${m.orbit.abbrev && orbitName !== m.orbit.abbrev ? ` (${m.orbit.abbrev})` : ''}${m.orbit.body ? ` · ${m.orbit.body}` : ''}` : null;
   const statusText = ll2tr(lang, 'status', d.status.abbrev, d.status.name) || d.status.abbrev;
-  const live = Date.parse(d.net) > Date.now() - 60_000 && !['Success', 'Failure', 'Partial Failure'].includes(d.status.abbrev);
+  const live = Date.parse(d.net) > Date.now() - 60_000 && !isDone(d.status) && !isHeld(d.status);
   const winLen = d.windowStart && d.windowEnd ? (Date.parse(d.windowEnd) - Date.parse(d.windowStart)) / 1000 : null;
   const exact = countable(d.precision);
   const customers = m.agencies.map((a) => a.abbrev && a.name.length > 28 ? `${a.name} (${a.abbrev})` : a.name);
@@ -63,9 +67,11 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
   const minInc = minInclination(p.lat);
 
   // kurumlar: müşteri(ler), fırlatıcı, araç üreticisi (fırlatıcıdan farklıysa), uzay aracı işletmecisi
-  const ags = [...m.agencies.map((a) => [L.role.customer, a])];
-  if (d.provider) ags.push([L.role.provider, d.provider]);
-  if (v.manufacturer && (!d.provider || v.manufacturer.name !== d.provider.name)) ags.push([L.role.maker, v.manufacturer]);
+  // aynı kurum birden çok rolde olabilir (SpaceX hem müşteri hem fırlatıcı): tek kart, rolleri yan yana
+  const ags = [], addAg = (role, a) => { const e = ags.find((x) => x.a.name === a.name); if (e) e.roles.push(role); else ags.push({ roles: [role], a }); };
+  for (const a of m.agencies) addAg(L.role.customer, a);
+  if (d.provider) addAg(L.role.provider, d.provider);
+  if (v.manufacturer && (!d.provider || v.manufacturer.name !== d.provider.name)) addAg(L.role.maker, v.manufacturer);
 
   const missionRows = [
     ['i:tag', F.name, m.name || L.unknownPayload, null, 'text'],
@@ -80,9 +86,9 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
     ['i:clock', F.precision, L.prec[d.precision.kind] || L.prec.day, null, 'text'],
     exact && d.windowStart ? ['t₀', F.open, dateTime(lang, d.windowStart), null] : null,
     exact && d.windowEnd ? ['t₁', F.close, dateTime(lang, d.windowEnd), null] : null,
-    exact && winLen != null && winLen >= 0 ? ['Δt', F.length, winLen === 0 ? F.instant : dur(lang, winLen), null] : null,
+    exact && winLen != null && winLen >= 0 ? ['Δt', F.winLength, winLen === 0 ? F.instant : dur(lang, winLen), null] : null,
     exact ? ['i:clock', F.local, localTime(lang, d.net, p.tz), null, null, p.tz] : null,
-    d.probability != null ? ['P', F.prob, `${int(lang, d.probability)} %`, null] : null,
+    d.probability != null ? ['P', F.prob, tr ? `%${int(lang, d.probability)}` : `${int(lang, d.probability)}%`, null] : null,
     d.weather ? ['i:cloud', F.weather, d.weather, null, 'text'] : null,
   ];
   const statusRows = [
@@ -122,7 +128,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
   const padRows = [
     ['i:pin', F.padName, p.name, null, 'text'],
     ['i:pin', F.site, p.location, null, 'text'],
-    p.country ? ['i:globe', F.country, p.country.name, null, 'text'] : null,
+    p.country ? ['i:globe', F.country, countryOf(lang, p.country), null, 'text'] : null,
     coord(lang, p.lat, p.lon) ? ['φ λ', F.coords, coord(lang, p.lat, p.lon), null] : null,
     p.tz ? ['i:clock', F.tz, p.tz, null] : null,
     p.total != null ? ['Σ', F.padTotal, int(lang, p.total), null] : null,
@@ -191,6 +197,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
               <div><dt>{L.net}</dt><dd className="mono">{netLabel(lang, d.net, d.precision)}</dd></div>
             </dl>
             {stream ? <a className="btn btn--paper" href={stream.url} rel="noopener noreferrer" target="_blank"><Play />{stream.official ? L.watch : L.watchOther}</a> : <p className="nl__msg nl__msg--quiet">{L.noStream}</p>}
+            {fetched ? <Freshness className="nl__upd" fetched={fetched} label={L.fetched(dateTime(lang, fetched))} stale={L.stale} /> : null}
           </div>
         </div>
       </div>
@@ -198,13 +205,13 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
       <Sec id="lcd-ag" title={L.sec.agencies}>
         {!m.agencies.length ? <p className="ca__lead">{unknown ? L.noCustomerUnknown : L.noCustomer}</p> : null}
         <ul className="ms">
-          {ags.map(([role, a]) => (
-            <li key={`${role}-${a.name}`} className="ms__item">
+          {ags.map(({ roles, a }) => (
+            <li key={a.name} className="ms__item">
               <h3 className="ms__name">{a.name}</h3>
               <p className="ms__tags">
-                <span className="flag flag--ink">{role}</span>
+                {roles.map((x) => <span key={x} className="flag flag--ink">{x}</span>)}
                 {a.type ? <span className="flag">{ll2tr(lang, 'agency', a.type)}</span> : null}
-                {a.countries.map((x) => <span key={x.code || x.name} className="flag" title={x.name || undefined}>{x.code || x.name}</span>)}
+                {a.countries.map((x) => <span key={x.code || x.name} className="flag" title={countryOf(lang, x) || undefined}>{x.code || x.name}</span>)}
               </p>
               <dl className="ms__facts">
                 {a.abbrev ? <div><dt>{F.abbrev}</dt><dd className="mono">{a.abbrev}</dd></div> : null}
@@ -348,7 +355,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
               <tbody>
                 {(gcat.record ? [gcat.record] : gcat.recent).map((l) => (
                   <tr key={l.tag}>
-                    <td>{l.date}{l.time ? ` ${l.time}` : ''}</td><td>{l.flight || '—'}</td><th scope="row" className="txt">{l.mission || '—'}</th>
+                    <td>{l.date}{l.time ? ` ${l.time}` : ''}</td><td>{flightId(l.flight) || '—'}</td><th scope="row" className="txt">{l.mission || '—'}</th>
                     <td className="txt">{[l.site, l.pad].filter(Boolean).join(' · ') || '—'}</td>
                     <td className="txt">{l.outcome === 'S' ? L.out.S : <span className={l.outcome === 'F' ? 'flag flag--ink' : 'flag'}>{L.out[l.outcome] || l.outcome}</span>}</td>
                   </tr>
@@ -411,7 +418,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
           <div className="tbl" role="region" aria-label={tblName(lang, L.sec.timeline)} tabIndex={0}>
             <table>
               <thead><tr><th scope="col">{L.tlCols.t}</th><th scope="col">{L.tlCols.event}</th><th scope="col">{L.tlCols.desc}</th></tr></thead>
-              <tbody>{d.timeline.map((e, k) => <tr key={k}><td>{tOffset(e.t)}</td><th scope="row" className="txt" lang={en}>{e.label}</th><td className="txt lcd__wrap" lang={en}>{e.description || '—'}</td></tr>)}</tbody>
+              <tbody>{d.timeline.map((e, k) => <tr key={k}><td>{tOffset(e.t, lang)}</td><th scope="row" className="txt" lang={en}>{e.label}</th><td className="txt lcd__wrap" lang={en}>{e.description || '—'}</td></tr>)}</tbody>
             </table>
           </div>
         </Sec>

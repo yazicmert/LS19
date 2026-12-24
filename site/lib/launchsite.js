@@ -62,7 +62,7 @@ export function siteSummary(s) {
   return { rot: rotSpeed(lat), minInc: inc0, geoDv: geo, geoExtra: geo - geo0, range: RANGES[s.slug] || null };
 }
 
-// üssün özellikleri (sayfadaki "Özellikler" bloğu): veri tarihine göre etkinlik, etkin rampalar, son yıllarda uçan roketler, ulaşılan
+// üssün özellikleri (sayfadaki "Özellikler" bloğu): veri tarihine göre etkinlik, son yıllarda kullanılan rampalar, son yıllarda uçan roketler, ulaşılan
 // en sık ulaşılan yörünge eğimleri (başarılı, yörüngesel, eğimi bilinen fırlatmalar; 1°'ye yuvarlanmış). Eşikler: etkin = son 2 yılda
 // fırlatma; rampa ve roket için son 3 yıl.
 export function siteFeatures(s, today) {

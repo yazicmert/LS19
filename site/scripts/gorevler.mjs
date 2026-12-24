@@ -35,7 +35,7 @@ if (launches.length < 7000 || sat.length < 60000 || orgs.size < 1000) throw new 
 
 // sitenin öteki verileri: bağlantılar için
 const SITES = read('sites.json').sites, siteOf = new Map();
-for (const s of SITES) for (const l of s.launches) siteOf.set(l.tag, s.slug);
+for (const s of SITES) for (const l of [...s.launches, ...(s.aborts || [])]) siteOf.set(l.tag, s.slug);
 const ROCKETS = new Map(read('rockets.json').vehicles.map((v) => [v.name, v.slug]));
 const CRAFT = read('craft.json').craft, craftOf = new Map();
 for (const c of CRAFT) for (const t of c.tags || []) craftOf.set(t, c);

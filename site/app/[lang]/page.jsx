@@ -36,7 +36,7 @@ export default async function Home({ params }) {
             <Lookup lang={lang} objects={OBJECTS.map(lookupRecord)} />
           </div>
           <aside className="lead__side" aria-labelledby="nl-h">
-            <NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="nl-h" />
+            <NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="nl-h" fetched={up.fetched} />
           </aside>
         </section>
         <TodayBlock lang={lang} index={homeIndex(lang)} title={L.gvt.homeT} all={L.gvt.homeAll} empty={L.gvt.homeEmpty} headingId="today-h" />

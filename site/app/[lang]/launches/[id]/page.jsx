@@ -23,7 +23,7 @@ async function load(id) {
   if (r.notFound) return { notFound: true };
   if (r.error) return { error: r.error };
   const d = mapLaunchDetail(r.raw);
-  return d ? { d, flown: r.from === 'single' && Date.parse(d.net) < Date.now() } : { notFound: true };   // listede yok ve zamanı geçmiş: fırlatıldı
+  return d ? { d, fetched: r.fetched, flown: r.from === 'single' && Date.parse(d.net) < Date.now() } : { notFound: true };   // listede yok ve zamanı geçmiş: fırlatıldı
 }
 const titleOf = (L, d) => d.mission.name || L.unknownTitle(d.vehicle.short || d.vehicle.name);
 
@@ -48,7 +48,7 @@ export default async function Launch({ params }) {
   return (
     <>
       <Masthead lang={lang} current="launches" altPath={`/launches/${d.id}`} />
-      <LaunchDetail lang={lang} d={d} rocket={rocket} gcat={gcat} objects={objects} gcatUpdated={RK_UPDATED} flown={r.flown} />
+      <LaunchDetail lang={lang} d={d} rocket={rocket} gcat={gcat} objects={objects} gcatUpdated={RK_UPDATED} flown={r.flown} fetched={r.fetched} />
       <Footer lang={lang} />
     </>
   );

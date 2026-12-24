@@ -4,7 +4,7 @@
   "20580": [
    { "date": "1993-12-02", "kind": "service", "mission": "STS-61", "en": "First servicing mission corrects the mirror's spherical aberration.", "tr": "İlk bakım görevi aynanın küresel sapmasını düzeltir." },
    { "date": "1997-02-11", "kind": "service", "mission": "STS-82", "en": "Second servicing mission installs new instruments.", "tr": "İkinci bakım görevi yeni aletler takar." },
-   { "date": "1999-12-19", "kind": "service", "mission": "STS-103", "en": "Servicing mission 3A replaces the gyroscopes.", "tr": "3A bakım görevi jiroskopları değiştirir." },
+   { "date": "1999-12-20", "kind": "service", "mission": "STS-103", "en": "Servicing mission 3A replaces the gyroscopes.", "tr": "3A bakım görevi jiroskopları değiştirir." },
    { "date": "2002-03-01", "kind": "service", "mission": "STS-109", "en": "Servicing mission 3B installs the Advanced Camera for Surveys.", "tr": "3B bakım görevi Gelişmiş Tarama Kamerası'nı takar." },
    { "date": "2009-05-11", "kind": "service", "mission": "STS-125", "en": "The last servicing mission; no visits since.", "tr": "Son bakım görevi; o günden bu yana ziyaret yok." }
   ],
