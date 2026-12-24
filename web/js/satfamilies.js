@@ -19,7 +19,7 @@ export const FAMILY_KEYS = Object.keys(FAMILIES);
 export const FAMILY_DIR = 'models/fam/';
 
 const BY_NAME = [
-  [/^STARLINK-(\d+)/, (m) => (+m[1] >= 30000 ? 'starlink_v2' : 'starlink_v1')],
+  [/^STARLINK-(\d+)/, (m) => (+m[1] >= 10000 ? 'starlink_v2' : 'starlink_v1')],         // 11xxx (telefona doğrudan, DTC) ve 30000'den sonrası: v2 mini
   [/^STARLINK/, () => 'starlink_v2'],                                       // STARLINK-DTC vb.
   [/^ONEWEB/, 'oneweb'],
   [/^KUIPER/, 'kuiper'],

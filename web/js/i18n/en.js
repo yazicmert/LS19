@@ -2073,6 +2073,7 @@ const dict = {
   "Yükselti: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 ve diğerleri)": "Elevation: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 and others)",
   // ---------------------------------------------------------------- js/passes.js
   "görünür": "visible",
+  "uzak": "too far",
   "gölgede": "in shadow",
   "gündüz": "daylight",
   // ---------------------------------------------------------------- js/pdg.js
@@ -2415,6 +2416,8 @@ const dict = {
   "veri bekleniyor…": "waiting for data…",
   "Güneşte": "Sunlit",
   "Gölgede": "In shadow",
+  "Sönük": "Too faint",
+  "uydu çıplak gözle seçilemeyecek kadar uzakta": "satellite is too far away to see with the naked eye",
   "Gökte {0}° {1}": "In the sky {0}° {1}",
   "Ufkun altında": "Below the horizon",
   "sürekli gökte · {0}° {1}": "always in the sky · {0}° {1}",
@@ -2462,7 +2465,7 @@ const dict = {
   "(yok)": "(missing)",
   "{0} (GPU, yok)": "{0} (GPU, missing)",
   // ---------------------------------------------------------------- js/tracker.js
-  "{0}'de {1} yönünden doğuyor, en yüksek {2}° ({3}), {4}'de batıyor.": "Rises in the {1} at {0}, max {2}° ({3}), sets at {4}.",
+  "{0}'de {1} yönünde görünüyor, en yüksek {2}° ({3}), {4}'de batıyor.": "Appears in the {1} at {0}, max {2}° ({3}), sets at {4}.",
   "{0} geçişi 5 dk sonra": "{0} pass in 5 min",
   "{0} geçişi 5 dk sonra — {1}": "{0} pass in 5 min — {1}",
   // ---------------------------------------------------------------- js/tracker.js
@@ -2694,6 +2697,7 @@ const dict = {
   "{0} (#{1}) takip listesine ekle": "Add {0} (#{1}) to the watch list",
   "Geçişleri görmek için takip listesine uydu ekle.": "Add a satellite to the watch list to see its passes.",
   "Uydu verisi bekleniyor…": "Waiting for satellite data…",
+  "{0}: güncel yörünge verisi yok": "{0}: no current orbit data",
   "Geçişler hesaplanıyor…": "Calculating passes…",
   "3 gün içinde çıplak gözle görünen geçiş yok.": "No naked-eye visible passes in the next 3 days.",
   "Tüm geçişleri göster": "Show all passes",
@@ -2848,6 +2852,7 @@ const dict = {
   "periyot {0}": "period {0}",
   "ilk yörüngesi": "initial orbit",
   "güncel yörünge verisi yok": "no current orbit data",
+  "uydu verisi hizmetine ulaşılamıyor": "satellite data service is unreachable",
   "geçersiz NORAD numarası": "invalid NORAD number",
   "uydu verisi henüz yüklenmedi": "satellite data not loaded yet",
   "CelesTrak GP (tek kayıt, etkin listede değil)": "CelesTrak GP (single record, not in the active list)",

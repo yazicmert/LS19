@@ -37,7 +37,7 @@ for (const y of G.yerler) {
     if (p.kind !== r.tur || p.visible !== !!r.v) { turHata++; return; }
     if (r.v) enUc = Math.max(enUc, Math.abs(p.visFrom - r.v[0]), Math.abs(p.visTo - r.v[1]));
   });
-  const iyi = tam.length === y.gecis.length && !turHata && enUc < 7000 && enZaman < 3000 && say['görünür'] >= 5;
+  const iyi = tam.length === y.gecis.length && !turHata && enUc < 1500 && enZaman < 3000 && say['görünür'] >= 5;
   okV &&= iyi;
   console.log(`  ${y.ad}: ${tam.length}/${y.gecis.length} geçiş (${Object.entries(say).map(([k, n]) => `${n} ${k}`).join(', ')}); ${turHata} tür farkı, görünür aralığın ucunda en çok ${(enUc / 1000).toFixed(1)} sn, doğuş/batışta ${(enZaman / 1000).toFixed(1)} sn → ${iyi ? 'TAMAM' : 'HATA'}`);
 }
@@ -51,11 +51,8 @@ for (const [ms, lat, lon, alt] of G.iz) {
   const st = P.stateAt(rec, ms), yon = P.ecfFromGeodetic(lat, lon, 0);          // jeodezik alt noktanın yer merkezinden yönü (3B küre de haritayı bu yöne çizer)
   const iz = P.groundTrack(rec, ms, 0, 1, 4).pts[0];
   enIz = Math.max(enIz, aciK(iz.p, yon)); enAlt = Math.max(enAlt, Math.abs(st.alt - alt));
-  for (const minEl of [0, 10]) for (const q of P.footprint(iz.p, st.alt, minEl, 16)) {
-    // merkez açı λ: kenardaki gözlemci uyduyu tam minEl yükseklikte görür (küre): tan(el) = (cos λ − R/r) / sin λ
-    const lam = aciK(q, iz.p) * D2, el = Math.atan2(Math.cos(lam) - P.R_E / (P.R_E + st.alt), Math.sin(lam)) / D2;
-    enDaire = Math.max(enDaire, Math.abs(el - minEl));
-  }
+  // kenar noktasının yönündeki (WGS-84 elipsoidi) gözlemci uyduyu tam ufkunda görür
+  for (const q of P.footprint(st.ecf, 16)) enDaire = Math.max(enDaire, Math.abs(P.lookAngles({ lat: Math.atan(q[2] / Math.hypot(q[0], q[1]) / (1 - 1 / 298.257223563) ** 2) / D2, lon: Math.atan2(q[1], q[0]) / D2, h: 0 }, st.ecf).el));
 }
 const okI = enIz < 0.02 && enAlt < 0.5 && enDaire < 1e-6;
 console.log(`  yer izi Skyfield'den en çok ${enIz.toFixed(4)}° (${G.iz.length} an), irtifa ${enAlt.toFixed(2)} km; kapsama dairesinin kenarında yükseklik hatası ${enDaire.toExponential(1)}° → ${okI ? 'TAMAM' : 'HATA'}`);
@@ -67,8 +64,25 @@ while (!(r = it.next()).done) { slices++; const now = performance.now(); maxSlic
 const same = JSON.stringify(r.value) === JSON.stringify(ps), total = performance.now() - t0;
 console.log(`  dilimli tarama: ${slices} dilim, en uzun dilim ${maxSlice.toFixed(1)} ms (toplam ${total.toFixed(0)} ms), sonuç tek seferlikle ${same ? 'aynı' : 'FARKLI'}`);
 const ok2 = same && slices >= 30 && maxSlice < 40 && P.PASS_SLICE === 256;           // 3 gün / 30 s = 8640 adım → 33 dilim
-const ge = P.findPassesIter({ ...rec, no: 0.0043 }, obs, Date.parse('2026-09-29T00:00:00Z'), 3), g1 = ge.next();        // yer sabit uydu: geçiş kavramı yok, dilimsiz biter
-const ok3 = g1.done && Array.isArray(g1.value);
+// Öteki yörüngeler (öğeler uydurma, sınıfları gerçek): eliptik yörüngenin yer izi yerin içine girmez; yer sabit uydu tek 'sabit' kayıttır, eğik yer
+// eşzamanlı uydu ise doğup batar; 20.000 km'deki uydu Güneş'te ve gece olsa da çıplak gözle görünür sayılmaz
+const T0 = Date.parse('2026-09-29T00:00:00Z'), yap = (tur, e, i, w, M, W = 40) => S.json2satrec({ OBJECT_NAME: 'DENEME', OBJECT_ID: '2020-001A', NORAD_CAT_ID: 99001, EPOCH: '2026-09-29T00:00:00', MEAN_MOTION: tur,
+  ECCENTRICITY: e, INCLINATION: i, RA_OF_ASC_NODE: W, ARG_OF_PERICENTER: w, MEAN_ANOMALY: M, BSTAR: 0, MEAN_MOTION_DOT: 0, MEAN_MOTION_DDOT: 0, EPHEMERIS_TYPE: 0, CLASSIFICATION_TYPE: 'U', ELEMENT_SET_NO: 999, REV_AT_EPOCH: 1 });
+const heo = yap(2.006, 0.74, 63.4, 270, 10); let enDerin = 1e9, enAdim = 0, enKose = 0;
+for (const r of [heo, rec, yap(1.0027, 0.0002, 0.05, 0, 0), yap(2.0057, 0.01, 55, 30, 0), yap(1.0027, 0.07, 41, 270, 0)]) {
+  const p = P.groundTrack(r, T0).pts, n = (v) => Math.hypot(...v);
+  for (let k = 1; k < p.length; k++) { enDerin = Math.min(enDerin, n(p[k].p.map((x, j) => (x + p[k - 1].p[j]) / 2)) - P.R_E); enAdim = Math.max(enAdim, aciK(p[k].p, p[k - 1].p)); }
+  if (p.length > P.IZ_EN_COK) enAdim = 99;
+}
+{ const q = P.turAnlari(heo, T0).map((ms) => P.propagate(heo, ms).p), d = q.slice(1).map((v, k) => v.map((x, j) => x - q[k][j])); for (let k = 1; k < d.length; k++) enKose = Math.max(enKose, aciK(d[k], d[k - 1])); }
+const bol = P.izBol([{ ms: 1, p: 'a' }, { ms: 2, p: 'b' }, { ms: 3, p: 'c' }], 2.5, 'x'), okB = bol.gecmis.join('') === 'abx' && bol.gelecek.join('') === 'xc';
+const okIz = enDerin > 9 && enAdim < 3 && enKose < 3 && okB;
+console.log(`  yer izi (eliptik, yer sabit, seyrüsefer, eğik eşzamanlı): en alçak kiriş ortası +${enDerin.toFixed(1)} km, en uzun adım ${enAdim.toFixed(2)}°; eliptik yörünge çizgisinde en keskin köşe ${enKose.toFixed(2)}° → ${okIz ? 'TAMAM' : 'HATA'}`);
+const dog = { lat: 0, lon: 100, h: 0 }, geo = P.findPasses(yap(1.0027, 0.0002, 0.05, 0, 0), obs, T0, 3), igso = [0, 90, 180, 270].map((W) => P.findPasses(yap(1.0027, 0.005, 55, 0, 0, W), obs, T0, 3));
+const gps = [0, 90, 180].flatMap((W) => P.findPasses(yap(2.0057, 0.01, 55, 30, 0, W), dog, T0, 3));
+const ok3 = geo.length === 1 && geo[0].kind === 'sabit' && igso.some((L) => L.length >= 2 && L.every((p) => p.rise && p.set.ms > p.rise.ms))
+  && gps.length > 5 && gps.every((p) => !p.visible) && gps.some((p) => p.kind === 'uzak');
+console.log(`  yer sabit: ${geo[0].kind}; eğik eşzamanlı: ${igso.map((L) => (L[0] && L[0].kind === 'sabit' ? 'sabit' : L.length + ' geçiş')).join(', ')}; seyrüsefer: ${gps.length} geçiş, ${gps.filter((p) => p.kind === 'uzak').length} uzak, ${gps.filter((p) => p.visible).length} görünür → ${ok3 ? 'TAMAM' : 'HATA'}`);
 // Gözlemci kamerası geometrisi (observerFrame): ISS'in geçiş boyunca kameradan görülen yüksekliği = geçiş tablosunun lookAngles yüksekliği;
 // eski yöntem (aynı jeodezik enlemle küre üstüne konan nokta, radyal dikey) 41° enlemde dereceler mertebesinde sapıyordu
 let worstFrame = 0, worstOld = 0;
@@ -96,4 +110,4 @@ for (let k = 0; k < 24; k++) {
 console.log(`  çerçeve zinciri: TEME→ICRF→ITRF ile TEME→PEF (GMST) arasında en büyük fark ${worstChain.toFixed(1)} m (UT1−UTC ≈ 0,09 s ihmali)`);
 const okC = worstChain < 150;
 const tem = P.observerFrame(10, 20, 0).east, okE = Math.abs(Math.hypot(...tem) - 1) < 1e-15;
-console.log(ok && okV && okI && ok2 && ok3 && ok4 && okE && okC ? 'TAMAM' : 'HATA'); process.exit(ok && okV && okI && ok2 && ok3 && ok4 && okE && okC ? 0 : 1);
+console.log(ok && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 'TAMAM' : 'HATA'); process.exit(ok && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 0 : 1);

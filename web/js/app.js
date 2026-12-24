@@ -57,7 +57,7 @@ import { MainLink } from './producersync.js';
 import { PixelGovernor, floorRatio } from './perfgov.js';
 import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
-import { LOC, workerOpts, isEn, setLang } from './i18n.js';
+import { LOC, workerOpts, isEn, setLang, t as tr } from './i18n.js';
 import { installGlossary } from './glossary.js';
 import { initG3dPanel } from './g3dpanel.js';
 import { Launches } from './launches.js';
@@ -500,9 +500,12 @@ function setSkyCam(mode) {
 }
 function followSat(id, dist = 60) {
   if (S.MODE !== 'sky') setWorkspace('sky');
+  // konumu bilinmeyen uyduya kilitlenilmez (kamera Dünya'nın merkezine düşerdi); veri sonradan kesilirse son konumda kalınır
+  let son = S.tracker.icrfOf(id, curT());
+  if (!son) { S.skyui.toast(S.sats.byId ? tr('{0}: güncel yörünge verisi yok', S.tracker.name(id)) : tr('Uydu verisi henüz yüklenmedi.')); return; }
   const i = S.sats.indexOf(id); if (i >= 0) S.sats.select(i);
   const mdl = S.sats.modelOf(id);                                   // gerçek modeli olan uydunun içine girilmesin
-  focusOn({ kind: 'sat', fn: (tt) => S.tracker.icrfOf(id, tt), R: (mdl ? mdl.size : S.sats.familySizeM(id)) / 2000 }, dist); S.skyui.setCamButtons('');
+  focusOn({ kind: 'sat', fn: (tt) => (son = S.tracker.icrfOf(id, tt) || son), R: (mdl ? mdl.size : S.sats.familySizeM(id)) / 2000 }, dist); S.skyui.setCamButtons('');
 }
 function lookAtSat(id) {
   setSkyCam('OBS');

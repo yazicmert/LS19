@@ -94,9 +94,10 @@ export function icrfToItrf(jdTT) {
   const jdUT1 = jdTT - deltaT(jdTT) / 86400;
   return mm(Rz(gast(jdUT1, jdTT)), npb(jdTT).R);
 }
+// (her karede ve yörünge çizgisinde yüzlerce kez çağrılır: hızlı presesyon-nütasyon; tam seri çağrı başına ~0,2 ms)
 // SGP4'ün TEME çerçevesi -> GCRS(≈ICRF): r_TOD = R3(−Eq)·r_TEME (Eq: ekinoks denklemi; Vallado, "TEME"), r_GCRS = NPBᵀ·r_TOD. Matris (satırlar)
 export function temeToIcrf(jdTT) {
-  const n = npb(jdTT), R = n.R;
+  const n = npbFast(jdTT), R = n.R;
   const eq = eqEquinox(n);
   const c = Math.cos(-eq), s = Math.sin(-eq), R3 = [[c, s, 0], [-s, c, 0], [0, 0, 1]];
   const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
