@@ -697,7 +697,7 @@ Toplam Δv tüm fırsatlarda ~5.910 m/s, birkaç m/s farkla. Gerçek roketlerde 
 - Güdüm:
   - Dikey yükseliş, kısa eğilme, sonra hücum açısı sıfır yerçekimi dönüşü.
   - Üst kademelerde kapalı döngü uç güdüm: a_r = 6 (r₁ − r − v_r τ)/τ² + 2 v_r/τ. Bu, PEG/E-güdümünün düşey kanalı.
-- Çözüm: eğilme açısı, birinci kademe ayrılma irtifasına uyacak şekilde; itki ölçeği, giriş hızına uyacak şekilde seçiliyor. İkisi sönümlü Newton ile birlikte çözülüyor.
+- Çözüm: eğilme açısı, birinci kademe ayrılma irtifasına uyacak şekilde; itki ölçeği, giriş hızına uyacak şekilde seçiliyor. İkisi sönümlü Newton ile birlikte çözülüyor; yakınsamazsa (SLS: ayrılma 47 yerine 37,7 km'de kalıyordu) itki ölçeği taranıp eğilme açısı ikiye bölmeyle bulunuyor.
 - Kaynaklar: Wikipedia "Gravity turn"; arXiv 2008.13239; NASA NTRS 20180002035.
 
 **Apollo 11 karşılaştırması** (NASA SP-4029):
@@ -712,7 +712,9 @@ Altı roketin hepsinde max-Q 53–79 s'de ve 11 km civarında (tipik 10–15 km)
 
 Canlandırmada yol bu benzetimden geliyor: zaman gerçek (tasarımın çıkış süresi roketin giriş zamanı), yay açısı ve irtifa görevin giriş noktasına oturtuluyor.
 
-**Dikey kalkış (düzeltme).** Yol eylemsiz düzlemde çizildiği ve yay açısı giriş noktasına ölçeklendiği (ör. ×0,76) için Dünya dönüşünden gelen yatay hız da ölçekleniyordu; düzleme dik dönüş bileşeni de yoktu. Rampa ise Dünya ile 408 m/s döner: roket rampadan ~100 m/s geri kalıyor, T+13 s'de 290 m irtifadayken rampanın 1,3 km batısında görünüyordu (merdiven çıkar gibi eğik yükseliş). Düzeltme (`ascent.js`): yola c(t) = Δv₀ · t · (1 − s(τ)) eklenir; Δv₀ rampanın hızı ile yolun kalkıştaki yatay hızı arasındaki fark, s düzgün basamak. Kalkışta roket rampanın tam hızını taşır, girişte c = 0 ve c′ = 0 olur, yol görevin giriş durumuna yine oturur. Hız çizilen yolun türevidir (yere göre hız kalkışta 0'dan başlar). Ölçüm (`test_ascent.js`): T+13 s'de rampadan yana 1,8–2,2 m (Saturn V, SLS, genel); girişte konum farkı < 7 m. Son %8'de hız görevin giriş hızıyla yumuşakça birleşiyor; fiziğe geçişte hız sıçraması yok (önce 85 m/s idi).
+**Göstergelerin kaynağı.** Yay açısı tasarımın sabit giriş noktasına (16°) sıkıştığından çizilen yolun türevi hızı olduğundan küçük verir (Saturn V, S-II kesmesinde 3,51 km/s ve 807 km). Hız, Mach, eylemsiz hız ve menzil bu yüzden doğrudan benzetimden okunuyor: 6,51 km/s ve 1526 km (SP-4029: 6,513 km/s ve 1618 km). Çizilen giriş noktası gerçekten yakındır (1.400 km yerine Saturn V'de ~2.600 km olmalı).
+
+**Dikey kalkış (düzeltme).** Yol eylemsiz düzlemde çizildiği ve yay açısı giriş noktasına ölçeklendiği (ör. ×0,76) için Dünya dönüşünden gelen yatay hız da ölçekleniyordu; düzleme dik dönüş bileşeni de yoktu. Rampa ise Dünya ile 408 m/s döner: roket rampadan ~100 m/s geri kalıyor, T+13 s'de 290 m irtifadayken rampanın 1,3 km batısında görünüyordu (merdiven çıkar gibi eğik yükseliş). Düzeltme (`ascent.js`): yola c(t) = Δv₀ · t · (1 − s(τ)) eklenir; Δv₀ rampanın hızı ile yolun kalkıştaki yatay hızı arasındaki fark, s düzgün basamak. Kalkışta roket rampanın tam hızını taşır, girişte c = 0 ve c′ = 0 olur, yol görevin giriş durumuna yine oturur. Çizimin hızı bu yolun türevidir (yere göre hız kalkışta 0'dan başlar). Ölçüm (`test_ascent.js`): T+13 s'de rampadan yana 1,8–2,2 m (Saturn V, SLS, genel); girişte konum farkı < 7 m. Son %8'de hız görevin giriş hızıyla yumuşakça birleşiyor; fiziğe geçişte hız sıçraması yok (önce 85 m/s idi).
 
 **Görsellik:**
 

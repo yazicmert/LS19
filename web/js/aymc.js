@@ -15,6 +15,8 @@ const CMP_COL = { opt: '#5ee7ff', free: '#ffb36b', zem: '#c4a5ff' };          //
 // metin parçaları " · " ile ayrı düğümler (çeviri her parçayı ayrı eşler)
 const cell = (cls, v) => { const td = mk('td', cls); (Array.isArray(v) ? v : [v]).forEach((t, k) => { if (k) td.append(' · '); td.append(mk('span', null, t)); }); return td; };
 
+const imza = (g) => JSON.stringify([g.tStart, g.design.cfg || null, g.vehicle]);                  // hangi görev uçuruluyor
+
 export class AyMC {
   // get(): { tStart, design, landing, vehicle, profileName } — o anki görev (app.js)
   constructor({ get }) {
@@ -37,7 +39,7 @@ export class AyMC {
     const N = +$('#mcN').value || 50, tliSigma = Math.max(0, Math.min(10, +$('#mcTli').value || 0)), nav = $('#mcNav').value !== 'off', fault = nav ? $('#mcFault').value : 'none';
     const K = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, N)), id = ++this.id;
     const landings = cmp ? ['opt', 'free', 'zem'] : [g.landing];
-    this.opts = { N, tliSigma, nav, fault, landing: g.landing, landings, cmp, total: N * landings.length, vehicle: g.vehicle, profileName: g.profileName, t0: performance.now(), stages: (g.design.STAGES || []).length };
+    this.opts = { imza: imza(g), N, tliSigma, nav, fault, landing: g.landing, landings, cmp, total: N * landings.length, vehicle: g.vehicle, profileName: g.profileName, t0: performance.now(), stages: (g.design.STAGES || []).length };
     this.runs = []; this.busy = true; this.left = K;
     $('#mcRun').disabled = true; $('#mcCmp').disabled = true; $('#mcStop').hidden = false; $('#mcOut').hidden = false; this.progress();
     for (let k = 0; k < K; k++) {
@@ -48,6 +50,11 @@ export class AyMC {
       w.postMessage({ id, tStart: g.tStart, design: g.design, landing: g.landing, landings, seeds, tliSigma, nav, fault });
       this.ws.push(w);
     }
+  }
+  // app.js yeni görev kurunca çağırır: eski görevin denemesi durur, ekranda kalan sonuçların kime ait olduğu yazılır
+  gorev(g) {
+    if (!this.opts || !(this.busy || this.runs.length) || imza(g) === this.opts.imza) return;
+    this.stop('Görev değişti: aşağıdaki sonuçlar önceki göreve aittir.');
   }
   stop(msg) {
     for (const w of this.ws) w.terminate(); this.ws = []; this.busy = false;

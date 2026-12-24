@@ -86,6 +86,7 @@ console.log('bağlantı');
   // bozuk ya da tanınmayan değerler atılır; eski ?profile= bağlantısı yalnız profil (full değil)
   L = A.ayStateFromLink(qs({ date: '2026-13-45', profile: 'YOK', yer: 'A13', roket: 'X', rampa: '-3', arac: 'üç', gudum: 'opt', park: 'abc', bekle: 'GEO' }), opt);
   check(L.full && !L.date && !L.profile && !L.moonSite && !L.rocket && !L.pad && !L.vehicle && L.landing === 'opt' && !L.custom, 'bozuk değerler atılır');
+  check(!A.ayStateFromLink(qs({ date: '2026-02-31' }), opt).date && !A.ayStateFromLink(qs({ date: '2027-02-29' }), opt).date && A.ayStateFromLink(qs({ date: '2028-02-29' }), opt).date === '2028-02-29', 'takvimde olmayan gün atılır (31 Şubat 3 Mart\'a kaymaz)');
   L = A.ayStateFromLink(qs({ profile: 'nrho', date: '2026-10-13' }), opt);
   check(!L.full && L.profile === 'NRHO' && L.date === '2026-10-13', 'eski ?profile=&date= bağlantısı çalışır (küçük harf de)');
   check(A.ayStateFromLink(qs({ mode: 'lab', exp: 'ay', tab: 'dv' }), opt) === null && A.ayStateFromLink(qs({ hedef: '99942' }), opt) === null, 'Ay görevi anahtarı yoksa bağlantı durumu yok');
@@ -98,5 +99,25 @@ console.log('bağlantı');
   check(csv[0].split(',').length === 11 && csv[1].includes('"https://x/?a=1,2"') && /^[\x00-\x7f]+$/.test(csv[0]), 'CSV: 11 sütun, ASCII başlık, virgüllü alan tırnaklı');
   check(/ayStateFromLink\(q, \{ profiles: PROFILES, validSite \}\)[\s\S]*await applyAyLink\(L\);\s*designAuto = !L;[^\n]*\n\s*startDesign\(/.test(app) && /writeAyUrl\(u\);/.test(app) && /if \(d\.type === 'ready'\) syncAyUrl\(\)/.test(app), 'app.js: açılışta bağlantı tasarımdan önce uygulanır; adres görev hazır olunca yazılır, deneyden çıkınca silinir');
   check(/id="ayLink"/.test(ay) && /id="ayHist"[\s\S]*id="ayHistTbl"[\s\S]*id="ayHistCsv"[\s\S]*id="ayHistClear"/.test(ay), 'Sonuç adımı: Bağlantıyı kopyala ve Denemelerim');
+}
+
+// ---------------------------------------------------------------- 4. sonuç kartı ve "Denemelerim": uçulan görev (ayui.js, sahte sayfa)
+console.log('sonuç kartı');
+{
+  const { sahteSayfa } = await import('./sahte_dom.js'), { $ } = sahteSayfa(), { AyUI } = await import('../js/ayui.js');
+  const ev = (key, dv, x = {}) => ({ key, dv, ...x }), ucus = [ev('TLI', 0), ev('TLI_CUT', 3.156), ev('MANUAL', 3.206, { dvm: 50 }), ev('MCC-1', 3.206, { dvm: 1 }), ev('LOI', 3.207), ev('LOI_END', 4.036), ev('DOI', 4.036), ev('DOI_END', 4.058), ev('PDI', 4.058), ev('INDI', 5.960)];
+  const N = { TLI: 3156, 'MCC-1': 1, 'MCC-2': 0, 'MCC-3': 0, LOI: 829, LLOI: 829, DOI: 22, PDI: 1902 }, ui = { nominal: N, design: { profile: 'APOLLO' }, events: ucus, tab: 'dv', setTab() {} }, gud = [];
+  const Y = new AyUI({ ui, restart() {}, link: (g) => { gud.push(g); return { qs: 'date=2026-10-13&gudum=' + g }; } });
+  const st = { profileName: 'Apollo, hızlı (LLO 110 km, 2 tur)', dateISO: '2026-10-13', ready: true, done: true, result: { ...res, ok: true }, vehicle: 'two', landing: 'opt', flown: 'opt', dvUsed: 5960, optimalOk: true };
+  Y.update(st); const satir = () => Object.fromEntries($('#ayVTbl tbody').children.map((r) => r.children.map((c) => c.textContent)));
+  check(satir()['Kullanılan Δv'] === '5.960,0 m/s' && satir()['Nominale göre'] === '+50,0 m/s' && Y.hist[0].dv === 5960, 'kullanılan Δv elle yakışı da sayar (50 m/s), nominale farkta görünür');
+  Y.update({ ...st, landing: 'zem' });
+  check(/Optimal/.test($('#ayVD').textContent) && !/ZEM/.test($('#ayVD').textContent) && gud.join() === 'opt' && Y.hist.length === 1 && /Optimal/.test(Y.hist[0].setup), 'inişten sonra seçilen güdüm biten uçuşun kartını ve geçmiş satırını yeniden adlandırmaz');
+  Y.update({ ...st, done: false, result: null }); ui.nominal = null; ui.events = ucus.filter((e) => e.key !== 'INDI'); Y.update({ ...st, dvUsed: 4500 });
+  check(satir()['Kullanılan Δv'] === '4.500,0 m/s' && !('Nominale göre' in satir()), 'nominal hazır değilse ya da iniş yakışı bitmediyse yalnız harcanan Δv yazılır');
+  // başarısız tasarımdan çıkış: yalnız tarih değil, son kurulan görevin bütün ayarları geri gelir (app.js)
+  const gd = app.slice(app.indexOf("$('#loadBack').onclick = () => {\n"), app.indexOf('// Δv panelinin "Nominal" sütunu'));
+  check(['rocket:', 'lander:', 'site:', 'moonSite:', 'vehicleMode = kurulan.vehicle', 'startDesign(kurulan ? goodDate : DEFAULT_DATE)'].every((s) => gd.includes(s)) && /kurulan = \{ cfg: d\.design\.cfg/.test(app), 'başarısız tasarımdan geri dönüş son kurulan görevi (yörünge, roket, rampa, iniş yeri, araç) geri getirir');
+  check(/type === 'restarted'\) \{\n\s*manual\.throttle = 0; modGoster\('PRO'\)/.test(app), 'baştan başlatınca ve olaya atlayınca elle kumanda düğmeleri de İleri kipine döner');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

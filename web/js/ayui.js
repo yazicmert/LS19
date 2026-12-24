@@ -16,7 +16,7 @@ const distText = (m) => (m == null ? '—' : m < 1000 ? fmt(m, 1) + ' m' : fmt(m
 
 export class AyUI {
   // ui: UI (ui.js); restart(): görevi baştan başlatır (app.js)
-  // link(): şu anki görevin bağlantısı { qs, url } ya da null; open(qs): bağlantıdaki görevi kurar ve tasarlar; site(): görüntülenen iniş yerinin adı
+  // link(güdüm?): şu anki görevin bağlantısı { qs, url } ya da null (güdüm verilirse seçim yerine o yazılır); open(qs): bağlantıdaki görevi kurar ve tasarlar; site(): görüntülenen iniş yerinin adı
   // urlOf(qs): geçmiş satırının tam adresi (CSV)
   constructor({ ui, restart, link = () => null, open = null, site = () => '', urlOf = (qs) => qs }) {
     this.ui = ui; this.sig = ''; this.vsig = ''; this.hadResult = false; this.link = link; this.open = open; this.site = site; this.urlOf = urlOf;
@@ -34,14 +34,14 @@ export class AyUI {
   }
   focusStep(id) { const b = document.querySelector(`#lab-ay > .tabs .tab[data-tab="${id}"]`); if (b) b.focus({ preventScroll: true }); }
   markSeen() { const b = document.querySelector('#lab-ay > .tabs .tab[data-tab="dv"]'); if (b) b.classList.remove('new'); }
-  // nominal ve gerçekleşen Δv toplamı: Δv tablosuyla aynı tanım (yalnız ikisi de bilinen manevralar), m/s
-  dvTotals() {
-    const ui = this.ui, N = ui.nominal; if (!N || !ui.design) return { used: null, nom: null };
-    const act = dvFromEvents(ui.events); let used = 0, nom = 0, n = 0;
-    for (const k of dvKeys(ui.design)) if (act[k] != null && N[k] != null) { used += act[k]; nom += N[k]; n++; }
-    return n ? { used, nom } : { used: null, nom: null };
+  // harcanan toplam Δv (m/s): aracın sayacı (elle yakışlar ve tabloda satırı olmayanlar dahil); nominal toplam yalnız görev motorlu inişi bitirdiyse karşılaştırılabilir
+  dvTotals(st) {
+    const ui = this.ui, N = ui.nominal, used = Number.isFinite(st.dvUsed) ? st.dvUsed : null;
+    if (!N || !ui.design || dvFromEvents(ui.events).PDI == null) return { used, nom: null };
+    const v = dvKeys(ui.design).map((k) => N[k]).filter((x) => x != null);
+    return { used, nom: v.length ? v.reduce((a, b) => a + b, 0) : null };
   }
-  // st: { profileName, dateISO, designing, ready, running, done, met, result, vehicle, landing, optimalOk }
+  // st: { profileName, dateISO, designing, ready, running, done, met, result, vehicle, landing (seçim), flown (uçulan güdüm), dvUsed (m/s), optimalOk }
   update(st) {
     const sums = { gorev: sumGorev(st), arac: sumArac(st), ucus: sumUcus(st), dv: sumSonuc(st) };
     const sig = JSON.stringify(sums) + (st.ready ? 1 : 0) + (st.optimalOk ? 1 : 0);
@@ -59,8 +59,8 @@ export class AyUI {
     if (has && !this.hadResult && this.ui.tab !== 'dv') { const b = document.querySelector('#lab-ay > .tabs .tab[data-tab="dv"]'); if (b) b.classList.add('new'); }
     if (!has) this.markSeen();
     this.hadResult = has;
-    const tot = has ? this.dvTotals() : { used: null, nom: null };
-    const v = verdict(has ? st.result : null, { dvUsed: tot.used, dvNominal: tot.nom, profileName: st.profileName, vehicle: st.vehicle, landing: st.optimalOk ? st.landing : 'zem', rocket: st.rocket });
+    const tot = has ? this.dvTotals(st) : { used: null, nom: null };
+    const v = verdict(has ? st.result : null, { dvUsed: tot.used, dvNominal: tot.nom, profileName: st.profileName, vehicle: st.vehicle, landing: st.flown || (st.optimalOk ? st.landing : 'zem'), rocket: st.rocket });
     if (fresh) this.remember(st, v, tot.used);
     const vsig = JSON.stringify(v);
     if (vsig === this.vsig) return; this.vsig = vsig;
@@ -79,8 +79,8 @@ export class AyUI {
   }
   // biten uçuş: geçmişe (aynı bağlantı ve aynı sonuç bir kez; en yenisi üstte)
   remember(st, v, dvUsed) {
-    const L = this.link(); if (!L) return;
-    const r = st.result, setup = [sumArac(st), r.manual ? t('elle iniş') : ''].filter(Boolean).join(' · ');
+    const L = this.link(st.flown); if (!L) return;
+    const r = st.result, setup = [sumArac({ ...st, landing: st.flown || st.landing }), r.manual ? t('elle iniş') : ''].filter(Boolean).join(' · ');
     const row = ayHistoryRow(r, v, { date: new URLSearchParams(L.qs).get('date') || st.dateISO, launchISO: st.dateISO, setup: `${sumGorev({ ...st, designing: false }).split(' · ')[0]} · ${setup}`, site: this.site(), dvUsed, link: L.qs });
     const same = (h) => h.link === row.link && h.title === row.title && h.prop === row.prop && h.miss === row.miss;
     this.hist = [row, ...this.hist.filter((h) => !same(h))].slice(0, HIST_MAX); saveHist(this.hist); this.renderHist();

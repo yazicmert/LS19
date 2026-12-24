@@ -122,7 +122,7 @@ const SECTIONS = [
 
 const NOTES = [
   'Baskın cisim: araç Ay\'ın gösterim bölgesindeyse (varsayılan 66.100 km) Ay, değilse Dünya; tüm büyüklükler o cisme göre.',
-  'Dünya\'da irtifa WGS-84 elipsoidine göre jeodeziktir; Ay\'da ortalama yarıçapa (1737,4 km) ve iniş yeri yüzeyine (1735,47 km) göre ayrı verilir.',
+  'Dünya\'da irtifa WGS-84 elipsoidine göre jeodeziktir; Ay\'da ortalama yarıçapa (1737,4 km) ve seçili iniş yerinin yerel yüzeyine göre ayrı verilir.',
   'Yüzeye göre hız, cismin gerçek dönme vektörüyle v − ω×r olarak bulunur (Dünya: IERS dönme hızı × gerçek kutup; Ay: yönelim matrisinin türevi).',
   'Yörünge elemanları osküle koniktir: yalnız merkez cismin çekimi; J2, üçüncü cisimler ve itki dışarıda. "Koniğin geçerliliği" bunun ne kadar yaklaşık olduğunu gösterir.',
   'Δv Tsiolkovsky denklemiyledir ve motorun saydığı Δv ile aynı büyüklüktür. Δv payı = kademenin kalan Δv\'si − o kademenin yapacağı planlı manevraların kalanı; bozulmasız uçuşta sabit kalır, plan dışı harcama onu azaltır.',
