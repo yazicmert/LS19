@@ -110,7 +110,7 @@ check('modül ön yüklemesi', ['briflagrange', 'briflagrangetext', 'brifcarpma'
   check('geçmiş çizgisi iki örnek adımından uzun boşlukta kopar', dilimle([[0, 1], [7, 1], [14, 1], [40, 1], [47, 1], [61, 1]]).map((d) => d.length).join() === '3,3');
   const h = (v, n = 0) => u.histText({ ctl: { klass: 'free', neden: 'x' }, lastBoostMs: 0, slopeKmDay: v / 365.25, expKmDay: 0, boostCount: n });
   check('yükselen yörünge "eksi alçalma" diye yazılmaz', /3,7 km\/yıl yükselme/.test(h(3.7)) && /12,0 km\/yıl alçalma/.test(h(-12)) && /ölçülebilir eğim yok/.test(h(-0.02)) && !/-/.test(h(3.7)));
-  const S = { camera: { fov: 50 }, canvas: { clientWidth: 390, clientHeight: 780 } }, uz = (fitH, p) => ImpactBrief.prototype.gunesUzaklik.call({ h: { world: S }, fitH, card: { offsetWidth: 374 } }, p, 0);
+  const S = { camera: { fov: 50 }, canvas: { clientWidth: 390, clientHeight: 780 } }, uz = (fitH, p) => ImpactBrief.prototype.gunesUzaklik.call({ h: { world: S }, fitH, card: { offsetWidth: 374 } }, p, [1.5e8, 0, 0]);
   check('telefonda Güneş–Dünya–asteroit kartın üstündeki alana sığar', uz(200, null) > 1.2e9 && uz(200, [9e8, 0, 0]) > 4 * uz(200, null));
 }
 

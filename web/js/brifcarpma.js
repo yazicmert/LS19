@@ -128,10 +128,10 @@ export class ImpactBrief extends BriefShell {
         c.mode = 'SOLAR'; c.dist = 4.6e8; c.el = 1.05; c.wide = c.fit = true;
         this.placePin('E', [0, 0, 0], 'Dünya'); show.add('E');
         const i = this.sel.id && A.index ? A.index.get(this.sel.id) : null, p = i != null ? A.geoPos(i, t) : null;
-        c.dist = this.gunesUzaklik(p, t);
+        c.dist = this.gunesUzaklik(p, E.sunPos(t));
         if (c.obj && p) { if (A.sel !== i) A.select(i); this.placePin('a', p, this.label(this.sel.id), null, { on: true }); show.add('a'); }
       } else {                                                                     // uydular: Dünya; seçilen cisim yakından (arkada Dünya)
-        c.mode = 'EARTH'; c.wide = c.fit = false;
+        c.mode = 'EARTH'; c.wide = false; c.fit = !!c.obj;
         const p = c.obj && this.sel.id != null ? this.h.satPos(this.sel.id, t) : null;
         if (p) {
           const n = Math.hypot(...p), u = p.map((q) => q / n);
@@ -146,9 +146,9 @@ export class ImpactBrief extends BriefShell {
     return a;
   }
   // Güneş, Dünya ve seçilen asteroit kartın açıkta bıraktığı alana sığsın (telefonda kartın üstü, masaüstünde sağı): en uzaktakinin uzaklığı alanın yarı boyunun ~%84'ü
-  gunesUzaklik(p, t) {
+  gunesUzaklik(p, S) {
     const W = this.h.world, cv = W.canvas; if (!cv || !W.camera) return 4.6e8;
-    const w = cv.clientWidth, h = cv.clientHeight, S = E.sunPos(t), r = Math.max(Math.hypot(...S), p ? Math.hypot(p[0] - S[0], p[1] - S[1], p[2] - S[2]) : 0);
+    const w = cv.clientWidth, h = cv.clientHeight, r = Math.max(Math.hypot(...S), p ? Math.hypot(p[0] - S[0], p[1] - S[1], p[2] - S[2]) : 0);
     const px = 0.42 * (this.fitH ? Math.min(this.fitH, w) : Math.min(h, w > 700 ? w - (this.card.offsetWidth || 432) - 14 : w));
     return Math.max(4.6e8, r * h / 2 / Math.tan(W.camera.fov * Math.PI / 360) / px);
   }
