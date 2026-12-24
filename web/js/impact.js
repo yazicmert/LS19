@@ -28,8 +28,12 @@ const REENTRY_KM = 120, MAX_DAYS = 300 * 365.25, YEAR = 365.25;
 // Çok eksantrik (Ay–Güneş) yörüngede tek perije geçişi cismi yakalamaz: yeniden giriş daha alçak ortalama perijede sayılır. 464 gerçek GTO/HEO yeniden girişinin
 // iki yarısında ayrı ayrı en iyi 50–70 km (basıklık düzeltmesinden önce ve sonra); 2 aydan kısa kala 2 kat içinde: 80 km'de %53, 60 km'de %74 (§4.2e–f)
 const DEEP_REENTRY_KM = 60;
+// Ortalama Ay–Güneş modelinin geçerli olduğu en büyük yarı büyük eksen (km). Temmuz 2025 TLE'lerinden 17 ay sonraki gerçek perijeyle karşılaştırma (36 uydu): a ≤ 67.000 km'de
+// (manevra yapmayanlarda) fark ≤ 60 km; Chandra'da (80.800 km) 580, MMS'te (97.500 km) 730 km. Aynı yörüngelerin tam sayısal çözümünde (gerçekten farkı ≤ 60 km) perije 380–470 km'nin
+// altına inmiyor, ortalama model ise 4–6 yıl içinde yeniden giriş veriyordu (docs/fizik_denetimi.md §4.2i). Bu yüzden ötesinde tarih verilmez (durum 'uzak').
+const DEEP_MAX_A = 75000;
 export const DEEP_PERIOD_MIN = 225;                                     // SGP4 derin uzay sınırı: bundan uzun periyotta Ay–Güneş çekimi perijeyi değiştirir
-// assessSat().durum: nodata (kayıt geçersiz) · reentry (perije < 120 km) · high (perije > 1400 km) · nodrag (sürüklenme verisi yok ve öncül kapalı) · decaying · long (> 300 yıl ya da sınanabilir ufkun ötesi: beyond)
+// assessSat().durum: nodata (kayıt geçersiz) · reentry (perije < 120 km) · high (perije > 1400 km) · uzak (a > 75.000 km: Ay–Güneş modeli yetersiz, tarih yok) · nodrag (sürüklenme verisi yok ve öncül kapalı) · decaying · long (> 300 yıl ya da sınanabilir ufkun ötesi: beyond)
 // güven kodları ve ekrandaki adları
 export const CONF_TR = { high: 'yüksek', mid: 'orta', low: 'düşük' };
 // geçmişe göre kontrol sınıfı (controlFromHistory().klass) ve ekrandaki adları
@@ -341,6 +345,7 @@ export function assessSat(o, nowMs = Date.now(), withCurve = true, hist = null, 
   if (ls) { hh = [Math.sin(inc) * Math.sin(raan), -Math.sin(inc) * Math.cos(raan), Math.cos(inc)]; const nd = [Math.cos(raan), Math.sin(raan), 0], q = cross(hh, nd); eh = nd.map((x, i) => x * Math.cos(argp) + q[i] * Math.sin(argp)); }
   const off0 = geodetic ? geoOff(eh) : 0;
   if (hp0 + off0 < reK) return { ...base, durum: 'reentry', lifeDays: 0, reentryMs: epochMs, conf: 'high', curve: [[0, hp0, ha0]] };
+  if (ls && a0 > DEEP_MAX_A) return { ...base, durum: 'uzak', lifeDays: Infinity, reentryMs: Infinity, conf: 'low' };
   // sürüklenme ihmal edilebilir (yüzyıllar); Ay–Güneş çekimi perijeyi yine de indirebilir (ör. Cluster II: 2026'da perije 1 yılda 4.600 km'den yeniden girişe)
   if (hp0 > 1400 && !ls) return { ...base, durum: 'high', lifeDays: Infinity, conf: 'mid' };
   const bstar = +o.BSTAR, ndot = +o.MEAN_MOTION_DOT;
@@ -565,6 +570,7 @@ export function fmtRange(rg, nowMs = Date.now()) {
 export function fmtReentry(r, nowMs = Date.now()) {
   if (!r || r.durum === 'nodata') return 'hesaplanamadı';
   if (r.durum === 'high') return 'çok yüksek yörünge: sürüklenme ihmal edilebilir (yüzyıllar)';
+  if (r.durum === 'uzak') return 'tarih verilmez: Ay ve Güneş\'in çekimi perijeyi binlerce km oynatıyor, ortalama model bu uzaklıkta yeterince duyarlı değil';
   if (r.durum === 'nodrag') return 'belirsiz: sürüklenme verisi yok (B* ≤ 0)';
   if (r.durum === 'reentry') return 'yeniden giriş aşamasında (perije < 120 km)';
   const pn = r.method === 'prior' ? ' · sürüklenme verisi yok (B* ≤ 0): sınıfının tipik B*\'ı ile kaba tahmin' : '';

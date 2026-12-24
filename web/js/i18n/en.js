@@ -1765,6 +1765,7 @@ const dict = {
   "{0} ay": "{0} months",
   "hesaplanamadı": "could not be computed",
   "çok yüksek yörünge: sürüklenme ihmal edilebilir (yüzyıllar)": "very high orbit: drag negligible (centuries)",
+  "tarih verilmez: Ay ve Güneş'in çekimi perijeyi binlerce km oynatıyor, ortalama model bu uzaklıkta yeterince duyarlı değil": "no date given: the Moon's and Sun's gravity move the perigee by thousands of km, and the averaged model is not accurate enough at this distance",
   "belirsiz: sürüklenme verisi yok (B* ≤ 0)": "uncertain: no drag data (B* ≤ 0)",
   "yeniden giriş aşamasında (perije < 120 km)": "in the re-entry phase (perigee < 120 km)",
   "> 300 yıl (çok yavaş bozunma)": "> 300 years (very slow decay)",

@@ -371,6 +371,16 @@ function cart(hp, ha, inc, raan, argp, t0, days, flags) {
   ok(P.length > 2500 && K.satirlar.filter((r) => !r.olay).length > 500, `sansürlü örnek: ${K.meta.cisim} cisim, ${K.satirlar.length} tahmin, ${K.satirlar.filter((r) => !r.olay).length} sansürlü (yörüngede, ${K.meta.sansurTarihi})`);
   ok(cov.length >= 6 && cov.every((x) => x.ok), `LEO olası aralığın Kaplan–Meier kapsaması (hedef %68), bağımsız örnek: ${msg.join(' · ')}`);
 }
+// ================================================================ ortalama Ay–Güneş modelinin geçerlilik sınırı (Chandra, MMS)
+// Temmuz 2025 – Aralık 2026 (17 ay): ortalama model perijede Chandra'da 580, MMS'te 730 km saptı; tam sayısal çözüm (≤ 60 km sapma) yeniden giriş göstermiyor. Tarih verilmemeli;
+// model sınırının altındaki SMILE türü yörünge (a ≈ 69.000 km) tahmin almaya devam eder.
+{
+  const T0 = NOW, gp = (hp, ha, inc, raan, argp, b) => ({ ...rec(hp, ha, b), INCLINATION: inc, RA_OF_ASC_NODE: raan, ARG_OF_PERICENTER: argp });
+  const mms = assessSat(gp(11151, 171024, 60, 10, 160, 0), T0, false), cxo = assessSat(gp(13401, 135426, 50, 100, 310, 0), T0, false), smile = assessSat(gp(7709, 118280, 70, 100, 290, 0), T0, false);
+  ok(mms.durum === 'uzak' && cxo.durum === 'uzak' && smile.durum !== 'uzak', 'a > 75.000 km: ortalama Ay–Güneş modeliyle yeniden giriş tarihi verilmez');
+  ok(/tarih verilmez/.test(fmtReentry(mms, T0)) && !selectSats([{ o: {}, id: 1, h: null, r: mms }], { now: T0, ctl: 0 }).sel.length, 'uzak yörünge: metin tarih içermez, düşecekler listesine girmez');
+}
+
 // ================================================================ derin uzay gerçek yeniden girişler (Cluster II, ESA)
 // Çok eksantrik yörüngeli (a ≈ 72.000 km, e ≈ 0,85) Cluster uyduları; perijeyi Ay–Güneş çekimi bir yılda ~4.600 km'den indirdi. TLE: CelesTrak geçmişi;
 // yeniden giriş anları ESA'nın açıklamaları (tools/yeniden_giris_ornegi.mjs, --derin). B* = 0: sürüklenme bilgisi yok, iniş yalnız Ay–Güneş + J2'den.

@@ -93,7 +93,7 @@ export class ImpactBrief extends BriefShell {
     } else {
       const x = c.sats && c.sats.list.find((q) => q.id === this.sel.id); if (!x) { this.go(1); return; }
       const r = x.r, rem = (r.reentryMs - now) / 864e5;
-      v = { kind: 'info', title: tr('{0}: {1} atmosfere girer', x.o.OBJECT_NAME, rem < 730 ? fmtDate(r.reentryMs) : String(new Date(r.reentryMs).getUTCFullYear())), detail: tr('{0} sonra (güven: {1}). Tahmin manevrasız senaryodur; çoğu parça yanar.', fmtSpan(rem), CONF_TR[r.conf] || CONF_TR.low) };
+      v = { kind: 'info', title: tr('{0}: {1} atmosfere girer', x.o.OBJECT_NAME, rem < 730 ? fmtDate(r.reentryMs) : String(new Date(r.reentryMs).getUTCFullYear())), detail: tr('{0} sonra (güven: {1}). Tahmin manevrasız senaryodur; çoğu parça yanar.', tr(fmtSpan(rem)), tr(CONF_TR[r.conf] || CONF_TR.low)) };
       rows = [['NORAD', String(x.id)], ['Yörünge', `${Math.round(r.perigeeKm)} × ${Math.round(r.apogeeKm)} km`], ['Tahmini yeniden giriş', fmtReentry(r, now)], ['Kontrol durumu', controlNote(ageYears(x.o, now))]];
       acts = [{ go: 'follow', t: 'Kamerayla izle' }, { go: 'panel', t: 'Panelde ayrıntılar' }];
     }
