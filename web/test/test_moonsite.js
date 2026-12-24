@@ -105,7 +105,7 @@ for (const id of Object.keys(LUNAR_SITES)) {
     'kapalı profil × yer kombinasyonu yok (L2 halo × Apollo 12/17 de sonraki pencerede yakınsar: docs/laboratuvar.md)');
   let def = ''; try { designMission(tOf(startMs), () => {}, { ...PROFILES.APOLLO.cfg }); } catch (e) { def = e.message; }
   const src = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
-  check(def === '' && /retry = opts\.retry && cfg\.moonSite && cfg\.moonSite !== DEFAULT_SITE \? 2 : 0/.test(src('design.js')), 'yeniden deneme yalnız istenince ve yalnız Apollo 11 dışında (hazır tasarımlar bit düzeyinde aynı)');
+  check(def === '' && /retry = !opts\.retry \? 0 : cfg\.moonSite && cfg\.moonSite !== DEFAULT_SITE \? 2 : 1/.test(src('design.js')), 'yeniden deneme yalnız istenince (Apollo 11 yerinde bir, ötekilerde iki pencere; hazır tasarımlar bit düzeyinde aynı)');
   check(/cfg, \{ retry: true \}\)/.test(src('app.js')) && !/retry/.test(src('windowscan.js')) && !/retry/.test(src('profilecompare.js')) && !/retry/.test(src('designwork.js').replace(/\/\/.*$/gm, '')), 'yeniden denemeyi yalnız Tasarla açar; pencere/gün taramaları ve profil karşılaştırması (iş parçacığı dahil) açmaz');
   check(ephSpanDays({ moonSite: 'A16' }) === 200 && ephSpanDays({ MOONSITE: 'A16' }) === 200 && ephSpanDays({}) === 120 && ephSpanDays(null) === 120 && D.LAUNCH.t_launch + 40 * 86400 < tStart + 200 * 86400,
     'efemeris penceresi: Apollo 11 dışında 200 gün (iki yeniden deneme + görev sığar), varsayılanda 120 gün (eskisi gibi)');

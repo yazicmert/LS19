@@ -1991,6 +1991,7 @@ const dict = {
   "{0} yakıtı {1} yakışında bitti: boş kademe ayrılıyor, yakış sıradaki kademeyle sürüyor": "{0} ran out of propellant during the {1} burn: the empty stage separates and the next stage continues the burn",
   "{0} yakıtı {1} yakışında bitti, yakış yarım kaldı": "{0} ran out of propellant during the {1} burn; the burn is incomplete",
   "{0} yakıtı {1} yakışında bitti": "{0} ran out of propellant during the {1} burn",
+  "{0} yakıtı iniş sırasında bitti": "{0} ran out of propellant during the descent",
   "{0} yarım kaldı: periselen {1} km, aposelen {2} km": "{0} incomplete: periselene {1} km, aposelene {2} km",
   "{0} 1. yakış yarım kaldı: periselen {1} km, aposelen {2} km": "{0} burn 1 incomplete: periselene {1} km, aposelene {2} km",
   "NRI yarım kaldı: referansa uzaklık {0} km": "NRI incomplete: distance to the reference {0} km",

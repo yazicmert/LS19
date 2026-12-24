@@ -516,7 +516,7 @@ function sizeTli(K, dvTli, incT = 28.5) {
 // tFrom: en erken fırlatma (motor zamanı); progress(msg, frac); cfg: görev yapılandırması
 // Üreteç: her ilerleme adımında durur (yield). designMission eşzamanlı koşar (Node testleri, worker),
 // designMissionAsync adımlar arasında tarayıcıya nefes aldırır (ana iş parçacığında çizim/ilerleme çubuğu donmaz).
-// opts.retry: Apollo 11 dışındaki yerde yakınsamayan aydınlanma penceresinden sonra en çok iki sonraki pencere denensin mi (yalnız Tasarla: app.js;
+// opts.retry: tasarlanamayan aydınlanma penceresinden sonra sonraki pencere (Apollo 11 yerinde bir, öteki yerlerde en çok iki) denensin mi (yalnız Tasarla: app.js;
 // pencere/gün taramaları ve profil karşılaştırması "bu tarih" içindir, açmaz)
 export function designMission(tFrom, progress = () => {}, cfg = DEFAULT_CONFIG, opts = {}) {
   const g = designSteps(tFrom, progress, cfg, opts);
@@ -536,14 +536,14 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
   const log = (m, f) => progress(m, f);
   log('Yapılandırma: ' + configLabel(cfg), 0.01);
   if (cfg.rocket && cfg.site && !padAllowed(cfg.rocket, cfg.site.id)) throw new Error(`${rocketOf(cfg.rocket).name} ${cfg.site.name} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seçin)`);
-  // Apollo 11 dışındaki iniş yerlerinde bir aydınlanma penceresi yakınsamazsa sonraki pencere (≈ 1 kameri ay sonra) denenir, en çok iki kez:
-  // "Tasarla" o tarihten sonraki ilk UYGUN pencereyi kurar. Her deneme tasarım bağlamını (K) baştan kurar. Varsayılan yerde davranış değişmez.
-  const retry = opts.retry && cfg.moonSite && cfg.moonSite !== DEFAULT_SITE ? 2 : 0;
+  // Bir aydınlanma penceresi tasarlanamazsa (varış geometrisi, TLI, fırlatma fırsatı) sonraki pencere (≈ 1 kameri ay sonra) denenir: "Tasarla" o tarihten sonraki
+  // ilk UYGUN pencereyi kurar. Her deneme tasarım bağlamını (K) baştan kurar. Apollo 11 yerinde bir kez (efemeris 120 gün yüklüdür), öteki yerlerde en çok iki kez (200 gün).
+  const retry = !opts.retry ? 0 : cfg.moonSite && cfg.moonSite !== DEFAULT_SITE ? 2 : 1;
   let D = null, K = null, tF = tFrom;
   for (let k = 0; ; k++) {
     try { ({ D, K } = yield* designAttempt(cfg, tF, log)); break; }
     catch (e) {
-      if (!(k < retry && /yakınsamadı/.test(e.message))) throw k ? new Error(`${e.message}: ${siteOf(cfg.moonSite).name} için ${k + 1} aydınlanma penceresi denendi`) : e;
+      if (!(k < retry && /yakınsamadı|geometrisi çözülemedi|fırsatı bulunamadı|transferi bulunamadı/.test(e.message))) throw k ? new Error(`${e.message}: ${siteOf(cfg.moonSite).name} için ${k + 1} aydınlanma penceresi denendi`) : e;
       tF += LUNATION_RETRY;
       log(`Bu aydınlanma penceresinde ${e.message.toLowerCase()}; sonraki pencere deneniyor (${E.utcString(tF).slice(0, 10)} sonrası)`, 0.05);
     }
@@ -583,7 +583,7 @@ function* designAttempt(cfg, tFrom, log) {
 }
 
 // fırlatma fazlaması yinelemesi: tasarım ↔ en yakın fırlatma anı; bir fırsatın varışı çözümsüzse sıradaki fırsata (öteki azimut ya da ertesi gün) geçilir
-const PHASE_ITERS = 20, NEXT_OPP = '  bu fırsatta varış çözümü yok; sıradaki fırlatma fırsatı deneniyor';
+const PHASE_ITERS = 20, PHASE_TOL = 120, NEXT_OPP = '  bu fırsatta varış çözümü yok; sıradaki fırlatma fırsatı deneniyor';
 
 // ---------------------------------------------------------------- Apollo profili (LLO)
 function* designApollo(K, tFrom, log) {
@@ -625,7 +625,7 @@ function* designApollo(K, tFrom, log) {
     alt = opts.slice(1, 4).map((o) => tP + o.delta);
     tP += opt.delta;
   }
-  if (!sol) throw new Error('TLI tasarımı yakınsamadı');
+  if (!sol || Math.abs(opt.delta) > PHASE_TOL) throw new Error('TLI tasarımı yakınsamadı');      // fazlama oturmadı: fırlatma anı park düzlemiyle uyuşmaz
   return {
     profile: 'APOLLO',
     TLI: { x: sol.x, t_ign: sol.t_ign, phat: sol.phat, hhat: sol.hhat },
@@ -672,7 +672,7 @@ function* designHaloInner(K, tFrom, log) {
   const s = unit(K.moonSite.icrf(tL)), zp = mtv(E.moonIcrfToMe(tL), [0, 0, 1]), n0 = unit(sub(zp, scale(s, dot(zp, s)))), m0 = cross(s, n0);
   const hOf = (b) => scale(add(scale(n0, Math.cos(b)), scale(m0, Math.sin(b))), -1);
   let dep = null, ref = null, nEval = 0;
-  for (const opt of [{ key: 'peri', tof: hoh(st.rpKm), anchorOff: 0, name: 'perilünden' }, { key: 'apo', tof: hoh(st.raKm), anchorOff: 0.5 * Ts, name: 'apolünden' }]) {
+  for (const opt of [{ key: 'peri', tof: hoh(st.rpGridKm), anchorOff: 0, name: 'perilünden' }, { key: 'apo', tof: hoh(st.raKm), anchorOff: 0.5 * Ts, name: 'apolünden' }]) {
     const tD0 = tP2 - opt.tof, anchor = tD0 + opt.anchorOff;
     const R = ephemerisHalo(orb, anchor, hc.revs, { before: 1.0 });
     yield;
@@ -792,7 +792,7 @@ function* designHaloInner(K, tFrom, log) {
     alt = opts.slice(1, 4).map((o) => tA + o.delta);
     tA += opt.delta;
   }
-  if (!sol) throw new Error('TLI tasarımı yakınsamadı');
+  if (!sol || Math.abs(opt.delta) > PHASE_TOL) throw new Error('TLI tasarımı yakınsamadı');      // fazlama oturmadı: fırlatma anı park düzlemiyle uyuşmaz
   const nri = nriDv(sol.t_P, sol.xArr);
   const [, vH] = ref.state(sol.t_P);
   return {

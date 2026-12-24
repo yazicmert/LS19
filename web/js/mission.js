@@ -1290,6 +1290,7 @@ export class Mission {
     if (!tip.stable) why.push(`araç devrildi (yön ${tip.dirDeg}°)`);
     if (!slopeOk) why.push(`eğim ${slopeDeg.toFixed(1)}° > ${TOUCH.SLOPE.toFixed(0)}°`);
     if (!ok) why.push(...this.fuelWhy());
+    if (!ok && this.veh.active.prop <= 0 && !this.fuelOut.some((f) => f.stage === this.veh.active.name)) why.push(`${this.veh.active.name} yakıtı iniş sırasında bitti`);
     if (ok && !attOk) why.push(`temas yönelimi ${tilt.toFixed(1)}° > ${TOUCH.TILT.toFixed(0)}°`);
     if (ok && !rateOk) why.push(`temas açısal hızı ${rate.toFixed(1)}°/s (sapma ${yawRate.toFixed(1)}°/s)`);
     this.result = { t, utc: E.utcString(t), posErr_m: [p[0] * 1000, p[1] * 1000], v_mps: [v[0] * 1000, v[1] * 1000, vz], prop: this.veh.active.prop, ok, manual,
