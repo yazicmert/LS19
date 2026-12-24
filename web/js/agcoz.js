@@ -1,4 +1,4 @@
-// Kendi uydum: STL ve OBJ → üçgen ağ (dizinsiz: köşe, normal, STL'de yüz rengi). Saf hesap: DOM ve three.js yok; iş parçacığında (agwork.js) koşar ki 40 MB'lık bir
+// Kendi uydum: STL ve OBJ → üçgen ağ (dizinsiz: köşe, normal, STL'de yüz rengi, OBJ'de köşe rengi). Saf hesap: DOM ve three.js yok; iş parçacığında (agwork.js) koşar ki 40 MB'lık bir
 // dosya sayfayı dondurmasın. three.js'in STLLoader/OBJLoader'ıyla aynı ağı verir (test_uydum.js karşılaştırır), onlardan farkı:
 //   · üçgen sınırı ve dosya boyu bellek ayrılmadan önce denetlenir (STL üstbilgisi 4 milyar üçgen diyebilir) → 'ucgen' / 'bozuk'
 //   · sonlu olmayan ya da var olmayan köşeye dayanan ve alansız üçgenler atılır; OBJ'nin çizgi ve noktaları alınmaz (sınır kutusunu, yani ölçeği bozarlardı)
@@ -11,8 +11,8 @@ const dogrusal = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
 // üçgen biriktirici: konum, normal (verilmezse yüz normali) ve sınır kutusu
 class Ag {
   constructor(n, renkli) { this.p = new Float32Array(n * 9); this.nr = new Float32Array(n * 9); this.c = renkli ? new Float32Array(n * 9) : null; this.k = 0; this.a = [Infinity, Infinity, Infinity]; this.b = [-Infinity, -Infinity, -Infinity]; }
-  // v: 9 koordinat; nv: 9 normal bileşeni | null; r, g, b: doğrusal renk
-  ekle(v, nv = null, r = 1, g = 1, b = 1) {
+  // v: 9 koordinat; nv: 9 normal bileşeni | null; r, g, b: doğrusal renk; kr: köşe başına renk (9) | null
+  ekle(v, nv = null, r = 1, g = 1, b = 1, kr = null) {
     for (let i = 0; i < 9; i++) if (!GECERLI(v[i])) return;
     const ux = v[3] - v[0], uy = v[4] - v[1], uz = v[5] - v[2], wx = v[6] - v[0], wy = v[7] - v[1], wz = v[8] - v[2];
     let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz);
@@ -23,7 +23,7 @@ class Ag {
     for (let i = 0; i < 9; i += 3) {
       const l2 = nv ? Math.hypot(nv[i], nv[i + 1], nv[i + 2]) : 0;
       if (l2 > 1e-12 && l2 < 1e15) { N[o + i] = nv[i] / l2; N[o + i + 1] = nv[i + 1] / l2; N[o + i + 2] = nv[i + 2] / l2; } else { N[o + i] = nx; N[o + i + 1] = ny; N[o + i + 2] = nz; }
-      if (this.c) { this.c[o + i] = r; this.c[o + i + 1] = g; this.c[o + i + 2] = b; }
+      if (this.c) { this.c[o + i] = kr ? kr[i] : r; this.c[o + i + 1] = kr ? kr[i + 1] : g; this.c[o + i + 2] = kr ? kr[i + 2] : b; }
     }
     this.k++;
   }
@@ -61,8 +61,9 @@ function stlMetin(buf) {
 }
 
 // ---------------------------------------------------------------- OBJ: v, vn, f (çokgen yelpaze ile üçgenlenir, eksi dizin sondan sayar); öbür satırlar atlanır
+// Köşe rengi ("v x y z r g b"; tarama ve ağ düzenleme çıktıları, sRGB 0–1, bazı yazılımlarda 0–255) korunur; renksiz köşe beyaz. Malzeme ve doku (MTL) ayrı dosyadadır, tek dosyayla gelmez
 export function objCoz(buf) {
-  const t = new TextDecoder().decode(buf), V = [], N = [], F = [];                  // F: üçgen başına 6 dizin (3 köşe, 3 normal; -1 yok)
+  const t = new TextDecoder().decode(buf), V = [], N = [], F = [], C = []; let tavan = 0;                  // F: üçgen başına 6 dizin (3 köşe, 3 normal; -1 yok)
   const dizin = (s, say) => { const i = parseInt(s, 10); return i > 0 ? i - 1 : i < 0 ? say + i : -1; };
   for (let i = 0; i < t.length;) {
     let s = t.indexOf('\n', i); if (s < 0) s = t.length;
@@ -71,7 +72,7 @@ export function objCoz(buf) {
     satir = satir.trim(); const c = satir.charCodeAt(0);
     if (c !== 118 && c !== 102) continue;                                            // v…, f
     const p = satir.split(/\s+/);
-    if (p[0] === 'v') V.push(+p[1], +p[2], +p[3]);
+    if (p[0] === 'v') { if (p.length >= 7) for (let e = 0; e < 3; e++) { const x = +p[4 + e]; if (GECERLI(x)) { C[V.length + e] = x; if (x > tavan) tavan = x; } } V.push(+p[1], +p[2], +p[3]); }
     else if (p[0] === 'vn') N.push(+p[1], +p[2], +p[3]);
     else if (p[0] === 'f' && p.length > 3) {
       const nv = V.length / 3, nn = N.length / 3, k = p.slice(1).map((q) => { const a = q.split('/'); return [dizin(a[0], nv), a[2] ? dizin(a[2], nn) : -1]; });
@@ -81,15 +82,16 @@ export function objCoz(buf) {
   }
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], n = F.length / 6, son = V.length / 3;
   for (let f = 0; f < F.length; f += 6) for (let j = 0; j < 3; j++) { const q = F[f + j]; if (q < 0 || q >= son) continue; for (let e = 0; e < 3; e++) { const x = V[3 * q + e]; if (GECERLI(x)) { if (x < lo[e]) lo[e] = x; if (x > hi[e]) hi[e] = x; } } }
-  const m = lo.map((x, e) => (hi[e] >= x ? (x + hi[e]) / 2 : 0)), ag = new Ag(n, false), q = new Float64Array(9), w = new Float64Array(9);
+  const m = lo.map((x, e) => (hi[e] >= x ? (x + hi[e]) / 2 : 0)), ag = new Ag(n, C.length > 0), q = new Float64Array(9), w = new Float64Array(9), kr = C.length ? new Float32Array(9) : null, bol = tavan > 1.5 ? 255 : 1;
   for (let f = 0; f < F.length; f += 6) {
     let duz = false;
     for (let j = 0; j < 3; j++) {
       const a = F[f + j], b = F[f + 3 + j];
       for (let e = 0; e < 3; e++) { q[3 * j + e] = a < 0 || a >= son ? NaN : V[3 * a + e] - m[e]; w[3 * j + e] = b < 0 || 3 * b >= N.length ? 0 : N[3 * b + e]; }
+      if (kr) for (let e = 0; e < 3; e++) { const x = C[3 * a + e]; kr[3 * j + e] = x === undefined ? 1 : dogrusal(Math.min(1, Math.max(0, x / bol))); }
       if (b < 0) duz = true;                                                         // köşelerin hepsinde normal yoksa yüz normali
     }
-    ag.ekle(q, duz ? null : w);
+    ag.ekle(q, duz ? null : w, 1, 1, 1, kr);
   }
   return ag.bitir();
 }

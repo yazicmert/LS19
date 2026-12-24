@@ -6,6 +6,7 @@ import { IsciSoru, tamAdres } from './iscisoru.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { modelDoku } from './modeldoku.js';
 import * as E from './engine.js';
 import { keplerHelio, AU, helioElements } from './deflect.js';
 import { placeScreenLabel } from './screenlabel.js';
@@ -69,7 +70,9 @@ const FS_ROCK = `#include <common>
   void main() {
     #include <logdepthbuf_fragment>
     float l = max(dot(normalize(vN), sunDir), 0.0);
-    gl_FragColor = vec4(color * (0.07 + 1.1 * pow(l, 0.9)), 1.0);
+    gl_FragColor = vec4(color * (0.03 + 1.1 * pow(l, 0.9)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 
 // dokulu yakın plan modeli (uzay aracı görüntülerinden NASA Eyes modelleri): renk dokusu + teğet uzayı normal haritası.
@@ -289,6 +292,7 @@ export class AsteroidLayer {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(f16, 1)); g.computeVertexNormals(); e.geo = g;
       }).catch(() => { e.hataT = Date.now(); });
       else new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`models/ast/${sh.key}.glb`).then((g) => {
+        modelDoku(g.scene);
         if (!sh.tex) { g.scene.traverse((o) => { if (o.isMesh && !e.geo) e.geo = o.geometry; }); return; }
         // dokulu model: her malzeme için renk + normal haritalı gölgelendirici (Güneş yönü ortak uniform)
         g.scene.traverse((o) => {

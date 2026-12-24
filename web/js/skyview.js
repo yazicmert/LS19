@@ -5,6 +5,7 @@ import * as E from './engine.js';
 import { BODIES } from './ephem.js';
 import { etOf } from './live.js';
 import { PLANETS, planetQuaternion, loadPlanetTextures } from './planets.js';
+import { israrla } from './israr.js';
 import { conicPoints, unit3, SUN_I, sphereGeometry } from './scenegeom.js';
 import * as CR from './cr3bp.js';
 import { K_EMB } from './camerarig.js';
@@ -134,11 +135,12 @@ export class SkyView {
           if (pl.atm) pl.atm.position.copy(pl.m.position);
           if (!pl.texReq && appR >= 6 && this.base != null) {                        // yaklaşınca dokuyu indir
             pl.texReq = true;
-            loadPlanetTextures(this.base, pl.vis).then(({ map, ring }) => {
+            israrla(() => loadPlanetTextures(this.base, pl.vis).then(({ map, ring, tam }) => {
               const u = pl.mesh.material.uniforms;
               if (map) { u.map.value = map; u.hasMap.value = 1; }
               if (ring && pl.ring) { u.ringMap.value = ring; pl.ring.material.uniforms.ringMap.value = ring; }
-            });
+              return tam;
+            }));
           }
         }
         if (pl.ring) { pl.ring.position.copy(pl.m.position); const ru = pl.ring.material.uniforms; ru.pc.value.copy(pl.m.position); ru.sunDir.value.copy(pl.mesh.material.uniforms.sunDir.value); }

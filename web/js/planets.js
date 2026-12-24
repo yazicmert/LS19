@@ -155,16 +155,18 @@ export function ringMaterial(info, poleVec) {
     uniforms: { ringMap: { value: white }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, ringN: { value: poleVec }, pc: { value: new THREE.Vector3() }, ringIn: { value: info.ring[0] }, ringOut: { value: info.ring[1] }, uR: { value: info.R } } });
 }
 
-// doku indirme (bir kez): { map, ring } -> Promise
+// doku indirme (dosya başına bir kez): { map, ring, tam } -> Promise. İnmeyen dosya önbellekte kalmaz: tam false ise çağıran yeniden dener
+// (skyview.js, israrla). Eskiden tek ağ hatası gezegeni oturum boyunca düz renkli bırakıyordu.
 const cache = new Map();
 export function loadPlanetTextures(base, vis) {
-  if (cache.has(vis.tex)) return cache.get(vis.tex);
-  const tl = new THREE.TextureLoader();
-  const load = (f, srgb = true) => new Promise((res) => tl.load(`${base}textures/planets/${f}`, (t) => {
-    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; res(t);
-  }, undefined, () => res(null)));
-  const p = Promise.all([load(vis.tex), vis.ringTex ? load(vis.ringTex) : null]).then(([map, ring]) => ({ map, ring }));
-  cache.set(vis.tex, p); return p;
+  const load = (f) => {
+    if (!f) return null;
+    if (!cache.has(f)) cache.set(f, new Promise((res) => new THREE.TextureLoader().load(`${base}textures/planets/${f}`, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; res(t);
+    }, undefined, () => { cache.delete(f); res(null); })));
+    return cache.get(f);
+  };
+  return Promise.all([load(vis.tex), load(vis.ringTex)]).then(([map, ring]) => ({ map, ring, tam: !!map && (!!ring || !vis.ringTex) }));
 }
 
 // gövde -> ICRF dönüşümü (IAU): Rz(α0+90°) · Rx(90°−δ0) · Rz(W), W = W0 + Wdot·gün

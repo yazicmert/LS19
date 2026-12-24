@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { cw, lvlh, uydumKayit, uydumPaylasilan, uydumAg, uydumAgYaz } from './usersat.js';
 import { SINIR, BICIMLER } from './usersart.js';
+import { modelDoku } from './modeldoku.js';
 
 const KM = 0.001, MU_E = 398600.435507;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -102,7 +103,7 @@ export async function modelCoz(buf, bicim) {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
     const yonet = new THREE.LoadingManager(); yonet.setURLModifier((u) => (/^(blob|data):/i.test(u) ? u : 'data:,'));          // ikinci engel: yükleyici ağa hiç çıkmaz
-    return isikAt((await new GLTFLoader(yonet).setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '')).scene);
+    return modelDoku(isikAt((await new GLTFLoader(yonet).setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '')).scene), { gecirgen: true });
   }
   if (bicim !== 'stl' && bicim !== 'obj') throw new Error('bicim');
   const a = await agAl(buf, bicim), geo = new THREE.BufferGeometry(), renkli = !!a.renk;

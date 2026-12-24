@@ -23,6 +23,8 @@ const SPEC = {
   crawler: { keep: null, size: [40, null, null], maxT: 40000, err: 0.03, sloppy: true },   // çok sayıda küçük parça (korkuluk, palet): topoloji koruyan sadeleştirme yetmez
 };
 const only = process.argv.slice(2), out = {};
+// Renk paleti (düz renkli malzemelerin 4 piksellik bloklardan oluşan şeridi) kayıpsız: kayıplı WebP renkleri komşu bloğa taşırıyordu (ΔE 3,6'ya kadar)
+const DOKU = [textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82, pattern: /^(?!Palette)/ }), textureCompress({ encoder: sharp, targetFormat: 'webp', lossless: true, pattern: /^Palette/ })];
 fs.mkdirSync('out/ksc', { recursive: true });
 const tris = (doc) => doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + (p.getIndices() ? p.getIndices().getCount() : p.getAttribute('POSITION').getCount()) / 3, 0);
 const mul = (a, b) => { const r = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return r; };   // sütun-ana 4×4
@@ -53,7 +55,7 @@ for (const [key, sp] of Object.entries(SPEC)) {
   const S = [k[0], 0, 0, 0, 0, k[1], 0, 0, 0, 0, k[2], 0, 0, 0, 0, 1];
   const T = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -(b.max[0] + b.min[0]) / 2, -b.min[1], -(b.max[2] + b.min[2]) / 2, 1];
   for (const m of root.listMeshes()) transformMesh(m, mul(S, T));
-  for (const m of root.listMaterials()) m.setMetallicFactor(0).setRoughnessFactor(0.85);                       // kaynakta metalik = 1 (çevre haritası olmayan sahnede kara görünür): boyalı beton/çelik
+  for (const m of root.listMaterials()) m.setMetallicFactor(0).setRoughnessFactor(0.85).setExtension('KHR_materials_transmission', null);                       // kaynakta metalik = 1 (çevre haritası olmayan sahnede kara görünür): boyalı beton/çelik. Kaynaktaki tam geçirgenlik (metalikken etkisizdi) atılır, yoksa bina cam olur
   const t0 = tris(doc);
   if (t0 > sp.maxT && !sp.sloppy) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: sp.maxT / t0, error: sp.err, lockBorder: false }));
   if (t0 > sp.maxT && sp.sloppy) for (const m of root.listMeshes()) for (const p of m.listPrimitives()) {          // kaba sadeleştirme (simplifySloppy): parçaları da birleştirir
@@ -61,7 +63,7 @@ for (const [key, sp] of Object.entries(SPEC)) {
     const [ix] = MeshoptSimplifier.simplifySloppy(Uint32Array.from(idx.getArray()), pos.getArray() instanceof Float32Array ? pos.getArray() : Float32Array.from(pos.getArray()), 3, null, Math.max(3, Math.floor(n * sp.maxT / t0 / 3) * 3), sp.err);
     p.setIndices(doc.createAccessor().setType('SCALAR').setArray(pos.getCount() > 65535 ? ix : Uint16Array.from(ix))); compactPrimitive(p);
   }
-  await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82 }), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }));
+  await doc.transform(prune(), ...DOKU, reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   await io.write(`out/ksc/${key}.glb`, doc);
   const b2 = getBounds(root.listScenes()[0]);

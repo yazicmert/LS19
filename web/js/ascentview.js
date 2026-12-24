@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeLaunchVehicle, splitAbove, LAS_Y } from './rocketmodels.js';
+import { modelDoku } from './modeldoku.js';
 import { LaunchSmoke } from './launchfx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildPad, foldArm, padRoll, ML } from './padmodels.js';
@@ -155,9 +156,11 @@ export class AscentView {
   // Sahnenin logaritmik derinliğine uyarlanır (uzak düzleme itilmez: ufuk mesafesindeki kubbe yıldızları örter, Dünya'yı örtmez) ve irtifayla saydamlaşır (skyFade).
   // Eklenti yüklenemezse düz renkli kubbe.
   // GLB önbelleği (roket, Mobile Launcher, VAB, Crawler); yüklenemeyen model önbellekte kalmaz (sonraki denemede yeniden istenir)
+  // Mobile Launcher dosyada tam metal (metalik = 1) ama yerde ortam yansıması yok: boyalı çelik gibi mat çizilir (VAB ve Crawler'da da öyle: tools/ksc_modelleri.mjs)
   _glb(k, f) {
     const C = this._lvCache || (this._lvCache = {});
     return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => {
+      modelDoku(g.scene, { metalTavan: k === 'ml' ? 0 : null });
       if (k === 'saturnv') splitAbove(g.scene, LAS_Y, 'las');                               // kaçış kulesi ayrı parça (T+3:18'de atılır)
       if (k === 'ml') foldArm(THREE, g.scene);                                            // ekip erişim kolu kalkışta geri çekilmiştir
       g.scene.traverse((o) => { if (!o.isMesh) return; o.geometry.userData.ortak = true; for (const m of [].concat(o.material)) m.userData.ortak = true; });
