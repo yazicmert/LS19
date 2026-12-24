@@ -3,7 +3,7 @@
 //  2) adres parametreleri: geçersiz sayı ya da kamera yok sayılır (eskiden ?warp=abc saati NaN yapıyordu)
 //  3) çizim döngüsü: tek karelik hata döngüyü durdurmaz (kare.js)   4) UTC metninde saniye "60.0" olmaz (engine.js utcString)   5) app.js bağlantıları
 import fs from 'fs';
-import { kisayolTusu, sayiParam, secenekParam } from '../js/girdi.js';
+import { kisayolTusu, sayiParam, secenekParam, virgulYutulur, virgulMetni, ondalikVirgul } from '../js/girdi.js';
 import { kareDongusu } from '../js/kare.js';
 import * as E from '../js/engine.js';
 import { loadEarthOrientation, ttMinusUtc } from '../js/earth.js';
@@ -46,6 +46,14 @@ check('bilinmeyen kamera yok sayılır, bilinen büyük harfe çevrilir', secene
 const src = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 check('app.js: kısayol süzgeci, dayanıklı döngü ve denetimli parametreler kullanılıyor', /const k = kisayolTusu\(e\); if \(!k\) return;/.test(src) && /requestAnimationFrame\(kareDongusu\(frame\)\)/.test(src) && !/requestAnimationFrame\(frame\)/.test(src)
   && /sayiParam\(q, 'seek'\)/.test(src) && /sayiParam\(q, 'warp', 0\)/.test(src) && !/parseFloat\(q\.get\('(seek|warp)'\)\)/.test(src));
+
+// 6) sayı alanında ondalık virgül (İngilizce tarayıcı yutar: "0,5" 5 olurdu)
+check('virgül yalnız dili virgül kullanmayan tarayıcıda çevrilir (en: evet; tr, de: hayır)', virgulYutulur(new Intl.NumberFormat('en-US')) && !virgulYutulur(new Intl.NumberFormat('tr')) && !virgulYutulur(new Intl.NumberFormat('de')));
+check('tek virgül ve yapıştırılan ondalık çevrilir; binlik ayraçlı metin ve rakam olduğu gibi', virgulMetni(',') === '.' && virgulMetni('6,1') === '6.1' && virgulMetni('-2,75') === '-2.75' && virgulMetni(' 0,5 ') === '0.5'
+  && virgulMetni('1,250,000') === null && virgulMetni('1,250.5') === null && virgulMetni('7') === null && virgulMetni(null) === null);
+{ const yaz = []; let f = null; const doc = { addEventListener: (ad, g) => { f = g; }, execCommand: (k, u, v) => yaz.push(v) }, kos = (t, data) => { let d = 0; f({ target: t, data, preventDefault: () => { d++; } }); return d; };
+  if (virgulYutulur()) { ondalikVirgul(doc); check('yalnız sayı alanı: metin alanına yazılan virgül korunur', kos({ tagName: 'INPUT', type: 'number' }, ',') === 1 && kos({ tagName: 'INPUT', type: 'text' }, ',') === 0 && yaz.join('|') === '.'); } }
+check('app.js sayı alanı virgülünü bağlar', /ondalikVirgul\(document\)/.test(fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8')));
 
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti');
 process.exit(fail ? 1 : 0);

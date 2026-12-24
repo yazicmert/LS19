@@ -102,6 +102,19 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   const ust = () => { ui.hud(0, Date.now()); return $('#skyNext').textContent; };
   T.watch = []; T.passes = []; check('liste boşken üst kart "hesaplanıyor" demez', /takip listesi boş/.test(ust()));
   T.watch = [25544]; T.passBusy = false; T.passT = Date.now(); check('hesap bitip geçiş yoksa üst kart bunu söyler', /geçiş yok/.test(ust()) && !/hesaplanıyor/.test(ust()));
+  // aynı geçiş, liste yeniden hesaplansa da bir kez bildirilir; ileti görünür olduğu andaki yönü söyler (doğuş yönünü değil)
+  const gc = (id, ms) => ({ id, name: 'X', rise: { ms, az: 270 }, max: { ms, az: 0, el: 40 }, set: { ms: ms + 6e5, az: 90 }, visible: true, visFrom: ms + 1e5, visAz: 180 }), bil = []; T.onToast = (m) => bil.push(m);
+  T.fire(gc(25544, 1e12)); T.fire(gc(25544, 1e12 + 3000)); check('aynı geçiş iki kez bildirilmez', bil.length === 1 && /G yönünde görünüyor/.test(bil[0])); T.fire(gc(25544, 1e12 + 5.6e6)); T.fire(gc(20580, 1e12)); check('sonraki geçiş ve başka uydu bildirilir', bil.length === 3);
+  // yer izi: geçmiş ve gelecek parçalar uydunun altında birleşir; işaret uydu noktasıyla (temeToIcrf) aynı yerdedir; yörünge verisi yenilenince iz de yenilenir
+  const E = await import('../js/engine.js'), PS = await import('../js/passes.js'), EO = await import('../js/earth.js'); EO.loadEarthOrientation(JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url))));
+  E.setProvider({ ttMinusUtc: EO.ttMinusUtc, earthIcrfToItrf: (t) => EO.icrfToItrfFast(E.jdTdb(t)) }); const kam = new THREE.PerspectiveCamera(), tuval = { clientWidth: 800, clientHeight: 600 };
+  let kay = S.json2satrec(iss); sats.satrec = (id) => (+id === 25544 ? kay : null); T.trackOn = new Set([25544]); T.watch = [25544]; const goz = [20000, 1000, 500], n3 = (v) => Math.hypot(...v);
+  const bak = (t) => { T.update(t, goz, kam, tuval, true, false); const it = T.items.get(25544), nk = (l, k) => new THREE.Vector3().fromBufferAttribute(l.geometry.attributes.position, k).applyQuaternion(l.quaternion).add(l.position).toArray().map((x, j) => x + goz[j]);
+    const alt = E.mtv(E.earthIcrfToItrf(t), PS.izNoktasi(PS.stateAt(kay, E.utcMsFromT(t)).ecf)), p = E.mv(EO.temeToIcrf(E.jdTdb(t)), PS.propagate(kay, E.utcMsFromT(t)).p), g = it.trackPast.geometry.drawRange.count;
+    return { it, uc: Math.max(n3(nk(it.trackPast, g - 1).map((x, j) => x - alt[j])), n3(nk(it.track, 0).map((x, j) => x - alt[j]))), isaret: n3(it.sprite.position.toArray().map((x, j) => x + goz[j] - p[j])), g, f: it.track.geometry.drawRange.count, foot: it.foot.visible }; };
+  const t0 = E.tFromUtcMs(Date.now()), a = bak(t0), iz0 = a.it.iz, b = bak(t0 + 60);
+  check('yer izi uydunun altında birleşir (60 s sonra da), işaret uydu noktasında', a.uc < 0.01 && b.uc < 0.01 && a.isaret < 1e-3 && b.isaret < 1e-3 && a.foot && a.g > 10 && a.f > 10 && a.it.iz === b.it.iz);
+  kay = S.json2satrec({ ...iss, MEAN_ANOMALY: 10 }); check('yörünge verisi yenilenince yer izi yeniden hesaplanır', bak(t0 + 60).it.iz !== iz0);
 }
 
 // ---------------------------------------------------------------- uydu katmanı: seçim, arama, yükleme sırası
@@ -121,6 +134,12 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   await yukle([A]); ver(son()); check('listeden çıkan uydunun seçimi kalkar', L.sel === -1 && L.selId === null);
   await yukle([A, B, C]); ver(son()); const ad = (q) => L.search(q).map((i) => L.names[i]).join();
   check('uydu araması büyük/küçük ve I/İ/ı ayrımı yapmaz', ad('iss') === 'ISS DEB' && ad('İRİDİUM') === 'IRIDIUM 7' && ad('ISIK') === 'ışık-1' && ad('12') === 'IRIDIUM 7');
+  // kart, takip listesiyle aynı irtifa ve yer noktasını söyler (WGS-84); tam numara, adında o rakamlar geçenlerden önce gelir; bilinen ad katalog adını bulur
+  await yukle([...Array.from({ length: 14 }, (_, k) => sat(200 + k, 'DEB 20580-' + k)), sat(20580, 'HST')]); ver(son());
+  const PS = await import('../js/passes.js'), E = await import('../js/engine.js'), t0 = E.tFromUtcMs(Date.now()), i = L.indexOf(20580), det = L.satDetails(i, t0), st = PS.stateAt(L.satrec(20580), E.utcMsFromT(t0)); L.select(i); const sec = L.selInfo(t0);
+  check('uydu kartı ile takip listesi aynı irtifa ve yer noktasını verir', det.alt === st.alt && det.lat === st.lat && det.lon === st.lon && sec.alt === st.alt && Math.abs(st.lat) <= 90); L.select(-1);
+  check('tam NORAD numarası ve bilinen ad ilk sırada', L.search('20580')[0] === i && L.search('hubble')[0] === i && L.search('20580').length === 12);
+  const { familyOf } = await import('../js/satfamilies.js'), aile = (x) => familyOf(sat(1, x)); check('Starlink kuşakları: 11xxx (telefona doğrudan) ve 30000 sonrası v2 mini', aile('STARLINK-1008') === 'starlink_v1' && aile('STARLINK-11072 [DTC]') === 'starlink_v2' && aile('STARLINK-32000') === 'starlink_v2');
   // tek uydu ekleme, yoldaki eski yüklemenin yanıtıyla bitmez
   await yukle([A, B]); const eski = son(); globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [sat(77, 'YENI')] });
   let bitti = false; const p = L.addByNorad(77).then(() => { bitti = true; }); await bekle(20); ver(eski); await bekle(5);
@@ -173,6 +192,21 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   U.setSys('se'); U.open(4); const c = U.cerceve();
   check('halo adımı Güneş–Dünya seçiliyken de Dünya–Ay çerçevesinde çizilir', c.S.id === 'em' && c.P[0].x === G.points(G.systemOf('em').mu)[0].x);
   U.open(2); check('öteki adımlar seçilen sistemde', U.cerceve().S.id === 'se');
+  $('#lgDv').value = '0,5'; $('#lgDr').value = '1.234,5'; $('#lgDr').olay('change');
+  check('ondalık virgül: 0,5 m/s ve 1.234,5 km okunur, alan arayüz dilinin ayracıyla yazılır', U.st.dvMps === 0.5 && U.st.drKm === 1234.5 && $('#lgDv').value === '0,5' && $('#lgDr').value === '1234,5');
+  // uzun deney iş parçacığında; araya giren yeni düzenek eski yanıtı geçersiz kılar
+  const W = U.haloWk, kos = () => W.gelen.filter((m) => m.kos), son = () => kos()[kos().length - 1], cevap = (m) => W.onmessage({ data: { id: m.id, kos: G.runFrom(G.systemOf(m.kos.sys, m.kos.mu), m.kos.point, { ...m.kos.opts, days: 5 }) } });
+  U.setSys('em'); U.st.point = 'L1'; $('#lgDays').value = '3650'; $('#lgDr').value = '10'; $('#lgDv').value = '0'; U.doRun(); const ilk = son();
+  check('10 yıllık deney iş parçacığına gider, beklenirken eski sonuç görünmez', ilk && ilk.kos.opts.days === 3650 && U.run === null && /hesaplanıyor/.test($('#lgVT').textContent));
+  U.st.point = 'L2'; U.deneyiBirak(); U.doRun(); cevap(ilk); check('eski deneyin geç gelen yanıtı atılır', U.run === null);
+  cevap(son()); check('son deneyin yanıtı gösterilir', U.run && U.run.id === 'L2' && U.run.girdi.drKm === 10 && /L2/.test($('#lgVT').textContent));
+  W.onerror(); check('iş parçacığı sonradan ölürse gösterilen sonuç silinmez', U.run && U.run.id === 'L2'); U.haloWk = W;
+  // halo: ilk istek sürerken gelenlerden yalnız sonuncusu hesaplanır
+  U.haloSeq = 0; U.haloCb.clear(); U.haloSira = null; W.gelen.length = 0; U.st.haloL = '2';
+  for (const az of [5000, 6000, 7000, 8000]) { U.st.haloAz = az; U.computeHalo(); }
+  U.halo = null; U.st.step = 1; check('halo hesaplanırken adres ailesini ve genliğini taşır (bağlantıyla açılış onları silmesin)', U.linkState().aile === '2' && U.linkState().genlik === '8000');
+  check('hızlı kaydırılan genlikte tek istek yolda', W.gelen.length === 1 && W.gelen[0].spec.Az === 5000);
+  W.onmessage({ data: { id: W.gelen[0].id, h: null } }); check('yanıttan sonra yalnız son genlik gönderilir', W.gelen.length === 2 && W.gelen[1].spec.Az === 8000);
 }
 
 // ---------------------------------------------------------------- roket kartı

@@ -38,6 +38,35 @@ const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   check('tohum: aynı tohum aynı hata, farklı tohum farklı', A.e.every((x, i) => x === B.e[i]) && A.e.some((x, i) => x !== C.e[i]));
 }
 
+// ---------------------------------------------------------------- 1b) süzgeç tutarlılığı (NEES): gerçek hata, süzgecin bildirdiği kovaryansla uyumlu olmalı
+{
+  // yapay iniş (kinematik, görevden bağımsız): 9° geriden ve 15 km'den yere 400 s; itki ivmesi konumun ikinci türevinden, ölçümler LandNav'ın algılayıcı modelinden
+  const R = 1735.47, MU = 4902.800118, T = 400, dt = 0.1, pos = (t) => { const s = 1 - t / T, a = -0.16 * (0.35 * s + 0.65 * s * s), r = R + 15 * s ** 1.3 + 0.02; return [r * Math.sin(a), 0, r * Math.cos(a)]; };
+  const vel = (t) => { const c = Math.min(T - 0.1, Math.max(0.1, t)), a = pos(c - 0.05), b = pos(c + 0.05); return b.map((x, i) => (x - a[i]) / 0.1); };
+  const nees = (P, e) => {                                                    // e'ᵀ P⁻¹ e / 6 (konum + hız), Gauss yok etme
+    const n = 6, A = Array.from({ length: n }, (_, i) => [...P[i].slice(0, n), e[i]]);
+    for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) { const f = A[k][i] / A[i][i]; for (let j = i; j <= n; j++) A[k][j] -= f * A[i][j]; }
+    const x = new Array(n); for (let i = n - 1; i >= 0; i--) { x[i] = A[i][n]; for (let j = i + 1; j < n; j++) x[i] -= A[i][j] * x[j]; x[i] /= A[i][i]; }
+    return x.reduce((s, v, i) => s + v * e[i], 0) / n;
+  };
+  const NS = 80, sim = (o) => {
+    const at = { 120: 0, 200: 0, 300: 0, 390: 0 }; let alt = 0;
+    for (let s = 1; s <= NS; s++) {
+      const N = new LandNav({ seed: s, ...o }); N.init(0, pos(0), vel(0), I3);
+      for (let k = 1; k * dt <= T - 0.2; k++) {
+        const t = k * dt, r = pos(t), v = vel(t), n3 = Math.hypot(...r), v0 = vel(t - dt);
+        N.propagate(t, v.map((x, i) => (x - v0[i]) / dt + MU * r[i] / n3 ** 3), r, MU); N.measure(t, { Rf: I3, h: (n3 - R) * 1000, vrel: v });
+        const m = Math.round(t); if (at[m] !== undefined && Math.abs(t - m) < 1e-6) { at[m] += nees(N.P, N.e) / NS; if (m === 120) alt += ((r[0] * N.e[0] + r[2] * N.e[2]) / n3) ** 2 / NS; }
+      }
+    }
+    return { at, alt: Math.sqrt(alt) };
+  };
+  // 80 tohumda NEES/6'nın standart sapması √(2/6/80) ≈ 0,065: 0,75–1,3 bandı ≈ ±4σ
+  const a = sim({}), b = sim({ trn: false }), f = (x) => Object.values(x.at).map((y) => y.toFixed(2)).join(' / ');
+  check('süzgeç tutarlı: gerçek hata bildirilen kovaryansla uyumlu (NEES/6 ≈ 1; 120, 200, 300, 390 s)', Object.values(a.at).every((x) => x > 0.75 && x < 1.3), f(a));
+  check('TRN yokken altimetre aracın yerel dikeyini ölçer: 120 s\'de irtifa hatası < 24 m (iniş yerinin dikeyiyle ~30 m), NEES/6 ≈ 1', b.alt < 24 && [120, 200, 300].every((k) => b.at[k] > 0.75 && b.at[k] < 1.3), `${b.alt.toFixed(1)} m; ${f(b)}`);
+}
+
 // ---------------------------------------------------------------- 2–4) tam görev
 await initConic();
 const ab = (f) => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
@@ -69,6 +98,9 @@ const mc = (landing, seeds, extra = {}) => {
   const Z = mc('zem', Array.from({ length: 50 }, (_, i) => i + 1));
   check('Monte Carlo 50 tohum (ZEM/ZEV): çarpma yok, iniş dağılımı metreler (SLIM ≤ 10 m): p95 < 10 m',
     Z.ok === 50 && Z.p95 < 10 && Z.max < 20, `başarılı ${Z.ok}/50, hata p50 ${Z.p50.toFixed(2)} · p95 ${Z.p95.toFixed(2)} · en çok ${Z.max.toFixed(2)} m`);
+  const T = mc('zem', Array.from({ length: 16 }, (_, i) => i + 1), { trn: false });
+  check('Monte Carlo 16 tohum, TRN yok (Apollo gibi): yatay konum PDI hatasında kalır (< 1,5 km) ama kestirim sıçramadığından araç dikey iner, çarpma yok (eskiden ~%22 çarpma)',
+    T.ok === 16 && T.max < 1500 && T.out.every((o) => Math.hypot(...o.M.result.v_mps.slice(0, 2)) < 1), `başarılı ${T.ok}/16, hata p50 ${T.p50.toFixed(0)} · en çok ${T.max.toFixed(0)} m`);
   const O = mc('opt', [11, 12, 13, 14, 15, 16, 17, 18]);
   check('Monte Carlo 8 tohum (dengeli optimal): çarpma yok, hata < 10 m', O.ok === 8 && O.max < 10, `hata p50 ${O.p50.toFixed(2)} · en çok ${O.max.toFixed(2)} m`);
 }

@@ -6,7 +6,7 @@
 //   · Su: water katmanı (göl, gölet, nehir, deniz): düz yüzey, gölgelendirici: Fresnel gökyüzü yansıması, Güneş parıltısı, rüzgârla kıpırdayan dalga.
 //   · Yükseklik: zeminin kabartmasından (padground.js groundAt) + Dünya eğriliği. Google 3B karolar açıkken gizlenir (ağaçlar karolarda).
 // Saf yardımcılar (naturePolygons, inPolygon, scatter, rng) Node'da sınanır: test/test_padground.js.
-import { padXZ, ringArea } from './osmbuildings.js';
+import { padXZ, padLL, ringArea } from './osmbuildings.js';
 
 export const TREE_R = 4500, MAX_TREES = 24000, MAX_BUSHES = 14000;
 const R_E = 6378137;
@@ -192,7 +192,6 @@ export class OsmNature {
   build(ground = null) {
     const THREE = this.T; this.clear();
     const drop = (x, z) => -(x * x + z * z) / (2 * R_E), gy = (x, z) => (ground && ground.heightAt ? ground.groundAt(x, z) : 0.25) + drop(x, z);
-    const D2R = Math.PI / 180, ll = (x, z) => [this.site.lat - z / R_E / D2R, this.site.lon + x / (R_E * Math.cos(this.site.lat * D2R)) / D2R];
     // bitkiler: üç örneklenmiş ağ (koni ağaç, yuvarlak ağaç, çalı); boy ve renk örnek başına
     // birim boyda (yükseklik 1, taban y = 0) ağaç biçimleri: gövde + taç; köşe rengi taç içi gölgeyi taşır (altı ve içi koyu, ucu açık), örnek rengiyle çarpılır
     const cone = treeGeo(THREE, 'conifer'), ball = treeGeo(THREE, 'broadleaf'), bush = treeGeo(THREE, 'bush');
@@ -216,7 +215,7 @@ export class OsmNature {
       L.forEach((q, i) => {
         quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), q.v * 6.283); sc.set(q.w, q.h, q.w); ps.set(q.x, gy(q.x, q.z), q.z);
         m4.compose(ps, quat, sc).toArray(S.mat, 16 * i); S.pos[3 * i] = ps.x; S.pos[3 * i + 1] = ps.y + 0.5 * q.h; S.pos[3 * i + 2] = ps.z; S.h[i] = q.h;
-        const smp = ground && ground.sample ? ground.sample(...ll(q.x, q.z), 1) : null;           // uydu görüntüsünden yeşil (çok açıksa/griyse varsayılan)
+        const smp = ground && ground.sample ? ground.sample(...padLL(q.x, q.z, this.site), 1) : null;           // uydu görüntüsünden yeşil (çok açıksa/griyse varsayılan)
         const ok = smp && smp[1] >= smp[0] * 0.92 && smp[1] >= smp[2] && smp[1] < 0.75;
         if (ok) c.setRGB(smp[0] * 0.9, smp[1] * 0.95, smp[2] * 0.85, THREE.SRGBColorSpace); else c.setRGB(0.16 + 0.08 * q.v, 0.27 + 0.1 * q.v, 0.12, THREE.SRGBColorSpace);
         c.multiplyScalar(0.85 + 0.3 * q.s); c.toArray(S.col, 3 * i);
@@ -277,6 +276,7 @@ export class OsmNature {
     const planes = fr.planes.map((P) => { const L = P.normal.length(); return { x: P.normal.x / L, y: P.normal.y / L, z: P.normal.z / L, w: P.constant / L }; });
     for (const S of this.sets || []) if (splitByPx(S, [v.x, v.y, v.z], K, planes, MOVE, ang)) this.fill(S);
   }
-  clear() { const mats = new Set(); for (const ch of [...this.group.children]) { this.group.remove(ch); ch.geometry.dispose(); mats.add(ch.material); } for (const m of mats) m.dispose(); this.water = null; this.sets = []; }
+  // InstancedMesh.dispose: örnek matrisi ve rengi ekran kartında kalmasın (geometry.dispose onları bırakmaz)
+  clear() { const mats = new Set(); for (const ch of [...this.group.children]) { this.group.remove(ch); ch.geometry.dispose(); if (ch.isInstancedMesh) ch.dispose(); mats.add(ch.material); } for (const m of mats) m.dispose(); this.water = null; this.sets = []; }
   dispose() { this.clear(); if (this.group.parent) this.group.parent.remove(this.group); }
 }

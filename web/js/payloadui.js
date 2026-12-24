@@ -50,7 +50,9 @@ export class PayloadView {
     const list = (payloadsOf(pd, tag) || []).map((p) => ({ ...p, _ms: ms, _tag: tag }));        // fırlatma zamanı ve COSPAR: ad ile aramada doğrulama
     if (!list.length) { box.replaceChildren(...(fallback ? [fallback()] : [])); return; }
     const redo = () => { this.fill(box, pd, tag, fallback, ms); applyIcons(box); };
-    box._fill = () => this.fill(box, pd, tag, fallback, ms); this.boxes.add(box);
+    box._fill = () => this.fill(box, pd, tag, fallback, ms);
+    for (const b of this.boxes) if (!b.isConnected) this.boxes.delete(b);          // kapanan ayrıntılar bellekte tutulmasın
+    this.boxes.add(box);
     const head = mk('h4', 'py-h'); head.append(mk('span', null, 'Yükler'), mk('span', 'py-n', fmt(list.length, 0)));
     const ul = mk('ul', 'py-list');
     for (const g of groupPayloads(list)) ul.appendChild(g.one ? this.item(g.one, redo) : this.group(g, redo));

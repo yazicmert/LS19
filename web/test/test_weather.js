@@ -31,8 +31,30 @@ let calls = 0;
 const fake = async () => { calls++; return { ok: true, json: async () => ({ hourly: H }) }; };
 const r1 = await launchWeather(45.9, 63.3, now + 30 * 3600e3, { nowMs: now, fetchFn: fake }), r2 = await launchWeather(45.9, 63.3, now + 31 * 3600e3, { nowMs: now, fetchFn: fake });
 check(r1.status === 'go' && r1.kind === 'forecast' && r2.status === 'go' && calls === 1, 'aynı rampa/saat diliminde tek istek (bellek önbelleği)');
-const bad = await launchWeather(10, 10, now + 3600e3, { nowMs: now, fetchFn: async () => ({ ok: false, status: 429, json: async () => ({ error: true, reason: 'Daily API request limit exceeded' }) }) });
-check(bad.status === 'na' && /limit/.test(bad.why), `hata (ör. kota): "veri yok" + neden ("${bad.why}")`);
+// farklı geçmiş uzunlukları ayrı istektir: 5 günlük yanıt 40 gün öncesini içermez (eskiden aynı anahtarla saklanıp "bu saat için veri yok" deniyordu)
+{
+  const get = async (u) => { const g = +new URL(u).searchParams.get('past_days') || 0, d0 = Math.floor(now / 86400e3) * 86400e3 - g * 86400e3, D = { time: [] }; for (const k of HOURLY) D[k] = [];
+    for (let i = 0; i < (g + 16) * 24; i++) { D.time.push(new Date(d0 + i * 3600e3).toISOString().slice(0, 16)); for (const k of HOURLY) D[k].push(base[k]); }
+    return { ok: true, status: 200, json: async () => ({ hourly: D }) }; };
+  const p = []; for (const g of [5, 40, 91.9, -15.4]) p.push((await launchWeather(20, 20, now - g * 86400e3, { nowMs: now, fetchFn: get })).status);
+  check(p.every((s) => s === 'go'), `aynı rampada 5, 40, 92 gün geri ve 15 gün ileri: hepsinin verisi var (${p.join(', ')})`);
+  const son = (Math.floor(now / 86400e3) + 16) * 86400e3;
+  const l = await launchWeather(20, 20, son - 60e3, { nowMs: now, fetchFn: get });
+  check(l.status === 'go' && coverage(son, now).kind === 'none', 'tahminin son dakikası içeride; 16. günün bitişinde istek atılmaz (API bugünün 00:00 UTC\'sinden 16 gün verir)');
+}
+// yağış ve esinti önceki saati anlatır: 10:10 kalkışın yağmuru 11:00 etiketinde; anlık değişkenler en yakın saatten
+{
+  const D = JSON.parse(JSON.stringify(H)); D.precipitation[11] = 3; D.wind_gusts_10m[10] = 40; D.temperature_2m[10] = 7;
+  const a = hourAt({ hourly: D }, now + 10 * 3600e3 + 600e3), b = hourAt({ hourly: D }, now + 10 * 3600e3), c = hourAt({ hourly: D }, now + 9 * 3600e3 + 1800e3);
+  check(a.precipitation === 3 && a.wind_gusts_10m === 15 && a.temperature_2m === 7 && b.precipitation === 0 && b.wind_gusts_10m === 40 && c.wind_gusts_10m === 40, 'yağış ve esinti kalkışı içeren saatten, sıcaklık en yakın saatten');
+}
+check(ck(st({ wind_gusts_10m: 30 }), 'Kalkış rüzgârı') === 'nogo' && ck(st({ wind_speed_120m: 30 }), 'Kalkış rüzgârı') === 'risk', '10 m esintisi 30 kt: uygun değil (Artemis I tepe sınırı 40 m\'de 29 kt, 139 m\'de 39 kt)');
+// kota: 429'dan sonra hiçbir rampa için istek yok; günlük kota UTC gece yarısı açılır
+let k429 = 0; const dolu = async () => { k429++; return { ok: false, status: 429, json: async () => ({ error: true, reason: 'Daily API request limit exceeded. Please try again tomorrow.' }) }; };
+const kq = []; for (let i = 0; i < 7; i++) kq.push(await launchWeather(10 + i, 10, now + 3600e3, { nowMs: now, fetchFn: dolu }));
+check(kq.every((r) => r.status === 'na' && /istek sınırı/.test(r.why)) && k429 === 1, `kota dolunca 7 fırsat için tek istek (${k429}), neden Türkçe`);
+const yarin = (Math.floor(now / 86400e3) + 1) * 86400e3;
+await launchWeather(10, 10, yarin + 3600e3, { nowMs: yarin, fetchFn: dolu }); check(k429 === 2, 'günlük kota ertesi UTC gününde yeniden denenir');
 const far = await launchWeather(10, 10, now + 40 * 86400e3, { nowMs: now, fetchFn: fake });
 check(far.status === 'na' && /16 gün/.test(far.why), 'tahmin aralığı dışında: istek atılmaz, neden söylenir');
 // günlük fırlatma penceresi: önerilen fırsat

@@ -16,7 +16,7 @@ globalThis.onmessage = async ({ data: d }) => {
     if (d.cmd === 'load') {
       const o = { ctl: new AbortController(), polys: [] }; owners.set(d.owner, o);
       const r = await fetchOsm(d.site, (u, opt) => fetch(u, opt), o.ctl.signal);
-      if (o.ctl.signal.aborted) return;
+      if (o.ctl.signal.aborted) { postMessage({ id: d.id }); return; }                 // bekleyen söz çözülsün (yoksa kapanan kalkışın nesneleri bellekte kalır)
       o.polys = r.polys;
       const np = r.tiles.flatMap(({ t, layers }) => naturePolygons(layers, t, d.site)), plants = packPlants(scatter(np, 7));
       postMessage({ id: d.id, polys: r.polys, tiles: r.tiles.map(({ t, layers }) => ({ t, layers: { transportation_name: layers.transportation_name } })),

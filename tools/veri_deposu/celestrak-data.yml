@@ -3,11 +3,13 @@
 # (kaynakları: LS19 tools/veri_deposu/; ikisi birlikte güncellenir).
 # Neden: CelesTrak, Vercel gibi bulut sağlayıcıların IP'lerini engelleyebiliyor ve Supplemental GP'de CORS yok. LS19'un vekilleri önce
 # CelesTrak'ı dener; olmazsa bu kopyayı salt okunur bir jetonla (LS19_VERI_TOKEN) okur. Kopya herkese açık yeniden dağıtılmaz.
-# CelesTrak kuralına uyulur: her dosya en sık 2 saatte bir, sıkıştırılmış aktarım.
+# CelesTrak kuralına uyulur: her dosya en sık 2 saatte bir, sıkıştırılmış aktarım. Kuralı betik tutar (celestrak_kopya.py ARALIK_MS); iş saatte bir denenir,
+# çünkü GitHub zamanlanmış işlerin çoğunu atlar: 2 saatlik zamanlamada kopya 5 saatten fazla eskiyebiliyordu (2026-12-23 ölçümü: 5,4 saat).
+# Özel depoda Actions dakikaları sınırlıdır (ücretsiz plan ayda 2.000): saatte bir koşu kabaca 1.100 dakika tutar (tahmin), daha sık yapmayın.
 name: CelesTrak verisi (2 saatte bir)
 on:
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
