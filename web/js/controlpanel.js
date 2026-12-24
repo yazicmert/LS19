@@ -167,6 +167,7 @@ export class ControlPanel {
       }
       if (S.canvas) { const cv = mk('canvas', 'kp-canvas'); cv.id = 'kp-' + S.canvas; if (S.id === 'inis') d.appendChild(cv); this[S.canvas + 'Cv'] = cv; }   // iniş: grafik tablonun üstünde
       if (S.id === 'inis') d.appendChild(mk('div', 'note kp-note', 'Faz düzlemi: yatay eksen dikey hız, düşey eksen √irtifa. Tam gazla durdurabilme sınırı (v² = 2(a−g)h) bu eksenlerde doğrudur; sınırın solundaki kırmızı bölgede dikey hız artık sıfırlanamaz. Yeşil kesikli kutu: son 10 m\'de o anki yatay hızda izin verilen dikey hız (en çok 3,05 m/s).'));
+      if (S.id === 'inis') d.appendChild(mk('div', 'note kp-note', 'Dengeli güdüm son dakikalarda aracı dike yakın tutar: motor yatay hızı keserken aracı yukarı da ittiği için alçalış iki kez neredeyse durup yeniden hızlanır. Bu, planın parçasıdır. Serbest güdüm daha yatık uçar, düzgün alçalır ve 30–45 kg daha az yakıt harcar.'));
       d.appendChild(tb);
       if (S.canvas && S.id !== 'inis') d.appendChild(this[S.canvas + 'Cv']);
       if (S.id === 'yorunge') d.appendChild(mk('div', 'note kp-note', 'Yörünge düzlemi, açısal momentum yönünden bakışla; periapsis sağda. Mavi elips, turuncu hiperbol, mor Ay merkezli.'));
