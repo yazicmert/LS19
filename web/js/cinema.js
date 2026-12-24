@@ -10,7 +10,7 @@ import { VIEW } from './moonsite.js';
 import { ellipsoidAlt } from './geo.js';
 import { LANDING_PHASES as POWERED } from './telemetry.js';
 import { CineUI } from './cinemaui.js';
-import { fmtDur, sayiOku } from './format.js';
+import { fmtDur, fmtOku } from './format.js';
 import { rocketOf } from './rockets.js';
 import { CineAudio } from './cineaudio.js';
 import { LOC, translateText, isEn, t as tr } from './i18n.js';
@@ -185,7 +185,7 @@ export function ascentDuration(events, tIns, from = ASC.FROM, to = tIns) {
 
 // ---------------------------------------------------------------- olay alt yazıları: görev olayları (mission.js log) ve gösterim olayları (groundnet.js)
 // cueOf(e) → { text, pri } | null. pri: 3 yakış, ayrılma, Ay'ın arkası, ağ devri; 1 gölge, pasifleştirme. İstasyon devri ve kısa LOS/AOS gösterilmez (sık ve önemsiz).
-const num = (m, re) => { const r = re.exec(m || ''); return r ? r.slice(1).map(sayiOku) : null; };
+const num = (m, re) => { const r = re.exec(m || ''); return r ? r.slice(1).map(fmtOku) : null; };
 const NET_TXT = { NSN: 'Yakın Uzay Ağı', DSN: 'Derin Uzay Ağı', TDRS: 'TDRS' };
 export function cueOf(e) {
   const k = e.key || '', m = e.msg || '';

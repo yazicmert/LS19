@@ -20,7 +20,7 @@ export const yuzde = (x, d = 0) => (LOC === 'en-US' ? fmt(x, d) + '%' : '%' + fm
 // üstel yazım, arayüz dilinin ondalık ayracıyla: 3.04e-6 → "3,04e-6" (İngilizcede "3.04e-6")
 const AYRAC = numberFormat(1).format(1.5)[1];
 // fmt'nin tersi: arayüz dilinde yazılmış sayı → Number ("1.234,5" → 1234.5; İngilizcede "1,234.5")
-export const sayiOku = (s) => Number(String(s).split(AYRAC === ',' ? '.' : ',').join('').replace(AYRAC, '.'));
+export const fmtOku = (s) => Number(String(s).split(AYRAC === ',' ? '.' : ',').join('').replace(AYRAC, '.'));
 export const fmtUs = (x, d = 1) => (Number.isFinite(x) ? x.toExponential(d).replace('.', AYRAC) : '—');
 // yuvarlanmış tamsayı: seçeneksiz toLocaleString V8'de hızlı yoldadır
 export const fmtInt = (x) => Math.round(x).toLocaleString(LOC);
