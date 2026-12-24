@@ -213,8 +213,9 @@
    "en": "Sample return from the quasi-satellite Kamoʻoalewa, then on to a comet.", "tr": "Yarı uydu Kamoʻoalewa'dan örnek getirme; ardından bir kuyrukluyıldıza.",
    "targets": [
     { "des": "469219", "name": "Kamoʻoalewa", "role": "sample", "primary": true, "events": [
-     { "date": "2026-07-01", "prec": "year", "kind": "orbit", "en": "Tianwen-2 arrives to study it and collect a sample.", "tr": "Tianwen-2, onu incelemek ve örnek almak için varır." },
-     { "date": "2027-11-01", "prec": "year", "kind": "planned", "en": "The sample capsule is planned to land in China.", "tr": "Örnek kapsülünün Çin'e inmesi planlanıyor." }
+     { "date": "2026-07-01", "prec": "month", "kind": "orbit", "en": "Tianwen-2 arrives to study it and collect a sample.", "tr": "Tianwen-2, onu incelemek ve örnek almak için varır." },
+     { "date": "2026-12-01", "prec": "month", "kind": "sample", "en": "Tianwen-2 collects its first samples.", "tr": "Tianwen-2 ilk örneklerini alır." },
+     { "date": "2027-11-01", "prec": "month", "kind": "planned", "en": "The sample capsule is planned to land in China.", "tr": "Örnek kapsülünün Çin'e inmesi planlanıyor." }
     ] }
    ]
   }

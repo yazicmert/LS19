@@ -1,6 +1,6 @@
 // JPL'den canlı veri (sunucuda): 1,59 milyonluk katalog için tek cisim kaydı ve liste sorguları. Doğrulanmış yanıtlar Next veri önbelleğinde bir
 // gün tutulur (aynı cisim ve aynı sorgu günde bir kez JPL'e gider). Eşleme ve doğrulama statik veriyle aynı işlevlerle (lib/jpl.js).
-import { mapSbdb, mapCad, mapSentry, CAD_MAX_AU, CAD_RANGE } from './jpl.js';
+import { mapSbdb, mapCad, cadOk, mapSentry, CAD_MAX_AU, CAD_RANGE } from './jpl.js';
 import { serialQueue } from './serial.js';
 
 const API = 'https://ssd-api.jpl.nasa.gov', DAY = 86400;
@@ -44,6 +44,7 @@ export async function liveAsteroid(des) {
   if (!d || !d.object || !d.orbit || !/^a/.test(d.object.kind || '')) return null;
   const s = mapSbdb(d);
   const cad = await getJson(`${API}/cad.api?des=${encodeURIComponent(s.des)}&date-min=${CAD_RANGE[0]}&date-max=${CAD_RANGE[1]}&dist-max=${CAD_MAX_AU}&body=Earth`);
+  if (!cadOk(cad)) throw new Error('JPL yakın geçiş yanıtı beklenmeyen biçimde ya da eksik');
   const sentry = s.neo ? mapSentry(await getJson(`${API}/sentry.api?des=${encodeURIComponent(s.des)}`)) : null;
   if (s.neo && !sentry) throw new Error('JPL Sentry yanıtı beklenmeyen biçimde');
   return { id: desToSlug(s.des), sstr: s.des, ...s, approaches: mapCad(cad), sentry, model: null, spkid: d.object.spkid || null };
@@ -78,7 +79,8 @@ export async function liveList(opts) {
     spk: r[ix.spkid], des: String(r[ix.pdes]).trim(), name: r[ix.name] || null, full: String(r[ix.full_name]).trim(), number: r[ix.prefix] ? null : (/^\d+$/.test(String(r[ix.pdes]).trim()) ? +r[ix.pdes] : null),
     neo: r[ix.neo] === 'Y', pha: r[ix.pha] === 'Y', cls: r[ix.class], H: num(r[ix.H]), D: num(r[ix.diameter]), a: num(r[ix.a]), e: num(r[ix.e]), i: num(r[ix.i]), moid: num(r[ix.moid]), first: partialDate(r[ix.first_obs]),
   }));
-  return { count: j.count ?? rows.length, rows };
+  if (!rows.length && +j.count > +(opts.page || 0) * PAGE) throw new Error('JPL listesi eksik');   // sayı var, satır yok: "kayıt yok" değil
+  return { count: Number.isFinite(+j.count) ? +j.count : rows.length, rows };
 }
 // ön ekle arama: "apo" → apo* (ad, numara ya da gösterim); tek eşleşmede nesne, çoğunda liste. { rows, partial }:
 // sorguların hepsi başarısızsa hata atar (uç 502 verir, yanıt saklanmaz); biri başarısızsa partial = true (eksik sonuç bir gün saklanmaz)
@@ -106,7 +108,8 @@ export async function catalogCount() {
 }
 
 // katalog sayfasındaki "Asteroitler hakkında" sayıları: sınıf başına, gruplar, numaralı/adlı/çapı ölçülen ve büyüklüğe göre NEO'lar.
-// Her biri tek satırlık sayım sorgusu (limit=1, yalnız count); günde bir. JPL yanıt vermezse son bilinen değer ve ok=false.
+// Her biri tek satırlık sayım sorgusu (limit=1, yalnız count); günde bir. JPL yanıt vermezse son bilinen değer ve ok=false: sayfa bir gün değil
+// bir saat saklanır (alınmış sayımlar önbellektedir, yalnız eksikler yeniden sorulur).
 export const STAT_CLASSES = ['IEO', 'ATE', 'APO', 'AMO', 'MCA', 'IMB', 'MBA', 'OMB', 'TJN', 'CEN', 'TNO', 'HYA', 'AST'];
 export const KNOWN_STATS = {                                                      // 2026-11-27'de JPL'den
   retrieved: '2026-11-27', total: 1589921, numbered: 895910, named: 26637, neo: 43188, pha: 2554, withD: 139583, neo1km: 875, neo140m: 11798,
@@ -121,14 +124,22 @@ export function statQueries() {
   };
 }
 // sayımlar sırayla sorulur (kuyrukta tek yer tutar); biri bile alınamazsa kalanlar sorulmaz: karışık veri göstermeyelim
+const SON = Symbol.for('ls19.jpl.sayim');                                         // bu süreçte alınan son tam sayım
+async function sonBilinen(saniye) {
+  if (process.env.NEXT_RUNTIME) { const { unstable_cache: sakla } = await import('next/cache'); await sakla(async () => 1, ['jpl-sayim-yeniden', String(saniye)], { revalidate: saniye })(); }   // sayfanın yenilenme süresini kısaltır
+  return { ...(globalThis[SON] || KNOWN_STATS), ok: false };
+}
 export async function catalogStats() {
+  // derlemede sorulmaz: Next iki dilin sayfasını ayrı süreçlerde üretir, istek kuyruğu süreç başınadır (JPL aynı anda tek istek ister). İlk ziyaretler yeniler
+  if (process.env.NEXT_PHASE === 'phase-production-build') return sonBilinen(60);
   const Q = Object.entries(statQueries()), res = [];
   for (const [, u] of Q) {
     const n = await getJson(u, { timeout: 15_000 }).then((j) => (Number.isFinite(+j.count) ? +j.count : null), () => null);
-    if (n == null) return { ...KNOWN_STATS, ok: false };
+    if (n == null) return sonBilinen(3600);
     res.push(n);
   }
   const out = { retrieved: new Date().toISOString().slice(0, 10), cls: {}, ok: true };
   Q.forEach(([k], i) => { if (k.startsWith('cls.')) out.cls[k.slice(4)] = res[i]; else out[k] = res[i]; });
+  globalThis[SON] = out;
   return out;
 }

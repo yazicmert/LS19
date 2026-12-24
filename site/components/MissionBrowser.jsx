@@ -20,7 +20,7 @@ export default function MissionBrowser({ lang, total }) {
     if (st.fe) p.set('fe', '1'); if (st.orb) p.set('orb', '1'); if (lang === 'tr') p.set('lang', 'tr'); if (!facets) p.set('f', '1');
     const tm = setTimeout(() => {
       if (ctl.current) ctl.current.abort(); const c = new AbortController(); ctl.current = c; setState('loading');
-      fetch(`/api/missions?${p}`, { signal: c.signal }).then((r) => r.json()).then((j) => { if (j.facets) setFacets(j.facets); setRes(j); setState('ready'); })
+      fetch(`/api/missions?${p}`, { signal: c.signal }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then((j) => { if (j.facets) setFacets(j.facets); setRes(j); setState('ready'); })
         .catch((e) => { if (e.name !== 'AbortError') setState('error'); });
     }, st.q.trim() ? 260 : 0);
     return () => clearTimeout(tm);
@@ -36,7 +36,7 @@ export default function MissionBrowser({ lang, total }) {
         <FText label={G.f.find} value={st.q} onChange={(v) => change('q', v)} placeholder={G.f.ph} />
         <FSelect label={G.f.kind} value={st.kind} onChange={(v) => change('kind', v)} all={F.all} options={fo.kinds.map(([k, n]) => [k, G.kinds[k], num(lang, n, 0)])} />
         <FSelect label={G.f.country} value={st.country} onChange={(v) => change('country', v)} all={F.all} options={fo.countries.map(([k, n]) => [k, countryLabel(lang, k), num(lang, n, 0)])} />
-        <FSelect label={G.f.decade} value={st.decade} onChange={(v) => change('decade', v)} all={F.all} options={fo.decades.map(([k, n]) => [k, `${k}s`.replace(/s$/, lang === 'tr' ? '’ler' : 's'), num(lang, n, 0)])} />
+        <FSelect label={G.f.decade} value={st.decade} onChange={(v) => change('decade', v)} all={F.all} options={fo.decades.map(([k, n]) => [k, G.decade(k), num(lang, n, 0)])} />
         <FSelect label={G.f.year} value={st.year} onChange={(v) => change('year', v)} all={F.all} options={fo.years.map(([k, n]) => [k, k, num(lang, n, 0)])} />
         <FSelect label={G.f.lg} value={st.lg} onChange={(v) => change('lg', v)} all={F.all} options={fo.lgs.map(([k, n]) => [k, L.gvs.grp[k], num(lang, n, 0)])} />
         <FSelect label={G.f.ok} value={st.ok} onChange={(v) => change('ok', v)} all={F.all} options={fo.outcomes.map(([k, n]) => [k, G.ok[k], num(lang, n, 0)])} />

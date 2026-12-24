@@ -2,7 +2,9 @@
 // Görsel dil: mürekkep çizgiler (başvuru: Dünya, ekliptik, ekvator, Ay), kobalt nesne, eş aralıklı ölçü etiketleri; gölge ve süs yok.
 // Açıklama cümlesi i18n.js "viz" sözlüğünden gelir; şema aria-hidden, anlamı cümle taşır.
 import { num, sig } from '@/lib/i18n';
+import { massNum } from '@/lib/sat';
 import { conicPoints, isOpen, projector } from '@/lib/conic';
+import { oddsOf } from '@/lib/jpl';
 
 export const W = 300, H = 150, D2R = Math.PI / 180;
 export const RE_KM = 6378.137, LD_KM = 384399, AU_KM = 149597870.7;
@@ -133,7 +135,7 @@ export function MeanAnom({ M, lang }) {
       <circle cx={cx} cy={cy} r={r} className="vz-ref" />
       {frac > 0.002 ? <path d={`M${cx},${cy}L${cx + r},${cy}A${r},${r} 0 ${frac > 0.5 ? 1 : 0} 0 ${f(end[0])},${f(end[1])}Z`} className="vz-sector" /> : null}
       <circle cx={cx + r} cy={cy} r="3" className="vz-hole" /><circle cx={f(end[0])} cy={f(end[1])} r="3.5" className="vz-dot" />
-      <Lab x={168} y={66} obj size={18}>{num(lang, frac * 100, 0)} %</Lab>
+      <Lab x={168} y={66} obj size={18}>{T(lang, `${num(lang, frac * 100, 0)}%`, `%${num(lang, frac * 100, 0)}`)}</Lab>
       <Lab x={168} y={86}>M = {num(lang, M, 1)}°</Lab>
     </Svg>
   );
@@ -155,12 +157,12 @@ export function Ticks({ value, unit, unitLabel, valueLabel, lang }) {
 }
 // Ay uzaklığı merdiveni (log): Dünya, yer eşzamanlı kuşak, Ay; değer (MOID ya da geçiş uzaklığı)
 export function Ladder({ ld, lang, label }) {
-  const x0 = 24, L = 256, lo = -2, hi = 3, X = (v) => x0 + ((Math.log10(Math.max(v, 10 ** lo)) - lo) / (hi - lo)) * L, tr = lang === 'tr', y = 78;
+  const x0 = 24, L = 256, lo = -2, hi = Math.max(3, Math.ceil(Math.log10(ld))), X = (v) => x0 + ((Math.log10(Math.max(v, 10 ** lo)) - lo) / (hi - lo)) * L, tr = lang === 'tr', y = 78;
   const geo = 42164 / LD_KM;
   return (
     <Svg>
       <line x1={x0} y1={y} x2={x0 + L} y2={y} className="vz-ref" />
-      {[0.01, 0.1, 1, 10, 100, 1000].map((v) => <g key={v}><line x1={f(X(v))} y1={y - 4} x2={f(X(v))} y2={y + 4} className="vz-ref" /><Lab x={X(v)} y={y + 18} a="middle" size={9}>{num(lang, v, v < 1 ? (v < 0.1 ? 2 : 1) : 0)}</Lab></g>)}
+      {Array.from({ length: hi - lo + 1 }, (_, k) => 10 ** (lo + k)).map((v) => <g key={v}><line x1={f(X(v))} y1={y - 4} x2={f(X(v))} y2={y + 4} className="vz-ref" />{hi > 4 && Math.round(hi - Math.log10(v)) % 2 ? null : <Lab x={X(v)} y={y + 18} a="middle" size={9}>{num(lang, v, v < 1 ? (v < 0.1 ? 2 : 1) : 0)}</Lab>}</g>)}
       <circle cx={x0 - 10} cy={y} r="6" className="vz-earth" />
       <line x1={f(X(geo))} y1={y - 16} x2={f(X(geo))} y2={y} className="vz-ref vz-dash" /><Lab x={X(geo)} y={y - 20} a="middle" size={9}>GEO</Lab>
       <circle cx={f(X(1))} cy={y} r="4" className="vz-moon" /><Lab x={X(1)} y={y - 12} a="middle" size={9}>{tr ? 'Ay' : 'Moon'}</Lab>
@@ -188,7 +190,7 @@ export function Scale({ v, min, max, log = false, ticks = [], label, left, right
 // boyut: nesne (daire) ve aynı ölçekte tanıdık bir başvuru
 export function Size({ km, lang }) {
   const tr = lang === 'tr', ref = km < 0.6 ? { k: 0.105, t: tr ? 'futbol sahası 105 m' : 'football pitch 105 m', shape: 'pitch' }
-    : km < 40 ? { k: 8.849, t: tr ? 'Everest yüksekliği 8,85 km' : 'height of Everest 8.85 km', shape: 'bar' } : { k: 3474.8, t: tr ? 'Ay çapı 3 475 km' : 'Moon diameter 3,475 km', shape: 'disc' };
+    : km < 40 ? { k: 8.849, t: tr ? 'Everest yüksekliği 8,85 km' : 'height of Everest 8.85 km', shape: 'bar' } : { k: 3474.8, t: tr ? 'Ay çapı 3.475 km' : 'Moon diameter 3,475 km', shape: 'disc' };
   const big = Math.max(km, ref.k), s = 120 / big, y = 135;
   return (
     <Svg>
@@ -206,15 +208,17 @@ export function Size({ km, lang }) {
 // dönme: 24 saatlik kadran; nesnenin her tam dönüşü bir çentik
 export function Spin({ h, lang }) {
   const cx = 80, cy = 76, r = 52, turns = 24 / h, marks = [];
-  for (let k = 0; k < Math.min(Math.floor(turns + 1e-9), 96); k++) marks.push((k * h / 24) * 360);
+  const per = [1, 5, 10, 50, 100, 500, 1000, 5000].find((p) => turns / p <= 96) || 10000, u = T(lang, 'h', 'sa');   // çok hızlı dönen cisimde bir çentik birden çok tur
+  for (let k = 0; k < Math.floor(turns / per + 1e-9); k++) marks.push((k * per * h / 24) * 360);
   return (
     <Svg>
       <circle cx={cx} cy={cy} r={r} className="vz-ref" />
       {Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * 360 * D2R; return <line key={k} x1={f(cx + r * Math.sin(a))} y1={f(cy - r * Math.cos(a))} x2={f(cx + (r - 4) * Math.sin(a))} y2={f(cy - (r - 4) * Math.cos(a))} className="vz-ref" />; })}
       {turns < 1 ? <path d={arc(cx, cy, r - 10, 90, 90 - turns * 360)} className="vz-obj" /> : marks.map((m, k) => <line key={k} x1={f(cx + (r - 8) * Math.sin(m * D2R))} y1={f(cy - (r - 8) * Math.cos(m * D2R))} x2={f(cx + (r - 22) * Math.sin(m * D2R))} y2={f(cy - (r - 22) * Math.cos(m * D2R))} className="vz-obj" />)}
-      <Lab x={cx} y={cy + 4} a="middle" size={9}>24 h</Lab>
+      <Lab x={cx} y={cy + 4} a="middle" size={9}>24 {u}</Lab>
       <Lab x={150} y={70} obj size={18}>{num(lang, turns, turns < 10 ? 1 : 0)} ×</Lab>
-      <Lab x={150} y={90}>T = {num(lang, h, h < 10 ? 2 : 1)} h</Lab>
+      <Lab x={150} y={90}>T = {h < 1 ? sig(lang, h, 3) : num(lang, h, h < 10 ? 2 : 1)} {u}</Lab>
+      {per > 1 ? <Lab x={150} y={106} size={9}>{T(lang, `1 mark = ${per} turns`, `1 çentik = ${per} tur`)}</Lab> : null}
     </Svg>
   );
 }
@@ -228,32 +232,39 @@ export function Albedo({ p, lang }) {
       {refs.map(([v, t], k) => <g key={t}><rect x={f(X(v) - 8)} y="82" width="16" height="14" fill={g(v)} className="vz-swatch" /><Lab x={X(v)} y={k % 2 ? 124 : 112} a="middle" size={9}>{t}</Lab></g>)}
       <rect x={f(X(p) - 16)} y="30" width="32" height="32" fill={g(p)} className="vz-swatch vz-swatch--obj" />
       <line x1={f(X(p))} y1="62" x2={f(X(p))} y2="96" className="vz-mark" />
-      <Lab x={X(p) + 22} y="50" obj>pᵥ = {num(lang, p, 3)}</Lab>
+      <Lab x={p > 0.6 ? X(p) - 22 : X(p) + 22} y="50" a={p > 0.6 ? 'end' : 'start'} obj>pᵥ = {num(lang, p, 3)}</Lab>
       <Lab x={x0} y={H - 8} size={9}>0</Lab><Lab x={x0 + L} y={H - 8} a="end" size={9}>1</Lab>
     </Svg>
   );
 }
-// gözlem aralığı: ilk ve son gözlem, on yıllık çentikler
-export function Arc({ first, last, lang }) {
-  const y0 = +first.slice(0, 4), y1 = +last.slice(0, 4), a = Math.floor(y0 / 10) * 10, b = Math.ceil((y1 + 1) / 10) * 10, x0 = 20, L = 260, X = (y) => x0 + ((y - a) / (b - a)) * L;
-  const fy = (d) => +d.slice(0, 4) + (+d.slice(5, 7) - 1) / 12;
+// gözlem aralığı: ilk ve son gözlem; yıl çentikleri en çok 7 (1801'den bugüne 23 on yıl etiketi üst üste binerdi)
+export function Arc({ first, last }) {
+  const y0 = +first.slice(0, 4), y1 = +last.slice(0, 4), step = [10, 20, 50, 100, 200].find((d) => (y1 + 1 - y0) / d <= 5) || 500;
+  const a = Math.floor(y0 / step) * step, b = Math.ceil((y1 + 1) / step) * step, x0 = 20, L = 260, X = (y) => x0 + ((y - a) / (b - a)) * L;
+  const fy = (d) => +d.slice(0, 4) + (+d.slice(5, 7) - 1) / 12, x1 = X(fy(first)), x2 = X(fy(last));
   return (
     <Svg>
       <line x1={x0} y1="82" x2={x0 + L} y2="82" className="vz-ref" />
-      {Array.from({ length: (b - a) / 10 + 1 }, (_, k) => a + k * 10).map((y) => <g key={y}><line x1={f(X(y))} y1="78" x2={f(X(y))} y2="86" className="vz-ref" /><Lab x={X(y)} y="102" a="middle" size={9}>{y}</Lab></g>)}
-      <rect x={f(X(fy(first)))} y="70" width={f(Math.max(X(fy(last)) - X(fy(first)), 2))} height="10" className="vz-fill" />
-      <Lab x={X(fy(first))} y="62" obj>{first}</Lab><Lab x={X(fy(last))} y="50" a="end" obj>{last}</Lab>
+      {Array.from({ length: (b - a) / step + 1 }, (_, k) => a + k * step).map((y) => <g key={y}><line x1={f(X(y))} y1="78" x2={f(X(y))} y2="86" className="vz-ref" /><Lab x={X(y)} y="102" a="middle" size={9}>{y}</Lab></g>)}
+      <rect x={f(x1)} y="70" width={f(Math.max(x2 - x1, 2))} height="10" className="vz-fill" />
+      <Lab x={Math.min(x1, 226)} y="62" obj>{first}</Lab><Lab x={Math.max(x2, 74)} y="50" a="end" obj>{last}</Lab>
     </Svg>
   );
 }
-// olasılık: N noktalık ızgarada bir nokta
+// olasılık: N noktalık ızgarada bir nokta (desen: binlerce daire sayfaya yazılmaz). 6 000'den küçük olasılıkta ızgara 6 000 şanstır; işaretli nokta
+// çizilmez (olduğundan büyük görünürdü), kaç ızgarada bir olduğu yazılır
 export function Odds({ ip, lang }) {
-  const N = Math.min(Math.max(Math.round(1 / ip), 1), 6000), cols = Math.ceil(Math.sqrt(N * 2.4)), rows = Math.ceil(N / cols), st = Math.min(268 / cols, 118 / rows), r = Math.max(st * 0.32, 0.6), dots = [];
-  for (let k = 0; k < N; k++) dots.push([16 + (k % cols) * st + st / 2, 14 + Math.floor(k / cols) * st + st / 2]);
+  const n = oddsOf(ip), N = Math.min(Math.max(Math.round(n), 1), 6000), grids = n > 6000 ? Number((n / 6000).toPrecision(2)) : 1;
+  const cols = Math.ceil(Math.sqrt(N * 2.4)), full = Math.floor(N / cols), rest = N - full * cols, st = Math.min(268 / cols, 104 / Math.ceil(N / cols)), r = Math.max(st * 0.32, 0.6);
+  const last = [16 + ((N - 1) % cols) * st + st / 2, 14 + Math.floor((N - 1) / cols) * st + st / 2];
   return (
     <Svg>
-      {dots.map(([x, y], k) => <circle key={k} cx={f(x)} cy={f(y)} r={f(k === N - 1 ? Math.max(r * 2.2, 2.4) : r)} className={k === N - 1 ? 'vz-dot' : 'vz-grain'} />)}
-      <Lab x={290} y={H - 6} a="end" obj>1 / {num(lang, Math.round(1 / ip), 0)}</Lab>
+      <defs><pattern id="vz-odds" patternUnits="userSpaceOnUse" x="16" y="14" width={st} height={st}><circle cx={st / 2} cy={st / 2} r={r} className="vz-grain" /></pattern></defs>
+      {full ? <rect x="16" y="14" width={cols * st} height={full * st} fill="url(#vz-odds)" /> : null}
+      {rest ? <rect x="16" y={14 + full * st} width={rest * st} height={st} fill="url(#vz-odds)" /> : null}
+      {grids === 1 ? <circle cx={f(last[0])} cy={f(last[1])} r={f(Math.max(r * 2.2, 2.4))} className="vz-dot" /> : null}
+      {grids > 1 ? <Lab x={16} y={H - 18}>{T(lang, `one dot in ${num(lang, grids, 0)} grids like this`, `böyle ${num(lang, grids, 0)} ızgarada tek nokta`)}</Lab> : null}
+      <Lab x={290} y={H - 5} a="end" obj>1 / {num(lang, n, 0)}</Lab>
     </Svg>
   );
 }
@@ -277,7 +288,7 @@ export function Drift({ rate, lang }) {
 export function Mass({ kg, lang, refs = null, unit = 'kg' }) {
   const tr = lang === 'tr', R = refs || [[75, tr ? 'yetişkin insan' : 'adult person'], [1200, tr ? 'küçük otomobil' : 'small car'], [6000, tr ? 'Afrika fili' : 'African elephant'], [12000, tr ? 'şehir otobüsü' : 'city bus'], [40000, tr ? 'yüklü tır' : 'loaded lorry']];
   const above = R.find(([m]) => m >= kg) || R[R.length - 1], below = [...R].reverse().find(([m]) => m < kg) || R[0];
-  const rows = [[kg, `${num(lang, kg, 0)} ${unit}`, true], ...[below, above].filter((x, k, a) => a.indexOf(x) === k).map(([m, t]) => [m, `${t} ≈ ${num(lang, m, 0)} ${unit}`, false])];
+  const rows = [[kg, `${massNum(lang, kg)} ${unit}`, true], ...[below, above].filter((x, k, a) => a.indexOf(x) === k).map(([m, t]) => [m, `${t} ≈ ${num(lang, m, 0)} ${unit}`, false])];
   const max = Math.max(...rows.map((r) => r[0])), L = 230;
   return (
     <Svg>
@@ -323,15 +334,22 @@ export function OrbitPlan({ a, e, q: q0 = null, i = 0, w = 0, om = 0, lang, name
   const q = q0 ?? a * (1 - e), R = isOpen(e) ? Math.max(4 * q, 2) : Math.max(a * (1 + e) * 1.08, 1.15),   // açık yolda günötesi yok: günberi çevresi, en az 2 au
      S = 136 / R, c = 150, iz = projector(om, i, w), [px, py] = iz([q, 0]), tr = lang === 'tr';
   const shown = PLANETS.filter(([r]) => r <= R && r * S > 4);
+  // etiketler: dıştan içe, her biri başka etiketle ve Güneş'le çakışmayan ilk açıya; yer yoksa yazılmaz (çember durur)
+  const dolu = [[c - 5, c - 5, c + 5, c + 5]], yer = {};
+  for (const [r, en, trn] of [...shown].reverse()) for (const ang of [100, 145, 190, 235, 280, 325, 10, 55, 77, 122, 167, 212, 257, 302, 347, 32]) {
+    const h = (tr ? trn : en).length * 2.75 + 1, x = c + r * S * Math.cos(ang * D2R), y = c - r * S * Math.sin(ang * D2R) - 4, k = [x - h, y - 8, x + h, y + 2];
+    if (k[0] < 2 || k[2] > 298 || k[1] < 2 || k[3] > 298 || dolu.some((d) => k[0] < d[2] && k[2] > d[0] && k[1] < d[3] && k[3] > d[1])) continue;
+    dolu.push(k); yer[en] = [x, y]; break;
+  }
   return (
     <figure className="op">
       <svg className="vz" viewBox="0 0 300 300" width="300" height="300" aria-hidden="true" focusable="false" overflow="hidden">
-        {shown.map(([r, en, trn], k) => { const ang = (100 + k * 47) * D2R; return (   // etiketler farklı açılarda: iç gezegenler üst üste binmesin
+        {shown.map(([r, en, trn]) => (
           <g key={en}>
             <circle cx={c} cy={c} r={f(r * S)} className={r === 1 ? 'vz-ref' : 'vz-ref vz-dash'} />
-            <Lab x={c + r * S * Math.cos(ang)} y={c - r * S * Math.sin(ang) - 4} a="middle" size={9}>{tr ? trn : en}</Lab>
+            {yer[en] ? <Lab x={yer[en][0]} y={yer[en][1]} a="middle" size={9}>{tr ? trn : en}</Lab> : null}
           </g>
-        ); })}
+        ))}
         <path d={`M${conicPoints({ a, e, q }, R * 1.45).map(iz).map(([x, y]) => `${f(c + x * S)},${f(c - y * S)}`).join('L')}${isOpen(e) ? '' : 'Z'}`} className="vz-obj" />
         <circle cx={f(c + px * S)} cy={f(c - py * S)} r="3.5" className="vz-dot" />
         <circle cx={c} cy={c} r="3.5" className="vz-sun" />
@@ -345,18 +363,18 @@ export function OrbitPlan({ a, e, q: q0 = null, i = 0, w = 0, om = 0, lang, name
 }
 // yer yörüngesi planı (3B modeli olmayan katalog uyduları için büyük çizim): yörünge kendi düzleminde, Dünya odakta ve ölçekli; yatay
 // kesikli çizgi (sağa) çıkış düğümü yönü, yerberi bu yönden ω kadar dönük (nokta). Başvuru çemberleri, ölçeğe sığanlar: alçak yörünge sınırı
-// (2 000 km yükseklik; sitenin yörünge bölgesi tanımı), GPS yörüngesi (20 200 km) ve yer eşzamanlı yörünge (35 786 km).
-const EARTH_RINGS = [[RE_KM + 2000, '2 000 km'], [RE_KM + 20200, 'GPS'], [RE_KM + 35786, 'GEO']];
+// (2000 km yükseklik; sitenin yörünge bölgesi tanımı), GPS yörüngesi (20.200 km) ve yer eşzamanlı yörünge (35.786 km).
+const EARTH_RINGS = [[RE_KM + 2000, '2000 km'], [RE_KM + 20200, 'GPS'], [RE_KM + 35786, 'GEO']];
 export function SatOrbitPlan({ a, e, w = 0, lang, name }) {
   const Q = a * (1 + e), R = Math.max(Q * 1.1, RE_KM * 1.4), S = 136 / R, c = 150, rot = (w % 360) * D2R, tr = lang === 'tr';
   const rings = EARTH_RINGS.filter(([r]) => r <= R * 0.98);
   return (
     <figure className="op">
       <svg className="vz" viewBox="0 0 300 300" width="300" height="300" aria-hidden="true" focusable="false" overflow="hidden">
-        {rings.map(([r, lab], k) => { const ang = (128 - k * 22) * D2R; return (   // etiketler farklı açılarda: çemberler yakınsa üst üste binmesin
+        {rings.map(([r, lab], k) => { const ang = (128 - k * 22) * D2R, yan = Math.cos(ang) < -0.2; return (   // etiketler farklı açılarda (üst üste binmesin) ve çemberin dışında
           <g key={lab}>
             <circle cx={c} cy={c} r={f(r * S)} className="vz-ref vz-dash" />
-            <Lab x={c + r * S * Math.cos(ang)} y={c - r * S * Math.sin(ang) - 4} a="middle" size={9}>{lab}</Lab>
+            <Lab x={c + (r * S + 4) * Math.cos(ang)} y={c - (r * S + 4) * Math.sin(ang)} a={yan ? 'end' : 'middle'} size={9}>{lab}</Lab>
           </g>
         ); })}
         <line x1={c} y1={c} x2={296} y2={c} className="vz-ref vz-dash" />

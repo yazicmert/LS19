@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mapSbdb, mapCad, mapSentry, checkObject, compare, CAD_MAX_AU, CAD_RANGE } from '../lib/jpl.js';
+import { mapSbdb, mapCad, cadOk, mapSentry, checkObject, compare, CAD_MAX_AU, CAD_RANGE } from '../lib/jpl.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const KAT = path.join(ROOT, 'web/models/ast/katalog.json'), OUT = path.join(ROOT, 'site/data/asteroids.json');
@@ -48,7 +48,7 @@ for (const [sstr, m] of Object.entries(kat)) {
   const s = mapSbdb(d);
   await wait(200);
   const cad = await get(`${API}/cad.api?des=${encodeURIComponent(s.des)}&date-min=${CAD_RANGE[0]}&date-max=${CAD_RANGE[1]}&dist-max=${CAD_MAX_AU}&body=Earth`);
-  if (!cad || (cad.count == null && !cad.data)) throw new Error(`CAD ${s.des}: beklenmeyen yanıt`);
+  if (!cadOk(cad)) throw new Error(`CAD ${s.des}: beklenmeyen ya da eksik yanıt`);
   let sentry = null;
   if (s.neo) { await wait(200); sentry = mapSentry(await get(`${API}/sentry.api?des=${encodeURIComponent(s.des)}`)); }
   out.push({

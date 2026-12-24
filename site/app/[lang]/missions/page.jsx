@@ -59,7 +59,7 @@ export default async function Missions({ params }) {
         </section>
         {/* #list: istatistik grafiklerinin parça bağlantıları doğrudan listeye iner */}
         <div id="list" className="gv__list"><MissionBrowser lang={lang} total={S.total} /></div>
-        <p className="note">{G.note}</p>
+        <p className="note">{G.note} {G.heldNote(num(lang, S.held, 0))}</p>
         <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
       </main>
       <Footer lang={lang} />

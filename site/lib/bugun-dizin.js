@@ -7,11 +7,14 @@ import { ASTRONAUTS } from './insanli.js';
 const IDX = new Map();
 const slot = (md) => { let s = IDX.get(md); if (!s) IDX.set(md, s = { launches: [], events: [], born: [] }); return s; };
 for (const m of MISSIONS) {
+  if (m.nl) continue;                                                      // kalkmamış fırlatma o günün fırlatması değil
   slot(m.d.slice(5)).launches.push(m);
   const f = m.fe && featured(m);
   if (f) for (const [d, en, tr] of f.e || []) if (d !== m.d) slot(d.slice(5)).events.push({ m, d, en, tr });
 }
-for (const a of ASTRONAUTS) if (a.born) slot(a.born.slice(5, 10)).born.push(a);
+// LL2 yalnız yılı bilinen doğum tarihini 1 Ocak yazar (o günde 28 kişi): 1 Ocak'ta yalnız gerçekten o gün doğduğu bilinenler gösterilir
+const JAN1 = new Set(['sergei-avdeyev', 'abdul-ahad-mohmand', 'gennadi-sarafanov', 'vladimir-georgiyevich-titov']);
+for (const a of ASTRONAUTS) if (a.born && (a.born.slice(5, 10) !== '01-01' || JAN1.has(a.slug))) slot(a.born.slice(5, 10)).born.push(a);
 const EMPTY = { launches: [], events: [], born: [] };
 export function dayData(md) {
   const s = IDX.get(md) || EMPTY;

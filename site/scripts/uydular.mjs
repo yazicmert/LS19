@@ -23,8 +23,8 @@ const pick = (row, k) => { const v = row && String(row[k] || '').trim(); return 
 // satcatalog.js başlıkları Türkçe; İngilizceleri (yalnız Türkçe sözcük içerenler)
 // GCAT kaydının uydunun tamamını anlatmadığı durumlar: sayfada açıkça yazılır
 const NOTES = {
-  25544: { en: 'GCAT catalogues the station under its first module, Zarya (launched 1998); mass and dimensions below describe that module, not the assembled station.',
-    tr: 'GCAT istasyonu ilk modülü Zarya (1998) adıyla kataloglar; aşağıdaki kütle ve boyutlar istasyonun tamamını değil o modülü anlatır.' },
+  25544: { en: 'GCAT catalogues the station under its first module, Zarya (launched 1998); the mass, dimensions, operator and country below describe that module, not the assembled station.',
+    tr: 'GCAT istasyonu ilk modülü Zarya (1998) adıyla kataloglar; aşağıdaki kütle, boyutlar, işletmeci ve ülke istasyonun tamamını değil o modülü anlatır.' },
 };
 const TITLE_EN = {
   iss: 'International Space Station', hubble: 'Hubble Space Telescope', chandra: 'Chandra X-ray Observatory', fermi: 'Fermi Gamma-ray Space Telescope',
