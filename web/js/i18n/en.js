@@ -187,7 +187,7 @@ const dict = {
   "Dünya'nın öbür yanında, Ay'ın karşısında.": "On the far side of Earth, opposite the Moon.",
   "Ay'ın 60° önünde; Kordylewski toz bulutları burada olabilir.": "60° ahead of the Moon; the Kordylewski dust clouds may be here.",
   "Ay'ın 60° arkasında; Kordylewski toz bulutları burada olabilir.": "60° behind the Moon; the Kordylewski dust clouds may be here.",
-  "Güneş'e doğru 1,5 milyon km: Güneş'i ve Güneş rüzgârını Dünya'dan önce gören uyduların yeri (SOHO, ACE, DSCOVR).": "1.5 million km toward the Sun: the place for spacecraft that see the Sun and the solar wind before Earth does (SOHO, ACE, DSCOVR).",
+  "Güneş'e doğru 1,5 milyon km: Güneş'i ve Güneş rüzgârını Dünya'dan önce gören uyduların yeri (SOHO, ACE, SOLAR-1).": "1.5 million km toward the Sun: the place for spacecraft that see the Sun and the solar wind before Earth does (SOHO, ACE, SOLAR-1).",
   "Güneş'in tersine 1,5 milyon km: James Webb ve Euclid burada; Güneş, Dünya ve Ay hep aynı yanda kalır.": "1.5 million km away from the Sun: James Webb and Euclid are here; the Sun, Earth and Moon always stay on the same side.",
   "Güneş'in ardında: Dünya'dan hiç görülmez.": "Behind the Sun: never visible from Earth.",
   "Dünya'nın 60° önünde: bilinen iki Truva asteroidi (2010 TK7, 2020 XL5) bunun çevresinde salınır.": "60° ahead of Earth: both known Trojan asteroids (2010 TK7, 2020 XL5) librate around it.",
@@ -2296,14 +2296,14 @@ const dict = {
   "Falcon 9 ile aynı.": "Same as Falcon 9.",
   "Üç Falcon 9 birinci kademesinin yan yana bağlanmasıyla oluşur; ilk uçuşunda (6 Şubat 2018) bir Tesla Roadster'ı Güneş yörüngesine gönderdi, iki yan itici aynı anda indi.": "Made of three Falcon 9 first stages strapped side by side; on its first flight (6 February 2018) it sent a Tesla Roadster into solar orbit and the two side boosters landed simultaneously.",
   "NASA'nın Psyche (2023) ve Europa Clipper (2024) gezegenler arası sondalarını fırlattı.": "Launched NASA's Psyche (2023) and Europa Clipper (2024) interplanetary probes.",
-  "Astrobotic'in Griffin Ay iniş aracı (Griffin Mission One) Falcon Heavy ile fırlatılmak üzere planlanıyor (2026 sonu, tarih kesin değil).": "Astrobotic's Griffin lunar lander (Griffin Mission One) is planned to launch on a Falcon Heavy (late 2026, date not firm).",
+  "Astrobotic'in Griffin Ay iniş aracı (Griffin Mission One) Falcon Heavy ile fırlatılmak üzere planlanıyor (Ocak 2027, tarih kesin değil).": "Astrobotic's Griffin lunar lander (Griffin Mission One) is planned to launch on a Falcon Heavy (January 2027, date not firm).",
   "Test uçuşu (Tesla Roadster)": "Test flight (Tesla Roadster)",
   "Merkez çekirdek gemiye inemedi.": "The centre core failed to land on the droneship.",
   "Metal zengini asteroit 16 Psyche'ye.": "To the metal-rich asteroid 16 Psyche.",
   "Jüpiter'in uydusu Europa'ya.": "To Jupiter's moon Europa.",
   "planlanıyor": "planned",
   "Planlanıyor": "Planned",
-  "Ay güney kutbuna iniş; NET 2026 sonu.": "Landing near the lunar south pole; NET late 2026.",
+  "Ay güney kutbuna iniş; Ocak 2027 bekleniyor.": "Landing near the lunar south pole; expected in January 2027.",
   "Etkin; son uçuşu (15 Kasım 2026) başarısız oldu": "Active; its latest flight (15 November 2026) failed",
   "40 internet uydusu yörüngeye ulaşamadı.": "40 internet satellites did not reach orbit.",
   "GCAT fırlatma kaydı 2026-F07 (J. McDowell)": "GCAT launch record 2026-F07 (J. McDowell)",
@@ -3663,6 +3663,7 @@ export const manual = {
 
 // Kaynakta Türkçe gibi görünen ama çevrilmeyecek metinler (ad, kısaltma, bağlantı): çıkarıcı bulur, sözlüğe girmez.
 export const same = [
+  'SIL OFL 1.1',
   "gok/gezegen/pluto.webp",
   "1950 DA",
   "ZEM/ZEV",
