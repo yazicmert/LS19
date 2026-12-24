@@ -812,7 +812,7 @@
           </div>
         </li>
         <li class="step locked" data-step="3">
-          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb3" disabled><span class="sn">3</span><span class="st">İtki</span><span class="ss">Önce bir yakın geçiş seçin</span></button>
+          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb3" disabled><span class="sn">3</span><span class="st" data-en="Push">İtki</span><span class="ss">Önce bir yakın geçiş seçin</span></button>
           <div class="sb" id="dfSb3">
             <div class="fttl">Nasıl itilsin?</div>
             <div class="mseg" role="radiogroup" aria-label="Saptırma yöntemi">
@@ -829,7 +829,8 @@
               <div class="frow"><label for="dfRocket">Roket</label><select id="dfRocket"></select></div>
               <div class="daterow"><button id="dfIcRun" class="sm" type="button">Fırlatma penceresini hesapla</button><span id="dfIcMsg" class="k small" role="status" aria-live="polite"></span></div>
               <div id="dfIcOut" hidden>
-                <canvas id="dfPork" class="chart" role="img" aria-label="Fırlatma penceresi: fırlatma günü ve uçuş süresine göre B-düzleminde kayma"></canvas>
+                <canvas id="dfPork" class="chart pork" role="img" aria-label="Fırlatma penceresi: fırlatma günü ve uçuş süresine göre B-düzleminde kayma"></canvas>
+                <p id="dfPorkVal" class="k small">Bir noktanın değerini okumak için grafiğin üstüne gelin ya da dokunun.</p>
                 <p class="note">Renk, o fırlatma günü (yatay) ve uçuş süresiyle (dikey) yakın geçişte ulaşılan kaymadır (logaritmik; sarı en büyük). Beyaz çizgiyle çevrili bölge yakalama yarıçapını aşar: çarpacak olsaydı kurtarır. Boş bölgeler: çözüm yok ya da roket o enerjiye ulaşamaz. Mavi çember en iyi çözüm.</p>
                 <div id="dfIcBest" class="dfout"></div>
                 <div class="stepnav"><button id="dfIcUse" class="primary sm" type="button">Bu çözümü kullan</button></div>
@@ -894,6 +895,7 @@
                 <p id="dfLaterNote" class="note"></p>
               </div>
               <div class="stepnav"><button id="df3d" class="sm" type="button" disabled>3B'de göster</button><button id="dfAgain" class="sm" type="button">İtkiyi değiştir</button></div>
+              <p id="df3dNote" class="k small"></p>
               <div class="stepnav"><button id="dfLink" class="sm" type="button" title="Bu deneyin tüm ayarlarını taşıyan bağlantı: açan kişi aynı hedefi, geçişi ve itkiyi görür">Bağlantıyı kopyala</button><span id="dfLinkMsg" class="k small" role="status" aria-live="polite"></span></div>
               <details class="adv"><summary>Tüm ayrıntılar</summary>
                 <div id="dfOut" class="dfout"></div>
@@ -907,7 +909,7 @@
       </ol>
       <details id="dfHist" class="adv dfhist" hidden><summary>Denemelerim <span id="dfHistN" class="k"></span></summary>
         <p class="note">Bu tarayıcıda hesapladığınız son denemeler. Satıra dokununca deneme aynı ayarlarla yeniden kurulur ve hesaplanır.</p>
-        <div class="tblwrap"><table id="dfHistTbl" class="tbl hist"><thead><tr><th>Hedef · geçiş</th><th>İtki</th><th class="num">Önce</th><th class="num">Kayma / gereken</th><th>Sonuç</th></tr></thead><tbody></tbody></table></div>
+        <div class="tblwrap"><table id="dfHistTbl" class="tbl hist"><thead><tr><th>Hedef · geçiş</th><th data-en="Push">İtki</th><th class="num">Önce</th><th class="num">Kayma / gereken</th><th>Sonuç</th></tr></thead><tbody></tbody></table></div>
         <div class="stepnav"><button id="dfHistCsv" class="sm" type="button">CSV indir</button><button id="dfHistClear" class="sm" type="button">Temizle</button></div>
       </details>
     </div>

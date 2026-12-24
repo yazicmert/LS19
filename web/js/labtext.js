@@ -1,16 +1,24 @@
 // Laboratuvar arayüzünün saf yardımcıları (DOM ve THREE yok; Node'da sınanır): düz dille biçimleme, itki zamanı seçenekleri, sonuç yargısı.
 import { fmt } from './format.js';
 import { AU, etFromJd, jdFromEt, kineticDv, G_SI, impactQ, qStarD } from './deflect.js';
-import { MONTHS, UNIT, translateText } from './i18n.js';
+import { MONTHS, UNIT, translateText, t } from './i18n.js';
 import { ellipse } from './uncert.js';
 
 export const LD = 384399;                                    // Ay uzaklığı, km
 const AYLAR = MONTHS;
 
-// n anlamlı basamakla düz sayı (bilimsel gösterim yok; ondalık sayısı büyüklüğe göre)
-export const sig = (x, n = 3) => { if (!Number.isFinite(x)) return '—'; if (x === 0) return '0'; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(x)))); return fmt(x, Math.min(d, 9)); };
-export const kmText = (v) => (Math.abs(v) >= 1e6 ? `${sig(v / 1e6, 3)} milyon km` : `${fmt(v, Math.abs(v) >= 100 ? 0 : 1)} km`);
-export const distText = (v) => (v > 0.02 * AU ? `${sig(v / AU, 4)} ${UNIT.au}` : `${kmText(v)} (${sig(v / LD, 3)} AM)`);
+// n anlamlı basamağa yuvarlanmış sayı (53.506 → 53.500; 7'den çok ondalık isteyen küçük değer üslü yazılır, "0,000000000" olmaz)
+export const sig = (x, n = 3) => {
+  if (!Number.isFinite(x)) return '—'; if (x === 0) return '0';
+  const d = n - 1 - Math.floor(Math.log10(Math.abs(x))); if (d > 7) return sci(x, n);
+  if (d < 0) { const b = 10 ** -d; return fmt(Math.round(x / b) * b, 0); }
+  return fmt(x, d);
+};
+// kütle (yalnız sayı): on milyondan büyükse üslü; asteroit kütlesi en çok iki basamak bilinir
+export const kgSayi = (x, n = 2) => (Number.isFinite(x) && x >= 1e7 ? sci(x, n) : sig(x, n));
+export const kmText = (v) => (Math.abs(v) >= 1e6 ? `${sig(v / 1e6, 3)} ${UNIT.mkm}` : `${fmt(v, Math.abs(v) >= 100 ? 0 : 1)} km`);
+export const kmEksen = (v) => (v >= 1e6 ? `${fmt(v / 1e6, 0)} ${UNIT.mkm}` : `${v < 1 ? sig(v, 1) : fmt(v, 0)} km`);      // eksen değeri: 10'un kuvveti, gereksiz ondalık yok
+export const distText = (v) => (v > 0.02 * AU ? `${sig(v / AU, 4)} ${UNIT.au}` : `${kmText(v)} (${sig(v / LD, 3)} ${UNIT.ld})`);
 // yakın geçiş kartı için: ana değer + sezgisel karşılaştırma
 export const caDist = (v) => ({ main: kmText(v), sub: v > 0.02 * AU ? `${sig(v / AU, 3)} ${UNIT.au}` : `Ay uzaklığının ${sig(v / LD, 2)} katı` });
 export const sizeText = (Dkm) => (!(Dkm > 0) ? '' : Dkm < 1 ? `${fmt(Dkm * 1000, 0)} m` : `${sig(Dkm, 2)} km`);
@@ -44,12 +52,19 @@ export function leadChoices(caEt, minEt) {
 }
 // varsayılan: 5 yıl, olmazsa 2 yıl, 1 yıl, 3 ay (aralığa sığan en uzun, ama 5 yıldan uzun değil)
 export function defaultLead(choices) { return choices.find((c) => c.ok && c.days <= 1826.25) || null; }
-export const leadText = (days) => { const y = days / 365.25; return days >= 350 ? `${fmt(y, Math.abs(y - Math.round(y)) < 0.05 ? 0 : 1)} yıl` : days >= 60 ? `${fmt(days / 30.4375, 0)} ay` : `${fmt(days, 0)} gün`; };
+const birim = (n, bir, cok) => (n === '1' ? bir : `${n} ${cok}`);       // tekil biçim ayrı anahtar: İngilizcede "1 day", "2 days"
+export const leadText = (days) => { const y = days / 365.25; return days >= 350 ? `${fmt(y, Math.abs(y - Math.round(y)) < 0.05 ? 0 : 1)} yıl` : days >= 60 ? birim(fmt(days / 30.4375, 0), '1 ay', 'ay') : birim(fmt(days, 0), '1 gün', 'gün'); };
+export const onceText = (s) => t('{0} önce', t(s));
 
 // ---------------------------------------------------------------- sonuç yargısı
 // r: deflectwork 'deflect' sonucu, p: gönderilen parametreler. kind: good | bad | info
 export function verdictOf(r, p) {
   const dB = Math.hypot(r.dXi, r.dZeta), bE = r.b0.bE, hypo = !!p.hypo, base = { dB, bE, hypo };
+  // çarpma asteroidi parçalıyorsa itki modeli geçersizdir: kayma ne çıkarsa çıksın "kurtulur" denmez
+  const kir = p.method === 'kinetic' && p.D > 0 ? disruptionOf(p.m, p.U, r.M, p.D, p.rho) : null;
+  if (kir && kir.kind === 'bad') {
+    return { ...base, kind: 'bad', ratio: dB / bE, parcalanir: kir.ratio, title: 'Asteroit parçalanır', detail: `Çarpma enerjisi parçalanma eşiğinin ${sig(kir.ratio, 2)} katı: asteroit bütün hâlde itilmez, dağılır. Hesaplanan kayma bu itki için geçersizdir; parçalar Dünya'ya doğru sürebilir. Daha hafif ya da birden çok çarpıcı ya da asteroide dokunmayan bir yöntem deneyin.` };
+  }
   if (hypo) {
     const ratio = dB / bE;
     return dB >= bE
@@ -73,13 +88,18 @@ export function verdictOf(r, p) {
 export function needText(r, p) {
   const req = r.dvReqMps;
   if (!(req > 0)) return '';
+  // çok uzak geçişte Güneş'in çekimi hiperbolü geçiş boyunca bozar: B-düzlemindeki nokta okunduğu ana bağlıdır (Didymos 2123, 0,039 AB: tam 11,6 km, doğrusal 4,7 km)
+  const uzak = r.ca && r.ca.dist > 0.02 * AU ? t('Bu geçiş Dünya\'dan çok uzak: B-düzlemindeki kayma ve gereken Δv yaklaşıktır, birkaç kat yanılabilir.') : '';
+  const birles = (...x) => x.filter(Boolean).join(' ');
   if (p.method === 'tractor') {
     const d = p.gk * p.R, mReq = r.FreqN * d * d / (G_SI * r.M);
-    return `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: ${fmt(p.gk, 1)} yarıçap uzaklıkta ${fmt(p.days, 0)} gün duran ≈ ${sig(mReq, 3)} kg'lık bir araç.`;
+    return birles(t(`Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: ${fmt(p.gk, 1)} yarıçap uzaklıkta ${fmt(p.days, 0)} gün duran ≈ ${kgSayi(mReq, 2)} kg'lık bir araç.`), uzak);
   }
-  return p.method === 'kinetic'
-    ? `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: aynı hız ve β ile ≈ ${sig(gerekenKutle(req, r.M, p.beta, p.U) ?? Infinity, 3)} kg'lık bir çarpıcı.`
-    : `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: ≈ ${sig(r.FreqN, 3)} N × ${fmt(p.days, 0)} gün itki.`;
+  const mk = p.method === 'kinetic' ? gerekenKutle(req, r.M, p.beta, p.U) : null;
+  const kirar = mk && p.D > 0 && disruptionOf(mk, p.U, r.M, p.D, p.rho).kind === 'bad' ? t('Bu kütle de asteroidi parçalar: tek çarpıcı yetmez.') : '';
+  return birles(t(p.method === 'kinetic'
+    ? `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: aynı hız ve β ile ≈ ${kgSayi(mk ?? Infinity, 2)} kg'lık bir çarpıcı.`
+    : `Bir yakalama yarıçapı (${kmText(r.b0.bE)}) kadar kaydırmak için bu zamanlamayla Δv ≈ ${sig(req * 1000, 3)} mm/s gerekir: ≈ ${sig(r.FreqN, 3)} N × ${fmt(p.days, 0)} gün itki.`), kirar, uzak);
 }
 
 // Δv (m/s) için gereken çarpıcı kütlesi: Δv = β·m·U/(M + m) ⇒ m = M·Δv/(β·U − Δv); çarpma hızı yetmiyorsa null
@@ -91,14 +111,14 @@ export const caSummary = (c) => (c ? `${dateLong(c.et)} · ${kmText(c.dist)}` : 
 export function pushSummary(p, leadLabel) {
   if (!p) return 'Önce bir yakın geçiş seçin';
   const how = p.method === 'kinetic' ? `Kinetik · ${fmt(p.m, 0)} kg × ${fmt(p.U, 1)} km/s` : p.method === 'tractor' ? `Çekim traktörü · ${fmt(p.gm, 0)} kg × ${fmt(p.days, 0)} gün` : `Sürekli · ${sig(p.F, 2)} N × ${fmt(p.days, 0)} gün`;
-  return `${how} · ${leadLabel}`;
+  return `${t(how)} · ${t(leadLabel)}`;
 }
 export const DIRS = { along: 'yörünge boyunca (ileri)', anti: 'yörünge boyunca (geri)', best: 'en etkili yön (STM)', radial: 'radyal (Güneş\'ten dışa)', normal: 'yörünge normali', vec: 'önleme yörüngesinden (çarpma hızı yönü)' };
 
 // doğrulama notu (DART/Dimorphos ölçümü ile motorun uyumu)
 export function dartNote() {
   const M = 4.3e9, dv = kineticDv(579.4, 6.1449, 3.61, M), a = 1206, P = 11.921 * 3600, v = 2 * Math.PI * a / P;
-  return `Doğrulama — DART/Dimorphos (2022): 579 kg, 6,14 km/s, β = 3,61, M = 4,3×10⁹ kg → başa baş Δv = ${fmt(dv * 1000, 2)} mm/s. `
+  return `Doğrulama — DART/Dimorphos (2022): 579 kg, 6,14 km/s, β = 3,61, M = 4,3×10⁹ kg → kafa kafaya Δv = ${fmt(dv * 1000, 2)} mm/s. `
     + `Ölçülen yörünge boyu bileşen 2,70 mm/s, ikili yörünge periyodunda ${fmt(3 * P * 2.7e-3 / v / 60, 1)} dk kısalma verir (gözlenen 33,0 ± 1,0 dk). `
     + 'Apophis 2029 yakın geçişi bu motorla JPL CAD değerinden 1 km içinde bulunur.';
 }
@@ -142,14 +162,22 @@ export function stateFromLink(q) {
 // bir hesabın geçmiş satırı (deflectwork sonucu r, gönderilen parametreler p, hedef t, bağlantı link)
 export function historyRow(r, p, t, link) {
   const v = verdictOf(r, p), dB = Math.hypot(r.dXi, r.dZeta);
-  return { at: Date.now(), name: t.name, des: t.des, caEt: r.ca.et, caDist: r.ca.dist, method: p.method, how: p.method === 'kinetic' ? `${fmt(p.m, 0)} kg × ${fmt(p.U, 1)} km/s` : p.method === 'tractor' ? `çekim traktörü ${fmt(p.gm, 0)} kg × ${fmt(p.days, 0)} gün` : `${sig(p.F, 2)} N × ${fmt(p.days, 0)} gün`,
+  return { at: Date.now(), name: t.name, des: t.des, caEt: r.ca.et, caDist: r.ca.dist, method: p.method,
     leadDays: r.leadDays, dvMps: r.dvMps, shiftKm: dB, bEKm: r.b0.bE, hypo: !!p.hypo, kind: v.kind, title: v.title, link };
+}
+// satırın itkisi: bağlantıdaki sayılardan, çizildiği anda biçimlenir (saklanan metin başka dilde "3.543 kg" diye kalırdı); eski kayıtlarda saklı metin
+export function howText(h) {
+  const p = stateFromLink(new URLSearchParams(h.link || ''));
+  if (p && h.method === 'kinetic' && p.m && p.U) return `${fmt(p.m, 0)} kg × ${fmt(p.U, 1)} km/s`;
+  if (p && h.method === 'tractor' && p.gm && p.days) return t(`çekim traktörü ${fmt(p.gm, 0)} kg × ${fmt(p.days, 0)} gün`);
+  if (p && h.method === 'thrust' && p.F && p.days) return t(`${sig(p.F, 2)} N × ${fmt(p.days, 0)} gün`);
+  return h.how || '';
 }
 // geçmiş → CSV (virgülle ayrılmış, RFC 4180 tırnaklama; sayılar nokta ondalıklı ki tablolama programları okusun)
 export function historyCsv(rows) {
   const q = (x) => { const s = String(x ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const head = ['tarih', 'hedef', 'tanim', 'yakin_gecis_utc', 'gecis_km', 'yontem', 'itki', 'once_gun', 'dv_mm_s', 'kayma_km', 'yakalama_yaricapi_km', 'senaryo', 'sonuc', 'baglanti'].map((x) => translateText(x));
-  const lines = rows.map((h) => [new Date(h.at).toISOString(), h.name, h.des, etToISO(h.caEt), h.caDist.toFixed(1), h.method, translateText(h.how), h.leadDays.toFixed(1), (h.dvMps * 1000).toPrecision(4),
+  const lines = rows.map((h) => [new Date(h.at).toISOString(), h.name, h.des, etToISO(h.caEt), h.caDist.toFixed(1), h.method, howText(h), h.leadDays.toFixed(1), (h.dvMps * 1000).toPrecision(4),
     h.shiftKm.toFixed(1), h.bEKm.toFixed(1), translateText(h.hypo ? 'carpacak_olsaydi' : 'gercek'), translateText(h.title), h.link].map(q).join(','));
   return [head.join(','), ...lines].join('\n') + '\n';
 }
@@ -165,12 +193,15 @@ export function uncertText(mc, o) {
     : o.method === 'tractor' ? `Çekim traktörü asteroidin kütlesinden bağımsızdır; hız değişiminde yalnız çap (aracın uzaklığı, 1σ %${sigPct(o.sDv / 2)}) belirsiz.`
       : `Hız değişiminde kütle (1σ %${sigPct(o.sM)}) belirsiz.`;
   const range = `Kayma %90 olasılıkla ${kmText(mc.shiftQ[0])} – ${kmText(mc.shiftQ[2])}.`;
+  if (o.parcalanir) return { kind: 'bad', title: 'Iskalama olasılığı verilemez', detail: ['Çarpma asteroidi parçalıyor: tek parça hâlinde itildiğini varsayan belirsizlik hesabı burada geçersiz.'] };
   if (o.hypo) {
     const pm = 1 - mc.pImpact, kind = pm >= 0.95 ? 'good' : pm < 0.5 ? 'bad' : 'warn';
     const dv95 = o.dvReqMps * Math.exp(1.6449 * o.sDv);
-    const need = o.method === 'kinetic' ? `%95 güvenle kurtarmak için Δv ≈ ${sig(dv95 * 1000, 3)} mm/s: ≈ ${sig(gerekenKutle(dv95, o.M, o.p.beta, o.p.U) ?? Infinity, 3)} kg'lık çarpıcı.`
+    const need = o.method === 'kinetic' ? `%95 güvenle kurtarmak için Δv ≈ ${sig(dv95 * 1000, 3)} mm/s: ≈ ${kgSayi(gerekenKutle(dv95, o.M, o.p.beta, o.p.U) ?? Infinity, 2)} kg'lık çarpıcı.`
       : `%95 güvenle kurtarmak için Δv ≈ ${sig(dv95 * 1000, 3)} mm/s.`;
-    return { kind, title: `Belirsizlikle: %${pct(pm)} olasılıkla ıskalar`, detail: [src, range, need] };
+    // kütle ve β dağılımı varsayımdır: binde birden ince olasılık yazılmaz
+    const title = pm > 0.999 ? 'Belirsizlikle: %99,9\'un üstünde olasılıkla ıskalar' : pm < 0.001 ? 'Belirsizlikle: ıskalama olasılığı %0,1\'in altında' : `Belirsizlikle: %${fmt(100 * pm, pm < 0.1 || pm > 0.9 ? 1 : 0)} olasılıkla ıskalar`;
+    return { kind, title, detail: [src, range, need] };
   }
   const orbit = o.SB ? `Geçiş noktasının yörünge belirsizliği (1σ) ≈ ${kmText(ellipse(o.SB).s1)} (JPL kovaryansı).` : 'Yörünge kovaryansı yok: yalnız itkinin belirsizliği hesaba katıldı.';
   const p0 = mc.pImpact0, p1 = mc.pImpact, kind = Math.max(p0, p1) < P_SIFIR || Math.abs(p1 - p0) < 0.01 * p0 ? 'info' : p1 < p0 ? 'good' : 'bad';
@@ -182,7 +213,7 @@ export function uncertText(mc, o) {
 // b: porkchop en iyi hücresi, bE: yakalama yarıçapı (km), rocket: roket adı
 export function interceptRows(b, bE, rocket) {
   return [
-    ['Fırlatma anı', `${dateLong(b.etL)} · ${rocket}`],
+    ['Fırlatma günü', `${dateLong(b.etL)} · ${rocket}`],
     ['Uçuş süresi', `${fmt(b.tofDays, 0)} gün → çarpma ${dateLong(b.etA)}`],
     ['Kalkış enerjisi C3', `${fmt(b.C3, 1)} km²/s² (v∞ ${fmt(b.vinf, 2)} km/s)`],
     ['Çarpıcı kütlesi', `${fmt(b.m, 0)} kg (roketin bu C3'te taşıyabildiği)`],
@@ -197,7 +228,7 @@ export function interceptRows(b, bE, rocket) {
 export function disruptionOf(m, U, M, D, rho) {
   const Q = impactQ(m, U, M), Qs = qStarD(D * 500, rho || 2000), ratio = Q / Qs;
   const base = `Çarpmanın özgül enerjisi ${sig(Q, 2)} J/kg; parçalanma eşiği Q*_D ≈ ${sig(Qs, 2)} J/kg (Benz ve Asphaug 1999)`;
-  if (ratio >= 1) return { Q, Qs, ratio, kind: 'bad', text: `${base}. Asteroit itilmez, parçalanır: parçalar aynı yörüngede kalabilir; saptırma modeli burada geçersizdir. Daha hafif ya da birden çok çarpıcı deneyin.` };
+  if (ratio >= 1) return { Q, Qs, ratio, kind: 'bad', olcu: `${base}.`, text: `${base}. Asteroit itilmez, parçalanır: parçalar aynı yörüngede kalabilir; saptırma modeli burada geçersizdir. Daha hafif ya da birden çok çarpıcı deneyin.` };
   if (ratio >= 0.1) return { Q, Qs, ratio, kind: 'warn', text: `${base}. Eşiğe oranı %${fmt(100 * ratio, 0)}: moloz yığını bir asteroit dağılabilir.` };
   return { Q, Qs, ratio, kind: 'ok', text: `${base}: eşiğin çok altında, asteroit bütün kalır.` };
 }
@@ -211,6 +242,35 @@ export function laterRows(lt, max = 12) {
     if (d) d.used = true; rows.push({ et: n.et, n, d: d || null });
   }
   for (const d of Dd) if (!d.used) rows.push({ et: d.et, n: null, d });
-  return rows.sort((a, b) => a.et - b.et).slice(0, max);
+  rows.sort((a, b) => a.et - b.et);
+  if (rows.length <= max) return rows;
+  const carpan = rows.filter((x) => (x.n && x.n.impact) || (x.d && x.d.impact)), al = new Set([...carpan, ...rows].slice(0, max));       // kısaltılınca çarpma satırı düşmesin
+  return rows.filter((x) => al.has(x));
 }
 export const passText = (x) => (!x ? '—' : x.impact ? 'ÇARPMA' : distText(x.dist));
+
+// ---------------------------------------------------------------- yakın geçiş kartı: JPL kaydı (j: SBDB ca_data satırı, AB) ve yörünge belirsizliği (cc: durum kodu 0–9)
+// "uyumlu" yalnız uzaklık JPL'in 3σ aralığındaysa (binde bir payla) denir; aralık belirgin genişse o da yazılır
+export function jplText(dist, j, cc = null) {
+  if (!j || !(+j.dist > 0)) return cc >= 3 && cc <= 9 ? `yörünge belirsizliği ${cc}/9: uzaklık yaklaşık` : '';
+  const d = +j.dist * AU, lo = +j.dist_min > 0 ? +j.dist_min * AU : d, hi = +j.dist_max > 0 ? +j.dist_max * AU : d, pay = 1e-3 * d, yari = (hi - lo) / 2;
+  const v = `${kmText(d)}${yari > 0.01 * d ? `, 3σ ±${kmText(yari)}` : ''}`;
+  return dist >= lo - pay && dist <= hi + pay ? `JPL ile uyumlu (${v})` : `JPL: ${v}`;
+}
+// 3B görünümün notu: çizilen yollar gerçek yörüngedir; "çarpacak olsaydı" sonucuyla karışmasın, görünüm dışında kalan saptırılmış yol söylensin
+export function not3b(r, hypo) {
+  const a = hypo ? `3B görünüm gerçek yörüngeyi çizer: asteroit gerçekte Dünya'yı ${kmText(r.b0.rp)} uzaktan geçer; sonuç aynı itkinin çarpma rotasındaki etkisidir.` : '';
+  const b = r.after && r.after.dist > 2.5 * r.ca.dist ? `Saptırılmış yol görünümün dışında kalır (${kmText(r.after.dist)}).` : '';
+  return [a, b].filter(Boolean).map((x) => t(x)).join(' ');
+}
+
+// ---------------------------------------------------------------- grafik etiketleri
+// (x, y) noktasının çevresinde, dolu kutulara ([x0, y0, x1, y1]) ve kenarlara değmeyen ilk yer; bulununca kutu listeye eklenir. tw: yazı genişliği
+// zorunlu değilse yer yoksa null (etiket yazılmaz); zorunluysa sol kenarda boş satır aranır
+export function etiketYeri(dolu, x, y, tw, w, h, zorunlu = false) {
+  const H = 12, bos = (q) => q[0] >= 2 && q[2] <= w - 2 && q[1] >= 2 && q[3] <= h - 2 && !dolu.some((d) => q[0] < d[2] && q[2] > d[0] && q[1] < d[3] && q[3] > d[1]);
+  const ad = []; for (const r of [7, 16, 28, 42]) ad.push([x + r, y - r + 4], [x + r, y + r + 6], [x - r - tw, y - r + 4], [x - r - tw, y + r + 6], [x - tw / 2, y - r - 2], [x - tw / 2, y + r + 10]);
+  if (zorunlu) for (let k = h - 6; k > 14; k -= 13) ad.push([6, k]);
+  for (const [bx, by] of ad) { const q = [bx - 1, by - H + 2, bx + tw + 1, by + 3]; if (bos(q)) { dolu.push(q); return { x: bx, y: by }; } }
+  return null;
+}
