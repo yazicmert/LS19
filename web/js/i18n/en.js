@@ -2697,6 +2697,7 @@ const dict = {
   "{0} (#{1}) takip listesine ekle": "Add {0} (#{1}) to the watch list",
   "Geçişleri görmek için takip listesine uydu ekle.": "Add a satellite to the watch list to see its passes.",
   "Uydu verisi bekleniyor…": "Waiting for satellite data…",
+  "{0}: güncel yörünge verisi yok": "{0}: no current orbit data",
   "Geçişler hesaplanıyor…": "Calculating passes…",
   "3 gün içinde çıplak gözle görünen geçiş yok.": "No naked-eye visible passes in the next 3 days.",
   "Tüm geçişleri göster": "Show all passes",
