@@ -7,7 +7,7 @@ import SatCatalogBrowser from '@/components/SatCatalogBrowser';
 import { pageMeta } from '@/lib/seo';
 import { t, num, dateTime, date } from '@/lib/i18n';
 import { satCount } from '@/lib/satcat-live';
-import { SATS, SAT_RETRIEVED } from '@/lib/satellites';
+import { SAT_RETRIEVED } from '@/lib/satellites';
 import { ArrowRight } from '@/components/Icon';
 
 export const revalidate = 21600;
@@ -16,14 +16,14 @@ export async function generateMetadata({ params }) {
   return pageMeta(lang, '/satellites', { title: t(lang).nav.satellites, description: C.description });
 }
 export default async function Satellites({ params }) {
-  const { lang } = await params, L = t(lang), C = L.satcat, { count, copied } = await satCount();
+  const { lang } = await params, L = t(lang), C = L.satcat, { count, models, copied, day } = await satCount();
   return (
     <>
       <Masthead lang={lang} current="satellites" altPath="/satellites" />
       <main id="main" className="wrap page">
         <h1 className="page__title">{L.nav.satellites}</h1>
-        <p className="page__lead">{C.lead} {C.m3dLead(SATS.length)}</p>
-        <p className="cat__total mono">{C.total(num(lang, count, 0), copied ? dateTime(lang, copied) : null)}</p>
+        <p className="page__lead">{C.lead} {C.m3dLead(models)}</p>
+        <p className="cat__total mono">{C.total(num(lang, count, 0), copied ? dateTime(lang, copied) : day ? date(lang, day) : null)}</p>
         <p className="cat__banner"><Link className="lnk" href={`/${lang}/satellites/stats`}>{L.sst.homeLink}<ArrowRight /></Link></p>
         <SatCatalogBrowser lang={lang} total={count} />
         <p className="note">{L.sat.homeNote(date(lang, SAT_RETRIEVED))}</p>
