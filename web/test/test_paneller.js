@@ -89,6 +89,7 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   // liste katalogdan önce kurulur; katalog gelince (geçişler çizilirken liste yeniden kurulmaz) ad saniyelik yenilemeyle yerleşir
   const kayit = sats.recordOf; sats.recordOf = () => null; T.watch = [25544]; ui.renderWatch(); const satir = $('#watchList').children[0], adi = () => satir.querySelector('.wname').textContent, once = adi();
   sats.recordOf = kayit; liste.set('#watchList .witem', [satir]); ui.renderWatchValues(Date.now()); check('takip satırının adı katalog gelince yerleşir', once === 'NORAD 25544' && adi() === 'ISS (ZARYA)'); liste.delete('#watchList .witem');
+  { T.watch = [25544]; T.passes = []; const d0 = ui.gecisDurumu(); sats.hata = true; sats.aramaNotu = () => 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.'; const d1 = ui.gecisDurumu(); ui.renderPasses(); check('uydu verisi alınamayınca geçiş kartı beklemede kalmaz', d0 === 'veri' && d1 === 'verihata' && /alınamadı/.test($('#passList').textContent), [d0, d1].join()); sats.hata = false; }
   // konum formu: enlem değişince başlayan geçiş hesabı biterken boylam yazılıyor
   sats.byId = new Map(); T.watch = [25544]; T.renkVer(25544); ui.render();
   $('#obsLat').value = '39.9334'; $('#obsLon').value = '29'; $('#obsH').value = '900'; $('#obsLat').olay('change');
@@ -160,6 +161,18 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   // epok dosyası inmezse yeniden istenir
   let istek = 0; globalThis.fetch = async (u) => { if (/neo_epok/.test(u)) istek++; return { ok: false, status: 503, json: async () => null }; };
   A.epokAl(); await bekle(5); clearTimeout(A.epokT); A.epokAl(); await bekle(5); clearTimeout(A.epokT); check('taşınmış NEO öğeleri inmezse yeniden istenir', istek === 2 && A.epokAra === 120e3);
+  { // yakın küme inmez, ana kuşak iner: sahte sıfır yok, eksik küme adıyla söylenir; arama eksikliğini söyler
+    const B = new AsteroidLayer(new THREE.Scene(), new El()), BV = new (await import('../js/astveri.js')).AstVeri(), uyari = console.warn; console.warn = () => {};
+    B.soru.sor = async (m) => { if (m.set === 'neo') throw new Error('JPL SBDB verisi alınamadı: HTTP 503'); BV.sets.mb = kat([['1', 'Ceres']]); return { n: 1, t: Date.now(), kaynak: 'JPL SBDB' }; };
+    B.worker.postMessage = (m) => { if (m.cmd === 'birlestir') B.onMsg({ type: 'birlesti', no: m.no, ...BV.birlestir() }); };
+    const P = new AstUI({ world: { cam: {} }, asts: B, ui: {}, getT: () => 0, focusOn() {}, setCam() {} }); B.nearCount = 0;
+    globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({ hata: 'Sentry verisi alınamadı', ayrinti: 'HTTP 503' }) });
+    await B.load('neo'); check('hiç küme yokken tek cümle', $('#astStatus').textContent === 'Asteroit verisi alınamadı; 10 dakikada bir yeniden denenir.', $('#astStatus').textContent);
+    await B.load('mb'); await B.loadSentry(); clearTimeout(B.combineT); B.combine(); B.nearCount = 0; B.changed(); const st = $('#astStatus').textContent, gr = [...$('#astGroups').children].map((li) => li.children[1].textContent);
+    check('yakın küme alınamadı: 0,05 AB sayısı yazılmaz, küme ve Sentry adıyla söylenir, sunucu ayrıntısı görünmez', !/0,05 AB/.test(st) && /Dünya'ya yakın asteroitler \(tümü\): alınamadı/.test(st) && /Sentry risk listesi: alınamadı/.test(st) && !/HTTP|SBDB verisi/.test(st), st);
+    check('grup sayıları: eksik kümeninki "alınamadı", inenler sayı', gr.slice(0, 3).join() === 'alınamadı,alınamadı,alınamadı' && gr[4 - 1] !== 'alınamadı' && /^\d/.test(gr[4]), gr.join());
+    P.search('apophis'); check('arama: eksik küme varken "eşleşen yok" denmez', /arama eksik/.test($('#astResults').textContent), $('#astResults').textContent);
+    console.warn = uyari; clearTimeout(B.epokT); }
   const izle = []; const astui = new AstUI({ world: { cam: {} }, asts: A, ui: {}, getT: () => 0, focusOn() {}, setCam() {}, openLab: (i) => izle.push('lab ' + A.C.des[i]) });
   astui.follow = (i) => izle.push('izle ' + A.C.des[i]);
   const sats = { gp: null, omm: null, ids: [], groups: [], indexOf: () => -1, select() {} }, I = new ImpactUI({ sats, asts: A, astui, follow() {} });

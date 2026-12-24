@@ -1,9 +1,12 @@
 // Canlı veri güncelleyici: 10 dakikada bir /api/surum'u sorar; sürümü değişen kaynağın katmanını yeniden yükler.
 // Kaynakların kendi kuralları sunucuda uygulanır (CelesTrak aynı veriyi 2 saatten sık vermez, JPL SBDB/Sentry günlük, Launch Library 2 saatte 15 istek),
 // bu yüzden sık denetim kaynağa yük bindirmez: çoğu denetim "değişiklik yok" ile biter.
-import { LOC, UNIT } from './i18n.js';
-const fmt1 = (x) => x.toLocaleString(LOC, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+import { LOC, t } from './i18n.js';
+import { yasMetni } from './format.js';
 const CHECK_MS = 10 * 60 * 1000;
+
+// kaynağın ziyaretçiye görünen adı (h anahtarları iç addır)
+const kaynakAdi = (k) => ({ gp: t('uydu listesi'), neo: t('yakın asteroitler'), mb: t('ana kuşak'), sentry: 'Sentry', launch: t('fırlatmalar') })[k] || k;
 
 export class Updater {
   // once: açılışta önce inmesi gereken kaynak; geri: onu bekleyen büyük kümeler. Yavaş ağda hepsi birlikte inince uydu listesi en sona kalıyordu.
@@ -31,7 +34,7 @@ export class Updater {
       const r = await fetch('api/surum', { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       s = await r.json(); this.info = s; this.err = null;
-    } catch (e) { this.err = 'Sürüm denetlenemedi: ' + e.message; }
+    } catch (e) { this.err = 'Yeni veri olup olmadığı denetlenemedi; 10 dakikada bir yeniden denenir.'; console.warn('LS19 sürüm denetimi:', e.message); }
     const changed = [], jobs = [];
     for (const k of Object.keys(this.h)) {
       const v = s && s.kaynaklar && s.kaynaklar[k] ? s.kaynaklar[k].surum : null;
@@ -41,11 +44,10 @@ export class Updater {
       }
       if (first || (v != null && v !== this.seen[k]) || !(k in this.seen)) {
         this.seen[k] = v;
-        if (!first) changed.push(k);
         const sira = first && this.once in this.h && this.geri.includes(k) ? Promise.race([this.onceP, new Promise((r) => setTimeout(r, this.bekleMs))]) : Promise.resolve();
         jobs.push(sira.then(() => this.h[k](v)).then((r) => r !== false, () => false).then((ok) => {     // katmanlar kendi hatasını gösterir
           if (k === this.once) this.onceBitti();
-          if (ok) this.okT[k] = Date.now(); else if (this.seen[k] === v) delete this.seen[k];
+          if (ok) { this.okT[k] = Date.now(); if (!first) changed.push(k); } else if (this.seen[k] === v) delete this.seen[k];
         }));
       }
     }
@@ -55,10 +57,10 @@ export class Updater {
   }
   text() {
     const hm = (ms) => (ms ? new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) : '—');
-    const an = this.veriAni && this.veriAni(), age = (t) => { const s = t > 0 ? Math.max(0, (Date.now() - t) / 1000) : NaN; return !(s >= 0) ? '—' : s < 5400 ? `${Math.round(s / 60)} ${UNIT.min}` : `${fmt1(s / 3600)} ${UNIT.h}`; };
+    const an = this.veriAni && this.veriAni(), age = (x) => yasMetni(x > 0 ? Date.now() - x : NaN);
     const lines = [`Otomatik güncelleme: 10 dakikada bir denetim · son ${hm(this.last)}, sonraki ${hm(this.next)}${this.info ? (this.info.mod === 'bulut' ? ' (bulut)' : ' (yerel sunucu)') : ''}`];
     if (an) lines.push(`Veri yaşı: uydular ${age(an.gp)}, asteroitler ${age(an.neo)}, Sentry ${age(an.sentry)}, fırlatmalar ${age(an.launch)}`);
-    if (this.lastChanged && this.lastChanged.length) lines.push('Son denetimde yenilenen: ' + this.lastChanged.join(', '));
+    if (this.lastChanged && this.lastChanged.length) lines.push('Son denetimde yenilenen: ' + this.lastChanged.map(kaynakAdi).join(', '));
     if (this.err) lines.push(this.err);
     return lines;
   }
