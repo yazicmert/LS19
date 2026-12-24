@@ -12,9 +12,8 @@ for (const m of MISSIONS) {
   const f = m.fe && featured(m);
   if (f) for (const [d, en, tr] of f.e || []) if (d !== m.d) slot(d.slice(5)).events.push({ m, d, en, tr });
 }
-// LL2 yalnız yılı bilinen doğum tarihini 1 Ocak yazar (o günde 28 kişi): 1 Ocak'ta yalnız gerçekten o gün doğduğu bilinenler gösterilir
-const JAN1 = new Set(['sergei-avdeyev', 'abdul-ahad-mohmand', 'gennadi-sarafanov', 'vladimir-georgiyevich-titov']);
-for (const a of ASTRONAUTS) if (a.born && (a.born.slice(5, 10) !== '01-01' || JAN1.has(a.slug))) slot(a.born.slice(5, 10)).born.push(a);
+// yalnız yılı bilinen doğum tarihi ("1985") bir güne yazılamaz (lib/astronotKural.js)
+for (const a of ASTRONAUTS) if (a.born && a.born.length === 10) slot(a.born.slice(5, 10)).born.push(a);
 const EMPTY = { launches: [], events: [], born: [] };
 export function dayData(md) {
   const s = IDX.get(md) || EMPTY;

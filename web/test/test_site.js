@@ -675,11 +675,12 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /function check\(src, tr\)/.test(rd('../../site/scripts/ceviri.mjs')) && /thinking: false/.test(rd('../../site/scripts/ceviri.mjs')));
   // insanlı uçuşlar ve astronotlar (data/insanli.json: Launch Library 2; ekip görev kayıtlarına bağlı)
   const INS = JSON.parse(rd('../../site/data/insanli.json')), asr = (s) => INS.astronauts.find((a) => a.slug === s) || {};
+  const AS_EK = rd('../../site/lib/astronotKural.js');
   check('insanlı uçuşlar: ≥ 400 uçuş, ≥ 700 astronot; Gagarin Sovyet, Vostok 1’in tek kişisi; Apollo 11 üç kişi ve görev kaydına bağlı; Challenger ve Artemis II ekipli; alt yörünge insanlı uçuşlar görev listesinde',
     INS.flights.length >= 400 && INS.astronauts.length >= 700 && asr('yuri-gagarin').cc.includes('SU') && asr('neil-armstrong').nf === 2
     && (gv('1961 MU').crew || []).map((c) => c[0]).join() === 'yuri-gagarin' && (gv('1969-059').crew || []).length === 3 && (gv('2026-069').crew || []).length === 4
     && GV.some((m) => m.kind === 'crew' && m.ok === 'F' && (m.crew || []).length === 7) && GV.filter((m) => m.sub && m.kind === 'crew' && m.crew).length >= 80
-    && GV.filter((m) => m.crew).every((m) => m.crew.every(([s]) => INS.astronauts.some((a) => a.slug === s))));
+    && GV.filter((m) => m.crew).every((m) => m.crew.every(([s]) => INS.astronauts.some((a) => a.slug === s) || AS_EK.includes(`slug: '${s}'`))));   // LL2'de olmayan kişi: lib/astronotKural.js
   check('astronot sayfaları: dizin (ülke, durum, tür süzgeci; uçmuş anahtarı) ve kayıt (simgeli blok, uçuşlar görev kaydına bağlı, özgeçmiş İngilizce işaretli); görev sayfasında ekip; arama, site haritası, haftalık iş akışı',
     /AstronautBrowser/.test(rd('../../site/app/[lang]/astronauts/page.jsx')) && /flightsOf/.test(rd('../../site/app/[lang]/astronauts/[slug]/page.jsx')) && /lang="en"/.test(rd('../../site/app/[lang]/astronauts/[slug]/page.jsx'))
     && /crewOf\(m\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')) && /ASTRONAUTS/.test(rd('../../site/app/sitemap.js')) && /ASTRONAUTS/.test(rd('../../site/app/search.json/route.js'))
