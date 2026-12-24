@@ -192,7 +192,9 @@ button.sm { min-width: 0; padding: 6px 12px; }
 .cfg { margin: 8px 0 4px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; background: rgba(255,255,255,0.02); }
 .cfg summary { font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
 .cfg select, .cfg input { font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color-scheme: dark; }
-.cfg input[type=number] { width: 64px; }
+.cfg input.sayi { width: 64px; }
+.alanot { grid-column: 1 / -1; margin: 2px 0 6px; font-size: 12px; line-height: 1.4; color: var(--accent); }
+.alanot[hidden] { display: none; }
 .frow { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12.5px; color: var(--text-secondary); }
 .frow > label:first-child { min-width: 38px; }
 .frow select { flex: 1; min-width: 0; }

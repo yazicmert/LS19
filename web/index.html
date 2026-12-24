@@ -128,6 +128,7 @@
 <link rel="modulepreload" href="js/moongrav_data.js">
 <link rel="modulepreload" href="js/dopri.js">
 <link rel="modulepreload" href="js/appstate.js">
+<link rel="modulepreload" href="js/sayialan.js">
 <link rel="modulepreload" href="js/scene.js">
 <link rel="modulepreload" href="lib/three.module.js">
 <link rel="modulepreload" href="lib/addons/loaders/GLTFLoader.js">
@@ -440,9 +441,9 @@
         <button id="obsGeo" class="tk-icbtn" type="button" title="Konumumu kullan (tarayıcı konum izni ister)" aria-label="Konumumu kullan"><i data-icon="target"></i></button>
       </section>
       <div class="frow3" id="obsCustom" hidden>
-        <label>Enlem<span><input id="obsLat" type="number" step="0.0001" min="-90" max="90"> °</span></label>
-        <label>Boylam<span><input id="obsLon" type="number" step="0.0001" min="-180" max="180"> °</span></label>
-        <label>Yükseklik<span><input id="obsH" type="number" step="1" min="-400" max="9000"> m</span></label>
+        <label>Enlem<span><input id="obsLat" type="number" data-sinir="uyar" step="0.0001" min="-90" max="90"> °</span></label>
+        <label>Boylam<span><input id="obsLon" type="number" data-sinir="uyar" step="0.0001" min="-180" max="180"> °</span></label>
+        <label>Yükseklik<span><input id="obsH" type="number" data-sinir="uyar" step="1" min="-400" max="9000"> m</span></label>
       </div>
       <div class="tk-head"><h3><i data-icon="satellite"></i> Takip listesi</h3><span id="watchCount" class="tk-count"></span></div>
       <div class="tk-search"><i data-icon="search"></i><input id="watchAdd" type="search" placeholder="Uydu ekle: ad ya da NORAD no" aria-label="Takip listesine uydu ekle" autocomplete="off" spellcheck="false"></div>
@@ -549,7 +550,7 @@
             <label>Tur<span><input id="cfgEr" type="number" min="0.5" max="15.5" step="1"></span></label>
           </div>
           <div class="frow3" title="TLI öncesi park yörüngesinde apoje yükseltme yakışları: her yakış perijede, TLI yüksek elipsin perijesinde. 0 = park yörüngesinden doğrudan TLI.">
-            <label>Yükseltme yakışı<span><input id="cfgRn" type="number" min="0" max="4" step="1"></span></label>
+            <label>Yükseltme yakışı<span><input id="cfgRn" type="number" data-tam min="0" max="4" step="1"></span></label>
             <label>Son apoje<span><input id="cfgRa" type="number" min="1000" max="100000" step="500"> km</span></label>
             <span></span>
           </div>
@@ -558,10 +559,10 @@
             <select id="cfgMt"><option value="LLO">Alçak dairesel yörünge (LLO)</option><option value="HALO">Halo / NRHO (sonra LLO)</option></select></div>
           <div class="frow" id="rowHalo"><label for="cfgHp">Halo</label>
             <select id="cfgHp"><option value="NRHO92">NRHO 9:2 (L2 güney, Artemis)</option><option value="L2S13">L2 güney halo (Az 13.000 km)</option><option value="L1N10">L1 kuzey halo (Az 10.000 km)</option></select>
-            <label class="inl">Tur <input id="cfgHr" type="number" min="1" max="6" step="1"></label></div>
+            <label class="inl">Tur <input id="cfgHr" type="number" data-tam min="1" max="6" step="1"></label></div>
           <div class="frow3">
             <label>LLO irtifa<span><input id="cfgLh" type="number" min="30" max="500" step="5"> km</span></label>
-            <label>LLO tur<span><input id="cfgLr" type="number" min="1" max="40" step="1"></span></label>
+            <label>LLO tur<span><input id="cfgLr" type="number" data-tam min="1" max="40" step="1"></span></label>
             <span></span>
           </div>
         </details>
@@ -676,7 +677,7 @@
         <p class="note">Tek uçuş şansa bağlı olabilir. Burada aynı görev tohumlu hatalarla defalarca uçurulur: TLI kesme hatası rota düzeltmelerini, seyrüsefer hataları (IMU, iniş radarı, arazi göreli seyrüsefer) inişi değiştirir. Sonuç, seçili güdüm ve aracın ne kadar güvenilir olduğunu gösterir. Canlı uçuş etkilenmez.</p>
         <div class="frow3">
           <label>Uçuş sayısı<span><select id="mcN"><option value="20">20</option><option value="50" selected>50</option><option value="100">100</option></select></span></label>
-          <label>TLI kesme 1σ<span><input id="mcTli" type="number" min="0" max="10" step="0.5" value="1"> m/s</span></label>
+          <label>TLI kesme 1σ<span><input id="mcTli" type="number" data-sinir="uyar" min="0" max="10" step="0.5" value="1"> m/s</span></label>
           <label>Seyrüsefer<span><select id="mcNav"><option value="on" selected>Gerçekçi</option><option value="off">Kusursuz</option></select></span></label>
         </div>
         <div class="frow"><label for="mcFault">Arıza</label><select id="mcFault"><option value="none">Yok</option><option value="trn">Arazi göreli seyrüsefer yok (Apollo gibi)</option><option value="alt">Altimetre 3 km altında susar</option><option value="vel">Hız ölçer 2 km altında susar</option></select></div>
@@ -808,7 +809,7 @@
             <details class="adv"><summary>Tarama aralığı</summary>
               <div class="frow3">
                 <label>Başlangıç<span><input id="dfStart" type="date" min="1850-01-01" max="2149-01-01"></span></label>
-                <label>Süre<span><input id="dfYears" type="number" min="1" max="120" value="50"> yıl</span></label>
+                <label>Süre<span><input id="dfYears" type="number" data-tam min="1" max="120" value="50"> yıl</span></label>
                 <span class="bcell"><button id="dfScan" class="sm" type="button">Yeniden tara</button></span>
               </div>
             </details>
@@ -825,8 +826,8 @@
               <label class="mcard"><input type="radio" name="dfMethod" value="tractor"><span><b>Çekim traktörü</b><small>Araç yanında durur, kütle çekimiyle çeker</small></span></label>
             </div>
             <div class="frow3 two" id="dfKin">
-              <label>Araç kütlesi<span><input id="dfMass" type="number" value="580" min="1" step="10"> kg</span></label>
-              <label>Çarpma hızı<span><input id="dfU" type="number" value="6.1" min="0.1" step="0.1"> km/s</span></label>
+              <label>Araç kütlesi<span><input id="dfMass" type="number" value="580" min="10" step="10"> kg</span></label>
+              <label>Çarpma hızı<span><input id="dfU" type="number" value="6.1" min="0.1" max="100" step="0.1"> km/s</span></label>
             </div>
             <details id="dfIc" class="adv ic"><summary>Önleme görevi: bu çarpıcıyı hangi roketle, ne zaman fırlatırsınız?</summary>
               <p class="note">Araç kütlesi, çarpma hızı ve yönü serbest sayılar değildir: Dünya'dan asteroide giden yörüngeden gelirler. Her fırlatma günü ve uçuş süresi için Güneş merkezli Lambert yörüngesi kurulur; kalkış enerjisi (C3) roketin taşıyabileceği kütleyi, varıştaki göreli hız çarpma hızını ve yönünü verir.</p>
@@ -842,7 +843,7 @@
             </details>
             <div id="dfGt" hidden>
               <div class="frow3">
-                <label>Araç kütlesi<span><input id="dfGtM" type="number" value="20000" min="1" step="100"> kg</span></label>
+                <label>Araç kütlesi<span><input id="dfGtM" type="number" value="20000" min="100" step="100"> kg</span></label>
                 <label>Uzaklık<span><input id="dfGtK" type="number" value="2" min="1.2" max="20" step="0.1"> × yarıçap</span></label>
                 <label>Süre<span><input id="dfGtDays" type="number" value="365" min="1" step="1"> gün</span></label>
               </div>
@@ -862,7 +863,7 @@
             </div>
             <details class="adv"><summary>Gelişmiş</summary>
               <div class="frow3 two">
-                <label>Hedefin çapı<span><input id="dfD" type="number" step="any" min="0.001"> km</span></label>
+                <label>Hedefin çapı<span><input id="dfD" type="number" step="any" min="0.001" max="1000"> km</span></label>
                 <label>Yoğunluk<span><input id="dfRho" type="number" step="50" min="300" max="8000"> kg/m³</span></label>
               </div>
               <div id="dfM" class="k small"></div>

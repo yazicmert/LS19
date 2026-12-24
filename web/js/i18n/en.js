@@ -1402,6 +1402,8 @@ const dict = {
   "Konum ya da hız hatası verin: hatasız araç noktada sonsuza dek durur (kuramda).": "Give a position or velocity error: a spacecraft with no error stays at the point forever (in theory).",
   "Deney yok": "No experiment",
   "En çok {0} girilebilir.": "The largest allowed value is {0}.",
+  "\"{0}\" sayı olarak okunamadı.": "\"{0}\" could not be read as a number.",
+  "En az {0} girilebilir.": "The smallest allowed value is {0}.",
   "\"{0}\" şöyle okundu: {1}.": "\"{0}\" was read as {1}.",
   "\"{0}\" geçerli bir değer değil; {1} kullanılıyor.": "\"{0}\" is not a valid value; using {1}.",
   "Deney hesaplanıyor…": "Computing the experiment…",

@@ -37,7 +37,8 @@ import { DeflectUI } from './deflectui.js';
 import { LagrangeUI } from './lagrangeui.js';
 import { LG_LINK_KEYS } from './lagrange.js';
 import { Updater } from './updater.js';
-import { kisayolTusu, sayiParam, secenekParam, ondalikVirgul, ikiKademe } from './girdi.js';
+import { kisayolTusu, sayiParam, secenekParam, ikiKademe } from './girdi.js';
+import { sayiAlanlari } from './sayialan.js';
 import { kareDongusu } from './kare.js';
 import { Tracker } from './tracker.js';
 import { SkyUI, SkyClock } from './skyui.js';
@@ -107,6 +108,7 @@ let deflect = null, updater = null, impactui = null;
 // Ay görevi → mission, Asteroit saptırma → sky); deney ana sayfası motoru değiştirmez. Varsayılan açılış: Laboratuvar › Ay görevi.
 let missionSrc = null, skySrc = null, skyT = 0, moonRange = null;
 const clock = new SkyClock();
+sayiAlanlari(document);                                                             // ön ayar ve bağlantı değerleri alanlara yazılmadan önce (sayialan.js)
 applyIcons();
 initTreeMenus();
 
@@ -986,7 +988,6 @@ document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click
 // fare: sürükle döndür, tekerlek yakınlaştır
 attachCanvasInput(canvas, { world, ui, curT, focusOn, followSat, lookAtSat, setCam, setSkyCam });
 // klavye
-if (!isEn) ondalikVirgul(document);                                                 // sayı alanında "0,5" (girdi.js)
 window.addEventListener('keydown', (e) => {
   const k = kisayolTusu(e); if (!k) return;                                        // Ctrl/⌘ birleşimleri, yazı alanları, odaktaki düğmede Boşluk: kısayol değil (girdi.js)
   if (briefOn() && k !== 'escape') return;                                        // brifing açıkken uçuş kısayolları yok
