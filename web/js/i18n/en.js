@@ -3512,6 +3512,7 @@ export const manual = {
   "genç (1 yıl): büyük olasılıkla görevde ve manevra yapar; tahmin yalnız \"manevra yapılmazsa\" senaryosudur": "young (1 year): most likely in service and manoeuvring; the prediction is only a \"no manoeuvres\" scenario",
   "yan": "cross-range",
   "kayma": "shift",
+  "şimdi – {0}": "now – {0}",
   "periselenden": "from periselene",
   "aposelenden": "from aposelene",
   "inemedi": "did not land",
