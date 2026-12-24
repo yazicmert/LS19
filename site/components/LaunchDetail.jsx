@@ -153,7 +153,7 @@ export default function LaunchDetail({ lang, d, rocket, gcat, objects, gcatUpdat
     d.provider && vehShort && padName ? [L.infer.provider(d.provider.name, vehShort, padName), 'Launch Library 2', false] : null,
     [orbitText ? L.infer.orbit(orbitText) : L.infer.noOrbit, 'Launch Library 2', false],
     d.programs.length ? [L.infer.program(d.programs.map((x) => x.name).join(', ')), 'Launch Library 2', false] : null,
-    (v.leo || (rocket && rocket.spec.leo)) ? [L.infer.mass(vehShort, num(lang, v.leo || rocket.spec.leo, 0), v.sso ? num(lang, v.sso, 0) : null), v.leo ? 'Launch Library 2' : 'GCAT', true] : null,
+    (v.leo || (rocket && rocket.spec.leo)) ? [L.infer.mass(vehShort, num(lang, v.leo || rocket.spec.leo, 0), v.sso ? num(lang, v.sso, 0) : null), v.leo ? 'Launch Library 2' : rocket.spec.leoBy || 'GCAT', true] : null,
     minInc != null && padName ? [L.infer.inc(padName, num(lang, minInc, 1)), 'Launch Library 2', true] : null,
     firstUpd ? [L.infer.first(date(lang, firstUpd.on), firstUpd.comment), 'Launch Library 2', false, true] : null,
     gcat.recent.length ? [L.infer.recent(gcat.vehicle), 'GCAT', true] : null,

@@ -419,6 +419,7 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
 .rec__risk .el { max-width: 640px; }
 .el__note { margin: 6px 0 26px; color: var(--ink-2); font-size: 13px; }
 .el__note + .el__note { margin-top: -18px; }
+.rkx .el > .el__note:last-child { margin-bottom: 0; }                              /* aralığı sonraki blok verir */
 .rec__warn { color: var(--ink); }
 .yr { border-bottom: 1px solid var(--hair); }
 .yr summary { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; cursor: pointer; list-style: none; }
@@ -666,6 +667,7 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 .lcd .ms__tags .flag { white-space: normal; }
 /* roket kademeleri (components/RocketExplorer.jsx): metindeki kademe listesi düğme; seçilen kademe mürekkeple dolar, altında bilgi paneli
    (solda 2px mürekkep çizgisi). Parça düğmeleri süzgeç düğmeleri gibi (basılı = mürekkep dolgu). 3B altında araç çubuğu ve durum satırı. */
+.rkx .mv__stage { touch-action: pan-y; } /* yatay sürükleme döndürür, dikey sürükleme sayfayı kaydırır (telefonda ekranın çoğu bu görünüm) */
 .rkx__lead { margin: 6px 0 8px; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
 .rkx__list, .rkx__plist, .rkx__facts ul, .rkx__src ol { margin: 0; padding: 0; list-style: none; }
 .rkx__btn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: baseline; width: 100%; padding: 8px 6px 8px 0; border: 0; border-bottom: 1px solid var(--hair);

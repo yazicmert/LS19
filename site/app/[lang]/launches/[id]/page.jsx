@@ -6,11 +6,11 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import LaunchDetail from '@/components/LaunchDetail';
 import { pageMeta } from '@/lib/seo';
-import { t, netLabel } from '@/lib/i18n';
+import { t, netLabel, date } from '@/lib/i18n';
 import { getLaunch } from '@/lib/launches';
 import { mapLaunchDetail, gcatByTag, recentFlights } from '@/lib/launch-detail';
 import { objectsForLaunch } from '@/lib/launch-objects';
-import { ROCKETS, RK_UPDATED, rocketForLL2 } from '@/lib/rockets';
+import { ROCKETS, RK_UPDATED_ISO, rocketForLL2 } from '@/lib/rockets';
 
 export const revalidate = 1800;
 export const dynamicParams = true;
@@ -48,7 +48,7 @@ export default async function Launch({ params }) {
   return (
     <>
       <Masthead lang={lang} current="launches" altPath={`/launches/${d.id}`} />
-      <LaunchDetail lang={lang} d={d} rocket={rocket} gcat={gcat} objects={objects} gcatUpdated={RK_UPDATED} flown={r.flown} fetched={r.fetched} />
+      <LaunchDetail lang={lang} d={d} rocket={rocket} gcat={gcat} objects={objects} gcatUpdated={date(lang, RK_UPDATED_ISO)} flown={r.flown} fetched={r.fetched} />
       <Footer lang={lang} />
     </>
   );

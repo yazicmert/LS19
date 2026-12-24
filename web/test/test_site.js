@@ -721,7 +721,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const symKeys = ['length', 'diameter', 'mass', 'thrust', 'leo', 'gto', 'total', 'success', 'failure', 'rate', 'first', 'last'];
   const dimsSrc = (RK.match(/const dims = \[([\s\S]*?)\n {2}\];/) || [])[1] || '', recSrc = (RK.match(/const record = \[([\s\S]*?)\n {2}\];/) || [])[1] || '';
   check('simge sütunu: roket ölçü ve kayıt satırlarının her birinde simge (boş \'\' yok), simgeler iki dilde aynı anahtarlarla ve dolu',
-    !!dimsSrc && !!recSrc && !/\[''\s*,/.test(dimsSrc + recSrc) && (dimsSrc.match(/\[(Y\.\w+|'i:\w+'),/g) || []).length === 9 && (recSrc.match(/\[Y\.\w+,/g) || []).length === 6
+    !!dimsSrc && !!recSrc && !/\[''\s*,/.test(dimsSrc + recSrc) && (dimsSrc.match(/\[(Y\.\w+|'i:\w+'),/g) || []).length === 10 && (recSrc.match(/\[Y\.\w+,/g) || []).length === 7
     && symKeys.every((k) => typeof en.rk.sym[k] === 'string' && en.rk.sym[k].trim() && typeof tr.rk.sym[k] === 'string' && tr.rk.sym[k].trim())
     && Object.keys(en.rk.sym).join() === Object.keys(tr.rk.sym).join());
   // her element satırının simgesi var: ölçüde harf gösterimi, metinde ikon ("i:<ad>", Icon.jsx'te tanımlı olmalı)

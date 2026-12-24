@@ -10,6 +10,7 @@ import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Fil
 
 const DEF = { q: '', country: '', maker: '', ten: false, fail: false, sort: 'total', dir: 'desc' };
 const GET = { name: (v) => v.name, maker: (v) => v.maker.join('/'), total: (v) => v.total, rate: (v) => (v.total ? v.success / v.total : null), first: (v) => v.first, last: (v) => v.last, height: (v) => v.length, leo: (v) => v.leo };
+const year = (d) => (d ? d.slice(0, 4) : '—');
 export default function RocketBrowser({ lang, rows }) {
   const L = t(lang), F = L.flt, R = L.rk, C = R.cols, CC = L.cc, [st, set, reset, dirty] = useListState(DEF);
   const countries = useMemo(() => countryCounts(lang, rows.map((v) => v.cc)), [rows, lang]);
@@ -20,7 +21,7 @@ export default function RocketBrowser({ lang, rows }) {
   }, [rows]);
   const shown = useMemo(() => {
     const r = rows.filter((v) => (!st.country || v.cc.includes(st.country)) && (!st.maker || v.maker.includes(st.maker)) && (!st.ten || v.total >= 10) && (!st.fail || v.failure > 0));
-    return st.q ? rank(r, st.q, (v) => [v.name, v.family, ...v.maker, ...v.cc.map((k) => countryLabel(lang, k))]) : sortBy(r, get[st.sort] || get.total, st.dir, lang);
+    return st.q ? rank(r, st.q, (v) => [v.name, v.aka || '', v.family || '', ...v.maker, ...v.cc.map((k) => countryLabel(lang, k))]) : sortBy(r, get[st.sort] || get.total, st.dir, lang);
   }, [rows, st, lang, get]);
   const onSort = (k) => { set('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (['name', 'maker', 'country'].includes(k) ? 'asc' : 'desc')); };
   const sort = st.q ? null : { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
@@ -39,12 +40,12 @@ export default function RocketBrowser({ lang, rows }) {
             <tbody>
               {shown.map((v) => (
                 <tr key={v.slug}>
-                  <th scope="row"><Link href={`/${lang}/rockets/${v.slug}`}>{v.name}</Link></th>
+                  <th scope="row"><Link href={`/${lang}/rockets/${v.slug}`}>{v.name}</Link>{v.aka ? <span className="rkx__sub">{v.aka}</span> : null}</th>
                   <td className="txt">{v.cc.length ? v.cc.map((k) => countryLabel(lang, k)).join(' / ') : '—'}</td>
                   <td className="txt">{v.maker.join(' / ') || '—'}</td>
                   <td className="r">{num(lang, v.total, 0)}</td>
                   <td className="r">{v.total ? `${num(lang, (100 * v.success) / v.total, v.success === v.total ? 0 : 1)} %` : '—'}</td>
-                  <td className="r">{v.first ? v.first.slice(0, 4) : '—'}</td>
+                  <td className="r">{year(v.first)}</td>
                   <td className="r">{v.last || '—'}</td>
                   <td className="r">{v.length != null ? num(lang, v.length, 1) : '—'}</td>
                   <td className="r">{v.leo != null ? num(lang, v.leo, 0) : '—'}</td>
