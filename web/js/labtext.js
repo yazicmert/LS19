@@ -1,7 +1,7 @@
 // Laboratuvar arayüzünün saf yardımcıları (DOM ve THREE yok; Node'da sınanır): düz dille biçimleme, itki zamanı seçenekleri, sonuç yargısı.
 import { fmt } from './format.js';
 import { AU, etFromJd, jdFromEt, kineticDv, G_SI, impactQ, qStarD } from './deflect.js';
-import { MONTHS } from './i18n.js';
+import { MONTHS, translateText } from './i18n.js';
 
 export const LD = 384399;                                    // Ay uzaklığı, km
 const AYLAR = MONTHS;
@@ -144,9 +144,9 @@ export function historyRow(r, p, t, link) {
 // geçmiş → CSV (virgülle ayrılmış, RFC 4180 tırnaklama; sayılar nokta ondalıklı ki tablolama programları okusun)
 export function historyCsv(rows) {
   const q = (x) => { const s = String(x ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const head = ['tarih', 'hedef', 'tanim', 'yakin_gecis_utc', 'gecis_km', 'yontem', 'itki', 'once_gun', 'dv_mm_s', 'kayma_km', 'yakalama_yaricapi_km', 'senaryo', 'sonuc', 'baglanti'];
-  const lines = rows.map((h) => [new Date(h.at).toISOString(), h.name, h.des, etToISO(h.caEt), h.caDist.toFixed(1), h.method, h.how, h.leadDays.toFixed(1), (h.dvMps * 1000).toPrecision(4),
-    h.shiftKm.toFixed(1), h.bEKm.toFixed(1), h.hypo ? 'carpacak_olsaydi' : 'gercek', h.title, h.link].map(q).join(','));
+  const head = ['tarih', 'hedef', 'tanim', 'yakin_gecis_utc', 'gecis_km', 'yontem', 'itki', 'once_gun', 'dv_mm_s', 'kayma_km', 'yakalama_yaricapi_km', 'senaryo', 'sonuc', 'baglanti'].map((x) => translateText(x));
+  const lines = rows.map((h) => [new Date(h.at).toISOString(), h.name, h.des, etToISO(h.caEt), h.caDist.toFixed(1), h.method, translateText(h.how), h.leadDays.toFixed(1), (h.dvMps * 1000).toPrecision(4),
+    h.shiftKm.toFixed(1), h.bEKm.toFixed(1), translateText(h.hypo ? 'carpacak_olsaydi' : 'gercek'), translateText(h.title), h.link].map(q).join(','));
   return [head.join(','), ...lines].join('\n') + '\n';
 }
 

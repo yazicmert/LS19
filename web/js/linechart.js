@@ -31,7 +31,7 @@ export class LineChart {
     if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const ink2 = C.ink2, grid = C.grid, ser = C.ser;
-    const L = 60, R = 12, T = 22, B = 22;
+    const R = 12, T = 22, B = 22; let L = 60;
     g.font = '12px system-ui, sans-serif'; g.fillStyle = ink2; g.textBaseline = 'alphabetic';
     g.fillText(`${this.title} (${this.unit})`, L, 14);
     const n = this.x.length; if (n < 2) return;
@@ -39,16 +39,19 @@ export class LineChart {
     const fy = this.log ? (v) => Math.log10(Math.max(v, 1e-3)) : (v) => v;
     let ymin = Infinity, ymax = -Infinity; for (const v of this.y) { const f = fy(v); ymin = Math.min(ymin, f); ymax = Math.max(ymax, f); }
     if (this.log) { ymin = Math.floor(ymin); ymax = Math.ceil(ymax); } else { ymin = 0; ymax = ymax * 1.08 || 1; }
+    const ticks = this.log ? Array.from({ length: ymax - ymin + 1 }, (_, i) => ymin + i) : [0, 0.25, 0.5, 0.75, 1].map((k) => ymin + k * (ymax - ymin));
+    const etiket = (f) => { if (!this.log) return fmt(f, f < 10 ? 1 : 0); const v = 10 ** f; return fmt(v, v < 1 ? -Math.round(f) : 0); };       // log ölçekte 0,001 … 1.000.000: aynı sayı biçimi
+    L = Math.max(L, ...ticks.map((f) => g.measureText(etiket(f)).width + 10));                       // geniş etiket (1.000.000) solda kesilmesin
     const px = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R), py = (f) => T + (1 - (f - ymin) / (ymax - ymin || 1)) * (H - T - B);
     // ızgara + eksen etiketleri
     g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = ink2; g.textAlign = 'right';
-    const ticks = this.log ? Array.from({ length: ymax - ymin + 1 }, (_, i) => ymin + i) : [0, 0.25, 0.5, 0.75, 1].map((k) => ymin + k * (ymax - ymin));
     for (const f of ticks) {
       const y = Math.round(py(f)) + 0.5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke();
-      const v = this.log ? 10 ** f : f; g.fillText(this.log ? (v >= 1 ? fmt(v, 0) : String(v)) : fmt(v, v < 10 ? 1 : 0), L - 6, y + 4);
+      g.fillText(etiket(f), L - 6, y + 4);
     }
     g.textAlign = 'center';
-    for (let k = 0; k <= 4; k++) { const xv = x0 + (k / 4) * (x1 - x0); g.fillText(fmt(xv, xv < 10 ? 1 : 0) + ' ' + UNIT.h, px(xv), H - 6); }
+    const span = x1 - x0, xd = span < 0.4 ? 2 : span < 40 ? 1 : 0;                                   // dar aralıkta (iniş görünümü) komşu etiketler aynı olmasın
+    for (let k = 0; k <= 4; k++) { const xv = x0 + (k / 4) * span, s = fmt(xv, xd) + ' ' + UNIT.h; g.fillText(s, Math.min(px(xv), W - 2 - g.measureText(s).width / 2), H - 6); }
     // seri
     g.strokeStyle = ser; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
     for (let i = 0; i < n; i++) { const X = px(this.x[i]), Y = py(fy(this.y[i])); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }
@@ -61,6 +64,7 @@ export class LineChart {
     if (this.hover != null && this.hover >= L && this.hover <= W - R) {
       const xv = x0 + ((this.hover - L) / (W - L - R)) * (x1 - x0);
       let j = 0; while (j < n - 1 && this.x[j + 1] < xv) j++;
+      if (j < n - 1 && this.x[j + 1] - xv < xv - this.x[j]) j++;                                     // en yakın örnek
       const X = px(this.x[j]); g.strokeStyle = ink2; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(X) + 0.5, T); g.lineTo(Math.round(X) + 0.5, H - B); g.stroke();
       const val = this.y[j], lab = `${fmt(val, val < 10 ? 3 : 0)} ${this.unit}`, sub = `T+${fmt(this.x[j], 2)} ${UNIT.h}`;
       g.font = '600 12px system-ui, sans-serif'; const w = Math.max(g.measureText(lab).width, g.measureText(sub).width) + 16;

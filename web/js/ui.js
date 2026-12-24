@@ -78,6 +78,7 @@ export class UI {
       const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); this.setTab(n.dataset.tab); e.preventDefault();
     }));
     this.charts = [new LineChart($('#chartAlt'), 'İrtifa', 'km', true), new LineChart($('#chartSpd'), 'Hız', 'km/s', false)];
+    $('#chartInis').addEventListener('click', (e) => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); this.drawCharts(); });
     this.cp = new ControlPanel($('#tab-kontrol')); this.lastS = null;
     // görev tarihi: seçilen günden itibaren ilk uygun pencere için tarayıcıda yeniden tasarım
     const go = (d) => {
@@ -356,18 +357,26 @@ export class UI {
     $('#dvNom').textContent = N ? fmt(sumNom, 1) : 'hesaplanıyor…';
   }
 
+  // irtifa ve hız grafikleri. İniş görünümü: ~100 saatlik eksende ~10 dakikalık motorlu iniş bir pikseldir; düğme (PDI'dan sonra görünür) ekseni inişe daraltır
+  drawCharts() {
+    const S = this.series, var_ = S.inis != null, b = $('#chartInis'); b.hidden = !var_;
+    if (!var_ && b.getAttribute('aria-pressed') === 'true') b.setAttribute('aria-pressed', 'false');                  // yeni görev: tam görünüme dön
+    const k = b.getAttribute('aria-pressed') === 'true' ? Math.max(0, S.t.findIndex((x) => x >= S.inis)) : 0, kes = (a) => (k ? a.slice(k) : a);
+    this.charts.forEach((c, i) => { c.set(kes(S.t), kes(i === 0 ? S.alt : S.spd)); c.draw(); });
+  }
   // grafik örnekleri worker'ın yol noktalarından (olaya atlamada geçmiş de gelir)
   addSamples(points, reset) {
     if (reset) this.series = { t: [], alt: [], spd: [] };
     for (const q of points) {
       const rm = E.moonPos(q.t), rsv = E.sub(q.r, rm), rs = E.norm(rsv), nearM = rs < E.MOON_ZONE;
-      let alt, vv;
+      let alt, vv, powered = false;
       // Ay: ortalama yarıçapa göre (Ay yörüngesi panel ve günlükle aynı); motorlu inişte (q.ph: PDI → temas) iniş yeri yüzeyine göre ve yüzeye göre hız
       if (nearM) {
-        const vs = E.sub(q.v, E.moonVel(q.t)), powered = LANDING_PHASES.has(q.ph);
+        const vs = E.sub(q.v, E.moonVel(q.t)); powered = LANDING_PHASES.has(q.ph);
         alt = powered ? rs - VIEW.site.r : rs - E.R_M;
         vv = powered ? E.norm(E.sub(vs, E.cross(E.omegaMoon(q.t), rsv))) : E.norm(vs);
       } else { alt = ellipsoidAlt(q.r, E.earthIcrfToItrf(q.t)[2]); vv = E.norm(q.v); }
+      if (powered && this.series.inis == null) this.series.inis = (q.t - this.tLaunch) / 3600;       // motorlu inişin başı (iniş görünümü)
       this.series.t.push((q.t - this.tLaunch) / 3600); this.series.alt.push(Math.max(alt, 0.001)); this.series.spd.push(vv);
     }
     if (this.series.t.length > 8000) for (const k of ['t', 'alt', 'spd']) this.series[k].splice(0, 2000);
@@ -438,7 +447,7 @@ export class UI {
       setText(H.mass, A.m != null ? '≈ ' + fmt(A.m, 0) + ' kg' : '—'); setText(H.dvu, '—');
       setText(H.propName, A.stage); setText(H.propVal, A.left != null ? '%' + fmt(100 * A.left, 0) : '—');                          // "<kademe> yakıtı" (index.html)
       setWidth(H.propBar, (A.left != null ? 100 * A.left : 0).toFixed(1) + '%');
-      setWidth(H.thrBar, (100 * A.thr).toFixed(1) + '%'); setText(H.thrVal, fmt(100 * A.thr, 0) + '%');
+      setWidth(H.thrBar, (100 * A.thr).toFixed(1) + '%'); setText(H.thrVal, '%' + fmt(100 * A.thr, 0));
     } else {
       setText(H.mass, fmt(s.m, 0) + ' kg');
       setText(H.dvu, fmt(s.dv * 1000, 1) + ' m/s');
@@ -446,7 +455,7 @@ export class UI {
       const stg = { name: (ST[s.k] || ST[ST.length - 1]).name || (s.k === 0 ? 'TLI kademesi' : 'İniş aracı'), cap: (ST[s.k] || ST[ST.length - 1]).prop };
       setText(H.propName, stg.name); setText(H.propVal, fmt(s.prop, 0) + ' kg');
       setWidth(H.propBar, Math.max(0, Math.min(100, (100 * s.prop) / stg.cap)).toFixed(1) + '%');
-      setWidth(H.thrBar, (100 * (s.thr || 0)).toFixed(1) + '%'); setText(H.thrVal, fmt(100 * (s.thr || 0), 0) + '%');
+      setWidth(H.thrBar, (100 * (s.thr || 0)).toFixed(1) + '%'); setText(H.thrVal, '%' + fmt(100 * (s.thr || 0), 0));
     }
     setText(H.warpVal, '×' + (s.warp >= 100 ? fmt(s.warp, 0) : fmt(s.warp, s.warp < 10 ? 1 : 0)));
     setText(H.status, s.status || (s.done ? (s.result && s.result.ok ? 'Görev tamamlandı: iniş başarılı' : 'Görev sona erdi') : ''));
@@ -458,7 +467,7 @@ export class UI {
     if (this.tab === 'yorunge') { this.orbitTab(s); this.forceTab(s); }
     if (this.tab === 'efemeris' && now - this.lastEph > 250) { this.lastEph = now; this.ephTab(t); }
     if (this.pick && now - (this.lastPick || 0) > 500) { this.lastPick = now; this.renderPick(t); }
-    if (this.tab === 'grafik') this.charts.forEach((c, i) => { c.set(this.series.t, i === 0 ? this.series.alt : this.series.spd); c.draw(); });
+    if (this.tab === 'grafik') this.drawCharts();
   }
 
 

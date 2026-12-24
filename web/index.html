@@ -636,8 +636,9 @@
         </div>
         <div id="tab-kontrol" class="tabpage" role="tabpanel" hidden></div>
         <div id="tab-grafik" class="tabpage" role="tabpanel" hidden>
-          <canvas id="chartAlt" class="chart"></canvas>
-          <canvas id="chartSpd" class="chart"></canvas>
+          <div class="daterow"><button id="chartInis" class="sm" type="button" aria-pressed="false" hidden>Yalnız iniş (PDI → temas)</button></div>
+          <canvas id="chartAlt" class="chart" role="img" aria-label="İrtifa grafiği: fırlatmadan bu yana geçen süreye göre"></canvas>
+          <canvas id="chartSpd" class="chart" role="img" aria-label="Hız grafiği: fırlatmadan bu yana geçen süreye göre"></canvas>
           <p class="note">İrtifa logaritmik ölçekte. Dünya'da WGS-84 elipsoidine (gerçek kutupla), Ay'ın etki küresinde Ay'ın ortalama yarıçapına (1737,4 km) göre; yalnız motorlu inişte (PDI → temas) iniş yeri yüzeyine göre ve hız yüzeye göre.</p>
         </div>
         <div id="tab-yorunge" class="tabpage" role="tabpanel" hidden>
@@ -680,7 +681,9 @@
         <div id="mcOut" hidden>
           <div id="mcVerdict" class="unc info"><div id="mcVT" class="ut"></div></div>
           <canvas id="mcScatter" class="chart" role="img" aria-label="Monte Carlo: iniş noktaları ve temas hızları"></canvas>
-          <p class="note">Yeşil başarılı, kırmızı başarısız iniş. Sağda kesikli çizgi iniş takımının güvenli temas sınırı (dikey 3,05 m/s, yatay 1,22 m/s'de dikey 2,13 m/s).</p>
+          <p id="mcLeg" class="note"><span style="color:#34d399">●</span> <span>başarılı iniş</span> · <span style="color:#f87171">✕</span> <span>başarısız</span></p>
+          <p id="mcLegCmp" class="note" hidden><span style="color:#5ee7ff">●</span> <span>Optimal (dengeli)</span> · <span style="color:#ffb36b">●</span> <span>Optimal (serbest)</span> · <span style="color:#c4a5ff">●</span> <span translate="no">ZEM/ZEV</span> · <span>✕</span> <span>başarısız (güdümünün renginde)</span></p>
+          <p class="note">Sağda kesikli çizgi iniş takımının güvenli temas sınırı (dikey 3,05 m/s, yatay 1,22 m/s'de dikey 2,13 m/s). <span id="mcDis"></span></p>
           <table id="mcTbl" class="tbl"><tbody></tbody></table>
           <div id="mcCmpOut" hidden>
             <div class="tblwrap"><table id="mcCmpTbl" class="tbl"><thead><tr><th>Güdüm</th><th class="num">Başarı</th><th class="num">Kalan yakıt</th><th class="num">ZEM/ZEV'e göre (aynı tohum)</th><th class="num">Iska</th><th class="num">Yatay hız</th></tr></thead><tbody></tbody></table></div>
@@ -689,7 +692,7 @@
           <p id="mcFails" class="note"></p>
         </div>
         <details id="mcHist" class="adv" hidden><summary>Dağılım denemelerim</summary>
-          <div class="tblwrap"><table id="mcHistTbl" class="tbl"><thead><tr><th>Güdüm · araç</th><th>Hata modeli</th><th class="num">Başarı</th><th class="num">Yakıt (medyan)</th><th class="num">Iska (medyan)</th></tr></thead><tbody></tbody></table></div>
+          <div class="tblwrap"><table id="mcHistTbl" class="tbl"><thead><tr><th>Görev</th><th>Güdüm · araç</th><th>Hata modeli</th><th class="num">Başarı</th><th class="num">Yakıt (medyan)</th><th class="num">Iska (medyan)</th></tr></thead><tbody></tbody></table></div>
           <div class="stepnav"><button id="mcClear" class="sm" type="button">Temizle</button></div>
         </details>
         </details>
@@ -700,7 +703,7 @@
           <tfoot><tr><td>Toplam nominal</td><td id="dvNom" class="num"></td><td></td><td></td></tr></tfoot>
         </table>
         <p class="note">Nominal: otopilotun bozulmasız uçuşu. Bozulma ya da elle yakış eklersen rota düzeltmeleri bunları telafi eder, fark burada görünür.</p>
-        <p class="note">Apollo 11 (planlanan, Press Kit): LOI 891 + 48, DOI 22.6, MCC-2 6.4 m/s.</p>
+        <p class="note">Apollo 11 (planlanan, Press Kit): LOI 891 + 48, DOI 22,6, MCC-2 6,4 m/s.</p>
         <details id="ayCmpBox" class="adv"><summary>Profil karşılaştırması</summary>
         <table id="cmptable" class="tbl cmp"><thead><tr><th>Profil</th><th class="num">Ay Δv</th><th class="num">Toplam</th><th class="num">Görev</th></tr></thead><tbody></tbody></table>
         <div class="daterow"><button id="btnCompare" class="sm">Bu tarih için hesapla</button><span id="cmpStatus" class="k"></span></div>

@@ -5,13 +5,15 @@ import { $, mk } from './uiutil.js';
 import { fmt } from './format.js';
 import { workerOpts } from './i18n.js';
 import { isciHatasi } from './dfisci.js';
-import { summarize, mcText, compareGuidance } from './mcstats.js';
+import { summarize, mcText, compareGuidance, failReasons, sigmaOku, mcOlcek } from './mcstats.js';
 import { TOUCH } from './touchdown.js';
+import { utcString } from './engine.js';
+import { siteOf } from './moonsite.js';
 
 const FAULT_LABEL = { none: '', trn: 'arazi göreli seyrüsefer yok', alt: 'altimetre 3 km altında susar', vel: 'hız ölçer 2 km altında susar' };
 const LANDING_LABEL = { opt: 'Optimal (dengeli)', free: 'Optimal (serbest)', zem: 'ZEM/ZEV' };
 const HIST_KEY = 'ls19.mcHist';
-const CMP_COL = { opt: '#5ee7ff', free: '#ffb36b', zem: '#c4a5ff' };          // karşılaştırmada güdüm renkleri (başarısız uçuş her zaman kırmızı)
+const CMP_COL = { opt: '#5ee7ff', free: '#ffb36b', zem: '#c4a5ff' };          // karşılaştırmada güdüm renkleri (index.html #mcLegCmp ile aynı; başarısız uçuş kendi güdümünün renginde çarpı)
 // metin parçaları " · " ile ayrı düğümler (çeviri her parçayı ayrı eşler)
 const cell = (cls, v) => { const td = mk('td', cls); (Array.isArray(v) ? v : [v]).forEach((t, k) => { if (k) td.append(' · '); td.append(mk('span', null, t)); }); return td; };
 
@@ -35,11 +37,12 @@ export class AyMC {
     const g = this.get();
     if (!g || !g.design || g.tStart == null) { $('#mcMsg').textContent = 'Önce görev kurulsun (Görev adımı).'; return; }
     if (cmp && !g.optimalOk) { $('#mcMsg').textContent = 'Konik çözücü yüklenemedi: optimal güdümler karşılaştırılamaz.'; return; }
+    const tliSigma = sigmaOku($('#mcTli').value); if (tliSigma == null) { $('#mcMsg').textContent = 'TLI kesme 1σ 0 ile 10 m/s arasında bir sayı olmalı.'; $('#mcTli').focus(); return; }
     this.stop('');
-    const N = +$('#mcN').value || 50, tliSigma = Math.max(0, Math.min(10, +$('#mcTli').value || 0)), nav = $('#mcNav').value !== 'off', fault = nav ? $('#mcFault').value : 'none';
+    const N = +$('#mcN').value || 50, nav = $('#mcNav').value !== 'off', fault = nav ? $('#mcFault').value : 'none';
     const K = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, N)), id = ++this.id;
     const landings = cmp ? ['opt', 'free', 'zem'] : [g.landing];
-    this.opts = { imza: imza(g), N, tliSigma, nav, fault, landing: g.landing, landings, cmp, total: N * landings.length, vehicle: g.vehicle, profileName: g.profileName, t0: performance.now(), stages: (g.design.STAGES || []).length };
+    this.opts = { imza: imza(g), N, tliSigma, nav, fault, landing: g.landing, landings, cmp, total: N * landings.length, vehicle: g.vehicle, profileName: g.profileName, date: utcString(g.design.LAUNCH ? g.design.LAUNCH.t_launch : g.tStart).slice(0, 10), site: siteOf(g.design).name, t0: performance.now(), stages: (g.design.STAGES || []).length };
     this.runs = []; this.busy = true; this.left = K;
     $('#mcRun').disabled = true; $('#mcCmp').disabled = true; $('#mcStop').hidden = false; $('#mcOut').hidden = false; this.progress();
     for (let k = 0; k < K; k++) {
@@ -69,7 +72,7 @@ export class AyMC {
       this.stop(`${this.runs.length} uçuş · ${fmt((performance.now() - o.t0) / 1000, 0)} s`);
       for (const l of o.landings) {                                               // karşılaştırmada her güdüm ayrı geçmiş satırı
         const s = summarize(this.runs.filter((r) => r.landing === l)); if (!s.n) continue;
-        this.hist.unshift({ at: Date.now(), profile: o.profileName || '', landing: l, vehicle: o.vehicle, tliSigma: o.tliSigma, nav: o.nav, fault: o.fault,
+        this.hist.unshift({ at: Date.now(), profile: o.profileName || '', date: o.date, site: o.site, landing: l, vehicle: o.vehicle, tliSigma: o.tliSigma, nav: o.nav, fault: o.fault,
           n: s.n, ok: s.ok, lo: s.ci[0], hi: s.ci[1], prop: s.prop && s.prop[1], propMin: s.propMin, miss: s.miss && s.miss[1] });
       }
       this.saveHist(); this.renderHist();
@@ -83,8 +86,7 @@ export class AyMC {
     if (o.cmp) this.renderCmp();
     const tb = $('#mcTbl tbody'); tb.replaceChildren();
     for (const [k, v] of t.rows) { const tr = mk('tr'); tr.append(mk('td', null, k), cell('num', v)); tb.appendChild(tr); }
-    const why = {}; for (const f of s.fails) for (const w of f.why) why[w] = (why[w] || 0) + 1;
-    $('#mcFails').textContent = s.fails.length ? 'Başarısız uçuşların nedeni: ' + Object.entries(why).map(([w, n]) => `${w} (${n})`).join('; ') : '';
+    $('#mcFails').textContent = s.fails.length ? 'Başarısız uçuşların nedeni: ' + failReasons(s.fails).map((x) => `${x.text} (${x.n})`).join('; ') : '';
     this.draw();
   }
   renderCmp() {
@@ -99,38 +101,49 @@ export class AyMC {
       tb.appendChild(tr);
     }
   }
-  // iki grafik: iniş noktaları (iniş yerine göre, m) ve temas hızları (yatay–dikey, güvenli temas zarfıyla)
+  // iki grafik: iniş noktaları (iniş yerine göre, m) ve temas hızları (yatay–dikey, güvenli temas zarfıyla). Başarılı uçuş daire, başarısız uçuş çarpı
+  // (yalnız renge bağlı değil). Ölçek başarılı uçuşlara ve zarfa göre: uzağa düşen uçuş ölçeği ezmez, kenarda gösterilir. Açıklama grafiğin altında (index.html).
   draw() {
     const c = $('#mcScatter'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
     c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.font = '11px system-ui, sans-serif';
-    const pw = (w - 18) / 2, R = this.runs.filter((r) => r.pos);
+    const pw = (w - 18) / 2, R = this.runs.filter((r) => r.pos), D = mcOlcek(R); let dis = 0;
+    const nokta = (r, x, y) => {
+      g.fillStyle = g.strokeStyle = this.col(r);
+      if (r.ok) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); return; }
+      g.lineWidth = 2; g.beginPath(); g.moveTo(x - 3.5, y - 3.5); g.lineTo(x + 3.5, y + 3.5); g.moveTo(x + 3.5, y - 3.5); g.lineTo(x - 3.5, y + 3.5); g.stroke(); g.lineWidth = 1;
+    };
+    const sagda = (t, x, y) => { g.textAlign = 'right'; g.fillText(t, x, y); g.textAlign = 'left'; };                 // İngilizce etiket daha uzun: sağ kenara yaslanır
     // sol: iniş noktaları
     {
-      const x0 = 6, cx = x0 + pw / 2, cy = h / 2 + 8, ext = Math.max(5, ...R.map((r) => Math.hypot(r.pos[0], r.pos[1]))) * 1.2, s = Math.min(pw, h - 30) / 2 / ext;
+      const x0 = 6, cx = x0 + pw / 2, cy = h / 2 + 8, ext = D.ext, s = Math.min(pw, h - 30) / 2 / ext;
       g.fillStyle = '#9aa3b2'; g.fillText(`İniş noktaları (±${fmt(ext, ext < 10 ? 1 : 0)} m)`, x0, 12);
       g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(x0, cy); g.lineTo(x0 + pw, cy); g.moveTo(cx, 20); g.lineTo(cx, h - 4); g.stroke();
-      g.fillStyle = '#9aa3b2'; g.fillText('menzil →', x0 + pw - 50, cy - 4); g.fillText('yan', cx + 4, 28);
-      for (const r of R) { g.fillStyle = this.col(r); g.beginPath(); g.arc(cx + r.pos[0] * s, cy - r.pos[1] * s, 3, 0, 7); g.fill(); }
-      g.strokeStyle = '#d8dde6'; g.beginPath(); g.moveTo(cx - 5, cy - 5); g.lineTo(cx + 5, cy + 5); g.moveTo(cx + 5, cy - 5); g.lineTo(cx - 5, cy + 5); g.stroke();
+      g.fillStyle = '#9aa3b2'; sagda('menzil →', x0 + pw - 2, cy - 4); g.fillText('yan', cx + 4, 28);
+      for (const r of R) { const d = Math.hypot(r.pos[0], r.pos[1]), k = d > ext ? ext / d : 1; if (k < 1) dis++; nokta(r, cx + r.pos[0] * k * s, cy - r.pos[1] * k * s); }
+      g.strokeStyle = '#d8dde6'; g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx + 6, cy); g.moveTo(cx, cy - 6); g.lineTo(cx, cy + 6); g.stroke();       // iniş yeri (artı: çarpı başarısız uçuştur)
     }
     // sağ: temas hızları ve 10-7-4 zarfı (touchdown.js)
     {
-      const x0 = 12 + pw, L = 30, B = 22, T = 20, vhMax = Math.max(TOUCH.VH * 1.3, ...R.map((r) => r.vh || 0)) * 1.05, vzMax = Math.max(TOUCH.VZ0 * 1.2, ...R.map((r) => -r.vz || 0)) * 1.05;
-      const X = (v) => x0 + L + v / vhMax * (pw - L - 4), Y = (v) => h - B - v / vzMax * (h - B - T);
-      g.fillStyle = '#9aa3b2'; g.fillText('Temas hızı (m/s)', x0, 12); g.fillText('yatay →', X(vhMax) - 42, h - 6); g.fillText('dikey', x0, T + 4);
+      const x0 = 12 + pw, L = 24, B = 32, T = 20, { vhMax, vzMax } = D;
+      const X = (v) => x0 + L + v / vhMax * (pw - L - 6), Y = (v) => h - B - v / vzMax * (h - B - T);
+      g.fillStyle = '#9aa3b2'; g.fillText('Temas hızı (m/s)', x0, 12); sagda('yatay →', w - 6, h - 4); sagda('dikey ↑', w - 6, 12);
       g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(vhMax), Y(0)); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(vzMax)); g.stroke();
+      const ax = vhMax > 2 ? 1 : 0.5, ay = vzMax > 5 ? 2 : 1;
+      g.textAlign = 'center'; for (let v = 0; v <= vhMax; v += ax) { g.beginPath(); g.moveTo(X(v), Y(0)); g.lineTo(X(v), Y(0) + 3); g.stroke(); g.fillText(fmt(v, ax < 1 ? 1 : 0), X(v), Y(0) + 14); }
+      g.textAlign = 'left'; for (let v = ay; v <= vzMax; v += ay) { g.beginPath(); g.moveTo(X(0) - 3, Y(v)); g.lineTo(X(0), Y(v)); g.stroke(); sagda(fmt(v, 0), X(0) - 5, Y(v) + 4); }
       g.strokeStyle = '#e66767'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(0), Y(TOUCH.VZ0)); g.lineTo(X(TOUCH.VH), Y(TOUCH.VZ4)); g.lineTo(X(TOUCH.VH), Y(0)); g.stroke(); g.setLineDash([]);
       g.fillStyle = '#e66767'; g.fillText('güvenli temas sınırı', X(0) + 4, Y(TOUCH.VZ0) - 4);
-      for (const r of R) { if (r.vh == null) continue; g.fillStyle = this.col(r); g.beginPath(); g.arc(X(r.vh), Y(-r.vz), 3, 0, 7); g.fill(); }
-      if (this.opts && this.opts.cmp) { let ly = T + 14; for (const l of this.opts.landings) { g.fillStyle = CMP_COL[l]; g.fillText('● ' + LANDING_LABEL[l], X(vhMax) - 110, ly); ly += 13; } }
+      for (const r of R) { if (r.vh == null) continue; nokta(r, X(Math.min(r.vh, vhMax)), Y(Math.max(0, Math.min(-r.vz, vzMax)))); }
     }
+    const cmp = !!(this.opts && this.opts.cmp); $('#mcLeg').hidden = cmp; $('#mcLegCmp').hidden = !cmp;
+    $('#mcDis').textContent = dis ? `${dis} uçuş ölçeğin dışına düştü: soldaki grafikte kenarda gösterilir.` : '';
   }
-  col(r) { return !r.ok ? '#f87171' : this.opts && this.opts.cmp ? CMP_COL[r.landing] : 'rgba(52,211,153,.85)'; }
+  col(r) { return this.opts && this.opts.cmp ? CMP_COL[r.landing] : r.ok ? 'rgba(52,211,153,.85)' : '#f87171'; }
   renderHist() {
     const box = $('#mcHist'), tb = $('#mcHistTbl tbody'); tb.replaceChildren(); box.hidden = !this.hist.length;
     for (const h of this.hist) {
       const tr = mk('tr');
-      tr.append(cell(null, [LANDING_LABEL[h.landing] || h.landing, h.vehicle === 'one' ? 'Tek kademe' : 'İki kademe']),
+      tr.append(cell(null, [h.profile, h.date, h.site].filter(Boolean)), cell(null, [LANDING_LABEL[h.landing] || h.landing, h.vehicle === 'one' ? 'Tek kademe' : 'İki kademe']),
         cell(null, [`TLI ${fmt(h.tliSigma, 1)} m/s`, ...(h.nav ? [] : ['seyrüsefer kusursuz']), ...(h.fault && h.fault !== 'none' ? [FAULT_LABEL[h.fault]] : [])]),
         mk('td', 'num', `${h.ok}/${h.n}`), mk('td', 'num', h.prop != null ? `${fmt(h.prop, 0)} kg` : '—'), mk('td', 'num', h.miss != null ? `${fmt(h.miss, 1)} m` : '—'));
       tb.appendChild(tr);

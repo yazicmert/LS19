@@ -1,6 +1,6 @@
 // Ay iniş yerleri (saf veri + Ay'a bağlı çerçeveden ICRF'ye dönüşüm). Görev tasarımı (design.js), fizik (mission.js: her Mission örneği kendi yerini
 // tasarımdan alır) ve görüntü (scene.js, kamera, telemetri) aynı çözücüyü kullanır: siteOf(design) ya da siteOf(id).
-// Koordinatlar (ortalama Dünya yönü / Ay'ın asal eksenleri, derece; LRO ölçümleri): Wikipedia görev sayfalarının "Lunar lander › Landing site" satırı
+// Koordinatlar (ortalama Dünya yönü / Ay'ın asal eksenleri, derece): Davies ve Colvin (2000) değerleri; LRO görüntülerinden türetilen NSSDC çizelgesi 5–30 m farklıdır. Alındığı yer: Wikipedia görev sayfalarının "Lunar lander › Landing site" satırı
 // (Apollo 12: Ocean of Storms, 14: Fra Mauro, 15: Hadley–Apennine, 16: Descartes Highlands, 17: Taurus–Littrow; kullanıcının ilettiği ekran görüntüleri, Kasım 2026).
 // Yerel yarıçap: Apollo 11'de ölçülmüş değer (1735,47 km; arazi: LOLA 16 ppd yaması data/site_dem.json). Öteki yerlerde 1737,4 km + depodaki küresel LOLA
 // dokusundan (textures/moon_height.png, 8 ppd; Ay küresi bu dokuyla çizilir) iniş noktasında çift doğrusal yükseklik; arazi yaması aynı dokudan

@@ -2,7 +2,7 @@
 // Fizik buradan hesaplanmaz: temasın başarılı sayılıp sayılmadığı mission.js'in touchdown() kararıdır (result.ok); burada yalnız düz dille anlatılır.
 import { fmt } from './format.js';
 import { ROCKETS } from './rockets.js';
-import { MONTHS_SHORT, UNIT } from './i18n.js';
+import { MONTHS_SHORT, UNIT, translateText } from './i18n.js';
 import { TOUCH, velEnvelope } from './touchdown.js';
 const rocketShort = (id) => (id && id !== 'GENEL' && ROCKETS[id] ? ROCKETS[id].short : '');
 
@@ -90,17 +90,17 @@ export function verdict(result, { dvUsed = null, dvNominal = null, profileName =
     const d = dvUsed - dvNominal;
     rows.push(['Nominale göre', Math.abs(d) < 0.05 ? 'aynı' : (d > 0 ? '+' : '−') + fmt(Math.abs(d), 1) + ' m/s']);
   }
-  const setup = [rocketShort(rocket), profileShort(profileName), VEHICLE_SHORT[vehicle], LANDING_SHORT[landing]].filter(Boolean).join(', ');
+  const setup = [rocketShort(rocket), profileShort(profileName), VEHICLE_SHORT[vehicle], LANDING_SHORT[landing]].filter(Boolean).map((x) => translateText(x)).join(', ');       // birleşik metin sözlükte yoktur: parçalar ayrı çevrilir
   if (result.ok) {
     return { kind: 'good', title: 'İniş başarılı', rows,
-      detail: `${setup ? setup + ': ' : ''}araç iniş yerine ${rows[0][1]} uzaklıkta, güvenli hızla (dikey < ${fmt(SAFE_VZ, 1)}, yatay < ${fmt(SAFE_VH, 2)} m/s) yere değdi${result.manual ? ' (elle iniş)' : ''}.${result.grade === 'marginal' ? ' Temas yönelimi ya da açısal hızı iniş takımının sınandığı 3σ zarfının dışındaydı (sınırda iniş).' : ''} Başka bir profil ya da güdümle karşılaştırın.` };
+      detail: `${setup ? setup + ': ' : ''}araç iniş yerine ${rows[0][1]} uzaklıkta, güvenli hızla (dikey < ${fmt(vzMax, 2)}, yatay < ${fmt(SAFE_VH, 2)} m/s) yere değdi${result.manual ? ' (elle iniş)' : ''}.${result.grade === 'marginal' ? ' Temas yönelimi ya da açısal hızı iniş takımının sınandığı 3σ zarfının dışındaydı (sınırda iniş).' : ''} Başka bir profil ya da güdümle karşılaştırın.` };
   }
   if (result.tip && !result.tip.stable && !(result.env && result.env.vel === false)) {
     return { kind: 'bad', title: 'Araç devrildi', rows,
       detail: `Temas hızı zarf içindeydi ama yatay hız, açısal hız ve yatıklığın taşıdığı enerji aracı ayaklarının üstünden devirmeye yetti. ${result.manual ? 'Elle inişte son metrelerde yatay hızı ve yatıklığı sıfırlayın.' : 'Bozulma eklendiyse ya da seyrüsefer hatası büyükse görevi baştan uçurun.'}` };
   }
   return { kind: 'bad', title: 'Sert temas', rows,
-    detail: `Temas hızı güvenli sınırı aştı (dikey < ${fmt(SAFE_VZ, 1)}, yatay < ${fmt(SAFE_VH, 2)} m/s). ${result.manual ? 'Elle inişte son yüz metrede itkiyi artırıp dikey hızı düşürün ya da otopilotla deneyin.' : 'Bozulma eklendiyse ya da yakıt yetmediyse görevi baştan uçurun ya da başka bir güdüm deneyin.'}` };
+    detail: `Temas hızı güvenli sınırı aştı: dikey ${fmt(Math.abs(vz), 2)} m/s (sınır ${fmt(vzMax, 2)}), yatay ${fmt(vh, 2)} m/s (sınır ${fmt(SAFE_VH, 2)}). Dikey sınır yatay hız arttıkça ${fmt(TOUCH.VZ0, 2)} m/s'den ${fmt(TOUCH.VZ4, 2)} m/s'ye iner. ${result.manual ? 'Elle inişte son yüz metrede itkiyi artırıp dikey hızı düşürün ya da otopilotla deneyin.' : 'Bozulma eklendiyse ya da yakıt yetmediyse görevi baştan uçurun ya da başka bir güdüm deneyin.'}` };
 }
 
 // ---------------------------------------------------------------- görev iptali (abort.js sonucu → düz dil)
@@ -116,7 +116,7 @@ function abortSummaryCore({ now, win, dvLeft, t, utc }) {
   const line = (x) => `${fmt(x.dvMag, 0)} m/s → Dünya'ya giriş ${utc(x.tEntry)} (yakıştan ${days(x.tBurn, x.tEntry)} sonra)`;
   if (now && now.ok && now.free) return { kind: 'good', title: 'Serbest dönüş: yakış gerekmez', rows: [['Şimdiki yörünge', `Kendiliğinden Dünya'ya döner: boşluk perijesi ${fmt(now.hp, 0)} km, giriş ${utc(now.tEntry)}`]] };
   rows.push(['Şimdi yakılırsa', now && now.ok ? line(now) : 'Bu anda tek yakışla dönüş yok (yörüngenin uygun noktası beklenmeli)']);
-  if (win && win.ok) rows.push([`En iyi an (sonraki ${fmt(win.period / 60, 0)} dk içinde)`, `+${fmt((win.tBurn - t) / 60, 0)} dk: ${line(win)}`]);
+  if (win && win.ok) rows.push([`En iyi an (sonraki ${fmt(win.period / 60, 0)} dk içinde)`, `+${fmt((win.tBurn - t) / 60, 0)} ${UNIT.min}: ${line(win)}`]);
   const need = [now, win].filter((x) => x && x.ok).reduce((m, x) => Math.min(m, x.dvMag), Infinity);
   if (Number.isFinite(dvLeft)) rows.push(['Aracın kalan Δv\'si', `${fmt(dvLeft, 0)} m/s`]);
   if (!Number.isFinite(need)) return { kind: 'bad', title: 'Dönüş yolu bulunamadı', rows };
@@ -205,6 +205,6 @@ export function ayHistoryRow(r, v, { date, launchISO = '', setup = '', site = ''
 // CSV (tablolama programları için; ondalık nokta, alan ayırıcı virgül). rows: ayHistoryRow + link tam adres
 export function ayHistoryCsv(rows) {
   const q = (x) => (x == null ? '' : /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x));
-  const head = ['tarih', 'firlatma', 'duzen', 'inis_yeri', 'sonuc', 'kalan_yakit_kg', 'inis_yerine_uzaklik_m', 'dikey_hiz_mps', 'yatay_hiz_mps', 'kullanilan_dv_mps', 'baglanti'];
-  return [head.join(','), ...rows.map((h) => [h.date, h.launch, h.setup, h.site, h.title, h.prop, h.miss, h.vz, h.vh, h.dv, h.link].map(q).join(','))].join('\n') + '\n';
+  const head = ['tarih', 'firlatma', 'duzen', 'inis_yeri', 'sonuc', 'kalan_yakit_kg', 'inis_yerine_uzaklik_m', 'dikey_hiz_mps', 'yatay_hiz_mps', 'kullanilan_dv_mps', 'baglanti'].map((x) => translateText(x)), tr = (x) => (x == null ? x : translateText(String(x)));
+  return [head.join(','), ...rows.map((h) => [h.date, h.launch, tr(h.setup), tr(h.site), tr(h.title), h.prop, h.miss, h.vz, h.vh, h.dv, h.link].map(q).join(','))].join('\n') + '\n';
 }

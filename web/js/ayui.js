@@ -100,7 +100,7 @@ export class AyUI {
   downloadCsv() {
     if (!this.hist.length) return;
     const rows = this.hist.map((h) => ({ ...h, link: this.urlOf(h.link) }));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ayHistoryCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + ayHistoryCsv(rows)], { type: 'text/csv;charset=utf-8' }));
     a.download = 'ls19_ay_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 }

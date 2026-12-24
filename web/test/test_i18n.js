@@ -85,6 +85,13 @@ check('sözlük kaldırılınca çeviri durur', tt('Görev süresi') === 'Görev
 
 // tüm sözlükle: her anahtar kendi karşılığına çevrilir (kalıp anahtarları dahil; daha uzun bir kalıp araya girmesin)
 I.useDictionary(EN);
+check('"; " ile birleşen nedenler ayrı çevrilir', tt('hız zarfı aşıldı (dikey sınır 2.23 m/s, yatay 1.22 m/s); araç devrildi (yön 25°)') === 'velocity envelope exceeded (vertical limit 2.23 m/s, horizontal 1.22 m/s); vehicle tipped over (direction 25°)');
+check('işaretli yüzde İngilizcede arkaya geçer', tt('+%12') === '+12%' && tt('%85') === '85%');
+{
+  const A = await import('../js/aytext.js'), H = await import('../js/labtext.js');
+  const csv = A.ayHistoryCsv([{ at: 0, launch: '2026-10-13', setup: 'İki kademe · Optimal', site: 'Apollo 11 · Huzur Denizi', title: 'İniş başarılı', link: '' }]), h = H.historyCsv([]);
+  check('geçmiş CSV dosyaları İngilizcede İngilizce (başlık ve değerler)', csv.startsWith('date,launch,') && csv.includes(',Two stages · Optimal,Apollo 11 · Sea of Tranquility,Landing successful,') && !isTurkish(csv) && h.startsWith('date,target,') && h.trim().endsWith(',scenario,result,link'), csv);
+}
 const self = Object.entries(EN).filter(([k, v]) => !/\{\d+\}/.test(k) && I.translateText(k) !== v).map(([k]) => k);
 check('sözlükteki sabit anahtarlar kendi karşılığına çevrilir', self.length === 0, show(self));
 const sample = I.translateText('{0} gün'.replace('{0}', '42'));

@@ -40,6 +40,7 @@ check(A.verdict({ ok: false, reentry: true }).kind === 'bad' && /atmosfer/i.test
 
 // ---------------------------------------------------------------- 2. arayüz sözleşmesi
 console.log('arayüz sözleşmesi');
+check(/abortSummary\(\{[^}]*halo: c\.halo \}\)/.test(fs.readFileSync(new URL('../js/ayabort.js', import.meta.url), 'utf8')), 'görev iptali: NRHO/L1/L2 görevinde "yalnız tek yakışlık dönüş arandı" notu karta ulaşır');
 const ay = html.slice(html.indexOf('id="lab-ay"'), html.indexOf('id="lab-saptirma"'));
 const navs = [...ay.matchAll(/<nav class="tabs([^"]*)"[^>]*>([\s\S]*?)<\/nav>/g)];
 check(navs.length === 2 && /ays/.test(navs[0][1]) && /subtabs/.test(navs[1][1]), 'iki sekme çubuğu: adımlar ve Uçuş aletleri');

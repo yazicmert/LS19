@@ -132,7 +132,7 @@ function fill(p, core, depth) {
 }
 function translateCore(core, depth) {
   const ex = EXACT.get(core); if (ex !== undefined) return ex;
-  const pc = /^%([\d.,]+)$/.exec(core); if (pc) return pc[1] + '%';            // "%12" → "12%"
+  const pc = /^([+−-]?)%([\d.,]+)$/.exec(core); if (pc) return pc[1] + pc[2] + '%';            // "%12" → "12%", "+%12" → "+12%"
   if (depth > 4 || !/\p{L}\p{L}/u.test(core) || !PATS.length) return core;
   const shape = core.replace(/\d+/g, '#');
   let i = SHAPE.get(shape);
@@ -148,8 +148,8 @@ function translateCore(core, depth) {
   return r ?? core;
 }
 // Bütünün karşılığı yoksa parçalara bölüp dene (her parça yine tam/kalıp/bölme sırasından geçer):
-//  " · ", " — " ya da ": " ile birleşen parçalar ("İki kademe · Optimal", "TLI kademesi: 6.200 kg"), ardışık cümleler, "baş (parantez içi)".
-const SEPS = [' · ', ' — '];
+//  " · ", " — ", "; " ya da ": " ile birleşen parçalar ("İki kademe · Optimal", "TLI kademesi: 6.200 kg"), ardışık cümleler, "baş (parantez içi)".
+const SEPS = [' · ', ' — ', '; '];
 const SENT = /(?<=[.!?…])\s+(?=[A-ZÇĞİÖŞÜ0-9"“(])/u;
 function joined(core, depth) {
   if (depth > 4) return core;

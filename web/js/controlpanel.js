@@ -2,6 +2,7 @@
 // Hesap telemetry.js'te yapılır (saf, test/test_telemetry.js'te sınanır); burada yalnız biçimlendirme ve çizim vardır.
 // Her satırın başlığında (fare ile üzerine gelince) tanım/formül yazar: değerlerin neye dayandığı görünür.
 import * as T from './telemetry.js';
+import { velEnvelope } from './touchdown.js';
 import { R_E } from './engine.js';
 import { LANDING_MODES } from './mission.js';
 import { fmt, fmtUs } from './format.js';
@@ -37,7 +38,7 @@ const setBig = (el, text) => {
 const SECTIONS = [
   { id: 'inis', title: 'İniş', open: true, rows: [
     ['İrtifa (iniş yeri)', (t) => (t.land ? km(t.land.h) : '—')],
-    ['Dikey · yatay hız', (t, c) => (t.land ? [`${sg(t.land.vz, spd)} · ${spd(t.land.vh)}`, c.touchCls] : '—'), 'yüzeye göre; temas sınırları: dikey ≤ 3 m/s, yatay ≤ 1,22 m/s (Apollo LM iniş takımı; görev başarı ölçütü)'],
+    ['Dikey · yatay hız', (t, c) => (t.land ? [`${sg(t.land.vz, spd)} · ${spd(t.land.vh)}`, c.touchCls] : '—'), 'yüzeye göre; temas sınırı: yatay ≤ 1,22 m/s, dikey ≤ 3,05 m/s (yatay hız 1,22 m/s\'ye çıktıkça 2,13 m/s\'ye iner; Apollo LM iniş takımı; görev başarı ölçütü)'],
     ['Menzil (yer yüzü)', (t) => (t.land && t.land.groundRange != null ? km(t.land.groundRange) : '—'), 'iniş yeri ile aracın alt noktası arasındaki büyük daire yayı'],
     ['Menzil · yan sapma', (t) => (t.land && t.land.down != null ? `${km(t.land.down)} · ${km(t.land.cross)}` : '—'), 'iniş yerine göre yerel çerçeve: x yaklaşma yönü, y yan'],
     ['Yerçekimi', (t) => `${fmt(t.g * 1000, 3)} m/s²`, 'g = μ/r²'],
@@ -73,7 +74,7 @@ const SECTIONS = [
     ['Toplam açısal hız', (t) => (t.att ? `${fmt(t.att.wMag * D, 2)} °/s (sınır ${fmt(t.att.wLimit * D, 0)} °/s)` : null), 'otopilot, iniş ve elle uçuşta bu hıza dek döner; seyirde (hizalama) daha yavaş döner (RCS yakıtı ∝ I·ω)'],
     ['Gimbal (TVC)', (t) => (t.att && t.att.tvcOn ? [`${fmt(t.att.g[0] * D, 2)}° · ${fmt(t.att.g[1] * D, 2)}° (sınır ${fmt(Math.atan(t.att.gMax) * D, 0)}°)${t.att.sat ? ' · doymuş' : ''}`, t.att.sat ? 'warn' : null] : t.att ? 'motor kapalı' : null), 'ana motorun gövdeye göre sapması (x, y teğet açıları): yunuslama/sapma torku ve kırpma (kütle merkezi ofseti, itki sapması) için; açı/hız sınırlı, birinci derece gecikmeli'],
     ['Tork (x · y · z)', (t) => (t.att ? `${fmt(t.att.tq[0], 0)} · ${fmt(t.att.tq[1], 0)} · ${fmt(t.att.tq[2], 0)} N·m` : null), 'kütle merkezi etrafında toplam tork: RCS + gimbal (r×F) + gravite gradyanı'],
-    ['RCS (görev oranı x · y · z)', (t) => (t.att ? t.att.duty.map((x) => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x) * 100, 0) + '%').join(' · ') : null), 'tork çiftlerinin açık kalma oranı (darbe sıklığı modülasyonu, en küçük darbe 14–20 ms)'],
+    ['RCS (görev oranı x · y · z)', (t) => (t.att ? t.att.duty.map((x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '%' + fmt(Math.abs(x) * 100, 0)).join(' · ') : null), 'tork çiftlerinin açık kalma oranı (darbe sıklığı modülasyonu, en küçük darbe 14–20 ms)'],
     ['RCS yakıtı', (t) => (t.att ? [`${fmt(t.att.rcsLeft, 1)} / ${fmt(t.att.rcsCap, 0)} kg`, t.att.rcsFrac != null && t.att.rcsFrac < 0.2 ? 'warn' : null] : null), 'etkin kademenin RCS yakıtı (kuru kütlenin parçası; kullanıldıkça araç hafifler). Tüketim ṁ = |τ|/(kol·Isp·g₀)'],
     ['Eylemsizlik (Ix · Iy · Iz)', (t) => (t.att ? `${fmt(t.att.I[0], 0)} · ${fmt(t.att.I[1], 0)} · ${fmt(t.att.I[2], 0)} kg·m²` : null), 'yığının kütle merkezinde: kademeler ve yakıt sütunu bileşen olarak (paralel eksen teoremi); yakıt azaldıkça değişir'],
     ['Açısal ivme yetkisi', (t) => (t.att ? `RCS ${fmt(t.att.alphaRcs[0] * D, 1)} °/s²${t.att.tvcOn ? ` · gimbal ${fmt(t.att.alphaTvc * D, 1)} °/s²` : ''}` : null), 'azami tork / eylemsizlik (yunuslama). Gimbal yetkisi itkiyle orantılıdır: T·ℓ·tan δmaks'],
@@ -165,7 +166,7 @@ export class ControlPanel {
         rows.push({ tr, a, b, fn, label, tip, last: '', cls: '', lastLabel: typeof label === 'string' ? label : '' });
       }
       if (S.canvas) { const cv = mk('canvas', 'kp-canvas'); cv.id = 'kp-' + S.canvas; if (S.id === 'inis') d.appendChild(cv); this[S.canvas + 'Cv'] = cv; }   // iniş: grafik tablonun üstünde
-      if (S.id === 'inis') d.appendChild(mk('div', 'note kp-note', 'Faz düzlemi: yatay eksen dikey hız, düşey eksen √irtifa. Tam gazla durdurabilme sınırı (v² = 2(a−g)h) bu eksenlerde doğrudur; sınırın solundaki bölgede dikey hız artık sıfırlanamaz. Yeşil kutu: temas sınırı (son 10 m, ≤ 3 m/s).'));
+      if (S.id === 'inis') d.appendChild(mk('div', 'note kp-note', 'Faz düzlemi: yatay eksen dikey hız, düşey eksen √irtifa. Tam gazla durdurabilme sınırı (v² = 2(a−g)h) bu eksenlerde doğrudur; sınırın solundaki kırmızı bölgede dikey hız artık sıfırlanamaz. Yeşil kesikli kutu: son 10 m\'de o anki yatay hızda izin verilen dikey hız (en çok 3,05 m/s).'));
       d.appendChild(tb);
       if (S.canvas && S.id !== 'inis') d.appendChild(this[S.canvas + 'Cv']);
       if (S.id === 'yorunge') d.appendChild(mk('div', 'note kp-note', 'Yörünge düzlemi, açısal momentum yönünden bakışla; periapsis sağda. Mavi elips, turuncu hiperbol, mor Ay merkezli.'));
@@ -215,7 +216,7 @@ export class ControlPanel {
     C.vz.c.classList.toggle('bad', risk);
     setText(C.fuel.v, tel.propFrac != null ? `%${fmt(100 * tel.propFrac, 1)}` : '—'); setText(C.fuel.s, tel.stage ? `${tel.stage.name}: ${fmt(tel.prop, 0)} kg` : '');
     setW(C.fuel.f, Math.max(0, Math.min(100, 100 * (tel.propFrac || 0))).toFixed(1) + '%'); C.fuel.f.classList.toggle('low', tel.propFrac != null && tel.propFrac < 0.1);
-    setText(this.thrVal, tel.F > 0 ? `${fmt(100 * tel.thr, 0)}% · ${fmt(tel.F, 1)} kN` : 'kapalı'); setW(this.thrFill, (100 * (tel.F > 0 ? tel.thr : 0)).toFixed(1) + '%');
+    setText(this.thrVal, tel.F > 0 ? `%${fmt(100 * tel.thr, 0)} · ${fmt(tel.F, 1)} kN` : 'kapalı'); setW(this.thrFill, (100 * (tel.F > 0 ? tel.thr : 0)).toFixed(1) + '%');
     // Δv bütçesi
     const brows = budget.rows.map((q) => {
       const unp = q.unplanned, cls = q.margin < 0 ? 'bad' : q.base > 0 && unp > Math.max(5, 0.5 * q.base) ? 'warn' : 'good';
@@ -293,12 +294,13 @@ export class ControlPanel {
   // iniş faz düzlemi: x = dikey hız (m/s), y = √irtifa; tam gazla durdurma sınırı v² = 2(a−g)h bu eksenlerde doğrudur
   drawPhase(tel) {
     const L = tel.land, cx = this.canvas(this.phaseCv); if (!cx || !L) return;
-    const { g, W, H, col } = cx, ml = 46, mr = 10, mt = 14, mb = 26, x0 = -70, x1 = 10, hMax = 3000;
+    const { g, W, H, col } = cx, ml = 46, mr = 10, mt = 14, mb = 34, x1 = 10, hMax = 3000;
+    const x0 = Math.min(-70, 10 * Math.floor((Math.min(L.h * 1000 <= hMax ? L.vz * 1000 : 0, ...this.trail.map((q) => q.v)) - 3) / 10)), adim = x0 < -120 ? 40 : 20;     // serbest optimal iniş −70 m/s'yi aşar: eksen ize göre genişler
     const px = (v) => ml + ((v - x0) / (x1 - x0)) * (W - ml - mr), py = (h) => mt + (1 - Math.sqrt(Math.max(0, Math.min(h, hMax)) / hMax)) * (H - mt - mb);
     g.font = '11px system-ui, sans-serif'; g.fillStyle = col('--text-secondary'); g.strokeStyle = col('--grid'); g.lineWidth = 1; g.textAlign = 'right';
     for (const h of [0, 10, 100, 500, 1000, 3000]) { const y = Math.round(py(h)) + 0.5; g.beginPath(); g.moveTo(ml, y); g.lineTo(W - mr, y); g.stroke(); g.fillText(h >= 1000 ? fmt(h / 1000, 0) + ' km' : fmt(h, 0) + ' m', ml - 5, y + 4); }
     g.textAlign = 'center';
-    for (const v of [-60, -40, -20, 0]) { const x = Math.round(px(v)) + 0.5; g.beginPath(); g.moveTo(x, mt); g.lineTo(x, H - mb); g.stroke(); g.fillText(String(v), x, H - mb + 14); }
+    for (let v = 0; v >= x0; v -= adim) { const x = Math.round(px(v)) + 0.5; g.beginPath(); g.moveTo(x, mt); g.lineTo(x, H - mb); g.stroke(); g.fillText(fmt(v, 0), x, H - mb + 14); }
     g.fillText('dikey hız (m/s)', (ml + W - mr) / 2, H - 4);
     // erişilemez bölge: tam gazla durdurulamayan dikey hızlar (sınırın solu)
     const aNet = L.aNet * 1000;                                            // m/s²
@@ -306,8 +308,9 @@ export class ControlPanel {
     const edge = []; for (let i = 0; i <= 200; i++) { const h = (hMax * i * i) / 40000; edge.push([aNet > 0 ? -Math.sqrt(2 * aNet * h) : 0, h]); }
     g.lineTo(px(0), py(0)); for (const [v, h] of edge) g.lineTo(px(Math.max(v, x0)), py(h)); g.lineTo(px(x0), py(hMax)); g.closePath(); g.fill();
     g.beginPath(); let pen = false; for (const [v, h] of edge) { if (v < x0) { pen = false; continue; } if (pen) g.lineTo(px(v), py(h)); else { g.moveTo(px(v), py(h)); pen = true; } } g.stroke();
-    // temas sınırı: son 10 m'de |v| ≤ 3 m/s
-    g.strokeStyle = '#34d399'; g.setLineDash([4, 3]); g.strokeRect(px(-T.LIMITS.vz), py(10), px(0) - px(-T.LIMITS.vz), py(0) - py(10)); g.setLineDash([]);
+    // temas sınırı: son 10 m'de dikey hız, o anki yatay hızın izin verdiği kadar (velEnvelope)
+    const vzS = velEnvelope(L.vz * 1000, L.vh * 1000).vzMax;
+    g.strokeStyle = '#34d399'; g.setLineDash([4, 3]); g.strokeRect(px(-vzS), py(10), px(0) - px(-vzS), py(0) - py(10)); g.setLineDash([]);
     // iz ve şimdiki nokta
     if (this.trail.length > 1) { g.strokeStyle = col('--series-1'); g.lineWidth = 2; g.beginPath(); this.trail.forEach((q, i) => (i ? g.lineTo(px(q.v), py(q.h)) : g.moveTo(px(q.v), py(q.h)))); g.stroke(); }
     if (L.h * 1000 <= hMax) {
