@@ -331,8 +331,8 @@ LL2_UPCOMING = LL2_BASE + 'launches/upcoming/?limit=30&mode=detailed&hide_recent
 LL2_PREVIOUS = LL2_BASE + 'launches/previous/?limit=20&mode=detailed'
 RLL_NEXT = 'https://fdo.rocketlaunch.live/json/launches/next/5'
 LAUNCH_CREDITS = {'ll2': 'The Space Devs — Launch Library 2 (ücretsiz, anahtarsız)', 'rll': 'Data by RocketLaunch.Live'}
-LAUNCH_STATUS = {1: 'go', 2: 'tbd', 3: 'basarili', 4: 'basarisiz', 5: 'bekleme', 6: 'ucusta', 7: 'kismi', 8: 'tbc'}
-LAUNCH_DONE = {'basarili', 'basarisiz', 'kismi'}
+LAUNCH_STATUS = {1: 'go', 2: 'tbd', 3: 'basarili', 4: 'basarisiz', 5: 'bekleme', 6: 'ucusta', 7: 'kismi', 8: 'tbc', 9: 'birakildi'}
+LAUNCH_DONE = {'basarili', 'basarisiz', 'kismi', 'birakildi'}
 ISO_RE = re.compile(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|[+-]\d\d:?\d\d)?$')
 
 

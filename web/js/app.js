@@ -37,7 +37,7 @@ import { DeflectUI } from './deflectui.js';
 import { LagrangeUI } from './lagrangeui.js';
 import { LG_LINK_KEYS } from './lagrange.js';
 import { Updater } from './updater.js';
-import { kisayolTusu, sayiParam, secenekParam } from './girdi.js';
+import { kisayolTusu, sayiParam, secenekParam, ondalikVirgul } from './girdi.js';
 import { kareDongusu } from './kare.js';
 import { Tracker } from './tracker.js';
 import { SkyUI, SkyClock } from './skyui.js';
@@ -941,6 +941,7 @@ document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click
 // fare: sürükle döndür, tekerlek yakınlaştır
 attachCanvasInput(canvas, { world, ui, curT, focusOn, followSat, lookAtSat, setCam, setSkyCam });
 // klavye
+if (!isEn) ondalikVirgul(document);                                                 // sayı alanında "0,5" (girdi.js)
 window.addEventListener('keydown', (e) => {
   const k = kisayolTusu(e); if (!k) return;                                        // Ctrl/⌘ birleşimleri, yazı alanları, odaktaki düğmede Boşluk: kısayol değil (girdi.js)
   if (briefOn() && k !== 'escape') return;                                        // brifing açıkken uçuş kısayolları yok

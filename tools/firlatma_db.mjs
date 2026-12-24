@@ -167,6 +167,9 @@ async function payloads(cols) {
     if (c.get(r, 'Type')[0] !== 'P' || !tags.has(c.get(r, 'Launch_Tag'))) continue;
     items.push({ c, r, j: c.get(r, 'JCAT'), tg: c.get(r, 'Launch_Tag') });
   }
+  // NORAD numarasının sahibi: ana katalogda JCAT'i S + numara olan nesne. Yardımcı katalogda başka fırlatmanın numarasını taşıyan kayıt GCAT'in yazım
+  // hatasıdır (ör. BETSU 1994-015: 23025 yerine 23205; Dier-11 2026-274: Proves-Taygeta'nın 101555'i): numara yazılmaz, yoksa "3B'de izle" yanlış uyduya giderdi
+  const sahip = new Map(); for (const c of [sat, sat100]) for (const r of c.rows) { const m = /^S0*(\d+)$/.exec(c.get(r, 'JCAT')); if (m) sahip.set(+m[1], c.get(r, 'Launch_Tag')); }
   const pieceN = new Map(); for (const it of items) { const p = it.c.get(it.r, 'Piece'); pieceN.set(p, (pieceN.get(p) || 0) + 1); }
   const kg = (s) => { const v = num(s, 10); return v === null ? null : v / 10; };
   const orgName = (code) => { const o = orgBy.get(code); return o ? [dash(orgs.get(o, 'ShortName')) || code, dash(orgs.get(o, 'EName')) || dash(orgs.get(o, 'Name'))] : [code.replace(/\?$/, ''), '']; };
@@ -180,7 +183,7 @@ async function payloads(cols) {
   for (const { c, r, j, tg } of items) {
     const g = (k) => dash(c.get(r, k)), pp = purpose.get(j), pg = (k) => (pp ? dash(pp[0].get(pp[1], k)) : ''), cr = now.get(j), cg = (k) => (cr ? dash(cur.get(cr, k)) : '');
     const o = { p: g('Piece') };
-    if (/^\d+$/.test(g('Satcat'))) o.n = +g('Satcat');
+    if (/^\d+$/.test(g('Satcat')) && (sahip.get(+g('Satcat')) ?? tg) === tg) o.n = +g('Satcat');
     o.ad = g('Name') || g('PLName') || '?';
     const alt = [...new Set([g('PLName'), cg('Name'), pg('Name').startsWith('[') ? '' : pg('Name')])].filter((x) => x && x !== o.ad && x !== '?');
     if (alt.length) o.ad2 = alt.slice(0, 3).join(' · ');

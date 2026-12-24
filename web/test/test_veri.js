@@ -36,8 +36,8 @@ const norad = new Map(), cift = [];
     if ((p.kg != null && !arada(p.kg, 0.01, 150e3)) || (p.inc != null && !arada(p.inc, 0, 180)) || (p.pe != null && !(p.pe >= -6800)) || (p.n != null && !(Number.isInteger(p.n) && p.n > 0 && p.n < 1e6))) kotu.push(`${tag} ${p.ad}`);
     if (p.n) { if (norad.has(p.n) && norad.get(p.n) !== tag) cift.push(`${p.n} ${norad.get(p.n)}/${tag}`); norad.set(p.n, tag); } }
   check(`${yukler.length} yük: kütle, eğim, perije ve NORAD numarası olası sınırlarda${ilk(kotu)}`, yukler.length > 30000 && !kotu.length);
-  // 23205: GCAT'in yazım hatası (BETSU, 1994-015: 23025'in basamakları yer değiştirmiş; 23205 Kosmos-2289'dur)
-  check(`bir NORAD numarası iki ayrı fırlatmada geçmez (GCAT'teki bilinen yazım hatası dışında)${ilk(cift)}`, cift.every((x) => x.startsWith('23205 '))); }
+  // GCAT'in yazım hataları (23205, 101555) üretici araçta ayıklanır (tools/firlatma_db.mjs sahip)
+  check(`bir NORAD numarası iki ayrı fırlatmada geçmez${ilk(cift)}`, !cift.length); }
 { // uydu modelleri: NORAD numarası gerçek bir yüke gider, model o yükten önce fırlatılmamış başka bir cisme bağlanmaz
   const src = oku('js/satcatalog.js'), blok = src.slice(src.indexOf('const BY_ID'), src.indexOf('const BY_NAME')), id = new Map([...blok.matchAll(/(\d{4,6}): (?:\[)?'(\w+)'/g)].map((m) => [+m[1], m[2]]));
   for (const [k, v] of Object.entries(OTO.byId)) id.set(+k, v);
