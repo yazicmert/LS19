@@ -1,5 +1,5 @@
 'use client';
-// astronotlar dizini (~870 kişi; Launch Library 2): metin (ad, kurum), ülke, durum ve tür süzgeçleri, "uçmuş" anahtarı, sıralanabilir sütunlar.
+// astronotlar dizini (~870 kişi; Launch Library 2): metin (ad, kurum), ülke, durum ve tür süzgeçleri, "uzaya çıkmış" anahtarı, sıralanabilir sütunlar.
 // Satırlar sunucuda hazırlanır (düz veri). Durum adreste: ?country=SU&st=active&sort=tis&dir=desc (paylaşılabilir).
 import { useMemo } from 'react';
 import Link from 'next/link';
@@ -10,7 +10,7 @@ import { fmtDur } from '@/lib/duration';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', country: '', st: '', ty: '', flew: true, sort: 'first', dir: 'asc' };
-export default function AstronautBrowser({ lang, rows }) {
+export default function AstronautBrowser({ lang, rows, asked }) {
   const L = t(lang), F = L.flt, A = L.as, K = A.cols, [st, set, reset, dirty] = useListState(DEF);
   const base = useMemo(() => rows.filter((r) => !st.flew || r.nf > 0), [rows, st.flew]);
   const countries = useMemo(() => countryCounts(lang, base.map((r) => r.cc)), [base, lang]);
@@ -18,10 +18,13 @@ export default function AstronautBrowser({ lang, rows }) {
   const sts = useMemo(() => [...cnt((r) => r.st).entries()].sort((a, b) => b[1] - a[1]), [base]); // eslint-disable-line react-hooks/exhaustive-deps
   const tys = useMemo(() => [...cnt((r) => r.ty).entries()].filter(([k]) => k).sort((a, b) => b[1] - a[1]), [base]); // eslint-disable-line react-hooks/exhaustive-deps
   const get = useMemo(() => ({ name: (r) => r.n, country: (r) => (r.cc.length ? countryLabel(lang, r.cc[0]) : null), ag: (r) => r.ag, nf: (r) => r.nf, tis: (r) => r.tis, eva: (r) => r.eva, first: (r) => r.f }), [lang]);
-  const shown = useMemo(() => {
-    const r = base.filter((x) => (!st.country || x.cc.includes(st.country)) && (!st.st || x.st === st.st) && (!st.ty || x.ty === st.ty));
-    return st.q ? rank(r, st.q, (x) => [x.n, x.ag, ...x.cc.map((k) => countryLabel(lang, k))]) : sortBy(r, get[st.sort] || get.first, st.dir, lang);
-  }, [base, st, lang, get]);
+  // hidden: aynı süzgeçlere uyan ama uzaya çıkmamış olanlar ("uzaya çıkmış" açıkken listede yoklar; arayan bulabilsin diye altta söylenir)
+  const [shown, hidden] = useMemo(() => {
+    const keep = (x) => (!st.country || x.cc.includes(st.country)) && (!st.st || x.st === st.st) && (!st.ty || x.ty === st.ty);
+    const find = (r) => (st.q ? rank(r, st.q, (x) => [x.n, x.ag, ...x.cc.map((k) => countryLabel(lang, k))]) : r), r = base.filter(keep);
+    return [st.q ? find(r) : sortBy(r, get[st.sort] || get.first, st.dir, lang), st.flew ? find(rows.filter((x) => !x.nf && keep(x))).length : 0];
+  }, [rows, base, st, lang, get]);
+  const tag = (r) => (r.st === 'lost' || r.st === 'lostT' ? <span className="flag flag--sm flag--ink">{A.st[r.st]}</span> : null);
   const onSort = (k) => { set('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (['nf', 'tis', 'eva'].includes(k) ? 'desc' : 'asc')); };
   const sort = st.q ? null : { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
   return (
@@ -41,7 +44,7 @@ export default function AstronautBrowser({ lang, rows }) {
               {shown.map((r) => (
                 <tr key={r.s}>
                   <td className="mono">{r.f || '—'}</td>
-                  <th scope="row"><Link href={`/${lang}/astronauts/${r.s}`}>{r.n}</Link>{r.st === 'lost' ? <span className="flag flag--sm flag--ink">{A.st.lost}</span> : null}</th>
+                  <th scope="row"><Link href={`/${lang}/astronauts/${r.s}`}>{r.n}</Link>{r.now ? <span className="flag flag--sm">{A.nowOn(asked)}</span> : null}{r.no ? <span className="flag flag--sm">{A.noSpace}</span> : null}{tag(r)}</th>
                   <td className="txt">{r.cc.length ? r.cc.map((k) => countryLabel(lang, k)).join(', ') : '—'}</td>
                   <td>{r.ag || '—'}</td>
                   <td className="r">{num(lang, r.nf, 0)}</td>
@@ -53,6 +56,7 @@ export default function AstronautBrowser({ lang, rows }) {
           </table>
         </div>
       ) : <p className="flt__none">{F.none}</p>}
+      {hidden ? <p className="flt__none">{A.hidden(num(lang, hidden, 0))} <button type="button" className="flt__reset" onClick={() => set('flew', false)}>{A.hiddenShow}</button></p> : null}
     </>
   );
 }
