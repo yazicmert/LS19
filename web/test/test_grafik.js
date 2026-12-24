@@ -21,6 +21,7 @@ const G = await import('../js/lagrange.js');
 const CIZIM = sahneler({ LineChart, AyMC, ControlPanel, DeflectUI, ImpactUI, LagrangeUI, SkyUI, G });
 
 // ---------------------------------------------------------------- 1) görünüş
+const YAZI = { tr: new Set(), en: new Set() };
 for (const dil of ['tr', 'en']) {
   I18.useDictionary(dil === 'en' ? EN : null);
   for (const [ad, H0, D] of CIZIM) {
@@ -28,12 +29,14 @@ for (const dil of ['tr', 'en']) {
     for (const W of ad === 'geçişin gökyüzü yolu' ? [200, 236] : [264, 340, 560]) for (const dpr of [1, 2.625]) for (const [durum, ciz] of Object.entries(D)) {
       const H = H0 || W, cv = tuval(W, H, { dpr, cevir: I18.translateText }); let k;
       try { ciz(cv); k = kusurlar(cv, W, H).filter((q) => cv.kayit.olcek || !q.startsWith('çöz')); } catch (e) { k = ['hata: ' + (e.stack || e).split('\n').slice(0, 2).join(' ')]; }
+      for (const z of cv.kayit.yazi) YAZI[dil].add(z.t);
       for (const q of k) { const s = `[${durum}] ${q}`; if (!bul.has(s)) bul.set(s, `${W}px`); }
     }
     check(`${ad} (${dil}): yazılar tuvalde, okunur, üst üste değil; sayılar sonlu`, !bul.size, [...bul].slice(0, process.env.HEPSI ? 99 : 4).map(([s, w]) => `${w} ${s}`).join(process.env.HEPSI ? '\n     ' : ' | ') + (bul.size > 4 ? ` … ${bul.size}` : ''));
   }
 }
 I18.useDictionary(null);
+{ const ayni = [...YAZI.en].filter((s) => YAZI.tr.has(s) && /\p{L}{4,}/u.test(s) && !/^nominal$/.test(s)); check('İngilizcede çevrilmemiş grafik yazısı yok', !ayni.length, ayni.slice(0, 5).join(' | ')); }
 
 // ---------------------------------------------------------------- 2) doğruluk: ölçek yalnız yazılan eksen etiketlerinden kurulur, çizilen noktalar veriyle karşılaştırılır
 const { document } = globalThis, sayi = (t) => { const m = /^−?[\d.,]+/.exec(t); return m ? +m[0].replace(/\./g, '').replace(',', '.') : NaN; };

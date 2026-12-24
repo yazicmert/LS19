@@ -53,8 +53,8 @@ export class LineChart {
       g.fillText(etiket(f), L - 6, y + 4);
     }
     g.textAlign = 'center';
-    const span = x1 - x0, xd = span < 0.4 ? Math.max(2, Math.ceil(-Math.log10(span / 4 || 1))) : span < 40 ? 1 : 0;                                   // dar aralıkta (iniş görünümü) komşu etiketler aynı olmasın
-    const nx = g.measureText(fmt(x1, xd) + ' ' + UNIT.h).width + 8 > (W - L - R) / 4 ? 2 : 4;                 // dar panelde yazılar birbirine değmez
+    const span = x1 - x0, xd = [0, 1, 2, 3, 4].find((d) => Math.abs((span / 4) * 10 ** d - Math.round((span / 4) * 10 ** d)) < 1e-6 || 0.5 / 10 ** d < 0.03 * (span / 4)) ?? 5;      // yazılan saat çizginin gerçek yeri: çeyrek saat "0,3" diye yuvarlanmaz
+    const bx = g.measureText(fmt(x1, xd) + ' ' + UNIT.h).width, nx = bx + 8 + Math.max(0, bx / 2 - R + 2) > (W - L - R) / 4 ? 2 : 4;                 // dar panelde yazılar birbirine değmez
     for (let k = 0; k <= nx; k++) { const xv = x0 + (k / nx) * span, s = fmt(xv, xd) + ' ' + UNIT.h; g.fillText(s, Math.min(px(xv), W - 2 - g.measureText(s).width / 2), H - 6); }
     // seri
     g.strokeStyle = ser; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();

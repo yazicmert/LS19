@@ -385,7 +385,8 @@ export class DeflectUI {
     g.strokeStyle = '#3a4150'; g.strokeRect(L, T, w - L - R, h - T - B);
     g.fillStyle = '#9aa3b2'; g.fillText('uçuş süresi (gün) ↑ · fırlatma günü →', 6, 12);
     for (let j = 0; j < r.nT; j += Math.max(1, Math.round(r.nT / 5))) g.fillText(fmt((r.j0 + j) * r.h / DAY, 0), 4, h - B - j * ch - 2);
-    for (let i = 0; i < r.nL; i += Math.max(1, Math.round(r.nL / 4))) g.fillText(etToISO(r.L0 + i * r.h, false).slice(0, 7), Math.min(L + i * cw, w - 48), h - B + 13);
+    const kisa = r.nL * r.h / DAY < 150; let sonX = -Infinity;                      // kısa pencerede ay adı yinelenirdi: gün de yazılır
+    for (let i = 0; i < r.nL; i += Math.max(1, Math.round(r.nL / (kisa ? 3 : 4)))) { const s = etToISO(r.L0 + i * r.h, false).slice(0, kisa ? 10 : 7), b = g.measureText(s).width, x = Math.min(L + i * cw, w - b - 2); if (x > sonX + 5) { g.fillText(s, x, h - B + 13); sonX = x + b; } }
     if (r.best) { const b = r.best; g.strokeStyle = '#5ee7ff'; g.lineWidth = 2; g.beginPath(); g.arc(L + (b.i + 0.5) * cw, h - B - (b.j + 0.5) * ch, 6, 0, 7); g.stroke(); g.lineWidth = 1; }
     if (!(mx > 0)) return;
     // renk ölçeği: 10'un kuvvetleri ve (aralıktaysa) yakalama yarıçapı bE

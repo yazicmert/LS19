@@ -211,6 +211,7 @@ const dict = {
   "Tümleme: {0} gün boyunca noktadan en çok {1} uzaklaştı.": "Integration: over {0} days it got at most {1} from the point.",
   "Hatayı 10 kat küçültmek yalnız {0} kazandırır: kararsızlık üsteldir.": "Making the error 10 times smaller gains only {0}: the instability is exponential.",
   "kayma {0}": "shift {0}",
+  "kayma": "shift",
   "Saptırma brifingi": "Deflection briefing",
   "LS19 · Gezegen savunması": "LS19 · Planetary defence",
   "Yeni bir deneme kuralım mı?": "Shall we set up a new trial?",

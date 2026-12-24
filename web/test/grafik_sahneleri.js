@@ -3,7 +3,7 @@
 export function sahneler({ LineChart, AyMC, ControlPanel, DeflectUI, ImpactUI, LagrangeUI, SkyUI, G }) {
   const oyna = (C, alan) => Object.assign(Object.create(C.prototype), alan);
   const { document } = globalThis, q$ = document.querySelector.bind(document), yer = {};
-  document.querySelector = (s) => yer[s] || q$(s);
+  document.querySelector = (s) => yer[s] || q$(s) || (yer[s] = { hidden: false, textContent: '' });
   const cizgi = (x, y, log) => (cv) => { const c = new LineChart(cv, log ? 'İrtifa' : 'Hız', log ? 'km' : 'km/s', log); c.set(x, y); c.draw(); return c; };
   const seri = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
   const mc = (runs, opts) => (cv) => { yer['#mcScatter'] = cv; oyna(AyMC, { runs, opts }).draw(); };
