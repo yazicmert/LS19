@@ -5,7 +5,7 @@ import { AY_STEPS, sumGorev, sumArac, sumUcus, sumSonuc, verdict, dateShort, ayH
 import { fmt } from './format.js';
 import { dvKeys, dvFromEvents } from './dvbudget.js';
 import { $ } from './uiutil.js';
-import { t } from './i18n.js';
+import { t, isEn } from './i18n.js';
 
 const setText = (el, t) => { if (el && el._t !== t) { el._t = t; el.textContent = t; } };
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -74,7 +74,7 @@ export class AyUI {
   async copyLink() {
     const L = this.link(), msg = $('#ayLinkMsg'); if (!L) { msg.textContent = t('Görev hazır olunca bağlantı kopyalanabilir.'); return; }
     try { await navigator.clipboard.writeText(L.url); msg.textContent = t('Bağlantı kopyalandı.'); }
-    catch (e) { msg.textContent = ''; window.prompt(t('Bağlantıyı kopyalayın:'), L.url); }
+    catch (e) { msg.textContent = ''; window.prompt(t('Bağlantıyı kopyala:'), L.url); }
     setTimeout(() => { if (msg.textContent === t('Bağlantı kopyalandı.')) msg.textContent = ''; }, 4000);
   }
   // biten uçuş: geçmişe (aynı bağlantı ve aynı sonuç bir kez; en yenisi üstte)
@@ -101,6 +101,6 @@ export class AyUI {
     if (!this.hist.length) return;
     const rows = this.hist.map((h) => ({ ...h, link: this.urlOf(h.link) }));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + ayHistoryCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'ls19_ay_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    a.download = isEn ? 'ls19_moon_missions.csv' : 'ls19_ay_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 }

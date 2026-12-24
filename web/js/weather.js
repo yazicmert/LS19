@@ -14,6 +14,7 @@
 import { fmt } from './format.js';
 import { hataMetni } from './i18n.js';
 
+
 export const WX_SOURCES = [
   { t: 'NASA — Artemis I fırlatma hava kriterleri (bilgi notu)', u: 'https://www.nasa.gov/wp-content/uploads/2022/03/artemis_i_weather_criteria_fact_sheet_0.pdf' },
   { t: '45. Hava Filosu — fırlatma tahminleri (ör. Falcon 9 Starlink 6-92)', u: 'https://45thweathersquadron.nebula.spaceforce.mil/assets/LaunchForecasts/Falcon%209%20Starlink%206-92%20L-2%20Forecast%20-%207%20Dec%20Launch.pdf' },
@@ -68,7 +69,7 @@ export function evaluate(h) {
   const up = num(h.wind_speed_250hPa);
   add('Üst seviye rüzgâr', up == null ? '—' : `${Math.round(up)} kt (250 hPa)`, up == null ? 'na' : up >= 100 ? 'risk' : 'go', 'Rüzgâr kesmesi yapıya yük bindirir');
   const T = num(h.temperature_2m);
-  add('Sıcaklık', T == null ? '—' : `${fmt(T, 1)} °C`, T == null ? 'na' : T < 5.2 ? 'risk' : 'go', 'Kriyojenik yakıt: 24 sa ortalaması 41,4°F (5,2°C) altındaysa doldurulmaz');
+  add('Sıcaklık', T == null ? '—' : `${fmt(T, 1)} °C`, T == null ? 'na' : T < 5.2 ? 'risk' : 'go', 'Kriyojenik yakıt: 24 sa ortalaması 41,4°F\'ın (5,2°C) altındaysa doldurulmaz');
   const status = c.every((x) => x.st === 'na') ? 'na' : c.reduce((s, x) => (RANK[x.st] > RANK[s] ? x.st : s), 'go');   // hiç veri yoksa: veri yok
   return { status, checks: c };
 }
@@ -82,7 +83,7 @@ export function pickLaunch(rows) {
   if (go.length) return { index: by(go), why: 'hava uygun, en az yakıt' };
   if (risk.length) return { index: by(risk), why: 'uygun fırsat yok; riskli olanlar arasında en az yakıt' };
   if (ok.every(({ r }) => !r.wx || r.wx.status === 'na')) return { index: by(ok), why: 'hava verisi yok; en az yakıt' };
-  return { index: -1, why: 'günün bütün fırsatlarında hava uygun değil: sonraki pencereyi deneyin' };
+  return { index: -1, why: 'günün bütün fırsatlarında hava uygun değil: sonraki pencereyi dene' };
 }
 export const STATUS_TR = { go: 'Uygun', risk: 'Riskli', nogo: 'Uygun değil', na: 'Veri yok' };
 
@@ -90,7 +91,7 @@ export const STATUS_TR = { go: 'Uygun', risk: 'Riskli', nogo: 'Uygun değil', na
 // Kota dolunca (HTTP 429) Open-Meteo'nun söylediği süre boyunca hiçbir rampa için yeniden istenmez: günlük pencere taraması 7 fırsatı sırayla sorar.
 const cache = new Map();
 let kota = 0;                                          // bu ana (ms) dek istek yok
-const KOTA_WHY = 'Open-Meteo istek sınırı doldu; daha sonra yeniden deneyin';
+const KOTA_WHY = 'Open-Meteo istek sınırı doldu; daha sonra yeniden dene';
 const kotaSonu = (reason, now) => (/daily/i.test(reason) ? (Math.floor(now / DAY) + 1) * DAY : /hourly/i.test(reason) ? (Math.floor(now / 3600000) + 1) * 3600000 : now + 60000);
 export async function launchHour(lat, lon, tMs, { nowMs = Date.now(), fetchFn = (u) => fetch(u) } = {}) {
   const cov = coverage(tMs, nowMs);

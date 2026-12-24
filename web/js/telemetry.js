@@ -269,7 +269,7 @@ export function computeTelemetry(s, o) {
     earthVisible: !earthBlocked, earthElev: isMoon ? Math.asin(clamp(dot(up, unit(scale(rg, -1))), -1, 1)) : null,
     sunFrac: frac, eclipseBy: frac < 0.999 ? (fE >= fM ? 'Dünya' : 'Ay') : null });
 
-  // iniş göstergeleri (Ay'ın yakınında): ufuk yüksekliği, menzil, durma yüksekliği (azami itkıyla dikey), hız sıfırlama alt sınırı
+  // iniş göstergeleri (Ay'ın yakınında): ufuk yüksekliği, menzil, durma yüksekliği (azami itkiyle dikey), hız sıfırlama alt sınırı
   tel.land = null;
   if (isMoon && o.rSite && tel.alt < 200) {
     const siteV = o.siteIcrf ? o.siteIcrf(t) : null, sh = siteV ? unit(siteV) : null, h = r - o.rSite;

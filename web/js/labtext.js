@@ -63,25 +63,25 @@ export function verdictOf(r, p) {
   // çarpma asteroidi parçalıyorsa itki modeli geçersizdir: kayma ne çıkarsa çıksın "kurtulur" denmez
   const kir = p.method === 'kinetic' && p.D > 0 ? disruptionOf(p.m, p.U, r.M, p.D, p.rho) : null;
   if (kir && kir.kind === 'bad') {
-    return { ...base, kind: 'bad', ratio: dB / bE, parcalanir: kir.ratio, title: 'Asteroit parçalanır', detail: `Çarpma enerjisi parçalanma eşiğinin ${sig(kir.ratio, 2)} katı: asteroit bütün hâlde itilmez, dağılır. Hesaplanan kayma bu itki için geçersizdir; parçalar Dünya'ya doğru sürebilir. Daha hafif ya da birden çok çarpıcı ya da asteroide dokunmayan bir yöntem deneyin.` };
+    return { ...base, kind: 'bad', ratio: dB / bE, parcalanir: kir.ratio, title: 'Asteroit parçalanır', detail: `Çarpma enerjisi parçalanma eşiğinin ${sig(kir.ratio, 2)} katı: asteroit bütün hâlde itilmez, dağılır. Hesaplanan kayma bu itki için geçersizdir; parçalar Dünya'ya doğru sürebilir. Daha hafif ya da birden çok çarpıcı ya da asteroide dokunmayan bir yöntem dene.` };
   }
   if (hypo) {
     const ratio = dB / bE;
     return dB >= bE
       ? { ...base, kind: 'good', ratio, title: 'Dünya kurtulur', detail: `Çarpma rotasındaki asteroit Dünya'yı ${kmText(dB - bE)} farkla ıskalar.` }
-      : { ...base, kind: 'bad', ratio, title: 'Bu itki yetmez', detail: `Çarpma noktası yalnızca ${kmText(dB)} kayar; Dünya'yı ıskalatmak için en az ${kmText(bE)} gerekir (%${fmt(100 * ratio, 0)} sağlandı). Daha erken ya da daha güçlü bir itki deneyin.` };
+      : { ...base, kind: 'bad', ratio, title: 'Bu itki yetmez', detail: `Çarpma noktası yalnızca ${kmText(dB)} kayar; Dünya'yı ıskalatmak için en az ${kmText(bE)} gerekir (%${fmt(100 * ratio, 0)} sağlandı). Daha erken ya da daha güçlü bir itki dene.` };
   }
   const rp0 = r.b0.rp, imp0 = !!r.b0.impact, rp1 = r.after ? r.after.rp : null, imp1 = !!(r.after && r.after.impact);
   const move = rp1 == null ? '' : `En yakın geçiş ${distText(rp0)} → ${distText(rp1)}.`;
   // sonraki geçişler (deflectwork 'later'): itki bu geçişi kurtarıp asteroidi yıllar sonraki bir çarpmaya götürebilir (anahtar deliği)
   const lt = r.later, fD = lt && lt.D ? lt.D.find((x) => x.impact) : null, fN = lt && lt.N ? lt.N.find((x) => x.impact) : null;
   if (!imp1 && fD && !(fN && Math.abs(fN.et - fD.et) < 0.5 * 365.25 * 86400)) {
-    return { ...base, kind: 'bad', title: 'Saptırma ileride çarpmaya yol açar', laterImpact: fD, detail: `${move} Ama ${dateLong(fD.et)} geçişinde Dünya'ya çarpar: itki asteroidi bir anahtar deliğine soktu. İtkinin büyüklüğünü, yönünü ya da zamanını biraz değiştirin.` };
+    return { ...base, kind: 'bad', title: 'Saptırma ileride çarpmaya yol açar', laterImpact: fD, detail: `${move} Ama ${dateLong(fD.et)} geçişinde Dünya'ya çarpar: itki asteroidi bir anahtar deliğine soktu. İtkinin büyüklüğünü, yönünü ya da zamanını biraz değiştir.` };
   }
   if (!imp1 && fN && !fD) return { ...base, kind: 'good', title: imp0 ? 'Çarpma önlendi' : 'İleriki çarpma önlendi', detail: `${move} Nominal yörüngedeki ${dateLong(fN.et)} çarpması da ortadan kalkar.` };
   if (imp0 && !imp1) return { ...base, kind: 'good', title: 'Çarpma önlendi', detail: move };
   if (!imp0 && imp1) return { ...base, kind: 'bad', title: 'Saptırma çarpmaya yol açtı', detail: move };
-  if (imp0 && imp1) return { ...base, kind: 'bad', title: 'Yine çarpar', detail: `${move} İtkiyi büyütün ya da daha erken uygulayın.` };
+  if (imp0 && imp1) return { ...base, kind: 'bad', title: 'Yine çarpar', detail: `${move} İtkiyi büyüt ya da daha erken uygula.` };
   return { ...base, kind: 'info', title: 'Dünya\'yı ıskalamaya devam eder', detail: `${move} Geçiş noktası ${kmText(dB)} kaydı.` };
 }
 // "ne kadar gerekir?" cümlesi (bir yakalama yarıçapı kadar kaydırmak için)
@@ -106,10 +106,10 @@ export function needText(r, p) {
 export const gerekenKutle = (dvMps, M, beta, Ukms) => { const q = beta * Ukms * 1000 - dvMps; return q > 0 ? M * dvMps / q : null; };
 
 // ---------------------------------------------------------------- adım özetleri (başlık satırı)
-export const targetSummary = (t) => (t ? `${t.name}${t.Dkm ? ' · Ø ' + sizeText(t.Dkm) : ''}` : 'Asteroit seçin');
-export const caSummary = (c) => (c ? `${dateLong(c.et)} · ${kmText(c.dist)}` : 'Önce bir hedef seçin');
+export const targetSummary = (t) => (t ? `${t.name}${t.Dkm ? ' · Ø ' + sizeText(t.Dkm) : ''}` : 'Asteroit seç');
+export const caSummary = (c) => (c ? `${dateLong(c.et)} · ${kmText(c.dist)}` : 'Önce bir hedef seç');
 export function pushSummary(p, leadLabel) {
-  if (!p) return 'Önce bir yakın geçiş seçin';
+  if (!p) return 'Önce bir yakın geçiş seç';
   const how = p.method === 'kinetic' ? `Kinetik · ${fmt(p.m, 0)} kg × ${fmt(p.U, 1)} km/s` : p.method === 'tractor' ? `Çekim traktörü · ${fmt(p.gm, 0)} kg × ${fmt(p.days, 0)} gün` : `Sürekli · ${sig(p.F, 2)} N × ${fmt(p.days, 0)} gün`;
   return `${t(how)} · ${t(leadLabel)}`;
 }
@@ -228,7 +228,7 @@ export function interceptRows(b, bE, rocket) {
 export function disruptionOf(m, U, M, D, rho) {
   const Q = impactQ(m, U, M), Qs = qStarD(D * 500, rho || 2000), ratio = Q / Qs;
   const base = `Çarpmanın özgül enerjisi ${sig(Q, 2)} J/kg; parçalanma eşiği Q*_D ≈ ${sig(Qs, 2)} J/kg (Benz ve Asphaug 1999)`;
-  if (ratio >= 1) return { Q, Qs, ratio, kind: 'bad', olcu: `${base}.`, text: `${base}. Asteroit itilmez, parçalanır: parçalar aynı yörüngede kalabilir; saptırma modeli burada geçersizdir. Daha hafif ya da birden çok çarpıcı deneyin.` };
+  if (ratio >= 1) return { Q, Qs, ratio, kind: 'bad', olcu: `${base}.`, text: `${base}. Asteroit itilmez, parçalanır: parçalar aynı yörüngede kalabilir; saptırma modeli burada geçersizdir. Daha hafif ya da birden çok çarpıcı dene.` };
   if (ratio >= 0.1) return { Q, Qs, ratio, kind: 'warn', text: `${base}. Eşiğe oranı %${fmt(100 * ratio, 0)}: moloz yığını bir asteroit dağılabilir.` };
   return { Q, Qs, ratio, kind: 'ok', text: `${base}: eşiğin çok altında, asteroit bütün kalır.` };
 }

@@ -25,6 +25,7 @@ import { solve as linSolve } from './linalg.js';
 import { lambert } from './lambert.js';
 import { ROLES } from './rigidbody.js';
 import { ns, ew, t as tr } from './i18n.js';
+import { fmt } from './format.js';
 const { add, sub, scale, dot, cross, norm, unit, mtv } = E;
 
 // fırlatmadan yörüngeye girişe süre: seçili roketin gerçek giriş zamanı (rockets.js ascent.tIns; genel kademe 600 s) — kalkış canlandırması
@@ -345,7 +346,7 @@ function designAt(K, tP, x0, incT, log) {
     }
     Object.assign(ref, tilt(y[4])); x = y.slice(0, 4);
   }
-  log && log(`  TLI: ateşleme ${E.utcString(ref.t_ign)}, süre ${x[1].toFixed(1)} s, uzak alan hatası ${norm(F).toFixed(3)} km`);
+  log && log(`  TLI: ateşleme ${E.utcString(ref.t_ign)}, süre ${fmt(x[1], 1)} s, uzak alan hatası ${fmt(norm(F), 3)} km`);
   if (!(norm(F) < 50)) return null;                                // TLI hedeflemesi yakınsamadı
   return { t_P: tP, xArr: sb.x, rP: stP.r, vP: stP.v, t_ign: ref.t_ign, phat, hhat, x, inc: incT, farErr: norm(F), dvTli: dvImp };
 }
@@ -514,10 +515,10 @@ function sizeLander(K, lunarDv, log) {
     if (K.LANDER_NEED > st.tank) throw new Error(`İniş aracının yakıtı bu göreve yetmez: ${K.LANDER_NEED} kg gerekir, tankta ${st.tank} kg (eksik ${K.LANDER_NEED - st.tank} kg)`);
     // dolu tankla uçulur: PDI'daki kütle ve itki/kütle bellidir. Gereken yakıt dolu aracın harcayacağıdır (fazla yakıt da taşınır)
     const m0 = st.dry + st.tank, m1 = m0 * Math.exp(-(MCC_RES + lunarDv + doiDv(K)) / c), a = st.T * 1000 / m1, ek = pdiExtra(a), need = m0 * (1 - Math.exp(-(dv + ek * MARGIN) / c));
-    if (a < A_MIN) throw new Error(`İniş aracının itkisi bu kütle için düşük: motorlu iniş ${a.toFixed(1)} m/s² ile başlar, en az ${A_MIN} m/s² gerekir. İtkiyi artır ya da aracı hafiflet`);
-    if (need > st.tank) throw new Error(`İniş aracının itkisi bu kütle için düşük: motorlu iniş ${a.toFixed(1)} m/s² ile başlar ve ~${((pdiDv(K) + ek) * 1000).toFixed(0)} m/s ister, kalan yakıt ${(c * Math.log(m1 / st.dry) * 1000).toFixed(0)} m/s verir. İtkiyi artır ya da aracı hafiflet`);
+    if (a < A_MIN) throw new Error(`İniş aracının itkisi bu kütle için düşük: motorlu iniş ${fmt(a, 1)} m/s² ile başlar, en az ${A_MIN} m/s² gerekir. İtkiyi artır ya da aracı hafiflet`);
+    if (need > st.tank) throw new Error(`İniş aracının itkisi bu kütle için düşük: motorlu iniş ${fmt(a, 1)} m/s² ile başlar ve ~${fmt((pdiDv(K) + ek) * 1000, 0)} m/s ister, kalan yakıt ${fmt(c * Math.log(m1 / st.dry) * 1000, 0)} m/s verir. İtkiyi artır ya da aracı hafiflet`);
     K.PDI_EK = ek; K.LANDER_NEED = Math.min(st.tank, Math.ceil(need / 10) * 10);
-    if (a < A_ZEM && log) log(`  Uyarı: iniş aracının itkisi düşük (motorlu iniş ${a.toFixed(1)} m/s² ile başlar): dengeli ya da en az yakıtlı güdümle iner, ZEM/ZEV ile çarpar`, 0.5);
+    if (a < A_ZEM && log) log(`  Uyarı: iniş aracının itkisi düşük (motorlu iniş ${fmt(a, 1)} m/s² ile başlar): dengeli ya da en az yakıtlı güdümle iner, ZEM/ZEV ile çarpar`, 0.5);
     st.prop = st.tank; return dv;
   }
   st.prop = Math.max(BASE_STAGES[1].prop, K.LANDER_NEED);
@@ -531,7 +532,7 @@ function sizeTli(K, dvTli, incT = 28.5) {
   prop = (pay + st.dry) * (Math.exp((dvTli + margin) / c) - 1);
   // yakış park yörüngesinin ~0,4 turunu aşarsa perijede tek yakış olmaktan çıkar, hedefleme yakınsamaz (genel kademe, 100 kN: ~33 t'dan ağır araç)
   const sure = prop / (st.T / c), sinir = 0.4 * 2 * Math.PI * Math.sqrt(K.R_PARK ** 3 / E.MU_E);
-  if (sure > sinir) throw new Error(`${rocketOf(K.ROCKET || DEFAULT_ROCKET).name} bu aracı Ay'a gönderemez: ${pay.toFixed(0)} kg yük için TLI yakışı ${(sure / 60).toFixed(0)} dakika sürer (en çok ${(sinir / 60).toFixed(0)}); üst kademenin itkisi ${st.T} kN. Daha hafif araç ya da daha güçlü roket seç`);
+  if (sure > sinir) throw new Error(`${rocketOf(K.ROCKET || DEFAULT_ROCKET).name} bu aracı Ay'a gönderemez: ${fmt(pay, 0)} kg yük için TLI yakışı ${fmt(sure / 60, 0)} dakika sürer (en çok ${fmt(sinir / 60, 0)}); üst kademenin itkisi ${st.T} kN. Daha hafif araç ya da daha güçlü roket seç`);
   // yükseltmeli tasarımda burası yalnız TLI yakışının yakıtı (yükseltme yakışlarınınki raiseChain'de eklenir): taban yakıt uygulanmaz
   const floor = K.RAISE && K.RAISE.n ? 0 : BASE_STAGES[0].prop;
   K.ASCENT = { inc: incT, dvPen: incPenalty(incT) * 1000 };                       // başvuru eğimine (28,5°) göre kalkışın ek Δv'si (m/s; bilgi)
@@ -545,7 +546,7 @@ function sizeTli(K, dvTli, incT = 28.5) {
   const x = (avail * (kR > 1 ? 0.99 : 1) + pay + st.dry) / kR - (pay + st.dry);                 // sonlu yakış kaybı için %1 pay (yalnız yükseltmede)
   if (prop > x) {
     const r = rocketOf(K.ROCKET);
-    throw new Error(`${r.name} bu aracı Ay'a gönderemez: TLI için ${Math.ceil(((pay + st.dry + prop) * kR - pay - st.dry) / 100) * 100} kg yakıt gerekir, ${r.stage.name} park yörüngesinde ${Math.floor(avail / 100) * 100} kg yakıtla kalır (yük ${pay.toFixed(0)} kg)`);
+    throw new Error(`${r.name} bu aracı Ay'a gönderemez: TLI için ${Math.ceil(((pay + st.dry + prop) * kR - pay - st.dry) / 100) * 100} kg yakıt gerekir, ${r.stage.name} park yörüngesinde ${Math.floor(avail / 100) * 100} kg yakıtla kalır (yük ${fmt(pay, 0)} kg)`);
   }
   st.prop = Math.floor(x / 10) * 10;
   K.TLI_NEED = Math.ceil(((pay + st.dry + prop) * kR - pay - st.dry) / 10) * 10;                 // gereken (yükseltme dahil); st.prop − TLI_NEED: yakıt payı
@@ -574,7 +575,7 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
   const cfg = normalizeConfig(cfg0);
   const log = (m, f) => progress(m, f);
   log('Yapılandırma: ' + configLabel(cfg), 0.01);
-  if (cfg.rocket && cfg.site && !padAllowed(cfg.rocket, cfg.site.id)) throw new Error(`${rocketOf(cfg.rocket).name}: ${cfg.site.name} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seçin)`);
+  if (cfg.rocket && cfg.site && !padAllowed(cfg.rocket, cfg.site.id)) throw new Error(`${rocketOf(cfg.rocket).name}: ${cfg.site.name} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seç)`);
   // Bir aydınlanma penceresi tasarlanamazsa (varış geometrisi, TLI, fırlatma fırsatı) sonraki pencere (≈ 1 kameri ay sonra) denenir: "Tasarla" o tarihten sonraki
   // ilk UYGUN pencereyi kurar. Her deneme tasarım bağlamını (K) baştan kurar. Apollo 11 yerinde bir kez (efemeris 120 gün yüklüdür), öteki yerlerde en çok iki kez (200 gün).
   const retry = !opts.retry ? 0 : cfg.moonSite && cfg.moonSite !== DEFAULT_SITE ? 2 : 1;
@@ -597,8 +598,8 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
   D.tTouch = lunarTimes(D).INDI;
   D.sunElAtLanding = sunElevationAtSite(D.tTouch, K.moonSite);
   const m0 = D.STAGES.reduce((s, q) => s + q.dry + q.prop, 0);
-  log(`Araç: toplam ${m0.toFixed(0)} kg (TLI kademesi yakıtı ${D.STAGES[0].prop} kg, iniş aracı yakıtı ${D.STAGES[1].prop} kg)`, 0.99);
-  log(`Tasarım tamam: fırlatma ${E.utcString(D.LAUNCH.t_launch)}, iniş ~${E.utcString(D.tTouch)}, Güneş ${D.sunElAtLanding.toFixed(1)}°`, 1);
+  log(`Araç: toplam ${fmt(m0, 0)} kg (TLI kademesi yakıtı ${D.STAGES[0].prop} kg, iniş aracı yakıtı ${D.STAGES[1].prop} kg)`, 0.99);
+  log(`Tasarım tamam: fırlatma ${E.utcString(D.LAUNCH.t_launch)}, iniş ~${E.utcString(D.tTouch)}, Güneş ${fmt(D.sunElAtLanding, 1)}°`, 1);
   return D;
 }
 
@@ -651,7 +652,7 @@ function* designApollo(K, tFrom, log) {
     if (sol) break;
   }
   if (!x0) throw new Error('Varış geometrisi çözülemedi');
-  log(`Geri çözüm: uP=${x0[0].toFixed(2)}°, β=${x0[1].toFixed(2)}°, eğim ${incT}°`, 0.15); yield;
+  log(`Geri çözüm: uP=${fmt(x0[0], 2)}°, β=${fmt(x0[1], 2)}°, eğim ${incT}°`, 0.15); yield;
   if (!sol) throw new Error('TLI tasarımı yakınsamadı');
   let opt = null, chain = null, alt = [];
   for (let it = 0; it < PHASE_ITERS; it++) {
@@ -666,11 +667,11 @@ function* designApollo(K, tFrom, log) {
     yield;
     x0 = sol.xArr;
     chain = raiseChainFor(K, sol);
-    if (chain) { log(`  yükseltme: ${chain.burns.map((b) => `${b.dur.toFixed(0)} s (apoje ${b.apoAfter.toFixed(0)} km)`).join(' → ')}; park ${chain.leoAlt.toFixed(0)} km`, fr); yield; }
+    if (chain) { log(`  yükseltme: ${chain.burns.map((b) => `${fmt(b.dur, 0)} s (apoje ${fmt(b.apoAfter, 0)} km)`).join(' → ')}; park ${fmt(chain.leoAlt, 0)} km`, fr); yield; }
     const opts = phasingShift(K, sol, chain && { t: chain.S1.t, r: chain.S1.r, v: chain.S1.v }).filter((o) => o.delta > -3 * 3600).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta));
     if (!opts.length) throw new Error(`${K.site.short || K.site.name}: fırlatma fırsatı bulunamadı`);
     opt = opts[0];
-    log(`Fazlama ${it + 1}: fırlatma ${E.utcString(opt.t_launch)}, azimut ${opt.az.toFixed(1)}°, kaydırma ${(opt.delta / 60).toFixed(2)} dk`, fr); yield;
+    log(`Fazlama ${it + 1}: fırlatma ${E.utcString(opt.t_launch)}, azimut ${fmt(opt.az, 1)}°, kaydırma ${fmt(opt.delta / 60, 2)} dk`, fr); yield;
     if (Math.abs(opt.delta) < 1.0) break;
     alt = opts.slice(1, 4).map((o) => tP + o.delta);
     tP += opt.delta;
@@ -712,7 +713,7 @@ function* designHaloInner(K, tFrom, log) {
   const hc = K.cfg.moon.halo, preset = HALO_PRESETS[hc.preset];
   log(`Halo ailesi: ${preset.name} hesaplanıyor (CR3BP)`, 0.03); yield;
   const orb = haloMember(preset), Ts = orb.T * CR.T_CR, st = orb.stats;
-  log(`  periyot ${st.periodDays.toFixed(2)} g, perilün ${st.rpKm.toFixed(0)} km, apolün ${st.raKm.toFixed(0)} km, kararlılık ν=${orb.stability.toFixed(2)}`, 0.05); yield;
+  log(`  periyot ${fmt(st.periodDays, 2)} g, periselen ${fmt(st.rpKm, 0)} km, aposelen ${fmt(st.raKm, 0)} km, kararlılık ν=${fmt(orb.stability, 2)}`, 0.05); yield;
   const hoh = (r) => Math.PI * Math.sqrt(((r + K.R_LLO) / 2) ** 3 / E.MU_M);        // halo noktasından LLO'ya Hohmann süresi
   const LAND_AFTER = 4.0 * 86400 + (hc.revs + 1.0) * Ts + hoh(st.raKm) + 700 + (K.N_REV + 0.5) * K.P_LLO;
   const tL = findLandingWindow(tFrom + LAND_AFTER, K.moonSite);
@@ -722,7 +723,7 @@ function* designHaloInner(K, tFrom, log) {
   const s = unit(K.moonSite.icrf(tL)), zp = mtv(E.moonIcrfToMe(tL), [0, 0, 1]), n0 = unit(sub(zp, scale(s, dot(zp, s)))), m0 = cross(s, n0);
   const hOf = (b) => scale(add(scale(n0, Math.cos(b)), scale(m0, Math.sin(b))), -1);
   let dep = null, ref = null, nEval = 0;
-  for (const opt of [{ key: 'peri', tof: hoh(st.rpGridKm), anchorOff: 0, name: 'perilünden' }, { key: 'apo', tof: hoh(st.raKm), anchorOff: 0.5 * Ts, name: 'apolünden' }]) {
+  for (const opt of [{ key: 'peri', tof: hoh(st.rpGridKm), anchorOff: 0, name: 'periselenden' }, { key: 'apo', tof: hoh(st.raKm), anchorOff: 0.5 * Ts, name: 'aposelenden' }]) {
     const tD0 = tP2 - opt.tof, anchor = tD0 + opt.anchorOff;
     const R = ephemerisHalo(orb, anchor, hc.revs, { before: 1.0 });
     yield;
@@ -745,11 +746,11 @@ function* designHaloInner(K, tFrom, log) {
     };
     const nm = nelderMeadGen(cost, [0, u0, beta0 / D2R], [opt.key === 'apo' ? 3 : 0.5, 15, 8], { maxEval: 60, tol: 1e-4 });
     for (let r = nm.next(); !r.done; r = nm.next()) yield;
-    if (best) log(`  ${opt.name} ayrılış: Δv ${(best.dv1 * 1000).toFixed(0)} + LLO girişi ${(best.dv2 * 1000).toFixed(0)} m/s`, opt.key === 'peri' ? 0.2 : 0.3);
+    if (best) log(`  ${opt.name} ayrılış: Δv ${fmt(best.dv1 * 1000, 0)} + LLO girişi ${fmt(best.dv2 * 1000, 0)} m/s`, opt.key === 'peri' ? 0.2 : 0.3);
     if (best && (!dep || best.tot < dep.tot)) { dep = best; ref = R; }
   }
   if (!dep || dep.tot > 5) throw new Error('Halo→LLO transferi bulunamadı');
-  log(`Halo→LLO: ${dep.name} ayrılış ${E.utcString(dep.tD)}, toplam ${(dep.tot * 1000).toFixed(0)} m/s (${nEval} deneme)`, 0.35); yield;
+  log(`Halo→LLO: ${dep.name} ayrılış ${E.utcString(dep.tD)}, toplam ${fmt(dep.tot * 1000, 0)} m/s (${nEval} deneme)`, 0.35); yield;
   // Dünya -> halo varışı: varış noktası halo boyunca (faz) ve varış hız yönü (θ, φ) aranır
   K.arrState = (tA, [th, ph]) => {
     const [rA, vH] = ref.state(tA), ev = unit(vH), ru = unit(rA), er = unit(sub(ru, scale(ev, dot(ru, ev)))), en = cross(ev, er);
@@ -798,7 +799,7 @@ function* designHaloInner(K, tFrom, log) {
         const tA = tNriP + f * Ts; if (tA < ref.t0 + 3600 || tA > dep.tD - 0.2 * Ts) continue;
         const r = yield* solveAt(tA, inc);
         if (r) tries.push({ ...r, tA, f });
-        log(`  varış fazı ${f.toFixed(2)} (i=${inc}°): ${r ? 'NRI ' + (r.dv * 1000).toFixed(0) + ' m/s' : 'çözüm yok'}`, 0.4);
+        log(`  varış fazı ${fmt(f, 2)} (i=${inc}°): ${r ? 'NRI ' + fmt(r.dv * 1000, 0) + ' m/s' : 'çözüm yok'}`, 0.4);
       }
       if (tries.length) { tries.sort((a, b) => a.dv - b.dv); arr = tries[0]; incT = inc; fLim = fTop; break; }
     }
@@ -813,7 +814,7 @@ function* designHaloInner(K, tFrom, log) {
     if (sb) { const dv = nriDv(tA, sb.x); if (dv < arr.dv) arr = { x: sb.x, dv, tA, f: arr.f + df }; }
   }
   let tA = arr.tA, x0 = arr.x;
-  log(`Halo varışı: ${E.utcString(tA)} (faz ${arr.f.toFixed(3)}), NRI ~${(arr.dv * 1000).toFixed(0)} m/s, eğim ${incT}°, halo'da ~${((dep.tD - tA) / Ts).toFixed(2)} tur`, 0.5); yield;
+  log(`Halo varışı: ${E.utcString(tA)} (faz ${fmt(arr.f, 3)}), NRI ~${fmt(arr.dv * 1000, 0)} m/s, eğim ${incT}°, halo'da ~${fmt((dep.tD - tA) / Ts, 2)} tur`, 0.5); yield;
   // iniş aracı boyutlandırma
   const skRes = (preset.by === 'period' ? 0.002 : 0.010) * (hc.revs + 1);
   sizeLander(K, arr.dv + skRes + dep.dv1 + dep.dv2, log);
@@ -837,7 +838,7 @@ function* designHaloInner(K, tFrom, log) {
     const all = phasingShift(K, sol, chain && { t: chain.S1.t, r: chain.S1.r, v: chain.S1.v }), opts = all.filter((o) => o.delta > lo && o.delta < hi).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta));
     if (!opts.length) throw new Error(`${K.site.short || K.site.name}: fırlatma fırsatı bulunamadı`);
     opt = opts[0];
-    log(`Fazlama ${it + 1}: fırlatma ${E.utcString(opt.t_launch)}, azimut ${opt.az.toFixed(1)}°, varış kaydırma ${(opt.delta / 60).toFixed(2)} dk`, fr); yield;
+    log(`Fazlama ${it + 1}: fırlatma ${E.utcString(opt.t_launch)}, azimut ${fmt(opt.az, 1)}°, varış kaydırma ${fmt(opt.delta / 60, 2)} dk`, fr); yield;
     if (Math.abs(opt.delta) < 1.0) break;
     alt = opts.slice(1, 4).map((o) => tA + o.delta);
     tA += opt.delta;

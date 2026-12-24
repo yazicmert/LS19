@@ -1,7 +1,7 @@
 // Kısaltma sözlüğü: panellerdeki durağan açıklama metinlerinde (not, adım alt yazısı, başlık, etiket) her bölümde bir kısaltmanın ilk geçtiği yer
 // dokunulabilir olur (abbr.gl). Dokununca kısa tanım çıkar; masaüstünde fareyle üstüne gelince de (title). Çeviriden sonra çalışır (i18n DOM'u çevirmiş olur):
 // İngilizcede İngilizce kısaltmalar ve tanımlar. Her kare yazılan alanlara (kimlikli öğeler, tablolar) dokunulmaz: yeniden yazılınca sarmalama kaybolurdu.
-import { isEn, t } from './i18n.js';
+import { isEn, t, translateTree } from './i18n.js';
 
 const TR = {
   'Δv': 'Hız değişimi: bir manevranın gerektirdiği itki, yani yakıtın ölçüsü (m/s).',
@@ -40,6 +40,7 @@ export function installGlossary(roots) {
   const seen = new Map();
   for (const root of roots) {
     if (!root) continue;
+    translateTree(root);                                                         // aynı adımda kurulan bölümler (kontrol paneli) henüz çevrilmemiştir; sarma metni bölünce bütünün karşılığı bulunamazdı
     for (const host of root.querySelectorAll(HOST)) {
       if (host.closest(SKIP) || host.matches('[id]')) continue;
       const sec = sectionOf(host); let done = seen.get(sec); if (!done) seen.set(sec, (done = new Set()));

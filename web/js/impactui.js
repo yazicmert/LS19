@@ -173,7 +173,7 @@ export class ImpactUI {
       right.append(mk('div', null, rem <= 0 ? 'şimdi' : rem < 730 ? fmtDate(x.r.reentryMs) : String(new Date(x.r.reentryMs).getUTCFullYear())), mk('div', 'k small', rem <= 0 ? '—' : fmtSpan(rem) + ' sonra')); right.prepend(dot);
       li.append(left, right); L.push({ li, on: x.id === this.selId, sec: () => this.pickSat(x) });
     }
-    if (sel.length > LIMIT) L.push({ li: mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (filtreleyin)`) });
+    if (sel.length > LIMIT) L.push({ li: mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (listeyi süz)`) });
     if (!sel.length) L.push({ li: mk('li', 'k small', 'Bu filtreyle eşleşen cisim yok.') });
     listeKur($('#cpSatList'), L);
   }
@@ -258,7 +258,7 @@ export class ImpactUI {
       right.append(mk('div', null, fmtOdds(d.ip)), mk('div', 'k small', [d.inYears == null ? null : d.inYears === 0 ? 'bu yıl' : `${`${d.inYears} yıl`} sonra`, `Palermo ${fmt(d.ps, 1)}`, +d.ts >= 1 ? `Torino ${d.ts}` : null].filter(Boolean).join(' · ')));
       li.append(left, right); L.push({ li, on: d.des === this.selAst, sec: () => this.pickAst(d) });
     }
-    if (sel.length > LIMIT) L.push({ li: mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (filtreleyin)`) });
+    if (sel.length > LIMIT) L.push({ li: mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (listeyi süz)`) });
     if (!sel.length) L.push({ li: mk('li', 'k small', 'Bu filtreyle eşleşen asteroit yok.') });
     listeKur($('#cpAstList'), L);
   }

@@ -528,7 +528,7 @@
         <button class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="dv"><span class="sn">4</span><span class="st">Sonuç</span><span class="ss" id="aySum-dv"></span></button>
       </nav>
       <div id="tab-gorev" class="tabpage" role="tabpanel">
-        <p class="stepsub">Görev profilini ve en erken fırlatma gününü seçin; Tasarla o tarihten sonraki ilk uygun pencere için en az Δv'li yolu kurar.</p>
+        <p class="stepsub">Görev profilini ve en erken fırlatma gününü seç; Tasarla o tarihten sonraki ilk uygun pencere için en az Δv'li yolu kurar.</p>
         <div class="daterow"><button id="btnBrief" class="sm" type="button">LS19 ile adım adım tasarla</button><span class="note">iniş yeri, tarih, profil, roket; sonra rampadan fırlat</span></div>
         <div class="frow ayprof"><label for="cfgProfile">Profil</label>
           <select id="cfgProfile">
@@ -649,7 +649,7 @@
           <p class="note">Dikey çizgide merkez cisim değişir: hız Dünya'ya göreyken Ay'a göre olur (Ay'ın kendi hızı ~1 km/s çıkarılır), eğriler bu yüzden orada atlar.</p>
         </div>
         <div id="tab-yorunge" class="tabpage" role="tabpanel" hidden>
-          <h3>Anlık yörünge elemanları</h3>
+          <h3>Anlık yörünge öğeleri</h3>
           <table id="orbtable" class="tbl"><tbody></tbody></table>
           <p class="note">Anlık (oskülatör) konik: o andaki konum ve hızdan, yalnız merkez cismin çekimiyle. Mavi elips, turuncu hiperbol, mor Ay merkezli.</p>
           <h3>Kuvvet dökümü <span class="k">(m/s²)</span></h3>
@@ -749,7 +749,7 @@
         <li class="step" data-lgstep="3">
           <button class="sh" type="button" aria-expanded="false" aria-controls="lgSb3"><span class="sn">3</span><span class="st">Deney</span><span class="ss" id="lgSum3"></span></button>
           <div class="sb" id="lgSb3">
-            <p class="stepsub">Bir aracı noktaya küçük bir hatayla bırakın: orada kalır mı?</p>
+            <p class="stepsub">Bir aracı noktaya küçük bir hatayla bırak: orada kalır mı?</p>
             <div class="chips" id="lgPoint" role="radiogroup" aria-label="Lagrange noktası"></div>
             <div class="frow3">
               <label>Konum hatası<span><input id="lgDr" type="text" inputmode="decimal" autocomplete="off" value="10"> km</span></label>
@@ -790,7 +790,7 @@
     <div id="lab-saptirma" class="labpage" hidden>
       <ol id="dfSteps" class="steps">
         <li class="step open" data-step="1">
-          <button class="sh" type="button" aria-expanded="true" aria-controls="dfSb1"><span class="sn">1</span><span class="st">Hedef</span><span class="ss">Asteroit seçin</span></button>
+          <button class="sh" type="button" aria-expanded="true" aria-controls="dfSb1"><span class="sn">1</span><span class="st">Hedef</span><span class="ss">Asteroit seç</span></button>
           <div class="sb" id="dfSb1">
             <div class="daterow"><input id="dfSearch" type="search" placeholder="Asteroit ara (ad, numara ya da tanım)" aria-label="Hedef asteroit" autocomplete="off"></div>
             <ul id="dfResults" class="sresults"></ul>
@@ -801,9 +801,9 @@
           </div>
         </li>
         <li class="step locked" data-step="2">
-          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb2" disabled><span class="sn">2</span><span class="st">Yakın geçiş</span><span class="ss">Önce bir hedef seçin</span></button>
+          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb2" disabled><span class="sn">2</span><span class="st">Yakın geçiş</span><span class="ss">Önce bir hedef seç</span></button>
           <div class="sb" id="dfSb2">
-            <p class="stepsub">Dünya'ya 0,05 AB'den (≈ 19 Ay uzaklığı) yaklaştığı anlar. Birini seçin: itki ona göre planlanır.</p>
+            <p class="stepsub">Dünya'ya 0,05 AB'den (≈ 19 Ay uzaklığı) yaklaştığı anlar. Birini seç: itki ona göre planlanır.</p>
             <div id="dfScanStatus" class="k small" role="status" aria-live="polite"></div>
             <ul id="dfCas" class="cas" role="radiogroup" aria-label="Yakın geçişler"></ul>
             <div id="dfCasEmpty" class="labempty" hidden>
@@ -821,7 +821,7 @@
           </div>
         </li>
         <li class="step locked" data-step="3">
-          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb3" disabled><span class="sn">3</span><span class="st" data-en="Push">İtki</span><span class="ss">Önce bir yakın geçiş seçin</span></button>
+          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb3" disabled><span class="sn">3</span><span class="st" data-en="Push">İtki</span><span class="ss">Önce bir yakın geçiş seç</span></button>
           <div class="sb" id="dfSb3">
             <div class="fttl">Nasıl itilsin?</div>
             <div class="mseg" role="radiogroup" aria-label="Saptırma yöntemi">
@@ -833,13 +833,13 @@
               <label>Araç kütlesi<span><input id="dfMass" type="number" value="580" min="10" step="10"> kg</span></label>
               <label>Çarpma hızı<span><input id="dfU" type="number" value="6.1" min="0.1" max="100" step="0.1"> km/s</span></label>
             </div>
-            <details id="dfIc" class="adv ic"><summary>Önleme görevi: bu çarpıcıyı hangi roketle, ne zaman fırlatırsınız?</summary>
+            <details id="dfIc" class="adv ic"><summary>Önleme görevi: bu çarpıcıyı hangi roketle, ne zaman fırlatırsın?</summary>
               <p class="note">Araç kütlesi, çarpma hızı ve yönü serbest sayılar değildir: Dünya'dan asteroide giden yörüngeden gelirler. Her fırlatma günü ve uçuş süresi için Güneş merkezli Lambert yörüngesi kurulur; kalkış enerjisi (C3) roketin taşıyabileceği kütleyi, varıştaki göreli hız çarpma hızını ve yönünü verir.</p>
               <div class="frow"><label for="dfRocket">Roket</label><select id="dfRocket"></select></div>
               <div class="daterow"><button id="dfIcRun" class="sm" type="button">Fırlatma penceresini hesapla</button><span id="dfIcMsg" class="k small" role="status" aria-live="polite"></span></div>
               <div id="dfIcOut" hidden>
                 <canvas id="dfPork" class="chart pork" role="img" aria-label="Fırlatma penceresi: fırlatma günü ve uçuş süresine göre B-düzleminde kayma"></canvas>
-                <p id="dfPorkVal" class="k small">Bir noktanın değerini okumak için grafiğin üstüne gelin ya da dokunun.</p>
+                <p id="dfPorkVal" class="k small">Bir noktanın değerini okumak için grafiğin üstüne gel ya da dokun.</p>
                 <p class="note">Renk, o fırlatma günü (yatay) ve uçuş süresiyle (dikey) yakın geçişte ulaşılan kaymadır (logaritmik; sarı en büyük). Beyaz çizgiyle çevrili bölge yakalama yarıçapını aşar: çarpacak olsaydı kurtarır. Boş bölgeler: çözüm yok ya da roket o enerjiye ulaşamaz. Mavi çember en iyi çözüm.</p>
                 <div id="dfIcBest" class="dfout"></div>
                 <div class="stepnav"><button id="dfIcUse" class="primary sm" type="button">Bu çözümü kullan</button></div>
@@ -882,7 +882,7 @@
           </div>
         </li>
         <li class="step locked" data-step="4">
-          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb4" disabled><span class="sn">4</span><span class="st">Sonuç</span><span class="ss">Önce itkiyi hesaplayın</span></button>
+          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb4" disabled><span class="sn">4</span><span class="st">Sonuç</span><span class="ss">Önce itkiyi hesapla</span></button>
           <div class="sb" id="dfSb4">
             <div id="dfRunning" class="k small" role="status" aria-live="polite" hidden></div>
             <div id="dfStale" class="stale" hidden>Ayarlar değişti: aşağıdaki sonuç eski. <button id="dfRerun" class="sm" type="button">Yeniden hesapla</button></div>
@@ -917,7 +917,7 @@
         </li>
       </ol>
       <details id="dfHist" class="adv dfhist" hidden><summary>Denemelerim <span id="dfHistN" class="k"></span></summary>
-        <p class="note">Bu tarayıcıda hesapladığınız son denemeler. Satıra dokununca deneme aynı ayarlarla yeniden kurulur ve hesaplanır.</p>
+        <p class="note">Bu tarayıcıda hesapladığın son denemeler. Satıra dokununca deneme aynı ayarlarla yeniden kurulur ve hesaplanır.</p>
         <div class="tblwrap"><table id="dfHistTbl" class="tbl hist"><thead><tr><th>Hedef · geçiş</th><th data-en="Push">İtki</th><th class="num">Önce</th><th class="num">Kayma / gereken</th><th>Sonuç</th></tr></thead><tbody></tbody></table></div>
         <div class="stepnav"><button id="dfHistCsv" class="sm" type="button">CSV indir</button><button id="dfHistClear" class="sm" type="button">Temizle</button></div>
       </details>
@@ -979,7 +979,7 @@
 <div id="g3dPanel" class="g3dpanel" hidden role="dialog" aria-labelledby="g3dTitle">
   <div class="g3d-head"><b id="g3dTitle">Google 3B karolar (isteğe bağlı)</b><button id="g3dClose" type="button" aria-label="Kapat">×</button></div>
   <p>Kalkışta rampa çevresi (12 km) Google Photorealistic 3D Tiles ile gerçek 3B binalar, rampa yapıları ve araziyle çizilir; dışında açık lisanslı uydu görüntüsü sürer.</p>
-  <p class="note">Kendi Google Maps Platform API anahtarınız gerekir (Map Tiles API açık). Google kullanımı ücretlendirir. Anahtar yalnız bu tarayıcıda saklanır ve istekler doğrudan Google'a gider; anahtarı Google Cloud Console'da bu sitenin adresiyle (HTTP yönlendiren) kısıtlayın.</p>
+  <p class="note">Kendi Google Maps Platform API anahtarın gerekir (Map Tiles API açık). Google kullanımı ücretlendirir. Anahtar yalnız bu tarayıcıda saklanır ve istekler doğrudan Google'a gider; anahtarı Google Cloud Console'da bu sitenin adresiyle (HTTP yönlendiren) kısıtla.</p>
   <label class="g3d-key">API anahtarı <input id="g3dKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
   <label class="g3d-chk"><input id="g3dOn" type="checkbox"> Kalkışta kullan</label>
   <div class="g3d-row"><button id="g3dSave" type="button">Kaydet</button><button id="g3dDel" type="button">Anahtarı sil</button><a href="https://developers.google.com/maps/documentation/tile/3d-tiles" target="_blank" rel="noopener noreferrer">Anahtar nasıl alınır?</a></div>

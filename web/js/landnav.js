@@ -20,6 +20,7 @@
 //     sınama gürültülü/sapmalı ölçümü süzgeçten uzak tutar.
 // (v): kaynaksız model değeri. Tüm rastgelelik tohumludur (aynı tohum → aynı uçuş).
 import { add, sub, scale, dot, cross, norm } from './vec3.js';
+import { fmt } from './format.js';
 
 export const NAV = {
   DT: 2.0,                                         // s: ölçüm döngüsü (Apollo, Bennett TM X-58040)
@@ -66,7 +67,7 @@ export class LandNav {
     this.ba = [n() * C.IMU.bias, n() * C.IMU.bias, n() * C.IMU.bias]; this.mu = [n() * C.IMU.mis, n() * C.IMU.mis, n() * C.IMU.mis];
     this.e = [...er, ...ev, ...this.ba]; for (let i = 6; i < NX; i++) this.P[i][i] = C.IMU.bias ** 2;
     this.bAlt = n() * C.ALT.bias; this.rh = scale(rs, 1 / norm(rs)); this.t = t; this.tMeas = t; this.tCov = t;
-    this.note(t, 'NAV', `Seyrüsefer: PDI durum hatası ${norm(dl).toFixed(0)} m, ${norm(dvl).toFixed(2)} m/s (yer izlemesi); IMU ile ilerletiliyor`);
+    this.note(t, 'NAV', `Seyrüsefer: PDI durum hatası ${fmt(norm(dl), 0)} m, ${fmt(norm(dvl), 2)} m/s (yer izlemesi); IMU ile ilerletiliyor`);
   }
   // fizik adımı: t'ye kadar hata durumunu ilerlet. aThr: son aralıkta uygulanan gerçek kütleçekim dışı ivme (km/s², ICRF), rs Ay merkezli konum (km)
   propagate(t, aThr, rs, mu = 4902.800066) {
@@ -117,7 +118,7 @@ export class LandNav {
     // radar altimetre (gerçek irtifa + sapma + gürültü; arıza: ek sapma ya da kesilme)
     const fa = this.fault('alt', h), A = S.alt;
     if (h < C.ALT.hOn && !A.dead) {
-      if (!A.on) { A.on = true; this.note(t, 'NAV_ALT', `İniş radarı: irtifa verisi alındı (${(h / 1000).toFixed(1)} km)`); }
+      if (!A.on) { A.on = true; this.note(t, 'NAV_ALT', `İniş radarı: irtifa verisi alındı (${fmt(h / 1000, 1)} km)`); }
       if (!(u() < C.ALT.drop) && !fa.some((f) => f.drop)) {
         const sig = Math.max(C.ALT.sig0, C.ALT.sigRel * h), z = h + this.bAlt + fa.reduce((s, f) => s + (f.bias || 0), 0) + n() * sig;
         const y = z - (h + dot(up, this.e.slice(0, 3)));                        // tahmin: kestirimin irtifası
@@ -126,7 +127,7 @@ export class LandNav {
         if (r.ok) { A.rej = 0; A.ys = []; }
         else {
           A.nRej++; A.rej++; A.ys.push(y);
-          if (A.rej === 1) this.note(t, 'NAV_REJ', `Makullük sınaması: altimetre kestirimden ${y.toFixed(1)} m sapıyor (${Math.abs(r.nis).toFixed(1)}σ), veri reddedildi`);
+          if (A.rej === 1) this.note(t, 'NAV_REJ', `Makullük sınaması: altimetre kestirimden ${fmt(y, 1)} m sapıyor (${fmt(Math.abs(r.nis), 1)}σ), veri reddedildi`);
           if (A.rej >= NAV.PERSIST) {
             const m = A.ys.reduce((s, x) => s + x, 0) / A.ys.length, sd = Math.sqrt(A.ys.reduce((s, x) => s + (x - m) ** 2, 0) / A.ys.length), hEst = h + dot(up, this.e.slice(0, 3));
             const consistent = sd < 3 * sig + 0.05 * Math.abs(m);
@@ -134,11 +135,11 @@ export class LandNav {
               // dikey belirsizliği büyüt, altimetreyi yeniden kabul et (ispace M1 dersi)
               const v = m * m; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) this.P[i][j] += v * up[i] * up[j];
               this.scalar([...up, 0, 0, 0], y, sig * sig, Infinity, up);
-              this.note(t, 'NAV_ACCEPT', `Altimetre ${NAV.PERSIST * NAV.DT} s tutarlı biçimde ${m.toFixed(0)} m farklı ölçüyor: arazi kabartması sayıldı, veri yeniden kabul edildi`);
+              this.note(t, 'NAV_ACCEPT', `Altimetre ${NAV.PERSIST * NAV.DT} s tutarlı biçimde ${fmt(m, 0)} m farklı ölçüyor: arazi kabartması sayıldı, veri yeniden kabul edildi`);
               A.rej = 0; A.ys = [];
             } else if (this.persist && consistent) {
               A.dead = true;
-              this.note(t, 'NAV_FAULT', `Altimetre arızalı sayıldı (${NAV.PERSIST * NAV.DT} s boyunca ${m.toFixed(0)} m tutarlı sapma, ${(hEst).toFixed(0)} m irtifada): iniş IMU, hız ölçer ve TRN ile sürüyor`);
+              this.note(t, 'NAV_FAULT', `Altimetre arızalı sayıldı (${NAV.PERSIST * NAV.DT} s boyunca ${fmt(m, 0)} m tutarlı sapma, ${fmt(hEst, 0)} m irtifada): iniş IMU, hız ölçer ve TRN ile sürüyor`);
             } else A.ys = A.ys.slice(-NAV.PERSIST);
           }
         }
@@ -147,7 +148,7 @@ export class LandNav {
     // radar hız ölçer: yüzeye göre hız, yerel üç eksende
     const V = S.vel, fv = this.fault('vel', h);
     if (h < C.VEL.hOn) {
-      if (!V.on) { V.on = true; this.note(t, 'NAV_VEL', `İniş radarı: hız verisi alındı (${(h / 1000).toFixed(1)} km)`); }
+      if (!V.on) { V.on = true; this.note(t, 'NAV_VEL', `İniş radarı: hız verisi alındı (${fmt(h / 1000, 1)} km)`); }
       if (!(u() < C.VEL.drop) && !fv.some((f) => f.drop)) {
         const sig = Math.max(C.VEL.sig0, C.VEL.sigRel * norm(vrel) * 1000);
         for (let k = 0; k < 3; k++) {
@@ -159,7 +160,7 @@ export class LandNav {
     // TRN: harita eşleme ile 3 eksen konum
     const T = C.TRN, Ts = S.trn, ft = this.fault('trn', h);
     if (T && h < T.hOn && h > T.hOff) {
-      if (!Ts.on) { Ts.on = true; this.note(t, 'NAV_TRN', `Arazi göreli seyrüsefer (kamera + harita) devrede (${(h / 1000).toFixed(1)} km)`); }
+      if (!Ts.on) { Ts.on = true; this.note(t, 'NAV_TRN', `Arazi göreli seyrüsefer (kamera + harita) devrede (${fmt(h / 1000, 1)} km)`); }
       if (!(u() < T.drop) && !ft.some((f) => f.drop)) {
         const sig = Math.max(T.sig0, T.sigRel * h);
         for (let k = 0; k < 3; k++) {
@@ -167,7 +168,7 @@ export class LandNav {
           const r = this.scalar([...ax, 0, 0, 0], y, sig * sig); Ts.n++; if (!r.ok) Ts.nRej++;
         }
       }
-    } else if (T && Ts.on && h <= T.hOff && !Ts.off) { Ts.off = true; this.note(t, 'NAV_TRN', `Arazi göreli seyrüsefer bitti (${h.toFixed(0)} m): son metreler IMU, radar irtifa ve hızıyla`); }
+    } else if (T && Ts.on && h <= T.hOff && !Ts.off) { Ts.off = true; this.note(t, 'NAV_TRN', `Arazi göreli seyrüsefer bitti (${fmt(h, 0)} m): son metreler IMU, radar irtifa ve hızıyla`); }
   }
   // kestirim (km, km/s): gerçek + hata
   estimate(rs, vs) { const e = this.e; return [add(rs, scale(e.slice(0, 3), 1e-3)), add(vs, scale(e.slice(3, 6), 1e-3))]; }

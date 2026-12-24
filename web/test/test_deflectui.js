@@ -53,7 +53,7 @@ const T = await import('../js/labtext.js'), { ngFromSbdb } = await import('../js
     check('fırlatma penceresi: güne dek sıklaştırılan çözüm örgüdekinden kötü değil, tam tümleme aynı kaymayı verir', b.shift >= izgara * 0.9999 && Math.abs(boy(u) / b.shift - 1) < 0.02 && Number.isInteger(Math.round((b.etA - pc.L0) / 86400 * 1e6) / 1e6) && pc.bests.SLS1.shift > b.shift, `örgü ${izgara.toFixed(1)}, çözüm ${b.shift.toFixed(1)}, tam ${boy(u).toFixed(1)} km`); }
   I.iste('deflect', { p: { ...p, m: 900 } }, {}); I.iptal();                                       // kullanıcı beklerken yeniden hesapladı
   const r2 = await bekle('deflect', { p });
-  check('hesap iptal edilip iş parçacığı yeniden kurulunca aynı hesap aynı sonucu verir ("önce hedef seçin" demez)', isciler.length === 2 && isciler[0].olu && isciler[1].gelen[0].iz && JSON.stringify(r1.r) === JSON.stringify(r2.r));
+  check('hesap iptal edilip iş parçacığı yeniden kurulunca aynı hesap aynı sonucu verir ("önce hedef seç" demez)', isciler.length === 2 && isciler[0].olu && isciler[1].gelen[0].iz && JSON.stringify(r1.r) === JSON.stringify(r2.r));
   await bekle('path', { p: { ca: 0 } });
   check('hedefin durumu iş parçacığına bir kez verilir', !isciler[1].gelen[1].iz);
 }
@@ -93,7 +93,7 @@ const adim = (D, k) => D.steps[k - 1].querySelector('.ss').textContent;
   check('geçmiş temizlense de ekrandaki sonucun bağlantısı kopyalanır', bag && kopya.includes('gecis=2029-04-13'), kopya);
   // sonuç varken: hata → önceki sonuç "eski" uyarısıyla döner
   $('#dfMass').value = '700'; D.inputsChanged(); D.compute(); const m2 = sonW().son(), araDurum = adim(D, 4); sonW().ver({ type: 'error', id: m2.id, msg: 'Efemeris parçası indirilemedi' });
-  check('yeniden hesap hata verince "Hesaplanıyor…" kapanır, önceki sonuç kendi ayarlarıyla ve uyarıyla durur', araDurum === 'Hesaplanıyor…' && $('#dfRunning').hidden && !$('#dfResult').hidden && !$('#dfStale').hidden && D.stale && D.lastP.m === 900 && /yeniden hesaplayın/.test(adim(D, 4)) && /indirilemedi/.test($('#dfStatus').textContent));
+  check('yeniden hesap hata verince "Hesaplanıyor…" kapanır, önceki sonuç kendi ayarlarıyla ve uyarıyla durur', araDurum === 'Hesaplanıyor…' && $('#dfRunning').hidden && !$('#dfResult').hidden && !$('#dfStale').hidden && D.stale && D.lastP.m === 900 && /yeniden hesapla/.test(adim(D, 4)) && /indirilemedi/.test($('#dfStatus').textContent));
   // beklerken ayar değişirse gelen sonuç "eski"dir
   D.compute(); const m3 = sonW().son(); $('#dfMass').value = '1200'; D.inputsChanged(); sonW().ver({ type: 'deflect', id: m3.id, r: cevap(m3.p) });
   check('beklerken ayar değişirse gelen sonuç "ayarlar değişti" uyarısı taşır', D.lastP.m === 700 && D.stale && !$('#dfStale').hidden);
