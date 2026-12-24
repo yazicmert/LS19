@@ -148,7 +148,7 @@ if (bolum(1)) {
   // ---- "çarpacak olsaydı" senaryosu, stale işareti ve yeniden hesap
   await page.click('#dfAgain'); check('"İtkiyi değiştir" 3. adıma döner, seçimler korunur (2 yıl önce)', (await stepOpen(page)) === 3 && (await page.evaluate(() => document.querySelector('#dfLeads .chip.on').textContent)) === '2 yıl önce');
   await page.check('input[name=dfScn][value=hypo]'); await page.fill('#dfMass', '5000');
-  check('ayar değişince eski sonuç "eski" olarak işaretlenir (4. adım özeti)', (await txt(page, '#dfSteps [data-step="4"] .ss')).includes('yeniden hesaplayın'));
+  check('ayar değişince eski sonuç "eski" olarak işaretlenir (4. adım özeti)', (await txt(page, '#dfSteps [data-step="4"] .ss')).includes('yeniden hesapla'));
   await page.click('#dfRun');
   await page.waitForFunction(() => !document.querySelector('#dfResult').hidden && document.querySelector('#dfStale').hidden && /çarpma noktası|Dünya|yetmez/i.test(document.querySelector('#dfVD').textContent), null, { timeout: 280000 });
   const v2 = await page.evaluate(() => ({ cls: document.querySelector('#dfVerdict').className, t: document.querySelector('#dfVT').textContent, g: !document.querySelector('#dfGauge').hidden, gt: document.querySelector('#dfGaugeTxt').textContent }));

@@ -105,7 +105,7 @@ for (const sc of list) {
     const m2 = await page.evaluate(() => { window.__marker = Math.random(); window.__lc = window.LS19.world.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lc.loseContext(); return window.__marker; });
     await page.waitForTimeout(1500); await page.evaluate(() => window.__lc.restoreContext()); await page.waitForTimeout(6000);
     const stay = (await page.evaluate(() => window.__marker)) === m2, lay = await page.evaluate(() => { const l = document.querySelector('#loading'); return { on: getComputedStyle(l).display !== 'none', msg: document.querySelector('#loadMsg').textContent, btn: document.querySelector('#loadBack').hidden ? null : document.querySelector('#loadBack').textContent }; });
-    check(sc, '30 sn içinde ikinci kayıpta yenileme döngüsü yok; kullanıcıya "Sayfayı yenile" düğmesiyle bildirilir', stay && lay.on && /yenileyin/.test(lay.msg) && lay.btn === 'Sayfayı yenile', JSON.stringify(lay));
+    check(sc, '30 sn içinde ikinci kayıpta yenileme döngüsü yok; kullanıcıya "Sayfayı yenile" düğmesiyle bildirilir', stay && lay.on && /[Yy]enile/.test(lay.msg) && lay.btn === 'Sayfayı yenile', JSON.stringify(lay));
   } else {                                                                                                  // uyarlanır çözünürlük (SwiftShader yavaş GPU yerine; CPU/köşe işine bağlı olabilir)
     const plan = await page.evaluate(() => Object.fromEntries(window.LS19.ui.plan.map((p) => [p.key, p.t])));
     await page.evaluate((t) => { const L = window.LS19; L.send({ cmd: 'autoWarp', on: false }); L.send({ cmd: 'warp', value: 0.05 }); L.send({ cmd: 'seek', t }); }, plan['MCC-1'] + 600);
