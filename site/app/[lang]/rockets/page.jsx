@@ -3,8 +3,8 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import RocketBrowser from '@/components/RocketBrowser';
 import { pageMeta } from '@/lib/seo';
-import { t } from '@/lib/i18n';
-import { ROCKETS, RK_UPDATED, rocketRecord } from '@/lib/rockets';
+import { t, date } from '@/lib/i18n';
+import { ROCKETS, RK_UPDATED_ISO, rocketRecord } from '@/lib/rockets';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params, R = t(lang).rk;
@@ -20,7 +20,7 @@ export default async function Rockets({ params }) {
         <p className="page__lead">{R.lead}</p>
         <RocketBrowser lang={lang} rows={ROCKETS.map(rocketRecord)} />
         <p className="note">{t(lang).cc.rkNote}</p>
-        <p className="note">{R.src(RK_UPDATED)}</p>
+        <p className="note">{R.src(date(lang, RK_UPDATED_ISO))}</p>
       </main>
       <Footer lang={lang} />
     </>

@@ -3,7 +3,7 @@
 // "İçine gir" kesiti açar: tanklar, besleme hattı, motorlar ve kaynakta yazan parçalar; her parça düğmeyle de seçilir. Bilgi paneli
 // yalnız kaynağı olan değerleri gösterir (GCAT ya da üretici/ajans belgesi; her satırın kaynak işareti). Durum adreste (?stage=1&view=inside).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { t, num } from '@/lib/i18n';
+import { t, num, date } from '@/lib/i18n';
 import { readStageState, writeStageState } from '@/lib/rocket-detail';
 import { RK_COLORS, PART_COLOR } from '@/lib/rocket3d';
 import ElementBlock from './ElementBlock';
@@ -13,7 +13,7 @@ import { ArrowOut } from './Icon';
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 const fmt = (lang, v, u) => num(lang, v, u === 't' ? (v < 10 ? 2 : 1) : u === 'kN' ? (v < 10 ? 2 : v < 100 ? 1 : 0) : u === 'm' ? (v < 10 ? 2 : 1) : u === 's' ? (v % 1 ? 1 : 0) : 0);
 
-export default function RocketExplorer({ lang, name, spec, stages, dims, record, updated, retrieved }) {
+export default function RocketExplorer({ lang, name, spec, stages, dims, record, updated, retrieved, shrunk = false }) {
   const L = t(lang), R = L.rk, X = R.x;
   const [st, setSt] = useState({ sel: null, view: 'whole', part: null }), [ready, setReady] = useState(false);
   const fig = useRef(null), panel = useRef(null);
@@ -133,7 +133,7 @@ export default function RocketExplorer({ lang, name, spec, stages, dims, record,
                       <ol>
                         <li><span className="el__sym">G</span><span>{X.gcat(updated)} <a href="https://planet4589.org/space/gcat/web/lvs/stages/index.html" rel="noopener">GCAT<ArrowOut size={11} /></a></span></li>
                         {S.sources.map((x, k) => (
-                          <li key={x.id}><span className="el__sym">{k + 1}</span><span>{x.by}, {x.t}; {X.retrieved(retrieved)} <a href={x.u} rel="noopener">{new URL(x.u).hostname.replace(/^www\./, '')}<ArrowOut size={11} /></a></span></li>
+                          <li key={x.id}><span className="el__sym">{k + 1}</span><span>{x.by}, {x.t}; {X.retrieved(date(lang, x.at || retrieved))} <a href={x.u} rel="noopener">{new URL(x.u).hostname.replace(/^www\./, '')}<ArrowOut size={11} /></a></span></li>
                         ))}
                       </ol>
                     </div>
@@ -154,7 +154,7 @@ export default function RocketExplorer({ lang, name, spec, stages, dims, record,
           {!S ? <span className="rkx__pick">{X.pick}</span> : null}
         </div>
         <p className="rkx__status" role="status" aria-live="polite">{status}</p>
-        <p className="el__note">{R.modelNote}</p>
+        <p className="el__note">{R.modelNote}{shrunk ? ` ${R.shrunk}` : ''}</p>
       </div>
     </div>
   );
