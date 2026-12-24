@@ -81,4 +81,4 @@ const norad = new Map(), cift = [];
 
 { const yas = (t) => `${Math.round((Date.now() - t) / GUN)} gün`, g = okuJson('../data/gecmis.json').meta, d = Date.parse;
   console.log(`  bilgi   veri yaşı: fırlatma ve yük veritabanı ${yas(d(db.meta.derlendi))} (son fırlatma ${yas(1000 * c.t[n - 1])}), rampalar ${yas(d(okuJson('../data/pads.json').derlendi))}, uydu geçmişi ${yas(d(g.son))}, F10.7 ${yas(d(okuJson('../data/f107.json').sonGozlem))}, NEO dönemleri ${yas(okuJson('../data/neo_epok.json').t)}`); }
-bitir('test_veri', 15);
+bitir('test_veri', 16);
