@@ -64,7 +64,7 @@ export const MONTHS_SHORT = isEn
   : ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 export const DAY = isEn ? 'd' : 'g';
 // süre birimleri ("1 sa 50 dk" / "1 h 50 min")
-export const UNIT = isEn ? { d: 'd', h: 'h', min: 'min' } : { d: 'g', h: 'sa', min: 'dk' };
+export const UNIT = isEn ? { d: 'd', h: 'h', min: 'min', au: 'AU' } : { d: 'g', h: 'sa', min: 'dk', au: 'AB' };
 
 // ---------------------------------------------------------------- anahtar yardımcıları (araç ve testlerle ortak)
 export const normKey = (s) => String(s).replace(/\s+/g, ' ').trim();

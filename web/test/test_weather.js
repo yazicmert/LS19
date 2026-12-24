@@ -10,6 +10,13 @@ const base = { temperature_2m: 22, precipitation: 0, precipitation_probability: 
 const st = (h) => evaluate({ ...base, ...h });
 const ck = (r, k) => r.checks.find((c) => c.k === k).st;
 
+{
+  // İngilizce hava kutusu: her değer metni sözlükten çevrilir (Türkçe sözcük kalmaz); Türkçede ondalık virgül
+  const { useDictionary, translateText } = await import('../js/i18n.js'), EN = (await import('../js/i18n/en.js')).default, v = (h) => evaluate({ ...base, ...h }).checks.map((c) => c.v);
+  const hepsi = [...v({}), ...v({ precipitation_probability: null, wind_speed_120m: null }), ...v({ wind_gusts_10m: null, storm: true })]; useDictionary(EN);
+  const en = hepsi.map((x) => translateText(x)); useDictionary(null);
+  check(!en.some((x) => /mm\/sa|olasılık|esinti|fırtına|kapalı/.test(x)) && en.includes('14 kt (120 m), gusts 15 kt') && en.includes('gusts 15 kt') && hepsi.includes('0,0 mm/sa, olasılık %10') && hepsi.includes('22,0 °C'), 'hava değerleri İngilizcede tam çevrilir, Türkçede ondalık virgül');
+}
 check(st({}).status === 'go' && st({}).checks.length === 6, 'sakin hava: uygun (6 ölçüt)');
 check(ck(st({ precipitation: 0.5 }), 'Yağış') === 'nogo' && ck(st({ precipitation_probability: 60 }), 'Yağış') === 'risk', 'yağmur altında fırlatılmaz (≥ 0,2 mm/sa); olasılık ≥ %40 riskli');
 check(st({ storm: true }).status === 'nogo' && ck(st({ cape: 1500 }), 'Yıldırım') === 'risk', 'gök gürültülü fırtına (WMO 95–99, ±1 sa): uygun değil; CAPE ≥ 1000: riskli');

@@ -120,4 +120,12 @@ console.log('sonuç kartı');
   check(['rocket:', 'lander:', 'site:', 'moonSite:', 'vehicleMode = kurulan.vehicle', 'startDesign(kurulan ? goodDate : DEFAULT_DATE)'].every((s) => gd.includes(s)) && /kurulan = \{ cfg: d\.design\.cfg/.test(app), 'başarısız tasarımdan geri dönüş son kurulan görevi (yörünge, roket, rampa, iniş yeri, araç) geri getirir');
   check(/type === 'restarted'\) \{\n\s*manual\.throttle = 0; modGoster\('PRO'\)/.test(app), 'baştan başlatınca ve olaya atlayınca elle kumanda düğmeleri de İleri kipine döner');
 }
+// ---------------------------------------------------------------- 5. kontrol paneli: iniş izi yol noktalarından dolar; efemeris açıları önce yuvarlanır
+{
+  const { ControlPanel } = await import('../js/controlpanel.js'), { dms } = await import('../js/flighttools.js'), P = Object.create(ControlPanel.prototype); P.reset();
+  for (const [t, v, h] of [[1, -60, 5000], [2, -50, 2900], [3, -40, 2000], [3, -40, 2000], [2.5, -45, 2400], [4, -1.4, 0.3]]) P.izEkle(t, v, h);
+  check(P.trail.map((q) => q.t).join() === '2,3,4' && dms(8 * 60 + 59.97) === '9′ 0,0″' && dms(3599.99) === '1° 0′ 0,0″' && dms(-3661.2) === '−1° 1′ 1,2″', 'faz düzlemi izi: 3 km altı, zaman sırasıyla ve yinelenmeden; 59,97″ → sonraki dakika');
+  const uis = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8');
+  check(/if \(powered\) this\.cp\.izEkle\(q\.t/.test(uis) && /LANDING_PHASES\.has\(h\.phase\) && h\.t - trailLast\.t >= 1/.test(wk), 'olaya atlanınca iniş izi worker yol noktalarından (motorlu inişte saniyede bir) çizilir');
+}
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

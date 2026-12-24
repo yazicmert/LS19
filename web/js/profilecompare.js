@@ -3,6 +3,7 @@
 import { designMissionAsync, PROFILES } from './design.js';
 import { S } from './appstate.js';
 import { DesignJob } from './designjob.js';
+import { kisa } from './windowscan.js';
 
 export class ProfileCompare {
   // deps: { ui, cachedDesign(ms, cfg), designCache (Map), cacheKey(ms, cfg), tOfUtcMs, missionEtWindow(tStart, cfg) }; başlangıç günü ve tasarım durumu ortak durumdan (appstate.js)
@@ -36,10 +37,10 @@ export class ProfileCompare {
         const cfg = cfgs[r.key], id = this.cacheKey(ms, cfg);                                 // seçim karşılaştırma sürerken değişirse satırlar baştaki seçimle kalır
         r.busy = true; show(`${r.name} hesaplanıyor…`);
         try {
-          r.D = await this.design({ tFrom, tStart, cfg }, (m) => show(`${r.name}: ${m.slice(0, 60)}`));
+          r.D = await this.design({ tFrom, tStart, cfg }, (m) => show(`${r.name}: ${kisa(m, 70)}`));
           if (!r.D) break;
           this.designCache.set(id, { tStart, design: r.D, nominal: null });
-        } catch (err) { r.err = 'tasarım başarısız: ' + String(err.message || err).slice(0, 60); this.errors.set(id, r.err); }
+        } catch (err) { r.err = 'tasarım başarısız: ' + kisa(err.message || err); this.errors.set(id, r.err); }
         r.busy = false; show('');
       }
     } finally { this.comparing = false; this.job.drop(); this.refresh(''); }

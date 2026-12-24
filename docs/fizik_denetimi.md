@@ -589,7 +589,7 @@ Saturn V'nin TLI başarımı NASA PDS kaydına göre düzeltildi: Apollo 17'de C
 
 ### 6.1 Rampalar (`web/data/pads.json`, `web/js/pads.js`)
 
-The Space Devs Launch Library 2'den en az bir yörüngesel fırlatma denemesi olan **193 rampa** derlendi (`tools/rampa_derle.mjs`; `ordering=id` ile kararlı sayfalama). Rampa Ay görevinin 1. adımında seçiliyor ve görev tasarımı KSC yerine seçilen rampanın koordinatlarıyla çalışıyor: fırlatma fırsatı, rampanın hedef yörünge düzleminden geçtiği an.
+The Space Devs Launch Library 2'den en az bir yörüngesel fırlatma denemesi olan **182 rampa** derlendi (`tools/rampa_derle.mjs`; `ordering=id` ile kararlı sayfalama). Rampa Ay görevinin 1. adımında seçiliyor ve görev tasarımı KSC yerine seçilen rampanın koordinatlarıyla çalışıyor: fırlatma fırsatı, rampanın hedef yörünge düzleminden geçtiği an.
 
 Gerçek roketler yalnız gerçekte kullandıkları rampalardan seçilebiliyor:
 

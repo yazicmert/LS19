@@ -1,7 +1,7 @@
 // Laboratuvar arayüzünün saf yardımcıları (DOM ve THREE yok; Node'da sınanır): düz dille biçimleme, itki zamanı seçenekleri, sonuç yargısı.
 import { fmt } from './format.js';
 import { AU, etFromJd, jdFromEt, kineticDv, G_SI, impactQ, qStarD } from './deflect.js';
-import { MONTHS } from './i18n.js';
+import { MONTHS, UNIT } from './i18n.js';
 
 export const LD = 384399;                                    // Ay uzaklığı, km
 const AYLAR = MONTHS;
@@ -9,9 +9,9 @@ const AYLAR = MONTHS;
 // n anlamlı basamakla düz sayı (bilimsel gösterim yok; ondalık sayısı büyüklüğe göre)
 export const sig = (x, n = 3) => { if (!Number.isFinite(x)) return '—'; if (x === 0) return '0'; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(x)))); return fmt(x, Math.min(d, 9)); };
 export const kmText = (v) => (Math.abs(v) >= 1e6 ? `${sig(v / 1e6, 3)} milyon km` : `${fmt(v, Math.abs(v) >= 100 ? 0 : 1)} km`);
-export const distText = (v) => (v > 0.02 * AU ? `${sig(v / AU, 4)} AB` : `${kmText(v)} (${sig(v / LD, 3)} AM)`);
+export const distText = (v) => (v > 0.02 * AU ? `${sig(v / AU, 4)} ${UNIT.au}` : `${kmText(v)} (${sig(v / LD, 3)} AM)`);
 // yakın geçiş kartı için: ana değer + sezgisel karşılaştırma
-export const caDist = (v) => ({ main: kmText(v), sub: v > 0.02 * AU ? `${sig(v / AU, 3)} AB` : `Ay uzaklığının ${sig(v / LD, 2)} katı` });
+export const caDist = (v) => ({ main: kmText(v), sub: v > 0.02 * AU ? `${sig(v / AU, 3)} ${UNIT.au}` : `Ay uzaklığının ${sig(v / LD, 2)} katı` });
 export const sizeText = (Dkm) => (!(Dkm > 0) ? '' : Dkm < 1 ? `${fmt(Dkm * 1000, 0)} m` : `${sig(Dkm, 2)} km`);
 
 // TDB saniyesi (J2000'den) ↔ "YYYY-MM-DD[ HH:MM]" (UTC; TDB−UTC ≈ 69,184 s)

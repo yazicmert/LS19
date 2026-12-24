@@ -47,11 +47,13 @@ const HALO = new Set(['NRHO', 'L2', 'L1']);
 export function profileStats(defs, key) {
   const p = defs && defs.profiles && defs.profiles[key]; return p && p.design ? statsOf(p.design) : null;
 }
+// temas anı: t_L tasarımın iniş hedefi anıdır, araç yüzeye 1620 s önce değer (çizelge ve tasarım kartıyla aynı; design.js, mission.js)
+export const temasT = (D) => D.t_L - 1620;
 // bir tasarımın özeti: toplam Δv, süre, iniş aracı kütlesi ve yakıt (gereken / kademede olan: TLI kademesi ve iniş aracı)
 export function statsOf(D) {
   if (!D || !D.LAUNCH) return null;
   const S = D.STAGES || [], dv = Object.values(D.DV || {}).filter((v) => Number.isFinite(v)).reduce((a, b) => a + b, 0);
-  const days = D.t_L != null && D.LAUNCH ? (D.t_L - D.LAUNCH.t_launch) / 86400 : null;
+  const days = D.t_L != null && D.LAUNCH ? (temasT(D) - D.LAUNCH.t_launch) / 86400 : null;
   const lander = S.slice(1).reduce((q, s) => q + (s.dry || 0) + (s.prop || 0), 0);
   return { dv, days, lander, tliNeed: D.TLI_NEED ?? null, tliHave: S[0] ? S[0].prop : null, landNeed: D.LANDER_NEED ?? null, landHave: S[1] ? S[1].prop : null };
 }
@@ -104,8 +106,8 @@ export function briefSummary(D, utc) {
   if (!D || !D.LAUNCH) return null;
   const dv = Object.entries(D.DV || {}).filter(([, v]) => Number.isFinite(v));
   const total = dv.reduce((a, [, v]) => a + v, 0);
-  const days = D.t_L != null ? (D.t_L - D.LAUNCH.t_launch) / 86400 : null;
-  return { launch: utc(D.LAUNCH.t_launch), landing: D.t_L != null ? utc(D.t_L) : null, days, dv, total, sunEl: D.sunElAtLanding ?? null, label: D.label || '' };
+  const days = D.t_L != null ? (temasT(D) - D.LAUNCH.t_launch) / 86400 : null;
+  return { launch: utc(D.LAUNCH.t_launch), landing: D.t_L != null ? utc(temasT(D)) : null, days, dv, total, sunEl: D.sunElAtLanding ?? null, label: D.label || '' };
 }
 
 // ---------------------------------------------------------------- Aşama 2: şematik profil yolları ve gerekçeler
@@ -186,7 +188,7 @@ export function briefTimeline(D) {
   if (D.TLI && D.TLI.t_ign) out.push(['Ay\'a aktarma yakışı (TLI)', D.TLI.t_ign]);
   if (D.ARRIVAL && D.ARRIVAL.t_P) out.push([D.HALO ? 'Halo yörüngesine giriş' : 'Ay yörüngesine giriş (LOI)', D.ARRIVAL.t_P]);
   if (D.HALO && D.HALO.tDep) out.push(['Halodan ayrılış', D.HALO.tDep]);
-  if (D.t_L != null) out.push(['İniş', D.t_L]);
+  if (D.t_L != null) out.push(['İniş', temasT(D)]);
   return out.filter(([, t]) => Number.isFinite(t)).sort((a, b) => a[1] - b[1]).map(([k, t]) => ({ k, t, dt: t - t0 }));
 }
 // T+ süre metni: g sa dk (UNIT dile göre arayüzde; burada sayılar)

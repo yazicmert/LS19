@@ -80,7 +80,7 @@ export class AyUI {
   // biten uçuş: geçmişe (aynı bağlantı ve aynı sonuç bir kez; en yenisi üstte)
   remember(st, v, dvUsed) {
     const L = this.link(st.flown); if (!L) return;
-    const r = st.result, setup = [sumArac({ ...st, landing: st.flown || st.landing }), r.manual ? t('elle iniş') : ''].filter(Boolean).join(' · ');
+    const r = st.result, setup = [sumArac({ ...st, landing: st.flown || st.landing }), r.manual ? 'elle iniş' : ''].filter(Boolean).join(' · ');
     const row = ayHistoryRow(r, v, { date: new URLSearchParams(L.qs).get('date') || st.dateISO, launchISO: st.dateISO, setup: `${sumGorev({ ...st, designing: false }).split(' · ')[0]} · ${setup}`, site: this.site(), dvUsed, link: L.qs });
     const same = (h) => h.link === row.link && h.title === row.title && h.prop === row.prop && h.miss === row.miss;
     this.hist = [row, ...this.hist.filter((h) => !same(h))].slice(0, HIST_MAX); saveHist(this.hist); this.renderHist();
@@ -99,8 +99,8 @@ export class AyUI {
   }
   downloadCsv() {
     if (!this.hist.length) return;
-    const rows = this.hist.map((h) => ({ ...h, link: this.urlOf(h.link) }));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ayHistoryCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    const rows = this.hist.map((h) => ({ ...h, setup: t(h.setup), site: t(h.site), title: t(h.title), link: this.urlOf(h.link) }));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF', ayHistoryCsv(rows)], { type: 'text/csv;charset=utf-8' }));
     a.download = 'ls19_ay_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 }

@@ -16,6 +16,7 @@ const J = JSON.parse(read('data/pads.json')), idx = P.padIndex(J), pad = (id) =>
 
 console.log('rampa verisi');
 check(J.pads.length > 150 && J.pads.every((p) => p.n > 0 && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 && p.name && p.loc) && /Launch Library 2/.test(J.kaynak), `${J.pads.length} yörüngesel rampa (LL2), koordinat ve deneme sayısı geçerli`);
+check(!J.pads.some(P.ayYeri) && P.padIndex({ pads: [{ id: 223, name: 'Tranquility Base', loc: 'Mare Tranquillitatis, Moon' }, { id: 1, name: 'x', loc: 'Moonbase, Florida' }] }).size === 1 && idx.has(13), 'Ay\'daki iniş yerleri (Apollo, Luna, Chang\'e) rampa listesinde yok; deniz rampası Odyssey duruyor');
 check(new Set(J.pads.map((p) => p.id)).size === J.pads.length, 'kimlikler tekil (LL2 sayfalaması ordering=id ile)');
 const near = (id, lat, lon, tol = 0.05) => { const p = pad(id); return p && Math.abs(p.lat - lat) < tol && Math.abs(p.lon - lon) < tol; };
 check(near(87, 28.608, -80.604) && near(4, 28.627, -80.621) && near(80, 28.562, -80.577) && near(29, 28.583, -80.583) && near(16, 34.632, -120.611), 'roketlerin rampaları: LC-39A, LC-39B, SLC-40, SLC-41, SLC-4E (bilinen koordinatlar)');

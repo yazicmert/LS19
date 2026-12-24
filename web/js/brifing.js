@@ -39,6 +39,7 @@ const SCENES = {
 const ROCKET_FIELDS = [['dry', 'Kuru kütle', 'kg'], ['tank', 'Yakıt kapasitesi', 'kg'], ['T', 'İtki (vakum)', 'kN'], ['isp', 'Isp (vakum)', 's'], ['P', 'Ay\'a yük kapasitesi (TLI)', 'kg']];
 const LANDER_FIELDS = [['dry', 'Kuru kütle', 'kg'], ['tank', 'Yakıt kapasitesi', 'kg'], ['T', 'İtki', 'kN'], ['isp', 'Isp', 's']];
 // başlangıç değerleri: gerçek roketlerin üst kademesi ve türetilmiş Ay'a yük kapasitesi (rockets.js tliCapacity)
+const GERI_INEN = new Set(['F9', 'FH']);                                             // kapasitesi iticilerin kurtarıldığı uçuş için olan roketler (rockets.js ref)
 const ROCKET_STARTS = ROCKET_IDS.filter((id) => tliCapacity(id) > 0).map((id) => { const r = ROCKETS[id], st = r.stage; return { id, t: r.name, spec: { dry: st.dry, tank: st.tank, T: st.T, isp: st.isp, P: Math.round(tliCapacity(id)) } }; });
 // brifingde gizlenen sahne çizgileri (araç izi, yörüngeler, eksenler, meridyenler, işaretler)
 const HIDE = ['trailLineE', 'trailLineM', 'osc', 'stageOsc', 'haloPath', 'moonPath', 'siteMarker', 'embEarth', 'embMoon', 'embMarker', 'earthAxis', 'moonAxis', 'earthMer', 'moonMer'];
@@ -200,7 +201,7 @@ export class Briefing extends BriefShell {
     this.rec(body, 'roket', this.sel.rocket, pick);
     this.options(body, 'Roket', ROCKET_IDS.map((id) => {
       const R = ROCKETS[id], f = rocketFit(tliCapacity(id), lander);
-      return { v: id, t: R.name, meta: `${R.year} · ${R.pad}`, s: f.sized ? 'Yakıtı göreve göre boyutlanan temsilî kademe (hazır tasarımlar bununla).' : f.ok ? tr('Ay yoluna {0} kg taşır: araç ({1} kg) sığar.', fmt(tliCapacity(id), 0), fmt(lander, 0)) : tr('Ay yoluna en çok {0} kg: bu profilin aracı ({1} kg) için yetmez.', fmt(tliCapacity(id), 0), fmt(lander, 0)), warn: !f.ok, disabled: !f.ok };
+      return { v: id, t: R.name, meta: `${R.year} · ${R.pad}`, s: f.sized ? 'Yakıtı göreve göre boyutlanan temsilî kademe (hazır tasarımlar bununla).' : f.ok ? tr('Ay yoluna {0} kg taşır: araç ({1} kg) sığar.', fmt(tliCapacity(id), 0), fmt(lander, 0)) : tr('Ay yoluna en çok {0} kg: bu profilin aracı ({1} kg) için yetmez.', fmt(tliCapacity(id), 0), fmt(lander, 0)) + (GERI_INEN.has(id) ? ' ' + tr('Kapasite, iticiler geri indirilerek.') : ''), warn: !f.ok, disabled: !f.ok };
     }), this.sel.rocket, pick);
     const adv = el('details', 'brief-adv', '<summary>Araç ve iniş güdümü</summary>');
     const mk = (name, key, items) => this.seg(adv, name, this.sel[key], items, (v) => { this.sel[key] = v; adv.open = true; this.go(this.step); });
