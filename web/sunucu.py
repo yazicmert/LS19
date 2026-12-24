@@ -76,13 +76,13 @@ def http_get(url, timeout=90):
     req = urllib.request.Request(url, headers=JPL_UA if jpl else UA)
     if jpl:
         if not JPL_WAITERS.acquire(blocking=False):
-            raise Busy('JPL sırası dolu, birazdan yeniden deneyin')
+            raise Busy('JPL sırası dolu, birazdan yeniden dene')
         try:
             got = JPL_LOCK.acquire(timeout=JPL_WAIT_S)
         finally:
             JPL_WAITERS.release()
         if not got:
-            raise Busy('JPL sırası dolu, birazdan yeniden deneyin')
+            raise Busy('JPL sırası dolu, birazdan yeniden dene')
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()

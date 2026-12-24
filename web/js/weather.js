@@ -83,7 +83,7 @@ export function pickLaunch(rows) {
   if (go.length) return { index: by(go), why: 'hava uygun, en az yakıt' };
   if (risk.length) return { index: by(risk), why: 'uygun fırsat yok; riskli olanlar arasında en az yakıt' };
   if (ok.every(({ r }) => !r.wx || r.wx.status === 'na')) return { index: by(ok), why: 'hava verisi yok; en az yakıt' };
-  return { index: -1, why: 'günün bütün fırsatlarında hava uygun değil: sonraki pencereyi deneyin' };
+  return { index: -1, why: 'günün bütün fırsatlarında hava uygun değil: sonraki pencereyi dene' };
 }
 export const STATUS_TR = { go: 'Uygun', risk: 'Riskli', nogo: 'Uygun değil', na: 'Veri yok' };
 
@@ -91,7 +91,7 @@ export const STATUS_TR = { go: 'Uygun', risk: 'Riskli', nogo: 'Uygun değil', na
 // Kota dolunca (HTTP 429) Open-Meteo'nun söylediği süre boyunca hiçbir rampa için yeniden istenmez: günlük pencere taraması 7 fırsatı sırayla sorar.
 const cache = new Map();
 let kota = 0;                                          // bu ana (ms) dek istek yok
-const KOTA_WHY = 'Open-Meteo istek sınırı doldu; daha sonra yeniden deneyin';
+const KOTA_WHY = 'Open-Meteo istek sınırı doldu; daha sonra yeniden dene';
 const kotaSonu = (reason, now) => (/daily/i.test(reason) ? (Math.floor(now / DAY) + 1) * DAY : /hourly/i.test(reason) ? (Math.floor(now / 3600000) + 1) * 3600000 : now + 60000);
 export async function launchHour(lat, lon, tMs, { nowMs = Date.now(), fetchFn = (u) => fetch(u) } = {}) {
   const cov = coverage(tMs, nowMs);

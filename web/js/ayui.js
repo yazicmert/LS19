@@ -74,7 +74,7 @@ export class AyUI {
   async copyLink() {
     const L = this.link(), msg = $('#ayLinkMsg'); if (!L) { msg.textContent = t('Görev hazır olunca bağlantı kopyalanabilir.'); return; }
     try { await navigator.clipboard.writeText(L.url); msg.textContent = t('Bağlantı kopyalandı.'); }
-    catch (e) { msg.textContent = ''; window.prompt(t('Bağlantıyı kopyalayın:'), L.url); }
+    catch (e) { msg.textContent = ''; window.prompt(t('Bağlantıyı kopyala:'), L.url); }
     setTimeout(() => { if (msg.textContent === t('Bağlantı kopyalandı.')) msg.textContent = ''; }, 4000);
   }
   // biten uçuş: geçmişe (aynı bağlantı ve aynı sonuç bir kez; en yenisi üstte)

@@ -12,7 +12,8 @@ export function numberFormat(d = 0) {
   return f;
 }
 // sayı → "1.234,5" (İngilizcede "1,234.5"; sonlu değilse '—')
-export const fmt = (x, d = 0) => (Number.isFinite(x) ? numberFormat(d).format(x) : '—');
+// sıfıra yuvarlanan eksi değer "-0,00" değil "0,00" yazılır
+export const fmt = (x, d = 0) => { if (!Number.isFinite(x)) return '—'; const s = numberFormat(d).format(x); return s[0] === '-' && !/[1-9]/.test(s) ? s.slice(1) : s; };
 // eksi işareti U+2212 ve "-0,00" yok: işaretin elle de yazıldığı panellerde (kontrol, efemeris) tek biçim
 export const fmtEksi = (x, d = 0) => { const s = fmt(x, d); return s[0] !== '-' ? s : /[1-9]/.test(s) ? '−' + s.slice(1) : s.slice(1); };
 // verinin yaşı (ms), her panelde aynı birimle: 90 dakikaya dek dk, 48 saate dek sa, sonra gün; bilinmiyorsa '—'

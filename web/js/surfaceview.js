@@ -130,7 +130,7 @@ export class SurfaceView {
       if (mb.hidden === !!txt) mb.hidden = !txt;
       this.tileModeMoon = showMoon;
       if (txt && this.tileModeTxt !== txt) {
-        this.tileModeTxt = txt; mb.disabled = !showMode; mb.title = showMode ? t('Tıklayın: Landsat (2000) → güncel Sentinel-2 → yalnız Blue Marble') : '';
+        this.tileModeTxt = txt; mb.disabled = !showMode; mb.title = showMode ? t('Tıkla: Landsat (2000) → güncel Sentinel-2 → yalnız Blue Marble') : '';
         while (mb.children.length < sat.length) mb.appendChild(document.createElement('span'));
         while (mb.children.length > sat.length) mb.lastChild.remove();
         sat.forEach((x, i) => { if (mb.children[i].textContent !== x) mb.children[i].textContent = x; });

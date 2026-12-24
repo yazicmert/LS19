@@ -575,7 +575,7 @@ function* designSteps(tFrom, progress, cfg0, opts = {}) {
   const cfg = normalizeConfig(cfg0);
   const log = (m, f) => progress(m, f);
   log('Yapılandırma: ' + configLabel(cfg), 0.01);
-  if (cfg.rocket && cfg.site && !padAllowed(cfg.rocket, cfg.site.id)) throw new Error(`${rocketOf(cfg.rocket).name}: ${cfg.site.name} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seçin)`);
+  if (cfg.rocket && cfg.site && !padAllowed(cfg.rocket, cfg.site.id)) throw new Error(`${rocketOf(cfg.rocket).name}: ${cfg.site.name} rampasından fırlatılmıyor (gerçek rampaları dışında seçilemez; her rampa için genel TLI kademesini seç)`);
   // Bir aydınlanma penceresi tasarlanamazsa (varış geometrisi, TLI, fırlatma fırsatı) sonraki pencere (≈ 1 kameri ay sonra) denenir: "Tasarla" o tarihten sonraki
   // ilk UYGUN pencereyi kurar. Her deneme tasarım bağlamını (K) baştan kurar. Apollo 11 yerinde bir kez (efemeris 120 gün yüklüdür), öteki yerlerde en çok iki kez (200 gün).
   const retry = !opts.retry ? 0 : cfg.moonSite && cfg.moonSite !== DEFAULT_SITE ? 2 : 1;
@@ -713,7 +713,7 @@ function* designHaloInner(K, tFrom, log) {
   const hc = K.cfg.moon.halo, preset = HALO_PRESETS[hc.preset];
   log(`Halo ailesi: ${preset.name} hesaplanıyor (CR3BP)`, 0.03); yield;
   const orb = haloMember(preset), Ts = orb.T * CR.T_CR, st = orb.stats;
-  log(`  periyot ${fmt(st.periodDays, 2)} g, perilün ${fmt(st.rpKm, 0)} km, apolün ${fmt(st.raKm, 0)} km, kararlılık ν=${fmt(orb.stability, 2)}`, 0.05); yield;
+  log(`  periyot ${fmt(st.periodDays, 2)} g, periselen ${fmt(st.rpKm, 0)} km, aposelen ${fmt(st.raKm, 0)} km, kararlılık ν=${fmt(orb.stability, 2)}`, 0.05); yield;
   const hoh = (r) => Math.PI * Math.sqrt(((r + K.R_LLO) / 2) ** 3 / E.MU_M);        // halo noktasından LLO'ya Hohmann süresi
   const LAND_AFTER = 4.0 * 86400 + (hc.revs + 1.0) * Ts + hoh(st.raKm) + 700 + (K.N_REV + 0.5) * K.P_LLO;
   const tL = findLandingWindow(tFrom + LAND_AFTER, K.moonSite);
@@ -723,7 +723,7 @@ function* designHaloInner(K, tFrom, log) {
   const s = unit(K.moonSite.icrf(tL)), zp = mtv(E.moonIcrfToMe(tL), [0, 0, 1]), n0 = unit(sub(zp, scale(s, dot(zp, s)))), m0 = cross(s, n0);
   const hOf = (b) => scale(add(scale(n0, Math.cos(b)), scale(m0, Math.sin(b))), -1);
   let dep = null, ref = null, nEval = 0;
-  for (const opt of [{ key: 'peri', tof: hoh(st.rpGridKm), anchorOff: 0, name: 'perilünden' }, { key: 'apo', tof: hoh(st.raKm), anchorOff: 0.5 * Ts, name: 'apolünden' }]) {
+  for (const opt of [{ key: 'peri', tof: hoh(st.rpGridKm), anchorOff: 0, name: 'periselenden' }, { key: 'apo', tof: hoh(st.raKm), anchorOff: 0.5 * Ts, name: 'aposelenden' }]) {
     const tD0 = tP2 - opt.tof, anchor = tD0 + opt.anchorOff;
     const R = ephemerisHalo(orb, anchor, hc.revs, { before: 1.0 });
     yield;

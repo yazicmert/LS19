@@ -157,7 +157,7 @@ export class LagrangeUI {
   // ---------------------------------------------------------------- deney
   doRun(quiet = false) {
     this.formOku(); const S = this.sys, u = G.DIRS[this.st.dir], id = (this.kosSeq = (this.kosSeq || 0) + 1);
-    if (!(this.st.drKm > 0) && !(this.st.dvMps > 0)) { this.run = null; this.renderRun(t('Konum ya da hız hatası verin: hatasız araç noktada sonsuza dek durur (kuramda).')); return; }
+    if (!(this.st.drKm > 0) && !(this.st.dvMps > 0)) { this.run = null; this.renderRun(t('Konum ya da hız hatası ver: hatasız araç noktada sonsuza dek durur (kuramda).')); return; }
     const point = this.st.point, girdi = { drKm: this.st.drKm, dvMps: this.st.dvMps, dir: this.st.dir };
     const opts = { dr: u.map((x) => x * girdi.drKm), dv: u.map((x) => x * girdi.dvMps), days: this.st.days };
     const done = (run) => {
@@ -198,7 +198,7 @@ export class LagrangeUI {
     this.haloBusy = true; $('#lgHaloMsg').textContent = t('Halo yörüngesi hesaplanıyor…');
     const done = (h, err) => {
       if (id !== this.haloSeq) return;
-      this.halo = err ? null : h; $('#lgHaloMsg').textContent = err ? t('Bu genlikte halo yörüngesi bulunamadı; başka bir genlik deneyin.') : '';
+      this.halo = err ? null : h; $('#lgHaloMsg').textContent = err ? t('Bu genlikte halo yörüngesi bulunamadı; başka bir genlik dene.') : '';
       this.haloBusy = false; this.renderHalo(); this.syncChips(); this.draw(); if (!quiet) this.link();
     };
     if (typeof Worker === 'undefined') { setTimeout(() => { try { done(G.haloOf(spec)); } catch (e) { done(null, e); } }, 20); return; }
@@ -369,7 +369,7 @@ export class LagrangeUI {
     for (const [k, v] of Object.entries(this.linkState())) u.searchParams.set(k, v);
     const msg = $('#lgLinkMsg');
     try { await navigator.clipboard.writeText(u.href); msg.textContent = t('Bağlantı kopyalandı.'); }
-    catch (e) { msg.textContent = ''; window.prompt(t('Bağlantıyı kopyalayın:'), u.href); }
+    catch (e) { msg.textContent = ''; window.prompt(t('Bağlantıyı kopyala:'), u.href); }
     setTimeout(() => { if (msg.textContent === t('Bağlantı kopyalandı.')) msg.textContent = ''; }, 4000);
   }
 }

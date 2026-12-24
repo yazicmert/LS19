@@ -1,4 +1,4 @@
-// Uçuş aletleri (ui.js'ten ayrıldı; UI'ya karıştırılır): Yörünge sekmesi (anlık yörünge elemanları, kuvvet dökümü) ve Canlı efemeris sekmesi
+// Uçuş aletleri (ui.js'ten ayrıldı; UI'ya karıştırılır): Yörünge sekmesi (anlık yörünge öğeleri, kuvvet dökümü) ve Canlı efemeris sekmesi
 // (Güneş/Ay/Dünya konumları, Ay yönelimi, IAU kutbu, Dünya–Ay kütle merkezi; başvuru değerlerine göre farklar).
 import * as E from './engine.js';
 import * as EO from './earth.js';

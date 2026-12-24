@@ -145,7 +145,7 @@ export class LaunchUI {
           el('td', 'num', fmt(r.dvTot, 0)), el('td', 'num', fmt(r.cost, 0)), el('td', 'num ' + (d > 0.5 ? 'worse' : 'better'), d > 0.5 ? '+' + fmt(d, 0) : 'en az'),
           el('td', null, r.margin == null ? '—' : (r.margin >= 0 ? '+' : '−') + fmt(Math.abs(r.margin), 0) + ' kg'));
         const w = el('td'); w.append(el('span', 'wx-badge ' + (r.wx ? r.wx.status : 'na'), r.wx ? (r.wx.status === 'na' ? '—' : STATUS_TR[r.wx.status]) : '…'));
-        if (r.wx) w.title = r.wx.why || (r.wx.status === 'nogo' ? 'Bu fırsatta hava uygun değil: pencereyi kurup günlük pencerede diğer fırsatlara bakın' : ''); tr.append(w);
+        if (r.wx) w.title = r.wx.why || (r.wx.status === 'nogo' ? 'Bu fırsatta hava uygun değil: pencereyi kurup günlük pencerede diğer fırsatlara bak' : ''); tr.append(w);
       } else {
         const td = el('td', null, r.busy ? `${r.from}: hesaplanıyor…` : `${r.from}: ${r.err || '—'}`); td.colSpan = 8; tr.append(td);
       }

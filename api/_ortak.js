@@ -58,7 +58,7 @@ export class KaynakHatasi extends Error {
 }
 // kaynak bizi reddetti (sınır ya da engel): hemen yeniden sormak engeli uzatır
 export const reddedildi = (e) => !!e && [403, 429].includes(e.status);
-export class MesgulHatasi extends KaynakHatasi { constructor() { super('kaynak sırası dolu, birazdan yeniden deneyin', 503); this.mesgul = true; } }
+export class MesgulHatasi extends KaynakHatasi { constructor() { super('kaynak sırası dolu, birazdan yeniden dene', 503); this.mesgul = true; } }
 
 // ---- istekler arasında paylaşılan iş
 // Workers'ta istemcisi kopan isteğin bağlamı yok edilir: o isteğin sözü HİÇ çözülmez, zamanlayıcıları durur. Bu yüzden istekler birbirinin sözünü

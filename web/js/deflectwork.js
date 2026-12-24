@@ -117,7 +117,7 @@ globalThis.onmessage = async (ev) => {
     }
     if (d.cmd === 'path') {
       // brifing: seçilen yakın geçişin çevresinde nominal yol (Dünya merkezli, ±4 gün; tam tümleme, sonuçtaki "nominal" yolla aynı)
-      if (!T) throw new Error('önce hedef seçin');
+      if (!T) throw new Error('önce hedef seç');
       const ca = T.cas[d.p.ca]; if (!ca) throw new Error('yakın geçiş yok');
       const etA = Math.max(T.et0, ca.et - 4 * D.DAY);
       post({ type: 'path', id, ca: d.p.ca, path: geoPath(etA, stateAt(etA), ca.et, 161, null, []) });
@@ -125,7 +125,7 @@ globalThis.onmessage = async (ev) => {
     }
     if (d.cmd === 'porkchop') {
       // önleme görevinin fırlatma penceresi (intercept.js): kalkış × uçuş süresi örgüsü, ortak adımlı (varış = kalkış + süre aynı örgüde)
-      if (!T) throw new Error('önce hedef seçin');
+      if (!T) throw new Error('önce hedef seç');
       const p = d.p, ca = T.cas[p.ca]; if (!ca) throw new Error('yakın geçiş yok');
       const etEnd = ca.et - D.DAY, span = etEnd - T.et0;
       if (!(span > 40 * D.DAY)) throw new Error('yakın geçişe fırlatma için çok az zaman var');
@@ -160,7 +160,7 @@ globalThis.onmessage = async (ev) => {
       return;
     }
     if (d.cmd === 'deflect') {
-      if (!T) throw new Error('önce hedef seçin');
+      if (!T) throw new Error('önce hedef seç');
       const p = d.p, ca = T.cas[p.ca]; if (!ca) throw new Error('yakın geçiş yok');
       const M = p.M, etA = p.etApply;
       if (!(etA < ca.et - 3600)) throw new Error('itki, yakın geçişten önce olmalı');

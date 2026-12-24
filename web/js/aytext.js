@@ -71,9 +71,9 @@ function durShort(s) {
 // Sonuç kartı: { kind: 'good'|'bad'|'info', title, detail, rows: [[ad, değer], …] }
 //   result: mission.js result (null: görev sürüyor); dvUsed: kullanılan toplam Δv (m/s); dvNominal: aynı görevin bozulmasız otopilot toplamı (m/s, yoksa null)
 export function verdict(result, { dvUsed = null, dvNominal = null, profileName = '', vehicle = 'two', landing = 'opt', rocket = null } = {}) {
-  if (!result) return { kind: 'info', title: 'Görev sürüyor', detail: 'Sonuç Ay yüzeyine temasla belli olur. Uçuş adımında Başlat ile görevi uçurun; zaman hızı ya da çizelgedeki olaya atlama uçuşu kısaltır.', rows: [] };
-  if (result.reentry) return { kind: 'bad', title: 'Görev sona erdi', detail: 'Araç Dünya atmosferine girdi: yörünge Ay\'a ulaşmadı. Elle yakışları ya da bozulmaları geri alıp görevi baştan uçurun.', rows: [] };
-  if (result.stranded) return { kind: 'bad', title: 'Yakıt bitti', detail: 'Aracın yakıtı bitti ve yörüngesi Ay yüzeyine inmiyor: araç Ay yörüngesinde kaldı. Elle yakışları azaltıp görevi baştan uçurun.', rows: [] };
+  if (!result) return { kind: 'info', title: 'Görev sürüyor', detail: 'Sonuç Ay yüzeyine temasla belli olur. Uçuş adımında Başlat ile görevi uçur; zaman hızı ya da çizelgedeki olaya atlama uçuşu kısaltır.', rows: [] };
+  if (result.reentry) return { kind: 'bad', title: 'Görev sona erdi', detail: 'Araç Dünya atmosferine girdi: yörünge Ay\'a ulaşmadı. Elle yakışları ya da bozulmaları geri alıp görevi baştan uçur.', rows: [] };
+  if (result.stranded) return { kind: 'bad', title: 'Yakıt bitti', detail: 'Aracın yakıtı bitti ve yörüngesi Ay yüzeyine inmiyor: araç Ay yörüngesinde kaldı. Elle yakışları azaltıp görevi baştan uçur.', rows: [] };
   const [ex, ey] = result.posErr_m || [NaN, NaN], [vx, vy, vz] = result.v_mps || [NaN, NaN, NaN];
   const pos = Math.hypot(ex, ey), vh = Math.hypot(vx, vy), vzMax = velEnvelope(vz, vh).vzMax;
   const rows = [
@@ -93,14 +93,14 @@ export function verdict(result, { dvUsed = null, dvNominal = null, profileName =
   const setup = [rocketShort(rocket), profileShort(profileName), VEHICLE_SHORT[vehicle], LANDING_SHORT[landing]].filter(Boolean).map((x) => translateText(x)).join(', ');       // birleşik metin sözlükte yoktur: parçalar ayrı çevrilir
   if (result.ok) {
     return { kind: 'good', title: 'İniş başarılı', rows,
-      detail: `${setup ? setup + ': ' : ''}araç iniş yerine ${rows[0][1]} uzaklıkta, güvenli hızla (dikey < ${fmt(vzMax, 2)}, yatay < ${fmt(SAFE_VH, 2)} m/s) yere değdi${result.manual ? ' (elle iniş)' : ''}.${result.grade === 'marginal' ? ' Temas yönelimi ya da açısal hızı iniş takımının sınandığı 3σ zarfının dışındaydı (sınırda iniş).' : ''} Başka bir profil ya da güdümle karşılaştırın.` };
+      detail: `${setup ? setup + ': ' : ''}araç iniş yerine ${rows[0][1]} uzaklıkta, güvenli hızla (dikey < ${fmt(vzMax, 2)}, yatay < ${fmt(SAFE_VH, 2)} m/s) yere değdi${result.manual ? ' (elle iniş)' : ''}.${result.grade === 'marginal' ? ' Temas yönelimi ya da açısal hızı iniş takımının sınandığı 3σ zarfının dışındaydı (sınırda iniş).' : ''} Başka bir profil ya da güdümle karşılaştır.` };
   }
   if (result.tip && !result.tip.stable && !(result.env && result.env.vel === false)) {
     return { kind: 'bad', title: 'Araç devrildi', rows,
-      detail: `Temas hızı zarf içindeydi ama yatay hız, açısal hız ve yatıklığın taşıdığı enerji aracı ayaklarının üstünden devirmeye yetti. ${result.manual ? 'Elle inişte son metrelerde yatay hızı ve yatıklığı sıfırlayın.' : 'Bozulma eklendiyse ya da seyrüsefer hatası büyükse görevi baştan uçurun.'}` };
+      detail: `Temas hızı zarf içindeydi ama yatay hız, açısal hız ve yatıklığın taşıdığı enerji aracı ayaklarının üstünden devirmeye yetti. ${result.manual ? 'Elle inişte son metrelerde yatay hızı ve yatıklığı sıfırlayın.' : 'Bozulma eklendiyse ya da seyrüsefer hatası büyükse görevi baştan uçur.'}` };
   }
   return { kind: 'bad', title: 'Sert temas', rows,
-    detail: `Temas hızı güvenli sınırı aştı: dikey ${fmt(Math.abs(vz), 2)} m/s (sınır ${fmt(vzMax, 2)}), yatay ${fmt(vh, 2)} m/s (sınır ${fmt(SAFE_VH, 2)}). Dikey sınır yatay hız arttıkça ${fmt(TOUCH.VZ0, 2)} m/s'den ${fmt(TOUCH.VZ4, 2)} m/s'ye iner. ${result.manual ? 'Elle inişte son yüz metrede itkiyi artırıp dikey hızı düşürün ya da otopilotla deneyin.' : 'Bozulma eklendiyse ya da yakıt yetmediyse görevi baştan uçurun ya da başka bir güdüm deneyin.'}` };
+    detail: `Temas hızı güvenli sınırı aştı: dikey ${fmt(Math.abs(vz), 2)} m/s (sınır ${fmt(vzMax, 2)}), yatay ${fmt(vh, 2)} m/s (sınır ${fmt(SAFE_VH, 2)}). Dikey sınır yatay hız arttıkça ${fmt(TOUCH.VZ0, 2)} m/s'den ${fmt(TOUCH.VZ4, 2)} m/s'ye iner. ${result.manual ? 'Elle inişte son yüz metrede itkiyi artırıp dikey hızı düşür ya da otopilotla dene.' : 'Bozulma eklendiyse ya da yakıt yetmediyse görevi baştan uçur ya da başka bir güdüm dene.'}` };
 }
 
 // ---------------------------------------------------------------- görev iptali (abort.js sonucu → düz dil)

@@ -1,4 +1,4 @@
-// LS19 arayüzü: HUD, görev paneli (olaylar, Δv bütçesi, grafikler, yörünge elemanları)
+// LS19 arayüzü: HUD, görev paneli (olaylar, Δv bütçesi, grafikler, yörünge öğeleri)
 import * as E from './engine.js';
 import { STAGES } from './mission.js';
 import { VIEW, LUNAR_SITES, DEFAULT_SITE, siteOf, planTime } from './moonsite.js';
@@ -135,7 +135,7 @@ export class UI {
   moonSiteInfo(note = '') {
     const S = siteOf($('#cfgMoonSite').value), el = $('#moonSiteInfo'); if (!el) return;
     const ll = `${fmt(Math.abs(S.latDeg), 4)}° ${ns(S.latDeg)} ${fmt(Math.abs(S.lonDeg), 4)}° ${ew(S.lonDeg)}`;
-    el.textContent = (note ? note + '. ' : '') + `${ll} · yerel yarıçap ${fmt(S.r, 2)} km (${S.src}). Değiştirince Tasarla'ya basın.`;
+    el.textContent = (note ? note + '. ' : '') + `${ll} · yerel yarıçap ${fmt(S.r, 2)} km (${S.src}). Değiştirince Tasarla'ya bas.`;
     el.classList.toggle('warn', !!note);
   }
   // roket seçimi (yalnız arayüz durumu; görevi app.js yeniden tasarlar). pay: iniş aracı kütlesi (kg; tasarım varsa ondan)
@@ -214,8 +214,8 @@ export class UI {
     if (D.profile === 'HALO') {
       const H = D.HALO;
       line([[`Halo girişi (NRI): ~${utcShort(D.ARRIVAL.t_P)}`]]);
-      line([[`${H.name}: periyot ${fmt(H.T / 86400, 2)} g, perilün ${fmt(H.stats.rpKm, 0)} km, apolün ${fmt(H.stats.raKm, 0)} km, kararlılık ν ${fmt(H.stability, 2)}`]]);
-      line([[`Halo'dan ayrılış (${D.DEP.from === 'apo' ? 'apolünden' : 'perilünden'}): ~${utcShort(D.DEP.t)} · LLO girişi ~${utcShort(D.LLO.tP)}`]]);
+      line([[`${H.name}: periyot ${fmt(H.T / 86400, 2)} g, periselen ${fmt(H.stats.rpKm, 0)} km, aposelen ${fmt(H.stats.raKm, 0)} km, kararlılık ν ${fmt(H.stability, 2)}`]]);
+      line([[`Halo'dan ayrılış (${D.DEP.from === 'apo' ? 'aposelenden' : 'periselenden'}): ~${utcShort(D.DEP.t)} · LLO girişi ~${utcShort(D.LLO.tP)}`]]);
     } else line([['Ay yörüngesine varış: ~' + utcShort(D.ARRIVAL.t_P)]]);
     line([['İniş: ~'], [utcShort(tTouch), true]]);
     line([[`İniş yerinde Güneş ${fmt(D.sunElAtLanding ?? sunElevationAtSite(tTouch), 1)}° (Apollo 11'de 10,8°)`]]);
