@@ -57,6 +57,7 @@ export class AscentView {
     // yeniden basılması) bu çağrı hiçbir şey eklemeden çıkar. Eskiden iki çağrı da roket ve dünya grubunu ekliyor, sıraya göre görünen roket gizli kalabiliyordu.
     // Saturn V modeli yüklenemezse roketsiz kalkış yerine ölçüden çizilen genel roket gösterilir.
     const template = (spec.lv === 'saturnv' ? await glb('saturnv', 'models/rockets/saturnv.glb') : null) || makeLaunchVehicle(spec.lv === 'saturnv' ? 'generic' : spec.lv);
+    if (spec.lv === 'saturnv' && template.userData.yedek) template.scale.set(5.03 / 1.7, 110.6 / 54, 5.03 / 1.7);      // yedek gövde Saturn V boyunda: kademe kesmeleri (42,1; 72,9 m) onun ölçüsündedir
     const skyMat = await (this._skyMatP || (this._skyMatP = this.skyMaterial())), mlScene = spec.pad === 'ml' ? await glb('ml', 'models/rockets/ml.glb') : null;
     if (gen !== this._ascGen) return false;
     // kesme düzlemli kopya: keep = [alt, üst] (m; üst yoksa yalnız alt sınır), parça = yalnız o etiketli parça görünür
@@ -191,10 +192,9 @@ export class AscentView {
     try {
       const { Sky } = await import('three/addons/objects/Sky.js'), S = Sky.SkyShader;
       const vs = '#include <common>\n#include <logdepthbuf_pars_vertex>\n' + S.vertexShader.replace('gl_Position.z = gl_Position.w; // set z to camera.far', '#include <logdepthbuf_vertex>');
-      // Preetham ufkun ilk ~7°'sinde çok kalın havada ışığı söndürür (koyu zeytin yeşili şerit); gerçekte ufuk koyulaşmaz: o şerit 7°'deki rengi alır
-      const fs = '#include <logdepthbuf_pars_fragment>\nuniform float skyFade, skyGain; uniform vec3 skyTint;\n' + S.fragmentShader.replace('acos( max( 0.0, dot( up, direction ) ) )', 'acos( max( 0.12, dot( up, direction ) ) )').replace('vec3 direction = normalize( vWorldPosition - cameraPosition );', '#include <logdepthbuf_fragment>\n\t\t\tvec3 direction = normalize( vWorldPosition - cameraPosition );')
+      const fs = '#include <logdepthbuf_pars_fragment>\nuniform float skyFade, skyGain; uniform vec3 skyTint;\n' + S.fragmentShader.replace('vec3 direction = normalize( vWorldPosition - cameraPosition );', '#include <logdepthbuf_fragment>\n\t\t\tvec3 direction = normalize( vWorldPosition - cameraPosition );')
         .replace('gl_FragColor = vec4( retColor, 1.0 );', 'gl_FragColor = vec4( retColor * skyGain * skyTint, skyFade );');
-      if (!vs.includes('logdepthbuf_vertex') || !fs.includes('skyFade );') || !fs.includes('max( 0.12,')) throw new Error('Sky gölgelendiricisi beklenen biçimde değil');
+      if (!vs.includes('logdepthbuf_vertex') || !fs.includes('skyFade );')) throw new Error('Sky gölgelendiricisi beklenen biçimde değil');
       const u = THREE.UniformsUtils.clone(S.uniforms); Object.assign(u, { skyFade: { value: 0 }, skyGain: { value: 0.8 }, skyTint: { value: new THREE.Vector3(1, 1, 1) } });
       u.turbidity.value = 2.6; u.rayleigh.value = 1.3; u.mieCoefficient.value = 0.005; u.mieDirectionalG.value = 0.8;
       const m = new THREE.ShaderMaterial({ name: 'LS19Sky', uniforms: u, vertexShader: vs, fragmentShader: fs, side: THREE.BackSide, transparent: true, depthWrite: false });

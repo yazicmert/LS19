@@ -141,6 +141,7 @@ export function makeLaunchVehicle(key) {
       latheY(g, [[0.3, 2.0], [0.55, 0.9]], K.dark, 0, z).userData.part = 'booster';
     }
   } else if (key === 'generic') {
+    g.userData.yedek = true;
     // genel (temsilî) fırlatma aracı: iki kademeli, 3,4 m çaplı, ~54 m; üstte genel TLI kademesi + iniş aracı kaportanın içinde
     const R = 1.7;
     for (let i = 0; i < 5; i++) { const a = (i / 4) * 2 * Math.PI, rr = i === 4 ? 0 : 1.0; latheY(g, [[0.25, 0.9], [0.18, 0.65], [0.42, 0]], K.nb, rr * Math.cos(a), rr * Math.sin(a)); }

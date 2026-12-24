@@ -73,6 +73,12 @@ for (const [k, boy, en] of [['f9', 70, null], ['fh', 70, 12.2], ['sls', 98.1, nu
   const V = verts(RM.makeLaunchVehicle(k)), h = lim(V, 1), core = lim(verts(RM.makeLaunchVehicle(k)).filter((p) => p[1] > 41.16 && p[1] < 47.5), 0);
   check(`${k}: boy ${boy} m${en ? `, genişlik ${en} m` : ''}`, Math.abs(h[1] - Math.max(0, h[0]) - boy) < 0.7 && (!en || Math.abs(core[1] - core[0] - en) < 0.3), `${(h[1] - Math.max(0, h[0])).toFixed(1)} m${en ? `, ${(core[1] - core[0]).toFixed(2)} m` : ''}`);
 }
+{ // Saturn V modeli inmezse: yedek gövde ölçeklenir, son kesmenin üstünde gövde kalır; atmosfer kabuğu gök kubbesinin altında çizilir
+  const src = fs.readFileSync(new URL('../js/ascentview.js', import.meta.url), 'utf8'), m = /template\.scale\.set\(5\.03 \/ 1\.7, 110\.6 \/ (\d+)/.exec(src), g = RM.makeLaunchVehicle('generic'), h = lim(verts(g), 1);
+  check('Saturn V yedek gövdesi Saturn V boyunda (kademe kesmeleri gövdenin içinde)', g.userData.yedek === true && m && Math.abs(h[1] * 110.6 / +m[1] - 110.6) < 0.5 && ROCKETS.SATURN_V.ascent.events.every((e) => !(e.cut > 100)), `${h[1].toFixed(1)} m → 110,6 m`);
+  const sc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8');
+  check('kalkışta atmosfer kabuğu gök kubbesinden önce çizilir (ufukta koyu şerit yok)', /this\.atm\.renderOrder = this\.asc && [^;]*BackSide \? -10 : 0/.test(sc) && /sky\.renderOrder = -9/.test(src));
+}
 // rampa yüzeyi: roket tabanı sekizgenin üstünde (motorlar betona gömülmez)
 for (const k of ['LC-39A', 'SLC-40', 'SLC-41', 'generic']) {
   const B = PM.buildPad(THREE, mergeGeometries, k), v = verts(B.group, (o) => o.userData.kind === 'base' && !!o.geometry.index), up = lim(v, 1)[1];
