@@ -27,6 +27,9 @@ const keep = new Set(same), man = new Set(Object.keys(manual));
 const missing = [...keys].filter((k) => !(k in EN) && !keep.has(k));
 check(`her Türkçe metnin İngilizcesi var (${keys.size} metin)`, missing.length === 0, missing.length ? show(missing) + ' — node tools/i18n_cikar.mjs --eksik' : '');
 const orphan = Object.keys(EN).filter((k) => !keys.has(k) && !man.has(k));
+// karşılıkta Türkçe birim ve kısaltma kalmasın (AM saat eki olabilir: yalnız sayı + AM + ayraç aranır)
+const kalan = Object.entries(EN).filter(([, v]) => typeof v === 'string' && /(^|[\s(])(sa|dk|AB|3B|vd\.)(?=$|[\s),;:/])/.test(v)); check('İngilizce karşılıklarda Türkçe birim ya da kısaltma yok (sa, dk, AB, 3B, vd.)', kalan.length === 0, show(kalan.map((x) => x[1])));
+{ const kb = fs.readFileSync(new URL('../js/astui.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/pickcard.js', import.meta.url), 'utf8'); check('kartlarda birimler dilden gelir (UNIT)', !/\} (sa|dk|AM|AB)[`)\s]/.test(kb)); }
 check('sözlükte artık (kaynakta olmayan) anahtar yok', orphan.length === 0, show(orphan));
 const sameIn = [...keep].filter((k) => k in EN);
 check('"same" listesindekiler sözlükte değil', sameIn.length === 0, show(sameIn));

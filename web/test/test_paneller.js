@@ -103,8 +103,22 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   T.watch = []; T.passes = []; check('liste boşken üst kart "hesaplanıyor" demez', /takip listesi boş/.test(ust()));
   T.watch = [25544]; T.passBusy = false; T.passT = Date.now(); check('hesap bitip geçiş yoksa üst kart bunu söyler', /geçiş yok/.test(ust()) && !/hesaplanıyor/.test(ust()));
   // aynı geçiş, liste yeniden hesaplansa da bir kez bildirilir; ileti görünür olduğu andaki yönü söyler (doğuş yönünü değil)
-  const gc = (id, ms) => ({ id, name: 'X', rise: { ms, az: 270 }, max: { ms, az: 0, el: 40 }, set: { ms: ms + 6e5, az: 90 }, visible: true, visFrom: ms + 1e5, visAz: 180 }), bil = []; T.onToast = (m) => bil.push(m);
-  T.fire(gc(25544, 1e12)); T.fire(gc(25544, 1e12 + 3000)); check('aynı geçiş iki kez bildirilmez', bil.length === 1 && /G yönünde görünüyor/.test(bil[0])); T.fire(gc(25544, 1e12 + 5.6e6)); T.fire(gc(20580, 1e12)); check('sonraki geçiş ve başka uydu bildirilir', bil.length === 3);
+  const gc = (id, ms) => ({ id, name: 'X', rise: { ms, az: 270 }, max: { ms, az: 0, el: 40 }, set: { ms: ms + 6e5, az: 90 }, visible: true, visFrom: ms + 1e5, visTo: ms + 3e5, visAz: 180 }), bil = []; T.onToast = (m) => bil.push(m);
+  T.fire(gc(25544, 1e12)); T.fire(gc(25544, 1e12 + 3000)); check('aynı geçiş iki kez bildirilmez', bil.length === 1 && /yön G:/.test(bil[0]) && /Saat \d\d:\d\d \(\S+\)/.test(bil[0]) && !/'de/.test(bil[0])); T.fire(gc(25544, 1e12 + 5.6e6)); T.fire(gc(20580, 1e12)); check('sonraki geçiş ve başka uydu bildirilir', bil.length === 3);
+  // görünür geçiş uydu gölgeye girince biter, batınca değil
+  { const n = Date.now(), p = { ...gc(25544, n - 4e5), set: { ms: n + 2e5, az: 90 } }; T.passes = [p]; const a = T.nextPass(true), b = T.nextPass(false); T.passes = [{ ...p, visTo: n + 6e4 }];
+    check('üst kart: görünürlük bitince (gölge) "ŞİMDİ" denmez; sürerken bitişi yazılır', a === null && b === p && T.nextPass(true) && /ŞİMDİ görünür · bitiş \d\d:\d\d \(\S+\)/.test(ust())); T.passes = []; }
+  // saatler konumun diliminde ve dilimin adıyla; dilimi bilinmeyen konumda cihazınki
+  { const G = await import('../js/gecissaati.js'), { CITIES } = await import('../js/tracker.js'), ms = Date.parse('2026-12-24T22:30:00Z'), ist = CITIES[0], ny = { tz: 'America/New_York', name: 'NY' };
+    check('geçiş saati konumun diliminde', G.saat(ms, ist) === '01:30' && G.saat(ms, ny) === '17:30' && G.dilimAdi(ist, ms) === 'İstanbul saati (GMT+3)' && G.fark(ms, ny) === 'GMT−5' && G.dilimAdi({ name: 'Özel konum' }, ms).startsWith('cihazının saati: '));
+    check('bugün/yarın da o dilimde', G.gun(ms, ist, ms - 2 * 3600e3) === 'Yarın' && G.gun(ms, ny, ms - 2 * 3600e3) === 'Bugün');
+    check('eski kayıtta dilim yerleşik kentten tamamlanır, başka yerde ya da bozuksa boş kalır', gozlemciOku({ name: 'İstanbul', lat: 41.0082, lon: 28.9784 }).tz === 'Europe/Istanbul' && !gozlemciOku({ name: 'İstanbul', lat: 10, lon: 20 }).tz && !gozlemciOku({ name: 'x', lat: 1, lon: 2, tz: 'Yok/Yer' }).tz);
+    check('JPL tarihleri arayüz biçiminde', G.jplTarih('2027-Dec-29 14:23') === '29 Ara 2027 14:23' && G.jplTarih('2004-Jun-19') === '19 Haz 2004' && G.jplTarih('?') === '?', G.jplTarih('2027-Dec-29 14:23')); }
+  // gökyüzü çiziminde saat etiketleri birbirine binmez, çizimin dışına taşmaz
+  { const { etiketYerlestir } = await import('../js/skyui.js'); let kotu = 0, s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 500; k++) { const a = r() * 6.28, b = a + 0.4 + r() * 2.7, n = (q, R) => ({ x: 118 + R * Math.cos(q), y: 118 + R * Math.sin(q) }), L = etiketYerlestir([{ ...n((a + b) / 2, r() * 90), w: 82 }, { ...n(a, 100), w: 50 }, { ...n(b, 100), w: 50 }], 236, 236);
+      if (L.some((e) => e.lx < 0 || e.lx + e.w > 236 || e.ly < 9 || e.ly > 236) || L.some((e, i) => L.slice(i + 1).some((f) => e.lx < f.lx + f.w && f.lx < e.lx + e.w && Math.abs(e.ly - f.ly) < 11))) kotu++; }
+    check('gökyüzü çizimi: etiketler çizimin içinde ve ayrık (500 rastgele geçiş)', kotu === 0, `${kotu} kötü`); }
   // yer izi: geçmiş ve gelecek parçalar uydunun altında birleşir; işaret uydu noktasıyla (temeToIcrf) aynı yerdedir; yörünge verisi yenilenince iz de yenilenir
   const E = await import('../js/engine.js'), PS = await import('../js/passes.js'), EO = await import('../js/earth.js'); EO.loadEarthOrientation(JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url))));
   E.setProvider({ ttMinusUtc: EO.ttMinusUtc, earthIcrfToItrf: (t) => EO.icrfToItrfFast(E.jdTdb(t)) }); const kam = new THREE.PerspectiveCamera(), tuval = { clientWidth: 800, clientHeight: 600 };

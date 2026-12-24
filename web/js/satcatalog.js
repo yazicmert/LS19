@@ -55,8 +55,8 @@ export const MODELS = {
   noaa20:    { title: 'NOAA-20 (JPSS-1)', size: 11.2, src: 'eyes', rot: [-Math.PI, 0, 0] },
   noaa21:    { title: 'NOAA-21 (JPSS-2)', size: 10.6, src: 'eyes', rot: [-Math.PI, 0, 0] },
   gracefo:   { title: 'GRACE-FO', size: 3.25, src: 'eyes', rot: [0, 0, 0] },
-  polar:     { title: 'Polar', size: 142, src: 'eyes', rot: [0, 0, 0] },
-  image:     { title: 'IMAGE', size: 502, src: 'eyes', rot: [Math.PI / 2, 0, Math.PI / 2] },
+  polar:     { title: 'Polar', size: 142, bom: true, src: 'eyes', rot: [0, 0, 0] },
+  image:     { title: 'IMAGE', size: 502, bom: true, src: 'eyes', rot: [Math.PI / 2, 0, Math.PI / 2] },
 };
 // model kaynağının kısa adı (bilgi kartı)
 export const SRC_TITLE = { nasa3d: 'NASA 3D Resources', eyes: 'NASA Eyes on the Earth' };
@@ -78,7 +78,7 @@ const BY_NAME = [
   [/^TDRS ([3-9]|10)$/, 'tdrs1', null],
   [/^TDRS 1[1-3]$/, 'tdrs3', null],
   [/^GOES 1[6-9]$/, 'goes', null],
-  [/^(INTELSAT|SES-|ASTRA|EUTELSAT|ECHOSTAR|GALAXY|TELSTAR|ANIK|AMC-|DIRECTV|SIRIUS|SKYNET|NILESAT|YAHSAT|INMARSAT)/, 'ssl1300', 'SSL-1300 sınıfı ticari GEO platformunun temsili modeli — bu uydunun kendi modeli yayımlanmamıştır'],
+  [/^(INTELSAT|SES-|ASTRA \d|EUTELSAT|ECHOSTAR|GALAXY|TELSTAR|ANIK|AMC-|DIRECTV|SIRIUS|SKYNET|NILESAT|YAHSAT|INMARSAT)/, 'ssl1300', 'SSL-1300 sınıfı ticari GEO platformunun temsili modeli — bu uydunun kendi modeli yayımlanmamıştır'],
   [/^GRACE-FO/, 'gracefo', null],
 ];
 // otomatik eklenen modeller (tools/model/uydu.mjs → satcatalog_oto.js): elle yazılanlar önceliklidir
@@ -87,10 +87,11 @@ for (const [id, k] of Object.entries(OTO.byId)) if (!BY_ID[id] && MODELS[k]) BY_
 // Ay uyduları (Horizons): LRO ve ARTEMIS P1/P2 (THEMIS B/C)
 export const MOON_MODELS = { LRO: 'lro', 'ARTEMIS P1': 'themis', 'ARTEMIS P2': 'themis' };
 
-export function modelFor(id, name = '') {
+// tur: ortalama hareket (tur/gün), biliniyorsa: SSL-1300 kalıbı yalnız yer eşzamanlı uydulara verilir (600 km'deki SIRIUS-A ve -B küçük uydulardır)
+export function modelFor(id, name = '', tur = null) {
   let e = BY_ID[+id], note = null;
   if (Array.isArray(e)) { note = e[1]; e = e[0]; }
-  if (!e) for (const [re, k, n] of BY_NAME) if (re.test(name)) { e = k; note = n; break; }
+  if (!e) for (const [re, k, n] of BY_NAME) if (re.test(name) && (k !== 'ssl1300' || tur == null || (tur > 0.95 && tur < 1.05))) { e = k; note = n; break; }
   return e ? { key: e, ...MODELS[e], note } : null;
 }
 // görünür olacağı en büyük kamera uzaklığı (km): büyük yapılar daha uzaktan

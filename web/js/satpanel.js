@@ -1,6 +1,6 @@
 // Uydular sekmesi (ui.js'ten ayrıldı; UI'ya karıştırılır): uydu katmanına bağlanma, grup listesi, arama, Ay uyduları ve seçili uydunun ayrıntı tablosu.
 import * as E from './engine.js';
-import { SAT_GROUPS } from './satlayer.js';
+import { SAT_GROUPS, PROXY_LABELS } from './satlayer.js';
 import { fmt } from './format.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 
@@ -21,7 +21,7 @@ export class SatPanel {
     if (L.n > 0) {
       const ep = new Date(L.epochMs).toISOString().slice(0, 16).replace('T', ' ');
       const y0 = L.src ? L.src.yas + (Date.now() - L.src.t) / 1000 : 0, yas = y0 >= 60 ? y0 : 0;      // iniş anındaki yaş + o andan beri geçen süre
-      line(`${fmt(L.n, 0)} aktif uydu · kaynak: ${L.src ? L.src.kaynak : '—'}${!yas ? '' : yas < 48 * 3600 ? ` (${fmt(yas / 3600, 1)} sa önce)` : ` (${fmt(yas / 86400, 0)} gün önce)`}`);
+      line(`${fmt(L.n, 0)} aktif uydu · kaynak: ${!L.src ? '—' : PROXY_LABELS.includes(L.src.kaynak) ? 'CelesTrak kopyası' : L.src.kaynak}${!yas ? '' : yas < 48 * 3600 ? ` (${fmt(yas / 3600, 1)} sa önce)` : ` (${fmt(yas / 86400, 0)} gün önce)`}`);
       line(`Yörünge öğeleri çağı: ~${ep} UTC`);
     } else line(L.info.status);
     const ul = $('#satGroups'); ul.replaceChildren();

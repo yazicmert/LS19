@@ -1,13 +1,18 @@
 // Asteroit arayüzü: katalog sekmesi ve bilgi kartı satırları. Saptırma denemeleri Laboratuvar'dadır (deflectui.js); buradan yalnız oraya geçilir.
 import { AU } from './deflect.js';
 import { AST_GROUPS } from './asteroids.js';
-import { fmt } from './format.js';
-import { sig, LD, distText as dist } from './labtext.js';
+import { fmt, fmtEksi } from './format.js';
+import { jplTarih } from './gecissaati.js';
+import { sig, LD, sizeText, distText as dist } from './labtext.js';
 import { $, mk, aramaKutusu, listeKur } from './uiutil.js';
-import { LOC, UNIT, t } from './i18n.js';
+import { LOC, UNIT, t, isEn, hataMetni } from './i18n.js';
 
 // katalog kümelerinin adları (sunucunun Türkçe "aciklama" alanı yerine: arayüz dilinde gösterilsin)
 const SET_NAMES = { neo: "Dünya'ya yakın asteroitler (tümü)", mb: 'Ana kuşak (H < 13,5) + Jüpiter Truvalıları (H < 13)' };
+// şekil modellerinin künyesi katalogda Türkçedir (models/ast/katalog.json): yazar adları kalır, "vd.", "radar modeli" ve açıklamalar çevrilir
+const KUNYE = [[/ vd\./g, ' et al.'], [/ radar modeli/g, ' radar model'], [/^Radar modeli/, 'Radar model'], [/ modeli$/, ' model'], [/\(geri yönlü\)/, '(retrograde)'], [/\(ana gövde\)/, '(primary body)'],
+  [/radar \+ uyarlamalı optik şekli; yüzey dokusu temsilî/, 'radar + adaptive-optics shape; illustrative surface texture']];
+export const kaynakAdi = (s, en = isEn) => (en ? KUNYE.reduce((a, [k, v]) => a.replace(k, v), String(s)) : s);
 export class AstUI {
   // openLab(i, opts): Laboratuvar çalışma alanında saptırma deneyini bu asteroitle açar (app.js)
   constructor({ world, asts, getT, focusOn, setCam, ui, openLab }) {
@@ -73,16 +78,16 @@ export class AstUI {
   card(d) {
     const rows = [];
     rows.push(['Grup', d.group], ['Sınıf', d.cls]);
-    rows.push(['Mutlak parlaklık H', fmt(d.H, 2)], ['Çap', d.D > 0 ? `${sig(d.D, 3)} km ${d.Dmeas ? '(ölçülmüş)' : '(H ve albedodan tahmini)'}` : '—']);
+    rows.push(['Mutlak parlaklık H', fmt(d.H, 2)], ['Çap', d.D > 0 ? d.Dmeas ? `${sig(d.D, 3)} km (ölçülmüş)` : `${sizeText(d.D)} ${d.alb ? '(H ve albedodan tahmini)' : '(H’den tahmini, albedo 0,14 varsayıldı)'}` : '—']);
     if (d.alb) rows.push(['Albedo', fmt(d.alb, 3)]);
-    if (d.rot) rows.push(['Dönme periyodu', `${sig(d.rot, 4)} sa`]);
+    if (d.rot) rows.push(['Dönme periyodu', `${sig(d.rot, 4)} ${UNIT.h}`]);
     if (d.spec) rows.push(['Tayf türü', d.spec]);
     rows.push(['a / e / i', `${fmt(d.a, 4)} ${UNIT.au} / ${fmt(d.e, 4)} / ${fmt(d.inc, 2)}°`], ['Günberi / günöte', `${fmt(d.q, 4)} / ${fmt(d.Q, 4)} ${UNIT.au}`],
       ['Yörünge periyodu', d.P > 2 ? `${fmt(d.P, 2)} yıl` : `${fmt(d.P * 365.25, 1)} gün`],
-      ['Dünya MOID', d.moid != null ? `${fmt(d.moid, 5)} ${UNIT.au} (${sig(d.moid * AU / LD, 3)} AM)` : '—'],
+      ['Dünya MOID', d.moid != null ? `${fmt(d.moid, 5)} ${UNIT.au} (${sig(d.moid * AU / LD, 3)} ${UNIT.ld})` : '—'],
       ["Güneş'e uzaklık", `${fmt(d.dSun, 4)} ${UNIT.au}`], ["Dünya'ya uzaklık", dist(d.dEarth)], ['Güneş merkezli hız', `${fmt(d.v, 2)} km/s`]);
-    if (d.nextCa) rows.push(['Sonraki yakın geçiş (JPL)', `${d.nextCa.cd} · ${dist(d.nextCa.dist)}`]);
-    if (d.sentry) rows.push(['Sentry çarpma olasılığı', `${sig(d.sentry.ip, 2)} (${d.sentry.range}, Palermo ${fmt(d.sentry.ps, 2)})`]);
+    if (d.nextCa) rows.push(['Sonraki yakın geçiş (JPL)', `${jplTarih(d.nextCa.cd)} TDB · ${dist(d.nextCa.dist)}`]);
+    if (d.sentry) rows.push(['Sentry çarpma olasılığı', `${sig(d.sentry.ip, 2)} (${d.sentry.range}, Palermo ${fmtEksi(d.sentry.ps, 2)})`]);
     if (d.discovery) rows.push(['Keşif', d.discovery]);
     const u = uRunout(d.cc);
     rows.push(['Yörünge belirsizliği (U)', u ? `${d.cc} (0 en iyi, 9 en kötü) · ortalama anomali belirsizliği ${u} / 10 yıl` : `${d.cc ?? '—'} (0 en iyi, 9 en kötü)`],
@@ -93,10 +98,10 @@ export class AstUI {
       const sh = d.shape, yon = sh.yontem === 'uzay' ? ['Uzay aracı görüntüleme', 'Çok yüksek: yüzey ayrıntıları (krater, kaya) çözülmüş'] : sh.yontem === 'radar' && sh.req_km > 20 ? ['Radar ve uyarlamalı optik', 'Orta: kilometre ölçeğinde genel biçim (büyük çukurlar dahil)'] : sh.yontem === 'radar' ? ['Radar görüntüleme', 'Yüksek: onlarca metre ayrıntı, çukurlar dahil'] :
         ['Işık eğrisi tersine çevirme', sh.nonconvex ? 'Orta: dışbükey olmayan model, ince yüzey ayrıntısı yok' : 'Düşük: dışbükey şekil, çukur ve yüzey ayrıntısı yok (boyut, dönme ve genel biçim güvenilir)'];
       rows.push(['Şekil yöntemi', yon[0]], ['Şekil doğruluğu', yon[1]],
-        ['3B şekil modeli', `gerçek şekil (${sh.kaynak})${sh.damit ? ' · dönme ekseni ve fazı modelden' : sh.tex ? ' · renk ve normal dokulu' : ' · NASA PDS Küçük Cisimler Düğümü'} · hacim eşdeğeri yarıçap ${fmt(sh.req_km, sh.req_km < 1 ? 3 : 1)} km`]);
+        ['3B şekil modeli', `gerçek şekil (${kaynakAdi(sh.kaynak)})${sh.damit ? ' · dönme ekseni ve fazı modelden' : sh.tex ? ' · renk ve normal dokulu' : ' · NASA PDS Küçük Cisimler Düğümü'} · hacim eşdeğeri yarıçap ${fmt(sh.req_km, sh.req_km < 1 ? 3 : 1)} km`]);
     }
     if (d.detailLoading) rows.push(['Ayrıntılar', 'JPL SBDB’den alınıyor…']);
-    if (d.detailErr) rows.push(['Ayrıntılar', 'alınamadı (' + String(d.detailErr).replace(/<[^>]*>/g, '').slice(0, 60) + ')']);
+    if (d.detailErr) rows.push(['Ayrıntılar', t('alınamadı ({0})', hataMetni(String(d.detailErr).replace(/<[^>]*>/g, '').slice(0, 60)))]);
     const fn = (d.fullname || '').trim();
     return { title: d.name, sub: `${fn && fn !== d.name ? fn : 'JPL Small-Body Database'}${d.pha ? ' · potansiyel tehlikeli' : ''}`, rows };
   }

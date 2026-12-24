@@ -6,7 +6,7 @@
 // 13 piksellik bir uyduda kaburga şeritleri ve 12 dilimli silindirler seçilmez (kaburgalar piksel altında kalır, panele renk olarak karışır). Gerçek (NASA) modeli olan uydular yakınlaşınca SatModels'e bırakılır.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { FAMILY_KEYS, FAMILY_DIR } from './satfamilies.js';
+import { FAMILIES, FAMILY_KEYS, FAMILY_DIR } from './satfamilies.js';
 
 const MAX_INST = 1500;           // aynı anda en çok model
 const MAX_DIST = 60000;          // km: bundan uzaktaki uydular yalnız nokta
@@ -94,6 +94,32 @@ export function farGeometry(geo) {
 }
 
 const YEDEK_AILE = 'bus';
+// Kodla kurulan aileler (satfamilies.js kod: true). Eksenler ailelerle aynı: Y başucu, Z uçuş yönü, X yörünge normali; ölçüler metre, yayımlanmış yaklaşık değerler
+// Tiangong: Tianhe çekirdeği (16,6 m) uçuş ekseninde, laboratuvar modülleri (17,9 m) düğümün iki yanında; uçlarında ~27 m'lik esnek güneş kanatları
+export function tiangongGeometrisi() {
+  const P = [], N = [], C = [], v = new THREE.Vector3(), beyaz = [0.80, 0.80, 0.78], gri = [0.42, 0.43, 0.45], panel = [0.045, 0.07, 0.17], altin = [0.55, 0.38, 0.12];
+  const ekle = (g, renk, m) => {
+    const q = g.toNonIndexed(), p = q.attributes.position, n = q.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(m);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); C.push(...renk); }
+    g.dispose(); q.dispose();
+  };
+  const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), RX = new THREE.Matrix4().makeRotationX(Math.PI / 2), RZ = new THREE.Matrix4().makeRotationZ(Math.PI / 2);
+  const sil = (r, r2, boy, eksen, x, y, z, renk) => ekle(new THREE.CylinderGeometry(r, r2, boy, 20), renk, T(x, y, z).multiply(eksen === 'z' ? RX : RZ));
+  const kutu = (a, b, c, x, y, z, renk) => ekle(new THREE.BoxGeometry(a, b, c), renk, T(x, y, z));
+  // Tianhe: düğüm (önde), dar çalışma bölümü, geniş bölüm, arka kapı
+  ekle(new THREE.SphereGeometry(1.5, 20, 14), beyaz, T(0, 0, 0));
+  sil(1.4, 1.4, 5.6, 'z', 0, 0, -3.6, beyaz); sil(1.4, 2.1, 1.2, 'z', 0, 0, -7, gri); sil(2.1, 2.1, 6.6, 'z', 0, 0, -10.9, beyaz); sil(1.2, 1.2, 1, 'z', 0, 0, -14.7, gri); sil(0.75, 0.75, 1.4, 'z', 0, 0, 1.9, gri);
+  for (const s of [-1, 1]) {
+    kutu(9, 0.06, 2.6, s * 6.2, 0.4, -5, panel); kutu(9, 0.09, 0.12, s * 6.2, 0.4, -5, altin);                                   // Tianhe'nin kendi kanatları
+    sil(0.8, 0.8, 1.2, 'x', s * 1.8, 0, 0, gri); sil(2.1, 2.1, 9.5, 'x', s * 7, 0, 0, beyaz); sil(1.4, 1.4, 6.6, 'x', s * 15, 0, 0, beyaz); kutu(3, 0.5, 0.5, s * 19.6, 0, 0, gri);
+    for (const d of [-1, 1]) { kutu(3.6, 0.06, 26, s * 25, 0, d * 14.2, panel); kutu(0.14, 0.12, 26, s * 25, 0, d * 14.2, altin); }                  // esnek kanat çifti, modül ucundaki dönel bağda
+    kutu(6, 0.35, 0.35, s * 23.5, 0, 0, gri);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+}
+const KODLU = { tiangong: tiangongGeometrisi };
 function kutuGeometrisi() {
   const g = new THREE.BoxGeometry(2, 2, 3); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.6), 3)); return g;
 }
@@ -111,7 +137,8 @@ export class SatInstancer {
   // Aile modelleri birbirinden bağımsız iner; inmeyenler artan aralıkla yeniden denenir. Eksik ailenin uyduları o sürede genel uydu gövdesiyle (o da
   // yoksa kutuyla) çizilir: noktalar yakında topluca gizlendiği için modeli olmayan uydu tamamen görünmez kalırdı.
   async loadAll(araliklar = [20e3, 60e3, 300e3, 900e3]) {
-    const loader = new GLTFLoader(), eksik = () => FAMILY_KEYS.filter((k) => !this.fam.has(k) || this.fam.get(k).yedek);
+    const loader = new GLTFLoader(), eksik = () => FAMILY_KEYS.filter((k) => !FAMILIES[k].kod && !FAMILIES[k].cizilmez && (!this.fam.has(k) || this.fam.get(k).yedek));
+    for (const k of FAMILY_KEYS) if (KODLU[k]) { const g = KODLU[k](); this.aileKur(k, g, farGeometry(g)); }
     for (let k = 0; ; k++) {
       await Promise.all(eksik().map(async (key) => {
         try {
@@ -139,11 +166,11 @@ export class SatInstancer {
   bindFamilies() {
     if (!this.famKeys || !this.ready) return;
     const n = this.famKeys.length, f = new Int8Array(n);
-    for (let i = 0; i < n; i++) { f[i] = FAMILY_KEYS.indexOf(this.fam.has(this.famKeys[i]) ? this.famKeys[i] : YEDEK_AILE); }
+    for (let i = 0; i < n; i++) { f[i] = FAMILIES[this.famKeys[i]] && FAMILIES[this.famKeys[i]].cizilmez ? -1 : FAMILY_KEYS.indexOf(this.fam.has(this.famKeys[i]) ? this.famKeys[i] : YEDEK_AILE); }
     this.famOf = f; this.dist = new Float32Array(n); this.order = new Uint32Array(n);
     this.sizeKmOf = new Float64Array(FAMILY_KEYS.length); for (const [k, fm] of this.fam) this.sizeKmOf[FAMILY_KEYS.indexOf(k)] = fm.sizeKm;
   }
-  sizeOf(key) { const f = this.fam.get(key) || this.fam.get(YEDEK_AILE); return f ? f.sizeKm * 1000 : 0; }
+  sizeOf(key) { if (FAMILIES[key] && FAMILIES[key].cizilmez) return FAMILIES[key].olcu; const f = this.fam.get(key) || this.fam.get(YEDEK_AILE); return f ? f.sizeKm * 1000 : 0; }
 
   // P, V: ağ iş parçacığından gelen ICRF konum/hız (km, km/s), dt: onlardan bu yana süre (s) · mask/groups: grup görünürlüğü
   // exact(i): ana iş parçacığı SGP4 konumu (yakın uydular için: ağ iş parçacığının dönüşümüyle ~250 m fark vardır) · realIdx: Map(uydu indeksi -> { uid, key }) gerçek modeli olanlar · active(uid): gerçek model şu an çiziliyor mu
