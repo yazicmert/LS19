@@ -74,6 +74,11 @@
     "length": 0.3,
     "diameter": 0.2,
     "span": 12.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2024-04-23",
@@ -167,6 +172,11 @@
     "length": 6.7,
     "diameter": 2.5,
     "span": 17,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2002-05-04",
@@ -260,6 +270,11 @@
     "length": 6.9,
     "diameter": 2.5,
     "span": 17.4,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2004-07-15",
@@ -353,6 +368,11 @@
     "length": 14,
     "diameter": 4.3,
     "span": 19.5,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "1999-07-23",
@@ -448,6 +468,11 @@
     "length": 0.27,
     "diameter": 0.64,
     "span": 1.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-12-15",
@@ -543,6 +568,11 @@
     "length": 0.27,
     "diameter": 0.64,
     "span": 1.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-12-15",
@@ -638,6 +668,11 @@
     "length": 0.27,
     "diameter": 0.64,
     "span": 1.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-12-15",
@@ -733,6 +768,11 @@
     "length": 0.27,
     "diameter": 0.64,
     "span": 1.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-12-15",
@@ -828,6 +868,11 @@
     "length": 0.27,
     "diameter": 0.64,
     "span": 1.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-12-15",
@@ -923,6 +968,11 @@
     "length": 0.27,
     "diameter": 0.64,
     "span": 1.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-12-15",
@@ -1018,6 +1068,11 @@
     "length": 0.27,
     "diameter": 0.64,
     "span": 1.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-12-15",
@@ -1111,6 +1166,11 @@
     "length": 2.8,
     "diameter": 2.5,
     "span": 10,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2008-06-11",
@@ -1204,6 +1264,11 @@
     "length": 6.1,
     "diameter": 3.9,
     "span": 12,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-11-19",
@@ -1297,6 +1362,11 @@
     "length": 6.1,
     "diameter": 3.9,
     "span": 12,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2018-03-01",
@@ -1390,6 +1460,11 @@
     "length": 6.1,
     "diameter": 3.9,
     "span": 12,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2022-03-01",
@@ -1483,6 +1558,11 @@
     "length": 6.1,
     "diameter": 3.9,
     "span": 12,
+    "est": {
+     "mass": true,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2024-06-25",
@@ -1576,6 +1656,11 @@
     "length": 6.5,
     "diameter": 5,
     "span": 13,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2014-02-27",
@@ -1671,6 +1756,11 @@
     "length": 3.1,
     "diameter": 0.7,
     "span": 3.1,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2018-05-22",
@@ -1766,6 +1856,11 @@
     "length": 3.1,
     "diameter": 0.7,
     "span": 3.1,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2018-05-22",
@@ -1832,13 +1927,13 @@
     "type": "P",
     "state": "J",
     "owner": [
-     "ISAS/JAXA"
+     "Institute of Space and Astronautical Sci"
     ],
     "ownerShort": [
      "ISAS/JAXA"
     ],
     "manufacturer": [
-     "Mitsubishi Denki Kabushiki-gaisha, Kamakura Works"
+     "Mitsubishi Electric Co."
     ],
     "bus": "SOLAR B",
     "shape": "Box + 2 Pan",
@@ -1859,6 +1954,11 @@
     "length": 3.8,
     "diameter": 1.6,
     "span": 10.3,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2006-09-22",
@@ -1956,6 +2056,11 @@
     "length": 13.1,
     "diameter": 4.3,
     "span": 13.1,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "1990-04-24",
@@ -2049,6 +2154,11 @@
     "length": 3.8,
     "diameter": 2.5,
     "span": 10,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2018-09-15",
@@ -2142,6 +2252,11 @@
     "length": 1.5,
     "diameter": 2.3,
     "span": 500,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2000-03-25",
@@ -2235,6 +2350,11 @@
     "length": 8,
     "diameter": 6,
     "span": 26,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2023-04-07",
@@ -2307,7 +2427,7 @@
      "NASA JSC"
     ],
     "manufacturer": [
-     "GKNPTs im. M.V. Khrunichev, Roskosmos"
+     "Khrunichev State Research and Production Center"
     ],
     "bus": "77KS",
     "shape": "Cyl + 2 Pan",
@@ -2332,6 +2452,11 @@
     "length": 12.6,
     "diameter": 4.2,
     "span": 23.9,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "1998-11-20",
@@ -2350,8 +2475,8 @@
     "comment": null
    },
    "note": {
-    "en": "GCAT catalogues the station under its first module, Zarya (launched 1998); mass and dimensions below describe that module, not the assembled station.",
-    "tr": "GCAT istasyonu ilk modülü Zarya (1998) adıyla kataloglar; aşağıdaki kütle ve boyutlar istasyonun tamamını değil o modülü anlatır."
+    "en": "GCAT catalogues the station under its first module, Zarya (launched 1998); the mass, dimensions, operator and country below describe that module, not the assembled station.",
+    "tr": "GCAT istasyonu ilk modülü Zarya (1998) adıyla kataloglar; aşağıdaki kütle, boyutlar, işletmeci ve ülke istasyonun tamamını değil o modülü anlatır."
    },
    "model": {
     "key": "iss",
@@ -2428,6 +2553,11 @@
     "length": 2,
     "diameter": 1.1,
     "span": 5.2,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2021-12-09",
@@ -2494,7 +2624,7 @@
     "type": "P",
     "state": "F",
     "owner": [
-     "Centre Nationale d'Etudes Spatiales, Paris",
+     "National Space Research Center",
      "National Oceanic and Atmospheric Administration"
     ],
     "ownerShort": [
@@ -2502,7 +2632,7 @@
      "NOAA"
     ],
     "manufacturer": [
-     "Thales Alenia Space/Cannes (TAS-F)"
+     "Thales Alenia Space"
     ],
     "bus": "Proteus",
     "shape": "Box + 2 Pan",
@@ -2523,6 +2653,11 @@
     "length": 3.7,
     "diameter": 1.9,
     "span": 9.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2016-01-17",
@@ -2616,6 +2751,11 @@
     "length": 5.8,
     "diameter": 2.5,
     "span": 13,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2013-02-11",
@@ -2711,6 +2851,11 @@
     "length": 5.8,
     "diameter": 2.5,
     "span": 13,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2021-09-27",
@@ -2808,6 +2953,11 @@
     "length": 1.2,
     "diameter": 3.6,
     "span": 112,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2015-03-13",
@@ -2905,6 +3055,11 @@
     "length": 1.2,
     "diameter": 3.6,
     "span": 112,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2015-03-13",
@@ -3002,6 +3157,11 @@
     "length": 1.2,
     "diameter": 3.6,
     "span": 112,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2015-03-13",
@@ -3099,6 +3259,11 @@
     "length": 1.2,
     "diameter": 3.6,
     "span": 112,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2015-03-13",
@@ -3194,6 +3359,11 @@
     "length": 2.4,
     "diameter": 1.6,
     "span": 14,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2025-07-30",
@@ -3289,6 +3459,11 @@
     "length": 3.6,
     "diameter": 1.4,
     "span": 10,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2017-11-18",
@@ -3384,6 +3559,11 @@
     "length": 3.6,
     "diameter": 1.4,
     "span": 10.7,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2022-11-10",
@@ -3479,6 +3659,11 @@
     "length": 1.5,
     "diameter": 1.1,
     "span": 11.1,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2012-06-13",
@@ -3572,6 +3757,11 @@
     "length": 2.1,
     "diameter": 0.94,
     "span": 9,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2014-07-02",
@@ -3665,6 +3855,11 @@
     "length": 1.5,
     "diameter": 1.5,
     "span": 3,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2024-02-08",
@@ -3758,6 +3953,11 @@
     "length": 2.1,
     "diameter": 2.4,
     "span": 130,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "1996-02-24",
@@ -3851,6 +4051,11 @@
     "length": 0.3,
     "diameter": 0.2,
     "span": 12.7,
+    "est": {
+     "mass": true,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2024-06-05",
@@ -3944,6 +4149,11 @@
     "length": 0.3,
     "diameter": 0.2,
     "span": 12.7,
+    "est": {
+     "mass": true,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2024-05-25",
@@ -4039,6 +4249,11 @@
     "length": 5.2,
     "diameter": 2.4,
     "span": 5.5,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2020-11-21",
@@ -4134,6 +4349,11 @@
     "length": 5.2,
     "diameter": 2.4,
     "span": 5.5,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2025-11-17",
@@ -4227,6 +4447,11 @@
     "length": 4.8,
     "diameter": 1.7,
     "span": 9.7,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2015-01-31",
@@ -4320,6 +4545,11 @@
     "length": 4.5,
     "diameter": 2.2,
     "span": 6.5,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2010-02-11",
@@ -4413,6 +4643,11 @@
     "length": 1.6,
     "diameter": 1.2,
     "span": 4,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2003-01-25",
@@ -4506,6 +4741,11 @@
     "length": 2.6,
     "diameter": 3.2,
     "span": 3.2,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2025-03-12",
@@ -4599,6 +4839,11 @@
     "length": 0.3,
     "diameter": 0.2,
     "span": 0.5,
+    "est": {
+     "mass": true,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2023-07-18",
@@ -4692,6 +4937,11 @@
     "length": 0.3,
     "diameter": 0.2,
     "span": 0.5,
+    "est": {
+     "mass": true,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2023-07-18",
@@ -4785,6 +5035,11 @@
     "length": 0.3,
     "diameter": 0.2,
     "span": 0.5,
+    "est": {
+     "mass": true,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2023-07-18",
@@ -4878,6 +5133,11 @@
     "length": 0.3,
     "diameter": 0.2,
     "span": 0.5,
+    "est": {
+     "mass": true,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2023-07-18",
@@ -4973,6 +5233,11 @@
     "length": 3.6,
     "diameter": 1.4,
     "span": 10,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2011-10-28",
@@ -5066,6 +5331,11 @@
     "length": 1.7,
     "diameter": 1,
     "span": 2,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "1998-12-06",
@@ -5132,7 +5402,7 @@
     "type": "P",
     "state": "F",
     "owner": [
-     "Centre Nationale d'Etudes Spatiales, Paris",
+     "National Space Research Center",
      "Jet Propulsion Lab"
     ],
     "ownerShort": [
@@ -5140,7 +5410,7 @@
      "JPL"
     ],
     "manufacturer": [
-     "Thales Alenia Space/Cannes (TAS-F)"
+     "Thales Alenia Space"
     ],
     "bus": "SWOT",
     "shape": "Box+2 pan +2 booms",
@@ -5161,6 +5431,11 @@
     "length": 5,
     "diameter": 2.5,
     "span": 14.9,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2022-12-16",
@@ -5254,6 +5529,11 @@
     "length": 8.1,
     "diameter": 3,
     "span": 21.1,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2013-01-31",
@@ -5347,6 +5627,11 @@
     "length": 8.1,
     "diameter": 3,
     "span": 21.1,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2014-01-24",
@@ -5440,6 +5725,11 @@
     "length": 8.1,
     "diameter": 3,
     "span": 21.1,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": true
+    },
     "launch": {
      "date": {
       "iso": "2017-08-18",
@@ -5533,6 +5823,11 @@
     "length": 1.3,
     "diameter": 2.4,
     "span": 17.4,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "1988-09-29",
@@ -5626,6 +5921,11 @@
     "length": 1.3,
     "diameter": 2.4,
     "span": 17.4,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "1991-08-02",
@@ -5719,6 +6019,11 @@
     "length": 1.3,
     "diameter": 2.4,
     "span": 17.4,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "1995-07-13",
@@ -5812,6 +6117,11 @@
     "length": 8.4,
     "diameter": 3.4,
     "span": 21,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2000-06-30",
@@ -5905,6 +6215,11 @@
     "length": 1.3,
     "diameter": 2.4,
     "span": 17.4,
+    "est": {
+     "mass": false,
+     "dry": true,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "1993-01-13",
@@ -5998,6 +6313,11 @@
     "length": 6.8,
     "diameter": 3.5,
     "span": 10,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "1999-12-18",
@@ -6091,6 +6411,11 @@
     "length": 0.5,
     "diameter": 0.8,
     "span": 49.6,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2007-02-17",
@@ -6184,6 +6509,11 @@
     "length": 0.5,
     "diameter": 0.8,
     "span": 49.6,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2007-02-17",
@@ -6277,6 +6607,11 @@
     "length": 0.5,
     "diameter": 0.8,
     "span": 49.6,
+    "est": {
+     "mass": false,
+     "dry": false,
+     "dims": false
+    },
     "launch": {
      "date": {
       "iso": "2007-02-17",

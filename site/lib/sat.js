@@ -2,11 +2,16 @@
 // fırlatma) birleştirilir. scripts/uydular.mjs bunlarla data/satellites.json'u üretir; web/test/test_site.js aynı işlevleri denetler.
 // Türetilen değerler (yarı büyük eksen, yükseklikler, dönem, yörünge bölgesi, Güneş eşzamanlılığı) GP ortalama hareketinden hesaplanır
 // ve sayfada "türetilmiş" diye yazılır.
+import { num as fmt } from './i18n.js';
+
 export const MU = 398600.4418;                                               // Dünya kütleçekim parametresi (km³/s²)
 export const RE = 6378.137;                                                  // Dünya ekvator yarıçapı (km, WGS-84)
 export const J2 = 1.08262668e-3;
 const D2R = Math.PI / 180;
 const num = (v) => { if (v == null) return null; const s = String(v).trim().replace(/[?~]$/, ''); return s === '' || s === '-' || !Number.isFinite(+s) ? null : +s; };
+// ölçü: GCAT'ta 0 "bilinmiyor" demektir (parça ve enkaz satırları); değer yoktur, sıfır değil
+const size = (v) => { const x = num(v); return x > 0 ? x : null; };
+const est = (v) => /\?$/.test(String(v ?? '').trim());                         // GCAT'ın "tahmin" işareti (≈ %20)
 const txt = (v) => { const s = v == null ? '' : String(v).trim(); return s && s !== '-' ? s : null; };
 const MON = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
 // GCAT tarihi "1990 Apr 24 1233:52" ya da "2017 Nov 18" (UTC; "?" belirsiz) → { iso: "1990-04-24", time: "12:33", uncertain }
@@ -37,7 +42,7 @@ export function mapGp(g) {
   const p = a * (1 - e * e), nodal = -1.5 * nRad * J2 * (RE / p) ** 2 * Math.cos(i * D2R) * (86400 / D2R);
   return {
     name: txt(g.OBJECT_NAME), cospar: txt(g.OBJECT_ID), norad: num(g.NORAD_CAT_ID),
-    epoch: String(g.EPOCH).replace(/(\.\d{3})\d*$/, '$1') + 'Z',
+    epoch: String(g.EPOCH).replace(/Z$/, '').replace(/(\.\d{3})\d*$/, '$1') + 'Z',
     elements: { n, e, i, om: num(g.RA_OF_ASC_NODE), w: num(g.ARG_OF_PERICENTER), ma: num(g.MEAN_ANOMALY), bstar: num(g.BSTAR), ndot: num(g.MEAN_MOTION_DOT), rev: num(g.REV_AT_EPOCH) },
     derived: { a: +a.toFixed(3), perigee: +perigee.toFixed(1), apogee: +apogee.toFixed(1), period: +period.toFixed(3), nodal: +nodal.toFixed(4), regime: regimeOf(perigee, apogee, e, period), sso: Math.abs(nodal - 0.9856) < 0.05 && apogee < 6000 },
   };
@@ -51,19 +56,39 @@ export function regimeOf(perigee, apogee, e, period) {
   return 'HIGH';
 }
 
+// kütle yazımı: 1 kg altı iki, 10 kg altı bir, 100 kg altı (kesirliyse) bir ondalık; üstü tam sayı (küp uydunun 0,25 kg'ı "0" görünmesin)
+export const massNum = (lang, m) => (m == null ? null : fmt(lang, m, m >= 100 || Number.isInteger(m) ? 0 : m < 1 ? 2 : 1));
+// kurum adları: İngilizcesi varsa o (iki dilde de okunur; GCAT'ın Name sütunu yerel dilin Latin yazımı: "Zhongguo kongjian jishu yanjiu yuan"),
+// yoksa Name. Kısa ad: parantezsiz ve kısa İngilizce kısaltma, yoksa ShortName. Uydu istatistiği de aynı kuralı kullanır (satstats-build.js)
+export const orgLong = (o) => txt(o.EName) || txt(o.Name);
+export const orgShort = (o) => { const e = txt(o.ShortEName); return e && !/[()]/.test(e) && e.length <= 28 ? e : txt(o.ShortName); };
+// kod → kurum: "CAST?" gibi soru işaretli kod aynı kurumdur, GCAT eşleştirmeden emin değildir. Ad bulunur ve "(?)" ile yazılır; tabloda yoksa kod kalır
+export function orgName(orgs, code, label = orgLong) {
+  const c = String(code).trim(), o = orgs.get(c) || orgs.get(c.replace(/\?$/, '')), n = o ? label(o) : null;
+  return n ? `${n}${est(c) ? ' (?)' : ''}` : c;
+}
+// fırlatma yeri: İngilizce ad; resmî adında bilinen adı geçmeyen üste o ad eklenir (GIK-1 → "Plesetsk (1-y Gosudarstvenniy … Kosmodrom)")
+export function siteName(s) {
+  const n = orgLong(s), k = txt(s.ShortEName);
+  return n && k && !n.toLowerCase().includes(k.toLowerCase()) ? `${k} (${n})` : n;
+}
+
 // GCAT uydu kaydı (+ fırlatma, kurum ve fırlatma yeri tabloları) → gövde ve fırlatma bilgisi
 export function mapGcat(row, { launches, orgs, sites }) {
   if (!row) return null;
-  const orgNames = (codes, field = 'Name') => (txt(codes) ? codes.split('/').map((c) => { const o = orgs.get(c.trim()); return o ? txt(o[field]) || c : c; }) : []);
+  const orgNames = (codes, label) => (txt(codes) ? codes.split('/').map((c) => orgName(orgs, c, label)) : []);
+  const mass = size(row.Mass), dry = size(row.DryMass), dryMass = dry != null && mass != null && dry > mass ? null : dry;      // kuru kütle fırlatma kütlesini aşamaz: kaynak hatası
+  const dims = [row.Length, row.Diameter, row.Span];
   const L = launches.get(txt(row.Launch_Tag)) || null, site = L ? sites.get(txt(L.Launch_Site)) : null;
   return {
     jcat: txt(row.JCAT), name: txt(row.Name), plName: txt(row.PLName), type: txt(row.Type), state: txt(row.State),
-    owner: orgNames(row.Owner), ownerShort: orgNames(row.Owner, 'ShortName'), manufacturer: orgNames(row.Manufacturer), bus: txt(row.Bus), shape: txt(row.Shape),
+    owner: orgNames(row.Owner), ownerShort: orgNames(row.Owner, orgShort), manufacturer: orgNames(row.Manufacturer), bus: txt(row.Bus), shape: txt(row.Shape),
     sdate: gcatDate(row.SDate), odate: gcatDate(row.ODate), ddate: gcatDate(row.DDate), status: txt(row.Status),
-    mass: num(row.Mass), dryMass: num(row.DryMass), length: num(row.Length), diameter: num(row.Diameter), span: num(row.Span),
+    mass, dryMass, length: size(row.Length), diameter: size(row.Diameter), span: size(row.Span),
+    est: { mass: mass != null && est(row.Mass), dry: dryMass != null && est(row.DryMass), dims: dims.some((x) => size(x) != null && est(x)) },
     launch: {
       date: gcatDate(L ? L.Launch_Date : row.LDate), tag: txt(row.Launch_Tag), vehicle: L ? txt(L.LV_Type) : null, flight: L ? txt(L.Flight) : null,
-      site: site ? txt(site.Name) : L ? txt(L.Launch_Site) : null, siteShort: site ? txt(site.ShortName) : null, pad: L ? txt(L.Launch_Pad) : null,
+      site: site ? siteName(site) : L ? txt(L.Launch_Site) : null, siteShort: site ? txt(site.ShortName) : null, pad: L ? txt(L.Launch_Pad) : null,
     },
   };
 }

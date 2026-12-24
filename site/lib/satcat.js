@@ -2,7 +2,7 @@
 // GCAT özeti (data/satcat.json; scripts/uydular.mjs haftada bir üretir): yalnız etkin kümedeki uyduların GCAT satırlarından gereken sütunlar
 // ve bu satırların başvurduğu fırlatma, kurum ve fırlatma yeri satırları. GCAT ham biçiminde saklanır; okurken lib/sat.js mapGcat ile
 // zengin uydu sayfalarıyla aynı biçime çevrilir. Yörünge (GP) bu dosyada yok: sunucu LS19'un 2 saatlik kopyasından okur (lib/satcat-live.js).
-import { mapGp, mapGcat } from './sat.js';
+import { mapGp, mapGcat, orgName, orgShort } from './sat.js';
 import { norm } from './search.js';
 import { ccKey, countryLabel, validCc } from './country.js';
 
@@ -10,7 +10,9 @@ import { ccKey, countryLabel, validCc } from './country.js';
 export const CAT_COLS = ['Satcat', 'JCAT', 'Launch_Tag', 'Type', 'Name', 'PLName', 'LDate', 'SDate', 'DDate', 'Status', 'Owner', 'State', 'Manufacturer', 'Bus', 'Shape', 'ODate',
   'Mass', 'DryMass', 'Length', 'Diameter', 'Span', 'Program', 'Category'];
 export const LAUNCH_COLS = ['Launch_Date', 'LV_Type', 'Flight', 'Launch_Site', 'Launch_Pad'];
-export const ORG_COLS = ['Name', 'ShortName'];
+export const ORG_COLS = ['Name', 'ShortName', 'EName', 'ShortEName'];
+// ölçüler: GCAT değerin güvenini ayrı sütunda yazar ("?" = tahmin, ≈ %20); özette değerin sonuna eklenir ("6000?"), okurken ayrılır
+const FLAGS = { Mass: 'MassFlag', DryMass: 'DryFlag', Length: 'LFlag', Diameter: 'DFlag', Span: 'SpanFlag' };
 const clean = (v) => { const s = v == null ? '' : String(v).trim(); return s === '-' ? '' : s; };
 const pickCols = (row, cols) => cols.map((c) => clean(row[c]));
 const codes = (s) => (clean(s) ? clean(s).split('/').map((c) => c.trim()).filter(Boolean) : []);
@@ -24,9 +26,9 @@ export function buildCat(gp, { satcat, psat, launches, orgs, sites }, info) {
   for (const g of gp) {
     const k = +g.NORAD_CAT_ID, r = satcat.get(k); if (!r || seen.has(k)) continue; seen.add(k);
     const p = psat.get(clean(r.JCAT)) || {}, tag = clean(r.Launch_Tag), lr = launches.get(tag);
-    const row = CAT_COLS.map((c) => (c === 'Satcat' ? k : clean(c === 'Program' || c === 'Category' ? p[c] : r[c])));
+    const row = CAT_COLS.map((c) => (c === 'Satcat' ? k : clean(c === 'Program' || c === 'Category' ? p[c] : r[c]) + (FLAGS[c] && clean(r[c]) && clean(r[FLAGS[c]]) === '?' ? '?' : '')));
     if (lr) { row[CAT_COLS.indexOf('LDate')] = ''; if (!L[tag]) { L[tag] = pickCols(lr, LAUNCH_COLS); const s = sites.get(clean(lr.Launch_Site)); if (s) S[clean(lr.Launch_Site)] = pickCols(s, ORG_COLS); } }
-    for (const c of [...codes(r.Owner), ...codes(r.Manufacturer)]) { const o = orgs.get(c); if (o && !O[c]) O[c] = pickCols(o, ORG_COLS); }
+    for (const c of [...codes(r.Owner), ...codes(r.Manufacturer)]) { const k2 = c.replace(/\?$/, ''), o = orgs.get(k2); if (o && !O[k2]) O[k2] = pickCols(o, ORG_COLS); }     // "CAST?" → CAST
     const st = clean(r.State), so = orgs.get(st); if (so && !ST[st]) ST[st] = clean(so.ShortEName) || clean(so.ShortName) || st;
     sats.push(row);
   }
@@ -81,14 +83,14 @@ export function buildIndex(gp, cat, modelIds = new Set()) {
   for (const g of gp) {
     const k = +g.NORAD_CAT_ID; if (!(k > 0) || raw.has(k) || !(+g.MEAN_MOTION > 0) || !(+g.ECCENTRICITY >= 0 && +g.ECCENTRICITY < 1)) continue;
     const o = mapGp(g), a = byNorad.get(k), oc = a ? codes(a[ix.Owner]) : [];
-    const os = oc.map((c) => { const x = tables.orgs.get(c); return x ? x.ShortName || c : c; });
+    const os = oc.map((c) => orgName(tables.orgs, c, orgShort)), native = oc.map((c) => tables.orgs.get(c.replace(/\?$/, ''))?.ShortName);   // yerel kısa adla da aranır
     const ld = a ? ((tables.launches.get(a[ix.Launch_Tag]) || {}).Launch_Date || a[ix.LDate]) : '';
-    const mass = a && a[ix.Mass] !== '' ? +a[ix.Mass].replace(/[?~]$/, '') : null;
+    const mass = a && a[ix.Mass] !== '' ? +a[ix.Mass].replace(/[?~]$/, '') : null, mq = mass > 0 && a[ix.Mass].endsWith('?');
     raw.set(k, g);
     rows.push({
       k, n: o.name || String(k), c: o.cospar, r: o.derived.regime, sso: o.derived.sso, hp: o.derived.perigee, ha: o.derived.apogee, i: o.elements.i, p: o.derived.period,
-      oc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: Number.isFinite(mass) ? mass : null, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
-      key: [o.name, a && a[ix.Name], a && a[ix.PLName], o.cospar, ...os].filter(Boolean).map(norm), ks: String(k),
+      oc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: mass > 0 ? mass : null, mq, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
+      key: [o.name, a && a[ix.Name], a && a[ix.PLName], o.cospar, ...os, ...native].filter(Boolean).map(norm), ks: String(k),
     });
   }
   return { rows, raw, cat, tables, byNorad, states: cat.states || {} };
@@ -119,7 +121,7 @@ function score(r, k, digits) {
   if ((digits && r.ks.startsWith(k)) || r.key.some((x) => x.startsWith(k))) return 2;
   return r.key.some((x) => x.includes(k)) ? 1 : 0;
 }
-const pub = (r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, sso: r.sso, hp: r.hp, ha: r.ha, i: r.i, p: r.p, o: r.o, s: r.s, cc: r.cc, y: r.y, m: r.m, M: r.M });
+const pub = (r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, sso: r.sso, hp: r.hp, ha: r.ha, i: r.i, p: r.p, o: r.o, s: r.s, cc: r.cc, y: r.y, m: r.m, ...(r.mq ? { mq: true } : {}), M: r.M });
 export function queryCat(index, Q) {
   const k = norm(Q.q), digits = /^\d+$/.test(k);
   let rows = index.rows.filter((r) => (!Q.regime || r.r === Q.regime) && (!Q.state || r.s === Q.state) && (!Q.country || r.cc === Q.country) && (!Q.owner || r.oc.includes(Q.owner)) && (!Q.prog || r.g === Q.prog) && (!Q.sso || r.sso) && (!Q.model || r.M));
@@ -141,11 +143,12 @@ export function catFacets(index) {
   const cnt = (f) => { const m = new Map(); for (const r of index.rows) for (const v of [].concat(f(r) || [])) m.set(v, (m.get(v) || 0) + 1); return m; };
   const desc = (m, min = 1) => [...m.entries()].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || coll.compare(String(a[0]), String(b[0])));
   const own = new Map(); for (const r of index.rows) r.oc.forEach((c, i) => own.set(c, r.o[i]));
+  const owners = desc(cnt((r) => r.oc), 3).map(([c, n]) => [c, own.get(c) || c, n]), same = new Map(); for (const [, l] of owners) same.set(l, (same.get(l) || 0) + 1);   // aynı adlı iki kurum kodu: kod da yazılır
   return {
     regimes: REGIMES.map((x) => [x, index.rows.filter((r) => r.r === x).length]).filter((x) => x[1]),
     states: desc(cnt((r) => r.s)).map(([c, n]) => [c, index.states[c] || c, n]),
     countries: desc(cnt((r) => r.cc)),
-    owners: desc(cnt((r) => r.oc), 3).map(([c, n]) => [c, own.get(c) || c, n]),
+    owners: owners.map(([c, l, n]) => [c, same.get(l) > 1 ? `${l} · ${c}` : l, n]),
     progs: desc(cnt((r) => r.g), 10).map(([g, n]) => [g, g, n]),
     models: index.rows.filter((r) => r.M).length,
   };
