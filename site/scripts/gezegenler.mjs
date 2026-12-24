@@ -5,15 +5,17 @@
 //   Discovery Circumstances" (IAU'nun tanıdıkları)
 //   Görevler: GCAT (J. McDowell, CC BY 4.0) "lprcat" (başka bir cismin etki alanına giren her nesnenin olayları: yakın geçiş, yörüngeye
 //   giriş, ayrılma, iniş, çarpma…) ve "landercat" (iniş ve çarpmalar: tür, sonuç, yer, yüzeyde çalışma süresi)
-// Kullanım (depo kökünden): node site/scripts/gezegenler.mjs [--yerel klasör] [--rapor rapor.md]
+// Kullanım (depo kökünden): node site/scripts/gezegenler.mjs [--gcat] [--yerel klasör] [--rapor rapor.md]
+//   --gcat: yalnız GCAT yenilenir (görevler, araçlar); JPL değerleri ve alınma tarihi eldeki planets.json'dan kalır, JPL'e istek gitmez
 //   --yerel: phys.html, approx.html, h199…h899/h999/h301.txt, disc.html, pluto.json, lprcat.tsv, landercat.tsv, orgs.tsv o klasörden okunur
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseTsv, gcatDate } from '../lib/sat.js';
+import { gorevler, laterOrbit, txt, num, pieceBase, isPayload } from './gorevsonuc.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'site/data/planets.json');
-const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), YEREL = arg('--yerel'), RAPOR = arg('--rapor');
+const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), YEREL = arg('--yerel'), RAPOR = arg('--rapor'), GCAT_ONLY = process.argv.includes('--gcat');
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 const JPL_UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; https://lookstar19.org; Muzaffer Mert <info@lookstar19.org>)' };   // JPL: kimlik ve iletişim
 const isJpl = (url) => /^https:\/\/[^/]*\.jpl\.nasa\.gov\//.test(url);
@@ -25,7 +27,6 @@ async function get(url, local) {
     catch (e) { if (k >= 3) throw new Error(`${url}: ${e.message}`); await new Promise((res) => setTimeout(res, 3000 * k)); }
   }
 }
-const txt = (v) => { const s = String(v ?? '').trim(); return s && s !== '-' ? s : null; };
 const plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&times;/g, '×').replace(/&plusmn;/g, '±').replace(/&nbsp;/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ');
 
 // cisimler: anahtar (kaynaklardaki ad), adres, Horizons kimliği, GCAT dünya adı
@@ -38,11 +39,12 @@ const BODIES = [
 ];
 // GCAT birlikte, JPL sırayla (aynı anda tek istek)
 const gcatP = Promise.all([get(`${GCAT}/cat/lprcat.tsv`, 'lprcat.tsv'), get(`${GCAT}/cat/landercat.tsv`, 'landercat.tsv'), get(`${GCAT}/tables/orgs.tsv`, 'orgs.tsv')]);
-const jplT = [];
-for (const [u, f] of [[`${JPL}/planets/phys_par.html`, 'phys.html'], [`${JPL}/planets/approx_pos.html`, 'approx.html'], [`${JPL}/sats/discovery.html`, 'disc.html'], [`${JPL}/sats/phys_par/`, 'sphys.html'],
+const jplT = [], ELDE = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
+if (GCAT_ONLY && !ELDE) throw new Error('--gcat: data/planets.json yok');
+if (!GCAT_ONLY) for (const [u, f] of [[`${JPL}/planets/phys_par.html`, 'phys.html'], [`${JPL}/planets/approx_pos.html`, 'approx.html'], [`${JPL}/sats/discovery.html`, 'disc.html'], [`${JPL}/sats/phys_par/`, 'sphys.html'],
   [`${JPL}/sats/elem/`, 'selem.html'], ['https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=134340&full-prec=1', 'pluto.json'],
   ...BODIES.map((b) => [`${JPL}/api/horizons.api?format=text&COMMAND=%27${b.hz}%27&MAKE_EPHEM=NO&OBJ_DATA=YES`, `h${b.hz}.txt`])]) jplT.push(await get(u, f));
-const [physH, approxH, discH, sphysH, selemH, plutoJ, ...hz] = jplT, [lprT, landT, orgT] = await gcatP;
+const [physH = '', approxH = '', discH = '', sphysH = '', selemH = '', plutoJ, ...hz] = jplT, [lprT, landT, orgT] = await gcatP;
 const HZ = Object.fromEntries(BODIES.map((b, k) => [b.key, hz[k]]));
 
 // 1) fiziksel tablo: adın ardından 10 değer (± belirsizlikler atlanır): ekv. yarıçap, ort. yarıçap, kütle, yoğunluk, dönme (g; eksi = ters),
@@ -77,78 +79,8 @@ const disc = plain(discH), moons = (name) => { const m = new RegExp(`${name}: (\
 const orgs = new Map(parseTsv(orgT).map((r) => [r.Code, r])), orgName = (codes) => (txt(codes) || '').split('/').map((c) => { const o = orgs.get(c.trim().replace(/\?$/, '')); return o ? txt(o.ShortEName) || txt(o.ShortName) || c : c; }).filter(Boolean);
 const lpr = parseTsv(lprT), land = parseTsv(landT);
 const iso = (s) => { const d = gcatDate(s); return d ? d.iso : null; };
-const STAGE_OK = new Set(['L', 'LC']);
-// GCAT sayıları: yükseklikler km ("-", "Inf" ya da boş → null; eksi uzak nokta = hiperbolik yörünge)
-const num = (v) => { const n = parseFloat(String(v ?? '').replace(/[?~]/g, '')); return Number.isFinite(n) ? n : null; };
-const km = (v) => (/inf/i.test(String(v)) ? null : num(v));
-// cisimdeki en yakın geçiş (EN: tek geçiş, yakın nokta yüksekliği) ve ana aracın yörüngesi (O/EO/OX evreleri; son kapalı yörünge)
-function encounter(events, main) {
-  const fly = events.filter((e) => e.s === 'EN' && e.peri != null), close = fly.length ? Math.min(...fly.map((e) => e.peri)) : null;
-  const closed = (e) => /^(O|EO|OX)$/.test(e.s) && e.apo > 0, o = events.filter((e) => e.who === main && closed(e)).pop() || events.filter(closed).pop();   // son kayıtlı (bilim) yörünge
-  return { close, orb: o ? { peri: o.peri, apo: o.apo, inc: o.inc } : null };
-}
-// fırlatmanın parçaları aynı uluslararası tanıtıcı tabanını taşır: '2020-052A' → '2020-052'; eski biçim '1962 A RHO 1' → '1962 A RHO' (sondaki parça no.)
-const pieceBase = (p) => { const s = String(p || '').trim(), m = /^\d{4}-\d{3}/.exec(s); if (m) return m[0]; const t = s.split(/\s+/); if (t.length > 2 && /^\d+$/.test(t[t.length - 1])) t.pop(); return t.join(' ') || null; };
-// GCAT'in kısaltmaları görünür ad olarak: Deep Impact'in geçiş aracı "DIF"
-const ALIAS_NAME = { DIF: 'Deep Impact' };
-function missionsFor(world, byMass = false) {   // byMass: ana araç en ağır parça (küçük cisimlerde iniş aracı ve küp uydular küçük)
-  if (!world) return [];
-  const byTag = new Map(), ownerOf = new Map();
-  for (const r of lpr) {
-    if (txt(r.Primary) !== world || !/^P/.test(String(r.Type || '').trim())) continue;
-    const tag = pieceBase(r.Piece) || txt(r.JCAT), m = byTag.get(tag) || { tag, launch: iso(r.LDate), parts: new Map(), events: [], landings: [] };
-    const sub = String(r.Type || '').trim()[1] === 'X', name = txt(r.Name);
-    if (!m.parts.has(name)) m.parts.set(name, { name, sub, jcat: txt(r.JCAT), piece: txt(r.Piece), mass: num(r.Mass) || 0 });
-    const d = iso(r.SDate); if (d) m.events.push({ d, s: txt(r.Status), who: name, end: iso(r.DDate), peri: km(r.Perigee), apo: km(r.Apogee), inc: num(r.Inc) });
-    ownerOf.set(tag, ownerOf.get(tag) || txt(r.Owner)); byTag.set(tag, m);
-  }
-  for (const l of land) {
-    if (txt(l.World) !== world) continue;
-    const jc = txt(l.JCAT), base = pieceBase(l.Piece), m = byTag.get(base) || [...byTag.values()].find((x) => [...x.parts.values()].some((p) => p.jcat === jc));
-    const rec = { name: txt(l.Name), type: txt(l.LType), status: txt(l.Status), landed: iso(l.LandDate), off: iso(l.OffDate), dur: +l.Dur || null, site: txt(l.LSite), lat: +l.Lat, lon: +l.Lon, note: txt(l.Comment) };
-    if (m) m.landings.push(rec);
-    else if (!/^(C|R|AV)$/.test(rec.type || '')) { const tag = base || `L:${jc}`; byTag.set(tag, { tag, launch: iso(l.LaunchDate), parts: new Map([[rec.name, { name: rec.name, sub: false, jcat: jc }]]), events: [], landings: [rec] }); ownerOf.set(tag, txt(l.Owner)); }
-  }
-  // not: Ay'dan kalkan yükselme araçları (Chang'e-5/6 Shangsheng Qi) farklı tanıtıcı taşır; ayrı görev olarak listelenmez
-  return [...byTag.values()].map((m) => {
-    const S = new Set(m.events.map((e) => e.s)), parts = [...m.parts.values()];
-    // ana araç (puanla): iniş aracı +3, yörüngeye giren +2, ana yük +1; iniş kapsülü, ısı kalkanı, seyir kademesi ve eşlikçi küp uydu −5
-    // iniş aracı yalnız başarılıysa öne çıkar (Mars Express + düşen Beagle 2: görevin adı Mars Express)
-    const landerN = new Set(m.landings.filter((x) => /^(L|LA|LP|LI|LR|RO)$/.test(x.type || '') && STAGE_OK.has(x.status)).map((x) => x.name)), orbN = new Set(m.events.filter((e) => e.s === 'O' || e.s === 'OI').map((e) => e.who));
-    const score = (p) => (landerN.has(p.name) ? 3 : 0) + (orbN.has(p.name) ? 2 : 0) + (p.sub ? 0 : 1) - (/^(SA |Spuskaemiy|Teplozashch|MarCO)|Capsule|Cruise|Stage|cap$|Aft Cover|despin|Deceleration/i.test(p.name) ? 5 : 0);
-    const main = [...parts].sort((a, b) => (byMass ? b.mass - a.mass : 0) || score(b) - score(a))[0];
-    const L = m.landings.filter((x) => !/^R$/.test(x.type || '') && x.type !== 'C' && x.type !== 'AV');   // roket kademeleri ve kargo ayrı
-    const kinds = [];                                                                                    // ne oldu (GCAT olaylarından)
-    if (S.has('O') || S.has('OI') || m.events.some((e) => e.s === 'EO' && e.apo > 0)) kinds.push('orbit');   // EO + kapalı yörünge: bir süre dolandı, sonra ayrıldı (Rosetta 67P'de)
-    if (L.some((x) => STAGE_OK.has(x.status) && /^(RO|LR)$/.test(x.type))) kinds.push('rover');
-    if (L.some((x) => STAGE_OK.has(x.status) && !/^(RO|LR|AX|P|I|O|LO)$/.test(x.type))) kinds.push('landed');
-    // GCAT'te "I" ve "R" (yok oldu) hem hedefli çarpmayı hem inişte düşmeyi kapsar: aracın türüne göre ayrılır
-    const LANDER = /^(L|LA|LP|LI|LR|RO)$/, gone = (x) => x.status && /^[IR]/.test(x.status), orbited = kinds.includes('orbit');
-    if (L.some((x) => gone(x) && (x.type === 'I' || (/^(O|LO)$/.test(x.type || '') && orbited)))) kinds.push('impact');            // hedefli ya da görev sonu çarpması
-    if (L.some((x) => /^(P|AX)$/.test(x.type || '') && x.status !== 'F')) kinds.push('probe');
-    if (L.some((x) => gone(x) && LANDER.test(x.type || ''))) kinds.push('landFail');                                                  // vardı, inişte düştü
-    if (L.some((x) => gone(x) && x.type === 'O') && !orbited) kinds.push('lost');                                                     // yörüngeye giremeden yok oldu
-    if (L.some((x) => x.status && x.status[0] === 'O')) kinds.push('missed');                                                         // yanından geçti, inemedi/çarpamadı
-    if (!kinds.length && L.length && L.every((x) => x.status && x.status[0] === 'F')) kinds.push('failed');                          // hedefin yakınına ulaşamadı
-    if (!kinds.length && (S.has('R') || S.has('D'))) kinds.push('lost');
-    if (!kinds.length) kinds.push('flyby');
-    const ev = m.events.sort((a, b) => (a.d < b.d ? -1 : 1)), arrive = ev.length ? ev[0].d : (m.landings[0] && m.landings[0].landed) || null;
-    const inOrbit = m.events.some((e) => e.s === 'O' && !e.end);
-    return {
-      tag: m.tag, tags: [m.tag], name: (ALIAS_NAME[main.name] || main.name).replace(/^AMS /, ''),   // AMS: Sovyet "otomatik istasyon" öneki
-      ...encounter(m.events, main.name),
-      parts: [...m.parts.values()].filter((p) => p.name !== main.name).map((p) => p.name).slice(0, 12), owner: orgName(ownerOf.get(m.tag)), launch: m.launch, arrive, kinds, inOrbit,
-      // parçalar (ısı kalkanı, roket kademesi) sayfada kullanılmaz; atılır ki 12 sınırı ana aracı kesmesin
-      landings: m.landings.filter((x) => !/^(C|R)$/.test(x.type || '')).map(({ lat, lon, ...x }) => ({ ...x, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null })).slice(0, 12),
-    };
-  }).filter((m) => m.launch && !/Shangsheng Qi|ascent stage/i.test(m.name)).reduce((acc, m) => {
-    const o = acc.find((x) => x.name === m.name);                     // aynı adlı ikinci grup (Ay'dan kalkış: yeni tanıtıcı) birincisine katılır
-    if (!o) return [...acc, m];
-    o.parts = [...new Set([...o.parts, ...m.parts])]; o.tags = [...o.tags, m.tag]; o.landings = [...o.landings, ...m.landings].slice(0, 12); o.inOrbit = o.inOrbit || m.inOrbit;
-    return acc;
-  }, []).sort((a, b) => (a.launch < b.launch ? -1 : a.launch > b.launch ? 1 : 0));
-}
-
+const updated = (/# Updated (\d{4} \w{3} +\d{1,2})/.exec(lprT) || [])[1] || null;
+const { missionsFor, event, landing } = gorevler({ lpr, land, iso, orgName, updated: iso(updated) });
 
 // 6) doğal uydular (JPL SSD): ortalama yörünge elemanları (sats/elem; Laplace düzlemi > ekvator > ekliptik), fiziksel parametreler
 //    (sats/phys_par: GM, ortalama yarıçap, yoğunluk; 46 uydu) ve keşif bilgisi (sats/discovery: IAU numarası, geçici adı, yıl, keşfeden)
@@ -188,8 +120,24 @@ function moonsOf(planet) {
   return list.sort((x, y) => x.a - y.a);
 }
 
+// Kaynakta yanlış ya da boş olan iki değer öteki JPL/IAU değerlerinden hesaplanır (sayfada "türetilmiş" yazar):
+//   Charon'un yoğunluğu: JPL tablosu Plüton'unkini (1,853) yineliyor; GM ve yarıçaptan 1,70 (NSSDCA 1,70). Kural genel: büyük uyduda tablo GM/r ile %5'ten
+//   çok çelişiyorsa (küçüklerde yarıçap ve GM ayrı çözümlerden, fark olağan)
+//   Plüton'un eksen eğikliği: Horizons başlığında yok; IAU kutbu (α 132,993°, δ −6,163°; WGCCRE 2015) ile yörünge normali arasındaki açı (NSSDCA 119,51°)
+const rhoOf = (gm, r) => (gm / 6.6743e-20 / ((4 / 3) * Math.PI * (r * 1e5) ** 3)) * 1e3;   // g/cm³
+function plutoTilt() {
+  const D = Math.PI / 180, eps = 23.4392911 * D, i = 17.14 * D, O = 110.3 * D, a = 132.993 * D, d = -6.163 * D;
+  const n = [Math.sin(i) * Math.sin(O), -Math.sin(i) * Math.cos(O), Math.cos(i)], q = [n[0], n[1] * Math.cos(eps) - n[2] * Math.sin(eps), n[1] * Math.sin(eps) + n[2] * Math.cos(eps)];
+  return Math.round((Math.acos(Math.cos(a) * Math.cos(d) * q[0] + Math.sin(a) * Math.cos(d) * q[1] + Math.sin(d) * q[2]) / D) * 10) / 10;
+}
+function complete(b) {
+  if (b.key === 'Pluto' && b.obliquity == null) { b.obliquity = plutoTilt(); b.obliquityDerived = true; }
+  for (const m of b.moonList) if (m.gm && m.r > 100 && m.rho) { const d = rhoOf(m.gm, m.r); if (Math.abs(m.rho / d - 1) > 0.05) { m.rho = Math.round(d * 1000) / 1000; m.rhoDerived = true; } }
+  return b;
+}
+function jplBodies() {
 const pj = JSON.parse(plutoJ), pel = Object.fromEntries(pj.orbit.elements.map((e) => [e.name, +e.value]));
-const out = BODIES.map((b) => {
+return BODIES.map((b) => {
   const H = horizons(HZ[b.key]);
   let P = b.key === 'Moon' ? null : physRow(b.key, b.key === 'Pluto'), O = b.key === 'Pluto' ? { a: pel.a, e: pel.e, i: pel.i } : b.key === 'Moon' ? null : kepler(b.key);
   if (b.key === 'Moon') {                                                                     // Ay: Horizons 301
@@ -201,6 +149,8 @@ const out = BODIES.map((b) => {
   }
   return { slug: b.slug, key: b.key, horizons: b.hz, phys: P, orbit: O, ...H, moons: b.key === 'Moon' || b.key === 'Earth' ? (b.key === 'Earth' ? 1 : 0) : moons(b.key), moonList: b.key === 'Moon' || b.key === 'Earth' ? [] : moonsOf(b.key), missions: missionsFor(b.world) };
 });
+}
+const out = (GCAT_ONLY ? BODIES.map((B) => { const b = ELDE.bodies.find((x) => x.key === B.key); return { ...b, moonList: b.moonList.map((m) => (m.missions ? { ...m, missions: missionsFor(m.name) } : m)), missions: missionsFor(B.world) }; }) : jplBodies()).map(complete);
 
 
 // 6b) küçük cisimler: GCAT'te kendi etki alanına uzay aracı giren asteroit, kuyruklu yıldız ve Kuiper kuşağı cisimleri. Fizik ve yörünge JPL SBDB'den
@@ -225,7 +175,8 @@ async function sbdb(sstr) {
   }
 }
 const small = [];
-for (const S of SMALL) {
+if (GCAT_ONLY) for (const S of SMALL) small.push({ ...ELDE.small.find((x) => x.slug === S.slug), missions: missionsFor(S.world, true) });
+else for (const S of SMALL) {
   const d = await sbdb(S.sstr), o = d.object || {}, P = Object.fromEntries((d.phys_par || []).map((x) => [x.name, x.value])), E = Object.fromEntries(((d.orbit || {}).elements || []).map((x) => [x.name, x.value]));
   const H = num(P.H), Dsb = num(P.diameter), Dest = Dsb == null && H != null ? 1329 / Math.sqrt(0.14) * 10 ** (-H / 5) : null;
   small.push({ slug: S.slug, world: S.world, name: (o.fullname || S.sstr).replace(/\s*\([^)]*\)\s*$/, ''), full: o.fullname || null, spk: +o.spkid || null, des: o.des || S.sstr,
@@ -236,16 +187,22 @@ for (const S of SMALL) {
 // 7) araç kaydı (data/craft.json): gezegen ve büyük uydu görevlerinin her biri için bütün parçalar (GCAT: üretici, platform, motor, kütle,
 //    boyut, biçim), bütün olaylar (her cisimde: yakın geçiş, yörünge, iniş…; yükseklikler km) ve inişler; aletler NSSDCA'dan (önbellek)
 const GONE = /Shangsheng Qi|ascent stage/i;
+// sonraki yörünge: eldeki Horizons yolunun son kesitinden (yollar.mjs; bu betikten sonra çalışır, yani bir önceki çalıştırmanınki; tarihi yanında)
+const laterAt = (m, place, R) => { const f = path.join(ROOT, 'site/public/yol', `${slugOf(m.tags[0])}__${place.replace('/', '-')}.json`); return m.orb && fs.existsSync(f) ? laterOrbit(JSON.parse(fs.readFileSync(f, 'utf8')).seg, R, m.orb) : null; };
+const atOf = (m) => ({ kinds: m.kinds, ...(m.who ? { who: m.who } : {}), arrive: m.arrive, close: m.close, orb: m.orb, ...(m.later ? { later: m.later } : {}) });
+const eachPlace = [...out.flatMap((b) => [[b.missions, b.slug, b.phys.r], ...(b.moonList || []).filter((mo) => mo.missions).map((mo) => [mo.missions, `${b.slug}/${mo.slug}`, mo.r])]), ...small.map((sb) => [sb.missions, `sb/${sb.slug}`, sb.D / 2])];
+for (const [ms, place, R] of eachPlace) for (const m of ms) { const l = laterAt(m, place, R); if (l) m.later = l; }
 const allMissions = new Map();                                        // ilk tanıtıcı → { m, at: [{ slug, moon }] }
 for (const b of out) {
-  const add = (m, at) => { const k = m.tags[0], o = allMissions.get(k) || { m, at: [] }; o.at.push({ ...at, kinds: m.kinds, arrive: m.arrive, close: m.close, orb: m.orb }); allMissions.set(k, o); };
+  const add = (m, at) => { const k = m.tags[0], o = allMissions.get(k) || { m, at: [] }; o.at.push({ ...at, ...atOf(m) }); allMissions.set(k, o); };
   for (const m of b.missions) add(m, { slug: b.slug });
   for (const mo of b.moonList || []) for (const m of mo.missions || []) add(m, { slug: b.slug, moon: mo.slug });
 }
-for (const sb of small) for (const m of sb.missions) { const k = m.tags[0], o = allMissions.get(k) || { m, at: [] }; o.at.push({ sb: sb.slug, kinds: m.kinds, arrive: m.arrive, close: m.close, orb: m.orb }); allMissions.set(k, o); }
+for (const sb of small) for (const m of sb.missions) { const k = m.tags[0], o = allMissions.get(k) || { m, at: [] }; o.at.push({ sb: sb.slug, ...atOf(m) }); allMissions.set(k, o); }
 const WORLD = Object.fromEntries([...BODIES.filter((b) => b.world).map((b) => [b.world, b.slug]), ['Earth', 'earth']]);
 for (const [pl, ms] of Object.entries(MAJOR)) for (const n of ms) WORLD[n] = `${pl.toLowerCase()}/${slugOf(n)}`;
 for (const sb of SMALL) WORLD[sb.world] = `sb/${sb.slug}`;
+WORLD['(433) Eros'] = 'sb/eros'; WORLD.Lna = 'moon';                  // GCAT'te aynı cismin başka yazılışları
 // NSSDCA kimliği: yeni biçim parça tanıtıcısı (2011-070A); 1963 öncesi eski biçim (1962 A RHO 1) elle eşlenir
 const OLD_ID = { '1961 GAM': '1961-003A', '1962 A RHO': '1962-041A', '1959 MU': '1959-012A', '1959 NU': '1959-013A', '1959 XI': '1959-014A', '1959 THE': '1959-008A',
   '1962 ALP': '1962-001A', '1962 MU': '1962-012A', '1962 B ETA': '1962-055A', '1962 B NU': '1962-061A' };
@@ -268,9 +225,11 @@ function missionState(tags, mainName) {
   const T = new Set(tags), list = [];
   for (const r of lpr) if (T.has(pieceBase(r.Piece)) && /^P/.test(String(r.Type || '').trim()) && !GONE.test(r.Name || '')) list.push([String(txt(r.Name) || '').replace(/^AMS /, ''), stClean(r.State)]);
   for (const l of land) if (T.has(pieceBase(l.Piece)) && !/^(C|R)$/.test(txt(l.LType) || '')) list.push([txt(l.Name), stClean(l.State)]);
-  const main = list.filter(([n]) => n === mainName || ALIAS_NAME[n] === mainName);
+  const main = list.filter(([n]) => n === mainName);
   return [...new Set([...main, ...list].map(([, x]) => x).filter(Boolean))];
 }
+// olayın hedefi: dünya, Lagrange noktası ya da kenetlendiği araç (GCAT kimliği D01063 → adı)
+const nameOf = new Map(lpr.map((r) => [txt(r.JCAT), txt(r.Name)])), destOf = (r) => { const d = txt(r.Dest); return d ? WORLD[d] || nameOf.get(d) || d : null; };
 const craft = [];
 for (const [, { m, at }] of allMissions) {
   const tags = new Set(m.tags), rows = lpr.filter((r) => tags.has(pieceBase(r.Piece)) && !GONE.test(r.Name || ''));
@@ -281,19 +240,17 @@ for (const [, { m, at }] of allMissions) {
     parts.set(name, { name: name.replace(/^AMS /, ''), pl: txt(r.PLName), piece: txt(r.Piece), mfr: orgName(r.Manufacturer), bus: txt(r.Bus), motor: txt(r.Motor),
       mass: num(r.Mass), dry: num(r.DryMass), tot: num(r.TotMass), len: num(r.Length), dia: num(r.Diameter), span: num(r.Span), shape: txt(r.Shape) });
   }
-  const main = [...parts.values()].find((p) => p.name === m.name || ALIAS_NAME[p.name] === m.name) || [...parts.values()][0];
-  const events = rows.filter((r) => /^P/.test(String(r.Type || '').trim()) && iso(r.SDate)).map((r) => ({ who: txt(r.Name).replace(/^AMS /, ''), d: iso(r.SDate), end: iso(r.DDate),
-    at: WORLD[txt(r.Primary)] || txt(r.Primary), s: txt(r.Status), dest: WORLD[txt(r.Dest)] || txt(r.Dest), peri: km(r.Perigee), apo: km(r.Apogee), inc: num(r.Inc) }))
-    .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
-  const landings = land.filter((l) => tags.has(pieceBase(l.Piece)) && !/^(C|R)$/.test(txt(l.LType) || '')).map((l) => ({ name: txt(l.Name), at: WORLD[txt(l.World)] || txt(l.World),
-    type: txt(l.LType), status: txt(l.Status), landed: iso(l.LandDate), off: iso(l.OffDate), dur: +l.Dur || null, site: txt(l.LSite), lat: num(l.Lat), lon: num(l.Lon) }));
+  const main = [...parts.values()].find((p) => p.name === m.main.replace(/^AMS /, '')) || [...parts.values()][0];
+  const events = rows.filter(isPayload).map((r) => { const e = event(r); return e && { who: e.who.replace(/^AMS /, ''), d: e.d, end: e.end, at: WORLD[txt(r.Primary)] || txt(r.Primary), s: e.s, dest: destOf(r), peri: e.peri, apo: e.apo, inc: e.inc, ...(e.plan ? { plan: true } : {}) }; })
+    .filter(Boolean).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  const landings = land.filter((l) => tags.has(pieceBase(l.Piece)) && !/^(C|R)$/.test(txt(l.LType) || '')).map((l) => { const { note, ...x } = landing(l); return { ...x, at: WORLD[txt(l.World)] || txt(l.World) }; });
   // NSSDCA: ana araç ve kendi parça kimliği olan iniş aracı/sonda/gezici
-  const ids = [...new Set([nssdcId(main && main.piece, m.tag), ...landings.filter((l) => /^(L|LA|LP|P|RO|LR|AX)$/.test(l.type || '')).map((l) => nssdcId(([...parts.values()].find((p) => p.name === l.name) || {}).piece, null))].filter(Boolean))];
+  const ids = [...new Set([nssdcId(main && main.piece, m.tag), ...landings.filter((l) => /^(L|LA|LP|LI|P|RO|LR|AX)$/.test(l.type || '')).map((l) => nssdcId(([...parts.values()].find((p) => p.name === l.name) || {}).piece, null))].filter(Boolean))];
   craft.push({ id: slugOf(m.tag), tags: m.tags, name: m.name, owner: m.owner, state: missionState(m.tags, main ? main.name : m.name), launch: m.launch, at, main: main ? main.name : m.name, parts: [...parts.values()], events, landings, nssdc: ids });
 }
 // gezegen/uydu/küçük cisim sayfalarındaki görev satırlarına aynı ülkeler (sahibinin ardına)
 const stateById = new Map(craft.map((c) => [c.id, c.state]));
-const withState = (ms) => ms.map((m) => Object.fromEntries(Object.entries(m).flatMap(([k, v]) => (k === 'state' ? [] : k === 'owner' ? [[k, v], ['state', stateById.get(slugOf(m.tags[0])) || []]] : [[k, v]]))));
+const withState = (ms) => ms.map((m) => Object.fromEntries(Object.entries(m).flatMap(([k, v]) => (k === 'state' || k === 'main' ? [] : k === 'owner' ? [[k, v], ['state', stateById.get(slugOf(m.tags[0])) || []]] : [[k, v]]))));
 for (const b of out) { b.missions = withState(b.missions); for (const mo of b.moonList || []) if (mo.missions) mo.missions = withState(mo.missions); }
 for (const sb of small) sb.missions = withState(sb.missions);
 // NSSDCA önbelleği: yalnız eksik kimlikler sorgulanır (katalog nadiren değişir); --nssdc-yok: ağa çıkılmaz
@@ -301,12 +258,14 @@ const want = [...new Set(craft.flatMap((c) => c.nssdc))].filter((id) => !pay.ite
 if (want.length && !process.argv.includes('--nssdc-yok')) {
   let got = 0;
   for (let k = 0; k < want.length; k += 4) {
-    await Promise.all(want.slice(k, k + 4).map(async (id) => { try { pay.items[id] = await nssdc(id); got++; } catch (e) { console.warn(`NSSDCA ${id}: ${e.message}`); } }));
+    await Promise.all(want.slice(k, k + 4).map(async (id) => { try { pay.items[id] = { ...await nssdc(id), d: new Date().toISOString().slice(0, 10) }; got++; } catch (e) { console.warn(`NSSDCA ${id}: ${e.message}`); } }));
   }
-  pay.retrieved = new Date().toISOString().slice(0, 10);
+  pay.retrieved ||= new Date().toISOString().slice(0, 10);   // günü yazılmamış eski kayıtların tarihi; yenilerin günü kendinde (d)
   console.log(`NSSDCA: ${got}/${want.length} yeni kayıt`);
 }
 for (const c of craft) c.instr = c.nssdc.flatMap((id) => (pay.items[id] ? pay.items[id].x.map(([n, pi]) => ({ n, pi, id })) : []));
+// aletlerin alındığı gün: aracın kayıtlarının en eskisi (dosyanın üretildiği gün değil)
+for (const c of craft) c.instrD = c.nssdc.filter((id) => pay.items[id]).map((id) => pay.items[id].d || pay.retrieved).sort()[0] || pay.retrieved;
 // NSSDCA'da alet kaydı olmayanlar: ajansların görev sayfalarından elle derlenen liste (data/payloads-extra.json; kaynağıyla)
 const EXTRA = JSON.parse(fs.readFileSync(path.join(ROOT, 'site/data/payloads-extra.json'), 'utf8')).items;
 for (const c of craft) if (!c.instr.length && EXTRA[c.id]) { c.instr = EXTRA[c.id].x.map((n) => ({ n, pi: null })); c.instrSrc = EXTRA[c.id].src; }
@@ -319,17 +278,20 @@ for (const b of out) {
 }
 if (Math.abs(by.Earth.phys.r - 6371) > 1 || Math.abs(by.Jupiter.phys.r - 69911) > 10 || Math.abs(by.Mars.orbit.a - 1.5237) > 0.001) errors.push('bilinen değerler tutmuyor');
 if (by.Mars.missions.length < 30 || by.Moon.missions.length < 80 || by.Venus.missions.length < 25 || by.Neptune.missions.length < 1) errors.push('görev sayıları az');
-let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch { /* ilk */ }
+const prev = ELDE;
 const nM = out.reduce((n, b) => n + b.missions.length, 0);
 if (prev && nM < prev.missionCount) errors.push(`görev sayısı azaldı: ${prev.missionCount} → ${nM}`);
 const nMoons = out.reduce((n, b) => n + (b.moonList || []).length, 0), io = (by.Jupiter.moonList || []).find((x) => x.name === 'Io'), titan = (by.Saturn.moonList || []).find((x) => x.name === 'Titan');
 if (nMoons < 400 || !io || Math.abs(io.a - 421800) > 1000 || !titan || Math.abs(titan.r - 2575) > 5) errors.push(`uydular: ${nMoons}, Io/Titan değerleri`);
 if (small.length !== SMALL.length || !small.find((x) => x.slug === 'bennu').missions.some((m) => /OSIRIS/.test(m.name)) || !small.find((x) => x.slug === '67p').missions.length) errors.push('küçük cisimler eksik');
 if (craft.length < 180 || !craft.some((c) => c.name === 'Cassini' && c.events.length > 100)) errors.push(`araç kaydı eksik (${craft.length})`);
+// GCAT'te olup sitede sayfası olmayan dünyalar (yeni bir küçük cisim ziyareti SMALL'a elle eklenir)
+const eksik = [...new Set(lpr.filter(isPayload).map((r) => txt(r.Primary)))].filter((w) => w && !WORLD[w] && !/^(S?EL|EML|HCO|SSB|SEL|D\d|S\d)/.test(w));
+if (eksik.length) console.warn(`sayfası olmayan dünya: ${eksik.join(', ')}`);
 if (errors.length) { console.error(`veri yazılmadı:\n${errors.map((x) => `  - ${x}`).join('\n')}`); process.exit(1); }
-const updated = (/# Updated (\d{4} \w{3} +\d{1,2})/.exec(lprT) || [])[1] || null;
-fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), gcatUpdated: updated, missionCount: nM, bodies: out, small }) + '\n');
-fs.writeFileSync(path.join(ROOT, 'site/data/craft.json'), JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), gcatUpdated: updated, craft }) + '\n');
+const today = new Date().toISOString().slice(0, 10);
+fs.writeFileSync(OUT, JSON.stringify({ retrieved: GCAT_ONLY ? ELDE.retrieved : today, gcatUpdated: updated, missionCount: nM, bodies: out, small }) + '\n');
+fs.writeFileSync(path.join(ROOT, 'site/data/craft.json'), JSON.stringify({ retrieved: today, gcatUpdated: updated, craft }) + '\n');
 fs.writeFileSync(PAY, JSON.stringify(pay) + '\n');
 const summary = `${out.length} cisim; ${small.length} küçük cisim (${small.reduce((n, x) => n + x.missions.length, 0)} görev); ${nMoons} uydu; ${craft.length} araç (${craft.filter((c) => c.instr.length).length} tanesinde alet listesi); ${nM} görev (${out.map((b) => `${b.key} ${b.missions.length}`).join(', ')}). GCAT ${updated}.`;
 console.log(summary);

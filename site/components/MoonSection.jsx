@@ -1,8 +1,8 @@
 // gezegen sayfasında "Uydular": büyük uyduların kartları (kendi sayfalarına), bütün uyduların yörünge çizelgesi (uzaklık–eğim; ters yönde
 // dolananlar 90°'nin üstünde) ve tam tablo (JPL). Renkler yalnız belirteçlerden (globals.css: .mm__*).
 import Link from 'next/link';
-import { t, num, sig, tblName } from '@/lib/i18n';
-import { MOON_META, moonList, majorMoons, moonDerived } from '@/lib/planets';
+import { t, num, sig, date, tblName } from '@/lib/i18n';
+import { MOON_META, PL_RETRIEVED, moonList, majorMoons, moonDerived, miniTex } from '@/lib/planets';
 
 const W = 720, H = 280, PL = 46, PR = 14, PT = 14, PB = 40;
 // ad etiketleri: soldan sağa, noktanın üstünde dört sıradan çakışmayan ilkine (yaklaşık genişlik: harf başına 6,4 birim)
@@ -46,7 +46,7 @@ export default function MoonSection({ lang, b }) {
   return (
     <section className="rec__sec" aria-labelledby="mo-h">
       <div className="sec__head"><h2 id="mo-h" className="sec__title">{M.secT}</h2></div>
-      <p className="ca__lead">{M.lead(num(lang, b.moons, 0), name)}</p>
+      <p className="ca__lead">{M.lead(b.moons, name, all.length, (n) => num(lang, n, 0), date(lang, PL_RETRIEVED))}</p>
       {major.length ? (
         <>
           <h3 className="pr__h">{M.majorT}</h3>
@@ -54,7 +54,7 @@ export default function MoonSection({ lang, b }) {
             {major.map((m) => { const meta = MOON_META[m.slug] || {}; return (
               <li key={m.slug} className="plc__item">
                 <Link href={`/${lang}/planets/${b.slug}/${m.slug}`} className="plc__a">
-                  {meta.tex ? <span className="plc__ball" style={{ backgroundImage: `url(/gok/tex/${meta.tex})` }} aria-hidden="true" /> : <span className="plc__ball plc__ball--shape" aria-hidden="true" />}
+                  {meta.tex ? <span className="plc__ball" style={{ backgroundImage: `url(${miniTex(meta.tex)})` }} aria-hidden="true" /> : <span className="plc__ball plc__ball--shape" aria-hidden="true" />}
                   <span className="plc__name">{m.name}</span>
                   <span className="plc__cls">{m.n ? `${name} ${m.n}` : ''}</span>
                   <span className="plc__facts mono">{m.r != null ? `${num(lang, m.r, 0)} km` : '—'} · {num(lang, m.a, 0)} km{m.missions && m.missions.length ? ` · ${P.missionsN(m.missions.length)}` : ''}</span>

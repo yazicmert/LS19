@@ -28,7 +28,7 @@ export function planetViz(lang, b, slug) {
   const ref = isE ? Mo : E, refName = nm(isE ? 'moon' : 'earth'), refText = !tr && isE ? 'the Moon' : refName, giant = !!b.tempAt1bar;
   const gR = Ph.g / E.phys.g;
   const massRefs = ['moon', 'mars', 'earth', 'neptune', 'jupiter'].filter((s) => s !== slug).map((s) => [bodyBySlug(s).phys.mass / E.phys.mass, nm(s)]);
-  const presRefs = [[0.0061, 'mars'], [0.33, 'everest'], [1.013, 'earth'], [92, 'venus']].filter(([, k]) => k !== slug).map(([v, k]) => [v, k === 'everest' ? 'Everest' : nm(k)]);
+  const presRefs = [[bodyBySlug('mars').pressure, 'mars'], [0.33, 'everest'], [1.013, 'earth'], [bodyBySlug('venus').pressure, 'venus']].filter(([, k]) => k !== slug).map(([v, k]) => [v, k === 'everest' ? 'Everest' : nm(k)]);
   const vz = {
     [R.r]: { node: <Globes items={[{ r: Ph.r, label: name, sub: `${sig(lang, Ph.r / ref.phys.r, 3)} × ${refName}`, obj: true }, { r: ref.phys.r, label: `${refName} = 1` }]} />, text: V2.r(refText) },
     [R.mass]: { node: <LogAxis v={Ph.mass / E.phys.mass} lo={-3} hi={3} refs={massRefs} lang={lang} label={isE ? `${name} = 1` : `M = ${sig(lang, Ph.mass / E.phys.mass, 3)} × ${nm('earth')}`} caption={tr ? 'Dünya kütlesi (log ölçek)' : 'Earth masses (log scale)'} />, text: V2.massE },

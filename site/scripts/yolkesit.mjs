@@ -26,11 +26,21 @@ export function chordShare(p) {
 }
 export const KIRIS = 0.02;                                                      // bundan çoğu: yol seyrek örneklenmiş, çizilemez
 export const broken = (segs) => segs.some((s) => chordShare(s.p) > KIRIS);
-// şematik öğeler (GCAT): son kapalı yörünge (yoksa iniş öncesi yörünge) ya da en yakın geçiş (hiperbol: GCAT'te uzak nokta eksi; yoksa e = 1,5)
+// geçişler: EN tek geçiş; yeni kayıtlarda EO/EAO (sonraki karşılaşmaya gitti). Uzak noktası artı olan EO kapalı yörüngedir, geçiş değil
+export const isPass = (e) => (e.s === 'EN' || (/^(EO|EAO)$/.test(e.s || '') && !(e.apo > 0))) && e.peri != null && !e.plan;
+export const closestPass = (events, place) => events.filter((e) => e.at === place && isPass(e)).sort((x, y) => x.peri - y.peri)[0] || null;
+// yol olayı göstermiyor: geçiş yolu cisme GCAT'in kaydettiği en yakın mesafenin 3 katından çok yaklaşmıyor (Nozomi–Mars 4,3 milyon km; Galileo–Io'da
+// yüzlerce gün içinde seçilen başka bir geçiş). Merkezden, yarıçap birimiyle
+export const minR = (p) => { let m = Infinity; for (let i = 0; i + 2 < p.length; i += 3) m = Math.min(m, Math.hypot(p[i], p[i + 1], p[i + 2])); return m; };
+export const wide = (segs, R, closeKm) => closeKm != null && Math.min(...segs.map((s) => minR(s.p))) > 3 * (1 + closeKm / R);
+// varış kesiti yakalanmadan önce bitiyor (2001 Mars Odyssey: GCAT evresi etki alanına girişte başlar): son nokta en yakını ve hâlâ ilk yörüngenin çok dışında
+export const early = (seg, R, apoKm) => { const p = seg.p, m = minR(p); return Math.hypot(...p.slice(-3)) <= m * 1.01 && m > 3 * (1 + apoKm / R); };
+// şematik öğeler (GCAT): son kapalı yörünge ya da en yakın geçiş (hiperbol: GCAT'te uzak nokta eksi; yoksa e = 1,5). Önce ana aracın kendi kaydı, yoksa
+// öteki parçalarınki (Viking 1'de yörünge aracı). Yakın noktası yüzeyde ya da altında olan evre iniş yoludur, yörünge diye çizilmez
 export function schematic(events, place, R, main) {
-  const ev = events.filter((e) => e.at === place), orb = closedEvents(events, place, main).pop() || ev.filter((e) => e.apo > 0 && e.peri != null && !/^(REL|R)/.test(e.s || '')).pop();
+  const ev = events.filter((e) => e.at === place), own = ev.filter((e) => e.who === main), last = (l) => closedEvents(l, place, null).filter((e) => e.peri > 0).pop();
+  const o1 = last(own), f1 = o1 ? null : closestPass(own, place), orb = o1 || (f1 ? null : last(ev)), fly = f1 || closestPass(ev, place);
   if (orb) { const rp = R + orb.peri, ra = R + orb.apo; return { type: 'ell', rp: rp / R, e: (ra - rp) / (ra + rp), inc: orb.inc ?? 0, t: orb.d }; }
-  const fly = ev.filter((e) => e.s === 'EN' && e.peri != null).sort((x, y) => x.peri - y.peri)[0];
   if (fly) { const rp = R + fly.peri; let e = 1.5; if (fly.apo < 0) { const a = (rp + (R + fly.apo)) / 2; if (a < 0) e = 1 - rp / a; } return { type: 'hyp', rp: rp / R, e: Math.min(e, 50), inc: fly.inc ?? 0, t: fly.d }; }
   return null;
 }
