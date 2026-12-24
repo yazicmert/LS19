@@ -1,5 +1,5 @@
 // görev kaydı: bir yörünge ya da derin uzay fırlatması (data/gorevler.json; GCAT). Fırlatma bloğu (tarih, roket, üs, rampa, fırlatan
-// kuruluş, sonuç, ulaşılan yörünge), taşınan yükler (uydu kataloğuna ya da uzay aracı sayfasına bağlı), ilgili sayfalar, önceki/sonraki
+// kuruluş, sonuç, hedeflenen yörünge, ulaşılan yükseklikler), taşınan yükler (uydu kataloğuna ya da uzay aracı sayfasına bağlı), ilgili sayfalar, önceki/sonraki
 // fırlatma. İnsanlı, Ay, gezegen ve derin uzay görevleri derlemede üretilir; Dünya yörüngesindekiler ilk istekte (veri derlemede gelir).
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -24,6 +24,7 @@ import CraftTrajectories from '@/components/CraftTrajectories';
 import { Place, placeName, tjStrings } from '@/components/Place';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 import { programOfMission } from '@/lib/programStats';
+import { reachedOrbit, HA_MAX } from '@/lib/gorevKural';
 
 // Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
 // başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
@@ -38,15 +39,17 @@ export async function generateMetadata({ params }) {
 export default async function Mission({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) notFound();
   const L = t(lang), G = L.gv, R = G.rows, AS = L.as, crew = crewOf(m), role = (r) => (r ? AS.roles[r] || AS.roles[r.replace(/ \d+$/, '')] || r : '—'), site = m.ss ? SITES.find((s) => s.slug === m.ss) : null, { prev, next } = neighbours(m);
+  // yükseklikler: yörüngeye ulaşan fırlatmada yakın × uzak nokta, ulaşamayanda (varsa) çıkılan en yüksek nokta
+  const orbited = reachedOrbit(m), km = (v) => (v == null ? '—' : `${v === HA_MAX ? '> ' : ''}${num(lang, v, 0)}`), pair = orbited ? m.hp != null || m.ha != null : !m.nl && m.hp != null && m.hp > -100;
   const rows = [
     ['i:cal', R.date, `${m.d}${m.t ? ` ${m.t}` : ''}`, null, null, m.u ? G.uncertain : null],
     ['i:rocket', R.lv, m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`}>{m.lv}</Link> : m.lv || '—', null, 'text', m.lvv ? m.lvv : null],
     ['i:pin', R.site, site ? <Link href={`/${lang}/launches/sites/${site.slug}`}>{site.name}</Link> : m.st || '—', null, 'text', m.pad ? `${R.pad} ${m.pad}` : null],
     ['i:flag', R.agency, m.ag.join(', ') || '—', null, 'text'],
     ['i:globe', R.country, <CountryLinks key="cc" lang={lang} keys={m.cc} what="ms" sep=", " />, null, 'text', m.lcc ? m.lcc.map((k) => countryLabel(lang, k)).join(', ') : null],
-    ['i:status', R.ok, G.ok[m.ok], null, 'text'],
-    m.orb ? ['i:orbit', R.orbit, G.orb[m.orb] || m.orb, null, 'text'] : null,
-    m.hp != null || m.ha != null ? ['hₚ hₐ', R.peri, `${m.hp != null ? num(lang, m.hp, 0) : '—'} × ${m.ha != null ? num(lang, m.ha, 0) : '—'}`, 'km'] : null,
+    ['i:status', R.ok, G.ok[m.ok], null, 'text', m.nl ? G.held[m.nl] : null],
+    G.orb[m.orb] ? ['i:orbit', m.sub ? R.path : R.orbit, m.atm ? G.atm : G.orb[m.orb], null, 'text'] : null,
+    pair ? ['hₚ hₐ', R.peri, `${km(m.hp)} × ${km(m.ha)}`, 'km'] : !orbited && !m.nl && m.ha > 0 ? ['hₘₐₓ', R.apex, km(m.ha), 'km'] : null,
     m.i != null ? ['i', R.inc, num(lang, m.i, 1), '°'] : null,
     m.dur ? ['Δt', L.as.dur, fmtDur(lang, m.dur, 3), null, null, m.end ? `→ ${m.end.slice(0, 16).replace('T', ' ')}` : null] : null,
     m.sc ? ['i:person', L.as.sc, m.sc, null, 'text'] : null,
@@ -58,21 +61,24 @@ export default async function Mission({ params }) {
   const fe = featured(m), lk = lang === 'tr' ? 'tr' : 'en', C = L.cr, craft = m.cr ? craftById(m.cr) : null;
   const craftModels = craft ? modelsOf(craft).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${craft.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: '' })) : [];
   const satModel = !craftModels.length ? m.p.map((x) => (x.L === 's' ? SATS.find((o) => o.norad === x.k) : null)).find((o) => o && o.model) : null;
-  // ulaşılan Dünya yörüngesi (yakın/uzak nokta biliniyorsa); kaçış, derin uzay ve alt yörünge görevlerinde çizilmez
+  // ulaşılan Dünya yörüngesi (yakın/uzak nokta biliniyorsa); yörüngeye ulaşamayan fırlatmada, kaçış, derin uzay ve alt yörünge görevlerinde çizilmez
   // yalnız uzak nokta kayıtlıysa (GCAT'te çoğu kayıt) daire, istasyon yörüngesinde ve değer yoksa anma değerler (410 km, 51,6°) çizilir; sayfa notu söyler
   const GO = L.gvo, closed = ['EEO', 'DSO', 'SUB'].includes(m.orb), nom = !closed && m.orb === 'ISS' && m.ha == null && m.hp == null;
   const oHa = nom ? 410 : m.ha != null ? m.ha : m.hp, oHp = nom ? 410 : m.hp != null ? m.hp : m.ha, oInc = m.i != null ? m.i : nom ? 51.6 : null, oMode = nom ? 'nom' : m.hp == null || m.ha == null ? 'circ' : '';
-  const hasOrb = !closed && oHa != null && oHa > 0 && oHa < 600000;
+  const hasOrb = !closed && orbited && m.ha !== HA_MAX && oHa != null && oHa > 0 && oHa < 600000;
   const payHref = (x) => (x.L === 's' ? `/${lang}/satellites/${x.k}` : x.L === 'c' ? `/${lang}/sat/${x.k}` : null);
   // gezegen aracı görevi: gidilen yerler ve 3B yörünge sahneleri (uzay aracı sayfasıyla aynı bileşen)
-  const dest = m.cr ? [...new Set(m.to || [])] : [], tj = m.cr ? craftScenes(m.cr).map(({ place, track }) => ({ place, track, label: placeName(L, place), body: sceneBody(place), moons: sceneMoons(place) })) : [];
+  // ulaşılamayan hedefin yanına ne olduğu yazılır (yanından geçtiyse "ıskaladı")
+  const dest = m.cr ? [...new Set(m.to || [])] : [], MISS = ['failed', 'lost', 'missed'];
+  const missed = new Map((craft ? craft.at : []).filter((a) => a.kinds.length && a.kinds.every((k) => MISS.includes(k))).map((a) => [a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug, L.pl.kinds[a.kinds[0] === 'failed' && a.close != null ? 'missed' : a.kinds[0]]]));
+  const tj = m.cr ? craftScenes(m.cr).map(({ place, track }) => ({ place, track, label: placeName(L, place), body: sceneBody(place), moons: sceneMoons(place) })) : [];
   return (
     <>
       <Masthead lang={lang} current="missions" altPath={`/missions/${id}`} />
       <main id="main" className="wrap rec">
         <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{G.allMs}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions?kind=${m.kind}`}>{G.kinds[m.kind]}</Link></nav>
         <header className="rec__head">
-          <p className="rec__kicker">{G.kicker} · {m.d.slice(0, 4)}{m.sub ? ` · ${AS.sub}` : ''}</p>
+          <p className="rec__kicker">{G.kicker} · {m.d.slice(0, 4)}{m.sub && !m.atm ? ` · ${AS.sub}` : ''}</p>
           <h1 className="rec__title">{nameOf(m, lang)}</h1>
           <p className="rec__des">
             <span className={`flag gv__k--${m.kind}`}>{G.kinds[m.kind]}</span>
@@ -94,11 +100,11 @@ export default async function Mission({ params }) {
                 {m.cr ? <li><Link className="lnk" href={`/${lang}/planets/craft/${m.cr}`}>{G.craft}</Link></li> : null}
                 {m.lvs ? <li><Link className="lnk" href={`/${lang}/rockets/${m.lvs}`}>{G.rocketLink(m.lv)}</Link></li> : null}
                 {site ? <li><Link className="lnk" href={`/${lang}/launches/sites/${site.slug}`}>{G.siteLink(site.name)}</Link></li> : null}
-                <li><Link className="lnk" href={`/${lang}/missions?decade=${Math.floor(+m.d.slice(0, 4) / 10) * 10}&kind=${m.kind}`}>{`${G.kinds[m.kind]} · ${Math.floor(+m.d.slice(0, 4) / 10) * 10}`}</Link></li>
+                <li><Link className="lnk" href={`/${lang}/missions?decade=${Math.floor(+m.d.slice(0, 4) / 10) * 10}&kind=${m.kind}`}>{`${G.kinds[m.kind]} · ${G.decade(Math.floor(+m.d.slice(0, 4) / 10) * 10)}`}</Link></li>
               </ul>
               <p className="gv__nav">
-                {prev ? <Link href={`/${lang}/missions/${prev.id}`}>← {G.prevMs}: {prev.n}</Link> : null}
-                {next ? <Link href={`/${lang}/missions/${next.id}`}>{G.nextMs}: {next.n} →</Link> : null}
+                {prev ? <Link href={`/${lang}/missions/${prev.id}`}>← {G.prevMs}: {nameOf(prev, lang)}</Link> : null}
+                {next ? <Link href={`/${lang}/missions/${next.id}`}>{G.nextMs}: {nameOf(next, lang)} →</Link> : null}
               </p>
             </section>
           </div>
@@ -144,7 +150,9 @@ export default async function Mission({ params }) {
             <p><Link className="lnk" href={`/${lang}/astronauts`}>{AS.link}</Link></p>
           </section>
         ) : null}
-        <section className="rec__sec" aria-labelledby="py-h">
+        {/* kalkmayan fırlatmada ve atmosfer içi denemede yük yok: "GCAT yük kaydetmemiş" notu yanıltırdı */}
+        {m.nl || m.atm ? null : (
+          <section className="rec__sec" aria-labelledby="py-h">
           <div className="sec__head"><h2 id="py-h" className="sec__title">{G.payT}</h2></div>
           {m.p.length ? (
             <>
@@ -167,11 +175,12 @@ export default async function Mission({ params }) {
               </div>
             </>
           ) : <p className="ca__lead">{G.payNone}</p>}
-        </section>
+          </section>
+        )}
         {dest.length ? (
           <section className="rec__sec" aria-labelledby="wh-h">
             <div className="sec__head"><h2 id="wh-h" className="sec__title">{C.whereT}</h2></div>
-            <ul className="sb__links gv__links">{dest.map((at) => <li key={at}><Place lang={lang} L={L} at={at} /></li>)}</ul>
+            <ul className="sb__links gv__links">{dest.map((at) => <li key={at}><Place lang={lang} L={L} at={at} />{missed.has(at) ? <span className="plm__parts">{missed.get(at)}</span> : null}</li>)}</ul>
           </section>
         ) : null}
         {tj.length ? (

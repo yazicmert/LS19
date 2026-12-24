@@ -4,11 +4,13 @@ import { MISSIONS } from './gorevler.js';
 import { PROGRAMS, GROUPS, programOf } from './programs.js';
 
 const BY = new Map(PROGRAMS.map((p) => [p.slug, []])), OF = new Map();
-for (const m of MISSIONS) { const p = programOf(m); if (p) { BY.get(p.slug).push(m); OF.set(m.id, p); } }
+let launched = 0;
+// kalkmamış fırlatma (nl) programına bağlanır ama fırlatmalarında sayılmaz
+for (const m of MISSIONS) { const p = programOf(m); if (p) { OF.set(m.id, p); if (!m.nl) { BY.get(p.slug).push(m); launched++; } } }
 // görevin programı (yoksa null) ve programın görevleri (tarih sıralı)
 export const programOfMission = (m) => OF.get(m.id) || null;
 export const programMissions = (slug) => BY.get(slug) || [];
-export const PROGRAMMED = OF.size;
+export const PROGRAMMED = launched;
 export function programStats(p) {
   const l = BY.get(p.slug) || [], ok = l.filter((m) => m.ok === 'S').length, fail = l.filter((m) => m.ok === 'F').length, y0 = +l[0].d.slice(0, 4), y1 = +l.at(-1).d.slice(0, 4);
   const yr = new Map(); for (const m of l) { const y = +m.d.slice(0, 4), v = yr.get(y) || [0, 0]; v[0]++; if (m.ok === 'F') v[1]++; yr.set(y, v); }
