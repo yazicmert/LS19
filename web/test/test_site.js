@@ -935,10 +935,12 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && k('X', 'Bilinmeyen', 'Box + 2 Pan', { mass: 4500 }, 'GEO') === 'geo_comsat:class' && k('X', 'Bilinmeyen', 'Sphere') === 'kalibrasyon:class' && k('X', 'Y', 'Box + Dish + 2 Pan', { mass: 1000 }) === 'bus_dish:class'
     && k('X', 'BB Block-2', 'Cyl + 2 pan + plate') === 'bluebird2:class' && k('LAGEOS', 'Lageos', 'Sphere') === 'lageos:type' && k('X', '', '') === null && k('X', '', 'Box', { type: 'D  X' }) === null && k('UNITY', 'ISS Node', 'Cyl', { type: 'PP H-MU' }) === null
     && ST.satType({ name: 'YENI-1', gcat: null }) === null);
-  const { DESIGNS } = await import('../../site/lib/uydu/index.js'), hits = {};
-  const n = CATJ.sats.filter((r) => { const g = SC.catGcat(CATJ, T, r), t = ST.satType({ id: g.norad ?? r[0] ?? r.id, name: (g.plName || g.name || '').toUpperCase(), derived: { regime: 'LEO' }, gcat: g }); if (t && t.drawn) hits[t.key] = 1; return t; }).length;
-  check(`tek tek çizilen uydular (${DESIGNS.length}): kaynak bağlantıları https, her model katalogda en az bir uyduya gider; resme bakılıp bakılmadığı sayfada iki dilde yazar`,
-    DESIGNS.length > 850 && new Set(DESIGNS.map((d) => d.key)).size === DESIGNS.length && DESIGNS.every((d) => hits[d.key] && (d.bus || d.name || d.ids) && [d.ref, d.img].every((x) => !x || (x[0] && /^https:/.test(x[1]))))
+  const { DESIGNS } = await import('../../site/lib/uydu/index.js'), ornek = JSON.parse(rd('../test/fixtures/tip_ornek.json')) /* site/lib/uydu modelleri: tools/uydu_tip_ornek.mjs */;
+  const n = CATJ.sats.filter((r) => { const g = SC.catGcat(CATJ, T, r); return ST.satType({ id: r[0], name: (g.plName || g.name || '').toUpperCase(), derived: { regime: 'LEO' }, gcat: g }); }).length;
+  // katalogda yalnız etkin uydular var: uydusu düşen model sahipsiz kalır, bu hata değildir; eşleşme kayıtlı örnek uyduyla denenir
+  const sahipsiz = DESIGNS.filter((d) => { const o = ornek[d.key], t = o && ST.satType({ id: o[0], name: o[1], derived: { regime: 'LEO' }, gcat: { bus: o[2], type: o[3] } }); return !(t && t.drawn && t.key === d.key); }).map((d) => d.key);
+  check(`tek tek çizilen uydular (${DESIGNS.length}): kaynak bağlantıları https, her model kayıtlı örnek uydusuna gider${sahipsiz.length ? ` [gitmeyen: ${sahipsiz.slice(0, 5).join(', ')}; yeni modelse node tools/uydu_tip_ornek.mjs]` : ''}; resme bakılıp bakılmadığı sayfada iki dilde yazar`,
+    DESIGNS.length > 850 && new Set(DESIGNS.map((d) => d.key)).size === DESIGNS.length && !sahipsiz.length && DESIGNS.every((d) => (d.bus || d.name || d.ids) && [d.ref, d.img].every((x) => !x || (x[0] && /^https:/.test(x[1]))))
     && DESIGNS.some((d) => d.img) && /T\.drawn \? \(T\.img \? \(T\.approx \? M\.photoPart : M\.photo\) : M\.noPhoto\)/.test(satPg) && [en, tr].every((L) => ['photo', 'photoPart', 'noPhoto'].every((q) => typeof L.satcat.tip[q] === 'function') && L.satcat.tip.img));
   check(`uydu tipleri katalogun en az %98'ini kapsar (${n} / ${CATJ.sats.length})`, n > CATJ.sats.length * 0.98);
   check('uydu tipi sayfada "temsili" diye yazılır, iki dilde; model derlemede kopyalanır',

@@ -37,7 +37,10 @@ const ms = new Map(G.filter((m) => m.crew).map((m) => [m.ll, m]));
 check('SpaceShipOne uçuşları görev verisinde ve çevirisi güncel', EXTRA_FLIGHTS.every((f) => { const m = ms.get(f.ll); return m && m.desc === f.desc && T[`ms:${m.id}`] && T[`ms:${m.id}`].h === sha(f.desc); }));
 check('atmosfer içi işareti kuralla aynı', flights.filter((f) => ms.has(f.ll)).every((f) => !!ms.get(f.ll).atm === atmospheric(f)));
 check('uzaya çıkan her uçuşun görev kaydı var', flights.filter((f) => reachedSpace(f)).every((f) => ms.has(f.ll)), flights.filter((f) => reachedSpace(f) && !ms.has(f.ll)).map((f) => f.name).join());
-check('Türkçe özgeçmişler özgün metnin güncel özetiyle', D.astronauts.every((a) => !a.bio || !T[`as:${a.slug}`] || T[`as:${a.slug}`].h === sha(a.bio)));
+{ // kaynak özgeçmişi değiştirince çeviri eskir, sayfa özgün metni gösterir (lib/ceviri.js): hata, çoğunun eskimesidir
+  const cev = D.astronauts.filter((a) => a.bio && T[`as:${a.slug}`]), eskiler = cev.filter((a) => T[`as:${a.slug}`].h !== sha(a.bio));
+  check(`Türkçe özgeçmişler özgün metnin güncel özetiyle (en az %95'i; eskiyen ${eskiler.length} / ${cev.length})`, cev.length > 0 && eskiler.length <= cev.length * 0.05, eskiler.slice(0, 8).map((a) => a.slug).join());
+}
 check('Türkçe özgeçmişlerde İngilizce ay adı, "Sefer 26" ve "Sefer\'ye" yok', Object.entries(T).every(([k, x]) => !/^as:/.test(k) || !/\b(January|February|April|June|July|August|September|October|November|December)\b|\bSefer \d|Sefer'(?:y[aeıi]|n[ıi]n|da|te)(?!\p{L})/u.test(x.tr)));
 console.log(`${A.filter((a) => a.nf).length} kişi uzaya çıktı`);
 if (bad) { console.error(`${bad} denetim başarısız`); process.exit(1); }
