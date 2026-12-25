@@ -35,6 +35,9 @@ export const GRUPLAR = [
   { ad: 'gok', site: true, kok: 'web/gok', desen: /\.(webp|glb)$/ },
   // gezegen görevlerinin uzay aracı modelleri (tools/model/arac.mjs)
   { ad: 'arac', site: true, kok: 'web/models/craft', desen: /\.glb$/ },
+  // lookstar19 uydu sayfalarının temsili modelleri (tools/uydu_tipleri.py, Blender). LS19 kullanmaz (site: false); lookstar19 derlemesi paketi
+  // kendisi indirir (site/scripts/modeller.mjs)
+  { ad: 'tip', site: false, kok: 'web/models/tip', desen: /\.glb$/ },
   // haftalık yenilenen veri (gecmis.yml): her hafta yeni paket, depoya yalnız bildirimin birkaç satırı girer
   { ad: 'veri', site: true, kok: 'web/data', desen: /^(gecmis|neo_epok|f107)\.json$/, derin: false },
   { ad: 'cekirdek', site: false, kok: 'web/data', desen: /^(de440s\.bsp|moon_pa_de440_200625\.bpc)$/, derin: false },

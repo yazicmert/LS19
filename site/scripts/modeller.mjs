@@ -38,6 +38,8 @@ const SETS = [
   { pk: 'gok', dir: 'public/gok/sekil', label: 'gok-sekil', keys: inPack('gok', 'web/gok/sekil/'), src: (k) => `web/gok/sekil/${k}`, gz: false, name: (k) => k },
   // gezegen görevlerinin uzay aracı modelleri (NASA Eyes, NASA 3D Resources, science.nasa.gov; tools/model/arac.mjs)
   { pk: 'arac', dir: 'public/models/craft', label: 'arac', keys: inPack('arac', 'web/models/craft/'), src: (k) => `web/models/craft/${k}`, gz: false, name: (k) => k },
+  // NASA modeli olmayan uyduların temsili modelleri (tools/uydu_tipleri.py: Blender, bu projede üretildi)
+  { pk: 'tip', dir: 'public/models/tip', label: 'tip', keys: inPack('tip', 'web/models/tip/'), src: (k) => `web/models/tip/${k}`, gz: false, name: (k) => k },
 ];
 const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 // aynı klasöre yazan kümeler (public/tex: doku ve gok-gezegen) birbirinin dosyasını silmesin: istenenler klasör başına

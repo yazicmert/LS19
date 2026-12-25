@@ -72,3 +72,26 @@ Kalkış sahnesine ikisi eklendi (`tools/ksc_modelleri.mjs` → `web/models/ksc/
 # aynı paketlerle; NASA-3D-Resources'tan "Vehicle Assembly Building (VAB).glb" → raw_vab.glb, "Crawler.glb" → raw_crawler.glb
 cp <depo>/tools/ksc_modelleri.mjs . && node ksc_modelleri.mjs      # → out/ksc/vab.glb, out/ksc/crawler.glb (bayt bayt aynı)
 ```
+
+## 6. Temsili uydu tipleri (lookstar19 uydu sayfaları)
+
+NASA modeli olmayan ~16 600 uydu için 943 model Blender'da betikle üretilir (`/sat/[norad]` sayfası). Dosyalar git'te değil, `tip` paketindedir ([varliklar.md](varliklar.md)); LS19 bunları kullanmaz.
+
+- `tools/uydu_tipleri.py`: ortak parçalar (gövde, panel, çanak, folyo…) ve 50 temel model (takımyıldızlar, küpsatlar, genel gövdeler).
+- `tools/uydu/<grup>.py`: tek tek çizilen 893 tasarım (~2 900 uydu); eşleme ve kaynaklar `site/lib/uydu/<grup>.js`.
+- `site/lib/sattype.js` her uyduya model seçer: önce takımyıldız, sonra tek tek çizilen tasarım (NORAD numarası → ad → GCAT gövde adı), en son GCAT biçim sınıfı. Biçimi bilinmeyen uydu, enkaz ve ISS modülleri model almaz.
+
+Sayfada modelin neye dayandığı yazar:
+
+- **resimden** (`img`, 336 tasarım, ~960 uydu): tasarımın yayımlanmış bir resmine bakılarak çizildi, sonra resimle yan yana karşılaştırıldı. Bağlantı sayfada. Resim yakın bir uydunun ise etikette yazar. Ölçüler GCAT'tan; belgede görülen ölçü varsa (`ref`) o esas alındı.
+- **yalnız katalogdan** (557 tasarım): kullanılabilir resim bulunamadı. Gövde biçimi, panel sayısı ve ölçü GCAT'tan; renk ve ayrıntılar tahmin. Sayfa gerçek görünümün farklı olabileceğini söyler.
+- `approx: true`: tasarımın biçimi de kesin değil (resim varsa: sanatçı çizimi, yakın uydu ya da kısmi görünüm); sayfa bunu yazar.
+
+Teknik çizimlerdeki parça renkleri (yeşil, mor, camgöbeği) gerçek kaplama sayılmaz; yerine folyo, siyah ya da metal kullanıldı. Resimler yalnız başvuru içindi, depoda ve modellerde yok. Temel 50 modelden yalnız GPS III, Galileo, Tiangong, Tianzhou, Dragon ve ayar küresi fotoğrafla karşılaştırıldı.
+
+```
+pip install bpy            # ya da: blender --background --python tools/uydu_tipleri.py -- /tmp/tip
+python3 tools/uydu_tipleri.py -- /tmp/tip [anahtar …]      # GRUP=rus … yalnız o grup
+npm ci --prefix tools/model && node tools/model/tip_sikistir.mjs /tmp/tip web/models/tip
+node tools/varliklar.mjs paketle                           # yeni 'tip' paketi ve bildirim
+```
