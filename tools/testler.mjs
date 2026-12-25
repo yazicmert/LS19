@@ -9,6 +9,7 @@
 // ağır testlerde koşu başına ~%5 ölçüldü, iki kez üst üste de görüldü; üçüncü koşu da çökerse başarısız sayılır. Yeniden denenenler sonda ayrıca yazılır.
 // Geçti sayılmanın üç şartı var: çıkış 0, süre sınırı içinde bitmek (LS19_TEST_SURE sn; aşan iş durdurulur, adı yazılır, yeniden denenmez) ve
 // sonda özet satırı (son dolu satır "TAMAM…" ya da "… geçti"): bekleyen bir söz çözülmeden biten süreç de çıkış 0 verir ama özetine varamaz.
+// Özet yalnız standart çıktıda aranır: hata akışı (console.warn) ayrı borudan gelir, özetten önce yazılmış bir uyarı sonra ulaşıp son satır olabilir.
 // Süzgeç hiçbir testle eşleşmezse çıkış 2.
 import { spawn } from 'child_process';
 import fs from 'fs';
@@ -37,14 +38,14 @@ const OZET = /^(TAMAM\b|.*\b(geçti|başarılı)\b)/i;
 const t0 = Date.now(), failed = [], retried = [];
 if (!files.length) { console.error(`"${only}" süzgeciyle eşleşen test yok (web/test/test_*.js)`); process.exit(2); }
 
-// işi bir kez koşar: { code, sig, asildi, out, s }
+// işi bir kez koşar: { code, sig, asildi, out (iki akış birlikte), std (yalnız standart çıktı), s }
 function kos(f, args) {
   return new Promise((res) => {
     const t = Date.now(), p = spawn(process.execPath, [path.join('test', f), ...args], { cwd: WEB, env: process.env });
-    let out = '', asildi = false;
+    let out = '', std = '', asildi = false;
     const saat = setTimeout(() => { asildi = true; p.kill('SIGKILL'); }, SURE);
-    p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
-    p.on('close', (code, sig) => { clearTimeout(saat); res({ code, sig, asildi, out, s: ((Date.now() - t) / 1000).toFixed(1) }); });
+    p.stdout.on('data', (d) => { out += d; std += d; }); p.stderr.on('data', (d) => { out += d; });
+    p.on('close', (code, sig) => { clearTimeout(saat); res({ code, sig, asildi, out, std, s: ((Date.now() - t) / 1000).toFixed(1) }); });
   });
 }
 const satirlar = (out) => out.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -52,7 +53,7 @@ const satirlar = (out) => out.split('\n').map((l) => l.trim()).filter(Boolean);
 function neden(r) {
   if (r.asildi) return `${SURE / 1000} sn'de bitmedi, durduruldu`;
   if (r.code !== 0) return r.code === null ? `çöktü, ${r.sig}` : `çıkış ${r.code}`;
-  const son = satirlar(r.out).pop() || '';
+  const son = satirlar(r.std).pop() || '';
   return OZET.test(son) ? '' : `özet satırı yok (son satır: ${son.slice(0, 80) || 'çıktı yok'})`;
 }
 async function run([f, args, name]) {
