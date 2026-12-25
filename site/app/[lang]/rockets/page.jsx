@@ -1,4 +1,6 @@
 // roket dizini: 2020'den bu yana yörüngeye ulaşmış fırlatma araçları (GCAT)
+import Link from 'next/link';
+import { ArrowRight } from '@/components/Icon';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import RocketBrowser from '@/components/RocketBrowser';
@@ -18,6 +20,7 @@ export default async function Rockets({ params }) {
       <main id="main" className="wrap page">
         <h1 className="page__title">{R.title}</h1>
         <p className="page__lead">{R.lead}</p>
+        <p className="page__more"><Link className="lnk" href={`/${lang}/companies`}>{t(lang).co.link}<ArrowRight /></Link></p>
         <RocketBrowser lang={lang} rows={ROCKETS.map(rocketRecord)} />
         <p className="note">{t(lang).cc.rkNote}</p>
         <p className="note">{R.src(date(lang, RK_UPDATED_ISO))}</p>

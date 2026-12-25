@@ -573,7 +573,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && near(fb.orbits.reduce((a, o) => a + o.share, 0), 1, 1e-9) && lsBy.baykonur.operator && lsBy.baykonur.established <= 1957 && !lsBy.jiuquan.operator && lsBy.mahia.operator.cls === 'B');
   check('fırlatma üsleri: altlıkta ve fırlatmalar sayfasının başında bağlantı, üs sayfasında künyede "Fırlatmalar" bölümü işaretli; fırlatma listesi küre ve yörünge süzgeci; rampa koordinatı fırlatma kaydında',
     /launches\/sites`\}>\{L\.nav\.sites\}/.test(rd('../../site/components/Footer.jsx')) && /page__more"><Link className="lnk" href=\{`\/\$\{lang\}\/launches\/sites`\}/.test(rd('../../site/app/[lang]/launches/page.jsx'))
-    && /SECTION = \{ sites: 'launches' \}/.test(rd('../../site/components/Masthead.jsx')) && /current="sites"/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx'))
+    && /SECTION = \{ sites: 'launches', companies: 'rockets' \}/.test(rd('../../site/components/Masthead.jsx')) && /current="sites"/.test(rd('../../site/app/[lang]/launches/sites/[slug]/page.jsx'))
     && /LaunchGlobe/.test(rd('../../site/components/LaunchBrowser.jsx')) && /orbit: ''/.test(rd('../../site/components/LaunchBrowser.jsx')) && /globeRows=/.test(rd('../../site/app/[lang]/launches/page.jsx'))
     && /lat: Number\.isFinite\(\+pad\.latitude\)/.test(rd('../../site/lib/launches.js')) && !!en.nav.sites && !!tr.launch.globe.g.po);
 }
@@ -945,6 +945,19 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     of(/^Starlink \d/) === 'starlink' && of(/^GPS III /) === 'gps-iii' && of(/^Hubble/) === 'hubble' && of(/^Meteosat 12$/) === 'meteosat-mtg-i' && of(/^Meteosat 13$/) === 'meteosat-mtg-s' && of(/^Siwei Gaojing 2/) === '' && of(/^Kestrel/) === '');
   check('GCAT kullanım alanı: bileşik ve belirsiz kodlar okunur, bilinmeyen kod yazılmaz',
     Am.purposeOf('COM/MET-RO', en.sst.mis).text === 'Communications, Weather (radio occultation)' && Am.purposeOf('SIG?', tr.sst.mis).unsure && Am.purposeOf('EW*', en.sst.mis).unsure === false && Am.purposeOf('ZZZ', en.sst.mis) === null && Am.purposeOf(null, en.sst.mis) === null);
+}
+// şirket sayfaları (/companies): lib/sirketler.js, data/sirketler.json
+{
+  const CO = JSON.parse(rd('../../site/data/sirketler.json')).companies, RV2 = JSON.parse(rd('../../site/data/rockets.json')).vehicles, SC2 = JSON.parse(rd('../../site/data/satcat.json'));
+  const mk = new Set(RV2.flatMap((v) => v.manufacturer)), makers = CO.flatMap((c) => c.makers || []), own = CO.flatMap((c) => c.own || []), built = CO.flatMap((c) => c.built || []);
+  check('şirketler: adres tekil, yapımcı adları ve kurum kodları veride var, hiçbir yapımcı ya da kod iki şirkete yazılmıyor',
+    CO.length >= 60 && new Set(CO.map((c) => c.slug)).size === CO.length && CO.every((c) => /^[a-z0-9-]+$/.test(c.slug)) && makers.every((m) => mk.has(m)) && [...own, ...built].every((k) => SC2.orgs[k.replace(/\?$/, '')])
+    && [makers, own, built].every((l) => new Set(l).size === l.length));
+  check('şirketler: künye değeri varsa kaynağı (Wikidata) var; merkez ve not iki dilde; adres https ya da http',
+    CO.every((c) => (!(c.founded || c.hq || c.closed) || /^Q\d+$/.test(c.wd)) && (!c.hq || (c.hq.en && c.hq.tr)) && (!c.note || (c.note.en && c.note.tr)) && (!c.web || /^https?:\/\//.test(c.web))));
+  check('şirketler: site haritası, arama, altlık, roket dizini ve roket sayfası bağlı; takvim okunamazsa sayfa yine çıkar',
+    /COMPANIES\.map/.test(rd('../../site/app/sitemap.js')) && /co: COMPANIES/.test(rd('../../site/app/search.json/route.js')) && /'\/companies'/.test(rd('../../site/components/SiteSearch.jsx')) && /\/companies/.test(rd('../../site/components/Footer.jsx'))
+    && /\/companies/.test(rd('../../site/app/[lang]/rockets/page.jsx')) && /companyOfMaker/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /catch \{ return \{ ok: false \}/.test(rd('../../site/app/[lang]/companies/[slug]/page.jsx')));
 }
 // ışık eğrisi şekil modelleri (DAMIT): lib/damit.js, scripts/sekiller.mjs, data/damit.json
 {
