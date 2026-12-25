@@ -32,6 +32,17 @@ export function kirisAt(pts, R) {
   for (let i = 0; i + 1 < pts.length; i++) if (chordShare([pts[i], pts[i + 1]].flatMap((q) => [q.x / R, q.y / R, q.z / R])) > 0) return i;
   return -1;
 }
+// basık yörüngede (Juno: 53 günlük tur, en yakın geçiş 1,06 R) yalnız yakın geçişler seyrek kalır: cisme 0,97 R'den çok giren her aralık sor(t0, t1) ile
+// sık örneklenip araya konur. Çoksa (alçak turlar) dokunulmaz, çağıran pencereyi kısaltır. sor yanıt vermezse aralık olduğu gibi kalır
+export async function siklastir(pts, R, sor, enCok = 8) {
+  const girer = (a, b) => { const d = [b.x - a.x, b.y - a.y, b.z - a.z], L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1, u = Math.max(0, Math.min(1, -(a.x * d[0] + a.y * d[1] + a.z * d[2]) / L2)), r = (q) => Math.hypot(q.x, q.y, q.z);
+    return Math.hypot(a.x + u * d[0], a.y + u * d[1], a.z + u * d[2]) < 0.97 * R && r(a) > 1.02 * R && r(b) > 1.02 * R; };
+  const J = []; for (let i = 0; i + 1 < pts.length; i++) if (girer(pts[i], pts[i + 1])) J.push(i);
+  if (!J.length || J.length > enCok) return pts;
+  const out = pts.slice();
+  for (const i of J.reverse()) { const a = pts[i], b = pts[i + 1], ara = ((await sor(a.t, b.t)) || []).filter((q) => q.t > a.t && q.t < b.t); out.splice(i + 1, 0, ...ara); }
+  return out;
+}
 // geçişler: EN tek geçiş; yeni kayıtlarda EO/EAO (sonraki karşılaşmaya gitti). Uzak noktası artı olan EO kapalı yörüngedir, geçiş değil
 export const isPass = (e) => (e.s === 'EN' || (/^(EO|EAO)$/.test(e.s || '') && !(e.apo > 0))) && e.peri != null && !e.plan;
 export const closestPass = (events, place) => events.filter((e) => e.at === place && isPass(e)).sort((x, y) => x.peri - y.peri)[0] || null;

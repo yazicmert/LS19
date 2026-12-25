@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { horizons, hasTable, soeRows, vecRows, losses } from './horizons.mjs';
-import { DAY, closedEvents, period, flybyWindow, chordShare, KIRIS, kirisAt, broken, wide, early, closestPass, schematic, finiteSun } from './yolkesit.mjs';
+import { DAY, closedEvents, period, flybyWindow, chordShare, KIRIS, kirisAt, siklastir, broken, wide, early, closestPass, schematic, finiteSun } from './yolkesit.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site');
 const OUTDIR = path.join(SITE, 'public/yol'), INDEX = path.join(SITE, 'data/yollar.json');
@@ -163,11 +163,13 @@ async function realTrack(id, place, c, R, GM, landedAt, closeKm = null) {
     let a = await vectors(id, CODE[place], s0, s1, 1500, PLANE(place));
     // GCAT evresi etki alanına girişte başlar; pencere yakalanmadan önce bittiyse 3'er gün ileri uzatılır (2001 Mars Odyssey: giriş 20, yakalanma 24 Ekim)
     for (let k = 1; a && a.length > 2 && k <= 3 && !landedAt && early({ p: a.flatMap((q) => [q.x / R, q.y / R, q.z / R]) }, R, first.apo); k++) a = await vectors(id, CODE[place], s0, Math.min(tEnd, s1 + 3 * k * DAY), 1500, PLANE(place));
+    const sik = (l) => siklastir(l, R, (u0, u1) => vectors(id, CODE[place], u0, u1, 60, PLANE(place)));
+    if (a) a = await sik(a);
     // seyrek örnek alçak turlarda cismin içinden geçer: pencere ilk kirişten 3 gün sonrasına kısaltılıp yeniden alınır (örnek sıklaşır, yakalanmadan
     // sonraki ilk turlar görünür), kalan kiriş kesilir
     for (let k = 0, j; a && k < 2 && (j = kirisAt(a, R)) > 2; k++) {
       const son = a[j].t + 3 * DAY; if (son >= a[a.length - 1].t) break;
-      const kisa = await vectors(id, CODE[place], s0, son, 1500, PLANE(place)); if (!kisa || kisa.length < 3) break; a = kisa;
+      const kisa = await vectors(id, CODE[place], s0, son, 1500, PLANE(place)); if (!kisa || kisa.length < 3) break; a = await sik(kisa);
     }
     if (a && kirisAt(a, R) >= 0) a = a.slice(0, kirisAt(a, R) + 1);
     if (a && a.length > 2) segs.push({ kind: 'arrive', pts: a });
@@ -181,7 +183,7 @@ async function realTrack(id, place, c, R, GM, landedAt, closeKm = null) {
       if (mins.length >= 3) P = (mins[mins.length - 1] - mins[0]) / (mins.length - 1);
     }
     const end = probe && probe.length ? probe[probe.length - 1].t : tEnd, ls = end - 2.2 * P;
-    if (ls - s1 > 5 * P && P < 300 * DAY) { const b = await vectors(id, CODE[place], ls, end, 900, PLANE(place)); if (b && b.length > 2) segs.push({ kind: 'science', pts: b }); }
+    if (ls - s1 > 5 * P && P < 300 * DAY) { const b = await vectors(id, CODE[place], ls, end, 900, PLANE(place)); if (b && b.length > 2) segs.push({ kind: 'science', pts: await sik(b) }); }
   }
   if (!segs.length) return null;
   return segs.map((s) => {
