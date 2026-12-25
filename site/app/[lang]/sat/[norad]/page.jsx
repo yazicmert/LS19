@@ -83,7 +83,8 @@ export default async function CatalogSatellite({ params }) {
               <>
                 <ModelViewer src={`/models/tip/${T.key}.glb`} label={M.viewer(name, T.title[lang])} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
                   scaleLabel={ext ? M.extent : ''} scaleValue={ext ? `${num(lang, ext, 1)} ${S.meter}` : ''} keepMaterials fill yaw={0.9} />
-                <p className="el__note">{(T.drawn ? (T.img ? (T.approx ? M.photoPart : M.photo) : M.noPhoto) : M[T.kind])(T.title[lang])}</p>
+                <p className="mv__made"><strong>{M.made}</strong> {(T.drawn ? (T.approx ? M.photoPart : M.photo) : M[T.kind])(T.title[lang])}
+                  {T.img ? <> {M.img} <a href={T.img[1]} rel="noopener">{T.img[0]}<ArrowOut size={11} /></a></> : null}{T.ref ? <> {M.ref} <a href={T.ref[1]} rel="noopener">{T.ref[0]}<ArrowOut size={11} /></a></> : null}</p>
               </>
             ) : null}
             <SatOrbitPlan a={D.a} e={s.elements.e} w={s.elements.w} lang={lang} name={name} />
@@ -99,7 +100,7 @@ export default async function CatalogSatellite({ params }) {
           <ul>
             <li>{S.srcGp(epoch, r.copied ? dateTime(lang, r.copied) : date(lang, today))} <a href={`https://celestrak.org/NORAD/elements/gp.php?CATNR=${s.norad}&FORMAT=json`} rel="noopener">CelesTrak GP<ArrowOut size={11} /></a></li>
             {G ? <li>{C.srcGcat(date(lang, GCAT_DAY), date(lang, CAT_INFO.retrieved))} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li> : null}
-            {T ? <li>{M.src}{T.ref ? <> {M.ref} <a href={T.ref[1]} rel="noopener">{T.ref[0]}<ArrowOut size={11} /></a></> : null}{T.img ? <> {M.img} <a href={T.img[1]} rel="noopener">{T.img[0]}<ArrowOut size={11} /></a></> : null}</li> : null}
+            {T ? <li>{M.src}</li> : null}
             <li><Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li>
           </ul>
         </section>

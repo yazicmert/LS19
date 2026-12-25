@@ -130,7 +130,6 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
             <ElementBlock caption={A.phys} rows={withViz(phys, vz)} />
             {est ? <p className="el__note">{A.dEstNote(sig(lang, est.lo * eu, 2), sig(lang, est.hi * eu, 2), eu > 1 ? A.m : A.km)}</p> : null}
             {model ? <ElementBlock caption={A.model} rows={model.filter(Boolean)} /> : null}
-            {lc ? <p className="el__note">{A.lc.note(M.convex)} {M.checked ? A.lc.checked : A.lc.unchecked}</p> : null}
             {off < 0.8 || off > 1.25 ? <p className="el__note">{A.modelDiff(sig(lang, mD, 2), sig(lang, P.diameter, 2))}</p> : null}
             {M && !lc ? (
               <div className="rec__act">
@@ -143,6 +142,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
             {M ? (<>
               <ModelViewer src={lc ? shapeUrl(M.des) : `/models/ast/${M.key}.glb`} shape={lc ? M.des : null} label={A.viewer(o.name)} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
                 scaleLabel={A.scale} scaleValue={longest ? `${sig(lang, longest, 3)} ${A.km}` : A.lc.noSize} />
+              {lc ? <p className="mv__made"><strong>{A.lc.made}</strong> {A.lc.note(M.convex)} {M.checked ? A.lc.checked : A.lc.unchecked}</p> : null}
               <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />
             </>) : <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />}
           </div>

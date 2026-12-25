@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { bucketOf, encodeBucket } from '../lib/damit.js';
+import { TYPE_KEYS } from '../lib/sattype.js';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(SITE, '..');
 const CACHE = path.join(SITE, '.next/cache/lookstar19-models'), MAN = path.join(ROOT, 'varliklar.json');
@@ -39,8 +40,8 @@ const SETS = [
   { pk: 'gok', dir: 'public/gok/sekil', label: 'gok-sekil', keys: inPack('gok', 'web/gok/sekil/'), src: (k) => `web/gok/sekil/${k}`, gz: false, name: (k) => k },
   // gezegen görevlerinin uzay aracı modelleri (NASA Eyes, NASA 3D Resources, science.nasa.gov; tools/model/arac.mjs)
   { pk: 'arac', dir: 'public/models/craft', label: 'arac', keys: inPack('arac', 'web/models/craft/'), src: (k) => `web/models/craft/${k}`, gz: false, name: (k) => k },
-  // NASA modeli olmayan uyduların temsili modelleri (tools/uydu_tipleri.py: Blender, bu projede üretildi)
-  { pk: 'tip', dir: 'public/models/tip', label: 'tip', keys: inPack('tip', 'web/models/tip/'), src: (k) => `web/models/tip/${k}`, gz: false, name: (k) => k },
+  // NASA modeli olmayan uyduların bizim çizdiğimiz modelleri; pakettekilerin yalnız sayfada gösterilenleri (lib/sattype.js TYPE_KEYS) (tools/uydu_tipleri.py: Blender, bu projede üretildi)
+  { pk: 'tip', dir: 'public/models/tip', label: 'tip', keys: TYPE_KEYS.map((k) => `${k}.glb`), src: (k) => `web/models/tip/${k}`, gz: false, name: (k) => k },
   // ışık eğrisi şekil modelleri (DAMIT): ham parçalar yayına girmez, aşağıda kovalara bölünür
   { pk: 'asteroit', dir: '.next/cache/lookstar19-damit', label: 'damit', keys: inPack('asteroit', 'web/models/ast/damit/'), src: (k) => `web/models/ast/damit/${k}`, gz: false, name: (k) => k },
 ];

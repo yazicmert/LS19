@@ -75,16 +75,16 @@ cp <depo>/tools/ksc_modelleri.mjs . && node ksc_modelleri.mjs      # → out/ksc
 
 ## 6. Temsili uydu tipleri (lookstar19 uydu sayfaları)
 
-NASA modeli olmayan ~16 600 uydu için 943 model Blender'da betikle üretilir (`/sat/[norad]` sayfası). Dosyalar git'te değil, `tip` paketindedir ([varliklar.md](varliklar.md)); LS19 bunları kullanmaz.
+NASA modeli olmayan uydular için 943 model Blender'da betikle üretilir; sayfada (`/sat/[norad]`) yalnız uyduya özgü 360'ı gösterilir (~14 100 uydu). Uyduyu özgün olarak çizemiyorsak 3B hiç gösterilmez, yalnız yörünge çizimi kalır. Dosyalar git'te değil, `tip` paketindedir ([varliklar.md](varliklar.md)); LS19 bunları kullanmaz.
 
 - `tools/uydu_tipleri.py`: ortak parçalar (gövde, panel, çanak, folyo…) ve 50 temel model (takımyıldızlar, küpsatlar, genel gövdeler).
 - `tools/uydu/<grup>.py`: tek tek çizilen 893 tasarım (~2 900 uydu); eşleme ve kaynaklar `site/lib/uydu/<grup>.js`.
-- `site/lib/sattype.js` her uyduya model seçer: önce takımyıldız, sonra tek tek çizilen tasarım (NORAD numarası → ad → GCAT gövde adı), en son GCAT biçim sınıfı. Biçimi bilinmeyen uydu, enkaz ve ISS modülleri model almaz.
+- `site/lib/sattype.js` her uyduya model seçer: önce takımyıldız, sonra resmine bakılarak çizilen tasarım (NORAD numarası → ad → GCAT gövde adı). Genel biçim modelleri (küre, kutu + panel, küpsat, roket kademesi), resmi olmayan tasarımlar, enkaz ve ISS modülleri gösterilmez.
 
 Sayfada modelin neye dayandığı yazar:
 
 - **resimden** (`img`, 336 tasarım, ~960 uydu): tasarımın yayımlanmış bir resmine bakılarak çizildi, sonra resimle yan yana karşılaştırıldı. Bağlantı sayfada. Resim yakın bir uydunun ise etikette yazar. Ölçüler GCAT'tan; belgede görülen ölçü varsa (`ref`) o esas alındı.
-- **yalnız katalogdan** (557 tasarım): kullanılabilir resim bulunamadı. Gövde biçimi, panel sayısı ve ölçü GCAT'tan; renk ve ayrıntılar tahmin. Sayfa gerçek görünümün farklı olabileceğini söyler.
+- **yalnız katalogdan** (557 tasarım): kullanılabilir resim bulunamadı, bu yüzden **gösterilmez**. Resim bulunursa model resme göre düzeltilir, `img` eklenir ve sayfada görünür.
 - `approx: true`: tasarımın biçimi de kesin değil (resim varsa: sanatçı çizimi, yakın uydu ya da kısmi görünüm); sayfa bunu yazar.
 
 Teknik çizimlerdeki parça renkleri (yeşil, mor, camgöbeği) gerçek kaplama sayılmaz; yerine folyo, siyah ya da metal kullanıldı. Resimler yalnız başvuru içindi, depoda ve modellerde yok. Temel 50 modelden yalnız GPS III, Galileo, Tiangong, Tianzhou, Dragon ve ayar küresi fotoğrafla karşılaştırıldı.
