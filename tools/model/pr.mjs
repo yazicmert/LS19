@@ -33,7 +33,7 @@ if (fs.existsSync(onizDir) && fs.readdirSync(onizDir).length) {
 const tarih = new Date().toISOString().slice(0, 10), dal = `otomasyon/modeller-${tarih}-${Date.now().toString(36).slice(-4)}`;
 sh('git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
 sh(`git checkout -q -b ${dal}`);
-sh('git add varliklar.json web/models/ast/damit/damit.json web/js/satcatalog_oto.js');
+sh('git add varliklar.json web/models/ast/damit/damit.json site/data/damit.json site/data/damit-kaynak.json web/js/satcatalog_oto.js');
 sh(`git commit -q -m "3B modeller: otomatik güncelleme (${tarih})"`);
 sh(`git push -q origin ${dal}`);
 

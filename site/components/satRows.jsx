@@ -9,6 +9,13 @@ import { ccKeys } from '@/lib/country';
 
 import Link from 'next/link';
 import { missionHref } from '@/lib/missionId';
+import { amacOf, purposeOf } from '@/lib/amac';
+import { ArrowOut } from '@/components/Icon';
+// eski uydunun ne işe yaradığı, kaynağıyla (lib/amac.js); metni yoksa hiçbir şey
+export function SatPurpose({ lang, s }) {
+  const a = amacOf(s); if (!a) return null;
+  return <p className="rec__why"><strong>{t(lang).satcat.whyTitle}</strong> {a[lang]} <a href={a.src[1]} rel="noopener">{a.src[0]}<ArrowOut size={11} /></a></p>;
+}
 // kaydın üstündeki uyarılar: etkin kümeden çıkmış uydu, bir haftadan eski öğeler, GCAT'ta adı ya da sahibi değişmiş uydu (Status "N")
 export function SatNotes({ lang, s, gone = false, copied = null, now = Date.now() }) {
   const S = t(lang).sat, days = Math.floor((now - Date.parse(s.epoch)) / 864e5), G = s.gcat;
@@ -34,7 +41,9 @@ export function satRows(lang, s, name, { extra = false } = {}) {
     ['dΩ/dt', el.nodal, num(lang, D.nodal, 4), S.degDay, null, D.sso ? S.sso : null],
   ];
   const dims = G ? [G.length, G.diameter, G.span] : [], cc = G ? ccKeys(G.state) : [], q = (G && G.est) || {};           // q: GCAT'ın tahmin işaretleri
+  const use = G && purposeOf(G.category, L.sst.mis);
   const body = G ? [
+    use ? ['i:tag', L.satcat.use, `${use.text}${use.unsure ? ' ?' : ''}`, null, 'text'] : null,
     G.name && G.name !== name ? ['i:tag', S.b.catalog, G.name, null, 'text'] : null,
     ['i:flag', S.b.owner, G.owner.join(' / ') || null, null, 'text'],
     ['i:factory', S.b.manufacturer, G.manufacturer.join(' / ') || null, null, 'text'],

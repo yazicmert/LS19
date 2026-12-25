@@ -643,9 +643,9 @@
    }
   },
   "tip": {
-   "ad": "tip-1fc1eff72c31.tar",
+   "ad": "tip-fa11db5bbd57.tar",
    "site": false,
-   "bayt": 35417440,
+   "bayt": 35478604,
    "dosyalar": {
     "web/models/tip/a2100.glb": "74680d78893be8eae45544b3df37d7edecd9d8b4b834e913746ec123c2c692e1",
     "web/models/tip/a2100a.glb": "0b82e401e173192a674d92b54daa9c1640147ef31ac287265aff8e48d7954c89",
@@ -1252,7 +1252,7 @@
     "web/models/tip/punch_wfi.glb": "bace98e99ab2e8b7d755991b7f22591efe960f0a0115ebee5d9dfd02ae2172d1",
     "web/models/tip/pvsat.glb": "d99be5e9b1e998eb7f54babc918145e43afd32b4a389042748ab200780d4b93a",
     "web/models/tip/qb50p.glb": "60770b8c7e2856948ea735722ab037bce2d9e363afce45b0f2ea653080018743",
-    "web/models/tip/qianfan.glb": "c707b6eb2b6551bb0154ece0e440c9d76fc60f5e415b8ba37ddfae66a294980d",
+    "web/models/tip/qianfan.glb": "7dffe349eb133d123474850ba35a0f44c08b700888d833cddb40d66f6c0bd664",
     "web/models/tip/qiankun1.glb": "bb9b063916ef6475dbebbd985c82b8b7f0d8357d6e06e617bc3ee5d578351d2f",
     "web/models/tip/qingzhou.glb": "3c88a535de35943f73f8ec665fb35210163fd2bbc9bcba27bda7df9ab673fd36",
     "web/models/tip/quantum.glb": "2266a82e47f303d39e60c2894ea0cec91e51f86e79da8ecbe1cb4435cce544bd",

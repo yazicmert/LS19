@@ -1,6 +1,7 @@
 // asteroit kaydı (ortak): başlık, yörünge ve belirsizlikleri, yörünge çözümü, fiziksel veri, şekil modeli (varsa; yoksa ölçekli yörünge
-// çizimi), uzay görevleri, yakın geçişler, çarpma riski, tarihçe, kaynaklar. Şekil modeli olan 33 cismin statik sayfası ve 1,59 milyonluk kataloğun
-// istekle üretilen sayfası (app/[lang]/sb/[des]) bunu kullanır.
+// çizimi), uzay görevleri, yakın geçişler, çarpma riski, tarihçe, kaynaklar. Radar ve uzay aracı modeli olan 33 cismin statik sayfası ve 1,59 milyonluk kataloğun
+// (ışık eğrisi modeli olanlar dahil: lib/damit-katalog.js) istekle üretilen sayfası (app/[lang]/sb/[des]) bunu kullanır.
+import { Fragment } from 'react';
 import Link from 'next/link';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -17,6 +18,7 @@ import { LS19_URL } from '@/lib/config';
 import { t, num, sig, sci, date, dateText, clsName } from '@/lib/i18n';
 import { sizeEstimate, oddsOf } from '@/lib/jpl';
 import { auKm, ls19Link } from '@/lib/asteroids';
+import { shapeUrl } from '@/lib/damit';
 import { isOpen } from '@/lib/conic';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { OrbitTop, OrbitPlan, Incl, Node, ArgPeri, MeanAnom, Ticks, Ladder, Scale, Size, Spin, Albedo, Arc, Odds, withViz, LD_KM } from '@/components/viz';
@@ -28,10 +30,10 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
   const L = t(lang), A = L.ast, E = o.elements, Sg = o.sigma || {}, P = o.phys, M = o.model, el = A.el, So = o.solution || {}, R = A.risk, sen = o.sentry;
   const pm = (k) => (Sg[k] != null ? `± ${sci(lang, Sg[k])}` : null);
   const spec = spectrumOf(o), Sp = A.spec;
-  const moidKm = auKm(o.moid), longest = M ? Math.max(...M.dims) : null, visits = missionsFor(o.des, missions, retrieved), Ms = L.ms;
+  const moidKm = auKm(o.moid), lc = !!M && M.method === 'lightcurve', longest = M && M.dims ? Math.max(...M.dims) : null, visits = missionsFor(o.des, missions, retrieved), Ms = L.ms;
   // çapı ölçülmemiş cisim: H'den tahmin, varsayımıyla birlikte. Şekil modelinin eşdeğer çapı JPL'nin çapından %25'ten çok ayrılıyorsa söylenir
   const est = P.diameter == null ? sizeEstimate(P.H) : null, eu = est && est.d < 1 ? 1000 : 1;
-  const mD = M ? Math.cbrt(M.dims.reduce((a, b) => a * b, 1)) : null, off = mD && P.diameter ? mD / P.diameter : 1;
+  const mD = M && !lc ? Math.cbrt(M.dims.reduce((a, b) => a * b, 1)) : null, off = mD && P.diameter ? mD / P.diameter : 1;
   const orbit = [
     ['a', el.a, num(lang, E.a, 6), 'au', null, pm('a')],
     ['e', el.e, num(lang, E.e, 6), null, null, pm('e')],
@@ -101,7 +103,8 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
   };
   const model = M ? [
     ['i:doc', el.method, A.methodLong[M.method], null, 'text'],
-    ['L', el.dims, M.dims.map((x) => sig(lang, x, 3)).join(' × '), A.km],
+    M.dims ? ['L', el.dims, M.dims.map((x) => sig(lang, x, 3)).join(' × '), A.km] : ['L', A.lc.ratio, M.ratio.map((x) => num(lang, x, 2)).join(' : '), null],
+    lc ? ['β', A.lc.pole, `λ ${num(lang, M.pole[0], 0)}°, β ${num(lang, M.pole[1], 0)}°`, null] : null,
     ['N△', el.tris, num(lang, M.tris, 0), null],
     ['i:doc', el.src, M.source[lang], null, 'text'],
   ] : null;
@@ -127,9 +130,9 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
             <ElementBlock caption={S.title} rows={withViz(solution, vz)} />
             <ElementBlock caption={A.phys} rows={withViz(phys, vz)} />
             {est ? <p className="el__note">{A.dEstNote(sig(lang, est.lo * eu, 2), sig(lang, est.hi * eu, 2), eu > 1 ? A.m : A.km)}</p> : null}
-            {model ? <ElementBlock caption={A.model} rows={model} /> : null}
+            {model ? <ElementBlock caption={A.model} rows={model.filter(Boolean)} /> : null}
             {off < 0.8 || off > 1.25 ? <p className="el__note">{A.modelDiff(sig(lang, mD, 2), sig(lang, P.diameter, 2))}</p> : null}
-            {M ? (
+            {M && !lc ? (
               <div className="rec__act">
                 <a className="btn btn--cobalt" href={ls19Link(LS19_URL, o)} rel="noopener">{A.openLS19}<ArrowOut /></a>
                 <p className="rec__actnote">{A.openLS19Note}</p>
@@ -138,8 +141,9 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
           </div>
           <div className="rec__model">
             {M ? (<>
-              <ModelViewer src={`/models/ast/${M.key}.glb`} label={A.viewer(o.name)} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
-                scaleLabel={A.scale} scaleValue={`${sig(lang, longest, 3)} ${A.km}`} />
+              <ModelViewer src={lc ? shapeUrl(M.des) : `/models/ast/${M.key}.glb`} shape={lc ? M.des : null} label={A.viewer(o.name)} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
+                scaleLabel={A.scale} scaleValue={longest ? `${sig(lang, longest, 3)} ${A.km}` : A.lc.noSize} />
+              {lc ? <p className="mv__made"><strong>{A.lc.made}</strong> {A.lc.note(M.convex)} {M.checked ? A.lc.checked : A.lc.unchecked} {A.lc.src} {M.links.map(([ad, u], i) => <Fragment key={u}>{i ? ', ' : ''}<a href={u} rel="noopener">{ad}<ArrowOut size={11} /></a></Fragment>)}</p> : null}
               <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />
             </>) : <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />}
           </div>
