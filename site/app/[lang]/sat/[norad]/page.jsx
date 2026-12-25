@@ -15,6 +15,8 @@ import { LS19_URL } from '@/lib/config';
 import { t, num, date, dateTime } from '@/lib/i18n';
 import { satById } from '@/lib/satellites';
 import { liveSat, CAT_INFO } from '@/lib/satcat-live';
+import { satType } from '@/lib/sattype';
+import ModelViewer from '@/components/ModelViewer';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { SatOrbitPlan, withViz } from '@/components/viz';
 import { satRows } from '@/components/satRows';
@@ -46,6 +48,7 @@ export default async function CatalogSatellite({ params }) {
   if (!r.s) { const mid = missionIdOfNorad(norad); if (mid) redirect(`/${lang}/missions/${mid}`); notFound(); }   // etkin kümeden düşmüş: fırlatma kaydına
   const s = r.s, L = t(lang), S = L.sat, A = L.ast, C = L.satcat, D = s.derived, G = s.gcat, name = s.name;
   const { orbit, derived, body, launch, vz, epoch } = satRows(lang, s, name, { extra: true }), Ld = G && G.launch;
+  const T = satType(s), M = C.tip, ext = G ? Math.max(G.length || 0, G.diameter || 0, G.span || 0) : 0;   // temsili model (Blender) ve GCAT'taki en uzun boyut
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
@@ -75,6 +78,13 @@ export default async function CatalogSatellite({ params }) {
             </div>
           </div>
           <div className="rec__model">
+            {T ? (
+              <>
+                <ModelViewer src={`/models/tip/${T.key}.glb`} label={M.viewer(name, T.title[lang])} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
+                  scaleLabel={ext ? M.extent : ''} scaleValue={ext ? `${num(lang, ext, 1)} ${S.meter}` : ''} keepMaterials fill yaw={0.9} />
+                <p className="el__note">{(T.drawn ? (T.img ? (T.approx ? M.photoPart : M.photo) : M.noPhoto) : M[T.kind])(T.title[lang])}</p>
+              </>
+            ) : null}
             <SatOrbitPlan a={D.a} e={s.elements.e} w={s.elements.w} lang={lang} name={name} />
           </div>
         </div>
@@ -88,6 +98,7 @@ export default async function CatalogSatellite({ params }) {
           <ul>
             <li>{S.srcGp(epoch, r.copied ? dateTime(lang, r.copied) : date(lang, today))} <a href={`https://celestrak.org/NORAD/elements/gp.php?CATNR=${s.norad}&FORMAT=json`} rel="noopener">CelesTrak GP<ArrowOut size={11} /></a></li>
             {G ? <li>{C.srcGcat(CAT_INFO.gcat.updated || CAT_INFO.retrieved, date(lang, CAT_INFO.retrieved))} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li> : null}
+            {T ? <li>{M.src}{T.ref ? <> {M.ref} <a href={T.ref[1]} rel="noopener">{T.ref[0]}<ArrowOut size={11} /></a></> : null}{T.img ? <> {M.img} <a href={T.img[1]} rel="noopener">{T.img[0]}<ArrowOut size={11} /></a></> : null}</li> : null}
             <li><Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li>
           </ul>
         </section>

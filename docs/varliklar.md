@@ -19,6 +19,7 @@ Not: Taşımadan önceki git geçmişi olduğu gibi kalır (GitHub'daki depo boy
 | `veri` | `web/data/gecmis.json`, `neo_epok.json`, `f107.json` (haftalık yenilenir, `gecmis.yml`) | evet |
 | `gok` | `web/gok/tex/*.webp` (büyük uyduların dokuları), `web/gok/gezegen/pluto.webp` (Plüton'un bütün küresi), `web/gok/sekil/*.glb` (küçük uyduların şekil modelleri); lookstar19 uydu sayfaları | evet |
 | `arac` | `web/models/craft/*.glb` (gezegen görevlerinin uzay aracı modelleri); lookstar19 araç sayfaları | evet |
+| `tip` | `web/models/tip/*.glb` (NASA modeli olmayan uyduların temsili modelleri, `docs/modeller.md` §6) | LS19'a hayır; lookstar19 derlemesi (`site/scripts/modeller.mjs`) indirir |
 | `cekirdek` | `web/data/de440s.bsp`, `web/data/moon_pa_de440_200625.bpc` | hayır (testler ve araçlar) |
 
 Paket adı içerikten türetilir (`doku-c2696adccfe6.tar`). Bir kez yüklenen paket değişmez; içerik değişince yeni adla yeni paket yüklenir.

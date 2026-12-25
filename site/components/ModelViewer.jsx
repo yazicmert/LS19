@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 // keepMaterials: uydu modellerinin kendi renkleri (folyo, paneller) korunur; asteroitlerde dokusuz yüzey kaya grisine çevrilir
+// fill: gölgede kalan yüzler için güçlü dolgu ışığı (temsili uydu tipleri: anten yüzü de okunur kalsın)
 // rocket: GLB yerine ölçülerden çizilecek roket (lib/rocket3d.js); dik durur, sahne uzun
-export default function ModelViewer({ src, label, loading, error, hint, scaleLabel, scaleValue, keepMaterials = false, yaw = 0, rocket = null }) {
+export default function ModelViewer({ src, label, loading, error, hint, scaleLabel, scaleValue, keepMaterials = false, yaw = 0, rocket = null, fill = false }) {
   const host = useRef(null);
   const [state, setState] = useState('loading');
   useEffect(() => {
@@ -25,7 +26,7 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
         const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.01, 100);
         cam.position.set(0, 0, 5.6);
         const sun = new THREE.DirectionalLight(0xfff4e6, 3.1); sun.position.set(3.2, 1.6, 2.4); scene.add(sun);
-        scene.add(new THREE.HemisphereLight(0xc9d3ff, 0x0b1660, 0.35));
+        scene.add(fill ? new THREE.HemisphereLight(0xe4e9ff, 0x5a6690, 1.25) : new THREE.HemisphereLight(0xc9d3ff, 0x0b1660, 0.35));
         let root;
         if (rocket) root = (await import('@/lib/rocket3d')).buildRocket(THREE, rocket);
         else root = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src)).scene;
@@ -76,7 +77,7 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
       disposed = true; cancelAnimationFrame(raf); cleanup(); if (ro) ro.disconnect();
       if (renderer) { renderer.dispose(); renderer.domElement.remove(); }
     };
-  }, [src, keepMaterials, yaw, rocket]);
+  }, [src, keepMaterials, yaw, rocket, fill]);
   return (
     <figure className={rocket ? 'mv mv--tall' : 'mv'}>
       <div className="mv__stage" ref={host} tabIndex={0} role="img" aria-label={label} data-state={state}>
