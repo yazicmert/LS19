@@ -24,6 +24,14 @@ S.fail.t -= 10_001; c = await sor(); check('on saniye sonra yeniden denenir ve d
 const E = oku('app/[lang]/error.jsx');
 check('hata sayfası: "yeniden dene" sayfayı sunucudan ister (retry), yalnız yeniden çizmez (reset)', /function Error\(\{ retry \}\)/.test(E) && /onClick=\{\(\) => retry\(\)\}/.test(E));
 
+// "veriler güncelleniyor": sayfa kendiliğinden yeniden denenir, sonsuza dek değil
+const { waitCounter, waitPlan } = await import('../lib/bekle.js'), { kabuk } = await import('../lib/i18nKabuk.js'), say = waitCounter(), top = (a) => a.reduce((x, y) => x + y, 0);
+const uydu = Array.from({ length: 8 }, (_, k) => say('/en/sat/25575', k * 20_000));
+check('uydu sayfası: denemeler plana göre, bitince durur; adresler ayrı sayılır', uydu.slice(0, 6).join() === waitPlan('sat').join() && uydu[6] === null && uydu[7] === null && say('/tr/sat/25575', 0) === 4, uydu.join());
+check('beş dakika sonra baştan sayılır', say('/en/sat/25575', 140_000 + 300_000) === 4);
+check('kaynak yükü: JPL sayfası en çok iki kez ve seyrek; veri beklemeyen sayfa bir kez', waitPlan('sb').length === 2 && waitPlan('sb')[0] >= 20 && waitPlan('rockets').length === 1 && waitPlan('constructor').length === 1 && top(waitPlan('sat')) > 60);
+check('metin iki dilde', ['en', 'tr'].every((l) => { const w = kabuk(l).errWait; return w.errTitle && w.errBody && w.list; }) && /errWait/.test(E) && /errWait\.list/.test(oku('components/SatCatalogBrowser.jsx')));
+
 // açılış: yalnız sürekli çalışan sunucuda ve kopya okunabiliyorsa; başarısızsa yeniden dener, başarılı olunca durur
 const { register } = await import('../instrumentation.js'), env = { ...process.env }, st = globalThis.setTimeout, log = console.log;
 const ac = async (ek, yanit) => {
