@@ -86,7 +86,7 @@ export default async function GvStatsPage({ params }) {
 
         <section className="rec__sec" aria-labelledby="gvs-s-h">
           <div className="sec__head"><h2 id="gvs-s-h" className="sec__title">{T.srcT}</h2></div>
-          <p className="note">{T.src(date(lang, MS_RETRIEVED), MS_GCAT, date(lang, AS_RETRIEVED))}</p>
+          <p className="note">{T.src(date(lang, MS_RETRIEVED), date(lang, MS_GCAT), date(lang, AS_RETRIEVED))}</p>
           <p className="note">{T.note}</p>
           <p><Link className="lnk" href={`/${lang}/satellites/stats`}>{L.sst.homeLink}</Link></p>
         </section>

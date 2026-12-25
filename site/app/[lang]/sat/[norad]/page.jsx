@@ -11,7 +11,8 @@ import { satEvents } from '@/lib/history';
 import EVENTS from '@/data/events.json';
 import { pageMeta } from '@/lib/seo';
 import { missionIdOfNorad } from '@/lib/gorevler';
-import { LS19_URL } from '@/lib/config';
+import { ls19 } from '@/lib/config';
+import { satSite } from '@/lib/sites';
 import { t, num, date, dateTime } from '@/lib/i18n';
 import { satById } from '@/lib/satellites';
 import { liveSat, CAT_INFO, GCAT_DAY } from '@/lib/satcat-live';
@@ -75,7 +76,7 @@ export default async function CatalogSatellite({ params }) {
             {G ? <ElementBlock caption={S.body} rows={withViz(body, vz)} /> : <p className="el__note rec__warn">{C.noGcat}</p>}
             {Ld ? <ElementBlock caption={S.launch} rows={launch} /> : null}
             <div className="rec__act">
-              <a className="btn btn--cobalt" href={LS19_URL} rel="noopener">{S.live}<ArrowOut /></a>
+              <a className="btn btn--cobalt" href={ls19(lang)} rel="noopener">{S.live}<ArrowOut /></a>
               <p className="rec__actnote">{S.liveNote}</p>
             </div>
           </div>
@@ -94,7 +95,7 @@ export default async function CatalogSatellite({ params }) {
         <section className="rec__sec" aria-labelledby="hist-h">
           <div className="sec__head"><h2 id="hist-h" className="sec__title">{L.hist.title}</h2></div>
           <p className="ca__lead">{L.hist.lead}</p>
-          <Timeline lang={lang} events={satEvents(s, lang, today, EVENTS)} today={today} headingId="hist-h" />
+          <Timeline lang={lang} events={satEvents(s, lang, today, EVENTS, Ld ? satSite(lang, Ld) : null)} today={today} headingId="hist-h" />
         </section>
         <section className="rec__src" aria-labelledby="src-h">
           <h2 id="src-h" className="rec__srch">{A.sources}</h2>

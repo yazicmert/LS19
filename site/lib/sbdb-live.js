@@ -89,7 +89,8 @@ const findRows = (j) => {
   return Array.isArray(j.list) ? j.list.slice(0, 30).map((x) => ({ des: String(x.pdes).trim(), full: String(x.name).trim() })) : [];
 };
 export async function liveFind(q) {
-  let s = String(q || '').trim();
+  // Türkçe klavye ve aksanlar JPL'in Latin yazımına: "İda" → "Ida", "Šteins" → "Steins"
+  let s = String(q || '').trim().replace(/İ/g, 'I').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   // geçici gösterim ("2024 yr4") JPL'de büyük harfle: yıl + harfler; adlar büyük/küçük harf duyarsız
   if (/^\d{4}\s*[a-z]{1,2}\d*$/i.test(s)) s = s.toUpperCase().replace(/^(\d{4})\s*/, '$1 ');
   if (!s || s.length > 30 || !/^[0-9A-Za-z][0-9A-Za-z '()-]*$/.test(s)) return { rows: [], partial: false };

@@ -21,6 +21,8 @@ export function gcatDate(s) {
   if (!m || !MON[m[2]]) return null;
   return { iso: `${m[1]}-${MON[m[2]]}-${m[3].padStart(2, '0')}`, time: m[4] ? `${m[4]}:${m[5]}` : null, uncertain: /\?/.test(t) };
 }
+// GCAT sayfa/katalog güncelleme tarihi ("2026 Dec 24") → ISO; sayfalar date(lang, …) ile yazar. Okunamazsa veri alınma günü
+export const gcatDay = (s, retrieved = null) => gcatDate(s)?.iso || retrieved;
 // TSV (ilk satır "#" ile başlayan başlık; "#" ile başlayan diğer satırlar yorum) → nesne dizisi
 export function parseTsv(text) {
   const lines = text.split('\n'), head = lines[0].replace(/^#/, '').split('\t').map((h) => h.trim()), out = [];
@@ -88,7 +90,7 @@ export function mapGcat(row, { launches, orgs, sites }) {
     est: { mass: mass != null && est(row.Mass), dry: dryMass != null && est(row.DryMass), dims: dims.some((x) => size(x) != null && est(x)) },
     launch: {
       date: gcatDate(L ? L.Launch_Date : row.LDate), tag: txt(row.Launch_Tag), vehicle: L ? txt(L.LV_Type) : null, flight: L ? txt(L.Flight) : null,
-      site: site ? siteName(site) : L ? txt(L.Launch_Site) : null, siteShort: site ? txt(site.ShortName) : null, pad: L ? txt(L.Launch_Pad) : null,
+      site: site ? siteName(site) : L ? txt(L.Launch_Site) : null, siteShort: site ? txt(site.ShortName) : null, siteCode: L ? txt(L.Launch_Site) : null, pad: L ? txt(L.Launch_Pad) : null,
     },
   };
 }

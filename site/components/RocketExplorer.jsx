@@ -36,7 +36,7 @@ export default function RocketExplorer({ lang, name, spec, stages, dims, record,
   const onPart3D = useCallback((id) => setSt((s) => ({ ...s, part: s.part === id ? null : id })), []);
   const partName = (id) => X.part[id] || id;
   const status = st.view === 'inside' && S && st.part ? X.partInside(partName(st.part)) : st.view === 'inside' && S ? X.status.inside(stageLabel(S)) : S ? X.status.sel(stageLabel(S)) : st.view === 'apart' ? X.status.apart : X.status.whole;
-  const what = st.view === 'inside' && S ? X.whatInside(stageLabel(S), S.parts.map((p) => partName(p.id).toLowerCase()).join(', ')) : st.view === 'apart' ? X.whatApart : X.whatWhole;
+  const what = st.view === 'inside' && S ? X.whatInside(stageLabel(S), S.parts.map((p) => partName(p.id).toLocaleLowerCase(lang)).join(', ')) : st.view === 'apart' ? X.whatApart : X.whatWhole;
 
   // kaynak işaretleri: G = GCAT; 1, 2… elle derlenmiş belgeler
   const srcNo = useMemo(() => (S ? Object.fromEntries(S.sources.map((s, k) => [s.id, String(k + 1)])) : {}), [S]);
@@ -112,7 +112,7 @@ export default function RocketExplorer({ lang, name, spec, stages, dims, record,
                             <p>{X.partText[P.id] ? X.partText[P.id](ctx) : ''}{P.src && P.src.length && !P.gen ? <sup className="rkx__ref">{tag(P.src)}</sup> : null}</p>
                             {factsFor(P.id).map((f, k) => <p key={k}>{f[lang] || f.en}<sup className="rkx__ref">{tag(f.src)}</sup></p>)}
                             {['engines', 'nozzle'].includes(P.id) && S.eng ? (
-                              <p className="rkx__vals mono">{[S.eng.thrust != null ? `${fmt(lang, S.eng.thrust, 'kN')} ${R.kn} ${X.per.engine}` : null, S.eng.isp != null ? `Isp ${num(lang, S.eng.isp, S.eng.isp % 1 ? 1 : 0)} ${X.u.s}` : null].filter(Boolean).join(' · ')}<sup className="rkx__ref">G</sup></p>
+                              <p className="rkx__vals mono">{[S.eng.thrust != null ? lang === 'tr' ? `${X.per.engine} ${fmt(lang, S.eng.thrust, 'kN')} ${R.kn}` : `${fmt(lang, S.eng.thrust, 'kN')} ${R.kn} ${X.per.engine}` : null, S.eng.isp != null ? `Isp ${num(lang, S.eng.isp, S.eng.isp % 1 ? 1 : 0)} ${X.u.s}` : null].filter(Boolean).join(' · ')}<sup className="rkx__ref">G</sup></p>
                             ) : null}
                             {['gridfins', 'legs', 'fins', 'rcs', 'verniers', 'aerofins'].includes(P.id) ? <p className="rkx__lead">{P.n ? X.drawn(P.n) : X.textOnly}</p> : null}
                             {P.id === 'strakes' ? <p className="rkx__lead">{X.textOnly}</p> : null}

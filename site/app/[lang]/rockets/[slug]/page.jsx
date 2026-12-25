@@ -26,7 +26,7 @@ export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, v = rocketBySlug(slug); if (!v) return {};
   const R = t(lang).rk;
-  return pageMeta(lang, `/rockets/${slug}`, { title: v.aka ? `${v.name} (${v.aka})` : v.name, description: `${v.name}: ${num(lang, v.spec.length, 1)} m × ${num(lang, v.spec.diameter, 2)} m; ${R.r.total.toLowerCase()} ${v.stats.total}, ${R.r.success.toLowerCase()} ${v.stats.success} (${v.stats.first} – ${v.stats.last}).` });
+  return pageMeta(lang, `/rockets/${slug}`, { title: v.aka ? `${v.name} (${v.aka})` : v.name, description: `${v.name}: ${num(lang, v.spec.length, 1)} m × ${num(lang, v.spec.diameter, 2)} m; ${R.r.total.toLocaleLowerCase(lang)} ${v.stats.total}, ${R.r.success.toLocaleLowerCase(lang)} ${v.stats.success} (${v.stats.first} – ${v.stats.last}).` });
 }
 
 export default async function Rocket({ params }) {
@@ -77,7 +77,7 @@ export default async function Rocket({ params }) {
           <p className="ca__lead">{R.histLead(St.total, St.first ? St.first.slice(0, 4) : '', St.pad)}</p>
           {years.map(([y, ls], k) => (
             <details key={y} className="yr" open={k < 2}>
-              <summary><span className="yr__y">{y}</span><span className="yr__n mono">{ls.filter((l) => l.outcome !== 'E').length}{ls.some((l) => l.outcome === 'F') ? ` · ${ls.filter((l) => l.outcome === 'F').length} ${R.out.F.toLowerCase()}` : ''}{ls.some((l) => l.outcome === 'E') ? ` · ${ls.filter((l) => l.outcome === 'E').length} ${R.out.E.toLowerCase()}` : ''}</span></summary>
+              <summary><span className="yr__y">{y}</span><span className="yr__n mono">{ls.filter((l) => l.outcome !== 'E').length}{ls.some((l) => l.outcome === 'F') ? ` · ${ls.filter((l) => l.outcome === 'F').length} ${R.r.failure.toLocaleLowerCase(lang)}` : ''}{ls.some((l) => l.outcome === 'E') ? ` · ${ls.filter((l) => l.outcome === 'E').length} ${R.out.E.toLocaleLowerCase(lang)}` : ''}</span></summary>
               <div className="tbl" role="region" aria-label={tblName(lang, `${R.hist} ${y}`)} tabIndex={0}>
                 <table>
                   <thead><tr><th scope="col">{H.date}</th><th scope="col">{H.flight}</th><th scope="col">{H.mission}</th><th scope="col">{H.site}</th><th scope="col">{H.outcome}</th></tr></thead>

@@ -10,7 +10,9 @@
 // Küçük cisimlerde küre yerine cismin 3B şekil modeli (body.model; ortalama yarı boyutu 1 birime ölçeklenir); geçişler yüzlerce yarıçap
 // uzaktan olabildiği için sahne boyutu en yakın geçişe göre büyür, araç noktası kamera uzaklığıyla ölçeklenir.
 // Renkler belirteçlerden (kobalt alan üstünde --on-cobalt*). three yalnız görününce yüklenir; azaltılmış harekette kendiliğinden oynamaz.
+import { surumlu } from '@/lib/config';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { num } from '@/lib/i18n';
 import { cleanupBag, disposeTree } from '@/lib/cleanup';
 import { orbitDrag } from '@/lib/orbitDrag';
 
@@ -67,7 +69,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
       if (started) return; started = true; setState('loading');
       try {
         const THREE = await import('three');
-        const data = await Promise.all(tracks.map((t) => (t.file ? fetch(`/yol/${t.file}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null)));
+        const data = await Promise.all(tracks.map((t) => (t.file ? fetch(surumlu(`/yol/${t.file}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null)));
         if (bag.closed) return;
         const tok = (v) => getComputedStyle(el).getPropertyValue(v).trim();
         const load = async (u) => { const x = await new Promise((res) => new THREE.TextureLoader().load(u, res, undefined, () => res(null))); if (x) bag.add(() => x.dispose()); return x; };
@@ -266,7 +268,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
       </div>
       <figcaption className="tj__bar">
         <button type="button" className="chip" onClick={toggle} disabled={state !== 'ready'}>{playing ? S.pause : S.play}</button>
-        <span className="tj__grp" role="group" aria-label={S.speed}>{[0.5, 1, 2, 4].map((v) => <button key={v} type="button" className="chip" aria-pressed={speed === v} disabled={state !== 'ready'} onClick={() => { setSpeed(v); api.current?.speed(v); }}>×{v}</button>)}</span>
+        <span className="tj__grp" role="group" aria-label={S.speed}>{[0.5, 1, 2, 4].map((v) => <button key={v} type="button" className="chip" aria-pressed={speed === v} disabled={state !== 'ready'} onClick={() => { setSpeed(v); api.current?.speed(v); }}>×{num(lang, v, v % 1 ? 1 : 0)}</button>)}</span>
         {mode === 'craft' ? <button type="button" className="chip" aria-pressed={follow} disabled={state !== 'ready'} onClick={() => { setFollow(!follow); api.current?.follow(!follow); }}>{S.follow}</button> : null}
         <span className="tj__hint">{S.hint}</span>
       </figcaption>

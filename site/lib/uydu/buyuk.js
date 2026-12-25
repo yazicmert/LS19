@@ -125,5 +125,5 @@ export default [
   // üst kademeler
   { key: 'spectrum_s2', en: 'Spectrum second stage', tr: 'Spectrum ikinci kademesi', bus: ['Spectrum Stage 2'], approx: true },
   { key: 'avum', en: 'Vega AVUM upper stage', tr: 'Vega AVUM üst kademesi', bus: ['AVUM'], approx: true },
-  { key: 'simorgh_s2', en: 'Simorgh second stage', tr: 'Simorg ikinci kademesi', bus: ['Simorgh St2'], approx: true },
+  { key: 'simorgh_s2', en: 'Simorgh second stage', tr: 'Simorgh ikinci kademesi', bus: ['Simorgh St2'], approx: true },
 ];

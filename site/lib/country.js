@@ -11,6 +11,7 @@ const NOT_ISO = new Set(['SU']);                                         // ISO'
 export const NAMES = {
   SU: ['Soviet Union', 'Sovyetler Birliği'], BGN: ['Bulgaria (People’s Republic)', 'Bulgaristan Halk Cumhuriyeti'],
   CSSR: ['Czechoslovakia', 'Çekoslovakya'], CSFR: ['Czechoslovakia (CSFR)', 'Çekoslovakya (ÇSFC)'], HKUK: ['Hong Kong (British)', 'Hong Kong (İngiliz yönetimi)'],
+  'I-ELDO': ['Europe (ELDO)', 'Avrupa (ELDO)'], CYM: ['Cayman Islands', 'Cayman Adaları'], HK: ['Hong Kong', 'Hong Kong'],
   ESIB: ['Balearic Islands', 'Balear Adaları'],
   'I-ESA': ['Europe (ESA)', 'Avrupa (ESA)'], 'I-ESRO': ['Europe (ESRO)', 'Avrupa (ESRO)'], 'I-EUM': ['Europe (EUMETSAT)', 'Avrupa (EUMETSAT)'],
   'I-EUT': ['Europe (Eutelsat)', 'Avrupa (Eutelsat)'], 'I-EU': ['European Union', 'Avrupa Birliği'],
@@ -42,6 +43,12 @@ export function countryLabel(lang, key) {
   }
   return v;
 }
+// aramada tanınan öteki adlar (yaygın kısaltma ve eski adlar); ülke her iki dildeki adıyla da bulunur
+const AKA = {
+  US: ['ABD', 'USA', 'Amerika', 'America'], GB: ['İngiltere', 'UK', 'England', 'Britanya', 'Britain'], AE: ['BAE', 'UAE'], TR: ['Turkey'], SU: ['SSCB', 'USSR', 'Sovyet'],
+  CZ: ['Çek Cumhuriyeti', 'Czech Republic'], NL: ['Holland'], CN: ['ÇHC', 'PRC'], 'I-ESA': ['ESA', 'AUA'], ZA: ['Güney Afrika Cumhuriyeti'],
+};
+export const countryNames = (key) => [...new Set([countryLabel('en', key), countryLabel('tr', key), ...(AKA[key] || [])])].filter(Boolean);
 // bir kaydın bütün ülke anahtarları (sırası korunur, tekrarsız)
 export const ccKeys = (codes) => [...new Set([].concat(codes || []).map(ccKey).filter(Boolean))];
 // süzgeç seçenekleri: [anahtar, ad, sayı]; çoktan aza, eşitlikte ada göre. list: her kaydın anahtar dizisi

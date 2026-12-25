@@ -1,17 +1,11 @@
 // gidilen yer adı ve bağlantısı: uzay aracı sayfası ile görev sayfası aynı gerçekleştirmeyi kullanır
 // adres biçimi: "mars", "saturn/titan", "sb/<slug>" (küçük cisim), "earth"
 import Link from 'next/link';
-import { moonBySlug } from '@/lib/planets';
 import { PLACE_RE } from '@/lib/craft';
-import { SB_RE, smallBySlug, smallName } from '@/lib/smallbodies';
+import { placeName } from '@/lib/placeName';
+import { SB_RE, smallBySlug } from '@/lib/smallbodies';
 
-export function placeName(L, at) {
-  const sb = SB_RE.exec(at || ''); if (sb) { const o = smallBySlug(sb[1]); return o ? smallName(o) : sb[1]; }
-  const m = PLACE_RE.exec(at || '');
-  if (!m) return L.cr.places[at] || at || '—';
-  if (!m[2]) return L.pl.names[m[1]];
-  const { m: mo } = moonBySlug(m[1], m[2]); return mo ? mo.name : m[2];
-}
+export { placeName };
 export function Place({ lang, L, at }) {
   const m = PLACE_RE.exec(at || ''), name = placeName(L, at), sb = SB_RE.exec(at || '');
   if (sb && smallBySlug(sb[1])) return <Link href={`/${lang}/planets/small-bodies/${sb[1]}`}>{name}</Link>;

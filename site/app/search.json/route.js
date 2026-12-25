@@ -5,7 +5,7 @@ import { OBJECTS } from '@/lib/asteroids';
 import { SATS } from '@/lib/satellites';
 import { ROCKETS, rocketCountries } from '@/lib/rockets';
 import { shortName } from '@/lib/asteroids-match';
-import { SITES } from '@/lib/sites';
+import { SITES, siteName } from '@/lib/sites';
 import { BODIES, majorMoons } from '@/lib/planets';
 import { CRAFT, craftCountries } from '@/lib/craft';
 import { ccKey } from '@/lib/country';
@@ -26,7 +26,7 @@ function countries() {
 export function GET() {
   const body = {
     ast: OBJECTS.map((o) => ({ id: o.id, n: shortName(o), d: o.des, f: o.fullname, k: o.number, c: o.orbitClass.code, cn: o.orbitClass.name, pha: o.pha })),
-    ls: SITES.map((x) => ({ id: x.slug, n: x.name, f: x.full, k: x.stats.total })),
+    ls: SITES.map((x) => ({ id: x.slug, n: x.name, en: siteName('en', x), tr: siteName('tr', x), f: x.full, k: x.stats.total })),
     rk: ROCKETS.map((v) => ({ id: v.slug, n: v.name, f: [v.aka, v.family].filter(Boolean).join(' '), m: v.manufacturer, k: v.stats.total })),
     pl: BODIES.map((b) => b.slug),                                         // adları istemcide (L.pl.names)
     mo: BODIES.flatMap((b) => majorMoons(b).map((m) => ({ p: b.slug, id: m.slug, n: m.name }))),

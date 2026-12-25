@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { waitPlan } from '@/lib/bekle';
 import { kabuk } from '@/lib/i18nKabuk';
 import Link from 'next/link';
+import { orgText } from '@/lib/kurum';
 import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel, ccKey } from '@/lib/country';
 import { massNum } from '@/lib/sat';
@@ -54,7 +55,7 @@ export default function SatCatalogBrowser({ lang, total }) {
         <FText label={C.find} value={st.q} onChange={(v) => change('q', v)} placeholder={C.ph} />
         <FSelect label={C.regime} value={st.regime} onChange={(v) => change('regime', v)} all={F.all} options={fo.regimes.map(([k, n]) => [k, S.regime[k], num(lang, n, 0)])} />
         <FSelect label={C.state} value={st.country} onChange={(v) => { change('country', v); set('state', ''); }} all={F.all} options={(fo.countries || []).map(([k, n]) => [k, countryLabel(lang, k), num(lang, n, 0)])} />
-        <FSelect label={C.owner} value={st.owner} onChange={(v) => change('owner', v)} all={F.all} options={fo.owners.map(([k, l, n]) => [k, l, num(lang, n, 0)])} />
+        <FSelect label={C.owner} value={st.owner} onChange={(v) => change('owner', v)} all={F.all} options={fo.owners.map(([k, l, n]) => [k, orgText(lang, l), num(lang, n, 0)])} />
         <FSelect label={C.prog} value={st.prog} onChange={(v) => change('prog', v)} all={F.all} options={fo.progs.map(([k, l, n]) => [k, l, num(lang, n, 0)])} />
         <FToggles label={F.flags} items={[['sso', F.sso, st.sso, (v) => change('sso', v)], ['model', C.model, st.model, (v) => change('model', v)]]} />
       </FilterBar>
@@ -70,9 +71,9 @@ export default function SatCatalogBrowser({ lang, total }) {
                   {res.rows.map((r) => (
                     <tr key={r.k}>
                       <td className="r">{r.k}</td>
-                      <th scope="row"><Link href={href(r)} prefetch={false}>{r.n}</Link>{r.M ? <span className="flag flag--sm" title={C.flag3d}>3D</span> : null}</th>
+                      <th scope="row"><Link href={href(r)} prefetch={false}>{r.n}</Link>{r.M ? <span className="flag flag--sm" title={C.flag3d}>{F.t3d}</span> : null}</th>
                       <td className="txt">{r.c || '—'}</td>
-                      <td className="txt">{r.o.length ? r.o.join(' / ') : '—'}</td>
+                      <td className="txt">{r.o.length ? r.o.map((x) => orgText(lang, x)).join(' / ') : '—'}</td>
                       <td className="txt">{r.cc ? countryLabel(lang, r.cc) : '—'}</td>
                       <td className="r">{r.y || '—'}</td>
                       <td className="txt" title={S.regime[r.r]}>{r.r === 'HIGH' ? C.high : r.r}{r.sso ? ' · SSO' : ''}</td>

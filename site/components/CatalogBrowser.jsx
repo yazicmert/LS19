@@ -1,13 +1,13 @@
 'use client';
 // tüm asteroitler (JPL SBDB, ~1,6 milyon): metinle ön ekli arama ya da grup/sınıf/parlaklık süzgeçli, sıralı, 50'lik sayfalar.
 // Sorgular sitenin /api/sb ucuna gider (o da JPL'e; bir gün önbellek). Durum adreste: ?group=pha&cls=APO&sort=H&page=3
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t, num, sig, clsName, tblName } from '@/lib/i18n';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', group: '', cls: '', h: '', d: false, m3d: false, sort: 'num', dir: 'asc', page: '0' };
-const CLASSES = ['MBA', 'IMB', 'OMB', 'APO', 'ATE', 'AMO', 'IEO', 'MCA', 'TJN', 'CEN', 'TNO', 'HYA'];
+const CLASSES = ['MBA', 'IMB', 'OMB', 'APO', 'ATE', 'AMO', 'IEO', 'MCA', 'TJN', 'CEN', 'TNO', 'HYA', 'AST'];
 const slug = (des) => String(des).replace(/ /g, '_');
 export default function CatalogBrowser({ lang, total, shapeIds, visited = {} }) {
   const L = t(lang), F = L.flt, C = L.cat, K = C.cols, [st, set, reset, dirty] = useListState(DEF);
@@ -31,10 +31,10 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {} }) 
   const pages = res && !res.q ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = +st.page || 0;
   const sort = { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
   // toplam: sayfadaki sayım listeden eski olabilir; süzgeçsiz listenin kendi sayısı esas (gösterilen toplamı aşmasın)
-  const shown = res ? (res.q ? res.rows.length : res.count) : 0, all = res && !res.q ? Math.max(res.count, total) : total;
+  const shown = res ? (res.q ? res.rows.length : res.count) : 0, all = res && !res.q ? (dirty ? Math.max(res.count, total) : res.count) : total;
   return (
     <>
-      <FilterBar label={F.title} shown={shown} total={all} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => (!res ? (state === 'error' ? '' : C.loading) : res.q ? C.findNote(num(lang, n, 0)) : F.shown(num(lang, n, 0), num(lang, tt, 0))) }}>
+      <FilterBar label={F.title} shown={shown} total={all} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => (!res ? (state === 'error' ? '' : C.loading) : res.q ? C.findNote(num(lang, n, 0), n) : F.shown(num(lang, n, 0), num(lang, tt, 0))) }}>
         <FText label={C.find} value={st.q} onChange={(v) => change('q', v)} placeholder="Apophis, 433, 2024 YR4" />
         <FSelect label={C.group} value={st.group} onChange={(v) => change('group', v)} all={F.all} options={[['neo', C.groups.neo], ['pha', C.groups.pha]]} />
         <FSelect label={C.cls} value={st.cls} onChange={(v) => change('cls', v)} all={F.all} options={CLASSES.map((c) => [c, clsName(lang, { code: c, name: c })])} />
@@ -59,7 +59,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {} }) 
                   {res.rows.map((r) => (
                     <tr key={r.spk}>
                       <td className="tbl__num">{r.number ?? ''}</td>
-                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm">PHA</span> : r.neo ? <span className="flag flag--sm">NEO</span> : null}{shapeIds[r.des] || r.m3d ? <span className="flag flag--sm">3D</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
+                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm" title={C.groups.pha}>PHA</span> : r.neo ? <span className="flag flag--sm" title={C.groups.neo}>NEO</span> : null}{shapeIds[r.des] || r.m3d ? <span className="flag flag--sm">{F.t3d}</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
                       <td className="txt">{clsName(lang, { code: r.cls, name: r.cls })}</td>
                       <td className="r">{r.H != null ? num(lang, r.H, 2) : '—'}</td>
                       <td className="r">{r.D != null ? sig(lang, r.D, 3) : '—'}</td>
@@ -73,7 +73,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {} }) 
                 </tbody>
               </table>
             </div>
-            <nav className="pager" aria-label={C.page(page + 1, pages)}>
+            <nav className="pager" aria-label={C.page(num(lang, page + 1, 0), num(lang, pages, 0))}>
               <button type="button" className="btn btn--ink" disabled={page <= 0} onClick={() => set('page', String(page - 1))}>{C.prev}</button>
               <span className="mono">{C.page(num(lang, page + 1, 0), num(lang, pages, 0))}</span>
               <button type="button" className="btn btn--ink" disabled={page + 1 >= pages} onClick={() => set('page', String(page + 1))}>{C.next}</button>

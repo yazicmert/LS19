@@ -10,5 +10,6 @@ export function spectrumOf(o) {
   if (key == null) return null;
   const s = DATA.objects[String(key)];
   const w = DATA.grid.slice(s.i0, s.i0 + s.r.length);
-  return { w, r: s.r, norm: s.norm, cls: s.cls, survey: s.survey, nirOnly: w[0] > 0.6 };
+  const dolu = w.filter((_, k) => s.r[k] != null);                           // ölçümü olan ilk ve son dalga boyu (grafiğin sözlü anlatımı)
+  return { w, r: s.r, range: [dolu[0], dolu.at(-1)], norm: s.norm, cls: s.cls, survey: s.survey, nirOnly: w[0] > 0.6 };
 }

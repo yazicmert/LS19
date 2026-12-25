@@ -10,6 +10,8 @@ const FIX = [
   ['talgat-musabayev', 'died', null, '2025-08-04'], ['aleksandr-samokutyayev', 'died', null, '2026-06-17'], ['vyacheslav-zudov', 'died', null, '2024-06-12'],
   ['michael-r-clifford', 'died', null, '2021-12-28'], ['kevin-r-kregel', 'died', null, '2026-12-06'], ['toyohiro-akiyama', 'died', null, '2026-08-26'],
   ['william-brian-binnie', 'died', null, '2022-09-15'],
+  // LL2 kurumu Türkmenistan'ınkiyle karıştırıyor (kısaltmalar yakın); kişinin özgeçmişi de "Turkish Space Agency" diyor
+  ['tuva-atasever', 'ag', 'TNSA', 'TUA'], ['tuva-atasever', 'agName', 'Turkmenistan National Space Agency', 'Turkish Space Agency'],
   ['pete-conrad', 'died', '1999-06-08', '1999-07-08'],                       // 8 Temmuz yalnız arama özetinden (yerel tarih); McDowell 9 Temmuz (UTC)
   ['henry-hank-hartsfield', 'died', '2014-07-14', '2014-07-17'], ['william-e-thornton', 'died', '2020-01-14', '2021-01-11'],
   ['millie-hughes-fulford', 'died', '2021-02-04', '2021-02-02'], ['valeri-polyakov', 'died', '2022-09-19', '2022-09-07'],
@@ -47,7 +49,7 @@ const EVA = {
 export const ALIAS = { 'kathryn-kay-hire': 'kathryn-p-hire' };
 // Yer tutucu gün: LL2 yalnız yılı bilinen doğum tarihini 1 Ocak, yalnız ayı bilineni ayın 1'i yazar (Çin yalnız ay ve yıl açıklar; bazı
 // özgeçmişler "Birth day unknown" diye bitiyor). Bunlar "1985" ve "1986-09" olarak tutulur. JAN1: gerçekten 1 Ocak'ta doğanlar
-const NOTE = /\s*[^.\n]*(?:birth ?da(?:te|y)|date of birth|DoB)[^.\n]*\bun?k(?:n)?own\.?\s*$/i, NOTE_TR = /\s*\n+[^.\n]*doğum (?:tarihi|günü)[^.\n]*bilinmiyor\.?\s*$/i;
+const NOTE = /\s*[^.\n]*(?:birth ?da(?:te|y)|date of birth|DoB)[^.\n]*\bun?k(?:n)?own\.?\s*$/i, NOTE_TR = /\s*\n+[^.\n]*doğum (?:tarihi|günü)[^.\n]*bilinm(?:iyor|emektedir)\.?\s*$/i;
 export const bioText = (s) => String(s || '').replace(NOTE, '').replace(NOTE_TR, '');
 const MONTH_ONLY = new Set(['muhammad-zeeshan-ali']);
 const born = (a) => (/-01-01$/.test(a.born) && !JAN1.has(a.slug) ? a.born.slice(0, 4) : /-01$/.test(a.born) && (a.cc.includes('CN') || MONTH_ONLY.has(a.slug) || NOTE.test(a.bio || '')) ? a.born.slice(0, 7) : a.born);

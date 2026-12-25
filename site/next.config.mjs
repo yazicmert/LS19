@@ -47,6 +47,8 @@ const config = {
     outputFileTracingExcludes: { '*': ['node_modules/@img/sharp-libvips-linuxmusl-x64/**', 'node_modules/@img/sharp-linuxmusl-x64/**', 'node_modules/@img/sharp-wasm32/**'] },
   } : {}),
   ...(STANDALONE && Number.isFinite(CACHE_MEM_MB) && CACHE_MEM_MB >= 0 ? { cacheMaxMemorySize: Math.round(CACHE_MEM_MB * 1024 * 1024) } : {}),
+  // CDN'de saklanan veri adreslerine eklenen sürüm (lib/config.js SURUM): dağıtım CDN kopyalarını silmez, adres değişince yenisi alınır
+  env: { LS19_SURUM: (process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 10) },
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: { globalNotFound: true },                                   // app/global-not-found.jsx: eşleşmeyen adreslerde sitenin 404'ü

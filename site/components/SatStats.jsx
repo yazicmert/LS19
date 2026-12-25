@@ -5,6 +5,7 @@
 // Renkler globals.css'teki --series-* simgelerinden (dataviz doğrulayıcısıyla iki temada denetlendi); renk varlığı izler, sırayı değil.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import DATA from '@/data/satstats.json';
+import { orgText } from '@/lib/kurum';
 import { t, num, pct, date, tblName } from '@/lib/i18n';
 import { decode, aggregate, assignSlots, readState, writeState, isoWeek, isoOf, ymdOf, DIMS, TOPS, OTHER, MAIN_CLASSES } from '@/lib/satstats';
 import { useListState, FilterBar, FSelect, FToggles, SortTh } from './Filters';
@@ -20,9 +21,9 @@ export function nameOf(lang, by, k) {
   if (by === 'mis') return T.mis[k] || k;
   const e = D.dims[by][D.idx[by].get(k)];
   if (!e) return k;
-  return by === 'cc' ? e[lang] || e.en : by === 'op' ? e.n : k;
+  return by === 'cc' ? e[lang] || e.en : by === 'op' ? orgText(lang, e.n) : k;
 }
-const fullOf = (by, k) => { if (by !== 'op') return null; const e = D.dims.op[D.idx.op.get(k)]; return e && e.f ? e.f : null; };
+const fullOf = (lang, by, k) => { if (by !== 'op') return null; const e = D.dims.op[D.idx.op.get(k)]; return e && e.f ? orgText(lang, e.f) : null; };
 const ser = (slots, k) => (k === OTHER || !slots[k] ? 'ser--o' : `ser--${slots[k]}`);
 function niceStep(x) { const p = 10 ** Math.floor(Math.log10(Math.max(1, x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
 
@@ -95,7 +96,7 @@ function Chart({ lang, agg, slots, T }) {
           {series.map((s) => <li key={s.k}><span className={`sw ${ser(slots, s.k)}`} aria-hidden="true" />{s.k === OTHER ? T.otherOf(num(lang, s.count, 0)) : nameOf(lang, agg.by, s.k)}</li>)}
         </ul>
       ) : null}
-      <div ref={box} className="sst-chart__plot" tabIndex={0} role="group" aria-roledescription="chart" aria-label={T.chartAria(T.per[res], T.byN[agg.by], rangeTxt, num(lang, agg.total, 0))}
+      <div ref={box} className="sst-chart__plot" tabIndex={0} role="group" aria-roledescription={lang === 'tr' ? 'grafik' : 'chart'} aria-label={T.chartAria(T.per[res], T.byN[agg.by], rangeTxt, num(lang, agg.total, 0))}
         onKeyDown={onKey} onFocus={() => setAct((v) => (v == null && n ? n - 1 : v))} onBlur={() => setAct(null)}
         onPointerMove={(e) => setAct(idxAt(e.clientX))} onPointerDown={(e) => setAct(idxAt(e.clientX))} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAct(null); }}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
@@ -179,7 +180,7 @@ function Breakdown({ lang, agg, slots, T, st, set, rockets }) {
           </thead>
           <tbody>
             {shown.map((x) => {
-              const href = by === 'lv' && rockets[x.k] ? `/${lang}/rockets/${rockets[x.k]}` : null, full = fullOf(by, x.k);
+              const href = by === 'lv' && rockets[x.k] ? `/${lang}/rockets/${rockets[x.k]}` : null, full = fullOf(lang, by, x.k);
               return (
                 <tr key={x.k}>
                   <th scope="row" className="sst-bt__n">
@@ -213,7 +214,7 @@ export default function SatStats({ lang, rockets }) {
   const years = useMemo(() => { const r = []; for (let y = asOfY; y >= y0; y--) r.push([String(y), String(y)]); return r; }, [asOfY, y0]);
   const opts = useMemo(() => {
     const coll = new Intl.Collator(LOC(lang));
-    const list = (k) => D.dims[k].map((e, i) => [e.k, nameOf(lang, k, e.k), D.counts[k][i]]);
+    const list = (k) => D.dims[k].map((e, i) => [e.k, nameOf(lang, k, e.k), num(lang, D.counts[k][i], 0)]);
     return {
       cls: [...MAIN_CLASSES.map((k) => list('cls').find((x) => x[0] === k)).filter(Boolean), ...list('cls').filter((x) => !MAIN_CLASSES.includes(x[0]))].map(([k, nm, c]) => [k, `${nm} · ${k}`, c]),
       mis: list('mis').map(([k, nm, c]) => [k, `${nm} · ${k}`, c]),

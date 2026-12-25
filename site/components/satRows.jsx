@@ -1,5 +1,7 @@
 // uydu kaydının satırları ve değişken şemaları: modelli uydu sayfası (/satellites/[id]) ve katalog sayfası (/sat/[norad]) aynısını kullanır.
 // Satır biçimi ElementBlock'taki gibi; vz etikete göre şema ve açıklama (withViz ile satırlara eklenir). extra: GCAT programı satırı
+import { orgText } from '@/lib/kurum';
+import { satSite } from '@/lib/sites';
 import { t, num, sci, dateTime, dateText } from '@/lib/i18n';
 import { massNum } from '@/lib/sat';
 import { SatOrbit, Incl, Node, ArgPeri, MeanAnom, Ticks, Scale, Drift, Mass, Dims } from '@/components/viz';
@@ -45,9 +47,9 @@ export function satRows(lang, s, name, { extra = false } = {}) {
   const body = G ? [
     use ? ['i:tag', L.satcat.use, `${use.text}${use.unsure ? ' ?' : ''}`, null, 'text'] : null,
     G.name && G.name !== name ? ['i:tag', S.b.catalog, G.name, null, 'text'] : null,
-    ['i:flag', S.b.owner, G.owner.join(' / ') || null, null, 'text'],
-    ['i:factory', S.b.manufacturer, G.manufacturer.join(' / ') || null, null, 'text'],
-    ['i:box', S.b.bus, G.bus, null],
+    ['i:flag', S.b.owner, G.owner.map((x) => orgText(lang, x)).join(' / ') || null, null, 'text'],
+    ['i:factory', S.b.manufacturer, G.manufacturer.map((x) => orgText(lang, x)).join(' / ') || null, null, 'text'],
+    ['i:box', S.b.bus, orgText(lang, G.bus), null],
     ['m', S.b.mass, massNum(lang, G.mass), S.kg, null, q.mass ? S.est : null],
     G.dryMass != null ? ['mₑ', S.b.dry, massNum(lang, G.dryMass), S.kg, null, q.dry ? S.est : null] : null,
     dims.some((x) => x != null) ? ['L', S.b.dims, dims.map((x) => (x == null ? '–' : num(lang, x, 1))).join(' × '), S.meter, null, q.dims ? S.est : null] : null,
@@ -59,7 +61,7 @@ export function satRows(lang, s, name, { extra = false } = {}) {
     ['i:cal', S.l.date, Ld.date ? `${dateText(lang, `${Ld.date.iso}${Ld.date.time ? ` ${Ld.date.time}` : ''}`, { utc: false })}${Ld.date.uncertain ? ' ?' : ''}` : null, null],
     ['i:rocket', S.l.vehicle, Ld.vehicle, null, 'text'],
     Ld.flight ? ['i:tag', S.l.flight, Ld.flight, null, 'text'] : null,
-    ['i:pin', S.l.site, Ld.site, null, 'text', Ld.pad],
+    ['i:pin', S.l.site, satSite(lang, Ld), null, 'text', Ld.pad],
     ['i:tag', S.l.cospar, s.cospar, null],
     Ld.tag ? ['i:doc', L.gv.rec, <Link key="ms" href={missionHref(lang, Ld.tag)}>{L.gv.recOpen}</Link>, null, 'text'] : null,   // görev kaydı: bu fırlatmanın bütün yükleri
   ] : [];

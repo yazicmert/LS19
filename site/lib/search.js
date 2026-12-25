@@ -6,13 +6,15 @@ export function norm(s) {
   return String(s ?? '').replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase().replace(/ı/g, 'i').replace(/[øłđðæœßþ]/g, (c) => HARF[c])
     .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s()\-–—.,_/'’]+/g, '');
 }
+// sorgunun aranacak biçimleri: kendisi ve Rusça/Çince adların İngilizce yazımı ("Tereşkova" → "tereshkova", "Çelomey" → "chelomey")
+export const norms = (q) => [...new Set([norm(q), norm(String(q ?? '').normalize('NFC').replace(/[şŞ]/g, 'sh').replace(/[çÇ]/g, 'ch'))])].filter(Boolean);
 // keys(o): aranacak metinler; başlayanlar önce, sonra içerenler; boş sorguda liste olduğu gibi
 export function rank(list, q, keys) {
-  const k = norm(q); if (!k) return list;
+  const K = norms(q); if (!K.length) return list;
   const starts = [], has = [];
   for (const o of list) {
     const ks = keys(o).map(norm);
-    if (ks.some((x) => x.startsWith(k))) starts.push(o); else if (ks.some((x) => x.includes(k))) has.push(o);
+    if (ks.some((x) => K.some((k) => x.startsWith(k)))) starts.push(o); else if (ks.some((x) => K.some((k) => x.includes(k)))) has.push(o);
   }
   return [...starts, ...has];
 }

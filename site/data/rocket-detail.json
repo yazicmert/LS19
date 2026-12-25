@@ -166,7 +166,7 @@
       "tanks": { "kind": "separate", "src": ["ula-atlas"] },
       "facts": [
         { "part": "engines", "src": ["ula-atlas"], "en": "One RD-180 engine with two thrust chambers, burning RP-1 and liquid oxygen.", "tr": "İki itki odalı tek RD-180 motoru; RP-1 ve sıvı oksijen yakar." },
-        { "part": "intertank", "src": ["ula-atlas"], "en": "The booster's tanks are built from isogrid aluminium barrels, spun-formed aluminium domes and intertank skirts.", "tr": "İticinin tankları izogrid alüminyum gövdeler, döndürülerek biçimlendirilmiş alüminyum kubbeler ve tanklar arası eteklerden yapılır." }
+        { "part": "intertank", "src": ["ula-atlas"], "en": "The booster's tanks are built from isogrid aluminium barrels, spun-formed aluminium domes and intertank skirts.", "tr": "Birinci kademenin tankları izogrid alüminyum gövdeler, döndürülerek biçimlendirilmiş alüminyum kubbeler ve tanklar arası eteklerden yapılır." }
       ],
       "values": [ { "k": "thrustSL", "per": "engine", "v": 3827, "u": "kN", "src": "ula-atlas" } ]
     },
@@ -182,7 +182,7 @@
       "slugs": ["vulcancentaurvc2s", "vulcancentaurvc4s", "vulcancentaurvc6l"], "stage": "1",
       "tanks": { "kind": "common", "src": ["ula-vulcan"] },
       "facts": [
-        { "part": "bulkhead", "src": ["ula-vulcan"], "en": "The booster's tanks are orthogrid aluminium barrels and spun-formed aluminium domes with a common bulkhead.", "tr": "İticinin tankları ortogrid alüminyum gövdeler ve ortak perdeli, döndürülerek biçimlendirilmiş alüminyum kubbelerdir." },
+        { "part": "bulkhead", "src": ["ula-vulcan"], "en": "The booster's tanks are orthogrid aluminium barrels and spun-formed aluminium domes with a common bulkhead.", "tr": "Birinci kademenin tankları ortogrid alüminyum gövdeler ve ortak perdeli, döndürülerek biçimlendirilmiş alüminyum kubbelerdir." },
         { "part": "engines", "src": ["ula-vulcan"], "en": "A pair of BE-4 engines burning liquefied natural gas and liquid oxygen.", "tr": "Sıvılaştırılmış doğal gaz ve sıvı oksijen yakan iki BE-4 motoru." }
       ],
       "values": [ { "k": "thrustSL", "per": "engine", "v": 2400, "u": "kN", "src": "ula-vulcan" } ]
@@ -310,8 +310,8 @@
       "parts": [ { "id": "fins", "n": 4, "src": ["bo-ng"] }, { "id": "strakes", "src": ["bo-ng"] } ],
       "facts": [
         { "part": "engines", "src": ["bo-ng", "bo-eng"], "en": "Seven BE-4 engines burning liquid oxygen and liquefied natural gas.", "tr": "Sıvı oksijen ve sıvılaştırılmış doğal gaz yakan yedi BE-4 motoru." },
-        { "part": "fins", "src": ["bo-ng"], "en": "Four actuated aerodynamic control surfaces steer the booster during descent and landing.", "tr": "Dört hareketli aerodinamik denetim yüzeyi iniş sırasında iticiye yön verir." },
-        { "part": "strakes", "src": ["bo-ng"], "en": "Wing-like strakes give lift and cross-range during the descent.", "tr": "Kanat benzeri şeritler iniş sırasında kaldırma ve yanal menzil sağlar." }
+        { "part": "fins", "src": ["bo-ng"], "en": "Four actuated aerodynamic control surfaces steer the booster during descent and landing.", "tr": "Dört hareketli aerodinamik denetim yüzeyi alçalma ve iniş sırasında birinci kademeye yön verir." },
+        { "part": "strakes", "src": ["bo-ng"], "en": "Wing-like strakes give lift and cross-range during the descent.", "tr": "Kanat benzeri gövde kanatçıkları alçalma sırasında kaldırma ve yanal menzil sağlar." }
       ],
       "values": [ { "k": "thrust", "per": "engine", "v": 2846, "u": "kN", "src": "bo-eng" } ]
     },

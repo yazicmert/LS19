@@ -1,5 +1,6 @@
 // gezegenler (data/planets.json; scripts/gezegenler.mjs ile JPL ve GCAT'ten): cisim tanımları, türetilmiş değerler, görev özetleri
 import DATA from '../data/planets.json';
+import { gcatDay } from './sat.js';
 
 const AU = 149597870.7;
 // sıra, tür ve doku (public/tex/; modeller.mjs). halka: Satürn'ün halka dokusu
@@ -11,7 +12,7 @@ export const META = {
 };
 // kart ve ölçek şeridindeki küçük diskler: aynı dokuların 640 piksellik kopyası (public/mini/; tam doku yalnız kürede: Merkür tek başına 1,6 MB)
 export const miniTex = (tex) => `/mini/${tex.replace(/\.\w+$/, '.webp')}`;
-export const BODIES = DATA.bodies, PL_RETRIEVED = DATA.retrieved, PL_GCAT = DATA.gcatUpdated;
+export const BODIES = DATA.bodies, PL_RETRIEVED = DATA.retrieved, PL_GCAT = gcatDay(DATA.gcatUpdated, DATA.retrieved);
 export const bodyBySlug = (slug) => BODIES.find((b) => b.slug === slug) || null;
 const earth = BODIES.find((b) => b.key === 'Earth');
 // türetilmiş: Dünya'ya oranlar, günberi/günöte, gün cinsinden dönem, °C

@@ -187,7 +187,7 @@
   "1963-023": {
    "s": {
     "en": "Valentina Tereshkova became the first woman in space. She spent almost three days in orbit — longer than all American astronauts' flights up to then combined — and flew alongside Vostok 5.",
-    "tr": "Valentina Tereşkova uzaya çıkan ilk kadın oldu. Yörüngede yaklaşık üç gün kaldı; bu, o güne kadarki bütün Amerikalı astronotların uçuşlarının toplamından uzundu. Vostok 5 ile birlikte uçtu."
+    "tr": "Valentina Tereshkova uzaya çıkan ilk kadın oldu. Yörüngede yaklaşık üç gün kaldı; bu, o güne kadarki bütün Amerikalı astronotların uçuşlarının toplamından uzundu. Vostok 5 ile birlikte uçtu."
    },
    "e": [
     [
@@ -208,7 +208,7 @@
   "1965-022": {
    "s": {
     "en": "Alexei Leonov made the first spacewalk, spending about 12 minutes outside the spacecraft. His suit ballooned in vacuum and he had to let air out to get back through the airlock; the crew later landed far off course in the forests of the Urals.",
-    "tr": "Aleksey Leonov ilk uzay yürüyüşünü yaptı ve aracın dışında 12 dakika kadar kaldı. Giysisi boşlukta şiştiği için hava kilidine dönebilmek için içindeki havayı boşaltmak zorunda kaldı; ekip daha sonra rotadan çok uzakta, Urallar'ın ormanlarına indi."
+    "tr": "Aleksey Leonov ilk uzay yürüyüşünü yaptı ve aracın dışında 12 dakika kadar kaldı. Giysisi boşlukta şiştiği için hava kilidine dönebilmek için içindeki havayı boşaltmak zorunda kaldı; mürettebat daha sonra rotadan çok uzakta, Urallar'ın ormanlarına indi."
    },
    "e": [
     [
@@ -313,7 +313,7 @@
     [
      "1969-07-21",
      "Armstrong steps onto the Moon (02:56 UTC)",
-     "Armstrong Ay'a ayak bastı (02.56 UTC)"
+     "Armstrong Ay'a ayak bastı (02:56 UTC)"
     ],
     [
      "1969-07-24",
@@ -329,7 +329,7 @@
   "1970-029": {
    "s": {
     "en": "An oxygen tank exploded on the way to the Moon, crippling the service module. The landing was abandoned; the crew used the lunar module as a lifeboat, looped around the Moon and returned safely.",
-    "tr": "Ay yolunda bir oksijen tankı patladı ve servis modülü devre dışı kaldı. İniş iptal edildi; ekip Ay modülünü cankurtaran sandalı olarak kullandı, Ay'ın arkasından dolanıp sağ salim döndü."
+    "tr": "Ay yolunda bir oksijen tankı patladı ve servis modülü devre dışı kaldı. İniş iptal edildi; mürettebat Ay modülünü cankurtaran sandalı olarak kullandı, Ay'ın arkasından dolanıp sağ salim döndü."
    },
    "e": [
     [
@@ -340,7 +340,7 @@
     [
      "1970-04-14",
      "Oxygen tank explosion (03:08 UTC)",
-     "Oksijen tankı patlaması (03.08 UTC)"
+     "Oksijen tankı patlaması (03:08 UTC)"
     ],
     [
      "1970-04-17",
@@ -431,7 +431,7 @@
    },
    "s": {
     "en": "The first space station. Its only resident crew, Soyuz 11, spent 23 days aboard in June 1971 but died during the return when their capsule lost pressure.",
-    "tr": "İlk uzay istasyonu. Tek konuk ekibi Soyuz 11, Haziran 1971'de 23 gün kaldı; ama dönüşte kapsülleri basınç kaybedince hayatlarını kaybettiler."
+    "tr": "İlk uzay istasyonu. Tek konuk mürettebatı Soyuz 11, Haziran 1971'de 23 gün kaldı; ama dönüşte kapsülleri basınç kaybedince hayatlarını kaybettiler."
    },
    "e": [
     [
@@ -442,7 +442,7 @@
     [
      "1971-06-29",
      "Soyuz 11 crew lost during re-entry",
-     "Soyuz 11 ekibi dönüşte kaybedildi"
+     "Soyuz 11 mürettebatı dönüşte kaybedildi"
     ],
     [
      "1971-10-11",
@@ -504,7 +504,7 @@
   "1972-096": {
    "s": {
     "en": "The last crewed Moon landing so far. Gene Cernan and geologist Harrison Schmitt spent three days in the Taurus–Littrow valley while Ronald Evans orbited; on the way out the crew took the 'Blue Marble' photograph of the whole Earth.",
-    "tr": "Bugüne kadarki son insanlı Ay inişi. Gene Cernan ve jeolog Harrison Schmitt Taurus–Littrow vadisinde üç gün kaldı, Ronald Evans yörüngede bekledi; ekip yolda bütün Dünya'yı gösteren 'Mavi Bilye' fotoğrafını çekti."
+    "tr": "Bugüne kadarki son insanlı Ay inişi. Gene Cernan ve jeolog Harrison Schmitt Taurus–Littrow vadisinde üç gün kaldı, Ronald Evans yörüngede bekledi; mürettebat yolda bütün Dünya'yı gösteren 'Mavi Bilye' fotoğrafını çekti."
    },
    "e": [
     [
@@ -535,7 +535,7 @@
   "1973-027": {
    "s": {
     "en": "America's first space station, built from a Saturn V upper stage. It lost a shield and a solar panel during launch; the first crew repaired it, and three crews lived aboard in 1973–74, the last for 84 days.",
-    "tr": "ABD'nin ilk uzay istasyonu; bir Saturn V üst kademesinden yapıldı. Fırlatmada bir kalkanını ve bir güneş panelini kaybetti; ilk ekip onardı. 1973–74'te üç ekip yaşadı, sonuncusu 84 gün."
+    "tr": "ABD'nin ilk uzay istasyonu; bir Saturn V üst kademesinden yapıldı. Fırlatmada bir kalkanını ve bir güneş panelini kaybetti; ilk mürettebat onardı. 1973–74'te üç mürettebat yaşadı, sonuncusu 84 gün."
    },
    "e": [
     [
@@ -554,9 +554,13 @@
    ]
   },
   "1975-066": {
+   "n": {
+    "en": "Apollo-Soyuz Test Project",
+    "tr": "Apollo–Soyuz Deneme Projesi"
+   },
    "s": {
     "en": "The first international crewed mission: an American Apollo docked with the Soviet Soyuz 19, and the crews shook hands through the hatch, a symbol of détente.",
-    "tr": "İlk uluslararası insanlı görev: Amerikan Apollo kapsülü Sovyet Soyuz 19'a kenetlendi ve ekipler ambar kapağından tokalaştı; yumuşama döneminin simgesi oldu."
+    "tr": "İlk uluslararası insanlı görev: Amerikan Apollo kapsülü Sovyet Soyuz 19'a kenetlendi ve mürettebatlar ambar kapağından tokalaştı; yumuşama döneminin simgesi oldu."
    },
    "e": [
     [
@@ -713,7 +717,7 @@
    },
    "s": {
     "en": "The core of Mir, the first modular space station, assembled in orbit over ten years. It was continuously inhabited for almost ten years, hosted the longest single spaceflight (Valeri Polyakov, 437 days) and Shuttle visits.",
-    "tr": "Yörüngede on yılda birleştirilen ilk modüler uzay istasyonu Mir'in çekirdeği. Yaklaşık on yıl kesintisiz yaşanıldı; en uzun tek uzay uçuşuna (Valeri Polyakov, 437 gün) ve Mekik ziyaretlerine ev sahipliği yaptı."
+    "tr": "Yörüngede on yılda birleştirilen ilk modüler uzay istasyonu Mir'in çekirdeği. Yaklaşık on yıl boyunca kesintisiz mürettebat yaşadı; istasyon en uzun tek uzay uçuşuna (Valeri Polyakov, 437 gün) ve Mekik ziyaretlerine ev sahipliği yaptı."
    },
    "e": [
     [
@@ -871,7 +875,7 @@
    },
    "s": {
     "en": "The first module of the International Space Station, built in Russia and funded by the United States. The station has been continuously crewed since November 2000.",
-    "tr": "Uluslararası Uzay İstasyonu'nun ilk modülü; Rusya'da yapıldı, ABD finanse etti. İstasyonda Kasım 2000'den beri kesintisiz ekip yaşıyor."
+    "tr": "Uluslararası Uzay İstasyonu'nun ilk modülü; Rusya'da yapıldı, ABD finanse etti. İstasyonda Kasım 2000'den beri kesintisiz mürettebat yaşıyor."
    },
    "e": [
     [
@@ -887,7 +891,7 @@
     [
      "2000-11-02",
      "First resident crew arrives",
-     "İlk kalıcı ekip geldi"
+     "İlk kalıcı mürettebat geldi"
     ]
    ],
    "src": [
@@ -979,7 +983,7 @@
   "2004-006": {
    "s": {
     "en": "ESA's Rosetta was the first spacecraft to orbit a comet and escort it around the Sun. Its lander Philae made the first landing on a comet nucleus, 67P/Churyumov–Gerasimenko.",
-    "tr": "ESA'nın Rosetta'sı bir kuyrukluyıldızın yörüngesine giren ve onu Güneş çevresinde izleyen ilk araçtı. İniş aracı Philae, 67P/Churyumov–Gerasimenko'nun çekirdeğine ilk kez indi."
+    "tr": "ESA'nın Rosetta'sı bir kuyruklu yıldızın yörüngesine giren ve onu Güneş çevresinde izleyen ilk araçtı. İniş aracı Philae, 67P/Churyumov–Gerasimenko'nun çekirdeğine ilk kez indi."
    },
    "e": [
     [
@@ -995,7 +999,7 @@
     [
      "2014-11-12",
      "Philae lands on the comet",
-     "Philae kuyrukluyıldıza indi"
+     "Philae kuyruklu yıldıza indi"
     ],
     [
      "2016-09-30",
@@ -1289,7 +1293,7 @@
   "2021-035": {
    "s": {
     "en": "The core module of China's Tiangong space station. Crews have lived aboard since June 2021, and the station was completed with two laboratory modules in 2022.",
-    "tr": "Çin'in Tiangong uzay istasyonunun çekirdek modülü. Haziran 2021'den beri ekipler yaşıyor; istasyon 2022'de iki laboratuvar modülüyle tamamlandı."
+    "tr": "Çin'in Tiangong uzay istasyonunun çekirdek modülü. Haziran 2021'den beri mürettebatlar yaşıyor; istasyon 2022'de iki laboratuvar modülüyle tamamlandı."
    },
    "e": [
     [
@@ -1300,7 +1304,7 @@
     [
      "2021-06-17",
      "First crew arrives (Shenzhou 12)",
-     "İlk ekip geldi (Shenzhou 12)"
+     "İlk mürettebat geldi (Shenzhou 12)"
     ]
    ],
    "src": [
@@ -1477,7 +1481,7 @@
    },
    "s": {
     "en": "Carried Alan Shepard on the first crewed United States spaceflight, a suborbital mission lasting 15 minutes 22 seconds. Shepard was the second person and the first American to fly in space.",
-    "tr": "Alan Shepard'ı ABD'nin ilk insanlı uzay uçuşuna taşıdı; yörüngealtı görev 15 dakika 22 saniye sürdü. Shepard uzaya uçan ikinci insan ve ilk Amerikalı oldu."
+    "tr": "Alan Shepard'ı ABD'nin ilk insanlı uzay uçuşuna taşıdı; yörünge altı görev 15 dakika 22 saniye sürdü. Shepard uzaya uçan ikinci insan ve ilk Amerikalı oldu."
    },
    "e": [
     [
@@ -1571,7 +1575,7 @@
   "1965-043": {
    "s": {
     "en": "The second crewed Gemini flight carried James McDivitt and Ed White on a four-day Earth-orbital mission. White made the first American spacewalk, demonstrating that an astronaut could work outside a spacecraft.",
-    "tr": "İkinci mürettebatlı Gemini uçuşu, James McDivitt ve Ed White'ı dört günlük bir Dünya yörünge görevine taşıdı. White, ilk Amerikan uzay yürüyüşünü gerçekleştirerek bir astronotun uzay aracının dışında çalışabileceğini gösterdi."
+    "tr": "İkinci insanlı Gemini uçuşu, James McDivitt ve Ed White'ı dört günlük bir Dünya yörünge görevine taşıdı. White, ilk Amerikan uzay yürüyüşünü gerçekleştirerek bir astronotun uzay aracının dışında çalışabileceğini gösterdi."
    },
    "e": [
     [
@@ -1597,7 +1601,7 @@
   "1965-100": {
    "s": {
     "en": "Frank Borman and Jim Lovell spent nearly 14 days aboard Gemini VII, setting a crewed spaceflight endurance record at the time. The spacecraft also served as the rendezvous target for Gemini VI-A, and the two crews flew in close formation without docking.",
-    "tr": "Frank Borman ve Jim Lovell, Gemini VII'de yaklaşık 14 gün geçirerek o dönem için mürettebatlı uzay uçuşu dayanıklılık rekoru kırdı. Uzay aracı ayrıca Gemini VI-A için buluşma hedefi oldu; iki mürettebat kenetlenmeden yakın formasyonda uçtu."
+    "tr": "Frank Borman ve Jim Lovell, Gemini VII'de yaklaşık 14 gün geçirerek o dönem için insanlı uzay uçuşu dayanıklılık rekoru kırdı. Uzay aracı ayrıca Gemini VI-A için buluşma hedefi oldu; iki mürettebat kenetlenmeden yakın formasyonda uçtu."
    },
    "e": [
     [
@@ -1623,7 +1627,7 @@
   "1966-020": {
    "s": {
     "en": "Neil Armstrong and David Scott accomplished the first docking of two spacecraft in orbit, joining Gemini VIII with an uncrewed Agena target vehicle. A stuck thruster then sent the spacecraft into a dangerous spin; Armstrong regained control and the crew made an emergency return.",
-    "tr": "Neil Armstrong ve David Scott, Gemini VIII'i mürettebatsız bir Agena hedef aracıyla birleştirerek iki uzay aracının yörüngedeki ilk kenetlenmesini gerçekleştirdi. Ardından sıkışan bir itici uzay aracını tehlikeli bir dönüşe soktu; Armstrong kontrolü yeniden sağladı ve mürettebat acil dönüş yaptı."
+    "tr": "Neil Armstrong ve David Scott, Gemini VIII'i insansız bir Agena hedef aracıyla birleştirerek iki uzay aracının yörüngedeki ilk kenetlenmesini gerçekleştirdi. Ardından sıkışan bir itici uzay aracını tehlikeli bir dönüşe soktu; Armstrong kontrolü yeniden sağladı ve mürettebat acil dönüş yaptı."
    },
    "e": [
     [
@@ -2015,7 +2019,7 @@
    },
    "s": {
     "en": "Soyuz 4, commanded by Vladimir Shatalov, performed the first docking of two crewed Soviet spacecraft when it joined Soyuz 5. Aleksey Yeliseyev and Yevgeny Khrunov then crossed to Soyuz 4 by spacewalk, demonstrating crew transfer before returning with Shatalov.",
-    "tr": "Vladimir Shatalov komutasındaki Soyuz 4, Soyuz 5 ile kenetlenerek mürettebatlı iki Sovyet uzay aracının ilk kenetlenmesini gerçekleştirdi. Ardından Aleksey Yeliseyev ve Yevgeny Khrunov uzay yürüyüşüyle Soyuz 4'e geçerek mürettebat aktarımını gösterdi ve Shatalov'la birlikte döndü."
+    "tr": "Vladimir Shatalov komutasındaki Soyuz 4, Soyuz 5 ile kenetlenerek insanlı iki Sovyet uzay aracının ilk kenetlenmesini gerçekleştirdi. Ardından Aleksey Yeliseyev ve Yevgeny Khrunov uzay yürüyüşüyle Soyuz 4'e geçerek mürettebat aktarımını gösterdi ve Shatalov'la birlikte döndü."
    },
    "e": [
     [
@@ -2105,7 +2109,7 @@
    },
    "s": {
     "en": "Luna 21 delivered the Lunokhod 2 rover to the Moon, the second successful Soviet robotic lunar rover mission. Lunokhod 2 explored the Le Monnier crater region in Mare Serenitatis and returned images and scientific measurements from the surface.",
-    "tr": "Luna 21, ikinci başarılı Sovyet robotik Ay aracı görevi olan Lunokhod 2'yi Ay'a ulaştırdı. Lunokhod 2, Serenitatis Denizi'ndeki Le Monnier krateri bölgesini araştırarak yüzeyden görüntüler ve bilimsel ölçümler gönderdi."
+    "tr": "Luna 21, ikinci başarılı Sovyet robotik Ay aracı görevi olan Lunokhod 2'yi Ay'a ulaştırdı. Lunokhod 2, Mare Serenitatis'teki Le Monnier krateri bölgesini araştırarak yüzeyden görüntüler ve bilimsel ölçümler gönderdi."
    },
    "e": [
     [
@@ -2754,7 +2758,7 @@
    },
    "s": {
     "en": "Genesis collected particles of the solar wind at the Sun-Earth L1 point for more than two years, far longer than earlier collectors such as the one flown on Apollo 16. Its capsule crashed in Utah in 2004 when the parachutes failed to deploy, but scientists recovered fragments of the collectors and still measured the composition of the solar wind.",
-    "tr": "Genesis, Güneş-Dünya L1 noktasında iki yılı aşkın süre güneş rüzgârı parçacıkları topladı; bu, Apollo 16'da uçurulan gibi önceki toplayıcılardan çok daha uzun bir süredir. Kapsülü 2004'te paraşütler açılmayınca Utah'ta çarptı, ancak bilim insanları toplayıcıların parçalarını kurtardı ve güneş rüzgârının bileşimini yine de ölçtü."
+    "tr": "Genesis, Güneş-Dünya L1 noktasında iki yılı aşkın süre güneş rüzgârı parçacıkları topladı; bu, Apollo 16'da uçurulan gibi önceki toplayıcılardan çok daha uzun bir süredir. Kapsülü 2004'te paraşütler açılmayınca Utah'ta yere çakıldı, ancak bilim insanları toplayıcıların parçalarını kurtardı ve güneş rüzgârının bileşimini yine de ölçtü."
    },
    "e": [
     [
@@ -2862,7 +2866,7 @@
    },
    "s": {
     "en": "Deep Impact was the first mission to deliberately strike a comet, sending an impactor into Tempel 1 so that the flyby spacecraft could study the material thrown out from beneath the surface. Renamed EPOXI, it later flew past comet Hartley 2 before contact was lost in 2013.",
-    "tr": "Deep Impact, bir kuyruklu yıldıza kasıtlı olarak çarpan ilk görevdi; Tempel 1'e bir çarpıcı gönderdi ve yüzeyin altından fırlayan malzemeyi yanından geçen uzay aracıyla inceledi. EPOXI adıyla sürdürülen göreve daha sonra Hartley 2 kuyruklu yıldızının yanından geçti ve 2013'te iletişim kesildi."
+    "tr": "Deep Impact, bir kuyruklu yıldıza kasıtlı olarak çarpan ilk görevdi; Tempel 1'e bir çarpıcı gönderdi ve yüzeyin altından fırlayan malzemeyi yanından geçen uzay aracıyla inceledi. EPOXI adını alan araç daha sonra Hartley 2 kuyruklu yıldızının yanından geçti ve 2013'te iletişim kesildi."
    },
    "e": [
     [
@@ -3047,8 +3051,8 @@
    "e": [
     [
      "2007-10-24",
-     "Launched from Xichang on a Long March 3A rocket",
-     "Xichang'dan Uzun Yürüyüş 3A roketiyle fırlatıldı"
+     "Launched from Xichang on a Long March 3A (Chang Zheng 3A) rocket",
+     "Xichang'dan Uzun Yürüyüş 3A (Chang Zheng 3A) roketiyle fırlatıldı"
     ],
     [
      "2007-11-05",
@@ -3589,7 +3593,7 @@
   "2023-092": {
    "s": {
     "en": "ESA's Euclid space telescope is mapping the geometry of the dark Universe by observing billions of galaxies. Its wide-field visible and near-infrared instruments are designed to investigate the roles of dark matter and dark energy in the structure and expansion of the Universe.",
-    "tr": "ESA'nın Euclid uzay teleskobu, milyarlarca galaksiyi gözlemleyerek karanlık evrenin geometrisini haritalıyor. Geniş alanlı görünür ışık ve yakın kızılötesi aygıtları, karanlık madde ile karanlık enerjinin Evren'in yapısındaki ve genişlemesindeki rollerini araştırmak üzere tasarlandı."
+    "tr": "ESA'nın Euclid uzay teleskobu, milyarlarca gökadayı gözlemleyerek karanlık evrenin geometrisini haritalıyor. Geniş alanlı görünür ışık ve yakın kızılötesi aygıtları, karanlık madde ile karanlık enerjinin Evren'in yapısındaki ve genişlemesindeki rollerini araştırmak üzere tasarlandı."
    },
    "e": [
     [
@@ -3626,8 +3630,8 @@
    "e": [
     [
      "2024-05-03",
-     "Launched from Wenchang on a Long March 5",
-     "Wenchang'dan bir Uzun Yürüyüş 5 roketiyle fırlatıldı"
+     "Launched from Wenchang on a Long March 5 (Chang Zheng 5)",
+     "Wenchang'dan bir Uzun Yürüyüş 5 (Chang Zheng 5) roketiyle fırlatıldı"
     ],
     [
      "2024-05-08",
@@ -3637,7 +3641,7 @@
     [
      "2024-06-01",
      "The lander touched down in the Apollo basin on the lunar far side (22:23 UTC)",
-     "İniş aracı Ay'ın uzak yüzündeki Apollo havzasına indi (22.23 UTC)"
+     "İniş aracı Ay'ın uzak yüzündeki Apollo havzasına indi (22:23 UTC)"
     ],
     [
      "2024-06-03",
@@ -3758,7 +3762,7 @@
     [
      "2021-09-16",
      "Launched from Kennedy Space Center on a Falcon 9 (00:02 UTC, evening of 15 September local time)",
-     "Kennedy Uzay Merkezi'nden bir Falcon 9 ile fırlatıldı (00.02 UTC, yerel saatle 15 Eylül akşamı)"
+     "Kennedy Uzay Merkezi'nden bir Falcon 9 ile fırlatıldı (00:02 UTC, yerel saatle 15 Eylül akşamı)"
     ],
     [
      "2021-09-18",
@@ -3800,7 +3804,7 @@
   "2000-070": {
    "s": {
     "en": "Soyuz TM-31 carried the first resident crew, Expedition 1, to the International Space Station, beginning a continuous human presence in orbit that has lasted into the 2020s. Commander William Shepherd and cosmonauts Yuri Gidzenko and Sergei Krikalev docked with the young station two days after launch.",
-    "tr": "Soyuz TM-31, ilk daimi mürettebat olan 1. Sefer ekibini Uluslararası Uzay İstasyonu'na taşıyarak 2020'lerde de süren kesintisiz insanlı varlığı başlattı. Komutan William Shepherd ile kozmonotlar Yuri Gidzenko ve Sergey Krikalev, fırlatmadan iki gün sonra yeni kurulan istasyona kenetlendi."
+    "tr": "Soyuz TM-31, ilk daimî mürettebat olan 1. Sefer'i Uluslararası Uzay İstasyonu'na taşıyarak 2020'lerde de süren kesintisiz insanlı varlığı başlattı. Komutan William Shepherd ile kozmonotlar Yuri Gidzenko ve Sergey Krikalev, fırlatmadan iki gün sonra yeni kurulan istasyona kenetlendi."
    },
    "e": [
     [
@@ -3866,8 +3870,8 @@
    "e": [
     [
      "2012-06-16",
-     "Launched from Jiuquan on a Long March 2F with Jing Haipeng, Liu Wang and Liu Yang, the first Chinese woman in space",
-     "Jing Haipeng, Liu Wang ve Çin'in uzaya giden ilk kadını Liu Yang ile Jiuquan'dan Uzun Yürüyüş 2F roketiyle fırlatıldı"
+     "Launched from Jiuquan on a Long March 2F (Chang Zheng 2F) with Jing Haipeng, Liu Wang and Liu Yang, the first Chinese woman in space",
+     "Jing Haipeng, Liu Wang ve Çin'in uzaya giden ilk kadını Liu Yang ile Jiuquan'dan Uzun Yürüyüş 2F (Chang Zheng 2F) roketiyle fırlatıldı"
     ],
     [
      "2012-06-18",

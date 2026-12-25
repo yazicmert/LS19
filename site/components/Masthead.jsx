@@ -1,7 +1,7 @@
 // sirküler başlığı: kobalt bant; işaret ve ad, sayı ve tarih, gezinme satırı, renk teması, dil. size: 'full' (ana sayfa) | 'compact' (iç sayfalar)
 import Link from 'next/link';
 import { t, otherLang, date } from '@/lib/i18n';
-import { ISSUE, LS19_URL } from '@/lib/config';
+import { ISSUE, ls19 } from '@/lib/config';
 import { RETRIEVED } from '@/lib/asteroids';
 import { ArrowOut } from './Icon';
 import LangLink from './LangLink';
@@ -32,11 +32,11 @@ export default function Masthead({ lang, size = 'compact', current = null, altPa
             {nav.map(([k, href]) => (
               <li key={k}><Link href={href} aria-current={current === k ? 'page' : sec === k ? 'true' : undefined}>{L.nav[k]}</Link></li>
             ))}
-            <li className="mast__ls19-li"><a href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a></li>
+            <li className="mast__ls19-li"><a href={ls19(lang)} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a></li>
           </ul>
         </nav>
         <div className="mast__tools">
-          <a className="mast__ls19" href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a>
+          <a className="mast__ls19" href={ls19(lang)} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a>
           <SiteSearch lang={lang} />
           <ThemeToggle lang={lang} />
           <LangLink href={`/${o}${altPath}`} lang={o}>{L.other}</LangLink>

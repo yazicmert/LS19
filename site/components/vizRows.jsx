@@ -121,7 +121,7 @@ export function flybyViz(lang, a) {
 export function rocketViz(lang, s, lab) {
   const V2 = t(lang).vz2, tr = lang === 'tr', mt = s.massT || null;
   const refsT = [[12, tr ? 'şehir otobüsü' : 'city bus'], [150, tr ? 'mavi balina' : 'blue whale'], [400, tr ? 'yüklü Boeing 747' : 'loaded Boeing 747'], [7300, tr ? 'Eiffel Kulesi’nin demiri' : 'iron of the Eiffel Tower']];
-  const pay = (kg, text) => (kg ? { node: mt ? <Share part={kg} whole={mt * 1000} lang={lang} label={`${num(lang, kg, 0)} kg = ${pct(lang, kg / (mt * 1000))}`} sub={tr ? `kalkış kütlesinin (${num(lang, mt, 0)} t) payı` : `of the launch mass (${num(lang, mt, 0)} t)`} /> : <Mass kg={kg} lang={lang} />, text } : null);
+  const pay = (kg, text) => (kg ? { node: mt ? <Share part={kg} whole={mt * 1000} lang={lang} label={`${num(lang, kg, 0)} kg = ${pct(lang, kg / (mt * 1000))}`} sub={tr ? `kalkış kütlesinin (${num(lang, mt, 0)} t) payı` : `of the lift-off mass (${num(lang, mt, 0)} t)`} /> : <Mass kg={kg} lang={lang} />, text } : null);
   const w = mt ? mt * G0 : null;
   const out = {
     [lab.length]: s.length ? { node: <RocketSide h={s.length} d={s.diameter || 0} lang={lang} />, text: V2.rh } : null,

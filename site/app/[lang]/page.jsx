@@ -13,7 +13,7 @@ import { t, date, dateTime } from '@/lib/i18n';
 import { OBJECTS, RETRIEVED, lookupRecord } from '@/lib/asteroids';
 import { getUpcoming, nextLaunch } from '@/lib/launches';
 import { ArrowRight, ArrowOut } from '@/components/Icon';
-import { LS19_URL, REPO_URL } from '@/lib/config';
+import { ls19 } from '@/lib/config';
 import { pageMeta } from '@/lib/seo';
 import { homeIndex } from '@/lib/bugun-dizin';
 
@@ -73,8 +73,7 @@ export default async function Home({ params }) {
             <ul>{L.home.next.map(([k, v]) => (<li key={k}><b>{k}</b> {v}</li>))}</ul>
             <p className="how__links">
               <Link className="lnk" href={`/${lang}/sources`}>{L.src.title}<ArrowRight /></Link>
-              <a className="lnk" href={`${REPO_URL}/blob/main/docs/yol_haritasi.md`} rel="noopener">{L.home.roadmap}<ArrowOut size={12} /></a>
-              <a className="lnk" href={LS19_URL} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a>
+              <a className="lnk" href={ls19(lang)} rel="noopener">{L.nav.ls19}<ArrowOut size={12} /></a>
             </p>
           </div>
         </section>

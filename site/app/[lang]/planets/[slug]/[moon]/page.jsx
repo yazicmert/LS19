@@ -87,7 +87,7 @@ export default async function Moon({ params }) {
             </>
           ) : <p className="ca__lead">{M.msNone(m.name, planet)} <Link className="lnk" href={`/${lang}/planets/${slug}#ms-h`}>{planet}</Link></p>}
         </section>
-        <p className="note">{M.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
+        <p className="note">{M.src(date(lang, PL_RETRIEVED), date(lang, PL_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>

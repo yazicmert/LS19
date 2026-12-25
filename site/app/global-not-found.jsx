@@ -4,7 +4,8 @@ import NotFoundBody from '@/components/NotFoundBody';
 import { THEME_SCRIPT, themeViewport, ICONS } from '@/lib/theme';
 import './globals.css';
 
-export const metadata = { title: 'Not found · lookstar19', robots: { index: false }, icons: ICONS };
+// başlık gövdede, dile göre yazılır (NotFoundBody): buradaki başlık istemcide dilin üstüne yazıyordu
+export const metadata = { robots: { index: false }, icons: ICONS };
 export const viewport = themeViewport;
 
 export default function GlobalNotFound() {
@@ -12,7 +13,7 @@ export default function GlobalNotFound() {
   return (
     <html lang="en" className={fontVars} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
-      <body><NotFoundBody /></body>
+      <body><NotFoundBody title /></body>
     </html>
   );
 }

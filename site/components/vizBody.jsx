@@ -116,7 +116,7 @@ export function MoonDots({ n, big, lang }) {
   return (
     <Svg>
       {Array.from({ length: n }, (_, k) => <circle key={k} cx={f(15 + (k % cols) * st + st / 2)} cy={f(14 + Math.floor(k / cols) * st + st / 2)} r={f(k < big ? Math.max(r * 1.5, 2.4) : r)} className={k < big ? 'vz-dot' : 'vz-grain'} />)}
-      <Lab x={290} y={H - 6} a="end" obj>{num(lang, n, 0)}{big ? ` · ${big} ${T(lang, 'with their own page', 'kendi sayfasıyla')}` : ''}</Lab>
+      <Lab x={290} y={H - 6} a="end" obj>{num(lang, n, 0)}{big ? ` · ${big} ${T(lang, big === 1 ? 'with its own page' : 'with their own page', 'kendi sayfasıyla')}` : ''}</Lab>
     </Svg>
   );
 }
@@ -146,7 +146,7 @@ export function FuelSplit({ wet, dry, lang }) {
       <rect x={x0} y={y} width={f(Math.max(w, 1.5))} height="22" className="vz-fill" />
       <Val>{T(lang, 'launch mass', 'fırlatma kütlesi')} {num(lang, wet, 0)} kg</Val>
       <Lab x={x0} y={y + 44} obj>{T(lang, 'dry', 'kuru')} {num(lang, dry, 0)} kg · {pct(lang, dry / wet)}</Lab>
-      <Lab x={x0} y={y + 60}>{T(lang, 'propellant', 'itki yakıtı')} {num(lang, wet - dry, 0)} kg · {pct(lang, 1 - dry / wet)}</Lab>
+      <Lab x={x0} y={y + 60}>{T(lang, 'propellant', 'itki maddesi')} {num(lang, wet - dry, 0)} kg · {pct(lang, 1 - dry / wet)}</Lab>
     </Svg>
   );
 }

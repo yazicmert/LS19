@@ -43,7 +43,7 @@ export default async function SmallBodies({ params }) {
           </table>
         </div>
         <p className="note">{B.estNote}</p>
-        <p className="note">{B.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
+        <p className="note">{B.src(date(lang, PL_RETRIEVED), date(lang, PL_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>

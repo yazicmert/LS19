@@ -91,7 +91,7 @@ export default async function Program({ params }) {
           </ul>
         </section>
         <p className="note">{P.note}</p>
-        <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
+        <p className="note">{G.src(date(lang, MS_RETRIEVED), date(lang, MS_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>

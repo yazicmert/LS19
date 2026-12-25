@@ -55,7 +55,7 @@ export default async function SmallBody({ params }) {
       <main id="main" className="wrap rec">
         <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{L.pl.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/planets/small-bodies`}>{B.title}</Link></nav>
         <header className="rec__head">
-          <p className="rec__kicker">{B.kinds[s.kind]}</p>
+          <p className="rec__kicker">{B.kinds[s.kind].split('Kuiper').flatMap((x, k) => (k ? [<span key={k} lang="en">Kuiper</span>, x] : [x]))}</p>
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des"><span className="mono">{s.full}</span>{s.missions.length ? <a className="flag flag--cobalt" href="#ms-h">{L.pl.missionsN(s.missions.length)}</a> : null}</p>
         </header>
@@ -88,7 +88,7 @@ export default async function SmallBody({ params }) {
           <div className="sec__head"><h2 id="mr-h" className="sec__title">{B.more}</h2></div>
           <ul className="sb__links">{links.map((x) => <li key={x.href}>{x.ext ? <a className="lnk" href={x.href} rel="noopener noreferrer">{x.label}</a> : <Link className="lnk" href={x.href} prefetch={x.sb ? false : undefined}>{x.label}</Link>}</li>)}</ul>
         </section>
-        <p className="note">{B.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
+        <p className="note">{B.src(date(lang, PL_RETRIEVED), date(lang, PL_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>

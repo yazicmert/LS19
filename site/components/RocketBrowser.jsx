@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { t, num, pct, tblName } from '@/lib/i18n';
-import { countryLabel, countryCounts } from '@/lib/country';
+import { countryLabel, countryCounts, countryNames } from '@/lib/country';
 import { rank, sortBy } from '@/lib/search';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
@@ -21,7 +21,7 @@ export default function RocketBrowser({ lang, rows }) {
   }, [rows]);
   const shown = useMemo(() => {
     const r = rows.filter((v) => (!st.country || v.cc.includes(st.country)) && (!st.maker || v.maker.includes(st.maker)) && (!st.ten || v.total >= 10) && (!st.fail || v.failure > 0));
-    return st.q ? rank(r, st.q, (v) => [v.name, v.aka || '', v.family || '', ...v.maker, ...v.cc.map((k) => countryLabel(lang, k))]) : sortBy(r, get[st.sort] || get.total, st.dir, lang);
+    return st.q ? rank(r, st.q, (v) => [v.name, v.aka || '', v.family || '', ...v.maker, ...v.cc.flatMap(countryNames)]) : sortBy(r, get[st.sort] || get.total, st.dir, lang);
   }, [rows, st, lang, get]);
   const onSort = (k) => { set('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (['name', 'maker', 'country'].includes(k) ? 'asc' : 'desc')); };
   const sort = st.q ? null : { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;

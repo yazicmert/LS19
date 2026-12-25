@@ -45,7 +45,7 @@ export default [
   { key: 'fy2', en: 'Fengyun-2', tr: 'Fengyun-2', bus: ['FY-2'], ref: EO('FY-2', 'fy-2'), img: EO('FY-2', 'fy-2') },
   { key: 'msg', en: 'Meteosat, second generation', tr: 'Meteosat, ikinci kuşak', bus: ['MSG'], ref: EO('Meteosat Second Generation', 'meteosat-second-generation'), img: EO('Meteosat Second Generation', 'meteosat-second-generation') },
   { key: 'mtg_i', en: 'Meteosat Third Generation, imager (MTG-I)', tr: 'Meteosat üçüncü kuşak, görüntüleyici (MTG-I)', bus: ['MTG'], img: EO('Meteosat Third Generation', 'meteosat-third-generation') },
-  { key: 'mtg_s', en: 'Meteosat Third Generation, sounder (MTG-S)', tr: 'Meteosat üçüncü kuşak, sondaj (MTG-S)', ids: [64723], img: EO('Meteosat Third Generation', 'meteosat-third-generation') },
+  { key: 'mtg_s', en: 'Meteosat Third Generation, sounder (MTG-S)', tr: 'Meteosat üçüncü kuşak, atmosfer sondalayıcı (MTG-S)', ids: [64723], img: EO('Meteosat Third Generation', 'meteosat-third-generation') },
   { key: 'fy4', en: 'Fengyun-4', tr: 'Fengyun-4', ids: [41882, 48808, 67246], img: EO('FY-4', 'fy-4') },
   { key: 'himawari', en: 'Himawari-8 / 9', tr: 'Himawari-8 / 9', ids: [40267, 41836], ref: EO('Himawari-8 and 9', 'himawari-8-9'), img: EO('Himawari-8 and 9', 'himawari-8-9') },
   { key: 'gk2a', en: 'GEO-KOMPSAT-2A (Cheollian 2A)', tr: 'GEO-KOMPSAT-2A (Cheollian 2A)', bus: ['GK2'], ids: [43823], ref: EO('GEO-KOMPSAT-2', 'geo-kompsat-2'), img: EO('GEO-KOMPSAT-2', 'geo-kompsat-2') },
@@ -53,7 +53,7 @@ export default [
   // Mitsubishi Electric
   { key: 'ds2000', en: 'DS2000 communications satellite', tr: 'DS2000 haberleşme uydusu', bus: ['DS-2000'] },
   { key: 'qzss', en: 'QZSS (Michibiki), inclined orbit', tr: 'QZSS (Michibiki), eğik yörünge', ids: [42738, 42965, 49336], ref: EO('QZSS', 'qzss'), img: EO('QZSS', 'qzss') },
-  { key: 'qzs3', en: 'QZSS (Michibiki), geostationary', tr: 'QZSS (Michibiki), durağan yörünge', ids: [42917, 62876, 100270], img: EO('QZSS', 'qzss') },
+  { key: 'qzs3', en: 'QZSS (Michibiki), geostationary', tr: 'QZSS (Michibiki), yer durağan yörünge', ids: [42917, 62876, 100270], img: EO('QZSS', 'qzss') },
   { key: 'kirameki', en: 'Kirameki (DSN)', tr: 'Kirameki (DSN)', ids: [43271, 61733], approx: true },
   { key: 'jdrs1', en: 'JDRS-1 optical relay satellite', tr: 'JDRS-1 optik veri aktarma uydusu', ids: [47202] },
   // ISRO
@@ -67,7 +67,7 @@ export default [
   { key: 'cms01', en: 'CMS-01', tr: 'CMS-01', ids: [47256], approx: true },
   { key: 'hylas1', en: 'Hylas-1', tr: 'Hylas-1', ids: [37237] },
   { key: 'eos05', en: 'EOS-05 (GISAT)', tr: 'EOS-05 (GISAT)', ids: [100607], approx: true },
-  { key: 'i4k', en: 'ISRO I-4K military communications satellite', tr: 'ISRO I-4K askeri haberleşme uydusu', bus: ['I4K'], approx: true },
+  { key: 'i4k', en: 'ISRO I-4K military communications satellite', tr: 'ISRO I-4K askerî haberleşme uydusu', bus: ['I4K'], approx: true },
   { key: 'gsat11', en: 'GSAT-11', tr: 'GSAT-11', bus: ['I6K'], img: ISRO('GSAT-11', 'media_isro/pdf/GSAT-11%20Brochure.pdf') },
   { key: 'gsat20', en: 'GSAT-N2 (GSAT-20)', tr: 'GSAT-N2 (GSAT-20)', ids: [62028], approx: true },
   // Çin
@@ -78,7 +78,7 @@ export default [
   { key: 'dfh3b_com', en: 'DFH-3B communications satellite', tr: 'DFH-3B haberleşme uydusu', ids: [41034, 42662], approx: true },
   { key: 'dfh3e', en: 'Apstar 6E (DFH-3E)', tr: 'Apstar 6E (DFH-3E)', bus: ['DFH-3E'], approx: true },
   { key: 'beidou_igso', en: 'BeiDou, inclined geosynchronous orbit', tr: 'BeiDou, eğik yer eşzamanlı yörünge', bus: ['DFH-3', 'DFH-3B'] },
-  { key: 'beidou_geo', en: 'BeiDou, geostationary', tr: 'BeiDou, durağan yörünge', ids: [36287, 36590, 41586, 43683, 45344, 45807, 56564] },
+  { key: 'beidou_geo', en: 'BeiDou, geostationary', tr: 'BeiDou, yer durağan yörünge', ids: [36287, 36590, 41586, 43683, 45344, 45807, 56564] },
   { key: 'luditance4', en: 'Ludi Tance 4 (geosynchronous radar)', tr: 'Ludi Tance 4 (yer eşzamanlı radar)', ids: [57624], approx: true },
   { key: 'tiantong', en: 'Tiantong-1', tr: 'Tiantong-1', ids: [41725, 46916, 47321], approx: true },
   { key: 'tjs1', en: 'Tongxin Jishu Shiyan 1 / 4 / 9', tr: 'Tongxin Jishu Shiyan 1 / 4 / 9', ids: [40892, 44637, 50574], approx: true },

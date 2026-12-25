@@ -10,7 +10,7 @@ import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
 import { t, num, date, dateText, tblName } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
-import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf } from '@/lib/gorevler';
+import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf, siteLabel } from '@/lib/gorevler';
 import CraftModels from '@/components/CraftModels';
 import ModelViewer from '@/components/ModelViewer';
 import MissionOrbit from '@/components/MissionOrbit';
@@ -34,17 +34,17 @@ export async function generateMetadata({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) return {};
   const G = t(lang).gv;
   const fe = featured(m);
-  return pageMeta(lang, `/missions/${id}`, { title: `${nameOf(m, lang)} (${m.d.slice(0, 4)})`, description: fe ? fe.s[lang === 'tr' ? 'tr' : 'en'] : `${G.kinds[m.kind]}: ${m.n}, ${dateText(lang, m.d)}, ${m.lv || ''}${m.st ? `, ${m.st}` : ''} — ${G.ok[m.ok]}. ${m.p.length ? m.p.slice(0, 4).map((x) => x.n).join(', ') : ''}. GCAT.` });
+  return pageMeta(lang, `/missions/${id}`, { title: `${nameOf(m, lang)} (${m.d.slice(0, 4)})`, description: fe ? fe.s[lang === 'tr' ? 'tr' : 'en'] : `${G.kinds[m.kind]}: ${[nameOf(m, lang), dateText(lang, m.d), m.lv, siteLabel(m, lang)].filter(Boolean).join(', ')} — ${G.ok[m.ok]}. ${m.p.length ? `${m.p.slice(0, 4).map((x) => x.n).join(', ')}. ` : ''}GCAT.` });
 }
 export default async function Mission({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) notFound();
-  const L = t(lang), G = L.gv, R = G.rows, AS = L.as, crew = crewOf(m), role = (r) => (r ? AS.roles[r] || AS.roles[r.replace(/ \d+$/, '')] || r : '—'), site = m.ss ? SITES.find((s) => s.slug === m.ss) : null, { prev, next } = neighbours(m);
+  const L = t(lang), G = L.gv, R = G.rows, AS = L.as, crew = crewOf(m), role = (r) => (r ? AS.roles[r] || AS.roles[r.replace(/ \d+$/, '')] || r : '—'), site = m.ss ? SITES.find((s) => s.slug === m.ss) : null, stName = siteLabel(m, lang), { prev, next } = neighbours(m);
   // yükseklikler: yörüngeye ulaşan fırlatmada yakın × uzak nokta, ulaşamayanda (varsa) çıkılan en yüksek nokta
   const orbited = reachedOrbit(m), km = (v) => (v == null ? '—' : `${v === HA_MAX ? '> ' : ''}${num(lang, v, 0)}`), pair = orbited ? m.hp != null || m.ha != null : !m.nl && m.hp != null && m.hp > -100;
   const rows = [
     ['i:cal', R.date, dateText(lang, `${m.d}${m.t ? ` ${m.t}` : ''}`, { utc: false }), null, null, m.u ? G.uncertain : null],
     ['i:rocket', R.lv, m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`}>{m.lv}</Link> : m.lv || '—', null, 'text', m.lvv ? m.lvv : null],
-    ['i:pin', R.site, site ? <Link href={`/${lang}/launches/sites/${site.slug}`}>{site.name}</Link> : m.st || '—', null, 'text', m.pad ? `${R.pad} ${m.pad}` : null],
+    ['i:pin', R.site, site ? <Link href={`/${lang}/launches/sites/${site.slug}`}>{stName}</Link> : stName || '—', null, 'text', m.pad ? `${R.pad} ${m.pad}` : null],
     ['i:flag', R.agency, m.ag.join(', ') || '—', null, 'text'],
     ['i:globe', R.country, <CountryLinks key="cc" lang={lang} keys={m.cc} what="ms" sep=", " />, null, 'text', m.lcc ? m.lcc.map((k) => countryLabel(lang, k)).join(', ') : null],
     ['i:status', R.ok, G.ok[m.ok], null, 'text', m.nl ? G.held[m.nl] : null],
@@ -92,14 +92,14 @@ export default async function Mission({ params }) {
           <div className="rec__model">
             {craftModels.length ? <div className="gv__model"><CraftModels models={craftModels} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></div> : null}
             {satModel ? <div className="gv__model"><ModelViewer src={`/models/sat/${satModel.model.key}.glb`} keepMaterials label={C.viewer(satModel.name)} loading={C.loading} error={C.error} hint={C.hint} /></div> : null}
-            {hasOrb ? <div className="gv__model"><MissionOrbit hp={oHp} ha={oHa} inc={oInc} lat={site && site.lat != null ? site.lat : null} lon={site && site.lat != null ? site.lon : null} omega={m.orb === 'MOL' ? 270 : 0} label={GO.alt(num(lang, Math.min(oHp, oHa), 0), num(lang, Math.max(oHp, oHa), 0), oInc != null ? num(lang, oInc, 1) : null, site ? site.name : null)} loading={GO.loading} error={GO.error} hint={GO.hint} /><p className="note">{GO.note(oInc != null)}{oMode ? ` ${GO[oMode === 'nom' ? 'noteNom' : 'noteCirc']}` : ''}{m.orb === 'MOL' ? ` ${GO.noteMol}` : ''}</p></div> : null}
+            {hasOrb ? <div className="gv__model"><MissionOrbit hp={oHp} ha={oHa} inc={oInc} lat={site && site.lat != null ? site.lat : null} lon={site && site.lat != null ? site.lon : null} omega={m.orb === 'MOL' ? 270 : 0} label={GO.alt(num(lang, Math.min(oHp, oHa), 0), num(lang, Math.max(oHp, oHa), 0), oInc != null ? num(lang, oInc, 1) : null, site ? stName : null)} loading={GO.loading} error={GO.error} hint={GO.hint} /><p className="note">{GO.note(oInc != null)}{oMode ? ` ${GO[oMode === 'nom' ? 'noteNom' : 'noteCirc']}` : ''}{m.orb === 'MOL' ? ` ${GO.noteMol}` : ''}</p></div> : null}
             <section aria-labelledby="mr-h" className="gv__more">
               <h2 id="mr-h" className="el__cap">{G.moreT}</h2>
               <ul className="sb__links gv__links">
                 {programOfMission(m) ? <li><Link className="lnk" href={`/${lang}/missions/programs/${programOfMission(m).slug}`}>{L.gvp.on(programOfMission(m).name[lang === 'tr' ? 'tr' : 'en'])}</Link></li> : null}
                 {m.cr ? <li><Link className="lnk" href={`/${lang}/planets/craft/${m.cr}`}>{G.craft}</Link></li> : null}
                 {m.lvs ? <li><Link className="lnk" href={`/${lang}/rockets/${m.lvs}`}>{G.rocketLink(m.lv)}</Link></li> : null}
-                {site ? <li><Link className="lnk" href={`/${lang}/launches/sites/${site.slug}`}>{G.siteLink(site.name)}</Link></li> : null}
+                {site ? <li><Link className="lnk" href={`/${lang}/launches/sites/${site.slug}`}>{G.siteLink(stName)}</Link></li> : null}
                 <li><Link className="lnk" href={`/${lang}/missions?decade=${Math.floor(+m.d.slice(0, 4) / 10) * 10}&kind=${m.kind}`}>{`${G.kinds[m.kind]} · ${G.decade(Math.floor(+m.d.slice(0, 4) / 10) * 10)}`}</Link></li>
               </ul>
               <p className="gv__nav">
@@ -138,13 +138,13 @@ export default async function Mission({ params }) {
             </div>
             {m.desc ? (() => {
               // Türkçe sayfada makine çevirisi (varsa), özgün İngilizce açılır kutuda
-              const tr = lang === 'tr' ? trOf(`ms:${m.id}`, m.desc) : null;
+              const tr = lang === 'tr' ? trOf(`ms:${m.id}`, m.desc) : null, lic = <a className="lnk" href={AS.licUrl} rel="license noopener">{AS.lic}</a>;
               return (
                 <>
                   <h3 className="el__cap gv__crew">{AS.about}</h3>
                   {/^ss1-/.test(m.ll || '') ? <><p className="ca__lead">{tr || m.desc}</p><p className="note">{AS.ownNote}</p></>
-                    : tr ? <><p lang="tr" className="ca__lead">{tr}</p><p className="note">{AS.mtNote}</p><details className="as__orig"><summary>{AS.orig}</summary><p lang="en">{m.desc}</p></details></>
-                    : <><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')}</p> : null}</>}
+                    : tr ? <><p lang="tr" className="ca__lead">{tr}</p><p className="note">{AS.mtNote} {lic}</p><details className="as__orig"><summary>{AS.orig}</summary><p lang="en">{m.desc}</p></details></>
+                    : <><p lang="en" className="ca__lead">{m.desc}</p>{AS.bioNote ? <p className="note">{AS.bioNote.replace('Özgeçmiş', 'Açıklama')} {lic}</p> : null}</>}
                 </>
               );
             })() : null}
@@ -192,7 +192,7 @@ export default async function Mission({ params }) {
             <p className="note">{L.tj.src(date(lang, TJ_RETRIEVED))}</p>
           </section>
         ) : null}
-        <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
+        <p className="note">{G.src(date(lang, MS_RETRIEVED), date(lang, MS_GCAT))}</p>
         {crew.length ? <p className="note">{AS.src(date(lang, AS_RETRIEVED))}</p> : null}
       </main>
       <Footer lang={lang} />
