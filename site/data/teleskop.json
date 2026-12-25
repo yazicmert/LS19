@@ -1,0 +1,236 @@
+{
+ "_not": "Teleskop çıktıları (components/TelescopeOutput.jsx). Görüntüler public/gozlem, hepsi Commons kaydında kamu malı; l: hangi ışık, c: renk nasıl verildi (kaynak yazmıyorsa null). Görmediğimiz kaynağa dayanan cümle yazılmaz.",
+ "retrieved": "2026-12-25",
+ "telescopes": [
+  {
+   "key": "hubble",
+   "norad": 20580,
+   "missions": [
+    "1990-037"
+   ],
+   "images": [
+    {
+     "f": "hst-udf",
+     "w": 1280,
+     "h": 1169,
+     "d": "2003–2012",
+     "credit": "NASA, ESA, H. Teplitz and M. Rafelski (IPAC/Caltech), A. Koekemoer (STScI), R. Windhorst (Arizona State University), and Z. Levay (STScI)",
+     "src": "https://commons.wikimedia.org/wiki/File:NASA-HS201427a-HubbleUltraDeepField2014-20140603.jpg",
+     "en": {
+      "t": "Hubble Ultra Deep Field",
+      "x": "A small patch of sky in Fornax with about 10,000 galaxies. It took 841 orbits of observing time.",
+      "l": "Ultraviolet, visible and near-infrared",
+      "c": "Assigned: the picture includes light the eye cannot see."
+     },
+     "tr": {
+      "t": "Hubble Ultra Derin Alanı",
+      "x": "Ocak takımyıldızında küçücük bir gökyüzü parçası; içinde yaklaşık 10.000 gökada var. 841 yörünge süren gözlemle elde edildi.",
+      "l": "Morötesi, görünür ve yakın kızılötesi",
+      "c": "Atanmış: görüntüde gözün göremediği ışık da var."
+     }
+    },
+    {
+     "f": "hst-pillars",
+     "w": 1280,
+     "h": 1335,
+     "d": "2014",
+     "credit": "NASA, ESA, and the Hubble Heritage Team (STScI/AURA)",
+     "src": "https://commons.wikimedia.org/wiki/File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg",
+     "en": {
+      "t": "Pillars of Creation",
+      "x": "Columns of cold gas and dust in the Eagle Nebula, about 5 light-years tall. Stars are forming inside. This copy was edited to reduce noise.",
+      "l": "Visible",
+      "c": "Assigned by element: oxygen blue, sulfur orange, hydrogen and nitrogen green."
+     },
+     "tr": {
+      "t": "Yaratılış Sütunları",
+      "x": "Kartal Bulutsusu’nda yaklaşık 5 ışık yılı boyunda soğuk gaz ve toz sütunları. İçlerinde yıldızlar oluşuyor. Bu kopyada kumlanma azaltıldı.",
+      "l": "Görünür",
+      "c": "Elemente göre atanmış: oksijen mavi, kükürt turuncu, hidrojen ve azot yeşil."
+     }
+    },
+    {
+     "f": "hst-crab",
+     "w": 1280,
+     "h": 1280,
+     "d": "1999–2000",
+     "credit": "NASA, ESA, J. Hester and A. Loll (Arizona State University)",
+     "src": "https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg",
+     "en": {
+      "t": "Crab Nebula",
+      "x": "What is left of a star whose explosion was seen in 1054. Put together from 24 exposures.",
+      "l": "Visible",
+      "c": "Assigned by element: neutral oxygen blue, sulfur green, doubly ionised oxygen red."
+     },
+     "tr": {
+      "t": "Yengeç Bulutsusu",
+      "x": "Patlaması 1054’te görülen bir yıldızdan geriye kalan. 24 pozdan birleştirildi.",
+      "l": "Görünür",
+      "c": "Elemente göre atanmış: nötr oksijen mavi, kükürt yeşil, iki kez iyonlaşmış oksijen kırmızı."
+     }
+    },
+    {
+     "f": "hst-jupiter",
+     "w": 940,
+     "h": 940,
+     "d": "2014-04-21",
+     "credit": "NASA, ESA, and A. Simon (Goddard Space Flight Center)",
+     "src": "https://commons.wikimedia.org/wiki/File:Jupiter_and_its_shrunken_Great_Red_Spot.jpg",
+     "en": {
+      "t": "Jupiter",
+      "x": "The Great Red Spot, smaller here than in any earlier measurement.",
+      "l": null,
+      "c": null
+     },
+     "tr": {
+      "t": "Jüpiter",
+      "x": "Büyük Kırmızı Leke; bu görüntüde önceki bütün ölçümlerden daha küçük.",
+      "l": null,
+      "c": null
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "The expansion of the Universe is speeding up. Hubble’s measurements of exploding stars helped show it, and the unknown cause is called dark energy.",
+     "tr": "Evrenin genişlemesi hızlanıyor. Hubble’ın patlayan yıldız ölçümleri bunu göstermeye yardım etti; bilinmeyen nedenine karanlık enerji deniyor.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Hubble_overview"
+     ]
+    },
+    {
+     "en": "About half of the young stars in the Orion Nebula are surrounded by gas and dust, and many of these structures are discs like the one the Solar System is thought to have begun as.",
+     "tr": "Orion Bulutsusu’ndaki genç yıldızların yaklaşık yarısı gaz ve tozla çevrili; bunların birçoğu, Güneş Sistemi’nin de başlangıcı sayılan türden diskler.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Hubble_overview"
+     ]
+    },
+    {
+     "en": "It measured the atmosphere of a planet around another star, HD 209458, and found signs of sodium, carbon and oxygen.",
+     "tr": "Başka bir yıldızın, HD 209458’in gezegeninin atmosferini ölçtü; sodyum, karbon ve oksijen izleri buldu.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Hubble_overview"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "MAST",
+    "url": "https://archive.stsci.edu/hst/"
+   }
+  },
+  {
+   "key": "webb",
+   "norad": 50463,
+   "missions": [
+    "2021-130"
+   ],
+   "images": [
+    {
+     "f": "jwst-deep",
+     "w": 1280,
+     "h": 1306,
+     "d": "2022-06-07",
+     "credit": "NASA, ESA, CSA, and STScI",
+     "src": "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg",
+     "en": {
+      "t": "Webb’s First Deep Field",
+      "x": "Galaxy cluster SMACS 0723 as it was 4.6 billion years ago. Its gravity magnifies far more distant galaxies behind it.",
+      "l": "Near-infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Webb’in İlk Derin Alanı",
+      "x": "SMACS 0723 gökada kümesinin 4,6 milyar yıl önceki hâli. Kütleçekimi, arkasındaki çok daha uzak gökadaları büyütüyor.",
+      "l": "Yakın kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "jwst-pillars",
+     "w": 924,
+     "h": 1600,
+     "d": "2022-08-14",
+     "credit": "SCIENCE: NASA, ESA, CSA, STScI; IMAGE PROCESSING: Joseph DePasquale, Anton M. Koekemoer, Alyssa Pagan (STScI)",
+     "src": "https://commons.wikimedia.org/wiki/File:Pillars_of_Creation_(NIRCam_Image).jpg",
+     "en": {
+      "t": "Pillars of Creation",
+      "x": "The same pillars Hubble photographed. In near-infrared the dust is partly transparent and newly formed stars show up as red points.",
+      "l": "Near-infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Yaratılış Sütunları",
+      "x": "Hubble’ın çektiği sütunların aynısı. Yakın kızılötesinde toz yarı saydam; yeni oluşmuş yıldızlar kırmızı noktalar olarak görünüyor.",
+      "l": "Yakın kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "jwst-cliffs",
+     "w": 1280,
+     "h": 741,
+     "d": "2022",
+     "credit": "NASA, ESA, CSA, STScI",
+     "src": "https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg",
+     "en": {
+      "t": "Cosmic Cliffs, Carina Nebula",
+      "x": "The edge of a gas cavity in NGC 3324, about 7,600 light-years away, carved out by hot young stars.",
+      "l": "Near-infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Kozmik Uçurumlar, Karina Bulutsusu",
+      "x": "Yaklaşık 7.600 ışık yılı uzaktaki NGC 3324’te, sıcak genç yıldızların oyduğu gaz boşluğunun kenarı.",
+      "l": "Yakın kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "jwst-quintet",
+     "w": 1280,
+     "h": 1227,
+     "d": "2022-06",
+     "credit": "NASA, ESA, CSA, STScI",
+     "src": "https://commons.wikimedia.org/wiki/File:Stephan%27s_Quintet_taken_by_James_Webb_Space_Telescope.jpg",
+     "en": {
+      "t": "Stephan’s Quintet",
+      "x": "Five galaxies in one view. Four are close together about 290 million light-years away; the leftmost is in the foreground at 40 million.",
+      "l": "Near- and mid-infrared",
+      "c": "Assigned: mid-infrared in yellow and orange, stars in blue and white."
+     },
+     "tr": {
+      "t": "Stephan Beşlisi",
+      "x": "Aynı karede beş gökada. Dördü yaklaşık 290 milyon ışık yılı uzakta ve birbirine yakın; en soldaki 40 milyon ışık yılıyla ön planda.",
+      "l": "Yakın ve orta kızılötesi",
+      "c": "Atanmış: orta kızılötesi sarı ve turuncu, yıldızlar mavi ve beyaz."
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "The galaxy MoM-z14, seen as it was 280 million years after the Big Bang. It was the most distant one confirmed when announced in January 2026.",
+     "tr": "MoM-z14 gökadası, Büyük Patlama’dan 280 milyon yıl sonraki hâliyle görüldü. Ocak 2026’da duyurulduğunda doğrulanmış en uzak gökadaydı.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Webb/Webb_gazes_further_back_in_time"
+     ]
+    },
+    {
+     "en": "The first clear evidence of carbon dioxide in the atmosphere of a planet outside the Solar System, WASP-39 b.",
+     "tr": "Güneş Sistemi dışındaki bir gezegenin, WASP-39 b’nin atmosferinde karbondioksitin ilk net kanıtı.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Webb/Webb_detects_carbon_dioxide_in_exoplanet_atmosphere"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "MAST",
+    "url": "https://mast.stsci.edu/"
+   }
+  }
+ ]
+}

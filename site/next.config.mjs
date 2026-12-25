@@ -68,7 +68,7 @@ const config = {
       // modeller, dokular, diskler ve gök haritaları sabit adlı (anahtar.glb); değişirse en geç bir gün içinde yenisi gelir
       ...['models', 'tex', 'gok', 'disk'].map((d) => ({ source: `/${d}/:path*`, headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=2592000' }] })),
       // görev yolları, kıyı çizgisi, küçük gezegen görselleri: haftalık veriyle ya da sürümle değişir (deploy/azure nginx'iyle aynı süre)
-      ...['yol', 'geo', 'mini'].map((d) => ({ source: `/${d}/:path*`, headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] })),
+      ...['yol', 'geo', 'mini', 'gozlem'].map((d) => ({ source: `/${d}/:path*`, headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] })),
     ];
   },
 };

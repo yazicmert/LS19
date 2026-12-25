@@ -606,6 +606,10 @@ const T = {
       noteNom: 'GCAT records no altitude here; the nominal space-station orbit (about 410 km, 51.6°) is drawn.',
       noteMol: 'Argument of perigee is set to 270° (apogee over the northern hemisphere), as for a Molniya orbit.',
     },
+    tel: {
+      title: 'What it sees', lead: 'A few of the pictures it has released. Open one for a larger copy.', light: 'Light', colour: 'Colours', credit: 'Credit', original: 'Original and licence', pd: 'public domain',
+      found: 'What it has found', source: 'Source', archive: 'Look at the data yourself', archiveText: 'Its observations are kept in a public archive. Some are open only to the team that made them at first, and to everyone later.', open: (n) => `Open the ${n} archive`,
+    },
     co: {
       title: 'Space companies', searchGroup: 'Companies',
       description: 'Companies that build rockets, run satellites or make them: rockets, upcoming and recent launches, active satellites.',
@@ -1573,6 +1577,10 @@ const T = {
       noteCirc: 'GCAT bu fırlatma için tek bir yükseklik kaydetmiş; yörünge o yükseklikte çember çizildi, gerçek yörünge eliptikti ya da kısmen daha alçaktı.',
       noteNom: 'GCAT burada yükseklik kaydetmemiş; uzay istasyonunun anma yörüngesi (yaklaşık 410 km, 51,6°) çizildi.',
       noteMol: 'Yerberi açısı 270° alındı (yeröte kuzey yarıkürede), Molniya yörüngelerindeki gibi.',
+    },
+    tel: {
+      title: 'Ne görüyor', lead: 'Yayımlanan görüntülerinden birkaçı. Büyük kopyası için birine dokun.', light: 'Işık', colour: 'Renkler', credit: 'Hazırlayan', original: 'Özgünü ve lisansı', pd: 'kamu malı',
+      found: 'Ne buldu', source: 'Kaynak', archive: 'Veriye kendin bak', archiveText: 'Gözlemleri herkese açık bir arşivde duruyor. Bir kısmı önce yalnız gözlemi yapan ekibe, sonra herkese açılıyor.', open: (n) => `${n} arşivini aç`,
     },
     co: {
       title: 'Uzay şirketleri', searchGroup: 'Şirketler',

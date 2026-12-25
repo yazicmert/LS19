@@ -1070,3 +1070,16 @@ a.flag { text-decoration: none; }
 .co__list a { font-weight: 650; }
 .co__all { max-width: 80ch; line-height: 1.7; }
 .co__rk .r + :not(.r) { padding-left: 28px; }
+
+/* teleskop çıktıları (TelescopeOutput): görüntü ızgarası; küçük kopya kare kutuda kırpılır, bağlantı bütününü açar */
+.tel { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 28px 24px; }
+.tel__f { margin: 0; }
+.tel__a { display: block; }
+.tel__a img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.tel__f figcaption { margin-top: 10px; font-size: 15px; line-height: 1.5; }
+.tel__f figcaption p { margin: 6px 0 0; }
+.tel__t { display: block; font-size: 17px; }
+.tel__d { color: var(--ink-2); font-size: 13px; }
+.tel__f .tel__m { color: var(--ink-2); font-size: 14px; }
+.tel__found { margin: 0 0 24px; padding-left: 20px; max-width: 80ch; line-height: 1.6; }
+.tel__found li + li { margin-top: 10px; }
