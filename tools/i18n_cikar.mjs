@@ -27,7 +27,7 @@ const SKIP_FILES = new Set(['i18n.js']);
 
 const ENT = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&hellip;': '…', '&mdash;': '—', '&ndash;': '–', '&thinsp;': ' ', '&middot;': '·', '&times;': '×', '&minus;': '−', '&rarr;': '→', '&larr;': '←', '&ldquo;': '“', '&rdquo;': '”', '&lsquo;': '‘', '&rsquo;': '’', '&laquo;': '«', '&raquo;': '»' };
 const decode = (s) => s.replace(/&[a-z]+;|&#\d+;/gi, (e) => ENT[e.toLowerCase()] ?? (e.startsWith('&#') ? String.fromCodePoint(+e.slice(2, -1)) : e));
-const ATTRS = ['title', 'aria-label', 'placeholder', 'alt', 'data-short', 'data-empty'];
+const ATTRS = ['title', 'aria-label', 'placeholder', 'alt', 'label', 'aria-valuetext', 'data-short', 'data-empty'];
 
 // HTML parçası → metin parçaları ve öznitelik değerleri (etiketlerden bölünür)
 function splitHtml(s, out) {
@@ -79,7 +79,7 @@ export function extractJs(src) {
   const ast = espree.parse(src, { ecmaVersion: 'latest', sourceType: 'module' });
   const tpl = (q, exprs) => q.map((x, i) => (i < exprs ? x + '\u0000' : x)).join('');
   const visitor = (n, parent) => {
-    if (n.type === 'ImportDeclaration' || n.type === 'ExportAllDeclaration' || isConsole(n)) return false;
+    if (n.type === 'ImportDeclaration' || n.type === 'ImportExpression' || n.type === 'ExportAllDeclaration' || isConsole(n)) return false;
     if (n.type === 'ExportNamedDeclaration' && n.source) return false;
     if (n.type === 'Property' && !n.computed && isStr(n.key)) { walk(n.value, visitor, n); return false; }
     if (n.type === 'TemplateLiteral') {
@@ -108,6 +108,40 @@ export function extractHtml(src) {
   piecesToKeys(body, keys, true);                             // index.html'de her metin arayüzdür: Türkçe sezgisi uygulanmaz
   const t = src.match(/<title>([^<]*)<\/title>/i); if (t) piecesToKeys(t[1], keys, true);
   return keys;
+}
+
+// Ekrana yazılan yerlerdeki sabit metinler: t()/tr()/translateText() ve el()/mk() metinleri, .textContent/.title/… atamaları, setAttribute('title' …), fillText, setText…
+// Burada sezgiye gerek yoktur: "Kalite", "Modeller", "yan" gibi Türkçe harfsiz tek sözcükler extractJs'in Türkçe sezgisinden kaçar, bu taramadan kaçamaz.
+// → [{ satir, k }] (k: normKey biçimli metin, yer tutucular {0}, {1}…)
+const YAZAN = { t: [0], tr: [0], translateText: [0], el: [2], mk: [2], fillText: [0], setText: [1], toast: [0], prompt: [0], confirm: [0], alert: [0], seg: [0, 1], dd: [1, 2], createTextNode: [0], setMsg: [0], designMsg: [0] };
+const YAZILAN = new Set(['textContent', 'innerText', 'innerHTML', 'title', 'placeholder', 'label', 'ariaLabel', 'alt']);
+export function extractSinks(src) {
+  const out = [], ast = espree.parse(src, { ecmaVersion: 'latest', sourceType: 'module', loc: true });
+  const lits = (n, acc) => {
+    if (!n) return acc;
+    if (isStr(n)) acc.push(n.value);
+    else if (n.type === 'TemplateLiteral') { acc.push(n.quasis.map((q, i) => (q.value.cooked ?? '') + (i < n.expressions.length ? '\u0000' : '')).join('')); }
+    else if (n.type === 'ConditionalExpression') { lits(n.consequent, acc); lits(n.alternate, acc); }
+    else if (n.type === 'LogicalExpression') { lits(n.left, acc); lits(n.right, acc); }
+    else if (n.type === 'BinaryExpression' && n.operator === '+') { const it = flattenPlus(n, []); if (it.some(isStr)) acc.push(it.map((x) => (isStr(x) ? x.value : '\u0000')).join('')); }
+    else if (n.type === 'ArrayExpression') for (const x of n.elements) if (x && x.type === 'ArrayExpression') for (const y of x.elements.slice(1)) lits(y, acc);      // seçenek listesi: [[değer, ad, açıklama], …]
+    return acc;
+  };
+  const ekle = (n) => {
+    for (const s of lits(n, [])) {
+      const p = []; splitHtml(s, p);
+      for (const x of p) { let i = 0; const k = normKey(decode(x).replace(/\u0000/g, () => `{${i++}}`)); if (/\p{L}{2}/u.test(k.replace(/\{\d+\}/g, ' '))) out.push({ satir: n.loc.start.line, k }); }
+    }
+  };
+  walk(ast, (n) => {
+    if (n.type === 'CallExpression') {
+      const c = n.callee, ad = c.type === 'Identifier' ? c.name : c.type === 'MemberExpression' && !c.computed ? c.property.name : '';
+      if (Object.hasOwn(YAZAN, ad)) for (const i of YAZAN[ad]) ekle(n.arguments[i]);
+      if (ad === 'setAttribute' && n.arguments[0] && ATTRS.includes(n.arguments[0].value)) ekle(n.arguments[1]);
+    }
+    if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && !n.left.computed && YAZILAN.has(n.left.property.name)) ekle(n.right);
+  });
+  return out;
 }
 
 // dosya → anahtar kümesi

@@ -37,11 +37,14 @@ export const LOC = lang === 'en' ? 'en-US' : 'tr-TR';
 export const isEn = lang === 'en';
 export const workerOpts = () => ({ type: 'module', name: 'ls19:' + lang });
 
-// dili değiştir: hatırla ve sayfayı yeniden yükle (modüller dili açılışta bir kez okur)
+// dili değiştir: hatırla ve sayfayı yeniden yükle (modüller dili açılışta bir kez okur). Depolama kapalıysa ya da doluysa dil adreste taşınır (?lang=).
+// reload(): location.replace aynı adrese giderken # kısmı (paylaşılan kurgu) varsa sayfayı yenilemez, yalnız kaydırırdı; geçmiş kaydının durumunu da silerdi
 export function setLang(l) {
   if (!LANGS.includes(l) || typeof window === 'undefined') return;
-  try { localStorage.setItem(KEY, l); } catch { /* yok */ }
-  const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.href);
+  let kayitli = false; try { localStorage.setItem(KEY, l); kayitli = localStorage.getItem(KEY) === l; } catch { /* depolama kapalı ya da dolu */ }
+  const u = new URL(location.href); if (kayitli) u.searchParams.delete('lang'); else u.searchParams.set('lang', l);
+  if (u.href !== location.href) history.replaceState(history.state, '', u.href);
+  location.reload();
 }
 
 // yön harfleri
@@ -61,7 +64,7 @@ export const MONTHS_SHORT = isEn
   : ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 export const DAY = isEn ? 'd' : 'g';
 // süre birimleri ("1 sa 50 dk" / "1 h 50 min")
-export const UNIT = isEn ? { d: 'd', h: 'h', min: 'min' } : { d: 'g', h: 'sa', min: 'dk' };
+export const UNIT = isEn ? { d: 'd', h: 'h', min: 'min', au: 'AU', ld: 'LD', mkm: 'million km' } : { d: 'g', h: 'sa', min: 'dk', au: 'AB', ld: 'AM', mkm: 'milyon km' };
 
 // ---------------------------------------------------------------- anahtar yardımcıları (araç ve testlerle ortak)
 export const normKey = (s) => String(s).replace(/\s+/g, ' ').trim();
@@ -92,6 +95,14 @@ let DIGIT_PATS = [];                 // sabit metninde rakam olan kalıplar (şe
 const SHAPE = new Map();             // sayıları '#' yapılmış metin → kalıp sırası (−1: yok)
 const SHAPE_MAX = 20000;
 const PH = /\{(\d+)\}/g;
+// İngilizcede sayı 1 ise çoğul ad tekil yazılır: "{0} gün" → "{0} days", ama "1 gün" → "1 day". Yalnız karşılıkta yer tutucunun hemen ardından gelen (araya en çok
+// iki sözcük girebilir) ve aşağıda sayılan adlar değişir; "1,5" ya da "11" gibi değerlerde çoğul kalır.
+const TEKIL = { asteroids: 'asteroid', approaches: 'approach', burns: 'burn', days: 'day', flights: 'flight', hours: 'hour', impactors: 'impactor', landings: 'landing', launches: 'launch',
+  manoeuvres: 'manoeuvre', months: 'month', objects: 'object', opportunities: 'opportunity', orbits: 'orbit', passes: 'pass', payloads: 'payload', satellites: 'satellite', seconds: 'second',
+  solves: 'solve', 're-solves': 're-solve', steps: 'step', trajectories: 'trajectory', trials: 'trial', windows: 'window', years: 'year' };
+const COGUL = new RegExp('\\{(\\d+)\\}((?: [a-z-]+){0,2}?) (' + Object.keys(TEKIL).join('|') + ')\\b', 'g');
+// karşılıktaki çoğul adları, değeri 1 olan (ya da parantezli bir adın ardından "(1" ile biten) yer tutucularda tekile çevirir (al(n): n. yer tutucunun değeri)
+const tekil = (en, al) => en.replace(COGUL, (s, n, ara, ad) => (/(?:^|\()1$/.test(String(al(+n)).trim()) ? `{${n}}${ara} ${TEKIL[ad]}` : s));
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // sözlüğü kur (tarayıcıda en.js'ten; testlerde elle)
@@ -125,11 +136,11 @@ function findPattern(core, list = PATS) {
 function fill(p, core, depth) {
   const m = p.re.exec(core); if (!m) return null;
   const cap = {}; p.order.forEach((n, gi) => { cap[n] = m[gi + 1]; });
-  return p.en.replace(PH, (s, n) => (n in cap ? translateText(cap[n], depth + 1) : s));
+  return tekil(p.en, (n) => cap[n]).replace(PH, (s, n) => (n in cap ? translateText(cap[n], depth + 1) : s));
 }
 function translateCore(core, depth) {
   const ex = EXACT.get(core); if (ex !== undefined) return ex;
-  const pc = /^%([\d.,]+)$/.exec(core); if (pc) return pc[1] + '%';            // "%12" → "12%"
+  const pc = /^([+−-]?)%([\d.,]+)$/.exec(core); if (pc) return pc[1] + pc[2] + '%';            // "%12" → "12%", "+%12" → "+12%"
   if (depth > 4 || !/\p{L}\p{L}/u.test(core) || !PATS.length) return core;
   const shape = core.replace(/\d+/g, '#');
   let i = SHAPE.get(shape);
@@ -145,8 +156,8 @@ function translateCore(core, depth) {
   return r ?? core;
 }
 // Bütünün karşılığı yoksa parçalara bölüp dene (her parça yine tam/kalıp/bölme sırasından geçer):
-//  " · ", " — " ya da ": " ile birleşen parçalar ("İki kademe · Optimal", "TLI kademesi: 6.200 kg"), ardışık cümleler, "baş (parantez içi)".
-const SEPS = [' · ', ' — '];
+//  " · ", " — ", "; " ya da ": " ile birleşen parçalar ("İki kademe · Optimal", "TLI kademesi: 6.200 kg"), ardışık cümleler, "baş (parantez içi)".
+const SEPS = [' · ', ' — ', '; '];
 const SENT = /(?<=[.!?…])\s+(?=[A-ZÇĞİÖŞÜ0-9"“(])/u;
 function joined(core, depth) {
   if (depth > 4) return core;
@@ -154,7 +165,7 @@ function joined(core, depth) {
   for (const sep of SEPS) if (core.includes(sep)) { const r = each(core.split(sep), sep); if (r) return r; }
   const sent = core.split(SENT); if (sent.length > 1) { const r = each(sent, ' '); if (r) return r; }
   const ci = core.indexOf(': '); if (ci > 0) { const r = each([core.slice(0, ci), core.slice(ci + 2)], ': '); if (r) return r; }   // "etiket: değer"
-  const m = /^(.+?) (\([^()]+\))$/.exec(core);
+  const m = /^(.+?) (\((?:[^()]|\([^()]*\))+\))$/.exec(core);                  // iç içe parantez: "0,2 mm/s (yörünge boyunca (ileri))"
   if (m) { const a = translateText(m[1], depth + 1); let b = translateText(m[2], depth + 1); if (b === m[2]) b = `(${translateText(m[2].slice(1, -1), depth + 1)})`; if (a !== m[1] || b !== m[2]) return `${a} ${b}`; }
   return core;
 }
@@ -169,12 +180,20 @@ export function translateText(text, depth = 0) {
 }
 // açık çeviri + yer tutucu doldurma: t('{0} gün', 5) → "5 days" (Türkçede "5 gün")
 export function t(s, ...args) {
-  const out = translateText(s);
+  const src = translateText(s), out = args.length && EXACT ? tekil(src, (n) => args[n]) : src;
   return args.length ? out.replace(PH, (m, n) => (+n < args.length ? String(args[+n]) : m)) : out;
 }
 
+// Hata metni (tasarım, indirme): iç neden önce çevrilir, sonra dış cümleye konur; bütün cümle tek kalıpla aranınca dıştaki sözcükler ada karışıp yarısı Türkçe
+// kalıyordu. Tarayıcının kendi (İngilizce) ağ hatası da çevrilir
+export function hataMetni(e) {
+  const m = String((e && e.message) || e), k = /^(.*): (.+) için (\d+) aydınlanma penceresi denendi$/.exec(m);
+  if (/^(TypeError: )?(failed to fetch|networkerror\b.*|load failed|network request failed)/i.test(m)) return t('ağ bağlantısı kurulamadı');
+  return k ? t('{0}: {1} için {2} aydınlanma penceresi denendi', t(k[1]), t(k[2]), k[3]) : t(m);
+}
+
 // ---------------------------------------------------------------- DOM çevirmeni
-const ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
+const ATTRS = ['title', 'aria-label', 'aria-valuetext', 'placeholder', 'alt', 'label'];             // label: açılır listedeki ülke grupları (optgroup)
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT', 'svg', 'SVG']);
 const LETTERS = /\p{L}/u;
 function skipEl(el) { return SKIP.has(el.tagName) || el.getAttribute('translate') === 'no'; }

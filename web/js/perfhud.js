@@ -3,7 +3,7 @@
 // Gösterir: kare aralıkları (son 5 sn: medyan, %95, en uzun, 50 ms'den uzun kare sayısı), son karenin üçgen ve çizim çağrısı sayısı, çizim çözünürlüğü,
 // doku katmanı (düşük bellek, KTX2, Dünya haritası boyutu), uzun görevler (tarayıcı destekliyorsa; Safari'de yok: kare aralıkları yine ölçülür), cihaz bilgisi.
 // "Kopyala" aynı bilgiyi JSON olarak panoya verir (docs/performans.md §11.4).
-import { t } from './i18n.js';
+import { t, LOC } from './i18n.js';
 
 const q = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 const r1 = (x) => (Number.isFinite(x) ? Math.round(x * 10) / 10 : null);
@@ -47,7 +47,7 @@ export class PerfHud {
     return [
       `${t('kare')} ${k.medyanMs} ms (${t('%95')} ${k.p95Ms}, ${t('en uzun')} ${k.enUzunMs}) · >50 ms: ${k.uzun50}/${k.n}`,
       `${t('açılıştan beri en uzun kare aralığı')} ${k.acilistanBeriEnUzunMs} ms (${k.enUzunSn}. sn)`,
-      `${t('üçgen')} ${c.ucgen != null ? c.ucgen.toLocaleString() : '—'} · ${t('çağrı')} ${c.cagri} · ${c.kamera || ''}`,
+      `${t('üçgen')} ${c.ucgen != null ? c.ucgen.toLocaleString(LOC) : '—'} · ${t('çağrı')} ${c.cagri} · ${c.kamera || ''}`,
       `${t('oran')} ${z.oran} (dpr ${z.dpr}) · ${z.tampon}`,
       `${t('doku')} ${d.ktx2 ? 'KTX2' : 'WebP'}${d.dusukBellek ? ' · ' + t('düşük bellek') : ''} · ${d.dunya || '—'}`,
       u ? `${t('uzun görev')} (10 sn) ${u.son10sn} · ${t('en uzun')} ${u.enUzunMs} ms` : t('uzun görev ölçümü yok (tarayıcı desteklemiyor)'),

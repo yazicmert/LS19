@@ -124,8 +124,8 @@ export class EventScanner {
     return out;
   }
   linkEvent(a, b, t) {
-    if (a.link && !b.link) { this.losT = t; return { t, key: 'LOS', from: a.link, cause: b.cause, net: b.net }; }
-    if (!a.link && b.link) { const dur = this.losT != null ? t - this.losT : null; this.losT = null; return { t, key: 'AOS', to: b.link, net: b.net, dur }; }
+    if (a.link && !b.link) { this.losT = t; this.losC = b.cause; return { t, key: 'LOS', from: a.link, cause: b.cause, net: b.net }; }
+    if (!a.link && b.link) { const dur = this.losT != null ? t - this.losT : null; this.losT = null; return { t, key: 'AOS', to: b.link, net: b.net, dur, cause: this.losC }; }
     return a.net !== b.net ? { t, key: 'NET', from: a.link, to: b.link, net: b.net } : { t, key: 'HANDOVER', from: a.link, to: b.link, net: b.net };
   }
   shadowEvents(a, b, t) {

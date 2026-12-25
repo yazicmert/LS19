@@ -86,7 +86,8 @@ export function parseVague(s) {
 // yörünge sınıfı (perije/apoje km, eğim °): yaklaşık, GCAT tanımlarına yakın
 const MU = 398600.4418, RE = 6378.137;
 export function orbitInfo(p) {
-  if (p.pe == null || p.ap == null || p.ap < p.pe) return null;
+  // yörüngeye ulaşamayan ya da perijesi yer altında kalan yükün yörüngesi yoktur (GCAT rampada kalana −6378 × 0 km yazar): elips ve periyot çizilmez
+  if (p.pe == null || p.ap == null || p.ap < p.pe || p.st === 'F' || p.pe < 0) return null;
   const a = (p.pe + p.ap) / 2 + RE, e = (p.ap - p.pe) / (2 * a), T = (2 * Math.PI * Math.sqrt(a ** 3 / MU)) / 60, h = (p.pe + p.ap) / 2, inc = p.inc;
   let ad;
   if (p.ap > 300000) ad = "Ay'a uzanan yörünge";

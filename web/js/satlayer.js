@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
+import * as PS from './passes.js';
 import { SUP_FILES } from './config.js';
 import { gpKayit, isStale, OmmTablo } from './gpdata.js';
 import { fold } from './arama.js';
@@ -13,20 +14,23 @@ import { SatInstancer } from './satinstancer.js';
 import { FAMILIES } from './satfamilies.js';
 import { loadHist, dataVersion, decayOf } from './decayhist.js';
 import { placeScreenLabel } from './screenlabel.js';
-import { workerOpts } from './i18n.js';
+import { workerOpts, t as tr, hataMetni } from './i18n.js';
+import { fmt } from './format.js';
 
 export const SAT_GROUPS = [
   { name: 'Uzay istasyonları', color: 0xff5a5a, size: 5.0 },
   { name: 'Starlink', color: 0xcfe3ff, size: 1.6 },
   { name: 'OneWeb', color: 0x7fd6c2, size: 1.8 },
   { name: 'Seyrüsefer (GPS, GLONASS, Galileo, BeiDou)', color: 0xffc94d, size: 2.6 },
-  { name: 'Yer sabit (GEO)', color: 0x8dff7a, size: 2.4 },
+  { name: 'Yer eşzamanlı kuşak (GEO)', color: 0x8dff7a, size: 2.4 },
   { name: 'Diğer', color: 0x7fb3ff, size: 1.9 },
 ];
 const MOON_SATS = [
   { cmd: '-85', name: 'LRO' }, { cmd: '-155', name: 'Danuri (KPLO)' }, { cmd: '-152', name: 'Chandrayaan-2' },
   { cmd: 'THEMIS-B', name: 'ARTEMIS P1' }, { cmd: 'THEMIS-C', name: 'ARTEMIS P2' }, { cmd: '-1176', name: 'CAPSTONE (NRHO)' },
 ];
+// katalogdaki adı (HST, CSS, CXO) halkın bildiği addan farklı olanlar
+const BILINEN = { 'uluslararasi uzay istasyonu': 25544, 'international space station': 25544, tiangong: 48274, hubble: 20580, chandra: 25867, fermi: 33053 };          // arama.js fold biçiminde
 const VALID_DAYS = 30;                              // GP verisinin geçerli sayılacağı süre (± gün)
 
 const VS = `
@@ -60,14 +64,16 @@ const FS = `
     #include <logdepthbuf_fragment>
     vec2 c = gl_PointCoord - 0.5; float d = dot(c, c);
     if (d > 0.25 || vOn < 0.5) discard;
-    gl_FragColor = vec4(vCol * (1.25 - 1.6 * d) * vLit, (1.0 - smoothstep(0.14, 0.25, d)) * (0.35 + 0.65 * vLit));
+    gl_FragColor = vec4(vCol, (1.0 - smoothstep(0.14, 0.25, d)) * (0.35 + 0.65 * vLit));
+    #include <colorspace_fragment>
+    gl_FragColor.rgb *= (1.25 - 1.6 * d) * vLit;                                  // gölgeleme ekran renginde: noktanın rengi lejanttaki renktir
   }`;
 
 // CelesTrak'tan doğrudan (kullanıcının tarayıcısından). CelesTrak kuralı: aynı veri 2 saatten sık indirilmez ->
 // yanıt tarayıcının Cache Storage'ında 2 saat saklanır; ağ hatasında eski kopya kullanılır.
 const GP_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json';
 // bulut vekilinin kaynak etiketi (X-LS19-Kaynak; api/_lib.js celestrakOrMirror): panelde gösterilir, çeviri sözlüğü de bilsin
-export const PROXY_LABELS = ['CelesTrak (2 saatlik kopya)'];
+export const PROXY_LABELS = ['CelesTrak kopyası'];
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
 const DIRECT_TIMEOUT_MS = 90e3, STALE_DIRECT_S = 12 * 3600;
 const timeoutOpt = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
@@ -100,13 +106,15 @@ async function celestrakDirect(oku) {
 // tek uydu (NORAD) — etkin listede olmayan, görevi bitmiş ama hâlâ yörüngedeki yükler için: vekil (api/gp?catnr=) ya da tarayıcıdan CelesTrak.
 // Aynı kayıt 2 saatten sık indirilmez (Cache Storage). Atmosfere girmiş ya da izlenmeyen nesnede CelesTrak "No GP data found" der -> hata.
 const gpCatUrl = (n) => `https://celestrak.org/NORAD/elements/gp.php?CATNR=${n}&FORMAT=json`;
-const oneRecord = (arr, n) => { const o = gpKayit(Array.isArray(arr) ? arr.find((x) => x && +x.NORAD_CAT_ID === n) : null); if (!o) throw new Error('güncel yörünge verisi yok'); return o; };
+const KAYIT_YOK = 'güncel yörünge verisi yok';
+const oneRecord = (arr, n) => { const o = gpKayit(Array.isArray(arr) ? arr.find((x) => x && +x.NORAD_CAT_ID === n) : null); if (!o) throw new Error(KAYIT_YOK); return o; };
 export async function fetchGpCatnr(n, v = null) {
   n = +n;
   if (!(n > 0 && n < 1e6)) throw new Error('geçersiz NORAD numarası');
   try {
     const r = await fetch(`api/gp?catnr=${n}` + (v != null ? '&v=' + v : ''));
-    if (r.status === 404) throw Object.assign(new Error('güncel yörünge verisi yok'), { final: true });
+    // kaydın olmadığını yalnız vekilin JSON yanıtı söyler; JSON olmayan 404 (günlük kota dolunca gelen sayfa, API'siz sunucu) hizmetin yokluğudur
+    if (r.status === 404 && ((await r.json().catch(() => null)) || {}).hata === KAYIT_YOK) throw Object.assign(new Error(KAYIT_YOK), { final: true });
     if (r.ok) return oneRecord(await r.json(), n);
   } catch (e) { if (e.final) throw e; /* vekil yok: doğrudan */ }
   const url = gpCatUrl(n);
@@ -114,9 +122,10 @@ export async function fetchGpCatnr(n, v = null) {
   try { cache = await caches.open('ls19-celestrak'); hit = await cache.match(url); } catch (e) { cache = null; }
   if (hit && Date.now() - +hit.headers.get('X-LS19-T') < 2 * 3600e3) return oneRecord(await hit.json(), n);
   if (directBlocked()) throw new Error('son denemede hata; 2 saat beklenir');
-  const r = await directFetch(url, 30e3), txt = await r.text();
+  let r, txt;
+  try { r = await directFetch(url, 30e3); txt = await r.text(); } catch (e) { throw new Error('uydu verisi hizmetine ulaşılamıyor'); }
   if (!r.ok && !/No GP data/i.test(txt)) { directFailed(); throw new Error('HTTP ' + r.status); }
-  let arr = null; try { arr = JSON.parse(txt); } catch (e) { throw new Error(/No GP data/i.test(txt) ? 'güncel yörünge verisi yok' : 'beklenmeyen yanıt'); }
+  let arr = null; try { arr = JSON.parse(txt); } catch (e) { throw new Error(/No GP data/i.test(txt) ? KAYIT_YOK : 'beklenmeyen yanıt'); }
   const o = oneRecord(arr, n);
   if (cache) try { await cache.put(url, new Response(txt, { headers: { 'Content-Type': 'application/json', 'X-LS19-T': String(Date.now()) } })); } catch (e) { /* önbellek isteğe bağlı */ }
   return o;
@@ -157,6 +166,12 @@ export class SatLayer {
   // Liste iş parçacığında indirilir, çözülür ve birleştirilir (sats.js, satveri.js); buraya sütunlu tablo gelir (gpdata.js OmmTablo)
   oku(m) { return this.soru.sor({ cmd: 'oku', ...m }); }
   birak(d) { if (d && d.no) this.worker.postMessage({ cmd: 'birak', no: d.no }); }
+  // gösterilen listenin yaşı (ms): iniş anındaki yaş + o andan beri geçen süre; liste yoksa null
+  yasMs() { return this.src ? 1000 * this.src.yas + Date.now() - this.src.t : null; }
+  // inmeyen operatör dosyası varsa { inen, n }; hepsi indiyse ya da henüz denenmediyse null
+  supEksik() { const F = Object.values(this.supStats || {}), inen = F.filter((x) => x != null).length; return F.length && inen < F.length ? { inen, n: F.length } : null; }
+  // sonuç vermeyen aramada yazılacak not: listenin yokluğu "bulunamadı" sayılmaz
+  aramaNotu() { return this.n ? 'Eşleşen uydu yok' : this.hata ? 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' : 'Uydu verisi henüz yüklenmedi.'; }
   get byId() { return this.tablo; }                                     // NORAD -> OMM kaydı (has, get); liste kurulmadan null
   get omm() { return this.tablo ? this.tablo.liste() : null; }          // bütün kayıtlar: yalnız gerçekten gerekince (17 bin nesne kurulur)
   get gp() { return this.gpTablo ? this.gpTablo.liste() : null; }       // operatör verisi katılmamış standart GP
@@ -165,13 +180,13 @@ export class SatLayer {
     const errs = [], token = (this.loadId = (this.loadId || 0) + 1);
     let d = null, direct = false;
     // 1) sunucu vekili (yerel sunucu.py ya da bulut api/; bulut gerekirse özel depodaki kopyayı okur) · 2) tarayıcıdan doğrudan CelesTrak.
-    try { d = await this.oku({ url: tamAdres('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')) }); } catch (e) { errs.push('vekil: ' + e.message); }
+    try { d = await this.oku({ url: tamAdres('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')) }); } catch (e) { errs.push(tr('sunucu') + ': ' + hataMetni(e)); }
     const metin = (txt, yas) => this.oku({ txt, yas });
     // iş parçacığı kurulamadıysa sorulmaz: veri çözülemez, CelesTrak boşuna yorulur
-    if (!d && !this.soru.yok) try { d = await celestrakDirect(metin); direct = true; } catch (e) { errs.push('doğrudan: ' + e.message); }
+    if (!d && !this.soru.yok) try { d = await celestrakDirect(metin); direct = true; } catch (e) { errs.push(tr('doğrudan') + ': ' + hataMetni(e)); }
     if (token !== this.loadId) { this.birak(d); return; }         // bu arada daha yeni bir yükleme başladı
-    if (!d) { this.info = { status: 'Uydu verisi alınamadı (' + errs.join(' · ') + ')' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
-    this.supNo = 0; this.supInfo = null;
+    if (!d) { this.hata = true; console.warn('LS19 uydu verisi:', errs.join(' · ')); this.info = { status: 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
+    this.hata = false; this.supNo = 0; this.supInfo = null;
     this.setGp(d);                                                // eldeki veri hemen gösterilir
     this.loadSup(v, token);                                       // operatör verisi arkadan gelir
     // Tarayıcıdan doğrudan CelesTrak yalnız son çare: vekilin verisi 12 saatten eskiyse (kopyalama hattı aksıyor demektir) arka planda
@@ -222,7 +237,7 @@ export class SatLayer {
     this.recCache.set(id, r); return r;
   }
   familySizeM(id) { const i = this.indexOf(id); return i >= 0 && this.famKeys ? this.inst.sizeOf(this.famKeys[i]) : 0; }
-  modelOf(id) { const o = this.recordOf(id); return modelFor(id, o ? o.OBJECT_NAME : ''); }
+  modelOf(id) { const o = this.recordOf(id); return o ? modelFor(id, o.OBJECT_NAME, +o.MEAN_MOTION) : modelFor(id); }
   // model yerleşimi için konum: Dünya uyduları SGP4 (selPos ile aynı dönüşüm), Ay uyduları Horizons + Ay konumu
   modelPos(e, t) {
     if (e.m) { const r = this.moonEnabled ? this.moonState(e.m, t) : null; if (!r) return null; const rm = E.moonPos(t); return [rm[0] + r[0], rm[1] + r[1], rm[2] + r[2]]; }
@@ -286,7 +301,7 @@ export class SatLayer {
         const q = new URLSearchParams({ cmd: m.cmd, start: iso(t0), stop: iso(t1), step });
         const r = await fetch('api/horizons?' + q.toString()), d = await r.json();
         if (key !== this.moonKey) return;
-        if (!r.ok) { m.fail = true; m.status = 'veri alınamadı (bağlantı)'; return; }
+        if (!r.ok) { m.fail = true; m.status = 'veri alınamadı'; return; }
         if (d.hata || !d.satirlar || d.satirlar.length < 2) { m.status = 'bu tarihlerde veri yok'; return; }
         m.rows = d.satirlar.map((row) => ({ t: E.tFromJdTdb(row[0]), r: row.slice(1, 4), v: row.slice(4, 7) }));
         m.status = 'hazır';
@@ -295,7 +310,7 @@ export class SatLayer {
           new THREE.LineBasicMaterial({ color: 0xff9ee8, transparent: true, opacity: 0.55, toneMapped: false }));
         m.trail.frustumCulled = false; this.scene.add(m.trail);
         if (MOON_MODELS[m.name]) { this.moonModelEntries.push({ uid: 'm' + m.name, m, key: MOON_MODELS[m.name], name: m.name, center: (tt) => E.moonPos(tt) }); this.models.setEntries([...this.modelEntries, ...this.moonModelEntries]); }
-      } catch (err) { m.fail = true; m.status = 'veri alınamadı'; } finally { if (key === this.moonKey) this.changed(); }
+      } catch (err) { m.fail = true; m.status = err instanceof TypeError ? 'veri alınamadı (bağlantı)' : 'veri alınamadı'; } finally { if (key === this.moonKey) this.changed(); }
     };
     // sırayla (JPL: aynı anda tek istek); geçici hatada yalnız inmeyenler 10 dk arayla, en çok 6 kez yeniden sorulur; tarih aralığı değişince durur
     const tur = async (kalan) => { for (const m of kalan) { if (key !== this.moonKey) return; await al(m); } };
@@ -325,8 +340,10 @@ export class SatLayer {
   search(q) {
     const s = fold(q).trim(); if (!this.names || !s) return [];
     if (!this.katli || this.katli.names !== this.names) this.katli = { names: this.names, ad: this.names.map(fold) };
-    const out = [];
-    for (let i = 0; i < this.n && out.length < 12; i++) if (this.katli.ad[i].includes(s) || String(this.ids[i]) === s) out.push(i);
+    // tam NORAD numarası en başta (adında aynı rakamlar geçen uydular onu listeden düşürmesin); bilinen adlar katalog adının yanında aranır
+    const out = [], no = /^\d+$/.test(s) ? this.indexOf(+s) : -1; if (no >= 0) out.push(no);
+    for (const [ad, id] of Object.entries(BILINEN)) if (s.length > 2 && ad.includes(s)) { const i = this.indexOf(id); if (i >= 0 && !out.includes(i)) out.push(i); }
+    for (let i = 0; i < this.n && out.length < 12; i++) if (this.katli.ad[i].includes(s) && !out.includes(i)) out.push(i);
     return out;
   }
   select(i) {
@@ -340,10 +357,9 @@ export class SatLayer {
   }
   selInfo(t) {
     if (this.sel < 0 || !this.selRec || !this.selOmm) return null;
-    const pv = S.propagate(this.selRec, new Date(E.utcMsFromT(t))); if (!pv || !pv.position) return null;
-    const p = pv.position, v = pv.velocity, r = Math.hypot(p.x, p.y, p.z);
+    const s = PS.stateAt(this.selRec, E.utcMsFromT(t)); if (!s) return null;
     const o = this.selOmm, per = 1440 / o.MEAN_MOTION;
-    return { name: this.names[this.sel], id: this.ids[this.sel], alt: r - E.R_E, v: Math.hypot(v.x, v.y, v.z), periodMin: per, inc: +o.INCLINATION, ecc: +o.ECCENTRICITY, epoch: o.EPOCH };
+    return { name: this.names[this.sel], id: this.ids[this.sel], alt: s.alt, v: s.speed, periodMin: per, inc: +o.INCLINATION, ecc: +o.ECCENTRICITY, epoch: o.EPOCH };
   }
   selPos(t) {                                         // ICRF (earth.temeToIcrf: worker, model ve kamera odağıyla aynı dönüşüm)
     const pv = S.propagate(this.selRec, new Date(E.utcMsFromT(t))); if (!pv || !pv.position) return null;
@@ -395,23 +411,15 @@ export class SatLayer {
   satDetails(i, t) {
     const o = this.recordOf(this.ids[i]); if (!o) return null;
     const sr = this.satrec(this.ids[i]); if (!sr) return null;
-    const pv = S.propagate(sr, new Date(E.utcMsFromT(t)));
+    const st = PS.stateAt(sr, E.utcMsFromT(t));
     const n = (+o.MEAN_MOTION) * 2 * Math.PI / 86400, a = Math.cbrt(E.MU_E / (n * n)), ecc = +o.ECCENTRICITY;
     const out = { name: o.OBJECT_NAME, norad: o.NORAD_CAT_ID, cospar: o.OBJECT_ID, group: SAT_GROUPS[this.groups[i]].name,
       periodMin: 1440 / o.MEAN_MOTION, inc: +o.INCLINATION, ecc, perigee: a * (1 - ecc) - E.R_E, apogee: a * (1 + ecc) - E.R_E,
       epochAgeDays: (E.utcMsFromT(t) - Date.parse(o.EPOCH + 'Z')) / 86400000, launchYear: (o.OBJECT_ID || '').slice(0, 4),
-      decay: this.decayFor(this.gpRecord(this.ids[i]) || o), model: modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME), family: FAMILIES[this.famKeys && this.famKeys[i]] || null,
-      source: o._sup ? `CelesTrak SupGP (${o._sup.src || o._sup.file}${o._sup.rms != null ? `, RMS ${o._sup.rms} km` : ''})` : o._extra ? 'CelesTrak GP (tek kayıt, etkin listede değil)' : 'CelesTrak GP' };
-    if (pv && pv.position) {
-      const p = E.mv(EO.temeToIcrf(E.jdTdb(t)), [pv.position.x, pv.position.y, pv.position.z]);
-      const r = Math.hypot(...p), itrf = E.mv(E.earthIcrfToItrf(t), p);
-      out.alt = r - E.R_E; out.speed = Math.hypot(pv.velocity.x, pv.velocity.y, pv.velocity.z);
-      out.lat = Math.asin(itrf[2] / r) * 180 / Math.PI; out.lon = Math.atan2(itrf[1], itrf[0]) * 180 / Math.PI;
-      // Dünya'nın gölgesinde mi (silindirik gölge)
-      const sd = E.unit(E.sunPos(t)), along = E.dot(p, sd), perp = Math.hypot(...E.sub(p, E.scale(sd, along)));
-      out.sunlit = !(along < 0 && perp < E.R_E);
-      out.pos = p;
-    }
+      decay: this.decayFor(this.gpRecord(this.ids[i]) || o), model: modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION), family: FAMILIES[this.famKeys && this.famKeys[i]] || null,
+      source: o._sup ? `CelesTrak SupGP (${o._sup.src || o._sup.file}${o._sup.rms != null ? `, RMS ${fmt(+o._sup.rms, 3)} km` : ''})` : o._extra ? 'CelesTrak GP (tek kayıt, etkin listede değil)' : 'CelesTrak GP' };
+    // takip listesiyle aynı hesap: WGS-84 elipsoidine göre irtifa, enlem ve boylam; Dünya'nın gölgesi
+    if (st) { out.alt = st.alt; out.speed = st.speed; out.lat = st.lat; out.lon = st.lon; out.sunlit = st.sunlit; out.pos = E.mv(EO.temeToIcrf(E.jdTdb(t)), st.eci); }
     out.orbitType = out.perigee > 30000 ? (Math.abs(out.periodMin - 1436) < 30 ? 'yer eşzamanlı (GEO)' : 'yüksek') : ecc > 0.25 ? 'yüksek eliptik (HEO)' : a - E.R_E > 2000 ? 'orta (MEO)' : 'alçak (LEO)';
     return out;
   }
@@ -442,8 +450,8 @@ export class SatLayer {
       if (p) {
         if (this.suppressLabel && this.suppressLabel(+this.ids[this.sel])) this.selLabel.style.display = 'none'; else place(this.selLabel, p);
         if (this.selOrbitT === null || Math.abs(t - this.selOrbitT) > 60) {
-          this.selOrbitT = t; const per = 1440 / this.selOmm.MEAN_MOTION * 60;
-          this.selOrbitPts = []; for (let k = 0; k <= 360; k++) { const q = this.selPos(t + (k / 360 - 0.5) * per); if (q) this.selOrbitPts.push(q); }
+          this.selOrbitT = t; const ms = E.utcMsFromT(t);
+          this.selOrbitPts = []; for (const m of PS.turAnlari(this.selRec, ms)) { const q = this.selPos(t + (m - ms) / 1000); if (q) this.selOrbitPts.push(q); }
         }
         const a = this.selLine.geometry.attributes.position.array, P = this.selOrbitPts;
         for (let k = 0; k < P.length; k++) { a[k * 3] = P[k][0] - eye[0]; a[k * 3 + 1] = P[k][1] - eye[1]; a[k * 3 + 2] = P[k][2] - eye[2]; }

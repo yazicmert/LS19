@@ -1,7 +1,7 @@
 // Laboratuvar › Ay görevi › Uçuş › Çizelge: görev iptali okuması. "Şu an bir arıza olsa eve dönmek için ne kadar Δv gerekir?" (Apollo 13 sorusu).
 // Görevin o anki durumunun kopyası ayrı iş parçacığına (abortwork.js → abort.js, tam kuvvet modeli) gider; canlı uçuş etkilenmez. Metin: aytext.js › abortSummary.
 import { $, mk } from './uiutil.js';
-import { workerOpts } from './i18n.js';
+import { workerOpts, translateText } from './i18n.js';
 import { isciHatasi } from './dfisci.js';
 import { abortSummary } from './aytext.js';
 import { dvLeftMps } from './abort.js';
@@ -22,7 +22,7 @@ export class AyAbort {
     $('#abRun').disabled = true; $('#abMsg').textContent = 'Hesaplanıyor…'; $('#abOut').hidden = true;
     w.onmessage = (e) => {
       const d = e.data; if (d.id !== this.id) return;
-      if (d.type === 'progress') { $('#abMsg').textContent = `${d.msg} %${Math.round(100 * d.f)}`; return; }
+      if (d.type === 'progress') { $('#abMsg').textContent = `${translateText(d.msg)} ${translateText(`%${Math.round(100 * d.f)}`)}`; return; }
       $('#abRun').disabled = false; w.terminate(); if (this.w === w) this.w = null;
       if (d.type === 'error') { $('#abMsg').textContent = 'Hata: ' + d.error; return; }
       this.res = d; this.render();
@@ -31,7 +31,7 @@ export class AyAbort {
     w.postMessage({ id, tStart: g.tStart, t: s.t, r: s.r, v: s.v });
   }
   render() {
-    const c = this.ctx, a = abortSummary({ now: this.res.now, win: this.res.win, dvLeft: c.dvLeft, t: c.t, utc: c.utc });
+    const c = this.ctx, a = abortSummary({ now: this.res.now, win: this.res.win, dvLeft: c.dvLeft, t: c.t, utc: c.utc, halo: c.halo });
     $('#abMsg').textContent = `Durum: ${c.utc(c.t)}`;
     $('#abOut').hidden = false; $('#abVerdict').className = 'unc ' + a.kind; $('#abVT').textContent = a.title;
     const tb = $('#abTbl tbody'); tb.replaceChildren();

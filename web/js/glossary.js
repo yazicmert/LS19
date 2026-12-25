@@ -1,7 +1,7 @@
 // Kısaltma sözlüğü: panellerdeki durağan açıklama metinlerinde (not, adım alt yazısı, başlık, etiket) her bölümde bir kısaltmanın ilk geçtiği yer
 // dokunulabilir olur (abbr.gl). Dokununca kısa tanım çıkar; masaüstünde fareyle üstüne gelince de (title). Çeviriden sonra çalışır (i18n DOM'u çevirmiş olur):
 // İngilizcede İngilizce kısaltmalar ve tanımlar. Her kare yazılan alanlara (kimlikli öğeler, tablolar) dokunulmaz: yeniden yazılınca sarmalama kaybolurdu.
-import { isEn, t } from './i18n.js';
+import { isEn, t, translateTree } from './i18n.js';
 
 const TR = {
   'Δv': 'Hız değişimi: bir manevranın gerektirdiği itki, yani yakıtın ölçüsü (m/s).',
@@ -11,7 +11,7 @@ const TR = {
   PDI: 'Motorlu inişin başlangıcı (Powered Descent Initiation).',
   MCC: 'Rota düzeltme yakışı (Mid-Course Correction): yoldaki küçük sapmaları giderir.',
   LLO: 'Alçak Ay yörüngesi (Low Lunar Orbit).',
-  NRHO: 'Yakın doğrusal halo yörüngesi: Ay\'ın çevresinde, Artemis\'in Gateway istasyonu için seçilen uzun, uzun süreli kararlı yörünge.',
+  NRHO: 'Yakın doğrusal halo yörüngesi: Ay\'ın çevresinde, Artemis için seçilen, az yakıtla korunan uzamış yörünge.',
   Isp: 'Özgül itki: motorun yakıt verimi (saniye). Yüksekse aynı yakıtla daha çok Δv elde edilir.',
   C3: 'Fırlatma enerjisi: aracın Dünya\'nın çekiminden çıktığında kalan hızının karesi (km²/s²).',
   CR3BP: 'Kısıtlı üç cisim problemi: birbirinin çevresinde dönen iki büyük cismin (Dünya ve Ay) yanında küçük bir aracın hareket modeli.',
@@ -40,6 +40,7 @@ export function installGlossary(roots) {
   const seen = new Map();
   for (const root of roots) {
     if (!root) continue;
+    translateTree(root);                                                         // aynı adımda kurulan bölümler (kontrol paneli) henüz çevrilmemiştir; sarma metni bölünce bütünün karşılığı bulunamazdı
     for (const host of root.querySelectorAll(HOST)) {
       if (host.closest(SKIP) || host.matches('[id]')) continue;
       const sec = sectionOf(host); let done = seen.get(sec); if (!done) seen.set(sec, (done = new Set()));
@@ -79,5 +80,10 @@ document.addEventListener('click', (e) => {
   if (tip && !tip.hidden && tip.dataset.for === ab.dataset.gl) { hide(); return; }
   show(ab); tip.dataset.for = ab.dataset.gl;
 }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('abbr.gl')) { e.preventDefault(); show(e.target); tip.dataset.for = e.target.dataset.gl; } });
+// Kutu açıkken Esc yalnız onu kapatır (preventDefault: app.js aynı Esc ile deneyden çıkmaz); kısaltmada Boşluk/Enter tanımı açar, benzetimi duraklatmaz
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (tip && !tip.hidden) { e.preventDefault(); hide(); } return; }
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.matches || !e.target.matches('abbr.gl')) return;
+  e.preventDefault(); e.stopPropagation(); show(e.target); tip.dataset.for = e.target.dataset.gl;
+});
 document.addEventListener('scroll', hide, true);

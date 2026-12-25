@@ -12,6 +12,8 @@ import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, tliCapacity, rocketOf, CUSTOM_ID, 
 import { validLander, LANDER_LIMITS } from './design.js';
 import { DV_NAMES } from './dvbudget.js';
 import { fmt } from './format.js';
+import { sayiAlani } from './sayialan.js';
+import { ecfFromGeodetic } from './geo.js';
 import { ns, ew, t as tr, UNIT } from './i18n.js';
 
 const SEEN = 'ls19.brifing';
@@ -38,6 +40,7 @@ const SCENES = {
 const ROCKET_FIELDS = [['dry', 'Kuru kütle', 'kg'], ['tank', 'Yakıt kapasitesi', 'kg'], ['T', 'İtki (vakum)', 'kN'], ['isp', 'Isp (vakum)', 's'], ['P', 'Ay\'a yük kapasitesi (TLI)', 'kg']];
 const LANDER_FIELDS = [['dry', 'Kuru kütle', 'kg'], ['tank', 'Yakıt kapasitesi', 'kg'], ['T', 'İtki', 'kN'], ['isp', 'Isp', 's']];
 // başlangıç değerleri: gerçek roketlerin üst kademesi ve türetilmiş Ay'a yük kapasitesi (rockets.js tliCapacity)
+const GERI_INEN = new Set(['F9', 'FH']);                                             // kapasitesi iticilerin kurtarıldığı uçuş için olan roketler (rockets.js ref)
 const ROCKET_STARTS = ROCKET_IDS.filter((id) => tliCapacity(id) > 0).map((id) => { const r = ROCKETS[id], st = r.stage; return { id, t: r.name, spec: { dry: st.dry, tank: st.tank, T: st.T, isp: st.isp, P: Math.round(tliCapacity(id)) } }; });
 // brifingde gizlenen sahne çizgileri (araç izi, yörüngeler, eksenler, meridyenler, işaretler)
 const HIDE = ['trailLineE', 'trailLineM', 'osc', 'stageOsc', 'haloPath', 'moonPath', 'siteMarker', 'embEarth', 'embMoon', 'embMarker', 'earthAxis', 'moonAxis', 'earthMer', 'moonMer'];
@@ -199,7 +202,7 @@ export class Briefing extends BriefShell {
     this.rec(body, 'roket', this.sel.rocket, pick);
     this.options(body, 'Roket', ROCKET_IDS.map((id) => {
       const R = ROCKETS[id], f = rocketFit(tliCapacity(id), lander);
-      return { v: id, t: R.name, meta: `${R.year} · ${R.pad}`, s: f.sized ? 'Yakıtı göreve göre boyutlanan temsilî kademe (hazır tasarımlar bununla).' : f.ok ? tr('Ay yoluna {0} kg taşır: araç ({1} kg) sığar.', fmt(tliCapacity(id), 0), fmt(lander, 0)) : tr('Ay yoluna en çok {0} kg: bu profilin aracı ({1} kg) için yetmez.', fmt(tliCapacity(id), 0), fmt(lander, 0)), warn: !f.ok, disabled: !f.ok };
+      return { v: id, t: R.name, meta: `${R.year} · ${R.pad}`, s: f.sized ? 'Yakıtı göreve göre boyutlanan temsilî kademe (hazır tasarımlar bununla).' : f.ok ? tr('Ay yoluna {0} kg taşır: araç ({1} kg) sığar.', fmt(tliCapacity(id), 0), fmt(lander, 0)) : tr('Ay yoluna en çok {0} kg: bu profilin aracı ({1} kg) için yetmez.', fmt(tliCapacity(id), 0), fmt(lander, 0)) + (GERI_INEN.has(id) ? ' ' + tr('Kapasite, iticiler geri indirilerek.') : ''), warn: !f.ok, disabled: !f.ok };
     }), this.sel.rocket, pick);
     const adv = el('details', 'brief-adv', '<summary>Araç ve iniş güdümü</summary>');
     const mk = (name, key, items) => this.seg(adv, name, this.sel[key], items, (v) => { this.sel[key] = v; adv.open = true; this.go(this.step); });
@@ -281,8 +284,8 @@ export class Briefing extends BriefShell {
     };
     const degisti = () => { this.stopSearch(); setCustomRocket(V.ozel); yenile(); };
     const alan = (obj, [k, lab, unit], [a, b]) => {
-      const id = `bf-${obj === V.ozel ? 'r' : 'l'}-${k}`, row = el('div', 'brief-field', `<label for="${id}">${esc(tr(lab))}</label><input id="${id}" type="number" inputmode="decimal" min="${a}" max="${b}" step="any" aria-describedby="${id}-u"><em>${unit}</em><small id="${id}-u" hidden></small>`);
-      const inp = row.querySelector('input'), uyari = row.querySelector('small'), kayit = { ok: true };
+      const id = `bf-${obj === V.ozel ? 'r' : 'l'}-${k}`, row = el('div', 'brief-field', `<label for="${id}">${esc(tr(lab))}</label><input id="${id}" type="number" data-sinir="uyar" min="${a}" max="${b}" step="any" aria-describedby="${id}-u"><em>${unit}</em><small id="${id}-u" hidden></small>`);
+      const inp = sayiAlani(row.querySelector('input')), uyari = row.querySelector('small'), kayit = { ok: true };
       const goster = () => { inp.classList.toggle('bad', !kayit.ok); inp.setAttribute('aria-invalid', String(!kayit.ok)); uyari.hidden = kayit.ok; uyari.textContent = kayit.ok ? '' : tr('İzinli aralık: {0} – {1} {2}', fmt(a, a % 1 ? 1 : 0), fmt(b, 0), unit); };
       kayit.yaz = (v) => { obj[k] = v; inp.value = v; kayit.ok = true; goster(); };
       inp.oninput = () => { const v = inp.value.trim() === '' ? NaN : +inp.value; kayit.ok = v >= a && v <= b; if (kayit.ok) obj[k] = v; goster(); degisti(); };
@@ -386,8 +389,8 @@ export class Briefing extends BriefShell {
         this.placePin('s:' + k, E.add(rm, E.scale(q.icrf(x.t), 1.0006)), lbl, rm, { on, pick, left: k === 'A12' || k === 'A15' }); show.add('s:' + k);      // komşu yerler (12 ↔ 14, 15 ↔ 17): batıdakinin adı solda
       }
     } else if (c.pad && this.h.padOf) {                                           // rampa: Dünya üzerinde ortada, hafif güneyden; Dünya görünüm için aydınlatılır (rampa gecede olabilir)
-      const P = this.h.padOf(this.sel.rocket), la = P.lat * Math.PI / 180, lo = P.lon * Math.PI / 180;
-      const d = unit(E.mtv(E.earthIcrfToItrf(x.t), [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)]));
+      const P = this.h.padOf(this.sel.rocket);
+      const d = unit(E.mtv(E.earthIcrfToItrf(x.t), ecfFromGeodetic(P.lat, P.lon, 0)));
       const east = unit(E.cross([0, 0, 1], d)), north = E.cross(d, east), v = unit(E.add(d, E.scale(north, -0.12)));
       a = { az: Math.atan2(v[1], v[0]), el: Math.asin(Math.max(-1, Math.min(1, v[2]))) };
       if (W.earthU && W.earthU.sunDir) W.earthU.sunDir.value.set(...unit(E.add(E.add(E.scale(d, 0.8), E.scale(east, 0.5)), E.scale(north, 0.3))));

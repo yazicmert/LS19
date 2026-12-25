@@ -63,7 +63,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const got = new Map(); for (const e of M.events) { const c = C.cueOf(e); if (c) got.set(e.key, c.text); }
   const bad = [...got.values()].filter((t) => /undefined|NaN|null/.test(t)), miss = want.filter((k) => !got.has(k));
   const numOk = /\d/.test(got.get('SEP-CCAM_END') || '') && /\d.*×.*\d/.test(got.get('LOI_END') || '') && /\d/.test(got.get('SEP-SPRING') || '');
-  { const TD = await import('../js/touchdown.js'), post = TD.POST_LANDING.map((e) => C.cueOf({ ...e, msg: e.key === 'TILT' ? 'Yüzeyde duruş: araç dikeyden 1.2° eğik (temasta 0.9°, zemin eğimi 0.4°), kalkışa uygun' : e.msg }));
+  { const TD = await import('../js/touchdown.js'), post = TD.POST_LANDING.map((e) => C.cueOf({ ...e, msg: e.key === 'TILT' ? 'Yüzeyde duruş: araç dikeyden 1,2° eğik (temasta 0,9°, zemin eğimi 0,4°), kalkışa uygun' : e.msg }));
     check('yüzey evresi: motor emniyeti, duruş raporu (eğim iletiden), tank tahliyesi ve kalış kararı alt yazıları; kapanış çekimi temastan +96 s\'ye dek sürer (son olay +89 s)',
       post.every((c) => c && c.pri === 3) && /1,2°|1\.2°/.test(post[1].text) && Math.max(...TD.POST_LANDING.map((e) => e.dt)) < 96 - 5, post.map((c) => (c ? c.text : '—')).join(' | ')); }
   check('olay alt yazıları: APOLLO görevinin ayrılma/CCAM, MCC, LOI, DOI, irtifa çağrıları, toz, temas ışığı ve motor kesme olayları kısa metne döner; sayılar iletiden okunur', !miss.length && !bad.length && numOk,
@@ -75,9 +75,20 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     I.useDictionary(null);
     check('İngilizce arayüzde görev alt yazıları ve görev kontrol anonsları tamamen İngilizce (sözlükte karşılıksız Türkçe kalmaz)', !left.length, left.length ? left.join(' | ') : `${texts.length} metin`);
   }
-  const disp = [{ key: 'LOS', cause: 'moon' }, { key: 'AOS', dur: 2760 }, { key: 'NET', net: 'DSN' }, { key: 'ECL_IN', by: 'Ay' }, { key: 'HANDOVER' }, { key: 'LOS', cause: 'horizon' }, { key: 'AOS', dur: 35 }].map((e) => C.cueOf(e));
-  check("gösterim olayları: LOS (Ay'ın arkası), AOS (sessizlik süresi), ağ devri ve gölge alt yazıları; istasyon devri, ufuk LOS'u ve kısa AOS gösterilmez",
+  const disp = [{ key: 'LOS', cause: 'moon' }, { key: 'AOS', dur: 2760, cause: 'moon' }, { key: 'NET', net: 'DSN' }, { key: 'ECL_IN', by: 'Ay' }, { key: 'HANDOVER' }, { key: 'LOS', cause: 'horizon' }, { key: 'AOS', dur: 5700, cause: 'horizon' }].map((e) => C.cueOf(e));
+  check("gösterim olayları: LOS (Ay'ın arkası), AOS (sessizlik süresi), ağ devri ve gölge alt yazıları; istasyon devri, ufuk LOS'u ve onun (uzun da olsa) AOS'u gösterilmez",
     disp[0] && /Ay'ın arkasında/.test(disp[0].text) && disp[1] && /46 dk/.test(disp[1].text) && disp[2] && /Derin Uzay/.test(disp[2].text) && disp[3] && disp[3].pri === 1 && disp[4] === null && disp[5] === null && disp[6] === null, disp.map((c) => (c ? c.text : '—')).join(' | '));
+}
+
+{
+  const q = [['LOI-1_END', 'LOI 1. yakış yarım kaldı: periselen 95.2 km, aposelen 8412.6 km'], ['LOI_END', 'LOI yarım kaldı'], ['DOI_END', 'DOI yarım kaldı: periselen 40 km (iniş yerine göre)']].map(([key, msg]) => C.cueOf({ key, msg }));
+  check('yarım kalan LOI ve DOI "tamam" diye yazılmaz, "Ay yörüngesindeyiz" diye seslendirilmez', q.every((c) => /yarım kaldı$/.test(c.text) && c.yarim === true), q.map((c) => c.text).join(' | '));
+  // iniş alt yazıları: ekrandaki irtifa yazısı şeritle çelişmez. Olaylar gerçek inişteki gibi sıkışık (NRHO: 500 m'den temasa ~11 s)
+  const c = Object.create(C.Cinema.prototype), cikan = []; Object.assign(c, { on: true, state: 'run', cut: { cues: true }, wall: 0, cu: { cue: (t) => cikan.push([c.wall, t]) } });
+  const olay = [[0, 'DOI_END', 'DOI tamam: periselen 14.9 km'], [0.3, 'CALL', '1000 m: alçalış 45.0 m/s'], [2.6, 'CALL', '500 m: alçalış 30.0 m/s'], [5, 'GATE', 'irtifa 122 m'], [5.4, 'CALL', '100 m: alçalış 8.0 m/s'], [7, 'CALL', '30 m: alçalış 2.0 m/s'], [7.3, 'DUST', 'yüzeyden 24 m'], [9, 'CALL', '10 m: alçalış 1.5 m/s'], [9.4, 'CONTACT', ''], [9.7, 'ENGINE_STOP', '']], an = {};
+  for (let k = 0; k < 150; k++) { c.wall = k / 10; const e = olay.filter((o) => Math.abs(o[0] - c.wall) < 1e-6).map(([, key, msg]) => ({ key, msg })); for (const x of e) an[C.cueOf(x).text] = c.wall; c.onEvents(e, []); c.tickCues(); }
+  const gec = cikan.filter(([, t]) => !/DOI|Motor/.test(t)).map(([w, t]) => w - an[t]), sira = cikan.map((x) => x[1]).join(' · ');
+  check('iniş alt yazıları: irtifa yazısı en çok 0,6 s geç çıkar (bekleyen eskisi düşer), temas ışığı hemen, motor durdurma ardından görünür', Math.max(...gec) <= 0.61 && /Temas ışığı.*Motor durduruldu/.test(sira) && cikan.find((x) => /Temas/.test(x[1]))[0] - an['Temas ışığı · sonda yüzeye değdi'] < 0.05, sira);
 }
 
 // ---------------------------------------------------------------- 1d) ses (cineaudio.js): motor düzeyi ve akorlar (Web Audio tarayıcıda; burada saf işlevler)
@@ -189,8 +200,12 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
   check('cinema.css: eğriler tanımlı (--cine-out güçlü ease-out, --cine-io ease-in-out) ve yalnız onlar kullanılır', /--cine-out: cubic-bezier\(0\.23, 1, 0\.32, 1\)/.test(css) && /--cine-io: cubic-bezier\(0\.77, 0, 0\.175, 1\)/.test(css) && !/ease-in[^-o]/.test(css.replace(/ease-in-out/g, '')));
   check('cinema.css: dar/dikey ve kısa kadraj düzenleri kap sorgusuyla (pencere değil fragman alanı: dikey dışa aktarımda da), 9:16 güvenli alan, genel konum kuralları sorgulardan önce; letterbox çubuğu dikey ekranda en çok %15; alt karartma yalnız opacity ile belirir',
     /@container \(max-width: 700px\) or \(max-aspect-ratio: 1\/1\)/.test(css) && /@container \(max-height: 600px\)/.test(css) && /@container \(max-aspect-ratio: 10\/16\)/.test(css) && /container-type: size/.test(css)
-    && css.indexOf('.cine-cue { bottom: calc(var(--bar) + clamp(104px') < css.indexOf('@container (max-width: 700px)') && /\.cine > \* \{ --bar: clamp\(0px, calc\(\(100cqh - 100cqw \/ 2\.39\) \/ 2\), 15cqh\); \}/.test(css) && /container-type: size/.test(css) && !/\dv[wh]\b/.test(css)
+    && css.indexOf('.cine-cue { bottom: calc(var(--alt) + clamp(104px') < css.indexOf('@container (max-width: 700px)') && /\.cine > \* \{ --bar: clamp\(0px, calc\(\(100cqh - 100cqw \/ 2\.39\) \/ 2\), 15cqh\); --alt: max\(var\(--bar\), var\(--cr, 0px\)\); \}/.test(css) && /container-type: size/.test(css) && !/\dv[wh]\b/.test(css)
     && /\.cine-scrim \{[^}]*transition: opacity/.test(css) && !/\.cine-scrim \{[^}]*transform/.test(css));
+  const kredi = /\.cine-credit \{([^}]*)\}/.exec(css)[1], stil = rd('../css/style.css');
+  check('görüntü atfı kesilmez (satır kırılır; OpenStreetMap ve Mapzen görünür kalır), alttaki öğeler boyunca yükselir; kapanış künyesi Mapzen\'i sayar ve zaman çizelgesiyle çakışmaz', !/nowrap|ellipsis|overflow/.test(kredi) && !/\n[^\n]*bottom: calc\(var\(--bar\)/.test(css) && /setProperty\('--cr'/.test(ui)
+    && /\.cine\.on\.kunye \.cine-timeline \{ opacity: 0/.test(css) && /classList\.add\('kunye'\)/.test(rd('../js/cinema.js')) && /AWS Terrain Tiles \(Mapzen/.test(rd('../js/cinema.js')));
+  check('dokunmatikte Ses ve Çık düğmeleri ekranda kalır: style.css konumlarını (absolute) ezmez', !/cine-(mute|exit)/.test(stil.replace(/\/\*[\s\S]*?\*\//g, '')) || !/cine-(mute|exit)[^{}]*\{ position: relative/.test(stil));
   // cinemaui.js sınıfları CSS'te tanımlı
   const cls = new Set([...ui.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => /^(cine|cs-|ct-|cc-)/.test(c)));
   for (const c of ['cine-card', 'live', 'on', 'in', 'out', 'open', 'close', 'chapter', 'active', 'nostrip', 'paused']) cls.add(c);
@@ -246,6 +261,21 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
   check('geri sayım sesi: gösterim boyunca tek ses (bir kez seçilir), sayılar ölçülen konuşma gecikmesi kadar erken söyletilir, tık tam saniyede',
     /if \(this\.voiceSet\) return this\.voice;/.test(ca) && /this\.voiceSet = true;/.test(ca) && /u\.onstart = /.test(ca) && /get lead\(\)/.test(ca) && !/getVoices\(\)\.find\(\(x\) => x\.lang[^;]*; if \(v\) u\.voice = v;\s*S\.speak/.test(ca)
     && /const ld = au\.lead, pl = prev \+ ld, rl = real \+ ld;/.test(cin) && /if \(prev < -n && real >= -n\) au\.tick\(\);/.test(cin)); }
+// ---------------------------------------------------------------- Dünya–Ay görünümü: iki cisim ve yol panelin bıraktığı alanda (camerarig.js; ölçülen panel yerleri)
+{
+  const { bosAlan, sistemKadraj, K_EMB } = await import('../js/camerarig.js'), kotu = [], ks = [];
+  const EKR = [[1280, 800, [[429, 12, 851, 54], [319, 738, 961, 786], [898, 64, 1266, 724]]], [1920, 1080, [[749, 12, 1171, 54], [639, 1018, 1281, 1066], [1538, 14, 1906, 1004]]], [390, 780, [[8, 8, 382, 42], [8, 726, 382, 772], [8, 310, 382, 716]]]];
+  for (const [w, h, r] of EKR) for (const R of [357000, 406000]) for (const yol of [[[0.65, 0.27, 0]], [[0.7, 0.45, 0], [1.19, 0.1, 0], [1.04, 0, -0.18]]]) {
+    const alan = bosAlan(w, h, r), p = [[0, 0, 0], [1, 0, 0], ...yol].map((q) => [(q[0] - K_EMB) * R, q[1] * R, q[2] * R]), g = sistemKadraj({ w, h, alan, az: -1.2, el: 1.05, ref: 900000, fov: 50, p }), D = 900000 * g.k, f = h / 2 / Math.tan(25 * Math.PI / 180);
+    ks.push(g.k);
+    for (const [x, y, z] of p) {                                                     // bağımsız izdüşüm: kamera ekseni, sağ ve yukarı vektörlerle
+      const e = [Math.cos(1.05) * Math.cos(-1.2) * D, Math.cos(1.05) * Math.sin(-1.2) * D, Math.sin(1.05) * D], n = e.map((v) => -v / D), sg = [n[1], -n[0], 0], L = Math.hypot(...sg), s = sg.map((v) => v / L), u = [s[1] * n[2] - s[2] * n[1], s[2] * n[0] - s[0] * n[2], s[0] * n[1] - s[1] * n[0]];
+      const q = [x - e[0], y - e[1], z - e[2]], d = q[0] * n[0] + q[1] * n[1] + q[2] * n[2], X = w / 2 - g.ox + f * (q[0] * s[0] + q[1] * s[1]) / d, Y = h / 2 - g.oy - f * (q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / d;
+      if (X < alan[0] + 12 || X > alan[2] - 12 || Y < alan[1] + 12 || Y > alan[3] - 8) kotu.push(`${w}: ${X.toFixed(0)},${Y.toFixed(0)} / ${alan}`);
+    }
+  }
+  check('Dünya–Ay görünümü: Dünya, Ay ve uçuş yolu 1280, 1920 ve telefon genişliğinde panelin bıraktığı alanda; geniş ekranda uzaklaşılmaz', kotu.length === 0 && ks[4] === 1, kotu.slice(0, 3).join(' ; ') || ks.map((k) => k.toFixed(2)).join(' '));
+}
 // ---------------------------------------------------------------- Dünya–Ay görünümü: iz Ay'la dönen çerçevede (pointstore.js synodicBasis)
 {
   const PS = await import('../js/pointstore.js'), E2 = await import('../js/engine.js');

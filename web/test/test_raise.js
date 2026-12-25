@@ -4,6 +4,7 @@
 //  3) uçuş (N-cisim ve etki küresi çözücüleri): hedef apojeler, TLI öncesi perije, küçük MCC-1, başarılı iniş
 //  4) bozulma dayanıklılığı: park ve yükseltme sırasında uygulanan hız bozulmaları (perije senkronlu ateşleme + apojeye göre süre)
 //  5) halo profili (L1) ile birlikte
+import { sade } from './sade.js';
 import fs from 'fs';
 import * as E from '../js/engine.js';
 import * as EO from '../js/earth.js';
@@ -21,7 +22,7 @@ const tOf = (ms) => { const jdU = ms / 86400000 + 2440587.5; return (jdU + EO.tt
 const ms = Date.parse('2026-10-13T00:00:00Z'), tStart = tOf(ms) - 86400;
 const cfgOf = (base, n, ha) => { const c = JSON.parse(JSON.stringify(base)); c.earth.raise = { n, ha }; return c; };
 const design = (cfg) => { makeLive(SPK, PCK, eo, tStart); return designMission(tOf(ms), () => {}, cfg); };
-const _maxApo = (M) => Math.max(...M.events.filter((e) => /^RAISE-\d+_CUT$/.test(e.key)).map((e) => +/apoje (\d+)/.exec(e.msg)[1]));
+const _maxApo = (M) => Math.max(...M.events.filter((e) => /^RAISE-\d+_CUT$/.test(e.key)).map((e) => +/apoje (\d+)/.exec(sade(e.msg))[1]));
 // görevi uçur; bozulma: { t, dv, dir }; duvar saati sınırı aşılırsa timeout
 function fly(D, { nbody = true, pert = null, wallMs = 30000 } = {}) {
   makeLive(SPK, PCK, eo, tStart);
@@ -65,7 +66,7 @@ let base = null;
 for (const nbody of [true, false]) {
   const M = fly(D3, { nbody }), r = M.result, dv = dvFromEvents(M.events), name = nbody ? 'N-cisim' : 'etki küresi';
   const raiseEv = M.events.filter((e) => /^RAISE-\d+_CUT$/.test(e.key));
-  check(`uçuş (${name}): 3 yakışın hepsi yapıldı, hedef apojeye ±0,1% ulaşıldı`, raiseEv.length === 3 && raiseEv.every((e, i) => Math.abs(+/apoje (\d+)/.exec(e.msg)[1] + E.R_E - R.burns[i].raEnd) < 0.001 * R.burns[i].raEnd), raiseEv.map((e) => /apoje (\d+)/.exec(e.msg)[1]).join(' → ') + ' km');
+  check(`uçuş (${name}): 3 yakışın hepsi yapıldı, hedef apojeye ±0,1% ulaşıldı`, raiseEv.length === 3 && raiseEv.every((e, i) => Math.abs(+/apoje (\d+)/.exec(sade(e.msg))[1] + E.R_E - R.burns[i].raEnd) < 0.001 * R.burns[i].raEnd), raiseEv.map((e) => /apoje (\d+)/.exec(sade(e.msg))[1]).join(' → ') + ' km');
   check(`uçuş (${name}): MCC-1 < 10 m/s, MCC-2 < 1 m/s (zincir tasarımla tutarlı)`, dv['MCC-1'] < 10 && dv['MCC-2'] < 1, `MCC-1 ${dv['MCC-1'].toFixed(2)}, MCC-2 ${dv['MCC-2'].toFixed(2)} m/s`);
   check(`uçuş (${name}): iniş başarılı, dikey hız ≈ −1,4 m/s (sonda kipi: motor temas ışığından 1 s sonra kesilir)`, !M.timeout && r && r.ok && Math.abs(r.v_mps[2] + 1.40) < 0.15, r ? `vz ${r.v_mps[2].toFixed(2)} m/s, ${r.utc}` : 'bitmedi');
   check(`uçuş (${name}): olay Δv'si (RAISE) tasarımla uyumlu`, Math.abs(dv.RAISE - D3.DV.RAISE) < 1, `uçuş ${dv.RAISE.toFixed(2)} / tasarım ${D3.DV.RAISE.toFixed(2)} m/s`);

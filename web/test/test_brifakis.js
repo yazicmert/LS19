@@ -115,14 +115,15 @@ globalThis.Worker = class { constructor() { this.gelen = []; WS.push(this); } po
 
 // ---------------------------------------------------------------- çarpma brifingi: Sentry sonradan gelir
 {
-  const { ImpactBrief } = await import('../js/brifcarpma.js');
+  const { ImpactBrief } = await import('../js/brifcarpma.js'), { ImpactUI } = await import('../js/impactui.js');
   let asts = null;
-  const iu = { mode: 'ast', hook: null, topSats: () => null, topAsts: () => asts, render() {} };
+  const iu = { mode: 'ast', hook: null, topSats: () => null, topAsts: () => asts, render() {}, sats: {}, asts: {}, yokNeden: ImpactUI.prototype.yokNeden };
   const B = new ImpactBrief({ world: { cam: {} }, root: document.body, latest: () => ({ t: 0 }), iu, asts: { index: null } });
   B.recommendFor = () => null; B.reasonsFor = () => [];
   B.open('new'); B.go(1);
   const next = () => B.card.querySelector('[data-act="next"]');
   check('Sentry yokken söylenir, ilerleme kapalı', /Sentry verisi henüz/.test(B.card.textContent) && next().disabled);
+  iu.asts.sentryHata = true; iu.hook('asts'); check('Sentry alınamayınca nedeni söylenir', /Sentry verisi alınamadı/.test(B.card.textContent) && next().disabled);
   const d = { des: '101955', ip: 5.7e-4, y0: 2178, y1: 2290, D: 0.49, ps: -1.4, vinf: 5 }; asts = { all: [d], list: [d] };
   iu.hook('asts'); check('Sentry gelince liste kendiliğinden dolar', B.card.querySelectorAll('.brief-opt').length === 1 && !next().disabled);
   B.close(null);

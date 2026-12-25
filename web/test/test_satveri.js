@@ -22,12 +22,12 @@ const kayit = (i, o = {}) => ({ OBJECT_NAME: i % 3 ? `STARLINK-${i}` : `UYDU ${i
 // ---------------------------------------------------------------- 2) SatVeri
 const GP = Array.from({ length: 400 }, (_, i) => kayit(i)); GP[7] = { ...GP[7], MEAN_MOTION: 'bozuk' };
 const SUP = { starlink: Array.from({ length: 300 }, (_, i) => kayit(i, { EPOCH: cag(i % 4 ? 2 : 40), RMS: '0.02', DATA_SOURCE: 'SpaceX-E' })), iss: [kayit(900)] };
-let vekil = 200, gecik = 0; const istek = [];
+let vekil = 200, gecik = 0, alindi = Date.now() - 60e3; const istek = [];
 globalThis.fetch = async (u) => { u = String(u); istek.push(u); if (gecik) await bekle(gecik); if (u.includes('celestrak.org')) throw new TypeError('ağ');
   const f = (u.match(/file=(\w+)/) || [])[1], d = f ? SUP[f] : u.includes('api/gp') ? GP : null; const st = d ? vekil : 404;
-  return { ok: st === 200, status: st, headers: new Headers({ 'X-LS19-Yas': '60', 'X-LS19-Kaynak': encodeURIComponent('CelesTrak (2 saatlik kopya)') }), json: async () => (st === 200 ? structuredClone(d) : { hata: 'yoğun' }) }; };
+  return { ok: st === 200, status: st, headers: new Headers({ 'X-LS19-T': String(alindi), 'X-LS19-Kaynak': encodeURIComponent('CelesTrak kopyası') }), json: async () => (st === 200 ? structuredClone(d) : { hata: 'yoğun' }) }; };
 { const V = new SatVeri(), a = await V.oku({ url: 'api/gp' }), b = await V.sup({ urls: { starlink: 'api/supgp?file=starlink', iss: 'api/supgp?file=iss', yok: 'api/supgp?file=yok' } });
-  check('vekil listesi: kayıt sayısı (bozuk kayıt atılır), kaynak ve yaş; inmeyen SupGP dosyası 0', a.n === 399 && a.kaynak === 'CelesTrak (2 saatlik kopya)' && a.yas === 60 && b.files.starlink === 300 && b.files.yok === 0, JSON.stringify([a, b]));
+  check('vekil listesi: kayıt sayısı (bozuk kayıt atılır), kaynak ve yaş; inmeyen SupGP dosyası null (0 kayıt değil)', a.n === 399 && a.kaynak === 'CelesTrak kopyası' && Math.abs(a.yas - 60) < 5 && b.files.starlink === 300 && b.files.yok === null, JSON.stringify([a, b]));
   const ham = gpListe(structuredClone(GP)), eski = mergeSupGP(ham, { starlink: gpListe(structuredClone(SUP.starlink)), iss: gpListe(structuredClone(SUP.iss)) });
   const k0 = V.kur({ gp: a.no }), k1 = V.kur({ gp: a.no, sup: b.no });
   check('birleştirme eski yolla birebir aynı; operatör verisi olmadan liste ham listenin kendisi', k0.ayni && ayni(k0.omm, ham) && !k0.ham && ayni(k1.omm, eski.merged) && k1.sup.n === eski.n && k1.sup.older === eski.older && eski.n > 100 && eski.older > 10 && !k1.ayni && k1.ham === null, JSON.stringify(k1.sup));
@@ -47,14 +47,18 @@ globalThis.fetch = async (u) => { u = String(u); istek.push(u); if (gecik) await
   await import('../js/sats.js'); isci = globalThis.onmessage; const THREE = await import('three'), { SatLayer } = await import('../js/satlayer.js');
   const L = new SatLayer(new THREE.Scene(), el(), null); let veri = 0; L.onData = () => { veri++; }; const kur = async (f) => { for (let i = 0; i < 200 && !f(); i++) await bekle(5); return f(); };
   const r = await L.load('7'); const once = L.byId; await kur(() => L.supInfo && L.n);
-  check('yükleme: istek iş parçacığından gider; liste kurulana dek byId boş; sonra uydular, kaynak, yaş', r === true && once === null && L.n === 399 && L.names[1] === 'STARLINK-1' && L.famKeys[1].startsWith('starlink') && L.src.kaynak === 'CelesTrak (2 saatlik kopya)' && istek.some((u) => /api\/gp\?group=active&fmt=col&v=7/.test(u)), `${L.n} uydu`);
+  check('yükleme: istek iş parçacığından gider; liste kurulana dek byId boş; sonra uydular, kaynak, yaş', r === true && once === null && L.n === 399 && L.names[1] === 'STARLINK-1' && L.famKeys[1].startsWith('starlink') && L.src.kaynak === 'CelesTrak kopyası' && istek.some((u) => /api\/gp\?group=active&fmt=col&v=7/.test(u)), `${L.n} uydu`);
   await kur(() => L.byId.get(40001)._sup); const k = L.byId.get(40001);
   check('operatör verisi arkadan gelir: kayıt SupGP\'den, gpRecord ham GP\'den, bilgi satırı dolu; dosyalar bir kez bildirilir', k._sup.file === 'starlink' && !L.gpRecord(40001)._sup && L.gpRecord(40001).EPOCH === GP[1].EPOCH && L.supInfo.n > 100 && L.supInfo.files.starlink === 300 && L.omm.length === 399 && L.gp.length === 399 && L.gp === L.gp && veri === 2, `${veri} bildirim`);
   const s = L.satrec(40001); check('satrec yalnız istenen kayıttan kurulur', !!s && !s.error && L.satrec(1) === null);
   gecik = 15; const p1 = L.load('8'), p2 = L.load('9'); const [x, y] = await Promise.all([p1, p2]); gecik = 0; const gp = L.gpNo; await kur(() => L.supInfo && L.supInfo.n);
   check('arada yeni yükleme başlarsa eskisi uygulanmaz', x === undefined && y === true && L.gpNo === gp && L.n === 399);
+  // tarayıcı önbelleğinden 5 gün sonra gelen aynı yanıt: başlık an taşır, yaş büyür
+  alindi = Date.now() - 5 * 864e5; delete SUP.iss; await L.load('10'); await kur(() => L.supEksik());
+  check('yaş verinin anından: 5 gün; inmeyen operatör dosyası sayılır', Math.abs(L.yasMs() - 5 * 864e5) < 5000 && L.supEksik().n - L.supEksik().inen > 0, JSON.stringify([L.yasMs() / 864e5, L.supEksik()]));
   // iş parçacığı kurulamazsa: hata bildirilir, CelesTrak'a doğrudan istek gitmez, sonraki denemeler asılı kalmaz
   const M = new SatLayer(new THREE.Scene(), el(), null); M.worker.bozuk = true; istek.length = 0; const q = M.load(); M.worker.onerror({}); const r1 = await q, r2 = await M.load();
-  check('çalışmayan iş parçacığı: yükleme başarısız biter, CelesTrak doğrudan sorulmaz', r1 === false && r2 === false && !istek.length && /iş parçacığı/.test(M.info.status), M.info.status);
+  check('çalışmayan iş parçacığı: yükleme başarısız biter, CelesTrak doğrudan sorulmaz', r1 === false && r2 === false && !istek.length && M.info.status === 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.', M.info.status);
+  check('arama notu: liste yokken "bulunamadı" denmez', M.aramaNotu() === M.info.status && L.aramaNotu() === 'Eşleşen uydu yok');
 }
 console.log(fail ? `\n${fail} HATA` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);

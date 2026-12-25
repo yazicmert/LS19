@@ -17,14 +17,14 @@ const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', .
 const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const DESK = { viewport: { width: 800, height: 450 } }, Q = '?sats=0&ast=0';
-// sayfa yüklenmeden çalışan taklitler (tarayıcı davranışları)
+// sayfa yüklenmeden çalışan taklitler (tarayıcı davranışları); ktx=0: KTX2 yerine WebP yolu (yedek yollar yalnız orada çalışır)
 const ignoreOpts = (keys) => `(() => { const o = window.createImageBitmap; window.createImageBitmap = function (s, opt) { if (opt && typeof opt === 'object') { const c = { ...opt }; for (const k of ${JSON.stringify(keys)}) delete c[k]; return o.call(this, s, c); } return o.apply(this, arguments); }; })()`;
 const NOWEBDRIVER = '(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); })()';
 const SC = {
   telefon: { ctx: { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: UA_ANDROID }, q: Q, init: '(() => { Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 4 }); })()' },
   iphone: { ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA_IPHONE }, q: Q },
-  'resize-yok': { ctx: DESK, q: Q + '&lowmem=1', init: ignoreOpts(['resizeWidth', 'resizeHeight', 'resizeQuality']) },       // createImageBitmap resize'ı yok sayar (flipY çalışır)
-  safari: { ctx: DESK, q: Q + '&lowmem=1', init: ignoreOpts(['imageOrientation']) },                                              // flipY'yi sessizce yok sayar → yoklama başarısız → <img> yolu
+  'resize-yok': { ctx: DESK, q: Q + '&lowmem=1&ktx=0', init: ignoreOpts(['resizeWidth', 'resizeHeight', 'resizeQuality']) },       // createImageBitmap resize'ı yok sayar (flipY çalışır)
+  safari: { ctx: DESK, q: Q + '&lowmem=1&ktx=0', init: ignoreOpts(['imageOrientation']) },                                              // flipY'yi sessizce yok sayar → yoklama başarısız → <img> yolu
   'r8-red': { ctx: DESK, q: Q, init: '(() => { const p = WebGL2RenderingContext.prototype, o = p.texSubImage2D; p.texSubImage2D = function (...a) { if (a.length === 7 && a[4] === this.RED && a[6] instanceof ImageBitmap) { window.__r8 = (window.__r8 || 0) + 1; return o.call(this, a[0], a[1], -1, -1, a[4], a[5], a[6]); } return o.apply(this, a); }; })()' },
   'baglam-kaybi': { ctx: DESK, q: Q },
   uyarlanir: { ctx: { viewport: { width: 320, height: 240 }, deviceScaleFactor: 2 }, q: Q, init: NOWEBDRIVER },
@@ -41,6 +41,8 @@ async function open(S) {
   if (S.init) await page.addInitScript(S.init);
   await page.goto(base + 'index.html' + S.q, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => { const l = document.querySelector('#loading'); return l && getComputedStyle(l).display === 'none'; }, null, { timeout: 280000 });
+  // Ay dokuları yükleme örtüsü kalkınca iner (scene.js startMoonLo): boyutlar onlar yerleşince okunur
+  await page.waitForFunction(() => { const w = window.LS19.world, u = w.moonU; w.startMoonLo(); return [u.normalMap, u.heightMap].every((q) => q.value && q.value.userData && q.value.userData.size); }, null, { timeout: 120000 }).catch(() => {});
   return { ctx, page, errors };
 }
 const info = (page) => page.evaluate(() => {
@@ -79,7 +81,7 @@ for (const sc of list) {
   let I = await info(page);
   if (sc === 'telefon' || sc === 'iphone') {
     check(sc, 'düşük bellek katmanı adres parametresi olmadan kendiliğinden açılır (mobil UA' + (sc === 'telefon' ? ' + deviceMemory 4' : '') + ')', I.lowMem === true);
-    check(sc, 'ana haritalar 4096×2048, Ay normal haritası 2880×1440, LOLA yükseklik haritası dokunulmamış (2880×1440)', okSize(I.day, 4096, 2048) && okSize(I.clouds, 4096, 2048) && okSize(I.mcol, 4096, 2048) && okSize(I.stars, 4096, 2048) && okSize(I.mnorm, 2880, 1440) && okSize(I.mh, 2880, 1440), JSON.stringify([I.day, I.mnorm, I.mh]));
+    check(sc, 'ana haritalar 4096×2048, Ay normal haritası 2880×1440, LOLA yükseklik haritası küçük sürüm (1440×720; tamı Ay yakınında iner)', okSize(I.day, 4096, 2048) && okSize(I.clouds, 4096, 2048) && okSize(I.mcol, 4096, 2048) && okSize(I.stars, 4096, 2048) && okSize(I.mnorm, 2880, 1440) && okSize(I.mh, 1440, 720), JSON.stringify([I.day, I.mnorm, I.mh]));
     const pr = Math.min(I.dpr, 2); check(sc, `çizim tamponu = CSS boyutu × min(DPR, 2): ${I.css.join('×')} × ${pr}`, I.buf[0] === Math.round(I.css[0] * pr) && I.buf[1] === Math.round(I.css[1] * pr), `${I.buf.join('×')}`);
     await park(page, sc + '-park'); await page.click('#btnPanel').catch(() => {}); await page.waitForTimeout(2500); await page.screenshot({ path: path.join(outDir, sc + '-panel.png'), timeout: 200000 });
   } else if (sc === 'resize-yok') {
@@ -92,7 +94,7 @@ for (const sc of list) {
     const d = await diff(shot, await ref('dusuk')); check(sc, 'görüntü ters/bozuk değil: bitmap yoluyla çözülen düşük bellek katmanıyla aynı görünür', d.mean < 3 && d.big < 3, `ort. fark ${d.mean.toFixed(2)}, >24: %${d.big.toFixed(2)}`);
   } else if (sc === 'r8-red') {
     const n = await page.evaluate(() => window.__r8 || 0);
-    check(sc, 'R8 yüklemesi GL hatası verince (sürücü reddi) doku RGBA olarak yeniden yüklenir', n >= 2 && I.cloudsFmt === 1023, `${n} R8 denemesi, bulut biçimi ${I.cloudsFmt}`);
+    check(sc, 'R8 yüklemesi GL hatası verince (sürücü reddi) doku RGBA olarak yeniden yüklenir, sonrakiler baştan RGBA', n === 1 && I.cloudsFmt === 1023, `${n} R8 denemesi, bulut biçimi ${I.cloudsFmt}`);
     const shot = await park(page, sc + '-park'); await ctx.close(); ctx.__closed = true;
     const d = await diff(shot, await ref('tam')); check(sc, 'bulutlar ve okyanus parıltısı yerinde: görüntü R8 yoluyla aynı', d.mean < 1 && d.big < 1, `ort. fark ${d.mean.toFixed(2)}, >24: %${d.big.toFixed(2)}`);
   } else if (sc === 'baglam-kaybi') {
@@ -105,7 +107,7 @@ for (const sc of list) {
     const m2 = await page.evaluate(() => { window.__marker = Math.random(); window.__lc = window.LS19.world.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lc.loseContext(); return window.__marker; });
     await page.waitForTimeout(1500); await page.evaluate(() => window.__lc.restoreContext()); await page.waitForTimeout(6000);
     const stay = (await page.evaluate(() => window.__marker)) === m2, lay = await page.evaluate(() => { const l = document.querySelector('#loading'); return { on: getComputedStyle(l).display !== 'none', msg: document.querySelector('#loadMsg').textContent, btn: document.querySelector('#loadBack').hidden ? null : document.querySelector('#loadBack').textContent }; });
-    check(sc, '30 sn içinde ikinci kayıpta yenileme döngüsü yok; kullanıcıya "Sayfayı yenile" düğmesiyle bildirilir', stay && lay.on && /yenileyin/.test(lay.msg) && lay.btn === 'Sayfayı yenile', JSON.stringify(lay));
+    check(sc, '30 sn içinde ikinci kayıpta yenileme döngüsü yok; kullanıcıya "Sayfayı yenile" düğmesiyle bildirilir', stay && lay.on && /[Yy]enile/.test(lay.msg) && lay.btn === 'Sayfayı yenile', JSON.stringify(lay));
   } else {                                                                                                  // uyarlanır çözünürlük (SwiftShader yavaş GPU yerine; CPU/köşe işine bağlı olabilir)
     const plan = await page.evaluate(() => Object.fromEntries(window.LS19.ui.plan.map((p) => [p.key, p.t])));
     await page.evaluate((t) => { const L = window.LS19; L.send({ cmd: 'autoWarp', on: false }); L.send({ cmd: 'warp', value: 0.05 }); L.send({ cmd: 'seek', t }); }, plan['MCC-1'] + 600);
@@ -123,8 +125,9 @@ for (const sc of list) {
     check(sc, 'salınım yok (3 dk\'da ≤ 6 oran değişikliği)', changes <= 6, `${changes} değişiklik; kare süresi (ms): ${[...new Set(tl.map((x) => x.med))].slice(0, 8).join(', ')}`);
     const lo = Math.min(...prs), meds = (r) => tl.filter((x) => x.pr === r).map((x) => x.med).filter(Boolean);
     const fillBound = lo < I.prMax && meds(lo).length && meds(I.prMax).length && Math.min(...meds(lo)) < 0.95 * Math.min(...meds(I.prMax));
-    console.log(`   not: ${lo < I.prMax ? (fillBound ? 'oran düştü ve kare süresi iyileşti (doldurma oranına bağlı)' : 'oran düştü ama kare süresi iyileşmedi → denetleyici geri vermeli') : 'oran hiç düşmedi'}; son oran ${prs[prs.length - 1]}`);
-    if (lo < I.prMax && !fillBound) check(sc, 'darboğaz piksel değilse (kare süresi iyileşmiyor) oran kalıcı düşük kalmaz: eski oran geri verilir', prs[prs.length - 1] === I.prMax, `son oran ${prs[prs.length - 1]}`);
+    console.log(`   not: ${lo < I.prMax ? (fillBound ? 'oran düştü ve kare süresi iyileşti (doldurma oranına bağlı)' : !meds(I.prMax).length ? 'oran ölçümden önce düşmüş: karşılaştırma yok' : 'oran düştü ama kare süresi iyileşmedi → denetleyici geri vermeli') : 'oran hiç düşmedi'}; son oran ${prs[prs.length - 1]}`);
+    // oran ölçümden önce (yükleme sırasında) düştüyse en yüksek orandaki kare süresi bilinmez: karşılaştırılamaz (kural: test_perfgov.js)
+    if (lo < I.prMax && !fillBound && meds(I.prMax).length) check(sc, 'darboğaz piksel değilse (kare süresi iyileşmiyor) oran kalıcı düşük kalmaz: eski oran geri verilir', prs[prs.length - 1] === I.prMax, `son oran ${prs[prs.length - 1]}`);
     await page.screenshot({ path: path.join(outDir, sc + '-son.png'), timeout: 200000 });
   }
   check(sc, 'konsol hatası yok', errors.length === 0, errors.slice(0, 2).join(' | '));

@@ -5,7 +5,9 @@ import { designMission } from '../js/design.js';
 import { canli, ucur, denetleUcus } from './gorevucus.js';
 import { check, bitir } from './denetim.js';
 
-const tarihler = (process.argv[2] || '2026-10-13T00:00:00Z').split(',');
+// 2028-03-24: fazlama kaydırmasından sonra varış geometrisi yeniden taranır, ilk fırsat çözümsüz; 2029-01-16: TLI uzak alan hedeflemesi 15'ten çok adım ister
+// (ikisi de "TLI tasarımı yakınsamadı" ile bitiyordu; 24 tarihlik taramada dördü)
+const tarihler = (process.argv[2] || '2026-10-13T00:00:00Z,2028-03-24T00:00:00Z,2029-01-16T00:00:00Z').split(',');
 for (const ds of tarihler) {
   E.setProvider(null);
   const ms = Date.parse(ds), gun = ds.slice(0, 10), t0 = performance.now();

@@ -37,6 +37,22 @@ check(/s-maxage=86400/.test(neo.cc), 'CDN önbelleği 24 sa: ' + neo.cc);
 const mb = await call('asteroids', '?set=mb'); check(mb.status === 200 && mb.j.n > 0, `asteroids mb: ${mb.j.n}`);
 const bad = await call('asteroids', '?set=x'); check(bad.status === 400, 'geçersiz küme 400');
 const se = await call('sentry'); check(se.status === 200 && se.j.n > 0 && se.j.data[0].des, `sentry: ${se.j.n}`);
+{ const { compactSentry } = await import('../../api/_ortak.js'), D = ['2020-10-3.80160', '2026-12-07', '', undefined], js = compactSentry({ data: [...D, ...Array(6).fill('')].map((last_obs) => ({ des: 'x', last_obs })) }).map((s) => s.last_obs).slice(0, 4);
+  const src = fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8'), i = src.indexOf('def gozlem_gunu'), py = JSON.parse(execFileSync('python3', ['-I', '-c', 'import re, json\n' + src.slice(i, src.indexOf('def fetch_sentry')) + `\nprint(json.dumps([gozlem_gunu(s) for s in ${JSON.stringify(D.slice(0, 3))}]))`], { encoding: 'utf8' }));
+  check(js[0] === '2020-10-03' && js[1] === D[1] && js[2] === '' && js[3] === undefined && JSON.stringify(py) === JSON.stringify(js.slice(0, 3)), 'sentry: kesirli son gözlem günü YYYY-AA-GG olur (bulut ve sunucu.py aynı)'); }
+// JPL liste yanıtının tamlık kuralı üç sunucuda aynı: boş, kesik, listesiz yanıt iyi veri sayılmaz
+{ const { jplTam } = await import('../../api/_ortak.js'), D = (n) => Array(n).fill({ des: 'x' }), V = [[{ count: 0, data: [] }, 1], [{ count: '1900', data: D(1) }, 1], [{ message: 'x' }, 1], [{ count: 12, data: D(12) }, 10], [{ count: '9', data: D(9) }, 10], [{ data: D(3) }, 1], [null, 1], [{ count: 2, data: 'ab' }, 1]];
+  const js = V.map(([j, n]) => { try { jplTam(j, n); return 1; } catch (e) { return 0; } });
+  const py = JSON.parse(execFileSync('python3', ['-c', `import sys,json; sys.dont_write_bytecode=True; sys.path.insert(0,'.'); import sunucu as S
+def d(j,n):
+    try: S.jpl_tam(j,n); return 1
+    except ValueError: return 0
+def sen(j):
+    S.get_retry=lambda u,t=0: json.dumps(j).encode()
+    try: return json.loads(S.fetch_sentry())['n']
+    except ValueError: return 'hata'
+V=json.loads(sys.argv[1]); print(json.dumps([[d(j,n) for j,n in V],[sen(V[k][0]) for k in (0,1,2,3)]]))`, JSON.stringify(V)], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }));
+  check(js.join() === '0,0,0,1,0,1,0,0' && py[0].join() === js.join() && py[1].join() === 'hata,hata,hata,12', 'JPL listesi: boş, kesik ve listesiz yanıt hata; kural bulutta ve sunucu.py\'de aynı ' + JSON.stringify([js, py])); }
 const sb = await call('sbdb', '?des=99942'); check(sb.status === 200 && sb.j.orbit && sb.j.object, 'sbdb 99942');
 const sbBad = await call('sbdb', '?des=' + encodeURIComponent('<script>')); check(sbBad.status === 400, 'geçersiz tanım 400');
 const gp = await call('gp', '?group=active'); check(gp.status === 200 && Array.isArray(gp.j) && gp.j.length > 0 && gp.size < 4.5e6, `gp: ${gp.j.length} uydu, gzip ${(gp.size / 1e6).toFixed(2)} MB`);
@@ -66,7 +82,7 @@ const gm = await call('gp', '?group=active'); check(gm.status === 200 && Array.i
 check(rawAuth.length >= 2 && rawAuth.every(([u, a]) => u.startsWith('https://raw.githubusercontent.com/yazicmert/LS19-data/data/') && a === 'token deneme-jetonu'),
   'kopya özel depodan (yazicmert/LS19-data) salt okunur jetonla okunur');
 { const L = await import('../../api/_lib.js'), k = await L.celestrakOrMirror('https://celestrak.org/yas-denemesi', 'gp_active.json');
-  check(Math.abs(k.yas - 7200) < 5, `kopyanın yaşı dosyanın kendi indirme anından (${k.yas} sn)`); }
+  check(Math.abs(Date.now() - k.t - 7200e3) < 5000 && k.kaynak === 'CelesTrak kopyası', `kopyanın anı dosyanın kendi indirme anından (${k.t})`); }
 const gmc = await call('gp', '?group=active&fmt=col'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
 globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN; (await import('../../api/_lib.js')).bellekTemizle();
 { const sl = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');

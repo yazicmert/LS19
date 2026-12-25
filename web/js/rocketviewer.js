@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeLaunchVehicle } from './rocketmodels.js';
+import { modelDoku } from './modeldoku.js';
 
 export class RocketViewer {
   constructor(canvas) {
@@ -49,7 +50,7 @@ export class RocketViewer {
       if (model.kind === 'glb') {
         onState('Model yükleniyor…');
         this.loader = this.loader || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-        o = (await this.loader.loadAsync(model.file)).scene;
+        o = modelDoku((await this.loader.loadAsync(model.file)).scene);
       } else o = makeLaunchVehicle(model.key);
     } catch (e) { if (id === this.loadId) onState('Model yüklenemedi'); return; }
     if (id !== this.loadId || !o || this.disposed) return;

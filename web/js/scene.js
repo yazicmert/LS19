@@ -14,7 +14,7 @@ import { HaloRef } from './halo.js';
 import { AscentView } from './ascentview.js';
 import { CameraRig } from './camerarig.js';
 import { SkyView } from './skyview.js';
-import { SurfaceView } from './surfaceview.js';
+import { SurfaceView, EARTH_E2 } from './surfaceview.js';
 import { VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE, earthshine } from './bodyshaders.js';
 import { patchRanges } from './bodyband.js';
 import { sphereGeometry, releaseAfterUpload, pickLod, chordSag as sag, screenErr, m3ToQuat, glowTexture, ringTexture, unit3, conicEach, conicPoints, SUN_I } from './scenegeom.js';
@@ -24,8 +24,9 @@ import { meter, adapt, sunVisible } from './pozlama.js';
 export { conicEach, conicPoints };
 import { PLANETS, poleVec, PLANET_VIS, planetMaterial, atmosphereMesh, ringMaterial } from './planets.js';
 import { makeSpaceEnv, ENV_HALF_DEG, makePlume, plumeGeometry, setPlume, plumeTick, makeGlow, Particles } from './fx.js';
-import { PointStore, synodicBasis } from './pointstore.js';
+import { PointStore, synodicBasis, moonSynodic, fillMoonSynodic } from './pointstore.js';
 import { mergeByMaterial } from './meshmerge.js';
+import { modelDoku } from './modeldoku.js';
 import { loadTextures, lowMemory } from './texload.js';
 import { TEX, UPGRADE, laterKeys, moonFirst, vehicleFirst } from './texplan.js';
 
@@ -83,13 +84,13 @@ export class World {
     // Video kaydı sürerken kaybolduysa (kayitta: exporter.js) kendiliğinden yenilenmez: kayıt hatayla biter, panel nedeni gösterir
     canvas.addEventListener('webglcontextrestored', () => {
       if (this.ctxKayitta) { if (this.onContextProblem) this.onContextProblem(); return; }
-      let last = 0; try { last = +sessionStorage.getItem('ls19.ctxReload') || 0; sessionStorage.setItem('ls19.ctxReload', String(Date.now())); } catch (err) { /* depolama kapalı */ }
+      let last = Date.now(); try { last = +sessionStorage.getItem('ls19.ctxReload') || 0; sessionStorage.setItem('ls19.ctxReload', String(Date.now())); } catch (err) { /* depolama kapalı: kayıplar sayılamaz, döngüye girmemek için yenilenmez, söylenir */ }
       if (Date.now() - last > 30000) location.reload(); else if (this.onContextProblem) this.onContextProblem();
     });
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, 1, 1e-5, 1e11);
     this.cam = { mode: 'VEHICLE', az: -2.3, el: 0.22, dist: 0.055, auto: true, key: '' };
-    this.trail = { E: new PointStore(), M: new PointStore(), S: new PointStore() };          // Dünya ve Ay merkezli iz (düz Float64 depolar); S: Dünya merkezli izin Ay'la dönen çerçevedeki koordinatları
+    this.trail = { E: new PointStore(), M: new PointStore(), S: new PointStore(), SM: new PointStore() };          // Dünya ve Ay merkezli iz (düz Float64 depolar); S: Dünya merkezli izin Ay'la dönen çerçevedeki koordinatları
     this.labels = {};
     this.attQ = null;                // görüntülenen araç yönelimi (THREE.Quaternion): fizik motorundan gelir (durum x.q)
     this.nStages = 2;                // görev tasarımındaki kademe sayısı (2: TLI kademesi + iniş aracı; 3: + Ay yörünge kademesi)
@@ -161,8 +162,11 @@ export class World {
   async texGetir(keys, kat) {
     const specs = this.eksikDoku(keys, kat); if (!specs.length) return true;
     const o = kat === 2 ? { lowmem: false, conc: 1, priority: 'low', idle: true } : { lowmem: true, conc: 2, priority: 'low' };
+    // tam çözünürlükte her doku ekran kartına geçince ayrı karede devreye girer: aktarım ilk çizimde biter, üçü aynı karede girince o kare üçünü birden
+    // bekliyordu (yazılım çiziminde 2 sn donma; docs/performans.md §22)
+    if (kat === 2) o.hazir = (k, t) => this.applyUpgrade({ [k]: t }, kat);
     let T = {}; try { T = await loadTextures(this.renderer, this.base, { specs, ...o }); } catch (e) { T = {}; }
-    this.applyUpgrade(T, kat);
+    if (kat !== 2) this.applyUpgrade(T, kat);
     return !this.eksikDoku(keys, kat).length;
   }
   texIsrar(keys, kat) { return israrla(() => this.texGetir(keys, kat)); }
@@ -187,7 +191,7 @@ export class World {
   // araç modelleri: istenen türler → { tür: sahne } (inmeyen tür yok)
   async fetchModels(kinds, tick = () => {}) {
     const gl = new GLTFLoader(), M = {}; gl.setMeshoptDecoder(MeshoptDecoder);
-    await Promise.all(kinds.map((k) => gl.loadAsync(`${this.base}models/${k}.glb`).then((g) => { M[k] = g.scene; tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
+    await Promise.all(kinds.map((k) => gl.loadAsync(`${this.base}models/${k}.glb`).then((g) => { M[k] = modelDoku(g.scene); tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
     return M;
   }
   // eksik modelleri indir ve yerlerine koy → hepsi geldi mi
@@ -279,7 +283,14 @@ export class World {
   starLight(k) { this.stars.material.color.setScalar(this.stars.material.map ? k : 0); }
   // Programları (gölgelendirici bağlama) ilk çizimden önce derle: KHR_parallel_shader_compile varsa ana iş parçacığını tutmadan.
   // Eşzamanlı hata denetimi paralel derlemeyi engeller: derleme sırasında kapatılır, sonra bağlama durumu toplu denetlenir.
+  // Program anahtarı görünür nokta ışığı sayısını taşır: araç (iniş motorunun ışığı) gizliyken sayı 1'den 0'a düşer, açılışta derlenen programlar kullanılmaz ve
+  // ilk karede yeniden derlenirdi (performans.md §22). Görünen nokta ışığı yoksa yerine parlaklığı sıfır yedek ışık sayılır: sayı hep 1, görüntü aynı.
+  isikDengele() {
+    const gorunur = (o) => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === this.scene) return true; } return false; };
+    this.yedekIsik.visible = !(gorunur(this.engineLight) || (this.asc && this.asc.plumeLight && gorunur(this.asc.plumeLight)));
+  }
   async precompile() {
+    this.isikDengele();
     const r = this.renderer, gl = r.getContext(), was = r.debug.checkShaderErrors;
     // bindirme parçalarının (WELD/HLS, Kaguya) saydam geçiş programları da: derleme boyunca sahnede görünmez boyutta bir mesh; malzeme atılmaz (program önbellekte kalır)
     const warm = [this.earthWeld, this.earthHls, this.moonTiles2].filter((L) => L && L.overlay).map((L) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1e-6, 1e-6), L.warmMaterial()); o.frustumCulled = false; this.scene.add(o); return o; });
@@ -319,6 +330,7 @@ export class World {
   // asıl sahneden gelir (three r170: compile(nesneSahnesi, kamera, hedefSahne)). Bütün sahne derlenseydi bu görünümde hiç çizilmeyen nesnelerin programları da
   // derlenirdi (gökyüzüyle açılışta 16 fazla program). Paralel derleme varsa ana iş parçacığı tutulmaz.
   async warm(objs) {
+    this.isikDengele();
     const r = this.renderer, tmp = new THREE.Scene();
     for (const root of objs) if (root) root.traverse((o) => {
       if (!o.material || !o.geometry) return;
@@ -355,7 +367,7 @@ export class World {
     const eu = { dayMap: { value: A.day || flat([40, 80, 160, 255]) }, nightMap: { value: A.night || flat([0, 0, 0, 255]) },
       cloudMap: { value: A.clouds || flat([0, 0, 0, 255]) }, cloudOn: { value: 1 }, specMap: { value: A.spec || flat([0, 0, 0, 255]) },
       normalMap: { value: A.enorm || flat([128, 128, 255, 255]) }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, sunI: { value: EARTH_I },
-      heightMap: { value: flat([0, 0, 0, 255]) }, hSize: { value: new THREE.Vector2(1, 1) }, radius: { value: E.R_E }, useHeight: { value: 0 }, obsMode: { value: 0 },
+      heightMap: { value: flat([0, 0, 0, 255]) }, hSize: { value: new THREE.Vector2(1, 1) }, radius: { value: E.R_E }, useHeight: { value: 0 }, e2: { value: EARTH_E2 }, obsMode: { value: 0 },
       tileMap: { value: flat([0, 0, 0, 255]) }, useTile: { value: 0 }, tileKind: { value: 0 },
       parentMap: { value: flat([0, 0, 0, 255]) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 },      // parça geçişi (her parça kendi kopyasını alır: tiles.js)
       realMap: { value: flat([0, 0, 0, 255]) }, useReal: { value: 0 },             // görev gününün gerçek bulutları (setRealClouds; parçalar aynı nesneyi paylaşır)
@@ -377,7 +389,7 @@ export class World {
     const sd = VIEW.site.me;
     const mu = { colorMap: { value: A.mcol || flat([150, 150, 150, 255]) }, normalMap: { value: A.mnorm || flat([128, 128, 255, 255]) },
       heightMap: { value: A.mh || flat([0, 0, 0, 255]) }, hSize: { value: new THREE.Vector2(...(A.mh ? A.mh.userData.size : [1, 1])) },          // boyut: yükleyici saklar (bitmap GPU'ya yüklenince kapatılır)
-      radius: { value: E.R_M }, useHeight: { value: A.mh ? 1 : 0 },
+      radius: { value: E.R_M }, useHeight: { value: A.mh ? 1 : 0 }, e2: { value: 0 },
       sunDir: { value: new THREE.Vector3(1, 0, 0) }, earthDir: { value: new THREE.Vector3(1, 0, 0) }, earthLit: { value: EARTHSHINE }, sunI: { value: SUN_I },
       siteDir: { value: new THREE.Vector3(sd[0], sd[1], sd[2]) }, albScale: { value: 0.8 }, holeCos: { value: 2.0 },          // delik (arazi yaması varken küre çizilmez): arazi hazır olunca açılır (loadTerrain)
       tileMap: { value: flat([128, 128, 128, 255]) }, useTile: { value: 0 }, lodDelta: { value: 0 }, tileAlpha: { value: 0 }, latCut: { value: 2 }, tilePull: { value: 0 },
@@ -425,6 +437,7 @@ export class World {
     this.flameS = this.makeStagePlume(this.stackStage, MS);
     this.flameO = addPlume(this.orbStage, MO, 13, C(2.6, 2.0, 1.2), C(0.35, 0.45, 1.5), 0.65, { widen: 1.8, kS: 3.2 }, C(1.4, 1.0, 0.6), 4.2);
     this.engineLight = new THREE.PointLight(0xffb070, 0, 0.1, 2); this.engineLight.position.set(0, 0, ML.exitZ - 1.0); this.landerModel.add(this.engineLight);
+    this.yedekIsik = new THREE.PointLight(0x000000, 0, 0.1, 2); this.yedekIsik.name = 'yedekIsik'; S.add(this.yedekIsik); S.onBeforeRender = () => this.isikDengele();
     this.rcsSets = { lander: this.makeRcsPlumes(ML.rcsZ, ML.rcsR), orb: this.makeRcsPlumes(-3.05 + MO.rcsZ, MO.rcsR), tli: this.makeRcsPlumes(-3.05 + MS.rcsZ, MS.rcsR) };      // iticiler (gövde z, yarıçap; m); tli halkası yığın düzenine göre update'te kaydırılır
     for (const g of Object.values(this.rcsSets)) { this.vehicle.add(g.grp); g.grp.visible = false; }
     // parçacıklar: Ay tozu (iniş yerine bağlı çerçeve, normal harman) ve ayrılma pufları (aracı izleyen eylemsiz çerçeve, toplamalı)
@@ -455,7 +468,7 @@ export class World {
     this.embMoon = line(400, 0xb9c4d0, 0.6);
     this.embMarker = mk(0xffffff, 0.013); this.embMarker.material.depthTest = false;
     // halo referans yörüngesi (Ay merkezli, eylemsiz) ve Dünya–Ay L1/L2 noktaları
-    this.haloPath = line(4000, 0xc38cff, 0.75); this.haloPath.visible = false;
+    this.haloPath = line(4000, 0x5fd6c0, 0.75); this.haloPath.visible = false;
     this.lMarkers = [mk(0xd7b8ff, 0.011), mk(0xd7b8ff, 0.011)];
     // dönüş eksenleri ve başlangıç meridyeni (dönüşü gözle görünür kılar)
     const axisLine = (color) => { const l = line(2, color, 0.9); l.geometry.setDrawRange(0, 2); return l; };
@@ -492,7 +505,7 @@ export class World {
       this.planets.push(pl);
     }
     // etiketler
-    for (const [k, txt] of [['stagetag', ''], ['earth', 'Dünya'], ['moon', 'Ay'], ['veh', 'Araç'], ['site', 'Apollo 11 iniş yeri'], ['emb', 'Dünya–Ay kütle merkezi'], ['lp', 'L1'], ['lp2', 'L2']]) {
+    for (const [k, txt] of [['stagetag', ''], ['earth', 'Dünya'], ['sun', 'Güneş'], ['moon', 'Ay'], ['veh', 'Araç'], ['site', 'Apollo 11 iniş yeri'], ['emb', 'Dünya–Ay kütle merkezi'], ['lp', 'L1'], ['lp2', 'L2']]) {
       const d = document.createElement('div'); d.className = 'lbl lbl-' + k; d.textContent = txt; this.labelsEl.appendChild(d); this.labels[k] = d;
     }
   }
@@ -626,6 +639,7 @@ export class World {
     if (!e) { const m = makeUpperStage(key); if (!m) return; e = this.stageModels[key] = m; }
     this.stageKey = key; this.stageModel = e.group; Object.assign(this.place.stage, e.place);
     const MS = this.place.stage;
+    for (const f of [this.flameS, ...this.flameSx, ...this.rcsSets.tli.jets.map((j) => j.m)]) { f.material.dispose(); if (f.geometry !== this._rcsGeo) f.geometry.dispose(); if (f.userData.glow) f.userData.glow.material.dispose(); }   // eski alevler yalnız buradaydı
     this.vehicle.remove(this.stackStage);
     this.stackStage = e.group.clone(); this.stackStage.position.set(0, 0, -3.05 * KM); this.vehicle.add(this.stackStage);
     this.flameS = this.makeStagePlume(this.stackStage, MS, e.plume, e.place.engines || [[0, 0]]);
@@ -660,13 +674,14 @@ export class World {
     }
   }
 
-  resetTrail() { this.trail = { E: new PointStore(), M: new PointStore(), S: new PointStore() }; }
+  resetTrail() { this.izSon = null; this.trail = { E: new PointStore(), M: new PointStore(), S: new PointStore(), SM: new PointStore() }; }
   addTrail(points, reset) {
     if (reset) this.resetTrail();
     for (const q of points) {
       const rm = E.moonPos(q.t), rs = sub(q.r, rm);
-      if (norm(rs) < E.MOON_ZONE) this.trail.M.push(rs);
-      else { this.trail.E.push(q.r); const B = synodicBasis(rm, E.moonVel(q.t)); this.trail.S.push([dot(q.r, B[0]), dot(q.r, B[1]), dot(q.r, B[2])]); }   // o anki Dünya→Ay eksenlerinde
+      const T = this.trail, B = synodicBasis(rm, E.moonVel(q.t)), ay = (p, m, b) => { T.M.push(p); T.SM.push(moonSynodic(p, m, b, E.MOON_ZONE)); };
+      if (norm(rs) < E.MOON_ZONE) { if (this.izSon) ay(...this.izSon); this.izSon = null; ay(rs, rm, B); }                    // bölgeye girişte önceki nokta da eklenir: iki iz birleşir
+      else { T.E.push(q.r); T.S.push([dot(q.r, B[0]), dot(q.r, B[1]), dot(q.r, B[2])]); this.izSon = [rs, rm, B]; }   // o anki Dünya→Ay eksenlerinde
     }
   }
 
@@ -732,6 +747,9 @@ export class World {
     rel([0, 0, 0], this.earth.position); this.earth.quaternion.copy(m3ToQuat(E.mT(Mitrf)));
     this.atm.position.copy(this.earth.position); this.earthLodUpdate();
     this.atm.material.side = this.earth.position.length() < E.R_E * 1.0125 ? THREE.BackSide : THREE.FrontSide;      // atmosferin içinden (kalkış): arka yüz
+    // kalkışta kamera atmosferin içindeyken kabuk gök kubbesinden (ascentview.js, −9) ÖNCE çizilir: kubbe yerde opak, irtifayla saydamlaşır ve altından kabuk belirir.
+    // Kubbenin üstüne çizilince tek saçılmalı kabuk ufukta gökyüzünü söndürüp koyu zeytin yeşili bir şerit bırakıyordu
+    this.atm.renderOrder = this.asc && this.atm.material.side === THREE.BackSide ? -10 : 0;
     if (this.earthLod === 0) this.bodyBand(this.earth, E.R_E - 0.07, E.R_E);                          // ince ağ: yalnız ufkun berisindeki yamalar
     rel(rm, this.moon.position); this.moon.quaternion.copy(m3ToQuat(E.mT(Mme)));
     this.moonLodUpdate();
@@ -747,7 +765,8 @@ export class World {
   // 1280 × 640'a indirgenmiş hâli (mip ortalaması; ayrı indirme yok). Oran iş parçacığında hesaplanır. ?mevsim=0 kapatır; ağ yoksa taban doku olduğu gibi kalır
   async setSeason(ms) {
     if (/[?&]mevsim=0\b/.test(location.search)) return false;
-    const M = await import('./mevsim.js'), gunler = M.mevsimDonemleri(ms), anahtar = gunler[0];
+    const n = this.mevsimIstek = (this.mevsimIstek || 0) + 1, M = await import('./mevsim.js'), gunler = M.mevsimDonemleri(ms), anahtar = gunler[0];
+    if (n !== this.mevsimIstek) return false;
     if (anahtar === this.seasonKey) return true;
     this.seasonKey = anahtar; if (this.seasonAbort) this.seasonAbort.abort(); const ac = this.seasonAbort = new AbortController();
     const gecerli = () => !ac.signal.aborted && this.seasonKey === anahtar;
@@ -756,7 +775,7 @@ export class World {
       const kareler = (await Promise.all(gunler.map((g) => M.mevsimKaresi(g, { signal: ac.signal })))).filter(Boolean);
       const taban = gecerli() && kareler.length >= 2 ? this.seasonBase(M.MW, M.MH) : null;
       const r = taban ? await this.seasonRatio(kareler, taban) : null;
-      if (r && gecerli()) { this.applySeason(r.data, M.MW, M.MH); oldu = true; }
+      if (r && gecerli()) { this.applySeason(r.data, M.MW, M.MH); this.mevsimAralik = [gunler[3], gunler[0]]; oldu = true; }
     } catch (e) { /* ağ ya da iş parçacığı hatası: taban doku kalır */ }
     if (!oldu && this.seasonKey === anahtar) this.seasonKey = null;            // başarısız dönem "yüklü" sayılmaz: sonraki görev kurulumu yeniden dener
     return oldu;
@@ -797,7 +816,8 @@ export class World {
   setRealClouds(ms) { const p = this.loadRealClouds(ms); this.realP = p; return p; }
   async loadRealClouds(ms) {
     if (/[?&]bulut=0\b/.test(location.search)) return false;
-    const B = await import('./bulutlar.js'), gun = B.bulutGunu(ms);
+    const n = this.bulutIstek = (this.bulutIstek || 0) + 1, B = await import('./bulutlar.js'), gun = B.bulutGunu(ms);
+    if (n !== this.bulutIstek) return false;                                // modül inerken daha yeni gün istendi (eşzamanlı import'ların sırası belli değil)
     if (gun === this.realGun) return true;
     this.realGun = gun; if (this.realAbort) this.realAbort.abort(); const ac = this.realAbort = new AbortController();
     const job = this.realBusy = B.bulutMozaigi(gun, this.lowMem ? 2 : 3, { signal: ac.signal });      // sürmekte olan indirme: aynı gün yeniden istenirse beklenecek olan
@@ -805,7 +825,9 @@ export class World {
     if (ac.signal.aborted || this.realGun !== gun) return false;
     if (!cv) { this.realGun = null; return false; }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-    const eu = this.earthU, old = eu.realMap.value; eu.realMap.value = t; eu.useReal.value = 1;
+    t.onUpdate = () => { t.onUpdate = null; cv.width = cv.height = 0; };                                    // ekran kartına yüklenince tuvalin belleği (52 MB) bırakılır
+    const eu = this.earthU, old = eu.realMap.value; eu.realMap.value = t; eu.useReal.value = 1; this.bulutGun = cv.gun;      // çizilen mozaiğin günü (istenen gün yayımlanmadıysa bir öncesi): kaynak düğmesinde yazar
+   
     if (old && old.isCanvasTexture) old.dispose();
     return true;
   }
@@ -827,7 +849,7 @@ export class World {
     const vehPos = this.asc ? x.r.slice() : add(x.r, [zNow.x * 0.0029, zNow.y * 0.0029, zNow.z * 0.0029]);     // kalkışta roket tabanı = fiziksel nokta (rampaya oturur)
     const info = { rm, central, vehPos, drAxis: extra.drAxis, local: extra.local, axis: [zNow.x, zNow.y, zNow.z] };
     this.autoCamera(x, info);
-    const pose = this.blendedPose(x, info, extra.dtReal || 0.016);
+    const pose = this.kadrajla(this.blendedPose(x, info, extra.dtReal || 0.016));
     const { eye, rel, sd } = this.placeFrame(pose, sun, rm, Mitrf, Mme);          // kamera, Güneş, Dünya, Ay, yüzey (skyview ile ortak)
     // araç
     rel(vehPos, this.vehicle.position); this.vehicle.quaternion.copy(this.attQ);
@@ -920,7 +942,7 @@ export class World {
     const solarV = this.cam.mode === 'SOLAR';                 // Güneş sistemi görünümünde gezegen etiketleri yeterli
     this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && !solarV, 0);
     this.placeLabel('moon', add(rm, [0, 0, E.R_M * 1.12]), norm(sub(rm, eye)) > 9000 && !solarV, 0);
-    this.placeLabel('veh', x.r, dCamVeh > 1.5 && !solarV && !this.asc, 14);
+    this.placeLabel('veh', x.r, dCamVeh > 1.5 && !solarV && !this.asc, 14); this.labelGive('earth', 'veh');
     // yakın planda (araç görünümü) TLI kademesinin etiketi: kademe takılıyken, kademenin ortasında
     if (this.labels.stagetag) {
       const on = this.stackStage.visible && dCamVeh < 0.6 && !this.cine.on && !!this.labels.stagetag.textContent;
@@ -1029,7 +1051,7 @@ export class World {
     this.oscEl = { ...el, central };
     // iz: Dünya merkezli ve Ay merkezli ayrı (Ay yörüngesi Ay'la birlikte taşınır); noktalar fizik worker'ından gelir
     const T = this.trail;
-    if (T.E.n > 39000) { T.E.dropFirst(1000); T.S.dropFirst(1000); } if (T.M.n > 39000) T.M.dropFirst(1000);
+    if (T.E.n > 39000) { T.E.dropFirst(1000); T.S.dropFirst(1000); } if (T.M.n > 39000) { T.M.dropFirst(1000); T.SM.dropFirst(1000); }
     const nearGround = !!this.asc || (extra.local && extra.local.p[2] < 20);             // kalkışta görev izi (yörüngeye girişten sonrası) çizilmez: yatay hareket izlenimi vermesin
     const trailsOn = !nearGround && (!this.cine.on || !!this.cine.lines);                 // görünmeyecek iz tamponları doldurulmaz/yüklenmez
     this.trailLineM.visible = !nearGround; this.trailLineE.visible = !nearGround;
@@ -1046,7 +1068,10 @@ export class World {
       const B = synodicBasis(rm, E.moonVel(t)), attr = this.trailLineE.geometry.attributes.position, a = attr.array, sa = T.S.a, n = T.S.n;
       for (let i = 0; i < n * 3; i += 3) { const u = sa[i], v = sa[i + 1], w = sa[i + 2]; a[i] = u * B[0][0] + v * B[1][0] + w * B[2][0] - eye[0]; a[i + 1] = u * B[0][1] + v * B[1][1] + w * B[2][1] - eye[1]; a[i + 2] = u * B[0][2] + v * B[1][2] + w * B[2][2] - eye[2]; }
       let m = n; if (n && central === 'E') { a[n * 3] = x.r[0] - eye[0]; a[n * 3 + 1] = x.r[1] - eye[1]; a[n * 3 + 2] = x.r[2] - eye[2]; m = n + 1; }
-      this.trailLineE.geometry.setDrawRange(0, m); this.upload(attr, m); fill(this.trailLineM, T.M, rm, central === 'M');
+      this.trailLineE.geometry.setDrawRange(0, m); this.upload(attr, m);
+      const aM = this.trailLineM.geometry.attributes.position; let k = fillMoonSynodic(aM.array, T.SM, T.M, B, norm(rm), E.MOON_ZONE, eye);
+      if (k && central === 'M') { for (let i = 0; i < 3; i++) aM.array[k * 3 + i] = x.r[i] - eye[i]; k++; }
+      this.trailLineM.geometry.setDrawRange(0, k); this.upload(aM, k);
       this.osc.visible = false;                                                           // anlık yörünge elipsi eylemsiz çerçevededir: dönen çerçevedeki izle çelişir
     } else if (trailsOn) { fill(this.trailLineE, T.E, [0, 0, 0], central === 'E'); fill(this.trailLineM, T.M, rm, central === 'M'); }
     // Ay'ın yolu (±4 gün)
@@ -1069,13 +1094,20 @@ export class World {
   // tamponun yalnız kullanılan ilk n noktasını GPU'ya yükle (varsayılan: tüm dizi; 40.000 noktalık iz tamponu ~480 KB'tır)
   upload(attr, n) { attr.clearUpdateRanges(); attr.addUpdateRange(0, n * 3); attr.needsUpdate = true; }
 
+  // araç Dünya'nın yanındayken iki yazı üst üste biner: Dünya'nınki çekilir (Dünya ekranda zaten görünür)
+  labelGive(k, over) {
+    const a = this.labels[k], b = this.labels[over]; if (!a || !b || a.style.display === 'none' || b.style.display === 'none' || !a.pos || !b.pos) return;
+    const w = (d) => (d.wT === d.textContent ? d.w : (d.wT = d.textContent, d.w = d.offsetWidth));          // genişlik metin değişince ölçülür (her karede yerleşim hesabı olmasın)
+    if (Math.abs(a.pos[0] - b.pos[0]) < (w(a) + w(b)) / 2 + 4 && Math.abs(a.pos[1] - b.pos[1]) < 20) a.style.display = 'none';
+  }
   placeLabel(k, p, vis, dy) {
     const d = this.labels[k]; if (!d) return;
     if (!vis) { d.style.display = 'none'; return; }
     const e = this.eye, v = new THREE.Vector3(p[0] - e[0], p[1] - e[1], p[2] - e[2]).project(this.camera);
     if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) { d.style.display = 'none'; return; }
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    d.style.display = 'block'; d.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h - dy}px) translate(-50%, -100%)`;
+    const X = d.pos = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h - dy]; if (k === 'stagetag' && w > 310) X[0] = Math.max(150, Math.min(w - 150, X[0]));          // uzun açıklama (en çok 280 px) ekranın kenarında kesilmesin
+    d.style.display = 'block'; d.style.transform = `translate(${X[0]}px, ${X[1]}px) translate(-50%, -100%)`;
   }
 
   // pozlama uyarlaması ve Güneş mercek parlaması (pozlama.js): ölçüm sahne geometrisinden; kesmede (bakış 15°'den çok döner ya da göz hedefe uzaklığının
@@ -1098,7 +1130,7 @@ export class World {
   }
 
   render() {
-    if (!this.ready) return;
+    if (!this.ready || this.ctxLost) return;                       // bağlam kaybı: küre verisi yüklenince bırakıldı, sayfa yenilenene dek çizilemez
     const now = performance.now(), raw = (now - this._lastRender) / 1000 || 0.016, dt = Math.min(0.1, raw); this._lastRender = now; this.cloudFade(dt);
     if (this.cine.on && this.post && this.post.active) this.post.render(dt, raw); else this.renderer.render(this.scene, this.camera);
   }

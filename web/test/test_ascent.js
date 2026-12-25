@@ -58,9 +58,18 @@ const SV = ROCKETS.SATURN_V.ascent, Ssv = solveAscent(SV.veh, { r0: 6373.2, r1: 
 const a1 = sampleAt(Ssv.samples, 161.6), a2 = sampleAt(Ssv.samples, 548.2);
 check(Ssv.ok && Math.abs(a1.h - 66.1) / 66.1 < 0.1 && Math.abs(a1.vrel - 2.393) / 2.393 < 0.08, `Saturn V S-IC kesme: ${a1.h.toFixed(1)} km, ${a1.vrel.toFixed(3)} km/s (Apollo 11: 66,1 km, 2,393 km/s)`);
 check(Math.abs(a2.h - 187.2) / 187.2 < 0.1 && Math.abs(a2.vrel - 6.513) / 6.513 < 0.03, `Saturn V S-II kesme: ${a2.h.toFixed(1)} km, ${a2.vrel.toFixed(3)} km/s (Apollo 11: 187,2 km, 6,513 km/s)`);
+// gösterge (sim): çizilen yolun yayı görevin giriş noktasına sıkışsa da hız ve menzil benzetimin gerçek değerleridir. Apollo 11 (SP-4029): S-IC kesme menzili 50,529 nmi
+// (93,6 km), S-II kesme 873,886 nmi (1.618 km); hız S-II kesmede 6,513 km/s (eskiden bantta 3,5 km/s ve 807 km görünüyordu)
+{
+  const Q = buildAscent({ site, tLaunch: ins.t - SV.tIns, ins, icrfToItrf: E.earthIcrfToItrf, rE: E.R_E, veh: SV.veh, tInsReal: SV.tIns, inc: 28.7 }), g = (t) => Q.at(Q.tLaunch + t).sim, b1 = g(161.6), b2 = g(548.2);
+  check(Math.abs(b1.v / 2.393 - 1) < 0.05 && Math.abs(b2.v / 6.513 - 1) < 0.02 && Math.abs(b1.down / 93.6 - 1) < 0.2 && Math.abs(b2.down / 1618.4 - 1) < 0.08,
+    `gösterge, Saturn V: S-IC kesme ${b1.v.toFixed(3)} km/s, ${b1.down.toFixed(0)} km; S-II kesme ${b2.v.toFixed(3)} km/s, ${b2.down.toFixed(0)} km (Apollo 11: 2,393 / 94; 6,513 / 1.618)`);
+  const son = g(SV.tIns - 1e-3), wr = [-7.2921150e-5 * ins.r[1], 7.2921150e-5 * ins.r[0], 0]; let sicra = 0; for (let t = 1; t < SV.tIns; t++) sicra = Math.max(sicra, Math.abs(g(t).v - g(t - 1).v));
+  check(g(0).v < 0.01 && Math.abs(g(0).vi - vRot) < 0.002 && Math.abs(son.vi - norm(ins.v)) < 1e-3 && Math.abs(son.v - norm(sub(ins.v, wr))) < 1e-3 && sicra < 0.06, `gösterge rampada 0 / ${(g(0).vi * 1000).toFixed(0)} m/s, girişte görevin hızı; 1 s'de en çok ${(sicra * 1000).toFixed(0)} m/s değişir`);
+}
 for (const id of ROCKET_IDS) {
   const A = ROCKETS[id].ascent, S = solveAscent(A.veh, { r0: 6373.2, r1: 6378.137 + 185, v1: 7.793, inc: 28.7, tEnd: A.tIns }), mq = S.maxQ;
-  check(S.ok && mq.t > 40 && mq.t < 100 && mq.h > 8 && mq.h < 16 && mq.q > 20e3 && mq.q < 80e3, `${id}: güdüm hedefe varır (giriş ${A.tIns} s), max-Q T+${mq.t.toFixed(0)} s, ${mq.h.toFixed(1)} km, ${(mq.q / 1000).toFixed(0)} kPa (tipik 10–15 km)`);
+  check(S.ok && Math.abs(S.h1 - A.veh.hSep) < 0.5 && mq.t > 40 && mq.t < 100 && mq.h > 8 && mq.h < 16 && mq.q > 20e3 && mq.q < 80e3, `${id}: güdüm hedefe varır (giriş ${A.tIns} s), birinci kademe ${S.h1.toFixed(1)} km'de ayrılır (gerçek ${A.veh.hSep}), max-Q T+${mq.t.toFixed(0)} s, ${mq.h.toFixed(1)} km, ${(mq.q / 1000).toFixed(0)} kPa (tipik 10–15 km)`);
 }
 const PP = buildAscent({ site, tLaunch: D.LAUNCH.t_launch, ins, icrfToItrf: E.earthIcrfToItrf, rE: E.R_E, veh: SV.veh, tInsReal: SV.tIns, inc: D.inc });
 const e1 = PP.at(ins.t - 1e-3), e0 = PP.at(D.LAUNCH.t_launch + 0.3);

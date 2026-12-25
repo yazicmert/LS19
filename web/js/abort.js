@@ -2,13 +2,13 @@
 // Tam kuvvet modeli (engine.js Propagator, N-cisim: Dünya + J2, Ay çekim alanı, Güneş): Ay yakınında Dünya merkezli iki cisimli Lambert yanlış olur
 // (Ay'ın çekimi baskın). Hedef: Ay'ın etki küresi dışında, Dünya'ya dönüşte boşluk perijesi R⊕ + hp (Apollo giriş koridoru için ~40 km boşluk perijesi).
 //   g(Δv) = dönüşteki en küçük Dünya uzaklığı (Ay'ın etki küresi dışında; atmosfere giriş arayüzünde durur).
-//   1) Başlangıç: birkaç aday yönde (Ay'a ve Dünya'ya göre ileri/geri) büyüklük taraması, g hedefin altına inen en küçük büyüklük (ikiye bölme).
+//   1) Başlangıçlar: birkaç aday yönde (Ay'a ve Dünya'ya göre ileri/geri, perijeyi en hızlı düşüren) büyüklük taraması, g hedefin altına inen en küçük büyüklük.
 //   2) En küçük normlu çözüm: g(Δv) = hedef kısıtı altında |Δv| en küçük; doğrusallaştırılmış kısıtla yinelenir: Δv ← Jᵀ·(hedef − g + J·Δv)/(J·Jᵀ).
 // Saf hesap (DOM yok); çağıran canlı efemerisi kurar (makeLive). abortwork.js iş parçacığında koşar; Node'da sınanır (test/test_abort.js).
 // Kapsam: tek itkisel yakış ve en çok 10 günlük doğrudan dönüş. Alçak Ay yörüngesi (LLO) ve çeviri yolculuğu için sınandı. Halo/NRHO'da en ucuz yol
 // iki yakışlı (ayrılış + Ay yakın geçişinde güçlendirilmiş geçiş, Artemis) olabilir: bu arama onu kapsamaz; okuma yalnız tek yakışlık dönüşü verir.
 import * as E from './engine.js';
-import { add, sub, scale, dot, norm, unit } from './vec3.js';
+import { add, sub, scale, dot, cross, norm, unit } from './vec3.js';
 import { stageDvs } from './telemetry.js';
 
 // aracın kalan Δv'si (m/s): etkin ve sonraki kademeler, roket denklemi (telemetry.js › stageDvs km/s verir)
@@ -51,44 +51,72 @@ const gOf = (t, r, v, dv, tMax) => returnPerigee(t, r, add(v, dv), tMax).rp;
 export function solveReturn(t, r, v, { hp = ABORT.HP, tMax = ABORT.TMAX, dvMax = ABORT.DVMAX, fast = false } = {}) {
   const target = E.R_E + hp, g0 = gOf(t, r, v, [0, 0, 0], tMax);
   if (g0 <= target) { const p = returnPerigee(t, r, v, tMax); return { ok: true, dv: [0, 0, 0], dvMag: 0, hp: p.hp, tEntry: p.tEI ?? p.tp, free: true }; }
-  // 1) aday yönler ve büyüklük taraması
-  const vs = sub(v, E.moonVel(t));
-  const dirs = [unit(vs), scale(unit(vs), -1), unit(v), scale(unit(v), -1)];
-  let start = null;
-  const rs = sub(r, E.moonPos(t)), rsn = norm(rs), inside = rsn < E.SOI_M;
-  const bound = inside && 0.5 * dot(vs, vs) - E.MU_M / rsn < 0;
+  // 1) aday yönler ve büyüklük taraması. Kısıtın birden çok yerel çözümü vardır (ör. çevrim yolunda: doğrudan geri dönüş ya da Ay'ı dolanıp serbest dönüş); tek başlangıç
+  // yanlışına oturabilir (TLI'dan 0,3 gün sonra 109 m/s, oysa 13 m/s yeter). En ucuz birkaç başlangıç ayrı ayrı inceltilir, en küçüğü alınır.
+  const vs = sub(v, E.moonVel(t)), rs = sub(r, E.moonPos(t)), rsn = norm(rs), inside = rsn < E.SOI_M;
+  const bound = inside && 0.5 * dot(vs, vs) - E.MU_M / rsn < 0, pro = unit(vs);
+  const dirs = [pro, scale(pro, -1), unit(v), scale(unit(v), -1)];
+  if (!fast) {
+    if (bound) {                                                              // kaçış yönü: ileri yönden 25° ve 50° sapan (dışa/içe, yörünge düzleminin iki yanı)
+      const nh = unit(cross(rs, vs)), rad = cross(pro, nh);
+      for (const a of [25, 50]) for (const x of [rad, scale(rad, -1), nh, scale(nh, -1)]) dirs.push(add(scale(pro, Math.cos(a * Math.PI / 180)), scale(x, Math.sin(a * Math.PI / 180))));
+    } else {                                                                  // perijeyi en hızlı düşüren yön
+      const h = 2e-4, J0 = [0, 1, 2].map((k) => { const e = [0, 0, 0]; e[k] = h; return (gOf(t, r, v, e, tMax) - g0) / h; });
+      if (J0.every(Number.isFinite) && norm(J0) > 0) dirs.push(scale(unit(J0), -1));
+    }
+  }
+  const starts = [];
   for (const d of (fast && bound ? dirs.slice(0, 1) : dirs)) {                // Ay'a bağlıyken kaçış Ay'a göre ileri yönde en ucuzdur
     // Ay'a bağlıysa tarama kaçış eşiğinden başlar: |vs + m·d|² = 2μ/r çözümü (daha küçük Δv Ay'dan çıkamaz)
     let m0 = 0.05;
     if (inside) { const b = dot(vs, d), c = dot(vs, vs) - 2 * E.MU_M / rsn, disc = b * b - c; if (c < 0) { if (!(disc >= 0)) continue; m0 = Math.max(m0, -b + Math.sqrt(disc)); } }
+    const top = Math.min(dvMax, starts.length ? 2 * Math.min(...starts.map(norm)) : dvMax);        // en iyinin iki katından pahalı yön inceltmeye değmez
+    // çeviri yolunda hedefi tutturan aralık dar olabilir (birkaç m/s): 50 m/s'nin altı geometrik basamaklarla taranır (hızlı taramada yalnız Dünya'ya göre ileri yön)
     let lo = Math.max(0, m0 - 0.05), hi = null;
-    for (let m = m0; m <= dvMax + 1e-9; m += 0.05) { if (gOf(t, r, v, scale(d, m), tMax) <= target) { hi = m; break; } lo = m; }
+    if (m0 === 0.05 && (!fast || d === dirs[2])) for (let m = 0.002; m < 0.05; m *= 1.4) { if (gOf(t, r, v, scale(d, m), tMax) <= target) { hi = m; break; } lo = m; }
+    if (hi == null) for (let m = m0; m <= top + 1e-9; m += 0.05) { if (gOf(t, r, v, scale(d, m), tMax) <= target) { hi = m; break; } lo = m; }
     if (hi == null) continue;
-    for (let k = 0; k < (fast ? 10 : 20); k++) { const mid = 0.5 * (lo + hi); if (gOf(t, r, v, scale(d, mid), tMax) <= target) hi = mid; else lo = mid; }
-    if (!start || hi < norm(start)) start = scale(d, hi);
+    for (let k = 0; k < (fast ? 10 : 12); k++) { const mid = 0.5 * (lo + hi); if (gOf(t, r, v, scale(d, mid), tMax) <= target) hi = mid; else lo = mid; }
+    starts.push(scale(d, hi));
   }
-  if (!start) return { ok: false };
-  if (fast) return { ok: true, dv: start, dvMag: norm(start) * 1000, fast: true };
-  // 2) en küçük normlu çözüme yinele (sayısal Jacobian)
-  let dv = start;
+  if (!starts.length) return { ok: false };
+  starts.sort((a, b) => norm(a) - norm(b));
+  if (fast) return { ok: true, dv: starts[0], dvMag: norm(starts[0]) * 1000, fast: true };
+  let best = null;
+  for (const start of starts.slice(0, 3)) {
+    const c = refineReturn(t, r, v, start, target, tMax);
+    if (!best || (c.ok && !best.ok) || (c.ok === best.ok && norm(c.dv) < norm(best.dv))) best = c;
+  }
+  return { ok: best.ok, dv: best.dv, dvMag: norm(best.dv) * 1000, hp: best.p.hp, tEntry: best.p.tEI ?? best.p.tp, free: false };
+}
+
+// 2) bir başlangıçtan en küçük normlu çözüme yinele (sayısal Jacobian), ardından kısıtı tam karşıla
+function refineReturn(t, r, v, start, target, tMax) {
+  let dv = start, best = start;                                              // best: kısıtı sağlayan en küçük Δv
   for (let it = 0; it < 12; it++) {
     const g = gOf(t, r, v, dv, tMax), h = 2e-4, J = [0, 1, 2].map((k) => { const e = dv.slice(); e[k] += h; return (gOf(t, r, v, e, tMax) - g) / h; });
-    const jj = dot(J, J); if (!(jj > 0) || !Number.isFinite(g)) break;
+    const jj = dot(J, J); if (!(jj > 0) || !Number.isFinite(jj) || !Number.isFinite(g)) break;
     const lam = (target - g + dot(J, dv)) / jj, nxt = scale(J, lam);
     // adım sınırı: doğrusallık bozulmasın
-    let step = sub(nxt, dv); const sn = norm(step); if (sn > 0.2) step = scale(step, 0.2 / sn);
-    const cand = add(dv, step), gc = gOf(t, r, v, cand, tMax);
-    if (!Number.isFinite(gc) || gc > target + 2000) break;
+    let step = sub(nxt, dv); const sn = norm(step), smax = Math.max(0.005, Math.min(0.2, 0.5 * norm(dv))); if (sn > smax) step = scale(step, smax / sn);
+    let cand = add(dv, step), gc = gOf(t, r, v, cand, tMax);
+    for (let k = 0; k < 5 && !(gc <= target + 2000); k++) { step = scale(step, 0.5); cand = add(dv, step); gc = gOf(t, r, v, cand, tMax); }      // taşarsa adım yarılanır
+    if (!(gc <= target + 2000)) break;
     dv = cand;
+    if (gc <= target && norm(dv) < norm(best)) best = dv;
     if (norm(step) < 1e-4 && Math.abs(gc - target) < 5) break;
   }
-  // kısıtı tam karşıla: yön sabit, büyüklükte ikiye bölme
-  const u = unit(dv); let lo = 0, hi = norm(dv) * 1.2;
-  if (gOf(t, r, v, scale(u, hi), tMax) > target) hi = norm(start) / dot(unit(start), u) > 0 ? norm(start) * 1.5 : hi;
-  for (let k = 0; k < 24; k++) { const mid = 0.5 * (lo + hi); if (gOf(t, r, v, scale(u, mid), tMax) <= target) hi = mid; else lo = mid; }
-  dv = scale(u, hi);
-  const p = returnPerigee(t, r, add(v, dv), tMax);
-  return { ok: Math.abs(p.rp - target) < 50, dv, dvMag: hi * 1000, hp: p.hp, tEntry: p.tEI ?? p.tp, free: false };
+  // kısıtı tam karşıla: yön sabit, büyüklükte ikiye bölme. Alt uç, kısıtı SAĞLAMAYAN en yakın büyüklüktür (g büyüklükte tekdüze değildir)
+  const close = (d0) => {
+    const u = unit(d0), n = norm(d0); let hi = null, lo = 0;
+    for (const f of [1, 1.0005, 1.005, 1.03, 1.1, 1.2]) if (gOf(t, r, v, scale(u, n * f), tMax) <= target) { hi = n * f; break; }
+    if (hi == null) return null;
+    for (const f of [0.9995, 0.995, 0.97, 0.9, 0.7]) if (gOf(t, r, v, scale(u, n * f), tMax) > target) { lo = n * f; break; }
+    for (let k = 0; k < 24; k++) { const mid = 0.5 * (lo + hi); if (gOf(t, r, v, scale(u, mid), tMax) <= target) hi = mid; else lo = mid; }
+    return scale(u, hi);
+  };
+  const a = close(dv), b = close(best), c = [a, b].filter(Boolean).sort((x, y) => norm(x) - norm(y))[0] || best, p = returnPerigee(t, r, add(v, c), tMax);
+  return { ok: Math.abs(p.rp - target) < 50, dv: c, p };
 }
 
 // t'den sonraki 'span' saniye içinde yakış anı taraması: her an için süzülüp hızlı çözüm, en iyi anın çevresi inceltilir, orada tam çözüm.

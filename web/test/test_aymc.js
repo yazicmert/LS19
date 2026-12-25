@@ -8,7 +8,7 @@ import { makeLive } from '../js/live.js';
 import { twoStageDesign } from '../js/mission.js';
 import { initConic } from '../js/conic.js';
 import { flyDispersed, NAV_FAULTS } from '../js/nominalrun.js';
-import { quantile, wilson, summarize, mcText, compareGuidance } from '../js/mcstats.js';
+import { quantile, wilson, summarize, mcText, compareGuidance, failReasons, sigmaOku, mcOlcek } from '../js/mcstats.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
@@ -28,6 +28,16 @@ check(quantile([3, 1, 2], 0.5) === 2 && quantile([0, 10], 0.25) === 2.5 && quant
   check(t.kind === 'bad' && /^2\/4 iniş başarılı \(%50; %95 güven aralığı %\d+–\d+\)$/.test(t.title) && t.rows.some(([k, v]) => k === 'Kalan yakıt' && /en az 280 kg/.test(v)) && t.rows.some(([k, v]) => k === 'Hata modeli' && /TRN yok/.test(v)), 'düz dil: başlık, satırlar, hata modeli');
   const good = mcText(summarize(Array.from({ length: 50 }, (_, k) => ({ ...runs[0], seed: k }))));
   check(good.kind === 'good' && /^50\/50/.test(good.title), '50/50 başarı: yeşil (güven aralığının alt sınırı ≥ %90)');
+}
+
+// neden gruplama, σ alanı, grafik ölçeği
+{
+  const g = failReasons([{ why: ['hız zarfı aşıldı (dikey sınır 2.23 m/s, yatay 1.22 m/s)', 'araç devrildi (yön -25°)'] }, { why: ['hız zarfı aşıldı (dikey sınır 2.50 m/s, yatay 1.22 m/s)'] }, { why: ['X yakıtı LOI-2 yakışında bitti'] }, { why: ['X yakıtı LOI yakışında bitti'] }]);
+  check(g.length === 4 && g[0].n === 2 && g[0].text === 'hız zarfı aşıldı (dikey sınır 2,23 … 2,50 m/s, yatay 1,22 m/s)' && g.some((x) => x.text === 'araç devrildi (yön -25°)') && g.some((x) => /LOI-2/.test(x.text)),
+    'aynı neden farklı sayılarla tek satır (aralıkla); yakış adındaki rakam korunur');
+  check(sigmaOku('0,5') === 0.5 && sigmaOku('2.5') === 2.5 && sigmaOku('0') === 0 && [' ', 'abc', '-1', '12', null].every((x) => sigmaOku(x) === null), 'TLI 1σ alanı: ondalık virgül okunur, boş/bozuk/sınır dışı değer sessizce değiştirilmez');
+  const iyi = Array.from({ length: 20 }, () => ({ ok: true, pos: [2, 3], vz: -1.4, vh: 0.2 })), a = mcOlcek(iyi), b = mcOlcek([...iyi, { ok: false, pos: [9e5, 0], vz: -900, vh: 1500 }]);
+  check(a.ext === 6 && b.ext === a.ext && b.vzMax === a.vzMax && b.vhMax === a.vhMax && a.vzMax > 3.048 && a.vhMax > 1.2192, 'grafik ölçeği: tek çarpma iyi inişleri tek noktaya indirmez, temas zarfı her zaman görünür');
 }
 
 // güdüm karşılaştırması (eşleştirilmiş)
@@ -60,6 +70,8 @@ check(quantile([3, 1, 2], 0.5) === 2 && quantile([0, 10], 0.25) === 2.5 && quant
 {
   const html = rd('index.html').toString(), aymc = rd('js/aymc.js').toString(), app = rd('js/app.js').toString(), work = rd('js/mcwork.js').toString();
   const ids = [...aymc.matchAll(/\$\('#(\w+)'\)/g)].map((m) => m[1]), missing = ids.filter((id) => !html.includes(`id="${id}"`));
+  check(/aymc\.gorev\(\{ tStart: lastTStart/.test(app) && /gorev\(g\) \{[\s\S]{0,200}this\.stop\('Görev değişti/.test(aymc), 'görev değişince eski görevin denemesi durur ve sonuçları öyle etiketlenir');
+  check(/D\.sunElAtLanding \?\? sunElevationAtSite/.test(rd('js/ui.js').toString()), 'tasarım özetindeki Güneş yüksekliği seçili iniş yerinindir');
   check(ids.length >= 6 && missing.length === 0, `aymc.js'nin başvurduğu kimlikler index.html'de (${ids.length})` + (missing.length ? ': eksik ' + missing.join(',') : ''));
   check(/new Worker\(new URL\('\.\/mcwork\.js'/.test(aymc) && !/send\(\{ cmd/.test(aymc) && /flyDispersed/.test(work), 'Monte Carlo ayrı iş parçacıklarında; aymc.js görev worker\'ına komut göndermez');
   check(/new AyMC\(/.test(app) && /tStart: lastTStart/.test(app), 'app.js görevi (tarih, tasarım, güdüm) Monte Carlo\'ya verir');

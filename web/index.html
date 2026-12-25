@@ -9,6 +9,12 @@
      Dokular <link rel=preload> ile DEĞİL, doğrudan fetch ile başlatılır ve söz window.LS19_EARLY'de saklanır; texload.js aynı sözü kullanır (tek istek).
      (Chromium büyük bir preload yanıtını sonraki fetch() ile eşlerken ara sıra "Failed to fetch" veriyordu: yedek dosya gereksiz iniyordu.)
      Dosya listesi js/texplan.js'in ilk yükleme planıyla aynı (test/test_texplan.js denetler). priority=low: önce JS modülleri insin. -->
+<!-- importmap her modül isteğinden ÖNCE durmalı: aşağıdaki dil betiği İngilizcede sözlüğü modulepreload ile ister. Tek importmap kuralındaki tarayıcılarda (Chrome 133 öncesi,
+     Firefox) ilk modül isteğinden sonra gelen importmap yok sayılır, "three" çözülemez ve sayfa açılmazdı. -->
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/",
+  "motion": "./lib/motion.esm.js", "number-flow": "./lib/number-flow.esm.js", "torph": "./lib/torph.esm.js" } }
+</script>
 <!-- Arayüz dili (js/i18n.js ile aynı kural): ?lang=en|tr (hatırlanır) → localStorage → tarayıcı dili (tr* ise Türkçe, değilse İngilizce).
      İngilizcede sözlük (js/i18n/en.js) erkenden indirilir ve sayfa çevrilene dek gizlenir (en çok 6 s). -->
 <script id="langBoot">
@@ -25,6 +31,48 @@
   }
 })();
 </script>
+<!-- Açılış bekçisi: modüller hiç çalışamazsa (dosya inmedi, WebGL yok, eski tarayıcı) app.js kendini anlatamaz; yükleme örtüsünde sonsuza dek beklemek yerine neden ve
+     "Sayfayı yenile" düğmesi gösterilir. Bu yüzden modül değildir ve iki dilin metnini kendisi taşır (sözlük inmemiş olabilir). app.js: hazir() ve hata(). -->
+<script id="acilisBekcisi">
+(function () {
+  var en = window.LS19_LANG === 'en' ? 1 : 0, hazir = false, gosterildi = false;
+  var M = {
+    ag: ['LS19 dosyalarının bir bölümü inmedi. İnternet bağlantını denetleyip sayfayı yenile.', 'Some LS19 files could not be downloaded. Check your internet connection and reload the page.'],
+    webgl: ['Bu tarayıcıda 3B grafik (WebGL 2) açılamadı. Donanım hızlandırmayı aç, öteki sekmeleri kapat ya da güncel bir tarayıcı dene.', 'This browser could not start 3D graphics (WebGL 2). Turn on hardware acceleration, close other tabs or try an up-to-date browser.'],
+    kod: ['LS19 bu tarayıcıda başlatılamadı. Tarayıcını güncelleyip sayfayı yenile.', 'LS19 could not start in this browser. Update your browser and reload the page.'],
+    veri: ['Açılış verileri inmedi. İnternet bağlantını denetleyip sayfayı yenile.', 'The startup data could not be downloaded. Check your internet connection and reload the page.'],
+    yerel: ['LS19 dosyadan açılamaz: web klasöründeki baslat.command (Windows: baslat.bat) ile başlat.', 'LS19 cannot run from a file: start it with baslat.command (Windows: baslat.bat) in the web folder.'],
+    yavas: ['Bağlantı yavaş: LS19 hâlâ iniyor. Biraz daha bekleyebilir ya da sayfayı yenileyebilirsin.', 'Slow connection: LS19 is still downloading. You can wait a little longer or reload the page.']
+  };
+  function goster(k, ayrinti) {
+    var ortu = document.getElementById('loading'), m = document.getElementById('loadMsg'), b = document.getElementById('loadBack');
+    if (!m || !b) { document.addEventListener('DOMContentLoaded', function () { goster(k, ayrinti); }); return; }
+    document.documentElement.classList.remove('i18n-wait');
+    ortu.style.display = 'grid'; m.setAttribute('role', 'alert'); m.setAttribute('translate', 'no');
+    m.textContent = M[location.protocol === 'file:' ? 'yerel' : k][en] + (ayrinti ? ' (' + String(ayrinti).slice(0, 160) + ')' : '');
+    b.textContent = ['Sayfayı yenile', 'Reload page'][en]; b.onclick = function () { location.reload(); }; b.hidden = false; gosterildi = k;
+  }
+  window.LS19_ACILIS = {
+    hata: goster,
+    hazir: function () {
+      hazir = true; clearTimeout(z); if (!gosterildi) return;
+      var m = document.getElementById('loadMsg'); m.removeAttribute('role'); m.removeAttribute('translate'); document.getElementById('loadBack').hidden = true;
+    }
+  };
+  function sorun(e, dosya) {
+    if (hazir || (gosterildi && gosterildi !== 'yavas') || (dosya && dosya.indexOf(location.origin) !== 0)) return;          // eklenti hataları bizim değil
+    var t = String((e && e.message) || e || '');
+    goster(/webgl/i.test(t) ? 'webgl' : /fetch|load|network/i.test(t) ? 'ag' : 'kod', /webgl/i.test(t) ? '' : t);
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') { if (!hazir) goster('ag'); } else if (t === window) sorun(e.error || e.message, e.filename);
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { sorun(e.reason); });
+  var z = setTimeout(function () { if (!hazir && !gosterildi) goster('yavas'); }, 45000);
+})();
+</script>
+<noscript><style>#loading { display: none !important; } .nojs { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 24px; text-align: center; background: #07080d; color: #f8fafc; font: 15px/1.5 system-ui, sans-serif; }</style></noscript>
 <style>html.i18n-wait #app { visibility: hidden; }</style>
 <script id="earlyFetch">
 (function () {
@@ -50,10 +98,13 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<!-- Paylaşım kartı ve asıl adres: WhatsApp, X ve LinkedIn göreli og:image'ı çözmez, tam adres ister. Asıl adres pages.dev kopyasını ve ?exp=… biçimlerini tek sayfada toplar (site oradan da açılır) -->
+<link rel="canonical" href="https://ls19.lookstar19.org/">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://ls19.lookstar19.org/">
 <meta property="og:title" content="LS19 · Look Star 19">
 <meta property="og:description" content="Dünya'dan Ay'a canlı görev, canlı uydular ve asteroitler, asteroit saptırma fizik motoru — tarayıcıda, gerçek zamanlı.">
-<meta property="og:image" content="og-image.jpg">
+<meta property="og:image" content="https://ls19.lookstar19.org/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -67,10 +118,6 @@
 <link rel="stylesheet" href="css/cinema.css">
 <link rel="stylesheet" href="css/producer.css">
 <link rel="stylesheet" href="css/brifing.css">
-<script type="importmap">
-{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/",
-  "motion": "./lib/motion.esm.js", "number-flow": "./lib/number-flow.esm.js", "torph": "./lib/torph.esm.js" } }
-</script>
 <!-- Modül grafiği düz liste olarak paralel indirilir (içe aktarma zinciri tek tek keşfedilirse her seviye bir ağ gidiş-dönüşü); liste test/test_preload.js ile grafikten doğrulanır (node test/test_preload.js --print) -->
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/engine.js">
@@ -81,6 +128,7 @@
 <link rel="modulepreload" href="js/moongrav_data.js">
 <link rel="modulepreload" href="js/dopri.js">
 <link rel="modulepreload" href="js/appstate.js">
+<link rel="modulepreload" href="js/sayialan.js">
 <link rel="modulepreload" href="js/scene.js">
 <link rel="modulepreload" href="lib/three.module.js">
 <link rel="modulepreload" href="lib/addons/loaders/GLTFLoader.js">
@@ -127,6 +175,7 @@
 <link rel="modulepreload" href="lib/addons/libs/zstddec.module.js">
 <link rel="modulepreload" href="lib/addons/math/ColorSpaces.js">
 <link rel="modulepreload" href="js/texplan.js">
+<link rel="modulepreload" href="js/modeldoku.js">
 <link rel="modulepreload" href="js/bodyshaders.js">
 <link rel="modulepreload" href="js/mixin.js">
 <link rel="modulepreload" href="js/pozlama.js">
@@ -215,6 +264,8 @@
 <link rel="modulepreload" href="js/kare.js">
 <link rel="modulepreload" href="js/tracker.js">
 <link rel="modulepreload" href="js/passes.js">
+<link rel="modulepreload" href="js/parlaklik.js">
+<link rel="modulepreload" href="js/gecissaati.js">
 <link rel="modulepreload" href="js/skyui.js">
 <link rel="modulepreload" href="js/treemenu.js">
 <link rel="modulepreload" href="js/impactui.js">
@@ -247,6 +298,7 @@
 <link rel="modulepreload" href="js/worker.js">
 </head>
 <body data-mode="lab" data-engine="mission" data-exp="home">
+<noscript><p class="nojs" translate="no">LS19 JavaScript gerektirir. · LS19 requires JavaScript.</p></noscript>
 <div id="app">
   <canvas id="view"></canvas>
   <div id="labels"></div>
@@ -255,7 +307,7 @@
   <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
   <header id="modebar" aria-label="LS19">
-    <span class="brand"><img src="favicon.svg" alt="" width="22" height="22"><b>LS19</b></span>
+    <button class="brand" type="button" data-kaynaklar title="Kaynaklar ve lisanslar" aria-label="LS19: kaynaklar ve lisanslar"><img src="favicon.svg" alt="" width="22" height="22"><b>LS19</b></button>
     <div class="seg" role="tablist" aria-label="Çalışma alanı (M)">
       <button role="tab" data-workspace="sky" aria-selected="false" aria-label="Canlı Gökyüzü"><i data-icon="satellite"></i><span>Canlı Gökyüzü</span></button>
       <button role="tab" data-workspace="lab" class="on" aria-selected="true" aria-label="Laboratuvar"><i data-icon="flask"></i><span>Laboratuvar</span></button>
@@ -300,8 +352,9 @@
       <button data-mode="RADIN">Radyal iç <kbd>E</kbd></button>
       <button data-mode="SRFRETRO">Yüzeye göre geri <kbd>R</kbd></button>
       <button data-mode="HOLD">Sabit tut <kbd>H</kbd></button>
+      <button id="btnSeparate" type="button">Kademeyi ayır <kbd>B</kbd></button>
     </div>
-    <div class="mrow hint"><kbd>Shift</kbd>/<kbd>Ctrl</kbd> itki ±, <kbd>Z</kbd> tam, <kbd>X</kbd> kes, <kbd>B</kbd> kademe ayır</div>
+    <div class="mrow hint"><kbd>Shift</kbd>/<kbd>Ctrl</kbd> itki ±, <kbd>Z</kbd> tam, <kbd>X</kbd> motoru kes</div>
   </section>
 
   <footer id="controls" class="dock" data-for="lab@mission" aria-label="Görev denetimleri">
@@ -390,23 +443,24 @@
         <button id="obsGeo" class="tk-icbtn" type="button" title="Konumumu kullan (tarayıcı konum izni ister)" aria-label="Konumumu kullan"><i data-icon="target"></i></button>
       </section>
       <div class="frow3" id="obsCustom" hidden>
-        <label>Enlem<span><input id="obsLat" type="number" step="0.0001" min="-90" max="90"> °</span></label>
-        <label>Boylam<span><input id="obsLon" type="number" step="0.0001" min="-180" max="180"> °</span></label>
-        <label>Yükseklik<span><input id="obsH" type="number" step="1" min="-400" max="9000"> m</span></label>
+        <label>Enlem<span><input id="obsLat" type="number" data-sinir="uyar" step="0.0001" min="-90" max="90"> °</span></label>
+        <label>Boylam<span><input id="obsLon" type="number" data-sinir="uyar" step="0.0001" min="-180" max="180"> °</span></label>
+        <label>Yükseklik<span><input id="obsH" type="number" data-sinir="uyar" step="1" min="-400" max="9000"> m</span></label>
       </div>
       <div class="tk-head"><h3><i data-icon="satellite"></i> Takip listesi</h3><span id="watchCount" class="tk-count"></span></div>
       <div class="tk-search"><i data-icon="search"></i><input id="watchAdd" type="search" placeholder="Uydu ekle: ad ya da NORAD no" aria-label="Takip listesine uydu ekle" autocomplete="off" spellcheck="false"></div>
       <ul id="watchResults" class="sresults tk-results"></ul>
-      <ul id="watchList" class="watch tk-watch" aria-live="polite"></ul>
+      <ul id="watchList" class="watch tk-watch"></ul>
       <div class="tk-head">
         <h3><i data-icon="clock"></i> Yaklaşan geçişler</h3>
-        <div id="passFilter" class="tk-seg" role="group" aria-label="Geçiş süzgeci"><button type="button" data-vis="1" title="Yalnız çıplak gözle görünen geçişler">Görünür</button><button type="button" data-vis="0" title="Gündüz ve gölgedekiler dahil tüm geçişler">Tümü</button></div>
+        <div id="passFilter" class="tk-seg" role="group" aria-label="Geçiş süzgeci"><button type="button" data-vis="1" title="Yalnız çıplak gözle görünmesi beklenen geçişler">Görünür</button><button type="button" data-vis="0" title="Gündüz ve gölgedekiler dahil tüm geçişler">Tümü</button></div>
         <button id="passNotify" class="tk-icbtn" type="button" aria-pressed="false" title="Görünür geçişten 5 dk önce bildir" aria-label="Görünür geçişten 5 dk önce bildir"><i data-icon="bell"></i></button>
       </div>
       <p class="tk-sub">3 gün içinde, en yüksek ≥ 10°</p>
+      <p id="passZone" class="tk-sub"></p>
       <ul id="passList" class="tk-passes"></ul>
       <details class="tk-about"><summary>Nasıl hesaplanıyor?</summary>
-        <p class="note">Konumlar CelesTrak yörünge verisinden SGP4 ile hesaplanır; ISS, Starlink, OneWeb, GPS gibi uydularda operatörlerin kendi verisi (Supplemental GP) kullanılır. Geçiş zamanları bağımsız bir kütüphaneyle (Skyfield) 1 saniye içinde uyumludur. "Görünür": uydu Güneş ışığında, gökyüzü karanlık (Güneş ufkun 6° altında). Bildirimler sayfa açıkken çalışır.</p>
+        <p class="note">Konumlar CelesTrak yörünge verisinden SGP4 ile hesaplanır; ISS, Starlink, OneWeb, GPS gibi uydularda operatörlerin kendi verisi (Supplemental GP) kullanılır. Geçiş zamanları bağımsız bir kütüphaneyle (Skyfield) 1 saniye içinde uyumludur. "Görünür": uydu Güneş ışığında, gökyüzü karanlık (Güneş ufkun 6° altında) ve tahmini parlaklığı 6 kadirden iyi. Parlaklık, uydunun yayımlanmış ortalamasından ya da boyutundan, uzaklık ve Güneş açısıyla kestirilir; 1–2 kadir yanılabilir. Boyutu bilinmeyen uydu için görünür denmez. Bildirimler sayfa açıkken çalışır.</p>
       </details>
     </div>
     <div id="tab-uydular" class="tabpage" role="tabpanel" hidden>
@@ -421,7 +475,7 @@
       <label class="chk"><input id="chkMoonSats" type="checkbox" checked> Canlı göster (JPL Horizons)</label>
       <table id="moonSatTable" class="tbl"><tbody></tbody></table>
       <div id="updStatus2" class="dinfo small"></div>
-      <p class="note">Veriler yerel sunucu (sunucu.py) ya da bulut işlevleri (Vercel) üzerinden internetten alınır; 10 dakikada bir yeni sürüm denetlenir, değişen veri kendiliğinden yüklenir (CelesTrak aynı veriyi en sık 2 saatte bir verir). Dünya uyduları yörünge öğelerinin çağından ±30 gün içinde gösterilir (daha eski ya da ileri tarihler için geçerli veri yok). Ay uyduları yalnız Horizons'ta efemerisi bulunan tarihlerde görünür.</p>
+      <p class="note">Veriler yerel sunucu (sunucu.py) ya da bulut işlevleri üzerinden internetten alınır; 10 dakikada bir yeni sürüm denetlenir, değişen veri kendiliğinden yüklenir (CelesTrak aynı veriyi en sık 2 saatte bir verir). Dünya uyduları yörünge öğelerinin çağından ±30 gün içinde gösterilir (daha eski ya da ileri tarihler için geçerli veri yok). Ay uyduları yalnız Horizons'ta efemerisi bulunan tarihlerde görünür.</p>
     </div>
     <div id="tab-asteroit" class="tabpage" role="tabpanel" hidden>
       <h3>Asteroitler</h3>
@@ -432,7 +486,7 @@
       <ul id="astResults" class="sresults"></ul>
       <div id="astSel" class="dinfo"></div>
       <div id="updStatus" class="dinfo small"></div>
-      <p class="note">Dünya'ya yakın tüm asteroitler (~42.500) ile büyük ana kuşak asteroitleri (H &lt; 13,5) ve Jüpiter Truvalıları. Konumlar JPL'in oskülatör öğelerinden Kepler çözümüyle hesaplanır. Güneş sistemi kamerasında hepsi, diğer kameralarda yalnız Dünya'nın 0,05 AB (≈19 Ay uzaklığı) yakınındakiler görünür. Bir asteroide tıkla: bilgi kartı; kartta yörünge, kamerayla izleme ve Laboratuvar'da saptırma denemesi.</p>
+      <p class="note">Dünya'ya yakın tüm asteroitler ile büyük ana kuşak asteroitleri (H &lt; 13,5) ve Jüpiter Truvalıları. Konumlar JPL'in oskülatör öğelerinden Kepler çözümüyle hesaplanır. Güneş sistemi kamerasında hepsi, diğer kameralarda yalnız Dünya'nın 0,05 AB (≈19 Ay uzaklığı) yakınındakiler görünür. Bir asteroide tıkla: bilgi kartı; kartta yörünge, kamerayla izleme ve Laboratuvar'da saptırma denemesi.</p>
     </div>
     <div id="tab-firlatma" class="tabpage tk" role="tabpanel" hidden>
       <div id="launchList" class="launchlist lp"></div>
@@ -453,7 +507,7 @@
     </nav>
 
     <div id="lab-home" class="labpage">
-      <p class="labsub">Gerçek veriyle "ya şöyle olsaydı?" denemeleri. Bir deney seçin; sonuçlar 3B görünümde de izlenir.</p>
+      <p class="labsub">Gerçek veriyle "ya şöyle olsaydı?" denemeleri. Bir deney seç; sonuçlar 3B görünümde de izlenir.</p>
       <ul class="labtree">
         <li><div class="grp">Görev tasarımı</div>
           <ul><li><button class="exp" type="button" data-exp="ay"><i data-icon="rocket" class="ei"></i><span><b>Ay görevi</b><small>Dünya park yörüngesinden Ay yüzeyine: profil, tarih, araç ve iniş güdümünü seç, görevi fizik motoruyla uçur, Δv bütçesini karşılaştır.</small></span><i data-icon="chev" class="go"></i></button></li></ul></li>
@@ -463,6 +517,7 @@
         <li><div class="grp">Yörünge mekaniği</div>
           <ul><li><button class="exp" type="button" data-exp="lagrange"><i data-icon="orbit" class="ei"></i><span><b>Lagrange noktaları</b><small>İki cismin çekiminin dengelendiği beş nokta: hangisinde durulur, hangisinden kayılır? Enerji kapılarını aç, araç bırak, halo yörüngelerini incele.</small></span><i data-icon="chev" class="go"></i></button></li></ul></li>
       </ul>
+      <button type="button" class="kaynakbag" data-kaynaklar>Kaynaklar ve lisanslar</button>
     </div>
 
     <div id="lab-ay" class="labpage labtabs" hidden>
@@ -473,7 +528,7 @@
         <button class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="dv"><span class="sn">4</span><span class="st">Sonuç</span><span class="ss" id="aySum-dv"></span></button>
       </nav>
       <div id="tab-gorev" class="tabpage" role="tabpanel">
-        <p class="stepsub">Görev profilini ve en erken fırlatma gününü seçin; Tasarla o tarihten sonraki ilk uygun pencere için en az Δv'li yolu kurar.</p>
+        <p class="stepsub">Görev profilini ve en erken fırlatma gününü seç; Tasarla o tarihten sonraki ilk uygun pencere için en az Δv'li yolu kurar.</p>
         <div class="daterow"><button id="btnBrief" class="sm" type="button">LS19 ile adım adım tasarla</button><span class="note">iniş yeri, tarih, profil, roket; sonra rampadan fırlat</span></div>
         <div class="frow ayprof"><label for="cfgProfile">Profil</label>
           <select id="cfgProfile">
@@ -499,7 +554,7 @@
             <label>Tur<span><input id="cfgEr" type="number" min="0.5" max="15.5" step="1"></span></label>
           </div>
           <div class="frow3" title="TLI öncesi park yörüngesinde apoje yükseltme yakışları: her yakış perijede, TLI yüksek elipsin perijesinde. 0 = park yörüngesinden doğrudan TLI.">
-            <label>Yükseltme yakışı<span><input id="cfgRn" type="number" min="0" max="4" step="1"></span></label>
+            <label>Yükseltme yakışı<span><input id="cfgRn" type="number" data-tam min="0" max="4" step="1"></span></label>
             <label>Son apoje<span><input id="cfgRa" type="number" min="1000" max="100000" step="500"> km</span></label>
             <span></span>
           </div>
@@ -507,11 +562,11 @@
           <div class="frow"><label for="cfgMt">Tür</label>
             <select id="cfgMt"><option value="LLO">Alçak dairesel yörünge (LLO)</option><option value="HALO">Halo / NRHO (sonra LLO)</option></select></div>
           <div class="frow" id="rowHalo"><label for="cfgHp">Halo</label>
-            <select id="cfgHp"><option value="NRHO92">NRHO 9:2 (L2 güney, Gateway)</option><option value="L2S13">L2 güney halo (Az 13.000 km)</option><option value="L1N10">L1 kuzey halo (Az 10.000 km)</option></select>
-            <label class="inl">Tur <input id="cfgHr" type="number" min="1" max="6" step="1"></label></div>
+            <select id="cfgHp"><option value="NRHO92">NRHO 9:2 (L2 güney, Artemis)</option><option value="L2S13">L2 güney halo (Az 13.000 km)</option><option value="L1N10">L1 kuzey halo (Az 10.000 km)</option></select>
+            <label class="inl">Tur <input id="cfgHr" type="number" data-tam min="1" max="6" step="1"></label></div>
           <div class="frow3">
             <label>LLO irtifa<span><input id="cfgLh" type="number" min="30" max="500" step="5"> km</span></label>
-            <label>LLO tur<span><input id="cfgLr" type="number" min="1" max="40" step="1"></span></label>
+            <label>LLO tur<span><input id="cfgLr" type="number" data-tam min="1" max="40" step="1"></span></label>
             <span></span>
           </div>
         </details>
@@ -569,8 +624,8 @@
         </nav>
         <div id="tab-plan" class="tabpage" role="tabpanel">
           <p class="stepsub">Alt çubuktaki <b>Başlat</b> görevi uçurur; zaman hızı ve olaya atlama uçuşu kısaltır. Çizelgedeki bir olaya tıklayınca oraya atlanır.</p>
-          <div class="daterow"><button id="btnAscent" class="sm" type="button">▶ Kalkışı izle</button><span class="note">Seçili roket rampada tam boyuyla; kademeler gerçek uçuş zamanlarına göre ayrılır. Kinematik canlandırma: görev fiziği yörüngeye girişte başlar.</span></div>
-          <h3>Görev çizelgesi</h3>
+          <div class="daterow"><button id="btnAscent" class="sm" type="button">▶ Kalkışı izle</button><span class="note">Seçili roket rampada tam boyuyla; kademeler gerçek uçuş zamanlarına göre ayrılır. Çıkış yolu bir itki ve sürükleme benzetiminden gelir; görev fiziği yörüngeye girişte başlar.</span></div>
+          <h3>Görev çizelgesi <small>(UTC)</small></h3>
           <ul id="plan" class="plan"></ul>
           <h3>İletişim ve gölge (öngörü)</h3>
           <ul id="commPlan" class="plan comm"></ul>
@@ -587,12 +642,14 @@
         </div>
         <div id="tab-kontrol" class="tabpage" role="tabpanel" hidden></div>
         <div id="tab-grafik" class="tabpage" role="tabpanel" hidden>
-          <canvas id="chartAlt" class="chart"></canvas>
-          <canvas id="chartSpd" class="chart"></canvas>
-          <p class="note">İrtifa logaritmik ölçekte. Dünya'da WGS-84 elipsoidine (gerçek kutupla), Ay'ın etki küresinde Ay'ın ortalama yarıçapına (1737,4 km) göre; yalnız motorlu inişte (PDI → temas) iniş yeri yüzeyine göre ve hız yüzeye göre.</p>
+          <div class="daterow"><button id="chartInis" class="sm" type="button" aria-pressed="false" hidden>Yalnız iniş (PDI → temas)</button></div>
+          <canvas id="chartAlt" class="chart" role="img" aria-label="İrtifa grafiği: fırlatmadan bu yana saat, km (logaritmik); anlık değer Kontrol sekmesinde"></canvas>
+          <canvas id="chartSpd" class="chart" role="img" aria-label="Hız grafiği: fırlatmadan bu yana saat, km/s; anlık değer Kontrol sekmesinde"></canvas>
+          <p class="note">İrtifa logaritmik ölçekte (en az 1 m gösterilir). Dünya'da WGS-84 elipsoidine (gerçek kutupla), Ay'ın etki küresinde Ay'ın ortalama yarıçapına (1737,4 km) göre; yalnız motorlu inişte (PDI → temas) iniş yeri yüzeyine göre ve hız yüzeye göre.</p>
+          <p class="note">Dikey çizgide merkez cisim değişir: hız Dünya'ya göreyken Ay'a göre olur (Ay'ın kendi hızı ~1 km/s çıkarılır), eğriler bu yüzden orada atlar.</p>
         </div>
         <div id="tab-yorunge" class="tabpage" role="tabpanel" hidden>
-          <h3>Anlık yörünge elemanları</h3>
+          <h3>Anlık yörünge öğeleri</h3>
           <table id="orbtable" class="tbl"><tbody></tbody></table>
           <p class="note">Anlık (oskülatör) konik: o andaki konum ve hızdan, yalnız merkez cismin çekimiyle. Mavi elips, turuncu hiperbol, mor Ay merkezli.</p>
           <h3>Kuvvet dökümü <span class="k">(m/s²)</span></h3>
@@ -604,6 +661,7 @@
           <h3>Canlı efemeris</h3>
           <table id="ephtable" class="tbl"><tbody></tbody></table>
           <p class="note">Güneş, sekiz gezegen, Plüton, Dünya ve Ay burada kütle çekimiyle birlikte entegre ediliyor; JPL DE440 yalnız başlangıç durumunu veriyor. Dünya ile Ay ortak kütle merkezleri etrafında bu kuvvetlerle dönüyor. Ay'ın dönüşü Dünya ve Güneş torklarından Euler denklemleriyle hesaplanıyor; Dünya'nın yönelimi IAU 2006/2000A modeliyle. "DE440 farkı" satırları hesaplanan değerin resmi efemeristen ne kadar saptığını gösterir.</p>
+          <p class="note">UTC, 1972'den önce ve gelecekte artık saniyeler bilinmediğinden yaklaşıktır: Dünya'nın dönüş zamanından 1969'da ~2 s, 1850'de ~33 s, 2149'da ~76 s sapar. Hesaplar TDB ile yapılır, etkilenmez.</p>
         </div>
       </div>
       <div id="tab-dv" class="tabpage" role="tabpanel" hidden>
@@ -623,7 +681,7 @@
         <p class="note">Tek uçuş şansa bağlı olabilir. Burada aynı görev tohumlu hatalarla defalarca uçurulur: TLI kesme hatası rota düzeltmelerini, seyrüsefer hataları (IMU, iniş radarı, arazi göreli seyrüsefer) inişi değiştirir. Sonuç, seçili güdüm ve aracın ne kadar güvenilir olduğunu gösterir. Canlı uçuş etkilenmez.</p>
         <div class="frow3">
           <label>Uçuş sayısı<span><select id="mcN"><option value="20">20</option><option value="50" selected>50</option><option value="100">100</option></select></span></label>
-          <label>TLI kesme 1σ<span><input id="mcTli" type="number" min="0" max="10" step="0.5" value="1"> m/s</span></label>
+          <label>TLI kesme 1σ<span><input id="mcTli" type="number" data-sinir="uyar" min="0" max="10" step="0.5" value="1"> m/s</span></label>
           <label>Seyrüsefer<span><select id="mcNav"><option value="on" selected>Gerçekçi</option><option value="off">Kusursuz</option></select></span></label>
         </div>
         <div class="frow"><label for="mcFault">Arıza</label><select id="mcFault"><option value="none">Yok</option><option value="trn">Arazi göreli seyrüsefer yok (Apollo gibi)</option><option value="alt">Altimetre 3 km altında susar</option><option value="vel">Hız ölçer 2 km altında susar</option></select></div>
@@ -631,7 +689,9 @@
         <div id="mcOut" hidden>
           <div id="mcVerdict" class="unc info"><div id="mcVT" class="ut"></div></div>
           <canvas id="mcScatter" class="chart" role="img" aria-label="Monte Carlo: iniş noktaları ve temas hızları"></canvas>
-          <p class="note">Yeşil başarılı, kırmızı başarısız iniş. Sağda kesikli çizgi iniş takımının güvenli temas sınırı (dikey 3,05 m/s, yatay 1,22 m/s'de dikey 2,13 m/s).</p>
+          <p id="mcLeg" class="note"><span style="color:#34d399">●</span> <span>başarılı iniş</span> · <span style="color:#f87171">✕</span> <span>başarısız</span></p>
+          <p id="mcLegCmp" class="note" hidden><span style="color:#5ee7ff">●</span> <span>Optimal (dengeli)</span> · <span style="color:#ffb36b">●</span> <span>Optimal (serbest)</span> · <span style="color:#c4a5ff">●</span> <span translate="no">ZEM/ZEV</span> · <span>✕</span> <span>başarısız (güdümünün renginde)</span></p>
+          <p class="note">Sağda kesikli çizgi iniş takımının güvenli temas sınırı (dikey 3,05 m/s, yatay 1,22 m/s'de dikey 2,13 m/s). <span id="mcDis"></span></p>
           <table id="mcTbl" class="tbl"><tbody></tbody></table>
           <div id="mcCmpOut" hidden>
             <div class="tblwrap"><table id="mcCmpTbl" class="tbl"><thead><tr><th>Güdüm</th><th class="num">Başarı</th><th class="num">Kalan yakıt</th><th class="num">ZEM/ZEV'e göre (aynı tohum)</th><th class="num">Iska</th><th class="num">Yatay hız</th></tr></thead><tbody></tbody></table></div>
@@ -640,7 +700,7 @@
           <p id="mcFails" class="note"></p>
         </div>
         <details id="mcHist" class="adv" hidden><summary>Dağılım denemelerim</summary>
-          <div class="tblwrap"><table id="mcHistTbl" class="tbl"><thead><tr><th>Güdüm · araç</th><th>Hata modeli</th><th class="num">Başarı</th><th class="num">Yakıt (medyan)</th><th class="num">Iska (medyan)</th></tr></thead><tbody></tbody></table></div>
+          <div class="tblwrap"><table id="mcHistTbl" class="tbl"><thead><tr><th>Görev</th><th>Güdüm · araç</th><th>Hata modeli</th><th class="num">Başarı</th><th class="num">Yakıt (medyan)</th><th class="num">Iska (medyan)</th></tr></thead><tbody></tbody></table></div>
           <div class="stepnav"><button id="mcClear" class="sm" type="button">Temizle</button></div>
         </details>
         </details>
@@ -651,7 +711,7 @@
           <tfoot><tr><td>Toplam nominal</td><td id="dvNom" class="num"></td><td></td><td></td></tr></tfoot>
         </table>
         <p class="note">Nominal: otopilotun bozulmasız uçuşu. Bozulma ya da elle yakış eklersen rota düzeltmeleri bunları telafi eder, fark burada görünür.</p>
-        <p class="note">Apollo 11 (planlanan, Press Kit): LOI 891 + 48, DOI 22.6, MCC-2 6.4 m/s.</p>
+        <p class="note">Apollo 11: LOI 891 + 48 ve DOI 22,6 m/s (planlanan, Press Kit), MCC-2 6,4 m/s (uçuşta).</p>
         <details id="ayCmpBox" class="adv"><summary>Profil karşılaştırması</summary>
         <table id="cmptable" class="tbl cmp"><thead><tr><th>Profil</th><th class="num">Ay Δv</th><th class="num">Toplam</th><th class="num">Görev</th></tr></thead><tbody></tbody></table>
         <div class="daterow"><button id="btnCompare" class="sm">Bu tarih için hesapla</button><span id="cmpStatus" class="k"></span></div>
@@ -661,9 +721,9 @@
     </div>
 
     <div id="lab-lagrange" class="labpage" hidden>
-      <p class="labsub">Dönen çerçeve: iki cisim sabit durur, x ekseni büyük cisimden küçüğe. Dairesel kısıtlı üç cisim problemi (CR3BP); turuncu noktalar kararsız, yeşiller kararlı.</p>
+      <p class="labsub">Dönen çerçeve: iki cisim sabit durur, x ekseni büyük cisimden küçüğe. Dairesel kısıtlı üç cisim problemi (CR3BP); turuncu çarpılar kararsız, yeşil halkalar kararlı noktalar.</p>
       <canvas id="lgMap" class="chart lgmap" role="img" aria-label="Dönen çerçevede iki cisim, beş Lagrange noktası ve seçili adımın çizimi"></canvas>
-      <div class="chips" id="lgView" role="radiogroup" aria-label="Görünüm"><button class="chip" type="button" data-lgview="all">Tüm sistem</button><button class="chip" type="button" data-lgview="near">Küçük cisim yakını</button></div>
+      <div class="chips" id="lgView" role="radiogroup" aria-label="Görünüm"><button class="chip" type="button" data-lgview="all">Tüm sistem</button><button class="chip" type="button" data-lgview="near">Küçük cisim yakını</button><button class="chip" type="button" data-lgview="point">Nokta ve yol</button></div>
       <ol id="lgSteps" class="steps">
         <li class="step open" data-lgstep="1">
           <button class="sh" type="button" aria-expanded="true" aria-controls="lgSb1"><span class="sn">1</span><span class="st">Sistem</span><span class="ss" id="lgSum1"></span></button>
@@ -689,36 +749,38 @@
         <li class="step" data-lgstep="3">
           <button class="sh" type="button" aria-expanded="false" aria-controls="lgSb3"><span class="sn">3</span><span class="st">Deney</span><span class="ss" id="lgSum3"></span></button>
           <div class="sb" id="lgSb3">
-            <p class="stepsub">Bir aracı noktaya küçük bir hatayla bırakın: orada kalır mı?</p>
+            <p class="stepsub">Bir aracı noktaya küçük bir hatayla bırak: orada kalır mı?</p>
             <div class="chips" id="lgPoint" role="radiogroup" aria-label="Lagrange noktası"></div>
             <div class="frow3">
-              <label>Konum hatası<span><input id="lgDr" type="number" min="0" step="1" value="10"> km</span></label>
-              <label>Hız hatası<span><input id="lgDv" type="number" min="0" step="0.1" value="0"> m/s</span></label>
-              <label>Süre<span><input id="lgDays" type="number" min="1" max="3650" step="1" value="60"> gün</span></label>
+              <label>Konum hatası<span><input id="lgDr" type="text" inputmode="decimal" autocomplete="off" value="10"> km</span></label>
+              <label>Hız hatası<span><input id="lgDv" type="text" inputmode="decimal" autocomplete="off" value="0"> m/s</span></label>
+              <label>Süre<span><input id="lgDays" type="text" inputmode="decimal" autocomplete="off" value="60"> gün</span></label>
             </div>
+            <p id="lgFormMsg" class="note" role="status" aria-live="polite" hidden></p>
             <div class="frow"><label for="lgDir">Yön</label><select id="lgDir"><option value="x">İki cismi birleştiren doğru (x)</option><option value="y">Yörünge yönü (y)</option><option value="z">Yörünge düzlemine dik (z)</option></select></div>
             <div class="daterow"><button id="lgRun" class="primary sm" type="button">Bırak ve izle</button></div>
             <div id="lgVerdict" class="verdict info" role="status" aria-live="polite" hidden>
               <div id="lgVT" class="vt"></div>
               <div id="lgVD" class="vd"></div>
+              <div id="lgVN" class="vd" hidden></div>
               <table id="lgVTbl" class="tbl ayres"><tbody></tbody></table>
             </div>
             <canvas id="lgDist" class="chart" role="img" aria-label="Noktaya uzaklığın zamanla değişimi (logaritmik)" hidden></canvas>
-            <p id="lgDistNote" class="note" hidden>Noktaya uzaklık (logaritmik). Kararsız noktada başta düz bir çizgi: üstel büyüme. Kesikli çizgi doğrusal kuramın eğimi.</p>
+            <p id="lgDistNote" class="note" hidden>Noktaya uzaklık (logaritmik). Kararsız noktada başta düz bir çizgi: üstel büyüme. Kesikli çizgi doğrusal kuramın öngörüsü, noktalı turuncu çizgi noktanın yakını sayılan sınır.</p>
             <div class="stepnav"><button class="primary sm" type="button" data-lggo="4">Devam: Halo yörüngeleri</button></div>
           </div>
         </li>
         <li class="step" data-lgstep="4">
           <button class="sh" type="button" aria-expanded="false" aria-controls="lgSb4"><span class="sn">4</span><span class="st">Halo yörüngeleri</span><span class="ss" id="lgSum4"></span></button>
           <div class="sb" id="lgSb4">
-            <p class="stepsub">L1 ve L2 kararsızdır ama çevrelerinde kapalı yörüngeler vardır: araç noktanın çevresinde döner, az yakıtla orada tutulur. Artemis'in Gateway istasyonu L2 ailesinin NRHO üyesindedir. Yalnız Dünya–Ay.</p>
+            <p class="stepsub">L1 ve L2 kararsızdır ama çevrelerinde kapalı yörüngeler vardır: araç noktanın çevresinde döner, az yakıtla orada tutulur. Artemis için seçilen bekleme yörüngesi NRHO, L2 ailesindendir. Yalnız Dünya–Ay.</p>
             <div class="chips" id="lgFam" role="radiogroup" aria-label="Halo ailesi"><button class="chip" type="button" data-lgfam="1">L1 kuzey</button><button class="chip" type="button" data-lgfam="2">L2 güney</button><button class="chip" type="button" data-lgfam="nrho">NRHO 9:2</button></div>
             <div id="lgAzRow" class="frow"><label for="lgAz">Az</label><input id="lgAz" type="range" min="2000" max="34000" step="1000" aria-label="Düzleme dik genlik (km)"><span id="lgAzVal" class="k"></span></div>
             <div class="chips" id="lgProj" role="radiogroup" aria-label="İzdüşüm"><button class="chip" type="button" data-lgproj="xy">Üstten (x–y)</button><button class="chip" type="button" data-lgproj="xz">Yandan (x–z)</button><button class="chip" type="button" data-lgproj="yz">Önden (y–z)</button></div>
             <div class="tblwrap"><table id="lgHaloTbl" class="tbl"><tbody></tbody></table></div>
             <p id="lgHaloMsg" class="k small" role="status" aria-live="polite"></p>
             <div class="stepnav"><button id="lgFly" class="sm" type="button" hidden>Ay görevinde bu bekleme yörüngesiyle uç</button></div>
-            <p class="note">Genlik aralığı halo kodunun Richardson başlangıcı ve düzeltmesiyle yakınsadığı aralıktır (L1: 2.000–26.000 km, L2: 2.000–34.000 km); daha büyük üyeler aile boyunca süreklilik ister. Kararlılık indeksi ν: 1'e yakınsa yörünge neredeyse kararlıdır; büyüdükçe konumu korumak daha çok yakıt ister.</p>
+            <p class="note">Bu araç L1'de 2.000–26.000 km, L2'de 2.000–34.000 km genlikteki yörüngeleri hesaplar. Kararlılık indeksi ν: 1'e yakınsa yörünge neredeyse kararlıdır; büyüdükçe konumu korumak daha çok yakıt ister.</p>
           </div>
         </li>
       </ol>
@@ -728,7 +790,7 @@
     <div id="lab-saptirma" class="labpage" hidden>
       <ol id="dfSteps" class="steps">
         <li class="step open" data-step="1">
-          <button class="sh" type="button" aria-expanded="true" aria-controls="dfSb1"><span class="sn">1</span><span class="st">Hedef</span><span class="ss">Asteroit seçin</span></button>
+          <button class="sh" type="button" aria-expanded="true" aria-controls="dfSb1"><span class="sn">1</span><span class="st">Hedef</span><span class="ss">Asteroit seç</span></button>
           <div class="sb" id="dfSb1">
             <div class="daterow"><input id="dfSearch" type="search" placeholder="Asteroit ara (ad, numara ya da tanım)" aria-label="Hedef asteroit" autocomplete="off"></div>
             <ul id="dfResults" class="sresults"></ul>
@@ -739,9 +801,9 @@
           </div>
         </li>
         <li class="step locked" data-step="2">
-          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb2" disabled><span class="sn">2</span><span class="st">Yakın geçiş</span><span class="ss">Önce bir hedef seçin</span></button>
+          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb2" disabled><span class="sn">2</span><span class="st">Yakın geçiş</span><span class="ss">Önce bir hedef seç</span></button>
           <div class="sb" id="dfSb2">
-            <p class="stepsub">Dünya'ya 0,05 AB'den (≈ 19 Ay uzaklığı) yaklaştığı anlar. Birini seçin: itki ona göre planlanır.</p>
+            <p class="stepsub">Dünya'ya 0,05 AB'den (≈ 19 Ay uzaklığı) yaklaştığı anlar. Birini seç: itki ona göre planlanır.</p>
             <div id="dfScanStatus" class="k small" role="status" aria-live="polite"></div>
             <ul id="dfCas" class="cas" role="radiogroup" aria-label="Yakın geçişler"></ul>
             <div id="dfCasEmpty" class="labempty" hidden>
@@ -751,7 +813,7 @@
             <details class="adv"><summary>Tarama aralığı</summary>
               <div class="frow3">
                 <label>Başlangıç<span><input id="dfStart" type="date" min="1850-01-01" max="2149-01-01"></span></label>
-                <label>Süre<span><input id="dfYears" type="number" min="1" max="120" value="50"> yıl</span></label>
+                <label>Süre<span><input id="dfYears" type="number" data-tam min="1" max="120" value="50"> yıl</span></label>
                 <span class="bcell"><button id="dfScan" class="sm" type="button">Yeniden tara</button></span>
               </div>
             </details>
@@ -759,7 +821,7 @@
           </div>
         </li>
         <li class="step locked" data-step="3">
-          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb3" disabled><span class="sn">3</span><span class="st">İtki</span><span class="ss">Önce bir yakın geçiş seçin</span></button>
+          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb3" disabled><span class="sn">3</span><span class="st" data-en="Push">İtki</span><span class="ss">Önce bir yakın geçiş seç</span></button>
           <div class="sb" id="dfSb3">
             <div class="fttl">Nasıl itilsin?</div>
             <div class="mseg" role="radiogroup" aria-label="Saptırma yöntemi">
@@ -768,23 +830,24 @@
               <label class="mcard"><input type="radio" name="dfMethod" value="tractor"><span><b>Çekim traktörü</b><small>Araç yanında durur, kütle çekimiyle çeker</small></span></label>
             </div>
             <div class="frow3 two" id="dfKin">
-              <label>Araç kütlesi<span><input id="dfMass" type="number" value="580" min="1" step="10"> kg</span></label>
-              <label>Çarpma hızı<span><input id="dfU" type="number" value="6.1" min="0.1" step="0.1"> km/s</span></label>
+              <label>Araç kütlesi<span><input id="dfMass" type="number" value="580" min="10" step="10"> kg</span></label>
+              <label>Çarpma hızı<span><input id="dfU" type="number" value="6.1" min="0.1" max="100" step="0.1"> km/s</span></label>
             </div>
-            <details id="dfIc" class="adv ic"><summary>Önleme görevi: bu çarpıcıyı hangi roketle, ne zaman fırlatırsınız?</summary>
+            <details id="dfIc" class="adv ic"><summary>Önleme görevi: bu çarpıcıyı hangi roketle, ne zaman fırlatırsın?</summary>
               <p class="note">Araç kütlesi, çarpma hızı ve yönü serbest sayılar değildir: Dünya'dan asteroide giden yörüngeden gelirler. Her fırlatma günü ve uçuş süresi için Güneş merkezli Lambert yörüngesi kurulur; kalkış enerjisi (C3) roketin taşıyabileceği kütleyi, varıştaki göreli hız çarpma hızını ve yönünü verir.</p>
               <div class="frow"><label for="dfRocket">Roket</label><select id="dfRocket"></select></div>
               <div class="daterow"><button id="dfIcRun" class="sm" type="button">Fırlatma penceresini hesapla</button><span id="dfIcMsg" class="k small" role="status" aria-live="polite"></span></div>
               <div id="dfIcOut" hidden>
-                <canvas id="dfPork" class="chart" role="img" aria-label="Fırlatma penceresi: fırlatma günü ve uçuş süresine göre B-düzleminde kayma"></canvas>
-                <p class="note">Renk, o fırlatma günü (yatay) ve uçuş süresiyle (dikey) yakın geçişte ulaşılan kaymadır (logaritmik; sarı en büyük). Beyaz çerçeveli hücreler yakalama yarıçapını aşar: çarpacak olsaydı kurtarır. Boş bölgeler: çözüm yok ya da roket o enerjiye ulaşamaz. Mavi çember en iyi çözüm.</p>
+                <canvas id="dfPork" class="chart pork" role="img" aria-label="Fırlatma penceresi: fırlatma günü ve uçuş süresine göre B-düzleminde kayma"></canvas>
+                <p id="dfPorkVal" class="k small">Bir noktanın değerini okumak için grafiğin üstüne gel ya da dokun.</p>
+                <p class="note">Renk, o fırlatma günü (yatay) ve uçuş süresiyle (dikey) yakın geçişte ulaşılan kaymadır (logaritmik; sarı en büyük). Beyaz çizgiyle çevrili bölge yakalama yarıçapını aşar: çarpacak olsaydı kurtarır. Boş bölgeler: çözüm yok ya da roket o enerjiye ulaşamaz. Mavi çember en iyi çözüm.</p>
                 <div id="dfIcBest" class="dfout"></div>
                 <div class="stepnav"><button id="dfIcUse" class="primary sm" type="button">Bu çözümü kullan</button></div>
               </div>
             </details>
             <div id="dfGt" hidden>
               <div class="frow3">
-                <label>Araç kütlesi<span><input id="dfGtM" type="number" value="20000" min="1" step="100"> kg</span></label>
+                <label>Araç kütlesi<span><input id="dfGtM" type="number" value="20000" min="100" step="100"> kg</span></label>
                 <label>Uzaklık<span><input id="dfGtK" type="number" value="2" min="1.2" max="20" step="0.1"> × yarıçap</span></label>
                 <label>Süre<span><input id="dfGtDays" type="number" value="365" min="1" step="1"> gün</span></label>
               </div>
@@ -804,7 +867,7 @@
             </div>
             <details class="adv"><summary>Gelişmiş</summary>
               <div class="frow3 two">
-                <label>Hedefin çapı<span><input id="dfD" type="number" step="any" min="0.001"> km</span></label>
+                <label>Hedefin çapı<span><input id="dfD" type="number" step="any" min="0.001" max="1000"> km</span></label>
                 <label>Yoğunluk<span><input id="dfRho" type="number" step="50" min="300" max="8000"> kg/m³</span></label>
               </div>
               <div id="dfM" class="k small"></div>
@@ -819,7 +882,7 @@
           </div>
         </li>
         <li class="step locked" data-step="4">
-          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb4" disabled><span class="sn">4</span><span class="st">Sonuç</span><span class="ss">Önce itkiyi hesaplayın</span></button>
+          <button class="sh" type="button" aria-expanded="false" aria-controls="dfSb4" disabled><span class="sn">4</span><span class="st">Sonuç</span><span class="ss">Önce itkiyi hesapla</span></button>
           <div class="sb" id="dfSb4">
             <div id="dfRunning" class="k small" role="status" aria-live="polite" hidden></div>
             <div id="dfStale" class="stale" hidden>Ayarlar değişti: aşağıdaki sonuç eski. <button id="dfRerun" class="sm" type="button">Yeniden hesapla</button></div>
@@ -841,6 +904,7 @@
                 <p id="dfLaterNote" class="note"></p>
               </div>
               <div class="stepnav"><button id="df3d" class="sm" type="button" disabled>3B'de göster</button><button id="dfAgain" class="sm" type="button">İtkiyi değiştir</button></div>
+              <p id="df3dNote" class="k small"></p>
               <div class="stepnav"><button id="dfLink" class="sm" type="button" title="Bu deneyin tüm ayarlarını taşıyan bağlantı: açan kişi aynı hedefi, geçişi ve itkiyi görür">Bağlantıyı kopyala</button><span id="dfLinkMsg" class="k small" role="status" aria-live="polite"></span></div>
               <details class="adv"><summary>Tüm ayrıntılar</summary>
                 <div id="dfOut" class="dfout"></div>
@@ -853,8 +917,8 @@
         </li>
       </ol>
       <details id="dfHist" class="adv dfhist" hidden><summary>Denemelerim <span id="dfHistN" class="k"></span></summary>
-        <p class="note">Bu tarayıcıda hesapladığınız son denemeler. Satıra dokununca deneme aynı ayarlarla yeniden kurulur ve hesaplanır.</p>
-        <div class="tblwrap"><table id="dfHistTbl" class="tbl hist"><thead><tr><th>Hedef · geçiş</th><th>İtki</th><th class="num">Önce</th><th class="num">Kayma / gereken</th><th>Sonuç</th></tr></thead><tbody></tbody></table></div>
+        <p class="note">Bu tarayıcıda hesapladığın son denemeler. Satıra dokununca deneme aynı ayarlarla yeniden kurulur ve hesaplanır.</p>
+        <div class="tblwrap"><table id="dfHistTbl" class="tbl hist"><thead><tr><th>Hedef · geçiş</th><th data-en="Push">İtki</th><th class="num">Önce</th><th class="num">Kayma / gereken</th><th>Sonuç</th></tr></thead><tbody></tbody></table></div>
         <div class="stepnav"><button id="dfHistCsv" class="sm" type="button">CSV indir</button><button id="dfHistClear" class="sm" type="button">Temizle</button></div>
       </details>
     </div>
@@ -864,15 +928,15 @@
       <div id="cpSat">
         <div id="cpSatSum" class="dinfo"></div>
         <div class="cp-filters">
-          <label class="wide">Kontrol durumu (görev sonu + 5 yıl ≈ fırlatmadan itibaren)<select id="cpCtl"><option value="10" selected>Kontrolsüz olabilecekler (≥ 10 yıllık, son ~14 ayda yörünge koruması yok)</option><option value="5">≥ 5 yıllık</option><option value="15">≥ 15 yıllık</option><option value="20">≥ 20 yıllık</option><option value="hist">Geçmişe göre: ~14 ayda hiç yükseltilmeden serbest alçalanlar (yaştan bağımsız)</option><option value="0">Tümü (manevrasız senaryo)</option></select></label>
+          <label class="wide">Kontrol durumu (fırlatmadan bu yana geçen süreye göre)<select id="cpCtl"><option value="10" selected>Kontrolsüz olabilecekler (≥ 10 yıllık, son ~14 ayda yörünge koruması yok)</option><option value="5">≥ 5 yıllık</option><option value="15">≥ 15 yıllık</option><option value="20">≥ 20 yıllık</option><option value="hist">Geçmişe göre: ~14 ayda hiç yükseltilmeden serbest alçalanlar (yaştan bağımsız)</option><option value="0">Tümü (manevrasız senaryo)</option></select></label>
           <label>Grup<select id="cpGroup"></select></label>
           <label>Yeniden giriş<select id="cpHorizon"><option value="all">Hepsi</option><option value="d30">≤ 30 gün</option><option value="y1">≤ 1 yıl</option><option value="y5">≤ 5 yıl</option><option value="y25">≤ 25 yıl</option><option value="y100">≤ 100 yıl</option></select></label>
         </div>
         <div class="daterow"><input id="cpSatQ" type="search" placeholder="Uydu ara (ad ya da NORAD no)" aria-label="Uydu ara"></div>
         <ul id="cpSatList" class="sresults cp-list"></ul>
         <div id="cpSatDet" hidden></div>
-        <p class="note">Tahmin, CelesTrak GP kaydındaki sürüklenme terimi (B*) ve atmosfer modeline dayanan <b>kaba bir yörünge bozunması</b> hesabıdır; yeniden giriş 120 km perijede sayılır. Güneş aktivitesi gelecekte değişeceği için uzun süreli tahminlerde ±2–5× belirsizlik vardır. Yakıt bilinmediği için yeniden giriş yalnızca görev süreci bittikten sonra anlamlıdır: varsayılan süzgeç, fırlatmadan ≥ 10 yıl geçmiş (görev ömrü ≈ 5 + FCC 5 yıl kuralı) cisimleri gösterir; genç uydular (Starlink vb.) yörüngelerini korur ya da planlı olarak indirir, onların süresi yalnızca <i>manevra yapılmasa</i> senaryosudur. Süzgeç ayrıca halka açık CelesTrak <b>geçmiş yörünge verisinden</b> (son ~14 ay, 7 günde bir örnek) yörüngesini yükselten ya da sürekli itkiyle koruyan cisimleri eler; serbest alçalanlar için sürüklenme genliği yalnız B* yerine B* ile <b>gözlenen yarı büyük eksen (a) eğiminin</b> ortalamasından alınır. Geçmiş yalnız ~14 ayı kapsar: &ldquo;görev sonu + 5 yıl&rdquo; ölçütü yaşla yaklaştırılır, geçmiş ise bu aralıkta manevra yapılıp yapılmadığını gösterir. Nokta renkleri güveni belirtir (yeşil yüksek, sarı orta, gri düşük).</p>
-        <p class="note">Gerçek kayıtla karşılaştırma: 1965–2016 arasında yeniden girmiş 758 cisimde (GCAT tarihleri) 1,5–3 yıl önceki tahminlerin %87'si, 3–12 yıl öncekilerin %75'i gerçek sürenin 2 katı içinde kaldı (medyan 1,05); Temmuz 2025 – Kasım 2026 arasında yeniden girmiş 249 cisimde tahminlerin %68'i gerçeğin 0,81–1,33 katı, %95'i 2 kat içinde. Atmosfer yoğunluğu NRL MSIS 2.1 modelinden, Güneş aktivitesi CelesTrak'ın gözlenen ve tahmin edilen aylık F10.7 ve Ap değerlerinden alınır (haftalık yenilenir). GTO/Molniya türü yörüngelerde Ay–Güneş çekimi hesaba katılır: 1975–2016 arasında yeniden girmiş 464 GTO/HEO cisminde 0,7 yıldan uzun tahminlerin %88'i gerçeğin 2 katı içinde. Her tahminin yanındaki olası aralık (%68) gerçek kayıtlardan, henüz yörüngede olan cisimler de hesaba katılarak (Kaplan–Meier) ve gelecek Güneş çevrimi bilinmiyormuş gibi ayarlanmıştır; 60 yılı aşan tahminler sınanamaz.</p>
+        <p class="note">Tahmin, CelesTrak GP kaydındaki sürüklenme terimi (B*) ve atmosfer modeline dayanan <b>kaba bir yörünge bozunması</b> hesabıdır; yeniden giriş 120 km perijede (çok eksantrik yörüngelerde 60 km) sayılır. Güneş aktivitesi gelecekte değişeceği için uzun süreli tahminlerde ±2–5× belirsizlik vardır. Yakıt bilinmediği için yeniden giriş yalnızca görev süreci bittikten sonra anlamlıdır: varsayılan süzgeç, fırlatmadan ≥ 10 yıl geçmiş (görev ömrü ≈ 5 + FCC 5 yıl kuralı) cisimleri gösterir; genç uydular (Starlink vb.) yörüngelerini korur ya da planlı olarak indirir, onların süresi yalnızca <i>manevra yapılmasa</i> senaryosudur. Süzgeç ayrıca halka açık CelesTrak <b>geçmiş yörünge verisinden</b> (son ~14 ay, 7 günde bir örnek) yörüngesini yükselten ya da sürekli itkiyle koruyan cisimleri eler; serbest alçalanlar için sürüklenme genliği yalnız B* yerine B* ile <b>gözlenen yarı büyük eksen (a) eğiminin</b> ortalamasından alınır. Geçmiş yalnız ~14 ayı kapsar: &ldquo;görev sonu + 5 yıl&rdquo; ölçütü yaşla yaklaştırılır, geçmiş ise bu aralıkta manevra yapılıp yapılmadığını gösterir. Güven satırda yazar; nokta rengi de onu gösterir (yeşil yüksek, sarı orta, gri düşük). Yörüngesini koruyan uyduda güven hep düşüktür: ölçülen sürüklenme itkiyi de içerir. Liste CelesTrak'ın etkin uydu kataloğudur; boş roket gövdelerinin ve enkazın çoğu bu katalogda yoktur.</p>
+        <p class="note">Gerçek kayıtla karşılaştırma: 1965–2016 arasında yeniden girmiş 746 cisimde (tarihler: J. McDowell, GCAT, CC BY) 1,5–3 yıl önceki tahminlerin %89'u, 3–12 yıl öncekilerin %78'i gerçek sürenin 2 katı içinde kaldı (medyan 1,05); Temmuz 2025 – Kasım 2026 arasında yeniden girmiş 249 cisimde tahminlerin %68'i gerçeğin 0,73–1,30 katı, %95'i 2 kat içinde. Atmosfer yoğunluğu NRL MSIS 2.1 modelinden, Güneş aktivitesi CelesTrak'ın gözlenen ve tahmin edilen aylık F10.7 ve Ap değerlerinden alınır (haftalık yenilenir). GTO/Molniya türü yörüngelerde Ay–Güneş çekimi hesaba katılır: 1975–2016 arasında yeniden girmiş 437 GTO/HEO cisminde 0,7 yıldan uzun tahminlerin %90'ı gerçeğin 2 katı içinde. Her tahminin yanındaki olası aralık (%68) gerçek kayıtlardan, henüz yörüngede olan cisimler de hesaba katılarak (Kaplan–Meier) ve gelecek Güneş çevrimi bilinmiyormuş gibi ayarlanmıştır; 60 yılı aşan tahminler sınanamaz.</p>
       </div>
       <div id="cpAst" hidden>
         <div id="cpAstSum" class="dinfo"></div>
@@ -907,7 +971,7 @@
     <button id="btnSkyPanel" class="icon" title="Paneli aç/kapa" aria-label="Panel"><i data-icon="panel"></i></button>
   </nav>
 
-  <div id="loading"><div class="lbox"><div class="ltitle">LS19 <span class="lsub">Look Star 19</span></div><div id="loadMsg">Dokular yükleniyor…</div><div class="track"><div id="loadBar" class="fill"></div></div><button id="loadBack" hidden>Varsayılan tarihe dön</button></div></div>
+  <div id="loading"><div class="lbox"><div class="ltitle">LS19 <span class="lsub">Look Star 19</span></div><div id="loadMsg">Dokular yükleniyor…</div><div class="track"><div id="loadBar" class="fill"></div></div><button id="loadBack" hidden>Varsayılan göreve dön</button></div></div>
 </div>
 <script type="module" src="js/i18n.js"></script>
 <script type="module" src="js/app.js"></script>
@@ -915,7 +979,7 @@
 <div id="g3dPanel" class="g3dpanel" hidden role="dialog" aria-labelledby="g3dTitle">
   <div class="g3d-head"><b id="g3dTitle">Google 3B karolar (isteğe bağlı)</b><button id="g3dClose" type="button" aria-label="Kapat">×</button></div>
   <p>Kalkışta rampa çevresi (12 km) Google Photorealistic 3D Tiles ile gerçek 3B binalar, rampa yapıları ve araziyle çizilir; dışında açık lisanslı uydu görüntüsü sürer.</p>
-  <p class="note">Kendi Google Maps Platform API anahtarınız gerekir (Map Tiles API açık). Google kullanımı ücretlendirir. Anahtar yalnız bu tarayıcıda saklanır ve istekler doğrudan Google'a gider; anahtarı Google Cloud Console'da bu sitenin adresiyle (HTTP yönlendiren) kısıtlayın.</p>
+  <p class="note">Kendi Google Maps Platform API anahtarın gerekir (Map Tiles API açık). Google kullanımı ücretlendirir. Anahtar yalnız bu tarayıcıda saklanır ve istekler doğrudan Google'a gider; anahtarı Google Cloud Console'da bu sitenin adresiyle (HTTP yönlendiren) kısıtla.</p>
   <label class="g3d-key">API anahtarı <input id="g3dKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
   <label class="g3d-chk"><input id="g3dOn" type="checkbox"> Kalkışta kullan</label>
   <div class="g3d-row"><button id="g3dSave" type="button">Kaydet</button><button id="g3dDel" type="button">Anahtarı sil</button><a href="https://developers.google.com/maps/documentation/tile/3d-tiles" target="_blank" rel="noopener noreferrer">Anahtar nasıl alınır?</a></div>

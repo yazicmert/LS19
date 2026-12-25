@@ -67,7 +67,7 @@ export function attachCanvasInput(canvas, ctx) {
       const mdl = S.sats.modelOf(id);
       ctx.ui.showPick({ kind: 'sat', refresh: (tt) => {
         const i = S.sats.indexOf(id), d = i >= 0 ? S.sats.satDetails(i, tt) : null; if (!d) return null;
-        const s = S.tracker.state(id, E.utcMsFromT(tt)); if (s) { d.obsName = S.tracker.observer.name; d.obsEl = s.el; d.obsAz = s.az; d.obsRange = s.range; }
+        const s = S.tracker.state(id, E.utcMsFromT(tt)); if (s) { d.obs = S.tracker.observer; d.obsName = d.obs.name; d.obsEl = s.el; d.obsAz = s.az; d.obsRange = s.range; }
         const np = S.tracker.passes.find((p) => p.id === id && p.rise && p.set.ms > Date.now()); if (np) d.nextPass = np;
         return d; },
       actions: [watchAct(), { label: 'Yörüngesini göster', fn: () => { const i = S.sats.indexOf(id); if (i >= 0) S.sats.select(i); } }, { label: 'Kamerayla izle', fn: () => ctx.followSat(id) },

@@ -95,7 +95,7 @@ S.get_retry = lambda u, t=90: b'<html>bakim</html>'
 def tur(f):
     try: f(); return 'veri'
     except Exception as e: return type(e).__name__
-out['html'] = [tur(lambda: S.sbdb_one('433')) != 'veri', tur(lambda: S.fetch_gp_one(5)), [f for f in os.listdir(S.CACHE) if f.startswith('sbdb')]]
+out['html'] = [tur(lambda: S.sbdb_one('433')[0]) != 'veri', tur(lambda: S.fetch_gp_one(5)), [f for f in os.listdir(S.CACHE) if f.startswith('sbdb')]]
 # taze kayıt, aynı kilitle süren yavaş indirmeyi beklemez
 S.write_cache('e.json', b'1'); th = threading.Thread(target=lambda: S.cached('f.json', 60, lambda: (time.sleep(1), b'2')[1], S.SB_LOCK)); th.start(); time.sleep(.1); t = time.time(); S.cached('e.json', 60, None, S.SB_LOCK); out['beklemez'] = time.time() - t < .5; th.join()
 # JPL sırası dolunca hemen reddeder

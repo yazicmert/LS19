@@ -8,11 +8,15 @@ import { minIncl, LEGACY_SITE, dailyIncls } from './pads.js';
 import { launchWeather, pickLaunch } from './weather.js';
 import { S } from './appstate.js';
 import { DesignJob } from './designjob.js';
+import { hataMetni } from './i18n.js';
+
+// tasarım iletisi: önce çevrilir, sonra kısaltılır (kesik Türkçe metnin sözlükte karşılığı yoktur)
+export const kisa = (m, n = 200) => { const s = hataMetni(m); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 // durdurulabilen bekleme: söz sonuçlanır ya da durdurma istenir (null)
 const orStop = (p, stop) => new Promise((res, rej) => {
-  const t = setInterval(() => { if (stop()) { clearInterval(t); res(null); } }, 200);
-  p.then((x) => { clearInterval(t); res(x); }, (e) => { clearInterval(t); rej(e); });
+  const z = setInterval(() => { if (stop()) { clearInterval(z); res(null); } }, 200);
+  p.then((x) => { clearInterval(z); res(x); }, (e) => { clearInterval(z); rej(e); });
 });
 const propNeed = (D) => (D.LANDER_NEED ?? D.STAGES.slice(1).reduce((q, x) => q + x.prop, 0)) + (D.TLI_NEED ?? D.STAGES[0].prop);     // iniş aracının ve TLI'ın gerektirdiği (tasarım tabanları olmadan): fırsatlar arasındaki gerçek fark
 const propMargin = (D) => (D.STAGES[0].rocket && D.STAGES[0].rocket !== 'GENEL' ? D.STAGES[0].prop - D.TLI_NEED : null);                // gerçek roketin yakıt payı; genel kademe ihtiyaca göre boyutlanır, payı yoktur
@@ -43,7 +47,7 @@ export class WindowScanner {
   async loop(n, step, end) {
     this.scanning = true; this.cancelled = false; let err = null;
     try { for (let k = 0; k < n && !this.stopped(); k++) if ((await step(k)) === false) break; }
-    catch (e) { err = String(e.message || e).slice(0, 90); }
+    catch (e) { err = kisa(e.message || e); }
     finally { this.scanning = false; this.job.drop(); }
     end(err);
   }
@@ -61,7 +65,7 @@ export class WindowScanner {
         const D = await this.design(tFrom, cfg, () => {}); if (!D) return false;
         const wx = await orStop(weatherOf(D.LAUNCH), () => this.stopped());
         Object.assign(row, { D, wx, busy: false, cost: propNeed(D), margin: propMargin(D) });
-      } catch (err) { row.busy = false; row.err = String(err.message || err).slice(0, 80); }
+      } catch (err) { row.busy = false; row.err = kisa(err.message || err); }
       return true;
     };
     await this.loop(n, step, (err) => {
@@ -73,7 +77,7 @@ export class WindowScanner {
         if (!last || r.D.LAUNCH.t_launch - last.D.LAUNCH.t_launch >= 600) uniq.push(r); else if (r.cost < last.cost) uniq[uniq.length - 1] = r;
       }
       rows = uniq; const p = pickRow(rows);
-      const msg = this.stopped() ? 'Durduruldu.' : rows.length ? `${rows.length} fırsat · ${p.index >= 0 ? 'önerilen ★: ' : ''}${p.why}` : fail ? `Fırsat bulunamadı: ${fail}` : 'Fırsat bulunamadı.';
+      const msg = this.stopped() ? 'Durduruldu.' : rows.length ? (p.index >= 0 ? `${rows.length} fırsat · önerilen ★: ${p.why}` : `${rows.length} fırsat · ${p.why}`) : fail ? `Fırsat bulunamadı: ${fail}` : 'Fırsat bulunamadı.';
       this.launch.setDay(rows, msg, false, p);
     });
   }
@@ -84,11 +88,11 @@ export class WindowScanner {
     const step = async (k) => {
       const row = { from: E.utcString(tFrom).slice(0, 10), busy: true }; rows.push(row); this.launch.setScan(rows, `${k + 1}/${N} tasarlanıyor…`, true);
       try {
-        const D = await this.design(tFrom, cfg, (m) => this.launch.setScan(rows, `${k + 1}/${N}: ${m.slice(0, 50)}`, true)); if (!D) return false;
+        const D = await this.design(tFrom, cfg, (m) => this.launch.setScan(rows, `${k + 1}/${N}: ${kisa(m, 70)}`, true)); if (!D) return false;
         Object.assign(row, { D, busy: false, dvTot: Object.values(D.DV || {}).reduce((q, x) => q + x, 0), cost: propNeed(D), margin: propMargin(D) });
         weatherOf(D.LAUNCH).then((w) => { row.wx = w; if (!this.scanning && this.shown === rows) this.launch.setScan(rows, msgEnd); }, () => {});        // hava sonradan gelir; yeni tarama başladıysa eski satırlar çizilmez
         tFrom = D.LAUNCH.t_launch + 86400; return true;
-      } catch (err) { row.busy = false; row.err = String(err.message || err).slice(0, 90); return false; }
+      } catch (err) { row.busy = false; row.err = kisa(err.message || err); return false; }
     };
     this.shown = rows;
     await this.loop(N, step, (err) => {

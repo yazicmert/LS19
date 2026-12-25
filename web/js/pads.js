@@ -79,7 +79,9 @@ export function launchAzimuth(latDeg, incDeg) {
   return Math.abs(s) > 1 ? NaN : Math.asin(s) / D2R;
 }
 // pads.json → kimliğe göre harita; site kaydı (tasarım yapılandırması) üretir
-export function padIndex(json) { const m = new Map(); for (const p of (json && json.pads) || []) m.set(p.id, p); return m; }
+// Launch Library 2 Ay'daki iniş yerlerini de (dönüş kalkışı yapıldığı için) yörüngesel rampa sayar: Dünya rampası değildir, alınmaz (rampa_derle.mjs de almaz)
+export const ayYeri = (p) => /\bMoon$/.test(p.loc || '');
+export function padIndex(json) { const m = new Map(); for (const p of (json && json.pads) || []) if (!ayYeri(p)) m.set(p.id, p); return m; }
 export function siteOf(p) {
   if (!p || p.legacy || p.id === DEFAULT_PAD_ID) return null;                 // varsayılan rampa: yapılandırmaya yazılmaz
   const r = rangeOf(p.loc);

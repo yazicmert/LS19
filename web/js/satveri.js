@@ -3,11 +3,13 @@
 // takılma yaratıyordu. Ana iş parçacığı yalnız sütunlu tabloyu alır (gpdata.js tabloYaz / OmmTablo): sayılar kopyalanmadan aktarılır.
 import { dataAgeS, gpListe, mergeSupGP, ommFromColumns } from './gpdata.js';
 
+// X-LS19-T: verinin alındığı an. Sunucu yaş yazsaydı tarayıcının önbellekten yeniden kullandığı yanıt eski yaşı söylemeyi sürdürürdü
+const bildirilenYas = (h) => (+h.get('X-LS19-T') > 0 ? (Date.now() - h.get('X-LS19-T')) / 1000 : 0);
 const getir = async (url) => {
   const r = await fetch(url);
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).hata || ('HTTP ' + r.status));
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error([j.hata, j.ayrinti].filter(Boolean).join(': ') || 'HTTP ' + r.status); }
   const omm = gpListe(ommFromColumns(await r.json()));                // vekil sütunlu verebilir (&fmt=col); kopya ve SupGP dizi
-  return { omm, kaynak: decodeURIComponent(r.headers.get('X-LS19-Kaynak') || 'CelesTrak'), yas: dataAgeS(r.headers.get('X-LS19-Yas'), omm) };
+  return { omm, kaynak: decodeURIComponent(r.headers.get('X-LS19-Kaynak') || 'CelesTrak'), yas: dataAgeS(bildirilenYas(r.headers), omm) };
 };
 
 export class SatVeri {
@@ -19,10 +21,10 @@ export class SatVeri {
     const no = ++this.no; this.L.set(no, d.omm);
     return { no, n: d.omm.length, kaynak: d.kaynak, yas: d.yas };
   }
-  // operatör dosyaları ({ iss: adres, … }): inmeyen dosya 0 sayılır → { no (hiçbiri inmediyse 0), files: { dosya: kayıt sayısı } }
+  // operatör dosyaları ({ iss: adres, … }): inmeyen dosya null → { no (hiçbiri inmediyse 0), files: { dosya: kayıt sayısı ya da null } }
   async sup({ urls }) {
     const got = {}, files = {};
-    await Promise.all(Object.entries(urls).map(async ([f, u]) => { try { got[f] = (await getir(u)).omm; files[f] = got[f].length; } catch (e) { files[f] = 0; } }));
+    await Promise.all(Object.entries(urls).map(async ([f, u]) => { try { got[f] = (await getir(u)).omm; files[f] = got[f].length; } catch (e) { files[f] = null; } }));
     if (!Object.keys(got).length) return { no: 0, files };
     const no = ++this.no; this.S.set(no, got); return { no, files };
   }

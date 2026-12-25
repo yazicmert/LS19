@@ -21,10 +21,12 @@ const sikistir = (body) => gzipSync(Buffer.from(typeof body === 'string' || body
 export function send(body, { status = 200, sMaxAge = 0, swr = 0, headers = {} } = {}) {
   return new Response(sikistir(body), { status, headers: { ...basliklar(sMaxAge, swr), ...headers } });
 }
-export const fail = (msg, status = 503) => send({ hata: msg }, { status, sMaxAge: 60, swr: 0 });
+// hata: ziyaretçiye gösterilebilecek tek cümle; ayrinti: teknik neden (tarayıcı yalnız konsola yazar)
+const govde = (msg, e) => ({ hata: msg, ...(e ? { ayrinti: kisa(e) } : {}) });
+export const fail = (msg, status = 503, e = null) => send(govde(msg, e), { status, sMaxAge: 60, swr: 0 });
 const kisa = (e) => String((e && e.message) || e).slice(0, 160);
 // kaynak hatası → 503. Sıra doluysa CDN'e yazılmaz: sorun kaynakta değil, o andaki yoğunluktadır
-const hataYaniti = (on, e) => (e && e.mesgul ? send({ hata: on + kisa(e) }, { status: 503, headers: { 'Retry-After': '20' } }) : fail(on + kisa(e)));
+const hataYaniti = (on, e) => (e && e.mesgul ? send(govde(on, e), { status: 503, headers: { 'Retry-After': '20' } }) : fail(on, 503, e));
 
 // ---------------------------------------------------------------- girdi süzgeci
 // izinli: bu ucun parametreleri; kaynak: PERIODS anahtarı (varsa ?v=<kova> da kabul edilir). → { q } ya da { yanit } (hemen döndürülecek)
@@ -54,7 +56,7 @@ function sakla(key, k) {
   BELLEK.set(key, k); bellekBayt += k.boy;
   for (const [n, v] of BELLEK) { if (bellekBayt <= BELLEK_BAYT || n === key) break; BELLEK.delete(n); bellekBayt -= v.boy; }     // en eski yazılan önce
 }
-// sun(key, { ttl, swr, hata, loader }) → Response. loader(son) → { body, status?, headers?, ttl?, ek? }; `son`: bir önceki başarılı kaydın `ek`i ve zamanı.
+// sun(key, { ttl, swr, hata, loader }) → Response. loader(son) → { body, status?, headers?, ttl?, ek?, veriT? } (veriT: verinin kaynaktan alındığı an, X-LS19-T; verilmezse şimdi, bilinmiyorsa null); `son`: bir önceki başarılı kaydın `ek`i ve zamanı.
 export async function sun(key, { ttl, swr = 0, hata, loader }) {
   const simdi = Date.now(), k = BELLEK.get(key);
   if (k && simdi < k.bitis) return k.hata ? hataYaniti(hata, k.hata) : yanitla(k, swr);
@@ -64,7 +66,7 @@ export async function sun(key, { ttl, swr = 0, hata, loader }) {
       const son = k && k.son ? k.son : null;
       try {
         const r = await loader(son), t = Date.now(), omur = r.ttl || ttl;
-        const y = { gz: sikistir(r.body), status: r.status || 200, headers: r.headers || {}, bitis: t + omur * 1000, son: r.ek === undefined ? son : { t, ek: r.ek } };
+        const y = { gz: sikistir(r.body), status: r.status || 200, headers: { ...(r.veriT === null ? {} : { 'X-LS19-T': String(r.veriT ?? t) }), ...r.headers }, bitis: t + omur * 1000, son: r.ek === undefined ? son : { t, ek: r.ek } };
         sakla(key, y); return y;
       } catch (e) {
         if (!e.mesgul) sakla(key, { hata: e, bitis: Date.now() + HATA_S * 1000, son });
@@ -118,18 +120,18 @@ export async function celestrakGetir(url, o = {}) {
   try { return await getText(url, { tries: 1, timeoutMs: 15000, ...o }); }
   catch (e) { if (reddedildi(e)) celestrakBekle = Date.now() + 30 * 60e3; throw e; }
 }
-// önce CelesTrak, olmazsa özel depodaki kopya; { txt, kaynak, yas }
+// önce CelesTrak, olmazsa özel depodaki kopya; { txt, kaynak, t } (t: verinin CelesTrak'tan indiği an, ms; bilinmiyorsa null)
 export async function celestrakOrMirror(url, mirrorFile) {
   const bitis = Date.now() + BUTCE_MS; let ilk;
   try {
     const txt = await celestrakGetir(url, { bitis });
-    if (gpGecerli(txt)) return { txt, kaynak: 'CelesTrak', yas: 0 };
+    if (gpGecerli(txt)) return { txt, kaynak: 'CelesTrak', t: Date.now() };
     ilk = new KaynakHatasi('beklenmeyen yanıt');
   } catch (e) { ilk = e; }
   let txt;
   try { txt = await getText(DATA_RAW + mirrorFile, { tries: 2, timeoutMs: 20000, headers: dataAuth(), bitis }); if (!gpGecerli(txt)) throw new KaynakHatasi('kopya boş'); }
   catch (e) { throw new KaynakHatasi(`${kisa(ilk).slice(0, 60)} · kopya: ${kisa(e).slice(0, 60)}`); }
-  let yas = 0;
-  try { const m = JSON.parse(await getText(DATA_RAW + 'meta.json', { tries: 1, timeoutMs: 8000, headers: dataAuth(), bitis })); const t = m.indirme?.[mirrorFile] ?? m.t; if (Number.isFinite(t)) yas = Math.max(0, Math.round((Date.now() - t) / 1000)); } catch (e) { /* üst bilgi isteğe bağlı */ }
-  return { txt, kaynak: 'CelesTrak (2 saatlik kopya)', yas };
+  let t = null;
+  try { const m = JSON.parse(await getText(DATA_RAW + 'meta.json', { tries: 1, timeoutMs: 8000, headers: dataAuth(), bitis })); const x = m.indirme?.[mirrorFile] ?? m.t; if (Number.isFinite(x)) t = x; } catch (e) { /* üst bilgi isteğe bağlı */ }
+  return { txt, kaynak: 'CelesTrak kopyası', t };
 }

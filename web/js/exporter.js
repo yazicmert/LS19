@@ -13,18 +13,30 @@
 import { VirtualClock } from './vclock.js';
 import { AudioRecorder, renderAudio } from './cineaudio.js';
 import { FONTS, ACCENTS, loadFonts, normalize } from './producer.js';
+import { isEn } from './i18n.js';
 
 // gerçek zamanlayıcılar (sanal saat kurulmadan önce alınır)
 const RT = typeof window !== 'undefined' ? { st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window) } : { st: setTimeout, ct: clearTimeout };
-const realWait = (ms) => new Promise((r) => RT.st(r, ms));
+// Bekleme. Gizli sekmede sayfanın zamanlayıcıları saniyede bire, beş dakika sonra dakikada bire iner; dışa aktarım birkaç karede bir beklediğinden dururdu.
+// Bu yüzden gizliyken süreyi küçük bir işçi tutar (işçilerin zamanlayıcısı kısılmaz), süresiz bekleme de ileti kanalından geçer
+let saatci = null; const bekleyen = new Map(); let bekNo = 0;
+export function realWait(ms) {
+  if (typeof document === 'undefined' || !document.hidden) return new Promise((r) => RT.st(r, ms));
+  if (!(ms > 0)) return new Promise((r) => { const k = new MessageChannel(); k.port1.onmessage = () => { k.port1.close(); r(); }; k.port2.postMessage(0); });
+  try {
+    if (!saatci) { saatci = new Worker(URL.createObjectURL(new Blob(['onmessage = (e) => setTimeout(() => postMessage(e.data[0]), e.data[1])'], { type: 'text/javascript' }))); saatci.onmessage = (e) => { const f = bekleyen.get(e.data); bekleyen.delete(e.data); if (f) f(); }; }
+    return new Promise((r) => { const n = ++bekNo; bekleyen.set(n, r); saatci.postMessage([n, ms]); RT.st(() => { if (bekleyen.delete(n)) r(); }, ms + 1000); });
+  } catch (e) { return new Promise((r) => RT.st(r, ms)); }
+}
 
 export const CSS_W = 1920, CSS_H = 1080;                                           // yazı katmanının yerleşim boyu (CSS px)
-// cw × ch: yazı katmanının yerleşim boyu (CSS px); dikey (9:16, Reels/TikTok): 1080 × 1920 — bindirmeler kap sorgusuyla dikey yerleşime geçer (css/cinema.css)
+// cw × ch: yazı katmanının yerleşim boyu (CSS px); dikey (9:16, Reels/TikTok): 540 × 960, piksel oranı 2 — bindirmeler kap sorgusuyla
+// dikey yerleşime geçer (css/cinema.css); 1080 px'lik yerleşimde yazılar telefonda ~3 px'e iniyordu
 export const RES = {
   2160: { w: 3840, h: 2160, name: '4K', mbps: 45, level: 'ultra', cw: CSS_W, ch: CSS_H },
   1440: { w: 2560, h: 1440, name: '1440p', mbps: 24, level: 'high', cw: CSS_W, ch: CSS_H },
   1080: { w: 1920, h: 1080, name: '1080p', mbps: 12, level: 'high', cw: CSS_W, ch: CSS_H },
-  dikey: { w: 1080, h: 1920, name: '1080x1920', mbps: 12, level: 'high', cw: 1080, ch: 1920 },
+  dikey: { w: 1080, h: 1920, name: '1080x1920', mbps: 12, level: 'high', cw: 540, ch: 960 },
 };
 export const dikeyMi = (res) => { const R = RES[res]; return !!R && R.ch > R.cw; };
 export const FPS = [24, 30, 60];
@@ -47,8 +59,8 @@ export function videoBitrate(res, fps, quality = 'high') {
 export const estimateBytes = (sec, vbps, abps = 0) => Math.round(sec * (vbps + abps) / 8 * 1.01);
 // dosya adı: LS19-<fragman adı>-<çözünürlük>-<fps>fps.mp4 (Türkçe harfler sadeleşir, güvenli karakterler)
 export function fileName(cut, res, fps) {
-  const c = normalize(cut), tr = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U' };
-  const base = (c.title || 'fragman').replace(/[çğıöşüÇĞİÖŞÜ]/g, (x) => tr[x]).normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'fragman';
+  const c = normalize(cut), ad = isEn ? 'trailer' : 'fragman', tr = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U' };
+  const base = (c.title || ad).replace(/[çğıöşüÇĞİÖŞÜ]/g, (x) => tr[x]).normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || ad;
   return `LS19-${base}-${(RES[res] || RES[2160]).name}-${fps}fps.mp4`;
 }
 
@@ -74,27 +86,27 @@ export async function pickAudioConfig(AE = globalThis.AudioEncoder) {
 // bellek hedefi (dosya sistemine yazılamıyorsa): sıralı veri eklenir (her ~64 MB bir Blob parçası: tarayıcı büyük Blob'ları diske taşıyabilir);
 // geri dönük yazımlar (MP4 başlığındaki mdat boyu) sonradan ilgili parçaya yama olarak uygulanır
 export class BlobSink {
-  constructor(part = 64 * 1024 * 1024) { this.segs = []; this.pending = []; this.pendingBytes = 0; this.size = 0; this.patches = []; this.part = part; }
+  constructor(part = 64 * 1024 * 1024, B = globalThis.Blob) { this.B = B; this.segs = []; this.pending = []; this.pendingBytes = 0; this.size = 0; this.patches = []; this.part = part; }
   write(data, pos) {
     if (pos === this.size) { const c = data.slice(); this.pending.push(c); this.pendingBytes += c.byteLength; this.size += c.byteLength; if (this.pendingBytes >= this.part) this.seal(); }
     else this.patches.push({ pos, data: data.slice() });
   }
-  seal() { if (!this.pending.length) return; const start = this.size - this.pendingBytes; this.segs.push({ start, len: this.pendingBytes, parts: this.pending }); this.pending = []; this.pendingBytes = 0; }
-  // parçalar + yamalar → Blob listesi (yama bir parçanın içine düşer: o parça yeniden kurulur)
-  build(type = 'video/mp4', B = globalThis.Blob) {
+  // biriken baytlar hemen Blob olur ve sayfanın belleğinden çıkar: uzun videoda sayfada en çok bir parça tutulur
+  seal() { if (!this.pending.length) return; this.segs.push({ start: this.size - this.pendingBytes, len: this.pendingBytes, blob: new this.B(this.pending) }); this.pending = []; this.pendingBytes = 0; }
+  // parçalar + yamalar → tek Blob (yamalı parça: öncesi, yama, sonrası; baytlar kopyalanmaz)
+  build(type = 'video/mp4') {
     this.seal();
-    const segs = this.segs.map((s) => ({ ...s }));
     for (const p of this.patches) {
       let rem = p.data, at = p.pos;
-      for (const s of segs) {
+      for (const s of this.segs) {
         if (!rem.byteLength) break;
         if (at >= s.start + s.len || at < s.start) continue;
-        const flat = new Uint8Array(s.len); let o = 0; for (const q of s.parts) { if (q instanceof Uint8Array) flat.set(q, o); o += q.byteLength; }
-        const n = Math.min(rem.byteLength, s.start + s.len - at); flat.set(rem.subarray(0, n), at - s.start); s.parts = [flat]; rem = rem.subarray(n); at += n;
+        const k = at - s.start, n = Math.min(rem.byteLength, s.len - k);
+        s.blob = new this.B([s.blob.slice(0, k), rem.slice(0, n), s.blob.slice(k + n)]); rem = rem.subarray(n); at += n;
       }
       if (rem.byteLength) throw new Error('MP4 yaması dosyanın dışında');
     }
-    return new B(segs.flatMap((s) => s.parts), { type });
+    this.patches = []; return new this.B(this.segs.map((s) => s.blob), { type });
   }
 }
 
@@ -255,7 +267,7 @@ export class Exporter {
     J.venc.configure(vcfg.config);
     this.denetle(J);
   }
-  // sahne: yerleşim R.cw × R.ch CSS px (yatay 1920 × 1080, dikey 1080 × 1920), ekranda sığacak kadar küçültülmüş; çizim tam çıktı boyunda. Fizik elle, sayfa sanal saatle
+  // sahne: yerleşim R.cw × R.ch CSS px (yatay 1920 × 1080, dikey 540 × 960), ekranda sığacak kadar küçültülmüş; çizim tam çıktı boyunda. Fizik elle, sayfa sanal saatle
   async sahneKur(J) {
     const H = this.h, W = H.world, { R, cut } = J;
     if (H.cinema.on) H.cinema.stop();

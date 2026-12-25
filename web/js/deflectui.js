@@ -8,19 +8,19 @@ import { fmt } from './format.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 import { DfIsci } from './dfisci.js';
 import { sig, kmText, distText, caDist, sizeText, dateLong, etToISO, etFromISO, RHO, QUICK_TARGETS, leadChoices, defaultLead, leadText, verdictOf, needText,
-  targetSummary, caSummary, pushSummary, DIRS, dartNote, ngText, LINK_KEYS, linkFromState, stateFromLink, historyRow, historyCsv, uncertText, interceptRows, disruptionOf, laterRows, passText } from './labtext.js';
+  targetSummary, caSummary, pushSummary, DIRS, dartNote, ngText, LINK_KEYS, linkFromState, stateFromLink, historyRow, historyCsv, uncertText, interceptRows, disruptionOf, laterRows, passText, kgSayi, onceText, kmEksen, howText, jplText, not3b, etiketYeri } from './labtext.js';
 import { circlesInView } from './keyhole.js';
-import { workerOpts } from './i18n.js';
-import { covFromSbdb, massSigma, diamSigma, dvSigma, monteCarlo, ellipse, BETA_SIG } from './uncert.js';
+import { workerOpts, isEn, t as tr } from './i18n.js';
+import { covFromSbdb, massSigma, diamSigma, dvSigma, carpmaOlasiligi, ellipse, BETA_SIG } from './uncert.js';
 import { ROCKET_IDS, rocketOf, tliCapacity } from './rockets.js';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const narrow = () => window.matchMedia && matchMedia('(max-width: 760px)').matches;
-const STEP_LOCK = ['Önce bir hedef seçin', 'Önce bir yakın geçiş seçin', 'Önce itkiyi hesaplayın'];
+const STEP_LOCK = ['Önce bir hedef seç', 'Önce bir yakın geçiş seç', 'Önce itkiyi hesapla'];
 const TARAMA = { yok: 'Hedef bilgileri alınıyor…', suruyor: 'Taranıyor…', bitti: 'Yakın geçiş bulunamadı', hata: 'Tarama yapılamadı' };       // 2. adımın özeti (geçiş seçili değilken)
 const HIST_KEY = 'ls19.dfHist', HIST_MAX = 30;
-const howCell = (h) => { const td = mk('td', null, h.how); if (h.hypo) td.append(' · ', mk('span', 'k', 'çarpacak olsaydı')); return td; };
+const howCell = (h) => { const td = mk('td', null, howText(h)); if (h.hypo) td.append(' · ', mk('span', 'k', 'çarpacak olsaydı')); return td; };
 const loadHist = () => { try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(a) ? a.filter((h) => h && h.link && Number.isFinite(h.caEt)) : []; } catch (e) { return []; } };
 const saveHist = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a)); } catch (e) { /* özel pencere ya da kota: geçmiş yalnız bu oturumda kalır */ } };
 
@@ -58,6 +58,7 @@ export class DeflectUI {
   selectCa(k) { if (this.caSel === k || !this.cas[k]) return; this.gecisDegisti(k); this.renderCas(); this.refresh(); }
   setMethod(m) { const r = document.querySelector(`input[name=dfMethod][value=${m}]`); if (r && !r.checked) { r.checked = true; this.syncMethod(); this.inputsChanged(); } }
   pickLead(id) { const c = this.leads.find((q) => q.id === id && q.ok); if (!c) return; this.leadId = c.id; $('#dfApply').value = etToISO(c.et, false); this.renderLeads(); this.inputsChanged(); }
+  parcalanma(m, U) { return disruptionOf(m, U, this.mass(), parseFloat($('#dfD').value), parseFloat($('#dfRho').value)); }      // ratio ≥ 1: çarpma bu asteroidi parçalar
   // seçili yakın geçişin çevresinde nominal yol (olay 'path' → { ca, path }); brifingin yakın geçiş sahnesi
   requestPath() {
     if (!this.target || this.caSel < 0 || this.busy) return false;
@@ -93,6 +94,8 @@ export class DeflectUI {
     // önleme görevi: roketler (başarımı yayımlanmış olanlar), fırlatma penceresi, en iyi çözümü uygula
     const rs = $('#dfRocket'); for (const id of ROCKET_IDS) if (tliCapacity(id) > 0) { const o = document.createElement('option'); o.value = id; o.textContent = rocketOf(id).name; rs.appendChild(o); }
     rs.value = 'FH';
+    for (const ev of ['pointermove', 'pointerdown']) $('#dfPork').addEventListener(ev, (e) => this.porkOku(e));
+    $('#dfPork').addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.porkOku(null); });
     $('#dfIcRun').addEventListener('click', () => this.porkchop());
     $('#dfIcUse').addEventListener('click', () => this.useIntercept());
     rs.addEventListener('change', () => { const yon = $('#dfDir').value; this.resetIc(); if ($('#dfDir').value !== yon) this.inputsChanged(); });      // önleme yönü silindiyse sonuç artık bu ayarların değil
@@ -129,7 +132,7 @@ export class DeflectUI {
   // ---------------------------------------------------------------- 1 · hedef
   search(q) {
     const A = this.asts, ul = $('#dfResults'), L = q ? A.search(q) : [];
-    if (q && !L.length) { listeKur(ul, [{ li: mk('li', 'dim', A.n ? 'Eşleşen asteroit yok' : 'Katalog yükleniyor…') }]); return; }
+    if (q && !L.length) { listeKur(ul, [{ li: mk('li', 'dim', A.n ? A.aramaNotu() : (A.info && A.info.status) || 'Katalog yükleniyor…') }]); return; }
     listeKur(ul, L.map((i) => {
       const c = A.C.cls[i], des = A.C.des[i];
       return { li: mk('li', null, `${A.label(i)} · ${(CLASS_TR[c] || c || '').split(' (')[0]}${A.C.pha[i] ? ' · potansiyel tehlikeli' : ''}`), sec: () => { this.kutu.bitti(); this.setTargetDes(des); } };
@@ -165,8 +168,8 @@ export class DeflectUI {
       }
     }
     const msrc = { GM: d.GM || 0, GMsig: d.GMsig || 0, D: d.D, Dsig: d.Dsig || 0, Dmeasured: !!d.Dmeas, alb: d.alb, albSig: d.albSig || 0, rhoMeasured: !!d.rhoMeas };
-    Object.assign(this.target, { el, src, ng, cov, msrc, ca: (det && det.ca_data) || [], Dkm: d.D, GM: d.GM || (A.C.gm[i] > 0 ? A.C.gm[i] : 0) });
-    $('#dfD').value = +d.D.toPrecision(4); this.massEdited = false; $('#dfRho').value = d.rho || RHO(d.spec);
+    Object.assign(this.target, { cc: det && det.orbit && det.orbit.condition_code != null ? +det.orbit.condition_code : d.cc, el, src, ng, cov, msrc, ca: (det && det.ca_data) || [], Dkm: d.D, GM: d.GM || (A.C.gm[i] > 0 ? A.C.gm[i] : 0) });
+    $('#dfD').value = d.D > 0 ? +d.D.toPrecision(4) : ''; this.massEdited = false; $('#dfRho').value = d.rho || RHO(d.spec);
     if (L && L.D && L.rho) { $('#dfD').value = L.D; $('#dfRho').value = L.rho; this.massEdited = true; }
     this.renderTarget(d); this.renderMass(); this.refresh();
     this.emit('target', d);
@@ -178,7 +181,7 @@ export class DeflectUI {
     if (!d) { tg.appendChild(mk('div', 'k', 'Ayrıntılar alınıyor…')); return; }
     tg.appendChild(mk('div', null, [d.cls, d.D > 0 ? 'Ø ' + sizeText(d.D) : '', `H ${fmt(d.H, 1)}`].filter(Boolean).join(' · ')));
     if (d.moid != null) tg.appendChild(mk('div', null, `Dünya yörüngesine en çok ${distText(d.moid * AU)} yaklaşır (MOID)${d.sentry ? ` · Sentry çarpma olasılığı ${sig(d.sentry.ip, 2)}` : ''}`));
-    if (d.moid > 0.05) tg.appendChild(mk('div', 'hint', 'Yörüngesi Dünya\'ya 0,05 AB\'den fazla yaklaşmıyor: yakın geçiş bulunamayabilir. Apophis gibi daha yakın bir hedef de deneyebilirsiniz.'));
+    if (d.moid > 0.05) tg.appendChild(mk('div', 'hint', 'Yörüngesi Dünya\'ya 0,05 AB\'den fazla yaklaşmıyor: yakın geçiş bulunamayabilir. Apophis gibi daha yakın bir hedef de deneyebilirsin.'));
     tg.appendChild(mk('div', 'k', 'Başlangıç durumu: ' + T.src));
     if (T.cov) { const n = mk('div', 'k', 'Yörünge kovaryansı: JPL'); n.title = 'Yörüngenin gözlemlerden gelen belirsizliği: sonuçta çarpma olasılığı ve geçiş noktasının belirsizlik elipsi buna dayanır.'; tg.appendChild(n); }
     if (T.ng) { const n = mk('div', 'k', ngText(T.ng)); n.title = 'Isıl ışımanın (Yarkovsky etkisi) yörünge boyunca küçük ama sürekli itkisi: JPL bunu gözlemlerden kestirir. Yüzyıllık taşımalarda yakın geçişi binlerce km kaydırabilir; motor bunu hesaba katar.'; tg.appendChild(n); }
@@ -187,7 +190,7 @@ export class DeflectUI {
     const D = parseFloat($('#dfD').value), rho = parseFloat($('#dfRho').value);
     return massOf({ D, rho, GM: this.target && this.target.GM && !this.massEdited ? this.target.GM : 0 });
   }
-  renderMass() { if (this.target) $('#dfM').textContent = `Kütle ≈ ${sig(this.mass(), 3)} kg${this.target.GM && !this.massEdited ? ' (ölçülmüş GM)' : ''}`; }
+  renderMass() { if (this.target) $('#dfM').textContent = `Kütle ≈ ${kgSayi(this.mass(), 2)} kg${this.target.GM && !this.massEdited ? ' (ölçülmüş GM)' : ''}`; }
 
   // ---------------------------------------------------------------- 2 · yakın geçiş
   // seçili geçiş değişti (k; -1: yok): ona bağlı her şey — süren hesap, sonuç, fırlatma penceresi, itki seçenekleri — birlikte sıfırlanır
@@ -199,7 +202,7 @@ export class DeflectUI {
   taramaHatasi(m) { this.scanSt = 'hata'; $('#dfScanStatus').textContent = m; this.refresh(); this.emit('error', m); }
   scan() {
     const T = this.target; if (!T || !T.el) return;
-    const start = $('#dfStart').value, years = Math.max(1, Math.min(120, +$('#dfYears').value || 50));
+    const start = $('#dfStart').value, years = Math.max(1, Math.min(120, Math.round(+$('#dfYears').value) || 50));          // tam yıl: bağlantı da tam yıl taşır
     if (!/^\d{4}-\d\d-\d\d$/.test(start)) { if (this.scanned) $('#dfScanStatus').textContent = 'Başlangıç tarihi geçersiz.'; else this.taramaHatasi('Başlangıç tarihi geçersiz.'); return; }
     this.gecisDegisti(-1); this.cas = []; this.scanId++; this.scanSt = 'suruyor'; this.scanIn = { start, years };
     $('#dfScanStatus').textContent = 'Yakın geçişler taranıyor…';
@@ -225,19 +228,19 @@ export class DeflectUI {
     this.cas.forEach((c, k) => {
       const li = mk('li'), b = mk('button', 'cacard'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === this.caSel ? 'true' : 'false');
       const date = etToISO(c.et), [yy, mo, dd] = date.slice(0, 10).split('-'), key = `${yy}-${MON[+mo - 1]}-${dd}`, j = jpl.find((x) => x.cd && x.cd.slice(0, 11) === key), cd = caDist(c.dist);
-      const sub = [cd.sub, c.bp ? `v∞ ${fmt(c.bp.vinf, 1)} km/s` : '', j ? `JPL ile uyumlu (${kmText(+j.dist * AU)})` : ''].filter(Boolean).join(' · ');
+      const sub = [cd.sub, c.bp ? `v∞ ${fmt(c.bp.vinf, 1)} km/s` : '', jplText(c.dist, j, this.target.cc)].filter(Boolean).join(' · ');
       const head = mk('span', 'cd', dateLong(c.et)); if (k === closest && this.cas.length > 1) head.appendChild(mk('span', 'badge', 'en yakın'));
       b.append(head, mk('span', 'cm', cd.main), mk('span', 'cs', sub));
       b.addEventListener('click', () => this.selectCa(k));
       li.appendChild(b); ul.appendChild(li);
     });
     if (this.scanned) {
-      st.textContent = `${dateLong(this.scanEt0)} – ${dateLong(this.scanEt1)} arası: ${this.cas.length ? this.cas.length + ' yakın geçiş (0,05 AB\'den yakın)' : 'yakın geçiş yok'} · ${fmt(this.scanMs / 1000, 1)} s`;
+      st.textContent = `${dateLong(this.scanEt0)} – ${dateLong(this.scanEt1)} arası: ${this.cas.length === 1 ? '1 yakın geçiş (0,05 AB\'den yakın)' : this.cas.length ? this.cas.length + ' yakın geçiş (0,05 AB\'den yakın)' : 'yakın geçiş yok'} · ${fmt(this.scanMs / 1000, 1)} s`;
     }
     empty.hidden = !(this.scanned && !this.cas.length);
     if (!empty.hidden) {
       const yrs = this.scanIn.years;
-      $('#dfEmptyTxt').textContent = yrs < 120 ? 'Bu hedef taranan aralıkta Dünya\'ya yaklaşmıyor. Taramayı uzatabilir ya da başka bir hedef seçebilirsiniz.' : 'Bu hedef 120 yıl boyunca Dünya\'ya yaklaşmıyor. Başka bir hedef seçin.';
+      $('#dfEmptyTxt').textContent = yrs < 120 ? 'Bu hedef taranan aralıkta Dünya\'ya yaklaşmıyor. Taramayı uzatabilir ya da başka bir hedef seçebilirsin.' : 'Bu hedef 120 yıl boyunca Dünya\'ya yaklaşmıyor. Başka bir hedef seç.';
       $('#dfLonger').hidden = yrs >= 120;
     }
     $('#dfNext2').disabled = this.caSel < 0;
@@ -248,7 +251,7 @@ export class DeflectUI {
     const L = this.linkRun; this.linkRun = null;
     if (L.caDay) {
       const k = this.cas.findIndex((c) => etToISO(c.et, false) === L.caDay);
-      if (k < 0) { $('#dfScanStatus').textContent = `Bağlantıdaki yakın geçiş (${L.caDay}) bu taramada yok: bir geçiş seçin.`; return; }
+      if (k < 0) { $('#dfScanStatus').textContent = `Bağlantıdaki yakın geçiş (${L.caDay}) bu taramada yok: bir geçiş seç.`; return; }
       this.caSel = k; this.renderCas();
     }
     if (this.caSel < 0) return;
@@ -283,7 +286,7 @@ export class DeflectUI {
     const msg = $('#dfLinkMsg'); if (!this.result || !this.resLink) return;                // ekrandaki sonucun bağlantısı (geçmiş temizlense de)
     const url = this.linkUrl(this.resLink);
     try { await navigator.clipboard.writeText(url); msg.textContent = 'Bağlantı kopyalandı.'; }
-    catch (e) { msg.textContent = ''; window.prompt('Bağlantıyı kopyalayın:', url); }
+    catch (e) { msg.textContent = ''; window.prompt(tr('Bağlantıyı kopyala:'), url); }
     setTimeout(() => { if (msg.textContent === 'Bağlantı kopyalandı.') msg.textContent = ''; }, 4000);
   }
   // ---------------------------------------------------------------- deneme geçmişi
@@ -308,15 +311,15 @@ export class DeflectUI {
   downloadCsv() {
     if (!this.hist.length) return;
     const rows = this.hist.map((h) => ({ ...h, link: this.linkUrl(h.link) }));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([historyCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'ls19_saptirma_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff', historyCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    a.download = isEn ? 'ls19_deflection_runs.csv' : 'ls19_saptirma_denemeleri.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   // ---------------------------------------------------------------- önleme görevi (fırlatma penceresi)
   // çözüm yalnız hesaplandığı roket ve geçiş için geçerlidir: biri değişince süren hesap bırakılır, sonuç ve önleme yönü silinir
   resetIc() {
     if (this.isci.kind === 'porkchop') this.isci.iptal();
-    this.pc = null; $('#dfIcOut').hidden = true; $('#dfIcMsg').textContent = '';
+    this.pc = this.pcG = null; $('#dfIcOut').hidden = true; $('#dfIcMsg').textContent = '';
     if ($('#dfDir').value === 'vec') $('#dfDir').value = 'along';
     this.icDir = null; $('#dfDir').querySelector('option[value=vec]').disabled = true;
   }
@@ -330,13 +333,18 @@ export class DeflectUI {
     if (!this.target || !this.cas[this.caSel] || this.busy) return null;
     const M = this.mass(), beta = +$('#dfBeta').value; return M > 0 && beta >= 1 ? { M, beta } : null;
   }
+  // penceredeki kaymalar hesaplandığı kütle ve β içindir: biri değişince yazıyla söylenir, eski değere dönülünce uyarı kalkar
+  pencereMesaji(m = this.icMsg) {
+    this.icMsg = m; const g = this.pcG, eski = g && (g.M !== this.mass() || g.beta !== +$('#dfBeta').value);
+    $('#dfIcMsg').textContent = eski ? 'Asteroidin kütlesi ya da β değişti: bu pencere eski değerlerle, yeniden hesapla.' : m;
+  }
   // fırlatma penceresini iste; rockets verilirse (brifing) her roketin en iyi çözümü de döner
   pencere(rocket, rockets = null) {
     const dugme = (kapali, metin = '') => { $('#dfIcRun').disabled = kapali; $('#dfIcMsg').textContent = metin; };
-    this.isci.iptal(); dugme(true, 'Hesaplanıyor…');
-    this.isci.iste('porkchop', { p: { ca: this.caSel, rocket, ...(rockets ? { rockets } : {}), ...this.pencereGirdisi() } }, {
+    this.isci.iptal(); dugme(true, 'Hesaplanıyor…'); const girdi = this.pencereGirdisi();
+    this.isci.iste('porkchop', { p: { ca: this.caSel, rocket, ...(rockets ? { rockets } : {}), ...girdi } }, {
       ilerleme: (m) => { $('#dfIcMsg').textContent = m; this.emit('progress', m); },
-      bitti: (d) => { dugme(false); this.renderPork(d.r, rocket); this.emit('intercepts', d.r); },
+      bitti: (d) => { dugme(false); this.pcG = girdi; this.renderPork(d.r, rocket); this.emit('intercepts', d.r); },
       hata: (m) => { dugme(false, 'Hata: ' + m); this.emit('error', m); },
       iptal: () => { dugme(false); this.emit('iptal', 'intercepts'); },
     });
@@ -345,8 +353,8 @@ export class DeflectUI {
   renderPork(r, rocket) {
     this.pc = r; const b = r.best;
     $('#dfIcOut').hidden = false;
-    if (!b) { $('#dfIcMsg').textContent = 'Bu roketle bu geçişten önce ulaşılabilen bir önleme yörüngesi bulunamadı.'; $('#dfIcBest').replaceChildren(); $('#dfIcUse').disabled = true; this.drawPork(); return; }
-    $('#dfIcMsg').textContent = `${fmt(r.nL * r.nT, 0)} yörünge denendi. En büyük kayma ${kmText(b.shift)}: yakalama yarıçapının %${fmt(100 * b.shift / r.bE, b.shift < 0.1 * r.bE ? 1 : 0)}.`; $('#dfIcUse').disabled = false;
+    if (!b) { this.pencereMesaji('Bu roketle bu geçişten önce ulaşılabilen bir önleme yörüngesi bulunamadı.'); $('#dfIcBest').replaceChildren(); $('#dfIcUse').disabled = true; this.drawPork(); return; }
+    this.pencereMesaji(tr(`${fmt(r.nL * r.nT, 0)} yörünge denendi. En büyük kayma ${kmText(b.shift)}: yakalama yarıçapının %${fmt(100 * b.shift / r.bE, b.shift < 0.1 * r.bE ? 1 : 0)}.`) + (this.parcalanma(b.m, b.U).ratio >= 1 ? ' ' + tr('Ama bu çarpıcı asteroidi parçalar: kaymalar geçersiz.') : '')); $('#dfIcUse').disabled = false;
     const tb = mk('table', 'tbl');
     for (const [k, v] of interceptRows(b, r.bE, rocketOf(rocket).name)) { const tr = mk('tr'); tr.append(mk('td', null, k), mk('td', 'num', v)); tb.appendChild(tr); }
     $('#dfIcBest').replaceChildren(tb);
@@ -355,26 +363,52 @@ export class DeflectUI {
   drawPork() {
     const r = this.pc; if (!r) return;
     const P0 = this.prep($('#dfPork')); if (!P0) return;
-    const { g, w, h } = P0, L = 40, R = 6, T = 24, B = 22, cw = (w - L - R) / r.nL, ch = (h - T - B) / r.nT, DAY = 86400;
+    const { g, w, h } = P0, L = 40, R = 6, T = 24, B = 50, cw = (w - L - R) / r.nL, ch = (h - T - B) / r.nT, DAY = 86400;
+    this.porkG = { L, R, T, B, w, h };
     g.fillStyle = '#0d1118'; g.fillRect(L, T, w - L - R, h - T - B);
-    // renk: kayma, örgünün kendi aralığında (en büyüğün 1/1000'i → en büyük) logaritmik; koyu mor → turuncu → sarı. Yakalama yarıçapını aşan hücreler (kurtarır) beyaz çerçeveli
+    // renk: kayma, örgünün kendi aralığında (en büyüğün 1/1000'i → en büyük) logaritmik; mor → turuncu → sarı (en koyusu da boş zeminden 3:1 ayrılır). Yakalama yarıçapını aşan bölge (kurtarır) beyaz çizgiyle çevrili
     let mx = 0; for (const v of r.shift) if (v > mx) mx = v;
-    const lo = Math.log10(mx / 1000), stops = [[0, [60, 40, 110]], [0.55, [230, 90, 60]], [1, [255, 236, 150]]];
-    const col = (v) => {
-      const t = Math.max(0, Math.min(1, (Math.log10(v) - lo) / 3)); let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
-      const [t0, c0] = stops[k], [t1, c1] = stops[k + 1], f = (t - t0) / (t1 - t0); return `rgb(${c0.map((x, i) => Math.round(x + (c1[i] - x) * f)).join(',')})`;
-    };
-    for (let i = 0; i < r.nL; i++) for (let j = 0; j < r.nT; j++) {
-      const v = r.shift[i * r.nT + j]; if (!Number.isFinite(v)) continue;
-      const x = L + i * cw, y = h - B - (j + 1) * ch;
-      g.fillStyle = col(v); g.fillRect(x, y, Math.ceil(cw), Math.ceil(ch));
-      if (v >= r.bE) { g.strokeStyle = '#ffffff'; g.strokeRect(x + 0.5, y + 0.5, Math.max(1, cw - 1), Math.max(1, ch - 1)); }
+    const lo = Math.log10(mx / 1000), stops = [[0, [112, 88, 190]], [0.55, [230, 90, 60]], [1, [255, 236, 150]]];
+    const renk = (t) => { let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++; const [t0, c0] = stops[k], [t1, c1] = stops[k + 1], f = (t - t0) / (t1 - t0); return `rgb(${c0.map((x, i) => Math.round(x + (c1[i] - x) * f)).join(',')})`; };
+    const col = (v) => renk(Math.max(0, Math.min(1, (Math.log10(v) - lo) / 3)));
+    for (let i = 0; i < r.nL; i++) for (let j = 0; j < r.nT; j++) { const v = r.shift[i * r.nT + j]; if (Number.isFinite(v)) { g.fillStyle = col(v); g.fillRect(L + i * cw, h - B - (j + 1) * ch, Math.ceil(cw), Math.ceil(ch)); } }
+    // kurtaran bölgenin sınırı (hücreler 1 pikselden ince olabilir): dışı beyaz, içi koyu çizgi; açık sarı hücrelerin yanında da seçilir
+    const ic = (a, b) => a >= 0 && a < r.nL && b >= 0 && b < r.nT && r.shift[a * r.nT + b] >= r.bE;
+    if (mx >= r.bE) for (const [renkS, d] of [['#0d1118', 0], ['#ffffff', 1]]) {
+      g.fillStyle = renkS;
+      for (let i = 0; i < r.nL; i++) for (let j = 0; j < r.nT; j++) {
+        if (!ic(i, j)) continue; const x = L + i * cw, y = h - B - (j + 1) * ch, X = Math.ceil(cw), Y = Math.ceil(ch);
+        if (!ic(i - 1, j)) g.fillRect(x - d, y, 1, Y); if (!ic(i + 1, j)) g.fillRect(x + cw - 1 + d, y, 1, Y);
+        if (!ic(i, j + 1)) g.fillRect(x, y - d, X, 1); if (!ic(i, j - 1)) g.fillRect(x, y + ch - 1 + d, X, 1);
+      }
     }
     g.strokeStyle = '#3a4150'; g.strokeRect(L, T, w - L - R, h - T - B);
     g.fillStyle = '#9aa3b2'; g.fillText('uçuş süresi (gün) ↑ · fırlatma günü →', 6, 12);
     for (let j = 0; j < r.nT; j += Math.max(1, Math.round(r.nT / 5))) g.fillText(fmt((r.j0 + j) * r.h / DAY, 0), 4, h - B - j * ch - 2);
-    for (let i = 0; i < r.nL; i += Math.max(1, Math.round(r.nL / 4))) g.fillText(etToISO(r.L0 + i * r.h, false).slice(0, 7), Math.min(L + i * cw, w - 48), h - 7);
+    const kisa = r.nL * r.h / DAY < 150; let sonX = -Infinity;                      // kısa pencerede ay adı yinelenirdi: gün de yazılır
+    for (let i = 0; i < r.nL; i += Math.max(1, Math.round(r.nL / (kisa ? 3 : 4)))) { const s = etToISO(r.L0 + i * r.h, false).slice(0, kisa ? 10 : 7), b = g.measureText(s).width, x = Math.min(L + i * cw, w - b - 2); if (x > sonX + 5) { g.fillText(s, x, h - B + 13); sonX = x + b; } }
     if (r.best) { const b = r.best; g.strokeStyle = '#5ee7ff'; g.lineWidth = 2; g.beginPath(); g.arc(L + (b.i + 0.5) * cw, h - B - (b.j + 0.5) * ch, 6, 0, 7); g.stroke(); g.lineWidth = 1; }
+    if (!(mx > 0)) return;
+    // renk ölçeği: 10'un kuvvetleri ve (aralıktaysa) yakalama yarıçapı bE
+    const by = h - 30, bw = w - L - R, bx = (v) => L + (Math.log10(v) - lo) / 3 * bw;
+    for (let k = 0; k < 60; k++) { g.fillStyle = renk((k + 0.5) / 60); g.fillRect(L + k * bw / 60, by, Math.ceil(bw / 60), 7); }
+    g.fillStyle = '#9aa3b2'; g.fillText('kayma', 4, by + 7);
+    const dolu = [];
+    if (r.bE >= 10 ** lo && r.bE <= mx) { const x = bx(r.bE); g.fillStyle = '#ffffff'; g.fillRect(x - 1, by - 2, 2, 11); const tw = g.measureText('bE').width, q = Math.min(Math.max(x - tw / 2, L), w - tw - 2); g.fillText('bE', q, h - 7); dolu.push([q - 6, q + tw + 6]); }
+    g.fillStyle = '#9aa3b2';
+    for (let e = Math.ceil(lo); 10 ** e <= mx; e++) {
+      const x = bx(10 ** e), tx = kmEksen(10 ** e), tw = g.measureText(tx).width, q = Math.min(Math.max(x - tw / 2, L), w - tw - 2); g.fillRect(x, by + 7, 1, 3);
+      if (!dolu.some((d) => q < d[1] && q + tw > d[0])) { g.fillText(tx, q, h - 7); dolu.push([q - 6, q + tw + 6]); }
+    }
+  }
+  // fırlatma penceresinde işaretçinin altındaki hücrenin değeri (fare ya da dokunma); e null: ipucu
+  porkOku(e) {
+    const r = this.pc, G = this.porkG, el = $('#dfPorkVal'), ipucu = 'Bir noktanın değerini okumak için grafiğin üstüne gel ya da dokun.';
+    if (!e || !r || !G) { el.textContent = ipucu; return; }
+    const q = $('#dfPork').getBoundingClientRect(), i = Math.floor((e.clientX - q.left - G.L) / (G.w - G.L - G.R) * r.nL), j = Math.floor((G.h - G.B - (e.clientY - q.top)) / (G.h - G.T - G.B) * r.nT);
+    if (!(i >= 0 && i < r.nL && j >= 0 && j < r.nT)) { el.textContent = ipucu; return; }
+    const v = r.shift[i * r.nT + j];
+    el.textContent = tr('Fırlatma günü {0}, uçuş {1} gün: {2}', dateLong(r.L0 + i * r.h), fmt((r.j0 + j) * r.h / 86400, 0), Number.isFinite(v) ? tr('kayma {0}', kmText(v)) : tr('çözüm yok'));
   }
   // en iyi çözümü itkiye uygula (brifing: seçilen roketin en iyisi; b ve roket verilir)
   useIntercept(b = this.pc && this.pc.best, rocket = null) {
@@ -384,7 +418,7 @@ export class DeflectUI {
     $('#dfMass').value = Math.floor(b.m); $('#dfU').value = +b.U.toFixed(2);
     $('#dfApply').value = etToISO(b.etA, false); this.leadId = null; this.renderLeads();
     this.setIcDir(b.uDir); this.inputsChanged();
-    $('#dfIcMsg').textContent = 'Çözüm uygulandı: kütle, çarpma hızı, çarpma günü ve yönü önleme yörüngesinden. Şimdi Hesapla.';
+    this.pencereMesaji('Çözüm uygulandı: kütle, çarpma hızı, çarpma günü ve yönü önleme yörüngesinden. Şimdi Hesapla.');
   }
 
   // ---------------------------------------------------------------- 3 · itki
@@ -414,11 +448,11 @@ export class DeflectUI {
     const box = $('#dfLeads'); box.replaceChildren();
     for (const c of this.leads) {
       if (!c.ok) continue;
-      const b = mk('button', 'chip' + (this.leadId === c.id ? ' on' : ''), c.label + ' önce'); b.type = 'button'; b.setAttribute('aria-pressed', this.leadId === c.id ? 'true' : 'false');
+      const b = mk('button', 'chip' + (this.leadId === c.id ? ' on' : ''), onceText(c.label)); b.type = 'button'; b.setAttribute('aria-pressed', this.leadId === c.id ? 'true' : 'false');
       b.addEventListener('click', () => { this.leadId = c.id; $('#dfApply').value = etToISO(c.et, false); this.renderLeads(); this.inputsChanged(); });
       box.appendChild(b);
     }
-    if (!box.children.length && this.leads.length) box.appendChild(mk('span', 'k', 'Yakın geçişe çok az kaldı: itki tarihini "Gelişmiş" bölümünden seçin.'));
+    if (!box.children.length && this.leads.length) box.appendChild(mk('span', 'k', 'Yakın geçişe çok az kaldı: itki tarihini "Gelişmiş" bölümünden seç.'));
     this.applyReadout();
   }
   applyReadout() {
@@ -444,26 +478,27 @@ export class DeflectUI {
     this.girdiNo++;
     this.applyReadout(); this.setMsg('');
     if (this.method() === 'tractor') { const q = this.readParams(); $('#dfGtF').textContent = q.F > 0 ? `Çekim kuvveti F = G·M·m/d² ≈ ${sig(q.F, 3)} N (${fmt(q.gk * q.R, 0)} m uzaklıkta); asteroide verdiği ivme G·m/d² kütlesinden bağımsızdır.` : ''; }
+    if (this.pcG) this.pencereMesaji();
     if (this.result) { this.stale = true; if (this.isci.kind !== 'deflect') $('#dfStale').hidden = false; }
     this.refresh();
   }
   setMsg(t, err = false) { const el = $('#dfStatus'); el.textContent = t; el.classList.toggle('err', !!err); }
   validate(p, ca) {
-    if (!(p.M > 0)) return 'Gelişmiş bölümünde hedefin çapını ve yoğunluğunu girin.';
-    if (!Number.isFinite(p.etApply)) return 'İtki tarihini seçin.';
+    if (!(p.M > 0)) return 'Gelişmiş bölümünde hedefin çapını ve yoğunluğunu gir.';
+    if (!Number.isFinite(p.etApply)) return 'İtki tarihini seç.';
     if (p.etApply < this.scanEt0) return `İtki tarihi tarama başlangıcından (${dateLong(this.scanEt0)}) önce olamaz.`;
     if (!(p.etApply < ca.et - 3600)) return 'İtki, yakın geçişten önce olmalı.';
     if (p.method === 'kinetic' && !(p.m > 0 && p.U > 0 && p.beta >= 1)) return 'Araç kütlesi ve çarpma hızı pozitif, β ≥ 1 olmalı.';
     if (p.method === 'thrust' && !(p.F > 0 && p.days > 0)) return 'Kuvvet ve süre pozitif olmalı.';
     if (p.method === 'tractor' && !(p.gm > 0 && p.days > 0 && p.R > 0)) return 'Araç kütlesi, süre ve asteroidin çapı pozitif olmalı.';
     if (p.method === 'tractor' && !(p.gk >= 1.2)) return 'Araç yüzeyin üstünde durmalı: uzaklık en az 1,2 yarıçap.';
-    if (p.dir === 'vec' && !p.dirVec) return 'Önleme yönü yok: önce fırlatma penceresini hesaplayın ya da başka bir yön seçin.';
-    if (p.method !== 'kinetic' && p.etApply + p.days * 86400 >= ca.et - 3600) return 'İtki süresi yakın geçişe kadar bitmeli: süreyi kısaltın ya da daha erken başlatın.';
+    if (p.dir === 'vec' && !p.dirVec) return 'Önleme yönü yok: önce fırlatma penceresini hesapla ya da başka bir yön seç.';
+    if (p.method !== 'kinetic' && p.etApply + p.days * 86400 >= ca.et - 3600) return 'İtki süresi yakın geçişe kadar bitmeli: süreyi kısalt ya da daha erken başlat.';
     return '';
   }
   compute() {
     const ca = this.cas[this.caSel]; if (!this.target || !ca) { this.setStep(2); return; }
-    const q = this.readParams(), bad = this.validate(q, ca);
+    const q = this.readParams(), bad = this.mass() > 0 ? this.validate(q, ca) : 'Hedefin çapı ve yoğunluğu gerekli: JPL bu cismin çapını vermiyorsa bir değer gir.';
     if (bad) { this.setMsg(bad, true); this.setStep(3); this.emit('error', bad); return; }
     const p = { ca: this.caSel, ...q, D: parseFloat($('#dfD').value), rho: parseFloat($('#dfRho').value), elleKutle: this.massEdited };
     const link = this.linkState(), girdi = this.girdiNo;                    // sonuç bu ayarlarındır: beklerken alanlar değişirse "eski" sayılır
@@ -497,28 +532,28 @@ export class DeflectUI {
     $('#dfRunning').hidden = true; $('#dfResult').hidden = false; $('#dfStale').hidden = !this.stale; $('#df3d').disabled = false;
     const box = $('#dfVerdict'); box.className = 'verdict ' + v.kind; this.verdict = v;
     $('#dfVT').textContent = v.title; $('#dfVD').textContent = v.detail;
-    const g = $('#dfGauge'); g.hidden = !v.hypo;
-    if (v.hypo) {
+    const g = $('#dfGauge'), olcek = v.hypo && !v.parcalanir; g.hidden = !olcek; $('#dfGaugeTxt').textContent = '';
+    if (olcek) {
       const max = Math.max(1.25, v.ratio * 1.08);
       g.style.setProperty('--fill', String(Math.min(1, v.ratio / max))); g.style.setProperty('--mark', String(1 / max));
       $('#dfGaugeTxt').textContent = `Kayma ${kmText(v.dB)} · gereken (yakalama yarıçapı) ${kmText(v.bE)}`;
     }
-    $('#dfNeed').textContent = needText(r, p);
+    $('#dfNeed').textContent = needText(r, p); $('#df3dNote').textContent = not3b(r, p.hypo);
     const dq = p.method === 'kinetic' ? disruptionOf(p.m, p.U, r.M, p.D, p.rho) : null, dbx = $('#dfDisrupt');
-    dbx.hidden = !dq || dq.kind === 'ok'; if (dq) { dbx.className = 'unc ' + (dq.kind === 'bad' ? 'bad' : 'warn'); $('#dfDT').textContent = dq.kind === 'bad' ? 'Asteroit parçalanır' : 'Parçalanma riski'; $('#dfDD').textContent = dq.text; }
+    dbx.hidden = !dq || dq.kind === 'ok'; if (dq) { dbx.className = 'unc ' + (dq.kind === 'bad' ? 'bad' : 'warn'); $('#dfDT').textContent = dq.kind === 'bad' ? 'Parçalanma ölçütü' : 'Parçalanma riski'; $('#dfDD').textContent = dq.olcu || dq.text; }
     this.renderUnc();
     this.renderLater();
     this.renderTable();
     this.drawCharts();
   }
-  // belirsizlik: kütle ve β (log-normal) + yörünge kovaryansı (B-düzlemi) → tohumlu Monte Carlo (uncert.js)
+  // belirsizlik: kütle ve β (log-normal) + yörünge kovaryansı (B-düzlemi) → çarpma olasılığı (uncert.js)
   renderUnc() {
     const r = this.result, p = this.lastP, T = this.target;
     const msrc = p.elleKutle ? { D: p.D, Dmeasured: true } : (T.msrc || {});
     const sM = massSigma(msrc), sBeta = BETA_SIG, sDv = dvSigma(p.method, sM, sBeta, diamSigma(msrc)), SB = p.hypo ? null : r.SB || null;
-    const mc = monteCarlo({ n0: p.hypo ? [0, 0] : [r.b0.xi, r.b0.zeta], shift: [r.dXi, r.dZeta], bE: r.b0.bE, sDv, SB, N: 4000, seed: 19 });
+    const mc = carpmaOlasiligi({ n0: p.hypo ? [0, 0] : [r.b0.xi, r.b0.zeta], shift: [r.dXi, r.dZeta], bE: r.b0.bE, sDv, SB });
     this.mc = { ...mc, sDv, SB };
-    const u = uncertText(mc, { hypo: p.hypo, sM, sBeta, sDv, method: p.method, SB, dvReqMps: r.dvReqMps, M: r.M, p });
+    const u = uncertText(mc, { hypo: p.hypo, sM, sBeta, sDv, method: p.method, SB, dvReqMps: r.dvReqMps, M: r.M, p, parcalanir: !!(this.verdict && this.verdict.parcalanir) });
     this.unc = u;
     const box = $('#dfUnc'); box.hidden = false; box.className = 'unc ' + u.kind;
     $('#dfUT').textContent = u.title; $('#dfUD').replaceChildren(...u.detail.flatMap((t, k) => (k ? [' ', mk('span', null, t)] : [mk('span', null, t)])));
@@ -534,21 +569,22 @@ export class DeflectUI {
       if (x.n && x.n.impact) cn.classList.add('bad'); if (x.d && x.d.impact) cd.classList.add('bad');
       tr.append(mk('td', null, dateLong(x.et)), cn, cd); tb.appendChild(tr);
     }
+    const kalan = laterRows(lt, Infinity).length - rows.length;
     if (!rows.length) { const tr = mk('tr'); tr.append(mk('td', 'dim', 'Bu aralıkta 0,05 AB\'den yakın başka geçiş yok'), mk('td'), mk('td')); tb.appendChild(tr); }
-    $('#dfLaterNote').textContent = `Yakın geçişten ${dateLong(lt.etEnd)} tarihine dek (0,05 AB'den yakın geçişler). Büyük bir yakın geçiş yörüngeyi değiştirir: küçük bir kayma bile sonraki geçişleri binlerce km oynatabilir. Daha uzak geçişler kaotik bölgededir; belirsizlikle birlikte okunmalıdır.`;
+    $('#dfLaterNote').textContent = `${kalan > 0 ? `${tr('Tabloda yer almayan geçiş sayısı: {0}.', kalan)} ` : ''}${tr(`Yakın geçişten ${dateLong(lt.etEnd)} tarihine dek (0,05 AB'den yakın geçişler). Büyük bir yakın geçiş yörüngeyi değiştirir: küçük bir kayma bile sonraki geçişleri binlerce km oynatabilir. Daha uzak geçişler kaotik bölgededir; belirsizlikle birlikte okunmalıdır.`)}`;
   }
   renderTable() {
     const r = this.result, p = this.lastP, out = $('#dfOut'); out.replaceChildren();
     const dB = Math.hypot(r.dXi, r.dZeta), bE = r.b0.bE;
     const tb = mk('table', 'tbl'), row = (k, v, cls) => { const tr = mk('tr'); if (cls) tr.className = cls; tr.append(mk('td', null, k), mk('td', 'num', v)); tb.appendChild(tr); };
-    row('Yakın geçiş', `${etToISO(r.ca.et)} · ${distText(r.ca.dist)}`);
+    row('Yakın geçiş', `${etToISO(r.ca.et)} UTC · ${distText(r.ca.dist)}`);
     row('İtki anı / önceden uyarı', `${etToISO(r.ca.et - r.leadDays * 86400, false)} · ${fmt(r.leadDays, 0)} gün (${fmt(r.leadDays / 365.25, 2)} yıl)`);
-    row('Asteroit kütlesi', `${sig(r.M, 3)} kg`);
+    row('Asteroit kütlesi', `${kgSayi(r.M, 2)} kg`);
     if (p.method === 'kinetic') row('Çarpıcı', `${fmt(p.m, 0)} kg · ${fmt(p.U, 2)} km/s · β ${fmt(p.beta, 2)} · momentum ${sig(p.m * p.U * 1000, 3)} kg·m/s`);
     else if (p.method === 'tractor') row('Çekim traktörü', `${fmt(p.gm, 0)} kg · ${fmt(p.gk, 1)} yarıçap (${fmt(p.gk * p.R, 0)} m) · F ${sig(r.Fn, 3)} N × ${fmt(p.days, 0)} gün`);
     else row('Sürekli kuvvet', `${sig(r.Fn, 3)} N × ${fmt(p.days, 0)} gün · toplam itme ${sig(r.Fn * p.days * 86400, 3)} N·s`);
     if (p.method === 'kinetic') { const q = disruptionOf(p.m, p.U, r.M, p.D, p.rho); row('Parçalanma (Q / Q*_D)', `${sig(q.Q, 2)} / ${sig(q.Qs, 2)} J/kg (%${fmt(100 * q.ratio, q.ratio < 0.1 ? 1 : 0)})`, q.kind === 'ok' ? '' : 'hl'); }
-    row('Hız değişimi Δv', `${sig(r.dvMps * 1000, 3)} mm/s (${DIRS[p.dir]})`);
+    row('Hız değişimi Δv', `${sig(r.dvMps * 1000, 3)} mm/s (${tr(DIRS[p.dir])})`);
     row('Yarı büyük eksen / periyot', `${r.orbit.da >= 0 ? '+' : ''}${sig(r.orbit.da, 3)} km / ${r.orbit.dP >= 0 ? '+' : ''}${sig(r.orbit.dP, 3)} s`);
     row('B-düzleminde kayma |ΔB|', `${kmText(dB)} = ${sig(dB / R_E, 3)} R⊕`, 'hl');
     row('  Δζ (zamanlama) / Δξ', `${fmt(r.dZeta, 1)} / ${fmt(r.dXi, 1)} km`);
@@ -577,10 +613,12 @@ export class DeflectUI {
     const P = (q) => [cx + q[0] * s, cy - q[1] * s];
     g.strokeStyle = '#2b313c'; g.beginPath(); g.moveTo(0, cy); g.lineTo(w, cy); g.moveTo(cx, 16); g.lineTo(cx, h); g.stroke();
     g.fillStyle = '#9aa3b2'; g.fillText('ξ', w - 12, cy - 4); g.fillText('ζ', cx + 5, 26);
-    g.fillText(`Dünya'ya göre geçiş noktası (ölçek ±${kmText(ext)})`, 6, 12);
+    const bas = `Dünya'ya göre geçiş noktası (ölçek ±${kmText(ext)})`; g.fillText(g.measureText(bas).width <= w - 8 ? bas : `±${kmText(ext)}`, 6, 12);
     g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.arc(cx, cy, bE * s, 0, 7); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#2f6fbf'; g.beginPath(); g.arc(cx, cy, Math.max(2, R_E * s), 0, 7); g.fill();
-    const a = P(n0), b = P(n1), mc = this.mc;
+    const a = P(n0), b = P(n1), mc = this.mc, dB = Math.hypot(r.dXi, r.dZeta), rez = [];
+    // etiketler en son, birbirine ve noktalara değmeyecek yerlere yazılır (etiketYeri); yakın plan kutuları önce yer ayırır
+    const dolu = [[0, 0, w, 15], [w - 14, cy - 14, w, cy], [cx + 3, 16, cx + 13, 28], [a[0] - 5, a[1] - 5, a[0] + 5, a[1] + 5], [b[0] - 5, b[1] - 5, b[0] + 5, b[1] + 5]];
     if (r.enc && !p.hypo) {                                                   // rezonans çemberleri (keyhole.js; Valsecchi vd. 2003)
       g.save(); g.beginPath(); g.rect(0, 16, w, h - 16); g.clip();
       g.setLineDash([3, 4]); g.strokeStyle = 'rgba(180, 140, 255, .55)'; g.fillStyle = 'rgba(200, 170, 255, .9)';
@@ -588,7 +626,7 @@ export class DeflectUI {
         const cy2 = cy - C.D * AU * s, rr = C.R * AU * s; if (rr > 50 * w) continue;
         g.beginPath(); g.arc(cx, cy2, rr, 0, 2 * Math.PI); g.stroke();
         const ang = Math.atan2(-(a[1] - cy2), a[0] - cx), lx = cx + rr * Math.cos(-ang), ly = cy2 + rr * Math.sin(-ang);       // etiket: nominal noktaya en yakın yerde
-        if (lx > 4 && lx < w - 30 && ly > 20 && ly < h - 4) g.fillText(`${C.k}:${C.h}`, lx + 3, ly - 3);
+        rez.push([`${C.k}:${C.h}`, lx, ly]);
       }
       g.setLineDash([]); g.restore();
     }
@@ -606,41 +644,56 @@ export class DeflectUI {
     g.strokeStyle = '#ff8a3d'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.lineWidth = 1;
     g.fillStyle = '#d8dde6'; g.beginPath(); g.arc(a[0], a[1], 4, 0, 7); g.fill();
     g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(b[0], b[1], 4, 0, 7); g.fill();
-    g.fillStyle = '#e66767'; { const tx = 'yakalama yarıçapı', tw = g.measureText(tx).width; g.fillText(tx, Math.min(cx + bE * s * 0.72, w - tw - 4), Math.max(28, cy - bE * s * 0.72)); }
-    const dB = Math.hypot(r.dXi, r.dZeta);
+    const BW = Math.min(120, w * 0.42);
     if (dB * s < 14) {                                       // kayma ölçekte görünmüyor: yakın plan kutusu
-      const bw = 120, bx = w - bw - 6, by = h - bw - 6, m = [(n0[0] + n1[0]) / 2, (n0[1] + n1[1]) / 2], e2 = Math.max(dB, 1e-6) * 0.9, s2 = bw / 2 / e2;
-      g.fillStyle = 'rgba(12,15,21,0.92)'; g.strokeStyle = '#3a4150'; g.fillRect(bx, by, bw, bw); g.strokeRect(bx, by, bw, bw);
-      const Q = (q) => [bx + bw / 2 + (q[0] - m[0]) * s2, by + bw / 2 - (q[1] - m[1]) * s2], a2 = Q(n0), b2 = Q(n1);
+      const bx = w - BW - 6, by = h - BW - 6, m = [(n0[0] + n1[0]) / 2, (n0[1] + n1[1]) / 2], e2 = Math.max(dB, 1e-6) * 0.9, s2 = BW / 2 / e2; dolu.push([bx, by, bx + BW, by + BW]);
+      g.fillStyle = 'rgba(12,15,21,0.92)'; g.strokeStyle = '#3a4150'; g.fillRect(bx, by, BW, BW); g.strokeRect(bx, by, BW, BW);
+      const Q = (q) => [bx + BW / 2 + (q[0] - m[0]) * s2, by + BW / 2 - (q[1] - m[1]) * s2], a2 = Q(n0), b2 = Q(n1);
       g.strokeStyle = '#ff8a3d'; g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
       g.fillStyle = '#d8dde6'; g.beginPath(); g.arc(a2[0], a2[1], 3.5, 0, 7); g.fill();
       g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(b2[0], b2[1], 3.5, 0, 7); g.fill();
       g.fillStyle = '#9aa3b2'; g.fillText(`yakın plan: ${kmText(dB)}`, bx + 4, by + 12);
-      g.fillStyle = '#d8dde6'; g.fillText(p.hypo ? 'çarpma noktası (varsayım)' : 'nominal', 6, h - 8);
-      g.fillStyle = '#ff8a3d'; g.fillText('saptırılmış', 6, h - 22);
-    } else {
-      g.fillStyle = '#d8dde6'; g.fillText(p.hypo ? 'çarpma noktası (varsayım)' : 'nominal', a[0] + 7, a[1] + 14);
-      g.fillStyle = '#ff8a3d'; g.fillText('saptırılmış', b[0] + 7, b[1] - 6);
     }
+    const kucuk = bE * s < 12;
+    if (kucuk) {                                             // büyük kaymada Dünya ve yakalama dairesi piksel altında kalır: ayrı yakın plan (sol alt; kayma doğrultusu o köşedeyse sol üst)
+      const alt = !(b[0] < BW + 14 && b[1] > h - BW - 14), bx = 6, by = alt ? h - BW - 6 : 20, e3 = bE * 1.3, s3 = BW / 2 / e3, o = [bx + BW / 2, by + BW / 2 + 6]; dolu.push([bx, by, bx + BW, by + BW]);
+      g.fillStyle = 'rgba(12,15,21,0.92)'; g.strokeStyle = '#3a4150'; g.fillRect(bx, by, BW, BW); g.strokeRect(bx, by, BW, BW);
+      g.save(); g.beginPath(); g.rect(bx, by, BW, BW); g.clip();
+      g.fillStyle = '#2f6fbf'; g.beginPath(); g.arc(o[0], o[1], R_E * s3, 0, 7); g.fill();
+      g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.arc(o[0], o[1], bE * s3 * 0.94, 0, 7); g.stroke(); g.setLineDash([]);
+      const Q = (q) => [o[0] + q[0] * s3 * 0.94, o[1] - q[1] * s3 * 0.94], a3 = Q(n0), b3 = Q(n1);
+      g.strokeStyle = '#ff8a3d'; g.beginPath(); g.moveTo(a3[0], a3[1]); g.lineTo(b3[0], b3[1]); g.stroke();
+      g.fillStyle = '#d8dde6'; g.beginPath(); g.arc(a3[0], a3[1], 3.5, 0, 7); g.fill();
+      g.restore();
+      const tx = `Dünya · bE ${kmText(bE)}`; g.fillStyle = 'rgba(12,15,21,0.85)'; g.fillRect(bx + 1, by + 1, BW - 2, 15); g.fillStyle = '#9aa3b2'; g.fillText(tx, bx + 4, by + 12);
+    }
+    const yaz = (tx, x, y, c, zorunlu) => { const q = etiketYeri(dolu, x, y, g.measureText(tx).width, w, h, zorunlu); if (q) { g.fillStyle = c; g.fillText(tx, q.x, q.y); } };
+    yaz('saptırılmış', b[0], b[1], '#ff8a3d', true);
+    yaz(p.hypo ? 'çarpma noktası (varsayım)' : 'nominal', a[0], a[1], '#d8dde6', true);
+    if (!kucuk) yaz('yakalama yarıçapı', cx + bE * s * 0.72, cy - bE * s * 0.72, '#e66767', false);
+    for (const [tx, x, y] of rez) if (x > 4 && x < w - 4 && y > 20 && y < h - 4) yaz(tx, x, y, 'rgba(200, 170, 255, .9)', false);
   }
   drawSweep() {
     const r = this.result; if (!r || !r.sweep.length) return;
     const P0 = this.prep($('#dfSweep')); if (!P0) return;
     const { g, w, h } = P0;
-    const L = 44, R = 8, T = 24, B = 26, xs = r.sweep.map((q) => q.lead), ys = r.sweep.map((q) => q.shift).filter((v) => v > 0);
+    const R = 8, T = 24, B = 26, xs = r.sweep.map((q) => q.lead), ys = r.sweep.map((q) => q.shift).filter((v) => v > 0);
     const x0 = Math.log10(Math.min(...xs)), x1 = Math.log10(Math.max(...xs));
     const y0 = Math.floor(Math.log10(Math.min(...ys, r.b0.bE / 3))), y1 = Math.ceil(Math.log10(Math.max(...ys, r.b0.bE * 3)));
+    const L = 8 + Math.max(...Array.from({ length: y1 - y0 + 1 }, (_, k) => g.measureText(kmEksen(10 ** (y0 + k))).width));          // eksen payı yazıların genişliğinden
     const X = (v) => L + (Math.log10(v) - x0) / (x1 - x0 || 1) * (w - L - R), Y = (v) => T + (1 - (Math.log10(Math.max(v, 1e-9)) - y0) / (y1 - y0 || 1)) * (h - T - B);
-    g.fillStyle = '#9aa3b2'; g.fillText(`Aynı Δv (${sig(r.dvMps * 1000, 3)} mm/s) ile kayma — itki anına göre`, 6, 12);
+    const bas = `Aynı Δv (${sig(r.dvMps * 1000, 3)} mm/s) ile kayma — itki anına göre`; g.fillStyle = '#9aa3b2'; g.fillText(g.measureText(bas).width <= w - 8 ? bas : `Δv ${sig(r.dvMps * 1000, 3)} mm/s`, 6, 12);
     g.strokeStyle = '#262b34';
-    for (let e = y0; e <= y1; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(e >= 3 ? `${10 ** (e - 3)} bin km`.replace('1 bin', '1000').replace('10 bin', '10⁴').replace('100 bin', '10⁵') : `${10 ** e} km`, 2, y + 4); }
-    for (const d of [1, 10, 100, 1000, 10000]) if (Math.log10(d) >= x0 - 0.01 && Math.log10(d) <= x1 + 0.01) { const x = X(d); g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); g.fillText(d >= 1000 ? `${fmt(d / 365.25, 1)} yıl` : `${d} gün`, Math.min(x - 12, w - 50), h - 8); }
+    for (let e = y0; e <= y1; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(kmEksen(10 ** e), 2, y + 4); }
+    let sonX = -Infinity; for (const d of [1, 10, 100, 1000, 10000]) if (Math.log10(d) >= x0 - 0.01 && Math.log10(d) <= x1 + 0.01) { const x = X(d); g.beginPath(); g.moveTo(x, T); g.lineTo(x, h - B); g.stroke(); const s = `${fmt(d, 0)} gün`, b = g.measureText(s).width, xs = Math.min(x - 12, w - b - 2); if (xs < sonX + 6) continue; g.fillText(s, xs, h - 8); sonX = xs + b; }
     g.setLineDash([4, 4]); g.strokeStyle = '#e66767'; g.beginPath(); g.moveTo(L, Y(r.b0.bE)); g.lineTo(w - R, Y(r.b0.bE)); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#e66767'; g.fillText('bE', w - R - 16, Y(r.b0.bE) - 4);
     g.strokeStyle = '#ffb36b'; g.lineWidth = 1.6; g.beginPath();
-    r.sweep.forEach((q, k) => { const x = X(q.lead), y = Y(q.shift); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
-    const dB = Math.hypot(r.dXi, r.dZeta); g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(X(r.leadDays), Y(dB), 4, 0, 7); g.fill();
-    g.fillStyle = '#9aa3b2'; g.fillText('önceden uyarı süresi →', L + 6, h - B - 4);
+    let kalem = false; for (const q of r.sweep) { if (!(q.shift > 0)) { kalem = false; continue; } const x = X(q.lead), y = Y(q.shift); if (kalem) g.lineTo(x, y); else g.moveTo(x, y); kalem = true; } g.stroke(); g.lineWidth = 1;
+    const dB = Math.hypot(r.dXi, r.dZeta), p = this.lastP; g.fillStyle = g.strokeStyle = '#ff8a3d';
+    if (p.method !== 'kinetic') { g.lineWidth = 3; g.beginPath(); g.moveTo(X(r.leadDays), Y(dB)); g.lineTo(X(Math.max(10 ** x0, r.leadDays - p.days)), Y(dB)); g.stroke(); g.lineWidth = 1; }         // sürekli itki: başından sonuna yatay çizgi (eğri tek andaki itkinindir)
+    g.beginPath(); g.arc(X(r.leadDays), Y(dB), 4, 0, 7); g.fill();
+    g.fillStyle = '#9aa3b2'; g.fillText('önceden uyarı süresi →', w - R - 4 - g.measureText('önceden uyarı süresi →').width, h - B - 4);
   }
 
   // ---------------------------------------------------------------- adımlar
@@ -654,14 +707,14 @@ export class DeflectUI {
   // durum → görünüm: adım numarası/işareti, kilit, tek satırlık özet
   refresh() {
     const T = this.target, ca = this.caSel >= 0 ? this.cas[this.caSel] : null, q = this.readParams(), v = this.result ? this.verdict : null;
-    let lead = 'tarih seçin';
-    if (ca && Number.isFinite(q.etApply)) { const d = (ca.et - q.etApply) / 86400; lead = d > 0 ? leadText(d) + ' önce' : 'tarih geçersiz'; }
+    let lead = 'tarih seç';
+    if (ca && Number.isFinite(q.etApply)) { const d = (ca.et - q.etApply) / 86400; lead = d > 0 ? onceText(leadText(d)) : 'tarih geçersiz'; }
     const guncel = !!this.result && !this.stale && this.mode !== 'deflect', done = [!!T, !!ca, guncel, false];
     const sums = [
       targetSummary(T && { name: T.name, Dkm: T.Dkm }),
       ca ? caSummary(ca) : T ? TARAMA[this.scanSt] : STEP_LOCK[0],
       ca ? pushSummary(q, lead) : STEP_LOCK[1],
-      this.mode === 'deflect' ? 'Hesaplanıyor…' : this.result ? (this.stale ? 'Ayarlar değişti: yeniden hesaplayın' : v.title) : STEP_LOCK[2],
+      this.mode === 'deflect' ? 'Hesaplanıyor…' : this.result ? (this.stale ? 'Ayarlar değişti: yeniden hesapla' : v.title) : STEP_LOCK[2],
     ];
     this.steps.forEach((li, k) => {
       const ok = this.enabled(k + 1), btn = li.querySelector('.sh');
@@ -675,7 +728,7 @@ export class DeflectUI {
   // ---------------------------------------------------------------- 3B yollar
   show3d() {
     const r = this.result; if (!r) return;
-    this.paths = { N: r.pathN, D: r.pathD };
+    this.paths = { N: r.pathN, D: r.pathD }; this.lblN.textContent = this.lastP && this.lastP.hypo ? 'gerçek yörünge' : 'nominal';
     const cdist = r.after ? Math.min(r.ca.dist, r.after.dist) : r.ca.dist;
     this.setCam('EARTH'); Object.assign(this.world.cam, { dist: Math.max(4 * cdist, 50000), el: 0.5 });
     if (narrow()) $('#labPanel').classList.remove('open');                  // telefonda panel 3B görünümü kapatmasın

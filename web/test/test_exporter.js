@@ -58,9 +58,9 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     [X.avcCodec(3840, 2160, 30), X.avcCodec(3840, 2160, 60), X.avcCodec(1920, 1080, 30)].join());
   const v = X.videoBitrate('2160', 30, 'high');
   check('bit hızı: 4K yüksek 30 kare/s 45 Mbit/s; 60 kare/s ×1,6; standart ×0,7; dosya boyu süre × hız / 8', v === 45e6 && X.videoBitrate('2160', 60, 'high') === 72e6 && X.videoBitrate('2160', 30, 'std') === 31.5e6 && X.estimateBytes(100, 8e6, 0) === Math.round(100e6 * 1.01));
-  check('çözünürlükler yerleşimiyle aynı oranda: yatay 16:9 (CSS 1920 × 1080, 4K\'da piksel oranı 2), dikey 9:16 (1080 × 1920, piksel oranı 1)',
+  check('çözünürlükler yerleşimiyle aynı oranda: yatay 16:9 (CSS 1920 × 1080, 4K\'da piksel oranı 2), dikey 9:16 (1080 × 1920, piksel oranı 2: yazılar telefonda okunur)',
     Object.values(X.RES).every((r) => r.w * r.ch === r.h * r.cw && (r.w * 9 === r.h * 16 || r.w * 16 === r.h * 9)) && X.RES[2160].w / X.CSS_W === 2 && X.RES[2160].cw === X.CSS_W
-    && X.RES.dikey.w === 1080 && X.RES.dikey.h === 1920 && X.RES.dikey.cw === 1080 && X.dikeyMi('dikey') && !X.dikeyMi('2160') && X.FPS.join() === '24,30,60'
+    && X.RES.dikey.w === 1080 && X.RES.dikey.h === 1920 && X.RES.dikey.cw === 540 && X.dikeyMi('dikey') && !X.dikeyMi('2160') && X.FPS.join() === '24,30,60'
     && X.avcCodec(1080, 1920, 30) === X.avcCodec(1920, 1080, 30) && X.fileName({}, 'dikey', 30).includes('1080x1920'));
   check('dosya adı: Türkçe harfler sadeleşir, güvenli karakterler, çözünürlük ve kare hızı', X.fileName({ title: 'Ayşe’nin Ay’ı: İLK/1' }, '2160', 30) === 'LS19-Aysenin-Ayi-ILK1-4K-30fps.mp4' && X.fileName({}, '1080', 60) === 'LS19-fragman-1080p-60fps.mp4', X.fileName({ title: 'Ayşe’nin Ay’ı: İLK/1' }, '2160', 30));
 }
@@ -87,6 +87,17 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const b = S.build('video/mp4');
   const out = new Uint8Array(await b.arrayBuffer());
   check('bellek hedefi: sıralı parçalar Blob\'a; geri dönük yazımlar (MP4 mdat boyu) doğru konuma, parça sınırını aşsa da', out.join() === '1,2,3,90,91,6,7,8,9,10,11,99' && b.type === 'video/mp4' && b.size === 12, out.join());
+  let blob = 0, sayfada = 0; class SB extends Blob { constructor(p, o) { super(p, o); for (const q of p) if (q instanceof Uint8Array) blob += q.byteLength; } }
+  const U = new X.BlobSink(64e3, SB); for (let i = 0; i < 1000; i++) { U.write(new Uint8Array(1e3), i * 1e3); sayfada = Math.max(sayfada, U.pending.reduce((s, q) => s + q.byteLength, 0) + U.segs.filter((q) => q.parts).length); }
+  U.write(new Uint8Array(8), 100); const top = U.build();
+  check('bellek hedefi: sayfada en çok bir parça (64 birim) tutulur, bütün dosya ikinci kez kopyalanmaz', top.size === 1e6 && sayfada <= 64e3 && blob === 1e6 + 8, `${sayfada} bayt sayfada, ${blob} bayt Blob'a yazıldı`);
+}
+{
+  // gizli sekmede bekleme: tarayıcı sayfa zamanlayıcılarını saniyede bire indirir; süresiz bekleme zamanlayıcıya bağlı olmamalı
+  globalThis.document = { hidden: true }; const t0 = performance.now(); for (let i = 0; i < 200; i++) await X.realWait(0);
+  const ms = performance.now() - t0; let isci = 0; globalThis.Worker = class { constructor() { isci++; } postMessage([n, sure]) { setTimeout(() => this.onmessage({ data: n }), sure); } };
+  const t1 = performance.now(); await X.realWait(40); await X.realWait(1); const ms1 = performance.now() - t1; delete globalThis.Worker; delete globalThis.document;
+  check('gizli sekmede dışa aktarım yürür: süresiz bekleme ileti kanalından, süreli bekleme tek bir işçinin zamanlayıcısından', ms < 1000 && isci === 1 && ms1 >= 38 && ms1 < 900, `200 bekleme ${ms.toFixed(0)} ms, 41 ms bekleme ${ms1.toFixed(0)} ms`);
 }
 
 // ---------------------------------------------------------------- 5) ses kaydı ve yazı tipleri

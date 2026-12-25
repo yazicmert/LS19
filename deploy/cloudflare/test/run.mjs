@@ -142,7 +142,7 @@ try {
     ['/', /^text\/html/, null], ['/js/app.js', /javascript/, null], ['/lib/occt/occt-import-js.wasm', /^application\/wasm$/, /max-age=86400/],
     [`/models/craft/${ilk('models/craft', /\.glb$/)}`, /^model\/gltf-binary$/, /max-age=86400/], [`/textures/${ilk('textures', /\.ktx2$/)}`, /^image\/ktx2$/, /max-age=86400/],
     [`/models/sats/${ilk('models/sats', /\.glb\.gz$/)}`, /^application\/gzip$/, /max-age=86400/], ['/data/eph/v1/y207.bin', /^application\/octet-stream$/, /immutable/],
-    ['/data/launchdb.json', /^application\/json/, /max-age=604800/], ['/css/' + ilk('css', /\.css$/), /^text\/css/, null],
+    ['/data/launchdb.json', /^application\/json/, /max-age=604800/], ['/models/ast/damit/damit.json', /^application\/json/, /max-age=86400/], ['/css/' + ilk('css', /\.css$/), /^text\/css/, null],
   ];
   const vs = [];
   for (const [p, ct, cc] of varlik) {
@@ -180,7 +180,7 @@ try {
   const g1 = await get('/api/gp?group=active&fmt=col&v=1');
   const gpArr = g1.json(), { ommFromColumns } = await import('../../../web/js/gpdata.js');
   check('/api/gp etkin: özel kopyadan ham OMM dizisi (gpdata.js ommFromColumns açar), kaynak ve yaş başlıkları', g1.r.status === 200 && Array.isArray(gpArr) && gpArr.length === 16900 && ommFromColumns(gpArr).length === 16900
-    && decodeURIComponent(g1.r.headers.get('x-ls19-kaynak')).includes('kopya') && Number(g1.r.headers.get('x-ls19-yas')) >= 3500, `${g1.r.status} ${g1.buf.length} B ${g1.r.headers.get('x-ls19-kaynak')}`);
+    && decodeURIComponent(g1.r.headers.get('x-ls19-kaynak')).includes('kopya') && Date.now() - Number(g1.r.headers.get('x-ls19-t')) >= 3500e3, `${g1.r.status} ${g1.buf.length} B ${g1.r.headers.get('x-ls19-kaynak')}`);
   const gk = await kontrol('');
   check('sır yalıtımı: jeton yalnız raw.githubusercontent.com isteklerinde gider', gk.kayit.filter((k) => k.auth).every((k) => k.host === 'raw.githubusercontent.com') && gk.kayit.some((k) => k.auth === 'token ' + TOKEN));
   check('CelesTrak kuralı: kopya varken CelesTrak toplu grubu hiç indirilmez', !gk.kayit.some((k) => k.host === 'celestrak.org'));
@@ -379,7 +379,7 @@ try {
       ms.sort((a, b) => a - b); v8['taban: Node 7 MB Response taklidi'] = { n: 100, medyan_ms: +ms[50].toFixed(3), p95_ms: +ms[95].toFixed(3), en_cok_ms: +ms[99].toFixed(3) };
       console.log(`  V8 ${'taban: Node 7 MB Response taklidi'.padEnd(42)} medyan ${ms[50].toFixed(3)} ms · p95 ${ms[95].toFixed(3)} ms (işlev payı değil)`); }
     try {
-      { const yas = async (p) => { const r = await cagir(p); await r.body?.cancel(); return +r.headers.get('x-ls19-yas') / 3600; }, [liste, iss] = [await yas('/api/gp?group=active'), await yas('/api/supgp?file=iss')];
+      { const yas = async (p) => { const r = await cagir(p); await r.body?.cancel(); return (Date.now() - r.headers.get('x-ls19-t')) / 3600e3; }, [liste, iss] = [await yas('/api/gp?group=active'), await yas('/api/supgp?file=iss')];
         check('kopyanın yaşı dosyanın kendi indirme anından (meta.json indirme), yoksa ortak t\'den', Math.abs(liste - 3) < 0.01 && Math.abs(iss - 1) < 0.01, `${liste.toFixed(2)} sa, ${iss.toFixed(2)} sa`); }
       await olcV8('/api/surum', '/api/surum', 500);
       await olcV8('/api/gp etkin (Cache API isabeti, 7 MB akış)', '/api/gp?group=active', 200);

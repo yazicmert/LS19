@@ -8,7 +8,7 @@ import * as EO from '../js/earth.js';
 import * as E from '../js/engine.js';
 import { makeLive } from '../js/live.js';
 import { Mission, twoStageDesign } from '../js/mission.js';
-import { solveReturn, solveReturnWindow, dvLeftMps } from '../js/abort.js';
+import { returnPerigee, solveReturn, solveReturnWindow, dvLeftMps } from '../js/abort.js';
 import { abortSummary } from '../js/aytext.js';
 import { makeRef, integrate } from './nbody_ref.js';
 
@@ -34,6 +34,18 @@ for (const k of ['SEP-EOM', 'MCC-2']) {
   const s = snap[k], t0 = performance.now(), sol = solveReturn(s.t, s.r, s.v), chk = hpRef(s.t, s.r, s.v.map((x, i) => x + sol.dv[i]), sol.tEntry);
   console.log(`  ${k}: Δv ${sol.dvMag.toFixed(1)} m/s, perije ${sol.hp.toFixed(1)} km (referans ${chk.toFixed(1)}), giriş ${((sol.tEntry - s.t) / 86400).toFixed(2)} gün sonra (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
   check(sol.ok && !sol.free && sol.dvMag > 1 && sol.dvMag < 200 && Math.abs(chk - 40) < 5 && sol.tEntry > s.t + 86400, `${k}: çeviri yolculuğundan dönüş birkaç on m/s, 40 km boşluk perijesi ayrı yazılmış N-cisim referansıyla doğrulanır`);
+}
+// 1b) en küçük çözüm: 60 yönlü küre ızgarasında bağımsız tarama (yalnız returnPerigee ile) daha ucuz bir yakış bulamamalı.
+// TLI'dan 0,3 gün sonra iki yerel çözüm vardır: doğrudan geri dönüş (~109 m/s) ve Ay'ı dolanan dönüş (~13 m/s); arama eskiden birincisine oturuyordu.
+{
+  const s0 = snap['SEP-EOM'], Q = new E.Propagator(new E.State(s0.t, s0.r, s0.v, 'N'), E.dummyVehicle(), 60, 1, { nbody: true }); Q.runUntil(s0.t + 0.3 * 86400);
+  const s = { t: Q.s.t, r: Q.s.r.slice(), v: Q.s.v.slice() }, sol = solveReturn(s.t, s.r, s.v), chk = hpRef(s.t, s.r, s.v.map((x, i) => x + sol.dv[i]), sol.tEntry);
+  let best = Infinity;
+  for (let i = 0; i < 60; i++) {
+    const z = 1 - 2 * (i + 0.5) / 60, p = i * 2.399963, q = Math.sqrt(1 - z * z), d = [q * Math.cos(p), q * Math.sin(p), z];
+    for (let m = 0.003; m < Math.min(best, 0.12); m *= 1.25) if (returnPerigee(s.t, s.r, s.v.map((x, k) => x + m * d[k])).rp <= E.R_E + 40) { best = m; break; }
+  }
+  check(sol.ok && sol.dvMag < 20 && sol.dvMag <= best * 1000 * 1.001 && Math.abs(chk - 40) < 10, `TLI + 0,3 gün: en küçük Δv ${sol.dvMag.toFixed(1)} m/s; bağımsız yön taramasının en iyisi ${(best * 1000).toFixed(1)} m/s (perije, N-cisim referansı: ${chk.toFixed(1)} km)`);
 }
 // 2) Ay yörüngesi
 {
@@ -61,5 +73,10 @@ for (const k of ['SEP-EOM', 'MCC-2']) {
   check(free.kind === 'good' && /Serbest dönüş/.test(free.title), 'serbest dönüş: yakış gerekmez');
   const halo = abortSummary({ ...base, now: { ok: true, dvMag: 945, tEntry: 8e5, tBurn: 0 }, win: null, dvLeft: 2000, halo: true });
   check(halo.rows.some(([k, v]) => k === 'Kapsam' && /tek yakışlık/.test(v)), 'halo/NRHO: okumanın kapsamı (yalnız tek yakış) açıkça yazılır');
+}
+{ // yakıtı LOI'de biten uçuş hemen sonlanır: LOI-2 beklenmez (0,05 s'lik ~30.000 adım)
+  const Y = new Mission({ design: structuredClone(defs.profiles.APOLLO.design) }); Y.P.tLimit = Infinity; Y.veh.stages[Y.veh.stages.length - 1].prop *= 0.1;
+  let n = 0; while (!Y.done && !Y.gen.next().done) n++;
+  check(Y.result && Y.result.stranded && Y.fuelOut.length === 1 && n < 15000, `yakıtı LOI'de biten uçuş LOI-2'yi beklemeden sonlanır (${n} adım)`);
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);
