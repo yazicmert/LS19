@@ -13,10 +13,10 @@ import Link from 'next/link';
 import { missionHref } from '@/lib/missionId';
 import { amacOf, purposeOf } from '@/lib/amac';
 import { ArrowOut } from '@/components/Icon';
-// eski uydunun ne işe yaradığı, kaynağıyla (lib/amac.js); metni yoksa hiçbir şey
+// uydunun ne işe yaradığı, kaynağıyla (lib/amac.js); metni yoksa hiçbir şey
 export function SatPurpose({ lang, s }) {
   const a = amacOf(s); if (!a) return null;
-  return <p className="rec__why"><strong>{t(lang).satcat.whyTitle}</strong> {a[lang]} <a href={a.src[1]} rel="noopener">{a.src[0]}<ArrowOut size={11} /></a></p>;
+  return <p className="rec__why"><strong>{t(lang).satcat.whyTitle}</strong> {a[lang]}{(Array.isArray(a.src[0]) ? a.src : [a.src]).map(([ad, u]) => <span key={u}> <a href={u} rel="noopener">{ad}<ArrowOut size={11} /></a></span>)}</p>;
 }
 // kaydın üstündeki uyarılar: etkin kümeden çıkmış uydu, bir haftadan eski öğeler, GCAT'ta adı ya da sahibi değişmiş uydu (Status "N")
 export function SatNotes({ lang, s, gone = false, copied = null, now = Date.now() }) {

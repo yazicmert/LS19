@@ -932,8 +932,17 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
 {
   const Am = await import('../../site/lib/amac.js'), ids = Am.AMAC.flatMap((a) => a.ids || []);
   check('eski uyduların amacı: her metin iki dilde ve kaynaklı (https); numaralar tekil; iki uydu sayfasında da görünür',
-    new Set(ids).size === ids.length && ids.length >= 35 && Am.AMAC.every((a) => a.en && a.tr && a.src[0] && /^https:/.test(a.src[1])) && Am.amacOf({ norad: 8820 }) && Am.amacOf({ id: 1, name: 'POPACS 2' }) && Am.amacOf({ id: 44713, name: 'STARLINK-1007' }) === null
+    new Set(ids).size === ids.length && ids.length >= 35 && Am.AMAC.every((a) => a.en && a.tr && a.src[0] && /^https:/.test(a.src[1])) && Am.amacOf({ norad: 8820 }) && Am.amacOf({ id: 1, name: 'POPACS 2' }) && Am.amacOf({ id: 44713, name: 'STARLINK-1007' }) === null && /lib\/amac/.test(rd('../../site/components/satRows.jsx'))
     && ['sat/[norad]', 'satellites/[id]'].every((q) => /<SatPurpose/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))));
+  // yeni uydular ve filolar (data/uydu-amac.json): katalogdaki gerçek kayıtlarla eşlenir
+  const SC = JSON.parse(rd('../../site/data/satcat.json')), cx = Object.fromEntries(SC.cols.map((k, i) => [k, i])), YN = [...Am.TEK, ...Am.FILO];
+  const am = SC.sats.map((r) => [r[cx.Name], Am.amacOf({ norad: r[0], gcat: { name: r[cx.Name], program: r[cx.Program] || null, category: r[cx.Category] || null } })]);
+  const of = (re) => [...new Set(am.filter((x) => re.test(x[0])).map((x) => (x[1] ? x[1].key || 'eski' : null)))].join();
+  check('uydu bilgileri: her metin iki dilde ve kaynaklı (https), anahtar ve numara tekil; katalogdaki uyduların %80\'inden fazlasında',
+    YN.length >= 220 && YN.every((a) => a.en && a.tr && a.src.length && a.src.every(([ad, u]) => ad && /^https:/.test(u))) && new Set(YN.map((a) => a.key)).size === YN.length
+    && new Set(Am.TEK.flatMap((a) => a.ids)).size === Am.TEK.flatMap((a) => a.ids).length && am.filter((x) => x[1]).length > am.length * 0.8);
+  check('uydu bilgileri: metin doğru uyduya düşer (Starlink, GPS III, Hubble, Meteosat 12/13 ayrı); uymayanlar boş (Siwei Gaojing 2 radar, Kestrel üçlü değil)',
+    of(/^Starlink \d/) === 'starlink' && of(/^GPS III /) === 'gps-iii' && of(/^Hubble/) === 'hubble' && of(/^Meteosat 12$/) === 'meteosat-mtg-i' && of(/^Meteosat 13$/) === 'meteosat-mtg-s' && of(/^Siwei Gaojing 2/) === '' && of(/^Kestrel/) === '');
   check('GCAT kullanım alanı: bileşik ve belirsiz kodlar okunur, bilinmeyen kod yazılmaz',
     Am.purposeOf('COM/MET-RO', en.sst.mis).text === 'Communications, Weather (radio occultation)' && Am.purposeOf('SIG?', tr.sst.mis).unsure && Am.purposeOf('EW*', en.sst.mis).unsure === false && Am.purposeOf('ZZZ', en.sst.mis) === null && Am.purposeOf(null, en.sst.mis) === null);
 }
