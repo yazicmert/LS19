@@ -78,7 +78,7 @@ let vehReady = false, designAuto = false;
 const vehHidden = () => S.VIEW === 'lab' && (labui.page === LAB_HOME || !vehReady) && !ascent.active && !cinema.on;
 function setVehReady() {
   if (vehReady) return; vehReady = true;
-  if (world.vehicle && !briefOn() && labui.page !== LAB_HOME) world.vehicle.visible = true;
+  if (world.vehicle && !briefOn() && labui.page !== LAB_HOME && S.MODE !== 'sky') world.vehicle.visible = true;
   if (world.cam.vehWait) Object.assign(world.cam, { auto: true, key: '', vehWait: false });             // araç beklerken kurulan Dünya görünümü: otomatik kameraya dön
   syncVehClass();
   preloadLaunch();
@@ -387,7 +387,8 @@ function syncWorkspace(push = true) {
   if (m !== S.MODE || !camStore[m]) switchEngine(m);
   const b = document.body; b.dataset.mode = S.VIEW; b.dataset.engine = S.MODE; b.dataset.exp = exp || '';
   for (const B of Object.values(briefs)) if (B.active && !(S.VIEW === 'lab' && exp === B.id)) B.close('away');            // brifing yalnız kendi deneyinde
-  if (world.vehicle && !briefOn()) world.vehicle.visible = !(S.VIEW === 'lab' && (exp === LAB_HOME || !vehReady));
+  // gökyüzü motorunda araç hiç çizilmez: konumu orada güncellenmez (kameranın noktasında kalır), açılırsa kamera aracın içine düşer
+  if (world.vehicle && !briefOn()) world.vehicle.visible = S.MODE !== 'sky' && !(S.VIEW === 'lab' && (exp === LAB_HOME || !vehReady));
   syncVehClass();          // deney merkezinde yörüngedeki araç gizli (CSS göstergeleri de gizler)
   document.querySelectorAll('[data-workspace]').forEach((x) => { const on = x.dataset.workspace === S.VIEW; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
   if (S.VIEW === 'lab' && narrowScreen() && (exp === LAB_HOME || (EXPERIMENTS[exp] && EXPERIMENTS[exp].phoneOpen))) $('#labPanel').classList.add('open');     // telefonda deney paneli ana içerikse açılır

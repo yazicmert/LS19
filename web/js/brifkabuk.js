@@ -58,7 +58,7 @@ export class BriefShell {
     this.active = false; this.root.hidden = true; this.onClosing(how); this.hidePins(); this.markSeen(); this.viewOffset(this.h.world, true);
     document.body.classList.remove('briefing'); delete document.body.dataset.brief;
     const W = this.h.world;
-    if (this.o.hideVehicle && W.vehicle) W.vehicle.visible = true;
+    if (this.o.hideVehicle && W.vehicle) W.vehicle.visible = !W.skyMode;                // gökyüzü motorunda araç gizli kalır (app.js syncWorkspace)
     if (W.labelsEl) W.labelsEl.style.display = '';
     if (this.saved) for (const [k, v] of this.saved.vis) if (W[k] && v != null) W[k].visible = v;
     // başka alana geçildi: kamera eski hâline. Kayıt, brifingin açıldığı motorun kamera nesnesine yazılır: deney değişince motor da değiştiyse
