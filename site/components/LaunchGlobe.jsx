@@ -64,7 +64,7 @@ export default function LaunchGlobe({ lang, rows, sel, onPick }) {
     return () => { disposed = true; cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); mo?.disconnect(); if (renderer) { renderer.dispose(); renderer.domElement.remove(); } api.current = null; };
   }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api.current?.emph(sel || null); }, [sel, state]);
-  const total = rows.length, known = sum.groups.filter((g) => g.id !== 'other').reduce((n, g) => n + g.n, 0);
+  const total = rows.length, unstated = (sum.groups.find((g) => g.id === 'other') || { n: 0 }).n;
   return (
     <figure className="lg">
       <div className="lg__stage" ref={host} tabIndex={0} role="img" aria-label={L.aria(sum.groups.map((g) => `${L.g[g.id]} ${g.n}`).join(', '))}>
@@ -75,12 +75,12 @@ export default function LaunchGlobe({ lang, rows, sel, onPick }) {
         <p className="lg__lead">{L.lead(num(lang, total, 0), num(lang, sum.pads.length, 0))}</p>
         <div className="lg__keys" role="group" aria-label={L.keys}>
           {sum.groups.map((g) => (
-            <button key={g.id} type="button" className={`lg__key ser--${g.id === 'other' ? 'o' : g.slot}`} aria-pressed={sel === g.id} disabled={g.id === 'other'} onClick={() => onPick(sel === g.id ? '' : g.id)} title={g.abbrev.join(', ') || undefined}>
+            <button key={g.id} type="button" className={`lg__key ser--${g.slot || 'o'}`} aria-pressed={sel === g.id} disabled={!g.slot} onClick={() => onPick(sel === g.id ? '' : g.id)} title={g.abbrev.join(', ') || undefined}>
               <span className="lg__sw" aria-hidden="true" />{L.g[g.id]}<span className="mono lg__n">{num(lang, g.n, 0)}</span>
             </button>
           ))}
         </div>
-        <p className="note">{L.note(num(lang, total - known, 0))}</p>
+        <p className="note">{L.note(num(lang, unstated, 0))}</p>
       </figcaption>
     </figure>
   );

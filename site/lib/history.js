@@ -1,10 +1,10 @@
 // tarihçe olayları: kaydın kendi verisinden (SBDB keşif ve gözlem aralığı, CAD yakın geçişleri, Sentry, GCAT fırlatma) ve elle derlenmiş
 // görev olaylarından (data/events.json; sayfa içe aktarıp verir: Node testleri JSON içe aktaramaz) tek bir zaman sırası. Her olay: { date (ISO gün), prec, kind, text, src, mission?, future }
 import { t, num, sig } from './i18n.js';
-import { AU_KM, LD_AU } from './jpl.js';
+import { AU_KM, LD_AU, oddsOf } from './jpl.js';
 import { missionEvents } from './missions.js';
 
-const odds = (lang, ip) => num(lang, Math.round(1 / ip), 0);
+const odds = (lang, ip) => num(lang, oddsOf(ip), 0);
 function finish(list, today) {
   return list.filter((e) => e.date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((e) => ({ ...e, future: e.date > today }));
 }

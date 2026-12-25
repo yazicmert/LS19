@@ -1,27 +1,41 @@
 // roketin ölçülerden 3B çizimi (GCAT: aracın boyu ve çapı, kademelerin boyu, çapı ve çokluğu). Gerçek bir model değil: dönel gövdeler.
 // Ana gövde 1. kademeden yukarı istiflenir; çap değişen yerde ara kademe konisi; en üstte burun kaportası (aracın boyundan kalan uzunluk,
 // en az 1,2 çap; kaporta çapı aracın çapı ya da üst kademeninki, büyük olan). Çokluğu olan 0. kademe yan iticidir, gövdenin çevresine dizilir.
+// Kademe boylarının toplamı aracın boyunu aşıyorsa (GCAT'in iki tablosu çelişir; ör. Jielong-3 38 m'ye karşı 31 m) kademeler araca sığacak oranda
+// kısaltılır (shrink < 1; sayfa bunu yazar): çizimin boyu yanındaki "Boy" değeriyle aynı kalsın. spec.nose: üst kademenin burnu kendisindedir
+// (Starship), ayrı kaporta yok. spec.fairingD: aracın çapı yalnız 1. kademenin olduğunda (Proton 7,4 m) kaporta çapı.
 // Birim metre, eksen +Y, taban y = 0. THREE dışarıdan verilir (bileşen three'yi tembel yükler).
 export function rocketLayout(spec) {
   const D = spec.diameter || 3, core = spec.stages.filter((s) => /^[1-9]$/.test(s.no)).sort((a, b) => +a.no - +b.no);
   const boost = spec.stages.find((s) => s.no === '0' && s.mult > 1) || spec.stages.find((s) => s.no === '0');
-  const segs = []; let y = 0, known = core.reduce((n, s) => n + (s.length || 0), 0);
+  let y = 0, shrink = 1; const known = core.reduce((n, s) => n + (s.length || 0), 0);
   const missing = core.filter((s) => !s.length).length, fill = missing ? Math.max((spec.length - known - 1.5 * D) / missing, D) : 0;
+  const top = core[core.length - 1].diameter || D, fd = spec.nose ? top : Math.max(spec.fairingD || D, top), fi = fd - top > 0.05 ? Math.min((fd - top) * 0.6, 1.5) : 0;
+  const dias = core.map((s) => s.diameter || D), inters = dias.reduce((n, d, k) => n + (k && Math.abs(dias[k - 1] - d) > 0.05 ? Math.min(Math.abs(dias[k - 1] - d) * 0.8, 2.5) : 0), 0);
+  const sum = known + missing * fill, room = (spec.length || Infinity) - inters - (spec.nose ? 0 : fi + 1.2 * fd);
+  if (sum > room && room > 0.5 * sum) shrink = room / sum;
+  const segs = [];
   for (const s of core) {
-    const d = s.diameter || D, l = s.length || fill, prev = segs[segs.length - 1];
+    const d = s.diameter || D, l = (s.length || fill) * shrink, prev = segs[segs.length - 1];
     if (prev && Math.abs(prev.d - d) > 0.05) { const h = Math.min(Math.abs(prev.d - d) * 0.8, 2.5); segs.push({ kind: 'inter', y, l: h, d0: prev.d, d1: d }); y += h; }
     segs.push({ kind: 'stage', no: s.no, y, l, d }); y += l;
   }
-  const top = segs[segs.length - 1].d, fd = Math.max(D, top), rest = (spec.length || y + 2 * fd) - y;
-  if (fd - top > 0.05) { const h = Math.min((fd - top) * 0.6, 1.5); segs.push({ kind: 'inter', y, l: h, d0: top, d1: fd }); y += h; }
-  const fl = Math.max(rest - (fd - top > 0.05 ? Math.min((fd - top) * 0.6, 1.5) : 0), 1.2 * fd);
-  segs.push({ kind: 'fairing', y, l: fl, d: fd }); y += fl;
-  const n = boost ? Math.max(boost.mult || 1, 1) : 0, bd = boost ? boost.diameter || D * 0.5 : 0, bl = boost ? boost.length || spec.length * 0.35 : 0;
+  if (spec.nose) segs[segs.length - 1].nose = true;
+  else {
+    const rest = (spec.length || y + 2 * fd) - y;
+    if (fi) { segs.push({ kind: 'inter', y, l: fi, d0: top, d1: fd }); y += fi; }
+    const fl = Math.max(rest - fi, 1.2 * fd);
+    segs.push({ kind: 'fairing', y, l: fl, d: fd }); y += fl;
+  }
+  const n = boost ? Math.max(boost.mult || 1, 1) : 0, bd = boost ? boost.diameter || D * 0.5 : 0, bl = boost ? (boost.length || spec.length * 0.35) * shrink : 0;
   const coreR = (core[0] && core[0].diameter ? core[0].diameter : D) / 2;
   const boosters = n && boost ? Array.from({ length: n }, (_, k) => ({ a: (k / n) * Math.PI * 2 + (n === 2 ? 0 : Math.PI / 4), r: coreR + bd / 2 + 0.05, d: bd, l: bl })) : [];
-  return { segs, boosters, height: y, engines: core[0] && core[0].neng ? core[0].neng : 1 };
+  return { segs, boosters, height: y, shrink, engines: core[0] && core[0].neng ? core[0].neng : 1 };
 }
 
+// burunlu gövde: s.nose üst kademesinde silindirin üstünde sivrilen burun (boyun üstteki %30'u)
+const NOSE = 0.7;
+export const stageBody = (s) => (s.nose ? s.l * NOSE : s.l);             // tankların sığdığı silindir boyu
 export function buildRocket(THREE, spec) {
   const L = rocketLayout(spec), g = new THREE.Group();
   const M = (color, rough = 0.55, metal = 0.05) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, side: THREE.DoubleSide });
@@ -224,7 +238,7 @@ export function buildPieceShell(THREE, piece, cut = 0) {
   const band = new THREE.MeshStandardMaterial({ color: RK_COLORS.band, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide });
   for (const s of piece.segs) {
     let m;
-    if (s.kind === 'stage') m = new THREE.Mesh(latheGeo(THREE, [[s.d / 2, 0], [s.d / 2, s.l]], cut), shell);
+    if (s.kind === 'stage') m = new THREE.Mesh(latheGeo(THREE, s.nose ? [[s.d / 2, 0], ...ogive(s.d / 2, s.l * (1 - NOSE)).map(([r, y]) => [r, s.l * NOSE + y])] : [[s.d / 2, 0], [s.d / 2, s.l]], cut), shell);
     else if (s.kind === 'inter') m = new THREE.Mesh(latheGeo(THREE, [[s.d0 / 2, 0], [s.d1 / 2, s.l]], cut), band);
     else m = new THREE.Mesh(latheGeo(THREE, [[s.d / 2, 0], [s.d / 2, s.l * 0.42], ...ogive(s.d / 2, s.l * 0.58).map(([r, y]) => [r, s.l * 0.42 + y])], cut), shell);
     m.position.y = s.y - base; m.userData.stage = piece.key; g.add(m);

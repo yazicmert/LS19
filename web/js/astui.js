@@ -1,10 +1,11 @@
 // Asteroit arayüzü: katalog sekmesi ve bilgi kartı satırları. Saptırma denemeleri Laboratuvar'dadır (deflectui.js); buradan yalnız oraya geçilir.
 import { AU } from './deflect.js';
 import { AST_GROUPS } from './asteroids.js';
-import { fmt } from './format.js';
-import { sig, LD, distText as dist } from './labtext.js';
+import { fmt, fmtEksi, yasMetni, eskiMi } from './format.js';
+import { jplTarih } from './gecissaati.js';
+import { sig, LD, sizeText, kaynakAdi, distText as dist } from './labtext.js';
 import { $, mk, aramaKutusu, listeKur } from './uiutil.js';
-import { LOC, t } from './i18n.js';
+import { LOC, UNIT, t } from './i18n.js';
 
 // katalog kümelerinin adları (sunucunun Türkçe "aciklama" alanı yerine: arayüz dilinde gösterilsin)
 const SET_NAMES = { neo: "Dünya'ya yakın asteroitler (tümü)", mb: 'Ana kuşak (H < 13,5) + Jüpiter Truvalıları (H < 13)' };
@@ -25,12 +26,16 @@ export class AstUI {
   // ---------------------------------------------------------------- katalog
   renderCatalog() {
     const A = this.asts, st = $('#astStatus'); st.replaceChildren();
-    const line = (t) => st.appendChild(mk('div', null, t));
+    const line = (t, uyari) => st.appendChild(mk('div', uyari ? 'veri-eski' : null, t));
+    // her küme kendi satırında: inmeyen küme adıyla söylenir, sayısı 0 yazılmaz
+    const kumeSatiri = (k, ad, v, an) => { const x = A.kume(k);
+      if (v) line(v, eskiMi(an, true)); else if (!x.hata) line(`${t(ad)}: alınıyor…`);
+      if (x.hata) line(v ? `${t(ad)}: yenilenemedi; eldeki veri gösteriliyor, 10 dakikada bir yeniden denenir.` : `${t(ad)}: alınamadı; 10 dakikada bir yeniden denenir.`, true); };
     if (A.n > 0) {
       line(`${fmt(A.n, 0)} asteroit · kaynak: JPL SBDB${A.sentry.size ? ` · Sentry risk listesi ${fmt(A.sentry.size, 0)}` : ''}`);
-      for (const k of ['neo', 'mb']) if (A.sets[k]) line(`${t(SET_NAMES[k])}: ${fmt(A.sets[k].n, 0)} (alındı ${new Date(A.sets[k].t).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })})`);
-      if (A.info.status !== 'hazır') line(A.info.status);
-      if (A.nearCount != null) line(`Şu an Dünya'nın 0,05 AB (≈19 Ay uzaklığı) içinde: ${fmt(A.nearCount, 0)} asteroit. Güneş sistemi kamerası dışındaki görünümlerde yalnız bunlar çizilir.`);
+      for (const k of ['neo', 'mb']) kumeSatiri(k, SET_NAMES[k], A.sets[k] && `${t(SET_NAMES[k])}: ${fmt(A.sets[k].n, 0)} (alındı ${new Date(A.sets[k].t).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })})`, A.sets[k] && A.sets[k].t);
+      if (!A.sentry.size || A.sentryHata || eskiMi(A.sentryT, true)) kumeSatiri('sentry', 'Sentry risk listesi', A.sentry.size ? `${t('Sentry risk listesi')}: ${fmt(A.sentry.size, 0)} (alındı ${new Date(A.sentryT).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' })})` : '', A.sentryT);
+      if (A.nearCount != null && A.kume('neo').var) line(`Şu an Dünya'nın 0,05 AB (≈19 Ay uzaklığı) içinde: ${fmt(A.nearCount, 0)} asteroit. Güneş sistemi kamerası dışındaki görünümlerde yalnız bunlar çizilir.`);
       const b = mk('button', 'sm', 'Tümünü Güneş sistemi görünümünde göster');
       b.addEventListener('click', () => { this.setCam('SOLAR'); Object.assign(this.world.cam, { dist: 8.5e8, el: 1.05 }); });
       const row = mk('div', 'daterow'); row.appendChild(b); st.appendChild(row);
@@ -39,7 +44,7 @@ export class AstUI {
     if (A.counts) AST_GROUPS.forEach((g, i) => {
       const li = mk('li'), cb = mk('input'); cb.type = 'checkbox'; cb.checked = !!A.mask[i]; cb.addEventListener('change', () => A.setMask(i, cb.checked));
       const sw = mk('span', 'sw'); sw.style.background = '#' + g.color.toString(16).padStart(6, '0');
-      li.append(cb, sw, mk('span', null, g.name), mk('span', 'v', fmt(A.counts[i], 0))); ul.appendChild(li);
+      const et = mk('label'); et.append(cb, sw, mk('span', null, g.name)); const ek = A.grupEksik(i); li.append(et, mk('span', 'v', !ek ? fmt(A.counts[i], 0) : ek === 'hata' ? 'alınamadı' : '…')); ul.appendChild(li);
     });
     const sel = $('#astSel'); sel.replaceChildren();
     if (A.sel >= 0) {
@@ -55,12 +60,13 @@ export class AstUI {
   // sonuçlar kalıcı adla (des) bağlanır: liste açıkken katalog yenilenirse sıra numaraları kayar
   search(q) {
     const A = this.asts, sira = (des) => (A.index ? A.index.get(des) : undefined);
-    listeKur($('#astResults'), (q ? A.search(q) : []).map((i) => { const des = A.C.des[i];
-      return { li: mk('li', null, `${A.label(i)} · ${A.C.cls[i]}${A.C.pha[i] ? ' · PHA' : ''}`), sec: () => { const k = sira(des); if (k != null) { A.select(k); this.kutu.bitti(A.label(k)); } } }; }));
+    const L = q ? A.search(q) : [], eksik = !A.kume('neo').var || !A.kume('mb').var;
+    listeKur($('#astResults'), [...L.map((i) => { const des = A.C.des[i];
+      return { li: mk('li', null, `${A.label(i)} · ${A.C.cls[i]}${A.C.pha[i] ? ' · PHA' : ''}`), sec: () => { const k = sira(des); if (k != null) { A.select(k); this.kutu.bitti(A.label(k)); } } }; }), ...(q && (!L.length || eksik) ? [{ li: mk('li', 'dim', A.aramaNotu()) }] : [])]);
   }
   follow(i) {
     const A = this.asts; A.select(i);
-    const R = A.diam(i) / 2;
+    const R = (A.diam(i) || 0.1) / 2;
     this.focusOn({ kind: 'ast', fn: (t) => A.selPos(t), R }, Math.max(8 * R, 30));
     // Güneş'in aydınlattığı yandan bak (ekliptik tabanlı odak çerçevesi)
     const [r] = A.helio(i, this.getT()), n = Math.hypot(...r), d = r.map((x) => -x / n);
@@ -73,16 +79,16 @@ export class AstUI {
   card(d) {
     const rows = [];
     rows.push(['Grup', d.group], ['Sınıf', d.cls]);
-    rows.push(['Mutlak parlaklık H', fmt(d.H, 2)], ['Çap', `${sig(d.D, 3)} km ${d.Dmeas ? '(ölçülmüş)' : '(H ve albedodan tahmini)'}`]);
+    rows.push(['Mutlak parlaklık H', fmt(d.H, 2)], ['Çap', d.D > 0 ? d.Dmeas ? `${sig(d.D, 3)} km (ölçülmüş)` : `${sizeText(d.D)} ${d.alb ? '(H ve albedodan tahmini)' : '(H’den tahmini, albedo 0,14 varsayıldı)'}` : '—']);
     if (d.alb) rows.push(['Albedo', fmt(d.alb, 3)]);
-    if (d.rot) rows.push(['Dönme periyodu', `${sig(d.rot, 4)} sa`]);
+    if (d.rot) rows.push(['Dönme periyodu', `${sig(d.rot, 4)} ${UNIT.h}`]);
     if (d.spec) rows.push(['Tayf türü', d.spec]);
-    rows.push(['a / e / i', `${fmt(d.a, 4)} AB / ${fmt(d.e, 4)} / ${fmt(d.inc, 2)}°`], ['Günberi / günöte', `${fmt(d.q, 4)} / ${fmt(d.Q, 4)} AB`],
+    rows.push(['a / e / i', `${fmt(d.a, 4)} ${UNIT.au} / ${fmt(d.e, 4)} / ${fmt(d.inc, 2)}°`], ['Günberi / günöte', `${fmt(d.q, 4)} / ${fmt(d.Q, 4)} ${UNIT.au}`],
       ['Yörünge periyodu', d.P > 2 ? `${fmt(d.P, 2)} yıl` : `${fmt(d.P * 365.25, 1)} gün`],
-      ['Dünya MOID', d.moid != null ? `${fmt(d.moid, 5)} AB (${sig(d.moid * AU / LD, 3)} AM)` : '—'],
-      ["Güneş'e uzaklık", `${fmt(d.dSun, 4)} AB`], ["Dünya'ya uzaklık", dist(d.dEarth)], ['Güneş merkezli hız', `${fmt(d.v, 2)} km/s`]);
-    if (d.nextCa) rows.push(['Sonraki yakın geçiş (JPL)', `${d.nextCa.cd} · ${dist(d.nextCa.dist)}`]);
-    if (d.sentry) rows.push(['Sentry çarpma olasılığı', `${sig(d.sentry.ip, 2)} (${d.sentry.range}, Palermo ${fmt(d.sentry.ps, 2)})`]);
+      ['Dünya MOID', d.moid != null ? `${fmt(d.moid, 5)} ${UNIT.au} (${sig(d.moid * AU / LD, 3)} ${UNIT.ld})` : '—'],
+      ["Güneş'e uzaklık", `${fmt(d.dSun, 4)} ${UNIT.au}`], ["Dünya'ya uzaklık", dist(d.dEarth)], ['Güneş merkezli hız', `${fmt(d.v, 2)} km/s`]);
+    if (d.nextCa) rows.push(['Sonraki yakın geçiş (JPL)', `${jplTarih(d.nextCa.cd)} TDB · ${dist(d.nextCa.dist)}`]);
+    if (d.sentry) rows.push(['Sentry çarpma olasılığı', `${sig(d.sentry.ip, 2)} (${d.sentry.range}, Palermo ${fmtEksi(d.sentry.ps, 2)})`]);
     if (d.discovery) rows.push(['Keşif', d.discovery]);
     const u = uRunout(d.cc);
     rows.push(['Yörünge belirsizliği (U)', u ? `${d.cc} (0 en iyi, 9 en kötü) · ortalama anomali belirsizliği ${u} / 10 yıl` : `${d.cc ?? '—'} (0 en iyi, 9 en kötü)`],
@@ -93,10 +99,11 @@ export class AstUI {
       const sh = d.shape, yon = sh.yontem === 'uzay' ? ['Uzay aracı görüntüleme', 'Çok yüksek: yüzey ayrıntıları (krater, kaya) çözülmüş'] : sh.yontem === 'radar' && sh.req_km > 20 ? ['Radar ve uyarlamalı optik', 'Orta: kilometre ölçeğinde genel biçim (büyük çukurlar dahil)'] : sh.yontem === 'radar' ? ['Radar görüntüleme', 'Yüksek: onlarca metre ayrıntı, çukurlar dahil'] :
         ['Işık eğrisi tersine çevirme', sh.nonconvex ? 'Orta: dışbükey olmayan model, ince yüzey ayrıntısı yok' : 'Düşük: dışbükey şekil, çukur ve yüzey ayrıntısı yok (boyut, dönme ve genel biçim güvenilir)'];
       rows.push(['Şekil yöntemi', yon[0]], ['Şekil doğruluğu', yon[1]],
-        ['3B şekil modeli', `gerçek şekil (${sh.kaynak})${sh.damit ? ' · dönme ekseni ve fazı modelden' : sh.tex ? ' · renk ve normal dokulu' : ' · NASA PDS Küçük Cisimler Düğümü'} · hacim eşdeğeri yarıçap ${fmt(sh.req_km, sh.req_km < 1 ? 3 : 1)} km`]);
+        ['3B şekil modeli', `gerçek şekil (${kaynakAdi(sh.kaynak)})${sh.damit ? ' · dönme ekseni ve fazı modelden' : sh.tex ? ' · renk ve normal dokulu' : ' · NASA PDS Küçük Cisimler Düğümü'} · hacim eşdeğeri yarıçap ${fmt(sh.req_km, sh.req_km < 1 ? 3 : 1)} km`]);
     }
     if (d.detailLoading) rows.push(['Ayrıntılar', 'JPL SBDB’den alınıyor…']);
-    if (d.detailErr) rows.push(['Ayrıntılar', 'alınamadı (' + String(d.detailErr).replace(/<[^>]*>/g, '').slice(0, 60) + ')']);
+    if (d.detailErr) rows.push(['Ayrıntılar', 'alınamadı; asteroidi bir dakika sonra yeniden seçince sorulur']);
+    if (eskiMi(d.detailT)) rows.push(['Ayrıntılar', `JPL SBDB’den ${yasMetni(Date.now() - d.detailT)} önce alındı`]);
     const fn = (d.fullname || '').trim();
     return { title: d.name, sub: `${fn && fn !== d.name ? fn : 'JPL Small-Body Database'}${d.pha ? ' · potansiyel tehlikeli' : ''}`, rows };
   }

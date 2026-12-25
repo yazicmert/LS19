@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 import { MODELS, modelFor, showDist, MOON_MODELS } from './satcatalog.js';
+import { modelDoku } from './modeldoku.js';
 export { MODELS, modelFor, showDist, MOON_MODELS };
 
 const MAX_ON = 3, KEEP = 8;
@@ -53,11 +54,9 @@ export class SatModels {
     const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), cen = box.getCenter(new THREE.Vector3());
     root.traverse((o) => {
       if (!o.isMesh) return; o.frustumCulled = false;
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-        if (m.metalness > 0.4) m.metalness = 0.4;                    // ortam haritası yok: tam metal yüzeyler kapkara görünmesin
-        m.side = THREE.DoubleSide;
-      }
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.side = THREE.DoubleSide;
     });
+    modelDoku(root, { metalTavan: 0.4 });                            // ortam haritası yok: tam metal yüzeyler kapkara görünmesin
     const pivot = new THREE.Group(), inner = new THREE.Group(); root.position.copy(cen).multiplyScalar(-1); inner.add(root); pivot.add(inner);
     pivot.scale.setScalar(md.size / 1000 / Math.max(size.x, size.y, size.z));
     if (md.rot) inner.rotation.set(...md.rot);

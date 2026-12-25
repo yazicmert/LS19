@@ -5,18 +5,23 @@ import * as E from './engine.js';
 import * as P from './passes.js';
 import * as EO from './earth.js';
 import { placeScreenLabel } from './screenlabel.js';
-import { LOC, t as tr } from './i18n.js';
+import { t as tr } from './i18n.js';
+import { standartKadir } from './parlaklik.js';
+import { saat, fark, dilimGecerli } from './gecissaati.js';
 
 const LS_WATCH = 'ls19.watch.v1', LS_OBS = 'ls19.observer.v1', LS_NOTIFY = 'ls19.notify.v1';
+// tz: konumun saat dilimi (IANA); geçiş saatleri bu dilimde yazılır (gecissaati.js)
 export const CITIES = [
   { name: 'İstanbul', lat: 41.0082, lon: 28.9784, h: 0.04 }, { name: 'Ankara', lat: 39.9334, lon: 32.8597, h: 0.94 },
   { name: 'İzmir', lat: 38.4237, lon: 27.1428, h: 0.03 }, { name: 'Antalya', lat: 36.8969, lon: 30.7133, h: 0.05 },
   { name: 'Bursa', lat: 40.1885, lon: 29.0610, h: 0.10 }, { name: 'Konya', lat: 37.8746, lon: 32.4932, h: 1.02 },
   { name: 'Trabzon', lat: 41.0027, lon: 39.7168, h: 0.04 }, { name: 'Erzurum', lat: 39.9055, lon: 41.2658, h: 1.86 },
-  { name: 'Diyarbakır', lat: 37.9144, lon: 40.2306, h: 0.67 }, { name: 'Van', lat: 38.5012, lon: 43.3730, h: 1.73 }];
+  { name: 'Diyarbakır', lat: 37.9144, lon: 40.2306, h: 0.67 }, { name: 'Van', lat: 38.5012, lon: 43.3730, h: 1.73 }].map((c) => ({ ...c, tz: 'Europe/Istanbul' }));
+const HALK_ADI = { 48274: 'Tiangong (Tianhe)', 20580: 'Hubble (HST)' };      // katalogdaki adı (CSS, HST) halkın bildiği addan farklı olanlar
 const DEFAULT_WATCH = [25544, 48274, 20580];                 // ISS, Tiangong (Tianhe), Hubble
 const WATCH_COLORS = [0x5ee7ff, 0xff8fd8, 0xb6ff7a, 0xffc15e, 0xa99bff, 0xff7a7a, 0x7affc7, 0xfff17a];
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
+const AD_EN_AZ_PX = 40;                                      // Dünya'nın ekrandaki yarıçapı bundan küçükse adlar yazılmaz
 export const TAKIP_MAX = 40;                                 // her uydu kare başına bir SGP4 ve geçiş taramasında ~90 ms: sınır eklerken söylenir, okurken kesilmez
 // saklanan ya da girilen değerler: bozuksa null (çağıran varsayılana düşer ya da kullanıcıya söyler)
 export const takipOku = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((x) => Number.isInteger(x) && x > 0))] : null);
@@ -26,7 +31,10 @@ export function gozlemciOku(o) {
   if (!o || typeof o !== 'object') return null;
   const lat = say(o.lat), lon = say(o.lon), h = o.h == null || o.h === '' ? 0 : +o.h;
   if (!(Math.abs(lat) <= 90) || !(lon >= -180 && lon <= 360) || !(h >= -0.5 && h <= 9)) return null;
-  return { name: String(o.name || 'Özel konum').slice(0, 60), lat, lon: lon > 180 ? lon - 360 : lon, h };
+  const g = { name: String(o.name || 'Özel konum').slice(0, 60), lat, lon: lon > 180 ? lon - 360 : lon, h };
+  // dilim: verilmişse (geçerliyse) o; eski kayıtta yoksa aynı adlı ve aynı yerdeki yerleşik kentinki. Bilinmiyorsa alan yoktur
+  const k = CITIES.find((c) => c.name === g.name && Math.hypot(c.lat - lat, c.lon - g.lon) < 0.5), tz = dilimGecerli(o.tz) ? o.tz : k && k.tz;
+  return tz ? { ...g, tz } : g;
 }
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* özel pencere */ } };
 
@@ -38,7 +46,7 @@ export class Tracker {
     this.trackOn = new Set(this.watch.slice(0, 1));             // yer izi açık olanlar (varsayılan: ilk uydu)
     this.observer = gozlemciOku(load(LS_OBS, null)) || CITIES[0];
     this.notify = !!load(LS_NOTIFY, false);
-    this.passes = []; this.passT = 0; this.timers = []; this.onChange = null; this.onToast = null;
+    this.passes = []; this.passT = 0; this.timers = []; this.bildirilen = []; this.onChange = null; this.onToast = null;
     this.items = new Map();                                    // id -> { sprite, label, track, trackPast, foot, color }
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(32, 32, 20, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 6, 0, 7); g.fill();
@@ -78,23 +86,20 @@ export class Tracker {
     for (const o of [it.sprite, it.track, it.trackPast, it.foot]) { this.scene.remove(o); o.material.dispose(); if (o !== it.sprite) o.geometry.dispose(); }      // işaret geometrisi ve dokusu ortaktır
     it.label.remove(); this.items.delete(id);
   }
-  toggleTrack(id) { id = +id; if (this.trackOn.has(id)) this.trackOn.delete(id); else this.trackOn.add(id); const it = this.items.get(id); if (it) it.trackT = null; this.changed('iz'); }
+  toggleTrack(id) { id = +id; if (this.trackOn.has(id)) this.trackOn.delete(id); else this.trackOn.add(id); this.changed('iz'); }
   // geçersiz konumda false (konum değişmez). Eski konumun geçişleri yeni konum için gösterilmez
   setObserver(o) {
     const g = gozlemciOku(o); if (!g) return false;
     this.observer = g; save(LS_OBS, g); this.passes = []; this.passT = 0; this.passBusy = false; this.passTok = (this.passTok || 0) + 1; this.changed('konum'); return true;
   }
   setNotify(on) { this.notify = on; save(LS_NOTIFY, on); this.schedule(); }
-  // ICRF (motor çerçevesi) <- ECF (GMST'li PEF): önce ECF -> TEME, sonra TEME -> ICRF (ekinoks denklemi + presesyon-nütasyon; uydu worker'ıyla aynı)
-  ecfToIcrf(ecf, ms, t) { const g = P.gmst(ms), p = P.ecfToEci(ecf, g); return E.mv(EO.temeToIcrf(E.jdTdb(t)), p); }
   obsEcf() { return P.ecfFromGeodetic(this.observer.lat, this.observer.lon, this.observer.h || 0); }
   // Gözlemci kamerası: gerçek konum (WGS-84 + yükseklik) ve jeodezik dikey, ICRF (passes.observerFrame; Dünya yönelimi earth.js)
   obsTrue(t) { const o = this.observer; return P.observerFrame(o.lat, o.lon, o.h || 0, E.earthIcrfToItrf(t)); }
-  // Dünya küresi çizimindeki işaret için: küre üstünde (çizimle uyumlu) nokta
+  // Dünya küresi çizimindeki işaret için: küre üstünde, konumun yer merkezinden gerçek yönünde nokta (harita da o yöne çizilir: bodyshaders.js VS_BODY)
   obsIcrf(t, liftKm = 0) {
-    const o = this.observer, f = o.lat * Math.PI / 180, l = o.lon * Math.PI / 180, R = E.R_E + liftKm;
-    const Mi = E.earthIcrfToItrf(t);                          // küresel Dünya çizimiyle uyumlu nokta
-    return E.mtv(Mi, [R * Math.cos(f) * Math.cos(l), R * Math.cos(f) * Math.sin(l), R * Math.sin(f)]);
+    const o = this.observer, g = P.ecfFromGeodetic(o.lat, o.lon, 0), k = (E.R_E + liftKm) / Math.hypot(...g);
+    return E.mtv(E.earthIcrfToItrf(t), g.map((x) => x * k));
   }
   // izlenen uydunun anlık durumu (kart ve liste için)
   state(id, ms) { const rec = this.sats.satrec(id); return rec ? P.stateAt(rec, ms, this.observer) : null; }
@@ -103,7 +108,7 @@ export class Tracker {
     const ms = E.utcMsFromT(t), pv = P.propagate(rec, ms); if (!pv) return null;
     return E.mv(EO.temeToIcrf(E.jdTdb(t)), pv.p);
   }
-  name(id) { const o = this.sats.recordOf(id); return o ? o.OBJECT_NAME : `NORAD ${id}`; }
+  name(id) { const o = this.sats.recordOf(id); return HALK_ADI[id] || (o ? o.OBJECT_NAME : `NORAD ${id}`); }
 
   // ---------------------------------------------------------------- geçişler (gerçek "şimdi"den 3 gün)
   // Tarama zaman dilimlerine bölünür (dilim ≤ ~8 ms, aralarda tarayıcıya dönülür): 3 günlük tarama uydu başına ~90 ms'dir ve eskiden hepsi tek uzun görevdi.
@@ -125,7 +130,7 @@ export class Tracker {
         if (!cur) {
           const id = ids.shift(); if (id === undefined) { finish(); return; }
           const rec = this.sats.satrec(id); if (!rec) continue;
-          cur = { id, name: this.name(id), it: P.findPassesIter(rec, this.observer, now - 20 * 60000, 3, { minMaxEl: 10 }) };
+          cur = { id, name: this.name(id), it: P.findPassesIter(rec, this.observer, now - 20 * 60000, 3, { minMaxEl: 10, kadir: standartKadir(this.sats.recordOf(id)) }) };
         }
         try { const r = cur.it.next(); if (r.done) { for (const p of r.value) all.push({ ...p, id: cur.id, name: cur.name }); cur = null; } } catch (e) { cur = null; }          // bozuk kayıt
       }
@@ -137,11 +142,12 @@ export class Tracker {
   passState() {
     if (!this.watch.length) return 'bos';
     const now = Date.now(), L = this.passes.filter((p) => p.kind === 'sabit' || p.set.ms > now);
-    if (L.some((p) => p.visible)) return 'var';
+    if (L.some((p) => p.visible && p.visTo > now)) return 'var';
     if (L.length) return 'gorunmez';
     return !this.sats.byId ? 'veri' : this.passBusy || !this.passT ? 'hesap' : 'yok';
   }
-  nextPass(visibleOnly = true) { const now = Date.now(); return this.passes.find((p) => p.rise && p.set.ms > now && (!visibleOnly || p.visible)) || null; }
+  // görünür geçiş uydu gölgeye girince (visTo) biter, batınca değil
+  nextPass(visibleOnly = true) { const now = Date.now(); return this.passes.find((p) => p.rise && (visibleOnly ? p.visible && p.visTo > now : p.set.ms > now)) || null; }
   // bildirim: görünür geçişten 5 dk önce (sayfa açıkken)
   schedule() {
     for (const t of this.timers) clearTimeout(t); this.timers = [];
@@ -154,10 +160,14 @@ export class Tracker {
     }
   }
   fire(p) {
-    const hm = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
-    const body = `${hm(p.visFrom || p.rise.ms)}'de ${P.compass(p.rise.az)} yönünden doğuyor, en yüksek ${Math.round(p.max.el)}° (${P.compass(p.max.az)}), ${hm(p.set.ms)}'de batıyor.`;
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(`${p.name} geçişi 5 dk sonra`, { body, icon: 'icon-192.png', tag: 'ls19-' + p.id + '-' + p.rise.ms }); } catch (e) { /* bazı tarayıcılar */ }
-    if (this.onToast) this.onToast(`${p.name} geçişi 5 dk sonra — ${body}`);
+    // liste, bildirimin hemen ardından yeniden hesaplanırsa aynı geçiş ikinci kez bildirilmez (doğuş anı yeni veriyle saniyelerce oynayabilir)
+    if (this.bildirilen.some((x) => x.id === p.id && Math.abs(x.ms - p.rise.ms) < 10 * 60000)) return;
+    this.bildirilen = [...this.bildirilen.slice(-40), { id: p.id, ms: p.rise.ms }];
+    const hm = (ms) => saat(ms, this.observer), g = p.visFrom || p.rise.ms;
+    // görünür olduğu an ve o andaki yönü: gölgeden çıkan uydu ufukta değil, gökyüzünün ortasında belirir
+    const body = tr('Saat {0} ({1}), yön {2}: çıplak gözle görünmesi bekleniyor. En yüksek {3}° ({4}); görünürlüğün sonu {5}.', hm(g), fark(g, this.observer), P.compass(p.visAz ?? p.rise.az), Math.round(p.max.el), P.compass(p.max.az), hm(p.visTo || p.set.ms));
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(tr('{0} geçişi 5 dk sonra', p.name), { body, icon: 'icon-192.png', tag: 'ls19-' + p.id + '-' + p.rise.ms }); } catch (e) { /* bazı tarayıcılar */ }
+    if (this.onToast) this.onToast(tr('{0} geçişi 5 dk sonra — {1}', p.name, body));
   }
 
   // ---------------------------------------------------------------- 3B: işaretler, yer izi, kapsama dairesi
@@ -166,9 +176,10 @@ export class Tracker {
     const color = this.colorOf(id);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color, sizeAttenuation: false, depthTest: false, toneMapped: false }));
     sprite.scale.set(0.016, 0.016, 1); sprite.renderOrder = 12; this.scene.add(sprite);
+    // yer izi ve kapsama dairesi Dünya'ya bağlı eksenlerde (ECF, km) tutulur; her karede yalnız nesnenin konumu ve dönüşü verilir
     const line = (n, op) => { const l = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)),
       new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false })); l.frustumCulled = false; l.visible = false; this.scene.add(l); return l; };
-    it = { color, sprite, label: this.mkLabel('lbl lbl-watch'), track: line(320, 0.95), trackPast: line(320, 0.35), foot: line(130, 0.7), trackT: null };
+    it = { color, sprite, label: this.mkLabel('lbl lbl-watch'), track: line(P.IZ_EN_COK + 1, 0.95), trackPast: line(P.IZ_EN_COK + 1, 0.35), foot: line(129, 0.7), izMs: null, izRec: null, izP: 0, iz: null };
     it.label.style.color = '#' + color.toString(16).padStart(6, '0');
     this.items.set(id, it); return it;
   }
@@ -178,34 +189,36 @@ export class Tracker {
   }
   update(t, eye, camera, canvas, show, far) {
     if (!show) { this.hideAll(); return; }
+    // Dünya ekranda küçükken (Ay ve sistem görünümü) uydu ve konum adları Dünya'nın üstünde birbirine biner: işaretler kalır, adlar gizlenir
+    const adlar = E.R_E / Math.max(1, Math.hypot(eye[0], eye[1], eye[2])) / Math.tan(camera.fov * Math.PI / 360) * canvas.clientHeight / 2 > AD_EN_AZ_PX;
     const ms = E.utcMsFromT(t), Mi = E.earthIcrfToItrf(t);
     const place = (d, p, dy = 12) => placeScreenLabel(d, p, eye, camera, canvas, dy);
-    const setLine = (l, pts) => { const a = l.geometry.attributes.position.array; for (let k = 0; k < pts.length; k++) { a[3 * k] = pts[k][0] - eye[0]; a[3 * k + 1] = pts[k][1] - eye[1]; a[3 * k + 2] = pts[k][2] - eye[2]; }
-      l.geometry.setDrawRange(0, pts.length); l.geometry.attributes.position.needsUpdate = true; l.visible = pts.length > 1; };
-    // ECF (yaklaşık) -> ICRF: ITRF'ye çok yakın; çizimde Dünya'yla birlikte döner
-    const toIcrf = (q) => E.mtv(Mi, q);
+    // Dünya'yla birlikte dönen çizgi: ECF noktaları -> ICRF, kameraya göre
+    const [a, b, c] = Mi, don = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1));
+    const setLine = (l, pts) => { const A = l.geometry.attributes.position; for (let k = 0; k < pts.length; k++) A.setXYZ(k, pts[k][0], pts[k][1], pts[k][2]); A.needsUpdate = true;
+      l.geometry.setDrawRange(0, pts.length); l.visible = pts.length > 1; l.position.set(-eye[0], -eye[1], -eye[2]); l.quaternion.copy(don); };
+    const Mt = this.watch.length && !far ? EO.temeToIcrf(E.jdTdb(t)) : null;     // işaret modelle ve uydu noktasıyla aynı dönüşümde
     const keep = new Set(this.watch);
     for (const id of this.items.keys()) if (!keep.has(id)) this.sil3b(id);
     for (const id of this.watch) {
       const it = this.item(id), rec = this.sats.satrec(id);
       const pv = rec ? P.propagate(rec, ms) : null;
       if (!pv || far) { it.sprite.visible = it.track.visible = it.trackPast.visible = it.foot.visible = false; it.label.style.display = 'none'; continue; }
-      const g = P.gmst(ms), ecf = P.eciToEcf(pv.p, g), p = toIcrf(ecf);
+      const p = E.mv(Mt, pv.p);
       it.sprite.visible = true; it.sprite.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
-      const nm = this.name(id); if (it.nm !== nm) { it.nm = nm; it.label.textContent = nm; } place(it.label, p, 12);          // metin yalnız değişince (her yazım düzeni geçersiz kılar)
+      const nm = this.name(id); if (it.nm !== nm) { it.nm = nm; it.label.textContent = nm; } if (adlar) place(it.label, p, 12); else it.label.style.display = 'none';          // metin yalnız değişince (her yazım düzeni geçersiz kılar)
       if (this.trackOn.has(id)) {
-        if (!it.trackT || Math.abs(ms - it.trackT) > it.trackP / 60) {
-          const gt = P.groundTrack(rec, ms, 0.5, 1.5, 300); it.trackT = ms; it.trackP = gt.P;
-          it.pastPts = gt.pts.filter((q) => q.past).map((q) => q.p); it.futPts = gt.pts.filter((q) => !q.past).map((q) => q.p);
+        // iz turun 1/60'ında bir ya da yörünge verisi yenilenince hesaplanır; geçmiş ile geleceğin sınırı ise her karede uydunun altındadır
+        if (it.izRec !== rec || Math.abs(ms - it.izMs) > it.izP / 60) {
+          const gt = P.groundTrack(rec, ms); it.izMs = ms; it.izRec = rec; it.izP = gt.P; it.iz = gt.pts;
         }
-        setLine(it.trackPast, it.pastPts.map(toIcrf)); setLine(it.track, it.futPts.map(toIcrf));
-        const gd = P.geodeticFromEcf(ecf);
-        setLine(it.foot, P.footprint(ecf, gd.h, 0).map(toIcrf));
+        const ecf = P.eciToEcf(pv.p, P.gmst(ms)), { gecmis, gelecek } = P.izBol(it.iz, ms, P.izNoktasi(ecf));
+        setLine(it.trackPast, gecmis); setLine(it.track, gelecek); setLine(it.foot, P.footprint(ecf));
       } else { it.track.visible = it.trackPast.visible = it.foot.visible = false; }
     }
     // gözlemci
     const o = this.obsIcrf(t, 0.5);
     this.obsMark.visible = !far; this.obsMark.position.set(o[0] - eye[0], o[1] - eye[1], o[2] - eye[2]);
-    if (this.obsNm !== this.observer.name) { this.obsNm = this.observer.name; this.obsLabel.textContent = this.obsNm; } if (far) this.obsLabel.style.display = 'none'; else place(this.obsLabel, o, 10);
+    if (this.obsNm !== this.observer.name) { this.obsNm = this.observer.name; this.obsLabel.textContent = this.obsNm; } if (far || !adlar) this.obsLabel.style.display = 'none'; else place(this.obsLabel, o, 10);
   }
 }

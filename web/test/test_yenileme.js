@@ -38,6 +38,15 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
   surum = false; const u4 = yeni(() => { n++; }); await u4.check(true); surum = true; yas = 5; kay += 600e3; await u4.check(false); await u4.check(false);
   check('… veri o arada yenilendiyse (sürüm yüklemeden genç) indirilir', n === 2, `${n} çağrı`);
 }
+{ // gösterilen veri yaşı: sürüm kovasının değil, eldeki verinin yaşı (bulutta /api/surum yas_s = kovanın başından beri geçen süre)
+  const { Updater } = await import('../js/updater.js'), h = 3600e3; ag = async () => ({ ok: true, json: async () => ({ mod: 'bulut', kaynaklar: { gp: { surum: 1, yas_s: 60 }, neo: { surum: 1, yas_s: 60 }, sentry: { surum: 1, yas_s: 60 }, launch: { surum: 1, yas_s: 60 } } }) });
+  const u = new Updater({}, { veriAni: () => ({ gp: Date.now() - 50 * h, neo: Date.now() - 200e3, sentry: undefined, launch: null }) }); await u.check(true); const s = u.text().find((x) => x.startsWith('Veri yaşı'));
+  check('veri yaşı satırı eldeki verinin yaşını yazar; bilinmeyen kaynak "—"', s === 'Veri yaşı: uydular 2 gün, asteroitler 3 dk, Sentry —, fırlatmalar —', s);
+  { let sur = 1, dus = true; ag = async () => ({ ok: true, json: async () => ({ mod: 'bulut', kaynaklar: { gp: { surum: sur, yas_s: 1 }, neo: { surum: sur, yas_s: 1 } } }) });
+    const y = new Updater({ gp: async () => true, neo: async () => !dus }); await y.check(true); sur = 2; await y.check(false); const m = y.text().find((x) => x.startsWith('Son denetimde'));
+    check('yenilenenler satırı: iç anahtar yok, alınamayan küme yenilendi sayılmaz', m === 'Son denetimde yenilenen: uydu listesi', m);
+    ag = async () => { throw new TypeError('Failed to fetch'); }; await y.check(false); check('denetim hatası: tek cümle, teknik ayrıntı yok', y.text().includes('Yeni veri olup olmadığı denetlenemedi; 10 dakikada bir yeniden denenir.') && !/fetch/.test(y.text().join()), y.err); }
+}
 { // açılış sırası: uydu listesi önce, asteroit kümeleri ondan sonra; küçük kaynaklar beklemez; uydu isteği takılırsa süre dolunca öbürleri yine iner
   const { Updater } = await import('../js/updater.js'), bek = (ms) => new Promise((r) => setTimeout(r, ms));
   ag = async () => ({ ok: true, json: async () => ({ kaynaklar: {} }) });
@@ -61,7 +70,7 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
   check('liste uzayınca eski yanıt sayılmaz (cisimler (0,0,0)’da kalmaz); yeni yanıt uygulanır', bos && A.etProp === 5 && !A.pending && P.length === 600 && P.every((x) => x === 3));
   check('yükleme sonucu bildirilir: HTTP hatası → false', await A.load('neo') === false && await A.loadSentry() === false);
   istekler.length = 0; const d1 = await A.fetchDetail(3); await A.fetchDetail(3); const n1 = istekler.length; kay += 61e3;
-  ag = async () => ({ ok: true, json: async () => ({ object: { fullname: 'X' } }) }); const d2 = await A.fetchDetail(3); await A.fetchDetail(3);
+  ag = async () => ({ ok: true, headers: new Headers({ 'X-LS19-T': '5' }), json: async () => ({ object: { fullname: 'X' } }) }); const d2 = await A.fetchDetail(3); await A.fetchDetail(3);
   check('hatalı asteroit ayrıntısı bir dakika sonra yeniden sorulur, başarılısı saklanır', d1.hata && n1 === 1 && d2.object && istekler.length === 2, `${istekler.length} istek`);
 }
 
@@ -75,6 +84,10 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
   check('ağ hatasından sonra CelesTrak 2 saat sorulmaz (tek uydu isteği de), vekil her seferinde denenir', r1 === false && r2 === false && dogrudan() === 1 && /2 saat/.test(tek) && istekler.filter((u) => u.startsWith('api/gp?group')).length === 2, `doğrudan ${dogrudan()}, "${tek}"`);
   kay += 2 * 3600e3 + 1000; await L.load();
   check('2 saat sonra bir kez daha denenir', dogrudan() === 2);
+  // 404: kaydın olmadığını yalnız vekilin JSON yanıtı söyler; kota dolunca gelen HTML sayfası "hizmete ulaşılamıyor" demektir
+  kay += 2 * 3600e3 + 1000; const d404 = async (json) => { ag = async (u) => { if (u.includes('celestrak.org')) throw new TypeError('Failed to fetch'); return { ok: false, status: 404, json, text: async () => '' }; }; const n0 = dogrudan(), m = await fetchGpCatnr(12345).catch((e) => e.message); return [m, dogrudan() - n0]; };
+  const yok = await d404(async () => ({ hata: 'güncel yörünge verisi yok' })), kota = await d404(async () => { throw new SyntaxError('<!doctype html>'); });
+  check('404: kayıt yok ile hizmet yok ayrılır; kayıt yoksa CelesTrak’a gidilmez', yok[0] === 'güncel yörünge verisi yok' && yok[1] === 0 && /ulaşılamıyor/.test(kota[0]) && kota[1] === 1, JSON.stringify([yok, kota]));
   // Ay uyduları: geçici hata yeniden denenir
   const gercekST = globalThis.setTimeout; const beklemeler = []; globalThis.setTimeout = (f, ms) => { beklemeler.push(ms); return gercekST(f, 0); };
   let k = 0; ag = async () => { k++; return k <= 2 ? { ok: false, status: 502, json: async () => ({ hata: 'x' }) } : { ok: true, json: async () => ({ hata: 'kapsam dışı' }) }; };

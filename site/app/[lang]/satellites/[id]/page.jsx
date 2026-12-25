@@ -1,6 +1,7 @@
-// uydu kaydı: başlık (ad, NORAD, COSPAR, yörünge bölgesi); ortalama yörünge ve türetilmiş değerler; uydu (GCAT); fırlatma; 3B model; kaynaklar
+// 3B modeli olan uydunun kaydı. Yörünge GP kopyasındaki son elementlerden (liveModelSat; ISR 6 saat); kopya okunamazsa ya da uydu etkin kümeden
+// çıkmışsa haftalık dosyadaki elementler, yaşı ve nedeni yazılarak. Bölümler: başlık (ad, NORAD, COSPAR, yörünge bölgesi); ortalama yörünge ve türetilmiş değerler; uydu (GCAT); fırlatma; 3B model; kaynaklar
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
@@ -11,20 +12,22 @@ import EVENTS from '@/data/events.json';
 import { pageMeta } from '@/lib/seo';
 import { LS19_URL } from '@/lib/config';
 import { t, num, sig, date, dateTime } from '@/lib/i18n';
-import { SATS, SAT_RETRIEVED, GP_INFO, GCAT_INFO, satById, satName } from '@/lib/satellites';
+import { SAT_RETRIEVED, GP_INFO, GCAT_DAY, satById, satName } from '@/lib/satellites';
+import { liveModelSat } from '@/lib/satcat-live';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { withViz } from '@/components/viz';
-import { satRows } from '@/components/satRows';
+import { satRows, SatNotes } from '@/components/satRows';
 import CountryLinks from '@/components/CountryLinks';
 import { ccKeys } from '@/lib/country';
 
 // Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
 // başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const revalidate = 21600;
 export const dynamicParams = true;
 export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
-  const { lang, id } = await params, s = satById(id); if (!s) return {};
-  const S = t(lang).sat, D = s.derived;
+  const { lang, id } = await params, kayit = satById(id); if (!kayit) return {};
+  const { s } = await liveModelSat(kayit), S = t(lang).sat, D = s.derived;
   return pageMeta(lang, `/satellites/${id}`, {
     title: satName(s, lang),
     description: `${satName(s, lang)} (NORAD ${s.norad}, COSPAR ${s.cospar}): ${S.regime[D.regime]}, ${num(lang, D.perigee, 0)} × ${num(lang, D.apogee, 0)} km, i = ${num(lang, s.elements.i, 2)}°.`,
@@ -32,7 +35,10 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function Satellite({ params }) {
-  const { lang, id } = await params, s = satById(id); if (!s) notFound();
+  const { lang, id } = await params, kayit = satById(id);
+  if (!kayit && /^[1-9]\d{0,5}$/.test(id)) redirect(`/${lang}/sat/${id}`);        // haftalık listeden çıkmış uydu: katalog kaydına, o da yoksa fırlatmasına
+  if (!kayit) notFound();
+  const { s, copied, status } = await liveModelSat(kayit), today = status === 'copy' ? SAT_RETRIEVED : new Date().toISOString().slice(0, 10);
   const L = t(lang), S = L.sat, A = L.ast, D = s.derived, G = s.gcat, name = satName(s, lang);
   const { orbit, derived, body, launch, vz, epoch } = satRows(lang, s, name), Ld = G && G.launch;
   const model = [
@@ -44,7 +50,7 @@ export default async function Satellite({ params }) {
     <>
       <Masthead lang={lang} current="satellites" altPath={`/satellites/${s.id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/satellites?model=1`}>{S.back(SATS.length)}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/satellites?model=1`}>{S.back}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des">
@@ -55,6 +61,7 @@ export default async function Satellite({ params }) {
             {D.sso ? <span className="flag">{S.sso}</span> : null}
           </p>
         </header>
+        <SatNotes lang={lang} s={s} gone={status === 'gone'} copied={copied} />
         <div className="rec__grid">
           <div className="rec__data">
             <ElementBlock caption={`${S.orbit} · ${S.epoch} ${epoch}`} rows={withViz(orbit, vz)} />
@@ -77,14 +84,14 @@ export default async function Satellite({ params }) {
         <section className="rec__sec" aria-labelledby="hist-h">
           <div className="sec__head"><h2 id="hist-h" className="sec__title">{L.hist.title}</h2></div>
           <p className="ca__lead">{L.hist.lead}</p>
-          <Timeline lang={lang} events={satEvents(s, lang, SAT_RETRIEVED, EVENTS)} today={SAT_RETRIEVED} headingId="hist-h" />
+          <Timeline lang={lang} events={satEvents(s, lang, today, EVENTS)} today={today} headingId="hist-h" />
           {hasCurated(EVENTS, 'satellites', s.id) ? <p className="note">{L.hist.srcNote}</p> : null}
         </section>
         <section className="rec__src" aria-labelledby="src-h">
           <h2 id="src-h" className="rec__srch">{A.sources}</h2>
           <ul>
-            <li>{S.srcGp(epoch, GP_INFO.copied ? dateTime(lang, GP_INFO.copied) : date(lang, SAT_RETRIEVED))} <a href={`https://celestrak.org/NORAD/elements/gp.php?CATNR=${s.norad}&FORMAT=json`} rel="noopener">CelesTrak GP<ArrowOut size={11} /></a></li>
-            {G ? <li>{S.srcGcat(GCAT_INFO.updated || SAT_RETRIEVED)} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li> : null}
+            <li>{S.srcGp(epoch, dateTime(lang, status === 'live' && copied ? copied : GP_INFO.copied || SAT_RETRIEVED))} <a href={`https://celestrak.org/NORAD/elements/gp.php?CATNR=${s.norad}&FORMAT=json`} rel="noopener">CelesTrak GP<ArrowOut size={11} /></a></li>
+            {G ? <li>{S.srcGcat(date(lang, GCAT_DAY))} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li> : null}
             <li>{S.srcModel}: {s.model.source}. <Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li>
           </ul>
         </section>

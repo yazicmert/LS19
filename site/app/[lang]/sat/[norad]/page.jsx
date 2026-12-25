@@ -14,12 +14,12 @@ import { missionIdOfNorad } from '@/lib/gorevler';
 import { LS19_URL } from '@/lib/config';
 import { t, num, date, dateTime } from '@/lib/i18n';
 import { satById } from '@/lib/satellites';
-import { liveSat, CAT_INFO } from '@/lib/satcat-live';
+import { liveSat, CAT_INFO, GCAT_DAY } from '@/lib/satcat-live';
 import { satType } from '@/lib/sattype';
 import ModelViewer from '@/components/ModelViewer';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { SatOrbitPlan, withViz } from '@/components/viz';
-import { satRows } from '@/components/satRows';
+import { satRows, SatNotes } from '@/components/satRows';
 import CountryLinks from '@/components/CountryLinks';
 import { ccKeys } from '@/lib/country';
 
@@ -54,7 +54,7 @@ export default async function CatalogSatellite({ params }) {
     <>
       <Masthead lang={lang} current="satellites" altPath={`/sat/${s.id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/satellites`}>{C.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/satellites`}>{C.back}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des">
@@ -65,6 +65,7 @@ export default async function CatalogSatellite({ params }) {
             {D.sso ? <span className="flag">{S.sso}</span> : null}
           </p>
         </header>
+        <SatNotes lang={lang} s={s} />
         <div className="rec__grid">
           <div className="rec__data">
             <ElementBlock caption={`${S.orbit} · ${S.epoch} ${epoch}`} rows={withViz(orbit, vz)} />
@@ -97,7 +98,7 @@ export default async function CatalogSatellite({ params }) {
           <h2 id="src-h" className="rec__srch">{A.sources}</h2>
           <ul>
             <li>{S.srcGp(epoch, r.copied ? dateTime(lang, r.copied) : date(lang, today))} <a href={`https://celestrak.org/NORAD/elements/gp.php?CATNR=${s.norad}&FORMAT=json`} rel="noopener">CelesTrak GP<ArrowOut size={11} /></a></li>
-            {G ? <li>{C.srcGcat(CAT_INFO.gcat.updated || CAT_INFO.retrieved, date(lang, CAT_INFO.retrieved))} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li> : null}
+            {G ? <li>{C.srcGcat(date(lang, GCAT_DAY), date(lang, CAT_INFO.retrieved))} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li> : null}
             {T ? <li>{M.src}{T.ref ? <> {M.ref} <a href={T.ref[1]} rel="noopener">{T.ref[0]}<ArrowOut size={11} /></a></> : null}{T.img ? <> {M.img} <a href={T.img[1]} rel="noopener">{T.img[0]}<ArrowOut size={11} /></a></> : null}</li> : null}
             <li><Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li>
           </ul>

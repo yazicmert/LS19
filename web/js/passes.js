@@ -4,8 +4,9 @@
 //   Güneş: düşük duyarlıklı analitik formül (Astronomical Almanac, ~0,01°) — gölge ve alacakaranlık için fazlasıyla yeterli.
 //   Gözlemci: WGS-84 elipsoidi.
 import * as S from '../lib/satellite.esm.js';
-import { WGS84_A, ecfFromGeodetic, geodeticFromEcf } from './geo.js';
+import { WGS84_A, WGS84_F, ecfFromGeodetic, geodeticFromEcf } from './geo.js';
 import { compass16 } from './i18n.js';
+import { kadir, GOZ_SINIRI } from './parlaklik.js';
 
 export const R_E = WGS84_A;
 const AU = 149597870.7;
@@ -58,13 +59,11 @@ export function stateAt(rec, ms, obs) {
   if (obs) { const la = lookAngles(obs, ecf); out.az = la.az; out.el = la.el; out.range = la.range; out.obsSunEl = lookAngles(obs, eciToEcf(sun, g)).el; }
   return out;
 }
-// kapsama alanı: uydunun ufkunun (0°) ya da minEl yükseklik açısının yerde çizdiği daire için merkez açı (radyan)
-function footprintAngle(altKm, minElDeg = 0) {
-  const e = minElDeg * D2R; return Math.acos(R_E * Math.cos(e) / (R_E + altKm)) - e;
-}
 export function compass(az) { return compass16(az); }
 
-// geçişler: [startMs, startMs + days) içinde yükseklik açısı 0°'yi aşan her geçiş (minMaxEl'den alçaklar atılır)
+// geçişler: [startMs, startMs + days) içinde yükseklik açısı 0°'yi aşan her geçiş (minMaxEl'den alçaklar atılır); pencerenin sonunda süren geçiş
+// batışına dek (en çok 1 gün) izlenir. Yörüngesi günde bir turdan yavaş uydu bu sürede ufku hiç geçmiyorsa (yer sabit) tek kayıt: { kind: 'sabit', always }.
+// Eğik yer eşzamanlılar (QZSS, BeiDou IGSO) ve TESS, Chandra gibi yüksek yörüngeler her gün doğup batar: onların geçişleri de listelenir.
 // Taramanın kendisi bir üreteçtir (findPassesIter): her SLICE adımda yield eder, çağıran isterse zaman dilimlerine bölerek çalıştırır
 // (3 günlük tarama uydu başına ~90 ms; ana iş parçacığında uzun görev yapmasın). findPasses aynı sonucu tek seferde verir.
 export const PASS_SLICE = 256;
@@ -74,72 +73,116 @@ export function findPasses(...args) {
   return r.value;
 }
 export function* findPassesIter(rec, obs, startMs, days = 3, opt = {}) {
-  const step = opt.stepMs || 30000, minMax = opt.minMaxEl ?? 10, end = startMs + days * 86400000, out = [];
-  obs = { ...obs, ecf: ecfFromGeodetic(obs.lat, obs.lon, obs.h || 0) };
+  const yavas = rec.no * 1440 / (2 * Math.PI) < 1.1;                         // tur/gün
+  const step = opt.stepMs || (yavas ? 120000 : 30000), minMax = opt.minMaxEl ?? 10, end = startMs + days * 86400000, out = [];
+  obs = { ...obs, ecf: ecfFromGeodetic(obs.lat, obs.lon, obs.h || 0), std: opt.kadir };
   const elAt = (ms) => { const pv = propagate(rec, ms); return pv ? lookAngles(obs, eciToEcf(pv.p, gmst(ms))).el : NaN; };
-  const cross = (a, b, up) => { for (let k = 0; k < 40 && b - a > 500; k++) { const m = (a + b) / 2, e = elAt(m); if ((e > 0) === up) b = m; else a = m; } return (a + b) / 2; };
-  // yer sabit / hep görünür uydular: geçiş kavramı yok
-  const n = rec.no * 1440 / (2 * Math.PI);                                   // tur/gün
-  if (n < 1.1) {
-    const s = stateAt(rec, startMs, obs);
-    return s ? [{ kind: 'sabit', always: s.el > 0, az: s.az, el: s.el }] : [];
-  }
-  let prev = elAt(startMs), tRise = prev > 0 ? startMs : null;
-  for (let ms = startMs + step, k = 0; ms <= end; ms += step) {
+  const cross = (a, b, up) => ikiyeBol((ms) => (elAt(ms) > 0) === up, a, b);
+  let prev = elAt(startMs), tRise = prev > 0 ? startMs : null, gecti = false;
+  for (let ms = startMs + step, k = 0; ms <= end || (gecti && tRise != null && ms <= end + 86400000); ms += step) {
     if (++k % PASS_SLICE === 0) yield k;
     const e = elAt(ms);
     if (!Number.isFinite(e)) { prev = e; continue; }
-    if (prev <= 0 && e > 0) tRise = cross(ms - step, ms, true);
-    else if (prev > 0 && e <= 0 && tRise != null) {
-      const tSet = cross(ms - step, ms, false), p = passDetail(rec, obs, tRise, tSet);
-      if (p.max.el >= minMax) out.push(p);
-      tRise = null;
-      if (opt.max && out.length >= opt.max) break;
+    if (prev <= 0 && e > 0) { tRise = cross(ms - step, ms, true); gecti = true; }
+    else if (prev > 0 && e <= 0) {
+      gecti = true;
+      if (tRise != null) {
+        const tSet = cross(ms - step, ms, false), p = passDetail(rec, obs, tRise, tSet);
+        if (p.max.el >= minMax) out.push(p);
+        tRise = null;
+        if (opt.max && out.length >= opt.max) break;
+      }
     }
     prev = e;
   }
+  if (yavas && !gecti) { const s = stateAt(rec, startMs, obs); return s ? [{ kind: 'sabit', always: s.el > 0, az: s.az, el: s.el }] : []; }
   return out;
 }
+// kosul a'da yanlış, b'de doğru: değiştiği an (ms, ±0,25 sn)
+function ikiyeBol(kosul, a, b) { while (b - a > 500) { const m = (a + b) / 2; if (kosul(m)) b = m; else a = m; } return (a + b) / 2; }
+// Çıplak gözle seçilebilecek en büyük uzaklık (km). Büyük uydular 1000 km'de ~4 kadirdir: 5000 km'de ~7,5, sınırın (6) altında; seyrüsefer uyduları
+// (20.000 km) ~10, yer sabitler ~11 kadirdir. ISS daha uzaktan seçilir ama hiçbir geçişinde 2500 km'yi aşmaz.
+const GOZ_KM = 5000;
 // bir geçişin ayrıntısı: doğuş/en yüksek/batış, görünürlük, gökyüzü yolu (kutup çizimi için)
+// kind: 'görünür' · 'uzak' (Güneş'te ve gökyüzü karanlık, ama seçilemeyecek kadar uzakta ya da sönük) · 'belirsiz' (aynı koşullar, uydunun boyutu bilinmiyor) · 'gölgede' · 'gündüz'
+// obs.std: standart kadir (parlaklik.js); null: bilinmiyor (görünür denmez) · tanımsız: yalnız uzaklık sınırı. visFrom–visTo 'belirsiz'de de verilir (Güneş'te ve karanlıkta olduğu aralık)
 function passDetail(rec, obs, tRise, tSet) {
   const N = Math.max(24, Math.min(180, Math.round((tSet - tRise) / 5000))), path = [];
-  let max = null, visFrom = null, visTo = null;
+  const std = obs.std, mag = (s) => (Number.isFinite(std) ? kadir(std, s.ecf, obs.ecf, eciToEcf(sunEci(s.ms), gmst(s.ms))) : null);
+  const isikli = (s) => s.sunlit && s.obsSunEl < -6, gor = (s) => !!s && isikli(s) && s.el > 0 && (Number.isFinite(std) ? mag(s) < GOZ_SINIRI : s.range < GOZ_KM);
+  let max = null, ilk = -1, son = -1, uzak = false, enParlak = null;
   for (let k = 0; k <= N; k++) {
     const ms = tRise + (tSet - tRise) * k / N, s = stateAt(rec, ms, obs); if (!s) continue;
-    const vis = s.sunlit && s.obsSunEl < -6 && s.el > 0;
+    const vis = gor(s);
     path.push({ ms, az: s.az, el: s.el, vis, sunlit: s.sunlit });
     if (!max || s.el > max.el) max = { ms, az: s.az, el: s.el, range: s.range, sunlit: s.sunlit, obsSunEl: s.obsSunEl };
-    if (vis) { if (visFrom == null) visFrom = ms; visTo = ms; }
+    if (isikli(s) && s.el > 0 && Number.isFinite(std)) { const m = mag(s); if (enParlak == null || m < enParlak) enParlak = m; }
+    if (vis) { if (ilk < 0) ilk = path.length - 1; son = path.length - 1; } else if (isikli(s)) uzak = true;
   }
+  // görünür aralığın uçları iki örnek arasında incelenir (saatler süren geçişte örnekler dakikalarca aralıklıdır)
+  const an = (ms) => gor(stateAt(rec, ms, obs)), var_ = ilk >= 0, visible = var_ && std !== null;
+  const visFrom = !var_ ? null : ilk > 0 ? ikiyeBol(an, path[ilk - 1].ms, path[ilk].ms) : path[ilk].ms;
+  const visTo = !var_ ? null : son < path.length - 1 ? ikiyeBol((ms) => !an(ms), path[son].ms, path[son + 1].ms) : path[son].ms;
   // en yüksek noktayı altın oranla incelt
   let a = Math.max(tRise, max.ms - (tSet - tRise) / N), b = Math.min(tSet, max.ms + (tSet - tRise) / N);
   const el = (ms) => { const s = stateAt(rec, ms, obs); return s ? s.el : -90; };
   for (let k = 0; k < 30; k++) { const m1 = b - (b - a) * 0.618, m2 = a + (b - a) * 0.618; if (el(m1) < el(m2)) a = m1; else b = m2; }
   const sm = stateAt(rec, (a + b) / 2, obs); if (sm) max = { ms: sm.ms, az: sm.az, el: sm.el, range: sm.range, sunlit: sm.sunlit, obsSunEl: sm.obsSunEl };
-  const r = stateAt(rec, tRise, obs), st = stateAt(rec, tSet, obs);
+  const r = stateAt(rec, tRise, obs), st = stateAt(rec, tSet, obs), v = var_ ? stateAt(rec, visFrom, obs) : null;
   const dark = max.obsSunEl < -6;
   return { rise: { ms: tRise, az: r ? r.az : NaN }, max, set: { ms: tSet, az: st ? st.az : NaN }, duration: (tSet - tRise) / 1000,
-    visible: visFrom != null, visFrom, visTo, dark, kind: visFrom != null ? 'görünür' : dark ? 'gölgede' : 'gündüz', path };
+    visible, visFrom, visTo, visAz: v ? v.az : null, visEl: v ? v.el : null, dark, kadir: enParlak, kind: visible ? 'görünür' : var_ ? 'belirsiz' : uzak ? 'uzak' : dark ? 'gölgede' : 'gündüz', path };
 }
-// yer izi (ECF, km): t0 çevresinde [-before, +after] turlar
+
+// ---------------------------------------------------------------- Dünya'ya izdüşüm (ECF, km)
+// Dünya küre olarak çizilir; harita, elipsoitteki noktayı yer merkezinden gerçek yönüne koyar (bodyshaders.js VS_BODY): yerdeki nokta da o yöndedir
+const kureNoktasi = (n, R) => { const r = R / Math.hypot(n[0], n[1], n[2]); return [n[0] * r, n[1] * r, n[2] * r]; };
+// yer izi: ms0 çevresinde [-before, +after] tur, yavaş yörüngede en çok bu kadar yıldız günü. Adım, yerdeki nokta IZ_ADIM dereceden çok kaymayacak
+// biçimde uyarlanır (en çok turların n'de biri): eşit zaman adımı eliptik yörüngenin perijesinde onlarca derece atlayıp çizgiyi yerin içine sokuyordu
+const IZ_ADIM = 2.5, YILDIZ_GUN = 86164091;
+export const IZ_EN_COK = 1024;                                             // tracker.js çizgi arabelleği
 export function groundTrack(rec, ms0, before = 0.5, after = 1.5, n = 300, liftKm = 12) {
-  const P = 86400000 / (rec.no * 1440 / (2 * Math.PI)), out = [];
-  for (let k = 0; k <= n; k++) {
-    const ms = ms0 + (-before + (before + after) * k / n) * P, pv = propagate(rec, ms); if (!pv) continue;
-    const ecf = eciToEcf(pv.p, gmst(ms)), gd = geodeticFromEcf(ecf), f = gd.lat * D2R, l = gd.lon * D2R, R = R_E + liftKm;
-    out.push({ ms, past: ms < ms0, p: [R * Math.cos(f) * Math.cos(l), R * Math.cos(f) * Math.sin(l), R * Math.sin(f)] });
-  }
-  return { P, pts: out };
+  const P = 2 * Math.PI / rec.no * 60000, R = R_E + liftKm, enUzun = (before + after) * P / n;
+  const nokta = (ms) => { const pv = propagate(rec, ms); return pv && { ms, p: izNoktasi(eciToEcf(pv.p, gmst(ms)), liftKm) }; };
+  const yuru = (yon, sure) => {
+    const L = []; let q = nokta(ms0), dt = enUzun, kalan = sure;
+    while (q && kalan > 1 && L.length < IZ_EN_COK / 2 - 1) {
+      const adim = Math.min(dt, kalan), y = nokta(q.ms + yon * adim); if (!y) break;
+      const aci = 2 * Math.asin(Math.min(1, Math.hypot(y.p[0] - q.p[0], y.p[1] - q.p[1], y.p[2] - q.p[2]) / (2 * R))) / D2R;
+      if (aci > IZ_ADIM * 1.1 && adim > 1000) { dt = adim / 2; continue; }
+      L.push(q = y); kalan -= adim; dt = Math.min(enUzun, adim * Math.min(2, Math.max(0.5, IZ_ADIM / (aci + 1e-9))));
+    }
+    return L;
+  };
+  const orta = nokta(ms0);
+  return { P, pts: [...yuru(-1, Math.min(before * P, before * YILDIZ_GUN)).reverse(), ...(orta ? [orta] : []), ...yuru(1, Math.min(after * P, after * YILDIZ_GUN))] };
 }
-// kapsama dairesi (ECF, km)
-export function footprint(ecfSub, altKm, minEl = 0, n = 128, liftKm = 10) {
-  const lam = footprintAngle(altKm, minEl), R = R_E + liftKm, u = ecfSub.map((x) => x / Math.hypot(...ecfSub));
-  const a = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
-  const e1 = norm3(cross3(a, u)), e2 = cross3(u, e1), out = [];
-  for (let k = 0; k <= n; k++) {
-    const th = 2 * Math.PI * k / n, c = Math.cos(lam), s = Math.sin(lam);
-    out.push([0, 1, 2].map((i) => R * (c * u[i] + s * (Math.cos(th) * e1[i] + Math.sin(th) * e2[i]))));
+// uydunun altındaki yer noktası (jeodezik enlem), çizilen kürede
+export function izNoktasi(ecf, liftKm = 12) {
+  const gd = geodeticFromEcf(ecf);
+  return kureNoktasi(ecfFromGeodetic(gd.lat, gd.lon, 0), R_E + liftKm);
+}
+// izin ms anındaki geçmiş ve gelecek parçaları; ikisi de uydunun o anki yer noktasında (p) buluşur
+export function izBol(pts, ms, p) {
+  return { gecmis: [...pts.filter((q) => q.ms < ms).map((q) => q.p), p], gelecek: [p, ...pts.filter((q) => q.ms > ms).map((q) => q.p)] };
+}
+// kapsama dairesi: uydunun ufkunun (0°) yerdeki çizgisi. WGS-84 elipsoidinde kesindir: kutup ekseni a/b ile uzatılınca elipsoit küre olur, teğetler
+// teğet kalır; uzatılmış uzayda teğet daire merkez açısı acos(a/|s|) olan dairedir.
+// ecf: uydunun konumu (km)
+export function footprint(ecf, n = 128, liftKm = 10) {
+  const k = 1 / (1 - WGS84_F), s = [ecf[0], ecf[1], ecf[2] * k], r = Math.hypot(...s), u = s.map((x) => x / r), c = Math.min(1, R_E / r), sn = Math.sqrt(1 - c * c);
+  const e1 = norm3(cross3(Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], u)), e2 = cross3(u, e1), out = [];
+  for (let i = 0; i <= n; i++) {
+    const th = 2 * Math.PI * i / n, ct = Math.cos(th) * sn, st = Math.sin(th) * sn, q = [0, 1, 2].map((j) => c * u[j] + ct * e1[j] + st * e2[j]);
+    out.push(kureNoktasi([q[0], q[1], q[2] / k], R_E + liftKm));
   }
+  return out;
+}
+// yörünge çizgisinin örnek anları (ms): ms0 ortada, bir tur. Dış merkez açıklıkta eşit aralıklı: perijeden hızlı geçen eliptik yörüngede çizgi köşelenmez
+export function turAnlari(rec, ms0, n = 360) {
+  const e = rec.ecco, w = rec.no / 60000, M0 = rec.mo + w * (ms0 - (rec.jdsatepoch - 2440587.5 + (rec.jdsatepochF || 0)) * 86400000), out = [];
+  let E0 = M0; for (let i = 0; i < 40; i++) { const d = (E0 - e * Math.sin(E0) - M0) / (1 - e * Math.cos(E0)); E0 -= d; if (Math.abs(d) < 1e-12) break; }
+  for (let k = 0; k <= n; k++) { const Ek = E0 + (k / n - 0.5) * 2 * Math.PI; out.push(ms0 + (Ek - e * Math.sin(Ek) - M0) / w); }
   return out;
 }
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

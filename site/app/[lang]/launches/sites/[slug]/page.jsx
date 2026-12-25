@@ -7,10 +7,11 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import SiteGlobe from '@/components/SiteGlobe';
 import ElementBlock from '@/components/ElementBlock';
+import { SiteLaunchRows } from '@/components/LaunchRows';
 import { YearBars, InclBars } from '@/components/SiteCharts';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
-import { SITES, SITES_RETRIEVED, SITES_UPDATED, siteBySlug, countryName, globeSites, fmtLat, fmtLon, rocketHref } from '@/lib/sites';
+import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
+import { SITES, SITES_RETRIEVED, SITES_UPDATED, siteBySlug, countryName, globeSites, fmtLat, fmtLon, rocketHref, siteName } from '@/lib/sites';
 import { siteSummary, inclHistogram, inclFromAz, siteFeatures } from '@/lib/launchsite';
 import { withViz } from '@/components/viz';
 import { siteViz } from '@/components/vizRows';
@@ -22,15 +23,16 @@ export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, s = siteBySlug(slug); if (!s) return {};
   const L = t(lang).ls;
-  return pageMeta(lang, `/launches/sites/${slug}`, { title: s.name, description: `${s.name} (${countryName(lang, s.cc)}): ${L.launchesN(num(lang, s.stats.total, 0))}, ${s.stats.first.slice(0, 4)}–${s.stats.last.slice(0, 4)}. ${fmtLat(lang, s.lat)}, ${fmtLon(lang, s.lon)}.` });
+  return pageMeta(lang, `/launches/sites/${slug}`, { title: siteName(lang, s), description: `${siteName(lang, s)} (${countryName(lang, s.cc)}): ${L.launchesN(num(lang, s.stats.total, 0))}, ${s.stats.first.slice(0, 4)}–${s.stats.last.slice(0, 4)}. ${fmtLat(lang, s.lat)}, ${fmtLon(lang, s.lon)}.` });
 }
 export default async function Site({ params }) {
   const { lang, slug } = await params, s = siteBySlug(slug); if (!s) notFound();
   const T = t(lang), L = T.ls, St = s.stats, E = siteSummary(s), out = T.rk.out;
   const years = Object.entries(s.byYear).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), peak = years[0];
   const byYear = {}; for (const l of [...s.launches].reverse()) (byYear[l.d.slice(0, 4)] ||= []).push(l);
-  const yearList = Object.keys(byYear).sort().reverse();
-  const ir = E.range ? inclFromAz(s.lat, E.range.az) : null, Ft = L.feat, FS = siteFeatures(s, SITES_RETRIEVED), pct = (x) => `${num(lang, 100 * x, 0)} %`;
+  const yearList = Object.keys(byYear).sort().reverse(), lvHref = new Map(s.rockets.map((r) => [r.name, rocketHref(lang, r.slug)]));
+  const ir = E.range ? inclFromAz(s.lat, E.range.az) : null, Ft = L.feat, FS = siteFeatures(s, SITES_RETRIEVED);
+  const noPad = St.total - s.pads.reduce((n, p) => n + p.n, 0), aborts = s.aborts || [], hist = inclHistogram(s.launches);
   const feat = [
     ['i:globe', Ft.country, countryName(lang, s.cc), null, 'text'],
     ['i:flag', Ft.operator, s.operator ? `${s.operator.short}${s.operator.name && s.operator.name !== s.operator.short ? ` (${s.operator.name})` : ''}` : Ft.opNone, null, 'text', s.operator && s.operator.cls ? Ft.opCls[s.operator.cls] : null],
@@ -38,29 +40,29 @@ export default async function Site({ params }) {
     ['i:status', Ft.status, FS.active ? Ft.on : Ft.off, null, 'text', Ft.statusNote],
     ['i:box', Ft.kind, s.sea ? Ft.sea : Ft.land, null, 'text'],
     s.pads.length ? ['i:pin', Ft.pads, Ft.padsVal(num(lang, FS.pads.active, 0), num(lang, FS.pads.total, 0)), null, 'text'] : null,
-    FS.orbits.length ? ['i:orbit', Ft.orbitsTop, FS.orbits.slice(0, 4).map((o) => `≈ ${o.deg}°${o.k ? ` (${Ft.oc[o.k]})` : ''} ${pct(o.share)}`).join(' · '), null, 'text'] : null,
+    FS.orbits.length ? ['i:orbit', Ft.orbitsTop, FS.orbits.slice(0, 4).map((o) => `≈ ${o.deg}°${o.k ? ` (${Ft.oc[o.k]})` : ''} ${pct(lang, o.share, 0)}`).join(' · '), null, 'text'] : null,
   ];
   const eff = [
     ['vᵣ', L.eff.rot, num(lang, E.rot, 0), 'm/s'],
     ['iₘ', L.eff.minInc, num(lang, E.minInc, 1), '°'],
     ['Δv', L.eff.geo, num(lang, E.geoDv, 0), 'm/s'],
     ['+Δv', L.eff.extra, `+${num(lang, E.geoExtra, 0)}`, 'm/s'],
-    E.range ? ['Az', L.eff.range, `${num(lang, E.range.az[0], 1)}°–${num(lang, E.range.az[1], 1)}°`, null, null, `→ i ${num(lang, ir[0], 1)}°–${num(lang, ir[1], 1)}°`] : null,
+    E.range ? ['Az', L.eff.range, `${E.range.az.map((a) => num(lang, (a + 360) % 360, 1)).join('°–')}°`, null, null, `→ i ${num(lang, ir[0], 1)}°–${num(lang, ir[1], 1)}°`] : null,
   ];
-  const stats = [['total', num(lang, St.total, 0)], ['success', num(lang, St.success, 0)], ['failure', num(lang, St.failure, 0)], ['deep', num(lang, St.deep, 0)], ['first', St.first], ['last', St.last]];
+  const stats = [['total', num(lang, St.total, 0)], ['success', num(lang, St.success, 0)], ['failure', num(lang, St.failure, 0)], ['deep', num(lang, St.deep, 0)], ['first', dateText(lang, St.first)], ['last', dateText(lang, St.last)]];
   return (
     <>
       <Masthead lang={lang} current="sites" altPath={`/launches/sites/${s.slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/launches/sites`}>{L.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/launches/sites`}>{L.back}</Link></nav>
         <header className="rec__head">
-          <h1 className="rec__title">{s.name}</h1>
+          <h1 className="rec__title">{siteName(lang, s)}</h1>
           <p className="rec__des">
             <span>{countryName(lang, s.cc)}</span>
             <span className="mono">{fmtLat(lang, s.lat)}, {fmtLon(lang, s.lon)}</span>
             {s.sea ? <span className="flag">{L.sea}</span> : null}
           </p>
-          {s.full && s.full !== s.name ? <p className="rec__sub">{s.full.replace(/[\s,;]+$/, '')}</p> : null}
+          {s.full && s.full !== siteName(lang, s) ? <p className="rec__sub" lang="en">{s.full.replace(/[\s,;]+$/, '')}</p> : null}
         </header>
         <div className="rec__grid">
           <div className="rec__data">
@@ -79,11 +81,14 @@ export default async function Site({ params }) {
           <YearBars lang={lang} byYear={Object.fromEntries(Object.entries(s.byYear).map(([y, v]) => [+y, v]))} label={L.yearT} />
         </section>
 
-        <section className="rec__sec" aria-labelledby="inc-h">
-          <div className="sec__head"><h2 id="inc-h" className="sec__title">{L.incT}</h2></div>
-          <p className="ca__lead">{L.incLead(num(lang, Math.abs(s.lat), 1))}</p>
-          <InclBars lang={lang} hist={inclHistogram(s.launches)} lat={s.lat} label={L.incT} />
-        </section>
+        {/* hiçbir fırlatması yörüngeye ulaşmamış üste (Bowen) boş grafik çizilmez */}
+        {hist.some(Boolean) ? (
+          <section className="rec__sec" aria-labelledby="inc-h">
+            <div className="sec__head"><h2 id="inc-h" className="sec__title">{L.incT}</h2></div>
+            <p className="ca__lead">{L.incLead(num(lang, Math.abs(s.lat), 1))}</p>
+            <InclBars lang={lang} hist={hist} lat={s.lat} label={L.incT} />
+          </section>
+        ) : null}
 
         <div className="pr__cols">
           <section className="rec__sec" aria-labelledby="rk-h">
@@ -92,11 +97,11 @@ export default async function Site({ params }) {
               <table>
                 <thead><tr><th scope="col">{L.rkCols.name}</th><th scope="col" className="r">{L.rkCols.n}</th><th scope="col">{L.rkCols.share}</th></tr></thead>
                 <tbody>
-                  {s.rockets.map((r) => { const h = rocketHref(lang, r.slug), w = (100 * r.n) / St.total; return (
+                  {s.rockets.map((r) => { const h = rocketHref(lang, r.slug), w = r.n / St.total; return (
                     <tr key={r.name}>
                       <th scope="row">{h ? <Link href={h}>{r.name}</Link> : r.name}</th>
                       <td className="r">{num(lang, r.n, 0)}</td>
-                      <td className="pr__sh"><span className="pr__bar" aria-hidden="true"><span style={{ width: `${Math.max(0.6, w)}%` }} /></span><span className="mono">{num(lang, w, 1)} %</span></td>
+                      <td className="pr__sh"><span className="pr__bar" aria-hidden="true"><span style={{ width: `${Math.max(0.6, 100 * w)}%` }} /></span><span className="mono">{pct(lang, w)}</span></td>
                     </tr>
                   ); })}
                 </tbody>
@@ -110,9 +115,11 @@ export default async function Site({ params }) {
                 <table>
                   <thead><tr><th scope="col">{L.padCols.name}</th><th scope="col" className="r">{L.padCols.n}</th><th scope="col" className="r">{L.padCols.first}</th><th scope="col" className="r">{L.padCols.last}</th></tr></thead>
                   <tbody>
+                    {/* GCAT rampa kodu: kısa adlar tekil değil (ELA4’ün kısa adı “ELA3”, Mahia’da iki rampa da “RLLC1”); fırlatma listesi de kodu yazar */}
                     {s.pads.map((p) => (
-                      <tr key={p.code}><th scope="row" title={p.lat != null ? `${fmtLat(lang, p.lat)}, ${fmtLon(lang, p.lon)}` : undefined}>{p.name}</th><td className="r">{num(lang, p.n, 0)}</td><td className="r">{p.first ? p.first.slice(0, 4) : '—'}</td><td className="r">{p.last ? p.last.slice(0, 4) : '—'}</td></tr>
+                      <tr key={p.code}><th scope="row" title={p.lat != null ? `${fmtLat(lang, p.lat)}, ${fmtLon(lang, p.lon)}` : undefined}>{p.code}</th><td className="r">{num(lang, p.n, 0)}</td><td className="r">{p.first ? p.first.slice(0, 4) : '—'}</td><td className="r">{p.last ? p.last.slice(0, 4) : '—'}</td></tr>
                     ))}
+                    {noPad ? <tr><th scope="row" className="txt">{L.padNone}</th><td className="r">{num(lang, noPad, 0)}</td><td className="r">—</td><td className="r">—</td></tr> : null}
                   </tbody>
                 </table>
               </div>
@@ -131,22 +138,27 @@ export default async function Site({ params }) {
                   <table className="tbl--text">
                     <thead><tr><th scope="col">{L.lcols.date}</th><th scope="col">{L.lcols.rocket}</th><th scope="col">{L.lcols.mission}</th><th scope="col">{L.lcols.pad}</th><th scope="col" className="r">{L.lcols.inc}</th><th scope="col">{L.lcols.out}</th></tr></thead>
                     <tbody>
-                      {byYear[y].map((l) => { const h = rocketHref(lang, s.rockets.find((r) => r.name === l.lv)?.slug); return (
-                        <tr key={l.tag}>
-                          <td className="mono">{l.d}{l.t ? ` ${l.t}` : ''}</td>
-                          <td>{h ? <Link href={h}>{l.lv}</Link> : l.lv}</td>
-                          <td>{l.m ? <Link href={missionHref(lang, l.tag)}>{l.m}</Link> : <Link href={missionHref(lang, l.tag)}>{l.tag}</Link>}{l.deep ? <span className="flag flag--sm">{L.deep}</span> : null}{l.air ? <span className="flag flag--sm">{L.air}</span> : null}</td>
-                          <td className="mono">{l.pad || '—'}</td>
-                          <td className="r mono">{l.inc != null ? `${num(lang, l.inc, 1)}°` : '—'}</td>
-                          <td><span className={l.o === 'F' ? 'flag flag--sm flag--ink' : 'flag flag--sm'}>{out[l.o]}</span></td>
-                        </tr>
-                      ); })}
+                      <SiteLaunchRows out={out} rows={byYear[y].map((l) => [`${l.d}${l.t ? ` ${l.u ? '~' : ''}${l.t}` : ''}`, l.lv, lvHref.get(l.lv) || 0, l.m || l.tag, missionHref(lang, l.tag),
+                        [l.deep ? L.deep : null, l.air ? L.air : null].filter(Boolean), l.pad || '—', l.inc != null ? `${num(lang, l.inc, 1)}°` : '—', l.o])} />
                     </tbody>
                   </table>
                 </div>
               </details>
             ))}
           </div>
+          {aborts.length ? (
+            <>
+              <h3 className="pr__h">{L.abortT}</h3>
+              <p className="ca__lead">{L.abortLead}</p>
+              <div className="tbl" role="region" aria-label={tblName(lang, L.abortT)} tabIndex={0}>
+                <table className="tbl--text">
+                  <thead><tr><th scope="col">{L.lcols.date}</th><th scope="col">{L.lcols.rocket}</th><th scope="col">{L.lcols.mission}</th><th scope="col">{L.lcols.pad}</th><th scope="col">{L.lcols.out}</th></tr></thead>
+                  <tbody>{aborts.map((x) => <tr key={x.tag}><td className="mono">{x.d}{x.t ? ` ${x.t}` : ''}</td><td>{x.lv}</td><td><Link href={missionHref(lang, x.tag)}>{x.m || x.tag}</Link></td><td className="mono">{x.pad || '—'}</td><td><span className="flag flag--sm">{L.abortK[x.o]}</span></td></tr>)}</tbody>
+                </table>
+              </div>
+            </>
+          ) : null}
+          <p className="note">{L.countNote}</p>
           <p className="note">{L.src(date(lang, SITES_RETRIEVED), SITES_UPDATED)} {L.gcat}: {s.gcat.join(', ')}.</p>
         </section>
       </main>

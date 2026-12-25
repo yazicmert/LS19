@@ -11,7 +11,7 @@ const { add, sub, scale, dot, cross, norm, unit } = E;
 
 // ---------------------------------------------------------------- aile üyeleri (önbellekli)
 export const HALO_PRESETS = {
-  NRHO92: { name: 'NRHO 9:2 (L2 güney, Gateway)', L: 2, south: true, by: 'period', value: C.SYNODIC_DAYS / 4.5 },
+  NRHO92: { name: 'NRHO 9:2 (L2 güney, Artemis)', L: 2, south: true, by: 'period', value: C.SYNODIC_DAYS / 4.5 },
   L2S13: { name: 'L2 güney halo (Az ≈ 13.000 km)', L: 2, south: true, by: 'Az', value: 13000 },
   L1N10: { name: 'L1 kuzey halo (Az ≈ 10.000 km)', L: 1, south: false, by: 'Az', value: 10000 },
 };

@@ -1,6 +1,7 @@
 // uydu kaydının satırları ve değişken şemaları: modelli uydu sayfası (/satellites/[id]) ve katalog sayfası (/sat/[norad]) aynısını kullanır.
 // Satır biçimi ElementBlock'taki gibi; vz etikete göre şema ve açıklama (withViz ile satırlara eklenir). extra: GCAT programı satırı
-import { t, num, sci, dateTime } from '@/lib/i18n';
+import { t, num, sci, dateTime, dateText } from '@/lib/i18n';
+import { massNum } from '@/lib/sat';
 import { SatOrbit, Incl, Node, ArgPeri, MeanAnom, Ticks, Scale, Drift, Mass, Dims } from '@/components/viz';
 import { FuelSplit } from '@/components/vizBody';
 import CountryLinks from '@/components/CountryLinks';
@@ -8,6 +9,12 @@ import { ccKeys } from '@/lib/country';
 
 import Link from 'next/link';
 import { missionHref } from '@/lib/missionId';
+// kaydın üstündeki uyarılar: etkin kümeden çıkmış uydu, bir haftadan eski öğeler, GCAT'ta adı ya da sahibi değişmiş uydu (Status "N")
+export function SatNotes({ lang, s, gone = false, copied = null, now = Date.now() }) {
+  const S = t(lang).sat, days = Math.floor((now - Date.parse(s.epoch)) / 864e5), G = s.gcat;
+  const out = [gone ? S.gone(copied ? dateTime(lang, copied) : null, dateTime(lang, s.epoch)) : days >= 7 ? S.stale(days) : null, G && G.status === 'N' ? S.renamed : null].filter(Boolean);
+  return out.map((x) => <p key={x} className="el__note rec__warn" style={{ margin: '16px 0 0' }}>{x}</p>);
+}
 export function satRows(lang, s, name, { extra = false } = {}) {
   const L = t(lang), S = L.sat, A = L.ast, E = s.elements, D = s.derived, G = s.gcat, el = S.el;
   const orbit = [
@@ -26,21 +33,21 @@ export function satRows(lang, s, name, { extra = false } = {}) {
     ['P', el.period, num(lang, D.period, 2), S.min],
     ['dΩ/dt', el.nodal, num(lang, D.nodal, 4), S.degDay, null, D.sso ? S.sso : null],
   ];
-  const dims = G ? [G.length, G.diameter, G.span] : [], cc = G ? ccKeys(G.state) : [];
+  const dims = G ? [G.length, G.diameter, G.span] : [], cc = G ? ccKeys(G.state) : [], q = (G && G.est) || {};           // q: GCAT'ın tahmin işaretleri
   const body = G ? [
     G.name && G.name !== name ? ['i:tag', S.b.catalog, G.name, null, 'text'] : null,
     ['i:flag', S.b.owner, G.owner.join(' / ') || null, null, 'text'],
     ['i:factory', S.b.manufacturer, G.manufacturer.join(' / ') || null, null, 'text'],
     ['i:box', S.b.bus, G.bus, null],
-    ['m', S.b.mass, G.mass != null ? num(lang, G.mass, 0) : null, S.kg],
-    G.dryMass != null ? ['mₑ', S.b.dry, num(lang, G.dryMass, 0), S.kg] : null,
-    dims.some((x) => x != null) ? ['L', S.b.dims, dims.map((x) => (x == null ? '–' : num(lang, x, 1))).join(' × '), S.meter] : null,
+    ['m', S.b.mass, massNum(lang, G.mass), S.kg, null, q.mass ? S.est : null],
+    G.dryMass != null ? ['mₑ', S.b.dry, massNum(lang, G.dryMass), S.kg, null, q.dry ? S.est : null] : null,
+    dims.some((x) => x != null) ? ['L', S.b.dims, dims.map((x) => (x == null ? '–' : num(lang, x, 1))).join(' × '), S.meter, null, q.dims ? S.est : null] : null,
     ['i:globe', S.b.state, cc.length ? <CountryLinks lang={lang} keys={cc} what="sat" /> : null, null, 'text'],   // ülke: GCAT devleti, adıyla; o ülkenin uydularına bağlı
     extra && G.program ? ['i:doc', L.satcat.program, G.program, null, 'text'] : null,
   ] : [];
   const Ld = G && G.launch;
   const launch = Ld ? [
-    ['i:cal', S.l.date, Ld.date ? `${Ld.date.iso}${Ld.date.time ? ` ${Ld.date.time}` : ''}${Ld.date.uncertain ? ' ?' : ''}` : null, null],
+    ['i:cal', S.l.date, Ld.date ? `${dateText(lang, `${Ld.date.iso}${Ld.date.time ? ` ${Ld.date.time}` : ''}`, { utc: false })}${Ld.date.uncertain ? ' ?' : ''}` : null, null],
     ['i:rocket', S.l.vehicle, Ld.vehicle, null, 'text'],
     Ld.flight ? ['i:tag', S.l.flight, Ld.flight, null, 'text'] : null,
     ['i:pin', S.l.site, Ld.site, null, 'text', Ld.pad],
@@ -50,7 +57,7 @@ export function satRows(lang, s, name, { extra = false } = {}) {
   const epoch = dateTime(lang, s.epoch);
   // değişken şemaları (etikete göre)
   const V = L.viz, tr = lang === 'tr';
-  const day = <Ticks value={D.period} unit={1440} lang={lang} unitLabel={tr ? '1 gün = 1 440 dk' : '1 day = 1,440 min'} valueLabel={`P = ${num(lang, D.period, 1)} ${S.min}`} />;
+  const day = <Ticks value={D.period} unit={1440} lang={lang} unitLabel={tr ? '1 gün = 1440 dk' : '1 day = 1440 min'} valueLabel={`P = ${num(lang, D.period, 1)} ${S.min}`} />;
   const vz = {
     [el.i]: { node: <Incl i={E.i} plane="equator" lang={lang} />, text: V.i('equator') },
     [el.e]: { node: <SatOrbit a={D.a} e={E.e} mark="e" lang={lang} />, text: V.e('earth') },

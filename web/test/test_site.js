@@ -675,11 +675,12 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /function check\(src, tr\)/.test(rd('../../site/scripts/ceviri.mjs')) && /thinking: false/.test(rd('../../site/scripts/ceviri.mjs')));
   // insanlı uçuşlar ve astronotlar (data/insanli.json: Launch Library 2; ekip görev kayıtlarına bağlı)
   const INS = JSON.parse(rd('../../site/data/insanli.json')), asr = (s) => INS.astronauts.find((a) => a.slug === s) || {};
+  const AS_EK = rd('../../site/lib/astronotKural.js');
   check('insanlı uçuşlar: ≥ 400 uçuş, ≥ 700 astronot; Gagarin Sovyet, Vostok 1’in tek kişisi; Apollo 11 üç kişi ve görev kaydına bağlı; Challenger ve Artemis II ekipli; alt yörünge insanlı uçuşlar görev listesinde',
     INS.flights.length >= 400 && INS.astronauts.length >= 700 && asr('yuri-gagarin').cc.includes('SU') && asr('neil-armstrong').nf === 2
     && (gv('1961 MU').crew || []).map((c) => c[0]).join() === 'yuri-gagarin' && (gv('1969-059').crew || []).length === 3 && (gv('2026-069').crew || []).length === 4
     && GV.some((m) => m.kind === 'crew' && m.ok === 'F' && (m.crew || []).length === 7) && GV.filter((m) => m.sub && m.kind === 'crew' && m.crew).length >= 80
-    && GV.filter((m) => m.crew).every((m) => m.crew.every(([s]) => INS.astronauts.some((a) => a.slug === s))));
+    && GV.filter((m) => m.crew).every((m) => m.crew.every(([s]) => INS.astronauts.some((a) => a.slug === s) || AS_EK.includes(`slug: '${s}'`))));   // LL2'de olmayan kişi: lib/astronotKural.js
   check('astronot sayfaları: dizin (ülke, durum, tür süzgeci; uçmuş anahtarı) ve kayıt (simgeli blok, uçuşlar görev kaydına bağlı, özgeçmiş İngilizce işaretli); görev sayfasında ekip; arama, site haritası, haftalık iş akışı',
     /AstronautBrowser/.test(rd('../../site/app/[lang]/astronauts/page.jsx')) && /flightsOf/.test(rd('../../site/app/[lang]/astronauts/[slug]/page.jsx')) && /lang="en"/.test(rd('../../site/app/[lang]/astronauts/[slug]/page.jsx'))
     && /crewOf\(m\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')) && /ASTRONAUTS/.test(rd('../../site/app/sitemap.js')) && /ASTRONAUTS/.test(rd('../../site/app/search.json/route.js'))
@@ -721,7 +722,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const symKeys = ['length', 'diameter', 'mass', 'thrust', 'leo', 'gto', 'total', 'success', 'failure', 'rate', 'first', 'last'];
   const dimsSrc = (RK.match(/const dims = \[([\s\S]*?)\n {2}\];/) || [])[1] || '', recSrc = (RK.match(/const record = \[([\s\S]*?)\n {2}\];/) || [])[1] || '';
   check('simge sütunu: roket ölçü ve kayıt satırlarının her birinde simge (boş \'\' yok), simgeler iki dilde aynı anahtarlarla ve dolu',
-    !!dimsSrc && !!recSrc && !/\[''\s*,/.test(dimsSrc + recSrc) && (dimsSrc.match(/\[(Y\.\w+|'i:\w+'),/g) || []).length === 9 && (recSrc.match(/\[Y\.\w+,/g) || []).length === 6
+    !!dimsSrc && !!recSrc && !/\[''\s*,/.test(dimsSrc + recSrc) && (dimsSrc.match(/\[(Y\.\w+|'i:\w+'),/g) || []).length === 10 && (recSrc.match(/\[Y\.\w+,/g) || []).length === 7
     && symKeys.every((k) => typeof en.rk.sym[k] === 'string' && en.rk.sym[k].trim() && typeof tr.rk.sym[k] === 'string' && tr.rk.sym[k].trim())
     && Object.keys(en.rk.sym).join() === Object.keys(tr.rk.sym).join());
   // her element satırının simgesi var: ölçüde harf gösterimi, metinde ikon ("i:<ad>", Icon.jsx'te tanımlı olmalı)

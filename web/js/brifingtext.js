@@ -36,7 +36,7 @@ export const PROFILE_NOTES = {
   APOLLO: { t: 'Apollo, hızlı', s: 'Doğrudan Ay\'a, 110 km\'lik yörüngede 2 tur, iniş. En kısa ve en az yakıtlı yol.' },
   APOLLO11: { t: 'Apollo 11 gibi', s: 'Aynı yol, Ay yörüngesinde 13 tur: 1969\'daki gibi iniş öncesi uzun gözlem.' },
   YUKSELTME: { t: 'Yörünge yükseltmeli', s: 'Önce üç yakışla apoje 40.000 km\'ye, sonra Ay\'a: küçük roketlerin yolu.' },
-  NRHO: { t: 'Artemis (NRHO)', s: 'Gateway\'in yörüngesinde (NRHO 9:2) bekleme, sonra iniş: Artemis görevlerinin yolu.' },
+  NRHO: { t: 'Artemis (NRHO)', s: 'Artemis için seçilen yörüngede (NRHO 9:2) bekleme, sonra iniş.' },
   L2: { t: 'L2 halo', s: 'Ay\'ın arkasındaki L2 noktası çevresinde halo yörüngesi, sonra iniş.' },
   L1: { t: 'L1 halo', s: 'Dünya ile Ay arasındaki L1 noktası çevresinde halo yörüngesi, sonra iniş.' },
 };
@@ -47,11 +47,13 @@ const HALO = new Set(['NRHO', 'L2', 'L1']);
 export function profileStats(defs, key) {
   const p = defs && defs.profiles && defs.profiles[key]; return p && p.design ? statsOf(p.design) : null;
 }
+// temas anı (design.js lunarTimes; çizelge ve tasarım kartıyla aynı). tTouch taşımayan eski kayıtta: t_L tasarımın iniş hedefi anıdır, araç yüzeye ~1620 s önce değer
+export const temasT = (D) => D.tTouch ?? D.t_L - 1620;
 // bir tasarımın özeti: toplam Δv, süre, iniş aracı kütlesi ve yakıt (gereken / kademede olan: TLI kademesi ve iniş aracı)
 export function statsOf(D) {
   if (!D || !D.LAUNCH) return null;
   const S = D.STAGES || [], dv = Object.values(D.DV || {}).filter((v) => Number.isFinite(v)).reduce((a, b) => a + b, 0);
-  const days = D.t_L != null && D.LAUNCH ? (D.t_L - D.LAUNCH.t_launch) / 86400 : null;
+  const days = D.t_L != null && D.LAUNCH ? (temasT(D) - D.LAUNCH.t_launch) / 86400 : null;
   const lander = S.slice(1).reduce((q, s) => q + (s.dry || 0) + (s.prop || 0), 0);
   return { dv, days, lander, tliNeed: D.TLI_NEED ?? null, tliHave: S[0] ? S[0].prop : null, landNeed: D.LANDER_NEED ?? null, landHave: S[1] ? S[1].prop : null };
 }
@@ -104,8 +106,8 @@ export function briefSummary(D, utc) {
   if (!D || !D.LAUNCH) return null;
   const dv = Object.entries(D.DV || {}).filter(([, v]) => Number.isFinite(v));
   const total = dv.reduce((a, [, v]) => a + v, 0);
-  const days = D.t_L != null ? (D.t_L - D.LAUNCH.t_launch) / 86400 : null;
-  return { launch: utc(D.LAUNCH.t_launch), landing: D.t_L != null ? utc(D.t_L) : null, days, dv, total, sunEl: D.sunElAtLanding ?? null, label: D.label || '' };
+  const days = D.t_L != null ? (temasT(D) - D.LAUNCH.t_launch) / 86400 : null;
+  return { launch: utc(D.LAUNCH.t_launch), landing: D.t_L != null ? utc(temasT(D)) : null, days, dv, total, sunEl: D.sunElAtLanding ?? null, label: D.label || '' };
 }
 
 // ---------------------------------------------------------------- Aşama 2: şematik profil yolları ve gerekçeler
@@ -186,7 +188,7 @@ export function briefTimeline(D) {
   if (D.TLI && D.TLI.t_ign) out.push(['Ay\'a aktarma yakışı (TLI)', D.TLI.t_ign]);
   if (D.ARRIVAL && D.ARRIVAL.t_P) out.push([D.HALO ? 'Halo yörüngesine giriş' : 'Ay yörüngesine giriş (LOI)', D.ARRIVAL.t_P]);
   if (D.HALO && D.HALO.tDep) out.push(['Halodan ayrılış', D.HALO.tDep]);
-  if (D.t_L != null) out.push(['İniş', D.t_L]);
+  if (D.t_L != null) out.push(['İniş', temasT(D)]);
   return out.filter(([, t]) => Number.isFinite(t)).sort((a, b) => a[1] - b[1]).map(([k, t]) => ({ k, t, dt: t - t0 }));
 }
 // T+ süre metni: g sa dk (UNIT dile göre arayüzde; burada sayılar)
@@ -238,6 +240,7 @@ export function marginsDiffer(rows) {
 export function siteErr(msg) {
   const m = String(msg || ''), e = /eksik (\d+) kg/.exec(m);
   if (/İniş aracının yakıtı/.test(m)) return { t: 'iniş yakıtı eksik {0} kg', a: [e ? e[1] : '?'] };
+  if (/İniş aracının itkisi/.test(m)) return { t: 'iniş aracının itkisi düşük', a: [] };
   if (/gönderemez/.test(m)) return { t: 'roket aracı Ay yoluna çıkaramaz', a: [] };
   return { t: 'bu pencerede yakınsamadı', a: [] };
 }

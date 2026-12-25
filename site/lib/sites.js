@@ -6,6 +6,8 @@ import { countryName } from './country.js';
 
 export const SITES = DATA.sites, SITES_RETRIEVED = DATA.retrieved, SITES_UPDATED = DATA.updated, SITES_TOTAL = DATA.total;
 export const siteBySlug = (slug) => SITES.find((s) => s.slug === slug) || null;
+// üssün dile göre adı (scripts/usler.mjs AD); GCAT'in kısa adı (name) yalnız ikisi de yoksa
+export const siteName = (lang, s) => (lang === 'tr' && s.tr) || s.en || s.name;
 const RK = new Set(ROCKETS.vehicles.map((v) => v.slug));
 export const rocketHref = (lang, slug) => (RK.has(slug) ? `/${lang}/rockets/${slug}` : null);
 // ülke adı: tarayıcı/Node'un kendi listesinden (ISO 3166), dile göre (lib/country.js; uydu, roket ve görev ülkeleriyle ortak)
@@ -15,7 +17,7 @@ export const fmtLat = (lang, lat) => `${num(lang, Math.abs(lat), 2)}° ${HEM[lan
 export const fmtLon = (lang, lon) => `${num(lang, Math.abs(lon), 2)}° ${HEM[lang === 'tr' ? 'tr' : 'en'][lon >= 0 ? 2 : 3]}`;
 // küre için ince liste (istemciye yalnız bu gider)
 export const globeSites = (lang, L) => SITES.filter((s) => s.lat != null).map((s) => ({
-  slug: s.slug, name: s.name, lat: s.lat, lon: s.lon, total: s.stats.total, totalLabel: L.launchesN(num(lang, s.stats.total, 0)),
+  slug: s.slug, name: siteName(lang, s), lat: s.lat, lon: s.lon, total: s.stats.total, totalLabel: L.launchesN(num(lang, s.stats.total, 0)),
   country: countryName(lang, s.cc), years: s.stats.first.slice(0, 4) === s.stats.last.slice(0, 4) ? s.stats.first.slice(0, 4) : `${s.stats.first.slice(0, 4)}–${s.stats.last.slice(0, 4)}`,
   href: `/${lang}/launches/sites/${s.slug}`,
 }));

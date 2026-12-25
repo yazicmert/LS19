@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, pct, date } from '@/lib/i18n';
 import { MISSIONS, MS_RETRIEVED, MS_GCAT } from '@/lib/gorevler';
 import { PROGRAMS } from '@/lib/programs';
 import { programGroups, PROGRAMMED } from '@/lib/programStats';
@@ -19,7 +19,7 @@ export default async function Programs({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath="/missions/programs" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{P.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{P.back}</Link></nav>
         <h1 className="page__title">{P.title}</h1>
         <p className="page__lead">{P.lead(num(lang, PROGRAMS.length, 0), num(lang, PROGRAMMED, 0))}</p>
         {groups.map(({ g, items }) => (
@@ -33,7 +33,7 @@ export default async function Programs({ params }) {
                     <span className="mono gv__yr">{s.y0 === s.y1 ? s.y0 : `${s.y0}–${s.y1}`}</span>
                     <span className="plc__name">{p.name[lk]}</span>
                     <span className="plc__cls">{P.card.n(num(lang, s.n, 0))}</span>
-                    <span className="plc__facts">{P.card.rate(num(lang, s.rate, 0))}</span>
+                    <span className="plc__facts">{P.card.rate(pct(lang, s.rate))}</span>
                   </Link>
                 </li>
               ))}

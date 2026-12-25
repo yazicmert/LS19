@@ -4,12 +4,12 @@
 
 export const ROCKET_INFO = {
   SATURN_V: {
-    maker: 'NASA Marshall Uzay Uçuş Merkezi (tasarım); S-IC Boeing, S-II North American Aviation, S-IVB Douglas, alet birimi IBM', country: 'ABD',
+    maker: 'NASA Marshall Uzay Uçuş Merkezi (tasarım); S-IC Boeing, S-II North American Aviation, S-IVB Douglas, araç aygıt birimi IBM', country: 'ABD',
     status: 'Emekli (1967–1973)',
     specs: [
       ['Boy', '110,6 m', [1, 2]], ['Çap', '10,1 m', [1, 2]], ['Kalkış kütlesi', '≈ 2.800–2.970 t (kaynaklar ayrışır)', [1, 2]],
       ['Kalkış itkisi', '≈ 33.900 kN (5 × F-1)', [1]], ['LEO yükü', '≈ 140 t (S-IVB ve kalan yakıt dahil)', [2]],
-      ['Ay yükü (TLI)', 'Apollo 17: 46,8 t (CSM 30.320 kg + LM 16.448 kg)', [3, 4]], ['Uçuş', '13 (1967–1973)', [1, 2]],
+      ['Ay yükü (TLI)', 'Apollo 17: 46,8 t (CSM 30.320 kg + LM 16.448 kg)', [3, 4]], ['Uçuş sayısı', '13 (1967–1973)', [1, 2]],
     ],
     stages: [
       { name: 'S-IC (1. kademe)', engines: '5 × F-1', prop: 'RP-1 (gazyağı) / sıvı oksijen', note: 'Yaklaşık 2,7 dakika yanar (Apollo 11: ~67 km irtifada ayrıldı).', src: [1] },
@@ -123,13 +123,13 @@ export const ROCKET_INFO = {
     history: [
       ['Üç Falcon 9 birinci kademesinin yan yana bağlanmasıyla oluşur; ilk uçuşunda (6 Şubat 2018) bir Tesla Roadster\'ı Güneş yörüngesine gönderdi, iki yan itici aynı anda indi.', [1, 2]],
       ['NASA\'nın Psyche (2023) ve Europa Clipper (2024) gezegenler arası sondalarını fırlattı.', [2]],
-      ['Astrobotic\'in Griffin Ay iniş aracı (Griffin Mission One) Falcon Heavy ile fırlatılmak üzere planlanıyor (2026 sonu, tarih kesin değil).', [3]],
+      ['Astrobotic\'in Griffin Ay iniş aracı (Griffin Mission One) Falcon Heavy ile fırlatılmak üzere planlanıyor (Ocak 2027, tarih kesin değil).', [3]],
     ],
     missions: [
       { date: '2018-02-06', name: 'Test uçuşu (Tesla Roadster)', result: 'Başarılı', note: 'Merkez çekirdek gemiye inemedi.', src: [2] },
       { date: '2023-10-13', name: 'Psyche (NASA)', result: 'Başarılı', note: 'Metal zengini asteroit 16 Psyche\'ye.', src: [2] },
       { date: '2024-10-14', name: 'Europa Clipper (NASA)', result: 'Başarılı', note: 'Jüpiter\'in uydusu Europa\'ya.', src: [2] },
-      { date: 'planlanıyor', name: 'Griffin Mission One (Astrobotic, CLPS)', result: 'Planlanıyor', note: 'Ay güney kutbuna iniş; NET 2026 sonu.', src: [3] },
+      { date: 'planlanıyor', name: 'Griffin Mission One (Astrobotic, CLPS)', result: 'Planlanıyor', note: 'Ay güney kutbuna iniş; Ocak 2027 bekleniyor.', src: [3] },
     ],
     model: { kind: 'proc', key: 'fh', credit: 'Yayımlanmış ölçülerden çizim (resmî kamu malı model yok)', src: [1] },
     sources: [
@@ -139,7 +139,7 @@ export const ROCKET_INFO = {
     ],
   },
   VULCAN: {
-    maker: 'United Launch Alliance (ULA); BE-4 Blue Origin, GEM 63XL Northrop Grumman', country: 'ABD', status: 'Etkin; Şubat 2026 itici anomalisinden sonra uçuşlar inceleme için durduruldu',
+    maker: 'United Launch Alliance (ULA); BE-4 Blue Origin, GEM 63XL Northrop Grumman', country: 'ABD', status: 'Etkin; son uçuşu (15 Kasım 2026) başarısız oldu',
     specs: [
       ['Boy', '61,6 m (uzun kaporta ile 67,3 m)', [1, 2]], ['Çap', '5,4 m', [1, 2]], ['Kalkış kütlesi', '546,7 t', [2]],
       ['1. kademe itkisi', '2 × 2.447 kN (BE-4) + 0–6 katı itici', [2]], ['LEO yükü', '27,2 t (VC6: altı itici)', [1, 2]], ['Ay yükü (TLI)', 'VC2: 6,2 t; VC6: ~12,1 t', [1]],
@@ -159,6 +159,7 @@ export const ROCKET_INFO = {
       { date: '2024-01-08', name: 'Peregrine Mission One (Astrobotic, CLPS)', result: 'Roket başarılı / iniş yok', note: 'İniş aracında yakıt sızıntısı; 18 Ocak 2024\'te atmosfere girdi.', src: [3, 5] },
       { date: '2024-10-04', name: 'Cert-2', result: 'Başarılı (anomali)', note: 'Katı itici nozul kaybı; yörüngeye ulaştı.', src: [6] },
       { date: '2026-02-12', name: 'USSF-87', result: 'Başarılı (anomali)', note: 'İkinci itici nozul arızası; fırlatmalar durduruldu.', src: [7, 8] },
+      { date: '2026-11-15', name: 'Amazon Leo LV-01', result: 'Başarısız', note: '40 internet uydusu yörüngeye ulaşamadı.', src: [9] },
     ],
     model: { kind: 'proc', key: 'vulcan', credit: 'Yayımlanmış ölçülerden çizim (resmî kamu malı model yok)', src: [2] },
     sources: [
@@ -170,6 +171,7 @@ export const ROCKET_INFO = {
       { t: 'Aviation Week: Vulcan Cert-2 nozzle issue', u: 'https://aviationweek.com/space/launch-vehicles-propulsion/ulas-vulcan-nails-cert-2-orbit-despite-srb-nozzle-issue' },
       { t: 'The Register: Booster nozzle anomaly (Şubat 2026)', u: 'https://www.theregister.com/2026/02/13/ula_vulcan_centaur_anomaly/' },
       { t: 'Spaceflight Now: SRB test, anomaly investigation (Mayıs 2026)', u: 'https://spaceflightnow.com/2026/05/14/ula-confirms-successful-solid-rocket-booster-test-as-vulcan-anomaly-investigation-continues/' },
+      { t: 'GCAT fırlatma kaydı 2026-F07 (J. McDowell)', u: 'https://planet4589.org/space/gcat' },
     ],
   },
 };

@@ -38,9 +38,22 @@ const T = await import('../js/labtext.js'), { ngFromSbdb } = await import('../js
     const f = (await bekle('deflect', { p: { ...p, method: 'thrust', F: 1, days: 30 } })).r, yak = (a, b, e = 1e-9) => Math.abs(a / b - 1) < e;
     check('saptırma sayıları bağımsız formülle: Δv = β·m·U/(M+m) ve F·t/M', yak(r.dvMps, (3 * 600 * 6000) / (6.1e10 + 600)) && yak(f.dvMps, (30 * 86400) / 6.1e10), `${(r.dvMps * 1000).toFixed(4)} ve ${(f.dvMps * 1000).toFixed(4)} mm/s`);
     check('tam tümleme STM ile aynı kaymayı verir; gereken Δv kaymayı b_E yapar; süre eğrisi km', Math.abs(tam - stm) < 0.03 * stm + 0.5 && r.dXi * r.lin.dXi + r.dZeta * r.lin.dZeta > 0 && yak((r.dvReqMps * stm) / r.dvMps, r.b0.bE, 1e-6) && q.shift > 0.3 * stm && q.shift < 3 * stm, `${tam.toFixed(1)} / ${stm.toFixed(1)} km`); }
+  // sürekli itki: en etkili yön yörünge boyu itkiden az olamaz; "gereken kuvvet" uygulanınca kayma gerçekten yakalama yarıçapıdır (yıl süren itkide de)
+  { const t = { ...p, method: 'thrust', F: 1, days: 365, etApply: tara.cas[0].et - 500 * 86400 }, boy = (r) => Math.hypot(r.dXi, r.dZeta), kos = async (x) => (await bekle('deflect', { p: { ...t, ...x } })).r;
+    const al = await kos({}), en = await kos({ dir: 'best' }), g = await kos({ F: al.FreqN }), rd = await kos({ dir: 'radial' }), g2 = await kos({ dir: 'radial', F: rd.FreqN });
+    check('sürekli itkide "en etkili yön" yörünge boyu itkiden az kaydırmaz (yön yörüngeyle döner)', boy(en) >= 0.999 * boy(al), `${boy(en).toFixed(2)} / ${boy(al).toFixed(2)} km`);
+    check('gereken kuvvet uygulanınca kayma = yakalama yarıçapı (%1)', Math.abs(boy(g) / g.b0.bE - 1) < 0.01 && Math.abs(boy(g2) / g2.b0.bE - 1) < 0.01, `${(boy(g) / g.b0.bE).toFixed(4)}, radyal ${(boy(g2) / g2.b0.bE).toFixed(4)}`);
+    const v = (await bekle('deflect', { p: { ...p, dir: 'vec', dirVec: [0.3, -0.5, 0.81] } })).r, iz = v.sweep.map((q) => [Math.abs(Math.log(q.lead / v.leadDays)), q.shift]).sort((a, b) => a[0] - b[0]);
+    check('önleme yönünde süre eğrisi hesaplanan noktadan geçer', Math.min(iz[0][1], iz[1][1]) * 0.9 < boy(v) && Math.max(iz[0][1], iz[1][1]) * 1.1 > boy(v), `${boy(v).toFixed(1)} km, eğri ${iz[0][1].toFixed(1)} … ${iz[1][1].toFixed(1)}`);
+    const L = v.sweep.map((q) => q.lead).filter((x) => x > 100), ara = Math.max(...L.slice(1).map((x, k) => Math.abs(x - L[k])));
+    check('süre eğrisi 100 günden uzakta en çok 30 günde bir örneklenir (yörünge salınımı kaybolmaz) ve hesaplanan anı içerir', ara <= 30.01 && iz[0][0] < 1e-9 && Math.abs(iz[0][1] / boy(v) - 1) < 0.02, `en uzun aralık ${ara.toFixed(1)} gün`);
+    const yol = v.pathN, d = []; for (let k = 0; k < yol.length; k += 3) d.push(Math.hypot(yol[k], yol[k + 1], yol[k + 2])); let bos = 0; for (let k = 3; k < yol.length; k += 3) if (Math.min(d[k / 3], d[k / 3 - 1]) < 1e5) bos = Math.max(bos, Math.hypot(yol[k] - yol[k - 3], yol[k + 1] - yol[k - 2], yol[k + 2] - yol[k - 1]));
+    check('3B yol: en yakın nokta sonuçtaki mesafe, Dünya yakınında (100.000 km) komşu noktalar sık', Math.abs(Math.min(...d) - v.ca.dist) < 0.1 && bos < 12000, `${Math.min(...d).toFixed(1)} / ${v.ca.dist.toFixed(1)} km, en uzun parça ${bos.toFixed(0)} km`);
+    const pc = (await bekle('porkchop', { p: { ca: 0, rocket: 'FH', rockets: ['FH', 'SLS1'], beta: 3.6, M: 6e10 } })).r, b = pc.best, izgara = Math.max(...pc.shift.filter(Number.isFinite)), u = (await bekle('deflect', { p: { ...p, M: 6e10, beta: 3.6, m: b.m, U: b.U, dir: 'vec', dirVec: b.uDir, etApply: b.etA } })).r;
+    check('fırlatma penceresi: güne dek sıklaştırılan çözüm örgüdekinden kötü değil, tam tümleme aynı kaymayı verir', b.shift >= izgara * 0.9999 && Math.abs(boy(u) / b.shift - 1) < 0.02 && Number.isInteger(Math.round((b.etA - pc.L0) / 86400 * 1e6) / 1e6) && pc.bests.SLS1.shift > b.shift, `örgü ${izgara.toFixed(1)}, çözüm ${b.shift.toFixed(1)}, tam ${boy(u).toFixed(1)} km`); }
   I.iste('deflect', { p: { ...p, m: 900 } }, {}); I.iptal();                                       // kullanıcı beklerken yeniden hesapladı
   const r2 = await bekle('deflect', { p });
-  check('hesap iptal edilip iş parçacığı yeniden kurulunca aynı hesap aynı sonucu verir ("önce hedef seçin" demez)', isciler.length === 2 && isciler[0].olu && isciler[1].gelen[0].iz && JSON.stringify(r1.r) === JSON.stringify(r2.r));
+  check('hesap iptal edilip iş parçacığı yeniden kurulunca aynı hesap aynı sonucu verir ("önce hedef seç" demez)', isciler.length === 2 && isciler[0].olu && isciler[1].gelen[0].iz && JSON.stringify(r1.r) === JSON.stringify(r2.r));
   await bekle('path', { p: { ca: 0 } });
   check('hedefin durumu iş parçacığına bir kez verilir', !isciler[1].gelen[1].iz);
 }
@@ -80,7 +93,7 @@ const adim = (D, k) => D.steps[k - 1].querySelector('.ss').textContent;
   check('geçmiş temizlense de ekrandaki sonucun bağlantısı kopyalanır', bag && kopya.includes('gecis=2029-04-13'), kopya);
   // sonuç varken: hata → önceki sonuç "eski" uyarısıyla döner
   $('#dfMass').value = '700'; D.inputsChanged(); D.compute(); const m2 = sonW().son(), araDurum = adim(D, 4); sonW().ver({ type: 'error', id: m2.id, msg: 'Efemeris parçası indirilemedi' });
-  check('yeniden hesap hata verince "Hesaplanıyor…" kapanır, önceki sonuç kendi ayarlarıyla ve uyarıyla durur', araDurum === 'Hesaplanıyor…' && $('#dfRunning').hidden && !$('#dfResult').hidden && !$('#dfStale').hidden && D.stale && D.lastP.m === 900 && /yeniden hesaplayın/.test(adim(D, 4)) && /indirilemedi/.test($('#dfStatus').textContent));
+  check('yeniden hesap hata verince "Hesaplanıyor…" kapanır, önceki sonuç kendi ayarlarıyla ve uyarıyla durur', araDurum === 'Hesaplanıyor…' && $('#dfRunning').hidden && !$('#dfResult').hidden && !$('#dfStale').hidden && D.stale && D.lastP.m === 900 && /yeniden hesapla/.test(adim(D, 4)) && /indirilemedi/.test($('#dfStatus').textContent));
   // beklerken ayar değişirse gelen sonuç "eski"dir
   D.compute(); const m3 = sonW().son(); $('#dfMass').value = '1200'; D.inputsChanged(); sonW().ver({ type: 'deflect', id: m3.id, r: cevap(m3.p) });
   check('beklerken ayar değişirse gelen sonuç "ayarlar değişti" uyarısı taşır', D.lastP.m === 700 && D.stale && !$('#dfStale').hidden);
@@ -92,7 +105,10 @@ const adim = (D, k) => D.steps[k - 1].querySelector('.ss').textContent;
   const D = await kur(); tara(D); D.compute(); const w = sonW(), m = w.son(); D.selectCa(1);
   if (w.onmessage) w.ver({ type: 'deflect', id: m.id, r: cevap(m.p) });
   check('hesap sürerken başka geçiş seçilince eski geçişin sonucu gösterilmez', !D.result && $('#dfResult').hidden && $('#dfRunning').hidden && !D.busy && !D.olay.some(([t]) => t === 'deflect'));
-  D.setStep(3); $('#dfRocket').value = 'FH'; D.porkchop(); const w2 = sonW(), m2 = w2.son(), kilitli = $('#dfIcRun').disabled;
+  D.setStep(3); $('#dfRocket').value = 'FH'; D.porkchop(); { const q = sonW().son(); sonW().ver({ type: 'porkchop', id: q.id, r: { best: null, bE: 1, nL: 1, nT: 1, shift: [NaN], h: 1, j0: 0, L0: 0 } });
+    const ilk = $('#dfIcMsg').textContent; $('#dfBeta').value = '4'; D.inputsChanged(); const eski = $('#dfIcMsg').textContent; $('#dfBeta').value = '3'; D.inputsChanged();
+    check('kütle ya da β değişince fırlatma penceresinin eski olduğu söylenir, geri dönülünce uyarı kalkar', /bulunamadı/.test(ilk) && /eski değerlerle/.test(eski) && $('#dfIcMsg').textContent === ilk, eski); D.resetIc(); }
+  D.porkchop(); const w2 = sonW(), m2 = w2.son(), kilitli = $('#dfIcRun').disabled;
   $('#dfRocket').value = 'VULCAN'; $('#dfRocket').olay('change');
   if (w2.onmessage) w2.ver({ type: 'porkchop', id: m2.id, r: { best: { m: 1, U: 1, etA: 0, uDir: [1, 0, 0], shift: 1 }, bE: 1, nL: 1, nT: 1, shift: [1], h: 1, j0: 0, L0: 0 } });
   check('pencere hesabı sürerken roket değişince eski yanıt yeni roketin adıyla gösterilmez, düğme açılır', kilitli && w2.olu && !D.pc && $('#dfIcOut').hidden && !$('#dfIcRun').disabled && $('#dfIcMsg').textContent === '');

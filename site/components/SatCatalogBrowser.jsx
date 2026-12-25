@@ -7,17 +7,20 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel, ccKey } from '@/lib/country';
+import { massNum } from '@/lib/sat';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', regime: '', country: '', state: '', owner: '', prog: '', sso: false, model: false, sort: 'norad', dir: 'asc', page: '0' };
 const KEYS = ['q', 'regime', 'country', 'state', 'owner', 'prog', 'sort', 'dir', 'page'];
 export default function SatCatalogBrowser({ lang, total }) {
   const L = t(lang), F = L.flt, C = L.satcat, K = C.cols, S = L.sat, [st, set, reset, dirty] = useListState(DEF);
-  const [res, setRes] = useState(null), [facets, setFacets] = useState(null), [state, setState] = useState('loading'), [tick, setTick] = useState(0), ctl = useRef(null);
+  const [res, setRes] = useState(null), [facets, setFacets] = useState(null), [state, setState] = useState('loading'), [tick, setTick] = useState(0), ctl = useRef(null), [hazir, setHazir] = useState(false);
+  useEffect(() => { setHazir(true); }, []);                                    // adresteki süzgeçler okunduktan sonra sorulur: bağlantıyla gelene önce süzgeçsiz liste istenmesin
   // eski bağlantı (?state=J): GCAT kodu ülke anahtarına çevrilir (?country=JP), seçim kutusu da onu gösterir
   useEffect(() => { if (st.state && !st.country && ccKey(st.state)) { set('country', ccKey(st.state)); set('state', ''); } }, [st.state]); // eslint-disable-line react-hooks/exhaustive-deps
   const href = (r) => (r.M ? `/${lang}/satellites/${r.k}` : `/${lang}/sat/${r.k}`);
   useEffect(() => {
+    if (!hazir) return undefined;
     const p = new URLSearchParams();
     for (const k of KEYS) if (st[k] && st[k] !== DEF[k]) p.set(k, k === 'q' ? st.q.trim() : st[k]);
     if (st.sort === 'state') p.set('lang', lang);
@@ -28,7 +31,7 @@ export default function SatCatalogBrowser({ lang, total }) {
         .catch((e) => { if (e.name !== 'AbortError') setState('error'); });
     }, st.q.trim() ? 260 : 0);
     return () => clearTimeout(tm);
-  }, [st.q, st.regime, st.country, st.state, st.owner, st.prog, st.sso, st.model, st.sort, st.dir, st.page, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st.q, st.regime, st.country, st.state, st.owner, st.prog, st.sso, st.model, st.sort, st.dir, st.page, tick, hazir]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = (k, v) => { set(k, v); if (k !== 'page') set('page', '0'); };
   const onSort = (k) => { change('sort', k); set('dir', st.sort === k && st.dir === 'asc' ? 'desc' : 'asc'); };
   const pages = res ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = res ? res.page : +st.page || 0;
@@ -37,7 +40,7 @@ export default function SatCatalogBrowser({ lang, total }) {
   const go = (p) => set('page', String(p));
   return (
     <>
-      <FilterBar label={F.title} shown={res ? res.count : 0} total={res ? res.total : total} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => F.shown(num(lang, n, 0), num(lang, tt, 0)) }}>
+      <FilterBar label={F.title} shown={res ? res.count : 0} total={res ? res.total : total} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => (res ? F.shown(num(lang, n, 0), num(lang, tt, 0)) : C.all(num(lang, tt, 0))) }}>
         <FText label={C.find} value={st.q} onChange={(v) => change('q', v)} placeholder={C.ph} />
         <FSelect label={C.regime} value={st.regime} onChange={(v) => change('regime', v)} all={F.all} options={fo.regimes.map(([k, n]) => [k, S.regime[k], num(lang, n, 0)])} />
         <FSelect label={C.state} value={st.country} onChange={(v) => { change('country', v); set('state', ''); }} all={F.all} options={(fo.countries || []).map(([k, n]) => [k, countryLabel(lang, k), num(lang, n, 0)])} />
@@ -57,16 +60,16 @@ export default function SatCatalogBrowser({ lang, total }) {
                   {res.rows.map((r) => (
                     <tr key={r.k}>
                       <td className="r">{r.k}</td>
-                      <th scope="row"><Link href={href(r)}>{r.n}</Link>{r.M ? <span className="flag flag--sm" title={C.flag3d}>3D</span> : null}</th>
+                      <th scope="row"><Link href={href(r)} prefetch={false}>{r.n}</Link>{r.M ? <span className="flag flag--sm" title={C.flag3d}>3D</span> : null}</th>
                       <td className="txt">{r.c || '—'}</td>
                       <td className="txt">{r.o.length ? r.o.join(' / ') : '—'}</td>
                       <td className="txt">{r.cc ? countryLabel(lang, r.cc) : '—'}</td>
                       <td className="r">{r.y || '—'}</td>
-                      <td className="txt">{r.r}{r.sso ? ' · SSO' : ''}</td>
+                      <td className="txt" title={S.regime[r.r]}>{r.r === 'HIGH' ? C.high : r.r}{r.sso ? ' · SSO' : ''}</td>
                       <td className="r">{num(lang, r.hp, 0)} × {num(lang, r.ha, 0)}</td>
                       <td className="r">{num(lang, r.i, 2)}</td>
                       <td className="r">{num(lang, r.p, 1)}</td>
-                      <td className="r">{r.m != null ? num(lang, r.m, 0) : '—'}</td>
+                      <td className="r">{r.m != null ? `${r.mq ? '≈ ' : ''}${massNum(lang, r.m)}` : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

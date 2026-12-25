@@ -46,6 +46,13 @@ check(bad === 0 && n > 3000, `${n} durum (14 gövde + Ay yönelimi; 1850–2150,
 check(store.has(et(2026.78), et(2026.78) + 20 * 86400) && store.chunksFor(et(2026.5), et(2027.5)).length === 2, 'has()/chunksFor(): yüklü aralık, yıl sınırını aşan aralık iki parça');
 const before = store.loaded.size; await store.ensure(et(2026.78)); check(store.loaded.size === before, 'yüklü parça yeniden indirilmez');
 
+console.log('yarım parça');
+{ const t = et(2011.4), k = store.chunkOf(t); let kisa = true;                   // önce 8'in katı uzunlukta kesik gövde, sonra tam gövde
+  const y = new EphStore(ix, rd(new URL('head.bin', eph)), (p, kind) => get(p, kind).then((b) => (kisa && p === `y${k}.bin` ? b.slice(0, b.byteLength >> 4 << 3) : b)));
+  const h1 = await y.ensure(t).then(() => '', (e) => e.message); let okudu = null; try { okudu = y.spk.ssb(301, t); } catch (e) { /* beklenen: kayıt yüklenmedi */ }
+  kisa = false; await y.ensure(t);
+  check(/bozuk/.test(h1) && okudu === null && !!same(y.spk.ssb(301, t), spkF.ssb(301, t)), 'kesik parça hata verir ve hiçbir kaydı yüklü saymaz (sıfır okunmaz); yeniden inince doğru değer'); }
+
 console.log('canlı efemeris');
 const et0 = et(2026.78);
 const Ls = new LiveEphemeris(store.spk, store.pck, et0), Lf = new LiveEphemeris(spkF, pckF, et0);

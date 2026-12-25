@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import { BODIES } from './ephem.js';
 import { etOf } from './live.js';
-import { PLANETS, planetQuaternion, loadPlanetTextures } from './planets.js';
-import { conicPoints, unit3, SUN_I, sphereGeometry } from './scenegeom.js';
+import { PLANETS, planetQuaternion, loadPlanetTextures, orbitRing, ORBIT_REFRESH } from './planets.js';
+import { israrla } from './israr.js';
+import { unit3, SUN_I, sphereGeometry } from './scenegeom.js';
 import * as CR from './cr3bp.js';
 import { K_EMB } from './camerarig.js';
 import { add, sub, scale, dot, norm, unit } from './vec3.js';
@@ -37,7 +38,7 @@ export class SkyView {
     const rm = E.moonPos(t), sun = E.sunPos(t), Mme = E.moonIcrfToMe(t), Mitrf = E.earthIcrfToItrf(t);
     const info = { rm, central: 'E', vehPos: [0, 0, 0] };
     if (this.cam.mode !== 'OBS' && this.cam.mode !== 'SITE' && this.camera.fov !== 50 && !this.cam.userFov) { this.camera.fov = 50; this.camera.updateProjectionMatrix(); }
-    const pose = this.cameraPose({ t, r: [0, 0, E.R_E * 3], v: [1, 0, 0] }, info);
+    const pose = this.kadrajla(this.cameraPose({ t, r: [0, 0, E.R_E * 3], v: [1, 0, 0] }, info));
     const { eye, sd } = this.placeFrame(pose, sun, rm, Mitrf, Mme);
     this.sunLight.intensity = Math.PI * SUN_I; this.sunLight.castShadow = false; this.ambient.intensity = 0.02; this.eclipse = 1;
     this.expCur = 1; this.expEye = null; this.renderer.toneMappingExposure = this.expBase || 1;          // gökyüzü görünümünde pozlama uyarlaması yok (meterFrame)
@@ -83,7 +84,7 @@ export class SkyView {
       setLine(this.embMoon, this.embPts.map((q) => add(emb, scale(q, 1 - K_EMB))));
       this.embMarker.position.set(emb[0] - eye[0], emb[1] - eye[1], emb[2] - eye[2]);
     }
-    this.placeLabel('emb', emb, embMode, 10);
+    this.placeLabel('emb', emb, embMode && this.canvas.clientWidth > 700, -26);                // işaretin altında: Dünya'nın adı üstte, uzaktan ikisi aynı yerde; telefonda sığmaz
     // halo yolu: Ay'a göre (Ay'la birlikte taşınır) ve L1/L2
     const showHalo = !this.skyMode && !!this.haloPts && mode !== 'SOLAR' && norm(sub(rm, eye)) > 12000;
     this.haloPath.visible = showHalo;
@@ -114,7 +115,8 @@ export class SkyView {
     }
     if (solar) {
       const L = this.live.L, et = etOf(t), eS = L.body(3, et), sS = L.body(0, et);
-      if (!this.plT || Math.abs(t - this.plT) > 2 * 86400) { this.plT = t; this.plOrb = {}; }
+      const sunG = sub(sS[0], eS[0]);
+      if (this.plT == null || Math.abs(t - this.plT) > ORBIT_REFRESH) { this.plT = t; this.plOrb = {}; }
       for (const pl of this.planets) {
         if (obsV && pl.i === 3) continue;
         const [p, v] = L.body(pl.i, et), geo = sub(p, eS[0]);
@@ -134,19 +136,22 @@ export class SkyView {
           if (pl.atm) pl.atm.position.copy(pl.m.position);
           if (!pl.texReq && appR >= 6 && this.base != null) {                        // yaklaşınca dokuyu indir
             pl.texReq = true;
-            loadPlanetTextures(this.base, pl.vis).then(({ map, ring }) => {
+            israrla(() => loadPlanetTextures(this.base, pl.vis).then(({ map, ring, tam }) => {
               const u = pl.mesh.material.uniforms;
               if (map) { u.map.value = map; u.hasMap.value = 1; }
               if (ring && pl.ring) { u.ringMap.value = ring; pl.ring.material.uniforms.ringMap.value = ring; }
-            });
+              return tam;
+            }));
           }
         }
         if (pl.ring) { pl.ring.position.copy(pl.m.position); const ru = pl.ring.material.uniforms; ru.pc.value.copy(pl.m.position); ru.sunDir.value.copy(pl.mesh.material.uniforms.sunDir.value); }
         if (!this.plOrb[pl.i] && !obsV) {
-          const rh = sub(p, sS[0]), vh = sub(v, sS[1]), mu = BODIES[0].gm + BODIES[pl.i].gm;
-          const el = E.elements(rh, vh, mu); this.plOrb[pl.i] = conicPoints(el, rh, mu, 1e11, 361).map((q) => add(q, sub(sS[0], eS[0])));
+          // 3: Dünya–Ay kütle merkezinin yörüngesi (Dünya'nın kendi hızı Ay yüzünden ±12 m/s oynar, anlık elipsi aydan aya ±125.000 km nefes alırdı)
+          let c = p, w = v, mu = BODIES[0].gm + BODIES[pl.i].gm;
+          if (pl.i === 3) { const [pm, vm] = L.body(4, et); c = add(p, scale(sub(pm, p), K_EMB)); w = add(v, scale(sub(vm, v), K_EMB)); mu += BODIES[4].gm; }
+          this.plOrb[pl.i] = orbitRing(sub(c, sS[0]), sub(w, sS[1]), mu);
         }
-        if (!obsV) setLine(pl.o, this.plOrb[pl.i].map((q) => q));
+        if (!obsV) setLine(pl.o, this.plOrb[pl.i].map((q) => add(q, sunG)));          // yörünge Güneş'e bağlı: Güneş'in O ANKİ konumuna taşınır
         const d = pl.d, e = this.eye, vv = new THREE.Vector3(geo[0] - e[0], geo[1] - e[1], geo[2] - e[2]).project(this.camera);
         const below = obsV && this.obsPose && dot(unit(sub(geo, e)), this.obsPose(t).up) < -0.01;      // gözlemcide ufkun altı
         if (below) { pl.m.visible = false; if (pl.mesh) pl.mesh.visible = false; if (pl.ring) pl.ring.visible = false; }
@@ -158,6 +163,7 @@ export class SkyView {
     }
     // Güneş görüntüsü gerçek konumunda (uzaklık uzak düzlemin içinde)
     const sg = E.sunPos(t);
+    this.placeLabel('sun', sg, mode === 'SOLAR', 12);
     if (mode === 'SOLAR' || focusPl) this.sunSprite.position.set(sg[0] - eye[0], sg[1] - eye[1], sg[2] - eye[2]);
   }
   planetName(i) { return PLANETS[i] ? PLANETS[i].name : BODIES[i].name; }

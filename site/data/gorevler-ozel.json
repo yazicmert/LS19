@@ -7,7 +7,7 @@
     "tr": "Sputnik 1"
    },
    "s": {
-    "en": "The first artificial satellite: a 83.6 kg polished sphere with four antennas whose radio beeps could be picked up by amateurs around the world. Its launch opened the Space Age and started the space race between the Soviet Union and the United States.",
+    "en": "The first artificial satellite: an 83.6 kg polished sphere with four antennas whose radio beeps could be picked up by amateurs around the world. Its launch opened the Space Age and started the space race between the Soviet Union and the United States.",
     "tr": "İlk yapay uydu: dört antenli, 83,6 kg'lık parlatılmış bir küre; radyo sinyalleri dünyanın her yerinde amatörlerce dinlenebildi. Fırlatılışı Uzay Çağı'nı açtı ve Sovyetler Birliği ile ABD arasındaki uzay yarışını başlattı."
    },
    "e": [
@@ -70,7 +70,7 @@
     [
      "1970-03-31",
      "Re-enters the atmosphere after 58,000 orbits",
-     "58 000 turdan sonra atmosfere girdi"
+     "58.000 turdan sonra atmosfere girdi"
     ]
    ],
    "src": [
@@ -93,7 +93,7 @@
      "Baykonur'dan fırlatıldı"
     ],
     [
-     "1959-09-14",
+     "1959-09-13",
      "Impacts the Moon",
      "Ay'a çarptı"
     ]
@@ -208,7 +208,7 @@
   "1965-022": {
    "s": {
     "en": "Alexei Leonov made the first spacewalk, spending about 12 minutes outside the spacecraft. His suit ballooned in vacuum and he had to let air out to get back through the airlock; the crew later landed far off course in the forests of the Urals.",
-    "tr": "Alexei Leonov ilk uzay yürüyüşünü yaptı ve aracın dışında 12 dakika kadar kaldı. Giysisi boşlukta şiştiği için hava kilidine dönebilmek için içindeki havayı boşaltmak zorunda kaldı; ekip daha sonra rotadan çok uzakta, Urallar'ın ormanlarına indi."
+    "tr": "Aleksey Leonov ilk uzay yürüyüşünü yaptı ve aracın dışında 12 dakika kadar kaldı. Giysisi boşlukta şiştiği için hava kilidine dönebilmek için içindeki havayı boşaltmak zorunda kaldı; ekip daha sonra rotadan çok uzakta, Urallar'ın ormanlarına indi."
    },
    "e": [
     [
@@ -440,7 +440,7 @@
      "Baykonur'dan fırlatıldı"
     ],
     [
-     "1971-06-30",
+     "1971-06-29",
      "Soyuz 11 crew lost during re-entry",
      "Soyuz 11 ekibi dönüşte kaybedildi"
     ],
@@ -880,7 +880,7 @@
      "Zarya Baykonur'dan fırlatıldı"
     ],
     [
-     "1998-12-06",
+     "1998-12-07",
      "Unity node attached (STS-88)",
      "Unity modülü bağlandı (STS-88)"
     ],
@@ -907,7 +907,7 @@
      "Jiuquan'dan fırlatma"
     ],
     [
-     "2003-10-16",
+     "2003-10-15",
      "Landing in Inner Mongolia",
      "İç Moğolistan'a iniş"
     ]
@@ -1159,7 +1159,7 @@
   },
   "2018-103": {
    "s": {
-    "en": "The first soft landing on the far side of the Moon, in Von Kármán crater, made possible by the Queqiao relay satellite. Its rover Yutu-2 has worked there for years.",
+    "en": "The first soft landing on the far side of the Moon, in Von Kármán crater, made possible by the Queqiao relay satellite. Its rover Yutu-2 worked there for years.",
     "tr": "Ay'ın uzak yüzüne ilk yumuşak iniş: Von Kármán kraterine, Queqiao aktarma uydusu sayesinde. Gezgini Yutu-2 orada yıllarca çalıştı."
    },
    "e": [
@@ -1232,7 +1232,7 @@
   "2020-087": {
    "s": {
     "en": "China's lunar sample-return mission brought back 1,731 g of rock and soil from Oceanus Procellarum — the first lunar samples returned since 1976, and from younger volcanic plains than Apollo's.",
-    "tr": "Çin'in Ay'dan örnek getirme görevi Oceanus Procellarum'dan 1 731 g kaya ve toprak getirdi: 1976'dan bu yana ilk Ay örnekleri, Apollo'nunkilerden daha genç volkanik ovalardan."
+    "tr": "Çin'in Ay'dan örnek getirme görevi Oceanus Procellarum'dan 1.731 g kaya ve toprak getirdi: 1976'dan bu yana ilk Ay örnekleri, Apollo'nunkilerden daha genç volkanik ovalardan."
    },
    "e": [
     [
@@ -1413,7 +1413,8 @@
      "2026-04-01",
      "Launch from Kennedy Space Center",
      "Kennedy Uzay Merkezi'nden fırlatma"
-    ]
+    ],
+    ["2026-04-11", "Orion splashed down in the Pacific Ocean", "Orion Pasifik Okyanusu'na indi"]
    ],
    "src": [
     "https://www.nasa.gov/mission/artemis-ii/"
@@ -1501,8 +1502,8 @@
   },
   "1961-tau": {
    "s": {
-    "en": "Gherman Titov's Vostok 2 mission was the second human orbital spaceflight and the first to last more than a day. At 25, Titov became the youngest person to fly in space, a record that still stands.",
-    "tr": "Gherman Titov'un Vostok 2 görevi, ikinci insanlı yörünge uçuşu ve bir günden uzun süren ilk uzay uçuşuydu. 25 yaşındaki Titov, uzaya uçan en genç insan oldu ve bu rekor hâlâ ona aittir."
+    "en": "Gherman Titov's Vostok 2 mission was the second human orbital spaceflight and the first to last more than a day. At 25, Titov became the youngest person to orbit the Earth, a record that still stands.",
+    "tr": "Gherman Titov'un Vostok 2 görevi, ikinci insanlı yörünge uçuşu ve bir günden uzun süren ilk uzay uçuşuydu. 25 yaşındaki Titov, Dünya yörüngesine çıkan en genç insan oldu ve bu rekor hâlâ ona ait."
    },
    "e": [
     [
@@ -1812,7 +1813,7 @@
   "1969-018": {
    "s": {
     "en": "Apollo 9 conducted the first crewed flight of the Apollo lunar module and tested it in Earth orbit with the command and service module. Its docking, independent flight and spacewalk activities qualified essential procedures for the lunar landing missions.",
-    "tr": "Apollo 9, Apollo Ay modülü'nün ilk insanlı uçuşunu gerçekleştirdi ve onu Dünya yörüngesinde komuta ve servis modülüyle birlikte test etti. Kenetlenme, bağımsız uçuş ve uzay yürüyüşü çalışmaları, Ay'a iniş görevleri için gerekli yöntemleri doğruladı."
+    "tr": "Apollo 9, Apollo Ay modülünün ilk insanlı uçuşunu gerçekleştirdi ve onu Dünya yörüngesinde komuta ve servis modülüyle birlikte test etti. Kenetlenme, bağımsız uçuş ve uzay yürüyüşü çalışmaları, Ay'a iniş görevleri için gerekli yöntemleri doğruladı."
    },
    "e": [
     [
@@ -1828,7 +1829,7 @@
     [
      "1969-03-07",
      "The lunar module flew separately from the command and service module before rendezvous and docking",
-     "Ay modülü, randevu ve kenetlenmeden önce komuta ve servis modülünden ayrı uçtu"
+     "Ay modülü, buluşma ve kenetlenmeden önce komuta ve servis modülünden ayrı uçtu"
     ],
     [
      "1969-03-13",
@@ -1843,7 +1844,7 @@
   "1969-043": {
    "s": {
     "en": "Apollo 10 was the final full rehearsal for the first crewed lunar landing, sending the lunar module into orbit around the Moon while the command and service module remained in lunar orbit. Stafford, Young and Cernan validated navigation, rendezvous and lunar-module operations without attempting a landing.",
-    "tr": "Apollo 10, ilk insanlı Ay inişinin son tam provasıydı; komuta ve servis modülü Ay yörüngesinde kalırken Ay modülü'nü Ay çevresindeki yörüngeye gönderdi. Stafford, Young ve Cernan inişe kalkışmadan seyrüsefer, randevu ve Ay modülü işlemlerini doğruladı."
+    "tr": "Apollo 10, ilk insanlı Ay inişinin son tam provasıydı; komuta ve servis modülü Ay yörüngesinde kalırken Ay modülünü Ay çevresindeki yörüngeye gönderdi. Stafford, Young ve Cernan inişe kalkışmadan seyrüsefer, buluşma ve Ay modülü işlemlerini doğruladı."
    },
    "e": [
     [
@@ -1869,7 +1870,7 @@
   "1969-099": {
    "s": {
     "en": "Apollo 12 achieved the second crewed landing on the Moon, with Pete Conrad and Alan Bean exploring the Ocean of Storms. Their precise landing near Surveyor 3 enabled the astronauts to visit the robotic probe and return parts of it to Earth.",
-    "tr": "Apollo 12, Pete Conrad ve Alan Bean'in Fırtınalar Okyanusu'nu incelemesiyle Ay'a ikinci insanlı inişi gerçekleştirdi. Surveyor 3'ün yakınına yapılan hassas iniş, astronotların robotik sondoyu ziyaret etmesini ve bazı parçalarını Dünya'ya getirmesini sağladı."
+    "tr": "Apollo 12, Pete Conrad ve Alan Bean'in Fırtınalar Okyanusu'nu incelemesiyle Ay'a ikinci insanlı inişi gerçekleştirdi. Surveyor 3'ün yakınına yapılan hassas iniş, astronotların robotik sondayı ziyaret etmesini ve bazı parçalarını Dünya'ya getirmesini sağladı."
    },
    "e": [
     [
@@ -2588,7 +2589,7 @@
     [
      "1999-07-29",
      "Flew past asteroid 9969 Braille at about 26 km, then the closest asteroid encounter to date",
-     "9969 Braille asteroidinin yaklaşık 26 km yakınından geçti; o zamana kadarki en yakın asteroid karşılaşmasıydı"
+     "9969 Braille asteroidinin yaklaşık 26 km yakınından geçti; o zamana kadarki en yakın asteroit karşılaşmasıydı"
     ],
     [
      "2001-09-22",
@@ -2964,7 +2965,7 @@
    },
    "s": {
     "en": "Dawn was the first spacecraft to orbit two separate bodies beyond Earth, the large asteroid Vesta and the dwarf planet Ceres. Its ion propulsion made it possible to compare these two very different survivors from the early Solar System before it ran out of control propellant in 2018.",
-    "tr": "Dawn, Dünya dışındaki iki ayrı gök cisminin, büyük asteroid Vesta ile cüce gezegen Ceres'in yörüngesine giren ilk uzay aracıydı. İyon itkisi, erken Güneş Sistemi'nden kalan bu iki çok farklı cismi karşılaştırmayı olanaklı kıldı; araç 2018'de yön kontrol yakıtını tüketti."
+    "tr": "Dawn, Dünya dışındaki iki ayrı gök cisminin, büyük asteroit Vesta ile cüce gezegen Ceres'in yörüngesine giren ilk uzay aracıydı. İyon itkisi, erken Güneş Sistemi'nden kalan bu iki çok farklı cismi karşılaştırmayı olanaklı kıldı; araç 2018'de yön kontrol yakıtını tüketti."
    },
    "e": [
     [
@@ -3321,7 +3322,7 @@
   "2018-065": {
    "s": {
     "en": "Parker Solar Probe became the first spacecraft to fly through the Sun's corona, using repeated Venus gravity assists to make ever closer passes of the Sun. It investigates how the corona is heated and how the solar wind is accelerated; on 24 December 2024 it passed about 6.1 million km from the solar surface, the closest any spacecraft has come.",
-    "tr": "Parker Solar Probe, Venüs'ün yinelenen kütleçekim manevralarıyla Güneş'e giderek daha çok yaklaşan ve Güneş'in tacından geçen ilk uzay aracı oldu. Tacın nasıl ısındığını ve güneş rüzgârının nasıl hızlandığını araştırır; 24 Aralık 2024'te Güneş yüzeyinin yaklaşık 6,1 milyon km yakınından geçerek bir uzay aracının Güneş'e en çok yaklaştığı an oldu."
+    "tr": "Parker Solar Probe, Venüs'ün yinelenen kütleçekim manevralarıyla Güneş'e giderek daha çok yaklaşan ve Güneş'in tacından geçen ilk uzay aracı oldu. Tacın nasıl ısındığını ve güneş rüzgârının nasıl hızlandığını araştırır; 24 Aralık 2024'te Güneş yüzeyinin yaklaşık 6,1 milyon km yakınından geçerek Güneş'e en çok yaklaşan uzay aracı oldu."
    },
    "e": [
     [
@@ -3393,8 +3394,8 @@
   },
   "2018-080": {
    "s": {
-    "en": "A joint ESA-JAXA mission with two orbiters, ESA's Mercury Planetary Orbiter and JAXA's Mio, to study Mercury's surface, interior, magnetic field and environment. After a long cruise with gravity assists at Earth, Venus and Mercury, it entered orbit around Mercury on 21 November 2026; the two orbiters are to separate in December 2026 and begin science operations in 2027.",
-    "tr": "Merkür'ün yüzeyini, iç yapısını, manyetik alanını ve çevresini incelemek üzere ESA'nın Merkür Gezegen Yörünge Aracı (MPO) ile JAXA'nın Mio aracını taşıyan ortak bir ESA-JAXA görevidir. Dünya, Venüs ve Merkür'de kütleçekim manevralarıyla yapılan uzun yolculuğun ardından 21 Kasım 2026'da Merkür yörüngesine girdi; iki yörünge aracının Aralık 2026'da ayrılması ve 2027'de bilim çalışmalarına başlaması planlanıyor."
+    "en": "A joint ESA-JAXA mission with two orbiters, ESA's Mercury Planetary Orbiter and JAXA's Mio, to study Mercury's surface, interior, magnetic field and environment. After a long cruise with gravity assists at Earth, Venus and Mercury, it entered orbit around Mercury on 21 November 2026; the two orbiters separated on 9 December 2026 and are to begin science operations in 2027.",
+    "tr": "Merkür'ün yüzeyini, iç yapısını, manyetik alanını ve çevresini incelemek üzere ESA'nın Merkür Gezegen Yörünge Aracı (MPO) ile JAXA'nın Mio aracını taşıyan ortak bir ESA-JAXA görevidir. Dünya, Venüs ve Merkür'de kütleçekim manevralarıyla yapılan uzun yolculuğun ardından 21 Kasım 2026'da Merkür yörüngesine girdi; iki yörünge aracı 9 Aralık 2026'da birbirinden ayrıldı; bilim çalışmalarına 2027'de başlamaları planlanıyor."
    },
    "e": [
     [
@@ -3416,7 +3417,8 @@
      "2026-11-21",
      "Entered orbit around Mercury",
      "Merkür yörüngesine girdi"
-    ]
+    ],
+    ["2026-12-09", "The two orbiters, MPO and Mio, separated in Mercury orbit", "İki yörünge aracı, MPO ile Mio, Merkür yörüngesinde birbirinden ayrıldı"]
    ],
    "src": [
     "https://www.esa.int/Science_Exploration/Space_Science/BepiColombo/Latest_updates_BepiColombo_s_arrival_at_Mercury"
@@ -3655,8 +3657,8 @@
   },
   "2024-182": {
    "s": {
-    "en": "NASA's Europa Clipper, the largest spacecraft NASA has built for a planetary mission, is travelling to Jupiter to investigate whether the icy moon Europa could support life. After a Mars flyby in March 2025 and an Earth flyby planned for December 2026, it is due to enter Jupiter orbit in April 2030 and study the moon's ice shell, suspected subsurface ocean, composition and geology during repeated close flybys.",
-    "tr": "NASA'nın Europa Clipper uzay aracı, Jüpiter'in buzlu uydusu Europa'nın yaşamı destekleyip destekleyemeyeceğini araştırmak için Jüpiter'e doğru yola çıktı; NASA'nın bir gezegen görevi için geliştirdiği en büyük uzay aracı olarak tanımlanıyor. Mart 2025'teki Mars geçişinin ve Aralık 2026'ya planlanan Dünya geçişinin ardından Nisan 2030'da Jüpiter yörüngesine girmesi ve tekrarlanan yakın geçişlerde uydunun buz kabuğunu, var olduğundan şüphelenilen yüzey altı okyanusunu, bileşimini ve jeolojisini incelemesi planlanıyor."
+    "en": "NASA's Europa Clipper, the largest spacecraft NASA has built for a planetary mission, is travelling to Jupiter to investigate whether the icy moon Europa could support life. After flybys of Mars in March 2025 and of Earth in December 2026, it is due to enter Jupiter orbit in April 2030 and study the moon's ice shell, suspected subsurface ocean, composition and geology during repeated close flybys.",
+    "tr": "NASA'nın Europa Clipper uzay aracı, Jüpiter'in buzlu uydusu Europa'nın yaşamı destekleyip destekleyemeyeceğini araştırmak için Jüpiter'e doğru yola çıktı; NASA'nın bir gezegen görevi için geliştirdiği en büyük uzay aracı olarak tanımlanıyor. Mart 2025'teki Mars ve Aralık 2026'daki Dünya geçişlerinin ardından Nisan 2030'da Jüpiter yörüngesine girmesi ve tekrarlanan yakın geçişlerde uydunun buz kabuğunu, var olduğundan şüphelenilen yüzey altı okyanusunu, bileşimini ve jeolojisini incelemesi planlanıyor."
    },
    "e": [
     [
@@ -3668,7 +3670,8 @@
      "2025-03-01",
      "Made a gravity-assist flyby of Mars, passing about 884 km above the surface",
      "Mars'ın yüzeyinden yaklaşık 884 km yükseklikten geçerek kütleçekim manevrası yaptı"
-    ]
+    ],
+    ["2026-12-03", "Flew past Earth for a gravity assist", "Dünya'nın yakınından geçerek kütleçekim manevrası yaptı"]
    ],
    "src": [
     "https://science.nasa.gov/mission/europa-clipper/",
@@ -3842,7 +3845,7 @@
      "Birleştirilen modüller mekikten serbest uçuşa bırakıldı"
     ],
     [
-     "1998-12-15",
+     "1998-12-16",
      "Endeavour landed at Kennedy Space Center",
      "Endeavour, Kennedy Uzay Merkezi'ne indi"
     ]

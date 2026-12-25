@@ -67,7 +67,7 @@ engineFor(view, exp, cur)   // 'sky' → 'sky'; Laboratuvar'da deneyin motoru; a
 | `js/labtext.js` | Saf yardımcılar (DOM yok): düz dille biçim, itki zamanı seçenekleri, sonuç yargısı, adım özetleri, bağlantı ve geçmiş, belirsizlik metni |
 | `js/intercept.js` / `js/lambert.js` | Önleme görevi: Lambert fırlatma penceresi (porkchop), C3 → çarpıcı kütlesi, B-düzlemi kayması |
 | `js/keyhole.js` | Rezonans çemberleri (Valsecchi): karşılaşma geometrisi, geçiş sonrası a', çemberler |
-| `js/uncert.js` | Saf belirsizlik hesabı: kütle/β modeli, JPL kovaryansı → B-düzlemi, tohumlu Monte Carlo |
+| `js/uncert.js` | Saf belirsizlik hesabı: kütle/β modeli, JPL kovaryansı → B-düzlemi, çarpma olasılığı |
 | `js/astui.js` | Yalnız asteroit kataloğu ve bilgi kartı; saptırmaya geçişi `openLab` ile yapar |
 | `js/lagrange.js` / `js/lagrangeui.js` | Lagrange noktaları: saf CR3BP hesabı (beş nokta, Jacobi, kararlılık, deney, halo özeti, bağlantı) ve arayüz (dört adım, dönen çerçeve çizimi) |
 
@@ -244,7 +244,7 @@ Her adım katlanabilir bir kutudur: tamamlanınca tek satırlık **özete** iner
 | **1 Hedef** | Hızlı seçim çipi (Apophis, Bennu, Didymos, 2024 YR4: her biri neden ilginç olduğunu ipucu olarak taşır) ya da arama | Hedef kartı: sınıf, çap, MOID, Sentry olasılığı. MOID > 0,05 AB ise "yakın geçiş bulunamayabilir; Apophis gibi daha yakın bir hedef deneyin" uyarısı (önceden). Seçilince tarama kendiliğinden başlar |
 | **2 Yakın geçiş** | Taranan geçişlerden birini seçer (en yakını önceden seçili ve "en yakın" rozetli) | Her geçiş bir kart: tarih, mesafe, "Ay uzaklığının 0,099 katı", v∞, JPL kataloğuyla uyum (✓). **Boş durum:** "Bu hedef taranan aralıkta Dünya'ya yaklaşmıyor" + **Taramayı 120 yıla uzat** ve **Başka hedef seç** düğmeleri. Tarama aralığı "Tarama aralığı" altında katlı |
 | **3 İtki** | Yöntem (Kinetik çarpıcı / Sürekli itki), araç kütlesi ve hız (ya da kuvvet ve süre), **ne zaman** (geçişten 5 yıl / 2 yıl / 1 yıl / 3 ay önce çipleri), senaryo | İtki tarihi yerine "geçişten ne kadar önce" sorulur; tarama başlangıcından önceye düşen seçenekler hiç sunulmaz. **Senaryo:** *Gerçek yörünge* (itki nominal geçişi nasıl değiştirir?) ya da *Çarpacak olsaydı* (B = 0: bu itki Dünya'yı kurtarmaya yeter mi?). Çap, yoğunluk, β, yön, tarih "Gelişmiş"te. Hatalar hesaptan önce düz dille söylenir ("İtki süresi yakın geçişe kadar bitmeli") |
-| **4 Sonuç** | Okur; "3B'de göster", "İtkiyi değiştir" | Karar kartı (yeşil/kırmızı/mavi), ölçek çubuğu (çarpacak olsaydı), **"ne kadar gerekir?" cümlesi** ("≈ 261.084 kg'lık bir çarpıcı"), B-düzlemi grafiği, tüm ayrıntılar katlı (tablo, önceden uyarı eğrisi, fizik notu, DART doğrulaması). Ayarlar sonradan değişirse sonuç "eski" olarak işaretlenir ve **Yeniden hesapla** önerilir |
+| **4 Sonuç** | Okur; "3B'de göster", "İtkiyi değiştir" | Karar kartı (yeşil/kırmızı/mavi), ölçek çubuğu (çarpacak olsaydı), **"ne kadar gerekir?" cümlesi** ("≈ 260.000 kg'lık bir çarpıcı"), B-düzlemi grafiği, tüm ayrıntılar katlı (tablo, önceden uyarı eğrisi, fizik notu, DART doğrulaması). Ayarlar sonradan değişirse sonuç "eski" olarak işaretlenir ve **Yeniden hesapla** önerilir |
 
 ### Saptırma brifingi: LS19 denemeyi adım adım kurdurur
 
@@ -280,7 +280,9 @@ Deney merkezinden **Asteroit saptırma** seçilince önce brifing açılır (`js
 | Gerçek yörünge | ikisi de çarpıyor | **Yine çarpar** |
 | Gerçek yörünge | ikisi de ıskalıyor | **Dünya'yı ıskalamaya devam eder** (mesafe önce → sonra) |
 
-Çarpma riski deneyindeki sanal çarpıcılar (Sentry) için "Laboratuvarda dene" düğmesi senaryoyu **Çarpacak olsaydı** olarak önceden seçer. Kuvvet modeli: Güneş, gezegenler, Ay, Plüton (DE440s), Güneş 1PN, yakın geçişte Dünya J2 ve JPL çözümünün kütleçekimsel olmayan parametreleri (Yarkovsky A2; hedef kartında gösterilir, katalog öğeleriyle çalışan hedeflerde yoktur). `test_deflect.js`: Apophis 2029 JPL CAD ile 1 km, 2051 %0,1 ve 5 dk içinde.
+Çarpma riski deneyindeki sanal çarpıcılar (Sentry) için "Laboratuvarda dene" düğmesi senaryoyu **Çarpacak olsaydı** olarak önceden seçer. Kuvvet modeli: Güneş, gezegenler, Ay, Plüton (DE440s), Güneş 1PN, yakın geçişte Dünya J2 ve JPL çözümünün kütleçekimsel olmayan parametreleri (Yarkovsky A2; hedef kartında gösterilir, katalog öğeleriyle çalışan hedeflerde yoktur). Güneş 1PN terimi Güneş merkezli hızla yazılır; tümleyici toleransı 1e-13 / 1e-5 km / 1e-12 km/s'dir (gevşek değerlerle taramayı 1905'ten başlatmak 2029 mesafesini 19.400 km oynatıyordu, şimdi ~100 km; 1980'den başlatınca 0,7 km). `test_deflect.js`: Apophis 2029 JPL CAD ile 0,2 km, 2051 JPL'in 1σ'sının 0,13 katı içinde (10.600 km; 2029 geçişi 0,1 km'lik model farkını ~75.000 kat büyütür), bağımsız bir tümleyiciyle (SciPy DOP853 + jplephem) 0,05 km içinde.
+
+**Sürekli itki ve çekim traktörü:** kaymanın birim Δv'ye oranı itki süresince ∫S(t)·u(t)dt ile bulunur (S(t) en çok 4 günde bir örneklenir); "ne kadar gerekir?" cümlesindeki kuvvet ve araç kütlesi buradan gelir: uygulanınca kayma tam bir yakalama yarıçapıdır. "En etkili yön" itki boyunca yeniden hesaplanır (u ∝ S(t)ᵀb̂).
 
 ### Sonraki geçişler ve anahtar delikleri
 
@@ -291,16 +293,17 @@ B-düzlemi grafiğindeki mor çemberler **rezonans çemberleridir** (`keyhole.js
 ### Çekim traktörü ve parçalanma sınırı
 
 - **Çekim traktörü** (üçüncü yöntem; Lu ve Love 2005): araç asteroidin yanında durur ve onu kütle çekimiyle çeker. Kuvvet serbest bir sayı değildir: F = G·M·m/d², d = k·R (araç kütlesi m, uzaklık yarıçapın k katı, en az 1,2). Asteroide verdiği ivme G·m/d² **asteroidin kütlesinden bağımsızdır**; bu yüzden belirsizlik kutusunda yalnız çap (uzaklık) belirsizliği vardır. Tümleme sürekli itki koluyla aynıdır (`deflectwork.js`); "ne kadar gerekir?" cümlesi gereken araç kütlesini verir: m = F_gereken·d²/(G·M). Örnek: 20 t, Apophis'in merkezinden 340 m → F ≈ 0,46 N.
+- Eşik aşılınca karar kartı "Asteroit parçalanır" der (kayma ne olursa olsun "Dünya kurtulur" denmez), ıskalama olasılığı verilmez; brifing o roketi işaretler ve önermez (`labtext.js` › `verdictOf`, `brifsaptirmatext.js` › `recommendRocket`).
 - **Parçalanma** (kinetik çarpma): çarpmanın özgül enerjisi Q = ½·m·U²/M, felaket boyutunda parçalanma eşiği Q*_D ile karşılaştırılır (Benz ve Asphaug 1999, bazalt, 5 km/s: Q*_D = 9,0×10⁷·(R/1 cm)^−0,36 + 0,5·ρ·(R/1 cm)^1,36 erg/g). Q ≥ %10·Q*_D "Parçalanma riski" (moloz yığınlarında eşik birkaç kat düşük olabilir, Jutzi vd. 2010), Q ≥ Q*_D "Asteroit parçalanır: saptırma modeli geçersiz". DART: Q = 2,5 J/kg, Q*_D ≈ 384 J/kg (%0,7). Ayrıntı tablosunda Q / Q*_D satırı vardır.
 
 ### Önleme görevi: çarpıcı hangi roketle, ne zaman?
 
 Kinetik çarpıcının kütlesi, çarpma hızı ve yönü serbest sayılar değildir: Dünya'dan asteroide giden yörüngeden gelirler. İtki adımındaki **Önleme görevi** bölümü bunu hesaplar (`intercept.js`, `lambert.js`; worker'da `porkchop` komutu):
 
-- **Örgü:** fırlatma günü × uçuş süresi (30–900 gün), ortak adımla (tarama aralığına göre 2+ gün; varış = fırlatma + süre aynı örgüde). Her hücrede Güneş merkezli iki cisimli **Lambert** yörüngesi: Dünya'nın fırlatma günündeki konumundan asteroidin (N-cisim, Yarkovsky dahil) varış günündeki konumuna.
+- **Örgü:** fırlatma günü × uçuş süresi (30–900 gün), ortak adımla (tarama aralığına göre 2+ gün, en çok ~25.000 hücre: 2,3 yılda 6, 36 yılda 22 gün; en iyi çözüm sonra birer güne dek sıklaştırılır, `sikistir`; varış = fırlatma + süre aynı örgüde). Her hücrede Güneş merkezli iki cisimli **Lambert** yörüngesi: Dünya'nın fırlatma günündeki konumundan asteroidin (N-cisim, Yarkovsky dahil) varış günündeki konumuna.
 - **Kalkış:** v∞ = v₁ − v⊕, C3 = |v∞|². Roketin o C3'te taşıyabileceği kütle `rockets.js` › `c3Capacity`: park yörüngesindeki toplam kütleden (yayımlanmış TLI/GTO başarımı) üst kademenin roket denklemiyle, tank sınırıyla. Kaba kestirimdir; yayımlanmış gezegenlerarası başarım eğrisi değildir.
 - **Varış:** çarpıcının asteroide göre hızı U = v₂ − v_ast. Momentum aktarımı başa baş çarpma kabulüyle Δv = β·m·U/(M + m), **yönü U'nun yönü** (yön seçiminde "Önleme yörüngesinden").
-- **Etki:** yakın geçişte B-düzlemi kayması |S(t)·Δv|, S = J·Φ(CA, t) (durum geçiş matrisi; aynı önceden uyarı eğrisindeki gibi). Grafikte renk kayma/yakalama yarıçapı oranıdır; en iyi hücre çemberle işaretlenir. **Bu çözümü kullan** kütleyi, çarpma hızını, çarpma gününü ve yönü itki alanlarına yazar; **Hesapla** tam tümlemeyle sonucu verir.
+- **Etki:** yakın geçişte B-düzlemi kayması |S(t)·Δv|, S = J·Φ(CA, t) (durum geçiş matrisi; aynı önceden uyarı eğrisindeki gibi). Grafikte renk kayma/yakalama yarıçapı oranıdır; en iyi çözüm çemberle, kurtaran bölge beyaz sınırla işaretlenir. Kütle ya da β sonradan değişirse pencerenin eski olduğu yazılır. **Bu çözümü kullan** kütleyi, çarpma hızını, çarpma gününü ve yönü itki alanlarına yazar; **Hesapla** tam tümlemeyle sonucu verir.
 - **Doğrulama** (`test/test_intercept.js`): DART (fırlatma 24 Kasım 2021, Didymos çarpması 26 Eylül 2022): Lambert çarpma hızı **6,167 km/s**, ölçülen 6,145 km/s (DART ara manevralar yaptı); C3 6,2 km²/s². Apophis 2029 örgüsünün en iyi hücresinde öngörülen kayma, Δv o anda uygulanıp yakın geçişe tam tümlenince aynı (149,5 / 149,5 km). C3 = −2'de kapasite TLI kapasitesine eşittir.
 - **Sınırlar:** Dünya'nın çekim kuyusundan çıkış, fırlatma yerinin enlemine göre kalkış asimptotu sapması (DLA), çoklu tur, ara manevralar ve terminal güdüm modellenmez; β çarpma noktasının yüzey normalinin U boyunca olduğu kabulüyle uygulanır.
 
@@ -313,8 +316,10 @@ Karar kartı nominal çözümü söyler; altındaki **belirsizlik kutusu** aynı
   - **Gerçek JPL yanıtıyla doğrulama** (`test/fixtures/sbdb_99942_cov.json`, Apophis çözüm 220, kovaryans devri 2021-01-01): 2021 öğeleri 2026'ya taşınınca çözümün kendi 2026 öğelerinden 1,1 km farklı (birimler doğru). 2029 en yakın geçiş mesafesinin 1σ belirsizliği motorda **1,093 km**, JPL CAD'in 3σ aralığından (dist_max − dist_min)/6 = **1,093 km**.
   - **Bulgu:** A1/A2 atılıp yalnız öğelerle (6×6) taşınırsa aynı belirsizlik **17,3 km** çıkar (16 kat fazla): A1 öğelerle güçlü ilişkilidir, atılamaz. Worker bu yüzden tam kovaryansı kullanır.
   - Doğrusal taşıma ayrıca 150 örneklenmiş yörüngenin tam tümlemesiyle sınandı (yapay kovaryans; büyük eksen %5, açı 0,1° içinde).
-- **Monte Carlo:** 4.000 tohumlu örnek; geçiş noktası = nominal + yörünge hatası + k·kayma (k = Δv/Δv₀). *Gerçek yörünge*: itkisiz ve itkili çarpma olasılığı; *çarpacak olsaydı*: ıskalama olasılığı ve **%95 güvenle** kurtarmak için gereken Δv ile çarpıcı kütlesi (Δv_req·e^{1,645σ}). Yeşil ≥ %95, sarı %50–95, kırmızı < %50.
-- B-düzlemi grafiğinde turuncu kalın çizgi kaymanın %5–95 aralığı, elipsler yörünge belirsizliği (1σ ve 3σ).
+- **Çarpma olasılığı:** geçiş noktası = nominal + yörünge hatası + k·kayma (k = Δv/Δv₀, log-normal) dağılımının yakalama dairesinde kalan kısmı, sayısal tümlevle (önceleri 4.000 örnekti: %0,025'in altı "%0" görünüyordu; Sentry olasılıklarının çoğu daha küçüktür). *Gerçek yörünge*: itkisiz ve itkili çarpma olasılığı; *çarpacak olsaydı*: ıskalama olasılığı ve **%95 güvenle** kurtarmak için gereken Δv ile çarpıcı kütlesi (Δv_req·e^{1,645σ}). Yeşil ≥ %95, sarı %50–95, kırmızı < %50.
+- B-düzlemi grafiğinde turuncu kalın çizgi kaymanın %5–95 aralığı, elipsler yörünge belirsizliği (1σ ve 3σ). Kayma büyükse Dünya ve yakalama dairesi ayrı bir yakın planda çizilir; etiketler birbirine değmeyecek yere yazılır (`etiketYeri`).
+- Süre eğrisi 100 günden uzakta 30 günde bir örneklenir: yalnız logaritmik 48 noktayla yörünge dönemindeki salınım kayboluyordu (Bennu, 4.194 gün: eğri 11,8 km, tam tümleme 2,1 km).
+- 0,02 AB'den uzak geçişlerde B-düzlemi sayıları yaklaşıktır (Güneş'in çekimi hiperbolü geçiş boyunca değiştirir; Didymos 2123: tam 11,6 km, doğrusal 4,7 km); sonuç bunu yazar.
 
 Kovaryans biçimi (`covFromSbdb`: `labels`, tam ya da alt üçgen `data`, `epoch`, `elements`) gerçek JPL yanıtıyla doğrulandı; yanıt kovaryans içermezse ya da bozuksa yalnız itkinin belirsizliği hesaplanır ve arayüz bunu söyler. Tarayıcı denemesi `cov=mat` isteğine gerçek yanıtın kovaryans bloğunu ekler.
 
@@ -343,8 +348,8 @@ Her hesap, deneyin tüm ayarlarını adres çubuğuna yazar; **Bağlantıyı kop
 | Adım | İçerik |
 |---|---|
 | **1 Sistem** | Dünya–Ay (μ = 0,01215), Güneş–Dünya (μ = 3,04·10⁻⁶; Dünya–Ay kütle merkezi küçük cisim) ya da **Varsayımsal** (μ kaydırıcı, 10⁻⁷–0,5, Dünya–Ay ölçeğinde). Beş noktanın küçük cisme uzaklığı, Jacobi sabiti ve kararlılığı: kararsızsa e-katlanma süresi, kararlıysa salınım periyodu (doğrusallaştırılmış dinamik, Szebehely 1967) |
-| **2 Enerji** | Jacobi sabiti C (dönen çerçevede korunan enerji, C = 2Ω − v²) kaydırıcısı ve C(L1)…C(L4) düğmeleri; araç 2Ω < C bölgelerine giremez (gri). Hangi "kapının" açık olduğu düz dille: kapalı → L1 açık (iki cisim arası) → L2 açık (sistemden çıkış) → L3 açık → her yer (TLI'dan sonraki Apollo durumu C ≈ 2,0: C(L4) = 2,988'in altında, yani Ay'a giden araçlar için enerji kapıları zaten açıktır) |
-| **3 Deney** | Nokta (L1–L5), konum hatası (km), hız hatası (m/s), yön (x: iki cismi birleştiren doğru, y: yörünge yönü, z: düzleme dik), süre. Tam tümleme (DOPRI5, Jacobi kayması 10⁻¹² mertebesi), cisme çarpma ya da kaçışta durur. Yargı kartı: **"L1 noktasında kalmaz"** (yakın sınırı: küçük cisme L1 uzaklığının yarısı, Dünya–Ay ≈ 29.000 km, Güneş–Dünya ≈ 750.000 km), **"L4 noktası çevresinde kalır"**, "Ay'a düşer", "Sistemden kaçar"; doğrusal kuramın e-katlanma süresi ile tümlemeden ölçülen (hatanın 10 katından 100 katına büyüme süresi) yan yana; noktaya uzaklık–zaman grafiği (logaritmik, kesikli çizgi doğrusal kuram) |
+| **2 Enerji** | Jacobi sabiti C (dönen çerçevede korunan enerji, C = 2Ω − v²) kaydırıcısı ve C(L1)…C(L4) düğmeleri; araç 2Ω < C bölgelerine giremez (gri). Hangi "kapının" açık olduğu düz dille: kapalı → L1 açık (iki cisim arası) → L2 açık (sistemden çıkış) → L3 açık → her yer (TLI'dan sonraki Apollo durumu C ≈ 1,7: C(L4) = 2,988'in altında, yani Ay'a giden araçlar için enerji kapıları zaten açıktır) |
+| **3 Deney** | Nokta (L1–L5), konum hatası (km), hız hatası (m/s), yön (x: iki cismi birleştiren doğru, y: yörünge yönü, z: düzleme dik), süre. Tam tümleme (DOPRI5, Jacobi kayması 10⁻¹² mertebesi), cisme çarpma ya da kaçışta durur. Yargı kartı: **"L1 noktasında kalmaz"** (yakın sınırı: küçük cisme L1 uzaklığının yarısı, Dünya–Ay ≈ 29.000 km, Güneş–Dünya ≈ 750.000 km), **"L4 noktası çevresinde kalır"** (yalnız kararlı noktada; kararsız noktada süre kısa geldiyse **"L3 noktasından henüz ayrılmadı"**), "Ay'a düşer", "Sistemden kaçar", başlangıç cismin içinde ya da sistemin dışındaysa bunu söyler; doğrusal kuramın e-katlanma süresi ile tümlemeden ölçülen (hatanın 10 katından 100 katına büyüme süresi) yan yana; noktaya uzaklık–zaman grafiği (logaritmik, kesikli çizgi doğrusal kuram). Sayı alanları ondalık virgülü de noktayı da okur |
 | **4 Halo yörüngeleri** | Yalnız Dünya–Ay: L1 kuzey ve L2 güney aileleri (düzleme dik genlik Az), NRHO 9:2 (Gateway). Periyot, Ay'a en yakın/uzak, kararlılık indeksi ν, bir periyot sonra kapanma; üç izdüşüm. Üye Ay görevinin bir profiliyle aynıysa (L1 Az 10.000, L2 Az 13.000, NRHO) **"Ay görevinde bu bekleme yörüngesiyle uç"** Ay görevini o profille tasarlar |
 
 **Bağlantı:** `sistem` (`em`/`se`/`ozel`), `kutle` (yalnız varsayımsal μ), `nokta`, `sapma` (km), `hata` (m/s), `yonu` (`x`/`y`/`z`), `sure` (gün), `enerji` (C), `aile` (`1`/`2`/`nrho`), `genlik` (km). Bağlantıyla gelince deney kendiliğinden koşar. Anahtarlar saptırma ve Ay görevininkilerle çakışmaz, deneyden çıkınca adresten silinir.
@@ -354,10 +359,13 @@ Her hesap, deneyin tüm ayarlarını adres çubuğuna yazar; **Bağlantıyı kop
 - Jacobi: C(L4) = 3 − μ(1−μ), C1 > C2 > C3 > C4; Dünya–Ay 3,18834 / 3,17216 / 3,01215 / 2,98800 (yayımlanmış değerler, 5 basamak);
 - Dünya–Ay L1 Ay'dan 58.071 km, L2 64.573 km; Güneş–Dünya L2 Dünya'dan 1,51 milyon km; μ → 0'da L1/L2 uzaklığı Hill yarıçapına (μ/3)^(1/3) yaklaşır;
 - Routh ölçütü: μ_R = 0,03852; sınırın %2 altında L4 kararlı, %2 üstünde kararsız;
-- e-katlanma: Dünya–Ay L1 1,48 gün, Güneş–Dünya L2 23,4 gün; tümlemede ölçülen büyüme doğrusal kuramla %3 içinde; L4'e 100 km hatayla bırakılan araç bir yıl < 5.000 km içinde salınır, μ = 0,05'te aynı deneyde ayrılır;
-- halo: genlik aralığının uçlarında (L1 2.000 ve 26.000 km, L2 2.000 ve 34.000 km) üyeler yakınsar ve bir periyot sonra < 1 cm kapanır; NRHO periyodu kameri ayın 2/9'u (6,562 gün), Ay'a ~3.300 km, ν ≈ 1,3.
+- e-katlanma: Dünya–Ay L1 1,48 gün, Güneş–Dünya L2 23,4 gün; tümlemede ölçülen büyüme doğrusal kuramla %3 içinde; kuramın çıkış süresi τ·ln(yakın / (k·hata)), k ilk hatanın kararsız kipe düşen payı (`unstableShare`; x yönünde L1 0,66, L2 0,79, L3 16; z yönünde 0), Dünya–Ay L1, L2, L3'te tümlemeyle %3 içinde;
+- deney: ayrılış, çarpma ve kaçış anları bağımsız 128 bitlik Taylor tümlemesiyle aynı (424 deney, medyan fark 2·10⁻¹⁰ gün; en büyük fark yakın geçişlerden sonraki kaotik yolda 0,07 gün); L4'e 100 km hatayla bırakılan araç bir yıl < 5.000 km içinde salınır, μ = 0,05'te aynı deneyde ayrılır;
+- halo: genlik aralığının uçlarında (L1 2.000 ve 26.000 km, L2 2.000 ve 34.000 km) üyeler yakınsar ve bir periyot sonra < 1 cm kapanır; NRHO periyodu kameri ayın 2/9'u (6,562 gün), Ay'a 3.228 km (yayımlanan ≈ 3.233 km), ν ≈ 1,32.
 
-**Başarım:** halo üyesi ayrı iş parçacığında hesaplanır (`lagrangework.js`; eski yanıtlar sıra numarasıyla atılır, iş parçacığı deney açılınca kurulur). Bütün çizimler kare başında yapılır (rAF) ve yasak bölge `fillRect` dizileriyle çizilir: rAF dışındaki 2D tuval çizimi arkadaki WebGL sahnesinin GPU işini bekletiyordu (ayrıntı `docs/performans.md` §13).
+**Başarım:** halo üyesi ayrı iş parçacığında hesaplanır (`lagrangework.js`; eski yanıtlar sıra numarasıyla atılır, iş parçacığı deney açılınca kurulur; bir istek yoldayken gelenlerden yalnız sonuncusu gönderilir). 100 boyutsuz süreden (Dünya–Ay 435 gün) uzun deney de orada tümlenir. Bütün çizimler kare başında yapılır (rAF) ve yasak bölge `fillRect` dizileriyle çizilir: rAF dışındaki 2D tuval çizimi arkadaki WebGL sahnesinin GPU işini bekletiyordu (ayrıntı `docs/performans.md` §13).
+
+**Hüküm ve gösterim:** kararlı noktada en uzun salınım (Dünya–Ay 91,6 gün, Güneş–Dünya 220,7 yıl) bitmeden "kalır" denmez, hüküm açık bırakılır. Dünya–Ay L4/L5'te kartta Güneş'in modelde olmadığı yazılır: dairesel bir Güneş eklenince hatasız araç sekiz başlangıç evresinin çoğunda 13–160 günde 29.000 km sınırını aşar. Deneyden sonra harita noktaya ve yola yaklaşır ("Nokta ve yol"; yol büyütülmez, altta yuvarlak bir ölçek çubuğu var), düzleme dik hatada yandan bakar. Sayı alanlarında "1.000" (İngilizcede "1,000") bindir; iki türlü okunabilen, okunamayan ya da sınıra çekilen değer alanın altında söylenir (`girdi.js` › `sayiOku`).
 
 **Sınırlar:** dairesel kısıtlı model (Ay'ın yörünge dışmerkezliği, Güneş'in Dünya–Ay sistemindeki etkisi ve gezegenler yok: Ay görevi ise tam N-cisim modelinde uçar); halo genliği halo kodunun Richardson başlangıcıyla yakınsadığı aralıkla sınırlı (aile boyunca süreklilik yok); Güneş–Dünya ve varsayımsal sistemlerde halo hesaplanmaz; konum koruma yakışları ve bunların Δv'si modellenmez. Ay görevindeki gibi bir "Denemelerim" listesi ve 3B çizim yok.
 
@@ -369,9 +377,9 @@ Deney merkezinden **Lagrange noktaları** seçilince önce brifing açılır (`j
 2. **Hangi nokta?** Beş nokta kararlılıkları, e-katlanma ya da salınım süreleri ve küçük cisme uzaklıklarıyla listelenir. Sahnedeki noktalara dokunarak da seçilir.
    - LS19, Dünya–Ay'da en hızlı kararsız noktayı (L1, e-katlanma 1,5 gün), Güneş–Dünya'da L2'yi (JWST) önerir.
    - Gerekçelerde noktanın bilinen sakinleri de var (ARTEMIS, Queqiao, SOHO, JWST, Euclid, Dünya'nın Truva asteroitleri).
-3. **Ne kadar hata?** 0,1–100 km konum hatası seçilir. Her seçenekte kuramın öngördüğü çıkış süresi yazar: τ·ln(yakın / hata).
+3. **Ne kadar hata?** 0,1–100 km konum hatası seçilir. Her seçenekte kuramın öngördüğü çıkış süresi yazar: τ·ln(yakın / (k·hata)).
    - İzleme süresi önerisi: kararsız noktada öngörülen çıkışın en az 1,5 katı, kararlı noktada en uzun salınımın 1,5 katı.
-   - Deney hemen tümlenir. Kart, kuramla tümlemeyi yan yana gösterir: L1'de 10 km için kuram 11,8 gün, tümleme 12,2 gün.
+   - Deney hemen tümlenir. Kart, kuramla tümlemeyi yan yana gösterir: L1'de 10 km için kuram 12,5 gün, tümleme 12,2 gün.
 4. **Brifing.** Karar, özet ve bir ders. Başlatma düğmeleri:
    - **Panelde incele:** `LagrangeUI.applyBrief` deneyi panelde aynı seçimlerle kurar ve koşar.
    - **Halo yörüngelerine geç:** yalnız Dünya–Ay L1/L2 için.
@@ -387,11 +395,11 @@ L1 ve L2'de kamera, nokta ile küçük cismin ortasına bakar; ikisi birlikte ka
 
 Deney merkezinden **Çarpma riski** seçilince önce brifing açılır (`js/brifcarpma.js`, saf mantık `js/brifcarpmatext.js`). Adımlar:
 
-1. **Ne düşebilir?** Uydular ve roket gövdeleri ya da asteroitler.
+1. **Ne düşebilir?** Uydular (boş roket gövdelerinin ve enkazın çoğu katalogda yoktur) ya da asteroitler.
 2. **Hangisi?**
    - Uydular: LS19, panelin varsayılan süzgecindeki (kontrolsüz olabilecek, ≥ 10 yıllık) cisimlerden güveni yüksek ya da orta olan en yakın yeniden girişi seçer. İlk altısı listelenir.
    - Asteroitler: Sentry'de çarpma olasılığı en yüksek olanı seçer.
-   - Gerekçeler: yörünge, tahmini tarih ve güven, sürüklenme kaynağı. Asteroitte ayrıca olası yıllar, olasılık, çap, hız, çarpsaydı açığa çıkacak enerji (½·m·v², yoğunluk 2.000 kg/m³ varsayımıyla) ve Palermo ölçeği.
+   - Gerekçeler: yörünge, tahmini tarih ve güven, sürüklenme kaynağı. Asteroitte ayrıca olası yıllar, olasılık, çap, hız, çarpsaydı açığa çıkacak enerji (½·m·v², JPL'in yoğunluk varsayımı 2.600 kg/m³ ile) ve Palermo ölçeği.
 3. **Brifing.** Başlatma düğmeleri:
    - Uydu: **Kamerayla izle** ve **Panelde ayrıntılar**.
    - Asteroit: **Saptırma deneyinde dene** ("çarpacak olsaydı" senaryosuyla), **Haritada izle** ve **Panelde ayrıntılar**.
@@ -406,7 +414,7 @@ Ana sayfa, saptırma ya da Lagrange noktaları açılınca panel kendiliğinden 
 
 - `node test/test_ayexp.js` — Ay görevi deneyi: adım özetleri, sonuç yargısı (başarılı, sert temas, atmosfere giriş), güvenli temas sınırlarının `mission.js` ile aynılığı, arayüz sözleşmesi (dört adım ve aletler, eski sekme kimlikleri, panel ↔ menü araç/güdüm düğmeleri, `ayui.js` worker'a komut göndermez).
 - `node test/test_lab.js` — saf yardımcılar (itki zamanı seçenekleri, sonuç yargısı her senaryo için, metinler) ve arayüz sözleşmesi (JS'nin başvurduğu her kimlik index.html'de var, iki alan, deney kaydı ↔ ağaç ↔ sayfa uyumu, `data-for` kuralları, görünüm → motor eşlemesi, eski/yeni adresler, simgeler, erişilebilirlik öznitelikleri).
-- `node test/test_uncert.js` — saptırma belirsizliği: tohumlu dağılım, kütle/β modeli, Monte Carlo olasılıkları, kovaryans ayrıştırma, doğrusal kovaryans taşıması ↔ 150 örneklenmiş yörüngenin tam tümlemesi (Apophis 2029).
+- `node test/test_uncert.js` — saptırma belirsizliği: kütle/β modeli, çarpma olasılıkları (kapalı biçim ve 200.000 örnekle), kovaryans ayrıştırma, doğrusal kovaryans taşıması ↔ 150 örneklenmiş yörüngenin tam tümlemesi (Apophis 2029).
 - `node test/test_intercept.js` — önleme görevi: DART çarpma hızı (Lambert ↔ ölçüm), C3 kapasitesi, Apophis örgüsünün en iyi hücresi ↔ tam tümleme.
 - `node test/test_abort.js` — görev iptali: çeviri yolculuğu ve LLO'dan dönüş Δv'si, yamalı konik sınırları, 40 km perije bağımsız süzülmeyle.
 - `node test/test_keyhole.js` — rezonans çemberleri: Valsecchi ↔ tam tümleme, 7:6 rezonanslı dönüş; sonraki geçiş yargısı.

@@ -11,7 +11,7 @@ export const ORBIT_GROUPS = [
   { id: 'gto', abbrev: ['GTO', 'SupGTO', 'SubGTO'], hp: 200, ha: 35786 },
   { id: 'geo', abbrev: ['GEO', 'GSO'], h: 35786, inc: 0 },
   { id: 'meo', abbrev: ['MEO', 'HEO', 'Elliptical', 'Molniya'], h: 20200, inc: 55 },
-  { id: 'deep', abbrev: ['TLI', 'LO', 'Lunar', 'Helio-N', 'Heliocentric', 'ES-L1', 'ES-L2', 'Mars', 'Venus', 'Jupiter', 'BLT'], escape: true },
+  { id: 'deep', abbrev: ['TLI', 'LO', 'Lunar', 'Lunar flyby', 'Helio-N/A', 'Heliocentric', 'ES-L1', 'ES-L2', 'EM-L2', 'Mars', 'Venus', 'Jupiter', 'BLT'], escape: true },
 ];
 const BY_ABBREV = new Map(ORBIT_GROUPS.flatMap((g, k) => g.abbrev.map((a) => [a.toLowerCase(), { ...g, slot: k + 1 }])));
 // bilinmeyen ya da yörüngesiz (alt yörünge, N/A): null
@@ -42,11 +42,14 @@ export function orbitPath(g, lat, lon, n = 160) {
   }
   return Array.from({ length: n + 1 }, (_, k) => pt((2 * Math.PI * k) / n, rScale(g.h)));
 }
+// süzgeç ve lejant anahtarı: grup kimliği; kaynak yörünge yazmamışsa 'other' (belirtilmemiş), yazmış ama gruplarda yoksa 'misc' (ör. yörünge altı)
+const stated = (abbrev) => !!abbrev && !/^(n\/a|unknown|tbd)$/i.test(String(abbrev).trim());
+export const groupKey = (abbrev) => { const g = orbitGroup(abbrev); return g ? g.id : stated(abbrev) ? 'misc' : 'other'; };
 // küre için özet: gruplara göre fırlatmalar (sayı sırasıyla), rampalar (aynı noktadakiler birleşik)
 export function globeSummary(rows) {
   const groups = new Map(), pads = new Map();
   for (const r of rows) {
-    const g = orbitGroup(r.orbit), key = g ? g.id : 'other';
+    const g = orbitGroup(r.orbit), key = groupKey(r.orbit);
     const e = groups.get(key) || { id: key, slot: g ? g.slot : 0, n: 0, abbrev: new Set() }; e.n++; if (r.orbit) e.abbrev.add(r.orbit); groups.set(key, e);
     if (r.lat != null && r.lon != null) { const pk = `${r.lat.toFixed(2)},${r.lon.toFixed(2)}`, q = pads.get(pk) || { lat: r.lat, lon: r.lon, name: r.pad, n: 0 }; q.n++; pads.set(pk, q); }
   }

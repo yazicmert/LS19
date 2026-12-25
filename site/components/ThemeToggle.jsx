@@ -3,7 +3,7 @@
 // itibaren <html data-theme>'den CSS ile çizilir; aria-pressed hidrasyondan sonra yazılır, böylece sunucu HTML'i ile fark çıkmaz.
 // Başka sekmede değişirse (storage olayı) bu sekme de uyar.
 import { useEffect, useState } from 'react';
-import { t } from '@/lib/i18n';
+import { kabuk } from '@/lib/i18nKabuk';
 import { THEME_KEY, THEMES, readTheme as read, applyTheme as apply } from '@/lib/theme';
 
 // çizilmiş simgeler (14 px, currentColor): yarısı dolu daire (sistem), ışınlı daire (açık), hilal (koyu)
@@ -14,7 +14,7 @@ const GLYPH = {
 };
 
 export default function ThemeToggle({ lang }) {
-  const L = t(lang).theme;
+  const L = kabuk(lang).theme;
   const [cur, setCur] = useState(null);
   useEffect(() => {
     setCur(read());

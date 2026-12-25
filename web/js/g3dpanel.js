@@ -26,7 +26,7 @@ export function initG3dPanel(world) {
   P.querySelector('#g3dSave').addEventListener('click', () => {
     const s = saveG3dSettings({ key: key.value, on: on.checked && (!!key.value.trim() || g3dSettings().server) });
     sync(); if (world.asc) world.setGoogle3D(g3dUsable(s)); status(world.asc && world.asc.g3d);
-    if (!key.value.trim() && on.checked && !s.server) say('Önce API anahtarını girin.');
+    if (!key.value.trim() && on.checked && !s.server) say('Önce API anahtarını gir.');
   });
   P.querySelector('#g3dDel').addEventListener('click', () => { saveG3dSettings({ key: '', on: false }); sync(); if (world.asc) world.setGoogle3D(false); say('Anahtar silindi.'); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !P.hidden) { open(false); e.stopPropagation(); } });   // uygulamanın Esc'si (Laboratuvar'a dön) çalışmasın

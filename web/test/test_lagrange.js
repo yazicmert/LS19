@@ -52,6 +52,45 @@ for (const [dv, son, ad] of [[[100, 0, 0], 'hit2', 'L1\'den Ay\'a doğru +100 m/
   r = G.runFrom(EM, 'L1', { dv, days: 60 });
   check(r.outcome === son && r.tEnd < 60 && r.t.length === r.d.length && r.pts.length === r.t.length, `${ad}; tümleme orada durur, örnekler tutarlı`, `${r.outcome}, ${r.tEnd.toFixed(1)} gün`);
 }
+// kararsız kipin payı: bağımsız başvuru. 40 basamaklı 6×6 özdeğer ayrışımı (mpmath; uygulamanın kapalı formülünden ayrı): x yönünde birim hatanın büyüyen konum bileşeni
+{
+  const bek = [['em', 0, 0, 0, 0.6561177142], ['em', 0, 1, 0, 0.1108568189], ['em', 0, 0, 1, 0.1703179849], ['em', 0, 1, 1, 0.07836792928], ['em', 1, 0, 0, 0.788837248], ['em', 1, 1, 0, 0.1475424401], ['em', 1, 0, 1, 0.2307109086], ['em', 1, 1, 1, 0.1454037659], ['em', 2, 0, 0, 16.25116489], ['em', 2, 1, 0, 0.4832773676], ['em', 2, 0, 1, 0.9567413572], ['em', 2, 1, 1, 8.040492095], ['se', 0, 0, 0, 0.7095342168], ['se', 0, 1, 0, 0.1272792415], ['se', 0, 0, 1, 0.1969939906], ['se', 0, 1, 1, 0.1053077897], ['se', 1, 0, 0, 0.7178084355], ['se', 1, 1, 0, 0.1295911848], ['se', 1, 0, 1, 0.2007943462], ['se', 1, 1, 1, 0.1094858419], ['se', 2, 0, 0, 1061.905325], ['se', 2, 1, 0, 0.4999955661], ['se', 2, 0, 1, 0.9999884719], ['se', 2, 1, 1, 530.95125]];
+  const kotu = bek.filter(([s, k, dir, dv, x]) => { const S = G.SYSTEMS[s], q = G.points(S.mu)[k], e = [0, 0, 0]; e[dir] = 1; const y = dv ? G.unstableShare(q, S.mu, [0, 0, 0], e) : G.unstableShare(q, S.mu, e); return !(Math.abs(y / x - 1) < 1e-6); });
+  check(!kotu.length && G.unstableShare(P[0], EM.mu, [0, 0, 1]) === 0 && G.unstableShare(P[3], EM.mu, [1, 0, 0]) === null, `kararsız kipin payı sayısal özvektörlerle aynı (${bek.length} durum); z hatası bu kipi uyarmaz; kararlı noktada pay yok`, JSON.stringify(kotu));
+  const say = [['L1', 30], ['L2', 30], ['L3', 180]].map(([id, days]) => { const q = G.runFrom(EM, id, { dr: [10, 0, 0], days }); return [id, q.tLin, q.tLeave]; });
+  check(say.every(([, a, b]) => Math.abs(a / b - 1) < 0.03), 'doğrusal kuramın çıkış süresi tümlemeyle %3 içinde: L1, L2 ve hatanın 16 katının büyüdüğü L3', say.map(([id, a, b]) => `${id} ${a.toFixed(1)}/${b.toFixed(1)}`).join(', '));
+}
+// bağımsız başvuru: 30. dereceden Taylor serisi, 128 bit kayan nokta (yerel hata 10⁻²⁶)
+for (const [s, id, o, son, gun, tol] of [
+  ['em', 'L1', { dr: [10, 0, 0], days: 60 }, 'leave', 12.21736, 0.002],
+  ['em', 'L2', { dv: [0, 1, 0], days: 60 }, 'escape', 35.14855, 0.002],
+  ['em', 'L3', { dr: [10, 0, 0], days: 365 }, 'escape', 257.2459, 0.002],
+  ['se', 'L2', { dr: [10, 0, 0], days: 365 }, 'leave', 273.9856, 0.002],
+  ['em', 'L1', { dv: [100, 0, 0], days: 60 }, 'hit2', 35.97751, 0.002],
+  ['em', 'L1', { dv: [1000, 0, 0], days: 60 }, 'escape', 8.350079, 0.002],
+  ['em', 'L4', { dv: [100, 0, 0], days: 60 }, 'leave', 3.729374, 0.002]]) {
+  const q = G.runFrom(G.SYSTEMS[s], id, o), g = son === 'leave' ? q.tLeave : q.tEnd;
+  check(q.outcome === son && Math.abs(g - gun) < tol, `${s} ${id} ${JSON.stringify(o)}: ${son} anı 128 bitlik tümlemeyle aynı`, `${g.toFixed(4)} / ${gun.toFixed(4)} gün`);
+}
+{
+  const yargi = (S, id, o) => { const q = G.runFrom(S, id, o); return [q, G.verdict(q, S)]; };
+  let [q, w] = yargi(EM, 'L3', { dr: [10, 0, 0], days: 60 });
+  check(q.outcome === 'stay' && w.kind === 'info' && /henüz ayrılmadı/.test(w.title) && /kararsızdır/.test(w.detail), 'L3, 60 gün: sınırın içinde ama kararsız → "kalır" denmez', w.title);
+  [q, w] = yargi(EM, 'L4', { dr: [10000, 0, 0], days: 60 });
+  check(q.outcome === 'leave' && /kararlıdır/.test(w.detail) && !/kararsız/.test(w.detail), 'L4, 10.000 km hata: ayrılır, ama nokta için kararsız denmez');
+  [q, w] = yargi(EM, 'L1', { dr: [58000, 0, 0], days: 30 });
+  check(q.outcome === 'in2' && q.t.length === 1 && w.kind === 'info', 'L1\'den Ay\'a 58.000 km: araç Ay\'ın içinde başlar, tümlenmez');
+  check(yargi(EM, 'L1', { dr: [1e6, 0, 0], days: 30 })[0].outcome === 'out' && yargi(EM, 'L1', { dr: [0, 40000, 0], days: 5 })[0].tLeave === 0, 'sistemin dışında ve yakının dışında başlayan araç ayrı söylenir');
+  check(G.runFrom(EM, 'L4', { dv: [10, 0, 0], days: 60 }).growthMeas === null, 'yalnız hız hatasında ölçülen oran uydurulmaz');
+  check(G.runFrom(EM, 'L1', { dr: [10, 0, 0], days: 3650 }).t.length > 5000, 'uzun denemede yol sık örneklenir');
+}
+{
+  const yargi = (S, id, o) => { const r = G.runFrom(S, id, o); return [r, G.verdict(r, S)]; };
+  const [q, w] = yargi(EM, 'L4', { dr: [10, 0, 0], days: 60 }), [q2, w2] = yargi(EM, 'L4', { dr: [10, 0, 0], days: 120 }), [q3, w3] = yargi(SE, 'L4', { dv: [0, 1, 0], days: 3650 });
+  check(q.outcome === 'stay' && w.kind === 'info' && /en uzun salınım 92 gün/.test(w.detail) && w2.kind === 'good', 'L4: bir salınım (91,6 gün) tamamlanmadan "kalır" denmez', w.title + ' / ' + w2.title);
+  check(q3.outcome === 'stay' && w3.kind === 'info' && G.runFrom(SE, 'L4', { dv: [0, 1, 0], days: 7000 }).tLeave < 7000, 'Güneş–Dünya L4, 1 m/s, 10 yıl: hüküm açık bırakılır (sınır 16. yılda aşılır)', w3.title);
+  check(/Güneş'in çekimi bu modelde yok/.test(G.gunesNotu(q2, EM)) && !G.gunesNotu(q3, SE) && !G.gunesNotu(G.runFrom(EM, 'L1', { dr: [10, 0, 0], days: 30 }), EM), 'Güneş uyarısı yalnız Dünya–Ay L4/L5 hükmünde');
+}
 const v = G.verdict(G.runFrom(EM, 'L2', { dr: [10, 0, 0], days: 30 }), EM);
 check(v.kind === 'bad' && /L2 noktasında kalmaz/.test(v.title) && /uzaklaştı/.test(v.detail), 'yargı kartı: kararsız noktada "kalmaz"');
 
@@ -66,6 +105,7 @@ for (const sp of [{ L: 1, Az: G.HALO_AZ[1][0] }, { L: 1, Az: G.HALO_AZ[1][1] }, 
   check(!bad.length, `arayüzdeki kaydırıcının her değeri (1.000 km adım, ${n} üye) yakınsar ve kapanır`, bad.join(', '));
 }
 const nr = G.haloOf({ nrho: true });
+check(near(nr.rpKm, 3228.13, 0.1) && near(nr.raKm, 71234.9, 0.5), 'NRHO perilünü ve apolünü bağımsız tümleyiciyle (DOP853, 20.000 örnek) aynı: 3.228,1 / 71.234,9 km (yayımlanan 9:2 perilünü ≈ 3.233 km)', `${nr.rpKm.toFixed(2)} / ${nr.raKm.toFixed(1)}`);
 check(near(nr.periodDays, C.SYNODIC_DAYS / 4.5, 1e-6) && nr.rpKm < 4000 && nr.stability < 3 && nr.preset === 'NRHO', 'NRHO 9:2: periyot kameri ayın 2/9\'u (6,56 gün), Ay\'a ~3.300 km, neredeyse kararlı', `${nr.periodDays.toFixed(3)} gün, ${Math.round(nr.rpKm)} km, ν ${nr.stability.toFixed(2)}`);
 check(G.haloOf({ L: 2, Az: 13000 }).preset === 'L2' && G.haloOf({ L: 1, Az: 10000 }).preset === 'L1' && G.haloOf({ L: 2, Az: 99999 }).Az <= G.HALO_AZ[2][1] + 5, 'Ay görevi profilleriyle eşleşen üyeler tanınır; aralık dışı genlik kırpılır');
 
@@ -80,6 +120,11 @@ check(back.sys === 'ozel' && back.mu === 0.03 && back.point === 'L4' && back.drK
   check([0.5 * (P[0].C + P[1].C), P[0].C, P[1].C, P[2].C].every((c) => durum(git(c)) === durum(c)), 'Güneş–Dünya: paylaşılan enerji kapıların durumunu değiştirmez');
   check(G.lgStateFromLink(new URLSearchParams({ sistem: 'se', enerji: '3.00089' })).Cj === 3.00089, 'eski (5 haneli) bağlantılar okunur');
 }
+check([['0,5', 0.5], ['0.5', 0.5], ['1.234,5', 1234.5], ['1,234.5', 1234.5], ['12', 12], ['a', null], ['', null], ['-1', null], ['1,2,3', null]].every(([s, x]) => G.lgAlan('drKm', s) === x), 'sayı alanı ondalık virgülü ve noktayı okur');
+check(G.lgAlan('drKm', '1.000', ',') === 1000 && G.lgAlan('drKm', '1,000', '.') === 1000 && G.lgAlan('drKm', '1.5', ',') === 1.5 && G.lgAlan('drKm', '1,5', '.') === 1.5 && G.lgStateFromLink(new URLSearchParams({ sapma: '1.125' })).drKm === 1.125, 'yazılan "1.000" (Türkçe) ve "1,000" (İngilizce) bindir; bağlantıdaki "1.125" ondalıktır');
+check(G.fmtKm(10) === '10 km' && G.fmtKm(12.34) === '12,3 km' && G.fmtKm(999999.9) === '1,00 milyon km' && G.fmtKm(0.04) === '40 m' && G.muText(3.0404e-6) === '3,04·10⁻⁶' && G.kaymaText(0) === '< 10⁻¹⁵' && G.kaymaText(5.12e-12) === '5,1·10⁻¹²', 'uzaklık, kütle oranı ve kayma yazımı', [G.fmtKm(12.34), G.muText(3.0404e-6), G.kaymaText(5.12e-12)].join(' '));
+check(G.lgStateFromLink(new URLSearchParams({ genlik: '12345' })).haloAz === 12000 && G.lgStateFromLink(new URLSearchParams({ genlik: '999999' })).haloAz === 34000, 'bağlantıdaki genlik kaydırıcının adımına ve aralığına oturur');
+check(G.cDigits(G.points(SE.mu)) === 6 && G.cDigits(P) === 4 && (() => { const q = G.points(1e-7), d = G.cDigits(q); return q[0].C.toFixed(d) !== q[1].C.toFixed(d); })(), 'Jacobi sabitleri C(L1) ile C(L2) ayrılacak kadar basamakla yazılır (μ = 10⁻⁷\'de de)');
 const bad = G.lgStateFromLink(new URLSearchParams({ sistem: 'mars', nokta: 'L7', sapma: '-1', yonu: 'w', sure: '0', kutle: '9' }));
 check(!bad.sys && !bad.point && bad.drKm == null && !bad.dir && bad.days == null && bad.mu === G.MU_MAX && G.lgStateFromLink(new URLSearchParams({ hedef: '1' })) === null, 'bozuk değerler atılır, μ sınırlanır; anahtar yoksa durum yok');
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');

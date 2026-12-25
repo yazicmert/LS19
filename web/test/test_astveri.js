@@ -18,6 +18,9 @@ const EPOK = { epok: 2461200.5, n: 1, o: { '2024 XX': [2460000.5, 2, 2.01, 0.21,
   check('önce NEO sonra ana kuşak; Dünya\'ya çarpmış cisim çıkar, taşınmış öğeler uygulanır (özgün dönem ep0\'da)', C.des.join() === '433,99942,2024 XX,2010 RF12,1,624,4' && b.n === 7 && C.a[2] === 2.01 && C.ep[2] === 2461200.5 && C.ep0[2] === 2460000.5 && C.ep0[0] === null, C.des.join());
   check('nokta boyu çaptan, grup sınıftan; çapı 400 km ve üstü olanlar etiketlenir', J([...b.grp]) === J([2, 1, 2, 2, 4, 3, 4]) && b.sz[4] === Math.fround(2.2) && b.sz[0] === Math.fround(1.15) && b.sz[1] === 1 && J(b.buyuk) === J([4, 6]) && capKm(C, 6) > 400);
   check('küme verisi değişmez (sonraki birleştirme aynı sonucu verir)', J(V.birlestir().C) === J(C) && V.sets.neo.cols.a[2] === 2); }
+{ // çapı da mutlak parlaklığı da olmayan cisim (JPL'de birkaç NEO): çap bilinmiyor sayılır; H = 0 sanılıp 3552 km'lik bir cisim olarak çizilmez, etiketlenmez
+  const V = new AstVeri(); V.sets = { neo: kume([{ des: '2010 BH74', cls: 'ATE', H: null, D: null }, { des: '2010 ES4', cls: 'APO', H: null, D: 1.572 }]) }; const b = V.birlestir();
+  check('H ve D boşsa çap null, nokta en küçük boyda, etiketlenmez; D varsa o', capKm(b.C, 0) === null && capKm(b.C, 1) === 1.572 && b.sz[0] === 1 && !b.buyuk.length, J([...b.sz])); }
 // ---------------------------------------------------------------- 3) katman
 { const el = () => ({ style: {}, className: '', appendChild() {}, append() {}, remove() {}, setAttribute() {}, classList: { toggle() {}, add() {}, remove() {} }, getContext: () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } }) });
   globalThis.document = { createElement: el, documentElement: { lang: 'tr', classList: { add() {}, remove() {} } }, querySelectorAll: () => [], addEventListener() {}, body: el() }; globalThis.window = { devicePixelRatio: 1 }; globalThis.localStorage = { getItem: (k) => (k === 'ls19.lang' ? 'tr' : null), setItem() {} };
@@ -35,7 +38,7 @@ const EPOK = { epok: 2461200.5, n: 1, o: { '2024 XX': [2460000.5, 2, 2.01, 0.21,
   A.pending = true; A.worker.postMessage({ cmd: 'prop', id: ++A.reqId, et: 8e8 }); await kur(() => A.etProp === 8e8); const p = A.geo.attributes.position.array, h = A.helio(0, 0);
   check('konumlar yeni katalogdan hesaplanır', A.etProp === 8e8 && !A.pending && p.length === 21 && p.every(Number.isFinite) && !!h);
   const no = A.birNo; A.onMsg({ type: 'birlesti', no: no - 1 }); check('eski birleştirme yanıtı sayılmaz', A.n === 7);
-  durum = 503; check('HTTP hatası: yükleme başarısız, katalog durur', await A.load('neo') === false && A.n === 7 && /JPL meşgul/.test(A.info.status), A.info.status); durum = 200;
+  durum = 503; check('HTTP hatası: yükleme başarısız, katalog durur', await A.load('neo') === false && A.n === 7 && A.kHata.neo && A.kume('neo').var && A.grupEksik(1) === null, J(A.kHata)); durum = 200;
   const M = new AsteroidLayer(new THREE.Scene(), el()); M.worker.postMessage = () => {}; const q = M.load('neo'); M.worker.onerror({}); check('çalışmayan iş parçacığı: yükleme başarısız biter, asılı kalmaz', await q === false && await M.load('mb') === false, M.info.status);
   clearTimeout(A.epokT); clearTimeout(M.epokT);
 }

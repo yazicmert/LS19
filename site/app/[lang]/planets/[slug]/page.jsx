@@ -41,12 +41,12 @@ export default async function Planet({ params }) {
     b.temp != null ? ['T', b.tempAt1bar ? R.temp1bar : R.temp, num(lang, b.temp, 0), 'K', null, `${num(lang, D.tempC, 0)} °C`] : null,
     b.pressure != null ? ['p', R.p, sig(lang, b.pressure, 3), 'bar'] : null,
     ['A', R.alb, num(lang, Ph.albedo, 3), null],
-    !isMoon ? ['N', R.moons, num(lang, b.moons, 0), null] : null,
+    !isMoon ? ['N', R.moons, num(lang, b.moons, 0), null, null, P.asOf(date(lang, PL_RETRIEVED))] : null,
   ];
   const orbit = [
     O.a != null ? ['a', R.a, sig(lang, O.a, 6), 'au', null, `${num(lang, D.aMkm, 1)} ${P.mkm}`] : ['a', R.aMoon, num(lang, O.aKm, 0), 'km'],
     ['e', R.e, num(lang, O.e, 4), null],
-    ['i', R.i, num(lang, O.i, 3), '°'],
+    ['i', R.i, num(lang, Math.abs(O.i) < 0.0005 ? 0 : O.i, 3), '°'],
     ['P', R.per, isMoon ? num(lang, D.perD, 2) : sig(lang, Ph.perY, 6), isMoon ? P.days : P.years, null, !isMoon ? `${num(lang, D.perD, 0)} ${P.days}` : null],
     D.q != null ? ['q Q', R.qQ, `${sig(lang, D.q, 4)} / ${sig(lang, D.Q, 4)}`, 'au'] : null,
   ];
@@ -55,7 +55,7 @@ export default async function Planet({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{P.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{P.back}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des"><span>{P.cls[META[slug].cls]}</span>{b.missions.length ? <a className="flag flag--cobalt" href="#ms-h">{P.missionsN(b.missions.length)}</a> : null}</p>
