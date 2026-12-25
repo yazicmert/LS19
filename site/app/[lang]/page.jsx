@@ -7,8 +7,9 @@ import NextLaunch from '@/components/NextLaunch';
 import TodayBlock from '@/components/TodayBlock';
 import AsteroidTable from '@/components/AsteroidTable';
 import SatTable from '@/components/SatTable';
-import { SATS, SAT_RETRIEVED, FEATURED_SATS, satById } from '@/lib/satellites';
-import { t, date } from '@/lib/i18n';
+import { SATS, SAT_RETRIEVED, GCAT_DAY, FEATURED_SATS, satById } from '@/lib/satellites';
+import { liveModelSat } from '@/lib/satcat-live';
+import { t, date, dateTime } from '@/lib/i18n';
 import { OBJECTS, RETRIEVED, lookupRecord } from '@/lib/asteroids';
 import { getUpcoming, nextLaunch } from '@/lib/launches';
 import { ArrowRight, ArrowOut } from '@/components/Icon';
@@ -25,6 +26,9 @@ export async function generateMetadata({ params }) {
 export default async function Home({ params }) {
   const { lang } = await params, L = t(lang);
   const up = await getUpcoming(), nl = up.ok ? nextLaunch(up.launches) : null;
+  // öne çıkan uydular kayıt sayfasındaki yörüngeyle (GP kopyası); etkin kümeden çıkan uydu gösterilmez, kopya okunamazsa haftalık dosyanın günü yazılır
+  const live = (await Promise.all(FEATURED_SATS.map(satById).filter(Boolean).map(liveModelSat))).filter((x) => x.status !== 'gone');
+  const fresh = live.every((x) => x.status === 'live'), copied = live.find((x) => x.copied)?.copied || new Date().toISOString(), gcat = date(lang, GCAT_DAY);
   return (
     <>
       <Masthead lang={lang} size="full" />
@@ -36,7 +40,7 @@ export default async function Home({ params }) {
             <Lookup lang={lang} objects={OBJECTS.map(lookupRecord)} />
           </div>
           <aside className="lead__side" aria-labelledby="nl-h">
-            <NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="nl-h" />
+            <NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="nl-h" fetched={up.fetched} />
           </aside>
         </section>
         <TodayBlock lang={lang} index={homeIndex(lang)} title={L.gvt.homeT} all={L.gvt.homeAll} empty={L.gvt.homeEmpty} headingId="today-h" />
@@ -56,8 +60,8 @@ export default async function Home({ params }) {
               <Link className="lnk" href={`/${lang}/satellites`}>{L.sat.homeAll}<ArrowRight /></Link>
             </span>
           </div>
-          <SatTable lang={lang} sats={FEATURED_SATS.map(satById).filter(Boolean)} label={L.sat.homeTitle(SATS.length)} />
-          <p className="note">{L.sat.homeNote(date(lang, SAT_RETRIEVED))}</p>
+          <SatTable lang={lang} sats={live.map((x) => x.s)} label={L.sat.homeTitle(SATS.length)} />
+          <p className="note">{fresh ? L.sat.homeNote(dateTime(lang, copied), gcat) : L.sat.homeOld(date(lang, SAT_RETRIEVED), gcat)}</p>
         </section>
         <section className="sec wrap how" aria-labelledby="how-h">
           <h2 id="how-h" className="sec__title">{L.home.howTitle}</h2>

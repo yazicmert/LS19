@@ -5,8 +5,8 @@
 // Renkler globals.css'teki --series-* simgelerinden (dataviz doğrulayıcısıyla iki temada denetlendi); renk varlığı izler, sırayı değil.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import DATA from '@/data/satstats.json';
-import { t, num, date, tblName } from '@/lib/i18n';
-import { decode, aggregate, assignSlots, readState, writeState, isoWeek, isoOf, ymdOf, DIMS, TOPS, OTHER, MAIN_CLASSES, pct } from '@/lib/satstats';
+import { t, num, pct, date, tblName } from '@/lib/i18n';
+import { decode, aggregate, assignSlots, readState, writeState, isoWeek, isoOf, ymdOf, DIMS, TOPS, OTHER, MAIN_CLASSES } from '@/lib/satstats';
 import { useListState, FilterBar, FSelect, FToggles, SortTh } from './Filters';
 
 const D = decode(DATA);

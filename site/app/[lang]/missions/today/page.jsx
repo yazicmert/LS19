@@ -10,9 +10,10 @@ import { nameOf, featured } from '@/lib/gorevler';
 import { parseMd, todayMd, shiftMd, dayLabel, firstSentence } from '@/lib/bugun';
 import { dayData } from '@/lib/bugun-dizin';
 
-export async function generateMetadata({ params }) {
-  const { lang } = await params, G = t(lang).gvt;
-  return pageMeta(lang, '/missions/today', { title: G.title, description: G.description });
+// seçili günün başlığı da o gün (paylaşılan bağlantı); kanonik adres günsüz sayfa
+export async function generateMetadata({ params, searchParams }) {
+  const { lang } = await params, sp = await searchParams, G = t(lang).gvt, md = parseMd(String((Array.isArray(sp.d) ? sp.d[0] : sp.d) || ''));
+  return pageMeta(lang, '/missions/today', { title: md && md !== todayMd() ? G.titleDay(dayLabel(lang, md)) : G.title, description: G.description });
 }
 // aynı yılın fırlatmaları tek satırda gruplanır (yeniden eskiye)
 function byYear(ms) {
@@ -31,7 +32,7 @@ export default async function Today({ params, searchParams }) {
     <>
       <Masthead lang={lang} current="missions" altPath="/missions/today" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{G.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{G.back}</Link></nav>
         <h1 className="page__title">{isToday ? G.title : G.titleDay(label)}</h1>
         <p className="page__lead">{G.lead(label, isToday)}</p>
         {raw != null && raw !== '' && !valid && <p className="note gv__bad" role="status">{G.bad(String(raw).slice(0, 12))}</p>}

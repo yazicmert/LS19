@@ -180,7 +180,7 @@ export const PROGRAMS = [
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1959-014A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-006A'],
   },
   {
-    slug: 'venera', group: 'robotic', ag: ['Lavochkin'], cc: ['SU'], rule: [{ n: /^(AMS )?Venera/ }, { p: /^(AMS )?Venera|^SA Veneri/ }, { hw: /^(1VA|2MV-[12]|3MV-[13]|4V-1|4V-2)\b/ }],
+    slug: 'venera', group: 'robotic', ag: ['Lavochkin'], cc: ['SU'], rule: [{ n: /^(AMS )?Venera/ }, { p: /^(AMS )?Venera|^SA Veneri/ }, { hw: /^(1VA|2MV-[12]|3MV-[13]|4V-1|4V-2)\b/ }, { n: /^Kosmos-96$/ }],
     name: { en: 'Venera', tr: 'Venera' },
     desc: {
       en: 'Venera was the Soviet series of Venus probes, launched from 1961 to 1983. Venera 4 sent back the first direct measurements from another planet’s atmosphere in 1967, and Venera 7 made the first soft landing on another planet in 1970. Venera 9 and 10 returned the first pictures from the surface of Venus in 1975.',
@@ -189,7 +189,7 @@ export const PROGRAMS = [
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1970-060A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1975-050A'],
   },
   {
-    slug: 'mars-soviet', group: 'robotic', ag: ['Lavochkin'], cc: ['SU', 'RU'], rule: [{ n: /^(Mars-\d|Fobos)/ }, { n: /^Zond-2$/ }, { hw: /^(1M|2MV-[34]|4M|3MS|3MP|M1|1F)\b/ }],
+    slug: 'mars-soviet', group: 'robotic', ag: ['Lavochkin'], cc: ['SU', 'RU'], rule: [{ n: /^(Mars-\d|Fobos)/ }, { n: /^Zond-2$/ }, { hw: /^(1M|2M|2MV-[34]|4M|3MS|3MP|M1|1F)\b/ }],
     name: { en: 'Mars and Phobos (USSR and Russia)', tr: 'Mars ve Fobos (SSCB ve Rusya)' },
     desc: {
       en: 'The Soviet and Russian Mars missions began with the failed launches of 1960 and 1962 and Mars 1, which lost contact in 1963. Mars 2 and 3 in 1971 were the first spacecraft to reach the Martian surface, though Mars 3 transmitted for only seconds. Phobos 2 entered Mars orbit in 1989, and Mars-96 and Fobos-Grunt both failed to leave Earth orbit.',
@@ -402,7 +402,7 @@ export const PROGRAMS = [
 // bir kural bir göreve uyar mı (koşulların hepsi)
 export function ruleMatches(r, m) {
   if (r.n && !r.n.test(m.n || '')) return false;
-  if (r.hw && !r.hw.test(m.hw || '')) return false;
+  if (r.hw && !r.hw.test(m.hw || m.n || '')) return false;                 // hw yalnız addan farklıysa yazılı ("E-6 No. 2")
   if (r.lv && !r.lv.test(m.lv || '')) return false;
   if (r.p && !(m.p || []).some((x) => r.p.test(x.n || ''))) return false;
   if (r.kind && ![].concat(r.kind).includes(m.kind)) return false;

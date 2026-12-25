@@ -44,6 +44,9 @@ export function mapSbdb(d) {
   };
 }
 
+// CAD yanıtı eksiksiz mi: sayısı yazılı (0 dahil) ve o kadar satırı okunabiliyor. Değilse (hata iletisi, yarım yanıt, tanınmayan tarih) boş ya da
+// eksik liste "yakın geçiş yok" diye okunurdu; çağıran durur
+export const cadOk = (d, list = mapCad(d)) => !!d && d.count != null && Number.isFinite(+d.count) && list.length === +d.count;
 // CAD: Dünya'ya yakın geçişler; uzaklık nominal ve 3σ aralığı (au), göreli hız (km/s), zaman belirsizliği (kaynağın metni)
 export function mapCad(d) {
   if (!d || !Array.isArray(d.data) || !Array.isArray(d.fields)) return [];
@@ -70,6 +73,12 @@ export function mapSentry(d) {
 }
 
 const close = (x, y, rel) => Math.abs(x - y) <= rel * Math.max(Math.abs(x), Math.abs(y), 1e-12);
+// çapı ölçülmemiş cisimde H'den tahmin (km): D = 1329/√pᵥ × 10^(−H/5). Varsayım pᵥ = 0,14 (simülatörle aynı); aralık pᵥ 0,25 (küçük) – 0,05 (büyük)
+export const sizeFromH = (H, albedo = 0.14) => (1329 / Math.sqrt(albedo)) * 10 ** (-H / 5);
+export function sizeEstimate(H) { return H == null || !Number.isFinite(H) ? null : { d: sizeFromH(H), lo: sizeFromH(H, 0.25), hi: sizeFromH(H, 0.05) }; }
+// "1/N" için N: üç anlamlı basamak (olasılığın kendisi bundan kesin değil; 0,0005717 → 1 750)
+export const oddsOf = (ip) => (ip > 0 ? Number((1 / ip).toPrecision(3)) : null);
+
 // tek cisim kaydının iç tutarlılığı: hata metinleri listesi (boşsa geçerli)
 export function checkObject(o) {
   const E = o.elements, S = o.sigma, err = [], p = (m) => err.push(`${o.id}: ${m}`);

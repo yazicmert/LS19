@@ -88,10 +88,10 @@ await dene('uydu kataloğu: verideki her işletmeci ve ülke kodu süzgeçte tan
   const kotu = [...own].filter((v) => S.parseCatQuery((k) => (k === 'owner' ? v : '')).owner !== v).concat([...st].filter((v) => S.parseCatQuery((k) => (k === 'state' ? v : '')).state !== v));
   return [own.size > 100 && kotu.length === 0 && S.parseCatQuery((k) => (k === 'owner' ? '<b>' : '')).owner === '', kotu.slice(0, 5).join(' ')];
 });
-await dene('süre: dakika ve saat taşmaz (3 599 s = 1 sa, 10 g − 20 s = 10 g); biçim aynı', async () => {
+await dene('süre: dakika ve saat taşmaz (3 599 s = 1 sa, 10 g − 20 s = 10 g); en büyük birim gün', async () => {
   const { fmtDur } = await al('lib/duration.js'), r = [fmtDur('tr', 3599), fmtDur('en', 10 * 86400 - 20), fmtDur('tr', 8 * 86400 + 3 * 3600 + 18 * 60), fmtDur('en', 0), fmtDur('en', 365.25 * 86400 + 3600)];
   let tasan = 0; for (let s = 0; s < 4e6; s += 977) if (/\b60 min|\b24 h/.test(fmtDur('en', s, 4))) tasan++;
-  return [r.join('|') === '1 sa|10 d|8 g 3 sa 18 dk|0 min|1 y 1 h' && tasan === 0, r.join('|')];
+  return [r.join('|') === '1 sa|10 d|8 g 3 sa 18 dk|0 min|365 d 7 h' && tasan === 0, r.join('|')];
 });
 await dene('Mercury programı: iki Redstone uçuşu da listede, metin "katalogda yok" demiyor', async () => {
   const P = await al('lib/programs.js'), m = P.PROGRAMS.find((p) => p.slug === 'mercury'), l = G.MISSIONS.filter((x) => (P.programOf(x) || {}).slug === 'mercury').map((x) => x.id);
@@ -137,7 +137,7 @@ await dene('temizlik listesi: sondan başa; kapandıktan sonra gelen kaynak heme
 
 await dene('görevler: on yıl, ülke, grup ve arama süzgeçleri ile istatistik toplamları veriden ayrı sayımla aynı', async () => {
   const S = await al('lib/gvstats.js'), M = JSON.parse(oku('data/gorevler.json')).missions, AS = JSON.parse(oku('data/insanli.json')).astronauts, n = (o) => G.queryMissions(sor(o)).count, el = (f) => M.filter(f).length;
-  const grup = (m) => { const y = (m.lcc || m.cc || [])[0]; return ['FR', 'I-ESA'].includes(y) ? 'EU' : y; }, top = (b) => b.reduce((a, x) => a + x.total, 0), yor = el((m) => !m.sub), Y = S.launchesPerYear().buckets, uc = new Set(AS.filter((a) => a.nf).map((a) => a.slug));
+  const grup = (m) => { const y = (m.lcc || m.cc || [])[0]; return ['FR', 'I-ESA'].includes(y) ? 'EU' : y; }, top = (b) => b.reduce((a, x) => a + x.total, 0), yor = el((m) => !m.sub && !m.nl), Y = S.launchesPerYear().buckets, uc = new Set(AS.filter((a) => a.nf).map((a) => a.slug));
   const r = [[n({ decade: '1960' }), el((m) => m.d.startsWith('196'))], [n({ country: 'JP' }), el((m) => [...m.cc, ...(m.lcc || [])].includes('JP'))], [n({ lg: 'EU' }), el((m) => grup(m) === 'EU')],
     [top(Y), yor], [top(S.outcomePerDecade().buckets), yor], [top(S.kindPerDecade().buckets), yor], [Y.find((b) => b.key === 1965).vals[0], n({ year: '1965', lg: 'US', orb: '1' })]], q = n({ q: 'apollo' });
   return [r.every(([a, b]) => a === b && a > 0) && q > 10 && q < 100 && S.topTime(500).every((x) => uc.has(x.s)), r.map((x) => x.join('=')).join(' ') + ` apollo ${q}`];

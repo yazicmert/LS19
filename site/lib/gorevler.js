@@ -5,8 +5,12 @@ import OZEL from '../data/gorevler-ozel.json';
 import { norm } from './search.js';
 import { validCc } from './country.js';
 
-export const MISSIONS = DATA.missions, MS_RETRIEVED = DATA.retrieved, MS_GCAT = DATA.updated;
-const BY_ID = new Map(MISSIONS.map((m) => [m.id, m])), BY_TAG = new Map(MISSIONS.map((m) => [m.tag, m]));
+// kalkmamış fırlatmaların (nl: rampada patlama ya da iptal) sonucu "N"; atmosferden çıkmayan SpaceShipTwo denemeleri (atm) uzay uçuşu değildir:
+// sayfaları durur, listeye ve sayılara girmez
+const ALL = DATA.missions.map((m) => (m.nl ? { ...m, ok: 'N' } : m));
+export const MISSIONS = ALL.filter((m) => !m.atm), MS_RETRIEVED = DATA.retrieved, MS_GCAT = DATA.updated;
+export const atmMissions = ALL.filter((m) => m.atm);
+const BY_ID = new Map(ALL.map((m) => [m.id, m])), BY_TAG = new Map(MISSIONS.map((m) => [m.tag, m]));
 export const missionById = (id) => BY_ID.get(String(id || '')) || null;
 // yükün NORAD numarasından fırlatmasının kaydı: etkin kümeden düşmüş uydunun (/sat/[norad]) bağlantısı 404 yerine göreve gider
 const BY_NORAD = new Map(MISSIONS.flatMap((m) => m.p.filter((x) => x.k).map((x) => [x.k, m.id])));
@@ -18,7 +22,8 @@ export const FEATURED = MISSIONS.filter((m) => m.fe);
 // fırlatma etiketinden (GCAT Launch_Tag; uydu ve araç kayıtlarında) görev kimliği
 export const missionIdOfTag = (tag) => { const m = BY_TAG.get(String(tag || '').trim()); return m ? m.id : null; };
 export const KINDS = ['crew', 'moon', 'planet', 'deep', 'sat'];
-export const OUTCOMES = ['S', 'F', 'P'];
+export const OUTCOMES = ['S', 'F', 'P'];                                    // fırlatmanın sonucu (istatistik)
+const OK_FILTER = [...OUTCOMES, 'N'];                                       // süzgeçte ayrıca "kalkmadı"
 export const MS_PAGE = 50;
 // fırlatan ülke grupları (istatistik grafiğiyle aynı): roketin ülkesi; Fransa ve ESA Avrupa, kalanlar "o" (diğer)
 export const LAUNCH_GROUPS = ['US', 'SU', 'RU', 'CN', 'EU', 'JP', 'IN'];
@@ -35,7 +40,7 @@ export function parseMsQuery(get) {
   const g = (k) => String(get(k) || '').trim();
   return {
     q: g('q').slice(0, 40), kind: KINDS.includes(g('kind')) ? g('kind') : '', country: validCc(g('country')) ? g('country') : '',
-    decade: DEC.test(g('decade')) ? g('decade') : '', year: YEAR.test(g('year')) ? g('year') : '', lg: LGS.includes(g('lg')) ? g('lg') : '', orb: g('orb') === '1', fe: g('fe') === '1', ok: OUTCOMES.includes(g('ok')) ? g('ok') : '', lv: LVS.has(g('lv')) ? g('lv') : '',
+    decade: DEC.test(g('decade')) ? g('decade') : '', year: YEAR.test(g('year')) ? g('year') : '', lg: LGS.includes(g('lg')) ? g('lg') : '', orb: g('orb') === '1', fe: g('fe') === '1', ok: OK_FILTER.includes(g('ok')) ? g('ok') : '', lv: LVS.has(g('lv')) ? g('lv') : '',
     sort: Object.hasOwn(MS_SORTS, g('sort')) ? g('sort') : 'date', dir: g('dir') === 'asc' ? 'asc' : 'desc', lang: g('lang') === 'tr' ? 'tr' : 'en',
     page: Math.max(0, Math.min(Number.parseInt(g('page'), 10) || 0, 10000)),
   };
@@ -45,7 +50,7 @@ const pub = (m) => ({ id: m.id, d: m.d, n: m.n, fe: m.fe || 0, hw: m.hw || null,
 function filter(Q) {
   const k = norm(Q.q), dec = Q.decade ? +Q.decade : null, yr = Q.year ? +Q.year : null;
   return IDX.filter((r) => (!Q.kind || r.m.kind === Q.kind) && (!Q.country || r.m.cc.includes(Q.country) || (r.m.lcc || []).includes(Q.country))
-    && (!dec || (r.y >= dec && r.y < dec + 10)) && (!yr || r.y === yr) && (!Q.lg || groupOf(r.m) === Q.lg) && (!Q.orb || !r.m.sub) && (!Q.ok || r.m.ok === Q.ok) && (!Q.fe || r.m.fe) && (!Q.lv || r.m.lv === Q.lv) && (!k || r.key.some((x) => x.includes(k))));
+    && (!dec || (r.y >= dec && r.y < dec + 10)) && (!yr || r.y === yr) && (!Q.lg || groupOf(r.m) === Q.lg) && (!Q.orb || !r.m.sub) && (!Q.orb || !r.m.nl) && (!Q.ok || r.m.ok === Q.ok) && (!Q.fe || r.m.fe) && (!Q.lv || r.m.lv === Q.lv) && (!k || r.key.some((x) => x.includes(k))));
 }
 export function queryMissions(Q) {
   const rows = filter(Q), k = norm(Q.q), get = MS_SORTS[Q.sort] || MS_SORTS.date, sgn = Q.dir === 'asc' ? 1 : -1, C = Q.lang === 'tr' ? collTr : coll;
@@ -72,7 +77,7 @@ export function missionFacets() {
     decades: [...cnt((m) => `${Math.floor(+m.d.slice(0, 4) / 10) * 10}`).entries()].sort((a, b) => b[0] - a[0]),
     years: [...cnt((m) => m.d.slice(0, 4)).entries()].sort((a, b) => b[0] - a[0]),
     lgs: LGS.map((x) => [x, MISSIONS.filter((m) => groupOf(m) === x).length]),
-    outcomes: OUTCOMES.map((x) => [x, MISSIONS.filter((m) => m.ok === x).length]),
+    outcomes: OK_FILTER.map((x) => [x, MISSIONS.filter((m) => m.ok === x).length]),
     lvs: desc(cnt((m) => m.lv), 10),
   };
 }
@@ -84,9 +89,13 @@ export function findMissions(q, n = 6) {
 // özet sayılar (dizin sayfası): türlere ve on yıllara göre, ilk ve son görev
 export function missionStats() {
   const by = (f) => { const m = new Map(); for (const x of MISSIONS) m.set(f(x), (m.get(f(x)) || 0) + 1); return m; };
-  return { total: MISSIONS.length, fail: MISSIONS.filter((m) => m.ok === 'F').length, kinds: by((m) => m.kind), first: MISSIONS[0], last: MISSIONS[MISSIONS.length - 1], payloads: MISSIONS.reduce((s, m) => s + m.p.length, 0) };
+  const flown = MISSIONS.filter((m) => !m.nl);
+  return { total: flown.length, held: MISSIONS.length - flown.length, fail: MISSIONS.filter((m) => m.ok === 'F').length, kinds: by((m) => m.kind), first: MISSIONS[0], last: MISSIONS[MISSIONS.length - 1], payloads: MISSIONS.reduce((s, m) => s + m.p.length, 0) };
 }
 // aynı roketle ya da aynı adla önceki/sonraki görev (ayrıntı sayfasında gezinme)
 export function neighbours(m) {
-  const i = MISSIONS.indexOf(m); return { prev: i > 0 ? MISSIONS[i - 1] : null, next: i < MISSIONS.length - 1 ? MISSIONS[i + 1] : null };
+  const at = MISSIONS.indexOf(m);
+  // listede olmayan kayıt (atmosfer içi deneme): tarihçe komşuları
+  if (at < 0) { const k = MISSIONS.findIndex((x) => x.d >= m.d); return { prev: k > 0 ? MISSIONS[k - 1] : null, next: k >= 0 ? MISSIONS[k] : null }; }
+  const i = at; return { prev: i > 0 ? MISSIONS[i - 1] : null, next: i < MISSIONS.length - 1 ? MISSIONS[i + 1] : null };
 }

@@ -4,7 +4,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date, tblName } from '@/lib/i18n';
-import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived } from '@/lib/planets';
+import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived, miniTex } from '@/lib/planets';
 import SmallCards from '@/components/SmallCards';
 import { SMALL, firstVisit } from '@/lib/smallbodies';
 import { ArrowRight } from '@/components/Icon';
@@ -23,16 +23,16 @@ function SizeStrip({ lang, P }) {
   const S = 70 / Math.max(...BODIES.map((b) => b.phys.r)), gap = 12; let x = 4;
   const items = BODIES.map((b) => { const r = Math.max(1.2, b.phys.r * S), w = Math.max(2 * r, P.names[b.slug].length * 5.6 + 4), it = { b, r, cx: x + w / 2 }; x += w + gap; return it; });
   return (
-    <figure className="pls">
+    <figure className="pls"><div className="pls__sc" role="region" aria-label={P.sizeT} tabIndex={0}>
       <svg viewBox={`0 0 ${x} 170`} role="img" aria-label={P.sizeT}>
-        <defs>{items.map(({ b }) => <pattern key={b.slug} id={`tx-${b.slug}`} patternContentUnits="objectBoundingBox" width="1" height="1">{stripX(b.slug).map((x) => <image key={x} href={`/tex/${META[b.slug].tex}`} width="2" height="1" x={x} preserveAspectRatio="none" />)}</pattern>)}</defs>
+        <defs>{items.map(({ b }) => <pattern key={b.slug} id={`tx-${b.slug}`} patternContentUnits="objectBoundingBox" width="1" height="1">{stripX(b.slug).map((x) => <image key={x} href={miniTex(META[b.slug].tex)} width="2" height="1" x={x} preserveAspectRatio="none" />)}</pattern>)}</defs>
         {items.map(({ b, r, cx }) => (
           <g key={b.slug}>
             <circle cx={cx} cy={150 - r} r={r} fill={`url(#tx-${b.slug})`} className="pls__d"><title>{`${P.names[b.slug]}: ${num(lang, b.phys.r, 0)} km`}</title></circle>
             <text x={cx} y={166} textAnchor="middle" className="pls__n">{P.names[b.slug]}</text>
           </g>
         ))}
-      </svg>
+      </svg></div>
       <figcaption className="note">{P.sizeNote}</figcaption>
     </figure>
   );
@@ -51,7 +51,7 @@ export default async function Planets({ params }) {
           {BODIES.map((b) => { const D = derived(b); return (
             <li key={b.slug} className="plc__item">
               <Link href={`/${lang}/planets/${b.slug}`} className="plc__a">
-                <span className="plc__ball" style={{ backgroundImage: `url(/tex/${META[b.slug].tex})`, backgroundPosition: ballPos(b.slug) }} aria-hidden="true" />
+                <span className="plc__ball" style={{ backgroundImage: `url(${miniTex(META[b.slug].tex)})`, backgroundPosition: ballPos(b.slug) }} aria-hidden="true" />
                 <span className="plc__name">{P.names[b.slug]}</span>
                 <span className="plc__cls">{P.cls[META[b.slug].cls]}</span>
                 <span className="plc__facts mono">{num(lang, b.phys.r, 0)} km · {b.orbit.a != null ? `${sig(lang, b.orbit.a, 3)} au` : `${num(lang, b.orbit.aKm, 0)} km`} · {b.missions.length ? P.missionsN(b.missions.length) : '—'}</span>
@@ -68,7 +68,7 @@ export default async function Planets({ params }) {
                   <th scope="row"><Link href={`/${lang}/planets/${b.slug}`}>{P.names[b.slug]}</Link></th>
                   <td className="r">{num(lang, b.phys.r, 0)}</td><td className="r">{sig(lang, D.mRel, 3)}</td><td className="r">{num(lang, b.phys.g, 2)}</td>
                   <td className="r">{D.retro ? '−' : ''}{sig(lang, D.rotH, 4)}</td><td className="r">{sig(lang, b.phys.perY, 4)}</td>
-                  <td className="r">{b.obliquity != null ? `${num(lang, b.obliquity, 1)}°` : '—'}</td><td className="r">{b.temp != null ? num(lang, b.temp, 0) : '—'}</td>
+                  <td className="r">{b.obliquity != null ? `${num(lang, b.obliquity, b.obliquity < 1 ? 2 : 1)}°` : '—'}</td><td className="r">{b.temp != null ? num(lang, b.temp, 0) : '—'}</td>
                   <td className="r">{b.slug === 'moon' ? '—' : num(lang, b.moons, 0)}</td><td className="r">{b.missions.length ? num(lang, b.missions.length, 0) : '—'}</td>
                 </tr>
               ); })}

@@ -7,8 +7,8 @@ import Footer from '@/components/Footer';
 import SatStats from '@/components/SatStats';
 import DATA from '@/data/satstats.json';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
-import { decode, headline, pct, CLASS_SLOTS, OTHER } from '@/lib/satstats';
+import { t, num, pct, date, tblName } from '@/lib/i18n';
+import { decode, headline, CLASS_SLOTS, OTHER } from '@/lib/satstats';
 import { ROCKETS } from '@/lib/rockets';
 
 export async function generateMetadata({ params }) {
@@ -37,7 +37,7 @@ export default async function SatStatsPage({ params }) {
     <>
       <Masthead lang={lang} current="satellites" altPath="/satellites/stats" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/satellites`}>{L.nav.satellites}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/satellites`}>{L.nav.satellites}</Link></nav>
         <h1 className="page__title">{T.title}</h1>
         <p className="page__lead">{T.lead}</p>
 
@@ -96,7 +96,7 @@ export default async function SatStatsPage({ params }) {
           <dl className="sst-method">
             {T.method.map(([h, body]) => <div key={h}><dt>{h}</dt><dd>{body}</dd></div>)}
           </dl>
-          <p className="note">{T.src(DATA.updated, date(lang, DATA.retrieved))}</p>
+          <p className="note">{T.src(date(lang, DATA.asOf), date(lang, DATA.retrieved))}</p>
         </section>
       </main>
       <Footer lang={lang} />

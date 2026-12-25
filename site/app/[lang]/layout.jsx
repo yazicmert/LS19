@@ -3,6 +3,9 @@ import { LANGS, SITE_URL } from '@/lib/config';
 import { isLang, t } from '@/lib/i18n';
 import { fontVars } from '@/lib/fonts';
 import { THEME_SCRIPT, themeViewport, ICONS } from '@/lib/theme';
+// künyenin tarayıcı bileşenleri (her sayfada) düzenin ortak paketine girsin: yalnız sayfalar kullanınca her sayfanın paketine ayrı ayrı kopyalanıyordu
+import '@/components/SiteSearch';
+import '@/components/ThemeToggle';
 import '../globals.css';
 
 // dynamicParams düzende kapatılmaz: alt sayfalara geçer ve istekle üretilen katalog sayfalarını (/sb/[des]) engeller.

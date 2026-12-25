@@ -1,9 +1,10 @@
-// Dünya'ya yakın geçişler (JPL CAD): dönem özeti, sıradaki geçişler tablosu (verinin alındığı güne göre), dönemin en yakını ve en son geçiş.
-// Uzaklık merkezden merkeze; ± sütunu 3σ uzaklık aralığının yarısı (km); zaman belirsizliği 3σ (kaynağın biçiminden).
+// Dünya'ya yakın geçişler (JPL CAD): dönem özeti, sıradaki geçişler tablosu (bugüne göre), dönemin en yakını ve en son geçiş.
+// Uzaklık merkezden merkeze; aralık sütunu 3σ en yakın – en uzak (km; asimetrik olabildiğinden ± yazılmaz); zaman belirsizliği 3σ (kaynağın biçiminden).
 import { t, num, sig, tSigma, tblName } from '@/lib/i18n';
 import { AU_KM, LD_AU, splitApproaches } from '@/lib/jpl';
 
 const SHOW = 6;
+const range = (lang, a, b) => { const x = num(lang, a * AU_KM, 0), y = num(lang, b * AU_KM, 0); return x === y ? x : `${x} – ${y}`; };
 function Row({ lang, c, tag }) {
   return (
     <tr>
@@ -11,16 +12,16 @@ function Row({ lang, c, tag }) {
       <td className="r">{sig(lang, c.dist, 4)}</td>
       <td className="r">{num(lang, c.dist * AU_KM, 0)}</td>
       <td className="r">{num(lang, c.dist / LD_AU, 2)}</td>
-      <td className="r">{num(lang, ((c.distMax - c.distMin) / 2) * AU_KM, 0)}</td>
+      <td className="r">{c.distMin != null && c.distMax != null ? range(lang, c.distMin, c.distMax) : '—'}</td>
       <td className="r">{num(lang, c.vRel, 2)}</td>
       <td className="r">{tSigma(lang, c.tSigma)}</td>
     </tr>
   );
 }
-export default function Approaches({ lang, list, cad, retrieved }) {
+export default function Approaches({ lang, list, cad, today }) {
   const A = t(lang).ast.ca, C = A.cols, [from, to] = cad.range.map((d) => d.slice(0, 4));
   if (!list.length) return <p className="ca__lead">{A.none(num(lang, cad.maxAu, 1), from, to)}</p>;
-  const { past, next } = splitApproaches(list, retrieved);
+  const { past, next } = splitApproaches(list, today);
   const closest = list.reduce((m, c) => (c.dist < m.dist ? c : m), list[0]), last = past[past.length - 1];
   const shown = next.slice(0, SHOW), extra = [closest, last].filter((c, i, a) => c && !shown.includes(c) && a.indexOf(c) === i);
   return (

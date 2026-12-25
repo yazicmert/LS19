@@ -10,15 +10,16 @@
 // Önce: site/data/craft.json ve planets.json (gezegenler.mjs). Kullanım (depo kökünden): node site/scripts/yollar.mjs [--rapor dosya]
 //   Var olan gerçek yol dosyaları yeniden alınmaz; yalnız süren görevler (son olayı açık), yeni araçlar ve cismin içinden geçen (seyrek örneklenmiş)
 //   yollar sorgulanır (--hepsi: hepsi).
+//   --elde: ağa çıkılmaz; sahneler eldeki yol dosyaları ve yeni craft.json ile kurulur (adlar, sonuçlar, şematik yollar), uydu ve yönelim kayıtları kalır
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { horizons, hasTable, soeRows, vecRows, losses } from './horizons.mjs';
-import { DAY, closedEvents, period, flybyWindow, chordShare, KIRIS, broken, schematic, finiteSun } from './yolkesit.mjs';
+import { DAY, closedEvents, period, flybyWindow, chordShare, KIRIS, broken, wide, early, closestPass, schematic, finiteSun } from './yolkesit.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site');
 const OUTDIR = path.join(SITE, 'public/yol'), INDEX = path.join(SITE, 'data/yollar.json');
-const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), RAPOR = arg('--rapor'), ALL = process.argv.includes('--hepsi');
+const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), RAPOR = arg('--rapor'), ALL = process.argv.includes('--hepsi'), ELDE = process.argv.includes('--elde');
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 const hz = horizons({ fetch, headers: UA });
 // önceki çıktı: bir cisim ya da uydu bu kez alınamazsa kaydı buradan korunur
@@ -116,6 +117,8 @@ function anchorFlyby(pts, rTarget) {
 async function realTrack(id, place, c, R, GM, landedAt, closeKm = null) {
   const ev = c.events.filter((e) => e.at === place), now = Date.parse(CRAFT_DATE);
   if (!ev.length) return null;
+  const pass = !closedEvents(c.events, place, c.main).length && !landedAt ? closestPass(ev, place) : null;   // çok geçişte (Galileo–Io, Cassini–Dione) en yakını
+  if (pass) ev.splice(0, ev.length, pass);
   let t0 = Date.parse(ev[0].d), tEnd = Math.min(now, Math.max(...ev.map((e) => (e.end ? Date.parse(e.end) : now))));
   if (tEnd - t0 < 2 * DAY) { t0 -= 3 * DAY; tEnd = Math.min(now, tEnd + 3 * DAY); }   // GCAT geçişi gün olarak verir (başı ve sonu aynı gün): ±3 gün
   const closed = closedEvents(c.events, place, c.main), segs = [];
@@ -157,7 +160,10 @@ async function realTrack(id, place, c, R, GM, landedAt, closeKm = null) {
     const first = closed[0], last = closed[closed.length - 1];
     const P1 = period(R + first.peri, R + first.apo, GM) || DAY, P2 = period(R + last.peri, R + last.apo, GM) || DAY;
     const s0 = Math.max(t0, Date.parse(first.d) - Math.min(3 * DAY, P1)), s1 = Math.min(tEnd, landedAt || Infinity, Date.parse(first.d) + Math.min(400 * DAY, Math.max(2 * DAY, 3 * P1)));
-    const a = await vectors(id, CODE[place], s0, s1, 1500, PLANE(place)); if (a && a.length > 2) segs.push({ kind: 'arrive', pts: a });
+    let a = await vectors(id, CODE[place], s0, s1, 1500, PLANE(place));
+    // GCAT evresi etki alanına girişte başlar; pencere yakalanmadan önce bittiyse 3'er gün ileri uzatılır (2001 Mars Odyssey: giriş 20, yakalanma 24 Ekim)
+    for (let k = 1; a && a.length > 2 && k <= 3 && !landedAt && early({ p: a.flatMap((q) => [q.x / R, q.y / R, q.z / R]) }, R, first.apo); k++) a = await vectors(id, CODE[place], s0, Math.min(tEnd, s1 + 3 * k * DAY), 1500, PLANE(place));
+    if (a && a.length > 2) segs.push({ kind: 'arrive', pts: a });
     // bilim yörüngesi: dönem Horizons'tan (son 12 günde yakın nokta geçişleri arası); bulunamazsa GCAT'in son yörüngesinden
     // (GCAT bazı araçlarda yalnız ilk yakalanma yörüngesini tutar: MRO). Görevin sonundan geriye 2,2 tur
     let P = P2;
@@ -178,7 +184,7 @@ async function realTrack(id, place, c, R, GM, landedAt, closeKm = null) {
 }
 const CRAFT_DATE = JSON.parse(fs.readFileSync(path.join(SITE, 'data/craft.json'), 'utf8')).retrieved;
 
-const SC = await spacecraftList();
+const SC = ELDE ? new Map() : await spacecraftList();
 // Horizons kimlikleri, denenecek sırayla: yerdeki iniş aracının kendisi (ör. Huygens Titan'da; ana araçla aynı adlı olan önce), sonra ana
 // araç, sonra öteki parçalar. Ad eşleşmesinde roket kademeleri dışarıda (MSL "Descent stage" adı "MSL Centaur Stage"e gitmesin)
 const hzIdsOf = (c, place) => {
@@ -199,7 +205,10 @@ for (const c of CRAFT) {
     const entry = { id: c.id, name: c.name, kinds: at.kinds, arrive: at.arrive, land: land ? { lat: land.lat, lon: land.lon, name: land.site || land.name } : null };
     const ids = hzIdsOf(c, place), id = ids.length ? ids[0].id : null, open = c.events.some((e) => e.at === place && !e.end), yol = path.join(OUTDIR, file);
     // elde sağlam yol var mı; cismin içinden geçen eski dosya yok sayılır ve yeniden alınır (alınamazsa şematik)
-    const had = fs.existsSync(yol) && !broken(JSON.parse(fs.readFileSync(yol, 'utf8')).seg);
+    const eski = fs.existsSync(yol) ? JSON.parse(fs.readFileSync(yol, 'utf8')) : null, first = closedEvents(c.events, place, c.main)[0];
+    // olayı göstermeyen yol da (en yakın geçişten uzak; yakalanmadan biten varış) yeniden alınır; alınana dek şematik ya da kalan kesit
+    const kalan = eski ? eski.seg.filter((s) => !(s.kind === 'arrive' && first && early(s, R, first.apo))) : [];
+    const usable = kalan.length > 0 && !(!first && !land && wide(kalan, R, at.close)), had = usable && !broken(kalan) && kalan.length === eski.seg.length;
     let segs = null;
     if (id && (ALL || open || !had)) {
       for (const { id: hid, name: part } of ids) {
@@ -210,17 +219,19 @@ for (const c of CRAFT) {
         if (segs) { fs.writeFileSync(yol, JSON.stringify({ id: c.id, place, hz: hid, part, seg: segs }) + '\n'); break; }
       }
     }
-    if (segs || (id && had)) {
+    if (!segs && usable && kalan.length < eski.seg.length) fs.writeFileSync(yol, JSON.stringify({ ...eski, seg: kalan }) + '\n');
+    if (segs || (usable && (ELDE || (id && !broken(kalan))))) {
       entry.file = file; log.real++;
       const part = JSON.parse(fs.readFileSync(yol, 'utf8')).part;
-      if (part && part !== c.name) entry.name = part;          // yol iniş aracınınsa (Huygens Titan'da) onun adı
+      if (part && part !== c.main) entry.name = part;          // yol iniş aracınınsa (Huygens Titan'da) onun adı
     } else { const el = schematic(c.events, place, R, c.main); if (el) { entry.el = el; log.schem++; } else { log.none++; continue; } }
     (scenes[place] ||= []).push(entry);
   }
 }
 // uydular: gezegen sahnelerinde büyük uyduların oskülatör öğeleri (2010-01-01, gezegenin ekvator düzlemi)
 const moons = {};
-for (const [place, code] of Object.entries(CODE)) {
+if (ELDE) Object.assign(moons, OLD.moons);
+else for (const [place, code] of Object.entries(CODE)) {
   if (!place.includes('/') || isSmall(place)) continue;
   const [p, m] = place.split('/');
   try {
@@ -255,7 +266,8 @@ async function sunFrom(place, span) {
   if (isSmall(place)) return vecRows(await q(smallCmd(place), 10)).map((p) => ({ t: p.t, x: -p.x, y: -p.y, z: -p.z }));
   return vecRows(await q(10, CODE[place.split('/')[0]]));
 }
-for (const place of Object.keys(scenes)) {
+if (ELDE) Object.assign(bodies, OLD.bodies);
+else for (const place of Object.keys(scenes)) {
   const code = CODE[place], span = { START_TIME: "'1958-01-01'", STOP_TIME: "'2030-01-01'", STEP_SIZE: "'72'" }, eski = OLD && OLD.bodies[place], eskiSun = finiteSun(eski && eski.sun);
   let vr = null, sun = null;
   try {
@@ -304,7 +316,7 @@ if (log.real < 40 || nScenes < 15 || !scenes.saturn || !(moons.saturn || []).som
 const yiten = losses({ scenes, moons, bodies }, OLD);
 if (yiten.length) { console.error(`yollar yazılmadı: önceki dosyaya göre veri yitiyor: ${yiten.slice(0, 12).join('; ')}`); process.exit(1); }
 for (const v of Object.values(scenes)) v.sort((a, b) => (a.arrive || '9') < (b.arrive || '9') ? -1 : 1);
-fs.writeFileSync(INDEX, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), scenes, moons, bodies }) + '\n');
+fs.writeFileSync(INDEX, JSON.stringify({ retrieved: ELDE ? OLD.retrieved : new Date().toISOString().slice(0, 10), scenes, moons, bodies }) + '\n');
 const summary = `${nScenes} sahne; ${log.real} gerçek yol (Horizons; bu çalıştırmada ${log.fetched} sorgu), ${log.schem} şematik (GCAT), ${log.none} veri yok.`;
 console.log(summary);
 if (RAPOR) fs.writeFileSync(RAPOR, `### Görev yolları\n\n${summary}\n`);

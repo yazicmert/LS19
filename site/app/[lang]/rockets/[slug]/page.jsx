@@ -6,12 +6,14 @@ import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
+import { RocketLaunchRows } from '@/components/LaunchRows';
 import RocketExplorer from '@/components/RocketExplorer';
 import { pageMeta } from '@/lib/seo';
-import { t, num, tblName } from '@/lib/i18n';
-import { ROCKETS, RK_UPDATED, rocketBySlug, rocketCountries } from '@/lib/rockets';
+import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
+import { ROCKETS, RK_UPDATED_ISO, rocketBySlug, rocketCountries } from '@/lib/rockets';
 import CountryLinks from '@/components/CountryLinks';
 import { stageList } from '@/lib/rocket-detail';
+import { rocketLayout } from '@/lib/rocket3d';
 import detail from '@/data/rocket-detail.json';
 import { ArrowOut } from '@/components/Icon';
 import { withViz } from '@/components/viz';
@@ -24,32 +26,36 @@ export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, v = rocketBySlug(slug); if (!v) return {};
   const R = t(lang).rk;
-  return pageMeta(lang, `/rockets/${slug}`, { title: v.name, description: `${v.name}: ${num(lang, v.spec.length, 1)} m × ${num(lang, v.spec.diameter, 2)} m; ${R.r.total.toLowerCase()} ${v.stats.total}, ${R.r.success.toLowerCase()} ${v.stats.success} (${v.stats.first} – ${v.stats.last}).` });
+  return pageMeta(lang, `/rockets/${slug}`, { title: v.aka ? `${v.name} (${v.aka})` : v.name, description: `${v.name}: ${num(lang, v.spec.length, 1)} m × ${num(lang, v.spec.diameter, 2)} m; ${R.r.total.toLowerCase()} ${v.stats.total}, ${R.r.success.toLowerCase()} ${v.stats.success} (${v.stats.first} – ${v.stats.last}).` });
 }
 
 export default async function Rocket({ params }) {
   const { lang, slug } = await params, v = rocketBySlug(slug); if (!v) notFound();
-  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym, cc = rocketCountries(v);
+  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym, cc = rocketCountries(v), upd = date(lang, RK_UPDATED_ISO);
+  const by = (k) => (S.src[k] ? detail.sources[S.src[k]].by : null);        // GCAT'ten gelmeyen değerin altında kaynağın adı
   // ilk sütun simgedir (ikon yeri boş kalmasın): L boy, D çap, m kütle, F itki, LEO/GTO yük, aile ve çizilen tür kısaltmayla
   const dims = [
-    [Y.length, R.d.length, num(lang, S.length, 1), R.m],
+    [Y.length, R.d.length, num(lang, S.length, 1), R.m, null, by('length')],
     [Y.diameter, R.d.diameter, num(lang, S.diameter, 2), R.m],
-    S.launchMass != null ? [Y.mass, R.d.mass, num(lang, S.launchMass, 1), R.t] : null,
-    S.thrust ? [Y.thrust, R.d.thrust, num(lang, S.thrust, 0), R.kn] : null,
-    S.leo ? [Y.leo, R.d.leo, num(lang, S.leo, 0), R.kg] : null,
-    S.gto ? [Y.gto, R.d.gto, num(lang, S.gto, 0), R.kg] : null,
+    S.launchMass != null ? [Y.mass, R.d.mass, num(lang, S.launchMass, 1), R.t, null, by('launchMass')] : null,
+    S.thrust ? [Y.thrust, R.d.thrust, num(lang, S.thrust, 0), R.kn, null, by('thrust')] : null,
+    S.leo ? [Y.leo, R.d.leo, num(lang, S.leo, 0), R.kg, null, by('leo')] : null,
+    S.gto ? [Y.gto, R.d.gto, num(lang, S.gto, 0), R.kg, null, by('gto')] : null,
+    S.tli ? [Y.tli, R.d.tli, num(lang, S.tli, 0), R.kg, null, by('tli')] : null,
     v.family ? ['i:rocket', R.family, v.family, null] : null,
     v.variant ? ['i:box', R.variant, v.variant, null] : null,
     cc.length ? ['i:globe', L.cc.label, <CountryLinks lang={lang} keys={cc} what="rk" />, null, 'text'] : null,   // ülke: üreticinin devleti (Ariane, Vega: ayrıca ESA)
   ];
-  const stages = stageList(v, detail);
+  const stages = stageList(v, detail), notes = [Object.keys(S.src).length ? R.dimSrc : null, S.dropped.length ? R.dropped(S.dropped.map((k) => R.d[k === 'launchMass' ? 'mass' : k].toLocaleLowerCase(lang)).join(', '), S.dropped.length) : null].filter(Boolean);
+  const srcs = [...new Map([...Object.values(S.src).map((id) => ({ id, ...detail.sources[id] })), ...stages.flatMap((x) => x.sources)].map((x) => [x.id, x])).values()];
   const record = [
     [Y.total, R.r.total, num(lang, St.total, 0), null],
     [Y.success, R.r.success, num(lang, St.success, 0), null],
     [Y.failure, R.r.failure, num(lang, St.failure, 0), null],
-    [Y.rate, R.r.rate, St.total ? `${num(lang, (100 * St.success) / St.total, 1)} %` : null, null],
-    [Y.first, R.r.first, St.first, null],
-    [Y.last, R.r.last, St.last, null],
+    St.pad ? [Y.pad, R.r.pad, num(lang, St.pad, 0), null] : null,
+    [Y.rate, R.r.rate, St.total ? pct(lang, St.success / St.total) : null, null],
+    [Y.first, R.r.first, dateText(lang, St.first), null],
+    [Y.last, R.r.last, dateText(lang, St.last), null],
   ];
   // değişken şemaları (etikete göre): ölçüler ve başarı oranı
   const vz = { ...rocketViz(lang, { length: S.length, diameter: S.diameter, massT: S.launchMass, thrust: S.thrust, leo: S.leo, gto: S.gto }, R.d), [R.r.rate]: rateViz(lang, St.success, St.total) };
@@ -59,32 +65,24 @@ export default async function Rocket({ params }) {
     <>
       <Masthead lang={lang} current="rockets" altPath={`/rockets/${v.slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/rockets`}>{R.back(ROCKETS.length)}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/rockets`}>{R.back(ROCKETS.length)}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{v.name}</h1>
-          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="rk" /></span> : null}{v.manufacturer.length ? <span>{v.manufacturer.join(' / ')}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>
+          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="rk" /></span> : null}{v.manufacturer.length ? <span>{v.manufacturer.join(' / ')}</span> : null}{v.aka ? <span>{v.aka}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>
         </header>
-        <RocketExplorer lang={lang} name={v.name} spec={S} stages={stages} updated={RK_UPDATED} retrieved={detail.retrieved}
-          dims={<ElementBlock caption={R.dims} rows={withViz(dims, vz)} />} record={<ElementBlock caption={R.record} rows={withViz(record, vz)} />} />
+        <RocketExplorer lang={lang} name={v.name} spec={S} stages={stages} updated={upd} shrunk={rocketLayout(S).shrink < 0.97} retrieved={detail.retrieved}
+          dims={<div className="el"><ElementBlock caption={R.dims} rows={withViz(dims, vz)} />{notes.map((x) => <p key={x} className="el__note">{x}</p>)}</div>} record={<ElementBlock caption={R.record} rows={withViz(record, vz)} />} />
         <section className="rec__sec" aria-labelledby="hist-h">
           <div className="sec__head"><h2 id="hist-h" className="sec__title">{R.hist}</h2></div>
-          <p className="ca__lead">{R.histLead(St.total, St.first ? St.first.slice(0, 4) : '')}</p>
+          <p className="ca__lead">{R.histLead(St.total, St.first ? St.first.slice(0, 4) : '', St.pad)}</p>
           {years.map(([y, ls], k) => (
             <details key={y} className="yr" open={k < 2}>
-              <summary><span className="yr__y">{y}</span><span className="yr__n mono">{ls.length}{ls.some((l) => l.outcome === 'F') ? ` · ${ls.filter((l) => l.outcome === 'F').length} ${R.out.F.toLowerCase()}` : ''}</span></summary>
+              <summary><span className="yr__y">{y}</span><span className="yr__n mono">{ls.filter((l) => l.outcome !== 'E').length}{ls.some((l) => l.outcome === 'F') ? ` · ${ls.filter((l) => l.outcome === 'F').length} ${R.out.F.toLowerCase()}` : ''}{ls.some((l) => l.outcome === 'E') ? ` · ${ls.filter((l) => l.outcome === 'E').length} ${R.out.E.toLowerCase()}` : ''}</span></summary>
               <div className="tbl" role="region" aria-label={tblName(lang, `${R.hist} ${y}`)} tabIndex={0}>
                 <table>
                   <thead><tr><th scope="col">{H.date}</th><th scope="col">{H.flight}</th><th scope="col">{H.mission}</th><th scope="col">{H.site}</th><th scope="col">{H.outcome}</th></tr></thead>
                   <tbody>
-                    {ls.map((l) => (
-                      <tr key={l.tag}>
-                        <td>{l.date}{l.time ? ` ${l.time}` : ''}</td>
-                        <td>{l.flight || '—'}</td>
-                        <th scope="row" className="txt"><Link href={missionHref(lang, l.tag)}>{l.mission || l.tag}</Link></th>
-                        <td className="txt">{[l.site, l.pad].filter(Boolean).join(' · ') || '—'}</td>
-                        <td className="txt">{l.outcome === 'S' ? R.out.S : <span className={l.outcome === 'F' ? 'flag flag--ink' : 'flag'}>{R.out[l.outcome]}</span>}</td>
-                      </tr>
-                    ))}
+                    <RocketLaunchRows out={R.out} rows={ls.map((l) => [`${l.date}${l.time ? ` ${l.time}` : ''}`, l.flight || '—', l.mission || l.tag, missionHref(lang, l.tag), [l.site, l.pad].filter(Boolean).join(' · ') || '—', l.outcome])} />
                   </tbody>
                 </table>
               </div>
@@ -94,9 +92,9 @@ export default async function Rocket({ params }) {
         <section className="rec__src" aria-labelledby="src-h">
           <h2 id="src-h" className="rec__srch">{L.ast.sources}</h2>
           <ul>
-            <li>{R.src(RK_UPDATED)} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li>
-            {[...new Map(stages.flatMap((x) => x.sources).map((x) => [x.id, x])).values()].map((x) => (
-              <li key={x.id}>{x.by}, {x.t}; {R.x.retrieved(detail.retrieved)} <a href={x.u} rel="noopener">{new URL(x.u).hostname.replace(/^www\./, '')}<ArrowOut size={11} /></a></li>
+            <li>{R.src(upd)} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li>
+            {srcs.map((x) => (
+              <li key={x.id}>{x.by}, {x.t}; {x.ozet ? R.x.extract(date(lang, x.ozet)) : R.x.retrieved(date(lang, x.at || detail.retrieved))} <a href={x.u} rel="noopener">{new URL(x.u).hostname.replace(/^www\./, '')}<ArrowOut size={11} /></a></li>
             ))}
           </ul>
         </section>

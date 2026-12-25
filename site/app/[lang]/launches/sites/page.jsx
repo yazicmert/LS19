@@ -5,8 +5,8 @@ import Footer from '@/components/Footer';
 import SiteGlobe from '@/components/SiteGlobe';
 import LaunchCalc from '@/components/LaunchCalc';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
-import { SITES, SITES_RETRIEVED, SITES_UPDATED, SITES_TOTAL, countryName, globeSites, fmtLat } from '@/lib/sites';
+import { t, num, pct, date, tblName } from '@/lib/i18n';
+import { SITES, SITES_RETRIEVED, SITES_UPDATED, SITES_TOTAL, countryName, globeSites, fmtLat, siteName } from '@/lib/sites';
 import { V_EQ, rotSpeed, planeChange, gtoToGeo, propFraction, siteSummary, siteFeatures } from '@/lib/launchsite';
 
 export async function generateMetadata({ params }) {
@@ -15,13 +15,12 @@ export async function generateMetadata({ params }) {
 }
 export default async function LaunchSites({ params }) {
   const { lang } = await params, T = t(lang), L = T.ls, C = L.cols;
-  const pct = (x) => `%${num(lang, 100 * x, 1)}`, pctEn = (x) => `${num(lang, 100 * x, 1)}%`, P = lang === 'tr' ? pct : pctEn;
-  const calcSites = SITES.filter((s) => s.lat != null && !s.sea).map((s) => ({ slug: s.slug, name: s.name, lat: s.lat }));
+  const calcSites = SITES.filter((s) => s.lat != null && !s.sea).map((s) => ({ slug: s.slug, name: siteName(lang, s), lat: s.lat }));
   return (
     <>
       <Masthead lang={lang} current="sites" altPath="/launches/sites" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/launches`}>{T.nav.launches}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/launches`}>{T.nav.launches}</Link></nav>
         <h1 className="page__title">{L.title}</h1>
         <p className="page__lead">{L.lead}</p>
         <SiteGlobe sites={globeSites(lang, L)} lang={lang} />
@@ -36,7 +35,7 @@ export default async function LaunchSites({ params }) {
               </div>
             ))}
           </div>
-          <p className="note">{L.fuelNote(P(propFraction(gtoToGeo(0), 320)), P(propFraction(gtoToGeo(28.5), 320)))}</p>
+          <p className="note">{L.fuelNote(pct(lang, propFraction(gtoToGeo(0), 320)), pct(lang, propFraction(gtoToGeo(28.5), 320)))}</p>
         </section>
 
         <section className="rec__sec" aria-labelledby="calc-h">
@@ -56,7 +55,7 @@ export default async function LaunchSites({ params }) {
                   const E = siteSummary(s), y0 = s.stats.first.slice(0, 4), y1 = s.stats.last.slice(0, 4);
                   return (
                     <tr key={s.slug}>
-                      <th scope="row"><Link href={`/${lang}/launches/sites/${s.slug}`}>{s.name}</Link>{s.sea ? <span className="flag flag--sm">{L.sea}</span> : null}{siteFeatures(s, SITES_RETRIEVED).active ? null : <span className="flag flag--sm">{L.feat.off}</span>}</th>
+                      <th scope="row"><Link href={`/${lang}/launches/sites/${s.slug}`}>{siteName(lang, s)}</Link>{s.sea ? <span className="flag flag--sm">{L.sea}</span> : null}{siteFeatures(s, SITES_RETRIEVED).active ? null : <span className="flag flag--sm">{L.feat.offFlag}</span>}</th>
                       <td className="txt">{countryName(lang, s.cc)}</td>
                       <td className="r">{fmtLat(lang, s.lat)}</td>
                       <td className="r">{num(lang, s.stats.total, 0)}</td>
@@ -73,6 +72,7 @@ export default async function LaunchSites({ params }) {
           </div>
           <p className="note">{L.assume}</p>
           <p className="note">{L.seaNote}</p>
+          <p className="note">{L.feat.offNote} {L.countNote}</p>
           <p className="note">{L.src(date(lang, SITES_RETRIEVED), SITES_UPDATED)} · {L.launchesN(num(lang, SITES_TOTAL, 0))}</p>
         </section>
       </main>

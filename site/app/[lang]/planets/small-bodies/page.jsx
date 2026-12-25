@@ -6,7 +6,7 @@ import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date, tblName } from '@/lib/i18n';
 import { PL_RETRIEVED, PL_GCAT } from '@/lib/planets';
 import SmallCards from '@/components/SmallCards';
-import { SMALL, smallName, firstVisit } from '@/lib/smallbodies';
+import { SMALL, smallName, smallD, firstVisit } from '@/lib/smallbodies';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params, B = t(lang).sb;
@@ -20,7 +20,7 @@ export default async function SmallBodies({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath="/planets/small-bodies" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{B.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{B.back}</Link></nav>
         <h1 className="page__title">{B.title}</h1>
         <p className="page__lead">{B.lead(num(lang, SMALL.length, 0), num(lang, nMs, 0))}</p>
         <SmallCards lang={lang} list={list} B={B} />
@@ -32,8 +32,8 @@ export default async function SmallBodies({ params }) {
                 <tr key={s.slug}>
                   <th scope="row"><Link href={`/${lang}/planets/small-bodies/${s.slug}`}>{smallName(s)}</Link></th>
                   <td>{B.cls[s.cls] || s.cls || B.kinds[s.kind]}</td>
-                  <td className="r">{s.D != null ? `${s.Dest ? '≈ ' : ''}${sig(lang, s.D, 3)}` : '—'}</td>
-                  <td className="r">{s.a != null ? num(lang, s.a, 2) : '—'}</td>
+                  <td className="r">{smallD(lang, s) ?? '—'}</td>
+                  <td className="r">{s.a != null ? sig(lang, s.a, 3) : '—'}</td>
                   <td className="r">{s.per != null ? sig(lang, s.per / 365.25, 3) : '—'}</td>
                   <td className="mono">{firstVisit(s) || '—'}</td>
                   <td>{s.missions.map((m) => m.name).join(', ')}</td>

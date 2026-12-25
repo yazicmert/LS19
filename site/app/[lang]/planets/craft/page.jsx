@@ -28,7 +28,7 @@ export default async function Missions({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath="/planets/craft" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{P.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{P.back}</Link></nav>
         <h1 className="page__title">{CC.title}</h1>
         <p className="page__lead">{CC.lead}</p>
         <CraftBrowser lang={lang} rows={rows} worlds={worlds} />

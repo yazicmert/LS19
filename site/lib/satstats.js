@@ -2,7 +2,6 @@
 // toplamlarını ve seçilen boyuta (sınıf, görev, ülke, araç, işletmeci) göre ilk N + "Diğer" kırılımını çıkarır; sayfa durumu ⇄ adres;
 // seri renkleri varlığa bağlı (süzgeç değişince kalanların rengi değişmez); başlık sayıları (bu yıl, geçen yıl, son ay, son hafta, toplam).
 import { readParams, writeParams } from './search.js';
-import { num } from './i18n.js';
 
 export const DIMS = ['cls', 'mis', 'cc', 'lv', 'op'];
 export const RES = ['year', 'month', 'week'];
@@ -13,8 +12,6 @@ export const DEFAULTS = { res: 'year', by: 'cls', from: '', to: '', cc: '', cls:
 export const CLASS_SLOTS = { B: 1, D: 2, C: 3, A: 4 };
 export const MAIN_CLASSES = ['B', 'C', 'D', 'A'];
 export const SLOTS = 7;
-// pay: Türkçede yüzde işareti önde (%87,6), İngilizcede sonda (87.6%)
-export const pct = (lang, x) => (lang === 'tr' ? `%${num(lang, 100 * x, 1)}` : `${num(lang, 100 * x, 1)}%`);
 
 const DAY = 864e5;
 const dayMs = (epoch) => Date.parse(`${epoch}T00:00:00Z`);
