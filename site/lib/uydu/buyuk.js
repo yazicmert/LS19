@@ -35,7 +35,7 @@ export default [
   { key: 'amazonia1', en: 'Amazonia-1', tr: 'Amazonia-1', bus: ['PMM'], img: ['eoPortal, Amazonia-1', 'https://www.eoportal.org/satellite-missions/amazonia-1'] },
   { key: 'cassiope', en: 'CASSIOPE', tr: 'CASSIOPE', ids: [39265], ref: ['eoPortal, CASSIOPE', 'https://www.eoportal.org/satellite-missions/cassiope'], img: ['eoPortal, CASSIOPE', 'https://www.eoportal.org/satellite-missions/cassiope'] },
   { key: 'misrsat_a', en: 'MisrSat A (EgyptSat-A)', tr: 'MisrSat A (EgyptSat-A)', bus: ['Egyptsat'], img: ['eoPortal, EgyptSat-2 (related satellite)', 'https://www.eoportal.org/satellite-missions/egyptsat-2'], approx: true },
-  { key: 'eros_c3', en: 'EROS C3 (OptSat-3000)', tr: 'EROS C3 (OptSat-3000)', bus: ['OPSAT-3000'], img: ['eoPortal, OptSat-3000', 'https://www.eoportal.org/satellite-missions/optsat-3000'] },
+  { key: 'eros_c3', en: 'EROS C3 (OptSat-3000)', tr: 'EROS C3 (OptSat-3000)', bus: ['OPSAT-3000'], img: ['eoPortal, OptSat-3000 (related satellite)', 'https://www.eoportal.org/satellite-missions/optsat-3000'], approx: true },
   // Hindistan
   { key: 'cartosat2', en: 'Cartosat-2 series', tr: 'Cartosat-2 serisi', bus: ['IRS-2'], img: ['eoPortal, Cartosat-2', 'https://www.eoportal.org/satellite-missions/cartosat-2'] },
   { key: 'cartosat3', en: 'Cartosat-3', tr: 'Cartosat-3', ids: [44804], img: ['eoPortal, Cartosat-3', 'https://www.eoportal.org/satellite-missions/cartosat-3'] },
@@ -49,7 +49,7 @@ export default [
   { key: 'hysis', en: 'HySIS', tr: 'HySIS', ids: [43719], img: ['eoPortal, HySIS', 'https://www.eoportal.org/satellite-missions/hysis'] },
   { key: 'emisat', en: 'EMISAT', tr: 'EMISAT', ids: [44078], img: ['eoPortal, EMISAT', 'https://www.eoportal.org/satellite-missions/emisat'] },
   { key: 'xposat', en: 'XPoSat', tr: 'XPoSat', bus: ['IMS-2'], ref: ['eoPortal, XPoSat', 'https://www.eoportal.org/satellite-missions/xposat'], img: ['eoPortal, XPoSat', 'https://www.eoportal.org/satellite-missions/xposat'] },
-  { key: 'risat2b', en: 'RISAT-2B series', tr: 'RISAT-2B serisi', bus: ['TechSar'], img: ['eoPortal, RISAT-2', 'https://www.eoportal.org/satellite-missions/risat-2'] },
+  { key: 'risat2b', en: 'RISAT-2B series', tr: 'RISAT-2B serisi', bus: ['TechSar'], img: ['eoPortal, RISAT-2 (related satellite)', 'https://www.eoportal.org/satellite-missions/risat-2'], approx: true },
   { key: 'astrosat', en: 'AstroSat', tr: 'AstroSat', bus: ['Astrosat'], img: ['eoPortal, AstroSat', 'https://www.eoportal.org/satellite-missions/astrosat'] },
   // Japonya
   { key: 'gosat', en: 'Ibuki (GOSAT)', tr: 'Ibuki (GOSAT)', ids: [33492], img: ['eoPortal, GOSAT', 'https://www.eoportal.org/satellite-missions/gosat'] },

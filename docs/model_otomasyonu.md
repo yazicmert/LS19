@@ -31,6 +31,19 @@ Fark: sadeleştirme Blender yerine meshoptimizer'la yapılır, böylece CI'da ç
 
 Tablo yeniden alınabildiğinde tam yeniden üretim yapılır. NASA PDS/Eyes modeli olan asteroitler (`web/models/ast/katalog.json`) atlanır. 4.000'den az model çıkarsa hiçbir şey yazılmaz.
 
+### lookstar19'da
+
+`site/scripts/sekiller.mjs` paketteki her modeli doğrular ve geçenleri JPL katalog satırıyla `site/data/damit.json`'a yazar (aylık iş akışı bunu da yeniler; paket değişince elle de çalıştırılmalı). Elenenler gösterilmez:
+
+- **Dönem:** modelin dönme dönemi JPL'ninkinden %5'ten çok ayrıysa (yarısı ve iki katı dahil). JPL'de dönem yoksa model kalır, sayfada "doğrulanmadı" yazar.
+- **Eksen:** cisim en kısa eksenine yakın dönmüyorsa (eylemsizlik oranı < 0,9).
+- **Şekil:** hacim, köşe sırası ya da ağırlık merkezi tutarsızsa.
+- **Bilgi:** DAMIT'in güvenilirlik notu (quality flag, 0–5) 1,5'ten küçükse. DAMIT 1'i "yalnız seyrek veriden kaba biçim, biçimde ve eksende büyük hata" diye tanımlar. Notu boş olup tek yayını Ďurech ve ark. 2016 (Lowell seyrek verisi) olanlar da elenir. Birbirinin neredeyse aynısı olan çiftler bu kuralla 317'den 20'ye indi. Yuvarlaklık ölçüt değildir: Hygiea ve Interamnia gibi iyi gözlenmiş cisimler gerçekten yuvarlaktır.
+
+`site/data/damit-kaynak.json` her modelin DAMIT model numarasını, yayınlarını ve notunu tutar. `damit.mjs` yeni modelin numarasını yazar; `sekiller.mjs` yayınları DAMIT'in iki küçük tablosundan, yeni modelin notunu model sayfasından (saniyede en çok bir istek) okur. Notu okunamayan model gösterilmez, sonraki ay yeniden denenir.
+
+Derlemede `site/scripts/modeller.mjs` şekilleri 1024 küçük dosyaya böler (`public/models/damit/`); sayfa yalnız birini (~20 kB) indirir (`site/lib/damit.js`).
+
 ## Uydular
 
 1. NASA 3D Resources'ın dosya listesi kısmi klonla alınır (dosyaların kendisi indirilmez). Her klasörün en küçük `.glb` dosyası adaydır.

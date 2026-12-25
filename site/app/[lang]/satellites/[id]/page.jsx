@@ -17,7 +17,7 @@ import { SAT_RETRIEVED, GP_INFO, GCAT_DAY, satById, satName } from '@/lib/satell
 import { liveModelSat } from '@/lib/satcat-live';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { withViz } from '@/components/viz';
-import { satRows, SatNotes } from '@/components/satRows';
+import { satRows, SatNotes, SatPurpose } from '@/components/satRows';
 import CountryLinks from '@/components/CountryLinks';
 import { ccKeys } from '@/lib/country';
 
@@ -63,6 +63,7 @@ export default async function Satellite({ params }) {
           </p>
         </header>
         <SatNotes lang={lang} s={s} gone={status === 'gone'} copied={copied} />
+        <SatPurpose lang={lang} s={s} />
         <div className="rec__grid">
           <div className="rec__data">
             <ElementBlock caption={`${S.orbit} · ${S.epoch} ${epoch}`} rows={withViz(orbit, vz)} />

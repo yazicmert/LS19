@@ -9,7 +9,8 @@ const C = oku('site/data/satcat.json'), T = catTables(C), eski = fs.existsSync(y
 const tip = (o) => { const t = satType({ id: o[0], name: o[1], derived: { regime: 'LEO' }, gcat: { bus: o[2], type: o[3] } }); return t && t.drawn ? t.key : null; };
 for (const r of C.sats) { const g = catGcat(C, T, r), o = [r[0], (g.plName || g.name || '').toUpperCase(), g.bus || '', g.type || ''], k = tip(o); if (k && !yeni[k]) yeni[k] = o; }
 const out = {}, yok = [];
-for (const { key } of DESIGNS) { const o = eski[key] && tip(eski[key]) === key ? eski[key] : yeni[key]; if (o) out[key] = o; else yok.push(key); }
+// resmi olmayan model sayfada gösterilmez (lib/sattype.js): eski örneği korunur, yenisi aranmaz
+for (const { key, img } of DESIGNS) { if (!img) { if (eski[key]) out[key] = eski[key]; continue; } const o = eski[key] && tip(eski[key]) === key ? eski[key] : yeni[key]; if (o) out[key] = o; else yok.push(key); }
 fs.writeFileSync(yol(F), '{\n' + Object.entries(out).map(([k, o]) => `${JSON.stringify(k)}: ${JSON.stringify(o)}`).join(',\n') + '\n}\n');
 console.log(`${Object.keys(out).length} / ${DESIGNS.length} modelin örneği var${yok.length ? `; katalogda uydusu bulunamayan: ${yok.join(', ')}` : ''}`);
 if (yok.length) process.exitCode = 1;

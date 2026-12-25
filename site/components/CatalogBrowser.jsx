@@ -4,32 +4,24 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t, num, sig, clsName, tblName } from '@/lib/i18n';
-import { norm } from '@/lib/search';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', group: '', cls: '', h: '', d: false, m3d: false, sort: 'num', dir: 'asc', page: '0' };
-// şekil modeli olan cisimler (yerel veri, en çok birkaç düzine): süzgeç açıkken JPL'e sorulmaz; aynı süzgeçler ve sıralama burada uygulanır
-function localList(rows, st) {
-  const q = norm(st.q.trim()), h = st.h === '' ? null : +st.h, key = { num: 'spk', H: 'H', D: 'D', a: 'a', e: 'e', i: 'i', moid: 'moid', first: 'first' }[st.sort] || 'spk';
-  const out = rows.filter((r) => (!q || [r.name, r.des, r.full, r.number != null ? String(r.number) : ''].some((x) => norm(x).startsWith(q) || String(x || '').split(/[\s(]+/).some((w) => norm(w).startsWith(q))))
-    && (!st.group || (st.group === 'neo' ? r.neo : r.pha)) && (!st.cls || r.cls === st.cls) && (h == null || (r.H != null && r.H <= h)) && (!st.d || r.D != null));
-  const v = (r) => r[key], dir = st.dir === 'desc' ? -1 : 1;
-  out.sort((a, b) => (v(a) == null) - (v(b) == null) || (v(a) < v(b) ? -dir : v(a) > v(b) ? dir : 0));
-  return { count: out.length, rows: out.slice((+st.page || 0) * 50, (+st.page || 0) * 50 + 50) };
-}
 const CLASSES = ['MBA', 'IMB', 'OMB', 'APO', 'ATE', 'AMO', 'IEO', 'MCA', 'TJN', 'CEN', 'TNO', 'HYA', 'AST'];
 const slug = (des) => String(des).replace(/ /g, '_');
-export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, shapeRows = [] }) {
+export default function CatalogBrowser({ lang, total, shapeIds, visited = {} }) {
   const L = t(lang), F = L.flt, C = L.cat, K = C.cols, [st, set, reset, dirty] = useListState(DEF);
   const [res, setRes] = useState(null), [state, setState] = useState('loading'), [tick, setTick] = useState(0), ctl = useRef(null);
   const href = (des) => (shapeIds[des] ? `/${lang}/asteroids/${shapeIds[des]}` : `/${lang}/sb/${slug(des)}`);
   useEffect(() => {
     const q = st.q.trim(), p = new URLSearchParams();
-    if (st.m3d) { if (ctl.current) ctl.current.abort(); setRes({ q: '', ...localList(shapeRows, st) }); setState('ready'); return undefined; }
-    if (q) p.set('find', q); else { for (const k of ['group', 'cls', 'h', 'sort', 'dir', 'page']) if (st[k]) p.set(k, st[k]); if (st.d) p.set('d', '1'); }
+    // 3B süzgeci açıkken arama da o listede yapılır (sunucudaki yerel veri; JPL'e sorulmaz)
+    if (st.m3d) p.set('m3d', '1');
+    if (q && st.m3d) p.set('q', q);
+    if (q && !st.m3d) p.set('find', q); else { for (const k of ['group', 'cls', 'h', 'sort', 'dir', 'page']) if (st[k]) p.set(k, st[k]); if (st.d) p.set('d', '1'); }
     const tm = setTimeout(() => {
       if (ctl.current) ctl.current.abort(); const c = new AbortController(); ctl.current = c; setState('loading');
-      fetch(`/api/sb?${p}`, { signal: c.signal }).then((r) => r.json()).then((j) => { if (j.error) throw new Error(j.error); setRes({ q, ...j }); setState('ready'); })
+      fetch(`/api/sb?${p}`, { signal: c.signal }).then((r) => r.json()).then((j) => { if (j.error) throw new Error(j.error); setRes({ q: st.m3d ? '' : q, ...j }); setState('ready'); })
         .catch((e) => { if (e.name !== 'AbortError') { setRes(null); setState('error'); } });   // önceki süzgecin satırları yeni süzgecin sonucu gibi kalmasın
     }, q ? 260 : 0);
     return () => clearTimeout(tm);
@@ -55,7 +47,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
         {res && res.q ? (
           res.rows.length ? (
             <ul className="cat__find">
-              {res.rows.map((r) => <li key={r.des}><Link href={href(r.des)} prefetch={false}>{r.full}</Link>{shapeIds[r.des] ? <span className="flag">{C.shape}</span> : null}{visited[r.des] ? <span className="flag flag--cobalt">{L.ms.short}</span> : null}</li>)}
+              {res.rows.map((r) => <li key={r.des}><Link href={href(r.des)} prefetch={false}>{r.full}</Link>{shapeIds[r.des] || r.m3d ? <span className="flag">{C.shape}</span> : null}{visited[r.des] ? <span className="flag flag--cobalt">{L.ms.short}</span> : null}</li>)}
             </ul>
           ) : res.partial ? null : <p className="flt__none">{F.none}</p>
         ) : res && res.rows.length ? (
@@ -67,7 +59,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
                   {res.rows.map((r) => (
                     <tr key={r.spk}>
                       <td className="tbl__num">{r.number ?? ''}</td>
-                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm" title={C.groups.pha}>PHA</span> : r.neo ? <span className="flag flag--sm" title={C.groups.neo}>NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">{F.t3d}</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
+                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm" title={C.groups.pha}>PHA</span> : r.neo ? <span className="flag flag--sm" title={C.groups.neo}>NEO</span> : null}{shapeIds[r.des] || r.m3d ? <span className="flag flag--sm">{F.t3d}</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
                       <td className="txt">{clsName(lang, { code: r.cls, name: r.cls })}</td>
                       <td className="r">{r.H != null ? num(lang, r.H, 2) : '—'}</td>
                       <td className="r">{r.D != null ? sig(lang, r.D, 3) : '—'}</td>
