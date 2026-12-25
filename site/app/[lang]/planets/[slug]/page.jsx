@@ -115,7 +115,7 @@ export default async function Planet({ params }) {
             </>
           ) : <p className="ca__lead">{P.msNone} {P.msNoneLinks.map(([k, label]) => <Link key={k} className="lnk" href={`/${lang}/${k}`}>{label}</Link>).reduce((a, x) => (a.length ? [...a, ' · ', x] : [x]), [])}</p>}
         </section> : null}
-        <p className="note">{P.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
+        <p className="note">{P.src(date(lang, PL_RETRIEVED), date(lang, PL_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>

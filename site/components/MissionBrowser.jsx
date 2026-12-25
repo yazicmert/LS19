@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
+import { surumlu } from '@/lib/config';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', kind: '', country: '', decade: '', year: '', lg: '', ok: '', lv: '', fe: false, orb: false, sort: 'date', dir: 'desc', page: '0' };
@@ -20,7 +21,7 @@ export default function MissionBrowser({ lang, total }) {
     if (st.fe) p.set('fe', '1'); if (st.orb) p.set('orb', '1'); if (lang === 'tr') p.set('lang', 'tr'); if (!facets) p.set('f', '1');
     const tm = setTimeout(() => {
       if (ctl.current) ctl.current.abort(); const c = new AbortController(); ctl.current = c; setState('loading');
-      fetch(`/api/missions?${p}`, { signal: c.signal }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then((j) => { if (j.facets) setFacets(j.facets); setRes(j); setState('ready'); })
+      fetch(surumlu(`/api/missions?${p}`), { signal: c.signal }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then((j) => { if (j.facets) setFacets(j.facets); setRes(j); setState('ready'); })
         .catch((e) => { if (e.name !== 'AbortError') setState('error'); });
     }, st.q.trim() ? 260 : 0);
     return () => clearTimeout(tm);

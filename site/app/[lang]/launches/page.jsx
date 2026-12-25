@@ -8,7 +8,7 @@ import LaunchBrowser from '@/components/LaunchBrowser';
 import { rocketForLL2 } from '@/lib/rockets';
 import { t, num } from '@/lib/i18n';
 import { getUpcoming, nextLaunch, listRow } from '@/lib/launches';
-import { LS19_URL } from '@/lib/config';
+import { ls19 } from '@/lib/config';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { SITES, SITES_TOTAL, siteName } from '@/lib/sites';
 
@@ -43,7 +43,7 @@ export default async function Launches({ params }) {
         </section>
         <p className="note">
           {L.dataNote}{' '}
-          <a className="lnk" href={`${LS19_URL}/?mode=lab&exp=ay`} rel="noopener">{L.inLS19}<ArrowOut size={11} /></a>
+          <a className="lnk" href={ls19(lang, 'mode=lab&exp=ay')} rel="noopener">{L.inLS19}<ArrowOut size={11} /></a>
         </p>
       </main>
       <Footer lang={lang} />

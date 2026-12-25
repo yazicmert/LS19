@@ -1,5 +1,6 @@
 // uydu tablosu: sirkülerdeki gibi sabit genişlikli sütunlar; ad bağlantı, NORAD, işletmeci, fırlatma yılı, yörünge bölgesi, yükseklikler, eğim, dönem, kütle
 import Link from 'next/link';
+import { orgText } from '@/lib/kurum';
 import { t, num, tblName } from '@/lib/i18n';
 import { massNum } from '@/lib/sat';
 import { satName } from '@/lib/satellites';
@@ -30,7 +31,7 @@ export default function SatTable({ lang, sats, label, sort = null, onSort = null
             <tr key={s.id}>
               <th scope="row"><Link href={`/${lang}/satellites/${s.id}`}>{satName(s, lang)}</Link></th>
               <td className="r">{s.norad}</td>
-              <td className="txt">{s.gcat && s.gcat.ownerShort.length ? s.gcat.ownerShort.join(' / ') : '—'}</td>
+              <td className="txt">{s.gcat && s.gcat.ownerShort.length ? s.gcat.ownerShort.map((x) => orgText(lang, x)).join(' / ') : '—'}</td>
               <td className="r">{s.gcat && s.gcat.launch.date ? s.gcat.launch.date.iso.slice(0, 4) : '—'}</td>
               <td className="txt">{s.derived.regime}{s.derived.sso ? ' · SSO' : ''}</td>
               <td className="r">{num(lang, s.derived.perigee, 0)} × {num(lang, s.derived.apogee, 0)}</td>

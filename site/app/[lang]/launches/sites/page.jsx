@@ -73,7 +73,7 @@ export default async function LaunchSites({ params }) {
           <p className="note">{L.assume}</p>
           <p className="note">{L.seaNote}</p>
           <p className="note">{L.feat.offNote} {L.countNote}</p>
-          <p className="note">{L.src(date(lang, SITES_RETRIEVED), SITES_UPDATED)} · {L.launchesN(num(lang, SITES_TOTAL, 0))}</p>
+          <p className="note">{L.src(date(lang, SITES_RETRIEVED), date(lang, SITES_UPDATED))} · {L.launchesN(num(lang, SITES_TOTAL, 0))}</p>
         </section>
       </main>
       <Footer lang={lang} />

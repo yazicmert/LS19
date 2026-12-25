@@ -4,14 +4,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t, num, sig, clsName, tblName } from '@/lib/i18n';
+import { norm } from '@/lib/search';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', group: '', cls: '', h: '', d: false, m3d: false, sort: 'num', dir: 'asc', page: '0' };
 // şekil modeli olan cisimler (yerel veri, en çok birkaç düzine): süzgeç açıkken JPL'e sorulmaz; aynı süzgeçler ve sıralama burada uygulanır
-const norm = (x) => String(x || '').toLowerCase();
 function localList(rows, st) {
   const q = norm(st.q.trim()), h = st.h === '' ? null : +st.h, key = { num: 'spk', H: 'H', D: 'D', a: 'a', e: 'e', i: 'i', moid: 'moid', first: 'first' }[st.sort] || 'spk';
-  const out = rows.filter((r) => (!q || [r.name, r.des, r.full, r.number != null ? String(r.number) : ''].some((x) => norm(x).startsWith(q) || norm(x).includes(` ${q}`)))
+  const out = rows.filter((r) => (!q || [r.name, r.des, r.full, r.number != null ? String(r.number) : ''].some((x) => norm(x).startsWith(q) || String(x || '').split(/[\s(]+/).some((w) => norm(w).startsWith(q))))
     && (!st.group || (st.group === 'neo' ? r.neo : r.pha)) && (!st.cls || r.cls === st.cls) && (h == null || (r.H != null && r.H <= h)) && (!st.d || r.D != null));
   const v = (r) => r[key], dir = st.dir === 'desc' ? -1 : 1;
   out.sort((a, b) => (v(a) == null) - (v(b) == null) || (v(a) < v(b) ? -dir : v(a) > v(b) ? dir : 0));
@@ -42,7 +42,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
   const shown = res ? (res.q ? res.rows.length : res.count) : 0, all = res && !res.q ? Math.max(res.count, total) : total;
   return (
     <>
-      <FilterBar label={F.title} shown={shown} total={all} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => (!res ? (state === 'error' ? '' : C.loading) : res.q ? C.findNote(num(lang, n, 0)) : F.shown(num(lang, n, 0), num(lang, tt, 0))) }}>
+      <FilterBar label={F.title} shown={shown} total={all} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => (!res ? (state === 'error' ? '' : C.loading) : res.q ? C.findNote(num(lang, n, 0), n) : F.shown(num(lang, n, 0), num(lang, tt, 0))) }}>
         <FText label={C.find} value={st.q} onChange={(v) => change('q', v)} placeholder="Apophis, 433, 2024 YR4" />
         <FSelect label={C.group} value={st.group} onChange={(v) => change('group', v)} all={F.all} options={[['neo', C.groups.neo], ['pha', C.groups.pha]]} />
         <FSelect label={C.cls} value={st.cls} onChange={(v) => change('cls', v)} all={F.all} options={CLASSES.map((c) => [c, clsName(lang, { code: c, name: c })])} />
@@ -67,7 +67,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
                   {res.rows.map((r) => (
                     <tr key={r.spk}>
                       <td className="tbl__num">{r.number ?? ''}</td>
-                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm">PHA</span> : r.neo ? <span className="flag flag--sm">NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">3D</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
+                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm">PHA</span> : r.neo ? <span className="flag flag--sm">NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">{F.t3d}</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
                       <td className="txt">{clsName(lang, { code: r.cls, name: r.cls })}</td>
                       <td className="r">{r.H != null ? num(lang, r.H, 2) : '—'}</td>
                       <td className="r">{r.D != null ? sig(lang, r.D, 3) : '—'}</td>
@@ -81,7 +81,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
                 </tbody>
               </table>
             </div>
-            <nav className="pager" aria-label={C.page(page + 1, pages)}>
+            <nav className="pager" aria-label={C.page(num(lang, page + 1, 0), num(lang, pages, 0))}>
               <button type="button" className="btn btn--ink" disabled={page <= 0} onClick={() => set('page', String(page - 1))}>{C.prev}</button>
               <span className="mono">{C.page(num(lang, page + 1, 0), num(lang, pages, 0))}</span>
               <button type="button" className="btn btn--ink" disabled={page + 1 >= pages} onClick={() => set('page', String(page + 1))}>{C.next}</button>

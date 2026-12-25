@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { t, num, tblName } from '@/lib/i18n';
 import { rank, sortBy } from '@/lib/search';
-import { countryLabel, countryCounts } from '@/lib/country';
+import { countryLabel, countryCounts, countryNames } from '@/lib/country';
 import { fmtDur, fmtEva } from '@/lib/duration';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
@@ -21,7 +21,7 @@ export default function AstronautBrowser({ lang, rows, asked }) {
   // hidden: aynı süzgeçlere uyan ama uzaya çıkmamış olanlar ("uzaya çıkmış" açıkken listede yoklar; arayan bulabilsin diye altta söylenir)
   const [shown, hidden] = useMemo(() => {
     const keep = (x) => (!st.country || x.cc.includes(st.country)) && (!st.st || x.st === st.st) && (!st.ty || x.ty === st.ty);
-    const find = (r) => (st.q ? rank(r, st.q, (x) => [x.n, x.ag, ...x.cc.map((k) => countryLabel(lang, k))]) : r), r = base.filter(keep);
+    const find = (r) => (st.q ? rank(r, st.q, (x) => [x.n, x.ag, ...x.cc.flatMap(countryNames)]) : r), r = base.filter(keep);
     return [st.q ? find(r) : sortBy(r, get[st.sort] || get.first, st.dir, lang), st.flew ? find(rows.filter((x) => !x.nf && keep(x))).length : 0];
   }, [rows, base, st, lang, get]);
   const tag = (r) => (r.st === 'lost' || r.st === 'lostT' ? <span className="flag flag--sm flag--ink">{A.st[r.st]}</span> : null);

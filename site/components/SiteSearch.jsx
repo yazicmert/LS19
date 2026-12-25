@@ -10,12 +10,13 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { kabuk } from '@/lib/i18nKabuk';
 import { closeness, rank } from '@/lib/search';
+import { surumlu } from '@/lib/config';
 
 let index = null;                                                          // { promise, data }: sayfalar arası paylaşılır
-const load = () => (index ? index.promise : (index = { promise: fetch('/search.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }) }).promise);
+const load = () => (index ? index.promise : (index = { promise: fetch(surumlu('/search.json')).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }) }).promise);
 
-let sozluk = null;                                                         // { t, clsName, countryLabel }: ilk odakta, bir kez
-const loadDict = () => (sozluk ||= Promise.all([import('@/lib/i18n'), import('@/lib/country')]).then(([a, b]) => ({ t: a.t, clsName: a.clsName, countryLabel: b.countryLabel })));
+let sozluk = null;                                                         // { t, clsName, countryLabel, countryNames, num }: ilk odakta, bir kez
+const loadDict = () => (sozluk ||= Promise.all([import('@/lib/i18n'), import('@/lib/country')]).then(([a, b]) => ({ t: a.t, clsName: a.clsName, countryLabel: b.countryLabel, countryNames: b.countryNames, num: a.num })));
 
 export default function SiteSearch({ lang }) {
   const [dict, setDict] = useState(null), L = dict ? dict.t(lang) : null, S = L ? L.search : kabuk(lang).search, id = useId(), router = useRouter(), box = useRef(null);
@@ -30,18 +31,18 @@ export default function SiteSearch({ lang }) {
   ] : []).map(([p, n]) => ({ id: p, n })), [L]);
   const groups = useMemo(() => {
     if (!q.trim() || !data || !L) return [];
-    const { clsName, countryLabel } = dict;
+    const { clsName, countryLabel, countryNames, num } = dict;
     const ast = rank(data.ast, q, (o) => [o.n, o.d, o.f, o.k != null ? String(o.k) : '']).slice(0, 5).map((o) => ({ href: `/${lang}/asteroids/${o.id}`, name: o.n, meta: clsName(lang, { code: o.c, name: o.cn }), num: o.k }));
     const sat = rank(data.sat, q, (s) => [s[lang], s.en, s.tr, s.g, String(s.k), s.c, ...s.o]).slice(0, 5).map((s) => ({ href: `/${lang}/satellites/${s.id}`, name: s[lang], meta: s.r, num: s.k }));
     const rk = rank(data.rk || [], q, (v) => [v.n, v.f, ...v.m]).slice(0, 5).map((v) => ({ href: `/${lang}/rockets/${v.id}`, name: v.n, meta: v.m.join('/'), num: null }));
-    const ls = rank(data.ls || [], q, (x) => [x.n, x.f]).slice(0, 4).map((x) => ({ href: `/${lang}/launches/sites/${x.id}`, name: x.n, meta: x.f, num: x.k }));
+    const ls = rank(data.ls || [], q, (x) => [x[lang], x.en, x.tr, x.n, x.f]).slice(0, 4).map((x) => ({ href: `/${lang}/launches/sites/${x.id}`, name: x[lang], meta: x.f === x[lang] ? '' : x.f, num: num(lang, x.k, 0) }));
     const pl = rank(data.pl || [], q, (s) => ['en', 'tr'].map((x) => dict.t(x).pl.names[s])).slice(0, 4).map((s) => ({ href: `/${lang}/planets/${s}`, name: L.pl.names[s], meta: '', num: null }));
     const mo = rank(data.mo || [], q, (m) => [m.n]).slice(0, 4).map((m) => ({ href: `/${lang}/planets/${m.p}/${m.id}`, name: m.n, meta: L.pl.names[m.p], num: null }));
     const sb = rank(data.sb || [], q, (s) => [s.n, s.f, ...s.m]).slice(0, 4).map((s) => ({ href: `/${lang}/planets/small-bodies/${s.id}`, name: s.n, meta: [L.sb.kinds[s.k], s.m.join(', ')].join(' · '), num: null }));
     const cr = rank(data.cr || [], q, (c) => [c.n, ...c.x, ...c.o]).slice(0, 5).map((c) => ({ href: `/${lang}/planets/craft/${c.id}`, name: c.n, meta: [c.o.join('/'), c.y].filter(Boolean).join(' · '), num: null }));
     const CC = L.cc, ccPath = { sat: '/satellites', rk: '/rockets', cr: '/planets/craft' };
-    const cc = rank(data.cc || [], q, (c) => [countryLabel(lang, c.k), countryLabel(lang === 'tr' ? 'en' : 'tr', c.k)]).slice(0, 2)
-      .flatMap((c) => ['sat', 'rk', 'cr'].map((w, i) => (c.n[i] ? { href: `/${lang}${ccPath[w]}?country=${encodeURIComponent(c.k)}`, name: `${countryLabel(lang, c.k)} · ${CC.searchWhat[w]}`, meta: '', num: c.n[i] } : null)).filter(Boolean));
+    const cc = rank(data.cc || [], q, (c) => countryNames(c.k)).slice(0, 2)
+      .flatMap((c) => ['sat', 'rk', 'cr'].map((w, i) => (c.n[i] ? { href: `/${lang}${ccPath[w]}?country=${encodeURIComponent(c.k)}`, name: `${countryLabel(lang, c.k)} · ${CC.searchWhat[w]}`, meta: '', num: num(lang, c.n[i], 0), aka: countryNames(c.k) } : null)).filter(Boolean));
     const pg = rank(pages, q, (p) => [p.n]).slice(0, 3).map((p) => ({ href: `/${lang}${p.id === '/' ? '' : p.id}`, name: p.n, meta: '' }));
     const known = new Set(data.ast.map((o) => o.d)), shape = Object.fromEntries(data.ast.map((o) => [o.d, o.id]));
     const jpl = live.q === q.trim() ? live.rows.filter((r) => !known.has(r.des)).slice(0, 6).map((r) => ({ href: shape[r.des] ? `/${lang}/asteroids/${shape[r.des]}` : `/${lang}/sb/${String(r.des).replace(/ /g, '_')}`, name: r.full, meta: '', num: null })) : [];
@@ -53,7 +54,7 @@ export default function SiteSearch({ lang }) {
     // aynı sayfa iki grupta çıkarsa ilkinde kalır (seçim adresle tutulur: adres listede tek)
     const seen = new Set(), once = (r) => r.filter((x) => !seen.has(x.href) && seen.add(x.href));
     // adı sorguya tam uyan sonucun grubu önce: "Ay" yazan Ay'ı, "Çin" yazan ülkeyi görür, içinde "çin" geçen fırlatmayı değil
-    const yakin = (r) => Math.min(...r.map((x) => closeness(x.name.split(' · ')[0], q)));                          // ülke satırı "Çin · uydular": ad ülke
+    const yakin = (r) => Math.min(...r.flatMap((x) => (x.aka || [x.name.split(' · ')[0]]).map((n) => closeness(n, q))));   // ülke satırı "Çin · uydular": ad ülke
     return [['ast', ast], ['jpl', jpl], ['ms', ms], ['pr', pr], ['as', as], ['sat', sat], ['satcat', sc], ['pl', pl], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].map(([g, r]) => [g, once(r)]).filter(([, r]) => r.length)
       .map((x) => [...x, yakin(x[1])]).sort((a, b) => a[2] - b[2]);
   }, [q, data, lang, pages, live, liveSat, liveMs, dict]);
@@ -65,10 +66,10 @@ export default function SiteSearch({ lang }) {
   useEffect(() => {
     const s = q.trim(); if (s.length < 2) { setLive({ q: '', rows: [] }); return undefined; }
     const c = new AbortController(), tm = setTimeout(() => {
-      for (const [uc, yaz] of [['sb', setLive], ['sat', setLiveSat], ['missions', setLiveMs]]) liveRows(`/api/${uc}?find=${encodeURIComponent(s)}`, s, c.signal).then((r) => { if (r) yaz(r); });
+      for (const [uc, yaz] of [['sb', setLive], ['sat', setLiveSat], ['missions', setLiveMs]]) liveRows(uc === 'missions' ? surumlu(`/api/missions?find=${encodeURIComponent(s)}&lang=${lang}`) : `/api/${uc}?find=${encodeURIComponent(s)}`, s, c.signal).then((r) => { if (r) yaz(r); });
     }, 280);
     return () => { clearTimeout(tm); c.abort(); };
-  }, [q]);
+  }, [q, lang]);
   // seçili satır kaydırılan listede görünür kalsın (yalnız klavyeyle seçerken; fareyle gezinmek listeyi kaydırmaz)
   const kbd = useRef(false);
   useEffect(() => { if (kbd.current) { kbd.current = false; document.getElementById(`${id}-o${active}`)?.scrollIntoView({ block: 'nearest' }); } }, [active, id]);

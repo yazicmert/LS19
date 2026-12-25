@@ -47,10 +47,10 @@
   },
   {
    "id": "stardust", "name": "Stardust", "agency": "NASA", "launch": "1999-02-07", "url": "https://science.nasa.gov/mission/stardust/",
-   "en": "Brought back dust from comet Wild 2.", "tr": "Wild 2 kuyrukluyıldızından toz getirdi.",
+   "en": "Brought back dust from comet Wild 2.", "tr": "Wild 2 kuyruklu yıldızından toz getirdi.",
    "targets": [
     { "des": "5535", "name": "Annefrank", "role": "flyby", "events": [
-     { "date": "2002-11-02", "kind": "flyby", "km": 3079, "en": "Stardust flies past, rehearsing for its comet encounter.", "tr": "Stardust, kuyrukluyıldız buluşmasının provası olarak yakından geçer." }
+     { "date": "2002-11-02", "kind": "flyby", "km": 3079, "en": "Stardust flies past, rehearsing for its comet encounter.", "tr": "Stardust, kuyruklu yıldız buluşmasının provası olarak yakından geçer." }
     ] }
    ]
   },
@@ -59,7 +59,7 @@
    "en": "The first mission to bring asteroid material back to Earth.", "tr": "Dünya'ya asteroit malzemesi getiren ilk görev.",
    "targets": [
     { "des": "25143", "name": "Itokawa", "role": "sample", "primary": true, "events": [
-     { "date": "2005-09-12", "kind": "orbit", "en": "Hayabusa arrives and begins station-keeping.", "tr": "Hayabusa varır ve yakında konum tutmaya başlar." },
+     { "date": "2005-09-12", "kind": "orbit", "en": "Hayabusa arrives and begins station-keeping.", "tr": "Hayabusa varır ve asteroidin yakınında konumunu korumaya başlar." },
      { "date": "2005-11-20", "kind": "landing", "en": "Hayabusa makes its first touchdown.", "tr": "Hayabusa ilk kez yüzeye değer." },
      { "date": "2005-11-26", "kind": "sample", "en": "Hayabusa makes its second touchdown to collect surface grains.", "tr": "Hayabusa yüzey taneciği toplamak için ikinci kez yüzeye değer." },
      { "date": "2010-06-13", "kind": "sample", "en": "The sample capsule lands in Australia: the first asteroid material returned to Earth.", "tr": "Örnek kapsülü Avustralya'ya iner: Dünya'ya getirilen ilk asteroit malzemesi." }
@@ -68,13 +68,13 @@
   },
   {
    "id": "rosetta", "name": "Rosetta", "agency": "ESA", "launch": "2004-03-02", "url": "https://www.esa.int/Science_Exploration/Space_Science/Rosetta",
-   "en": "Comet 67P orbiter and lander; flew past two asteroids on the way.", "tr": "67P kuyrukluyıldızının yörünge aracı ve iniş aracı; yolda iki asteroidin yakınından geçti.",
+   "en": "Comet 67P orbiter and lander; flew past two asteroids on the way.", "tr": "67P kuyruklu yıldızının yörünge aracı ve iniş aracı; yolda iki asteroidin yakınından geçti.",
    "targets": [
     { "des": "2867", "name": "Šteins", "role": "flyby", "events": [
-     { "date": "2008-09-05", "kind": "flyby", "km": 800, "en": "Rosetta flies past on its way to comet 67P.", "tr": "Rosetta, 67P kuyrukluyıldızına giderken yakından geçer." }
+     { "date": "2008-09-05", "kind": "flyby", "km": 800, "en": "Rosetta flies past on its way to comet 67P.", "tr": "Rosetta, 67P kuyruklu yıldızına giderken yakından geçer." }
     ] },
     { "des": "21", "name": "Lutetia", "role": "flyby", "events": [
-     { "date": "2010-07-10", "kind": "flyby", "km": 3162, "en": "Rosetta flies past on its way to comet 67P.", "tr": "Rosetta, 67P kuyrukluyıldızına giderken yakından geçer." }
+     { "date": "2010-07-10", "kind": "flyby", "km": 3162, "en": "Rosetta flies past on its way to comet 67P.", "tr": "Rosetta, 67P kuyruklu yıldızına giderken yakından geçer." }
     ] }
    ]
   },
@@ -210,7 +210,7 @@
   },
   {
    "id": "tianwen2", "name": "Tianwen-2", "agency": "CNSA", "launch": "2025-05-28", "url": null,
-   "en": "Sample return from the quasi-satellite Kamoʻoalewa, then on to a comet.", "tr": "Yarı uydu Kamoʻoalewa'dan örnek getirme; ardından bir kuyrukluyıldıza.",
+   "en": "Sample return from the quasi-satellite Kamoʻoalewa, then on to a comet.", "tr": "Yarı uydu Kamoʻoalewa'dan örnek getirme; ardından bir kuyruklu yıldıza.",
    "targets": [
     { "des": "469219", "name": "Kamoʻoalewa", "role": "sample", "primary": true, "events": [
      { "date": "2026-07-01", "prec": "month", "kind": "orbit", "en": "Tianwen-2 arrives to study it and collect a sample.", "tr": "Tianwen-2, onu incelemek ve örnek almak için varır." },

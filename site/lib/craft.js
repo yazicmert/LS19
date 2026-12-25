@@ -2,8 +2,9 @@
 // Yalnız sunucu bileşenlerinde kullanılır (dosya ~360 kB).
 import DATA from '../data/craft.json';
 import { ccKeys } from './country.js';
+import { gcatDay } from './sat.js';
 
-export const CRAFT = DATA.craft, CR_RETRIEVED = DATA.retrieved, CR_GCAT = DATA.gcatUpdated;
+export const CRAFT = DATA.craft, CR_RETRIEVED = DATA.retrieved, CR_GCAT = gcatDay(DATA.gcatUpdated, DATA.retrieved);
 export const craftById = (id) => CRAFT.find((c) => c.id === id) || null;
 // görevin ülkeleri (lib/country.js anahtarları): bütün parçalarının GCAT State'i, ana aracınki önce (Cassini: ABD, Avrupa (ESA))
 export const craftCountries = (c) => ccKeys(c.state);

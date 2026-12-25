@@ -190,7 +190,7 @@ export function Scale({ v, min, max, log = false, ticks = [], label, left, right
 // boyut: nesne (daire) ve aynı ölçekte tanıdık bir başvuru
 export function Size({ km, lang }) {
   const tr = lang === 'tr', ref = km < 0.6 ? { k: 0.105, t: tr ? 'futbol sahası 105 m' : 'football pitch 105 m', shape: 'pitch' }
-    : km < 40 ? { k: 8.849, t: tr ? 'Everest yüksekliği 8,85 km' : 'height of Everest 8.85 km', shape: 'bar' } : { k: 3474.8, t: tr ? 'Ay çapı 3.475 km' : 'Moon diameter 3,475 km', shape: 'disc' };
+    : km < 40 ? { k: 8.849, t: tr ? 'Everest yüksekliği 8,85 km' : 'height of Everest 8.85 km', shape: 'bar' } : { k: 3474.8, t: tr ? 'Ay çapı 3475 km' : 'Moon diameter 3475 km', shape: 'disc' };
   const big = Math.max(km, ref.k), s = 120 / big, y = 135;
   return (
     <Svg>

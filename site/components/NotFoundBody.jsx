@@ -9,12 +9,13 @@ import { kabuk } from '@/lib/i18nKabuk';
 import { ArrowRight } from '@/components/Icon';
 import Mark from '@/components/Mark';
 
-export default function NotFoundBody() {
-  const [lang, setLang] = useState('en'), L = kabuk(lang);
+export default function NotFoundBody({ title = false }) {
+  const [lang, setLang] = useState('en'), L = kabuk(lang), other = lang === 'tr' ? 'en' : 'tr';
   useEffect(() => { const seg = window.location.pathname.split('/')[1]; if (LANGS.includes(seg)) setLang(seg); }, []);
   useEffect(() => { document.documentElement.lang = lang; document.title = `${L.nf.title} · lookstar19`; }, [lang, L]);
   return (
     <>
+      {title ? <title>{`${L.nf.title} · lookstar19`}</title> : null}
       <header className="mast mast--compact">
         <a className="skip" href="#main">{L.skip}</a>
         <div className="wrap mast__in">
@@ -27,6 +28,7 @@ export default function NotFoundBody() {
         <p className="nf__links">
           <Link className="btn btn--ink" href={`/${lang}/asteroids`}>{L.nf.index}<ArrowRight /></Link>
           <Link className="lnk" href={`/${lang}`}>{L.nf.home}<ArrowRight /></Link>
+          <button type="button" className="lnk nf__lang" lang={other} onClick={() => setLang(other)}>{other === 'tr' ? 'Türkçe' : 'English'}</button>
         </p>
       </main>
     </>

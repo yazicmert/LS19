@@ -13,7 +13,7 @@ import { Place, placeName, tjStrings } from '@/components/Place';
 import VarTip from '@/components/VarTip';
 import PlanetKinds, { orbitLines } from '@/components/PlanetKinds';
 import { withViz } from '@/components/viz';
-import { craftViz, flybyViz } from '@/components/vizRows';
+import { craftViz, flybyViz, shapeWords } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { t, num, date, dateText, tblName } from '@/lib/i18n';
 import { CRAFT, CR_GCAT, craftById, craftCountries, modelsOf, sizeOf } from '@/lib/craft';
@@ -156,7 +156,7 @@ export default async function Craft({ params }) {
                       <td>{p.pl && p.pl !== p.name ? p.pl : '—'}</td>
                       <td className="r">{p.mass ? num(lang, p.mass, 0) : '—'}</td>
                       <td className="r mono">{[p.len, p.dia, p.span].map((x) => (x ? num(lang, x, 1) : '–')).join(' × ')}</td>
-                      <td>{p.shape || '—'}</td>
+                      <td>{p.shape ? <span title={`GCAT: ${p.shape}`}>{shapeWords(lang, p.shape)}</span> : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -165,7 +165,7 @@ export default async function Craft({ params }) {
           </section>
         ) : null}
 
-        <section className="rec__sec" aria-labelledby="tl-h">
+        {c.events.length ? <section className="rec__sec" aria-labelledby="tl-h">
           <div className="sec__head"><h2 id="tl-h" className="sec__title">{C.tlT}</h2></div>
           <p className="ca__lead">{C.tlLead(num(lang, c.events.length, 0))}</p>
           <div className="yrs">
@@ -193,8 +193,8 @@ export default async function Craft({ params }) {
               </details>
             ))}
           </div>
-        </section>
-        <p className="note">{C.src(date(lang, c.instrD), CR_GCAT)}</p>
+        </section> : null}
+        <p className="note">{C.src(date(lang, c.instrD), date(lang, CR_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>

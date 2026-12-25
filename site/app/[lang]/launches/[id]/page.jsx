@@ -6,7 +6,8 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import LaunchDetail from '@/components/LaunchDetail';
 import { pageMeta } from '@/lib/seo';
-import { t, netLabel, date } from '@/lib/i18n';
+import { t, netLabel, date, ll2tr, padPlace } from '@/lib/i18n';
+import { isAbbr } from '@/lib/orbit-shapes';
 import { getLaunch } from '@/lib/launches';
 import { mapLaunchDetail, gcatByTag, recentFlights } from '@/lib/launch-detail';
 import { objectsForLaunch } from '@/lib/launch-objects';
@@ -30,10 +31,10 @@ const titleOf = (L, d) => d.mission.name || L.unknownTitle(d.vehicle.short || d.
 export async function generateMetadata({ params }) {
   const { lang, id } = await params, L = t(lang).launch, r = await load(id);
   if (!r.d) return { title: L.title };
-  const d = r.d, orbit = d.mission.orbit ? d.mission.orbit.abbrev || d.mission.orbit.name : null;
+  const d = r.d, orbit = d.mission.orbit ? (isAbbr(d.mission.orbit.abbrev) ? d.mission.orbit.abbrev : ll2tr(lang, 'orbit', d.mission.orbit.abbrev, d.mission.orbit.name)) : null;
   return pageMeta(lang, `/launches/${d.id}`, {
     title: titleOf(L, d),
-    description: [d.payload === 'unknown' ? L.unknownPayload : d.mission.type, d.vehicle.name, d.provider && d.provider.name, orbit, d.pad.location, netLabel(lang, d.net, d.precision)].filter(Boolean).join(' · '),
+    description: [d.payload === 'unknown' ? L.unknownPayload : ll2tr(lang, 'type', d.mission.type), d.vehicle.name, d.provider && d.provider.name, orbit, padPlace(lang, d.pad.location), netLabel(lang, d.net, d.precision)].filter(Boolean).join(' · '),
   });
 }
 

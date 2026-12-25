@@ -55,3 +55,5 @@ export function globeSummary(rows) {
   }
   return { groups: [...groups.values()].map((x) => ({ ...x, abbrev: [...x.abbrev] })).sort((a, b) => (a.id === 'other') - (b.id === 'other') || b.n - a.n), pads: [...pads.values()] };
 }
+// yörünge kısaltması mı (LEO, GTO), yoksa kısaltma alanına yazılmış sözcük mü (Elliptical, Mars, Lunar flyby): sözcük dile çevrilir
+export const isAbbr = (s) => !!s && !/^[A-Z][a-z]{3,}(?: [a-z]+)?$/.test(s);

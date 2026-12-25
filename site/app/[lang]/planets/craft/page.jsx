@@ -5,7 +5,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import CraftBrowser from '@/components/CraftBrowser';
 import { pageMeta } from '@/lib/seo';
-import { t } from '@/lib/i18n';
+import { t, date } from '@/lib/i18n';
 import { BODIES } from '@/lib/planets';
 import { CRAFT, CR_GCAT, craftCountries } from '@/lib/craft';
 import { smallBySlug, smallName } from '@/lib/smallbodies';
@@ -33,7 +33,7 @@ export default async function Missions({ params }) {
         <p className="page__lead">{CC.lead}</p>
         <CraftBrowser lang={lang} rows={rows} worlds={worlds} />
         <p className="note">{CC.note}</p>
-        <p className="note">{CC.src(CR_GCAT)}</p>
+        <p className="note">{CC.src(date(lang, CR_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>

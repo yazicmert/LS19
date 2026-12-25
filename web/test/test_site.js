@@ -175,7 +175,7 @@ check('değişiklik raporu: yeni çözüm ve Sentry durum değişimi yazılır; 
   c1.stop.length === 0 && c1.notes.some((x) => /119/.test(x)) && c1.notes.some((x) => /Sentry durumu listed → removed/.test(x)) && c2.stop.length === 1 && c3.stop.some((x) => /azaldı/.test(x)) && J.compare(data, data).notes.length === 0);
 const sp = J.splitApproaches(apo.approaches, data.retrieved);
 check('yakın geçişler: verinin alındığı güne göre geçmiş / sıradaki', sp.past.every((c) => c.date < data.retrieved) && sp.next.every((c) => c.date >= data.retrieved) && sp.past.length + sp.next.length === apo.approaches.length);
-check('biçim: bilimsel gösterim ve CAD zaman belirsizliği', I.sci('tr', 1.9673e-10) === '2,0 × 10⁻¹⁰' && I.sci('en', 0.0123) === '0.012' && I.tSigma('en', '< 00:01') === '< 1 min' && I.tSigma('tr', '2_09:08') === '2 g 9 sa 8 dk' && I.tSigma('en', '13:02') === '13 h 2 min');
+check('biçim: bilimsel gösterim ve CAD zaman belirsizliği', I.sci('tr', 1.9673e-10) === '2,0 × 10⁻¹⁰' && I.sci('en', 0.0123) === '0.012' && I.tSigma('en', '< 00:01') === '< 1 min' && I.tSigma('tr', '2_09:08') === '2 gün 9 sa 8 dk' && I.tSigma('en', '13:02') === '13 h 2 min');
 // fırlatma tarihinin kesinliği
 const P = (n) => Lc.precisionOf(n);
 check('fırlatma kesinliği: dakika/saniye kesin; saat; ay; çeyrek; yarıyıl; yıl; bilinmeyen güne yuvarlanır', P('Minute').kind === 'exact' && P('Second').kind === 'exact' && P(null).kind === 'exact' && P('Hour').kind === 'hour'
@@ -800,7 +800,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /\?country=\$\{encodeURIComponent\(k\)\}/.test(CL) && !/use client|useState|useEffect/.test(CL) && /sat: '\/satellites', rk: '\/rockets', cr: '\/planets\/craft'/.test(CL)
     && [RKp, CRp, SRw].every((x) => /\['i:globe', /.test(x)) && /what="sat"/.test(SRw) && /what="rk"/.test(RKp) && /what="cr"/.test(CRp)
     && ['satellites/[id]', 'sat/[norad]'].every((p) => /<CountryLinks lang=\{lang\} keys=\{ccKeys\(G\.state\)\} what="sat"/.test(rd(`../../site/app/[lang]/${p}/page.jsx`)))
-    && en.cc.linkT.sat('Japan') === 'All satellites from Japan' && tr.cc.linkT.rk('Japonya') === 'Tüm Japonya roketleri' && tr.cc.linkT.cr('Avrupa (ESA)') === 'Tüm Avrupa (ESA) gezegen görevleri' && tr.cc.linkT.ms('Japonya') === 'Tüm Japonya fırlatma ve görevleri');
+    && en.cc.linkT.sat('Japan') === 'Satellites: Japan' && tr.cc.linkT.rk('Japonya') === 'Roketler: Japonya' && tr.cc.linkT.cr('Avrupa (ESA)') === 'Gezegen görevleri: Avrupa (ESA)' && tr.cc.linkT.ms('Japonya') === 'Fırlatmalar ve görevler: Japonya');
   check('görev dizini /planets/craft: bütün araçlar, ülke ve hedef süzgeci, sitemap\'te, gezegenler dizininden ve araç sayfasından bağlı; site araması ülke adını süzülmüş listelere bağlar',
     /CraftBrowser lang=\{lang\} rows=\{rows\} worlds=\{worlds\}/.test(CPg) && /cc: craftCountries\(c\)/.test(CPg) && /^'use client'/.test(CB) && /'\/planets\/craft', 'monthly'/.test(rd('../../site/app/sitemap.js'))
     && /planets\/craft`\}>\{L\.cc\.homeLink\}/.test(rd('../../site/app/[lang]/planets/page.jsx')) && /planets\/craft`\}>\{L\.cc\.title\}/.test(CRp)
@@ -943,9 +943,9 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     DESIGNS.length > 850 && new Set(DESIGNS.map((d) => d.key)).size === DESIGNS.length && !sahipsiz.length && DESIGNS.every((d) => (d.bus || d.name || d.ids) && [d.ref, d.img].every((x) => !x || (x[0] && /^https:/.test(x[1]))))
     && DESIGNS.some((d) => d.img) && /T\.drawn \? \(T\.img \? \(T\.approx \? M\.photoPart : M\.photo\) : M\.noPhoto\)/.test(satPg) && [en, tr].every((L) => ['photo', 'photoPart', 'noPhoto'].every((q) => typeof L.satcat.tip[q] === 'function') && L.satcat.tip.img));
   check(`uydu tipleri katalogun en az %98'ini kapsar (${n} / ${CATJ.sats.length})`, n > CATJ.sats.length * 0.98);
-  check('uydu tipi sayfada "temsili" diye yazılır, iki dilde; model derlemede kopyalanır',
+  check('uydu tipi sayfada "temsilî" diye yazılır, iki dilde; model derlemede kopyalanır',
     /satType\(s\)/.test(satPg) && /M\[T\.kind\]/.test(satPg) && [en, tr].every((L) => ['viewer', 'type', 'class'].every((q) => typeof L.satcat.tip[q] === 'function') && ['src', 'ref', 'extent'].every((q) => L.satcat.tip[q]))
-    && /^Representative model/.test(en.satcat.tip.type('x')) && /^Temsili model/.test(tr.satcat.tip.class('x')) && /pk: 'tip', dir: 'public\/models\/tip'/.test(rd('../../site/scripts/modeller.mjs')));
+    && /^Representative model/.test(en.satcat.tip.type('x')) && /^Temsilî model/.test(tr.satcat.tip.class('x')) && /pk: 'tip', dir: 'public\/models\/tip'/.test(rd('../../site/scripts/modeller.mjs')));
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }

@@ -25,9 +25,10 @@ export function asteroidEvents(o, lang, today, missions) {
   ev.push(...missionEvents(o.des, lang, missions));
   return finish(ev, today);
 }
-export function satEvents(s, lang, today, events) {
+// yer: fırlatma üssünün dile göre adı (lib/sites.js satSite); verilmezse GCAT'in resmî adı
+export function satEvents(s, lang, today, events, yer = null) {
   const H = t(lang).hist, ev = [], G = s.gcat;
-  if (G && G.launch && G.launch.date) ev.push({ date: G.launch.date.iso, time: G.launch.date.time, kind: 'launch', text: H.launch(G.launch.vehicle, G.launch.site), src: H.src.gcat });
+  if (G && G.launch && G.launch.date) ev.push({ date: G.launch.date.iso, time: G.launch.date.time, kind: 'launch', text: H.launch(G.launch.vehicle, yer || G.launch.site), src: H.src.gcat });
   if (G && G.sdate && G.launch && G.launch.date && G.sdate.iso !== G.launch.date.iso) ev.push({ date: G.sdate.iso, time: G.sdate.time, kind: 'data', text: H.sep, src: H.src.gcat });
   if (G && G.ddate && /^(R|D|L|AR)$/.test(G.status || '')) ev.push({ date: G.ddate.iso, kind: 'end', text: H.reentry, src: H.src.gcat });
   for (const m of (events.satellites[s.id] || [])) ev.push({ date: m.date, prec: m.prec, kind: m.kind, text: m[lang] || m.en, mission: m.mission, src: H.src.mission });

@@ -3,7 +3,7 @@
 // ve bu satırların başvurduğu fırlatma, kurum ve fırlatma yeri satırları. GCAT ham biçiminde saklanır; okurken lib/sat.js mapGcat ile
 // zengin uydu sayfalarıyla aynı biçime çevrilir. Yörünge (GP) bu dosyada yok: sunucu LS19'un 2 saatlik kopyasından okur (lib/satcat-live.js).
 import { mapGp, mapGcat, orgName, orgShort } from './sat.js';
-import { norm } from './search.js';
+import { norm, norms } from './search.js';
 import { ccKey, countryLabel, validCc } from './country.js';
 
 // GCAT satcat sütunları (+ psatcat'ten Program, Category); ilk sütun NORAD numarası (sayı)
@@ -77,7 +77,7 @@ export const progGroup = (p) => (p ? String(p).split(/[\s-]/)[0] || null : null)
 // ülke (lib/country.js): ortak anahtar ve iki dilde ad (ülke sütununa göre sıralama sayfanın dilinde)
 const ccOf = (st) => { const cc = ccKey(st); return { cc, ce: cc ? countryLabel('en', cc) : null, ct: cc ? countryLabel('tr', cc) : null }; };
 // sunucu dizini: GP (ham OMM dizisi) + özet + modelli uyduların kimlikleri. Satırlar süzgeç ve sıralama içindir; tam kayıt satRecordOf ile
-export function buildIndex(gp, cat, modelIds = new Set()) {
+export function buildIndex(gp, cat, modelIds = new Set(), adlar = new Map()) {
   const tables = catTables(cat), byNorad = new Map(cat.sats.map((r) => [r[0], r])), rows = [], raw = new Map();
   const ix = Object.fromEntries(cat.cols.map((c, i) => [c, i]));
   for (const g of gp) {
@@ -90,7 +90,7 @@ export function buildIndex(gp, cat, modelIds = new Set()) {
     rows.push({
       k, n: o.name || String(k), c: o.cospar, r: o.derived.regime, sso: o.derived.sso, hp: o.derived.perigee, ha: o.derived.apogee, i: o.elements.i, p: o.derived.period,
       oc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: mass > 0 ? mass : null, mq, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
-      key: [o.name, a && a[ix.Name], a && a[ix.PLName], o.cospar, ...os, ...native].filter(Boolean).map(norm), ks: String(k),
+      key: [o.name, a && a[ix.Name], a && a[ix.PLName], o.cospar, ...os, ...native, ...(adlar.get(String(k)) || [])].filter(Boolean).map(norm), ks: String(k),
     });
   }
   return { rows, raw, cat, tables, byNorad, states: cat.states || {} };
@@ -123,10 +123,10 @@ function score(r, k, digits) {
 }
 const pub = (r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, sso: r.sso, hp: r.hp, ha: r.ha, i: r.i, p: r.p, o: r.o, s: r.s, cc: r.cc, y: r.y, m: r.m, ...(r.mq ? { mq: true } : {}), M: r.M });
 export function queryCat(index, Q) {
-  const k = norm(Q.q), digits = /^\d+$/.test(k);
+  const K = norms(Q.q), digits = /^\d+$/.test(K[0] || '');
   let rows = index.rows.filter((r) => (!Q.regime || r.r === Q.regime) && (!Q.state || r.s === Q.state) && (!Q.country || r.cc === Q.country) && (!Q.owner || r.oc.includes(Q.owner)) && (!Q.prog || r.g === Q.prog) && (!Q.sso || r.sso) && (!Q.model || r.M));
   let sc = null;
-  if (k) { sc = new Map(); rows = rows.filter((r) => { const s = score(r, k, digits); if (s) sc.set(r, s); return s > 0; }); }
+  if (K.length) { sc = new Map(); rows = rows.filter((r) => { const s = Math.max(...K.map((k) => score(r, k, digits))); if (s) sc.set(r, s); return s > 0; }); }
   const get = CAT_SORTS[Q.sort] || CAT_SORTS.norad, sgn = Q.dir === 'desc' ? -1 : 1, rel = sc && Q.sort === 'norad' && Q.dir === 'asc';
   rows.sort((a, b) => {
     if (rel) { const d = sc.get(b) - sc.get(a); if (d) return d; }

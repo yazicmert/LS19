@@ -57,7 +57,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
     ['i:cal', S.date, dateText(lang, So.date), null],
     ['i:eye', S.obs, num(lang, So.nObs, 0), null],
     (So.nDel || So.nDop) ? ['i:eye', S.radar, `${num(lang, So.nDel || 0, 0)} / ${num(lang, So.nDop || 0, 0)}`, null] : null,
-    ['Δt', S.arc, So.first && So.last ? `${dateText(lang, So.first)} – ${dateText(lang, So.last)}` : null, null, null, o.dataArc != null ? `${num(lang, o.dataArc, 0)} ${A.days}` : null],
+    ['Δt', S.arc, So.first && So.last ? `${dateText(lang, So.first)} – ${dateText(lang, So.last)}` : null, null, null, o.dataArc != null ? `${num(lang, o.dataArc, 0)} ${o.dataArc === 1 ? A.day1 : A.days}` : null],
     ['σ', S.rms, num(lang, So.rms, 3), '″'],
     ['U', S.u, u == null ? null : String(u), null, null, S.uMeaning(u)],
   ];
@@ -85,7 +85,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
     [el.q]: { node: top('q'), text: V.q },
     [el.ad]: open ? null : { node: top('Q'), text: V.Q },
     [el.per]: open ? null : { node: <Ticks value={E.per} unit={365.25} lang={lang} unitLabel={tr ? 'Dünya yılı: 365,25 gün' : 'Earth year: 365.25 days'} valueLabel={`P = ${num(lang, E.per, 1)} ${A.days}`} />, text: V.per },
-    [el.moid]: o.moid != null ? { node: <Ladder ld={ld(o.moid)} lang={lang} label={`MOID = ${sig(lang, ld(o.moid), 3)} LD`} />, text: V.moid } : null,
+    [el.moid]: o.moid != null ? { node: <Ladder ld={ld(o.moid)} lang={lang} label={`MOID = ${sig(lang, ld(o.moid), 3)} ${tr ? 'Ay uzaklığı' : 'lunar distances'}`} />, text: V.moid } : null,
     [el.H]: P.H != null ? { node: <Scale v={P.H} min={Math.min(0, Math.floor(P.H))} max={Math.max(30, Math.ceil(P.H))} lang={lang} label={`H = ${num(lang, P.H, 2)}`} ticks={[[0, '0'], [10, '10'], [17.75, '1 km'], [22, '140 m'], [30, '30']]} left={tr ? 'parlak' : 'bright'} right={tr ? 'sönük' : 'faint'} />, text: V.H } : null,
     [el.D]: P.diameter != null ? { node: <Size km={P.diameter} lang={lang} />, text: V.D } : null,
     [el.rot]: P.rotPer != null ? { node: <Spin h={P.rotPer} lang={lang} />, text: V.rot } : null,
@@ -131,7 +131,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
             {off < 0.8 || off > 1.25 ? <p className="el__note">{A.modelDiff(sig(lang, mD, 2), sig(lang, P.diameter, 2))}</p> : null}
             {M ? (
               <div className="rec__act">
-                <a className="btn btn--cobalt" href={ls19Link(LS19_URL, o)} rel="noopener">{A.openLS19}<ArrowOut /></a>
+                <a className="btn btn--cobalt" href={`${ls19Link(LS19_URL, o)}&lang=${lang}`} rel="noopener">{A.openLS19}<ArrowOut /></a>
                 <p className="rec__actnote">{A.openLS19Note}</p>
               </div>
             ) : null}
@@ -203,7 +203,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
             <li>{A.srcOrbit(date(lang, retrieved))} <a href={`https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(o.des)}`} rel="noopener">JPL SBDB<ArrowOut size={11} /></a></li>
             {o.neo || o.approaches.length ? <li>{A.srcCad(date(lang, retrieved))} <a href={`https://ssd-api.jpl.nasa.gov/cad.api?des=${encodeURIComponent(o.des)}&date-min=${cad.range[0]}&date-max=${cad.range[1]}&dist-max=${cad.maxAu}`} rel="noopener">CAD API<ArrowOut size={11} /></a></li> : null}
             {sen ? <li>{A.srcSentry(date(lang, retrieved))} <a href={`https://ssd-api.jpl.nasa.gov/sentry.api?des=${encodeURIComponent(o.des)}`} rel="noopener">Sentry API<ArrowOut size={11} /></a></li> : null}
-            {spec ? <li>{Sp.src}{spec.survey ? Sp.orig(spec.survey) : Sp.origNone}. <a href="https://doi.org/10.1051/0004-6361/202243587" rel="noopener">A&amp;A 665, A26<ArrowOut size={11} /></a></li> : null}
+            {spec ? <li>{Sp.src}{(spec.survey ? Sp.orig(spec.survey) : Sp.origNone).replace(/\.?$/, '.')} <a href="https://doi.org/10.1051/0004-6361/202243587" rel="noopener">A&amp;A 665, A26<ArrowOut size={11} /></a></li> : null}
             {M ? <li>{A.srcModel}: {M.source[lang]}. <Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li> : null}
           </ul>
         </section>

@@ -159,7 +159,7 @@ export default async function Site({ params }) {
             </>
           ) : null}
           <p className="note">{L.countNote}</p>
-          <p className="note">{L.src(date(lang, SITES_RETRIEVED), SITES_UPDATED)} {L.gcat}: {s.gcat.join(', ')}.</p>
+          <p className="note">{L.src(date(lang, SITES_RETRIEVED), date(lang, SITES_UPDATED))} {L.gcat}: {s.gcat.join(', ')}.</p>
         </section>
       </main>
       <Footer lang={lang} />

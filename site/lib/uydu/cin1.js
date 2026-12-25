@@ -110,5 +110,5 @@ export default [
   { key: 'ks1q', en: 'KS-1Q', tr: 'KS-1Q', bus: ['KS-1'], approx: true },
   { key: 'dear5', en: 'DEAR-5 (Dier-5)', tr: 'DEAR-5 (Dier-5)', bus: ['DEAR A10'], approx: true },
   { key: 'csshq', en: 'Chinese reusable test spacecraft', tr: 'Çin yeniden kullanılabilir deneme aracı', bus: ['CSSHQ'], approx: true },
-  { key: 'cz2_kademe2', en: 'Long March 2C second stage', tr: 'Uzun Yürüyüş 2C ikinci kademesi', bus: ['CZ-2 Stage 2'], approx: true },
+  { key: 'cz2_kademe2', en: 'Long March 2C (Chang Zheng 2C) second stage', tr: 'Uzun Yürüyüş 2C (Chang Zheng 2C) ikinci kademesi', bus: ['CZ-2 Stage 2'], approx: true },
 ];

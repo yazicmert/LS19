@@ -7,7 +7,7 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, dateText, tblName } from '@/lib/i18n';
+import { t, num, date, dateText, tblName, wikiName } from '@/lib/i18n';
 import { fmtDur, fmtEva } from '@/lib/duration';
 import { trOf } from '@/lib/ceviri';
 import { ASTRONAUTS, AS_RETRIEVED, astronautBySlug, flightsOf, bioText, STATUS_GROUP } from '@/lib/insanli';
@@ -19,7 +19,7 @@ export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params, a = astronautBySlug(slug); if (!a) return {};
   const A = t(lang).as;
-  return pageMeta(lang, `/astronauts/${slug}`, { title: a.name, description: `${A.ty[a.type] || a.type || ''}${a.ag ? `, ${a.ag}` : ''}: ${a.nf} ${A.rows.nf.toLowerCase()}${a.tis ? `, ${fmtDur(lang, a.tis, 2)}` : ''}. Launch Library 2.` });
+  return pageMeta(lang, `/astronauts/${slug}`, { title: a.name, description: `${[A.ty[a.type] || a.type, a.ag].filter(Boolean).join(', ') || a.name}: ${A.nfN(a.nf)}${a.tis ? `, ${fmtDur(lang, a.tis, 2)}` : ''}. Launch Library 2.` });
 }
 export default async function Astronaut({ params }) {
   const { lang, slug } = await params, a = astronautBySlug(slug); if (!a) notFound();
@@ -68,7 +68,7 @@ export default async function Astronaut({ params }) {
                   ) : <><div lang="en">{paras(a.bio)}</div><p className="note">{A.bioNote} {lic}</p></>;
                 })()}
                 <p className="note">{A.bioOld}</p>
-                {a.wiki && /^https:\/\/[a-z]+\.wikipedia\.org\//.test(a.wiki) ? <p><a className="lnk" href={a.wiki} rel="noopener noreferrer">{A.wiki}</a></p> : null}
+                {a.wiki && /^https:\/\/[a-z]+\.wikipedia\.org\//.test(a.wiki) ? <p><a className="lnk" href={a.wiki} rel="noopener noreferrer">{wikiName(lang, a.wiki)}</a></p> : null}
               </section>
             ) : null}
           </div>

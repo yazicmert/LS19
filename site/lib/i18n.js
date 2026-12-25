@@ -4,9 +4,13 @@ import { kabuk } from './i18nKabuk.js';
 
 const KABUK = { en: kabuk('en'), tr: kabuk('tr') };                                // tarayıcıda her sayfada gereken metinler ayrı dosyada
 
+// İngilizce cümle içi: sayıya göre tekil/çoğul ("1 event", "3 events"; n sayı ya da biçimlenmiş metin) ve artikelli ad ("the Moon")
+const say = (n, w) => `${n} ${w}${String(n) === '1' ? '' : 's'}`;
+const the = (name) => (name === 'Moon' ? 'the Moon' : name);
+
 const T = {
   en: {
-    other: 'Türkçe',
+    dil: 'en', other: 'Türkçe',
     circular: 'Circular No.',
     nav: { asteroids: 'Asteroids', planets: 'Planets', missions: 'Missions', satellites: 'Satellites', rockets: 'Rockets', launches: 'Launches', sites: 'Launch sites', sources: 'Sources', ls19: 'Open LS19', main: 'Main menu', crumb: 'Breadcrumb' },
     skip: KABUK.en.skip,
@@ -117,7 +121,7 @@ const T = {
       objLead: (n) => `${n} active ${n === 1 ? 'satellite' : 'satellites'} from this launch in CelesTrak’s catalogue. Heights and period are derived from the mean elements (SGP4), not measured directly.`,
       objNone: 'No active satellite from this launch is in CelesTrak’s GP catalogue yet. New objects usually appear within a few days; rocket bodies and debris are not in the active group.',
       objUnavailable: 'The CelesTrak catalogue copy could not be read just now; this block is filled when the page refreshes.',
-      gcatLead: (veh, n) => `The ${n} most recent flights of ${veh} in Jonathan McDowell’s GCAT. They show what this vehicle usually carries and from where; they are not the payload of this launch.`,
+      gcatLead: (veh, n) => (String(n) === '1' ? `The only earlier flight of ${veh} in Jonathan McDowell’s GCAT. It shows what this vehicle has carried and from where; it is not the payload of this launch.` : `The ${n} most recent flights of ${veh} in Jonathan McDowell’s GCAT. They show what this vehicle usually carries and from where; they are not the payload of this launch.`),
       gcatRecLead: 'GCAT, the general catalogue of launches, records this launch as:',
       gcatCols: { date: 'Date (UTC)', flight: 'Flight', mission: 'Payload (GCAT)', site: 'Site', outcome: 'Outcome' },
       out: { S: 'Success', F: 'Failure', U: 'Unknown', E: 'Pad explosion' },
@@ -148,9 +152,9 @@ const T = {
       },
       flown: 'This launch is no longer in the upcoming list; the record below is the source’s current one.',
       orbitTypical: {
-        LEO: 'about 160–2,000 km altitude; one orbit takes about 88–127 minutes',
+        LEO: 'about 160–2000 km altitude; one orbit takes about 88–127 minutes',
         VLEO: 'below about 450 km; needs frequent reboosts against drag',
-        SSO: 'about 500–1,000 km, inclination about 96–99°; passes over each place at the same local solar time',
+        SSO: 'about 500–1000 km, inclination about 96–99°; passes over each place at the same local solar time',
         PO: 'inclination near 90°: passes over both poles',
         MEO: 'between 2000 and 35,786 km; navigation satellites fly at about 19,000–23,000 km',
         GEO: '35,786 km above the equator, inclination near 0°; one orbit per sidereal day, so it stays over one longitude',
@@ -192,7 +196,7 @@ const T = {
       srcModel: 'Shape model',
       back: 'All 33 objects',
       arc: 'Data arc',
-      days: 'days',
+      day1: 'day', days: 'days',
       years: 'years',
       hours: 'h',
       km: 'km',
@@ -257,7 +261,7 @@ const T = {
       body: 'Spacecraft',
       b: { catalog: 'GCAT entry', owner: 'Operator at launch', state: 'Country at launch', manufacturer: 'Manufacturer', bus: 'Bus', mass: 'Launch mass', dry: 'Dry mass', dims: 'Length × diameter × span', shape: 'Shape' },
       launch: 'Launch',
-      l: { date: 'Date (UTC)', vehicle: 'Vehicle', flight: 'Flight', site: 'Site', cospar: 'COSPAR ID' },
+      l: { date: 'Date (UTC)', vehicle: 'Rocket', flight: 'Flight', site: 'Site', cospar: 'COSPAR ID' },
       model: 'Shape model',
       m: { title: 'Model', same: 'Model of the same design', source: 'Source', size: 'Longest extent' },
       back: 'Satellites with 3D models',
@@ -365,7 +369,7 @@ const T = {
       cls: 'Orbit class', hmax: 'Brighter than', hOpt: (h) => `H ≤ ${h}`, dKnown: 'Diameter known', m3d: 'With a 3D shape model',
       m3dLead: (n) => `To see the ${n} with a real 3D shape model, use the “With a 3D shape model” filter.`,
       find: 'Name, number or designation',
-      findNote: (n) => `${n} objects whose name, number or designation starts with this. Filters and sorting apply to the full list.`,
+      findNote: (n) => `${say(n, 'object')} whose name, number or designation starts with this. Filters and sorting apply to the full list.`,
       cols: { num: '#', name: 'Asteroid', cls: 'Class', H: 'H', D: 'D (km)', a: 'a (au)', e: 'e', i: 'i (°)', moid: 'MOID (au)', first: 'First obs. used' },
       page: (p, n) => `Page ${p} of ${n}`, prev: 'Previous', next: 'Next',
       findPart: 'JPL answered only part of this search; the list may be incomplete.',
@@ -480,7 +484,7 @@ const T = {
       derivedNote: 'Ratios to Earth, perihelion and aphelion (a(1 ∓ e)), °C, the Moon’s escape speed and Pluto’s tilt (the angle between its IAU pole and its orbit) are derived from the JPL and IAU values.', asOf: (d) => `as of ${d}`,
       viewer: (n) => `${n}, textured globe`, loading: 'Loading the globe…', error: 'The globe could not be drawn.', hint: 'Drag to turn',
       partial: 'Grey areas have never been imaged: Pluto’s far south was in polar night when New Horizons flew past in July 2015, and the hemisphere facing Charon was seen only from afar, at low resolution, on the approach.',
-      msT: 'Spacecraft', msLead: (n, name) => `${n} sent to ${name} or passing by it, oldest first: flybys, orbiters, landers, rovers, impactors and probes, including those that failed. A name after an outcome is another craft on the same launch.`,
+      msT: 'Spacecraft', msLead: (n, name) => `${say(n, 'mission')} sent to ${the(name)} or passing by it, oldest first: flybys, orbiters, landers, rovers, impactors and probes, including those that failed. A name after an outcome is another craft on the same launch.`,
       msNone: 'Earth is where every mission starts: see the satellites and launches instead.', msNoneLinks: [['satellites', 'Satellites'], ['launches', 'Launches']],
       earth: { title: 'Moon, satellites and launches', lead: 'Earth has one natural moon. Every spacecraft starts here, so its satellites and launches have sections of their own.', moonCls: 'Earth’s only natural satellite', sat: 'Every active satellite: orbit, operator, 3D models', launch: 'Upcoming launches and the full record since 1957', sites: 'Every launch site, its record and the fuel cost of its latitude' },
       kinds: { orbit: 'Orbited', landed: 'Landed', rover: 'Rover', probe: 'Atmospheric probe', impact: 'Impact', flyby: 'Flyby', landFail: 'Landing failed', missed: 'Missed', noOrbit: 'Could not enter orbit', silent: 'Passed without contact', lost: 'Lost on arrival', failed: 'Did not reach it' },
@@ -507,7 +511,7 @@ const T = {
       viewer: (n) => `${n}, textured globe`, shapeViewer: (n) => `${n}, shape model`, loading: 'Loading…', error: 'The view could not be drawn.', hint: 'Drag to turn', size: 'Mean radius',
       partial: 'Grey areas have never been imaged: Voyager 2 saw only the southern hemispheres of the moons of Uranus and Neptune, and New Horizons mainly one face of Charon.',
       surface: 'Titan’s surface beneath its haze, mapped by Cassini in the near-infrared; in visible light Titan is a featureless orange ball.',
-      msT: 'Spacecraft', msLead: (n, name) => `${n} that entered ${name}’s own sphere of influence, from GCAT.`,
+      msT: 'Spacecraft', msLead: (n, name) => `${n} spacecraft that entered ${name}’s own sphere of influence, from GCAT.`,
       msNone: (name, planet) => `GCAT records no spacecraft inside ${name}’s own sphere of influence; spacecraft that photographed it in passing are listed under ${planet}.`,
       src: (d, g) => `Orbit: JPL SSD mean orbital elements of planetary satellites; physical data: JPL planetary satellite physical parameters; discovery: JPL discovery circumstances; retrieved ${d}. Spacecraft: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Map or shape model: NASA/JPL-Caltech, Eyes on the Solar System.`,
     },
@@ -535,7 +539,7 @@ const T = {
       lead: (n, p) => `Every orbital and deep-space launch since Sputnik in 1957: ${n} missions carrying ${p} payloads. Each one has its own record with the rocket, launch site, result, target orbit and what it carried; payloads link to their satellite or spacecraft pages.`,
       kinds: { crew: 'Crewed', moon: 'Moon', planet: 'Planets and small bodies', deep: 'Deep space', sat: 'Earth orbit' },
       ok: { S: 'Success', F: 'Failure', P: 'Partial', N: 'Not launched' },
-      held: { E: 'lost on the pad before lift-off', A: 'aborted on the pad after engine start' }, atm: 'test flight inside the atmosphere (did not reach space)',
+      held: { E: 'lost on the pad before lift-off', A: 'aborted on the pad after engine start' }, air: 'Air launch (released from a carrier aircraft)', atm: 'test flight inside the atmosphere (did not reach space)',
       orb: { LEO: 'low Earth orbit', SSO: 'Sun-synchronous orbit', GTO: 'geostationary transfer orbit', GEO: 'geostationary orbit', ISS: 'space station orbit (ISS)', MOL: 'Molniya orbit', MEO: 'medium Earth orbit', HEO: 'highly elliptical orbit', EEO: 'escape trajectory', DSO: 'very high Earth orbit (apogee beyond 150,000 km)', LSS: 'space station orbit (Salyut, Mir, Tiangong and others)', STO: 'supersynchronous transfer orbit', MTO: 'transfer orbit to medium Earth orbit', SUB: 'suborbital (into space and back without orbiting)' },
       f: { find: 'Name, rocket or payload', ph: 'Apollo 11, Starlink, Hubble, 1990-037', kind: 'Type', country: 'Country', decade: 'Decade', year: 'Year', lg: 'Launching country', ok: 'Outcome', lv: 'Rocket', fe: 'Landmark missions', orb: 'Orbital only (no suborbital)' },
       decade: (d) => `${d}s`,
@@ -622,10 +626,10 @@ const T = {
       cols: { name: 'Name', country: 'Country', ag: 'Agency', nf: 'Flights', tis: 'Time in space', eva: 'Spacewalks', first: 'First flight' },
       rowsT: 'Record', rows: { country: 'Nationality', ag: 'Agency', status: 'Status', type: 'Type', born: 'Born', died: 'Died', nf: 'Spaceflights', tis: 'Time in space', eva: 'Spacewalk time', ne: 'Spacewalks', first: 'First flight', last: 'Last flight' },
       flT: 'Flights', flCols: { date: 'Launch (UTC)', name: 'Flight', role: 'Role', dur: 'Time in space', sc: 'Spacecraft' }, sub: 'suborbital',
-      bioT: 'Biography', bioNote: 'Text from Launch Library 2, mostly drawn from Wikipedia; licence:', mtNote: '', lic: 'CC BY-SA 4.0', licUrl: 'https://creativecommons.org/licenses/by-sa/4.0/', orig: 'Original text (English)', wiki: 'Wikipedia', d: 'd', h: 'h', m: 'min',
+      bioT: 'Biography', bioNote: 'Text from Launch Library 2, mostly drawn from Wikipedia; licence:', mtNote: '', lic: 'CC BY-SA 4.0', licUrl: 'https://creativecommons.org/licenses/by-sa/4.0/', orig: 'Original text (English)', nfN: (n) => say(n, 'spaceflight'),
       crewT: 'Crew', crewLead: (n) => (n === 1 ? 'One person flew on this mission.' : `${n} people flew on this mission.`), crewCols: { name: 'Name', role: 'Role', country: 'Nationality' }, notLanded: 'did not land with this crew',
       dur: 'Mission duration', sc: 'Crewed spacecraft', about: 'About the mission',
-      roles: { Commander: 'Commander', Pilot: 'Pilot', 'Command Module Pilot': 'Command Module Pilot', 'Lunar Module Pilot': 'Lunar Module Pilot', 'Mission Specialist': 'Mission Specialist', 'Payload Specialist': 'Payload Specialist', 'Flight Engineer': 'Flight Engineer', 'Spaceflight Participant': 'Spaceflight Participant', Tourist: 'Tourist', 'Research Cosmonaut': 'Research Cosmonaut', 'Science Pilot': 'Science Pilot', 'Docking Module Pilot': 'Docking Module Pilot', Operator: 'Operator', 'Commander/Operator': 'Commander/Operator', 'Senior Pilot': 'Senior Pilot', Copilot: 'Copilot', Passenger: 'Passenger' },
+      roles: { Commander: 'Commander', Pilot: 'Pilot', 'Command Module Pilot': 'Command Module Pilot', 'Lunar Module Pilot': 'Lunar Module Pilot', 'Mission Specialist': 'Mission Specialist', 'Payload Specialist': 'Payload Specialist', 'Flight Engineer': 'Flight Engineer', 'Spaceflight Participant': 'Spaceflight Participant', Tourist: 'Tourist', 'Research Cosmonaut': 'Research Cosmonaut', 'Science Pilot': 'Science Pilot', 'Docking Module Pilot': 'Docking Module Pilot', Operator: 'Operator', 'Commander/Operator': 'Commander/Operator', 'Senior Pilot': 'Senior Pilot', Copilot: 'Copilot', Passenger: 'Passenger', 'Command Pilot': 'Command Pilot', 'Spacecraft Commander': 'Spacecraft Commander', Engineer: 'Engineer', Instructor: 'Instructor', 'Research Engineer': 'Research Engineer', 'Test Engineer': 'Test Engineer', 'Medical Doctor': 'Medical Doctor', 'Research Doctor': 'Research Doctor', 'Orbital module astronaut': 'Orbital Module Astronaut', 'Descent module monitor astronaut': 'Descent Module Astronaut', 'Joint Operations Commander': 'Joint Operations Commander', 'Flight Surgeon': 'Flight Surgeon' },
       src: (d) => `Astronauts and crewed flights: The Space Devs, Launch Library 2 (ll.thespacedevs.com), retrieved ${d}. Biographies are LL2’s, mostly drawn from Wikipedia (CC BY-SA). Soviet-era cosmonauts who flew before 1992 are shown as Soviet. Missing or wrong dates, landing times and nationalities, and the three SpaceShipOne flights, are corrected from J. McDowell’s human spaceflight database (planet4589.org), CC BY 4.0. The corrected spacewalk totals of 15 people were checked against that database; most of the exact figures come from agency reports we could read only as search extracts.`,
       all: 'All astronauts', link: 'Astronauts: everyone who has flown',
     },
@@ -650,21 +654,21 @@ const T = {
       modelNote: '3D models: NASA/JPL-Caltech (Eyes on the Solar System), NASA 3D Resources and science.nasa.gov, simplified for the web.',
       whereT: 'Where it went', whereLead: 'Every planet and large moon it reached, with what happened there.',
       close: (d) => `closest approach ${d} km`, orbit: (p, a, i) => `orbit ${p} × ${a} km${i != null ? `, ${i}° inclination` : ''}`, later: (p, a, d) => `later ${p} × ${a} km (${d})`,
-      payT: 'Payload', payLead: (n) => `${n} instruments, as listed in NASA’s NSSDCA Master Catalog.`, payCols: { n: 'Instrument', pi: 'Principal investigator' },
-      payLeadAgency: (n) => `${n} science instruments, from the agency’s own mission pages (NASA’s NSSDCA catalogue has no entry).`, paySrc: 'Source:',
+      payT: 'Payload', payLead: (n) => `${say(n, 'instrument')}, as listed in NASA’s NSSDCA Master Catalog.`, payCols: { n: 'Instrument', pi: 'Principal investigator' },
+      payLeadAgency: (n) => `${say(n, 'science instrument')}, from the agency’s own mission pages (NASA’s NSSDCA catalogue has no entry).`, paySrc: 'Source:',
       payNone: 'NASA’s NSSDCA Master Catalog lists no instruments for this spacecraft.', payLink: (id) => `NSSDCA ${id}`,
       partsT: 'Parts', partCols: { name: 'Part', pl: 'Full name', mass: 'Mass (kg)', size: 'L × D × span (m)', shape: 'Shape' },
       landT: 'Landings and impacts', landCols: { name: 'Vehicle', at: 'Where', res: 'Outcome', date: 'Date', site: 'Site', dur: 'On the surface' },
       res: { L: 'Landed', active: 'Landed, still operating per GCAT', idle: 'Carried down, did not operate', I: 'Impact / destroyed', R: 'Impact after orbit decay', O: 'Flew past', F: 'Did not reach it' },
-      tlT: 'Timeline', tlLead: (n) => `${n} events from GCAT, grouped by the world the spacecraft was at. Heights are above the surface (cloud tops for the giants); a negative far point means a hyperbolic, passing path.`,
+      tlT: 'Timeline', tlLead: (n) => `${say(n, 'event')} from GCAT, grouped by the world the spacecraft was at. Heights are above the surface (cloud tops for the giants); a negative far point means a hyperbolic, passing path.`,
       plan: 'Planned', tlCols: { d: 'From', end: 'To', who: 'Part', ev: 'Ended with', near: 'Near / far point (km)', inc: 'Incl.', next: 'Next' },
-      ev: { EN: 'Flyby', EO: 'Left for the next encounter', O: 'In orbit', OI: 'Orbit insertion', OE: 'Escaped orbit', OX: 'In orbit, contact lost', R: 'Destroyed (entry or impact)', D: 'Deorbited', L: 'Landed', LF: 'Failed landing', AL: 'Landed (attached)', 'AL IN': 'Landed (inside)', AR: 'Destroyed (attached)', TX: 'Transmissions ended', REL: 'Released', DEP: 'Deployed', EAO: 'Left (attached)', N: 'Renamed', LO: 'Lifted off', TO: 'Lifted off', TOA: 'Lifted off (attached)', 'TFR E': 'Transferred', LOA: 'Lifted off (aboard)', DK: 'Docked', UDK: 'Undocked', ATT: 'Attached', TFR: 'Transferred', E: 'Exploded', F: 'Launch failure', S: 'Impact', DSO: 'Into deep space', AO: 'Attached in orbit', 'EVA DP': 'Spacewalk', 'EVA RP': 'Spacewalk ended' },
-      places: { SEL1: 'Sun–Earth L1', SEL2: 'Sun–Earth L2', EML1: 'Earth–Moon L1', EML2: 'Earth–Moon L2', HCO: 'orbit around the Sun' },
+      ev: { EN: 'Flyby', EO: 'Left for the next encounter', O: 'In orbit', OI: 'Orbit insertion', OE: 'Escaped orbit', OX: 'In orbit, contact lost', R: 'Destroyed (entry or impact)', D: 'Deorbited', L: 'Landed', LF: 'Failed landing', AL: 'Landed (attached)', 'AL IN': 'Landed (inside)', AR: 'Destroyed (attached)', TX: 'Transmissions ended', REL: 'Released', DEP: 'Deployed', EAO: 'Left for the next encounter (attached)', N: 'Renamed', LO: 'Lifted off', TO: 'Lifted off', TOA: 'Lifted off (attached)', 'TFR E': 'Transferred', LOA: 'Lifted off (aboard)', DK: 'Docked', UDK: 'Undocked', ATT: 'Attached', TFR: 'Transferred', E: 'Exploded', F: 'Launch failure', S: 'Impact', DSO: 'Into deep space', AO: 'Attached in orbit', 'EVA DP': 'Spacewalk', 'EVA RP': 'Spacewalk ended' },
+      places: { SEL1: 'Sun–Earth L1', SEL2: 'Sun–Earth L2', EML1: 'Earth–Moon L1', EML2: 'Earth–Moon L2', HCO: 'orbit around the Sun', Lost: 'Lost', Pacific: 'Pacific Ocean', POR: 'Pacific Ocean', IOR: 'Indian Ocean', Kazakhstan: 'Kazakhstan', Kustanai: 'Kustanai, Kazakhstan', UTTR: 'Utah Test and Training Range', Woomera: 'Woomera, Australia', Tranquility: 'Sea of Tranquility' },
       src: (d, g) => `Spacecraft, parts, events and landings: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Instruments: NASA NSSDCA Master Catalog, retrieved ${d}.`,
     },
     tj: {
       title: 'Paths', craftTitle: 'Its path in 3D',
-      lead: (name) => `The spacecraft whose paths around ${name} are recorded, drawn in the order they arrived: real paths from JPL Horizons where NASA publishes them, otherwise the orbit’s shape from GCAT. Pick one to replay it alone.`,
+      lead: (name) => `The spacecraft whose paths around ${the(name)} are recorded, drawn in the order they arrived: real paths from JPL Horizons where NASA publishes them, otherwise the orbit’s shape from GCAT. Pick one to replay it alone.`,
       craftLead: 'The path around each world it reached, drawn in time: the arrival (flyby, capture or landing) and, for long missions, a few turns of its last recorded orbit.',
       aria: 'Animated 3D view of spacecraft paths around the world', loading: 'Loading the paths…', error: 'The paths could not be drawn.',
       play: 'Play', pause: 'Pause', speed: 'Speed', follow: 'Follow the spacecraft', hint: 'Drag to turn, scroll or pinch to zoom',
@@ -675,7 +679,7 @@ const T = {
       src: (d) => `Paths: JPL Horizons spacecraft ephemerides, retrieved ${d}; GCAT (J. McDowell, CC BY 4.0) for schematic orbits. Moon positions: JPL Horizons osculating elements.`,
     },
     flt: {
-      title: 'Filter',
+      t3d: '3D', title: 'Filter',
       text: 'Search this list',
       ph: { ast: 'Name, number or designation', sat: 'Name, NORAD, COSPAR or operator', lch: 'Mission, vehicle, provider or pad', rk: 'Rocket or manufacturer' },
       all: 'All',
@@ -763,7 +767,7 @@ const T = {
       span: 'The widest extent, usually across the deployed solar panels, antennas or booms, drawn to scale with a 1.8 m person and a 12 m bus.',
       shape: (w) => `GCAT’s short code for the outline of the main body and what is attached to it: ${w}.`,
       shapeTok: {
-        box: 'box', pan: 'solar panel', panel: 'solar panel', ant: 'antenna', cyl: 'cylinder', cone: 'cone', sphere: 'sphere', dish: 'dish antenna', irr: 'irregular body', leg: 'landing leg',
+        box: 'box', pan: 'solar panel', panel: 'solar panel', ant: 'antenna', cyl: 'cylinder', cone: 'cone', sphere: 'sphere', dish: 'dish antenna', irr: 'irregular body', leg: 'landing leg', dcone: 'double cone',
         ell: 'ellipsoid', 'oct cyl': 'octagonal cylinder', truss: 'open truss frame', 'step cyl': 'stepped cylinder', wheel: 'wheel', 'hex cyl': 'hexagonal cylinder', 'flared cyl': 'flared cylinder',
         disk: 'disc', petal: 'petal', plate: 'flat plate', 'inf sphere': 'inflatable sphere', 'rounded cone': 'rounded cone', dome: 'dome', boom: 'boom', cable: 'cable', sail: 'sail',
         'cone frustrum': 'truncated cone', 'trunc pyr': 'truncated pyramid', oct: 'octagonal prism', chute: 'parachute', poly: 'polyhedron', rotor: 'rotor', 'cyl oct tapered': 'tapered octagonal cylinder',
@@ -776,8 +780,8 @@ const T = {
       rd: 'The diameter of the main stage, as a cross-section next to a 1.8 m person.',
       rm: 'The mass at lift-off, most of it propellant, next to familiar masses.',
       thrust: 'The combined push of all engines at lift-off. It must exceed the rocket’s weight (mass × g) for it to leave the pad; the bars compare the two.',
-      leo: 'The heaviest payload it can place in low Earth orbit, a few hundred kilometres up, shown as a share of the launch mass.',
-      sso: 'The heaviest payload for a sun-synchronous orbit (near-polar, passing each place at the same local time), shown as a share of the launch mass.',
+      leo: 'The heaviest payload it can place in low Earth orbit, a few hundred kilometres up, shown as a share of the lift-off mass.',
+      sso: 'The heaviest payload for a sun-synchronous orbit (near-polar, passing each place at the same local time), shown as a share of the lift-off mass.',
       gto: 'The heaviest payload for a geostationary transfer orbit, an ellipse reaching up to 35,786 km from which satellites climb to geostationary orbit, shown as a share of the launch mass.',
       rate: 'Successful launches as a share of all its orbital launches in GCAT.',
       grot: 'Earth’s surface moves east at 465 m/s at the equator and more slowly towards the poles (465 m/s × cos latitude). A rocket launched east gets this speed for free.',
@@ -841,7 +845,7 @@ const T = {
       description: 'All ~17,000 satellites CelesTrak lists as active, each with its own record: mean orbit, derived values, spacecraft and launch data from GCAT, history.',
       lead: 'Every satellite in CelesTrak’s “active” set: the payloads in orbit that are tracked as operating. Search by name, NORAD number or COSPAR ID, or filter by orbit, country, operator or programme. Each one opens a record built from its latest element set; those with a NASA 3D model open their full page.',
       total: (n, d) => `${n} satellites in CelesTrak’s active set${d ? `, copy of ${d}` : ''}`,
-      all: (n) => `${n} satellites`, high: 'High',
+      all: (n) => say(n, 'satellite'), high: 'High',
       back: 'All satellites',
       find: 'Name, NORAD or COSPAR', ph: 'ISS, 25544, 1998-067A, Türksat',
       state: 'Country', owner: 'Operator', prog: 'Programme', regime: 'Orbit', model: 'With a 3D model',
@@ -933,7 +937,7 @@ const T = {
     // ülke bilgisi ve ülke süzgeci (uydular, roketler, gezegen görevleri; lib/country.js)
     cc: {
       label: 'Country',
-      linkT: { sat: (c) => `All satellites from ${c}`, rk: (c) => `All rockets from ${c}`, cr: (c) => `All planetary missions from ${c}`, ms: (c) => `All launches and missions from ${c}`, as: (c) => `All astronauts from ${c}` },
+      linkT: { sat: (c) => `Satellites: ${c}`, rk: (c) => `Rockets: ${c}`, cr: (c) => `Planetary missions: ${c}`, ms: (c) => `Launches and missions: ${c}`, as: (c) => `Astronauts: ${c}` },
       rkNote: 'Country is the manufacturer’s state as GCAT records it. Ariane and Vega are ESA programmes, so they appear under Europe (ESA) as well as under their manufacturer’s country.',
       title: 'Planetary missions',
       description: (n) => `${n} spacecraft sent to another planet, the Moon, a large moon or a small body, with each one’s country (GCAT). Filter by country or target.`,
@@ -947,7 +951,7 @@ const T = {
     },
   },
   tr: {
-    other: 'English',
+    dil: 'tr', other: 'English',
     circular: 'Sirküler No.',
     nav: { asteroids: 'Asteroitler', planets: 'Gezegenler', missions: 'Görevler', satellites: 'Uydular', rockets: 'Roketler', launches: 'Fırlatmalar', sites: 'Üsler', sources: 'Kaynaklar', ls19: 'LS19’u aç', main: 'Ana menü', crumb: 'Sayfa yolu' },
     skip: KABUK.tr.skip,
@@ -983,8 +987,8 @@ const T = {
         loading: 'Küre çiziliyor…', error: 'Küre çizilemedi; aşağıdaki listede aynı fırlatmalar var.', keys: 'Hedef yörüngeler',
         aria: (s) => `Yaklaşan fırlatmaların rampaları ve hedef yörüngeleriyle küre: ${s}`,
         lead: (n, p) => `${p} rampadan sıradaki ${n} fırlatma. Her çizgi, kendi rampasının üstünden çizilmiş hedef yörüngedir; listeyi süzmek için bir yörünge seç.`,
-        note: (u) => `Şematik: alçak yörünge ile yer eşzamanlı yörünge aynı resme sığsın diye yükseklikler sıkıştırılmıştır; yörüngenin eğimi tipik değeridir, bilinmiyorsa rampanın enlemi (tam doğuya fırlatma). ${u} fırlatmanın yörüngesi belirtilmemiş. Kaynak: Launch Library 2.`,
-        g: { leo: 'Alçak yörünge', po: 'Kutup', sso: 'Güneş eşzamanlı', gto: 'Yer eşzamanlı aktarma', geo: 'Yer eşzamanlı', meo: 'Orta / eliptik', deep: 'Ay ve ötesi', misc: 'Başka yörünge', other: 'Belirtilmemiş' },
+        note: (u) => `Şematik: alçak yörünge ile yer durağan yörünge aynı resme sığsın diye yükseklikler sıkıştırılmıştır; yörüngenin eğimi tipik değeridir, bilinmiyorsa rampanın enlemi (tam doğuya fırlatma). ${u} fırlatmanın yörüngesi belirtilmemiş. Kaynak: Launch Library 2.`,
+        g: { leo: 'Alçak yörünge', po: 'Kutup', sso: 'Güneş eşzamanlı', gto: 'Yer eşzamanlı aktarma', geo: 'Yer durağan', meo: 'Orta / eliptik', deep: 'Ay ve ötesi', misc: 'Başka yörünge', other: 'Belirtilmemiş' },
       },
       next: 'Sıradaki fırlatma',
       noFuture: 'Şu anda saati belli olan yaklaşan bir fırlatma yok.',
@@ -998,7 +1002,7 @@ const T = {
       pad: 'Rampa',
       status: 'Durum',
       orbit: 'Yörünge',
-      provider: 'Fırlatma hizmeti',
+      provider: 'Fırlatma sağlayıcısı',
       all: 'Tüm yaklaşan fırlatmalar',
       title: 'Yaklaşan fırlatmalar',
       description: 'Dünyadaki sıradaki fırlatmalar; saatler UTC, resmî canlı yayın bağlantılarıyla. Veri: The Space Devs, Launch Library 2.',
@@ -1025,24 +1029,24 @@ const T = {
       program: 'Program',
       sec: {
         mission: 'Görev', window: 'Fırlatma penceresi', status: 'Durum', agencies: 'Fırlatmanın arkasındakiler', orbit: 'Hedef yörünge', infer: 'Çıkarılabilenler',
-        vehicle: 'Araç', stages: 'İticiler ve çekirdek kademeler', craft: 'Uzay aracı ve mürettebat', payloads: 'Faydalı yük listesi', pad: 'Fırlatma yeri', programs: 'Programlar',
+        vehicle: 'Araç', stages: 'İticiler ve çekirdek kademeler', craft: 'Uzay aracı ve mürettebat', payloads: 'Faydalı yük listesi', pad: 'Fırlatma üssü ve rampa', programs: 'Programlar',
         gcat: 'Bu aracın önceki uçuşları', gcatRec: 'Bu fırlatmanın katalog kaydı', objects: 'Fırlatmadan sonra yörüngede', updates: 'Kaynaktan güncellemeler', timeline: 'Geri sayım çizelgesi', links: 'Bağlantılar',
       },
       f: {
         name: 'Ad', type: 'Tür', orbit: 'Hedef yörünge', customers: 'Müşteri', programs: 'Program', designator: 'Uluslararası tanıtıcı',
         net: 'En erken', precision: 'Zamanın kesinliği', open: 'Pencere açılışı', close: 'Pencere kapanışı', winLength: 'Pencere süresi', instant: 'anlık', local: 'Rampada yerel saat',
-        prob: 'Hava koşulu uygunluk olasılığı', weather: 'Hava kaygıları', status: 'Durum', statusDesc: 'Anlamı', fail: 'Başarısızlık nedeni', updated: 'Kayıt güncellendi',
-        orbitName: 'Yörünge', abbrev: 'Kısaltma', body: 'Çevresinde', typical: 'Bu yörünge sınıfında tipik', minInc: 'Bu rampadan doğrudan en küçük eğim',
+        prob: 'Hava koşulu uygunluk olasılığı', weather: 'Olumsuz hava koşulları', status: 'Durum', statusDesc: 'Anlamı', fail: 'Başarısızlık nedeni', updated: 'Kayıt güncellendi',
+        orbitName: 'Yörünge', abbrev: 'Kısaltma', body: 'Çevresinde', typical: 'Bu yörünge sınıfında tipik', minInc: 'Bu rampadan doğrudan en düşük eğim',
         vName: 'Yapılandırma', family: 'Aile', variant: 'Sürüm', maker: 'Üretici', reusable: 'Yeniden kullanılabilir ilk kademe', maiden: 'İlk uçuş',
         length: 'Boy', diameter: 'Çap', mass: 'Kalkış kütlesi', leo: 'LEO’ya yük', gto: 'GTO’ya yük', sso: 'SSO’ya yük', thrust: 'Kalkış itkisi',
         total: 'Fırlatma', success: 'Başarılı', failed: 'Başarısız', streak: 'Art arda başarı', pending: 'Planlanan', landings: 'İtici inişi',
         padName: 'Rampa', site: 'Üs', country: 'Ülke', coords: 'Koordinatlar', tz: 'Saat dilimi', padTotal: 'Bu rampadan fırlatma', siteTotal: 'Bu üsten fırlatma', padTurn: 'Bu rampadan önceki fırlatmadan beri',
-        nOrbital: 'Dünyadaki yörünge fırlatma denemesi', nAgency: 'Bu fırlatıcının fırlatması', nPad: 'Bu rampadan fırlatma', nSite: 'Bu üsten fırlatma',
-        scName: 'Uzay aracı', serial: 'Seri no', scConfig: 'Uzay aracı türü', scKind: 'Cins', scAgency: 'İşletmeci', dest: 'Varış', crewCap: 'Mürettebat kapasitesi', humanRated: 'İnsan taşımaya uygun', landing: 'İniş',
+        nOrbital: 'Dünyadaki yörünge fırlatma denemesi', nAgency: 'Bu sağlayıcının fırlatması', nPad: 'Bu rampadan fırlatma', nSite: 'Bu üsten fırlatma',
+        scName: 'Uzay aracı', serial: 'Seri no', scConfig: 'Uzay aracı türü', scKind: 'Tip', scAgency: 'İşletmeci', dest: 'Varış', crewCap: 'Mürettebat kapasitesi', humanRated: 'İnsan taşımaya uygun', landing: 'İniş',
         yes: 'evet', no: 'hayır',
       },
       nth: (n, y) => `${n}.${y ? ` (bu yıl ${y}.)` : ''}`,
-      role: { customer: 'Müşteri', provider: 'Fırlatma hizmeti', maker: 'Araç üreticisi', craft: 'Uzay aracı işletmecisi' },
+      role: { customer: 'Müşteri', provider: 'Fırlatma sağlayıcısı', maker: 'Araç üreticisi', craft: 'Uzay aracı işletmecisi' },
       agencyFacts: { founded: 'Kuruluş', launches: 'Fırlatma (tümü)', success: 'Başarılı', failed: 'Başarısız', pending: 'Planlanan' },
       noCustomer: 'Kaynak bu görev için bir müşteri kurum adı vermiyor.',
       noCustomerUnknown: 'Müşteri kamuya açıklanmadı.',
@@ -1089,9 +1093,9 @@ const T = {
       },
       flown: 'Bu fırlatma artık yaklaşanlar listesinde değil; aşağıdaki kayıt kaynağın güncel kaydıdır.',
       orbitTypical: {
-        LEO: 'yaklaşık 160–2.000 km yükseklik; bir tur yaklaşık 88–127 dakika',
+        LEO: 'yaklaşık 160–2000 km yükseklik; bir tur yaklaşık 88–127 dakika',
         VLEO: 'yaklaşık 450 km’nin altı; sürtünmeye karşı sık sık yükseltilmesi gerekir',
-        SSO: 'yaklaşık 500–1.000 km, eğim yaklaşık 96–99°; her yerin üstünden aynı yerel Güneş saatinde geçer',
+        SSO: 'yaklaşık 500–1000 km, eğim yaklaşık 96–99°; her yerin üstünden aynı yerel Güneş saatinde geçer',
         PO: 'eğim 90°’ye yakın: iki kutbun üstünden de geçer',
         MEO: '2000 ile 35.786 km arası; seyrüsefer uyduları yaklaşık 19.000–23.000 km’de uçar',
         GEO: 'ekvatorun 35.786 km üstü, eğim 0°’ye yakın; bir yıldız gününde bir tur, bu yüzden tek bir boylamın üstünde durur',
@@ -1133,7 +1137,7 @@ const T = {
       srcModel: 'Şekil modeli',
       back: '33 cismin tümü',
       arc: 'Gözlem aralığı',
-      days: 'gün',
+      day1: 'gün', days: 'gün',
       years: 'yıl',
       hours: 'sa',
       km: 'km',
@@ -1143,7 +1147,7 @@ const T = {
       sol: {
         title: 'Yörünge çözümü', id: 'JPL çözümü', date: 'Çözüm tarihi', obs: 'Kullanılan optik gözlem', radar: 'Radar (gecikme / Doppler)',
         arc: 'Gözlem aralığı', rms: 'Artık RMS', u: 'Belirsizlik parametresi U',
-        uMeaning: (u) => (u == null ? null : u <= 1 ? 'çok iyi belirlenmiş' : u <= 4 ? 'iyi belirlenmiş' : u <= 6 ? 'orta belirsiz' : 'zayıf belirlenmiş'),
+        uMeaning: (u) => (u == null ? null : u <= 1 ? 'çok iyi belirlenmiş' : u <= 4 ? 'iyi belirlenmiş' : u <= 6 ? 'orta derecede belirsiz' : 'kötü belirlenmiş'),
       },
       ca: {
         title: 'Dünya’ya yakın geçişler',
@@ -1161,8 +1165,8 @@ const T = {
         removed: (d) => `${d} tarihinde JPL Sentry risk listesinden çıkarıldı: yeni gözlemler Sentry’nin bulduğu olası çarpmaları dışladı.`,
         none: 'JPL Sentry risk listesinde değil: Sentry bu cisim için taradığı dönemde (genellikle önümüzdeki 100 yıl) olası bir Dünya çarpması bulmadı.',
       },
-      srcCad: (date) => `Yakın geçişler: JPL SBDB Close Approach Data API, alınma ${date}.`,
-      srcSentry: (date) => `Çarpma riski: JPL Sentry Data API, alınma ${date}.`,
+      srcCad: (date) => `Yakın geçişler: JPL SBDB Yakın Geçiş Verisi API’si, alınma ${date}.`,
+      srcSentry: (date) => `Çarpma riski: JPL Sentry Veri API’si, alınma ${date}.`,
       spec: {
         title: 'Yansıma spektrumu',
         lead: (w) => `Yüzeyin her dalga boyunda Güneş ışığının ne kadarını yansıttığı, ${w} µm’deki değere göre. 1 ve 2 µm yakınındaki çukurlar olivin ve piroksen gibi minerallerden gelir; düz ve karanlık spektrumlar karbonca zengin cisimlerde görülür; kırmızıya doğru düzenli yükseliş metalce zengin ve uzay ayrışmasına uğramış yüzeylerde yaygındır.`,
@@ -1198,7 +1202,7 @@ const T = {
       body: 'Uydu',
       b: { catalog: 'GCAT kaydı', owner: 'Fırlatıldığındaki işletmeci', state: 'Fırlatıldığındaki ülke', manufacturer: 'Üretici', bus: 'Gövde (bus)', mass: 'Fırlatma kütlesi', dry: 'Kuru kütle', dims: 'Uzunluk × çap × açıklık', shape: 'Biçim' },
       launch: 'Fırlatma',
-      l: { date: 'Tarih (UTC)', vehicle: 'Araç', flight: 'Uçuş', site: 'Üs', cospar: 'COSPAR kimliği' },
+      l: { date: 'Tarih (UTC)', vehicle: 'Roket', flight: 'Uçuş', site: 'Üs', cospar: 'COSPAR kimliği' },
       model: 'Şekil modeli',
       m: { title: 'Model', same: 'Aynı tasarımın modeli', source: 'Kaynak', size: 'En uzun boyut' },
       back: '3B modeli olan uydular',
@@ -1214,7 +1218,7 @@ const T = {
     rk: {
       title: 'Roket kütüphanesi',
       description: (n) => `2020’den bu yana yörünge fırlatması yapmış ${n} roket: ölçüler, kademeler ve ilk uçuştan bu yana her yörünge fırlatması; GCAT’ten.`,
-      lead: 'Buradaki her roket 2020’den bu yana en az bir kez yörünge ya da ötesi için fırlatıldı; hepsi oraya ulaşamadı. Ölçüler, kademeler ve bütün fırlatma kaydı Jonathan McDowell’ın GCAT kataloğundan, GCAT’in değeri eskiyse üreticinin yayımladığından; 3B görünüm bu ölçülerden çizilir, yayımlanmış bir model değildir.',
+      lead: 'Buradaki her roket 2020’den bu yana en az bir kez yörüngeye ya da ötesine gitmek üzere fırlatıldı; oraya ulaşamayanlar da listede. Ölçüler, kademeler ve bütün fırlatma kaydı Jonathan McDowell’ın GCAT kataloğundan, GCAT’in değeri eskiyse üreticinin yayımladığından; 3B görünüm bu ölçülerden çizilir, yayımlanmış bir model değildir.',
       cols: { name: 'Roket', maker: 'Üretici', total: 'Fırlatma', rate: 'Başarı', first: 'İlk', last: 'Son', height: 'Boy (m)', leo: 'LEO (kg)' },
       dims: 'Ölçüler', d: { length: 'Boy', diameter: 'Çap', mass: 'Kalkış kütlesi', thrust: 'Kalkış itkisi', leo: 'Alçak yörüngeye yük', gto: 'Yer eşzamanlı aktarma yörüngesine yük', tli: 'Ay’a aktarma yörüngesine yük', stages: 'Kademe' },
       dimSrc: 'Değerin altındaki ad kaynağıdır; ötekiler GCAT’ten.',
@@ -1229,7 +1233,7 @@ const T = {
       model: 'Ölçülerden çizim', modelNote: 'GCAT’teki kademe boyları ve çaplarından çizilmiş şematik 3B görünüm; yayımlanmış bir model değildir. Renkler yansızdır.',
       shrunk: 'GCAT’teki kademe boylarının toplamı roketin boyunu aşıyor; kademeler boya sığacak biçimde kısaltılarak çizildi.',
       viewer: (name) => `${name} şematik 3B görünümü, ölçülerinden çizildi. Çevirmek için sürükle ya da ok tuşlarını kullan.`,
-      back: (n) => `Tüm ${n} roket`, family: 'Aile (GCAT kodu)', variant: 'Çizilen varyant (GCAT kodu)',
+      back: (n) => `Tüm ${n} roket`, family: 'Aile (GCAT kodu)', variant: 'Çizilen sürüm (GCAT kodu)',
       src: (upd) => `Ölçüler, kademeler ve fırlatmalar: GCAT, J. McDowell (planet4589.org), CC BY 4.0; ${upd} kataloğu.`,
       open: 'Roket kaydı',
       // kademe ayırma, kesit görünümü ve kademe bilgisi (components/RocketExplorer.jsx)
@@ -1238,12 +1242,12 @@ const T = {
         apart: 'Kademeleri ayır', together: 'Birleştir', inside: 'İçine gir', outside: 'Yığına dön',
         loading: 'Roket çiziliyor…', error: '3B görünüm çizilemedi. Buradaki kademe bilgisi onsuz da eksiksiz.',
         hint: 'Çevirmek için sürükle · kademeye ya da parçaya dokun',
-        status: { whole: 'Yığın birleşik.', apart: 'Kademeler ayrıldı.', sel: (s) => `${s} seçildi, kademeler ayrıldı.`, inside: (s) => `${s} içi, kesit açık.` },
+        status: { whole: 'Yığın birleşik.', apart: 'Kademeler ayrıldı.', sel: (s) => `${s} seçildi, kademeler ayrıldı.`, inside: (s) => `Kesit görünümü: ${s}.` },
         viewer: (name, what) => `${name} şematik 3B görünümü: ${what}. Çevirmek için sürükle ya da ok tuşlarını kullan.`,
         whatWhole: 'bütün yığın', whatApart: 'kademeler ayrılmış', whatInside: (s, parts) => `${s} kesit olarak açık; görünenler: ${parts}`,
         pick: 'Bir kademe seç', parts: 'Parçalar', partsLead: 'Bir parçayı seçince 3B görünümde tek başına açılır (kademenin geri kalanı soluklaşır) ve bilgisi gelir. Çevirmek için sürükle.',
         partInside: (s) => `${s} tek başına`,
-        rows: { engine: 'Motorlar', prop: 'İtki maddeleri', cls: 'Tür', thrust: 'İtki (vakum)', thrustSL: 'İtki (deniz seviyesi)', thrustAvg: 'Ortalama itki', thrustVac: 'İtki (vakum)', isp: 'Özgül itki', ispSL: 'Özgül itki (deniz seviyesi)', dur: 'Yanma süresi', mass: 'Dolu kütle', dry: 'Kuru kütle', propMass: 'Yakıt', size: 'Boy × çap', length: 'Boy', diameter: 'Çap', chambers: 'Motor başına yanma odası', motor: 'Dolu motor kütlesi', impulse: 'Toplam itki', tanks: 'Tank düzeni', caseMass: 'Gövde kütlesi', thrustAny: 'İtki' },
+        rows: { engine: 'Motorlar', prop: 'İtki maddeleri', cls: 'Tür', thrust: 'İtki (vakum)', thrustSL: 'İtki (deniz seviyesi)', thrustAvg: 'Ortalama itki', thrustVac: 'İtki (vakum)', isp: 'Özgül itki', ispSL: 'Özgül itki (deniz seviyesi)', dur: 'Yanma süresi', mass: 'Dolu kütle', dry: 'Kuru kütle', propMass: 'İtki maddesi', size: 'Boy × çap', length: 'Boy', diameter: 'Çap', chambers: 'Motor başına yanma odası', motor: 'Dolu motor kütlesi', impulse: 'Toplam itki', tanks: 'Tank düzeni', caseMass: 'Gövde kütlesi', thrustAny: 'İtki' },
         per: { engine: 'motor başına', stage: 'kademe', booster: 'itici başına' },
         derived: 'dolu kütle eksi kuru kütle, ikisi de GCAT’ten', unsure: '? GCAT bu değeri belirsiz diye işaretler.',
         cls: { liquid: 'Sıvı yakıtlı', solid: 'Katı yakıtlı motor', hybrid: 'Hibrit', mono: 'Tek yakıtlı' },
@@ -1252,7 +1256,7 @@ const T = {
         schem: 'Şematik: dış ölçü GCAT’ten; tanklar, hatlar ve motor çanları düzeni gösterir, içeride ölçekli değildir.',
         generic: 'Kaynaklarımız bu kademenin iç düzenini anlatmıyor; görünüm yalnız itki maddelerinden ve motor sayısından genel bir düzen çizer.',
         genericEng: 'Motor dizilişi kaynaklarımızda yazmıyor; çanlar eşit aralıkla dizildi.',
-        part: { 'tank-ox': 'Oksitleyici tankı', 'tank-fuel': 'Yakıt tankı', bulkhead: 'Ortak perde', intertank: 'Tanklar arası yapı', feed: 'Besleme hattı', engines: 'Motorlar', nozzle: 'Lüle', grain: 'Yakıt bloğu', case: 'Motor gövdesi', gridfins: 'Izgara kanatlar', legs: 'İniş bacakları', interstage: 'Ara kademe', apu: 'Yardımcı güç birimi', rcs: 'Tepki denetim iticileri', verniers: 'Ayar iticileri', aerofins: 'Aerodinamik kanat', fins: 'Denetim yüzeyleri', strakes: 'Şeritler' },
+        part: { 'tank-ox': 'Oksitleyici tankı', 'tank-fuel': 'Yakıt tankı', bulkhead: 'Ortak perde', intertank: 'Tanklar arası yapı', feed: 'Besleme hattı', engines: 'Motorlar', nozzle: 'Lüle', grain: 'Yakıt bloğu', case: 'Motor gövdesi', gridfins: 'Izgara kanatlar', legs: 'İniş bacakları', interstage: 'Kademeler arası yapı', apu: 'Yardımcı güç birimi', rcs: 'Tepki denetim iticileri', verniers: 'Ayar iticileri', aerofins: 'Aerodinamik kanat', fins: 'Denetim yüzeyleri', strakes: 'Gövde kanatçıkları' },
         partText: {
           'tank-ox': (c) => `Oksitleyiciyi taşır${c.ox ? `: ${c.ox}` : ''}.`,
           'tank-fuel': (c) => `Yakıtı taşır${c.fuel ? `: ${c.fuel}` : ''}.`,
@@ -1279,7 +1283,7 @@ const T = {
       lead: 'Bu cisim hakkında kaydedilen her şey, en eskisi önce. Her satır kaynağını yazar.',
       now: 'Veri tarihi',
       planned: 'planlanan',
-      disc: (who, where) => `Keşfedildi${who ? ` — ${who}` : ''}${where ? `, ${where}` : ''}.`,
+      disc: (who, where) => `Keşfedildi.${who ? ` Keşfeden: ${who.replace(/,? and /g, ' ve ')}.` : ''}${where ? ` Yer: ${where}.` : ''}`,
       firstObs: (before) => (before ? 'Yörüngede kullanılan en eski gözlem; keşiften önceki eski kayıtlarda bulundu.' : 'Yörüngede kullanılan en eski gözlem.'),
       lastObs: 'Güncel yörüngede kullanılan en son gözlem.',
       solution: (id, n) => `JPL ${n} gözlemden ${id} numaralı yörünge çözümünü hesaplar.`,
@@ -1302,7 +1306,7 @@ const T = {
       total: (n) => `JPL Küçük Cisimler Veritabanı’nda ${n} asteroit`,
       back: 'Tüm asteroitler',
       group: 'Grup', groups: { neo: 'Dünya’ya yakın', pha: 'Potansiyel tehlikeli' },
-      cls: 'Yörünge sınıfı', hmax: 'Parlaklık', hOpt: (h) => `H ≤ ${h}`, dKnown: 'Çapı bilinen', m3d: '3B şekil modeli olan',
+      cls: 'Yörünge sınıfı', hmax: 'Şundan parlak', hOpt: (h) => `H ≤ ${h}`, dKnown: 'Çapı bilinen', m3d: '3B şekil modeli olan',
       m3dLead: (n) => `Gerçek 3B şekil modeli olan ${n} cismi görmek için “3B şekil modeli olan” süzgecini kullan.`,
       find: 'Ad, numara ya da gösterim',
       findNote: (n) => `Adı, numarası ya da gösterimi bununla başlayan ${n} cisim. Süzgeçler ve sıralama tam listede geçerlidir.`,
@@ -1332,7 +1336,7 @@ const T = {
       whereLead: 'JPL her asteroidi Güneş’e uzaklığına göre bir yörünge sınıfına koyar. Uzaklıklar astronomik birimle yarı büyük eksendir (au; Dünya 1 au’dadır). İç Güneş Sistemi sığsın diye şerit logaritmik ölçeklidir; Dünya’ya yakın asteroitler şeride Güneş’e en yakın noktalarıyla (1,3 au içi) konur, çünkü yarı büyük eksenleri ana kuşağa kadar uzanır.',
       map: 'Asteroit toplulukları Güneş’ten Neptün’ün ötesine nerede bulunur (logaritmik ölçek)',
       planets: [['Merkür', 0.387], ['Venüs', 0.723], ['Dünya', 1], ['Mars', 1.524], ['Jüpiter', 5.203], ['Satürn', 9.537], ['Uranüs', 19.19], ['Neptün', 30.07]],
-      zones: { neo: 'Dünya’ya yakın', belt: 'Ana kuşak', trojans: 'Truva', centaurs: 'Kentaurlar', tno: 'Neptün ötesi' },
+      zones: { neo: 'Dünya’ya yakın', belt: 'Ana kuşak', trojans: 'Truvalar', centaurs: 'Kentaurlar', tno: 'Neptün ötesi' },
       cols: { cls: 'Sınıf', def: 'Nerede (JPL tanımı)', n: 'Asteroit', share: 'Pay' },
       defs: {
         IEO: 'Yörüngesi tümüyle Dünya’nınkinin içinde: a < 1 au, Q < 0,983 au', ATE: 'Dünya’nın yörüngesini keser, çoğunlukla içeride: a < 1 au, Q > 0,983 au', APO: 'Dünya’nın yörüngesini keser, çoğunlukla dışarıda: a > 1 au, q < 1,017 au',
@@ -1364,25 +1368,25 @@ const T = {
       title: 'Fırlatma üsleri',
       description: '1957’den bu yana yörüngeye fırlatma yapılan her üs: konumu, fırlatma sayısı, roketleri ve görevleri; enlemin gereken yakıtı nasıl değiştirdiği.',
       lead: 'GCAT’in fırlatma kaydına göre 1957’den bu yana yörüngeye ya da ötesine fırlatma yapılmış her yer: üssün konumu, kaç fırlatma yapıldığı, hangi roketlerle hangi görevlerin uçtuğu ve konumunun roketin harcadığı yakıta etkisi.',
-      teaserT: 'Roketler nereden kalkıyor', teaser: (n, l) => `1957’den bu yana ${n} üsten ${l} yörünge ve derin uzay fırlatması yapıldı. Üssün enlemi hangi yörüngelere doğrudan ulaşılabileceğini ve yolculuğun kaça mal olacağını belirler.`, teaserLink: 'Bütün fırlatma üsleri',
+      teaserT: 'Roketler nereden kalkıyor', teaser: (n, l) => `1957’den bu yana ${n} üsten ${l} yörünge ve derin uzay fırlatması yapıldı. Üssün enlemi hangi yörüngelere doğrudan ulaşılabileceğini ve yolculuğun ne kadar yakıt isteyeceğini belirler.`, teaserLink: 'Bütün fırlatma üsleri',
       globe: 'Yörüngeye fırlatma yapılmış her üssün gösterildiği küre; nokta büyüklüğü fırlatma sayısıyla artar', loading: 'Küre çiziliyor…', error: 'Küre çizilemedi; aynı bilgi aşağıdaki tabloda var.',
       hint: 'Sürükle ya da ok tuşlarıyla çevir', pick: 'Küreden ya da aşağıdan bir üs seç.', pickList: 'En çok kullanılan üsler', open: 'Kaydı aç',
       launchesN: (n) => `${n} fırlatma`,
       whyT: 'Konum neden önemli',
       why: [
         ['Dünya’nın dönüşü bedava hızdır', ({ eq, k, p }) => `Ekvatorda yer doğuya saniyede ${eq} m hızla gider; Kourou’da (5° K) ${k} m/s, Plesetsk’te (63° K) yalnız ${p} m/s. Doğuya fırlatılan roket bu hızı yanında götürür; motorlarının o kadarını sağlaması gerekmez.`],
-        ['Enlem en düşük eğimi belirler', () => 'Doğrudan yörüngeye çıkan bir roket, fırlatıldığı enlemden daha az eğik bir yörüngeye ulaşamaz: 28,5° K’dan tam doğuya fırlatılırsa 28,5°’lik bir yörüngeye girer. Eğimi sonradan düşürmek pahalıdır.'],
-        ['Eğimi değiştirmek yakıt ister', ({ lc }) => `Yörünge düzlemini döndürmek, aracın en yavaş olduğu yerde en ucuzdur. Alçak yörüngede 10° yaklaşık ${lc} m/s tutar. Bu yüzden yüksek enlemli üslerden yer eşzamanlı yörüngeye giden uydular çok daha fazla yakıt taşır: ekvatora giderken fırlatma enlemini de silmeleri gerekir.`],
+        ['Enlem en düşük eğimi belirler', () => 'Doğrudan yörüngeye çıkan bir roket, fırlatıldığı enlemden daha az eğik bir yörüngeye ulaşamaz: 28,5° K’den tam doğuya fırlatılırsa 28,5°’lik bir yörüngeye girer. Eğimi sonradan düşürmek pahalıdır.'],
+        ['Eğimi değiştirmek yakıt ister', ({ lc }) => `Yörünge düzlemini döndürmek, aracın en yavaş olduğu yerde en ucuzdur. Alçak yörüngede 10° yaklaşık ${lc} m/s tutar. Bu yüzden yüksek enlemli üslerden yer durağan yörüngeye giden uydular çok daha fazla yakıt taşır: ekvatora giderken fırlatma enlemini de silmeleri gerekir.`],
         ['Roketin uçabileceği yönler', () => 'Ayrılan kademeler ve arızalanan bir roket boş karaya ya da denize düşmelidir. Her menzil yalnız belirli fırlatma yönlerine (azimut) izin verir; Vandenberg kutup yörüngeleri için Pasifik üzerinden güneye, İsrail ise Akdeniz üzerinden batıya fırlatır: Dünya’nın dönüşüne karşı, ters yönlü yörüngelere.'],
         ['Ve geri kalanı', () => 'Hava durumu, büyük kademelerin taşınması, denize erişim, siyaset ve tarih de fizik kadar önemlidir: Plesetsk ve Baykonur verim için değil, gizlilik ve erişim için oraya kuruldu.'],
       ],
       calcT: 'Dene: herhangi bir üsten fırlatma',
       calcLead: 'Bir üs ve istediğin yörünge eğimini seç. Sonuçlar yukarıdaki bağıntılardan; gerçek görevlerde üsten bağımsız kütleçekimi ve sürüklenme kayıpları da eklenir.',
-      calc: { site: 'Fırlatma üssü', inc: 'Yörünge eğimi', azimuth: 'Fırlatma yönü (azimut)', direct: 'Doğrudan ulaşılır mı', yes: 'Evet', outRange: 'Hayır: üssün izinli fırlatma yönlerinin dışında', no: (lim, side) => (side === 'high' ? `Hayır: ${lim}° sınırının (180° eksi üssün enlemi) üstünde` : `Hayır: üssün enleminin (${lim}°) altında`), boost: 'Dünya’nın dönüşünden gelen hız', change: '400 km yörüngede gereken düzlem değişimi', geo: 'GTO → yer eşzamanlı', range: (a, b, lo, hi) => `Menzil sınırı: azimut ${a}°–${b}° → eğim ${lo}°–${hi}°.`, noRange: 'Kaynaklarımızda bu üs için yayımlanmış azimut sınırı yok.' },
-      tableT: 'Bütün üsler', tableLead: 'Fırlatma sayısına göre sıralı. GTO → GEO, aktarma yörüngesini (200 km × 35.786 km, üssün enlemi kadar eğik) yer eşzamanlı yörüngeye çeviren ek ateşlemedir; son sütun bunun ekvatordaki bir üsse göre fazlasıdır.',
+      calc: { site: 'Fırlatma üssü', inc: 'Yörünge eğimi', azimuth: 'Fırlatma yönü (azimut)', direct: 'Doğrudan ulaşılır mı', yes: 'Evet', outRange: 'Hayır: üssün izinli fırlatma yönlerinin dışında', no: (lim, side) => (side === 'high' ? `Hayır: ${lim}° sınırının (180° eksi üssün enlemi) üstünde` : `Hayır: üssün enleminin (${lim}°) altında`), boost: 'Dünya’nın dönüşünden gelen hız', change: '400 km yörüngede gereken düzlem değişimi', geo: 'GTO → yer durağan', range: (a, b, lo, hi) => `Menzil sınırı: azimut ${a}°–${b}° → eğim ${lo}°–${hi}°.`, noRange: 'Kaynaklarımızda bu üs için yayımlanmış azimut sınırı yok.' },
+      tableT: 'Bütün üsler', tableLead: 'Fırlatma sayısına göre sıralı. GTO → GEO, aktarma yörüngesini (200 km × 35.786 km, üssün enlemi kadar eğik) yer durağan yörüngeye çeviren ek ateşlemedir; son sütun bunun ekvatordaki bir üsse göre fazlasıdır.',
       cols: { site: 'Üs', country: 'Ülke', lat: 'Enlem', n: 'Fırlatma', years: 'Yıllar', rot: 'Dönüş (m/s)', minInc: 'En düşük eğim', geo: 'GTO → GEO (m/s)', extra: 'Ekvatora göre fazla' },
-      fuelNote: (pct0, pct1) => `Yakıt olarak: 320 s’lik bir motorla GTO → GEO ateşlemesi, ekvatordaki bir üsten fırlatılan uydunun kütlesinin ${pct0} kadarını, 28,5° K’dan fırlatılanınkinin ${pct1} kadarını yakar.`,
-      assume: 'Varsayımlar: küresel Dünya, iki cisim yörüngesi, düzlem değişimi yerötesinde çemberleştirmeyle birlikte. Birçok işletmeci bunun yerine süper eşzamanlı aktarma yörüngesi kullanır ya da eğimin bir kısmını roketin üst kademesine sildirir; üslerin sıralaması değişmez.',
+      fuelNote: (pct0, pct1) => `Yakıt olarak: 320 s’lik bir motorla GTO → GEO ateşlemesi, ekvatordaki bir üsten fırlatılan uydunun kütlesinin ${pct0} kadarını, 28,5° K’den fırlatılanınkinin ${pct1} kadarını yakar.`,
+      assume: 'Varsayımlar: küresel Dünya, iki cisim yörüngesi, düzlem değişimi yerötede, yörüngeyi daireselleştirmeyle birlikte. Birçok işletmeci bunun yerine süper eşzamanlı aktarma yörüngesi kullanır ya da eğimin bir kısmını roketin üst kademesine sildirir; üslerin sıralaması değişmez.',
       sea: 'deniz', seaNote: 'Deniz fırlatmaları: sabit bir rampanın değil, fırlatma bölgesinin konumu.',
       src: (d, u) => `Fırlatmalar, üsler ve rampalar: GCAT, J. McDowell (planet4589.org), CC BY 4.0; güncelleme ${u}, alınma ${d}. Kıyı çizgileri: Natural Earth (kamu malı). Menzil sınırları: LS19 rampa listesindeki kaynaklar.`,
       feat: {
@@ -1418,8 +1422,8 @@ const T = {
       rel: (x) => `Dünya’nın ${x} katı`, retro: 'ters yönde', hours: 'sa', days: 'gün', years: 'yıl', mkm: 'milyon km', deg: '°',
       derivedNote: 'Dünya’ya oranlar, günberi ve günöte (a(1 ∓ e)), °C, Ay’ın kaçış hızı ve Plüton’un eksen eğikliği (IAU kutbu ile yörüngesi arasındaki açı) JPL ve IAU değerlerinden türetilmiştir.', asOf: (d) => `${d} itibarıyla`,
       viewer: (n) => `${n}, dokulu küre`, loading: 'Küre yükleniyor…', error: 'Küre çizilemedi.', hint: 'Çevirmek için sürükle',
-      partial: 'Gri alanlar hiç görüntülenmedi: New Horizons Temmuz 2015’te yanından geçerken Plüton’un güneyi kutup gecesindeydi; Charon’a bakan yarıküre de yalnız yaklaşırken, uzaktan ve düşük çözünürlükle görüldü.',
-      msT: 'Uzay araçları', msLead: (n, name) => `${name} için yola çıkan ya da yanından geçen ${n} görev, en eskisi önce: yakın geçişler, yörünge araçları, iniş araçları, geziciler, çarpıcılar ve sondalar; başarısız olanlar da dahil. Sonucun yanındaki ad, aynı fırlatmadaki başka bir aracındır.`,
+      partial: 'Gri alanlar hiç görüntülenmedi: New Horizons Temmuz 2015’te yanından geçerken Plüton’un güney kutup bölgesi kutup gecesindeydi; Charon’a bakan yarıküre de yalnız yaklaşırken, uzaktan ve düşük çözünürlükle görüldü.',
+      msT: 'Uzay araçları', msLead: (n, name) => `${name} için yola çıkan ya da yanından geçen ${n} görev, en eskisi önce: yakın geçişler, yörünge araçları, iniş araçları, geziciler, çarpma araçları ve sondalar; başarısız olanlar da dahil. Sonucun yanındaki ad, aynı fırlatmadaki başka bir aracındır.`,
       msNone: 'Her görev Dünya’dan başlar: bunun yerine uydulara ve fırlatmalara bak.', msNoneLinks: [['satellites', 'Uydular'], ['launches', 'Fırlatmalar']],
       earth: { title: 'Ay, uydular ve fırlatmalar', lead: 'Dünya’nın tek doğal uydusu var. Bütün uzay araçları buradan yola çıktığı için uyduların ve fırlatmaların kendi bölümleri var.', moonCls: 'Dünya’nın tek doğal uydusu', sat: 'Etkin bütün uydular: yörünge, işletmeci, 3B modeller', launch: 'Yaklaşan fırlatmalar ve 1957’den bu yana tam kayıt', sites: 'Bütün fırlatma üsleri, kayıtları ve enlemin yakıt bedeli' },
       kinds: { orbit: 'Yörüngeye girdi', landed: 'İndi', rover: 'Gezici', probe: 'Atmosfer sondası', impact: 'Çarpma', flyby: 'Yakın geçiş', landFail: 'İniş başarısız', missed: 'Iskaladı', noOrbit: 'Yörüngeye giremedi', silent: 'Bağlantısız geçti', lost: 'Varışta kayboldu', failed: 'Ulaşamadı' },
@@ -1432,7 +1436,7 @@ const T = {
       secT: 'Uydular', link: 'Uydular', srcShort: 'Uydular: JPL Solar System Dynamics (gezegen uydularının ortalama yörünge öğeleri, fiziksel parametreleri ve keşif bilgileri).',
       lead: (n, name, m, f, d) => (n === 1 ? `${name} bilinen tek bir uyduya sahip.` : `${name} IAU’nun tanıdığı ${f(n)} uyduya sahip (${d} itibarıyla); ${m < n ? `JPL’nin yörüngesini verdiği ${f(m)} tanesi` : 'hepsi JPL’nin yörünge verisiyle'} aşağıda.`),
       majorT: 'En büyükleri', mapT: 'Nerede dolanıyorlar',
-      mapAria: (name, n) => `${name} gezegeninin ${n} uydusunun çizelgesi: gezegene uzaklık ve yörünge eğimi.`,
+      mapAria: (name, n) => `${name}: ${n} uydunun çizelgesi; gezegene uzaklık ve yörünge eğimi.`,
       mapNote: 'Her nokta bir uydu: gezegene ortalama uzaklığı (logaritmik ölçek, gezegen yarıçapı cinsinden) ve yörüngesinin eğimi. 90° çizgisinin üstündekiler ters yönde dolanır; bunlar çoğunlukla sonradan yakalanmış düzensiz uydulardır. Büyük noktalar JPL’nin yarıçapını verdiği uydular, adı yazılanlar en büyükleri.',
       axisA: 'Uzaklık (gezegen yarıçapı)', axisI: 'Eğim', progr: 'düz yönde', retro: 'ters yönde',
       allT: (n) => `Yörüngesi bilinen ${n} uydunun hepsi`,
@@ -1452,21 +1456,21 @@ const T = {
     },
     sb: {
       title: 'Küçük cisimler', kicker: 'Küçük cisim', back: 'Gezegenler', secT: 'Uzay araçlarının gittiği küçük cisimler',
-      description: 'Uzay araçlarının ziyaret ettiği asteroitler, kuyrukluyıldızlar ve bir Kuiper kuşağı cismi: JPL SBDB fiziksel verileri, şekil modelleri ve görev yolları.',
-      lead: (n, m) => `Uzay araçlarının yanından geçtiği, yörüngesine girdiği, üstüne indiği ya da çarptığı ${n} asteroit, kuyrukluyıldız ve Kuiper kuşağı cismi; toplam ${m} görev. Fiziksel ve yörünge verileri JPL Small-Body Database’den, görevler GCAT’ten; onun kaydında her yakın geçiş henüz yok (örneğin Halley kuyrukluyıldızı).`,
+      description: 'Uzay araçlarının ziyaret ettiği asteroitler, kuyruklu yıldızlar ve bir Kuiper kuşağı cismi: JPL SBDB fiziksel verileri, şekil modelleri ve görev yolları.',
+      lead: (n, m) => `Uzay araçlarının yanından geçtiği, yörüngesine girdiği, üstüne indiği ya da çarptığı ${n} asteroit, kuyruklu yıldız ve Kuiper kuşağı cismi; toplam ${m} görev. Fiziksel ve yörünge verileri JPL Küçük Cisimler Veritabanı’ndan, görevler GCAT’ten; onun kaydında her yakın geçiş henüz yok (örneğin Halley kuyruklu yıldızı).`,
       kinds: { asteroid: 'Asteroit', comet: 'Kuyrukluyıldız', tno: 'Kuiper kuşağı cismi' },
-      cls: { 'Main-belt Asteroid': 'Ana kuşak asteroidi', Amor: 'Amor (Dünya’ya yakın)', Apollo: 'Apollo (Dünya’ya yakın)', 'Mars-crossing Asteroid': 'Mars yörüngesini kesen', 'TransNeptunian Object': 'Neptün ötesi cisim', 'Jupiter-family Comet': 'Jüpiter ailesi kuyrukluyıldızı' },
+      cls: { 'Main-belt Asteroid': 'Ana kuşak asteroidi', Amor: 'Amor (Dünya’ya yakın)', Apollo: 'Apollo (Dünya’ya yakın)', 'Mars-crossing Asteroid': 'Mars yörüngesini kesen', 'TransNeptunian Object': 'Neptün ötesi cisim', 'Jupiter-family Comet': 'Jüpiter ailesi kuyruklu yıldızı' },
       physT: 'Fiziksel veriler', orbitT: 'Güneş çevresindeki yörünge',
       rows: { D: 'Çap', mass: 'Kütle (GM’den)', rot: 'Dönme dönemi', H: 'Mutlak parlaklık', cls: 'Yörünge sınıfı', a: 'Yarı büyük eksen', e: 'Dış merkezlik', i: 'Eğim', per: 'Yörünge dönemi' },
       est: 'parlaklıktan tahmin', hours: 'sa', days: 'gün', years: 'yıl',
-      estNote: '“Tahmin” işaretli çaplar ölçülmüş değildir: JPL yalnız mutlak parlaklığı (H) verir; boyut H’den tipik 0,14 yansıtma oranıyla bulunur (D = 1329 km / √0,14 × 10^(−H/5)) ve iki kat kadar belirsizdir.',
+      estNote: '“Tahmin” işaretli çaplar ölçülmüş değildir: JPL yalnız mutlak parlaklığı (H) verir; boyut H’den tipik 0,14 albedoyla (yansıtma oranı) bulunur (D = 1329 km / √0,14 × 10^(−H/5)) ve iki kat kadar belirsizdir.',
       viewer: (n) => `${n}, şekil modeli`, loading: 'Yükleniyor…', error: 'Görünüm çizilemedi.', hint: 'Çevirmek için sürükle', size: 'Çap',
       noModel: 'Bu cismin şekil modeli yok.',
       tjNote: 'Uzaklıklar cismin yarıçapı biriminde ölçekli, cisim merkezli ekliptik düzleminde. Şekil gerçek dönme dönemiyle döner; ekseni ve başlangıç açısı temsilîdir. Hızlı oynatmada en yakın geçiş anındaki yönelimde durur.',
       msT: 'Görevler', msLead: (n, name) => `${name} cisminin yanından geçen, yörüngesine giren, üstüne inen ya da çarpan ${n} görev; GCAT’ten.`,
-      more: 'Daha fazla', linkAst: 'Asteroit kaydı: yörünge çözümü, yörünge çizimi, tarihçe', linkSb: 'Katalog kaydı (JPL SBDB)', linkJpl: 'JPL Small-Body Database',
+      more: 'Daha fazla', linkAst: 'Asteroit kaydı: yörünge çözümü, yörünge çizimi, tarihçe', linkSb: 'Katalog kaydı (JPL SBDB)', linkJpl: 'JPL Küçük Cisimler Veritabanı',
       cols: { name: 'Cisim', kind: 'Tür', D: 'Çap (km)', a: 'a (au)', per: 'Dönem (yıl)', ms: 'Görev', first: 'İlk ziyaret' },
-      src: (d, g) => `Fiziksel ve yörünge verileri: JPL Small-Body Database (SBDB), ${d} tarihinde alındı. Görevler: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Şekil modelleri: NASA PDS Small Bodies Node; NASA/JPL-Caltech, Eyes on the Solar System. Yollar: JPL Horizons.`,
+      src: (d, g) => `Fiziksel ve yörünge verileri: JPL Küçük Cisimler Veritabanı (SBDB), ${d} tarihinde alındı. Görevler: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Şekil modelleri: NASA PDS Small Bodies Node; NASA/JPL-Caltech, Eyes on the Solar System. Yollar: JPL Horizons.`,
     },
     gv: {
       title: 'Görevler', kicker: 'Görev',
@@ -1474,7 +1478,7 @@ const T = {
       lead: (n, p) => `1957’deki Sputnik’ten bu yana her yörünge ve derin uzay fırlatması: ${n} görev, ${p} yük. Her birinin kendi kaydı var: roket, üs, sonuç, hedeflenen yörünge ve taşıdığı yükler; yükler uydu ya da uzay aracı sayfalarına bağlı.`,
       kinds: { crew: 'İnsanlı', moon: 'Ay', planet: 'Gezegenler ve küçük cisimler', deep: 'Derin uzay', sat: 'Dünya yörüngesi' },
       ok: { S: 'Başarılı', F: 'Başarısız', P: 'Kısmi', N: 'Kalkmadı' },
-      held: { E: 'kalkıştan önce rampada kaybedildi', A: 'motor ateşlendikten sonra rampada iptal edildi' }, atm: 'atmosfer içinde deneme uçuşu (uzaya çıkmadı)',
+      held: { E: 'kalkıştan önce rampada kaybedildi', A: 'motor ateşlendikten sonra rampada iptal edildi' }, air: 'Havadan fırlatma (taşıyıcı uçaktan bırakılarak)', atm: 'atmosfer içinde deneme uçuşu (uzaya çıkmadı)',
       orb: { LEO: 'alçak Dünya yörüngesi', SSO: 'Güneş eşzamanlı yörünge', GTO: 'yer eşzamanlı aktarma yörüngesi', GEO: 'yer durağan yörünge', ISS: 'uzay istasyonu yörüngesi (ISS)', MOL: 'Molniya yörüngesi', MEO: 'orta Dünya yörüngesi', HEO: 'çok basık yörünge', EEO: 'kaçış yolu', DSO: 'çok yüksek Dünya yörüngesi (yerötesi 150.000 km’nin ötesinde)', LSS: 'uzay istasyonu yörüngesi (Salyut, Mir, Tiangong ve ötekiler)', STO: 'süper eşzamanlı aktarma yörüngesi', MTO: 'orta Dünya yörüngesine aktarma yörüngesi', SUB: 'yörünge altı uçuş (yörüngeye girmeden uzaya çıkış ve dönüş)' },
       f: { find: 'Ad, roket ya da yük', ph: 'Apollo 11, Starlink, Hubble, 1990-037', kind: 'Tür', country: 'Ülke', decade: 'On yıl', year: 'Yıl', lg: 'Fırlatan ülke', ok: 'Sonuç', lv: 'Roket', fe: 'Öne çıkan görevler', orb: 'Yalnız yörünge (yörünge altı hariç)' },
       decade: (d) => `${d}’${['ler', 'lar', 'ler', 'lar', 'lar', 'ler', 'lar', 'ler', 'ler', 'lar'][Math.floor(d / 10) % 10]}`,
@@ -1482,7 +1486,7 @@ const T = {
       cols: { date: 'Tarih (UTC)', name: 'Görev', kind: 'Tür', lv: 'Roket', site: 'Üs', country: 'Ülke', n: 'Yük', ok: 'Sonuç' },
       loading: 'Görevler yükleniyor…', error: 'Görev listesi yüklenemedi.', retry: 'Yeniden dene', page: (p, n) => `Sayfa ${p} / ${n}`, prev: 'Önceki', next: 'Sonraki',
       statsT: 'Bir bakışta', stat: { total: 'görev', payloads: 'yük', fail: 'başarısız fırlatma', crew: 'insanlı uçuş' },
-      launchT: 'Fırlatma', rows: { date: 'Tarih ve saat (UTC)', lv: 'Roket', site: 'Üs', pad: 'Rampa', agency: 'Fırlatan kurum', ok: 'Sonuç', orbit: 'Hedef yörünge', path: 'Uçuş yolu', apex: 'En yüksek nokta', peri: 'Yerberi × yeröte', inc: 'Eğim', tag: 'Fırlatma kimliği', flight: 'Uçuş', hw: 'Araç', kind: 'Tür', country: 'Ülke' },
+      launchT: 'Fırlatma', rows: { date: 'Tarih ve saat (UTC)', lv: 'Roket', site: 'Üs', pad: 'Rampa', agency: 'Fırlatma sağlayıcısı', ok: 'Sonuç', orbit: 'Hedef yörünge', path: 'Uçuş yolu', apex: 'En yüksek nokta', peri: 'Yerberi × yeröte', inc: 'Eğim', tag: 'Fırlatma kimliği', flight: 'Uçuş', hw: 'Araç', kind: 'Tür', country: 'Ülke' },
       uncertain: 'saat kesin değil',
       payT: 'Yükler', payLead: (n) => (n === 1 ? 'Bu fırlatmada bir yük taşındı.' : `Bu fırlatmada ${n} yük taşındı.`), payNone: 'GCAT bu fırlatma için yük kaydetmemiş (deneme uçuşu ya da yük kataloglanmamış).',
       payCols: { name: 'Yük', piece: 'Kimlik', owner: 'Sahibi', country: 'Ülke', norad: 'NORAD' }, crewed: 'insanlı',
@@ -1498,10 +1502,10 @@ const T = {
       lead: (n, p, a, b) => `${a} ile ${b} arasında yörüngeye ya da derin uzaya giden ${n} fırlatma ve uzaya uçmuş ${p} kişi, grafiklerle: hangi yıl kim kaç kez fırlattı, fırlatmalar ne kadar başarılı oldu, ne amaçla yapıldı ve uzayda en uzun kim kaldı.`,
       figT: 'Bir bakışta', tiles: { launches: 'fırlatma', crewed: 'insanlı uçuş', people: 'uzaya uçan kişi', span: 'yıl' },
       tilesSub: { launches: 'yörünge ve derin uzay', crewed: (s) => `${s} tanesi yörünge altı`, people: 'en az bir kez 80 km üstüne çıkmış', span: (a, b) => `${a} – ${b}` },
-      launchT: 'Fırlatmalar', ccT: 'Yıllara ve ülkelere göre fırlatmalar', ccLead: 'Yörüngeye ve derin uzaya giden fırlatmalar, yükün sahibine göre değil roketi fırlatan ülkeye göre gruplanmış. Avrupa, ESA ve Fransa fırlatıcılarını birlikte sayar; öteki ülkeler Diğer’de.',
+      launchT: 'Fırlatmalar', ccT: 'Yıllara ve ülkelere göre fırlatmalar', ccLead: 'Yörüngeye ve derin uzaya giden fırlatmalar, yükün sahibine göre değil roketi fırlatan ülkeye göre gruplanmış. Avrupa, ESA ve Fransa roketlerini birlikte sayar; öteki ülkeler Diğer’de.',
       segHint: 'Bir çubuğun renkli parçasını seçerek o fırlatmaları listele.', seg: (b, s, n) => `${b}, ${s}: ${n} fırlatma (listeyi göster)`,
       ccAria: (a, b, t, top) => `Yığılmış çubuklar: yıllara ve ülkelere göre fırlatmalar, ${a}–${b}, toplam ${t}. ${top}`,
-      grp: { US: 'ABD', SU: 'Sovyetler Birliği', RU: 'Rusya', CN: 'Çin', EU: 'Avrupa (ESA, Fransa)', JP: 'Japonya', IN: 'Hindistan', o: 'Diğer' },
+      grp: { US: 'Amerika Birleşik Devletleri', SU: 'Sovyetler Birliği', RU: 'Rusya', CN: 'Çin', EU: 'Avrupa (ESA, Fransa)', JP: 'Japonya', IN: 'Hindistan', o: 'Diğer' },
       okT: 'On yıllara göre başarı oranı', okLead: 'Yörünge ve derin uzay fırlatmalarının amacına ulaşanlarının payı, on yıllara göre. Kısmi başarılar (yükün yanlış yörüngeye bırakılması gibi) ayrı gösterilir.',
       okAria: (rows) => `Yığılmış çubuklar: on yıllara göre fırlatma sonuçları, yüzde olarak. ${rows}`, ok: { S: 'Başarılı', P: 'Kısmi', F: 'Başarısız' },
       kindT: 'On yıllara göre görev türleri', kindLead: 'Fırlatmaların amacı. “Dünya yörüngesi”, yükleri Dünya çevresinde kalan bütün fırlatmalar; açık farkla en yaygın tür.',
@@ -1561,10 +1565,10 @@ const T = {
       cols: { name: 'Ad', country: 'Ülke', ag: 'Kurum', nf: 'Uçuş', tis: 'Uzayda', eva: 'Uzay yürüyüşü', first: 'İlk uçuş' },
       rowsT: 'Kayıt', rows: { country: 'Uyruk', ag: 'Kurum', status: 'Durum', type: 'Tür', born: 'Doğum', died: 'Ölüm', nf: 'Uzay uçuşu', tis: 'Uzayda geçen süre', eva: 'Uzay yürüyüşü süresi', ne: 'Uzay yürüyüşü', first: 'İlk uçuş', last: 'Son uçuş' },
       flT: 'Uçuşlar', flCols: { date: 'Fırlatma (UTC)', name: 'Uçuş', role: 'Görevi', dur: 'Uzayda', sc: 'Araç' }, sub: 'yörünge altı',
-      bioT: 'Özgeçmiş', bioNote: 'Özgeçmiş İngilizce: Launch Library 2’den, çoğu Vikipedi’den; lisansı:', mtNote: 'Makine çevirisi: Launch Library 2’nin çoğu Vikipedi’den alınmış İngilizce metninden NVIDIA API modelleriyle çevrildi; ayrıntılar için özgün metne bak. Çeviri de özgün metin gibi şu lisansla paylaşılır:', lic: 'CC BY-SA 4.0', licUrl: 'https://creativecommons.org/licenses/by-sa/4.0/deed.tr', orig: 'Özgün metin (İngilizce)', wiki: 'Vikipedi (İngilizce)', d: 'g', h: 'sa', m: 'dk',
-      crewT: 'Ekip', crewLead: (n) => (n === 1 ? 'Bu görevde bir kişi uçtu.' : `Bu görevde ${n} kişi uçtu.`), crewCols: { name: 'Ad', role: 'Görevi', country: 'Uyruk' }, notLanded: 'bu ekiple dönmedi',
+      bioT: 'Özgeçmiş', bioNote: 'Özgeçmiş İngilizce: Launch Library 2’den, çoğu Vikipedi’den; lisansı:', mtNote: 'Makine çevirisi: Launch Library 2’nin çoğu Vikipedi’den alınmış İngilizce metninden NVIDIA API modelleriyle çevrildi; ayrıntılar için özgün metne bak. Çeviri de özgün metin gibi şu lisansla paylaşılır:', lic: 'CC BY-SA 4.0', licUrl: 'https://creativecommons.org/licenses/by-sa/4.0/deed.tr', orig: 'Özgün metin (İngilizce)', nfN: (n) => `${n} uzay uçuşu`,
+      crewT: 'Mürettebat', crewLead: (n) => (n === 1 ? 'Bu görevde bir kişi uçtu.' : `Bu görevde ${n} kişi uçtu.`), crewCols: { name: 'Ad', role: 'Görevi', country: 'Uyruk' }, notLanded: 'bu mürettebatla dönmedi',
       dur: 'Görev süresi', sc: 'İnsanlı araç', about: 'Görev hakkında',
-      roles: { Commander: 'Komutan', Pilot: 'Pilot', 'Command Module Pilot': 'Komuta modülü pilotu', 'Lunar Module Pilot': 'Ay modülü pilotu', 'Mission Specialist': 'Görev uzmanı', 'Payload Specialist': 'Yük uzmanı', 'Flight Engineer': 'Uçuş mühendisi', 'Spaceflight Participant': 'Uzay uçuşu katılımcısı', Tourist: 'Turist', 'Research Cosmonaut': 'Araştırmacı kozmonot', 'Science Pilot': 'Bilim pilotu', 'Docking Module Pilot': 'Kenetlenme modülü pilotu', 'Operator': 'Operatör', 'Commander/Operator': 'Komutan/operatör', 'Senior Pilot': 'Kıdemli pilot', 'Copilot': 'Yardımcı pilot', 'Passenger': 'Yolcu' },
+      roles: { Commander: 'Komutan', Pilot: 'Pilot', 'Command Module Pilot': 'Komuta modülü pilotu', 'Lunar Module Pilot': 'Ay modülü pilotu', 'Mission Specialist': 'Görev uzmanı', 'Payload Specialist': 'Yük uzmanı', 'Flight Engineer': 'Uçuş mühendisi', 'Spaceflight Participant': 'Uzay uçuşu katılımcısı', Tourist: 'Turist', 'Research Cosmonaut': 'Araştırmacı kozmonot', 'Science Pilot': 'Bilim pilotu', 'Docking Module Pilot': 'Kenetlenme modülü pilotu', 'Operator': 'Operatör', 'Commander/Operator': 'Komutan/operatör', 'Senior Pilot': 'Kıdemli pilot', 'Copilot': 'Yardımcı pilot', 'Passenger': 'Yolcu', 'Command Pilot': 'Komuta pilotu', 'Spacecraft Commander': 'Uzay aracı komutanı', Engineer: 'Mühendis', Instructor: 'Eğitmen', 'Research Engineer': 'Araştırma mühendisi', 'Test Engineer': 'Test mühendisi', 'Medical Doctor': 'Hekim', 'Research Doctor': 'Araştırmacı hekim', 'Orbital module astronaut': 'Yörünge modülü astronotu', 'Descent module monitor astronaut': 'İniş modülü astronotu', 'Joint Operations Commander': 'Ortak operasyon komutanı', 'Flight Surgeon': 'Uçuş hekimi' },
       src: (d) => `Astronotlar ve insanlı uçuşlar: The Space Devs, Launch Library 2 (ll.thespacedevs.com), ${d} tarihinde alındı. Özgeçmişler LL2’nin, çoğu Vikipedi’den (CC BY-SA). 1992’den önce uçmuş Sovyet kozmonotları Sovyetler Birliği uyruğuyla gösterilir. Eksik ya da yanlış tarihler, dönüş anları, uyruklar ve üç SpaceShipOne uçuşu J. McDowell’ın insanlı uzay uçuşu veritabanından (planet4589.org), CC BY 4.0, düzeltildi. 15 kişinin düzeltilen uzay yürüyüşü toplamı o veritabanıyla karşılaştırıldı; kesin sürelerin çoğu, yalnız arama özetinden okuyabildiğimiz kurum haberlerinden.`,
       all: 'Bütün astronotlar', link: 'Astronotlar: uzaya çıkan herkes',
     },
@@ -1597,8 +1601,8 @@ const T = {
       res: { L: 'İndi', active: 'İndi, GCAT’e göre hâlâ çalışıyor', idle: 'Yüzeye taşındı, çalışmadı', I: 'Çarptı / yok oldu', R: 'Yörüngesi bozulup çarptı', O: 'Yanından geçti', F: 'Ulaşamadı' },
       tlT: 'Zaman çizelgesi', tlLead: (n) => `GCAT’teki ${n} olay, aracın bulunduğu cisme göre. Yükseklikler yüzeyden (dev gezegenlerde bulut tepesinden); eksi uzak nokta hiperbolik, geçip giden bir yol demektir.`,
       plan: 'Planlanan', tlCols: { d: 'Başlangıç', end: 'Bitiş', who: 'Parça', ev: 'Nasıl bitti', near: 'Yakın / uzak nokta (km)', inc: 'Eğim', next: 'Sonra' },
-      ev: { EN: 'Yakın geçiş', EO: 'Sonraki karşılaşmaya geçti', O: 'Yörüngede', OI: 'Yörüngeye giriş', OE: 'Yörüngeden çıktı', OX: 'Yörüngede, bağlantı yok', R: 'Yok oldu (giriş ya da çarpma)', D: 'Yörüngeden indirildi', L: 'İndi', LF: 'İniş başarısız', AL: 'İndi (bağlı)', 'AL IN': 'İndi (içinde)', AR: 'Yok oldu (bağlı)', TX: 'Yayın sona erdi', REL: 'Ayrıldı', DEP: 'Yüzeye bırakıldı', EAO: 'Ayrıldı (bağlı)', N: 'Adı değişti', LO: 'Kalktı', TO: 'Kalktı', TOA: 'Kalktı (bağlı)', 'TFR E': 'Aktarıldı', LOA: 'Kalktı (içinde)', DK: 'Kenetlendi', UDK: 'Ayrıldı (kenetten)', ATT: 'Bağlandı', TFR: 'Aktarıldı', E: 'Patladı', F: 'Fırlatma başarısız', S: 'Çarpma', DSO: 'Derin uzaya', AO: 'Yörüngede bağlı', 'EVA DP': 'Uzay yürüyüşü', 'EVA RP': 'Uzay yürüyüşü bitti' },
-      places: { SEL1: 'Güneş–Dünya L1', SEL2: 'Güneş–Dünya L2', EML1: 'Dünya–Ay L1', EML2: 'Dünya–Ay L2', HCO: 'Güneş çevresinde yörünge' },
+      ev: { EN: 'Yakın geçiş', EO: 'Sonraki karşılaşmaya geçti', O: 'Yörüngede', OI: 'Yörüngeye giriş', OE: 'Yörüngeden çıktı', OX: 'Yörüngede, bağlantı yok', R: 'Yok oldu (giriş ya da çarpma)', D: 'Yörüngeden indirildi', L: 'İndi', LF: 'İniş başarısız', AL: 'İndi (bağlı)', 'AL IN': 'İndi (içinde)', AR: 'Yok oldu (bağlı)', TX: 'Yayın sona erdi', REL: 'Ayrıldı', DEP: 'Yüzeye bırakıldı', EAO: 'Sonraki karşılaşmaya geçti (bağlı)', N: 'Adı değişti', LO: 'Kalktı', TO: 'Kalktı', TOA: 'Kalktı (bağlı)', 'TFR E': 'Aktarıldı', LOA: 'Kalktı (içinde)', DK: 'Kenetlendi', UDK: 'Ayrıldı (kenetten)', ATT: 'Bağlandı', TFR: 'Aktarıldı', E: 'Patladı', F: 'Fırlatma başarısız', S: 'Çarpma', DSO: 'Derin uzaya', AO: 'Yörüngede bağlı', 'EVA DP': 'Uzay yürüyüşü', 'EVA RP': 'Uzay yürüyüşü bitti' },
+      places: { SEL1: 'Güneş–Dünya L1', SEL2: 'Güneş–Dünya L2', EML1: 'Dünya–Ay L1', EML2: 'Dünya–Ay L2', HCO: 'Güneş çevresinde yörünge', Lost: 'Kayboldu', Pacific: 'Pasifik Okyanusu', POR: 'Pasifik Okyanusu', IOR: 'Hint Okyanusu', Kazakhstan: 'Kazakistan', Kustanai: 'Kostanay, Kazakistan', UTTR: 'Utah Deneme ve Eğitim Alanı', Woomera: 'Woomera, Avustralya', Tranquility: 'Sessizlik Denizi' },
       src: (d, g) => `Araç, parçalar, olaylar ve inişler: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}. Aletler: NASA NSSDCA Master Catalog, alınma ${d}.`,
     },
     tj: {
@@ -1614,9 +1618,9 @@ const T = {
       src: (d) => `Yollar: JPL Horizons uzay aracı efemerisleri, alınma ${d}; şematik yörüngeler GCAT’ten (J. McDowell, CC BY 4.0). Uydu konumları: JPL Horizons oskülatör öğeleri.`,
     },
     flt: {
-      title: 'Süz',
+      t3d: '3B', title: 'Süz',
       text: 'Bu listede ara',
-      ph: { ast: 'Ad, numara ya da gösterim', sat: 'Ad, NORAD, COSPAR ya da işletmeci', lch: 'Görev, araç, fırlatıcı ya da rampa', rk: 'Roket ya da üretici' },
+      ph: { ast: 'Ad, numara ya da gösterim', sat: 'Ad, NORAD, COSPAR ya da işletmeci', lch: 'Görev, araç, sağlayıcı ya da rampa', rk: 'Roket ya da üretici' },
       all: 'Tümü',
       shown: (n, total) => `${total} kayıttan ${n} gösteriliyor`,
       reset: 'Süzgeçleri temizle',
@@ -1625,7 +1629,7 @@ const T = {
       neo: 'Dünya’ya yakın', pha: 'Potansiyel tehlikeli', sentry: 'Sentry risk listesinde',
       regime: 'Yörünge', owner: 'İşletmeci', sso: 'Güneş eşzamanlı',
       maker: 'Üretici', minLaunches: 'En az 10 fırlatma', failures: 'Başarısızlığı olan',
-      provider: 'Fırlatma hizmeti', status: 'Durum', known: 'Saati belli', stream: 'Resmî yayın duyurulmuş',
+      provider: 'Fırlatma sağlayıcısı', status: 'Durum', known: 'Saati belli', stream: 'Resmî yayın duyurulmuş',
       sortBy: (col) => `${col} sütununa göre sırala`,
     },
     search: {
@@ -1649,12 +1653,12 @@ const T = {
       q: 'Güneş’e en yakın uzaklık (günberi). Kesikli çember Dünya’nın yörüngesi.',
       Q: 'Güneş’ten en uzak uzaklık (günöte). Kesikli çember Dünya’nın yörüngesi.',
       per: 'Güneş çevresinde bir tur; Dünya yılıyla karşılaştırmalı.',
-      moid: 'Cisimler nerede olursa olsun, bu yörünge ile Dünya yörüngesi arasındaki en kısa uzaklık. Log ölçekte Ay uzaklığı cinsinden: Ay 1’de, yer eşzamanlı uydular 0,1 dolayında.',
-      H: 'Mutlak parlaklık: cisim Güneş’ten de Dünya’dan da 1 au uzakta olsaydı ne kadar parlak görüneceği. Düşük değer daha parlaktır; 5 kadir 100 kat parlaklık farkıdır. Boyut işaretleri tipik 0,14 yansıtmayı varsayar.',
+      moid: 'Cisimler nerede olursa olsun, bu yörünge ile Dünya yörüngesi arasındaki en kısa uzaklık. Log ölçekte Ay uzaklığı cinsinden: Ay 1’de, yer durağan uydular 0,1 dolayında.',
+      H: 'Mutlak parlaklık: cisim Güneş’ten de Dünya’dan da 1 au uzakta olsaydı ne kadar parlak görüneceği. Düşük değer daha parlaktır; 5 kadir 100 kat parlaklık farkıdır. Boyut işaretleri tipik 0,14 albedoyu varsayar.',
       D: 'Çap; tanıdık bir şeyin yanında aynı ölçekte.',
       rot: 'Kendi ekseni çevresinde bir turun süresi. 24 saatlik kadrandaki her çentik bir tam tur.',
-      alb: 'Geometrik yansıtma: yüzeyin yansıttığı güneş ışığı payı; tanıdık yüzeylerin yanında bir gri tonu olarak.',
-      U: 'JPL’nin yörünge belirsizlik parametresi: 0 (çok iyi bilinen) ile 9 (zayıf bilinen) arasında; konum hatasının ne hızla büyüdüğüne göre.',
+      alb: 'Geometrik albedo (yansıtma oranı): yüzeyin yansıttığı güneş ışığı payı; tanıdık yüzeylerin yanında bir gri tonu olarak.',
+      U: 'JPL’nin yörünge belirsizlik parametresi: 0 (çok iyi bilinen) ile 9 (kötü bilinen) arasında; konum hatasının ne hızla büyüdüğüne göre.',
       arc: 'Yörünge çözümünde kullanılan ilk ve son gözlem arasındaki süre. Uzun aralık genellikle daha iyi yörünge demektir.',
       ip: 'Sentry’nin bulduğu tüm olası çarpma tarihleri üzerinden toplam Dünya’ya çarpma olasılığı. Izgarada işaretli nokta, ötekilerin karşısında bu cismin şansıdır; daha küçük olasılıkta kaç ızgara gerektiği yazar.',
       ps: 'Palermo ölçeği riski, o tarihe kadar aynı boyuttaki tüm cisimlerden gelen arka plan riskiyle karşılaştırır. 0 arka plana eşittir; −2 onun %1’idir.',
@@ -1669,7 +1673,7 @@ const T = {
       mass: 'Fırlatma kütlesi; tanıdık kütlelerin yanında.',
       dims: 'Gövdenin uzunluğu ve eni aynı ölçekte; yanında 1,8 m’lik bir çizgi.',
       net: (k) => `Kaynak bu zamanı yalnız ${k === 'exact' ? 'dakika düzeyinde' : k === 'hour' ? 'saat düzeyinde' : k === 'day' ? 'gün düzeyinde' : k === 'week' ? 'hafta düzeyinde' : k === 'month' ? 'ay düzeyinde' : k === 'quarter' ? 'çeyrek yıl düzeyinde' : k === 'half' ? 'yarım yıl düzeyinde' : 'yıl düzeyinde'} veriyor. Bant bu pencereyi dakikadan yıla bir ölçekte gösterir.`,
-      ld: 'Geçişteki uzaklık, Ay uzaklığı cinsinden (log ölçek): Ay 1’de, yer eşzamanlı uydular 0,1 dolayında.',
+      ld: 'Geçişteki uzaklık, Ay uzaklığı cinsinden (log ölçek): Ay 1’de, yer durağan uydular 0,1 dolayında.',
     },
     // fiziksel değişken şemaları (vizBody.jsx; gezegen, uydu, uzay aracı, roket, üs sayfaları): açıklama cümleleri ve biçim kodu sözcükleri
     vz2: {
@@ -1702,7 +1706,7 @@ const T = {
       span: 'En geniş açıklık; çoğunlukla açılmış güneş panelleri, antenler ya da uzatma kolları boyunca. 1,8 m’lik bir insanla ve 12 m’lik bir otobüsle aynı ölçekte.',
       shape: (w) => `GCAT’in ana gövdenin dış hatlarını ve ona takılı parçaları anlatan kısa kodu: ${w}.`,
       shapeTok: {
-        box: 'kutu', pan: 'güneş paneli', panel: 'güneş paneli', ant: 'anten', cyl: 'silindir', cone: 'koni', sphere: 'küre', dish: 'çanak anten', irr: 'düzensiz gövde', leg: 'iniş ayağı',
+        box: 'kutu', pan: 'güneş paneli', panel: 'güneş paneli', ant: 'anten', cyl: 'silindir', cone: 'koni', sphere: 'küre', dish: 'çanak anten', irr: 'düzensiz gövde', leg: 'iniş bacağı', dcone: 'çift koni',
         ell: 'elipsoit', 'oct cyl': 'sekizgen silindir', truss: 'açık kafes', 'step cyl': 'kademeli silindir', wheel: 'tekerlek', 'hex cyl': 'altıgen silindir', 'flared cyl': 'genişleyen silindir',
         disk: 'disk', petal: 'açılır kapak', plate: 'düz levha', 'inf sphere': 'şişirilebilir küre', 'rounded cone': 'yuvarlatılmış koni', dome: 'kubbe', boom: 'uzatma kolu', cable: 'kablo', sail: 'yelken',
         'cone frustrum': 'kesik koni', 'trunc pyr': 'kesik piramit', oct: 'sekizgen prizma', chute: 'paraşüt', poly: 'çokyüzlü', rotor: 'rotor', 'cyl oct tapered': 'daralan sekizgen silindir',
@@ -1713,11 +1717,11 @@ const T = {
       close: 'En yakın geçiş, yüzeyden ölçülerek; cisimle aynı ölçekte. Yol, en yakın noktanın yanından geçen düz bir çizgi olarak çizildi.',
       rh: 'Roketin tam boyu; Özgürlük Anıtı (yerden meşaleye 93 m) ve 1,8 m’lik bir insanla aynı ölçekte.',
       rd: 'Ana kademenin çapı; 1,8 m’lik bir insanın yanında kesit olarak.',
-      rm: 'Kalkıştaki kütle (çoğu itki yakıtı); tanıdık kütlelerin yanında.',
+      rm: 'Kalkıştaki kütle (çoğu itki maddesi); tanıdık kütlelerin yanında.',
       thrust: 'Kalkışta bütün motorların toplam itkisi. Roketin rampadan ayrılabilmesi için ağırlığını (kütle × g) aşmalıdır; çubuklar ikisini karşılaştırır.',
-      leo: 'Birkaç yüz kilometre yükseklikteki alçak Dünya yörüngesine taşıyabildiği en ağır yük; fırlatma kütlesinin payı olarak.',
-      sso: 'Güneş eşzamanlı yörüngeye (kutba yakın, her yerin üstünden aynı yerel saatte geçen) taşıyabildiği en ağır yük; fırlatma kütlesinin payı olarak.',
-      gto: 'Yer eşzamanlı aktarma yörüngesine taşıyabildiği en ağır yük; fırlatma kütlesinin payı olarak. Bu yörünge 35.786 km’ye uzanan bir elipstir; uydular oradan yer eşzamanlı yörüngeye kendileri çıkar.',
+      leo: 'Birkaç yüz kilometre yükseklikteki alçak Dünya yörüngesine taşıyabildiği en ağır yük; kalkış kütlesinin payı olarak.',
+      sso: 'Güneş eşzamanlı yörüngeye (kutba yakın, her yerin üstünden aynı yerel saatte geçen) taşıyabildiği en ağır yük; kalkış kütlesinin payı olarak.',
+      gto: 'Yer eşzamanlı aktarma yörüngesine taşıyabildiği en ağır yük; kalkış kütlesinin payı olarak. Bu yörünge 35.786 km’ye uzanan bir elipstir; uydular oradan yer durağan yörüngeye kendileri çıkar.',
       rate: 'Başarılı fırlatmaların, GCAT’teki bütün yörünge fırlatmalarına oranı.',
       grot: 'Dünya’nın yüzeyi ekvatorda doğuya 465 m/s hızla gider, kutuplara doğru yavaşlar (465 m/s × enlemin kosinüsü). Doğuya fırlatılan roket bu hızı bedavaya kazanır.',
       minInc: 'Doğrudan yörüngeye çıkan bir roket üssün enleminden düşük eğime ulaşamaz; tam doğuya fırlatma tam olarak bu eğimi verir. Daha düşük eğim, düzlem değiştirmek için fazladan yakıt ister.',
@@ -1741,7 +1745,7 @@ const T = {
         ['NASA Eyes on the Solar System / on the Earth', 'Dokulu asteroit şekilleri (Bennu, Itokawa, Vesta, Eros, Ryugu, Psyche, Didymos, Gaspra), uydu ve Plüton haritaları, uzay aracı modelleri', 'NASA/JPL-Caltech (JPL görsel kullanım politikası)', 'https://www.jpl.nasa.gov/jpl-image-use-policy', 'https://eyes.nasa.gov/'],
         ['NASA NSSDCA Master Catalog', 'Uzay araçlarının alet listeleri', 'NASA: kamu malı', 'https://nssdc.gsfc.nasa.gov/nmc/'],
         ['NASA 3D Resources', 'Uydu, Apollo ve fırlatma üssü 3B modelleri', 'NASA: ücretsiz, telif hakkı yok', 'https://github.com/nasa/NASA-3D-Resources'],
-        ['lookstar19', 'NASA modeli olmayan uyduların temsili 3B modelleri: Blender’da GCAT ölçülerinden ve bulunabildiyse yayımlanmış bir resimden çizildi (bağlantısı uydu sayfasında)', 'MIT (kodla aynı)', 'https://github.com/yazicmert/LS19'],
+        ['lookstar19', 'NASA modeli olmayan uyduların temsilî 3B modelleri: Blender’da GCAT ölçülerinden ve bulunabildiyse yayımlanmış bir resimden çizildi (bağlantısı uydu sayfasında)', 'MIT (kodla aynı)', 'https://github.com/yazicmert/LS19'],
         ['NASA SVS CGI Moon Kit', 'Ay’ın renk ve yükseklik haritaları (LRO LROC ve LOLA)', 'NASA: kamu malı', 'https://svs.gsfc.nasa.gov/4720/'],
         ['The Space Devs: Launch Library 2', 'Yaklaşan fırlatmalar ve yayın bağlantıları; astronotlar ve insanlı uçuşlar', 'Sağlayıcının şartları', 'https://thespacedevs.com/llapi'],
         ['RocketLaunch.Live', 'LS19’da yedek yaklaşan fırlatma listesi', 'Ücretsiz akış; “Data by RocketLaunch.Live”', 'https://www.rocketlaunch.live/api'],
@@ -1771,12 +1775,12 @@ const T = {
     },
     nf: KABUK.tr.nf,
     footer: {
-      line: 'lookstar19, açık kaynaklardan kurulmuş ticari olmayan bir kütüphanedir. Hiçbir kurumla bağlantılı değildir ve onaylanmamıştır.',
+      line: 'lookstar19, açık kaynaklardan kurulmuş ticari olmayan bir kütüphanedir. Hiçbir kurumla bağlantısı yoktur ve hiçbir kurum tarafından onaylanmamıştır.',
       repo: 'Kaynak kod',
     },
     satcat: {
       title: 'Tüm uydular',
-      description: 'CelesTrak’ın etkin listesindeki yaklaşık 17.000 uydu, her biri kendi kaydıyla: ortalama yörünge, türetilmiş değerler, GCAT’ten uydu ve fırlatma bilgisi.',
+      description: 'CelesTrak’ın etkin listesindeki yaklaşık 17.000 uydu, her biri kendi kaydıyla: ortalama yörünge, türetilmiş değerler, GCAT’ten uydu ve fırlatma bilgisi, tarihçe.',
       lead: 'CelesTrak’ın “etkin” kümesindeki her uydu: yörüngede olan ve çalışır durumda izlenen yükler. Ad, NORAD numarası ya da COSPAR kimliğiyle ara ya da yörüngeye, ülkeye, işletmeciye veya programa göre süz. Her biri en son öğe kümesinden kurulan bir kayıt açar; NASA 3B modeli olanlar tam sayfalarını açar.',
       total: (n, d) => `CelesTrak etkin kümesinde ${n} uydu${d ? `, ${d} kopyası` : ''}`,
       all: (n) => `${n} uydu`, high: 'Yüksek',
@@ -1792,15 +1796,15 @@ const T = {
       liveNote: 'Yörüngeler CelesTrak’ın GP öğe kümelerinden (LS19’un 2 saatte bir yenilenen kopyası); uydu ve fırlatma bilgisi GCAT’ten (CC BY 4.0), haftada bir çıkarılır. Ülke, işletmeci ve program GCAT’indir ve fırlatıldığı zamankidir: sonraki satış ve birleşmeler görünmez. (?) GCAT’in emin olmadığı işletmeciyi, ≈ tahmin ettiği kütleyi gösterir; programlar burada ilk sözcüklerine göre gruplanır.',
       noGcat: 'Bu haftanın GCAT özetinde bu NORAD numarasıyla bir kayıt yok. GCAT bazı cisimleri ABD kataloğundan farklı tanımlar; en yeni fırlatmalar bir sonraki haftalık güncellemeyle gelir.',
       tip: {
-        viewer: (name, type) => `${name} için temsili 3B model: ${type}. Döndürmek için sürükle ya da ok tuşlarını kullan.`,
+        viewer: (name, type) => `${name} için temsilî 3B model: ${type}. Çevirmek için sürükle ya da ok tuşlarını kullan.`,
         extent: 'En uzun boyut (GCAT)',
-        type: (t) => `Temsili model: ${t}. lookstar19 tarafından Blender’da, katalog ölçülerinden ve tasarımın genel düzeninden üretildi. Renkler ve ayrıntılar sadeleştirildi; üreticinin modeli değildir.`,
-        class: (t) => `Temsili model: ${t}. Yalnız GCAT’in bu uydu için kaydettiği gövde biçimini gösterir. Gerçek görünümü, renkleri ve oranları farklı olabilir.`,
-        photo: (t) => `Takribi model: ${t}. lookstar19 tarafından Blender’da, aşağıda bağlantısı olan resme ve katalog ölçülerine bakılarak çizildi. Ayrıntılar sadeleştirildi; üreticinin modeli değildir.`,
-        photoPart: (t) => `Takribi model: ${t}. lookstar19 tarafından Blender’da, aşağıda bağlantısı olan resme ve katalog ölçülerine bakılarak çizildi. Resim sanatçı çizimidir ya da yakın bir uyduyu veya bu uydunun yalnız bir bölümünü gösterir; gerçek görünüm farklı olabilir.`,
-        noPhoto: (t) => `Takribi model: ${t}. Bu tasarımın kullanılabilir bir resmini bulamadık; lookstar19 modeli Blender’da katalogdaki biçim ve ölçülerden çizdi. Gerçek görünümü ve renkleri farklı olabilir.`,
+        type: (t) => `Temsilî model: ${t}. lookstar19 tarafından Blender’da, katalog ölçülerinden ve tasarımın genel düzeninden üretildi. Renkler ve ayrıntılar sadeleştirildi; üreticinin modeli değildir.`,
+        class: (t) => `Temsilî model: ${t}. Yalnız GCAT’in bu uydu için kaydettiği gövde biçimini gösterir. Gerçek görünümü, renkleri ve oranları farklı olabilir.`,
+        photo: (t) => `Yaklaşık model: ${t}. lookstar19 tarafından Blender’da, aşağıda bağlantısı olan resme ve katalog ölçülerine bakılarak çizildi. Ayrıntılar sadeleştirildi; üreticinin modeli değildir.`,
+        photoPart: (t) => `Yaklaşık model: ${t}. lookstar19 tarafından Blender’da, aşağıda bağlantısı olan resme ve katalog ölçülerine bakılarak çizildi. Resim sanatçı çizimidir ya da yakın bir uyduyu veya bu uydunun yalnız bir bölümünü gösterir; gerçek görünüm farklı olabilir.`,
+        noPhoto: (t) => `Yaklaşık model: ${t}. Bu tasarımın kullanılabilir bir resmini bulamadık; lookstar19 modeli Blender’da katalogdaki biçim ve ölçülerden çizdi. Gerçek görünümü ve renkleri farklı olabilir.`,
         img: 'Bakılan resim:',
-        src: '3B model: temsili, lookstar19 tarafından Blender ile üretildi. Gövde biçimi ve ölçüler GCAT’e dayanır.', ref: 'Ölçülerin karşılaştırıldığı belge:',
+        src: '3B model: temsilî, lookstar19 tarafından Blender ile üretildi. Gövde biçimi ve ölçüler GCAT’e dayanır.', ref: 'Ölçülerin karşılaştırıldığı belge:',
       },
       srcGcat: (upd, ext) => `Uydu ve fırlatma: GCAT, J. McDowell (planet4589.org), CC BY 4.0; ${upd} kataloğu, ${ext} tarihinde çıkarıldı.`,
       searchGroup: 'Tüm uydular (CelesTrak)', searchAll: (q) => `“${q}” ile eşleşen tüm uydular`,
@@ -1832,7 +1836,7 @@ const T = {
       by: 'Kırılım', byO: { cls: 'Sınıf', mis: 'Görev', cc: 'Ülke', lv: 'Roket', op: 'İşletmeci' },
       byN: { cls: 'sınıf', mis: 'görev', cc: 'ülke', lv: 'roket', op: 'işletmeci' },
       top: 'Seri', topO: (n) => `İlk ${n}`,
-      from: 'Başlangıç', to: 'Bitiş', any: 'Her yıl', all2: 'Tümü',
+      from: 'Başlangıç', to: 'Bitiş', any: 'Tüm yıllar', all2: 'Tümü',
       fltLabel: 'Yükleri süz',
       view: 'Görünüm', viewO: { chart: 'Grafik', table: 'Tablo' },
       other: 'Diğer', otherOf: (n) => `Diğer (${n} değer daha)`,
@@ -1854,7 +1858,7 @@ const T = {
       method: [
         ['Ne sayılır', 'GCAT’in ana kataloglarının (satcat ve satcat100k) yük (P türü) olarak listelediği her nesne: Dünya yörüngesine ya da ötesine gönderilen uydular, sondalar, insanlı ve kargo gemileri, küp uydular. Roket kademeleri, parçalar ve enkaz sayılmaz; yörüngeye ulaşamayan (GCAT ftocat) ya da hiç kendi katalog kaydı olmamış (auxcat) yükler de sayılmaz.'],
         ['Tarih', 'Yükün fırlatmasının GCAT fırlatma listesindeki UTC tarihi. Haftalar ISO haftasıdır (pazartesi–pazar), ISO yılı ve numarasıyla adlandırılır. “Bu yıl”, son tam hafta ve son tam ay kullanılan kataloğun tarihine kadar sayılır.'],
-        ['Sınıf', 'GCAT’in Class alanı: A amatör, akademik ya da kâr amacı gütmeyen; B ticari; C sivil devlet; D savunma (askerî ve istihbarat). GCAT genellikle sahibin niteliğine bakar, birkaç istisnayla. İki tür sahibin ortak işlettiği yirmi kadar yük iki harf taşır (BD, CD …), birkaçının sınıfı yoktur; sınıf görünümünde “Diğer”dedirler, tablo onları kodlarıyla listeler.'],
+        ['Sınıf', 'GCAT’in Class alanı: A amatör, akademik ya da kâr amacı gütmeyen; B ticari; C sivil devlet; D savunma (askerî ve istihbarat). GCAT genellikle sahibin niteliğine bakar, birkaç istisnayla. İki tür sahibin ortak işlettiği yirmi kadar yük iki harf taşır (BD, CD …), birkaçının sınıfı yoktur; sınıf görünümünde “Diğer” altında gösterilir, tablo onları kodlarıyla listeler.'],
         ['Görev', 'GCAT’in Category alanı: genel amaç. GCAT iki kategori verdiğinde yük ilkinde sayılır; GCAT’in kuşkulu kategori (?) ve yörüngesi gizli tutulmuş (*) işaretleri atılır.'],
         ['Ülke, işletmeci, roket', 'Ülke, GCAT’teki sahip devlettir, fırlatıldığı dönemdeki hâliyle: Sovyetler Birliği Rusya’dan ayrıdır; ESA, EUMETSAT, INTELSAT gibi kuruluşlar kendi adlarıyla sayılır. İşletmeci, GCAT’in listelediği ilk sahiptir, adı GCAT kurum tablosundan (bir kurumun zamanla birden çok kodu olabilir: NRO ve NROC gibi). Roket, GCAT fırlatma listesindeki araç türüdür.'],
         ['Gecikme', 'Yeni fırlatmalar cisimleri kataloglandıkça girer; son haftaların sayısı artabilir. Veri haftada bir alınır.'],
@@ -1871,7 +1875,7 @@ const T = {
     // ülke bilgisi ve ülke süzgeci (uydular, roketler, gezegen görevleri; lib/country.js)
     cc: {
       label: 'Ülke',
-      linkT: { sat: (c) => `Tüm ${c} uyduları`, rk: (c) => `Tüm ${c} roketleri`, cr: (c) => `Tüm ${c} gezegen görevleri`, ms: (c) => `Tüm ${c} fırlatma ve görevleri`, as: (c) => `Tüm ${c} astronotları` },
+      linkT: { sat: (c) => `Uydular: ${c}`, rk: (c) => `Roketler: ${c}`, cr: (c) => `Gezegen görevleri: ${c}`, ms: (c) => `Fırlatmalar ve görevler: ${c}`, as: (c) => `Astronotlar: ${c}` },
       rkNote: 'Ülke, GCAT’e göre üreticinin bağlı olduğu devlettir. Ariane ve Vega ESA programı olduğundan üreticinin ülkesinin yanı sıra Avrupa (ESA) altında da görünür.',
       title: 'Gezegen görevleri',
       description: (n) => `Başka bir gezegene, Ay’a, büyük bir uyduya ya da küçük bir cisme gönderilen ${n} uzay aracı ve ülkeleri (GCAT); ülkeye ya da hedefe göre süzülebilir.`,
@@ -1896,13 +1900,14 @@ const LOC = { en: 'en-GB', tr: 'tr-TR' };
 // sayılar: sabit ondalık; Türkçede ondalık virgül
 export function num(lang, x, d = 2) {
   if (x == null || !Number.isFinite(x)) return null;
-  return new Intl.NumberFormat(LOC[lang] || 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: Math.abs(x) >= 10000 }).format(x);
+  return new Intl.NumberFormat(LOC[lang] || 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: 'negative', useGrouping: Math.abs(Number(x.toFixed(d))) >= 10000 }).format(x);
 }
 // anlamlı basamakla (çok küçük/büyük değerler: MOID, çap)
 export function sig(lang, x, s = 3) {
   if (x == null || !Number.isFinite(x)) return null;
   if (x === 0) return '0';
   const d = Math.max(0, s - 1 - Math.floor(Math.log10(Math.abs(x))));
+  if (d > 8) return sci(lang, x, s);                                          // sabit 8 basamakta değer sıfıra yuvarlanırdı
   return num(lang, x, Math.min(d, 8));
 }
 // yüzde: Türkçede işaret önde (%99,6), İngilizcede sonda (99.6%); x 0–1 arası pay. Bütün sayfalar bunu kullanır. Tam 0 ve tam 1 ondalıksız;
@@ -1917,15 +1922,15 @@ const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵
 export function sci(lang, x, s = 2) {
   if (x == null || !Number.isFinite(x)) return null;
   if (x === 0) return '0';
-  const ex = Math.floor(Math.log10(Math.abs(x)));
+  const ex = Number(x.toExponential(s - 1).split('e')[1]);                    // yuvarlandıktan sonraki üs: 9,9996 × 10⁻⁵ → 1,0 × 10⁻⁴
   if (ex >= -3 && ex <= 4) return sig(lang, x, s);
   const m = x / 10 ** ex;
   return `${num(lang, m, s - 1)} × 10${String(ex).split('').map((c) => SUP[c]).join('')}`;
 }
-// CAD zaman belirsizliği "< 00:01", "13:02", "2_09:08" → "< 1 dk", "13 sa 02 dk", "2 g 09 sa 08 dk"
+// CAD zaman belirsizliği "< 00:01", "13:02", "2_09:08" → "< 1 dk", "13 sa 02 dk", "2 gün 9 sa 8 dk"
 export function tSigma(lang, t) {
   if (!t) return null;
-  const U = lang === 'tr' ? { d: 'g', h: 'sa', m: 'dk' } : { d: 'd', h: 'h', m: 'min' };
+  const U = lang === 'tr' ? { d: 'gün', h: 'sa', m: 'dk' } : { d: 'd', h: 'h', m: 'min' };
   const lt = /^</.test(t), m = /(?:(\d+)_)?(\d{1,2}):(\d{2})/.exec(t); if (!m) return t;
   const [, d, h, mi] = m, parts = [];
   if (d) parts.push(`${+d} ${U.d}`);
@@ -1947,6 +1952,7 @@ export function dateTime(lang, iso) {
 // Okunamayan metin olduğu gibi döner
 export function dateText(lang, s, { utc = true } = {}) {
   const m = /^(\d{4})(?:-(\d\d)(?:-(\d\d)(?:[ T](\d\d:\d\d)(?::[\d.]+)?Z?)?)?)?$/.exec(String(s ?? '').trim()); if (!m) return s || null;
+  if (m[3] && new Date(`${m[1]}-${m[2]}-${m[3]}T00:00Z`).getUTCDate() !== +m[3]) return s;                                                        // olmayan gün (31 Kasım) kaydırılmaz
   if (!m[2]) return m[1];
   if (!m[3]) return new Intl.DateTimeFormat(LOC[lang], { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m[1]}-${m[2]}-01T00:00Z`));
   if (!m[4]) return date(lang, `${m[1]}-${m[2]}-${m[3]}`);
@@ -1983,12 +1989,50 @@ export const LL2_TR = {
   orbit: {
     LEO: 'Alçak Dünya yörüngesi', VLEO: 'Çok alçak Dünya yörüngesi', SSO: 'Güneş eşzamanlı yörünge', PO: 'Kutupsal yörünge', MEO: 'Orta Dünya yörüngesi', GEO: 'Yer durağan yörünge',
     GSO: 'Yer eşzamanlı yörünge', GTO: 'Yer eşzamanlı aktarma yörüngesi', HEO: 'Çok basık (eliptik) yörünge', Sub: 'Yörünge altı uçuş', TLI: 'Ay’a geçiş yolu', LO: 'Ay yörüngesi',
-    'Helio-N/A': 'Güneş merkezli yörünge', 'ES-L1': 'Güneş–Dünya L1', 'ES-L2': 'Güneş–Dünya L2', 'EM-L2': 'Dünya–Ay L2', Mars: 'Mars', Elliptical: 'Eliptik yörünge',
+    'Helio-N/A': 'Güneş merkezli yörünge', 'ES-L1': 'Güneş–Dünya L1', 'ES-L2': 'Güneş–Dünya L2', 'EM-L2': 'Dünya–Ay L2', Mars: 'Mars’a geçiş yolu', Elliptical: 'Eliptik yörünge', SupGTO: 'Süper eşzamanlı aktarma yörüngesi', SubGTO: 'Alçak yeröteli aktarma yörüngesi (GTO altı)', Molniya: 'Molniya yörüngesi',
+    Lunar: 'Ay', 'Lunar flyby': 'Ay yakın geçişi', Heliocentric: 'Güneş merkezli yörünge', Venus: 'Venüs’e geçiş yolu', Jupiter: 'Jüpiter’e geçiş yolu', BLT: 'Balistik Ay geçiş yolu',
   },
   agency: { Government: 'Devlet', Commercial: 'Ticari', Multinational: 'Çok uluslu', Private: 'Özel', Educational: 'Eğitim' },
   landing: { ASDS: 'İnsansız gemiye iniş (ASDS)', RTLS: 'Fırlatma yerine dönüş (RTLS)', Ocean: 'Okyanusa kontrollü iniş', PCL: 'Paraşütle iniş', ATL: 'Kara üstüne iniş' },
-  role: { Commander: 'Komutan', Pilot: 'Pilot', Operator: 'Operatör', 'Mission Specialist': 'Görev uzmanı', 'Flight Engineer': 'Uçuş mühendisi', 'Payload Specialist': 'Yük uzmanı', 'Spaceflight Participant': 'Uzay uçuşu katılımcısı', Tourist: 'Turist' },
-  stage: { Core: 'Çekirdek', Booster: 'Yan itici' },
+  role: T.tr.as.roles,
+  stage: { Core: 'Çekirdek', Booster: 'Yan itici', 'Strap-On Booster': 'Yan itici' },
+  // LL2'nin durum açıklamaları sabit cümlelerdir; anahtar durumun kısaltması
+  statusDesc: {
+    Go: 'Kalkış anı resmî ya da güvenilir kaynaklarca doğrulandı.', TBD: 'Tarih yer tutucudur ya da kesin olmayan kaynaklara dayanan kaba bir tahmindir.',
+    TBC: 'Resmî onay bekleniyor; tarih belli ölçüde kesin.', Success: 'Roket yükünü hedef yörüngeye başarıyla yerleştirdi.', Failure: 'Roket yörüngeye ulaşamadı ya da yük ayrılamadı.',
+    Hold: 'Geri sayım durduruldu.', 'In Flight': 'Roket rampadan kalktı.', 'Partial Failure': 'Roket hedefin dışında bir yörüngeye ulaştı ya da yükün bir bölümü ayrılamadı.', 'Payload Deployed': 'Yük roketten ayrıldı.',
+  },
+  craftKind: {
+    Capsule: 'Kapsül', 'Reuseable Upper Stage': 'Yeniden kullanılabilir üst kademe', 'Reusable Upper Stage': 'Yeniden kullanılabilir üst kademe', Spaceplane: 'Uzay uçağı', 'Space Plane': 'Uzay uçağı',
+    Cargo: 'Kargo aracı', 'Cargo Capsule': 'Kargo kapsülü', Lander: 'İniş aracı', 'Lunar Lander': 'Ay iniş aracı', 'Space Station': 'Uzay istasyonu', 'Space Station Module': 'Uzay istasyonu modülü',
+  },
+  dest: {
+    'Low Earth Orbit': 'Alçak Dünya yörüngesi', 'International Space Station': 'Uluslararası Uzay İstasyonu', 'Tiangong space station': 'Tiangong uzay istasyonu', 'Tiangong Space Station': 'Tiangong uzay istasyonu',
+    'Lunar Orbit': 'Ay yörüngesi', 'Lunar flyby': 'Ay yakın geçişi', 'Lunar Flyby': 'Ay yakın geçişi', Suborbital: 'Yörünge altı', 'Polar Orbit': 'Kutupsal yörünge', 'Sun-Synchronous Orbit': 'Güneş eşzamanlı yörünge',
+    Moon: 'Ay', Mars: 'Mars', Venus: 'Venüs', Earth: 'Dünya', Sun: 'Güneş',
+  },
+  place: { 'Pacific Ocean': 'Pasifik Okyanusu', 'Atlantic Ocean': 'Atlas Okyanusu', 'Indian Ocean': 'Hint Okyanusu', 'Gulf of Mexico': 'Meksika Körfezi' },
 };
 // lang 'tr' ise tablodaki karşılık, yoksa kaynağın adı (fallback)
+// Vikipedi bağlantısının adı ve maddenin dili (adresin alt alanından): "Vikipedi (İngilizce)" · "Wikipedia", "Wikipedia (French)"
+export function wikiName(lang, url) {
+  const k = (/^https?:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\//.exec(url || '') || [])[1] || 'en', ad = lang === 'tr' ? 'Vikipedi' : 'Wikipedia';
+  return k === lang ? ad : `${ad} (${new Intl.DisplayNames([LOC[lang]], { type: 'language' }).of(k)})`;
+}
+// Launch Library 2'nin rampa konumu ("Kennedy Space Center, FL, USA") Türkçe: üs adı ve ülke. Tanınmayan yer kaynağın adıyla kalır
+const YER = [
+  [/^Kennedy Space Center/, 'Kennedy Uzay Merkezi'], [/^Cape Canaveral/, 'Cape Canaveral'], [/^Vandenberg/, 'Vandenberg Uzay Kuvvetleri Üssü'], [/Starbase/, 'SpaceX Starbase'], [/^Wallops/, 'Wallops Uçuş Tesisi'],
+  [/^Baikonur/, 'Baykonur Uzay Üssü'], [/^Plesetsk/, 'Plesetsk Uzay Üssü'], [/^Vostochny/, 'Vostoçnıy Uzay Üssü'], [/^Jiuquan/, 'Jiuquan Uydu Fırlatma Merkezi'], [/^Xichang/, 'Xichang Uydu Fırlatma Merkezi'],
+  [/^Taiyuan/, 'Taiyuan Uydu Fırlatma Merkezi'], [/^Wenchang/, 'Wenchang Uzay Fırlatma Üssü'], [/^Hainan/, 'Hainan Ticari Uzay Fırlatma Üssü'], [/^Haiyang/, 'Haiyang Uzay Limanı'], [/Yellow Sea/, 'Sarı Deniz'],
+  [/^Guiana Space Cent/, 'Guyana Uzay Merkezi'], [/^Satish Dhawan/, 'Satish Dhawan Uzay Merkezi'], [/^Rocket Lab Launch Complex 1/, 'Rocket Lab Fırlatma Üssü 1, Mahia Yarımadası'], [/^Tanegashima/, 'Tanegashima Uzay Merkezi'],
+  [/^Uchinoura/, 'Uchinoura Uzay Merkezi'], [/^Spaceport Kii/, 'Kii Uzay Limanı'], [/^Naro/, 'Naro Uzay Merkezi'], [/^And[øo]ya/, 'Andøya Uzay Limanı'], [/^SaxaVord/, 'SaxaVord Uzay Limanı'], [/^Alc[âa]ntara/, 'Alcântara Uzay Merkezi'],
+  [/^Bowen/, 'Bowen Yörünge Uzay Limanı'], [/^Pacific Spaceport Complex/, 'Pasifik Uzay Limanı, Alaska'], [/^Palmachim/, 'Palmachim Hava Üssü'], [/^Semnan/, 'Semnan Uzay Merkezi'], [/^Air launch/i, 'Havadan fırlatma'],
+];
+const YER_ULKE = [[/People's Republic of China|China$/, 'CN'], [/USA$|United States/, 'US'], [/Kazakhstan/, 'KZ'], [/Russia/, 'RU'], [/French Guiana/, 'GF'], [/India$/, 'IN'], [/New Zealand/, 'NZ'], [/Japan/, 'JP'],
+  [/South Korea|Republic of Korea/, 'KR'], [/Norway/, 'NO'], [/United Kingdom|UK$|Scotland/, 'GB'], [/Brazil/, 'BR'], [/Australia/, 'AU'], [/Israel/, 'IL'], [/Iran/, 'IR']];
+export function padPlace(lang, loc) {
+  if (lang !== 'tr' || !loc) return loc || null;
+  const y = YER.find(([re]) => re.test(loc)), u = YER_ULKE.find(([re]) => re.test(loc)); if (!y) return loc;
+  return `${y[1]}${u ? `, ${u[1] === 'US' ? 'ABD' : new Intl.DisplayNames(['tr'], { type: 'region' }).of(u[1])}` : ''}`;
+}
 export const ll2tr = (lang, table, key, fallback = key) => (lang === 'tr' && key && LL2_TR[table] && LL2_TR[table][key]) || fallback || key || null;

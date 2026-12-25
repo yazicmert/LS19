@@ -30,7 +30,7 @@ export default [
   { key: "yunhai2", en: "Yunhai-2", tr: "Yunhai-2", bus: ["YH-2"], approx: true },
   { key: "tianmu", en: "Tianmu-1 weather satellite", tr: "Tianmu-1 hava gözlem uydusu", bus: ["Tianmu"], approx: true },
   { key: "yunyao1", en: "Yunyao-1", tr: "Yunyao-1", bus: ["YY-1"], approx: true },
-  { key: "tianqi", en: "Tianqi data relay satellite", tr: "Tianqi veri toplama uydusu", bus: ["StarLightB"], approx: true },
+  { key: "tianqi", en: "Tianqi data relay satellite", tr: "Tianqi veri aktarma uydusu", bus: ["StarLightB"], approx: true },
   { key: "centispace", en: "CentiSpace navigation satellite", tr: "CentiSpace seyrüsefer uydusu", bus: ["WK01"], approx: true },
   { key: "centispace_h", en: "CentiSpace navigation satellite (H version)", tr: "CentiSpace seyrüsefer uydusu (H sürümü)", bus: ["WK01H"], approx: true },
   { key: "jiaotong", en: "Jiaotong small satellite", tr: "Jiaotong küçük uydusu", ids: [57626, 57627, 57628, 57629, 57630], approx: true },

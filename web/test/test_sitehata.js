@@ -88,10 +88,10 @@ await dene('uydu kataloğu: verideki her işletmeci ve ülke kodu süzgeçte tan
   const kotu = [...own].filter((v) => S.parseCatQuery((k) => (k === 'owner' ? v : '')).owner !== v).concat([...st].filter((v) => S.parseCatQuery((k) => (k === 'state' ? v : '')).state !== v));
   return [own.size > 100 && kotu.length === 0 && S.parseCatQuery((k) => (k === 'owner' ? '<b>' : '')).owner === '', kotu.slice(0, 5).join(' ')];
 });
-await dene('süre: dakika ve saat taşmaz (3 599 s = 1 sa, 10 g − 20 s = 10 g); en büyük birim gün', async () => {
+await dene('süre: dakika ve saat taşmaz (3 599 s = 1 sa, 10 gün − 20 s = 10 gün); en büyük birim gün', async () => {
   const { fmtDur } = await al('lib/duration.js'), r = [fmtDur('tr', 3599), fmtDur('en', 10 * 86400 - 20), fmtDur('tr', 8 * 86400 + 3 * 3600 + 18 * 60), fmtDur('en', 0), fmtDur('en', 365.25 * 86400 + 3600)];
   let tasan = 0; for (let s = 0; s < 4e6; s += 977) if (/\b60 min|\b24 h/.test(fmtDur('en', s, 4))) tasan++;
-  return [r.join('|') === '1 sa|10 d|8 g 3 sa 18 dk|0 min|365 d 7 h' && tasan === 0, r.join('|')];
+  return [r.join('|') === '1 sa|10 d|8 gün 3 sa 18 dk|0 min|365 d 7 h' && tasan === 0, r.join('|')];
 });
 await dene('Mercury programı: iki Redstone uçuşu da listede, metin "katalogda yok" demiyor', async () => {
   const P = await al('lib/programs.js'), m = P.PROGRAMS.find((p) => p.slug === 'mercury'), l = G.MISSIONS.filter((x) => (P.programOf(x) || {}).slug === 'mercury').map((x) => x.id);

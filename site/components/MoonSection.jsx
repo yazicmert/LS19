@@ -82,7 +82,7 @@ export default function MoonSection({ lang, b }) {
                   <td className="r">{m.P != null ? sig(lang, Math.abs(m.P), 4) : '—'}</td>
                   <td className="r">{m.r != null ? num(lang, m.r, m.r < 10 ? 1 : 0) : '—'}</td>
                   <td className="r">{m.year || '—'}</td>
-                  <td className="txt pl__by">{m.by || '—'}</td>
+                  <td className="txt pl__by">{(lang === 'tr' && m.by ? m.by.replace(/,? and /g, ' ve ') : m.by) || '—'}</td>
                 </tr>
               ))}
             </tbody>

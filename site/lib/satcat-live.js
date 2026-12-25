@@ -12,6 +12,8 @@ export const CAT_INFO = { retrieved: CAT.retrieved, gp: CAT.gp, gcat: CAT.gcat }
 export const GCAT_DAY = gcatDate(CAT.gcat.updated)?.iso || CAT.retrieved;     // "2026 Nov 27" → ISO (sayfada dile göre yazılır)
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 const TTL = 3600_000, WAIT = 10_000, RETRY = [1000, 3000], RETRY_MAX = 12_000, MODEL_IDS = new Set(SATS.map((s) => s.id));
+// sayfası olan uydular başlıktaki adlarıyla da aranır ("Hubble Uzay Teleskobu"; CelesTrak'ta yalnız "HST"); istasyonun modülü adında istasyon demez
+const ADLAR = new Map(SATS.map((s) => [s.id, [s.title.en, s.title.tr, ...(s.id === '25544' ? ['International Space Station', 'Uluslararası Uzay İstasyonu', 'UUİ'] : [])]]));
 // cur: bellekteki dizin, inflight: süren okuma, fail: son başarısız okuma { t, e }. Next bu dosyayı sayfa ve rota paketlerine ayrı ayrı kopyalar:
 // durum globalThis'te durur, yoksa her paket 7 MB'lık dosyayı ayrıca indirip kendi dizinini kurar (256 MB yığınlı sunucuda ~70 MB)
 const S = (globalThis[Symbol.for('ls19.gp')] ||= { cur: null, inflight: null, fail: null });
@@ -34,7 +36,7 @@ async function getGp() {
 async function load() {
   const [gp, meta] = await Promise.all([getGp(), getJson(`${GP_BASE}/meta.json`, 10_000).catch(() => null)]);
   if (!Array.isArray(gp) || gp.length < 5000) throw new Error('GP verisi beklenmeyen biçimde');
-  return { t: Date.now(), copied: meta && Number.isFinite(meta.t) ? new Date(meta.t).toISOString() : null, index: buildIndex(gp, CAT, MODEL_IDS) };
+  return { t: Date.now(), copied: meta && Number.isFinite(meta.t) ? new Date(meta.t).toISOString() : null, index: buildIndex(gp, CAT, MODEL_IDS, ADLAR) };
 }
 // başarısız okumadan sonra on saniye yeniden denenmez: aynı anda gelen her ziyaretçi 7 MB'lık dosyayı yeniden istemesin
 const refresh = () => {

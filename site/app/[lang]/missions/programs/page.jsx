@@ -41,7 +41,7 @@ export default async function Programs({ params }) {
           </section>
         ))}
         <p className="note">{P.note}</p>
-        <p className="note">{G.src(date(lang, MS_RETRIEVED), MS_GCAT)}</p>
+        <p className="note">{G.src(date(lang, MS_RETRIEVED), date(lang, MS_GCAT))}</p>
         <p className="note"><Link className="lnk" href={`/${lang}/missions`}>{G.allMs} ({num(lang, MISSIONS.length, 0)})</Link></p>
       </main>
       <Footer lang={lang} />

@@ -3,11 +3,18 @@ import DATA from '../data/sites.json';
 import ROCKETS from '../data/rockets.json';
 import { num } from './i18n.js';
 import { countryName } from './country.js';
+import { gcatDay } from './sat.js';
 
-export const SITES = DATA.sites, SITES_RETRIEVED = DATA.retrieved, SITES_UPDATED = DATA.updated, SITES_TOTAL = DATA.total;
+export const SITES = DATA.sites, SITES_RETRIEVED = DATA.retrieved, SITES_UPDATED = gcatDay(DATA.updated, DATA.retrieved), SITES_TOTAL = DATA.total;
 export const siteBySlug = (slug) => SITES.find((s) => s.slug === slug) || null;
 // üssün dile göre adı (scripts/usler.mjs AD); GCAT'in kısa adı (name) yalnız ikisi de yoksa
 export const siteName = (lang, s) => (lang === 'tr' && s.tr) || s.en || s.name;
+// uydunun kalktığı üs, sitenin adı ve ülkesiyle ("Baykonur, Kazakistan"); GCAT'in karışık dilli resmî adı ("GIK-5, Baykonur, Kazakstan") yalnız üs
+// listede yoksa. Ld: lib/sat.js mapGcat'in launch alanı (kısa ad: modelli uyduların haftalık dosyasında GCAT kodu yok; Kagoshima bugün Uchinoura)
+export function satSite(lang, Ld) {
+  const s = SITES.find((x) => x.gcat.includes(Ld.siteCode)) || SITES.find((x) => x.name === (Ld.siteShort === 'Kagoshima' ? 'Uchinoura' : Ld.siteShort));
+  return s ? [siteName(lang, s), s.sea ? null : countryName(lang, s.cc)].filter(Boolean).join(', ') : Ld.site;
+}
 const RK = new Set(ROCKETS.vehicles.map((v) => v.slug));
 export const rocketHref = (lang, slug) => (RK.has(slug) ? `/${lang}/rockets/${slug}` : null);
 // ülke adı: tarayıcı/Node'un kendi listesinden (ISO 3166), dile göre (lib/country.js; uydu, roket ve görev ülkeleriyle ortak)

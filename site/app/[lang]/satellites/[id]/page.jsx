@@ -10,7 +10,8 @@ import Timeline from '@/components/Timeline';
 import { satEvents, hasCurated } from '@/lib/history';
 import EVENTS from '@/data/events.json';
 import { pageMeta } from '@/lib/seo';
-import { LS19_URL } from '@/lib/config';
+import { ls19 } from '@/lib/config';
+import { satSite } from '@/lib/sites';
 import { t, num, sig, date, dateTime } from '@/lib/i18n';
 import { SAT_RETRIEVED, GP_INFO, GCAT_DAY, satById, satName } from '@/lib/satellites';
 import { liveModelSat } from '@/lib/satcat-live';
@@ -72,7 +73,7 @@ export default async function Satellite({ params }) {
             {Ld ? <ElementBlock caption={S.launch} rows={launch} /> : null}
             <ElementBlock caption={S.model} rows={model} />
             <div className="rec__act">
-              <a className="btn btn--cobalt" href={LS19_URL} rel="noopener">{S.live}<ArrowOut /></a>
+              <a className="btn btn--cobalt" href={ls19(lang)} rel="noopener">{S.live}<ArrowOut /></a>
               <p className="rec__actnote">{S.liveNote}</p>
             </div>
           </div>
@@ -84,7 +85,7 @@ export default async function Satellite({ params }) {
         <section className="rec__sec" aria-labelledby="hist-h">
           <div className="sec__head"><h2 id="hist-h" className="sec__title">{L.hist.title}</h2></div>
           <p className="ca__lead">{L.hist.lead}</p>
-          <Timeline lang={lang} events={satEvents(s, lang, today, EVENTS)} today={today} headingId="hist-h" />
+          <Timeline lang={lang} events={satEvents(s, lang, today, EVENTS, Ld ? satSite(lang, Ld) : null)} today={today} headingId="hist-h" />
           {hasCurated(EVENTS, 'satellites', s.id) ? <p className="note">{L.hist.srcNote}</p> : null}
         </section>
         <section className="rec__src" aria-labelledby="src-h">

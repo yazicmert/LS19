@@ -30,7 +30,7 @@ export const PROGRAMS = [
     name: { en: 'Skylab', tr: 'Skylab' },
     desc: {
       en: 'Skylab was the first American space station. Its workshop went up on a Saturn V on 14 May 1973, and three crews then flew to it in Apollo spacecraft launched by Saturn IB rockets, staying 28, 59 and 84 days. The station re-entered in July 1979.',
-      tr: 'Skylab, ABD’nin ilk uzay istasyonuydu. Atölye modülü 14 Mayıs 1973’te bir Saturn V ile fırlatıldı; ardından üç ekip, Saturn IB roketleriyle gönderilen Apollo araçlarıyla istasyona gitti ve 28, 59 ve 84 gün kaldı. İstasyon Temmuz 1979’da atmosfere girdi.',
+      tr: 'Skylab, ABD’nin ilk uzay istasyonuydu. Atölye modülü 14 Mayıs 1973’te bir Saturn V ile fırlatıldı; ardından üç mürettebat, Saturn IB roketleriyle gönderilen Apollo araçlarıyla istasyona gitti ve 28, 59 ve 84 gün kaldı. İstasyon Temmuz 1979’da atmosfere girdi.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-027A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-032A'],
   },
@@ -57,7 +57,7 @@ export const PROGRAMS = [
     name: { en: 'Voskhod', tr: 'Voskhod' },
     desc: {
       en: 'Voskhod was a Soviet programme that adapted the Vostok capsule to carry more than one person; the uncrewed Kosmos test flights are counted too. Voskhod 1 in October 1964 flew the first multi-person crew, three cosmonauts. On Voskhod 2 in March 1965 Alexei Leonov made the first spacewalk.',
-      tr: 'Voskhod, Vostok kapsülünü birden fazla kişiyi taşıyacak biçimde uyarlayan bir Sovyet programıydı; insansız Kosmos deneme uçuşları da sayılır. Ekim 1964’teki Voskhod 1, üç kozmonotla ilk çok kişilik ekibi uzaya taşıdı. Mart 1965’teki Voskhod 2 ile Aleksey Leonov ilk uzay yürüyüşünü yaptı.',
+      tr: 'Voskhod, Vostok kapsülünü birden fazla kişiyi taşıyacak biçimde uyarlayan bir Sovyet programıydı; insansız Kosmos deneme uçuşları da sayılır. Ekim 1964’teki Voskhod 1, üç kozmonotla ilk çok kişilik mürettebatı uzaya taşıdı. Mart 1965’teki Voskhod 2 ile Aleksey Leonov ilk uzay yürüyüşünü yaptı.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1964-065A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1965-022A'],
   },
@@ -84,7 +84,7 @@ export const PROGRAMS = [
     name: { en: 'Soyuz', tr: 'Soyuz' },
     desc: {
       en: 'Soyuz is the Soviet and then Russian crewed spacecraft, first launched uncrewed in 1966; Soyuz 1 carried Vladimir Komarov in April 1967 and he died when its parachute failed on landing. Redesigned several times, it has flown crews to Salyut, Mir and the International Space Station ever since. After the Space Shuttle retired in 2011 it was the only way to reach the ISS until Crew Dragon flew in 2020.',
-      tr: 'Soyuz, Sovyet ve sonra Rus insanlı uzay aracıdır; ilk kez 1966’da insansız fırlatıldı; Soyuz 1, Nisan 1967’de Vladimir Komarov’u taşıdı ve paraşüt açılmadığı için Komarov inişte öldü. Birçok kez yeniden tasarlanan araç, o günden beri ekipleri Salyut’a, Mir’e ve Uluslararası Uzay İstasyonu’na taşıdı. Uzay Mekiği 2011’de emekli olunca, 2020’de Crew Dragon uçana kadar ISS’ye ulaşmanın tek yoluydu.',
+      tr: 'Soyuz, Sovyet ve sonra Rus insanlı uzay aracıdır; ilk kez 1966’da insansız fırlatıldı; Soyuz 1, Nisan 1967’de Vladimir Komarov’u taşıdı ve paraşüt açılmadığı için Komarov inişte öldü. Birçok kez yeniden tasarlanan araç, o günden beri mürettebatları Salyut’a, Mir’e ve Uluslararası Uzay İstasyonu’na taşıdı. Uzay Mekiği 2011’de emekli olunca, 2020’de Crew Dragon uçana kadar ISS’ye ulaşmanın tek yoluydu.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1967-037A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1975-065A'],
   },
@@ -101,8 +101,8 @@ export const PROGRAMS = [
     slug: 'shenzhou', group: 'crew', ag: ['CMSA'], cc: ['CN'], rule: [{ n: /^Shenzhou/i }, { p: /^Shenzhou/i }],
     name: { en: 'Shenzhou', tr: 'Shenzhou' },
     desc: {
-      en: 'Shenzhou is China’s crewed spacecraft, launched on the Long March 2F. Shenzhou 5 carried Yang Liwei into orbit in October 2003, making China the third country to launch a person on its own rocket. Since 2021 Shenzhou crews have lived on the Tiangong space station.',
-      tr: 'Shenzhou, Çin’in Uzun Yürüyüş 2F ile fırlatılan insanlı uzay aracıdır. Shenzhou 5, Ekim 2003’te Yang Liwei’i yörüngeye taşıdı ve Çin, kendi roketiyle insan gönderen üçüncü ülke oldu. 2021’den beri Shenzhou ekipleri Tiangong uzay istasyonunda yaşıyor.',
+      en: 'Shenzhou is China’s crewed spacecraft, launched on the Long March 2F (Chang Zheng 2F). Shenzhou 5 carried Yang Liwei into orbit in October 2003, making China the third country to launch a person on its own rocket. Since 2021 Shenzhou crews have lived on the Tiangong space station.',
+      tr: 'Shenzhou, Çin’in Uzun Yürüyüş 2F (Chang Zheng 2F) ile fırlatılan insanlı uzay aracıdır. Shenzhou 5, Ekim 2003’te Yang Liwei’i yörüngeye taşıdı ve Çin, kendi roketiyle insan gönderen üçüncü ülke oldu. 2021’den beri Shenzhou mürettebatları Tiangong uzay istasyonunda yaşıyor.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2003-045A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2005-040A'],
   },
@@ -129,7 +129,7 @@ export const PROGRAMS = [
     name: { en: 'Crew Dragon', tr: 'Crew Dragon' },
     desc: {
       en: 'Crew Dragon is SpaceX’s crewed spacecraft, launched on Falcon 9. Demo-2 on 30 May 2020 was the first crewed orbital launch from the United States since the last Space Shuttle flight in 2011, and Crew-1 began regular NASA flights that November. Private flights followed, among them Inspiration4 in 2021, the first all-civilian crew in orbit.',
-      tr: 'Crew Dragon, SpaceX’in Falcon 9 ile fırlatılan insanlı uzay aracıdır. 30 Mayıs 2020’deki Demo-2, Amerika Birleşik Devletleri’nden 2011’deki son Uzay Mekiği uçuşundan sonraki ilk insanlı yörünge fırlatması oldu; Crew-1 aynı yılın Kasım ayında düzenli NASA uçuşlarını başlattı. Ardından özel uçuşlar geldi; bunlardan 2021’deki Inspiration4, yörüngedeki ilk tamamen sivil ekipti.',
+      tr: 'Crew Dragon, SpaceX’in Falcon 9 ile fırlatılan insanlı uzay aracıdır. 30 Mayıs 2020’deki Demo-2, Amerika Birleşik Devletleri’nden 2011’deki son Uzay Mekiği uçuşundan sonraki ilk insanlı yörünge fırlatması oldu; Crew-1 aynı yılın Kasım ayında düzenli NASA uçuşlarını başlattı. Ardından özel uçuşlar geldi; bunlardan 2021’deki Inspiration4, yörüngedeki ilk tamamen sivil mürettebattı.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-033A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-084A'],
   },
@@ -138,7 +138,7 @@ export const PROGRAMS = [
     name: { en: 'Starliner', tr: 'Starliner' },
     desc: {
       en: 'Starliner is Boeing’s CST-100 crew capsule, built for NASA’s Commercial Crew Program and launched on Atlas V. The first uncrewed test in December 2019 missed the space station, and the second, in May 2022, docked with it. The Crewed Flight Test in June 2024 carried two astronauts; after thruster problems the capsule returned uncrewed in September.',
-      tr: 'Starliner, Boeing’in NASA’nın Ticari Ekip Programı için geliştirdiği ve Atlas V ile fırlatılan CST-100 ekip kapsülüdür. Aralık 2019’daki ilk insansız deneme uzay istasyonuna ulaşamadı, Mayıs 2022’deki ikincisi istasyona kenetlendi. Haziran 2024’teki İnsanlı Uçuş Denemesi iki astronotu taşıdı; iticilerdeki sorunlar nedeniyle kapsül Eylül’de insansız döndü.',
+      tr: 'Starliner, Boeing’in NASA’nın Ticari Mürettebat Programı için geliştirdiği ve Atlas V ile fırlatılan CST-100 mürettebat kapsülüdür. Aralık 2019’daki ilk insansız deneme uzay istasyonuna ulaşamadı, Mayıs 2022’deki ikincisi istasyona kenetlendi. Haziran 2024’teki İnsanlı Uçuş Denemesi iki astronotu taşıdı; iticilerdeki sorunlar nedeniyle kapsül Eylül’de insansız döndü.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2024-109A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2019-094A'],
   },
@@ -147,7 +147,7 @@ export const PROGRAMS = [
     name: { en: 'Salyut', tr: 'Salyut' },
     desc: {
       en: 'Salyut was the Soviet space station programme, and Salyut 1 in April 1971 was the first space station ever launched. Seven stations flew until 1982, all on Proton rockets: the civilian DOS stations (Salyut 1, 4, 6 and 7) and the military Almaz stations (Salyut 2, 3 and 5). Salyut 6 and 7 had two docking ports, which allowed visiting crews and resupply by Progress ships.',
-      tr: 'Salyut, Sovyet uzay istasyonu programıydı ve Nisan 1971’deki Salyut 1, fırlatılan ilk uzay istasyonuydu. 1982’ye kadar yedi istasyon uçtu, hepsi Proton roketleriyle: sivil DOS istasyonları (Salyut 1, 4, 6 ve 7) ile askerî Almaz istasyonları (Salyut 2, 3 ve 5). Salyut 6 ve 7’nin iki kenetlenme portu vardı; bu sayede ziyaretçi ekipler gelebildi ve Progress gemileriyle ikmal yapılabildi.',
+      tr: 'Salyut, Sovyet uzay istasyonu programıydı ve Nisan 1971’deki Salyut 1, fırlatılan ilk uzay istasyonuydu. 1982’ye kadar yedi istasyon uçtu, hepsi Proton roketleriyle: sivil DOS istasyonları (Salyut 1, 4, 6 ve 7) ile askerî Almaz istasyonları (Salyut 2, 3 ve 5). Salyut 6 ve 7’nin iki kenetlenme portu vardı; bu sayede ziyaretçi mürettebatlar gelebildi ve Progress gemileriyle ikmal yapılabildi.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1971-032A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1982-033A'],
   },
@@ -156,7 +156,7 @@ export const PROGRAMS = [
     name: { en: 'Mir modules', tr: 'Mir modülleri' },
     desc: {
       en: 'Mir was the Soviet and then Russian modular space station. Its core module went up on 19 February 1986 and Kvant, Kvant-2, Kristall, Spektr and Priroda were added up to 1996; the Docking Module arrived on a Space Shuttle. Mir was occupied almost continuously from 1989 to 1999 and was brought down in March 2001.',
-      tr: 'Mir, Sovyet ve sonra Rus modüler uzay istasyonuydu. Çekirdek modülü 19 Şubat 1986’da fırlatıldı; 1996’ya kadar Kvant, Kvant-2, Kristall, Spektr ve Priroda eklendi, Kenetlenme Modülü ise bir Uzay Mekiği ile geldi. Mir 1989–1999 arasında neredeyse kesintisiz yaşandı ve Mart 2001’de yörüngeden indirildi.',
+      tr: 'Mir, Sovyet ve sonra Rus modüler uzay istasyonuydu. Çekirdek modülü 19 Şubat 1986’da fırlatıldı; 1996’ya kadar Kvant, Kvant-2, Kristall, Spektr ve Priroda eklendi, Kenetlenme Modülü ise bir Uzay Mekiği ile geldi. Mir’de 1989–1999 arasında neredeyse kesintisiz mürettebat yaşadı; istasyon Mart 2001’de yörüngeden indirildi.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1986-017A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1987-030A'],
   },
@@ -165,7 +165,7 @@ export const PROGRAMS = [
     name: { en: 'ISS Russian modules', tr: 'ISS Rus modülleri' },
     desc: {
       en: 'The International Space Station is built from modules launched by several partners. Russia sent its own on Proton and Soyuz rockets: Zarya (November 1998), the station’s first module, then Zvezda, Pirs, Poisk, Nauka and Prichal. The American, European and Japanese modules went up on the Space Shuttle and are counted there; the station has been continuously occupied since November 2000.',
-      tr: 'Uluslararası Uzay İstasyonu, birkaç ortağın fırlattığı modüllerden kuruldu. Rusya kendi modüllerini Proton ve Soyuz roketleriyle gönderdi: istasyonun ilk modülü Zarya (Kasım 1998), ardından Zvezda, Pirs, Poisk, Nauka ve Prichal. Amerikan, Avrupa ve Japon modülleri Uzay Mekiği ile gitti ve orada sayılır; istasyon Kasım 2000’den beri kesintisiz yaşanıyor.',
+      tr: 'Uluslararası Uzay İstasyonu, birkaç ortağın fırlattığı modüllerden kuruldu. Rusya kendi modüllerini Proton ve Soyuz roketleriyle gönderdi: istasyonun ilk modülü Zarya (Kasım 1998), ardından Zvezda, Pirs, Poisk, Nauka ve Prichal. Amerikan, Avrupa ve Japon modülleri Uzay Mekiği ile gitti ve orada sayılır; istasyonda Kasım 2000’den beri kesintisiz mürettebat yaşıyor.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1998-067A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2000-037A'],
   },
@@ -175,7 +175,7 @@ export const PROGRAMS = [
     name: { en: 'Luna', tr: 'Luna' },
     desc: {
       en: 'Luna was the Soviet lunar programme. Luna 2 was the first spacecraft to reach the Moon (1959), Luna 3 photographed its far side, and Luna 9 made the first soft landing in 1966. Luna 16 returned the first robotic lunar sample in 1970 and Luna 17 delivered the Lunokhod 1 rover; Russia’s Luna 25 followed in 2023 but crashed.',
-      tr: 'Luna, Sovyetler Birliği’nin Ay programıydı. Luna 2, Ay’a ulaşan ilk uzay aracı oldu (1959), Luna 3 Ay’ın arka yüzünü görüntüledi, Luna 9 ise 1966’da ilk yumuşak inişi yaptı. Luna 16, 1970’te robotla toplanmış ilk Ay örneğini getirdi; Luna 17 ise Lunokhod 1 gezgin aracını taşıdı; Rusya’nın Luna 25’i de 2023’te uçtu ama Ay’a çakıldı.',
+      tr: 'Luna, Sovyetler Birliği’nin Ay programıydı. Luna 2, Ay’a ulaşan ilk uzay aracı oldu (1959), Luna 3 Ay’ın uzak yüzünü görüntüledi, Luna 9 ise 1966’da ilk yumuşak inişi yaptı. Luna 16, 1970’te robotla toplanmış ilk Ay örneğini getirdi; Luna 17 ise Lunokhod 1 gezgin aracını taşıdı; Rusya’nın Luna 25’i de 2023’te uçtu ama Ay’a çakıldı.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1959-014A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-006A'],
   },
@@ -190,10 +190,10 @@ export const PROGRAMS = [
   },
   {
     slug: 'mars-soviet', group: 'robotic', ag: ['Lavochkin'], cc: ['SU', 'RU'], rule: [{ n: /^(Mars-\d|Fobos)/ }, { n: /^Zond-2$/ }, { hw: /^(1M|2M|2MV-[34]|4M|3MS|3MP|M1|1F)\b/ }],
-    name: { en: 'Mars and Phobos (USSR and Russia)', tr: 'Mars ve Fobos (SSCB ve Rusya)' },
+    name: { en: 'Mars and Phobos (USSR and Russia)', tr: 'Mars ve Phobos (SSCB ve Rusya)' },
     desc: {
       en: 'The Soviet and Russian Mars missions began with the failed launches of 1960 and 1962 and Mars 1, which lost contact in 1963. Mars 2 and 3 in 1971 were the first spacecraft to reach the Martian surface, though Mars 3 transmitted for only seconds. Phobos 2 entered Mars orbit in 1989, and Mars-96 and Fobos-Grunt both failed to leave Earth orbit.',
-      tr: 'Sovyet ve Rus Mars görevleri, 1960 ve 1962’deki başarısız fırlatmalarla ve 1963’te bağlantısı kopan Mars 1 ile başladı. 1971’deki Mars 2 ve 3, Mars yüzeyine ulaşan ilk araçlardı; Mars 3 yalnızca birkaç saniye veri gönderebildi. Phobos 2, 1989’da Mars yörüngesine girdi; Mars-96 ve Fobos-Grunt ise Dünya yörüngesinden ayrılamadı.',
+      tr: 'Sovyet ve Rus Mars görevleri, 1960 ve 1962’deki başarısız fırlatmalarla ve 1963’te bağlantısı kopan Mars 1 ile başladı. 1971’deki Mars 2 ve 3, Mars yüzeyine ulaşan ilk araçlardı; Mars 3 yalnızca birkaç saniye veri gönderebildi. Fobos 2, 1989’da Mars yörüngesine girdi; Mars-96 ve Fobos-Grunt ise Dünya yörüngesinden ayrılamadı.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1971-049A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1988-059A'],
   },
@@ -238,7 +238,7 @@ export const PROGRAMS = [
     name: { en: 'Lunar Orbiter', tr: 'Lunar Orbiter' },
     desc: {
       en: 'Lunar Orbiter was a series of five NASA spacecraft that orbited the Moon in 1966 and 1967 to map possible Apollo landing sites. All five reached lunar orbit, and together they photographed nearly the whole surface, including the far side. Lunar Orbiter 1 took the first picture of Earth rising over the Moon’s horizon.',
-      tr: 'Lunar Orbiter, olası Apollo iniş yerlerini haritalamak için 1966 ve 1967’de Ay çevresinde dönen beş NASA aracından oluşan bir dizidir. Beşi de Ay yörüngesine ulaştı ve birlikte arka yüz dahil yüzeyin neredeyse tamamını fotoğrafladı. Lunar Orbiter 1, Dünya’nın Ay ufkundan doğuşunun ilk fotoğrafını çekti.',
+      tr: 'Lunar Orbiter, olası Apollo iniş yerlerini haritalamak için 1966 ve 1967’de Ay çevresinde dönen beş NASA aracından oluşan bir dizidir. Beşi de Ay yörüngesine ulaştı ve birlikte uzak yüz dahil yüzeyin neredeyse tamamını fotoğrafladı. Lunar Orbiter 1, Dünya’nın Ay ufkundan doğuşunun ilk fotoğrafını çekti.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-073A', 'https://science.nasa.gov/mission/lunar-orbiter-1/'],
   },
@@ -256,7 +256,7 @@ export const PROGRAMS = [
     name: { en: 'Voyager', tr: 'Voyager' },
     desc: {
       en: 'Voyager 2 and Voyager 1 were launched in August and September 1977 to study the outer planets. Voyager 2 is the only spacecraft to have visited Uranus (1986) and Neptune (1989). Both have since left the heliosphere and travel through interstellar space.',
-      tr: 'Voyager 2 ve Voyager 1, dış gezegenleri incelemek için Ağustos ve Eylül 1977’de fırlatıldı. Voyager 2, Uranüs’ü (1986) ve Neptün’ü (1989) ziyaret eden tek araçtır. İkisi de sonrasında heliosferden çıktı ve yıldızlararası uzayda yol alıyor.',
+      tr: 'Voyager 2 ve Voyager 1, dış gezegenleri incelemek için Ağustos ve Eylül 1977’de fırlatıldı. Voyager 2, Uranüs’ü (1986) ve Neptün’ü (1989) ziyaret eden tek araçtır. İkisi de sonrasında güneş küresinden (heliosfer) çıktı ve yıldızlar arası uzayda yol alıyor.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1977-084A', 'https://science.nasa.gov/mission/voyager/'],
   },
@@ -265,7 +265,7 @@ export const PROGRAMS = [
     name: { en: 'Chang’e', tr: 'Chang’e' },
     desc: {
       en: 'Chang’e is China’s lunar exploration programme, named after the Moon goddess. Chang’e 3 made the first soft landing on the Moon since 1976 in December 2013, and Chang’e 4 landed on the far side in January 2019 with the help of the Queqiao relay satellite. Chang’e 5 returned lunar samples in 2020, and Chang’e 6 brought back the first samples from the far side in 2024.',
-      tr: 'Chang’e, adını Ay tanrıçasından alan Çin’in Ay keşif programıdır. Chang’e 3, Aralık 2013’te 1976’dan beri Ay’a ilk yumuşak inişi yaptı; Chang’e 4, Ocak 2019’da Queqiao röle uydusunun yardımıyla Ay’ın arka yüzüne indi. Chang’e 5 2020’de Ay örnekleri getirdi, Chang’e 6 ise 2024’te arka yüzden ilk örnekleri Dünya’ya ulaştırdı.',
+      tr: 'Chang’e, adını Ay tanrıçasından alan Çin’in Ay keşif programıdır. Chang’e 3, Aralık 2013’te 1976’dan beri Ay’a ilk yumuşak inişi yaptı; Chang’e 4, Ocak 2019’da Queqiao röle uydusunun yardımıyla Ay’ın uzak yüzüne indi. Chang’e 5 2020’de Ay örnekleri getirdi, Chang’e 6 ise 2024’te uzak yüzden ilk örnekleri Dünya’ya ulaştırdı.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2018-103A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-087A'],
   },
@@ -283,7 +283,7 @@ export const PROGRAMS = [
     name: { en: 'Hayabusa', tr: 'Hayabusa' },
     desc: {
       en: 'Hayabusa is the Japanese asteroid sample-return programme. Hayabusa, launched in 2003, collected material from asteroid Itokawa and returned it in June 2010, the first sample from an asteroid. Hayabusa2, launched in December 2014, brought samples of asteroid Ryugu back in December 2020.',
-      tr: 'Hayabusa, Japonya’nın asteroit örnek getirme programıdır. 2003’te fırlatılan Hayabusa, Itokawa asteroitinden malzeme topladı ve onu Haziran 2010’da Dünya’ya getirdi; bu, bir asteroitten alınan ilk örnekti. Aralık 2014’te fırlatılan Hayabusa2 ise Ryugu asteroitinin örneklerini Aralık 2020’de getirdi.',
+      tr: 'Hayabusa, Japonya’nın asteroit örnek getirme programıdır. 2003’te fırlatılan Hayabusa, Itokawa asteroidinden malzeme topladı ve onu Haziran 2010’da Dünya’ya getirdi; bu, bir asteroitten alınan ilk örnekti. Aralık 2014’te fırlatılan Hayabusa2 ise Ryugu asteroidinin örneklerini Aralık 2020’de getirdi.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2003-019A', 'https://science.nasa.gov/mission/hayabusa/'],
   },
@@ -319,8 +319,8 @@ export const PROGRAMS = [
     slug: 'tianzhou', group: 'cargo', ag: ['CMSA'], cc: ['CN'], rule: [{ n: /^Tianzhou\b/ }],
     name: { en: 'Tianzhou', tr: 'Tianzhou' },
     desc: {
-      en: 'Tianzhou is China’s uncrewed cargo spacecraft, launched on the Long March 7. Tianzhou 1 flew in April 2017 and docked with the Tiangong 2 laboratory. Since 2021 Tianzhou ships have resupplied the Tiangong space station with fuel and supplies.',
-      tr: 'Tianzhou, Çin’in Uzun Yürüyüş 7 ile fırlatılan insansız yük aracıdır. Tianzhou 1 Nisan 2017’de uçtu ve Tiangong 2 laboratuvarına kenetlendi. 2021’den beri Tianzhou gemileri Tiangong uzay istasyonuna yakıt ve malzeme taşıyor.',
+      en: 'Tianzhou is China’s uncrewed cargo spacecraft, launched on the Long March 7 (Chang Zheng 7). Tianzhou 1 flew in April 2017 and docked with the Tiangong 2 laboratory. Since 2021 Tianzhou ships have resupplied the Tiangong space station with fuel and supplies.',
+      tr: 'Tianzhou, Çin’in Uzun Yürüyüş 7 (Chang Zheng 7) ile fırlatılan insansız yük aracıdır. Tianzhou 1 Nisan 2017’de uçtu ve Tiangong 2 laboratuvarına kenetlendi. 2021’den beri Tianzhou gemileri Tiangong uzay istasyonuna yakıt ve malzeme taşıyor.',
     },
     src: ['https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2017-021A', 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2021-046A'],
   },

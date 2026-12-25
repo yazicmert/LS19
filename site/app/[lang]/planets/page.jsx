@@ -81,7 +81,7 @@ export default async function Planets({ params }) {
           <p className="ca__lead">{L.sb.lead(num(lang, SMALL.length, 0), num(lang, new Set(SMALL.flatMap((s) => s.missions.map((m) => m.tag))).size, 0))}</p>
           <SmallCards lang={lang} list={[...SMALL].sort((a, b) => ((firstVisit(a) || '9') < (firstVisit(b) || '9') ? -1 : 1))} B={L.sb} />
         </section>
-        <p className="note">{P.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
+        <p className="note">{P.src(date(lang, PL_RETRIEVED), date(lang, PL_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>
