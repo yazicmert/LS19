@@ -3,6 +3,7 @@
 // fırlatma. İnsanlı, Ay, gezegen ve derin uzay görevleri derlemede üretilir; Dünya yörüngesindekiler ilk istekte (veri derlemede gelir).
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { telModel } from '@/lib/teleskopmodel';
 import TelescopeOutput from '@/components/TelescopeOutput';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -61,6 +62,8 @@ export default async function Mission({ params }) {
   // öne çıkan görev: açıklama, olaylar, kaynaklar; 3B model: gezegen aracının modeli ya da yüklerden 3B modeli olan uydununki
   const fe = featured(m), lk = lang === 'tr' ? 'tr' : 'en', C = L.cr, craft = m.cr ? craftById(m.cr) : null;
   const craftModels = craft ? modelsOf(craft).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${craft.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: '' })) : [];
+  const tm = craftModels.length ? null : telModel(m.id);   // teleskop: gezegen kaydında da etkin kümede de yok
+  if (tm) craftModels.push({ src: tm.src, label: C.models.main, aria: C.viewer(tm.name), scale: '', yaw: tm.yaw });
   const satModel = !craftModels.length ? m.p.map((x) => (x.L === 's' ? SATS.find((o) => o.norad === x.k) : null)).find((o) => o && o.model) : null;
   // ulaşılan Dünya yörüngesi (yakın/uzak nokta biliniyorsa); yörüngeye ulaşamayan fırlatmada, kaçış, derin uzay ve alt yörünge görevlerinde çizilmez
   // yalnız uzak nokta kayıtlıysa (GCAT'te çoğu kayıt) daire, istasyon yörüngesinde ve değer yoksa anma değerler (410 km, 51,6°) çizilir; sayfa notu söyler

@@ -959,6 +959,14 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     /COMPANIES\.map/.test(rd('../../site/app/sitemap.js')) && /co: COMPANIES/.test(rd('../../site/app/search.json/route.js')) && /'\/companies'/.test(rd('../../site/components/SiteSearch.jsx')) && /\/companies/.test(rd('../../site/components/Footer.jsx'))
     && /\/companies/.test(rd('../../site/app/[lang]/rockets/page.jsx')) && /companyOfMaker/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /catch \{ return \{ ok: false \}/.test(rd('../../site/app/[lang]/companies/[slug]/page.jsx')));
 }
+// teleskop 3B modelleri: lib/teleskopmodel.js
+{
+  const TM = rd('../../site/lib/teleskopmodel.js'), VP = JSON.parse(rd('../../varliklar.json')).paketler, MS2 = new Map(JSON.parse(rd('../../site/data/gorevler.json')).missions.map((m) => [m.id, m]));
+  const es = [...TM.matchAll(/'(\d{4}-\d{3})': ([CS])\('([a-z0-9_]+)'/g)], ls = rd('../../tools/model/arac_modelleri.txt'), MJ = rd('../../site/scripts/modeller.mjs');
+  check('teleskop 3B: her eşleme gezegen aracı olmayan bir göreve gider; model dosyası pakette, kaynağı listede ya da kurulan uydu modeli',
+    es.length >= 8 && es.every(([, id, t, k]) => MS2.has(id) && !MS2.get(id).cr && (t === 'C' ? VP.arac.dosyalar[`web/models/craft/${k}.glb`] && ls.includes(`\n${k}|`) : VP.uydu.dosyalar[`web/models/sats/${k}.glb.gz`] && MJ.includes(`'${k}'`)))
+    && /telModel\(m\.id\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')));
+}
 // teleskop çıktıları: data/teleskop.json, components/TelescopeOutput.jsx
 {
   const TL = JSON.parse(rd('../../site/data/teleskop.json')).telescopes, imgs = TL.flatMap((x) => x.images), var_ = (f) => fs.existsSync(new URL('../../site/public/gozlem/' + f, import.meta.url));
