@@ -937,6 +937,10 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && DJ.rows.every((r) => ix[r[0]] && ix[r[0]][6] === r[c.P] && !O.some((o) => o.des === r[0])));
   check('ışık eğrisi modelleri: satırlar tam (ad, sınıf, a, e, i; boyut oranları 0,5–8; kutup aralığı)', DJ.rows.every((r) => r.length === DJ.cols.length && r[c.full] && r[c.cls] && r[c.a] > 0 && r[c.e] >= 0 && r[c.i] >= 0
     && r[c.ext].every((x) => x > 0.5 && x < 8) && Math.abs(r[c.bet]) <= 90 && r[c.lam] >= -1 && r[c.lam] <= 361));
+  const KN = JSON.parse(rd('../../site/data/damit-kaynak.json'));
+  check('ışık eğrisi modellerinin kaynağı: her asteroidin kendi DAMIT model sayfası ve (varsa) yayını; adresler https, yayın sırası geçerli',
+    DJ.rows.filter((r) => KN.m[r[0]] && KN.m[r[0]][0] > 0).length > DJ.rows.length * 0.95 && Object.values(KN.m).every((v) => (v[1] || []).every((i) => KN.refs[i])) && KN.refs.every(([ad, u]) => ad && /^https:\/\/ui\.adsabs\.harvard\.edu\/abs\/\d{4}/.test(u))
+    && Dm.adsUrl('http://adsabs.harvard.edu/abs/2021A%26A...654A..56V') === 'https://ui.adsabs.harvard.edu/abs/2021A%26A...654A..56V' && Dm.adsUrl('http://example.org/x') === null && /M\.links\.map/.test(rd('../../site/components/AsteroidRecord.jsx')));
   // birim küp (kenar 2·0,806 → eşdeğer yarıçap 1) ve z boyunca uzatılmış kutu: doğrulama işlevi
   const kutu = (x, y, z) => { const v = []; for (const a of [-x, x]) for (const b of [-y, y]) for (const d of [-z, z]) v.push(a, b, d); return v; }, F = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
   const s = Math.cbrt(4 * Math.PI / 3 / 8), yassi = Dm.measure(kutu(s * 1.5, s, s / 1.5), F), uzun = Dm.measure(kutu(s / 1.5, s, s * 1.5), F);

@@ -169,7 +169,7 @@ const T = {
       method: { radar: 'Radar', spacecraft: 'Spacecraft' },
       methodLong: { radar: 'Ground-based radar (delay-Doppler)', spacecraft: 'Spacecraft imaging', lightcurve: 'Computed from light curves' },
       lc: {
-        made: 'Our 3D rendering of a computed shape, not a real picture',
+        made: 'Our 3D rendering of a computed shape, not a real picture', src: 'Source of the shape:',
         ratio: 'Extent ratio (x : y : z)', pole: 'Spin pole (ecliptic)', noSize: 'not measured',
         note: (convex) => (convex ? 'This shape was computed from how the asteroid’s brightness changes as it turns, not from pictures. The method gives a convex outline: craters and hollows cannot show.'
           : 'This shape was computed from how the asteroid’s brightness changes as it turns; models with hollows like this one often also use telescope images or star occultations.') + ' The grey surface is not its real colour.',
@@ -1118,7 +1118,7 @@ const T = {
       method: { radar: 'Radar', spacecraft: 'Uzay aracı' },
       methodLong: { radar: 'Yer tabanlı radar (gecikme-Doppler)', spacecraft: 'Uzay aracı görüntüleri', lightcurve: 'Işık eğrisinden hesap' },
       lc: {
-        made: 'Hesaplanan şekilden bizim 3B çizimimiz, gerçek görüntü değil',
+        made: 'Hesaplanan şekilden bizim 3B çizimimiz, gerçek görüntü değil', src: 'Şeklin kaynağı:',
         ratio: 'Boyut oranı (x : y : z)', pole: 'Dönme kutbu (ekliptik)', noSize: 'ölçülmedi',
         note: (convex) => (convex ? 'Bu şekil resimden değil, asteroit dönerken parlaklığının nasıl değiştiğinden hesaplandı. Yöntem dışbükey bir dış hat verir: kraterler ve oyuklar görünmez.'
           : 'Bu şekil, asteroit dönerken parlaklığının nasıl değiştiğinden hesaplandı; böyle oyuklu modellerde çoğu zaman teleskop görüntüleri ya da yıldız örtmeleri de kullanılır.') + ' Gri yüzey gerçek rengi değildir.',

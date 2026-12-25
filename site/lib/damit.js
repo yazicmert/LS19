@@ -49,3 +49,8 @@ export function reject(g, P, jplP) {
   if (g.spin < MIN_SPIN) return 'spin';
   return null;
 }
+// data/damit-kaynak.json: { refs: [[yayın, adres]], m: { des: [DAMIT model numarası, [refs sırası]] } }; satır satır yazılır ki git farkı okunur kalsın
+export const kaynakYaz = (K) => `{"refs":[\n${K.refs.map((r) => JSON.stringify(r)).join(',\n')}\n],"m":{\n${Object.entries(K.m).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}}\n`;
+export const modelUrl = (id) => `https://damit.cuni.cz/projects/damit/asteroid_models/view/${id}`;
+// yayının ADS adresi, DAMIT'in kendi bağlantısındaki bibcode ile (yoksa null: adres tahmin edilmez)
+export function adsUrl(u) { let s = String(u || ''); try { s = decodeURIComponent(s); } catch { return null; } const g = /adsabs/.test(s) && /(\d{4}[A-Za-z][^/\s?]{13}[A-Za-z.])/.exec(s); return g ? `https://ui.adsabs.harvard.edu/abs/${g[1].replace(/&/g, '%26')}` : null; }

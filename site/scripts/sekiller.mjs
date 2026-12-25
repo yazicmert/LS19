@@ -9,8 +9,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { measure, reject, Q } from '../lib/damit.js';
+import { measure, reject, Q, kaynakYaz, adsUrl } from '../lib/damit.js';
 import { partialDate } from '../lib/sbdb-live.js';
+import { csv } from '../../tools/model/ortak.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'site/data/damit.json');
 const DIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, 'web/models/ast/damit');
@@ -45,3 +46,25 @@ if (rows.length < total * 0.8) { console.error(`sekiller: ${total} modelden yaln
 const cols = ['des', 'name', 'full', 'flags', 'cls', 'H', 'D', 'a', 'e', 'i', 'moid', 'first', 'lam', 'bet', 'P', 'ext', 'tris', 'nc', 'p', 'Dm'];
 fs.writeFileSync(OUT, `{"retrieved":"${new Date().toISOString().slice(0, 10)}","source":"DAMIT (CC BY 4.0) + JPL SBDB","total":${total},"rejected":${JSON.stringify(n)},"cols":${JSON.stringify(cols)},"rows":[\n${rows.map((r) => JSON.stringify(r)).join(',\n')}\n]}\n`);
 console.log(`${total} DAMIT modeli: ${rows.length} geçti; elenen: şekil ${n.geometry}, dönme süresi ${n.period}, dönme ekseni ${n.spin}, JPL'de yok ${n.jpl}. Süresi JPL'de olmayan ${rows.filter((r) => !r[18]).length}, çapı olmayan ${rows.filter((r) => r[6] == null && r[19] == null).length}.`);
+
+// her modelin yayını (DAMIT'in iki küçük tablosu, ~0,4 MB); alınamazsa eskisi kalır
+{
+  const kp = path.join(ROOT, 'site/data/damit-kaynak.json'), K = JSON.parse(fs.readFileSync(kp, 'utf8'));
+  const tablo = async (ad) => { const r = await fetch(`https://damit.cuni.cz/projects/damit/exports/table/${ad}`, { headers: UA, signal: AbortSignal.timeout(120_000) }); if (!r.ok) throw new Error(`DAMIT ${ad} ${r.status}`); return csv((await r.text()).replace(/^\uFEFF/, '')); };
+  try {
+    const R = new Map((await tablo('references')).map((r) => [r.id, r])), B = await tablo('asteroid_models_references'), M = new Map(), refs = [], ix = new Map();
+    if (R.size < 300 || B.length < 5000) throw new Error('DAMIT yayın tablosu eksik');
+    for (const b of B) { if (!M.has(b.asteroid_model_id)) M.set(b.asteroid_model_id, []); M.get(b.asteroid_model_id).push(b.reference_id); }
+    for (const v of Object.values(K.m)) {
+      const L = [];
+      for (const id of M.get(String(v[0])) || []) {
+        const r = R.get(id), u = r && adsUrl(r.url); if (!u) continue;
+        const ad = `${r.author_short} (${r.year})`, k = `${ad}|${u}`; if (!ix.has(k)) { ix.set(k, refs.length); refs.push([ad, u]); }
+        if (!L.includes(ix.get(k))) L.push(ix.get(k));
+      }
+      v.length = 1; if (L.length) v.push(L);
+    }
+    fs.writeFileSync(kp, kaynakYaz({ refs, m: K.m }));
+    console.log(`kaynak: ${Object.keys(K.m).length} model sayfası, ${Object.values(K.m).filter((v) => v[1]).length} asteroidin yayını (${refs.length} yayın)`);
+  } catch (e) { console.log(`kaynak: yayınlar yenilenemedi (${e.message}); eskisi kaldı`); }
+}

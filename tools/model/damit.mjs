@@ -13,6 +13,7 @@ import path from 'path';
 import zlib from 'zlib';
 import { execSync } from 'child_process';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { kaynakYaz } from '../../site/lib/damit.js';
 import { ROOT, ARA, UA, arg, getText, sbdbListesi, csv, rapor } from './ortak.mjs';
 
 await MeshoptSimplifier.ready;
@@ -135,7 +136,7 @@ function eskiKayit(des) {                                             // mevcut 
   const m = eski[des]; if (!eskiParca.has(m[0])) eskiParca.set(m[0], zlib.gunzipSync(fs.readFileSync(path.join(DIR, `damit_${String(m[0]).padStart(3, '0')}.bin.gz`))));
   return [des, Buffer.from(eskiParca.get(m[0]).subarray(m[1], m[1] + m[2] * 6 + m[3] * 6)), m.slice(2)];
 }
-const kayitlar = [], korunan = []; let atlanan = 0;
+const kayitlar = [], korunan = [], kimlik = {}; let atlanan = 0;       // kimlik: yeniden üretilen asteroidin DAMIT model numarası
 // Mevcut kayıtlar hiç düşmez: güncel dökümde şekli olmayan asteroidin (DAMIT dökümleri her asteroidin dosyasını içermiyor) kaydı korunur.
 // Tablosuz kipte dökümde olanlar da korunur (seçim tablosu yok); tablolu kipte dökümde olanlar tabloyla yeniden seçilip üretilir.
 for (const des of Object.keys(eski)) if (liste.has(des) && !nasa.has(des) && (TABLOSUZ || !best.has(des))) { kayitlar.push(eskiKayit(des)); korunan.push(des); }
@@ -161,6 +162,7 @@ for (const des of [...best.keys()].sort((a, b) => a.length - b.length || (a < b 
     }
     for (let k = 0; k < f.length; k++) rec.writeUInt16LE(remap[f[k]], n * 6 + k * 2);
     kayitlar.push([des, rec, [n, f.length / 3, fl(m.lambda), fl(m.beta), fl(m.period), fl(m.jd0, 2451545.0), fl(m.phi0, 0.0), fl(m.equiv_diameter), +(m.calibrated_size || 0), +(m.nonconvex || 0)]]);
+    kimlik[des] = +m.id;
   } catch (e) { atlanan++; console.log('ATLANDI', des, e.message); }
 }
 const EN_AZ = +(process.env.LS19_DAMIT_EN_AZ || 4000);                // eksik döküm mevcut veriyi küçültmesin
@@ -176,6 +178,14 @@ for (let si = 0; si < kayitlar.length; si += SHARD) {
   fs.writeFileSync(path.join(OUT, 'damit', `damit_${String(si / SHARD).padStart(3, '0')}.bin.gz`), data);
 }
 fs.writeFileSync(path.join(OUT, 'damit/damit.json'), JSON.stringify({ q: Q, shard: SHARD, ref: REF, m: index }));
+
+// lookstar19: her asteroidin DAMIT model sayfası (site/data/damit-kaynak.json; yayınları site/scripts/sekiller.mjs doldurur). Korunan kaydın numarası aynı kalır
+{
+  const kp = path.join(ROOT, 'site/data/damit-kaynak.json'), K = JSON.parse(fs.readFileSync(kp, 'utf8'));
+  for (const [des, id] of Object.entries(kimlik)) if (!K.m[des] || K.m[des][0] !== id) K.m[des] = [id];
+  for (const des of Object.keys(K.m)) if (!index[des]) delete K.m[des];
+  fs.writeFileSync(kp, kaynakYaz(K));
+}
 
 const yeni = Object.keys(index).filter((d) => !eski[d]), giden = Object.keys(eski).filter((d) => !index[d]);
 rapor('DAMIT asteroit şekilleri (CC BY 4.0)', `${TABLOSUZ ? `- **Tablosuz kip:** DAMIT'in model tablosu dışa aktarımı alınamadı; mevcut ${korunan.length} model olduğu gibi korundu, yeni asteroitlerde en yeni model seçildi, dönme durumu spin.txt'den, dışbükeylik geometriden.\n` : ''}${!TABLOSUZ && korunan.length ? `- Güncel dökümde şekli olmayan ${korunan.length} asteroidin mevcut kaydı korundu.\n` : ''}- Model: **${kayitlar.length}** (önce ${Object.keys(eski).length}); yeni **${yeni.length}**, çıkan ${giden.length}, atlanan ${atlanan}

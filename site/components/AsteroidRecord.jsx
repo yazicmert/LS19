@@ -1,6 +1,7 @@
 // asteroit kaydı (ortak): başlık, yörünge ve belirsizlikleri, yörünge çözümü, fiziksel veri, şekil modeli (varsa; yoksa ölçekli yörünge
 // çizimi), uzay görevleri, yakın geçişler, çarpma riski, tarihçe, kaynaklar. Radar ve uzay aracı modeli olan 33 cismin statik sayfası ve 1,59 milyonluk kataloğun
 // (ışık eğrisi modeli olanlar dahil: lib/damit-katalog.js) istekle üretilen sayfası (app/[lang]/sb/[des]) bunu kullanır.
+import { Fragment } from 'react';
 import Link from 'next/link';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -142,7 +143,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
             {M ? (<>
               <ModelViewer src={lc ? shapeUrl(M.des) : `/models/ast/${M.key}.glb`} shape={lc ? M.des : null} label={A.viewer(o.name)} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
                 scaleLabel={A.scale} scaleValue={longest ? `${sig(lang, longest, 3)} ${A.km}` : A.lc.noSize} />
-              {lc ? <p className="mv__made"><strong>{A.lc.made}</strong> {A.lc.note(M.convex)} {M.checked ? A.lc.checked : A.lc.unchecked}</p> : null}
+              {lc ? <p className="mv__made"><strong>{A.lc.made}</strong> {A.lc.note(M.convex)} {M.checked ? A.lc.checked : A.lc.unchecked} {A.lc.src} {M.links.map(([ad, u], i) => <Fragment key={u}>{i ? ', ' : ''}<a href={u} rel="noopener">{ad}<ArrowOut size={11} /></a></Fragment>)}</p> : null}
               <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />
             </>) : <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />}
           </div>
@@ -207,7 +208,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
             {o.neo || o.approaches.length ? <li>{A.srcCad(date(lang, retrieved))} <a href={`https://ssd-api.jpl.nasa.gov/cad.api?des=${encodeURIComponent(o.des)}&date-min=${cad.range[0]}&date-max=${cad.range[1]}&dist-max=${cad.maxAu}`} rel="noopener">CAD API<ArrowOut size={11} /></a></li> : null}
             {sen ? <li>{A.srcSentry(date(lang, retrieved))} <a href={`https://ssd-api.jpl.nasa.gov/sentry.api?des=${encodeURIComponent(o.des)}`} rel="noopener">Sentry API<ArrowOut size={11} /></a></li> : null}
             {spec ? <li>{Sp.src}{spec.survey ? Sp.orig(spec.survey) : Sp.origNone}. <a href="https://doi.org/10.1051/0004-6361/202243587" rel="noopener">A&amp;A 665, A26<ArrowOut size={11} /></a></li> : null}
-            {M ? <li>{A.srcModel}: {M.source[lang]}. {lc ? <a href="https://damit.cuni.cz/" rel="noopener">DAMIT<ArrowOut size={11} /></a> : null} <Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li> : null}
+            {M ? <li>{A.srcModel}: {M.source[lang]}. <Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li> : null}
           </ul>
         </section>
       </main>

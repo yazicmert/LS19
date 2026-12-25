@@ -72,7 +72,7 @@ jobs:
         id: degisim
         run: |
           node tools/varliklar.mjs paketle
-          git add varliklar.json web/models/ast/damit/damit.json site/data/damit.json web/js/satcatalog_oto.js
+          git add varliklar.json web/models/ast/damit/damit.json site/data/damit.json site/data/damit-kaynak.json web/js/satcatalog_oto.js
           if git diff --cached --quiet; then echo "yok=true" >> "$GITHUB_OUTPUT"; echo "Yeni model yok." >> "$GITHUB_STEP_SUMMARY"; else echo "yok=false" >> "$GITHUB_OUTPUT"; fi
       - name: Testler
         if: steps.degisim.outputs.yok == 'false'
