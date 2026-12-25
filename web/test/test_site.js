@@ -495,7 +495,7 @@ check('üs sayfaları: dizin, kayıt, küre, hesaplayıcı; site haritası ve ar
 }
 // tek liste: asteroit ve uydu kütüphaneleri katalogla birleşti; 3B modelliler süzgeçle; eski /all adresleri yönlenir
 check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yerel şekil modelleri); eski /all adresleri kalıcı yönlenir; iç bağlantılarda /all yok',
-  /shapeRows=/.test(rd('../../site/app/[lang]/asteroids/page.jsx')) && /m3d/.test(rd('../../site/components/CatalogBrowser.jsx')) && /localList/.test(rd('../../site/components/CatalogBrowser.jsx'))
+  /m3d/.test(rd('../../site/components/CatalogBrowser.jsx')) && /shapeList/.test(rd('../../site/app/api/sb/route.js')) && /OBJECTS/.test(rd('../../site/lib/shape-list.js'))
   && !fs.existsSync(new URL('../../site/app/[lang]/asteroids/all/page.jsx', import.meta.url)) && !fs.existsSync(new URL('../../site/app/[lang]/satellites/all/page.jsx', import.meta.url))
   && /asteroids\/all', destination: '\/:lang\/asteroids', permanent: true/.test(rd('../../site/next.config.mjs')) && /satellites\/all', destination: '\/:lang\/satellites', permanent: true/.test(rd('../../site/next.config.mjs'))
   && ['components/SiteSearch.jsx', 'components/AsteroidPrimer.jsx', 'app/[lang]/sb/[des]/page.jsx', 'app/[lang]/sat/[norad]/page.jsx', 'app/[lang]/error.jsx', 'app/sitemap.js'].every((f) => !/(asteroids|satellites)\/all/.test(rd(`../../site/${f}`)))
@@ -919,6 +919,28 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && [en, tr].every((L) => ['title', 'lead', 'moonCls', 'sat', 'launch', 'sites'].every((k) => L.pl.earth[k])) && /\.plc--earth \{[^}]*auto-fit/.test(css));
 }
 
+// ışık eğrisi şekil modelleri (DAMIT): lib/damit.js, scripts/sekiller.mjs, data/damit.json
+{
+  const Dm = await import('../../site/lib/damit.js'), DJ = JSON.parse(rd('../../site/data/damit.json')), ix = JSON.parse(rd('../models/ast/damit/damit.json')).m, c = Object.fromEntries(DJ.cols.map((k, i) => [k, i]));
+  const elenen = Object.values(DJ.rejected).reduce((a, b) => a + b, 0);
+  check('ışık eğrisi modelleri: ≥ 5000 doğrulanmış; geçen + elenen = paketteki; her biri LS19 dizininde, tekil; radar/uzay aracı modelli cisimle çakışmaz; dönem dizindekiyle aynı',
+    DJ.rows.length >= 5000 && DJ.rows.length + elenen === DJ.total && DJ.total === Object.keys(ix).length && new Set(DJ.rows.map((r) => r[0])).size === DJ.rows.length
+    && DJ.rows.every((r) => ix[r[0]] && ix[r[0]][6] === r[c.P] && !O.some((o) => o.des === r[0])));
+  check('ışık eğrisi modelleri: satırlar tam (ad, sınıf, a, e, i; boyut oranları 0,5–8; kutup aralığı)', DJ.rows.every((r) => r.length === DJ.cols.length && r[c.full] && r[c.cls] && r[c.a] > 0 && r[c.e] >= 0 && r[c.i] >= 0
+    && r[c.ext].every((x) => x > 0.5 && x < 8) && Math.abs(r[c.bet]) <= 90 && r[c.lam] >= -1 && r[c.lam] <= 361));
+  // birim küp (kenar 2·0,806 → eşdeğer yarıçap 1) ve z boyunca uzatılmış kutu: doğrulama işlevi
+  const kutu = (x, y, z) => { const v = []; for (const a of [-x, x]) for (const b of [-y, y]) for (const d of [-z, z]) v.push(a, b, d); return v; }, F = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
+  const s = Math.cbrt(4 * Math.PI / 3 / 8), yassi = Dm.measure(kutu(s * 1.5, s, s / 1.5), F), uzun = Dm.measure(kutu(s / 1.5, s, s * 1.5), F);
+  check('ışık eğrisi doğrulaması: en kısa ekseni çevresinde dönen geçer; uzun ekseni çevresinde dönen, dönemi tutmayan (iki katı dahil) ve bozuk şekil elenir',
+    Math.abs(yassi.req - 1) < 1e-6 && Math.abs(yassi.spin - 1) < 1e-6 && Dm.reject(yassi, 5, 5.1) === null && Dm.reject(yassi, 5, null) === null && Dm.reject(yassi, 5, 10) === 'period' && Dm.reject(yassi, 5, 5.4) === 'period'
+    && Dm.reject(uzun, 5, 5) === 'spin' && Dm.reject(null, 5, 5) === 'geometry' && Dm.reject(Dm.measure(kutu(s * 2, s * 2, s * 2), F), 5, 5) === 'geometry');
+  const bayt = (v, f) => { const b = new Uint8Array(v.length * 2 + f.length * 2); b.set(new Uint8Array(Int16Array.from(v).buffer), 0); b.set(new Uint8Array(Uint16Array.from(f).buffer), v.length * 2); return b; };
+  const kb = Dm.encodeBucket([['7', bayt([1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2]), 3, 1], ['2004 MN4', bayt([8000, 0, 0, 0, 8000, 0, 0, 0, 8000], [2, 1, 0]), 3, 1]]).buffer, dk = Dm.decodeShape(kb, '2004 MN4');
+  check('ışık eğrisi dosyası: kova yazılıp okunur; dönme ekseni +Z → +Y; adres gösterimden', dk.index.join() === '2,1,0' && dk.pos[7] === 1 && dk.pos[0] === 1 && dk.pos[5] === -1 && /^\/models\/damit\/\d{4}\.bin$/.test(Dm.shapeUrl('2')));
+  check('ışık eğrisi modelleri sayfada: kayıt sayfası modeli gösterir, resimden olmadığını ve dönemin doğrulanıp doğrulanmadığını iki dilde yazar; katalog verisi tarayıcıya gitmez; aylık iş akışı yeniler',
+    /damitModel/.test(rd('../../site/app/[lang]/sb/[des]/page.jsx')) && /not from pictures/.test(en.ast.lc.note(true)) && /resimden değil/.test(tr.ast.lc.note(true)) && !/kraterler/.test(tr.ast.lc.note(false)) && ['checked', 'unchecked', 'ratio', 'pole', 'noSize'].every((k) => en.ast.lc[k] && tr.ast.lc[k])
+    && !/from .@\/lib\/(damit-katalog|shape-list)/.test(rd('../../site/components/CatalogBrowser.jsx') + rd('../../site/components/AsteroidRecord.jsx') + rd('../../site/components/ModelViewer.jsx')) && /sekiller\.mjs/.test(rd('../../.github/workflows/modeller.yml')) && /site\/data\/damit\.json/.test(rd('../../tools/model/pr.mjs')));
+}
 // NASA modeli olmayan uydular: temsili model (lib/sattype.js, web/models/tip → 'tip' paketi; tools/uydu_tipleri.py)
 {
   const ST = await import('../../site/lib/sattype.js'), dir = new URL('../models/tip/', import.meta.url), T = SC.catTables(CATJ);

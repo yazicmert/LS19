@@ -31,6 +31,16 @@ Fark: sadeleştirme Blender yerine meshoptimizer'la yapılır, böylece CI'da ç
 
 Tablo yeniden alınabildiğinde tam yeniden üretim yapılır. NASA PDS/Eyes modeli olan asteroitler (`web/models/ast/katalog.json`) atlanır. 4.000'den az model çıkarsa hiçbir şey yazılmaz.
 
+### lookstar19'da
+
+`site/scripts/sekiller.mjs` paketteki her modeli doğrular ve geçenleri JPL katalog satırıyla `site/data/damit.json`'a yazar (aylık iş akışı bunu da yeniler; paket değişince elle de çalıştırılmalı). Elenenler gösterilmez:
+
+- **Dönem:** modelin dönme dönemi JPL'ninkinden %5'ten çok ayrıysa (yarısı ve iki katı dahil). JPL'de dönem yoksa model kalır, sayfada "doğrulanmadı" yazar.
+- **Eksen:** cisim en kısa eksenine yakın dönmüyorsa (eylemsizlik oranı < 0,9).
+- **Şekil:** hacim, köşe sırası ya da ağırlık merkezi tutarsızsa.
+
+Derlemede `site/scripts/modeller.mjs` şekilleri 1024 küçük dosyaya böler (`public/models/damit/`); sayfa yalnız birini (~40 kB) indirir (`site/lib/damit.js`).
+
 ## Uydular
 
 1. NASA 3D Resources'ın dosya listesi kısmi klonla alınır (dosyaların kendisi indirilmez). Her klasörün en küçük `.glb` dosyası adaydır.

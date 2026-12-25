@@ -13,6 +13,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { bucketOf, encodeBucket } from '../lib/damit.js';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(SITE, '..');
 const CACHE = path.join(SITE, '.next/cache/lookstar19-models'), MAN = path.join(ROOT, 'varliklar.json');
@@ -40,6 +41,8 @@ const SETS = [
   { pk: 'arac', dir: 'public/models/craft', label: 'arac', keys: inPack('arac', 'web/models/craft/'), src: (k) => `web/models/craft/${k}`, gz: false, name: (k) => k },
   // NASA modeli olmayan uyduların temsili modelleri (tools/uydu_tipleri.py: Blender, bu projede üretildi)
   { pk: 'tip', dir: 'public/models/tip', label: 'tip', keys: inPack('tip', 'web/models/tip/'), src: (k) => `web/models/tip/${k}`, gz: false, name: (k) => k },
+  // ışık eğrisi şekil modelleri (DAMIT): ham parçalar yayına girmez, aşağıda kovalara bölünür
+  { pk: 'asteroit', dir: '.next/cache/lookstar19-damit', label: 'damit', keys: inPack('asteroit', 'web/models/ast/damit/'), src: (k) => `web/models/ast/damit/${k}`, gz: false, name: (k) => k },
 ];
 const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 // aynı klasöre yazan kümeler (public/tex: doku ve gok-gezegen) birbirinin dosyasını silmesin: istenenler klasör başına
@@ -110,6 +113,21 @@ for (const S of SETS) {
   const want = wantIn.get(OUT);
   for (const f of fs.readdirSync(OUT)) if (!want.has(f)) fs.rmSync(path.join(OUT, f), { force: true });
   console.log(`modeller: ${S.pk}: ${S.keys.length} dosya hazır (${Object.entries(from).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')})`);
+}
+// doğrulanmış ışık eğrisi modelleri (data/damit.json; scripts/sekiller.mjs) → public/models/damit/<kova>.bin: sayfa ~40 kB indirir, 35 MB'lık paketi değil
+{
+  const ham = path.join(SITE, '.next/cache/lookstar19-damit'), OUT = path.join(SITE, 'public/models/damit'), idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/models/ast/damit/damit.json'), 'utf8')).m;
+  const list = JSON.parse(fs.readFileSync(path.join(SITE, 'data/damit.json'), 'utf8')).rows.map((r) => r[0]), parca = new Map(), kova = new Map();
+  for (const des of list) {
+    const m = idx[des]; if (!m) die(`DAMIT dizininde ${des} yok: site/scripts/sekiller.mjs yeniden çalıştırılmalı`);
+    const [sh, off, nv, nf] = m;
+    if (!parca.has(sh)) parca.set(sh, zlib.gunzipSync(fs.readFileSync(path.join(ham, `damit_${String(sh).padStart(3, '0')}.bin.gz`))));
+    const b = bucketOf(des); if (!kova.has(b)) kova.set(b, []);
+    kova.get(b).push([des, parca.get(sh).subarray(off, off + (nv + nf) * 6), nv, nf]);
+  }
+  fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+  for (const [b, items] of kova) fs.writeFileSync(path.join(OUT, `${b}.bin`), encodeBucket(items));
+  console.log(`modeller: damit: ${list.length} şekil, ${kova.size} dosya`);
 }
 // Apollo Ay modülü (git'te: web/models/lander.glb, tools/apollo_modelleri.mjs; NASA 3D Resources) Apollo iniş görevlerinin araç modeli
 fs.copyFileSync(path.join(ROOT, 'web/models/lander.glb'), path.join(SITE, 'public/models/craft/apollo_lm.glb'));

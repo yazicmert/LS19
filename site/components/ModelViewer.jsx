@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState } from 'react';
 
 // keepMaterials: uydu modellerinin kendi renkleri (folyo, paneller) korunur; asteroitlerde dokusuz yüzey kaya grisine çevrilir
+// shape: GLB yerine ışık eğrisi modeli (src: /models/damit kovası, shape: asteroidin gösterimi; lib/damit.js)
 // fill: gölgede kalan yüzler için güçlü dolgu ışığı (temsili uydu tipleri: anten yüzü de okunur kalsın)
 // rocket: GLB yerine ölçülerden çizilecek roket (lib/rocket3d.js); dik durur, sahne uzun
-export default function ModelViewer({ src, label, loading, error, hint, scaleLabel, scaleValue, keepMaterials = false, yaw = 0, rocket = null, fill = false }) {
+export default function ModelViewer({ src, label, loading, error, hint, scaleLabel, scaleValue, keepMaterials = false, yaw = 0, rocket = null, fill = false, shape = null }) {
   const host = useRef(null);
   const [state, setState] = useState('loading');
   useEffect(() => {
@@ -29,13 +30,19 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
         scene.add(fill ? new THREE.HemisphereLight(0xe4e9ff, 0x5a6690, 1.25) : new THREE.HemisphereLight(0xc9d3ff, 0x0b1660, 0.35));
         let root;
         if (rocket) root = (await import('@/lib/rocket3d')).buildRocket(THREE, rocket);
-        else root = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src)).scene;
+        else if (shape) {
+          const { decodeShape } = await import('@/lib/damit'), r = await fetch(src);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const d = decodeShape(await r.arrayBuffer(), shape), g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setIndex(new THREE.BufferAttribute(d.index, 1)); g.computeVertexNormals();
+          root = new THREE.Group(); root.add(new THREE.Mesh(g));
+        } else root = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src)).scene;
         if (disposed) return;
         root.traverse((o) => {
           if (!o.isMesh) return;
           const m = o.material;
           if (keepMaterials || rocket) return;
-          if (!m || !m.map) o.material = new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: 0.92, metalness: 0 });
+          if (shape || !m || !m.map) o.material = new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: 0.92, metalness: 0 });
           else { m.roughness = 0.95; m.metalness = 0; }
         });
         const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
@@ -77,7 +84,7 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
       disposed = true; cancelAnimationFrame(raf); cleanup(); if (ro) ro.disconnect();
       if (renderer) { renderer.dispose(); renderer.domElement.remove(); }
     };
-  }, [src, keepMaterials, yaw, rocket, fill]);
+  }, [src, keepMaterials, yaw, rocket, fill, shape]);
   return (
     <figure className={rocket ? 'mv mv--tall' : 'mv'}>
       <div className="mv__stage" ref={host} tabIndex={0} role="img" aria-label={label} data-state={state}>
