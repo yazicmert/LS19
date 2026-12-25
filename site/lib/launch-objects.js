@@ -1,15 +1,15 @@
 // fırlatıldıktan sonra yörüngedeki nesneler (yalnız sunucuda): CelesTrak GP "active" grubu, LS19'un 2 saatte bir güncellenen kopyasından
 // (özel veri deposu yazicmert/LS19-data, "data" dalı; salt okunur jeton LS19_VERI_TOKEN). CelesTrak bulut sağlayıcıların IP'lerini engelleyebildiği için doğrudan sorulmaz.
-// Dosya ~7 MB: Next veri önbelleğinin 2 MB sınırını aştığı için fetch yerine node:https ile okunur; yalnız fırlatılmış (uluslararası
-// tanıtıcısı olan) bir fırlatmanın sayfası üretilirken çağrılır ve sayfa ISR ile 30 dakika önbellekte kalır. Hata olursa null (blok "alınamadı" der).
+// Dosya ~7 MB: uydu kataloğunun süreç belleğindeki kopyası kullanılır (satcat-live.js gpIndex; saatte bir yenilenir), her fırlatma sayfası için
+// yeniden indirilmez. Yalnız fırlatılmış (uluslararası tanıtıcısı olan) bir fırlatmanın sayfası üretilirken çağrılır; sayfa ISR ile 30 dakika
+// önbellekte kalır. Hata olursa null (blok "alınamadı" der).
 import https from 'node:https';
 import { launchObjects } from './launch-detail.js';
+import { gpIndex } from './satcat-live.js';
 
-const BASE = process.env.LS19_DATA_RAW?.replace(/\/$/, '') || 'https://raw.githubusercontent.com/yazicmert/LS19-data/data';
-export const GP_COPY_URL = `${BASE}/gp_active.json`;
 const UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 
-// metin indir: timeout TOPLAM süredir (bağlantı + gövde). Gövde yarıda kesilirse (sunucu soketi kapatır) akış yinelemesi hata atar: söz hiç asılı kalmaz
+// büyük metni node:https ile indirme (şimdi yalnız web/test/test_sitehata.js denetiminde). timeout TOPLAM süredir (bağlantı + gövde). Gövde yarıda kesilirse (sunucu soketi kapatır) akış yinelemesi hata atar: söz hiç asılı kalmaz
 export async function getText(url, timeout = 30_000, { get = https.get, max = 40e6 } = {}) {
   const headers = { ...UA, ...(process.env.LS19_VERI_TOKEN ? { Authorization: 'token ' + process.env.LS19_VERI_TOKEN } : {}) };
   const res = await new Promise((resolve, reject) => { get(url, { headers, signal: AbortSignal.timeout(timeout) }, resolve).on('error', reject); });
@@ -24,8 +24,8 @@ export async function getText(url, timeout = 30_000, { get = https.get, max = 40
 export async function objectsForLaunch(designator) {
   if (!/^\d{4}-\d{3}$/.test(String(designator || ''))) return null;
   try {
-    const [gp, meta] = await Promise.all([getText(GP_COPY_URL).then(JSON.parse), getText(`${BASE}/meta.json`, 8000).then(JSON.parse).catch(() => null)]);
-    return { objects: launchObjects(gp, designator), copied: meta && Number.isFinite(meta.t) ? new Date(meta.t).toISOString() : null };
+    const x = await gpIndex();
+    return { objects: launchObjects([...x.index.raw.values()], designator), copied: x.copied };
   } catch (e) {
     console.warn(`lookstar19: CelesTrak GP kopyası alınamadı (${String((e && e.message) || e).slice(0, 60)})`);
     return null;

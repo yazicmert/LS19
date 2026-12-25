@@ -7,6 +7,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import SiteGlobe from '@/components/SiteGlobe';
 import ElementBlock from '@/components/ElementBlock';
+import { SiteLaunchRows } from '@/components/LaunchRows';
 import { YearBars, InclBars } from '@/components/SiteCharts';
 import { pageMeta } from '@/lib/seo';
 import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
@@ -29,7 +30,7 @@ export default async function Site({ params }) {
   const T = t(lang), L = T.ls, St = s.stats, E = siteSummary(s), out = T.rk.out;
   const years = Object.entries(s.byYear).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), peak = years[0];
   const byYear = {}; for (const l of [...s.launches].reverse()) (byYear[l.d.slice(0, 4)] ||= []).push(l);
-  const yearList = Object.keys(byYear).sort().reverse();
+  const yearList = Object.keys(byYear).sort().reverse(), lvHref = new Map(s.rockets.map((r) => [r.name, rocketHref(lang, r.slug)]));
   const ir = E.range ? inclFromAz(s.lat, E.range.az) : null, Ft = L.feat, FS = siteFeatures(s, SITES_RETRIEVED);
   const noPad = St.total - s.pads.reduce((n, p) => n + p.n, 0), aborts = s.aborts || [], hist = inclHistogram(s.launches);
   const feat = [
@@ -137,16 +138,8 @@ export default async function Site({ params }) {
                   <table className="tbl--text">
                     <thead><tr><th scope="col">{L.lcols.date}</th><th scope="col">{L.lcols.rocket}</th><th scope="col">{L.lcols.mission}</th><th scope="col">{L.lcols.pad}</th><th scope="col" className="r">{L.lcols.inc}</th><th scope="col">{L.lcols.out}</th></tr></thead>
                     <tbody>
-                      {byYear[y].map((l) => { const h = rocketHref(lang, s.rockets.find((r) => r.name === l.lv)?.slug); return (
-                        <tr key={l.tag}>
-                          <td className="mono">{l.d}{l.t ? ` ${l.u ? '~' : ''}${l.t}` : ''}</td>
-                          <td>{h ? <Link href={h}>{l.lv}</Link> : l.lv}</td>
-                          <td>{l.m ? <Link href={missionHref(lang, l.tag)}>{l.m}</Link> : <Link href={missionHref(lang, l.tag)}>{l.tag}</Link>}{l.deep ? <span className="flag flag--sm">{L.deep}</span> : null}{l.air ? <span className="flag flag--sm">{L.air}</span> : null}</td>
-                          <td className="mono">{l.pad || '—'}</td>
-                          <td className="r mono">{l.inc != null ? `${num(lang, l.inc, 1)}°` : '—'}</td>
-                          <td><span className={l.o === 'F' ? 'flag flag--sm flag--ink' : 'flag flag--sm'}>{out[l.o]}</span></td>
-                        </tr>
-                      ); })}
+                      <SiteLaunchRows out={out} rows={byYear[y].map((l) => [`${l.d}${l.t ? ` ${l.u ? '~' : ''}${l.t}` : ''}`, l.lv, lvHref.get(l.lv) || 0, l.m || l.tag, missionHref(lang, l.tag),
+                        [l.deep ? L.deep : null, l.air ? L.air : null].filter(Boolean), l.pad || '—', l.inc != null ? `${num(lang, l.inc, 1)}°` : '—', l.o])} />
                     </tbody>
                   </table>
                 </div>

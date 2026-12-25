@@ -46,7 +46,7 @@ export default async function SmallBody({ params }) {
   ];
   // ilgili kayıtlar: şekil modelli asteroitse zengin asteroit sayfası; numaralı asteroit ya da Kuiper cismiyse katalog sayfası; her durumda JPL
   const links = [
-    s.ast ? { href: `/${lang}/asteroids/${s.ast}`, label: B.linkAst } : s.kind !== 'comet' ? { href: `/${lang}/sb/${desToSlug(s.des)}`, label: B.linkSb } : null,
+    s.ast ? { href: `/${lang}/asteroids/${s.ast}`, label: B.linkAst } : s.kind !== 'comet' ? { href: `/${lang}/sb/${desToSlug(s.des)}`, label: B.linkSb, sb: true } : null,
     { href: `https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(s.des)}`, label: B.linkJpl, ext: true },
   ].filter(Boolean);
   return (
@@ -86,7 +86,7 @@ export default async function SmallBody({ params }) {
         </section>
         <section className="rec__sec" aria-labelledby="mr-h">
           <div className="sec__head"><h2 id="mr-h" className="sec__title">{B.more}</h2></div>
-          <ul className="sb__links">{links.map((x) => <li key={x.href}>{x.ext ? <a className="lnk" href={x.href} rel="noopener noreferrer">{x.label}</a> : <Link className="lnk" href={x.href}>{x.label}</Link>}</li>)}</ul>
+          <ul className="sb__links">{links.map((x) => <li key={x.href}>{x.ext ? <a className="lnk" href={x.href} rel="noopener noreferrer">{x.label}</a> : <Link className="lnk" href={x.href} prefetch={x.sb ? false : undefined}>{x.label}</Link>}</li>)}</ul>
         </section>
         <p className="note">{B.src(date(lang, PL_RETRIEVED), PL_GCAT)}</p>
       </main>

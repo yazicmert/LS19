@@ -6,16 +6,17 @@
 //   tarihçe: GCAT launch.tsv'deki bütün yörünge/derin uzay fırlatmaları (tarih, uçuş, görev, yer, sonuç)
 // Kaynak: GCAT, J. McDowell (planet4589.org), CC BY 4.0. Füzeler ve sondaj roketleri (LaunchCode O/D dışı) alınmaz.
 // Model çizimi bu ölçülerden yapılır (components/RocketModel.jsx): "ölçülerden çizim", gerçek bir 3B model değil.
-// Kullanım (depo kökünden): node site/scripts/roketler.mjs [--rapor rapor.md]
+// Kullanım (depo kökünden): node site/scripts/roketler.mjs [--yerel klasör] [--rapor rapor.md]
+//   --yerel: launch, lv, lvs, stages, orgs, sites, engines .tsv önceden indirilmişse o klasörden okunur (vekilli ortamlar)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseTsv, gcatDate } from '../lib/sat.js';
+import { gcatDate } from '../lib/sat.js';
+import { gcatOku, oncekiSatir, gcatGuncel } from './gcat.mjs';
 import { rocketSlug } from '../lib/rockets-match.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'site/data/rockets.json');
-const GCAT = 'https://planet4589.org/space/gcat/tsv', UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
-const RAPOR = process.argv.includes('--rapor') ? process.argv[process.argv.indexOf('--rapor') + 1] : null;
+const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), YEREL = arg('--yerel'), RAPOR = arg('--rapor');
 const SINCE = '2020';
 const num = (v) => { const s = String(v ?? '').trim().replace(/[?~]$/, ''); return s && s !== '-' && Number.isFinite(+s) ? +s : null; };
 const txt = (v) => { const s = String(v ?? '').trim(); return s && s !== '-' ? s : null; };
@@ -24,18 +25,12 @@ const unsure = (v, flag) => /\?/.test(String(v ?? '')) || /\?/.test(String(flag 
 // GCAT'te 0 "bilinmiyor" yerine de kullanılır (Isp 0, kuru kütle 0): sıfır alınmaz
 const pick = (o, q, k, v, flag) => { const n = num(v); if (n == null || n === 0) return; o[k] = n; if (unsure(v, flag)) q.push(k); };
 
-async function get(url) {
-  for (let k = 1; ; k++) {
-    try { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(180_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.text(); }
-    catch (e) { if (k >= 3) throw new Error(`${url}: ${e.message}`); await new Promise((res) => setTimeout(res, 3000 * k)); }
-  }
-}
-const [launchTxt, lvTxt, lvsTxt, stagesTxt, orgsTxt, sitesTxt, enginesTxt] = await Promise.all(['launch/launch.tsv', 'tables/lv.tsv', 'tables/lvs.tsv', 'tables/stages.tsv', 'tables/orgs.tsv', 'tables/sites.tsv', 'tables/engines.tsv'].map((f) => get(`${GCAT}/${f}`)));
-const updated = (/# Updated (\d{4} \w{3} +\d{1,2})/.exec(launchTxt) || [])[1] || null;
-const launches = parseTsv(launchTxt), lv = parseTsv(lvTxt), lvs = parseTsv(lvsTxt), stages = new Map(parseTsv(stagesTxt).map((r) => [r.Stage_Name, r]));
-const orgs = new Map(parseTsv(orgsTxt).map((r) => [r.Code, r])), sites = new Map(parseTsv(sitesTxt).map((r) => [r.Site, r]));
-const engines = new Map(parseTsv(enginesTxt).map((r) => [String(r.Name || '').trim(), r]));
-if (launches.length < 50000 || lv.length < 1000 || stages.size < 1000 || engines.size < 500) throw new Error('GCAT tabloları eksik');
+// lv/lvs: araç ve kademe bileşimi; stages, engines: kademe ve motor kaydı. Her tablo tam indiyse kullanılır (scripts/gcat.mjs)
+const { text, rows, gcatRows } = await gcatOku(['launch/launch.tsv', 'tables/lv.tsv', 'tables/lvs.tsv', 'tables/stages.tsv', 'tables/orgs.tsv', 'tables/sites.tsv', 'tables/engines.tsv'], { yerel: YEREL, onceki: oncekiSatir(OUT) });
+const updated = gcatGuncel(text['launch.tsv']);
+const launches = rows['launch.tsv'], lv = rows['lv.tsv'], lvs = rows['lvs.tsv'], stages = new Map(rows['stages.tsv'].map((r) => [r.Stage_Name, r]));
+const orgs = new Map(rows['orgs.tsv'].map((r) => [r.Code, r])), sites = new Map(rows['sites.tsv'].map((r) => [r.Site, r]));
+const engines = new Map(rows['engines.tsv'].map((r) => [String(r.Name || '').trim(), r]));
 // motor kaydı (engines.tsv): itki kN (tipik; varsa vakum), Isp s (varsa vakum; IspFlag "s" deniz seviyesi), süre s, oda sayısı, katılarda dolu kütle kg
 const engineRec = (name) => {
   const e = engines.get(txt(name) || ''); if (!e) return null;
@@ -105,8 +100,12 @@ for (const v of vehicles) {
 }
 const drop = vehicles.filter((v) => !(v.spec.length > 0 && v.spec.diameter > 0) || !v.spec.stages.some((s) => /^[1-9]$/.test(s.no)));
 const keep = vehicles.filter((v) => !drop.includes(v));
-if (keep.length < 60 || errors.filter((e) => /çakışma|uçuş yok/.test(e)).length) { console.error(`veri yazılmadı:\n${errors.map((x) => `  - ${x}`).join('\n')}`); process.exit(1); }
-const next = { retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, since: SINCE, vehicles: keep };
+// önceki dosyayla: SINCE sabit olduğu için araç ve fırlatma sayısı yalnız artar; belirgin azalma kaynağın bozuk olduğunu gösterir
+let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch { /* ilk çalıştırma */ }
+const nFl = (x) => x.reduce((n, v) => n + v.stats.total, 0);
+if (prev && (keep.length < prev.vehicles.length - 2 || nFl(keep) < nFl(prev.vehicles) - 5)) errors.push(`kayıt azaldı: ${prev.vehicles.length} araç, ${nFl(prev.vehicles)} fırlatma → ${keep.length}, ${nFl(keep)}`);
+if (keep.length < 60 || errors.filter((e) => /çakışma|uçuş yok|azaldı/.test(e)).length) { console.error(`veri yazılmadı:\n${errors.map((x) => `  - ${x}`).join('\n')}`); process.exit(1); }
+const next = { retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, since: SINCE, gcatRows, vehicles: keep };
 fs.writeFileSync(OUT, JSON.stringify(next) + '\n');
 const stN = keep.flatMap((v) => v.spec.stages.filter((x) => /^[0-9]$/.test(x.no))), engN = stN.filter((x) => x.eng && (x.eng.fuel || x.eng.ox)).length;
 const summary = `${keep.length} roket (${SINCE}'den bu yana yörünge fırlatması yapmış); ${keep.reduce((n, v) => n + v.stats.total, 0)} fırlatma; GCAT motor kaydı olan kademe ${engN}/${stN.length}; ölçüsü eksik olduğu için çizilmeyen ${drop.length}: ${drop.map((v) => v.name).join(', ') || '—'}. GCAT ${updated}.`;

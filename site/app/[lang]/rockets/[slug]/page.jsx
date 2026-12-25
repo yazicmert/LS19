@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
+import { RocketLaunchRows } from '@/components/LaunchRows';
 import RocketExplorer from '@/components/RocketExplorer';
 import { pageMeta } from '@/lib/seo';
 import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
@@ -81,15 +82,7 @@ export default async function Rocket({ params }) {
                 <table>
                   <thead><tr><th scope="col">{H.date}</th><th scope="col">{H.flight}</th><th scope="col">{H.mission}</th><th scope="col">{H.site}</th><th scope="col">{H.outcome}</th></tr></thead>
                   <tbody>
-                    {ls.map((l) => (
-                      <tr key={l.tag}>
-                        <td>{l.date}{l.time ? ` ${l.time}` : ''}</td>
-                        <td>{l.flight || '—'}</td>
-                        <th scope="row" className="txt"><Link href={missionHref(lang, l.tag)}>{l.mission || l.tag}</Link></th>
-                        <td className="txt">{[l.site, l.pad].filter(Boolean).join(' · ') || '—'}</td>
-                        <td className="txt">{l.outcome === 'S' ? R.out.S : <span className={l.outcome === 'F' ? 'flag flag--ink' : 'flag'}>{R.out[l.outcome]}</span>}</td>
-                      </tr>
-                    ))}
+                    <RocketLaunchRows out={R.out} rows={ls.map((l) => [`${l.date}${l.time ? ` ${l.time}` : ''}`, l.flight || '—', l.mission || l.tag, missionHref(lang, l.tag), [l.site, l.pad].filter(Boolean).join(' · ') || '—', l.outcome])} />
                   </tbody>
                 </table>
               </div>

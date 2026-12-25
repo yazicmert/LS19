@@ -63,8 +63,10 @@ const config = {
       { source: '/:path*', headers: SECURITY_HEADERS },
       // tarihte bugün istek anında üretilir (searchParams); CDN'de kısa süre tutulur ki gün dönümünden birkaç dakika sonra yeni gün gelsin
       { source: '/:lang(en|tr)/missions/today', headers: [{ key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=600' }] },
-      // modeller sabit adlı (anahtar.glb); değişirse en geç bir gün içinde yenisi gelir
-      { source: '/models/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=2592000' }] },
+      // modeller, dokular ve gök haritaları sabit adlı (anahtar.glb); değişirse en geç bir gün içinde yenisi gelir
+      ...['models', 'tex', 'gok'].map((d) => ({ source: `/${d}/:path*`, headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=2592000' }] })),
+      // görev yolları, kıyı çizgisi, küçük gezegen görselleri: haftalık veriyle ya da sürümle değişir (deploy/azure nginx'iyle aynı süre)
+      ...['yol', 'geo', 'mini'].map((d) => ({ source: `/${d}/:path*`, headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] })),
     ];
   },
 };

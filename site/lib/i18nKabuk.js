@@ -1,0 +1,29 @@
+// her sayfanın kabuğunda tarayıcıda gereken az sayıda metin (tema düğmeleri, arama kutusu, 404 ve genel hata). Ayrı dosyada durur: bütün sözlük
+// (lib/i18n.js, iki dil, ~80 KB sıkıştırılmış) yalnız bu birkaç satır için her sayfaya inmesin. i18n.js bunları kendi sözlüğüne katar, metin tek yerdedir.
+const K = {
+  en: {
+    skip: 'Skip to content',
+    theme: { label: 'Colour theme', system: 'Match system theme', light: 'Light theme', dark: 'Dark theme' },
+    search: { label: 'Search lookstar19', ph: 'Search the library', loading: 'Loading the index…', error: 'The search index could not be loaded.' },
+    errAny: { errTitle: 'This page did not load', errBody: 'Something went wrong while the page was being built. Try again in a moment.', retry: 'Try again', back: 'Home' },
+    nf: {
+      title: 'Not in this circular',
+      body: 'There is no page at this address. The library lists 33 asteroids with real shape models; the index below has all of them.',
+      home: 'Home',
+      index: 'Asteroid index',
+    },
+  },
+  tr: {
+    skip: 'İçeriğe geç',
+    theme: { label: 'Renk teması', system: 'Sistem temasına uy', light: 'Açık tema', dark: 'Koyu tema' },
+    search: { label: 'lookstar19’da ara', ph: 'Kütüphanede ara', loading: 'Dizin yükleniyor…', error: 'Arama dizini yüklenemedi.' },
+    errAny: { errTitle: 'Sayfa yüklenmedi', errBody: 'Sayfa kurulurken bir sorun çıktı. Biraz sonra yeniden dene.', retry: 'Yeniden dene', back: 'Ana sayfa' },
+    nf: {
+      title: 'Bu sirkülerde yok',
+      body: 'Bu adreste bir sayfa yok. Kütüphanede gerçek şekil modeli olan 33 asteroit var; hepsi aşağıdaki dizinde.',
+      home: 'Ana sayfa',
+      index: 'Asteroit dizini',
+    },
+  },
+};
+export const kabuk = (lang) => (lang === 'tr' ? K.tr : K.en);

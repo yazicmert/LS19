@@ -107,7 +107,7 @@ export default function AsteroidPrimer({ lang, stats, missions, shapeIds }) {
           <tbody>
             {visits.map((v) => (
               <tr key={v.des}>
-                <th scope="row"><Link href={href(v.des)}>{v.name}</Link>{v.name !== v.des ? <span className="pr__des mono">{v.des}</span> : null}</th>
+                <th scope="row"><Link href={href(v.des)} prefetch={false}>{v.name}</Link>{v.name !== v.des ? <span className="pr__des mono">{v.des}</span> : null}</th>
                 <td className="txt">{Ms.roles[v.role]}</td>
                 <td className="txt">{[...new Set(v.missions)].join(', ')}</td>
                 <td className="r">{v.first.slice(0, 4)}</td>
