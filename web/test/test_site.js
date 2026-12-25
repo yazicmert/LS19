@@ -689,7 +689,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const mod = rd('../../site/scripts/modeller.mjs');
   check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
-    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f))
+    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['planets/venus.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f)) && !/mars\.jpg|saturn_ring\.png/.test(mod)
     && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
     && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
 }
@@ -750,6 +750,15 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /New Horizons/.test(en.pl.partial) && /polar night/.test(en.pl.partial) && /kutup gecesi/.test(tr.pl.partial) && en.pl.partial !== tr.pl.partial
     && /META\[slug\]\.partial \? <p className="note">\{P\.partial\}/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
     && /diskTex\(META\[b\.slug\]\.tex\)/.test(IX) && /face: Number/.test(rd('../../site/scripts/diskler.mjs')) && /% w\)/.test(rd('../../site/scripts/diskler.mjs')) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
+}
+// 5o2) gezegen küreleri (kullanıcı: "3d sini iyileştirsin tabi ki varsa data yoksa sallamasyon olmasın"): her doku belgeli kaynaktan, pakette, iki dilde anlatılır
+{
+  const GD = rd('../../tools/model/gezegen_doku.py'), gok = JSON.parse(rd('../../varliklar.json')).paketler.gok.dosyalar, wf = rd('../../.github/workflows/gezegen-varliklari.yml'), slugs = ['mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  check('gezegen küreleri: dokular betikten ve gok paketinde; iş akışı üretir; her kürenin kaynağı ve eksiği iki dilde; kaynaklar sayfasında',
+    ['mercury', 'mercury_normal', 'venus_radar', 'earth_viirs', 'earth_bluemarble', 'mars', 'mars_normal', 'jupiter', 'saturn'].every((n) => gok[`web/gok/gezegen/${n}.webp`] && gok[`web/gok/gezegen/${n}_2k.webp`])
+    && ['moon_normal', 'saturn_ring', 'uranus', 'neptune'].every((n) => gok[`web/gok/gezegen/${n}.webp`]) && (wf.match(/tools\/model\/gezegen_doku\.py/g) || []).length >= 3
+    && slugs.every((s) => en.pl.globe[s] && tr.pl.globe[s] && en.pl.globe[s] !== tr.pl.globe[s]) && Object.keys(en.pl.layers).join() === Object.keys(tr.pl.layers).join()
+    && ['PIA07782', 'PIA11141', 'PIA11142', 'PIA00032', 'PIA00046'].every((k) => GD.includes(k) && en.pl.src('x', 'y').includes(k) && tr.pl.src('x', 'y').includes(k)));
 }
 // 5p) ülke bilgisi ve ülke süzgeci (kullanıcı: "tüm roket, misyonlara ve uydulara ülke bilgisi de eklesin, ülkelerin uydularını, roketlerini
 //     ya da misyonlarını görebilelim"): GCAT devlet kodları → lib/country.js anahtarı (ISO; SU ve I-ESA gibi kuruluşlar kendi kodlarıyla),
@@ -923,8 +932,17 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
 {
   const Am = await import('../../site/lib/amac.js'), ids = Am.AMAC.flatMap((a) => a.ids || []);
   check('eski uyduların amacı: her metin iki dilde ve kaynaklı (https); numaralar tekil; iki uydu sayfasında da görünür',
-    new Set(ids).size === ids.length && ids.length >= 35 && Am.AMAC.every((a) => a.en && a.tr && a.src[0] && /^https:/.test(a.src[1])) && Am.amacOf({ norad: 8820 }) && Am.amacOf({ id: 1, name: 'POPACS 2' }) && Am.amacOf({ id: 44713, name: 'STARLINK-1007' }) === null
+    new Set(ids).size === ids.length && ids.length >= 35 && Am.AMAC.every((a) => a.en && a.tr && a.src[0] && /^https:/.test(a.src[1])) && Am.amacOf({ norad: 8820 }) && Am.amacOf({ id: 1, name: 'POPACS 2' }) && Am.amacOf({ id: 44713, name: 'STARLINK-1007' }) === null && /lib\/amac/.test(rd('../../site/components/satRows.jsx'))
     && ['sat/[norad]', 'satellites/[id]'].every((q) => /<SatPurpose/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))));
+  // yeni uydular ve filolar (data/uydu-amac.json): katalogdaki gerçek kayıtlarla eşlenir
+  const SC = JSON.parse(rd('../../site/data/satcat.json')), cx = Object.fromEntries(SC.cols.map((k, i) => [k, i])), YN = [...Am.TEK, ...Am.FILO];
+  const am = SC.sats.map((r) => [r[cx.Name], Am.amacOf({ norad: r[0], gcat: { name: r[cx.Name], program: r[cx.Program] || null, category: r[cx.Category] || null } })]);
+  const of = (re) => [...new Set(am.filter((x) => re.test(x[0])).map((x) => (x[1] ? x[1].key || 'eski' : null)))].join();
+  check('uydu bilgileri: her metin iki dilde ve kaynaklı (https), anahtar ve numara tekil; katalogdaki uyduların %80\'inden fazlasında',
+    YN.length >= 220 && YN.every((a) => a.en && a.tr && a.src.length && a.src.every(([ad, u]) => ad && /^https:/.test(u))) && new Set(YN.map((a) => a.key)).size === YN.length
+    && new Set(Am.TEK.flatMap((a) => a.ids)).size === Am.TEK.flatMap((a) => a.ids).length && am.filter((x) => x[1]).length > am.length * 0.8);
+  check('uydu bilgileri: metin doğru uyduya düşer (Starlink, GPS III, Hubble, Meteosat 12/13 ayrı); uymayanlar boş (Siwei Gaojing 2 radar, Kestrel üçlü değil)',
+    of(/^Starlink \d/) === 'starlink' && of(/^GPS III /) === 'gps-iii' && of(/^Hubble/) === 'hubble' && of(/^Meteosat 12$/) === 'meteosat-mtg-i' && of(/^Meteosat 13$/) === 'meteosat-mtg-s' && of(/^Siwei Gaojing 2/) === '' && of(/^Kestrel/) === '');
   check('GCAT kullanım alanı: bileşik ve belirsiz kodlar okunur, bilinmeyen kod yazılmaz',
     Am.purposeOf('COM/MET-RO', en.sst.mis).text === 'Communications, Weather (radio occultation)' && Am.purposeOf('SIG?', tr.sst.mis).unsure && Am.purposeOf('EW*', en.sst.mis).unsure === false && Am.purposeOf('ZZZ', en.sst.mis) === null && Am.purposeOf(null, en.sst.mis) === null);
 }

@@ -81,7 +81,15 @@ In particular:
   - Fonts (loaded from Google Fonts, not stored here): Exo and Roboto Mono, SIL
     Open Font License 1.1.
   - Planet textures (web/textures/planets/): Solar System Scope, CC BY 4.0
-    (Mercury to Neptune, Saturn's rings); Pluto (web/gok/gezegen/pluto.webp):
+    (Mercury to Neptune, Saturn's rings). lookstar19's planet globes
+    (web/gok/gezegen/, built by tools/model/gezegen_doku.py): Mercury
+    NASA/JHUAPL/Carnegie Institution (MESSENGER) and USGS; Venus radar
+    NASA/JPL/USGS (Magellan); Earth NASA GIBS/Worldview (VIIRS, Blue Marble);
+    Moon relief NASA/GSFC (LOLA); Mars USGS (Viking) and NASA/GSFC (MOLA),
+    colour balance from PIA00407; Jupiter PIA07782, Saturn PIA11141 and its
+    rings PIA11142 (NASA/JPL/Space Science Institute; ring transparency from
+    Solar System Scope, CC BY 4.0); Uranus PIA00032, Neptune PIA00046
+    (NASA/JPL). Pluto (web/gok/gezegen/pluto.webp):
     NASA/JHUAPL/SwRI New Horizons, from the NASA Eyes map (NASA/JPL-Caltech);
     26 % of the globe (south) was never imaged and is left plain grey; Moon colour and height: NASA SVS CGI Moon Kit
     (public domain). The Earth day, night and cloud maps and the star map

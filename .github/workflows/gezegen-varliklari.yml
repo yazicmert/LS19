@@ -1,4 +1,5 @@
-# lookstar19 gezegen sayfalarının ağır varlıkları: büyük uyduların dokuları (NASA Eyes küp haritalarından, tools/model/kup_esdik.py) ve
+# lookstar19 gezegen sayfalarının ağır varlıkları: büyük uyduların dokuları (NASA Eyes küp haritalarından, tools/model/kup_esdik.py),
+# gezegen küreleri (NASA/USGS ölçümlerinden, tools/model/gezegen_doku.py) ve
 # gezegen görevlerinin uzay aracı / küçük uyduların şekil modelleri (NASA Eyes, NASA 3D Resources, science.nasa.gov; tools/model/arac.mjs).
 # Dosyalar git'e girmez: bu iş onları kaynaktan sabit sürümlü araçlarla yeniden üretir, varliklar.json'daki özetlerle karşılaştırır ve
 # Release'te olmayan paketleri (gok, arac) yükler. Üretim belirlenimci: aynı sürümler aynı baytları verir; tutmazsa yüklemez ve farkı yazar.
@@ -12,6 +13,7 @@ on:
       - tools/model/arac.mjs
       - tools/model/arac_modelleri.txt
       - tools/model/kup_esdik.py
+      - tools/model/gezegen_doku.py
       - .github/workflows/gezegen-varliklari.yml
   workflow_dispatch:
 
@@ -42,6 +44,8 @@ jobs:
           python -m pip install --disable-pip-version-check numpy==2.5.3 pillow==13.0.0
       - name: Uydu dokuları (NASA Eyes küp → eşdikdörtgen)
         run: python tools/model/kup_esdik.py
+      - name: Gezegen küreleri (NASA/USGS ölçümleri; ~3,3 GB iner)
+        run: python tools/model/gezegen_doku.py
       - name: Araç ve uydu şekil modelleri
         run: node tools/model/arac.mjs
       - name: Bildirimle aynı mı (gok, arac)
