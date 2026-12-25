@@ -136,15 +136,15 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
           if (want.view === 'inside' && want.sel) { if (d.part) cb.current.onPart(d.part); }
           else if (d.stage && d.stage !== 'F' && byKey.has(d.stage)) cb.current.onStage(d.stage);
         };
-        const down = (e) => { drag = { x: e.clientX, y: e.clientY }; moved = 0; el.setPointerCapture(e.pointerId); idle = 0; };
+        const down = (e) => { if (drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; moved = 0; el.setPointerCapture(e.pointerId); idle = 0; };
         const move = (e) => {
-          if (!drag) return;
+          if (!drag || e.pointerId !== drag.id) return;                                // yalnız başlatan parmak: ikinci parmak modeli sıçratmasın
           const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
           spin.rotation.y += dx * 0.008; tilt.rotation.x = Math.max(-1.3, Math.min(1.3, tilt.rotation.x + dy * 0.008));
-          drag = { x: e.clientX, y: e.clientY }; if (moved > 6) spinLock = null;
+          drag.x = e.clientX; drag.y = e.clientY; if (moved > 6) spinLock = null;
         };
-        const up = (e) => { if (drag && moved <= 6) pick(e); drag = null; idle = 0; };
-        const cancel = () => { drag = null; };
+        const up = (e) => { if (!drag || e.pointerId !== drag.id) return; if (moved <= 6) pick(e); drag = null; idle = 0; };
+        const cancel = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
         const key = (e) => {
           const d = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.15], ArrowDown: [0, 0.15] }[e.key];
           if (!d) return; e.preventDefault(); spinLock = null; spin.rotation.y += d[0]; tilt.rotation.x = Math.max(-1.3, Math.min(1.3, tilt.rotation.x + d[1])); idle = 0;

@@ -60,6 +60,7 @@ export default function SiteGlobe({ sites, focus = null, lang, height = 440 }) {
           const d = dots.find((x) => x.s.slug === slug); if (!d) { ring.visible = false; dirty = true; return; }
           ring.visible = true; ring.position.copy(d.p.clone().multiplyScalar(1.0005)); ring.scale.setScalar(d.r * 1.25); ring.quaternion.copy(d.m.quaternion); auto = false; lookAt(d.s);   // yönelim noktanınki (küre dönükken lookAt dünya koordinatında yanlış olur)
         };
+        renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; });      // bağlam geri gelince bir kez çiz
         const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; };
         // ekrandaki en yakın görünür nokta (tıklama ve üzerine gelme)
         const pick = (cx, cy) => {

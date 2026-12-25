@@ -63,7 +63,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
   const schem = useMemo(() => tracks.some((t) => !t.file), [tracks]);
   useEffect(() => {
     // kapanışta bırakılacak her şey kurulduğu anda bag'e yazılır; her await'ten sonra bag.closed'a bakılır (dokular inerken kapatılan sahne kurulmaz)
-    const bag = cleanupBag(); let started = false;
+    const bag = cleanupBag(); let started = false, dirty = true;
     const el = host.current; if (!el) return undefined;
     const start = async () => {
       if (started) return; started = true; setState('loading');
@@ -76,6 +76,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
         bag.add(() => { renderer.dispose(); renderer.domElement.remove(); });
+        renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; });      // bağlam geri gelince bir kez çiz
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.01, 4000);
         bag.add(() => disposeTree(scene));
@@ -166,7 +167,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           for (const o of list) o.segs.forEach((s, si) => { const dur = mode === 'craft' || only ? 16 : 2.2; plan.push({ o, s, si, a: t, b: t + dur }); t += dur + (mode === 'craft' || only ? 0.6 : 0.25); });
           return t;
         };
-        let total = build(null), clock = 0, last = performance.now(), visible = true, play = false, spd = 1, fol = false, soloId = null, dirty = true;
+        let total = build(null), clock = 0, last = performance.now(), visible = true, play = false, spd = 1, fol = false, soloId = null; dirty = true;
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         // bir karede: oynatma saatine göre çizgilerin görünen kısmı, aracın yeri, uyduların konumu, üst yazı
         const tmp = new THREE.Vector3(); let hudAt = 0;
@@ -183,12 +184,15 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
             line.material.opacity = active ? 1 : mode === 'craft' || soloId ? 0.55 : 0.22;
             if (active) cur = { p, i, tNow };
           }
+          // oynatma bitti (azaltılmış harekette açılış da böyledir): araç, uydular, ışık ve tarih son yolun son anında kalır
+          if (!cur && plan.length && clock >= total) { const p = plan[plan.length - 1], ts = p.s.ts; cur = { p, i: p.s.n - 1, tNow: ts[ts.length - 1] }; p.s.line.material.opacity = 1; }
           if (cur) {
             const s = cur.p.s, i = cur.i, a = s.ts[i - 1], b = s.ts[i], u = b > a ? (cur.tNow - a) / (b - a) : 0;
             tmp.set(s.pts[3 * (i - 1)] + u * (s.pts[3 * i] - s.pts[3 * (i - 1)]), s.pts[3 * (i - 1) + 1] + u * (s.pts[3 * i + 1] - s.pts[3 * (i - 1) + 1]), s.pts[3 * (i - 1) + 2] + u * (s.pts[3 * i + 2] - s.pts[3 * (i - 1) + 2]));
             craftDot.position.copy(tmp).applyMatrix4(world.matrixWorld); craftDot.visible = true;
-            for (const x of moonObjs) x.ball.position.set(...moonPos(x.m, cur.tNow));
-            const sd = s.ts[s.ts.length - 1] - s.ts[0], fast = body.rot && body.rot.wd != null && (Math.abs(body.rot.wd) * (sd / DAYMS)) / 360 / (cur.p.b - cur.p.a) * spd > 0.3;
+            const sd = s.ts[s.ts.length - 1] - s.ts[0], gunSn = (sd / DAYMS / (cur.p.b - cur.p.a)) * spd;      // oynatma hızı: gün/saniye
+            for (const x of moonObjs) x.ball.position.set(...moonPos(x.m, (x.m.n * gunSn) / 360 > 1 ? s.tMin : cur.tNow));      // saniyede bir turdan hızlı dönecekse titrer: en yakın geçişteki yerinde durur
+            const fast = body.rot && body.rot.wd != null && (Math.abs(body.rot.wd) * gunSn) / 360 > 0.3;
             const W = spinAt(body.rot, fast ? s.tMin : cur.tNow); if (W != null) globe.rotation.y = W * D2R;
             const sv = sunAt(body.sun, cur.tNow); if (sv) sun.position.set(...toV(sv[0] * 10, sv[1] * 10, sv[2] * 10));
             const name = mode === 'all' && !soloId ? cur.p.o.t.name : '', seg = cur.p.s.kind === 'science' ? 'science' : cur.p.s.real ? 'arrive' : 'schem';
@@ -216,6 +220,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
         const touch = (e) => { if (e.touches.length !== 2) { pinch = null; return; } const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) { auto = false; dist = Math.max(1.4, Math.min(span * 6, dist * (pinch / d))); } pinch = d; dirty = true; };
         const listen = (n, f, o) => { el.addEventListener(n, f, o); bag.add(() => el.removeEventListener(n, f, o)); };
         listen('wheel', wheel, { passive: false }); listen('touchmove', touch, { passive: true });
+        const birak = () => { pinch = null; }; listen('touchend', birak); listen('touchcancel', birak);      // sonraki kıstırma eski parmak açıklığından başlamasın
         const mo = new MutationObserver(recolor); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         const ro = new ResizeObserver(size); ro.observe(el); size(); recolor();
         const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);
@@ -232,6 +237,7 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           const want = fol && craftDot.visible ? craftDot.position : new THREE.Vector3(); target.lerp(want, fol ? 0.08 : 0.05);
           const d = fol && craftDot.visible ? Math.min(dist, Math.max(1.6, craftDot.position.length() * 0.9)) : dist;
           cam.position.set(target.x + d * Math.cos(view.pitch) * Math.sin(view.yaw), target.y + d * Math.sin(view.pitch), target.z + d * Math.cos(view.pitch) * Math.cos(view.yaw));
+          if (cam.position.length() < 1.25) cam.position.setLength(1.25);                          // araca kilitliyken kamera cismin içine girmesin
           cam.near = Math.max(0.01, d * 0.002); cam.far = d + span * 8; cam.updateProjectionMatrix(); cam.lookAt(target);
           craftDot.scale.setScalar(Math.max(1, d / 8));   // uzak kamerada da görünür kalsın
           const tiny = !!body.model && cam.position.distanceTo(world.position) > 70;   // cisim ~6 pikselden küçük

@@ -240,7 +240,8 @@ for (const c of CRAFT) {
     (scenes[place] ||= []).push(entry);
   }
 }
-// uydular: gezegen sahnelerinde büyük uyduların oskülatör öğeleri (2010-01-01, gezegenin ekvator düzlemi)
+// uydular: gezegen sahnelerinde büyük uyduların oskülatör öğeleri (2010-01-01, gezegenin ekvator düzlemi). n (derece/gün) ortalama dönemden:
+// Horizons'un oskülatör N'si derece/saniyedir ve on yıllar içinde uyduyu yörüngede kaydırır
 const moons = {};
 if (ELDE) Object.assign(moons, OLD.moons);
 else for (const [place, code] of Object.entries(CODE)) {
@@ -251,7 +252,7 @@ else for (const [place, code] of Object.entries(CODE)) {
     // JDTDB, Calendar, EC, QR, IN, OM, W, Tp, N, MA, TA, A, AD, PR
     const row = soeRows(res, [2, 4, 5, 6, 8, 9, 11])[0];
     const { R } = bodyOf(p), mo = PLANETS.find((x) => x.slug === p).moonList.find((x) => x.slug === m);
-    (moons[p] ||= []).push({ slug: m, name: mo.name, r: mo.r / R, e: +row[2], i: +row[4], om: +row[5], w: +row[6], n: +row[8], ma: +row[9], a: +row[11] / R, epoch: '2010-01-01' });
+    (moons[p] ||= []).push({ slug: m, name: mo.name, r: mo.r / R, e: +row[2], i: +row[4], om: +row[5], w: +row[6], n: 360 / Math.abs(mo.P), ma: +row[9], a: +row[11] / R, epoch: '2010-01-01' });
   } catch (e) {
     const eski = OLD && OLD.moons[p] && OLD.moons[p].find((x) => x.slug === m); if (eski) (moons[p] ||= []).push(eski);
     console.warn(`uydu ${place}: ${e.message}${eski ? ' (önceki kayıt korundu)' : ''}`);

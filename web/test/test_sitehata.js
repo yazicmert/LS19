@@ -175,8 +175,27 @@ await dene('görev yolları: yörüngede ölen ya da taşınan araç kapalı yö
 });
 await dene('yayımlanan yollar cismin içinden geçmez; Güneş yönü örnekleri sonlu', async () => {
   const fs = await import('node:fs'), { SITE } = await import('./site_yukle.js'), Y = await al('scripts/yolkesit.mjs'), I = JSON.parse(oku('data/yollar.json')), d = `${SITE}/public/yol/`;
-  const T = Object.values(I.scenes).flat().filter((t) => t.file), kotu = T.filter((t) => !fs.existsSync(d + t.file) || JSON.parse(fs.readFileSync(d + t.file, 'utf8')).seg.some((s) => Y.chordShare(s.p) > 0.05)).map((t) => t.name);
+  const T = Object.values(I.scenes).flat().filter((t) => t.file), kotu = T.filter((t) => !fs.existsSync(d + t.file) || JSON.parse(fs.readFileSync(d + t.file, 'utf8')).seg.some((s) => Y.chordShare(s.p) > Y.KIRIS)).map((t) => t.name);
   return [T.length > 40 && !kotu.length && Object.values(I.bodies).every((b) => b.sun === null || (b.sun.length && b.sun.every((q) => q.every(Number.isFinite)))), `${T.length} yol ${kotu.join()}`];
+});
+
+await dene('görev yolu sahnesi: uydular gerçek dönemleriyle döner (derece/gün)', async () => {
+  const I = JSON.parse(oku('data/yollar.json')), B = JSON.parse(oku('data/planets.json')).bodies, L = Object.entries(I.moons).flatMap(([k, l]) => l.map((m) => [m.slug, 360 / m.n / Math.abs(B.find((b) => b.slug === k).moonList.find((x) => x.slug === m.slug).P)]));
+  const kotu = L.filter(([, r]) => !(Math.abs(r - 1) < 1e-6)).map(([s]) => s);
+  return [L.length > 15 && !kotu.length && /n: 360 \/ Math\.abs\(mo\.P\)/.test(oku('scripts/yollar.mjs')), `${L.length} uydu ${kotu.join()}`];
+});
+await dene('görev yolu sahnesi: bitince araç ve tarih kalır, kilitli kamera cisme girmez, kıstırma parmak kalkınca biter; küreler bağlam dönünce yeniden çizilir', async () => {
+  const T = oku('components/TrajectoryScene.jsx');
+  return /if \(!cur && plan\.length && clock >= total\)/.test(T) && /cam\.position\.length\(\) < 1\.25\) cam\.position\.setLength\(1\.25\)/.test(T) && /listen\('touchend', birak\)/.test(T)
+    && ['SiteGlobe', 'LaunchGlobe', 'MissionOrbit', 'TrajectoryScene'].every((n) => /'webglcontextrestored', \(\) => \{ dirty = true; \}/.test(oku(`components/${n}.jsx`)));
+});
+await dene('3B modeller: yalnız başlatan parmak döndürür; telefonda sayfa modelin üstünden de kayar', async () => {
+  const stil = oku('app/globals.css');
+  return ['ModelViewer', 'RocketStage3D'].every((n) => (oku(`components/${n}.jsx`).match(/!drag \|\| e\.pointerId !== drag\.id/g) || []).length === 2) && /\.mv__stage \{[^}]*touch-action: pan-y/.test(stil) && !/touch-action: none/.test(stil);
+});
+await dene('şemalar: sık bölme çizgisi çubuğu silmez, MOID yazısı ve en küçük eğim çizgisi kutudan taşmaz', async () => {
+  const V = oku('components/viz.jsx'), B = oku('components/vizBody.jsx'), Lm = (lat) => Math.min(118, 48 / Math.max(0.01, Math.abs(Math.sin((lat * Math.PI) / 180))));
+  return /if \(step \* s >= 3\) for \(let k = 1/.test(V) && /Math\.max\(X\(ld\), hw\), 300 - hw/.test(V) && B.includes('Lm = Math.min(118, 48 / Math.max(0.01, Math.abs(Math.sin(t))))') && [0, 28.5, 45.6, 62.9, 90].every((l) => Lm(l) * Math.sin((l * Math.PI) / 180) <= 48.0001);
 });
 
 // 8) sayfa bağlantıları (kaynak denetimi)

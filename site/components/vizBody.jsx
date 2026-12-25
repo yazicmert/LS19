@@ -243,7 +243,7 @@ export function GroundSpeed({ lat, v, veq, lang }) {
 }
 // en düşük eğim: Dünya kesiti; tam doğuya fırlatılan yörüngenin düzlemi üsten (enlem φ) ve merkezden geçer, eğim = |φ|
 export function MinInc({ lat, lang }) {
-  const cx = 150, cy = 70, r = 46, t = lat * D2R, Lm = 118;
+  const cx = 150, cy = 70, r = 46, t = lat * D2R, Lm = Math.min(118, 48 / Math.max(0.01, Math.abs(Math.sin(t))));      // dik düzlemde çizgi kısalır: açıklamaların üstüne çıkmasın
   return (
     <Svg>
       <line x1={cx - 128} y1={cy} x2={cx + 128} y2={cy} className="vz-ref" />
