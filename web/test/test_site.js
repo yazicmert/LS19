@@ -746,10 +746,10 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /tex: 'pluto\.webp'/.test(pl) && /partial: true/.test(pl) && /face: 180/.test(pl) && /^[0-9a-f]{64}$/.test(gok.dosyalar['web/gok/gezegen/pluto.webp'] || '')
     && /'pluto': '134340_pluto'/.test(KE) && /GEZEGEN = \{'pluto': 4096\}/.test(KE) && /GRI_DOLGU = \{'pluto'\}/.test(KE) && /def gri_dolgu/.test(KE) && /np\.frexp/.test(KE)
     && /'gok-gezegen'/.test(mod) && !/planets\/pluto\.jpg/.test(mod) && /wantIn\.get\(OUT\)/.test(mod));
-  check('Plüton: sayfada gri alanların notu iki dilde; dizinde disk ve şerit META.face boylamına ortalı (sarmalı iki kopya)',
+  check('Plüton: sayfada gri alanların notu iki dilde; dizinde disk ve şerit META.face boylamına ortalı (derlemede sararak kesilir)',
     /New Horizons/.test(en.pl.partial) && /polar night/.test(en.pl.partial) && /kutup gecesi/.test(tr.pl.partial) && en.pl.partial !== tr.pl.partial
     && /META\[slug\]\.partial \? <p className="note">\{P\.partial\}/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
-    && /backgroundPosition: ballPos\(b\.slug\)/.test(IX) && /stripX\(b\.slug\)\.map/.test(IX) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
+    && /diskTex\(META\[b\.slug\]\.tex\)/.test(IX) && /face: Number/.test(rd('../../site/scripts/diskler.mjs')) && /% w\)/.test(rd('../../site/scripts/diskler.mjs')) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
 }
 // 5p) ülke bilgisi ve ülke süzgeci (kullanıcı: "tüm roket, misyonlara ve uydulara ülke bilgisi de eklesin, ülkelerin uydularını, roketlerini
 //     ya da misyonlarını görebilelim"): GCAT devlet kodları → lib/country.js anahtarı (ISO; SU ve I-ESA gibi kuruluşlar kendi kodlarıyla),
@@ -952,6 +952,10 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     check('künye tarihi: MJD (1858-11-17 = 0, 2000-01-01 = 51544), iki dilde ipucu', mjd('1858-11-17') === 0 && mjd('2000-01-01') === 51544 && mjd('2026-12-25') === 61399 && [en, tr].every((l) => /MJD/.test(l.mjd.to) && l.mjd.back));
     check('künye: kayınca menü satırı üstte kalır, küçük işaret ve tarih satırda; sayfa hedefleri çubuğun altında', /<MastStick \/>/.test(mh2) && /mast__mini/.test(mh2) && /mast__when/.test(mh2) && /data-stuck/.test(ms)
       && /\.mast\[data-stick\] \{ position: sticky/.test(cs) && /:where\(main, main \*\) \{ scroll-margin-top: var\(--mast-h/.test(cs) && !/scroll-padding-top/.test(cs.replace(/\/\*[\s\S]*?\*\//g, ''))); }
+  { const mm = rd('../../site/components/MastMenu.jsx'), mk = rd('../../site/components/Mark.jsx'), mh3 = rd('../../site/components/Masthead.jsx'), cs = rd('../../site/app/globals.css');
+    check('telefon çubuğu: işaret menüyü açar (tüp döner), kayınca / Esc / dışarı basınca kapanır; bölüm adı; betiksiz eski düzen', /<MastMenu /.test(mh3) && /mast__here/.test(mh3) && /className="mark__eye"/.test(mk)
+      && /aria-expanded=\{open\}/.test(mm) && ["'scroll'", "'pointerdown'", "'Escape'"].every((k) => mm.includes(k)) && /\(max-width: 600px\) and \(scripting: enabled\)/.test(cs)
+      && /aria-expanded="true"\] \.mark__eye \{ transform: rotate/.test(cs) && [en, tr].every((l) => l.nav.close && l.nav.home)); }
   // birim küp (kenar 2·0,806 → eşdeğer yarıçap 1) ve z boyunca uzatılmış kutu: doğrulama işlevi
   const kutu = (x, y, z) => { const v = []; for (const a of [-x, x]) for (const b of [-y, y]) for (const d of [-z, z]) v.push(a, b, d); return v; }, F = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
   const s = Math.cbrt(4 * Math.PI / 3 / 8), yassi = Dm.measure(kutu(s * 1.5, s, s / 1.5), F), uzun = Dm.measure(kutu(s / 1.5, s, s * 1.5), F);

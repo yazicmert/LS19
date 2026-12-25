@@ -115,7 +115,7 @@ Dashboard → `lookstar19.org` → **Caching → Cache Rules → Create rule** (
 
 - When incoming requests match: **Custom filter expression** → *Edit expression*:
   ```
-  (http.host eq "lookstar19.org" and (starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/models/") or starts_with(http.request.uri.path, "/tex/") or starts_with(http.request.uri.path, "/gok/") or starts_with(http.request.uri.path, "/yol/") or starts_with(http.request.uri.path, "/geo/")))
+  (http.host eq "lookstar19.org" and (starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/models/") or starts_with(http.request.uri.path, "/tex/") or starts_with(http.request.uri.path, "/gok/") or starts_with(http.request.uri.path, "/disk/") or starts_with(http.request.uri.path, "/yol/") or starts_with(http.request.uri.path, "/geo/") or starts_with(http.request.uri.path, "/mini/")))
   ```
 - Cache eligibility: **Eligible for cache**
 - Edge TTL: **Use cache-control header if present, bypass cache if not**
@@ -123,7 +123,7 @@ Dashboard → `lookstar19.org` → **Caching → Cache Rules → Create rule** (
 - Serve stale content while revalidating: on (default)
 
 The origin already sends: `/_next/static/*` → `public, max-age=31536000, immutable` (hashed file names, safe forever);
-`/models/`, `/tex/`, `/gok/` → one day with long `stale-while-revalidate`; `/yol/`, `/geo/` → one hour.
+`/models/`, `/tex/`, `/gok/`, `/disk/` → one day with long `stale-while-revalidate`; `/yol/`, `/geo/`, `/mini/` → one hour.
 
 **Rule 2 — "lookstar19 API (public data, origin TTL)"** *(recommended)*
 

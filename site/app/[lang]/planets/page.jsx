@@ -4,7 +4,8 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date, tblName } from '@/lib/i18n';
-import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived, miniTex } from '@/lib/planets';
+import { BODIES, META, PL_RETRIEVED, PL_GCAT, derived, diskTex } from '@/lib/planets';
+import TexPreload from '@/components/TexPreload';
 import SmallCards from '@/components/SmallCards';
 import { SMALL, firstVisit } from '@/lib/smallbodies';
 import { ArrowRight } from '@/components/Icon';
@@ -13,10 +14,6 @@ export async function generateMetadata({ params }) {
   const { lang } = await params, P = t(lang).pl;
   return pageMeta(lang, '/planets', { title: P.title, description: P.description });
 }
-// disklerde dokunun ortası: 0° boylamı, ya da META.face (Plüton'da kalp, 180°). Doku yatayda iki kat geniş; u = (boylam + 180) / 360
-const faceU = (slug) => ((META[slug].face || 0) + 180) / 360;
-const ballPos = (slug) => `${Math.round((2 * faceU(slug) - 0.5) * 1000) / 10}% 50%`;            // background-size 200%: %50 → u 0,25…0,75
-const stripX = (slug) => { const x = 0.5 - 2 * faceU(slug); return [x, x + 2].filter((v) => v < 1 && v + 2 > 0); };   // sınırda sarar: iki kopya
 // ölçekli şerit: diskler ortalama yarıçapla orantılı, tabanları aynı çizgide
 function SizeStrip({ lang, P }) {
   // her disk kendi adı kadar yer kaplar (küçük cisimlerin adları üst üste binmesin); 10 px yazıda harf başına ~5,6 birim
@@ -25,7 +22,7 @@ function SizeStrip({ lang, P }) {
   return (
     <figure className="pls"><div className="pls__sc" role="region" aria-label={P.sizeT} tabIndex={0}>
       <svg viewBox={`0 0 ${x} 170`} role="img" aria-label={P.sizeT}>
-        <defs>{items.map(({ b }) => <pattern key={b.slug} id={`tx-${b.slug}`} patternContentUnits="objectBoundingBox" width="1" height="1">{stripX(b.slug).map((x) => <image key={x} href={miniTex(META[b.slug].tex)} width="2" height="1" x={x} preserveAspectRatio="none" />)}</pattern>)}</defs>
+        <defs>{items.map(({ b }) => <pattern key={b.slug} id={`tx-${b.slug}`} patternContentUnits="objectBoundingBox" width="1" height="1"><image href={diskTex(META[b.slug].tex)} width="1" height="1" preserveAspectRatio="none" /></pattern>)}</defs>
         {items.map(({ b, r, cx }) => (
           <g key={b.slug}>
             <circle cx={cx} cy={150 - r} r={r} fill={`url(#tx-${b.slug})`} className="pls__d"><title>{`${P.names[b.slug]}: ${num(lang, b.phys.r, 0)} km`}</title></circle>
@@ -46,12 +43,14 @@ export default async function Planets({ params }) {
         <h1 className="page__title">{P.title}</h1>
         <p className="page__lead">{P.lead}</p>
         <p className="cat__banner"><Link className="lnk" href={`/${lang}/planets/craft`}>{L.cc.homeLink}<ArrowRight /></Link></p>
+        <TexPreload srcs={BODIES.map((b) => diskTex(META[b.slug].tex))} />
         <SizeStrip lang={lang} P={P} />
+        {/* lazy: dosyayı TexPreload ve şerit zaten hemen ister; lazy olmayan <img> ön getirmeyle öteki sayfalarda da inerdi */}
         <ul className="plc">
           {BODIES.map((b) => { const D = derived(b); return (
             <li key={b.slug} className="plc__item">
               <Link href={`/${lang}/planets/${b.slug}`} className="plc__a">
-                <span className="plc__ball" style={{ backgroundImage: `url(${miniTex(META[b.slug].tex)})`, backgroundPosition: ballPos(b.slug) }} aria-hidden="true" />
+                <img className="plc__ball" src={diskTex(META[b.slug].tex)} width="72" height="72" alt="" loading="lazy" decoding="async" />
                 <span className="plc__name">{P.names[b.slug]}</span>
                 <span className="plc__cls">{P.cls[META[b.slug].cls]}</span>
                 <span className="plc__facts mono">{num(lang, b.phys.r, 0)} km · {b.orbit.a != null ? `${sig(lang, b.orbit.a, 3)} au` : `${num(lang, b.orbit.aKm, 0)} km`} · {b.missions.length ? P.missionsN(b.missions.length) : '—'}</span>

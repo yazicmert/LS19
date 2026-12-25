@@ -10,7 +10,9 @@ export const META = {
   saturn: { cls: 'gas', tex: 'saturn.jpg', ring: 'saturn_ring.png' }, uranus: { cls: 'ice', tex: 'uranus.jpg' }, neptune: { cls: 'ice', tex: 'neptune.jpg' },
   pluto: { cls: 'dwarf', tex: 'pluto.webp', partial: true, face: 180, pitchMin: -0.2 },   // bütün küre (NASA Eyes, New Horizons); partial: görüntülenmemiş güney gri; face: dizindeki diskin ortasındaki boylam (kalp)
 };
-// kart ve ölçek şeridindeki küçük diskler: aynı dokuların 640 piksellik kopyası (public/mini/; tam doku yalnız kürede: Merkür tek başına 1,6 MB)
+// kart ve ölçek şeridindeki küçük diskler: dokunun görünen yarıküresi, gösterildiği boyda (public/disk/; derlemede scripts/diskler.mjs üretir)
+export const diskTex = (tex) => `/disk/${tex.replace(/\.\w+$/, '.webp')}`;
+// yol sahnesindeki küçücük uydu küreleri: bütün dokunun 640 piksellik kopyası (public/mini/; tam doku yalnız kürede)
 export const miniTex = (tex) => `/mini/${tex.replace(/\.\w+$/, '.webp')}`;
 export const BODIES = DATA.bodies, PL_RETRIEVED = DATA.retrieved, PL_GCAT = gcatDay(DATA.gcatUpdated, DATA.retrieved);
 export const bodyBySlug = (slug) => BODIES.find((b) => b.slug === slug) || null;

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { landKind, idle, encounter, gorevler, laterOrbit, SONUC } from '../scripts/gorevsonuc.mjs';
+import { diskListesi, diskYap } from '../scripts/diskler.mjs';
 import { closestPass, wide, early, schematic, minR, kirisAt, chordShare, siklastir } from '../scripts/yolkesit.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), J = (f) => JSON.parse(fs.readFileSync(path.join(SITE, f), 'utf8')), R = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
@@ -93,6 +94,22 @@ const kod = [...new Set(C.craft.flatMap((c) => c.events.map((x) => String(x.s ||
 ok('zaman çizelgesindeki her GCAT olay kodunun iki dilde karşılığı var', !kod.length, kod.join());
 const mini = [...R('lib/planets.js').matchAll(/tex: '([\w-]+)\.\w+'/g)].map((m) => m[1]).filter((n) => !fs.existsSync(path.join(SITE, `public/mini/${n}.webp`)));
 ok('küçük disk dokuları tam ve hafif', !mini.length && fs.readdirSync(path.join(SITE, 'public/mini')).every((f) => fs.statSync(path.join(SITE, 'public/mini', f)).size < 80_000), mini.join());
+// kart ve şerit diskleri: tam doku ya da 640 px kopya değil, derlemede üretilen gösterim boyu; tam doku betiklerden önce istenir
+{
+  const PLJ = R('lib/planets.js'), D = diskListesi(PLJ), IX = R('app/[lang]/planets/page.jsx'), MO = R('components/MoonSection.jsx');
+  ok('disk listesi bütün dokuları kapsar; Plüton kalbe ortalı; şeritteki büyükler 2 kat', D.length === (PLJ.match(/\btex: '/g) || []).length && D.length >= 27 && D.find((d) => d.ad === 'pluto').face === 180 && D.find((d) => d.ad === 'jupiter').px === 512);
+  ok('dizin ve uydu kartları küçük diski kullanır, uydularda görününce iner', !/miniTex|backgroundImage/.test(IX + MO) && /<img className="plc__ball" src=\{diskTex\(/.test(IX) && /<img className="plc__ball" src=\{diskTex\([^>]*loading="lazy"/.test(MO) && /diskler\(SITE\)/.test(R('scripts/modeller.mjs')));
+  const PRE = R('components/TexPreload.jsx'), S1 = R('app/[lang]/planets/[slug]/page.jsx'), S2 = R('app/[lang]/planets/[slug]/[moon]/page.jsx');
+  ok('küre dokusu three beklenmeden istenir; ipucu ön getirmeye sızmaz (istemci bileşeni, sunucuda <link>/hemen inen <img> yok)', /^'use client'/.test(PRE) && /crossOrigin: 'anonymous'/.test(PRE) && /<TexPreload cors srcs=/.test(S1) && /<TexPreload cors srcs=/.test(S2) && /<TexPreload srcs=/.test(IX)
+    && !/rel="preload"/.test(S1 + S2 + IX) && [...(IX + MO).matchAll(/<img [^>]*>/g)].every((m) => /loading="lazy"/.test(m[0])));
+  const sharp = await import('sharp').then((m) => m.default, () => null);      // site/node_modules kurulmamışsa piksel sınaması atlanır
+  if (sharp) {
+    const w = 400, h = 200, px = Buffer.alloc(w * h * 3); for (let k = 0; k < w * h; k++) px[k * 3 + (k % w < 100 || k % w >= 300 ? 0 : 2)] = 255;   // uzak yarı kırmızı, yakın yarı mavi
+    const doku = await sharp(px, { raw: { width: w, height: h, channels: 3 } }).png().toBuffer();
+    const orta = async (face) => { const r = await sharp(await diskYap(sharp, doku, { face, px: 100 })).raw().toBuffer({ resolveWithObject: true }), t = [0, 0, 0]; for (let k = 0; k < r.data.length; k++) t[k % 3] += r.data[k]; return [r.info.width, r.info.height, t[0] > 20 * t[2] ? 'uzak' : t[2] > 20 * t[0] ? 'yakın' : '?'].join(); };
+    ok('disk görünen yarıküreyi keser, 180° sınırında sarar', await orta(0) === '100,100,yakın' && await orta(180) === '100,100,uzak');
+  } else console.log('ATLANDI disk piksel sınaması (sharp kurulu değil)');
+}
 ok('yüzey sütunu en uzun dayanan aracı gösterir', /const sf = longest\(m\.landings\)/.test(R('components/MissionTable.jsx')) && /sort\(\(a, b\) => b\.dur - a\.dur\)/.test(R('components/MissionTable.jsx')));
 const PAY = J('data/payloads.json');
 ok('alet listesinin tarihi kaydın alındığı gün (dosyanın üretildiği gün değil)', C.craft.every((c) => c.instrD === (c.nssdc.filter((i) => PAY.items[i]).map((i) => PAY.items[i].d || PAY.retrieved).sort()[0] || PAY.retrieved)));

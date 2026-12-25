@@ -6,6 +6,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import PlanetGlobe from '@/components/PlanetGlobe';
+import TexPreload from '@/components/TexPreload';
 import MissionTable from '@/components/MissionTable';
 import MoonSection from '@/components/MoonSection';
 import TrajectoryScene from '@/components/TrajectoryScene';
@@ -67,6 +68,7 @@ export default async function Planet({ params }) {
             <p className="el__note">{P.derivedNote}</p>
           </div>
           <div className="rec__model">
+            <TexPreload cors srcs={[META[slug].tex, META[slug].ring].filter(Boolean).map((f) => `/tex/${f}`)} />
             <PlanetGlobe tex={META[slug].tex} ring={META[slug].ring || null} tilt={b.obliquity || 0} retro={D.retro} pitchMin={META[slug].pitchMin} label={P.viewer(name)} loading={P.loading} error={P.error} hint={P.hint} />
             {META[slug].partial ? <p className="note">{P.partial}</p> : null}
           </div>
