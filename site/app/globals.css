@@ -249,7 +249,11 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .nl__el dt { color: var(--on-cobalt-2); }
 .nl__el dd { margin: 0; }
 .nl .btn { align-self: flex-start; }
-.cd { margin: 0; display: flex; align-items: baseline; gap: 0.35em; font-size: clamp(38px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+/* sayaç çerçevesine sığar: boy ekran genişliğinden, üst sınırı kutunun genişliğinden (cqi). En uzun hâlleri: ss:dd:ss ≈ 5,7em; "128gün ss:dd:ss" ≈ 8,9em; "128gün ≈13sa" ≈ 6,6em */
+.cdb { --cd: clamp(38px, 4.6vw, 64px); --cd-cq: 16.5cqi; container-type: inline-size; display: flex; align-items: flex-end; min-height: var(--cd); }
+.cdb--d { --cd-cq: 10.8cqi; }
+.cdb--dh { --cd-cq: 14cqi; }
+.cd { margin: 0; display: flex; align-items: baseline; gap: 0.35em; font-size: min(var(--cd), var(--cd-cq)); line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
 .cd__t { font-size: 0.5em; color: var(--on-cobalt-2); }
 .cd__d { margin-right: 0.15em; }
 .cd__u { font-size: 0.5em; color: var(--on-cobalt-2); margin-left: 0.08em; }
