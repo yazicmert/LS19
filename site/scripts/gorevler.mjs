@@ -1,39 +1,33 @@
 // lookstar19 görevler: 1957'den bu yana her yörünge ve derin uzay fırlatması bir görev kaydı (GCAT launch.tsv, LaunchCode O/D):
-//   tarih, roket, üs ve rampa, görev adı, sonuç, hedeflenen yörünge sınıfı, fırlatan kuruluş, taşınan yükler (satcat.tsv, Type P*: ad, sahibi,
+//   tarih, roket, üs ve rampa, görev adı, sonuç, hedeflenen yörünge sınıfı, fırlatan kuruluş, taşınan yükler (satcat.tsv ve satcat100k.tsv, Type P*: ad, sahibi,
 //   devleti, NORAD numarası) ve bunlardan türeyen tür (insanlı, Ay, gezegen/küçük cisim, derin uzay, Dünya yörüngesi) ile ülkeler.
 //   Bağlantılar: üs (data/sites.json), roket (data/rockets.json), gezegen aracı (data/craft.json), etkin uydu (data/satcat.json, satellites.json).
 // Çıktı: site/data/gorevler.json. Kaynak: GCAT, J. McDowell (planet4589.org), CC BY 4.0.
 // Kullanım (depo kökünden): node site/scripts/gorevler.mjs [--yerel klasör] [--rapor rapor.md]
-//   --yerel: launch.tsv, satcat.tsv, orgs.tsv önceden indirilmişse o klasörden okunur (vekilli ortamlar)
+//   --yerel: launch.tsv, satcat.tsv, satcat100k.tsv, orgs.tsv önceden indirilmişse o klasörden okunur (vekilli ortamlar)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseTsv, gcatDate } from '../lib/sat.js';
+import { gcatDate } from '../lib/sat.js';
+import { gcatOku, oncekiSatir, gcatGuncel } from './gcat.mjs';
 import { ccKeys } from '../lib/country.js';
 import { missionId } from '../lib/missionId.js';
 import { outcomeOf, cleanName, NAMES, KIND_OF, UNCREWED, atmospheric, flightTime, fixDesc } from '../lib/gorevKural.js';
 import { buildCrew } from '../lib/astronotKural.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site'), OUT = path.join(SITE, 'data/gorevler.json');
-const GCAT = 'https://planet4589.org/space/gcat/tsv', UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), YEREL = arg('--yerel'), RAPOR = arg('--rapor');
 const txt = (v) => { const s = String(v ?? '').trim(); return s && s !== '-' ? s : null; };
 const num = (v) => { const s = String(v ?? '').trim().replace(/[?~]$/, ''); return s && s !== '-' && Number.isFinite(+s) ? +s : null; };
 const read = (f) => JSON.parse(fs.readFileSync(path.join(SITE, 'data', f), 'utf8'));
 
-async function get(f) {
-  if (YEREL) return fs.readFileSync(path.join(YEREL, path.basename(f)), 'utf8');
-  for (let k = 1; ; k++) {
-    try { const r = await fetch(`${GCAT}/${f}`, { headers: UA, signal: AbortSignal.timeout(180_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.text(); }
-    catch (e) { if (k >= 3) throw new Error(`${f}: ${e.message}`); await new Promise((res) => setTimeout(res, 3000 * k)); }
-  }
-}
-const [launchTxt, satTxt, orgsTxt] = await Promise.all(['launch/launch.tsv', 'cat/satcat.tsv', 'tables/orgs.tsv'].map(get));
-const updated = (/# Updated (\d{4} \w{3} +\d{1,2})/.exec(launchTxt) || [])[1] || null;
-const orgs = new Map(parseTsv(orgsTxt).map((r) => [txt(r.Code), r]));
-const launches = parseTsv(launchTxt).filter((l) => /^[OD]/.test(String(l.LaunchCode || '').trim()));
-const sat = parseTsv(satTxt);
-if (launches.length < 7000 || sat.length < 60000 || orgs.size < 1000) throw new Error('GCAT tabloları eksik');
+// satcat100k: 100.000 ve üstü NORAD numaralı (2026 yazından beri kataloglanan) nesneler; ana katalog bunları içermez
+const { text, rows, gcatRows } = await gcatOku(['launch/launch.tsv', 'cat/satcat.tsv', 'cat/satcat100k.tsv', 'tables/orgs.tsv'], { yerel: YEREL, onceki: oncekiSatir(OUT) });
+const updated = gcatGuncel(text['launch.tsv']);
+const orgs = new Map(rows['orgs.tsv'].map((r) => [txt(r.Code), r]));
+const launches = rows['launch.tsv'].filter((l) => /^[OD]/.test(String(l.LaunchCode || '').trim()));
+const sat = [...rows['satcat.tsv'], ...rows['satcat100k.tsv']];
+if (launches.length < 7000) throw new Error('GCAT tabloları eksik');
 
 // sitenin öteki verileri: bağlantılar için
 const SITES = read('sites.json').sites, siteOf = new Map();
@@ -119,8 +113,12 @@ if (!apollo11 || apollo11.kind !== 'crew' || !apollo11.cc.includes('US')) bad.pu
 if (out.filter((m) => m.kind === 'crew').length < 300) bad.push('insanlı fırlatma az');
 if (INS.flights.length && (!apollo11.crew || apollo11.crew.length !== 3 || !vostok.crew || unmatched.length > 15)) bad.push(`ekip bağlantısı (${unmatched.length} bağlanamadı)`);
 if (new Set(out.map((m) => m.id)).size !== out.length) bad.push('kimlik çakışması');
+// önceki dosyayla: görev, yük ve ekip sayısı yalnız artar (GCAT tek tük kaydı yeniden sınıflayabilir)
+let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch { /* ilk çalıştırma */ }
+const say = (M) => [M.length, M.reduce((n, m) => n + m.p.length, 0), M.filter((m) => m.crew).length];
+if (prev) { const [m0, p0, c0] = say(prev.missions), [m1, p1, c1] = say(out); if (m1 < m0 - 3 || p1 < p0 * 0.998 || c1 < c0 - 1) bad.push(`kayıt azaldı: ${m0} görev, ${p0} yük, ${c0} ekipli → ${m1}, ${p1}, ${c1}`); }
 if (bad.length) { console.error(`gorevler yazılmadı: ${bad.join(', ')}`); process.exit(1); }
-fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, missions: out }) + '\n');
+fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, gcatRows, missions: out }) + '\n');
 const cnt = (f) => out.filter(f).length, kinds = ['crew', 'moon', 'planet', 'deep', 'sat'].map((k) => `${k} ${cnt((m) => m.kind === k)}`).join(', ');
 const summary = `${out.length} görev (${kinds}; ekipli ${cnt((m) => m.crew)}, alt yörünge ${cnt((m) => m.sub)}); başarısız ${cnt((m) => m.ok === 'F')}; ${out.reduce((s, m) => s + m.p.length, 0)} yük; üs bağlı ${cnt((m) => m.ss)}, roket bağlı ${cnt((m) => m.lvs)}, araç bağlı ${cnt((m) => m.cr)}. GCAT ${updated}.`;
 console.log(summary);

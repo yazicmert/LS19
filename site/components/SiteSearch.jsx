@@ -3,27 +3,34 @@
 // (Türkçe/İngilizce harf duyarsız, başlayan önce). Sorgu varken son satır yaklaşan fırlatmaları bu sorguyla süzer (/launches?q=).
 // Görevler (1957'den bu yana her fırlatma) /api/missions?find= ile, tüm uydular kataloğu (CelesTrak etkin kümesi) /api/sat?find= ile canlı aranır; modelli uydular dizinde olduğu için tekrar listelenmez.
 // Ülke adı yazılınca (iki dilde) o ülkenin uyduları, roketleri ve gezegen görevleri süzülmüş listelere bağlanır (?country=JP).
+// Bütün sözlük ve ülke adları da ilk odakta iner (lib/i18nKabuk.js): kutunun kendisi için gerekmez, her sayfanın paketinde ~80 KB tutardı.
 // Klavye: ↑/↓ seçer, Enter açar, Esc kapatır. Combobox ARIA.
 import { liveRows } from '@/lib/liveRows';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { t, clsName } from '@/lib/i18n';
+import { kabuk } from '@/lib/i18nKabuk';
 import { rank } from '@/lib/search';
-import { countryLabel } from '@/lib/country';
 
 let index = null;                                                          // { promise, data }: sayfalar arası paylaşılır
 const load = () => (index ? index.promise : (index = { promise: fetch('/search.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }) }).promise);
 
+let sozluk = null;                                                         // { t, clsName, countryLabel }: ilk odakta, bir kez
+const loadDict = () => (sozluk ||= Promise.all([import('@/lib/i18n'), import('@/lib/country')]).then(([a, b]) => ({ t: a.t, clsName: a.clsName, countryLabel: b.countryLabel })));
+
 export default function SiteSearch({ lang }) {
-  const L = t(lang), S = L.search, id = useId(), router = useRouter(), box = useRef(null);
+  const [dict, setDict] = useState(null), L = dict ? dict.t(lang) : null, S = L ? L.search : kabuk(lang).search, id = useId(), router = useRouter(), box = useRef(null);
   const [live, setLive] = useState({ q: '', rows: [] }), [liveSat, setLiveSat] = useState({ q: '', rows: [] }), [liveMs, setLiveMs] = useState({ q: '', rows: [] });
   const [q, setQ] = useState(''), [open, setOpen] = useState(false), [picked, setPicked] = useState(null), [data, setData] = useState(null), [state, setState] = useState('idle');
-  const ensure = () => { if (data || state === 'loading') return; setState('loading'); load().then((d) => { setData(d); setState('ready'); }, () => { index = null; setState('error'); }); };
-  const pages = useMemo(() => [
+  const ensure = () => {
+    if (!dict) loadDict().then(setDict, () => { sozluk = null; setState('error'); });
+    if (data || state === 'loading') return; setState('loading'); load().then((d) => { setData(d); setState('ready'); }, () => { index = null; setState('error'); });
+  };
+  const pages = useMemo(() => (L ? [
     ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/missions', L.gv.title], ['/missions/today', L.gvt.title], ['/missions/programs', L.gvp.title], ['/astronauts', L.as.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/missions/stats', L.gvs.title], ['/planets/craft', L.cc.title],
-  ].map(([p, n]) => ({ id: p, n })), [L]);
+  ] : []).map(([p, n]) => ({ id: p, n })), [L]);
   const groups = useMemo(() => {
-    if (!q.trim() || !data) return [];
+    if (!q.trim() || !data || !L) return [];
+    const { clsName, countryLabel } = dict;
     const ast = rank(data.ast, q, (o) => [o.n, o.d, o.f, o.k != null ? String(o.k) : '']).slice(0, 5).map((o) => ({ href: `/${lang}/asteroids/${o.id}`, name: o.n, meta: clsName(lang, { code: o.c, name: o.cn }), num: o.k }));
     const sat = rank(data.sat, q, (s) => [s[lang], s.en, s.g, String(s.k), s.c, ...s.o]).slice(0, 5).map((s) => ({ href: `/${lang}/satellites/${s.id}`, name: s[lang], meta: s.r, num: s.k }));
     const rk = rank(data.rk || [], q, (v) => [v.n, v.f, ...v.m]).slice(0, 5).map((v) => ({ href: `/${lang}/rockets/${v.id}`, name: v.n, meta: v.m.join('/'), num: null }));
@@ -45,8 +52,8 @@ export default function SiteSearch({ lang }) {
     // aynı sayfa iki grupta çıkarsa ilkinde kalır (seçim adresle tutulur: adres listede tek)
     const seen = new Set(), once = (r) => r.filter((x) => !seen.has(x.href) && seen.add(x.href));
     return [['ast', ast], ['jpl', jpl], ['ms', ms], ['pr', pr], ['as', as], ['sat', sat], ['satcat', sc], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].map(([g, r]) => [g, once(r)]).filter(([, r]) => r.length);
-  }, [q, data, lang, pages, live, liveSat, liveMs]);
-  const flat = useMemo(() => [...groups.flatMap(([, r]) => r), ...(q.trim() ? [{ href: `/${lang}/asteroids?q=${encodeURIComponent(q.trim())}`, name: S.catalog(q.trim()), meta: '', action: true }, { href: `/${lang}/satellites?q=${encodeURIComponent(q.trim())}`, name: L.satcat.searchAll(q.trim()), meta: '', action: true }, { href: `/${lang}/launches?q=${encodeURIComponent(q.trim())}`, name: S.launches(q.trim()), meta: '', action: true }] : [])], [groups, q, lang, S]);
+  }, [q, data, lang, pages, live, liveSat, liveMs, dict]);
+  const flat = useMemo(() => [...groups.flatMap(([, r]) => r), ...(q.trim() && L ? [{ href: `/${lang}/asteroids?q=${encodeURIComponent(q.trim())}`, name: S.catalog(q.trim()), meta: '', action: true }, { href: `/${lang}/satellites?q=${encodeURIComponent(q.trim())}`, name: L.satcat.searchAll(q.trim()), meta: '', action: true }, { href: `/${lang}/launches?q=${encodeURIComponent(q.trim())}`, name: S.launches(q.trim()), meta: '', action: true }] : [])], [groups, q, lang, S]);
   // seçili satır adresiyle tutulur: canlı sonuçlar listenin ortasına girince vurgu ve Enter aynı sonuçta kalır; adres listede yoksa ilk satır
   const active = Math.max(0, flat.findIndex((r) => r.href === picked)), step = (d) => { const r = flat[Math.max(0, Math.min(active + d, flat.length - 1))]; setPicked(r ? r.href : null); };
   useEffect(() => { setPicked(null); }, [q]);
@@ -65,7 +72,7 @@ export default function SiteSearch({ lang }) {
     else if (e.key === 'Enter') { e.preventDefault(); go(flat[active]); }
     else if (e.key === 'Escape') { if (q) setQ(''); else { setOpen(false); e.currentTarget.blur(); } }
   };
-  const listed = open && q.trim() !== '', down = [live, liveSat, liveMs].some((l) => l.failed && l.q === q.trim());
+  const listed = open && q.trim() !== '' && (!!L || state === 'error'), down = [live, liveSat, liveMs].some((l) => l.failed && l.q === q.trim());
   let k = -1;
   return (
     <div className="ss" ref={box} role="search">
@@ -76,11 +83,11 @@ export default function SiteSearch({ lang }) {
         onFocus={() => { ensure(); setOpen(true); }} onBlur={(e) => { if (!box.current.contains(e.relatedTarget)) setOpen(false); }}
         onChange={(e) => { setQ(e.target.value); setOpen(true); ensure(); }} onKeyDown={onKey} />
       {listed ? (
-        <div className="ss__pop" id={`${id}-list`} role="listbox" aria-label={S.results(flat.length)}>
+        <div className="ss__pop" id={`${id}-list`} role="listbox" aria-label={L ? S.results(flat.length) : S.label}>
           {state === 'loading' && !data ? <p className="ss__msg" role="status">{S.loading}</p> : null}
           {state === 'error' ? <p className="ss__msg" role="status">{S.error}</p> : null}
-          {data && !groups.length ? <p className="ss__msg" role="status">{down ? S.failed(q.trim()) : S.none(q.trim())}</p> : null}
-          {data && groups.length && down ? <p className="ss__msg" role="status">{S.partial}</p> : null}
+          {L && data && !groups.length ? <p className="ss__msg" role="status">{down ? S.failed(q.trim()) : S.none(q.trim())}</p> : null}
+          {L && data && groups.length && down ? <p className="ss__msg" role="status">{S.partial}</p> : null}
           {groups.map(([g, rows]) => (
             <div key={g} role="group" aria-label={S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}>
               <p className="ss__grp" aria-hidden="true">{S.groups[g] || (g === 'cc' ? L.cc.searchGroup : g === 'pr' ? L.gvp.searchGroup : L.satcat.searchGroup)}</p>

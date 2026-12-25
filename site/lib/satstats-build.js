@@ -96,6 +96,6 @@ export function checkStats(data, prev = null, { min = 25000 } = {}) {
   if (data.undated > Math.max(10, data.total * 0.001)) err.push(`tarihi okunamayan ${data.undated} yük`);
   if (D.cc.some((c) => !c.en || !c.tr)) err.push('ülke adı eksik');
   if (D.op.some((o) => !o.n)) err.push('işletmeci adı eksik');
-  if (prev && prev.total && data.total < prev.total * 0.99) err.push(`yük sayısı sert düştü: ${prev.total} → ${data.total}`);
+  if (prev && prev.total && data.total < prev.total * 0.998) err.push(`yük sayısı sert düştü: ${prev.total} → ${data.total}`);
   return err;
 }

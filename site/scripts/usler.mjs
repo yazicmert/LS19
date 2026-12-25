@@ -10,34 +10,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseTsv, gcatDate } from '../lib/sat.js';
+import { gcatDate } from '../lib/sat.js';
+import { ccKeys } from '../lib/country.js';
+import { gcatOku, oncekiSatir, gcatGuncel } from './gcat.mjs';
 import { rocketSlug } from '../lib/rockets-match.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'site/data/sites.json');
-const GCAT = 'https://planet4589.org/space/gcat/tsv', UA = { 'User-Agent': 'lookstar19/0.2 (non-commercial space library; +https://github.com/yazicmert/LS19)' };
 const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), YEREL = arg('--yerel'), RAPOR = arg('--rapor');
 const num = (v) => { const s = String(v ?? '').trim().replace(/[?~]$/, ''); return s && s !== '-' && Number.isFinite(+s) ? +s : null; };
 const txt = (v) => { const s = String(v ?? '').trim(); return s && s !== '-' ? s : null; };
 
-async function get(f) {
-  if (YEREL) return fs.readFileSync(path.join(YEREL, path.basename(f)), 'utf8');
-  for (let k = 1; ; k++) {
-    try { const r = await fetch(`${GCAT}/${f}`, { headers: UA, signal: AbortSignal.timeout(180_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.text(); }
-    catch (e) { if (k >= 3) throw new Error(`${f}: ${e.message}`); await new Promise((res) => setTimeout(res, 3000 * k)); }
-  }
-}
 // satcat100k: 100.000 üstü NORAD numaralı (son aylarda kataloglanan) nesneler; ana katalog bunları içermez
-const [launchTxt, sitesTxt, lpTxt, satTxt, sat100Txt, orgsTxt] = await Promise.all(['launch/launch.tsv', 'tables/sites.tsv', 'tables/lp.tsv', 'cat/satcat.tsv', 'cat/satcat100k.tsv', 'tables/orgs.tsv'].map(get));
-const orgs = new Map(parseTsv(orgsTxt).map((r) => [r.Code, r]));
-const updated = (/# Updated (\d{4} \w{3} +\d{1,2})/.exec(launchTxt) || [])[1] || null;
-const launches = parseTsv(launchTxt), sites = new Map(parseTsv(sitesTxt).map((r) => [r.Site, r]));
-const pads = new Map(parseTsv(lpTxt).map((r) => [`${r.Site}|${r.Code}`, r]));
-if (launches.length < 50000 || sites.size < 500 || pads.size < 1000) throw new Error('GCAT tabloları eksik');
+const { text, rows, gcatRows } = await gcatOku(['launch/launch.tsv', 'tables/sites.tsv', 'tables/lp.tsv', 'cat/satcat.tsv', 'cat/satcat100k.tsv', 'tables/orgs.tsv'], { yerel: YEREL, onceki: oncekiSatir(OUT) });
+const orgs = new Map(rows['orgs.tsv'].map((r) => [r.Code, r]));
+const updated = gcatGuncel(text['launch.tsv']);
+const launches = rows['launch.tsv'], sites = new Map(rows['sites.tsv'].map((r) => [r.Site, r]));
+const pads = new Map(rows['lp.tsv'].map((r) => [`${r.Site}|${r.Code}`, r]));
 // ulaşılan eğim: fırlatma kaydında (Inc) yoksa o fırlatmanın katalogdaki ilk roket gövdesinin (üst kademe: fırlatma yörüngesinde kalır) eğimi;
 // o da yoksa ilk yükün. Yükün sonraki eğimi fırlatmayı değil kendi manevrasını gösterebilir (yer eşzamanlı uydular ~0°), bu yüzden son seçenek.
 // Yük sayısı: katalogda Type'ı P ile başlayan nesneler.
-const sat = [...parseTsv(satTxt), ...parseTsv(sat100Txt)], byTag = new Map();
-if (sat.length < 60000) throw new Error('GCAT satcat eksik');
+const sat = [...rows['satcat.tsv'], ...rows['satcat100k.tsv']], byTag = new Map();
 for (const o of sat) {
   const tag = txt(o.Launch_Tag), ty = String(o.Type || '').trim(), inc = num(o.Inc); if (!tag) continue;
   const r = byTag.get(tag) || { incR: null, incP: null, np: 0 };
@@ -131,6 +123,9 @@ for (const g of groups.values()) {
 }
 out.sort((a, b) => b.stats.total - a.stats.total || a.name.localeCompare(b.name));
 
+// ULKE'de olmayan yeni üs: ülke GCAT'in devlet kodundan (yeni üslerde bugünkü ülkedir); bütün haftalık veri bu yüzden durmaz, raporda yazılır
+const yeni = [];
+for (const s of out) if (!s.cc) { const c = ccKeys([txt(sites.get(s.gcat[0]).StateCode)])[0]; if (/^[A-Z]{2}$/.test(c || '') && c !== 'SU') { s.cc = c; yeni.push(`${s.name} (${c})`); } }
 // doğrulama: tekil adres, koordinat, ülke, toplam; tutmazsa yazılmaz
 const errors = [], seen = new Set(), total = out.reduce((n, s) => n + s.stats.total, 0);
 for (const s of out) {
@@ -143,8 +138,11 @@ if (unknown.length > 5) errors.push(`üs kodu bulunamayan ${unknown.length} fır
 if (out.length < 40 || total < 7000) errors.push(`beklenenden az: ${out.length} üs, ${total} fırlatma`);
 let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch { /* ilk çalıştırma */ }
 if (prev && total < prev.total) errors.push(`fırlatma sayısı azaldı: ${prev.total} → ${total}`);
+// yük ve rampa bağları ayrı tablolardan gelir: toplam fırlatma tutsa da onlar eksilebilir
+const nP = (S) => S.reduce((n, s) => n + s.launches.reduce((a, l) => a + (l.np || 0), 0), 0), nR = (S) => S.reduce((n, s) => n + s.pads.length, 0);
+if (prev && (nP(out) < nP(prev.sites) * 0.998 || nR(out) < nR(prev.sites) - 5)) errors.push(`yük ya da rampa azaldı: ${nP(prev.sites)} yük, ${nR(prev.sites)} rampa → ${nP(out)}, ${nR(out)}`);
 if (errors.length) { console.error(`veri yazılmadı:\n${errors.map((x) => `  - ${x}`).join('\n')}`); process.exit(1); }
-fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, total, sites: out }) + '\n');
-const summary = `${out.length} fırlatma üssü, ${total} yörünge/derin uzay fırlatması (1957–); GCAT ${updated}.${prev ? ` Önceki: ${prev.total}.` : ''}`;
+fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, gcatRows, total, sites: out }) + '\n');
+const summary = `${out.length} fırlatma üssü, ${total} yörünge/derin uzay fırlatması (1957–); GCAT ${updated}.${prev ? ` Önceki: ${prev.total}.` : ''}${yeni.length ? ` YENİ ÜS, adı ve ülkesi denetlenmeli (usler.mjs ULKE, AD): ${yeni.join(', ')}.` : ''}`;
 console.log(summary);
 if (RAPOR) fs.writeFileSync(RAPOR, `### Fırlatma üsleri\n\n${summary}\n`);

@@ -51,12 +51,13 @@ jobs:
         continue-on-error: true
         run: |
           node site/scripts/insanli.mjs --rapor "$RUNNER_TEMP/rapor_as.md" || { git checkout -- site/data/insanli.json; printf '### İnsanlı uçuşlar\n\nLL2'"'"'den alınamadı; önceki kayıt kullanıldı.\n' > "$RUNNER_TEMP/rapor_as.md"; }
-      - name: Görevler (GCAT; her yörünge ve derin uzay fırlatması) — al, doğrula
-        run: |
-          node site/scripts/gorevler.mjs --rapor "$RUNNER_TEMP/rapor_gv.md"
       - name: Gezegenler, uyduları ve araçları (JPL + GCAT + NSSDCA) — al, doğrula
         run: |
           node site/scripts/gezegenler.mjs --rapor "$RUNNER_TEMP/rapor_pl.md"
+      - name: Görevler (GCAT; her yörünge ve derin uzay fırlatması) — al, doğrula
+        # gezegenlerden sonra: görev kaydı araç sayfasına craft.json'daki kayıtla bağlanır
+        run: |
+          node site/scripts/gorevler.mjs --rapor "$RUNNER_TEMP/rapor_gv.md"
       - name: Görev yolları (JPL Horizons; yalnız süren ve yeni görevler) — al, doğrula
         run: |
           node site/scripts/yollar.mjs --rapor "$RUNNER_TEMP/rapor_tj.md"
@@ -81,7 +82,9 @@ jobs:
           fi
       - name: Site testi
         if: steps.degisim.outputs.yok == 'false'
-        run: node web/test/test_site.js
+        run: |
+          node web/test/test_site.js
+          for t in site/test/test_*.mjs; do node "$t"; done
       - name: Site derlemesi
         if: steps.degisim.outputs.yok == 'false'
         working-directory: site

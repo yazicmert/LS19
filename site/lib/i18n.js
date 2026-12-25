@@ -1,5 +1,8 @@
 // lookstar19 metinleri (İngilizce varsayılan, Türkçe tam) ve biçimlendiriciler. Ses: teknik ve sade; önce sayı ve kaynak.
 import { LANGS } from './config.js';
+import { kabuk } from './i18nKabuk.js';
+
+const KABUK = { en: kabuk('en'), tr: kabuk('tr') };                                // tarayıcıda her sayfada gereken metinler ayrı dosyada
 
 const T = {
   en: {
@@ -7,7 +10,7 @@ const T = {
     other: 'Türkçe',
     circular: 'Circular No.',
     nav: { asteroids: 'Asteroids', planets: 'Planets', missions: 'Missions', satellites: 'Satellites', rockets: 'Rockets', launches: 'Launches', sites: 'Launch sites', sources: 'Sources', ls19: 'Open LS19' },
-    skip: 'Skip to content',
+    skip: KABUK.en.skip,
     home: {
       title: 'lookstar19 — an open library of space data',
       description: 'Sourced orbital elements, real asteroid shape models and launch tracking, tied to the LS19 physics simulator. Non-commercial.',
@@ -691,16 +694,13 @@ const T = {
       sortBy: (col) => `Sort by ${col}`,
     },
     search: {
-      label: 'Search lookstar19',
-      ph: 'Search the library',
+      ...KABUK.en.search,                                              // label, ph, loading, error
       groups: { ast: 'Asteroids with shape models', jpl: 'All asteroids (JPL)', sat: 'Satellites', mo: 'Moons of the planets', ms: 'Missions', as: 'Astronauts', sb: 'Small bodies visited', cr: 'Planetary spacecraft', rk: 'Rockets', ls: 'Launch sites', page: 'Pages' },
       catalog: (q) => `All asteroids matching “${q}”`,
       launches: (q) => `Upcoming launches matching “${q}”`,
       none: (q) => `Nothing in the library matches “${q}”.`,
       failed: (q) => `Nothing in the local library matches “${q}”, and the live catalogue is not responding right now. Try again in a moment.`,
       partial: 'The live catalogue is not responding right now: only the local library was searched.',
-      loading: 'Loading the index…',
-      error: 'The search index could not be loaded.',
       results: (n) => `${n} ${n === 1 ? 'result' : 'results'}`,
     },
     viz: {
@@ -832,14 +832,9 @@ const T = {
     // sayfa hatası (veri kaynağı yanıt vermedi); asteroit ve uydu sayfalarının iletileri cat ve satcat'te
     err: {
       launches: { errTitle: 'The launch list is not loading', errBody: 'This page is built from Launch Library 2, and it did not answer just now. Try again in a moment.', retry: 'Try again', back: 'All launches' },
-      any: { errTitle: 'This page did not load', errBody: 'Something went wrong while the page was being built. Try again in a moment.', retry: 'Try again', back: 'Home' },
+      any: KABUK.en.errAny,
     },
-    nf: {
-      title: 'Not in this circular',
-      body: 'There is no page at this address. The library lists 33 asteroids with real shape models; the index below has all of them.',
-      home: 'Home',
-      index: 'Asteroid index',
-    },
+    nf: KABUK.en.nf,
     footer: {
       line: 'lookstar19 is a non-commercial library built from public sources. Not affiliated with or endorsed by any agency.',
       built: (date) => `Data retrieved ${date}`,
@@ -872,7 +867,7 @@ const T = {
     cls: {
       APO: 'Apollo', ATE: 'Aten', AMO: 'Amor', IEO: 'Atira', MCA: 'Mars-crosser', MBA: 'Main belt', IMB: 'Inner main belt', OMB: 'Outer main belt', TJN: 'Jupiter Trojan', CEN: 'Centaur', TNO: 'Trans-Neptunian', HYA: 'Hyperbolic', PAA: 'Parabolic', AST: 'Unclassified',
     },
-    theme: { label: 'Colour theme', system: 'Match system theme', light: 'Light theme', dark: 'Dark theme' },
+    theme: KABUK.en.theme,
     sst: {
       title: 'Satellite statistics',
       description: 'Satellites launched each year, month and week since 1957, by class (commercial, civil, military, amateur), mission, country, rocket and operator.',
@@ -951,7 +946,7 @@ const T = {
     other: 'English',
     circular: 'Sirküler No.',
     nav: { asteroids: 'Asteroitler', planets: 'Gezegenler', missions: 'Görevler', satellites: 'Uydular', rockets: 'Roketler', launches: 'Fırlatmalar', sites: 'Üsler', sources: 'Kaynaklar', ls19: 'LS19’u aç' },
-    skip: 'İçeriğe geç',
+    skip: KABUK.tr.skip,
     home: {
       title: 'lookstar19 — açık uzay verisi kütüphanesi',
       description: 'Kaynaklı yörünge elementleri, gerçek asteroit şekil modelleri ve fırlatma takibi; LS19 fizik simülasyonuna bağlı. Ticari değil.',
@@ -1633,16 +1628,13 @@ const T = {
       sortBy: (col) => `${col} sütununa göre sırala`,
     },
     search: {
-      label: 'lookstar19’da ara',
-      ph: 'Kütüphanede ara',
+      ...KABUK.tr.search,                                              // label, ph, loading, error
       groups: { ast: 'Şekil modeli olan asteroitler', jpl: 'Tüm asteroitler (JPL)', sat: 'Uydular', mo: 'Gezegenlerin uyduları', ms: 'Görevler', as: 'Astronotlar', sb: 'Görevlerin gittiği küçük cisimler', cr: 'Gezegen araçları', rk: 'Roketler', ls: 'Fırlatma üsleri', page: 'Sayfalar' },
       catalog: (q) => `“${q}” ile eşleşen tüm asteroitler`,
       launches: (q) => `“${q}” ile eşleşen yaklaşan fırlatmalar`,
       none: (q) => `Kütüphanede “${q}” ile eşleşen bir şey yok.`,
       failed: (q) => `Yerel kütüphanede “${q}” ile eşleşen bir şey yok; canlı katalog da şu an yanıt vermiyor. Biraz sonra yeniden dene.`,
       partial: 'Canlı katalog şu an yanıt vermiyor: yalnız yerel kütüphane arandı.',
-      loading: 'Dizin yükleniyor…',
-      error: 'Arama dizini yüklenemedi.',
       results: (n) => `${n} sonuç`,
     },
     viz: {
@@ -1773,14 +1765,9 @@ const T = {
     },
     err: {
       launches: { errTitle: 'Fırlatma listesi yüklenmiyor', errBody: 'Bu sayfa Launch Library 2 verisinden kurulur ve kaynak az önce yanıt vermedi. Biraz sonra yeniden deneyin.', retry: 'Yeniden dene', back: 'Bütün fırlatmalar' },
-      any: { errTitle: 'Sayfa yüklenmedi', errBody: 'Sayfa kurulurken bir sorun çıktı. Biraz sonra yeniden deneyin.', retry: 'Yeniden dene', back: 'Ana sayfa' },
+      any: KABUK.tr.errAny,
     },
-    nf: {
-      title: 'Bu sirkülerde yok',
-      body: 'Bu adreste bir sayfa yok. Kütüphanede gerçek şekil modeli olan 33 asteroit var; hepsi aşağıdaki dizinde.',
-      home: 'Ana sayfa',
-      index: 'Asteroit dizini',
-    },
+    nf: KABUK.tr.nf,
     footer: {
       line: 'lookstar19, açık kaynaklardan kurulmuş ticari olmayan bir kütüphanedir. Hiçbir kurumla bağlantılı değildir ve onaylanmamıştır.',
       built: (date) => `Veri tarihi ${date}`,
@@ -1813,7 +1800,7 @@ const T = {
     cls: {
       APO: 'Apollo', ATE: 'Aten', AMO: 'Amor', IEO: 'Atira', MCA: 'Mars yörüngesini kesen', MBA: 'Ana kuşak', IMB: 'İç ana kuşak', OMB: 'Dış ana kuşak', TJN: 'Truva', CEN: 'Kentaur', TNO: 'Neptün ötesi', HYA: 'Hiperbolik', PAA: 'Parabolik', AST: 'Sınıflandırılmamış',
     },
-    theme: { label: 'Renk teması', system: 'Sistem temasına uy', light: 'Açık tema', dark: 'Koyu tema' },
+    theme: KABUK.tr.theme,
     sst: {
       title: 'Uydu istatistikleri',
       description: '1957’den bu yana her yıl, ay ve hafta fırlatılan uydular; sınıfa (ticari, sivil, askerî, amatör), göreve, ülkeye, rokete ve işletmeciye göre.',

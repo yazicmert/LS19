@@ -89,11 +89,13 @@ const fetchedAt = (r) => { const t = Date.parse((r.headers && r.headers.get && r
 export const TIMEOUT_MS = 10_000;
 // geliştirme sunucusunda da (next dev) hata sayfası yerine not gösterilir
 const graceful = () => process.env.NEXT_PHASE === 'phase-production-build' || process.env.NODE_ENV !== 'production';
+// istek, saklama ve hata arası lib/ll2.js'te (yalnız sunucu); bu dosyayı tarayıcı bileşenleri de alır, o yüzden isteyince yüklenir
+const ll2Fetch = async (url) => (await import('./ll2.js')).ll2Fetch(url);
 const UA = { 'User-Agent': 'lookstar19/0.1 (non-commercial space library)', Accept: 'application/json' };
 // liste uç noktası mode=detailed ile her fırlatmanın ayrıntısını (görev, kurumlar, kademeler, iniş, mürettebat, güncellemeler, çizelge,
 // bağlantılar) zaten verir: ayrıntı sayfaları aynı isteği (aynı adres ve seçenekler → Next veri önbelleği) kullanır, fırlatma başına istek yok.
 // raw: kaynağın kayıtları (yalnız sunucuda; ayrıntı sayfası lib/launch-detail.js ile eşler)
-export async function getUpcoming({ fetchImpl = fetch, atBuild = graceful() } = {}) {
+export async function getUpcoming({ fetchImpl = ll2Fetch, atBuild = graceful() } = {}) {
   let fail;
   try {
     const r = await fetchImpl(LL2_UPCOMING, { headers: UA, next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -114,7 +116,7 @@ export async function getUpcoming({ fetchImpl = fetch, atBuild = graceful() } = 
 // tek fırlatma (ayrıntı sayfası): önce yaklaşan listesinde (ek istek yok); listede değilse (fırlatıldı ya da listeden düştü) ve kimlik
 // UUID biçimindeyse kaynağın tek kayıt ucu, 30 dakikalık önbellekle. { raw } | { notFound: true } | { error }. Hata yayında fırlatılmaz:
 // sayfa karar verir (yenilemede hata fırlatıp eski sayfayı tutar).
-export async function getLaunch(id, { fetchImpl = fetch, atBuild = graceful() } = {}) {
+export async function getLaunch(id, { fetchImpl = ll2Fetch, atBuild = graceful() } = {}) {
   if (!isLaunchId(id)) return { notFound: true };
   let up;
   try { up = await getUpcoming({ fetchImpl, atBuild }); } catch (e) { return { error: String(e.message || e) }; }
