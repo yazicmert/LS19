@@ -83,12 +83,19 @@ jobs:
       - name: Site testi
         if: steps.degisim.outputs.yok == 'false'
         run: |
-          node web/test/test_site.js
-          for t in site/test/test_*.mjs; do node "$t"; done
+          # biri kalsa da hepsi koşar: bütün hatalar tek koşuda görünür
+          kalan=''
+          for t in web/test/test_site.js site/test/test_*.mjs; do node "$t" || kalan="$kalan $t"; done
+          if [ -n "$kalan" ]; then echo "::error::kalan testler:$kalan"; exit 1; fi
       - name: Site derlemesi
         if: steps.degisim.outputs.yok == 'false'
         working-directory: site
         run: npm ci && npm run build
+      - name: Test ya da derleme kaldıysa alınan veri (inceleme için)
+        # kaynaklar yeniden sorulmadan hatanın nedeni aranabilsin (LL2 saatte 15 istek); içerik PR'a girecek dosyaların aynısı
+        if: failure() && steps.degisim.outputs.yok == 'false'
+        uses: actions/upload-artifact@v4
+        with: { name: site-verisi, path: site/data, retention-days: 7 }
       - name: Dal gönder, PR aç
         if: steps.degisim.outputs.yok == 'false'
         run: |
