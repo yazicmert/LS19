@@ -20,7 +20,7 @@ export default async function SmallBodies({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath="/planets/small-bodies" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{B.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{B.back}</Link></nav>
         <h1 className="page__title">{B.title}</h1>
         <p className="page__lead">{B.lead(num(lang, SMALL.length, 0), num(lang, nMs, 0))}</p>
         <SmallCards lang={lang} list={list} B={B} />

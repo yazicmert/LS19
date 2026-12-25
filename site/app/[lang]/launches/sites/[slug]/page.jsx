@@ -10,7 +10,7 @@ import ElementBlock from '@/components/ElementBlock';
 import { SiteLaunchRows } from '@/components/LaunchRows';
 import { YearBars, InclBars } from '@/components/SiteCharts';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
+import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
 import { SITES, SITES_RETRIEVED, SITES_UPDATED, siteBySlug, countryName, globeSites, fmtLat, fmtLon, rocketHref, siteName } from '@/lib/sites';
 import { siteSummary, inclHistogram, inclFromAz, siteFeatures } from '@/lib/launchsite';
 import { withViz } from '@/components/viz';
@@ -31,7 +31,7 @@ export default async function Site({ params }) {
   const years = Object.entries(s.byYear).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), peak = years[0];
   const byYear = {}; for (const l of [...s.launches].reverse()) (byYear[l.d.slice(0, 4)] ||= []).push(l);
   const yearList = Object.keys(byYear).sort().reverse(), lvHref = new Map(s.rockets.map((r) => [r.name, rocketHref(lang, r.slug)]));
-  const ir = E.range ? inclFromAz(s.lat, E.range.az) : null, Ft = L.feat, FS = siteFeatures(s, SITES_RETRIEVED), pct = (x, d = 0) => (lang === 'tr' ? `%${num(lang, 100 * x, d)}` : `${num(lang, 100 * x, d)}%`);
+  const ir = E.range ? inclFromAz(s.lat, E.range.az) : null, Ft = L.feat, FS = siteFeatures(s, SITES_RETRIEVED);
   const noPad = St.total - s.pads.reduce((n, p) => n + p.n, 0), aborts = s.aborts || [], hist = inclHistogram(s.launches);
   const feat = [
     ['i:globe', Ft.country, countryName(lang, s.cc), null, 'text'],
@@ -40,7 +40,7 @@ export default async function Site({ params }) {
     ['i:status', Ft.status, FS.active ? Ft.on : Ft.off, null, 'text', Ft.statusNote],
     ['i:box', Ft.kind, s.sea ? Ft.sea : Ft.land, null, 'text'],
     s.pads.length ? ['i:pin', Ft.pads, Ft.padsVal(num(lang, FS.pads.active, 0), num(lang, FS.pads.total, 0)), null, 'text'] : null,
-    FS.orbits.length ? ['i:orbit', Ft.orbitsTop, FS.orbits.slice(0, 4).map((o) => `≈ ${o.deg}°${o.k ? ` (${Ft.oc[o.k]})` : ''} ${pct(o.share)}`).join(' · '), null, 'text'] : null,
+    FS.orbits.length ? ['i:orbit', Ft.orbitsTop, FS.orbits.slice(0, 4).map((o) => `≈ ${o.deg}°${o.k ? ` (${Ft.oc[o.k]})` : ''} ${pct(lang, o.share, 0)}`).join(' · '), null, 'text'] : null,
   ];
   const eff = [
     ['vᵣ', L.eff.rot, num(lang, E.rot, 0), 'm/s'],
@@ -49,12 +49,12 @@ export default async function Site({ params }) {
     ['+Δv', L.eff.extra, `+${num(lang, E.geoExtra, 0)}`, 'm/s'],
     E.range ? ['Az', L.eff.range, `${E.range.az.map((a) => num(lang, (a + 360) % 360, 1)).join('°–')}°`, null, null, `→ i ${num(lang, ir[0], 1)}°–${num(lang, ir[1], 1)}°`] : null,
   ];
-  const stats = [['total', num(lang, St.total, 0)], ['success', num(lang, St.success, 0)], ['failure', num(lang, St.failure, 0)], ['deep', num(lang, St.deep, 0)], ['first', St.first], ['last', St.last]];
+  const stats = [['total', num(lang, St.total, 0)], ['success', num(lang, St.success, 0)], ['failure', num(lang, St.failure, 0)], ['deep', num(lang, St.deep, 0)], ['first', dateText(lang, St.first)], ['last', dateText(lang, St.last)]];
   return (
     <>
       <Masthead lang={lang} current="sites" altPath={`/launches/sites/${s.slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/launches/sites`}>{L.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/launches/sites`}>{L.back}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{siteName(lang, s)}</h1>
           <p className="rec__des">
@@ -101,7 +101,7 @@ export default async function Site({ params }) {
                     <tr key={r.name}>
                       <th scope="row">{h ? <Link href={h}>{r.name}</Link> : r.name}</th>
                       <td className="r">{num(lang, r.n, 0)}</td>
-                      <td className="pr__sh"><span className="pr__bar" aria-hidden="true"><span style={{ width: `${Math.max(0.6, 100 * w)}%` }} /></span><span className="mono">{pct(w, 1)}</span></td>
+                      <td className="pr__sh"><span className="pr__bar" aria-hidden="true"><span style={{ width: `${Math.max(0.6, 100 * w)}%` }} /></span><span className="mono">{pct(lang, w)}</span></td>
                     </tr>
                   ); })}
                 </tbody>

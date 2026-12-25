@@ -1,13 +1,13 @@
 // fiziksel değişken şemaları (gezegen, uydu, uzay aracı, roket, fırlatma üssü): viz.jsx ile aynı görsel dil ve 300 × 150 kutu. Her biri kaydın
 // gerçek değeriyle ölçekli çizilir; karşılaştırma başvurusu (Dünya = 1, Ay, insan, Özgürlük Anıtı…) etiketlidir. Saf işlevler, sunucuda çalışır.
 // Renkler yalnız globals.css'teki vz-* sınıflarından (belirteçler); şema aria-hidden, anlamı açıklama cümlesi (i18n "vz2") taşır.
-import { num } from '@/lib/i18n';
+import { num, pct as yuzde } from '@/lib/i18n';
 import { Svg, Lab, Val, Keys, arc, f, T, H, D2R } from '@/components/viz';
 
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 // 10'un kuvveti: 0,001–1000 arası düz sayı, dışı üslü (10⁻⁸)
 export const pow10 = (lang, e) => (e >= -3 && e <= 3 ? num(lang, 10 ** e, Math.max(0, -e)) : `10${e < 0 ? '⁻' : ''}${String(Math.abs(e)).split('').map((c) => SUP[c]).join('')}`);
-const pct = (lang, x) => { const v = num(lang, 100 * x, x < 0.1 ? 1 : 0); return lang === 'tr' ? `%${v}` : `${v}%`; };
+const pct = (lang, x) => yuzde(lang, x, x < 0.1 ? 1 : 0);
 
 // küreler: cisim ve başvurular aynı ölçekte, aynı zemin çizgisinde; altlarında ad ve oran
 export function Globes({ items }) {
@@ -21,7 +21,7 @@ export function Globes({ items }) {
           <g key={k}>
             <circle cx={f(cx)} cy={f(y - r)} r={f(r)} className={it.obj ? 'vz-objfill' : 'vz-moonfill'} />
             <Lab x={cx} y={y + 16} a="middle" obj={it.obj}>{it.label}</Lab>
-            {it.sub ? <Lab x={cx} y={y + 29} a="middle" size={9}>{it.sub}</Lab> : null}
+            {it.sub ? <Lab x={cx} y={y + 29} a="middle">{it.sub}</Lab> : null}
           </g>
         );
       })}
@@ -36,11 +36,11 @@ export function LogAxis({ v, lo, hi, refs = [], label, caption, lang }) {
   return (
     <Svg>
       <line x1={x0} y1={y} x2={x0 + L} y2={y} className="vz-ref" />
-      {exps.map((e) => <g key={e}><line x1={f(X(10 ** e))} y1={y - 3} x2={f(X(10 ** e))} y2={y + 3} className="vz-ref" />{(e - lo) % step === 0 ? <Lab x={X(10 ** e)} y={y + 16} a="middle" size={9}>{pow10(lang, e)}</Lab> : null}</g>)}
-      {rs.map(([rv, t], k) => <g key={t}><circle cx={f(X(rv))} cy={y} r="3" className="vz-moon" /><Lab x={X(rv)} y={y - 9 - (k % 2) * 12} a="middle" size={9}>{t}</Lab></g>)}
+      {exps.map((e) => <g key={e}><line x1={f(X(10 ** e))} y1={y - 3} x2={f(X(10 ** e))} y2={y + 3} className="vz-ref" />{(e - lo) % step === 0 ? <Lab x={X(10 ** e)} y={y + 16} a="middle">{pow10(lang, e)}</Lab> : null}</g>)}
+      {rs.map(([rv, t], k) => <g key={t}><circle cx={f(X(rv))} cy={y} r="3" className="vz-moon" /><Lab x={X(rv)} y={y - 9 - (k % 2) * 12} a="middle">{t}</Lab></g>)}
       <line x1={f(X(v))} y1={y - 46} x2={f(X(v))} y2={y} className="vz-mark" /><circle cx={f(X(v))} cy={y} r="4" className="vz-dot" />
       <Val>{label}</Val>
-      {caption ? <Lab x={x0 + L} y={H - 8} a="end" size={9}>{caption}</Lab> : null}
+      {caption ? <Lab x={x0 + L} y={H - 8} a="end">{caption}</Lab> : null}
     </Svg>
   );
 }
@@ -50,7 +50,7 @@ export function Bars({ rows, foot = null }) {
   return (
     <Svg>
       {rows.map(([v, t, obj], k) => <g key={k}><rect x="20" y={30 + k * 34} width={f(Math.max((v / max) * L, 1.5))} height="12" className={obj ? 'vz-fill' : 'vz-bar'} /><Lab x="20" y={24 + k * 34} obj={obj}>{t}</Lab></g>)}
-      {foot ? <Lab x="20" y={H - 8} size={9}>{foot}</Lab> : null}
+      {foot ? <Lab x="20" y={H - 8}>{foot}</Lab> : null}
     </Svg>
   );
 }
@@ -87,11 +87,11 @@ export function Rotation({ h, retro, lang }) {
       <circle cx={cx} cy={cy} r={r} className="vz-earth" />
       <path d={arc(cx, cy, R, a0, a1)} className="vz-obj" /><path d={head} className="vz-obj" />
       <Lab x={cx} y={cy + 46} a="middle" obj>{retro ? T(lang, 'retrograde', 'ters yönde') : T(lang, 'prograde', 'düz yönde')}</Lab>
-      <Lab x={cx} y={cy + 58} a="middle" size={8}>{T(lang, 'seen from north', 'kuzeyden bakış')}</Lab>
-      <Val>T = {num(lang, h, h < 100 ? 2 : 0)} h · {num(lang, n, n < 10 ? 2 : 1)} × {T(lang, 'Earth', 'Dünya')}</Val>
+      <Lab x={cx} y={cy + 58} a="middle">{T(lang, 'seen from north', 'kuzeyden bakış')}</Lab>
+      <Val>T = {num(lang, h, h < 100 ? 2 : 0)} {T(lang, 'h', 'sa')} · {num(lang, n, n < 10 ? 2 : 1)} × {T(lang, 'Earth', 'Dünya')}</Val>
       {n <= 2 ? (
         <>
-          {[[EARTH_ROT_H, `${T(lang, 'Earth', 'Dünya')} = 1 · ${num(lang, EARTH_ROT_H, 2)} h`, false], [h, `${num(lang, h, 2)} h`, true]].map(([v, t, obj], k) => (
+          {[[EARTH_ROT_H, `${T(lang, 'Earth', 'Dünya')} = 1 · ${num(lang, EARTH_ROT_H, 2)} ${T(lang, 'h', 'sa')}`, false], [h, `${num(lang, h, 2)} ${T(lang, 'h', 'sa')}`, true]].map(([v, t, obj], k) => (
             <g key={k}><rect x={x0} y={56 + k * 36} width={f(Math.max((v / Math.max(h, EARTH_ROT_H)) * Wd, 1.5))} height="12" className={obj ? 'vz-fill' : 'vz-bar'} /><Lab x={x0} y={50 + k * 36} obj={obj}>{t}</Lab></g>
           ))}
         </>
@@ -103,7 +103,7 @@ export function Rotation({ h, retro, lang }) {
               <rect x={f(x0 + (k % cols) * c + 0.5)} y={f(36 + Math.floor(k / cols) * c + 0.5)} width={f(Math.max((c - 1) * fill, 0.4))} height={f(Math.max(c - 1, 0.6))} className="vz-fill" />
             </g>
           ); })}
-          <Lab x={x0} y={H - 10} size={9}>{T(lang, `each square: one Earth turn, ${num(lang, EARTH_ROT_H, 2)} h`, `her kare bir Dünya dönüşü, ${num(lang, EARTH_ROT_H, 2)} sa`)}</Lab>
+          <Lab x={x0} y={H - 10}>{T(lang, '1 square = 1 Earth turn', '1 kare = 1 Dünya dönüşü')}</Lab>
         </>
       )}
     </Svg>
@@ -189,9 +189,9 @@ export function RocketSide({ h, d, lang }) {
       <line x1="10" y1={y} x2="290" y2={y} className="vz-ref" />
       <rect x={f(120 - rw / 2)} y={f(y - h * s)} width={f(rw)} height={f(h * s)} className="vz-objfill" />
       <rect x="196" y={f(y - sh)} width="10" height={f(sh)} className="vz-bar" />
-      <Lab x={201} y={f(y - sh - 6)} a="middle" size={9}>{T(lang, 'Statue of Liberty 93 m', 'Özgürlük Anıtı 93 m')}</Lab>
+      <Lab x={201} y={f(y - sh - 6)} a="middle">{T(lang, 'Statue of Liberty 93 m', 'Özgürlük Anıtı 93 m')}</Lab>
       <line x1="256" y1={y} x2="256" y2={f(y - Math.max(1.8 * s, 1))} className="vz-mark vz-mark--ink" />
-      <Lab x={256} y={f(y - Math.max(1.8 * s, 1) - 5)} a="middle" size={9}>{T(lang, '1.8 m', '1,8 m')}</Lab>
+      <Lab x={256} y={f(y - Math.max(1.8 * s, 1) - 5)} a="middle">{T(lang, '1.8 m', '1,8 m')}</Lab>
       <Val>{num(lang, h, 1)} m</Val>
     </Svg>
   );
@@ -205,7 +205,7 @@ export function Cross({ d, lang }) {
       <circle cx="120" cy={f(y - r)} r={f(Math.max(r, 1.5))} className="vz-objbox" />
       <line x1={f(120 - r)} y1={f(y - r)} x2={f(120 + r)} y2={f(y - r)} className="vz-mark" />
       <line x1="230" y1={y} x2="230" y2={f(y - 1.8 * s)} className="vz-mark vz-mark--ink" /><circle cx="230" cy={f(y - 1.8 * s - 4)} r="3" className="vz-moon" />
-      <Lab x={240} y={f(y - 0.9 * s)} size={9}>{T(lang, '1.8 m', '1,8 m')}</Lab>
+      <Lab x={240} y={f(y - 0.9 * s)}>{T(lang, '1.8 m', '1,8 m')}</Lab>
       <Val>d = {num(lang, d, 2)} m</Val>
     </Svg>
   );
@@ -220,7 +220,7 @@ export function Share({ part, whole, label, sub, lang }) {
       <line x1={f(x0 + Math.max(w, 1.5))} y1={y - 12} x2={f(x0 + Math.max(w, 1.5))} y2={y} className="vz-mark" />
       <Val>{label}</Val>
       {sub ? <Lab x={x0} y={y + 44}>{sub}</Lab> : null}
-      <Lab x={x0} y={H - 10} size={9}>0</Lab><Lab x={x0 + L} y={H - 10} a="end" size={9}>{pct(lang, 1)}</Lab>
+      <Lab x={x0} y={H - 10}>0</Lab><Lab x={x0 + L} y={H - 10} a="end">{pct(lang, 1)}</Lab>
     </Svg>
   );
 }
@@ -237,7 +237,7 @@ export function GroundSpeed({ lat, v, veq, lang }) {
       {[[veq, `${T(lang, 'equator', 'ekvator')} ${num(lang, veq, 0)} m/s`, false], [v, `${num(lang, Math.abs(lat), 1)}° · ${num(lang, v, 0)} m/s`, true]].map(([x, tx, obj], k) => (
         <g key={k}><rect x={x0} y={56 + k * 38} width={f(Math.max((x / veq) * L, 1.5))} height="12" className={obj ? 'vz-fill' : 'vz-bar'} /><Lab x={x0} y={50 + k * 38} obj={obj}>{tx}</Lab></g>
       ))}
-      <Lab x={x0} y={30} size={9}>v = 465 m/s × cos φ</Lab>
+      <Lab x={x0} y={30}>v = 465 m/s × cos φ</Lab>
     </Svg>
   );
 }
@@ -265,7 +265,7 @@ export function Azimuth({ az0, az1, inc, lang }) {
       <circle cx={cx} cy={cy} r={r} className="vz-ref" />
       <path d={`M${cx},${cy}L${f(x0)},${f(y0)}A${r},${r} 0 ${az1 - az0 > 180 ? 1 : 0} 1 ${f(x1)},${f(y1)}Z`} className="vz-sector" />
       <line x1={cx} y1={cy} x2={cx + r + 10} y2={cy} className="vz-ref vz-dash" />
-      {[[0, T(lang, 'N', 'K')], [90, T(lang, 'E', 'D')], [180, T(lang, 'S', 'G')], [270, T(lang, 'W', 'B')]].map(([a, t]) => { const [x, y] = [cx + (r + 12) * Math.sin(a * D2R), cy - (r + 12) * Math.cos(a * D2R) + 3]; return <Lab key={a} x={x} y={y} a="middle" size={9}>{t}</Lab>; })}
+      {[[0, T(lang, 'N', 'K')], [90, T(lang, 'E', 'D')], [180, T(lang, 'S', 'G')], [270, T(lang, 'W', 'B')]].map(([a, t]) => { const [x, y] = [cx + (r + 12) * Math.sin(a * D2R), cy - (r + 12) * Math.cos(a * D2R) + 3]; return <Lab key={a} x={x} y={y} a="middle">{t}</Lab>; })}
       <Lab x={160} y={64} obj size={14}>{num(lang, az0, 1)}°–{num(lang, az1, 1)}°</Lab>
       <Lab x={160} y={84}>{T(lang, 'azimuth from north', 'kuzeyden azimut')}</Lab>
       {inc ? <Lab x={160} y={104}>→ i {num(lang, inc[0], 1)}°–{num(lang, inc[1], 1)}°</Lab> : null}

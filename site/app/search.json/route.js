@@ -28,6 +28,7 @@ export function GET() {
     ast: OBJECTS.map((o) => ({ id: o.id, n: shortName(o), d: o.des, f: o.fullname, k: o.number, c: o.orbitClass.code, cn: o.orbitClass.name, pha: o.pha })),
     ls: SITES.map((x) => ({ id: x.slug, n: x.name, f: x.full, k: x.stats.total })),
     rk: ROCKETS.map((v) => ({ id: v.slug, n: v.name, f: [v.aka, v.family].filter(Boolean).join(' '), m: v.manufacturer, k: v.stats.total })),
+    pl: BODIES.map((b) => b.slug),                                         // adları istemcide (L.pl.names)
     mo: BODIES.flatMap((b) => majorMoons(b).map((m) => ({ p: b.slug, id: m.slug, n: m.name }))),
     sb: SMALL.map((s) => ({ id: s.slug, n: smallName(s), f: s.full, k: s.kind, m: s.missions.map((m) => m.name) })),
     as: ASTRONAUTS.filter((a) => a.flights.length).map((a) => ({ id: a.slug, n: a.name, ag: a.ag, y: (a.first || '').slice(0, 4), cc: a.cc })),

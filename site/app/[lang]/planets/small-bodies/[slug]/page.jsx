@@ -53,7 +53,7 @@ export default async function SmallBody({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/small-bodies/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/planets`}>{L.pl.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/planets/small-bodies`}>{B.title}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{L.pl.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/planets/small-bodies`}>{B.title}</Link></nav>
         <header className="rec__head">
           <p className="rec__kicker">{B.kinds[s.kind]}</p>
           <h1 className="rec__title">{name}</h1>

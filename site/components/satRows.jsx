@@ -1,6 +1,6 @@
 // uydu kaydının satırları ve değişken şemaları: modelli uydu sayfası (/satellites/[id]) ve katalog sayfası (/sat/[norad]) aynısını kullanır.
 // Satır biçimi ElementBlock'taki gibi; vz etikete göre şema ve açıklama (withViz ile satırlara eklenir). extra: GCAT programı satırı
-import { t, num, sci, dateTime } from '@/lib/i18n';
+import { t, num, sci, dateTime, dateText } from '@/lib/i18n';
 import { massNum } from '@/lib/sat';
 import { SatOrbit, Incl, Node, ArgPeri, MeanAnom, Ticks, Scale, Drift, Mass, Dims } from '@/components/viz';
 import { FuelSplit } from '@/components/vizBody';
@@ -9,7 +9,7 @@ import { ccKeys } from '@/lib/country';
 
 import Link from 'next/link';
 import { missionHref } from '@/lib/missionId';
-// kaydın üstündeki uyarılar: etkin kümeden çıkmış uydu, bir haftadan eski elementler, GCAT'ta adı ya da sahibi değişmiş uydu (Status "N")
+// kaydın üstündeki uyarılar: etkin kümeden çıkmış uydu, bir haftadan eski öğeler, GCAT'ta adı ya da sahibi değişmiş uydu (Status "N")
 export function SatNotes({ lang, s, gone = false, copied = null, now = Date.now() }) {
   const S = t(lang).sat, days = Math.floor((now - Date.parse(s.epoch)) / 864e5), G = s.gcat;
   const out = [gone ? S.gone(copied ? dateTime(lang, copied) : null, dateTime(lang, s.epoch)) : days >= 7 ? S.stale(days) : null, G && G.status === 'N' ? S.renamed : null].filter(Boolean);
@@ -47,7 +47,7 @@ export function satRows(lang, s, name, { extra = false } = {}) {
   ] : [];
   const Ld = G && G.launch;
   const launch = Ld ? [
-    ['i:cal', S.l.date, Ld.date ? `${Ld.date.iso}${Ld.date.time ? ` ${Ld.date.time}` : ''}${Ld.date.uncertain ? ' ?' : ''}` : null, null],
+    ['i:cal', S.l.date, Ld.date ? `${dateText(lang, `${Ld.date.iso}${Ld.date.time ? ` ${Ld.date.time}` : ''}`, { utc: false })}${Ld.date.uncertain ? ' ?' : ''}` : null, null],
     ['i:rocket', S.l.vehicle, Ld.vehicle, null, 'text'],
     Ld.flight ? ['i:tag', S.l.flight, Ld.flight, null, 'text'] : null,
     ['i:pin', S.l.site, Ld.site, null, 'text', Ld.pad],

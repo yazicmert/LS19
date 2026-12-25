@@ -8,7 +8,7 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
+import { t, num, date, dateText, tblName } from '@/lib/i18n';
 import { countryLabel } from '@/lib/country';
 import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf } from '@/lib/gorevler';
 import CraftModels from '@/components/CraftModels';
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) return {};
   const G = t(lang).gv;
   const fe = featured(m);
-  return pageMeta(lang, `/missions/${id}`, { title: `${nameOf(m, lang)} (${m.d.slice(0, 4)})`, description: fe ? fe.s[lang === 'tr' ? 'tr' : 'en'] : `${G.kinds[m.kind]}: ${m.n}, ${m.d}, ${m.lv || ''}${m.st ? `, ${m.st}` : ''} — ${G.ok[m.ok]}. ${m.p.length ? m.p.slice(0, 4).map((x) => x.n).join(', ') : ''}. GCAT.` });
+  return pageMeta(lang, `/missions/${id}`, { title: `${nameOf(m, lang)} (${m.d.slice(0, 4)})`, description: fe ? fe.s[lang === 'tr' ? 'tr' : 'en'] : `${G.kinds[m.kind]}: ${m.n}, ${dateText(lang, m.d)}, ${m.lv || ''}${m.st ? `, ${m.st}` : ''} — ${G.ok[m.ok]}. ${m.p.length ? m.p.slice(0, 4).map((x) => x.n).join(', ') : ''}. GCAT.` });
 }
 export default async function Mission({ params }) {
   const { lang, id } = await params, m = missionById(id); if (!m) notFound();
@@ -42,7 +42,7 @@ export default async function Mission({ params }) {
   // yükseklikler: yörüngeye ulaşan fırlatmada yakın × uzak nokta, ulaşamayanda (varsa) çıkılan en yüksek nokta
   const orbited = reachedOrbit(m), km = (v) => (v == null ? '—' : `${v === HA_MAX ? '> ' : ''}${num(lang, v, 0)}`), pair = orbited ? m.hp != null || m.ha != null : !m.nl && m.hp != null && m.hp > -100;
   const rows = [
-    ['i:cal', R.date, `${m.d}${m.t ? ` ${m.t}` : ''}`, null, null, m.u ? G.uncertain : null],
+    ['i:cal', R.date, dateText(lang, `${m.d}${m.t ? ` ${m.t}` : ''}`, { utc: false }), null, null, m.u ? G.uncertain : null],
     ['i:rocket', R.lv, m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`}>{m.lv}</Link> : m.lv || '—', null, 'text', m.lvv ? m.lvv : null],
     ['i:pin', R.site, site ? <Link href={`/${lang}/launches/sites/${site.slug}`}>{site.name}</Link> : m.st || '—', null, 'text', m.pad ? `${R.pad} ${m.pad}` : null],
     ['i:flag', R.agency, m.ag.join(', ') || '—', null, 'text'],
@@ -51,7 +51,7 @@ export default async function Mission({ params }) {
     G.orb[m.orb] ? ['i:orbit', m.sub ? R.path : R.orbit, m.atm ? G.atm : G.orb[m.orb], null, 'text'] : null,
     pair ? ['hₚ hₐ', R.peri, `${km(m.hp)} × ${km(m.ha)}`, 'km'] : !orbited && !m.nl && m.ha > 0 ? ['hₘₐₓ', R.apex, km(m.ha), 'km'] : null,
     m.i != null ? ['i', R.inc, num(lang, m.i, 1), '°'] : null,
-    m.dur ? ['Δt', L.as.dur, fmtDur(lang, m.dur, 3), null, null, m.end ? `→ ${m.end.slice(0, 16).replace('T', ' ')}` : null] : null,
+    m.dur ? ['Δt', L.as.dur, fmtDur(lang, m.dur, 3), null, null, m.end ? `→ ${dateText(lang, m.end.slice(0, 16))}` : null] : null,
     m.sc ? ['i:person', L.as.sc, m.sc, null, 'text'] : null,
     m.tag ? ['i:tag', R.tag, m.tag, null] : null,
     m.f ? ['i:tag', R.flight, m.f, null] : null,
@@ -76,14 +76,14 @@ export default async function Mission({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath={`/missions/${id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{G.allMs}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions?kind=${m.kind}`}>{G.kinds[m.kind]}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{G.allMs}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions?kind=${m.kind}`}>{G.kinds[m.kind]}</Link></nav>
         <header className="rec__head">
           <p className="rec__kicker">{G.kicker} · {m.d.slice(0, 4)}{m.sub && !m.atm ? ` · ${AS.sub}` : ''}</p>
           <h1 className="rec__title">{nameOf(m, lang)}</h1>
           <p className="rec__des">
             <span className={`flag gv__k--${m.kind}`}>{G.kinds[m.kind]}</span>
             <span className={`flag${m.ok === 'F' ? ' flag--ink' : ''}`}>{G.ok[m.ok]}</span>
-            <span className="mono">{m.d}</span>
+            <span className="mono">{dateText(lang, m.d)}</span>
             {fe ? <span className="flag gv__fe">{G.fe}</span> : null}
           </p>
         </header>

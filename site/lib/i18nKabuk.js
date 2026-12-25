@@ -17,7 +17,7 @@ const K = {
     skip: 'İçeriğe geç',
     theme: { label: 'Renk teması', system: 'Sistem temasına uy', light: 'Açık tema', dark: 'Koyu tema' },
     search: { label: 'lookstar19’da ara', ph: 'Kütüphanede ara', loading: 'Dizin yükleniyor…', error: 'Arama dizini yüklenemedi.' },
-    errAny: { errTitle: 'Sayfa yüklenmedi', errBody: 'Sayfa kurulurken bir sorun çıktı. Biraz sonra yeniden deneyin.', retry: 'Yeniden dene', back: 'Ana sayfa' },
+    errAny: { errTitle: 'Sayfa yüklenmedi', errBody: 'Sayfa kurulurken bir sorun çıktı. Biraz sonra yeniden dene.', retry: 'Yeniden dene', back: 'Ana sayfa' },
     nf: {
       title: 'Bu sirkülerde yok',
       body: 'Bu adreste bir sayfa yok. Kütüphanede gerçek şekil modeli olan 33 asteroit var; hepsi aşağıdaki dizinde.',

@@ -50,7 +50,7 @@ export default async function Satellite({ params }) {
     <>
       <Masthead lang={lang} current="satellites" altPath={`/satellites/${s.id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/satellites?model=1`}>{S.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/satellites?model=1`}>{S.back}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des">

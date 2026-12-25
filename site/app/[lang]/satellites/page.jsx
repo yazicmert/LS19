@@ -7,7 +7,6 @@ import SatCatalogBrowser from '@/components/SatCatalogBrowser';
 import { pageMeta } from '@/lib/seo';
 import { t, num, dateTime, date } from '@/lib/i18n';
 import { satCount } from '@/lib/satcat-live';
-import { SAT_RETRIEVED } from '@/lib/satellites';
 import { ArrowRight } from '@/components/Icon';
 
 export const revalidate = 21600;
@@ -26,7 +25,6 @@ export default async function Satellites({ params }) {
         <p className="cat__total mono">{C.total(num(lang, count, 0), copied ? dateTime(lang, copied) : day ? date(lang, day) : null)}</p>
         <p className="cat__banner"><Link className="lnk" href={`/${lang}/satellites/stats`}>{L.sst.homeLink}<ArrowRight /></Link></p>
         <SatCatalogBrowser lang={lang} total={count} />
-        <p className="note">{L.sat.homeNote(date(lang, SAT_RETRIEVED))}</p>
       </main>
       <Footer lang={lang} />
     </>

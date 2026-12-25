@@ -3,7 +3,7 @@
 // Her grafik bir <figure>: başlık, SVG'nin metin eşdeğeri (aria-label) ve altında açılır sayı tablosu. Dar ekranda grafik kendi kutusunda
 // yatay kayar, sayfa kaymaz. SVG kendi genişliğinde çizilir (geniş ekranda büyütülmez: yazılar dev olmasın). Sunucu bileşeni (istemciye JS gitmez).
 // link verilirse her renkli parça görev listesine bağlantıdır (SVG <a>, klavyeyle de seçilir): base + &<b>=<kova anahtarı>&<s>=<seri anahtarı>#list.
-import { num, tblName } from '@/lib/i18n';
+import { num, pct, tblName } from '@/lib/i18n';
 
 function niceStep(x) { const p = 10 ** Math.floor(Math.log10(Math.max(1, x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
 
@@ -28,7 +28,7 @@ export function StackChart({ lang, id, title, lead, buckets, series, norm = fals
     });
   });
   const yt = []; for (let v = 0; v <= yMax; v += step) yt.push(v);
-  const f = (v) => num(lang, v, 0), pc = (v) => (lang === 'tr' ? `%${f(v)}` : `${f(v)}%`);
+  const f = (v) => num(lang, v, 0);
   return (
     <figure className="gvs-fig" aria-labelledby={`${id}-t`}>
       <figcaption>
@@ -41,7 +41,7 @@ export function StackChart({ lang, id, title, lead, buckets, series, norm = fals
       {/* parçalar bağlantıysa svg "group": "img" rolü içindeki bağlantıları ekran okuyucudan gizler */}
       <div className="gvs-scroll" role="region" aria-label={aria} tabIndex={0}>
         <svg className="gvs-svg" style={{ minWidth: W, maxWidth: W }} viewBox={`0 0 ${W} ${H}`} role={link ? 'group' : 'img'} aria-label={aria} focusable="false">
-          {yt.map((v) => <g key={v}><line x1={PL} x2={PL + plotW} y1={y(v)} y2={y(v)} className={v ? 'chart__grid' : 'sst-chart__base'} /><text x={PL - 7} y={y(v) + 4} textAnchor="end" className="chart__ax">{norm ? pc(v) : f(v)}</text></g>)}
+          {yt.map((v) => <g key={v}><line x1={PL} x2={PL + plotW} y1={y(v)} y2={y(v)} className={v ? 'chart__grid' : 'sst-chart__base'} /><text x={PL - 7} y={y(v) + 4} textAnchor="end" className="chart__ax">{norm ? pct(lang, v / 100, 0) : f(v)}</text></g>)}
           {link ? segs.map((list, j) => (list.length ? (
             <g key={series[j].label} className={series[j].cls}>
               {list.map(({ d, b, n }) => { const t = link.label(b.label, series[j].label, f(n)); return (
@@ -50,7 +50,7 @@ export function StackChart({ lang, id, title, lead, buckets, series, norm = fals
             </g>
           ) : null)) : paths.map((d, j) => (d ? <g key={series[j].label} className={series[j].cls}><path d={d} /></g> : null))}
           {buckets.map((b, i) => (b.tick ? <g key={b.label}><line x1={PL + i * bw + bw / 2} x2={PL + i * bw + bw / 2} y1={PT + plotH} y2={PT + plotH + 4} className="sst-chart__base" /><text x={PL + i * bw + bw / 2} y={H - 10} textAnchor="middle" className="chart__ax">{b.label}</text></g> : null))}
-          {bw > 40 ? buckets.map((b, i) => (b.total ? <text key={b.label} x={PL + i * bw + bw / 2} y={y(norm ? 100 : b.total) - 5} textAnchor="middle" className="sst-chart__dl">{norm ? pc(Math.round((b.vals[0] / b.total) * 100)) : f(b.total)}</text> : null)) : null}
+          {bw > 40 ? buckets.map((b, i) => (b.total ? <text key={b.label} x={PL + i * bw + bw / 2} y={y(norm ? 100 : b.total) - 5} textAnchor="middle" className="sst-chart__dl">{norm ? pct(lang, b.vals[0] / b.total) : f(b.total)}</text> : null)) : null}
         </svg>
       </div>
       {hint ? <p className="gvs-hint">{hint}</p> : null}

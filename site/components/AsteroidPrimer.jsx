@@ -1,7 +1,7 @@
 // katalog sayfasında "Asteroitler hakkında": canlı sayılar (JPL SBDB Query), toplulukların yeri (logaritmik şerit), sınıf tablosu (her
 // sınıf kataloğu o sınıfa süzer), Dünya'ya yakın ve tehlikeli tanımları, boyut–parlaklık, adlandırma, uzay araçlarının gittiği asteroitler.
 import Link from 'next/link';
-import { t, num, sig, date, clsName, tblName } from '@/lib/i18n';
+import { t, num, pct, date, clsName, tblName } from '@/lib/i18n';
 import { STAT_CLASSES } from '@/lib/sbdb-live';
 import { visitIndex } from '@/lib/missions';
 
@@ -25,8 +25,8 @@ function BeltMap({ P, lang }) {
     [5.05, 5.36, Z.trojans, 0.85], [5.5, 30.1, Z.centaurs, 0.16], [30.1, 58, Z.tno, 0.5],
   ];
   return (
-    <div className="pr__map" role="img" aria-label={P.map}>
-      <svg viewBox={`0 0 ${W} 134`} width={W} height="134" aria-hidden="true" focusable="false">
+    <div className="pr__map" role="region" aria-label={P.map} tabIndex={0}>
+      <svg viewBox={`0 0 ${W} 134`} width={W} height="134" role="img" aria-label={P.map} focusable="false">
         <line x1={PADL} x2={W - PADR} y1="70" y2="70" className="vz-ref" />
         <circle cx="10" cy="70" r="6" className="vz-sun" />
         {bands.map(([a, b, label, op], k) => (
@@ -51,7 +51,7 @@ export default function AsteroidPrimer({ lang, stats, missions, shapeIds }) {
   const L = t(lang), P = L.pr, Ms = L.ms, C = stats.cls, total = stats.total;
   const visits = visitIndex(missions, stats.retrieved), nMissions = missions.missions.length;
   const href = (des) => (shapeIds[des] ? `/${lang}/asteroids/${shapeIds[des]}` : `/${lang}/sb/${slug(des)}`);
-  const pct = (n) => { const p = (100 * n) / total, x = p >= 1 ? num(lang, p, 1) : sig(lang, p, 2); return lang === 'tr' ? `%${x}` : `${x}%`; };
+  const share = (n) => pct(lang, n / total, n && n / total < 0.01 ? 1 - Math.floor(Math.log10((100 * n) / total)) : 1);   // %1'in altında iki anlamlı basamak
   return (
     <section className="pr" aria-labelledby="pr-h">
       <div className="sec__head"><h2 id="pr-h" className="sec__title">{P.title}</h2></div>
@@ -72,7 +72,7 @@ export default function AsteroidPrimer({ lang, stats, missions, shapeIds }) {
                   <th scope="row"><a href={`/${lang}/asteroids?cls=${c}`} aria-label={P.filterLink(name)}>{name}</a></th>
                   <td className="txt pr__def">{P.defs[c]}</td>
                   <td className="r">{num(lang, C[c], 0)}</td>
-                  <td className="pr__sh"><span className="pr__bar" aria-hidden="true"><span style={{ width: `${Math.max(0.4, (100 * C[c]) / total)}%` }} /></span><span className="mono">{pct(C[c])}</span></td>
+                  <td className="pr__sh"><span className="pr__bar" aria-hidden="true"><span style={{ width: `${Math.max(0.4, (100 * C[c]) / total)}%` }} /></span><span className="mono">{share(C[c])}</span></td>
                 </tr>
               );
             })}
