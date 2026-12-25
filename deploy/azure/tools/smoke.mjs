@@ -92,7 +92,7 @@ async function main() {
   results.push({ path: '[wasm decoder chunk present]', status: wasmChunk ? 200 : 0, ms: 0, bytes: 0, err: wasmChunk ? null : 'no chunk references WebAssembly' });
   await hit('/models/ast/bennu.glb', { check: glb });
   await hit('/models/sat/iss.glb', { check: glb });
-  await hit('/tex/mars.jpg', { check: (r, b) => (b.length > 10_000 && /image\//.test(r.headers.get('content-type') || '')) || 'not an image' });
+  await hit('/tex/mars.webp', { check: (r, b) => (b.length > 10_000 && /image\//.test(r.headers.get('content-type') || '')) || 'not an image' });
   await hit('/models/craft/apollo_lm.glb', { check: glb });
 
   const fixedFail = results.filter((r) => r.err);
