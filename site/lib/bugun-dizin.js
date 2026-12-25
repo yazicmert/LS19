@@ -7,11 +7,13 @@ import { ASTRONAUTS } from './insanli.js';
 const IDX = new Map();
 const slot = (md) => { let s = IDX.get(md); if (!s) IDX.set(md, s = { launches: [], events: [], born: [] }); return s; };
 for (const m of MISSIONS) {
+  if (m.nl) continue;                                                      // kalkmamış fırlatma o günün fırlatması değil
   slot(m.d.slice(5)).launches.push(m);
   const f = m.fe && featured(m);
   if (f) for (const [d, en, tr] of f.e || []) if (d !== m.d) slot(d.slice(5)).events.push({ m, d, en, tr });
 }
-for (const a of ASTRONAUTS) if (a.born) slot(a.born.slice(5, 10)).born.push(a);
+// yalnız yılı bilinen doğum tarihi ("1985") bir güne yazılamaz (lib/astronotKural.js)
+for (const a of ASTRONAUTS) if (a.born && a.born.length === 10) slot(a.born.slice(5, 10)).born.push(a);
 const EMPTY = { launches: [], events: [], born: [] };
 export function dayData(md) {
   const s = IDX.get(md) || EMPTY;

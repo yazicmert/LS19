@@ -5,7 +5,10 @@ import { t, num, tblName } from '@/lib/i18n';
 import { kindCounts, byDecade, craftId } from '@/lib/planets';
 import { ccKeys } from '@/lib/country';
 import CountryLinks from './CountryLinks';
+import PlanetKinds, { orbitLines } from './PlanetKinds';
 
+// yüzey sütunu: hâlâ çalışan, yoksa en uzun dayanan araç (Spirit'te 1 günlük iniş platformu değil 2277 günlük gezici)
+const longest = (ls) => ls.find((x) => x.active) || ls.filter((x) => x.dur != null && !x.idle && /^L/.test(x.status || '')).sort((a, b) => b.dur - a.dur)[0];
 export default function MissionTable({ lang, missions, label }) {
   const L = t(lang), P = L.pl, C = L.cr, K = kindCounts(missions), groups = byDecade(missions);
   return (
@@ -19,18 +22,18 @@ export default function MissionTable({ lang, missions, label }) {
               <table className="tbl--text">
                 <thead><tr><th scope="col">{P.cols.launch}</th><th scope="col">{P.cols.name}</th><th scope="col">{L.cc.label}</th><th scope="col">{P.cols.owner}</th><th scope="col">{P.cols.what}</th><th scope="col">{P.cols.arrive}</th><th scope="col">{P.cols.surface}</th></tr></thead>
                 <tbody>
-                  {ms.map((m) => { const sf = m.landings.find((x) => x.dur != null && /^L/.test(x.status || '')); return (
+                  {ms.map((m) => { const sf = longest(m.landings); return (
                     <tr key={m.tag}>
                       <td className="mono">{m.launch}</td>
                       <th scope="row"><Link href={`/${lang}/planets/craft/${craftId(m)}`}>{m.name}</Link>{m.parts.length ? <span className="plm__parts">{m.parts.slice(0, 4).join(', ')}{m.parts.length > 4 ? '…' : ''}</span> : null}</th>
                       <td className="txt"><CountryLinks lang={lang} keys={ccKeys(m.state)} what="cr" sep=", " /></td>
                       <td>{m.owner.join(', ')}</td>
                       <td>
-                        {m.kinds.map((k) => <span key={k} className={`flag flag--sm plm__k--${k}`}>{P.kinds[k]}</span>)}{m.inOrbit ? <span className="flag flag--sm flag--ink">{P.inOrbit}</span> : null}
-                        {m.orb ? <span className="plm__orb mono">{C.orbit(num(lang, m.orb.peri, 0), num(lang, m.orb.apo, 0), num(lang, m.orb.inc, 1))}</span> : m.close != null ? <span className="plm__orb mono">{C.close(num(lang, m.close, 0))}</span> : null}
+                        <PlanetKinds P={P} kinds={m.kinds} who={m.who} />{m.inOrbit ? <span className="flag flag--sm flag--ink">{P.inOrbit}</span> : null}
+                        {m.orb ? orbitLines(lang, C, m).map((x) => <span key={x} className="plm__orb mono">{x}</span>) : m.close != null ? <span className="plm__orb mono">{C.close(num(lang, m.close, 0))}</span> : null}
                       </td>
                       <td className="mono">{m.arrive || '—'}</td>
-                      <td>{sf ? <>{sf.site ? `${sf.site} · ` : ''}{(sf.status === 'LC' ? P.surfActive : P.surfDays)(num(lang, sf.dur, sf.dur < 10 ? 1 : 0))}</> : '—'}</td>
+                      <td>{sf ? <>{sf.site ? `${sf.site} · ` : ''}{(sf.active ? P.surfActive : P.surfDays)(num(lang, sf.dur, sf.dur < 10 ? 1 : 0))}</> : '—'}</td>
                     </tr>
                   ); })}
                 </tbody>

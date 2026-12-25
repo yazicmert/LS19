@@ -1,14 +1,13 @@
 // sayfa satırlarının değişken şemaları: her işlev satır etiketine göre { node, text } eşlemi döndürür (viz.jsx'teki withViz ile satırlara
 // eklenir; ElementBlock etiketi VarTip düğmesine çevirir). Şemalar kaydın gerçek değerleriyle, açıklamalar i18n "viz" ve "vz2" sözlüklerinden.
 // Sunucu bileşenlerinde çağrılır: istemciye işlev değil yalnız JSX ve düz metin gider. Şeması anlamsız satırlarda node null (yalnız açıklama).
-import { t, num, sig, sci } from '@/lib/i18n';
+import { t, num, sig, sci, pct } from '@/lib/i18n';
 import { OrbitTop, Incl, Ticks, Scale, Albedo, Mass, Size } from '@/components/viz';
 import { Globes, LogAxis, Bars, Tilt, Rotation, MoonDots, PlaneTilt, FuelSplit, SizeBars, Flyby, RocketSide, Cross, Share, GroundSpeed, MinInc, Azimuth } from '@/components/vizBody';
 import { bodyBySlug, moonBySlug, derived, moonDerived, majorMoons } from '@/lib/planets';
 import { V_EQ } from '@/lib/launchsite';
 
 const G0 = 9.80665, MOON_P = 27.321661;
-const pctTxt = (lang, x) => `${num(lang, 100 * x, x < 0.1 ? 1 : 0)} %`;
 
 // yoğunluk ölçeği: su, kaya, (Dünya), demir işaretli
 function density(lang, rho, earth = true) {
@@ -28,7 +27,7 @@ export function planetViz(lang, b, slug) {
   const ref = isE ? Mo : E, refName = nm(isE ? 'moon' : 'earth'), refText = !tr && isE ? 'the Moon' : refName, giant = !!b.tempAt1bar;
   const gR = Ph.g / E.phys.g;
   const massRefs = ['moon', 'mars', 'earth', 'neptune', 'jupiter'].filter((s) => s !== slug).map((s) => [bodyBySlug(s).phys.mass / E.phys.mass, nm(s)]);
-  const presRefs = [[0.0061, 'mars'], [0.33, 'everest'], [1.013, 'earth'], [92, 'venus']].filter(([, k]) => k !== slug).map(([v, k]) => [v, k === 'everest' ? 'Everest' : nm(k)]);
+  const presRefs = [[bodyBySlug('mars').pressure, 'mars'], [0.33, 'everest'], [1.013, 'earth'], [bodyBySlug('venus').pressure, 'venus']].filter(([, k]) => k !== slug).map(([v, k]) => [v, k === 'everest' ? 'Everest' : nm(k)]);
   const vz = {
     [R.r]: { node: <Globes items={[{ r: Ph.r, label: name, sub: `${sig(lang, Ph.r / ref.phys.r, 3)} × ${refName}`, obj: true }, { r: ref.phys.r, label: `${refName} = 1` }]} />, text: V2.r(refText) },
     [R.mass]: { node: <LogAxis v={Ph.mass / E.phys.mass} lo={-3} hi={3} refs={massRefs} lang={lang} label={isE ? `${name} = 1` : `M = ${sig(lang, Ph.mass / E.phys.mass, 3)} × ${nm('earth')}`} caption={tr ? 'Dünya kütlesi (log ölçek)' : 'Earth masses (log scale)'} />, text: V2.massE },
@@ -122,7 +121,7 @@ export function flybyViz(lang, a) {
 export function rocketViz(lang, s, lab) {
   const V2 = t(lang).vz2, tr = lang === 'tr', mt = s.massT || null;
   const refsT = [[12, tr ? 'şehir otobüsü' : 'city bus'], [150, tr ? 'mavi balina' : 'blue whale'], [400, tr ? 'yüklü Boeing 747' : 'loaded Boeing 747'], [7300, tr ? 'Eiffel Kulesi’nin demiri' : 'iron of the Eiffel Tower']];
-  const pay = (kg, text) => (kg ? { node: mt ? <Share part={kg} whole={mt * 1000} lang={lang} label={`${num(lang, kg, 0)} kg = ${pctTxt(lang, kg / (mt * 1000))}`} sub={tr ? `kalkış kütlesinin (${num(lang, mt, 0)} t) payı` : `of the launch mass (${num(lang, mt, 0)} t)`} /> : <Mass kg={kg} lang={lang} />, text } : null);
+  const pay = (kg, text) => (kg ? { node: mt ? <Share part={kg} whole={mt * 1000} lang={lang} label={`${num(lang, kg, 0)} kg = ${pct(lang, kg / (mt * 1000))}`} sub={tr ? `kalkış kütlesinin (${num(lang, mt, 0)} t) payı` : `of the launch mass (${num(lang, mt, 0)} t)`} /> : <Mass kg={kg} lang={lang} />, text } : null);
   const w = mt ? mt * G0 : null;
   const out = {
     [lab.length]: s.length ? { node: <RocketSide h={s.length} d={s.diameter || 0} lang={lang} />, text: V2.rh } : null,
@@ -137,7 +136,7 @@ export function rocketViz(lang, s, lab) {
 }
 // başarı oranı (roket kaydı)
 export function rateViz(lang, success, total) {
-  return total ? { node: <Share part={success} whole={total} lang={lang} label={`${num(lang, (100 * success) / total, 1)} %`} sub={`${num(lang, success, 0)} / ${num(lang, total, 0)}`} />, text: t(lang).vz2.rate } : null;
+  return total ? { node: <Share part={success} whole={total} lang={lang} label={pct(lang, success / total)} sub={`${num(lang, success, 0)} / ${num(lang, total, 0)}`} />, text: t(lang).vz2.rate } : null;
 }
 
 // fırlatma üssü: konumun bedeli satırları (E: siteSummary; ir: izinli yönlerin verdiği eğimler)

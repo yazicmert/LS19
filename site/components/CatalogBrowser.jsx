@@ -30,7 +30,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
     const tm = setTimeout(() => {
       if (ctl.current) ctl.current.abort(); const c = new AbortController(); ctl.current = c; setState('loading');
       fetch(`/api/sb?${p}`, { signal: c.signal }).then((r) => r.json()).then((j) => { if (j.error) throw new Error(j.error); setRes({ q, ...j }); setState('ready'); })
-        .catch((e) => { if (e.name !== 'AbortError') setState('error'); });
+        .catch((e) => { if (e.name !== 'AbortError') { setRes(null); setState('error'); } });   // önceki süzgecin satırları yeni süzgecin sonucu gibi kalmasın
     }, q ? 260 : 0);
     return () => clearTimeout(tm);
   }, [st.q, st.group, st.cls, st.h, st.d, st.m3d, st.sort, st.dir, st.page, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -38,10 +38,11 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
   const onSort = (k) => { change('sort', k); set('dir', st.sort === k && st.dir === 'asc' ? 'desc' : 'asc'); };
   const pages = res && !res.q ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = +st.page || 0;
   const sort = { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
-  const shown = res ? (res.q ? res.rows.length : res.count) : 0;
+  // toplam: sayfadaki sayım listeden eski olabilir; süzgeçsiz listenin kendi sayısı esas (gösterilen toplamı aşmasın)
+  const shown = res ? (res.q ? res.rows.length : res.count) : 0, all = res && !res.q ? Math.max(res.count, total) : total;
   return (
     <>
-      <FilterBar label={F.title} shown={shown} total={total} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => (res && res.q ? C.findNote(num(lang, n, 0)) : F.shown(num(lang, n, 0), num(lang, tt, 0))) }}>
+      <FilterBar label={F.title} shown={shown} total={all} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => (!res ? (state === 'error' ? '' : C.loading) : res.q ? C.findNote(num(lang, n, 0)) : F.shown(num(lang, n, 0), num(lang, tt, 0))) }}>
         <FText label={C.find} value={st.q} onChange={(v) => change('q', v)} placeholder="Apophis, 433, 2024 YR4" />
         <FSelect label={C.group} value={st.group} onChange={(v) => change('group', v)} all={F.all} options={[['neo', C.groups.neo], ['pha', C.groups.pha]]} />
         <FSelect label={C.cls} value={st.cls} onChange={(v) => change('cls', v)} all={F.all} options={CLASSES.map((c) => [c, clsName(lang, { code: c, name: c })])} />
@@ -50,13 +51,13 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
       </FilterBar>
       {state === 'error' ? <p className="flt__none" role="status">{C.error} <button type="button" className="flt__reset" onClick={() => setTick((x) => x + 1)}>{C.retry}</button></p> : null}
       <div className={state === 'loading' ? 'cat is-loading' : 'cat'} aria-busy={state === 'loading'}>
-        {state === 'loading' && !res ? <p className="flt__none" role="status">{C.loading}</p> : null}
+        {state !== 'error' && res && res.partial ? <p className="flt__none" role="status">{C.findPart} <button type="button" className="flt__reset" onClick={() => setTick((x) => x + 1)}>{C.retry}</button></p> : null}
         {res && res.q ? (
           res.rows.length ? (
             <ul className="cat__find">
-              {res.rows.map((r) => <li key={r.des}><Link href={href(r.des)}>{r.full}</Link>{shapeIds[r.des] ? <span className="flag">{C.shape}</span> : null}{visited[r.des] ? <span className="flag flag--cobalt">{L.ms.short}</span> : null}</li>)}
+              {res.rows.map((r) => <li key={r.des}><Link href={href(r.des)} prefetch={false}>{r.full}</Link>{shapeIds[r.des] ? <span className="flag">{C.shape}</span> : null}{visited[r.des] ? <span className="flag flag--cobalt">{L.ms.short}</span> : null}</li>)}
             </ul>
-          ) : <p className="flt__none">{F.none}</p>
+          ) : res.partial ? null : <p className="flt__none">{F.none}</p>
         ) : res && res.rows.length ? (
           <>
             <div className="tbl" role="region" aria-label={tblName(lang, C.title)} tabIndex={0}>
@@ -66,7 +67,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
                   {res.rows.map((r) => (
                     <tr key={r.spk}>
                       <td className="tbl__num">{r.number ?? ''}</td>
-                      <th scope="row"><Link href={href(r.des)}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm">PHA</span> : r.neo ? <span className="flag flag--sm">NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">3D</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
+                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm">PHA</span> : r.neo ? <span className="flag flag--sm">NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">3D</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
                       <td className="txt">{clsName(lang, { code: r.cls, name: r.cls })}</td>
                       <td className="r">{r.H != null ? num(lang, r.H, 2) : '—'}</td>
                       <td className="r">{r.D != null ? sig(lang, r.D, 3) : '—'}</td>

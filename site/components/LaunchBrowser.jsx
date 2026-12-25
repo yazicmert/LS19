@@ -11,18 +11,17 @@ import { useListState, FilterBar, FText, FSelect, FToggles } from './Filters';
 import Link from 'next/link';
 import { Play, ArrowRight } from './Icon';
 import LaunchGlobe from './LaunchGlobe';
-import { orbitGroup } from '@/lib/orbit-shapes';
+import { groupKey } from '@/lib/orbit-shapes';
 
 const DEF = { q: '', provider: '', status: '', orbit: '', known: false, stream: false };
-const groupOf = (abbrev) => (orbitGroup(abbrev) || { id: 'other' }).id;
 const count = (rows, get) => { const m = new Map(); for (const r of rows) { const k = get(r); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
 export default function LaunchBrowser({ lang, rows, globeRows = [] }) {
   const L = t(lang), F = L.flt, C = L.launch, [st, set, reset, dirty] = useListState(DEF);
   const providers = useMemo(() => count(rows, (l) => l.provider).map(([k, n]) => [k, k, n]), [rows]);
-  const statuses = useMemo(() => count(rows, (l) => l.status.name || l.status.abbrev).map(([k, n]) => [k, k, n]), [rows]);
+  const statuses = useMemo(() => count(rows, (l) => l.status.name || l.status.abbrev).map(([k, n]) => { const s = rows.find((l) => (l.status.name || l.status.abbrev) === k).status; return [k, ll2tr(lang, 'status', s.abbrev, k), n]; }), [rows, lang]);
   const shown = useMemo(() => {
     const r = rows.filter((l) => (!st.provider || l.provider === st.provider) && (!st.status || (l.status.name || l.status.abbrev) === st.status)
-      && (!st.orbit || groupOf(l.mission.orbitAbbrev) === st.orbit) && (!st.known || countable(l.precision)) && (!st.stream || l.streams.some((s) => s.official)));
+      && (!st.orbit || groupKey(l.mission.orbitAbbrev) === st.orbit) && (!st.known || countable(l.precision)) && (!st.stream || l.streams.some((s) => s.official)));
     return st.q ? rank(r, st.q, (l) => [l.mission.name, l.name, l.vehicle, l.provider, l.pad.name, l.pad.location, l.mission.orbit, l.mission.type, ...l.mission.customers, ...l.programs, l.spacecraft]) : r;
   }, [rows, st]);
   return (
@@ -30,7 +29,7 @@ export default function LaunchBrowser({ lang, rows, globeRows = [] }) {
       {globeRows.length ? <LaunchGlobe lang={lang} rows={globeRows} sel={st.orbit} onPick={(v) => set('orbit', v)} /> : null}
       <FilterBar label={F.title} shown={shown.length} total={rows.length} onReset={reset} dirty={dirty} L={F}>
         <FText label={F.text} value={st.q} onChange={(v) => set('q', v)} placeholder={F.ph.lch} />
-        <FSelect label={F.provider} value={st.provider} onChange={(v) => set('provider', v)} options={providers} all={F.all} />
+        <FSelect label={C.provider} value={st.provider} onChange={(v) => set('provider', v)} options={providers} all={F.all} />
         <FSelect label={F.status} value={st.status} onChange={(v) => set('status', v)} options={statuses} all={F.all} />
         <FToggles label={F.flags} items={[['known', F.known, st.known, (v) => set('known', v)], ['stream', F.stream, st.stream, (v) => set('stream', v)]]} />
       </FilterBar>
@@ -45,7 +44,7 @@ export default function LaunchBrowser({ lang, rows, globeRows = [] }) {
                 <p className="lch__net mono">{netLabel(lang, l.net, l.precision)}</p>
                 <div className="lch__body">
                   <h2 className="lch__name"><Link className="lch__go" href={`/${lang}/launches/${l.id}`}>{title}</Link>{l.payload === 'unknown' ? <span className="flag flag--sm">TBD</span> : null}</h2>
-                  {l.mission.type || l.mission.orbit ? <p className="lch__meta lch__tags">{l.mission.type ? <span>{ll2tr(lang, 'type', l.mission.type)}</span> : null}{l.mission.orbitAbbrev ? <span className="flag flag--sm" title={l.mission.orbit || undefined}>{l.mission.orbitAbbrev}</span> : l.mission.orbit ? <span>{l.mission.orbit}</span> : null}</p> : null}
+                  {l.mission.type || l.mission.orbit ? <p className="lch__meta lch__tags">{l.mission.type ? <span>{ll2tr(lang, 'type', l.mission.type)}</span> : null}{l.mission.orbitAbbrev ? <span className="flag flag--sm" title={ll2tr(lang, 'orbit', l.mission.orbitAbbrev, l.mission.orbit) || undefined}>{l.mission.orbitAbbrev}</span> : l.mission.orbit ? <span>{l.mission.orbit}</span> : null}</p> : null}
                   {who ? <p className="lch__meta">{who}</p> : null}
                   <p className="lch__meta">{l.rocket ? <Link className="lch__rk" href={`/${lang}/rockets/${l.rocket}`}>{l.vehicle}</Link> : l.vehicle}{l.vehicle && l.provider ? ' · ' : ''}{l.provider}{l.providerCountry ? <span className="flag flag--sm">{l.providerCountry}</span> : null}</p>
                   {boost || l.spacecraft ? <p className="lch__meta">{[l.spacecraft ? `${l.spacecraft}${l.crew ? ` · ${C.crewOf(l.crew)}` : ''}` : null, boost].filter(Boolean).join(' · ')}</p> : null}

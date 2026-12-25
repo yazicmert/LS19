@@ -3,7 +3,7 @@
 // faydalı yük listesi, rampa (koordinat, saat dilimi), deneme sayıları, güncellemeler, geri sayım çizelgesi, bağlantılar.
 // Kaynağın "Unknown", "TBD", "N/A", "Details TBD." gibi yer tutucuları değer sayılmaz; bağlantılardan yalnız http(s) olanlar geçer.
 // Ek kaynaklar da burada eşlenir: GCAT (J. McDowell; data/rockets.json'daki fırlatma kaydı) ve fırlatmadan sonra CelesTrak GP nesneleri.
-import { precisionOf, known, safeUrl, payloadState } from './launches.js';
+import { precisionOf, known, safeUrl, payloadState, statusOf } from './launches.js';
 import { mapGp } from './sat.js';
 
 const str = (x) => (typeof x === 'string' && x.trim() ? x.trim() : null);
@@ -94,7 +94,7 @@ export function mapLaunchDetail(r) {
     id: str(r.id), name: str(r.name), designator: /^\d{4}-\d{3}$/.test(String(r.launch_designator || '')) ? r.launch_designator : null,
     net: str(r.net), precision: precisionOf(r.net_precision && r.net_precision.name), windowStart: str(r.window_start), windowEnd: str(r.window_end),
     updated: str(r.last_updated), live: r.webcast_live === true,
-    status: { abbrev: str(st.abbrev), name: str(st.name), description: str(st.description), failreason: str(r.failreason) },
+    status: { ...statusOf(st), description: str(st.description), failreason: str(r.failreason) },
     probability: prob != null && prob >= 0 && prob <= 100 ? prob : null, weather: known(r.weather_concerns),
     payload: payloadState(mi.name),
     mission: {
@@ -117,7 +117,7 @@ export function mapLaunchDetail(r) {
     spacecraft: arr(rk.spacecraft_stage).map(spacecraftOf).filter((s) => s.name || s.config),
     payloads: arr(rk.payloads).map(payloadOf).filter((p) => p.name),
     pad: {
-      name: str(pad.name), location: str(loc.name), country: countries(pad.country || loc.country)[0] || null,
+      name: known(pad.name), location: str(loc.name), country: countries(pad.country || loc.country)[0] || null,
       lat: nf(pad.latitude), lon: nf(pad.longitude), tz: str(loc.timezone_name), map: safeUrl(pad.map_url), wiki: safeUrl(pad.wiki_url), info: safeUrl(pad.info_url),
       total: nf(pad.total_launch_count), locTotal: nf(loc.total_launch_count), locLandings: nf(loc.total_landing_count),
     },
@@ -142,6 +142,8 @@ export function gcatByTag(vehicles, tag) {
   for (const v of vehicles) { const l = v.launches.find((x) => x.tag === tag); if (l) return { vehicle: v.name, slug: v.slug, ...l }; }
   return null;
 }
+// GCAT uçuş kimliği: baştaki fırlatıcı içi sıra ("xxx/", "001/") okura bir şey söylemez → "B1081.29 F706"
+export const flightId = (s) => (s ? s.replace(/^(x+|\d+)\//, '').replace(/\s+/g, ' ').trim() || null : null);
 export const recentFlights = (v, n = 6, exceptTag = null) => (v ? v.launches.filter((l) => l.tag !== exceptTag).slice(-n).reverse() : []);
 
 // CelesTrak GP (etkin uydular): uluslararası tanıtıcısı "2026-266" ile başlayan nesneler ("2026-266A", "2026-266AB") — yörünge elementlerinden

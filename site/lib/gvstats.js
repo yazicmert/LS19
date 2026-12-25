@@ -1,6 +1,6 @@
 // görev ve astronot istatistiği (/missions/stats): data/gorevler.json ve data/insanli.json'dan türetilen sayılar. Saf ve sunucu tarafı;
 // sayfa sonuçları düz veri olarak grafik bileşenine verir. Yörüngeye ya da derin uzaya giden fırlatmalar sayılır (sub = 1 olan insanlı
-// yörünge altı uçuşlar fırlatma sayımlarının dışında, insanlı uçuş grafiğinde ayrı seri).
+// yörünge altı uçuşlar fırlatma sayımlarının dışında, insanlı uçuş grafiğinde ayrı seri). Kalkmamış fırlatmalar (nl) hiçbir sayıma girmez.
 import { MISSIONS, KINDS, OUTCOMES, LAUNCH_GROUPS, groupOf } from './gorevler.js';
 import { ASTRONAUTS } from './insanli.js';
 
@@ -8,7 +8,9 @@ import { ASTRONAUTS } from './insanli.js';
 export { LAUNCH_GROUPS, groupOf };
 const year = (m) => +m.d.slice(0, 4);
 export const YEAR_MIN = Math.min(...MISSIONS.map(year)), YEAR_MAX = Math.max(...MISSIONS.map(year));
-const LAUNCHES = MISSIONS.filter((m) => !m.sub);
+const LAUNCHES = MISSIONS.filter((m) => !m.sub && !m.nl);
+// uzaya çıkmış kişi: nf uzaya çıkan uçuşlarının sayısı (lib/astronotKural.js); astronot listesiyle aynı kural
+const FLOWN = ASTRONAUTS.filter((a) => a.nf);
 
 const range = (a, b, st = 1) => { const r = []; for (let v = a; v <= b; v += st) r.push(v); return r; };
 // kovalı yığılmış sayım: bucketOf(m) → kova, serOf(m) → seri anahtarı
@@ -28,13 +30,13 @@ export const crewedPerYear = () => {
 };
 export const headline = () => {
   const crewed = MISSIONS.filter((m) => m.crew);
-  return { launches: LAUNCHES.length, crewed: crewed.length, crewedSub: crewed.filter((m) => m.sub).length, people: ASTRONAUTS.filter((a) => a.nf).length, yFrom: YEAR_MIN, yTo: YEAR_MAX };
+  return { launches: LAUNCHES.length, crewed: crewed.length, crewedSub: crewed.filter((m) => m.sub).length, people: FLOWN.length, yFrom: YEAR_MIN, yTo: YEAR_MAX };
 };
 // sıralamalar yalnız uçmuş insanları sayar (nf > 0): LL2'nin insan olmayan kayıtları (Laika, Starman, mankenler) dışarıda
 export const topTime = (n = 15) => ASTRONAUTS.filter((a) => a.nf && a.tis > 0).sort((a, b) => b.tis - a.tis || b.nf - a.nf).slice(0, n).map((a) => ({ s: a.slug, n: a.name, v: a.tis, cc: a.cc[0] || '', x: a.nf }));
 export const topEva = (n = 15) => ASTRONAUTS.filter((a) => a.nf && a.eva > 0).sort((a, b) => b.eva - a.eva || b.nEva - a.nEva).slice(0, n).map((a) => ({ s: a.slug, n: a.name, v: a.eva, cc: a.cc[0] || '', x: a.nEva }));
 export const peopleByCountry = (n = 12) => {
   const m = new Map();
-  for (const a of ASTRONAUTS) if (a.nf) for (const c of new Set(a.cc)) m.set(c, (m.get(c) || 0) + 1);
+  for (const a of FLOWN) for (const c of new Set(a.cc)) m.set(c, (m.get(c) || 0) + 1);
   return [...m.entries()].map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v || a.k.localeCompare(b.k)).slice(0, n);
 };

@@ -1,9 +1,11 @@
-// uydu tablosu: sirkülerdeki gibi sabit genişlikli sütunlar; ad bağlantı, NORAD, işletmeci, fırlatma yılı, yörünge bölgesi, yükseklikler, eğiklik, dönem, kütle
+// uydu tablosu: sirkülerdeki gibi sabit genişlikli sütunlar; ad bağlantı, NORAD, işletmeci, fırlatma yılı, yörünge bölgesi, yükseklikler, eğim, dönem, kütle
 import Link from 'next/link';
 import { t, num, tblName } from '@/lib/i18n';
+import { massNum } from '@/lib/sat';
 import { satName } from '@/lib/satellites';
 import { SortTh } from './Filters';
 
+// note: GCAT kaydı uydunun bütününü anlatmıyor (istasyonun yalnız ilk modülü); kütlesi tabloda uydununmuş gibi yazılmaz
 // sort/onSort verilirse başlıklar sıralama düğmesi olur (SatBrowser)
 export default function SatTable({ lang, sats, label, sort = null, onSort = null }) {
   const S = t(lang).sat, C = S.cols, F = t(lang).flt, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
@@ -34,7 +36,7 @@ export default function SatTable({ lang, sats, label, sort = null, onSort = null
               <td className="r">{num(lang, s.derived.perigee, 0)} × {num(lang, s.derived.apogee, 0)}</td>
               <td className="r">{num(lang, s.elements.i, 2)}</td>
               <td className="r">{num(lang, s.derived.period, 1)}</td>
-              <td className="r">{s.gcat && s.gcat.mass != null ? num(lang, s.gcat.mass, 0) : '—'}</td>
+              <td className="r">{s.gcat && s.gcat.mass != null && !s.note ? `${s.gcat.est && s.gcat.est.mass ? '≈ ' : ''}${massNum(lang, s.gcat.mass)}` : '—'}</td>
             </tr>
           ))}
         </tbody>

@@ -53,6 +53,54 @@ export function engineRings(n) {
   return [3, n - 3 - outer, outer];
 }
 
+// aracın bütününe ait ölçüler: GCAT'in lv tablosu bazı araçlarda eski, başka sürümün satırından kopya ya da kendi kademeleriyle çelişkilidir
+// (ör. Falcon 9 LEO 13 150 kg, Angara A5 itkisi ağırlığının dörtte biri). Önce elle derlenmiş yayımlanmış değerler (detail.vehicles; kaynak
+// spec.src'de), sonra tutarlılık süzgeci: 0 "bilinmiyor"dur; kademelerinin toplamından belirgin hafif araç ve ağırlığını kaldıramayan kalkış
+// itkisi gösterilmez (spec.dropped, sayfa bunu yazar). all: bütün araçlar (stagesFrom başka aracın kademe kaydını kullanır).
+const SPEC_KEYS = ['length', 'launchMass', 'thrust', 'leo', 'gto', 'tli'], G0 = 9.80665, isStage = (s) => /^[0-9]$/.test(s.no);
+// GCAT uçuş numarası: bilinmeyen parça "xxx" ya da "-" ile doldurulur ("xxx/B1081.29 F706"); yer tutucu ziyaretçiye gösterilmez
+export const flightNo = (f) => String(f || '').replace(/^\s*(?:xxx|-)\s*(?:\/\s*|\s(?=\S))/i, '').replace(/\s+/g, ' ').trim().replace(/^[?-]*$/, '') || null;
+export function mergeVehicle(v, detail, all = []) {
+  const cur = ((detail && detail.vehicles) || []).find((e) => e.slugs.includes(v.slug)) || {}, own = cur.spec || {};
+  const S = { ...v.spec, src: {}, dropped: [] };
+  for (const k of SPEC_KEYS) {
+    if (own[k]) [S[k], S.src[k]] = own[k];
+    else if (own[k] === null || !S[k]) { if (own[k] === null && S[k]) S.dropped.push(k); S[k] = null; }
+  }
+  if (S.src.leo) S.leoBy = detail.sources[S.src.leo].by;            // fırlatma sayfası kaynağı adıyla yazar
+  if (cur.nose) S.nose = true;
+  if (cur.fairingD) S.fairingD = cur.fairingD;
+  let st = S.stages;
+  if (cur.stagesFrom) {
+    const from = (all.find((x) => x.slug === cur.stagesFrom.slug) || v).spec.stages;
+    st = st.map((s) => { const f = from.find((x) => x.no === cur.stagesFrom.map[s.no]); return f ? { ...f, no: s.no, mult: s.mult } : s; });
+  }
+  st = st.map((s) => (isStage(s) ? { ...s, mass: s.mass || null, thrust: s.thrust || null } : s));   // GCAT'te 0: bilinmiyor
+  // yan yana üç gövde GCAT'te bazen "1. kademe × 3" yazılır (Lijian-2): ortadaki 1. kademe, ötekiler yan itici
+  const one = st.find((s) => s.no === '1');
+  if (one && one.mult > 1 && !st.some((s) => s.no === '0')) st = [{ ...one, no: '0', mult: one.mult - 1 }, ...st.map((s) => (s === one ? { ...one, mult: 1 } : s))];
+  // motor başına itki kademenin itkisiyle 2,5 kattan çok çelişiyorsa ya da kademe itkisi yokken 1. kademeninkini aşıyorsa (GCAT YF-85: 4000 kN)
+  // birim ya da sayı yanlıştır; hangisi olduğu bilinmediğinden motor başına değer gösterilmez
+  const t1 = one && one.thrust;
+  st = st.map((s) => {
+    const T = isStage(s) && s.eng && s.eng.thrust ? s.eng.thrust * (s.neng || 1) : 0;
+    const bad = T && (s.thrust ? T > 2.5 * s.thrust || T < 0.4 * s.thrust : t1 && s.no > '1' && T > t1);
+    return bad ? { ...s, eng: { ...s.eng, thrust: null } } : s;
+  });
+  S.stages = st;
+  const sum = (f, k) => st.filter((s) => isStage(s) && f(s)).reduce((n, s) => n + (s.mult || 1) * (s[k] || 0), 0);
+  const drop = (k) => { if (S[k] != null && !S.src[k]) { S[k] = null; S.dropped.push(k); } };
+  if (S.launchMass && sum(() => true, 'mass') > 1.2 * S.launchMass) drop('launchMass');
+  if (S.launchMass && S.thrust && S.thrust < S.launchMass * G0) {
+    const t0 = sum((s) => s.no === '0' || s.no === '1', 'thrust');
+    drop('thrust'); if (t0 && t0 < S.launchMass * G0) drop('launchMass');   // kademe itkisi de yetmiyorsa kütle de yanlış
+  }
+  // rampada patlayan araç (GCAT sonucu E; ör. Amos 6) fırlatılmamıştır: fırlatma sayısına, orana ve son fırlatma tarihine girmez
+  const flown = v.launches.filter((l) => l.outcome !== 'E'), pad = v.launches.length - flown.length;
+  const stats = pad ? { ...v.stats, total: flown.length, pad, first: flown.length ? flown[0].date : null, last: flown.length ? flown[flown.length - 1].date : null } : { ...v.stats, pad: 0 };
+  return { ...v, spec: S, stats, launches: v.launches.map((l) => ({ ...l, flight: flightNo(l.flight) })) };
+}
+
 // kademe tanımları: sayfa ve 3B görünüm için tek kaynak. Kaporta ve uçak (F, A, C) kademe değildir.
 export function stageList(vehicle, detail) {
   const S = vehicle.spec.stages.filter((s) => /^[0-9]$/.test(s.no)).slice().sort(stageOrder);

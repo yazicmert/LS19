@@ -27,7 +27,7 @@ async function page(kind, o) {
     await sleep(r.status === 429 ? 15 * 60_000 : 10_000 * k);                     // sınır: çeyrek saat bekle
   }
 }
-async function all(kind) { const first = await page(kind, 0), out = [...first.results]; for (let o = 100; o < first.count; o += 100) out.push(...(await page(kind, o)).results); return out; }
+async function all(kind) { const first = await page(kind, 0), out = [...first.results]; for (let o = 100; o < first.count; o += 100) out.push(...(await page(kind, o)).results); if (out.length < first.count || new Set(out.map((x) => x.id)).size !== out.length) throw new Error(`LL2 ${kind}: sayfalar tutmuyor (${out.length} / ${first.count})`); return out; }
 const L = await all('crew'), A = await all('astro');
 if (L.length < 400 || A.length < 700) throw new Error(`LL2 eksik: ${L.length} uçuş, ${A.length} astronot`);
 
@@ -86,6 +86,8 @@ if (!as('yuri-gagarin') || !as('yuri-gagarin').cc.includes('SU')) bad.push('Gaga
 if (!as('neil-armstrong') || as('neil-armstrong').nf !== 2) bad.push('Armstrong uçuşları');
 if (flights.filter((f) => f.sub).length < 80) bad.push('alt yörünge az');
 if (bad.length) { console.error(`insanli yazılmadı: ${bad.join(', ')}`); process.exit(1); }
+// önceki dosyayla: uçuş ve astronot sayısı yalnız artar (LL2 tek tük yinelenen kaydı silebilir)
+if (fs.existsSync(OUT)) { const e = JSON.parse(fs.readFileSync(OUT, 'utf8')); if (flights.length < e.flights.length - 2 || astronauts.length < e.astronauts.length - 5) { console.error(`insanli yazılmadı: kayıt azaldı (${e.flights.length} uçuş, ${e.astronauts.length} astronot → ${flights.length}, ${astronauts.length})`); process.exit(1); } }
 fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'The Space Devs, Launch Library 2 (ll.thespacedevs.com)', flights, astronauts }) + '\n');
 const summary = `${flights.length} insanlı uçuş (${flights.filter((f) => f.sub).length} alt yörünge), ${astronauts.length} astronot (${astronauts.filter((a) => a.nf).length} uçmuş).`;
 console.log(summary);

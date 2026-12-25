@@ -7,7 +7,7 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date, tblName } from '@/lib/i18n';
+import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
 import { MS_RETRIEVED, MS_GCAT, nameOf } from '@/lib/gorevler';
 import { PROGRAMS, programBySlug } from '@/lib/programs';
 import { programMissions, programStats } from '@/lib/programStats';
@@ -27,10 +27,10 @@ export default async function Program({ params }) {
   const link = (m) => <Link href={`/${lang}/missions/${m.id}`}>{nameOf(m, lang)}</Link>;
   const rows = [
     ['Σ', P.rows.n, num(lang, S.n, 0)],
-    ['✓', P.rows.ok, num(lang, S.ok, 0), null, null, [P.rate(num(lang, S.rate, 0)), S.part ? P.partial(num(lang, S.part, 0)) : null].filter(Boolean).join(' · ')],
+    ['✓', P.rows.ok, num(lang, S.ok, 0), null, null, [P.rate(pct(lang, S.rate)), S.part ? P.partial(num(lang, S.part, 0)) : null].filter(Boolean).join(' · ')],
     ['✗', P.rows.fail, num(lang, S.fail, 0)],
-    ['t₀', P.rows.first, link(S.first), null, 'text', S.first.d],
-    ['tₙ', P.rows.last, link(S.last), null, 'text', S.last.d],
+    ['t₀', P.rows.first, link(S.first), null, 'text', dateText(lang, S.first.d)],
+    ['tₙ', P.rows.last, link(S.last), null, 'text', dateText(lang, S.last.d)],
     ['i:globe', P.rows.country, <CountryLinks key="cc" lang={lang} keys={p.cc} what="ms" sep=", " />, null, 'text'],
     ['i:flag', P.rows.agency, p.ag.join(', '), null, 'text'],
     ['i:rocket', P.rows.rockets, S.rockets.map((r, i) => <span key={r.lv}>{i ? ', ' : ''}{r.lvs ? <Link href={`/${lang}/rockets/${r.lvs}`}>{r.lv}</Link> : r.lv} ({num(lang, r.n, 0)})</span>), null, 'text'],
@@ -39,7 +39,7 @@ export default async function Program({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath={`/missions/programs/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{P.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions/programs`}>{P.title}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{P.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions/programs`}>{P.title}</Link></nav>
         <header className="rec__head">
           <p className="rec__kicker">{P.kicker} · {S.y0 === S.y1 ? S.y0 : `${S.y0}–${S.y1}`}</p>
           <h1 className="rec__title">{p.name[lk]}</h1>

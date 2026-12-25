@@ -1,7 +1,7 @@
 // görev yolları sahneleri (data/yollar.json; scripts/yollar.mjs): yer ("mars", "saturn/titan") → yollar; gezegen sahnelerinin uyduları.
 // Sahne bileşenine giden her şey düz veri (istemci bileşeni; işlev geçmez).
 import DATA from '../data/yollar.json';
-import { META, MOON_META } from './planets';
+import { META, MOON_META, miniTex } from './planets';
 import { smallBySlug, smallModel } from './smallbodies';
 
 export const TJ_RETRIEVED = DATA.retrieved;
@@ -14,8 +14,8 @@ export function sceneBody(place) {
   if (!m) return { tex: `/tex/${META[p].tex}`, ring: META[p].ring ? `/tex/${META[p].ring}` : null, rot, sun };
   const mm = MOON_META[m] || {}; return { tex: mm.tex ? `/gok/tex/${mm.tex}` : null, ring: null, rot, sun };
 }
-// gezegen sahnesindeki uydular (uydu sahnelerinde yok)
-export const sceneMoons = (place) => (place.includes('/') ? [] : (DATA.moons[place] || []).map((m) => ({ ...m, tex: MOON_META[m.slug] && MOON_META[m.slug].tex ? `/gok/tex/${MOON_META[m.slug].tex}` : null })));
+// gezegen sahnesindeki uydular (uydu sahnelerinde yok); sahnede küçücük küreler: küçük doku yeter (Satürn'de tam dokular 3 MB)
+export const sceneMoons = (place) => (place.includes('/') ? [] : (DATA.moons[place] || []).map((m) => ({ ...m, tex: MOON_META[m.slug] && MOON_META[m.slug].tex ? miniTex(MOON_META[m.slug].tex) : null })));
 // bir aracın sahneleri: gittiği yerlerden yolu olanlar (gerçek önce)
 export function craftScenes(id) {
   const out = [];

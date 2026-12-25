@@ -6,10 +6,10 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { StackChart, RankList } from '@/components/GvStats';
 import { pageMeta } from '@/lib/seo';
-import { t, num, date } from '@/lib/i18n';
+import { t, num, pct, date } from '@/lib/i18n';
 import { MS_RETRIEVED, MS_GCAT } from '@/lib/gorevler';
 import { AS_RETRIEVED } from '@/lib/insanli';
-import { fmtDur } from '@/lib/duration';
+import { fmtDur, fmtEva } from '@/lib/duration';
 import { countryLabel } from '@/lib/country';
 import { headline, launchesPerYear, outcomePerDecade, kindPerDecade, crewedPerYear, topTime, topEva, peopleByCountry } from '@/lib/gvstats';
 
@@ -26,7 +26,7 @@ const OK_CLS = { S: 'ser--1', P: 'ser--4', F: 'ser--2' };
 const CREW_CLS = { orb: 'ser--1', sub: 'ser--2' };
 
 export default async function GvStatsPage({ params }) {
-  const { lang } = await params, L = t(lang), T = L.gvs, n0 = (x) => num(lang, x, 0), pc = (x) => `${n0(Math.round(x))}%`;
+  const { lang } = await params, L = t(lang), T = L.gvs, n0 = (x) => num(lang, x, 0);
   const tot = (c) => c.buckets.reduce((s, b) => s + b.total, 0), sum = (c, j) => c.buckets.reduce((s, b) => s + b.vals[j], 0);
   const yearBuckets = (c) => c.buckets.map((b) => ({ key: b.key, label: String(b.key), vals: b.vals, total: b.total, tick: b.key % 5 === 0 }));
   const decBuckets = (c) => c.buckets.map((b) => ({ key: b.key, label: T.decade(b.key), vals: b.vals, total: b.total, tick: true }));
@@ -37,7 +37,7 @@ export default async function GvStatsPage({ params }) {
     [T.tiles.span, n0(H.yTo - H.yFrom + 1), T.tilesSub.span(H.yFrom, H.yTo)],
   ];
   const ccTop = LPY.series.map((k, j) => [k, sum(LPY, j)]).filter(([, v]) => v).map(([k, v]) => `${T.grp[k]} ${n0(v)}`).join(', ');
-  const okRows = OPD.buckets.filter((b) => b.total).map((b) => `${T.decade(b.key)}: ${T.ok.S} ${pc((b.vals[0] / b.total) * 100)}`).join('; ');
+  const okRows = OPD.buckets.filter((b) => b.total).map((b) => `${T.decade(b.key)}: ${T.ok.S} ${pct(lang, b.vals[0] / b.total)}`).join('; ');
   const kindRows = KPD.buckets.filter((b) => b.total).map((b) => `${T.decade(b.key)}: ${KPD.series.map((k, j) => (b.vals[j] ? `${L.gv.kinds[k]} ${n0(b.vals[j])}` : null)).filter(Boolean).join(', ')}`).join('; ');
   // grafik parçası → görev listesi (alt yörünge hariç: sayılar grafikteki parçayla aynı)
   const lnk = (b, sk) => ({ base: `/${lang}/missions?orb=1`, b, s: sk, label: T.seg });
@@ -47,7 +47,7 @@ export default async function GvStatsPage({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath="/missions/stats" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label="breadcrumb"><Link href={`/${lang}/missions`}>{T.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{T.back}</Link></nav>
         <h1 className="page__title">{T.title}</h1>
         <p className="page__lead">{T.lead(n0(H.launches), n0(H.people), H.yFrom, H.yTo)}</p>
 
@@ -79,7 +79,7 @@ export default async function GvStatsPage({ params }) {
           <RankList id="gvs-time" title={T.timeT} lead={T.timeLead} aria={T.timeAria}
             rows={rankRows(TIME, (v) => fmtDur(lang, v, 2), (a) => `${countryLabel(lang, a.cc)} · ${T.flights(n0(a.x))}`)} />
           <RankList id="gvs-eva" title={T.evaT} lead={T.evaLead} aria={T.evaAria}
-            rows={rankRows(EVA, (v) => fmtDur(lang, v, 2), (a) => `${countryLabel(lang, a.cc)} · ${T.eva(n0(a.x))}`)} />
+            rows={rankRows(EVA, (v) => fmtEva(lang, v), (a) => `${countryLabel(lang, a.cc)} · ${T.eva(n0(a.x))}`)} />
           <RankList id="gvs-pcc" title={T.ccPT} lead={T.ccPLead} aria={T.ccPAria}
             rows={PCC.map((r) => ({ k: r.k, name: countryLabel(lang, r.k), v: r.v, text: T.persons(n0(r.v)) }))} />
         </section>

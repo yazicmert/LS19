@@ -9,6 +9,8 @@ export const META = {
   saturn: { cls: 'gas', tex: 'saturn.jpg', ring: 'saturn_ring.png' }, uranus: { cls: 'ice', tex: 'uranus.jpg' }, neptune: { cls: 'ice', tex: 'neptune.jpg' },
   pluto: { cls: 'dwarf', tex: 'pluto.webp', partial: true, face: 180, pitchMin: -0.2 },   // bütün küre (NASA Eyes, New Horizons); partial: görüntülenmemiş güney gri; face: dizindeki diskin ortasındaki boylam (kalp)
 };
+// kart ve ölçek şeridindeki küçük diskler: aynı dokuların 640 piksellik kopyası (public/mini/; tam doku yalnız kürede: Merkür tek başına 1,6 MB)
+export const miniTex = (tex) => `/mini/${tex.replace(/\.\w+$/, '.webp')}`;
 export const BODIES = DATA.bodies, PL_RETRIEVED = DATA.retrieved, PL_GCAT = DATA.gcatUpdated;
 export const bodyBySlug = (slug) => BODIES.find((b) => b.slug === slug) || null;
 const earth = BODIES.find((b) => b.key === 'Earth');
@@ -21,7 +23,7 @@ export function derived(b) {
     perD: P.perY * 365.25, rotH: Math.abs(P.rot) * 24, retro: P.rot < 0, tempC: b.temp != null ? b.temp - 273.15 : null,
   };
 }
-export const KINDS = ['orbit', 'landed', 'rover', 'probe', 'impact', 'flyby', 'landFail', 'missed', 'lost', 'failed'];
+export const KINDS = ['orbit', 'landed', 'rover', 'probe', 'impact', 'flyby', 'landFail', 'missed', 'noOrbit', 'silent', 'lost', 'failed'];
 export function kindCounts(missions) {
   const c = Object.fromEntries(KINDS.map((k) => [k, 0]));
   for (const m of missions) for (const k of m.kinds) c[k]++;

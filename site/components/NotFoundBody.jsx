@@ -4,13 +4,14 @@
 // künye bandı iç sayfalarla aynı, sayı satırı yok. app/global-not-found.jsx ve app/[lang]/not-found.jsx kullanır
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { isLang, t } from '@/lib/i18n';
+import { LANGS } from '@/lib/config';
+import { kabuk } from '@/lib/i18nKabuk';
 import { ArrowRight } from '@/components/Icon';
 import Mark from '@/components/Mark';
 
 export default function NotFoundBody() {
-  const [lang, setLang] = useState('en'), L = t(lang);
-  useEffect(() => { const seg = window.location.pathname.split('/')[1]; if (isLang(seg)) setLang(seg); }, []);
+  const [lang, setLang] = useState('en'), L = kabuk(lang);
+  useEffect(() => { const seg = window.location.pathname.split('/')[1]; if (LANGS.includes(seg)) setLang(seg); }, []);
   useEffect(() => { document.documentElement.lang = lang; document.title = `${L.nf.title} · lookstar19`; }, [lang, L]);
   return (
     <>

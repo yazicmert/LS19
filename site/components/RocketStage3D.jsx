@@ -1,6 +1,7 @@
 'use client';
 // roketin kademeli 3B görünümü (lib/rocket3d.js): bütün yığın, ayrık kademeler (eksen boyunca açılır, yan iticiler dışa kayar) ve seçilen
 // kademenin kesiti (tanklar, besleme hattı, motorlar, kaynakta yazan parçalar). Kademeye ya da parçaya dokununca üst bileşene bildirir.
+// Görünüm ekrandan çıkınca çizim döngüsü durur; sayfadan ayrılınca geometri, malzeme ve WebGL bağlamı bırakılır.
 // Geçişler canlandırılır; azaltılmış hareket tercihinde anında. three yalnız bu bileşen açılınca yüklenir (ModelViewer gibi).
 import { useEffect, useRef, useState } from 'react';
 
@@ -12,8 +13,9 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
   const cb = useRef({ onStage, onPart });
   useEffect(() => { cb.current = { onStage, onPart }; }, [onStage, onPart]);
   useEffect(() => {
-    let disposed = false, raf = 0, ro = null, renderer = null, cleanup = () => {};
+    let disposed = false, raf = 0, ro = null, io = null, renderer = null, cleanup = () => {};
     const el = host.current; if (!el) return undefined;
+    let scene = null;
     (async () => {
       try {
         const THREE = await import('three');
@@ -24,7 +26,7 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
-        const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 3 / 4, 0.05, 2000);
+        scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(28, 3 / 4, 0.05, 2000);
         const sun = new THREE.DirectionalLight(0xfff4e6, 3.1); sun.position.set(3.2, 1.6, 2.4); scene.add(sun);
         const fill = new THREE.DirectionalLight(0xc9d3ff, 0.6); fill.position.set(-2, -0.5, 1.5); scene.add(fill);
         scene.add(new THREE.HemisphereLight(0xc9d3ff, 0x0b1660, 0.45));
@@ -44,7 +46,7 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
           const g = new THREE.Group(), shell = R.buildPieceShell(THREE, p); g.add(shell.group); g.position.y = p.y0;
           const st = byKey.get(p.key), seg = p.segs[p.segs.length - 1];
           let inner = null;
-          if (st && seg.kind === 'stage') { inner = mkInner(st, seg); inner.position.y = seg.y - p.y0; g.add(inner); }
+          if (st && seg.kind === 'stage') { inner = mkInner(st, { ...seg, l: R.stageBody(seg) }); inner.position.y = seg.y - p.y0; g.add(inner); }
           root.add(g); units.push({ key: p.key, piece: p, group: g, shell, inner, base: new THREE.Vector3(0, p.y0, 0), booster: null, seg });
         }
         const bst = byKey.get('0');
@@ -172,15 +174,18 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
           cam.position.set(0, 0, z); cam.near = z / 200; cam.far = z * 4 + cur.h; cam.updateProjectionMatrix(); cam.lookAt(0, 0, 0);
           renderer.render(scene, cam); raf = requestAnimationFrame(frame);
         };
-        raf = requestAnimationFrame(frame);
+        // ekran dışındayken (telefonda metin okunurken) çizilmez: işlemci ve pil boşa gitmesin
+        io = new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) { last = performance.now(); raf = requestAnimationFrame(frame); } }, { rootMargin: '80px' });
+        io.observe(el);
         setState('ready');
       } catch (e) {
         if (!disposed) setState('error');
       }
     })();
     return () => {
-      disposed = true; cancelAnimationFrame(raf); cleanup(); if (ro) ro.disconnect(); api.current = null;
-      if (renderer) { renderer.dispose(); renderer.domElement.remove(); }
+      disposed = true; cancelAnimationFrame(raf); cleanup(); if (ro) ro.disconnect(); if (io) io.disconnect(); api.current = null;
+      if (scene) scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      if (renderer) { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); }
     };
   }, [spec, stages]);
   useEffect(() => { if (state === 'ready' && api.current) api.current.set(sel, view, part); }, [sel, view, part, state]);
