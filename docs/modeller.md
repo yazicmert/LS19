@@ -75,7 +75,7 @@ cp <depo>/tools/ksc_modelleri.mjs . && node ksc_modelleri.mjs      # → out/ksc
 
 ## 6. Temsili uydu tipleri (lookstar19 uydu sayfaları)
 
-NASA modeli olmayan uydular için 943 model Blender'da betikle üretilir; sayfada (`/sat/[norad]`) yalnız uyduya özgü 353'ü gösterilir (~12 900 uydu). Uyduyu özgün olarak çizemiyorsak 3B hiç gösterilmez, yalnız yörünge çizimi kalır. Dosyalar git'te değil, `tip` paketindedir ([varliklar.md](varliklar.md)); LS19 bunları kullanmaz.
+NASA modeli olmayan uydular için 943 model Blender'da betikle üretilir; sayfada (`/sat/[norad]`) yalnız uyduya özgü 354'ü gösterilir (~13 150 uydu). Uyduyu özgün olarak çizemiyorsak 3B hiç gösterilmez, yalnız yörünge çizimi kalır. Dosyalar git'te değil, `tip` paketindedir ([varliklar.md](varliklar.md)); LS19 bunları kullanmaz.
 
 - `tools/uydu_tipleri.py`: ortak parçalar (gövde, panel, çanak, folyo…) ve 50 temel model (takımyıldızlar, küpsatlar, genel gövdeler).
 - `tools/uydu/<grup>.py`: tek tek çizilen 893 tasarım (~2 900 uydu); eşleme ve kaynaklar `site/lib/uydu/<grup>.js`.
@@ -84,6 +84,7 @@ NASA modeli olmayan uydular için 943 model Blender'da betikle üretilir; sayfad
 Sayfada modelin neye dayandığı yazar:
 
 - **resimden** (`img`, 336 tasarım, ~960 uydu): tasarımın yayımlanmış bir resmine bakılarak çizildi, sonra resimle yan yana karşılaştırıldı. Bağlantı sayfada. Resim yakın bir uydunun ise etikette yazar. Ölçüler GCAT'tan; belgede görülen ölçü varsa (`ref`) o esas alındı.
+- **Qianfan**: çizimi yayımlanan iki animasyon karesine bakılarak yapıldı (arXiv 2409.20432, Şekil 5; `lib/sattype.js` `IMG`). Animasyonun iki üreticiden hangisinin uydusunu gösterdiği yazmadığı için sayfada yaklaşık diye geçer. **Kuiper** çizilmedi: Amazon'un yayımladığı görüntüler seçilemiyor, makaledeki şema (arXiv 2601.07708, Şekil 4) yazarların tahmini.
 - **yalnız katalogdan** (557 tasarım): kullanılabilir resim bulunamadı, bu yüzden **gösterilmez**. Resim bulunursa model resme göre düzeltilir, `img` eklenir ve sayfada görünür.
 - `approx: true`: tasarımın biçimi de kesin değil (resim varsa: sanatçı çizimi, yakın uydu ya da kısmi görünüm); sayfa bunu yazar.
 

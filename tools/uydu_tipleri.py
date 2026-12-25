@@ -204,10 +204,24 @@ def kuiper():                                                       # az görün
     s.box('beyaz', (.6, .8, .12), (-.4, 0, .3)); s.box('siyahmli', (.45, .6, .18), (.35, 0, .32)); s.thruster((.7, 0, .25), .07); [s.tracker((-.75, y, .25), .05, (0, -30, 0)) for y in (-.4, .4)]
     s.wings(1.25, 1.35, .9, .08, segs=3, yoke=.3, cell='hucre_koyu', cs=.1); s.export('kuiper')
 @tip
-def qianfan():
-    s = S(); s.box('gumus', (3, 1.6, .28)); s.box('altin', (2.8, 1.4, .06), (0, 0, .17)); [s.box('beyaz', (.62, .62, .05), (x, y, -.17)) for x in (-.95, -.25) for y in (-.37, .37)]
-    [s.dish(.22, (.85, y, -.28), (180, 0, 0), fd=.35) for y in (-.38, .38)]; s.box('koyu', (.5, .5, .25), (-.7, 0, .3)); s.thruster((-1.2, .4, .18), .08); s.tracker((1.2, .5, .17), .06, (25, 0, 0))
-    s.array(1.6, 6.5, (1.5, 0, .1), segs=8, yoke=.5, cs=.12); s.export('qianfan')
+def qianfan():                                                      # yayımlanan iki resme göre (arXiv 2409.20432, Şekil 5); plaka boyu GCAT (3 m), öbür oranlar resimden; Dünya yüzünde 3 faz dizili anten
+    s = S(1.2); s.box('beyaz', (1.5, 3, .16)); s.box('gri', (1.44, 2.94, .05), (0, 0, -.1))
+    for y in (-1, 0, 1): s.box('koyu', (1.2, .86, .05), (0, y, -.14)); s.patches(10, 8, 1.1, .78, (0, y, -.17), .03, 'yama', seg=6)
+    # üst yüz: menteşe yanında folyo kapak, küçük altın parçalar
+    s.box('altin', (.34, .62, .03), (.52, -.55, .09), bev=0)
+    for x, y in ((.35, .85), (.0, .8), (.25, .2), (-.12, -.45), (-.2, -.75), (.2, -1.0)): s.box('altin', (.09, .09, .03), (x, y, .09), bev=0); s.cyl('altin', .035, .1, (x, y, .14), seg=12)
+    # yakın uzun kenar: kutu, dik altın kap, yatay altın depo, iki dikme
+    s.box('gri', (.3, .8, .3), (-.9, .95, -.12)); s.box('koyu', (.2, .3, .2), (-.95, 1.0, .08)); s.tube('altin', .17, .46, (-.95, .15, -.02), th=.12); s.cyl('koyu', .14, .03, (-.95, .15, .06)); s.box('gri', (.12, .14, .14), (-.78, .15, -.03))
+    s.cyl('altin', .2, .5, (-.97, -.6, -.06), (90, 0, 0)); [s.lathe('altin', [(.2, 0), (.17, .07), (.09, .11), (0, .12)], (-.97, -.6 + d * .25, -.06), (-90 * d, 0, 0)) for d in (1, -1)]; [s.rod('koyu', (-.72, y, -.04), (-.85, y, -.06), .025) for y in (-.45, -.75)]
+    for y in (-1.1, -1.28): s.box('gri', (.12, .1, .06), (-.8, y, 0)); s.cyl('altin', .045, .2, (-.83, y, .1), seg=12)
+    s.box('altin', (.3, .3, .26), (.62, -1.62, -.02)); s.box('koyu', (.2, .25, .12), (-.35, -1.6, -.04))
+    # uç: folyo ayaklı kap ve iki çanak
+    s.box('altin', (.36, .36, .04), (.6, 1.3, .1), bev=0); s.lathe('altin', [(.1, 0), (.1, .08), (.15, .12), (.17, .32), (.15, .32), (.12, .14), (0, .12)], (.6, 1.35, .11))
+    for x, y, m, r in ((.32, 1.86, 'koyu', (0, -50, 0)), (-.32, 1.9, 'beyaz', (0, -65, 0))): s.dish(.27, (x, y, .02), r, m=m, fd=.4); s.rod('koyu', (x, 1.48, -.03), (x + .02, y - .04, 0), .035); s.cyl('koyu', .06, .14, (x, 1.62, -.02), (90, 0, 0), seg=12)
+    # tek güneş paneli: hücreli yamuk ilk bölme, 4 dikdörtgen bölme
+    s.cyl('metal', .07, .28, (.86, -.12, .05), (0, 90, 0), seg=14); X, W, T = 1.0, 2.1, 1.05
+    s.prism('metal', [(X, -.32), (X + T, -.12 - W / 2), (X + T, -.12 + W / 2), (X, .08)], .03, (0, 0, .05)); t = bmesh.new(); q = [t.verts.new(v) for v in ((X + .04, -.29, 0), (X + T - .04, -.12 - W / 2 + .07, 0), (X + T - .04, -.12 + W / 2 - .07, 0), (X + .04, .05, 0))]; t.faces.new(q); r = bmesh.ops.extrude_face_region(t, geom=t.faces[:]); bmesh.ops.translate(t, vec=(0, 0, .006), verts=[v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]); s.put('hucre_koyu', t, (0, 0, .066), uv=1 / .24)
+    s.array(W, 4.4, (X + T + .03, -.12, .05), segs=4, t=.03, cell='hucre_koyu', cs=.12, back='karbon'); s.export('qianfan')
 @tip
 def guowang():
     s = S(); s.box('altin', (1.5, 1.2, 2.2)); s.box('beyaz', (1.3, .03, 1.8), (0, .62, 0)); s.box('gri', (1.6, 1.3, .08), (0, 0, -1.12)); s.box('beyaz', (.62, 1, .06), (-.38, 0, -1.19)); s.box('beyaz', (.62, 1, .06), (.38, 0, -1.19)); s.patches(5, 8, .56, .94, (-.38, 0, -1.23), .035, 'yama'); s.patches(5, 8, .56, .94, (.38, 0, -1.23), .035, 'yama')
