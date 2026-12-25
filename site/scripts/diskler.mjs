@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const PX = 216, BUYUK = { jupiter: 512, saturn: 512 };                 // 72 px'in 3 katı; şeritte 254 ve 212 px görünen ikisi 2 kat
-// [{ ad, tex, face, px }]; ad: dokunun uzantısız adı (diskTex ile aynı)
+// kaydın kendi dokusu (layers içindekiler değil); orta boylam: face, yoksa kürenin açılış yüzü (view). [{ ad, tex, face, px }]; ad: dokunun uzantısız adı (diskTex ile aynı)
 export function diskListesi(kaynak) {
-  return [...kaynak.matchAll(/\{[^{}]*\btex: '([\w-]+)\.(\w+)'[^{}]*\}/g)].map(([kayit, ad, uz]) => ({ ad, tex: `${ad}.${uz}`, face: Number((/\bface: (-?\d+)/.exec(kayit) || [])[1] || 0), px: BUYUK[ad] || PX }));
+  return [...kaynak.matchAll(/\b\w+: \{ (?:cls: '\w+', )?tex: '([\w-]+)\.(\w+)'[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g)].map(([kayit, ad, uz]) => ({ ad, tex: `${ad}.${uz}`, face: Number((/\bface: (-?\d+)/.exec(kayit) || /\bview: (-?\d+)/.exec(kayit) || [])[1] || 0), px: BUYUK[ad] || PX }));
 }
 // eşdikdörtgen dokudan ortası `face` boylamında olan 180°'lik kare; 180° sınırında sarar. u = (boylam + 180) / 360
 export async function diskYap(sharp, dosya, { face = 0, px = PX } = {}) {

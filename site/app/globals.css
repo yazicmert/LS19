@@ -987,6 +987,8 @@ a.flag { text-decoration: none; }
 .gvp__f { display: block; height: calc(var(--f, 0) * 100%); background: var(--ink); }
 .gvp__axis { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
 .pg__stage { aspect-ratio: 1 / 1; }
+.pg__cap { flex-wrap: wrap; align-items: center; }
+.pg__lay { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 
 /* gezegen uyduları ve araç sayfaları */
 .rec__kicker { margin: 0 0 6px; font-family: var(--f-mono), monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }

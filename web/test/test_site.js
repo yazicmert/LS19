@@ -689,7 +689,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const mod = rd('../../site/scripts/modeller.mjs');
   check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
-    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f))
+    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['planets/venus.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f)) && !/mars\.jpg|saturn_ring\.png/.test(mod)
     && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
     && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
 }
@@ -750,6 +750,15 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /New Horizons/.test(en.pl.partial) && /polar night/.test(en.pl.partial) && /kutup gecesi/.test(tr.pl.partial) && en.pl.partial !== tr.pl.partial
     && /META\[slug\]\.partial \? <p className="note">\{P\.partial\}/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
     && /diskTex\(META\[b\.slug\]\.tex\)/.test(IX) && /face: Number/.test(rd('../../site/scripts/diskler.mjs')) && /% w\)/.test(rd('../../site/scripts/diskler.mjs')) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
+}
+// 5o2) gezegen küreleri (kullanıcı: "3d sini iyileştirsin tabi ki varsa data yoksa sallamasyon olmasın"): her doku belgeli kaynaktan, pakette, iki dilde anlatılır
+{
+  const GD = rd('../../tools/model/gezegen_doku.py'), gok = JSON.parse(rd('../../varliklar.json')).paketler.gok.dosyalar, wf = rd('../../.github/workflows/gezegen-varliklari.yml'), slugs = ['mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  check('gezegen küreleri: dokular betikten ve gok paketinde; iş akışı üretir; her kürenin kaynağı ve eksiği iki dilde; kaynaklar sayfasında',
+    ['mercury', 'mercury_normal', 'venus_radar', 'earth_viirs', 'earth_bluemarble', 'mars', 'mars_normal', 'jupiter', 'saturn'].every((n) => gok[`web/gok/gezegen/${n}.webp`] && gok[`web/gok/gezegen/${n}_2k.webp`])
+    && ['moon_normal', 'saturn_ring', 'uranus', 'neptune'].every((n) => gok[`web/gok/gezegen/${n}.webp`]) && (wf.match(/tools\/model\/gezegen_doku\.py/g) || []).length >= 3
+    && slugs.every((s) => en.pl.globe[s] && tr.pl.globe[s] && en.pl.globe[s] !== tr.pl.globe[s]) && Object.keys(en.pl.layers).join() === Object.keys(tr.pl.layers).join()
+    && ['PIA07782', 'PIA11141', 'PIA11142', 'PIA00032', 'PIA00046'].every((k) => GD.includes(k) && en.pl.src('x', 'y').includes(k) && tr.pl.src('x', 'y').includes(k)));
 }
 // 5p) ülke bilgisi ve ülke süzgeci (kullanıcı: "tüm roket, misyonlara ve uydulara ülke bilgisi de eklesin, ülkelerin uydularını, roketlerini
 //     ya da misyonlarını görebilelim"): GCAT devlet kodları → lib/country.js anahtarı (ISO; SU ve I-ESA gibi kuruluşlar kendi kodlarıyla),
