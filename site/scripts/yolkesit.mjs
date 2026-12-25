@@ -26,6 +26,12 @@ export function chordShare(p) {
 }
 export const KIRIS = 0.02;                                                      // bundan çoğu: yol seyrek örneklenmiş, çizilemez
 export const broken = (segs) => segs.some((s) => chordShare(s.p) > KIRIS);
+// örneklenmiş yolda (pts: [{x, y, z}] km) iki ucu dışarıda olup cismin içinden geçen ilk doğru parçasının başı; yoksa −1. Haftalarca alçalan varışta
+// (Danuri, SLIM) örnek aralığı alçak turdan uzundur: yol bu noktada kesilir, yakalanma görünür, alçak turlar bilim kesitinde kalır
+export function kirisAt(pts, R) {
+  for (let i = 0; i + 1 < pts.length; i++) if (chordShare([pts[i], pts[i + 1]].flatMap((q) => [q.x / R, q.y / R, q.z / R])) > 0) return i;
+  return -1;
+}
 // geçişler: EN tek geçiş; yeni kayıtlarda EO/EAO (sonraki karşılaşmaya gitti). Uzak noktası artı olan EO kapalı yörüngedir, geçiş değil
 export const isPass = (e) => (e.s === 'EN' || (/^(EO|EAO)$/.test(e.s || '') && !(e.apo > 0))) && e.peri != null && !e.plan;
 export const closestPass = (events, place) => events.filter((e) => e.at === place && isPass(e)).sort((x, y) => x.peri - y.peri)[0] || null;

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { landKind, idle, encounter, gorevler, laterOrbit, SONUC } from '../scripts/gorevsonuc.mjs';
-import { closestPass, wide, early, schematic, minR } from '../scripts/yolkesit.mjs';
+import { closestPass, wide, early, schematic, minR, kirisAt, chordShare } from '../scripts/yolkesit.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), J = (f) => JSON.parse(fs.readFileSync(path.join(SITE, f), 'utf8')), R = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
 let bad = 0;
@@ -69,6 +69,11 @@ for (const [pl, ts] of Object.entries(Y.scenes)) for (const t of ts) {
   if (t.el && !(t.el.rp >= 1)) uzak.push(`${c.name}@${pl} yüzeyin altında`);
 }
 ok('geçiş yolu en yakın geçişin olayını gösterir, şematik yörünge yüzeyin altına inmez', !uzak.length, uzak.join());
+{ // 40 günde 4000 km'den 100 km'ye alçalan varış, saatte bir örnek: kesilen yol cismin içinden geçmez ve yakalanmayı (yakın bölgeyi) gösterir
+  const R = 1737.4, GM = 4902.8, yol = []; let aci = 0; for (let h = 0; h < 960; h++) { const r = R + 100 + 3900 * Math.max(0, 1 - h / 500), n = Math.sqrt(GM / r ** 3) * 3600; aci += n; yol.push({ x: r * Math.cos(aci), y: r * Math.sin(aci), z: 0 }); }
+  const j = kirisAt(yol, R), duz = (l) => l.flatMap((q) => [q.x / R, q.y / R, q.z / R]);
+  ok('yavaş alçalan varış ilk kirişte kesilir', chordShare(duz(yol)) > 0.3 && j > 50 && chordShare(duz(yol.slice(0, j + 1))) === 0 && kirisAt(yol.slice(0, j + 1), R) === -1, `${j}`);
+}
 ok('yol yardımcıları: uzak pencere, erken biten varış, en yakın geçiş', wide([{ p: [900, 0, 0, 800, 0, 0] }], 1000, 100) && !wide([{ p: [1.2, 0, 0] }], 1000, 100) && early({ p: [300, 0, 0, 160, 0, 0] }, 3390, 26843) && minR([3, 4, 0, 6, 8, 0]) === 5
   && closestPass([e({ s: 'EN', peri: 9 }), e({ s: 'EAO', peri: 4, apo: -1 })], 'X').peri === 4 && schematic([e({ s: 'L', peri: -10, apo: 40 })], 'X', 10, 'A') === null);
 

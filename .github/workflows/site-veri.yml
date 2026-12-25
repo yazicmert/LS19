@@ -85,7 +85,7 @@ jobs:
         run: |
           # biri kalsa da hepsi koşar: bütün hatalar tek koşuda görünür
           kalan=''
-          for t in web/test/test_site.js site/test/test_*.mjs; do node "$t" || kalan="$kalan $t"; done
+          for t in web/test/test_site.js web/test/test_sitehata.js site/test/test_*.mjs; do node "$t" || kalan="$kalan $t"; done
           if [ -n "$kalan" ]; then echo "::error::kalan testler:$kalan"; exit 1; fi
       - name: Site derlemesi
         if: steps.degisim.outputs.yok == 'false'
