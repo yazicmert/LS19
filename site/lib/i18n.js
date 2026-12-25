@@ -13,7 +13,7 @@ const T = {
     dil: 'en', other: 'Türkçe',
     circular: 'Circular No.',
     mjd: { to: 'Show as Modified Julian Date (MJD): days since 17 November 1858, 0h UTC', back: 'Show the calendar date' },
-    nav: { asteroids: 'Asteroids', planets: 'Planets', missions: 'Missions', satellites: 'Satellites', rockets: 'Rockets', launches: 'Launches', sites: 'Launch sites', sources: 'Sources', ls19: 'Open LS19', main: 'Main menu', crumb: 'Breadcrumb' },
+    nav: { asteroids: 'Asteroids', planets: 'Planets', missions: 'Missions', satellites: 'Satellites', rockets: 'Rockets', launches: 'Launches', sites: 'Launch sites', sources: 'Sources', ls19: 'Open LS19', main: 'Main menu', close: 'Close the menu', home: 'Home', crumb: 'Breadcrumb' },
     skip: KABUK.en.skip,
     home: {
       title: 'lookstar19 — an open library of space data',
@@ -951,7 +951,7 @@ const T = {
     dil: 'tr', other: 'English',
     circular: 'Sirküler No.',
     mjd: { to: 'Değiştirilmiş Jülyen Tarihi (MJD) olarak göster: 17 Kasım 1858 0h UTC’den beri geçen gün', back: 'Takvim tarihini göster' },
-    nav: { asteroids: 'Asteroitler', planets: 'Gezegenler', missions: 'Görevler', satellites: 'Uydular', rockets: 'Roketler', launches: 'Fırlatmalar', sites: 'Üsler', sources: 'Kaynaklar', ls19: 'LS19’u aç', main: 'Ana menü', crumb: 'Sayfa yolu' },
+    nav: { asteroids: 'Asteroitler', planets: 'Gezegenler', missions: 'Görevler', satellites: 'Uydular', rockets: 'Roketler', launches: 'Fırlatmalar', sites: 'Üsler', sources: 'Kaynaklar', ls19: 'LS19’u aç', main: 'Ana menü', close: 'Menüyü kapat', home: 'Ana sayfa', crumb: 'Sayfa yolu' },
     skip: KABUK.tr.skip,
     home: {
       title: 'lookstar19 — açık uzay verisi kütüphanesi',

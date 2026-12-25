@@ -952,6 +952,10 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     check('künye tarihi: MJD (1858-11-17 = 0, 2000-01-01 = 51544), iki dilde ipucu', mjd('1858-11-17') === 0 && mjd('2000-01-01') === 51544 && mjd('2026-12-25') === 61399 && [en, tr].every((l) => /MJD/.test(l.mjd.to) && l.mjd.back));
     check('künye: kayınca menü satırı üstte kalır, küçük işaret ve tarih satırda; sayfa hedefleri çubuğun altında', /<MastStick \/>/.test(mh2) && /mast__mini/.test(mh2) && /mast__when/.test(mh2) && /data-stuck/.test(ms)
       && /\.mast\[data-stick\] \{ position: sticky/.test(cs) && /:where\(main, main \*\) \{ scroll-margin-top: var\(--mast-h/.test(cs) && !/scroll-padding-top/.test(cs.replace(/\/\*[\s\S]*?\*\//g, ''))); }
+  { const mm = rd('../../site/components/MastMenu.jsx'), mk = rd('../../site/components/Mark.jsx'), mh3 = rd('../../site/components/Masthead.jsx'), cs = rd('../../site/app/globals.css');
+    check('telefon çubuğu: işaret menüyü açar (tüp döner), kayınca / Esc / dışarı basınca kapanır; bölüm adı; betiksiz eski düzen', /<MastMenu /.test(mh3) && /mast__here/.test(mh3) && /className="mark__eye"/.test(mk)
+      && /aria-expanded=\{open\}/.test(mm) && ["'scroll'", "'pointerdown'", "'Escape'"].every((k) => mm.includes(k)) && /\(max-width: 600px\) and \(scripting: enabled\)/.test(cs)
+      && /aria-expanded="true"\] \.mark__eye \{ transform: rotate/.test(cs) && [en, tr].every((l) => l.nav.close && l.nav.home)); }
   // birim küp (kenar 2·0,806 → eşdeğer yarıçap 1) ve z boyunca uzatılmış kutu: doğrulama işlevi
   const kutu = (x, y, z) => { const v = []; for (const a of [-x, x]) for (const b of [-y, y]) for (const d of [-z, z]) v.push(a, b, d); return v; }, F = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
   const s = Math.cbrt(4 * Math.PI / 3 / 8), yassi = Dm.measure(kutu(s * 1.5, s, s / 1.5), F), uzun = Dm.measure(kutu(s / 1.5, s, s * 1.5), F);

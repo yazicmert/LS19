@@ -7,6 +7,7 @@ import { THEME_SCRIPT, themeViewport, ICONS } from '@/lib/theme';
 import '@/components/SiteSearch';
 import '@/components/ThemeToggle';
 import '@/components/MastDate';
+import '@/components/MastMenu';
 import '@/components/MastStick';
 import '../globals.css';
 

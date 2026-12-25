@@ -229,6 +229,7 @@ Square corners throughout (0px). Borders are 2px ink for controls, fields, the l
 ### Navigation
 - Text links on the cobalt masthead (600, width 88); the current page and hover are underlined at 2px. The language switch is a bordered mono button that inverts on hover.
 - On scroll the masthead leaves only its navigation row at the top of the window: the wordmark goes, a small mark takes its place at the left and the date joins the row. The height never changes, so the page does not jump. Pressing the date switches it to the Modified Julian Date (MJD) and back.
+- On phones the bar holds only the mark, the section's name and the date (always on inner pages, after scrolling on the home page). The mark is the menu button: pressed, the telescope tips down on its tripod and the sections, search, theme and language open below it on cobalt. Scrolling, Esc, a tap outside or choosing a link closes it. Without scripts the older rows stay.
 - The theme control sits between the site search and the language switch: three square cells in a 1px white frame (system: half-filled circle; light: rayed disc; dark: crescent), each a button with a label in both languages and `aria-pressed`. The chosen cell fills white with a cobalt glyph; it is drawn from `<html data-theme>`, so it is right from the first paint.
 
 ### Mark
