@@ -4,6 +4,8 @@
 // ?q=starlink&regime=LEO&country=US&sort=alt&dir=desc&page=3. Ülke lib/country.js anahtarı (JP, FR, I-ESA; adı dile göre); eski bağlantılardaki
 // GCAT kodu (?state=J) da süzer. 3B modeli olanlar işaretli ve zengin sayfalarına bağlı.
 import { useEffect, useRef, useState } from 'react';
+import { waitPlan } from '@/lib/bekle';
+import { kabuk } from '@/lib/i18nKabuk';
 import Link from 'next/link';
 import { t, num, tblName } from '@/lib/i18n';
 import { countryLabel, ccKey } from '@/lib/country';
@@ -11,6 +13,7 @@ import { massNum } from '@/lib/sat';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
 const DEF = { q: '', regime: '', country: '', state: '', owner: '', prog: '', sso: false, model: false, sort: 'norad', dir: 'asc', page: '0' };
+const PLAN = waitPlan('sat');
 const KEYS = ['q', 'regime', 'country', 'state', 'owner', 'prog', 'sort', 'dir', 'page'];
 export default function SatCatalogBrowser({ lang, total }) {
   const L = t(lang), F = L.flt, C = L.satcat, K = C.cols, S = L.sat, [st, set, reset, dirty] = useListState(DEF);
@@ -32,6 +35,13 @@ export default function SatCatalogBrowser({ lang, total }) {
     }, st.q.trim() ? 260 : 0);
     return () => clearTimeout(tm);
   }, [st.q, st.regime, st.country, st.state, st.owner, st.prog, st.sso, st.model, st.sort, st.dir, st.page, tick, hazir]); // eslint-disable-line react-hooks/exhaustive-deps
+  // liste inmezse kendiliğinden yeniden istenir (sunucu yeni başladıysa katalog birkaç saniyede hazır olur); denemeler bitince ileti ve düğme kalır
+  const say = useRef(0), bekle = state === 'error' ? PLAN[say.current] : undefined;
+  useEffect(() => {
+    if (state === 'ready') say.current = 0;
+    if (state !== 'error' || bekle == null) return undefined;
+    const tm = setTimeout(() => { say.current++; setTick((x) => x + 1); }, bekle * 1000); return () => clearTimeout(tm);
+  }, [state, bekle]);
   const change = (k, v) => { set(k, v); if (k !== 'page') set('page', '0'); };
   const onSort = (k) => { change('sort', k); set('dir', st.sort === k && st.dir === 'asc' ? 'desc' : 'asc'); };
   const pages = res ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = res ? res.page : +st.page || 0;
@@ -48,7 +58,7 @@ export default function SatCatalogBrowser({ lang, total }) {
         <FSelect label={C.prog} value={st.prog} onChange={(v) => change('prog', v)} all={F.all} options={fo.progs.map(([k, l, n]) => [k, l, num(lang, n, 0)])} />
         <FToggles label={F.flags} items={[['sso', F.sso, st.sso, (v) => change('sso', v)], ['model', C.model, st.model, (v) => change('model', v)]]} />
       </FilterBar>
-      {state === 'error' ? <p className="flt__none" role="status">{C.error} <button type="button" className="flt__reset" onClick={() => setTick((x) => x + 1)}>{C.retry}</button></p> : null}
+      {state === 'error' ? <p className="flt__none" role="status">{bekle != null ? kabuk(lang).errWait.list : C.error} <button type="button" className="flt__reset" onClick={() => setTick((x) => x + 1)}>{C.retry}</button></p> : null}
       <div className={state === 'loading' ? 'cat is-loading' : 'cat'} aria-busy={state === 'loading'}>
         {state === 'loading' && !res ? <p className="flt__none" role="status">{C.loading}</p> : null}
         {res && res.rows.length ? (
