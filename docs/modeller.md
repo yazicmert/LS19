@@ -75,7 +75,7 @@ cp <depo>/tools/ksc_modelleri.mjs . && node ksc_modelleri.mjs      # → out/ksc
 
 ## 6. Temsili uydu tipleri (lookstar19 uydu sayfaları)
 
-NASA modeli olmayan uydular için 943 model Blender'da betikle üretilir; sayfada (`/sat/[norad]`) yalnız uyduya özgü 360'ı gösterilir (~14 100 uydu). Uyduyu özgün olarak çizemiyorsak 3B hiç gösterilmez, yalnız yörünge çizimi kalır. Dosyalar git'te değil, `tip` paketindedir ([varliklar.md](varliklar.md)); LS19 bunları kullanmaz.
+NASA modeli olmayan uydular için 943 model Blender'da betikle üretilir; sayfada (`/sat/[norad]`) yalnız uyduya özgü 353'ü gösterilir (~12 900 uydu). Uyduyu özgün olarak çizemiyorsak 3B hiç gösterilmez, yalnız yörünge çizimi kalır. Dosyalar git'te değil, `tip` paketindedir ([varliklar.md](varliklar.md)); LS19 bunları kullanmaz.
 
 - `tools/uydu_tipleri.py`: ortak parçalar (gövde, panel, çanak, folyo…) ve 50 temel model (takımyıldızlar, küpsatlar, genel gövdeler).
 - `tools/uydu/<grup>.py`: tek tek çizilen 893 tasarım (~2 900 uydu); eşleme ve kaynaklar `site/lib/uydu/<grup>.js`.

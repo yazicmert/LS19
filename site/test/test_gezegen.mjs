@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { landKind, idle, encounter, gorevler, laterOrbit, SONUC } from '../scripts/gorevsonuc.mjs';
-import { closestPass, wide, early, schematic, minR } from '../scripts/yolkesit.mjs';
+import { closestPass, wide, early, schematic, minR, kirisAt, chordShare, siklastir } from '../scripts/yolkesit.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), J = (f) => JSON.parse(fs.readFileSync(path.join(SITE, f), 'utf8')), R = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
 let bad = 0;
@@ -69,6 +69,19 @@ for (const [pl, ts] of Object.entries(Y.scenes)) for (const t of ts) {
   if (t.el && !(t.el.rp >= 1)) uzak.push(`${c.name}@${pl} yüzeyin altında`);
 }
 ok('geçiş yolu en yakın geçişin olayını gösterir, şematik yörünge yüzeyin altına inmez', !uzak.length, uzak.join());
+{ // 40 günde 4000 km'den 100 km'ye alçalan varış, saatte bir örnek: kesilen yol cismin içinden geçmez ve yakalanmayı (yakın bölgeyi) gösterir
+  const R = 1737.4, GM = 4902.8, yol = []; let aci = 0; for (let h = 0; h < 960; h++) { const r = R + 100 + 3900 * Math.max(0, 1 - h / 500), n = Math.sqrt(GM / r ** 3) * 3600; aci += n; yol.push({ x: r * Math.cos(aci), y: r * Math.sin(aci), z: 0 }); }
+  const j = kirisAt(yol, R), duz = (l) => l.flatMap((q) => [q.x / R, q.y / R, q.z / R]);
+  ok('yavaş alçalan varış ilk kirişte kesilir', chordShare(duz(yol)) > 0.3 && j > 50 && chordShare(duz(yol.slice(0, j + 1))) === 0 && kirisAt(yol.slice(0, j + 1), R) === -1, `${j}`);
+}
+{ // Juno benzeri: 53 günlük basık tur (1,06 R × 113 R), 155 dakikada bir örnek; yakın geçişler sıklaştırılır, sor yalnız oralar için çağrılır
+  const R = 71492, GM = 126686534, rp = 1.06 * R, ra = 113 * R, a = (rp + ra) / 2, e = (ra - rp) / (ra + rp), n = Math.sqrt(GM / a ** 3);
+  const yer = (t) => { const M = n * (t / 1000); let E = M % (2 * Math.PI) > Math.PI ? M % (2 * Math.PI) - 2 * Math.PI : M % (2 * Math.PI), F = E < 0 ? -Math.PI : Math.PI; for (let k = 0; k < 60; k++) F -= (F - e * Math.sin(F) - E) / (1 - e * Math.cos(F)); return { t, x: a * (Math.cos(F) - e), y: a * Math.sqrt(1 - e * e) * Math.sin(F), z: 0 }; };
+  const P = (2 * Math.PI / n) * 1000, dk = 60000, seyrek = [], duz = (l) => l.flatMap((q) => [q.x / R, q.y / R, q.z / R]); for (let t = -3 * 1440 * dk + 70 * dk; t < 2.2 * P; t += 155 * dk) seyrek.push(yer(t));
+  let soru = 0; const sor = async (u0, u1) => { soru++; return Array.from({ length: 61 }, (_, k) => yer(u0 + ((u1 - u0) * k) / 60)); }, sik = await siklastir(seyrek, R, sor);
+  ok('basık yörüngede yakın geçişler sıklaşır, yol cismin içinden geçmez, zaman sıralı', chordShare(duz(seyrek)) > 0 && chordShare(duz(sik)) === 0 && soru > 0 && soru <= 6 && Math.abs(minR(duz(sik)) - 1.06) < 0.01 && sik.every((q, i) => !i || q.t > sik[i - 1].t), `${soru} soru, ${minR(duz(sik)).toFixed(3)}`);
+  ok('kaynak yanıt vermezse yol olduğu gibi kalır; çok sayıda alçak turda sorulmaz', (await siklastir(seyrek, R, async () => null)).length === seyrek.length && (await siklastir(Array.from({ length: 200 }, (_, i) => ({ t: i, x: 1.1 * R * Math.cos(2 * i), y: 1.1 * R * Math.sin(2 * i), z: 0 })), R, () => { throw new Error('soruldu'); })).length === 200);
+}
 ok('yol yardımcıları: uzak pencere, erken biten varış, en yakın geçiş', wide([{ p: [900, 0, 0, 800, 0, 0] }], 1000, 100) && !wide([{ p: [1.2, 0, 0] }], 1000, 100) && early({ p: [300, 0, 0, 160, 0, 0] }, 3390, 26843) && minR([3, 4, 0, 6, 8, 0]) === 5
   && closestPass([e({ s: 'EN', peri: 9 }), e({ s: 'EAO', peri: 4, apo: -1 })], 'X').peri === 4 && schematic([e({ s: 'L', peri: -10, apo: 40 })], 'X', 10, 'A') === null);
 

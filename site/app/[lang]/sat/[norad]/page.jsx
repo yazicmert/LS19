@@ -19,7 +19,7 @@ import { satType } from '@/lib/sattype';
 import ModelViewer from '@/components/ModelViewer';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { SatOrbitPlan, withViz } from '@/components/viz';
-import { satRows, SatNotes } from '@/components/satRows';
+import { satRows, SatNotes, SatPurpose } from '@/components/satRows';
 import CountryLinks from '@/components/CountryLinks';
 import { ccKeys } from '@/lib/country';
 
@@ -66,6 +66,7 @@ export default async function CatalogSatellite({ params }) {
           </p>
         </header>
         <SatNotes lang={lang} s={s} />
+        <SatPurpose lang={lang} s={s} />
         <div className="rec__grid">
           <div className="rec__data">
             <ElementBlock caption={`${S.orbit} · ${S.epoch} ${epoch}`} rows={withViz(orbit, vz)} />
@@ -84,7 +85,7 @@ export default async function CatalogSatellite({ params }) {
                 <ModelViewer src={`/models/tip/${T.key}.glb`} label={M.viewer(name, T.title[lang])} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
                   scaleLabel={ext ? M.extent : ''} scaleValue={ext ? `${num(lang, ext, 1)} ${S.meter}` : ''} keepMaterials fill yaw={0.9} />
                 <p className="mv__made"><strong>{M.made}</strong> {(T.drawn ? (T.approx ? M.photoPart : M.photo) : M[T.kind])(T.title[lang])}
-                  {T.img ? <> {M.img} <a href={T.img[1]} rel="noopener">{T.img[0]}<ArrowOut size={11} /></a></> : null}{T.ref ? <> {M.ref} <a href={T.ref[1]} rel="noopener">{T.ref[0]}<ArrowOut size={11} /></a></> : null}</p>
+                  {T.img ? <> {M.img} <a href={T.img[1]} rel="noopener">{T.img[0]}<ArrowOut size={11} /></a></> : null}{T.see ? <> {M.see} <a href={T.see[1]} rel="noopener">{T.see[0]}<ArrowOut size={11} /></a></> : null}{T.ref && !(T.img && T.img[1] === T.ref[1]) ? <> {M.ref} <a href={T.ref[1]} rel="noopener">{T.ref[0]}<ArrowOut size={11} /></a></> : null}</p>
               </>
             ) : null}
             <SatOrbitPlan a={D.a} e={s.elements.e} w={s.elements.w} lang={lang} name={name} />
