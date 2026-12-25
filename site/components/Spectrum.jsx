@@ -16,7 +16,7 @@ export default function Spectrum({ lang, s, label, xLabel, yLabel }) {
   if (cur.length) segs.push(cur);
   const fx = (w) => num(lang, w, (String(w).split('.')[1] || '').length);
   return (
-    <figure className="chart spec">
+    <figure className="chart spec"><div className="chart__sc" role="region" aria-label={label} tabIndex={0}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
         {yt.map((v) => <g key={v}><line x1={PL} x2={W - PR} y1={sy(v)} y2={sy(v)} className="chart__grid" /><text x={PL - 6} y={sy(v) + 4} textAnchor="end" className="chart__ax">{num(lang, v, 1)}</text></g>)}
         {[0.5, 1, 1.5, 2, 2.5].map((w) => <text key={w} x={sx(w)} y={H - PB + 16} textAnchor="middle" className="chart__ax">{num(lang, w, 1)}</text>)}
@@ -26,7 +26,7 @@ export default function Spectrum({ lang, s, label, xLabel, yLabel }) {
         <text x={sx(s.norm) + 5} y={PT + 10} className="chart__ml">{`${num(lang, s.norm, 2)} µm = 1`}</text>
         {segs.map((p, k) => <polyline key={k} points={p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} className="spec__line" />)}
         {s.w.map((w, k) => (s.r[k] == null ? null : <circle key={w} cx={sx(w)} cy={sy(s.r[k])} r={2.2} className="spec__pt"><title>{`${fx(w)} µm: ${num(lang, s.r[k], 3)}`}</title></circle>))}
-      </svg>
+      </svg></div>
     </figure>
   );
 }

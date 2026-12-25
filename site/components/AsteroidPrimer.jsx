@@ -25,8 +25,8 @@ function BeltMap({ P, lang }) {
     [5.05, 5.36, Z.trojans, 0.85], [5.5, 30.1, Z.centaurs, 0.16], [30.1, 58, Z.tno, 0.5],
   ];
   return (
-    <div className="pr__map" role="img" aria-label={P.map}>
-      <svg viewBox={`0 0 ${W} 134`} width={W} height="134" aria-hidden="true" focusable="false">
+    <div className="pr__map" role="region" aria-label={P.map} tabIndex={0}>
+      <svg viewBox={`0 0 ${W} 134`} width={W} height="134" role="img" aria-label={P.map} focusable="false">
         <line x1={PADL} x2={W - PADR} y1="70" y2="70" className="vz-ref" />
         <circle cx="10" cy="70" r="6" className="vz-sun" />
         {bands.map(([a, b, label, op], k) => (

@@ -284,12 +284,12 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 @property --fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @keyframes scroll-fade { 0% { --fade-l: 0px; --fade-r: 28px; } 6% { --fade-l: 28px; } 94% { --fade-r: 28px; } 100% { --fade-l: 28px; --fade-r: 0px; } }
 @supports (animation-timeline: scroll()) {
-  .tbl, .pr__map, .pls, .gvs-scroll, .mast__nav ul {
+  .tbl, .pr__map, .pls__sc, .gvs-scroll, .chart__sc, .mm__sc, .mast__nav ul {
     animation: scroll-fade linear both; animation-timeline: scroll(self inline);
     mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade-l), var(--ink) calc(100% - var(--fade-r)), transparent); /* maske yalnız saydamlığı okur */
   }
 }
-.tbl:focus-visible, .pr__map:focus-visible, .pls:focus-visible, .gvs-scroll:focus-visible { outline-offset: -2px; }
+.tbl:focus-visible, .pr__map:focus-visible, .pls__sc:focus-visible, .gvs-scroll:focus-visible, .chart__sc:focus-visible, .mm__sc:focus-visible { outline-offset: -2px; }
 
 /* nasıl çalışır */
 .how { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 clamp(28px, 4vw, 64px); align-items: start; }
@@ -558,7 +558,7 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 .pr__stats dt { font-size: 14px; color: var(--ink-2); }
 .pr__stats dd { margin: 2px 0 0; font-size: 22px; font-variant-numeric: tabular-nums; }
 .pr__map { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0 14px; }
-.pr__map svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.pr__map svg { display: block; width: 100%; min-width: 720px; height: auto; }
 .pr__band { fill: var(--cobalt); }
 .pr__pl { stroke: var(--ink); stroke-width: 1.5; }
 .pr__pn { font-family: var(--f-sans), system-ui, sans-serif; font-size: 12px; fill: var(--ink); }
@@ -602,7 +602,8 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 .calc__out dt { color: var(--ink-2); flex: 1 1 auto; }
 .calc__out dd { margin: 0 0 0 auto; text-align: right; }
 .chart { margin: 6px 0 0; }
-.chart svg { display: block; width: 100%; height: auto; }
+.chart__sc, .mm__sc, .pls__sc { overflow-x: auto; max-width: 100%; }
+.chart svg { display: block; width: 100%; min-width: 660px; height: auto; }
 .chart__bar { fill: var(--cobalt); }
 .chart__bar:hover { fill: var(--cobalt-deep); }
 .chart__grid { stroke: var(--hair); stroke-width: 1; }
@@ -848,8 +849,8 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .ls__now .mono { font-size: 13px; }
 
 /* gezegenler: ölçekli şerit, kartlar, görev türleri */
-.pls { margin: 10px 0 22px; overflow-x: auto; }
-.pls svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.pls { margin: 10px 0 22px; }
+.pls svg { display: block; width: 100%; min-width: 680px; height: auto; }
 .pls__d { stroke: var(--hair); stroke-width: 0.6; }
 .pls__n { font-family: var(--f-sans), system-ui, sans-serif; font-size: 10px; fill: var(--ink-2); }
 .plc { list-style: none; margin: 0 0 26px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 1px; background: var(--hair); border: 1px solid var(--hair); }
@@ -934,8 +935,8 @@ a.flag { text-decoration: none; }
 .sbc__k--tno { width: 52px; height: 28px; border-radius: 42% 58% 58% 42% / 50% 36% 36% 50%; }
 .sb__links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
 .plm__orb { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
-.mm { margin: 0 0 18px; overflow-x: auto; }
-.mm svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.mm { margin: 0 0 18px; }
+.mm svg { display: block; width: 100%; min-width: 720px; height: auto; }
 .mm__mid { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; }
 .mm__g { stroke: var(--hair); stroke-width: 1; }
 .mm__t { font-family: var(--f-mono), monospace; font-size: 10px; fill: var(--ink-2); }

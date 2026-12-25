@@ -23,7 +23,7 @@ function SizeStrip({ lang, P }) {
   const S = 70 / Math.max(...BODIES.map((b) => b.phys.r)), gap = 12; let x = 4;
   const items = BODIES.map((b) => { const r = Math.max(1.2, b.phys.r * S), w = Math.max(2 * r, P.names[b.slug].length * 5.6 + 4), it = { b, r, cx: x + w / 2 }; x += w + gap; return it; });
   return (
-    <figure className="pls">
+    <figure className="pls"><div className="pls__sc" role="region" aria-label={P.sizeT} tabIndex={0}>
       <svg viewBox={`0 0 ${x} 170`} role="img" aria-label={P.sizeT}>
         <defs>{items.map(({ b }) => <pattern key={b.slug} id={`tx-${b.slug}`} patternContentUnits="objectBoundingBox" width="1" height="1">{stripX(b.slug).map((x) => <image key={x} href={miniTex(META[b.slug].tex)} width="2" height="1" x={x} preserveAspectRatio="none" />)}</pattern>)}</defs>
         {items.map(({ b, r, cx }) => (
@@ -32,7 +32,7 @@ function SizeStrip({ lang, P }) {
             <text x={cx} y={166} textAnchor="middle" className="pls__n">{P.names[b.slug]}</text>
           </g>
         ))}
-      </svg>
+      </svg></div>
       <figcaption className="note">{P.sizeNote}</figcaption>
     </figure>
   );

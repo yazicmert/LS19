@@ -10,9 +10,10 @@ import { nameOf, featured } from '@/lib/gorevler';
 import { parseMd, todayMd, shiftMd, dayLabel, firstSentence } from '@/lib/bugun';
 import { dayData } from '@/lib/bugun-dizin';
 
-export async function generateMetadata({ params }) {
-  const { lang } = await params, G = t(lang).gvt;
-  return pageMeta(lang, '/missions/today', { title: G.title, description: G.description });
+// seçili günün başlığı da o gün (paylaşılan bağlantı); kanonik adres günsüz sayfa
+export async function generateMetadata({ params, searchParams }) {
+  const { lang } = await params, sp = await searchParams, G = t(lang).gvt, md = parseMd(String((Array.isArray(sp.d) ? sp.d[0] : sp.d) || ''));
+  return pageMeta(lang, '/missions/today', { title: md && md !== todayMd() ? G.titleDay(dayLabel(lang, md)) : G.title, description: G.description });
 }
 // aynı yılın fırlatmaları tek satırda gruplanır (yeniden eskiye)
 function byYear(ms) {
