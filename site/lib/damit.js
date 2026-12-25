@@ -49,7 +49,14 @@ export function reject(g, P, jplP) {
   if (g.spin < MIN_SPIN) return 'spin';
   return null;
 }
-// data/damit-kaynak.json: { refs: [[yayın, adres]], m: { des: [DAMIT model numarası, [refs sırası]] } }; satır satır yazılır ki git farkı okunur kalsın
+// asteroide özgü bilgi yeterli mi? DAMIT'in kendi güvenilirlik notu (quality flag, 0–5): 1 = "yalnız seyrek veriden kaba biçim; hem biçimde hem eksende
+// büyük hata". Birbirine çok benzeyen biçimlerin neredeyse hepsi bunlardır; gösterilmez. Notu boş olanlardan tek kaynağı Lowell seyrek veri kataloğu
+// (Ďurech ve ark. 2016) olanlar da aynı türdendir. not === undefined: not henüz okunmadı, model gösterilmez
+export const MIN_QUALITY = 1.5, SPARSE_ONLY = 'https://ui.adsabs.harvard.edu/abs/2016A%26A...587A..48D';
+export const coarse = (not, urls) => (not === undefined ? true : not === null ? urls.length === 1 && urls[0] === SPARSE_ONLY : not < MIN_QUALITY);
+// model sayfasındaki not: sayı, boşsa null; sayfada alan yoksa undefined
+export function qualityOf(html) { const g = /Quality Flag\s*<\/span>\s*<\/th>\s*<td[^>]*>([^<]*)<\/td>/.exec(html); if (!g) return undefined; const t = g[1].replace(/&nbsp;/g, ' ').trim(); return t === '' || !Number.isFinite(+t) ? null : +t; }
+// data/damit-kaynak.json: { refs: [[yayın, adres]], m: { des: [DAMIT model numarası, [refs sırası], güvenilirlik notu ya da null] } } (yalnız [numara]: yeni, henüz okunmadı); satır satır yazılır ki git farkı okunur kalsın
 export const kaynakYaz = (K) => `{"refs":[\n${K.refs.map((r) => JSON.stringify(r)).join(',\n')}\n],"m":{\n${Object.entries(K.m).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n')}\n}}\n`;
 export const modelUrl = (id) => `https://damit.cuni.cz/projects/damit/asteroid_models/view/${id}`;
 // yayının ADS adresi, DAMIT'in kendi bağlantısındaki bibcode ile (yoksa null: adres tahmin edilmez)

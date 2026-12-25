@@ -29,7 +29,7 @@ export default async function Asteroids({ params }) {
         <p className="cat__total mono">{C.total(num(lang, total, 0))} · <a href="#pr-h">{L.pr.title}</a></p>
         <PrimerStats lang={lang} stats={stats} />
         <CatalogBrowser lang={lang} total={total} shapeIds={shapeIds} visited={Object.fromEntries(visitedDes(MISSIONS).map((d) => [d, 1]))} />
-        <p className="note">{L.home.modelsNote(date(lang, RETRIEVED))} {C.lcNote(num(lang, DAMIT_INFO.count, 0), num(lang, DAMIT_INFO.total - DAMIT_INFO.count, 0))}</p>
+        <p className="note">{L.home.modelsNote(date(lang, RETRIEVED))} {C.lcNote(num(lang, DAMIT_INFO.count, 0), num(lang, DAMIT_INFO.total - DAMIT_INFO.count - DAMIT_INFO.rejected.coarse, 0), num(lang, DAMIT_INFO.rejected.coarse, 0))}</p>
         <AsteroidPrimer lang={lang} stats={stats} missions={MISSIONS} shapeIds={shapeIds} />
       </main>
       <Footer lang={lang} />

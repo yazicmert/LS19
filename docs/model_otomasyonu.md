@@ -38,8 +38,11 @@ Tablo yeniden alınabildiğinde tam yeniden üretim yapılır. NASA PDS/Eyes mod
 - **Dönem:** modelin dönme dönemi JPL'ninkinden %5'ten çok ayrıysa (yarısı ve iki katı dahil). JPL'de dönem yoksa model kalır, sayfada "doğrulanmadı" yazar.
 - **Eksen:** cisim en kısa eksenine yakın dönmüyorsa (eylemsizlik oranı < 0,9).
 - **Şekil:** hacim, köşe sırası ya da ağırlık merkezi tutarsızsa.
+- **Bilgi:** DAMIT'in güvenilirlik notu (quality flag, 0–5) 1,5'ten küçükse. DAMIT 1'i "yalnız seyrek veriden kaba biçim, biçimde ve eksende büyük hata" diye tanımlar. Notu boş olup tek yayını Ďurech ve ark. 2016 (Lowell seyrek verisi) olanlar da elenir. Birbirinin neredeyse aynısı olan çiftler bu kuralla 317'den 20'ye indi. Yuvarlaklık ölçüt değildir: Hygiea ve Interamnia gibi iyi gözlenmiş cisimler gerçekten yuvarlaktır.
 
-Derlemede `site/scripts/modeller.mjs` şekilleri 1024 küçük dosyaya böler (`public/models/damit/`); sayfa yalnız birini (~40 kB) indirir (`site/lib/damit.js`).
+`site/data/damit-kaynak.json` her modelin DAMIT model numarasını, yayınlarını ve notunu tutar. `damit.mjs` yeni modelin numarasını yazar; `sekiller.mjs` yayınları DAMIT'in iki küçük tablosundan, yeni modelin notunu model sayfasından (saniyede en çok bir istek) okur. Notu okunamayan model gösterilmez, sonraki ay yeniden denenir.
+
+Derlemede `site/scripts/modeller.mjs` şekilleri 1024 küçük dosyaya böler (`public/models/damit/`); sayfa yalnız birini (~20 kB) indirir (`site/lib/damit.js`).
 
 ## Uydular
 
