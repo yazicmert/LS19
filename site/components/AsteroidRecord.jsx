@@ -148,7 +148,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
           <section className="rec__sec" aria-labelledby="spec-h">
             <div className="sec__head"><h2 id="spec-h" className="sec__title">{Sp.title}</h2></div>
             <p className="ca__lead">{Sp.lead(num(lang, spec.norm, 2))}</p>
-            <Spectrum lang={lang} s={spec} label={Sp.aria(o.name || o.fullname, num(lang, spec.norm, 2))} xLabel={Sp.x} yLabel={Sp.y} />
+            <Spectrum lang={lang} s={spec} label={Sp.aria(o.name || o.fullname, num(lang, spec.norm, 2), ...spec.range.map((w) => num(lang, w, 2)))} xLabel={Sp.x} yLabel={Sp.y} />
             <p className="note">{[spec.cls ? Sp.cls(spec.cls) : null, spec.nirOnly ? Sp.nirOnly : null, spec.r.includes(null) ? Sp.gaps : null].filter(Boolean).join(' ')}</p>
           </section>
         ) : null}

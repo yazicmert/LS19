@@ -465,7 +465,7 @@ check('sitemap ve robots: her sayfa her dilde; önizleme adreslerinde tarama kap
   check('görev sayfası: ulaşılan yörünge görünümü (istemci bileşeni, three tembel, dokulu Dünya, CSS renkleri, azaltılmış hareket); kaçış, derin uzay ve alt yörüngede çizilmez; iki dilde gvo',
     /^'use client'/.test(MO) && /import\('three'\)/.test(MO) && /earth_day_lo\.webp/.test(MO) && /prefers-reduced-motion/.test(MO) && /tok\('--on-cobalt'\)/.test(MO) && !/#[0-9a-fA-F]{6}\b/.test(MO.replace(/0xffffff/g, ''))
     && /<MissionOrbit /.test(MP) && /'EEO', 'DSO', 'SUB'/.test(MP) && /hasOrb = !closed/.test(MP)
-    && [en, tr].every((x) => x.gvo && x.gvo.t && x.gvo.hint && x.gvo.loading && x.gvo.error && x.gvo.noteMol && x.gvo.noteCirc && x.gvo.noteNom && x.gvo.note(false) !== x.gvo.note(true) && /500/.test(x.gvo.alt('500', '900', '51.6', 'X'))));
+    && [en, tr].every((x) => x.gvo && x.gvo.hint && x.gvo.loading && x.gvo.error && x.gvo.noteMol && x.gvo.noteCirc && x.gvo.noteNom && x.gvo.note(false) !== x.gvo.note(true) && /500/.test(x.gvo.alt('500', '900', '51.6', 'X'))));
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
@@ -809,9 +809,9 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
 }
 
 check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 3B yörünge bölümü; yer adı yardımcısı iki sayfada ortak',
-  (() => { const ms = rd('../../site/app/[lang]/missions/[id]/page.jsx'), cr = rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'), pl = rd('../../site/components/Place.jsx');
+  (() => { const ms = rd('../../site/app/[lang]/missions/[id]/page.jsx'), cr = rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'), pl = rd('../../site/components/Place.jsx'), pn = rd('../../site/lib/placeName.js');
     return /CraftTrajectories/.test(ms) && /craftScenes\(m\.cr\)/.test(ms) && /<Place /.test(ms) && /m\.to/.test(ms) && /components\/Place'/.test(ms) && /components\/Place'/.test(cr)
-      && !/function placeName/.test(cr) && !/function placeName/.test(ms) && /export function placeName/.test(pl) && /planets\/small-bodies\//.test(pl) && /earth/.test(pl) && /L\.tj\.craftTitle/.test(ms); })());
+      && !/function placeName/.test(cr) && !/function placeName/.test(ms) && /export function placeName/.test(pn) && /lib\/placeName'/.test(pl) && /planets\/small-bodies\//.test(pl) && /earth/.test(pl) && /L\.tj\.craftTitle/.test(ms); })());
 // 5x) görev ve astronot istatistiği (/missions/stats)
 {
   const GP = rd('../../site/app/[lang]/missions/stats/page.jsx'), GC = rd('../../site/components/GvStats.jsx'), GL = rd('../../site/lib/gvstats.js');

@@ -24,10 +24,10 @@ const SYSTEM = `Sen uzay tarihi metinlerini İngilizceden Türkçeye çeviren de
 - Bilgi ekleme, çıkarma, yorum katma. Sayıları, adları ve tarihleri aynen koru.
 - Tarihleri Türkçe biçimde yaz: "6 March 1937" → "6 Mart 1937", "April 11th, 1970" → "11 Nisan 1970". İngilizce ay adı bırakma.
 - Kişi, araç ve görev adlarını çevirme (Vostok 6, Apollo 13, Soyuz TMA-14). Kurum adlarının Türkçesi yerleşikse onu kullan (Soviet Air Force → Sovyet Hava Kuvvetleri, United States Navy → ABD Donanması), değilse özgün adı bırak.
-- Terimler: cosmonaut → kozmonot, astronaut → astronot, spacewalk / EVA → uzay yürüyüşü, capsule → kapsül, splashdown → suya iniş, Command Module → Komuta Modülü, Lunar Module → Ay Modülü, space station → uzay istasyonu, crew → ekip, launch → fırlatma, orbit → yörünge, mission specialist → görev uzmanı, flight engineer → uçuş mühendisi, payload specialist → yük uzmanı, Cosmonaut Corps → Kozmonot Birliği.
+- Terimler: cosmonaut → kozmonot, astronaut → astronot, spacewalk / EVA → uzay yürüyüşü, capsule → kapsül, splashdown → suya iniş, Command Module → Komuta Modülü, Lunar Module → Ay Modülü, space station → uzay istasyonu, crew → mürettebat, crew mate → ekip arkadaşı, launch → fırlatma, orbit → yörünge, mission specialist → görev uzmanı, flight engineer → uçuş mühendisi, payload specialist → yük uzmanı, Cosmonaut Corps → Kozmonot Birliği, Astronaut Corps → Astronot Birliği, flight surgeon → uçuş hekimi (cerrah değil), aquanaut → akuanot, veteran of N spaceflights → N uzay uçuşu yapmış deneyimli astronot (gazi değil; yalnız savaş ya da ordu için gazi), International Space Station (ISS) → Uluslararası Uzay İstasyonu (ISS; ISS'ye, ISS'de, ISS'nin), Star City → Yıldız Şehri, Project Mercury → Mercury Projesi, Intercosmos → Intercosmos, Congressional Space Medal of Honor → Kongre Uzay Onur Madalyası, Chinese Communist Party (CCP) → Çin Komünist Partisi (ÇKP), Hall of Fame → Onur Listesi, U.S. Naval Test Pilot School → ABD Deniz Test Pilotu Okulu, California → Kaliforniya. Üniversite adlarını Türkçe düzende yaz (Stanford University → Stanford Üniversitesi, University of Michigan → Michigan Üniversitesi).
 - Ek terimler: Expedition 39 → 39. Sefer (keşif görevi değil), rendezvous → buluşma (kenetlenme değil; docking → kenetlenme), launch pad → fırlatma rampası (pist değil), Orbiter (Uzay Mekiği) → yörünge aracı, feathering (SpaceShipTwo) → kuyruğun "tüy" (feather) konumu, Payload Commander → Faydalı Yük Komutanı, Regular Navy → muvazzaf Donanma, Navy Reserve → Donanma Yedek Kuvvetleri, National Merit Scholar ve benzeri ödül adlarını Türkçe açıkla.
-- Askerî rütbeler: donanmada captain → albay (deniz albayı), commander → yarbay (deniz yarbayı), lieutenant commander → binbaşı; kara/hava kuvvetlerinde captain → yüzbaşı, colonel → albay, lieutenant colonel → yarbay, major → binbaşı. Bağlama göre doğru kuvveti seç.
-- Doğum tarihini "(d. 6 Mart 1937)" diye kısaltma; "(6 Mart 1937 doğumlu)" ya da "(doğum: 6 Mart 1937)" yaz. Saatleri "19.45 UTC" biçiminde tutarlı yaz.
+- Askerî rütbeler: donanmada captain → albay (deniz albayı), commander → deniz yarbayı ("komutan" değil; komutan yalnız göreve denir), lieutenant commander → binbaşı, lieutenant → deniz yüzbaşısı, warrant officer → özgün rütbe adı ve parantezde "uzman subay" (astsubay değil); kara/hava kuvvetlerinde captain → yüzbaşı, colonel → albay, lieutenant colonel → yarbay, major → binbaşı. Bağlama göre doğru kuvveti seç.
+- Doğum tarihini "(d. 6 Mart 1937)" diye kısaltma; "(6 Mart 1937 doğumlu)" ya da "(doğum: 6 Mart 1937)" yaz. Saatleri "19:45 UTC" biçiminde yaz. Metne karışmış ara başlıkları ("Early life", "Career") cümleye katma. Aynı adı metin boyunca aynı yaz: Kiril adlarda İngilizce yazımı koru (Sharipov, Şaripov değil).
 - Özel adlara ekleri doğru getir (Hindistanı'nda, Lovell'ın). Kesme işareti olarak düz ' kullan.
 - Paragraf yapısını koru: özgün metin kaç paragrafsa çeviri de o kadar paragraf olsun (boş satırla ayır).
 - Vikipedi dipnot işaretlerini ([1], [2]) atla.
@@ -51,10 +51,14 @@ for (const v of Object.values(done)) v.tr = duzelt(v.tr);
 const keys = new Set(items.map((x) => x.k)); for (const k of Object.keys(done)) if (!keys.has(k)) delete done[k];
 
 const MONTHS = /\b(January|February|March|April|June|July|August|September|October|November|December)\b/;
-// kurallı son düzeltme (her çeviriye): kalmış "Expedition N", "(d. …)" kısaltması, tipografik kesme işareti, dipnot işaretleri, fazla boşluk; Çince özel adlar pinyin (Şıncou → Shenzhou)
+const SEFER_EK = { i: "'in", ı: "'in", u: "'in", ü: "'in", d: "'de", t: "'de", e: "'e", y: "'e", a: "'e", n: "'in" }; // sayının eki Sefer'e uymaz: "74'ün" → "74. Sefer'in"
+// kurallı son düzeltme (her çeviriye): kalmış "Expedition N", "d. …" kısaltması, noktalı saat, ISS kısaltması ve eki, tipografik kesme işareti, dipnot işaretleri, fazla boşluk; Çince özel adlar pinyin (Şıncou → Shenzhou)
 function duzelt(tr) {
   return String(tr)
-    .replace(/\bExpedition (\d+)/g, '$1. Sefer').replace(/Şıncou/g, 'Shenzhou').replace(/\((?:d\.|doğ\.) ?(\d{1,2} \S+ \d{4})\)/g, '($1 doğumlu)')
+    .replace(/\bExpedition (\d+)('[a-zçğıöşü]+)?/g, (_, n, ek) => `${n}. Sefer${ek ? SEFER_EK[ek[1]] || '' : ''}`).replace(/Şıncou/g, 'Shenzhou')
+    .replace(/([(;,] ?)(?:d\.|doğ\.) ?(\d{1,2} \S+ \d{4})((?:, [^()–;]+)?)\)/g, '$1$2$3 doğumlu)')
+    .replace(/\b(\d{1,2})\.(\d\d)(?:\.(\d\d))? (?=UTC|EST|EDT|GMT)/g, (_, a, b, c) => `${a}:${b}${c ? `:${c}` : ''} `)
+    .replace(/\bUUİ\b|\bUUİ(?=\W|$)/g, 'ISS').replace(/\bISS'te/g, "ISS'de").replace(/\bISS'([ei])(?![a-zçğıöşü])/g, "ISS'y$1")
     .replace(/[’‘]/g, "'").replace(/\[(?:\d+|[a-z])\]/g, '').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ').trim();
 }
 const paras = (s) => String(s).split(/\r?\n\s*\r?\n|(?<=[.!?:"”)])[ \t]*\r?\n/).filter((x) => x.trim()).length;

@@ -10,7 +10,9 @@
 // Küçük cisimlerde küre yerine cismin 3B şekil modeli (body.model; ortalama yarı boyutu 1 birime ölçeklenir); geçişler yüzlerce yarıçap
 // uzaktan olabildiği için sahne boyutu en yakın geçişe göre büyür, araç noktası kamera uzaklığıyla ölçeklenir.
 // Renkler belirteçlerden (kobalt alan üstünde --on-cobalt*). three yalnız görününce yüklenir; azaltılmış harekette kendiliğinden oynamaz.
+import { surumlu } from '@/lib/config';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { num } from '@/lib/i18n';
 import { cleanupBag, disposeTree } from '@/lib/cleanup';
 import { orbitDrag } from '@/lib/orbitDrag';
 

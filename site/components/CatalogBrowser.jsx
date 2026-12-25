@@ -1,7 +1,7 @@
 'use client';
 // tüm asteroitler (JPL SBDB, ~1,6 milyon): metinle ön ekli arama ya da grup/sınıf/parlaklık süzgeçli, sıralı, 50'lik sayfalar.
 // Sorgular sitenin /api/sb ucuna gider (o da JPL'e; bir gün önbellek). Durum adreste: ?group=pha&cls=APO&sort=H&page=3
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t, num, sig, clsName, tblName } from '@/lib/i18n';
 import { norm } from '@/lib/search';
@@ -17,7 +17,7 @@ function localList(rows, st) {
   out.sort((a, b) => (v(a) == null) - (v(b) == null) || (v(a) < v(b) ? -dir : v(a) > v(b) ? dir : 0));
   return { count: out.length, rows: out.slice((+st.page || 0) * 50, (+st.page || 0) * 50 + 50) };
 }
-const CLASSES = ['MBA', 'IMB', 'OMB', 'APO', 'ATE', 'AMO', 'IEO', 'MCA', 'TJN', 'CEN', 'TNO', 'HYA'];
+const CLASSES = ['MBA', 'IMB', 'OMB', 'APO', 'ATE', 'AMO', 'IEO', 'MCA', 'TJN', 'CEN', 'TNO', 'HYA', 'AST'];
 const slug = (des) => String(des).replace(/ /g, '_');
 export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, shapeRows = [] }) {
   const L = t(lang), F = L.flt, C = L.cat, K = C.cols, [st, set, reset, dirty] = useListState(DEF);
@@ -39,7 +39,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
   const pages = res && !res.q ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = +st.page || 0;
   const sort = { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
   // toplam: sayfadaki sayım listeden eski olabilir; süzgeçsiz listenin kendi sayısı esas (gösterilen toplamı aşmasın)
-  const shown = res ? (res.q ? res.rows.length : res.count) : 0, all = res && !res.q ? Math.max(res.count, total) : total;
+  const shown = res ? (res.q ? res.rows.length : res.count) : 0, all = res && !res.q ? (dirty ? Math.max(res.count, total) : res.count) : total;
   return (
     <>
       <FilterBar label={F.title} shown={shown} total={all} onReset={reset} dirty={dirty} L={{ ...F, shown: (n, tt) => (!res ? (state === 'error' ? '' : C.loading) : res.q ? C.findNote(num(lang, n, 0), n) : F.shown(num(lang, n, 0), num(lang, tt, 0))) }}>
@@ -67,7 +67,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {}, sh
                   {res.rows.map((r) => (
                     <tr key={r.spk}>
                       <td className="tbl__num">{r.number ?? ''}</td>
-                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm">PHA</span> : r.neo ? <span className="flag flag--sm">NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">{F.t3d}</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
+                      <th scope="row"><Link href={href(r.des)} prefetch={false}>{r.name || r.des}</Link>{r.pha ? <span className="flag flag--ink flag--sm" title={C.groups.pha}>PHA</span> : r.neo ? <span className="flag flag--sm" title={C.groups.neo}>NEO</span> : null}{shapeIds[r.des] ? <span className="flag flag--sm">{F.t3d}</span> : null}{visited[r.des] ? <span className="flag flag--sm flag--cobalt" title={L.ms.title}>{L.ms.short}</span> : null}</th>
                       <td className="txt">{clsName(lang, { code: r.cls, name: r.cls })}</td>
                       <td className="r">{r.H != null ? num(lang, r.H, 2) : '—'}</td>
                       <td className="r">{r.D != null ? sig(lang, r.D, 3) : '—'}</td>
