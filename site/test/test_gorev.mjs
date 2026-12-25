@@ -32,6 +32,11 @@ check('program sayıları: Apollo 15, Gemini 11 (kalkmayan Gemini 6 ve yörünge
   && (programOf(by.get('1963-001')) || {}).slug === 'luna', [say('apollo'), say('gemini'), say('shuttle')].join());
 check('her görev en çok bir programda (STS-34 dışında kural örtüşmez)', PROGRAMS.length > 0 && G.every((m) => m.id === '1989-084' || PROGRAMS.filter((p) => programOf(m) === p).length <= 1));
 check('öne çıkan olaylar tarih sıralı ve gelecekte değil', Object.values(OZ).every((o) => o.e.every((e, i) => (!i || o.e[i - 1][0] <= e[0]) && e[0] <= new Date().toISOString().slice(0, 10))));
-check('Türkçe açıklamalar özgün metnin güncel özetiyle', G.every((m) => !m.desc || !T[`ms:${m.id}`] || T[`ms:${m.id}`].h === crypto.createHash('sha1').update(m.desc).digest('hex').slice(0, 12)));
+// kaynak (LL2) açıklamayı değiştirince çeviri eskir: sayfa eskisini göstermez, özgün metin kalır (lib/ceviri.js). Haftalık veri bunu yapabilir; hata, çoğunun eskimesidir
+{
+  const kural = fs.readFileSync(new URL('../lib/ceviri.js', import.meta.url), 'utf8'), sha = (x) => crypto.createHash('sha1').update(x).digest('hex').slice(0, 12), cev = G.filter((m) => m.desc && T[`ms:${m.id}`]), eskiler = cev.filter((m) => T[`ms:${m.id}`].h !== sha(m.desc));
+  check(`Türkçe açıklamalar özgün metnin güncel özetiyle (en az %95'i; eskiyen ${eskiler.length} / ${cev.length}); eskiyen çeviri sayfada gösterilmez`, cev.length > 0 && eskiler.length <= cev.length * 0.05
+    && /return x && x\.h === sha\(src\) \? x\.tr : null;/.test(kural), eskiler.slice(0, 8).map((m) => m.id).join());
+}
 check('açıklamalarda "10 satellites" bozulması yok', G.every((m) => !m.desc || !/\b(a|deployed|TDRS-D|defence|Advanced|commercial|of|3|three|two) 10 (satellite|Technology)/.test(m.desc)) && !Object.entries(T).some(([k, x]) => /^ms:/.test(k) && /\b1[06] uydu/.test(x.tr)));
 if (bad) { console.error(`${bad} denetim başarısız`); process.exit(1); }

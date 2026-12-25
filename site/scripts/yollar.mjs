@@ -216,6 +216,8 @@ for (const c of CRAFT) {
         // almasın): önceki dosya kalır. Yalnız "bu aralıkta ya da merkezde yok" (null) sıradaki kimliği denetir
         try { segs = await realTrack(hid, place, c, R, GM, land && land.landed ? Date.parse(land.landed) + DAY : null, at.close ?? null); log.fetched++; }
         catch (e) { console.warn(`${c.name} @ ${place}: ${e.message}`); break; }
+        // yeni alınan yol da olayı göstermeli: Horizons'un yolu kayıtlı en yakın geçişten çok uzaksa (Nozomi–Mars) çizilmez, şematik kalır
+        if (segs && !first && !land && wide(segs, R, at.close)) { console.warn(`${c.name} @ ${place}: Horizons yolu kayıtlı en yakın geçişi (${at.close} km) göstermiyor; kullanılmadı`); segs = null; break; }
         if (segs) { fs.writeFileSync(yol, JSON.stringify({ id: c.id, place, hz: hid, part, seg: segs }) + '\n'); break; }
       }
     }
