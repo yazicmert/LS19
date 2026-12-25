@@ -746,10 +746,10 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /tex: 'pluto\.webp'/.test(pl) && /partial: true/.test(pl) && /face: 180/.test(pl) && /^[0-9a-f]{64}$/.test(gok.dosyalar['web/gok/gezegen/pluto.webp'] || '')
     && /'pluto': '134340_pluto'/.test(KE) && /GEZEGEN = \{'pluto': 4096\}/.test(KE) && /GRI_DOLGU = \{'pluto'\}/.test(KE) && /def gri_dolgu/.test(KE) && /np\.frexp/.test(KE)
     && /'gok-gezegen'/.test(mod) && !/planets\/pluto\.jpg/.test(mod) && /wantIn\.get\(OUT\)/.test(mod));
-  check('Plüton: sayfada gri alanların notu iki dilde; dizinde disk ve şerit META.face boylamına ortalı (sarmalı iki kopya)',
+  check('Plüton: sayfada gri alanların notu iki dilde; dizinde disk ve şerit META.face boylamına ortalı (derlemede sararak kesilir)',
     /New Horizons/.test(en.pl.partial) && /polar night/.test(en.pl.partial) && /kutup gecesi/.test(tr.pl.partial) && en.pl.partial !== tr.pl.partial
     && /META\[slug\]\.partial \? <p className="note">\{P\.partial\}/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
-    && /backgroundPosition: ballPos\(b\.slug\)/.test(IX) && /stripX\(b\.slug\)\.map/.test(IX) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
+    && /diskTex\(META\[b\.slug\]\.tex\)/.test(IX) && /face: Number/.test(rd('../../site/scripts/diskler.mjs')) && /% w\)/.test(rd('../../site/scripts/diskler.mjs')) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
 }
 // 5p) ülke bilgisi ve ülke süzgeci (kullanıcı: "tüm roket, misyonlara ve uydulara ülke bilgisi de eklesin, ülkelerin uydularını, roketlerini
 //     ya da misyonlarını görebilelim"): GCAT devlet kodları → lib/country.js anahtarı (ISO; SU ve I-ESA gibi kuruluşlar kendi kodlarıyla),

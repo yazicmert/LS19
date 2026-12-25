@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { bucketOf, encodeBucket } from '../lib/damit.js';
 import { TYPE_KEYS } from '../lib/sattype.js';
+import { diskler } from './diskler.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(SITE, '..');
 const CACHE = path.join(SITE, '.next/cache/lookstar19-models'), MAN = path.join(ROOT, 'varliklar.json');
@@ -114,6 +115,11 @@ for (const S of SETS) {
   const want = wantIn.get(OUT);
   for (const f of fs.readdirSync(OUT)) if (!want.has(f)) fs.rmSync(path.join(OUT, f), { force: true });
   console.log(`modeller: ${S.pk}: ${S.keys.length} dosya hazır (${Object.entries(from).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')})`);
+}
+// kart ve şerit diskleri: indirilen dokulardan gösterim boyunda küçük kopyalar (scripts/diskler.mjs)
+{
+  const { n, bayt } = await diskler(SITE).catch((e) => die(`diskler: ${e.message}`));
+  console.log(`modeller: disk: ${n} disk, ${Math.round(bayt / 1024)} kB`);
 }
 // doğrulanmış ışık eğrisi modelleri (data/damit.json; scripts/sekiller.mjs) → public/models/damit/<kova>.bin: sayfa ~40 kB indirir, 35 MB'lık paketi değil
 {

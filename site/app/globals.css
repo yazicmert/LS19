@@ -920,7 +920,7 @@ g[class^="ser--"] path.is-partial { fill-opacity: 0.45; }
 .plc__a { display: grid; gap: 4px; padding: 16px; text-decoration: none; color: inherit; height: 100%; }
 .plc__a:hover { background: var(--paper-2); }
 .plc__a:hover .plc__name { color: var(--cobalt); text-decoration: underline; }
-.plc__ball { width: 72px; height: 72px; border-radius: 50%; background-size: 200% 100%; background-position: center; border: 1px solid var(--hair); margin-bottom: 8px; }
+.plc__ball { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--hair); margin-bottom: 8px; }
 .plc__name { font-weight: 800; font-size: 22px; font-variation-settings: 'wdth' 80; line-height: 1.1; }
 .plc__cls { color: var(--ink-2); font-size: 14px; }
 .plc__facts { color: var(--ink-2); font-size: 12.5px; }
