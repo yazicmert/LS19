@@ -407,6 +407,8 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
 .crumb a:hover { text-decoration: underline; }
 .rec__head { border-bottom: 3px solid var(--ink); padding: 10px 0 14px; }
 .rec__title { margin: 0; font-weight: 800; font-variation-settings: 'wdth' 64; font-size: clamp(48px, 8.4vw, 116px); line-height: 0.88; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+/* Türkçe başlıkta satır aralığı: büyük İ'nin noktası ve Ö, Ü, ğ işaretleri üst satırın kuyruklarına değmesin ("… Uzay İstasyonu" "Istasyonu" okunuyordu) */
+:lang(tr) :is(.page__title, .rec__title, .sec__title, .look__title) { line-height: 1.12; }
 .rec__des { margin: 12px 0 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; color: var(--ink-2); font-size: 15px; }
 .rec__grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 56px); padding-top: 26px; align-items: start; }
 .rec__model { position: sticky; top: 16px; }

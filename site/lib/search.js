@@ -16,6 +16,12 @@ export function rank(list, q, keys) {
   }
   return [...starts, ...has];
 }
+// yakınlık: 0 ad sorgunun kendisi, 1 ad sorguyla tam sözcük olarak başlar ("Falcon" → "Falcon 9", "FalconEye" değil), 2 öteki eşleşmeler
+export function closeness(name, q) {
+  const k = norm(q); if (norm(name) === k) return 0;
+  let w = ''; for (const x of String(name ?? '').split(/[\s·/()]+/)) { w += norm(x); if (w === k) return 1; if (w.length > k.length) break; }
+  return 2;
+}
 // sıralama: değeri olmayanlar her yönde sonda; metinler dil kurallarıyla
 export function sortBy(list, get, dir = 'asc', lang = 'en') {
   const sgn = dir === 'desc' ? -1 : 1;

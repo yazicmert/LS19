@@ -691,7 +691,7 @@ const T = {
     },
     search: {
       ...KABUK.en.search,                                              // label, ph, loading, error
-      groups: { ast: 'Asteroids with shape models', jpl: 'All asteroids (JPL)', sat: 'Satellites', mo: 'Moons of the planets', ms: 'Missions', as: 'Astronauts', sb: 'Small bodies visited', cr: 'Planetary spacecraft', rk: 'Rockets', ls: 'Launch sites', page: 'Pages' },
+      groups: { ast: 'Asteroids with shape models', jpl: 'All asteroids (JPL)', sat: 'Satellites', pl: 'Planets and the Moon', mo: 'Moons of the planets', ms: 'Missions', as: 'Astronauts', sb: 'Small bodies visited', cr: 'Planetary spacecraft', rk: 'Rockets', ls: 'Launch sites', page: 'Pages' },
       catalog: (q) => `All asteroids matching “${q}”`,
       launches: (q) => `Upcoming launches matching “${q}”`,
       none: (q) => `Nothing in the library matches “${q}”.`,
@@ -1618,7 +1618,7 @@ const T = {
     },
     search: {
       ...KABUK.tr.search,                                              // label, ph, loading, error
-      groups: { ast: 'Şekil modeli olan asteroitler', jpl: 'Tüm asteroitler (JPL)', sat: 'Uydular', mo: 'Gezegenlerin uyduları', ms: 'Görevler', as: 'Astronotlar', sb: 'Görevlerin gittiği küçük cisimler', cr: 'Gezegen araçları', rk: 'Roketler', ls: 'Fırlatma üsleri', page: 'Sayfalar' },
+      groups: { ast: 'Şekil modeli olan asteroitler', jpl: 'Tüm asteroitler (JPL)', sat: 'Uydular', pl: 'Gezegenler ve Ay', mo: 'Gezegenlerin uyduları', ms: 'Görevler', as: 'Astronotlar', sb: 'Görevlerin gittiği küçük cisimler', cr: 'Gezegen araçları', rk: 'Roketler', ls: 'Fırlatma üsleri', page: 'Sayfalar' },
       catalog: (q) => `“${q}” ile eşleşen tüm asteroitler`,
       launches: (q) => `“${q}” ile eşleşen yaklaşan fırlatmalar`,
       none: (q) => `Kütüphanede “${q}” ile eşleşen bir şey yok.`,

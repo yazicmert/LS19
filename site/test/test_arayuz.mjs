@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), oku = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
 let hata = 0;
 const check = (ad, ok, not = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${ad}${not ? ` — ${not}` : ''}`); if (!ok) hata++; };
-const I = await import('../lib/i18n.js'), { kabuk } = await import('../lib/i18nKabuk.js'), { norm, rank } = await import('../lib/search.js');
+const I = await import('../lib/i18n.js'), { kabuk } = await import('../lib/i18nKabuk.js'), { norm, rank, closeness } = await import('../lib/search.js');
 
 // 1) yüzde ve tarih
 check('yüzde: Türkçede işaret önde, İngilizcede sonda; %100 ancak tam oranda', I.pct('tr', 0.996) === '%99,6' && I.pct('en', 0.996) === '99.6%' && I.pct('en', 1) === '100%' && I.pct('tr', 0) === '%0' && I.pct('en', 0.9999) === '99.9%' && I.pct('en', null) === null);
@@ -17,6 +17,8 @@ check('tarih metni: yıl, ay, gün ve saat kendi kesinliğinde', I.dateText('en'
 // 2) arama: Türkçe i, aksanlar
 check('arama: İ/I/ı/i ve aksanlar aynı', norm('İTOKAWA') === norm('ıtokawa') && norm('Çin') === 'cin' && norm('Tromsø') === 'tromso' && norm('Łódź') === 'lodz' && norm('2024 YR4') === '2024yr4');
 check('arama: başlayanlar önce', rank(['Yeni Ay', 'Ay'], 'ay', (x) => [x]).join() === 'Ay,Yeni Ay');
+check('arama: ada tam uyan önce, tam sözcükle başlayan ikinci', closeness('Ay', 'AY') === 0 && closeness('Çin · Uydular', 'cin') === 1 && closeness('Falcon 9', 'falcon') === 1 && closeness('FalconEye 2', 'falcon') === 2 && closeness('Apollo 11 MSC', 'apollo 11') === 1);
+check('arama: gezegen ve Ay sayfaları dizinde', /pl: BODIES\.map/.test(oku('app/search.json/route.js')) && /rank\(data\.pl/.test(oku('components/SiteSearch.jsx')));
 
 // 3) sözlük
 const flat = (o, p = '', out = {}) => { for (const k in o) { const v = o[k], q = p ? `${p}.${k}` : k; if (v && typeof v === 'object' && !Array.isArray(v)) flat(v, q, out); else out[q] = v; } return out; };
