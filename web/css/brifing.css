@@ -8,7 +8,7 @@ body.briefing .tilestatus, body.briefing .tilemode, body.briefing #pick { displa
 /* giriş: başlık sahnenin (Dünya) önünde okunur kalsın: soldan karanlık geçiş */
 .brief.is-intro::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 8, 13, .92) 0%, rgba(7, 8, 13, .8) max(34%, 540px), rgba(7, 8, 13, 0) max(62%, 860px));
   -webkit-mask-image: linear-gradient(transparent 56px, #000 150px); mask-image: linear-gradient(transparent 56px, #000 150px); }     /* üst menü perdenin altında soluk kalmasın */
-@media (max-width: 700px) { .brief.is-intro::before { background: linear-gradient(0deg, rgba(7, 8, 13, .95) 0%, rgba(7, 8, 13, .7) 42%, rgba(7, 8, 13, 0) 70%); } }
+@media (max-width: 700px) { .brief.is-intro::before { background: linear-gradient(0deg, rgba(7, 8, 13, .95) 0%, rgba(7, 8, 13, .8) max(42%, 480px), rgba(7, 8, 13, 0) max(70%, 660px)); } }
 .brief-fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; transition: opacity .26s var(--ease-out); }
 .brief-fade.on { opacity: 1; transition-duration: .12s; }
 
@@ -209,9 +209,12 @@ button.brief-pin:disabled { opacity: 1; cursor: default; }                      
 @media (hover: hover) and (pointer: fine) { .brief-labnav button:not(.on):hover { color: var(--text-primary); border-color: var(--text-muted); } }
 .brief-labnav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brief-intro .brief-labnav { margin-bottom: 22px; }
+.brief-intro .brief-labnav button { background-color: rgba(12, 15, 21, .72); }          /* girişte arkasında parlak gezegen olabilir */
 /* form alanının uyarısı (izinli aralık) ve alçak ekran (yatay telefon, 390 px): kartın tamamı kaydırılır, gezinme altta yapışık kalır; özet hiçbir yükseklikte sıfıra inmez */
 .brief-field small { grid-column: 1 / -1; color: var(--bad); font-size: 12px; text-align: right; }
 .brief-field small[hidden], .brief-err[hidden] { display: none; }
+@media (max-height: 680px) and (max-width: 700px) { .brief-intro { bottom: calc(14px + var(--sb)); } .brief-intro .brief-labnav { margin-bottom: 14px; } }          /* kısa telefon: sekmeler üst menüye değmesin */
+@media (max-height: 520px) and (min-width: 701px) { .brief-intro { top: calc(50% + 30px); } }          /* yatay telefon: üst menünün altında kalan alanda ortalanır */
 @media (max-height: 520px) {
   .brief-step { display: block; top: calc(60px + var(--st)); bottom: calc(8px + var(--sb)); max-height: none; padding: 10px 14px 0; overflow-y: auto; overscroll-behavior: contain; }
   .brief-step .brief-h { font-size: 20px; }
@@ -223,6 +226,6 @@ button.brief-pin:disabled { opacity: 1; cursor: default; }                      
   .brief-intro .brief-h { font-size: 26px; }
   .brief-intro .brief-labnav { margin-bottom: 10px; }
   .brief-intro .brief-lead { margin-top: 8px; font-size: 14px; }
-  .brief-acts { margin-top: 12px; }
+  .brief-acts { margin-top: 12px; flex-direction: row; flex-wrap: wrap; }
   .brief-fine { margin-top: 10px; }
 }
