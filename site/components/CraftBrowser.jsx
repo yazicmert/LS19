@@ -17,7 +17,7 @@ export default function CraftBrowser({ lang, rows, worlds }) {
   const get = useMemo(() => ({ launch: (c) => c.launch, name: (c) => c.name, country: (c) => (c.cc.length ? countryLabel(lang, c.cc[0]) : null), owner: (c) => c.owner.join('/') || null }), [lang]);
   const shown = useMemo(() => {
     const r = rows.filter((c) => (!st.country || c.cc.includes(st.country)) && (!st.world || c.w.includes(st.world)));
-    return st.q ? rank(r, st.q, (c) => [c.name, ...c.parts, ...c.owner, ...c.cc.flatMap(countryNames)]) : sortBy(r, get[st.sort] || get.launch, st.dir, lang);
+    return st.q ? rank(r, st.q, (c) => [c.name, ...c.parts, ...c.owner, ...c.cc.flatMap(countryNames)]) : sortBy(r, Object.hasOwn(get, st.sort) ? get[st.sort] : get.launch, st.dir, lang);
   }, [rows, st, lang, get]);
   const onSort = (k) => { set('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (k === 'launch' ? 'desc' : 'asc')); };
   const sort = st.q ? null : { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;

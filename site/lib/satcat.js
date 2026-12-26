@@ -136,7 +136,8 @@ export function queryCat(index, Q) {
     return d ? sgn * d : a.k - b.k;
   });
   const pages = Math.max(1, Math.ceil(rows.length / CAT_PAGE)), page = Math.min(Q.page, pages - 1);
-  return { count: rows.length, total: index.rows.length, page, rows: rows.slice(page * CAT_PAGE, (page + 1) * CAT_PAGE).map(pub) };
+  const o1 = Q.owner && rows[0], on = o1 ? o1.o[o1.oc.indexOf(Q.owner)] : null;          // süzülen işletmecinin adı
+  return { count: rows.length, total: index.rows.length, page, ...(on ? { on } : {}), rows: rows.slice(page * CAT_PAGE, (page + 1) * CAT_PAGE).map(pub) };
 }
 // süzgeç seçenekleri (tüm küme üzerinden sayılar): bölge, ülke (GCAT kodu; countries: lib/country.js anahtarı, adı istemcide dile göre), işletmeci (en az 3 uydu), program ailesi (en az 10 uydu)
 export function catFacets(index) {

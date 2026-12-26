@@ -15,7 +15,7 @@ export default function Measurements({ lang, norad = null, mission = null }) {
         <div key={c.key} className="olc">
           <h3 className="olc__t">{T.t}</h3>
           <p className="olc__x">{T.x}</p>
-          <MeasureChart lang={k} label={`${T.t}. ${S.keys}`} xl={T.xl} yl={T.yl} c={{ ...rest, s: s.map((q) => ({ p: q.p, n: q[k] })), m: (m || []).map(([v, e, r]) => [v, k === 'tr' ? r : e]) }} />
+          <MeasureChart lang={k} label={`${T.t}. ${S.keys}`} hint={S.hint} xl={T.xl} yl={T.yl} c={{ ...rest, s: s.map((q) => ({ p: q.p, n: q[k] })), m: (m || []).map(([v, e, r]) => [v, k === 'tr' ? r : e]) }} />
           <p className="alt__m">{s[0].p[0].length > 2 ? `${S.band} ` : ''}{T.note}</p>
           <p className="alt__m">{S.source}: {[T.src, T.src2].filter(Boolean).map(([ad, u], i) => <span key={u}>{i ? ' · ' : ''}<a href={u} rel="noopener">{ad}<ArrowOut size={11} /></a></span>)} · <a href={`/olcum/${c.key}.csv`} download>{S.csv}</a></p>
         </div>

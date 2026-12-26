@@ -29,6 +29,7 @@ export default function CatalogBrowser({ lang, total, shapeIds, visited = {} }) 
   const change = (k, v) => { set(k, v); if (k !== 'page') set('page', '0'); };
   const onSort = (k) => { change('sort', k); set('dir', st.sort === k && st.dir === 'asc' ? 'desc' : 'asc'); };
   const pages = res && !res.q ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = +st.page || 0;
+  useEffect(() => { if (res && !res.q && res.count > 0 && page >= pages) set('page', String(pages - 1)); }, [res]); // eslint-disable-line react-hooks/exhaustive-deps
   const sort = { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
   // toplam: sayfadaki sayım listeden eski olabilir; süzgeçsiz listenin kendi sayısı esas (gösterilen toplamı aşmasın)
   const shown = res ? (res.q ? res.rows.length : res.count) : 0, all = res && !res.q ? (dirty ? Math.max(res.count, total) : res.count) : total;

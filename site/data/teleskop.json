@@ -245,6 +245,7 @@
      "w": 1280,
      "h": 640,
      "d": "2026-12-02",
+     "pub": 1,
      "credit": "ESA/Gaia/DPAC. Acknowledgements: Sandro Moreira, Andre Moitinho (Faculty of Sciences of the University of Lisbon), Gaia Archive Visualisation Service (GAVS)",
      "src": "https://commons.wikimedia.org/wiki/File:The_Milky_Way_in_full_colour_from_Gaia%E2%80%99s_Data_Release_4_ESA402784_-_8000x4000.png",
      "en": {
@@ -267,6 +268,7 @@
      "w": 1057,
      "h": 1600,
      "d": "2018-04-25",
+     "pub": 1,
      "credit": "ESA/Gaia/DPAC",
      "src": "https://commons.wikimedia.org/wiki/File:Gaia%E2%80%99s_Hertzsprung-Russell_diagram_ESA393151.jpg",
      "en": {
@@ -289,6 +291,7 @@
      "w": 1280,
      "h": 720,
      "d": "2023-10-10",
+     "pub": 1,
      "credit": "ESA/Gaia/DPAC",
      "src": "https://commons.wikimedia.org/wiki/File:DR3_orbits_of_156_823_asteroid_orbits.png",
      "en": {
@@ -351,6 +354,7 @@
      "w": 1280,
      "h": 1280,
      "d": "2023-11-07",
+     "pub": 1,
      "credit": "ESA/Euclid/Euclid Consortium/NASA, image processing by J.-C. Cuillandre (CEA Paris-Saclay), G. Anselmi",
      "src": "https://commons.wikimedia.org/wiki/File:Euclid%E2%80%99s_view_of_the_Perseus_cluster_of_galaxies_ESA25170535.jpg",
      "en": {
@@ -372,6 +376,7 @@
      "w": 800,
      "h": 800,
      "d": "2025-02-10",
+     "pub": 1,
      "credit": "ESA/Euclid/Euclid Consortium/NASA, image processing by J.-C. Cuillandre, G. Anselmi, T. Li",
      "src": "https://commons.wikimedia.org/wiki/File:Close-up_of_the_Einstein_ring_around_galaxy_NGC_6505_ESA506346.jpg",
      "en": {
@@ -453,7 +458,7 @@
      "f": "solo-pole",
      "w": 1280,
      "h": 720,
-     "d": "2025-06-11",
+     "d": "2025-03-16",
      "credit": "ESA & NASA/Solar Orbiter/PHI, EUI and SPICE Teams",
      "src": "https://commons.wikimedia.org/wiki/File:Solar_Orbiter_s_world-first_views_of_the_Sun_s_south_pole.png",
      "en": {
@@ -539,6 +544,7 @@
      "w": 1280,
      "h": 640,
      "d": "2013-03-21",
+     "pub": 1,
      "credit": "ESA and the Planck Collaboration",
      "src": "https://www.esa.int/media/planck-cmb-en-374995",
      "en": {
@@ -561,6 +567,7 @@
      "w": 1280,
      "h": 837,
      "d": "2013-04-25",
+     "pub": 1,
      "credit": "ESA and the Planck Collaboration",
      "src": "https://commons.wikimedia.org/wiki/File:Planck_all-sky_frequency_maps_ESA150139.jpg",
      "en": {
@@ -583,6 +590,7 @@
      "w": 1280,
      "h": 640,
      "d": "2014-05-06",
+     "pub": 1,
      "credit": "ESA and the Planck Collaboration",
      "src": "https://commons.wikimedia.org/wiki/File:Milky_Way%27s_magnetic_fingerprint_ESA162478.jpg",
      "en": {
@@ -646,6 +654,7 @@
      "w": 1280,
      "h": 905,
      "d": "2026-12-07",
+     "pub": 1,
      "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Joseph DePasquale (STScI), Alyssa Pagan (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
      "src": "https://commons.wikimedia.org/wiki/File:Carina_Nebula_Complex_%281532284_-_50-Cropped%29.jpg",
      "en": {
@@ -666,6 +675,7 @@
      "w": 1280,
      "h": 1415,
      "d": "2026-12-07",
+     "pub": 1,
      "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
      "src": "https://commons.wikimedia.org/wiki/File:Galactic_Center_%281532620_-_12_5-Res%29.jpg",
      "en": {
