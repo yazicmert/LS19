@@ -51,7 +51,7 @@ export default async function CatalogSatellite({ params }) {
   if (!r.s) { const mid = missionIdOfNorad(norad); if (mid) redirect(`/${lang}/missions/${mid}`); notFound(); }   // etkin kümeden düşmüş: fırlatma kaydına
   const s = r.s, L = t(lang), S = L.sat, A = L.ast, C = L.satcat, D = s.derived, G = s.gcat, name = s.name;
   const { orbit, derived, body, launch, vz, epoch } = satRows(lang, s, name, { extra: true }), Ld = G && G.launch;
-  const T = satType(s), M = C.tip, ext = G ? Math.max(G.length || 0, G.diameter || 0, G.span || 0) : 0;   // temsili model (Blender) ve GCAT'taki en uzun boyut
+  const T = satType(s), M = C.tip;   // lookstar19'un Blender çizimi; altındaki ölçü çizimin kendi boyudur (GCAT ölçüleri veri sütununda)
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
@@ -86,7 +86,7 @@ export default async function CatalogSatellite({ params }) {
             {T ? (
               <>
                 <ModelViewer src={`/models/tip/${T.key}.glb`} label={M.viewer(name, T.title[lang])} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
-                  scaleLabel={ext ? M.extent : ''} scaleValue={ext ? `${num(lang, ext, 1)} ${S.meter}` : ''} keepMaterials fill yaw={0.9} />
+                  scaleLabel={M.extent} olcu={{ lang: lang === 'tr' ? 'tr-TR' : 'en-GB', unit: S.meter }} keepMaterials fill yaw={0.9} />
                 <p className="mv__made"><strong>{M.made}</strong> {(T.drawn ? (T.approx ? M.photoPart : M.photo) : M[T.kind])(T.title[lang])}
                   {T.img ? <> {M.img} <a href={T.img[1]} rel="noopener">{T.img[0]}<ArrowOut size={11} /></a></> : null}{T.see ? <> {M.see} <a href={T.see[1]} rel="noopener">{T.see[0]}<ArrowOut size={11} /></a></> : null}{T.ref && !(T.img && T.img[1] === T.ref[1]) ? <> {M.ref} <a href={T.ref[1]} rel="noopener">{T.ref[0]}<ArrowOut size={11} /></a></> : null}</p>
               </>
@@ -106,7 +106,6 @@ export default async function CatalogSatellite({ params }) {
           <ul>
             <li>{S.srcGp(epoch, r.copied ? dateTime(lang, r.copied) : date(lang, today))} <a href={`https://celestrak.org/NORAD/elements/gp.php?CATNR=${s.norad}&FORMAT=json`} rel="noopener">CelesTrak GP<ArrowOut size={11} /></a></li>
             {G ? <li>{C.srcGcat(date(lang, GCAT_DAY), date(lang, CAT_INFO.retrieved))} <a href="https://planet4589.org/space/gcat/" rel="noopener">GCAT<ArrowOut size={11} /></a></li> : null}
-            {T ? <li>{M.src}</li> : null}
             <li><Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li>
           </ul>
         </section>

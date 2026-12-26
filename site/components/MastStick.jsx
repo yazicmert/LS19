@@ -23,11 +23,18 @@ export default function MastStick() {
     };
     el.setAttribute('data-stick', '');
     measure();
+    // bölüme doğrudan bağlantı (#…): tarayıcı --mast-h yazılmadan kaydırır, başlık çubuğun altında kalırdı. Geri dönülen konuma dokunulmaz
+    const hedef = () => {
+      let id = ''; try { id = decodeURIComponent(window.location.hash.slice(1)); } catch { /* bozuk adres */ }
+      const h = id && document.getElementById(id); if (!h) return;
+      const y = h.getBoundingClientRect().top; if (y > -2 && y < el.offsetHeight - off) h.scrollIntoView();
+    };
+    hedef(); const kare = requestAnimationFrame(hedef);
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     window.addEventListener('scroll', mark, { passive: true });
     window.addEventListener('resize', measure);
-    return () => { ro.disconnect(); window.removeEventListener('scroll', mark); window.removeEventListener('resize', measure); root.style.removeProperty('--mast-h'); };
+    return () => { cancelAnimationFrame(kare); ro.disconnect(); window.removeEventListener('scroll', mark); window.removeEventListener('resize', measure); root.style.removeProperty('--mast-h'); };
   }, []);
   return null;
 }

@@ -14,7 +14,7 @@ import { WGS84_F } from './geo.js';
 export const EARTH_E2 = WGS84_F * (2 - WGS84_F);
 // kaynak düğmesinin metni: yalnız gerçekten çizilen katman, çözünürlüğü (çizilen en ince seviye) ve varsa tarihi; seçilen ayrıntı daha çizilmiyorsa nedeni.
 // kat: 'weld' | 'hls' | 'bm' | 'temel', m: çözünürlük (m), gunler: HLS parçalarının günleri, secili: seçilen kaplama, want / pending: seçilen katmanın durumu
-const gunYaz = (g) => dateFormat({ day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(g + 'T00:00:00Z'));
+const gunYaz = (g) => dateFormat({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(g + 'T00:00:00Z'));
 const araYaz = (a, b) => (a === b ? gunYaz(a) : `${gunYaz(a)} – ${gunYaz(b)}`);
 const ikiHane = (x) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.round(x / k) * k; };       // iki anlamlı hane
 export function yuzeyMetni({ kat, m, gunler = [], secili = 'bm', want = 0, pending = 0 }) {
@@ -125,7 +125,7 @@ export class SurfaceView {
       this.tileModeT = now; let sat = null;
       if (showMode) {
         const L = { weld: this.earthWeld, hls: this.earthHls }[mode], ust = L && L.userOn && L.stats.drawn > 0, bm = this.earthTiles && this.earthTiles.stats.drawn > 0, day = eu.dayMap.value;
-        const kat = ust ? mode : bm ? 'bm' : 'temel', C = ust ? L : this.earthTiles, w = (day && day.image && day.image.width) || 8192;
+        const kat = ust ? mode : bm ? 'bm' : 'temel', C = ust ? L : this.earthTiles, w = (day && ((day.userData.size && day.userData.size[0]) || (day.image && day.image.width))) || 8192;
         const m = kat === 'temel' ? 2 * Math.PI * E.R_E * 1000 / Math.max(w, 1024) : C.S.span(C.stats.maxZ) * Math.PI / 180 * E.R_E * 1000 / C.tileSize;
         const gunler = kat === 'hls' ? [...new Set([...L.visSet].map((k) => { const e = L.cache.get(k), g = e && e.src && /\/default\/([\d-]{10})\//.exec(e.src); return g ? g[1] : null; }).filter(Boolean))] : [];
         sat = [yuzeyMetni({ kat, m, gunler, secili: mode, want: L ? L.stats.want || 0 : 0, pending: L ? L.stats.pending : 0 }) + '  ⟳',

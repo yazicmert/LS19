@@ -7,6 +7,12 @@ import { readParams, writeParams } from '@/lib/search';
 export function useListState(defaults) {
   const [st, setSt] = useState(defaults), [ready, setReady] = useState(false);
   useEffect(() => { setSt(readParams(window.location.search, defaults)); setReady(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // aynı sayfada adres değişince (site araması, geri düğmesi) süzgeçler adresten yeniden okunur
+  useEffect(() => {
+    const path = window.location.pathname, on = () => { if (window.location.pathname === path) setSt(readParams(window.location.search, defaults)); };
+    window.addEventListener('ls19:query', on); window.addEventListener('popstate', on);
+    return () => { window.removeEventListener('ls19:query', on); window.removeEventListener('popstate', on); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ready) return;
     const u = `${window.location.pathname}${writeParams(st, defaults)}${window.location.hash}`;

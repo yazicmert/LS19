@@ -10,8 +10,8 @@ import { progGroup } from './satcat.js';
 export const CO_RETRIEVED = DATA.retrieved, CO_SAT_DAY = CAT.retrieved;
 const ix = Object.fromEntries(CAT.cols.map((c, i) => [c, i])), codes = (v) => String(v || '').split('/').map((c) => c.trim()).filter(Boolean);
 const uydu = (r) => ({ k: r[0], n: r[ix.Name], tag: r[ix.Launch_Tag], p: progGroup(r[ix.Program]) });
-// kod → uydular (bir kez): işletmeci ve üretici
-const by = (col) => { const m = new Map(); for (const r of CAT.sats) for (const c of new Set(codes(r[ix[col]]))) { if (!m.has(c)) m.set(c, []); m.get(c).push(r); } return m; };
+// kod → uydular (bir kez): işletmeci ve üretici. Kataloğun roket parçaları (GCAT türü P değil: üst kademe, kaporta, bağdaştırıcı) sayılmaz
+const by = (col) => { const m = new Map(); for (const r of CAT.sats) if (String(r[ix.Type]).startsWith('P')) for (const c of new Set(codes(r[ix[col]]))) { if (!m.has(c)) m.set(c, []); m.get(c).push(r); } return m; };
 const OWN = by('Owner'), BUILT = by('Manufacturer');
 const topla = (m, list = []) => [...new Map(list.flatMap((c) => m.get(c) || []).map((r) => [r[0], r])).values()];
 const sonlar = (l, n) => [...l].sort((a, b) => String(b[ix.Launch_Tag]).localeCompare(String(a[ix.Launch_Tag])) || b[0] - a[0]).slice(0, n).map(uydu);

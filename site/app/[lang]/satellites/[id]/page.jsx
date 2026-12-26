@@ -9,6 +9,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import ModelViewer from '@/components/ModelViewer';
+import { zoomHint } from '@/lib/modelzoom';
 import Timeline from '@/components/Timeline';
 import { satEvents, hasCurated } from '@/lib/history';
 import EVENTS from '@/data/events.json';
@@ -82,8 +83,8 @@ export default async function Satellite({ params }) {
             </div>
           </div>
           <div className="rec__model">
-            <ModelViewer src={`/models/sat/${s.model.key}.glb`} label={S.viewer(name)} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
-              scaleLabel={A.scale} scaleValue={`${sig(lang, s.model.size, 3)} ${S.meter}`} keepMaterials yaw={0.9} />
+            <ModelViewer src={`/models/sat/${s.model.key}.glb`} label={S.viewer(name)} loading={A.viewerLoading} error={A.viewerError} hint={zoomHint(s.model.key, A.viewerHint, lang)}
+              scaleLabel={s.model.key === 'mms' ? S.bodyWidth : A.scale} scaleValue={`${sig(lang, s.model.size, 3)} ${S.meter}`} keepMaterials yaw={0.9} />
           </div>
         </div>
         <Instruments lang={lang} s={s} />

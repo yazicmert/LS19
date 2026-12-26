@@ -42,7 +42,7 @@ export default [
   { key: 'cartosat1', en: 'Cartosat-1', tr: 'Cartosat-1', ids: [28649], approx: true },
   { key: 'oceansat2', en: 'Oceansat-2', tr: 'Oceansat-2', ids: [35931], img: ['eoPortal, Oceansat-2', 'https://www.eoportal.org/satellite-missions/oceansat-2'] },
   { key: 'resourcesat2', en: 'Resourcesat-2', tr: 'Resourcesat-2', bus: ['IRS'], img: ['eoPortal, Resourcesat-2', 'https://www.eoportal.org/satellite-missions/resourcesat-2'] },
-  { key: 'eos04', en: 'EOS-04 (RISAT-1A)', tr: 'EOS-04 (RISAT-1A)', ids: [51656], img: ['eoPortal, RISAT-1 (related satellite)', 'https://www.eoportal.org/satellite-missions/risat-1'] },
+  { key: 'eos04', en: 'EOS-04 (RISAT-1A)', tr: 'EOS-04 (RISAT-1A)', ids: [51656], img: ['eoPortal, RISAT-1 (related satellite)', 'https://www.eoportal.org/satellite-missions/risat-1'], approx: true },
   { key: 'eos06', en: 'EOS-06 (Oceansat-3)', tr: 'EOS-06 (Oceansat-3)', ids: [54361], approx: true },
   { key: 'saral', en: 'SARAL', tr: 'SARAL', ids: [39086], img: ['eoPortal, SARAL', 'https://www.eoportal.org/satellite-missions/saral'] },
   { key: 'scatsat1', en: 'ScatSat-1', tr: 'ScatSat-1', ids: [41790], img: ['eoPortal, ScatSat-1', 'https://www.eoportal.org/satellite-missions/scatsat-1'] },
@@ -63,7 +63,7 @@ export default [
   { key: 'asnaro2', en: 'ASNARO-2', tr: 'ASNARO-2', ids: [43152], img: ['eoPortal, ASNARO-2', 'https://www.eoportal.org/satellite-missions/asnaro-2'] },
   { key: 'servis2', en: 'SERVIS-2', tr: 'SERVIS-2', bus: ['SERVIS'], approx: true },
   { key: 'arase', en: 'Arase (ERG)', tr: 'Arase (ERG)', bus: ['SPRINT-B'], img: ['eoPortal, ERG', 'https://www.eoportal.org/satellite-missions/erg'] },
-  { key: 'xrism', en: 'XRISM', tr: 'XRISM', bus: ['Astro-H'], img: ['eoPortal, ASTRO-H (related satellite)', 'https://www.eoportal.org/satellite-missions/astro-h'] },
+  { key: 'xrism', en: 'XRISM', tr: 'XRISM', bus: ['Astro-H'], img: ['eoPortal, ASTRO-H (related satellite)', 'https://www.eoportal.org/satellite-missions/astro-h'], approx: true },
   // Kore
   { key: 'cas500', en: 'CAS500', tr: 'CAS500', bus: ['CAS500'], img: ['eoPortal, CAS500', 'https://www.eoportal.org/satellite-missions/cas500'] },
   { key: 'korsat', en: 'Korea 425 radar satellite', tr: 'Kore 425 radar uydusu', ids: [58463, 59452, 62377, 63630, 66293], approx: true },

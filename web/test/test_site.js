@@ -987,6 +987,10 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     O.every((c) => c.s.every((s) => s.p.length > 100 && s.p.every((q, i) => q.every(Number.isFinite) && (!i || q[0] > s.p[i - 1][0]) && q[0] === c.s[0].p[i][0])) && (() => { const L = rd(`../../site/public/olcum/${c.key}.csv`).trim().split('\n').filter((x) => x[0] !== '#').slice(1); return L.length === c.s.reduce((a, s) => a + s.p.length, 0) && L[0].split(',').slice(-c.s[0].p[0].length).every((v, i) => +v === c.s[0].p[0][i]); })()));
   check('ölçüm grafikleri: uydu ve görev sayfalarında; görev sayfasındaki araç uydu sayfasında yinelenmez',
     ['sat/[norad]', 'satellites/[id]', 'missions/[id]'].every((q) => /<Measurements/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))) && /aria-live/.test(rd('../../site/components/MeasureChart.jsx')));
+  const MC = rd('../../site/components/MeasureChart.jsx');
+  check('ölçüm grafikleri: ok tuşu tek ölçüm ilerler (betimlenen uç değerler okunabilir), değer grafiğin altında; dakika aşağı yuvarlanır, belirsizlik sıfır yazılmaz',
+    /ArrowRight: i \+ 1, ArrowLeft: i - 1/.test(MC) && /olc__say/.test(MC) && /Math\.floor\(v \* 60 \+ 1e-6\)/.test(MC)
+    && O.every((c) => c.yn || c.s.every((s) => s.p.every((q) => !q[2] || q[2] >= 0.5 * 10 ** -(c.vd ?? (c.s.length > 1 ? 0 : 2))))));
 }
 // teleskop çıktıları: data/teleskop.json, components/TelescopeOutput.jsx
 {
@@ -1068,7 +1072,7 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && DESIGNS.filter((d) => d.img).length > 300 && /T\.drawn \? \(T\.approx \? M\.photoPart : M\.photo\)/.test(satPg) && [en, tr].every((L) => ['photo', 'photoPart'].every((q) => typeof L.satcat.tip[q] === 'function') && L.satcat.tip.img));
   check(`uyduya özgü çizimler katalogun en az %70'ini kapsar (${n} / ${CATJ.sats.length})`, n > CATJ.sats.length * 0.7);
   check('uydu tipi sayfada "temsilî" diye yazılır, iki dilde; model derlemede kopyalanır',
-    /satType\(s\)/.test(satPg) && /M\[T\.kind\]/.test(satPg) && [en, tr].every((L) => ['viewer', 'type', 'class'].every((q) => typeof L.satcat.tip[q] === 'function') && ['src', 'ref', 'extent'].every((q) => L.satcat.tip[q]))
+    /satType\(s\)/.test(satPg) && /M\[T\.kind\]/.test(satPg) && [en, tr].every((L) => ['viewer', 'type', 'class'].every((q) => typeof L.satcat.tip[q] === 'function') && ['ref', 'extent'].every((q) => L.satcat.tip[q]))
     && /^Representative model/.test(en.satcat.tip.type('x')) && /^Temsilî model/.test(tr.satcat.tip.class('x')) && /pk: 'tip', dir: 'public\/models\/tip'/.test(rd('../../site/scripts/modeller.mjs')));
 }
 

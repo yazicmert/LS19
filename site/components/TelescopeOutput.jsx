@@ -19,7 +19,7 @@ export default function TelescopeOutput({ lang, norad = null, mission = null }) 
             <li key={m.f}><figure className="tel__f">
               <a className={`tel__a${m.whole ? ' tel__a--all' : ''}`} href={`/gozlem/${m.f}.webp`}><img src={`/gozlem/${m.f}-k.webp`} width={m.w} height={m.h} alt={x.t} loading="lazy" decoding="async" /></a>
               <figcaption>
-                <strong className="tel__t">{x.t}</strong><span className="mono tel__d">{/^\d{4}-\d\d-\d\d$/.test(m.d) ? dateText(lang, m.d) : m.d.slice(0, m.d.includes('–') ? undefined : 4)}</span>
+                <strong className="tel__t">{x.t}</strong><span className="mono tel__d">{m.pub ? S.pub(dateText(lang, m.d)) : /^\d{4}-\d\d-\d\d$/.test(m.d) ? dateText(lang, m.d) : m.d.slice(0, m.d.includes('–') ? undefined : 4)}</span>
                 <p>{x.x}</p>
                 {x.l ? <p className="tel__m">{S.light}: {x.l}</p> : null}
                 {x.c ? <p className="tel__m">{S.colour}: {x.c}</p> : null}

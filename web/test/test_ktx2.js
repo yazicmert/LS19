@@ -123,7 +123,7 @@ const K = TEX.filter((s) => s.ktx);
   check('texload: KTX2 inmez ya da çevrilemezse aynı doku WebP yolundan (aynı katman) yüklenir; sıkıştırmasız RGBA32\'ye düşerse de WebP',
     /if \(!t\) \{ plan = fileFor\(s, lowmem\); blob = await get\(plan\.file\); \}/.test(tl) && /if \(!t \|\| !t\.isCompressedTexture\) throw/.test(tl));
   check('texload: KTX2 dokusunda renk uzayı plandan, mip dosyadan; GPU\'ya yüklenince çevrilmiş bloklar bırakılır; yükleyici (işçiler, WASM belleği) çağrı sonunda atılır',
-    /t\.colorSpace = s\.srgb \? THREE\.SRGBColorSpace : THREE\.NoColorSpace; t\.anisotropy = 8;/.test(tl) && /t\.userData\.release = \(\) => \{ t\.mipmaps = \[\]; \}/.test(tl) && /if \(kl\) kl\.dispose\(\);/.test(tl) && /ktxWanted\(typeof location !== 'undefined' \? location\.search : ''\)/.test(tl));
+    /t\.colorSpace = s\.srgb \? THREE\.SRGBColorSpace : THREE\.NoColorSpace; t\.anisotropy = 8;/.test(tl) && /return finish\(t, s, t\.image\.width, t\.image\.height, \(\) => \{ t\.mipmaps = \[\]; \}\);/.test(tl) && /if \(kl\) kl\.dispose\(\);/.test(tl) && /ktxWanted\(typeof location !== 'undefined' \? location\.search : ''\)/.test(tl));
 }
 
 // WebP yolu (KTX2 yok ya da ?ktx=0) çalıştırılır: her dokunun renk uzayı plandaki gibi

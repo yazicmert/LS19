@@ -74,12 +74,16 @@ export default function SiteSearch({ lang }) {
   // seçili satır kaydırılan listede görünür kalsın (yalnız klavyeyle seçerken; fareyle gezinmek listeyi kaydırmaz)
   const kbd = useRef(false);
   useEffect(() => { if (kbd.current) { kbd.current = false; document.getElementById(`${id}-o${active}`)?.scrollIntoView({ block: 'nearest' }); } }, [active, id]);
-  const go = (r) => { if (!r) return; setOpen(false); setQ(''); router.push(r.href); };
+  const go = (r) => { if (!r) return; setOpen(false); setQ('');
+    // sonuç açık olan listenin süzülmüş hali: sayfa yeniden kurulmaz, liste adresi bu olayla okur (Filters.jsx useListState)
+    if (new URL(r.href, window.location.origin).pathname === window.location.pathname) { window.history.pushState(null, '', r.href); window.dispatchEvent(new Event('ls19:query')); return; }
+    router.push(r.href);
+  };
   const onKey = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); kbd.current = true; step(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); kbd.current = true; step(-1); }
     else if (e.key === 'Enter') { e.preventDefault(); go(flat[active]); }
-    else if (e.key === 'Escape') { if (q) setQ(''); else { setOpen(false); e.currentTarget.blur(); } }
+    else if (e.key === 'Escape') { if (q) { e.preventDefault(); setQ(''); } else { setOpen(false); e.currentTarget.blur(); } }
   };
   const listed = open && q.trim() !== '' && (!!L || state === 'error'), down = [live, liveSat, liveMs].some((l) => l.failed && l.q === q.trim());
   let k = -1;

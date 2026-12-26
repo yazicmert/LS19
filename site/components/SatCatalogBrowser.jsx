@@ -48,6 +48,8 @@ export default function SatCatalogBrowser({ lang, total }) {
   const pages = res ? Math.max(1, Math.ceil(res.count / 50)) : 1, page = res ? res.page : +st.page || 0;
   const sort = { key: st.sort, dir: st.dir }, H = (k, l, cls = '') => <SortTh k={k} label={l} sort={sort} onSort={onSort} className={cls} sortLabel={F.sortBy(l)} />;
   const fo = facets || { regimes: [], states: [], countries: [], owners: [], progs: [], models: null };
+  // az uydulu işletmeci ve program listede yok; bağlantıyla seçilmişse eklenir, yoksa süzgeç açıkken "Tümü" yazardı
+  const secili = (l, v, ad) => (!v || l.some(([k]) => k === v) ? l : [...l, [v, ad || v, null]]);
   const go = (p) => set('page', String(p));
   return (
     <>
@@ -55,8 +57,8 @@ export default function SatCatalogBrowser({ lang, total }) {
         <FText label={C.find} value={st.q} onChange={(v) => change('q', v)} placeholder={C.ph} />
         <FSelect label={C.regime} value={st.regime} onChange={(v) => change('regime', v)} all={F.all} options={fo.regimes.map(([k, n]) => [k, S.regime[k], num(lang, n, 0)])} />
         <FSelect label={C.state} value={st.country} onChange={(v) => { change('country', v); set('state', ''); }} all={F.all} options={(fo.countries || []).map(([k, n]) => [k, countryLabel(lang, k), num(lang, n, 0)])} />
-        <FSelect label={C.owner} value={st.owner} onChange={(v) => change('owner', v)} all={F.all} options={fo.owners.map(([k, l, n]) => [k, orgText(lang, l), num(lang, n, 0)])} />
-        <FSelect label={C.prog} value={st.prog} onChange={(v) => change('prog', v)} all={F.all} options={fo.progs.map(([k, l, n]) => [k, l, num(lang, n, 0)])} />
+        <FSelect label={C.owner} value={st.owner} onChange={(v) => change('owner', v)} all={F.all} options={secili(fo.owners, st.owner, res?.on).map(([k, l, n]) => [k, orgText(lang, l), n == null ? null : num(lang, n, 0)])} />
+        <FSelect label={C.prog} value={st.prog} onChange={(v) => change('prog', v)} all={F.all} options={secili(fo.progs, st.prog).map(([k, l, n]) => [k, l, n == null ? null : num(lang, n, 0)])} />
         <FToggles label={F.flags} items={[['sso', F.sso, st.sso, (v) => change('sso', v)], ['model', C.model, st.model, (v) => change('model', v)]]} />
       </FilterBar>
       {state === 'error' ? <p className="flt__none" role="status">{bekle != null ? kabuk(lang).errWait.list : C.error} <button type="button" className="flt__reset" onClick={() => setTick((x) => x + 1)}>{C.retry}</button></p> : null}

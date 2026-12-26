@@ -730,8 +730,8 @@ body:is([data-mode="sky"], [data-mode="lab"]) .tilebox { max-width: min(480px, c
 @media (max-height: 700px) and (min-width: 761px) {
   body[data-mode="sky"] .tilebox { left: calc(346px + var(--sl)); bottom: calc(14px + var(--sb)); max-width: max(200px, calc(100% - 744px)); } }
 @media (max-height: 430px) and (min-width: 761px) { body[data-mode="sky"] .tilebox { max-width: calc(100% - 744px - var(--sl) - var(--sr)); } body[data-mode="sky"] :is(.tilestatus, .tilemode) { padding: 5px 8px; } .tilemode span:not(:first-child) { display: none; } }          /* saatle panelin arası dar */
-@media (max-height: 430px) and (min-width: 761px) and (max-width: 899px) { body[data-mode="sky"] .tilestatus:not(.warn) { display: none; } }          /* 100 px'lik aralığa geçici "yükleniyor" sığmaz; kaynak künyesi kalır */
-@media (max-height: 430px) and (min-width: 761px) and (max-width: 839px) { body[data-mode="sky"] :is(.tilestatus, .tilemode) { display: none; } }
+@media (max-height: 430px) and (min-width: 761px) and (max-width: 899px) { body[data-mode="sky"] :is(.tilestatus:not(.warn), .tilemode) { display: none; } }          /* yatay telefon: saatle panel arasındaki ~100 px'e künye sığmaz, Dünya'yı örter; kaynaklar LS19 penceresinde */
+@media (max-height: 430px) and (min-width: 761px) and (max-width: 839px) { body[data-mode="sky"] .tilestatus { display: none; } }          /* burada uyarıya da yer yok */
 body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalkış: alt bant ve hız düğmeleriyle çakışmasın (atıf zaten görünür) */
 
 /* Çarpma sekmesi */
