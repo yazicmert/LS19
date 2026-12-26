@@ -213,7 +213,12 @@ button.brief-pin:disabled { opacity: 1; cursor: default; }                      
 /* form alanının uyarısı (izinli aralık) ve alçak ekran (yatay telefon, 390 px): kartın tamamı kaydırılır, gezinme altta yapışık kalır; özet hiçbir yükseklikte sıfıra inmez */
 .brief-field small { grid-column: 1 / -1; color: var(--bad); font-size: 12px; text-align: right; }
 .brief-field small[hidden], .brief-err[hidden] { display: none; }
-@media (max-height: 680px) and (max-width: 700px) { .brief-intro { bottom: calc(14px + var(--sb)); } .brief-intro .brief-labnav { margin-bottom: 14px; } }          /* kısa telefon: sekmeler üst menüye değmesin */
+@media (max-height: 680px) and (max-width: 700px) {          /* kısa telefon: sekmeler üst menüye değmesin; sığmayan metin kendi içinde kayar */
+  .brief-intro { bottom: calc(14px + var(--sb)); max-height: calc(100dvh - 70px - var(--st) - var(--sb)); overflow-y: auto; overscroll-behavior: contain; }
+  .brief-intro .brief-h { font-size: 28px; }
+  .brief-intro .brief-lead { font-size: 14px; }
+  .brief-intro .brief-labnav { margin-bottom: 14px; }
+}
 @media (max-height: 520px) and (min-width: 701px) { .brief-intro { top: calc(50% + 30px); } }          /* yatay telefon: üst menünün altında kalan alanda ortalanır */
 @media (max-height: 520px) {
   .brief-step { display: block; top: calc(60px + var(--st)); bottom: calc(8px + var(--sb)); max-height: none; padding: 10px 14px 0; overflow-y: auto; overscroll-behavior: contain; }

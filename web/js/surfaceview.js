@@ -125,7 +125,7 @@ export class SurfaceView {
       this.tileModeT = now; let sat = null;
       if (showMode) {
         const L = { weld: this.earthWeld, hls: this.earthHls }[mode], ust = L && L.userOn && L.stats.drawn > 0, bm = this.earthTiles && this.earthTiles.stats.drawn > 0, day = eu.dayMap.value;
-        const kat = ust ? mode : bm ? 'bm' : 'temel', C = ust ? L : this.earthTiles, w = (day && day.image && day.image.width) || 8192;
+        const kat = ust ? mode : bm ? 'bm' : 'temel', C = ust ? L : this.earthTiles, w = (day && ((day.userData.size && day.userData.size[0]) || (day.image && day.image.width))) || 8192;
         const m = kat === 'temel' ? 2 * Math.PI * E.R_E * 1000 / Math.max(w, 1024) : C.S.span(C.stats.maxZ) * Math.PI / 180 * E.R_E * 1000 / C.tileSize;
         const gunler = kat === 'hls' ? [...new Set([...L.visSet].map((k) => { const e = L.cache.get(k), g = e && e.src && /\/default\/([\d-]{10})\//.exec(e.src); return g ? g[1] : null; }).filter(Boolean))] : [];
         sat = [yuzeyMetni({ kat, m, gunler, secili: mode, want: L ? L.stats.want || 0 : 0, pending: L ? L.stats.pending : 0 }) + '  ⟳',
