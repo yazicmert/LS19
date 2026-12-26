@@ -133,7 +133,7 @@ check('tek fırlatma: listede → liste isteği (1 istek); listede yok → tek k
 check('ayrıntı sayfası: /launches/[id] ISR (30 dk), liste ve ana sayfadan bağlantı; dış bağlantılar noopener, görsel yok; GP kopyası sunucuda',
   /revalidate = 1800/.test(rd('../../site/app/[lang]/launches/[id]/page.jsx')) && /getLaunch/.test(rd('../../site/app/[lang]/launches/[id]/page.jsx'))
   && /launches\/\$\{l\.id\}/.test(rd('../../site/components/LaunchBrowser.jsx')) && /launches\/\$\{launch\.id\}/.test(rd('../../site/components/NextLaunch.jsx'))
-  && /rel="noopener noreferrer"/.test(rd('../../site/components/LaunchDetail.jsx')) && !/<img/.test(rd('../../site/components/LaunchDetail.jsx')) && /node:https/.test(rd('../../site/lib/launch-objects.js')));
+  && ['LaunchDetail', 'launchSections'].every((f) => { const x = rd(`../../site/components/${f}.jsx`); return /rel="noopener noreferrer"/.test(x) && !/<img|dangerouslySetInnerHTML/.test(x); }) && /node:https/.test(rd('../../site/lib/launch-objects.js')));
 
 // 5) sayfa dosyaları ve sabitler
 const pages = ['app/[lang]/page.jsx', 'app/[lang]/asteroids/page.jsx', 'app/[lang]/asteroids/[id]/page.jsx', 'app/[lang]/launches/page.jsx', 'app/[lang]/sources/page.jsx'];
@@ -219,7 +219,7 @@ const kinds = ['a', 'e', 'i', 'om', 'w', 'ma', 'q', 'Q', 'per', 'moid', 'H', 'D'
 check('şemalar: her değişkenin iki dilde açıklaması var', kinds.every((k) => en.viz[k] && tr.viz[k]) && en.viz.net('month') !== tr.viz.net('month') && /Earth’s centre/.test(en.viz.e('earth')));
 check('şemalar: SVG aria-hidden, kutunun içinde (overflow hidden), anlamı açıklama taşır (aria-describedby); Esc kapatır, odak döner; tek açık',
   /aria-hidden="true"/.test(VZsrc) && /overflow="hidden"/.test(VZsrc) && /aria-describedby/.test(VTsrc) && /Escape/.test(VTsrc) && /focus\(\)/.test(VTsrc) && /closeOther/.test(VTsrc) && !/\bref=/.test(rd('../../site/app/[lang]/satellites/[id]/page.jsx')));
-check('şemalar: asteroit, uydu ve fırlatma sayfalarına bağlı', /withViz\(orbit, vz\)/.test(rd('../../site/components/AsteroidRecord.jsx')) && /withViz\(derived, vz\)/.test(rd('../../site/app/[lang]/satellites/[id]/page.jsx'))
+check('şemalar: asteroit, uydu ve fırlatma sayfalarına bağlı', /withViz\(orbitRows\(lang, o\), vz\)/.test(rd('../../site/components/AsteroidRecord.jsx')) && /withViz\(derived, vz\)/.test(rd('../../site/app/[lang]/satellites/[id]/page.jsx'))
   && /<Window kind=/.test(rd('../../site/components/NextLaunch.jsx')) && /prefers-reduced-motion[\s\S]*vt__pop\[data-open\] \{ animation: none; \}/.test(rd('../../site/app/globals.css')));
 
 // 5e) süzgeçler ve site araması
@@ -721,7 +721,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && /moonViz\(lang, body, slug, m\)/.test(pg('planets/[slug]/[moon]/page.jsx')) && /withViz\(phys, vz\)/.test(pg('planets/[slug]/[moon]/page.jsx'))
     && /withViz\(spec, craftViz\(lang, main\)\)/.test(pg('planets/craft/[id]/page.jsx')) && /flybyViz\(lang, a\)/.test(pg('planets/craft/[id]/page.jsx'))
     && /rocketViz\(/.test(pg('rockets/[slug]/page.jsx')) && /withViz\(dims, vz\)/.test(pg('rockets/[slug]/page.jsx')) && /siteViz\(lang, s, E, ir\)/.test(pg('launches/sites/[slug]/page.jsx'))
-    && /rocketViz\(/.test(rd('../../site/components/LaunchDetail.jsx')) && /FuelSplit/.test(rd('../../site/components/satRows.jsx')) && /\.crw__i \{ position: relative;/.test(rd('../../site/app/globals.css')));
+    && /rocketViz\(/.test(rd('../../site/components/launchSections.jsx')) && /FuelSplit/.test(rd('../../site/components/satRows.jsx')) && /\.crw__i \{ position: relative;/.test(rd('../../site/app/globals.css')));
   check('fiziksel şemalar: SVG yalnız viz.jsx kutusuyla (aria-hidden, taşmasız), renk yalnız vz-* sınıflarından; sunucu bileşenleri (use client yok)',
     !/<svg/.test(VB) && /<Svg/.test(VB) && !/<svg/.test(VR) && !/use client/.test(VB + VR) && !/(fill|stroke)=["{]/.test(VB.replace(/className="[^"]*"/g, '')) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(VB + VR));
 }
@@ -738,12 +738,12 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   // her element satırının simgesi var: ölçüde harf gösterimi, metinde ikon ("i:<ad>", Icon.jsx'te tanımlı olmalı)
   const IC = rd('../../site/components/Icon.jsx'), icNames = new Set([...IC.matchAll(/^  (\w+): \[\[/gm)].map((m) => m[1]));
   const rowFiles = ['app/[lang]/planets/[slug]/page.jsx', 'app/[lang]/planets/[slug]/[moon]/page.jsx', 'app/[lang]/planets/craft/[id]/page.jsx', 'app/[lang]/planets/small-bodies/[slug]/page.jsx',
-    'app/[lang]/launches/sites/[slug]/page.jsx', 'app/[lang]/satellites/[id]/page.jsx', 'app/[lang]/rockets/[slug]/page.jsx', 'components/satRows.jsx', 'components/AsteroidRecord.jsx', 'components/LaunchDetail.jsx'].map((f) => rd(`../../site/${f}`)).join('\n');
+    'app/[lang]/launches/sites/[slug]/page.jsx', 'app/[lang]/satellites/[id]/page.jsx', 'app/[lang]/rockets/[slug]/page.jsx', 'components/satRows.jsx', 'components/asteroidRows.jsx', 'components/launchRows.jsx'].map((f) => rd(`../../site/${f}`)).join('\n');
   const usedIc = [...rowFiles.matchAll(/\['i:(\w+)'/g)].map((m) => m[1]);
   check('simge sütunu: hiçbir sayfada simgesi boş element satırı yok; kullanılan her ikon tanımlı', !/\[''\s*,\s*[A-Za-z]/.test(rowFiles) && usedIc.length > 60 && usedIc.every((n) => icNames.has(n)));
   check('simge sütunu: simgesiz blokta sütun yok (el--nosym), simgeli blokta boş hücre hizayı korur; fırlatma ayrıntısında LEO/SSO/GTO simgeli; renk --cobalt (açık ve koyu temada tanımlı)',
     /const hasSym = shown\.some\(\(r\) => r\[0\]\)/.test(EB) && /el--nosym/.test(EB) && /hasSym && sym \? <span className="el__sym">/.test(EB) && /ElIcon/.test(EB)
-    && /\['LEO', F\.leo/.test(rd('../../site/components/LaunchDetail.jsx')) && /\['GTO', F\.gto/.test(rd('../../site/components/LaunchDetail.jsx'))
+    && /\['LEO', F\.leo/.test(rd('../../site/components/launchRows.jsx')) && /\['GTO', F\.gto/.test(rd('../../site/components/launchRows.jsx'))
     && /\.el__sym \{[^}]*color: var\(--cobalt\)/.test(css) && (css.match(/--cobalt: #/g) || []).length >= 3);
 }
 // 5o) Plüton'un dokusu bütün küre (kullanıcı: "Plüton'un bir yarısı yok gibi"): eski doku (doku paketi, planets/pluto.jpg) yalnız New Horizons'ın
