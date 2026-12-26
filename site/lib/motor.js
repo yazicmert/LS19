@@ -23,6 +23,7 @@ const KURUM = {
 // GCAT'in fabrikaya ya da roketin sahibine yazdığı, başka kaynağın geliştireni açıkça söylediği motorlar: [ad, kurum, kaynak]
 const W = (t) => [`Wikipedia, ${t.replace(/_/g, ' ')}`, `https://en.wikipedia.org/wiki/${t}`];
 const AYRI = [[/^YF-100K?$/, AK, W('YF-100')], [/^YF-115$/, AK, W('YF-115')], [/^YF-102[RV]?$/, AK, W('YF-102_(rocket_engine)')], [/^YF-77$/, AK, W('YF-77')],
+  [/^11D458$/, ['NIIMash, Nizhnyaya Salda', 'NIIMaş, Nijnyaya Salda', null], W('Research_and_Development_Institute_of_Mechanical_Engineering')],
   [/^Kairos Stage [123]$/, ['IHI Aerospace', null, null], ['NASASpaceflight, Space One Kairos', 'https://www.nasaspaceflight.com/2024/03/space-one-kairos/']]];
 // GCAT kodunun motorun türüne uymadığı ya da kuşkulu olduğu motorlar: CZ-11-1 katı yakıtlı, kod sıvı yakıt akademisi; Kairos'un son kademesi
 const YOK = /^(CZ-11-1|Kairos PBS)$/;

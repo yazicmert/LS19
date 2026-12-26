@@ -933,20 +933,20 @@
      "f": "sdo-spot",
      "w": 1024,
      "h": 1024,
-     "d": "2014-10",
+     "d": "2014-10-23",
      "nasa": true,
      "credit": "NASA/SDO",
      "src": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000923",
      "en": {
       "t": "Giant sunspot group",
       "x": "Sunspots are cooler places with strong magnetic fields. This group was almost 80,000 miles (about 130,000 km) wide: ten Earths would fit across it.",
-      "l": null,
+      "l": "Visible",
       "c": null
      },
      "tr": {
       "t": "Dev Güneş lekesi",
       "x": "Lekeler, manyetik alanı güçlü, daha serin yerler. Bu öbeğin genişliği yaklaşık 130.000 km: yan yana on Dünya sığar.",
-      "l": null,
+      "l": "Görünür",
       "c": null
      }
     },

@@ -76,8 +76,9 @@ export const progGroup = (p) => (p ? String(p).split(/[\s-]/)[0] || null : null)
 
 // ülke (lib/country.js): ortak anahtar ve iki dilde ad (ülke sütununa göre sıralama sayfanın dilinde)
 const ccOf = (st) => { const cc = ccKey(st); return { cc, ce: cc ? countryLabel('en', cc) : null, ct: cc ? countryLabel('tr', cc) : null }; };
+// cizim(kayıt): uydunun sayfasında bizim çizdiğimiz 3B var mı (lib/sattype.js satType); T: var, M: NASA modeli var (ikisi birden olmaz)
 // sunucu dizini: GP (ham OMM dizisi) + özet + modelli uyduların kimlikleri. Satırlar süzgeç ve sıralama içindir; tam kayıt satRecordOf ile
-export function buildIndex(gp, cat, modelIds = new Set(), adlar = new Map()) {
+export function buildIndex(gp, cat, modelIds = new Set(), adlar = new Map(), cizim = null) {
   const tables = catTables(cat), byNorad = new Map(cat.sats.map((r) => [r[0], r])), rows = [], raw = new Map();
   const ix = Object.fromEntries(cat.cols.map((c, i) => [c, i]));
   for (const g of gp) {
@@ -90,6 +91,7 @@ export function buildIndex(gp, cat, modelIds = new Set(), adlar = new Map()) {
     rows.push({
       k, n: o.name || String(k), c: o.cospar, r: o.derived.regime, sso: o.derived.sso, hp: o.derived.perigee, ha: o.derived.apogee, i: o.elements.i, p: o.derived.period,
       oc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: mass > 0 ? mass : null, mq, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
+      T: !!cizim && !modelIds.has(String(k)) && !!cizim({ id: String(k), ...o, gcat: catGcat(cat, tables, a) }),
       key: [o.name, a && a[ix.Name], a && a[ix.PLName], o.cospar, ...os, ...native, ...(adlar.get(String(k)) || [])].filter(Boolean).map(norm), ks: String(k),
     });
   }
@@ -112,7 +114,7 @@ export function parseCatQuery(get) {
   const g = (k) => String(get(k) || '').trim();
   const q = g('q').slice(0, 40), regime = REGIMES.includes(g('regime')) ? g('regime') : '', sort = Object.hasOwn(CAT_SORTS, g('sort')) ? g('sort') : 'norad';
   const page = Math.max(0, Math.min(Number.parseInt(g('page'), 10) || 0, 10000));
-  return { q, regime, state: CODE.test(g('state')) ? g('state') : '', country: validCc(g('country')) ? g('country') : '', lang: g('lang') === 'tr' ? 'tr' : 'en', owner: CODE.test(g('owner')) ? g('owner') : '', prog: CODE.test(g('prog')) ? g('prog') : '', sso: g('sso') === '1', model: g('model') === '1', sort, dir: g('dir') === 'desc' ? 'desc' : 'asc', page };
+  return { q, regime, state: CODE.test(g('state')) ? g('state') : '', country: validCc(g('country')) ? g('country') : '', lang: g('lang') === 'tr' ? 'tr' : 'en', owner: CODE.test(g('owner')) ? g('owner') : '', prog: CODE.test(g('prog')) ? g('prog') : '', sso: g('sso') === '1', model: g('model') === '1', cizim: g('cizim') === '1', sort, dir: g('dir') === 'desc' ? 'desc' : 'asc', page };
 }
 const coll = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }), collTr = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
 // metin eşleşmesi: 3 tam NORAD, 2 başlayan, 1 içeren, 0 yok
@@ -121,10 +123,10 @@ function score(r, k, digits) {
   if ((digits && r.ks.startsWith(k)) || r.key.some((x) => x.startsWith(k))) return 2;
   return r.key.some((x) => x.includes(k)) ? 1 : 0;
 }
-const pub = (r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, sso: r.sso, hp: r.hp, ha: r.ha, i: r.i, p: r.p, o: r.o, s: r.s, cc: r.cc, y: r.y, m: r.m, ...(r.mq ? { mq: true } : {}), M: r.M });
+const pub = (r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, sso: r.sso, hp: r.hp, ha: r.ha, i: r.i, p: r.p, o: r.o, s: r.s, cc: r.cc, y: r.y, m: r.m, ...(r.mq ? { mq: true } : {}), M: r.M, ...(r.T ? { T: true } : {}) });
 export function queryCat(index, Q) {
   const K = norms(Q.q), digits = /^\d+$/.test(K[0] || '');
-  let rows = index.rows.filter((r) => (!Q.regime || r.r === Q.regime) && (!Q.state || r.s === Q.state) && (!Q.country || r.cc === Q.country) && (!Q.owner || r.oc.includes(Q.owner)) && (!Q.prog || r.g === Q.prog) && (!Q.sso || r.sso) && (!Q.model || r.M));
+  let rows = index.rows.filter((r) => (!Q.regime || r.r === Q.regime) && (!Q.state || r.s === Q.state) && (!Q.country || r.cc === Q.country) && (!Q.owner || r.oc.includes(Q.owner)) && (!Q.prog || r.g === Q.prog) && (!Q.sso || r.sso) && ((!Q.model && !Q.cizim) || (Q.model && r.M) || (Q.cizim && r.T)));
   let sc = null;
   if (K.length) { sc = new Map(); rows = rows.filter((r) => { const s = Math.max(...K.map((k) => score(r, k, digits))); if (s) sc.set(r, s); return s > 0; }); }
   const get = CAT_SORTS[Q.sort] || CAT_SORTS.norad, sgn = Q.dir === 'desc' ? -1 : 1, rel = sc && Q.sort === 'norad' && Q.dir === 'asc';
@@ -151,7 +153,7 @@ export function catFacets(index) {
     countries: desc(cnt((r) => r.cc)),
     owners: owners.map(([c, l, n]) => [c, same.get(l) > 1 ? `${l} · ${c}` : l, n]),
     progs: desc(cnt((r) => r.g), 10).map(([g, n]) => [g, g, n]),
-    models: index.rows.filter((r) => r.M).length,
+    models: index.rows.filter((r) => r.M).length, cizim: index.rows.filter((r) => r.T).length,
   };
 }
 // site araması: en çok n uydu (tam NORAD, sonra başlayan, sonra içeren)

@@ -2,6 +2,7 @@
 // (etkin uydular, 2 saatte bir yenilenir; salt okunur jeton LS19_VERI_TOKEN ortam değişkeninde; kopya herkese açık dağıtılmaz), uydu ve fırlatma bilgisi haftalık GCAT özetinden (data/satcat.json).
 // GP dosyası ~7 MB: Next veri önbelleğine sığmaz (2 MB sınırı), bu yüzden süreç belleğinde tutulur (bir saat; yenilenemezse eskisi
 // sunulur). Sayfalar ve /api/sat yanıtları ayrıca ISR ve CDN önbelleğinde kalır. Tarayıcı bu modülü hiç almaz.
+import { satType } from './sattype.js';
 import CAT from '../data/satcat.json';
 import { SATS } from './satellites.js';
 import { gcatDate } from './sat.js';
@@ -36,7 +37,7 @@ async function getGp() {
 async function load() {
   const [gp, meta] = await Promise.all([getGp(), getJson(`${GP_BASE}/meta.json`, 10_000).catch(() => null)]);
   if (!Array.isArray(gp) || gp.length < 5000) throw new Error('GP verisi beklenmeyen biçimde');
-  return { t: Date.now(), copied: meta && Number.isFinite(meta.t) ? new Date(meta.t).toISOString() : null, index: buildIndex(gp, CAT, MODEL_IDS, ADLAR) };
+  return { t: Date.now(), copied: meta && Number.isFinite(meta.t) ? new Date(meta.t).toISOString() : null, index: buildIndex(gp, CAT, MODEL_IDS, ADLAR, satType) };
 }
 // başarısız okumadan sonra on saniye yeniden denenmez: aynı anda gelen her ziyaretçi 7 MB'lık dosyayı yeniden istemesin
 const refresh = () => {
@@ -71,5 +72,5 @@ export async function liveCatalog(get, facets = false) {
 export async function liveFindSat(q) { return findCat((await gpIndex()).index, q, 8); }
 // etkin uydu ve modelli uydu sayısı, kopya zamanı; kopya okunamazsa haftalık özetteki sayılar ve onun tarihi (day)
 export async function satCount() {
-  try { const x = await gpIndex(); return { count: x.index.rows.length, models: x.index.rows.filter((r) => r.M).length, copied: x.copied }; } catch { return { count: CAT.gp.count, models: SATS.length, copied: null, day: CAT.retrieved }; }
+  try { const x = await gpIndex(); return { count: x.index.rows.length, models: x.index.rows.filter((r) => r.M).length, cizim: x.index.rows.filter((r) => r.T).length, copied: x.copied }; } catch { return { count: CAT.gp.count, models: SATS.length, cizim: null, copied: null, day: CAT.retrieved }; }
 }

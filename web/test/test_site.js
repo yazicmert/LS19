@@ -304,7 +304,7 @@ check('roket verisi yenilemesi motor tablosunu da alır, elle derlenen dosyaya d
   const of = (a) => { const r = ms.find((x) => x[0] === a); return r && motorKurum(...r); };
   check(`motor kurumları: kademelerin ≥ %85'inde (${mk.filter(Boolean).length}/${ms.length}); şirket sayfası var, ayrı kaynak https; kuşkulu ve yalnız ülke yazan kod gösterilmez; betik kodu yazar`,
     mk.filter(Boolean).length >= ms.length * 0.85 && mk.filter(Boolean).every((k) => k.ad.en && k.ad.tr && (!k.co || CO.includes(`"slug": "${k.co}"`)) && (!k.src || /^https:/.test(k.src[1])))
-    && of('Merlin 1D-5').ad.en === 'SpaceX' && /Liquid/.test(of('YF-100').ad.en) && of('YF-100').src && !/^Nissan/.test(of('H3 SRB-3').ad.en) && of('CZ-11-1') === null && motorKurum('X', 'KPA') === null && /o\.mk = mk/.test(rkScript));
+    && of('Merlin 1D-5').ad.en === 'SpaceX' && /Liquid/.test(of('YF-100').ad.en) && of('YF-100').src && !/^Nissan/.test(of('H3 SRB-3').ad.en) && of('11D458').src && !ms.some((x) => /^Merlin 1C/.test(x[0])) && of('CZ-11-1') === null && motorKurum('X', 'KPA') === null && /o\.mk = mk/.test(rkScript));
 }
 // 5g) tarihçe: keşif, gözlem, yakın geçiş, Sentry, görev olayları; tarih sırası; gelecek işaretli
 const Hs = await import('../../site/lib/history.js'), EVJ = JSON.parse(rd('../../site/data/events.json')), MJ = JSON.parse(rd('../../site/data/missions.json'));
@@ -369,6 +369,9 @@ check('uydu kataloğu dizini: GP + GCAT birleşir; geçersiz GP atlanır; GCAT k
 check('uydu kataloğu sorgusu: tam NORAD önce, ad/COSPAR harf duyarsız, bölge ve ülke süzgeci, sıralamada boş değer sonda, sayfa sınırlı', qq({ q: '25544' }).rows[0].k === 25544 && qq({ q: 'zarya' }).rows[0].k === 25544 && qq({ q: '1998-067a' }).rows[0].k === 25544
   && qq({ regime: 'GEO' }).rows.every((r) => r.r === 'GEO') && qq({ state: 'US' }).rows.every((r) => r.s === 'US') && qq({ state: 'US' }).count >= 1 && qq({ sort: 'mass', dir: 'desc' }).rows.at(-1).m === null && qq({ sort: 'mass', dir: 'asc' }).rows.at(-1).m === null
   && qq({ model: '1' }).count === 1 && qq({ page: '999' }).page === 0 && qq({}).total === IX.rows.length && !('key' in qq({}).rows[0]) && !('oc' in qq({}).rows[0]));
+{ const IC = SC.buildIndex([gpFake(25544, 'ISS (ZARYA)', 15.5, 0.0004, 51.63), gpFake(90001, 'STARLINK-1', 15, 0.001, 53), gpFake(90002, 'X', 15, 0.001, 53)], CATJ, new Set(['25544']), new Map(), (x) => /^STARLINK|^ISS/.test(x.name)), q3 = (o) => SC.queryCat(IC, SC.parseCatQuery((k) => o[k]));
+  check('uydu kataloğu: bizim çizdiğimiz 3B de listede işaretli ve süzülür; NASA modeli olan ayrı; ikisi birlikte seçilince birleşir; dizin gerçek seçimi (satType) kullanır', q3({ cizim: '1' }).count === 1 && q3({ cizim: '1' }).rows[0].T && q3({ model: '1' }).count === 1 && !q3({ model: '1' }).rows[0].T && q3({ cizim: '1', model: '1' }).count === 2
+    && SC.catFacets(IC).cizim === 1 && /buildIndex\(gp, CAT, MODEL_IDS, ADLAR, satType\)/.test(rd('../../site/lib/satcat-live.js')) && /r\.M \|\| r\.T/.test(rd('../../site/components/SatCatalogBrowser.jsx')) && en.satcat.cizim && tr.satcat.cizim); }
 const badS = SC.parseCatQuery((k) => ({ regime: 'LEO"]', sort: 'constructor', dir: 'up', page: '-3', state: '<script>', owner: 'a'.repeat(40), q: 'x'.repeat(90) })[k]);
 check('uydu kataloğu sorgusu: tanınmayan bölge, sıralama, yön, kod ve sayfa yok sayılır; metin 40 karakterle sınırlı', badS.regime === '' && badS.sort === 'norad' && badS.dir === 'asc' && badS.page === 0 && badS.state === '' && badS.owner === '' && badS.q.length === 40);
 const FC = SC.catFacets(IX), rec = SC.satRecordOf(IX, '25544');
