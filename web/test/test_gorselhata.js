@@ -107,4 +107,9 @@ check('geçiş kartı yeniden hesapta açık kalır, tuval görününce çizilir
   P.gorevIsaretleriGizle.call({}); P.resetDynamic.call(W); const iz = W.trail === 'iz'; W.debrisMeshes.get(1).visible = true; P.gorevIsaretleriGizle.call(W);
   check('Canlı Gökyüzü\'ne gidip dönünce görev izi silinmez; yeni görevde silinir; araç gizliyken kademeler ve etiketleri de gizli', iz && (APP.match(/world\.resetTrail\(\); world\.resetDynamic/g) || []).length === 2 && !W.debrisMeshes.get(1).visible && !W.debrisMarkers.get(1).mk.visible && !W.lMarkers[0].visible && W.labels.veh.style.display === 'none' && W.labels.deb1.style.display === 'none');
 }
+// Laboratuvar ana sayfası: gizli aracın yerinden (180 km) boş ufka değil Dünya'nın bütününe bakılır; kurulu göreve dönünce otomatik kamera, kullanıcının seçtiği kamera kalır
+check('ana sayfa: araç gizliyken kamera Dünya görünümünde, göreve dönünce otomatik; seçilen kamera değişmez',
+  /if \(!briefOn\(\) && \(world\.cam\.auto \|\| world\.cam\.mode === 'VEHICLE'\)\) Object\.assign\(world\.cam, \{ mode: 'EARTH'/.test(APP)
+  && /else if \(S\.MODE === 'mission' && vehReady && world\.cam\.vehWait[^\n]*auto: true, key: '', vehWait: false/.test(APP)
+  && /function setCam\(mode\) \{[^}]*?world\.cam\.vehWait = false/s.test(APP));
 bitir('görselleştirme hataları');

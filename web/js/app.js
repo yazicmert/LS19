@@ -898,9 +898,10 @@ function frame(now) {
   if (S.MODE === 'mission' && vehHidden()) {                                     // Ay görevinde de: kullanıcı görev kurana dek araç yok
     for (const k of HUB_HIDE) if (world[k]) world[k].visible = false;
     world.gorevIsaretleriGizle();                                                 // ayrılan kademeler ve görev etiketleri de
-    // araca bakan kamera (otomatik ya da araç kipi) boş uzaya bakmasın: Dünya görünümü; görev kurulunca otomatik kameraya döner (setVehReady)
-    if (labui.page === 'ay' && !briefOn() && (world.cam.auto || world.cam.mode === 'VEHICLE')) Object.assign(world.cam, { mode: 'EARTH', dist: 26000, el: 0.35, az: world.cam.az || 0.6, auto: false, vehWait: true });
-  }          // brifing: kamera, gizlenenler, işaretler (deneyin motorundayken)
+    // araca bakan kamera (otomatik ya da araç kipi) gizli aracın yerinden (180 km) boş ufka bakmasın: ana sayfada ve görev kurulmadan Dünya'nın bütünü;
+    // görev kurulunca (setVehReady) ya da kurulu göreve dönünce (aşağıda) otomatik kameraya döner
+    if (!briefOn() && (world.cam.auto || world.cam.mode === 'VEHICLE')) Object.assign(world.cam, { mode: 'EARTH', dist: 26000, el: 0.35, az: world.cam.az || 0.6, auto: false, vehWait: true });
+  } else if (S.MODE === 'mission' && vehReady && world.cam.vehWait && !ascent.active && !cinema.on && !briefOn()) Object.assign(world.cam, { auto: true, key: '', vehWait: false });
   // görev motorunda ilk durum gelmeden, gökyüzü motorunda ilk skyFrame'den önce sahne konumlanmamıştır (Dünya ve Ay ince ağları ufuk bandı ve LOD olmadan, ~2,2 M üçgen): o kare çizilmez
   const placed = S.MODE === 'sky' ? skyPlaced : ascent.active || !!S.latest;           // gökyüzü: skyFrame en az bir kez çalıştı (efemeris kurulu)
   if (!S.designing && placed) { world.render(); staleCleared = false; }
@@ -990,7 +991,7 @@ const CAM_DEFAULT = { VEHICLE: { dist: 0.06, el: 0.2, az: -2.3 }, EARTH: { dist:
   SYSTEM: { dist: 900000, el: 1.05, az: -1.2 }, EMB: { dist: 32000, el: 0.5, az: -0.6 }, SOLAR: { dist: 6.0e8, el: 1.2, az: -1.0 }, SITE: {} };
 function setCam(mode) {
   document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('on', b.dataset.cam === mode));
-  world.cam.focus = null;
+  world.cam.focus = null; world.cam.vehWait = false;                                    // kullanıcı kamera seçti: kendiliğinden değişmez
   if (mode === 'AUTO') { world.cam.auto = true; world.cam.key = ''; return; }
   world.cam.auto = false; world.cam.userFov = false; Object.assign(world.cam, { mode }, CAM_DEFAULT[mode]);
 }
