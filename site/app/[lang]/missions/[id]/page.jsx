@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { telModel } from '@/lib/teleskopmodel';
 import TelescopeOutput from '@/components/TelescopeOutput';
+import Instruments from '@/components/Instruments';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
@@ -122,6 +123,7 @@ export default async function Mission({ params }) {
             <p className="note">{G.srcT}: {fe.src.map((u) => <a key={u} className="lnk" href={u} rel="noopener noreferrer">{new URL(u).hostname.replace(/^www\./, '')}</a>).reduce((a, x) => (a.length ? [...a, ' · ', x] : [x]), [])}</p>
           </section>
         ) : null}
+        {m.p.length === 1 ? <Instruments lang={lang} offcat={m.p[0].k} /> : null}
         <TelescopeOutput lang={lang} mission={m.id} />
         {crew.length ? (
           <section className="rec__sec" aria-labelledby="cw-h">

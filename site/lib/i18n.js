@@ -606,6 +606,7 @@ const T = {
       noteNom: 'GCAT records no altitude here; the nominal space-station orbit (about 410 km, 51.6°) is drawn.',
       noteMol: 'Argument of perigee is set to 270° (apogee over the northern hemisphere), as for a Molniya orbit.',
     },
+    alt: { title: 'What it carries', res: 'Resolution', width: 'Width covered', fov: 'Field of view', source: 'Source' },
     tel: {
       title: (x) => (x.who ? `What ${x.who} ${x.ended ? 'saw' : 'sees'}` : x.ended ? 'What it saw' : 'What it sees'), lead: 'A few of the pictures it has released. Open one for a larger copy.', light: 'Light', colour: 'Colours', credit: 'Credit', original: 'Original and licence', pd: 'public domain', resized: 'made smaller here',
       found: 'What it has found', soon: 'What is expected of it', archiveOpen: 'Its released data are kept in a public archive.', source: 'Source', archive: 'Look at the data yourself', archiveText: 'Its observations are kept in a public archive. Some are open only to the team that made them at first, and to everyone later.', open: (n) => `Open the ${n} archive`,
@@ -1578,6 +1579,7 @@ const T = {
       noteNom: 'GCAT burada yükseklik kaydetmemiş; uzay istasyonunun anma yörüngesi (yaklaşık 410 km, 51,6°) çizildi.',
       noteMol: 'Yerberi açısı 270° alındı (yeröte kuzey yarıkürede), Molniya yörüngelerindeki gibi.',
     },
+    alt: { title: 'Taşıdığı aletler', res: 'Çözünürlük', width: 'Gördüğü genişlik', fov: 'Görüş alanı', source: 'Kaynak' },
     tel: {
       title: (x) => `${x.who ? `${x.who} ne` : 'Ne'} ${x.ended ? 'gördü' : 'görüyor'}`, lead: 'Yayımlanan görüntülerinden birkaçı. Büyük kopyası için birine dokun.', light: 'Işık', colour: 'Renkler', credit: 'Hazırlayan', original: 'Özgünü ve lisansı', pd: 'kamu malı', resized: 'burada küçültüldü',
       found: 'Ne buldu', soon: 'Ondan ne bekleniyor', archiveOpen: 'Yayımlanan verileri herkese açık bir arşivde duruyor.', source: 'Kaynak', archive: 'Veriye kendin bak', archiveText: 'Gözlemleri herkese açık bir arşivde duruyor. Bir kısmı önce yalnız gözlemi yapan ekibe, sonra herkese açılıyor.', open: (n) => `${n} arşivini aç`,

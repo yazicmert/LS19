@@ -967,6 +967,17 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     es.length >= 8 && es.every(([, id, t, k]) => MS2.has(id) && !MS2.get(id).cr && (t === 'C' ? VP.arac.dosyalar[`web/models/craft/${k}.glb`] && ls.includes(`\n${k}|`) : VP.uydu.dosyalar[`web/models/sats/${k}.glb.gz`] && MJ.includes(`'${k}'`)))
     && /telModel\(m\.id\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')));
 }
+// uyduların aletleri: data/uydu-alet.json, lib/aletler.js, components/Instruments.jsx
+{
+  const Al = await import('../../site/lib/aletler.js'), X = Al.ALETLER, ids = X.flatMap((x) => x.ids || []), SCa = JSON.parse(rd('../../site/data/satcat.json')), ci = Object.fromEntries(SCa.cols.map((k, i) => [k, i]));
+  const sat = (r) => ({ norad: r[0], name: r[ci.Name], gcat: { name: r[ci.Name], plName: r[ci.PLName], program: r[ci.Program] || null, category: r[ci.Category] || null } }), hit = SCa.sats.map((r) => [r[ci.Name], Al.aletOf(sat(r))]), of = (re) => [...new Set(hit.filter((h) => re.test(h[0])).map((h) => (h[1] ? h[1].key : null)))].join();
+  check('uydu aletleri: her alet iki dilde adlı ve açıklamalı, her kayıt https kaynaklı; anahtar ve numara tekil; durum ve not iki dilde',
+    X.length >= 200 && new Set(X.map((x) => x.key)).size === X.length && new Set(ids).size === ids.length && X.every((x) => (x.ids || x.fleet) && x.a.length && x.src.length && x.src.every(([ad, u]) => ad && /^https:/.test(u)) && (!x.note || (x.note.en && x.note.tr)) && x.a.every((a) => ['en', 'tr'].every((l) => a[l][0] && a[l][1]) && (!a.d || (a.d.en && a.d.tr)))));
+  check('uydu aletleri: doğru uyduya düşer (Landsat 8, GOES 17 ayrı, GPS III, Starlink); her filonun katalogda uydusu var; kaynağı uymayan HY-2 ve FY-3E boş',
+    of(/^Landsat 8$/) === 'landsat-8' && of(/^GOES 17$/) === 'goes-17' && of(/^GOES 1[68]$/) === 'goes-r' && of(/^GPS III /) === 'gps-iii' && of(/^Starlink \d/) === 'starlink' && X.filter((x) => x.fleet).every((x) => hit.some((h) => h[1] === x)) && of(/^Hai Yang 2-/) === '' && of(/^Feng Yun 3E$/) === '');
+  check('uydu aletleri: ölçüler dile göre yazılır, açısal değer görüş alanıdır; üç sayfada da görünür, katalog dışı araç görev sayfasında',
+    Al.olcu('tr', '0.5–2 km') === '0,5–2 km' && Al.olcu('en', '30 m') === '30 m' && Al.acisal('30′') && !Al.acisal('30 m') && Al.offCatalog(50463) && !Al.offCatalog(39084) && ['sat/[norad]', 'satellites/[id]', 'missions/[id]'].every((q) => /<Instruments/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))));
+}
 // teleskop çıktıları: data/teleskop.json, components/TelescopeOutput.jsx
 {
   const TL = JSON.parse(rd('../../site/data/teleskop.json')).telescopes, imgs = TL.flatMap((x) => x.images), var_ = (f) => fs.existsSync(new URL('../../site/public/gozlem/' + f, import.meta.url));

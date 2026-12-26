@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import TelescopeOutput from '@/components/TelescopeOutput';
+import Instruments from '@/components/Instruments';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
@@ -84,6 +85,7 @@ export default async function Satellite({ params }) {
               scaleLabel={A.scale} scaleValue={`${sig(lang, s.model.size, 3)} ${S.meter}`} keepMaterials yaw={0.9} />
           </div>
         </div>
+        <Instruments lang={lang} s={s} />
         <TelescopeOutput lang={lang} norad={s.norad} />
         <section className="rec__sec" aria-labelledby="hist-h">
           <div className="sec__head"><h2 id="hist-h" className="sec__title">{L.hist.title}</h2></div>

@@ -3,6 +3,7 @@
 // GP kopyası okunamazsa hata sayfası (önbellekte önceki sayfa varsa o sunulur).
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import Instruments from '@/components/Instruments';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
@@ -92,6 +93,7 @@ export default async function CatalogSatellite({ params }) {
             <SatOrbitPlan a={D.a} e={s.elements.e} w={s.elements.w} lang={lang} name={name} />
           </div>
         </div>
+        <Instruments lang={lang} s={s} />
         <section className="rec__sec" aria-labelledby="hist-h">
           <div className="sec__head"><h2 id="hist-h" className="sec__title">{L.hist.title}</h2></div>
           <p className="ca__lead">{L.hist.lead}</p>

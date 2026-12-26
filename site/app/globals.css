@@ -1071,6 +1071,15 @@ a.flag { text-decoration: none; }
 .co__all { max-width: 80ch; line-height: 1.7; }
 .co__rk .r + :not(.r) { padding-left: 28px; }
 
+/* uydunun aletleri (Instruments) */
+.alt { list-style: none; margin: 18px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px 28px; }
+.alt li { border-top: 1px solid var(--rule); padding-top: 10px; font-size: 15px; line-height: 1.5; }
+.alt__t { margin: 0; font-size: 17px; line-height: 1.3; }
+.alt__k { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.alt li p { margin: 5px 0 0; }
+.alt li .alt__m, .alt__m { color: var(--ink-2); font-size: 14px; }
+.alt li .alt__d { font-size: 14px; font-weight: 600; }
+
 /* teleskop çıktıları (TelescopeOutput): görüntü ızgarası; küçük kopya kare kutuda kırpılır, bağlantı bütününü açar */
 .tel { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 28px 24px; }
 .tel__f { margin: 0; }
