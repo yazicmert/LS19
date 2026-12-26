@@ -89,7 +89,7 @@ export function recommend(step, sel = {}, today = DEFAULT_BRIEF_DATE) {
 
 // kim brifingi görür: 'new' (ilk ziyaret), 'return' (geri dönen: "devam et" kartı), null (brifing yok).
 // Brifing yalnız deneye GİRİLİNCE açılır (entered: kullanıcı Laboratuvar merkezinden Ay görevini seçti): Laboratuvar'ın kendisi açılınca değil
-// (Laboratuvar'da başka deneyler de var; açılış deney merkezidir). Sayfa doğrudan Ay görevinde açılırsa (kayıtlı son deney, ?exp=ay) brifing kendiliğinden açılmaz:
+// (Laboratuvar'da başka deneyler de var; açılış deney merkezidir). Sayfa doğrudan Ay görevinde açılırsa (yenileme, ?exp=ay) brifing kendiliğinden açılmaz:
 // paneldeki "LS19 ile adım adım tasarla" düğmesi açar. Bağlantıyla gelen (görev anahtarları, sekme, fragman) brifingi görmez: bağlantı görevi doğrudan kurar.
 // ?brifing=1 açık deneyin brifingini her zaman açar, ?brifing=0 hiç açmaz. Kural her deney için aynı (briefed: brifingi olan deneyler, app.js kaydı).
 export function briefKind({ search = '', visited = false, view = 'lab', exp = 'ay', entered = false, briefed = ['ay'] } = {}) {

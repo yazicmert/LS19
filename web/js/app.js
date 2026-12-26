@@ -36,6 +36,7 @@ import { AY_LINK_KEYS, ayLinkFromState, ayStateFromLink } from './aytext.js';
 import { DeflectUI } from './deflectui.js';
 import { LagrangeUI } from './lagrangeui.js';
 import { LG_LINK_KEYS } from './lagrange.js';
+import { tamAdres, adresYaz } from './adres.js';
 import { Updater } from './updater.js';
 import { kisayolTusu, sayiParam, secenekParam, ikiKademe } from './girdi.js';
 import { sayiAlanlari } from './sayialan.js';
@@ -231,7 +232,7 @@ async function boot() {
   resize();
   // JPL çekirdekleri parçalı depodan (ephstore.js): yalnız gereken yılların kayıtları iner (~120 KB/yıl; eskiden 45,6 MB'lık iki dosyanın tamamı).
   // Açılışta: varsayılan/istenen görev tarihinin ve bugünün (Canlı Gökyüzü saati) yılı. Başka tarihler startDesign / ensureSky'da gerektikçe.
-  const q0 = new URLSearchParams(location.search), d0 = Date.parse((q0.get('date') || DEFAULT_DATE) + 'T00:00:00Z');
+  const q0 = tamAdres().searchParams, d0 = Date.parse((q0.get('date') || DEFAULT_DATE) + 'T00:00:00Z');
   const kp = Promise.all([EphStore.open(new URL('data/eph/v1/', location.href).href), fetch('data/earth_orient.json').then((r) => r.json()),
     fetch('data/designs_default.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)])
     .then(async ([eph, eo, defs]) => {
@@ -243,7 +244,7 @@ async function boot() {
   await world.load('./', (f, name) => { $('#loadBar').style.width = (100 * f).toFixed(0) + '%'; $('#loadMsg').textContent = 'Yükleniyor: ' + name; });
   $('#loadMsg').textContent = 'JPL efemeris çekirdekleri yükleniyor…';
   await kp;
-  const q = new URLSearchParams(location.search), L = ayStateFromLink(q, { profiles: PROFILES, validSite });
+  const q = tamAdres().searchParams, L = ayStateFromLink(q, { profiles: PROFILES, validSite });
   await applyAyLink(L);
   designAuto = !L;                                                            // açılış tasarımı: araç gizli kalır (bağlantıyla gelindiyse görünür)
   startDesign((L && L.date) || DEFAULT_DATE);
@@ -284,14 +285,14 @@ function ayLinkNow(gudum = null) {
 }
 const ayLinkUrl = (o) => { const u = new URL(location.pathname, location.origin); u.searchParams.set('mode', 'lab'); u.searchParams.set('exp', 'ay'); for (const [k, v] of Object.entries(o)) u.searchParams.set(k, v); return u.href; };
 // Ay görevinin anahtarları yalnız o deneyde adreste durur; görev hazır değilken (açılış) gelen bağlantı olduğu gibi kalır
-function writeAyUrl(u = new URL(location.href)) {
+function writeAyUrl(u = tamAdres()) {
   const ay = document.body.dataset.exp === 'ay' && S.VIEW === 'lab', o = ay ? ayLinkNow() : null;
   if (ay && !o) return u;
   for (const k of AY_LINK_KEYS) u.searchParams.delete(k);
   if (o) for (const [k, v] of Object.entries(o)) u.searchParams.set(k, v);
   return u;
 }
-function syncAyUrl() { if (!window.history || !history.replaceState) return; const u = writeAyUrl(); if (u.href !== location.href) history.replaceState(history.state, '', u); }
+function syncAyUrl() { if (!window.history || !history.replaceState) return; const u = writeAyUrl(); if (u.href !== tamAdres().href) adresYaz(u); }
 // Canlı Gökyüzü katmanları: uydular (SGP4 worker + 3B modeller), asteroitler (katalog, DAMIT, worker), takip/asteroit/çarpma arayüzleri ve veri güncelleyici (canlı veri
 // indirmeleri). Gökyüzü motoru ilk kez açılınca (Canlı Gökyüzü, Laboratuvar › Asteroit saptırma / Lagrange noktaları: switchEngine) tek seferlik kurulur; ?prefetch=1 ile görev
 // hazır olur olmaz. Ay görevinde hiç kurulmaz: orada uydu/asteroit çizilmez; kurulum gereksiz modül, model ve veri indirmesi demekti (docs/performans.md §15).
@@ -396,21 +397,20 @@ function syncWorkspace(push = true) {
   syncVehClass();          // deney merkezinde yörüngedeki araç gizli (CSS göstergeleri de gizler)
   document.querySelectorAll('[data-workspace]').forEach((x) => { const on = x.dataset.workspace === S.VIEW; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
   if (S.VIEW === 'lab' && narrowScreen() && (exp === LAB_HOME || (EXPERIMENTS[exp] && EXPERIMENTS[exp].phoneOpen))) $('#labPanel').classList.add('open');     // telefonda deney paneli ana içerikse açılır
-  try { localStorage.setItem('ls19.mode', S.VIEW); if (exp) localStorage.setItem('ls19.exp', exp); } catch (e) { /* özel pencere */ }
   if (push) {
     const u = navUrl(S.VIEW, exp);
     // alan ya da deney değişince geçmişe yeni kayıt: telefonda geri hareketi siteden çıkmak yerine bir önceki görünüme döner (popstate)
     const nav = S.VIEW + '/' + (exp || ''), st = history.state && history.state.nav;
     const based = !!(history.state && history.state.based);                       // merkez kaydı altta (initHistory): yenilemede yeniden eklenmesin
-    if (st && st !== nav) history.pushState({ nav, based }, '', u); else history.replaceState({ ...(history.state || {}), nav, based }, '', u);     // aynı görünüm: katman işareti korunur
+    if (st && st !== nav) adresYaz(u, { nav, based }, true); else adresYaz(u, { ...(history.state || {}), nav, based });     // aynı görünüm: katman işareti korunur
   }
   if (exp === 'lagrange') lagrange.show();
   if (exp === 'carpma' && impactui) impactui.open();                             // gökyüzü motoru (initSky) yukarıda kuruldu
   resize();
 }
-// alanın ve deneyin adresi (geçmiş kaydı için)
+// alanın ve deneyin tam adresi (geçmiş kaydına yazılır, adres.js)
 function navUrl(view, exp) {
-  const u = new URL(location.href); u.searchParams.set('mode', view); if (exp && exp !== LAB_HOME) u.searchParams.set('exp', exp); else u.searchParams.delete('exp');
+  const u = tamAdres(); u.searchParams.delete('tab'); u.searchParams.set('mode', view); if (exp && exp !== LAB_HOME) u.searchParams.set('exp', exp); else u.searchParams.delete('exp');
   if (exp !== 'saptirma') for (const k of LINK_KEYS) u.searchParams.delete(k);                 // saptırma denemesinin parametreleri yalnız o deneyde adreste kalır
   writeAyUrl(u);                                                                                 // Ay görevininkiler de
   if (exp !== 'lagrange') for (const k of LG_LINK_KEYS) u.searchParams.delete(k);                // Lagrange deneyininkiler de
@@ -423,14 +423,14 @@ function navUrl(view, exp) {
 function initHistory() {
   const nav = S.VIEW + '/' + (S.VIEW === 'lab' ? labui.page : ''), st = history.state || {};
   const home = nav === 'lab/' + LAB_HOME;
-  history.replaceState({ ...st, nav, based: !!st.based || home }, '', location.href);
+  adresYaz(tamAdres(), { ...st, nav, based: !!st.based || home });
   if (st.based || home) return;
   const arm = () => {
     window.removeEventListener('pointerup', arm, true); window.removeEventListener('keydown', arm, true);
     const cur = history.state || {};
     if (cur.based || !cur.nav || cur.nav === 'lab/' + LAB_HOME) return;
-    const here = location.href;
-    history.replaceState({ nav: 'lab/' + LAB_HOME, based: true }, '', navUrl('lab', LAB_HOME)); history.pushState({ ...cur, based: true }, '', here);
+    const here = tamAdres();
+    adresYaz(navUrl('lab', LAB_HOME), { nav: 'lab/' + LAB_HOME, based: true }); adresYaz(here, { ...cur, based: true }, true);
   };
   window.addEventListener('pointerup', arm, true); window.addEventListener('keydown', arm, true);
 }
@@ -450,14 +450,14 @@ const lagrange = new LagrangeUI({
   onFly: (key) => { setWorkspace('lab', true, 'ay'); if (PROFILES[key]) ui.onProfile(key); },
   onLink: (o) => {
     if (document.body.dataset.exp !== 'lagrange' || !window.history || !history.replaceState) return;
-    const u = new URL(location.href); for (const k of LG_LINK_KEYS) u.searchParams.delete(k); for (const [k, v] of Object.entries(o)) u.searchParams.set(k, v);
-    if (u.href !== location.href) history.replaceState(history.state, '', u);
+    const u = tamAdres(); for (const k of LG_LINK_KEYS) u.searchParams.delete(k); for (const [k, v] of Object.entries(o)) u.searchParams.set(k, v);
+    if (u.href !== tamAdres().href) adresYaz(u);
   },
 });
 const labui = new LabUI({ initial: LAB_HOME });                                // açılış deney merkezi: Laboratuvar'da Ay görevinden başka deneyler de var
 labui.onShow = () => { if (S.VIEW === 'lab') { syncWorkspace(!quietShow); if (labui.page === 'ay') preloadLaunch(); } };
 // Brifing, Laboratuvar merkezinden Ay görevi seçilince açılır (sayfa başına bir kez; ilk görev henüz hazır değilse hazır olunca: ready işleyicisi).
-// Laboratuvar'ın açılışı, kayıtlı son deney, geri/ileri, K kısayolu ve Lagrange'dan "bu profille uç" geçişi brifingi açmaz (brifingtext.js briefKind).
+// Laboratuvar'ın açılışı, yenileme, geri/ileri, K kısayolu ve Lagrange'dan "bu profille uç" geçişi brifingi açmaz (brifingtext.js briefKind).
 // Deneye giriş üç yerden aynı yoldan: merkezin listesi, panel başlığındaki deney sekmeleri (#labNav) ve brifing kartının tepesindeki seçici (BRIEF_NAV).
 // Her girişte önce deneyin brifingi açılır (görüldüyse kısa "kaldığım yerden devam" kartıyla); paneldeki brifing düğmesi (#labBriefBtn) de açar.
 function enteredExp(exp) {
@@ -483,7 +483,8 @@ window.addEventListener('popstate', () => {
   if (kendi) { /* kapatılacak bir şey yok */ }
   else if (cinema.on && layer !== 'cine') cinema.stop();
   else if ((ascent.active || ascent.starting) && layer !== 'asc') ascent.stop();
-  const q = new URLSearchParams(location.search);
+  if (!history.state) { syncWorkspace(); return; }                                 // yalnız # kısmı değişti: görünüm aynı, yeri bu kayda da yazılır
+  const q = tamAdres().searchParams;
   const r = resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab: null, tabOwner: () => null }) || { view: 'lab', exp: LAB_HOME };
   setWorkspace(r.view, false, r.view === 'lab' ? (r.exp || LAB_HOME) : null);
   syncAyUrl();                                                                     // eski kaydın adresi başka bir görevi anlatıyor olabilir: kurulu göreve eşitlenir (yenileme ve kopyalama aynı görevi verir)
@@ -492,6 +493,12 @@ function openLab(i, opts) {
   setWorkspace('lab', true, 'saptirma');
   if (deflect) deflect.setTarget(i, opts);
 }
+// ayarı olmayan bölümlerin (Çarpma riski, Canlı Gökyüzü) bağlantısı
+document.querySelectorAll('[data-baglanti]').forEach((b) => b.addEventListener('click', async () => {
+  const url = new URL(location.pathname + b.dataset.baglanti, location.origin).href, msg = b.nextElementSibling;
+  try { await navigator.clipboard.writeText(url); msg.textContent = 'Bağlantı kopyalandı.'; setTimeout(() => { msg.textContent = ''; }, 4000); }
+  catch (e) { window.prompt(tr('Bağlantıyı kopyala:'), url); }
+}));
 document.querySelectorAll('[data-workspace]').forEach((b) => b.addEventListener('click', () => setWorkspace(b.dataset.workspace)));
 // arayüz dili: düğme öteki dili gösterir; seçim hatırlanır ve sayfa yeniden yüklenir (js/i18n.js)
 {
@@ -840,7 +847,7 @@ function fizikIleti(e) {
     if (d.type === 'ready') revealAt = performance.now() + 1500; else $('#loading').style.display = 'none';      // yeni görev: örtü ilk gerçek kare bitince kalkar (frame › reveal)
     if (d.seek) { const on = d.play !== false; if (S.running !== on) setPlay(on); }
     else { S.running = false; setBtn($('#btnPlay'), 'play', 'Başlat'); }
-    if (d.type === 'ready' && !urlApplied) { urlApplied = true; applyUrlParams(); { const B = briefFor(labui.page), ent = briefEntered.has(labui.page), bk = B && briefKind({ search: ent ? '' : location.search, visited: B.seen(), view: S.VIEW, exp: labui.page, entered: ent, briefed: briefed() }); if (bk) B.open(bk); } initHistory(); if (new URLSearchParams(location.search).get('prefetch') === '1') initSky(); if (narrowScreen() && S.VIEW === 'lab') $('#labPanel').classList.add('open'); }      // telefon: ilk açılışta deney paneli açık (hangi deney, geri dönüş görünsün)
+    if (d.type === 'ready' && !urlApplied) { urlApplied = true; applyUrlParams(); { const B = briefFor(labui.page), ent = briefEntered.has(labui.page), bk = B && briefKind({ search: ent ? '' : tamAdres().search, visited: B.seen(), view: S.VIEW, exp: labui.page, entered: ent, briefed: briefed() }); if (bk) B.open(bk); } initHistory(); if (new URLSearchParams(location.search).get('prefetch') === '1') initSky(); if (narrowScreen() && S.VIEW === 'lab') $('#labPanel').classList.add('open'); }      // telefon: ilk açılışta deney paneli açık (hangi deney, geri dönüş görünsün)
     if (d.type === 'ready' || !d.seek) { goruntuAcik = true; goruntuGunu(true); }        // adresin görünümü uygulandıktan sonra: açılışta yalnız bir günün görüntüsü istenir
     if (d.type === 'ready') syncAyUrl();
     ayRefresh();
@@ -1040,16 +1047,16 @@ ui.onProfile = (key) => {
   startDesign($('#dateInput').value || DEFAULT_DATE);
 };
 function applyUrlParams() {
-  const q = new URLSearchParams(location.search);
+  const q = tamAdres().searchParams;
   const cam = secenekParam(q, 'cam', ['AUTO', ...Object.keys(CAM_DEFAULT)]), seek = sayiParam(q, 'seek'), wp = sayiParam(q, 'warp', 0);      // geçersiz değer yok sayılır (girdi.js)
   if (cam) setCam(cam);
   if (seek != null) send({ cmd: 'seek', t: seek });
   if (wp) setWarp(wp);
   if (q.get('play') === '1' && seek == null) setPlay(true);
   // ?mode=sky | lab [&exp=ay|saptirma]; eski adresler: ?mode=mission → Laboratuvar › Ay görevi, ?tab=<görev sekmesi> → Ay görevi, ?tab=saptirma → saptırma
-  let stored = null, storedExp = null; try { stored = localStorage.getItem('ls19.mode'); storedExp = localStorage.getItem('ls19.exp'); } catch (e) { /* özel pencere */ }
-  const qm = q.get('mode'), tab = q.get('tab');
-  const r = resolveView({ mode: qm || (q.get('exp') ? null : stored), exp: qm ? q.get('exp') : (q.get('exp') || storedExp), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
+  // yer adresten ya da (yenilemede) geçmiş kaydından gelir; önceki ziyaretin yeri hatırlanmaz: yeni açılış ana sayfadan başlar
+  const tab = q.get('tab');
+  const r = resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
   if (r) setWorkspace(r.view, false, r.exp); else syncWorkspace(false);                     // değer yok: açılış deney merkezi (HTML ilk durumu; motor ve araç görünürlüğü eşlenir)
   if (tab) ui.setTab(tab);
   const sc = secenekParam(q, 'skycam', Object.keys(SKY_CAM)); if (sc) setSkyCam(sc);

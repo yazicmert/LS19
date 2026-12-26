@@ -1293,6 +1293,7 @@ const dict = {
   "Bağlantıdaki hedef ({0}) katalogda bulunamadı.": "The linked target ({0}) is not in the catalogue.",
   "Bağlantıdaki yakın geçiş ({0}) bu taramada yok: bir geçiş seç.": "The linked close approach ({0}) is not in this scan: pick an approach.",
   "Bağlantı kopyalandı.": "Link copied.",
+  "Bu bölümü doğrudan açan bağlantı": "A link that opens this section directly",
   "Bağlantıyı kopyala:": "Copy the link:",
   "Bu denemeyi yeniden kur": "Set this run up again",
   "çarpacak olsaydı": "if it were to hit",
