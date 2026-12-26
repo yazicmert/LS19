@@ -50,6 +50,7 @@ export const FS_EARTH = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D dayMap, nightMap, cloudMap, specMap, normalMap, tileMap; uniform vec3 sunDir; uniform float sunI; uniform float obsMode; uniform float useTile, tileKind;
+uniform float pikselAci;                                                                 // bir pikselin açısı (rad): Landsat kaplaması uzaklıkla söner (surfaceview.js; 0: sönmez)
 uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (tiles.js): ata parça (ya da taban doku) → yeni parça
 uniform float cloudOn;                                                                    // bulut dokusu sonradan gelince 0 → 1 (scene.js startClouds)
 uniform sampler2D realMap; uniform float useReal;                                       // görev gününün gerçek renk mozaiği (bulutlar.js; 0: durağan bulut dokusu)
@@ -102,6 +103,17 @@ void main() {
     bool pBad = tileKind > 0.5 && (pHas < 0.5 || (tileKind < 1.5 ? pq.r + pq.g + pq.b < 0.012 : pq.a < 0.5));   // kaplamanın atasında veri yok: saydamlıkla belirir
     day = mix(pBad ? day : pc, day, tileFade);
   }
+  // Landsat (tileKind 1) kare kenarıyla kesilmesin; seyreldiği yerde alttaki Blue Marble görünür:
+  //  açık deniz: Landsat'ta koyu lacivert, çekim şeritli ve kare kare eksik. Sığlık ve resif (yeşil bandı parlak) ile kıyı kalır
+  //  uzaklık: parçalar piksel ≈0,54 km'yi geçince istenmez (tiles.js visit: 0,489 / 0,9); oraya varmadan söner
+  float ort = 1.0;
+  if (useTile > 0.5 && tileKind > 0.5 && tileKind < 1.5) {
+    // su maskesi ≈5 km'lik: kıyı şeridinde Landsat kalır (Blue Marble'ın koyu kıyı çizgisi örtülür, boğazlar net), açığa doğru söner; ormanlık küçük adalar (mavi < yeşil) kalır
+    float mavi = day.b / (day.g + 0.0005), su = smoothstep(0.55, 0.98, spec) * max(smoothstep(0.55, 0.85, mavi), 1.0 - smoothstep(0.004, 0.02, day.g + day.b));
+    float acikDeniz = su * (1.0 - smoothstep(0.05, 0.16, day.g));
+    ort = (1.0 - acikDeniz) * (1.0 - smoothstep(0.42, 0.535, length(vPos) * pikselAci));
+    if (ort < 0.004) discard;
+  }
   if (useTile < 0.5 || tileKind < 1.5) day = seasonal(vUv, day, landE);                  // HLS (tileKind 2) zaten güncel görüntüdür: mevsim oranı karı ikinci kez eklerdi
   day *= 1.0 + dnE * 0.5 * magE * landE;
   float tw = smoothstep(-0.12, 0.2, ndl);
@@ -117,7 +129,7 @@ void main() {
   if (obsMode > 0.5) { float nearG = 1.0 - smoothstep(60.0, 500.0, length(vPos));
     vec3 g = vec3(0.018, 0.02, 0.024) + day * 0.35 * max(ndl, 0.0) * sunCol + vec3(0.25, 0.32, 0.45) * 0.05 * smoothstep(-0.2, 0.1, ndl);
     col = mix(col, g, nearG); }
-  gl_FragColor = vec4(col * sunI, tileKind > 0.5 && pHas < 0.5 ? tileFade : 1.0);
+  gl_FragColor = vec4(col * sunI, (tileKind > 0.5 && pHas < 0.5 ? tileFade : 1.0) * ort);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

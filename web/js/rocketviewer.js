@@ -66,7 +66,7 @@ export class RocketViewer {
     if (!this.reduce && this.idle > 2.5) this.az += dt * 0.25;                              // dokunulmazsa yavaş dönüş
     const c = this.canvas, w = c.clientWidth, h = c.clientHeight;
     if (!w || !h) return;
-    if (c.width !== Math.round(w * this.r.getPixelRatio()) || c.height !== Math.round(h * this.r.getPixelRatio())) { this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+    if (c.width !== Math.floor(w * this.r.getPixelRatio()) || c.height !== Math.floor(h * this.r.getPixelRatio())) { this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     const H = this.h, fov = this.cam.fov * Math.PI / 180, D = (H * 0.62) / Math.tan(fov / 2) * this.dist / Math.min(1, this.cam.aspect * 1.4);
     const tgt = new THREE.Vector3(0, H * 0.48, 0);
     this.cam.position.set(tgt.x + D * Math.cos(this.el) * Math.sin(this.az), tgt.y + D * Math.sin(this.el), tgt.z + D * Math.cos(this.el) * Math.cos(this.az));

@@ -158,7 +158,8 @@ export class Post {
     this.t += dt; this.film.uniforms.time.value = this.t;
     this.composer.render(dt);
     const ms = Math.max(1, Math.min(2000, raw * 1000)); this.ema += (ms - this.ema) * 0.1;                 // gerçek kare süresi (kısıtlanmamış)
-    if (this.ema > 34 && !this.locked) this.slow += raw; else this.slow = Math.max(0, this.slow - raw * 0.5);
+    const olc = Math.min(raw, 0.25);                                                       // tek uzun kare (gizli sekme, yükleme) kademe düşürmez
+    if (this.ema > 34 && !this.locked) this.slow += olc; else this.slow = Math.max(0, this.slow - olc * 0.5);
     if (this.slow > 2.5) { this.slow = 0; this.ema = 16; this.setLevel(LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(this.level) + 1)]); }
   }
 }

@@ -17,13 +17,14 @@ export const FAMILIES = {
   microsat:    { title: 'Küçük uydu', note: '~100–300 kg sınıfı', olcu: 3 },
   bus:         { title: 'Genel uydu gövdesi', note: 'yer gözlem / bilimsel / askerî uydular için temsili gövde ve iki panel' },
   tiangong:    { title: 'Tiangong', note: 'üç modül: Tianhe çekirdeği ve yanlarda Wentian ile Mengtian, T biçiminde; ~55 m açıklık', olcu: 55, kod: true },
+  iss:         { title: 'Uluslararası Uzay İstasyonu', note: 'gerçek modeli yakında çizilir', olcu: 109, kod: true },
   modul:       { title: 'Uzay istasyonu modülü', note: 'istasyonun parçası; istasyonla birlikte çizilir', olcu: 55, cizilmez: true },
 };
 export const FAMILY_KEYS = Object.keys(FAMILIES);
 export const FAMILY_DIR = 'models/fam/';
 
 const BY_NAME = [
-  [/^CSS \(TIANHE/, 'tiangong'], [/^(CSS|ISS) \(/, 'modul'],
+  [/^CSS \(TIANHE/, 'tiangong'], [/^ISS \(ZARYA/, 'iss'], [/^(CSS|ISS) \(/, 'modul'],
   [/^STARLINK-(\d+)/, (m) => (+m[1] >= 10000 ? 'starlink_v2' : 'starlink_v1')],         // 11xxx (telefona doğrudan, DTC) ve 30000'den sonrası: v2 mini
   [/^STARLINK/, () => 'starlink_v2'],                                       // STARLINK-DTC vb.
   [/^ONEWEB/, 'oneweb'],

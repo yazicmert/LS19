@@ -47,6 +47,7 @@ export default function LaunchGlobe({ lang, rows, sel, onPick }) {
         let dirty = true, visible = true, idle = 0, last = performance.now();
         const wake = () => { dirty = true; idle = 0; };
         const view = orbitDrag(el, { yaw: -((rows.find((r) => r.lon != null) || {}).lon || -80) * Math.PI / 180, pitch: 0.35, keys: { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }, onStart: wake, onChange: wake });
+        renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; });      // bağlam geri gelince bir kez çiz
         const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.z = 7.4 / Math.min(1, cam.aspect * 1.05); cam.updateProjectionMatrix(); dirty = true; };
         mo = new MutationObserver(recolor); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         const mq = window.matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener('change', recolor);

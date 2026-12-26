@@ -34,6 +34,7 @@ export function havaMetni(bulut, mevsim) {
   return p.join(' · ');
 }
 export const kameraMetni = (h) => t('Kamera yüksekliği {0} km', h < 10 ? fmt(h, 1) : fmt(ikiHane(h)));
+const TERRAIN_GECE_KM = 300;             // bundan uzakta gece ya da tutulmada arazi yerine küre çizilir
 const TERRAIN_FAR_KM = 25000;            // iniş arazisi yamasının (60 km yarıçap) çizildiği en büyük kamera uzaklığı
 
 export class SurfaceView {
@@ -47,7 +48,7 @@ export class SurfaceView {
       material: (tex) => new THREE.ShaderMaterial({ uniforms: { ...eu, tileMap: { value: tex }, useTile: { value: 1 } }, vertexShader: VS_BODY, fragmentShader: FS_EARTH }) });
     // Dünya kaplamaları (Blue Marble'ın ≈490 m'sinden daha ince): Landsat WELD (30 m, bulutsuz, ~2000) ya da HLS (30 m, güncel, bulutlu); düğmeyle seçilir
     const gibs = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/';
-    this.earthWeld = new TileLayer({ ...dunya, rootZ: 4, minZ: 8, maxZ: 11, baseTexelKm: 2.25 * Math.PI / 180 * E.R_E / 512, maxTextures: nTex(110), concurrency: 16, minBytes: 8000, overlay: true,
+    this.earthWeld = new TileLayer({ ...dunya, rootZ: 4, minZ: 8, maxZ: 11, baseTexelKm: 2.25 * Math.PI / 180 * E.R_E / 512, maxTextures: nTex(110), concurrency: 16, minBytes: 8000, overlay: true, blend: true,
       url: (z, x, y) => `${gibs}Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual/default/2000-12-01/31.25m/${z}/${y}/${x}.jpeg`,
       material: (tex) => new THREE.ShaderMaterial({ uniforms: { ...eu, tileMap: { value: tex }, useTile: { value: 1 }, tileKind: { value: 1 } }, vertexShader: VS_BODY, fragmentShader: FS_EARTH }) });
     const hlsDates = () => Array.from({ length: 9 }, (_, k) => new Date(Date.now() - (k + 1) * 864e5).toISOString().slice(0, 10));
@@ -70,11 +71,14 @@ export class SurfaceView {
   // Ufuk ötesi: yama, kameradan bakışta Ay'ın ufkunun tamamen ötesindeyse görünemez (LLO'da yörüngenin çoğu): çizilmez. Görülebilen bir noktaya
   // giden doğru parçası (R_ay − 10,1) küresine giremez → Ay merkezinden açı ≤ acos(rMin/d) + acos(rMin/rMax); yamanın köşeleri (~85 km) için
   // 0,06 rad pay (köşeler 0,049 rad; bodyband.js ile aynı sınır).
-  placeTerrain(rm, Mme, eye, rel) {
+  // Arazi sahnenin ışığıyla (aracın tutulması ve ortam ışığı) boyanır, küre kendi gölgelendiricisiyle: uzaktan bakışta iniş yeri geceyse ya da araç
+  // gölgedeyse arazi kara (ya da parlayan) bir daire olurdu; o durumda küre çizilir.
+  placeTerrain(rm, Mme, eye, rel, sun) {
     const sp = add(rm, mtv(Mme, this.terrainSite)), ce = sub(eye, rm), sv = sub(sp, rm), dm = norm(ce), rMin = E.R_M - 10.1, rMax = E.R_M + 11.05;
     const ang = Math.acos(Math.max(-1, Math.min(1, dot(ce, sv) / (dm * norm(sv)))));
     const over = !this.noTerrainHorizon && dm > rMin && ang > Math.acos(Math.min(1, rMin / dm)) + Math.acos(rMin / rMax) + 0.06;
-    const near = norm(sub(sp, eye)) < TERRAIN_FAR_KM && !over;
+    const uz = norm(sub(sp, eye)), karanlik = uz > TERRAIN_GECE_KM && ((this.eclipse ?? 1) < 1 || dot(sub(sun, sp), sv) < 0);
+    const near = uz < TERRAIN_FAR_KM && !over && !karanlik;
     rel(sp, this.terrain.position); this.terrain.quaternion.copy(this.moon.quaternion);
     if (this.terrain.visible !== near) { this.terrain.visible = near; this.moonU.holeCos.value = near ? this.holeCos0 : 2.0; }
   }
@@ -97,7 +101,7 @@ export class SurfaceView {
     if (em.visible === padGround) em.visible = !padGround;
     for (const [layer, body] of [[this.earthTiles, this.earth], [this.earthWeld, this.earth], [this.earthHls, this.earth], [this.moonTiles, this.moon], [this.moonTiles2, this.moon]]) {
       if (!layer || !body.visible || layer.userOn === false || (padGround && body === this.earth)) { if (layer) layer.setEnabled(false); continue; }
-      layer.setEnabled(true);
+      layer.setEnabled(true); if (layer.blend) this.earthU.pikselAci.value = 2 * Math.tan(fov / 2) / H;
       // rampa zemini yokken (iniyor ya da alınamadı) alçak kalkış kamerası: ince parçaların kabuğu (~400 m, tiles.js shellLift) rampayı örtmesin, 360 m alçaltılır
       if (layer.shells) layer.group.scale.setScalar(this.cam && this.cam.mode === 'LAUNCH' && Math.hypot(...eyeE) < E.R_E + 30 ? 1 - 0.36 / E.R_E : 1);
       const qi = body.quaternion.clone().invert();

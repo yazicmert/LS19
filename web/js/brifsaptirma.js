@@ -303,7 +303,9 @@ export class DeflectBrief extends BriefShell {
       }
       if (c.spin) a = { az: c.az + c.spin * c.t, el: c.el };
     } else if (c.ast && T0(D)) {                                                   // asteroidin yakın planı: Güneş'in aydınlattığı yandan (AstUI.follow ile aynı bakış)
-      const i = D.target.i, R = Math.max(0.05, (A.diam(i) || 0.3) / 2);
+      // katalog yenilenince sıra numaraları kayar: hedef gösterimiyle bulunur
+      const i = (A.index && A.index.get(D.target.des)) ?? D.target.i; if (A.sel !== i) A.select(i);
+      const R = Math.max(0.05, (A.diam(i) || 0.3) / 2);
       if (!c.focus || c.focus.i !== i) { c.focus = { kind: 'ast', fn: (tt) => A.selPos(tt), R, i }; c.dist = Math.max(8 * R, 3); }
       const [r] = A.helio(i, t), n = Math.hypot(...r), d = r.map((q) => -q / n);
       const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
@@ -347,7 +349,8 @@ export class DeflectBrief extends BriefShell {
   // Dünya yakını çizgileri: yer eşzamanlı kuşak (ekvator düzleminde), Ay'ın yörüngesi (bir ay), yakın geçişin nominal yolu (sonuçta DeflectUI'nin yolları)
   flyLines(c, x, showPath) {
     const W = this.h.world, on = !!c.flyby;
-    if (!on) { if (this.lines) this.lines.g.visible = false; if (!c.result && this.dui.paths && this.dui.hook) this.dui.paths = null; return; }
+    if (!c.result && this.dui.paths && this.dui.hook) this.dui.paths = null;                  // sonuçtan dönünce eski senaryonun yolları kalmaz (yakın geçiş adımında da)
+    if (!on) { if (this.lines) this.lines.g.visible = false; return; }
     if (!this.lines) {
       const g = new THREE.Group(), mk = (n, col, op) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); l.frustumCulled = false; g.add(l); return l; };
       const geo = mk(181, 0x8591a3, 0.55), moon = mk(181, 0xd9dee8, 0.35), path = mk(161, 0x5ee7ff, 0.95);

@@ -1,6 +1,7 @@
 // Laboratuvar › Lagrange noktaları: arayüz (dört adım ve dönen çerçeve çizimi). Hesap lagrange.js'te (saf, Node'da sınanır).
 // Tümleme kısa sürer (Dünya–Ay L1, 60 gün: ~40 ms; yıllar süren deney iş parçacığında); halo üyesi yarım saniyeye dek sürebilir: hesaptan önce durum yazılır, çizim sonraki karede.
 import * as G from './lagrange.js';
+import { tamAdres } from './adres.js';
 import { fmt } from './format.js';
 import { $ } from './uiutil.js';
 import { sayiOku } from './girdi.js';
@@ -19,12 +20,12 @@ const yuvarlak = (x) => { const b = 10 ** Math.floor(Math.log10(x)); return b * 
 const gunCizgileri = (T) => { const a = T / 4, b = 10 ** Math.floor(Math.log10(a)), d = b * [1, 2, 5, 10].find((m) => m * b >= a); return Array.from({ length: Math.floor(T / d) }, (_, k) => +((k + 1) * d).toPrecision(6)); };
 
 export class LagrangeUI {
-  // onFly(profil): Ay görevini o halo profiliyle açar (app.js); onLink(o): adres çubuğunu yazar
+  // onFly(profil): Ay görevini o halo profiliyle açar (app.js); onLink(o): kalınan yeri yazar (adres.js)
   constructor({ onFly = null, onLink = null } = {}) {
     this.onFly = onFly; this.onLink = onLink; this.shown = false;
     this.st = { sys: 'em', mu: 0.012150584, point: 'L1', drKm: 10, dvMps: 0, dir: 'x', days: 60, Cj: null, haloL: '2', haloAz: 13000, step: 1, view: null, proj: 'xz' };
     this.run = null; this.halo = null;
-    const L = G.lgStateFromLink(new URLSearchParams(location.search));
+    const L = G.lgStateFromLink(tamAdres().searchParams);
     if (L) { Object.assign(this.st, L); this.fromLink = true; }
     const root = $('#lab-lagrange');
     root.addEventListener('click', (e) => {

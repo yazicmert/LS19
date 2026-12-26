@@ -36,7 +36,7 @@ export class AscentPlayer {
     this.active = false; this.starting = null; this.warp = 10; this.camUser = 'auto'; this.bar = $('#ascBar'); this.txt = $('#ascTxt'); this.credit = $('#ascCredit'); this.tele = $('#ascTele');
     this.bar.addEventListener('click', (e) => {
       const c = e.target.closest('[data-ascam]'); if (c) {
-        this.camUser = c.dataset.ascam; this.syncBar();
+        this.camUser = c.dataset.ascam; if (this.world.cam.mode !== 'LAUNCH') Object.assign(this.world.cam, this.camLaunch); this.syncBar();
         // dokunmatikte ipucu (title) görünmez: kameranın ne gösterdiği yayın alt yazısında, ilk cümlesiyle
         if (typeof matchMedia === 'function' && matchMedia('(hover: none)').matches && c.title) this.flash(c.title.split(/[;(]/)[0].trim(), 3200);
         return;
@@ -141,9 +141,10 @@ export class AscentPlayer {
     this.events = scaleEvents(A.events, A.tIns, this.path.T); this.A = A; this.rk = rk; this.ad = rk.arac || rk.name; this.base = base;
     this.t = L.t_launch + (opts.from ?? -10); this.lastMsg = '';
     this.send({ cmd: 'pause', on: true });
-    const cam = this.world.cam; this.camPrev = { mode: cam.mode, auto: cam.auto, dist: cam.dist, el: cam.el, az: cam.az };
+    const cam = this.camRef = this.world.cam; this.camPrev = { mode: cam.mode, auto: cam.auto, dist: cam.dist, el: cam.el, az: cam.az };
     // kamera: yerden izleme → takip (scene.js LAUNCH); takipte roketin arkasında, biraz yanda ve üstte
     Object.assign(cam, { auto: false, mode: 'LAUNCH', dist: rk.ascent.lv === 'saturnv' || rk.ascent.lv === 'sls' || rk.ascent.lv === 'fh' ? 0.34 : 0.24, el: 0.12, az: Math.PI + 0.45 });
+    this.camLaunch = { auto: false, mode: 'LAUNCH', dist: cam.dist, el: cam.el, az: cam.az };      // başka kameraya geçilip kalkış kamerası seçilince dönülecek görünüm
     // uçuş yönü (rampada yatay, doğu/kuzey bileşenleriyle): yer kamerası buna dik durur; rampa Dünya ile döndükçe aynı bileşenlerle yeniden kurulur
     { const d0 = this.path.padAt(L.t_launch), d1 = ins.r.map((c) => c / Math.hypot(...ins.r)), k = d0[0] * d1[0] + d0[1] * d1[1] + d0[2] * d1[2], hz = d1.map((c, i) => c - k * d0[i]);
       const e = [-d0[1], d0[0], 0], en = Math.hypot(...e), ea = e.map((c) => c / en), na = [d0[1] * ea[2] - d0[2] * ea[1], d0[2] * ea[0] - d0[0] * ea[2], d0[0] * ea[1] - d0[1] * ea[0]];
@@ -154,7 +155,7 @@ export class AscentPlayer {
     // rampa: SLS'te NASA Mobile Launcher, diğerlerinde beton platform; çevresi Sentinel-2 görüntüsü
     const yuk = this.starting = { iptal: false, bitti: null, son: null }; yuk.son = new Promise((r) => { yuk.bitti = r; });
     try { await this.world.setAscent(ascentSpec(rk, { ...site, name: L.site })); if (yuk.iptal) await this.world.setAscent(null); }
-    finally { this.starting = null; if (yuk.iptal) Object.assign(this.world.cam, this.camPrev); yuk.bitti(); }
+    finally { this.starting = null; if (yuk.iptal) this.kameraDon(); yuk.bitti(); }
     if (yuk.iptal) return null;
     this.debris = []; this.debId = 0; this.done = new Set(); this.prevCut = 0; this.hiddenNow = [];
     this.active = true; this.lastEv = null; this.qShown = false; this.buildTele();      // model yüklendikten sonra oynamaya başla
@@ -167,10 +168,11 @@ export class AscentPlayer {
     this.flash(`${this.ad} · ${L.site || rk.pad || ''}`.replace(/ · $/, ''), 5000);
     // kalkış saatinin gerçek havası (Open-Meteo): bulut katmanları, pus; gelmezse açık hava kalır ve nedeni alt yazıda
     const tMs = this.E.utcMsFromT ? this.E.utcMsFromT(L.t_launch) : null;
+    const yol = this.path;                                                             // geç gelen yanıt sonraki kalkışa uygulanmaz
     if (tMs != null) launchHour(site.lat, site.lon, tMs).then((r) => {
-      if (!this.active) return;
+      if (!this.active || this.path !== yol) return;
       const c = cloudState(r.h); if (this.world.setAscentWeather) this.world.setAscentWeather(c);
-      setTimeout(() => { if (this.active) this.flash(r.h ? wxSummary(c, isEn) : `Hava verisi yok (${/limit|429|sınır/i.test(r.why || '') ? 'istek sınırı' : String(r.why || '').slice(0, 40)}): açık hava`, 4500); }, 5200);
+      setTimeout(() => { if (this.active && this.path === yol) this.flash(r.h ? wxSummary(c, isEn) : `Hava verisi yok (${/limit|429|sınır/i.test(r.why || '') ? 'istek sınırı' : String(r.why || '').slice(0, 40)}): açık hava`, 4500); }, 5200);
     });
     return true;
   }
@@ -269,6 +271,9 @@ export class AscentPlayer {
     }
     return { mach, down, gAx, vIn: s.sim ? s.sim.vi : Math.hypot(...s.v) };
   }
+  // kalkıştan önceki kamera, kalkışın açıldığı motorun kamera nesnesine geri yazılır (bu arada alan değiştiyse world.cam başka nesnedir);
+  // kalkış kamerasından çıkılmışsa (kullanıcı ya da fragman başka kamera kurduysa) dokunulmaz
+  kameraDon() { const c = this.camRef; if (c && c.mode === 'LAUNCH') Object.assign(c, this.camPrev); }
   // oynarken durdurur; model yüklenirken başlatmayı geçersiz kılar. Dönünce yeni kalkış başlatılabilir
   async stop() {
     const yuk = this.starting;
@@ -279,7 +284,7 @@ export class AscentPlayer {
     window.removeEventListener('resize', this.onResize); clearTimeout(this.pokeT); clearTimeout(this.flashT);
     document.body.classList.remove('launch-cine', 'asc-ui-on');
     await this.world.setAscent(null);
-    Object.assign(this.world.cam, this.camPrev || {});
+    this.kameraDon();
     this.onEnd && this.onEnd({ quiet: this.quiet });
   }
 }

@@ -24,7 +24,7 @@ export function chordShare(p) {
   }
   return say ? n / say : 0;
 }
-export const KIRIS = 0.02;                                                      // bundan çoğu: yol seyrek örneklenmiş, çizilemez
+export const KIRIS = 0.015;                                                     // bundan çoğu: yol seyrek örneklenmiş, çizilemez
 export const broken = (segs) => segs.some((s) => chordShare(s.p) > KIRIS);
 // örneklenmiş yolda (pts: [{x, y, z}] km) iki ucu dışarıda olup cismin içinden geçen ilk doğru parçasının başı; yoksa −1. Haftalarca alçalan varışta
 // (Danuri, SLIM) örnek aralığı alçak turdan uzundur: yol bu noktada kesilir, yakalanma görünür, alçak turlar bilim kesitinde kalır

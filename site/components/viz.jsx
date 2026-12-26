@@ -140,11 +140,12 @@ export function MeanAnom({ M, lang }) {
     </Svg>
   );
 }
-// süre: birim (yıl, gün) çubuğu ve değer; kısa değer birimin içinde kaç kez sığar, uzun değer kaç birim eder
+// süre: birim (yıl, gün) çubuğu ve değer; kısa değer birimin içinde kaç kez sığar, uzun değer kaç birim eder. Bölme çizgileri 3 birimden sıksa konmaz
+// (çubuğu silerlerdi); oran yazıda durur
 export function Ticks({ value, unit, unitLabel, valueLabel, lang }) {
   const x0 = 16, L = 268, y = 64, short = value <= unit, total = short ? unit : value, s = L / total, n = short ? unit / value : value / unit;
   const step = short ? value : unit, marks = [];
-  for (let k = 1; k * step < total - 1e-9 && marks.length < 400; k++) marks.push(x0 + k * step * s);
+  if (step * s >= 3) for (let k = 1; k * step < total - 1e-9; k++) marks.push(x0 + k * step * s);
   return (
     <Svg>
       <rect x={x0} y={y} width={f(short ? L : unit * s)} height="18" className="vz-bar" />
@@ -157,6 +158,7 @@ export function Ticks({ value, unit, unitLabel, valueLabel, lang }) {
 }
 // Ay uzaklığı merdiveni (log): Dünya, yer eşzamanlı kuşak, Ay; değer (MOID ya da geçiş uzaklığı)
 export function Ladder({ ld, lang, label }) {
+  const hw = Math.min(148, label.length * 3.05);                              // yazının yarı genişliği: kutudan taşmasın
   const x0 = 24, L = 256, lo = -2, hi = Math.max(3, Math.ceil(Math.log10(ld))), X = (v) => x0 + ((Math.log10(Math.max(v, 10 ** lo)) - lo) / (hi - lo)) * L, tr = lang === 'tr', y = 78;
   const geo = 42164 / LD_KM;
   return (
@@ -167,7 +169,7 @@ export function Ladder({ ld, lang, label }) {
       <line x1={f(X(geo))} y1={y - 16} x2={f(X(geo))} y2={y} className="vz-ref vz-dash" /><Lab x={X(geo)} y={y - 20} a="middle">GEO</Lab>
       <circle cx={f(X(1))} cy={y} r="4" className="vz-moon" /><Lab x={X(1)} y={y - 12} a="middle">{tr ? 'Ay' : 'Moon'}</Lab>
       <line x1={f(X(ld))} y1={y - 34} x2={f(X(ld))} y2={y} className="vz-mark" /><circle cx={f(X(ld))} cy={y} r="3.5" className="vz-dot" />
-      <Lab x={Math.min(Math.max(X(ld), 60), 240)} y={y - 40} a="middle" obj>{label}</Lab>
+      <Lab x={Math.min(Math.max(X(ld), hw), 300 - hw)} y={y - 40} a="middle" obj>{label}</Lab>
       <Lab x={x0 + L} y={H - 10} a="end">{tr ? 'Ay uzaklığı (log)' : 'lunar distances (log)'}</Lab>
     </Svg>
   );

@@ -13,6 +13,7 @@ body.briefing .tilestatus, body.briefing .tilemode, body.briefing #pick { displa
 
 /* iniş yeri işareti (sahnedeki noktanın ekran konumu, her kare) */
 .brief-pin { position: absolute; left: 0; top: 0; pointer-events: none; }
+.brief.is-intro .brief-pin { opacity: .35; }      /* girişte işaretler başlığın ve düğmelerin arkasında kalır */
 .brief-pin i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent-2); box-shadow: 0 0 0 4px rgba(94, 231, 255, .18); }
 .brief-pin b { position: absolute; left: 14px; top: -24px; font: 600 12px var(--mono); letter-spacing: .08em; color: var(--text-primary); white-space: nowrap;
   padding: 3px 8px; border-radius: 6px; background: rgba(7, 8, 13, .78); border: 1px solid var(--line-2); }

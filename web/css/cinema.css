@@ -302,7 +302,7 @@ body.cine-on #view { cursor: none; }
 }
 
 /* önizleme çubuğu (Yapımcı masasından bölüm önizlemesi): üstte ortada; kamera hareketi çekimde konumla izlenir */
-.cine-pv { position: absolute; top: calc(var(--bar) + 12px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: calc(100cqw - 32px);
+.cine-pv { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: calc(100cqw - 32px);
   padding: 8px 10px 8px 16px; border-radius: 999px; background: rgba(6, 8, 12, 0.78); border: 1px solid rgba(243, 239, 230, 0.22); pointer-events: auto; font: 500 12px var(--mono); color: var(--cine-ink); }
 .cine-pv[hidden] { display: none; }
 .cine-pv > b { letter-spacing: 0.3em; text-transform: uppercase; color: var(--cine-accent); font-size: 11px; }

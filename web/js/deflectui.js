@@ -7,6 +7,7 @@ import { CLASS_TR } from './asteroids.js';
 import { fmt } from './format.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 import { DfIsci } from './dfisci.js';
+import { tamAdres, adresYaz } from './adres.js';
 import { sig, kmText, distText, caDist, sizeText, dateLong, etToISO, etFromISO, RHO, QUICK_TARGETS, leadChoices, defaultLead, leadText, verdictOf, needText,
   targetSummary, caSummary, pushSummary, DIRS, dartNote, ngText, LINK_KEYS, linkFromState, stateFromLink, historyRow, historyCsv, uncertText, interceptRows, disruptionOf, laterRows, passText, kgSayi, onceText, kmEksen, howText, jplText, not3b, etiketYeri } from './labtext.js';
 import { circlesInView } from './keyhole.js';
@@ -34,7 +35,7 @@ export class DeflectUI {
     this.hook = null;                                                       // brifing (brifsaptirma.js): hesap olayları (target, scan, intercepts, deflect, error, progress)
     this.steps = [...document.querySelectorAll('#dfSteps .step')];
     // paylaşılan bağlantı (?mode=lab&exp=saptirma&hedef=…): katalog hazır olunca hedef seçilir, tarama bitince geçiş ve itki kurulup hesaplanır
-    const q = new URLSearchParams(location.search);
+    const q = tamAdres().searchParams;
     this.link = q.get('exp') === 'saptirma' || q.get('tab') === 'saptirma' ? stateFromLink(q) : null; this.linkRun = null;
     this.hist = loadHist();
     this.bind();
@@ -274,12 +275,12 @@ export class DeflectUI {
       m: q.m, U: q.U, beta: q.beta, F: q.F, days: q.days, gm: q.gm, gk: q.gk, applyDay: $('#dfApply').value, dir: q.dir, dirVec: q.dirVec, hypo: q.hypo,
       ...(this.massEdited ? { D: +$('#dfD').value, rho: +$('#dfRho').value } : {}) };
   }
-  // adres çubuğu: saptırma açıkken son hesaplanan denemenin parametreleri (yeni hedef seçilince silinir)
+  // kalınan yer (adres.js): saptırma açıkken son hesaplanan denemenin parametreleri (yeni hedef seçilince silinir)
   writeUrl(o) {
     if (!window.history || !history.replaceState) return;
-    const u = new URL(location.href); for (const k of LINK_KEYS) u.searchParams.delete(k);
+    const u = tamAdres(); for (const k of LINK_KEYS) u.searchParams.delete(k);
     if (o && document.body.dataset.exp === 'saptirma') for (const [k, v] of Object.entries(o)) u.searchParams.set(k, v);
-    if (u.href !== location.href) history.replaceState(history.state, '', u);
+    if (u.href !== tamAdres().href) adresYaz(u);
   }
   linkUrl(qs) { const u = new URL(location.pathname, location.origin); u.searchParams.set('mode', 'lab'); u.searchParams.set('exp', 'saptirma'); for (const [k, v] of new URLSearchParams(qs)) u.searchParams.set(k, v); return u.href; }
   async copyLink() {
@@ -735,7 +736,7 @@ export class DeflectUI {
   }
   hide3d() { this.paths = null; }
   update(eye) {
-    const P = this.paths, vis = !!eye && !!P && this.world.cam.mode !== 'SOLAR' && this.world.cam.mode !== 'OBS';
+    const P = this.paths, vis = !!eye && !!P && document.body.dataset.exp === 'saptirma' && this.world.cam.mode !== 'SOLAR' && this.world.cam.mode !== 'OBS';
     this.pathN.visible = this.pathD.visible = vis;
     if (!vis) { this.lblN.style.display = this.lblD.style.display = 'none'; return; }
     for (const [l, arr, lbl] of [[this.pathN, P.N, this.lblN], [this.pathD, P.D, this.lblD]]) {

@@ -116,7 +116,7 @@ export class ImpactBrief extends BriefShell {
     const x = c.sats.list.find((q) => q.id === id);
     this.close(how);
     if (how === 'follow') this.h.follow(id);
-    else { this.iu.mode = 'sat'; this.iu.render(); if (x) this.iu.pickSat(x); document.querySelector('#labPanel').classList.add('open'); }
+    else { document.querySelector('#labPanel').classList.add('open'); this.iu.mode = 'sat'; this.iu.render(); if (x) this.iu.pickSat(x); }        // önce panel: kapalı paneldeki tuval 0×0 ölçülür
   }
 
   // ---------------------------------------------------------------- 3B sahne

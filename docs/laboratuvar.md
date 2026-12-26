@@ -21,9 +21,10 @@ LS19
 
 - İki dal üst çubukta eşit düğmelerdir (klavye: **M** ikisi arasında geçer; Laboratuvar'a dönünce açık deney korunur). Telefonda yalnız etkin düğmenin yazısı görünür.
 - **Canlı Gökyüzü gözlem içindir** (gerçek veri, gerçek saat); **Laboratuvar deney içindir** (hedef seç, ayar değiştir, sonucu gör).
-- **Varsayılan açılış Laboratuvar › Ay görevi**: ilk izlenim (görev, iniş, sinematik gösterim) eskisiyle aynıdır. Telefonda ilk açılışta deney paneli açık gelir (hangi deneyde olunduğu ve geri dönüş görünsün); panel düğmesiyle kapatılıp uçuş tam ekran izlenir.
-- **Laboratuvar'ın gökyüzü deneyleri** (saptırma, çarpma riski, Lagrange) gökyüzü motorunu kullanır ama Canlı Gökyüzü'nün takip ve gözlemci etiketlerini çizmez; uydu bulutu yalnız Çarpma riski'nde görünür (konusu uydular). "Canlı göster" ayarına dokunulmaz: Canlı Gökyüzü'ne dönünce her şey eski hâlindedir. Son açılan alan ve deney `localStorage`'da hatırlanır (`ls19.mode`, `ls19.exp`).
+- **Varsayılan açılış Laboratuvar ana sayfasıdır** (deney listesi). Telefonda ilk açılışta deney paneli açık gelir (hangi deneyde olunduğu ve geri dönüş görünsün); panel düğmesiyle kapatılıp uçuş tam ekran izlenir.
+- **Laboratuvar'ın gökyüzü deneyleri** (saptırma, çarpma riski, Lagrange) gökyüzü motorunu kullanır ama Canlı Gökyüzü'nün takip ve gözlemci etiketlerini çizmez; uydu bulutu yalnız Çarpma riski'nde görünür (konusu uydular). "Canlı göster" ayarına dokunulmaz: Canlı Gökyüzü'ne dönünce her şey eski hâlindedir. Son açılan alan ve deney sonraki ziyarette hatırlanmaz: simülatör hep Laboratuvar ana sayfasından başlar. Yenileme, geri düğmesi ve dil değişimi yeri korur.
 - Deneyde başlığın solundaki **‹ Laboratuvar** düğmesi ya da **Esc** ana sayfaya döner (önce açık bilgi kartı ya da menü kapanır). **K** Ay görevinin Kontrol sekmesini açar.
+- Açık bölüm görünen adrese yazılmaz; sekmenin geçmiş kaydında durur (`js/adres.js`). Aşağıdaki adresler bağlantı olarak çalışır (paylaşma düğmeleri bunları üretir), açıldıktan sonra çubukta kısalır.
 - Adresler: `?mode=lab` (ana sayfa), `?mode=lab&exp=ay`, `?mode=lab&exp=saptirma`, `?mode=lab&exp=lagrange`, `?mode=sky`. Eski bağlantılar çalışır: `?mode=mission` ve Ay görevi sekmeleri (`?tab=gorev|kontrol|dv|grafik|yorunge|efemeris`) Laboratuvar › Ay görevi'ni, `?tab=saptirma` Asteroit saptırma'yı, Canlı Gökyüzü sekmeleri (`?tab=takip|uydular|asteroit|carpma`) Canlı Gökyüzü'nü açar. Çözüm saf bir işlevdedir (`labui.js` › `resolveView`), Node'da sınanır.
 
 ## 2. Mimari: iki motor, iki görünüm, deney kaydı
@@ -200,7 +201,7 @@ Görev adımındaki **İniş yeri**: Apollo 11 (Huzur Denizi), 12 (Fırtınalar 
 
 ### Paylaşılabilir bağlantı ve "Denemelerim" (Ay görevi)
 
-Görev her kurulduğunda ayarları adres çubuğuna yazılır; Sonuç adımındaki **Bağlantıyı kopyala** bu adresi verir. Bağlantıyı açan kişide görev, tasarımdan önce aynı ayarlarla kurulur (`aytext.js` › `ayLinkFromState` / `ayStateFromLink`; `app.js` › `applyAyLink`). Bozuk ya da tanınmayan değerler atılır; anahtarlar saptırmanınkilerle çakışmaz (`test_ayexp.js` denetler) ve başka bir deneye geçilince adresten silinir.
+Görev her kurulduğunda ayarları sekmenin geçmiş kaydına yazılır (yenilemede aynı görev); Sonuç adımındaki **Bağlantıyı kopyala** ayarları taşıyan adresi verir. Bağlantıyı açan kişide görev, tasarımdan önce aynı ayarlarla kurulur (`aytext.js` › `ayLinkFromState` / `ayStateFromLink`; `app.js` › `applyAyLink`). Bozuk ya da tanınmayan değerler atılır; anahtarlar saptırmanınkilerle çakışmaz (`test_ayexp.js` denetler) ve başka bir deneye geçilince adresten silinir.
 
 | Parametre | Anlamı |
 |---|---|
@@ -325,7 +326,7 @@ Kovaryans biçimi (`covFromSbdb`: `labels`, tam ya da alt üçgen `data`, `epoch
 
 ### Paylaşılabilir bağlantı ve "Denemelerim"
 
-Her hesap, deneyin tüm ayarlarını adres çubuğuna yazar; **Bağlantıyı kopyala** bu adresi verir. Bağlantıyı açan kişide hedef kendiliğinden seçilir, aynı aralık taranır, aynı günün yakın geçişi ve aynı itki kurulur ve sonuç hesaplanır (katalog yüklenince). Parametreler (`labtext.js` › `linkFromState` / `stateFromLink`; bozuk ya da tanınmayan değerler atılır):
+Her hesap, deneyin tüm ayarlarını sekmenin geçmiş kaydına yazar; **Bağlantıyı kopyala** ayarları taşıyan adresi verir. Bağlantıyı açan kişide hedef kendiliğinden seçilir, aynı aralık taranır, aynı günün yakın geçişi ve aynı itki kurulur ve sonuç hesaplanır (katalog yüklenince). Parametreler (`labtext.js` › `linkFromState` / `stateFromLink`; bozuk ya da tanınmayan değerler atılır):
 
 | Parametre | Anlamı |
 |---|---|

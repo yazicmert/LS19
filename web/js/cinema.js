@@ -333,6 +333,7 @@ export const GERILIM = { open: 0.15, uydu: 0.25, park: 0.2, tli: 0.8, sep: 0.5, 
 export const SAY = { CONTACT: 'Temas ışığı', ENGINE_STOP: 'Motor durduruldu', LOS: "Ay'ın arkasındayız, sinyal kaybı", AOS: 'Sinyal alındı', LOI_END: 'Ay yörüngesindeyiz', STAY_T1: 'Yüzeyde kalış kararı: kal' };
 const COUNT = isEn ? ['one', 'two', 'three', 'four', 'five'] : ['bir', 'iki', 'üç', 'dört', 'beş'];
 // ---------------------------------------------------------------- yönetmen
+const IPUCU = '<kbd>Esc</kbd> çık · <kbd>Boşluk</kbd> duraklat · <kbd>→</kbd> sonraki çekim · <kbd>M</kbd> ses aç/kapat';
 export class Cinema {
   // host: { world, send(msg), ui, root (DOM), latest() → son durum, play(on), running(), hidden() → sekme gizli ve fizik duraklatılmış, onStart(), onStop(), onError(hata) }
   constructor(host) {
@@ -357,7 +358,8 @@ export class Cinema {
     this.cut = normalize(opts.cut || loadCut()); this.evFloor = null;
     this.opts = { ...opts, scale: (opts.scale || 1) * this.cut.tempo };
     const W = this.h.world, chk = document.querySelector('#chkAutoWarp'), x = this.h.latest();
-    this.saved = onceki || { t: x.t, cam: { ...W.cam }, autoWarp: chk ? chk.checked : true, running: this.h.running(), warp: x.warpSet || 1 };
+    const kalkis = this.h.ascent && this.h.ascent();                                  // düğmeyle açılmış kalkış sürüyorsa: ondan önceki kamera
+    this.saved = onceki || { t: x.t, cam: { ...W.cam, ...(kalkis && W.cam.mode === 'LAUNCH' ? kalkis.camPrev : null) }, fov: W.camera && W.camera.fov, autoWarp: chk ? chk.checked : true, running: this.h.running(), warp: x.warpSet || 1 };
     this.keyHandler = (e) => this.key(e); window.addEventListener('keydown', this.keyHandler, true);          // yüklenirken de Esc vazgeçirir
     this.h.onStart && this.h.onStart();
     try { if (!(await this.hazirla(gecerli))) { if (!this.on) await W.setCinematic(false); return false; } }
@@ -379,7 +381,11 @@ export class Cinema {
     const uydu = uydum() && this.cut.ch.uydu.on && W.scene ? await uydumSahneKur(W.scene) : null;
     if (!gecerli()) { if (uydu) uydu.kaldir(); return false; }
     this.uydu = uydu;
-    W.cine.place = uydu ? (x, info, rel, q) => { if (this.uydu && this.P0) this.uydu.yerlestir(x, info, rel, q, this.P0.INS + SAT_T.ayr, this.P0.TLI ?? Infinity); } : null;
+    W.cine.place = uydu ? (x, info, rel, q) => {
+      if (!this.uydu || !this.P0) return;
+      if (W.asc) { this.uydu.obj.visible = false; return; }                              // kalkışta kaportanın içindedir: rampada görünmez
+      this.uydu.yerlestir(x, info, rel, q, this.P0.INS + SAT_T.ayr, this.P0.TLI ?? Infinity);
+    } : null;
     const A = this.h.ascent && this.h.ascent();                                      // düğmeyle açılmış ya da önceki filmden yüklenmekte olan kalkış: bitmeden film başlamaz
     if (A && (A.active || A.starting)) { await A.stop(); if (!gecerli()) return false; }
     await loadFonts([this.cut.hFont, this.cut.tFont]);                               // seçilen yazı tipleri (en çok 1,5 s beklenir)
@@ -388,7 +394,7 @@ export class Cinema {
   // yüklendi: bindirmeler, ses, tuşlar, çekim listesi ve denetim zamanlayıcısı (beklemesiz: yarıda kalamaz)
   kur() {
     const W = this.h.world, ui = this.ui, K = this.cut, disa = this.opts.export; this.kuruldu = true;
-    ui.root.classList.remove('ended', 'closing'); ui.look(K); ui.bug(K.over || translateText('Ay görevi'), K.title || 'LS19');
+    ui.root.classList.remove('ended', 'closing', 'kunye', 'nostrip'); ui.f.hint.innerHTML = IPUCU; ui.look(K); ui.bug(K.over || translateText('Ay görevi'), K.title || 'LS19');
     ui.enter(); ui.fade(1, 0); ui.quality(W.cine.level === 'ultra' ? '4K' : 'HD');
     this.audio = disa ? disa.recorder : new CineAudio({ mood: K.mood, sfx: K.sfx }); if (!this.opts.preview) this.audio.start();   // dışa aktarımda ses kaydedilir (exporter.js), çalınmaz
     ui.plain = !!this.opts.export; ui.root.classList.toggle('exporting', !!disa);
@@ -561,6 +567,7 @@ export class Cinema {
     this.sok();
     const W = this.h.world, S = this.saved;
     Object.assign(W.cam, S.cam);
+    if (S.cam.userFov && S.fov && W.camera) { W.camera.fov = S.fov; W.camera.updateProjectionMatrix(); }       // elle yakınlaştırılmış görüş açısı
     if (this.kuruldu) {
       this.h.send({ cmd: 'autoWarp', on: S.autoWarp }); this.h.send({ cmd: 'warp', value: S.warp });
       const chk = document.querySelector('#chkAutoWarp'); if (chk) chk.checked = S.autoWarp;
@@ -600,7 +607,7 @@ export class Cinema {
   }
   setPaused(on) {
     this.paused = on; if (this.state !== 'ascent' && this.state !== 'asc-boot' && this.state !== 'intro') this.h.play(!on); this.ui.paused = on;   // kalkışta fizik zaten duraklı (kalkış oynatıcısı hızı 0'a çeker)
-    const hint = this.ui.f.hint; hint.innerHTML = on ? '<kbd>Boşluk</kbd> devam · <kbd>Esc</kbd> çık' : '<kbd>Esc</kbd> çık · <kbd>Boşluk</kbd> duraklat · <kbd>→</kbd> sonraki çekim · <kbd>M</kbd> ses aç/kapat'; hint.classList.toggle('show', on);
+    const hint = this.ui.f.hint; hint.innerHTML = on ? '<kbd>Boşluk</kbd> devam · <kbd>Esc</kbd> çık' : IPUCU; hint.classList.toggle('show', on);
     if (!on) this.ui.showHint(false);
   }
   toggleMute() { if (!this.audio) return; this.audio.setMuted(!this.audio.muted); this.ui.setMuted(this.audio.muted); }
@@ -785,6 +792,8 @@ export class Cinema {
     let r = s.rig; if (s.rigs) { r = s.rigs[s.rigs.length - 1].rig; for (const q of s.rigs) { if (tau <= q.to) { r = q.rig; break; } } }
     let k = e; if (s.rigs) { let lo = 0; for (const q of s.rigs) { if (tau <= q.to) { k = smooth((tau - lo) / Math.max(1e-6, q.to - lo)); break; } lo = q.to; } }
     const pose = RIG[r.type](c, r, k);
+    // Ay yüzeyinin altına inen kamera (motor yakın planı, eksi yükseklikli özel kamera; araç alçalırken) yüzeyin 2 m üstünde kalır
+    if (info.central === 'M') { const d = sub(pose.eye, info.rm), n = norm(d), enAz = VIEW.site.r + 0.002; if (n < enAz) pose.eye = add(info.rm, scale(d, enAz / n)); }
     const yaw = Array.isArray(r.yaw) ? lerp(r.yaw[0], r.yaw[1], k) : (r.yaw || 0);
     if (yaw) {                                                                       // bakışı dikey eksen etrafında döndür: özneyi kadrajın bir yanına kaydırır (bindirme metni için yer)
       const d = sub(pose.target, pose.eye), u = unit(pose.up), co = Math.cos(yaw), si = Math.sin(yaw), cr = cross(u, d), dd = dot(u, d);

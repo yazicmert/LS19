@@ -22,7 +22,7 @@ export function engineFor(view, exp, cur) {
   const e = EXPERIMENTS[exp]; return e ? e.engine : cur;
 }
 // Eski ve yeni adres/depo değerlerini { view, exp } biçimine çevirir (saf). Eski "mission" alanı artık Laboratuvar › Ay görevi.
-//   mode: ?mode= ya da localStorage değeri; exp: ?exp=; tab: ?tab= (eski bağlantılar); tabOwner(tab) → 'mission' | 'sky' | null
+//   mode: ?mode=; exp: ?exp=; tab: ?tab= (eski bağlantılar); tabOwner(tab) → 'mission' | 'sky' | null
 export function resolveView({ mode, exp, tab, tabOwner }) {
   const own = tab ? tabOwner(tab) : null;
   if (tab === 'saptirma' || tab === 'carpma') return { view: 'lab', exp: tab };   // eski sekme bağlantıları: bu deneyler artık Laboratuvar'da
@@ -32,7 +32,7 @@ export function resolveView({ mode, exp, tab, tabOwner }) {
   if (mode === 'sky') return { view: 'sky', exp: null };
   if (mode === 'lab') return { view: 'lab', exp: LAB_PAGES[exp] ? exp : LAB_HOME };
   if (exp && LAB_PAGES[exp]) return { view: 'lab', exp };          // yalnız ?exp=…: ilk ziyarette de deneyin kendisi açılır (eskiden ana sayfa)
-  return null;                                                   // değer yok: varsayılan açılış (Laboratuvar › Ay görevi)
+  return null;                                                   // değer yok: varsayılan açılış (Laboratuvar ana sayfası)
 }
 
 export class LabUI {

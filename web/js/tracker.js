@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import * as P from './passes.js';
 import * as EO from './earth.js';
-import { placeScreenLabel } from './screenlabel.js';
+import { placeScreenLabel, ortulu } from './screenlabel.js';
 import { t as tr } from './i18n.js';
 import { standartKadir } from './parlaklik.js';
 import { saat, fark, dilimGecerli } from './gecissaati.js';
@@ -198,16 +198,17 @@ export class Tracker {
     const setLine = (l, pts) => { const A = l.geometry.attributes.position; for (let k = 0; k < pts.length; k++) A.setXYZ(k, pts[k][0], pts[k][1], pts[k][2]); A.needsUpdate = true;
       l.geometry.setDrawRange(0, pts.length); l.visible = pts.length > 1; l.position.set(-eye[0], -eye[1], -eye[2]); l.quaternion.copy(don); };
     const Mt = this.watch.length && !far ? EO.temeToIcrf(E.jdTdb(t)) : null;     // işaret modelle ve uydu noktasıyla aynı dönüşümde
-    const keep = new Set(this.watch);
+    const keep = new Set(this.watch), yerden = !!this.sats.obsView;                   // yerden bakış: ufkun altındaki uydu ve Dünya üstündeki izler çizilmez
     for (const id of this.items.keys()) if (!keep.has(id)) this.sil3b(id);
     for (const id of this.watch) {
       const it = this.item(id), rec = this.sats.satrec(id);
       const pv = rec ? P.propagate(rec, ms) : null;
       if (!pv || far) { it.sprite.visible = it.track.visible = it.trackPast.visible = it.foot.visible = false; it.label.style.display = 'none'; continue; }
       const p = E.mv(Mt, pv.p);
-      it.sprite.visible = true; it.sprite.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
-      const nm = this.name(id); if (it.nm !== nm) { it.nm = nm; it.label.textContent = nm; } if (adlar) place(it.label, p, 12); else it.label.style.display = 'none';          // metin yalnız değişince (her yazım düzeni geçersiz kılar)
-      if (this.trackOn.has(id)) {
+      const arkada = ortulu(p, eye);                                          // Dünya'nın ardındaki uydunun halkası kalır, adı yazılmaz
+      it.sprite.visible = !(yerden && arkada) && !(this.sats.models && this.sats.models.active('e' + id)); it.sprite.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+      const nm = this.name(id); if (it.nm !== nm) { it.nm = nm; it.label.textContent = nm; } if (adlar && !arkada) place(it.label, p, 12); else it.label.style.display = 'none';          // metin yalnız değişince (her yazım düzeni geçersiz kılar)
+      if (this.trackOn.has(id) && !yerden) {
         // iz turun 1/60'ında bir ya da yörünge verisi yenilenince hesaplanır; geçmiş ile geleceğin sınırı ise her karede uydunun altındadır
         if (it.izRec !== rec || Math.abs(ms - it.izMs) > it.izP / 60) {
           const gt = P.groundTrack(rec, ms); it.izMs = ms; it.izRec = rec; it.izP = gt.P; it.iz = gt.pts;
@@ -218,7 +219,7 @@ export class Tracker {
     }
     // gözlemci
     const o = this.obsIcrf(t, 0.5);
-    this.obsMark.visible = !far; this.obsMark.position.set(o[0] - eye[0], o[1] - eye[1], o[2] - eye[2]);
-    if (this.obsNm !== this.observer.name) { this.obsNm = this.observer.name; this.obsLabel.textContent = this.obsNm; } if (far || !adlar) this.obsLabel.style.display = 'none'; else place(this.obsLabel, o, 10);
+    this.obsMark.visible = !far && !yerden; this.obsMark.position.set(o[0] - eye[0], o[1] - eye[1], o[2] - eye[2]);
+    if (this.obsNm !== this.observer.name) { this.obsNm = this.observer.name; this.obsLabel.textContent = this.obsNm; } if (far || !adlar || yerden || ortulu(o, eye)) this.obsLabel.style.display = 'none'; else place(this.obsLabel, o, 10);
   }
 }

@@ -238,7 +238,7 @@ export class SkyUI {
         main.append(nm, mk('span', 'tk-pmeta', p.always ? `sürekli gökte · ${fmt(p.el, 1)}° ${P.compass(p.az)}` : 'bu konumdan görünmez (yer sabit)'));
         row.append(dot, main); li.appendChild(row); ul.appendChild(li); continue;
       }
-      const key = p.id + ':' + p.rise.ms, on = this.selPass === key;
+      const key = { id: p.id, ms: p.set.ms }, on = !!this.selPass && this.selPass.id === p.id && Math.abs(this.selPass.ms - p.set.ms) < 5000;       // batış her hesapta saniyenin altında oynar
       const row = mk('button', 'tk-prow'); row.type = 'button'; row.setAttribute('aria-expanded', on ? 'true' : 'false');
       main.append(nm, mk('span', 'tk-pmeta', `${gun(p.rise.ms, T.observer)} ${hm(p.rise.ms)} · en yüksek ${fmt(p.max.el, 0)}° · ${P.compass(p.rise.az)} → ${P.compass(p.set.az)}`));
       const badge = mk('span', 'tag ' + (p.visible ? 'vis' : p.kind === 'gölgede' ? 'shadow' : 'day'), p.visible ? 'Görünür' : p.kind === 'gölgede' ? 'Gölgede' : p.kind === 'uzak' ? 'Sönük' : p.kind === 'belirsiz' ? 'Bilinmiyor' : 'Gündüz');
@@ -248,7 +248,7 @@ export class SkyUI {
       if (on) {
         li.classList.add('on');
         const det = this.passDetail(p); li.appendChild(det);
-        if (animateKey === key && !REDUCED()) det.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+        if (animateKey && !REDUCED()) det.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
       }
       ul.appendChild(li);
     }
@@ -272,7 +272,7 @@ export class SkyUI {
     const acik = mk('p', 'tk-key'); for (const [c, ad] of [['#5ee7ff', 'görünür'], ['#94a3b8', "Güneş'te"], ['', 'gölgede']]) { const s = mk('span', null, ad), i = mk('i', c ? '' : 'nokta'); i.style.background = c; s.prepend(i); acik.append(s); }
     acik.append(mk('span', null, 'kuzey yukarıda, doğu sağda'), mk('span', null, t('saatler: {0}', dilimAdi(o, p.rise.ms))));
     box.append(dl, vis, cv, acik, go); applyIcons(box);
-    requestAnimationFrame(() => this.drawSky(p, cv));                  // boyut yerleşimden sonra belli olur
+    new ResizeObserver(() => this.drawSky(p, cv)).observe(cv);              // boyut yerleşimden sonra belli olur; gizli sekmede kurulan tuval görününce çizilir
     return box;
   }
   // gökyüzü (kutup) çizimi: merkez başucu, kenar ufuk; K yukarıda, D sağda (harita gibi)

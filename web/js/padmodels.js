@@ -26,7 +26,7 @@ export function padLayout(key, { ml = false } = {}) {
   const wires = (ts) => ts.map((t, i) => { const u = ts[(i + 1) % ts.length]; return { type: 'wire', a: [t.x, t.h, t.z], b: [u.x, u.h, u.z], sag: 0.12 }; });
   if (key === 'LC-39A') {
     P.push({ type: 'octagon', r: 62, h: 0.6 }, trench);                                        // sekizgen yükseltilmiş rampa (v: ~124 m)
-    P.push({ type: 'lattice', x: -24, z: 0, w: 12, d: 12, h: 247 * FT, bay: 6, arm: { y: 70, len: 16, dir: [1, 0] } });   // FSS [K39]; ekip erişim kolu (v: ~70 m)
+    P.push({ type: 'lattice', x: -24, z: 0, w: 12, d: 12, h: 247 * FT, bay: 6, arm: { y: 70, len: 10, dir: [1, 0] } });   // FSS [K39]; ekip erişim kolu (v: ~70 m)
     P.push({ type: 'mast', x: -24, z: 0, y0: 247 * FT, h: (347 - 247) * FT, r0: 0.5, r1: 0.18 });   // yıldırım direği (FSS üstü, 106 m'ye) [K39]
     P.push({ type: 'water', x: 260, z: -230, h: 290 * FT, tankR: 9, tankH: 14 });              // su kulesi [K39] (v: konum)
   } else if (key === 'LC-39B') {
@@ -37,7 +37,7 @@ export function padLayout(key, { ml = false } = {}) {
     P.push({ type: 'water', x: -280, z: -220, h: 290 * FT, tankR: 9, tankH: 14 });             // su kulesi (v: 39A ile aynı; konum)
   } else if (key === 'SLC-40') {
     P.push({ type: 'octagon', r: 40, h: 0.5 }, { ...trench, len: 90, w: 14 });                // (v)
-    P.push({ type: 'lattice', x: -20, z: 0, w: 10, d: 10, h: 265 * FT, bay: 6, arm: { y: 66, len: 14, dir: [1, 0] } });  // ekip erişim kulesi [S40]
+    P.push({ type: 'lattice', x: -20, z: 0, w: 10, d: 10, h: 265 * FT, bay: 6, arm: { y: 66, len: 10, dir: [1, 0] } });  // ekip erişim kulesi [S40]
     const t4 = towers(4, 95, 90, Math.PI / 4);                                                 // dört yıldırım kulesi (v)
     P.push(...t4, ...wires(t4));
     P.push({ type: 'water', x: 220, z: -180, h: 60, tankR: 7, tankH: 11 });                    // (v)

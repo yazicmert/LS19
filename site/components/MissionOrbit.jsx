@@ -56,6 +56,7 @@ export default function MissionOrbit({ hp, ha, inc = null, lat = null, lon = nul
         const span = Math.max(ra * 1.12, 1.25), reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let dirty = true, visible = true;
         const view = orbitDrag(el, { yaw: -0.5, pitch: 0.4, k: 0.01, keys: { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }, onChange: () => { dirty = true; } });
+        renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; });      // bağlam geri gelince bir kez çiz
         const size = () => { const wd = el.clientWidth, h = el.clientHeight; renderer.setSize(wd, h, false); cam.aspect = wd / h; const f = Math.tan((cam.fov * D2R) / 2); cam.position.set(0, 0, (span / f) * Math.max(1, 1 / cam.aspect)); cam.updateProjectionMatrix(); dirty = true; };
         ro = new ResizeObserver(size); ro.observe(el); size();
         io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; }); io.observe(el);

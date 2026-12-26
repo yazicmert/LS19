@@ -15,7 +15,7 @@ export function bulutGunu(ms, now = Date.now()) {
 }
 export const parcaAdresi = (gun, z, x, y) => `${GIBS}${GIBS_KATMAN}/default/${gun}/250m/${z}/${y}/${x}.jpg`;
 
-const ILK_GUN = '2018-01-05';                                      // katmanın ilk günü: öncesinde (tarihsel görevler) mozaik yok, istek yapılmaz
+export const ILK_GUN = '2018-01-05';                                      // katmanın ilk günü: öncesinde (tarihsel görevler) mozaik yok, istek yapılmaz
 const SURE = 30000, YOKLA = 6;                                       // parça başına en uzun bekleme (ms); ilk YOKLA parçanın hiçbiri inmezse gün bırakılır
 const oncekiGun = (gun) => new Date(Date.parse(gun) - GUN).toISOString().slice(0, 10);
 
