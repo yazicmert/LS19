@@ -13,7 +13,7 @@ import { countryLabel, ccKey } from '@/lib/country';
 import { massNum } from '@/lib/sat';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
-const DEF = { q: '', regime: '', country: '', state: '', owner: '', prog: '', sso: false, model: false, sort: 'norad', dir: 'asc', page: '0' };
+const DEF = { q: '', regime: '', country: '', state: '', owner: '', prog: '', sso: false, model: false, cizim: false, sort: 'norad', dir: 'asc', page: '0' };
 const PLAN = waitPlan('sat');
 const KEYS = ['q', 'regime', 'country', 'state', 'owner', 'prog', 'sort', 'dir', 'page'];
 export default function SatCatalogBrowser({ lang, total }) {
@@ -28,14 +28,14 @@ export default function SatCatalogBrowser({ lang, total }) {
     const p = new URLSearchParams();
     for (const k of KEYS) if (st[k] && st[k] !== DEF[k]) p.set(k, k === 'q' ? st.q.trim() : st[k]);
     if (st.sort === 'state') p.set('lang', lang);
-    if (st.sso) p.set('sso', '1'); if (st.model) p.set('model', '1'); if (!facets) p.set('f', '1');
+    if (st.sso) p.set('sso', '1'); if (st.model) p.set('model', '1'); if (st.cizim) p.set('cizim', '1'); if (!facets) p.set('f', '1');
     const tm = setTimeout(() => {
       if (ctl.current) ctl.current.abort(); const c = new AbortController(); ctl.current = c; setState('loading');
       fetch(`/api/sat?${p}`, { signal: c.signal }).then((r) => r.json()).then((j) => { if (j.error) throw new Error(j.error); if (j.facets) setFacets(j.facets); setRes(j); setState('ready'); })
         .catch((e) => { if (e.name !== 'AbortError') setState('error'); });
     }, st.q.trim() ? 260 : 0);
     return () => clearTimeout(tm);
-  }, [st.q, st.regime, st.country, st.state, st.owner, st.prog, st.sso, st.model, st.sort, st.dir, st.page, tick, hazir]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st.q, st.regime, st.country, st.state, st.owner, st.prog, st.sso, st.model, st.cizim, st.sort, st.dir, st.page, tick, hazir]); // eslint-disable-line react-hooks/exhaustive-deps
   // liste inmezse kendiliğinden yeniden istenir (sunucu yeni başladıysa katalog birkaç saniyede hazır olur); denemeler bitince ileti ve düğme kalır
   const say = useRef(0), bekle = state === 'error' ? PLAN[say.current] : undefined;
   useEffect(() => {
@@ -59,7 +59,7 @@ export default function SatCatalogBrowser({ lang, total }) {
         <FSelect label={C.state} value={st.country} onChange={(v) => { change('country', v); set('state', ''); }} all={F.all} options={(fo.countries || []).map(([k, n]) => [k, countryLabel(lang, k), num(lang, n, 0)])} />
         <FSelect label={C.owner} value={st.owner} onChange={(v) => change('owner', v)} all={F.all} options={secili(fo.owners, st.owner, res?.on).map(([k, l, n]) => [k, orgText(lang, l), n == null ? null : num(lang, n, 0)])} />
         <FSelect label={C.prog} value={st.prog} onChange={(v) => change('prog', v)} all={F.all} options={secili(fo.progs, st.prog).map(([k, l, n]) => [k, l, n == null ? null : num(lang, n, 0)])} />
-        <FToggles label={F.flags} items={[['sso', F.sso, st.sso, (v) => change('sso', v)], ['model', C.model, st.model, (v) => change('model', v)]]} />
+        <FToggles label={F.flags} items={[['sso', F.sso, st.sso, (v) => change('sso', v)], ['model', C.model, st.model, (v) => change('model', v)], ['cizim', C.cizim, st.cizim, (v) => change('cizim', v)]]} />
       </FilterBar>
       {state === 'error' ? <p className="flt__none" role="status">{bekle != null ? kabuk(lang).errWait.list : C.error} <button type="button" className="flt__reset" onClick={() => setTick((x) => x + 1)}>{C.retry}</button></p> : null}
       <div className={state === 'loading' ? 'cat is-loading' : 'cat'} aria-busy={state === 'loading'}>
@@ -73,7 +73,7 @@ export default function SatCatalogBrowser({ lang, total }) {
                   {res.rows.map((r) => (
                     <tr key={r.k}>
                       <td className="r">{r.k}</td>
-                      <th scope="row"><Link href={href(r)} prefetch={false}>{r.n}</Link>{r.M ? <span className="flag flag--sm" title={C.flag3d}>{F.t3d}</span> : null}</th>
+                      <th scope="row"><Link href={href(r)} prefetch={false}>{r.n}</Link>{r.M || r.T ? <span className="flag flag--sm" title={r.M ? C.flag3d : C.flagCizim}>{F.t3d}</span> : null}</th>
                       <td className="txt">{r.c || '—'}</td>
                       <td className="txt">{r.o.length ? r.o.map((x) => orgText(lang, x)).join(' / ') : '—'}</td>
                       <td className="txt">{r.cc ? countryLabel(lang, r.cc) : '—'}</td>
