@@ -178,7 +178,7 @@ function dims(file) {
     /lowmem: false, conc: 1, priority: 'low', idle: true/.test(up) && /requestIdleCallback\(\(\) => res\(\), \{ timeout: 2000 \}\)/.test(rd('../js/texload.js')) && /day: \[eu, 'dayMap'\][^\n]*mh: \[mu, 'heightMap'\]/.test(up) && /mu\.hSize\.value\.set\(\.\.\.t\.userData\.size\)/.test(up) &&
     /old\.dispose\(\)/.test(up) && /if \(!t\) continue;/.test(up) && /swap\(old, t\);/.test(up));
   check('yükseltme: eski doku sahnedeki her malzemede (özellikler ve uniform\'lar) yenisiyle değişir, sonra atılır (iniş arazisi Ay renk dokusunu map olarak kullanır)',
-    /this\.scene\.traverse\(/.test(up) && /if \(m\[k\] === old\) \{ m\[k\] = t; m\.needsUpdate = true; \}/.test(up) && /if \(u && u\.value === old\) u\.value = t;/.test(up) && up.indexOf('swap(old, t)') < up.indexOf('old.dispose()') && /map: A\.mcol/.test(sc));
+    /this\.scene\.traverse\(/.test(up) && /if \(m\[k\] === old\) \{ m\[k\] = t; m\.needsUpdate = true; \}/.test(up) && /if \(u && u\.value === old\) u\.value = t;/.test(up) && up.indexOf('swap(old, t)') < up.indexOf('old.dispose()') && /map: mcol,/.test(sc));
   check('yükseltme: her doku ekran kartına geçince ayrı karede devreye girer (üçü aynı karede girince o kare donuyordu)',
     /if \(kat === 2\) o\.hazir = \(k, t\) => this\.applyUpgrade\(\{ \[k\]: t \}, kat\);/.test(up) && /if \(kat !== 2\) this\.applyUpgrade\(T, kat\);/.test(up) && /hazir\(s\.key, t\); await nextFrame\(\); await nextFrame\(\);/.test(rd('../js/texload.js')));
   // statik bulut dokusu: gerçek bulutlar gelirse tam çözünürlüklüsü indirilmez (davranış: sahte "this" ile; indirme isteği sayılır, doku inmez)
@@ -218,7 +218,7 @@ function dims(file) {
       moonFirst('?seek=86400') && moonFirst('?cine=1') && moonFirst('?cam=moon') && moonFirst('?cam=MOON') && !moonFirst('') && !moonFirst('?mode=sky') && !moonFirst('?cam=earth') && !moonFirst('?exp=ay'));
     const ph = { isDataTexture: true, id: 'yer tutucu' }, phH = { isDataTexture: true, id: 'yükseklik yer tutucu' }, terrain = { map: ph, needsUpdate: false };
     const mu = { colorMap: { value: ph }, normalMap: { value: { isDataTexture: true } }, heightMap: { value: phH }, hSize: { value: { v: null, set(...a) { this.v = a; } } }, useHeight: { value: 0 } };
-    const fake = { moonU: mu, earthU: {}, stars: { material: {} }, scene: { traverse: (fn) => { fn({ material: terrain }); fn({ material: { uniforms: mu } }); } } };
+    const fake = { texKat: {}, moonU: mu, earthU: {}, stars: { material: {} }, scene: { traverse: (fn) => { fn({ material: terrain }); fn({ material: { uniforms: mu } }); } } };
     const col = { id: 'renk' }, hh = { id: 'yükseklik', userData: { size: [1440, 720] } };
     World.prototype.applyUpgrade.call(fake, { mcol: col, mh: hh });
     check('ertelenen Ay dokuları gelince: Ay küresi ve iniş arazisi (map) yer tutucudan gerçek dokuya geçer; kabartma açılır ve boyutu yazılır; yer tutucu atılmaz',
@@ -228,7 +228,7 @@ function dims(file) {
     check('Ay dokuları yükleme örtüsü kalkınca başlar; kamera Ay\'a yakınsa (< 40 Ay yarıçapı) hemen başlar ve örtü onları bekler (en çok 15 sn; yalnız konumlanmış sahnede); uzaktaysa ya da indiyse beklenmez',
       near[0] && near[1] === 1 && !far[0] && far[1] === 0 && busy[0] && !done[0] && /!\(placed && \(world\.modelWait\(\) \| world\.moonTexWait\(\)\) && now < revealAt \+ 15000\)/.test(rd('../js/app.js')) && /\$\('#loading'\)\.style\.display = 'none';\n  world\.revealed\(\); world\.netTurn\(\)\.then\(\(\) => \{ world\.startModels\(\); world\.startMoonLo\(\); \}\);/.test(rd('../js/app.js')));
     check('ertelenen yükleme: küçük dosyalar istenir (tam çözünürlük önce uygulandıysa atılır: test_cizim); arazi malzemesi map\'li yer tutucuyla derlenir',
-      /this\.texIsrar\(UPGRADE\.moon, 1\)/.test(sc) && /\.\.\.\(mcol0 \? \{ mcol: mcol0 \} : \{\}\)/.test(sc) && /this\.moonDeferred = deferMoon;/.test(sc));
+      /this\.texIsrar\(UPGRADE\.moon, 1\)/.test(sc) && /const mcol = A\.mcol \|\| flat\(\[150, 150, 150, 255\]\); if \(!A\.mcol\) mcol\.colorSpace = THREE\.SRGBColorSpace;/.test(sc) && /colorMap: \{ value: mcol \}/.test(sc) && /this\.moonDeferred = deferMoon;/.test(sc));
   }
   // araç modelleri ilk görüntüyü beklemez (Laboratuvar açılışında araç gizli); yer tutucular gelen modelle değişir
   {
