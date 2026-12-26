@@ -112,4 +112,10 @@ check('ana sayfa: araç gizliyken kamera Dünya görünümünde, göreve dönün
   /if \(!briefOn\(\) && \(world\.cam\.auto \|\| world\.cam\.mode === 'VEHICLE'\)\) Object\.assign\(world\.cam, \{ mode: 'EARTH'/.test(APP)
   && /else if \(S\.MODE === 'mission' && vehReady && world\.cam\.vehWait[^\n]*auto: true, key: '', vehWait: false/.test(APP)
   && /function setCam\(mode\) \{[^}]*?world\.cam\.vehWait = false/s.test(APP));
+// Landsat kaplaması denizde ve uzakta kare kenarıyla kesilmez: hep saydam çizilir, açık denizde ve parçaların istenmediği uzaklığa varmadan söner (0,489 km / 0,9)
+{
+  const BS = oku('js/bodyshaders.js'), SV = oku('js/surfaceview.js'), TL = oku('js/tiles.js'), son = +(/smoothstep\(0\.42, ([\d.]+), length\(vPos\) \* pikselAci\)/.exec(BS) || [])[1];
+  check('Landsat: kare kenarı yerine yumuşak sönme', son > 0.42 && son < 2.25 * Math.PI / 180 * 6378.137 / 512 / 0.9 && /ort = \(1\.0 - acikDeniz\)/.test(BS) && /: 1\.0\) \* ort\);/.test(BS)
+    && /this\.earthWeld = [^\n]*blend: true/.test(SV) && /pikselAci\.value = 2 \* Math\.tan\(fov \/ 2\) \/ H/.test(SV) && /const tr = !!this\.blend \|\|/.test(TL) && /transparent && !this\.blend/.test(TL));
+}
 bitir('görselleştirme hataları');
