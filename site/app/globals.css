@@ -1076,6 +1076,8 @@ a.flag { text-decoration: none; }
 .tel__f { margin: 0; }
 .tel__a { display: block; }
 .tel__a img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.tel__a--all img { object-fit: contain; object-position: bottom; }   /* harita ve çizim: kırpılmaz */
+@media (max-width: 620px) { .tel__a--all img { aspect-ratio: auto; } }
 .tel__f figcaption { margin-top: 10px; font-size: 15px; line-height: 1.5; }
 .tel__f figcaption p { margin: 6px 0 0; }
 .tel__t { display: block; font-size: 17px; }

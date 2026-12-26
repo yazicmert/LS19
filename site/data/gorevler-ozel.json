@@ -1418,7 +1418,11 @@
      "Launch from Kennedy Space Center",
      "Kennedy Uzay Merkezi'nden fırlatma"
     ],
-    ["2026-04-11", "Orion splashed down in the Pacific Ocean", "Orion Pasifik Okyanusu'na indi"]
+    [
+     "2026-04-11",
+     "Orion splashed down in the Pacific Ocean",
+     "Orion Pasifik Okyanusu'na indi"
+    ]
    ],
    "src": [
     "https://www.nasa.gov/mission/artemis-ii/"
@@ -3285,11 +3289,17 @@
      "2025-03-27",
      "ESA switched off the spacecraft and sent it into a retirement orbit around the Sun",
      "ESA uzay aracını kapattı ve Güneş çevresindeki bir emeklilik yörüngesine gönderdi"
+    ],
+    [
+     "2026-12-02",
+     "Gaia Data Release 4 was published, with 2.8 billion stars and other objects",
+     "Gaia Veri Yayını 4 (DR4) yayımlandı: 2,8 milyar yıldız ve başka gök cismi"
     ]
    ],
    "src": [
     "https://www.esa.int/Enabling_Support/Operations/Farewell_Gaia!_Spacecraft_operations_come_to_an_end",
-    "https://www.esa.int/Science_Exploration/Space_Science/Gaia/Gaia_factsheet"
+    "https://www.esa.int/Science_Exploration/Space_Science/Gaia/Gaia_factsheet",
+    "https://www.esa.int/articles/about-us/directorates/science/gaia/gaia-unveils-two-billion-star-map-of-our-galaxy-and-beyond"
    ]
   },
   "2020-047": {
@@ -3422,7 +3432,11 @@
      "Entered orbit around Mercury",
      "Merkür yörüngesine girdi"
     ],
-    ["2026-12-09", "The two orbiters, MPO and Mio, separated in Mercury orbit", "İki yörünge aracı, MPO ile Mio, Merkür yörüngesinde birbirinden ayrıldı"]
+    [
+     "2026-12-09",
+     "The two orbiters, MPO and Mio, separated in Mercury orbit",
+     "İki yörünge aracı, MPO ile Mio, Merkür yörüngesinde birbirinden ayrıldı"
+    ]
    ],
    "src": [
     "https://www.esa.int/Science_Exploration/Space_Science/BepiColombo/Latest_updates_BepiColombo_s_arrival_at_Mercury"
@@ -3675,7 +3689,11 @@
      "Made a gravity-assist flyby of Mars, passing about 884 km above the surface",
      "Mars'ın yüzeyinden yaklaşık 884 km yükseklikten geçerek kütleçekim manevrası yaptı"
     ],
-    ["2026-12-03", "Flew past Earth for a gravity assist", "Dünya'nın yakınından geçerek kütleçekim manevrası yaptı"]
+    [
+     "2026-12-03",
+     "Flew past Earth for a gravity assist",
+     "Dünya'nın yakınından geçerek kütleçekim manevrası yaptı"
+    ]
    ],
    "src": [
     "https://science.nasa.gov/mission/europa-clipper/",
@@ -3892,6 +3910,59 @@
    "src": [
     "https://www.xinhuanet.com/english/special/shenzhou9/docking.htm",
     "https://en.cmse.gov.cn/news/201210/t20121004_44539.html"
+   ]
+  },
+  "2020-010": {
+   "s": {
+    "en": "ESA's Solar Orbiter, built with a strong NASA contribution, studies the Sun up close and from high latitudes, and the bubble of particles and magnetic field the Sun blows around itself. Flybys of Venus tilt its orbit, so it was the first to image the Sun's poles from outside the plane in which the planets orbit.",
+    "tr": "ESA'nın, NASA'nın büyük katkısıyla yaptığı Solar Orbiter, Güneş'i yakından ve yüksek enlemlerden inceliyor; Güneş'in çevresine yaydığı parçacık ve manyetik alan kabarcığını da araştırıyor. Venüs geçişleri yörüngesini eğiyor; bu sayede Güneş'in kutuplarını gezegenlerin dolandığı düzlemin dışından ilk o görüntüledi."
+   },
+   "e": [
+    [
+     "2020-02-10",
+     "Launched from Cape Canaveral on an Atlas V",
+     "Cape Canaveral'dan Atlas V ile fırlatıldı"
+    ],
+    [
+     "2025-03-09",
+     "Took 200 pictures that were joined into its widest high-resolution view of the Sun",
+     "Birleştirilince en geniş yüksek çözünürlüklü Güneş görüntüsünü veren 200 kareyi çekti"
+    ],
+    [
+     "2025-06-11",
+     "ESA released the first views of the Sun's south pole, taken in March",
+     "ESA, Güneş'in güney kutbunun mart ayında çekilen ilk görüntülerini yayımladı"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/missions/about-us/directorates/science/solar-orbiter",
+    "https://www.esa.int/articles/about-us/directorates/science/solar-orbiter/solar-orbiter-gets-world-first-views-of-the-sun-s-poles"
+   ]
+  },
+  "2026-199": {
+   "n": {
+    "en": "Nancy Grace Roman Space Telescope",
+    "tr": "Nancy Grace Roman Uzay Teleskobu"
+   },
+   "s": {
+    "en": "NASA's Roman telescope surveys wide areas of the sky in near-infrared light to study dark matter and dark energy and to find planets around other stars. It is named after Nancy Grace Roman, NASA's first chief of astronomy.",
+    "tr": "NASA'nın Roman teleskobu, karanlık maddeyi ve karanlık enerjiyi incelemek ve başka yıldızların gezegenlerini bulmak için gökyüzünün geniş alanlarını yakın kızılötesi ışıkta tarıyor. Adını NASA'nın ilk astronomi başkanı Nancy Grace Roman'dan alıyor."
+   },
+   "e": [
+    [
+     "2026-08-30",
+     "Launched from Kennedy Space Center on a Falcon Heavy",
+     "Kennedy Uzay Merkezi'nden Falcon Heavy ile fırlatıldı"
+    ],
+    [
+     "2026-12-07",
+     "NASA released its first images",
+     "NASA ilk görüntülerini yayımladı"
+    ]
+   ],
+   "src": [
+    "https://www.esa.int/articles/about-us/directorates/science/roman-factsheet",
+    "https://en.wikipedia.org/wiki/Nancy_Grace_Roman_Space_Telescope"
    ]
   }
  }
