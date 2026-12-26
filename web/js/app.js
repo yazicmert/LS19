@@ -94,6 +94,19 @@ function preloadLaunch() {
   const D0 = S.DESIGN; if (!D0) return;
   (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { if (S.DESIGN === D0 && !S.designing && S.MODE === 'mission') ascent.preloadDesign(D0); }, { timeout: 4000 });
 }
+// Laboratuvar ana sayfası (deney merkezi) Canlı Gökyüzü'nün Dünya'sını gösterir: gerçek saat, aynı açı, aynı günün bulutları. Görev motoru açılışta arkada
+// hazırlanır (ilk karesi örtünün altında, programları derlensin diye); sonra çizim gökyüzü motoruna geçer. Uydu, asteroit ve takvim verisi burada inmez (initSky
+// yalnız Canlı Gökyüzü'nde ve gökyüzü deneylerinde). Yılın efemeris parçası inene dek (ya da inmezse) görev motorunun Dünya'sı kalır, dakikada bir yeniden denenir
+const merkezde = () => S.VIEW === 'lab' && labui.page === LAB_HOME;
+const merkezGokte = () => primed && !!S.K && !S.designing && !ascent.active && !ascent.starting && !cinema.on && !briefOn() && performance.now() - skyEphHata > 60000 && ensureSky(tOfUtcMs(clock.nowMs()));
+// merkezin kamerası: gökyüzü kamerası Dünya'nın bütününe bakıyorsa o; değilse (gözlemci, Ay, Lagrange noktası…) varsayılan Dünya görünümü. Çıkınca eskisi geri gelir
+let merkezCam = false, gokCam = null;
+function merkezKamera(on) {
+  if (on === merkezCam) return; merkezCam = on;
+  const c = world.cam;
+  if (on) { if (c.mode !== 'EARTH' || c.focus || c.auto || c.dist < 12000 || c.dist > 80000) { gokCam = c; world.cam = { mode: 'EARTH', ...SKY_CAM.EARTH, auto: false, key: '' }; } }
+  else if (gokCam) { if (S.MODE === 'sky') world.cam = gokCam; else camStore.sky = gokCam; gokCam = null; }
+}
 function syncVehClass() { document.body.classList.toggle('veh-off', S.VIEW === 'lab' && labui.page === 'ay' && !vehReady); }
 // gökyüzü motorundaki deneylerin brifingi motor kurulunca (initSky) yapılır: deney merkezinden seçilince ilk kez gerekir
 const briefMakers = {
@@ -108,7 +121,7 @@ const briefed = () => [...new Set([...Object.keys(briefs), ...Object.keys(briefM
 let deflect = null, updater = null, impactui = null;
 // iki bağımsız MOTOR: "mission" (Ay görevi: fizik motoru, görev saati) ve "sky" (gerçek saat, uydular, asteroitler).
 // İki GÖRÜNÜM (arayüz alanı): sky (Canlı Gökyüzü) ve lab (Laboratuvar). Laboratuvar'da motoru açık deney seçer (labui.js EXPERIMENTS:
-// Ay görevi → mission, Asteroit saptırma → sky); deney ana sayfası motoru değiştirmez. Varsayılan açılış: Laboratuvar › Ay görevi.
+// Ay görevi → mission, Asteroit saptırma → sky); deney ana sayfası gökyüzü motorunu kullanır (merkezGokte). Varsayılan açılış: Laboratuvar › Ay görevi.
 let missionSrc = null, skySrc = null, skyT = 0, moonRange = null;
 const clock = new SkyClock();
 sayiAlanlari(document);                                                             // ön ayar ve bağlantı değerleri alanlara yazılmadan önce (sayialan.js)
@@ -332,12 +345,12 @@ const curT = () => (S.MODE === 'sky' ? skyT : S.latest ? S.latest.t : 0);
 // Canlı Gökyüzü'nün kendi efemerisi: gerçek saatten 1 gün önce DE440 durumundan (Ay görevininkinden bağımsız)
 // Canlı Gökyüzü efemerisi: saat pencerenin dışına çıkınca yeniden kurulur. O yılın JPL kayıtları inmediyse indirilir ve kurulana dek
 // gökyüzü karesi atlanır (false döner): yüklenmemiş kayıt sessizce yanlış durum vermez, ChebSegment hata atar.
-let skyEphPending = null;
+let skyEphPending = null, skyEphHata = -1e9;
 function ensureSky(t) {
   if (skySrc && t > skySrc.tStart - 30 * 86400 && t < skySrc.tStart + 400 * 86400) return true;
   const et = etOf(t - 86400);
   if (!S.K.eph.has(et)) {
-    if (!skyEphPending) skyEphPending = S.K.eph.ensure(et - 86400, et + 2 * 86400).catch((err) => { if (S.skyui) S.skyui.toast(tr('Efemeris parçası indirilemedi: {0}', hataMetni(err))); }).finally(() => { skyEphPending = null; });
+    if (!skyEphPending) skyEphPending = S.K.eph.ensure(et - 86400, et + 2 * 86400).catch((err) => { skyEphHata = performance.now(); if (S.skyui) S.skyui.toast(tr('Efemeris parçası indirilemedi: {0}', hataMetni(err))); }).finally(() => { skyEphPending = null; });
     return false;
   }
   skySrc = makeLiveSource(S.K.spk, S.K.pck, S.K.eo, t - 86400);
@@ -357,9 +370,10 @@ const GUN_BEKLE = 2000;
 let goruntuAcik = false, goruntuKey = '', goruntuAday = '', goruntuT = 0;
 function goruntuGunu(yeni = false) {
   if (!goruntuAcik || S.designing) return;
-  const ms = S.MODE === 'sky' ? clock.nowMs() - 28 * 36e5 : S.DESIGN ? E.utcMsFromT(S.DESIGN.LAUNCH.t_launch) : NaN, key = S.MODE + Math.floor(ms / 864e5);
+  const gok = S.MODE === 'sky' || merkezde();                                            // merkez: görev gününün görüntüsü boşuna inmesin
+  const ms = gok ? clock.nowMs() - 28 * 36e5 : S.DESIGN ? E.utcMsFromT(S.DESIGN.LAUNCH.t_launch) : NaN, key = (gok ? 'sky' : S.MODE) + Math.floor(ms / 864e5);
   if (!Number.isFinite(ms) || (!yeni && key === goruntuKey)) return;
-  if (!yeni && S.MODE === 'sky' && goruntuKey.startsWith('sky')) {                       // görünüm değişince beklenmez
+  if (!yeni && gok && goruntuKey.startsWith('sky')) {                       // görünüm değişince beklenmez
     const now = performance.now(); if (key !== goruntuAday) { goruntuAday = key; goruntuT = now; }
     if (now - goruntuT < GUN_BEKLE) return;
   }
@@ -373,10 +387,10 @@ function switchEngine(m) {                                       // mission ↔ 
   world.cam = camStore[m] || world.cam;
   ui.hidePick(); $('#hoverTip').hidden = true;
   if (m === 'sky') {
-    initSky();
+    if (!merkezde()) initSky();
     skyT = tOfUtcMs(clock.nowMs());
     if (ensureSky(skyT)) { E.setProvider(skySrc.prov); world.live = skySrc; world.resetDynamic && world.resetDynamic(); loadMoonSats(skyT); }       // değilse: o yılın kayıtları iniyor, ensureSky kurunca sağlayıcıyı kendisi bağlar
-    S.skyui.setCamButtons(world.cam.mode);
+    if (S.skyui) S.skyui.setCamButtons(world.cam.mode);
     if (S.tracker) S.tracker.computePasses();
   } else if (missionSrc) {
     E.setProvider(missionSrc.prov); world.live = missionSrc; world.resetDynamic && world.resetDynamic();
@@ -387,9 +401,11 @@ function switchEngine(m) {                                       // mission ↔ 
 // Görünüm ve motoru eşler: body[data-mode] görünümü, body[data-engine] çalışan motoru, body[data-exp] açık deneyi taşır (CSS data-for kuralları bunlara bakar).
 // Motor yalnız gerekince değişir (switchEngine): Laboratuvar ↔ Canlı Gökyüzü geçişi gökyüzü motorunu yeniden kurmaz.
 function syncWorkspace(push = true) {
-  const exp = S.VIEW === 'lab' ? labui.page : null, m = engineFor(S.VIEW, exp, S.MODE);
+  const exp = S.VIEW === 'lab' ? labui.page : null, m = merkezde() && merkezGokte() ? 'sky' : engineFor(S.VIEW, exp, S.MODE);
   if ((ascent.active || ascent.starting) && !cinema.on && !(S.VIEW === 'lab' && exp === 'ay')) ascent.stop();      // kalkış izlenirken başka alana geçildi: motor değişmeden durur
   if (m !== S.MODE || !camStore[m]) switchEngine(m);
+  merkezKamera(m === 'sky' && merkezde());
+  if (m === 'sky' && !skyInit && !merkezde()) { initSky(); if (S.skyui) { S.skyui.setCamButtons(world.cam.mode); S.tracker.computePasses(); } }      // merkezden gelindi: gökyüzü motoru çalışıyor, katmanları şimdi kurulur
   const b = document.body; b.dataset.mode = S.VIEW; b.dataset.engine = S.MODE; b.dataset.exp = exp || '';
   for (const B of Object.values(briefs)) if (B.active && !(S.VIEW === 'lab' && exp === B.id)) B.close('away');            // brifing yalnız kendi deneyinde
   // gökyüzü motorunda araç hiç çizilmez: konumu orada güncellenmez (kameranın noktasında kalır), açılırsa kamera aracın içine düşer
@@ -526,7 +542,7 @@ function obsPose(t) {
 const SKY_CAM = { EARTH: { dist: 36000, el: 0.45, az: 0.6 }, MOON: { dist: 9000, el: 0.35, az: 0.6 }, SYSTEM: { dist: 900000, el: 1.05, az: -1.2 },
   SOLAR: { dist: 8.5e8, el: 1.05, az: -1.0 }, OBS: { el: 0.6, az: Math.PI } };
 function setSkyCam(mode) {
-  if (S.MODE !== 'sky') setWorkspace('sky');
+  if (S.MODE !== 'sky' || merkezde()) setWorkspace('sky');
   Object.assign(world.cam, { mode, focus: null, lookFn: null, auto: false, userFov: false }, SKY_CAM[mode] || {});
   if (mode === 'EARTH') {                                        // gözlemcinin üstünden başla (Dünya döndüğü için ICRF yönü)
     const d = E.unit(S.tracker.obsIcrf(curT() || tOfUtcMs(clock.nowMs())));
@@ -535,7 +551,7 @@ function setSkyCam(mode) {
   S.skyui.setCamButtons(mode);
 }
 function followSat(id, dist = 60) {
-  if (S.MODE !== 'sky') setWorkspace('sky');
+  if (S.MODE !== 'sky' || merkezde()) setWorkspace('sky');
   // konumu bilinmeyen uyduya kilitlenilmez (kamera Dünya'nın merkezine düşerdi); veri sonradan kesilirse son konumda kalınır
   let son = S.tracker.icrfOf(id, curT());
   if (!son) { S.skyui.toast(S.sats.byId ? tr('{0}: güncel yörünge verisi yok', S.tracker.name(id)) : tr('Uydu verisi henüz yüklenmedi.')); return; }
@@ -878,7 +894,7 @@ if (new URLSearchParams(location.search).get('olcum') === '1') import('./perfhud
 function frame(now) {
   const dtMs = now - lastFrame, dt = Math.max(0, Math.min(0.1, dtMs / 1000)); lastFrame = now;          // ≥ 0: dışa aktarımın sanal saatinden dönüşte (vclock.js) bir kez geri gidebilir
   if (govOn && !cinema.on && !S.designing && !document.hidden) { const r = gov.tick(dtMs, now, !!world.tilesBusy); if (r) applyPixelRatio(r); }
-  if (S.MODE === 'sky' && S.K && S.skyui && !S.designing) {
+  if (S.MODE === 'sky' && S.K && (S.skyui || merkezde()) && !S.designing) {
     const ms = clock.nowMs(); skyT = tOfUtcMs(ms);
     if (ensureSky(skyT)) skyFrame(ms, now, dt);
   } else if (ascent.active && S.latest) {                          // kalkış canlandırması: worker duraklatılmış, ana iş parçacığı oynatır
@@ -907,6 +923,7 @@ function frame(now) {
   if (!S.designing && placed) { world.render(); staleCleared = false; }
   else if (S.MODE === 'sky' && !placed && !staleCleared) { world.renderer.clear(); staleCleared = true; }    // gökyüzü ilk kez kuruluyor (efemeris iniyor): görev motorunun son karesi asılı kalmasın                     // tasarım sırasında katman her şeyi örtüyor: işlemci tasarıma kalsın
   if (!primed && !S.designing && placed && S.MODE === 'mission') { primed = true; world.primeHidden(); }     // alevler vb. uçuş ortasında ilk kez görünecek nesneler: ilk çizim ilk görev karesinde (açılışta örtü altında; scene.js)
+  if (S.MODE === 'mission' && merkezde() && merkezGokte()) { syncWorkspace(false); return; }          // örtü, gökyüzü motorunun ilk karesinden sonra kalkar
   if (revealAt && !S.designing && (placed || now > revealAt) && !(placed && (world.modelWait() | world.moonTexWait()) && now < revealAt + 15000)) reveal(placed);     // Araç görünüyorsa ertelenen modeller, Ay'a yakın açılışta ertelenen Ay dokuları beklenir (en çok 15 sn; scene.js modelWait, loadMoonLo); ikisi de denetlenir (|) ki gerekeni hemen başlasın. Yalnız konumlanmış sahnede: öncesinde Ay sıfır noktasında, yakın sanılırdı
   if (perfHud) perfHud.frame(now, dtMs);
 }
@@ -926,6 +943,13 @@ function skyFrame(ms, now, dt) {
     world.updateSky(skyT, { dtReal: dt });
     if (skyWarm && skyWarm.length) { world.warm(skyWarm); skyWarm = []; }        // initSky: katman programları gökyüzü ışıklarıyla
     const t = skyT, full = !!world.full, eye = world.eye;
+    if (merkezde()) {                                                                // deney merkezi: yalnız Dünya, Ay ve gökyüzü
+      if (S.sats && eye) { S.sats.obsView = false; S.sats.update(t, eye, world.camera, canvas, false, false); }
+      if (S.asts) { S.asts.hideAll(); S.astui.update(null); }
+      if (S.tracker) S.tracker.hideAll();
+      if (now - lastSkyHud > 200) { lastSkyHud = now; goruntuGunu(); }
+      return;
+    }
     if (eye) {
       S.sats.suppressLabel = (id) => S.tracker.has(id); S.sats.obsView = world.cam.mode === 'OBS';
       // Laboratuvar'daki gökyüzü deneyleri Canlı Gökyüzü'nün takip ve gözlemci etiketlerini göstermez; uydu bulutu yalnız Çarpma riski'nde (konusu uydular).
@@ -1013,7 +1037,8 @@ window.addEventListener('keydown', (e) => {
   if (k === 'escape') { if (e.defaultPrevented) return; if (!$('#pick').hidden) ui.hidePick(); else if (ascent.active || ascent.starting) ascent.stop(); else if (S.VIEW === 'lab' && labui.page !== LAB_HOME) labui.show(LAB_HOME); return; }       // Esc: önce bilgi kartı, sonra deneyden Laboratuvar ana sayfasına
   if (k === 'm') { setWorkspace(S.VIEW === 'sky' ? 'lab' : 'sky'); return; }                        // M: Canlı Gökyüzü ↔ Laboratuvar
   if (S.MODE === 'sky') {                                          // Canlı Gökyüzü: yalnız kamera (zaman hep gerçek; Boşluk/N/virgül/nokta saati değiştirmez)
-    if (/^[1-5]$/.test(k)) setSkyCam(['EARTH', 'OBS', 'SYSTEM', 'MOON', 'SOLAR'][+k - 1]);
+    if (merkezde()) { if (k === 'k') { setWorkspace('lab', true, 'ay'); ui.setTab('kontrol'); $('#labPanel').classList.add('open'); } else if (k === 'c') { if (!kayitta()) gosterim(() => playCine()); } else if (k === 'y') openDesk({ key: true }); }      // merkez: görev kısayolları sürer, Dünya görünümü sabit
+    else if (/^[1-5]$/.test(k)) setSkyCam(['EARTH', 'OBS', 'SYSTEM', 'MOON', 'SOLAR'][+k - 1]);
     return;
   }
   if (k === ' ') { e.preventDefault(); setPlay(!S.running); }

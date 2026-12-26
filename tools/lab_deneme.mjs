@@ -59,6 +59,8 @@ async function open(ctxOpt, query) {
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/ERR_CERT|ERR_TUNNEL|Failed to load resource|net::ERR|blocked by CORS policy/.test(t)) errors.push('console: ' + t.slice(0, 200)); });
   await page.route('**/api/**', api);
+  // açık bölüm görünen adreste değil geçmiş kaydındadır (web/js/adres.js): ikisinin birleşimi
+  await page.addInitScript(() => { window.__adres = () => { const y = (history.state && history.state.yer) || ''; return location.search + (y ? (location.search ? '&' : '?') + y : ''); }; });
   await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('ls19.lang', 'tr'); localStorage.setItem('ls19.vehicle', 'two'); localStorage.setItem('ls19.landing', 'opt'); } catch (e) { /* */ } });
   // deneylere girince açılan brifing kapatılır ("Paneli kendim kullanayım"): burada panellerin kendisi sınanır (brifing: web/test)
   await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => new MutationObserver(() => {
@@ -80,7 +82,7 @@ if (bolum(1)) {
   check('Laboratuvar merkezi / Ay görevi açıkken gökyüzü katmanları kurulmaz (gökyüzü motoru ilk açılınca kurulur)', await page.evaluate(() => !window.LS19.asts && !window.LS19.sats && !window.LS19.updater && !window.LS19.deflect));
   check('iki dallı üst çubuk: Canlı Gökyüzü · Laboratuvar (Laboratuvar etkin)', await page.evaluate(() => { const b = [...document.querySelectorAll('#modebar [data-workspace]')]; return b.map((x) => x.dataset.workspace).join() === 'sky,lab' && b[1].classList.contains('on') && document.body.dataset.mode === 'lab'; }));
   check('Laboratuvar paneli görünür; Canlı Gökyüzü paneli ve saati gizli', (await vis(page, '#labPanel')) && !(await vis(page, '#skyPanel')) && !(await vis(page, '#skyHud')));
-  check('ana sayfa motoru değiştirmez: açılıştaki görev motoru sürer; deney seçilmeden görev çubuğu ve zaman/kamera çubuğu gizli', await page.evaluate(() => window.LS19.mode === 'mission' && document.body.dataset.engine === 'mission') && !(await vis(page, '#controls')) && !(await vis(page, '#skyControls')));
+  check('ana sayfa gökyüzü motorunda (Canlı Gökyüzü\'nün Dünya\'sı); deney seçilmeden görev çubuğu ve zaman/kamera çubuğu gizli', await page.evaluate(() => window.LS19.mode === 'sky' && document.body.dataset.engine === 'sky') && !(await vis(page, '#controls')) && !(await vis(page, '#skyControls')));
   check('deney merkezi ağacı: 4 dal (Ay görevi, Asteroit saptırma, Çarpma riski, Lagrange noktaları)', await page.evaluate(() => [...document.querySelectorAll('#lab-home .exp')].map((b) => b.querySelector('b').textContent).join('|') === 'Ay görevi|Asteroit saptırma|Çarpma riski|Lagrange noktaları'));
   check('Saptırma ve Çarpma artık Canlı Gökyüzü sekmelerinde değil (sekmeler: Takip, Uydular, Asteroitler, Fırlatmalar)', await page.evaluate(() => [...document.querySelectorAll('#skyPanel .tab')].map((b) => b.dataset.tab).join() === 'takip,uydular,asteroit,firlatma'));
   await shot(page, '1-merkez');
@@ -93,7 +95,7 @@ if (bolum(1)) {
     console.log(`    (saptırma ilk açılış → katalog hazır: ${Date.now() - t0} ms)`);
   }
   check('deneye girince geri düğmesi ve başlık: Laboratuvar › Asteroit saptırma', (await vis(page, '#labBack')) && (await txt(page, '#labTitle')) === 'Asteroit saptırma' && (await stepOpen(page)) === 1);
-  check('saptırma gökyüzü motoruna geçirir: zaman/kamera çubuğu görünür; uçuş göstergesi ve görev çubuğu gizli; adres exp=saptirma', await page.evaluate(() => window.LS19.mode === 'sky' && document.body.dataset.engine === 'sky' && /exp=saptirma/.test(location.search)) && (await vis(page, '#skyControls')) && !(await vis(page, '#hud')) && !(await vis(page, '#controls')));
+  check('saptırma gökyüzü motoruna geçirir: zaman/kamera çubuğu görünür; uçuş göstergesi ve görev çubuğu gizli; adres exp=saptirma', await page.evaluate(() => window.LS19.mode === 'sky' && document.body.dataset.engine === 'sky' && /exp=saptirma/.test(window.__adres())) && (await vis(page, '#skyControls')) && !(await vis(page, '#hud')) && !(await vis(page, '#controls')));
   check('2–4. adımlar kilitli (önce hedef seçilmeli)', await page.evaluate(() => [2, 3, 4].every((n) => document.querySelector(`#dfSteps .step[data-step="${n}"] .sh`).disabled)));
   check('hızlı seçim çipleri katalog gelince etkin (Apophis, Bennu, Didymos)', await page.evaluate(() => ['99942', '101955', '65803'].every((d) => !document.querySelector(`#dfQuick [data-des="${d}"]`).disabled)));
   await page.fill('#dfSearch', 'Betulia'); await page.waitForSelector('#dfResults li');
@@ -134,7 +136,7 @@ if (bolum(1)) {
   check('belirsizlik kutusu: gerçek yörüngede itkisiz → itkili çarpma olasılığı, JPL kovaryansıyla geçiş noktası belirsizliği (~1 km, A1/A2 dahil) ve kayma aralığı', !un1.h && /Çarpma olasılığı: itkisiz %0 → itkili %0/.test(un1.t) && /yörünge belirsizliği \(1σ\) ≈ [\d,]+ km \(JPL kovaryansı\)/.test(un1.d) && +(un1.d.match(/≈ ([\d,]+) km/) || [0, '99'])[1].replace(',', '.') < 3 && /%90 olasılıkla/.test(un1.d) && un1.sb && un1.card, `${un1.t} — ${un1.d.slice(0, 120)}`);
   const lt1 = await page.evaluate(() => ({ vis: !document.querySelector('#dfLaterBox').hidden, rows: [...document.querySelectorAll('#dfLater tbody tr')].map((r) => r.textContent), enc: !!window.LS19.deflect.result.enc }));
   check('sonraki yakın geçişler: nominal ve saptırılmış yörünge 2029 sonrası tümlenir (2051 geçişi listede); rezonans geometrisi var', lt1.vis && lt1.enc && lt1.rows.some((t) => /2051/.test(t)), lt1.rows.slice(0, 3).join(' | '));
-  const u1 = await page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
+  const u1 = await page.evaluate(() => Object.fromEntries(new URLSearchParams(window.__adres())));
   check('sonuç adrese yazılır (hedef, geçiş günü, itki günü, yöntem) ve "Denemelerim" tablosuna eklenir', u1.hedef === '99942' && u1.gecis === '2029-04-13' && /^2027-04-1[2-4]$/.test(u1.itki) && u1.yontem === 'kin' && u1.exp === 'saptirma'
     && (await vis(page, '#dfHist')) && (await page.evaluate(() => document.querySelectorAll('#dfHistTbl tbody tr').length)) === 1, JSON.stringify(u1));
   await shot(page, '6-sonuc');
@@ -155,7 +157,7 @@ if (bolum(1)) {
   check('"Çarpacak olsaydı": karar kurtarır/yetmez ve ölçek çubuğu görünür', /good|bad/.test(v2.cls) && v2.g && /gereken/.test(v2.gt), `${v2.t} — ${v2.gt}`);
   const un2 = await page.evaluate(() => ({ t: document.querySelector('#dfUT').textContent, d: document.querySelector('#dfUD').textContent, c: document.querySelector('#dfUnc').className }));
   check('belirsizlik kutusu: çarpacak olsaydı → ıskalama olasılığı ve %95 güven için gereken çarpıcı', /Belirsizlikle: (%[\d,]+ olasılıkla ıskalar|%99,9'un üstünde|ıskalama olasılığı %0,1'in altında)/.test(un2.t) && /%95 güvenle/.test(un2.d) && /good|bad|warn/.test(un2.c), `${un2.t} — ${un2.d.slice(0, 140)}`);
-  const link2 = await page.evaluate(() => location.search), hist2 = await page.evaluate(() => [...document.querySelectorAll('#dfHistTbl tbody tr')].map((r) => r.textContent));
+  const link2 = await page.evaluate(() => window.__adres()), hist2 = await page.evaluate(() => [...document.querySelectorAll('#dfHistTbl tbody tr')].map((r) => r.textContent));
   check('ikinci deneme geçmişin başında; adres yeni ayarları taşır (m=5000, senaryo=varsayim)', hist2.length === 2 && /çarpacak olsaydı/.test(hist2[0]) && /m=5000/.test(link2) && /senaryo=varsayim/.test(link2), hist2[0]);
   await shot(page, '8-carpacak-olsaydi');
 
@@ -170,7 +172,7 @@ if (bolum(1)) {
   const used = await page.evaluate(() => ({ dir: document.querySelector('#dfDir').value, m: +document.querySelector('#dfMass').value, kin: document.querySelector('input[name=dfMethod][value=kinetic]').checked, b: window.LS19.deflect.pc.best }));
   check('"Bu çözümü kullan": yöntem kinetik, kütle roketin kapasitesi, yön önleme yörüngesinden', used.dir === 'vec' && used.kin && used.m === Math.floor(used.b.m) && used.m > 100, JSON.stringify({ dir: used.dir, m: used.m }));
   await page.click('#dfRun');
-  await page.waitForFunction(() => !document.querySelector('#dfResult').hidden && document.querySelector('#dfStale').hidden && /yv=/.test(location.search), null, { timeout: 280000 });
+  await page.waitForFunction(() => !document.querySelector('#dfResult').hidden && document.querySelector('#dfStale').hidden && /yv=/.test(window.__adres()), null, { timeout: 280000 });
   const vi = await page.evaluate(() => ({ t: document.querySelector('#dfVT').textContent, dir: [...document.querySelectorAll('#dfOut td')].map((x) => x.textContent).join(' | '), sh: window.LS19.deflect.result && Math.hypot(window.LS19.deflect.result.dXi, window.LS19.deflect.result.dZeta), pred: window.LS19.deflect.pc.best.shift }));
   check('önleme çözümüyle hesap: kayma pencere öngörüsüyle %5 içinde, yön tabloda, bağlantıda yv', /önleme yörüngesinden/.test(vi.dir) && Math.abs(vi.sh - vi.pred) < 0.05 * vi.pred, `${vi.t} — kayma ${vi.sh && vi.sh.toFixed(1)} km, öngörü ${vi.pred.toFixed(1)} km`);
 
@@ -181,11 +183,11 @@ if (bolum(1)) {
   check('çekim traktörü seçilince kuvvet G·M·m/d² ile gösterilir, kinetik alanları ve önleme bölümü gizlenir; önleme yönü yörünge boyuna döner', /F = G·M·m\/d² ≈ [\d,]+ N/.test(gtF) && !(await vis(page, '#dfKin')) && !(await vis(page, '#dfIc')) && (await vis(page, '#dfGt'))
     && await page.evaluate(() => document.querySelector('#dfDir').value === 'along' && document.querySelector('#dfDir option[value=vec]').disabled), gtF);
   await page.click('#dfRun');
-  await page.waitForFunction(() => !document.querySelector('#dfResult').hidden && document.querySelector('#dfStale').hidden && /yontem=cek/.test(location.search), null, { timeout: 280000 });
+  await page.waitForFunction(() => !document.querySelector('#dfResult').hidden && document.querySelector('#dfStale').hidden && /yontem=cek/.test(window.__adres()), null, { timeout: 280000 });
   const gt = await page.evaluate(() => ({ row: [...document.querySelectorAll('#dfOut tr')].map((r) => r.textContent).find((t) => /Çekim traktörü/.test(t)) || '', need: document.querySelector('#dfNeed').textContent, dis: document.querySelector('#dfDisrupt').hidden, u: document.querySelector('#dfUD').textContent }));
   check('çekim traktörü sonucu: tablo satırı, "ne kadar gerekir" araç kütlesiyle, belirsizlik yalnız çaptan, parçalanma kutusu yok', /20\.000 kg · 2,0 yarıçap/.test(gt.row) && /yarıçap uzaklıkta/.test(gt.need) && gt.dis && /kütlesinden bağımsızdır/.test(gt.u), `${gt.row} — ${gt.need.slice(0, 90)}`);
   await page.click('#dfAgain'); await page.check('input[name=dfMethod][value=kinetic]'); await page.click('#dfRun');
-  await page.waitForFunction(() => !document.querySelector('#dfResult').hidden && document.querySelector('#dfStale').hidden && /yontem=kin/.test(location.search), null, { timeout: 280000 });
+  await page.waitForFunction(() => !document.querySelector('#dfResult').hidden && document.querySelector('#dfStale').hidden && /yontem=kin/.test(window.__adres()), null, { timeout: 280000 });
 
   // ---- 3B
   await page.click('#df3d');
@@ -194,9 +196,9 @@ if (bolum(1)) {
   await shot(page, '9-3b');
 
   // ---- çapraz bağlantılar ve alan değiştirme
-  await page.click('#labBack'); check('geri düğmesi merkeze döner; ana sayfa gökyüzü motorunu bırakmaz', (await txt(page, '#labTitle')) === 'Laboratuvar' && (await vis(page, '#lab-home')) && await page.evaluate(() => window.LS19.mode === 'sky' && !/exp=/.test(location.search)));
+  await page.click('#labBack'); check('geri düğmesi merkeze döner; ana sayfa gökyüzü motorunu bırakmaz', (await txt(page, '#labTitle')) === 'Laboratuvar' && (await vis(page, '#lab-home')) && await page.evaluate(() => window.LS19.mode === 'sky' && !/exp=/.test(window.__adres())));
   await page.click('#lab-home [data-exp=ay]');
-  check('"Ay görevi" Laboratuvar içinde açılır: görev motoru, Görev sekmesi ve görev çubuğu; araç kurulana dek uçuş göstergesi gizli; adres exp=ay', await page.evaluate(() => window.LS19.view === 'lab' && window.LS19.labui.page === 'ay' && window.LS19.mode === 'mission' && document.body.dataset.engine === 'mission' && !document.querySelector('#tab-gorev').hidden && document.querySelector('#labTitle').textContent === 'Ay görevi' && /exp=ay/.test(location.search)) && !(await vis(page, '#hud')) && (await vis(page, '#controls')) && (await vis(page, '#lab-ay .tabs')) && !(await vis(page, '#skyControls')));
+  check('"Ay görevi" Laboratuvar içinde açılır: görev motoru, Görev sekmesi ve görev çubuğu; araç kurulana dek uçuş göstergesi gizli; adres exp=ay', await page.evaluate(() => window.LS19.view === 'lab' && window.LS19.labui.page === 'ay' && window.LS19.mode === 'mission' && document.body.dataset.engine === 'mission' && !document.querySelector('#tab-gorev').hidden && document.querySelector('#labTitle').textContent === 'Ay görevi' && /exp=ay/.test(window.__adres())) && !(await vis(page, '#hud')) && (await vis(page, '#controls')) && (await vis(page, '#lab-ay .tabs')) && !(await vis(page, '#skyControls')));
   await page.click('#lab-ay [data-tab=dv]');
   check('Ay görevi sekmeleri Laboratuvar panelinde çalışır (Δv sekmesi; saptırma sayfası gizli kalır)', await page.evaluate(() => !document.querySelector('#tab-dv').hidden && document.querySelector('#tab-gorev').hidden && document.querySelector('#lab-saptirma').hidden && window.LS19.ui.tab === 'dv'));
   await shot(page, '10-ay-gorevi');
@@ -226,7 +228,7 @@ if (bolum(14)) {
   await page.click('#dfLink').catch(() => {});
   check('"Bağlantıyı kopyala" adresi panoya ya da kopyalama kutusuna verir (hata yok)', errors.length === 0, errors.slice(0, 3).join(' | '));
   await page.click('#labBack'); await page.click('#lab-home [data-exp=ay]');
-  check('başka deneye geçince saptırma parametreleri adresten silinir', await page.evaluate(() => /exp=ay/.test(location.search) && !/hedef=|gecis=/.test(location.search)));
+  check('başka deneye geçince saptırma parametreleri adresten silinir', await page.evaluate(() => /exp=ay/.test(window.__adres()) && !/hedef=|gecis=/.test(window.__adres())));
   await ctx.close();
 }
 
@@ -238,6 +240,7 @@ if (bolum(2)) {
   await page.goto(base + 'index.html?sats=0&ast=0&tab=saptirma', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => { const l = document.querySelector('#loading'); return l && getComputedStyle(l).display === 'none'; }, null, { timeout: 280000 });
   check('eski adres ?tab=saptirma Laboratuvar › Asteroit saptırma\'yı açar', await page.evaluate(() => window.LS19.view === 'lab' && window.LS19.labui.page === 'saptirma'));
+  await page.goto('about:blank');                                                       // aynı kısa adrese gitmek yenileme sayılır (yer korunur): yeni açılış olsun
   await page.goto(base + 'index.html?sats=0&ast=0', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => { const l = document.querySelector('#loading'); return l && getComputedStyle(l).display === 'none'; }, null, { timeout: 280000 });
   check('varsayılan açılış Laboratuvar deney merkezi: görev göstergesi ve görev çubuğu gizli, düğme etkin', (await vis(page, '#lab-home')) && !(await vis(page, '#hud')) && !(await vis(page, '#controls')) && await page.evaluate(() => document.querySelector('[data-workspace=lab]').classList.contains('on') && window.LS19.view === 'lab' && window.LS19.labui.page === 'home'));
@@ -333,7 +336,7 @@ if (bolum(3)) {
   const vr = await page.evaluate(() => ({ cls: document.querySelector('#ayVerdict').className, t: document.querySelector('#ayVT').textContent, d: document.querySelector('#ayVD').textContent, rows: [...document.querySelectorAll('#ayVTbl tr')].map((r) => r.textContent), isNew: document.querySelector('#lab-ay > .tabs .tab[data-tab="dv"]').classList.contains('new') }));
   check('4. adım (Sonuç): iniş başarılı kartı, temas ölçüleri; işaret kalkar', /good/.test(vr.cls) && vr.t === 'İniş başarılı' && vr.rows.length >= 5 && vr.rows.some((r) => /Kalan yakıt/.test(r)) && !vr.isNew, vr.rows.join(' · '));
   await shot(page, 'a4-sonuc');
-  const lk = await page.evaluate(() => ({ q: Object.fromEntries(new URLSearchParams(location.search)), hist: [...document.querySelectorAll('#ayHistTbl tbody tr')].map((r) => r.textContent), open: !document.querySelector('#ayHist').hidden }));
+  const lk = await page.evaluate(() => ({ q: Object.fromEntries(new URLSearchParams(window.__adres())), hist: [...document.querySelectorAll('#ayHistTbl tbody tr')].map((r) => r.textContent), open: !document.querySelector('#ayHist').hidden }));
   check('Ay görevi bağlantısı adreste (tarih, profil, araç, güdüm; varsayılan yer/roket yazılmaz) ve biten uçuş "Denemelerim"de', lk.q.exp === 'ay' && lk.q.date === '2026-10-13' && lk.q.profile === 'APOLLO' && lk.q.arac === 'two' && lk.q.gudum === 'opt' && !lk.q.yer && !lk.q.roket
     && lk.open && lk.hist.length === 1 && /İniş başarılı/.test(lk.hist[0]), JSON.stringify(lk));
   await page.click('#ayRestart');
@@ -388,11 +391,11 @@ if (bolum(4)) {
   await page.click('[data-lgfam="nrho"]'); await page.waitForFunction(() => /NRHO/.test(document.querySelector('#lgSum4').textContent), null, { timeout: 60000 });
   const h = await page.evaluate(() => ({ wk: !!window.LS19.lagrange.haloWk, sum: document.querySelector('#lgSum4').textContent, fly: !document.querySelector('#lgFly').hidden, rows: [...document.querySelectorAll('#lgHaloTbl tr')].map((r) => r.textContent) }));
   check('Halo (ayrı iş parçacığında hesaplanır): NRHO 9:2 periyodu 6,56 gün, Ay görevi profiline geçiş düğmesi', h.wk && /6,56 gün/.test(h.sum) && h.fly && h.rows.some((x) => /Artemis profili/.test(x)), h.sum);
-  const q = await page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
+  const q = await page.evaluate(() => Object.fromEntries(new URLSearchParams(window.__adres())));
   check('adres deneyin anahtarlarını taşır (sistem, nokta, hata, süre, halo ailesi)', q.exp === 'lagrange' && q.sistem === 'em' && q.nokta === 'L4' && q.sapma === '500' && q.sure === '365' && q.aile === 'nrho', JSON.stringify(q));
   await page.click('#lgFly');
   const fly = await page.waitForFunction(() => window.LS19.labui.page === 'ay' && /Artemis/.test(document.querySelector('#aySum-gorev').textContent) && window.LS19.ui.design && window.LS19.ui.design.profile === 'HALO', null, { timeout: 400000 }).then(() => true, () => false);
-  const q2 = await page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
+  const q2 = await page.evaluate(() => Object.fromEntries(new URLSearchParams(window.__adres())));
   check('"Ay görevinde bu bekleme yörüngesiyle uç": Ay görevi Artemis (NRHO) profiliyle tasarlanır; Lagrange anahtarları adresten silinir', fly && !q2.sistem && !q2.aile && q2.exp === 'ay', JSON.stringify(q2));
   check('konsol hatası yok (Lagrange)', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
@@ -439,13 +442,13 @@ if (bolum(8)) {
   const { ctx, page, errors } = await open({ viewport: { width: 1280, height: 800 } }, '?sats=0&mode=lab');
   await page.click('#lab-home [data-exp=carpma]');
   check('Çarpma riski Laboratuvar\'da açılır, Canlı Gökyüzü\'ne atmaz: görünüm lab, motor gökyüzü, başlık, sayfa görünür, adres exp=carpma', await page.evaluate(() => window.LS19.view === 'lab' && window.LS19.mode === 'sky' && document.body.dataset.mode === 'lab'
-    && document.body.dataset.exp === 'carpma' && /exp=carpma/.test(location.search) && !document.querySelector('#lab-carpma').hidden && document.querySelector('#labTitle').textContent === 'Çarpma riski' && !document.querySelector('#labBack').hidden));
+    && document.body.dataset.exp === 'carpma' && /exp=carpma/.test(window.__adres()) && !document.querySelector('#lab-carpma').hidden && document.querySelector('#labTitle').textContent === 'Çarpma riski' && !document.querySelector('#labBack').hidden));
   await page.waitForTimeout(1500);
   check('Laboratuvar\'da Canlı Gökyüzü\'nün gözlemci ve takip etiketleri çizilmez', await page.evaluate(() => window.LS19.tracker.obsLabel.style.display === 'none'));
   await page.click('#cpMode [data-m=ast]');
   const n = await page.waitForFunction(() => document.querySelectorAll('#cpAstList li').length || 0, null, { timeout: 120000 }).then((h) => h.jsonValue(), () => 0);
   check('Asteroitler: Sentry sanal çarpıcıları Laboratuvar sayfasında listelenir', n > 0, n + ' satır');
-  await page.evaluate(() => window.LS19.setWorkspace('sky')); await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.LS19.setWorkspace('sky'); window.LS19.setSkyCam('EARTH'); }); await page.waitForTimeout(1500);                  // kamera gözlemcinin üstüne: Dünya'nın arka yüzünde kalırsa etiket bilerek gizlenir
   check('Canlı Gökyüzü\'ne dönünce gözlemci etiketi geri gelir', await page.evaluate(() => window.LS19.tracker.obsLabel.style.display !== 'none'));
   await page.evaluate(() => window.LS19.setWorkspace('lab'));
   await page.click('#labBack');
@@ -473,13 +476,13 @@ if (bolum(11)) {
   const { ctx, page, errors } = await open({ viewport: { width: 1280, height: 800 } }, '?sats=0&ast=0&mode=lab&exp=ay&date=2026-10-13&profile=APOLLO&yer=A15&roket=SATURN_V&arac=one&gudum=zem');
   const okL = await page.waitForFunction(() => window.LS19.ui.design && window.LS19.ui.design.MOONSITE === 'A15' && window.LS19.world.moonSite.id === 'A15' && document.querySelector('#loading').style.display === 'none', null, { timeout: 400000 }).then(() => true, () => false);
   const st = await page.evaluate(() => ({ site: window.LS19.ui.design.MOONSITE, rocket: window.LS19.ui.design.STAGES[0].rocket, nSt: window.LS19.ui.design.STAGES.length, sel: document.querySelector('#cfgMoonSite').value,
-    veh: document.querySelector('#tab-arac [data-vehicle="one"]').classList.contains('on'), land: document.querySelector('#tab-arac [data-landing="zem"]').classList.contains('on'), q: Object.fromEntries(new URLSearchParams(location.search)) }));
+    veh: document.querySelector('#tab-arac [data-vehicle="one"]').classList.contains('on'), land: document.querySelector('#tab-arac [data-landing="zem"]').classList.contains('on'), q: Object.fromEntries(new URLSearchParams(window.__adres())) }));
   check('bağlantı açılışta uygulanır: Apollo 15, Saturn V, tek kademe, ZEM/ZEV; adres aynı anahtarları geri yazar', okL && st.site === 'A15' && st.rocket === 'SATURN_V' && st.sel === 'A15' && st.veh && st.land
     && st.q.yer === 'A15' && st.q.roket === 'SATURN_V' && st.q.arac === 'one' && st.q.gudum === 'zem' && st.q.profile === 'APOLLO' && st.q.date === '2026-10-13', JSON.stringify(st));
   await page.click('#labBack'); await page.click('#lab-home [data-exp=saptirma]');
-  const q2 = await page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
+  const q2 = await page.evaluate(() => Object.fromEntries(new URLSearchParams(window.__adres())));
   await page.click('#labBack'); await page.click('#lab-home [data-exp=ay]');
-  const q3 = await page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
+  const q3 = await page.evaluate(() => Object.fromEntries(new URLSearchParams(window.__adres())));
   check('saptırmaya geçince Ay görevi anahtarları adresten silinir, Ay görevine dönünce geri yazılır', q2.exp === 'saptirma' && !q2.arac && !q2.yer && !q2.date && q3.exp === 'ay' && q3.yer === 'A15' && q3.arac === 'one', JSON.stringify({ q2, q3 }));
   check('konsol hatası yok (Ay görevi bağlantısı)', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
@@ -490,7 +493,9 @@ if (bolum(12)) {
   check('telefon: Laboratuvar paneli kendiliğinden açılır, üst çubuk 390 px\'e sığar (yatay taşma yok)', await page.evaluate(() => { const m = document.querySelector('#modebar').getBoundingClientRect(); return document.querySelector('#labPanel').classList.contains('open') && m.left >= 0 && m.right <= innerWidth + 0.5 && document.documentElement.scrollWidth <= innerWidth; }));
   await shot(page, 'm1-merkez');
   check('telefon: merkezde gökyüzü katmanları kurulmamış', await page.evaluate(() => !window.LS19.asts && !window.LS19.sats));
+  await page.evaluate(() => window.LS19.labui.show('ay')); await page.waitForFunction(() => window.LS19.mode === 'mission');
   check('telefon: görev motorunda da Laboratuvar paneli tam genişlik (tablet daraltması telefona sızmaz)', await page.evaluate(() => document.body.dataset.engine === 'mission' && document.querySelector('#labPanel').getBoundingClientRect().width >= innerWidth - 20));
+  await page.evaluate(() => window.LS19.labui.show('home'));
   await page.click('#lab-home [data-exp=saptirma]');
   await page.waitForFunction(() => window.LS19.asts && window.LS19.asts.n > 0, null, { timeout: 120000 });
   await page.click('#dfQuick [data-des="99942"]'); await waitCas(page);

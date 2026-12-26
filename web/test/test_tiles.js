@@ -161,11 +161,13 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   check('güncel uydu görüntüsüne (HLS) mevsim oranı uygulanmaz', /if \(useTile < 0\.5 \|\| tileKind < 1\.5\) day = seasonal\(vUv, day, landE\);/.test(fs1));
   // app.js goruntuGunu: canlı saatte gün değişince, motor değişince ister; her vuruşta istemez
   const src = app.slice(app.indexOf('const GUN_BEKLE'), app.indexOf('const camStore = {')), ist = [], S = { MODE: 'sky', DESIGN: { LAUNCH: { t_launch: Date.UTC(2026, 9, 13, 12) } } }; let simdi = Date.UTC(2026, 11, 24, 12), saat = 0;
-  const f = new Function('S', 'clock', 'E', 'world', 'performance', src + '; return { ac: () => { goruntuAcik = true; goruntuGunu(true); }, vur: () => goruntuGunu() };')(S, { nowMs: () => simdi }, { utcMsFromT: (x) => x }, { setRealClouds: async (ms) => { ist.push(new Date(ms).toISOString().slice(0, 10)); }, setSeason: async () => {} }, { now: () => saat });
+  let merkez = false; const f = new Function('S', 'clock', 'E', 'world', 'performance', 'merkezde', src + '; return { ac: () => { goruntuAcik = true; goruntuGunu(true); }, vur: () => goruntuGunu() };')(S, { nowMs: () => simdi }, { utcMsFromT: (x) => x }, { setRealClouds: async (ms) => { ist.push(new Date(ms).toISOString().slice(0, 10)); }, setSeason: async () => {} }, { now: () => saat }, () => merkez);
   const dur = () => { for (let i = 0; i < 12; i++) { saat += 200; f.vur(); } };                  // gün 2 sn aynı kalınca istenir
   f.vur(); const once = ist.length; f.ac(); for (let i = 0; i < 50; i++) { simdi += 200; f.vur(); } const bir = ist.length; simdi = Date.UTC(2026, 11, 25, 3); dur(); const erken = ist.length; simdi = Date.UTC(2026, 11, 25, 5); dur(); S.MODE = 'mission'; f.vur(); f.vur(); S.MODE = 'sky'; f.vur();
   check('açılışta görüntü isteği adresin görünümü uygulandıktan sonra (yoksa kalkış gününün görüntüsü boşuna iner)', app.indexOf('goruntuAcik = true; goruntuGunu(true);') > app.indexOf('urlApplied = true; applyUrlParams();'));
   check('bulut ve mevsim: açılışta tek istek; canlı gökyüzünde dün, günde bir yenilenir; Ay görevinde kalkış günü', once === 0 && bir === 1 && erken === 1 && ist.join() === '2026-12-23,2026-12-24,2026-10-13,2026-12-24', ist.join());
+  { const n = ist.length; S.MODE = 'mission'; merkez = true; f.vur(); const ayni = ist.length === n; merkez = false; S.MODE = 'sky';
+    check('deney merkezinde görev motoru hazırlanırken de bugünün görüntüsü geçerli: görev gününün görüntüsü boşuna inmez', ayni, ist.slice(n).join()); }
   const n0 = ist.length; for (let i = 0; i < 100; i++) { saat += 200; simdi += 864e5; f.vur(); } const hizli = ist.length - n0; dur();
   check('hızlandırılmış gökyüzü saatinde her gün için görüntü istenmez; gün durunca son gün istenir', hizli === 0 && ist.length === n0 + 1 && ist[n0] === new Date(simdi - 28 * 36e5).toISOString().slice(0, 10), `${hizli} · ${ist.slice(n0)}`);
 }
