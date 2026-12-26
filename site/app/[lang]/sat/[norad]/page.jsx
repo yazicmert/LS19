@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import Instruments from '@/components/Instruments';
+import Measurements from '@/components/Measurements';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
@@ -94,6 +95,7 @@ export default async function CatalogSatellite({ params }) {
           </div>
         </div>
         <Instruments lang={lang} s={s} />
+        <Measurements lang={lang} norad={s.norad} />
         <section className="rec__sec" aria-labelledby="hist-h">
           <div className="sec__head"><h2 id="hist-h" className="sec__title">{L.hist.title}</h2></div>
           <p className="ca__lead">{L.hist.lead}</p>

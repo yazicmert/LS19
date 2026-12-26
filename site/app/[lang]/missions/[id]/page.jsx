@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { telModel } from '@/lib/teleskopmodel';
 import TelescopeOutput from '@/components/TelescopeOutput';
 import Instruments from '@/components/Instruments';
+import Measurements from '@/components/Measurements';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
@@ -125,6 +126,7 @@ export default async function Mission({ params }) {
         ) : null}
         {m.p.length === 1 ? <Instruments lang={lang} offcat={m.p[0].k} /> : null}
         <TelescopeOutput lang={lang} mission={m.id} />
+        <Measurements lang={lang} mission={m.id} />
         {crew.length ? (
           <section className="rec__sec" aria-labelledby="cw-h">
             <div className="sec__head"><h2 id="cw-h" className="sec__title">{AS.crewT}</h2></div>

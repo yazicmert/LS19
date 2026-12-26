@@ -978,6 +978,16 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check('uydu aletleri: ölçüler dile göre yazılır, açısal değer görüş alanıdır; üç sayfada da görünür, katalog dışı araç görev sayfasında',
     Al.olcu('tr', '0.5–2 km') === '0,5–2 km' && Al.olcu('en', '30 m') === '30 m' && Al.acisal('30′') && !Al.acisal('30 m') && Al.offCatalog(50463) && !Al.offCatalog(39084) && ['sat/[norad]', 'satellites/[id]', 'missions/[id]'].every((q) => /<Instruments/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))));
 }
+// ölçüm grafikleri: data/olcum.json, components/Measurements.jsx, MeasureChart.jsx, public/olcum/*.csv
+{
+  const O = JSON.parse(rd('../../site/data/olcum.json')), SCo = new Set(JSON.parse(rd('../../site/data/satcat.json')).sats.map((r) => r[0])), LMi = rd('../../site/data/gorevler.json');
+  check('ölçüm grafikleri: iki dilde başlık, açıklama, eksen ve işlem yazılı, kaynağı https; anahtar tekil, uydu katalogda, görev kayıtlı',
+    O.length >= 7 && new Set(O.map((c) => c.key)).size === O.length && O.every((c) => c.norad.length + c.missions.length && c.norad.every((n) => SCo.has(n)) && c.missions.every((m) => LMi.includes(`"id":"${m}"`)) && ['en', 'tr'].every((l) => ['t', 'x', 'xl', 'yl', 'note'].every((k) => c[l][k]) && [c[l].src, c[l].src2].filter(Boolean).every((s) => s[0] && /^https:/.test(s[1])))));
+  check('ölçüm grafikleri: noktalar sıralı ve sayı, iki serinin zamanları aynı; indirilen CSV grafikteki noktaların aynısı',
+    O.every((c) => c.s.every((s) => s.p.length > 100 && s.p.every((q, i) => q.every(Number.isFinite) && (!i || q[0] > s.p[i - 1][0]) && q[0] === c.s[0].p[i][0])) && (() => { const L = rd(`../../site/public/olcum/${c.key}.csv`).trim().split('\n').filter((x) => x[0] !== '#').slice(1); return L.length === c.s.reduce((a, s) => a + s.p.length, 0) && L[0].split(',').slice(-c.s[0].p[0].length).every((v, i) => +v === c.s[0].p[0][i]); })()));
+  check('ölçüm grafikleri: uydu ve görev sayfalarında; görev sayfasındaki araç uydu sayfasında yinelenmez',
+    ['sat/[norad]', 'satellites/[id]', 'missions/[id]'].every((q) => /<Measurements/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))) && /aria-live/.test(rd('../../site/components/MeasureChart.jsx')));
+}
 // teleskop çıktıları: data/teleskop.json, components/TelescopeOutput.jsx
 {
   const TL = JSON.parse(rd('../../site/data/teleskop.json')).telescopes, imgs = TL.flatMap((x) => x.images), var_ = (f) => fs.existsSync(new URL('../../site/public/gozlem/' + f, import.meta.url));

@@ -1080,6 +1080,24 @@ a.flag { text-decoration: none; }
 .alt li .alt__m, .alt__m { color: var(--ink-2); font-size: 14px; }
 .alt li .alt__d { font-size: 14px; font-weight: 600; }
 
+/* ölçüm grafikleri (Measurements, MeasureChart) */
+.olc { margin: 22px 0 40px; max-width: 900px; }
+.olc__t { margin: 0; font-size: 20px; line-height: 1.25; }
+.olc__x { margin: 6px 0 14px; max-width: 72ch; }
+.olc .chart__sc { touch-action: pan-x pan-y; }
+.olc p.alt__m { margin: 6px 0 0; max-width: 80ch; }
+.olc__hit { fill: transparent; }
+.olc__line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.olc__band { opacity: 0.2; }
+.olc__line.olc__s0 { stroke: var(--cobalt); }
+.olc__line.olc__s1 { stroke: var(--ink); }
+.olc__band.olc__s0, .olc__dot.olc__s0 { fill: var(--cobalt); }
+.olc__band.olc__s1, .olc__dot.olc__s1 { fill: var(--ink); }
+.olc__dot { stroke: var(--paper); stroke-width: 2; }
+.olc__mark { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 4; }
+.olc__cross { stroke: var(--ink); stroke-width: 1; }
+.olc__tip { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+
 /* teleskop çıktıları (TelescopeOutput): görüntü ızgarası; küçük kopya kare kutuda kırpılır, bağlantı bütününü açar */
 .tel { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 28px 24px; }
 .tel__f { margin: 0; }

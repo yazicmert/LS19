@@ -606,6 +606,7 @@ const T = {
       noteNom: 'GCAT records no altitude here; the nominal space-station orbit (about 410 km, 51.6°) is drawn.',
       noteMol: 'Argument of perigee is set to 270° (apogee over the northern hemisphere), as for a Molniya orbit.',
     },
+    olc: { title: 'What it measured', band: 'The pale band shows the uncertainty (1σ).', source: 'Source', csv: 'Download the data (CSV)', keys: 'Chart; the left and right arrow keys read out the values.' },
     alt: { title: 'What it carries', res: 'Resolution', width: 'Width covered', fov: 'Field of view', source: 'Source' },
     tel: {
       title: (x) => (x.who ? `What ${x.who} ${x.ended ? 'saw' : 'sees'}` : x.ended ? 'What it saw' : 'What it sees'), lead: 'A few of the pictures it has released. Open one for a larger copy.', light: 'Light', colour: 'Colours', credit: 'Credit', original: 'Original and licence', pd: 'public domain', resized: 'made smaller here',
@@ -1579,6 +1580,7 @@ const T = {
       noteNom: 'GCAT burada yükseklik kaydetmemiş; uzay istasyonunun anma yörüngesi (yaklaşık 410 km, 51,6°) çizildi.',
       noteMol: 'Yerberi açısı 270° alındı (yeröte kuzey yarıkürede), Molniya yörüngelerindeki gibi.',
     },
+    olc: { title: 'Ne ölçtü', band: 'Açık renkli kuşak ölçümün belirsizliği (1σ).', source: 'Kaynak', csv: 'Veriyi indir (CSV)', keys: 'Grafik; sol ve sağ ok tuşları değerleri okur.' },
     alt: { title: 'Taşıdığı aletler', res: 'Çözünürlük', width: 'Gördüğü genişlik', fov: 'Görüş alanı', source: 'Kaynak' },
     tel: {
       title: (x) => `${x.who ? `${x.who} ne` : 'Ne'} ${x.ended ? 'gördü' : 'görüyor'}`, lead: 'Yayımlanan görüntülerinden birkaçı. Büyük kopyası için birine dokun.', light: 'Işık', colour: 'Renkler', credit: 'Hazırlayan', original: 'Özgünü ve lisansı', pd: 'kamu malı', resized: 'burada küçültüldü',
