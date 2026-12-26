@@ -1007,7 +1007,7 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
 {
   const TL = JSON.parse(rd('../../site/data/teleskop.json')).telescopes, imgs = TL.flatMap((x) => x.images), var_ = (f) => fs.existsSync(new URL('../../site/public/gozlem/' + f, import.meta.url));
   check('teleskop çıktıları: her görüntünün iki boyu depoda, künyesi, kaynak kaydı (Commons ya da ESA) ve iki dilde metni var; ışık ve renk iki dilde birlikte var ya da yok',
-    imgs.length >= 8 && imgs.every((m) => var_(m.f + '.webp') && var_(m.f + '-k.webp') && m.credit && /^https:\/\/(commons\.wikimedia\.org\/wiki\/File:|www\.esa\.int\/media\/)/.test(m.src) && m.w > 0 && m.h > 0 && ['t', 'x'].every((a) => m.en[a] && m.tr[a]) && ['l', 'c'].every((a) => !m.en[a] === !m.tr[a])));
+    imgs.length >= 8 && imgs.every((m) => var_(m.f + '.webp') && var_(m.f + '-k.webp') && m.credit && /^https:\/\/(commons\.wikimedia\.org\/wiki\/File:|www\.esa\.int\/media\/|images\.nasa\.gov\/details\/)/.test(m.src) && /images\.nasa/.test(m.src) === !!m.nasa && m.w > 0 && m.h > 0 && ['t', 'x'].every((a) => m.en[a] && m.tr[a]) && ['l', 'c'].every((a) => !m.en[a] === !m.tr[a])));
   check('teleskop çıktıları: kamu malı olmayan görüntünün lisansı bağlantısıyla yazar, küçültüldüğü söylenir; künyesi ESA olan her görüntüde lisans var',
     imgs.every((m) => (!m.lic || rd('../../site/components/TelescopeOutput.jsx').includes(`'${m.lic}': 'https://creativecommons.org/`)) && (!/^ESA/.test(m.credit) || m.lic)) && en.tel.resized && tr.tel.resized);
   check('teleskop çıktıları: her bulgunun kaynağı var; bileşen uydu ve görev sayfasında',

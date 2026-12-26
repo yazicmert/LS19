@@ -609,7 +609,7 @@ const T = {
     olc: { title: 'What it measured', band: 'The pale band shows the uncertainty (1σ).', source: 'Source', csv: 'Download the data (CSV)', keys: 'Chart; the left and right arrow keys read out the values, Page Up and Page Down move faster.', hint: 'Touch the chart or move over it to read the values.' },
     alt: { title: 'What it carries', res: 'Resolution', width: 'Width covered', fov: 'Field of view', source: 'Source', by: { b: 'Built by', d: 'Developed by', s: 'Supplied by' } },
     tel: { pub: (d) => `Released ${d}`,
-      title: (x) => (x.who ? `What ${x.who} ${x.ended ? 'saw' : 'sees'}` : x.ended ? 'What it saw' : 'What it sees'), lead: 'A few of the pictures it has released. Open one for a larger copy.', light: 'Light', colour: 'Colours', credit: 'Credit', original: 'Original and licence', pd: 'public domain', resized: 'made smaller here',
+      title: (x) => (x.who ? `What ${x.who} ${x.ended ? 'saw' : 'sees'}` : x.ended ? 'What it saw' : 'What it sees'), lead: 'A few of the pictures it has released. Open one for a larger copy.', light: 'Light', colour: 'Colours', credit: 'Credit', original: 'Original and licence', pd: 'public domain', nasa: 'NASA image rules', resized: 'made smaller here',
       found: 'What it has found', soon: 'What is expected of it', archiveOpen: 'Its released data are kept in a public archive.', source: 'Source', archive: 'Look at the data yourself', archiveText: 'Its observations are kept in a public archive. Some are open only to the team that made them at first, and to everyone later.', open: (n) => `Open the ${n} archive`,
     },
     co: {
@@ -1583,7 +1583,7 @@ const T = {
     olc: { title: 'Ne ölçtü', band: 'Açık renkli kuşak ölçümün belirsizliği (1σ).', source: 'Kaynak', csv: 'Veriyi indir (CSV)', keys: 'Grafik; sol ve sağ ok tuşları değerleri okur, Page Up ve Page Down daha hızlı ilerler.', hint: 'Değerleri okumak için grafiğe dokun ya da üzerinde gezin.' },
     alt: { title: 'Taşıdığı aletler', res: 'Çözünürlük', width: 'Gördüğü genişlik', fov: 'Görüş alanı', source: 'Kaynak', by: { b: 'Yapan', d: 'Geliştiren', s: 'Sağlayan' } },
     tel: { pub: (d) => `Yayımlanma: ${d}`,
-      title: (x) => `${x.who ? `${x.who} ne` : 'Ne'} ${x.ended ? 'gördü' : 'görüyor'}`, lead: 'Yayımlanan görüntülerinden birkaçı. Büyük kopyası için birine dokun.', light: 'Işık', colour: 'Renkler', credit: 'Hazırlayan', original: 'Özgünü ve lisansı', pd: 'kamu malı', resized: 'burada küçültüldü',
+      title: (x) => `${x.who ? `${x.who} ne` : 'Ne'} ${x.ended ? 'gördü' : 'görüyor'}`, lead: 'Yayımlanan görüntülerinden birkaçı. Büyük kopyası için birine dokun.', light: 'Işık', colour: 'Renkler', credit: 'Hazırlayan', original: 'Özgünü ve lisansı', pd: 'kamu malı', nasa: 'NASA görüntü kuralları', resized: 'burada küçültüldü',
       found: 'Ne buldu', soon: 'Ondan ne bekleniyor', archiveOpen: 'Yayımlanan verileri herkese açık bir arşivde duruyor.', source: 'Kaynak', archive: 'Veriye kendin bak', archiveText: 'Gözlemleri herkese açık bir arşivde duruyor. Bir kısmı önce yalnız gözlemi yapan ekibe, sonra herkese açılıyor.', open: (n) => `${n} arşivini aç`,
     },
     co: {
