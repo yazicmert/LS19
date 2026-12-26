@@ -28,7 +28,7 @@ export const ktxName = (s, lo = false) => s.f.replace(/\.webp$/, lo ? '_lo.ktx2'
 // tam çözünürlüğe yükseltme grupları (masaüstü): Dünya ve yıldızlar ilk görüntüden hemen sonra, Ay kamera yaklaşınca
 export const UPGRADE = { earth: ['day', 'night', 'clouds', 'stars'], moon: ['mcol', 'mnorm', 'mh'] };
 // Ay dokuları (4,3 MB) ilk görüntüyü beklemez: açılışta kamera Dünya yanında, Ay ekranda ~8 piksel. Sahne yer tutucularla kurulur, dokular ilk görüntüden sonra
-// düşük öncelikle iner (scene.js loadMoonLo). Ay'a yakın açılabilen adreslerde (zamanda ileri: seek; sinematik: cine; Ay kamerası: cam=moon) baştan iner.
+// düşük öncelikle iner (scene.js startMoonLo). Ay'a yakın açılabilen adreslerde (zamanda ileri: seek; sinematik: cine; Ay kamerası: cam=moon) baştan iner.
 // index.html #earlyFetch aynı kuralı uygular (test_texplan.js).
 export const moonFirst = (search = '') => { const q = new URLSearchParams(search); return q.has('seek') || q.has('cine') || /^moon$/i.test(q.get('cam') || ''); };
 // Bulut dokusu (1,8 MB: ilk görüntünün beklediği baytların üçte birinden çoğu) da beklenmez: sahne bulutsuz kurulur, doku kurulumun hemen ardından iner ve
@@ -41,8 +41,8 @@ export const vehicleFirst = (search = '') => { const q = new URLSearchParams(sea
 // lo boşaltılır); yedekte özgün dosya + cihazda küçültme. Veri haritası (nearest: paketli 16 bit yükseklik) cihazda küçültülmez: ortalama değeri bozar.
 // ktx: KTX2 yolu (cihazda küçültme yok: düşük bellekte _lo.ktx2, yoksa tam dosya)
 export function fileFor(s, lowmem, fallback = false, ktx = false) {
-  if (ktx && s.ktx && !fallback) return { file: ktxName(s, lowmem && !!s.flo), spec: { ...s, lo: null }, ktx: true };
-  if (fallback) return { file: s.fb || s.f, spec: s.nearest ? { ...s, lo: null } : s };
+  if (fallback) return { file: s.fb, spec: s.nearest ? { ...s, lo: null } : s };
+  if (ktx && s.ktx) return { file: ktxName(s, lowmem && !!s.flo), spec: { ...s, lo: null }, ktx: true };
   if (lowmem && s.flo) return { file: s.flo, spec: { ...s, lo: null } };
   return { file: s.f, spec: s };
 }
