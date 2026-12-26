@@ -17,6 +17,7 @@ import { countryLabel } from '@/lib/country';
 import { MISSIONS, MS_RETRIEVED, MS_GCAT, missionById, neighbours, featured, nameOf, siteLabel } from '@/lib/gorevler';
 import CraftModels from '@/components/CraftModels';
 import ModelViewer from '@/components/ModelViewer';
+import { zoomHint } from '@/lib/modelzoom';
 import MissionOrbit from '@/components/MissionOrbit';
 import { craftById, modelsOf } from '@/lib/craft';
 import { SATS } from '@/lib/satellites';
@@ -96,8 +97,8 @@ export default async function Mission({ params }) {
         <div className="rec__grid">
           <div className="rec__data"><ElementBlock caption={G.launchT} rows={rows} /></div>
           <div className="rec__model">
-            {craftModels.length ? <div className="gv__model"><CraftModels models={craftModels} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></div> : null}
-            {satModel ? <div className="gv__model"><ModelViewer src={`/models/sat/${satModel.model.key}.glb`} keepMaterials label={C.viewer(satModel.name)} loading={C.loading} error={C.error} hint={C.hint} /></div> : null}
+            {craftModels.length ? <div className="gv__model"><CraftModels lang={lang} models={craftModels} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></div> : null}
+            {satModel ? <div className="gv__model"><ModelViewer src={`/models/sat/${satModel.model.key}.glb`} keepMaterials label={C.viewer(satModel.name)} loading={C.loading} error={C.error} hint={zoomHint(satModel.model.key, C.hint, lang)} /></div> : null}
             {hasOrb ? <div className="gv__model"><MissionOrbit hp={oHp} ha={oHa} inc={oInc} lat={site && site.lat != null ? site.lat : null} lon={site && site.lat != null ? site.lon : null} omega={m.orb === 'MOL' ? 270 : 0} label={GO.alt(num(lang, Math.min(oHp, oHa), 0), num(lang, Math.max(oHp, oHa), 0), oInc != null ? num(lang, oInc, 1) : null, site ? stName : null)} loading={GO.loading} error={GO.error} hint={GO.hint} /><p className="note">{GO.note(oInc != null)}{oMode ? ` ${GO[oMode === 'nom' ? 'noteNom' : 'noteCirc']}` : ''}{m.orb === 'MOL' ? ` ${GO.noteMol}` : ''}</p></div> : null}
             <section aria-labelledby="mr-h" className="gv__more">
               <h2 id="mr-h" className="el__cap">{G.moreT}</h2>

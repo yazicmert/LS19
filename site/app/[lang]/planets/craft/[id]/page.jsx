@@ -75,7 +75,7 @@ export default async function Craft({ params }) {
             <p className="el__note">{C.specNote}</p>
           </div>
           <div className="rec__model">
-            {models.length ? <><CraftModels models={models} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></> : <p className="note cr__nomodel">{C.noModel}</p>}
+            {models.length ? <><CraftModels lang={lang} models={models} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></> : <p className="note cr__nomodel">{C.noModel}</p>}
           </div>
         </div>
 
