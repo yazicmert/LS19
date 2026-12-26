@@ -3,14 +3,22 @@ import DATA from '../data/planets.json';
 import { gcatDay } from './sat.js';
 
 const AU = 149597870.7;
-// sıra, tür ve doku (public/tex/; modeller.mjs). halka: Satürn'ün halka dokusu
+// sıra, tür ve doku (public/tex/; modeller.mjs, tools/model/gezegen_doku.py). normal: ölçülmüş yükseklikten normal haritası (gerçek oranda);
+// hi: 4096 genişlikli, küçük ekrana _2k kopyası iner; layers: kürede seçilen görünümler (ilki açılışta); ring: Satürn'ün halka şeridi; view: küre açılırken öne
+// gelen boylam (Ay'ın yakın yüzü, Jüpiter'in Büyük Kırmızı Lekesi, Satürn ve Neptün'ün görüntülenen yüzü)
 export const META = {
-  mercury: { cls: 'rocky', tex: 'mercury.jpg' }, venus: { cls: 'rocky', tex: 'venus.jpg' }, earth: { cls: 'rocky', tex: 'earth_day_lo.webp' },
-  moon: { cls: 'moon', tex: 'moon_color_lo.webp' }, mars: { cls: 'rocky', tex: 'mars.jpg' }, jupiter: { cls: 'gas', tex: 'jupiter.jpg' },
-  saturn: { cls: 'gas', tex: 'saturn.jpg', ring: 'saturn_ring.png' }, uranus: { cls: 'ice', tex: 'uranus.jpg' }, neptune: { cls: 'ice', tex: 'neptune.jpg' },
-  pluto: { cls: 'dwarf', tex: 'pluto.webp', partial: true, face: 180, pitchMin: -0.2 },   // bütün küre (NASA Eyes, New Horizons); partial: görüntülenmemiş güney gri; face: dizindeki diskin ortasındaki boylam (kalp)
+  mercury: { cls: 'rocky', tex: 'mercury.webp', normal: 'mercury_normal.webp', hi: true },
+  venus: { cls: 'rocky', tex: 'venus.jpg', layers: [{ k: 'cloud', tex: 'venus.jpg' }, { k: 'radar', tex: 'venus_radar.webp', hi: true }] },
+  earth: { cls: 'rocky', tex: 'earth_day_lo.webp', layers: [{ k: 'day', tex: 'earth_viirs.webp', hi: true }, { k: 'clear', tex: 'earth_bluemarble.webp', hi: true }], view: 10 },
+  moon: { cls: 'moon', tex: 'moon_color_lo.webp', normal: 'moon_normal.webp', view: 0 }, mars: { cls: 'rocky', tex: 'mars.webp', normal: 'mars_normal.webp', hi: true, view: -70 },
+  jupiter: { cls: 'gas', tex: 'jupiter.webp', hi: true, view: -50 }, saturn: { cls: 'gas', tex: 'saturn.webp', hi: true, ring: 'saturn_ring.webp', view: 0 },
+  uranus: { cls: 'ice', tex: 'uranus.webp' }, neptune: { cls: 'ice', tex: 'neptune.webp', view: -30 },
+  pluto: { cls: 'dwarf', tex: 'pluto.webp', partial: true, face: 180, view: 180, pitchMin: -0.2 },   // bütün küre (NASA Eyes, New Horizons); partial: görüntülenmemiş güney gri; face: dizindeki diskin ortasındaki boylam (kalp)
 };
-// kart ve ölçek şeridindeki küçük diskler: aynı dokuların 640 piksellik kopyası (public/mini/; tam doku yalnız kürede: Merkür tek başına 1,6 MB)
+export const layersOf = (slug) => META[slug].layers || [{ k: null, tex: META[slug].tex, normal: META[slug].normal || null, hi: !!META[slug].hi }];
+// kart ve ölçek şeridindeki küçük diskler: dokunun görünen yarıküresi, gösterildiği boyda (public/disk/; derlemede scripts/diskler.mjs üretir)
+export const diskTex = (tex) => `/disk/${tex.replace(/\.\w+$/, '.webp')}`;
+// bütün dokunun 640 piksellik kopyası (public/mini/): kürenin ilk görüntüsü ve yol sahnesindeki küçücük küreler
 export const miniTex = (tex) => `/mini/${tex.replace(/\.\w+$/, '.webp')}`;
 export const BODIES = DATA.bodies, PL_RETRIEVED = DATA.retrieved, PL_GCAT = gcatDay(DATA.gcatUpdated, DATA.retrieved);
 export const bodyBySlug = (slug) => BODIES.find((b) => b.slug === slug) || null;

@@ -162,10 +162,12 @@ except K.Hata as e: print('HATA', e); sys.exit(1)`, JSON.stringify(plan)], { enc
   for (const [n, s] of Object.entries(dosya)) fs.writeFileSync(path.join(k, 'test', n + '.js'), s);
   fs.writeFileSync(path.join(k, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(path.join(k, 'test', 'test_dalgin.js'), "setTimeout(() => {}, 5); console.log('ölçüm 12 ms')");
+  fs.writeFileSync(path.join(k, 'test', 'test_uyarili.js'), "console.log('TAMAM'); setTimeout(() => console.error('LL2: HTTP 429'), 50)");
   const kos = (s) => { const r = spawnSync(process.execPath, [KOK + 'tools/testler.mjs', s], { encoding: 'utf8', env: { ...process.env, LS19_TEST_KOK: k, LS19_TEST_SURE: '3' } }); return { kod: r.status, m: r.stdout + r.stderr }; };
   const [iyi, yok, hepsi] = [kos('gecen'), kos('boyle_bir_test_yok'), kos('')];
   check('koşturucu: geçen test 0, eşleşmeyen süzgeç 2', iyi.kod === 0 && /Tüm testler geçti \(1 test/.test(iyi.m) && yok.kod === 2);
+  const uy = kos('uyarili'); check('koşturucu: özetten sonra gelen uyarı satırı (hata akışı) testi başarısız saydırmaz', uy.kod === 0 && /Tüm testler geçti \(1 test/.test(uy.m), uy.m);
   check('koşturucu: kalan, özetsiz biten, asılan ve çöken testler adıyla başarısız', hepsi.kod === 1 && /5 test başarısız/.test(hepsi.m) && /test_kalan\.js BAŞARISIZ [^\n]*çıkış 1/.test(hepsi.m) && /test_dalgin\.js BAŞARISIZ [^\n]*özet satırı yok/.test(hepsi.m)
     && /test_sessiz\.js BAŞARISIZ/.test(hepsi.m) && /test_asili\.js BAŞARISIZ [^\n]*3 sn'de bitmedi/.test(hepsi.m) && /test_cokuk\.js ÇÖKTÜ/.test(hepsi.m) && /test_cokuk\.js BAŞARISIZ/.test(hepsi.m), hepsi.m);
 }
-bitir('test_araclar', 33);
+bitir('test_araclar', 34);

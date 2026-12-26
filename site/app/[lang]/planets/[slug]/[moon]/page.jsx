@@ -6,6 +6,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import PlanetGlobe from '@/components/PlanetGlobe';
+import TexPreload from '@/components/TexPreload';
 import ModelViewer from '@/components/ModelViewer';
 import MissionTable from '@/components/MissionTable';
 import TrajectoryScene from '@/components/TrajectoryScene';
@@ -63,8 +64,9 @@ export default async function Moon({ params }) {
             <p className="el__note">{M.derivedNote}</p>
           </div>
           <div className="rec__model">
+            {meta.tex ? <TexPreload cors srcs={[`/gok/tex/${meta.tex}`]} /> : null}
             {meta.tex
-              ? <PlanetGlobe tex={`/gok/tex/${meta.tex}`} tilt={0} label={M.viewer(m.name)} loading={M.loading} error={M.error} hint={M.hint} />
+              ? <PlanetGlobe layers={[{ k: null, tex: `/gok/tex/${meta.tex}` }]} tilt={0} label={M.viewer(m.name)} loading={M.loading} error={M.error} hint={M.hint} />
               : meta.shape ? <ModelViewer src={`/gok/sekil/${meta.shape}`} keepMaterials label={M.shapeViewer(m.name)} loading={M.loading} error={M.error} hint={M.hint} scaleLabel={M.size} scaleValue={m.r != null ? `${num(lang, m.r, 1)} km` : null} /> : null}
             {meta.partial ? <p className="note">{M.partial}</p> : null}
             {meta.surface ? <p className="note">{M.surface}</p> : null}

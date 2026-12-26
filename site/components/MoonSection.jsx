@@ -2,7 +2,7 @@
 // dolananlar 90°'nin üstünde) ve tam tablo (JPL). Renkler yalnız belirteçlerden (globals.css: .mm__*).
 import Link from 'next/link';
 import { t, num, sig, date, tblName } from '@/lib/i18n';
-import { MOON_META, PL_RETRIEVED, moonList, majorMoons, moonDerived, miniTex } from '@/lib/planets';
+import { MOON_META, PL_RETRIEVED, moonList, majorMoons, moonDerived, diskTex } from '@/lib/planets';
 
 const W = 720, H = 280, PL = 46, PR = 14, PT = 14, PB = 40;
 // ad etiketleri: soldan sağa, noktanın üstünde dört sıradan çakışmayan ilkine (yaklaşık genişlik: harf başına 6,4 birim)
@@ -55,7 +55,7 @@ export default function MoonSection({ lang, b }) {
             {major.map((m) => { const meta = MOON_META[m.slug] || {}; return (
               <li key={m.slug} className="plc__item">
                 <Link href={`/${lang}/planets/${b.slug}/${m.slug}`} className="plc__a">
-                  {meta.tex ? <span className="plc__ball" style={{ backgroundImage: `url(${miniTex(meta.tex)})` }} aria-hidden="true" /> : <span className="plc__ball plc__ball--shape" aria-hidden="true" />}
+                  {meta.tex ? <img className="plc__ball" src={diskTex(meta.tex)} width="72" height="72" alt="" loading="lazy" decoding="async" /> : <span className="plc__ball plc__ball--shape" aria-hidden="true" />}
                   <span className="plc__name">{m.name}</span>
                   <span className="plc__cls">{m.n ? `${name} ${m.n}` : ''}</span>
                   <span className="plc__facts mono">{m.r != null ? `${num(lang, m.r, 0)} km` : '—'} · {num(lang, m.a, 0)} km{m.missions && m.missions.length ? ` · ${P.missionsN(m.missions.length)}` : ''}</span>

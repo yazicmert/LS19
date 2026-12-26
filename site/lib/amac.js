@@ -1,5 +1,6 @@
-// Eski uyduların (2000 öncesi) kullanım amacı: uydu sayfasının başında kısa açıklama ve kaynağı. Her metin yazılan kaynağa dayanır; kaynağı bulunamayan
+// Uyduların kullanım amacı: uydu sayfasının başında kısa açıklama ve kaynağı. 2000 öncesi (ve POPACS) burada; yenileri ve filolar data/uydu-amac.json'da. Her metin yazılan kaynağa dayanır; kaynağı bulunamayan
 // uyduya metin yazılmaz (yalnız GCAT'ın kullanım alanı satırı görünür: satRows.jsx, purposeOf). ids: NORAD numaraları.
+import YENI from '../data/uydu-amac.json' with { type: 'json' };
 const EO = (ad, yol) => [`eoPortal, ${ad}`, `https://www.eoportal.org/satellite-missions/${yol}`], ILRS = (ad, yol) => [`ILRS, ${ad}`, `https://ilrs.gsfc.nasa.gov/missions/satellite_missions/${yol}`];
 export const AMAC = [
   { ids: [900, 902, 1512, 1520, 2826, 2872], src: ['NRL, 1965 (DTIC AD0620353)', 'https://apps.dtic.mil/sti/pdfs/AD0620353.pdf'],
@@ -79,8 +80,13 @@ export const AMAC = [
     en: 'It measures how the upper atmosphere slows satellites. Three spheres of the same size and different weights were released together, and their orbits are compared. The satellite really is a plain white ball: a hollow aluminium sphere 10 cm across, with no panels, antennas or mirrors.',
     tr: 'Üst atmosferin uyduları nasıl yavaşlattığını ölçer. Aynı boyda, farklı ağırlıkta üç küre birlikte bırakıldı ve yörüngeleri karşılaştırılıyor. Uydunun kendisi gerçekten düz beyaz bir toptur: 10 cm çapında, içi boş alüminyum küre; paneli, anteni ya da aynası yoktur.' },
 ];
-const BY = new Map(AMAC.flatMap((a) => (a.ids || []).map((i) => [i, a])));
-export const amacOf = (s) => BY.get(+(s.norad ?? s.id)) || AMAC.find((a) => a.match && (a.match.test(s.name || '') || a.match.test((s.gcat && (s.gcat.plName || s.gcat.name)) || ''))) || null;
+// data/uydu-amac.json: tek uydular (ids) önce, sonra filolar: GCAT program, name ve category desenlerinin yazılanlarının hepsi tutmalı; notProgram, notIds dışarıda
+// bırakır (ailenin başka tasarımdaki ya da kaynağın anlatmadığı uyduları). src: [[ad, adres], …]
+export const FILO = YENI.filter((a) => !a.ids).map((a) => ({ ...a, re: ['program', 'name', 'category'].filter((k) => a[k]).map((k) => [k, new RegExp(a[k])]), not: a.notProgram ? new RegExp(a.notProgram) : null }));
+export const TEK = YENI.filter((a) => a.ids);
+const BY = new Map([...TEK, ...AMAC].flatMap((a) => (a.ids || []).map((i) => [i, a])));
+const filoOf = (id, g) => (g && FILO.find((a) => a.re.every(([k, re]) => re.test(g[k] || '')) && !(a.not && a.not.test(g.program || '')) && !(a.notIds || []).includes(id))) || null;
+export const amacOf = (s) => BY.get(+(s.norad ?? s.id)) || filoOf(+(s.norad ?? s.id), s.gcat) || AMAC.find((a) => a.match && (a.match.test(s.name || '') || a.match.test((s.gcat && (s.gcat.plName || s.gcat.name)) || ''))) || null;
 // GCAT kullanım alanı ("COM/MET-RO", "SIG?", "EW*") → sözlükteki adlar (i18n istatistik sözlüğü mis); belirsizlik işareti korunur
 export function purposeOf(category, mis) {
   if (!category) return null;

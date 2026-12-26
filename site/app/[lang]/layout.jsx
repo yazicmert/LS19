@@ -6,6 +6,9 @@ import { THEME_SCRIPT, themeViewport, ICONS } from '@/lib/theme';
 // künyenin tarayıcı bileşenleri (her sayfada) düzenin ortak paketine girsin: yalnız sayfalar kullanınca her sayfanın paketine ayrı ayrı kopyalanıyordu
 import '@/components/SiteSearch';
 import '@/components/ThemeToggle';
+import '@/components/MastDate';
+import '@/components/MastMenu';
+import '@/components/MastStick';
 import '../globals.css';
 
 // dynamicParams düzende kapatılmaz: alt sayfalara geçer ve istekle üretilen katalog sayfalarını (/sb/[des]) engeller.

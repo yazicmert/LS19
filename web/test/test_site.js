@@ -689,7 +689,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const mod = rd('../../site/scripts/modeller.mjs');
   check('modeller: Release’te henüz olmayan paket (404) için derleme düşmez, sınırlı süre bekler (iş akışı yüklerken Vercel derlemesi)', /r\.status === 404 && w < WAIT_404/.test(mod) && /WAIT_404 = \d+, WAIT_404_MS = \d/.test(mod));
   check('gezegen sayfaları: dizin, kayıt, dokulu küre; dokular derlemede (modeller.mjs) ve git dışı; menü, arama, site haritası, haftalık iş akışı', fs.existsSync(new URL('../../site/app/[lang]/planets/[slug]/page.jsx', import.meta.url))
-    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['mars.jpg', 'saturn_ring.png', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f))
+    && /PlanetGlobe/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && ['planets/venus.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp', 'web/gok/gezegen/'].every((f) => mod.includes(f)) && !/mars\.jpg|saturn_ring\.png/.test(mod)
     && /\/site\/public\/tex\//.test(rd('../../.gitignore')) && /\['planets', `\/\$\{lang\}\/planets`\]/.test(rd('../../site/components/Masthead.jsx')) && /'\/planets'/.test(rd('../../site/components/SiteSearch.jsx'))
     && /planets/.test(rd('../../site/app/sitemap.js')) && /gezegenler\.mjs/.test(rd('../../.github/workflows/site-veri.yml')) && !!en.pl.kinds.rover && !!tr.pl.kinds.landFail);
 }
@@ -746,10 +746,19 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     /tex: 'pluto\.webp'/.test(pl) && /partial: true/.test(pl) && /face: 180/.test(pl) && /^[0-9a-f]{64}$/.test(gok.dosyalar['web/gok/gezegen/pluto.webp'] || '')
     && /'pluto': '134340_pluto'/.test(KE) && /GEZEGEN = \{'pluto': 4096\}/.test(KE) && /GRI_DOLGU = \{'pluto'\}/.test(KE) && /def gri_dolgu/.test(KE) && /np\.frexp/.test(KE)
     && /'gok-gezegen'/.test(mod) && !/planets\/pluto\.jpg/.test(mod) && /wantIn\.get\(OUT\)/.test(mod));
-  check('Plüton: sayfada gri alanların notu iki dilde; dizinde disk ve şerit META.face boylamına ortalı (sarmalı iki kopya)',
+  check('Plüton: sayfada gri alanların notu iki dilde; dizinde disk ve şerit META.face boylamına ortalı (derlemede sararak kesilir)',
     /New Horizons/.test(en.pl.partial) && /polar night/.test(en.pl.partial) && /kutup gecesi/.test(tr.pl.partial) && en.pl.partial !== tr.pl.partial
     && /META\[slug\]\.partial \? <p className="note">\{P\.partial\}/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx'))
-    && /backgroundPosition: ballPos\(b\.slug\)/.test(IX) && /stripX\(b\.slug\)\.map/.test(IX) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
+    && /diskTex\(META\[b\.slug\]\.tex\)/.test(IX) && /face: Number/.test(rd('../../site/scripts/diskler.mjs')) && /% w\)/.test(rd('../../site/scripts/diskler.mjs')) && /Eyes on the Solar System/.test(en.pl.src('x', 'y')) && /Eyes on the Solar System/.test(tr.pl.src('x', 'y')));
+}
+// 5o2) gezegen küreleri (kullanıcı: "3d sini iyileştirsin tabi ki varsa data yoksa sallamasyon olmasın"): her doku belgeli kaynaktan, pakette, iki dilde anlatılır
+{
+  const GD = rd('../../tools/model/gezegen_doku.py'), gok = JSON.parse(rd('../../varliklar.json')).paketler.gok.dosyalar, wf = rd('../../.github/workflows/gezegen-varliklari.yml'), slugs = ['mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  check('gezegen küreleri: dokular betikten ve gok paketinde; iş akışı üretir; her kürenin kaynağı ve eksiği iki dilde; kaynaklar sayfasında',
+    ['mercury', 'mercury_normal', 'venus_radar', 'earth_viirs', 'earth_bluemarble', 'mars', 'mars_normal', 'jupiter', 'saturn'].every((n) => gok[`web/gok/gezegen/${n}.webp`] && gok[`web/gok/gezegen/${n}_2k.webp`])
+    && ['moon_normal', 'saturn_ring', 'uranus', 'neptune'].every((n) => gok[`web/gok/gezegen/${n}.webp`]) && (wf.match(/tools\/model\/gezegen_doku\.py/g) || []).length >= 3
+    && slugs.every((s) => en.pl.globe[s] && tr.pl.globe[s] && en.pl.globe[s] !== tr.pl.globe[s]) && Object.keys(en.pl.layers).join() === Object.keys(tr.pl.layers).join()
+    && ['PIA07782', 'PIA11141', 'PIA11142', 'PIA00032', 'PIA00046'].every((k) => GD.includes(k) && en.pl.src('x', 'y').includes(k) && tr.pl.src('x', 'y').includes(k)));
 }
 // 5p) ülke bilgisi ve ülke süzgeci (kullanıcı: "tüm roket, misyonlara ve uydulara ülke bilgisi de eklesin, ülkelerin uydularını, roketlerini
 //     ya da misyonlarını görebilelim"): GCAT devlet kodları → lib/country.js anahtarı (ISO; SU ve I-ESA gibi kuruluşlar kendi kodlarıyla),
@@ -923,8 +932,17 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
 {
   const Am = await import('../../site/lib/amac.js'), ids = Am.AMAC.flatMap((a) => a.ids || []);
   check('eski uyduların amacı: her metin iki dilde ve kaynaklı (https); numaralar tekil; iki uydu sayfasında da görünür',
-    new Set(ids).size === ids.length && ids.length >= 35 && Am.AMAC.every((a) => a.en && a.tr && a.src[0] && /^https:/.test(a.src[1])) && Am.amacOf({ norad: 8820 }) && Am.amacOf({ id: 1, name: 'POPACS 2' }) && Am.amacOf({ id: 44713, name: 'STARLINK-1007' }) === null
+    new Set(ids).size === ids.length && ids.length >= 35 && Am.AMAC.every((a) => a.en && a.tr && a.src[0] && /^https:/.test(a.src[1])) && Am.amacOf({ norad: 8820 }) && Am.amacOf({ id: 1, name: 'POPACS 2' }) && Am.amacOf({ id: 44713, name: 'STARLINK-1007' }) === null && /lib\/amac/.test(rd('../../site/components/satRows.jsx'))
     && ['sat/[norad]', 'satellites/[id]'].every((q) => /<SatPurpose/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))));
+  // yeni uydular ve filolar (data/uydu-amac.json): katalogdaki gerçek kayıtlarla eşlenir
+  const SC = JSON.parse(rd('../../site/data/satcat.json')), cx = Object.fromEntries(SC.cols.map((k, i) => [k, i])), YN = [...Am.TEK, ...Am.FILO];
+  const am = SC.sats.map((r) => [r[cx.Name], Am.amacOf({ norad: r[0], gcat: { name: r[cx.Name], program: r[cx.Program] || null, category: r[cx.Category] || null } })]);
+  const of = (re) => [...new Set(am.filter((x) => re.test(x[0])).map((x) => (x[1] ? x[1].key || 'eski' : null)))].join();
+  check('uydu bilgileri: her metin iki dilde ve kaynaklı (https), anahtar ve numara tekil; katalogdaki uyduların %80\'inden fazlasında',
+    YN.length >= 220 && YN.every((a) => a.en && a.tr && a.src.length && a.src.every(([ad, u]) => ad && /^https:/.test(u))) && new Set(YN.map((a) => a.key)).size === YN.length
+    && new Set(Am.TEK.flatMap((a) => a.ids)).size === Am.TEK.flatMap((a) => a.ids).length && am.filter((x) => x[1]).length > am.length * 0.8);
+  check('uydu bilgileri: metin doğru uyduya düşer (Starlink, GPS III, Hubble, Meteosat 12/13 ayrı); uymayanlar boş (Siwei Gaojing 2 radar, Kestrel üçlü değil)',
+    of(/^Starlink \d/) === 'starlink' && of(/^GPS III /) === 'gps-iii' && of(/^Hubble/) === 'hubble' && of(/^Meteosat 12$/) === 'meteosat-mtg-i' && of(/^Meteosat 13$/) === 'meteosat-mtg-s' && of(/^Siwei Gaojing 2/) === '' && of(/^Kestrel/) === '');
   check('GCAT kullanım alanı: bileşik ve belirsiz kodlar okunur, bilinmeyen kod yazılmaz',
     Am.purposeOf('COM/MET-RO', en.sst.mis).text === 'Communications, Weather (radio occultation)' && Am.purposeOf('SIG?', tr.sst.mis).unsure && Am.purposeOf('EW*', en.sst.mis).unsure === false && Am.purposeOf('ZZZ', en.sst.mis) === null && Am.purposeOf(null, en.sst.mis) === null);
 }
@@ -945,6 +963,17 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     DJ.rows.every((r) => { const v = KN.m[r[0]]; return !Dm.coarse(v[2], v[1].map((i) => KN.refs[i][1])); }) && !['674', '148', '6879', '16792', '3567', '11928'].some((d) => DJ.rows.some((r) => r[0] === d)) && ['3', '9', '433'].filter((d) => DJ.rows.some((r) => r[0] === d)).length >= 1
     && Dm.coarse(1, []) && Dm.coarse(undefined, []) && Dm.coarse(null, [Dm.SPARSE_ONLY]) && !Dm.coarse(null, []) && !Dm.coarse(1.5, []) && !Dm.coarse(null, [Dm.SPARSE_ONLY, 'x'])
     && Dm.qualityOf('Quality Flag\t</span>\n</th>\n<td class="x">1.5</td>') === 1.5 && Dm.qualityOf('Quality Flag</span></th><td></td>') === null && Dm.qualityOf('<p>hata</p>') === undefined);
+  { const cdJ = rd('../../site/components/Countdown.jsx'), cdC = rd('../../site/app/globals.css');
+    check('geri sayım çerçevesine sığar: yazı boyunun üst sınırı kutunun genişliği (cqi), gün varken daha küçük',
+      /\.cdb \{[^}]*container-type: inline-size/.test(cdC) && /\.cd \{[^}]*font-size: min\(var\(--cd\), var\(--cd-cq\)\)/.test(cdC) && +/\.cdb--d \{ --cd-cq: ([\d.]+)cqi/.exec(cdC)[1] <= 11 && +/\.cdb--dh \{ --cd-cq: ([\d.]+)cqi/.exec(cdC)[1] <= 15 && /cdb--dh/.test(cdJ) && /cdb--d'/.test(cdJ)); }
+  { const { mjd } = await import('../../site/lib/mjd.js'), ms = rd('../../site/components/MastStick.jsx'), mh2 = rd('../../site/components/Masthead.jsx'), cs = rd('../../site/app/globals.css');
+    check('künye tarihi: MJD (1858-11-17 = 0, 2000-01-01 = 51544), iki dilde ipucu', mjd('1858-11-17') === 0 && mjd('2000-01-01') === 51544 && mjd('2026-12-25') === 61399 && [en, tr].every((l) => /MJD/.test(l.mjd.to) && l.mjd.back));
+    check('künye: kayınca menü satırı üstte kalır, küçük işaret ve tarih satırda; sayfa hedefleri çubuğun altında', /<MastStick \/>/.test(mh2) && /mast__mini/.test(mh2) && /mast__when/.test(mh2) && /data-stuck/.test(ms)
+      && /\.mast\[data-stick\] \{ position: sticky/.test(cs) && /:where\(main, main \*\) \{ scroll-margin-top: var\(--mast-h/.test(cs) && !/scroll-padding-top/.test(cs.replace(/\/\*[\s\S]*?\*\//g, ''))); }
+  { const mm = rd('../../site/components/MastMenu.jsx'), mk = rd('../../site/components/Mark.jsx'), mh3 = rd('../../site/components/Masthead.jsx'), cs = rd('../../site/app/globals.css');
+    check('telefon çubuğu: işaret menüyü açar (tüp döner), kayınca / Esc / dışarı basınca kapanır; bölüm adı; betiksiz eski düzen', /<MastMenu /.test(mh3) && /mast__here/.test(mh3) && /className="mark__eye"/.test(mk)
+      && /aria-expanded=\{open\}/.test(mm) && ["'scroll'", "'pointerdown'", "'Escape'"].every((k) => mm.includes(k)) && /\(max-width: 600px\) and \(scripting: enabled\)/.test(cs)
+      && /aria-expanded="true"\] \.mark__eye \{ transform: rotate/.test(cs) && [en, tr].every((l) => l.nav.close && l.nav.home)); }
   // birim küp (kenar 2·0,806 → eşdeğer yarıçap 1) ve z boyunca uzatılmış kutu: doğrulama işlevi
   const kutu = (x, y, z) => { const v = []; for (const a of [-x, x]) for (const b of [-y, y]) for (const d of [-z, z]) v.push(a, b, d); return v; }, F = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
   const s = Math.cbrt(4 * Math.PI / 3 / 8), yassi = Dm.measure(kutu(s * 1.5, s, s / 1.5), F), uzun = Dm.measure(kutu(s / 1.5, s, s * 1.5), F);

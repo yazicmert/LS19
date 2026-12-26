@@ -6,6 +6,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import PlanetGlobe from '@/components/PlanetGlobe';
+import TexPreload from '@/components/TexPreload';
 import MissionTable from '@/components/MissionTable';
 import MoonSection from '@/components/MoonSection';
 import TrajectoryScene from '@/components/TrajectoryScene';
@@ -13,8 +14,9 @@ import { withViz } from '@/components/viz';
 import { planetViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date } from '@/lib/i18n';
-import { BODIES, META, PL_RETRIEVED, PL_GCAT, bodyBySlug, derived, moonList } from '@/lib/planets';
-import { sceneTracks, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
+import { BODIES, META, PL_RETRIEVED, PL_GCAT, bodyBySlug, derived, moonList, layersOf, miniTex } from '@/lib/planets';
+import { sceneTracks, sceneBody, sceneMoons, sunWindow, TJ_RETRIEVED } from '@/lib/trajectories';
+import { shapeOf } from '@/lib/globe';
 
 // Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
 // başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
@@ -67,7 +69,9 @@ export default async function Planet({ params }) {
             <p className="el__note">{P.derivedNote}</p>
           </div>
           <div className="rec__model">
-            <PlanetGlobe tex={META[slug].tex} ring={META[slug].ring || null} tilt={b.obliquity || 0} retro={D.retro} pitchMin={META[slug].pitchMin} label={P.viewer(name)} loading={P.loading} error={P.error} hint={P.hint} />
+            <TexPreload cors srcs={[miniTex(layersOf(slug)[0].tex), META[slug].ring && `/tex/${META[slug].ring}`].filter(Boolean)} />
+            <PlanetGlobe slug={slug} r={Ph.r} layers={layersOf(slug)} names={P.layers} ring={META[slug].ring || null} sun={sunWindow(slug)} front={META[slug].view} tilt={b.obliquity || 0} retro={D.retro} pitchMin={META[slug].pitchMin} label={P.viewer(name)} loading={P.loading} error={P.error} hint={P.hint} />
+            <p className="note">{P.globe[slug]}{shapeOf(slug, Ph.r).flat > 0.002 ? ` ${P.flat(num(lang, shapeOf(slug, Ph.r).flat * 100, 1))}` : null} {P.light}</p>
             {META[slug].partial ? <p className="note">{P.partial}</p> : null}
           </div>
         </div>

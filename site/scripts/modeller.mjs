@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { bucketOf, encodeBucket } from '../lib/damit.js';
 import { TYPE_KEYS } from '../lib/sattype.js';
+import { diskler } from './diskler.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ROOT = path.resolve(SITE, '..');
 const CACHE = path.join(SITE, '.next/cache/lookstar19-models'), MAN = path.join(ROOT, 'varliklar.json');
@@ -30,10 +31,10 @@ const SETS = [
   { pk: 'asteroit', out: 'ast', keys: readData('asteroids.json').map((o) => o.model.key), src: (k) => `web/models/ast/${k}.glb`, gz: false },
   // lro, tess: katalog dışında da kurulur (gezegen sayfalarındaki Ay görevlerinin modeli; lib/craft.js)
   { pk: 'uydu', out: 'sat', keys: [...new Set([...readData('satellites.json').map((o) => o.model.key), 'lro', 'tess'])], src: (k) => `web/models/sats/${k}.glb.gz`, gz: true },
-  // gezegen sayfalarının küre dokuları (Solar System Scope CC BY 4.0; Plüton NASA/JHUAPL/SwRI; Ay ve Dünya NASA): public/tex/ altına adıyla
-  { pk: 'doku', dir: 'public/tex', label: 'doku', keys: ['planets/mercury.jpg', 'planets/venus.jpg', 'planets/mars.jpg', 'planets/jupiter.jpg', 'planets/saturn.jpg', 'planets/saturn_ring.png', 'planets/uranus.jpg', 'planets/neptune.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp'],
+  // gezegen sayfalarının "doku" paketinden alınanları (Venüs bulutları Solar System Scope CC BY 4.0; Ay NASA SVS; Dünya sahnelerdeki küçük küre): public/tex/
+  { pk: 'doku', dir: 'public/tex', label: 'doku', keys: ['planets/venus.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp'],
     src: (k) => `web/textures/${k}`, gz: false, name: (k) => path.basename(k) },
-  // Plüton'un bütün küresi (NASA Eyes küp haritası, New Horizons; görüntülenmemiş güney gri; tools/model/kup_esdik.py): o da public/tex/ altına
+  // öteki küreler: uzay aracı ölçümlerinden (tools/model/gezegen_doku.py; Plüton tools/model/kup_esdik.py): o da public/tex/ altına
   { pk: 'gok', dir: 'public/tex', label: 'gok-gezegen', keys: inPack('gok', 'web/gok/gezegen/'), src: (k) => `web/gok/gezegen/${k}`, gz: false, name: (k) => k },
   // büyük uyduların dokuları ve küçük uyduların şekil modelleri (NASA Eyes on the Solar System; tools/model/arac.mjs, tools içi küp→eşdikdörtgen)
   { pk: 'gok', dir: 'public/gok/tex', label: 'gok-tex', keys: inPack('gok', 'web/gok/tex/'), src: (k) => `web/gok/tex/${k}`, gz: false, name: (k) => k },
@@ -114,6 +115,11 @@ for (const S of SETS) {
   const want = wantIn.get(OUT);
   for (const f of fs.readdirSync(OUT)) if (!want.has(f)) fs.rmSync(path.join(OUT, f), { force: true });
   console.log(`modeller: ${S.pk}: ${S.keys.length} dosya hazır (${Object.entries(from).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')})`);
+}
+// kart ve şerit diskleri: indirilen dokulardan gösterim boyunda küçük kopyalar (scripts/diskler.mjs)
+{
+  const { n, bayt } = await diskler(SITE).catch((e) => die(`diskler: ${e.message}`));
+  console.log(`modeller: disk: ${n} disk, ${Math.round(bayt / 1024)} kB`);
 }
 // doğrulanmış ışık eğrisi modelleri (data/damit.json; scripts/sekiller.mjs) → public/models/damit/<kova>.bin: sayfa ~40 kB indirir, 35 MB'lık paketi değil
 {

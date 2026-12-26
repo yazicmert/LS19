@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { num } from '@/lib/i18n';
 import { cleanupBag, disposeTree } from '@/lib/cleanup';
 import { orbitDrag } from '@/lib/orbitDrag';
+import { ellipsoid, ringGeometry } from '@/lib/globe';
 
 const D2R = Math.PI / 180, DAYMS = 86400000;
 // cismin ekvator çerçevesi (x, y ekvatorda, z kuzey) → three (y yukarı)
@@ -95,16 +96,14 @@ export default function TrajectoryScene({ lang, mode = 'all', body, moons = [], 
           root.position.sub(box.getCenter(new THREE.Vector3())); globe = new THREE.Group(); const inner = new THREE.Group(); inner.add(root); inner.scale.setScalar(k); globe.add(inner);
         } else {
           const map = body.tex ? await load(body.tex) : null; if (bag.closed) return; if (map) map.colorSpace = THREE.SRGBColorSpace;
-          globe = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : 0x9a9690, roughness: 1, metalness: 0 }));
+          globe = new THREE.Mesh(ellipsoid(THREE, body.shape || {}, 72, 48), new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : 0x9a9690, roughness: 1, metalness: 0 }));
         }
         world.add(globe);
         if (body.ring) {
           const rm = await load(body.ring); if (bag.closed) return;
           if (rm) {
             rm.colorSpace = THREE.SRGBColorSpace;
-            const r0 = 1.28, r1 = 2.35, g = new THREE.RingGeometry(r0, r1, 128, 1), uv = g.attributes.uv, pos = g.attributes.position, v = new THREE.Vector3();
-            for (let k = 0; k < uv.count; k++) { v.fromBufferAttribute(pos, k); uv.setXY(k, (v.length() - r0) / (r1 - r0), 0.5); }
-            const ring = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: rm, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false })); ring.rotation.x = -Math.PI / 2; world.add(ring);
+            world.add(new THREE.Mesh(ringGeometry(THREE, body.ringR), new THREE.MeshBasicMaterial({ map: rm, color: new THREE.Color(0.8, 0.8, 0.8), transparent: true, side: THREE.DoubleSide, depthWrite: false })));   // renk ışık alan yüzün görüntüsünden (lib/globe.js)
           }
         }
         // iniş yerleri (enlem/boylam; dokuyla aynı eşleme: u = (λ + 180) / 360)
