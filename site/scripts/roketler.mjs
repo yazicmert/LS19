@@ -40,6 +40,7 @@ const engineRec = (name) => {
   pick(o, q, 'mass', e.Mass, e.MFlag); pick(o, q, 'impulse', e.Impulse, e.ImpFlag);
   if (String(e.IspFlag || '').trim() === 's' && o.isp != null) o.ispSL = true;
   o.chambers = num(e.Chambers) || 1;
+  const mk = txt(e.Manufacturer); if (mk && !unsure(mk)) o.mk = mk;                    // kurum kodu; adı lib/motor.js'te
   if (q.length) o.q = q;
   return o;
 };

@@ -299,6 +299,13 @@ check('adres durumu: ?stage=1&view=inside&part=engines gidip gelir; olmayan kade
 const rkScript = rd('../../site/scripts/roketler.mjs'), rkPage = rd('../../site/app/[lang]/rockets/[slug]/page.jsx');
 check('roket verisi yenilemesi motor tablosunu da alır, elle derlenen dosyaya dokunmaz; sayfa kademe gezginini ve kaynaklarını kullanır', /tables\/engines\.tsv/.test(rkScript) && !/rocket-detail\.json'/.test(rkScript.replace(/^\/\/.*$/gm, ''))
   && /<RocketExplorer/.test(rkPage) && /rocket-detail\.json/.test(rkPage) && !/rocket-detail/.test(rd('../../.github/workflows/site-veri.yml')));
+{
+  const { motorKurum } = await import('../../site/lib/motor.js'), ms = RV.flatMap((v) => v.spec.stages.filter((s) => s.engine && s.eng).map((s) => [s.engine, s.eng.mk])), mk = ms.map(([a, b]) => motorKurum(a, b)), CO = rd('../../site/data/sirketler.json');
+  const of = (a) => { const r = ms.find((x) => x[0] === a); return r && motorKurum(...r); };
+  check(`motor kurumları: kademelerin ≥ %85'inde (${mk.filter(Boolean).length}/${ms.length}); şirket sayfası var, ayrı kaynak https; kuşkulu ve yalnız ülke yazan kod gösterilmez; betik kodu yazar`,
+    mk.filter(Boolean).length >= ms.length * 0.85 && mk.filter(Boolean).every((k) => k.ad.en && k.ad.tr && (!k.co || CO.includes(`"slug": "${k.co}"`)) && (!k.src || /^https:/.test(k.src[1])))
+    && of('Merlin 1D-5').ad.en === 'SpaceX' && /Liquid/.test(of('YF-100').ad.en) && of('YF-100').src && !/^Nissan/.test(of('H3 SRB-3').ad.en) && of('CZ-11-1') === null && motorKurum('X', 'KPA') === null && /o\.mk = mk/.test(rkScript));
+}
 // 5g) tarihçe: keşif, gözlem, yakın geçiş, Sentry, görev olayları; tarih sırası; gelecek işaretli
 const Hs = await import('../../site/lib/history.js'), EVJ = JSON.parse(rd('../../site/data/events.json')), MJ = JSON.parse(rd('../../site/data/missions.json'));
 const hb = Hs.asteroidEvents(bennu, 'en', data.retrieved, MJ), hs = Hs.satEvents(SO.find((o) => o.id === '20580'), 'tr', SD.retrieved, EVJ);
