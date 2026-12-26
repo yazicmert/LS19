@@ -6,7 +6,8 @@ body.briefing .tilestatus, body.briefing .tilemode, body.briefing #pick { displa
 .brief { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .brief[hidden] { display: none; }
 /* giriş: başlık sahnenin (Dünya) önünde okunur kalsın: soldan karanlık geçiş */
-.brief.is-intro::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 8, 13, .92) 0%, rgba(7, 8, 13, .7) 34%, rgba(7, 8, 13, 0) 62%); }
+.brief.is-intro::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 8, 13, .92) 0%, rgba(7, 8, 13, .8) max(34%, 540px), rgba(7, 8, 13, 0) max(62%, 860px));
+  -webkit-mask-image: linear-gradient(transparent 56px, #000 150px); mask-image: linear-gradient(transparent 56px, #000 150px); }     /* üst menü perdenin altında soluk kalmasın */
 @media (max-width: 700px) { .brief.is-intro::before { background: linear-gradient(0deg, rgba(7, 8, 13, .95) 0%, rgba(7, 8, 13, .7) 42%, rgba(7, 8, 13, 0) 70%); } }
 .brief-fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; transition: opacity .26s var(--ease-out); }
 .brief-fade.on { opacity: 1; transition-duration: .12s; }
@@ -43,7 +44,8 @@ body.briefing .tilestatus, body.briefing .tilemode, body.briefing #pick { displa
 /* giriş: sol-ortada büyük başlık, kart yok (sahne arkada) */
 .brief-intro { left: calc(clamp(24px, 6vw, 96px) + var(--sl)); top: 50%; transform: translateY(-50%); width: min(620px, calc(100% - 48px)); }
 .brief-intro .brief-h { font-size: clamp(34px, 4.6vw, 60px); text-wrap: balance; text-shadow: 0 2px 24px rgba(0, 0, 0, .7); }
-.brief-intro .brief-lead { text-shadow: 0 1px 12px rgba(0, 0, 0, .9); }
+/* yazı 48 karakterde kırılır, perdenin durakları en az px: dar pencerede satır sonları parlak Dünya'nın üstünde okunmuyordu */
+.brief-intro .brief-lead { max-width: 48ch; text-shadow: 0 1px 12px rgba(0, 0, 0, .9); }
 .brief-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 
 /* adımlar: solda sütun */
