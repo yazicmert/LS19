@@ -1,5 +1,5 @@
 {
- "_not": "Teleskop çıktıları (components/TelescopeOutput.jsx). Görüntüler public/gozlem; lic yoksa kamu malı, varsa o lisans (küçültülmüş kopya olduğu sayfada yazar). l: hangi ışık, c: renk nasıl verildi (kaynak yazmıyorsa null). ended: gözlemi bitti, soon: bilim gözlemleri başlamadı, who: aynı fırlatmada başka araç da var. Görmediğimiz kaynağa dayanan cümle yazılmaz.",
+ "_not": "Teleskop çıktıları (components/TelescopeOutput.jsx). Görüntüler public/gozlem; lic yoksa kamu malı, nasa ise NASA görüntü arşivinden (kullanım kuralı bağlantısı çıkar), d yoksa kaynak tarih vermiyor, varsa o lisans (küçültülmüş kopya olduğu sayfada yazar). l: hangi ışık, c: renk nasıl verildi (kaynak yazmıyorsa null). ended: gözlemi bitti, soon: bilim gözlemleri başlamadı, who: aynı fırlatmada başka araç da var. Görmediğimiz kaynağa dayanan cümle yazılmaz.",
  "retrieved": "2026-12-26",
  "telescopes": [
   {
@@ -718,6 +718,489 @@
      ]
     }
    ]
+  },
+  {
+   "key": "chandra",
+   "norad": 25867,
+   "missions": [
+    "1999-040"
+   ],
+   "who": "Chandra",
+   "images": [
+    {
+     "f": "chandra-g292",
+     "w": 1280,
+     "h": 1283,
+     "nasa": true,
+     "credit": "NASA, Marshall Space Flight Center",
+     "src": "https://images.nasa.gov/details/0200208",
+     "en": {
+      "t": "Supernova remnant G292.0+1.8",
+      "x": "What an exploded star threw out: a fast-growing shell of gas 36 light-years across. A pulsar, the dense core of the star, sits at its centre.",
+      "l": "X-rays",
+      "c": null
+     },
+     "tr": {
+      "t": "Süpernova kalıntısı G292.0+1.8",
+      "x": "Patlayan bir yıldızın saçtığı gaz: 36 ışık yılı genişliğinde, hızla büyüyen bir kabuk. Merkezinde yıldızın yoğun çekirdeği, bir atarca var.",
+      "l": "X ışını",
+      "c": null
+     }
+    },
+    {
+     "f": "chandra-crab",
+     "w": 792,
+     "h": 792,
+     "nasa": true,
+     "credit": "NASA/CXC/SAO/F. Seward et al.",
+     "src": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001915",
+     "en": {
+      "t": "Heart of the Crab Nebula",
+      "x": "The centre of the Crab Nebula in X-rays. The picture is 9.8 light-years across.",
+      "l": "X-rays",
+      "c": null
+     },
+     "tr": {
+      "t": "Yengeç Bulutsusu’nun kalbi",
+      "x": "Yengeç Bulutsusu’nun merkezi, X ışınında. Görüntünün genişliği 9,8 ışık yılı.",
+      "l": "X ışını",
+      "c": null
+     }
+    },
+    {
+     "f": "chandra-centre",
+     "w": 1280,
+     "h": 496,
+     "whole": true,
+     "nasa": true,
+     "credit": "NASA/UMass/D. Wang et al.",
+     "src": "https://images.nasa.gov/details/0200010",
+     "en": {
+      "t": "Centre of the Milky Way",
+      "x": "An area of 400 by 900 light-years, with hundreds of white dwarfs, neutron stars and black holes in gas millions of degrees hot. The giant black hole is inside the bright white patch in the middle.",
+      "l": "X-rays",
+      "c": "Assigned by energy: low red, medium green, high blue."
+     },
+     "tr": {
+      "t": "Samanyolu’nun merkezi",
+      "x": "400’e 900 ışık yıllık bir alan: milyonlarca derecelik gazın içinde yüzlerce beyaz cüce, nötron yıldızı ve kara delik. Dev kara delik, ortadaki parlak beyaz bölgenin içinde.",
+      "l": "X ışını",
+      "c": "Enerjiye göre atanmış: düşük kırmızı, orta yeşil, yüksek mavi."
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "It picked up the first X-rays seen from Sagittarius A*, the giant black hole at the centre of the Milky Way.",
+     "tr": "Samanyolu’nun merkezindeki dev kara delik Sagittarius A*’dan gelen X ışınlarını ilk kez gördü.",
+     "src": [
+      "Wikipedia",
+      "https://en.wikipedia.org/wiki/Chandra_X-ray_Observatory"
+     ]
+    },
+    {
+     "en": "In 2006 it found strong evidence that dark matter exists, by watching a collision of galaxy clusters.",
+     "tr": "2006’da gökada kümelerinin çarpışmasını gözleyerek karanlık maddenin var olduğuna dair güçlü kanıt buldu.",
+     "src": [
+      "Wikipedia",
+      "https://en.wikipedia.org/wiki/Chandra_X-ray_Observatory"
+     ]
+    },
+    {
+     "en": "It detected X-rays from Pluto, the first from any object in the Kuiper belt. The observations were made in 2014 and 2015.",
+     "tr": "Plüton’dan gelen X ışınlarını algıladı; Kuiper kuşağındaki bir cisimden gelen ilk X ışınlarıydı. Gözlemler 2014 ve 2015’te yapıldı.",
+     "src": [
+      "Wikipedia",
+      "https://en.wikipedia.org/wiki/Chandra_X-ray_Observatory"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "Chandra",
+    "url": "https://cxc.cfa.harvard.edu/cda/"
+   }
+  },
+  {
+   "key": "fermi",
+   "norad": 33053,
+   "missions": [
+    "2008-029"
+   ],
+   "images": [
+    {
+     "f": "fermi-3c279",
+     "w": 1280,
+     "h": 1280,
+     "d": "2015",
+     "nasa": true,
+     "credit": "NASA/DOE/Fermi LAT Collaboration",
+     "src": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000685",
+     "en": {
+      "t": "Flare from the galaxy 3C 279",
+      "x": "The bright spot in the middle is 3C 279, a galaxy with an active black hole, during a record flare. The picture covers 150 degrees of sky and adds up six days of observing.",
+      "l": "Gamma rays, 100 million to 100 billion electron volts",
+      "c": null
+     },
+     "tr": {
+      "t": "3C 279 gökadasının parlaması",
+      "x": "Ortadaki parlak nokta, etkin bir kara deliği olan 3C 279 gökadası; rekor bir parlama sırasında. Görüntü gökyüzünün 150 derecesini kapsıyor ve altı günlük gözlemin toplamı.",
+      "l": "Gama ışını, 100 milyon–100 milyar elektronvolt",
+      "c": null
+     }
+    },
+    {
+     "f": "fermi-w44",
+     "w": 800,
+     "h": 902,
+     "nasa": true,
+     "credit": "NASA/DOE/Fermi LAT Collaboration, NRAO/AUI, JPL-Caltech, ROSAT",
+     "src": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001552",
+     "en": {
+      "t": "Supernova remnant W44",
+      "x": "What is left of an exploded star, running into the cloud of gas its parent star formed in. Only the magenta part is from Fermi; the rest comes from three other observatories.",
+      "l": "Gamma rays, X-rays, infrared and radio",
+      "c": "Assigned: gamma rays magenta, radio yellow, infrared red, X-rays blue."
+     },
+     "tr": {
+      "t": "Süpernova kalıntısı W44",
+      "x": "Patlayan bir yıldızdan geriye kalan; yıldızın doğduğu gaz bulutuna çarpıyor. Yalnız eflatun bölüm Fermi’den, gerisi başka üç gözlemevinden.",
+      "l": "Gama ışını, X ışını, kızılötesi ve radyo",
+      "c": "Atanmış: gama ışını eflatun, radyo sarı, kızılötesi kırmızı, X ışını mavi."
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "Two giant bubbles of gamma rays rise above and below the centre of the Milky Way, each 25,000 light-years tall. Nobody had seen them before.",
+     "tr": "Samanyolu’nun merkezinin altında ve üstünde, her biri 25.000 ışık yılı yüksekliğinde iki dev gama ışını balonu var. Daha önce kimse görmemişti.",
+     "src": [
+      "NASA",
+      "https://images.nasa.gov/details/GSFC_20171208_Archive_e001981"
+     ]
+    },
+    {
+     "en": "The remains of exploded stars produce cosmic rays, fast particles that cross space.",
+     "tr": "Patlamış yıldızların kalıntıları kozmik ışın üretiyor: uzayı hızla geçen parçacıklar.",
+     "src": [
+      "NASA",
+      "https://images.nasa.gov/details/GSFC_20171208_Archive_e001552"
+     ]
+    },
+    {
+     "en": "In 2017 it detected a gamma-ray burst from the same event as a gravitational-wave signal. It was the first light of any kind matched to such a signal.",
+     "tr": "2017’de, bir kütleçekim dalgası sinyaliyle aynı olaydan gelen gama ışını patlamasını algıladı. Böyle bir sinyalle eşleşen ilk ışık buydu.",
+     "src": [
+      "Wikipedia",
+      "https://en.wikipedia.org/wiki/Fermi_Gamma-ray_Space_Telescope"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "Fermi",
+    "url": "https://fermi.gsfc.nasa.gov/ssc/data/access/",
+    "open": true
+   }
+  },
+  {
+   "key": "sdo",
+   "norad": 36395,
+   "missions": [
+    "2010-005"
+   ],
+   "images": [
+    {
+     "f": "sdo-flare",
+     "w": 1280,
+     "h": 1280,
+     "d": "2014-10-24",
+     "nasa": true,
+     "credit": "NASA/SDO",
+     "src": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000921",
+     "en": {
+      "t": "Flare on the Sun",
+      "x": "The white patch is an X3.1 flare; X is the strongest class. It came from the largest active region seen in 24 years.",
+      "l": "Extreme ultraviolet, 13.1 nm",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Güneş’te parlama",
+      "x": "Beyaz bölge X3.1 sınıfı bir parlama; X en güçlü sınıf. 24 yılın en büyük etkin bölgesinden çıktı.",
+      "l": "Aşırı morötesi, 13,1 nm",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "sdo-spot",
+     "w": 1024,
+     "h": 1024,
+     "d": "2014-10",
+     "nasa": true,
+     "credit": "NASA/SDO",
+     "src": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000923",
+     "en": {
+      "t": "Giant sunspot group",
+      "x": "Sunspots are cooler places with strong magnetic fields. This group was almost 80,000 miles (about 130,000 km) wide: ten Earths would fit across it.",
+      "l": null,
+      "c": null
+     },
+     "tr": {
+      "t": "Dev Güneş lekesi",
+      "x": "Lekeler, manyetik alanı güçlü, daha serin yerler. Bu öbeğin genişliği yaklaşık 130.000 km: yan yana on Dünya sığar.",
+      "l": null,
+      "c": null
+     }
+    },
+    {
+     "f": "sdo-venus",
+     "w": 1280,
+     "h": 1280,
+     "d": "2012-06-06",
+     "nasa": true,
+     "credit": "NASA/SDO, AIA",
+     "src": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001732",
+     "en": {
+      "t": "Venus crosses the Sun",
+      "x": "The small black disc at the upper right is Venus. This will not happen again until 2117.",
+      "l": "Extreme ultraviolet, 17.1 nm",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Venüs Güneş’in önünde",
+      "x": "Sağ üstteki küçük siyah daire Venüs. Bu geçiş 2117’ye kadar bir daha olmayacak.",
+      "l": "Aşırı morötesi, 17,1 nm",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "About 15% of the nearly 200 flares it saw in its first year and a half brightened a second time, minutes to hours later. That helped show how much energy a flare releases.",
+     "tr": "İlk bir buçuk yılında gördüğü yaklaşık 200 parlamanın %15 kadarı, dakikalar ya da saatler sonra ikinci kez parladı. Bu, bir parlamanın ne kadar enerji saldığını anlamaya yardım etti.",
+     "src": [
+      "NASA",
+      "https://www.nasa.gov/feature/goddard/2020/ten-things-we-ve-learned-about-the-sun-from-nasa-s-sdo-this-decade"
+     ]
+    },
+    {
+     "en": "Magnetic fields can spin hot gas on the Sun into tornadoes that turn at up to 300,000 km per hour.",
+     "tr": "Güneş’teki manyetik alanlar sıcak gazı döndürüp hortum oluşturabiliyor; hızları saatte 300.000 km’ye varıyor.",
+     "src": [
+      "NASA",
+      "https://www.nasa.gov/feature/goddard/2020/ten-things-we-ve-learned-about-the-sun-from-nasa-s-sdo-this-decade"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "SDO",
+    "url": "https://sdo.gsfc.nasa.gov/data/",
+    "open": true
+   }
+  },
+  {
+   "key": "wise",
+   "norad": null,
+   "missions": [
+    "2009-071"
+   ],
+   "ended": true,
+   "images": [
+    {
+     "f": "wise-andromeda",
+     "w": 1280,
+     "h": 1280,
+     "d": "2010-02-17",
+     "pub": true,
+     "nasa": true,
+     "credit": "NASA/JPL-Caltech/UCLA",
+     "src": "https://images.nasa.gov/details/PIA12832",
+     "en": {
+      "t": "Andromeda Galaxy",
+      "x": "The closest large galaxy to the Milky Way, 2.5 million light-years away, all in one picture.",
+      "l": "Infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Andromeda Gökadası",
+      "x": "Samanyolu’na en yakın büyük gökada, tek görüntüde. Uzaklığı 2,5 milyon ışık yılı.",
+      "l": "Kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "wise-zeta",
+     "w": 1280,
+     "h": 1280,
+     "d": "2011-01-24",
+     "pub": true,
+     "nasa": true,
+     "credit": "NASA/JPL-Caltech/UCLA",
+     "src": "https://images.nasa.gov/details/PIA13455",
+     "en": {
+      "t": "Zeta Ophiuchi",
+      "x": "The blue star near the middle is ploughing through a cloud of dust and gas.",
+      "l": "Infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Zeta Ophiuchi",
+      "x": "Ortaya yakın mavi yıldız, bir toz ve gaz bulutunu yararak ilerliyor.",
+      "l": "Kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "wise-sky",
+     "w": 1280,
+     "h": 640,
+     "d": "2012-03-14",
+     "pub": true,
+     "whole": true,
+     "nasa": true,
+     "credit": "NASA/JPL-Caltech/UCLA",
+     "src": "https://images.nasa.gov/details/PIA15482",
+     "en": {
+      "t": "The whole sky",
+      "x": "Every part of the sky, joined into one map. The bright band is our galaxy, the Milky Way, seen from inside.",
+      "l": "Infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Bütün gökyüzü",
+      "x": "Gökyüzünün tamamı tek haritada. Parlak şerit, içeriden gördüğümüz gökadamız Samanyolu.",
+      "l": "Kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "By October 2010 it had discovered more than 33,500 asteroids and comets.",
+     "tr": "Ekim 2010’a kadar 33.500’den fazla yeni asteroit ve kuyruklu yıldız buldu.",
+     "src": [
+      "Wikipedia",
+      "https://en.wikipedia.org/wiki/Wide-field_Infrared_Survey_Explorer"
+     ]
+    },
+    {
+     "en": "It found the first known Earth trojan, an asteroid that shares Earth’s orbit around the Sun.",
+     "tr": "Bilinen ilk Dünya truvalısını buldu: Güneş çevresinde Dünya’nın yörüngesini paylaşan bir asteroit.",
+     "src": [
+      "Wikipedia",
+      "https://en.wikipedia.org/wiki/Wide-field_Infrared_Survey_Explorer"
+     ]
+    },
+    {
+     "en": "It found the coldest known brown dwarf, 7.2 light-years away. It is between −48 and −13 °C.",
+     "tr": "Bilinen en soğuk kahverengi cüceyi buldu. 7,2 ışık yılı uzakta, sıcaklığı −48 ile −13 °C arasında.",
+     "src": [
+      "Wikipedia",
+      "https://en.wikipedia.org/wiki/Wide-field_Infrared_Survey_Explorer"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "IRSA",
+    "url": "https://irsa.ipac.caltech.edu/Missions/wise.html",
+    "open": true
+   }
+  },
+  {
+   "key": "spherex",
+   "norad": 63182,
+   "missions": [
+    "2025-047"
+   ],
+   "who": "SPHEREx",
+   "images": [
+    {
+     "f": "spherex-first",
+     "w": 1280,
+     "h": 829,
+     "d": "2025-03-27",
+     "whole": true,
+     "nasa": true,
+     "credit": "NASA/JPL-Caltech",
+     "src": "https://images.nasa.gov/details/PIA26280",
+     "en": {
+      "t": "First pictures",
+      "x": "One exposure from its six detectors. The top three and the bottom three show the same area of sky, about 20 times wider than the full Moon.",
+      "l": "Infrared",
+      "c": "Assigned: each infrared wavelength has its own colour, 102 in all."
+     },
+     "tr": {
+      "t": "İlk görüntüler",
+      "x": "Altı algılayıcıdan tek poz. Üstteki üç ve alttaki üç görüntü gökyüzünün aynı yerini gösteriyor; genişliği dolunayın yaklaşık 20 katı.",
+      "l": "Kızılötesi",
+      "c": "Atanmış: her kızılötesi dalga boyuna bir renk, toplam 102."
+     }
+    },
+    {
+     "f": "spherex-lmc",
+     "w": 1280,
+     "h": 719,
+     "d": "2025-04",
+     "nasa": true,
+     "credit": "NASA/JPL-Caltech",
+     "src": "https://images.nasa.gov/details/PIA26352",
+     "en": {
+      "t": "A hidden dust cloud",
+      "x": "Dust in the Large Magellanic Cloud, a small galaxy near ours. It shows up at this one wavelength.",
+      "l": "Infrared, 3.29 micrometres",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Gizli toz bulutu",
+      "x": "Yakınımızdaki küçük gökada Büyük Macellan Bulutu’nda toz. Bu tek dalga boyunda ortaya çıkıyor.",
+      "l": "Kızılötesi, 3,29 mikrometre",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "spherex-vela",
+     "w": 1280,
+     "h": 633,
+     "d": "2025-07-02",
+     "pub": true,
+     "nasa": true,
+     "credit": "NASA/JPL-Caltech",
+     "src": "https://images.nasa.gov/details/PIA26354",
+     "en": {
+      "t": "Vela Molecular Ridge",
+      "x": "The yellow patch at right is RCW 36, gas and dust glowing in the light of nearby stars.",
+      "l": "Infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Yelken Moleküler Sırtı",
+      "x": "Sağdaki sarı bölge RCW 36: yakındaki yıldızların ışınımıyla parlayan gaz ve toz.",
+      "l": "Kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "It finished its first map of the whole sky in December 2025, in 102 infrared colours.",
+     "tr": "Bütün gökyüzünün ilk haritasını Aralık 2025’te tamamladı: 102 kızılötesi renkte.",
+     "src": [
+      "NASA/JPL",
+      "https://www.jpl.nasa.gov/news/nasas-spherex-observatory-completes-first-cosmic-map-like-no-other"
+     ]
+    },
+    {
+     "en": "A huge cloud of carbon dioxide surrounds the interstellar comet 3I/ATLAS, reaching more than 300,000 km from it.",
+     "tr": "Yıldızlararası kuyruklu yıldız 3I/ATLAS’ın çevresinde, 300.000 km’den öteye uzanan dev bir karbondioksit bulutu var.",
+     "src": [
+      "arXiv",
+      "https://arxiv.org/abs/2512.07318"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "IRSA",
+    "url": "https://irsa.ipac.caltech.edu/Missions/spherex.html",
+    "open": true
+   }
   }
  ]
 }

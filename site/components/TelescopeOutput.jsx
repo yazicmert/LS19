@@ -4,6 +4,7 @@ import DATA from '@/data/teleskop.json';
 import { t, dateText } from '@/lib/i18n';
 import { ArrowOut } from '@/components/Icon';
 
+const NASA = 'https://www.nasa.gov/nasa-brand-center/images-and-media/';
 const LIC = { 'CC BY-SA 3.0 IGO': 'https://creativecommons.org/licenses/by-sa/3.0/igo/' };
 
 export default function TelescopeOutput({ lang, norad = null, mission = null }) {
@@ -19,11 +20,11 @@ export default function TelescopeOutput({ lang, norad = null, mission = null }) 
             <li key={m.f}><figure className="tel__f">
               <a className={`tel__a${m.whole ? ' tel__a--all' : ''}`} href={`/gozlem/${m.f}.webp`}><img src={`/gozlem/${m.f}-k.webp`} width={m.w} height={m.h} alt={x.t} loading="lazy" decoding="async" /></a>
               <figcaption>
-                <strong className="tel__t">{x.t}</strong><span className="mono tel__d">{m.pub ? S.pub(dateText(lang, m.d)) : /^\d{4}-\d\d-\d\d$/.test(m.d) ? dateText(lang, m.d) : m.d.slice(0, m.d.includes('–') ? undefined : 4)}</span>
+                <strong className="tel__t">{x.t}</strong>{m.d ? <span className="mono tel__d">{m.pub ? S.pub(dateText(lang, m.d)) : /^\d{4}-\d\d-\d\d$/.test(m.d) ? dateText(lang, m.d) : /^\d{4}-\d\d$/.test(m.d) ? dateText(lang, m.d) : m.d}</span> : null}
                 <p>{x.x}</p>
                 {x.l ? <p className="tel__m">{S.light}: {x.l}</p> : null}
                 {x.c ? <p className="tel__m">{S.colour}: {x.c}</p> : null}
-                <p className="tel__m">{S.credit}: <span lang="en">{m.credit}</span>. <a href={m.src} rel="noopener">{S.original}<ArrowOut size={11} /></a> ({m.lic ? <><a href={LIC[m.lic]} rel="license noopener">{m.lic}</a>, {S.resized}</> : S.pd})</p>
+                <p className="tel__m">{S.credit}: <span lang="en">{m.credit}</span>{/\.$/.test(m.credit) ? '' : '.'} <a href={m.src} rel="noopener">{S.original}<ArrowOut size={11} /></a> ({m.lic ? <><a href={LIC[m.lic]} rel="license noopener">{m.lic}</a>, {S.resized}</> : m.nasa ? <><a href={NASA} rel="license noopener">{S.nasa}</a>, {S.resized}</> : S.pd})</p>
               </figcaption>
             </figure></li>
           ); })}
