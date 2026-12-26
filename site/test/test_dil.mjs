@@ -41,7 +41,7 @@ const org = Object.values(veri('satcat.json').orgs).flat().filter((x) => /^Unkno
 check('uydu kurumları: "Unknown …" kayıtları ve Türk kurumları Türkçe sayfada Türkçe, İngilizcede değişmez', !kalan.length && orgText('tr', 'Istanbul Technical University (?)') === 'İstanbul Teknik Üniversitesi (?)' && orgText('en', 'MND') === 'MND' && orgText('tr', 'NASA') === 'NASA', kalan.join(', '));
 check('Vikipedi bağlantısı kendi dilini söyler', I.wikiName('tr', 'https://fr.wikipedia.org/wiki/X') === 'Vikipedi (Fransızca)' && I.wikiName('en', 'https://en.wikipedia.org/wiki/X') === 'Wikipedia');
 const cfg = await al('lib/config.js');
-check('LS19 bağlantısı sitedeki dille açılır; görev listesi isteği sürüm taşır', cfg.ls19('tr').endsWith('/?lang=tr') && cfg.ls19('en', 'mode=lab').endsWith('/?mode=lab&lang=en') && /surumlu\(/.test(oku('components/MissionBrowser.jsx')) && /surumlu\(/.test(oku('components/SiteSearch.jsx')) && /import \{[^}]*surumlu/.test(oku('components/TrajectoryScene.jsx')));
+check('LS19 bağlantısı sitedeki dille açılır; görev listesi isteği sürüm taşır', cfg.ls19('tr').endsWith('/?lang=tr') && cfg.ls19('en', 'mode=lab').endsWith('/?mode=lab&lang=en') && /surumlu\(/.test(oku('components/MissionBrowser.jsx')) && /surumlu\(/.test(oku('components/SiteSearch.jsx')) && /import \{[^}]*surumlu/.test(oku('components/trajectoryScene3d.js')));
 
 // 5) çeviriler
 const T = Object.entries(veri('ceviri-tr.json').items).filter(([k]) => k.startsWith('as:')), kotu = T.filter(([, v]) => /[;,(] ?d\. \d|uçuş cerrahı|uçuş(?:un|unun) gazisi|Sefer'ün|UUİ|Yıldız Kenti|\(CCP\)/.test(v.tr)).map(([k]) => k);
