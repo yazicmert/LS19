@@ -471,10 +471,10 @@ check('sitemap ve robots: her sayfa her dilde; önizleme adreslerinde tarama kap
 
 // görev sayfası: ulaşılan yörünge (3B, ölçekli)
 {
-  const MO = rd('../../site/components/MissionOrbit.jsx'), MP = rd('../../site/app/[lang]/missions/[id]/page.jsx');
+  const MO = rd('../../site/components/MissionOrbit.jsx'), MP = rd('../../site/components/missionSections.jsx');
   check('görev sayfası: ulaşılan yörünge görünümü (istemci bileşeni, three tembel, dokulu Dünya, CSS renkleri, azaltılmış hareket); kaçış, derin uzay ve alt yörüngede çizilmez; iki dilde gvo',
     /^'use client'/.test(MO) && /import\('three'\)/.test(MO) && /earth_day_lo\.webp/.test(MO) && /prefers-reduced-motion/.test(MO) && /tok\('--on-cobalt'\)/.test(MO) && !/#[0-9a-fA-F]{6}\b/.test(MO.replace(/0xffffff/g, ''))
-    && /<MissionOrbit /.test(MP) && /'EEO', 'DSO', 'SUB'/.test(MP) && /hasOrb = !closed/.test(MP)
+    && /<MissionOrbit /.test(MP) && /'EEO', 'DSO', 'SUB'/.test(MP) && /if \(closed \|\| !reachedOrbit\(m\)/.test(MP)
     && [en, tr].every((x) => x.gvo && x.gvo.hint && x.gvo.loading && x.gvo.error && x.gvo.noteMol && x.gvo.noteCirc && x.gvo.noteNom && x.gvo.note(false) !== x.gvo.note(true) && /500/.test(x.gvo.alt('500', '900', '51.6', 'X'))));
 }
 
@@ -638,7 +638,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && !!(trk('mars', '2011-070') && trk('mars', '2011-070').file && rmin(yol(trk('mars', '2011-070').file).seg[0]) < 1.01) && yol(trk('mars', '2005-029').file).seg.some((s) => s.kind === 'science')
     && (YJ.moons.saturn || []).some((m) => m.slug === 'titan' && Math.abs(m.a - 20.98) < 0.2));
   check('yollar sahnesi: gezegen, uydu ve araç sayfalarında; renkler belirteçten; haftalık iş akışında', /TrajectoryScene/.test(rd('../../site/app/[lang]/planets/[slug]/page.jsx')) && /TrajectoryScene/.test(rd('../../site/app/[lang]/planets/[slug]/[moon]/page.jsx'))
-    && /CraftTrajectories/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /--on-cobalt/.test(rd('../../site/components/TrajectoryScene.jsx')) && /yollar\.mjs/.test(rd('../../.github/workflows/site-veri.yml')));
+    && /CraftTrajectories/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')) && /--on-cobalt/.test(rd('../../site/components/trajectoryScene3d.js')) && /yollar\.mjs/.test(rd('../../.github/workflows/site-veri.yml')));
   // küçük cisim görevleri (data/planets.json small: JPL SBDB + GCAT; yollar cismin şekil modeli çevresinde)
   const SB = PJ.small || [], sbOf = (slug) => SB.find((x) => x.slug === slug) || {}, sbR = (slug) => (sbOf(slug).D || 1) / 2;
   check('küçük cisimler: ≥ 15 cisim; Bennu’da OSIRIS-REx yörünge + iniş, 67P’de Rosetta, Didymos’ta DART çarpması; tahmini çaplar işaretli; şekil modeli adresi',
@@ -651,7 +651,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     Math.abs(rmin(yol(trk('sb/steins', '2004-006').file).seg[0]) * sbR('steins') - sbR('steins') - 600) < 200
     && Math.abs(rmin(yol(trk('sb/lutetia', '2004-006').file).seg[0]) * sbR('lutetia') - sbR('lutetia') - 3164) < 300
     && rmin(yol(trk('sb/bennu', '2016-055').file).seg[0]) < 3 && YJ.bodies['sb/bennu'].wd > 0 && YJ.bodies.mercury.sun.length > 120);
-  const sbPage = rd('../../site/app/[lang]/planets/small-bodies/[slug]/page.jsx'), tjs = rd('../../site/components/TrajectoryScene.jsx');
+  const sbPage = rd('../../site/app/[lang]/planets/small-bodies/[slug]/page.jsx'), tjs = rd('../../site/components/trajectoryScene3d.js');
   check('küçük cisim sayfaları: dizin ve kayıt (şekil modeli, yollar, görevler); sahnede şekil modeli; araç sayfası, asteroit kaydı, arama, site haritası bağlı; iki dilde',
     fs.existsSync(new URL('../../site/app/[lang]/planets/small-bodies/page.jsx', import.meta.url)) && /TrajectoryScene/.test(sbPage) && /ModelViewer/.test(sbPage) && /MissionTable/.test(sbPage)
     && /body\.model/.test(tjs) && /GLTFLoader/.test(tjs) && /small-bodies/.test(rd('../../site/components/Place.jsx')) && /small-bodies/.test(rd('../../site/components/AsteroidRecord.jsx'))
@@ -663,7 +663,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     GV.length >= 7000 && GV.every((m, i) => !i || GV[i - 1].d <= m.d) && new Set(GV.map((m) => m.id)).size === GV.length && GV.every((m) => !m.tag || m.id === MI.missionId(m.tag))
     && gv('1957 ALP').d === '1957-10-04' && gv('1957 ALP').cc.includes('SU') && gv('1961 MU').kind === 'crew' && gv('1969-059').kind === 'crew' && gv('1969-059').n === 'Apollo 11'
     && gv('2004-006').kind === 'planet' && gv('2004-006').cr === '2004-006' && GV.filter((m) => m.kind === 'crew').length >= 300 && GV.every((m) => ['S', 'F', 'P'].includes(m.ok) && Array.isArray(m.p) && m.cc.length));
-  const gvPage = rd('../../site/app/[lang]/missions/[id]/page.jsx'), gvLib = rd('../../site/lib/gorevler.js');
+  const gvPage = rd('../../site/app/[lang]/missions/[id]/page.jsx') + rd('../../site/components/missionSections.jsx'), gvLib = rd('../../site/lib/gorevler.js');
   check('görev sayfaları: dizin (API ile sayfalı süzme: tür, ülke, on yıl, sonuç, roket) ve kayıt; menü, arama, site haritası, haftalık iş akışı; uydu, üs, roket ve araç sayfalarından bağlı; iki dilde',
     fs.existsSync(new URL('../../site/app/[lang]/missions/page.jsx', import.meta.url)) && /MissionBrowser/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /ElementBlock/.test(gvPage)
     && /parseMsQuery/.test(rd('../../site/app/api/missions/route.js')) && ['kind', 'country', 'decade', 'ok', 'lv'].every((k) => gvLib.includes(`${k}:`)) && /\['missions', `\/\$\{lang\}\/missions`\]/.test(rd('../../site/components/Masthead.jsx'))
@@ -681,7 +681,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const CEV = JSON.parse(rd('../../site/data/ceviri-tr.json')), cevPage = rd('../../site/app/[lang]/astronauts/[slug]/page.jsx');
   check('Türkçe çeviriler: her kayıt özetli ve İngilizce ay adı içermez; astronot ve görev sayfasında Türkçe metin, makine çevirisi notu ve özgün metin; betik denetimli ve kaldığı yerden sürer',
     Object.values(CEV.items).every((x) => /^[0-9a-f]{12}$/.test(x.h) && x.tr && !/\b(January|February|March|April|June|July|August|September|October|November|December)\b/.test(x.tr.replace(/Long March/g, '')))
-    && /trOf\(`as:/.test(cevPage) && /trOf\(`ms:/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')) && /as__orig/.test(cevPage) && !!tr.as.mtNote && !!en.as.orig
+    && /trOf\(`as:/.test(cevPage) && /trOf\(`ms:/.test(rd('../../site/components/missionSections.jsx')) && /as__orig/.test(cevPage) && !!tr.as.mtNote && !!en.as.orig
     && /function check\(src, tr\)/.test(rd('../../site/scripts/ceviri.mjs')) && /thinking: false/.test(rd('../../site/scripts/ceviri.mjs')));
   // insanlı uçuşlar ve astronotlar (data/insanli.json: Launch Library 2; ekip görev kayıtlarına bağlı)
   const INS = JSON.parse(rd('../../site/data/insanli.json')), asr = (s) => INS.astronauts.find((a) => a.slug === s) || {};
@@ -828,8 +828,8 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
 }
 
 check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 3B yörünge bölümü; yer adı yardımcısı iki sayfada ortak',
-  (() => { const ms = rd('../../site/app/[lang]/missions/[id]/page.jsx'), cr = rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'), pl = rd('../../site/components/Place.jsx'), pn = rd('../../site/lib/placeName.js');
-    return /CraftTrajectories/.test(ms) && /craftScenes\(m\.cr\)/.test(ms) && /<Place /.test(ms) && /m\.to/.test(ms) && /components\/Place'/.test(ms) && /components\/Place'/.test(cr)
+  (() => { const ms = rd('../../site/components/missionSections.jsx'), cr = rd('../../site/app/[lang]/planets/craft/[id]/page.jsx'), pl = rd('../../site/components/Place.jsx'), pn = rd('../../site/lib/placeName.js');
+    return /CraftTrajectories/.test(ms) && /craftScenes\(m\.cr\)/.test(ms) && /<Place /.test(ms) && /m\.to/.test(ms) && /\.\/Place'/.test(ms) && /components\/Place'/.test(cr)
       && !/function placeName/.test(cr) && !/function placeName/.test(ms) && /export function placeName/.test(pn) && /lib\/placeName'/.test(pl) && /planets\/small-bodies\//.test(pl) && /earth/.test(pl) && /L\.tj\.craftTitle/.test(ms); })());
 // 5x) görev ve astronot istatistiği (/missions/stats)
 {
@@ -873,7 +873,7 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     /programGroups/.test(gp) && /ElementBlock/.test(gs) && ['Σ', '✓', '✗', 't₀', 'tₙ', 'i:globe', 'i:rocket', 'i:flag'].every((s) => gs.includes(`['${s}'`)) && !/\[''\s*,/.test(gs) && /gvp__bars/.test(gs) && /\/missions\/\$\{m\.id\}/.test(gs) && /generateStaticParams/.test(gs) && /dynamicParams = true/.test(gs)
     && /generateStaticParams\(\) \{ return \[\]; \}/.test(gs) && /notFound\(\)/.test(gs) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(gs + gp) && !/use client/.test(gs + gp));
   check('programlar bağlı: görev sayfasında "Program: X" bağlantısı; görev dizininden dizine; site haritası (dizin + her program); site araması (sayfa + program grubu); iki dilde gvp',
-    /programOfMission\(m\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')) && /missions\/programs`\}>\{L\.gvp\.link\}/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /'\/missions\/programs'/.test(rd('../../site/app/sitemap.js')) && /PROGRAMS\.map\(\(p\) => \[`\/missions\/programs\/\$\{p\.slug\}`/.test(rd('../../site/app/sitemap.js'))
+    /programOfMission\(m\)/.test(rd('../../site/components/missionSections.jsx')) && /missions\/programs`\}>\{L\.gvp\.link\}/.test(rd('../../site/app/[lang]/missions/page.jsx')) && /'\/missions\/programs'/.test(rd('../../site/app/sitemap.js')) && /PROGRAMS\.map\(\(p\) => \[`\/missions\/programs\/\$\{p\.slug\}`/.test(rd('../../site/app/sitemap.js'))
     && /\['\/missions\/programs', L\.gvp\.title\]/.test(rd('../../site/components/SiteSearch.jsx')) && /data\.pr/.test(rd('../../site/components/SiteSearch.jsx')) && /pr: PROGRAMS\.map/.test(rd('../../site/app/search.json/route.js'))
     && ['title', 'description', 'lead', 'groups', 'groupLead', 'card', 'on', 'rows', 'cols', 'note', 'link', 'searchGroup'].every((k) => en.gvp[k] && tr.gvp[k]) && en.gvp.on('Apollo') === 'Programme: Apollo' && tr.gvp.on('Apollo') === 'Program: Apollo' && Object.keys(en.gvp.rows).join() === Object.keys(tr.gvp.rows).join());
 }
@@ -975,7 +975,7 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   const es = [...TM.matchAll(/'(\d{4}-\d{3})': ([CS])\('([a-z0-9_]+)'/g)], ls = rd('../../tools/model/arac_modelleri.txt'), MJ = rd('../../site/scripts/modeller.mjs');
   check('teleskop 3B: her eşleme gezegen aracı olmayan bir göreve gider; model dosyası pakette, kaynağı listede ya da kurulan uydu modeli',
     es.length >= 8 && es.every(([, id, t, k]) => MS2.has(id) && !MS2.get(id).cr && (t === 'C' ? VP.arac.dosyalar[`web/models/craft/${k}.glb`] && ls.includes(`\n${k}|`) : VP.uydu.dosyalar[`web/models/sats/${k}.glb.gz`] && MJ.includes(`'${k}'`)))
-    && /telModel\(m\.id\)/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')));
+    && /telModel\(m\.id\)/.test(rd('../../site/components/missionSections.jsx')));
 }
 // uyduların aletleri: data/uydu-alet.json, lib/aletler.js, components/Instruments.jsx
 {
