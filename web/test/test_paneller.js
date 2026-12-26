@@ -87,8 +87,8 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   let ileti = ''; T.onToast = (m) => { ileti = m; }; const dolu = T.add(9999);
   check('sınırda ekleme reddedilir ve söylenir; kaydedilen liste yeniden aynen okunur', dolu === false && /dolu/.test(ileti) && new Tracker(sahne, new El(), sats).watch.length === TAKIP_MAX);
   // liste katalogdan önce kurulur; katalog gelince (geçişler çizilirken liste yeniden kurulmaz) ad saniyelik yenilemeyle yerleşir
-  const kayit = sats.recordOf; sats.recordOf = () => null; T.watch = [25544]; ui.renderWatch(); const satir = $('#watchList').children[0], adi = () => satir.querySelector('.wname').textContent, once = adi();
-  sats.recordOf = kayit; liste.set('#watchList .witem', [satir]); ui.renderWatchValues(Date.now()); check('takip satırının adı katalog gelince yerleşir', once === 'NORAD 25544' && adi() === 'ISS (ZARYA)'); liste.delete('#watchList .witem');
+  const kayit = sats.recordOf; sats.recordOf = () => null; check('katalog gelmeden de istasyon adıyla yazılır', T.name(25544) === 'ISS (ZARYA)' && T.name(101) === 'NORAD 101'); T.watch = [101]; ui.renderWatch(); const satir = $('#watchList').children[0], adi = () => satir.querySelector('.wname').textContent, once = adi();
+  sats.recordOf = () => ({ OBJECT_NAME: 'DENEME 1' }); liste.set('#watchList .witem', [satir]); ui.renderWatchValues(Date.now()); check('takip satırının adı katalog gelince yerleşir', once === 'NORAD 101' && adi() === 'DENEME 1'); liste.delete('#watchList .witem'); sats.recordOf = kayit; T.watch = [25544];
   { T.watch = [25544]; T.passes = []; const d0 = ui.gecisDurumu(); sats.hata = true; sats.aramaNotu = () => 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.'; const d1 = ui.gecisDurumu(); ui.renderPasses(); check('uydu verisi alınamayınca geçiş kartı beklemede kalmaz', d0 === 'veri' && d1 === 'verihata' && /alınamadı/.test($('#passList').textContent), [d0, d1].join()); sats.hata = false; }
   // konum formu: enlem değişince başlayan geçiş hesabı biterken boylam yazılıyor
   sats.byId = new Map(); T.watch = [25544]; T.renkVer(25544); ui.render();

@@ -14,7 +14,7 @@ import { WGS84_F } from './geo.js';
 export const EARTH_E2 = WGS84_F * (2 - WGS84_F);
 // kaynak düğmesinin metni: yalnız gerçekten çizilen katman, çözünürlüğü (çizilen en ince seviye) ve varsa tarihi; seçilen ayrıntı daha çizilmiyorsa nedeni.
 // kat: 'weld' | 'hls' | 'bm' | 'temel', m: çözünürlük (m), gunler: HLS parçalarının günleri, secili: seçilen kaplama, want / pending: seçilen katmanın durumu
-const gunYaz = (g) => dateFormat({ day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(g + 'T00:00:00Z'));
+const gunYaz = (g) => dateFormat({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(g + 'T00:00:00Z'));
 const araYaz = (a, b) => (a === b ? gunYaz(a) : `${gunYaz(a)} – ${gunYaz(b)}`);
 const ikiHane = (x) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.round(x / k) * k; };       // iki anlamlı hane
 export function yuzeyMetni({ kat, m, gunler = [], secili = 'bm', want = 0, pending = 0 }) {

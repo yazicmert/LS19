@@ -108,7 +108,7 @@ export class Tracker {
     const ms = E.utcMsFromT(t), pv = P.propagate(rec, ms); if (!pv) return null;
     return E.mv(EO.temeToIcrf(E.jdTdb(t)), pv.p);
   }
-  name(id) { const o = this.sats.recordOf(id); return HALK_ADI[id] || (o ? o.OBJECT_NAME : `NORAD ${id}`); }
+  name(id) { const o = this.sats.recordOf(id); return HALK_ADI[id] || (o ? o.OBJECT_NAME : +id === 25544 ? 'ISS (ZARYA)' : `NORAD ${id}`); }
 
   // ---------------------------------------------------------------- geçişler (gerçek "şimdi"den 3 gün)
   // Tarama zaman dilimlerine bölünür (dilim ≤ ~8 ms, aralarda tarayıcıya dönülür): 3 günlük tarama uydu başına ~90 ms'dir ve eskiden hepsi tek uzun görevdi.
