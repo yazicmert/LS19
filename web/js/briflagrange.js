@@ -154,7 +154,7 @@ export class LagrangeBrief extends BriefShell {
     if (se) { this.placePin('S', E.sunPos(t), 'Güneş'); show.add('S'); }
     this.placePin('E', [0, 0, 0], 'Dünya', null, { up: !!c.sys }); show.add('E');                     // bütün sistemde Dünya'nın adı üstte: yanlar L1/L2 (Güneş–Dünya: üst üste) ve L3 adlarına kalır
     if (!se) { this.placePin('M', E.moonPos(t), 'Ay', null, { up: !!c.sys }); show.add('M'); }                  // bütün sistemde L1 solda, L2 sağda: Ay'ın adı üstte
-    this.ringKm = F.D;
+    this.ringKm = F.D; c.sigKm = c.sys ? (se ? 1.02 : 1.17) * F.D : 0;
     const lft = lagrangeLeft(P, (q) => this.screenX(F.geo(q))), narrow = this.h.world.canvas && this.h.world.canvas.clientWidth <= 700;
     for (const p of P) {
       const on = p.id === this.sel.point, pick = c.k === 'nokta' && !on ? () => this.pickPoint(p.id) : null;

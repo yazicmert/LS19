@@ -49,7 +49,7 @@ export class BriefShell {
     this.kind = kind; this.active = true; this.root.hidden = false; this.waiting = false;
     document.body.classList.add('briefing'); document.body.dataset.brief = this.id;
     const W = this.h.world;
-    this.saved = { camObj: W.cam, cam: { ...W.cam }, vis: (this.o.hide || []).map((k) => [k, W[k] && W[k].visible]) };
+    this.saved = { camObj: W.cam, cam: { ...W.cam }, fov: W.camera && W.camera.fov, vis: (this.o.hide || []).map((k) => [k, W[k] && W[k].visible]) };
     this.onOpen(kind);
     this.intro(kind);
   }
@@ -63,7 +63,10 @@ export class BriefShell {
     if (this.saved) for (const [k, v] of this.saved.vis) if (W[k] && v != null) W[k].visible = v;
     // başka alana geçildi: kamera eski hâline. Kayıt, brifingin açıldığı motorun kamera nesnesine yazılır: deney değişince motor da değiştiyse
     // (Ay görevi ↔ gökyüzü; app.js switchEngine world.cam'i değiştirir) bir motorun kamerası ötekine sızmaz
-    if (how === 'away') { if (this.saved) Object.assign(this.saved.camObj || W.cam, this.saved.cam); }
+    // Gökyüzü motorunda otomatik kamera yoktur: orada her kapanışta eski kameraya dönülür (kamera kuran düğmeler kapanıştan sonra kurar)
+    if (how === 'away' || W.skyMode) {
+      const s = this.saved; if (s) { Object.assign(s.camObj || W.cam, s.cam); if (s.cam.userFov && s.fov && s.camObj === W.cam && W.camera) { W.camera.fov = s.fov; W.camera.updateProjectionMatrix(); } }
+    }
     else Object.assign(W.cam, { auto: true, key: '' });                    // otomatik kamera deneyin anına göre yeniden seçer
     if (this.h.onClose) this.h.onClose(how, this.id);
   }
@@ -243,11 +246,17 @@ export class BriefShell {
     this.frameExtra(c, x);
     this.viewOffset(W);
     // dikey ekran (telefon): yatay görüş dar, cisim ve sistem sığsın diye uzaklaşılır
-    const asp = W.camera ? W.camera.aspect : 1.6, dist = c.dist * (asp < 1 ? this.portraitScale(c, asp) : 1);
+    const asp = W.camera ? W.camera.aspect : 1.6, dist = Math.max(c.dist * (asp < 1 ? this.portraitScale(c, asp) : 1), this.yanSigdir(W, c));
     const cur = W.cam, k = 1 - Math.exp(-dt / 0.45), wrap = (q) => Math.atan2(Math.sin(q), Math.cos(q));
     if (cur.mode !== c.mode || (c.focus && cur.focus !== c.focus)) Object.assign(cur, { mode: c.mode, az, el: elv, dist }, c.focus ? { focus: c.focus } : {});
     else Object.assign(cur, { az: cur.az + wrap(az - cur.az) * k, el: cur.el + (elv - cur.el) * k, dist: Math.exp(Math.log(cur.dist) + (Math.log(dist) - Math.log(cur.dist)) * k) });
-    cur.auto = false;
+    cur.auto = false; cur.userFov = false;                                            // elle yakınlaştırılmış görüş açısı brifinge taşınmaz
+  }
+  // kart yandayken sahnenin yarı genişliği (sigKm) karttan artan alana sığar; 56 piksel: işaretin adı
+  yanSigdir(W, c) {
+    const { w, h } = this.olcu || {}; if (!c.sigKm || !(w > 700) || this.root.classList.contains('is-intro')) return 0;
+    const px = Math.max(60, (w - (this.card.offsetWidth || 432) - 14) / 2 - 56);
+    return c.sigKm * (h / 2) / (Math.tan(W.camera.fov * Math.PI / 360) * px);
   }
   keepVisible() { return false; }
   aim() { return null; }

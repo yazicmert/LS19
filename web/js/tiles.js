@@ -170,8 +170,8 @@ export class TileLayer {
         const f = smooth((now - e.fade0) / (this.fadeMs ?? FADE_MS)), u = m.material.uniforms;
         if (f < 1 && (!e.par || this.cache.get(e.par.n.key) === e.par)) {
           u.tileFade.value = f; if (e.par) e.par.last = this.frame;                                           // ata geçiş bitene dek bellekte kalsın
-          const tr = !!this.overlay && !e.par; if (m.material.transparent !== tr) m.material.transparent = tr; fading++;
-        } else { u.tileFade.value = 1; u.pHas.value = 0; u.parentMap.value = e.tex; if (m.material.transparent) m.material.transparent = false; e.par = null; e.fade0 = -1e9; }
+          const tr = !!this.overlay && !e.par; if (m.material.transparent !== tr) { m.material.transparent = tr; m.renderOrder = tr ? -1 : 1; } fading++;        // saydamken atmosfer kabuğundan (0) önce çizilir: pusu silmesin
+        } else { u.tileFade.value = 1; u.pHas.value = 0; u.parentMap.value = e.tex; if (m.material.transparent) { m.material.transparent = false; m.renderOrder = 1; } e.par = null; e.fade0 = -1e9; }
       }
       if (!vis.has(n.key)) m.visible = true;
       next.add(n.key);

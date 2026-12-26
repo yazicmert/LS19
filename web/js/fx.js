@@ -128,14 +128,14 @@ const VS_PART = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute float aSize; attribute float aAlpha;
-uniform float scalePx;
+uniform float scalePx, maxPx;
 varying float vA;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   float d = max(1e-7, -mv.z);
   float px = aSize * 0.001 / d * scalePx;
-  gl_PointSize = clamp(px, 0.0, 192.0);
+  gl_PointSize = clamp(px, 0.0, maxPx);
   vA = px < 0.8 ? 0.0 : aAlpha;
   #include <logdepthbuf_vertex>
 }`;
@@ -161,7 +161,7 @@ export class Particles {
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aAlpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
     g.setDrawRange(0, 0);
     this.mat = new THREE.ShaderMaterial({ vertexShader: VS_PART, fragmentShader: FS_PART, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      uniforms: { scalePx: { value: 800 }, uColor: { value: new THREE.Color(...color) }, uLit: { value: 1 } } });
+      uniforms: { scalePx: { value: 800 }, maxPx: { value: 192 }, uColor: { value: new THREE.Color(...color) }, uLit: { value: 1 } } });
     this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false;
     this.group = new THREE.Group(); this.group.scale.setScalar(KM); this.group.add(this.points);
   }
@@ -194,5 +194,5 @@ export class Particles {
     geo.attributes.position.needsUpdate = geo.attributes.aSize.needsUpdate = geo.attributes.aAlpha.needsUpdate = true;
     this.group.visible = n > 0;
   }
-  setView(heightPx, fovDeg) { this.mat.uniforms.scalePx.value = (heightPx / 2) / Math.tan(fovDeg * Math.PI / 360); }
+  setView(heightPx, fovDeg, oran = 1) { this.mat.uniforms.scalePx.value = (heightPx / 2) / Math.tan(fovDeg * Math.PI / 360); this.mat.uniforms.maxPx.value = 192 * oran; }
 }

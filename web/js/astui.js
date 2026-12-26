@@ -21,7 +21,12 @@ export class AstUI {
     this.renderCatalog();
   }
   openLab(i, opts) { if (this.openLabCb) this.openLabCb(i, opts); }
-  update(eye) { if (this.deflect) this.deflect.update(eye); }              // 3B saptırma yolları (kare başına)
+  update(eye) {
+    if (this.deflect) this.deflect.update(eye);
+    // kamera bir asteroidi izlerken seçim değişti ya da kalktı: odak yeni seçime geçer, seçim yoksa Güneş sistemi görünümüne döner
+    const A = this.asts, c = this.world.cam, f = c.mode === 'FOCUS' && c.focus;
+    if (eye && f && f.kind === 'ast' && f.des && A.C && f.des !== A.C.des[A.sel]) { if (A.sel >= 0) this.follow(A.sel); else this.setCam('SOLAR'); }
+  }              // 3B saptırma yolları (kare başına)
 
   // ---------------------------------------------------------------- katalog
   renderCatalog() {
@@ -67,7 +72,7 @@ export class AstUI {
   follow(i) {
     const A = this.asts; A.select(i);
     const R = (A.diam(i) || 0.1) / 2;
-    this.focusOn({ kind: 'ast', fn: (t) => A.selPos(t), R }, Math.max(8 * R, 30));
+    this.focusOn({ kind: 'ast', des: A.C.des[i], fn: (t) => A.selPos(t), R }, Math.max(8 * R, 30));
     // Güneş'in aydınlattığı yandan bak (ekliptik tabanlı odak çerçevesi)
     const [r] = A.helio(i, this.getT()), n = Math.hypot(...r), d = r.map((x) => -x / n);
     const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];

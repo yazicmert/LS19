@@ -13,7 +13,7 @@ import { SatModels, modelFor, MOON_MODELS, MODELS, showDist } from './satmodels.
 import { SatInstancer } from './satinstancer.js';
 import { FAMILIES } from './satfamilies.js';
 import { loadHist, dataVersion, decayOf } from './decayhist.js';
-import { placeScreenLabel } from './screenlabel.js';
+import { placeScreenLabel, ortulu } from './screenlabel.js';
 import { workerOpts, t as tr, hataMetni } from './i18n.js';
 import { fmt } from './format.js';
 
@@ -33,6 +33,14 @@ const MOON_SATS = [
 const BILINEN = { 'uluslararasi uzay istasyonu': 25544, 'international space station': 25544, tiangong: 48274, hubble: 20580, chandra: 25867, fermi: 33053 };          // arama.js fold biçiminde
 const VALID_DAYS = 30;                              // GP verisinin geçerli sayılacağı süre (± gün)
 
+// yerden bakışta yörünge çizgisinin ufkun üstünde kalan (tek ve kesintisiz) parçası
+export function ufukUstu(P, eye) {
+  const n = P.length, ust = P.map((q) => (q[0] - eye[0]) * eye[0] + (q[1] - eye[1]) * eye[1] + (q[2] - eye[2]) * eye[2] > 0);
+  if (ust.every(Boolean)) return P;
+  const s = ust.findIndex((v, k) => v && !ust[(k - 1 + n) % n]), out = []; if (s < 0) return out;
+  for (let k = 0; k < n && ust[(s + k) % n]; k++) out.push(P[(s + k) % n]);
+  return out;
+}
 const VS = `
   #include <common>
   #include <logdepthbuf_pars_vertex>
@@ -52,7 +60,7 @@ const VS = `
     // yerden bakışta yıldız gibi sabit boy; Dünya'nın gölgesindekiler soluk (gözle görülmez)
     gl_PointSize = obsView > 0.5 ? max(1.6, sz * 0.75) * px : sz * px * clamp(pow(18000.0 / max(d, 1.0), 0.65), 1.0, 7.0);
     float a = dot(p, sunDir); vLit = (a < 0.0 && length(p - a * sunDir) < 6378.0) ? 0.22 : 1.0; if (obsView < 0.5) vLit = 1.0;
-    vCol = col; vOn = (on > 0.5 && r == r && d > nearHide) ? 1.0 : 0.0;   // 3B modeli çizilen uydunun (ve ona kenetli araçların) noktası gizli
+    vCol = col; vOn = (on > 0.5 && r == r && d > nearHide && (obsView < 0.5 || dot(p - eye, eye) > 0.0)) ? 1.0 : 0.0;   // 3B modeli çizilen uydunun (ve ona kenetli araçların) noktası gizli
     if (vOn < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     #include <logdepthbuf_vertex>
   }`;
@@ -142,7 +150,7 @@ export class SatLayer {
     this.worker.onmessage = (e) => this.onMsg(e.data);
     this.soru = new IsciSoru(this.worker, 'uydu iş parçacığı çalışmadı');
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { eye: { value: new THREE.Vector3() }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, obsView: { value: 0 }, nearHide: { value: 0 }, dt: { value: 0 }, mu: { value: E.MU_E }, px: { value: window.devicePixelRatio || 1 },
+      uniforms: { eye: { value: new THREE.Vector3() }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, obsView: { value: 0 }, nearHide: { value: 0 }, dt: { value: 0 }, mu: { value: E.MU_E }, px: { value: Math.min(window.devicePixelRatio || 1, 2) },
         mask: { value: this.mask.slice() }, sizes: { value: SAT_GROUPS.map((g) => g.size) }, colors: { value: SAT_GROUPS.map((g) => new THREE.Color(g.color)) } },
       vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false });
     this.geo = new THREE.BufferGeometry();
@@ -250,7 +258,7 @@ export class SatLayer {
   gpRecord(id) { return (this.gpTablo && this.gpTablo.get(id)) || this.recordOf(id); }
   recordOf(id) { return this.byId ? this.byId.get(+id) || null : null; }
   indexOf(id) { if (!this.ids) return -1; if (!this.idIndex || this.idIndex.n !== this.n) { this.idIndex = new Map(this.ids.map((x, i) => [+x, i])); this.idIndex.n = this.n; } const i = this.idIndex.get(+id); return i == null ? -1 : i; }
-  setPixelScale(k) { this.mat.uniforms.px.value = (window.devicePixelRatio || 1) * k; }          // uyarlanır çözünürlük: nokta boyu ekranda sabit kalsın (k = geçerli oran / en yüksek oran)
+  setPixelScale(k) { this.mat.uniforms.px.value = Math.min(window.devicePixelRatio || 1, 2) * k; }          // uyarlanır çözünürlük: nokta boyu ekranda sabit kalsın (k = geçerli oran / en yüksek oran)
   onMsg(d) {
     if (this.soru.yanit(d)) return;
     if (d.type === 'loaded') {
@@ -392,7 +400,7 @@ export class SatLayer {
       }
     }
     for (const m of this.moonSats) {
-      if (!m.sprite || !m.sprite.visible || !m.geo) continue;
+      if (!m.sprite || !m.cur || !m.geo) continue;
       const q = scr(m.geo[0] - eye[0], m.geo[1] - eye[1], m.geo[2] - eye[2]); if (!q) continue;
       const d2 = (q[0] - mx) ** 2 + (q[1] - my) ** 2; if (d2 <= 196) out.push({ kind: 'msat', m, d2, dist: 0 });
     }
@@ -448,16 +456,17 @@ export class SatLayer {
     if (this.sel >= 0 && this.selRec && vis) {
       const p = this.selPos(t);
       if (p) {
-        if (this.suppressLabel && this.suppressLabel(+this.ids[this.sel])) this.selLabel.style.display = 'none'; else place(this.selLabel, p);
+        const arkada = ortulu(p, eye);                                          // Dünya'nın ardında ya da (yerden bakışta) ufkun altında: ad yazılmaz
+        if (arkada || (this.suppressLabel && this.suppressLabel(+this.ids[this.sel]))) this.selLabel.style.display = 'none'; else place(this.selLabel, p);
         if (this.selOrbitT === null || Math.abs(t - this.selOrbitT) > 60) {
           this.selOrbitT = t; const ms = E.utcMsFromT(t);
           this.selOrbitPts = []; for (const m of PS.turAnlari(this.selRec, ms)) { const q = this.selPos(t + (m - ms) / 1000); if (q) this.selOrbitPts.push(q); }
         }
-        const a = this.selLine.geometry.attributes.position.array, P = this.selOrbitPts;
+        const a = this.selLine.geometry.attributes.position.array, P = this.obsView ? ufukUstu(this.selOrbitPts, eye) : this.selOrbitPts;
         for (let k = 0; k < P.length; k++) { a[k * 3] = P[k][0] - eye[0]; a[k * 3 + 1] = P[k][1] - eye[1]; a[k * 3 + 2] = P[k][2] - eye[2]; }
         this.selLine.geometry.setDrawRange(0, P.length); this.selLine.geometry.attributes.position.needsUpdate = true; this.selLine.visible = true;
         this.selRing.visible = true; this.selRing.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
-        this.selRing.visible = !this.models.active('e' + this.ids[this.sel]);
+        this.selRing.visible = !this.models.active('e' + this.ids[this.sel]) && !(this.obsView && arkada);
       } else { this.selLabel.style.display = 'none'; this.selLine.visible = false; this.selRing.visible = false; }
     } else { this.selLabel.style.display = 'none'; this.selLine.visible = false; this.selRing.visible = false; }
     // her uydunun ailesinin modeli (InstancedMesh): yakın ~1500 uydu model, ötesi nokta · yerden bakışta kapalı
@@ -475,14 +484,14 @@ export class SatLayer {
     for (const m of this.moonSats) {
       if (!m.sprite) continue;
       const rs = showMoon && this.moonEnabled ? this.moonState(m, t) : null;
-      m.sprite.visible = m.trail.visible = !!rs; m.cur = rs;
+      m.trail.visible = !!rs; m.sprite.visible = !!rs && !this.models.active('m' + m.name); m.cur = rs;                 // yakın modelin üstünde işaret kalmaz
       if (!rs) { m.label.style.display = 'none'; continue; }
       const p = [rm[0] + rs[0], rm[1] + rs[1], rm[2] + rs[2]];
       m.sprite.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
       m.geo = p;
       place(m.label, p, 10);
       const dm = Math.hypot(rm[0] - eye[0], rm[1] - eye[1], rm[2] - eye[2]);
-      if (Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) < 40 || dm > 60000) m.label.style.display = 'none';   // uzaktan etiketler üst üste biner
+      if (Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) < 40 || dm > 60000 || ortulu(p, eye, rm, E.R_M) || ortulu(p, eye)) m.label.style.display = 'none';   // uzaktan etiketler üst üste biner
       // son ~2 saatlik iz (Ay'a göre)
       const a = m.trail.geometry.attributes.position.array; let k = 0;
       for (let j = 0; j < 200; j++) { const q = this.moonState(m, t - (199 - j) * 45); if (!q) continue; a[k * 3] = rm[0] + q[0] - eye[0]; a[k * 3 + 1] = rm[1] + q[1] - eye[1]; a[k * 3 + 2] = rm[2] + q[2] - eye[2]; k++; }

@@ -2564,6 +2564,7 @@ const dict = {
   "{0} {1} (ışık {2} {3})": "{0} {1} (light {2} {3})",
   "üç modül: Tianhe çekirdeği ve yanlarda Wentian ile Mengtian, T biçiminde; ~55 m açıklık": "three modules: the Tianhe core with Wentian and Mengtian at its sides, T-shaped; ~55 m span",
   "Uzay istasyonu modülü": "Space station module",
+  "gerçek modeli yakında çizilir": "its real model is drawn up close",
   "istasyonun parçası; istasyonla birlikte çizilir": "part of the station; drawn together with it",
   "doğrudan": "direct",
   "CelesTrak kopyası": "CelesTrak copy",

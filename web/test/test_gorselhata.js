@@ -1,0 +1,110 @@
+// Görselleştirme incelemesinde bulunan hatalar geri gelmesin (Node 20+): cd web && node test/test_gorselhata.js
+//  ölçülebilenler gerçek kodla (örtülme, ufuk, aile, parçacık boyu, rampa payı, kalite kademesi, kamera), sahne akışları kaynak denetimiyle.
+import fs from 'node:fs';
+import { register } from 'node:module';
+import { check, bitir } from './denetim.js';
+import { tuval } from './tuval_kayit.js';
+import { sahteSayfa } from './sahte_dom.js';
+register('./importmap_loader.mjs', import.meta.url);
+sahteSayfa();
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
+const oku = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const THREE = await import('three'), { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+
+// 1) uydular
+const { ortulu } = await import('../js/screenlabel.js'), { ufukUstu } = await import('../js/satlayer.js');
+check('örtülme: Dünya\'nın ardındaki nokta örtülü, önündeki ve yanındaki değil; Ay için de', ortulu([-7000, 0, 0], [40000, 0, 0]) && !ortulu([7000, 0, 0], [40000, 0, 0]) && !ortulu([-7000, 12000, 0], [40000, 0, 0])
+  && !ortulu([6378.6, 0, 0], [40000, 0, 0]) && ortulu([384400 - 1900, 0, 0], [394400, 0, 0], [384400, 0, 0], 1737.4) && !ortulu([384400 + 1900, 0, 0], [394400, 0, 0], [384400, 0, 0], 1737.4));
+check('yerden bakış: elipsoit yarıçapındaki gözlemcide ufkun altı örtülü, üstü değil', ortulu([5000, 6000, 0], [6369, 0, 0]) && !ortulu([6800, 900, 0], [6369, 0, 0]));
+{
+  const eye = [6369, 0, 0], P = Array.from({ length: 361 }, (_, k) => { const a = (k - 90) * Math.PI / 180; return [8000 * Math.cos(a), 8000 * Math.sin(a), 0]; }), U = ufukUstu(P, eye), Z = ufukUstu(P.map((q) => [-q[0], q[1], q[2]]), eye);
+  const adim = Math.max(...U.slice(1).map((q, k) => Math.hypot(q[0] - U[k][0], q[1] - U[k][1])));
+  check('yerden bakış: yörünge çizgisinin yalnız ufuk üstündeki kesintisiz parçası çizilir', U.length > 20 && U.length < 120 && U.every((q) => q[0] > eye[0]) && adim < 200 && Z.length > 20 && Z.every((q) => q[0] > eye[0])
+    && ufukUstu(P.map((q) => [q[0], q[1], -9e9]), [0, 0, 6369]).length === 0);
+}
+const SF = await import('../js/satfamilies.js'), { modelFor } = await import('../js/satcatalog.js');
+const gp = JSON.parse(oku('test/fixtures/gp_active.json'));
+const gizli = gp.filter((o) => SF.FAMILIES[SF.familyOf(o)].cizilmez && modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION)).map((o) => o.OBJECT_NAME).filter((n) => !/^(ISS|CSS) \((?!ZARYA|TIANHE)/.test(n));
+check(`gerçek modeli olan ana uydu "çizilmez" aileye düşmez (ISS görünür) ${gizli.join()}`, !gizli.length && SF.familyOf({ OBJECT_NAME: 'ISS (ZARYA)' }) === 'iss' && !SF.FAMILIES.iss.cizilmez && SF.FAMILIES.iss.kod);
+const SL = oku('js/satlayer.js'), TR = oku('js/tracker.js'), AS = oku('js/asteroids.js');
+check('nokta boyu çizim oranıyla aynı sınırda (en çok 2)', [SL, AS].every((s) => (s.match(/window\.devicePixelRatio/g) || []).length === (s.match(/Math\.min\(window\.devicePixelRatio \|\| 1, 2\)/g) || []).length));
+check('yakın modeli çizilen uydunun işareti gizli; ardındaki uydunun adı yazılmaz', /sprite\.visible = !\(yerden && arkada\) && !\(this\.sats\.models/.test(TR) && /if \(adlar && !arkada\)/.test(TR) && /!this\.models\.active\('m' \+ m\.name\)/.test(SL));
+
+// 2) asteroitler
+check('asteroit: model görününce noktası gizli, seçili yörünge çağa göre yenilenir, büyük ad seçilinin üstüne binmez', /gl_VertexID != gizle/.test(AS) && /Math\.abs\(et - this\.selOrbitEt\) > 1800/.test(AS) && /b\.i !== this\.sel && this\.mask/.test(AS));
+check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit seçimle değişir', /dataset\.exp === 'saptirma' && this\.world\.cam\.mode/.test(oku('js/deflectui.js')) && /f\.des !== A\.C\.des\[A\.sel\]/.test(oku('js/astui.js')) && /kind: 'ast', des: /.test(oku('js/astui.js')));
+
+// 3) yüzey
+{
+  const { SurfaceView } = await import('../js/surfaceview.js'), pT = SurfaceView.prototype ? SurfaceView.prototype.placeTerrain : SurfaceView.placeTerrain, E = await import('../js/engine.js');
+  const kur = (uzak, sun, eclipse) => { const W = { terrainSite: [E.R_M, 0, 0], terrain: { position: {}, quaternion: { copy() {} }, visible: true }, moon: { quaternion: {} }, moonU: { holeCos: { value: 0.99 } }, holeCos0: 0.99, eclipse };
+    pT.call(W, [0, 0, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [E.R_M + uzak, 0, 0], () => {}, sun); return W.terrain.visible === (W.moonU.holeCos.value < 1) && W.terrain.visible; };
+  const G = [1.5e8, 0, 0], K = [-1.5e8, 0, 0];
+  check('iniş arazisi: uzaktan gündüz çizilir; araç tutulmada ya da iniş yeri geceyken küreye bırakılır; yakında hep çizilir', kur(3000, G, 1) === true && kur(3000, G, 0) === false && kur(3000, K, 1) === false && kur(100, K, 0) === true);
+}
+check('yüzey karosu saydamken atmosferden önce çizilir, bitince eski sırasına döner', /m\.renderOrder = tr \? -1 : 1/.test(oku('js/tiles.js')) && /transparent = false; m\.renderOrder = 1/.test(oku('js/tiles.js')));
+check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(oku('js/skyview.js')) && /if \(pl\.atm\) pl\.atm\.visible = false/.test(oku('js/skyview.js')));
+check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.earthU\.useReal\.value = 0/.test(oku('js/scene.js')) && (await import('../js/bulutlar.js')).ILK_GUN === '2018-01-05');
+
+// 4) kalkış: ekip kolu ve kule hiçbir roketin gövdesine girmez
+{
+  const { buildPad } = await import('../js/padmodels.js'), { makeLaunchVehicle } = await import('../js/rocketmodels.js'), a = new THREE.Vector3(), profil = new Map(), kotu = [];
+  const tara = (root, f) => { root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, g = (k) => a.fromBufferAttribute(P, I ? I.getX(k) : k).applyMatrix4(o.matrixWorld).clone();
+    for (let k = 0; k + 2 < n; k += 3) { const T = [g(k), g(k + 1), g(k + 2)]; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6 - i; j++) f(new THREE.Vector3().addScaledVector(T[0], i / 6).addScaledVector(T[1], j / 6).addScaledVector(T[2], (6 - i - j) / 6)); } }); };
+  const prof = (lv) => { if (!profil.has(lv)) { const p = []; if (lv === 'saturnv') for (let k = 0; k < 100; k++) p[k] = k < 72 ? 5.05 : 3.3; else tara(makeLaunchVehicle(lv), (q) => { const k = Math.floor(q.y); p[k] = Math.max(p[k] || 0, Math.hypot(q.x, q.z)); }); profil.set(lv, p); } return profil.get(lv); };
+  for (const [key, L] of [['LC-39A', ['saturnv', 'f9', 'fh']], ['LC-39B', ['saturnv']], ['SLC-40', ['f9']], ['SLC-41', ['vulcan']]]) { const B = buildPad(THREE, mergeGeometries, key, {});
+    for (const lv of L) { const p = prof(lv); let iceride = 0; tara(B.group, (q) => { const h = q.y - B.top; if (h < 3) return; const R = p[Math.floor(h)]; if (R && Math.hypot(q.x, q.z) < R - 0.05) iceride++; }); if (iceride) kotu.push(`${key}/${lv}`); } }
+  check(`rampa yapıları roketin içine girmez ${kotu.join()}`, !kotu.length);
+}
+{
+  const { AscentPlay } = await import('../js/ascentplay.js'), { AscentPlayer } = await import('../js/ascentplay.js'), S = AscentPlay || AscentPlayer, don = S.prototype.kameraDon, P = { mode: 'EARTH', dist: 5 };
+  const c1 = { mode: 'LAUNCH', dist: 1 }, c2 = { mode: 'MOON', dist: 9 }; don.call({ camRef: c1, camPrev: P }); don.call({ camRef: c2, camPrev: P });
+  check('kalkış bitince kamera açıldığı nesneye döner; bu arada kurulan başka kamera ezilmez', c1.mode === 'EARTH' && c1.dist === 5 && c2.mode === 'MOON' && c2.dist === 9);
+}
+const APP = oku('js/app.js');
+check('kalkış sürerken alan değişince kalkış motor değişmeden durur; Esc önce kalkışı kapatır', /ascent\.stop\(\);[^\n]*\n\s*if \(m !== S\.MODE \|\| !camStore\[m\]\) switchEngine/.test(APP) && /else if \(ascent\.active \|\| ascent\.starting\) ascent\.stop\(\); else if \(S\.VIEW/.test(APP));
+
+// 5) fragman
+{
+  const { Post } = await import('../js/post.js'), yeni = () => { const d = []; return { d, active: true, level: 'high', t: 0, ema: 16, slow: 0, locked: false, film: { uniforms: { time: {} } }, composer: { render() {} }, setLevel(l) { d.push(l); this.level = l; } }; };
+  const a = yeni(); for (let k = 0; k < 60; k++) Post.prototype.render.call(a, 1 / 60, 1 / 60); Post.prototype.render.call(a, 0.1, 3); for (let k = 0; k < 60; k++) Post.prototype.render.call(a, 1 / 60, 1 / 60);
+  const b = yeni(); for (let k = 0; k < 100; k++) Post.prototype.render.call(b, 0.05, 0.05);
+  check('fragman kalitesi: tek uzun kare (gizli sekme) kademe düşürmez, sürekli yavaşlık düşürür', !a.d.length && b.d[0] === 'medium');
+}
+{
+  const SC = await import('../js/scene.js'), sC = SC.World.prototype.setCinematic;
+  const dunya = (yukle) => { const W = { pr: 2, canvas: { clientWidth: 900, clientHeight: 580 }, cine: {}, sunSprite: { material: { color: { setScalar() {} } }, scale: { setScalar() {} } }, labelsEl: { style: {} }, resize() {}, renderer: { getPixelRatio: () => W.pr, setPixelRatio: (v) => { W.pr = v; }, getContext: () => ({ getParameter: () => 8192 }) },
+    _prOf: (l) => (l === 'ultra' ? 3.7 : 1) }; const post = { level: 'ultra', setLevel(l) { this.level = l; W.pr = W._prOf(l); } }; if (yukle) W._postLoad = new Promise((r) => { W.indir = () => { W.pr = 3.7; r(post); }; }); else W.post = post; return W; };
+  const A = dunya(false); await sC.call(A, true, { level: 'high' }); await sC.call(A, false);
+  const B = dunya(true), s = sC.call(B, true, {}); await sC.call(B, false); B.indir(); await s; await sC.call(B, false);
+  check(`fragman kapanınca çizim oranı eskisi (kalite değişince ${A.pr}; yüklenirken vazgeçince ${B.pr})`, A.pr === 2 && B.pr === 2);
+}
+{
+  const { Particles } = await import('../js/fx.js'), p = new Particles(new THREE.Group(), 8, [1, 1, 1]), u = p.mat.uniforms, o = []; for (const r of [1, 2]) { p.setView(580 * r, 50, r); o.push(u.scalePx.value, u.maxPx.value); }
+  check('toz ve puflar yoğun ekranda küçülmez', Math.abs(o[2] / o[0] - 2) < 1e-9 && o[1] === 192 && o[3] === 384 && /renderer\.domElement\.height \|\| 800, pr/.test(oku('js/scene.js')));
+}
+const CI = oku('js/cinema.js');
+check('fragman: görev motoruna geçer, araç görünür, kullanıcının uydusu rampada görünmez, kamera Ay yüzeyinin altına inmez', /filmeHazirla\(\); gosterim\(/.test(APP) && /filmeHazirla\(\); return gosterim\(/.test(APP) && /if \(on\) filmeHazirla\(\)/.test(APP) && /onStart: \(\) => \{ if \(world\.vehicle && S\.MODE !== 'sky'\) world\.vehicle\.visible = true;/.test(APP)
+  && /if \(W\.asc\) \{ this\.uydu\.obj\.visible = false; return; \}/.test(CI) && /if \(n < enAz\) pose\.eye = /.test(CI) && /remove\('ended', 'closing', 'kunye', 'nostrip'\)/.test(CI));
+
+// 6) brifing ve grafikler
+{
+  const { BriefShell } = await import('../js/brifkabuk.js'), kapat = BriefShell.prototype.close, kur = (skyMode, how) => { const cam = { mode: 'FOCUS', dist: 9 }, W = { cam, skyMode, camera: { fov: 50, updateProjectionMatrix() {} } };
+    kapat.call({ active: true, root: {}, o: {}, h: { world: W }, onClosing() {}, hidePins() {}, markSeen() {}, viewOffset() {}, saved: { camObj: cam, cam: { mode: 'OBS', dist: 5, userFov: true }, fov: 12, vis: [] } }, how); return W; };
+  const a = kur(true, null), b = kur(false, null), c = kur(false, 'away');
+  check('brifing: gökyüzü motorunda kapanınca kamera ve görüş açısı eskisi; görevde otomatik kamera', a.cam.mode === 'OBS' && a.camera.fov === 12 && b.cam.mode === 'FOCUS' && b.cam.auto === true && c.cam.dist === 5);
+  const sig = (w, h, kart = 432) => { const c0 = { sigKm: 4.1e5 }, d = BriefShell.prototype.yanSigdir.call({ olcu: { w, h }, root: { classList: { contains: () => false } }, card: { offsetWidth: kart } }, { camera: { fov: 50 } }, c0); return d && c0.sigKm * (h / 2) / Math.tan(25 * Math.PI / 180) / d + (w + kart + 14) / 2; };
+  check('brifing: kart yandayken Dünya–Ay sahnesi kalan alana sığar, telefonda dokunulmaz', [[900, 580], [1024, 768], [1280, 800], [768, 1024]].every(([w, h]) => sig(w, h) <= w - 55) && sig(390, 800) === 0);
+}
+{
+  const { LineChart } = await import('../js/linechart.js'), cv = tuval(340, 160, { dpr: 1 }), g = new LineChart(cv, 'İrtifa', 'km'), solu = () => cv.kayit.yazi.filter((z) => /İrtifa/.test(z.t)).map((z) => `${z.x0 ?? z.x}:${z.h ?? z.hiza ?? z.align ?? ''}`).pop();
+  for (let k = 0; k < 9; k++) g.push ? g.push(k, k * k) : (g.x.push(k), g.y.push(k * k)); g.draw(); const a = solu(); g.x.push(9); g.y.push(81); g.draw(); const b = solu();
+  check(`grafik başlığı yeniden çizimde yerinde (${a} → ${b})`, !!a && a === b);
+}
+check('geçiş kartı yeniden hesapta açık kalır, tuval görününce çizilir', /Math\.abs\(this\.selPass\.ms - p\.set\.ms\) < 5000/.test(oku('js/skyui.js')) && /new ResizeObserver\(\(\) => this\.drawSky/.test(oku('js/skyui.js')));
+{
+  const { World } = await import('../js/scene.js'), P = World.prototype, W = { trail: 'iz', debrisMeshes: new Map([[1, { visible: true }]]), debrisMarkers: new Map([[1, { mk: { visible: true }, key: 'deb1' }]]), lMarkers: [{ visible: true }], labels: { veh: { style: {} }, deb1: { style: {} } } };
+  P.gorevIsaretleriGizle.call({}); P.resetDynamic.call(W); const iz = W.trail === 'iz'; W.debrisMeshes.get(1).visible = true; P.gorevIsaretleriGizle.call(W);
+  check('Canlı Gökyüzü\'ne gidip dönünce görev izi silinmez; yeni görevde silinir; araç gizliyken kademeler ve etiketleri de gizli', iz && (APP.match(/world\.resetTrail\(\); world\.resetDynamic/g) || []).length === 2 && !W.debrisMeshes.get(1).visible && !W.debrisMarkers.get(1).mk.visible && !W.lMarkers[0].visible && W.labels.veh.style.display === 'none' && W.labels.deb1.style.display === 'none');
+}
+bitir('görselleştirme hataları');

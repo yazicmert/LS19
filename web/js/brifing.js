@@ -30,9 +30,9 @@ const SCENES = {
   intro: { mode: 'EARTH', dist: 15500, sun: true, off: 0.75, spin: 0.025 },
   yer: { mode: 'MOON', dist: 6200, site: true },
   tarih: { mode: 'MOON', dist: 9000, site: true },
-  profil: { mode: 'SYSTEM', dist: 820000, el: 1.15, az: -Math.PI / 2, orbit: true, tags: true, path: true },        // üstten; Dünya ortada, Ay sağda
+  profil: { mode: 'SYSTEM', dist: 820000, el: 1.15, az: -Math.PI / 2, orbit: true, tags: true, path: true, sigKm: 4.1e5 },        // üstten; Dünya ortada, Ay sağda
   roket: { mode: 'EARTH', dist: 15000, pad: true },                                   // seçilen roketin fırlatma rampası ortada
-  brifing: { mode: 'SYSTEM', dist: 820000, el: 1.05, az: -Math.PI / 2, orbit: true, tags: true, path: true },
+  brifing: { mode: 'SYSTEM', dist: 820000, el: 1.05, az: -Math.PI / 2, orbit: true, tags: true, path: true, sigKm: 4.1e5 },
   arac: { mode: 'EARTH', dist: 15000, pad: true },                                     // "Kendi aracımla": rampa (kendi roketin genel kademe gibi her rampadan)
   ara: { mode: 'MOON', dist: 7200, site: true },                                      // altı yer işaretli, sonuçlarıyla
 };

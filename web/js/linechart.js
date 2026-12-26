@@ -33,7 +33,7 @@ export class LineChart {
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const ink2 = C.ink2, grid = C.grid, ser = C.ser;
     const R = 12, T = 22, B = 22; let L = 60;
-    g.font = '12px system-ui, sans-serif'; g.fillStyle = ink2; g.textBaseline = 'alphabetic';
+    g.font = '12px system-ui, sans-serif'; g.fillStyle = ink2; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
     g.fillText(`${this.title} (${this.unit})`, L, 14);
     const n = this.x.length; if (n < 2) return;
     const x0 = this.x[0], x1 = this.x[n - 1] || x0 + 1;

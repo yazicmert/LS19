@@ -34,6 +34,7 @@ export function havaMetni(bulut, mevsim) {
   return p.join(' · ');
 }
 export const kameraMetni = (h) => t('Kamera yüksekliği {0} km', h < 10 ? fmt(h, 1) : fmt(ikiHane(h)));
+const TERRAIN_GECE_KM = 300;             // bundan uzakta gece ya da tutulmada arazi yerine küre çizilir
 const TERRAIN_FAR_KM = 25000;            // iniş arazisi yamasının (60 km yarıçap) çizildiği en büyük kamera uzaklığı
 
 export class SurfaceView {
@@ -70,11 +71,14 @@ export class SurfaceView {
   // Ufuk ötesi: yama, kameradan bakışta Ay'ın ufkunun tamamen ötesindeyse görünemez (LLO'da yörüngenin çoğu): çizilmez. Görülebilen bir noktaya
   // giden doğru parçası (R_ay − 10,1) küresine giremez → Ay merkezinden açı ≤ acos(rMin/d) + acos(rMin/rMax); yamanın köşeleri (~85 km) için
   // 0,06 rad pay (köşeler 0,049 rad; bodyband.js ile aynı sınır).
-  placeTerrain(rm, Mme, eye, rel) {
+  // Arazi sahnenin ışığıyla (aracın tutulması ve ortam ışığı) boyanır, küre kendi gölgelendiricisiyle: uzaktan bakışta iniş yeri geceyse ya da araç
+  // gölgedeyse arazi kara (ya da parlayan) bir daire olurdu; o durumda küre çizilir.
+  placeTerrain(rm, Mme, eye, rel, sun) {
     const sp = add(rm, mtv(Mme, this.terrainSite)), ce = sub(eye, rm), sv = sub(sp, rm), dm = norm(ce), rMin = E.R_M - 10.1, rMax = E.R_M + 11.05;
     const ang = Math.acos(Math.max(-1, Math.min(1, dot(ce, sv) / (dm * norm(sv)))));
     const over = !this.noTerrainHorizon && dm > rMin && ang > Math.acos(Math.min(1, rMin / dm)) + Math.acos(rMin / rMax) + 0.06;
-    const near = norm(sub(sp, eye)) < TERRAIN_FAR_KM && !over;
+    const uz = norm(sub(sp, eye)), karanlik = uz > TERRAIN_GECE_KM && ((this.eclipse ?? 1) < 1 || dot(sub(sun, sp), sv) < 0);
+    const near = uz < TERRAIN_FAR_KM && !over && !karanlik;
     rel(sp, this.terrain.position); this.terrain.quaternion.copy(this.moon.quaternion);
     if (this.terrain.visible !== near) { this.terrain.visible = near; this.moonU.holeCos.value = near ? this.holeCos0 : 2.0; }
   }

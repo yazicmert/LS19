@@ -103,7 +103,7 @@ export class AscentView {
     // yer: rampa çevresinin iç içe uydu görüntüsü ve kabartması (kaba seviyeler önce gelir; atıf yüklenen kaynağa göre)
     if (spec.site) {
       // ön yükleme (preloadAscent) aynı rampa içinse zemin ve binalar hazır: grubu rampaya taşı (indirme ve çözme yok)
-      const P = this._pre && this._pre.key === ascKey(spec) ? this._pre : null; this._pre = null;
+      const P = this._pre && this._pre.key === ascKey(spec) ? this._pre : null; if (P) this._pre = null; else this.dropPreload();      // başka rampanınsa bırakılır (bellek, süren indirme)
       if (P) pad.add(P.G);
       const onGround = (G) => { if (this.asc && this.asc.ground === G) this.asc.credit = G.credit(); };
       const ground = this.asc.ground = P ? P.ground : new PadGround(THREE, pad, spec.site, { onProgress: onGround });

@@ -656,7 +656,7 @@ export class World {
   }
 
   resetDynamic() {
-    this.embT = null; this.plT = null; this.embRef = null; this.moonPathT = null; this.resetTrail(); this.attQ = null; this._nDeb = undefined;
+    this.embT = null; this.plT = null; this.embRef = null; this.moonPathT = null; this.attQ = null; this._nDeb = undefined;
     if (this.puffs) { this.puffs.n = 0; this.puffs.group.visible = false; this.dust.n = 0; this.dust.group.visible = false; }
     for (const m of this.debrisMeshes.values()) m.visible = false;
     if (this.rcsSets) this.showRcs(null, null);
@@ -756,7 +756,7 @@ export class World {
     if (this.moonLod === 0) this.bodyBand(this.moon, E.R_M - 10.1, E.R_M + 11.05);                    // LOLA kabartması −10…+11 km (+ kiriş hatası)
     if (this.texUp && !this.texUp.moon && this.moon.position.length() < 40 * E.R_M) this.upgradeTextures('moon');          // Ay'a yaklaşıldı (~70.000 km): tam çözünürlük
     this.updateTiles();
-    if (this.terrainReady) this.placeTerrain(rm, Mme, eye, rel);
+    if (this.terrainReady) this.placeTerrain(rm, Mme, eye, rel, sun);
     return { eye, rel, sd };
   }
   // görev gününün gerçek bulutları (bulutlar.js, NASA GIBS VIIRS): ms = kalkış anı (UTC). Aynı gün yeniden indirilmez; inmezse durağan bulut dokusu kalır.
@@ -823,7 +823,7 @@ export class World {
     const job = this.realBusy = B.bulutMozaigi(gun, this.lowMem ? 2 : 3, { signal: ac.signal });      // sürmekte olan indirme: aynı gün yeniden istenirse beklenecek olan
     let cv = null; try { cv = await job; } catch (e) { return false; } finally { if (this.realBusy === job) this.realBusy = null; }
     if (ac.signal.aborted || this.realGun !== gun) return false;
-    if (!cv) { this.realGun = null; return false; }
+    if (!cv) { this.realGun = null; if (gun < B.ILK_GUN) { this.earthU.useReal.value = 0; this.bulutGun = null; } return false; }      // mozaik öncesi tarih (Apollo 11): bugünün bulutları kalmaz
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     t.onUpdate = () => { t.onUpdate = null; cv.width = cv.height = 0; };                                    // ekran kartına yüklenince tuvalin belleği (52 MB) bırakılır
     const eu = this.earthU, old = eu.realMap.value; eu.realMap.value = t; eu.useReal.value = 1; this.bulutGun = cv.gun;      // çizilen mozaiğin günü (istenen gün yayımlanmadıysa bir öncesi): kaynak düğmesinde yazar
@@ -971,8 +971,8 @@ export class World {
 
   // efektler: ayrılma parlaması/pufları ve iniş motorunun kaldırdığı Ay tozu
   updateFx(dt, x, extra, info, zNow, rel, sd, lit, k, thr) {
-    const H = this.canvas.clientHeight || 800, fov = this.camera.fov, t = x.t, rm = info.rm;
-    this.dust.setView(H, fov); this.puffs.setView(H, fov);
+    const H = this.renderer.domElement.height || 800, pr = this.renderer.getPixelRatio(), fov = this.camera.fov, t = x.t, rm = info.rm;
+    this.dust.setView(H, fov, pr); this.puffs.setView(H, fov, pr);                        // nokta boyu çizim tamponunun pikseliyle ölçülür
     const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     // --- ayrılma: yeni ayrılan kademe → parlama + pufları (ayrılma düzleminde halka)
     const deb = extra.debris || [], nDeb = deb.length;
@@ -1138,10 +1138,10 @@ export class World {
   // sinematik kip: son işlem hattı (post.js) ilk kullanımda yüklenir; piksel oranı bellek için sınırlanır; işaretçi/etiket/çizgiler gizlenir (cinema.js çağırır)
   async setCinematic(on, opts = {}) {
     if (on) {
+      const pr0 = this._pr0 = this._pr0 || this.renderer.getPixelRatio();                   // çıkışta dönülecek oran: yükleme ve kademe değişikliğinden önce
       if (!this.post) {
         // çizim çözünürlüğü: kademeye göre piksel oranı (post.js targetPixelRatio); 'ultra' = 4K iç çözünürlük. Kare süresi yetmezse kademe düşer (ultra → high → medium → low)
         const gl = this.renderer.getContext(), maxTex = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096);
-        this._pr0 = this._pr0 || this.renderer.getPixelRatio();
         this._postLoad = this._postLoad || import('./post.js').then((PM) => {
           this._prOf = (l) => PM.targetPixelRatio(l, this.canvas.clientWidth, this.canvas.clientHeight, this._pr0 || 1, maxTex);
           const touch = typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
@@ -1151,9 +1151,9 @@ export class World {
         });
         try { this.post = await this._postLoad; } catch (e) { this._postLoad = null; throw e; }                    // yüklenemedi (ağ): sonraki deneme yeniden ister
       }
+      this._pr0 = this._pr0 || pr0;                                                       // yüklenirken durdurulduysa silinmiştir
       this._cineOnLevel = opts.onLevel || null;
       if (opts.level) { if (this.post.level !== opts.level) this.post.setLevel(opts.level); this.post.locked = true; } else this.post.locked = false;       // sabit kalite (deneme/ayar): uyarlama kapalı
-      this._pr0 = this._pr0 || this.renderer.getPixelRatio();
       this.renderer.setPixelRatio(this._prOf(this.post.level));
       this.cine.level = this.post.level;
     } else if (this._pr0) { this.renderer.setPixelRatio(this._pr0); this._pr0 = null; }
@@ -1162,13 +1162,19 @@ export class World {
     this.labelsEl.style.display = on ? 'none' : '';
     this.resize(this.canvas.clientWidth, this.canvas.clientHeight);
   }
+  gorevIsaretleriGizle() {
+    if (!this.lMarkers) return;                                                         // sahne daha kurulmadı
+    const D = [...this.debrisMarkers.values()];
+    for (const m of [...this.debrisMeshes.values(), ...D.map((e) => e.mk), ...this.lMarkers]) m.visible = false;
+    for (const k of ['veh', 'lp', 'lp2', 'stagetag', ...D.map((e) => e.key)]) if (this.labels[k]) this.labels[k].style.display = 'none';
+  }
   // sinematik kipte ekran işaretçileri ve çizgiler kapalı (iz çizgileri yalnız geniş çekimlerde, cine.lines)
   applyCineVis() {
     for (const o of [this.vehMarker, this.siteMarker, this.embMarker, ...this.lMarkers]) o.visible = false;
     for (const e of this.debrisMarkers.values()) e.mk.visible = false;
     for (const o of [this.stageOsc, this.moonPath, this.haloPath, this.earthAxis, this.moonAxis, this.earthMer, this.moonMer, this.embEarth, this.embMoon]) o.visible = false;
     this.osc.visible = this.osc.visible && !!this.cine.osc;                    // anlık yörünge elipsi yalnız istenen çekimlerde
-    this.trailLineE.visible = this.trailLineM.visible = !!this.cine.lines;
+    this.trailLineE.visible = this.trailLineM.visible = this.trailLineE.visible && !!this.cine.lines;            // kalkışta ve yüzeyde yine gizli
   }
 }
 mixin(World, AscentView, CameraRig, SkyView, SurfaceView);

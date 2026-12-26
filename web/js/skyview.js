@@ -41,6 +41,8 @@ export class SkyView {
     const pose = this.kadrajla(this.cameraPose({ t, r: [0, 0, E.R_E * 3], v: [1, 0, 0] }, info));
     const { eye, sd } = this.placeFrame(pose, sun, rm, Mitrf, Mme);
     this.sunLight.intensity = Math.PI * SUN_I; this.sunLight.castShadow = false; this.ambient.intensity = 0.02; this.eclipse = 1;
+    // görev motorundan ya da fragmandan kalanlar gökyüzüne taşınmaz: aracın ortam ışığı, kamera ışığı, uzak çekim işaretleri
+    this.scene.environmentIntensity = 0; this.cineFill.intensity = 0; this.beacon.visible = this.beaconE.visible = this.beaconM.visible = false;
     this.expCur = 1; this.expEye = null; this.renderer.toneMappingExposure = this.expBase || 1;          // gökyüzü görünümünde pozlama uyarlaması yok (meterFrame)
     this.sunLight.target.position.set(0, 0, 0); this.sunLight.position.copy(sd);
     // Ay'ın yolu (±4 gün)
@@ -111,7 +113,7 @@ export class SkyView {
     for (const pl of this.planets) {
       const on = !!solar && !(obsV && pl.i === 3);
       pl.m.visible = on; pl.o.visible = on && !obsV; if (pl.mesh) pl.mesh.visible = on; if (pl.ring) pl.ring.visible = on;
-      if (!on) { pl.d.style.display = 'none'; pl.scr = null; }
+      if (!on) { pl.d.style.display = 'none'; pl.scr = null; if (pl.atm) pl.atm.visible = false; }
     }
     if (solar) {
       const L = this.live.L, et = etOf(t), eS = L.body(3, et), sS = L.body(0, et);

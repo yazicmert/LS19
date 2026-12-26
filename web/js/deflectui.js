@@ -735,7 +735,7 @@ export class DeflectUI {
   }
   hide3d() { this.paths = null; }
   update(eye) {
-    const P = this.paths, vis = !!eye && !!P && this.world.cam.mode !== 'SOLAR' && this.world.cam.mode !== 'OBS';
+    const P = this.paths, vis = !!eye && !!P && document.body.dataset.exp === 'saptirma' && this.world.cam.mode !== 'SOLAR' && this.world.cam.mode !== 'OBS';
     this.pathN.visible = this.pathD.visible = vis;
     if (!vis) { this.lblN.style.display = this.lblD.style.display = 'none'; return; }
     for (const [l, arr, lbl] of [[this.pathN, P.N, this.lblN], [this.pathD, P.D, this.lblD]]) {
