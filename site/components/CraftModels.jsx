@@ -13,7 +13,7 @@ export default function CraftModels({ models, pick, loading, error, hint, scaleL
           {models.map((x, i) => <button key={x.src} type="button" className="chip" aria-pressed={i === k} onClick={() => setK(i)}>{x.label}</button>)}
         </div>
       ) : null}
-      <ModelViewer key={m.src} src={m.src} keepMaterials yaw={-0.6} label={m.aria} loading={loading} error={error} hint={hint} scaleLabel={m.scale ? scaleLabel : ''} scaleValue={m.scale || ''} />
+      <ModelViewer key={m.src} src={m.src} keepMaterials yaw={m.yaw ?? -0.6} label={m.aria} loading={loading} error={error} hint={hint} scaleLabel={m.scale ? scaleLabel : ''} scaleValue={m.scale || ''} />
     </div>
   );
 }

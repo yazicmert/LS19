@@ -13,6 +13,7 @@ import CAT from '@/data/satcat.json';
 import { SMALL, smallName } from '@/lib/smallbodies';
 import { ASTRONAUTS } from '@/lib/insanli';
 import { PROGRAMS } from '@/lib/programs';
+import { COMPANIES } from '@/lib/sirketler';
 
 export const dynamic = 'force-static';
 // ülke → [etkin uydu (haftalık GCAT özeti), roket, gezegen görevi] sayıları
@@ -34,6 +35,7 @@ export function GET() {
     as: ASTRONAUTS.filter((a) => a.flights.length).map((a) => ({ id: a.slug, n: a.name, ag: a.ag, y: (a.first || '').slice(0, 4), cc: a.cc })),
     cr: CRAFT.map((c) => ({ id: c.id, n: c.name, o: c.owner, y: (c.launch || '').slice(0, 4), x: c.parts.map((x) => x.name).filter((x) => x !== c.name).slice(0, 6) })),
     pr: PROGRAMS.map((p) => ({ id: p.slug, en: p.name.en, tr: p.name.tr })),
+    co: COMPANIES.map((c) => ({ id: c.slug, n: c.name, c: c.cc, f: c.makers || [] })),
     cc: countries(),
     sat: SATS.map((s) => ({ id: s.id, en: s.title.en, tr: s.title.tr, g: s.name, k: s.norad, c: s.cospar, o: s.gcat ? s.gcat.ownerShort : [], r: s.derived.regime })),
   };

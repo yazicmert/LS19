@@ -27,7 +27,7 @@ export default function SiteSearch({ lang }) {
     if (data || state === 'loading') return; setState('loading'); load().then((d) => { setData(d); setState('ready'); }, () => { index = null; setState('error'); });
   };
   const pages = useMemo(() => (L ? [
-    ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/missions', L.gv.title], ['/missions/today', L.gvt.title], ['/missions/programs', L.gvp.title], ['/astronauts', L.as.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/missions/stats', L.gvs.title], ['/planets/craft', L.cc.title],
+    ['/', L.home.title.split(' — ')[0]], ['/asteroids', L.nav.asteroids], ['/planets', L.pl.title], ['/missions', L.gv.title], ['/missions/today', L.gvt.title], ['/missions/programs', L.gvp.title], ['/astronauts', L.as.title], ['/planets/small-bodies', L.sb.title], ['/satellites', L.nav.satellites], ['/rockets', L.rk.title], ['/companies', L.co.title], ['/launches', L.launch.title], ['/launches/sites', L.ls.title], ['/sources', L.src.title], ['/satellites/stats', L.sst.title], ['/missions/stats', L.gvs.title], ['/planets/craft', L.cc.title],
   ] : []).map(([p, n]) => ({ id: p, n })), [L]);
   const groups = useMemo(() => {
     if (!q.trim() || !data || !L) return [];
@@ -49,13 +49,14 @@ export default function SiteSearch({ lang }) {
     const satIds = new Set(data.sat.map((s) => s.id));
     const sc = liveSat.q === q.trim() ? liveSat.rows.filter((r) => !satIds.has(String(r.k))).slice(0, 6).map((r) => ({ href: r.M ? `/${lang}/satellites/${r.k}` : `/${lang}/sat/${r.k}`, name: r.n, meta: r.r, num: r.k })) : [];
     const pr = rank(data.pr || [], q, (x) => [x.en, x.tr]).slice(0, 3).map((x) => ({ href: `/${lang}/missions/programs/${x.id}`, name: x[lang], meta: L.gvp.title, num: null }));
+    const co = rank(data.co || [], q, (x) => [x.n, ...x.f]).slice(0, 3).map((x) => ({ href: `/${lang}/companies/${x.id}`, name: x.n, meta: countryLabel(lang, x.c), num: null }));
     const as = rank(data.as || [], q, (a) => [a.n]).slice(0, 4).map((a) => ({ href: `/${lang}/astronauts/${a.id}`, name: a.n, meta: [a.ag, a.y].filter(Boolean).join(' · '), num: null }));
     const ms = liveMs.q === q.trim() ? liveMs.rows.map((r) => ({ href: `/${lang}/missions/${r.id}`, name: r.n, meta: `${r.d.slice(0, 4)} · ${L.gv.kinds[r.kind]}`, num: null })) : [];
     // aynı sayfa iki grupta çıkarsa ilkinde kalır (seçim adresle tutulur: adres listede tek)
     const seen = new Set(), once = (r) => r.filter((x) => !seen.has(x.href) && seen.add(x.href));
     // adı sorguya tam uyan sonucun grubu önce: "Ay" yazan Ay'ı, "Çin" yazan ülkeyi görür, içinde "çin" geçen fırlatmayı değil
     const yakin = (r) => Math.min(...r.flatMap((x) => (x.aka || [x.name.split(' · ')[0]]).map((n) => closeness(n, q))));   // ülke satırı "Çin · uydular": ad ülke
-    return [['ast', ast], ['jpl', jpl], ['ms', ms], ['pr', pr], ['as', as], ['sat', sat], ['satcat', sc], ['pl', pl], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['ls', ls], ['cc', cc], ['page', pg]].map(([g, r]) => [g, once(r)]).filter(([, r]) => r.length)
+    return [['ast', ast], ['jpl', jpl], ['ms', ms], ['pr', pr], ['as', as], ['sat', sat], ['satcat', sc], ['pl', pl], ['sb', sb], ['mo', mo], ['cr', cr], ['rk', rk], ['co', co], ['ls', ls], ['cc', cc], ['page', pg]].map(([g, r]) => [g, once(r)]).filter(([, r]) => r.length)
       .map((x) => [...x, yakin(x[1])]).sort((a, b) => a[2] - b[2]);
   }, [q, data, lang, pages, live, liveSat, liveMs, dict]);
   const flat = useMemo(() => [...groups.flatMap(([, r]) => r), ...(q.trim() && L ? [{ href: `/${lang}/asteroids?q=${encodeURIComponent(q.trim())}`, name: S.catalog(q.trim()), meta: '', action: true }, { href: `/${lang}/satellites?q=${encodeURIComponent(q.trim())}`, name: L.satcat.searchAll(q.trim()), meta: '', action: true }, { href: `/${lang}/launches?q=${encodeURIComponent(q.trim())}`, name: S.launches(q.trim()), meta: '', action: true }] : [])], [groups, q, lang, S]);

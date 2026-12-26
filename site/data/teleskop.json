@@ -1,0 +1,713 @@
+{
+ "_not": "Teleskop çıktıları (components/TelescopeOutput.jsx). Görüntüler public/gozlem; lic yoksa kamu malı, varsa o lisans (küçültülmüş kopya olduğu sayfada yazar). l: hangi ışık, c: renk nasıl verildi (kaynak yazmıyorsa null). ended: gözlemi bitti, soon: bilim gözlemleri başlamadı, who: aynı fırlatmada başka araç da var. Görmediğimiz kaynağa dayanan cümle yazılmaz.",
+ "retrieved": "2026-12-26",
+ "telescopes": [
+  {
+   "key": "hubble",
+   "norad": 20580,
+   "missions": [
+    "1990-037"
+   ],
+   "images": [
+    {
+     "f": "hst-udf",
+     "w": 1280,
+     "h": 1169,
+     "d": "2003–2012",
+     "credit": "NASA, ESA, H. Teplitz and M. Rafelski (IPAC/Caltech), A. Koekemoer (STScI), R. Windhorst (Arizona State University), and Z. Levay (STScI)",
+     "src": "https://commons.wikimedia.org/wiki/File:NASA-HS201427a-HubbleUltraDeepField2014-20140603.jpg",
+     "en": {
+      "t": "Hubble Ultra Deep Field",
+      "x": "A small patch of sky in Fornax with about 10,000 galaxies. It took 841 orbits of observing time.",
+      "l": "Ultraviolet, visible and near-infrared",
+      "c": "Assigned: the picture includes light the eye cannot see."
+     },
+     "tr": {
+      "t": "Hubble Ultra Derin Alanı",
+      "x": "Ocak takımyıldızında küçücük bir gökyüzü parçası; içinde yaklaşık 10.000 gökada var. 841 yörünge süren gözlemle elde edildi.",
+      "l": "Morötesi, görünür ve yakın kızılötesi",
+      "c": "Atanmış: görüntüde gözün göremediği ışık da var."
+     }
+    },
+    {
+     "f": "hst-pillars",
+     "w": 1280,
+     "h": 1335,
+     "d": "2014",
+     "credit": "NASA, ESA, and the Hubble Heritage Team (STScI/AURA)",
+     "src": "https://commons.wikimedia.org/wiki/File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg",
+     "en": {
+      "t": "Pillars of Creation",
+      "x": "Columns of cold gas and dust in the Eagle Nebula, about 5 light-years tall. Stars are forming inside. This copy was edited to reduce noise.",
+      "l": "Visible",
+      "c": "Assigned by element: oxygen blue, sulfur orange, hydrogen and nitrogen green."
+     },
+     "tr": {
+      "t": "Yaratılış Sütunları",
+      "x": "Kartal Bulutsusu’nda yaklaşık 5 ışık yılı boyunda soğuk gaz ve toz sütunları. İçlerinde yıldızlar oluşuyor. Bu kopyada kumlanma azaltıldı.",
+      "l": "Görünür",
+      "c": "Elemente göre atanmış: oksijen mavi, kükürt turuncu, hidrojen ve azot yeşil."
+     }
+    },
+    {
+     "f": "hst-crab",
+     "w": 1280,
+     "h": 1280,
+     "d": "1999–2000",
+     "credit": "NASA, ESA, J. Hester and A. Loll (Arizona State University)",
+     "src": "https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg",
+     "en": {
+      "t": "Crab Nebula",
+      "x": "What is left of a star whose explosion was seen in 1054. Put together from 24 exposures.",
+      "l": "Visible",
+      "c": "Assigned by element: neutral oxygen blue, sulfur green, doubly ionised oxygen red."
+     },
+     "tr": {
+      "t": "Yengeç Bulutsusu",
+      "x": "Patlaması 1054’te görülen bir yıldızdan geriye kalan. 24 pozdan birleştirildi.",
+      "l": "Görünür",
+      "c": "Elemente göre atanmış: nötr oksijen mavi, kükürt yeşil, iki kez iyonlaşmış oksijen kırmızı."
+     }
+    },
+    {
+     "f": "hst-jupiter",
+     "w": 940,
+     "h": 940,
+     "d": "2014-04-21",
+     "credit": "NASA, ESA, and A. Simon (Goddard Space Flight Center)",
+     "src": "https://commons.wikimedia.org/wiki/File:Jupiter_and_its_shrunken_Great_Red_Spot.jpg",
+     "en": {
+      "t": "Jupiter",
+      "x": "The Great Red Spot, smaller here than in any earlier measurement.",
+      "l": null,
+      "c": null
+     },
+     "tr": {
+      "t": "Jüpiter",
+      "x": "Büyük Kırmızı Leke; bu görüntüde önceki bütün ölçümlerden daha küçük.",
+      "l": null,
+      "c": null
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "The expansion of the Universe is speeding up. Hubble’s measurements of exploding stars helped show it, and the unknown cause is called dark energy.",
+     "tr": "Evrenin genişlemesi hızlanıyor. Hubble’ın patlayan yıldız ölçümleri bunu göstermeye yardım etti; bilinmeyen nedenine karanlık enerji deniyor.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Hubble_overview"
+     ]
+    },
+    {
+     "en": "About half of the young stars in the Orion Nebula are surrounded by gas and dust, and many of these structures are discs like the one the Solar System is thought to have begun as.",
+     "tr": "Orion Bulutsusu’ndaki genç yıldızların yaklaşık yarısı gaz ve tozla çevrili; bunların birçoğu, Güneş Sistemi’nin de başlangıcı sayılan türden diskler.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Hubble_overview"
+     ]
+    },
+    {
+     "en": "It measured the atmosphere of a planet around another star, HD 209458, and found signs of sodium, carbon and oxygen.",
+     "tr": "Başka bir yıldızın, HD 209458’in gezegeninin atmosferini ölçtü; sodyum, karbon ve oksijen izleri buldu.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Hubble_overview"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "MAST",
+    "url": "https://archive.stsci.edu/hst/"
+   }
+  },
+  {
+   "key": "webb",
+   "norad": 50463,
+   "missions": [
+    "2021-130"
+   ],
+   "images": [
+    {
+     "f": "jwst-deep",
+     "w": 1280,
+     "h": 1306,
+     "d": "2022-06-07",
+     "credit": "NASA, ESA, CSA, and STScI",
+     "src": "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg",
+     "en": {
+      "t": "Webb’s First Deep Field",
+      "x": "Galaxy cluster SMACS 0723 as it was 4.6 billion years ago. Its gravity magnifies far more distant galaxies behind it.",
+      "l": "Near-infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Webb’in İlk Derin Alanı",
+      "x": "SMACS 0723 gökada kümesinin 4,6 milyar yıl önceki hâli. Kütleçekimi, arkasındaki çok daha uzak gökadaları büyütüyor.",
+      "l": "Yakın kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "jwst-pillars",
+     "w": 924,
+     "h": 1600,
+     "d": "2022-08-14",
+     "credit": "SCIENCE: NASA, ESA, CSA, STScI; IMAGE PROCESSING: Joseph DePasquale, Anton M. Koekemoer, Alyssa Pagan (STScI)",
+     "src": "https://commons.wikimedia.org/wiki/File:Pillars_of_Creation_(NIRCam_Image).jpg",
+     "en": {
+      "t": "Pillars of Creation",
+      "x": "The same pillars Hubble photographed. In near-infrared the dust is partly transparent and newly formed stars show up as red points.",
+      "l": "Near-infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Yaratılış Sütunları",
+      "x": "Hubble’ın çektiği sütunların aynısı. Yakın kızılötesinde toz yarı saydam; yeni oluşmuş yıldızlar kırmızı noktalar olarak görünüyor.",
+      "l": "Yakın kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "jwst-cliffs",
+     "w": 1280,
+     "h": 741,
+     "d": "2022",
+     "credit": "NASA, ESA, CSA, STScI",
+     "src": "https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg",
+     "en": {
+      "t": "Cosmic Cliffs, Carina Nebula",
+      "x": "The edge of a gas cavity in NGC 3324, about 7,600 light-years away, carved out by hot young stars.",
+      "l": "Near-infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Kozmik Uçurumlar, Karina Bulutsusu",
+      "x": "Yaklaşık 7.600 ışık yılı uzaktaki NGC 3324’te, sıcak genç yıldızların oyduğu gaz boşluğunun kenarı.",
+      "l": "Yakın kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "jwst-quintet",
+     "w": 1280,
+     "h": 1227,
+     "d": "2022-06",
+     "credit": "NASA, ESA, CSA, STScI",
+     "src": "https://commons.wikimedia.org/wiki/File:Stephan%27s_Quintet_taken_by_James_Webb_Space_Telescope.jpg",
+     "en": {
+      "t": "Stephan’s Quintet",
+      "x": "Five galaxies in one view. Four are close together about 290 million light-years away; the leftmost is in the foreground at 40 million.",
+      "l": "Near- and mid-infrared",
+      "c": "Assigned: mid-infrared in yellow and orange, stars in blue and white."
+     },
+     "tr": {
+      "t": "Stephan Beşlisi",
+      "x": "Aynı karede beş gökada. Dördü yaklaşık 290 milyon ışık yılı uzakta ve birbirine yakın; en soldaki 40 milyon ışık yılıyla ön planda.",
+      "l": "Yakın ve orta kızılötesi",
+      "c": "Atanmış: orta kızılötesi sarı ve turuncu, yıldızlar mavi ve beyaz."
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "The galaxy MoM-z14, seen as it was 280 million years after the Big Bang. It was the most distant one confirmed when announced in January 2026.",
+     "tr": "MoM-z14 gökadası, Büyük Patlama’dan 280 milyon yıl sonraki hâliyle görüldü. Ocak 2026’da duyurulduğunda doğrulanmış en uzak gökadaydı.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Webb/Webb_gazes_further_back_in_time"
+     ]
+    },
+    {
+     "en": "The first clear evidence of carbon dioxide in the atmosphere of a planet outside the Solar System, WASP-39 b.",
+     "tr": "Güneş Sistemi dışındaki bir gezegenin, WASP-39 b’nin atmosferinde karbondioksitin ilk net kanıtı.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/Science_Exploration/Space_Science/Webb/Webb_detects_carbon_dioxide_in_exoplanet_atmosphere"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "MAST",
+    "url": "https://mast.stsci.edu/"
+   }
+  },
+  {
+   "key": "gaia",
+   "norad": 39479,
+   "missions": [
+    "2013-074"
+   ],
+   "ended": 1,
+   "images": [
+    {
+     "f": "gaia-sky",
+     "w": 1280,
+     "h": 640,
+     "d": "2026-12-02",
+     "credit": "ESA/Gaia/DPAC. Acknowledgements: Sandro Moreira, Andre Moitinho (Faculty of Sciences of the University of Lisbon), Gaia Archive Visualisation Service (GAVS)",
+     "src": "https://commons.wikimedia.org/wiki/File:The_Milky_Way_in_full_colour_from_Gaia%E2%80%99s_Data_Release_4_ESA402784_-_8000x4000.png",
+     "en": {
+      "t": "The sky in colour, Gaia DR4",
+      "x": "All-sky map made from the light of more than two billion stars. The bright band is the plane of the Milky Way; the two clouds at lower right are the Magellanic Clouds.",
+      "l": "Visible light",
+      "c": "Close to real: built from Gaia’s blue and red measurements, not a photograph."
+     },
+     "tr": {
+      "t": "Gaia DR4 ile renkli gökyüzü",
+      "x": "İki milyardan çok yıldızın ışığından yapılmış tüm gökyüzü haritası. Parlak kuşak Samanyolu düzlemi, sağ alttaki iki bulut Macellan Bulutları.",
+      "l": "Görünür ışık",
+      "c": "Gerçeğe yakın: Gaia’nın mavi ve kırmızı ölçümlerinden üretildi, fotoğraf değil."
+     },
+     "lic": "CC BY-SA 3.0 IGO",
+     "whole": 1
+    },
+    {
+     "f": "gaia-hr",
+     "w": 1057,
+     "h": 1600,
+     "d": "2018-04-25",
+     "credit": "ESA/Gaia/DPAC",
+     "src": "https://commons.wikimedia.org/wiki/File:Gaia%E2%80%99s_Hertzsprung-Russell_diagram_ESA393151.jpg",
+     "en": {
+      "t": "Four million stars in one diagram",
+      "x": "More than four million stars within 5,000 light-years, sorted by brightness and colour: the Hertzsprung–Russell diagram.",
+      "l": "Visible light",
+      "c": "Assigned: this is a chart, not a picture."
+     },
+     "tr": {
+      "t": "Tek çizimde dört milyon yıldız",
+      "x": "5.000 ışık yılı içindeki dört milyondan çok yıldız, parlaklık ve rengine göre dizildi: Hertzsprung–Russell çizimi.",
+      "l": "Görünür ışık",
+      "c": "Atanmış: bu bir çizim, fotoğraf değil."
+     },
+     "lic": "CC BY-SA 3.0 IGO",
+     "whole": 1
+    },
+    {
+     "f": "gaia-asteroids",
+     "w": 1280,
+     "h": 720,
+     "d": "2023-10-10",
+     "credit": "ESA/Gaia/DPAC",
+     "src": "https://commons.wikimedia.org/wiki/File:DR3_orbits_of_156_823_asteroid_orbits.png",
+     "en": {
+      "t": "Orbits of 156,823 asteroids",
+      "x": "Asteroid orbits worked out from Gaia data.",
+      "l": "Visible light",
+      "c": "Assigned: this is a drawing."
+     },
+     "tr": {
+      "t": "156.823 asteroidin yörüngesi",
+      "x": "Gaia verisiyle hesaplanan asteroit yörüngeleri.",
+      "l": "Görünür ışık",
+      "c": "Atanmış: bu bir çizim."
+     },
+     "lic": "CC BY-SA 3.0 IGO",
+     "whole": 1
+    }
+   ],
+   "found": [
+    {
+     "en": "Data Release 4 (2 December 2026) holds 1.5 trillion observations of 2.8 billion stars and other objects.",
+     "tr": "Dördüncü veri yayını (2 Aralık 2026) 2,8 milyar yıldız ve başka gök cisminin 1,5 trilyon gözlemini içeriyor.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/gaia/gaia-unveils-two-billion-star-map-of-our-galaxy-and-beyond"
+     ]
+    },
+    {
+     "en": "It revealed 23 dormant black holes; the closest known one is about 650 light-years away.",
+     "tr": "23 uyuyan kara delik ortaya çıkardı; bilinen en yakını yaklaşık 650 ışık yılı uzakta.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/gaia/gaia-unveils-two-billion-star-map-of-our-galaxy-and-beyond"
+     ]
+    },
+    {
+     "en": "It showed that the Milky Way merged with another large galaxy about 10 billion years ago.",
+     "tr": "Samanyolu’nun yaklaşık 10 milyar yıl önce başka bir büyük gökadayla birleştiğini gösterdi.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/gaia/gaia-factsheet"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "Gaia",
+    "url": "https://gea.esac.esa.int/archive/",
+    "open": 1
+   }
+  },
+  {
+   "key": "euclid",
+   "norad": 57209,
+   "missions": [
+    "2023-092"
+   ],
+   "images": [
+    {
+     "f": "euclid-perseus",
+     "w": 1280,
+     "h": 1280,
+     "d": "2023-11-07",
+     "credit": "ESA/Euclid/Euclid Consortium/NASA, image processing by J.-C. Cuillandre (CEA Paris-Saclay), G. Anselmi",
+     "src": "https://commons.wikimedia.org/wiki/File:Euclid%E2%80%99s_view_of_the_Perseus_cluster_of_galaxies_ESA25170535.jpg",
+     "en": {
+      "t": "Perseus cluster of galaxies",
+      "x": "1,000 galaxies of the cluster and more than 100,000 behind it.",
+      "l": "Visible and near-infrared, about 0.7, 1.1 and 1.7 µm",
+      "c": "Assigned: blue, green and red stand for 0.7, 1.1 and 1.7 µm."
+     },
+     "tr": {
+      "t": "Perseus gökada kümesi",
+      "x": "Kümenin 1.000 gökadası ve arkasında 100.000’den çok gökada.",
+      "l": "Görünür ve yakın kızılötesi; yaklaşık 0,7, 1,1 ve 1,7 µm",
+      "c": "Atanmış: mavi, yeşil ve kırmızı sırayla 0,7, 1,1 ve 1,7 µm."
+     },
+     "lic": "CC BY-SA 3.0 IGO"
+    },
+    {
+     "f": "euclid-ring",
+     "w": 800,
+     "h": 800,
+     "d": "2025-02-10",
+     "credit": "ESA/Euclid/Euclid Consortium/NASA, image processing by J.-C. Cuillandre, G. Anselmi, T. Li",
+     "src": "https://commons.wikimedia.org/wiki/File:Close-up_of_the_Einstein_ring_around_galaxy_NGC_6505_ESA506346.jpg",
+     "en": {
+      "t": "Einstein ring in NGC 6505",
+      "x": "The galaxy bends the light of a more distant galaxy into a ring.",
+      "l": null,
+      "c": null
+     },
+     "tr": {
+      "t": "NGC 6505’te Einstein halkası",
+      "x": "Gökada, çok daha uzaktaki bir gökadanın ışığını bükerek halkaya çeviriyor.",
+      "l": null,
+      "c": null
+     },
+     "lic": "CC BY-SA 3.0 IGO"
+    }
+   ],
+   "found": [
+    {
+     "en": "Its first major release covers about 1,900 square degrees, 14% of the planned survey, and more than a billion objects.",
+     "tr": "İlk büyük yayını yaklaşık 1.900 derece kareyi, yani planlanan taramanın %14’ünü ve bir milyardan çok cismi kapsıyor.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/media/about-us/directorates/science/euclid/euclid-s-wide-and-deep-surveys-dr1-foundation"
+     ]
+    },
+    {
+     "en": "It found the most distant quasar known when announced in November 2026, seen as it was 630 million years after the Big Bang.",
+     "tr": "Kasım 2026’da duyurulduğunda bilinen en uzak kuasarı buldu: Büyük Patlama’dan 630 milyon yıl sonraki hâliyle görülüyor.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/euclid/euclid-breaks-own-quasar-record-by-40-million-years"
+     ]
+    },
+    {
+     "en": "It revealed an Einstein ring around the galaxy NGC 6505.",
+     "tr": "NGC 6505 gökadasının çevresinde bir Einstein halkası ortaya çıkardı.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/media/euclid-image-of-a-bright-einstein-ring-around-galaxy-ngc-6505"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "Euclid DR1",
+    "url": "https://www.cosmos.esa.int/web/euclid/data-release-dr1",
+    "open": 1
+   }
+  },
+  {
+   "key": "solar-orbiter",
+   "norad": 45167,
+   "missions": [
+    "2020-010"
+   ],
+   "images": [
+    {
+     "f": "solo-sun",
+     "w": 1280,
+     "h": 1280,
+     "d": "2025-03-09",
+     "credit": "ESA & NASA/Solar Orbiter/EUI Team, E. Kraaikamp (ROB)",
+     "src": "https://commons.wikimedia.org/wiki/File:Solar_Orbiter%E2%80%99s_widest_high-res_view_of_the_Sun_ESA508430.jpg",
+     "en": {
+      "t": "The whole Sun in fine detail",
+      "x": "200 pictures joined into one view of the million-degree corona, taken about 77 million km from the Sun.",
+      "l": "Extreme ultraviolet, 17.4 nm",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Bütün Güneş, ince ayrıntıyla",
+      "x": "Milyon derecelik tacın, Güneş’ten yaklaşık 77 milyon km uzakta çekilen 200 kareden birleştirilmiş görüntüsü.",
+      "l": "Aşırı morötesi, 17,4 nm",
+      "c": "Atanmış: göz bu ışığı göremez."
+     },
+     "lic": "CC BY-SA 3.0 IGO"
+    },
+    {
+     "f": "solo-pole",
+     "w": 1280,
+     "h": 720,
+     "d": "2025-06-11",
+     "credit": "ESA & NASA/Solar Orbiter/PHI, EUI and SPICE Teams",
+     "src": "https://commons.wikimedia.org/wiki/File:Solar_Orbiter_s_world-first_views_of_the_Sun_s_south_pole.png",
+     "en": {
+      "t": "The Sun’s south pole",
+      "x": "The pole seen by three instruments, at several wavelengths. Most show a different layer; one maps the magnetic field.",
+      "l": "Visible and ultraviolet",
+      "c": "Assigned in the ultraviolet panels: the eye cannot see that light."
+     },
+     "tr": {
+      "t": "Güneş’in güney kutbu",
+      "x": "Kutup, üç aletle ve birkaç dalga boyunda. Karelerin çoğu başka bir katmanı, biri manyetik alanı gösteriyor.",
+      "l": "Görünür ve morötesi",
+      "c": "Morötesi karelerde atanmış: göz o ışığı göremez."
+     },
+     "lic": "CC BY-SA 3.0 IGO",
+     "whole": 1
+    },
+    {
+     "f": "solo-visible",
+     "w": 1280,
+     "h": 1280,
+     "d": "2023-03-22",
+     "credit": "ESA & NASA/Solar Orbiter/PHI Team. Acknowledgements: image processing by PHI Team members at MPS",
+     "src": "https://commons.wikimedia.org/wiki/File:PHI%27s_view_of_the_Sun_in_visible_light.jpg",
+     "en": {
+      "t": "The Sun in visible light",
+      "x": "The surface of the Sun as seen by the PHI instrument.",
+      "l": "Visible, 617 nm",
+      "c": null
+     },
+     "tr": {
+      "t": "Görünür ışıkta Güneş",
+      "x": "PHI aletinin gördüğü Güneş yüzeyi.",
+      "l": "Görünür, 617 nm",
+      "c": null
+     },
+     "lic": "CC BY-SA 3.0 IGO"
+    }
+   ],
+   "found": [
+    {
+     "en": "It gave the first views of the Sun’s poles from outside the plane of the planets, in March 2025.",
+     "tr": "Mart 2025’te gezegenlerin düzleminin dışından Güneş kutuplarının ilk görüntülerini verdi.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/solar-orbiter/solar-orbiter-gets-world-first-views-of-the-sun-s-poles"
+     ]
+    },
+    {
+     "en": "It found small, short brightenings, \"campfires\", 400 to 4,000 km across.",
+     "tr": "400 ile 4.000 km boyunda kısa süreli küçük parlamalar, \"kamp ateşleri\" buldu.",
+     "src": [
+      "arXiv",
+      "https://arxiv.org/abs/2104.03382"
+     ]
+    },
+    {
+     "en": "It traced a magnetic \"switchback\" in the solar wind back to the Sun’s surface.",
+     "tr": "Güneş rüzgârındaki bir manyetik kıvrımın izini Güneş yüzeyine kadar sürdü.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/solar-orbiter/solar-orbiter-tracks-origin-of-mysterious-magnetic-switchbacks"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "Solar Orbiter",
+    "url": "https://soar.esac.esa.int/soar/",
+    "open": 1
+   }
+  },
+  {
+   "key": "planck",
+   "norad": 34938,
+   "missions": [
+    "2009-026"
+   ],
+   "who": "Planck",
+   "ended": 1,
+   "images": [
+    {
+     "f": "planck-cmb",
+     "w": 1280,
+     "h": 640,
+     "d": "2013-03-21",
+     "credit": "ESA and the Planck Collaboration",
+     "src": "https://www.esa.int/media/planck-cmb-en-374995",
+     "en": {
+      "t": "The oldest light in the Universe",
+      "x": "Tiny temperature differences across the whole sky, from when the Universe was 380,000 years old.",
+      "l": "Microwaves",
+      "c": "Assigned: colour stands for temperature."
+     },
+     "tr": {
+      "t": "Evren’in en eski ışığı",
+      "x": "Bütün gökyüzünde, Evren 380.000 yaşındayken oluşan küçücük sıcaklık farkları.",
+      "l": "Mikrodalga",
+      "c": "Atanmış: renk sıcaklığı gösterir."
+     },
+     "lic": "CC BY-SA 3.0 IGO",
+     "whole": 1
+    },
+    {
+     "f": "planck-nine",
+     "w": 1280,
+     "h": 837,
+     "d": "2013-04-25",
+     "credit": "ESA and the Planck Collaboration",
+     "src": "https://commons.wikimedia.org/wiki/File:Planck_all-sky_frequency_maps_ESA150139.jpg",
+     "en": {
+      "t": "The sky at nine frequencies",
+      "x": "Nine all-sky maps from the first 15.5 months. Comparing them separates the Milky Way from the oldest light.",
+      "l": "Microwaves, 30–857 GHz",
+      "c": "Assigned: colour stands for intensity."
+     },
+     "tr": {
+      "t": "Dokuz frekansta gökyüzü",
+      "x": "İlk 15,5 aydan dokuz tüm gökyüzü haritası. Karşılaştırınca Samanyolu, en eski ışıktan ayrılıyor.",
+      "l": "Mikrodalga, 30–857 GHz",
+      "c": "Atanmış: renk şiddeti gösterir."
+     },
+     "lic": "CC BY-SA 3.0 IGO",
+     "whole": 1
+    },
+    {
+     "f": "planck-magnetic",
+     "w": 1280,
+     "h": 640,
+     "d": "2014-05-06",
+     "credit": "ESA and the Planck Collaboration",
+     "src": "https://commons.wikimedia.org/wiki/File:Milky_Way%27s_magnetic_fingerprint_ESA162478.jpg",
+     "en": {
+      "t": "Magnetic field of the Milky Way",
+      "x": "Light from dust is polarised by the galaxy’s magnetic field; the stripes show its direction.",
+      "l": "Polarised microwave light from dust",
+      "c": "Assigned: darker means stronger polarised light."
+     },
+     "tr": {
+      "t": "Samanyolu’nun manyetik alanı",
+      "x": "Tozun ışığı gökadanın manyetik alanıyla kutuplanır; çizgiler alanın yönünü gösterir.",
+      "l": "Tozdan gelen kutuplanmış mikrodalga ışık",
+      "c": "Atanmış: koyu yer daha güçlü kutuplanmış ışık."
+     },
+     "lic": "CC BY-SA 3.0 IGO",
+     "whole": 1
+    }
+   ],
+   "found": [
+    {
+     "en": "Its first map put the age of the Universe at 13.82 billion years.",
+     "tr": "İlk haritası Evren’in yaşını 13,82 milyar yıl olarak verdi.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/planck/planck-reveals-an-almost-perfect-universe"
+     ]
+    },
+    {
+     "en": "It found that normal matter is 4.9% and dark matter 26.8% of the Universe.",
+     "tr": "Evren’in %4,9’unun olağan madde, %26,8’inin karanlık madde olduğunu buldu.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/planck/planck-reveals-an-almost-perfect-universe"
+     ]
+    },
+    {
+     "en": "Final data give an expansion rate of 67.4 ± 0.5 km/s per megaparsec.",
+     "tr": "Son verisi genişleme hızını megaparsek başına 67,4 ± 0,5 km/s veriyor.",
+     "src": [
+      "arXiv",
+      "https://arxiv.org/abs/1807.06209"
+     ]
+    }
+   ],
+   "archive": {
+    "name": "Planck",
+    "url": "https://pla.esac.esa.int/",
+    "open": 1
+   }
+  },
+  {
+   "key": "roman",
+   "norad": 100532,
+   "missions": [
+    "2026-199"
+   ],
+   "soon": 1,
+   "images": [
+    {
+     "f": "roman-carina",
+     "w": 1280,
+     "h": 905,
+     "d": "2026-12-07",
+     "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Joseph DePasquale (STScI), Alyssa Pagan (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
+     "src": "https://commons.wikimedia.org/wiki/File:Carina_Nebula_Complex_%281532284_-_50-Cropped%29.jpg",
+     "en": {
+      "t": "Carina Nebula",
+      "x": "Gas and dust shaped by massive stars, in one of its first released pictures. It was put together from 9 hours of observing.",
+      "l": "Near-infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Karina Bulutsusu",
+      "x": "Büyük kütleli yıldızların biçimlendirdiği gaz ve toz; ilk yayımlanan görüntülerinden. 9 saatte tamamlandı.",
+      "l": "Yakın kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    },
+    {
+     "f": "roman-centre",
+     "w": 1280,
+     "h": 1415,
+     "d": "2026-12-07",
+     "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
+     "src": "https://commons.wikimedia.org/wiki/File:Galactic_Center_%281532620_-_12_5-Res%29.jpg",
+     "en": {
+      "t": "Centre of the Milky Way",
+      "x": "28 fields of view side by side, with about 300 million stars.",
+      "l": "Near-infrared",
+      "c": "Assigned: the eye cannot see this light."
+     },
+     "tr": {
+      "t": "Samanyolu’nun merkezi",
+      "x": "Yan yana 28 görüş alanı; içinde yaklaşık 300 milyon yıldız var.",
+      "l": "Yakın kızılötesi",
+      "c": "Atanmış: göz bu ışığı göremez."
+     }
+    }
+   ],
+   "found": [
+    {
+     "en": "Science observations are planned to start on 1 January 2027. There are no scientific results yet.",
+     "tr": "Bilim gözlemlerinin 1 Ocak 2027’de başlaması planlanıyor. Henüz bilimsel sonucu yok.",
+     "src": [
+      "Wikipedia",
+      "https://en.wikipedia.org/wiki/Nancy_Grace_Roman_Space_Telescope"
+     ]
+    },
+    {
+     "en": "By watching millions of stars towards the centre of the Milky Way it could find more than 1,200 planets.",
+     "tr": "Samanyolu’nun merkezine doğru milyonlarca yıldızı izleyerek 1.200’den çok gezegen bulabilir.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/roman-factsheet"
+     ]
+    },
+    {
+     "en": "It is built to study dark matter and dark energy by surveying wide areas of the sky quickly.",
+     "tr": "Gökyüzünün geniş alanlarını hızla tarayarak karanlık maddeyi ve karanlık enerjiyi incelemek için yapıldı.",
+     "src": [
+      "ESA",
+      "https://www.esa.int/articles/about-us/directorates/science/roman-factsheet"
+     ]
+    }
+   ]
+  }
+ ]
+}

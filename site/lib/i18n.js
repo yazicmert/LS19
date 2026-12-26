@@ -13,7 +13,7 @@ const T = {
     dil: 'en', other: 'Türkçe',
     circular: 'Circular No.',
     mjd: { to: 'Show as Modified Julian Date (MJD): days since 17 November 1858, 0h UTC', back: 'Show the calendar date' },
-    nav: { asteroids: 'Asteroids', planets: 'Planets', missions: 'Missions', satellites: 'Satellites', rockets: 'Rockets', launches: 'Launches', sites: 'Launch sites', sources: 'Sources', ls19: 'Open LS19', main: 'Main menu', close: 'Close the menu', home: 'Home', crumb: 'Breadcrumb' },
+    nav: { asteroids: 'Asteroids', planets: 'Planets', missions: 'Missions', satellites: 'Satellites', rockets: 'Rockets', launches: 'Launches', sites: 'Launch sites', companies: 'Companies', sources: 'Sources', ls19: 'Open LS19', main: 'Main menu', close: 'Close the menu', home: 'Home', crumb: 'Breadcrumb' },
     skip: KABUK.en.skip,
     home: {
       title: 'lookstar19 — an open library of space data',
@@ -606,6 +606,27 @@ const T = {
       noteNom: 'GCAT records no altitude here; the nominal space-station orbit (about 410 km, 51.6°) is drawn.',
       noteMol: 'Argument of perigee is set to 270° (apogee over the northern hemisphere), as for a Molniya orbit.',
     },
+    olc: { title: 'What it measured', band: 'The pale band shows the uncertainty (1σ).', source: 'Source', csv: 'Download the data (CSV)', keys: 'Chart; the left and right arrow keys read out the values.' },
+    alt: { title: 'What it carries', res: 'Resolution', width: 'Width covered', fov: 'Field of view', source: 'Source' },
+    tel: {
+      title: (x) => (x.who ? `What ${x.who} ${x.ended ? 'saw' : 'sees'}` : x.ended ? 'What it saw' : 'What it sees'), lead: 'A few of the pictures it has released. Open one for a larger copy.', light: 'Light', colour: 'Colours', credit: 'Credit', original: 'Original and licence', pd: 'public domain', resized: 'made smaller here',
+      found: 'What it has found', soon: 'What is expected of it', archiveOpen: 'Its released data are kept in a public archive.', source: 'Source', archive: 'Look at the data yourself', archiveText: 'Its observations are kept in a public archive. Some are open only to the team that made them at first, and to everyone later.', open: (n) => `Open the ${n} archive`,
+    },
+    co: {
+      title: 'Space companies', searchGroup: 'Companies',
+      description: 'Companies that build rockets, run satellites or make them: rockets, upcoming and recent launches, active satellites.',
+      lead: (n) => `${n} companies that build rockets, run satellites or make them. Every count comes from records you can open on this site.`,
+      pageDesc: (name, x) => `${name}: ${x}. Rockets, launches and satellites, with sources.`,
+      groups: { launch: 'Rocket makers', sat: 'Satellite operators', build: 'Satellite makers' }, kind: { launch: 'Rocket maker', sat: 'Satellite operator', build: 'Satellite maker' },
+      card: { launch: (n, k) => `${n} ${k === 1 ? 'launch' : 'launches'}`, own: (n, k) => `runs ${n} active ${k === 1 ? 'satellite' : 'satellites'}`, built: (n, k) => `built ${n} active ${k === 1 ? 'satellite' : 'satellites'}` },
+      scope: 'This is a selection, not every space company. State agencies such as NASA, ISRO and JAXA are left out; state-owned companies are included. Rockets are those that have reached orbit since 2020.',
+      src: (d, w) => `Rockets, launches and satellites: GCAT, J. McDowell (CC BY 4.0), satellites as of ${d}. Company details: Wikidata (CC0), ${w}.`,
+      facts: 'At a glance', rows: { founded: 'Founded', closed: 'Closed', hq: 'Headquarters', total: 'Launches of its rockets', success: 'Successful', own: 'Active satellites it runs', built: 'Active satellites it built', progs: 'Some of the satellite programmes' },
+      rockets: 'Rockets', cols: { rocket: 'Rocket', total: 'Launches', success: 'Successful', first: 'First', last: 'Last' },
+      next: 'Next launches', nextNone: (n) => `None among the next ${n} launches worldwide.`, nextFail: 'The launch schedule could not be read just now.', nextAll: 'All upcoming launches',
+      last: 'Latest launches', sats: 'Newest active satellites', satsBuilt: 'Newest active satellites it built', satsLead: (d) => `From the weekly catalogue copy of ${d}, newest launch first.`, satsAll: 'All in the catalogue:',
+      srcGcat: (d, s) => [d ? `Rockets and launches, ${d}` : null, s ? `active satellites, ${s}` : null].filter(Boolean).join('; ').replace(/^a/, 'A') + ':', srcNext: 'Next launches:', srcWd: (d) => `Founding year, headquarters and website, ${d}:`, link: 'Space companies',
+    },
     gvp: {
       title: 'Mission programmes', kicker: 'Programme', back: 'Missions', all: 'All programmes', searchGroup: 'Mission programmes',
       link: 'Mission programmes: Apollo, Soyuz, Starlink and more',
@@ -708,7 +729,7 @@ const T = {
     },
     search: {
       ...KABUK.en.search,                                              // label, ph, loading, error
-      groups: { ast: 'Asteroids with shape models', jpl: 'All asteroids (JPL)', sat: 'Satellites', pl: 'Planets and the Moon', mo: 'Moons of the planets', ms: 'Missions', as: 'Astronauts', sb: 'Small bodies visited', cr: 'Planetary spacecraft', rk: 'Rockets', ls: 'Launch sites', page: 'Pages' },
+      groups: { ast: 'Asteroids with shape models', jpl: 'All asteroids (JPL)', sat: 'Satellites', pl: 'Planets and the Moon', mo: 'Moons of the planets', ms: 'Missions', as: 'Astronauts', sb: 'Small bodies visited', cr: 'Planetary spacecraft', rk: 'Rockets', co: 'Companies', ls: 'Launch sites', page: 'Pages' },
       catalog: (q) => `All asteroids matching “${q}”`,
       launches: (q) => `Upcoming launches matching “${q}”`,
       none: (q) => `Nothing in the library matches “${q}”.`,
@@ -968,7 +989,7 @@ const T = {
     dil: 'tr', other: 'English',
     circular: 'Sirküler No.',
     mjd: { to: 'Değiştirilmiş Jülyen Tarihi (MJD) olarak göster: 17 Kasım 1858 0h UTC’den beri geçen gün', back: 'Takvim tarihini göster' },
-    nav: { asteroids: 'Asteroitler', planets: 'Gezegenler', missions: 'Görevler', satellites: 'Uydular', rockets: 'Roketler', launches: 'Fırlatmalar', sites: 'Üsler', sources: 'Kaynaklar', ls19: 'LS19’u aç', main: 'Ana menü', close: 'Menüyü kapat', home: 'Ana sayfa', crumb: 'Sayfa yolu' },
+    nav: { asteroids: 'Asteroitler', planets: 'Gezegenler', missions: 'Görevler', satellites: 'Uydular', rockets: 'Roketler', launches: 'Fırlatmalar', sites: 'Üsler', companies: 'Şirketler', sources: 'Kaynaklar', ls19: 'LS19’u aç', main: 'Ana menü', close: 'Menüyü kapat', home: 'Ana sayfa', crumb: 'Sayfa yolu' },
     skip: KABUK.tr.skip,
     home: {
       title: 'lookstar19 — açık uzay verisi kütüphanesi',
@@ -1559,6 +1580,27 @@ const T = {
       noteNom: 'GCAT burada yükseklik kaydetmemiş; uzay istasyonunun anma yörüngesi (yaklaşık 410 km, 51,6°) çizildi.',
       noteMol: 'Yerberi açısı 270° alındı (yeröte kuzey yarıkürede), Molniya yörüngelerindeki gibi.',
     },
+    olc: { title: 'Ne ölçtü', band: 'Açık renkli kuşak ölçümün belirsizliği (1σ).', source: 'Kaynak', csv: 'Veriyi indir (CSV)', keys: 'Grafik; sol ve sağ ok tuşları değerleri okur.' },
+    alt: { title: 'Taşıdığı aletler', res: 'Çözünürlük', width: 'Gördüğü genişlik', fov: 'Görüş alanı', source: 'Kaynak' },
+    tel: {
+      title: (x) => `${x.who ? `${x.who} ne` : 'Ne'} ${x.ended ? 'gördü' : 'görüyor'}`, lead: 'Yayımlanan görüntülerinden birkaçı. Büyük kopyası için birine dokun.', light: 'Işık', colour: 'Renkler', credit: 'Hazırlayan', original: 'Özgünü ve lisansı', pd: 'kamu malı', resized: 'burada küçültüldü',
+      found: 'Ne buldu', soon: 'Ondan ne bekleniyor', archiveOpen: 'Yayımlanan verileri herkese açık bir arşivde duruyor.', source: 'Kaynak', archive: 'Veriye kendin bak', archiveText: 'Gözlemleri herkese açık bir arşivde duruyor. Bir kısmı önce yalnız gözlemi yapan ekibe, sonra herkese açılıyor.', open: (n) => `${n} arşivini aç`,
+    },
+    co: {
+      title: 'Uzay şirketleri', searchGroup: 'Şirketler',
+      description: 'Roket yapan, uydu işleten ya da uydu üreten şirketler: roketleri, sıradaki ve son fırlatmaları, etkin uyduları.',
+      lead: (n) => `Roket yapan, uydu işleten ya da uydu üreten ${n} şirket. Her sayı, bu sitede açabileceğin kayıtlardan geliyor.`,
+      pageDesc: (name, x) => `${name}: ${x}. Roketleri, fırlatmaları ve uyduları, kaynaklarıyla.`,
+      groups: { launch: 'Roket üreticileri', sat: 'Uydu işletmecileri', build: 'Uydu üreticileri' }, kind: { launch: 'Roket üreticisi', sat: 'Uydu işletmecisi', build: 'Uydu üreticisi' },
+      card: { launch: (n) => `${n} fırlatma`, own: (n) => `${n} etkin uydu işletiyor`, built: (n) => `${n} etkin uydu üretti` },
+      scope: 'Bu bir seçki, bütün uzay şirketleri değil. NASA, ISRO ve JAXA gibi devlet ajansları burada yok; devlete ait şirketler var. Roketler, 2020’den bu yana yörüngeye ulaşmış olanlar.',
+      src: (d, w) => `Roketler, fırlatmalar ve uydular: GCAT, J. McDowell (CC BY 4.0), uydular ${d} itibarıyla. Şirket bilgileri: Wikidata (CC0), ${w}.`,
+      facts: 'Bir bakışta', rows: { founded: 'Kuruluş', closed: 'Kapanış', hq: 'Merkez', total: 'Roketlerinin fırlatması', success: 'Başarılı', own: 'İşlettiği etkin uydu', built: 'Ürettiği etkin uydu', progs: 'Uydu programlarından bazıları' },
+      rockets: 'Roketleri', cols: { rocket: 'Roket', total: 'Fırlatma', success: 'Başarılı', first: 'İlk', last: 'Son' },
+      next: 'Sıradaki fırlatmaları', nextNone: (n) => `Dünyadaki sıradaki ${n} fırlatmanın arasında yok.`, nextFail: 'Fırlatma takvimi şu an okunamadı.', nextAll: 'Bütün yaklaşan fırlatmalar',
+      last: 'Son fırlatmaları', sats: 'En yeni etkin uyduları', satsBuilt: 'Ürettiği en yeni etkin uydular', satsLead: (d) => `Haftalık katalog kopyasından (${d}); en son fırlatılan önce.`, satsAll: 'Katalogdaki hepsi:',
+      srcGcat: (d, s) => [d ? `Roketler ve fırlatmalar, ${d}` : null, s ? `etkin uydular, ${s}` : null].filter(Boolean).join('; ').replace(/^e/, 'E') + ':', srcNext: 'Sıradaki fırlatmalar:', srcWd: (d) => `Kuruluş yılı, merkez ve internet adresi, ${d}:`, link: 'Uzay şirketleri',
+    },
     gvp: {
       title: 'Görev programları', kicker: 'Program', back: 'Görevler', all: 'Bütün programlar', searchGroup: 'Görev programları',
       link: 'Görev programları: Apollo, Soyuz, Starlink ve daha fazlası',
@@ -1661,7 +1703,7 @@ const T = {
     },
     search: {
       ...KABUK.tr.search,                                              // label, ph, loading, error
-      groups: { ast: 'Şekil modeli olan asteroitler', jpl: 'Tüm asteroitler (JPL)', sat: 'Uydular', pl: 'Gezegenler ve Ay', mo: 'Gezegenlerin uyduları', ms: 'Görevler', as: 'Astronotlar', sb: 'Görevlerin gittiği küçük cisimler', cr: 'Gezegen araçları', rk: 'Roketler', ls: 'Fırlatma üsleri', page: 'Sayfalar' },
+      groups: { ast: 'Şekil modeli olan asteroitler', jpl: 'Tüm asteroitler (JPL)', sat: 'Uydular', pl: 'Gezegenler ve Ay', mo: 'Gezegenlerin uyduları', ms: 'Görevler', as: 'Astronotlar', sb: 'Görevlerin gittiği küçük cisimler', cr: 'Gezegen araçları', rk: 'Roketler', co: 'Şirketler', ls: 'Fırlatma üsleri', page: 'Sayfalar' },
       catalog: (q) => `“${q}” ile eşleşen tüm asteroitler`,
       launches: (q) => `“${q}” ile eşleşen yaklaşan fırlatmalar`,
       none: (q) => `Kütüphanede “${q}” ile eşleşen bir şey yok.`,
