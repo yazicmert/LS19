@@ -5,7 +5,7 @@ Kaba ağın köşeleri ince ağınkilerin alt kümesidir (256 | 1024, 128 | 512,
 arasındaki fark ≤ kiriş sapması + hücre içindeki en büyük yükseklik farkı. Yükseklik gölgelendiricideki gibi örneklenir (bodyshaders.js › hAt:
 p = uv·boyut − 0,5, boylamda sarma, enlemde kenara kırpma, çift doğrusal; decH = (R·256 + G)/65535·21 − 10). Görüntünün 0. satırı kuzey,
 three.js flipY ile yükler: doku satırı y = görüntü satırı (H − 1 − y). Tam (moon_height.png ve masaüstünün yüklediği moon_height.webp) ve düşük bellek (moon_height_lo.webp) haritaları.
-Kullanım: python3 tools/ay_lod.py   (scene.js MOON_RELIEF'teki bir değer ölçülenden küçükse hata verir)
+Kullanım: python3 tools/ay_lod.py   (bodylod.js MOON_RELIEF'teki bir değer ölçülenden küçükse hata verir)
 """
 import os, re, sys
 import numpy as np
@@ -49,9 +49,9 @@ for name in ('moon_height.png', 'moon_height.webp', 'moon_height_lo.webp'):
                 rng[j, i] = c.max() - c.min()
         m = float(rng.max()); worst[n] = max(worst[n], m)
         print(f'{name}: {C}×{C} hücre içi yükseklik farkı en çok {m:.3f} km (medyan {np.median(rng):.3f}, %99 {np.percentile(rng, 99):.3f})')
-src = open(os.path.join(ROOT, 'js', 'scene.js'), encoding='utf-8').read()
+src = open(os.path.join(ROOT, 'js', 'bodylod.js'), encoding='utf-8').read()
 mm = re.search(r'MOON_RELIEF = \[([0-9., ]+)\]', src)
 have = [float(x) for x in mm.group(1).split(',')][1:] if mm else []
-print('en kötü: ' + ', '.join(f'{w:.3f}' for w in worst) + ' km' + (f'; scene.js MOON_RELIEF = {have}' if mm else ''))
+print('en kötü: ' + ', '.join(f'{w:.3f}' for w in worst) + ' km' + (f'; bodylod.js MOON_RELIEF = {have}' if mm else ''))
 if not mm or len(have) != len(CELLS) or any(h < w for h, w in zip(have, worst)):
-    sys.exit('HATA: scene.js MOON_RELIEF ölçülen hücre içi yükseklik farkından küçük (ya da bulunamadı)')
+    sys.exit('HATA: bodylod.js MOON_RELIEF ölçülen hücre içi yükseklik farkından küçük (ya da bulunamadı)')

@@ -77,7 +77,7 @@ export class CameraRig {
     if (c.mode === 'SYSTEM' || c.mode === 'EMB') {          // Dünya–Ay kütle merkezine bağlı (Ay yörünge düzlemine göre)
       const vm = E.moonVel(t), z = unit(cross(rm, vm)), cen = scale(rm, K_EMB);
       // EMB: eylemsiz eksenler (ilk karedeki Dünya→Ay yönü sabit kalır). SYSTEM (Dünya–Ay): Ay'la birlikte dönen çerçeve — Dünya–Ay doğrusu ekranda sabit;
-      // görev izi de bu çerçevede çizilir (scene.js trail.S): Ay'a gidiş yolu klasik S / sekiz biçiminde görünür
+      // görev izi de bu çerçevede çizilir (scenelines.js trail.S): Ay'a gidiş yolu klasik S / sekiz biçiminde görünür
       const ref = c.mode === 'SYSTEM' ? unit(rm) : this.embRef || (this.embRef = unit(rm)), xx = unit(sub(ref, scale(z, dot(ref, z)))), y = cross(z, xx);
       return { eye: add(cen, scale(fromBasis([xx, y, z], sph(c.az, c.el)), c.dist)), target: cen, up: z };
     }

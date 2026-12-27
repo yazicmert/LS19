@@ -1,7 +1,7 @@
-// Dünya, atmosfer ve Ay kürelerinin ayrıntı düzeyi (scene.js EARTH_SEG, scenegeom.js pickLod) — Node 20+: cd web && node test/test_kurelod.js
+// Dünya, atmosfer ve Ay kürelerinin ayrıntı düzeyi (bodylod.js EARTH_SEG, scenegeom.js pickLod) — Node 20+: cd web && node test/test_kurelod.js
 //  pickLod: eşiğin altındaki en kaba düzey, histerezis; kiriş hatası formülü gerçek ağda üst sınır (32×16 … 256×128); sahne sözleşmesi;
 //  Ay kabartma payları (tools/ay_lod.py ölçümünün üstünde); örnek uzaklıklarda seçilen düzey.
-import fs from 'fs';
+import { sceneSrc } from './scenesrc.js';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const { pickLod, sphereGeometry, chordSag: sag, screenErr } = await import('../js/scenegeom.js');
@@ -55,7 +55,7 @@ for (const [n, m] of [[32, 16], [64, 32], [256, 128]]) {
 }
 
 // 3) sahne sözleşmesi
-const sc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8');
+const sc = sceneSrc();
 check('scene.js: dört düzey (1024×512, 256×128, 64×32, 32×16); Dünya, Ay ve atmosfer pickLod ile', /const EARTH_SEG = \[\[1024, 512\], \[256, 128\], \[64, 32\], \[32, 16\]\];/.test(sc)
   && /pickLod\(this\.earthLod, EARTH_SEG\.length/.test(sc) && /pickLod\(this\.moonLod, EARTH_SEG\.length/.test(sc) && /pickLod\(this\.atmLod, EARTH_SEG\.length/.test(sc));
 check('scene.js: ince ağ ufuk yamalı; Dünya ve Ay tek elemanlı malzeme dizisiyle (gruplar), kaba ağlar tek grup', /i === 0 \? BODY_PATCH : null/.test(sc) && /this\.earth = new THREE\.Mesh\(this\.earthGeo\[0\], \[new THREE\.ShaderMaterial/.test(sc)

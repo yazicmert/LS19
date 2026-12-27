@@ -41,7 +41,7 @@ async function open(S) {
   if (S.init) await page.addInitScript(S.init);
   await page.goto(base + 'index.html' + S.q, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => { const l = document.querySelector('#loading'); return l && getComputedStyle(l).display === 'none'; }, null, { timeout: 280000 });
-  // Ay dokuları yükleme örtüsü kalkınca iner (scene.js startMoonLo): boyutlar onlar yerleşince okunur
+  // Ay dokuları yükleme örtüsü kalkınca iner (sceneload.js startMoonLo): boyutlar onlar yerleşince okunur
   await page.waitForFunction(() => { const w = window.LS19.world, u = w.moonU; w.startMoonLo(); return [u.normalMap, u.heightMap].every((q) => q.value && q.value.userData && q.value.userData.size); }, null, { timeout: 120000 }).catch(() => {});
   return { ctx, page, errors };
 }

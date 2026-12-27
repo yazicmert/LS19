@@ -25,7 +25,7 @@ const scene = sceneSrc();
     /BR = vec3\(5\.8e-3, 13\.5e-3, 33\.1e-3\)/.test(FS_ATM) && /BM = 21e-3, HR = 8\.0, HM = 1\.2/.test(FS_ATM) && /const int N = 16/.test(FS_ATM) && /j < 4/.test(FS_ATM)
     && /tpl = sph\(p, L, Rp\)[^}]*?\bcontinue;/.test(FS_ATM.replace(/\/\/.*$/gm, '')) && /gl_FragColor = vec4\(col, 1\.0 - \(T\.r \+ T\.g \+ T\.b\) \/ 3\.0\)/.test(FS_ATM));
   check('sahne: önçarpımlı karışım (ONE, ONE_MINUS_SRC_ALPHA), içeriden arka yüz, pozlama sabiti',
-    /blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor/.test(scene) && /this\.atm\.material\.side = this\.earth\.position\.length\(\) < E\.R_E \* 1\.0125 \? THREE\.BackSide : THREE\.FrontSide/.test(scene)
+    /blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor/.test(scene) && /this\.atm\.material\.side = this\.earth\.position\.length\(\) < ATM_R \? THREE\.BackSide : THREE\.FrontSide/.test(scene) && /const ATM_R = E\.R_E \* 1\.0125;/.test(scene)
     && /const ATM_K = [\d.]+;/.test(scene));
   // sayısal eş: düz yer, gözlemci yerde; Güneş tepede ve ufukta. Gökyüzü tepeye bakınca mavi baskın, ufukta Güneş batarken kırmızı/turuncu payı artar
   const BR = [5.8e-3, 13.5e-3, 33.1e-3], BM = 21e-3, HR = 8, HM = 1.2, Rp = 6371, Ra = Rp * 1.0125;
@@ -87,7 +87,7 @@ const scene = sceneSrc();
   const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   check('sahne ve uygulama: setRealClouds (aynı gün yeniden inmez, eski doku bırakılır, düşük bellekte seviye 2, ?bulut=0 kapatır); görev kurulunca kalkış günüyle çağrılır',
     /setRealClouds\(ms\) \{ const p = this\.loadRealClouds\(ms\);/.test(scene) && /async loadRealClouds\(ms\)/.test(scene) && /if \(gun === this\.realGun\) return true;/.test(scene) && /this\.lowMem \? 2 : 3/.test(scene) && /bulut=0/.test(scene) && /old\.dispose\(\)/.test(scene)
-    && /realMap: \{ value: flat\(\[0, 0, 0, 255\]\) \}, useReal: \{ value: 0 \},/.test(scene) && /goruntuAcik = true; goruntuGunu\(true\);/.test(app));
+    && /const BOS = \[0, 0, 0, 255\]/.test(scene) && /realMap: \{ value: flat\(BOS\) \}, useReal: \{ value: 0 \},/.test(scene) && /goruntuAcik = true; goruntuGunu\(true\);/.test(app));
 }
 
 // yayımlanmamış gün, erişilemeyen sunucu, katmandan eski gün (sahte ağ ve tuval)
@@ -183,7 +183,7 @@ const scene = sceneSrc();
     PZ.sunVisible(E0, [AU, 0, 0], [ear]) === 0 && PZ.sunVisible(E0, [-AU, 0, 0], [ear]) === 1 && near(PZ.sunVisible(E0, yanal(kenar), [ear]), 0.5, 0.02));
   const post = fs.readFileSync(new URL('../js/post.js', import.meta.url), 'utf8'), sky = fs.readFileSync(new URL('../js/skyview.js', import.meta.url), 'utf8');
   check('bağlantı: sahne her kare ölçer (kesmede atlar, ?poz=0 kapatır, gökyüzü görünümünde 1); mercek parlaması son işlem hattında ton eşlemeden önce (6 hayalet, hâle yayı, dikenler), Dünya/Ay örtünce söner',
-    /this\.meterFrame\(eye, pose\.target, sun, rm, vehPos, lit/.test(scene) && /poz=0/.test(scene) && /cut \? m\.target : adapt\(this\.expCur, m\.target, dt\)/.test(scene)
+    /f\.target = pose\.target;/.test(scene) && /this\.meterFrame\(f\.eye, f\.target, f\.sun, f\.rm, f\.vehPos, f\.lit/.test(scene) && /poz=0/.test(scene) && /cut \? m\.target : adapt\(this\.expCur, m\.target, dt\)/.test(scene)
     && /this\.post\.setFlare\(x, y, on > 0 \? on \* sunVisible\(eye, sun/.test(scene) && /this\.expCur = 1; this\.expEye = null;/.test(sky)
     && (post.match(/f \+= ghost\(/g) || []).length === 6 && post.indexOf('composer.addPass(this.flare)') < post.indexOf('composer.addPass(new M.OutputPass())') && /setFlare\(x, y, vis\)/.test(post));
 }

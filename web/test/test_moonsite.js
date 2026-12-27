@@ -43,12 +43,12 @@ makeLive(SPK, PCK, eo, tStart);
 // iş parçacıkları Mission örneğinin yerini kullanır; worker hazır Apollo 11 tasarımını başka yerde kullanmaz
 {
   const rd = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
-  const main = ['scene.js', 'camerarig.js', 'cinema.js', 'ui.js', 'flighttools.js', 'controlpanel.js', 'app.js', 'worker.js', 'design.js'];
+  const main = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'scenelabels.js', 'scenefx.js', 'camerarig.js', 'cinema.js', 'ui.js', 'flighttools.js', 'controlpanel.js', 'app.js', 'worker.js', 'design.js'];
   const leak = main.filter((f) => /import \{[^}]*\b(SITE_LAT|SITE_LON|R_SITE|siteIcrf|siteMe)\b[^}]*\} from '\.\/mission\.js'/.test(rd(f)));
   check(leak.length === 0, 'hiçbir modül iniş yerini mission.js\'in Apollo 11 sabitlerinden almaz' + (leak.length ? ': ' + leak : ''));
   const mis = rd('mission.js').split('export class Mission')[1].split('\n').filter((l) => /\b(R_SITE|siteIcrf)\b/.test(l) && !/^\s*\/\//.test(l));
   check(mis.length === 0, 'Mission içindeki tüm kullanım this.site üzerinden' + (mis.length ? ': ' + mis[0].trim().slice(0, 80) : ''));
-  check(/world\.setMoonSite\(setViewSite\(d\.design\)\)/.test(rd('app.js')) && /validSite\(d\.cfg\.moonSite\) !== DEFAULT_SITE/.test(rd('worker.js')) && /seq !== this\.terrainSeq/.test(rd('scene.js')) && /siteDir\.value\.set/.test(rd('scene.js')),
+  check(/world\.setMoonSite\(setViewSite\(d\.design\)\)/.test(rd('app.js')) && /validSite\(d\.cfg\.moonSite\) !== DEFAULT_SITE/.test(rd('worker.js')) && /seq !== this\.terrainSeq/.test(rd('siteterrain.js')) && /siteDir\.value\.set/.test(rd('siteterrain.js')),
     'app.js görüntülenen yeri ve araziyi görev hazır olunca günceller; worker hazır tasarımı yalnız Apollo 11\'de kullanır; sahne eski arazi yüklemesini atar, deliği taşır');
   // tasarım başlatan her yol seçili iniş yerini taşır: ana tasarım ve pencere taramaları ui.getConfig() ile, profil karşılaştırması açıkça
   check(/const c = this\.ui\.getConfig\(\)[^\n]*moonSite: c\.moonSite/.test(rd('profilecompare.js')) && (rd('windowscan.js').match(/this\.design\(/g) || []).length === 2 && (rd('windowscan.js').match(/designMissionAsync\(/g) || []).length === 1 && (rd('windowscan.js').match(/this\.ui\.getConfig\(\)/g) || []).length >= 2 && /moonSite: \$\('#cfgMoonSite'\)\.value/.test(rd('ui.js')),
@@ -115,7 +115,7 @@ for (const id of Object.keys(LUNAR_SITES)) {
     'efemeris penceresi: Apollo 11 dışında 200 gün (iki yeniden deneme + görev sığar), varsayılanda 120 gün (eskisi gibi)');
 }
 
-// Dünya–Ay görünümünde izin sürekliliği (pointstore.js; scene.js addTrail/updateLines aynı işlevleri kullanır): eskiden Ay bölgesine girişte 12.000–98.000 km kopuktu
+// Dünya–Ay görünümünde izin sürekliliği (pointstore.js; scenelines.js addTrail/updateLines aynı işlevleri kullanır): eskiden Ay bölgesine girişte 12.000–98.000 km kopuktu
 function izDenetle(k, iz) {
   const say = (s) => PS.synodicBasis(E.moonPos(s), E.moonVel(s)), Z = E.MOON_ZONE, SM = new PS.PointStore(), Mo = new PS.PointStore(), S = [];
   for (const [t, r] of iz) { const rm = E.moonPos(t), rel = E.sub(r, rm); if (E.norm(rel) < Z) { SM.push(PS.moonSynodic(rel, rm, say(t), Z)); Mo.push(rel); } else S.push([r, t]); }
