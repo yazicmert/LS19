@@ -2,7 +2,6 @@
 // bildirilen yaş eksik/yanlışsa verinin en yeni çağı alt sınır olur, operatör kaydı yalnız normal GP kaydından yeniyse kullanılır.
 import fs from 'fs';
 import { MAX_COPY_AGE_S, EPOCH_SLACK_S, epochMs, newestEpochMs, dataAgeS, isStale, mergeSupGP, ommFromColumns } from '../js/gpdata.js';
-import { ommColumns } from '../../api/_lib.js';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('HATA', m); } else console.log('tamam', m); };
@@ -55,6 +54,8 @@ ok(m2.n === 0 && m2.older > 0, `örnek veri: GP 40 gün yenilenince eski SupGP k
 
 // sütunlu biçim (api/gp?group=…&fmt=col): kayıpsız gidiş-dönüş, eksik alan, dizi aynen geçer, bozuk biçim hata
 {
+  // sunucu.py omm_columns'un biçimi (aynı olduğunu test_api.js denetler)
+  const ommColumns = (l) => ({ n: l.length, cols: Object.fromEntries([...new Set(l.flatMap(Object.keys))].map((k) => [k, l.map((o) => o[k] ?? null)])) });
   const arr = fx('gp_active.json'), c = ommColumns(arr), back = ommFromColumns(JSON.parse(JSON.stringify(c)));
   ok(c.n === arr.length && back.length === arr.length && JSON.stringify(back) === JSON.stringify(arr), `sütunlu biçim kayıpsız: ${arr.length} uydu, alan sırası dahil aynı`);
   const plain = JSON.stringify(arr).length, col = JSON.stringify(c).length;

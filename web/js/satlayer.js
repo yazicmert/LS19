@@ -1,5 +1,5 @@
 // Canlı uydular: Dünya çevresi (CelesTrak aktif uydular, SGP4, ayrı iş parçacığı) ve Ay çevresi (JPL Horizons vektörleri).
-// Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (api/, Vercel) vekilinden gelir; CelesTrak'a doğrudan gitmek son çaredir, Horizons tarayıcıdan okunamaz (CORS).
+// Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (deploy/cloudflare/src) vekilinden gelir; CelesTrak'a doğrudan gitmek son çaredir, Horizons tarayıcıdan okunamaz (CORS).
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { hermitePos } from './groundnet.js';
@@ -55,7 +55,7 @@ const GLSL = { ek: 'uniform vec3 sunDir; uniform float obsView, nearHide;', kena
 // CelesTrak'tan doğrudan (kullanıcının tarayıcısından). CelesTrak kuralı: aynı veri 2 saatten sık indirilmez ->
 // yanıt tarayıcının Cache Storage'ında 2 saat saklanır; ağ hatasında eski kopya kullanılır.
 const GP_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json';
-// bulut vekilinin kaynak etiketi (X-LS19-Kaynak; api/_lib.js celestrakOrMirror): panelde gösterilir, çeviri sözlüğü de bilsin
+// bulut vekilinin kaynak etiketi (X-LS19-Kaynak; deploy/cloudflare/src/uclar.js): panelde gösterilir, çeviri sözlüğü de bilsin
 export const PROXY_LABELS = ['CelesTrak kopyası'];
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
 const DIRECT_TIMEOUT_MS = 90e3, STALE_DIRECT_S = 12 * 3600;

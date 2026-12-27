@@ -1,5 +1,5 @@
-// LS19 veri vekilinin Cloudflare Pages Functions sürümü. Uç noktalar, parametreler, doğrulama, durum kodları ve yanıt biçimleri api/*.js
-// (Vercel) ve web/sunucu.py (yerel) ile aynıdır; kurallar ve dönüşümler ortak modülden gelir (api/_ortak.js).
+// LS19 veri vekilinin Cloudflare Pages Functions sürümü. Uç noktalar, parametreler, doğrulama, durum kodları ve yanıt biçimleri
+// web/sunucu.py (yerel) ile aynıdır; kurallar ve dönüşümler ortak modülden gelir (api/_ortak.js).
 // Workers Free sınırına göre tasarım (istek başına 10 ms CPU, 128 MB bellek):
 //   · Büyük veri İŞLEVDE AYRIŞTIRILMAZ ve belleğe alınmaz (akış olarak geçer). CelesTrak etkin listesi (~7 MB) ve SupGP dosyaları özel kopyadan bayt bayt aktarılır; asteroit
 //     kümeleri, Sentry ve fırlatma kataloğu GitHub Actions'ta önceden hazırlanıp gzip'lenir (veri/yayimla.mjs → "cf-veri" Release'i).
@@ -69,7 +69,7 @@ async function celestrakListesi(b, { key, mirrorFile, url, etiket }) {
 const celestrakYaniti = (r) => akistan(r, { maxAge: 600, swr: 6 * PERIODS.gp, headers: zamanBasligi(r.meta.veriT) });
 
 // /api/gp?group=active[&fmt=col] · /api/gp?catnr=N
-// fmt=col: Vercel sürümü sütunlu biçim ({ n, cols }) üretir; burada üretilmez, ham OMM dizisi döner (7 MB'lık JSON'u ayrıştırıp dönüştürmek
+// fmt=col: yerel sunucu sütunlu biçim ({ n, cols }) üretir; burada üretilmez, ham OMM dizisi döner (7 MB'lık JSON'u ayrıştırıp dönüştürmek
 // 10 ms CPU sınırını aşar). İstemci ikisini de açar (web/js/gpdata.js ommFromColumns: dizi gelirse olduğu gibi kullanır).
 export async function gp(b) {
   if (b.q.has('catnr')) return tekUydu(b, b.q.get('catnr'));
@@ -246,7 +246,7 @@ export async function horizons(b) {
   } catch (e) { return veriYok('Horizons verisi alınamadı', e); }
 }
 
-// /api/surum — zaman kovaları (Vercel ile aynı "bulut" kipi)
+// /api/surum — zaman kovaları ("bulut" kipi)
 export const surum = () => json(versionsBody(Date.now(), 'bulut'), { maxAge: 30 });
 
 // /api/durum — işletim denetimi: hangi parçalar yapılandırılmış (değer değil, yalnız var/yok), hazır kümelerin yaşı. Sır içermez.

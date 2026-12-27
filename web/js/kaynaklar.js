@@ -48,7 +48,6 @@ export const KAYNAKLAR = [
     ['Motion', 'https://motion.dev', 'MIT', ''], ['NumberFlow', 'https://number-flow.barvian.me/vanilla', 'MIT', ''], ['torph', 'https://torph.lochie.me', 'MIT', ''],
     ['mp4-muxer', 'https://github.com/Vanilagy/mp4-muxer', 'MIT', 'video kaydı'],
     ['Basis Universal (Binomial LLC)', 'https://github.com/BinomialLLC/basis_universal', 'Apache-2.0', 'doku açma'],
-    ['@vercel/blob', 'https://github.com/vercel/storage', 'Apache-2.0', ''],
     ['occt-import-js, Open CASCADE Technology', 'https://github.com/kovacsv/occt-import-js', 'LGPL-2.1 + OCCT istisnası', 'STEP dosyası açma; değiştirilmeden'],
   ]],
 ];

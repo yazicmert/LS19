@@ -1,5 +1,5 @@
 // LS19 simülasyonu — Cloudflare Pages derlemesi. web/ → deploy/cloudflare/dist/ (yayımlanan klasör). Kaynak dosyalar DEĞİŞMEZ
-// (Vercel derlemesindeki "kucult --yerinde"nin aksine küçültme kopyada yapılır).
+// (küçültme kopyada yapılır).
 //
 //   node deploy/cloudflare/build.mjs            derle + denetle (Pages derleme komutu; package.json "cf:build")
 //   node deploy/cloudflare/build.mjs --denetle  yalnız var olan dist/'i denetle
@@ -70,7 +70,7 @@ export function headersMetni(dist = DIST) {
   ['! Link']);
   // *.pages.dev aynı sitenin ikinci adresidir: arama motorları yalnız gerçek alan adını dizinlesin (önizlemelerde Pages bunu kendisi ekler)
   kural('https://:proje.pages.dev/*', { 'X-Robots-Tag': 'noindex' });
-  const hafta = 'public, max-age=604800, stale-while-revalidate=2592000';        // vercel.json ile aynı süreler
+  const hafta = 'public, max-age=604800, stale-while-revalidate=2592000';
   const degismez = 'public, max-age=31536000, immutable';
   const gun = 'public, max-age=86400, stale-while-revalidate=2592000';
   const data = path.join(dist, 'data');

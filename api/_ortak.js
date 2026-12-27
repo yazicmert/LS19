@@ -1,7 +1,6 @@
 // LS19 veri vekilinin platformdan bağımsız parçaları: sabitler, girdi denetimi ve veri dönüştürme. Node'a özgü API (Buffer, node:zlib,
-// process.env) KULLANMAZ: Vercel işlevleri (api/_lib.js bunları yeniden dışa aktarır), Cloudflare Pages Functions
-// (deploy/cloudflare/src/) ve veri yayımlayıcısı (deploy/cloudflare/veri/yayimla.mjs) aynı kuralları ve aynı çıktıyı kullanır.
-// Yerel karşılığı: web/sunucu.py (aynı uç noktalar, aynı biçim).
+// process.env) KULLANMAZ: Cloudflare Pages Functions (deploy/cloudflare/src/) ve veri yayımlayıcısı (deploy/cloudflare/veri/yayimla.mjs)
+// aynı kuralları ve aynı çıktıyı kullanır. Yerel karşılığı: web/sunucu.py (aynı uç noktalar, aynı biçim).
 
 export const PERIODS = { gp: 7200, neo: 86400, mb: 86400, sentry: 86400, launch: 1800 };      // launch: web/js/launchdata.js LAUNCH_PERIOD_S
 export const CHECK_S = 600;
@@ -19,7 +18,7 @@ export const NORAD_OK = (s) => /^\d{1,6}$/.test(s || '') && +s >= 1;
 export const DES_OK = /^[A-Za-z0-9 ()/'\-]{1,40}$/;
 // Ay uyduları katmanının istediği araçlar (web/js/satlayer.js MOON_SATS; sunucu.py HZ_TARGETS ile aynı): vekil keyfî Horizons sorgusu taşımaz
 export const HZ_TARGETS = new Set(['-85', '-155', '-152', 'THEMIS-B', 'THEMIS-C', '-1176']);
-export const HZ_DATE_OK = /^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/, HZ_STEP_OK = /^\d{1,3}[mhd]$/;
+const HZ_DATE_OK = /^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/, HZ_STEP_OK = /^\d{1,3}[mhd]$/;
 // Horizons isteğinin anlamı da denetlenir (sunucu.py horizons_girdi ile aynı): geçersiz takvim günü, ters aralık, sıfır adım ve çok uzun tablo
 // JPL'e hiç gitmez. Ay uyduları katmanı 8 günü 10 dakikayla ister (1153 satır); 90.000 satırlık bir tablo işlevin CPU sınırını aşıyordu.
 export const HZ_SATIR = 5000;
@@ -48,7 +47,6 @@ export const horizonsAralik = (gunMs) => { const g = Math.floor(gunMs / 864e5) *
 // ---------------------------------------------------------------- kaynak yanıtlarının denetimi (önbelleğe girmeden önce)
 // Kaynak bakımdayken 200 koduyla HTML ya da düz metin döndürebilir; denetlenmeden saklanırsa bir gün boyunca JSON diye sunulur.
 const ayristir = (txt) => { try { return JSON.parse(txt); } catch (e) { return undefined; } };
-export const gpGecerli = (txt) => { const a = ayristir(txt); return Array.isArray(a) && a.length > 0; };
 // tek uydu yanıtı: true (kayıt var) · false (CelesTrak kesin olarak "yok" diyor) · null (yanıt anlaşılmadı: kaynak hatası, saklanmaz)
 export const gpTekKayit = (txt, n) => { const a = ayristir(txt); return Array.isArray(a) ? a.some((o) => +o.NORAD_CAT_ID === n) : /^\s*No GP data found/i.test(txt) ? false : null; };
 export const sbdbGecerli = (txt) => { const o = ayristir(txt); return !!o && typeof o === 'object' && !Array.isArray(o); };      // "cisim yok" iletisi de JPL'in geçerli JSON yanıtıdır
@@ -106,17 +104,6 @@ export const celestrakSupUrl = (f) => `https://celestrak.org/NORAD/elements/supp
 export const sbdbOneUrl = (des) => 'https://ssd-api.jpl.nasa.gov/sbdb.api?' + new URLSearchParams({ sstr: des, 'phys-par': '1', 'ca-data': '1', 'ca-body': 'Earth', discovery: '1', 'vi-data': '1', 'full-prec': '1', cov: 'mat' });   // cov=mat: yörünge kovaryansı (uncert.js)
 export const SENTRY_URL = 'https://ssd-api.jpl.nasa.gov/sentry.api';
 
-// OMM listesi (CelesTrak JSON: her uydu için 17 alanlı nesne) -> sütunlu JSON { n, cols: { ALAN: [değerler] } }: alan adları bir kez yazılır.
-// Etkin liste (~16.900 uydu) ham 7,1 -> 2,7 MB, gzip 1,07 -> 0,74 MB; tarayıcıda ayrıştırma da kısalır. İstemci: web/js/gpdata.js ommFromColumns.
-// Bir nesnede olmayan alan null yazılır (açılırken atlanır). Yerel karşılığı: web/sunucu.py omm_columns (aynı çıktı).
-export function ommColumns(arr) {
-  const keys = [];
-  for (const o of arr) for (const k of Object.keys(o)) if (!keys.includes(k)) keys.push(k);
-  const cols = {};
-  for (const k of keys) cols[k] = arr.map((o) => (o[k] === undefined ? null : o[k]));
-  return { n: arr.length, cols };
-}
-
 const num = (x, sig = 12) => { if (x === null || x === undefined || x === '') return null; const v = Number(x); return Number.isFinite(v) ? Number(v.toPrecision(sig)) : null; };
 export const SB_FIELDS = 'pdes,name,class,pha,H,diameter,albedo,epoch,a,e,i,om,w,ma,moid,rot_per,spec_B,spec_T,condition_code,data_arc,GM';
 export const SBQ = 'https://ssd-api.jpl.nasa.gov/sbdb_query.api?';
@@ -151,7 +138,7 @@ export const asteroidBody = (set, cols, t = Date.now()) => ({ set, aciklama: AST
 // son gözlem günü: JPL bir kayıtta kesirli gün verir (Bennu: "2020-10-3.80160") → YYYY-AA-GG; başka biçim olduğu gibi kalır
 const gozlemGunu = (s) => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:\.\d+)?$/.exec(s ?? ''); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : s; };
 // JPL liste yanıtı (sbdb_query, Sentry) tam mı: liste var, JPL'in bildirdiği sayıyı (count) tutuyor, en az `enAz` kayıt. Boş ya da kesik yanıt iyi veri
-// diye bir gün saklanmasın: Cloudflare işlevleri, api/ ve yayımlayıcı bunu kullanır; sunucu.py jpl_tam ile aynı kural.
+// diye bir gün saklanmasın: Cloudflare işlevleri ve yayımlayıcı bunu kullanır; sunucu.py jpl_tam ile aynı kural.
 export function jplTam(j, enAz = 1) {
   const n = j && Array.isArray(j.data) ? j.data.length : -1;
   if (n < enAz || (j.count != null && Number(j.count) !== n)) throw new Error(`eksik yanıt (${Math.max(0, n)}/${(j && j.count) ?? '?'})`);

@@ -73,7 +73,7 @@ export function mergeSupGP(gp, supByFile, now = Date.now()) {
   return { merged, n, older };
 }
 
-// sütunlu liste ({ n, cols: { ALAN: [değerler] } }; api/_lib.js ommColumns, sunucu.py omm_columns) -> OMM nesneleri (null alan atlanır).
+// sütunlu liste ({ n, cols: { ALAN: [değerler] } }; sunucu.py omm_columns) -> OMM nesneleri (null alan atlanır).
 // Zaten dizi gelirse olduğu gibi döner; biçim tutmazsa hata (çağıran öteki kaynağa geçer).
 export function ommFromColumns(d) {
   if (Array.isArray(d)) return d;

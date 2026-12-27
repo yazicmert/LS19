@@ -16,7 +16,7 @@ saptırma laboratuvarı bir asteroide uygulanan itkinin Dünya yakın geçişini
 - En hızlı çalışma için Safari ya da Chrome önerilir.
 - Arayüz dili: üst çubuktaki **EN / TR** düğmesi (seçim hatırlanır) ya da `?lang=en` / `?lang=tr`. Tarayıcı dili Türkçe değilse ilk açılış İngilizcedir. Ayrıntı: kökteki README › Özellikler.
 - Adres parametreleri: `?lang=en|tr` (arayüz dili), `?date=1969-07-16`, `?profile=NRHO` (APOLLO, APOLLO11, NRHO, L2, L1), `?sats=0` (uyduları kapat), `?ast=0` (asteroitleri kapat), `?mode=lab&exp=ay` (Laboratuvar › Ay görevi; varsayılan açılış, eski `?mode=mission` da çalışır), `?mode=lab&exp=saptirma` (Laboratuvar › Asteroit saptırma; eski `?tab=saptirma` da çalışır), `?mode=sky` (Canlı Gökyüzü), `?lowmem=1` (düşük bellek dokuları; telefonda kendiliğinden), `?adapt=0` (uyarlanır çözünürlüğü kapat), `?bg=1` (sekme arka plandayken de oynat), `?prefetch=1` (gökyüzü katmanlarını hemen kur).
-- Bulutta (Vercel) aynı site `api/` işlevleriyle çalışır; kurulum için depo kökündeki README'ye bakın.
+- Bulutta (Cloudflare Pages) aynı site `deploy/cloudflare/src/` işlevleriyle çalışır; kurulum için depo kökündeki README'ye bakın.
 
 ## İki çalışma alanı
 - Üstteki anahtar (ya da **M**): **Canlı Gökyüzü** — gözlem: gerçek saat, uydular, asteroitler, çarpma/yeniden giriş;
@@ -146,4 +146,4 @@ Laboratuvar › Ay görevi panelindeki **Kontrol** sekmesi aracın anlık durumu
 - `models/lander.glb`, `orb.glb`, `stage.glb` — araç modelleri: NASA 3D Resources'taki resmî Apollo modellerinden (LM, hizmet modülü, Saturn V S-IVB) türetilmiş, ~0,7 MB; yerleşim sayıları (motor çanı, RCS halkası, kademe boyu) dosyanın `extras` alanındadır; `../tools/apollo_modelleri.mjs` ile üretilir, ayrıntı ve lisans `../docs/modeller.md`
 - `js/asteroids.js`, `js/astwork.js` — canlı asteroitler · `js/deflect.js` — saptırma fizik motoru · `js/deflectwork.js` — saptırma hesabı (iş parçacığı) · `js/labui.js`, `js/deflectui.js`, `js/labtext.js` — Laboratuvar arayüzü (deney merkezi, saptırma adımları, saf metin/karar mantığı) · `js/astui.js` — asteroit kataloğu
 - `js/updater.js` — 10 dakikalık güncelleme denetimi
-- `sunucu.py` — yerel sunucu + veri vekili · `../api/` — aynı vekilin bulut (Vercel) sürümü · `data/designs_default.json` — hazır tasarımlar
+- `sunucu.py` — yerel sunucu + veri vekili · `../deploy/cloudflare/src/` — aynı vekilin bulut (Cloudflare) sürümü · `data/designs_default.json` — hazır tasarımlar

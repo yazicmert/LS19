@@ -1,4 +1,4 @@
-// Kendi uydum: kullanım şartı, biçimler ve arşiv kuralları — tarayıcı (usersat.js, usersatui.js) ve sunucu (api/arsiv.js) aynı metni ve sınırları kullanır.
+// Kendi uydum: kullanım şartı, biçimler ve arşiv kuralları — tarayıcı (usersat.js, usersatui.js) ve sunucu (deploy/cloudflare/src/arsiv.js) aynı metni ve sınırları kullanır.
 // Yan etkisi yoktur (DOM, IndexedDB, three.js yok). Metin değişirse SART_SURUM artırılır: arşiv yalnız güncel sürümle onaylanmış modelleri kabul eder.
 export const SART_SURUM = '1 · 20 Kasım 2026';
 export const KALDIRMA = 'github.com/yazicmert/LS19/issues';
@@ -27,7 +27,7 @@ export const zipMi = (ad) => uzanti(ad) === 'zip';
 export const catiaMi = (ad) => /^cat(part|product|drawing|shape|analysis|process)$/.test(uzanti(ad)) || uzanti(ad) === 'cgr';
 // arşiv yolu: arsiv/<model özeti, 16 onaltılık>/model.<uzantı> ya da meta.json (sunucu rastgele sonek ekler)
 export const ARSIV_YOL = /^arsiv\/[0-9a-f]{16}\/(model\.(step|iges|glb|stl|obj)|meta\.json)$/;          // uzantılar BICIMLER ile aynı (test_producer denetler)
-// paylaşım bağlantısındaki model adresi yalnız Vercel Blob'un herkese açık deposundan ve arşiv yolundan olabilir
-// Vercel Blob adresi ya da (Cloudflare R2 arşivi, deploy/cloudflare/src/arsiv.js) bu sitenin kendi /api/arsiv/d/ yolu: yalnız AYNI kökenden
+// paylaşım bağlantısındaki model adresi: bu sitenin kendi arşiv yolu (deploy/cloudflare/src/arsiv.js; yalnız AYNI kökenden) ya da daha önce
+// paylaşılmış bağlantılardaki herkese açık Vercel Blob deposunun arşiv yolu
 export const r2ArsivYolu = /^\/api\/arsiv\/d\/arsiv\/[0-9a-f]{16}\/model-[0-9a-z]{16}\.(step|iges|glb|stl|obj)$/;
 export const arsivAdresi = (u) => { try { const x = new URL(u); if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && x.origin === location.origin && !x.search && !x.hash && r2ArsivYolu.test(x.pathname)) return true; return x.protocol === 'https:' && /^[a-z0-9]+\.public\.blob\.vercel-storage\.com$/i.test(x.hostname) && /^\/arsiv\/[0-9a-f]{16}\/model[^/]*\.(step|iges|glb|stl|obj)$/.test(x.pathname); } catch (e) { return false; } };

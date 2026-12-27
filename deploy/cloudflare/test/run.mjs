@@ -105,7 +105,7 @@ process.env.LS19_TEST_UPSTREAM = sk.url;
   const neo = JSON.parse(gunzipSync(fs.readFileSync(path.join(cfv, m.dosyalar.asteroids_neo.dosya))));
   const V = await import('../../../api/_ortak.js');
   const ref = V.compactSbdb([JSON.parse(fs.readFileSync(path.join(ROOT, 'web/test/fixtures/sb_neo.json')))]);
-  check('yayımlayıcı: asteroit kümesi Vercel/yerel dönüşümüyle bayt bayt aynı sütunlar', JSON.stringify(neo.cols) === JSON.stringify(ref) && neo.set === 'neo' && neo.kaynak === 'JPL SBDB');
+  check('yayımlayıcı: asteroit kümesi ortak dönüşümle bayt bayt aynı sütunlar', JSON.stringify(neo.cols) === JSON.stringify(ref) && neo.set === 'neo' && neo.kaynak === 'JPL SBDB');
   // bir küme düşerse önceki kayıt korunur
   sk.durum.jpl = 'fail'; sk.durum.ll2 = 'fail'; sk.durum.rll = 'fail';
   const r2 = await Y.yayimla(path.join(tmp, 'cf2'), { onceki: m, kumeler: ['sentry', 'launches'], log: () => {} });
@@ -174,7 +174,7 @@ try {
   // ---- API uyumluluğu (biçim, durum kodu, doğrulama)
   await kontrol('sifirla=1');
   const sv = await get('/api/surum'), s = sv.json();
-  check('/api/surum: Vercel ile aynı şema (mod bulut, kaynak kovaları)', s.mod === 'bulut' && s.denetim_s === 600 && ['gp', 'neo', 'mb', 'sentry', 'launch'].every((k) => Number.isInteger(s.kaynaklar[k].surum) && s.kaynaklar[k].aralik_s > 0));
+  check('/api/surum: şema (mod bulut, kaynak kovaları)', s.mod === 'bulut' && s.denetim_s === 600 && ['gp', 'neo', 'mb', 'sentry', 'launch'].every((k) => Number.isInteger(s.kaynaklar[k].surum) && s.kaynaklar[k].aralik_s > 0));
   const g1 = await get('/api/gp?group=active&fmt=col&v=1');
   const gpArr = g1.json(), { ommFromColumns } = await import('../../../web/js/gpdata.js');
   check('/api/gp etkin: özel kopyadan ham OMM dizisi (gpdata.js ommFromColumns açar), kaynak ve yaş başlıkları', g1.r.status === 200 && Array.isArray(gpArr) && gpArr.length === 16900 && ommFromColumns(gpArr).length === 16900
@@ -206,7 +206,7 @@ try {
   check('/api/supgp: SupGP kopyadan, kaynak başlığı "SupGP ·"', sup.r.status === 200 && Array.isArray(sup.json()) && decodeURIComponent(sup.r.headers.get('x-ls19-kaynak')).startsWith('SupGP'));
   const as = await get('/api/asteroids?set=neo&v=3', { headers: { 'accept-encoding': 'gzip' } });
   const asj = JSON.parse((as.buf[0] === 0x1f ? gunzipSync(as.buf) : as.buf).toString());
-  check('/api/asteroids: hazır küme, Vercel şeması { set, aciklama, kaynak, t, n, cols }', as.r.status === 200 && asj.set === 'neo' && asj.n === asj.cols.a.length && asj.n > 100 && as.r.headers.get('x-ls19-hazir') === '1');
+  check('/api/asteroids: hazır küme, şema { set, aciklama, kaynak, t, n, cols }', as.r.status === 200 && asj.set === 'neo' && asj.n === asj.cols.a.length && asj.n > 100 && as.r.headers.get('x-ls19-hazir') === '1');
   const mb = await get('/api/asteroids?set=mb'); const mbj = JSON.parse((mb.buf[0] === 0x1f ? gunzipSync(mb.buf) : mb.buf).toString());
   check('/api/asteroids?set=mb: ana kuşak + Truvalılar', mb.r.status === 200 && mbj.set === 'mb' && mbj.n > 100);
   const se = await get('/api/sentry'); const sej = JSON.parse((se.buf[0] === 0x1f ? gunzipSync(se.buf) : se.buf).toString());

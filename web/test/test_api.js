@@ -1,13 +1,14 @@
-// Bulut (Vercel) veri işlevlerinin sınaması: kaynak yanıtları yerel dosyalardan taklit edilir; biçim, sıkıştırma ve
-// yerel sunucuyla (sunucu.py compact_sbdb) aynı çıktı denetlenir. Kullanım: node test/test_api.js [taklit veri klasörü]
+// Bulut veri işlevlerinin (Cloudflare, bulut.js) yanıt biçimi ve yerel sunucuyla (sunucu.py) aynı kurallar: kaynak yanıtları yerel dosyalardan
+// taklit edilir. Önbellek, hata ve sır kuralları: test_cf_uclar.js, deploy/cloudflare/test/run.mjs. Kullanım: node test/test_api.js [taklit veri klasörü]
 import fs from 'fs';
-import { gunzipSync } from 'zlib';
+import { gzipSync } from 'zlib';
 import { execFileSync } from 'child_process';
+import { bulut, hazirVeri, bellekTemizle } from './bulut.js';
 const dir = process.argv[2] || new URL('./fixtures/', import.meta.url).pathname;
 const file = (f) => fs.readFileSync(dir + f, 'utf8');
-const seenUA = {};
+const seenUA = {}; let hazir = () => null;
 globalThis.fetch = async (url, opts = {}) => {
-  const u = String(url); let body;
+  const u = String(url), h = hazir(u); let body; if (h) return h;
   seenUA[new URL(u).host] = opts.headers && opts.headers['User-Agent'];
   if (u.includes('thespacedevs.com') && u.includes('/upcoming/')) body = file('ll2_upcoming.json');
   else if (u.includes('thespacedevs.com') && u.includes('/previous/')) body = file('ll2_previous.json');
@@ -21,19 +22,16 @@ globalThis.fetch = async (url, opts = {}) => {
   else if (u.includes('CATNR=')) body = 'No GP data found';
   else if (u.includes('celestrak')) body = file('gp_active.json');
   else return new Response('yok', { status: 404 });
-  return new Response(body, { status: 200 });
+  return new Response(body, { status: 200, ...(body[0] === 'N' ? {} : JSONMU) });
 };
-const call = async (mod, q = '') => {
-  const m = await import(`../../api/${mod}.js`), r = await m.GET(new Request('https://ls19.example/api/' + mod + q));
-  const buf = Buffer.from(await r.arrayBuffer()), txt = r.headers.get('content-encoding') === 'gzip' ? gunzipSync(buf).toString() : buf.toString();
-  return { status: r.status, cc: r.headers.get('cache-control'), hk: r.headers.get('x-ls19-kaynak'), size: buf.length, raw: txt.length, j: JSON.parse(txt) };
-};
+const JSONMU = { headers: { 'content-type': 'application/json' } };
+const call = async (mod, q = '', env = {}) => { const r = await bulut('/api/' + mod + q, env); return { status: r.s, cc: r.h.get('cache-control'), hk: r.h.get('x-ls19-kaynak'), size: gzipSync(r.buf).length, raw: r.buf.length, j: r.j }; };
+hazir = await hazirVeri(['launches', 'sentry', 'asteroids_neo', 'asteroids_mb']);
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && c; };
 const neo = await call('asteroids', '?set=neo');
-check(neo.status === 200 && neo.j.n === neo.j.cols.a.length && neo.j.n === JSON.parse(file('sb_neo.json')).data.length, `asteroids neo: ${neo.j.n} cisim, gzip ${(neo.size / 1e6).toFixed(2)} MB (ham ${(neo.raw / 1e6).toFixed(2)} MB) < 4,5 MB`);
-check(neo.size < 4.5e6, 'Vercel yanıt sınırının altında');
-check(/s-maxage=86400/.test(neo.cc), 'CDN önbelleği 24 sa: ' + neo.cc);
+check(neo.status === 200 && neo.j.n === neo.j.cols.a.length && neo.j.n === JSON.parse(file('sb_neo.json')).data.length, `asteroids neo: ${neo.j.n} cisim, gzip ${(neo.size / 1e6).toFixed(2)} MB (ham ${(neo.raw / 1e6).toFixed(2)} MB)`);
+check(/max-age=3600/.test(neo.cc), 'tarayıcı önbelleği 1 sa: ' + neo.cc);
 const mb = await call('asteroids', '?set=mb'); check(mb.status === 200 && mb.j.n > 0, `asteroids mb: ${mb.j.n}`);
 const bad = await call('asteroids', '?set=x'); check(bad.status === 400, 'geçersiz küme 400');
 const se = await call('sentry'); check(se.status === 200 && se.j.n > 0 && se.j.data[0].des, `sentry: ${se.j.n}`);
@@ -55,36 +53,27 @@ V=json.loads(sys.argv[1]); print(json.dumps([[d(j,n) for j,n in V],[sen(V[k][0])
   check(js.join() === '0,0,0,1,0,1,0,0' && py[0].join() === js.join() && py[1].join() === 'hata,hata,hata,12', 'JPL listesi: boş, kesik ve listesiz yanıt hata; kural bulutta ve sunucu.py\'de aynı ' + JSON.stringify([js, py])); }
 const sb = await call('sbdb', '?des=99942'); check(sb.status === 200 && sb.j.orbit && sb.j.object, 'sbdb 99942');
 const sbBad = await call('sbdb', '?des=' + encodeURIComponent('<script>')); check(sbBad.status === 400, 'geçersiz tanım 400');
-const gp = await call('gp', '?group=active'); check(gp.status === 200 && Array.isArray(gp.j) && gp.j.length > 0 && gp.size < 4.5e6, `gp: ${gp.j.length} uydu, gzip ${(gp.size / 1e6).toFixed(2)} MB`);
-check(/s-maxage=7200/.test(gp.cc), 'CelesTrak için 2 sa önbellek');
-const gpc = await call('gp', '?group=active&fmt=col');
-const { ommFromColumns } = await import('../js/gpdata.js');
-check(gpc.status === 200 && gpc.j.n === gp.j.length && JSON.stringify(ommFromColumns(gpc.j)) === JSON.stringify(gp.j) && /s-maxage=7200/.test(gpc.cc),
-  `gp&fmt=col: sütunlu, açılınca OMM dizisiyle aynı, 2 sa önbellek`);
-check(gpc.size < 0.8 * gp.size && gpc.raw < 0.5 * gp.raw, `gp&fmt=col: gzip ${(gp.size / 1e6).toFixed(2)} → ${(gpc.size / 1e6).toFixed(2)} MB, ham ${(gp.raw / 1e6).toFixed(2)} → ${(gpc.raw / 1e6).toFixed(2)} MB`);
+const gp = await call('gp', '?group=active'); check(gp.status === 200 && Array.isArray(gp.j) && gp.j.length > 0, `gp: ${gp.j.length} uydu, gzip ${(gp.size / 1e6).toFixed(2)} MB`);
+check(/max-age=600/.test(gp.cc), 'uydu listesi tarayıcıda 10 dk (kaynağa 2 saatte bir: test_cf_uclar.js)');
 check(/github\.com\/yazicmert\/LS19/.test(seenUA['celestrak.org'] || ''), 'CelesTrak isteği iletişim adresli User-Agent taşır: ' + seenUA['celestrak.org']);
 // tek uydu (etkin listede olmayan yükler): kayıt, kayıt yok (atmosfere girmiş), geçersiz numara
-const g5 = await call('gp', '?catnr=5'); check(g5.status === 200 && g5.j.length === 1 && g5.j[0].NORAD_CAT_ID === 5 && /s-maxage=7200/.test(g5.cc), 'gp?catnr=5: tek uydu (Vanguard 1), 2 sa önbellek');
+const g5 = await call('gp', '?catnr=5'); check(g5.status === 200 && g5.j.length === 1 && g5.j[0].NORAD_CAT_ID === 5 && /max-age=600/.test(g5.cc), 'gp?catnr=5: tek uydu (Vanguard 1)');
 const g99 = await call('gp', '?catnr=99'); check(g99.status === 404 && /yörünge verisi yok/.test(g99.j.hata), 'kaydı olmayan uydu 404');
 const gx = await call('gp', '?catnr=12a'); check(gx.status === 400, 'geçersiz NORAD numarası 400');
 const sg = await call('supgp', '?file=iss'); check(sg.status === 200 && Array.isArray(sg.j) && sg.j[0].DATA_SOURCE, `supgp iss: ${sg.j.length} kayıt`);
 const sgb = await call('supgp', '?file=../etc'); check(sgb.status === 400, 'geçersiz SupGP dosyası 400');
-// CelesTrak engellerse özel depodaki kopyaya düşme (salt okunur jetonla)
+// jeton varsa liste özel depodaki kopyadan (salt okunur jetonla) gelir, CelesTrak'a gidilmez
 const realFetch = globalThis.fetch; const rawAuth = [];
-process.env.LS19_VERI_TOKEN = 'deneme-jetonu';
-globalThis.fetch = async (url, o = {}) => { const u = String(url); if (u.includes('celestrak')) return new Response('Forbidden', { status: 403 });
+globalThis.fetch = async (url, o = {}) => { const u = String(url); if (u.includes('celestrak.org')) return new Response('Forbidden', { status: 403 });
   if (u.includes('raw.githubusercontent.com')) rawAuth.push([u, (o.headers || {}).Authorization]);
-  if (u.includes('raw.githubusercontent.com') && u.endsWith('gp_active.json')) return new Response(file('gp_active.json'));
-  if (u.includes('raw.githubusercontent.com') && u.endsWith('meta.json')) return new Response(JSON.stringify({ t: Date.now() - 3600e3, indirme: { 'gp_active.json': Date.now() - 7200e3 } }));
+  if (u.includes('raw.githubusercontent.com') && u.endsWith('gp_active.json')) return new Response(file('gp_active.json'), JSONMU);
+  if (u.includes('raw.githubusercontent.com') && u.endsWith('meta.json')) return new Response(JSON.stringify({ t: Date.now() - 3600e3 }));
   return realFetch(url); };
-(await import('../../api/_lib.js')).bellekTemizle();                       // bellekteki taze liste kopya yolunu gizlemesin
-const gm = await call('gp', '?group=active'); check(gm.status === 200 && Array.isArray(gm.j) && /kopya/.test(decodeURIComponent(gm.hk || '')), 'CelesTrak 403 → özel depodaki kopya');
+bellekTemizle();                                                           // bellekteki taze liste kopya yolunu gizlemesin
+const gm = await call('gp', '?group=active', { LS19_VERI_TOKEN: 'deneme-jetonu' }); check(gm.status === 200 && Array.isArray(gm.j) && /kopya/.test(decodeURIComponent(gm.hk || '')), 'uydu listesi özel depodaki kopyadan');
 check(rawAuth.length >= 2 && rawAuth.every(([u, a]) => u.startsWith('https://raw.githubusercontent.com/yazicmert/LS19-data/data/') && a === 'token deneme-jetonu'),
   'kopya özel depodan (yazicmert/LS19-data) salt okunur jetonla okunur');
-{ const L = await import('../../api/_lib.js'), k = await L.celestrakOrMirror('https://celestrak.org/yas-denemesi', 'gp_active.json');
-  check(Math.abs(Date.now() - k.t - 7200e3) < 5000 && k.kaynak === 'CelesTrak kopyası', `kopyanın anı dosyanın kendi indirme anından (${k.t})`); }
-const gmc = await call('gp', '?group=active&fmt=col'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
-globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN; (await import('../../api/_lib.js')).bellekTemizle();
+globalThis.fetch = realFetch; bellekTemizle();
 { const sl = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
   check(!/raw\.githubusercontent|DATA_RAW/.test(sl) && !fs.existsSync(new URL('../../.github/workflows/celestrak-data.yml', import.meta.url)),
     'tarayıcı CelesTrak kopyasını okumaz (yalnız vekil); kopyalayan iş akışı bu herkese açık depoda çalışmaz'); }
@@ -122,15 +111,15 @@ print(json.dumps(out))`], { cwd: new URL('..', import.meta.url).pathname }).toSt
 { const { SUP_FILES } = await import('../../api/_ortak.js'), { SUP_FILES: T } = await import('../js/config.js'), oku = (p, bas, son) => { const s = fs.readFileSync(new URL(p, import.meta.url), 'utf8'), i = s.indexOf(bas); return s.slice(i, s.indexOf(son, i)); };
   const L = [[...SUP_FILES], T, oku('../sunucu.py', 'SUP_FILES = {', '}').match(/'(\w+)'/g).map((x) => x.slice(1, -1)), [...oku('../../tools/veri_deposu/celestrak_kopya.py', 'for _ad, _enaz in (', '):').matchAll(/\('(\w+)'/g)].map((m) => m[1])].map((x) => x.sort().join());
   check(L.every((x) => x === L[0] && x.includes('starlink')), 'operatör dosyaları (SupGP) dört yerde aynı: ' + L[0]); }
-// Horizons vekili yalnız Ay uyduları katmanının araçlarını sorar (satlayer.js MOON_SATS = api HZ_TARGETS = sunucu.py HZ_TARGETS)
-{ const { HZ_TARGETS } = await import('../../api/horizons.js');
+// Horizons vekili yalnız Ay uyduları katmanının araçlarını sorar (satlayer.js MOON_SATS = _ortak.js HZ_TARGETS = sunucu.py HZ_TARGETS)
+{ const { HZ_TARGETS } = await import('../../api/_ortak.js');
   const src = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8'), ms = src.slice(src.indexOf('const MOON_SATS'), src.indexOf('];', src.indexOf('const MOON_SATS')));
   const cmds = [...ms.matchAll(/cmd: '([^']+)'/g)].map((m) => m[1]).sort(), py = fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8').match(/HZ_TARGETS = \{([^}]*)\}/)[1];
   const pyc = [...py.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
   check(cmds.length === 6 && cmds.join() === [...HZ_TARGETS].sort().join() && cmds.join() === pyc.join(), `Horizons hedef listesi üç yerde aynı (${cmds.join(', ')})`);
   const hz = await call('horizons', '?cmd=499&start=2026-01-01&stop=2026-01-02&step=1h');
   check(hz.status === 400, 'Horizons vekili listede olmayan hedefi reddeder (400)'); }
-// fırlatma kataloğu: LL2 (yaklaşan + geçmiş), LL2 alınamazsa RocketLaunch.Live, ikisi de yoksa 503
+// fırlatma kataloğu: hazır kümede LL2 (yaklaşan + geçmiş), hazır küme yoksa RocketLaunch.Live, o da yoksa 503
 const la = await call('launches');
 check(la.status === 200 && la.j.kod === 'll2' && la.j.yaklasan.length === 5 && la.j.gecmis.length === 3, `launches: LL2, ${la.j.yaklasan.length} yaklaşan (NET'siz kayıt atlandı), ${la.j.gecmis.length} geçmiş`);
 check(la.j.yaklasan.every((l, i, a) => !i || a[i - 1].net <= l.net) && la.j.gecmis.every((l, i, a) => !i || a[i - 1].net >= l.net), 'yaklaşan artan, geçmiş azalan sırada');
@@ -145,17 +134,15 @@ check(d1 && d1.roket.toplam === 644 && d1.roket.tekrar === true && d1.itici[0].s
 check(d1.yayin.length === 2 && d1.yayin[0].resmi === true && d1.yayin[0].u.startsWith('https://x.com') && d1.yayin.every((v) => v.u.startsWith('https://')) && Array.from(d1.yayin[1].b).length === 90 && d1.yayin[1].b.endsWith('…'), 'canlı yayın: resmî önce, yalnız https, başlık 90 karakter');
 check(Array.from(d1.aciklama).length === 700 && d1.musteri.length === 3 && d1.program[0] === 'Starlink' && d1.olasilik === 80 && d1.sayac.yil === 262 && d1.son.m.startsWith('Now targeting'), 'açıklama kırpılır, müşteri en çok 3, olasılık, sayaçlar, son güncelleme');
 check(lp['p-2'].d.itici[0].inis.basari === true && lp['p-1'].d.hata && !lu['u-3'].d.roket, 'geçmiş: iniş başarılı, başarısızlık nedeni; normal kipte boş alanlar atlanır');
-check(/s-maxage=1800/.test(la.cc) && /Launch Library 2/.test(decodeURIComponent(la.hk || '')), 'CDN 30 dk, kaynak başlığı');
+check(/max-age=1800/.test(la.cc) && /Launch Library 2/.test(decodeURIComponent(la.hk || '')), 'tarayıcı 30 dk, kaynak başlığı');
 check(/github\.com\/yazicmert\/LS19/.test(seenUA['ll.thespacedevs.com'] || ''), 'LL2 isteği de iletişim adresli User-Agent taşır');
-const fetchOk = globalThis.fetch;
-globalThis.fetch = async (url, o) => (String(url).includes('thespacedevs.com') ? new Response('Too Many Requests', { status: 429 }) : fetchOk(url, o));
-(await import('../../api/_lib.js')).bellekTemizle();
+const fetchOk = globalThis.fetch; hazir = () => null; bellekTemizle();
 const lr = await call('launches');
-check(lr.status === 200 && lr.j.kod === 'rll' && lr.j.kaynak === 'Data by RocketLaunch.Live' && lr.j.yaklasan.length === 3 && lr.j.gecmis.length === 0 && /s-maxage=600/.test(lr.cc), 'LL2 429 → RocketLaunch.Live (10 dk önbellek)');
+check(lr.status === 200 && lr.j.kod === 'rll' && lr.j.kaynak === 'Data by RocketLaunch.Live' && lr.j.yaklasan.length === 3 && lr.j.gecmis.length === 0 && /max-age=300/.test(lr.cc), 'hazır katalog yok → RocketLaunch.Live');
 const rl = Object.fromEntries(lr.j.yaklasan.map((l) => [l.id, l]));
 check(rl['rll-6261'].durum === 'tbd' && rl['rll-6261'].kesinlik === 'dk' && rl['rll-6261'].gorev === 'Ornek Yuk' && rl['rll-6300'].kesinlik === 'ay' && rl['rll-6257'].yer === 'Vandenberg SFB, California, United States', 'RocketLaunch.Live: sonuç yok ≠ başarısız, pencere, tahmini ay, yer');
 globalThis.fetch = async (url, o) => (/thespacedevs|rocketlaunch/.test(String(url)) ? new Response('yok', { status: 503 }) : fetchOk(url, o));
-(await import('../../api/_lib.js')).bellekTemizle();
+bellekTemizle();
 const lf = await call('launches'); check(lf.status === 503 && /Fırlatma verisi alınamadı/.test(lf.j.hata), 'iki kaynak da yoksa 503');
 globalThis.fetch = fetchOk;
 // yerel sunucuyla aynı biçim
@@ -172,7 +159,6 @@ for (const [kod, a, b] of [['ll2', 'll2_upcoming.json', 'll2_previous.json'], ['
   const { buildCatalog } = await import('../js/launchdata.js');
   check(JSON.stringify(JSON.parse(pyCat)) === JSON.stringify(buildCatalog(kod, up, prev, 1)), `fırlatma kataloğu (${kod}): sunucu.py ile aynı`);
 }
-// sunucu.py sütunlu uydu listesi = api/_lib.js ommColumns (aynı alan sırası ve değerler)
 // sunucu.py: tam eşleşme (sondaki satır sonu reddedilir), anahtar başına kilit, istek başına önbellek dosyalarının budanması
 { const r = execFileSync('python3', ['-c', `import json,sys,os,time,tempfile; sys.path.insert(0,'.'); import sunucu as S
 d = tempfile.mkdtemp(); S.CACHE = d; old = time.time() - S.CACHE_KEEP_S - 60
@@ -186,8 +172,8 @@ print(json.dumps({'n': n, 'kalan': sorted(os.listdir(d)), 'nl': S.DES_OK.fullmat
   check(o.n === 4 && o.kalan.join() === 'gp_active.json,sbdb_c.json' && o.nl && o.ok && o.kilit, `sunucu.py: eski tek cisim/Horizons önbelleği budanır (${o.n} dosya), kaynak önbelleği kalır; tam eşleşme; anahtar başına kilit`); }
 const pyCol = execFileSync('python3', ['-c', `import json,sys; sys.path.insert(0,'.'); import sunucu as S; print(json.dumps(S.omm_columns(json.load(open('${dir}gp_active.json'))), separators=(',',':'), ensure_ascii=False))`],
   { cwd: new URL('..', import.meta.url).pathname, maxBuffer: 1e9 }).toString();
-const { ommColumns } = await import('../../api/_lib.js');
-check(JSON.stringify(JSON.parse(pyCol)) === JSON.stringify(ommColumns(JSON.parse(file('gp_active.json')))), 'sunucu.py omm_columns = api ommColumns');
+const { ommFromColumns } = await import('../js/gpdata.js');
+check(pyCol.length < 0.5 * JSON.stringify(JSON.parse(file('gp_active.json'))).length && JSON.stringify(ommFromColumns(JSON.parse(pyCol))) === JSON.stringify(JSON.parse(file('gp_active.json'))), 'sunucu.py omm_columns: tarayıcı açınca OMM listesiyle aynı, ham boyutu yarıdan az');
 // sunucu.py tek uydu: kayıt döner, "No GP data found" -> NoRecord (404)
 const pyOne = execFileSync('python3', ['-c', `import sys; sys.path.insert(0,'.'); import sunucu as S
 S.http_get = lambda u, t=90: b'No GP data found' if 'CATNR=99&' in u else b'[{"NORAD_CAT_ID":5}]'
@@ -199,10 +185,10 @@ except S.NoRecord:
 check(pyOne[0] === '[{"NORAD_CAT_ID":5}]' && pyOne[1] === 'yok', 'sunucu.py tek uydu: kayıt / kayıt yok');
 // JPL istekleri: kimlikli ve iletişim adresli User-Agent, aynı anda tek istek; başka sunucular eski başlıkla, beklemeden
 {
-  const L = await import('../../api/_lib.js'), real = globalThis.fetch; let jplAct = 0, jplPeak = 0; const seen = [];
-  globalThis.fetch = async (url, o) => { const j = L.isJpl(url); if (j) jplPeak = Math.max(jplPeak, ++jplAct); seen.push([url, o.headers['User-Agent']]);
+  const { getir } = await import('../../deploy/cloudflare/src/kaynak.js'), { isJpl } = await import('../../api/_ortak.js'), real = globalThis.fetch; let jplAct = 0, jplPeak = 0; const seen = [];
+  globalThis.fetch = async (url, o) => { const j = isJpl(url); if (j) jplPeak = Math.max(jplPeak, ++jplAct); seen.push([url, o.headers['User-Agent']]);
     await new Promise((r) => setTimeout(r, 15)); if (j) jplAct--; return new Response('{"ok":1}'); };
-  try { await Promise.all([L.getJson('https://ssd-api.jpl.nasa.gov/sbdb.api?x'), L.getJson('https://ssd.jpl.nasa.gov/api/horizons.api?y'), L.getJson('https://ssd-api.jpl.nasa.gov/sentry.api'), L.getJson('https://celestrak.org/z')]); }
+  try { await Promise.all(['https://ssd-api.jpl.nasa.gov/sbdb.api?x', 'https://ssd.jpl.nasa.gov/api/horizons.api?y', 'https://ssd-api.jpl.nasa.gov/sentry.api', 'https://celestrak.org/z'].map((u) => getir({}, u))); }
   finally { globalThis.fetch = real; }
   const ua = (h) => seen.filter(([u]) => u.includes(h)).map(([, a]) => a);
   check(jplPeak === 1 && ua('jpl.nasa.gov').length === 3 && ua('jpl.nasa.gov').every((a) => a.includes('Muzaffer Mert <info@lookstar19.org>')) && !ua('celestrak')[0].includes('info@')
@@ -215,7 +201,7 @@ check(pyOne[0] === '[{"NORAD_CAT_ID":5}]' && pyOne[1] === 'yok', 'sunucu.py tek 
   try { await Promise.all(['apophis', 'bennu', 'ceres'].map((q) => SL.liveFind(q))); } finally { globalThis.fetch = real; }
   check(sPeak === 1 && sUa.length >= 3 && sUa.every((a) => a.includes('Muzaffer Mert <info@lookstar19.org>')), 'site canlı SBDB: eşzamanlı aramalar JPL\'e tek tek, kimlikli başlıkla gider');
   check(py.includes('Muzaffer Mert <info@lookstar19.org>') && /JPL_LOCK/.test(fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8'))
-    && /jplT\.push\(await get\(u, f\)\)/.test(gz) && !/Promise\.all\(\[q\(/.test(fs.readFileSync(new URL('../../api/asteroids.js', import.meta.url), 'utf8')),
-    'JPL kimliği ve sıra: sunucu.py (kilit), gezegen derlemesi (sırayla), /api/asteroids (sırayla)');
+    && /jplT\.push\(await get\(u, f\)\)/.test(gz),
+    'JPL kimliği ve sıra: sunucu.py (kilit), gezegen derlemesi (sırayla)');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

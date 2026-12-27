@@ -3604,7 +3604,7 @@ export const manual = {
   "konum": "position",
   "nokta": "point",
   "ortam": "environment",
-  // sunucu (sunucu.py, api/*.js) hata iletileri: arayüzde hata satırına düşer
+  // sunucu (sunucu.py, deploy/cloudflare/src) hata iletileri: arayüzde hata satırına düşer
   "veri alınamadı: {0}": "data could not be fetched: {0}",
   "{0} verisi alınamadı: {1}": "{0} data could not be fetched: {1}",
   "bilinmeyen grup": "unknown group",

@@ -3,7 +3,7 @@
 //   · istek başına CPU: JSON ayrıştırma/dönüştürme/sıkıştırma Workers'ta yapılmaz (10 ms sınırı)
 //   · kaynak kuralları küresel olarak korunur: JPL sorguları tek iş içinde SIRAYLA (aynı anda tek istek), Launch Library 2 çalıştırma başına 2 istek
 //     (anahtarsız sınır IP başına saatte 15), Cloudflare'in yüzlerce veri merkezinden ayrı ayrı değil
-//   · dönüşüm Vercel ve yerel sunucuyla aynıdır (api/_ortak.js compactSbdb/compactSentry, web/js/launchdata.js buildCatalog)
+//   · dönüşüm yerel sunucuyla aynıdır (api/_ortak.js compactSbdb/compactSentry, web/js/launchdata.js buildCatalog)
 // Yalnız herkese açık kaynaklar: JPL SBDB/Sentry (kamu malı, ABD hükümeti), Launch Library 2 (The Space Devs; anahtarsız herkese açık API,
 // kaynak adı yanıtta), RocketLaunch.Live (yedek; "Data by RocketLaunch.Live"). Özel LS19-data kopyası (CelesTrak) BURAYA GİRMEZ: o yalnız
 // çalışma zamanında, şifreli sır LS19_VERI_TOKEN ile işlevden okunur ve hiçbir yere yeniden yayımlanmaz.

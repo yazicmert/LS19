@@ -1,14 +1,13 @@
 // Yayın öncesi küçültme (esbuild): web/js/**/*.js, web/lib/addons/**/*.js ve web/css/*.css yorum, boşluk ve yerel adlardan arındırılır.
-// Kaynak depoda okunur hâliyle kalır; küçültme yalnız Vercel'in derleme makinesinde, yayımlanacak kopyada yapılır (vercel.json buildCommand).
+// Kaynak depoda okunur hâliyle kalır; küçültme yalnız yayımlanacak kopyada yapılır (deploy/cloudflare/build.mjs).
 //   node tools/kucult.mjs <çıktı klasörü>   küçültülmüş kopyaları klasöre yazar (yollar web/'e göre; denetim ve ölçüm için)
-//   node tools/kucult.mjs --yerinde         dosyaları yerinde değiştirir: YALNIZ Vercel derlemesinde (VERCEL=1), yoksa reddeder
 // Kurallar:
 //   - modül biçimi ve sözdizimi korunur (format esm, target esnext: yalnız küçültme, dönüştürme yok); lisans yorumları kalır (legalComments inline)
 //   - her dosya için kaynak haritası (<dosya>.map, kaynak metni içinde): tarayıcı hata yığınları ve geliştirici araçları özgün satırları gösterir
 //   - kendi kaynağını metin olarak okuyup işçiye gönderen kütüphaneler (Function.toString) küçültülmez: KTX2Loader, meshopt
 //     çözücüsü; Basis çeviricisi zaten küçük (Emscripten çıktısı). three.module.js zaten küçültülmüş geliyor (web/lib/, kapsam dışı).
 //   - güvenlik ağı: her JS dosyasında küçültme öncesi ve sonrası dışa aktarılan adlar ve içe aktarılan modüller (statik ve dinamik) karşılaştırılır
-//     (espree ile ayrıştırılır); bir fark ya da ayrıştırma hatası olursa hiçbir dosya yazılmaz, çıkış kodu 1 (Vercel yayını durur).
+//     (espree ile ayrıştırılır); bir fark ya da ayrıştırma hatası olursa hiçbir dosya yazılmaz, çıkış kodu 1 (yayın durur).
 // Ölçüm (2026-11): web/js gzip 0,55 → 0,38 MB, lib/addons 78 → 60 KB, css 19 → 15 KB. test/test_kucult.js denetler.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,8 +92,8 @@ export async function run({ web = WEB, out, log = console.log } = {}) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const arg = process.argv[2];
-  if (!arg) { console.log('kullanım: node tools/kucult.mjs <çıktı klasörü> | --yerinde (yalnız Vercel derlemesinde)'); process.exit(2); }
-  if (arg === '--yerinde' && process.env.VERCEL !== '1' && !process.env.VERCEL_ENV) { console.log('--yerinde yalnız Vercel derlemesinde (VERCEL=1) çalışır: depodaki kaynaklar okunur kalmalı. Denemek için bir çıktı klasörü verin.'); process.exit(2); }
-  const r = await run({ out: arg === '--yerinde' ? WEB : path.resolve(arg) });
+  if (!arg) { console.log('kullanım: node tools/kucult.mjs <çıktı klasörü>'); process.exit(2); }
+  if (path.resolve(arg) === path.resolve(WEB)) { console.log('çıktı klasörü web/ olamaz: depodaki kaynaklar okunur kalmalı'); process.exit(2); }
+  const r = await run({ out: path.resolve(arg) });
   process.exit(r.ok ? 0 : 1);
 }

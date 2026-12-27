@@ -30,7 +30,7 @@ Uydu modelleri gzip'li saklanır ve sunulur (`.glb.gz`). Meshopt verisi gzip ile
 
 ## Kim indirir
 
-- **Vercel derlemesi:** `node tools/varliklar.mjs indir --site`, sonra küçültme (`vercel.json buildCommand`).
+- **Cloudflare derlemesi:** `node tools/varliklar.mjs indir --site`, sonra `deploy/cloudflare/build.mjs`.
 - **CI:** `denetim.yml` ve `gecmis.yml` testlerden önce bütün paketleri indirir (`cekirdek` dahil).
 - **Yerel geliştirme:** `npm run varliklar`. `npm test` varlıklar eksikse bunu söyleyip durur.
 - **Yalnız Python ile çalıştırma:** `sunucu.py` ilk açılışta siteye giden paketleri indirir. Docker imajı bunları derleme sırasında indirir (`sunucu.py --varliklar`).

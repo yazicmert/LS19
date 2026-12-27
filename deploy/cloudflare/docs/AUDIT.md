@@ -2,7 +2,8 @@
 
 Audited: `web/`, `api/`, `web/sunucu.py`, `vercel.json`, `package.json`, `varliklar.json`, `tools/varliklar.mjs`,
 `tools/kucult.mjs`, all workflows, the LS19-data integration, Vercel Blob and the custom satellite upload.
-State: `main` at `33bd2aa` (2026-12-21).
+State: `main` at `33bd2aa` (2026-12-21). Historical record: the Vercel files it names (`vercel.json`, `api/*.js` except `api/_ortak.js`,
+the Vercel Blob client) were removed in 2026-12.
 
 ## Vercel-specific dependencies and how each is migrated
 

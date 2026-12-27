@@ -22,7 +22,6 @@
     "globals": "^15.15.0"
   },
   "dependencies": {
-    "@vercel/blob": "2.8.2",
     "occt-import-js": "0.0.23"
   }
 }
