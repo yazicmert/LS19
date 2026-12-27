@@ -38,7 +38,7 @@ export async function generateMetadata({ params }) {
 const atKey = (a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug);
 // GCAT olay kodu; sondaki "?" kaydın belirsiz olduğunu söyler
 const evName = (C, s) => { const k = String(s || '').replace(/\?$/, ''); return k ? `${C.ev[k] || k}${k !== s ? ' (?)' : ''}` : '—'; };
-const km = (lang, v) => (v == null ? '—' : num(lang, v, 0));
+const km = (lang, v) => (v == null ? '—' : num(lang, v, v > 0 && v < 1 ? 2 : 0));
 
 export default async function Craft({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) notFound();

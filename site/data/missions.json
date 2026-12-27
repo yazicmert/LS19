@@ -9,7 +9,7 @@
      { "date": "1991-10-29", "kind": "flyby", "km": 1600, "en": "Galileo flies past on its way to Jupiter: the first close-up images of an asteroid.", "tr": "Galileo, Jüpiter’e giderken yakından geçer: bir asteroidin ilk yakın görüntüleri." }
     ] },
     { "des": "243", "name": "Ida", "role": "flyby", "events": [
-     { "date": "1993-08-28", "kind": "flyby", "km": 2400, "en": "Galileo flies past and finds the moon Dactyl: the first known moon of an asteroid.", "tr": "Galileo yakından geçer ve Dactyl uydusunu bulur: bir asteroidin bilinen ilk uydusu." }
+     { "date": "1993-08-28", "kind": "flyby", "km": 2390, "en": "Galileo flies past and finds the moon Dactyl: the first known moon of an asteroid.", "tr": "Galileo yakından geçer ve Dactyl uydusunu bulur: bir asteroidin bilinen ilk uydusu." }
     ] }
    ]
   },
@@ -60,8 +60,8 @@
    "targets": [
     { "des": "25143", "name": "Itokawa", "role": "sample", "primary": true, "events": [
      { "date": "2005-09-12", "kind": "orbit", "en": "Hayabusa arrives and begins station-keeping.", "tr": "Hayabusa varır ve asteroidin yakınında konumunu korumaya başlar." },
-     { "date": "2005-11-20", "kind": "landing", "en": "Hayabusa makes its first touchdown.", "tr": "Hayabusa ilk kez yüzeye değer." },
-     { "date": "2005-11-26", "kind": "sample", "en": "Hayabusa makes its second touchdown to collect surface grains.", "tr": "Hayabusa yüzey taneciği toplamak için ikinci kez yüzeye değer." },
+     { "date": "2005-11-19", "kind": "landing", "en": "Hayabusa makes its first touchdown.", "tr": "Hayabusa ilk kez yüzeye değer." },
+     { "date": "2005-11-25", "kind": "sample", "en": "Hayabusa makes its second touchdown to collect surface grains.", "tr": "Hayabusa yüzey taneciği toplamak için ikinci kez yüzeye değer." },
      { "date": "2010-06-13", "kind": "sample", "en": "The sample capsule lands in Australia: the first asteroid material returned to Earth.", "tr": "Örnek kapsülü Avustralya’ya iner: Dünya’ya getirilen ilk asteroit malzemesi." }
     ] }
    ]
@@ -74,7 +74,7 @@
      { "date": "2008-09-05", "kind": "flyby", "km": 800, "en": "Rosetta flies past on its way to comet 67P.", "tr": "Rosetta, 67P kuyruklu yıldızına giderken yakından geçer." }
     ] },
     { "des": "21", "name": "Lutetia", "role": "flyby", "events": [
-     { "date": "2010-07-10", "kind": "flyby", "km": 3162, "en": "Rosetta flies past on its way to comet 67P.", "tr": "Rosetta, 67P kuyruklu yıldızına giderken yakından geçer." }
+     { "date": "2010-07-10", "kind": "flyby", "km": 3168, "en": "Rosetta flies past on its way to comet 67P.", "tr": "Rosetta, 67P kuyruklu yıldızına giderken yakından geçer." }
     ] }
    ]
   },
@@ -86,7 +86,7 @@
      { "date": "2006-06-13", "kind": "flyby", "km": 102000, "en": "New Horizons images it from a distance on its way to Pluto.", "tr": "New Horizons, Plüton’a giderken onu uzaktan görüntüler." }
     ] },
     { "des": "486958", "name": "Arrokoth", "role": "flyby", "events": [
-     { "date": "2019-01-01", "kind": "flyby", "km": 3500, "en": "New Horizons flies past: the most distant object yet explored up close.", "tr": "New Horizons yakından geçer: yakından incelenen en uzak cisim." }
+     { "date": "2019-01-01", "kind": "flyby", "km": 3538, "en": "New Horizons flies past: the most distant object yet explored up close.", "tr": "New Horizons yakından geçer: yakından incelenen en uzak cisim." }
     ] }
    ]
   },
@@ -109,7 +109,7 @@
    "en": "Lunar orbiter that went on to fly past an asteroid.", "tr": "Ay yörünge aracı; ardından bir asteroidin yakınından geçti.",
    "targets": [
     { "des": "4179", "name": "Toutatis", "role": "flyby", "events": [
-     { "date": "2012-12-13", "kind": "flyby", "km": 3.2, "en": "Chang’e 2 flies past after leaving lunar orbit.", "tr": "Chang’e 2, Ay yörüngesinden ayrıldıktan sonra yakından geçer." }
+     { "date": "2012-12-13", "kind": "flyby", "km": 0.77, "en": "Chang’e 2 flies past after leaving lunar orbit.", "tr": "Chang’e 2, Ay yörüngesinden ayrıldıktan sonra yakından geçer." }
     ] }
    ]
   },
@@ -119,14 +119,14 @@
    "targets": [
     { "des": "162173", "name": "Ryugu", "role": "sample", "primary": true, "events": [
      { "date": "2018-06-27", "kind": "orbit", "en": "Hayabusa2 arrives.", "tr": "Hayabusa2 varır." },
-     { "date": "2019-02-22", "kind": "sample", "en": "First touchdown and surface sample.", "tr": "İlk yüzeye değme ve yüzey örneği." },
+     { "date": "2019-02-21", "kind": "sample", "en": "First touchdown and surface sample.", "tr": "İlk yüzeye değme ve yüzey örneği." },
      { "date": "2019-04-05", "kind": "impact", "en": "A copper impactor makes an artificial crater.", "tr": "Bakır bir çarpıştırıcı yapay bir krater açar." },
      { "date": "2019-07-11", "kind": "sample", "en": "Second touchdown, near the artificial crater.", "tr": "Yapay kratere yakın ikinci yüzeye değme." },
      { "date": "2019-11-13", "kind": "depart", "en": "Hayabusa2 departs for Earth.", "tr": "Hayabusa2 Dünya’ya dönmek için ayrılır." },
      { "date": "2020-12-05", "kind": "sample", "en": "The sample capsule lands in Australia.", "tr": "Örnek kapsülü Avustralya’ya iner." }
     ] },
     { "des": "98943", "name": "Torifune", "role": "flyby", "events": [
-     { "date": "2026-07-05", "kind": "flyby", "en": "Hayabusa2 flies past at about 5 km/s on its extended mission.", "tr": "Hayabusa2, uzatılmış görevinde saniyede yaklaşık 5 km hızla yakından geçer." }
+     { "date": "2026-07-05", "kind": "flyby", "km": 0.4, "en": "Hayabusa2 flies past at about 5 km/s on its extended mission.", "tr": "Hayabusa2, uzatılmış görevinde saniyede yaklaşık 5 km hızla yakından geçer." }
     ] },
     { "des": "1998 KY26", "name": "1998 KY26", "role": "rendezvous", "events": [
      { "date": "2031-07-01", "prec": "year", "kind": "planned", "en": "Planned arrival of Hayabusa2 on its extended mission.", "tr": "Hayabusa2’nin uzatılmış görevinde planlanan varışı." }
@@ -159,10 +159,10 @@
    "en": "A tour of the Jupiter Trojans, with two main-belt asteroids on the way.", "tr": "Jüpiter Truva asteroitleri turu; yolda iki ana kuşak asteroidi.",
    "targets": [
     { "des": "152830", "name": "Dinkinesh", "role": "flyby", "events": [
-     { "date": "2023-11-01", "kind": "flyby", "km": 425, "en": "Lucy flies past and finds a moon, Selam, itself two lobes in contact.", "tr": "Lucy yakından geçer ve kendisi iki parçanın birleşiminden oluşan Selam uydusunu bulur." }
+     { "date": "2023-11-01", "kind": "flyby", "km": 430.6, "en": "Lucy flies past and finds a moon, Selam, itself two lobes in contact.", "tr": "Lucy yakından geçer ve kendisi iki parçanın birleşiminden oluşan Selam uydusunu bulur." }
     ] },
     { "des": "52246", "name": "Donaldjohanson", "role": "flyby", "events": [
-     { "date": "2025-04-20", "kind": "flyby", "km": 960, "en": "Lucy flies past in a rehearsal for the Trojans.", "tr": "Lucy, Truva asteroitlerinin provası olarak yakından geçer." }
+     { "date": "2025-04-20", "kind": "flyby", "km": 961.4, "en": "Lucy flies past in a rehearsal for the Trojans.", "tr": "Lucy, Truva asteroitlerinin provası olarak yakından geçer." }
     ] },
     { "des": "3548", "name": "Eurybates", "role": "flyby", "events": [
      { "date": "2027-08-12", "prec": "month", "kind": "planned", "en": "Planned Lucy flyby of Eurybates and its moon Queta.", "tr": "Lucy’nin Eurybates ve uydusu Queta’nın yakınından planlanan geçişi." }
@@ -214,7 +214,7 @@
    "targets": [
     { "des": "469219", "name": "Kamoʻoalewa", "role": "sample", "primary": true, "events": [
      { "date": "2026-07-01", "prec": "month", "kind": "orbit", "en": "Tianwen-2 arrives to study it and collect a sample.", "tr": "Tianwen-2, onu incelemek ve örnek almak için varır." },
-     { "date": "2026-12-01", "prec": "month", "kind": "sample", "en": "Tianwen-2 collects its first samples.", "tr": "Tianwen-2 ilk örneklerini alır." },
+     { "date": "2026-12-05", "kind": "sample", "en": "Tianwen-2 collects its first samples.", "tr": "Tianwen-2 ilk örneklerini alır." },
      { "date": "2027-11-01", "prec": "month", "kind": "planned", "en": "The sample capsule is planned to land in China.", "tr": "Örnek kapsülünün Çin’e inmesi planlanıyor." }
     ] }
    ]
