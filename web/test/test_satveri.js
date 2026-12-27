@@ -51,7 +51,7 @@ globalThis.fetch = async (u) => { u = String(u); istek.push(u); if (gecik) await
   await kur(() => L.byId.get(40001)._sup); const k = L.byId.get(40001);
   check('operatör verisi arkadan gelir: kayıt SupGP\'den, gpRecord ham GP\'den, dosya sayıları dolu; dosyalar bir kez bildirilir', k._sup.file === 'starlink' && !L.gpRecord(40001)._sup && L.gpRecord(40001).EPOCH === GP[1].EPOCH && L.supStats.starlink === 300 && L.omm.length === 399 && L.gp.length === 399 && L.gp === L.gp && veri === 2, `${veri} bildirim`);
   const s = L.satrec(40001); check('satrec yalnız istenen kayıttan kurulur', !!s && !s.error && L.satrec(1) === null);
-  await L.load('7b'); await kur(() => L.byId.get(40001)); await bekle(30); check('yenilemede liste operatör verisiyle bir kez kurulur (ara liste gösterilmez)', veri === 3 && L.byId.get(40001)._sup.file === 'starlink', `${veri - 2} kurulum`);
+  await L.load('7b'); await kur(() => veri >= 3 && L.byId.get(40001)); await bekle(30); check('yenilemede liste operatör verisiyle bir kez kurulur (ara liste gösterilmez)', veri === 3 && L.byId.get(40001)._sup.file === 'starlink', `${veri - 2} kurulum`);
   gecik = 15; const p1 = L.load('8'), p2 = L.load('9'); const [x, y] = await Promise.all([p1, p2]); gecik = 0; const gp = L.gpNo; await bekle(30);
   check('arada yeni yükleme başlarsa eskisi uygulanmaz', x === undefined && y === true && L.gpNo === gp && L.n === 399);
   // tarayıcı önbelleğinden 5 gün sonra gelen aynı yanıt: başlık an taşır, yaş büyür
