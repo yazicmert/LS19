@@ -88,7 +88,8 @@ export class LaunchSmoke {
       if (met > -8 && met < 18) { this.acc.deluge += dt * (met < 0 ? 10 : 18 * Math.exp(-met / 8)); while (this.acc.deluge >= 1) { this.acc.deluge--;
         const a = R() * 6.283, r = (20 + R() * 25) * S; this.spawn(Math.cos(a) * r, 2 + R() * 6, Math.sin(a) * r, Math.cos(a) * 3, 3 + R() * 3, Math.sin(a) * 3, 18 * S, 7 * S, 14 + R() * 8, 0.2, 0); } }
       // alev çukuru: ateşlemeden (T−0) itibaren iki yöne fışkıran sıcak duman, roket yükseldikçe söner
-      const hR = rocket ? rocket[1] : 0;
+      // rampadan yükseklik. Ufkun altına inmiş (yüzlerce km ötedeki) roket için uzaklık: eksi yükseklikte üstel artış döngüleri kilitlerdi
+      const hR = !rocket ? 0 : rocket[1] < 0 ? Math.hypot(...rocket) : rocket[1];
       if (met > -1 && thr > 0 && hR < 600) { this.acc.trench += dt * 60 * Math.exp(-hR / 220); while (this.acc.trench >= 1) { this.acc.trench--;
         const sgn = R() < 0.7 ? 1 : -1, sp = (50 + R() * 40) * S, sx = (R() - 0.5) * 0.5;
         this.spawn(td[0] * 30 * S * sgn, 4, td[2] * 30 * S * sgn, (td[0] * sgn + sx * td[2]) * sp, 4 + R() * 8, (td[2] * sgn + sx * td[0]) * sp, 22 * S, 12 * S, 22 + R() * 14, 0.4, 1, 0.7 + R() * 0.25); } }
