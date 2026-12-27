@@ -322,8 +322,8 @@ const MS = await import('../../site/lib/missions.js'), TODAY = '2026-11-27';
 check('görev verisi: kimlik tekil, künye tam, tarih ISO ve fırlatmadan sonra, iki dilde metin, rol bilinen, adres https', MS.checkMissions(MJ).length === 0 && MJ.missions.length >= 18);
 check('görev verisi: önceki elle derlenmiş olayların hepsi taşındı (14 şekil modelli cisim)', ['gaspra', 'eros', 'itokawa', 'steins', 'lutetia', 'vesta', 'ceres', 'toutatis', 'ryugu', 'bennu', 'didymos', 'psyche', 'apophis', '1998ky26'].every((id) => MS.missionsFor(O.find((o) => o.id === id).des, MJ, TODAY).length));
 const dy = MS.missionsFor('65803', MJ, TODAY), ap = MS.missionsFor('99942', MJ, TODAY), ida = MS.missionsFor('243', MJ, TODAY);
-check('görev durumu: Didymos — DART tamamlandı, Hera sürüyor; Apophis planlanıyor; Ida (katalog cismi) Galileo, en yakın 2400 km', dy.map((v) => `${v.mission.id}:${v.status}`).join() === 'dart:done,hera:active'
-  && ap.length === 1 && ap[0].status === 'planned' && ida.length === 1 && ida[0].mission.id === 'galileo' && ida[0].closest === 2400 && MS.missionsFor('433', MJ, TODAY)[0].first === '1998-12-23');
+check('görev durumu: Didymos — DART tamamlandı, Hera sürüyor; Apophis planlanıyor; Ida (katalog cismi) Galileo, en yakın 2390 km', dy.map((v) => `${v.mission.id}:${v.status}`).join() === 'dart:done,hera:active'
+  && ap.length === 1 && ap[0].status === 'planned' && ida.length === 1 && ida[0].mission.id === 'galileo' && ida[0].closest === 2390 && MS.missionsFor('433', MJ, TODAY)[0].first === '1998-12-23');
 const vix = MS.visitIndex(MJ, TODAY);
 check('ziyaret dizini: her cisim bir kez, adlı; en kapsamlı iş (Bennu örnek, Didymos çarpma); planlananlar sonda', vix.length === new Set(vix.map((v) => v.des)).size && vix.every((v) => v.name && v.role)
   && vix.find((v) => v.des === "101955").role === "sample" && vix.find((v) => v.des === "65803").role === "impact" && vix.findIndex((v) => v.status === "planned") > vix.map((v) => v.status).lastIndexOf("active"));
@@ -996,14 +996,17 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     parcali.length >= 35 && parcali.every(([x, a]) => a.p.length && a.p.every((p) => p.n.en && p.n.tr && p.w.length && p.w.every(Boolean) && kaynakli(x, p.s))));
   check(`alet 3B modelleri (${modelli.length}): her dosya bir alete, her alet var olan dosyaya; ne göründüğü iki dilde; NASA modeli ile çizim ayrı yazılı ve kaynaklı; çizim betiği depoda`,
     modelli.length >= 16 && modelli.map(([, a]) => a.g.f).sort().join() === alet3b.join() && modelli.every(([x, a]) => ['n', 'c'].includes(a.g.t) && en.alt.origin[a.g.t] && tr.alt.origin[a.g.t] && a.g.en && a.g.tr && a.g.s.length && a.g.s.every((u) => kaynakli(x, u))
-      && new RegExp(a.g.t === 'c' ? `def ${a.g.f}\\(` : `'${a.g.f}': \\(`).test(rd(`../../tools/alet/${a.g.t === 'c' ? 'cizim' : 'kesim'}.py`))));
+      && new RegExp(a.g.t === 'c' ? `def ${a.g.f}\\(` : `'${a.g.f}': \\(`).test(a.g.t === 'c' ? rd('../../tools/alet/cizim.py') + rd('../../tools/alet/arac.py') : rd('../../tools/alet/kesim.py'))));
+  check('küçük cisimlere giden araçların aletleri: iki dilde kaydı var; çizilenlerin notunda neyin yayımlandığı, neyin çizimden ya da resimden alındığı yazar; araç sayfası kaydı gösterir',
+    ['new-horizons', 'osiris-rex', 'rosetta', 'stardust', 'hayabusa2', 'hayabusa', 'near-shoemaker', 'deep-space-1', 'deep-impact', 'dawn', 'change-2', 'dart', 'hera'].every((k) => X.some((x) => x.key === k && x.offcat && Al.offCatalog(x.ids[0])))
+      && [...rd('../../tools/alet/arac.py').matchAll(/^def (\w+)\(c\):/gm)].map((m) => modelli.find(([, a]) => a.g.f === m[1])?.[1].g).every((g) => g && /published/.test(g.en) && /yayımlanmış/i.test(g.tr) && /drawing|photo|estimated|picture|section/.test(g.en)) && /aletli\.map/.test(rd('../../site/app/[lang]/planets/craft/[id]/page.jsx')));
   const yontem = [...rd('../../site/components/ilkeSahneleri.jsx').match(/SAHNE = \{(.*?)\}/)[1].matchAll(/(\w+):/g)].map((m) => m[1]).sort().join(), oynayan = X.flatMap((x) => x.a.filter((a) => a.o).map((a) => [x.key, a]));
   check(`ölçme yöntemi şemaları (${oynayan.length} alet): Hubble ve Webb'in her aletinde; her yöntemin şeması ve iki dilde metni var, boşta şema yok; hareket yalnız oynarken`,
     ['hubble', 'webb'].every((k) => X.find((x) => x.key === k).a.every((a) => a.o)) && [en, tr].every((L) => Object.keys(L.alt.how.kind).sort().join() === yontem && L.alt.how.note) && [...new Set(oynayan.map(([, a]) => a.o))].sort().join() === yontem
       && rd('../../site/app/globals.css').split('\n').filter((l) => /animation(-name)?: *ilk-/.test(l)).every((l) => l.startsWith('.ilk[data-oynar]')) && !/animation: *[\d.]+s [^;}]*;? *\}/.test(rd('../../site/app/globals.css').replace(/ilk-ak/g, '').split('\n').filter((l) => l.startsWith('.ilk[data-oynar] :is')).join('')));
   check('öne çıkan her teleskobun alet kaydı var', !!teleskop && ['hubble', 'webb', 'chandra', 'fermi', 'sdo', 'spherex', 'gaia', 'euclid', 'solar-orbiter', 'planck', 'wise', 'roman'].every((k) => X.some((x) => x.key === k)));
-  check('uydu aletleri: ölçüler dile göre yazılır, açısal değer görüş alanıdır; üç sayfada da görünür, katalog dışı araç görev sayfasında',
-    Al.olcu('tr', '0.5–2 km') === '0,5–2 km' && Al.olcu('en', '30 m') === '30 m' && Al.acisal('30′') && !Al.acisal('30 m') && Al.offCatalog(50463) && !Al.offCatalog(39084) && ['sat/[norad]', 'satellites/[id]', 'missions/[id]'].every((q) => /<Instruments/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))));
+  check('uydu aletleri: ölçüler dile göre yazılır, açısal değer görüş alanıdır; dört sayfada da görünür, katalog dışı araç görev ve gezegen aracı sayfasında',
+    Al.olcu('tr', '0.5–2 km') === '0,5–2 km' && Al.olcu('en', '30 m') === '30 m' && Al.acisal('30′') && !Al.acisal('30 m') && Al.offCatalog(50463) && !Al.offCatalog(39084) && ['sat/[norad]', 'satellites/[id]', 'missions/[id]', 'planets/craft/[id]'].every((q) => /<Instruments/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))));
 }
 // ölçüm grafikleri: data/olcum.json, components/Measurements.jsx, MeasureChart.jsx, public/olcum/*.csv
 {
