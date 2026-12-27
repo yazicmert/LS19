@@ -4,6 +4,7 @@
 //   3) Apollo 15 (26,13° K, listedeki en yüksek enlem): tasarım, nominal uçuş ve dağılımlı uçuş (TLI hatası + seyrüsefer) seçilen yere iner:
 //      temas noktası seçilen yere < 50 m, Apollo 11 yerine > 100 km (varsayılanı kullanan bir tüketici ikinci koşulda yakalanır)
 // Ölçütler koşturmadan önce sabitlendi.
+import { DESIGN_PARTS, designSrc } from './labsrc.js';
 import fs from 'fs';
 import * as E from '../js/engine.js';
 import * as EO from '../js/earth.js';
@@ -43,7 +44,7 @@ makeLive(SPK, PCK, eo, tStart);
 // iş parçacıkları Mission örneğinin yerini kullanır; worker hazır Apollo 11 tasarımını başka yerde kullanmaz
 {
   const rd = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
-  const main = ['scene.js', 'camerarig.js', 'cinema.js', 'cinerig.js', 'cineplan.js', 'cineoverlay.js', 'ui.js', 'flighttools.js', 'controlpanel.js', 'app.js', 'worker.js', 'design.js'];
+  const main = ['scene.js', 'camerarig.js', 'cinema.js', 'cinerig.js', 'cineplan.js', 'cineoverlay.js', 'ui.js', 'flighttools.js', 'controlpanel.js', 'app.js', 'worker.js', ...DESIGN_PARTS];
   const leak = main.filter((f) => /import \{[^}]*\b(SITE_LAT|SITE_LON|R_SITE|siteIcrf|siteMe)\b[^}]*\} from '\.\/mission\.js'/.test(rd(f)));
   check(leak.length === 0, 'hiçbir modül iniş yerini mission.js\'in Apollo 11 sabitlerinden almaz' + (leak.length ? ': ' + leak : ''));
   const mis = rd('mission.js').split('export class Mission')[1].split('\n').filter((l) => /\b(R_SITE|siteIcrf)\b/.test(l) && !/^\s*\/\//.test(l));
@@ -105,7 +106,7 @@ for (const id of Object.keys(LUNAR_SITES)) {
   const n = (() => { makeLive(SPK, PCK, eo, tStart); E.setMoonZone(E.SOI_M); const M = new Mission({ design: twoStageDesign(D16), landing: 'opt' }); M.P.tLimit = Infinity; for (;;) { if (M.gen.next().done) break; }
     const S = siteOf('A16'), [rs] = M.P.s.seleno(); return { ok: !!(M.result && M.result.ok), m: Math.acos(Math.min(1, E.dot(E.unit(S.icrf(M.P.s.t)), E.unit(rs)))) * S.r * 1000 }; })();
   check(D16.MOONSITE === 'A16' && n.ok && n.m < TOL_SITE_M, `180°'ye yakın aktarma (APOLLO11 × Apollo 16) ilk pencerede tasarlanır ve seçilen yere iner (${n.m.toFixed(1)} m)`);
-  check(!('BLOCKED' in MS) && !('siteBlocked' in MS) && !/siteBlocked|syncSiteBlock/.test(fs.readFileSync(new URL('../js/design.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8')),
+  check(!('BLOCKED' in MS) && !('siteBlocked' in MS) && !/siteBlocked|syncSiteBlock/.test(designSrc() + fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8')),
     'kapalı profil × yer kombinasyonu yok (L2 halo × Apollo 12/17 de sonraki pencerede yakınsar: docs/laboratuvar.md)');
   let def = ''; try { designMission(tOf(startMs), () => {}, { ...PROFILES.APOLLO.cfg }); } catch (e) { def = e.message; }
   const src = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');

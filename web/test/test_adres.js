@@ -1,6 +1,7 @@
 // Adres çubuğu ve kalınan yer (js/adres.js): yeni açılış ana sayfadan başlar; yenileme, geri düğmesi, dil değişimi ve paylaşılan bağlantı yerini korur
 // (Node 20+): cd web && node test/test_adres.js
 /* global location, history */
+import { lagrangeSrc } from './labsrc.js';
 import fs from 'node:fs';
 import { check, bitir } from './denetim.js';
 import { resolveView } from '../js/labui.js';
@@ -32,6 +33,6 @@ check('dil, kamera ve ölçüm anahtarları yer sayılmaz', !['lang', 'cam', 'se
 
 const oku = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), app = oku('js/app.js'), html = oku('index.html');
 check('önceki ziyaretin yeri tarayıcıda saklanmaz', !/ls19\.mode|ls19\.exp['"]/.test(app));
-check('bölüm adrese yalnız adres.js üzerinden yazılır', [app, oku('js/deflectui.js'), oku('js/lagrangeui.js')].every((s) => !/history\.(replace|push)State\(/.test(s)) && /if \(!history\.state\) \{ syncWorkspace\(\); return; \}/.test(app));
+check('bölüm adrese yalnız adres.js üzerinden yazılır', [app, oku('js/deflectui.js'), lagrangeSrc()].every((s) => !/history\.(replace|push)State\(/.test(s)) && /if \(!history\.state\) \{ syncWorkspace\(\); return; \}/.test(app));
 check('ayarı olmayan bölümlerin de bağlantı düğmesi var', /data-baglanti="\?mode=sky"/.test(html) && /data-baglanti="\?mode=lab&amp;exp=carpma"/.test(html));
 bitir('adres ve kalınan yer', 14);

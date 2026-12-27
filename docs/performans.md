@@ -436,7 +436,7 @@ Düzeltmeler:
 - İş parçacığı deney açılınca kurulur ve ısıtılır (`{cmd:'warm'}`). İlk kurulumda modül yüklemesi meşgul ana iş parçacığı yüzünden ~70 sn sürüyordu; katalog gelmeden hazır olunca bu süre gizlenir.
 - `decayhist.js` veri adreslerini modülün yerine göre çözer: aynı kod ana iş parçacığında ve iş parçacığında çalışır.
 - Yedek: iş parçacığı kurulamazsa ya da `onerror` verirse eski dilimli yol.
-- `impact.js`, sonucu değiştirmeyen iki hızlandırma:
+- `impact.js` (parçaları `impactsolar.js`, `impactatmos.js`), sonucu değiştirmeyen iki hızlandırma:
   - `solarAp`/`solarF107` tablonun ilk ayını her çağrıda `toISOString()` ile ayrıştırıyordu; ilk ay artık tablo yüklenirken bir kez alınır.
   - `doyOf` son yılın sınırlarını önbellekte tutar; tümleyici aynı yıl içinde binlerce kez sorar.
 

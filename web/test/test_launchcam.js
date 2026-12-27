@@ -1,4 +1,5 @@
 // Kalkış yayını kurgusu (launchcam.js) ve bağlantıları: cd web && node test/test_launchcam.js
+import { designSrc } from './labsrc.js';
 import fs from 'fs';
 import { directShot, onboardWindows, autoWarp, shake, timeline, SITES, SHOT_NAMES, siteEye, lineOfSight, sight, groundCovers, AUTO_TRACK_KM, AUTO_AIR_KM, ascentCallouts, labelRows, soundSpeed, TOWER_M } from '../js/launchcam.js';
 import { massState, solveAscent, atmosphere } from '../js/ascentsim.js';
@@ -89,7 +90,7 @@ const ap = fs.readFileSync(new URL('../js/ascentplay.js', import.meta.url), 'utf
 check('bant T± görev saatiyle (sol üst gösterge, fmtDur ile aynı yuvarlama) aynı; görüş kamera yerlerinden hesaplanır; "gerçek uçuşta" yalnız eski (ölçekli) tasarımda',
   /updTele\(real, met, hG, vRel/.test(ap) && /Math\.floor\(Math\.abs\(met\)\)/.test(ap) && /scaled \? `\$\{this\.ad\} · gerçek uçuşta/.test(ap) && /sight\(siteEye\(padP, SITES\.track\)/.test(ap));
 // canlandırma gerçek zamanlı: tasarım roketin kendi giriş süresini kullanır (görev saati = roketin uçuş saati)
-const dsrc = fs.readFileSync(new URL('../js/design.js', import.meta.url), 'utf8');
+const dsrc = designSrc();
 const { ascentTime } = await import('../js/design.js');
 check('tasarım: fırlatma → giriş süresi roketin gerçek giriş zamanı (genel kademe 600 s: hazır tasarımlar değişmez)',
   /tIns = tc \+ ascentTime\(K\.ROCKET\)/.test(dsrc) && ascentTime(null) === 600 && ROCKETS.GENEL.ascent.tIns === 600 && ['SATURN_V', 'SLS1', 'F9', 'FH', 'VULCAN'].every((k) => ascentTime(k) === ROCKETS[k].ascent.tIns),
