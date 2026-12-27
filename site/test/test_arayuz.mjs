@@ -18,7 +18,7 @@ check('tarih metni: yıl, ay, gün ve saat kendi kesinliğinde', I.dateText('en'
 check('arama: İ/I/ı/i ve aksanlar aynı', norm('İTOKAWA') === norm('ıtokawa') && norm('Çin') === 'cin' && norm('Tromsø') === 'tromso' && norm('Łódź') === 'lodz' && norm('2024 YR4') === '2024yr4');
 check('arama: başlayanlar önce', rank(['Yeni Ay', 'Ay'], 'ay', (x) => [x]).join() === 'Ay,Yeni Ay');
 check('arama: ada tam uyan önce, tam sözcükle başlayan ikinci', closeness('Ay', 'AY') === 0 && closeness('Çin · Uydular', 'cin') === 1 && closeness('Falcon 9', 'falcon') === 1 && closeness('FalconEye 2', 'falcon') === 2 && closeness('Apollo 11 MSC', 'apollo 11') === 1);
-check('arama: gezegen ve Ay sayfaları dizinde', /pl: BODIES\.map/.test(oku('app/search.json/route.js')) && /rank\(data\.pl/.test(oku('components/SiteSearch.jsx')));
+check('arama: gezegen ve Ay sayfaları dizinde', /pl: BODIES\.map/.test(oku('app/search.json/route.js')) && /\n  pl: \{[^\n]*\/planets\/\$\{s\}/.test(oku('lib/siteAra.js')));
 
 // 3) sözlük
 const flat = (o, p = '', out = {}) => { for (const k in o) { const v = o[k], q = p ? `${p}.${k}` : k; if (v && typeof v === 'object' && !Array.isArray(v)) flat(v, q, out); else out[q] = v; } return out; };

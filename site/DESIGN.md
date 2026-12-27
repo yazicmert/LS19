@@ -224,7 +224,7 @@ Square corners throughout (0px). Borders are 2px ink for controls, fields, the l
 - **Flag** (`flag`) / **Flag Ink** (`flag-ink`): small mono labels with a 1px ink border (NEO) or ink fill (Potentially hazardous, PHA).
 
 ### Inputs / Fields
-- **Lookup** (`input-lookup`): white field, 2px ink border, mono text, cobalt caret; focus turns the border cobalt. Focusing an empty field lists featured objects; typing filters; the active row fills cobalt.
+- **Lookup** (`input-lookup`): white field, 2px ink border, mono text, cobalt caret; focus turns the border cobalt. It is the site search at full size: the same results under the field, and six examples of different record types while it is empty. The record below shows the highlighted asteroid, or Apophis.
 
 ### Navigation
 - Text links on the cobalt masthead (600, width 88); the current page and hover are underlined at 2px. The language switch is a bordered mono button that inverts on hover.
@@ -267,7 +267,7 @@ Square corners throughout (0px). Borders are 2px ink for controls, fields, the l
 
 ### Site search
 - In the masthead's navigation row: a white field with a drawn magnifier and mono text; on phones it takes its own full-width row. The index (`/search.json`) loads on first focus.
-- Results open on paper under the field (2px ink border) in groups (asteroids, satellites, pages) with mono numbers and class or orbit codes; the active row fills cobalt. The last row sends the query to the launch list's filter. Arrow keys, Enter and Esc work as in the lookup.
+- Results open on paper under the field (2px ink border) in groups named after the record type (telescopes, satellites, missions, instruments, rockets, launches and the rest) with mono numbers and class or orbit codes; the active row fills cobalt. A type word (“telescope”, “roket”) puts that type first, with its index page. The last rows send the query to the asteroid, satellite and launch lists. A status line says when nothing matches. Arrow keys, Enter and Esc work as in the lookup.
 
 ### Variable diagrams (signature)
 - Every measured row's label is a button (dotted underline in ink-2, solid cobalt when open). Hover (120 ms intent), focus or tap opens a paper panel under the row: 2px ink border, no shadow, no radius, opened with a 0.18s clip-path reveal (none under reduced motion).

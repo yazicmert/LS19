@@ -157,7 +157,7 @@ await dene('ayrı paketlere kopyalanan modül JPL için aynı kuyruğu kullanır
 await dene('kütüphane araması: 502 "sonuç yok" sayılmaz, vazgeçilen istek yok sayılır', async () => {
   const { liveRows } = await al('lib/liveRows.js'), c = new AbortController(), al1 = (r) => liveRows('/x', 'q', c.signal, async () => r);
   const a = await al1(yanit(502, { error: 'JPL' })), b = await al1(yanit(200, { rows: [{ des: '1' }] })), d = await liveRows('/x', 'q', c.signal, async () => { throw new Error('ağ'); }); c.abort(); const e = await liveRows('/x', 'q', c.signal, async () => { throw new Error('iptal'); });
-  return a.failed && !b.failed && b.rows.length === 1 && d.failed && e === null && /S\.failed\(q\.trim\(\)\)/.test(oku('components/SiteSearch.jsx'));
+  return a.failed && !b.failed && b.rows.length === 1 && d.failed && e === null && /yanitsiz\(live, q\)\) return bulundu \? S\.partial : S\.failed\(q\)/.test(oku('components/useSiteAra.js'));
 });
 await dene('fırlatma yönü izinli azimut aralığındaki koldan: Vandenberg 97° → 188,5°, 51,6° ve Kourou sınırları', async () => {
   const { launchAzimuth: A, RANGES: G } = await al('lib/launchsite.js'), y = (x) => (x.out ? 'dışarıda' : x.az == null ? 'yok' : x.az.toFixed(1)), V = 34.6;
@@ -209,7 +209,7 @@ await dene('dört küre ve görev yolu sahnesi ortak sürüklemeyi kullanır; sa
   const k = ['SiteGlobe.jsx', 'LaunchGlobe.jsx', 'MissionOrbit.jsx', 'PlanetGlobe.jsx', 'trajectoryScene3d.js'].every((n) => { const s = oku(`components/${n}`); return /orbitDrag\(el/.test(s) && /view\.dispose\b/.test(s) && !/addEventListener\('pointerdown'/.test(s); });
   // three, doku ve model bekleyen her satırın ardından (aynı satırda ya da sonrakinde) checkOpen(bag); addMoon kapanışta kendi ağacını bırakır
   const T = oku('components/trajectoryScene3d.js').split('\n'), acik = T.filter((l, i) => /await (import|Promise\.all|loadTexture|\(?new GLTF)|\(await new GLTF/.test(l) && !/checkOpen\(bag\)|m\.tex/.test(l + (T[i + 1] || '')));
-  const S = oku('components/SiteSearch.jsx');
+  const S = oku('components/useSiteAra.js');
   return [k && acik.length === 0 && /findIndex\(\(r\) => r\.href === picked\)/.test(S) && /f\.partial \? NOSTORE : CACHE/.test(oku('app/api/sb/route.js')), acik.join(' ').slice(0, 100)];
 });
 console.log(fail ? `\n${fail} HATA` : '\nTüm site hata denetimleri geçti');

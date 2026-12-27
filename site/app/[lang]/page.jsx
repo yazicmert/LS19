@@ -10,7 +10,7 @@ import SatTable from '@/components/SatTable';
 import { SATS, SAT_RETRIEVED, GCAT_DAY, FEATURED_SATS, satById } from '@/lib/satellites';
 import { liveModelSat } from '@/lib/satcat-live';
 import { t, date, dateTime } from '@/lib/i18n';
-import { OBJECTS, RETRIEVED, lookupRecord } from '@/lib/asteroids';
+import { OBJECTS, RETRIEVED, lookupRecord, lookupRows } from '@/lib/asteroids';
 import { getUpcoming, nextLaunch } from '@/lib/launches';
 import { ArrowRight, ArrowOut } from '@/components/Icon';
 import { ls19 } from '@/lib/config';
@@ -37,7 +37,8 @@ export default async function Home({ params }) {
           <div className="lead__main">
             <h1 className="lead__hook">{L.home.hook}</h1>
             <p className="lead__sub">{L.home.sub}</p>
-            <Lookup lang={lang} objects={OBJECTS.map(lookupRecord)} />
+            <Lookup lang={lang} records={OBJECTS.map((o) => lookupRecord(o, lang))}
+              T={{ label: L.home.findLabel, ph: L.home.findHint, open: L.home.openPage, neo: L.ast.flags.neo, pha: L.ast.flags.pha, rows: lookupRows(L.ast) }} />
           </div>
           <aside className="lead__side" aria-labelledby="nl-h">
             <NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="nl-h" fetched={up.fetched} />
