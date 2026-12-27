@@ -1,6 +1,6 @@
 // Canlı efemeris: Güneş, gezegenler, Dünya ve Ay'ın kütle çekimiyle birlikte entegrasyonu + Ay dönüş dinamiği.
 // Başlangıç durumu JPL DE440'tan (SPK + Ay PA PCK) alınır; sonrası tamamen bu kodun fiziğidir.
-//  - Newton N-cisim (11 gövde, DE440 GM değerleri), Güneş'in Schwarzschild (1PN) düzeltmesi
+//  - Newton N-cisim (11 gövde, DE440 GM değerleri), 1. mertebe görelilik (EIH; kaynaklar Güneş, Dünya, Ay)
 //  - Dünya J2 (IAU 2006/2000A gerçek kutbu) <-> Ay noktasal kütle, karşılıklı (tepki kuvveti dahil)
 //  - Ay J2/C22 (PA çerçevesi, entegre edilen yönelimle) <-> Dünya noktasal kütle, karşılıklı
 //  - Ay dönüşü: Euler denklemleri I·ω̇ = N − ω×Iω; N: Dünya ve Güneş'in Ay'ın eylemsizlik tensörüne torku (MacCullagh)
@@ -86,11 +86,19 @@ export class LiveEphemeris {
       acc[i * 3] += GM[j] * dx * ir3; acc[i * 3 + 1] += GM[j] * dy * ir3; acc[i * 3 + 2] += GM[j] * dz * ir3;
       acc[j * 3] -= GM[i] * dx * ir3; acc[j * 3 + 1] -= GM[i] * dy * ir3; acc[j * 3 + 2] -= GM[i] * dz * ir3;
     }
-    // Güneş'in 1PN (Schwarzschild) düzeltmesi
-    for (let i = 1; i < NB; i++) {
-      const rx = P(i, 0) - P(IS, 0), ry = P(i, 1) - P(IS, 1), rz = P(i, 2) - P(IS, 2), vx = V(i, 0) - V(IS, 0), vy = V(i, 1) - V(IS, 1), vz = V(i, 2) - V(IS, 2);
-      const r = Math.hypot(rx, ry, rz), v2 = vx * vx + vy * vy + vz * vz, rv = rx * vx + ry * vy + rz * vz, k = GM[IS] / (C2 * r * r * r), a = 4 * GM[IS] / r - v2;
-      acc[i * 3] += k * (a * rx + 4 * rv * vx); acc[i * 3 + 1] += k * (a * ry + 4 * rv * vy); acc[i * 3 + 2] += k * (a * rz + 4 * rv * vz);
+    // 1. mertebe görelilik (1PN): Einstein–Infeld–Hoffmann denklemi, β = γ = 1 (Moyer 2000 §4; DE440'ın denklemi). Kaynaklar Güneş, Dünya ve Ay; gezegenlerinki ölçülemeyecek kadar küçük (Ay 35 günde DE440'a 0,16 m).
+    // Yalnız Güneş'in Schwarzschild terimi yetmez: Dünya–Ay çifti Güneş'in çevresinde birlikte döndüğünden Ay 35 günde ~330 m kayar.
+    const aN = acc.slice(), fi = new Float64Array(NB);
+    for (let i = 0; i < NB; i++) for (let j = 0; j < NB; j++) if (i !== j) fi[i] += GM[j] / Math.hypot(P(j, 0) - P(i, 0), P(j, 1) - P(i, 1), P(j, 2) - P(i, 2));
+    for (let i = 0; i < NB; i++) for (const j of [IS, IE, IM]) {
+      if (i === j) continue;
+      let r2 = 0, vi2 = 0, vj2 = 0, vij = 0, dvj = 0, daj = 0, b = 0;
+      for (let k = 0; k < 3; k++) {
+        const d = P(j, k) - P(i, k), vi = V(i, k), vj = V(j, k);
+        r2 += d * d; vi2 += vi * vi; vj2 += vj * vj; vij += vi * vj; dvj += d * vj; daj += d * aN[j * 3 + k]; b -= d * (4 * vi - 3 * vj);
+      }
+      const r = Math.sqrt(r2), c = GM[j] / (C2 * r2 * r), a = -4 * fi[i] - fi[j] + vi2 + 2 * vj2 - 4 * vij - 1.5 * dvj * dvj / r2 + 0.5 * daj;
+      for (let k = 0; k < 3; k++) acc[i * 3 + k] += c * (a * (P(j, k) - P(i, k)) + b * (V(i, k) - V(j, k)) + 3.5 * r2 * aN[j * 3 + k]);
     }
     // Dünya J2 <-> Ay
     const jdTT = J2000_JD + et / 86400;
