@@ -88,9 +88,9 @@ function applyUrlParams() {
 }
 // ?mode=sky | lab [&exp=ay|saptirma]; eski adresler: ?mode=mission → Laboratuvar › Ay görevi, ?tab=<görev sekmesi> → Ay görevi, ?tab=saptirma → saptırma
 // yer adresten ya da (yenilemede) geçmiş kaydından gelir; önceki ziyaretin yeri hatırlanmaz: yeni açılış ana sayfadan başlar
+export const acilisYeri = (q) => resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab: q.get('tab'), tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
 function adresinYeri(q) {
-  const tab = q.get('tab');
-  const r = resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
+  const tab = q.get('tab'), r = acilisYeri(q);
   if (r) setWorkspace(r.view, false, r.exp); else syncWorkspace(false);                     // değer yok: açılış deney merkezi (HTML ilk durumu; motor ve araç görünürlüğü eşlenir)
   if (tab) ui.setTab(tab);
 }

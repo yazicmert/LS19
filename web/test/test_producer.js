@@ -309,10 +309,10 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('STEP/IGES dönüştürücüsü: occt-import-js sabit sürüm, npm ci sonrası kopyalanır (git\'e girmez); ayrı iş parçacığında; çağıranın tamponu kopyayla aktarılır; süre sınırı',
     /^\d+\.\d+\.\d+$/.test(pkgK.dependencies['occt-import-js']) && /occt_kopyala\.mjs/.test(pkgK.scripts.postinstall) && /^web\/lib\/occt\/$/m.test(gi)
     && /importScripts\(KOK \+ 'occt-import-js\.js'\)/.test(wsrc) && /new Worker\(new URL\('\.\/stepworker\.js', import\.meta\.url\)\)/.test(msrc0) && /const kopya = buf\.slice\(0\)/.test(msrc0) && /cad-sure/.test(msrc0));
-  // arşiv yolu, paylaşım bağlantısı ve sunucu ucu (api/arsiv.js)
+  // arşiv yolu ve paylaşım bağlantısı (sunucu ucu, kota ve kurallar: deploy/cloudflare/test/run.mjs)
   const A = await import('../js/usersart.js'), yolUz = A.ARSIV_YOL.source.match(/model\\\.\(([^)]*)\)/)[1].split('|').sort();
   const ok = 'https://ab12cd.public.blob.vercel-storage.com/arsiv/0123456789abcdef/model-Xy9Q.stl';
-  check('arşiv adresi: uzantılar BICIMLER ile aynı; yalnız https Vercel Blob deposu ve arşiv yolu (başka alan, http, yol dışı, meta.json, kaçış yok)',
+  check('arşiv adresi: uzantılar BICIMLER ile aynı; sitenin kendi arşivi ya da eski Vercel Blob deposu (https) ve arşiv yolu (başka alan, http, yol dışı, meta.json, kaçış yok)',
     JSON.stringify(yolUz) === JSON.stringify(Object.keys(U.BICIMLER).sort()) && A.arsivAdresi(ok) && !A.arsivAdresi(ok.replace('https', 'http')) && !A.arsivAdresi('https://evil.example/arsiv/0123456789abcdef/model.stl')
     && !A.arsivAdresi('https://ab12cd.public.blob.vercel-storage.com.evil.example/arsiv/0123456789abcdef/model.stl') && !A.arsivAdresi('https://ab12cd.public.blob.vercel-storage.com/arsiv/0123456789abcdef/meta.json')
     && !A.arsivAdresi('https://ab12cd.public.blob.vercel-storage.com/arsiv/../x/model.stl') && !A.arsivAdresi('javascript:alert(1)') && A.ARSIV_YOL.test('arsiv/0123456789abcdef/meta.json') && !A.ARSIV_YOL.test('arsiv/0123456789abcdef/../../x.stl'));
@@ -321,44 +321,14 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     geri && geri.url === ok && geri.ad === 'Anadolu-1' && geri.boy === 7 && geri.renk === U.RENKLER[1] && geri.bicim === 'stl' && geri.boyanir
     && U.paylasimCoz(U.paylasimParam({ ad: 'a', boy: 1, renk: '', bicim: 'stl' }, { model: 'https://evil.example/arsiv/0123456789abcdef/model.stl' })) === null
     && U.paylasimCoz(U.paylasimParam({ ad: 'a', boy: 1, renk: '', bicim: 'exe' }, { model: ok })) === null && U.paylasimCoz('%%%') === null && U.paylasimCoz('x'.repeat(2000)) === null && U.paylasimCoz(null) === null);
-  const API = await import('../../api/arsiv.js'), env0 = { ...process.env };
-  const post = (body, origin) => API.POST(new Request('https://ls19web.vercel.app/api/arsiv', { method: 'POST', headers: { 'content-type': 'application/json', ...(origin ? { origin } : {}) }, body: JSON.stringify(body) }));
-  const tok = { type: 'blob.generate-client-token', payload: { pathname: 'arsiv/0123456789abcdef/model.stl', clientPayload: JSON.stringify({ surum: A.SART_SURUM, onay: 1 }), multipart: false } };
-  delete process.env.LS19_ARSIV; delete process.env.BLOB_READ_WRITE_TOKEN;
-  const g0 = await (await API.GET()).json(), p0 = await post(tok, 'https://ls19web.vercel.app');
-  const ptok = { type: 'blob.generate-presigned-url', payload: tok.payload };
-  process.env.LS19_ARSIV = '1'; process.env.BLOB_STORE_ID = 'store_deneme';
-  const go = await (await API.GET()).json(), pp0 = await post(ptok, 'https://evil.example');
-  delete process.env.LS19_ARSIV; const pp1 = await post(ptok, 'https://ls19web.vercel.app');
-  delete process.env.BLOB_STORE_ID;
-  check('api/arsiv OIDC kipi (yalnız BLOB_STORE_ID): açık sayılır, kip oidc; imzalı adres isteği de köken ve bayrak denetiminden geçer; okuma-yazma anahtarı varsa o kip seçilir',
-    go.acik === true && go.kip === 'oidc' && go.denetim.anahtar === 'oidc' && pp0.status === 403 && pp1.status === 503 && g0.kip === null
-    && API.kip({ BLOB_STORE_ID: 's', BLOB_READ_WRITE_TOKEN: 't' }) === 'anahtar' && API.kip({ BLOB_STORE_ID: 's' }) === 'oidc' && API.kip({}) === null, JSON.stringify({ go, pp0: pp0.status, pp1: pp1.status }));
-  const env1 = { X_BLOB_READ_WRITE_TOKEN: 'v', LS19_ARSIV: ' "1" ' };
-  check('api/arsiv denetimi: kapalıyken neden söylenir (değer değil); ön ekli Blob anahtarı ve tırnaklı/boşluklu bayrak tanınır',
-    g0.denetim && g0.denetim.LS19_ARSIV === false && g0.denetim.anahtar === 'yok' && API.anahtarAdi(env1) === 'X_BLOB_READ_WRITE_TOKEN' && API.bayrak(env1) && API.bayrak({ LS19_ARSIV: 'true' }) && !API.bayrak({ LS19_ARSIV: '0' })
-    && API.anahtarAdi({ BLOB_READ_WRITE_TOKEN: 'a', X_BLOB_READ_WRITE_TOKEN: 'b' }) === 'BLOB_READ_WRITE_TOKEN' && !JSON.stringify(g0).includes('vercel_blob_rw'));
-  process.env.LS19_ARSIV = '1'; process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_deneme_0000';
-  const p1 = await post(tok, 'https://evil.example'), p2 = await post(tok), g1 = await (await API.GET()).json();
-  // kurallar ve kota gerçekten anahtar isteğine bağlı: kural dışı yol, eski şart sürümü ve dolu kota anahtar almaz
-  const izinli = 'arsiv/0123456789abcdef/model.stl', iste = async (pathname, surum) => { const r = await post({ type: 'blob.generate-client-token', payload: { pathname, clientPayload: JSON.stringify({ surum, onay: 1 }), multipart: false } }, 'https://ls19web.vercel.app'), j = await r.json(); return `${r.status} ${j.clientToken ? 'ANAHTAR' : j.error}`; };
-  // depo sayımı önceden (boş depo) belleğe alınır: istek ağa çıkmaz
-  const kota0 = process.env.LS19_ARSIV_GUNLUK_ADET, say = async () => { API.kotaTemizle(); await API.kotaAyir(1, undefined, async () => ({ blobs: [], hasMore: false })); };
-  await say(); const uc = [await iste('baska/kotu.html', A.SART_SURUM), await iste(izinli, 'eski'), await iste(izinli, A.SART_SURUM)];
-  process.env.LS19_ARSIV_GUNLUK_ADET = '0'; await say(); uc.push(await iste(izinli, A.SART_SURUM));
-  if (kota0 === undefined) delete process.env.LS19_ARSIV_GUNLUK_ADET; else process.env.LS19_ARSIV_GUNLUK_ADET = kota0; API.kotaTemizle();
-  check('api/arsiv uçtan uca: kural dışı yol ve eski şart sürümü 400, dolu kota 507, kurala uyan istek anahtar alır', uc.join() === '400 yol,400 onay,200 ANAHTAR,507 arsiv-dolu', uc.join());
-  const kr = (y, c) => { try { return API.kurallar(y, c); } catch (e) { return e.message; } }, cp = JSON.stringify({ surum: A.SART_SURUM, onay: 1 });
-  const km = kr('arsiv/0123456789abcdef/model.stl', cp), kk = kr('arsiv/0123456789abcdef/meta.json', cp);
-  for (const k of ['LS19_ARSIV', 'BLOB_READ_WRITE_TOKEN']) if (env0[k] === undefined) delete process.env[k]; else process.env[k] = env0[k];
-  check('api/arsiv: açılmadan kapalı (GET acik:false, anahtar isteği 503); açıkken başka kökene ve kökensiz isteğe 403; kurallar: yol, güncel şart sürümü, biçime göre içerik türü ve boyut, rastgele sonek',
-    g0.acik === false && p0.status === 503 && g1.acik === true && p1.status === 403 && p2.status === 403 && km.maximumSizeInBytes === U.SINIR.bayt && km.allowedContentTypes.includes('model/stl') && km.addRandomSuffix === true
-    && kk.maximumSizeInBytes === U.SINIR.kayit && JSON.stringify(kk.allowedContentTypes) === '["application/json"]' && kr('arsiv/0123456789abcdef/../../x.stl', cp) === 'yol' && kr('baska/0123456789abcdef/model.stl', cp) === 'yol'
-    && kr('arsiv/0123456789abcdef/model.stl', JSON.stringify({ surum: 'eski', onay: 1 })) === 'onay' && kr('arsiv/0123456789abcdef/model.stl', 'bozuk') === 'onay', JSON.stringify({ g0, p0: p0.status, p1: p1.status, km, kk }));
-  { const now = Date.parse('2026-05-02T12:00:00Z'), dun = '2026-05-01T10:00:00Z', bugun = '2026-05-02T01:00:00Z', k = { gunAdet: 3, gunBayt: 100, toplamBayt: 1000 };
-    const dene = async (blobs, bayt, kez = 1, kk = k) => { API.kotaTemizle(); const r = []; let n = 0; for (let i = 0; i < kez; i++) r.push(await API.kotaAyir(bayt, kk, async () => { n++; return { blobs, hasMore: false }; }, now)); return [r.join(), n]; };
-    const s = [await dene([], 10, 4), await dene([{ size: 95, uploadedAt: bugun }], 10), await dene([{ size: 95, uploadedAt: dun }], 10), await dene([{ size: 995, uploadedAt: dun }], 10), await dene([], 60, 2)];
-    check('api/arsiv kotası: günlük adet ve bayt, toplam bayt; verilmiş anahtarlar da sayılır, depo dakikada bir sayılır', JSON.stringify(s) === JSON.stringify([['true,true,true,false', 1], ['false', 1], ['true', 1], ['false', 1], ['true,false', 1]]), JSON.stringify(s)); API.kotaTemizle(); }
+  { // istemci → gerçek işlev → sahte kova: usersat.js yükleme ve sunucu kuralları birbirini tutar
+    const { yonlendir } = await import('../../deploy/cloudflare/src/yonlendir.js'), kova = new Map();
+    const env = { LS19_ARSIV: '1', ARSIV: { get: async (k) => (kova.has(k) ? { etag: '1', json: async () => JSON.parse(kova.get(k)) } : null), put: async (k, v) => { kova.set(k, typeof v === 'string' ? v : Buffer.from(await new Response(v).arrayBuffer())); return {}; }, delete: async (k) => kova.delete(k) } };
+    const iste = (yol, o = {}) => yonlendir({ request: new Request('https://ls19.example' + yol, o), env });
+    const gonder = (yol, origin, surum = A.SART_SURUM) => iste('/api/arsiv/y/' + yol, { method: 'PUT', headers: { ...(origin ? { origin } : {}), 'content-type': 'model/stl', 'content-length': '3', 'x-ls19-onay': encodeURIComponent(JSON.stringify({ surum, onay: 1 })) }, body: 'abc' }).then((r) => r.status);
+    const yol = 'arsiv/0123456789abcdef/model.stl', kod = [await gonder(yol, 'https://evil.example'), await gonder(yol), await gonder('baska/kotu.html', 'https://ls19.example'), await gonder(yol, 'https://ls19.example', 'eski')];
+    const kapali = await yonlendir({ request: new Request('https://ls19.example/api/arsiv'), env: {} }).then((r) => r.json()), acik = await iste('/api/arsiv').then((r) => r.json());
+    check('arşiv ucu: bayrak ve kova yoksa kapalı; başka köken ve kökensiz 403, kötü yol ve eski şart 400; kovaya hiçbir şey yazılmaz', kapali.acik === false && acik.acik === true && kod.join() === '403,403,400,400' && kova.size === 0, JSON.stringify({ kod, n: kova.size })); }
   const usrc = fs.readFileSync(new URL('../js/usersat.js', import.meta.url), 'utf8'), uisrc = fs.readFileSync(new URL('../js/usersatui.js', import.meta.url), 'utf8'), msrc = fs.readFileSync(new URL('../js/usermodel.js', import.meta.url), 'utf8');
   const csrc = sinemaSrc(), ssrc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8'), yh = fs.readFileSync(new URL('../yapimci.html', import.meta.url), 'utf8');
   check('Uydum güvenliği: innerHTML yok; şart onaylanmadan dosya düğmesi kapalı; usersat.js three.js içe aktarmaz (ayrı pencere hafif), three yalnız usermodel.js\'te; ayrı pencerede importmap var; paylaşılan model boyut sınırıyla indirilir; paylaşımda önce arşiv',

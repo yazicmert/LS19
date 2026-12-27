@@ -77,7 +77,7 @@ check('kalkış sürerken alan değişince kalkış motor değişmeden durur; Es
 }
 {
   const SC = await import('../js/scene.js'), sC = SC.World.prototype.setCinematic;
-  const dunya = (yukle) => { const W = { pr: 2, canvas: { clientWidth: 900, clientHeight: 580 }, cine: {}, sunSprite: { material: { color: { setScalar() {} } }, scale: { setScalar() {} } }, labelsEl: { style: {} }, resize() {}, renderer: { getPixelRatio: () => W.pr, setPixelRatio: (v) => { W.pr = v; }, getContext: () => ({ getParameter: () => 8192 }) },
+  const dunya = (yukle) => { const W = { pr: 2, canvas: { clientWidth: 900, clientHeight: 580 }, cine: {}, labelsEl: { style: {} }, resize() {}, renderer: { getPixelRatio: () => W.pr, setPixelRatio: (v) => { W.pr = v; }, getContext: () => ({ getParameter: () => 8192 }) },
     _prOf: (l) => (l === 'ultra' ? 3.7 : 1) }; const post = { level: 'ultra', setLevel(l) { this.level = l; W.pr = W._prOf(l); } }; if (yukle) W._postLoad = new Promise((r) => { W.indir = () => { W.pr = 3.7; r(post); }; }); else W.post = post; return W; };
   const A = dunya(false); await sC.call(A, true, { level: 'high' }); await sC.call(A, false);
   const B = dunya(true), s = sC.call(B, true, {}); await sC.call(B, false); B.indir(); await s; await sC.call(B, false);

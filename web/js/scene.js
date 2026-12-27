@@ -13,6 +13,7 @@ import { SceneLoad } from './sceneload.js';
 import { SceneWarm } from './scenewarm.js';
 import { SceneBuild } from './scenebuild.js';
 import { PlanetBuild } from './planetbuild.js';
+import { Gunes } from './gunes.js';
 import { VehicleModels, MODEL_PLACE } from './vehiclemodels.js';
 import { VehicleView } from './vehicleview.js';
 import { SiteTerrain } from './siteterrain.js';
@@ -150,7 +151,6 @@ export class World {
     this.moonU.sunDir.value.copy(unit3(sub(sun, rm)));
     this.moonU.earthDir.value.copy(unit3(scale(rm, -1)));
     this.moonU.earthLit.value = earthshine(sun, rm);
-    this.sunSprite.position.copy(sd).multiplyScalar(5e6);
     rel(ORIJIN, this.earth.position); this.earth.quaternion.copy(m3ToQuat(E.mT(Mitrf)));
     this.placeEarthShells();
     rel(rm, this.moon.position); this.moon.quaternion.copy(m3ToQuat(E.mT(Mme)));
@@ -175,7 +175,6 @@ export class World {
   update(x, extra) {
     if (!this.ready || !x) return;
     if (this.skyMode) this.setSkyMode(false);
-    this.earthU.obsMode.value = 0;
     const f = this.beginFrame(x, extra), info = f.info;
     this.placeCamera(f);
     const rel = f.rel;
@@ -239,7 +238,6 @@ export class World {
     if (on) await sinemaAc(this, opts);
     else if (this._pr0) { this.renderer.setPixelRatio(this._pr0); this._pr0 = null; }
     this.cine.on = on;
-    this.sunSprite.material.color.setScalar(on ? 3 : 1); this.sunSprite.scale.setScalar(on ? 0.03 : 0.09);
     this.expBase = on ? 0.92 : 1.0; this.renderer.toneMappingExposure = this.expBase * (this.expCur || 1);
     this.labelsEl.style.display = on ? 'none' : '';
     this.resize(this.canvas.clientWidth, this.canvas.clientHeight);
@@ -263,5 +261,5 @@ export class World {
     this.trailLineE.visible = this.trailLineM.visible = this.trailLineE.visible && !!this.cine.lines;            // kalkışta ve yüzeyde yine gizli
   }
 }
-mixin(World, AscentView, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, PlanetBuild, VehicleModels, VehicleView, SiteTerrain,
+mixin(World, AscentView, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, PlanetBuild, Gunes, VehicleModels, VehicleView, SiteTerrain,
   EarthLive, BodyLod, SceneLines, SceneLabels, SceneLight, SceneFx);

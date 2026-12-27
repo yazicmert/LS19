@@ -1,4 +1,4 @@
-// Fırlatma kataloğu (saf; tarayıcı, bulut vekili api/launches.js ve Node testleri): yaklaşan ve son fırlatmaları tek, küçük biçime çevirir.
+// Fırlatma kataloğu (saf; tarayıcı, bulut vekili, veri yayımlayıcısı ve Node testleri): yaklaşan ve son fırlatmaları tek, küçük biçime çevirir.
 // Yerel sunucudaki karşılığı sunucu.py compact_ll2 / compact_rll (aynı çıktı: test/test_api.js).
 // Kaynaklar (ikisi de ücretsiz, anahtarsız):
 //   • The Space Devs — Launch Library 2 (ll.thespacedevs.com): tüm veritabanı ücretsiz; anahtarsız IP başına saatte 15 istek. CORS açık,
@@ -188,7 +188,7 @@ export function buildCatalog(kod, upcoming, previous, t = Date.now()) {
   return { kod, kaynak: CREDITS[kod].t, t, yaklasan: up, gecmis: prev };
 }
 
-// Kaynak yanıtlarından sunulacak katalog (Vercel, Cloudflare yayımlayıcısı; sunucu.py launch_catalog_of aynı kural): → { cat, tam }
+// Kaynak yanıtlarından sunulacak katalog (Cloudflare yayımlayıcısı; sunucu.py launch_catalog_of aynı kural): → { cat, tam }
 //   up/prev: LL2 yanıtları (alınamadıysa undefined) · son: elde tutulan son LL2 kataloğu · rll(): RocketLaunch.Live yanıtını getiren işlev
 // Kısa süreli bir LL2 arızası 50 kayıtlık kataloğu 5 kayıtlık yedekle değiştirmesin: 2 saatten yeni LL2 kataloğu yedeğe yeğlenir.
 // Yalnız geçmiş listesi alınamadıysa o bölüm son katalogdan gelir. tam: false → çağıran kısa süre sonra yeniden dener.

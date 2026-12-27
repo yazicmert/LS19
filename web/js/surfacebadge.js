@@ -2,6 +2,8 @@
 // ve altında yüzey ayrıntısının yükleme durumu.
 import * as E from './engine.js';
 import { t } from './i18n.js';
+import { bakisMetni } from './gozlemci.js';
+import { $ } from './uiutil.js';
 import { yuzeyMetni, havaMetni, kameraMetni } from './surfacecredit.js';
 
 const KAPLAMALAR = ['weld', 'hls', 'bm'];                                       // düğmenin sırası; ilki varsayılan
@@ -50,7 +52,7 @@ export class SurfaceBadge {
   }
   // kaynak künyesi ve altında yükleme durumu: tek sütun, uzun durum yazısı künyenin üstüne binmez
   buildTileBadge() {
-    const kutu = this.tileBox = document.createElement('div'); kutu.className = 'tilebox'; document.body.appendChild(kutu);
+    const kutu = this.tileBox = document.createElement('div'); kutu.className = 'tilebox'; $('#app').appendChild(kutu);
     const mb = this.tileModeEl = document.createElement('button'); mb.className = 'tilemode'; mb.hidden = true; kutu.appendChild(mb);
     mb.addEventListener('click', () => this.nextEarthDetail());
     const el = this.tileStatusEl = document.createElement('div'); el.className = 'tilestatus'; el.hidden = true; kutu.appendChild(el);
@@ -60,14 +62,15 @@ export class SurfaceBadge {
     if (!this.tileModeEl) this.buildTileBadge();
     // Dünya ekranda büyükken (yarıçapı görüş açısının ~1/8'inden çok) görünür: bulutların ve kar örtüsünün günü uzaktan da okunsun
     const mb = this.tileModeEl, dE = this.earth.position.length();
-    const showEarth = !K.padGround && this.earth.visible && dE < E.R_E * 60 && Math.asin(Math.min(1, E.R_E / dE)) > K.fov / 8;
+    const yerden = this.cam.mode === 'OBS';                                       // yerden bakış: yüzey görünmez, künyenin yerinde bakış yönü
+    const showEarth = !yerden && !K.padGround && this.earth.visible && dE < E.R_E * 60 && Math.asin(Math.min(1, E.R_E / dE)) > K.fov / 8;
     // Ay'da ince parçalar çizilirken aynı yerde kaynak atfı (Kaguya TC JAXA verisidir; düğme orada geçiş yapmaz)
-    const showMoon = !K.padGround && !showEarth && this.moon.visible && !!this.moonTiles && (cizili(this.moonTiles) || cizili(this.moonTiles2));
-    const now = performance.now(), degisti = mb.hidden === (showEarth || showMoon);
+    const showMoon = !yerden && !K.padGround && !showEarth && this.moon.visible && !!this.moonTiles && (cizili(this.moonTiles) || cizili(this.moonTiles2));
+    const now = performance.now(), degisti = mb.hidden === (yerden || showEarth || showMoon);
     if (!degisti && now - (this.tileModeT || -1e9) <= YAZ_MS) return;
     this.tileModeT = now; this.tileModeMoon = showMoon;
     let satirlar = null;
-    if (showEarth) satirlar = this.earthBadgeLines(mode, dE); else if (showMoon) satirlar = this.moonBadgeLines();
+    if (yerden) satirlar = [bakisMetni(this.cam)]; else if (showEarth) satirlar = this.earthBadgeLines(mode, dE); else if (showMoon) satirlar = this.moonBadgeLines();
     this.writeTileBadge(satirlar, showEarth);
   }
   earthBadgeLines(mode, dE) {

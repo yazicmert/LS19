@@ -189,7 +189,7 @@ Not (5. ve 6. satırlar): karelerin 16,7 ms'nin katlarına (vsync) sıçradığ�
 - Canlı efemeris DE440'ı yalnız **başlangıç anında** okur (N-cisim tümlemesinin girdisi, `ephem.js`); Efemeris sekmesi görev süresince karşılaştırma için okur. Bir görev oturumu bu yüzden 1–2 yılın kaydına ihtiyaç duyar.
 - `web/data/eph/v1/`: `index.json` (segment düzeni, yıllık ızgara E0 + k·365,25 gün), `head.bin` (DAF dosya ve özet kayıtları, segment kuyrukları; 6,6 KB), `y0.bin … y300.bin` (o yıla değen Chebyshev kayıtları, ortalama 121 KB). Kayıtlar özgün dosyadaki **yerlerine** yazılır: `SPKKernel`/`PCKKernel` ve `ChebSegment` aynı tamponu okur, katsayılar **bayt bayt aynıdır**.
 - Yüklenmemiş bir kayda erişim sessizce sıfır okumaz: `ChebSegment.loaded` denetimi hata atar. Canlı Gökyüzü saati inmemiş bir yıla atlarsa kayıt indirilir ve o arada gökyüzü karesi atlanır.
-- Kullananlar: ana iş parçacığı (açılışta görev tarihinin ve bugünün yılı; `startDesign` başka tarihlerde), fizik worker'ı, nominal worker'ı, saptırma worker'ı (yalnız tarama aralığının yılları: 60 yıllık tarama ≈ 7 MB; eskiden her zaman 32,7 MB). Tam dosyalar yalnız Node testleri ve araçlar içindir; dağıtıma girmez (`.vercelignore`).
+- Kullananlar: ana iş parçacığı (açılışta görev tarihinin ve bugünün yılı; `startDesign` başka tarihlerde), fizik worker'ı, nominal worker'ı, saptırma worker'ı (yalnız tarama aralığının yılları: 60 yıllık tarama ≈ 7 MB; eskiden her zaman 32,7 MB). Tam dosyalar yalnız Node testleri ve araçlar içindir; dağıtıma girmez (`deploy/cloudflare/build.mjs`).
 - `test/test_ephstore.js`: 10.545 durum (14 gövde + Ay yönelimi, 1850–2150, parça sınırları dahil) parçalı depo = tam çekirdek, **fark 0**; `LiveEphemeris` başlangıç durumu iki kaynaktan bayt bayt aynı; yüklenmemiş kayıtta hata.
 
 ### 12.2 WebP dokular ve önceden küçültülmüş düşük bellek dosyaları (`tools/doku_webp.py`, `js/texplan.js`)
@@ -243,13 +243,15 @@ PSNR, sitenin kullandığı çeviriciyle (three r170 `basis_transcoder`) çözü
 
 ### 12.2.2 Uydu listesi sütunlu (`api/gp?group=active&fmt=col`, `js/gpdata.js` `ommFromColumns`)
 
-Etkin uydu listesi (CelesTrak OMM JSON, ~16.900 uydu, her biri 17 alanlı nesne) her açılışta iniyordu: ham 7,1 MB, gzip 1,09 MB; tarayıcı 7 MB'lık metni ana iş parçacığında ayrıştırıyordu. Vekil artık `&fmt=col` ile sütunlu verir (`{ n, cols: { ALAN: [değerler] } }`, alan adları bir kez): ham **2,7 MB**, aktarım **0,75 MB** (yerel ölçüm, gerçek liste; −%31). İstemci (`satlayer.js`) sütunları OMM nesnelerine geri açar; GitHub kopyası, doğrudan CelesTrak ve SupGP dizi olarak kalır. Varsayılan biçim değişmedi: dağıtım sırasında açık kalan eski sekmeler `fmt` göndermez ve dizi alır. Bulutta `api/_lib.js` `ommColumns`, yerelde `sunucu.py` `omm_columns` (aynı ham veri için bir kez çevrilir, bellekte tutulur). Testler: gidiş-dönüş kayıpsız (alan sırası dahil), eksik alan, bozuk biçim; vekil sütunlu yanıtı diziyle aynı açılır, gzip en az %20 küçük, GitHub kopyasına düşüşte de sütunlu; `sunucu.py` ile birebir aynı çıktı (`test_gpdata.js`, `test_api.js`).
+> Kaldırıldı (Aralık 2026, §27): yalnız yerel sunucu üretiyordu, yayında hiç kullanılmadı; liste artık satır satır çözülerek geldikçe gösteriliyor.
+
+Etkin uydu listesi (CelesTrak OMM JSON, ~16.900 uydu, her biri 17 alanlı nesne) her açılışta iniyordu: ham 7,1 MB, gzip 1,09 MB; tarayıcı 7 MB'lık metni ana iş parçacığında ayrıştırıyordu. Vekil artık `&fmt=col` ile sütunlu verir (`{ n, cols: { ALAN: [değerler] } }`, alan adları bir kez): ham **2,7 MB**, aktarım **0,75 MB** (yerel ölçüm, gerçek liste; −%31). İstemci (`satlayer.js`) sütunları OMM nesnelerine geri açar; GitHub kopyası, doğrudan CelesTrak ve SupGP dizi olarak kalır. Varsayılan biçim değişmedi: dağıtım sırasında açık kalan eski sekmeler `fmt` göndermez ve dizi alır. Sütunlu biçimi yerelde `sunucu.py` `omm_columns` üretir (aynı ham veri için bir kez çevrilir, bellekte tutulur); Cloudflare işlevi 10 ms CPU sınırı yüzünden ham diziyi verir, tarayıcı ikisini de açar. Testler: gidiş-dönüş kayıpsız (alan sırası dahil), eksik alan, bozuk biçim; vekil sütunlu yanıtı diziyle aynı açılır, gzip en az %20 küçük, GitHub kopyasına düşüşte de sütunlu; `sunucu.py` ile birebir aynı çıktı (`test_gpdata.js`, `test_api.js`).
 
 ### 12.2.3 Yayında JS/CSS küçültme (`tools/kucult.mjs`) ve parçalı testler
 
 **Küçültme:** uygulama kodu Türkçe açıklamalarla dolu ve küçültülmeden sunuluyordu (three.module.js zaten küçük). Yayın sırasında esbuild her dosyayı ayrı küçültür (paketleme yok; modül yapısı, sözdizimi ve lisans yorumları korunur, dosya başına kaynak haritası). Ölçüm: 129 JS + 2 CSS dosyası ham 1,77 → 1,10 MB, gzip 638 → 447 KB (−%30); açılıştaki modül grafiğinde aktarım ~190 KB azalır, tarayıcı da daha az metin ayrıştırır.
 - Kaynağı metin olarak işçiye gönderen kütüphaneler (`Function.toString` + `Blob`: KTX2Loader, meshopt) ve Emscripten çeviricisi küçültülmez.
-- Güvenlik ağı: her JS dosyasında dışa aktarılan adlar ve içe aktarılan modüller (dinamik `import()` ve işçi yolları dahil) önce/sonra karşılaştırılır; fark ya da ayrıştırma hatası yayını durdurur. `--yerinde` yalnız Vercel derlemesinde çalışır (depodaki kaynak okunur kalsın).
+- Güvenlik ağı: her JS dosyasında dışa aktarılan adlar ve içe aktarılan modüller (dinamik `import()` ve işçi yolları dahil) önce/sonra karşılaştırılır; fark ya da ayrıştırma hatası yayını durdurur. Çıktı klasörü `web/` olamaz (depodaki kaynak okunur kalsın).
 - Doğrulama: küçültülmüş kopya başsız Chromium'da açıldı. Uydular (16.872), KTX2 dokuları ve tam çözünürlüğe yükseltme çalıştı, konsol temiz. Laboratuvar arayüzü denemesi (`tools/lab_deneme.mjs`) de koşturuldu.
 - Çeviri sistemi ekrandaki metin üzerinde çalıştığı için küçültmeden etkilenmez (metin değerleri değişmez).
 
@@ -259,8 +261,8 @@ Etkin uydu listesi (CelesTrak OMM JSON, ~16.900 uydu, her biri 17 alanlı nesne)
 
 - `index.html` başındaki küçük betik (`#earlyFetch`), modül grafiği inerken ana dokuları **doğrudan `fetch` ile** (`priority: 'low'`: önce JS) indirmeye başlar ve sözleri `window.LS19_EARLY`'de saklar; `texload.js` aynı sözü kullanır (tek istek). İlk sürüm `<link rel=preload as=fetch>` kullanıyordu: Chromium büyük bir preload yanıtını sonraki `fetch()` ile eşlerken ara sıra "Failed to fetch" verdi ve 11,6 MB'lık yedek JPG gereksiz indi (5 ölçümden 2'sinde); bu yüzden dokular için preload bırakıldı, yalnız küçük efemeris dizini (`index.json`, `head.bin`) preload ile gelir. Başarısız bir doku indirmesi bir kez yeniden denenir. Liste ve düşük bellek kuralı `texplan.js` ile aynıdır; `test_texplan.js` 40 durumda (?lowmem, ?ktx=0, deviceMemory, mobil UA) aynı dosyaların istendiğini denetler.
 - Google Fonts stil sayfası artık boyamayı bekletmez (`media=print` → yüklenince `all`; `display=swap`).
-- `vercel.json`: `/data/eph/*` bir yıl `immutable` (içerik değişirse klasör adı `v1` değişir). Dokular ve modeller 1 gün taze + 30 gün `stale-while-revalidate` (adları sürümsüz: eskiden 30 gün `immutable` idi, bir doku güncellenince ziyaretçi eskisini bir ay görebilirdi).
-- `/lib/*` (three.js ve eklentileri, KTX2 çeviricisi, Clarabel) 1 gün taze + 7 gün `stale-while-revalidate` (2026-11): Vercel'in varsayılanı `max-age=0, must-revalidate` idi, yani her ziyarette ~30 kütüphane dosyası sunucuya yeniden sorulur, KTX2 çeviricisi aynı ziyarette iki kez istenirdi (ilk yükleme ve tam çözünürlüğe yükseltme ayrı yükleyici kurar). Uygulama kodu (`/js/`) bilerek kuralsız: eski ve yeni modüller karışırsa sayfa bozulabilir. Kütüphane sürümü yükseltilirken yol değiştirilmeli (ör. `lib/three-r180/`), yoksa ziyaretçi bir güne kadar eski dosyayı görebilir.
+- Yayın başlıkları (`deploy/cloudflare/build.mjs`): `/data/eph/*` bir yıl `immutable` (içerik değişirse klasör adı `v1` değişir). Dokular ve modeller 1 gün taze + 30 gün `stale-while-revalidate` (adları sürümsüz: eskiden 30 gün `immutable` idi, bir doku güncellenince ziyaretçi eskisini bir ay görebilirdi).
+- `/lib/*` (three.js ve eklentileri, KTX2 çeviricisi, Clarabel) 1 gün taze + 7 gün `stale-while-revalidate` (2026-11): eski varsayılan `max-age=0, must-revalidate` idi, yani her ziyarette ~30 kütüphane dosyası sunucuya yeniden sorulur, KTX2 çeviricisi aynı ziyarette iki kez istenirdi (ilk yükleme ve tam çözünürlüğe yükseltme ayrı yükleyici kurar). Uygulama kodu (`/js/`) bilerek kuralsız: eski ve yeni modüller karışırsa sayfa bozulabilir. Kütüphane sürümü yükseltilirken yol değiştirilmeli (ör. `lib/three-r180/`), yoksa ziyaretçi bir güne kadar eski dosyayı görebilir.
 
 ### 12.4 Ölçüm (yerel sunucu, başsız Chromium; ilk ziyaret, `?sats=0&ast=0`)
 
@@ -371,7 +373,7 @@ Sağlam karşılaştırma önceki koddan A + B'ye olandır (5,16 → 1,97 sn; 1,
 §16'daki sondasız telefon taklidi, adres `?mode=sky` (kayıtlı seçimle açılış da aynı `applyUrlParams` yolundan geçer). İki senaryo:
 
 - **Veri kapalı:** `sats=0&ast=0`.
-- **Tam veri:** gerçek `api/*.js` işleyicileri yerel fikstürlerle beslenir ve satırlar çoğaltılır: 16.600 uydu; 38.000 NEO, 15.000 ana kuşak ve 2.000 Truva asteroiti; kimlikler benzersiz. Uydu kopyalarının adları değiştirildi: 3B modelli uydu sayısı özgün 400 kayıtlık fikstürle aynı (82). Fikstür 2 saatten eski göründüğünden uygulama arka planda CelesTrak'ı doğrudan dener (`celestrakDirect` → `setGp`, profilde görüldü); dış isteğin yetiştiği koşularda gerçek katalog (16.886 uydu, 219 modelli) fikstürün yerini aldı. SupGP'nin GitHub kopyası da kesildi, ama asıl değişkenlik buydu.
+- **Tam veri:** gerçek bulut işleyicileri yerel fikstürlerle beslenir ve satırlar çoğaltılır: 16.600 uydu; 38.000 NEO, 15.000 ana kuşak ve 2.000 Truva asteroiti; kimlikler benzersiz. Uydu kopyalarının adları değiştirildi: 3B modelli uydu sayısı özgün 400 kayıtlık fikstürle aynı (82). Fikstür 2 saatten eski göründüğünden uygulama arka planda CelesTrak'ı doğrudan dener (`celestrakDirect` → `setGp`, profilde görüldü); dış isteğin yetiştiği koşularda gerçek katalog (16.886 uydu, 219 modelli) fikstürün yerini aldı. SupGP'nin GitHub kopyası da kesildi, ama asıl değişkenlik buydu.
 
 Pencere: veri tam yüklendikten 5 sn sonrasına dek. Karşılaştırmalar aynı ölçüm betiğiyle, eski sürümler ayrı kapılardan sunularak yapıldı; kol başına 5 koşu.
 
@@ -1108,3 +1110,41 @@ Canlı Gökyüzü saatinin duraklatma, hızlandırma ve kaydırma kodu silindi: 
 Yalnız yakından bakılan asteroitler değişti (dönme ve izleme uzaklığı düzeltmesi). Model dönüşümü altı uyduda, iki ayrı üçgen sınırıyla eski betikle bayt bayt aynı dosyayı üretir.
 
 **Bilerek birleştirilmeyenler.** Farklı kaynaklı yerçekimi sabitleri ve yarıçaplar, sıcak döngüdeki konum ilerletme kopyaları, kullanıcının yüklediği modelin ayrı yükleyicisi (güvenlik), kaynakların istek sınırları.
+
+## 27. Aralık 2026: Canlı Gökyüzü'nde uydular neden geç geliyordu
+
+**Neden.** Uydu iş parçacığı ancak dokular inip gökyüzü kurulunca açılıyor, liste `/api/surum` yanıtından sonra isteniyordu. 7 MB'lık dosya bütün olarak bekleniyor, konumlar ayrı bir gidiş dönüşle geliyor, operatör verisi
+katılınca ilk konumlar atılıp liste baştan kuruluyordu. Her ziyarette hepsi yeniden iniyordu.
+
+**Şimdi**
+
+| Ne | Nerede |
+|---|---|
+| Liste inerken satır satır çözülür; gelen uydular konumlarıyla hemen çizilir | `satveri.js` `satirlar`, `sats.js` `yolla` |
+| Son liste tarayıcıda saklanır (en çok 3 gün gösterilir). Sonraki ziyarette hemen çizilir; 2 saatten yeniyse yeniden indirilmez, eskiyse yaşı yazılır ve yenisi iner | `satveri.js` `sakliListe`, `sakla`; `satlayer.js` `basla`, `eski` |
+| İş parçacığı açılışta kurulur: modülleri ana iş parçacığı üzerinden yüklenir, o da ilk çizimde saniyelerce meşguldür | `app.js` `boot` |
+| Bir kez kurulan yörünge kaydı (SGP4) operatör verisi katılınca yeniden kurulmaz | `sats.js` `satrecOf` |
+
+**Cihaza göre ne değişir** (sonuç hepsinde aynı tam liste, aynı konumlar)
+
+- *Bağlantı:* sayfanın kendi dosyalarının iniş hızı ölçülür (`veriindir.js` `olculenHiz`). 5 Mbit/s üstünde liste dokularla birlikte, altında dokulardan sonra istenir: birlikte istenince 1,6 Mbit/s'de örtü 4–5 sn geç kalkıyordu.
+  `navigator.connection.downlink` kullanılmaz: 1,6 ile 50 Mbit/s arasında hep ~10 yazdı.
+- *İşlemci:* ara liste, önceki ara kurulumun bu cihazda ölçülen süresinin 4 katı geçince yenilenir (`satveri.js` `araVakti`).
+
+Liste tamamlanmadan `byId`, `omm`, `gp` boştur: geçişler, Çarpma riski ve arama eksik listeyle "yok" demez.
+
+**Ölçüm** (yerel h2 sunucu, başsız Chromium, yazılımla çizim; 16.994 uydu; eski ve yeni sırayla, 3'er koşu, ortanca, sn). Bağlantı hızı her ziyaretten önce ölçülüp doğrulandı. Sınırlar: işlemci yavaşlatması iş parçacığını
+etkilemez; tarayıcının HTTP önbelleği kapalıydı, yani "tekrar"da dokular yeniden indi.
+
+| Profil | Ziyaret | Örtü kalkar | İlk uydular | Bütün uydular |
+|---|---|---|---|---|
+| Masaüstü, 50 Mbit/s | ilk | 4,1 → 4,7 | 5,8 → 4,7 | 5,8 → 4,7 |
+| | tekrar | 4,1 → 4,3 | 5,7 → 4,3 | 5,7 → 4,3 |
+| Telefon, 9 Mbit/s, işlemci 4× yavaş | ilk | 8,9 → 9,7 | 12,8 → 9,7 | 12,8 → 9,7 |
+| | tekrar | 8,5 → 9,6 | 11,8 → 9,6 | 11,8 → 9,6 |
+| Aynı telefon, Laboratuvar'dan geçiş (tıklamadan sonra) | ilk | – | 8,5 → 1,7 | 8,5 → 7,5 |
+| | tekrar | – | 8,7 → 1,5 | 8,7 → 1,6 |
+| Yavaş telefon, 1,6 Mbit/s, işlemci 6× yavaş | ilk | 29,0 → 30,3 | 41,9 → 30,3 | 41,9 → 37,3 |
+| | tekrar | 29,5 → 29,2 | 42,3 → 29,2 | 42,3 → 29,2 |
+
+**Bedeli:** uyduların ilk çizimi artık örtünün altında yapılır; örtü bu yüzden 1,3 sn'ye kadar geç kalkar. 3B uydu modelleri masaüstünde 0,3–1,1 sn, telefonda (doğrudan açılış) 0,4–0,9 sn geç gelir.

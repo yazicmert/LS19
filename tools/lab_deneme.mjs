@@ -1,14 +1,14 @@
 // Laboratuvar arayüzü tarayıcı denemesi (başsız Chromium): iki dallı gezinme (Canlı Gökyüzü · Laboratuvar), deney → motor eşlemesi (Ay görevi: görev motoru),
 // Ay görevinin dört adımı (Görev → Araç ve güdüm → Uçuş → Sonuç; inişe atlayıp sonuç kartı), Saptırma deneyinin 4 adımı (hedef → yakın geçiş → itki → sonuç),
 // "yakın geçiş yok" boş durumu, "çarpacak olsaydı" senaryosu, 3B yollar, çapraz bağlantılar ve telefon düzeni.
-// İnternet gerekmez: api/* istekleri, bulut işlevleriyle (api/*.js) web/test/fixtures içindeki kaynak yanıtlarından karşılanır.
+// İnternet gerekmez: /api/* istekleri, Cloudflare işlevleriyle (web/test/bulut.js) web/test/fixtures içindeki kaynak yanıtlarından karşılanır.
 //   node tools/lab_deneme.mjs [adres] [--out=klasör] [--gpu] [--bolum=1,3]       (--bolum: yalnız bu bölümler, paralel koşmak için; varsayılan adres http://127.0.0.1:8765/; web/ klasörü sunulmalı)
 // Playwright + Chromium gerekir (bkz. perf_olcum.mjs): CHROME=/yol/chrome node tools/lab_deneme.mjs
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { gunzipSync } from 'node:zlib';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { bulut, hazirVeri } from '../web/test/bulut.js';
 const arg = process.argv.slice(2), gpu = arg.includes('--gpu');
 const secili = ((arg.find((a) => a.startsWith('--bolum=')) || '').slice(8).match(/\d+/g) || []).map(Number), bolum = (k) => !secili.length || secili.includes(k);
 const outDir = (arg.find((a) => a.startsWith('--out=')) || '').slice(6) || path.join(os.tmpdir(), 'ls19-lab');
@@ -19,8 +19,9 @@ fs.mkdirSync(outDir, { recursive: true });
 
 // ---- api/* taklidi: kaynak (JPL, CelesTrak) yanıtları yerel dosyalardan; işlevler gerçek
 const fx = path.join(root, 'web/test/fixtures/') , file = (f) => fs.readFileSync(fx + f, 'utf8');
-const upstream = async (url) => {
-  const u = String(url); let body;
+let hazir = () => null;
+globalThis.fetch = async (url) => {
+  const u = String(url), h = hazir(u); let body; if (h) return h;
   if (u.includes('sbdb_query') && u.includes('sb-group=neo')) body = file('sb_neo.json');
   else if (u.includes('sbdb_query')) body = file('sb_mb.json');
   else if (u.includes('sentry.api')) body = file('sentry.json');
@@ -32,6 +33,7 @@ const upstream = async (url) => {
   else return new Response('yok', { status: 404 });
   return new Response(body, { status: 200 });
 };
+hazir = await hazirVeri(['sentry', 'asteroids_neo', 'asteroids_mb']);
 const apiCache = new Map();
 async function api(route) {
   const u = new URL(route.request().url()), name = u.pathname.replace(/^.*\/api\//, '').replace(/\/$/, '');
@@ -39,13 +41,8 @@ async function api(route) {
   if (!['asteroids', 'sentry', 'sbdb', 'surum'].includes(name)) return route.fulfill({ status: 404, contentType: 'application/json', body: '{"hata":"çevrimdışı deneme"}' });
   const key = name + u.search; let r = apiCache.get(key);
   if (!r) {
-    const real = globalThis.fetch; globalThis.fetch = upstream;
-    try {
-      const m = await import(pathToFileURL(path.join(root, 'api', name + '.js')).href), res = await m.GET(new Request('https://ls19.example/api/' + name + u.search));
-      const headers = Object.fromEntries(res.headers.entries()); let body = Buffer.from(await res.arrayBuffer());
-      if (headers['content-encoding'] === 'gzip') { body = gunzipSync(body); delete headers['content-encoding']; }           // CDP yanıt taklidinde içerik kodlaması çözülmez: düz gönderilir
-      r = { status: res.status, headers, body }; apiCache.set(key, r);
-    } finally { globalThis.fetch = real; }
+    const y = await bulut('/api/' + name + u.search), headers = Object.fromEntries(y.h.entries()); delete headers['content-encoding'];           // gövde açılmış gelir (CDP yanıt taklidi içerik kodlamasını çözmez)
+    r = { status: y.s, headers, body: y.buf }; apiCache.set(key, r);
   }
   return route.fulfill({ status: r.status, headers: r.headers, body: r.body });
 }

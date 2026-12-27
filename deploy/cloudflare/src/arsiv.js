@@ -1,4 +1,4 @@
-// "Kendi uydum" arşivi — Cloudflare R2 sürümü (Vercel sürümü: api/arsiv.js, Vercel Blob). İstemci: web/js/usersat.js (kip 'r2').
+// "Kendi uydum" arşivi — Cloudflare R2. İstemci: web/js/usersat.js.
 //
 // Açılması için İKİSİ de gerekir: Pages projesinde R2 bağlaması ARSIV (özel kova) ve ortam değişkeni LS19_ARSIV=1. Biri yoksa arşiv kapalıdır:
 // GET { acik: false }, yükleme 503 'arsiv-kapali'; tarayıcı modeli kendinde saklar ve sonra yeniden dener (bugünkü davranış).

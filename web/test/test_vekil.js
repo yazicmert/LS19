@@ -1,24 +1,14 @@
-// Veri vekilinin dayanıklılığı (api/ ve sunucu.py): kaynak kuralları istemci ne sorarsa sorsun korunur, arıza ne kaynağı döver ne de önbelleği kirletir.
-import { gunzipSync } from 'zlib';
+// Veri vekilinin dayanıklılığı (Cloudflare işlevleri ve sunucu.py): kaynak kuralları istemci ne sorarsa sorsun korunur, arıza ne kaynağı döver ne de önbelleği kirletir.
 import { execFileSync } from 'child_process';
-import * as L from '../../api/_lib.js';
+import * as L from '../../api/_ortak.js';
+import { bulut, bellekTemizle } from './bulut.js';
 let fail = 0; const check = (ad, ok, ek = '') => { console.log((ok ? 'TAMAM ' : 'HATA  ') + ad + (ek ? ' — ' + ek : '')); if (!ok) fail++; };
 const J = JSON.stringify, esit = (ad, a, b) => check(ad, J(a) === J(b), J(a) === J(b) ? '' : J(a));
 let istek = [], yanit = () => new Response('{}');
 globalThis.fetch = async (u, o = {}) => { istek.push(String(u)); return yanit(String(u), o); };
-const al = async (mod, q = '') => { const m = await import(`../../api/${mod}.js`), r = await m.GET(new Request('https://x.example/api/' + mod + q));
-  const b = Buffer.from(await r.arrayBuffer()); return { s: r.status, cc: r.headers.get('cache-control'), loc: r.headers.get('location'), t: b.length ? gunzipSync(b).toString() : '' }; };
-const sifirla = (f) => { L.bellekTemizle(); istek = []; if (f) yanit = f; };
+const al = async (mod, q = '') => { const r = await bulut('/api/' + mod + q); return { s: r.s, cc: r.h.get('cache-control'), t: r.buf.toString() }; };
+const sifirla = (f) => { bellekTemizle(); istek = []; if (f) yanit = f; };
 const gp = J([{ OBJECT_NAME: 'A', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 25544, EPOCH: '2026-01-01T00:00:00', MEAN_MOTION: 15 }]);
-
-// ---- sorgu dizesi önbelleği delemez
-sifirla(() => new Response(gp));
-esit('fazladan parametre 400, kaynağa gidilmez', [(await al('gp', '?group=active&x=1')).s, (await al('sbdb', '?des=433&v=1')).s, (await al('launches', '?a=')).s, (await al('gp', '?group=geo&group=geo')).s, istek.length], [400, 400, 400, 400, 0]);
-{ const k = Math.floor(Date.now() / 7.2e6), y = await al('gp', '?group=active&v=999'), eski = await al('gp', `?group=active&v=${k - 1}`), yeni = await al('gp', `?group=active&v=${k}`);
-  esit('?v=: geçersiz kova sürümsüz adrese yönlenir, geçerli ikisi sunulur', [y.s, y.loc, y.cc, eski.s, yeni.s, istek.length], [307, '/api/gp?group=active', 'no-store', 200, 200, 1]); }
-sifirla(async () => { await new Promise((r) => setTimeout(r, 20)); return new Response(gp); });
-await Promise.all(Array.from({ length: 10 }, () => al('gp', '?group=geo'))); await al('gp', '?group=geo');
-check('örnek belleği: 10 eşzamanlı + 1 sonraki istek → kaynağa 1 istek', istek.length === 1, istek.length + ' istek');
 
 // ---- kaynak reddederse beklenir
 sifirla(() => new Response('Forbidden', { status: 403 }));
@@ -41,7 +31,7 @@ print(json.dumps(r))`, J(['GP data has not updated since your last successful do
 // ---- 200 koduyla gelen bakım sayfası saklanmaz
 sifirla(() => new Response('<html>maintenance</html>'));
 { const a = [await al('sbdb', '?des=433'), await al('gp', '?group=geo'), await al('gp', '?catnr=5')];
-  check('HTML yanıt: 503 ve en çok 60 sn CDN (JSON diye bir gün saklanmaz)', a.every((x) => x.s === 503 && /s-maxage=60\b/.test(x.cc)), J(a.map((x) => [x.s, x.cc]))); }
+  check('HTML yanıt: 503, önbelleğe yazılmaz (JSON diye bir gün saklanmaz)', a.every((x) => x.s === 503 && x.cc === 'no-store'), J(a.map((x) => [x.s, x.cc]))); }
 sifirla(() => new Response('{"message":"specified object was not found","code":"200"}'));
 check('JPL\'in kendi "cisim yok" iletisi olduğu gibi geçer', /not found/.test((await al('sbdb', '?des=zzz')).t));
 
@@ -58,9 +48,6 @@ check('JPL\'in kendi "cisim yok" iletisi olduğu gibi geçer', /not found/.test(
   const ilk = is(20, true); await new Promise((r) => setTimeout(r, 1));                                 // çalışan iş sırada sayılmaz
   const a = await Promise.all([ilk, is(100), is(1), is(1)]);
   esit('JPL sırası: aynı anda tek iş, dolunca ve bekleme uzayınca "meşgul", hata sırayı durdurmaz', [a, enCok, await is(1)], [['hata', 'ok', 'mesgul', 'mesgul'], 1, 'ok']); }
-{ sifirla(() => new Response('', { status: 503 })); const t = Date.now(); let e = null;
-  try { await L.getText('https://x.example/a', { bitis: Date.now() + 1500 }); } catch (x) { e = x; }
-  check('süre bütçesi: yeniden denemeler toplam süreyi aşmaz', e && e.status === 503 && Date.now() - t < 1400 && istek.length === 1, `${Date.now() - t} ms, ${istek.length} istek`); }
 
 // ---- fırlatma kataloğu
 { const { launchCatalogOf: C, buildCatalog: B } = await import('../js/launchdata.js'), fs = await import('fs'), fx = (f) => JSON.parse(fs.readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8'));

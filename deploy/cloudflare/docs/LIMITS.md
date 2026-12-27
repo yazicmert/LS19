@@ -44,7 +44,7 @@ uploaded by `cf-dogrula.yml` as artifact `cloudflare-envanter-<sha>`):
   `.glb.gz`/`damit/*.bin.gz` application/gzip **without** `Content-Encoding` (the browser decompresses them with
   `DecompressionStream`), `.bin` application/octet-stream, JSON/JS/CSS/HTML with charset. Text responses are
   compressed by the edge; `/index.html` 308-redirects to `/` (query kept), `/yapimci.html` to `/yapimci` (Pages default).
-- Caching (same as `vercel.json`): `data/eph/*` immutable 1 year; other `data/*` 7 days + 30 days SWR; textures/models/gok 1 day + 30 days SWR;
+- Caching: `data/eph/*` immutable 1 year; other `data/*` 7 days + 30 days SWR; textures/models/gok 1 day + 30 days SWR;
   `lib/*` 1 day + 7 days SWR; HTML/JS/CSS revalidate (Pages default `max-age=0, must-revalidate` with ETag).
 
 ## Measurements

@@ -1,7 +1,7 @@
 // Kendi uydum: kullanıcının 3B modeli ya da CAD çıktısı (GLB, STL, OBJ) fragmanda park yörüngesinde araçtan ayrılan uydu olur.
 //   · Yüklemeden önce kullanım şartı onaylanır (SART_SURUM); onay (sürüm, zaman, metnin SHA-256 özeti) modelle birlikte saklanır.
 //   · Model ve onay bu tarayıcıda, IndexedDB'de durur (localStorage'a sığmaz). Pencereler arası değişiklik BroadcastChannel ile duyurulur.
-//   · Arşiv (api/arsiv.js, Vercel Blob; Cloudflare'de deploy/cloudflare/src/arsiv.js, R2): fragman üretilince (video dışa aktarımı) ya da uydulu bir bağlantı paylaşılınca model ve kayıt (ad, boy, onay, kurgu) yüklenir.
+//   · Arşiv (deploy/cloudflare/src/arsiv.js, Cloudflare R2): fragman üretilince (video dışa aktarımı) ya da uydulu bir bağlantı paylaşılınca model ve kayıt (ad, boy, onay, kurgu) yüklenir.
 //     Arşiv kapalıysa ya da ağ yoksa kayıt bekler; sonraki açılışta yeniden denenir. Paylaşım bağlantısı arşivdeki model adresini taşır (uydu=…).
 //   · Biçimler ve şart metni usersart.js'te (sunucuyla ortak).
 //   · Model çözme ve sahne: usermodel.js (three.js'e bağlı; yalnız gerekince yüklenir). Bu dosya three.js içe aktarmaz.
@@ -51,12 +51,12 @@ export const uydumGuncelle = (degis) => degistir((r) => ({ ...r, ...ayarSuz({ ad
 // fragman üretildi (video dışa aktarımı): arşiv kaydı için zaman
 export async function uydumUretildi(t = Date.now(), kurgu = null) { await degistir((r) => ({ ...r, uretim: [...(r.uretim || []), t].slice(-50), ...(kurgu ? { kurgu } : {}) })); }
 
-// ---------------------------------------------------------------- arşiv (api/arsiv.js) ve paylaşım
-const ARSIV_UC = ['', 'api', 'arsiv'].join('/');                               // api/arsiv.js
-let arsivAcik = null, arsivKip = null;
+// ---------------------------------------------------------------- arşiv (deploy/cloudflare/src/arsiv.js, R2) ve paylaşım
+const ARSIV_UC = ['', 'api', 'arsiv'].join('/');                               // join: çeviri denetimi yolu arayüz metni sanmasın
+let arsivAcik = null;
 export async function arsivDurumu() {
   if (arsivAcik !== null) return arsivAcik;
-  try { const r = await fetch(ARSIV_UC, { cache: 'no-store' }); const j = r.ok ? await r.json() : {}; arsivAcik = !!j.acik; arsivKip = j.kip || null; } catch (e) { arsivAcik = false; }
+  try { const r = await fetch(ARSIV_UC, { cache: 'no-store' }); const j = r.ok ? await r.json() : {}; arsivAcik = !!j.acik; } catch (e) { arsivAcik = false; }
   return arsivAcik;
 }
 let arsivSuruyor = null;
@@ -70,18 +70,16 @@ async function arsivle(kurgu) {
   if (r.arsiv) return r.arsiv;
   if (r.onay.surum !== SART_SURUM) throw new Error('sart-eski');
   if (!(await arsivDurumu())) throw new Error('arsiv-kapali');
-  // r2 (Cloudflare): dosya aynı kökendeki işleve PUT ile gider, işlev R2'ye yazar (deploy/cloudflare/src/arsiv.js); öbürleri Vercel Blob
-  const B = arsivKip === 'r2' ? { upload: r2Yukle } : await import('../lib/vercel-blob-client.esm.js'), upload = arsivKip === 'oidc' ? B.uploadPresigned : B.upload;      // oidc: sunucu imzalı adres üretir (api/arsiv.js)
-  const id = r.ozet.slice(0, 16), kok = ['arsiv', id, ''].join('/'), opt = { access: 'public', handleUploadUrl: ARSIV_UC, clientPayload: JSON.stringify({ surum: r.onay.surum, onay: r.onay.t }) };
-  const m = await upload(kok + 'model.' + r.bicim, r.dosya, { ...opt, contentType: BICIMLER[r.bicim].tur, multipart: r.bayt > 8e6 });
+  const id = r.ozet.slice(0, 16), kok = ['arsiv', id, ''].join('/');
+  const m = await yukle(kok + 'model.' + r.bicim, r.dosya, BICIMLER[r.bicim].tur, r.onay);
   const kayit = { id, ad: r.ad, boy: r.boy, renk: r.renk, bicim: r.bicim, dosyaAdi: r.dosyaAdi, bayt: r.bayt, ucgen: r.ucgen, ozet: r.ozet, onay: r.onay, uretim: r.uretim || [], kurgu: kurgu || r.kurgu || null, model: m.url, t: Date.now() };
-  const k = await upload(kok + 'meta.json', new Blob([JSON.stringify(kayit)], { type: 'application/json' }), { ...opt, contentType: 'application/json' });
+  const k = await yukle(kok + 'meta.json', new Blob([JSON.stringify(kayit)], { type: 'application/json' }), 'application/json', r.onay);
   const n = await degistir((q) => (q.ozet === r.ozet ? { ...q, arsiv: { id, model: m.url, kayit: k.url, t: Date.now() } } : null));          // null: bu arada model değişti
   return n && n.arsiv;
 }
-// Cloudflare R2 arşivine yükleme (Vercel Blob istemcisinin upload'ıyla aynı imza ve dönüş: { url })
-async function r2Yukle(yol, govde, opt) {
-  const r = await fetch(ARSIV_UC + '/y/' + yol, { method: 'PUT', headers: { 'Content-Type': opt.contentType, 'X-LS19-Onay': encodeURIComponent(opt.clientPayload) }, body: govde });
+// dosya aynı kökendeki işleve PUT ile gider, işlev R2'ye yazar → { url }
+async function yukle(yol, govde, tur, onay) {
+  const r = await fetch(ARSIV_UC + '/y/' + yol, { method: 'PUT', headers: { 'Content-Type': tur, 'X-LS19-Onay': encodeURIComponent(JSON.stringify({ surum: onay.surum, onay: onay.t })) }, body: govde });
   let j = {}; try { j = await r.json(); } catch (e) { j = {}; }
   if (!r.ok || !j.url) throw new Error(j.hata || 'HTTP ' + r.status);
   return { url: j.url };

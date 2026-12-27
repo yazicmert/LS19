@@ -4,7 +4,7 @@
 // Uygulama kodu dosyaları eski yollarından okur (web/textures/…, web/models/…): paketler açılınca dosyalar yerlerine konur.
 //
 //   node tools/varliklar.mjs indir [--site]   paketleri indirip açar (yerelde eşleşen dosyalar varsa indirmez). --site: yalnız siteye gidenler
-//                                            (Vercel derlemesi). Önce github.com indirme adresi, olmazsa GitHub API (GITHUB_TOKEN varsa onunla).
+//                                            (Cloudflare derlemesi). Önce github.com indirme adresi, olmazsa GitHub API (GITHUB_TOKEN varsa onunla).
 //   node tools/varliklar.mjs denetle [--site] yerel dosyalar bildirimle aynı mı (eksik / farklı dosyaları sayar; değilse çıkış kodu 1)
 //   node tools/varliklar.mjs paketle         yerel dosyalardan bildirimi yeniden yazar ve paketleri .varliklar/ içine üretir.
 //                                            Uydu modelleri önce gzip'lenir (.glb → .glb.gz; tarayıcı DecompressionStream ile açar).
@@ -25,7 +25,7 @@ const BILDIRIM = path.join(ROOT, 'varliklar.json');
 const ARA = path.join(ROOT, '.varliklar');                    // üretilen paketler (git dışı)
 const DEPO = process.env.LS19_VARLIK_DEPO || 'yazicmert/LS19', ETIKET = 'varliklar';
 
-// Gruplar: kök klasör + dosya deseni. site: false → yalnız testler ve araçlar (Vercel'e gitmez).
+// Gruplar: kök klasör + dosya deseni. site: false → yalnız testler ve araçlar (yayına gitmez).
 export const GRUPLAR = [
   { ad: 'doku', site: true, kok: 'web/textures', desen: /\.(jpg|png|webp|ktx2)$/ },
   { ad: 'efemeris', site: true, kok: 'web/data/eph', desen: /\.bin$/ },

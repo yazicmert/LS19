@@ -4,9 +4,11 @@ import { LAB_HOME } from './labui.js';
 import { kisayolTusu } from './girdi.js';
 import { refreshTreeMenus } from './treemenu.js';
 import { $ } from './uiutil.js';
+import { bakisCevir } from './gozlemci.js';
 import { setWorkspace, labui } from './appalan.js';
 import { briefOn } from './appbrif.js';
 import { kayitta, gosterim, playCine, openDesk } from './appfilm.js';
+import { world } from './appekran.js';
 import { send, ui } from './appfizik.js';
 import { ascent } from './appkalkis.js';
 import { setSkyCam, setCam } from './appkamera.js';
@@ -22,6 +24,7 @@ const GOREV_TUSU = {
   g: () => { $('#chkAuto').checked = !$('#chkAuto').checked; send({ cmd: 'auto', on: $('#chkAuto').checked }); refreshTreeMenus(); },
   p: () => send({ cmd: 'perturb', dv: 2.0 }),
 };
+const OK_TUSU = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] };
 const GAZ_TUSU = { shift: () => setThrottle(manual.throttle + 0.1), control: () => setThrottle(manual.throttle - 0.1), z: () => setThrottle(1), x: () => setThrottle(0) };
 
 function tusaBasildi(e) {
@@ -29,7 +32,7 @@ function tusaBasildi(e) {
   if (briefOn() && k !== 'escape') return;                                        // brifing açıkken uçuş kısayolları yok
   if (k === 'escape') { if (!e.defaultPrevented) kacis(); return; }
   if (k === 'm') { setWorkspace(S.VIEW === 'sky' ? 'lab' : 'sky'); return; }                        // M: Canlı Gökyüzü ↔ Laboratuvar
-  if (S.MODE === 'sky') gokyuzuTusu(k); else gorevTusu(k, e);
+  if (S.MODE === 'sky') gokyuzuTusu(k, e); else gorevTusu(k, e);
 }
 // Esc: önce bilgi kartı, sonra deneyden Laboratuvar ana sayfasına
 function kacis() {
@@ -44,10 +47,13 @@ function ortakTus(k) {
   return true;
 }
 // Canlı Gökyüzü: yalnız kamera (zaman hep gerçek; Boşluk/N/virgül/nokta saati değiştirmez)
-function gokyuzuTusu(k) {
+function gokyuzuTusu(k, e) {
   if (merkezde()) ortakTus(k);                                                      // merkez: görev kısayolları sürer, Dünya görünümü sabit
   else if (/^[1-5]$/.test(k)) setSkyCam(GOK_KAMERA[+k - 1]);
+  else if (Object.hasOwn(OK_TUSU, k) && world.cam.mode === 'OBS' && !e.defaultPrevented) { e.preventDefault(); bakTusu(OK_TUSU[k]); }
 }
+// ok tuşları: yerden bakış yönü, her basışta görüş açısının onda biri
+function bakTusu([x, y]) { const f = world.camera.fov * Math.PI / 180 / 10; bakisCevir(world.cam, x * f, y * f); }
 function gorevTusu(k, e) {
   if (ortakTus(k)) return;
   if (Object.hasOwn(GOREV_TUSU, k)) GOREV_TUSU[k](e);

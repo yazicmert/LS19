@@ -14,8 +14,8 @@ const all = Object.values(pk).flatMap((p) => Object.entries(p.dosyalar));
 check('her dosya web/ altında, 64 haneli SHA-256 özetiyle; yol kaçışı yok', all.length > 400 && all.every(([p, h]) => p.startsWith('web/') && !p.split('/').includes('..') && /^[0-9a-f]{64}$/.test(h)), `${all.length} dosya`);
 check('her dosya kendi grubunun klasöründe ve deseninde', GRUPLAR.every((g) => Object.keys(pk[g.ad].dosyalar).every((p) => p.startsWith(g.kok + '/') && g.desen.test(p.split('/').pop()))));
 check('.gitignore varlıkları dışarıda tutar', ['/web/textures/', '/web/data/eph/v1/*.bin', '/web/models/sats/*.glb.gz', '/web/models/ast/*.glb', '/web/models/ast/damit/*.bin.gz', '/web/data/de440s.bsp', '/web/data/gecmis.json', '.varliklar/'].every((x) => gi.includes(x)));
-check('indirenler: Vercel derlemesi (--site), CI (denetim, gecmis), npm run varliklar, sunucu.py ve Docker',
-  /varliklar\.mjs indir --site/.test(rd('../../vercel.json')) && /varliklar\.mjs indir/.test(rd('../../.github/workflows/denetim.yml')) && /varliklar\.mjs indir/.test(rd('../../.github/workflows/gecmis.yml'))
+check('indirenler: Cloudflare denetimi (--site), CI (denetim, gecmis), npm run varliklar, sunucu.py ve Docker',
+  /varliklar\.mjs indir --site/.test(rd('../../.github/workflows/cf-dogrula.yml')) && /varliklar\.mjs indir/.test(rd('../../.github/workflows/denetim.yml')) && /varliklar\.mjs indir/.test(rd('../../.github/workflows/gecmis.yml'))
   && /"varliklar": "node tools\/varliklar\.mjs indir"/.test(rd('../../package.json')) && /def varliklari_hazirla/.test(rd('../sunucu.py')) && /sunucu\.py --varliklar/.test(rd('../../Dockerfile')));
 check('uydu modelleri .glb.gz: tarayıcı gzip imzasına bakıp DecompressionStream ile açar',
   /gzIndir\(`models\/sats\/\$\{key\}\.glb\.gz`\)/.test(rd('../js/satmodels.js')));

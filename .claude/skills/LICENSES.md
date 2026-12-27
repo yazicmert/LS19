@@ -1,6 +1,6 @@
 # Beceri lisansları
 
-Bu klasördeki Claude Code becerileri üçüncü taraf çalışmalarıdır; LS19'un kendi kodu değildir ve siteye girmez (`.vercelignore`). Kaynaklar ve lisans bildirimleri aşağıdadır.
+Bu klasördeki Claude Code becerileri üçüncü taraf çalışmalarıdır; LS19'un kendi kodu değildir ve siteye girmez. Kaynaklar ve lisans bildirimleri aşağıdadır.
 
 ## Emil Kowalski becerileri (14 beceri)
 

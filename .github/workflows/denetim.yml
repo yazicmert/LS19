@@ -1,6 +1,6 @@
 # Her PR'da ve main'e her gönderimde: kod denetimi (ESLint: tanımsız ad, kullanılmayan değişken/içe aktarma) ve tüm Node testleri.
-# LS19 derleme gerektirmez (Vercel web/ klasörünü olduğu gibi yayınlar). lookstar19 (site/, Next.js) ayrı işte derlenir: Vercel'in
-# yapacağı derlemenin aynısı (npm ci, modeller, next build); kırılan site PR'da görünür. İşler yalnız denetler, hiçbir şey yazmaz.
+# LS19 testleri derleme gerektirmez (yayın derlemesini cf-dogrula.yml sınar). lookstar19 (site/, Next.js) ayrı işte derlenir: yayındaki
+# derlemenin aynısı (npm ci, modeller, next build); kırılan site PR'da görünür. İşler yalnız denetler, hiçbir şey yazmaz.
 name: Denetim
 
 on:

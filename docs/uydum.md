@@ -29,24 +29,17 @@ Yapımcı masasının **Uydum** sekmesi, kullanıcının kendi uydusunun 3B mode
 
 - **Saklama:** model ve onay kullanıcının tarayıcısında, IndexedDB'de (`ls19-uydum`) durur. Ayrı pencerede açılan masa ile LS19 sekmesi değişiklikleri BroadcastChannel ile duyurur.
 - **Arşive yükleme:** iki durumda olur: fragman üretildiğinde (video dışa aktarımı) ya da uydulu bir paylaşım bağlantısı oluşturulduğunda. Kullanım şartı bu ikisini kapsar.
-  - Tarayıcı model dosyasını ve bir `meta.json` kaydını (ad, boy, renk, biçim, onay, kurgu) `arsiv/<model özeti>/` altına Vercel Blob'a doğrudan yükler (40 MB'a dek).
-  - `api/arsiv.js` yalnız kısa ömürlü yükleme anahtarı verir. Kurallar: yol kalıbı, güncel şart sürümü, biçime göre içerik türü ve boyut, rastgele sonek (üzerine yazılamaz), aynı köken.
+  - Tarayıcı model dosyasını ve bir `meta.json` kaydını (ad, boy, renk, biçim, onay, kurgu) `arsiv/<model özeti>/` altına aynı sitedeki işleve yollar (40 MB'a dek); işlev Cloudflare R2'ye yazar (`deploy/cloudflare/src/arsiv.js`).
+  - Kurallar: yol kalıbı, güncel şart sürümü, biçime göre içerik türü ve boyut, rastgele sonek (üzerine yazılamaz), aynı köken.
 - **Arşiv kapalıyken:** kayıt tarayıcıda bekler ve sonraki açılışta yeniden denenir. Uydum sekmesi durumu gösterir: arşivde (arşiv kimliğiyle), bekliyor ya da henüz gerekmedi.
 - **Paylaşım:** bağlantı `#…&uydu=<base64url JSON>` taşır: model adresi, ad, boy, renk, biçim. Bağlantıyı açan tarayıcı modeli bu adresten indirir.
-  - Adres yalnız `https://<depo>.public.blob.vercel-storage.com/arsiv/<16 onaltılık>/model….<uzantı>` olabilir; boyut sınırı 40 MB, indirirken denetlenir. Model 60 s'de inmezse fragman uydusuz başlar.
+  - Adres yalnız bu sitenin `/api/arsiv/d/arsiv/<16 onaltılık>/model-….<uzantı>` yolu olabilir (eski bağlantılardaki Vercel Blob adresleri de tanınır); boyut sınırı 40 MB, indirirken denetlenir. Model 60 s'de inmezse fragman uydusuz başlar.
   - Arşiv kapalıysa bağlantı uydusuz gider ve masa bunu söyler.
-- **Arşivden kaldırma:** kullanıcı `github.com/yazicmert/LS19/issues` adresinde arşiv kimliğini yazar. Dosyalar Vercel panelinde, Storage › Blob › `arsiv/<kimlik>/` altında silinir.
+- **Arşivden kaldırma:** kullanıcı `github.com/yazicmert/LS19/issues` adresinde arşiv kimliğini yazar. Dosyalar Cloudflare panelinde silinir ([R2.md](../deploy/cloudflare/docs/R2.md)).
 
-### Arşivi açmak (bir kez)
+### Arşivi açmak
 
-1. Vercel › proje (ls19web) › **Storage** › **Create** › **Blob**: erişimi **Public** seçerek oluştur ve depoyu projeye bağla (Production ve Preview). Vercel depoya göre `BLOB_STORE_ID` (OIDC) ya da `BLOB_READ_WRITE_TOKEN` ekler; ikisi de çalışır. Private depo olmaz: paylaşım bağlantısı modeli herkese açık adresten indirir. Erişim sonradan değiştirilemez; yanlış seçildiyse depo silinip yeniden oluşturulur.
-2. Vercel › proje › **Settings** › **Environment Variables**: `LS19_ARSIV` = `1` (Production).
-3. Yeniden dağıt: Deployments › son Production dağıtımı › **Redeploy**. Ortam değişkenleri yalnız bağlandıktan sonraki dağıtıma girer.
-4. `https://ls19web.vercel.app/api/arsiv` adresi `"acik":true` döndürmeli. Döndürmüyorsa `denetim` alanı nedeni söyler:
-   - `LS19_ARSIV: false`: değişken yok, Production'a eklenmemiş ya da değeri 1 değil.
-   - `anahtar: "yok"`: depo bu dağıtımda bağlı değil; yeniden dağıt.
-   - `anahtar: "oidc"`: depo okuma-yazma anahtarı vermeden (yalnız `BLOB_STORE_ID`) bağlanmış. Yeni depolar böyle gelir ve desteklenir (`kip: "oidc"`): işlev Vercel'in OIDC kimliğiyle her yükleme için 15 dakikalık imzalı adres üretir (`issueSignedToken`), tarayıcı `uploadPresigned` ile yükler.
-   - `ortam`: yanıtın hangi dağıtımdan geldiği (production / preview).
+Arşiv şu an kapalıdır. Açma adımları, maliyet ve kotalar: [deploy/cloudflare/docs/R2.md](../deploy/cloudflare/docs/R2.md).
 
 Yerel sunucuda (`web/sunucu.py`) arşiv yoktur: `/api/arsiv` her zaman kapalıdır.
 
@@ -58,13 +51,12 @@ Yerel sunucuda (`web/sunucu.py`) arşiv yoktur: `/api/arsiv` her zaman kapalıd�
 | --- | --- |
 | `web/js/usersart.js` | şart metni ve sürümü, biçimler, arşiv yolu ve adres denetimi (tarayıcı ve sunucu ortak) |
 | `web/js/usersat.js` | IndexedDB kaydı, süzgeç, arşive yükleme, paylaşım bağlantısı, Clohessy–Wiltshire ve LVLH (three.js içe aktarmaz) |
-| `api/arsiv.js` | arşiv ucu: yükleme anahtarı ve kurallar (Vercel Blob, `@vercel/blob`) |
-| `web/lib/vercel-blob-client.esm.js` | tarayıcı yükleme istemcisi (`tools/blob_paketle.mjs` üretir) |
+| `deploy/cloudflare/src/arsiv.js` | arşiv ucu: yükleme kuralları, kota, model dosyalarının sunulması (Cloudflare R2) |
 | `web/js/usermodel.js` | GLB çözme ve denetimi, ölçekleme, boyama, sahnedeki uydu (three.js) |
 | `web/js/agcoz.js`, `agwork.js` | STL/OBJ → üçgen ağ (saf hesap) ve iş parçacığı |
 | `web/js/usersatui.js` | masanın Uydum sekmesi |
 | `web/lib/addons/loaders/STLLoader.js`, `OBJLoader.js` | three.js r170 yükleyicileri (MIT): yalnız testte karşılaştırma için |
 | `web/js/stepworker.js` | STEP/IGES → üçgen ağ (iş parçacığı) |
-| `web/lib/occt/` | occt-import-js 0.0.23 (LGPL-2.1): git'e girmez; `npm ci` sonrası `tools/occt_kopyala.mjs` kopyalar (Vercel derlemesi dahil). Docker imajında STEP için önce yerelde `npm ci` çalıştırılmalı. |
+| `web/lib/occt/` | occt-import-js 0.0.23 (LGPL-2.1): git'e girmez; `npm ci` sonrası `tools/occt_kopyala.mjs` kopyalar (yayın derlemesi dahil). Docker imajında STEP için önce yerelde `npm ci` çalıştırılmalı. |
 
 Testler: `web/test/test_uydum.js` (model okuma, düşmanca dosyalar, STEP, saklama, ayrılma) ve `web/test/test_producer.js` (9. bölüm).

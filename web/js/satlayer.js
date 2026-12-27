@@ -1,5 +1,5 @@
 // Canlı uydular: Dünya çevresi (CelesTrak aktif uydular, SGP4, ayrı iş parçacığı) ve Ay çevresi (JPL Horizons vektörleri).
-// Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (api/, Vercel) vekilinden gelir; CelesTrak'a doğrudan gitmek son çaredir, Horizons tarayıcıdan okunamaz (CORS).
+// Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (Cloudflare, api/) vekilinden gelir; CelesTrak'a doğrudan gitmek son çaredir, Horizons tarayıcıdan okunamaz (CORS).
 // Burada katmanın kendisi, seçim ve her kare; listenin yüklenmesi satload.js (doğrudan indirme satgp.js), Ay uyduları satmoon.js, arama ve kartlar satinfo.js.
 import * as THREE from 'three';
 import * as E from './engine.js';
@@ -41,11 +41,11 @@ const GLSL = { ek: 'uniform vec3 sunDir; uniform float obsView, nearHide;', kena
   isik: '(obsView > 0.5 && dot(p, sunDir) < 0.0 && length(p - dot(p, sunDir) * sunDir) < 6378.0) ? 0.22 : 1.0' };
 
 export class SatLayer extends NoktaBulutu {
-  constructor(scene, labelsEl, eoData) {
+  constructor(scene, labelsEl) {
     super(scene, labelsEl, { gruplar: SAT_GROUPS, mu: E.MU_E, glsl: GLSL, sira: 4, secili: { renk: 0xffe08a, sinif: 'lbl lbl-sat', nokta: 362, opak: 0.8, halka: 7 },
       uniforms: { sunDir: { value: new THREE.Vector3(1, 0, 0) }, obsView: { value: 0 }, nearHide: { value: 0 } },
       plan: { yari: 2.5, araMs: 120, atla: 600 } });                          // 2,5 sn ilerletmenin hatası: ortanca 0,1 m, en çok ~2 m (17 bin uydunun dörtte biriyle ölçüldü; GP verisinin kendi doğruluğu ~1 km)
-    this.eo = eoData; this.moonEnabled = true; this.info = { status: 'bekleniyor' }; this.moonSats = [];
+    this.moonEnabled = true; this.info = { status: 'bekleniyor' }; this.moonSats = [];
     this.selId = null;                                         // seçim NORAD numarasıdır; sel onun geçerli listedeki sırası (liste yenilenince yeniden bulunur)
     this.worker = new Worker(new URL('./sats.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data);
@@ -54,6 +54,7 @@ export class SatLayer extends NoktaBulutu {
     this.models = new SatModels(scene); this.modelEntries = []; this.moonModelEntries = [];
     this.tablo = this.gpTablo = null; this.gpNo = this.supNo = this.kurSup = 0;
     this.extra = new Map(); this.yukNo = 0; this.bekleyen = [];             // etkin listede olmayan, sonradan eklenen uydular (yükler: geçmiş görevler)
+    this.ilk = null; this.yarim = false;                                    // ilk listenin sözü (satload.js basla); yarım: liste hâlâ iniyor, gelen kadarı gösteriliyor
   }
   onMsg(d) {
     if (this.soru.yanit(d)) return;
@@ -61,10 +62,11 @@ export class SatLayer extends NoktaBulutu {
   }
 
   // ---------------------------------------------------------------- kayıtlar
-  get byId() { return this.tablo; }                                     // NORAD -> OMM kaydı (has, get); liste kurulmadan null
-  get omm() { return this.tablo ? this.tablo.liste() : null; }          // bütün kayıtlar: yalnız gerçekten gerekince (17 bin nesne kurulur)
-  get gp() { return this.gpTablo ? this.gpTablo.liste() : null; }       // operatör verisi katılmamış standart GP
-  recordOf(id) { return this.byId ? this.byId.get(+id) || null : null; }
+  // liste tamamlanmadan null: yarım listede olmayan uydu "yok" sayılmasın, geçişler eksik listeyle hesaplanmasın
+  get byId() { return this.yarim ? null : this.tablo; }                 // NORAD -> OMM kaydı (has, get)
+  get omm() { return this.tablo && !this.yarim ? this.tablo.liste() : null; }          // bütün kayıtlar: yalnız gerçekten gerekince (17 bin nesne kurulur)
+  get gp() { return this.gpTablo && !this.yarim ? this.gpTablo.liste() : null; }       // operatör verisi katılmamış standart GP
+  recordOf(id) { return this.tablo ? this.tablo.get(+id) || null : null; }
   // sürüklenme (B*) için standart GP kaydı: operatör (SupGP) çözümleri yörünge konumu için daha iyi ama B* değerleri bozunma için güvenilir değil (ör. ISS ~10×)
   gpRecord(id) { return (this.gpTablo && this.gpTablo.get(id)) || this.recordOf(id); }
   // NORAD -> listedeki sıra; yoksa −1
@@ -76,10 +78,10 @@ export class SatLayer extends NoktaBulutu {
   // NORAD -> satrec (önbellekli, ana iş parçacığında: takip, geçiş tahmini, yer izi)
   satrec(id) {
     id = +id;
-    if (!this.byId) return null;
+    if (!this.tablo) return null;
     let r = this.recCache.get(id);
     if (r !== undefined) return r;
-    const o = this.byId.get(id);
+    const o = this.tablo.get(id);
     try { r = o ? S.json2satrec(o) : null; } catch (e) { r = null; }
     if (r && r.error) r = null;
     this.recCache.set(id, r);
@@ -124,7 +126,7 @@ export class SatLayer extends NoktaBulutu {
     this.updateMoonSats(t, eye, camera, canvas, showMoon && this.moonEnabled);
   }
   updatePoints(t, eye) {
-    this.konumIste(t, (an) => ({ t: an, utcMs: E.utcMsFromT(an), jdTT: E.jdTdb(an) }));
+    this.konumIste(t, (an) => ({ an: { t: an, utcMs: E.utcMsFromT(an), jdTT: E.jdTdb(an) } }));
     const U = this.mat.uniforms; this.points.visible = this.tHesap !== null;
     U.dt.value = t - this.tHesap; U.kay.value.set(-eye[0], -eye[1], -eye[2]); U.sunDir.value.set(...E.unit(E.sunPos(t))); U.obsView.value = this.obsView ? 1 : 0;
   }

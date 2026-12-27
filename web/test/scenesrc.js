@@ -6,7 +6,7 @@ const SURFACE_PARTS = ['surfaceview.js', 'surfacelayers.js', 'surfacebadge.js', 
 // kalkış sahnesi (ascentview.js AscentView): kurulum, yükleme, roketin değerleri, kare güncellemesi, kameralar
 export const VIEW_PARTS = ['ascentview.js', 'ascentload.js', 'ascentrocket.js', 'ascentframe.js', 'ascentground.js', 'ascentdebris.js', 'ascentpose.js'];
 export const SCENE_PARTS = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'vehicleview.js', 'vehiclemodels.js', 'scenewarm.js', 'bodylod.js', 'earthlive.js',
-  'scenelines.js', 'scenelabels.js', 'scenelight.js', 'scenefx.js', 'planetbuild.js', 'bodyshaders.js', 'scenegeom.js', ...VIEW_PARTS, 'camerarig.js', ...SKY_PARTS, 'planets.js', ...SURFACE_PARTS];
+  'scenelines.js', 'scenelabels.js', 'scenelight.js', 'scenefx.js', 'planetbuild.js', 'gunes.js', 'bodyshaders.js', 'scenegeom.js', ...VIEW_PARTS, 'camerarig.js', ...SKY_PARTS, 'planets.js', ...SURFACE_PARTS];
 const birlestir = (L) => L.map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
 export const sceneSrc = () => birlestir(SCENE_PARTS);
 export const viewSrc = () => birlestir(VIEW_PARTS);
