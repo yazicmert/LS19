@@ -21,7 +21,7 @@ export const KAYNAKLAR = [
     ['RocketLaunch.Live', 'https://www.rocketlaunch.live', '', 'yedek fırlatma takvimi'],
     ['Wikidata', 'https://www.wikidata.org', 'CC0', 'yüklerin madde eşlemesi'],
     ['Vikipedi', 'https://www.wikipedia.org', 'CC BY-SA 4.0', 'yük ve görev özetleri (madde bağı metnin altında)'],
-    ['Open-Meteo', 'https://open-meteo.com', 'CC BY 4.0', 'rampada hava durumu'],
+    ['Open-Meteo', 'https://open-meteo.com', 'CC BY 4.0', 'rampada ve gözlemcinin yerinde hava durumu; yer araması (GeoNames)'],
   ]],
   ['Görüntü, harita ve dokular', [
     ['Solar System Scope', SSS, 'CC BY 4.0', 'Merkür, Venüs, Mars, Jüpiter, Satürn ve halkaları, Uranüs, Neptün dokuları; Dünya\'nın gündüz, gece, bulut haritaları ve yıldız haritası da ona atfedilir'],
@@ -29,10 +29,10 @@ export const KAYNAKLAR = [
     ['NASA SVS CGI Moon Kit (LRO/LOLA)', 'https://svs.gsfc.nasa.gov/4720', NASA, 'Ay\'ın rengi, yükseltisi ve iniş yerlerinin arazisi'],
     ['NASA GIBS', 'https://nasa-gibs.github.io/gibs-api-docs/', 'NASA ESDIS, açık veri', 'günün bulutları ve yakın plan yer görüntüsü; HLS değiştirilmiş Copernicus Sentinel verisi içerir'],
     ['NASA Moon Trek', 'https://trek.nasa.gov/moon/', 'LRO WAC: NASA/GSFC/Arizona State University · Kaguya TC: ©JAXA/SELENE', 'Ay\'ın yakın plan yüzeyi'],
-    ['Sentinel-2 cloudless 2016 (EOX)', 'https://s2maps.eu', 'CC BY 4.0', 'kalkış zemininin görüntüsü; değiştirilmiş Copernicus Sentinel verisi içerir'],
-    ['USGS The National Map (USDA NAIP)', 'https://www.usgs.gov/programs/national-geospatial-program/national-map', 'kamu malı', 'ABD rampalarının yakın plan görüntüsü'],
-    ['AWS Terrain Tiles (Mapzen)', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'kaynak listesi bağda', 'kalkış zemininin kabartması'],
-    ['OpenStreetMap', 'https://www.openstreetmap.org/copyright', 'ODbL · © OpenStreetMap katkıcıları', 'rampa çevresindeki binalar, yollar ve bitki örtüsü (OpenFreeMap karoları, OpenMapTiles şeması)'],
+    ['Sentinel-2 cloudless 2016 (EOX)', 'https://s2maps.eu', 'CC BY 4.0', 'kalkış zemininin ve gözlemcinin çevresinin görüntüsü; değiştirilmiş Copernicus Sentinel verisi içerir'],
+    ['USGS The National Map (USDA NAIP)', 'https://www.usgs.gov/programs/national-geospatial-program/national-map', 'kamu malı', 'ABD\'de rampaların ve gözlemcinin çevresinin yakın plan görüntüsü'],
+    ['AWS Terrain Tiles (Mapzen)', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'kaynak listesi bağda', 'kalkış zemininin ve gözlemcinin çevresinin kabartması'],
+    ['OpenStreetMap', 'https://www.openstreetmap.org/copyright', 'ODbL · © OpenStreetMap katkıcıları', 'rampa ve gözlemci çevresindeki binalar, yollar ve bitki örtüsü (OpenFreeMap karoları, OpenMapTiles şeması)'],
   ]],
   ['3B modeller', [
     ['NASA 3D Resources', N3D, NASA, 'iniş aracı ve kademeler, roketler, uydular, KSC yapıları; kesildi, sadeleştirildi, dokuları yeniden sıkıştırıldı'],

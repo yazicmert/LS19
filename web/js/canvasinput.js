@@ -54,6 +54,7 @@ export function attachCanvasInput(canvas, ctx) {
   }
   function handleClick(e) {
     if (S.MODE !== 'sky' && !S.latest) return;
+    const kutu = canvas.getBoundingClientRect(); if (ctx.yerSecildi(e.clientX - kutu.left, e.clientY - kutu.top)) return;          // gözlemci için yer seçiliyor
     const c = pickAt(e), t = ctx.curT();
     if (!c) { ctx.ui.hidePick(); return; }
     const mx = c.mx, my = c.my;

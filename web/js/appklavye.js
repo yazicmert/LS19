@@ -11,7 +11,7 @@ import { kayitta, gosterim, playCine, openDesk } from './appfilm.js';
 import { world } from './appekran.js';
 import { send, ui } from './appfizik.js';
 import { ascent } from './appkalkis.js';
-import { setSkyCam, setCam } from './appkamera.js';
+import { setSkyCam, setCam, yerSec, yerSeciliyor } from './appkamera.js';
 import { setPlay, hizlan, yavasla, setThrottle, manual, autoPilot, setMode } from './appkumanda.js';
 import { merkezde } from './appmotor.js';
 
@@ -36,7 +36,7 @@ function tusaBasildi(e) {
 }
 // Esc: önce bilgi kartı, sonra deneyden Laboratuvar ana sayfasına
 function kacis() {
-  if (!$('#pick').hidden) ui.hidePick(); else if (ascent.active || ascent.starting) ascent.stop(); else if (S.VIEW === 'lab' && labui.page !== LAB_HOME) labui.show(LAB_HOME);
+  if (yerSeciliyor()) yerSec(false); else if (!$('#pick').hidden) ui.hidePick(); else if (ascent.active || ascent.starting) ascent.stop(); else if (S.VIEW === 'lab' && labui.page !== LAB_HOME) labui.show(LAB_HOME);
 }
 // görev alanında ve deney merkezinde aynı: kontrol paneli, fragman, Yapımcı masası
 function ortakTus(k) {

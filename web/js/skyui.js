@@ -7,6 +7,7 @@ import { saat, gun, fark, tarih, dilimAdi } from './gecissaati.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 import { applyIcons, icon } from './icons.js';
 import { ns, ew, compass16, t, UNIT } from './i18n.js';
+import { yerBul, koordinatOku } from './yerara.js';
 
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // takip listesi boşken tek dokunuşla eklenebilen uydular (NORAD, ad)
@@ -24,8 +25,8 @@ const UST_DURUM = { bos: 'takip listesi boş', veri: 'uydu verisi bekleniyor…'
 
 export class SkyUI {
   // gokAni(ms): { M: ICRF -> ITRF, konum: (sıra) => (ms) => yer merkezli konum (ICRF, km) }; efemeris inmediyse null. gokBak(sıra): gökyüzünde o cisme bak
-  constructor({ clock, tracker, sats, asts, setSkyCam, lookAt, follow, gokAni = () => null, gokBak }) {
-    Object.assign(this, { clock, tracker, sats, asts, setSkyCam, lookAt, follow, gokAni, gokBak });
+  constructor({ clock, tracker, sats, asts, setSkyCam, lookAt, follow, gokAni = () => null, gokBak, yereGit, yerSec }) {
+    Object.assign(this, { clock, tracker, sats, asts, setSkyCam, lookAt, follow, gokAni, gokBak, yereGit });
     this.selPass = null; this.lastList = 0;
     // Canlı Gökyüzü hep gerçek zamanda akar: zaman denetimi yok (saat yalnız SkyClock.live ile kurulur). Kamera: yuvarlak düğme (#skyControls.camdial)
     document.querySelectorAll('[data-skycam]').forEach((b) => b.addEventListener('click', () => this.setSkyCam(b.dataset.skycam)));
@@ -48,9 +49,12 @@ export class SkyUI {
       $('#obsGeo').disabled = true;
       navigator.geolocation.getCurrentPosition((p) => {
         $('#obsGeo').disabled = false; this.customOpen = false;
-        tracker.setObserver({ name: 'Konumum', lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4), h: Math.max(0, (p.coords.altitude || 0) / 1000) });
+        tracker.setObserver({ name: 'Konumum', lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4), h: p.coords.altitude == null ? null : Math.max(0, p.coords.altitude / 1000) });
       }, (e) => { $('#obsGeo').disabled = false; this.toast('Konum alınamadı: ' + e.message); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
     });
+    // başka bir yer: adıyla ara ya da Dünya'ya dokun
+    this.yerKutu = aramaKutusu($('#obsAra'), $('#obsSonuc'), (q) => this.yerAra(q), 350);
+    $('#obsHarita').addEventListener('click', () => yerSec(true));
     // yerden bakış: aynı düğme açar ve Dünya'ya döner
     $('#obsBak').addEventListener('click', () => { const ac = $('#obsBak').getAttribute('aria-pressed') !== 'true'; if (ac) this.paneliCek(); this.setSkyCam(ac ? 'OBS' : 'EARTH'); });
     this.gok = GOK.map(([i, ad, R, renk]) => {
@@ -93,9 +97,23 @@ export class SkyUI {
       return { li, sec: have ? null : () => { if (T.add(id)) { this.kutu.bitti(); T.computePasses(true); } } };
     }));
   }
+  // yer adı ya da "41,01 28,97" gibi koordinat; seçilince görünüm oraya geçer
+  async yerAra(q) {
+    const ul = $('#obsSonuc'), no = this.yerNo = (this.yerNo || 0) + 1, bilgi = (m) => listeKur(ul, [{ li: mk('li', 'dim', m) }]);
+    q = q.trim(); if (q.length < 2) { ul.replaceChildren(); return; }
+    if (!koordinatOku(q)) bilgi('Aranıyor…');
+    let L; try { L = await yerBul(q); } catch (e) { if (no === this.yerNo) bilgi('Yer araması şu an yapılamıyor; haritadan seçebilirsin.'); return; }
+    if (no !== this.yerNo) return;
+    if (!L.length) { bilgi('Bu adla bir yer bulunamadı.'); return; }
+    listeKur(ul, L.map((y) => {
+      const li = mk('li'), ad = mk('span', 'tk-rname', y.name); ad.setAttribute('translate', 'no');
+      const ek = mk('span', 'k', y.ek || `${fmt(y.lat, 2)}°, ${fmt(y.lon, 2)}°`); ek.setAttribute('translate', 'no'); li.append(ad, ek);
+      return { li, sec: () => { this.yerNo++; this.yerKutu.bitti(); this.customOpen = false; this.paneliCek(); this.yereGit(y); } };
+    }));
+  }
   // özel konum formu tek yerde okunur ve doğrulanır; geçersizken eski konum geçerli kalır, neden yazılır
   konumOku() {
-    const v = KONUM.map((id) => $(id).value.trim()), h = v[2] === '' ? 0 : +v[2] / 1000, o = { name: 'Özel konum', lat: v[0], lon: v[1], h };
+    const v = KONUM.map((id) => $(id).value.trim()), h = v[2] === '' ? null : +v[2] / 1000, o = { name: 'Özel konum', lat: v[0], lon: v[1], h };
     const bozuk = [!gozlemciOku({ ...o, lon: 0, h: 0 }), !gozlemciOku({ ...o, lat: 0, h: 0 }), !gozlemciOku({ lat: 0, lon: 0, h })];
     KONUM.forEach((id, k) => { if (bozuk[k]) $(id).setAttribute('aria-invalid', 'true'); else $(id).removeAttribute('aria-invalid'); });
     if (bozuk.some(Boolean)) { $('#obsInfo').textContent = t(['Enlem −90 ile 90 arasında olmalı.', 'Boylam −180 ile 180 arasında olmalı.', 'Yükseklik −500 ile 9000 m arasında olmalı.'][bozuk.indexOf(true)]); return; }

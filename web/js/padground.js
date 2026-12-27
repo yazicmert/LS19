@@ -65,19 +65,23 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 // yükseklik → rampa çerçevesinde zeminin yüksekliği (m): rampa çevresi düz, rampadan alçak yerler rampa düzeyinde (taban küre altta kalsın), az bir kaldırma
 export const groundY = (h, hPad, d) => Math.max(0, h - hPad) * smooth(400, 1400, d) + 0.25;
 
-// ızgara: { lat, lon (derece), nSeg, rMax (m), heightAt(lat, lon) → m | null, hPad } → köşeler (rampa çerçevesi, m), Mercator kayması (ZREF karo birimi), indis
-export function buildGround({ lat, lon, nSeg = 192, rMax = 1.65e6, heightAt = null, hPad = 0, R = R_M }) {
-  const n = nSeg + 1, pos = new Float32Array(n * n * 3), mxy = new Float32Array(n * n * 2), idx = new Uint32Array(nSeg * nSeg * 6);
-  const [Xc, Yc] = merc01(lat, lon), S = 2 ** ZREF, ax = Array.from({ length: n }, (_, i) => spacing(-1 + (2 * i) / nSeg, rMax));
-  let k = 0;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
-    const e = ax[i], s = ax[j], d = Math.hypot(e, s), az = Math.atan2(e, -s);          // kuzey = −z
-    const [la, lo] = d > 0 ? destPoint(lat, lon, az, d, R) : [lat, lon];
-    const h = heightAt ? heightAt(la, lo) : null, y = R * Math.cos(d / R) - R + (h == null ? 0.25 : groundY(h, hPad, d)), hr = d > 0 ? (R * Math.sin(d / R)) / d : 1;
-    pos[k * 3] = e * hr; pos[k * 3 + 1] = y; pos[k * 3 + 2] = s * hr;
+// zemin ağının köşeleri: yer(k) → [doğu, güney] (yer boyunca m), y(lat, lon, d) → merkezdeki zemine göre yükseklik (m); Dünya eğriliği ve Mercator kayması burada
+export function zeminAgi({ lat, lon, n, yer, y, R = R_M }) {
+  const pos = new Float32Array(n * 3), mxy = new Float32Array(n * 2), [Xc, Yc] = merc01(lat, lon), S = 2 ** ZREF;
+  for (let k = 0; k < n; k++) {
+    const [e, s] = yer(k), d = Math.hypot(e, s), az = Math.atan2(e, -s);          // kuzey = −z
+    const [la, lo] = d > 0 ? destPoint(lat, lon, az, d, R) : [lat, lon], hr = d > 0 ? (R * Math.sin(d / R)) / d : 1;
+    pos[k * 3] = e * hr; pos[k * 3 + 1] = R * Math.cos(d / R) - R + y(la, lo, d); pos[k * 3 + 2] = s * hr;
     const [X, Y] = merc01(la, lo); let dX = X - Xc; if (dX > 0.5) dX -= 1; else if (dX < -0.5) dX += 1;
     mxy[k * 2] = dX * S; mxy[k * 2 + 1] = (Y - Yc) * S;
   }
+  return { pos, mxy };
+}
+// ızgara: { lat, lon (derece), nSeg, rMax (m), heightAt(lat, lon) → m | null, hPad } → köşeler (rampa çerçevesi, m), Mercator kayması (ZREF karo birimi), indis
+export function buildGround({ lat, lon, nSeg = 192, rMax = 1.65e6, heightAt = null, hPad = 0, R = R_M }) {
+  const n = nSeg + 1, idx = new Uint32Array(nSeg * nSeg * 6), ax = Array.from({ length: n }, (_, i) => spacing(-1 + (2 * i) / nSeg, rMax));
+  const y = (la, lo, d) => { const h = heightAt ? heightAt(la, lo) : null; return h == null ? 0.25 : groundY(h, hPad, d); };
+  const { pos, mxy } = zeminAgi({ lat, lon, n: n * n, yer: (k) => [ax[k % n], ax[(k / n) | 0]], y, R });
   let q = 0;
   for (let j = 0; j < nSeg; j++) for (let i = 0; i < nSeg; i++) { const a = j * n + i, b = a + 1, c = a + n, dd = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = dd; }
   return { pos, mxy, idx, n };
@@ -154,35 +158,39 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * wp;
   #include <logdepthbuf_vertex>
 }`;
-const NL = LEVELS.length;
+// ufuk pusu gökyüzünün ufuk rengine yakın (açık, hafif mavi): uzak zemin gökyüzüne çizgisiz karışır; kapalı havada grileşir (day, sunDim: gölgelendiricinin değişkenleri)
+export const PUS_RENGI = 'mix(vec3(0.015, 0.02, 0.035), mix(vec3(0.6, 0.62, 0.64), vec3(0.78, 0.83, 0.9), sunDim), day)';
 const FS = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 ${LEVELS.map((_, k) => `uniform sampler2D t${k}; uniform vec4 L${k};`).join('\n')}
-uniform float N; uniform vec3 sunDir; uniform float day, camH, sunI, hazeL, sunDim; uniform vec3 plumeW, plumeCol; uniform float plumeI;
+uniform float N; uniform vec3 sunDir; uniform float day, camH, sunI, hazeL, sunDim, golge; uniform vec3 alcakRenk; uniform vec3 plumeW, plumeCol; uniform float plumeI;
 varying vec2 vM; varying vec3 vW; varying vec3 vNw; varying vec3 vUpW;
-vec4 lvl(sampler2D t, vec4 L) {
-  vec2 uv = (vM * L.x + L.yz) / N; float e = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
-  vec4 tx = texture2D(t, vec2(uv.x, 1.0 - uv.y), -0.6);              // hafif keskin mip (yatık bakışta şeritlenme az); eksik karo saydam: kaba seviye görünür
+vec4 lvl(sampler2D t, vec4 L, vec2 dx, vec2 dy) {
+  vec2 uv = (vM * L.x + L.yz) / N; float e = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)), k = 0.66 * L.x / N;
+  if (L.w <= 0.0 || e <= 0.0) return vec4(0.0);
+  vec4 tx = textureGrad(t, vec2(uv.x, 1.0 - uv.y), vec2(dx.x, -dx.y) * k, vec2(dy.x, -dy.y) * k);              // hafif keskin mip (yatık bakışta şeritlenme az); eksik karo saydam: kaba seviye görünür
   return vec4(tx.rgb, L.w * smoothstep(0.0, 0.16, e) * smoothstep(0.5, 0.95, tx.a));     // geniş geçiş: seviyeler farklı kaynaklardan (EOX / USGS renk farkı)
 }
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 col = vec3(0.0); float a = 0.0; vec4 c;
-  ${LEVELS.map((_, k) => `c = lvl(t${NL - 1 - k}, L${NL - 1 - k}); col = mix(col, c.rgb, c.a); a = max(a, c.a);`).join('\n  ')}
+  // en ince seviyeden başlar, nokta dolunca kabalar okunmaz (türevler dallanmadan önce alınır)
+  vec3 col = vec3(0.0); float a = 0.0, rest = 1.0; vec4 c; vec2 dx = dFdx(vM), dy = dFdy(vM);
+  ${LEVELS.map((_, k) => `if (rest > 0.004) { c = lvl(t${k}, L${k}, dx, dy); col += rest * c.a * c.rgb; rest *= 1.0 - c.a; a = max(a, c.a); }`).join('\n  ')}
   if (a < 0.01) discard;
   col /= max(a, 1e-3);
   // aydınlanma: görüntüde gölge zaten var — kabartmanın düzlemden farkı (yamaç) ve Güneş yüksekliği; gece alevin ışığı
   vec3 L = normalize(sunDir), Nf = normalize(vUpW), Nt = normalize(vNw);
   float sf = max(dot(Nf, L), 0.0), st = max(dot(Nt, L), 0.0), relief = (0.35 + 0.65 * st) / (0.35 + 0.65 * sf);
   float sunAmt = smoothstep(-0.08, 0.25, dot(Nf, L)) * sunDim;                // bulut altında doğrudan Güneş azalır (clouds.js sunDim)
-  vec3 lit = col * (0.04 + 0.96 * sunAmt) * mix(1.0, relief, 0.8) * mix(vec3(1.0, 0.72, 0.5), vec3(1.0), smoothstep(0.0, 0.3, sf));
+  vec3 lit = col * (golge + (1.0 - golge) * sunAmt) * mix(1.0, relief, 0.8) * mix(alcakRenk, vec3(1.0), smoothstep(0.0, 0.3, sf));
   float dp = distance(vW, plumeW); lit += col * plumeCol * plumeI / (1.0 + dp * dp / 0.04);
   // hava perspektifi: pus alçak katmanda (ölçek yüksekliği H ≈ 2 km) yoğun. Işının deniz düzeyi eşdeğeri yolu = H·(1 − e^(−h/H)) / sin(görüş açısı)
   // (yerdeki kamerada bu uzaklığın kendisi; yüksekten aşağı bakınca kısa, ufka doğru uzun); sönüm uzunluğu hazeL (varsayılan 22 km; gerçek havada görüşten: clouds.js hazeLength)
   float dist = length(vW), sinE = max(dot(normalize(-vW), Nf), 0.02), H = 2.0;
   float path = min(dist, H * (1.0 - exp(-max(camH, 0.0) / H)) / sinE + (camH < 0.05 ? dist : 0.0)), hz = (1.0 - exp(-path / hazeL)) * 0.92;
-  vec3 hazeC = mix(vec3(0.015, 0.02, 0.035), mix(vec3(0.6, 0.62, 0.64), vec3(0.78, 0.83, 0.9), sunDim), day);   // ufuk pusu gökyüzünün ufuk rengine yakın (açık, hafif mavi): uzak zemin gökyüzüne çizgisiz karışır; kapalı havada grileşir
+  // golge: Güneş görmeyen yerin aydınlığı, alcakRenk: alçak Güneş'in rengi (gözlemcide alacakaranlıkla değişir: gozlemyeri.js)
+  vec3 hazeC = ${PUS_RENGI};
   gl_FragColor = vec4(mix(lit * sunI, hazeC, hz), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -194,6 +202,7 @@ export class PadGround {
     this.T = THREE; this.site = site; this.onProgress = onProgress; this.ctl = new AbortController(); this.providers = new Set(); this.hasDem = false; this.ready = false;
     this.slotImg = limiter(12); this.slotDem = limiter(8); this.owner = ++ownerSeq;                     // görüntü ve kabartma ayrı sunucularda: ayrı sınırlar (tarayıcının sunucu başına bağlantı sınırı)
     const u = { N: { value: LEVEL_N }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, day: { value: 1 }, camH: { value: 0 }, sunI: { value: 1.25 }, radius: { value: R_M }, hazeL: { value: 22 }, sunDim: { value: 1 },
+      golge: { value: 0.04 }, alcakRenk: { value: new THREE.Color(1, 0.72, 0.5) },
       plumeW: { value: new THREE.Vector3() }, plumeCol: { value: new THREE.Color(1, 0.6, 0.3) }, plumeI: { value: 0 } };
     this.rects = LEVELS.map((z) => levelRect(site.lat, site.lon, z, LEVEL_N));
     this.rects.forEach((r, k) => { const [s, ox, oy] = levelXf(r); u['t' + k] = { value: null }; u['L' + k] = { value: new THREE.Vector4(s, ox, oy, 0) }; });
@@ -203,8 +212,12 @@ export class PadGround {
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: true }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = -1; this.mesh.visible = false; parent.add(this.mesh);
   }
+  // zeminin ağı ve yükseklik kuralı: gözlemcinin zemini (gozlemyeri.js) kendininkini verir
+  ag(heightAt, hPad) { return buildGround({ lat: this.site.lat, lon: this.site.lon, heightAt, hPad }); }
+  zeminY(h, d) { return groundY(h, this.hPad || 0, d); }
+  get anizo() { return 16; }                                                    // yatık bakışta doku süzgecinin örnek sayısı
   geometry(heightAt, hPad) {
-    const T = this.T, G = buildGround({ lat: this.site.lat, lon: this.site.lon, heightAt, hPad }), g = new T.BufferGeometry();
+    const T = this.T, G = this.ag(heightAt, hPad), g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(G.pos, 3)); g.setAttribute('mxy', new T.BufferAttribute(G.mxy, 2)); g.setIndex(new T.BufferAttribute(G.idx, 1));
     g.computeVertexNormals(); g.boundingSphere = new T.Sphere(new T.Vector3(), 3e6); return g;
   }
@@ -269,7 +282,7 @@ export class PadGround {
       if (got < need) return null;
       t = new T.CanvasTexture(cv);
     }
-    t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true;
+    t.colorSpace = T.SRGBColorSpace; t.anisotropy = this.anizo; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true;
     return t;
   }
   // Terrarium kabartması: her seviyede 3 × 3 karo → yükseklik ızgarası; ağ yeniden kurulur (rampa yüksekliği hPad ızgaranın en incesinden)
@@ -301,7 +314,7 @@ export class PadGround {
   groundAt(e, s) {
     if (!this.heightAt) return 0.25;
     const d = Math.hypot(e, s), [la, lo] = d > 0 ? destPoint(this.site.lat, this.site.lon, Math.atan2(e, -s), d) : [this.site.lat, this.site.lon], h = this.heightAt(la, lo);
-    return h == null ? 0.25 : groundY(h, this.hPad || 0, d);
+    return h == null ? 0.25 : this.zeminY(h, d);
   }
   credit() { const p = ['eox', 'usgs'].filter((k) => this.providers.has(k)).map((k) => CREDITS[k]); return p.length ? p.join(' · ') + (this.hasDem ? ' · ' + CREDITS.dem : '') : ''; }
   // her kare: o (ascentFrame durumu), plumeW (alev tabanı, dünya km), thr

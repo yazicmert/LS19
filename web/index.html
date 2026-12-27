@@ -283,6 +283,8 @@
 <link rel="modulepreload" href="js/live.js">
 <link rel="modulepreload" href="js/israr.js">
 <link rel="modulepreload" href="js/gozlemci.js">
+<link rel="modulepreload" href="js/gozlemyeri.js">
+<link rel="modulepreload" href="js/yerara.js">
 <link rel="modulepreload" href="js/surfaceview.js">
 <link rel="modulepreload" href="js/surfacelayers.js">
 <link rel="modulepreload" href="js/tiles.js">
@@ -616,6 +618,11 @@
         <button id="obsBak" class="tk-icbtn" type="button" aria-pressed="false" title="Bu konumdan gökyüzüne bak (2). Yönü sürükleyerek ya da ok tuşlarıyla değiştir" aria-label="Bu konumdan gökyüzüne bak"><i data-icon="telescope"></i></button>
         <button id="obsGeo" class="tk-icbtn" type="button" title="Konumumu kullan (tarayıcı konum izni ister)" aria-label="Konumumu kullan"><i data-icon="target"></i></button>
       </section>
+      <div class="tk-yer">
+        <div class="tk-search"><i data-icon="search"></i><input id="obsAra" type="search" placeholder="Yer ara: şehir, köy ya da koordinat" aria-label="Gözlemci için yer ara" autocomplete="off" spellcheck="false"></div>
+        <button id="obsHarita" class="tk-icbtn" type="button" aria-pressed="false" title="Dünya üzerinde dokunarak yer seç" aria-label="Dünya üzerinde dokunarak yer seç"><i data-icon="globe"></i></button>
+      </div>
+      <ul id="obsSonuc" class="sresults tk-results"></ul>
       <div class="frow3" id="obsCustom" hidden>
         <label>Enlem<span><input id="obsLat" type="number" data-sinir="uyar" step="0.0001" min="-90" max="90"> °</span></label>
         <label>Boylam<span><input id="obsLon" type="number" data-sinir="uyar" step="0.0001" min="-180" max="180"> °</span></label>
@@ -637,6 +644,7 @@
       <details class="tk-about"><summary>Nasıl hesaplanıyor?</summary>
         <p class="note">Konumlar CelesTrak yörünge verisinden SGP4 ile hesaplanır; ISS, Starlink, OneWeb, GPS gibi uydularda operatörlerin kendi verisi (Supplemental GP) kullanılır. Geçiş zamanları bağımsız bir kütüphaneyle (Skyfield) 1 saniye içinde uyumludur. "Görünür": uydu Güneş ışığında, gökyüzü karanlık (Güneş ufkun 6° altında) ve tahmini parlaklığı 6 kadirden iyi. Parlaklık, uydunun yayımlanmış ortalamasından ya da boyutundan, uzaklık ve Güneş açısıyla kestirilir; 1–2 kadir yanılabilir. Boyutu bilinmeyen uydu için görünür denmez. Bildirimler sayfa açıkken çalışır.</p>
         <p class="note">Yükseklik açıları havanın kırması olmadan verilir: ufuktaki cisim yaklaşık yarım derece daha yukarıda görünür. Güneş, Ay ve gezegenlerin doğuş ve batış saatleri bu kırılmayı hesaba katar.</p>
+        <p class="note">Yerden bakışta zemin gerçek uydu görüntüsü ve yükselti verisidir, binalar OpenStreetMap'tendir; bulut ve görüş o yerin şu anki havasıdır (Open-Meteo). Görüntü 2016 yılına aittir, tek tek bulutların biçimi, ağaçlar ve pencere ışıkları temsilîdir. Bu veriler için bulunduğun bölge ilgili sunuculardan istenir; hava durumu konumun yaklaşık 1 km'ye yuvarlanmış hâliyle sorulur.</p>
       </details>
       <div class="stepnav"><button class="sm" type="button" data-baglanti="?mode=sky" title="Bu bölümü doğrudan açan bağlantı">Bağlantıyı kopyala</button><span class="k small" role="status" aria-live="polite"></span></div>
     </div>

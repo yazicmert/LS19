@@ -1,6 +1,6 @@
 // Fırlatma hava durumu (Node): cd web && node test/test_weather.js
 // Kurallar (NASA Artemis I hava kriterleri, 45. Hava Filosu) örnek Open-Meteo yanıtlarıyla; kapsam (16 gün ileri, 92 gün geri); istek adresi; önbellek ve hata.
-import { evaluate, hourAt, coverage, weatherUrl, launchWeather, HOURLY, WX_SOURCES, pickLaunch } from '../js/weather.js';
+import { evaluate, hourAt, coverage, weatherUrl, launchWeather, canliHava, HOURLY, WX_SOURCES, pickLaunch } from '../js/weather.js';
 import { dailyIncls } from '../js/pads.js';
 import { cloudState, hazeLength, sunDim, wxSummary, LAYERS } from '../js/clouds.js';
 
@@ -62,6 +62,11 @@ const kq = []; for (let i = 0; i < 7; i++) kq.push(await launchWeather(10 + i, 1
 check(kq.every((r) => r.status === 'na' && /istek sınırı/.test(r.why)) && k429 === 1, `kota dolunca 7 fırsat için tek istek (${k429}), neden Türkçe`);
 const yarin = (Math.floor(now / 86400e3) + 1) * 86400e3;
 await launchWeather(10, 10, yarin + 3600e3, { nowMs: yarin, fetchFn: dolu }); check(k429 === 2, 'günlük kota ertesi UTC gününde yeniden denenir');
+// yerin şu anki havası (gözlemci): konum ~1 km'ye yuvarlanır, 15 dakikalık yağış saatliğe çevrilir, saat dilimi gelir; 10 dakika içinde yeniden sorulmaz
+{ let n = 0, adr = ''; const ok = async (u) => { n++; adr = u; return { ok: true, status: 200, json: async () => ({ timezone: 'Asia/Tokyo', current: { interval: 900, cloud_cover_low: 40, precipitation: 0.1, visibility: 9000 } }) }; }, t0 = yarin + 2 * 864e5;
+  const a = await canliHava(35.67891, 139.76543, { nowMs: t0, fetchFn: ok }), q = new URL(adr).searchParams; await canliHava(35.6794, 139.7698, { nowMs: t0 + 9 * 60e3, fetchFn: ok }); const once = n; await canliHava(35.68, 139.77, { nowMs: t0 + 11 * 60e3, fetchFn: ok });
+  check(q.get('latitude') === '35.68' && q.get('longitude') === '139.77' && q.get('timezone') === 'auto' && a.tz === 'Asia/Tokyo' && Math.abs(a.h.precipitation - 0.4) < 1e-12 && cloudState(a.h).rain && cloudState(a.h).low === 0.4 && once === 1 && n === 2, 'yerin şu anki havası');
+  const b = await canliHava(1, 1, { nowMs: t0, fetchFn: async () => ({ ok: false, status: 500, json: async () => ({}) }) }); check(!b.h && /HTTP 500/.test(b.why), 'hava alınamazsa neden döner'); }
 const far = await launchWeather(10, 10, now + 40 * 86400e3, { nowMs: now, fetchFn: fake });
 check(far.status === 'na' && /16 gün/.test(far.why), 'tahmin aralığı dışında: istek atılmaz, neden söylenir');
 // günlük fırlatma penceresi: önerilen fırsat
