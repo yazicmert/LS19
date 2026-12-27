@@ -175,7 +175,6 @@ export class World {
   update(x, extra) {
     if (!this.ready || !x) return;
     if (this.skyMode) this.setSkyMode(false);
-    this.earthU.obsMode.value = 0;
     const f = this.beginFrame(x, extra), info = f.info;
     this.placeCamera(f);
     const rel = f.rel;

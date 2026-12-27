@@ -10,6 +10,7 @@ import { unit3, SUN_I, sphereGeometry } from './scenegeom.js';
 import * as CR from './cr3bp.js';
 import { K_EMB } from './camerarig.js';
 import { cizgiYaz } from './cizgi.js';
+import { yerCiz } from './gozlemci.js';
 import { add, sub, scale, dot, norm, unit } from './vec3.js';
 
 export class SkyView {
@@ -33,7 +34,7 @@ export class SkyView {
     this.haloPath.visible = false;
     if (on) { this.gorevGizle(); this.siteMarker.visible = false; if (this.labels.site) this.labels.site.style.display = 'none'; }
     else for (const o of [this.vehicle, this.vehMarker, this.siteMarker, this.osc, this.trailLineE, this.trailLineM, ...this.lMarkers]) o.visible = true;
-    if (this.skyDome) this.skyDome.visible = false;
+    yerCiz(this, null);
   }
   updateSky(t, extra = {}) {
     if (!this.ready) return;
@@ -50,19 +51,9 @@ export class SkyView {
     this.sunLight.target.position.set(0, 0, 0); this.sunLight.position.copy(sd);
     // Ay'ın yolu (±4 gün)
     this.drawMoonPath(t, eye, ['EARTH', 'MOON', 'FOCUS'].includes(this.cam.mode) && norm(eye) > 60000);
-    // yerden bakış: gündüz gökyüzü (Güneş'in gözlemciye göre yüksekliğine göre)
-    const obs = this.cam.mode === 'OBS' && this.obsPose;
-    this.earthU.obsMode.value = obs ? 1 : 0;
-    if (obs) {
-      if (!this.skyDome) { this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(9e6, 32, 16), new THREE.MeshBasicMaterial({ color: 0x3b6fb0, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false }));
-        this.skyDome.renderOrder = -9.5; this.skyDome.frustumCulled = false; this.scene.add(this.skyDome); }
-      const o = this.obsPose(t), se = Math.asin(Math.max(-1, Math.min(1, dot(unit(sub(sun, o.eye)), o.up)))) * 180 / Math.PI;
-      const k = Math.max(0, Math.min(1, (se + 8) / 14));
-      this.skyDome.visible = k > 0; this.skyDome.material.opacity = 0.82 * k;
-      this.skyDome.material.color.setRGB(0.08 + 0.15 * k, 0.16 + 0.27 * k, 0.32 + 0.37 * k);
-      this.skyDome.position.set(0, 0, 0);
-      this.starLight(0.55 * (1 - k));
-    } else { if (this.skyDome) this.skyDome.visible = false; this.starLight(0.55); }
+    // yerden bakış: zemin, ufuk, yönler, gökyüzü (gozlemci.js)
+    const obs = this.cam.mode === 'OBS' && this.obsPose, se = yerCiz(this, obs ? this.obsPose(t) : null, sun);
+    this.starLight(obs ? 0.55 * (1 - Math.max(0, Math.min(1, (se + 12) / 12))) : 0.55);
     const solarV = this.cam.mode === 'SOLAR' || this.full || obs;
     this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && !solarV, 0);
     const moonUp = !obs || dot(unit(sub(rm, eye)), this.obsPose(t).up) > 0;

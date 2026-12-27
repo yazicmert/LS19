@@ -60,6 +60,7 @@ import { KareHizi, sahneHali } from './karehizi.js';
 import { PixelGovernor, floorRatio } from './perfgov.js';
 import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
+import { bakisCevir } from './gozlemci.js';
 import { workerOpts, isEn, setLang, hataMetni, t as tr } from './i18n.js';
 import { saat, tarih, fark } from './gecissaati.js';
 import { enEskiT } from './launchdata.js';
@@ -320,7 +321,8 @@ function initSky() {
   S.astui = new AstUI({ world, asts: S.asts, ui, getT: curT, focusOn, setCam: setSkyCam, openLab });
   deflect = new DeflectUI({ world, asts: S.asts, getT: curT, setCam: setSkyCam }); S.astui.deflect = deflect; deflect.onCatalog();
   S.tracker = new Tracker(world.scene, $('#labels'), S.sats);
-  S.skyui = new SkyUI({ clock, tracker: S.tracker, sats: S.sats, asts: S.asts, setSkyCam, lookAt: lookAtSat, follow: followSat });
+  S.skyui = new SkyUI({ clock, tracker: S.tracker, sats: S.sats, asts: S.asts, setSkyCam, lookAt: lookAtSat, follow: followSat, gokBak: lookAtGok,
+    gokAni: (ms) => (skyPlaced ? { M: E.earthIcrfToItrf(tOfUtcMs(ms)), konum: (i) => (x) => gokYeri(i, tOfUtcMs(x)) } : null) });
   impactui = new ImpactUI({ sats: S.sats, asts: S.asts, astui: S.astui, follow: followSat });
   S.sats.models.onLoad = (e, st) => { if (st === 'start') S.skyui.toast(`${e.name}: gerçek 3B model yükleniyor (${srcOf(MODELS[e.key])})…`); else if (st === 'error') S.skyui.toast(`${e.name}: 3B model yüklenemedi, temsili model gösteriliyor.`); };
   S.sats.onData = () => { if (S.tracker) S.tracker.computePasses(true); if (S.VIEW === 'lab' && labui.page === 'carpma') impactui.refresh(); };            // Çarpma riski deneyi açıkken katalog yenilenirse liste yeni veriyle yeniden hesaplanır
@@ -540,7 +542,7 @@ function obsPose(t) {
   return { eye, up, east };
 }
 const SKY_CAM = { EARTH: { dist: 36000, el: 0.45, az: 0.6 }, MOON: { dist: 9000, el: 0.35, az: 0.6 }, SYSTEM: { dist: 900000, el: 1.05, az: -1.2 },
-  SOLAR: { dist: 8.5e8, el: 1.05, az: -1.0 }, OBS: { el: 0.6, az: Math.PI } };
+  SOLAR: { dist: 8.5e8, el: 1.05, az: -1.0 }, OBS: { el: 0.4, az: Math.PI } };
 function setSkyCam(mode) {
   if (S.MODE !== 'sky' || merkezde()) setWorkspace('sky');
   Object.assign(world.cam, { mode, focus: null, lookFn: null, auto: false, userFov: false }, SKY_CAM[mode] || {});
@@ -567,6 +569,12 @@ function lookAtSat(id) {
     S.skyui.toast(`${S.tracker.name(id)} şu an ufkun altında.` + (np ? ` Sonraki geçiş ${tarih(np.rise.ms, S.tracker.observer, { weekday: 'short' })} ${saat(np.rise.ms, S.tracker.observer)} (${fark(np.rise.ms, S.tracker.observer)}), ${PS.compass(np.rise.az)} yönünden.` : ''));
     if (s) Object.assign(world.cam, { az: s.az * Math.PI / 180, el: 0.15 });
   }
+}
+// Güneş, Ay ve gezegenler (efemeristeki sırasıyla): yer merkezli konum; gökyüzünde bak, batınca bırakılır
+const gokYeri = (i, t) => (i === 0 ? E.sunPos(t) : i === 4 ? E.moonPos(t) : world.planetGeo(i, t));
+function lookAtGok(i) {
+  setSkyCam('OBS');
+  world.cam.lookFn = (tt) => { const p = gokYeri(i, tt), { eye, up } = obsPose(tt); return E.dot(E.sub(p, eye), up) > 0 ? p : null; };
 }
 const sameCfg = (a, b) => JSON.stringify(normalizeConfig(a)) === JSON.stringify(normalizeConfig(b));
 // hazır tasarımlar (varsayılan tarih için tüm profiller) ve bu oturumda hesaplananlar: anahtar tarih|yapılandırma
@@ -1044,6 +1052,7 @@ attachCanvasInput(canvas, { world, ui, curT, focusOn, followSat, lookAtSat, setC
 // kaynaklar ve lisanslar (üst çubukta LS19 adı, laboratuvar girişinin altı): içerik açılınca yüklenir
 document.querySelectorAll('[data-kaynaklar]').forEach((b) => b.addEventListener('click', () => import('./kaynaklar.js').then((m) => m.kaynaklariAc()).catch((e) => S.skyui && S.skyui.toast(hataMetni(e)))));
 // klavye
+const OK_TUSU = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] };
 window.addEventListener('keydown', (e) => {
   const k = kisayolTusu(e); if (!k) return;                                        // Ctrl/⌘ birleşimleri, yazı alanları, odaktaki düğmede Boşluk: kısayol değil (girdi.js)
   if (briefOn() && k !== 'escape') return;                                        // brifing açıkken uçuş kısayolları yok
@@ -1052,6 +1061,7 @@ window.addEventListener('keydown', (e) => {
   if (S.MODE === 'sky') {                                          // Canlı Gökyüzü: yalnız kamera (zaman hep gerçek; Boşluk/N/virgül/nokta saati değiştirmez)
     if (merkezde()) { if (k === 'k') { setWorkspace('lab', true, 'ay'); ui.setTab('kontrol'); $('#labPanel').classList.add('open'); } else if (k === 'c') { if (!kayitta()) gosterim(() => playCine()); } else if (k === 'y') openDesk({ key: true }); }      // merkez: görev kısayolları sürer, Dünya görünümü sabit
     else if (/^[1-5]$/.test(k)) setSkyCam(['EARTH', 'OBS', 'SYSTEM', 'MOON', 'SOLAR'][+k - 1]);
+    else if (OK_TUSU[k] && world.cam.mode === 'OBS' && !e.defaultPrevented) { e.preventDefault(); const f = world.camera.fov * Math.PI / 180 / 10; bakisCevir(world.cam, OK_TUSU[k][0] * f, OK_TUSU[k][1] * f); }      // ok tuşları: bakış yönü
     return;
   }
   if (k === ' ') { e.preventDefault(); setPlay(!S.running); }

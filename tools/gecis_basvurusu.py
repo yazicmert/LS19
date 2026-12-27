@@ -47,3 +47,22 @@ for k in range(0, 181, 10):
 json.dump({'kaynak': 'Skyfield (tools/gecis_basvurusu.py), DE440', 'bas': ms(t0), 'gun': GUN, 'yerler': out, 'iz': iz}, open(os.path.join(FX, 'iss_gecis.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 for y in out:
     print(y['ad'], len(y['gecis']), {k: sum(g['tur'] == k for g in y['gecis']) for k in ('görünür', 'gölgede', 'gündüz')}, sum(1 for g in y['gecis'] if g['v'] and g['s'] - g['v'][1] > 20000), 'gölgeye giren')
+
+# Güneş, Ay ve gezegenler: yön (kırılmasız) ve sonraki doğuş/batış, web/test/fixtures/gok_dogus.json (test_gozlemci.js). Doğuş/batış: üst kenar, ufukta 34′ kırılma
+# (Skyfield almanac.find_risings'in kendi eşiği). Kutup dairesi: gün boyu doğmayan ve batmayan cisimler. Sıra: ephem.js BODIES
+from skyfield import almanac  # noqa: E402
+
+GOK = {0: 'sun', 4: 'moon', 1: 'mercury', 2: 'venus', 5: 'mars barycenter', 6: 'jupiter barycenter', 7: 'saturn barycenter'}
+gok = []
+for ad, lat, lon, h, an in (('İstanbul', 41.0082, 28.9784, 40, (2026, 9, 29, 9)), ('Santiago', -33.45, -70.6667, 570, (2026, 12, 20, 3)), ('Tromsø', 69.6492, 18.9553, 10, (2026, 12, 21, 12))):
+    g, t0 = yer + wgs84.latlon(lat, lon, h), ts.utc(*an)
+    t1 = ts.utc(an[0], an[1], an[2], an[3] + 26)
+    cisim = {}
+    for i, c in GOK.items():
+        el, az, _ = g.at(t0).observe(eph[c]).apparent().altaz()
+        # find_risings ufku hiç geçmeyen günler için de en yüksek anı False ile verir
+        olay = [ms(x) for bul in (almanac.find_risings, almanac.find_settings) for x, y in zip(*bul(g, eph[c], t0, t1)) if y]
+        cisim[i] = {'az': round(float(az.degrees), 4), 'el': round(float(el.degrees), 4), 'olay': min(olay) if olay else None}
+    gok.append({'ad': ad, 'lat': lat, 'lon': lon, 'h': h / 1000, 'ms': ms(t0), 'cisim': cisim})
+    print(ad, cisim)
+json.dump({'kaynak': 'Skyfield (tools/gecis_basvurusu.py), DE440', 'yerler': gok}, open(os.path.join(FX, 'gok_dogus.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -365,7 +365,12 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tk-obs-city select:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
 .tk-obs-city select option { background: var(--surface-2); color: var(--text-primary); font-weight: 400; }
 .tk-obs-city .tk-chev { position: absolute; right: 2px; width: 14px; height: 14px; transform: rotate(180deg); color: var(--text-muted); pointer-events: none; }
-.tk-obs-coord { font: 12px var(--mono); color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-obs-coord { font: 12px var(--mono); color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tk-card.tk-obs { grid-template-columns: 36px minmax(0, 1fr) auto auto; column-gap: 8px; }
+.tk-gok { margin: 8px 0 0; }
+.tk-gok .tk-passes { margin-top: 4px; }
+.tk-gok .tk-prow { padding: 6px 8px; margin: 0; }
+.tk-gok .tk-prow:disabled { opacity: .6; cursor: default; }
 .tk-icbtn { width: 34px; height: 34px; padding: 0; flex: none; border-radius: 10px; background: transparent; border-color: var(--line-2); color: var(--text-secondary); }
 .tk-icbtn .ico { width: 17px; height: 17px; }
 .tk-icbtn[aria-pressed="true"] { color: var(--accent-2); border-color: rgba(94, 231, 255, .55); background: rgba(94, 231, 255, .09); }
@@ -579,6 +584,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .toasts { position: absolute; left: 50%; top: calc(64px + var(--st)); transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: min(520px, calc(100% - 28px)); }
 .toast { pointer-events: auto; padding: 10px 14px; border-radius: 10px; background: rgba(15, 23, 42, .95); border: 1px solid rgba(94, 231, 255, .4); color: var(--text-primary); font-size: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); transition: opacity 400ms ease, transform 400ms ease; }
 .toast.out { opacity: 0; transform: translateY(-6px); }
+.lbl-dir { font-size: 12px; opacity: .75; } .lbl-dir.ana { font-size: 14px; font-weight: 700; color: var(--text-primary); opacity: 1; }
 .lbl-watch { font-weight: 600; font-size: 12px; } .lbl-obs { color: #fff; font-size: 12px; }
 .seg { display: inline-flex; gap: 3px; } .seg button { padding: 6px 9px; font-family: var(--mono); font-size: 12px; }
 #btnSkyPanel { display: none; }
@@ -704,7 +710,7 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tilestatus { padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); pointer-events: none; }
 .tilestatus[hidden] { display: none; }
 .tilestatus.warn { color: var(--warn); border-color: var(--warn); max-width: 360px; border-radius: 12px; }
-.tilemode { pointer-events: auto; max-width: 100%; padding: 6px 12px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; border-radius: 14px; max-width: min(480px, calc(100% - 32px)); text-align: left; line-height: 1.4; flex-direction: column; align-items: flex-start; gap: 0; }
+.tilemode { pointer-events: auto; max-width: 100%; padding: 6px 12px; font-size: 12px; font-family: var(--font); color: var(--text-secondary); background: rgba(12, 15, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(6px); cursor: pointer; border-radius: 14px; text-align: left; line-height: 1.4; flex-direction: column; align-items: flex-start; gap: 0; }
 .tilemode span { display: block; }
 body:is([data-mode="sky"], [data-mode="lab"]) .tilebox { max-width: min(480px, calc(100% - 414px)); }          /* sağdaki panelin (≤ 368 px) altına girmesin */
 @media (hover: hover) and (pointer: fine) { .tilemode:hover { color: var(--text-primary); border-color: var(--accent); } }

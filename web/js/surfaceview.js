@@ -9,6 +9,8 @@ import { t } from './i18n.js';
 import { fmt, dateFormat } from './format.js';
 import { groundCovers } from './launchcam.js';
 import { WGS84_F } from './geo.js';
+import { bakisMetni } from './gozlemci.js';
+import { $ } from './uiutil.js';
 
 // Dünya haritalarının enlemi jeodeziktir: küredeki yön yer merkezli enlemdedir (tiles.js merkezEnlem, bodyshaders.js VS_BODY)
 export const EARTH_E2 = WGS84_F * (2 - WGS84_F);
@@ -111,19 +113,21 @@ export class SurfaceView {
     this.tilesBusy = busy;                                                                  // parça GPU yüklemesi/geçişi sürüyor: app.js uyarlanır çözünürlüğe bildirir
     // Dünya kaplama kaynağı düğmesi: yalnız Dünya'da ince parçalar devredeyken görünür
     let mb = this.tileModeEl; if (!mb) {
-      const kutu = this.tileBox = document.createElement('div'); kutu.className = 'tilebox'; document.body.appendChild(kutu);          // kaynak künyesi ve altında yükleme durumu: tek sütun, uzun durum yazısı künyenin üstüne binmez
+      const kutu = this.tileBox = document.createElement('div'); kutu.className = 'tilebox'; $('#app').appendChild(kutu);          // kaynak künyesi ve altında yükleme durumu: tek sütun, uzun durum yazısı künyenin üstüne binmez
       mb = this.tileModeEl = document.createElement('button'); mb.className = 'tilemode'; mb.hidden = true; kutu.appendChild(mb);
       mb.addEventListener('click', () => { if (this.tileModeMoon) return; const o = ['weld', 'hls', 'bm']; this.earthDetail = o[(o.indexOf(this.earthDetail) + 1) % 3]; try { localStorage.setItem('ls19.earthdetail', this.earthDetail); } catch (e) { /* */ } this.tileModeTxt = null; });
     }
     // Dünya ekranda büyükken (yarıçapı görüş açısının ~1/8'inden çok) görünür: bulutların ve kar örtüsünün günü uzaktan da okunsun
     const eu = this.earthU, dE = camE.length(), dM = this.moon.position.length();
-    const showMode = !padGround && this.earth.visible && dE < E.R_E * 60 && Math.asin(Math.min(1, E.R_E / dE)) > fov / 8;
+    const yerden = this.cam.mode === 'OBS';                                                // yerden bakış: yüzey görünmez, künyenin yerinde bakış yönü
+    const showMode = !yerden && !padGround && this.earth.visible && dE < E.R_E * 60 && Math.asin(Math.min(1, E.R_E / dE)) > fov / 8;
     // Ay'da ince parçalar çizilirken aynı yerde kaynak atfı (Kaguya TC JAXA verisidir; düğme orada geçiş yapmaz)
-    const kaguya = this.moonTiles2 && this.moonTiles2.stats.drawn > 0, showMoon = !padGround && !showMode && this.moon.visible && this.moonTiles && (this.moonTiles.stats.drawn > 0 || kaguya);
+    const kaguya = this.moonTiles2 && this.moonTiles2.stats.drawn > 0, showMoon = !yerden && !padGround && !showMode && this.moon.visible && this.moonTiles && (this.moonTiles.stats.drawn > 0 || kaguya);
     const now = performance.now();
-    if (now - (this.tileModeT || -1e9) > 250 || mb.hidden === (showMode || showMoon)) {
+    if (now - (this.tileModeT || -1e9) > 250 || mb.hidden === (yerden || showMode || showMoon)) {
       this.tileModeT = now; let sat = null;
-      if (showMode) {
+      if (yerden) sat = [bakisMetni(this.cam)];
+      else if (showMode) {
         const L = { weld: this.earthWeld, hls: this.earthHls }[mode], ust = L && L.userOn && L.stats.drawn > 0, bm = this.earthTiles && this.earthTiles.stats.drawn > 0, day = eu.dayMap.value;
         const kat = ust ? mode : bm ? 'bm' : 'temel', C = ust ? L : this.earthTiles, w = (day && ((day.userData.size && day.userData.size[0]) || (day.image && day.image.width))) || 8192;
         const m = kat === 'temel' ? 2 * Math.PI * E.R_E * 1000 / Math.max(w, 1024) : C.S.span(C.stats.maxZ) * Math.PI / 180 * E.R_E * 1000 / C.tileSize;
