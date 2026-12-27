@@ -2,6 +2,41 @@
 import { fmt } from './format.js';
 import { UNIT } from './i18n.js';
 
+const KENAR = { sag: 12, ust: 22, alt: 22, sol: 60 }, YAZI = '12px system-ui, sans-serif';
+
+// ------------------------------------------------------------------ eksen hesabı
+// a'dan küçük olmayan en küçük yuvarlak adım (1, 2, 5 × 10ⁿ)
+const yuvarlak = (a) => { const u = 10 ** Math.floor(Math.log10(a) + 1e-9); return u * [1, 2, 5, 10].find((q) => q * u >= a * (1 - 1e-9)); };
+// adım a ise gereken ondalık basamak
+const ondalik = (a) => Math.max(0, -Math.floor(Math.log10(a) + 1e-9));
+
+// düşey eksen: sınırlar, bölmeler ve yazıları; f() değeri eksene çevirir (log ölçekte log₁₀). Sonlu olmayan örnek ölçeğe girmez; hiç sonlu örnek yoksa null
+function valueAxis(y, log) {
+  const f = log ? (v) => Math.log10(Math.max(v, 1e-3)) : (v) => v;
+  let min = Infinity, max = -Infinity;
+  for (const v of y) if (Number.isFinite(v)) { min = Math.min(min, f(v)); max = Math.max(max, f(v)); }
+  if (min === Infinity) return null;
+  if (log) {
+    min = Math.floor(min); max = Math.ceil(max);
+    const ticks = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+    return { f, min, max, ticks, yaz: (k) => { const v = 10 ** k; return fmt(v, v < 1 ? -Math.round(k) : 0); } };       // log ölçekte 0,001 … 1.000.000: aynı sayı biçimi
+  }
+  max = max * 1.08 || 1;
+  const us = 10 ** Math.floor(Math.log10(max / 4 || 1)), adim = us * [1, 2, 5, 10].find((q) => q * us >= max / 5);
+  const ticks = Array.from({ length: Math.floor(max / adim + 1e-9) + 1 }, (_, i) => i * adim);
+  return { f, min: 0, max, ticks, yaz: (k) => fmt(k, ondalik(adim)) };
+}
+// x dizisinde xv'ye en yakın, değeri sonlu örnek (ikili arama)
+function nearest(x, y, xv) {
+  let a = 0, b = x.length - 1;
+  while (a < b) { const m = (a + b) >> 1; if (x[m] < xv) a = m + 1; else b = m; }
+  let j = a && xv - x[a - 1] < x[a] - xv ? a - 1 : a;
+  for (let d = 1; !Number.isFinite(y[j]); d++) j = Number.isFinite(y[a - d]) ? a - d : Number.isFinite(y[a + d]) ? a + d : j;
+  return j;
+}
+
+const cizgi = (g, xa, ya, xb, yb) => { g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); };
+
 // ------------------------------------------------------------------ çizgi grafiği (tek seri, çapraz imleçli)
 export class LineChart {
   constructor(canvas, title, unit, log) {
@@ -24,77 +59,104 @@ export class LineChart {
   }
   draw() {
     const c = this.c, dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
-    if (!W || !H) return;
-    // yeni örnek, boyut, imleç ya da renk değişmedikçe yeniden çizilmez (HUD her 100 ms'de çağırır)
-    const C = this.colors(), n0 = this.x.length, sig = `${n0}:${n0 ? this.x[n0 - 1] : ''}:${n0 ? this.y[n0 - 1] : ''}:${W}x${H}:${dpr}:${this.hover}:${this.isaret.map((q) => q.x).join()}:${C.sig}`;
-    if (sig === this._sig) return; this._sig = sig;
+    if (!W || !H || !this.changed(W, H, dpr)) return;
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);                        // tuval boyu tam sayıdır: kesirli oranda (%125 ölçek) karşılaştırma hiç tutmaz, tuval her çizimde yeniden ayrılırdı
     if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const ink2 = C.ink2, grid = C.grid, ser = C.ser;
-    const R = 12, T = 22, B = 22; let L = 60;
-    g.font = '12px system-ui, sans-serif'; g.fillStyle = ink2; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    g.fillText(`${this.title} (${this.unit})`, L, 14);
-    const n = this.x.length; if (n < 2) return;
-    const x0 = this.x[0], x1 = this.x[n - 1] || x0 + 1;
-    const fy = this.log ? (v) => Math.log10(Math.max(v, 1e-3)) : (v) => v;
-    let ymin = Infinity, ymax = -Infinity; let son = -1; this.y.forEach((v, i) => { if (!Number.isFinite(v)) return; const f = fy(v); ymin = Math.min(ymin, f); ymax = Math.max(ymax, f); son = i; });       // sonlu olmayan örnek ölçeğe girmez, üstünden çizgi çekilmez
-    if (son < 0) return;
-    if (this.log) { ymin = Math.floor(ymin); ymax = Math.ceil(ymax); } else { ymin = 0; ymax = ymax * 1.08 || 1; }
-    const us = 10 ** Math.floor(Math.log10(ymax / 4 || 1)), adim = us * [1, 2, 5, 10].find((q) => q * us >= ymax / 5);          // doğrusal eksende yuvarlak bölme (1, 2, 5 × 10ⁿ)
-    const ticks = this.log ? Array.from({ length: ymax - ymin + 1 }, (_, i) => ymin + i) : Array.from({ length: Math.floor(ymax / adim + 1e-9) + 1 }, (_, i) => i * adim);
-    const etiket = (f) => { if (!this.log) return fmt(f, Math.max(0, -Math.floor(Math.log10(adim) + 1e-9))); const v = 10 ** f; return fmt(v, v < 1 ? -Math.round(f) : 0); };       // log ölçekte 0,001 … 1.000.000: aynı sayı biçimi
-    L = Math.max(L, ...ticks.map((f) => g.measureText(etiket(f)).width + 10));                       // geniş etiket (1.000.000) solda kesilmesin
-    const px = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R), py = (f) => T + (1 - (f - ymin) / (ymax - ymin || 1)) * (H - T - B);
-    // ızgara + eksen etiketleri
-    g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = ink2; g.textAlign = 'right';
-    for (const f of ticks) {
-      const y = Math.round(py(f)) + 0.5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke();
-      g.fillText(etiket(f), L - 6, y + 4);
+    g.font = YAZI; g.fillStyle = this.colors().ink2; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillText(this.baslik, KENAR.sol, 14);
+    const A = this.x.length < 2 ? null : this.axes(g, W, H);
+    if (!A) return;
+    const gec = this.isaret.filter((q) => q.x > A.x0 && q.x <= A.x1);               // görünen çerçeve geçişleri
+    this.drawValueAxis(g, A); this.drawTimeAxis(g, A, H);
+    this.drawSeries(g, A, gec.map((q) => q.x)); this.drawMarks(g, A, gec);
+    this.drawLast(g, A); this.drawHover(g, A);
+  }
+  get baslik() { return `${this.title} (${this.unit})`; }
+  // yeni örnek, boyut, imleç ya da renk değişmedikçe yeniden çizilmez (HUD her 100 ms'de çağırır)
+  changed(W, H, dpr) {
+    const son = this.x.length - 1, bas = son < 0 ? ':' : `${this.x[son]}:${this.y[son]}`;
+    const sig = `${son}:${bas}:${W}x${H}:${dpr}:${this.hover}:${this.isaret.map((q) => q.x).join()}:${this.colors().sig}`;
+    if (sig === this._sig) return false;
+    this._sig = sig; return true;
+  }
+  // çizim alanı (sol, sag, ust, alt) ve veriden piksele dönüşümler
+  axes(g, W, H) {
+    const V = valueAxis(this.y, this.log); if (!V) return null;
+    const x0 = this.x[0], x1 = this.x[this.x.length - 1] || x0 + 1, sag = W - KENAR.sag, ust = KENAR.ust, alt = H - KENAR.alt;
+    const sol = Math.max(KENAR.sol, ...V.ticks.map((f) => g.measureText(V.yaz(f)).width + 10));                       // geniş etiket (1.000.000) solda kesilmesin
+    const px = (v) => sol + ((v - x0) / (x1 - x0 || 1)) * (W - sol - KENAR.sag), pf = (f) => ust + (1 - (f - V.min) / (V.max - V.min || 1)) * (H - ust - KENAR.alt);
+    return { V, W, x0, x1, sol, sag, ust, alt, en: W - sol - KENAR.sag, px, pf, py: (v) => pf(V.f(v)) };
+  }
+  // ızgara + eksen etiketleri
+  drawValueAxis(g, { V, sol, sag, pf }) {
+    const C = this.colors();
+    g.strokeStyle = C.grid; g.lineWidth = 1; g.fillStyle = C.ink2; g.textAlign = 'right';
+    for (const f of V.ticks) {
+      const y = Math.round(pf(f)) + 0.5;
+      cizgi(g, sol, y, sag, y);
+      g.fillText(V.yaz(f), sol - 6, y + 4);
     }
+  }
+  // saat ekseni: yuvarlak adımlar, yazılar birbirine değmeyecek kadar seyrek
+  drawTimeAxis(g, { W, x0, x1, en, px }, H) {
+    const span = x1 - x0 || 1, saat = (v, a) => fmt(v, ondalik(a)) + ' ' + UNIT.h;
+    let a = yuvarlak(span / 5);
+    while (a < span && g.measureText(saat(x1, a)).width * 1.5 > (a / span) * en) a = yuvarlak(a * 1.01);
     g.textAlign = 'center';
-    // saat ekseni: yuvarlak adımlar (1, 2, 5 × 10ⁿ), yazılar birbirine değmeyecek kadar seyrek
-    const yuvarlak = (a) => { const u = 10 ** Math.floor(Math.log10(a) + 1e-9); return u * [1, 2, 5, 10].find((q) => q * u >= a * (1 - 1e-9)); };
-    const span = x1 - x0 || 1, saat = (v, a) => fmt(v, Math.max(0, -Math.floor(Math.log10(a) + 1e-9))) + ' ' + UNIT.h; let ax = yuvarlak(span / 5);
-    while (ax < span && g.measureText(saat(x1, ax)).width * 1.5 > (ax / span) * (W - L - R)) ax = yuvarlak(ax * 1.01);
-    for (let k = Math.ceil(x0 / ax - 1e-9) || 0; k * ax <= x1 + 1e-9 * span; k++) { const s = saat(k * ax, ax); g.fillText(s, Math.min(px(k * ax), W - 2 - g.measureText(s).width / 2), H - 6); }
-    // seri
-    g.strokeStyle = ser; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
-    // bir piksel sütununa düşen örneklerden ilki, en küçüğü, en büyüğü ve sonuncusu çizilir: doruk kaybolmaz, binlerce örnek çizilmez
-    const gec = this.isaret.filter((q) => q.x > x0 && q.x <= x1), dolu = (i) => Number.isFinite(this.y[i]), koy = (i, bas) => { const X = px(this.x[i]), Y = py(fy(this.y[i])); if (bas) g.moveTo(X, Y); else g.lineTo(X, Y); }; let j0 = 0, kalem = false;
-    for (let i = 0; i < n;) {
-      if (!dolu(i)) { kalem = false; i++; continue; }
-      while (j0 < gec.length && this.x[i] >= gec[j0].x) { j0++; kalem = false; }
-      const sut = Math.floor(px(this.x[i])), bit = j0 < gec.length ? gec[j0].x : Infinity; let j = i, lo = i, hi = i;
-      while (j + 1 < n && dolu(j + 1) && this.x[j + 1] < bit && Math.floor(px(this.x[j + 1])) === sut) { j++; if (this.y[j] < this.y[lo]) lo = j; if (this.y[j] > this.y[hi]) hi = j; }
-      let once = -1; for (const k of [i, Math.min(lo, hi), Math.max(lo, hi), j]) { if (k === once) continue; koy(k, !kalem); kalem = true; once = k; }
-      if (i === j && !(j + 1 < n && dolu(j + 1) && this.x[j + 1] < bit)) g.lineTo(px(this.x[i]) + 0.01, py(fy(this.y[i])));       // iki kopukluk arasında tek örnek: nokta
+    for (let k = Math.ceil(x0 / a - 1e-9) || 0; k * a <= x1 + 1e-9 * span; k++) {
+      const s = saat(k * a, a);
+      g.fillText(s, Math.min(px(k * a), W - 2 - g.measureText(s).width / 2), H - 6);
+    }
+  }
+  // Seri: bir piksel sütununa düşen örneklerden ilki, en küçüğü, en büyüğü ve sonuncusu çizilir (doruk kaybolmaz, binlerce örnek çizilmez).
+  // Eğri kesik[] anlarında (tanım değişir) ve sonlu olmayan örnekte kopar.
+  drawSeries(g, { px, py }, kesik) {
+    const { x, y } = this, dolu = (i) => i < x.length && Number.isFinite(y[i]);
+    g.strokeStyle = this.colors().ser; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+    let kopuk = true, k = 0;
+    for (let i = 0; i < x.length;) {
+      if (!dolu(i)) { kopuk = true; i++; continue; }
+      while (k < kesik.length && x[i] >= kesik[k]) { k++; kopuk = true; }
+      const bit = k < kesik.length ? kesik[k] : Infinity, surer = (j) => dolu(j) && x[j] < bit, sutun = Math.floor(px(x[i]));
+      let j = i, lo = i, hi = i;
+      while (surer(j + 1) && Math.floor(px(x[j + 1])) === sutun) { j++; if (y[j] < y[lo]) lo = j; if (y[j] > y[hi]) hi = j; }
+      for (const n of new Set([i, Math.min(lo, hi), Math.max(lo, hi), j])) {
+        if (kopuk) g.moveTo(px(x[n]), py(y[n])); else g.lineTo(px(x[n]), py(y[n]));
+        kopuk = false;
+      }
+      if (i === j && !surer(j + 1)) g.lineTo(px(x[i]) + 0.01, py(y[i]));       // iki kopukluk arasında tek örnek: nokta
       i = j + 1;
     }
     g.stroke();
-    g.strokeStyle = ink2; g.fillStyle = ink2; g.lineWidth = 1;
-    let onceki = L + g.measureText(`${this.title} (${this.unit})`).width + 8;                                // adlar başlık satırında: eğriyi örtmez
+  }
+  // çerçeve geçişleri: ince dikey çizgi; adlar başlık satırındadır (eğriyi örtmez), üst üste binen ad yazılmaz
+  drawMarks(g, { px, sol, sag, ust, alt }, gec) {
+    const C = this.colors();
+    g.strokeStyle = C.ink2; g.fillStyle = C.ink2; g.lineWidth = 1;
+    let onceki = sol + g.measureText(this.baslik).width + 8;
     for (const q of gec) {
-      const X = Math.round(px(q.x)) + 0.5, wq = g.measureText(q.ad).width, sag = X + 4 + wq <= W - R, xa = sag ? X + 4 : X - 4 - wq;
-      g.beginPath(); g.moveTo(X, T); g.lineTo(X, H - B); g.stroke();
-      if (xa > onceki) { g.textAlign = 'left'; g.fillText(q.ad, xa, 14); onceki = xa + wq + 6; }                // üst üste binen ad yazılmaz
+      const X = Math.round(px(q.x)) + 0.5, w = g.measureText(q.ad).width, xa = X + 4 + w <= sag ? X + 4 : X - 4 - w;
+      cizgi(g, X, ust, X, alt);
+      if (xa > onceki) { g.textAlign = 'left'; g.fillText(q.ad, xa, 14); onceki = xa + w + 6; }
     }
-    // uç noktası
-    const lx = px(this.x[son]), ly = py(fy(this.y[son]));
-    g.fillStyle = C.s1; g.beginPath(); g.arc(lx, ly, 6, 0, 7); g.fill();
-    g.fillStyle = ser; g.beginPath(); g.arc(lx, ly, 4, 0, 7); g.fill();
-    // çapraz imleç + araç ipucu
-    if (this.hover != null && this.hover >= L && this.hover <= W - R) {
-      const xv = x0 + ((this.hover - L) / (W - L - R)) * (x1 - x0);
-      let a = 0, b = n - 1; while (a < b) { const m = (a + b) >> 1; if (this.x[m] < xv) a = m + 1; else b = m; }       // en yakın örnek (ikili arama)
-      let j = a && xv - this.x[a - 1] < this.x[a] - xv ? a - 1 : a; for (let d = 1; !Number.isFinite(this.y[j]); d++) j = Number.isFinite(this.y[a - d]) ? a - d : Number.isFinite(this.y[a + d]) ? a + d : j;
-      const X = px(this.x[j]); g.strokeStyle = ink2; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(X) + 0.5, T); g.lineTo(Math.round(X) + 0.5, H - B); g.stroke();
-      const val = this.y[j], lab = `${fmt(val, val < 10 ? 3 : 0)} ${this.unit}`, sub = `T+${fmt(this.x[j], 2)} ${UNIT.h}`;
-      g.font = '600 12px system-ui, sans-serif'; const w = Math.max(g.measureText(lab).width, g.measureText(sub).width) + 16;
-      const bx = Math.min(W - R - w, Math.max(L, X + 8)), by = T + 4;
-      g.fillStyle = C.s2; g.fillRect(bx, by, w, 38);
-      g.fillStyle = C.ink; g.textAlign = 'left'; g.fillText(lab, bx + 8, by + 16);
-      g.font = '12px system-ui, sans-serif'; g.fillStyle = ink2; g.fillText(sub, bx + 8, by + 31);
-    }
+  }
+  // son örneğin noktası
+  drawLast(g, { px, py }) {
+    const C = this.colors(); let son = this.y.length - 1;
+    while (!Number.isFinite(this.y[son])) son--;
+    for (const [r, renk] of [[6, C.s1], [4, C.ser]]) { g.fillStyle = renk; g.beginPath(); g.arc(px(this.x[son]), py(this.y[son]), r, 0, 7); g.fill(); }
+  }
+  // çapraz imleç + araç ipucu
+  drawHover(g, { x0, x1, px, en, sol, sag, ust, alt }) {
+    if (this.hover == null || this.hover < sol || this.hover > sag) return;
+    const C = this.colors(), j = nearest(this.x, this.y, x0 + ((this.hover - sol) / en) * (x1 - x0)), X = px(this.x[j]), val = this.y[j];
+    g.strokeStyle = C.ink2; g.lineWidth = 1; cizgi(g, Math.round(X) + 0.5, ust, Math.round(X) + 0.5, alt);
+    const lab = `${fmt(val, val < 10 ? 3 : 0)} ${this.unit}`, sub = `T+${fmt(this.x[j], 2)} ${UNIT.h}`;
+    g.font = '600 ' + YAZI;
+    const w = Math.max(g.measureText(lab).width, g.measureText(sub).width) + 16, bx = Math.min(sag - w, Math.max(sol, X + 8)), by = ust + 4;
+    g.fillStyle = C.s2; g.fillRect(bx, by, w, 38);
+    g.fillStyle = C.ink; g.textAlign = 'left'; g.fillText(lab, bx + 8, by + 16);
+    g.font = YAZI; g.fillStyle = C.ink2; g.fillText(sub, bx + 8, by + 31);
   }
 }
