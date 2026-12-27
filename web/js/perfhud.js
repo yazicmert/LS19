@@ -21,7 +21,9 @@ export class PerfHud {
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) this.long.push([e.startTime, e.duration]); }).observe({ entryTypes: ['longtask'] }); this.hasLong = true; } catch (e) { this.hasLong = false; }
   }
   // app.js her kareden sonra (world.render'dan sonra) çağırır
-  frame(now, dtMs) {
+  // plan: çizim hızı planı (karehizi.js); seyreltilmiş karede uzun aralık yavaşlık değildir
+  frame(now, dtMs, plan = null) {
+    this.plan = plan;
     if (this.last) { this.gaps.push([now, dtMs]); if (dtMs > this.maxGap) { this.maxGap = dtMs; this.maxGapAt = now; } }
     this.last = now;
     while (this.gaps.length && now - this.gaps[0][0] > 5000) this.gaps.shift();
@@ -34,7 +36,7 @@ export class PerfHud {
     const lt = this.long.filter((x) => now - x[0] < 10000);
     return {
       sn: Math.round((now - this.t0) / 1000),
-      kare: { medyanMs: r1(q(g, 0.5)), p95Ms: r1(q(g, 0.95)), enUzunMs: r1(Math.max(0, ...g)), uzun50: g.filter((x) => x > 50).length, n: g.length, acilistanBeriEnUzunMs: r1(this.maxGap), enUzunSn: Math.round((this.maxGapAt - this.t0) / 1000) },
+      kare: { medyanMs: r1(q(g, 0.5)), p95Ms: r1(q(g, 0.95)), enUzunMs: r1(Math.max(0, ...g)), uzun50: g.filter((x) => x > 50).length, n: g.length, plan: this.plan && { hal: this.plan.hal, bolen: this.plan.n }, acilistanBeriEnUzunMs: r1(this.maxGap), enUzunSn: Math.round((this.maxGapAt - this.t0) / 1000) },
       cizim: { ucgen: this.tri, cagri: this.calls, kamera: w.cam && w.cam.mode },
       cozunurluk: { oran: r1(r.getPixelRatio()), tampon: `${cv.width}×${cv.height}`, dpr: r1(window.devicePixelRatio) },
       doku: { dusukBellek: !!w.lowMem, ktx2: !!(day && day.isCompressedTexture), dunya: sz ? `${sz[0]}×${sz[1]}` : null },
@@ -45,7 +47,7 @@ export class PerfHud {
   text(o) {
     const k = o.kare, c = o.cizim, z = o.cozunurluk, d = o.doku, u = o.uzunGorev;
     return [
-      `${t('kare')} ${k.medyanMs} ms (${t('%95')} ${k.p95Ms}, ${t('en uzun')} ${k.enUzunMs}) · >50 ms: ${k.uzun50}/${k.n}`,
+      `${t('kare')} ${k.medyanMs} ms (${t('%95')} ${k.p95Ms}, ${t('en uzun')} ${k.enUzunMs}) · >50 ms: ${k.uzun50}/${k.n}${k.plan ? ` · ${t(k.plan.hal)} 1/${k.plan.bolen}` : ''}`,
       `${t('açılıştan beri en uzun kare aralığı')} ${k.acilistanBeriEnUzunMs} ms (${k.enUzunSn}. sn)`,
       `${t('üçgen')} ${c.ucgen != null ? c.ucgen.toLocaleString(LOC) : '—'} · ${t('çağrı')} ${c.cagri} · ${c.kamera || ''}`,
       `${t('oran')} ${z.oran} (dpr ${z.dpr}) · ${z.tampon}`,

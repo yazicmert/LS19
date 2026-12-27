@@ -1,6 +1,7 @@
 // Roket bilgi kartının 3B görüntüleyicisi (tembel yüklenir: kart açılınca dinamik import). Kendi WebGL bağlamı yalnız kart açıkken yaşar; kapanınca serbest bırakılır.
 // Resmî NASA modelleri (Saturn V, SLS Block 1) GLB olarak, diğerleri ölçüden çizim (rocketmodels.js makeLaunchVehicle). Model birimi metre, roket ekseni +Y, taban y = 0.
 // Etkileşim: sürükle → döndür, tekerlek / iki parmak → yakınlaş; dokunulmazsa yavaşça kendi ekseninde döner. Yanında ölçek için 1,8 m'lik insan silueti.
+import { KareHizi } from './karehizi.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -37,7 +38,8 @@ export class RocketViewer {
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.0015)); this.idle = 0; }, { passive: false });
     this.reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this._t = performance.now();
-    const loop = (t) => { this.raf = requestAnimationFrame(loop); this.frame(t); };
+    this.hiz = new KareHizi();
+    const loop = (t) => { this.raf = requestAnimationFrame(loop); if (this.hiz.ciz(t, this.idle > 2.5 ? 'sakin' : 'tam')) this.frame(t); };          // kendi kendine ağır dönerken seyrek (karehizi.js)
     this.raf = requestAnimationFrame(loop);
   }
   zoom(k) { this.dist = Math.max(0.12, Math.min(2.2, this.dist * k)); }

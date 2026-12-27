@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { modelDoku } from './modeldoku.js';
 import * as E from './engine.js';
+import { KonumPlani } from './konumplani.js';
 import { keplerHelio, AU, helioElements } from './deflect.js';
 import { placeScreenLabel } from './screenlabel.js';
 import { fold } from './arama.js';
@@ -113,7 +114,8 @@ export class AsteroidLayer {
     this.scene = scene; this.labelsEl = labelsEl;
     // kHata: son denemesi başarısız kümeler · kurulu: çizilen katalogdaki kümeler
     this.sets = {}; this.src = {}; this.n = 0; this.kHata = {}; this.kurulu = new Set(); this.sentry = new Map(); this.enabled = true; this.mask = [1, 1, 1, 1, 1];
-    this.info = { status: 'bekleniyor' }; this.sel = -1; this.detail = new Map(); this.etProp = null; this.pending = false; this.reqId = 0; this.lastReq = 0;
+    this.info = { status: 'bekleniyor' }; this.sel = -1; this.detail = new Map(); this.etProp = null; this.pending = false; this.reqId = 0;
+    this.plan = new KonumPlani({ yari: 1800, araMs: 150, atla: 86400 });           // Güneş çevresinde yarım saatte ilerletme hatası metreler; konumun kendi yuvarlaması (float32) ~8 km
     this.worker = new Worker(new URL('./astwork.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data); this.soru = new IsciSoru(this.worker, 'asteroit iş parçacığı çalışmadı'); this.birNo = 0;
     this.mat = new THREE.ShaderMaterial({
@@ -398,13 +400,11 @@ export class AsteroidLayer {
     const vis = this.enabled && this.n > 0;
     this.points.visible = vis && this.etProp !== null;
     const et = etOfT(t), s = E.sunPos(t);
-    this.sunGeoAt = () => s;
+    this.sunGeoAt = (e) => (Math.abs(e - et) < 60 ? s : E.sunPos(t + e - et));
     if (vis) {
       const now = performance.now();
-      if (!this.pending && (this.etProp === null || (Math.abs(et - this.etProp) > 30 && now - this.lastReq > 150) || Math.abs(et - this.etProp) > 86400)) {
-        this.pending = true; this.lastReq = now; this.reqId++;
-        this.worker.postMessage({ cmd: 'prop', id: this.reqId, et });
-      }
+      const eh = this.plan.iste(et, now, this.etProp, this.pending);
+      if (eh !== null) { this.pending = true; this.reqId++; this.worker.postMessage({ cmd: 'prop', id: this.reqId, et: eh }); }
       this.mat.uniforms.dt.value = this.etProp === null ? 0 : et - this.etProp;
       this.mat.uniforms.off.value.set(s[0] - eye[0], s[1] - eye[1], s[2] - eye[2]);
       this.mat.uniforms.sunGeo.value.set(s[0], s[1], s[2]);

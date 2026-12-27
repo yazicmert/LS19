@@ -67,7 +67,7 @@ for (const [scheme, ts, minZ] of [['gibs', 512, 3], ['eq', 256, 4]]) {
   check('Dünya ve Ay gölgelendiricileri geçiş değişkenlerini bildirir', decl === 2);
   check('taban malzemeler (eu, mu) varsayılanları taşır (eksik uniform çizimi bozmasın)', (sc.match(/pHas: \{ value: 0 \}, tileFade: \{ value: 1 \}/g) || []).length === 2);
   check('kaplama katmanları (Landsat, HLS, Kaguya) overlay: atası yoksa saydamlıkla belirir', (sc.match(/overlay: true/g) || []).length === 3);
-  check('app.js: taban floorRatio, busy bilgisi governor\'a gider', /min: floorRatio\(world\.prMax\)/.test(app) && /gov\.tick\(dtMs, now, !!world\.tilesBusy\)/.test(app) && /this\.tilesBusy = busy/.test(sc));
+  check('app.js: taban floorRatio, busy bilgisi governor\'a gider', /min: floorRatio\(world\.prMax\)/.test(app) && /gov\.tick\(dtMs, now, !!world\.tilesBusy \|\| kareHizi\.seyrek\)/.test(app) && /this\.tilesBusy = busy/.test(sc));
 }
 
 // ---------------------------------------------------------------- 5) yer: harita enlemi, kabuklar, kapsam

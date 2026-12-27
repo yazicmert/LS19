@@ -2,6 +2,7 @@
 // Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (api/, Vercel) vekilinden gelir; tarayıcı CelesTrak/Horizons'a doğrudan erişemez (CORS).
 import * as THREE from 'three';
 import * as E from './engine.js';
+import { KonumPlani } from './konumplani.js';
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
 import * as PS from './passes.js';
@@ -143,7 +144,8 @@ const MOON_RETRY_MS = 10 * 60e3;
 export class SatLayer {
   constructor(scene, labelsEl, eoData) {
     this.scene = scene; this.labelsEl = labelsEl; this.eo = eoData;
-    this.n = 0; this.tProp = null; this.pending = false; this.lastReq = 0; this.reqId = 0; this.enabled = true; this.moonEnabled = true;
+    this.n = 0; this.tProp = null; this.pending = false; this.reqId = 0; this.enabled = true; this.moonEnabled = true;
+    this.plan = new KonumPlani({ yari: 2.5, araMs: 120, atla: 600 });              // 2,5 sn ilerletmenin hatası: ortanca 0,1 m, en çok ~2 m (17 bin uydunun dörtte biriyle ölçüldü; GP verisinin kendi doğruluğu ~1 km)
     this.mask = [1, 1, 1, 1, 1, 1]; this.info = { status: 'bekleniyor' }; this.moonSats = [];
     this.selId = null; this.sel = -1;                          // seçim NORAD numarasıdır; sel onun geçerli listedeki sırası (liste yenilenince yeniden bulunur)
     this.worker = new Worker(new URL('./sats.js', import.meta.url), workerOpts());
@@ -443,9 +445,10 @@ export class SatLayer {
     this.points.visible = vis;
     if (vis) {
       const now = performance.now();
-      if (!this.pending && (this.tProp === null || (Math.abs(t - this.tProp) > 1.0 && now - this.lastReq > 120) || Math.abs(t - this.tProp) > 600)) {
-        this.pending = true; this.lastReq = now; this.reqId++;
-        this.worker.postMessage({ cmd: 'prop', id: this.reqId, t, utcMs: E.utcMsFromT(t), jdTT: E.jdTdb(t) });
+      const th = this.plan.iste(t, now, this.tProp, this.pending);
+      if (th !== null) {
+        this.pending = true; this.reqId++;
+        this.worker.postMessage({ cmd: 'prop', id: this.reqId, t: th, utcMs: E.utcMsFromT(th), jdTT: E.jdTdb(th) });
       }
       if (this.tProp !== null) { this.mat.uniforms.dt.value = t - this.tProp; this.mat.uniforms.eye.value.set(eye[0], eye[1], eye[2]);
         const sd = E.unit(E.sunPos(t)); this.mat.uniforms.sunDir.value.set(sd[0], sd[1], sd[2]); this.mat.uniforms.obsView.value = this.obsView ? 1 : 0; }

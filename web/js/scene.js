@@ -153,6 +153,8 @@ export class World {
     this.earthU.cloudOn.value = 0;
     this.texIsrar(['clouds'], 1);
   }
+  // geçici hareket: yüzey parçaları yükleniyor ya da geçiyor, kamera geçişi, bulutlar beliriyor (app.js çizim hızı)
+  get akiyor() { const u = this.earthU && this.earthU.cloudOn; return !!(this.tilesBusy || this.camBlend || (u && u.value < 1 && this.texKat && this.texKat.clouds)); }
   cloudFade(dt) { const u = this.earthU && this.earthU.cloudOn; if (u && u.value < 1 && this.texKat.clouds) u.value = Math.min(1, u.value + dt); }
   // Dokunun sahnedeki katı (texKat): yok 0, küçük 1, tam 2. Yalnız uygulanan doku sayılır; bir dokuya daha düşük kat sonradan yazılmaz
   eksikDoku(keys, kat) { return TEX.filter((s) => keys.includes(s.key) && (this.texKat[s.key] || 0) < kat); }

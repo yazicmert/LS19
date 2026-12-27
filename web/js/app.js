@@ -56,6 +56,7 @@ import { ProducerDesk } from './producerui.js';
 import { loadCut, decodeCut } from './producer.js';
 import { paylasimCoz, uydumPaylasilanAyarla } from './usersat.js';
 import { MainLink } from './producersync.js';
+import { KareHizi, sahneHali } from './karehizi.js';
 import { PixelGovernor, floorRatio } from './perfgov.js';
 import { FizikIsci } from './fizikisci.js';
 import { $ } from './uiutil.js';
@@ -891,9 +892,22 @@ function applyPixelRatio(r) { world.setPixelRatio(r); scaleDots(); }
 // ?olcum=1: cihazda başarım okuması (perfhud.js; yalnız bu parametreyle yüklenir)
 let perfHud = null;
 if (new URLSearchParams(location.search).get('olcum') === '1') import('./perfhud.js').then((m) => { perfHud = new m.PerfHud(world); }).catch(() => {});
+// Çizim hızı (karehizi.js): durağan sahne seyrek çizilir, kullanıcı dokununca ya da sahne hareket edince hemen tam hıza döner. ?kare=tam: her zaman ekran hızında
+const kareHizi = new KareHizi(), KARE_TAM = new URLSearchParams(location.search).get('kare') === 'tam';
+{
+  const dokun = () => kareHizi.dokun(performance.now());
+  for (const k of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'click', 'input', 'change', 'resize', 'popstate']) window.addEventListener(k, dokun, { passive: true, capture: true });
+  window.addEventListener('pointermove', (e) => { if (e.buttons) dokun(); }, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', dokun);
+}
+function kareHali() {
+  return sahneHali({ akiyor: KARE_TAM || !!revealAt || !!(exporter && exporter.busy) || cinema.on || ascent.active || world.akiyor, brifing: !!briefOn(), gorev: S.MODE === 'mission', ucuyor: S.running, bitti: !!(S.latest && S.latest.done),
+    hiz: clock.paused ? 0 : clock.rate, merkez: merkezde(), kamera: world.cam.mode, uzaklik: world.cam.dist });
+}
 function frame(now) {
+  if (!kareHizi.ciz(now, kareHali())) return;
   const dtMs = now - lastFrame, dt = Math.max(0, Math.min(0.1, dtMs / 1000)); lastFrame = now;          // ≥ 0: dışa aktarımın sanal saatinden dönüşte (vclock.js) bir kez geri gidebilir
-  if (govOn && !cinema.on && !S.designing && !document.hidden) { const r = gov.tick(dtMs, now, !!world.tilesBusy); if (r) applyPixelRatio(r); }
+  if (govOn && !cinema.on && !S.designing && !document.hidden) { const r = gov.tick(dtMs, now, !!world.tilesBusy || kareHizi.seyrek); if (r) applyPixelRatio(r); }
   if (S.MODE === 'sky' && S.K && (S.skyui || merkezde()) && !S.designing) {
     const ms = clock.nowMs(); skyT = tOfUtcMs(ms);
     if (ensureSky(skyT)) skyFrame(ms, now, dt);
@@ -925,7 +939,7 @@ function frame(now) {
   if (!primed && !S.designing && placed && S.MODE === 'mission') { primed = true; world.primeHidden(); }     // alevler vb. uçuş ortasında ilk kez görünecek nesneler: ilk çizim ilk görev karesinde (açılışta örtü altında; scene.js)
   if (S.MODE === 'mission' && merkezde() && merkezGokte()) { syncWorkspace(false); return; }          // örtü, gökyüzü motorunun ilk karesinden sonra kalkar
   if (revealAt && !S.designing && (placed || now > revealAt) && !(placed && (world.modelWait() | world.moonTexWait()) && now < revealAt + 15000)) reveal(placed);     // Araç görünüyorsa ertelenen modeller, Ay'a yakın açılışta ertelenen Ay dokuları beklenir (en çok 15 sn; scene.js modelWait, startMoonLo); ikisi de denetlenir (|) ki gerekeni hemen başlasın. Yalnız konumlanmış sahnede: öncesinde Ay sıfır noktasında, yakın sanılırdı
-  if (perfHud) perfHud.frame(now, dtMs);
+  if (perfHud) perfHud.frame(now, dtMs, kareHizi);
 }
 // Yükleme örtüsünü kaldır. İlk gerçek karenin GPU işi (gölgelendiricilerin ve dokuların ilk kullanımı) örtünün altında bitsin diye 1×1 okumayla beklenir:
 // yoksa örtü kalktıktan sonra ilk kareler sırada birikip sayfa saniyelerce donmuş görünüyordu (docs/performans.md §16). Durum 1,5 sn içinde gelmezse beklemeden kalkar.

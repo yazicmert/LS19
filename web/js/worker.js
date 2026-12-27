@@ -56,7 +56,18 @@ let manual = { throttle: 0, mode: 'PRO', hold: null };
 let lastReal = 0, status = '', timer = null, sentEvents = 0;
 let manualClock = false;                                           // dışa aktarım (exporter.js): saat elle, her 'step' bir kare (dt s), fizik hedefe tam varır
 let nbody = true, forces = null, lastForces = -1e9;                // çözücü: true N-cisim (tek çerçeve), false etki küresi; kuvvet dökümü (~2 Hz)
-const TICK_MS = 1000 / 60;
+const TICK_MS = 1000 / 60, BEKLEME_MS = 500;
+// Saat: görev uçarken saniyede 60; duraklatılmışken durum değişmez, yalnız komuttan hemen sonra ve yarım saniyede bir bildirilir (öngörü, kuvvet dökümü).
+// Eskiden duraklatılmış görev, Canlı Gökyüzü açıkken ve sekme gizliyken bile, iki iş parçacığını saniyede 60 kez uyandırıyordu: işlemci uykuya geçemiyordu.
+let timerMs = 0;
+function saat() {
+  if (manualClock) return;
+  const ms = paused ? BEKLEME_MS : TICK_MS;
+  if (timer && timerMs === ms) return;
+  clearInterval(timer); timerMs = ms; timer = setInterval(tick, ms);
+}
+// komuttan sonra: hızı ayarla; duraklatılmışken yeni durumu beklemeden bildir
+function komutSonrasi() { if (!M || manualClock) return; saat(); if (paused) tick(); }
 
 // Uçuş izi ve grafik örnekleri. Fizik ekranın önünde koşar: gönderilmeyi bekleyen örnekler ekran saatine göre gelecektedir. Fizik geri sarılırsa (elle uçuşa
 // geçiş) ya da görev yüzeyde biterse (çarpma anı son adımın içindedir) o andan sonraki örnekler hiç yaşanmamıştır, atılır.
@@ -245,14 +256,13 @@ onmessage = (e) => {
     case 'init':
     case 'design':
       M = null;
-      setupDate(d).then((ok) => { if (!ok) return; lastReal = performance.now(); if (!timer && !manualClock) timer = setInterval(tick, TICK_MS); })
+      setupDate(d).then((ok) => { if (!ok) return; lastReal = performance.now(); komutSonrasi(); })
         .catch(((no) => (err) => { if (no === setupNo) postMessage({ type: 'error', msg: String(err.message || err) }); })(setupNo));      // bırakılmış kurulumun hatası bildirilmez
       break;
     case 'restart': if (!M) break; newMission(); paused = true; postMessage({ type: 'restarted', t0: M.P.s.t, plan: M.plan }); break;
     case 'pause': paused = d.on; lastReal = performance.now(); break;
     case 'clock':                                                                   // dışa aktarım: elle saat aç/kapa
       manualClock = !!d.manual; clearInterval(timer); timer = null; lastReal = performance.now();
-      if (!manualClock) timer = setInterval(tick, TICK_MS);
       break;
     case 'step': if (manualClock) tick({ dt: Math.max(0, Math.min(1, +d.dt || 0)), n: d.n }); break;
     case 'warp': warp = Math.max(0.05, Math.min(100000, d.value)); warpUntil = Number.isFinite(d.until) ? d.until : null; break;               // < 1: sinematik yavaş çekim (arayüz düğmeleri ≥ 1 gönderir)
@@ -275,4 +285,5 @@ onmessage = (e) => {
     case 'separate': M.manualSeparate(tDisp); break;
     case 'seek': seek(d.t); postMessage({ type: 'restarted', t0: M.t0, plan: M.plan, seek: true, play: d.play }); break;                                  // play: sarmadan sonraki oynama durumu (verilmezse oynar)
   }
+  if (d.cmd !== 'init' && d.cmd !== 'design' && d.cmd !== 'step') komutSonrasi();
 };

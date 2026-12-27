@@ -139,9 +139,11 @@ export class SatInstancer {
   async loadAll(araliklar = [20e3, 60e3, 300e3, 900e3]) {
     const loader = new GLTFLoader(), eksik = () => FAMILY_KEYS.filter((k) => !FAMILIES[k].kod && !FAMILIES[k].cizilmez && (!this.fam.has(k) || this.fam.get(k).yedek));
     for (let k = 0; ; k++) {
+      let sira = Promise.resolve();                                                    // modeller peş peşe gelir: her biri ayrı görevde hazırlanır, aralarında kare çizilebilir
       await Promise.all(eksik().map(async (key) => {
         try {
           const g = await loader.loadAsync(FAMILY_DIR + key + '.glb');
+          await (sira = sira.then(() => new Promise((r) => setTimeout(r, 4))));
           let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
           if (!mesh) return;
           const geo = mesh.geometry.clone(); geo.applyMatrix4(mesh.matrixWorld); this.aileKur(key, geo, farGeometry(geo));
