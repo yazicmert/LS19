@@ -32,12 +32,6 @@ export let missionSrc = null, skySrc = null, skyT = 0;
 let moonRange = null;
 // Uydular Canlı Gökyüzü'nde ve Çarpma riski deneyinde çizilir; saptırma ve Lagrange deneyleriyle açılışta uydu verisi inmez, ilk gerektiğinde istenir (uyduYukle)
 let uyduYukle = null;
-// Uydu katmanı (iş parçacığıyla). Uyduları gösteren bir görünümle açılışta erken kurulur (apptasarim.js boot): iş parçacığının modülleri ana iş parçacığı üzerinden
-// yüklenir, o da ilk çizimde saniyelerce meşguldür; geç kurulursa liste örtü kalkmadan okunmaya başlayamaz (docs/performans.md §27)
-const uyduKatmani = () => S.sats || (S.sats = new SatLayer(world.scene, $('#labels')));
-export function uyduSaati() { const ms = clock.nowMs(); uyduKatmani().eoVer(S.K.eo, ms, tOfUtcMs(ms)); }
-// ilk listeyi iste; olmazsa S.sats.load yeniden dener ve bildirir. sira: önce bitmesi beklenen söz (satload.js basla)
-export function uyduBasla(sira) { uyduKatmani().basla(sira).catch(() => { /* yükleme bildirir */ }); }
 const uyduGorunur = () => S.VIEW !== 'lab' || labui.page === 'carpma';
 export function gokAni(t) { skyT = t; }
 export function gorevKaynagi(lv) { missionSrc = lv; }
@@ -46,6 +40,12 @@ export function gorevKaynagi(lv) { missionSrc = lv; }
 // indirmeleri). Gökyüzü motoru ilk kez açılınca (Canlı Gökyüzü, Laboratuvar › Asteroit saptırma / Lagrange noktaları: switchEngine) tek seferlik kurulur; ?prefetch=1 ile görev
 // hazır olur olmaz. Ay görevinde hiç kurulmaz: orada uydu/asteroit çizilmez; kurulum gereksiz modül, model ve veri indirmesi demekti (docs/performans.md §15).
 export let skyInit = false;
+// Uydu katmanı (iş parçacığıyla). Uyduları gösteren bir görünümle açılışta erken kurulur (apptasarim.js boot): iş parçacığının modülleri ana iş parçacığı üzerinden
+// yüklenir, o da ilk çizimde saniyelerce meşguldür; geç kurulursa liste örtü kalkmadan okunmaya başlayamaz (docs/performans.md §27)
+const uyduKatmani = () => S.sats || (S.sats = new SatLayer(world.scene, $('#labels')));
+export function uyduSaati() { const ms = clock.nowMs(); uyduKatmani().eoVer(S.K.eo, ms, tOfUtcMs(ms)); }
+// ilk listeyi iste; olmazsa S.sats.load yeniden dener ve bildirir. sira: önce bitmesi beklenen söz (satload.js basla)
+export function uyduBasla(sira) { uyduKatmani().basla(sira).catch(() => { /* yükleme bildirir */ }); }
 export function initSky() {
   if (skyInit || !S.K) return; skyInit = true;
   gokKatmanlari();
