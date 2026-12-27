@@ -47,7 +47,7 @@ export async function designMissionAsync(tFrom, progress = () => {}, cancelled =
     const r = g.next();
     if (r.done) return r.value;
     await macrotask();
-    if (cancelled()) return null;
+    if (cancelled()) { g.return(); return null; }                     // üretecin finally'si koşsun: halo taramasının hızlı kipi ve kapalı gezegen çekimi geri alınır
   }
 }
 function* designSteps(tFrom, progress, cfg0, opts = {}) {

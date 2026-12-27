@@ -84,11 +84,11 @@ function aimAtMoon(K, x0, ref, stP) {
   const tTgt = stP.t - 8 * 3600, rRef = coastTo(stP, tTgt, 1800.0)[0];
   const missFrom = (r, x) => sub(flyTli(K, x, r, tTgt)[0], rRef);
   const far = aimFar((x) => missFrom(ref, x), x0, 40, FAR);        // adım sınırlı (düzlem dönüşü ≤ 0,002 rad): 180°'ye yakın aktarmada 15 adım yetmiyordu
-  if (far.err < FAR_MAX) return far;
+  if (far.err < FAR_MAX) return { ...far, ref };
   // Aktarma 180°'ye çok yakınsa hedef −phat yönündedir: düzlemi phat çevresinde döndürmek (psi) onu düzlem dışına taşıyamaz, hedefleme binlerce km'de takılır.
-  // O zaman phat'ın kendisi de düzlem dışına eğilir (beşinci bilinmeyen, ε)
+  // O zaman phat'ın kendisi de düzlem dışına eğilir (beşinci bilinmeyen, ε); bulunan eğim dönen başvuruya işlenir
   const t = aimFar((y) => missFrom(tilted(ref, y[4]), y), [...far.x, 0], 30, TILT);
-  return { x: t.x.slice(0, 4), err: t.err };
+  return { x: t.x.slice(0, 4), err: t.err, ref: tilted(ref, t.x[4]) };
 }
 
 // tP'de Ay'a varan tasarım: geri çözüm (perije), TLI kademesi, sonlu yakış. Yakınsamazsa null
@@ -101,8 +101,8 @@ export function designAt(K, tP, x0, incT, log) {
   const st = K.STAGES[0], mdot = st.T / (st.isp * E.G0), tb = (stackMass(K) * (1 - Math.exp(-dvImp / (st.isp * E.G0)))) / mdot;
   const ref = { t_ign: pg.t - tb / 2, phat, hhat }, stP = K.arrState(tP, sb.x);
   const xNear = aimNear(K, [(-vc / K.R_PARK) * tb / 2, tb, 0.0, 0.0], ref, pg, tb);
-  const { x, err } = aimAtMoon(K, xNear, ref, stP);
+  const { x, err, ref: aimed } = aimAtMoon(K, xNear, ref, stP);
   if (log) log(`  TLI: ateşleme ${E.utcString(ref.t_ign)}, süre ${fmt(x[1], 1)} s, uzak alan hatası ${fmt(err, 3)} km`);
   if (!(err < FAR_MAX)) return null;                                // TLI hedeflemesi yakınsamadı
-  return { t_P: tP, xArr: sb.x, rP: stP.r, vP: stP.v, t_ign: ref.t_ign, phat, hhat, x, inc: incT, farErr: err, dvTli: dvImp };
+  return { t_P: tP, xArr: sb.x, rP: stP.r, vP: stP.v, t_ign: ref.t_ign, phat: aimed.phat, hhat: aimed.hhat, x, inc: incT, farErr: err, dvTli: dvImp };
 }
