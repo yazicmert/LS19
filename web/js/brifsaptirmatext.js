@@ -145,6 +145,4 @@ export function dfTimeline(o) {
   const t0 = rows.length ? rows[0].t : 0;
   return rows.map((r) => ({ ...r, dt: r.t - t0 }));
 }
-// "1 yıl 3 ay" biçimli süre (gün)
-export const spanText = (days) => leadText(days);
 export const pct = (x) => fmt(100 * x, x < 0.1 ? 1 : 0);

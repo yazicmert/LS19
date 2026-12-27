@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
+import { rampaBakisi } from './rampabakis.js';
 import { VEH_STEPS, VEH_SITES, DEFAULT_LANDER, vehicleFacts, rankSites, siteScore, siteErr, marginsDiffer, BRIEF_STEPS, SITE_NOTES, PROFILE_NOTES, PROFILE_ORDER, datePresets, profileStats, rocketFit, designEta, recommend, briefSummary, profilePath, profileSvg, reasons, statsOf, livePath, briefTimeline, tPlus, DEFAULT_BRIEF_DATE } from './brifingtext.js';
 import { LUNAR_SITES, siteOf } from './moonsite.js';
 import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, tliCapacity, rocketOf, CUSTOM_ID, CUSTOM_LIMITS, validCustom, setCustomRocket } from './rockets.js';
@@ -13,7 +14,6 @@ import { validLander, LANDER_LIMITS } from './design.js';
 import { DV_NAMES } from './dvbudget.js';
 import { fmt } from './format.js';
 import { sayiAlani } from './sayialan.js';
-import { ecfFromGeodetic } from './geo.js';
 import { ns, ew, t as tr, UNIT } from './i18n.js';
 
 const SEEN = 'ls19.brifing';
@@ -389,12 +389,7 @@ export class Briefing extends BriefShell {
         this.placePin('s:' + k, E.add(rm, E.scale(q.icrf(x.t), 1.0006)), lbl, rm, { on, pick, left: k === 'A12' || k === 'A15' }); show.add('s:' + k);      // komşu yerler (12 ↔ 14, 15 ↔ 17): batıdakinin adı solda
       }
     } else if (c.pad && this.h.padOf) {                                           // rampa: Dünya üzerinde ortada, hafif güneyden; Dünya görünüm için aydınlatılır (rampa gecede olabilir)
-      const P = this.h.padOf(this.sel.rocket);
-      const d = unit(E.mtv(E.earthIcrfToItrf(x.t), ecfFromGeodetic(P.lat, P.lon, 0)));
-      const east = unit(E.cross([0, 0, 1], d)), north = E.cross(d, east), v = unit(E.add(d, E.scale(north, -0.12)));
-      a = { az: Math.atan2(v[1], v[0]), el: Math.asin(Math.max(-1, Math.min(1, v[2]))) };
-      if (W.earthU && W.earthU.sunDir) W.earthU.sunDir.value.set(...unit(E.add(E.add(E.scale(d, 0.8), E.scale(east, 0.5)), E.scale(north, 0.3))));
-      this.placePin('pad', E.scale(d, E.R_E * 1.001), P.name, [0, 0, 0]); show.add('pad');
+      a = rampaBakisi(this, x.t); show.add('pad');
     } else if (c.sun) {                                                            // Dünya: Güneş tarafından, gece–gündüz sınırı kenarda; yavaşça döner
       const sv = unit(E.sunPos(x.t));
       a = { az: Math.atan2(sv[1], sv[0]) + c.off + (c.spin || 0) * c.t, el: Math.max(-0.6, Math.min(0.6, Math.asin(sv[2]))) + 0.18 };

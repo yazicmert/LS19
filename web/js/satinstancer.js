@@ -5,7 +5,7 @@
 // PX'e büyütülen (gerçek boyutu PX pikselden küçük) uydular ailenin uzak sürümüyle (farGeometry: aileye göre 2,5–6 kat az üçgen) çizilir:
 // 13 piksellik bir uyduda kaburga şeritleri ve 12 dilimli silindirler seçilmez (kaburgalar piksel altında kalır, panele renk olarak karışır). Gerçek (NASA) modeli olan uydular yakınlaşınca SatModels'e bırakılır.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltf } from './modeldoku.js';
 import { FAMILIES, FAMILY_KEYS, FAMILY_DIR } from './satfamilies.js';
 
 const MAX_INST = 1500;           // aynı anda en çok model
@@ -137,12 +137,12 @@ export class SatInstancer {
   // Aile modelleri birbirinden bağımsız iner; inmeyenler artan aralıkla yeniden denenir. Eksik ailenin uyduları o sürede genel uydu gövdesiyle (o da
   // yoksa kutuyla) çizilir: noktalar yakında topluca gizlendiği için modeli olmayan uydu tamamen görünmez kalırdı.
   async loadAll(araliklar = [20e3, 60e3, 300e3, 900e3]) {
-    const loader = new GLTFLoader(), eksik = () => FAMILY_KEYS.filter((k) => !FAMILIES[k].kod && !FAMILIES[k].cizilmez && (!this.fam.has(k) || this.fam.get(k).yedek));
+    const eksik = () => FAMILY_KEYS.filter((k) => !FAMILIES[k].kod && !FAMILIES[k].cizilmez && (!this.fam.has(k) || this.fam.get(k).yedek));
     for (let k = 0; ; k++) {
       let sira = Promise.resolve();                                                    // modeller peş peşe gelir: her biri ayrı görevde hazırlanır, aralarında kare çizilebilir
       await Promise.all(eksik().map(async (key) => {
         try {
-          const g = await loader.loadAsync(FAMILY_DIR + key + '.glb');
+          const g = await gltf().loadAsync(FAMILY_DIR + key + '.glb');
           await (sira = sira.then(() => new Promise((r) => setTimeout(r, 4))));
           let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
           if (!mesh) return;

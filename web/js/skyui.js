@@ -18,7 +18,6 @@ export class SkyClock {
   constructor() { this.live(); }
   nowMs() { return this.paused ? this.baseMs : this.baseMs + (performance.now() - this.baseReal) * this.rate; }
   rebase() { this.baseMs = this.nowMs(); this.baseReal = performance.now(); }
-  setRate(r) { this.rebase(); this.rate = r; this.paused = false; }
   pause(on) { this.rebase(); this.paused = on; }
   live() { this.baseMs = Date.now(); this.baseReal = performance.now(); this.rate = 1; this.paused = false; }
   shift(ms) { this.rebase(); this.baseMs += ms; }

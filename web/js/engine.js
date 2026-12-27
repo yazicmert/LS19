@@ -347,8 +347,6 @@ function profInt(pr, x, tail) {
 }
 // [a, b] aralığında profilin ortalaması
 export const profMean = (pr, a, b, tail = false) => (b - a < 1e-12 ? profAt(pr, a, tail) : (profInt(pr, b, tail) - profInt(pr, a, tail)) / (b - a));
-// tail: kesmeden sonraki ∫ f dτ (s; kuyruk itkisi = T · bu); ramp: tam itkiye göre eksik ∫ (1 − f) dτ (s)
-export const profImpulse = (pr, tail = true) => { const e = pr[pr.length - 1][0]; return tail ? profInt(pr, e, true) : e - profInt(pr, e, false); };
 export class Propagator {
   // opts.nbody: durumu N-cisim çerçevesine ('N') alır; etki küresi geçişi yapılmaz
   constructor(state, vehicle, hMaxCoast = 900.0, hMaxBurn = 1.0, opts = {}) {

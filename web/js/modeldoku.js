@@ -9,6 +9,8 @@
 //    normali köşe sırasına göre çevirir, yani bu uyduların Güneş gören yüzü kara, gölgede kalan yüzü aydınlık çıkıyordu.
 // Sınama: test_modeldoku.js.
 import { BufferAttribute } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const ANIZOTROPI = 8;
 const _k = (a, i) => [a.getX(i), a.getY(i), a.getZ(i)];
@@ -42,3 +44,7 @@ export function modelDoku(kok, { metalTavan = null, gecirgen = false } = {}) {
   });
   return kok;
 }
+// sitenin tek glTF yükleyicisi; modelIndir: dosyayı indirir, malzeme ayarı yapılmış sahnesini döndürür
+let _gltf = null;
+export const gltf = () => (_gltf ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
+export const modelIndir = async (yol, secenek) => modelDoku((await gltf().loadAsync(yol)).scene, secenek);

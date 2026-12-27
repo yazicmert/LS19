@@ -154,6 +154,3 @@ export function scanPath(pts, open = {}, env = envAt) {
   return out;
 }
 
-// İstasyonun Dünya üstündeki kapsama dairesinin merkez açısı (rad): araç altKm irtifasındayken istasyonun onu minEl üstünde gördüğü alt nokta bölgesi
-// (küresel Dünya; passes.js footprint ile aynı geometri). Yer izi ve istasyon daireleri için.
-export function coverageAngle(altKm, minElDeg) { const e = minElDeg * D2R; return Math.acos(Math.min(1, (WGS84_A * Math.cos(e)) / (WGS84_A + Math.max(0, altKm)))) - e; }

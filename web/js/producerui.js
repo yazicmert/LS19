@@ -726,7 +726,6 @@ export class ProducerDesk {
       grp('Kamera', 'cam', OPT.cam.filter((v) => v !== 'custom'), CAM_LABEL, CAM_TIP), grp('Uzunluk', 'len', ORDER.len, LEN_LABEL));
     pane.append(el('p', 'pd-note', 'Kısayollar: Del klibi çıkarır ya da ekler · Ctrl+C / Ctrl+V klip ayarlarını kopyalar · + / − uzunluk · çift tık önizler · sağ tık menü.'));
   }
-  focusChapter(k) { this.selectClip(k); const h = this.panes.ch.querySelector(`.pd-ci[data-k="${k}"] .pd-cititle`); if (h) h.focus(); }
   // Program monitörü: seçili klibin başlık kartı, seçilen yazı tipi, renk, yer ve ekran oranıyla (yazılar sekmesindeki ayarlar burada canlı görünür)
   buildMonitor() {
     const mon = el('section', 'pd-mon'); mon.setAttribute('aria-label', 'Program monitörü');

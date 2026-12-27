@@ -1,10 +1,8 @@
 // Kalkış sahnesi (scene.js'ten ayrıldı; World'e karıştırılır): tam fırlatma aracı, rampa ve çok çözünürlüklü yer görüntüsü + kabartma (padground.js), Preetham gökyüzü,
 // alev ve alev ışığı, kalkış bulutu, ayrılan kademeler ve kalkış yayını kamerası (LAUNCH: yer → takip → araç üstü; kurgu launchcam.js'te).
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeLaunchVehicle, splitAbove, LAS_Y } from './rocketmodels.js';
-import { modelDoku } from './modeldoku.js';
+import { modelIndir } from './modeldoku.js';
 import { LaunchSmoke } from './launchfx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildPad, foldArm, padRoll, ML } from './padmodels.js';
@@ -159,12 +157,11 @@ export class AscentView {
   // Mobile Launcher dosyada tam metal (metalik = 1) ama yerde ortam yansıması yok: boyalı çelik gibi mat çizilir (VAB ve Crawler'da da öyle: tools/ksc_modelleri.mjs)
   _glb(k, f) {
     const C = this._lvCache || (this._lvCache = {});
-    return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => {
-      modelDoku(g.scene, { metalTavan: k === 'ml' ? 0 : null });
-      if (k === 'saturnv') splitAbove(g.scene, LAS_Y, 'las');                               // kaçış kulesi ayrı parça (T+3:18'de atılır)
-      if (k === 'ml') foldArm(THREE, g.scene);                                            // ekip erişim kolu kalkışta geri çekilmiştir
-      g.scene.traverse((o) => { if (!o.isMesh) return; o.geometry.userData.ortak = true; for (const m of [].concat(o.material)) m.userData.ortak = true; });
-      return g.scene;
+    return C[k] || (C[k] = modelIndir(this.base + f, { metalTavan: k === 'ml' ? 0 : null }).then((g) => {
+      if (k === 'saturnv') splitAbove(g, LAS_Y, 'las');                               // kaçış kulesi ayrı parça (T+3:18'de atılır)
+      if (k === 'ml') foldArm(THREE, g);                                            // ekip erişim kolu kalkışta geri çekilmiştir
+      g.traverse((o) => { if (!o.isMesh) return; o.geometry.userData.ortak = true; for (const m of [].concat(o.material)) m.userData.ortak = true; });
+      return g;
     }).catch(() => { delete this._lvCache[k]; return null; }));
   }
   // kalkış ön yüklemesi: setAscent'in beklediği her şey (roket ve rampa modelleri, gökyüzü gölgelendiricisi) ve rampa çevresi (uydu görüntüsü, kabartma,

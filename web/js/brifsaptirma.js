@@ -7,11 +7,11 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
+import { rampaBakisi } from './rampabakis.js';
 import { DF_STEPS, TARGETS, METHODS, METHOD_ORDER, methodDv, caFacts, recommendCa, recommendRocket, recommendDf, reasonsDf, dfTimeline, kineticBest, activeRocket, parcalar } from './brifsaptirmatext.js';
 import { kmText, caDist, sizeText, dateLong, leadText, needText, sig, disruptionOf, not3b } from './labtext.js';
 import { rocketOf } from './rockets.js';
 import { fmt } from './format.js';
-import { ecfFromGeodetic } from './geo.js';
 import { t as tr } from './i18n.js';
 
 const SEEN = 'ls19.brifing.saptirma';
@@ -292,7 +292,7 @@ export class DeflectBrief extends BriefShell {
 
   // ---------------------------------------------------------------- 3B sahne
   aim(c, x, show) {
-    const W = this.h.world, A = this.A, t = x.t, D = this.dui;
+    const A = this.A, t = x.t, D = this.dui;
     let a = null;
     if (c.sys) {                                                                   // Güneş sistemi: Dünya ve hedefler işaretli; Hangi asteroit? adımında dokununca seçilir
       this.placePin('E', [0, 0, 0], 'Dünya'); show.add('E');
@@ -311,12 +311,7 @@ export class DeflectBrief extends BriefShell {
       const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
       a = { az: Math.atan2(d[1] * B1[1] + d[2] * B1[2], d[0]) + 0.7, el: Math.max(-1.2, Math.min(1.2, Math.asin(d[1] * B2[1] + d[2] * B2[2]) + 0.25)) };
     } else if (c.pad && this.h.padOf && this.sel.rocket) {                          // rampa (Ay brifingiyle aynı bakış): Dünya üzerinde ortada, stüdyo ışığı
-      const P = this.h.padOf(this.sel.rocket);
-      const d = unit(E.mtv(E.earthIcrfToItrf(t), ecfFromGeodetic(P.lat, P.lon, 0)));
-      const east = unit(E.cross([0, 0, 1], d)), north = E.cross(d, east), v = unit(E.add(d, E.scale(north, -0.12)));
-      a = { az: Math.atan2(v[1], v[0]), el: Math.asin(Math.max(-1, Math.min(1, v[2]))) };
-      if (W.earthU && W.earthU.sunDir) W.earthU.sunDir.value.set(...unit(E.add(E.add(E.scale(d, 0.8), E.scale(east, 0.5)), E.scale(north, 0.3))));
-      this.placePin('pad', E.scale(d, E.R_E * 1.001), P.name, [0, 0, 0]); show.add('pad');
+      a = rampaBakisi(this, t); show.add('pad');
     } else if (c.flyby) {                                                          // Dünya yakını: yakın geçişin yolu, yer eşzamanlı kuşak, Ay'ın yörüngesi
       const ca = D.cas[this.sel.ca], res = c.result && this.res && this.res.key === this.resKey() ? this.res.r : null;
       const P = res ? res.pathN : this.path && this.path.ca === this.sel.ca ? this.path.pts : null;

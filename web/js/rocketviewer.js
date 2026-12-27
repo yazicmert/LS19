@@ -3,10 +3,8 @@
 // Etkileşim: sürükle → döndür, tekerlek / iki parmak → yakınlaş; dokunulmazsa yavaşça kendi ekseninde döner. Yanında ölçek için 1,8 m'lik insan silueti.
 import { KareHizi } from './karehizi.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeLaunchVehicle } from './rocketmodels.js';
-import { modelDoku } from './modeldoku.js';
+import { modelIndir } from './modeldoku.js';
 
 export class RocketViewer {
   constructor(canvas) {
@@ -51,8 +49,7 @@ export class RocketViewer {
     try {
       if (model.kind === 'glb') {
         onState('Model yükleniyor…');
-        this.loader = this.loader || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-        o = modelDoku((await this.loader.loadAsync(model.file)).scene);
+        o = await modelIndir(model.file);
       } else o = makeLaunchVehicle(model.key);
     } catch (e) { if (id === this.loadId) onState('Model yüklenemedi'); return; }
     if (id !== this.loadId || !o || this.disposed) return;

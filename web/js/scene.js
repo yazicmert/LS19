@@ -1,8 +1,6 @@
 // LS19 görüntüleyici: tek sahne, gerçek ölçek (1 birim = 1 km), kamera merkezli çizim + logaritmik derinlik.
 // Dünya, Ay, Güneş, yıldızlar ve araç gerçek konum/yönelimlerinde; her kare fizikten gelen durumla güncellenir.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeUpperStage } from './rocketmodels.js';
 import { rocketOf } from './rockets.js';
 import * as E from './engine.js';
@@ -17,7 +15,8 @@ import { SkyView } from './skyview.js';
 import { SurfaceView, EARTH_E2 } from './surfaceview.js';
 import { VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE, earthshine } from './bodyshaders.js';
 import { patchRanges } from './bodyband.js';
-import { sphereGeometry, releaseAfterUpload, pickLod, chordSag as sag, screenErr, m3ToQuat, glowTexture, ringTexture, unit3, conicEach, conicPoints, SUN_I } from './scenegeom.js';
+import { etiketYap, halkaIsareti } from './screenlabel.js';
+import { sphereGeometry, releaseAfterUpload, pickLod, chordSag as sag, screenErr, m3ToQuat, glowTexture, unit3, conicEach, conicPoints, SUN_I } from './scenegeom.js';
 import { mixin } from './mixin.js';
 import { meter, adapt, sunVisible } from './pozlama.js';
 
@@ -26,7 +25,7 @@ import { PLANETS, poleVec, PLANET_VIS, planetMaterial, atmosphereMesh, ringMater
 import { makeSpaceEnv, ENV_HALF_DEG, makePlume, plumeGeometry, setPlume, plumeTick, makeGlow, Particles } from './fx.js';
 import { PointStore, synodicBasis, moonSynodic, fillMoonSynodic } from './pointstore.js';
 import { mergeByMaterial } from './meshmerge.js';
-import { modelDoku } from './modeldoku.js';
+import { modelIndir } from './modeldoku.js';
 import { loadTextures, lowMemory } from './texload.js';
 import { TEX, UPGRADE, laterKeys, moonFirst, vehicleFirst } from './texplan.js';
 
@@ -190,8 +189,8 @@ export class World {
   }
   // araç modelleri: istenen türler → { tür: sahne } (inmeyen tür yok)
   async fetchModels(kinds, tick = () => {}) {
-    const gl = new GLTFLoader(), M = {}; gl.setMeshoptDecoder(MeshoptDecoder);
-    await Promise.all(kinds.map((k) => gl.loadAsync(`${this.base}models/${k}.glb`).then((g) => { M[k] = modelDoku(g.scene); tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
+    const M = {};
+    await Promise.all(kinds.map((k) => modelIndir(`${this.base}models/${k}.glb`).then((g) => { M[k] = g; tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
     return M;
   }
   // eksik modelleri indir ve yerlerine koy → hepsi geldi mi
@@ -449,9 +448,7 @@ export class World {
     // uzay ortamı (earthshine/moonshine IBL): yalnız dolaylı ışık; Güneş DirectionalLight
     this.env = makeSpaceEnv(this.renderer); this.scene.environment = this.env.earth; this.scene.environmentIntensity = 0;
     // işaretçiler
-    const ring = ringTexture();
-    const mk = (color, size) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ring, color, sizeAttenuation: false, depthTest: false, toneMapped: false }));
-      s.scale.set(size, size, 1); s.renderOrder = 10; S.add(s); return s; };
+    const mk = (renk, boy) => halkaIsareti(S, { renk, boy, sira: 10, cizgi: 6.4, yaricap: 23.04, nokta: 7.68 });
     this.makeMarker = mk; this.debrisMarkers = new Map();                // ayrılan her kademenin işaretçisi ve (adlı) etiketi update'te yaratılır
     this.vehMarker = mk(0xffd27a, 0.022); this.siteMarker = mk(0x7ee0a8, 0.016);
     // sinematik geniş çekimlerde aracın ışıltısı (sabit açısal boyutlu HDR sprite; bloom'u besler)
@@ -482,7 +479,7 @@ export class World {
     const PC = { 1: 0xb1a79a, 2: 0xe8cf94, 3: 0x5fb0ff, 5: 0xe0764a, 6: 0xd8b98d, 7: 0xe6d49a, 8: 0x9fe0e6, 9: 0x6f8fff, 10: 0xb0a090 };
     for (const i of [1, 2, 3, 5, 6, 7, 8, 9, 10]) {
       const m = mk(PC[i], i === 3 ? 0.012 : 0.009), o = line(361, PC[i], 0.55);
-      const d = document.createElement('div'); d.className = 'lbl'; d.textContent = i === 3 ? 'Dünya–Ay' : BODIES[i].name; this.labelsEl.appendChild(d);
+      const d = etiketYap(this.labelsEl, 'lbl', i === 3 ? 'Dünya–Ay' : BODIES[i].name);
       const pl = { i, m, o, d }, info = PLANETS[i];
       if (info) {
         const vis = PLANET_VIS[i], pv = poleVec(info.pole); pl.vis = vis;
@@ -509,7 +506,7 @@ export class World {
     }
     // etiketler
     for (const [k, txt] of [['stagetag', ''], ['earth', 'Dünya'], ['sun', 'Güneş'], ['moon', 'Ay'], ['veh', 'Araç'], ['site', 'Apollo 11 iniş yeri'], ['emb', 'Dünya–Ay kütle merkezi'], ['lp', 'L1'], ['lp2', 'L2']]) {
-      const d = document.createElement('div'); d.className = 'lbl lbl-' + k; d.textContent = txt; this.labelsEl.appendChild(d); this.labels[k] = d;
+      this.labels[k] = etiketYap(this.labelsEl, 'lbl lbl-' + k, txt);
     }
   }
 
@@ -957,8 +954,7 @@ export class World {
     for (const d of extra.debris || []) {
       let e = this.debrisMarkers.get(d.id);
       if (!e) {
-        const el = document.createElement('div'); el.className = 'lbl lbl-stage'; el.textContent = d.name || 'Kademe'; this.labelsEl.appendChild(el);
-        e = { mk: this.makeMarker(0x9aa3b5, 0.014), key: 'deb' + d.id }; this.labels[e.key] = el; this.debrisMarkers.set(d.id, e);
+        e = { mk: this.makeMarker(0x9aa3b5, 0.014), key: 'deb' + d.id }; this.labels[e.key] = etiketYap(this.labelsEl, 'lbl lbl-stage', d.name || 'Kademe'); this.debrisMarkers.set(d.id, e);
       }
       const far = norm(sub(d.r, eye)) > 1.5; e.mk.visible = far; rel(d.r, e.mk.position); this.placeLabel(e.key, d.r, far, 12); seenMk.add(d.id);
     }

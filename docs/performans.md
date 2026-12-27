@@ -1013,3 +1013,21 @@ Ekran kartının yükü burada ölçülemez; onu saniyedeki kare sayısı temsil
 **Veri inerken.** İndirme, çözme ve birleştirme zaten iş parçacıklarında (§21). İşlemci 4 kat yavaşlatıldığında Canlı Gökyüzü'ne girişte en uzun ana iş parçacığı görevi 207 ms (asteroit dizinlerinin kurulumu), Ay görevini başlatırken 317 ms (ilk çizim).
 
 Kalan: gerçek ekran kartında sıcaklık ve güç ölçülmedi. `?olcum=1` göstergesi artık planın hâlini de yazar (ör. "dingin 1/4").
+
+## 24. Aralık 2026: 3B gösterimde tek kaynak
+
+3B katmanlar farklı zamanlarda yazıldığı için aynı iş birkaç dosyada ayrı ayrı duruyordu. Birleştirilenler:
+
+| Ortak iş | Tek yeri | Önceki yerleri |
+|---|---|---|
+| Nokta bulutu: gölgelendirici, konumların istenmesi ve ilerletilmesi, fareyle seçim, seçili cismin halkası, etiketi, çizgisi | `noktabulutu.js` | `satlayer.js`, `asteroids.js` |
+| Halka işareti ve HTML etiketi | `screenlabel.js` | `scene.js`, `satlayer.js`, `asteroids.js`, `tracker.js` |
+| glTF yükleyici (indir + malzeme ayarı) | `modeldoku.js` `gltf`, `modelIndir` | altı dosya |
+| Ay yükseklik haritasını okuyan GLSL | `bodyshaders.js` `GLSL_YUKSEKLIK` | köşe ve parça gölgelendiricisinde ayrı kopya |
+| Brifinglerin rampa bakışı | `rampabakis.js` | `brifing.js`, `brifsaptirma.js` |
+
+Hiçbir yerden çağrılmayan on işlev silindi. Yeni bir nokta katmanı (ör. enkaz) `NoktaBulutu`'ndan türetilir; yalnız kendi boy ve görünürlük kuralını yazar.
+
+**Görüntü denetimi.** Eski ve yeni sürüm aynı anda, aynı veriyle çizildi; 11 sahne piksel piksel karşılaştırıldı: altı gök sahnesi (Dünya, seçili ISS, yakın, Güneş sistemi, Eros, yerden bakış)
+ile Ay, yakın Ay, araç, kalkış ve rampa brifingi. Fark 256 basamaklı renkte en çok 1; denenen 260 ekran noktasında tıklanan uydu ve asteroit aynı. Brifingin kamera geçişi zamana bağlıdır: eski sürüm kendi iki çekiminde de ayrışır,
+aynı ana denk gelen çekimlerde fark sıfırdır.
