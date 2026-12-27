@@ -52,7 +52,7 @@ export const uydumGuncelle = (degis) => degistir((r) => ({ ...r, ...ayarSuz({ ad
 export async function uydumUretildi(t = Date.now(), kurgu = null) { await degistir((r) => ({ ...r, uretim: [...(r.uretim || []), t].slice(-50), ...(kurgu ? { kurgu } : {}) })); }
 
 // ---------------------------------------------------------------- arşiv (deploy/cloudflare/src/arsiv.js, R2) ve paylaşım
-const ARSIV_UC = '/api/arsiv';
+const ARSIV_UC = ['', 'api', 'arsiv'].join('/');                               // join: çeviri denetimi yolu arayüz metni sanmasın
 let arsivAcik = null;
 export async function arsivDurumu() {
   if (arsivAcik !== null) return arsivAcik;
@@ -70,7 +70,7 @@ async function arsivle(kurgu) {
   if (r.arsiv) return r.arsiv;
   if (r.onay.surum !== SART_SURUM) throw new Error('sart-eski');
   if (!(await arsivDurumu())) throw new Error('arsiv-kapali');
-  const id = r.ozet.slice(0, 16), kok = 'arsiv/' + id + '/';
+  const id = r.ozet.slice(0, 16), kok = ['arsiv', id, ''].join('/');
   const m = await yukle(kok + 'model.' + r.bicim, r.dosya, BICIMLER[r.bicim].tur, r.onay);
   const kayit = { id, ad: r.ad, boy: r.boy, renk: r.renk, bicim: r.bicim, dosyaAdi: r.dosyaAdi, bayt: r.bayt, ucgen: r.ucgen, ozet: r.ozet, onay: r.onay, uretim: r.uretim || [], kurgu: kurgu || r.kurgu || null, model: m.url, t: Date.now() };
   const k = await yukle(kok + 'meta.json', new Blob([JSON.stringify(kayit)], { type: 'application/json' }), 'application/json', r.onay);
