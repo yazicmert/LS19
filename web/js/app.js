@@ -63,6 +63,7 @@ import { $ } from './uiutil.js';
 import { workerOpts, isEn, setLang, hataMetni, t as tr } from './i18n.js';
 import { saat, tarih, fark } from './gecissaati.js';
 import { enEskiT } from './launchdata.js';
+import { olculenHiz } from './veriindir.js';
 import { installGlossary } from './glossary.js';
 import { Launches } from './launches.js';
 import { LaunchCal } from './launchcal.js';
@@ -251,9 +252,14 @@ async function boot() {
       EO.loadEarthOrientation(eo);
       const now = etOf(tOfUtcMs(Date.now()));
       await Promise.all([eph.ensure(now - 2 * 86400, now + 2 * 86400), Number.isFinite(d0) ? eph.ensure(...missionEtWindow(tOfUtcMs(d0) - 86400)) : null]);
-      S.K = { spk: eph.spk, pck: eph.pck, eph, eo, defs };
+      S.K = { spk: eph.spk, pck: eph.pck, eph, eo, defs }; if (S.sats) uyduSaati();
     });
-  await world.load('./', (f, name) => { $('#loadBar').style.width = (100 * f).toFixed(0) + '%'; $('#loadMsg').textContent = 'Yükleniyor: ' + name; });
+  const dokular = world.load('./', (f, name) => { $('#loadBar').style.width = (100 * f).toFixed(0) + '%'; $('#loadMsg').textContent = 'Yükleniyor: ' + name; });
+  // sayfa uyduları gösteren bir görünümle açılıyor: liste dokularla birlikte istenir, örtü kalkınca uydular yerinde olsun. Yavaş bağlantıda (liste ~1,1 MB, 2 sn'den uzun)
+  // dokulardan sonra: örtü gecikmesin. Saklı liste hiç beklemez
+  const r0 = acilis(q0);
+  if (r0 && (r0.view === 'sky' || r0.exp === 'carpma') && q0.get('sats') !== '0') uyduKatmani().basla(olculenHiz(performance.getEntriesByType('resource')) > 5 ? null : dokular).catch(() => { /* load yeniden dener ve bildirir */ });
+  await dokular;
   $('#loadMsg').textContent = 'JPL efemeris çekirdekleri yükleniyor…';
   await kp;
   const q = tamAdres().searchParams, L = ayStateFromLink(q, { profiles: PROFILES, validSite });
@@ -310,12 +316,17 @@ function syncAyUrl() { if (!window.history || !history.replaceState) return; con
 // hazır olur olmaz. Ay görevinde hiç kurulmaz: orada uydu/asteroit çizilmez; kurulum gereksiz modül, model ve veri indirmesi demekti (docs/performans.md §15).
 // Uydular Canlı Gökyüzü'nde ve Çarpma riski deneyinde çizilir; saptırma ve Lagrange deneyleriyle açılışta uydu verisi inmez, ilk gerektiğinde istenir (uyduYukle)
 let skyInit = false, uyduYukle = null;
+// Uydu katmanı (iş parçacığıyla). Uyduları gösteren bir görünümle açılışta erken kurulur (boot): iş parçacığının modülleri ana iş parçacığı üzerinden yüklenir, o da
+// ilk çizimde saniyelerce meşguldür; geç kurulursa liste örtü kalkmadan okunmaya başlayamaz (docs/performans.md §27)
+const uyduKatmani = () => S.sats || (S.sats = new SatLayer(world.scene, $('#labels')));
+const uyduSaati = () => { const ms = clock.nowMs(); uyduKatmani().eoVer(S.K.eo, ms, tOfUtcMs(ms)); };
 const uyduGorunur = () => S.VIEW !== 'lab' || labui.page === 'carpma';
 function initSky() {
   if (skyInit || !S.K) return; skyInit = true;
   const q = new URLSearchParams(location.search);
   // canlı uydular ve asteroitler (yerel sunucu ya da bulut vekili üzerinden); 10 dakikada bir sürüm denetimi
-  S.sats = new SatLayer(world.scene, $('#labels'), S.K.eo); ui.bindSats(S.sats);
+  ui.bindSats(uyduKatmani());
+  uyduSaati(); if (q.get('sats') !== '0' && uyduGorunur()) S.sats.basla().catch(() => { /* load yeniden dener ve bildirir */ });          // sürüm yanıtı beklenmeden
   S.asts = new AsteroidLayer(world.scene, $('#labels'));
   S.astui = new AstUI({ world, asts: S.asts, ui, getT: curT, focusOn, setCam: setSkyCam, openLab });
   deflect = new DeflectUI({ world, asts: S.asts, getT: curT, setCam: setSkyCam }); S.astui.deflect = deflect; deflect.onCatalog();
@@ -1085,6 +1096,7 @@ ui.onProfile = (key) => {
   ui.setConfig(PROFILES[key].cfg);
   startDesign($('#dateInput').value || DEFAULT_DATE);
 };
+const acilis = (q) => resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab: q.get('tab'), tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });          // adresteki görünüm
 function applyUrlParams() {
   const q = tamAdres().searchParams;
   const cam = secenekParam(q, 'cam', ['AUTO', ...Object.keys(CAM_DEFAULT)]), seek = sayiParam(q, 'seek'), wp = sayiParam(q, 'warp', 0);      // geçersiz değer yok sayılır (girdi.js)
@@ -1095,7 +1107,7 @@ function applyUrlParams() {
   // ?mode=sky | lab [&exp=ay|saptirma]; eski adresler: ?mode=mission → Laboratuvar › Ay görevi, ?tab=<görev sekmesi> → Ay görevi, ?tab=saptirma → saptırma
   // yer adresten ya da (yenilemede) geçmiş kaydından gelir; önceki ziyaretin yeri hatırlanmaz: yeni açılış ana sayfadan başlar
   const tab = q.get('tab');
-  const r = resolveView({ mode: q.get('mode'), exp: q.get('exp'), tab, tabOwner: (t) => (ui.isSkyTab(t) ? 'sky' : ui.isMissionTab(t) ? 'mission' : null) });
+  const r = acilis(q);
   if (r) setWorkspace(r.view, false, r.exp); else syncWorkspace(false);                     // değer yok: açılış deney merkezi (HTML ilk durumu; motor ve araç görünürlüğü eşlenir)
   if (tab) ui.setTab(tab);
   const sc = secenekParam(q, 'skycam', Object.keys(SKY_CAM)); if (sc) setSkyCam(sc);

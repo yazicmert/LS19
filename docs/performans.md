@@ -243,6 +243,8 @@ PSNR, sitenin kullandığı çeviriciyle (three r170 `basis_transcoder`) çözü
 
 ### 12.2.2 Uydu listesi sütunlu (`api/gp?group=active&fmt=col`, `js/gpdata.js` `ommFromColumns`)
 
+> Kaldırıldı (Aralık 2026, §27): yalnız yerel sunucu üretiyordu, yayında hiç kullanılmadı; liste artık satır satır çözülerek geldikçe gösteriliyor.
+
 Etkin uydu listesi (CelesTrak OMM JSON, ~16.900 uydu, her biri 17 alanlı nesne) her açılışta iniyordu: ham 7,1 MB, gzip 1,09 MB; tarayıcı 7 MB'lık metni ana iş parçacığında ayrıştırıyordu. Vekil artık `&fmt=col` ile sütunlu verir (`{ n, cols: { ALAN: [değerler] } }`, alan adları bir kez): ham **2,7 MB**, aktarım **0,75 MB** (yerel ölçüm, gerçek liste; −%31). İstemci (`satlayer.js`) sütunları OMM nesnelerine geri açar; GitHub kopyası, doğrudan CelesTrak ve SupGP dizi olarak kalır. Varsayılan biçim değişmedi: dağıtım sırasında açık kalan eski sekmeler `fmt` göndermez ve dizi alır. Sütunlu biçimi yerelde `sunucu.py` `omm_columns` üretir (aynı ham veri için bir kez çevrilir, bellekte tutulur); Cloudflare işlevi 10 ms CPU sınırı yüzünden ham diziyi verir, tarayıcı ikisini de açar. Testler: gidiş-dönüş kayıpsız (alan sırası dahil), eksik alan, bozuk biçim; vekil sütunlu yanıtı diziyle aynı açılır, gzip en az %20 küçük, GitHub kopyasına düşüşte de sütunlu; `sunucu.py` ile birebir aynı çıktı (`test_gpdata.js`, `test_api.js`).
 
 ### 12.2.3 Yayında JS/CSS küçültme (`tools/kucult.mjs`) ve parçalı testler
@@ -1108,3 +1110,41 @@ Canlı Gökyüzü saatinin duraklatma, hızlandırma ve kaydırma kodu silindi: 
 Yalnız yakından bakılan asteroitler değişti (dönme ve izleme uzaklığı düzeltmesi). Model dönüşümü altı uyduda, iki ayrı üçgen sınırıyla eski betikle bayt bayt aynı dosyayı üretir.
 
 **Bilerek birleştirilmeyenler.** Farklı kaynaklı yerçekimi sabitleri ve yarıçaplar, sıcak döngüdeki konum ilerletme kopyaları, kullanıcının yüklediği modelin ayrı yükleyicisi (güvenlik), kaynakların istek sınırları.
+
+## 27. Aralık 2026: Canlı Gökyüzü'nde uydular neden geç geliyordu
+
+**Neden.** Uydu iş parçacığı ancak dokular inip gökyüzü kurulunca açılıyor, liste `/api/surum` yanıtından sonra isteniyordu. 7 MB'lık dosya bütün olarak bekleniyor, konumlar ayrı bir gidiş dönüşle geliyor, operatör verisi
+katılınca ilk konumlar atılıp liste baştan kuruluyordu. Her ziyarette hepsi yeniden iniyordu.
+
+**Şimdi**
+
+| Ne | Nerede |
+|---|---|
+| Liste inerken satır satır çözülür; gelen uydular konumlarıyla hemen çizilir | `satveri.js` `satirlar`, `sats.js` `yolla` |
+| Son liste tarayıcıda saklanır (en çok 3 gün gösterilir). Sonraki ziyarette hemen çizilir; 2 saatten yeniyse yeniden indirilmez, eskiyse yaşı yazılır ve yenisi iner | `satveri.js` `sakliListe`, `sakla`; `satlayer.js` `basla`, `eski` |
+| İş parçacığı açılışta kurulur: modülleri ana iş parçacığı üzerinden yüklenir, o da ilk çizimde saniyelerce meşguldür | `app.js` `boot` |
+| Bir kez kurulan yörünge kaydı (SGP4) operatör verisi katılınca yeniden kurulmaz | `sats.js` `satrecOf` |
+
+**Cihaza göre ne değişir** (sonuç hepsinde aynı tam liste, aynı konumlar)
+
+- *Bağlantı:* sayfanın kendi dosyalarının iniş hızı ölçülür (`veriindir.js` `olculenHiz`). 5 Mbit/s üstünde liste dokularla birlikte, altında dokulardan sonra istenir: birlikte istenince 1,6 Mbit/s'de örtü 4–5 sn geç kalkıyordu.
+  `navigator.connection.downlink` kullanılmaz: 1,6 ile 50 Mbit/s arasında hep ~10 yazdı.
+- *İşlemci:* ara liste, önceki ara kurulumun bu cihazda ölçülen süresinin 4 katı geçince yenilenir (`satveri.js` `araVakti`).
+
+Liste tamamlanmadan `byId`, `omm`, `gp` boştur: geçişler, Çarpma riski ve arama eksik listeyle "yok" demez.
+
+**Ölçüm** (yerel h2 sunucu, başsız Chromium, yazılımla çizim; 16.994 uydu; eski ve yeni sırayla, 3'er koşu, ortanca, sn). Bağlantı hızı her ziyaretten önce ölçülüp doğrulandı. Sınırlar: işlemci yavaşlatması iş parçacığını
+etkilemez; tarayıcının HTTP önbelleği kapalıydı, yani "tekrar"da dokular yeniden indi.
+
+| Profil | Ziyaret | Örtü kalkar | İlk uydular | Bütün uydular |
+|---|---|---|---|---|
+| Masaüstü, 50 Mbit/s | ilk | 4,1 → 4,7 | 5,8 → 4,7 | 5,8 → 4,7 |
+| | tekrar | 4,1 → 4,3 | 5,7 → 4,3 | 5,7 → 4,3 |
+| Telefon, 9 Mbit/s, işlemci 4× yavaş | ilk | 8,9 → 9,7 | 12,8 → 9,7 | 12,8 → 9,7 |
+| | tekrar | 8,5 → 9,6 | 11,8 → 9,6 | 11,8 → 9,6 |
+| Aynı telefon, Laboratuvar'dan geçiş (tıklamadan sonra) | ilk | – | 8,5 → 1,7 | 8,5 → 7,5 |
+| | tekrar | – | 8,7 → 1,5 | 8,7 → 1,6 |
+| Yavaş telefon, 1,6 Mbit/s, işlemci 6× yavaş | ilk | 29,0 → 30,3 | 41,9 → 30,3 | 41,9 → 37,3 |
+| | tekrar | 29,5 → 29,2 | 42,3 → 29,2 | 42,3 → 29,2 |
+
+**Bedeli:** uyduların ilk çizimi artık örtünün altında yapılır; örtü bu yüzden 1,3 sn'ye kadar geç kalkar. 3B uydu modelleri masaüstünde 0,3–1,1 sn, telefonda (doğrudan açılış) 0,4–0,9 sn geç gelir.

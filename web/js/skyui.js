@@ -119,7 +119,7 @@ export class SkyUI {
         ...(this.sats.yasMs() > ESKI_MS ? [mk('div', 'veri-eski', `Yörünge verisi ${yasMetni(this.sats.yasMs())} önce alındı; geçiş saatleri kayabilir.`)] : []));
     } else el.replaceChildren(mk('div', 'k', 'Sonraki görünür geçiş'), mk('div', null, UST_DURUM[this.gecisDurumu()]));
     const nu = this.sats.n ? fmt(this.sats.n, 0) : '—', na = this.asts.n ? fmt(this.asts.n, 0) : '—';                       // inmeyen katman 0 değil —
-    $('#skyCounts').textContent = this.asts.n && this.asts.kumeHatasi() ? `${nu} uydu · ${na} asteroit (eksik)` : `${nu} uydu · ${na} asteroit`;
+    $('#skyCounts').textContent = (this.asts.n && this.asts.kumeHatasi() ? `${nu} uydu · ${na} asteroit (eksik)` : `${nu} uydu · ${na} asteroit`) + (this.sats.eski ? ' · ' + t('uydu listesi {0} önce alındı', yasMetni(this.sats.yasMs())) : '');
     if (performance.now() - this.lastList > 1000) { this.lastList = performance.now(); this.renderWatchValues(ms); }
   }
 

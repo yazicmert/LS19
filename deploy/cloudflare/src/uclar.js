@@ -68,9 +68,8 @@ async function celestrakListesi(b, { key, mirrorFile, url, etiket }) {
 }
 const celestrakYaniti = (r) => akistan(r, { maxAge: 600, swr: 6 * PERIODS.gp, headers: zamanBasligi(r.meta.veriT) });
 
-// /api/gp?group=active[&fmt=col] · /api/gp?catnr=N
-// fmt=col: yerel sunucu sütunlu biçim ({ n, cols }) üretir; burada üretilmez, ham OMM dizisi döner (7 MB'lık JSON'u ayrıştırıp dönüştürmek
-// 10 ms CPU sınırını aşar). İstemci ikisini de açar (web/js/gpdata.js ommFromColumns: dizi gelirse olduğu gibi kullanır).
+// /api/gp?group=active · /api/gp?catnr=N
+// Liste ham OMM dizisi olarak akar; tarayıcı satırları geldikçe çözer (web/js/satveri.js satirlar)
 export async function gp(b) {
   if (b.q.has('catnr')) return tekUydu(b, b.q.get('catnr'));
   const group = b.q.get('group') || 'active';

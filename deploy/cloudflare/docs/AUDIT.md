@@ -20,7 +20,7 @@ the Vercel Blob client) were removed in 2026-12.
 | 9 | Per-process JPL serial queue (`jplSerial`) assumes one long-lived process | `api/_lib.js` | Kept per isolate for the small live queries (sbdb, horizons). Heavy JPL queries (asteroid sets, Sentry) run **sequentially in one GitHub Actions job** (`veri/yayimla.mjs`) |
 | 10 | CelesTrak direct + private mirror fallback per request | `api/_lib.js celestrakOrMirror` | Mirror first when the token is set (the mirror is refreshed every 2 h centrally, which respects CelesTrak's rule regardless of how many data centres ask). CelesTrak direct only as fallback, cached 2 h per data centre |
 | 11 | Launch Library 2 queried per Vercel region every 30 min | `api/launches.js` | Workers never call LL2: shared egress IPs would exhaust the anonymous 15/hour/IP limit. Catalogue built in GitHub Actions (up to 4 runs/h); Function falls back to RocketLaunch.Live, then the browser asks LL2 itself (existing client behaviour) |
-| 12 | `fmt=col` column transform of the 7 MB OMM list (`ommColumns`) | `api/gp.js` | Not done in the Function (parse + transform of 7 MB > 10 ms CPU). Raw OMM array streamed; `web/js/gpdata.js ommFromColumns` already accepts arrays (line 64). Transfer: 1.07 MB vs 0.74 MB gzip |
+| 12 | `fmt=col` column transform of the 7 MB OMM list (`ommColumns`) | `api/gp.js` | Not done in the Function (parse + transform of 7 MB > 10 ms CPU). Raw OMM array streamed; the browser parses rows as they arrive (`web/js/satveri.js satirlar`). Transfer: 1.07 MB vs 0.74 MB gzip |
 | 13 | `@vercel/blob` (`handleUpload`, `handleUploadPresigned`, `issueSignedToken`) + `web/lib/vercel-blob-client.esm.js` | `api/arsiv.js`, `web/js/usersat.js` | `src/arsiv.js` on R2 (optional, off by default); upload goes through the Function (PUT, streamed into R2). Client `r2` mode. See `R2.md` |
 | 14 | Share links accept only `*.public.blob.vercel-storage.com` | `web/js/usersart.js arsivAdresi` | Also accepts this site's own `/api/arsiv/d/arsiv/<id>/model-<16>.<ext>` (same origin only). Vercel URLs still accepted (old links keep working while the store exists) |
 | 15 | `git.deploymentEnabled.data: false` | `vercel.json` | Pages *Branch control*: exclude the `data` branch from previews |
@@ -66,7 +66,7 @@ checked by `deploy/cloudflare/test/run.mjs` in workerd.
 
 | Endpoint | Parameters and validation (unchanged) | Status codes | Body | Cloudflare source | Difference from Vercel |
 |---|---|---|---|---|---|
-| `/api/gp?group=` | group ∈ 12 names, default `active` | 200, 400, 503 | OMM JSON array | private mirror (`gp_active.json`) when token set, else CelesTrak; streamed | `fmt=col` returns the raw array (client accepts both); `X-LS19-Kaynak`, `X-LS19-T` (time of the data, ms) |
+| `/api/gp?group=` | group ∈ 12 names, default `active` | 200, 400, 503 | OMM JSON array | private mirror (`gp_active.json`) when token set, else CelesTrak; streamed | `fmt` is ignored; `X-LS19-Kaynak`, `X-LS19-T` (time of the data, ms) |
 | `/api/gp?catnr=` | `^\d{1,6}$`, ≥ 1 | 200, 400, 404 `{hata:'güncel yörünge verisi yok'}`, 503 | OMM array | CelesTrak, 2 h cache | none |
 | `/api/supgp?file=` | file ∈ 11 names | 200, 400, 503 | OMM array | mirror `sup_<f>.json`, else CelesTrak | none (`SupGP · …` source header kept) |
 | `/api/asteroids?set=` | `neo` \| `mb` | 200, 400, 503 | `{set, aciklama, kaynak, t, n, cols}` | prebuilt (`cf-veri`), gzip passthrough; build-time copy if GitHub refuses | data age up to 24 h + publish delay (Vercel: same 24 h bucket). No live fallback |
