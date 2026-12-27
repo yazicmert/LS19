@@ -13,6 +13,7 @@ const enCokHiz = (s, x) => Math.min(s.wmax || 20000, isBurn(x) ? YAKIS_HIZI : In
 // zaman hedefli çekimin bitişi; durum güdümlü çekimde yok. Benzetim onu geçemez (warp komutunun until'i): ana iş parçacığı takılınca (uzun kare, parça yükleme)
 // son komut ×20 000'de kalıp fizik işçisi bir sonraki çekimin olayını (ör. LOI yakışı) tek seferde geçiyordu; sınırda bekler, sonraki çekim yeni komutla açar
 const zamanHedefi = (s) => (!s.wf && !s.until ? s.tEnd : null);
+const gecenSure = (simdi, t) => (t != null ? simdi - t : -1);
 // durum güdümlü çekim olaydan biraz önce yakalanır (plan tahmini sapabilir)
 const yakalamaAni = (s, P) => cekimBasi(s, P) - (s.wf ? 20 : 0);
 
@@ -126,8 +127,8 @@ export class CineTick {
   // çekim koşullarının (wf, until) gördüğü durum: konum, çekim süresi, ateşlemeden ve temastan beri geçen süre (s; yoksa −1). Yakış bitince burnT korunur (until bunu görür)
   cekimDurumu(x, tau) {
     if (isBurn(x) && this.burnStart == null) this.burnStart = this.shotT;
-    const beri = (t) => (t != null ? this.shotT - t : -1);
-    return { tau, shotT: this.shotT, burnT: beri(this.burnStart), sinceLand: beri(this.landT) };
+    const { shotT } = this;
+    return { tau, shotT, burnT: gecenSure(shotT, this.burnStart), sinceLand: gecenSure(shotT, this.landT) };
   }
   temasiIzle(x) {
     if (x.phase !== 'INDI' && !x.done) {
