@@ -1075,6 +1075,14 @@ a.flag { text-decoration: none; }
 .alt li p { margin: 5px 0 0; }
 .alt li .alt__m, .alt__m { color: var(--ink-2); font-size: 14px; }
 .alt li .alt__d { font-size: 14px; font-weight: 600; }
+.alt__3b { margin: 12px 0 0; aspect-ratio: 1 / 1; }
+.alt__3b:has(.mv) { aspect-ratio: auto; }
+.alt__3b .mv { margin: 0; }
+.alt__p { margin: 10px 0 0; font-size: 14px; line-height: 1.45; }
+.alt__p > div { margin-top: 6px; }
+.alt__p dt { color: var(--ink-2); }
+.alt__p dd { margin: 0; overflow-wrap: anywhere; }
+.alt__s { display: inline-block; min-width: 24px; padding: 2px 6px; }
 
 /* ölçüm grafikleri (Measurements, MeasureChart) */
 .olc { margin: 22px 0 40px; max-width: 900px; }

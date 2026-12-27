@@ -20,7 +20,7 @@ function tasiyan(x) {
   if (g && !x.offcat) return { ad: { en: g[S.Name], tr: g[S.Name] }, p: `/sat/${k}` };
   return m ? { ad: { en: nameOf(m, 'en'), tr: nameOf(m, 'tr') }, p: `/missions/${m.id}` } : null;
 }
-const yapan = (a) => [].concat(a.m || []).flatMap((m) => m.w || []);
+const yapan = (a) => [...new Set([a.m, ...(a.p || [])].flatMap((m) => m?.w || []))];
 const uydudan = (x) => { const t = tasiyan(x); return t ? x.a.map((a) => ({ k: a.k, en: a.en[0], tr: a.tr[0], of: t.ad, by: yapan(a), key: x.key, p: t.p })) : []; };
 const aractan = (c) => (c.instr || []).map((i) => ({ k: '', en: i.n, tr: i.n, of: { en: c.name, tr: c.name }, by: [], key: '', p: `/planets/craft/${c.id}` }));
 const IDX = [...ALETLER.flatMap(uydudan), ...CRAFT.flatMap(aractan)];

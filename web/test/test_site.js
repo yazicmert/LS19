@@ -991,6 +991,14 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check(`alet üreticileri (${yp.length}): yaptı/geliştirdi/sağladı ayrımı iki dilde, ad boş değil, açıklaması iki dilde; bağlanan şirketin sayfası var; kaynağı çelişen NorSat-2 VDES'te yazmaz`,
     yp.length >= 275 && yp.every(([, m]) => en.alt.by[m.t] && tr.alt.by[m.t] && m.w.length && m.w.every((w) => w && !/ş |ğ|eski|bugün/.test(w)) && (!m.n || (m.n.en && m.n.tr))) && sl.size >= 7 && [...sl].every((s) => new RegExp(`"slug": ?"${s}"`).test(SR))
     && ym('landsat-9/TIRS-2').w[0] === 'NASA Goddard Space Flight Center' && ym('landsat-9/TIRS-2').t === 'b' && !ym('norsat-2/VDES') && Al.yapanSirket('Taiwan Space Agency') === null && Al.yapanSirket('EADS Astrium GmbH') === 'airbus');
+  const parcali = X.flatMap((x) => x.a.filter((a) => a.p).map((a) => [x, a])), modelli = X.flatMap((x) => x.a.filter((a) => a.g).map((a) => [x, a])), alet3b = fs.readdirSync(new URL('../../site/public/alet/', import.meta.url)).map((f) => f.replace('.glb', '')).sort();
+  const teleskop = JSON.parse(rd('../../site/data/teleskop.json')), kaynakli = (x, u) => !!Al.kaynakAdi(x.src, u);
+  check(`alet yapanları parça parça (${parcali.length}): iş iki dilde, kurum dolu, kaynağı kaydın listesinde`,
+    parcali.length >= 35 && parcali.every(([x, a]) => a.p.length && a.p.every((p) => p.n.en && p.n.tr && p.w.length && p.w.every(Boolean) && kaynakli(x, p.s))));
+  check(`alet 3B modelleri (${modelli.length}): her dosya bir alete, her alet var olan dosyaya; ne göründüğü iki dilde; NASA modeli ile çizim ayrı yazılı ve kaynaklı; çizim betiği depoda`,
+    modelli.length >= 16 && modelli.map(([, a]) => a.g.f).sort().join() === alet3b.join() && modelli.every(([x, a]) => ['n', 'c'].includes(a.g.t) && en.alt.origin[a.g.t] && tr.alt.origin[a.g.t] && a.g.en && a.g.tr && a.g.s.length && a.g.s.every((u) => kaynakli(x, u))
+      && new RegExp(a.g.t === 'c' ? `def ${a.g.f}\\(` : `'${a.g.f}': \\(`).test(rd(`../../tools/alet/${a.g.t === 'c' ? 'cizim' : 'kesim'}.py`))));
+  check('öne çıkan her teleskobun alet kaydı var', !!teleskop && ['hubble', 'webb', 'chandra', 'fermi', 'sdo', 'spherex', 'gaia', 'euclid', 'solar-orbiter', 'planck', 'wise', 'roman'].every((k) => X.some((x) => x.key === k)));
   check('uydu aletleri: ölçüler dile göre yazılır, açısal değer görüş alanıdır; üç sayfada da görünür, katalog dışı araç görev sayfasında',
     Al.olcu('tr', '0.5–2 km') === '0,5–2 km' && Al.olcu('en', '30 m') === '30 m' && Al.acisal('30′') && !Al.acisal('30 m') && Al.offCatalog(50463) && !Al.offCatalog(39084) && ['sat/[norad]', 'satellites/[id]', 'missions/[id]'].every((q) => /<Instruments/.test(rd(`../../site/app/[lang]/${q}/page.jsx`))));
 }

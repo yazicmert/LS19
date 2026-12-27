@@ -62,7 +62,7 @@ export default async function Mission({ params }) {
           </div>
         </div>
         {fe ? <Summary x={x} fe={fe} /> : null}
-        {m.p.length === 1 ? <Instruments lang={lang} offcat={m.p[0].k} /> : null}
+        {m.p.map((p) => <Instruments key={p.p} lang={lang} offcat={p.k} who={m.p.length > 1 ? p.n : null} />)}
         <TelescopeOutput lang={lang} mission={m.id} />
         <Measurements lang={lang} mission={m.id} />
         {crew.length ? <Crew x={x} crew={crew} /> : null}
