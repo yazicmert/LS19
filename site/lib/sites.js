@@ -11,8 +11,9 @@ export const siteBySlug = (slug) => SITES.find((s) => s.slug === slug) || null;
 export const siteName = (lang, s) => (lang === 'tr' && s.tr) || s.en || s.name;
 // uydunun kalktığı üs, sitenin adı ve ülkesiyle ("Baykonur, Kazakistan"); GCAT'in karışık dilli resmî adı ("GIK-5, Baykonur, Kazakstan") yalnız üs
 // listede yoksa. Ld: lib/sat.js mapGcat'in launch alanı (kısa ad: modelli uyduların haftalık dosyasında GCAT kodu yok; Kagoshima bugün Uchinoura)
+export const siteOfLaunch = (Ld) => SITES.find((x) => x.gcat.includes(Ld.siteCode)) || SITES.find((x) => x.name === (Ld.siteShort === 'Kagoshima' ? 'Uchinoura' : Ld.siteShort)) || null;
 export function satSite(lang, Ld) {
-  const s = SITES.find((x) => x.gcat.includes(Ld.siteCode)) || SITES.find((x) => x.name === (Ld.siteShort === 'Kagoshima' ? 'Uchinoura' : Ld.siteShort));
+  const s = siteOfLaunch(Ld);
   return s ? [siteName(lang, s), s.sea ? null : countryName(lang, s.cc)].filter(Boolean).join(', ') : Ld.site;
 }
 const RK = new Set(ROCKETS.vehicles.map((v) => v.slug));

@@ -8,6 +8,7 @@ import Freshness from './Freshness';
 import { Play } from './Icon';
 import { netLabel, dateTime } from '@/lib/i18n';
 import Doubt from './Doubt';
+import { Ll2Kurum, Ll2Us } from './Iliski';
 import { isAbbr } from '@/lib/orbit-shapes';
 import { launchView, missionRows, statusRows } from './launchRows';
 import { windowRows } from '@/lib/launchTimes';
@@ -47,8 +48,8 @@ function LaunchBlock({ x }) {
       <Doubt L={L} mission={m} className="nl__upd" />
       <dl className="nl__el">
         <div><dt>{L.vehicle}</dt><dd>{rocket ? <Link className="nl__rk" href={`/${lang}/rockets/${rocket.slug}`}>{v.name}</Link> : x.vehicleName}</dd></div>
-        {d.provider ? <div><dt>{L.provider}</dt><dd>{d.provider.name}</dd></div> : null}
-        <div><dt>{L.pad}</dt><dd>{[p.name, loc].filter(Boolean).join(', ')}</dd></div>
+        {d.provider ? <div><dt>{L.provider}</dt><dd><Ll2Kurum lang={lang} name={d.provider.name} className="nl__rk" /></dd></div> : null}
+        <div><dt>{L.pad}</dt><dd>{p.name}{p.name && loc ? ', ' : ''}{loc ? <Ll2Us lang={lang} pad={p} className="nl__rk">{loc}</Ll2Us> : null}</dd></div>
         <div><dt>{x.netTerm}</dt><dd className="mono">{netLabel(lang, d.net, d.precision)}</dd></div>
       </dl>
       <StreamLink L={L} vid={d.links.vid} />

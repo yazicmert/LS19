@@ -1,6 +1,8 @@
 // fırlatma üssü kaydı: konum (küre), sayılar, yıllara göre fırlatmalar, roketler, rampalar, ulaşılan eğimler, konumun yakıt bedeli ve
 // 1957'den bu yana bütün fırlatmalar (yıllara göre açılır). Veri: data/sites.json (GCAT, J. McDowell, CC BY 4.0).
 import Link from 'next/link';
+import Upcoming, { upcomingOf } from '@/components/Upcoming';
+import { siteOfLL2 } from '@/lib/iliski';
 import { missionHref } from '@/lib/missionId';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
@@ -18,6 +20,7 @@ import { siteViz } from '@/components/vizRows';
 
 // Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
 // başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.
+export const revalidate = 1800;                                            // yaklaşan fırlatmalar
 export const dynamicParams = true;
 export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
@@ -33,6 +36,7 @@ export default async function Site({ params }) {
   const yearList = Object.keys(byYear).sort().reverse(), lvHref = new Map(s.rockets.map((r) => [r.name, rocketHref(lang, r.slug)]));
   const ir = E.range ? inclFromAz(s.lat, E.range.az) : null, Ft = L.feat, FS = siteFeatures(s, SITES_RETRIEVED);
   const noPad = St.total - s.pads.reduce((n, p) => n + p.n, 0), aborts = s.aborts || [], hist = inclHistogram(s.launches);
+  const up = await upcomingOf((l) => siteOfLL2(l.pad.location, l.pad.name) === slug);
   const feat = [
     ['i:globe', Ft.country, countryName(lang, s.cc), null, 'text'],
     ['i:flag', Ft.operator, s.operator ? `${s.operator.short}${s.operator.name && s.operator.name !== s.operator.short ? ` (${s.operator.name})` : ''}` : Ft.opNone, null, 'text', s.operator && s.operator.cls ? Ft.opCls[s.operator.cls] : null],
@@ -127,6 +131,7 @@ export default async function Site({ params }) {
           ) : null}
         </div>
 
+        {up.ok && !up.list.length ? null : <Upcoming lang={lang} up={up} title={T.co.nextT} />}
         <section className="rec__sec" aria-labelledby="ls-h">
           <div className="sec__head"><h2 id="ls-h" className="sec__title">{L.listT}</h2></div>
           <p className="ca__lead">{L.listLead(num(lang, St.total, 0))}</p>

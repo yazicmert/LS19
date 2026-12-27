@@ -57,7 +57,7 @@ export default async function Planet({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{P.back}</Link></nav>
+        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{P.back}</Link>{slug === 'moon' ? <><span aria-hidden="true"> / </span><Link href={`/${lang}/planets/earth`}>{P.names.earth}</Link></> : null}</nav>
         <header className="rec__head">
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des"><span>{P.cls[META[slug].cls]}</span>{b.missions.length ? <a className="flag flag--cobalt" href="#ms-h">{P.missionsN(b.missions.length)}</a> : null}</p>

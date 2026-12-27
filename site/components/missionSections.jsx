@@ -6,7 +6,8 @@ import CraftModels from './CraftModels';
 import CraftTrajectories from './CraftTrajectories';
 import MissionOrbit from './MissionOrbit';
 import ModelViewer from './ModelViewer';
-import { Place, placeName, tjStrings } from './Place';
+import { Kodlar } from './Iliski';
+import { AsteroidVisits, Place, placeName, tjStrings } from './Place';
 import { t, num, date, dateText, tblName } from '@/lib/i18n';
 import { trOf } from '@/lib/ceviri';
 import { countryLabel } from '@/lib/country';
@@ -18,6 +19,7 @@ import { zoomHint } from '@/lib/modelzoom';
 import { programOfMission } from '@/lib/programStats';
 import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
+import { visitsOf } from '@/lib/ziyaret';
 import { telModel } from '@/lib/teleskopmodel';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
@@ -59,7 +61,7 @@ export function launchRows(x) {
     ['i:cal', R.date, dateText(lang, `${m.d}${m.t ? ` ${m.t}` : ''}`, { utc: false }), null, null, m.u ? G.uncertain : null],
     ['i:rocket', R.lv, m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`}>{m.lv}</Link> : m.lv || '—', null, 'text', m.lvv ? m.lvv : null],
     ['i:pin', R.site, site ? <Link href={`/${lang}/launches/sites/${site.slug}`}>{stName}</Link> : stName || '—', null, 'text', m.pad ? `${R.pad} ${m.pad}` : null],
-    ['i:flag', R.agency, m.ag.join(', ') || '—', null, 'text'],
+    ['i:flag', R.agency, m.ag.length ? <Kodlar key="ag" lang={lang} codes={m.ag} sep=", " /> : '—', null, 'text'],
     ['i:globe', R.country, <CountryLinks key="cc" lang={lang} keys={m.cc} what="ms" sep=", " />, null, 'text', m.lcc ? m.lcc.map((k) => countryLabel(lang, k)).join(', ') : null],
     ['i:status', R.ok, G.ok[m.ok], null, 'text', m.nl ? G.held[m.nl] : null],
     G.orb[m.orb] ? ['i:orbit', m.sub ? R.path : R.orbit, m.atm ? G.atm : G.orb[m.orb], null, 'text'] : null,
@@ -188,7 +190,7 @@ export function Payloads({ x }) {
           <tr key={p.p || p.n}>
             <PayloadName x={x} p={p} />
             <td className="mono">{p.p || '—'}</td>
-            <td>{p.o || '—'}</td>
+            <td className="txt">{p.o ? <Kodlar lang={lang} codes={p.o.split('/')} /> : '—'}</td>
             <td className="txt">{p.cc ? countryLabel(lang, p.cc) : '—'}</td>
             <td className="r mono">{p.k || '—'}</td>
           </tr>
@@ -206,10 +208,11 @@ function missedPlaces({ L, craft }) {
 }
 export function Destinations({ x }) {
   const { lang, L, m } = x, places = m.cr ? [...new Set(m.to || [])] : [], missed = missedPlaces(x);
-  if (!places.length) return null;
+  if (!places.length && !visitsOf(m.id).length) return null;
   return (
     <Sec id="wh-h" title={L.cr.whereT}>
-      <ul className="sb__links gv__links">{places.map((at) => <li key={at}><Place lang={lang} L={L} at={at} />{missed.has(at) ? <span className="plm__parts">{missed.get(at)}</span> : null}</li>)}</ul>
+      {places.length ? <ul className="sb__links gv__links">{places.map((at) => <li key={at}><Place lang={lang} L={L} at={at} />{missed.has(at) ? <span className="plm__parts">{missed.get(at)}</span> : null}</li>)}</ul> : null}
+      <AsteroidVisits lang={lang} ms={m.id} />
     </Sec>
   );
 }

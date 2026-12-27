@@ -83,14 +83,14 @@ export function buildIndex(gp, cat, modelIds = new Set(), adlar = new Map(), ciz
   const ix = Object.fromEntries(cat.cols.map((c, i) => [c, i]));
   for (const g of gp) {
     const k = +g.NORAD_CAT_ID; if (!(k > 0) || raw.has(k) || !(+g.MEAN_MOTION > 0) || !(+g.ECCENTRICITY >= 0 && +g.ECCENTRICITY < 1)) continue;
-    const o = mapGp(g), a = byNorad.get(k), oc = a ? codes(a[ix.Owner]) : [];
+    const o = mapGp(g), a = byNorad.get(k), oc = a ? codes(a[ix.Owner]) : [], mc = a ? codes(a[ix.Manufacturer]) : [];
     const os = oc.map((c) => orgName(tables.orgs, c, orgShort)), native = oc.map((c) => tables.orgs.get(c.replace(/\?$/, ''))?.ShortName);   // yerel kısa adla da aranır
     const ld = a ? ((tables.launches.get(a[ix.Launch_Tag]) || {}).Launch_Date || a[ix.LDate]) : '';
     const mass = a && a[ix.Mass] !== '' ? +a[ix.Mass].replace(/[?~]$/, '') : null, mq = mass > 0 && a[ix.Mass].endsWith('?');
     raw.set(k, g);
     rows.push({
       k, n: o.name || String(k), c: o.cospar, r: o.derived.regime, sso: o.derived.sso, hp: o.derived.perigee, ha: o.derived.apogee, i: o.elements.i, p: o.derived.period,
-      oc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: mass > 0 ? mass : null, mq, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
+      oc, mc, o: os, s: a ? a[ix.State] || null : null, ...ccOf(a ? a[ix.State] : null), y: /^\d{4}/.test(ld || '') ? ld.slice(0, 4) : null, m: mass > 0 ? mass : null, mq, g: progGroup(a && a[ix.Program]), M: modelIds.has(String(k)),
       T: !!cizim && !modelIds.has(String(k)) && !!cizim({ id: String(k), ...o, gcat: catGcat(cat, tables, a) }),
       key: [o.name, a && a[ix.Name], a && a[ix.PLName], o.cospar, ...os, ...native, ...(adlar.get(String(k)) || [])].filter(Boolean).map(norm), ks: String(k),
     });
@@ -114,7 +114,7 @@ export function parseCatQuery(get) {
   const g = (k) => String(get(k) || '').trim();
   const q = g('q').slice(0, 40), regime = REGIMES.includes(g('regime')) ? g('regime') : '', sort = Object.hasOwn(CAT_SORTS, g('sort')) ? g('sort') : 'norad';
   const page = Math.max(0, Math.min(Number.parseInt(g('page'), 10) || 0, 10000));
-  return { q, regime, state: CODE.test(g('state')) ? g('state') : '', country: validCc(g('country')) ? g('country') : '', lang: g('lang') === 'tr' ? 'tr' : 'en', owner: CODE.test(g('owner')) ? g('owner') : '', prog: CODE.test(g('prog')) ? g('prog') : '', sso: g('sso') === '1', model: g('model') === '1', cizim: g('cizim') === '1', sort, dir: g('dir') === 'desc' ? 'desc' : 'asc', page };
+  return { q, regime, state: CODE.test(g('state')) ? g('state') : '', country: validCc(g('country')) ? g('country') : '', lang: g('lang') === 'tr' ? 'tr' : 'en', owner: CODE.test(g('owner')) ? g('owner') : '', maker: CODE.test(g('maker')) ? g('maker') : '', prog: CODE.test(g('prog')) ? g('prog') : '', sso: g('sso') === '1', model: g('model') === '1', cizim: g('cizim') === '1', sort, dir: g('dir') === 'desc' ? 'desc' : 'asc', page };
 }
 const coll = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }), collTr = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
 // metin eşleşmesi: 3 tam NORAD, 2 başlayan, 1 içeren, 0 yok
@@ -126,7 +126,7 @@ function score(r, k, digits) {
 const pub = (r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, sso: r.sso, hp: r.hp, ha: r.ha, i: r.i, p: r.p, o: r.o, s: r.s, cc: r.cc, y: r.y, m: r.m, ...(r.mq ? { mq: true } : {}), M: r.M, ...(r.T ? { T: true } : {}) });
 export function queryCat(index, Q) {
   const K = norms(Q.q), digits = /^\d+$/.test(K[0] || '');
-  let rows = index.rows.filter((r) => (!Q.regime || r.r === Q.regime) && (!Q.state || r.s === Q.state) && (!Q.country || r.cc === Q.country) && (!Q.owner || r.oc.includes(Q.owner)) && (!Q.prog || r.g === Q.prog) && (!Q.sso || r.sso) && ((!Q.model && !Q.cizim) || (Q.model && r.M) || (Q.cizim && r.T)));
+  let rows = index.rows.filter((r) => (!Q.regime || r.r === Q.regime) && (!Q.state || r.s === Q.state) && (!Q.country || r.cc === Q.country) && (!Q.owner || r.oc.includes(Q.owner)) && (!Q.maker || r.mc.includes(Q.maker)) && (!Q.prog || r.g === Q.prog) && (!Q.sso || r.sso) && ((!Q.model && !Q.cizim) || (Q.model && r.M) || (Q.cizim && r.T)));
   let sc = null;
   if (K.length) { sc = new Map(); rows = rows.filter((r) => { const s = Math.max(...K.map((k) => score(r, k, digits))); if (s) sc.set(r, s); return s > 0; }); }
   const get = CAT_SORTS[Q.sort] || CAT_SORTS.norad, sgn = Q.dir === 'desc' ? -1 : 1, rel = sc && Q.sort === 'norad' && Q.dir === 'asc';
@@ -139,19 +139,23 @@ export function queryCat(index, Q) {
   });
   const pages = Math.max(1, Math.ceil(rows.length / CAT_PAGE)), page = Math.min(Q.page, pages - 1);
   const o1 = Q.owner && rows[0], on = o1 ? o1.o[o1.oc.indexOf(Q.owner)] : null;          // süzülen işletmecinin adı
-  return { count: rows.length, total: index.rows.length, page, ...(on ? { on } : {}), rows: rows.slice(page * CAT_PAGE, (page + 1) * CAT_PAGE).map(pub) };
+  return { count: rows.length, total: index.rows.length, page, ...(on ? { on } : {}), ...(Q.maker && rows.length ? { mn: orgName(index.tables.orgs, Q.maker, orgShort) } : {}), rows: rows.slice(page * CAT_PAGE, (page + 1) * CAT_PAGE).map(pub) };
 }
-// süzgeç seçenekleri (tüm küme üzerinden sayılar): bölge, ülke (GCAT kodu; countries: lib/country.js anahtarı, adı istemcide dile göre), işletmeci (en az 3 uydu), program ailesi (en az 10 uydu)
+// süzgeç seçenekleri (tüm küme üzerinden sayılar): bölge, ülke (GCAT kodu; countries: lib/country.js anahtarı, adı istemcide dile göre), işletmeci (en az 3 uydu), üretici (en az 10 uydu), program ailesi (en az 10 uydu)
 export function catFacets(index) {
   const cnt = (f) => { const m = new Map(); for (const r of index.rows) for (const v of [].concat(f(r) || [])) m.set(v, (m.get(v) || 0) + 1); return m; };
   const desc = (m, min = 1) => [...m.entries()].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || coll.compare(String(a[0]), String(b[0])));
-  const own = new Map(); for (const r of index.rows) r.oc.forEach((c, i) => own.set(c, r.o[i]));
-  const owners = desc(cnt((r) => r.oc), 3).map(([c, n]) => [c, own.get(c) || c, n]), same = new Map(); for (const [, l] of owners) same.set(l, (same.get(l) || 0) + 1);   // aynı adlı iki kurum kodu: kod da yazılır
+  // kurum seçenekleri [kod, ad, sayı]; aynı adlı iki kurum koduna kod da yazılır
+  const kurum = (al, min) => {
+    const l = desc(cnt(al), min).map(([c, n]) => [c, orgName(index.tables.orgs, c, orgShort), n]), same = new Map();
+    for (const [, ad] of l) same.set(ad, (same.get(ad) || 0) + 1);
+    return l.map(([c, ad, n]) => [c, same.get(ad) > 1 ? `${ad} · ${c}` : ad, n]);
+  };
   return {
     regimes: REGIMES.map((x) => [x, index.rows.filter((r) => r.r === x).length]).filter((x) => x[1]),
     states: desc(cnt((r) => r.s)).map(([c, n]) => [c, index.states[c] || c, n]),
     countries: desc(cnt((r) => r.cc)),
-    owners: owners.map(([c, l, n]) => [c, same.get(l) > 1 ? `${l} · ${c}` : l, n]),
+    owners: kurum((r) => r.oc, 3), makers: kurum((r) => r.mc, 10),
     progs: desc(cnt((r) => r.g), 10).map(([g, n]) => [g, g, n]),
     models: index.rows.filter((r) => r.M).length, cizim: index.rows.filter((r) => r.T).length,
   };
@@ -159,5 +163,5 @@ export function catFacets(index) {
 // site araması: en çok n uydu (tam NORAD, sonra başlayan, sonra içeren)
 export function findCat(index, q, n = 8) {
   const k = norm(q); if (!k || k.length > 40) return [];
-  return queryCat(index, { q, regime: '', state: '', country: '', lang: 'en', owner: '', prog: '', sso: false, model: false, sort: 'norad', dir: 'asc', page: 0 }).rows.slice(0, n).map((r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, M: r.M }));
+  return queryCat(index, { q, regime: '', state: '', country: '', lang: 'en', owner: '', maker: '', prog: '', sso: false, model: false, sort: 'norad', dir: 'asc', page: 0 }).rows.slice(0, n).map((r) => ({ k: r.k, n: r.n, c: r.c, r: r.r, M: r.M }));
 }

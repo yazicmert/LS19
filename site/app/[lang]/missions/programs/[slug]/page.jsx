@@ -6,6 +6,7 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
+import { Kurumlar } from '@/components/Iliski';
 import { pageMeta } from '@/lib/seo';
 import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
 import { MS_RETRIEVED, MS_GCAT, nameOf } from '@/lib/gorevler';
@@ -32,7 +33,7 @@ export default async function Program({ params }) {
     ['t₀', P.rows.first, link(S.first), null, 'text', dateText(lang, S.first.d)],
     ['tₙ', P.rows.last, link(S.last), null, 'text', dateText(lang, S.last.d)],
     ['i:globe', P.rows.country, <CountryLinks key="cc" lang={lang} keys={p.cc} what="ms" sep=", " />, null, 'text'],
-    ['i:flag', P.rows.agency, p.ag.join(', '), null, 'text'],
+    ['i:flag', P.rows.agency, <Kurumlar key="ag" lang={lang} names={p.ag} sep=", " />, null, 'text'],
     ['i:rocket', P.rows.rockets, S.rockets.map((r, i) => <span key={r.lv}>{i ? ', ' : ''}{r.lvs ? <Link href={`/${lang}/rockets/${r.lvs}`}>{r.lv}</Link> : r.lv} ({num(lang, r.n, 0)})</span>), null, 'text'],
   ];
   return (
@@ -75,7 +76,7 @@ export default async function Program({ params }) {
                   <tr key={m.id}>
                     <td className="mono">{m.d}</td>
                     <th scope="row"><Link href={`/${lang}/missions/${m.id}`} prefetch={false}>{nameOf(m, lang)}</Link></th>
-                    <td>{m.lv || '—'}</td>
+                    <td>{m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`} prefetch={false}>{m.lv}</Link> : m.lv || '—'}</td>
                     <td>{G.ok[m.ok]}</td>
                     <td className="r mono">{m.p.length}</td>
                   </tr>

@@ -8,7 +8,10 @@ import { countryName } from '@/lib/country';
 import { withViz } from './viz';
 import { rocketViz, minIncViz } from './vizRows';
 import { dur, tOffset } from '@/lib/launchTimes';
-import { int, countryOf, gcatSite, orbitRows, vehicleRows, recordRows, padRows, countRows, craftRows, landingText, agencyCards, inferences } from './launchRows';
+import { Bag, Ll2Kurum, Us } from './Iliski';
+import { missionById } from '@/lib/gorevler';
+import { missionId } from '@/lib/missionId';
+import { recordHref, int, countryOf, gcatSite, orbitRows, vehicleRows, recordRows, padRows, countRows, craftRows, landingText, agencyCards, inferences } from './launchRows';
 
 const Ext = ({ href, children, className = 'lnk' }) => <a className={className} href={href} rel="noopener noreferrer" target="_blank">{children}<ArrowOut size={11} /></a>;
 const Src = ({ children }) => <p className="el__note lcd__src">{children}</p>;
@@ -51,7 +54,7 @@ function AgencyCard({ x, a, roles }) {
   const { lang, L, F } = x, N = L.agencyFacts;
   return (
     <li className="ms__item">
-      <h3 className="ms__name">{a.name}</h3>
+      <h3 className="ms__name"><Ll2Kurum lang={lang} name={a.name} /></h3>
       <p className="ms__tags">
         {roles.map((r) => <span key={r} className="flag flag--ink">{r}</span>)}
         {a.type ? <span className="flag">{ll2tr(lang, 'agency', a.type)}</span> : null}
@@ -108,7 +111,7 @@ function OrbitObjects({ x }) {
           <Table x={x} name={L.sec.objects} cols={[C.name, [C.norad, 'r'], C.cospar, [C.alt, 'r'], [C.i, 'r'], [C.period, 'r']]}>
             {list.map((o) => (
               <tr key={o.norad}>
-                <th scope="row" className="txt">{o.name}{o.sso ? <span className="flag flag--sm">SSO</span> : null}</th>
+                <th scope="row" className="txt"><Bag href={`/${lang}/sat/${o.norad}`}>{o.name}</Bag>{o.sso ? <span className="flag flag--sm">SSO</span> : null}</th>
                 <td className="r">{o.norad}</td><td>{o.cospar}</td>
                 <td className="r">{num(lang, o.perigee, 0)} × {num(lang, o.apogee, 0)}</td><td className="r">{num(lang, o.i, 2)}</td><td className="r">{num(lang, o.period, 1)}</td>
               </tr>
@@ -194,8 +197,8 @@ function Payloads({ x }) {
           <tr key={k}>
             <th scope="row" className="txt">{y.name}{y.amount > 1 ? ` × ${y.amount}` : ''}</th>
             <td className="txt">{ll2tr(lang, 'type', y.type) || <Blank x={x} />}</td>
-            <td className="txt">{y.operator || <Blank x={x} />}</td>
-            <td className="txt">{y.manufacturer || <Blank x={x} />}</td>
+            <td className="txt">{y.operator ? <Ll2Kurum lang={lang} name={y.operator} /> : <Blank x={x} />}</td>
+            <td className="txt">{y.manufacturer ? <Ll2Kurum lang={lang} name={y.manufacturer} /> : <Blank x={x} />}</td>
             <td className="r">{y.mass != null ? num(lang, y.mass, 0) : <Blank x={x} />}</td>
             <td className="txt">{ll2tr(lang, 'dest', y.destination) || <Blank x={x} />}</td>
           </tr>
@@ -231,8 +234,8 @@ export function GcatFlights({ x }) {
       <Table x={x} name={L.sec.gcat} cols={[C.date, C.flight, C.mission, C.site, C.outcome]}>
         {(gcat.record ? [gcat.record] : gcat.recent).map((l) => (
           <tr key={l.tag}>
-            <td>{l.date}{l.time ? ` ${l.time}` : ''}</td><td>{flightId(l.flight) || <Blank x={x} />}</td><th scope="row" className="txt">{l.mission || <Blank x={x} />}</th>
-            <td className="txt">{[gcatSite(lang, l.site), l.pad].filter(Boolean).join(' · ') || <Blank x={x} />}</td>
+            <td>{l.date}{l.time ? ` ${l.time}` : ''}</td><td>{flightId(l.flight) || <Blank x={x} />}</td><th scope="row" className="txt"><Bag href={recordHref(lang, l.tag)}>{l.mission || l.tag}</Bag></th>
+            <td className="txt">{l.site ? <Us lang={lang} slug={missionById(missionId(l.tag))?.ss}>{gcatSite(lang, l.site)}</Us> : <Blank x={x} />}{l.pad ? ` · ${l.pad}` : ''}</td>
             <td className="txt">{l.outcome === 'S' ? L.out.S : <span className={l.outcome === 'F' ? 'flag flag--ink' : 'flag'}>{L.out[l.outcome] || l.outcome}</span>}</td>
           </tr>
         ))}

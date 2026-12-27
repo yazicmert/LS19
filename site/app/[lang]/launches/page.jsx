@@ -6,6 +6,7 @@ import Footer from '@/components/Footer';
 import NextLaunch from '@/components/NextLaunch';
 import LaunchBrowser from '@/components/LaunchBrowser';
 import { rocketForLL2 } from '@/lib/rockets';
+import { companyOfLL2, siteOfLL2 } from '@/lib/iliski';
 import { t, num } from '@/lib/i18n';
 import { getUpcoming, nextLaunch, listRow } from '@/lib/launches';
 import { ls19 } from '@/lib/config';
@@ -31,7 +32,7 @@ export default async function Launches({ params }) {
         <div className="lch">
           <section className="lch__next" aria-labelledby="lch-next"><NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="lch-next" fetched={up.fetched} /></section>
           {/* sıradaki fırlatma listede de durur: arama, süzgeç ve küredeki sayılar aynı kayıtları sayar */}
-          {up.ok ? <LaunchBrowser lang={lang} rows={up.launches.map((l) => listRow(l, rocketForLL2(l.vehicle)?.slug || null))} globeRows={up.launches.map((l) => ({ id: l.id, orbit: l.mission.orbitAbbrev, lat: l.pad.lat, lon: l.pad.lon, pad: l.pad.location || l.pad.name }))} /> : null}
+          {up.ok ? <LaunchBrowser lang={lang} rows={up.launches.map((l) => listRow(l, { rocket: rocketForLL2(l.vehicle)?.slug || null, company: companyOfLL2(l.provider), site: siteOfLL2(l.pad.location, l.pad.name) }))} globeRows={up.launches.map((l) => ({ id: l.id, orbit: l.mission.orbitAbbrev, lat: l.pad.lat, lon: l.pad.lon, pad: l.pad.location || l.pad.name }))} /> : null}
         </div>
         <section className="rec__sec lsx" aria-labelledby="lsx-h">
           <div className="sec__head"><h2 id="lsx-h" className="sec__title">{t(lang).ls.teaserT}</h2></div>

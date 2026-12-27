@@ -18,14 +18,14 @@ export function SiteLaunchRows({ rows, out }) {
     </tr>
   ));
 }
-// rows: [tarih, uçuş, görev, görev adresi, yer, sonuç]
+// rows: [tarih, uçuş, görev, görev adresi, yer, üs adresi | 0, rampa, sonuç]
 export function RocketLaunchRows({ rows, out }) {
-  return rows.map(([d, f, m, mh, st, o]) => (
+  return rows.map(([d, f, m, mh, st, sh, pad, o]) => (
     <tr key={mh}>
       <td>{d}</td>
       <td>{f}</td>
       <th scope="row" className="txt"><Link href={mh} prefetch={false}>{m}</Link></th>
-      <td className="txt">{st}</td>
+      <td className="txt">{sh ? <Link href={sh} prefetch={false}>{st}</Link> : st}{pad ? `${st ? ' · ' : ''}${pad}` : ''}{!st && !pad ? '—' : ''}</td>
       <td className="txt">{o === 'S' ? out.S : <Out o={o} out={out} />}</td>
     </tr>
   ));

@@ -8,12 +8,17 @@ import { dur, netName } from '@/lib/launchTimes';
 import { minInclination } from '@/lib/launch-detail';
 import { countryName } from '@/lib/country';
 import { isAbbr } from '@/lib/orbit-shapes';
+import { missionById } from '@/lib/gorevler';
+import { missionId, missionHref } from '@/lib/missionId';
+import { Bag, Ll2Kurum, Ll2Us } from './Iliski';
 
 // yön harfleri dile göre (üs sayfalarıyla aynı): 34,6320° K, 120,6110° B
 const coord = (lang, lat, lon) => { const [n, s, e, w] = lang === 'tr' ? 'KGDB' : 'NSEW'; return Number.isFinite(lat) && Number.isFinite(lon) ? `${num(lang, Math.abs(lat), 4)}° ${lat >= 0 ? n : s}, ${num(lang, Math.abs(lon), 4)}° ${lon >= 0 ? e : w}` : null; };
 export const countryOf = (lang, c) => (c.code ? countryName(lang, c.code) : c.name);
 // GCAT'in kısa üs adı ("Baykonur") → sitenin üs adı; üs listesinde yoksa olduğu gibi
 export const gcatSite = (lang, n) => { const s = SITES.find((x) => x.name === n); return s ? siteName(lang, s) : n; };
+// görev kaydı olan fırlatmanın adresi (GCAT haftalık okunur: yeni fırlatmanın kaydı henüz olmayabilir)
+export const recordHref = (lang, tag) => (missionById(missionId(tag)) ? missionHref(lang, tag) : null);
 export const int = (lang, x) => (x == null ? null : num(lang, x, 0));
 
 function orbitLabel(lang, orbit) {
@@ -54,7 +59,7 @@ export function missionRows(x) {
     ['i:orbit', F.orbit, orbitText || missing(x), null, 'text'],
     ['i:users', F.customers, customers.join('; ') || missing(x), null, 'text', !customers.length && m.description ? L.seeDescription : null],
     d.programs.length ? ['i:doc', F.programs, d.programs.map((x) => x.name).join('; '), null, 'text'] : null,
-    d.designator ? ['COSPAR', F.designator, d.designator, null] : null,
+    d.designator ? ['COSPAR', F.designator, <Bag key="ms" href={recordHref(x.lang, d.designator)}>{d.designator}</Bag>, null] : null,
   ];
 }
 
@@ -75,7 +80,7 @@ export const vehicleRows = ({ lang, F, v, vehicleName }) => [
   ['i:rocket', F.vName, vehicleName, null, 'text'],
   v.families.length ? ['i:rocket', F.family, v.families.join(', '), null, 'text'] : null,
   v.variant ? ['i:rocket', F.variant, v.variant, null, 'text'] : null,
-  v.manufacturer ? ['i:factory', F.maker, v.manufacturer.name, null, 'text'] : null,
+  v.manufacturer ? ['i:factory', F.maker, <Ll2Kurum key="mk" lang={lang} name={v.manufacturer.name} />, null, 'text'] : null,
   v.reusable != null ? ['i:reuse', F.reusable, v.reusable ? F.yes : F.no, null, 'text'] : null,
   v.maiden ? ['t₀', F.maiden, date(lang, v.maiden), null] : null,
   v.length ? ['L', F.length, num(lang, v.length, 1), 'm'] : null,
@@ -100,7 +105,7 @@ export function padRows({ lang, L, F, d, p, loc }) {
   const c = d.counts;
   return [
     ['i:pin', F.padName, p.name || L.notStated, null, 'text'],
-    ['i:pin', F.site, loc, null, 'text'],
+    ['i:pin', F.site, loc ? <Ll2Us key="us" lang={lang} pad={p}>{loc}</Ll2Us> : null, null, 'text'],
     p.country ? ['i:globe', F.country, countryOf(lang, p.country), null, 'text'] : null,
     coord(lang, p.lat, p.lon) ? ['φ λ', F.coords, coord(lang, p.lat, p.lon), null] : null,
     p.tz ? ['i:clock', F.tz, p.tz, null] : null,
@@ -125,7 +130,7 @@ export const craftRows = ({ lang, F, L, tr }, s) => [
   s.serial ? ['i:tag', F.serial, s.serial, null] : null,
   s.config ? ['i:box', F.scConfig, s.config, null, 'text'] : null,
   s.type ? ['i:box', F.scKind, ll2tr(lang, 'craftKind', s.type), null, 'text'] : null,
-  s.agency ? ['i:flag', F.scAgency, s.agency, null, 'text'] : null,
+  s.agency ? ['i:flag', F.scAgency, <Ll2Kurum key="ag" lang={lang} name={s.agency} />, null, 'text'] : null,
   s.destination ? ['i:orbit', F.dest, ll2tr(lang, 'dest', s.destination), null, 'text'] : null,
   s.humanRated != null ? ['i:person', F.humanRated, s.humanRated ? F.yes : F.no, null, 'text'] : null,
   s.crewCapacity ? ['i:users', F.crewCap, int(lang, s.crewCapacity), null] : null,

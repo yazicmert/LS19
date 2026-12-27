@@ -16,8 +16,8 @@ export const aletOf = (s) => BY.get(+(s.norad ?? s.id)) || FLEET.get(amacOf(s)?.
 export const kaynakAdi = (src, u) => src.find((x) => x[1] === u)?.[0] || null;
 export const offCatalog = (norad) => { const x = BY.get(+norad); return x && x.offcat ? x : null; };
 // yapan kurumun sitede şirket sayfası varsa kimliği (data/sirketler.json); eski ad bugünkü şirkete gider
-const SIRKET = [[/^(Airbus|EADS|Astrium)/, 'airbus'], [/^(Thales Alenia|Alcatel Space)/, 'thales-alenia'], [/^Lockheed Martin/, 'lockheed-martin'], [/^Northrop Grumman/, 'northrop-grumman'],
-  [/^OHB|\(OHB\)$/, 'ohb'], [/\(SSTL\)$/, 'sstl'], [/^Mitsubishi Electric$/, 'mitsubishi-electric'], [/^Planet Labs$/, 'planet'], [/^Unseenlabs$/, 'unseenlabs']];
+const SIRKET = [[/^(Airbus|EADS|Astrium)/, 'airbus'], [/^(Thales Alenia|Alcatel Space)/, 'thales-alenia'], [/^China Academy of Space Technology/, 'casc'], [/^Lockheed Martin/, 'lockheed-martin'], [/^Northrop Grumman/, 'northrop-grumman'],
+  [/^Orbital Sciences/, 'northrop-grumman'], [/^Boeing/, 'boeing'], [/^SpaceX$/, 'spacex'], [/^(Eutelsat )?OneWeb$/, 'oneweb'], [/^OHB|\(OHB\)$/, 'ohb'], [/\(SSTL\)$/, 'sstl'], [/^Mitsubishi Electric$/, 'mitsubishi-electric'], [/^Planet Labs$/, 'planet'], [/^Unseenlabs$/, 'unseenlabs']];
 export const yapanSirket = (ad) => SIRKET.find(([re]) => re.test(ad))?.[1] || null;
 // "0.5–2 km" → "0,5–2 km"; açısal değer (uzay teleskobu) ayrı adlandırılır
 export const olcu = (lang, v) => v.replace(/\d+(?:\.(\d+))?/g, (n, f) => num(lang, +n, f ? f.length : 0)).replace('deg²', lang === 'tr' ? 'derece kare' : 'square degrees');

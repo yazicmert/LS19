@@ -14,6 +14,7 @@ import { ccKeys } from '../lib/country.js';
 import { missionId } from '../lib/missionId.js';
 import { outcomeOf, cleanName, NAMES, KIND_OF, UNCREWED, atmospheric, flightTime, fixDesc } from '../lib/gorevKural.js';
 import { buildCrew } from '../lib/astronotKural.js';
+import { ll2Site } from '../lib/iliskiKural.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), SITE = path.join(ROOT, 'site'), OUT = path.join(SITE, 'data/gorevler.json');
 const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : null), YEREL = arg('--yerel'), RAPOR = arg('--rapor');
@@ -86,7 +87,7 @@ const OKOF = { success: 'S', failure: 'F' }, used = new Set(out.map((m) => m.id)
 for (const f of INS.flights) {
   if (f.sub) {
     let id = missionId(f.name); if (used.has(id)) id = `${id}-${f.d.slice(0, 4)}`; used.add(id);
-    out.push({ id, tag: null, d: f.d, ...(f.t ? { t: f.t } : {}), n: f.name, lv: f.lv, st: f.loc, ...(f.pad ? { pad: f.pad } : {}), ok: OKOF[f.ok] || 'P', orb: 'SUB', kind: 'crew', sub: 1, ...(atmospheric(f) ? { atm: 1 } : {}),
+    out.push({ id, tag: null, d: f.d, ...(f.t ? { t: f.t } : {}), n: f.name, lv: f.lv, st: f.loc, ...(ll2Site(f.loc, f.pad) ? { ss: ll2Site(f.loc, f.pad) } : {}), ...(f.pad ? { pad: f.pad } : {}), ok: OKOF[f.ok] || 'P', orb: 'SUB', kind: 'crew', sub: 1, ...(atmospheric(f) ? { atm: 1 } : {}),
       ag: f.lsp ? [f.lsp] : [], cc: ccKeys(f.crew.flatMap(([a]) => astroCc.get(a) || [])), p: [], ...crewOf(f) });
     continue;
   }
@@ -107,6 +108,10 @@ if (Object.keys(OZEL).some((k) => !out.some((m) => m.id === k))) { console.error
 const by = (tag) => out.find((m) => m.tag === tag);
 const sputnik = by('1957 ALP'), vostok = by('1961 MU'), apollo11 = by('1969-059');
 const bad = [];
+// kullanılan kurum kodlarının adları (lib/sat.js orgLong kuralı): sayfalar "SPX" yerine adı yazar
+const orgs2 = {}, kodlar = new Set(out.flatMap((m) => (m.sub ? [] : [...m.ag, ...m.p.flatMap((x) => String(x.o || '').split('/'))])).map((c) => c.trim().replace(/\?$/, '')).filter(Boolean));
+for (const c of [...kodlar].sort()) { const o = orgs.get(c), ad = o && (txt(o.EName) || txt(o.Name)); if (ad) orgs2[c] = ad; }
+if (Object.keys(orgs2).length < kodlar.size * 0.95) bad.push(`adsız kurum kodu çok: ${kodlar.size - Object.keys(orgs2).length}`);
 if (!sputnik || sputnik.d !== '1957-10-04' || !sputnik.cc.includes('SU')) bad.push('Sputnik');
 if (!vostok || vostok.kind !== 'crew') bad.push('Vostok 1 insanlı değil');
 if (!apollo11 || apollo11.kind !== 'crew' || !apollo11.cc.includes('US')) bad.push('Apollo 11');
@@ -118,7 +123,7 @@ let prev = null; try { prev = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch 
 const say = (M) => [M.length, M.reduce((n, m) => n + m.p.length, 0), M.filter((m) => m.crew).length];
 if (prev) { const [m0, p0, c0] = say(prev.missions), [m1, p1, c1] = say(out); if (m1 < m0 - 3 || p1 < p0 * 0.998 || c1 < c0 - 1) bad.push(`kayıt azaldı: ${m0} görev, ${p0} yük, ${c0} ekipli → ${m1}, ${p1}, ${c1}`); }
 if (bad.length) { console.error(`gorevler yazılmadı: ${bad.join(', ')}`); process.exit(1); }
-fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, gcatRows, missions: out }) + '\n');
+fs.writeFileSync(OUT, JSON.stringify({ retrieved: new Date().toISOString().slice(0, 10), source: 'GCAT, J. McDowell, planet4589.org (CC BY 4.0)', updated, gcatRows, orgs: orgs2, missions: out }) + '\n');
 const cnt = (f) => out.filter(f).length, kinds = ['crew', 'moon', 'planet', 'deep', 'sat'].map((k) => `${k} ${cnt((m) => m.kind === k)}`).join(', ');
 const summary = `${out.length} görev (${kinds}; ekipli ${cnt((m) => m.crew)}, alt yörünge ${cnt((m) => m.sub)}); başarısız ${cnt((m) => m.ok === 'F')}; ${out.reduce((s, m) => s + m.p.length, 0)} yük; üs bağlı ${cnt((m) => m.ss)}, roket bağlı ${cnt((m) => m.lvs)}, araç bağlı ${cnt((m) => m.cr)}. GCAT ${updated}.`;
 console.log(summary);

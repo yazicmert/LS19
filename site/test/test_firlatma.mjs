@@ -79,7 +79,7 @@ assert.deepEqual([a.mission.name, a.mission.doubt, a.mission.source], [b.mission
 assert.ok(!/TBD|\?/.test(launchTitle(EN, a)) && missionTitle(TR, missionName(null)) === TR.unknownPayload);
 // ad yazılan her yer ortak yardımcıyı ve etiketi kullanır; element satırında ve LL2 tablolarında çıplak "—" kalmaz
 const src = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-for (const f of ['components/LaunchBrowser.jsx', 'components/NextLaunch.jsx', 'app/[lang]/companies/[slug]/page.jsx']) assert.ok(/<Doubt /.test(src(f)) && /(mission|launch)Title\(/.test(src(f)), f);
+for (const f of ['components/LaunchBrowser.jsx', 'components/NextLaunch.jsx', 'components/Upcoming.jsx']) assert.ok(/<Doubt /.test(src(f)) && /(mission|launch)Title\(/.test(src(f)), f);
 assert.ok(/<Doubt /.test(src('components/LaunchDetail.jsx')) && /doubtText\(L, d\.mission\)/.test(src('app/[lang]/launches/[id]/page.jsx')));
 for (const f of ['components/launchRows.jsx', 'components/launchSections.jsx']) assert.ok(!src(f).includes("'—'"), f);
 // bilinmeyen kurum ("Unknown", ülke "??") değer sayılmaz

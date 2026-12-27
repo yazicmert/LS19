@@ -10,6 +10,7 @@ import { isHeld } from '@/lib/launches';
 import { rocketForLL2 } from '@/lib/rockets';
 import { missionTitle } from '@/lib/gorevAdi';
 import Doubt from './Doubt';
+import { Ll2Kurum, Ll2Us } from './Iliski';
 
 export default function NextLaunch({ lang, launch, ok, headingId, fetched = null }) {
   const L = t(lang).launch;
@@ -25,8 +26,8 @@ export default function NextLaunch({ lang, launch, ok, headingId, fetched = null
           <Doubt L={L} mission={launch.mission} className="nl__upd" />
           <dl className="nl__el">
             <div><dt>{L.vehicle}</dt><dd>{rk ? <Link className="nl__rk" href={`/${lang}/rockets/${rk.slug}`}>{launch.vehicle}</Link> : launch.vehicle}</dd></div>
-            <div><dt>{L.provider}</dt><dd>{launch.provider}</dd></div>
-            <div><dt>{L.pad}</dt><dd>{[launch.pad.name, padPlace(lang, launch.pad.location)].filter(Boolean).join(', ')}</dd></div>
+            <div><dt>{L.provider}</dt><dd><Ll2Kurum lang={lang} name={launch.provider} className="nl__rk" /></dd></div>
+            <div><dt>{L.pad}</dt><dd>{launch.pad.name}{launch.pad.name && launch.pad.location ? ', ' : ''}{launch.pad.location ? <Ll2Us lang={lang} pad={launch.pad} className="nl__rk">{padPlace(lang, launch.pad.location)}</Ll2Us> : null}</dd></div>
             {launch.mission.customers && launch.mission.customers.length ? <div><dt>{L.customer}</dt><dd>{launch.mission.customers.join(', ')}</dd></div> : null}
             {launch.mission.orbit ? <div><dt>{L.orbit}</dt><dd>{ll2tr(lang, 'orbit', launch.mission.orbitAbbrev, launch.mission.orbit)}</dd></div> : null}
             {launch.status.abbrev ? <div><dt>{L.status}</dt><dd>{ll2tr(lang, 'status', launch.status.abbrev, launch.status.name)}</dd></div> : null}

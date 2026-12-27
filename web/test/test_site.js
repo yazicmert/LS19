@@ -371,6 +371,8 @@ check('uydu kataloğu dizini: GP + GCAT birleşir; geçersiz GP atlanır; GCAT k
 check('uydu kataloğu sorgusu: tam NORAD önce, ad/COSPAR harf duyarsız, bölge ve ülke süzgeci, sıralamada boş değer sonda, sayfa sınırlı', qq({ q: '25544' }).rows[0].k === 25544 && qq({ q: 'zarya' }).rows[0].k === 25544 && qq({ q: '1998-067a' }).rows[0].k === 25544
   && qq({ regime: 'GEO' }).rows.every((r) => r.r === 'GEO') && qq({ state: 'US' }).rows.every((r) => r.s === 'US') && qq({ state: 'US' }).count >= 1 && qq({ sort: 'mass', dir: 'desc' }).rows.at(-1).m === null && qq({ sort: 'mass', dir: 'asc' }).rows.at(-1).m === null
   && qq({ model: '1' }).count === 1 && qq({ page: '999' }).page === 0 && qq({}).total === IX.rows.length && !('key' in qq({}).rows[0]) && !('oc' in qq({}).rows[0]));
+{ const mi = CATJ.cols.indexOf('Manufacturer'), kod = (r) => String(r[mi]).split('/').map((x) => x.trim()), r0 = IX.rows.find((r) => r.mc.length), r = qq({ maker: r0.mc[0] });
+  check('uydu kataloğu üretici süzgeci: yalnız o üreticinin uyduları, adıyla; geçersiz kod yok sayılır', r.count > 0 && r.rows.every((x) => kod(IX.byNorad.get(x.k)).includes(r0.mc[0])) && r.mn && SC.parseCatQuery((k) => ({ maker: '<x>' })[k]).maker === ''); }
 { const IC = SC.buildIndex([gpFake(25544, 'ISS (ZARYA)', 15.5, 0.0004, 51.63), gpFake(90001, 'STARLINK-1', 15, 0.001, 53), gpFake(90002, 'X', 15, 0.001, 53)], CATJ, new Set(['25544']), new Map(), (x) => /^STARLINK|^ISS/.test(x.name)), q3 = (o) => SC.queryCat(IC, SC.parseCatQuery((k) => o[k]));
   check('uydu kataloğu: bizim çizdiğimiz 3B de listede işaretli ve süzülür; NASA modeli olan ayrı; ikisi birlikte seçilince birleşir; dizin gerçek seçimi (satType) kullanır', q3({ cizim: '1' }).count === 1 && q3({ cizim: '1' }).rows[0].T && q3({ model: '1' }).count === 1 && !q3({ model: '1' }).rows[0].T && q3({ cizim: '1', model: '1' }).count === 2
     && SC.catFacets(IC).cizim === 1 && /buildIndex\(gp, CAT, MODEL_IDS, ADLAR, satType\)/.test(rd('../../site/lib/satcat-live.js')) && /r\.M \|\| r\.T/.test(rd('../../site/components/SatCatalogBrowser.jsx')) && en.satcat.cizim && tr.satcat.cizim); }
@@ -969,7 +971,7 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     CO.every((c) => (!(c.founded || c.hq || c.closed) || /^Q\d+$/.test(c.wd)) && (!c.hq || (c.hq.en && c.hq.tr)) && (!c.note || (c.note.en && c.note.tr)) && (!c.web || /^https?:\/\//.test(c.web))));
   check('şirketler: site haritası, arama, altlık, roket dizini ve roket sayfası bağlı; takvim okunamazsa sayfa yine çıkar',
     /COMPANIES\.map/.test(rd('../../site/app/sitemap.js')) && /co: COMPANIES/.test(rd('../../site/app/search.json/route.js')) && /'\/companies'/.test(araKodu) && /\/companies/.test(rd('../../site/components/Footer.jsx'))
-    && /\/companies/.test(rd('../../site/app/[lang]/rockets/page.jsx')) && /companyOfMaker/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /catch \{ return \{ ok: false \}/.test(rd('../../site/app/[lang]/companies/[slug]/page.jsx')));
+    && /\/companies/.test(rd('../../site/app/[lang]/rockets/page.jsx')) && /companyOfMaker/.test(rd('../../site/app/[lang]/rockets/[slug]/page.jsx')) && /catch \{ return \{ ok: false \}/.test(rd('../../site/components/Upcoming.jsx')));
 }
 // teleskop 3B modelleri: lib/teleskopmodel.js
 {

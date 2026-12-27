@@ -49,9 +49,9 @@ export default function LaunchBrowser({ lang, rows, globeRows = [] }) {
                   <h2 className="lch__name"><Link className="lch__go" href={`/${lang}/launches/${l.id}`}>{title}</Link><Doubt L={C} mission={l.mission} /></h2>
                   {l.mission.type || l.mission.orbit ? <p className="lch__meta lch__tags">{l.mission.type ? <span>{ll2tr(lang, 'type', l.mission.type)}</span> : null}{isAbbr(l.mission.orbitAbbrev) ? <span className="flag flag--sm" title={ll2tr(lang, 'orbit', l.mission.orbitAbbrev, l.mission.orbit) || undefined}>{l.mission.orbitAbbrev}</span> : l.mission.orbit ? <span>{ll2tr(lang, 'orbit', l.mission.orbitAbbrev, l.mission.orbit)}</span> : null}</p> : null}
                   {who ? <p className="lch__meta">{who}</p> : null}
-                  <p className="lch__meta">{l.rocket ? <Link className="lch__rk" href={`/${lang}/rockets/${l.rocket}`}>{l.vehicle}</Link> : l.vehicle}{l.vehicle && l.provider ? ' · ' : ''}{l.provider}{l.providerCountry ? <span className="flag flag--sm">{l.providerCountry}</span> : null}</p>
+                  <p className="lch__meta">{l.rocket ? <Link className="lch__rk" href={`/${lang}/rockets/${l.rocket}`}>{l.vehicle}</Link> : l.vehicle}{l.vehicle && l.provider ? ' · ' : ''}{l.company ? <Link className="lch__rk" href={`/${lang}/companies/${l.company}`} prefetch={false}>{l.provider}</Link> : l.provider}{l.providerCountry ? <span className="flag flag--sm">{l.providerCountry}</span> : null}</p>
                   {boost || l.spacecraft ? <p className="lch__meta">{[l.spacecraft ? `${l.spacecraft}${l.crew ? ` · ${C.crewOf(l.crew)}` : ''}` : null, boost].filter(Boolean).join(' · ')}</p> : null}
-                  <p className="lch__meta">{[l.pad.name, padPlace(lang, l.pad.location)].filter(Boolean).join(', ')}</p>
+                  <p className="lch__meta">{l.pad.name}{l.pad.name && l.pad.location ? ', ' : ''}{l.site ? <Link className="lch__rk" href={`/${lang}/launches/sites/${l.site}`} prefetch={false}>{padPlace(lang, l.pad.location)}</Link> : padPlace(lang, l.pad.location)}</p>
                 </div>
                 <div className="lch__side">
                   <p className="lch__status">{ll2tr(lang, 'status', l.status.abbrev, l.status.name) || l.status.abbrev}</p>

@@ -7,13 +7,12 @@ import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
 import { ArrowOut } from '@/components/Icon';
 import { pageMeta } from '@/lib/seo';
-import { t, num, pct, date, netLabel, tblName } from '@/lib/i18n';
+import { t, num, pct, date, tblName } from '@/lib/i18n';
 import { orgText } from '@/lib/kurum';
 import { nameOf } from '@/lib/gorevler';
 import { rocketForLL2, RK_UPDATED_ISO } from '@/lib/rockets';
-import { getUpcoming, isDone } from '@/lib/launches';
-import { launchTitle } from '@/lib/gorevAdi';
-import Doubt from '@/components/Doubt';
+import { companyOfLL2 } from '@/lib/iliski';
+import Upcoming, { upcomingOf } from '@/components/Upcoming';
 import { CO_SAT_DAY, CO_RETRIEVED, companyBySlug, companyLaunches } from '@/lib/sirketler';
 
 // ilk ziyarette üretilir, yaklaşan fırlatmalar için 30 dakikada bir yenilenir; bilinmeyen kimlik 404
@@ -25,15 +24,10 @@ export async function generateMetadata({ params }) {
   const C = t(lang).co;
   return pageMeta(lang, `/companies/${slug}`, { title: c.name, description: C.pageDesc(c.name, [c.total ? C.card.launch(num(lang, c.total, 0), c.total) : null, c.own ? C.card.own(num(lang, c.own, 0), c.own) : null, c.built ? C.card.built(num(lang, c.built, 0), c.built) : null].filter(Boolean).join(', ')) });
 }
-// kaynak okunamazsa sayfanın geri kalanı yine çıkar; bölümde okunamadığı yazılır
-async function upcoming(c) {
-  if (!c.rockets.length) return null;
-  const s = new Set(c.rockets.map((v) => v.slug));
-  try {
-    const up = await getUpcoming(); if (!up.ok) return { ok: false };
-    return { ok: true, n: up.launches.length, list: up.launches.filter((l) => !isDone(l.status) && s.has(rocketForLL2(l.vehicle)?.slug)).slice(0, 5) };
-  } catch { return { ok: false }; }
-}
+// şirketin roketiyle ya da kendisinin yaptığı yaklaşan fırlatmalar (roket sayfası olmayan yeni araçlar sağlayıcı adıyla bulunur)
+const upcoming = (c) => (c.rockets.length ? upcomingOf((l) => c.rockets.some((v) => v.slug === rocketForLL2(l.vehicle)?.slug) || companyOfLL2(l.provider) === c.slug) : null);
+// işletici ya da yapımcı kodlarının katalog bağlantıları
+const Codes = ({ lang, label, list, param }) => (list.length ? <p className="co__all">{label} {list.map(([k, ad, m], i) => <span key={k}>{i ? ', ' : ''}<Link className="lnk" href={`/${lang}/satellites?${param}=${encodeURIComponent(k)}`}>{orgText(lang, ad)}</Link> ({num(lang, m, 0)})</span>)}</p> : null);
 export default async function Company({ params }) {
   const { lang, slug } = await params, c = companyBySlug(slug); if (!c) notFound();
   const L = t(lang), C = L.co, lk = lang === 'tr' ? 'tr' : 'en', up = await upcoming(c), last = companyLaunches(c), n = (x) => num(lang, x, 0);
@@ -70,22 +64,14 @@ export default async function Company({ params }) {
             </div>
           </section>
         ) : null}
-        {up ? (
-          <section className="rec__sec" aria-labelledby="up-h">
-            <div className="sec__head"><h2 id="up-h" className="sec__title">{C.next}</h2></div>
-            {!up.ok ? <p className="ca__lead">{C.nextFail}</p> : up.list.length ? (
-              <ul className="co__list">{up.list.map((l) => <li key={l.id}><Link href={`/${lang}/launches/${l.id}`} prefetch={false}>{launchTitle(L.launch, l)}</Link><Doubt L={L.launch} mission={l.mission} /><span className="mono">{netLabel(lang, l.net, l.precision)}</span></li>)}</ul>
-            ) : <p className="ca__lead">{C.nextNone(up.n)}</p>}
-            <p><Link className="lnk" href={`/${lang}/launches`}>{C.nextAll}</Link></p>
-          </section>
-        ) : null}
+        {up ? <Upcoming lang={lang} up={up} /> : null}
         {last.length ? (
           <section className="rec__sec" aria-labelledby="ls-h">
             <div className="sec__head"><h2 id="ls-h" className="sec__title">{C.last}</h2></div>
             <div className="tbl" role="region" aria-label={tblName(lang, C.last)} tabIndex={0}>
               <table className="tbl--text">
                 <thead><tr><th scope="col">{L.gvp.cols.date}</th><th scope="col">{L.gvp.cols.name}</th><th scope="col">{L.gvp.cols.lv}</th><th scope="col">{L.gvp.cols.ok}</th></tr></thead>
-                <tbody>{last.map((m) => <tr key={m.id}><td className="mono">{m.d}</td><th scope="row"><Link href={`/${lang}/missions/${m.id}`} prefetch={false}>{nameOf(m, lang)}</Link></th><td>{m.lv}</td><td>{L.gv.ok[m.ok]}</td></tr>)}</tbody>
+                <tbody>{last.map((m) => <tr key={m.id}><td className="mono">{m.d}</td><th scope="row"><Link href={`/${lang}/missions/${m.id}`} prefetch={false}>{nameOf(m, lang)}</Link></th><td>{m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`} prefetch={false}>{m.lv}</Link> : m.lv}</td><td>{L.gv.ok[m.ok]}</td></tr>)}</tbody>
               </table>
             </div>
           </section>
@@ -95,7 +81,8 @@ export default async function Company({ params }) {
             <div className="sec__head"><h2 id="st-h" className="sec__title">{c.own ? C.sats : C.satsBuilt}</h2></div>
             <p className="ca__lead">{C.satsLead(date(lang, CO_SAT_DAY))}</p>
             <ul className="co__list">{c.recentSats.map((s) => <li key={s.k}><Link href={`/${lang}/sat/${s.k}`} prefetch={false}>{s.n}</Link><span className="mono">{s.tag}</span></li>)}</ul>
-            {c.ownCodes.length ? <p className="co__all">{C.satsAll} {c.ownCodes.map(([k, ad, m], i) => <span key={k}>{i ? ', ' : ''}<Link className="lnk" href={`/${lang}/satellites?owner=${encodeURIComponent(k)}`}>{orgText(lang, ad)}</Link> ({n(m)})</span>)}</p> : null}
+            <Codes lang={lang} label={C.satsAll} list={c.ownCodes} param="owner" />
+            <Codes lang={lang} label={C.satsBuiltAll} list={c.builtCodes} param="maker" />
           </section>
         ) : null}
         <section className="rec__src" aria-labelledby="src-h">

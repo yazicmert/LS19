@@ -70,10 +70,10 @@ export function mapLaunch(r) {
     streams,
   };
 }
-// liste satırı (istemciye giden ince kayıt): açıklama ve akış başlıkları gitmez
-export const listRow = (l, rocket = null) => {
+// liste satırı (istemciye giden ince kayıt): açıklama ve akış başlıkları gitmez. bag: ilgili sayfaların kimlikleri { rocket, company, site }
+export const listRow = (l, bag = {}) => {
   const { description, ...mission } = l.mission;
-  return { ...l, rocket, mission, streams: l.streams.map(({ url, official }) => ({ url, official })) };
+  return { ...l, rocket: null, company: null, site: null, ...bag, mission, streams: l.streams.map(({ url, official }) => ({ url, official })) };
 };
 // yanıtın kaynaktan alındığı an: Next önbelleğindeki yanıt kendi Date başlığını taşır (sayfanın üretildiği an değil)
 const fetchedAt = (r) => { const t = Date.parse((r.headers && r.headers.get && r.headers.get('date')) || ''); return new Date(Number.isFinite(t) ? t : Date.now()).toISOString(); };
