@@ -3,6 +3,7 @@
 // m: yapan kurum: t 'b' yaptı, 'd' geliştirdi, 's' sağladı (kaynağın sözü; ad kaynaktaki dönemin adıdır), w adlar, n yalnız bu parçası/koşulu. Kaynağı
 // üreticiyi açıkça yazmayan alette m yoktur
 // p: aynı bilgi parça parça ve ayrıntılı: [{ n hangi iş/parça, w kurumlar, s kaynağı }]; varsa m yerine gösterilir. g: 3B modeli (public/alet; nasıl yapıldığı docs/varliklar.md)
+// o: ölçme yöntemi (components/ilkeSahneleri.jsx şeması, metni i18n alt.how.kind)
 // a: k kısa ad, en/tr [ad, ne yaptığı], r çözünürlük, w gördüğü genişlik, d durum (bozulma, kapanma); note: kaydın sınırı
 import DATA from '../data/uydu-alet.json' with { type: 'json' };
 import { amacOf } from './amac.js';

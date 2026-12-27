@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n';
 import { aletOf, offCatalog, olcu, acisal, yapanSirket, kaynakAdi } from '@/lib/aletler';
 import { ArrowOut } from '@/components/Icon';
 import AletModel from '@/components/AletModel';
+import Ilke from '@/components/Ilke';
 
 const Kaynak = ({ ad, href }) => <a href={href} rel="noopener">{ad}<ArrowOut size={11} /></a>;
 
@@ -48,6 +49,7 @@ function Alet({ lang, a, src }) {
       <p>{ne}</p>
       {olculer.length ? <p className="alt__m">{olculer.join(' · ')}</p> : null}
       {a.d ? <p className="alt__d">{a.d[lang]}</p> : null}
+      {a.o ? <Ilke tur={a.o} metin={S.how.kind[a.o]} S={S.how} /> : null}
       {a.g ? <Model lang={lang} ad={ad} g={a.g} src={src} /> : null}
       <Yapanlar lang={lang} a={a} src={src} />
     </li>
