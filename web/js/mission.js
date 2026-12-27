@@ -669,17 +669,23 @@ export class Mission {
     yield* this.until(tBurn - lead);
     if (P.s.t > tTarget - 600) return;                  // hedef anı geçmiş (elle uçuştan sonra)
     const [rRef, vRef] = ref(tTarget);
-    const zM = mtv(E.moonIcrfToMe(ARRIVAL.t_P), [0, 0, 1]);
+    // düzlem ölçüsü: yörünge normalinin bu eksendeki bileşeni. Ay kutbu (eğim) yetmez: aynı eğimde iki düzlem vardır ve birbirine yakınsa çözüm ötekine
+    // kayıyordu (2028-04-26 fırlatması: iniş yeri düzlemin 180 km yanında kaldı, araç çarptı). Eksen başvuru düzleminde hıza diktir: düzlemin hız çevresinde dönüşünü tek anlamlı ölçer
+    let eksen = mtv(E.moonIcrfToMe(ARRIVAL.t_P), [0, 0, 1]);
     const periTargets = (rs, vs, t) => {
       const el = E.elements(rs, vs, E.MU_M), e = el.e, a = Math.abs(el.a);
       const cnu = Math.max(-1, Math.min(1, (el.p / norm(rs) - 1) / e));
       const nu = Math.sign(dot(rs, vs) || 1) * Math.acos(cnu);
       const F_ = 2 * Math.atanh(Math.sqrt((e - 1) / (e + 1)) * Math.tan(nu / 2));
       const tPeri = t - (e * Math.sinh(F_) - F_) * Math.sqrt(a ** 3 / E.MU_M);
-      return [el.rp, 100.0 * dot(unit(el.h), zM), (tPeri - ARRIVAL.t_P) / 10.0];
+      return [el.rp, 100.0 * dot(unit(el.h), eksen), (tPeri - ARRIVAL.t_P) / 10.0];
     };
     let T0 = null;
-    if (mode === 'peri') { const rm = E.moonPos(tTarget), vm = E.moonVel(tTarget); T0 = periTargets(sub(rRef, rm), sub(vRef, vm), tTarget); }
+    if (mode === 'peri') {
+      const rs = sub(rRef, E.moonPos(tTarget)), vs = sub(vRef, E.moonVel(tTarget));
+      if (!this.compat) eksen = unit(cross(vs, cross(rs, vs)));
+      T0 = periTargets(rs, vs, tTarget);
+    }
     const nominal = this.compat;         // Python sürümüyle birebir: sönümsüz Newton, 12 yineleme
     const newton = (miss, dv, iters) => {
       let F = miss(dv);

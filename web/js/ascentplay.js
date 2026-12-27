@@ -248,7 +248,7 @@ export class AscentPlayer {
     if (this.quiet) { if (cr !== this.lastCredit) { this.lastCredit = cr; if (this.onCredit) this.onCredit(cr); } }      // sessiz kip: atıf fragmanın bindirmesinde
     else if (this.credit && this.credit.textContent !== cr) { this.credit.textContent = cr; this.placeTele(); }
     const x = { ...this.base, t: this.t, r: s.r, v: s.v, q, k: 0, thr: 0, phase: 'KALKIS', debris: [], local: null, att: null };
-    // gösterge (ui.js hud): kalkışta roketin kendi değerleri — yere göre hız (bantla aynı), yaklaşık kütle (kalkış kütlesi × model oranı), yanan kademenin
+    // gösterge (hud.js): kalkışta roketin kendi değerleri — yere göre hız (bantla aynı), yaklaşık kütle (kalkış kütlesi × model oranı), yanan kademenin
     // kalan yakıtı, itki; görev aracının (yörüngede başlayan fizik) kütlesi ve yakıtı değil
     const veh = this.A.veh, ms = veh ? massState(veh, real) : null;
     // yakıt satırı: yanan kademe (kalan yakıt oranı); kademe arası süzülmede ateşlenecek kademe (dolu), son yanma bittiyse son kademe

@@ -287,6 +287,14 @@ const T = {
       description: (n) => `${n} launch vehicles flown on orbital launches since 2020: dimensions, stages and every orbital launch since the first, from GCAT.`,
       lead: 'Every rocket here has flown at least once since 2020 on a launch meant to reach orbit or beyond, whether or not it got there. Dimensions, stages and the full launch record come from Jonathan McDowell’s GCAT, with the maker’s published figures where GCAT’s are out of date; the 3D view is drawn from those dimensions, not a published model.',
       cols: { name: 'Rocket', maker: 'Manufacturer', total: 'Launches', rate: 'Success', first: 'First', last: 'Latest', height: 'Height (m)', leo: 'LEO (kg)' },
+      // çıkabildiği en yüksek yörünge (lib/roketYorunge.js): süzgeç, dizindeki işaret ve roket sayfasındaki satır
+      orb: {
+        label: 'Orbit', row: 'Highest orbit on record',
+        note: 'A rocket that can reach GEO also counts for MEO and LEO; one that can reach MEO also counts for LEO. GEO here means reaching at least geostationary transfer orbit: the satellite usually makes the last step itself.',
+        tier: { LEO: 'Low Earth (LEO)', MEO: 'Medium Earth (MEO)', GEO: 'Geostationary (GEO), usually via transfer orbit' },
+        pay: { leo: 'published LEO payload', gto: 'published GTO payload', tli: 'published payload to the Moon (takes more energy than GTO)' },
+        basis: 'Based on', flown: (n, s) => `${s} successful ${n === 1 ? 'launch' : 'launches'}`, none: 'no successful launch to this class of orbit on record', last: 'latest',
+      },
       dims: 'Dimensions', d: { length: 'Height', diameter: 'Diameter', mass: 'Lift-off mass', thrust: 'Lift-off thrust', leo: 'Payload to low Earth orbit', gto: 'Payload to geostationary transfer orbit', tli: 'Payload to the Moon (translunar injection)', stages: 'Stages' },
       dimSrc: 'A name under a value is its source; the other values are GCAT’s.',
       dropped: (xs, n) => `Not shown because GCAT’s ${n > 1 ? 'values contradict' : 'value contradicts'} other published data or its own stage records: ${xs}.`,
@@ -1279,6 +1287,13 @@ const T = {
       description: (n) => `2020’den bu yana yörünge fırlatması yapmış ${n} roket: ölçüler, kademeler ve ilk uçuştan bu yana her yörünge fırlatması; GCAT’ten.`,
       lead: 'Buradaki her roket 2020’den bu yana en az bir kez yörüngeye ya da ötesine gitmek üzere fırlatıldı; oraya ulaşamayanlar da listede. Ölçüler, kademeler ve bütün fırlatma kaydı Jonathan McDowell’ın GCAT kataloğundan, GCAT’in değeri eskiyse üreticinin yayımladığından; 3B görünüm bu ölçülerden çizilir, yayımlanmış bir model değildir.',
       cols: { name: 'Roket', maker: 'Üretici', total: 'Fırlatma', rate: 'Başarı', first: 'İlk', last: 'Son', height: 'Boy (m)', leo: 'LEO (kg)' },
+      orb: {
+        label: 'Yörünge', row: 'Kayıtlı en yüksek yörünge',
+        note: 'GEO’ya çıkabilen roket MEO ve LEO’da da, MEO’ya çıkabilen LEO’da da sayılır. Buradaki GEO en az yer eşzamanlı aktarma yörüngesine ulaşmak demektir: son adımı çoğunlukla uydu kendisi atar.',
+        tier: { LEO: 'Alçak Dünya (LEO)', MEO: 'Orta Dünya (MEO)', GEO: 'Yer durağan (GEO), çoğunlukla aktarma yörüngesiyle' },
+        pay: { leo: 'yayımlanmış LEO yükü', gto: 'yayımlanmış GTO yükü', tli: 'Ay’a yayımlanmış yük (GTO’dan çok enerji ister)' },
+        basis: 'Dayanak', flown: (n, s) => `${s} başarılı fırlatma`, none: 'bu sınıf yörüngeye kayıtlı başarılı fırlatma yok', last: 'sonuncusu',
+      },
       dims: 'Ölçüler', d: { length: 'Boy', diameter: 'Çap', mass: 'Kalkış kütlesi', thrust: 'Kalkış itkisi', leo: 'Alçak yörüngeye yük', gto: 'Yer eşzamanlı aktarma yörüngesine yük', tli: 'Ay’a aktarma yörüngesine yük', stages: 'Kademe' },
       dimSrc: 'Değerin altındaki ad kaynağıdır; ötekiler GCAT’ten.',
       dropped: (xs) => `GCAT’teki değeri yayımlanmış başka verilerle ya da kendi kademe kaydıyla çeliştiği için gösterilmiyor: ${xs}.`,

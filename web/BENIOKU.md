@@ -129,7 +129,7 @@ Laboratuvar › Ay görevi panelindeki **Kontrol** sekmesi aracın anlık durumu
 ## İçerik
 - `js/cr3bp.js` — Dünya–Ay CR3BP: Richardson başlangıcı, diferansiyel düzeltme, halo/NRHO aileleri
 - `js/halo.js` — halo yörüngesini tarihe taşıma (nabız atan dönen çerçeve) ve Dünya+Ay+Güneş+Ay J2/C22 modelinde çoklu atış
-- `js/design.js` — modüler görev tasarımı (Apollo/LLO ve halo profilleri, TLI, KSC fazlaması, araç boyutlandırma)
+- `js/design.js` — modüler görev tasarımı: ana giriş; parçaları `js/design*.js` (yapılandırma, Apollo/LLO ve halo profilleri, TLI, KSC fazlaması, araç boyutlandırma; liste design.js'in başında)
 - `js/mission.js` — otopilot (TLI, MCC, LOI ya da NRI + istasyon tutma + ayrılış + LLO girişi, DOI, PDI güdümü); tek ya da iki kademeli iniş aracı (`twoStageDesign`: yörünge kademesi + iniş kademesi, 15 km'de ayrılma)
 - `js/ephem.js`, `js/earth.js`, `js/jplkernel.js` — canlı N-cisim efemerisi, Dünya yönelimi, JPL çekirdek okuyucu
 - `js/engine.js` — fizik motoru (N-cisim ve iki merkez cisimli çerçeve, değişken kütleli itki, kuvvet dökümü) · `js/worker.js` fizik iş parçacığı · `js/nominal.js` nominal Δv koşusu
@@ -141,7 +141,7 @@ Laboratuvar › Ay görevi panelindeki **Kontrol** sekmesi aracın anlık durumu
 - `js/sats.js`, `js/satlayer.js`, `lib/satellite.esm.js` (satellite.js, MIT) — canlı uydular
 - `js/satcatalog.js`, `js/satmodels.js`, `models/sats/` — gerçek 3B uydu modelleri (NASA 3D Resources ve NASA Eyes on the Earth; kaynak her modelde `src`, kartta gösterilir), `lib/addons/libs/meshopt_decoder.module.js` (MIT)
 - `js/treemenu.js` — alt çubuktaki açılır ağaç menüler
-- `js/scene.js` Three.js görüntü · `js/ui.js` HUD ve paneller · `js/terrain.js` iniş bölgesi arazisi (geometri kurar) · `js/terraingen.js` + `js/terrainwork.js` arazi üretimi (saf kod, Web Worker'da)
+- `js/scene.js` Three.js görüntü (World: kare akışı; parçaları `scene*.js`, `vehicle*.js`, `siteterrain.js`, `earthlive.js`, `bodylod.js`, `planetbuild.js`) · `js/ui.js` arayüz (UI: sekmeler ve durum; parçaları `hud.js`, `missionform.js`, `designinfo.js`, `missionlog.js`, `missioncharts.js`) · `js/terrain.js` iniş bölgesi arazisi (geometri kurar) · `js/terraingen.js` + `js/terrainwork.js` arazi üretimi (saf kod, Web Worker'da)
 - Performans (`../docs/performans.md`): `js/ephstore.js` parçalı JPL çekirdekleri (yalnız gereken yıllar iner; `data/eph/v1`) · `js/format.js` önbellekli sayı/tarih biçimleyiciler · `js/texload.js` + `js/texplan.js` ana doku hattı (ImageBitmap, R8, aşamalı GPU yükleme, düşük bellek katmanı) · `js/meshmerge.js` model ağlarını malzemeye göre birleştirir · `js/pointstore.js` iz noktaları için düz Float64 depo · `js/perfgov.js` uyarlanır çizim çözünürlüğü · `js/nominalrun.js` nominal Δv koşusu (tarayıcı worker'ı ve üretici betik ortak)
 - `models/lander.glb`, `orb.glb`, `stage.glb` — araç modelleri: NASA 3D Resources'taki resmî Apollo modellerinden (LM, hizmet modülü, Saturn V S-IVB) türetilmiş, ~0,7 MB; yerleşim sayıları (motor çanı, RCS halkası, kademe boyu) dosyanın `extras` alanındadır; `../tools/apollo_modelleri.mjs` ile üretilir, ayrıntı ve lisans `../docs/modeller.md`
 - `js/asteroids.js`, `js/astwork.js` — canlı asteroitler · `js/deflect.js` — saptırma fizik motoru · `js/deflectwork.js` — saptırma hesabı (iş parçacığı) · `js/labui.js`, `js/deflectui.js`, `js/labtext.js` — Laboratuvar arayüzü (deney merkezi, saptırma adımları, saf metin/karar mantığı) · `js/astui.js` — asteroit kataloğu

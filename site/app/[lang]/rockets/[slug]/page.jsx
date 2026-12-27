@@ -18,7 +18,9 @@ import { stageList } from '@/lib/rocket-detail';
 import { rocketLayout } from '@/lib/rocket3d';
 import detail from '@/data/rocket-detail.json';
 import Upcoming, { upcomingOf } from '@/components/Upcoming';
-import { missionById } from '@/lib/gorevler';
+import RocketReach from '@/components/RocketReach';
+import { MISSIONS, missionById } from '@/lib/gorevler';
+import { reachOf } from '@/lib/roketYorunge';
 import { missionId } from '@/lib/missionId';
 import { siteBySlug, siteName } from '@/lib/sites';
 import { ArrowOut } from '@/components/Icon';
@@ -43,7 +45,7 @@ function siteCell(lang, l) {
 }
 export default async function Rocket({ params }) {
   const { lang, slug } = await params, v = rocketBySlug(slug); if (!v) notFound();
-  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym, cc = rocketCountries(v), upd = date(lang, RK_UPDATED_ISO);
+  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym, reach = reachOf(v, MISSIONS), cc = rocketCountries(v), upd = date(lang, RK_UPDATED_ISO);
   const by = (k) => (S.src[k] ? detail.sources[S.src[k]].by : null);        // GCAT'ten gelmeyen değerin altında kaynağın adı
   // ilk sütun simgedir (ikon yeri boş kalmasın): L boy, D çap, m kütle, F itki, LEO/GTO yük, aile ve çizilen tür kısaltmayla
   const dims = [
@@ -54,6 +56,7 @@ export default async function Rocket({ params }) {
     S.leo ? [Y.leo, R.d.leo, num(lang, S.leo, 0), R.kg, null, by('leo')] : null,
     S.gto ? [Y.gto, R.d.gto, num(lang, S.gto, 0), R.kg, null, by('gto')] : null,
     S.tli ? [Y.tli, R.d.tli, num(lang, S.tli, 0), R.kg, null, by('tli')] : null,
+    reach ? ['i:orbit', R.orb.row, R.orb.tier[reach.tier], null, 'text', <RocketReach key="r" lang={lang} reach={reach} />] : null,
     v.family ? ['i:rocket', R.family, v.family, null] : null,
     v.variant ? ['i:box', R.variant, v.variant, null] : null,
     cc.length ? ['i:globe', L.cc.label, <CountryLinks lang={lang} keys={cc} what="rk" />, null, 'text'] : null,   // ülke: üreticinin devleti (Ariane, Vega: ayrıca ESA)

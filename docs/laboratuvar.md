@@ -58,7 +58,7 @@ engineFor(view, exp, cur)   // 'sky' → 'sky'; Laboratuvar'da deneyin motoru; a
 |---|---|
 | `js/labui.js` | Deney kaydı (`EXPERIMENTS`), `engineFor`, `resolveView` (saf), deney merkezi (ağaç), başlık/geri düğmesi |
 | `js/app.js` | `setWorkspace(view, push, exp)` / `syncWorkspace()`: motor seçimi, `body` öznitelikleri, adres ve `localStorage` |
-| `js/ui.js` | Ay görevi sayfaları (yapılandırma, çizelge, Kontrol, Grafik, Yörünge, Efemeris, Δv), HUD, iç içe sekmeler; fizik worker'ıyla konuşma değişmedi |
+| `js/ui.js` | Ay görevi sayfaları (`missionform.js` yapılandırma, `missionlog.js` çizelge, `designinfo.js` tasarım ve Δv, `missioncharts.js` Grafik; Kontrol, Yörünge, Efemeris), HUD (`hud.js`), iç içe sekmeler; fizik worker'ıyla konuşma değişmedi |
 | `js/ayui.js` | Ay görevi deneyinin dört adımı: adım özetleri, tamam/yeni işaretleri, sonuç kartı, adımlar arası düğmeler. Yalnız durumu okur; worker'a komut göndermez |
 | `js/aymc.js` / `js/mcstats.js` / `js/mcwork.js` | Ay görevi dağılım denemesi: arayüz, saf özetler, iş parçacığı (`nominalrun.js` › `flyDispersed`) |
 | `js/ayabort.js` / `js/abort.js` / `js/abortwork.js` | Görev iptali: Dünya'ya dönüş için en küçük Δv (tam kuvvet modeli), en iyi yakış anı |
@@ -70,7 +70,8 @@ engineFor(view, exp, cur)   // 'sky' → 'sky'; Laboratuvar'da deneyin motoru; a
 | `js/keyhole.js` | Rezonans çemberleri (Valsecchi): karşılaşma geometrisi, geçiş sonrası a', çemberler |
 | `js/uncert.js` | Saf belirsizlik hesabı: kütle/β modeli, JPL kovaryansı → B-düzlemi, çarpma olasılığı |
 | `js/astui.js` | Yalnız asteroit kataloğu ve bilgi kartı; saptırmaya geçişi `openLab` ile yapar |
-| `js/lagrange.js` / `js/lagrangeui.js` | Lagrange noktaları: saf CR3BP hesabı (beş nokta, Jacobi, kararlılık, deney, halo özeti, bağlantı) ve arayüz (dört adım, dönen çerçeve çizimi) |
+| `js/impact.js` + `js/impact*.js` | Yörünge bozunması: `impact.js` uydunun değerlendirmesi (`assessSat`) ve dışa açılan adlar; parçalar: Güneş etkinliği (`impactsolar`), atmosfer sütunu (`impactatmos`), sürükleme (`impactdrag`), Ay–Güneş çekimi (`impactlunar`), GP kaydı (`impactrecord`), ömür aralığı ve güven (`impactrange`), geçmiş analizi (`impacthistory`), liste ve Sentry (`impactlist`), biçim (`impactfmt`) |
+| `js/lagrange.js` / `js/lagrangeui.js` | Lagrange noktaları: saf CR3BP hesabı (beş nokta, Jacobi, kararlılık, deney, halo özeti, bağlantı) ve arayüz (dört adım); harita `lagrangemap.js`, uzaklık grafiği `lagrangedist.js`, ortak çizim `lagrangedraw.js`, kart ve tablo yazıları `lagrangecard.js` |
 
 ## 3a. Görev brifingi: önce tasarla, sonra fırlat
 
@@ -111,7 +112,7 @@ Ay görevi artık hazır bir görevle park yörüngesinde açılmıyor. LS19 ön
   - Sonuç ortak tasarım önbelleğine yazılır. Brifingin sonundaki "Görevi tasarla" aynı seçimle önbellekten gelir. Ölçüm: Hadley + Apollo, kurulum dahil 4,2 sn. Seçili profil hâlâ hesaplanıyorsa aynı hesap beklenir, iki kez hesaplanmaz.
   - Yer, tarih ya da roket değişince hesap baştan başlar; brifing kapanınca durur.
   - Ölçüm (yazılım çizimi, Hadley, 13 Ekim 2026): iki Apollo profili 15 sn içinde, NRHO 30 sn, L1 ~2 dk. Yükseltmeli ve L2 profilleri bu pencerede yakınsamaz (§3: bu iki birleşim bir sonraki pencereye kayar); kart bunu söyler ve son tasarım sonraki pencereyi dener.
-- **Gerçek yol** (`design.js` › `missionPath`):
+- **Gerçek yol** (`designpath.js` › `missionPath`):
   - TLI yakışı ve Ay'a aktarma, tasarımın kendi kuvvet modeliyle (`flyTli` ile aynı) yeniden uçurulur. Halo profillerinde NRI'den sonra bir halo turu doğal hareketle (N-cisim) çizilir.
   - Yol Dünya–Ay dönen çerçevesinde örneklenir. Kartlarda üstten SVG olarak (çizime sığdırılır), sahnede 3B olarak; park ve Ay yörüngesi okunur olsun diye şematiktir.
   - Ay'a ulaşmayan yol çizilmez; yükseltmeli profilin TLI'ı ayrı yoldan gider, orada şematik çizim kalır.
@@ -157,7 +158,7 @@ Bulgu: Ay yörüngesinin düzlemi iniş yerine göre seçildiği için Ay yörü
 
 Motor tarafı:
 - **Kendi roketim (`rockets.js`).** Kimliği `OZEL`. Tanım `validCustom` ile doğrulanır, `setCustomRocket` ile kurulur. Park kütlesi öteki roketlerdeki gibi yayımlanmış yükten türetilir; kalkış canlandırması genel kademeninkidir, her rampadan fırlatılabilir.
-- **Kullanıcının iniş aracı (`design.js` › `validLander`).** Tankı doludur, dolu araç TLI'da taşınır. Gereken yakıt tanktan fazlaysa tasarım "İniş aracının yakıtı bu göreve yetmez: … (eksik … kg)" der. Araç tek kademe uçar: iki kademe modunda iniş kademesinin itkisi sabit olduğundan girilen itki kullanılmazdı.
+- **Kullanıcının iniş aracı (`designconfig.js` › `validLander`).** Tankı doludur, dolu araç TLI'da taşınır. Gereken yakıt tanktan fazlaysa tasarım "İniş aracının yakıtı bu göreve yetmez: … (eksik … kg)" der. Araç tek kademe uçar: iki kademe modunda iniş kademesinin itkisi sabit olduğundan girilen itki kullanılmazdı.
 - **Taşıma.** Yapılandırma (`cfg.ozel`, `cfg.lander`) önbellek anahtarına, panelin `getConfig`/`setConfig`'ine ve paylaşım bağlantısına (`ozel=kuru,tank,itki,Isp,yük`, `inis=kuru,tank,itki,Isp`) girer. Tasarım worker'ı roketi yapılandırmadan kurar.
 - **Doğrulama (`test_ozelarac.js`).** SLS'in sayılarıyla tanımlanan roket, SLS'le kilogramına kadar aynı yakıtı verir (TLI 28.940 kg, gereken 7.510 kg). Fırlatma anı yalnız kalkış süresi kadar farklıdır.
 
@@ -220,7 +221,7 @@ Eski `?date=` ve `?profile=` bağlantıları eskisi gibi çalışır (yalnız pr
 
 Uçuş › Çizelge'deki **Dönüş Δv'sini hesapla**, aracın o anki durumunun kopyasıyla ayrı bir iş parçacığında (`abortwork.js` → `abort.js`) şu soruyu yanıtlar: şu an bir arıza olsa eve dönmek için en az ne kadar Δv gerekir?
 
-- **Model:** tam kuvvet modeli (engine.js Propagator, N-cisim: Dünya + J2, Ay çekim alanı, Güneş). Ay yakınında Dünya merkezli iki cisimli Lambert yanlış sonuç verirdi; bunun yerine `design.js` › `shootImpulse`'daki gibi tam modelde hedefleme yapılır. **Hedef:** Ay'ın etki küresi dışında Dünya'ya dönüşte 40 km boşluk perijesi (Apollo giriş koridoru); atmosfer modellenmez, giriş arayüzü (120 km) anı kaydedilir.
+- **Model:** tam kuvvet modeli (engine.js Propagator, N-cisim: Dünya + J2, Ay çekim alanı, Güneş). Ay yakınında Dünya merkezli iki cisimli Lambert yanlış sonuç verirdi; bunun yerine `designtransfer.js` › `shootImpulse`'daki gibi tam modelde hedefleme yapılır. **Hedef:** Ay'ın etki küresi dışında Dünya'ya dönüşte 40 km boşluk perijesi (Apollo giriş koridoru); atmosfer modellenmez, giriş arayüzü (120 km) anı kaydedilir.
 - **Yöntem:** aday yönlerde (Ay'a ve Dünya'ya göre ileri/geri) büyüklük taraması (Ay'a bağlıysa kaçış eşiğinden başlar), ikiye bölme, sonra kısıt altında en küçük normlu Δv'ye yineleme (sayısal Jacobian). Ay'a bağlı kalan denemeler tümlenmeden elenir. **En iyi an:** bir yörünge periyodu (Ay'a bağlıysa; değilse 6 saat) boyunca 16 yakış anı, en iyisinin çevresi inceltilir.
 - **Sonuç:** "Şimdi yakılırsa" ve "En iyi an" Δv'si, Dünya'ya giriş zamanı; aracın kalan Δv'si (roket denklemi, `telemetry.js` › `stageDvs`) ile karşılaştırılır: *Eve dönülebilir* / *Kalan Δv yetmez* / *Serbest dönüş*.
 - **Doğrulama** (`test/test_abort.js`, Apollo profili): TLI'dan sonra 40,6 m/s, MCC-2'de 65,2 m/s; 110 km LLO'da şimdi olanaksız, en iyi an +39 dk'da **802 m/s** (4,9 günlük dönüş): kaçış alt sınırı 675 m/s ile Apollo 11 TEI'si 1.000,6 m/s (daha hızlı ~60 saatlik dönüş) arasında. Her çözümün 40 km perijesi bağımsız süzülmeyle denetlenir.

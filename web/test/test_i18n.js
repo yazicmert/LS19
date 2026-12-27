@@ -8,6 +8,7 @@
 //  5) Node'da dil Türkçe: sözlük yüklenmedikçe metinler aynen kalır (öteki testler Türkçe çıktıyı denetler).
 //  6) Sezgiden bağımsız kapsam: ekrana yazılan her sabit metin (extractSinks) çevrilir ya da aşağıdaki DILSIZ listesindedir (birim, kısaltma, özel ad).
 //  7) Yazım: İngilizcede tek yazım (İngiliz), Türkçede ondalık virgül ve değere yapışan bulunma/ayrılma eki yok; günlük iletilerinde yerel sayı biçimi.
+import { designSrc } from './labsrc.js';
 import fs from 'fs';
 import { extractKeys, extractJs, extractSinks, isTurkish } from '../../tools/i18n_cikar.mjs';
 import EN, { manual, same } from '../js/i18n/en.js';
@@ -102,8 +103,8 @@ check('işaretli yüzde İngilizcede arkaya geçer', tt('+%12') === '+12%' && tt
   check('geçmiş CSV dosyaları İngilizcede İngilizce (başlık ve değerler)', csv.startsWith('date,launch,') && csv.includes(',Two stages · Optimal,Apollo 11 · Sea of Tranquility,Landing successful,') && !isTurkish(csv) && h.startsWith('date,target,') && h.trim().endsWith(',scenario,result,link'), csv);
 }
 {
-  // tasarlanamayan tarih ya da roket: design.js ve halo.js'teki her hata şablonu, ekrandaki üç biçimiyle (kart, açılış örtüsü, günlükteki yeniden deneme) İngilizcede Türkçesiz
-  const src = ['design.js', 'halo.js'].map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
+  // tasarlanamayan tarih ya da roket: design*.js ve halo.js'teki her hata şablonu, ekrandaki üç biçimiyle (kart, açılış örtüsü, günlükteki yeniden deneme) İngilizcede Türkçesiz
+  const src = designSrc() + '\n' + fs.readFileSync(new URL('../js/halo.js', import.meta.url), 'utf8');
   const doldur = (x) => x.replace(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g, (m, e) => (/rocketOf|r\.name/.test(e) ? 'Falcon 9 Block 5' : /stage\.name/.test(e) ? 'Falcon 9 ikinci kademe' : /site\.(short|name)/.test(e) ? 'KSC LC-39B' : '12'));
   const T = [...new Set([...src.matchAll(/new Error\((['`])((?:\\.|(?!\1).)*)\1\)/g)].map((m) => doldur(m[2])).filter((x) => !/aydınlanma penceresi denendi/.test(x)))];
   T.push("Genel TLI kademesi bu aracı Ay'a gönderemez: 50000 kg yük için TLI yakışı 67 dakika sürer (en çok 35); üst kademenin itkisi 100 kN. Daha hafif araç ya da daha güçlü roket seç");

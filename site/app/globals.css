@@ -404,6 +404,7 @@ html { scrollbar-color: var(--ink-2) var(--paper-2); }
 .flt__tg:focus-visible, .flt__reset:focus-visible, .th__sort:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
 .flt__meta { display: flex; gap: 16px; align-items: baseline; margin: 12px 0 0; font-size: 14px; color: var(--ink-2); }
 .flt__reset { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: var(--cobalt); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.flt__note { margin: 0 0 14px; font-size: 14px; color: var(--ink-2); max-width: 80ch; }
 .flt__none { margin: 18px 0; color: var(--ink-2); }
 .lch__all { min-width: 0; container-type: inline-size; container-name: lch; }
 /* tüm asteroitler kataloğu */
@@ -690,7 +691,7 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 .lcd__notice + .lcd__notice { margin-top: 8px; }
 /* görev adının kesin olmayan parçası: satır kırabilir (uzun etiket dar ekranda taşmaz) */
 .lcd__doubt { white-space: normal; }
-.lcd .el__row--text .el__sub { font-family: var(--f-sans), system-ui, sans-serif; }
+.lcd .el__row--text .el__sub, .rkx .el__row--text .el__sub { font-family: var(--f-sans), system-ui, sans-serif; }
 .lch__name .lcd__doubt { margin-left: 0; }
 .lch__go:has(+ .lcd__doubt) { margin-right: 8px; }
 .nl .lcd__doubt { display: block; margin-top: 0; font-size: 15px; }

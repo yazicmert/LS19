@@ -7,6 +7,7 @@
 //  6) bağlantılar: worker 'clock'/'step', sahnede piksel oranı geçersiz kılma, CSS kap birimleri, masa ve panel
 import fs from 'fs';
 import { register } from 'node:module';
+import { sinemaSrc, masaSrc } from './sinemasrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const { VirtualClock } = await import('../js/vclock.js');
 const X = await import('../js/exporter.js');
@@ -121,12 +122,12 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
 // ---------------------------------------------------------------- 6) bağlantılar
 {
-  const wk = rd('../js/worker.js'), sc = rd('../js/scene.js'), css = rd('../css/cinema.css'), cin = rd('../js/cinema.js'), app = rd('../js/app.js'), ex = rd('../js/exporter.js'), desk = rd('../js/producerui.js'), ui = rd('../js/exportui.js');
+  const wk = rd('../js/worker.js'), sc = rd('../js/scene.js'), css = rd('../css/cinema.css'), cin = sinemaSrc(), app = rd('../js/app.js'), ex = rd('../js/exporter.js'), desk = masaSrc(), ui = rd('../js/exportui.js');
   check('worker.js: elle saat (clock) zamanlayıcıyı durdurur; step tam kare süresi kadar ilerler ve fizik hedefe varana dek hesaplar; durum iletisi adım numarasını taşır',
     /case 'clock':/.test(wk) && /manualClock = !!d\.manual; clearInterval\(timer\); timer = null;/.test(wk) && /function saat\(\) \{\s*if \(manualClock\) return;/.test(wk) && /case 'step': if \(manualClock\) tick\(\{ dt:/.test(wk) && /if \(step\) for \(let k = 0; k < 100000 && M\.P\.s\.t < tTarget - 1e-9/.test(wk) && /step: step \? step\.n : undefined/.test(wk));
   check('sahne: dışa aktarımda piksel oranı tam çıktı boyuna (prOverride); CSS katmanı kap birimleriyle (vw/vh yok)', /this\.cine\.prOverride \|\| this\._prOf/.test(sc) && !/\dv[wh]\b/.test(css) && /\.cine\.exporting \.cine-exit/.test(css));
   check('yönetmen: dışa aktarımda ses kaydedici, düz sayılar (gölge DOM yok); app.js: adım bekleyici, panel ve dışa aktarıcı ilk kullanımda yüklenir',
-    /disa \? disa\.recorder/.test(cin) && /ui\.plain = !!this\.opts\.export/.test(cin) && /stepWaiter && d\.step === stepWaiter\.n/.test(app) && /import\('\.\/exporter\.js'\), import\('\.\/exportui\.js'\)/.test(app) && /if \(exporter && exporter\.busy\) return;/.test(app) && /if \(kayitta\(\)\) return;/.test(app));
+    /disa \? disa\.recorder/.test(cin) && /disa = this\.opts\.export;/.test(cin) && /ui\.plain = !!disa;/.test(cin) && /stepWaiter && d\.step === stepWaiter\.n/.test(app) && /import\('\.\/exporter\.js'\), import\('\.\/exportui\.js'\)/.test(app) && /if \(exporter && exporter\.busy\) return;/.test(app) && /if \(kayitta\(\)\) return;/.test(app));
   check('dışa aktarıcı: önce kodlayıcı/GPU/yazı katmanı denetimi; sanal saat ve elle fizik; çizimden hemen sonra kareye kopya; kodlayıcı kuyruğu sınırlı; bitince her şey geri (yönetmen sanal saat kaldırılmadan durur)',
     /pickVideoConfig\(R\.w, R\.h, fps, vbps\); if \(!vcfg\) throw new ExportError\('codec'\)/.test(ex) && /cmd: 'clock', manual: true/.test(ex) && /clock\.install\(\)/.test(ex) && /cx\.drawImage\(W\.renderer\.domElement/.test(ex) && /encodeQueueSize > 3/.test(ex)
     && ex.indexOf('if (J.clock && H.cinema.on) H.cinema.stop(); } catch') > 0 && ex.indexOf('if (J.clock && H.cinema.on) H.cinema.stop(); } catch') < ex.indexOf('J.clock.uninstall();') && /cmd: 'clock', manual: false/.test(ex) && /fastStart: false/.test(ex));

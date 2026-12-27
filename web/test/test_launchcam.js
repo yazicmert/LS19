@@ -1,4 +1,5 @@
 // Kalkış yayını kurgusu (launchcam.js) ve bağlantıları: cd web && node test/test_launchcam.js
+import { designSrc } from './labsrc.js';
 import fs from 'fs';
 import { directShot, onboardWindows, autoWarp, shake, timeline, SITES, SHOT_NAMES, siteEye, lineOfSight, sight, groundCovers, AUTO_TRACK_KM, AUTO_AIR_KM, ascentCallouts, labelRows, soundSpeed, TOWER_M } from '../js/launchcam.js';
 import { massState, solveAscent, atmosphere } from '../js/ascentsim.js';
@@ -85,16 +86,16 @@ check('ascentview: gökyüzü kameranın irtifasıyla (yer kamerası roket yüks
   /this\._skyFor\(camH, camSunUp, o\.sunDir, \[camUpV\.x, camUpV\.y, camUpV\.z\], tele \? 0\.16 : 1\)/.test(sc) && /skyGain\.value = 0\.8 \* expo/.test(sc) && /\* 10 \/ H \/ 2/.test(sc) && !/A\.sky\.scale\.setScalar\(Math\.max\(80, 1\.3 \* Math\.sqrt\(2 \* 6378 \* Math\.max\(0\.3, o\.h\)/.test(sc));
 check('ascentview: izleme hatası görüş açısıyla sınırlı (dar açıda roket kadrajdan çıkmaz)', /const maxA = 0\.18 \* fov/.test(sc) && /aimLag\(e, mid, 0\.2, fov\)/.test(sc) && /aimLag\(g, tG, 0\.35, fov\)/.test(sc));
 check('surfaceview: rampa zemini yalnız kameranın gördüğü yeri kapsıyorsa; değilse küre ve yüzey parçaları (uzaktan kara küre + kare olmaz)', /groundCovers\(eyeE, padP\.pos, E\.R_E\)/.test(sc) && /AG\.mesh\.visible = padGround/.test(sc));
-const ap = fs.readFileSync(new URL('../js/ascentplay.js', import.meta.url), 'utf8'), uiSrc = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const ap = fs.readFileSync(new URL('../js/ascentplay.js', import.meta.url), 'utf8'), uis = uiSrc(), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 check('bant T± görev saatiyle (sol üst gösterge, fmtDur ile aynı yuvarlama) aynı; görüş kamera yerlerinden hesaplanır; "gerçek uçuşta" yalnız eski (ölçekli) tasarımda',
   /updTele\(real, met, hG, vRel/.test(ap) && /Math\.floor\(Math\.abs\(met\)\)/.test(ap) && /scaled \? `\$\{this\.ad\} · gerçek uçuşta/.test(ap) && /sight\(siteEye\(padP, SITES\.track\)/.test(ap));
 // canlandırma gerçek zamanlı: tasarım roketin kendi giriş süresini kullanır (görev saati = roketin uçuş saati)
-const dsrc = fs.readFileSync(new URL('../js/design.js', import.meta.url), 'utf8');
+const dsrc = designSrc();
 const { ascentTime } = await import('../js/design.js');
 check('tasarım: fırlatma → giriş süresi roketin gerçek giriş zamanı (genel kademe 600 s: hazır tasarımlar değişmez)',
   /tIns = tc \+ ascentTime\(K\.ROCKET\)/.test(dsrc) && ascentTime(null) === 600 && ROCKETS.GENEL.ascent.tIns === 600 && ['SATURN_V', 'SLS1', 'F9', 'FH', 'VULCAN'].every((k) => ascentTime(k) === ROCKETS[k].ascent.tIns),
   ['SATURN_V', 'SLS1', 'F9'].map((k) => `${k} ${ascentTime(k)} s`).join(', '));
-check('gösterge yakıt satırı: yanan / sıradaki / son kademe (index.html "<ad> yakıtı")', /stage: burning \? 'Yanan kademe' : after \? 'Son kademe' : 'Sıradaki kademe'/.test(ap) && /setText\(H\.propName, A\.stage\)/.test(uiSrc) && /<span id="propName">Yakıt<\/span> yakıtı/.test(html));
+check('gösterge yakıt satırı: yanan / sıradaki / son kademe (index.html "<ad> yakıtı")', /stage: burning \? 'Yanan kademe' : after \? 'Son kademe' : 'Sıradaki kademe'/.test(ap) && /setText\(H\.propName, A\.stage\)/.test(uis) && /<span id="propName">Yakıt<\/span> yakıtı/.test(html));
 const css = fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 check('sinematik kalkış: paneller gizli (gösterge, sağ panel, üst gezinme, alt denetimler), kontroller fareyle belirir, atıf hep görünür, "Paneller" geri getirir',
   /this\.cine = true;[^\n]*this\.applyCine\(\)/.test(ap) && /classList\.toggle\('launch-cine', on\)/.test(ap) && /classList\.remove\('launch-cine', 'asc-ui-on'\)/.test(ap)
@@ -102,9 +103,9 @@ check('sinematik kalkış: paneller gizli (gösterge, sağ panel, üst gezinme, 
   && /body\.launch-cine \.asccredit \{ position: fixed;/.test(css) && /data-ascui/.test(html));
 check('yayın alt yazısı: yeni olayda ve Max-Q\'da bandın üstünde kısa süre', /if \(last && last !== this\.lastEv\) \{ this\.lastEv = last; this\.flash\(last\.name\); \}/.test(ap) && /this\.flash\(`MAX-Q/.test(ap) && /\.asctele \.at-flash\.on/.test(css));
 check('bant: uçlara yakın olay etiketleri bandın içine hizalanır', /edge = px > 80 \? ' at-r' : px < 20 \? ' at-l' : ''/.test(ap));
-check('gösterge kalkışta roketin değerleri: yere göre hız, yaklaşık kütle, yanan kademenin yakıtı, itki; UTC başlıkta bir kez', /const A = s\.asc, vRel = A \? A\.spd/.test(uiSrc) && /A \? 'yere göre'/.test(uiSrc) && /'≈ ' \+ fmt\(A\.m, 0\)/.test(uiSrc) && /replace\(\/ UTC\$\/, ''\)/.test(uiSrc) && /asc = \{ spd: vRel/.test(ap));
+check('gösterge kalkışta roketin değerleri: yere göre hız, yaklaşık kütle, yanan kademenin yakıtı, itki; UTC başlıkta bir kez', /if \(s\.asc\) return s\.asc\.spd;/.test(uis) && /if \(s\.asc\) return 'yere göre';/.test(uis) && /'≈ ' \+ fmt\(A\.m, 0\)/.test(uis) && /replace\(\/ UTC\$\/, ''\)/.test(uis) && /asc = \{ spd: vRel/.test(ap));
 check('bant kontrol çubuğunun üstünde kalır (çubuk uzarsa yükselir); kamera düğmeleri gerçek kameralar', /new ResizeObserver\(\(\) => this\.placeTele\(\)\)\.observe\(this\.bar\)/.test(ap) && /data-ascam="air"/.test(html) && !/data-ascam="chase"/.test(html));
 import { execFileSync } from 'child_process';
-import { sceneSrc } from './scenesrc.js';
+import { sceneSrc, uiSrc } from './scenesrc.js';
 for (const f of ['scene.js', 'ascentplay.js', 'launchfx.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
 console.log(fail ? `\n${fail} denetim BAŞARISIZ` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);

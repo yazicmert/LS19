@@ -6,6 +6,7 @@
 //      400 cisim, o günkü geçmiş satırlarıyla): durum, güven, yöntem aynı; ömür 10⁻¹² oranı içinde
 //  3) sütunlu aktarım (gpdata.js packOmm/unpackOmm): değerler birebir (null, eksik alan, karışık sütun); SAT_FIELDS hesabın okuduğu her alanı kapsar
 //  4) arayüz sözleşmesi: ImpactUI iş parçacığını deney açılınca kurar, hata verirse eski dilimli yola düşer; decayhist adresleri modüle göre; ön yükleme
+import { impactSrc } from './labsrc.js';
 import fs from 'fs';
 import { execFileSync } from 'child_process';
 
@@ -114,8 +115,8 @@ const NOW = Date.parse('2026-11-20T00:00:00Z');
     p.cols.A instanceof Float64Array && p.transfer.length === 1 && Array.isArray(p.cols.B) && Array.isArray(p.cols.D) && back.every((o, i) => same(o, rows[i])) && !('D' in back[1]));
   const full = gp.slice(0, 400), slim = unpackOmm(packOmm(full, SAT_FIELDS));
   check(`GP kaydında yalnız SAT_FIELDS (${SAT_FIELDS.length} alan) taşınır; değerleri aynı`, slim.every((o, i) => SAT_FIELDS.every((k) => Object.is(o[k], full[i][k]))) && Object.keys(slim[0]).length <= SAT_FIELDS.length && Object.keys(full[0]).length > SAT_FIELDS.length);
-  // impact.js'te GP kaydından okunan her alan (o.ALAN) listede olmalı: yeni alan eklenip listeye yazılmazsa iş parçacığında sessizce undefined olurdu
-  const used = new Set([...read('js/impact.js').matchAll(/\bo\.([A-Z][A-Z_]+)/g), ...read('js/decayhist.js').matchAll(/\bo\.([A-Z][A-Z_]+)/g)].map((m) => m[1]));
+  // impact*.js'te GP kaydından okunan her alan (o.ALAN) listede olmalı: yeni alan eklenip listeye yazılmazsa iş parçacığında sessizce undefined olurdu
+  const used = new Set([...impactSrc().matchAll(/\bo\.([A-Z][A-Z_]+)/g), ...read('js/decayhist.js').matchAll(/\bo\.([A-Z][A-Z_]+)/g)].map((m) => m[1]));
   check(`SAT_FIELDS impact.js ve decayhist.js'in okuduğu her GP alanını kapsar (${[...used].join(', ')})`, used.size >= 10 && [...used].every((k) => SAT_FIELDS.includes(k)));
 }
 

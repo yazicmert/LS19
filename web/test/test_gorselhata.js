@@ -5,6 +5,7 @@ import { register } from 'node:module';
 import { check, bitir } from './denetim.js';
 import { tuval } from './tuval_kayit.js';
 import { sahteSayfa } from './sahte_dom.js';
+import { sinemaSrc } from './sinemasrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 sahteSayfa();
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
@@ -44,7 +45,7 @@ check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit se�
 }
 check('yüzey karosu saydamken atmosferden önce çizilir, bitince eski sırasına döner', /m\.renderOrder = tr \? -1 : 1/.test(oku('js/tiles.js')) && /transparent = false; m\.renderOrder = 1/.test(oku('js/tiles.js')));
 check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(oku('js/skyview.js')) && /if \(pl\.atm\) pl\.atm\.visible = false/.test(oku('js/skyview.js')));
-check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.earthU\.useReal\.value = 0/.test(oku('js/scene.js')) && (await import('../js/bulutlar.js')).ILK_GUN === '2018-01-05');
+check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.earthU\.useReal\.value = 0/.test(oku('js/earthlive.js')) && (await import('../js/bulutlar.js')).ILK_GUN === '2018-01-05');
 
 // 4) kalkış: ekip kolu ve kule hiçbir roketin gövdesine girmez
 {
@@ -81,11 +82,11 @@ check('kalkış sürerken alan değişince kalkış motor değişmeden durur; Es
 }
 {
   const { Particles } = await import('../js/fx.js'), p = new Particles(new THREE.Group(), 8, [1, 1, 1]), u = p.mat.uniforms, o = []; for (const r of [1, 2]) { p.setView(580 * r, 50, r); o.push(u.scalePx.value, u.maxPx.value); }
-  check('toz ve puflar yoğun ekranda küçülmez', Math.abs(o[2] / o[0] - 2) < 1e-9 && o[1] === 192 && o[3] === 384 && /renderer\.domElement\.height \|\| 800, pr/.test(oku('js/scene.js')));
+  check('toz ve puflar yoğun ekranda küçülmez', Math.abs(o[2] / o[0] - 2) < 1e-9 && o[1] === 192 && o[3] === 384 && /renderer\.domElement\.height \|\| 800, pr/.test(oku('js/scenefx.js')));
 }
-const CI = oku('js/cinema.js');
+const CI = sinemaSrc();
 check('fragman: görev motoruna geçer, araç görünür, kullanıcının uydusu rampada görünmez, kamera Ay yüzeyinin altına inmez', /filmeHazirla\(\); gosterim\(/.test(APP) && /filmeHazirla\(\); return gosterim\(/.test(APP) && /if \(on\) filmeHazirla\(\)/.test(APP) && /onStart: \(\) => \{ if \(world\.vehicle && S\.MODE !== 'sky'\) world\.vehicle\.visible = true;/.test(APP)
-  && /if \(W\.asc\) \{ this\.uydu\.obj\.visible = false; return; \}/.test(CI) && /if \(n < enAz\) pose\.eye = /.test(CI) && /remove\('ended', 'closing', 'kunye', 'nostrip'\)/.test(CI));
+  && /if \(this\.h\.world\.asc\) \{[^\n]*\n\s+this\.uydu\.obj\.visible = false;\s+return;/.test(CI) && /if \(n < enAz\) pose\.eye = /.test(CI) && /remove\('ended', 'closing', 'kunye', 'nostrip'\)/.test(CI));
 
 // 6) brifing ve grafikler
 {

@@ -35,7 +35,7 @@ const P = parca({ yakit: 9, elle: 8, opt: 10, zem: 12, temas: 8, worker: 12, tar
 
 if (P('yakit')) {
   console.log('yakıtı yakış ortasında biten kademe');
-  const M = mk('opt', { tliDisp: { sigma: 10, seed: 3 }, nav: { seed: 3 * 7919 } }); M.P.tLimit = Infinity; while (!M.gen.next().done);
+  const M = mk('opt', { tliDisp: { sigma: 10.6, seed: 3 }, nav: { seed: 3 * 7919 } }); M.P.tLimit = Infinity; while (!M.gen.next().done);
   const pLoi = num(ev(M, 'LOI_END').msg, /aposelen ([\d.]+)/), pDoi = num(ev(M, 'DOI_END').msg, /periselen ([\d.]+)/), hPdi = num(ev(M, 'PDI').msg, /irtifa ([\d.]+)/);
   check(has(M, 'STAGE_OUT') && M.debris.length === 2 && ev(M, 'SEP2').t < ev(M, 'DOI').t, 'boş yörünge kademesi LOI sırasında fark edilip ayrılır', ev(M, 'STAGE_OUT').msg);
   check(pLoi < 125 && pDoi < 16 && pDoi > 13 && hPdi < 16, 'LOI ve DOI iniş kademesiyle hedefe varır (eskiden aposelen 180+ km, PDI 110+ km)', `aposelen ${pLoi}, DOI periseleni ${pDoi}, PDI ${hPdi} km`);

@@ -4,6 +4,8 @@
 //     zayıf roket açık hata verir; kullanıcının iniş aracı tanktan beslenir (dolu tank TLI'da taşınır)
 //  3) aytext.js: bağlantı (ozel=…, inis=…) gidiş-dönüş
 //  4) brifingtext.js: aracın kaba denetimi, yer sıralaması (yakıt payı, sonra ışık), hata özeti; arayüz sözleşmesi
+import { designSrc } from './labsrc.js';
+import { uiSrc } from './scenesrc.js';
 import fs from 'fs';
 import * as E from '../js/engine.js';
 import { makeLive } from '../js/live.js';
@@ -90,13 +92,13 @@ check('zayıf roket: "Kendi roketim bu aracı Ay\'a gönderemez" (gereken ve kal
   check('hata özeti: iniş yakıtı eksik / roket yetmez / yakınsamadı', B.siteErr('İniş aracının yakıtı bu göreve yetmez: 1950 kg gerekir, tankta 1900 kg (eksik 50 kg)').a[0] === '50'
     && /çıkaramaz/.test(B.siteErr('Kendi roketim bu aracı Ay\'a gönderemez').t) && /yakınsamadı/.test(B.siteErr('').t));
 }
-const br = read('js/brifing.js'), app = read('js/app.js'), ui = read('js/ui.js');
+const br = read('js/brifing.js'), app = read('js/app.js'), ui = uiSrc();
 check('brifing: girişte "Kendi aracımla"; araç → yer araması (altı yer, Apollo profili, tek kademe) → brifing; kullanıcı seçmediyse en iyi yer',
   /act: 'vehicle', t: 'Kendi aracımla'/.test(br) && /this\.steps = VEH_STEPS/.test(br) && /vehicle: 'one'/.test(br) && /this\.h\.live\(\{ \.\.\.this\.sel, site: k \}, 'APOLLO'/.test(br) && /!\(S\.picked && /.test(br));
 check('yapılandırma yolu: panel (getConfig/setConfig), brifingin canlı tasarımı ve son tasarım tanımları taşır',
   /ozel: this\.rocket === CUSTOM_ID \? customSpec\(\) : undefined, lander: this\.lander \|\| undefined/.test(ui) && /if \(c && c\.ozel\) setCustomRocket\(c\.ozel\);/.test(ui)
   && /\.\.\.\(sel\.rocket === CUSTOM_ID \? \{ ozel: sel\.ozel \} : \{\}\), lander: sel\.lander \|\| undefined/.test(app) && /if \(sel\.rocket === CUSTOM_ID\) setCustomRocket\(sel\.ozel\);/.test(app));
-check('tasarım worker\'ı kullanıcının roketini yapılandırmadan kurar', /if \(cfg\.rocket === CUSTOM_ID\) setCustomRocket\(cfg\.ozel\);/.test(read('js/design.js')));
+check('tasarım worker\'ı kullanıcının roketini yapılandırmadan kurar', /if \(cfg\.rocket === CUSTOM_ID\) setCustomRocket\(cfg\.ozel\);/.test(designSrc()));
 
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

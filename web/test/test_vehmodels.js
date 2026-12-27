@@ -4,6 +4,7 @@
 //  3) sahne extras'ı (yerleşim sayıları: exitZ/exitR motor çanı çıkışı, rcsZ/rcsR iticiler halkası, len kademe boyu) ve modelin gerçek sınırlarıyla tutarlılığı (köşe nicelemesi çözülerek)
 //  4) sahne kodu (scene.js) bu sayıları okur
 import fs from 'fs';
+import { sceneSrc } from './scenesrc.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -76,7 +77,7 @@ check('extras: tüm kademelerde exitZ, exitR, rcsZ, rcsR sayı; Ay yörünge kad
 }
 // sahne kodu bu sayıları okur ve yığını bunlarla kurar
 {
-  const src = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8');
+  const src = sceneSrc();
   check('scene.js: yerleşim sayıları sahne extras\'ından (userData) okunur; modeller meshopt çözücüyle yüklenir; yığın yerleşimi len\'e bağlı', ['exitZ', 'exitR', 'rcsZ', 'rcsR', 'len'].every((k) => src.includes(`'${k}'`)) && /userData/.test(src) && /modelIndir\(/.test(src) && /setMeshoptDecoder/.test(fs.readFileSync(new URL('../js/modeldoku.js', import.meta.url), 'utf8')) && /this\.place\.orb\.len/.test(src));
   const mis = fs.readFileSync(new URL('../js/mission.js', import.meta.url), 'utf8');
   // dosya adı araç türünden kurulur (models/<tür>.glb): türler ve dosyalar birlikte denetlenir

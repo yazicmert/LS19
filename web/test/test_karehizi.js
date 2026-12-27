@@ -2,6 +2,9 @@
 import fs from 'fs';
 import { KareHizi, sahneHali } from '../js/karehizi.js';
 import { KonumPlani } from '../js/konumplani.js';
+import { register } from 'node:module';
+register('./importmap_loader.mjs', import.meta.url);
+const { SceneLoad } = await import('../js/sceneload.js');
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -39,11 +42,12 @@ const hiz = (c, a, b) => c.filter((t) => t >= a * 1000 && t < b * 1000).length /
   check('brifing: ağır dönen kamera yavaş sayılır', H({ brifing: true, gorev: true }) === 'sakin');
 }
 {
-  const app = rd('../js/app.js'), sc = rd('../js/scene.js');
+  const app = rd('../js/app.js');
   check('app.js: atlanan karede hiçbir şey çalışmaz; saat farkı çizilen kareler arasındadır', /function frame\(now\) \{\s*if \(!kareHizi\.ciz\(now, kareHali\(\)\)\) return;\s*const dtMs = now - lastFrame/.test(app));
   check('app.js: açılış örtüsü, dışa aktarım, film ve kalkış seyreltilmez', /akiyor: KARE_TAM \|\| !!revealAt \|\| !!\(exporter && exporter\.busy\) \|\| cinema\.on \|\| ascent\.active \|\| world\.akiyor/.test(app));
   check('app.js: pencere boyutu değişince kare hemen çizilir (tuval boş kalmasın)', /for \(const k of \[[^\]]*'resize'[^\]]*\]\) window\.addEventListener\(k, dokun/.test(app));
-  check('scene.js: yüzey parçaları, kamera geçişi ve beliren bulutlar geçici hareket sayılır', /get akiyor\(\)[^\n]*tilesBusy \|\| this\.camBlend \|\| \(u && u\.value < 1/.test(sc));
+  const al = Object.getOwnPropertyDescriptor(SceneLoad.prototype, 'akiyor').get, akar = (d) => al.call({ earthU: { cloudOn: { value: 1 } }, texKat: { clouds: 1 }, ...d }), sol = { earthU: { cloudOn: { value: 0.5 } } };
+  check('sahne: yüzey parçaları, kamera geçişi ve beliren bulutlar geçici hareket sayılır', !akar({}) && akar({ tilesBusy: true }) && akar({ camBlend: {} }) && akar(sol) && !akar({ ...sol, texKat: {} }) && !al.call({}));
 }
 // ---------------------------------------------------------------- konum hesabı planı
 // rate: benzetim sn / gerçek sn; gecik: iş parçacığının yanıt süresi (ms) · döner: istek sayısı / sn ve en uzun ilerletme (benzetim sn)

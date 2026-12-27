@@ -70,7 +70,7 @@ await dene('Horizons ayrıştırıcısı: sayılar sonlu olmalı; tablosuz, boş
 await dene('yollar: önceki dosyaya göre yiten uydu, yönelim, dönme açısı ya da Güneş örneği yazmayı durdurur; bugünkü dosya kendisiyle geçer', async () => {
   const H = await al('scripts/horizons.mjs'), Y = JSON.parse(oku('data/yollar.json')), k = (f) => { const x = structuredClone(Y); f(x); return H.losses(x, Y).length; };
   return H.losses(Y, Y).length === 0 && H.losses(Y, null).length === 0 && k((x) => { x.moons.saturn.pop(); }) === 1 && k((x) => { delete x.bodies.mars; }) === 1 && k((x) => { x.bodies.mars.w = null; }) === 1
-    && k((x) => { x.bodies.venus.sun.length = 5; }) === 1 && /losses\(\{ scenes, moons, bodies \}, OLD\)/.test(oku('scripts/yollar.mjs')) && !/indexOf\('\$\$/.test(oku('scripts/yollar.mjs'));
+    && k((x) => { x.bodies.venus.sun.length = 5; }) === 1 && /losses\(\{ scenes, moons, bodies \}, OLD\)/.test(oku('scripts/yollar.mjs')) && !['yollar', 'yolsorgu', 'yolalma', 'yolyonelim'].some((f) => /indexOf\('\$\$/.test(oku(`scripts/${f}.mjs`)));
 });
 
 // 4) süzgeç, sıralama, süre
@@ -182,7 +182,7 @@ await dene('yayımlanan yollar cismin içinden geçmez; Güneş yönü örnekler
 await dene('görev yolu sahnesi: uydular gerçek dönemleriyle döner (derece/gün)', async () => {
   const I = JSON.parse(oku('data/yollar.json')), B = JSON.parse(oku('data/planets.json')).bodies, L = Object.entries(I.moons).flatMap(([k, l]) => l.map((m) => [m.slug, 360 / m.n / Math.abs(B.find((b) => b.slug === k).moonList.find((x) => x.slug === m.slug).P)]));
   const kotu = L.filter(([, r]) => !(Math.abs(r - 1) < 1e-6)).map(([s]) => s);
-  return [L.length > 15 && !kotu.length && /n: 360 \/ Math\.abs\(mo\.P\)/.test(oku('scripts/yollar.mjs')), `${L.length} uydu ${kotu.join()}`];
+  return [L.length > 15 && !kotu.length && /n: 360 \/ Math\.abs\(mo\.P\)/.test(oku('scripts/yolyonelim.mjs')), `${L.length} uydu ${kotu.join()}`];
 });
 await dene('görev yolu sahnesi: bitince araç ve tarih kalır, kilitli kamera cisme girmez, kıstırma parmak kalkınca biter; küreler bağlam dönünce yeniden çizilir', async () => {
   const T = oku('components/trajectoryScene3d.js');

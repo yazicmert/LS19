@@ -7,7 +7,7 @@ const KM = 0.001;
 
 // ------------------------------------------------------------------ uzay ortamı: gezegen/Ay ışıması (earthshine/moonshine) için ön filtrelenmiş küp harita
 // Ortam haritası yalnız bir "ışık lekesi" taşır (+z ekseni): sahne her karede haritayı o cisme doğru döndürür ve şiddetini
-// cismin görünür açısal alanı ve Güneş'in aydınlattığı kesiriyle ölçekler (scene.js: updateEnv). Güneş doğrudan ışıktır (DirectionalLight), haritada yoktur.
+// cismin görünür açısal alanı ve Güneş'in aydınlattığı kesiriyle ölçekler (scenelight.js: updateEnv). Güneş doğrudan ışıktır (DirectionalLight), haritada yoktur.
 const VS_ENV = /* glsl */`varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FS_ENV = /* glsl */`
 uniform vec3 col, base; uniform float cosA, cosB; varying vec3 vDir;

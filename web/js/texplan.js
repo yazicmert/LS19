@@ -2,7 +2,7 @@
 // key  : World.build'in beklediği ad
 // f    : ana dosya (WebP; tools/doku_webp.py üretir: veri haritaları kayıpsız, fotoğraf dokuları kalite 90, PSNR ≥ 40 dB)
 // flo  : önceden "lo" boyutuna küçültülmüş dosya. Her cihaz ilk yüklemede bunu indirir (ilk görüntü ~3 kat erken); düşük bellekli cihaz
-//        bununla kalır, masaüstü tam çözünürlüğü (f) sonra alır: Dünya ve yıldızlar hemen ardından, Ay kamera yaklaşınca (scene.js upgradeTextures)
+//        bununla kalır, masaüstü tam çözünürlüğü (f) sonra alır: Dünya ve yıldızlar hemen ardından, Ay kamera yaklaşınca (sceneload.js upgradeTextures)
 // fb   : yedek (özgün JPG/PNG): tarayıcı WebP'yi çözemezse bu indirilir
 // srgb : renk doku (sRGB) ya da veri doku (düz)
 // red  : tek kanallı (R8) yükle: gölgelendirici yalnız .r okur (bulut, özyansıma); RGBA'ya göre bellek ve yükleme 4 kat az
@@ -28,14 +28,14 @@ export const ktxName = (s, lo = false) => s.f.replace(/\.webp$/, lo ? '_lo.ktx2'
 // tam çözünürlüğe yükseltme grupları (masaüstü): Dünya ve yıldızlar ilk görüntüden hemen sonra, Ay kamera yaklaşınca
 export const UPGRADE = { earth: ['day', 'night', 'clouds', 'stars'], moon: ['mcol', 'mnorm', 'mh'] };
 // Ay dokuları (4,3 MB) ilk görüntüyü beklemez: açılışta kamera Dünya yanında, Ay ekranda ~8 piksel. Sahne yer tutucularla kurulur, dokular ilk görüntüden sonra
-// düşük öncelikle iner (scene.js startMoonLo). Ay'a yakın açılabilen adreslerde (zamanda ileri: seek; sinematik: cine; Ay kamerası: cam=moon) baştan iner.
+// düşük öncelikle iner (sceneload.js startMoonLo). Ay'a yakın açılabilen adreslerde (zamanda ileri: seek; sinematik: cine; Ay kamerası: cam=moon) baştan iner.
 // index.html #earlyFetch aynı kuralı uygular (test_texplan.js).
 export const moonFirst = (search = '') => { const q = new URLSearchParams(search); return q.has('seek') || q.has('cine') || /^moon$/i.test(q.get('cam') || ''); };
 // Bulut dokusu (1,8 MB: ilk görüntünün beklediği baytların üçte birinden çoğu) da beklenmez: sahne bulutsuz kurulur, doku kurulumun hemen ardından iner ve
-// bulutlar yumuşakça belirir (scene.js startClouds, cloudOn). Sinematik ve zamanda ileri açılışlarda (moonFirst) ilk kare eksiksiz olsun diye baştan iner.
+// bulutlar yumuşakça belirir (sceneload.js startClouds, cloudOn). Sinematik ve zamanda ileri açılışlarda (moonFirst) ilk kare eksiksiz olsun diye baştan iner.
 export const laterKeys = (search = '') => (moonFirst(search) ? [] : [...UPGRADE.moon, 'clouds']);
 // Araç modelleri (iniş aracı, kademeler; 0,72 MB) de ilk görüntüyü beklemez: Laboratuvar açılışında araç gizli (app.js vehHidden). Aracın açılışta görünebildiği
-// adreslerde (Ay'a yakın açılışlar, play, cam=vehicle) baştan iner; öbür durumlarda araç görünür olursa yükleme örtüsü modelleri bekler (scene.js modelWait).
+// adreslerde (Ay'a yakın açılışlar, play, cam=vehicle) baştan iner; öbür durumlarda araç görünür olursa yükleme örtüsü modelleri bekler (vehiclemodels.js modelWait).
 export const vehicleFirst = (search = '') => { const q = new URLSearchParams(search); return moonFirst(search) || q.has('play') || /^vehicle$/i.test(q.get('cam') || ''); };
 // indirilecek dosya ve çözme planı: düşük bellekte (ve her cihazın ilk yüklemesinde) önceden küçültülmüş dosya (çözerken yeniden küçültme gerekmez:
 // lo boşaltılır); yedekte özgün dosya + cihazda küçültme. Veri haritası (nearest: paketli 16 bit yükseklik) cihazda küçültülmez: ortalama değeri bozar.
