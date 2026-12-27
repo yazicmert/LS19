@@ -70,7 +70,7 @@ export class FlightTools {
     const fx = (x) => (x > 0 ? fmtUs(x, 2).replace('e+', '·10^').replace('e-', '·10^−') : '—');
     const sup = (t) => t.replace(/\^(−?)(\d+)/, (m, sg, d) => (sg ? '⁻' : '') + d.split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join(''));
     const rows = [['Dünya', f.earth, f.earthEff], ['Ay', f.moon, f.moonEff], ['Güneş', f.sun, f.sunEff], ['Gezegenler (toplam)', null, f.planets],
-      ['Dünya J2 (basıklık)', null, f.earthJ2], ['Ay J2/C22 (şekil)', null, f.moonFig], ['İtki', null, f.thrust]];
+      ['Dünya J2 (basıklık)', null, f.earthJ2], ['Ay\'ın düzensiz çekimi (GRAIL)', null, f.moonFig], ['İtki', null, f.thrust]];
     const eff = rows.map((r) => r[2] || 0), top = Math.max(...eff.slice(0, 3)), tb = $('#forcetable tbody');
     setText($('#forceFrame'), `Baskın cisim: ${f.frame === 'M' ? 'Ay' : 'Dünya'} · Ay'a ${fmt(f.moonDist, 0)} km, Dünya'ya ${fmt(f.earthDist, 0)} km · çözücü: ${s.nbody ? 'N-cisim (tek çerçeve)' : 'etki küresi (iki merkez cisim)'}`);
     let S = tb._force;

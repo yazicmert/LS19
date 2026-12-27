@@ -855,4 +855,4 @@ Renk Güneş yüksekliğine göre gri-beyazdır, aleve yakın kısım turuncudur
 | L2 · L1 (100 km) | — | 100,0 × 100,6 → 100,0 × 100,0 · 100,0 × 100,7 → 100,0 × 100,1 km | 0,13 · 0,16 m/s | 68,6 · 69,6 kg |
 | Apollo 11 · yükseltmeli (110 km) | — | 109,9 × 110,1 · 109,9 × 110,1 km | 0,35 · 0,37 m/s | 193,0 · 192,3 kg |
 
-Python uyumluluk kipinde (`compat`) eski tek yakış korunur. **Sınırlar:** yüksek dereceli Ay çekim alanı (maskonlar) yoktur; gerçek Apollo 11 LOI-2 tam dairesel değil, öngörülen bozulmalar (maskonlar) yörüngeyi zamanla dairesele çeksin diye hedeflenmişti (aynı kaynak). Eşikler ve düzeltme zamanları model değeridir (v).
+Python uyumluluk kipinde (`compat`) eski tek yakış korunur. **Sınırlar:** bu bölümdeki sayılar yalnız J2/C22 alanıyla ölçüldü; motor artık GRAIL alanını (60. derece, maskonlar içinde) kullanır. Gerçek Apollo 11 LOI-2 tam dairesel değil, öngörülen bozulmalar (maskonlar) yörüngeyi zamanla dairesele çeksin diye hedeflenmişti (aynı kaynak). Eşikler ve düzeltme zamanları model değeridir (v).

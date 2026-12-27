@@ -7,7 +7,7 @@ import { moonGravity } from './moongrav.js';
 export const MOON_FIG_RANGE = 150000.0;
 // motor seçenekleri: exactMass=false eski davranış (itki ivmesi adım başı kütleyle sabit; TLI'da Δv'yi ~%0,14 eksik uygular)
 // moonGravDeg: Ay çekim alanının derecesi (GRAIL GRGM1200A, en çok 100). 0 → yalnız J2/C22 (eski model). 60. derece 100 km'de
-//   2–100. derece ivmesinin %98'ini verir (rms fark 0,013 mm/s²); yüzeye yakın kesme hatası ~0,4 mm/s² (güdüm kapalı döngüde karşılar).
+//   2–100. derece ivmesinin %98'ini verir (rms fark 0,013 mm/s²); kesme hatası 15 km'de ~0,4, yüzeyde 0,84 mm/s² (en çok 3,4) (güdüm kapalı döngüde karşılar).
 //   30 km altında moongrav.js ızgaradan aradeğerler (hata ≤ 0,002 mm/s²).
 export const OPTS = { exactMass: true, moonGravDeg: 60 };
 

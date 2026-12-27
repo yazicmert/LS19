@@ -15,7 +15,7 @@ function runNominal(tStart, design, landing, done) {
   if (nomWorker) nomWorker.terminate();
   const w = (nomWorker = new Worker(new URL('./nominal.js', import.meta.url), workerOpts())), id = ++nomId;
   const bitir = () => { w.terminate(); if (nomWorker === w) nomWorker = null; };
-  w.onmessage = (e) => { if (e.data.id !== id) return; ui.setNominal(e.data.error ? {} : e.data.dv); if (!e.data.error && done) done(e.data.dv); bitir(); };
+  w.onmessage = (e) => { if (e.data.id !== id) return; if (e.data.error) ui.setNominal({}); else { ui.setNominal(e.data.dv, e.data.ay); done(e.data); } bitir(); };
   w.onerror = () => { ui.setNominal({}); bitir(); };
   w.postMessage({ id, tStart, design, landing });
 }
@@ -23,7 +23,7 @@ function runNominal(tStart, design, landing, done) {
 export function refreshNominal(preNominal, ce) {
   nomGudum = guncelGudum();
   const key = nominalKey(), cached = key === 'zem' ? (preNominal || (ce && ce.nominal)) : (ce && ce.nominalBy && ce.nominalBy[key]);
-  if (cached) { ui.setNominal(cached); return; }
+  if (cached) { ui.setNominal(cached, ce && ce.ay && ce.ay[key]); return; }
   ui.setNominal(null);                                                              // hesap sürerken önceki güdümün sütunu yenisininmiş gibi durmasın
-  runNominal(lastTStart, S.DESIGN, nomGudum, (dv) => { if (!ce) return; if (key === 'zem') ce.nominal = dv; else (ce.nominalBy ||= {})[key] = dv; });
+  runNominal(lastTStart, S.DESIGN, nomGudum, ({ dv, ay }) => { if (!ce) return; if (key === 'zem') ce.nominal = dv; else (ce.nominalBy ||= {})[key] = dv; (ce.ay ||= {})[key] = ay; });
 }
