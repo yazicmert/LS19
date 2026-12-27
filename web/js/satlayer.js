@@ -10,7 +10,7 @@ import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
 import * as PS from './passes.js';
 import { SUP_FILES } from './config.js';
-import { epochMs, gpKayit, isStale, OmmTablo } from './gpdata.js';
+import { epochMs, GP_KUTU, GP_URL, gpKayit, isStale, OmmTablo } from './gpdata.js';
 import { fold } from './arama.js';
 import { IsciSoru, tamAdres } from './iscisoru.js';
 import { SatModels, modelFor, MOON_MODELS, MODELS, showDist } from './satmodels.js';
@@ -54,7 +54,6 @@ const GLSL = { ek: 'uniform vec3 sunDir; uniform float obsView, nearHide;', kena
 
 // CelesTrak'tan doğrudan (kullanıcının tarayıcısından). CelesTrak kuralı: aynı veri 2 saatten sık indirilmez ->
 // yanıt tarayıcının Cache Storage'ında 2 saat saklanır; ağ hatasında eski kopya kullanılır.
-const GP_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json';
 // bulut vekilinin kaynak etiketi (X-LS19-Kaynak; deploy/cloudflare/src/uclar.js): panelde gösterilir, çeviri sözlüğü de bilsin
 export const PROXY_LABELS = ['CelesTrak kopyası'];
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
@@ -69,7 +68,7 @@ const NO_GP = /No GP data/i;
 // önbelleğe girmez → [oku'nun sonucu, kaynak metni]. "No GP data" bir sunucu hatası değildir (kayıt yok), beklemeyi başlatmaz
 async function celestrak(url, ms, oku) {
   let cache = null, hit = null;
-  try { cache = await caches.open('ls19-celestrak'); hit = await cache.match(url); } catch (e) { cache = null; }
+  try { cache = await caches.open(GP_KUTU); hit = await cache.match(url); } catch (e) { cache = null; }
   const tHit = hit ? +hit.headers.get('X-LS19-T') : 0, eski = async (kaynak) => [await oku(await hit.text(), (Date.now() - tHit) / 1000), kaynak];
   if (hit && Date.now() - tHit < 2 * 3600e3) return eski('CelesTrak (tarayıcı önbelleği)');
   try {
@@ -109,11 +108,11 @@ export async function fetchGpCatnr(n) {
 
 const MOON_RETRY_MS = 10 * 60e3;
 export class SatLayer extends NoktaBulutu {
-  constructor(scene, labelsEl, eoData) {
+  constructor(scene, labelsEl) {
     super(scene, labelsEl, { gruplar: SAT_GROUPS, mu: E.MU_E, glsl: GLSL, sira: 4, secili: { renk: 0xffe08a, sinif: 'lbl lbl-sat', nokta: 362, opak: 0.8, halka: 7 },
       uniforms: { sunDir: { value: new THREE.Vector3(1, 0, 0) }, obsView: { value: 0 }, nearHide: { value: 0 } },
       plan: { yari: 2.5, araMs: 120, atla: 600 } });                          // 2,5 sn ilerletmenin hatası: ortanca 0,1 m, en çok ~2 m (17 bin uydunun dörtte biriyle ölçüldü; GP verisinin kendi doğruluğu ~1 km)
-    this.eo = eoData; this.moonEnabled = true; this.info = { status: 'bekleniyor' }; this.moonSats = [];
+    this.moonEnabled = true; this.info = { status: 'bekleniyor' }; this.moonSats = [];
     this.selId = null;                                         // seçim NORAD numarasıdır; sel onun geçerli listedeki sırası (liste yenilenince yeniden bulunur)
     this.worker = new Worker(new URL('./sats.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data);
@@ -122,38 +121,60 @@ export class SatLayer extends NoktaBulutu {
     this.models = new SatModels(scene); this.modelEntries = []; this.moonModelEntries = [];
     this.tablo = this.gpTablo = null; this.gpNo = this.supNo = this.kurSup = 0;
     this.extra = new Map(); this.yukNo = 0; this.bekleyen = [];             // etkin listede olmayan, sonradan eklenen uydular (yükler: geçmiş görevler)
+    this.ilk = null; this.yarim = false;                                    // ilk listenin sözü (basla); yarım: liste hâlâ iniyor, gelen kadarı gösteriliyor
   }
 
   // ---------------------------------------------------------------- Dünya uyduları
   // Liste iş parçacığında indirilir, çözülür ve birleştirilir (sats.js, satveri.js); buraya sütunlu tablo gelir (gpdata.js OmmTablo)
   oku(m) { return this.soru.sor({ cmd: 'oku', ...m }); }
-  birak(d) { if (d && d.no) this.worker.postMessage({ cmd: 'birak', no: d.no }); }
+  // Dünya yönelimi ve saat (UTC ms, benzetim t): iş parçacığı listeyi konumlarıyla birlikte yollayabilsin
+  eoVer(eo, utcMs, t) { if (!this.eo) this.worker.postMessage({ cmd: 'eo', eo: this.eo = eo, an: { t, utcMs, jdTT: E.jdTdb(t) } }); }
+  // İlk liste: önceki ziyarette saklandıysa hemen o (yaşıyla), yoksa sira sözü bitince (yavaş bağlantıda dokular; app.js boot) ağdan; geldikçe gösterilir
+  basla(sira = null) {
+    return this.ilk || (this.ilk = (async () => {
+      let d = await this.oku({ ilk: true });
+      if (!d.no) { await sira; d = await this.oku({ url: tamAdres('api/gp?group=active'), ilk: true }); }
+      this.kaynakYaz(d); return d;
+    })().catch((e) => { this.ilk = null; throw e; }));
+  }
+  birak(d) { if (d && d.no && d.no !== this.gpNo) this.worker.postMessage({ cmd: 'birak', no: d.no }); }
   // gösterilen listenin yaşı (ms): iniş anındaki yaş + o andan beri geçen süre; liste yoksa null
   yasMs() { return this.src ? 1000 * this.src.yas + Date.now() - this.src.t : null; }
   // inmeyen operatör dosyası varsa { inen, n }; hepsi indiyse ya da henüz denenmediyse null
   supEksik() { const F = Object.values(this.supStats || {}), inen = F.filter((x) => x != null).length; return F.length && inen < F.length ? { inen, n: F.length } : null; }
+  // önceki ziyaretin listesi gösteriliyor ve daha yenisi olabilir (CelesTrak listeyi 2 saatte bir yeniler)
+  get eski() { return !!(this.src && this.src.sakli) && isStale(this.yasMs() / 1000); }
   // sonuç vermeyen aramada yazılacak not: listenin yokluğu "bulunamadı" sayılmaz
-  aramaNotu() { return this.n ? 'Eşleşen uydu yok' : this.hata ? 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' : 'Uydu verisi henüz yüklenmedi.'; }
-  get byId() { return this.tablo; }                                     // NORAD -> OMM kaydı (has, get); liste kurulmadan null
-  get omm() { return this.tablo ? this.tablo.liste() : null; }          // bütün kayıtlar: yalnız gerçekten gerekince (17 bin nesne kurulur)
-  get gp() { return this.gpTablo ? this.gpTablo.liste() : null; }       // operatör verisi katılmamış standart GP
+  aramaNotu() { return this.n && !this.yarim ? 'Eşleşen uydu yok' : this.hata ? 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' : 'Uydu verisi henüz yüklenmedi.'; }
+  // liste tamamlanmadan null: yarım listede olmayan uydu "yok" sayılmasın, geçişler eksik listeyle hesaplanmasın
+  get byId() { return this.yarim ? null : this.tablo; }                 // NORAD -> OMM kaydı (has, get)
+  get omm() { return this.tablo && !this.yarim ? this.tablo.liste() : null; }          // bütün kayıtlar: yalnız gerçekten gerekince (17 bin nesne kurulur)
+  get gp() { return this.gpTablo && !this.yarim ? this.gpTablo.liste() : null; }       // operatör verisi katılmamış standart GP
   async load(v) {
     if (!this.n) { this.info = { status: 'CelesTrak verisi alınıyor…' }; this.changed(); }
     if (!this.aile) this.aile = this.inst.loadAll();                // aile modelleri (12 küçük dosya) listeyle birlikte
     const errs = [], token = (this.loadId = (this.loadId || 0) + 1);
     let d = null, direct = false;
     // 1) sunucu vekili (yerel sunucu.py ya da bulut api/; bulut gerekirse özel depodaki kopyayı okur) · 2) tarayıcıdan doğrudan CelesTrak.
-    try { d = await this.oku({ url: tamAdres('api/gp?group=active&fmt=col' + (v != null ? '&v=' + v : '')) }); } catch (e) { errs.push(tr('sunucu') + ': ' + hataMetni(e)); }
+    // Saklı liste 2 saatten yeniyse daha yenisi yoktur: günceldir, yeniden indirilmez. Eskiyse yenisi gelene dek ekranda kalır
+    try {
+      if (token === 1 || !this.src) d = await this.basla();
+      if (d && d.sakli) { if (isStale(d.yas)) d = null; else d.sakli = this.src.sakli = false; }
+      if (!d) d = await this.oku({ url: tamAdres('api/gp?group=active' + (v != null ? '&v=' + v : '')) });
+    } catch (e) { errs.push(tr('sunucu') + ': ' + hataMetni(e)); }
     const metin = (txt, yas) => this.oku({ txt, yas });
     // iş parçacığı kurulamadıysa sorulmaz: veri çözülemez, CelesTrak boşuna yorulur
     if (!d && !this.soru.yok) try { d = await celestrakDirect(metin); direct = true; } catch (e) { errs.push(tr('doğrudan') + ': ' + hataMetni(e)); }
+    if (direct && this.src && isStale(d.yas) && d.yas > this.yasMs() / 1000 - 60) { this.birak(d); d = null; }            // kaynaklar düşük, gelen ekrandaki listenin saklı kopyası
     if (token !== this.loadId) { this.birak(d); return; }         // bu arada daha yeni bir yükleme başladı
     if (!d) { this.hata = true; console.warn('LS19 uydu verisi:', errs.join(' · ')); this.info = { status: 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.' }; this.changed(); return false; }     // false: updater.js sonraki denetimde yeniden dener
     this.hata = false;
     // operatör verisi: ilk açılışta liste beklemeden gösterilir, operatör kayıtları arkadan katılır; yenilemede ikisi birlikte, bir kez kurulur (en çok 20 sn beklenir)
     const sup = this.loadSup(v, token);
-    if (this.n) { await Promise.race([sup, new Promise((r) => setTimeout(r, 20e3))]); if (token !== this.loadId) { this.birak(d); return; } }
-    this.setGp(d);
+    if (this.gpNo !== d.no) {
+      if (this.src) { await Promise.race([sup, new Promise((r) => setTimeout(r, 20e3))]); if (token !== this.loadId) { this.birak(d); return; } }
+      this.setGp(d);
+    }
     sup.then((ok) => { if (ok && token === this.loadId && this.supNo !== this.kurSup) this.apply(); });
     // Tarayıcıdan doğrudan CelesTrak yalnız son çare: vekilin verisi 12 saatten eskiyse (kopyalama hattı aksıyor demektir) arka planda
     // bir kez denenir; daha tazesi gelirse onunla değiştirilir. Okul gibi tek IP arkasındaki ziyaretçiler CelesTrak'ı yormasın.
@@ -166,7 +187,8 @@ export class SatLayer extends NoktaBulutu {
     return !direct || !isStale(d.yas, STALE_DIRECT_S);            // vekil düşükken eski tarayıcı kopyası gösteriliyorsa vekil yeniden denensin
   }
   // GP listesini kur; operatör verisi varsa onunla birleştirilir (seçili uydu korunur)
-  setGp(d) { this.src = { kaynak: d.kaynak, yas: d.yas, t: Date.now() }; this.gpNo = d.no; this.apply(); }
+  setGp(d) { this.kaynakYaz(d); this.apply(); }
+  kaynakYaz(d) { this.src = { kaynak: d.kaynak, yas: d.yas, t: Date.now(), sakli: d.sakli }; this.gpNo = d.no; }
   // CelesTrak Supplemental GP: operatörlerin kendi yörünge çözümleri (ISS, Starlink, OneWeb, GPS…), GP'den daha doğru.
   // Operatör kaydı yalnız normal GP kaydından yeniyse kullanılır (gpdata.js mergeSupGP): bayat kopya taze GP'yi bozmasın
   async loadSup(v, token) {                                     // yeni operatör verisi okunduysa true
@@ -177,8 +199,8 @@ export class SatLayer extends NoktaBulutu {
   }
   // iş parçacığı seçili listeyi kurar; dönen numaralı yükleme 'loaded' ile biter. Seçim yeni listede kimliğiyle eşlenir
   apply() {
-    const no = ++this.yukNo, eo = this.eoGitti ? null : this.eo; this.eoGitti = true; this.kurSup = this.supNo;
-    this.worker.postMessage({ cmd: 'kur', no, gp: this.gpNo, sup: this.supNo, ek: [...this.extra.values()], eo });
+    const no = ++this.yukNo; this.kurSup = this.supNo;
+    this.worker.postMessage({ cmd: 'kur', no, gp: this.gpNo, sup: this.supNo, ek: [...this.extra.values()] });
     return no;
   }
   // etkin listede olmayan uyduyu (NORAD) CelesTrak'tan alıp sahneye ekle; uydu iş parçacığı yeni listeyi kurunca biter (seçili uydu korunur)
@@ -194,9 +216,9 @@ export class SatLayer extends NoktaBulutu {
   }
   // NORAD -> satrec (önbellekli, ana iş parçacığında: takip, geçiş tahmini, yer izi)
   satrec(id) {
-    id = +id; if (!this.byId) return null;
+    id = +id; if (!this.tablo) return null;
     let r = this.recCache.get(id); if (r !== undefined) return r;
-    const o = this.byId.get(id); r = null;
+    const o = this.tablo.get(id); r = null;
     try { r = o ? S.json2satrec(o) : null; if (r && r.error) r = null; } catch (e) { r = null; }
     this.recCache.set(id, r); return r;
   }
@@ -213,14 +235,14 @@ export class SatLayer extends NoktaBulutu {
   }
   // sürüklenme (B*) için standart GP kaydı: operatör (SupGP) çözümleri yörünge konumu için daha iyi ama B* değerleri bozunma için güvenilir değil (ör. ISS ~10×)
   gpRecord(id) { return (this.gpTablo && this.gpTablo.get(id)) || this.recordOf(id); }
-  recordOf(id) { return this.byId ? this.byId.get(+id) || null : null; }
+  recordOf(id) { return this.tablo ? this.tablo.get(+id) || null : null; }
   indexOf(id) { if (!this.ids) return -1; if (!this.idIndex || this.idIndex.n !== this.n) { this.idIndex = new Map(this.ids.map((x, i) => [+x, i])); this.idIndex.n = this.n; } const i = this.idIndex.get(+id); return i == null ? -1 : i; }
   onMsg(d) {
     if (this.soru.yanit(d)) return;
     if (d.type === 'loaded') {
       this.tablo = new OmmTablo(d.tablo); if (d.ayni) this.gpTablo = this.tablo; else if (d.ham) this.gpTablo = new OmmTablo(d.ham);
-      this.recCache = new Map();
-      this.listeKur(d.n, d.groups); this.groups = d.groups; this.names = d.n ? d.names.split('\n') : []; this.ids = d.ids; this.epochMs = d.epochMs;
+      this.recCache = new Map(); this.yarim = !!d.yarim;
+      this.listeKur(d.n, d.groups); if (d.konum) this.konumAl({ id: this.reqId, ...d.konum }, d.konum.t); this.groups = d.groups; this.names = d.n ? d.names.split('\n') : []; this.ids = d.ids; this.epochMs = d.epochMs;
       this.counts = SAT_GROUPS.map((_, i) => d.groups.reduce((s, g) => s + (g === i), 0));
       this.info = { status: 'hazır' }; this.changed();
       this.idIndex = null;
@@ -231,6 +253,7 @@ export class SatLayer extends NoktaBulutu {
       this.famKeys = Array.from(d.fams, (f) => d.famAd[f]); this.realIdx = new Map(d.models.map(([i, key], k) => [i, { entry: this.modelEntries[k], show: showDist(key) }]));
       this.inst.setFamilies(this.famKeys);
       if (this.selId != null) this.select(this.indexOf(this.selId));        // listeden çıktıysa (−1) seçim kalkar
+      if (d.yarim) return;                                                  // geçişler ve Çarpma riski tam listeyi bekler
       if (this.onData) this.onData();
       const hazir = this.bekleyen.filter((b) => b.no <= d.no); this.bekleyen = this.bekleyen.filter((b) => b.no > d.no);
       for (const b of hazir) b.bitti();
@@ -354,7 +377,7 @@ export class SatLayer extends NoktaBulutu {
     const vis = this.enabled && showSats && this.n > 0 && this.validAt(t);
     this.points.visible = vis;
     if (vis) {
-      this.konumIste(t, (an) => ({ t: an, utcMs: E.utcMsFromT(an), jdTT: E.jdTdb(an) }));
+      this.konumIste(t, (an) => ({ an: { t: an, utcMs: E.utcMsFromT(an), jdTT: E.jdTdb(an) } }));
       const U = this.mat.uniforms; this.points.visible = this.tHesap !== null;
       U.dt.value = t - this.tHesap; U.kay.value.set(-eye[0], -eye[1], -eye[2]); U.sunDir.value.set(...E.unit(E.sunPos(t))); U.obsView.value = this.obsView ? 1 : 0;
     }

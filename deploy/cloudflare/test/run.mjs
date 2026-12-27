@@ -175,9 +175,9 @@ try {
   await kontrol('sifirla=1');
   const sv = await get('/api/surum'), s = sv.json();
   check('/api/surum: şema (mod bulut, kaynak kovaları)', s.mod === 'bulut' && s.denetim_s === 600 && ['gp', 'neo', 'mb', 'sentry', 'launch'].every((k) => Number.isInteger(s.kaynaklar[k].surum) && s.kaynaklar[k].aralik_s > 0));
-  const g1 = await get('/api/gp?group=active&fmt=col&v=1');
-  const gpArr = g1.json(), { ommFromColumns } = await import('../../../web/js/gpdata.js');
-  check('/api/gp etkin: özel kopyadan ham OMM dizisi (gpdata.js ommFromColumns açar), kaynak ve yaş başlıkları', g1.r.status === 200 && Array.isArray(gpArr) && gpArr.length === 16900 && ommFromColumns(gpArr).length === 16900
+  const g1 = await get('/api/gp?group=active&v=1');
+  const gpArr = g1.json();
+  check('/api/gp etkin: özel kopyadan ham OMM dizisi (satveri.js satirlar çözer), kaynak ve yaş başlıkları', g1.r.status === 200 && Array.isArray(gpArr) && gpArr.length === 16900
     && decodeURIComponent(g1.r.headers.get('x-ls19-kaynak')).includes('kopya') && Date.now() - Number(g1.r.headers.get('x-ls19-t')) >= 3500e3, `${g1.r.status} ${g1.buf.length} B ${g1.r.headers.get('x-ls19-kaynak')}`);
   const gk = await kontrol('');
   check('sır yalıtımı: jeton yalnız raw.githubusercontent.com isteklerinde gider', gk.kayit.filter((k) => k.auth).every((k) => k.host === 'raw.githubusercontent.com') && gk.kayit.some((k) => k.auth === 'token ' + TOKEN));

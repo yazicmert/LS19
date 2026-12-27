@@ -170,10 +170,6 @@ print(json.dumps({'n': n, 'kalan': sorted(os.listdir(d)), 'nl': S.DES_OK.fullmat
   'kilit': S.key_lock('x') is S.key_lock('x') and S.key_lock('x') is not S.key_lock('y'), 'hz': sorted(S.HZ_TARGETS)}))`], { cwd: new URL('..', import.meta.url).pathname }).toString();
   const o = JSON.parse(r);
   check(o.n === 4 && o.kalan.join() === 'gp_active.json,sbdb_c.json' && o.nl && o.ok && o.kilit, `sunucu.py: eski tek cisim/Horizons önbelleği budanır (${o.n} dosya), kaynak önbelleği kalır; tam eşleşme; anahtar başına kilit`); }
-const pyCol = execFileSync('python3', ['-c', `import json,sys; sys.path.insert(0,'.'); import sunucu as S; print(json.dumps(S.omm_columns(json.load(open('${dir}gp_active.json'))), separators=(',',':'), ensure_ascii=False))`],
-  { cwd: new URL('..', import.meta.url).pathname, maxBuffer: 1e9 }).toString();
-const { ommFromColumns } = await import('../js/gpdata.js');
-check(pyCol.length < 0.5 * JSON.stringify(JSON.parse(file('gp_active.json'))).length && JSON.stringify(ommFromColumns(JSON.parse(pyCol))) === JSON.stringify(JSON.parse(file('gp_active.json'))), 'sunucu.py omm_columns: tarayıcı açınca OMM listesiyle aynı, ham boyutu yarıdan az');
 // sunucu.py tek uydu: kayıt döner, "No GP data found" -> NoRecord (404)
 const pyOne = execFileSync('python3', ['-c', `import sys; sys.path.insert(0,'.'); import sunucu as S
 S.http_get = lambda u, t=90: b'No GP data found' if 'CATNR=99&' in u else b'[{"NORAD_CAT_ID":5}]'
