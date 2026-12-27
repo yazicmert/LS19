@@ -1,5 +1,5 @@
 // Yüzey ayrıntısı (scene.js'ten ayrıldı; World'e karıştırılır): yakınlaştıkça gelen NASA parçalarının her karedeki güncellemesi, kalkışta rampa zeminiyle
-// değişimi ve iniş arazisi yamasının yerleşimi. Katmanların kurulması surfacelayers.js, kaynak düğmesi ve durum iletisi surfacebadge.js (metinleri surfacetext.js).
+// değişimi ve iniş arazisi yamasının yerleşimi. Katmanların kurulması surfacelayers.js, kaynak düğmesi ve durum iletisi surfacebadge.js (metinleri surfacecredit.js).
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { add, sub, norm, dot, mtv } from './vec3.js';
@@ -9,7 +9,7 @@ import { SurfaceLayers } from './surfacelayers.js';
 import { SurfaceBadge } from './surfacebadge.js';
 
 export { EARTH_E2 } from './surfacelayers.js';
-export { yuzeyMetni, havaMetni, kameraMetni } from './surfacetext.js';
+export { yuzeyMetni, havaMetni, kameraMetni } from './surfacecredit.js';
 
 const TERRAIN_GECE_KM = 300;             // bundan uzakta gece ya da tutulmada arazi yerine küre çizilir
 const TERRAIN_FAR_KM = 25000;            // iniş arazisi yamasının (60 km yarıçap) çizildiği en büyük kamera uzaklığı

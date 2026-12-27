@@ -2,7 +2,7 @@
 // hepsini tek metin olarak görür. Yeni bir scene parçası eklenince yalnız bu liste güncellenir.
 import fs from 'fs';
 const SKY_PARTS = ['skyview.js', 'skycelestial.js', 'skyplanets.js'];
-const SURFACE_PARTS = ['surfaceview.js', 'surfacelayers.js', 'surfacebadge.js', 'surfacetext.js'];
+const SURFACE_PARTS = ['surfaceview.js', 'surfacelayers.js', 'surfacebadge.js', 'surfacecredit.js'];
 export const SCENE_PARTS = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'vehicleview.js', 'vehiclemodels.js', 'scenewarm.js', 'bodylod.js', 'earthlive.js',
   'scenelines.js', 'scenelabels.js', 'scenelight.js', 'scenefx.js', 'planetbuild.js', 'bodyshaders.js', 'scenegeom.js', 'ascentview.js', 'camerarig.js', ...SKY_PARTS, 'planets.js', ...SURFACE_PARTS];
 const birlestir = (L) => L.map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');

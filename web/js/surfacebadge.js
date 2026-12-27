@@ -2,7 +2,7 @@
 // ve altında yüzey ayrıntısının yükleme durumu.
 import * as E from './engine.js';
 import { t } from './i18n.js';
-import { yuzeyMetni, havaMetni, kameraMetni } from './surfacetext.js';
+import { yuzeyMetni, havaMetni, kameraMetni } from './surfacecredit.js';
 
 const KAPLAMALAR = ['weld', 'hls', 'bm'];                                       // düğmenin sırası; ilki varsayılan
 const KAYIT = 'ls19.earthdetail';
