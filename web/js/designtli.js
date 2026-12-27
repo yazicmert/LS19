@@ -5,7 +5,7 @@ import { fmt } from './format.js';
 import { stackMass } from './designcontext.js';
 import { newtonStep } from './designsolve.js';
 import { parkState, tliLaw } from './missionmath.js';
-import { solveBack } from './designback.js';
+import { earthTargets, solveBack } from './designback.js';
 import { sizeTli } from './designvehicle.js';
 
 const { add, sub, scale, cross, norm, unit } = E;
@@ -63,15 +63,19 @@ function aimFar(miss, x0, maxIter, params) {
 const tilted = ({ t_ign, phat, hhat }, e) => ({
   t_ign, phat: add(scale(phat, Math.cos(e)), scale(hhat, Math.sin(e))), hhat: sub(scale(hhat, Math.cos(e)), scale(phat, Math.sin(e))),
 });
+// park düzleminin gerçek eğimi (°)
+const parkInc = (K, x, ref) => earthTargets(parkState(K.R_PARK, K.RA, ref, x[0], x[3])).inc;
+const INC_MAX = 0.5, INC_KM = 1000;             // °: istenen eğimden izinli sapma; hedeflemede 1° sapmanın km karşılığı
 // varıştan 8 sa önceki konum
-function aimAtMoon(K, x0, ref, stP) {
+function aimAtMoon(K, x0, ref, stP, incT) {
   const tTgt = stP.t - 8 * 3600, rRef = coastTo(stP, tTgt, 1800.0)[0];
   const missFrom = (r, x) => sub(flyTli(K, x, r, tTgt)[0], rRef);
   const far = aimFar((x) => missFrom(ref, x), x0, 40, FAR);        // adım sınırlı (düzlem dönüşü ≤ 0,002 rad): 180°'ye yakın aktarmada 15 adım yetmiyordu
-  if (far.err < FAR_MAX) return { ...far, ref };
-  // Aktarma 180°'ye çok yakınsa hedef −phat yönündedir: düzlemi phat çevresinde döndürmek (psi) onu düzlem dışına taşıyamaz, hedefleme binlerce km'de takılır.
-  // O zaman phat'ın kendisi de düzlem dışına eğilir (beşinci bilinmeyen, ε); bulunan eğim dönen başvuruya işlenir
-  const t = aimFar((y) => missFrom(tilted(ref, y[4]), y), [...far.x, 0], 30, TILT);
+  if (far.err < FAR_MAX && Math.abs(parkInc(K, far.x, ref) - incT) < INC_MAX) return { ...far, ref };
+  // Aktarma 180°'ye çok yakınsa hedef −phat yönündedir: düzlemi phat çevresinde döndürmek (psi) onu düzlem dışına taşıyamaz, hedefleme binlerce km'de takılır
+  // ya da düzlem istenen eğimden kopar (rampadan o düzleme fırlatılamaz).
+  // O zaman phat'ın kendisi de düzlem dışına eğilir (beşinci bilinmeyen, ε) ve park eğimi dördüncü koşul olur; bulunan ε dönen başvuruya işlenir
+  const t = aimFar((y) => { const r = tilted(ref, y[4]); return [...missFrom(r, y), (parkInc(K, y, r) - incT) * INC_KM]; }, [...far.x, 0], 30, TILT);
   return { x: t.x.slice(0, 4), err: t.err, ref: tilted(ref, t.x[4]) };
 }
 
@@ -85,7 +89,7 @@ export function designAt(K, tP, x0, incT, log) {
   const st = K.STAGES[0], mdot = st.T / (st.isp * E.G0), tb = (stackMass(K) * (1 - Math.exp(-dvImp / (st.isp * E.G0)))) / mdot;
   const ref = { t_ign: pg.t - tb / 2, phat, hhat }, stP = K.arrState(tP, sb.x);
   const xNear = aimNear(K, [(-vc / K.R_PARK) * tb / 2, tb, 0.0, 0.0], ref, pg, tb);
-  const { x, err, ref: aimed } = aimAtMoon(K, xNear, ref, stP);
+  const { x, err, ref: aimed } = aimAtMoon(K, xNear, ref, stP, incT);
   if (log) log(`  TLI: ateşleme ${E.utcString(ref.t_ign)}, süre ${fmt(x[1], 1)} s, uzak alan hatası ${fmt(err, 3)} km`);
   if (!(err < FAR_MAX)) return null;                                // TLI hedeflemesi yakınsamadı
   return { t_P: tP, xArr: sb.x, rP: stP.r, vP: stP.v, t_ign: ref.t_ign, phat: aimed.phat, hhat: aimed.hhat, x, inc: incT, farErr: err, dvTli: dvImp };

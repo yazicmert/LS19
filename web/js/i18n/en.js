@@ -1404,6 +1404,7 @@ const dict = {
   "Süre, düzeltme aralığından uzun olmalı.": "The duration must be longer than the correction interval.",
   "Noktaya uzaklık (logaritmik). Hata iki düzeltme arasında büyür, her düzeltmeden sonra yeniden küçülür. Noktalı turuncu çizgi noktanın yakını sayılan sınır.": "Distance from the point (logarithmic). The error grows between corrections and shrinks again after each one. The dotted orange line is the limit of the point's vicinity.",
   "inişten önce Ay'a çarptı": "hit the Moon before landing",
+  "fazlamadan sonra NRI {0} m/s; araç yeniden boyutlandırılıyor": "NRI is {0} m/s after phasing; resizing the vehicle",
   "{0} noktasında kalmaz": "Does not stay at {0}",
   "{0} sonra noktadan {1} uzaklaştı. Bu nokta kararsızdır: küçük bir hata üstel büyür; araç konumunu korumak için düzenli yakış yapmalıdır.": "After {0} it was {1} from the point. This point is unstable: a small error grows exponentially; a spacecraft must burn regularly to keep station.",
   "{0} noktası çevresinde kalır": "Stays around {0}",

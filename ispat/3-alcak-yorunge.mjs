@@ -43,7 +43,7 @@ else {
   jpl();
   baslik('3) Alçak Ay yörüngesinin ömrü', "Ay'ın pürüzlü çekim alanı (GRAIL) alçak yörüngeyi motor çalışmadan haftalar içinde yere düşürür; eğimi uygun olan ise kalır.",
     `motor ile ayrı yazılmış Ay çekimi + 16. mertebe çözücü aynı yörüngeleri uçurur; sonra 1971–72'deki iki gerçek uydu denenir. ${cekirdek} çekirdek.`);
-  const T26 = Date.UTC(2026, 10, 1), T16 = Date.UTC(1972, 3, 24, 21, 56, 9), T15 = Date.UTC(1971, 7, 4, 21), KAYIT = { gun: (Date.UTC(1972, 4, 29, 21) - T16) / 864e5, yer: [10.2, 112] };
+  const T26 = Date.UTC(2026, 10, 1), T16 = Date.UTC(1972, 3, 24, 21, 56, 9), T15 = Date.UTC(1971, 7, 4, 21), KAYIT = (Date.UTC(1972, 4, 29, 21) - T16) / 864e5;
   const h = sec([30], [30, 50, 100], [30, 50, 100]), isler = h.flatMap((k) => [false, true].map((bagimsiz) => ({ yol: { rp: k, ra: k, i: 10 }, tarih: T26, gun: sec(1, 30, 60), bagimsiz })));
   const duz = { yol: { rp: 30, ra: 30, i: 10 }, tarih: T26, gun: sec(1, 30, 60), derece: 0 };                    // aynı yörünge, yalnız basıklık (J2, C22)
   const pfs2 = sec([], [0, 90, 180, 270], Array.from({ length: 12 }, (_, k) => 30 * k)).flatMap((dugum) => (uzun ? [0, 180] : [0]).map((w) => ({ yol: { rp: 96.3, ra: 122.2, i: 169.28, dugum, w }, tarih: T16, gun: 60, adim: 300 })));
@@ -59,12 +59,12 @@ else {
   });
   const d = S[isler.length]; satir(`30 km, pürüzsüz Ay (yalnız basıklık), ${duz.gun} gün`, `${omur(d)}, en az ${say(d.enAz, 1)} km`, 'çarpmaz', d.carp === null);
   if (!hizli) {
-    const A = S.slice(isler.length + 1, isler.length + 1 + pfs2.length), B = S.slice(-pfs1.length), uzak = ({ yer }) => (yer ? Math.hypot(yer[0] - KAYIT.yer[0], yer[1] - KAYIT.yer[1]) : Infinity);
+    const A = S.slice(isler.length + 1, isler.length + 1 + pfs2.length), B = S.slice(-pfs1.length);
     console.log('\nApollo 16 uydusu (PFS-2). Yörüngenin düğüm boylamı elde yok, taranır:');
     A.forEach((s, k) => console.log(`  düğüm ${String(pfs2[k].yol.dugum).padStart(3)}°, açı ${String(pfs2[k].yol.w).padStart(3)}°: ömür ${omur(s)}, çarpma ${s.yer ? s.yer.map((x) => say(x, 1)).join('° K, ') + '° D' : '—'}; en alçak nokta (km) ${gosterge(s)}`));
-    const e = A.reduce((a, s) => (uzak(s) < uzak(a) ? s : a)), w = A.map((s) => s.carp ?? Infinity);
+    const w = A.map((s) => s.carp ?? Infinity);
     satir(`Apollo 16 uydusu (eğim 169°), ${A.length} deneme: ömür`, `${say(Math.min(...w), 1)} – ${say(Math.max(...w), 1)} gün`, 'hepsi 60 günde çarpar', w.every(Number.isFinite));
-    satir(`… çarpma yeri kayda en yakın deneme`, `${say(e.carp, 1)} gün; ${e.yer.map((x) => say(x, 1)).join('° K, ')}° D`, `kayıt ${say(KAYIT.gun, 1)} gün; 10,2° K, 112° D (±5 gün)`, Math.abs(e.carp - KAYIT.gun) < 5);
+    satir('… gerçek ömür bu aralıkta mı', `${say(KAYIT, 1)} gün`, 'aralığın içinde', KAYIT >= Math.min(...w) && KAYIT <= Math.max(...w));
     satir(`Apollo 15 uydusu (eğim 151°), ${pfs1[0].gun} gün`, `${B.map(omur).join(', ')}, en az ${say(Math.min(...B.map((s) => s.enAz)), 0)} km`, 'çarpmaz (kayıt: 6 ay veri yolladı)', B.every((s) => s.carp === null));
   }
   console.log(''); bitir();

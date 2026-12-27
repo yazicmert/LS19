@@ -38,13 +38,13 @@ Times were measured with 2 cores on a machine that was also doing other work. Sc
 node ispat/1-cozucu.mjs
 ```
 
-**2. Earth–Moon–Sun N-body path** (8 s). 200 random lunar transfers against a 16th-order solution in an inertial frame that reads body positions directly from JPL DE440. Median difference 1.7 m after one day, 9 m after three, 17 m at the Moon. With engine steps capped at 20 s it is 0.6 m after three days, so the gap comes from step size, not forces.
+**2. Earth–Moon–Sun N-body path** (8 s). 200 random lunar transfers against a 16th-order solution in an inertial frame that reads body positions directly from JPL DE440. Median difference 1.7 m after one day, 9 m after three, 15 m at the Moon. With engine steps capped at 20 s it is 0.6 m after three days, so the gap comes from step size, not forces.
 
 ```bash
 node ispat/2-nbody.mjs
 ```
 
-**3. Low lunar orbit lifetime** (40 s). At 10° inclination, circular orbits at 30, 50 and 100 km hit the Moon after 3.2, 4.8 and 12.0 days; an independent gravity code and solver agree within 15 minutes. With a smooth Moon the 30 km orbit survives 30 days. The Apollo 16 subsatellite's node is not in our sources, so it is scanned; the trial that lands nearest the recorded impact site lasts 36.1 days (record: 35.0). The subsatellites' orbit heights and inclinations come from a search summary of NASA SP-4029; we could not open the page itself. The Apollo 15 subsatellite does not crash in 60 days; over a year (`--uzun`) it dips to 7 km but still does not crash.
+**3. Low lunar orbit lifetime** (40 s). At 10° inclination, circular orbits at 30, 50 and 100 km hit the Moon after 3.2, 4.8 and 12.0 days; an independent gravity code and solver agree within 15 minutes. With a smooth Moon the 30 km orbit survives 30 days. The Apollo 16 subsatellite's node is not in our sources, so it is scanned; every trial crashes, after 30 to 48 days, and the real lifetime (35.0 days) falls inside that range. The range is wide, so this is not a day-by-day prediction. The subsatellites' orbit heights and inclinations come from a search summary of NASA SP-4029; we could not open the page itself. The Apollo 15 subsatellite does not crash in 60 days; over a year (`--uzun`) it dips to 7 km but still does not crash.
 
 ```bash
 node ispat/3-alcak-yorunge.mjs

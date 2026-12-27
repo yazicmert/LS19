@@ -123,10 +123,10 @@ node ispat/2-nbody.mjs
 ```text
 | Sınanan                                  | Ölçülen         | Kabul sınırı   | Sonuç |
 |------------------------------------------|-----------------|----------------|-------|
-| 1. gün: medyan / en büyük fark           | 1,74 / 2,02 m   | en büyük 5 m   | UYGUN |
-| 3. gün: medyan / en büyük fark           | 9,01 / 10,22 m  | en büyük 20 m  | UYGUN |
-| Ay'a varış: medyan / en büyük fark       | 17,06 / 39,56 m | en büyük 100 m | UYGUN |
-| 3. gün, motor adımı en çok 20 s (10 yol) | 0,63 / 0,99 m   | en büyük 2 m   | UYGUN |
+| 1. gün: medyan / en büyük fark           | 1,73 / 2,06 m   | en büyük 5 m   | UYGUN |
+| 3. gün: medyan / en büyük fark           | 8,80 / 10,16 m  | en büyük 20 m  | UYGUN |
+| Ay'a varış: medyan / en büyük fark       | 15,07 / 30,38 m | en büyük 100 m | UYGUN |
+| 3. gün, motor adımı en çok 20 s (10 yol) | 0,61 / 0,90 m   | en büyük 2 m   | UYGUN |
 ```
 
 Son satır farkın kaynağını ayırır: motorun adımı kısalınca 9 m'lik fark 1 m'nin altına iner. Demek ki fark kuvvetlerden değil, adım boyundan gelir.
@@ -142,25 +142,25 @@ node ispat/3-alcak-yorunge.mjs
 Ay'ın içi düzgün değildir; bazı bölgeler daha yoğundur ve alçaktan geçen aracı daha çok çeker. Bu çekim yörüngenin şeklini haftalar içinde değiştirir: tur aynı enerjide kalır ama en alçak noktası alçalır. Betik aynı yörüngeleri motorla ve ayrı yazılmış Ay çekimiyle uçurur, sonra Apollo 15 ve 16'nın bıraktığı iki küçük uyduyu dener.
 
 ```text
-| Sınanan                                      | Ölçülen                     | Kabul sınırı                             | Sonuç |
-|----------------------------------------------|-----------------------------|------------------------------------------|-------|
-| 30 km: motor / bağımsız konum farkı, 1. gün  | 3,1 m                       | 100 m                                    | UYGUN |
-| 30 km: ömür, motor / bağımsız                | 3,15 gün / 3,15 gün         | fark 15 dk                               | UYGUN |
-| 50 km: motor / bağımsız konum farkı, 1. gün  | 0,3 m                       | 100 m                                    | UYGUN |
-| 50 km: ömür, motor / bağımsız                | 4,78 gün / 4,78 gün         | fark 15 dk                               | UYGUN |
-| 100 km: motor / bağımsız konum farkı, 1. gün | 2,3 m                       | 100 m                                    | UYGUN |
-| 100 km: ömür, motor / bağımsız               | 12,02 gün / 12,02 gün       | fark 15 dk                               | UYGUN |
-| 30 km, pürüzsüz Ay (yalnız basıklık), 30 gün | çarpmaz, en az 28,5 km      | çarpmaz                                  | UYGUN |
-| Apollo 16 uydusu (eğim 169°), 4 deneme: ömür | 29,6 – 47,7 gün             | hepsi 60 günde çarpar                    | UYGUN |
-| … çarpma yeri kayda en yakın deneme          | 36,1 gün; 10,5° K, 114,4° D | kayıt 35,0 gün; 10,2° K, 112° D (±5 gün) | UYGUN |
-| Apollo 15 uydusu (eğim 151°), 60 gün         | çarpmaz, en az 65 km        | çarpmaz (kayıt: 6 ay veri yolladı)       | UYGUN |
+| Sınanan                                      | Ölçülen                | Kabul sınırı                       | Sonuç |
+|----------------------------------------------|------------------------|------------------------------------|-------|
+| 30 km: motor / bağımsız konum farkı, 1. gün  | 12,8 m                 | 100 m                              | UYGUN |
+| 30 km: ömür, motor / bağımsız                | 3,15 gün / 3,15 gün    | fark 15 dk                         | UYGUN |
+| 50 km: motor / bağımsız konum farkı, 1. gün  | 0,4 m                  | 100 m                              | UYGUN |
+| 50 km: ömür, motor / bağımsız                | 4,78 gün / 4,78 gün    | fark 15 dk                         | UYGUN |
+| 100 km: motor / bağımsız konum farkı, 1. gün | 2,2 m                  | 100 m                              | UYGUN |
+| 100 km: ömür, motor / bağımsız               | 12,02 gün / 12,02 gün  | fark 15 dk                         | UYGUN |
+| 30 km, pürüzsüz Ay (yalnız basıklık), 30 gün | çarpmaz, en az 28,5 km | çarpmaz                            | UYGUN |
+| Apollo 16 uydusu (eğim 169°), 4 deneme: ömür | 29,6 – 47,7 gün        | hepsi 60 günde çarpar              | UYGUN |
+| … gerçek ömür bu aralıkta mı                 | 35,0 gün               | aralığın içinde                    | UYGUN |
+| Apollo 15 uydusu (eğim 151°), 60 gün         | çarpmaz, en az 65 km   | çarpmaz (kayıt: 6 ay veri yolladı) | UYGUN |
 ```
 
 Nedeni 30 km satırları gösterir: gerçek Ay'da 3 günde çarpan yörünge, yoğunluk farkları kapatılınca (yalnız basıklık) 30 gün boyunca alçalmaz. Yörüngenin kendisi de önemlidir: Apollo 16'nın uydusu düştü, daha yüksekten ve başka bir eğimle uçan Apollo 15'inki düşmedi.
 
-Apollo 16 uydusunun başlangıç yüksekliği ve eğimi bilinir (96 × 122 km, 169,28°), ama düğüm boylamı elimizdeki kaynaklarda yoktur. Betik onu tarar ve NASA'nın yazdığı çarpma yerine en yakın düşen denemeyi seçer; ömür seçimde kullanılmaz. `--uzun` 24 başlangıç dener ve Apollo 15 uydusunu iki başlangıçla bir yıl uçurur: çarpmaz ama en alçak noktası 7 km'ye iner. O uydunun da düğüm boylamı bilinmediği için bu tek başına kesin bir sonuç değildir.
+Apollo 16 uydusunun başlangıç yüksekliği ve eğimi bilinir (96 × 122 km, 169,28°), ama düğüm boylamı elimizdeki kaynaklarda yoktur. Betik onu tarar: hangi yönden başlarsa başlasın uydu düşer, gerçek ömrü de (35,0 gün) bulunan aralığın içindedir. Aralık geniş olduğu için bu, günü gününe bir öngörü değildir. `--uzun` 24 başlangıç dener ve Apollo 15 uydusunu iki başlangıçla bir yıl uçurur: çarpmaz ama en alçak noktası 7 km'ye iner. O uydunun da düğüm boylamı bilinmediği için bu tek başına kesin bir sonuç değildir.
 
-Kaynaklar: NASA'nın [Apollo 16](https://science.nasa.gov/mission/apollo-16-subsatellite/) (çarpma zamanı ve yeri) ve [Apollo 15](https://science.nasa.gov/mission/apollo-15-subsatellite/) (veri süresi) uydu sayfaları, [NASA SP-4029](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-36_Lunar_Subsatellite.htm) (yörüngeler; bu sayfayı açamadık, yükseklik ve eğim değerleri arama özetindendir). NASA'nın Apollo 16 uydu sayfası eğimi yuvarlak 10° verir: uydu Ay'ın dönüşüne ters gittiğinden aynı eğim 169° diye de yazılır.
+Kaynaklar: NASA'nın [Apollo 16](https://science.nasa.gov/mission/apollo-16-subsatellite/) (çarpma zamanı) ve [Apollo 15](https://science.nasa.gov/mission/apollo-15-subsatellite/) (veri süresi) uydu sayfaları, [NASA SP-4029](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-36_Lunar_Subsatellite.htm) (yörüngeler; bu sayfayı açamadık, yükseklik ve eğim değerleri arama özetindendir). NASA'nın Apollo 16 uydu sayfası eğimi yuvarlak 10° verir: uydu Ay'ın dönüşüne ters gittiğinden aynı eğim 169° diye de yazılır.
 
 **Kanıtlamaz:** bu uyduların günü gününe yolunu. Başlangıç bilgisi eksiktir ve model 60. dereceden sonrasını atar. Yüzey de düz küre sayılır (1737,4 km); dağlar çarpma anını öne çeker.
 
@@ -202,7 +202,7 @@ node ispat/5-inis.mjs
 | Sınanan                                  | Ölçülen            | Kabul sınırı | Sonuç |
 |------------------------------------------|--------------------|--------------|-------|
 | Motor kesmede konum farkı                | 0,01 m             | 1 m          | UYGUN |
-| Motor kesmede hız farkı                  | 7,8e-5 m/s         | 0,01 m/s     | UYGUN |
+| Motor kesmede hız farkı                  | 7,7e-5 m/s         | 0,01 m/s     | UYGUN |
 | Yakıt: tank / itkinin toplamından        | 1243,8 / 1243,8 kg | fark 0,1 kg  | UYGUN |
 | 100 iniş: başarı oranının %95 alt sınırı | %96,3 (100/100)    | en az %90    | UYGUN |
 ```
@@ -221,7 +221,7 @@ node ispat/3-alcak-yorunge.mjs --uzun
 
 | Betik | `--uzun` ne yapar | Süre (2 çekirdek) | Sonuç |
 |---|---|---|---|
-| 2 | 3.000 Ay yolu | 1,5 dk | varışta en büyük fark 44,44 m |
+| 2 | 3.000 Ay yolu | 1,5 dk | varışta en büyük fark 32,22 m |
 | 3 | Apollo 16 uydusu için 24 başlangıç, Apollo 15 uydusu için 1 yıl | 3 dk | 24'ü de 13,9–51,4 günde çarpar |
 | 4 | nokta başına 40.000 deneme | 6 dk | kuramla fark en çok %0,24 |
 | 5 | 1.000 görev | 11 dk | 1000/1000 iniş, alt sınır %99,6 |

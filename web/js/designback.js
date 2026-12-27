@@ -40,7 +40,7 @@ function backToPerigee(st, tMax = 6 * DAY) {
   return near && near.central === 'E' && !(g0 > 20000) ? refinePerigee(near) : null;
 }
 // perije irtifası (km): oskülatör konikten (tam perijede |r| ile aynı; perije bulunamazsa — Dünya'yı delip geçen yörünge — da anlamlı) ve eğim (°)
-function earthTargets(pst) {
+export function earthTargets(pst) {
   const h = cross(pst.r, pst.v), pole = E.precession(pst.t)[2];
   const rp = atApsis(pst) ? norm(pst.r) : E.elements(pst.r, pst.v, E.MU_E).rp;
   return { hp: rp - E.R_E, inc: Math.acos(dot(h, pole) / norm(h)) * 180 / Math.PI };
