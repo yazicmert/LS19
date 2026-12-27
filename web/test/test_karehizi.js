@@ -38,6 +38,7 @@ const hiz = (c, a, b) => c.filter((t) => t >= a * 1000 && t < b * 1000).length /
   const o = { akiyor: false, brifing: false, gorev: false, ucuyor: false, merkez: false, kamera: 'EARTH', uzaklik: 36000 }, H = (d) => sahneHali({ ...o, ...d });
   check('görev uçarken tam, inince yavaş, duraklatılınca durağan', H({ gorev: true, ucuyor: true }) === 'tam' && H({ gorev: true }) === 'dingin' && H({ gorev: true, ucuyor: true, bitti: true }) === 'sakin');
   check('gökyüzü: uzaktan durağan, yakından ya da uydu izlerken yavaş', H({}) === 'dingin' && H({ uzaklik: 7000 }) === 'sakin' && H({ kamera: 'FOCUS', uzaklik: 1 }) === 'sakin' && H({ kamera: 'OBS' }) === 'sakin');
+  check('gözlemci: seçilen yer çizilirken geniş açıda durağan, geçişte tam', H({ kamera: 'OBS', yerde: true }) === 'dingin' && H({ kamera: 'OBS', yerde: true, akiyor: true }) === 'tam');
   check('ana sayfa durağan; geçiş, açılış, film ve kalkışta her durumda tam', H({ merkez: true }) === 'dingin' && H({ merkez: true, akiyor: true }) === 'tam' && H({ brifing: true, akiyor: true }) === 'tam');
   check('roket kartı açıkken arkadaki sahne durağan sayılır (geçişler dışında)', H({ gorev: true, ucuyor: true, kart: true }) === 'dingin' && H({ kart: true, akiyor: true }) === 'tam');
   check('brifing: ağır dönen kamera yavaş sayılır', H({ brifing: true, gorev: true }) === 'sakin');

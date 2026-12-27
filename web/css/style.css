@@ -200,8 +200,9 @@ button.sm { min-width: 0; padding: 6px 12px; }
 .frow select { flex: 1; min-width: 0; }
 .frow .inl { display: inline-flex; align-items: center; gap: 4px; }
 .frow .inl input { width: 46px; }
-.frow3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0; font-size: 12px; color: var(--text-muted); }
+.frow3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0; font-size: 12px; color: var(--text-muted); }
 .frow3 label { display: flex; flex-direction: column; gap: 3px; }
+.frow3 label span input { width: 100%; min-width: 0; }
 .frow3 label span { display: flex; align-items: center; gap: 3px; color: var(--text-secondary); }
 .fttl { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
 .dvmini { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0 2px; }
@@ -379,6 +380,9 @@ button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tk-count { font: 600 11px var(--mono); color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; line-height: 18px; }
 .tk-count:empty { display: none; }
 .tk-sub { margin: -4px 0 6px; font-size: 12px; color: var(--text-muted); }
+.tk-yer { display: flex; gap: 8px; margin-top: 8px; }
+.tk-yer .tk-search { flex: 1; min-width: 0; }
+body.yer-secimi canvas { cursor: crosshair !important; }          /* gözlemci için Dünya'da yer seçiliyor */
 .tk-search { position: relative; display: flex; }
 .tk-search .ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
 .tk-search input[type=search] { width: 100%; padding: 8px 10px 8px 34px; border-radius: 10px; background: var(--surface-1); border-color: var(--line-2); transition: border-color .16s ease; }

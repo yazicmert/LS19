@@ -1148,3 +1148,21 @@ etkilemez; tarayıcının HTTP önbelleği kapalıydı, yani "tekrar"da dokular 
 | | tekrar | 29,5 → 29,2 | 42,3 → 29,2 | 42,3 → 29,2 |
 
 **Bedeli:** uyduların ilk çizimi artık örtünün altında yapılır; örtü bu yüzden 1,3 sn'ye kadar geç kalkar. 3B uydu modelleri masaüstünde 0,3–1,1 sn, telefonda (doğrudan açılış) 0,4–0,9 sn geç gelir.
+
+## 28. Aralık 2026: gözlemcinin seçtiği yer
+
+Gözlemci görünümü artık boş bir ufuk değil: seçilen yerin arazisi (AWS Terrain Tiles), uydu görüntüsü (Sentinel-2 cloudless 2016, EOX), binaları ve bitki örtüsü (OpenStreetMap, OpenFreeMap) ile o anki havası (Open-Meteo). Zemin, bina, ağaç ve bulut kodu fırlatma rampası sahnesinin aynısıdır; `gozlemyeri.js` onları kutupsal bir ağla (göz önünde 1,5 m, ufukta 300 km) gözlemcinin çevresine kurar.
+
+**Yükü sınırlayanlar**
+
+- Yer yalnız Gözlemci açılınca iner; görünümden çıkınca 60 sn sonra bellekten silinir.
+- Uzaktaki alçak binalar elenir (Galata: 182.221 → 16.420 bina).
+- Zemin gölgelendiricisi en ince görüntüden başlar, nokta dolunca kaba katmanları okumaz. Resim aynı: iki sürüm arasında ortalama fark 255'te 0,1. Rampa sahnesi de aynı kodu kullanır.
+- Yatık bakış süzgeci 16 yerine 8 örnek (telefonda 4).
+- Geniş açıda ve dokunulmuyorken 15 kare/sn (`karehizi.js`); dokununca ekranın kendi hızı.
+- Hava 15 dakikada bir sorulur, konum ~1 km'ye yuvarlanır.
+
+**Ölçüm** (Galata, 1280×720, başsız Chromium, ekran kartı yok, yazılımla çizim; kare süresi, ms): Dünya görünümü 267; eski gözlemci 462; seçilen yer 1.226 → 1.153. Aynı sahnede süzgeç 16 → 4 örnek: 1.224 → 925.
+Yazılımla çizim piksel başına işi olduğundan pahalı gösterir. Gerçek ekran kartında ve telefonda ölçülmedi.
+
+**Temsilî olanlar:** bulutların biçimi (miktarı ve katmanı gerçek), ağaçların tek tek yeri, gece yanan pencereler. Yağmur çizilmez, yalnız yazıyla bildirilir. Uydu görüntüsü 2016 yılına aittir. 84° enlemin ötesinde görüntü olmadığından eski sade ufuk kalır.

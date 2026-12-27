@@ -27,8 +27,8 @@ saptırma laboratuvarı bir asteroide uygulanan itkinin Dünya yakın geçişini
 
 ## Canlı Gökyüzü
 - Saat: **Şimdi** (N) gerçek zamana döner, **Boşluk** duraklatır, **, .** hızı değiştirir (×1–×3600), ±1 saat düğmeleri.
-- Kamera (1–5): Dünya, **Gözlemci** (bulunduğun yerden gökyüzü; sürükle: bak, tekerlek: yakınlaştır), Dünya–Ay, Ay, Güneş sistemi.
-- **Takip** sekmesi: gözlemci (şehir ya da "Konumumu kullan"), takip listesi (tarayıcıda saklanır; ISS, Tiangong, Hubble varsayılan),
+- Kamera (1–5): Dünya, **Gözlemci** (seçtiğin yerden gökyüzü ve o yerin arazisi, binaları, o anki havası; sürükle: bak, tekerlek: yakınlaştır), Dünya–Ay, Ay, Güneş sistemi.
+- **Takip** sekmesi: gözlemci (şehir, yer araması, koordinat, Dünya'ya dokunma ya da "Konumumu kullan"), takip listesi (tarayıcıda saklanır; ISS, Tiangong, Hubble varsayılan),
   her uydu için irtifa, hız, yer izi noktası, Güneş/gölge, gökteki yeri; **İzle** (kamera), **Gökte** (gözlemci kamerası), **Yer izi**
   (yer izi + kapsama dairesi), **Kaldır**. Uydu kartında **Takibe al**.
 - Yaklaşan geçişler (3 gün, en yüksek ≥ 10°): doğuş, en yüksek, yön, çıplak gözle görünürlük; satıra tıkla → ayrıntı ve gökyüzü çizimi,

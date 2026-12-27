@@ -85,7 +85,9 @@ export function latticeBeams(p, { top = 0.22, bay = 12 } = {}) {
 }
 
 // rampa çevresinin karoları → { polys (binalar), tiles: [{ t, layers: { landcover, water, transportation_name } }] } (saf; iş parçacığında da: osmwork.js)
-export async function fetchOsm(site, fetchFn, signal) {
+// yerden: gözlemci yerdedir (gozlemyeri.js), ufukta görünmeyecek kadar küçük kalan uzak binalar elenir (büyük şehirde 8 km'de yüz binlerce bina vardır)
+export const yerdenGorunur = (p) => p.d < 2000 || p.h > 0.004 * p.d;               // 0,004 rad: 70° görüş açısında ~2–3 piksel
+export async function fetchOsm(site, fetchFn, signal, yerden = false) {
   const polys = [], out = [];
   const tj = await (await fetchFn(TILEJSON, { signal })).json(), tpl = tj.tiles && tj.tiles[0];
   if (!tpl) throw new Error('TileJSON');
@@ -93,7 +95,7 @@ export async function fetchOsm(site, fetchFn, signal) {
     try {
       const buf = await gzIndir(tpl.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), { signal }, fetchFn);
       const layers = decodeTile(new Uint8Array(buf)); out.push({ t, layers: { landcover: layers.landcover, water: layers.water, transportation_name: layers.transportation_name } });     // doğal unsurlar (osmnature.js), Crawlerway (kscmodels.js)
-      polys.push(...polygonsFromLayer(layers.building, t, site));
+      const P = polygonsFromLayer(layers.building, t, site); for (const p of P) if (!yerden || yerdenGorunur(p)) polys.push(p);
     } catch (e) { if (e.name === 'AbortError') throw e; }
   }));
   return { polys, tiles: out };
@@ -148,9 +150,10 @@ export function buildingArrays(THREE, polys, { exclude = [], y0s = null, rgbs = 
 
 export class OsmBuildings {
   // THREE: three.js · parent: rampa grubu (ölçek KM, birim m) · site: { lat, lon } · onReady(this): binalar eklendi
-  constructor(THREE, parent, site, { onReady, fetchFn = null } = {}) {
-    this.T = THREE; this.parent = parent; this.site = site; this.onReady = onReady; this.fetch = fetchFn || ((u, o) => fetch(u, o)); this.customFetch = !!fetchFn; this.owner = ++osmOwner;
+  constructor(THREE, parent, site, { onReady, fetchFn = null, yerden = false } = {}) {
+    this.T = THREE; this.yerden = yerden; this.parent = parent; this.site = site; this.onReady = onReady; this.fetch = fetchFn || ((u, o) => fetch(u, o)); this.customFetch = !!fetchFn; this.owner = ++osmOwner;
     this.ctl = new AbortController(); this.group = new THREE.Group(); parent.add(this.group); this.polys = []; this.tiles = []; this.exclude = []; this.ready = false; this.status = 'loading'; this.groundAt = null;
+    this.gece = { value: 0 };                                                    // 1: pencerelerin bir bölümü ışıklı (gozlemyeri.js); kalkışta 0
   }
   // bina olmasa da aynı karoların suyu ve bitkileri çizilir (osmnature.js): kaynak yine yazılır
   credit() { const n = this.nature; return this.polys.length || (n ? n.polys.length || n.plants.length : this.tiles.length) ? ATTRIB : ''; }
@@ -160,13 +163,13 @@ export class OsmBuildings {
   // ya da iş parçacığı yoksa burada
   async load() {
     try {
-      const w = this.customFetch ? null : await osmJob({ cmd: 'load', owner: this.owner, site: this.site });
+      const w = this.customFetch ? null : await osmJob({ cmd: 'load', owner: this.owner, site: this.site, yerden: this.yerden });
       if (this.ctl.signal.aborted) return;
       if (w && w.polys) {
         this.useWorker = true; this.polys = w.polys; this.tiles = w.tiles; this.nature = w.nature;           // nature: { polys (su), plants (paketli) } (osmnature.js setData)
       } else {
         if (w && w.err) throw new Error(w.err);
-        const r = await fetchOsm(this.site, this.fetch, this.ctl.signal);
+        const r = await fetchOsm(this.site, this.fetch, this.ctl.signal, this.yerden);
         if (this.ctl.signal.aborted) return;
         this.polys = r.polys; this.tiles = r.tiles;
       }
@@ -198,8 +201,11 @@ export class OsmBuildings {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x3a3a3a });
     // cephe ayrıntısı: kat/aks ızgarasında koyu cam pencereler (uzakta, ızgara piksel altına inince söner: hare yok) ve duvar dibinde zemin gölgesi
     mat.onBeforeCompile = (sh) => {
+      sh.uniforms.gece = this.gece;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fac; varying vec3 vFac;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFac = fac;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac;').replace('#include <color_fragment>', `#include <color_fragment>
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFac; uniform float gece;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.72, 0.4) * isik * gece;').replace('#include <color_fragment>', `#include <color_fragment>
+        float isik = 0.0;
         if (vFac.z > 0.5) {
           diffuseColor.rgb *= mix(0.7, 1.0, smoothstep(0.0, 2.2, vFac.y));
           if (vFac.z < 1.5) {
@@ -207,6 +213,8 @@ export class OsmBuildings {
             float aa = clamp(1.0 - 2.5 * max(fwidth(gq.x), fwidth(gq.y)), 0.0, 1.0);
             float win = smoothstep(0.2, 0.26, gf.x) * smoothstep(0.8, 0.74, gf.x) * smoothstep(0.34, 0.4, gf.y) * smoothstep(0.82, 0.76, gf.y);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.18, 0.25), win * 0.7 * aa);
+            float zar = fract(sin(dot(floor(gq) + floor(vColor.rg * 97.0), vec2(127.1, 311.7))) * 43758.5453);
+            isik = mix(0.05, win * step(0.72, zar) * (0.4 + 2.0 * (zar - 0.72)), aa);          // uzakta ortalaması
           }
         }`);
     };
