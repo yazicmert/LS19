@@ -76,17 +76,10 @@ function toInertial(s, t, F = frameAt(t)) {
 
 // ---------------------------------------------------------------- nokta kütle modeli (Ay merkezli) + varyasyon denklemleri
 // Ay J2 + C22 (motorla aynı model; NRHO perilününde ~4e-8 km/s², günde ~10 km etkiler)
-function moonHarmonics(t, r) {
-  const M = E.moonIcrfToPa(t), [x, y, zz] = E.mv(M, r), rn2 = dot(r, r), rn = Math.sqrt(rn2);
-  const Rr = E.R_M_REF * E.R_M_REF, r5 = rn2 * rn2 * rn, r7 = r5 * rn2;
-  const kJ = (-1.5 * E.J2_M * E.MU_M * Rr) / r5, q = (5 * zz * zz) / rn2;
-  const kC = 3 * E.MU_M * Rr * E.C22_M, w = x * x - y * y;
-  return E.mtv(M, [kJ * x * (1 - q) + kC * (2 * x / r5 - 5 * w * x / r7), kJ * y * (1 - q) + kC * (-2 * y / r5 - 5 * w * y / r7), kJ * zz * (3 - q) + kC * (-5 * w * zz / r7)]);
-}
 function pmAccel(t, r, grad) {
   const rm = E.moonPos(t), rE = scale(rm, -1), rS = sub(E.sunPos(t), rm);
-  const rn = norm(r), k0 = -E.MU_M / rn ** 3;
-  let a = add(scale(r, k0), moonHarmonics(t, r));
+  const rn = norm(r), k0 = -E.MU_M / rn ** 3, Mpa = E.moonIcrfToPa(t);
+  let a = add(scale(r, k0), E.mtv(Mpa, E.moonJ2C22(E.mv(Mpa, r), dot(r, r))));
   const G = grad ? [[0, 0, 0], [0, 0, 0], [0, 0, 0]] : null;
   const addGrad = (mu, d) => {             // -mu (I/d³ - 3 d dᵀ/d⁵), d: cisimden araca değil araçtan cisme yönü farketmez (karesel)
     const dn = norm(d), d3 = dn ** 3, d5 = d3 * dn * dn;

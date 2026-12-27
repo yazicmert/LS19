@@ -2,37 +2,22 @@
 import * as E from './engine.js';
 import { springSplit } from './separation.js';
 import { STAGES } from './missiondata.js';
-import { energyJ2 } from './missionmath.js';
+import { energyJ2, parkState, tliLaw } from './missionmath.js';
 import { fmt } from './format.js';
-const { add, sub, scale, dot, cross, norm, unit } = E;
-
-// TLI itki yönü: hız yönünden pitch kadar yukarı
-export const tliLaw = (pitch) => (Pp) => {
-  const { r, v } = Pp.s, vh = unit(v), nh = unit(cross(r, v)), rh = cross(nh, vh);
-  return [1.0, add(scale(vh, Math.cos(pitch)), scale(rh, Math.sin(pitch)))];
-};
+const { dot, norm } = E;
 
 export class MissionTli {
-  parkStateAtIgn() {
-    const { TLI } = this.D;
-    const [phi, , , psi] = TLI.x, phat = TLI.phat, hhat = TLI.hhat;
-    const h = unit(add(scale(hhat, Math.cos(psi)), scale(cross(phat, hhat), Math.sin(psi))));
-    const p = unit(sub(phat, scale(h, dot(phat, h)))), q = cross(h, p);
-    const rp = E.R_E + this.hPark, vc = Math.sqrt(E.MU_E / rp);
-    if (this.D.RAISE && this.D.RAISE.n) {                             // yükseltilmiş elips (design.js parkState): perije rp, apoje R_E + ha; phi perijeden gerçek anomali
-      const RA = E.R_E + this.D.RAISE.ha, e = (RA - rp) / (RA + rp), pp = rp * (1 + e), r = pp / (1 + e * Math.cos(phi)), w = Math.sqrt(E.MU_E / pp);
-      const rh = add(scale(p, Math.cos(phi)), scale(q, Math.sin(phi))), th = add(scale(p, -Math.sin(phi)), scale(q, Math.cos(phi)));
-      return new E.State(TLI.t_ign, scale(rh, r), add(scale(rh, w * e * Math.sin(phi)), scale(th, w * (1 + e * Math.cos(phi)))), 'E');
-    }
-    return new E.State(TLI.t_ign, add(scale(p, rp * Math.cos(phi)), scale(q, rp * Math.sin(phi))),
-      add(scale(p, -vc * Math.sin(phi)), scale(q, vc * Math.cos(phi))), 'E');
+  // TLI ateşlemesindeki tasarım durumu (park yörüngesi ya da yükseltilmiş elips)
+  tliStart() {
+    const { TLI, RAISE } = this.D, rp = E.R_E + this.hPark;
+    return parkState(rp, RAISE && RAISE.n ? E.R_E + RAISE.ha : rp, TLI, TLI.x[0], TLI.x[3]);
   }
   // TLI hedefi: tasarımın TLI yakışı (design.js flyTli: aynı başlangıç durumu, araç ve sabit yunuslamalı yönlendirme, tasarım süresi) bittiğinde J2 dahil özgül enerji
   // ve ayrılma anındaki hız (yayın enerjiye katkısı v·Δv_L için). Tasarımın hedeflediği yörünge budur; araç bu enerjiye ulaşınca keser.
   tliTarget() {
     if (this._tliTgt) return this._tliTgt;
     const D = this.D, [, dur, pitch] = D.TLI.x;
-    const Q = new E.Propagator(this.parkStateAtIgn(), new E.Vehicle(this.tliDesignStages()), 1800.0, 1.0);
+    const Q = new E.Propagator(this.tliStart(), new E.Vehicle(this.tliDesignStages()), 1800.0, 1.0);
     Q.runUntil(D.TLI.t_ign + dur, tliLaw(pitch));
     const Et = energyJ2(Q.s), [r, v] = Q.s.geo();
     Q.runUntil(Q.s.t + this.sepCoast());
@@ -53,7 +38,7 @@ export class MissionTli {
       yield* this.waitClock();
       const [, v] = P.s.geo(), m = this.veh.mass(), u = P.lastThr > 0 ? P.lastU : ctrl(P)[1], vu = dot(v, u);
       const mS = st.dry + st.prop, dvL = springSplit(m - mS, mS).dvL, aF = st.T / m;
-      const eT = tg.E - tg.vSep * dvL - vu * tailImp * aF + norm(v) * (this.tliCutErr + this.tliError * aF);
+      const eT = tg.E - tg.vSep * dvL - vu * tailImp * aF + norm(v) * this.tliCutErr;
       const tau = (eT - energyJ2(P.s)) / Math.max(1e-12, aF * vu);
       if (tau <= 1e-5 || st.prop <= 0 || P.s.t >= tMax) break;
       P.step(Math.min(tau, P.tLimit - P.s.t), ctrl);

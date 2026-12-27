@@ -857,4 +857,35 @@ Renk Güneş yüksekliğine göre gri-beyazdır, aleve yakın kısım turuncudur
 | L2 · L1 (100 km) | — | 100,0 × 100,6 → 100,0 × 100,0 · 100,0 × 100,7 → 100,0 × 100,1 km | 0,13 · 0,16 m/s | 68,6 · 69,6 kg |
 | Apollo 11 · yükseltmeli (110 km) | — | 109,9 × 110,1 · 109,9 × 110,1 km | 0,35 · 0,37 m/s | 193,0 · 192,3 kg |
 
-Python uyumluluk kipinde (`compat`) eski tek yakış korunur. **Sınırlar:** bu bölümdeki sayılar yalnız J2/C22 alanıyla ölçüldü; motor artık GRAIL alanını (60. derece, maskonlar içinde) kullanır. Gerçek Apollo 11 LOI-2 tam dairesel değil, öngörülen bozulmalar (maskonlar) yörüngeyi zamanla dairesele çeksin diye hedeflenmişti (aynı kaynak). Eşikler ve düzeltme zamanları model değeridir (v).
+**Sınırlar:** bu bölümdeki sayılar yalnız J2/C22 alanıyla ölçüldü; motor artık GRAIL alanını (60. derece, maskonlar içinde) kullanır. Gerçek Apollo 11 LOI-2 tam dairesel değil, öngörülen bozulmalar (maskonlar) yörüngeyi zamanla dairesele çeksin diye hedeflenmişti (aynı kaynak). Eşikler ve düzeltme zamanları model değeridir (v).
+
+## 8. Ay'a gidiş ve iniş: bağımsız doğrulama (Aralık 2026)
+
+Yayınlayıcı, yörünge çözücüleri ve iniş güdümü, motordan ayrı yazılmış başvurularla karşılaştırıldı (başvuru: DOP853, dar toleranslı).
+
+| Denetim | Sonuç |
+|---|---|
+| DOPRI5 katsayıları ↔ SciPy `RK45` | en büyük fark 1,4e-17 |
+| Yakınsama derecesi (iki cisim, adım yarılanarak) | 4,73 · 4,99 · 5,04 · 5,07 (beklenen 5) |
+| Arenstorf yörüngesinin kapanması (tolerans 1e-8 · 1e-10 · 1e-12) | 9e-7 · 1,4e-8 · 1,6e-10 (boyutsuz) |
+| Motor ↔ başvuru, Ay'a göre konum: LLO 2,7 sa · MCC-2 → LOI · MCC-1 → LOI | 0,01 m · 1,06 m · 13,1 m |
+| Halo yörüngesinin bir turda kapanması (CR3BP) | ≤ 0,003 m |
+| Lambert çözücüsü, Curtis örnek 5.2 | uyumlu |
+| Canlı Ay konumu ↔ DE440, 35 gün | 334 m → 0,16 m (tam 1PN, §4.2) |
+
+**Gerçek uçuşla büyüklük karşılaştırması (Apollo 11).** TLI 3156 m/s (uçuşta 3182). LOI 829 m/s (uçuşta LOI-1 889): fark uçuş süresinden gelir; iki cisim hesabı 95 saatlik yolda 836, 73 saatlikte 915 m/s verir. DOI 22,4 m/s (planlanan 22,6). Motorlu iniş 1898 m/s (uçuşta ~2055; oradaki süre elle uçuşu ve askıda kalmayı da içerir).
+
+**Araçta bulunmayan kuvvetler.** Uçuş boyunca birikimli konum etkisi, düzeltme yakışı yapılmazsa, LOI'ye varışta:
+
+| Terim | TLI'dan | MCC-1'den | MCC-2'den |
+|---|---|---|---|
+| Dünya J3/J4 | 4,4 km | 0,02 m | 0 |
+| Güneş ışınımı (varsayılan 1,6e-8 m/s²) | 2,0 km | 1,4 km | 108 m |
+| Genel görelilik (1PN) | 528 m | 21 m | 2,6 m |
+| Ay çekiminin 61–100. dereceleri | 0 | 0 | 0 (LLO'da 2,7 saatte 8,9 m) |
+
+Düzeltme yakışları bu farkları kapatır; eklenmeleri uçulan göreve görünür bir şey katmaz. Güneş ışınımının değeri aracın alan/kütle oranına bağlıdır, burada varsayımdır. Park yörüngesindeki atmosfer sürüklenmesi de modelde yoktur, etkisi ölçülmedi.
+
+**ZEM/ZEV'in çerçevesi (bilinen sınır).** `localState` irtifayı aracın altından, hızı ve çekimi ise iniş yerinin düzleminde verir. İkisi iniş yerinde aynıdır, ateşlemede (menzil ~276 km) ayrılır: dikey hız +269 m/s okunur. Yasa yine kapıya varır, ama ilk dakikalarda gereğinden hızlı alçalır ve altı profilde 12,6–15 m/s fazla harcar. Tek çerçeveli sürüm denendi: nominal inişte 5–7 kg kazandırıyor, aynı menzilde devralma payı genelde artıyor. Alınmadı, çünkü araç sabit bir irtifadan iniş yerine çok daha yakın geçiyor; 6 ve 9 km'de 20 s motorsuz düşüşten sonra kalan yakıt 283 → 148 ve 308 → 198 kg oluyor, testlerin sınırlarının altına iniyor.
+
+**Kaynaklar.** Tam metin okunan: SciPy kaynak kodu (katsayılar). Yalnız arama özeti görülen: Klumpp, *Apollo Lunar-Descent Guidance* (MIT R-695); Guo, Hawkins ve Wie (ZEM/ZEV); arXiv:2003.02182; DE430/431 raporu; Açıkmeşe ve Ploen 2007. Apollo 11 sayıları NASA belgelerinin özetlerindendir. Kayıpsız dışbükeyleştirmenin itki sınırı makaleden değil, cebirle denetlendi.

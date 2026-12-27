@@ -27,22 +27,18 @@ export class MissionLoi {
     const dir = (Pp) => { const [rs, vs] = Pp.s.seleno(); return unit(sub(scale(unit(cross(plane(Pp.s), rs)), Math.sqrt(E.MU_M / norm(rs))), vs)); };
     P.phase = this.halo ? 'TRANSFER' : 'SUZULME';
     yield* this.loiWait(dir);
-    let lp = null;
-    if (!this.compat) {
-      lp = yield* this.compute('LOI hedefleniyor…', () => this.loiPlan(P.s, plane(P.s)));
-      this.tNext = lp.tIgn;
-      yield* this.approach(lp.tIgn, dir, Math.min(ATT_LEAD, Math.max(0, lp.tIgn - P.s.t - 1)));
-    }
+    const lp = yield* this.compute('LOI hedefleniyor…', () => this.loiPlan(P.s, plane(P.s)));
+    this.tNext = lp.tIgn;
+    yield* this.approach(lp.tIgn, dir, Math.min(ATT_LEAD, Math.max(0, lp.tIgn - P.s.t - 1)));
     P.phase = 'LOI'; P.hMaxBurn = 0.5;
     const hdir = plane(P.s);
     this.log(`${nm} ateşleme (periselen irtifası ~${fmt(this.periAlt(), 1)} km)`, 'LOI');
-    const met = this.compat ? yield* this.loiCompat(hdir) : yield* this.loiBurns(hdir, lp.rpT, nm);          // yakış hedefine ulaştı mı (yakıt yettiyse)
-    const [rp, ra] = this.compat ? this.oscRange() : this.rRange(P.s, 1.2 * this.llo().T);
+    const met = yield* this.loiBurns(hdir, lp.rpT, nm);          // yakış hedefine ulaştı mı (yakıt yettiyse)
+    const [rp, ra] = this.rRange(P.s, 1.2 * this.llo().T);
     this.log(met ? `${nm} tamam: periselen ${fmt(rp, 1)} km, aposelen ${fmt(ra, 1)} km` : `${nm} yarım kaldı: periselen ${fmt(rp, 1)} km, aposelen ${fmt(ra, 1)} km`, 'LOI_END');
     P.phase = 'AY_YORUNGESI'; P.hMaxCoast = 60.0;
   }
-  oscRange() { const el = E.elements(...this.P.s.seleno(), E.MU_M); return [el.rp - E.R_M, el.ra - E.R_M]; }
-  // varışı bekle: ateşlemeye ATT_LEAD + 120 s kala biter (ateşleme anı ve hedef sonra öngörüyle, loiPlan ile seçilir); Python uyumunda ateşleme anında
+  // varışı bekle: ateşlemeye ATT_LEAD + 120 s kala biter (ateşleme anı ve hedef sonra öngörüyle, loiPlan ile seçilir)
   *loiWait(dir) {
     const P = this.P, tArr = this.halo ? this.D.LLO.tP : this.D.ARRIVAL.t_P;
     for (;;) {
@@ -50,24 +46,15 @@ export class MissionLoi {
         const [rs, vs] = P.s.seleno(), rn = norm(rs), geliyor = dot(rs, vs) < 0;
         const tb = burnTime(this.veh, Math.max(rn < 3000 ? norm(vs) - Math.sqrt(E.MU_M / rn) : 0.9, 0.5));
         const rem = -dot(rs, vs) / dot(vs, vs) - tb / 2;                      // ateşlemeye kalan süre (doğrusal yaklaşım)
-        // Python sürümünde ateşleme anı adım boyuna (20 s) kuantalanıyordu; burada 0.05 s'ye inceltilir
-        if (rn < 20000) P.hMaxCoast = geliyor && !this.compat ? Math.max(0.05, Math.min(20.0, rem * 0.5)) : 20.0;
+        if (rn < 20000) P.hMaxCoast = geliyor ? Math.max(0.05, Math.min(20.0, rem * 0.5)) : 20.0;
         const tp = this.timeToPeriapsis();
         if (tp !== null) this.tNext = P.s.t + tp - tb / 2;
-        if (geliyor && !this.compat && rem < ATT_LEAD + 120) return;
+        if (geliyor && rem < ATT_LEAD + 120) return;
         if (geliyor && this.attitude && !this.attMode && rem < ATT_LEAD) this.attMode = dir;
         if (geliyor && rem <= 0) return;
       } else this.tNext = tArr - 90;
       yield* this.stepOnce();
     }
-  }
-  // Python sürümü: tek yakış, bittiği yarıçapta dairesel (hedef irtifadan 2–5 km yüksek biter)
-  *loiCompat(hdir) {
-    const P = this.P, gap = (Pp) => { const [rs, vs] = Pp.s.seleno(); return sub(scale(unit(cross(hdir, rs)), Math.sqrt(E.MU_M / norm(rs))), vs); };
-    P.hMaxBurn = 0.2;
-    yield* this.until(P.s.t + 2000, (Pp) => closeGap(gap(Pp), this.veh), (Pp) => norm(gap(Pp)) < 0.0004);
-    this.attMode = null;
-    return true;
   }
   // LOI-1 ve gerekiyorsa LOI-2 → LOI-1 hedefine ulaştı mı.
   // Ay'ın J2/C22 alanında osküle periselen/aposelen tur boyunca ~1,5 km oynar (110 km'de gerçekten dairesel bir yörüngenin osküle aposeleni 0,5–1,5 km yüksek okunur):

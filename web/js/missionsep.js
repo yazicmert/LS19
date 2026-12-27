@@ -15,11 +15,10 @@ function nearestBody(s) {
 }
 
 export class MissionSep {
-  // TLI motor kesmeden ayrılmaya süzülme: Artemis I'deki gibi 610 s (separation.js [A1]); Python uyumunda eski 30 dk
-  sepCoast() { return this.compat ? 1800.0 : SEP.coast; }
+  // TLI motor kesmeden ayrılmaya süzülme: Artemis I'deki gibi 610 s (separation.js [A1])
+  sepCoast() { return SEP.coast; }
   // ayrılma ve kademenin işleri (plan çizelgesi): ayrılma, CCAM, bertaraf yakışı, boşaltma, görev sonu
   sepPlan(tSep, S = null) {
-    if (this.compat) return [{ key: 'SEP', name: 'TLI kademesi ayrılır', t: tSep }];
     const T = S ? S.tl : timeline(0, 1);
     return [{ key: 'SEP', name: 'TLI kademesi ayrılır', t: tSep }, { key: 'SEP-CCAM', name: 'Kademe kaçınma manevrası (CCAM)', t: tSep + SEP.ccam0 },
       ...(T.disp ? [{ key: 'SEP-DISP', name: 'Kademe bertaraf yakışı', t: tSep + T.disp[0] }] : []),
@@ -35,7 +34,7 @@ export class MissionSep {
   separateStage(k = this.veh.k) {
     const st = this.veh.stages[k];
     if (k !== this.veh.k || k >= this.veh.stages.length - 1) return false;
-    if (this.compat) this.separateCompat(k, st); else this.separateSpring(k, st);
+    this.separateSpring(k, st);
     return true;
   }
   // boş kademenin itkisiz yayınımı
@@ -45,13 +44,6 @@ export class MissionSep {
     const t = this.P.s.t;
     this.debris.push(Object.assign(d, { id: this.debris.length, kind: k === 0 ? 'tli' : 'orb', name, P: this.stageP, t }));
     if (k === 0) this.t_sep = t; else this.t_sep2 = t;
-  }
-  // Python sürümü: kademe 0,5 m/s geri, iniş aracına itki yok
-  separateCompat(k, st) {
-    const sst = this.P.s.copy(); sst.v = sub(sst.v, scale(unit(sst.v), 0.0005));
-    this.stageP = this.coastStage(sst, st, 1800.0);
-    this.addDebris(k, st.name, { q: null, rot: null });
-    this.veh.separate(); this.log(`${st.name} ayrıldı`, k === 0 ? 'SEP' : 'SEP2');
   }
   separateSpring(k, st) {
     const P = this.P, axis = sepAxis(P), mS = st.dry + st.prop, mL = this.veh.mass() - mS, { dvL, dvS } = springSplit(mL, mS);

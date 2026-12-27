@@ -6,7 +6,8 @@
 //  - Ay dönüşü: Euler denklemleri I·ω̇ = N − ω×Iω; N: Dünya ve Güneş'in Ay'ın eylemsizlik tensörüne torku (MacCullagh)
 // Dünya ile Ay, ortak kütle merkezleri etrafında bu kuvvetlerle döner; Dünya'nın barisentrik salınımı kendiliğinden çıkar.
 import * as EO from './earth.js';
-import { mT } from './vec3.js';
+import { mm, mT, R1, R3 } from './vec3.js';
+import { R_E, J2_E, J2_M, C22_M, moonJ2C22 } from './engineeph.js';
 import { DP_A, DP_C, DP_E } from './dopri.js';
 
 export const BODIES = [
@@ -17,8 +18,6 @@ export const BODIES = [
   { id: 7, name: 'Uranüs', gm: 5794556.4 }, { id: 8, name: 'Neptün', gm: 6836527.10058 }, { id: 9, name: 'Plüton', gm: 975.5 }];
 export const IS = 0, IE = 3, IM = 4;
 const NB = BODIES.length, GM = BODIES.map((b) => b.gm), C2 = 299792.458 ** 2;
-const R_E = 6378.1363, J2_E = 1.0826267e-3;
-const R_MREF = 1738.0, J2_M = 2.03213e-4, C22_M = 2.2382e-5;
 // Ay eylemsizlik momentleri (M R² birimi, R = 1738 km): C/MR² = 0.393112 (LLR/GRAIL); farklar J2, C22'den
 const MOON_I = (() => { const C = 0.393112, A = C - J2_M - 2 * C22_M, B = A + 4 * C22_M; return [A, B, C]; })();
 const NY = NB * 6 + 7, OQ = NB * 6, OW = NB * 6 + 4;
@@ -44,16 +43,6 @@ function matToQ(M) {                           // gövde -> ICRF matrisinden bir
   else if (M[1][1] > M[2][2]) { const s = Math.sqrt(1 + M[1][1] - M[0][0] - M[2][2]) * 2; w = (M[0][2] - M[2][0]) / s; x = (M[0][1] + M[1][0]) / s; y = s / 4; z = (M[1][2] + M[2][1]) / s; }
   else { const s = Math.sqrt(1 + M[2][2] - M[0][0] - M[1][1]) * 2; w = (M[1][0] - M[0][1]) / s; x = (M[0][2] + M[2][0]) / s; y = (M[1][2] + M[2][1]) / s; z = s / 4; }
   return [w, x, y, z];
-}
-const R1 = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, s], [0, -s, c]]; };
-const R3 = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[c, s, 0], [-s, c, 0], [0, 0, 1]]; };
-const mm = (A, B) => A.map((r, i) => [0, 1, 2].map((j) => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]));
-
-// Ay figür potansiyelinin (J2, C22) PA çerçevesinde yarattığı ivme (test parçacığı, μ = GM_Ay)
-function moonFigureAcc(x, y, z) {
-  const r2 = x * x + y * y + z * z, rn = Math.sqrt(r2), r5 = r2 * r2 * rn, r7 = r5 * r2, Rr = R_MREF * R_MREF, mu = GM[IM];
-  const kJ = (-1.5 * J2_M * mu * Rr) / r5, q = (5 * z * z) / r2, kC = 3 * mu * Rr * C22_M, w = x * x - y * y;
-  return [kJ * x * (1 - q) + kC * (2 * x / r5 - 5 * w * x / r7), kJ * y * (1 - q) + kC * (-2 * y / r5 - 5 * w * y / r7), kJ * z * (3 - q) + kC * (-5 * w * z / r7)];
 }
 
 export class LiveEphemeris {
@@ -119,7 +108,7 @@ export class LiveEphemeris {
       const Is = [I[0] * s[0], I[1] * s[1], I[2] * s[2]];
       N[0] += k * (s[1] * Is[2] - s[2] * Is[1]); N[1] += k * (s[2] * Is[0] - s[0] * Is[2]); N[2] += k * (s[0] * Is[1] - s[1] * Is[0]);
       if (j === IE) {
-        const ab = moonFigureAcc(s[0], s[1], s[2]), a = qRot(q, ab), m = GM[IE] / GM[IM];
+        const ab = moonJ2C22(s), a = qRot(q, ab), m = GM[IE] / GM[IM];
         acc[IE * 3] += a[0]; acc[IE * 3 + 1] += a[1]; acc[IE * 3 + 2] += a[2];
         acc[IM * 3] -= m * a[0]; acc[IM * 3 + 1] -= m * a[1]; acc[IM * 3 + 2] -= m * a[2];
       }

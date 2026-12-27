@@ -7,6 +7,7 @@ import * as C from './cr3bp.js';
 import { haloMember, HALO_PRESETS } from './halo.js';
 import { fmt, fmtUs } from './format.js';
 import { sayiOku } from './girdi.js';
+import { gauss } from './rastgele.js';
 
 const AU = 149597870.7, YEAR = 365.256363004 * 86400, R_SUN = 695700;
 // sistem: { id, name, mu, L_km (uzunluk birimi), T_s (zaman birimi = 1/n), p1/p2: { name, R (km) } }
@@ -182,11 +183,6 @@ export function tutKuram(p, sys, srKm, svMps, araGun) {
   const { a, s } = kararsizKip(p, sys.mu), V = sys.L_km / sys.T_s * 1000, x = p.lin.growth * araGun * 86400 / sys.T_s;
   const su = Math.hypot(a[0] * srKm / sys.L_km, a[1] * srKm / sys.L_km, svMps / V * Math.hypot(1, s));
   return Math.sqrt(2 / Math.PI) * su * Math.sqrt(1 + Math.exp(2 * x)) / Math.hypot(1, s) * V * 365.25 / araGun;
-}
-function gauss(tohum) {                                                        // Box–Muller, mulberry32
-  let a = tohum >>> 0;
-  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let x = Math.imul(a ^ (a >>> 15), a | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return (((x ^ (x >>> 14)) >>> 0) + 0.5) / 4294967296; };
-  return () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
 }
 // Dönüş: runFrom'un çizim alanları (pts, t, d, tEnd, maxKm, nearKm…) ve outcome 'kept' | 'lost', nYakis, dvYil (m/s; yakış yoksa null), dvKuram
 export function runKept(sys, id, { dr = [0, 0, 0], dv = [0, 0, 0], days = 60, araGun = 7, tohum = 1 } = {}) {
