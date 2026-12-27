@@ -2,6 +2,7 @@
 //  Sahte sinema/sahne ile gerçek sınıflar: yüklenirken yenisi istenen gösterim, yüklenirken durdurulan kalkış, çift tıklama, askıda yükleme, ekran kartı kaybı
 import fs from 'fs';
 import { register } from 'node:module';
+import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const { sahteSayfa } = await import('./sahte_dom.js');
 const { document } = sahteSayfa({ html: true });
@@ -9,7 +10,7 @@ globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setI
 
 let fail = 0;
 const check = (ad, ok, ek = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${ad}${ek !== '' ? ' — ' + ek : ''}`); if (!ok) fail++; };
-const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+const app = appSrc();
 const tur = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const elle = () => { const q = {}; q.p = new Promise((c, r) => { q.coz = c; q.kir = r; }); return q; };
 const sure = (p, ms) => Promise.race([p.then((v) => ({ v }), (e) => ({ e })), tur(ms).then(() => ({ askida: true }))]);

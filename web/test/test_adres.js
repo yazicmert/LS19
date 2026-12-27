@@ -8,6 +8,7 @@ import { resolveView } from '../js/labui.js';
 import { tamAdres, adresYaz, YER_KEYS } from '../js/adres.js';
 import { stateFromLink } from '../js/labtext.js';
 import { lgStateFromLink } from '../js/lagrange.js';
+import { appSrc } from './appsrc.js';
 
 // tarayıcı geçmişi: kayıtların adresi ve durumu; yenile() durumu korur, ac() yeni sekme
 let Y, i; const ac = (href) => { Y = [{ href, state: null }]; i = 0; };
@@ -31,7 +32,7 @@ check('kısalan bağlantı yenilenince aynı deneme', yer().exp === 'saptirma' &
 ac(K + '?mode=lab'); history.replaceState({ yer: 'mode=sky&kotu=1' }, '', K + '?mode=lab'); check('geçmiş kaydındaki yer adrestekinden önce gelir; tanınmayan anahtar alınmaz', yer().view === 'sky' && !tamAdres().searchParams.has('kotu'));
 check('dil, kamera ve ölçüm anahtarları yer sayılmaz', !['lang', 'cam', 'seek', 'cine', 'play', 'skycam', 'olcum', 'brifing'].some((k) => YER_KEYS.includes(k)));
 
-const oku = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), app = oku('js/app.js'), html = oku('index.html');
+const oku = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), app = appSrc(), html = oku('index.html');
 check('önceki ziyaretin yeri tarayıcıda saklanmaz', !/ls19\.mode|ls19\.exp['"]/.test(app));
 check('bölüm adrese yalnız adres.js üzerinden yazılır', [app, deflectuiSrc(), lagrangeSrc()].every((s) => !/history\.(replace|push)State\(/.test(s)) && /if \(!history\.state\) \{ syncWorkspace\(\); return; \}/.test(app));
 check('ayarı olmayan bölümlerin de bağlantı düğmesi var', /data-baglanti="\?mode=sky"/.test(html) && /data-baglanti="\?mode=lab&amp;exp=carpma"/.test(html));

@@ -5,11 +5,12 @@
 import { uiSrc } from './scenesrc.js';
 import fs from 'fs';
 import * as A from '../js/aytext.js';
+import { appSrc } from './appsrc.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const html = read('index.html'), app = read('js/app.js'), ayui = read('js/ayui.js'), uij = uiSrc(), mission = read('js/mission.js');
+const html = read('index.html'), app = appSrc(), ayui = read('js/ayui.js'), uij = uiSrc(), mission = read('js/mission.js');
 
 // ---------------------------------------------------------------- 1. saf yardımcılar
 console.log('aytext.js');

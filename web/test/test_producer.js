@@ -9,6 +9,7 @@
 import fs from 'fs';
 import { register } from 'node:module';
 import { sinemaSrc, masaSrc } from './sinemasrc.js';
+import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const P = await import('../js/producer.js');
 const C = await import('../js/cinema.js');
@@ -116,7 +117,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('müzik ruhları: her biri 8 akor, dört artan ses, 50–700 Hz; bilinmeyen ruh gizeme düşer',
     moods.every((md) => AU.MOODS[md] && AU.MOODS[md].length === 8 && AU.MOODS[md].every((_, i) => { const f = AU.chordFreqs(i, md); return f.length === 4 && f.every((x, k) => x > 50 && x < 700 && (k === 0 || x > f[k - 1])); })) && eq(AU.chordFreqs(3, 'yok'), AU.chordFreqs(3)));
   check('vurgu renkleri ve seçenekler eşleşir', P.OPT.accent.every((a) => /^#[0-9a-f]{6}$/i.test(P.ACCENTS[a])) && P.OPT.film.every((f) => P.FILM_LOOK[f]) && P.OPT.len.every((l) => P.LEN_K[l] > 0));
-  const cin = sinemaSrc(), app = rd('../js/app.js'), html = rd('../index.html'), css = rd('../css/cinema.css');
+  const cin = sinemaSrc(), app = appSrc(), html = rd('../index.html'), css = rd('../css/cinema.css');
   check('cinema.js: kurgu uygulanır (applyCut), afterCut durum güdümlü çekimi de yakalar, ileri besleme süre ölçeğini bir kez sayar, sesler kurguya bağlı',
     /applyCut\(buildShots\(/.test(cin) && /\(s\.afterCut && gap > 60\)/.test(cin) && /egim \/ this\.durOf\(s\) \+ \(hedef - x\.t\) \/ 0\.8;/.test(cin) && !/1 \/ this\.opts\.scale/.test(cin) && /new CineAudio\(\{ mood: K\.mood, sfx: K\.sfx \}\)/.test(cin) && /!this\.cut\.ch\.asc\.on\) return null;/.test(cin) && /K\.ch\.asc\.on \? this\.kalkisVerisi\(\) : null/.test(cin) && /\|\| !this\.cut\.cues\) return;/.test(cin));
   check('app.js: masa (ProducerDesk), film düğmesi masayı açar, C doğrudan oynatır, Y masa (klavyeyle: animasyonsuz), paylaşılan kurgu #kurgu= ile (decodeCut)',
@@ -159,7 +160,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('yazı tipleri: her seçeneğin CSS yığını var (yedek yazı tipiyle), uzaktan yüklenenler Google Fonts aile biçiminde; yazı renkleri ikişer değer',
     [...P.OPT.hFont, ...P.OPT.tFont].every((k) => P.FONTS[k] && /,/.test(P.FONTS[k].css) && (!P.FONTS[k].g || /^[A-Za-z+]+(:wght@[\d;]+)?$/.test(P.FONTS[k].g))) && P.OPT.ink.every((k) => P.INKS[k] && P.INKS[k].length === 2));
   check('hazır kurgular (destansı dahil) tanınır ve yazı/yerleşimi de kurar', Object.keys(P.PRESETS).every((k) => P.presetOf(P.applyPreset({ title: 'A' }, k)) === k) && P.applyPreset({}, 'epic').hFont === 'cinzel' && P.applyPreset({}, 'epic').ch.tli.cam === 'engine' && P.applyPreset({ ch: { tli: { cAz: 33 } } }, 'epic').ch.tli.cAz === 33);
-  const css = rd('../css/cinema.css'), cin = sinemaSrc(), ui = rd('../js/cinemaui.js'), desk = masaSrc(), app = rd('../js/app.js');
+  const css = rd('../css/cinema.css'), cin = sinemaSrc(), ui = rd('../js/cinemaui.js'), desk = masaSrc(), app = appSrc();
   check('cinema.css: başlık boyutu, yazı tipi, kalınlık, harf aralığı ve büyük harf değişkenlerle; metin yazı tipi ve boyutu; bölüm kartı konumları; başlık/kapanış/alt yazı/köşe işareti konumları; numara gizleme; okunurluk perdesi',
     /\.cc-h \{ margin: 0; font-family: var\(--cine-hf, var\(--font\)\); font-weight: var\(--cine-hw, 600\); font-size: calc\(clamp\(22px, 3\.4cqw, 52px\) \* var\(--cine-k, 1\)\)/.test(css) && /text-transform: var\(--cine-tt, uppercase\)/.test(css)
     && /\.cc-s \{[^}]*calc\(clamp\(11px, 1\.25cqw, 16px\) \* var\(--cine-tk, 1\)\) \/ 1\.6 var\(--cine-tf, var\(--mono\)\)/.test(css) && ['tl', 'tr', 'br', 'bc', 'c'].every((p) => css.includes(`.cine-card.pos-${p}`))
@@ -220,7 +221,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     kayip && pop.main === other.id && popGot.back === 1 && popGot.info.at(-1).cut.title === 'BAŞKA' && pop.lost === false);
   other.close(); pop.tick(); pop.yanit = Date.now() - 6000; popGot.lost = false; pop.tick(); pop.close();
   check('bağlantı kopması: 5,5 s yanıt yoksa ayrı pencere bilir', popGot.lost === true);
-  const cin = sinemaSrc(), app = rd('../js/app.js'), css = rd('../css/producer.css'), html = rd('../yapimci.html'), pj = rd('../js/yapimci.js'), desk = masaSrc();
+  const cin = sinemaSrc(), app = appSrc(), css = rd('../css/producer.css'), html = rd('../yapimci.html'), pj = rd('../js/yapimci.js'), desk = masaSrc();
   check('canlı uygulama: cinema.liveCut görünümü, yazıyı, rengi, sesi hemen; çekim listesini yeniden kurar (o anki çekimin kamerası ve kartı hemen, τ korunur; kapatılan bölümün çekimi biter, sonraki yakalanır)',
     /liveCut\(cut\) \{/.test(cin) && /this\.gorunum\(K\);/.test(cin) && /this\.ui\.look\(K\)/.test(cin) && /this\.filmDokusu\(K\);/.test(cin) && /setLook\(filmLook\(K\)\)/.test(cin) && /setMix\(\{ mood: K\.mood, sfx: K\.sfx \}\)/.test(cin) && /this\.shotT \+= kay/.test(cin) && /fresh\[at\]\.afterCut = true/.test(cin) && /if \(icinde\(e, '#cineDesk'\)\) return;/.test(cin));
   check('yanaşık masa: fragman oynarken geniş ekranda sağa yanaşır (sahne daralır, kip modal değil), dar ekranda fragman durur; değişiklik canlı uygulanır ve ayrı pencereye gider',

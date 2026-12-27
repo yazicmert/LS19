@@ -6,6 +6,7 @@ import * as C from '../js/cr3bp.js';
 import { LINK_KEYS } from '../js/labtext.js';
 import { AY_LINK_KEYS } from '../js/aytext.js';
 import { EXPERIMENTS } from '../js/labui.js';
+import { appSrc } from './appsrc.js';
 
 let ok = true;
 const check = (c, m, info = '') => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (info ? ' — ' + info : '')); ok = ok && !!c; };
@@ -127,7 +128,7 @@ check(G.lgStateFromLink(new URLSearchParams({ genlik: '12345' })).haloAz === 120
 check(G.cDigits(G.points(SE.mu)) === 6 && G.cDigits(P) === 4 && (() => { const q = G.points(1e-7), d = G.cDigits(q); return q[0].C.toFixed(d) !== q[1].C.toFixed(d); })(), 'Jacobi sabitleri C(L1) ile C(L2) ayrılacak kadar basamakla yazılır (μ = 10⁻⁷\'de de)');
 const bad = G.lgStateFromLink(new URLSearchParams({ sistem: 'mars', nokta: 'L7', sapma: '-1', yonu: 'w', sure: '0', kutle: '9' }));
 check(!bad.sys && !bad.point && bad.drKm == null && !bad.dir && bad.days == null && bad.mu === G.MU_MAX && G.lgStateFromLink(new URLSearchParams({ hedef: '1' })) === null, 'bozuk değerler atılır, μ sınırlanır; anahtar yoksa durum yok');
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), app = appSrc();
 check(EXPERIMENTS.lagrange && EXPERIMENTS.lagrange.engine === 'sky' && /id="lab-lagrange"/.test(html) && /data-exp="lagrange"/.test(html), 'deney kaydı, ağaç düğmesi ve sayfa');
 check(/LG_LINK_KEYS/.test(app) && /exp !== 'lagrange'/.test(app), 'app.js: Lagrange anahtarları yalnız o deneyde adreste kalır');
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

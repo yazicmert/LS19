@@ -7,6 +7,7 @@ import { tuval } from './tuval_kayit.js';
 import { sahteSayfa } from './sahte_dom.js';
 import { sinemaSrc } from './sinemasrc.js';
 import { deflectuiSrc } from './labsrc.js';
+import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 sahteSayfa();
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
@@ -63,7 +64,7 @@ check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\
   const c1 = { mode: 'LAUNCH', dist: 1 }, c2 = { mode: 'MOON', dist: 9 }; don.call({ camRef: c1, camPrev: P }); don.call({ camRef: c2, camPrev: P });
   check('kalkış bitince kamera açıldığı nesneye döner; bu arada kurulan başka kamera ezilmez', c1.mode === 'EARTH' && c1.dist === 5 && c2.mode === 'MOON' && c2.dist === 9);
 }
-const APP = oku('js/app.js');
+const APP = appSrc();
 check('kalkış sürerken alan değişince kalkış motor değişmeden durur; Esc önce kalkışı kapatır', /ascent\.stop\(\);[^\n]*\n\s*if \(m !== S\.MODE \|\| !camStore\[m\]\) switchEngine/.test(APP) && /else if \(ascent\.active \|\| ascent\.starting\) ascent\.stop\(\); else if \(S\.VIEW/.test(APP));
 
 // 5) fragman

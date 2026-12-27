@@ -6,6 +6,7 @@ import { brifsaptirmaSrc, deflectuiSrc } from './labsrc.js';
 import fs from 'fs';
 import * as T from '../js/brifsaptirmatext.js';
 import { G_SI } from '../js/deflect.js';
+import { appSrc } from './appsrc.js';
 
 let fail = 0;
 const check = (name, ok) => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}`); if (!ok) fail++; };
@@ -57,7 +58,7 @@ check('hızlı hedefler panelinkilerle aynı (Apophis, Bennu, Didymos, 2024 YR4)
 }
 
 // ---------------------------------------------------------------- 2) arayüz sözleşmesi
-const br = brifsaptirmaSrc(), dui = deflectuiSrc(), work = read('js/deflectwork.js'), app = read('js/app.js'), html = read('index.html'), css = read('css/brifing.css');
+const br = brifsaptirmaSrc(), dui = deflectuiSrc(), work = read('js/deflectwork.js'), app = appSrc(), html = read('index.html'), css = read('css/brifing.css');
 check('ortak brifing kabuğunun alt sınıfı (kart, öneri, gerekçe, işaretler, kamera kabuktan)', /export class DeflectBrief extends BriefShell/.test(br) && /super\(host, \{ id: 'saptirma'/.test(br) && !/setViewOffset/.test(br));
 check('hesap deneyin kendi motorunda: hedef, tarama, geçiş yolu, fırlatma penceresi ve saptırma DeflectUI üzerinden (panel aynı durumu gösterir)',
   /this\.dui\.setTarget\(i\)/.test(br) && /D\.selectCa\(k\)/.test(br) && /D\.requestPath\(\)/.test(br) && /D\.intercepts\(this\.h\.rockets\(\)/.test(br) && /D\.useIntercept\(b, this\.sel\.rocket\)/.test(br) && /D\.compute\(\)/.test(br));
