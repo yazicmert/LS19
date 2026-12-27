@@ -40,4 +40,14 @@ const vega = {
     { no: '4', l: 1.2, p: silindir(0.98, 1.2), zemin: AK, yz: YZ.boya, can: { r: 0.18, len: 0.4, y: 0.2 }, boya: [vegaHalka(0.6)] },
     { no: 'F', l: 7.8, p: kaporta({ r: 1.3, r0: 0.98, h0: 1, l: 7.8, burun: 4.6, uc: 0.25 }), zemin: '#f3f4f3', yz: YZ.boya, boya: [vegaHalka(0.05), halka(CIZGI, 0.03, 3.2)] }],
 };
-export default [vega, ariane5, ariane6(['ariane62'], [90, 270]), ariane6(['ariane64'], [55, 125, 235, 305])];
+// Vega-C (Musée de l'Air'deki model; boylar ESA ve Wikipedia'dan). Modeldeki kurum amblemleri çizilmedi
+const vegac = {
+  slugs: ['vegac'], alt: 0.8, kaynak: [['Photograph of a Vega-C model', 'https://commons.wikimedia.org/wiki/File:Maquette_Vega_C_DSC_0020.JPG'], ['ESA, Vega-C', 'https://www.esa.int/Enabling_Support/Space_Transportation/Launch_vehicles/Vega-C'], wiki('Vega C', 'Vega_C')],
+  govde: [
+    { no: '1', l: 15.4, p: [[1.7, 0], [1.7, 12.9], [1.55, 13.1], [1.55, 13.7], [1.15, 15.4]], zemin: KREM, yz: YZ.boya, ic: [1.6, 12.4, 3.4], can: { r: 1, len: 0.8 }, boya: [halka(CIZGI, 0.05, 0.2, 1.5, 1.7, 1.9, 12.8, 13.8, 15.3)], ek: [{ t: 'kutu', a: 315, r: 1.68, y: [0.2, 12.8], w: 0.3, k: 0.12, c: KREM }, { t: 'kutu', a: [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330], r: 1.55, y: [13.2, 13.6], w: 0.4, k: 0.2, c: AK }] },
+    { no: '2', l: 7.5, p: [[1.15, 0], [1.15, 5.5], [0.95, 7.5]], zemin: KREM, yz: YZ.boya, ic: [0.4, 5.3, 2.3], can: { r: 0.65, len: 1.2, y: 0.4 }, boya: [halka(CIZGI, 0.05, 0.1, 1.1, 4.6, 5.5, 7.4)], ek: [{ t: 'kutu', a: 315, r: 1.12, y: [0, 5.6], w: 0.25, k: 0.12, c: KREM }] },
+    { no: '3', l: 2.2, p: silindir(0.95, 2.2), zemin: KREM, yz: YZ.boya, ic: [0.1, 2.1, 1.9], can: { r: 0.5, len: 1 }, boya: [halka(CIZGI, 0.05, 2.1)], ek: [{ t: 'kutu', a: 315, r: 0.93, y: [0, 2.1], w: 0.22, k: 0.12, c: KREM }] },
+    { no: '4', l: 1.2, p: silindir(0.95, 1.2), zemin: KREM, yz: YZ.boya, can: { r: 0.18, len: 0.4 }, boya: [halka(CIZGI, 0.05, 1.1)] },
+    { no: 'F', l: 8.9, p: kaporta({ r: 1.65, r0: 0.95, h0: 1.7, l: 8.9, burun: 4.3, uc: 0.4 }), zemin: '#f1f1ed', yz: YZ.boya, boya: [halka(CIZGI, 0.04, 1.7)] }],
+};
+export default [vega, vegac, ariane5, ariane6(['ariane62'], [90, 270]), ariane6(['ariane64'], [55, 125, 235, 305])];

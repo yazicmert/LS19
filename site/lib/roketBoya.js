@@ -24,9 +24,9 @@ export const BAYRAK = {
 const TUR = {
   bant({ c, X, Y }, { y, a = [0, TAU] }) { c.fillRect(X(a[0]), Y(y[1]), X(a[1]) - X(a[0]), Y(y[0]) - Y(y[1])); },
   // satranç: n sütun, sira satır; ilk kare k (0 ya da 1) ile kayar
-  dama(K, { y, n, sira = 1, k = 0 }) {
-    const g = TAU / n, h = (y[1] - y[0]) / sira;
-    for (let s = 0; s < sira; s++) for (let i = (s + k) % 2; i < n; i += 2) TUR.bant(K, { y: [y[0] + s * h, y[0] + (s + 1) * h], a: [i * g, (i + 1) * g] });
+  dama(K, { y, n, sira = 1, k = 0, a: [a0, a1] = [0, TAU] }) {
+    const g = (a1 - a0) / n, h = (y[1] - y[0]) / sira;
+    for (let s = 0; s < sira; s++) for (let i = (s + k) % 2; i < n; i += 2) TUR.bant(K, { y: [y[0] + s * h, y[0] + (s + 1) * h], a: [a0 + i * g, a0 + (i + 1) * g] });
   },
   // çepeçevre n dikey şerit: g genişlik (derece), k ilk şeridin ortası
   serit(K, { y, n, g, k = 0 }) { for (let i = 0; i < n; i++) { const m = k + (i * TAU) / n; TUR.bant(K, { y, a: [m - g / 2, m + g / 2] }); } },
@@ -75,7 +75,7 @@ const tek = (ks) => (Array.isArray(ks) ? ks : [ks]);
 // bir katmanı her tekrar açısında ve 0/360 dikişinin iki yanında boyar
 function katman(K, k, renk) {
   for (const kay of tek(k.tekrar ?? 0)) {
-    for (const tur of BUTUN.has(k.t) ? [0] : [-TAU, 0, TAU]) {
+    for (const tur of BUTUN.has(k.t) && !k.a ? [0] : [-TAU, 0, TAU]) {
       const c = K.c; c.fillStyle = renk;
       TUR[k.t]({ ...K, X: (a) => ((a + kay + tur) / TAU) * K.W }, k);
     }

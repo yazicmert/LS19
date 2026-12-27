@@ -101,8 +101,14 @@ export function stageSeg(L, key) {
 
 // boyalı parça: dışı dokulu, içi sade (kesitte görünür); ekler yalnız bütün kabukta
 const IC_YUZ = 0xb9bcc0;
+// eğik burun (yatik: [başladığı yükseklik, tepenin çekirdeğe doğru kayması]): yan iticinin yerel -X'i çekirdeğe bakar
+function burunYatir(geo, [y0, kayma], l) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > y0) p.setX(i, p.getX(i) - (kayma * (p.getY(i) - y0)) / (l - y0));
+  return geo;
+}
 function boyaliKabuk(THREE, group, seg, y, cut, materials) {
-  const geo = skinGeo(THREE, seg.p, cut), dis = boyaMalzemesi(THREE, seg), put = (mat) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; group.add(m); };
+  const geo = seg.yatik ? burunYatir(skinGeo(THREE, seg.p, cut), seg.yatik, seg.l) : skinGeo(THREE, seg.p, cut), dis = boyaMalzemesi(THREE, seg), put = (mat) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; group.add(m); };
   dis.side = cut ? THREE.FrontSide : THREE.DoubleSide; put(dis); materials.push(dis);
   if (cut) { const ic = new THREE.MeshStandardMaterial({ color: IC_YUZ, roughness: 0.7, side: THREE.BackSide }); put(ic); materials.push(ic); return; }
   materials.push(...ekleriKur(THREE, (seg.ek || []).filter((e) => !e.parca), (m) => { m.position.y += y; group.add(m); }));

@@ -13,6 +13,8 @@ export const bant = (c, y0, y1, a, ek) => ({ t: 'bant', c, y: [y0, y1], ...(a &&
 export const halka = (c, w, ...y) => ({ t: 'halka', c, w, y });
 export const kiris = (c, y0, y1, n, w = 0.35) => ({ t: 'kiris', c, y: [y0, y1], n, w });
 export const dama = (c, y0, y1, n, sira = 1, k = 0) => ({ t: 'dama', c, y: [y0, y1], n, sira, k });
+// boydan boya ince damalı şerit: a orta açısı, g genişliği (derece), iki sütun
+export const damaSerit = (c, y0, y1, a, g, sira) => ({ t: 'dama', c, y: [y0, y1], n: 2, sira, a: [-g / 2, g / 2], tekrar: a });
 export const kafes = (c, y0, y1, n, cubuk, w) => ({ t: 'kafes', c, y: [y0, y1], n, cubuk, w });
 export const serit = (c, y0, y1, n, g, k = 0) => ({ t: 'serit', c, y: [y0, y1], n, g, k });
 export const benek = (c, y0, y1, n, r, o) => ({ t: 'benek', c, y: [y0, y1], n, r, o });
