@@ -175,8 +175,8 @@ vec4 lvl(sampler2D t, vec4 L, vec2 dx, vec2 dy) {
 void main() {
   #include <logdepthbuf_fragment>
   // en ince seviyeden başlar, nokta dolunca kabalar okunmaz (türevler dallanmadan önce alınır)
-  vec3 col = vec3(0.0); float a = 0.0, kalan = 1.0; vec4 c; vec2 dx = dFdx(vM), dy = dFdy(vM);
-  ${LEVELS.map((_, k) => `if (kalan > 0.004) { c = lvl(t${k}, L${k}, dx, dy); col += kalan * c.a * c.rgb; kalan *= 1.0 - c.a; a = max(a, c.a); }`).join('\n  ')}
+  vec3 col = vec3(0.0); float a = 0.0, rest = 1.0; vec4 c; vec2 dx = dFdx(vM), dy = dFdy(vM);
+  ${LEVELS.map((_, k) => `if (rest > 0.004) { c = lvl(t${k}, L${k}, dx, dy); col += rest * c.a * c.rgb; rest *= 1.0 - c.a; a = max(a, c.a); }`).join('\n  ')}
   if (a < 0.01) discard;
   col /= max(a, 1e-3);
   // aydınlanma: görüntüde gölge zaten var — kabartmanın düzlemden farkı (yamaç) ve Güneş yüksekliği; gece alevin ışığı
