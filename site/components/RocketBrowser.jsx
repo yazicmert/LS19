@@ -1,14 +1,15 @@
 'use client';
-// roket dizini: metin, ülke ve üretici süzgeçleri; "en az 10 fırlatma" ve "başarısızlığı olan" düğmeleri; sütuna göre sıralama. Durum adreste
+// roket dizini: metin, ülke, üretici ve yörünge süzgeçleri (yörünge iç içe: lib/roketYorunge.js); "en az 10 fırlatma" ve "başarısızlığı olan" düğmeleri; sütuna göre sıralama. Durum adreste
 // (?country=CN&ten=1). Ülke lib/country.js anahtarı; Ariane ve Vega hem Avrupa (ESA) hem üreticinin ülkesiyle eşleşir (lib/rockets.js)
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { t, num, pct, tblName } from '@/lib/i18n';
 import { countryLabel, countryCounts, countryNames } from '@/lib/country';
 import { rank, sortBy } from '@/lib/search';
+import { TIERS, reaches } from '@/lib/roketYorunge';
 import { useListState, FilterBar, FText, FSelect, FToggles, SortTh } from './Filters';
 
-const DEF = { q: '', country: '', maker: '', ten: false, fail: false, sort: 'total', dir: 'desc' };
+const DEF = { q: '', country: '', maker: '', orbit: '', ten: false, fail: false, sort: 'total', dir: 'desc' };
 const GET = { name: (v) => v.name, maker: (v) => v.maker.join('/'), total: (v) => v.total, rate: (v) => (v.total ? v.success / v.total : null), first: (v) => v.first, last: (v) => v.last, height: (v) => v.length, leo: (v) => v.leo };
 const year = (d) => (d ? d.slice(0, 4) : '—');
 export default function RocketBrowser({ lang, rows }) {
@@ -19,8 +20,9 @@ export default function RocketBrowser({ lang, rows }) {
     const m = new Map(); for (const v of rows) for (const o of v.maker) m.set(o, (m.get(o) || 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([o, n]) => [o, o, n]);
   }, [rows]);
+  const orbits = useMemo(() => TIERS.map((k) => [k, k, num(lang, rows.filter((v) => reaches(v.orb, k)).length, 0)]), [rows, lang]);
   const shown = useMemo(() => {
-    const r = rows.filter((v) => (!st.country || v.cc.includes(st.country)) && (!st.maker || v.maker.includes(st.maker)) && (!st.ten || v.total >= 10) && (!st.fail || v.failure > 0));
+    const r = rows.filter((v) => (!st.country || v.cc.includes(st.country)) && (!st.maker || v.maker.includes(st.maker)) && reaches(v.orb, st.orbit) && (!st.ten || v.total >= 10) && (!st.fail || v.failure > 0));
     return st.q ? rank(r, st.q, (v) => [v.name, v.aka || '', v.family || '', ...v.maker, ...v.cc.flatMap(countryNames)]) : sortBy(r, Object.hasOwn(get, st.sort) ? get[st.sort] : get.total, st.dir, lang);
   }, [rows, st, lang, get]);
   const onSort = (k) => { set('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (['name', 'maker', 'country'].includes(k) ? 'asc' : 'desc')); };
@@ -31,8 +33,10 @@ export default function RocketBrowser({ lang, rows }) {
         <FText label={F.text} value={st.q} onChange={(v) => set('q', v)} placeholder={F.ph.rk} />
         <FSelect label={CC.label} value={st.country} onChange={(v) => set('country', v)} options={countries.map(([k, l, n]) => [k, l, num(lang, n, 0)])} all={F.all} />
         <FSelect label={F.maker} value={st.maker} onChange={(v) => set('maker', v)} options={makers} all={F.all} />
+        <FSelect label={R.orb.label} value={st.orbit} onChange={(v) => set('orbit', v)} options={orbits} all={F.all} />
         <FToggles label={F.flags} items={[['ten', F.minLaunches, st.ten, (v) => set('ten', v)], ['fail', F.failures, st.fail, (v) => set('fail', v)]]} />
       </FilterBar>
+      <p className="flt__note">{R.orb.note}</p>
       {shown.length ? (
         <div className="tbl" role="region" aria-label={tblName(lang, R.title)} tabIndex={0}>
           <table>
@@ -40,7 +44,7 @@ export default function RocketBrowser({ lang, rows }) {
             <tbody>
               {shown.map((v) => (
                 <tr key={v.slug}>
-                  <th scope="row"><Link href={`/${lang}/rockets/${v.slug}`}>{v.name}</Link>{v.aka ? <span className="rkx__sub">{v.aka}</span> : null}</th>
+                  <th scope="row"><Link href={`/${lang}/rockets/${v.slug}`}>{v.name}</Link>{v.orb ? <span className="flag flag--sm" title={`${R.orb.row}: ${R.orb.tier[v.orb]}`}>{v.orb}</span> : null}{v.aka ? <span className="rkx__sub">{v.aka}</span> : null}</th>
                   <td className="txt">{v.cc.length ? v.cc.map((k) => countryLabel(lang, k)).join(' / ') : '—'}</td>
                   <td className="txt">{v.maker.join(' / ') || '—'}</td>
                   <td className="r">{num(lang, v.total, 0)}</td>
