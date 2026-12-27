@@ -180,7 +180,7 @@ export class ControlPanel {
   }
 
   reset() { this.trail = []; this.lastT = -Infinity; }
-  // iniş izi worker'ın yol noktalarından da dolar (ui.js addSamples): sekme kapalıyken ya da olaya atlanınca alçalma yolu eksik kalmaz. v: dikey hız (m/s), h: iniş yerine göre irtifa (m)
+  // iniş izi worker'ın yol noktalarından da dolar (missioncharts.js addSamples): sekme kapalıyken ya da olaya atlanınca alçalma yolu eksik kalmaz. v: dikey hız (m/s), h: iniş yerine göre irtifa (m)
   izEkle(t, v, h) {
     const son = this.trail[this.trail.length - 1];
     if (h < 3000 && (!son || t > son.t)) { this.trail.push({ t, v, h }); if (this.trail.length > 1600) this.trail.shift(); }

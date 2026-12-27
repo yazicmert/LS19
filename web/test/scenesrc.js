@@ -3,4 +3,8 @@
 import fs from 'fs';
 export const SCENE_PARTS = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'vehicleview.js', 'vehiclemodels.js', 'scenewarm.js', 'bodylod.js', 'earthlive.js',
   'scenelines.js', 'scenelabels.js', 'scenelight.js', 'scenefx.js', 'planetbuild.js', 'bodyshaders.js', 'scenegeom.js', 'ascentview.js', 'camerarig.js', 'skyview.js', 'planets.js', 'surfaceview.js'];
-export const sceneSrc = () => SCENE_PARTS.map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
+const birlestir = (L) => L.map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
+export const sceneSrc = () => birlestir(SCENE_PARTS);
+// arayüzün (ui.js UI sınıfı) parçaları: aynı düzen
+export const UI_PARTS = ['ui.js', 'missionform.js', 'designinfo.js', 'missionlog.js', 'missionlabels.js', 'missioncharts.js', 'hud.js'];
+export const uiSrc = () => birlestir(UI_PARTS);
