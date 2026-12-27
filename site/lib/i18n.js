@@ -78,8 +78,18 @@ const T = {
       unknownTitle: (veh) => `${veh || 'Unnamed'} launch`,
       unknownNote: (veh, prov) => `The operator has not announced the payload of this ${veh || ''} launch${prov ? ` by ${prov}` : ''}. Launch Library 2 lists the mission as “Unknown Payload”. Below is everything the source does state, plus inferences that are marked as such. No payload is guessed.`,
       notAnnounced: 'not announced',
-      prec: { exact: 'the minute', hour: 'the hour', day: 'the day', week: 'the week', month: 'the month', quarter: 'the quarter', half: 'the half-year', year: 'the year' },
-      partialNote: 'Part of the mission name is not yet confirmed: the source marks it with “TBD” or “?”.',
+      // kaynağın vermediği değer: element satırında ve tablo hücresinde
+      notStated: 'not stated by the source', blank: 'not stated', noPrev: 'none',
+      seeDescription: 'The source leaves this field empty; its own description is below.',
+      // görev adının kesin olmayan parçası (lib/gorevAdi.js) ve kaynağın yazdığı ad
+      doubt: {
+        group: () => 'Group number not confirmed', groupMissing: () => 'Group number not given yet', flightMissing: () => 'Launch number not given yet',
+        part: (x) => `“${x}” not confirmed`, missing: () => 'Part of the name not given yet', whole: () => 'Name not confirmed',
+      },
+      sourceName: (x) => `The source writes: “${x}”`,
+      precWindow: (len) => `the launch window (${len})`,
+      precWindowNote: 'The source gives the time itself only to the hour; its window is narrower.',
+      prec: { exact: 'the minute', hour: 'the hour', day: 'the day', week: 'the week', month: 'the month', quarter: 'the quarter', half: 'the half-year', year: 'the year', decade: 'the decade' },
       crewOf: (n) => `${n} crew`,
       flightN: (n) => `flight ${n}`,
       landingNone: 'no landing',
@@ -92,7 +102,7 @@ const T = {
       },
       f: {
         name: 'Name', type: 'Type', orbit: 'Target orbit', customers: 'Customer', programs: 'Programme', designator: 'International designator',
-        net: 'No earlier than', precision: 'Time known to', open: 'Window opens', close: 'Window closes', winLength: 'Window length', instant: 'instantaneous', local: 'Local time at the pad',
+        net: 'No earlier than', planned: 'Planned time', liftoff: 'Launch time', window: 'Launch window', precision: 'Time known to', open: 'Window opens', close: 'Window closes', winLength: 'Window length', instant: 'instantaneous', local: 'Local time at the pad',
         prob: 'Weather go probability', weather: 'Weather concerns', status: 'Status', statusDesc: 'Meaning', fail: 'Failure reason', updated: 'Record updated',
         orbitName: 'Orbit', abbrev: 'Abbreviation', typical: 'Typical for this orbit class', minInc: 'Lowest direct inclination from this pad',
         vName: 'Configuration', family: 'Family', variant: 'Variant', maker: 'Manufacturer', reusable: 'Reusable first stage', maiden: 'First flight',
@@ -1054,8 +1064,16 @@ const T = {
       unknownTitle: (veh) => `${veh || 'Adsız'} fırlatması`,
       unknownNote: (veh, prov) => `İşletmeci bu ${veh || ''} fırlatmasının${prov ? ` (${prov})` : ''} faydalı yükünü açıklamadı. Launch Library 2 görevi “Unknown Payload” (bilinmeyen yük) olarak listeliyor. Aşağıda kaynağın verdiği her bilgi ve açıkça işaretlenmiş çıkarımlar var. Hiçbir yük tahmin edilmez.`,
       notAnnounced: 'açıklanmadı',
-      prec: { exact: 'dakika', hour: 'saat', day: 'gün', week: 'hafta', month: 'ay', quarter: 'çeyrek yıl', half: 'yarım yıl', year: 'yıl' },
-      partialNote: 'Görev adının bir kısmı henüz kesin değil: kaynak onu “TBD” ya da “?” ile işaretliyor.',
+      notStated: 'kaynak yazmıyor', blank: 'belirtilmemiş', noPrev: 'yok',
+      seeDescription: 'Kaynak bu alanı boş bırakmış; kendi açıklaması aşağıda.',
+      doubt: {
+        group: () => 'Grup numarası doğrulanmadı', groupMissing: () => 'Grup numarası henüz yazılmadı', flightMissing: () => 'Fırlatma sırası henüz yazılmadı',
+        part: (x) => `“${x}” doğrulanmadı`, missing: () => 'Adın bir kısmı henüz yazılmadı', whole: () => 'Ad doğrulanmadı',
+      },
+      sourceName: (x) => `Kaynağın yazdığı ad: “${x}”`,
+      precWindow: (len) => `fırlatma penceresi (${len})`,
+      precWindowNote: 'Kaynak anın kendisini yalnız saat düzeyinde veriyor; penceresi daha dar.',
+      prec: { exact: 'dakika', hour: 'saat', day: 'gün', week: 'hafta', month: 'ay', quarter: 'çeyrek yıl', half: 'yarım yıl', year: 'yıl', decade: 'on yıl' },
       crewOf: (n) => `${n} kişilik mürettebat`,
       flightN: (n) => `${n}. uçuş`,
       landingNone: 'iniş yok',
@@ -1068,7 +1086,7 @@ const T = {
       },
       f: {
         name: 'Ad', type: 'Tür', orbit: 'Hedef yörünge', customers: 'Müşteri', programs: 'Program', designator: 'Uluslararası tanıtıcı',
-        net: 'En erken', precision: 'Zamanın kesinliği', open: 'Pencere açılışı', close: 'Pencere kapanışı', winLength: 'Pencere süresi', instant: 'anlık', local: 'Rampada yerel saat',
+        net: 'En erken', planned: 'Planlanan an', liftoff: 'Fırlatma anı', window: 'Fırlatma penceresi', precision: 'Zamanın kesinliği', open: 'Pencere açılışı', close: 'Pencere kapanışı', winLength: 'Pencere süresi', instant: 'anlık', local: 'Rampada yerel saat',
         prob: 'Hava koşulu uygunluk olasılığı', weather: 'Olumsuz hava koşulları', status: 'Durum', statusDesc: 'Anlamı', fail: 'Başarısızlık nedeni', updated: 'Kayıt güncellendi',
         orbitName: 'Yörünge', abbrev: 'Kısaltma', typical: 'Bu yörünge sınıfında tipik', minInc: 'Bu rampadan doğrudan en düşük eğim',
         vName: 'Yapılandırma', family: 'Aile', variant: 'Sürüm', maker: 'Üretici', reusable: 'Yeniden kullanılabilir ilk kademe', maiden: 'İlk uçuş',
@@ -2029,17 +2047,19 @@ export function dateText(lang, s, { utc = true } = {}) {
   const x = dateTime(lang, `${m[1]}-${m[2]}-${m[3]}T${m[4]}Z`); return utc ? x : x.replace(/ UTC$/, '');
 }
 // fırlatma tarihi kaynağın kesinliğinde: kesin → "27 Nov 2026, 00:05 UTC"; saat → "27 Nov 2026, ~13:00 UTC"; gün → "27 Nov 2026";
-// hafta → "week of 23 Nov 2026"; ay → "December 2026"; çeyrek → "Q4 2026"; yarıyıl → "H1 2027"; yıl → "2027"
+// hafta → "week of 23 Nov 2026"; ay → "December 2026"; çeyrek → "Q4 2026"; yarıyıl → "H1 2027"; yıl → "2027"; on yıl → "2020–2029".
+// Saat kesinliğinde kaynağın yazdığı an "~" ile durur (00:50 → ~00:50); aşağı yuvarlanırsa pencerenin dışına düşüyordu
 export function netLabel(lang, iso, p) {
   const d = new Date(iso); if (Number.isNaN(+d)) return null;
   const k = (p && p.kind) || 'exact', tr = lang === 'tr', y = d.getUTCFullYear();
   if (k === 'exact') return dateTime(lang, iso);
-  if (k === 'hour') return `${date(lang, iso)}${tr ? '' : ','} ~${String(d.getUTCHours()).padStart(2, '0')}:00 UTC`;
+  if (k === 'hour') return `${date(lang, iso)}${tr ? '' : ','} ~${dateTime(lang, iso).slice(-9)}`;
   if (k === 'day') return date(lang, iso);
   if (k === 'week') { const s = new Date(Date.UTC(y, d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7))).toISOString(); return tr ? `${date(lang, s)} haftası` : `week of ${date(lang, s)}`; }
   if (k === 'month') return new Intl.DateTimeFormat(LOC[lang], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
   if (k === 'quarter') return tr ? `${y} ${p.part}. çeyrek` : `Q${p.part} ${y}`;
   if (k === 'half') return tr ? `${y} ${p.part === 1 ? 'ilk' : 'ikinci'} yarı` : `H${p.part} ${y}`;
+  if (k === 'decade') { const on = y - (y % 10); return `${on}–${on + 9}`; }
   return String(y);
 }
 // Türkçede kendi adlarımız; İngilizcede JPL’nin adı, ad yerine yalnız kod geldiyse (katalog listesi) bizim adımız
@@ -2083,7 +2103,9 @@ export const LL2_TR = {
   },
   place: { 'Pacific Ocean': 'Pasifik Okyanusu', 'Atlantic Ocean': 'Atlas Okyanusu', 'Indian Ocean': 'Hint Okyanusu', 'Gulf of Mexico': 'Meksika Körfezi' },
 };
-// lang 'tr' ise tablodaki karşılık, yoksa kaynağın adı (fallback)
+// İngilizcede yalnız neyin belirsiz olduğunu söylemeyen durum adları değişir ("To Be Determined")
+const LL2_EN = { status: { TBD: 'Date not set', TBC: 'Date awaiting confirmation' } };
+// tablodaki karşılık, yoksa kaynağın adı (fallback)
 // Vikipedi bağlantısının adı ve maddenin dili (adresin alt alanından): "Vikipedi (İngilizce)" · "Wikipedia", "Wikipedia (French)"
 export function wikiName(lang, url) {
   const k = (/^https?:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\//.exec(url || '') || [])[1] || 'en', ad = lang === 'tr' ? 'Vikipedi' : 'Wikipedia';
@@ -2105,4 +2127,4 @@ export function padPlace(lang, loc) {
   const y = YER.find(([re]) => re.test(loc)), u = YER_ULKE.find(([re]) => re.test(loc)); if (!y) return loc;
   return `${y[1]}${u ? `, ${u[1] === 'US' ? 'ABD' : new Intl.DisplayNames(['tr'], { type: 'region' }).of(u[1])}` : ''}`;
 }
-export const ll2tr = (lang, table, key, fallback = key) => (lang === 'tr' && key && LL2_TR[table] && LL2_TR[table][key]) || fallback || key || null;
+export const ll2tr = (lang, table, key, fallback = key) => (lang === 'tr' ? LL2_TR : LL2_EN)[table]?.[key] || fallback || key || null;

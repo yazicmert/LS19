@@ -12,6 +12,8 @@ import { orgText } from '@/lib/kurum';
 import { nameOf } from '@/lib/gorevler';
 import { rocketForLL2, RK_UPDATED_ISO } from '@/lib/rockets';
 import { getUpcoming, isDone } from '@/lib/launches';
+import { launchTitle } from '@/lib/gorevAdi';
+import Doubt from '@/components/Doubt';
 import { CO_SAT_DAY, CO_RETRIEVED, companyBySlug, companyLaunches } from '@/lib/sirketler';
 
 // ilk ziyarette üretilir, yaklaşan fırlatmalar için 30 dakikada bir yenilenir; bilinmeyen kimlik 404
@@ -72,7 +74,7 @@ export default async function Company({ params }) {
           <section className="rec__sec" aria-labelledby="up-h">
             <div className="sec__head"><h2 id="up-h" className="sec__title">{C.next}</h2></div>
             {!up.ok ? <p className="ca__lead">{C.nextFail}</p> : up.list.length ? (
-              <ul className="co__list">{up.list.map((l) => <li key={l.id}><Link href={`/${lang}/launches/${l.id}`} prefetch={false}>{l.name}</Link><span className="mono">{netLabel(lang, l.net, l.precision)}</span></li>)}</ul>
+              <ul className="co__list">{up.list.map((l) => <li key={l.id}><Link href={`/${lang}/launches/${l.id}`} prefetch={false}>{launchTitle(L.launch, l)}</Link><Doubt L={L.launch} mission={l.mission} /><span className="mono">{netLabel(lang, l.net, l.precision)}</span></li>)}</ul>
             ) : <p className="ca__lead">{C.nextNone(up.n)}</p>}
             <p><Link className="lnk" href={`/${lang}/launches`}>{C.nextAll}</Link></p>
           </section>

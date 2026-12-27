@@ -7,6 +7,8 @@ import { useMemo } from 'react';
 import { t, netLabel, ll2tr, padPlace } from '@/lib/i18n';
 import { rank } from '@/lib/search';
 import { countable } from '@/lib/launches';
+import { missionTitle } from '@/lib/gorevAdi';
+import Doubt from './Doubt';
 import { useListState, FilterBar, FText, FSelect, FToggles } from './Filters';
 import Link from 'next/link';
 import { Play, ArrowRight } from './Icon';
@@ -37,14 +39,14 @@ export default function LaunchBrowser({ lang, rows, globeRows = [] }) {
       {shown.length ? (
         <ol className="lch__list">
           {shown.map((l) => {
-            const s = l.streams.find((x) => x.official) || l.streams[0], b = l.booster, title = l.mission.name || C.unknownPayload;
+            const s = l.streams.find((x) => x.official) || l.streams[0], b = l.booster, title = missionTitle(C, l.mission);
             const who = l.mission.customers.length ? `${C.customer}: ${l.mission.customers.join(', ')}` : l.programs.length ? `${C.program}: ${l.programs.join(', ')}` : null;
             const boost = b && (b.serial || b.landing) ? [b.serial, b.flight ? (b.flight === 1 ? C.firstFlight : C.flightN(b.flight)) : null, b.landing === 'none' ? C.landingNone : b.landing && b.landing !== 'yes' ? `${b.landing}${b.landingAt ? ` → ${b.landingAt}` : ''}` : null].filter(Boolean).join(' · ') : null;
             return (
               <li key={l.id} className="lch__row">
                 <p className="lch__net mono">{netLabel(lang, l.net, l.precision)}</p>
                 <div className="lch__body">
-                  <h2 className="lch__name"><Link className="lch__go" href={`/${lang}/launches/${l.id}`}>{title}</Link></h2>
+                  <h2 className="lch__name"><Link className="lch__go" href={`/${lang}/launches/${l.id}`}>{title}</Link><Doubt L={C} mission={l.mission} /></h2>
                   {l.mission.type || l.mission.orbit ? <p className="lch__meta lch__tags">{l.mission.type ? <span>{ll2tr(lang, 'type', l.mission.type)}</span> : null}{isAbbr(l.mission.orbitAbbrev) ? <span className="flag flag--sm" title={ll2tr(lang, 'orbit', l.mission.orbitAbbrev, l.mission.orbit) || undefined}>{l.mission.orbitAbbrev}</span> : l.mission.orbit ? <span>{ll2tr(lang, 'orbit', l.mission.orbitAbbrev, l.mission.orbit)}</span> : null}</p> : null}
                   {who ? <p className="lch__meta">{who}</p> : null}
                   <p className="lch__meta">{l.rocket ? <Link className="lch__rk" href={`/${lang}/rockets/${l.rocket}`}>{l.vehicle}</Link> : l.vehicle}{l.vehicle && l.provider ? ' · ' : ''}{l.provider}{l.providerCountry ? <span className="flag flag--sm">{l.providerCountry}</span> : null}</p>

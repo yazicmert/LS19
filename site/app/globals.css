@@ -699,6 +699,12 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 .lcd__title { font-size: clamp(40px, 7vw, 96px); }
 .lcd__notice { margin: 18px 0 0; padding: 12px 14px; border: 2px solid var(--ink); background: var(--paper); max-width: 80ch; }
 .lcd__notice + .lcd__notice { margin-top: 8px; }
+/* görev adının kesin olmayan parçası: satır kırabilir (uzun etiket dar ekranda taşmaz) */
+.lcd__doubt { white-space: normal; }
+.lcd .el__row--text .el__sub { font-family: var(--f-sans), system-ui, sans-serif; }
+.lch__name .lcd__doubt { margin-left: 0; }
+.lch__go:has(+ .lcd__doubt) { margin-right: 8px; }
+.nl .lcd__doubt { display: block; margin-top: 0; font-size: 15px; }
 .lcd__desc { margin: 10px 0 26px; max-width: 70ch; font-size: 16px; }
 .lcd__src { margin: 8px 0 0; }
 .lcd__block .btn { margin-top: 4px; }

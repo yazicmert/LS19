@@ -1,11 +1,10 @@
 // yaklaşan fırlatmalar: The Space Devs, Launch Library 2 (LS19 web/js/launchdata.js ile aynı uç). Ücretsiz katman IP başına saatte 15 istek:
 // sayfalar 30 dakikada bir yenilenir (ISR). Yayınlar yalnız bağlantı: resmî (tür 1) önce, sonra önceliğe göre.
+import { str, known, payloadState, missionName } from './gorevAdi.js';
+
 export const LL2_UPCOMING = 'https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=25&mode=detailed&hide_recent_previous=true';
 export const REVALIDATE = 1800;
-const str = (x) => (typeof x === 'string' && x.trim() ? x.trim() : null);
-// kaynak bilinmeyeni yazıyla verir ("Unknown", "TBD", "N/A", görev açıklamasında "Details TBD."): gösterilmez
-const PLACEHOLDER = /^(unknown|tbd|tba|tbc|n\/a|none|details tbd\.?|unknown payload|unknown pad)$/i;
-export const known = (x) => { const v = str(x); return v && !PLACEHOLDER.test(v) ? v : null; };
+export { known, payloadState };
 // bağlantı süzgeci (ayrıntı sayfası): yalnız http(s) ve geçerli bir ana makine; javascript:, data:, göreli, "//" ile başlayan ya da
 // kullanıcı adı/parola taşıyan adresler atılır
 export function safeUrl(u) {
@@ -13,18 +12,10 @@ export function safeUrl(u) {
   if (!v || !/^https?:\/\//i.test(v)) return null;
   try { const x = new URL(v); return (x.protocol === 'https:' || x.protocol === 'http:') && x.hostname && !x.username && !x.password ? x.href : null; } catch { return null; }
 }
-// faydalı yük durumu: LL2 yük açıklanmadığında görev adını "Unknown Payload" (ya da TBD) yazar → 'unknown' (ad gösterilmez, açıkça
-// "açıklanmadı" yazılır). "SatNet LEO Group TBD?" gibi adın bir kısmı belirsizse 'partial': ad gösterilir, belirsiz olduğu yazılır.
-export function payloadState(name) {
-  const v = str(name);
-  if (!v || PLACEHOLDER.test(v) || /^(unknown|tbd|tba)\b.*payload/i.test(v)) return 'unknown';
-  if (/\b(tbd|tba|tbc)\b|\?/i.test(v)) return 'partial';
-  return 'known';
-}
 // LL2 fırlatma kimliği (UUID): ayrıntı sayfası adresi; başka biçimdeki adres kaynağa hiç sorulmaz
 export const isLaunchId = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(String(s || ''));
 export const LL2_LAUNCH = (id) => `https://ll.thespacedevs.com/2.3.0/launches/${id}/?mode=detailed`;
-// LL2'nin tarih kesinliği (net_precision.name): saniye/dakika → kesin; saat; gün (sabah/öğleden sonra dahil); hafta; ay; çeyrek; yarıyıl; yıl.
+// LL2'nin tarih kesinliği (net_precision.name): saniye/dakika → kesin; saat; gün (sabah/öğleden sonra dahil); hafta; ay; çeyrek; yarıyıl; yıl; on yıl.
 // Kesin olmayan tarihte NET (en erken) tarihi aralığın sonuna yakın verilir (ay kesinliğinde ayın son günü): saniyeli geri sayım yanıltır.
 export function precisionOf(name) {
   const n = String(name || '').trim();
@@ -34,10 +25,13 @@ export function precisionOf(name) {
   if (/^week$/i.test(n)) return { kind: 'week' };
   if (/^month$/i.test(n)) return { kind: 'month' };
   let m = /^quarter\s*(\d)$/i.exec(n); if (m) return { kind: 'quarter', part: +m[1] };
-  m = /^half\s*(\d)$/i.exec(n); if (m) return { kind: 'half', part: +m[1] };
+  m = /half\s*(\d)$/i.exec(n); if (m) return { kind: 'half', part: +m[1] };
   if (/year/i.test(n)) return { kind: 'year' };
+  if (/^decade$/i.test(n)) return { kind: 'decade' };
   return { kind: 'day' };                                                    // tanınmayan: güne yuvarla (saat gösterme)
 }
+// kaydın kesinliği. Kaynak bunu yazmadıysa ve durum TBD ise tarih yer tutucudur ("2030-09-30T00:00:00Z"): yalnız yılı gösterilir
+export const netPrecision = (r) => (!r.net_precision && r.status && r.status.abbrev === 'TBD' ? { kind: 'year' } : precisionOf(r.net_precision && r.net_precision.name));
 export const countable = (p) => !p || p.kind === 'exact' || p.kind === 'hour';            // kesinliği bilinmeyen kayıt kesin sayılır
 // sonuçlanmış durumlar (yük bırakıldı: fırlatılmış, kaynak sonucu henüz kapatmamış) ve geri sayımı durmuş olan (Hold)
 export const DONE = ['Success', 'Failure', 'Partial Failure', 'Payload Deployed'];
@@ -53,17 +47,17 @@ export function mapLaunch(r) {
   const streams = (Array.isArray(r.vid_urls) ? r.vid_urls : []).filter((v) => v && https(v.url))
     .map((v, i) => ({ url: https(v.url), title: str(v.title), official: !!(v.type && v.type.id === 1), pr: Number(v.priority) || 0, i }))
     .sort((a, b) => b.official - a.official || b.pr - a.pr || a.i - b.i).slice(0, 3).map(({ url, title, official }) => ({ url, title, official }));
-  const payload = payloadState(mi.name), orbit = mi.orbit || {};
+  const { payload, ...named } = missionName(mi.name), orbit = mi.orbit || {};
   const core = ((r.rocket && r.rocket.launcher_stage) || []).find((x) => x && x.launcher) || null, L = core ? core.launcher : {};
   const land = core && core.landing, landType = land && land.type, landLoc = land && land.landing_location;
   const sc = ((r.rocket && r.rocket.spacecraft_stage) || [])[0], cnt = (lsp.country && (Array.isArray(lsp.country) ? lsp.country[0] : lsp.country)) || {};
   return {
-    id: str(r.id), name: str(r.name), net: str(r.net), precision: precisionOf(r.net_precision && r.net_precision.name), updated: str(r.last_updated),
+    id: str(r.id), name: str(r.name), net: str(r.net), precision: netPrecision(r), updated: str(r.last_updated),
     status: statusOf(st), live: r.webcast_live === true,
-    vehicle: str(cfg.full_name) || str(cfg.name), provider: str(lsp.name), providerCountry: str(cnt.alpha_2_code),
+    vehicle: known(cfg.full_name) || known(cfg.name), provider: known(lsp.name), providerCountry: str(cnt.alpha_2_code),
     payload,
     mission: {
-      name: payload === 'unknown' ? null : str(mi.name), type: known(mi.type), orbit: known(orbit.name), orbitAbbrev: known(orbit.abbrev), description: known(mi.description),
+      ...named, type: known(mi.type), orbit: known(orbit.name), orbitAbbrev: known(orbit.abbrev), description: known(mi.description),
       customers: (Array.isArray(mi.agencies) ? mi.agencies : []).map(agencyName).filter(Boolean),
     },
     programs: (Array.isArray(r.program) ? r.program : []).map((p) => str(p && p.name)).filter(Boolean),

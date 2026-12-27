@@ -8,6 +8,8 @@ import Freshness from './Freshness';
 import { Window } from './viz';
 import { isHeld } from '@/lib/launches';
 import { rocketForLL2 } from '@/lib/rockets';
+import { missionTitle } from '@/lib/gorevAdi';
+import Doubt from './Doubt';
 
 export default function NextLaunch({ lang, launch, ok, headingId, fetched = null }) {
   const L = t(lang).launch;
@@ -19,7 +21,8 @@ export default function NextLaunch({ lang, launch, ok, headingId, fetched = null
       {!ok ? <p className="nl__msg">{L.unavailable}</p> : !launch ? <p className="nl__msg">{L.noFuture}</p> : (
         <>
           {isHeld(launch.status) ? null : <Countdown net={launch.net} label={L.countdownLabel} dayUnit={lang === 'tr' ? 'gün' : 'd'} hourUnit={lang === 'tr' ? 'sa' : 'h'} res={launch.precision.kind === 'hour' ? 'hour' : 'sec'} />}
-          <p className="nl__name"><Link className="nl__go" href={`/${lang}/launches/${launch.id}`}>{launch.mission.name || L.unknownPayload}</Link></p>
+          <p className="nl__name"><Link className="nl__go" href={`/${lang}/launches/${launch.id}`}>{missionTitle(L, launch.mission)}</Link></p>
+          <Doubt L={L} mission={launch.mission} className="nl__upd" />
           <dl className="nl__el">
             <div><dt>{L.vehicle}</dt><dd>{rk ? <Link className="nl__rk" href={`/${lang}/rockets/${rk.slug}`}>{launch.vehicle}</Link> : launch.vehicle}</dd></div>
             <div><dt>{L.provider}</dt><dd>{launch.provider}</dd></div>
