@@ -38,6 +38,7 @@ check('iç parçalar kademenin kabuğunun içinde; çan sayısı motor × oda', 
     return (ic.y < 0 || ic.y + ic.l > g.l + 1e-6 || ic.d > enBuyuk(g.p) + 1e-6 || can.items.length !== n || can.items.some((b) => ![b.x, b.z, b.r, b.len].every(Number.isFinite))) && `${s} ${st.key}`;
   });
 }));
+check('eğik burun: gövdenin düz kısmından yukarıda başlar, kayması yarıçapı aşmaz', HER.map(({ s, c }) => c.yan?.yatik && !(c.yan.yatik[0] > c.yan.l / 2 && c.yan.yatik[0] < c.yan.l && c.yan.yatik[1] <= enBuyuk(c.yan.p) / 2) && s));
 check('doku boyu telefonda yarıya iner ve sınırı aşmaz', HER.flatMap(({ s, c }) => parcalar(c).map((g) => { const [w, h] = dokuBoyu({ l: g.l, d: enBuyuk(g.p) }), [w2, h2] = dokuBoyu({ l: g.l, d: enBuyuk(g.p) }, 0.5); return (w > 1024 || h > 2048 || w2 > w || h2 > h || w2 > 512 || h2 > 1024) && s; })));
 // boyama gerçekten çalışıyor: çizim komutlarını sayan sahte tuval
 const sahte = () => { const n = { ad: 0 }, c = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => { n.ad++; if (a.some((x) => typeof x === 'number' && !Number.isFinite(x))) n.kotu = 1; return { addColorStop() {} }; }), set: (o, k, v) => { o[k] = v; return true; } }); return { c, n }; };
