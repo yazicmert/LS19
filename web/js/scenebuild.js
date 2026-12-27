@@ -5,7 +5,7 @@ import * as E from './engine.js';
 import { VIEW } from './moonsite.js';
 import { EARTH_E2 } from './surfaceview.js';
 import { VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE } from './bodyshaders.js';
-import { sphereGeometry, releaseAfterUpload, glowTexture, SUN_I } from './scenegeom.js';
+import { sphereGeometry, releaseAfterUpload, SUN_I } from './scenegeom.js';
 import { etiketYap, halkaIsareti } from './screenlabel.js';
 import { cizgiYap } from './cizgi.js';
 import { makeSpaceEnv, makeGlow, Particles } from './fx.js';
@@ -45,10 +45,8 @@ export class SceneBuild {
   buildSky(A) {
     this.stars = new THREE.Mesh(sphereGeometry(1e7, 64, 32), new THREE.MeshBasicMaterial({ map: A.stars || null, side: THREE.BackSide, depthWrite: false }));
     this.stars.renderOrder = -10; this.stars.frustumCulled = false; this.starLight(0.55);
-    this.sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,244,225,1)'), sizeAttenuation: false, depthWrite: false,
-      blending: THREE.AdditiveBlending, toneMapped: false }));
-    this.sunSprite.scale.set(0.09, 0.09, 1); this.sunSprite.renderOrder = -9;
-    this.scene.add(this.stars, this.sunSprite);
+    this.scene.add(this.stars);
+    this.buildSun();                                                   // gunes.js
   }
   // yıldızların parlaklığı (0–1); doku yokken karanlık: dokusuz küre düz gri gökyüzü çizerdi
   starLight(k) { this.stars.material.color.setScalar(this.stars.material.map ? k : 0); }

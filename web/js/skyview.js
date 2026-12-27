@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import { BODIES } from './ephem.js';
 import { etOf } from './live.js';
-import { PLANETS, planetQuaternion, loadPlanetTextures, orbitRing, ORBIT_REFRESH } from './planets.js';
+import { PLANETS, PLANET_VIS, planetQuaternion, loadPlanetTextures, orbitRing, ORBIT_REFRESH } from './planets.js';
 import { israrla } from './israr.js';
 import { unit3, SUN_I, sphereGeometry } from './scenegeom.js';
 import * as CR from './cr3bp.js';
@@ -21,6 +21,7 @@ export class SkyView {
   }
   planetInfo(i, t) {
     const L = this.live.L, et = etOf(t), [p, v] = L.body(i, et), [ps, vs] = L.body(0, et), [pe] = L.body(3, et), info = PLANETS[i];
+    if (i === 0) { const d = norm(sub(p, pe)); return { name: info.name, R: info.R, dEarth: d / 149597870.7, lightMin: d / 299792.458 / 60, spinDays: 360 / PLANET_VIS[0].W[1] }; }
     const rh = sub(p, ps), vh = sub(v, vs), mu = BODIES[0].gm + BODIES[i].gm, el = E.elements(rh, vh, mu), AU = 149597870.7;
     const dE = norm(sub(p, pe));
     return { name: info.name, R: info.R, dSun: norm(rh) / AU, dEarth: dE / AU, lightMin: dE / 299792.458 / 60, v: norm(vh),
@@ -62,7 +63,7 @@ export class SkyView {
       this.skyDome.position.set(0, 0, 0);
       this.starLight(0.55 * (1 - k));
     } else { if (this.skyDome) this.skyDome.visible = false; this.starLight(0.55); }
-    const solarV = this.cam.mode === 'SOLAR' || obs;
+    const solarV = this.cam.mode === 'SOLAR' || this.full || obs;
     this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && !solarV, 0);
     const moonUp = !obs || dot(unit(sub(rm, eye)), this.obsPose(t).up) > 0;
     this.placeLabel('moon', add(rm, [0, 0, E.R_M * 1.12]), ((norm(sub(rm, eye)) > 9000 && !this.full) || obs) && moonUp, 0);
@@ -153,7 +154,7 @@ export class SkyView {
         }
         if (!obsV) cizgiYaz(pl.o, this.plOrb[pl.i], sunG, eye);          // yörünge Güneş'e bağlı: Güneş'in O ANKİ konumuna taşınır
         const d = pl.d, e = this.eye, vv = new THREE.Vector3(geo[0] - e[0], geo[1] - e[1], geo[2] - e[2]).project(this.camera);
-        const below = obsV && this.obsPose && dot(unit(sub(geo, e)), this.obsPose(t).up) < -0.01;      // gözlemcide ufkun altı
+        const below = (obsV && this.obsPose && dot(unit(sub(geo, e)), this.obsPose(t).up) < -0.01) || this.behindSun(geo, sunG, e);      // gözlemcide ufkun altı, Güneş'in ardı
         if (below) { pl.m.visible = false; if (pl.mesh) pl.mesh.visible = false; if (pl.ring) pl.ring.visible = false; }
         if (pl.atm) pl.atm.visible = !!(pl.mesh && pl.mesh.visible) && appR >= 3;
         if (below || vv.z > 1 || Math.abs(vv.x) > 1.1 || Math.abs(vv.y) > 1.1) { d.style.display = 'none'; pl.scr = null; }
@@ -161,14 +162,13 @@ export class SkyView {
           pl.scr = [sx, sy]; d.style.display = 'block'; d.style.transform = `translate(${sx}px, ${sy - 10 - Math.min(pl.appR || 0, 400)}px) translate(-50%, -100%)`; }
       }
     }
-    // Güneş görüntüsü gerçek konumunda (uzaklık uzak düzlemin içinde)
-    const sg = E.sunPos(t);
-    this.placeLabel('sun', sg, mode === 'SOLAR', 12);
-    if (mode === 'SOLAR' || focusPl) this.sunSprite.position.set(sg[0] - eye[0], sg[1] - eye[1], sg[2] - eye[2]);
+    // Güneş gerçek konumunda (gunes.js); etiketi diskin üstünde
+    const sg = E.sunPos(t), sunR = this.placeSun(t, sg, rm, eye);
+    this.placeLabel('sun', sg, mode === 'SOLAR' || (focusPl && this.cam.focus.kind === 'planet'), 12 + Math.min(sunR, 400));
   }
   planetName(i) { return PLANETS[i] ? PLANETS[i].name : BODIES[i].name; }
   pickPlanet(mx, my) {
-    let best = null;
+    let best = this.pickSun(mx, my);
     for (const pl of this.planets) {
       if (!pl.scr || (!PLANETS[pl.i] && pl.i !== 3)) continue;
       const d = Math.hypot(pl.scr[0] - mx, pl.scr[1] - my), lim = Math.max(14, pl.appR || 0);
