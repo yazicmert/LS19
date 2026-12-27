@@ -1,11 +1,13 @@
 // görev programı: başlık, açıklama, bir bakışta olgular (simgeli element bloğu), yıllara göre fırlatma sütunları, programın bütün
 // fırlatmaları (görev kaydına bağlı) ve kaynaklar. Her program her dilde derlemede üretilir (lib/programs.js kuralları).
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CountryLinks from '@/components/CountryLinks';
+import { Kurumlar } from '@/components/Iliski';
 import { pageMeta } from '@/lib/seo';
 import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
 import { MS_RETRIEVED, MS_GCAT, nameOf } from '@/lib/gorevler';
@@ -32,14 +34,14 @@ export default async function Program({ params }) {
     ['t₀', P.rows.first, link(S.first), null, 'text', dateText(lang, S.first.d)],
     ['tₙ', P.rows.last, link(S.last), null, 'text', dateText(lang, S.last.d)],
     ['i:globe', P.rows.country, <CountryLinks key="cc" lang={lang} keys={p.cc} what="ms" sep=", " />, null, 'text'],
-    ['i:flag', P.rows.agency, p.ag.join(', '), null, 'text'],
+    ['i:flag', P.rows.agency, <Kurumlar key="ag" lang={lang} names={p.ag} sep=", " />, null, 'text'],
     ['i:rocket', P.rows.rockets, S.rockets.map((r, i) => <span key={r.lv}>{i ? ', ' : ''}{r.lvs ? <Link href={`/${lang}/rockets/${r.lvs}`}>{r.lv}</Link> : r.lv} ({num(lang, r.n, 0)})</span>), null, 'text'],
   ];
   return (
     <>
       <Masthead lang={lang} current="missions" altPath={`/missions/programs/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{P.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions/programs`}>{P.title}</Link></nav>
+        <Crumb lang={lang} path={[['/missions', P.back], ['/missions/programs', P.title]]} here={p.name[lk]} />
         <header className="rec__head">
           <p className="rec__kicker">{P.kicker} · {S.y0 === S.y1 ? S.y0 : `${S.y0}–${S.y1}`}</p>
           <h1 className="rec__title">{p.name[lk]}</h1>
@@ -75,7 +77,7 @@ export default async function Program({ params }) {
                   <tr key={m.id}>
                     <td className="mono">{m.d}</td>
                     <th scope="row"><Link href={`/${lang}/missions/${m.id}`} prefetch={false}>{nameOf(m, lang)}</Link></th>
-                    <td>{m.lv || '—'}</td>
+                    <td>{m.lvs ? <Link href={`/${lang}/rockets/${m.lvs}`} prefetch={false}>{m.lv}</Link> : m.lv || '—'}</td>
                     <td>{G.ok[m.ok]}</td>
                     <td className="r mono">{m.p.length}</td>
                   </tr>

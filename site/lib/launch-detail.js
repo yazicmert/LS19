@@ -3,10 +3,10 @@
 // faydalı yük listesi, rampa (koordinat, saat dilimi), deneme sayıları, güncellemeler, geri sayım çizelgesi, bağlantılar.
 // Kaynağın "Unknown", "TBD", "N/A", "Details TBD." gibi yer tutucuları değer sayılmaz; bağlantılardan yalnız http(s) olanlar geçer.
 // Ek kaynaklar da burada eşlenir: GCAT (J. McDowell; data/rockets.json'daki fırlatma kaydı) ve fırlatmadan sonra CelesTrak GP nesneleri.
-import { precisionOf, known, safeUrl, payloadState, statusOf } from './launches.js';
+import { netPrecision, safeUrl, statusOf } from './launches.js';
+import { str, known, missionName } from './gorevAdi.js';
 import { mapGp } from './sat.js';
 
-const str = (x) => (typeof x === 'string' && x.trim() ? x.trim() : null);
 const nf = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : typeof x === 'string' && x.trim() && Number.isFinite(+x) ? +x : null);
 const arr = (x) => (Array.isArray(x) ? x : []);
 const bool = (x) => (x === true ? true : x === false ? false : null);
@@ -26,10 +26,10 @@ export function orbitOf(o) {
   return name || abbrev ? { name, abbrev, body: body && !/^earth$/i.test(body) ? body : null } : null;
 }
 
-const countries = (c) => (Array.isArray(c) ? c : c ? [c] : []).map((x) => ({ code: str(x && x.alpha_2_code), name: str(x && x.name) })).filter((x) => x.code || x.name);
+const countries = (c) => (Array.isArray(c) ? c : c ? [c] : []).map((x) => ({ code: str(x && x.alpha_2_code), name: known(x && x.name) })).filter((x) => (x.code || x.name) && x.code !== '??');
 // kurum (müşteri, fırlatıcı, üretici, uzay aracı sahibi)
 export function agencyOf(a) {
-  if (!a || !str(a.name)) return null;
+  if (!a || !known(a.name)) return null;
   return {
     name: str(a.name), abbrev: known(a.abbrev), type: known(a.type && a.type.name), countries: countries(a.country),
     founded: nf(a.founding_year), description: str(a.description), info: safeUrl(a.info_url), wiki: safeUrl(a.wiki_url),
@@ -88,17 +88,17 @@ export function mapLaunchDetail(r) {
   const mi = r.mission || {}, rk = r.rocket || {}, cfg = rk.configuration || {}, pad = r.pad || {}, loc = pad.location || {}, st = r.status || {};
   const vid = dedupe([...linksOf(r.vid_urls, 'vid'), ...linksOf(mi.vid_urls, 'vid')]).sort((a, b) => b.official - a.official || b.pr - a.pr);
   const info = dedupe([...linksOf(r.info_urls, 'info'), ...linksOf(mi.info_urls, 'info')]).sort((a, b) => b.official - a.official || b.pr - a.pr);
-  const prob = nf(r.probability);
-  const vehicleName = str(cfg.full_name) || str(cfg.name);
+  const prob = nf(r.probability), { payload, ...named } = missionName(mi.name);
+  const vehicleName = known(cfg.full_name) || known(cfg.name);
   return {
     id: str(r.id), name: str(r.name), designator: /^\d{4}-\d{3}$/.test(String(r.launch_designator || '')) ? r.launch_designator : null,
-    net: str(r.net), precision: precisionOf(r.net_precision && r.net_precision.name), windowStart: str(r.window_start), windowEnd: str(r.window_end),
+    net: str(r.net), precision: netPrecision(r), windowStart: str(r.window_start), windowEnd: str(r.window_end),
     updated: str(r.last_updated), live: r.webcast_live === true,
     status: { ...statusOf(st), description: str(st.description), failreason: str(r.failreason) },
     probability: prob != null && prob >= 0 && prob <= 100 ? prob : null, weather: known(r.weather_concerns),
-    payload: payloadState(mi.name),
+    payload,
     mission: {
-      name: payloadState(mi.name) === 'unknown' ? null : str(mi.name), type: known(mi.type), description: known(mi.description), orbit: orbitOf(mi.orbit),
+      ...named, type: known(mi.type), description: known(mi.description), orbit: orbitOf(mi.orbit),
       agencies: arr(mi.agencies).map(agencyOf).filter(Boolean),
     },
     programs: arr(r.program).filter((p) => p && str(p.name)).map((p) => ({
@@ -107,7 +107,7 @@ export function mapLaunchDetail(r) {
     })),
     provider: agencyOf(r.launch_service_provider),
     vehicle: {
-      name: vehicleName, short: str(cfg.name), variant: known(cfg.variant), families: arr(cfg.families).map((f) => str(f && f.name)).filter(Boolean),
+      name: vehicleName, short: known(cfg.name), variant: known(cfg.variant), families: arr(cfg.families).map((f) => str(f && f.name)).filter(Boolean),
       manufacturer: agencyOf(cfg.manufacturer), reusable: bool(cfg.reusable), maiden: str(cfg.maiden_flight), description: str(cfg.description),
       length: nf(cfg.length), diameter: nf(cfg.diameter), launchMass: nf(cfg.launch_mass), leo: nf(cfg.leo_capacity), gto: nf(cfg.gto_capacity), sso: nf(cfg.sso_capacity), thrust: nf(cfg.to_thrust),
       total: nf(cfg.total_launch_count), success: nf(cfg.successful_launches), failed: nf(cfg.failed_launches), pending: nf(cfg.pending_launches), streak: nf(cfg.consecutive_successful_launches),

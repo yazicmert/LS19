@@ -19,7 +19,6 @@ export async function generateMetadata({ params }) {
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: L.home.title, template: '%s · lookstar19' },
-    description: L.home.description,
     icons: ICONS,
   };
 }

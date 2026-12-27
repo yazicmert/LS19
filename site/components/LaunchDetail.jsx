@@ -2,13 +2,17 @@
 // sayım, yayınlar); sonra bölümler (launchSections.jsx). Metinler ve satırlar launchRows.jsx'te. Her blok kaynağını yazar;
 // kaynağın vermediği değer gösterilmez, çıkarım "çıkarım" diye işaretlenir.
 import Link from 'next/link';
+import Crumb from './Crumb';
 import ElementBlock from './ElementBlock';
 import Countdown from './Countdown';
 import Freshness from './Freshness';
 import { Play } from './Icon';
 import { netLabel, dateTime } from '@/lib/i18n';
+import Doubt from './Doubt';
+import { Ll2Kurum, Ll2Us } from './Iliski';
 import { isAbbr } from '@/lib/orbit-shapes';
-import { launchView, missionRows, windowRows, statusRows } from './launchRows';
+import { launchView, missionRows, statusRows } from './launchRows';
+import { windowRows } from '@/lib/launchTimes';
 import { Ll2, Agencies, Orbit, Vehicle, GcatFlights, Pad, Programs, Updates, CountdownTimeline, Links, Sources } from './launchSections';
 
 const Notice = ({ children }) => <p className="lcd__notice" role="note">{children}</p>;
@@ -18,6 +22,7 @@ function Head({ x }) {
     <header className="rec__head">
       <h1 className="rec__title lcd__title">{x.title}</h1>
       <p className="rec__des">
+        <Doubt L={L} mission={m} className="flag flag--ink" />
         <span className={d.status.abbrev === 'Failure' ? 'flag flag--ink' : 'flag'}>{statusText}</span>
         {unknown ? <span className="flag flag--ink">{L.unknownPayload}</span> : null}
         {typeName ? <span>{typeName}</span> : null}
@@ -35,17 +40,18 @@ function StreamLink({ L, vid }) {
 }
 // kobalt blok: durum, geri sayım (saati belli ve bekleyen fırlatmada), araç, rampa, yayın
 function LaunchBlock({ x }) {
-  const { lang, L, tr, d, v, p, rocket, loc, live, exact, fetched } = x;
+  const { lang, L, tr, d, m, v, p, rocket, loc, live, exact, fetched } = x;
   return (
     <div className="nl lcd__block">
       <h2 className="nl__h">{x.statusText}{d.live ? <span className="nl__live">{L.live}</span> : null}</h2>
       {live && exact ? <Countdown net={d.net} label={L.countdownLabel} dayUnit={tr ? 'gün' : 'd'} hourUnit={tr ? 'sa' : 'h'} res={d.precision.kind === 'hour' ? 'hour' : 'sec'} /> : null}
       <p className="nl__name">{x.title}</p>
+      <Doubt L={L} mission={m} className="nl__upd" />
       <dl className="nl__el">
-        <div><dt>{L.vehicle}</dt><dd>{rocket ? <Link className="nl__rk" href={`/${lang}/rockets/${rocket.slug}`}>{v.name}</Link> : v.name}</dd></div>
-        {d.provider ? <div><dt>{L.provider}</dt><dd>{d.provider.name}</dd></div> : null}
-        <div><dt>{L.pad}</dt><dd>{[p.name, loc].filter(Boolean).join(', ')}</dd></div>
-        <div><dt>{L.net}</dt><dd className="mono">{netLabel(lang, d.net, d.precision)}</dd></div>
+        <div><dt>{L.vehicle}</dt><dd>{rocket ? <Link className="nl__rk" href={`/${lang}/rockets/${rocket.slug}`}>{v.name}</Link> : x.vehicleName}</dd></div>
+        {d.provider ? <div><dt>{L.provider}</dt><dd><Ll2Kurum lang={lang} name={d.provider.name} className="nl__rk" /></dd></div> : null}
+        <div><dt>{L.pad}</dt><dd>{p.name}{p.name && loc ? ', ' : ''}{loc ? <Ll2Us lang={lang} pad={p} className="nl__rk">{loc}</Ll2Us> : null}</dd></div>
+        <div><dt>{x.netTerm}</dt><dd className="mono">{netLabel(lang, d.net, d.precision)}</dd></div>
       </dl>
       <StreamLink L={L} vid={d.links.vid} />
       {fetched ? <Freshness className="nl__upd" fetched={fetched} label={L.fetched(dateTime(lang, fetched))} stale={L.stale} /> : null}
@@ -57,11 +63,10 @@ export default function LaunchDetail(props) {
   const x = launchView(props), { lang, T, L, d, m, en } = x;
   return (
     <main id="main" className="wrap rec lcd">
-      <nav className="crumb" aria-label={T.nav.crumb}><Link href={`/${lang}/launches`}>{L.all}</Link></nav>
+      <Crumb lang={lang} path={[['/launches', L.all]]} here={x.title} />
       <Head x={x} />
       {x.flown ? <Notice>{L.flown}</Notice> : null}
       {x.unknown ? <Notice>{L.unknownNote(x.vehShort, d.provider && d.provider.name)}</Notice> : null}
-      {d.payload === 'partial' ? <Notice>{L.partialNote}</Notice> : null}
 
       <div className="rec__grid">
         <div className="rec__data">

@@ -1,6 +1,6 @@
 // gezegen görevleri dizini: başka bir dünyaya gönderilen her uzay aracı (data/craft.json; GCAT), ülkesi ve hedefiyle. Ülke ve hedef süzgeci
 // adreste (?country=JP, ?world=mars), bağlantıyla paylaşılır. Ülke: görevin parçalarının GCAT devletleri (lib/craft.js craftCountries)
-import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import CraftBrowser from '@/components/CraftBrowser';
@@ -28,7 +28,7 @@ export default async function Missions({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath="/planets/craft" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{P.back}</Link></nav>
+        <Crumb lang={lang} path={[['/planets', P.back]]} here={CC.title} />
         <h1 className="page__title">{CC.title}</h1>
         <p className="page__lead">{CC.lead}</p>
         <CraftBrowser lang={lang} rows={rows} worlds={worlds} />

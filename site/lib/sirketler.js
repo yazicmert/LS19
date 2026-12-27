@@ -27,6 +27,7 @@ export const COMPANIES = DATA.companies.map((c) => {
   return {
     ...c, rockets, own: own.length, built: built.length, group, total: sum('total'), success: sum('success'),
     ownCodes: (c.own || []).map((k) => [k, orgAd(k), (OWN.get(k) || []).length]).filter((x) => x[2]).sort((a, b) => b[2] - a[2]),
+    builtCodes: (c.built || []).map((k) => [k, orgAd(k), (BUILT.get(k) || []).length]).filter((x) => x[2]).sort((a, b) => b[2] - a[2]),
     recentSats: sonlar(own.length ? own : built, 8),
     progs: Object.entries((own.length ? own : built).reduce((o, r) => { const g = progGroup(r[ix.Program]); if (okunur(g, c.name)) o[g] = (o[g] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 4),
   };

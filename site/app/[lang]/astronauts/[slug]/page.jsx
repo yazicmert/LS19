@@ -1,6 +1,7 @@
 // astronot kaydı: uyruk, kurum, durum, doğum/ölüm, uçuş sayısı, uzayda ve uzay yürüyüşünde geçen süre; uçuşları (görev kaydına bağlı,
 // görevi ve kişinin o uçuşta uzayda geçirdiği süreyle: başka araçla dönenlerde görevin süresinden farklı); İngilizce özgeçmiş ve Vikipedi bağlantısı (Launch Library 2)
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound, permanentRedirect } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -43,7 +44,7 @@ export default async function Astronaut({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath={`/astronauts/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{A.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/astronauts`}>{A.title}</Link></nav>
+        <Crumb lang={lang} path={[['/missions', A.back], ['/astronauts', A.title]]} here={a.name} />
         <header className="rec__head">
           <p className="rec__kicker">{A.kicker}</p>
           <h1 className="rec__title">{a.name}</h1>

@@ -3,6 +3,7 @@
 // (ışık eğrisi modeli olanlar dahil: lib/damit-katalog.js) istekle üretilen sayfası (app/[lang]/sb/[des]) bunu kullanır.
 import { Fragment } from 'react';
 import Link from 'next/link';
+import Crumb from './Crumb';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
@@ -13,6 +14,7 @@ import Spectrum from '@/components/Spectrum';
 import { spectrumOf } from '@/lib/spectra';
 import { asteroidEvents } from '@/lib/history';
 import { missionsFor } from '@/lib/missions';
+import { craftById } from '@/lib/craft';
 import { SMALL } from '@/lib/smallbodies';
 import { LS19_URL } from '@/lib/config';
 import { t, num, sig, date, dateText, clsName } from '@/lib/i18n';
@@ -105,7 +107,7 @@ function Visit({ lang, visit: { mission: m, target, status, closest } }) {
   const ev = [...target.events].sort((a, b) => (a.date < b.date ? -1 : 1)), first = ev[0], last = ev[ev.length - 1];
   return (
     <li className="ms__item">
-      <h3 className="ms__name">{m.url ? <a href={m.url} rel="noopener">{m.name}<ArrowOut size={13} /></a> : m.name}</h3>
+      <h3 className="ms__name">{m.ms ? <Link href={`/${lang}/missions/${m.ms}`}>{m.name}</Link> : m.name}</h3>
       <p className="ms__tags"><span className="flag">{m.agency}</span><span className={planned ? 'flag' : 'flag flag--ink'}>{Ms.status[status]}</span></p>
       <dl className="ms__facts">
         <div><dt>{Ms.role}</dt><dd>{Ms.roles[target.role]}</dd></div>
@@ -114,6 +116,7 @@ function Visit({ lang, visit: { mission: m, target, status, closest } }) {
         <div><dt>{Ms.launch}</dt><dd className="mono">{dateText(lang, m.launch)}</dd></div>
       </dl>
       <p className="ms__desc">{m[lang] || m.en}</p>
+      <p className="lcd__alinks">{craftById(m.ms) ? <Link className="lnk" href={`/${lang}/planets/craft/${m.ms}`}>{L.gv.craft}</Link> : null}{m.url ? <a className="lnk" href={m.url} rel="noopener">{Ms.agencySite}<ArrowOut size={11} /></a> : null}</p>
     </li>
   );
 }
@@ -162,7 +165,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
     <>
       <Masthead lang={lang} current="asteroids" altPath={altPath} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={L.nav.crumb}><Link href={back.href}>{back.label}</Link></nav>
+        <Crumb lang={lang} path={[[back.path, back.label]]} here={o.name} />
         <Head lang={lang} o={o} visits={visits} />
         <div className="rec__grid">
           <DataColumn lang={lang} o={o} vz={vz} />

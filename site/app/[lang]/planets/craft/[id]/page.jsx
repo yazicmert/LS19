@@ -2,14 +2,17 @@
 // gezegen ve büyük uydu (ne oldu, en yakın geçiş, yörünge), faydalı yük (NASA NSSDCA aletleri), inişler, parçalar ve bütün olaylar
 // (GCAT lprcat; cisme göre), kaynaklar
 import Link from 'next/link';
-import { missionHref } from '@/lib/missionId';
+import Crumb from '@/components/Crumb';
+import { missionHref, missionId } from '@/lib/missionId';
+import { missionById, siteLabel } from '@/lib/gorevler';
+import { Bag, Kurumlar, Us } from '@/components/Iliski';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CraftModels from '@/components/CraftModels';
 import CraftTrajectories from '@/components/CraftTrajectories';
-import { Place, placeName, tjStrings } from '@/components/Place';
+import { AsteroidVisits, Place, placeName, tjStrings } from '@/components/Place';
 import VarTip from '@/components/VarTip';
 import PlanetKinds, { orbitLines } from '@/components/PlanetKinds';
 import { withViz } from '@/components/viz';
@@ -37,7 +40,7 @@ const km = (lang, v) => (v == null ? '—' : num(lang, v, 0));
 
 export default async function Craft({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) notFound();
-  const L = t(lang), C = L.cr, P = L.pl, R = C.rows, main = c.parts.find((p) => p.name === c.main) || c.parts[0] || {}, cc = craftCountries(c);
+  const L = t(lang), C = L.cr, P = L.pl, R = C.rows, main = c.parts.find((p) => p.name === c.main) || c.parts[0] || {}, cc = craftCountries(c), ms = missionById(missionId(c.tags[0]));
   const spec = [
     main.mass ? ['m', R.mass, num(lang, main.mass, 0), 'kg'] : null,
     main.dry && main.dry !== main.mass ? ['mₑ', R.dry, num(lang, main.dry, 0), 'kg'] : null,
@@ -46,11 +49,13 @@ export default async function Craft({ params }) {
     main.span && main.span !== main.dia ? ['b', R.span, num(lang, main.span, 1), 'm'] : null,
     main.shape ? ['i:box', R.shape, main.shape, null] : null,
     main.bus ? ['i:box', R.bus, main.bus, null] : null,
-    main.mfr && main.mfr.length ? ['i:factory', R.mfr, main.mfr.join(', '), null] : null,
+    main.mfr && main.mfr.length ? ['i:factory', R.mfr, <Kurumlar key="m" lang={lang} names={main.mfr} sep=", " />, null, 'text'] : null,
     main.motor ? ['i:motor', R.motor, main.motor, null] : null,
-    ['i:flag', R.owner, c.owner.join(', '), null],
+    ['i:flag', R.owner, <Kurumlar key="o" lang={lang} names={c.owner} sep=", " />, null, 'text'],
     cc.length ? ['i:globe', L.cc.label, <CountryLinks lang={lang} keys={cc} what="cr" sep=", " />, null, 'text'] : null,   // ülke: parçaların GCAT devletleri, ana aracınki önce
-    ['i:rocket', R.launch, dateText(lang, c.launch) || '—', null],
+    ['i:cal', R.launch, <Link key="ms" href={missionHref(lang, c.tags[0])}>{dateText(lang, c.launch) || '—'}</Link>, null, 'text'],
+    ms && ms.lv ? ['i:rocket', L.gv.rows.lv, <Bag key="lv" href={ms.lvs ? `/${lang}/rockets/${ms.lvs}` : null}>{ms.lv}</Bag>, null, 'text'] : null,
+    ms && siteLabel(ms, lang) ? ['i:pin', L.gv.rows.site, <Us key="us" lang={lang} slug={ms.ss}>{siteLabel(ms, lang)}</Us>, null, 'text'] : null,
   ];
   const size = sizeOf(main), models = modelsOf(c).map((x) => ({ src: x.src, label: C.models[x.part || 'main'], aria: C.viewer(`${c.name}${x.part ? ` — ${C.models[x.part]}` : ''}`), scale: !x.part && size ? `${num(lang, size, 1)} m` : '' }));
   // gittiği yerler: aynı cisim birden çok kez geçmez (Voyager 2: dört gezegen)
@@ -63,7 +68,7 @@ export default async function Craft({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/craft/${id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{C.back}</Link> · <Link href={`/${lang}/planets/craft`}>{L.cc.title}</Link></nav>
+        <Crumb lang={lang} path={[['/planets', C.back], ['/planets/craft', L.cc.title]]} here={c.name} />
         <header className="rec__head">
           <p className="rec__kicker">{C.kicker}</p>
           <h1 className="rec__title">{c.name}</h1>
@@ -92,6 +97,7 @@ export default async function Craft({ params }) {
               </li>
             ); })}
           </ul>
+          <AsteroidVisits lang={lang} ms={id} />
         </section>
 
         {tj.length ? (

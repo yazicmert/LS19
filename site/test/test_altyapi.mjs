@@ -51,8 +51,8 @@ check('GP kopyası: durum süreç genelinde tek (globalThis); fırlatma sayfası
 {
   const { kabuk } = await import('../lib/i18nKabuk.js'), { t } = await import('../lib/i18n.js');
   check('kabuk metinleri sözlükle aynı kaynaktan, iki dilde', ['en', 'tr'].every((l) => { const k = kabuk(l), L = t(l); return L.theme === k.theme && L.nf === k.nf && L.err.any === k.errAny && L.skip === k.skip && Object.keys(k.search).every((x) => k.search[x] && L.search[x] === k.search[x]); }));
-  const kab = ['components/SiteSearch.jsx', 'components/ThemeToggle.jsx', 'components/NotFoundBody.jsx', 'app/[lang]/error.jsx', 'components/LaunchRows.jsx'];
-  check('her sayfada yüklenen bileşenler bütün sözlüğü pakete almaz (yalnız isteyince)', kab.every((f) => !/^import .*lib\/(i18n|country)'/m.test(oku(f))));
+  const kab = ['components/SiteSearch.jsx', 'components/AramaKutusu.jsx', 'components/useSiteAra.js', 'components/Lookup.jsx', 'lib/siteAra.js', 'lib/aramaTur.js', 'lib/canliAra.js', 'components/ThemeToggle.jsx', 'components/NotFoundBody.jsx', 'app/[lang]/error.jsx', 'components/LaunchRows.jsx'];
+  check('her sayfada yüklenen bileşenler bütün sözlüğü pakete almaz (yalnız isteyince)', kab.every((f) => !/^import .*(lib|\.)\/(i18n|country)(\.js)?'/m.test(oku(f))));
   check('istekle üretilen JPL sayfalarına bağlantılar önceden yüklenmez', [...oku('components/CatalogBrowser.jsx').matchAll(/<Link href=\{href\(r\.des\)\}( prefetch=\{false\})?/g)].every((m) => m[1]) && /<Link href=\{href\(v\.des\)\} prefetch=\{false\}/.test(oku('components/AsteroidPrimer.jsx')));
 }
 console.log(hata ? `\n${hata} HATA` : '\nTüm altyapı denetimleri geçti');

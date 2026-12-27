@@ -1,5 +1,6 @@
 // fırlatma üsleri dizini: küre, konumun yakıta etkisi (açıklama ve hesaplayıcı), bütün üslerin tablosu. Veri: data/sites.json (GCAT).
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import SiteGlobe from '@/components/SiteGlobe';
@@ -20,7 +21,7 @@ export default async function LaunchSites({ params }) {
     <>
       <Masthead lang={lang} current="sites" altPath="/launches/sites" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/launches`}>{T.nav.launches}</Link></nav>
+        <Crumb lang={lang} path={[['/launches', T.nav.launches]]} here={L.title} />
         <h1 className="page__title">{L.title}</h1>
         <p className="page__lead">{L.lead}</p>
         <SiteGlobe sites={globeSites(lang, L)} lang={lang} />

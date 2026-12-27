@@ -1,7 +1,7 @@
 // görev kaydı: bir yörünge ya da derin uzay fırlatması (data/gorevler.json; GCAT). Fırlatma bloğu (tarih, roket, üs, rampa, fırlatan
 // kuruluş, sonuç, hedeflenen yörünge, ulaşılan yükseklikler), taşınan yükler (uydu kataloğuna ya da uzay aracı sayfasına bağlı), ilgili sayfalar, önceki/sonraki
 // fırlatma. İnsanlı, Ay, gezegen ve derin uzay görevleri derlemede üretilir; Dünya yörüngesindekiler ilk istekte (veri derlemede gelir). Parçalar components/missionSections.jsx'te.
-import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound } from 'next/navigation';
 import TelescopeOutput from '@/components/TelescopeOutput';
 import Instruments from '@/components/Instruments';
@@ -51,7 +51,7 @@ export default async function Mission({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath={`/missions/${id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={L.nav.crumb}><Link href={`/${lang}/missions`}>{G.allMs}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions?kind=${m.kind}`}>{G.kinds[m.kind]}</Link></nav>
+        <Crumb lang={lang} path={[['/missions', G.allMs], [`/missions?kind=${m.kind}`, G.kinds[m.kind]]]} here={nameOf(m, lang)} />
         <Head x={x} fe={fe} />
         <div className="rec__grid">
           <div className="rec__data"><ElementBlock caption={G.launchT} rows={launchRows(x)} /></div>
@@ -62,7 +62,7 @@ export default async function Mission({ params }) {
           </div>
         </div>
         {fe ? <Summary x={x} fe={fe} /> : null}
-        {m.p.length === 1 ? <Instruments lang={lang} offcat={m.p[0].k} /> : null}
+        {m.p.map((p) => <Instruments key={p.p} lang={lang} offcat={p.k} who={m.p.length > 1 ? p.n : null} />)}
         <TelescopeOutput lang={lang} mission={m.id} />
         <Measurements lang={lang} mission={m.id} />
         {crew.length ? <Crew x={x} crew={crew} /> : null}

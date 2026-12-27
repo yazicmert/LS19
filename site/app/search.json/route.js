@@ -1,4 +1,4 @@
-// /search.json: site aramasının dizini (derlemede bir kez üretilir, statik). Asteroitler, uydular, roketler, fırlatma üsleri, doğal uydular ve gezegen
+// /search.json: site aramasının dizini (derlemede bir kez üretilir, statik). Teleskoplar, asteroitler, uydular, roketler, fırlatma üsleri, doğal uydular ve gezegen
 // görevlerinin araçları, görevlerin gittiği küçük cisimler; ülkeler (uydu, roket ve görev sayılarıyla; adları ve süzülmüş liste bağlantıları
 // istemcide, lib/country.js); sayfa adları istemcide i18n'den.
 import { OBJECTS } from '@/lib/asteroids';
@@ -14,6 +14,7 @@ import { SMALL, smallName } from '@/lib/smallbodies';
 import { ASTRONAUTS } from '@/lib/insanli';
 import { PROGRAMS } from '@/lib/programs';
 import { COMPANIES } from '@/lib/sirketler';
+import { TELESKOPLAR } from '@/lib/teleskoplar';
 
 export const dynamic = 'force-static';
 // ülke → [etkin uydu (haftalık GCAT özeti), roket, gezegen görevi] sayıları
@@ -26,6 +27,7 @@ function countries() {
 }
 export function GET() {
   const body = {
+    te: TELESKOPLAR,
     ast: OBJECTS.map((o) => ({ id: o.id, n: shortName(o), d: o.des, f: o.fullname, k: o.number, c: o.orbitClass.code, cn: o.orbitClass.name, pha: o.pha })),
     ls: SITES.map((x) => ({ id: x.slug, n: x.name, en: siteName('en', x), tr: siteName('tr', x), f: x.full, k: x.stats.total })),
     rk: ROCKETS.map((v) => ({ id: v.slug, n: v.name, f: [v.aka, v.family].filter(Boolean).join(' '), m: v.manufacturer, k: v.stats.total })),

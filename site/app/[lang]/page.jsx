@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
+import JsonLd from '@/components/JsonLd';
 import Lookup from '@/components/Lookup';
 import NextLaunch from '@/components/NextLaunch';
 import TodayBlock from '@/components/TodayBlock';
@@ -10,17 +11,18 @@ import SatTable from '@/components/SatTable';
 import { SATS, SAT_RETRIEVED, GCAT_DAY, FEATURED_SATS, satById } from '@/lib/satellites';
 import { liveModelSat } from '@/lib/satcat-live';
 import { t, date, dateTime } from '@/lib/i18n';
-import { OBJECTS, RETRIEVED, lookupRecord } from '@/lib/asteroids';
+import { OBJECTS, RETRIEVED, lookupRecord, lookupRows } from '@/lib/asteroids';
 import { getUpcoming, nextLaunch } from '@/lib/launches';
 import { ArrowRight, ArrowOut } from '@/components/Icon';
 import { ls19 } from '@/lib/config';
-import { pageMeta } from '@/lib/seo';
+import { pageMeta, siteLd } from '@/lib/seo';
+import { roundCounts } from '@/lib/ozet';
 import { homeIndex } from '@/lib/bugun-dizin';
 
 export const revalidate = 1800;
 export async function generateMetadata({ params }) {
   const { lang } = await params, L = t(lang);
-  return pageMeta(lang, '', { title: L.home.title, description: L.home.description, absolute: true });
+  return pageMeta(lang, '', { title: L.home.title, description: L.home.description(roundCounts(lang)), absolute: true });
 }
 
 export default async function Home({ params }) {
@@ -31,13 +33,15 @@ export default async function Home({ params }) {
   const fresh = live.every((x) => x.status === 'live'), copied = live.find((x) => x.copied)?.copied || new Date().toISOString(), gcat = date(lang, GCAT_DAY);
   return (
     <>
+      <JsonLd data={siteLd()} />
       <Masthead lang={lang} size="full" />
       <main id="main">
         <section className="lead wrap">
           <div className="lead__main">
             <h1 className="lead__hook">{L.home.hook}</h1>
-            <p className="lead__sub">{L.home.sub}</p>
-            <Lookup lang={lang} objects={OBJECTS.map(lookupRecord)} />
+            <p className="lead__sub">{L.home.sub(roundCounts(lang))}</p>
+            <Lookup lang={lang} records={OBJECTS.map((o) => lookupRecord(o, lang))}
+              T={{ label: L.home.findLabel, ph: L.home.findHint, open: L.home.openPage, neo: L.ast.flags.neo, pha: L.ast.flags.pha, rows: lookupRows(L.ast) }} />
           </div>
           <aside className="lead__side" aria-labelledby="nl-h">
             <NextLaunch lang={lang} launch={nl} ok={up.ok} headingId="nl-h" fetched={up.fetched} />

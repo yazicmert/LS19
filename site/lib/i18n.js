@@ -16,14 +16,12 @@ const T = {
     nav: { asteroids: 'Asteroids', planets: 'Planets', missions: 'Missions', satellites: 'Satellites', rockets: 'Rockets', launches: 'Launches', sites: 'Launch sites', companies: 'Companies', sources: 'Sources', ls19: 'Open LS19', main: 'Main menu', close: 'Close the menu', home: 'Home', crumb: 'Breadcrumb' },
     skip: KABUK.en.skip,
     home: {
-      title: 'lookstar19 — an open library of space data',
-      description: 'Sourced orbital elements, real asteroid shape models and launch tracking, tied to the LS19 physics simulator. Non-commercial.',
+      title: 'Space data: satellites, missions and asteroids · lookstar19',
+      description: (n) => `Over ${n.sats} active satellites, ${n.missions} missions since 1957 and ${n.shapes} asteroids in 3D, plus rockets, planets, astronauts, companies and telescopes, all sourced.`,
       hook: 'An open library of space data, built around a working simulator.',
-      sub: 'Every number on this site carries a source line. The asteroids and satellites here can be opened in LS19, a browser physics simulator of Earth–Moon missions, satellites and asteroids.',
-      findLabel: 'Find an object',
-      findHint: 'e.g. Apophis, 433, Bennu',
-      noMatch: (q) => `No object matches “${q}” in this library yet. The 33 objects here are the ones with real shape models.`,
-      results: (n) => `${n} ${n === 1 ? 'match' : 'matches'}`,
+      sub: (n) => `Over ${n.sats} active satellites, ${n.missions} missions since 1957 and ${n.shapes} asteroids in 3D, each number with its source. Asteroids and satellites can be opened in LS19, a browser physics simulator that also flies Earth–Moon missions.`,
+      findLabel: 'Search everything: telescopes, satellites, rockets, missions, planets, asteroids',
+      findHint: 'e.g. telescope, Hubble',
       openPage: 'Full record',
       modelsTitle: (n) => `${n} asteroids seen by radar or spacecraft`,
       modelsNote: (date) => `Shapes from ground-based radar and spacecraft imaging (NASA PDS Small Bodies Node, NASA Eyes). Orbits and physical data from the JPL Small-Body Database, retrieved ${date}.`,
@@ -78,8 +76,18 @@ const T = {
       unknownTitle: (veh) => `${veh || 'Unnamed'} launch`,
       unknownNote: (veh, prov) => `The operator has not announced the payload of this ${veh || ''} launch${prov ? ` by ${prov}` : ''}. Launch Library 2 lists the mission as “Unknown Payload”. Below is everything the source does state, plus inferences that are marked as such. No payload is guessed.`,
       notAnnounced: 'not announced',
-      prec: { exact: 'the minute', hour: 'the hour', day: 'the day', week: 'the week', month: 'the month', quarter: 'the quarter', half: 'the half-year', year: 'the year' },
-      partialNote: 'Part of the mission name is not yet confirmed: the source marks it with “TBD” or “?”.',
+      // kaynağın vermediği değer: element satırında ve tablo hücresinde
+      notStated: 'not stated by the source', blank: 'not stated', noPrev: 'none',
+      seeDescription: 'The source leaves this field empty; its own description is below.',
+      // görev adının kesin olmayan parçası (lib/gorevAdi.js) ve kaynağın yazdığı ad
+      doubt: {
+        group: () => 'Group number not confirmed', groupMissing: () => 'Group number not given yet', flightMissing: () => 'Launch number not given yet',
+        part: (x) => `“${x}” not confirmed`, missing: () => 'Part of the name not given yet', whole: () => 'Name not confirmed',
+      },
+      sourceName: (x) => `The source writes: “${x}”`,
+      precWindow: (len) => `the launch window (${len})`,
+      precWindowNote: 'The source gives the time itself only to the hour; its window is narrower.',
+      prec: { exact: 'the minute', hour: 'the hour', day: 'the day', week: 'the week', month: 'the month', quarter: 'the quarter', half: 'the half-year', year: 'the year', decade: 'the decade' },
       crewOf: (n) => `${n} crew`,
       flightN: (n) => `flight ${n}`,
       landingNone: 'no landing',
@@ -92,7 +100,7 @@ const T = {
       },
       f: {
         name: 'Name', type: 'Type', orbit: 'Target orbit', customers: 'Customer', programs: 'Programme', designator: 'International designator',
-        net: 'No earlier than', precision: 'Time known to', open: 'Window opens', close: 'Window closes', winLength: 'Window length', instant: 'instantaneous', local: 'Local time at the pad',
+        net: 'No earlier than', planned: 'Planned time', liftoff: 'Launch time', window: 'Launch window', precision: 'Time known to', open: 'Window opens', close: 'Window closes', winLength: 'Window length', instant: 'instantaneous', local: 'Local time at the pad',
         prob: 'Weather go probability', weather: 'Weather concerns', status: 'Status', statusDesc: 'Meaning', fail: 'Failure reason', updated: 'Record updated',
         orbitName: 'Orbit', abbrev: 'Abbreviation', typical: 'Typical for this orbit class', minInc: 'Lowest direct inclination from this pad',
         vName: 'Configuration', family: 'Family', variant: 'Variant', maker: 'Manufacturer', reusable: 'Reusable first stage', maiden: 'First flight',
@@ -381,7 +389,7 @@ const T = {
       title: 'Spacecraft',
       lead: (name, n) => (n === 1 ? `One mission has gone, or is going, to ${name}.` : `${n} missions have gone, or are going, to ${name}.`),
       flagVisited: 'Visited by spacecraft', flagPlanned: 'Spacecraft on the way', short: 'Mission',
-      sbLink: 'Mission trajectories around it in 3D, spacecraft pages and every recorded event →',
+      agencySite: 'Mission website', toT: 'Asteroids on its route', sbLink: 'Mission trajectories around it in 3D, spacecraft pages and every recorded event →',
       status: { done: 'Completed', active: 'Under way', planned: 'Planned' },
       role: 'What it did here', dates: 'Dates', when: 'Planned for', closest: 'Closest approach', launch: 'Launched',
       roles: { flyby: 'Flyby', rendezvous: 'Rendezvous', orbit: 'Orbit', impact: 'Impact', sample: 'Sample return' },
@@ -607,13 +615,21 @@ const T = {
       noteMol: 'Argument of perigee is set to 270° (apogee over the northern hemisphere), as for a Molniya orbit.',
     },
     olc: { title: 'What it measured', band: 'The pale band shows the uncertainty (1σ).', source: 'Source', csv: 'Download the data (CSV)', keys: 'Chart; the left and right arrow keys read out the values, Page Up and Page Down move faster.', hint: 'Touch the chart or move over it to read the values.' },
-    alt: { title: 'What it carries', res: 'Resolution', width: 'Width covered', fov: 'Field of view', source: 'Source', by: { b: 'Built by', d: 'Developed by', s: 'Supplied by' } },
+    alt: { title: 'What it carries', how: { title: 'How does it measure?', play: 'Play', stop: 'Stop', note: 'This shows the principle; sizes and colours are not real.',
+      on: { filter: 'Filters', detector: 'Detector', slit: 'Slit', grating: 'Grating', colours: 'Colours', brightness: 'Brightness', shutters: 'Shutters', spectra: 'Spectra', plain: 'Without grating', spread: 'With grating', warm: 'Warm', telescope: 'Telescope', guide: 'Guide star' },
+      kind: {
+        kamera: 'The detector only counts light; it does not see colour. So the camera takes one picture through each filter, and the pictures are combined into one afterwards.',
+        tayf: 'Light passes a narrow slit and a grating spreads it into its colours. Gases absorb certain colours; the dips in the curve tell which gases are there.',
+        kapak: 'A grid of tiny shutters stands in front of the light. Only the shutters over the chosen objects open, so the light of each is split separately, all at the same time.',
+        yariksiz: 'There is no slit. A grating slides into the light and every star in the picture stretches into its own small spectrum.',
+        soguk: 'A warm instrument glows in the mid-infrared itself and hides faint objects. MIRI is cooled to −266 °C, so its own glow fades and the sky shows.',
+        kilavuz: 'It watches a known star. When the telescope drifts, the star leaves the centre; the sensor measures by how much, and the telescope turns back.' } }, titleOf: (n) => `What ${n} carries`, viewer: (n) => `3D model: ${n}. Drag it or use the arrow keys to turn it.`, extent: 'Longest side', origin: { n: 'This is NASA’s own 3D model.', c: 'We drew it from published measurements and pictures; the details are approximate. Sources:' }, res: 'Resolution', width: 'Width covered', fov: 'Field of view', source: 'Source', by: { b: 'Built by', d: 'Developed by', s: 'Supplied by' } },
     tel: { pub: (d) => `Released ${d}`,
       title: (x) => (x.who ? `What ${x.who} ${x.ended ? 'saw' : 'sees'}` : x.ended ? 'What it saw' : 'What it sees'), lead: 'A few of the pictures it has released. Open one for a larger copy.', light: 'Light', colour: 'Colours', credit: 'Credit', original: 'Original and licence', pd: 'public domain', nasa: 'NASA image rules', resized: 'made smaller here',
       found: 'What it has found', soon: 'What is expected of it', archiveOpen: 'Its released data are kept in a public archive.', source: 'Source', archive: 'Look at the data yourself', archiveText: 'Its observations are kept in a public archive. Some are open only to the team that made them at first, and to everyone later.', open: (n) => `Open the ${n} archive`,
     },
     co: {
-      title: 'Space companies', searchGroup: 'Companies',
+      title: 'Space companies',
       description: 'Companies that build rockets, run satellites or make them: rockets, upcoming and recent launches, active satellites.',
       lead: (n) => `${n} companies that build rockets, run satellites or make them. Every count comes from records you can open on this site.`,
       pageDesc: (name, x) => `${name}: ${x}. Rockets, launches and satellites, with sources.`,
@@ -623,12 +639,12 @@ const T = {
       src: (d, w) => `Rockets, launches and satellites: GCAT, J. McDowell (CC BY 4.0), satellites as of ${d}. Company details: Wikidata (CC0), ${w}.`,
       facts: 'At a glance', rows: { founded: 'Founded', closed: 'Closed', hq: 'Headquarters', total: 'Launches of its rockets', success: 'Successful', own: 'Active satellites it runs', built: 'Active satellites it built', progs: 'Some of the satellite programmes' },
       rockets: 'Rockets', cols: { rocket: 'Rocket', total: 'Launches', success: 'Successful', first: 'First', last: 'Last' },
-      next: 'Next launches', nextNone: (n) => `None among the next ${n} launches worldwide.`, nextFail: 'The launch schedule could not be read just now.', nextAll: 'All upcoming launches',
-      last: 'Latest launches', sats: 'Newest active satellites', satsBuilt: 'Newest active satellites it built', satsLead: (d) => `From the weekly catalogue copy of ${d}, newest launch first.`, satsAll: 'All in the catalogue:',
+      next: 'Next launches', nextNone: (n) => `None among the next ${n} launches worldwide.`, nextT: 'Upcoming launches', nextMore: (n) => `${n} more`, nextFail: 'The launch schedule could not be read just now.', nextAll: 'All upcoming launches',
+      last: 'Latest launches', sats: 'Newest active satellites', satsBuiltAll: 'Every satellite it built in the catalogue:', satsBuilt: 'Newest active satellites it built', satsLead: (d) => `From the weekly catalogue copy of ${d}, newest launch first.`, satsAll: 'All in the catalogue:',
       srcGcat: (d, s) => [d ? `Rockets and launches, ${d}` : null, s ? `active satellites, ${s}` : null].filter(Boolean).join('; ').replace(/^a/, 'A') + ':', srcNext: 'Next launches:', srcWd: (d) => `Founding year, headquarters and website, ${d}:`, link: 'Space companies',
     },
     gvp: {
-      title: 'Mission programmes', kicker: 'Programme', back: 'Missions', all: 'All programmes', searchGroup: 'Mission programmes',
+      title: 'Mission programmes', kicker: 'Programme', back: 'Missions', all: 'All programmes',
       link: 'Mission programmes: Apollo, Soyuz, Starlink and more',
       description: 'Spaceflight programmes from Mercury and Apollo to Voyager, Chang’e and Starlink: every launch by programme, with flights, years, success rate, rockets.',
       lead: (n, f) => `${n} programmes group ${f} launches of the catalogue into crewed spaceflight, robotic exploration, cargo ships and satellite constellations. Each page lists every launch of the programme, with its years, rockets and outcomes.`,
@@ -729,10 +745,12 @@ const T = {
     },
     search: {
       ...KABUK.en.search,                                              // label, ph, loading, error
-      groups: { ast: 'Asteroids with shape models', jpl: 'All asteroids (JPL)', sat: 'Satellites', pl: 'Planets and the Moon', mo: 'Moons of the planets', ms: 'Missions', as: 'Astronauts', sb: 'Small bodies visited', cr: 'Planetary spacecraft', rk: 'Rockets', co: 'Companies', ls: 'Launch sites', page: 'Pages' },
+      groups: { ornek: 'Examples', te: 'Space telescopes', satcat: 'All satellites (CelesTrak)', al: 'Instruments', pr: 'Mission programmes', lc: 'Upcoming launches', cc: 'Countries', ast: 'Asteroids with shape models', jpl: 'All asteroids (JPL)', sat: 'Satellites', pl: 'Planets and the Moon', mo: 'Moons of the planets', ms: 'Missions', as: 'Astronauts', sb: 'Small bodies visited', cr: 'Planetary spacecraft', rk: 'Rockets', co: 'Companies', ls: 'Launch sites', page: 'Pages' },
       catalog: (q) => `All asteroids matching “${q}”`,
       launches: (q) => `Upcoming launches matching “${q}”`,
-      none: (q) => `Nothing in the library matches “${q}”.`,
+      all: (group) => `${group}: full list`,
+      searching: 'Searching the live catalogues…',
+      none: (q) => `Nothing on this site matches “${q}”. Try a name, a number, or a type such as telescope, rocket or moon.`,
       failed: (q) => `Nothing in the local library matches “${q}”, and the live catalogue is not responding right now. Try again in a moment.`,
       partial: 'The live catalogue is not responding right now: only the local library was searched.',
       results: (n) => `${n} ${n === 1 ? 'result' : 'results'}`,
@@ -883,7 +901,7 @@ const T = {
       all: (n) => say(n, 'satellite'), high: 'High',
       back: 'All satellites',
       find: 'Name, NORAD or COSPAR', ph: 'ISS, 25544, 1998-067A, Türksat',
-      state: 'Country', owner: 'Operator', prog: 'Programme', regime: 'Orbit', model: 'NASA 3D model', cizim: 'Our own 3D drawing',
+      state: 'Country', owner: 'Operator', maker: 'Manufacturer', prog: 'Programme', regime: 'Orbit', model: 'NASA 3D model', cizim: 'Our own 3D drawing',
       program: 'Programme (GCAT)', use: 'Used for (GCAT)', whyTitle: 'What it is for',
       cols: { norad: 'NORAD', name: 'Satellite', cospar: 'COSPAR', owner: 'Operator', state: 'Country', launched: 'Launched', regime: 'Orbit', alt: 'Perigee × apogee (km)', i: 'i (°)', period: 'Period (min)', mass: 'Mass (kg)' },
       page: (p, n) => `Page ${p} of ${n}`, prev: 'Previous', next: 'Next',
@@ -904,7 +922,7 @@ const T = {
         ref: 'Dimensions checked against:',
       },
       srcGcat: (upd, ext) => `Spacecraft and launch: GCAT, J. McDowell (planet4589.org), CC BY 4.0; catalogue of ${upd}, extracted ${ext}.`,
-      searchGroup: 'All satellites (CelesTrak)', searchAll: (q) => `All satellites matching “${q}”`,
+      searchAll: (q) => `All satellites matching “${q}”`,
       metaDesc: (name, norad, cospar, reg, hp, ha, i) => `${name} (NORAD ${norad}${cospar ? `, COSPAR ${cospar}` : ''}): ${reg}, ${hp} × ${ha} km, i = ${i}°. Mean elements from CelesTrak; spacecraft data from GCAT.`,
       errTitle: 'The orbit data is not loading', errBody: 'This record is built on request from CelesTrak’s element sets (LS19’s two-hourly copy), and the copy could not be read just now. Try again in a moment.',
     },
@@ -981,7 +999,7 @@ const T = {
       where: 'Destination', sb: 'Small bodies', ph: 'Spacecraft, part or operator',
       cols: { launch: 'Launch', name: 'Spacecraft', country: 'Country', owner: 'Operator', where: 'Destination' },
       homeLink: 'All planetary missions, by country',
-      searchGroup: 'Countries', searchWhat: { sat: 'satellites', rk: 'rockets', cr: 'planetary missions' },
+      searchWhat: { sat: 'satellites', rk: 'rockets', cr: 'planetary missions' },
       src: (g) => `Spacecraft, owners and countries: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}.`,
     },
   },
@@ -992,14 +1010,12 @@ const T = {
     nav: { asteroids: 'Asteroitler', planets: 'Gezegenler', missions: 'Görevler', satellites: 'Uydular', rockets: 'Roketler', launches: 'Fırlatmalar', sites: 'Üsler', companies: 'Şirketler', sources: 'Kaynaklar', ls19: 'LS19’u aç', main: 'Ana menü', close: 'Menüyü kapat', home: 'Ana sayfa', crumb: 'Sayfa yolu' },
     skip: KABUK.tr.skip,
     home: {
-      title: 'lookstar19 — açık uzay verisi kütüphanesi',
-      description: 'Kaynaklı yörünge öğeleri, gerçek asteroit şekil modelleri ve fırlatma takibi; LS19 fizik simülasyonuna bağlı. Ticari değil.',
+      title: 'Açık uzay verisi: uydu, görev ve asteroitler · lookstar19',
+      description: (n) => `${n.sats}’den fazla etkin uydu, 1957’den bugüne ${n.missions} görev, ${n.shapes} asteroidin 3B şekli; roketler, gezegenler, astronotlar, şirketler, teleskoplar. Hepsi kaynaklı.`,
       hook: 'Çalışan bir simülasyonun çevresinde kurulmuş açık bir uzay verisi kütüphanesi.',
-      sub: 'Bu sitedeki her sayının bir kaynak satırı var. Asteroitler ve uydular, Dünya–Ay görevlerini, uyduları ve asteroitleri tarayıcıda canlandıran fizik simülasyonu LS19’da açılabilir.',
-      findLabel: 'Cisim bul',
-      findHint: 'ör. Apophis, 433, Bennu',
-      noMatch: (q) => `Bu kütüphanede “${q}” ile eşleşen bir cisim henüz yok. Buradaki 33 cisim, gerçek şekil modeli olanlar.`,
-      results: (n) => `${n} eşleşme`,
+      sub: (n) => `${n.sats}’den fazla etkin uydu, 1957’den bugüne ${n.missions} görev ve ${n.shapes} asteroidin 3B şekli; her sayının kaynağı yazılı. Asteroitler ve uydular, Dünya–Ay görevlerini de tarayıcıda canlandıran fizik simülasyonu LS19’da açılabilir.`,
+      findLabel: 'Her şeyde ara: teleskoplar, uydular, roketler, görevler, gezegenler, asteroitler',
+      findHint: 'ör. teleskop, Hubble',
       openPage: 'Tam kayıt',
       modelsTitle: (n) => `Radarın ya da uzay araçlarının gördüğü ${n} asteroit`,
       modelsNote: (date) => `Şekiller yer tabanlı radar ve uzay aracı görüntülerinden (NASA PDS Küçük Cisimler Düğümü, NASA Eyes). Yörünge ve fiziksel veri JPL Küçük Cisimler Veritabanı’ndan, ${date} tarihinde alındı.`,
@@ -1054,8 +1070,16 @@ const T = {
       unknownTitle: (veh) => `${veh || 'Adsız'} fırlatması`,
       unknownNote: (veh, prov) => `İşletmeci bu ${veh || ''} fırlatmasının${prov ? ` (${prov})` : ''} faydalı yükünü açıklamadı. Launch Library 2 görevi “Unknown Payload” (bilinmeyen yük) olarak listeliyor. Aşağıda kaynağın verdiği her bilgi ve açıkça işaretlenmiş çıkarımlar var. Hiçbir yük tahmin edilmez.`,
       notAnnounced: 'açıklanmadı',
-      prec: { exact: 'dakika', hour: 'saat', day: 'gün', week: 'hafta', month: 'ay', quarter: 'çeyrek yıl', half: 'yarım yıl', year: 'yıl' },
-      partialNote: 'Görev adının bir kısmı henüz kesin değil: kaynak onu “TBD” ya da “?” ile işaretliyor.',
+      notStated: 'kaynak yazmıyor', blank: 'belirtilmemiş', noPrev: 'yok',
+      seeDescription: 'Kaynak bu alanı boş bırakmış; kendi açıklaması aşağıda.',
+      doubt: {
+        group: () => 'Grup numarası doğrulanmadı', groupMissing: () => 'Grup numarası henüz yazılmadı', flightMissing: () => 'Fırlatma sırası henüz yazılmadı',
+        part: (x) => `“${x}” doğrulanmadı`, missing: () => 'Adın bir kısmı henüz yazılmadı', whole: () => 'Ad doğrulanmadı',
+      },
+      sourceName: (x) => `Kaynağın yazdığı ad: “${x}”`,
+      precWindow: (len) => `fırlatma penceresi (${len})`,
+      precWindowNote: 'Kaynak anın kendisini yalnız saat düzeyinde veriyor; penceresi daha dar.',
+      prec: { exact: 'dakika', hour: 'saat', day: 'gün', week: 'hafta', month: 'ay', quarter: 'çeyrek yıl', half: 'yarım yıl', year: 'yıl', decade: 'on yıl' },
       crewOf: (n) => `${n} kişilik mürettebat`,
       flightN: (n) => `${n}. uçuş`,
       landingNone: 'iniş yok',
@@ -1068,7 +1092,7 @@ const T = {
       },
       f: {
         name: 'Ad', type: 'Tür', orbit: 'Hedef yörünge', customers: 'Müşteri', programs: 'Program', designator: 'Uluslararası tanıtıcı',
-        net: 'En erken', precision: 'Zamanın kesinliği', open: 'Pencere açılışı', close: 'Pencere kapanışı', winLength: 'Pencere süresi', instant: 'anlık', local: 'Rampada yerel saat',
+        net: 'En erken', planned: 'Planlanan an', liftoff: 'Fırlatma anı', window: 'Fırlatma penceresi', precision: 'Zamanın kesinliği', open: 'Pencere açılışı', close: 'Pencere kapanışı', winLength: 'Pencere süresi', instant: 'anlık', local: 'Rampada yerel saat',
         prob: 'Hava koşulu uygunluk olasılığı', weather: 'Olumsuz hava koşulları', status: 'Durum', statusDesc: 'Anlamı', fail: 'Başarısızlık nedeni', updated: 'Kayıt güncellendi',
         orbitName: 'Yörünge', abbrev: 'Kısaltma', typical: 'Bu yörünge sınıfında tipik', minInc: 'Bu rampadan doğrudan en düşük eğim',
         vName: 'Yapılandırma', family: 'Aile', variant: 'Sürüm', maker: 'Üretici', reusable: 'Yeniden kullanılabilir ilk kademe', maiden: 'İlk uçuş',
@@ -1356,7 +1380,7 @@ const T = {
       title: 'Uzay görevleri',
       lead: (name, n) => (n === 1 ? 'Bu cisme bir uzay görevi gitti ya da gidiyor.' : `Bu cisme ${n} uzay görevi gitti ya da gidiyor.`),
       flagVisited: 'Uzay aracı gitti', flagPlanned: 'Uzay aracı yolda', short: 'Görev',
-      sbLink: 'Çevresindeki görev yolları 3B, araç sayfaları ve kayıtlı bütün olaylar →',
+      agencySite: 'Görevin sitesi', toT: 'Gittiği asteroitler', sbLink: 'Çevresindeki görev yolları 3B, araç sayfaları ve kayıtlı bütün olaylar →',
       status: { done: 'Tamamlandı', active: 'Sürüyor', planned: 'Planlanıyor' },
       role: 'Burada yaptığı', dates: 'Tarihler', when: 'Planlanan', closest: 'En yakın geçiş', launch: 'Fırlatma',
       roles: { flyby: 'Yakın geçiş', rendezvous: 'Buluşma', orbit: 'Yörünge', impact: 'Çarpma', sample: 'Örnek getirme' },
@@ -1581,13 +1605,21 @@ const T = {
       noteMol: 'Yerberi açısı 270° alındı (yeröte kuzey yarıkürede), Molniya yörüngelerindeki gibi.',
     },
     olc: { title: 'Ne ölçtü', band: 'Açık renkli kuşak ölçümün belirsizliği (1σ).', source: 'Kaynak', csv: 'Veriyi indir (CSV)', keys: 'Grafik; sol ve sağ ok tuşları değerleri okur, Page Up ve Page Down daha hızlı ilerler.', hint: 'Değerleri okumak için grafiğe dokun ya da üzerinde gezin.' },
-    alt: { title: 'Taşıdığı aletler', res: 'Çözünürlük', width: 'Gördüğü genişlik', fov: 'Görüş alanı', source: 'Kaynak', by: { b: 'Yapan', d: 'Geliştiren', s: 'Sağlayan' } },
+    alt: { title: 'Taşıdığı aletler', how: { title: 'Nasıl ölçer?', play: 'Oynat', stop: 'Durdur', note: 'Çalışma ilkesini gösterir; boylar ve renkler gerçek değildir.',
+      on: { filter: 'Süzgeçler', detector: 'Algılayıcı', slit: 'Yarık', grating: 'Kırınım ağı', colours: 'Renkler', brightness: 'Parlaklık', shutters: 'Kapaklar', spectra: 'Tayflar', plain: 'Ağ yokken', spread: 'Ağ varken', warm: 'Ilık', telescope: 'Teleskop', guide: 'Kılavuz yıldız' },
+      kind: {
+        kamera: 'Algılayıcı yalnız ışığı sayar, renk görmez. Bu yüzden kamera her süzgeçle ayrı bir kare çeker, kareler sonradan tek görüntüde birleşir.',
+        tayf: 'Işık ince bir yarıktan geçer, kırınım ağı onu renklerine ayırır. Gazlar belli renkleri soğurur; eğrideki çukurlar hangi gazların olduğunu söyler.',
+        kapak: 'Işığın önünde minik kapaklardan bir ızgara durur. Yalnız seçilen cisimlerin kapağı açılır; her birinin ışığı aynı anda ama ayrı ayrı renklerine ayrılır.',
+        yariksiz: 'Yarık yoktur. Işığın önüne kırınım ağı girer ve görüntüdeki her yıldız kendi küçük tayfına uzar.',
+        soguk: 'Ilık bir alet orta kızılötesinde kendisi parlar ve sönük cisimleri örter. MIRI −266 °C’ye soğutulur; kendi parıltısı söner, gök görünür.',
+        kilavuz: 'Bilinen bir yıldızı izler. Teleskop kayınca yıldız ortadan kaçar; algılayıcı ne kadar kaçtığını ölçer, teleskop geri döner.' } }, titleOf: (n) => `${n}: taşıdığı aletler`, viewer: (n) => `3B model: ${n}. Sürükleyerek ya da ok tuşlarıyla çevir.`, extent: 'En uzun kenarı', origin: { n: 'Bu, NASA’nın kendi 3B modeli.', c: 'Yayımlanmış ölçü ve resimlere göre biz çizdik; ayrıntılar yaklaşıktır. Kaynaklar:' }, res: 'Çözünürlük', width: 'Gördüğü genişlik', fov: 'Görüş alanı', source: 'Kaynak', by: { b: 'Yapan', d: 'Geliştiren', s: 'Sağlayan' } },
     tel: { pub: (d) => `Yayımlanma: ${d}`,
       title: (x) => `${x.who ? `${x.who} ne` : 'Ne'} ${x.ended ? 'gördü' : 'görüyor'}`, lead: 'Yayımlanan görüntülerinden birkaçı. Büyük kopyası için birine dokun.', light: 'Işık', colour: 'Renkler', credit: 'Hazırlayan', original: 'Özgünü ve lisansı', pd: 'kamu malı', nasa: 'NASA görüntü kuralları', resized: 'burada küçültüldü',
       found: 'Ne buldu', soon: 'Ondan ne bekleniyor', archiveOpen: 'Yayımlanan verileri herkese açık bir arşivde duruyor.', source: 'Kaynak', archive: 'Veriye kendin bak', archiveText: 'Gözlemleri herkese açık bir arşivde duruyor. Bir kısmı önce yalnız gözlemi yapan ekibe, sonra herkese açılıyor.', open: (n) => `${n} arşivini aç`,
     },
     co: {
-      title: 'Uzay şirketleri', searchGroup: 'Şirketler',
+      title: 'Uzay şirketleri',
       description: 'Roket yapan, uydu işleten ya da uydu üreten şirketler: roketleri, sıradaki ve son fırlatmaları, etkin uyduları.',
       lead: (n) => `Roket yapan, uydu işleten ya da uydu üreten ${n} şirket. Her sayı, bu sitede açabileceğin kayıtlardan geliyor.`,
       pageDesc: (name, x) => `${name}: ${x}. Roketleri, fırlatmaları ve uyduları, kaynaklarıyla.`,
@@ -1597,12 +1629,12 @@ const T = {
       src: (d, w) => `Roketler, fırlatmalar ve uydular: GCAT, J. McDowell (CC BY 4.0), uydular ${d} itibarıyla. Şirket bilgileri: Wikidata (CC0), ${w}.`,
       facts: 'Bir bakışta', rows: { founded: 'Kuruluş', closed: 'Kapanış', hq: 'Merkez', total: 'Roketlerinin fırlatması', success: 'Başarılı', own: 'İşlettiği etkin uydu', built: 'Ürettiği etkin uydu', progs: 'Uydu programlarından bazıları' },
       rockets: 'Roketleri', cols: { rocket: 'Roket', total: 'Fırlatma', success: 'Başarılı', first: 'İlk', last: 'Son' },
-      next: 'Sıradaki fırlatmaları', nextNone: (n) => `Dünyadaki sıradaki ${n} fırlatmanın arasında yok.`, nextFail: 'Fırlatma takvimi şu an okunamadı.', nextAll: 'Bütün yaklaşan fırlatmalar',
-      last: 'Son fırlatmaları', sats: 'En yeni etkin uyduları', satsBuilt: 'Ürettiği en yeni etkin uydular', satsLead: (d) => `Haftalık katalog kopyasından (${d}); en son fırlatılan önce.`, satsAll: 'Katalogdaki hepsi:',
+      next: 'Sıradaki fırlatmaları', nextNone: (n) => `Dünyadaki sıradaki ${n} fırlatmanın arasında yok.`, nextT: 'Yaklaşan fırlatmaları', nextMore: (n) => `${n} fırlatma daha`, nextFail: 'Fırlatma takvimi şu an okunamadı.', nextAll: 'Bütün yaklaşan fırlatmalar',
+      last: 'Son fırlatmaları', sats: 'En yeni etkin uyduları', satsBuiltAll: 'Katalogda ürettiği bütün uydular:', satsBuilt: 'Ürettiği en yeni etkin uydular', satsLead: (d) => `Haftalık katalog kopyasından (${d}); en son fırlatılan önce.`, satsAll: 'Katalogdaki hepsi:',
       srcGcat: (d, s) => [d ? `Roketler ve fırlatmalar, ${d}` : null, s ? `etkin uydular, ${s}` : null].filter(Boolean).join('; ').replace(/^e/, 'E') + ':', srcNext: 'Sıradaki fırlatmalar:', srcWd: (d) => `Kuruluş yılı, merkez ve internet adresi, ${d}:`, link: 'Uzay şirketleri',
     },
     gvp: {
-      title: 'Görev programları', kicker: 'Program', back: 'Görevler', all: 'Bütün programlar', searchGroup: 'Görev programları',
+      title: 'Görev programları', kicker: 'Program', back: 'Görevler', all: 'Bütün programlar',
       link: 'Görev programları: Apollo, Soyuz, Starlink ve daha fazlası',
       description: 'Mercury ve Apollo’dan Voyager, Chang’e ve Starlink’e uzay programları: programa göre her fırlatma; uçuş sayısı, yıllar, başarı oranı ve roketler.',
       lead: (n, f) => `${n} program, katalogdaki ${f} fırlatmayı insanlı uçuş, robotik keşif, yük gemileri ve uydu takımyıldızları olarak gruplar. Her sayfa, programın bütün fırlatmalarını yılları, roketleri ve sonuçlarıyla listeler.`,
@@ -1703,10 +1735,12 @@ const T = {
     },
     search: {
       ...KABUK.tr.search,                                              // label, ph, loading, error
-      groups: { ast: 'Şekil modeli olan asteroitler', jpl: 'Tüm asteroitler (JPL)', sat: 'Uydular', pl: 'Gezegenler ve Ay', mo: 'Gezegenlerin uyduları', ms: 'Görevler', as: 'Astronotlar', sb: 'Görevlerin gittiği küçük cisimler', cr: 'Gezegen araçları', rk: 'Roketler', co: 'Şirketler', ls: 'Fırlatma üsleri', page: 'Sayfalar' },
+      groups: { ornek: 'Örnekler', te: 'Uzay teleskopları', satcat: 'Tüm uydular (CelesTrak)', al: 'Aletler', pr: 'Görev programları', lc: 'Yaklaşan fırlatmalar', cc: 'Ülkeler', ast: 'Şekil modeli olan asteroitler', jpl: 'Tüm asteroitler (JPL)', sat: 'Uydular', pl: 'Gezegenler ve Ay', mo: 'Gezegenlerin uyduları', ms: 'Görevler', as: 'Astronotlar', sb: 'Görevlerin gittiği küçük cisimler', cr: 'Gezegen araçları', rk: 'Roketler', co: 'Şirketler', ls: 'Fırlatma üsleri', page: 'Sayfalar' },
       catalog: (q) => `“${q}” ile eşleşen tüm asteroitler`,
       launches: (q) => `“${q}” ile eşleşen yaklaşan fırlatmalar`,
-      none: (q) => `Kütüphanede “${q}” ile eşleşen bir şey yok.`,
+      all: (group) => `${group}: bütün liste`,
+      searching: 'Canlı kataloglar aranıyor…',
+      none: (q) => `Bu sitede “${q}” ile eşleşen bir şey yok. Bir ad, numara ya da teleskop, roket, uydu gibi bir tür dene.`,
       failed: (q) => `Yerel kütüphanede “${q}” ile eşleşen bir şey yok; canlı katalog da şu an yanıt vermiyor. Biraz sonra yeniden dene.`,
       partial: 'Canlı katalog şu an yanıt vermiyor: yalnız yerel kütüphane arandı.',
       results: (n) => `${n} sonuç`,
@@ -1850,13 +1884,13 @@ const T = {
     },
     satcat: {
       title: 'Tüm uydular',
-      description: 'CelesTrak’ın etkin listesindeki yaklaşık 17.000 uydu, her biri kendi kaydıyla: ortalama yörünge, türetilmiş değerler, GCAT’ten uydu ve fırlatma bilgisi, tarihçe.',
+      description: 'CelesTrak’ta etkin görünen yaklaşık 17.000 uydu, her biri kendi kaydıyla: ortalama yörünge, türetilmiş değerler, GCAT’ten uydu ve fırlatma bilgisi, tarihçe.',
       lead: 'CelesTrak’ın “etkin” kümesindeki her uydu: yörüngede olan ve çalışır durumda izlenen yükler. Ad, NORAD numarası ya da COSPAR kimliğiyle ara ya da yörüngeye, ülkeye, işletmeciye veya programa göre süz. Her biri en son öğe kümesinden kurulan bir kayıt açar; NASA 3B modeli olanlar tam sayfalarını açar.',
       total: (n, d) => `CelesTrak etkin kümesinde ${n} uydu${d ? `, ${d} kopyası` : ''}`,
       all: (n) => `${n} uydu`, high: 'Yüksek',
       back: 'Tüm uydular',
       find: 'Ad, NORAD ya da COSPAR', ph: 'ISS, 25544, 1998-067A, Türksat',
-      state: 'Ülke', owner: 'İşletmeci', prog: 'Program', regime: 'Yörünge', model: 'NASA 3B modeli olan', cizim: 'Bizim 3B çizimimiz olan',
+      state: 'Ülke', owner: 'İşletmeci', maker: 'Üretici', prog: 'Program', regime: 'Yörünge', model: 'NASA 3B modeli olan', cizim: 'Bizim 3B çizimimiz olan',
       program: 'Program (GCAT)', use: 'Kullanım alanı (GCAT)', whyTitle: 'Ne için kullanılır',
       cols: { norad: 'NORAD', name: 'Uydu', cospar: 'COSPAR', owner: 'İşletmeci', state: 'Ülke', launched: 'Fırlatma', regime: 'Yörünge', alt: 'Yerberi × yeröte (km)', i: 'i (°)', period: 'Dönem (dk)', mass: 'Kütle (kg)' },
       page: (p, n) => `Sayfa ${p} / ${n}`, prev: 'Önceki', next: 'Sonraki',
@@ -1877,7 +1911,7 @@ const T = {
         ref: 'Ölçülerin karşılaştırıldığı belge:',
       },
       srcGcat: (upd, ext) => `Uydu ve fırlatma: GCAT, J. McDowell (planet4589.org), CC BY 4.0; ${upd} kataloğu, ${ext} tarihinde çıkarıldı.`,
-      searchGroup: 'Tüm uydular (CelesTrak)', searchAll: (q) => `“${q}” ile eşleşen tüm uydular`,
+      searchAll: (q) => `“${q}” ile eşleşen tüm uydular`,
       metaDesc: (name, norad, cospar, reg, hp, ha, i) => `${name} (NORAD ${norad}${cospar ? `, COSPAR ${cospar}` : ''}): ${reg}, ${hp} × ${ha} km, i = ${i}°. Ortalama öğeler CelesTrak’tan; uydu bilgisi GCAT’ten.`,
       errTitle: 'Yörünge verisi yüklenmiyor', errBody: 'Bu kayıt istendiğinde CelesTrak öğe kümelerinden (LS19’un 2 saatlik kopyası) kurulur ve kopya az önce okunamadı. Biraz sonra yeniden dene.',
     },
@@ -1954,7 +1988,7 @@ const T = {
       where: 'Hedef', sb: 'Küçük cisimler', ph: 'Araç, parça ya da işletmeci',
       cols: { launch: 'Fırlatma', name: 'Uzay aracı', country: 'Ülke', owner: 'İşletmeci', where: 'Hedef' },
       homeLink: 'Ülkelere göre bütün gezegen görevleri',
-      searchGroup: 'Ülkeler', searchWhat: { sat: 'uydular', rk: 'roketler', cr: 'gezegen görevleri' },
+      searchWhat: { sat: 'uydular', rk: 'roketler', cr: 'gezegen görevleri' },
       src: (g) => `Uzay araçları, sahipleri ve ülkeleri: GCAT, J. McDowell (planet4589.org), CC BY 4.0, ${g}.`,
     },
   },
@@ -2029,17 +2063,19 @@ export function dateText(lang, s, { utc = true } = {}) {
   const x = dateTime(lang, `${m[1]}-${m[2]}-${m[3]}T${m[4]}Z`); return utc ? x : x.replace(/ UTC$/, '');
 }
 // fırlatma tarihi kaynağın kesinliğinde: kesin → "27 Nov 2026, 00:05 UTC"; saat → "27 Nov 2026, ~13:00 UTC"; gün → "27 Nov 2026";
-// hafta → "week of 23 Nov 2026"; ay → "December 2026"; çeyrek → "Q4 2026"; yarıyıl → "H1 2027"; yıl → "2027"
+// hafta → "week of 23 Nov 2026"; ay → "December 2026"; çeyrek → "Q4 2026"; yarıyıl → "H1 2027"; yıl → "2027"; on yıl → "2020–2029".
+// Saat kesinliğinde kaynağın yazdığı an "~" ile durur (00:50 → ~00:50); aşağı yuvarlanırsa pencerenin dışına düşüyordu
 export function netLabel(lang, iso, p) {
   const d = new Date(iso); if (Number.isNaN(+d)) return null;
   const k = (p && p.kind) || 'exact', tr = lang === 'tr', y = d.getUTCFullYear();
   if (k === 'exact') return dateTime(lang, iso);
-  if (k === 'hour') return `${date(lang, iso)}${tr ? '' : ','} ~${String(d.getUTCHours()).padStart(2, '0')}:00 UTC`;
+  if (k === 'hour') return `${date(lang, iso)}${tr ? '' : ','} ~${dateTime(lang, iso).slice(-9)}`;
   if (k === 'day') return date(lang, iso);
   if (k === 'week') { const s = new Date(Date.UTC(y, d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7))).toISOString(); return tr ? `${date(lang, s)} haftası` : `week of ${date(lang, s)}`; }
   if (k === 'month') return new Intl.DateTimeFormat(LOC[lang], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
   if (k === 'quarter') return tr ? `${y} ${p.part}. çeyrek` : `Q${p.part} ${y}`;
   if (k === 'half') return tr ? `${y} ${p.part === 1 ? 'ilk' : 'ikinci'} yarı` : `H${p.part} ${y}`;
+  if (k === 'decade') { const on = y - (y % 10); return `${on}–${on + 9}`; }
   return String(y);
 }
 // Türkçede kendi adlarımız; İngilizcede JPL’nin adı, ad yerine yalnız kod geldiyse (katalog listesi) bizim adımız
@@ -2083,7 +2119,9 @@ export const LL2_TR = {
   },
   place: { 'Pacific Ocean': 'Pasifik Okyanusu', 'Atlantic Ocean': 'Atlas Okyanusu', 'Indian Ocean': 'Hint Okyanusu', 'Gulf of Mexico': 'Meksika Körfezi' },
 };
-// lang 'tr' ise tablodaki karşılık, yoksa kaynağın adı (fallback)
+// İngilizcede yalnız neyin belirsiz olduğunu söylemeyen durum adları değişir ("To Be Determined")
+const LL2_EN = { status: { TBD: 'Date not set', TBC: 'Date awaiting confirmation' } };
+// tablodaki karşılık, yoksa kaynağın adı (fallback)
 // Vikipedi bağlantısının adı ve maddenin dili (adresin alt alanından): "Vikipedi (İngilizce)" · "Wikipedia", "Wikipedia (French)"
 export function wikiName(lang, url) {
   const k = (/^https?:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\//.exec(url || '') || [])[1] || 'en', ad = lang === 'tr' ? 'Vikipedi' : 'Wikipedia';
@@ -2105,4 +2143,4 @@ export function padPlace(lang, loc) {
   const y = YER.find(([re]) => re.test(loc)), u = YER_ULKE.find(([re]) => re.test(loc)); if (!y) return loc;
   return `${y[1]}${u ? `, ${u[1] === 'US' ? 'ABD' : new Intl.DisplayNames(['tr'], { type: 'region' }).of(u[1])}` : ''}`;
 }
-export const ll2tr = (lang, table, key, fallback = key) => (lang === 'tr' && key && LL2_TR[table] && LL2_TR[table][key]) || fallback || key || null;
+export const ll2tr = (lang, table, key, fallback = key) => (lang === 'tr' ? LL2_TR : LL2_EN)[table]?.[key] || fallback || key || null;

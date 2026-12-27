@@ -1,6 +1,7 @@
 // büyük uydu kaydı: fiziksel veriler (JPL GM ve yarıçaptan türetilenler işaretli), yörünge, keşif, dokulu küre ya da şekil modeli (NASA Eyes),
 // kendi etki alanına giren uzay araçları (GCAT), kaynaklar
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -51,7 +52,7 @@ export default async function Moon({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/${slug}/${moon}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{P.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/planets/${slug}#mo-h`}>{planet}</Link></nav>
+        <Crumb lang={lang} path={[['/planets', P.back], [`/planets/${slug}#mo-h`, planet]]} here={m.name} />
         <header className="rec__head">
           <h1 className="rec__title">{m.name}</h1>
           <p className="rec__des"><span>{M.of(planet)}</span>{m.n ? <span className="mono">{`${planet} ${m.n}`}</span> : null}{ms.length ? <a className="flag flag--cobalt" href="#ms-h">{P.missionsN(ms.length)}</a> : null}</p>

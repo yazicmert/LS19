@@ -96,3 +96,15 @@ python3 tools/uydu_tipleri.py -- /tmp/tip [anahtar …]      # GRUP=rus … yaln
 npm ci --prefix tools/model && node tools/model/tip_sikistir.mjs /tmp/tip web/models/tip
 node tools/varliklar.mjs paketle                           # yeni 'tip' paketi ve bildirim
 ```
+
+## Teleskop aletleri (`site/public/alet/*.glb`)
+
+Uzay teleskoplarının tek tek aletleri; git'te durur (16 model, 0,9 MB). Hangi alete ait olduğu, ne göründüğü ve kaynağı `site/data/uydu-alet.json` içinde `g` alanındadır (`t`: `n` NASA'nın modeli, `c` bizim çizim).
+
+- `tools/alet/kesim.py`: NASA 3D Resources'taki Hubble, SDO ve Fermi modellerinden aleti ayırır; biçime dokunmaz.
+- `tools/alet/cizim.py`: yerleşimi yayımlanmış olanları çizer (ACIS, HRC, HETG, LAT, NIRSpec yarık düzlemi, Gaia, Euclid ve Roman odak düzlemleri). Parça sayısı, boyu ve aralığı kaynaktandır; taşıyıcı plakalar ve kalınlıklar temsilidir.
+- Yerleşimi bulunamayan alet çizilmez (LETG, COS dışındaki kapalı kutular, Solar Orbiter ve Planck aletleri gibi).
+
+```bash
+python3 tools/alet/cizim.py /tmp/alet && node tools/model/tip_sikistir.mjs /tmp/alet site/public/alet
+```

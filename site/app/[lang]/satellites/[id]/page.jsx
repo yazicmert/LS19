@@ -1,6 +1,7 @@
 // 3B modeli olan uydunun kaydı. Yörünge GP kopyasındaki son elementlerden (liveModelSat; ISR 6 saat); kopya okunamazsa ya da uydu etkin kümeden
 // çıkmışsa haftalık dosyadaki elementler, yaşı ve nedeni yazılarak. Bölümler: başlık (ad, NORAD, COSPAR, yörünge bölgesi); ortalama yörünge ve türetilmiş değerler; uydu (GCAT); fırlatma; 3B model; kaynaklar
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound, redirect } from 'next/navigation';
 import TelescopeOutput from '@/components/TelescopeOutput';
 import Instruments from '@/components/Instruments';
@@ -55,7 +56,7 @@ export default async function Satellite({ params }) {
     <>
       <Masthead lang={lang} current="satellites" altPath={`/satellites/${s.id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/satellites?model=1`}>{S.back}</Link></nav>
+        <Crumb lang={lang} path={[['/satellites?model=1', S.back]]} here={name} />
         <header className="rec__head">
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des">

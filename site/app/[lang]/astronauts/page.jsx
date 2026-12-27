@@ -1,6 +1,7 @@
 // astronotlar dizini: uzaya çıkan herkes (data/insanli.json; The Space Devs, Launch Library 2), ülke, durum ve tür süzgeçleriyle. Uzaya
 // çıkmamış olanlar (seçilip uçmayanlar, uçuşu 80 km'ye varmayanlar) "uzaya çıkmış" süzgeci kapatılınca görünür, sayılmaz
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import AstronautBrowser from '@/components/AstronautBrowser';
@@ -19,7 +20,7 @@ export default async function Astronauts({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath="/astronauts" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{A.back}</Link></nav>
+        <Crumb lang={lang} path={[['/missions', A.back]]} here={A.title} />
         <h1 className="page__title">{A.title}</h1>
         <p className="page__lead">{A.lead(num(lang, PEOPLE.flown, 0), num(lang, nFlights, 0))}</p>
         <p className="note">{A.def(num(lang, PEOPLE.below100, 0))}</p>

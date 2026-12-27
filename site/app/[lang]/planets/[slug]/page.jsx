@@ -1,6 +1,7 @@
 // gezegen kaydı: başlık ve tür, fiziksel veriler ve yörünge (JPL; türetilenler işaretli), dokulu 3B küre, uyduları (büyükler kendi sayfasına;
 // çizelge ve tam tablo, JPL), o cisme ulaşan bütün uzay araçları (GCAT lprcat + landercat; her biri araç sayfasına), kaynaklar
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -57,7 +58,7 @@ export default async function Planet({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{P.back}</Link></nav>
+        <Crumb lang={lang} path={[['/planets', P.back], ...(slug === 'moon' ? [['/planets/earth', P.names.earth]] : [])]} here={name} />
         <header className="rec__head">
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des"><span>{P.cls[META[slug].cls]}</span>{b.missions.length ? <a className="flag flag--cobalt" href="#ms-h">{P.missionsN(b.missions.length)}</a> : null}</p>

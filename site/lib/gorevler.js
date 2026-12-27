@@ -21,6 +21,8 @@ export const missionIdOfNorad = (n) => BY_NORAD.get(+n) || null;
 // öne çıkan görevin elle derlenmiş açıklaması, olayları ve kaynakları (yoksa null); dile göre ad
 export const featured = (m) => OZEL.missions[m.id] || null;
 export const nameOf = (m, lang) => { const o = OZEL.missions[m.id]; return (o && o.n && o.n[lang === 'tr' ? 'tr' : 'en']) || m.n; };
+// kurum kodunun adı (GCAT orgs); "CAST?" → "… (?)"; tabloda yoksa null (alt yörünge uçuşlarında kurum zaten adıyla yazılı)
+export const orgOfCode = (k) => { const ad = DATA.orgs[String(k).replace(/\?$/, '')]; return ad ? `${ad}${/\?$/.test(k) ? ' (?)' : ''}` : null; };
 export const FEATURED = MISSIONS.filter((m) => m.fe);
 // fırlatma etiketinden (GCAT Launch_Tag; uydu ve araç kayıtlarında) görev kimliği
 export const missionIdOfTag = (tag) => { const m = BY_TAG.get(String(tag || '').trim()); return m ? m.id : null; };
