@@ -160,7 +160,7 @@ Nedeni 30 km satırları gösterir: gerçek Ay'da 3 günde çarpan yörünge, yo
 
 Apollo 16 uydusunun başlangıç yüksekliği ve eğimi bilinir (96 × 122 km, 169,28°), ama düğüm boylamı elimizdeki kaynaklarda yoktur. Betik onu tarar ve NASA'nın yazdığı çarpma yerine en yakın düşen denemeyi seçer; ömür seçimde kullanılmaz. `--uzun` 24 başlangıç dener ve Apollo 15 uydusunu iki başlangıçla bir yıl uçurur: çarpmaz ama en alçak noktası 7 km'ye iner. O uydunun da düğüm boylamı bilinmediği için bu tek başına kesin bir sonuç değildir.
 
-Kaynaklar: NASA'nın [Apollo 16](https://science.nasa.gov/mission/apollo-16-subsatellite/) (çarpma zamanı ve yeri) ve [Apollo 15](https://science.nasa.gov/mission/apollo-15-subsatellite/) (veri süresi) uydu sayfaları, [NASA SP-4029](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-36_Lunar_Subsatellite.htm) (yörüngeler).
+Kaynaklar: NASA'nın [Apollo 16](https://science.nasa.gov/mission/apollo-16-subsatellite/) (çarpma zamanı ve yeri) ve [Apollo 15](https://science.nasa.gov/mission/apollo-15-subsatellite/) (veri süresi) uydu sayfaları, [NASA SP-4029](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-36_Lunar_Subsatellite.htm) (yörüngeler; bu sayfayı açamadık, yükseklik ve eğim değerleri arama özetindendir). NASA'nın Apollo 16 uydu sayfası eğimi yuvarlak 10° verir: uydu Ay'ın dönüşüne ters gittiğinden aynı eğim 169° diye de yazılır.
 
 **Kanıtlamaz:** bu uyduların günü gününe yolunu. Başlangıç bilgisi eksiktir ve model 60. dereceden sonrasını atar. Yüzey de düz küre sayılır (1737,4 km); dağlar çarpma anını öne çeker.
 
