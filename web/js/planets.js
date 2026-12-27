@@ -7,6 +7,7 @@ import { unit, cross } from './vec3.js';
 
 // gezegen yarıçapları (km), renk, IAU kutup yönü (J2000'de RA, Dec derece; varsa yüzyıllık değişimleri: planetPole), bant belirginliği, halka (iç, dış km)
 export const PLANETS = {
+  0: { name: 'Güneş', R: 695700, pole: [286.13, 63.87] },              // küre planetbuild.js'te değil gunes.js'te; R: IAU 2015 anma yarıçapı
   1: { name: 'Merkür', R: 2439.7, c: 0x9a9591, pole: [281.0103, 61.4155, -0.0328, -0.0049] }, 2: { name: 'Venüs', R: 6051.8, c: 0xe8d8a8, pole: [272.76, 67.16] },
   5: { name: 'Mars', R: 3389.5, c: 0xc1623f, pole: [317.68143, 52.8865, -0.1061, -0.0609] }, 6: { name: 'Jüpiter', R: 69911, c: 0xd9b98a, pole: [268.056595, 64.495303, -0.006499, 0.002413], bands: 1.0 },
   7: { name: 'Satürn', R: 58232, c: 0xe3cf9b, pole: [40.589, 83.537, -0.036, -0.004], bands: 0.55, ring: [74500, 140220] },
@@ -18,6 +19,7 @@ const D2R = Math.PI / 180;
 // W: IAU yön parametreleri (başlangıç meridyeni, derece ve derece/gün, J2000'den); bump: kabartma yüksekliği (km); limb: kenar kararması;
 // term: terminatör yumuşaklığı; atm: [renk, güç, üs, kabuk kalınlığı (R oranı)]; gain: parlaklık
 export const PLANET_VIS = {
+  0: { W: [84.176, 14.1844] },                                         // Carrington dönmesi: 25,38 gün
   1: { tex: 'mercury.jpg', W: [329.5988, 6.1385108], bump: 7, detail: 1, limb: 0.0, term: 0.0, gain: 1.7 },
   2: { tex: 'venus.jpg', W: [160.20, -1.4813688], bump: 0, detail: 0, limb: 0.35, term: 0.45, gain: 1.45, atm: [[1.0, 0.82, 0.45], 0.8, 2.4, 0.02] },
   5: { tex: 'mars.jpg', W: [176.630, 350.89198226], bump: 16, detail: 1, limb: 0.0, term: 0.0, gain: 1.7, atm: [[0.95, 0.62, 0.42], 0.35, 3.2, 0.009] },

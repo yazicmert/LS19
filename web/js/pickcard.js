@@ -64,8 +64,10 @@ export class PickCard {
       if (d.model) rows.push(['3B model', `${d.model.title} · ${srcOf(d.model)}`]);
     } else if (P.kind === 'planet') {
       ttl.append(mk('div', 'pt', d.name), mk('div', 'ps', 'Canlı efemeris (DE440 başlangıçlı N-cisim)'));
-      rows.push(['Yarıçap', fmt(d.R, 0) + ' km'], ["Güneş'e uzaklık", fmt(d.dSun, 4) + ' ' + UNIT.au],
-        ["Dünya'ya uzaklık", `${fmt(d.dEarth, 4)} ${UNIT.au} (ışık ${fmt(d.lightMin, 1)} ${UNIT.min})`], ['Yörünge hızı', fmt(d.v, 2) + ' km/s'],
+      const uzaklik = ["Dünya'ya uzaklık", `${fmt(d.dEarth, 4)} ${UNIT.au} (ışık ${fmt(d.lightMin, 1)} ${UNIT.min})`];
+      rows.push(['Yarıçap', fmt(d.R, 0) + ' km']);
+      if (d.spinDays) rows.push(uzaklik, ['Dönme periyodu', tr('{0} gün (Carrington)', fmt(d.spinDays, 2))], ['Yüzey görüntüsü', 'temsili (gözlem değil)']);          // Güneş
+      else rows.push(["Güneş'e uzaklık", fmt(d.dSun, 4) + ' ' + UNIT.au], uzaklik, ['Yörünge hızı', fmt(d.v, 2) + ' km/s'],
         ['Yörünge periyodu', d.periodDays > 1000 ? fmt(d.periodDays / 365.25, 2) + ' yıl' : fmt(d.periodDays, 1) + ' gün'],
         ['Yarı büyük eksen / e', `${fmt(d.a, 4)} ${UNIT.au} / ${fmt(d.e, 4)}`]);
     }

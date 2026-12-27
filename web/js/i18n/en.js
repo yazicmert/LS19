@@ -2196,6 +2196,10 @@ const dict = {
   "Periyot (anlık)": "Period (instantaneous)",
   "Canlı efemeris (DE440 başlangıçlı N-cisim)": "Live ephemeris (N-body initialised from DE440)",
   "Yarıçap": "Radius",
+  "Dönme periyodu": "Rotation period",
+  "{0} gün (Carrington)": "{0} days (Carrington)",
+  "Yüzey görüntüsü": "Surface appearance",
+  "temsili (gözlem değil)": "illustrative (not an observation)",
   "Yörünge hızı": "Orbital speed",
   "Yarı büyük eksen / e": "Semi-major axis / e",
   // ---------------------------------------------------------------- js/profilecompare.js
