@@ -30,7 +30,7 @@ export default function MissionTable({ lang, missions, label }) {
                       <td>{m.owner.join(', ')}</td>
                       <td>
                         <PlanetKinds P={P} kinds={m.kinds} who={m.who} />{m.inOrbit ? <span className="flag flag--sm flag--ink">{P.inOrbit}</span> : null}
-                        {m.orb ? orbitLines(lang, C, m).map((x) => <span key={x} className="plm__orb mono">{x}</span>) : m.close != null ? <span className="plm__orb mono">{C.close(num(lang, m.close, 0))}</span> : null}
+                        {m.orb ? orbitLines(lang, C, m).map((x) => <span key={x} className="plm__orb mono">{x}</span>) : m.close != null ? <span className="plm__orb mono">{C.close(num(lang, m.close, m.close < 1 ? 2 : 0))}</span> : null}
                       </td>
                       <td className="mono">{m.arrive || '—'}</td>
                       <td>{sf ? <>{sf.site ? `${sf.site} · ` : ''}{(sf.active ? P.surfActive : P.surfDays)(num(lang, sf.dur, sf.dur < 10 ? 1 : 0))}</> : '—'}</td>

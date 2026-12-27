@@ -1,0 +1,351 @@
+{
+ "note": "Uzay araçlarının gittiği küçük cisimler: elle derlenen, kaynaklı ek veri. scripts/gezegenler.mjs phys ve visits'i planets.json small'a ve craft.json'a katar (yeniden üretimde kaybolmaz), sayfa öteki alanları doğrudan okur (lib/smallbodies.js). items anahtarı cismin adresi (slug). phys: JPL SBDB değerinin yerine geçen ya da onu tamamlayan değerler: v değer (D ve dims km, rho g/cm³, rot saat), s 1σ belirsizlik, src kaynak; how: est = kestirim (ölçülmedi), calc = yayımlanan ölçülerden hesap; null = SBDB değeri yanlış, yerine konacak yok. visits: tag GCAT fırlatma etiketi, d UTC gün, k tür (flyby, orbit, landing, sample, impact), km en yakın uzaklık (ref: c merkezden, s yüzeyden; yoksa kaynak belirtmiyor), v göreli hız km/s, ap: yaklaşık değer. Kaynaksız değer yazılmaz: bulunamayan alan boş kalır. sats: uydular. facts: bulgular, iki dilde, kaynağıyla. src: kaynakça [ad, adres].",
+ "checked": "2026-12-27",
+ "src": {
+  "gcat": ["GCAT (J. McDowell)", "https://planet4589.org/space/gcat/data/cat/lprcat.html"],
+  "gcatl": ["GCAT, landings (J. McDowell)", "https://planet4589.org/space/gcat/data/cat/landercat.html"],
+  "esaHist": ["ESA, History of cometary missions", "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/History_of_cometary_missions"],
+  "esaGiotto": ["ESA, Giotto overview", "https://www.esa.int/Science_Exploration/Space_Science/Giotto_overview"],
+  "esaBrief": ["ESA, Giotto’s brief encounter", "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Giotto_s_brief_encounter"],
+  "esaGS": ["ESA, Giotto’s second comet encounter", "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Giotto_s_second_comet_encounter"],
+  "pdsV1": ["NASA PDS, Vega 1", "https://search-pdsppi.igpp.ucla.edu/mission/Vega_1"],
+  "pdsV2": ["NASA PDS, Vega 2", "https://search-pdsppi.igpp.ucla.edu/mission/Vega_2"],
+  "mukai": ["Mukai et al. 1986, Nature 321, 299", "https://doi.org/10.1038/321299a0"],
+  "kaneda": ["Kaneda et al. 1986, Nature 320, 140", "https://doi.org/10.1038/320140a0"],
+  "cowley": ["Cowley 1985, Nature 317, 381", "https://doi.org/10.1038/317381a0"],
+  "pdsIce": ["NASA PDS, ICE at Giacobini-Zinner", "https://pds-ppi.igpp.ucla.edu/volume/HAL_0025/DOCUMENT/ESA_1066/ICE.TXT"],
+  "jplBor": ["JPL, Deep Space 1 at Borrelly", "https://www.jpl.nasa.gov/news/nasa-spacecraft-finds-comet-has-hot-dry-surface/"],
+  "pdsBor": ["NASA PDS, Deep Space 1 MICAS Borrelly", "https://pds-smallbodies.astro.umd.edu/holdings/ds1-c-micas-3-rdr-visccd-borrelly-v1.0/document/index.htm"],
+  "sodBor": ["Soderblom et al. 2002, Science 296, 1087", "https://doi.org/10.1126/science.1069527"],
+  "tho13h": ["Thomas et al. 2013, Icarus 222, 550", "https://doi.org/10.1016/j.icarus.2012.05.034"],
+  "ahearn11": ["A’Hearn et al. 2011, Science 332, 1396", "https://doi.org/10.1126/science.1204054"],
+  "jplHart": ["JPL, EPOXI at Hartley 2", "https://www.jpl.nasa.gov/news/science-paper-details-nasa-epoxi-flyby-of-hyper-comet"],
+  "jplHart2": ["JPL, EPOXI approaching Hartley 2", "https://www.jpl.nasa.gov/news/epoxi-flyby-of-comet-hartley-2-underway/"],
+  "dux04": ["Duxbury et al. 2004, J. Geophys. Res. 109, E02002", "https://doi.org/10.1029/2003JE002108"],
+  "nhAPL": ["NASA, New Horizons", "https://science.nasa.gov/mission/new-horizons/"],
+  "lev24": ["Levison et al. 2024, Nature 629, 1015", "https://doi.org/10.1038/s41586-024-07378-0"],
+  "bie25": ["Bierhaus et al. 2025, Planet. Sci. J. 6, 299", "https://doi.org/10.3847/PSJ/ae1968"],
+  "mar26": ["Marchi et al. 2026, Science", "https://doi.org/10.1126/science.aec0503"],
+  "jaxaTor": ["JAXA, 30 July 2026", "https://global.jaxa.jp/press/2026/07/20260730-1_e.html"],
+  "jaxaTor2": ["JAXA Hayabusa2 project, Torifune flyby (Japanese)", "https://www.hayabusa2.jaxa.jp/topics/20260705_flyby/"],
+  "torRot": ["arXiv:2607.03276 (2026)", "https://arxiv.org/abs/2607.03276"],
+  "torSp": ["Planet. Sci. J. 2025, ada560", "https://doi.org/10.3847/PSJ/ada560"],
+  "wang26": ["Wang et al. 2026, arXiv:2606.25512", "https://arxiv.org/abs/2606.25512"],
+  "kamSp": ["Sharkey et al. 2021, Commun. Earth Environ. 2, 231", "https://doi.org/10.1038/s43247-021-00303-7"],
+  "psArr": ["The Planetary Society, Tianwen-2 arrival", "https://www.planetary.org/articles/chinas-tianwen-2-mission-has-probably-arrived-at-a-quasi-moon-of-earth"],
+  "psSam": ["The Planetary Society, Tianwen-2 samples", "https://www.planetary.org/articles/tianwen-2-has-collected-asteroid-samples-from-kamooalewa"],
+  "cgtn": ["CGTN, 5 December 2026", "https://news.cgtn.com/news/2026-12-05/China-s-Tianwen-2-probe-collects-its-first-asteroid-samples-1SD2q20uXnO/p.html"],
+  "heraSun": ["ESA, Hera’s asteroids in sunlight (2026)", "https://www.esa.int/articles/about-us/directorates/operations/space-safety/hera/hera-s-asteroids-spotlit-in-sunlight"],
+  "heraCr": ["ESA, Hera reveals the DART crater (2026)", "https://www.esa.int/articles/about-us/directorates/operations/space-safety/hera/hera-reveals-stadium-sized-asteroid-crater-left-after-spacecraft-impact"],
+  "heraOrb": ["ESA, Hera around its target asteroids (2026)", "https://www.esa.int/articles/about-us/directorates/operations/space-safety/hera/hera-spacecraft-in-rectangular-orbit-around-target-asteroids"],
+  "cheng23": ["Cheng et al. 2023, Nature 616, 457", "https://doi.org/10.1038/s41586-023-05878-z"],
+  "dart": ["NASA, DART", "https://science.nasa.gov/mission/dart/"],
+  "jplDart": ["JPL, Dimorphos’ orbit after DART", "https://www.jpl.nasa.gov/news/nasa-study-asteroids-orbit-shape-changed-after-dart-impact/"],
+  "jorda": ["Jorda et al. 2012, Icarus 221, 1089", "https://doi.org/10.1016/j.icarus.2012.07.035"],
+  "esaSt": ["ESA, Rosetta at Šteins", "https://www.esa.int/SPECIALS/Rosetta/SEMNMYO4KKF_0.html"],
+  "hud03": ["Hudson et al. 2003, Icarus 161, 346", "https://doi.org/10.1016/S0019-1035(02)00042-8"],
+  "huang": ["Huang et al. 2013, Sci. Rep. 3, 3411", "https://doi.org/10.1038/srep03411"],
+  "ober": ["Oberst et al. 2001, Icarus 153, 16", "https://doi.org/10.1006/icar.2001.6648"],
+  "jplBr": ["JPL, Deep Space 1 before the Braille flyby", "https://www.jpl.nasa.gov/news/closest-ever-asteroid-flyby-set-for-tonight/"],
+  "psBr": ["The Planetary Society, Deep Space 1", "https://www.planetary.org/space-images/deep-space-1"],
+  "port": ["Porter et al. 2026, arXiv:2605.30069", "https://arxiv.org/abs/2605.30069"],
+  "buie": ["Buie et al. 2020, Astron. J. 159, 130", "https://doi.org/10.3847/1538-3881/ab6ced"],
+  "nasaArr": ["NASA, Arrokoth facts", "https://science.nasa.gov/solar-system/kuiper-belt/arrokoth-2014-mu69/facts/"],
+  "grundy": ["Grundy et al. 2020, Science 367, eaay3705", "https://doi.org/10.1126/science.aay3705"],
+  "tho13t": ["Thomas et al. 2013, Icarus 222, 453", "https://ui.adsabs.harvard.edu/abs/2013Icar..222..453T"],
+  "jplT1": ["JPL, Stardust at Tempel 1", "https://www.jpl.nasa.gov/news/nasas-stardust-spacecraft-completes-comet-flyby/"],
+  "jplT1c": ["JPL, the crater on Tempel 1", "https://www.jpl.nasa.gov/news/nasa-releases-images-of-man-made-crater-on-comet/"],
+  "diSys": ["JPL DESCANSO, Deep Impact telecommunications", "http://descanso.jpl.nasa.gov/DPSummary/di_article_cmp20050922.pdf"],
+  "sunsh": ["Sunshine et al. 2006, Science 311, 1453", "https://doi.org/10.1126/science.1123632"],
+  "vev99": ["Veverka et al. 1999, Icarus 140, 3", "https://doi.org/10.1006/icar.1999.6120"],
+  "nssdcMa": ["NASA NSSDCA, NEAR at Mathilde", "https://nssdc.gsfc.nasa.gov/planetary/mission/near/near_mathilde.html"],
+  "yeoMa": ["Yeomans et al. 1997, Science 278, 2106", "https://doi.org/10.1126/science.278.5346.2106"],
+  "pdsEr": ["NASA PDS, NEAR Eros flyby", "https://pds.nasa.gov/data/near-a-msi-5-dim-eros_orbit-v1.0/nieros_4001/browse/sequence/eros/descript/erosflyby.txt"],
+  "nearM": ["NASA, NEAR Shoemaker", "https://science.nasa.gov/mission/near-shoemaker/"],
+  "jplGa": ["JPL, Galileo at Gaspra", "https://www.jpl.nasa.gov/news/galileo-flyby-of-gaspra-yields-new-information/"],
+  "uorIda": ["University of Oregon, Ida and Dactyl", "https://pages.uoregon.edu/jschombe/ast121/lectures/ida_dactyl.html"],
+  "appIda": ["NASA APPEL, Galileo finds Dactyl", "https://appel.nasa.gov/2013/08/28/galileo-spots-first-moon-of-an-asteroid"],
+  "esaLu": ["ESA, Rosetta’s view of Lutetia", "https://www.esa.int/ESA_Multimedia/Videos/2012/06/Rosetta_s_view_of_Lutetia_July_2010"],
+  "corad": ["Coradini et al. 2011, Science 334, 492", "https://doi.org/10.1126/science.1204062"],
+  "sierks": ["Sierks et al. 2011, Science 334, 487", "https://doi.org/10.1126/science.1207325"],
+  "hayaL": ["NASA NTRS, Hayabusa sample particles", "https://ntrs.nasa.gov/citations/20110008016"],
+  "jaxaHa": ["JAXA/ISAS, Hayabusa", "https://www.isas.jaxa.jp/en/missions/spacecraft/past/hayabusa.html"],
+  "fuji": ["Fujiwara et al. 2006, Science 312, 1330", "https://doi.org/10.1126/science.1125841"],
+  "jaxaH2": ["JAXA/ISAS, Hayabusa2", "https://www.isas.jaxa.jp/en/missions/spacecraft/current/hayabusa2.html"],
+  "wata": ["Watanabe et al. 2019, Science 364, 268", "https://doi.org/10.1126/science.aav8032"],
+  "jt54": ["The Japan Times, 19 December 2020", "https://www.japantimes.co.jp/news/2020/12/19/national/science-health/hayabusa2-asteroid-soil/"],
+  "oba": ["Oba et al. 2023, Nat. Commun. 14, 1292", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10030641/"],
+  "koga": ["Koga et al. 2026, Nature Astronomy", "https://doi.org/10.1038/s41550-026-02791-z"],
+  "orexM": ["NASA, OSIRIS-REx sample mass", "https://blogs.nasa.gov/osiris-rex/2024/02/15/nasa-announces-osiris-rex-bulk-sample-mass/"],
+  "orexL": ["NASA, what the Bennu sample holds", "https://www.nasa.gov/news-release/nasas-asteroid-bennu-sample-reveals-mix-of-lifes-ingredients/"],
+  "orex": ["NASA, OSIRIS-REx", "https://science.nasa.gov/mission/osiris-rex/"],
+  "wild": ["JPL, Stardust-NExT press kit", "https://www.jpl.nasa.gov/news/press_kits/Stardust-NExT-PressKit.pdf"],
+  "brown": ["Brownlee et al. 2006, Science 314, 1711", "https://doi.org/10.1126/science.1135840"],
+  "glyc": ["JPL, glycine in Stardust samples", "https://www.jpl.nasa.gov/news/nasa-researchers-make-first-discovery-of-lifes-building-block-in-comet/"],
+  "esa67": ["ESA, Rosetta arrives", "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Rosetta_arrives_at_comet_destination"],
+  "esaRos": ["ESA, Rosetta factsheet", "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Rosetta_factsheet"],
+  "esaO2": ["ESA, molecular oxygen at a comet", "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/First_detection_of_molecular_oxygen_at_a_comet"],
+  "esaGly": ["ESA, ingredients for life at 67P", "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Rosetta_s_comet_contains_ingredients_for_life"],
+  "mott": ["Mottola et al. 2014, Astron. Astrophys. 569, L2", "https://doi.org/10.1051/0004-6361/201424590"],
+  "dawn": ["NASA, Dawn", "https://science.nasa.gov/mission/dawn/"],
+  "park": ["Park et al. 2025, Nature Astronomy", "https://doi.org/10.1038/s41550-025-02533-7"],
+  "jplCe": ["JPL, new clues to Ceres’ bright spots", "https://www.jpl.nasa.gov/news/new-clues-to-ceres-bright-spots-and-origins/"],
+  "jplCe2": ["JPL, age of Ceres’ brightest area", "https://www.jpl.nasa.gov/news/dawn-identifies-age-of-ceres-brightest-area/"],
+  "desan": ["De Sanctis et al. 2016, Nature 536, 54", "https://doi.org/10.1038/nature18290"],
+  "ruesch": ["Ruesch et al. 2016, Science 353, aaf4286", "https://doi.org/10.1126/science.aaf4286"],
+  "hed": ["McSween et al. 2013, Meteorit. Planet. Sci. 48, 2090", "https://doi.org/10.1111/maps.12108"],
+  "erosX": ["Peplowski et al. 2015, Meteorit. Planet. Sci. (PMC)", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5114864/"]
+ },
+ "items": {
+  "ceres": {
+   "visits": [{ "tag": "2007-043", "d": "2015-03-06", "k": "orbit", "src": "dawn" }],
+   "facts": [
+    { "en": "More than 300 bright spots stand out on the dark surface; the brightest, in Occator crater, are salts left behind by briny water.", "tr": "Koyu yüzeyde 300’den çok parlak leke var; en parlakları Occator kraterinde, tuzlu suyun geride bıraktığı tuzlardan oluşuyor.", "src": "jplCe" },
+    { "en": "The main salt in Occator’s bright areas is sodium carbonate.", "tr": "Occator’daki parlak alanların başlıca tuzu sodyum karbonat.", "src": "desan" },
+    { "en": "The bright dome at the centre of Occator is only about 4 million years old, far younger than the crater around it.", "tr": "Occator’un ortasındaki parlak kubbe yalnız yaklaşık 4 milyon yaşında: çevresindeki kraterden çok daha genç.", "src": "jplCe2" },
+    { "en": "The isolated mountain Ahuna Mons is read as an ice volcano (cryovolcano).", "tr": "Tek başına yükselen Ahuna Mons, buz yanardağı (kriyovolkan) olarak yorumlanıyor.", "src": "ruesch" }
+   ]
+  },
+  "vesta": {
+   "visits": [{ "tag": "2007-043", "d": "2011-07-16", "k": "orbit", "src": "dawn" }],
+   "facts": [
+    { "en": "Dawn circled Vesta for 14 months in 2011 and 2012, then left for Ceres: the first spacecraft to orbit two bodies beyond Earth.", "tr": "Dawn, 2011 ve 2012’de 14 ay Vesta’nın çevresinde dolandı, sonra Ceres’e geçti: Dünya dışında iki cismin yörüngesine giren ilk araç.", "src": "dawn" },
+    { "en": "The howardite, eucrite and diogenite (HED) meteorites found on Earth are pieces of Vesta.", "tr": "Dünya’da bulunan howardit, ökrit ve diyojenit (HED) göktaşları Vesta’dan kopmuş parçalardır.", "src": "hed" },
+    { "en": "A 2025 analysis of Dawn’s gravity data finds the interior only partly separated into core and mantle.", "tr": "Dawn’ın kütleçekim verilerinin 2025’teki çözümlemesine göre iç yapısı çekirdek ve mantoya yalnız kısmen ayrılmış.", "src": "park" }
+   ]
+  },
+  "lutetia": {
+   "visits": [{ "tag": "2004-006", "d": "2010-07-10", "k": "flyby", "km": 3168.2, "v": 15, "src": "esaLu" }],
+   "facts": [
+    { "en": "Its density, 3.4 g/cm³, is among the highest measured for an asteroid.", "tr": "3,4 g/cm³ yoğunluğu, asteroitlerde ölçülen en yükseklerden.", "src": "sierks" },
+    { "en": "Rosetta’s spectrometer saw no water-bearing minerals on the side it passed: the surface resembles enstatite or metal-rich carbonaceous chondrites.", "tr": "Rosetta’nın tayfölçeri geçtiği yüzde su içeren mineral görmedi: yüzey, enstatit kondritlere ya da metalce zengin karbonlu kondritlere benziyor.", "src": "corad" }
+   ]
+  },
+  "ida": {
+   "visits": [{ "tag": "1989-084", "d": "1993-08-28", "k": "flyby", "km": 2390, "v": 12.4, "src": "uorIda" }],
+   "sats": [{ "n": "Dactyl", "size": { "en": "about 1.4 km (1.6 × 1.4 × 1.2 km)", "tr": "yaklaşık 1,4 km (1,6 × 1,4 × 1,2 km)" }, "src": "uorIda" }],
+   "facts": [{ "en": "Galileo’s images showed a small moon, Dactyl: the first moon found around an asteroid.", "tr": "Galileo’nun görüntülerinde küçük bir uydu çıktı: Dactyl, bir asteroidin çevresinde bulunan ilk uydu.", "src": "appIda" }]
+  },
+  "mathilde": {
+   "phys": { "dims": { "v": [66, 48, 46], "src": "vev99" } },
+   "visits": [{ "tag": "1996-008", "d": "1997-06-27", "k": "flyby", "km": 1212, "v": 9.93, "src": "nssdcMa" }],
+   "facts": [
+    { "en": "The first carbon-rich asteroid seen up close; its surface reflects only about 4% of sunlight.", "tr": "Yakından görülen ilk karbonlu asteroit; yüzeyi Güneş ışığının yalnız yaklaşık %4’ünü yansıtıyor.", "src": "nssdcMa" },
+    { "en": "Its density, 1.3 g/cm³, is less than half that of carbonaceous meteorites, which points to a very porous interior.", "tr": "1,3 g/cm³ yoğunluğu karbonlu göktaşlarınınkinin yarısından az; bu, çok gözenekli bir iç yapıya işaret ediyor.", "src": "yeoMa" }
+   ]
+  },
+  "eros": {
+   "visits": [
+    { "tag": "1996-008", "d": "1998-12-23", "k": "flyby", "km": 3827, "ref": "c", "v": 0.965, "src": "pdsEr" },
+    { "tag": "1996-008", "d": "2000-02-14", "k": "orbit", "src": "nearM" },
+    { "tag": "1996-008", "d": "2001-02-12", "k": "landing", "src": "nearM" }
+   ],
+   "facts": [
+    { "en": "NEAR Shoemaker was the first spacecraft to orbit an asteroid and the first to land on one.", "tr": "NEAR Shoemaker bir asteroidin yörüngesine giren ve üstüne konan ilk uzay aracı oldu.", "src": "nearM" },
+    { "en": "X-ray and gamma-ray data match L and LL ordinary chondrites, with sulfur missing from the surface.", "tr": "X ışını ve gama ışını verileri L ve LL sıradan kondritlerle uyuşuyor; yüzeyde kükürt eksik.", "src": "erosX" }
+   ]
+  },
+  "gaspra": {
+   "visits": [{ "tag": "1989-084", "d": "1991-10-29", "k": "flyby", "km": 1600, "ap": true, "src": "jplGa" }],
+   "facts": [{ "en": "The first asteroid ever visited by a spacecraft.", "tr": "Bir uzay aracının ziyaret ettiği ilk asteroit.", "src": "jplGa" }]
+  },
+  "steins": {
+   "phys": { "D": { "v": 5.26, "src": "jorda" }, "dims": { "v": [6.83, 5.7, 4.42], "src": "jorda" }, "alb": { "v": 0.4, "src": "jorda" }, "tax": { "v": "E", "src": "esaSt" } },
+   "visits": [{ "tag": "2004-006", "d": "2008-09-05", "k": "flyby", "km": 800, "ap": true, "v": 8.6, "src": "esaSt" }],
+   "facts": [{ "en": "Its cut-gem outline earned it the name “a diamond in the sky”; the crater at the wide end is 2.1 km across, nearly half the asteroid’s size.", "tr": "Yontulmuş taşa benzeyen biçimiyle “gökteki elmas” diye anıldı; geniş ucundaki krater 2,1 km, asteroidin neredeyse yarısı kadar.", "src": "esaSt" }]
+  },
+  "toutatis": {
+   "phys": { "D": { "v": 2.45, "src": "hud03" }, "dims": { "v": [4.26, 2.03, 1.7], "src": "hud03" } },
+   "tumbling": true,
+   "visits": [{ "tag": "2010-050", "d": "2012-12-13", "k": "flyby", "km": 0.77, "s": 0.12, "ref": "s", "v": 10.73, "src": "huang" }],
+   "facts": [
+    { "en": "Chang’e-2’s images show two lobes joined by a sharp neck, measuring 4.75 × 1.95 km (±10%) in view.", "tr": "Chang’e-2’nin görüntülerinde keskin bir boyunla birleşen iki lob var; görünen boyutları 4,75 × 1,95 km (±%10).", "src": "huang" },
+    { "en": "A giant basin on the large end, boulders and loose soil suggest a rubble pile held together by weak gravity.", "tr": "Büyük uçtaki dev çukur, kaya blokları ve gevşek toprak, zayıf kütleçekimiyle bir arada duran bir moloz yığınını düşündürüyor.", "src": "huang" }
+   ]
+  },
+  "braille": {
+   "phys": { "D": { "v": 1.28, "how": "calc", "src": "ober" } },
+   "visits": [{ "tag": "1998-061", "d": "1999-07-29", "k": "flyby", "km": 26, "ap": true, "v": 15.5, "src": "psBr", "src2": "jplBr" }],
+   "facts": [{ "en": "Ground-based and flyby data together give an elongated body about 2.1 km long, of spectral type V or Q, with a comparatively high albedo.", "tr": "Yer gözlemleri ve geçiş verileri birlikte, yaklaşık 2,1 km uzunluğunda, tayf türü V ya da Q olan, görece parlak, uzun bir cisim veriyor.", "src": "ober" }]
+  },
+  "itokawa": {
+   "visits": [
+    { "tag": "2003-019", "d": "2005-09-12", "k": "orbit", "park": true, "src": "jaxaHa" },
+    { "tag": "2003-019", "d": "2005-11-19", "k": "landing", "src": "gcatl" },
+    { "tag": "2003-019", "d": "2005-11-25", "k": "sample", "src": "gcatl" }
+   ],
+   "sample": { "en": "more than 1,500 grains", "tr": "1.500’den çok tanecik", "d": "2010-06-13", "src": "hayaL" },
+   "facts": [
+    { "en": "The first asteroid material brought to Earth: microscopic grains that match LL ordinary chondrites, tying the common stony meteorites to S-type asteroids.", "tr": "Dünya’ya getirilen ilk asteroit malzemesi: LL sıradan kondritlerle uyuşan mikroskobik tanecikler, yaygın taş göktaşlarını S türü asteroitlere bağladı.", "src": "hayaL" },
+    { "en": "A rubble pile: its density is only 1.9 g/cm³ and its surface is strewn with boulders.", "tr": "Bir moloz yığını: yoğunluğu yalnız 1,9 g/cm³, yüzeyi kaya bloklarıyla kaplı.", "src": "fuji" }
+   ]
+  },
+  "didymos": {
+   "phys": { "D": { "v": 0.73, "src": "heraSun" }, "dims": null, "rho": { "v": 2.4, "s": 0.3, "src": "cheng23" } },
+   "visits": [
+    { "tag": "2021-110", "d": "2022-09-26", "k": "impact", "on": "Dimorphos", "v": 6.1, "src": "dart" },
+    { "tag": "2024-180", "d": "2026-10-30", "k": "orbit", "park": true, "ap": true, "src": "gcat", "src2": "heraOrb" }
+   ],
+   "sats": [{ "n": "Dimorphos", "size": { "en": "151 m", "tr": "151 m" }, "src": "heraSun" }],
+   "facts": [
+    { "en": "DART’s impact shortened Dimorphos’ orbit around Didymos by about 33 minutes: the first time people changed the motion of a celestial body.", "tr": "DART’ın çarpması Dimorphos’un Didymos çevresindeki yörüngesini yaklaşık 33 dakika kısalttı: insanlar ilk kez bir gök cisminin hareketini değiştirdi.", "src": "jplDart" },
+    { "en": "In late 2026 Hera found a stadium-sized impact crater that flattened one face of Dimorphos, and hundreds of boulders a few metres in size circling the pair.", "tr": "Hera 2026 sonunda Dimorphos’un bir yüzünü düzleştiren, stadyum büyüklüğünde bir çarpma krateri ve ikilinin çevresinde dolanan, birkaç metrelik yüzlerce kaya buldu.", "src": "heraCr" }
+   ]
+  },
+  "bennu": {
+   "visits": [
+    { "tag": "2016-055", "d": "2018-12-31", "k": "orbit", "src": "orex" },
+    { "tag": "2016-055", "d": "2020-10-20", "k": "sample", "src": "orex" }
+   ],
+   "sample": { "en": "121.6 g", "tr": "121,6 g", "d": "2023-09-24", "src": "orexM" },
+   "facts": [
+    { "en": "The sample holds 14 of the 20 amino acids life uses for proteins and all five nucleobases of DNA and RNA.", "tr": "Örnekte, yaşamın proteinlerde kullandığı 20 amino asidin 14’ü ve DNA ile RNA’nın beş nükleobazının hepsi var.", "src": "orexL" },
+    { "en": "It also contains 11 minerals that form as salty water evaporates, so Bennu’s parent body once held brine.", "tr": "Tuzlu su buharlaşırken oluşan 11 mineral de bulundu; demek ki Bennu’nun koptuğu ana cisimde bir zamanlar tuzlu su vardı.", "src": "orexL" }
+   ]
+  },
+  "ryugu": {
+   "visits": [
+    { "tag": "2014-076", "d": "2018-06-27", "k": "orbit", "park": true, "src": "jaxaH2" },
+    { "tag": "2014-076", "d": "2019-02-21", "k": "sample", "src": "gcatl" },
+    { "tag": "2014-076", "d": "2019-04-05", "k": "impact", "on": "SCI", "src": "gcatl" },
+    { "tag": "2014-076", "d": "2019-07-11", "k": "sample", "src": "gcatl" }
+   ],
+   "sample": { "en": "5.4 g", "tr": "5,4 g", "d": "2020-12-05", "src": "jt54" },
+   "facts": [
+    { "en": "A spinning-top-shaped rubble pile, more than half empty space inside.", "tr": "Topaç biçimli bir moloz yığını; içinin yarısından çoğu boşluk.", "src": "wata" },
+    { "en": "The sample contains uracil, one of the building blocks of RNA; later analysis found all five nucleobases of DNA and RNA.", "tr": "Örnekte RNA’nın yapı taşlarından urasil bulundu; sonraki çözümleme DNA ve RNA’nın beş nükleobazının hepsini gösterdi.", "src": "oba", "src2": "koga" }
+   ]
+  },
+  "arrokoth": {
+   "phys": { "D": { "v": 19.9, "src": "port" }, "dims": { "v": [34.5, 19.8, 13.8], "src": "port" }, "rot": { "v": 15.938, "s": 0.0005, "src": "buie" } },
+   "visits": [{ "tag": "2006-001", "d": "2019-01-01", "k": "flyby", "km": 3538, "src": "nasaArr" }],
+   "facts": [
+    { "en": "Two lobes, about 17 and 14 km across, that came together gently; the larger is flattened, the smaller nearly round.", "tr": "Yavaşça birleşmiş, yaklaşık 17 ve 14 km’lik iki lob; büyüğü basık, küçüğü neredeyse yuvarlak.", "src": "port", "src2": "nasaArr" },
+    { "en": "The very red surface carries methanol ice and complex organic compounds; little or no water ice was seen.", "tr": "Çok kırmızı yüzeyde metanol buzu ve karmaşık organik bileşikler var; su buzu ya hiç görülmedi ya da çok az.", "src": "grundy" },
+    { "en": "The most distant body explored up close so far.", "tr": "Şimdiye dek yakından incelenen en uzak cisim.", "src": "nasaArr" }
+   ]
+  },
+  "67p": {
+   "phys": { "rot": { "v": 12.4043, "s": 0.0007, "src": "mott" }, "disc": { "who": "Churyumov, K. I., Gerasimenko, S. I.", "at": "Alma-Ata", "src": "esaRos" } },
+   "visits": [
+    { "tag": "2004-006", "d": "2014-08-06", "k": "orbit", "src": "esa67" },
+    { "tag": "2004-006", "d": "2014-11-12", "k": "landing", "on": "Philae", "src": "esaRos" },
+    { "tag": "2004-006", "d": "2016-09-30", "k": "landing", "src": "gcatl" }
+   ],
+   "facts": [
+    { "en": "The first comet orbited by a spacecraft and the first landed on, by Philae.", "tr": "Bir uzay aracının yörüngesine girdiği ve (Philae ile) üstüne indiği ilk kuyruklu yıldız.", "src": "esaRos" },
+    { "en": "Its gas holds molecular oxygen, 3.8% of the amount of water: the first found at a comet.", "tr": "Gazında, suyun %3,8’i kadar moleküler oksijen var: bir kuyruklu yıldızda ilk kez bulundu.", "src": "esaO2" },
+    { "en": "The amino acid glycine and phosphorus were measured in the gas and dust around it.", "tr": "Çevresindeki gaz ve tozda glisin amino asidi ve fosfor ölçüldü.", "src": "esaGly" },
+    { "en": "The rotation period changes at each pass by the Sun: 12.76 hours before 2009, 12.40 hours when Rosetta arrived.", "tr": "Dönme dönemi Güneş’e her yaklaşmada değişiyor: 2009’dan önce 12,76 saatti, Rosetta vardığında 12,40 saat.", "src": "mott" }
+   ]
+  },
+  "tempel-1": {
+   "phys": { "D": { "v": 5.66, "s": 0.2, "src": "tho13t" } },
+   "visits": [
+    { "tag": "2005-001", "d": "2005-07-04", "k": "impact", "v": 10.2, "src": "diSys" },
+    { "tag": "1999-003", "d": "2011-02-15", "k": "flyby", "km": 178, "ap": true, "src": "jplT1" }
+   ],
+   "facts": [
+    { "en": "The first comet struck by a spacecraft. Three small patches of water ice lie on its surface, the first seen on any comet.", "tr": "Bir uzay aracının çarptığı ilk kuyruklu yıldız. Yüzeyindeki üç küçük su buzu alanı, bir kuyruklu yıldız yüzeyinde görülen ilk buz.", "src": "sunsh" },
+    { "en": "Stardust photographed the site of Deep Impact’s crater five and a half years later.", "tr": "Stardust, Deep Impact’in açtığı kraterin yerini beş buçuk yıl sonra görüntüledi.", "src": "jplT1c" }
+   ]
+  },
+  "wild-2": {
+   "visits": [{ "tag": "1999-003", "d": "2004-01-02", "k": "flyby", "km": 236, "ap": true, "v": 6.12, "src": "wild" }],
+   "sample": { "en": "dust grains caught in aerogel", "tr": "aerojelde yakalanan toz tanecikleri", "d": "2006-01-15", "src": "brown" },
+   "facts": [
+    { "en": "The first comet dust brought to Earth holds minerals that form only at high temperature, so material from near the young Sun reached the outer Solar System.", "tr": "Dünya’ya getirilen ilk kuyruklu yıldız tozunda yalnız yüksek sıcaklıkta oluşan mineraller var; demek ki genç Güneş’in yakınından madde dış Güneş Sistemi’ne taşınmış.", "src": "brown" },
+    { "en": "The amino acid glycine was found in the returned material: the first amino acid identified from a comet.", "tr": "Getirilen malzemede glisin bulundu: bir kuyruklu yıldızda saptanan ilk amino asit.", "src": "glyc" }
+   ]
+  },
+  "halley": {
+   "phys": { "disc": null },
+   "visits": [
+    { "tag": "1984-125", "d": "1986-03-06", "k": "flyby", "km": 8890, "v": 79.2, "src": "pdsV1" },
+    { "tag": "1985-073", "d": "1986-03-08", "k": "flyby", "km": 151000, "ap": true, "src": "mukai" },
+    { "tag": "1984-128", "d": "1986-03-09", "k": "flyby", "km": 8030, "v": 76.8, "src": "pdsV2" },
+    { "tag": "1985-001", "d": "1986-03-11", "k": "flyby", "km": 7000000, "ap": true, "src": "esaHist" },
+    { "tag": "1985-056", "d": "1986-03-14", "k": "flyby", "km": 596, "v": 68, "src": "esaBrief" }
+   ],
+   "facts": [
+    { "en": "Five spacecraft met Halley within nine days in March 1986. Giotto took the first close-up pictures of a comet’s nucleus.", "tr": "Mart 1986’da dokuz gün içinde beş uzay aracı Halley’le buluştu. Giotto, bir kuyruklu yıldız çekirdeğinin ilk yakın görüntülerini çekti.", "src": "esaHist" },
+    { "en": "The nucleus is very dark; gas and dust stream out in jets from its sunlit side.", "tr": "Çekirdek çok koyu; gaz ve toz, Güneş gören yüzünden fıskiyeler halinde çıkıyor.", "src": "esaGiotto" },
+    { "en": "Suisei saw the hydrogen cloud around the comet brighten and fade in a regular rhythm.", "tr": "Suisei, kuyruklu yıldızın çevresindeki hidrojen bulutunun düzenli aralıklarla parlayıp söndüğünü gördü.", "src": "kaneda" }
+   ]
+  },
+  "giacobini-zinner": {
+   "visits": [{ "tag": "1978-079", "d": "1985-09-11", "k": "flyby", "km": 7800, "ap": true, "v": 21, "src": "cowley", "src2": "pdsIce" }],
+   "facts": [{ "en": "The first comet ever visited. ICE carried no camera; it crossed the plasma tail and measured its magnetic field and charged particles.", "tr": "Ziyaret edilen ilk kuyruklu yıldız. ICE’ın kamerası yoktu; plazma kuyruğunun içinden geçip manyetik alanını ve yüklü parçacıklarını ölçtü.", "src": "pdsIce" }]
+  },
+  "grigg-skjellerup": {
+   "visits": [{ "tag": "1985-056", "d": "1992-07-10", "k": "flyby", "km": 200, "ap": true, "v": 14, "src": "esaGS" }],
+   "facts": [{ "en": "Giotto’s second comet, six years after Halley, and at the time the closest any spacecraft had come to a comet’s nucleus.", "tr": "Giotto’nun Halley’den altı yıl sonraki ikinci kuyruklu yıldızı; o güne dek bir uzay aracının bir çekirdeğe en çok yaklaştığı geçiş.", "src": "esaGiotto" }]
+  },
+  "borrelly": {
+   "phys": { "dims": { "v": [8, 4, 4], "src": "sodBor" } },
+   "visits": [{ "tag": "1998-061", "d": "2001-09-22", "k": "flyby", "km": 2171, "v": 16.5, "src": "pdsBor" }],
+   "facts": [
+    { "en": "The surface was hot and dry, up to 345 K (about 72 °C), with no water ice in sight.", "tr": "Yüzey sıcak ve kuruydu: 345 K’e (yaklaşık 72 °C) kadar; su buzu görülmedi.", "src": "sodBor", "src2": "jplBor" },
+    { "en": "It is one of the darkest bodies known: it reflects about 3% of sunlight.", "tr": "Bilinen en koyu cisimlerden: Güneş ışığının yaklaşık %3’ünü yansıtıyor.", "src": "sodBor" }
+   ]
+  },
+  "hartley-2": {
+   "phys": { "D": { "v": 1.16, "s": 0.036, "src": "tho13h" } },
+   "visits": [{ "tag": "2005-001", "d": "2010-11-04", "k": "flyby", "km": 694, "v": 12.3, "ap": true, "src": "jplHart", "src2": "jplHart2" }],
+   "facts": [
+    { "en": "Carbon dioxide drives this small, very active comet: its jets drag grains of water ice into space from the rough ends.", "tr": "Bu küçük ve çok etkin kuyruklu yıldızı karbondioksit sürüyor: pürüzlü uçlardaki fıskiyeler su buzu taneciklerini uzaya sürüklüyor.", "src": "ahearn11" },
+    { "en": "Water vapour rises quietly from the smooth waist between the two ends.", "tr": "İki uç arasındaki düz belden ise sakin biçimde su buharı çıkıyor.", "src": "jplHart" },
+    { "en": "The peanut-shaped nucleus is 2.33 km long.", "tr": "Yer fıstığı biçimli çekirdeğin boyu 2,33 km.", "src": "tho13h" }
+   ]
+  },
+  "annefrank": {
+   "phys": { "tax": { "v": "S", "src": "dux04" } },
+   "visits": [{ "tag": "1999-003", "d": "2002-11-02", "k": "flyby", "km": 3079, "v": 7.4, "src": "dux04" }],
+   "facts": [{ "en": "Stardust used it as a rehearsal for comet Wild 2; the images show an angular, irregular body of 6.6 × 5.0 × 3.4 km.", "tr": "Stardust onu Wild 2 kuyruklu yıldızının provası olarak kullandı; görüntülerde 6,6 × 5,0 × 3,4 km’lik köşeli, düzensiz bir cisim var.", "src": "dux04" }]
+  },
+  "apl": {
+   "phys": { "D": { "v": 2.5, "how": "est", "src": "nhAPL" }, "tax": { "v": "S", "src": "nhAPL" } },
+   "visits": [{ "tag": "2006-001", "d": "2006-06-13", "k": "flyby", "km": 101867, "ap": true, "src": "nhAPL" }],
+   "facts": [{ "en": "A distant pass on the way to Jupiter, used to test the spacecraft’s instruments, above all the Ralph imager.", "tr": "Jüpiter yolunda uzak bir geçiş; aracın aletlerini, en başta Ralph görüntüleyicisini denemek için kullanıldı.", "src": "nhAPL" }]
+  },
+  "dinkinesh": {
+   "phys": { "D": { "v": 0.738, "src": "bie25" }, "dims": { "v": [0.91, 0.87, 0.716], "src": "bie25" }, "rho": { "v": 2.22, "s": 0.35, "src": "bie25" }, "rot": { "v": 3.7387, "s": 0.0013, "src": "lev24" } },
+   "visits": [{ "tag": "2021-093", "d": "2023-11-01", "k": "flyby", "km": 430.6, "v": 4.5, "src": "lev24" }],
+   "sats": [{ "n": "Selam", "size": { "en": "two touching lobes, about 210 and 230 m; 3.1 km from Dinkinesh, 52.7 h per orbit", "tr": "birbirine değen, yaklaşık 210 ve 230 m’lik iki lob; Dinkinesh’ten 3,1 km uzakta, bir turu 52,7 saat" }, "src": "lev24" }],
+   "facts": [
+    { "en": "Its moon Selam is the first contact binary found circling an asteroid.", "tr": "Uydusu Selam, bir asteroidin çevresinde dolanan, bulunmuş ilk değen ikili.", "src": "lev24" },
+    { "en": "A trough and an equatorial ridge suggest that part of the surface slid or flew off when sunlight sped up the spin; Selam probably formed from that debris.", "tr": "Bir oluk ve ekvator sırtı, Güneş ışığı dönüşü hızlandırınca yüzeyin bir bölümünün kayıp koptuğunu düşündürüyor; Selam büyük olasılıkla bu döküntüden oluştu.", "src": "lev24" }
+   ]
+  },
+  "donaldjohanson": {
+   "phys": { "D": { "v": 4.8, "how": "calc", "src": "mar26" }, "dims": { "v": [8.8, 4.4, 3.1], "src": "mar26" }, "tax": { "v": "C", "src": "mar26" } },
+   "tumbling": true,
+   "visits": [{ "tag": "2021-093", "d": "2025-04-20", "k": "flyby", "km": 961.4, "v": 13.4, "src": "mar26" }],
+   "facts": [
+    { "en": "Two cratered lobes joined by a smooth neck, tumbling as it goes.", "tr": "Düz bir boyunla birleşen, kraterli iki lob; yalpalayarak dönüyor.", "src": "mar26" },
+    { "en": "The surface holds iron-rich clays: minerals altered by water long ago.", "tr": "Yüzeyde demirce zengin killer var: çok eskiden suyla değişmiş mineraller.", "src": "mar26" }
+   ]
+  },
+  "torifune": {
+   "phys": { "D": { "v": 0.54, "how": "est", "src": "jaxaTor2" }, "rot": { "v": 5.021522, "src": "torRot" }, "tax": { "v": "S", "src": "torSp" } },
+   "visits": [{ "tag": "2014-076", "d": "2026-07-05", "k": "flyby", "km": 0.744, "ref": "c", "kmS": 0.4, "ap": true, "v": 5.3, "src": "jaxaTor" }],
+   "facts": [
+    { "en": "The closest flyby of any Solar System body so far: Hayabusa2 passed about 400 m above the surface.", "tr": "Bir Güneş Sistemi cisminin şimdiye dek en yakınından geçiş: Hayabusa2 yüzeyin yaklaşık 400 m üstünden geçti.", "src": "jaxaTor" },
+    { "en": "The images show a long body with a deep waist, probably two asteroids joined together.", "tr": "Görüntülerde ortası derin biçimde incelen uzun bir cisim var; büyük olasılıkla birleşmiş iki asteroit.", "src": "jaxaTor2" },
+    { "en": "Spectra taken from Earth show pyroxene and olivine, as in ordinary chondrites.", "tr": "Dünya’dan alınan tayflar, sıradan kondritlerdeki gibi piroksen ve olivin gösteriyor.", "src": "torSp" }
+   ]
+  },
+  "kamooalewa": {
+   "phys": { "D": { "v": 0.0274, "how": "est", "src": "wang26" }, "rot": { "v": 0.4742, "src": "wang26" } },
+   "visits": [
+    { "tag": "2025-114", "d": "2026-07-04", "k": "orbit", "park": true, "ap": true, "src": "gcat", "src2": "psArr" },
+    { "tag": "2025-114", "d": "2026-12-05", "k": "sample", "src": "cgtn", "src2": "psSam" }
+   ],
+   "facts": [
+    { "en": "The smallest body ever sampled. The sample mass has not been announced; the capsule is due back in 2027.", "tr": "Örnek alınan en küçük cisim. Örneğin kütlesi açıklanmadı; kapsülün 2027’de dönmesi bekleniyor.", "src": "cgtn", "src2": "psSam" },
+    { "en": "A quasi-satellite: it circles the Sun, but stays close to Earth all year.", "tr": "Bir yarı uydu: Güneş’in çevresinde dolanır ama yıl boyunca Dünya’nın yakınında kalır.", "src": "kamSp" },
+    { "en": "Its reddened spectrum resembles lunar rock, so it may be a piece knocked off the Moon; Tianwen-2’s sample should settle this.", "tr": "Kızarık tayfı Ay kayasına benziyor; Ay’dan kopmuş bir parça olabilir. Yanıtı Tianwen-2’nin örneği verecek.", "src": "kamSp" }
+   ]
+  }
+ }
+}

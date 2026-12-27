@@ -322,8 +322,8 @@ const MS = await import('../../site/lib/missions.js'), TODAY = '2026-11-27';
 check('görev verisi: kimlik tekil, künye tam, tarih ISO ve fırlatmadan sonra, iki dilde metin, rol bilinen, adres https', MS.checkMissions(MJ).length === 0 && MJ.missions.length >= 18);
 check('görev verisi: önceki elle derlenmiş olayların hepsi taşındı (14 şekil modelli cisim)', ['gaspra', 'eros', 'itokawa', 'steins', 'lutetia', 'vesta', 'ceres', 'toutatis', 'ryugu', 'bennu', 'didymos', 'psyche', 'apophis', '1998ky26'].every((id) => MS.missionsFor(O.find((o) => o.id === id).des, MJ, TODAY).length));
 const dy = MS.missionsFor('65803', MJ, TODAY), ap = MS.missionsFor('99942', MJ, TODAY), ida = MS.missionsFor('243', MJ, TODAY);
-check('görev durumu: Didymos — DART tamamlandı, Hera sürüyor; Apophis planlanıyor; Ida (katalog cismi) Galileo, en yakın 2400 km', dy.map((v) => `${v.mission.id}:${v.status}`).join() === 'dart:done,hera:active'
-  && ap.length === 1 && ap[0].status === 'planned' && ida.length === 1 && ida[0].mission.id === 'galileo' && ida[0].closest === 2400 && MS.missionsFor('433', MJ, TODAY)[0].first === '1998-12-23');
+check('görev durumu: Didymos — DART tamamlandı, Hera sürüyor; Apophis planlanıyor; Ida (katalog cismi) Galileo, en yakın 2390 km', dy.map((v) => `${v.mission.id}:${v.status}`).join() === 'dart:done,hera:active'
+  && ap.length === 1 && ap[0].status === 'planned' && ida.length === 1 && ida[0].mission.id === 'galileo' && ida[0].closest === 2390 && MS.missionsFor('433', MJ, TODAY)[0].first === '1998-12-23');
 const vix = MS.visitIndex(MJ, TODAY);
 check('ziyaret dizini: her cisim bir kez, adlı; en kapsamlı iş (Bennu örnek, Didymos çarpma); planlananlar sonda', vix.length === new Set(vix.map((v) => v.des)).size && vix.every((v) => v.name && v.role)
   && vix.find((v) => v.des === "101955").role === "sample" && vix.find((v) => v.des === "65803").role === "impact" && vix.findIndex((v) => v.status === "planned") > vix.map((v) => v.status).lastIndexOf("active"));

@@ -994,6 +994,11 @@ a.flag { text-decoration: none; }
 .sbc__k { display: block; width: 44px; height: 30px; margin-bottom: 8px; background: var(--paper-2); border: 1px solid var(--ink-2); border-radius: 46% 54% 40% 60% / 58% 42% 62% 38%; }
 .sbc__k--comet { width: 64px; height: 24px; border-radius: 50% 12% 12% 50% / 50% 40% 40% 50%; }
 .sbc__k--tno { width: 52px; height: 28px; border-radius: 42% 58% 58% 42% / 50% 36% 36% 50%; }
+.sbx { max-width: 74ch; margin: 0; padding: 0; list-style: none; }
+.sbx li { padding: 10px 0; border-top: 1px solid var(--rule); }
+.sbx li:first-child { border-top: 0; }
+.sbx__td { min-width: 26ch; }
+.sbx__src { display: block; margin-top: 2px; color: var(--ink-2); font-size: 13px; }
 .sb__links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
 .plm__orb { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
 .mm { margin: 0 0 18px; }
