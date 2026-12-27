@@ -5,6 +5,7 @@ import { uiSrc } from './scenesrc.js';
 import fs from 'fs';
 import { ROCKET_INFO } from '../js/rocketinfo.js';
 import { ROCKETS, ROCKET_IDS } from '../js/rockets.js';
+import { appSrc } from './appsrc.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
@@ -39,7 +40,7 @@ check(/5,5 t/.test(ROCKET_INFO.F9.specs.find(([k]) => /GTO/.test(k))[1]) && ROCK
 check(/RL10B-2/.test(ROCKET_INFO.SLS1.stages.at(-1).engines) && ROCKETS.SLS1.stage.engine === 'RL10B-2' && /RL10C/.test(ROCKET_INFO.VULCAN.stages.at(-1).engines) && ROCKETS.VULCAN.stage.engines === 2, 'üst kademe motorları kartta ve simülasyonda aynı');
 
 console.log('arayüz');
-const html = read('index.html'), ui = uiSrc(), app = read('js/app.js'), sheet = read('js/rocketsheet.js');
+const html = read('index.html'), ui = uiSrc(), app = appSrc(), sheet = read('js/rocketsheet.js');
 check(/id="rocketSheet"[^>]*role="dialog"[^>]*aria-modal="true"/.test(html) && /class="rs-close"/.test(html) && /<canvas aria-label=/.test(html), 'bilgi kartı: erişilebilir iletişim kutusu (rol, modal, kapat düğmesi, tuval etiketi)');
 check(/dataset\.rocketInfo/.test(ui) && /onRocketInfo/.test(ui) && /rocketSheet\.open\(id\)/.test(app), 'her roket kartında ⓘ düğmesi bilgi kartını açar');
 check(/return import\('\.\/rocketviewer\.js'\)/.test(sheet) && !/rocketviewer/.test(html) && /viewer\.dispose\(\)/.test(sheet), '3B görüntüleyici tembel yüklenir (ön yükleme listesinde yok) ve kapanınca serbest bırakılır');

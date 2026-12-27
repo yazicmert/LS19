@@ -6,6 +6,7 @@
 import fs from 'fs';
 import * as B from '../js/brifingtext.js';
 import { playSrc, viewSrc } from './scenesrc.js';
+import { appSrc } from './appsrc.js';
 
 let fail = 0;
 const check = (name, ok) => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}`); if (!ok) fail++; };
@@ -42,7 +43,7 @@ check('özet: fırlatma ve iniş anı, süre, Δv dökümü ve toplamı, inişte
   && Math.abs(sm.days - st.days) < 1e-9 && sm.dv.map(([k]) => k).join() === 'TLI,LOI,DOI,PDI' && Math.abs(sm.total - st.dv) < 1e-9 && sm.sunEl > 5 && B.briefSummary(null, String) === null);
 
 // ---------------------------------------------------------------- 2) arayüz sözleşmesi
-const app = read('js/app.js'), br = read('js/brifing.js') + read('js/brifkabuk.js'), css = read('css/brifing.css'), html = read('index.html');
+const app = appSrc(), br = read('js/brifing.js') + read('js/brifkabuk.js'), css = read('css/brifing.css'), html = read('index.html');
 check('stil ve modüller sayfada; panelde "LS19 ile adım adım tasarla" düğmesi', /href="css\/brifing\.css"/.test(html) && /id="btnBrief"/.test(html) && /modulepreload" href="js\/brifing\.js"/.test(html));
 check('brifing açıkken araç, uçuş göstergeleri, deney paneli, görev çubuğu ve yüzey uyarıları gizli; üst çubuk kalır',
   /body\.briefing #hud, body\.briefing #controls, body\.briefing #manual, body\.briefing #labPanel/.test(css) && !/body\.briefing #modebar/.test(css)

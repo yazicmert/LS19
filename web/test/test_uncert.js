@@ -1,6 +1,7 @@
 // Saptırma belirsizliği (uncert.js): kovaryans ayrıştırma, öğe dönüşümleri, B-düzlemine doğrusal taşıma ↔ örneklenmiş yörüngelerin tam tümlemesi,
 // çarpma olasılıkları ve kütle/β belirsizlik modeli.
 import fs from 'fs';
+import { deflectuiSrc } from './labsrc.js';
 import * as D from '../js/deflect.js';
 import * as U from '../js/uncert.js';
 
@@ -126,7 +127,7 @@ const TOL_UNITS_KM = 200, TOL_SIGMA = 0.25;
   check(Math.abs(s8 / jpl - 1) < TOL_SIGMA, `2029 yakın geçiş mesafesinin belirsizliği JPL CAD ile %${TOL_SIGMA * 100} içinde (A1, A2 dahil)`);
   // bulgu: A1 öğelerle güçlü ilişkili; yalnız öğelerle (6×6) taşımak belirsizliği ~16 kat abartır. Worker bu yüzden 8×8 kullanır (deflectwork.js).
   check(s6 / s8 > 5, `A1/A2 atılırsa belirsizlik ${(s6 / s8).toFixed(1)} kat abartılır: worker tam (8×8) kovaryansı kullanmalı`);
-  check(/bplaneCov8\(J, PhiC/.test(['work', 'run'].map((ad) => fs.readFileSync(new URL(`../js/deflect${ad}.js`, import.meta.url), 'utf8')).join('\n')) && /full: !!ng/.test(fs.readFileSync(new URL('../js/deflectui.js', import.meta.url), 'utf8')), 'worker A1/A2 duyarlılığını taşır, arayüz tam kovaryansı ister');
+  check(/bplaneCov8\(J, PhiC/.test(['work', 'run'].map((ad) => fs.readFileSync(new URL(`../js/deflect${ad}.js`, import.meta.url), 'utf8')).join('\n')) && /full: !!ng/.test(deflectuiSrc()), 'worker A1/A2 duyarlılığını taşır, arayüz tam kovaryansı ister');
 }
 
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

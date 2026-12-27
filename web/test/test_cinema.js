@@ -10,6 +10,7 @@ import fs from 'fs';
 import { register } from 'node:module';
 import { sceneSrc } from './scenesrc.js';
 import { sinemaSrc } from './sinemasrc.js';
+import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const E = await import('../js/engine.js');
 const EO = await import('../js/earth.js');
@@ -190,7 +191,7 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
 
 // ---------------------------------------------------------------- 5) bindirmeler
 {
-  const css = rd('../css/cinema.css'), ui = rd('../js/cinemaui.js'), html = rd('../index.html'), app = rd('../js/app.js');
+  const css = rd('../css/cinema.css'), ui = rd('../js/cinemaui.js'), html = rd('../index.html'), app = appSrc();
   const trans = [...css.matchAll(/transition:\s*([^;}]+)[;}]/g)].map((m) => m[1]);
   const props = new Set(), durs = [];
   for (const t of trans) for (const part of t.split(/,(?![^(]*\))/)) { const m = /^\s*([a-z-]+)\s+([\d.]+)(m?s)/.exec(part); if (m) { props.add(m[1]); durs.push(+m[2] * (m[3] === 's' ? 1000 : 1)); } }

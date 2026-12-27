@@ -15,6 +15,7 @@ import { ayLinkFromState, ayStateFromLink } from '../js/aytext.js';
 import * as B from '../js/brifingtext.js';
 import { Mission } from '../js/mission.js';
 import { initConic } from '../js/conic.js';
+import { appSrc } from './appsrc.js';
 
 let fail = 0;
 const check = (name, ok) => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}`); if (!ok) fail++; };
@@ -92,7 +93,7 @@ check('zayıf roket: "Kendi roketim bu aracı Ay\'a gönderemez" (gereken ve kal
   check('hata özeti: iniş yakıtı eksik / roket yetmez / yakınsamadı', B.siteErr('İniş aracının yakıtı bu göreve yetmez: 1950 kg gerekir, tankta 1900 kg (eksik 50 kg)').a[0] === '50'
     && /çıkaramaz/.test(B.siteErr('Kendi roketim bu aracı Ay\'a gönderemez').t) && /yakınsamadı/.test(B.siteErr('').t));
 }
-const br = read('js/brifing.js'), app = read('js/app.js'), ui = uiSrc();
+const br = read('js/brifing.js'), app = appSrc(), ui = uiSrc();
 check('brifing: girişte "Kendi aracımla"; araç → yer araması (altı yer, Apollo profili, tek kademe) → brifing; kullanıcı seçmediyse en iyi yer',
   /act: 'vehicle', t: 'Kendi aracımla'/.test(br) && /this\.steps = VEH_STEPS/.test(br) && /vehicle: 'one'/.test(br) && /this\.h\.live\(\{ \.\.\.this\.sel, site: k \}, 'APOLLO'/.test(br) && /!\(S\.picked && /.test(br));
 check('yapılandırma yolu: panel (getConfig/setConfig), brifingin canlı tasarımı ve son tasarım tanımları taşır',

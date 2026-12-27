@@ -14,6 +14,7 @@ const BL = await import('../js/bulutlar.js');
 const MV = await import('../js/mevsim.js');
 const PZ = await import('../js/pozlama.js');
 import fs from 'fs';
+import { appSrc } from './appsrc.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -84,7 +85,7 @@ const scene = sceneSrc();
     /vec3 a3 = \(rc - gr\) \/ \(1\.001 - gr\); float al = min\(a3\.r, min\(a3\.g, a3\.b\)\)/.test(FS_EARTH) && /seasonal\(uv, texture2D\(dayMap, uv\)\.rgb, [^;]*\), 0\.0, 1\.0\), vec3\(1\.0 \/ 2\.2\)\)/.test(FS_EARTH)
     && /step\(0\.03, max\(rc\.r/.test(FS_EARTH) && /dkm = min\(6\.0 \* sqrt/.test(FS_EARTH) && /, 60\.0\)/.test(FS_EARTH) && /\(1\.0 - 0\.5 \* cShade\)/.test(FS_EARTH)
     && !/vec3\(0\.32, 0\.55, 1\.0\) \* max\(ndl \+ 0\.15/.test(FS_EARTH));
-  const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = appSrc();
   check('sahne ve uygulama: setRealClouds (aynı gün yeniden inmez, eski doku bırakılır, düşük bellekte seviye 2, ?bulut=0 kapatır); görev kurulunca kalkış günüyle çağrılır',
     /setRealClouds\(ms\) \{ const p = this\.loadRealClouds\(ms\);/.test(scene) && /async loadRealClouds\(ms\)/.test(scene) && /if \(gun === this\.realGun\) return true;/.test(scene) && /this\.lowMem \? 2 : 3/.test(scene) && /bulut=0/.test(scene) && /old\.dispose\(\)/.test(scene)
     && /const BOS = \[0, 0, 0, 255\]/.test(scene) && /realMap: \{ value: flat\(BOS\) \}, useReal: \{ value: 0 \},/.test(scene) && /goruntuAcik = true; goruntuGunu\(true\);/.test(app));
@@ -139,7 +140,7 @@ const scene = sceneSrc();
   const r4 = MV.mevsimOrani([bos], taban, W, H);
   check('veri boşluğu (kutup gecesi): geçerlilik 0, oran 1; sınırdan içe doğru yumuşak geçiş (ilk satırlar kısmi)',
     [...at(r4, 10, 2)].join() === '128,128,128,0' && at(r4, 10, 4)[3] > 0 && at(r4, 10, 4)[3] < 255 && at(r4, 10, 16)[3] === 255);
-  const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/mevsimworker.js', import.meta.url), 'utf8');
+  const app = appSrc(), wk = fs.readFileSync(new URL('../js/mevsimworker.js', import.meta.url), 'utf8');
   check('gölgelendirici: gündüz = taban × 2^((oran − 0,5)·12·geçerlilik·kara); gerçek bulut zemini de mevsimli; sahne: taban gündüz dokusundan (ayrı indirme yok), oran iş parçacığında, ?mevsim=0 kapatır; görev kurulunca çağrılır',
     /vec3 seasonal\(vec2 uv, vec3 c, float land\)/.test(FS_EARTH) && /exp2\(\(s\.rgb - 0\.5\) \* 12\.0 \* \(s\.a \* land\)\)/.test(FS_EARTH) && /day = seasonal\(vUv, day, landE\);/.test(FS_EARTH)
     && /gr = pow\(clamp\(seasonal\(uv, texture2D\(dayMap, uv\)\.rgb/.test(FS_EARTH)

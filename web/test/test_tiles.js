@@ -8,6 +8,7 @@
 import fs from 'fs';
 import { register } from 'node:module';
 import { sceneSrc, tilesSrc } from './scenesrc.js';
+import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { TileLayer, parentXf, FADE_MS, merkezEnlem, shellLift, RELEASE_MS, TIMEOUT_MS } = await import('../js/tiles.js');
@@ -62,7 +63,7 @@ for (const [scheme, ts, minZ] of [['gibs', 512, 3], ['eq', 256, 4]]) {
 
 // ---------------------------------------------------------------- 4) bağlantılar
 {
-  const sc = sceneSrc(), app = rd('../js/app.js');
+  const sc = sceneSrc(), app = appSrc();
   const decl = (sc.match(/uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;/g) || []).length;
   check('Dünya ve Ay gölgelendiricileri geçiş değişkenlerini bildirir', decl === 2);
   check('taban malzemeler (eu, mu) varsayılanları taşır (eksik uniform çizimi bozmasın)', (sc.match(/pHas: \{ value: 0 \}, tileFade: \{ value: 1 \}/g) || []).length === 2);
@@ -160,7 +161,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   const T1 = await import('../js/i18n.js'), EN = (await import('../js/i18n/en.js')).default, { ATTRIB } = await import('../js/osmbuildings.js'), P = await import('../js/padground.js'); T1.useDictionary(EN);
   const en = [T1.translateText([P.CREDITS ? Object.values(P.CREDITS).join(' · ') : '', ATTRIB].filter(Boolean).join(' · ')), y({ kat: 'hls', m: 61, secili: 'hls', gunler: ['2026-12-28'] }), havaMetni('2026-12-23', ['2026-11-09', '2026-12-03'])];
   check('İngilizcede kalkış atfı (birleşik metin) ve kaynak düğmesi çevrilir', /Map: © OpenStreetMap contributors \(ODbL\) · © OpenMapTiles · OpenFreeMap$/.test(en[0]) && !/katkıcı|içerir|örtüsü|Bulut|Dünya/.test(en.join()), en.join(' | ').slice(0, 330));
-  const fs1 = rd('../js/bodyshaders.js'), app = rd('../js/app.js');
+  const fs1 = rd('../js/bodyshaders.js'), app = appSrc();
   check('güncel uydu görüntüsüne (HLS) mevsim oranı uygulanmaz', /if \(useTile < 0\.5 \|\| tileKind < 1\.5\) day = seasonal\(vUv, day, landE\);/.test(fs1));
   // app.js goruntuGunu: canlı saatte gün değişince, motor değişince ister; her vuruşta istemez
   const src = app.slice(app.indexOf('const GUN_BEKLE'), app.indexOf('const camStore = {')), ist = [], S = { MODE: 'sky', DESIGN: { LAUNCH: { t_launch: Date.UTC(2026, 9, 13, 12) } } }; let simdi = Date.UTC(2026, 11, 24, 12), saat = 0;
