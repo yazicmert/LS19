@@ -5,6 +5,7 @@ import { register } from 'node:module';
 import { check, bitir } from './denetim.js';
 import { tuval } from './tuval_kayit.js';
 import { sahteSayfa } from './sahte_dom.js';
+import { sinemaSrc } from './sinemasrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 sahteSayfa();
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
@@ -83,9 +84,9 @@ check('kalkış sürerken alan değişince kalkış motor değişmeden durur; Es
   const { Particles } = await import('../js/fx.js'), p = new Particles(new THREE.Group(), 8, [1, 1, 1]), u = p.mat.uniforms, o = []; for (const r of [1, 2]) { p.setView(580 * r, 50, r); o.push(u.scalePx.value, u.maxPx.value); }
   check('toz ve puflar yoğun ekranda küçülmez', Math.abs(o[2] / o[0] - 2) < 1e-9 && o[1] === 192 && o[3] === 384 && /renderer\.domElement\.height \|\| 800, pr/.test(oku('js/scene.js')));
 }
-const CI = oku('js/cinema.js');
+const CI = sinemaSrc();
 check('fragman: görev motoruna geçer, araç görünür, kullanıcının uydusu rampada görünmez, kamera Ay yüzeyinin altına inmez', /filmeHazirla\(\); gosterim\(/.test(APP) && /filmeHazirla\(\); return gosterim\(/.test(APP) && /if \(on\) filmeHazirla\(\)/.test(APP) && /onStart: \(\) => \{ if \(world\.vehicle && S\.MODE !== 'sky'\) world\.vehicle\.visible = true;/.test(APP)
-  && /if \(W\.asc\) \{ this\.uydu\.obj\.visible = false; return; \}/.test(CI) && /if \(n < enAz\) pose\.eye = /.test(CI) && /remove\('ended', 'closing', 'kunye', 'nostrip'\)/.test(CI));
+  && /if \(this\.h\.world\.asc\) \{[^\n]*\n\s+this\.uydu\.obj\.visible = false;\s+return;/.test(CI) && /if \(n < enAz\) pose\.eye = /.test(CI) && /remove\('ended', 'closing', 'kunye', 'nostrip'\)/.test(CI));
 
 // 6) brifing ve grafikler
 {
