@@ -6,6 +6,7 @@ import { check, bitir } from './denetim.js';
 import { tuval } from './tuval_kayit.js';
 import { sahteSayfa } from './sahte_dom.js';
 import { sinemaSrc } from './sinemasrc.js';
+import { deflectuiSrc } from './labsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 sahteSayfa();
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
@@ -33,7 +34,7 @@ check('yakın modeli çizilen uydunun işareti gizli; ardındaki uydunun adı ya
 
 // 2) asteroitler
 check('asteroit: model görününce noktası gizli, seçili yörünge çağa göre yenilenir, büyük ad seçilinin üstüne binmez', /gl_VertexID != gizle/.test(AS) && /Math\.abs\(et - this\.selOrbitEt\) > 1800/.test(AS) && /b\.i !== this\.sel && this\.mask/.test(AS));
-check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit seçimle değişir', /dataset\.exp === 'saptirma' && this\.world\.cam\.mode/.test(oku('js/deflectui.js')) && /f\.des !== A\.C\.des\[A\.sel\]/.test(oku('js/astui.js')) && /kind: 'ast', des: /.test(oku('js/astui.js')));
+check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit seçimle değişir', /dataset\.exp === 'saptirma' && this\.world\.cam\.mode/.test(deflectuiSrc()) && /f\.des !== A\.C\.des\[A\.sel\]/.test(oku('js/astui.js')) && /kind: 'ast', des: /.test(oku('js/astui.js')));
 
 // 3) yüzey
 {
