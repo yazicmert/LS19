@@ -1529,6 +1529,8 @@ const dict = {
   "Çarpma olasılığı: itkisiz %{0} → itkili %{1}": "Impact probability: {0}% without the push → {1}% with it",
   "Dağılım denemesi (Monte Carlo)": "Dispersion run (Monte Carlo)",
   "Tek uçuş şansa bağlı olabilir. Burada aynı görev tohumlu hatalarla defalarca uçurulur: TLI kesme hatası rota düzeltmelerini, seyrüsefer hataları (IMU, iniş radarı, arazi göreli seyrüsefer) inişi değiştirir. Sonuç, seçili güdüm ve aracın ne kadar güvenilir olduğunu gösterir. Canlı uçuş etkilenmez.": "A single flight can be luck. Here the same mission is flown many times with seeded errors: the TLI cut-off error changes the course corrections, navigation errors (IMU, landing radar, terrain-relative navigation) change the landing. The result shows how reliable the selected guidance and vehicle are. The live flight is not affected.",
+  "Ağır doğrulama hesapları burada koşmaz:": "Heavy verification runs are kept off this page:",
+  "kendi bilgisayarında çalıştır (GitHub)": "run them on your own computer (GitHub)",
   "Uçuş sayısı": "Flights",
   "TLI kesme 1σ": "TLI cut-off 1σ",
   "Gerçekçi": "Realistic",
