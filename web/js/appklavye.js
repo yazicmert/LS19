@@ -4,10 +4,14 @@ import { LAB_HOME } from './labui.js';
 import { kisayolTusu } from './girdi.js';
 import { refreshTreeMenus } from './treemenu.js';
 import { $ } from './uiutil.js';
-import { send, briefOn, setWorkspace, ui, ascent, labui, merkezde } from './app.js';
+import { setWorkspace, labui } from './appalan.js';
+import { briefOn } from './appbrif.js';
 import { kayitta, gosterim, playCine, openDesk } from './appfilm.js';
+import { send, ui } from './appfizik.js';
+import { ascent } from './appkalkis.js';
 import { setSkyCam, setCam } from './appkamera.js';
 import { setPlay, hizlan, yavasla, setThrottle, manual, autoPilot, setMode } from './appkumanda.js';
+import { merkezde } from './appmotor.js';
 
 const ELLE_KIP = { w: 'PRO', s: 'RETRO', a: 'NML', d: 'ANML', q: 'RADOUT', e: 'RADIN', r: 'SRFRETRO', h: 'HOLD' };
 const GOREV_KAMERA = ['AUTO', 'VEHICLE', 'EARTH', 'MOON', 'SYSTEM', 'SITE', 'EMB', 'SOLAR'], GOK_KAMERA = ['EARTH', 'OBS', 'SYSTEM', 'MOON', 'SOLAR'];

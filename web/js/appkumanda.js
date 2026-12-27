@@ -3,8 +3,10 @@ import { S } from './appstate.js';
 import { setBtn } from './icons.js';
 import { refreshTreeMenus } from './treemenu.js';
 import { $ } from './uiutil.js';
-import { setVehReady, send, chkNbody } from './app.js';
+import { setVehReady } from './apparac.js';
+import { chkNbody } from './appekran.js';
 import { BG, exporter, kayitta, cinema, openDesk } from './appfilm.js';
+import { send } from './appfizik.js';
 
 export function setPlay(on) {
   if (on) setVehReady();

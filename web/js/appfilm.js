@@ -6,8 +6,14 @@ import { ProducerDesk } from './producerui.js';
 import { decodeCut, loadCut } from './producer.js';
 import { MainLink } from './producersync.js';
 import { $ } from './uiutil.js';
-import { ui, setWorkspace, setVehReady, world, send, landingMode, ascent, resize, dropLayer, pushLayer } from './app.js';
+import { dropLayer, pushLayer } from './appadres.js';
+import { setWorkspace } from './appalan.js';
+import { setVehReady } from './apparac.js';
+import { world, resize } from './appekran.js';
+import { ui, send } from './appfizik.js';
+import { ascent } from './appkalkis.js';
 import { cinePlay } from './appkumanda.js';
+import { landingMode } from './appsecim.js';
 
 export const BG = new URLSearchParams(location.search).get('bg') === '1';                    // ?bg=1: arka planda da sürsün
 let cinema, desk, link, gosterici, exportHost;

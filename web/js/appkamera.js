@@ -5,7 +5,10 @@ import { attachCanvasInput } from './canvasinput.js';
 import * as PS from './passes.js';
 import { t as tr } from './i18n.js';
 import { tarih, saat, fark } from './gecissaati.js';
-import { world, ui, merkezde, setWorkspace, curT, clock, canvas } from './app.js';
+import { setWorkspace } from './appalan.js';
+import { world, curT, clock, canvas } from './appekran.js';
+import { ui } from './appfizik.js';
+import { merkezde } from './appmotor.js';
 import { tOfUtcMs } from './appzaman.js';
 
 export const CAM_DEFAULT = { VEHICLE: { dist: 0.06, el: 0.2, az: -2.3 }, EARTH: { dist: 30000, el: 0.35, az: 0.4 }, MOON: { dist: 8000, el: 0.35, az: 0.6 },

@@ -1,5 +1,5 @@
 // Telefonda paneller alttan açılan sayfa (yaprak): tutamaçla sürükle (yukarı tam ekran, aşağı kapanır), tutamağa dokunmak yarım ↔ tam.
-import { narrowScreen } from './app.js';
+import { narrowScreen } from './appekran.js';
 
 const TEXT = 'input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=date]):not([type=button]), textarea';
 const surukleniyor = () => document.body.classList.contains('sheet-drag');

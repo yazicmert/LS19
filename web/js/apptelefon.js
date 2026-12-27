@@ -1,12 +1,12 @@
 // Panel düğmeleri ve telefon yerleşimi (style.css ≤ 760 px): tek satırlık bilgi kartları, alttan açılan sayfalar, kısaltılan notlar.
-// bilgi kartları tek satır: dokununca tam kart (içindeki düğme ve bağlantılar kartı kapatmaz)
 import { S } from './appstate.js';
 import { $ } from './uiutil.js';
 import { hataMetni } from './i18n.js';
 import { installGlossary } from './glossary.js';
-import { narrowScreen } from './app.js';
+import { narrowScreen } from './appekran.js';
 import { sheetGrip } from './appyaprak.js';
 
+// bilgi kartları tek satır: dokununca tam kart (içindeki düğme ve bağlantılar kartı kapatmaz)
 function bilgiKarti(h) {
   h.setAttribute('aria-expanded', 'false');
   h.addEventListener('click', (e) => { if (!narrowScreen() || e.target.closest('button, a, input, select, label')) return; const on = h.classList.toggle('open'); h.setAttribute('aria-expanded', on ? 'true' : 'false'); });
