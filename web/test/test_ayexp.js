@@ -10,7 +10,7 @@ import { appSrc } from './appsrc.js';
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const html = read('index.html'), app = appSrc(), ayui = read('js/ayui.js'), uij = uiSrc(), mission = read('js/mission.js');
+const html = read('index.html'), app = appSrc(), ayui = read('js/ayui.js'), uij = uiSrc(), temas = read('js/missiontouch.js');
 
 // ---------------------------------------------------------------- 1. saf yardımcılar
 console.log('aytext.js');
@@ -34,8 +34,8 @@ check(v.kind === 'bad' && v.title === 'Sert temas' && /sınır 2,13/.test(v.rows
 check(A.verdict({ ok: false, reentry: true }).kind === 'bad' && /atmosfer/i.test(A.verdict({ ok: false, reentry: true }).detail), 'atmosfere giriş: görev sona erdi');
 {
   const TD = await import('../js/touchdown.js'), T = await import('../js/telemetry.js');
-  check(A.SAFE_VZ === TD.TOUCH.VZ0 && A.SAFE_VH === TD.TOUCH.VH && T.LIMITS.vz === TD.TOUCH.VZ0 && T.LIMITS.vh === TD.TOUCH.VH && /velEnvelope\(vz, vh\)/.test(mission) && /tipOver\(/.test(mission),
-    `güvenli temas zarfı mission.js touchdown(), telemetri ve anlatımda aynı (dikey ≤ ${A.SAFE_VZ.toFixed(2)}, yatay ≤ ${A.SAFE_VH.toFixed(2)} m/s; TN D-6850)`);
+  check(A.SAFE_VZ === TD.TOUCH.VZ0 && A.SAFE_VH === TD.TOUCH.VH && T.LIMITS.vz === TD.TOUCH.VZ0 && T.LIMITS.vh === TD.TOUCH.VH && /velEnvelope\(c\.vz, c\.vh\)/.test(temas) && /tipOver\(/.test(temas),
+    `güvenli temas zarfı missiontouch.js touchdown(), telemetri ve anlatımda aynı (dikey ≤ ${A.SAFE_VZ.toFixed(2)}, yatay ≤ ${A.SAFE_VH.toFixed(2)} m/s; TN D-6850)`);
   const vt = A.verdict({ ok: false, prop: 50, posErr_m: [2, 0], v_mps: [0.8, 0, -1.4], tilt_deg: 4, rate_dps: 2, tip: { stable: false, margin: 0.6 }, env: { vel: true }, grade: 'fail' });
   check(vt.kind === 'bad' && vt.title === 'Araç devrildi' && vt.rows.some((r) => r[0] === 'Devrilme payı' && r[1] === 'yok: araç devrildi'), 'hız zarf içinde ama devrilme: "Araç devrildi" kartı');
 }
