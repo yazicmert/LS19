@@ -9,8 +9,7 @@ import { zoomOf } from '@/lib/modelzoom';
 // shape: GLB yerine ışık eğrisi modeli (src: /models/damit kovası, shape: asteroidin gösterimi; lib/damit.js)
 // fill: gölgede kalan yüzler için güçlü dolgu ışığı (temsili uydu tipleri: anten yüzü de okunur kalsın)
 // olcu: { lang, unit } verilirse yazılan ölçü modelin kendi en uzun kenarıdır (metreyle çizilen modeller)
-// rocket: GLB yerine ölçülerden çizilecek roket (lib/rocket3d.js); dik durur, sahne uzun
-export default function ModelViewer({ src, label, loading, error, hint, scaleLabel, scaleValue, keepMaterials = false, yaw = 0, rocket = null, fill = false, shape = null, olcu = null }) {
+export default function ModelViewer({ src, label, loading, error, hint, scaleLabel, scaleValue, keepMaterials = false, yaw = 0, fill = false, shape = null, olcu = null }) {
   const host = useRef(null);
   const [state, setState] = useState('loading'), [boy, setBoy] = useState(null);
   useEffect(() => {
@@ -32,8 +31,7 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
         const sun = new THREE.DirectionalLight(0xfff4e6, 3.1); sun.position.set(3.2, 1.6, 2.4); scene.add(sun);
         scene.add(fill ? new THREE.HemisphereLight(0xe4e9ff, 0x5a6690, 1.25) : new THREE.HemisphereLight(0xc9d3ff, 0x0b1660, 0.35));
         let root;
-        if (rocket) root = (await import('@/lib/rocket3d')).buildRocket(THREE, rocket);
-        else if (shape) {
+        if (shape) {
           const { decodeShape } = await import('@/lib/damit'), r = await fetch(src);
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           const d = decodeShape(await r.arrayBuffer(), shape), g = new THREE.BufferGeometry();
@@ -44,7 +42,7 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
         root.traverse((o) => {
           if (!o.isMesh) return;
           const m = o.material;
-          if (keepMaterials || rocket) return;
+          if (keepMaterials) return;
           if (shape || !m || !m.map) o.material = new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: 0.92, metalness: 0 });
           else { m.roughness = 0.95; m.metalness = 0; }
         });
@@ -53,7 +51,7 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
         root.position.sub(c);
         const spin = new THREE.Group(), tilt = new THREE.Group();          // tilt: kullanıcının sürüklemesi; spin: kendi ekseni (+Y)
         spin.add(root); tilt.add(spin); scene.add(tilt);
-        tilt.rotation.x = rocket ? 0.12 : 0.35; spin.rotation.y = yaw;                         // yaw: ilk görünüş açısı (uydularda dörtte üç görünüş)
+        tilt.rotation.x = 0.35; spin.rotation.y = yaw;                         // yaw: ilk görünüş açısı (uydularda dörtte üç görünüş)
         cam.position.z = r / Math.tan((cam.fov * Math.PI) / 360) * 1.18 / yakin;
         cam.near = r / 100 / yakin; cam.far = cam.position.z + r * 10; cam.updateProjectionMatrix();   // model ölçeğine göre (uydular metre, asteroitler birim yarıçap)
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -89,9 +87,9 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
       if (scene) disposeTree(scene);
       if (renderer) { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); }          // sayfadan sayfaya geçerken WebGL bağlamı birikmesin
     };
-  }, [src, keepMaterials, yaw, rocket, fill, shape]);
+  }, [src, keepMaterials, yaw, fill, shape]);
   return (
-    <figure className={rocket ? 'mv mv--tall' : 'mv'}>
+    <figure className="mv">
       <div className="mv__stage" ref={host} tabIndex={0} role="img" aria-label={label} data-state={state}>
         {state !== 'ready' ? <p className="mv__msg" role="status">{state === 'error' ? error : loading}</p> : null}
       </div>

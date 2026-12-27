@@ -4,6 +4,7 @@
 // Görünüm ekrandan çıkınca çizim döngüsü durur; sayfadan ayrılınca geometri, malzeme ve WebGL bağlamı bırakılır.
 // Geçişler canlandırılır; azaltılmış hareket tercihinde anında. three yalnız bu bileşen açılınca yüklenir (ModelViewer gibi).
 import { useEffect, useRef, useState } from 'react';
+import { disposeTree } from '@/lib/cleanup';
 
 const CUT = Math.PI * 0.7;                                   // kesit açıklığı (kameraya bakar)
 const nearestTurn = (from, to) => to + Math.round((from - to) / (Math.PI * 2)) * Math.PI * 2;
@@ -19,7 +20,7 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
     (async () => {
       try {
         const THREE = await import('three');
-        const R = await import('@/lib/rocket3d');
+        const [R, { isikKur }] = await Promise.all([import('@/lib/rocket3d'), import('@/lib/roketSahne')]);
         if (disposed) return;
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -27,15 +28,13 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
         renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(28, 3 / 4, 0.05, 2000);
-        const sun = new THREE.DirectionalLight(0xfff4e6, 3.1); sun.position.set(3.2, 1.6, 2.4); scene.add(sun);
-        const fill = new THREE.DirectionalLight(0xc9d3ff, 0.6); fill.position.set(-2, -0.5, 1.5); scene.add(fill);
-        scene.add(new THREE.HemisphereLight(0xc9d3ff, 0x0b1660, 0.45));
+        const isikBirak = isikKur(THREE, renderer, scene);
         const tilt = new THREE.Group(), spin = new THREE.Group(), root = new THREE.Group();
         spin.add(root); tilt.add(spin); scene.add(tilt); tilt.rotation.x = 0.12;
 
         // parçalar: kademe ve kaporta yığını, yan iticiler; her kademenin iç parçaları (dış görünenler hep açık, içtekiler yalnız kesitte)
         const L = R.rocketLayout(spec), pieces = R.rocketPieces(L), byKey = new Map(stages.map((s) => [s.key, s]));
-        const EXTERNAL = new Set(['engines', 'nozzle', 'verniers', 'gridfins', 'legs', 'fins', 'aerofins', 'interstage']);
+        const EXTERNAL = new Set(['engines', 'nozzle', 'verniers', 'gridfins', 'legs', 'fins', 'aerofins', ...(L.cizim ? [] : ['interstage'])]);   // kaynaklı çizimde ara kademe boyanın içindedir
         const units = [];                                    // { key, group, shell, cutShell, inner, base: Vector3, booster: a | null, seg }
         const mkInner = (st, seg) => {
           const { group } = R.buildInternals(THREE, st, seg, CUT);
@@ -46,15 +45,15 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
           const g = new THREE.Group(), shell = R.buildPieceShell(THREE, p); g.add(shell.group); g.position.y = p.y0;
           const st = byKey.get(p.key), seg = p.segs[p.segs.length - 1];
           let inner = null;
-          if (st && seg.kind === 'stage') { inner = mkInner(st, { ...seg, l: R.stageBody(seg) }); inner.position.y = seg.y - p.y0; g.add(inner); }
+          if (st && seg.kind === 'stage') { const ic = R.icOlcu(seg); inner = mkInner(st, ic); inner.position.y = seg.y - p.y0 + ic.y; g.add(inner); }
           root.add(g); units.push({ key: p.key, piece: p, group: g, shell, inner, base: new THREE.Vector3(0, p.y0, 0), booster: null, seg });
         }
         const bst = byKey.get('0');
         L.boosters.forEach((b, k) => {
           const g = new THREE.Group(), shell = R.buildBoosterShell(THREE, b); g.add(shell.group);
-          g.position.set(Math.cos(b.a) * b.r, 0, Math.sin(b.a) * b.r); g.rotation.y = -b.a;
-          let inner = null; if (bst) { inner = mkInner(bst, { l: b.l, d: b.d }); g.add(inner); }
-          root.add(g); units.push({ key: '0', idx: k, group: g, shell, inner, base: g.position.clone(), booster: b, seg: { l: b.l, d: b.d, y: 0 } });
+          g.position.set(Math.cos(b.a) * b.r, b.y || 0, Math.sin(b.a) * b.r); g.rotation.set(0, -b.a, b.egim || 0, 'YXZ');
+          let inner = null; if (bst) { const ic = R.icOlcu(b.parca || b); inner = mkInner(bst, ic); inner.position.y = ic.y; g.add(inner); }
+          root.add(g); units.push({ key: '0', idx: k, group: g, shell, inner, base: g.position.clone(), booster: b, seg: { l: b.l, d: b.d, y: b.y || 0 } });
         });
         root.traverse((o) => { if (o.isMesh && o.userData.stage == null) o.userData.stage = o.parent?.userData?.stage ?? null; });
         for (const u of units) u.group.traverse((o) => { if (o.isMesh && o.userData.stage == null) o.userData.stage = u.key; });
@@ -89,7 +88,7 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
           if (want.view === 'inside' && want.sel) {
             const u = units.find((x) => x.key === want.sel && (x.booster ? x.idx === 0 : true));
             if (u) {
-              const bell = Math.max(0.6, u.seg.d * 0.9), y0 = u.booster ? 0 : u.base.y + (ex.pieces.find((p) => p.key === u.key)?.dy || 0) + (u.seg.y - u.piece.y0);
+              const bell = Math.max(0.6, u.seg.d * 0.9), y0 = u.booster ? u.seg.y : u.base.y + (ex.pieces.find((p) => p.key === u.key)?.dy || 0) + (u.seg.y - u.piece.y0);
               return { on, son, cy: y0 + (u.seg.l - bell) / 2, h: u.seg.l + bell, w: u.seg.d * 1.9, spin: u.booster ? u.booster.a : 0 };
             }
           }
@@ -150,7 +149,7 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
           if (!d) return; e.preventDefault(); spinLock = null; spin.rotation.y += d[0]; tilt.rotation.x = Math.max(-1.3, Math.min(1.3, tilt.rotation.x + d[1])); idle = 0;
         };
         el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', cancel); el.addEventListener('keydown', key);
-        cleanup = () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel); el.removeEventListener('keydown', key); };
+        cleanup = () => { isikBirak(); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel); el.removeEventListener('keydown', key); };
 
         const frame = (now) => {
           const dt = Math.min(0.05, (now - last) / 1000); last = now; idle += dt;
@@ -161,7 +160,7 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
           for (const u of units) {
             if (u.booster) {
               const r = u.booster.r + ex.booster, ins = inside && u.key === want.sel && u.idx === 0;
-              u.group.position.set(ins ? 0 : Math.cos(u.booster.a) * r, 0, ins ? 0 : Math.sin(u.booster.a) * r);
+              u.group.position.set(ins ? 0 : Math.cos(u.booster.a) * r, u.seg.y, ins ? 0 : Math.sin(u.booster.a) * r);
             } else u.group.position.y = u.base.y + (ex.pieces.find((p) => p.key === u.key)?.dy || 0);
           }
           if (spinLock != null && !drag) {                 // kesitte açıklık kameraya döner
@@ -184,7 +183,7 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
     })();
     return () => {
       disposed = true; cancelAnimationFrame(raf); cleanup(); if (ro) ro.disconnect(); if (io) io.disconnect(); api.current = null;
-      if (scene) scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      if (scene) disposeTree(scene);
       if (renderer) { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); }
     };
   }, [spec, stages]);

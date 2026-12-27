@@ -311,6 +311,7 @@ export class AsteroidLayer extends NoktaBulutu {
 
   // ---------------------------------------------------------------- fareyle seçim
   pick(mx, my, camera, eye, canvas, t, radiusPx = 10) {
+    if (!this.geo.attributes.grp) return null;                               // katalog henüz inmedi (ya da inemedi)
     const s = E.sunPos(t), G = this.geo.attributes.grp.array, lim = this.mat.uniforms.nearLim.value; let best = null;
     this.yakindakiler({ mx, my, camera, eye, canvas, merkez: s, t: etOfT(t), yaricap: radiusPx }, (i, d2, x, y, z) => {
       if (Math.hypot(x + eye[0], y + eye[1], z + eye[2]) > lim) return;

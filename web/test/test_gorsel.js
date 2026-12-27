@@ -7,13 +7,14 @@
 //  6) pozlama uyarlaması (sahne geometrisinden ölçüm) ve Güneş mercek parlaması
 //  2) Ay kabartma gölgesi: LOLA yükseklik alanında Güneş yönünde yürüyüş, eğrilik, yalnız alçak Güneş, yakında söner; yükseklik çözümü VS_BODY ile aynı
 import { register } from 'node:module';
-import { sceneSrc } from './scenesrc.js';
+import { sceneSrc, skySrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const { FS_ATM, FS_MOON, VS_BODY, FS_EARTH, earthshine, EARTHSHINE } = await import('../js/bodyshaders.js');
 const BL = await import('../js/bulutlar.js');
 const MV = await import('../js/mevsim.js');
 const PZ = await import('../js/pozlama.js');
 import fs from 'fs';
+import { appSrc } from './appsrc.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -84,7 +85,7 @@ const scene = sceneSrc();
     /vec3 a3 = \(rc - gr\) \/ \(1\.001 - gr\); float al = min\(a3\.r, min\(a3\.g, a3\.b\)\)/.test(FS_EARTH) && /seasonal\(uv, texture2D\(dayMap, uv\)\.rgb, [^;]*\), 0\.0, 1\.0\), vec3\(1\.0 \/ 2\.2\)\)/.test(FS_EARTH)
     && /step\(0\.03, max\(rc\.r/.test(FS_EARTH) && /dkm = min\(6\.0 \* sqrt/.test(FS_EARTH) && /, 60\.0\)/.test(FS_EARTH) && /\(1\.0 - 0\.5 \* cShade\)/.test(FS_EARTH)
     && !/vec3\(0\.32, 0\.55, 1\.0\) \* max\(ndl \+ 0\.15/.test(FS_EARTH));
-  const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = appSrc();
   check('sahne ve uygulama: setRealClouds (aynı gün yeniden inmez, eski doku bırakılır, düşük bellekte seviye 2, ?bulut=0 kapatır); görev kurulunca kalkış günüyle çağrılır',
     /setRealClouds\(ms\) \{ const p = this\.loadRealClouds\(ms\);/.test(scene) && /async loadRealClouds\(ms\)/.test(scene) && /if \(gun === this\.realGun\) return true;/.test(scene) && /this\.lowMem \? 2 : 3/.test(scene) && /bulut=0/.test(scene) && /old\.dispose\(\)/.test(scene)
     && /const BOS = \[0, 0, 0, 255\]/.test(scene) && /realMap: \{ value: flat\(BOS\) \}, useReal: \{ value: 0 \},/.test(scene) && /goruntuAcik = true; goruntuGunu\(true\);/.test(app));
@@ -139,7 +140,7 @@ const scene = sceneSrc();
   const r4 = MV.mevsimOrani([bos], taban, W, H);
   check('veri boşluğu (kutup gecesi): geçerlilik 0, oran 1; sınırdan içe doğru yumuşak geçiş (ilk satırlar kısmi)',
     [...at(r4, 10, 2)].join() === '128,128,128,0' && at(r4, 10, 4)[3] > 0 && at(r4, 10, 4)[3] < 255 && at(r4, 10, 16)[3] === 255);
-  const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/mevsimworker.js', import.meta.url), 'utf8');
+  const app = appSrc(), wk = fs.readFileSync(new URL('../js/mevsimworker.js', import.meta.url), 'utf8');
   check('gölgelendirici: gündüz = taban × 2^((oran − 0,5)·12·geçerlilik·kara); gerçek bulut zemini de mevsimli; sahne: taban gündüz dokusundan (ayrı indirme yok), oran iş parçacığında, ?mevsim=0 kapatır; görev kurulunca çağrılır',
     /vec3 seasonal\(vec2 uv, vec3 c, float land\)/.test(FS_EARTH) && /exp2\(\(s\.rgb - 0\.5\) \* 12\.0 \* \(s\.a \* land\)\)/.test(FS_EARTH) && /day = seasonal\(vUv, day, landE\);/.test(FS_EARTH)
     && /gr = pow\(clamp\(seasonal\(uv, texture2D\(dayMap, uv\)\.rgb/.test(FS_EARTH)
@@ -181,7 +182,7 @@ const scene = sceneSrc();
   const kenar = Math.asin(6371 / 7000), yanal = (a) => [-7000 + AU * Math.cos(a), AU * Math.sin(a), 0];
   check('Güneş görünürlüğü: Dünya arkasında 0, açıkta 1, kenarda yarım (yumuşak, Güneş\'in açısal yarıçapı)',
     PZ.sunVisible(E0, [AU, 0, 0], [ear]) === 0 && PZ.sunVisible(E0, [-AU, 0, 0], [ear]) === 1 && near(PZ.sunVisible(E0, yanal(kenar), [ear]), 0.5, 0.02));
-  const post = fs.readFileSync(new URL('../js/post.js', import.meta.url), 'utf8'), sky = fs.readFileSync(new URL('../js/skyview.js', import.meta.url), 'utf8');
+  const post = fs.readFileSync(new URL('../js/post.js', import.meta.url), 'utf8'), sky = skySrc();
   check('bağlantı: sahne her kare ölçer (kesmede atlar, ?poz=0 kapatır, gökyüzü görünümünde 1); mercek parlaması son işlem hattında ton eşlemeden önce (6 hayalet, hâle yayı, dikenler), Dünya/Ay örtünce söner',
     /f\.target = pose\.target;/.test(scene) && /this\.meterFrame\(f\.eye, f\.target, f\.sun, f\.rm, f\.vehPos, f\.lit/.test(scene) && /poz=0/.test(scene) && /cut \? m\.target : adapt\(this\.expCur, m\.target, dt\)/.test(scene)
     && /this\.post\.setFlare\(x, y, on > 0 \? on \* sunVisible\(eye, sun/.test(scene) && /this\.expCur = 1; this\.expEye = null;/.test(sky)

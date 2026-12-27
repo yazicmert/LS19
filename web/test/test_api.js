@@ -1,6 +1,7 @@
 // Bulut (Vercel) veri işlevlerinin sınaması: kaynak yanıtları yerel dosyalardan taklit edilir; biçim, sıkıştırma ve
 // yerel sunucuyla (sunucu.py compact_sbdb) aynı çıktı denetlenir. Kullanım: node test/test_api.js [taklit veri klasörü]
 import fs from 'fs';
+import { satSrc } from './scenesrc.js';
 import { gunzipSync } from 'zlib';
 import { execFileSync } from 'child_process';
 const dir = process.argv[2] || new URL('./fixtures/', import.meta.url).pathname;
@@ -85,7 +86,7 @@ check(rawAuth.length >= 2 && rawAuth.every(([u, a]) => u.startsWith('https://raw
   check(Math.abs(Date.now() - k.t - 7200e3) < 5000 && k.kaynak === 'CelesTrak kopyası', `kopyanın anı dosyanın kendi indirme anından (${k.t})`); }
 const gmc = await call('gp', '?group=active&fmt=col'); check(gmc.status === 200 && gmc.j.n === gm.j.length && /kopya/.test(decodeURIComponent(gmc.hk || '')), 'CelesTrak 403 → kopya, sütunlu da');
 globalThis.fetch = realFetch; delete process.env.LS19_VERI_TOKEN; (await import('../../api/_lib.js')).bellekTemizle();
-{ const sl = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
+{ const sl = satSrc() + fs.readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
   check(!/raw\.githubusercontent|DATA_RAW/.test(sl) && !fs.existsSync(new URL('../../.github/workflows/celestrak-data.yml', import.meta.url)),
     'tarayıcı CelesTrak kopyasını okumaz (yalnız vekil); kopyalayan iş akışı bu herkese açık depoda çalışmaz'); }
 // kova çağrıdan önce ve sonra hesaplanır: çağrı bir kova sınırına denk gelirse ikisinden biri doğrudur (yoksa test o anda yanlışlıkla düşerdi)
@@ -124,7 +125,7 @@ print(json.dumps(out))`], { cwd: new URL('..', import.meta.url).pathname }).toSt
   check(L.every((x) => x === L[0] && x.includes('starlink')), 'operatör dosyaları (SupGP) dört yerde aynı: ' + L[0]); }
 // Horizons vekili yalnız Ay uyduları katmanının araçlarını sorar (satlayer.js MOON_SATS = api HZ_TARGETS = sunucu.py HZ_TARGETS)
 { const { HZ_TARGETS } = await import('../../api/horizons.js');
-  const src = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8'), ms = src.slice(src.indexOf('const MOON_SATS'), src.indexOf('];', src.indexOf('const MOON_SATS')));
+  const src = satSrc(), ms = src.slice(src.indexOf('const MOON_SATS'), src.indexOf('];', src.indexOf('const MOON_SATS')));
   const cmds = [...ms.matchAll(/cmd: '([^']+)'/g)].map((m) => m[1]).sort(), py = fs.readFileSync(new URL('../sunucu.py', import.meta.url), 'utf8').match(/HZ_TARGETS = \{([^}]*)\}/)[1];
   const pyc = [...py.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
   check(cmds.length === 6 && cmds.join() === [...HZ_TARGETS].sort().join() && cmds.join() === pyc.join(), `Horizons hedef listesi üç yerde aynı (${cmds.join(', ')})`);

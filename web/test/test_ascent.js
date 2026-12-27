@@ -9,8 +9,9 @@ import { buildAscent, scaleEvents } from '../js/ascent.js';
 import { solveAscent, sampleAt, atmosphere } from '../js/ascentsim.js';
 import { ROCKETS, ROCKET_IDS } from '../js/rockets.js';
 import { LEGACY_SITE } from '../js/pads.js';
-import { sceneSrc } from './scenesrc.js';
+import { sceneSrc, playSrc, viewSrc } from './scenesrc.js';
 import { AscentPlayer } from '../js/ascentplay.js';
+import { appSrc } from './appsrc.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
@@ -82,12 +83,12 @@ for (const id of ['SATURN_V', 'SLS1', 'GENEL']) {
   const a = off(13), b = off(2), e1 = Q.at(ins.t - 1e-3);
   check(a.side < 10 && a.h > 150 && b.vRel < 30 && norm(sub(e1.r, ins.r)) < 0.05, `${id}: T+13 s'de ${a.h.toFixed(0)} m irtifada rampadan yana ${a.side.toFixed(1)} m (dikey kalkış); T+2 s yere göre hız ${b.vRel.toFixed(1)} m/s; girişte konum farkı ${(norm(sub(e1.r, ins.r)) * 1000).toFixed(1)} m`);
 }
-const html = read('index.html'), app = read('js/app.js'), scene = sceneSrc(), rm = read('js/rocketmodels.js');
+const html = read('index.html'), app = appSrc(), scene = sceneSrc(), rm = read('js/rocketmodels.js');
 check(/id="btnAscent"/.test(html) && /id="ascBar"/.test(html) && /data-asc="end"/.test(html), 'Uçuş adımında "Kalkışı izle"; oynatma çubuğu (hız, yörüngeye atla)');
 check(/ascent\.tick\(dt\)/.test(app) && /cmd: 'seek', t: ui\.t0/.test(app) && /insState/.test(app), 'oynatma ana iş parçacığında; bitince görev girişten sürer');
 check(/setAscent\(/.test(scene) && /clippingPlanes/.test(scene) && /localClippingEnabled/.test(scene), 'sahne: tam roket, kademe ayrılması kesme düzlemiyle');
 check(['booster', 'fairing', 'las'].every((k) => new RegExp(`part = '${k}'`).test(rm)) && /key === 'generic'/.test(rm.slice(rm.indexOf('export function makeLaunchVehicle'))), 'ayrılabilir parçalar etiketli (iticiler, kaporta, LAS); genel roketin de modeli var');
-const ap = read('js/ascentplay.js');
+const ap = playSrc();
 const pg = read('js/padground.js');
 check(/new PadGround\(/.test(scene) && /USGSImageryOnly\/MapServer\/tile/.test(pg) && /s2cloudless_3857/.test(pg) && /CC BY 4\.0/.test(pg) && !/arcgisonline/.test(pg) && /elevation-tiles-prod\/terrarium/.test(pg) && /credit\(\)/.test(pg)
   && /models\/rockets\/ml\.glb/.test(scene) && fs.existsSync(new URL('../models/rockets/ml.glb', import.meta.url)),
@@ -120,7 +121,7 @@ for (const id of ['GENEL', 'SATURN_V', 'F9', 'VULCAN']) {
 }
 // "Kalkışı izle" yeniden basılınca çift başlamaz: oynatıcı yüklenirken ikinci başlatmayı, sahne de yerini yeni çağrı alan kurulumu yok sayar; beklemeler sahneye dokunmadan önce
 {
-  const av = read('js/ascentview.js'), iGen = av.indexOf('if (gen !== this._ascGen) return false;'), iAdd = av.indexOf('veh.add(L.root)'), body = av.slice(iGen, av.indexOf('setAscentWeather(c)'));
+  const av = viewSrc(), iGen = av.indexOf('if (gen !== this._ascGen) return false;'), iAdd = av.indexOf('veh.add(L.root)'), body = av.slice(iGen, av.indexOf('setAscentWeather(c)'));
   check(/this\.active \|\| this\.starting/.test(ap) && /finally \{ this\.starting = null;/.test(ap) && iGen > 0 && iAdd > iGen && !/\bawait\b/.test(body) && /delete this\._lvCache\[k\]/.test(av) && /btn\.disabled = true/.test(app),
     'kalkış kurulumu: çift başlatma korumalı (oynatıcı + sahne çağrı kimliği + düğme), yüklenemeyen model önbellekte kalmaz, Saturn V modeli gelmezse genel roket');
 }

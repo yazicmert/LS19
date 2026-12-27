@@ -8,7 +8,8 @@
 //  (KTX2 dosyalarının kendisi: test/test_ktx2.js)
 import fs from 'fs';
 import { TEX, lowMemoryFrom, fileFor, UPGRADE, ktxWanted, moonFirst, laterKeys } from '../js/texplan.js';
-import { sceneSrc } from './scenesrc.js';
+import { sceneSrc, tilesSrc, surfaceSrc } from './scenesrc.js';
+import { appSrc } from './appsrc.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -108,7 +109,7 @@ function dims(file) {
 
 // ---------------------------------------------------------------- 5) hat sözleşmeleri (kaynak denetimi)
 {
-  const tl = rd('../js/texload.js'), sc = sceneSrc(), tiles = rd('../js/tiles.js');
+  const tl = rd('../js/texload.js'), sc = sceneSrc(), tiles = tilesSrc();
   check('texload: createImageBitmap seçenekleri flipY + premultiplyAlpha none + colorSpaceConversion none (WebGL ImageBitmap\'te bu ayarları yok sayar)', /imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'/.test(tl) && /t\.flipY = false/.test(tl));
   check('texload: tarayıcı flipY desteğini yoklar, desteklemiyorsa <img> yedeği (decodeImage)', /bitmapSupported/.test(tl) && /useBm \? (await )?decodeBitmap/.test(tl) && /decodeImage/.test(tl));
   check('texload: çözülmüş piksel belleği (release: bitmap.close / tuval 0×0) yalnız initTexture başarılı olunca bırakılır; başarısızsa bırakılmaz (ilk çizimde yeniden denenir)', /try \{ renderer\.initTexture\(t\); \} catch \(e\) \{ return; \}[^\n]*\n\s*if \(probe\) \{/.test(tl) && /\n  t\.userData\.release\(\);/.test(tl) && /\(\) => bm\.close\(\)/.test(tl) && /cv\.width = cv\.height = 0/.test(tl));
@@ -117,7 +118,7 @@ function dims(file) {
   check('texload: eşzamanlı gl.getError (GPU kuyruğunu bekler) yalnız ilk R8 denetiminde ve bantlı yüklemenin sonunda (çit beklendikten sonra) bir kez; öteki yüklemeler beklemeden', getErr === 3 && (tl.match(/const err = gl\.getError\(\);/g) || []).length === 1 && /if \(idle && BANDED && t\.isCompressedTexture\)/.test(tl) && /const probe = t\.format === THREE\.RedFormat && r8 === null;/.test(tl) && /if \(probe\) drain\(\);/.test(tl), `${getErr} çağrı`);
   check('texload: düşük bellek katmanı üç yolda da çalışır: resize destekli bitmap, resize\'ı yok sayan tarayıcı (tuvalle küçült), <img> yedek yolu (tuvalle küçült)', /opt\.resizeWidth = want\[0\]/.test(tl) && /bm\.width !== want\[0\] \|\| bm\.height !== want\[1\]/.test(tl) && /downscale\(bm, want\[0\], want\[1\]\)/.test(tl) && /downscale\(img, s\.lo\[0\], s\.lo\[1\]\)/.test(tl) && /decodeImage\(blob, s, lowmem\)/.test(tl));
   check('tiles: parça çözme de aynı flipY yoklamasını kullanır (flipY\'yi yok sayan tarayıcıda parçalar ters çıkmasın); yoklama başarısızsa <img> yolu', /import \{ bitmapSupported \} from '\.\/texload\.js'/.test(tiles) && /if \(await bitmapSupported\(\)\)/.test(tiles) && /t\.flipY = true; return t;/.test(tiles));
-  check('bağlam kaybı: 30 sn içinde ikinci kayıpta yenileme yok; onContextProblem ile kullanıcıya "sayfayı yenile" bildirilir (sessiz bozulma yok)', /else if \(this\.onContextProblem\) this\.onContextProblem\(\)/.test(sc) && /world\.onContextProblem = \(\) => \{/.test(rd('../js/app.js')) && /Sayfayı yenile/.test(rd('../js/app.js')));
+  check('bağlam kaybı: 30 sn içinde ikinci kayıpta yenileme yok; onContextProblem ile kullanıcıya "sayfayı yenile" bildirilir (sessiz bozulma yok)', /else if \(this\.onContextProblem\) this\.onContextProblem\(\)/.test(sc) && /world\.onContextProblem = \(\) => \{/.test(appSrc()) && /Sayfayı yenile/.test(appSrc()));
   check('texload: yükleme boyutları userData.size\'da saklanır (kapatılan bitmap\'te image.width 0 olur)', /userData\.size = \[w, h\]/.test(tl) && /userData\.size/.test(sc) && !/A\.mh\.image/.test(sc));
   check('texload: nearest/mip ayarı yükleme öncesi (finish) yapılır; build() sonradan değiştirmez', /nearest\) \{ t\.magFilter = t\.minFilter = THREE\.NearestFilter; t\.generateMipmaps = false/.test(tl) && !/A\.mh\.(magFilter|minFilter|generateMipmaps|flipY)/.test(sc));
   check('texload: R8 yalnız bitmap yolunda (yedek yol RGBA: eski davranış)', /if \(s\.red\) \{ t\.format = THREE\.RedFormat/.test(tl) && !/decodeImage[\s\S]{0,400}RedFormat/.test(tl));
@@ -126,19 +127,19 @@ function dims(file) {
   check('bağlam kaybı: webglcontextlost preventDefault; geri gelince bir kez yenile (30 sn içinde ikinci kayıpta döngü yok)', /webglcontextlost[^\n]*preventDefault/.test(sc) && /webglcontextrestored/.test(sc) && /ls19\.ctxReload/.test(sc) && /Date\.now\(\) - last > 30000/.test(sc));
   check('precompile: bindirme katmanlarının saydam geçiş malzemesi (warmMaterial) de derlenir, sonra sahneden çıkarılır; malzeme atılmaz (warmMats)', /warmMaterial\(\) \{[^]*m\.transparent = true/.test(tiles) && /\[this\.earthWeld, this\.earthHls, this\.moonTiles2\][^\n]*L\.warmMaterial\(\)/.test(sc) && /this\.warmMats = warm\.map/.test(sc) && /for \(const o of warm\) \{ this\.scene\.remove\(o\); o\.geometry\.dispose\(\); \}/.test(sc));
   {
-    const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+    const app = appSrc();
     check('app.js: görev motorunda ilk durum gelmeden sahne çizilmez (konumlanmamış ~2,2 M üçgen); yükleme örtüsü ilk gerçek kare GPU\'da bitince kalkar, durum gelmezse 1,5 sn sonra', /const placed = S\.MODE === 'sky' \? skyPlaced : ascent\.active \|\| !!S\.latest;/.test(app) && /function skyFrame\(ms, now, dt\) \{\s*skyPlaced = true;/.test(app) && /if \(!S\.designing && placed\) \{ world\.render\(\); staleCleared = false; \}/.test(app) && /else if \(S\.MODE === 'sky' && !placed && !staleCleared\) \{ world\.renderer\.clear\(\); staleCleared = true; \}/.test(app)
       && /revealAt = performance\.now\(\) \+ 1500/.test(app) && /function reveal\(drawn\)[^]*gl\.readPixels\(0, 0, 1, 1/.test(app) && !/world\.resetDynamic\(\);\n\s*\$\('#loading'\)\.style\.display = 'none';/.test(app));
   }
   {
     const warm = fs.readFileSync(new URL('../js/scenewarm.js', import.meta.url), 'utf8'), warmGovde = warm.slice(warm.indexOf('async warm(objs)'));          // warm dosyanın son yöntemi
-    const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), inst = fs.readFileSync(new URL('../js/satinstancer.js', import.meta.url), 'utf8');
+    const app = appSrc(), inst = fs.readFileSync(new URL('../js/satinstancer.js', import.meta.url), 'utf8');
     check('gökyüzü katmanlarının programları ilk gökyüzü karesinde, gökyüzü ışıklarıyla ısıtılır (uydu/asteroit noktaları, aile modelleri yüklenince); yalnız vekiller derlenir, nesneler 1. sahneden', /skyWarm = \[S\.sats\.points, S\.asts\.points\];/.test(app) && /S\.sats\.inst\.onReady = \(\) => skyWarm\.push\(S\.sats\.inst\.group\)/.test(app)
       && /world\.updateSky\(skyT, \{ dtReal: dt \}\);\s*if \(skyWarm && skyWarm\.length\) \{ world\.warm\(skyWarm\); skyWarm = \[\]; \}/.test(app) && /if \(ilk && this\.ready && this\.onReady\) this\.onReady\(\);/.test(inst)
       && /function vekil\(o\) \{[^}]*new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)/.test(warm) && /vekil\(o\)[^]*r\.compileAsync\(tmp, this\.camera, this\.scene\)/.test(warmGovde) && !/debug\.checkShaderErrors =/.test(warmGovde));
   }
   check('tiles: bu karede istenen yaprağın dokusu açılırken hemen yüklenir (initTexture); öne bakan/ata parçalar tembel kalır (bellek); katmanlara çizici verilir', /W\.clear\(\); for \(const n of leaves\) W\.add\(n\.key\);/.test(tiles) && /if \(R && D && D\.has\(e\.n\.key\)\) R\.initTexture\(e\.tex\)/.test(tiles)
-    && /L\.renderer = this\.renderer;/.test(fs.readFileSync(new URL('../js/surfaceview.js', import.meta.url), 'utf8')));
+    && /L\.renderer = this\.renderer;/.test(surfaceSrc()));
   check('tiles: parça bitmap\'i GPU yüklemesinden sonra (onUpdate) ve atılırken kapatılır', /t\.onUpdate = \(\) => \{ t\.onUpdate = null; bm\.close\(\); \}/.test(tiles) && (tiles.match(/closeBitmap\(/g) || []).length >= 3);
 }
 
@@ -164,7 +165,7 @@ function dims(file) {
   const hdr = Object.fromEntries(JSON.parse(rd('../../vercel.json')).headers.map((h) => [h.source, (h.headers.find((x) => x.key === 'Cache-Control') || {}).value || '']));
   check('vercel.json: dokular, modeller ve kütüphaneler (lib/: three, KTX2 çeviricisi, Clarabel) tarayıcıda 1 gün taze + arka planda yenilenir; uygulama kodu (js/) önbellek kuralsız (eski ve yeni modüller karışmasın)',
     ['/textures/(.*)', '/models/(.*)', '/lib/(.*)'].every((k) => /public, max-age=86400, stale-while-revalidate=\d+/.test(hdr[k] || '')) && !Object.keys(hdr).some((k) => /^\/js|^\/\(\.\*\)/.test(k) && /max-age=[1-9]/.test(hdr[k])), JSON.stringify(hdr['/lib/(.*)']));
-  check('texload: erken sözü kullanır (tek istek), yoksa ya da boş dönerse base + "textures/" + dosya adıyla indirir, başarısızsa bir kez yeniden dener', /LS19_EARLY/.test(rd('../js/texload.js')) && /delete early\[f\]/.test(rd('../js/texload.js')) && /fetch\(base \+ 'textures\/' \+ f, priority \? \{ priority \} : undefined\)/.test(rd('../js/texload.js')) && /net\(f, n - 1\)/.test(rd('../js/texload.js')) && /world\.load\('\.\/'/.test(rd('../js/app.js')));
+  check('texload: erken sözü kullanır (tek istek), yoksa ya da boş dönerse base + "textures/" + dosya adıyla indirir, başarısızsa bir kez yeniden dener', /LS19_EARLY/.test(rd('../js/texload.js')) && /delete early\[f\]/.test(rd('../js/texload.js')) && /fetch\(base \+ 'textures\/' \+ f, priority \? \{ priority \} : undefined\)/.test(rd('../js/texload.js')) && /net\(f, n - 1\)/.test(rd('../js/texload.js')) && /world\.load\('\.\/'/.test(appSrc()));
 }
 
 // ---------------------------------------------------------------- 7) tam çözünürlüğe yükseltme (masaüstü)
@@ -227,7 +228,7 @@ function dims(file) {
     const W = (def, pend, d) => { const w = { moonDeferred: def, moonPending: pend, starts: 0, moon: { position: { length: () => d } } }; w.startMoonLo = () => { w.starts++; w.moonDeferred = false; w.moonPending = true; }; return [World.prototype.moonTexWait.call(w), w.starts]; };
     const near = W(true, false, 3e4), far = W(true, false, 3e5), busy = W(false, true, 3e4), done = W(false, false, 3e4);
     check('Ay dokuları yükleme örtüsü kalkınca başlar; kamera Ay\'a yakınsa (< 40 Ay yarıçapı) hemen başlar ve örtü onları bekler (en çok 15 sn; yalnız konumlanmış sahnede); uzaktaysa ya da indiyse beklenmez',
-      near[0] && near[1] === 1 && !far[0] && far[1] === 0 && busy[0] && !done[0] && /!\(placed && \(world\.modelWait\(\) \| world\.moonTexWait\(\)\) && now < revealAt \+ 15000\)/.test(rd('../js/app.js')) && /\$\('#loading'\)\.style\.display = 'none';\n  world\.revealed\(\); world\.netTurn\(\)\.then\(\(\) => \{ world\.startModels\(\); world\.startMoonLo\(\); \}\);/.test(rd('../js/app.js')));
+      near[0] && near[1] === 1 && !far[0] && far[1] === 0 && busy[0] && !done[0] && /!\(placed && \(world\.modelWait\(\) \| world\.moonTexWait\(\)\) && now < revealAt \+ 15000\)/.test(appSrc()) && /\$\('#loading'\)\.style\.display = 'none';\n  world\.revealed\(\); world\.netTurn\(\)\.then\(\(\) => \{ world\.startModels\(\); world\.startMoonLo\(\); \}\);/.test(appSrc()));
     check('ertelenen yükleme: küçük dosyalar istenir (tam çözünürlük önce uygulandıysa atılır: test_cizim); arazi malzemesi map\'li yer tutucuyla derlenir',
       /this\.texIsrar\(UPGRADE\.moon, 1\)/.test(sc) && /const mcol = A\.mcol \|\| flat\(\[150, 150, 150, 255\]\); if \(!A\.mcol\) mcol\.colorSpace = THREE\.SRGBColorSpace;/.test(sc) && /colorMap: \{ value: mcol \}/.test(sc) && /this\.moonDeferred = deferMoon;/.test(sc));
   }
@@ -273,7 +274,7 @@ function dims(file) {
     check('sahne: Ay ve atmosfer küreleri Dünya kürelerinin ızgarasını paylaşır; hepsinin JS kopyaları yüklenince bırakılır',
       /this\.bodyGeos\(E\.R_M, \(i\) => this\.earthGeo\[i\], aglar \? aglar\.ay : null\)/.test(sc) && /sphereGeometry\(R, a, b, like\(i\), i === 0 \? BODY_PATCH : null, i === 0 \? hazir : null\)/.test(sc) && /sphereGeometry\(ATM_R, a, b, this\.earthGeo\[i\]\)/.test(sc) && /for \(const g of new Set\(\[\.\.\.this\.earthGeo, \.\.\.this\.moonGeo, \.\.\.this\.atmGeo\]\)\) releaseAfterUpload\(g\);/.test(sc));
   }
-  const surf = rd('../js/surfaceview.js');
+  const surf = surfaceSrc();
   check('yüzey parçaları Dünya/Ay uniform nesnelerini paylaşır ({ ...eu }, { ...mu }): yükseltilen doku parçalarda da görünür', /uniforms: \{ \.\.\.eu,/.test(surf) && /uniforms: \{ \.\.\.mu,/.test(surf));
 }
 

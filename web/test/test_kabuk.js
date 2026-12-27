@@ -6,10 +6,11 @@ import { uiSrc } from './scenesrc.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { El, sahteSayfa } from './sahte_dom.js';
+import { appSrc } from './appsrc.js';
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
 const oku = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const html = oku('index.html'), app = oku('js/app.js');
+const html = oku('index.html'), app = appSrc();
 
 // 1) açılış bekçisi
 const bekciKod = /<script id="acilisBekcisi">([\s\S]*?)<\/script>/.exec(html)[1];

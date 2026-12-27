@@ -713,6 +713,8 @@ body:is([data-mode="sky"], [data-mode="lab"]) .tilebox { max-width: min(480px, c
   .tilebox { left: calc(8px + var(--sl)); bottom: auto; top: calc(92px + var(--st)); }
   body:is([data-mode="sky"], [data-mode="lab"]) .tilebox { max-width: calc(100% - 16px - var(--sl) - var(--sr)); }
   body.acik-kart :is(.tilestatus, .tilemode) { display: none; }          /* açık kart ya da panel: durum hapı üstüne binmesin */
+  /* kalkışta "Paneller" açıkken yayın bandı ve düğmeleri panelin üstüne binmesin; panel kapanınca geri gelir. Yer tutmayı sürdürür: bandın yeri çubuğun boyundan hesaplanır */
+  body.acik-kart:not(.launch-cine) :is(.ascbar, .asctele) { visibility: hidden; }
 }
 .tilemode[hidden] { display: none; }
 .tilemode:disabled { cursor: default; opacity: 1; }

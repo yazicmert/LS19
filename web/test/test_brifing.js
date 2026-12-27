@@ -5,6 +5,8 @@
 //  3) kalkış ön yüklemesi: seçilen roket ve rampası önceden hazırlanır, setAscent hazır grubu taşır (bekleme yok)
 import fs from 'fs';
 import * as B from '../js/brifingtext.js';
+import { playSrc, viewSrc } from './scenesrc.js';
+import { appSrc } from './appsrc.js';
 
 let fail = 0;
 const check = (name, ok) => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}`); if (!ok) fail++; };
@@ -41,7 +43,7 @@ check('özet: fırlatma ve iniş anı, süre, Δv dökümü ve toplamı, inişte
   && Math.abs(sm.days - st.days) < 1e-9 && sm.dv.map(([k]) => k).join() === 'TLI,LOI,DOI,PDI' && Math.abs(sm.total - st.dv) < 1e-9 && sm.sunEl > 5 && B.briefSummary(null, String) === null);
 
 // ---------------------------------------------------------------- 2) arayüz sözleşmesi
-const app = read('js/app.js'), br = read('js/brifing.js') + read('js/brifkabuk.js'), css = read('css/brifing.css'), html = read('index.html');
+const app = appSrc(), br = read('js/brifing.js') + read('js/brifkabuk.js'), css = read('css/brifing.css'), html = read('index.html');
 check('stil ve modüller sayfada; panelde "LS19 ile adım adım tasarla" düğmesi', /href="css\/brifing\.css"/.test(html) && /id="btnBrief"/.test(html) && /modulepreload" href="js\/brifing\.js"/.test(html));
 check('brifing açıkken araç, uçuş göstergeleri, deney paneli, görev çubuğu ve yüzey uyarıları gizli; üst çubuk kalır',
   /body\.briefing #hud, body\.briefing #controls, body\.briefing #manual, body\.briefing #labPanel/.test(css) && !/body\.briefing #modebar/.test(css)
@@ -60,7 +62,7 @@ check('başlatma: rampadan (kalkış, sonra görev kendiliğinden sürer), yör�
 check('telefonda alttan çıkan sayfa; hareket azaltma tercihine uyar', /@media \(max-width: 700px\)/.test(css) && /prefers-reduced-motion: reduce/.test(css));
 
 // ---------------------------------------------------------------- 3) kalkış ön yüklemesi
-const av = read('js/ascentview.js'), ap = read('js/ascentplay.js');
+const av = viewSrc(), ap = playSrc();
 check('ön yükleme: modeller, gökyüzü gölgelendiricisi, rampa zemini ve binalar görünmez grupta; setAscent aynı rampa için grubu taşır (indirme ve çözme yok)',
   /preloadAscent\(spec\) \{/.test(av) && /if \(P\) pad\.add\(P\.G\);/.test(av) && /this\._pre && this\._pre\.key === ascKey\(spec\)/.test(av)
   && /this\._skyMatP \|\| \(this\._skyMatP = this\.skyMaterial\(\)\)/.test(av) && /dropPreload\(\)/.test(av));

@@ -4,6 +4,7 @@
 //  3) ses (cineaudio.js): kapatılan müzik geri gelmez; masa (producerui.js): saklanamayan kurguya "Kaydedildi" denmez, geri alma adımları
 import fs from 'fs';
 import { register } from 'node:module';
+import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 
 let fail = 0;
@@ -65,7 +66,7 @@ const tuslar = () => (dinleyen.get('keydown') ? dinleyen.get('keydown').size : 0
   const T = kurulum({ running: false }); const s = T.C.start({ preview: true }); await s; T.C.stop();
   const sk = T.ileti.find((m) => m.cmd === 'seek');
   check('duraklatılmış görevde bölüm önizlemesinden çıkınca görev duraklatılmış kalır (sarma komutu oynama durumunu taşır)', sk && sk.play === false && T.oynat.at(-1) === false, JSON.stringify(sk));
-  const wk = fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8'), app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const wk = fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8'), app = appSrc();
   check('işçi oynama durumunu yanıtta geri verir, app.js ona uyar; fragmandan çıkınca sökülen kalkış görevi oynatmaz', /seek: true, play: d\.play \}\)/.test(wk) && /const on = d\.play !== false; if \(S\.running !== on\) setPlay\(on\);/.test(app) && /if \(quiet && !cinema\.on\) return;/.test(app));
 }
 const oynarken = async (cut = {}) => { const T = kurulum(); await T.C.start({ cut: P.normalize(cut), ascent: false }); clearInterval(T.C.timer); T.C.onRestarted(); T.C.wall = 0; T.C.startShot(0); return T; };

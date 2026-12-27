@@ -11,6 +11,7 @@ import { kareDongusu } from '../js/kare.js';
 import * as E from '../js/engine.js';
 import { twoStageDesign, STAGES } from '../js/mission.js';
 import { loadEarthOrientation, ttMinusUtc } from '../js/earth.js';
+import { appSrc } from './appsrc.js';
 loadEarthOrientation(JSON.parse(fs.readFileSync(new URL('../data/earth_orient.json', import.meta.url), 'utf8')));                  // TT − UTC
 E.setProvider({ ttMinusUtc });
 
@@ -47,7 +48,7 @@ check('bilinmeyen kamera yok sayılır, bilinen büyük harfe çevrilir', secene
   check('utcString: 59,97 s → sonraki dakika (yıl dönümünde de), 59,9 s aynı kalır, 20.000 örnekte "60.0" yok', a === '2027-01-01 00:00:00.0 UTC' && b === '2026-12-31 23:59:59.9 UTC' && kotu === 0, `${a} · ${b} · ${kotu}`); }
 
 // 5) bağlantılar
-const src = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+const src = appSrc();
 check('app.js: kısayol süzgeci, dayanıklı döngü ve denetimli parametreler kullanılıyor', /const k = kisayolTusu\(e\); if \(!k\) return;/.test(src) && /requestAnimationFrame\(kareDongusu\(frame\)\)/.test(src) && !/requestAnimationFrame\(frame\)/.test(src)
   && /sayiParam\(q, 'seek'\)/.test(src) && /sayiParam\(q, 'warp', 0\)/.test(src) && !/parseFloat\(q\.get\('(seek|warp)'\)\)/.test(src));
 
@@ -93,7 +94,7 @@ if (process.env.SAYI_DIL) {
 }
 for (const d of ['tr', 'en']) { const r = spawnSync(process.execPath, ['--import', `data:text/javascript,globalThis.window=globalThis;globalThis.LS19_LANG='${d}'`, process.argv[1]], { env: { ...process.env, SAYI_DIL: d }, encoding: 'utf8' }); check(`sayı alanları (${d}): "20.000"/"20,000", küsurat, sınır, okunamayan metin, koddan yazılan değer, yenileme, ok tuşları`, r.status === 0, (r.stdout.split('ALAN ')[1] || r.stderr).trim().slice(0, 900)); }
 check('alanSayi: aralık ayırt etmezse tam sayı adımlı alanda binlik; küsuratlı alanda dilin ondalığı ondalık, sondaki 0 binlik', alanSayi('1,500', { tam: true }).v === 1500 && alanSayi('1,500').v === 1.5 && alanSayi('1.500').v === 1500 && alanSayi('1.735').v === 1.735 && alanSayi('1.735', { max: 5000, min: 100 }).v === 1735 && alanSayi('x') === null);
-{ const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), brf = fs.readFileSync(new URL('../js/brifing.js', import.meta.url), 'utf8');
+{ const app = appSrc(), brf = fs.readFileSync(new URL('../js/brifing.js', import.meta.url), 'utf8');
   check('bağlantı: alanlar arayüz kurulmadan çevrilir, brifingin araç alanları da', app.indexOf('sayiAlanlari(document)') > 0 && app.indexOf('sayiAlanlari(document)') < app.indexOf('new UI(') && /sayiAlani\(row\.querySelector\('input'\)\)/.test(brf)); }
 
 // 7) kullanıcının iniş aracı, iki kademeli

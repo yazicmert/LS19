@@ -8,6 +8,7 @@
 import fs from 'fs';
 import { register } from 'node:module';
 import { sinemaSrc, masaSrc } from './sinemasrc.js';
+import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const { VirtualClock } = await import('../js/vclock.js');
 const X = await import('../js/exporter.js');
@@ -122,7 +123,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
 // ---------------------------------------------------------------- 6) bağlantılar
 {
-  const wk = rd('../js/worker.js'), sc = rd('../js/scene.js'), css = rd('../css/cinema.css'), cin = sinemaSrc(), app = rd('../js/app.js'), ex = rd('../js/exporter.js'), desk = masaSrc(), ui = rd('../js/exportui.js');
+  const wk = rd('../js/worker.js'), sc = rd('../js/scene.js'), css = rd('../css/cinema.css'), cin = sinemaSrc(), app = appSrc(), ex = rd('../js/exporter.js'), desk = masaSrc(), ui = rd('../js/exportui.js');
   check('worker.js: elle saat (clock) zamanlayıcıyı durdurur; step tam kare süresi kadar ilerler ve fizik hedefe varana dek hesaplar; durum iletisi adım numarasını taşır',
     /case 'clock':/.test(wk) && /manualClock = !!d\.manual; clearInterval\(timer\); timer = null;/.test(wk) && /function saat\(\) \{\s*if \(manualClock\) return;/.test(wk) && /case 'step': if \(manualClock\) tick\(\{ dt:/.test(wk) && /if \(step\) for \(let k = 0; k < 100000 && M\.P\.s\.t < tTarget - 1e-9/.test(wk) && /step: step \? step\.n : undefined/.test(wk));
   check('sahne: dışa aktarımda piksel oranı tam çıktı boyuna (prOverride); CSS katmanı kap birimleriyle (vw/vh yok)', /this\.cine\.prOverride \|\| this\._prOf/.test(sc) && !/\dv[wh]\b/.test(css) && /\.cine\.exporting \.cine-exit/.test(css));
