@@ -98,8 +98,8 @@ In particular:
     credited as Solar System Scope, CC BY 4.0 (unverified). Other images
     under web/textures/ are not covered by the MIT grant either.
   - Libraries (web/lib/, pylib/): three.js, satellite.js, Motion, NumberFlow,
-    torph, mp4-muxer, jplephem (MIT); Clarabel, the @vercel/blob client
-    and the Basis Universal transcoder (Binomial LLC) (Apache-2.0);
+    torph, mp4-muxer, jplephem (MIT); Clarabel and the Basis Universal
+    transcoder (Binomial LLC) (Apache-2.0);
     occt-import-js and Open CASCADE Technology (web/lib/occt/, LGPL-2.1,
     OCCT with its LGPL exception; unmodified, loaded as a separate module).
     Their license texts sit next to them (web/lib/*.LICENSE.md,

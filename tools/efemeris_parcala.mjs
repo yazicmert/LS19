@@ -1,6 +1,6 @@
 // JPL çekirdeklerini yıllık parçalara böler (web/js/ephstore.js'in okuduğu biçim): web/data/eph/v1/{index.json, head.bin, y<k>.bin}
 //   node tools/efemeris_parcala.mjs            (web/data/de440s.bsp + web/data/moon_pa_de440_200625.bpc → web/data/eph/v1/)
-// Katsayılar dönüştürülmez: özgün dosyanın baytları kopyalanır. Biçim değişirse klasör adı (v1) da değişmeli: dosyalar "immutable" önbelleklenir (vercel.json).
+// Katsayılar dönüştürülmez: özgün dosyanın baytları kopyalanır. Biçim değişirse klasör adı (v1) da değişmeli: dosyalar "immutable" önbelleklenir (deploy/cloudflare/build.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

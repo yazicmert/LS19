@@ -5,7 +5,7 @@ import * as E from './engine.js';
 import { VIEW } from './moonsite.js';
 import { EARTH_E2 } from './surfaceview.js';
 import { VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE } from './bodyshaders.js';
-import { sphereGeometry, releaseAfterUpload, glowTexture, SUN_I } from './scenegeom.js';
+import { sphereGeometry, releaseAfterUpload, SUN_I } from './scenegeom.js';
 import { etiketYap, halkaIsareti } from './screenlabel.js';
 import { cizgiYap } from './cizgi.js';
 import { makeSpaceEnv, makeGlow, Particles } from './fx.js';
@@ -45,10 +45,8 @@ export class SceneBuild {
   buildSky(A) {
     this.stars = new THREE.Mesh(sphereGeometry(1e7, 64, 32), new THREE.MeshBasicMaterial({ map: A.stars || null, side: THREE.BackSide, depthWrite: false }));
     this.stars.renderOrder = -10; this.stars.frustumCulled = false; this.starLight(0.55);
-    this.sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,244,225,1)'), sizeAttenuation: false, depthWrite: false,
-      blending: THREE.AdditiveBlending, toneMapped: false }));
-    this.sunSprite.scale.set(0.09, 0.09, 1); this.sunSprite.renderOrder = -9;
-    this.scene.add(this.stars, this.sunSprite);
+    this.scene.add(this.stars);
+    this.buildSun();                                                   // gunes.js
   }
   // yıldızların parlaklığı (0–1); doku yokken karanlık: dokusuz küre düz gri gökyüzü çizerdi
   starLight(k) { this.stars.material.color.setScalar(this.stars.material.map ? k : 0); }
@@ -76,7 +74,7 @@ export class SceneBuild {
       cloudMap: { value: A.clouds || flat(BOS) }, cloudOn: { value: 1 }, specMap: { value: A.spec || flat(BOS) },
       normalMap: { value: A.enorm || flat(DUZ_NORMAL) }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, sunI: { value: EARTH_I },
       heightMap: { value: flat(BOS) }, hSize: { value: new THREE.Vector2(1, 1) }, radius: { value: E.R_E },
-      useHeight: { value: 0 }, e2: { value: EARTH_E2 }, obsMode: { value: 0 },
+      useHeight: { value: 0 }, e2: { value: EARTH_E2 },
       tileMap: { value: flat(BOS) }, useTile: { value: 0 }, tileKind: { value: 0 }, pikselAci: { value: 0 },
       parentMap: { value: flat(BOS) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 },      // parça geçişi (her parça kendi kopyasını alır: tiles.js)
       realMap: { value: flat(BOS) }, useReal: { value: 0 },             // görev gününün gerçek bulutları (setRealClouds; parçalar aynı nesneyi paylaşır)

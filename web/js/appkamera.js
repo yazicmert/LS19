@@ -14,7 +14,7 @@ import { tOfUtcMs } from './appzaman.js';
 export const CAM_DEFAULT = { VEHICLE: { dist: 0.06, el: 0.2, az: -2.3 }, EARTH: { dist: 30000, el: 0.35, az: 0.4 }, MOON: { dist: 8000, el: 0.35, az: 0.6 },
   SYSTEM: { dist: 900000, el: 1.05, az: -1.2 }, EMB: { dist: 32000, el: 0.5, az: -0.6 }, SOLAR: { dist: 6.0e8, el: 1.2, az: -1.0 }, SITE: {} };
 export const SKY_CAM = { EARTH: { dist: 36000, el: 0.45, az: 0.6 }, MOON: { dist: 9000, el: 0.35, az: 0.6 }, SYSTEM: { dist: 900000, el: 1.05, az: -1.2 },
-  SOLAR: { dist: 8.5e8, el: 1.05, az: -1.0 }, OBS: { el: 0.6, az: Math.PI } };
+  SOLAR: { dist: 8.5e8, el: 1.05, az: -1.0 }, OBS: { el: 0.4, az: Math.PI } };
 export function setCam(mode) {
   document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('on', b.dataset.cam === mode));
   world.cam.focus = null; world.cam.vehWait = false;                                    // kullanıcı kamera seçti: kendiliğinden değişmez
@@ -59,6 +59,12 @@ export function lookAtSat(id) {
   if (!s || !(s.el <= 0)) return;
   ufukAltinda(id);
   Object.assign(world.cam, { az: s.az * Math.PI / 180, el: 0.15 });
+}
+// Güneş, Ay ve gezegenler (efemeristeki sırasıyla): yer merkezli konum; gökyüzünde bak, batınca bırakılır
+export const gokYeri = (i, t) => (i === 0 ? E.sunPos(t) : i === 4 ? E.moonPos(t) : world.planetGeo(i, t));
+export function lookAtGok(i) {
+  setSkyCam('OBS');
+  world.cam.lookFn = (tt) => { const p = gokYeri(i, tt), { eye, up } = obsPose(tt); return E.dot(E.sub(p, eye), up) > 0 ? p : null; };
 }
 // uydu şimdi görünmüyor: bir sonraki geçişi söylenir
 function ufukAltinda(id) {

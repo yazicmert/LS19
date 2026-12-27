@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # LS19 (Look Star 19) yerel sunucu: sitenin dosyaları + canlı veri vekili (tarayıcı bu kaynaklara doğrudan erişemez: CORS)
 #   /api/gp?group=active          CelesTrak GP (OMM JSON) — CelesTrak kuralı: aynı veri 2 saatten sık indirilmez
-#   /api/gp?group=active&fmt=col  aynı liste sütunlu ({ n, cols }; omm_columns, api/_lib.js ommColumns ile aynı; ~%30 küçük)
 #   /api/gp?catnr=5               tek uydu (NORAD), etkin listede olmayan yükler için; kayıt yoksa 404
 #   /api/horizons?cmd=-85&start=2026-10-10&stop=2026-10-20&step=10m
 #                                 JPL Horizons: Ay merkezli ICRF durum vektörleri (km, km/s)
@@ -30,7 +29,7 @@ JPL_LOCK = threading.Lock()                         # aynı anda tek JPL isteği
 JPL_WAITERS = threading.BoundedSemaphore(8)         # sırada en çok 8 istek, en çok 25 sn bekler (api/_ortak.js sinirliSira ile aynı)
 JPL_WAIT_S = 25
 GROUPS = {'active', 'stations', 'starlink', 'gps-ops', 'glo-ops', 'galileo', 'beidou', 'geo', 'weather', 'science', 'oneweb', 'last-30-days'}
-# Ay uyduları katmanının istediği araçlar (web/js/satlayer.js MOON_SATS; api/horizons.js ile aynı): vekil yalnız bunları sorar
+# Ay uyduları katmanının istediği araçlar (web/js/satlayer.js MOON_SATS; api/_ortak.js HZ_TARGETS ile aynı): vekil yalnız bunları sorar
 HZ_TARGETS = {'-85', '-155', '-152', 'THEMIS-B', 'THEMIS-C', '-1176'}
 DES_OK = re.compile(r"^[A-Za-z0-9 ()/'\-]{1,40}$")
 SB_LOCK = threading.Lock()                          # SBDB kümeleri ve Sentry: sırayla
@@ -179,30 +178,6 @@ def fetch_omm(url, timeout):
 def celestrak(group):
     url = f'https://celestrak.org/NORAD/elements/gp.php?GROUP={urllib.parse.quote(group)}&FORMAT=json'
     return cached(f'gp_{group}.json', SOURCES['gp'][1], lambda: fetch_omm(url, 90))
-
-
-def omm_columns(arr):
-    """OMM listesi -> sütunlu { n, cols }: alan adları bir kez (api/_lib.js ommColumns ile aynı; olmayan alan None)"""
-    keys = []
-    for o in arr:
-        for k in o:
-            if k not in keys:
-                keys.append(k)
-    return {'n': len(arr), 'cols': {k: [o.get(k) for o in arr] for k in keys}}
-
-
-_COL_CACHE = {}
-
-
-def celestrak_columns(group):
-    """sütunlu liste; aynı ham veri için dönüşüm bir kez yapılır (7 MB JSON'u her istekte yeniden çevirmemek için)"""
-    raw, info = celestrak(group)
-    key = hashlib.sha1(raw).hexdigest()
-    hit = _COL_CACHE.get(group)
-    if not hit or hit[0] != key:
-        hit = (key, json.dumps(omm_columns(json.loads(raw)), separators=(',', ':'), ensure_ascii=False).encode())
-        _COL_CACHE[group] = hit
-    return hit[1], info
 
 
 class NoRecord(KnownAnswer):
@@ -757,7 +732,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 group = q.get('group', 'active')
                 if group not in GROUPS:
                     return self.send_json(400, {'hata': 'bilinmeyen grup'})
-                data, info = celestrak_columns(group) if q.get('fmt') == 'col' else celestrak(group)
+                data, info = celestrak(group)
                 return self.send_json(200, data, kunye('CelesTrak', info))
             if u.path == '/api/asteroids':
                 which = q.get('set', 'neo')
@@ -789,7 +764,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json(400, {'hata': bad}) if bad else self.send_json(200, horizons(*args))
             if u.path == '/api/surum':
                 return self.send_json(200, versions())
-            if u.path == '/api/arsiv':                                  # "Kendi uydum" arşivi yalnız bulutta (api/arsiv.js, Vercel Blob)
+            if u.path == '/api/arsiv':                                  # "Kendi uydum" arşivi yalnız bulutta (deploy/cloudflare/src/arsiv.js)
                 return self.send_json(200, {'acik': False})
             if u.path == '/api/durum':
                 return self.send_json(200, {'sunucu': 'LS19', 'onbellek': sorted(os.listdir(CACHE)), **versions()})

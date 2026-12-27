@@ -89,7 +89,7 @@ const norad = new Map(), cift = [];
   // atıf isteyen lisans pencerede ve LICENSE'ta aynı adla
   for (const [ad, lis] of [['Solar System Scope', 'CC BY 4.0'], ['GCAT', 'CC BY 4.0|CC-BY-4.0'], ['DAMIT', 'CC BY 4.0|Commons Attribution 4.0'], ['Mahlke', 'CC BY 4.0'], ['Open-Meteo', 'CC BY 4.0'], ['Sentinel-2', 'CC BY 4.0'], ['OpenStreetMap', 'ODbL'], ['Roboto Mono', 'OFL|Open Font License']]) {
     const s = S.find((x) => x[0].includes(ad)); if (!s || !new RegExp(lis).test(s[2]) || !new RegExp(`${ad}.{0,220}?(${lis})`).test(L)) eksik.push(`${ad}: ${lis}`); }
-  const kutup = fs.readdirSync(new URL('lib/', WEB)).filter((f) => /\.LICENSE\.md$/.test(f)).map((f) => f.split('.')[0]).filter((k) => !new RegExp(k.replace(/^vercel-blob.*/, '@vercel/blob').replace(/-/g, '-?'), 'i').test(S.map((x) => x[0]).join('|')));
+  const kutup = fs.readdirSync(new URL('lib/', WEB)).filter((f) => /\.LICENSE\.md$/.test(f)).map((f) => f.split('.')[0]).filter((k) => !new RegExp(k.replace(/-/g, '-?'), 'i').test(S.map((x) => x[0]).join('|')));
   check(`kaynaklar penceresi, LICENSE ve README birbirini tutar (${S.length} kaynak); her kütüphane pencerede${ilk([...eksik, ...kutup])}`, S.length >= 30 && !eksik.length && !kutup.length); }
 
 // ---------------------------------------------------------------- aynı fizik sabiti her modülde aynı değerde

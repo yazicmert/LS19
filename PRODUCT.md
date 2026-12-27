@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Next.js (App Router), in `site/` of this repository, deployed as its own Vercel project (root directory `site`) on `lookstar19.org`. Chosen by the owner over plain static HTML and Astro. The LS19 simulator stays a separate, framework-free app (`web/`, plain JS + three.js) on its own deployment.
+Next.js (App Router), in `site/` of this repository, deployed to an Azure VM on `lookstar19.org`. Chosen by the owner over plain static HTML and Astro. The LS19 simulator stays a separate, framework-free app (`web/`, plain JS + three.js) on its own deployment.
 
 ## Users
 

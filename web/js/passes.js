@@ -133,6 +133,22 @@ function passDetail(rec, obs, tRise, tSet) {
     visible, visFrom, visTo, visAz: v ? v.az : null, visEl: v ? v.el : null, dark, kadir: enParlak, kind: visible ? 'görünür' : var_ ? 'belirsiz' : uzak ? 'uzak' : dark ? 'gölgede' : 'gündüz', path };
 }
 
+// ---------------------------------------------------------------- Güneş, Ay ve gezegenler: gözlemciden yön, sonraki doğuş ya da batış
+// konum(ms): cismin yer merkezli konumu (ICRF, km); M: ms0 anında ICRF -> ITRF satır matrisi. Sonrası için yalnız Dünya'nın dönüşü ilerletilir (eksenin bir gündeki
+// kayması ~0,1″). Dönüş: (ms) => { az, el, range }, hava kırılmasız
+const DONME = 7.2921159e-8;                                                // rad/ms
+export function gokYonu(konum, M, ms0, obs) {
+  const o = { ...obs, ecf: ecfFromGeodetic(obs.lat, obs.lon, obs.h || 0) };
+  return (ms) => { const p = konum(ms); return lookAngles(o, eciToEcf(M.map((r) => r[0] * p[0] + r[1] * p[1] + r[2] * p[2]), DONME * (ms - ms0))); };
+}
+// Doğuş ve batış: üst kenar (yarıçap R, km) deniz ufkunda görününce; ufukta kırılma 34′ (almanakların uyduğu tanım: Güneş'in merkezi −50′'de).
+// Dönüş: { ustte: şu an ufkun üstünde mi, ms: sonraki batış ya da doğuş; 26 saat içinde yoksa null (kutup gündüzü ve gecesi) }
+export function sonrakiUfuk(yon, R, ms0) {
+  const ustte = (ms) => { const y = yon(ms); return y.el > -34 / 60 - Math.asin(R / y.range) / D2R; }, simdi = ustte(ms0), ADIM = 600000;
+  for (let ms = ms0 + ADIM; ms <= ms0 + 26 * 3600e3; ms += ADIM) if (ustte(ms) !== simdi) return { ustte: simdi, ms: ikiyeBol((x) => ustte(x) !== simdi, ms - ADIM, ms) };
+  return { ustte: simdi, ms: null };
+}
+
 // ---------------------------------------------------------------- Dünya'ya izdüşüm (ECF, km)
 // Dünya küre olarak çizilir; harita, elipsoitteki noktayı yer merkezinden gerçek yönüne koyar (bodyshaders.js VS_BODY): yerdeki nokta da o yöndedir
 const kureNoktasi = (n, R) => { const r = R / Math.hypot(n[0], n[1], n[2]); return [n[0] * r, n[1] * r, n[2] * r]; };

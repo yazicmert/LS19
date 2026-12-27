@@ -1,6 +1,6 @@
 // Dış kaynak istekleri (Workers fetch): kimlikli User-Agent, zaman aşımı, sınırlı yeniden deneme, JPL için sıra.
 // Gövde AYRIŞTIRILMAZ: baytlar olduğu gibi döner (ArrayBuffer). Büyük veri (CelesTrak kopyası ~7 MB) ayrıştırılırsa 10 ms CPU sınırı aşılır;
-// tarayıcı ham OMM dizisini de, sütunlu biçimi de açar (web/js/gpdata.js ommFromColumns).
+// tarayıcı ham OMM dizisini geldikçe çözer (web/js/satveri.js satirlar).
 import { UA, JPL_UA, isJpl, KaynakHatasi, reddedildi, sinirliSira } from '../../../api/_ortak.js';
 import { kaynakAdresi } from './ortam.js';
 import { hataOku, hataYaz } from './onbellek.js';

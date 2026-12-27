@@ -1,14 +1,13 @@
 // Uydu yörünge verisinin (GP) tarayıcıdan alınması (satlayer.js'ten ayrıldı): bütün etkin liste ve tek uydu, doğrudan CelesTrak'tan.
 // CelesTrak kuralı: aynı veri ziyaretçi başına 2 saatten sık indirilmez → yanıt tarayıcının Cache Storage'ında saklanır, ağ hatasında eski kopya kullanılır;
 // hata (ör. 403) alınırsa 2 saat hiç denenmez (çok hata IP engeline yol açar).
-import { gpKayit } from './gpdata.js';
+import { GP_KUTU, GP_URL, gpKayit } from './gpdata.js';
 import { sureli } from './veriindir.js';
 
 const SAAT = 3600e3, TAZE_MS = 2 * SAAT;
-const DEPO = 'ls19-celestrak', AN = 'X-LS19-T';                                 // Cache Storage adı; saklanan yanıtın indirme anı (ms)
-const GP_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json';
+const AN = 'X-LS19-T';                                                         // saklanan yanıtın indirme anı (ms)
 const gpCatUrl = (n) => `https://celestrak.org/NORAD/elements/gp.php?CATNR=${n}&FORMAT=json`;
-// bulut vekilinin kaynak etiketi (X-LS19-Kaynak; api/_lib.js celestrakOrMirror): panelde gösterilir, çeviri sözlüğü de bilsin
+// bulut vekilinin kaynak etiketi (X-LS19-Kaynak; deploy/cloudflare/src/uclar.js): panelde gösterilir, çeviri sözlüğü de bilsin
 export const PROXY_LABELS = ['CelesTrak kopyası'];
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
 const LISTE_TIMEOUT_MS = 90e3, TEK_TIMEOUT_MS = 30e3;
@@ -34,7 +33,7 @@ async function agdan(url, ms) {
 // { cache, hit: saklanan yanıt ya da undefined, an: indirildiği an }
 async function depodan(url) {
   try {
-    const cache = await caches.open(DEPO), hit = await cache.match(url);
+    const cache = await caches.open(GP_KUTU), hit = await cache.match(url);
     return { cache, hit, an: hit ? +hit.headers.get(AN) : 0 };
   } catch (e) { return { cache: null, hit: null, an: 0 }; }
 }

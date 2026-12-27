@@ -16,13 +16,16 @@ const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-r
 // Canlı Gökyüzü'nün saati: gerçek zaman. performance.now() bilgisayar uyurken durabildiği için saat ondan sayılmaz (uyanınca gökyüzü geride kalıyordu)
 export class SkyClock { nowMs() { return Date.now(); } }
 
+// yerden çıplak gözle görülen gök cisimleri: efemeristeki sırası (ephem.js BODIES), ad, yarıçap (km; gezegenlerin diski ufukta önemsiz), renk
+const GOK = [[0, 'Güneş', 695700, '#ffd166'], [4, 'Ay', 1737.4, '#d5dae3'], [1, 'Merkür', 0, '#9a9591'], [2, 'Venüs', 0, '#e8d8a8'], [5, 'Mars', 0, '#c1623f'], [6, 'Jüpiter', 0, '#d9b98a'], [7, 'Satürn', 0, '#e3cf9b']];
 const KONUM = ['#obsLat', '#obsLon', '#obsH'];
 // görünür geçiş yokken üst karttaki metin (Tracker.passState)
 const UST_DURUM = { bos: 'takip listesi boş', veri: 'uydu verisi bekleniyor…', verihata: 'uydu verisi alınamadı; 10 dakikada bir yeniden denenir', hesap: 'hesaplanıyor…', yok: '3 gün içinde geçiş yok', gorunmez: '3 gün içinde çıplak gözle görünen geçiş yok', var: '3 gün içinde çıplak gözle görünen geçiş yok' };
 
 export class SkyUI {
-  constructor({ clock, tracker, sats, asts, setSkyCam, lookAt, follow }) {
-    Object.assign(this, { clock, tracker, sats, asts, setSkyCam, lookAt, follow });
+  // gokAni(ms): { M: ICRF -> ITRF, konum: (sıra) => (ms) => yer merkezli konum (ICRF, km) }; efemeris inmediyse null. gokBak(sıra): gökyüzünde o cisme bak
+  constructor({ clock, tracker, sats, asts, setSkyCam, lookAt, follow, gokAni = () => null, gokBak }) {
+    Object.assign(this, { clock, tracker, sats, asts, setSkyCam, lookAt, follow, gokAni, gokBak });
     this.selPass = null; this.lastList = 0;
     // Canlı Gökyüzü hep gerçek zamanda akar: zaman denetimi yok (saat yalnız SkyClock.live ile kurulur). Kamera: yuvarlak düğme (#skyControls.camdial)
     document.querySelectorAll('[data-skycam]').forEach((b) => b.addEventListener('click', () => this.setSkyCam(b.dataset.skycam)));
@@ -48,6 +51,15 @@ export class SkyUI {
         tracker.setObserver({ name: 'Konumum', lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4), h: Math.max(0, (p.coords.altitude || 0) / 1000) });
       }, (e) => { $('#obsGeo').disabled = false; this.toast('Konum alınamadı: ' + e.message); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
     });
+    // yerden bakış: aynı düğme açar ve Dünya'ya döner
+    $('#obsBak').addEventListener('click', () => { const ac = $('#obsBak').getAttribute('aria-pressed') !== 'true'; if (ac) this.paneliCek(); this.setSkyCam(ac ? 'OBS' : 'EARTH'); });
+    this.gok = GOK.map(([i, ad, R, renk]) => {
+      const li = mk('li', 'tk-pass'), b = mk('button', 'tk-prow'), dot = mk('span', 'wdot'), main = mk('span', 'tk-pmain'), meta = mk('span', 'tk-pmeta'); b.type = 'button'; dot.style.background = renk;
+      main.append(mk('b', null, ad), meta); b.append(dot, main); li.appendChild(b); b.addEventListener('click', () => { this.paneliCek(); this.gokBak(i); });
+      return { i, ad, R, li, b, meta, ufuk: null };
+    });
+    $('#gokList ul').append(...this.gok.map((g) => g.li));
+    $('#gokList').addEventListener('toggle', () => this.renderGok(this.clock.nowMs()));
     // izleme listesine ekle: yazdıkça öneriler; Enter yazılanın ilk önerisini ekler, Esc temizler
     this.kutu = aramaKutusu($('#watchAdd'), $('#watchResults'), (q) => this.searchAdd(q));
     // geçiş süzgeci (Görünür | Tümü) ve bildirim
@@ -100,6 +112,7 @@ export class SkyUI {
     const btn = document.querySelector('#skyControls .camdial-btn'), svg = btn && btn.querySelector('svg.camdial-ic');
     if (svg && btn.dataset.ic !== ic) { btn.dataset.ic = ic; svg.outerHTML = icon(ic, 'camdial-ic'); }
     btn && btn.classList.toggle('focus', ic === 'camera');
+    $('#obsBak').setAttribute('aria-pressed', mode === 'OBS' ? 'true' : 'false');
   }
 
   // ---------------------------------------------------------------- her kare (sık) : üst kart ve liste değerleri
@@ -110,7 +123,7 @@ export class SkyUI {
     $('#skyUtc').textContent = 'UTC ' + d.toISOString().slice(0, 19).replace('T', ' ');
     const sunEl = P.lookAngles(o, P.eciToEcf(P.sunEci(ms), P.gmst(ms))).el;
     $('#skyObs').textContent = `${o.name} · ${fmt(o.lat, 3)}°, ${fmt(o.lon, 3)}°`;
-    $('#skySun').textContent = `Güneş ${fmtEksi(sunEl, 1)}° · ${sunEl > 0 ? 'gündüz' : sunEl > -6 ? 'sivil alacakaranlık' : sunEl > -12 ? 'denizci alacakaranlığı' : sunEl > -18 ? 'astronomik alacakaranlık' : 'gece'}`;
+    $('#skySun').textContent = `Güneş ${fmtEksi(sunEl, 1)}° · ${sunEl > -0.833 ? 'gündüz' : sunEl > -6 ? 'sivil alacakaranlık' : sunEl > -12 ? 'denizci alacakaranlığı' : sunEl > -18 ? 'astronomik alacakaranlık' : 'gece'}`;
     const np = this.tracker.nextPass(true), el = $('#skyNext');
     if (np) {
       const tl = np.visFrom || np.rise.ms, dt = tl - Date.now();
@@ -119,8 +132,27 @@ export class SkyUI {
         ...(this.sats.yasMs() > ESKI_MS ? [mk('div', 'veri-eski', `Yörünge verisi ${yasMetni(this.sats.yasMs())} önce alındı; geçiş saatleri kayabilir.`)] : []));
     } else el.replaceChildren(mk('div', 'k', 'Sonraki görünür geçiş'), mk('div', null, UST_DURUM[this.gecisDurumu()]));
     const nu = this.sats.n ? fmt(this.sats.n, 0) : '—', na = this.asts.n ? fmt(this.asts.n, 0) : '—';                       // inmeyen katman 0 değil —
-    $('#skyCounts').textContent = this.asts.n && this.asts.kumeHatasi() ? `${nu} uydu · ${na} asteroit (eksik)` : `${nu} uydu · ${na} asteroit`;
-    if (performance.now() - this.lastList > 1000) { this.lastList = performance.now(); this.renderWatchValues(ms); }
+    $('#skyCounts').textContent = (this.asts.n && this.asts.kumeHatasi() ? `${nu} uydu · ${na} asteroit (eksik)` : `${nu} uydu · ${na} asteroit`) + (this.sats.eski ? ' · ' + t('uydu listesi {0} önce alındı', yasMetni(this.sats.yasMs())) : '');
+    if (performance.now() - this.lastList > 1000) { this.lastList = performance.now(); this.renderWatchValues(ms); this.renderGok(ms); }
+  }
+  // telefonda açık panel gökyüzünü örter: bakınca kapanır
+  paneliCek() { if (matchMedia('(max-width: 760px)').matches) $('#skyPanel').classList.remove('open'); }
+  // Güneş, Ay ve gezegenler: ufkun üstündekiler özet satırında; liste açıkken yönleri ve sonraki doğuş ya da batış
+  renderGok(ms) {
+    const kok = $('#gokList'), o = this.tracker.observer, an = this.gokAni(ms); if (!an) return;
+    if (this.gokO !== o) { this.gokO = o; for (const g of this.gok) g.ufuk = null; }
+    const ust = [];
+    for (const g of this.gok) {
+      const yon = P.gokYonu(an.konum(g.i), an.M, ms, o);
+      if (!g.ufuk || ms >= (g.ufuk.ms ?? g.ufuk.son)) g.ufuk = { ...P.sonrakiUfuk(yon, g.R, ms), son: ms + 3600e3 };        // olay anı bir kez hesaplanır, geçince yenilenir
+      const { ustte, ms: olay } = g.ufuk; if (ustte) ust.push(t(g.ad));
+      if (!kok.open) continue;
+      const y = yon(ms), ne = olay == null ? (ustte ? t('batmıyor') : t('doğmuyor')) : t(ustte ? 'batış {0}' : 'doğuş {0}', saat(olay, o));
+      const m = `${ustte ? `${fmt(Math.max(0, y.el), 0)}° ${P.compass(y.az)}` : t('ufkun altında')} · ${ne}`; if (g.m !== m) g.meta.textContent = g.m = m;
+      g.b.disabled = !ustte;
+    }
+    const s = ust.length ? t('Ufkun üstünde: {0}', ust.join(', ')) : t('Güneş, Ay ve gezegenler ufkun altında'), oz = kok.querySelector('summary');
+    if (oz.textContent !== s) oz.textContent = s; kok.hidden = false;
   }
 
   // Tracker.passState; uydu listesi alınamadıysa 'veri' (bekleniyor) yerine 'verihata'
@@ -144,7 +176,7 @@ export class SkyUI {
     else { if (!cur) { cur = mk('option'); cur.value = '__cur'; sel.prepend(cur); } cur.textContent = o.name; sel.value = '__cur'; }
     $('#obsCustom').hidden = !(this.customOpen || o.name === 'Özel konum');
     [o.lat, o.lon, Math.round((o.h || 0) * 1000)].forEach((v, k) => { const e = $(KONUM[k]); e.value = v; e.removeAttribute('aria-invalid'); });
-    $('#obsInfo').textContent = `${fmt(Math.abs(o.lat), 3)}° ${ns(o.lat)} · ${fmt(Math.abs(o.lon), 3)}° ${ew(o.lon)} · ${fmt((o.h || 0) * 1000, 0)} m`;
+    $('#obsInfo').textContent = `${fmt(Math.abs(o.lat), 2)}° ${ns(o.lat)} · ${fmt(Math.abs(o.lon), 2)}° ${ew(o.lon)} · ${fmt((o.h || 0) * 1000, 0)} m`;
   }
   renderWatch() {
     const T = this.tracker;
@@ -174,7 +206,7 @@ export class SkyUI {
       const acts = mk('div', 'wacts');
       const btn = (label, title, fn, on) => { const b = mk('button', 'xs' + (on ? ' on' : ''), label); b.type = 'button'; b.title = title; b.addEventListener('click', fn); acts.appendChild(b); return b; };
       btn('İzle', 'Kamerayı uyduya kilitle', () => this.follow(id));
-      btn('Gökte', 'Gözlemci kamerasıyla gökyüzünde uyduya bak', () => this.lookAt(id));
+      btn('Gökte', 'Gözlemci kamerasıyla gökyüzünde uyduya bak', () => { this.paneliCek(); this.lookAt(id); });
       btn('Yer izi', 'Yer izi ve kapsama dairesini aç/kapa', () => T.toggleTrack(id), T.trackOn.has(id)).setAttribute('aria-pressed', T.trackOn.has(id) ? 'true' : 'false');
       li.append(top, vals, acts); applyIcons(li); ul.appendChild(li);
     }
@@ -253,7 +285,7 @@ export class SkyUI {
     if (p.visible) vis.title = 'Parlaklık bir kestirimdir: uydunun yayımlanmış ortalamasından ya da boyutundan, uzaklık ve Güneş açısıyla hesaplanır; 1–2 kadir yanılabilir.';
     const cv = mk('canvas', 'tk-sky'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Geçişin gökyüzündeki yolu');
     const go = mk('button', 'primary tk-go'); go.type = 'button'; go.innerHTML = '<i data-icon="telescope"></i>'; go.appendChild(mk('span', null, 'Gökte izle'));
-    go.addEventListener('click', () => this.lookAt(p.id));                  // saat atlatılmaz (Canlı Gökyüzü hep gerçek zaman): ufkun altındaysa sonraki geçiş bildirilir
+    go.addEventListener('click', () => { this.paneliCek(); this.lookAt(p.id); });                  // saat atlatılmaz (Canlı Gökyüzü hep gerçek zaman): ufkun altındaysa sonraki geçiş bildirilir
     const acik = mk('p', 'tk-key'); for (const [c, ad] of [['#5ee7ff', 'görünür'], ['#94a3b8', "Güneş'te"], ['', 'gölgede']]) { const s = mk('span', null, ad), i = mk('i', c ? '' : 'nokta'); i.style.background = c; s.prepend(i); acik.append(s); }
     acik.append(mk('span', null, 'kuzey yukarıda, doğu sağda'), mk('span', null, t('saatler: {0}', dilimAdi(o, p.rise.ms))));
     box.append(dl, vis, cv, acik, go); applyIcons(box);

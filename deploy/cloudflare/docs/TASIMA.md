@@ -1,16 +1,16 @@
-# `ls19.lookstar19.org`: Vercel → Cloudflare Pages taşıma planı
+# `ls19.lookstar19.org`'u Cloudflare Pages'e bağlama planı
 
-Durum: **hazırlık**. Buradaki hiçbir adım uygulanmadı; DNS, Cloudflare ve Vercel ayarlarına yalnız açık onayla dokunulur.
+Durum: **hazırlık**. Buradaki hiçbir adım uygulanmadı; DNS ve Cloudflare ayarlarına yalnız açık onayla dokunulur.
 `lookstar19.org` (Azure + Tunnel) bu plandan etkilenmez: değişen tek DNS kaydı `ls19` adıdır.
 
 Kaynak (2026-12-22): Cloudflare Pages *Custom domains* ve *Limits* sayfaları.
 
 ## 0. Önce bilinmesi gerekenler
 
-- **Eski adres bugün açılıyor mu?** 2026-12-22'de geliştirme ortamından `ls19.lookstar19.org` bağlanamadı (`lookstar19.org` ve `ls19-test.lookstar19.org` açıldı). Nedeni oradan görülemiyor;
-  bir telefon ya da bilgisayardan açıp not edin. Açılmıyorsa taşımanın kesinti riski yoktur, ama geri dönüş de çalışmaz.
+- **Adres bugün açılmıyor.** 2026-12-27'de geliştirme ortamından `ls19.lookstar19.org` yanıt vermedi (`lookstar19.org` ve `ls19-test.lookstar19.org` açıldı). Vercel projesi de kaldırıldı:
+  bağlamanın kesinti riski yoktur, Vercel'e geri dönüş yolu da yoktur.
 - **Üretim dalı `main`'dir.** Alan adı üretim dağıtımına bağlanır; `main`'e alınmamış düzeltmeler yeni adreste görünmez.
-- **"Kendi uydum" arşivi Cloudflare'de kapalıdır** (R2 açılmadı). Vercel'de açıksa taşımadan sonra yeni arşivleme durur; modeller tarayıcıda çalışmayı sürdürür. Açmak için ayrı onay gerekir ([R2.md](R2.md)).
+- **"Kendi uydum" arşivi Cloudflare'de kapalıdır** (R2 açılmadı). Modeller tarayıcıda çalışır, paylaşım bağlantısı uydusuz gider. Açmak için ayrı onay gerekir ([R2.md](R2.md)).
 - Tarayıcı ayarları, gözlem yeri, takip listesi, kurgular (`localStorage`) ve yüklenmiş uydular (IndexedDB) **adrese** bağlıdır: `ls19.lookstar19.org`'u daha önce
   kullananların kayıtları korunur, `ls19.pages.dev` üzerinde yapılanlar yeni adrese geçmez. Oturum çerezi ve service worker yoktur; kodda sabit site adresi yoktur
   (paylaşım bağlantıları açık olan adresten kurulur, `ls19.pages.dev` bağlantıları da çalışmayı sürdürür).
@@ -19,7 +19,7 @@ Kaynak (2026-12-22): Cloudflare Pages *Custom domains* ve *Limits* sayfaları.
 
 ## 1. Hazırlık (yayını etkilemez)
 
-1. Cloudflare → `lookstar19.org` → DNS → Records: `ls19` kaydının **türünü, hedefini, proxy durumunu ve TTL'ini** yazın ya da ekran görüntüsünü alın. Geri dönüş bu bilgiyle yapılır.
+1. Cloudflare → `lookstar19.org` → DNS → Records: `ls19` kaydının **türünü, hedefini, proxy durumunu ve TTL'ini** yazın ya da ekran görüntüsünü alın.
 2. Aynı sayfada `CAA` kaydı var mı bakın. Varsa `letsencrypt.org`, `pki.goog` ve `ssl.com` izinli olmalıdır; yoksa sertifika verilemez.
 3. Caching → Cache Rules: *Hostname equals `ls19.lookstar19.org`* → *Browser TTL: Respect origin TTL*. Yapılmazsa yeni sürümden sonra tarayıcı 4 saate kadar eski modülleri kullanabilir.
 4. Workers & Pages → ls19 → Settings → Variables and Secrets: `LS19_VERI_TOKEN` **Production** ortamında da kayıtlı olmalı.
@@ -33,8 +33,6 @@ Kaynak (2026-12-22): Cloudflare Pages *Custom domains* ve *Limits* sayfaları.
 2. Cloudflare yazacağı DNS kaydını gösterip onay ister: `CNAME ls19 → ls19.pages.dev` (Proxied). Belgede aynı adda kayıt varken ne olduğu yazmıyor; panel eskisini değiştiremezse `ls19` kaydını **düzenleyip** hedefini `ls19.pages.dev` yapın.
    Sırayı bozmayın: alan adını Pages'e eklemeden yalnız CNAME'i çevirmek 522 hatası verir.
 3. Durum *Active* olana dek bekleyin, sonra "Denetim"i `H=ls19.lookstar19.org` ile çalıştırın.
-
-Vercel projesine ve oradaki alan adı ayarına dokunmayın: geri dönüş yolu odur.
 
 ## 3. Denetim
 
@@ -64,12 +62,8 @@ Beklenen: `0` ve boş (Rocket Loader eklenmemiş, `noindex` yok).
 
 ## 4. Geri dönüş
 
-1. DNS → Records: `ls19` kaydını 1.1'de not edilen eski hâline (tür, hedef, proxy durumu) getirin.
-2. Adresin Vercel'den açıldığını görün, sonra Pages → Custom domains → ⋯ → *Remove domain*.
-
-Yalnız yeni bir sürüm bozuksa DNS'e dokunmak gerekmez: Deployments → önceki üretim dağıtımı → *Rollback to this deployment*.
-
-Vercel'deki sertifika, ad başka yere baktığı sürece yenilenemeyebilir. Geri dönüş en güvenli olarak ilk haftalarda yapılır.
+Yeni bir sürüm bozuksa DNS'e dokunmak gerekmez: Deployments → önceki üretim dağıtımı → *Rollback to this deployment*.
+Adresi Pages'ten ayırmak için: Custom domains → ⋯ → *Remove domain*.
 
 ## 5. Geçişten sonraki ilk hafta
 
@@ -77,4 +71,4 @@ Vercel'deki sertifika, ad başka yere baktığı sürece yenilenemeyebilir. Geri
 - `/api/durum` yanıtındaki veri yaşları.
 - Security → WAF → Rate limiting rules (ücretsiz planda bir kural): `/api/` yolu için IP başına 10 saniyede 500 istek. Tek bir kaynağın günlük 100.000 isteği birkaç dakikada tüketmesini önler; olağan açılış 23 istektir ve bir sınıf aynı IP'den açabilir.
 - Sosyal medya önizlemesi: `index.html`'deki `og:image` göreli adrestir, bazı siteler göreli adresi okumaz. Alan adı kesinleşince tam adres (`https://ls19.lookstar19.org/og-image.jpg`) ve `<link rel="canonical">` eklenebilir.
-- Sorun çıkmazsa `ls19-test.lookstar19.org` kaldırılabilir. Vercel projesini kapatmak ayrı bir karardır.
+- Sorun çıkmazsa `ls19-test.lookstar19.org` kaldırılabilir.

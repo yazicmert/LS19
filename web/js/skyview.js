@@ -1,11 +1,11 @@
-// Canlı Gökyüzü (scene.js'ten ayrıldı; World'e karıştırılır): araçsız, gerçek saatle çizim kipi, yerden bakışta gündüz göğü, odak cismi.
-// Kütle merkezi, eksenler ve Güneş skycelestial.js; gezegenler skyplanets.js.
-import * as THREE from 'three';
+// Canlı Gökyüzü (scene.js'ten ayrıldı; World'e karıştırılır): araçsız, gerçek saatle çizim kipi, odak cismi.
+// Kütle merkezi, eksenler ve Güneş skycelestial.js; gezegenler skyplanets.js; yerden bakış gozlemci.js.
 import * as E from './engine.js';
 import { mixin } from './mixin.js';
 import { SkyCelestial } from './skycelestial.js';
 import { SkyPlanets } from './skyplanets.js';
 import { SUN_I } from './scenegeom.js';
+import { yerCiz } from './gozlemci.js';
 import { add, sub, dot, norm, unit } from './vec3.js';
 
 const YILDIZ = 0.55;                                                           // yıldızların gece parlaklığı
@@ -23,7 +23,7 @@ export class SkyView {
     this.haloPath.visible = false;
     if (on) { this.gorevGizle(); this.siteMarker.visible = false; if (this.labels.site) this.labels.site.style.display = 'none'; }
     else for (const o of [this.vehicle, this.vehMarker, this.siteMarker, this.osc, this.trailLineE, this.trailLineM, ...this.lMarkers]) o.visible = true;
-    if (this.skyDome) this.skyDome.visible = false;
+    yerCiz(this, null);
   }
   // her kare
   updateSky(t) {
@@ -37,8 +37,8 @@ export class SkyView {
     this.skyLight(sd);
     this.drawMoonPath(t, eye, ['EARTH', 'MOON', 'FOCUS'].includes(mode) && norm(eye) > 60000);           // Ay'ın yolu (±4 gün)
     const obs = mode === 'OBS' && this.obsPose ? this.obsPose(t) : null;
-    this.earthU.obsMode.value = obs ? 1 : 0;
-    this.updateSkyDome(obs, sun);
+    const se = yerCiz(this, obs, sun);                                           // yerden bakış: zemin, ufuk, yönler, gökyüzü
+    this.starLight(obs ? YILDIZ * (1 - kis((se + 12) / 12)) : YILDIZ);
     this.updateSkyLabels(rm, eye, obs);
     this.updateCelestial(t, rm, eye);
     this.central = 'E'; this.info = info;
@@ -50,29 +50,9 @@ export class SkyView {
     this.expCur = 1; this.expEye = null; this.renderer.toneMappingExposure = this.expBase || 1;          // gökyüzü görünümünde pozlama uyarlaması yok (meterFrame)
     this.sunLight.target.position.set(0, 0, 0); this.sunLight.position.copy(sd);
   }
-  // yerden bakış: gündüz gökyüzü (Güneş'in gözlemciye göre yüksekliğine göre). obs: gözlemcinin pozu, yerden bakılmıyorsa null
-  updateSkyDome(obs, sun) {
-    if (!obs) {
-      if (this.skyDome) this.skyDome.visible = false;
-      this.starLight(YILDIZ);
-      return;
-    }
-    if (!this.skyDome) this.buildSkyDome();
-    const se = Math.asin(Math.max(-1, Math.min(1, dot(unit(sub(sun, obs.eye)), obs.up)))) * 180 / Math.PI, k = kis((se + 8) / 14);
-    const kubbe = this.skyDome;
-    kubbe.visible = k > 0; kubbe.material.opacity = 0.82 * k;
-    kubbe.material.color.setRGB(0.08 + 0.15 * k, 0.16 + 0.27 * k, 0.32 + 0.37 * k);
-    kubbe.position.set(0, 0, 0);
-    this.starLight(YILDIZ * (1 - k));
-  }
-  buildSkyDome() {
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(9e6, 32, 16),
-      new THREE.MeshBasicMaterial({ color: 0x3b6fb0, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false }));
-    this.skyDome.renderOrder = -9.5; this.skyDome.frustumCulled = false; this.scene.add(this.skyDome);
-  }
   updateSkyLabels(rm, eye, obs) {
     const dAy = sub(rm, eye);
-    this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && this.cam.mode !== 'SOLAR' && !obs, 0);
+    this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && this.cam.mode !== 'SOLAR' && !this.full && !obs, 0);
     const gorunur = obs ? dot(unit(dAy), obs.up) > 0 : norm(dAy) > 9000 && !this.full;                    // gözlemcide: ufkun üstündeyse
     this.placeLabel('moon', add(rm, [0, 0, E.R_M * 1.12]), gorunur, 0);
   }

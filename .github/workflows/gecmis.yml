@@ -54,7 +54,6 @@ jobs:
       - name: Tüm testler
         run: npm test
       - name: Değiştiyse yükle, işle ve gönder
-        id: commit
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -63,15 +62,8 @@ jobs:
           # veri dosyaları git'te değil: değiştiyse yeni 'veri' paketi Release'e yüklenir, depoya yalnız bildirim (varliklar.json) girer
           node tools/varliklar.mjs paketle
           git add varliklar.json
-          if git diff --cached --quiet; then echo "değişiklik yok"; echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --cached --quiet; then echo "değişiklik yok"; exit 0; fi
           node tools/varliklar.mjs yukle
           git commit -m "Geçmiş yörünge verisi yenilendi ($(date -u +%F))"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
-      # Vercel, bot işlemelerinde dağıtımı başlatmayabilir; bir Deploy Hook adresi 'VERCEL_DEPLOY_HOOK' gizli değişkeni olarak tanımlıysa tetiklenir
-      - name: Vercel dağıtımını tetikle (isteğe bağlı)
-        if: steps.commit.outputs.pushed == 'true' && env.HOOK != ''
-        run: curl -fsS -X POST "$HOOK" > /dev/null
-        env:
-          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}

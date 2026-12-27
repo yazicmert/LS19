@@ -9,6 +9,9 @@ import { validSite } from './moonsite.js';
 import { ayStateFromLink } from './aytext.js';
 import { tamAdres } from './adres.js';
 import { ikiKademe } from './girdi.js';
+import { olculenHiz } from './veriindir.js';
+import { acilisYeri } from './appadres.js';
+import { uyduIstenir, uyduBasla, uyduSaati } from './appgok.js';
 import { $ } from './uiutil.js';
 import { t as tr, hataMetni } from './i18n.js';
 import { setVehReady } from './apparac.js';
@@ -36,11 +39,17 @@ async function efemerisYukle() {
   const now = etOf(tOfUtcMs(Date.now()));
   await Promise.all([eph.ensure(now - 2 * 86400, now + 2 * 86400), Number.isFinite(d0) ? eph.ensure(...missionEtWindow(tOfUtcMs(d0) - 86400)) : null]);
   S.K = { spk: eph.spk, pck: eph.pck, eph, eo, defs };
+  if (S.sats) uyduSaati();
 }
 export async function boot() {
   resize();
   const kp = efemerisYukle();
-  await world.load('./', (f, name) => { yuklemeCubugu(f); $('#loadMsg').textContent = 'Yükleniyor: ' + name; });
+  const dokular = world.load('./', (f, name) => { yuklemeCubugu(f); $('#loadMsg').textContent = 'Yükleniyor: ' + name; });
+  // sayfa uyduları gösteren bir görünümle açılıyor: liste dokularla birlikte istenir, örtü kalkınca uydular yerinde olsun. Yavaş bağlantıda (liste ~1,1 MB, 2 sn'den uzun)
+  // dokulardan sonra: örtü gecikmesin. Saklı liste hiç beklemez
+  const r0 = acilisYeri(tamAdres().searchParams);
+  if (r0 && (r0.view === 'sky' || r0.exp === 'carpma') && uyduIstenir()) uyduBasla(olculenHiz(performance.getEntriesByType('resource')) > 5 ? null : dokular);
+  await dokular;
   $('#loadMsg').textContent = 'JPL efemeris çekirdekleri yükleniyor…';
   await kp;
   const q = tamAdres().searchParams, L = ayStateFromLink(q, { profiles: PROFILES, validSite });

@@ -129,7 +129,7 @@ export class LaunchHistory {
   }
   // COSPAR -> etkin uydu kataloğundaki nesneler ve İzle
   catalogRow(cospar) {
-    const omm = this.sats && (this.sats.tablo || this.sats.omm), el = mk('div', 'lc-cat'), objs = catalogObjects(cospar, omm);
+    const omm = this.sats && (this.sats.byId || this.sats.omm), el = mk('div', 'lc-cat'), objs = catalogObjects(cospar, omm);
     if (!omm || !objs.length) { el.append(mk('span', 'k', omm ? 'Bu fırlatmadan etkin uydu kataloğunda nesne yok' : 'Uydu verisi bekleniyor…')); return el; }
     const [ilk] = objs, b = button('xs', 'İzle', () => this.follow(ilk.id));
     b.title = `${ilk.ad} (#${ilk.id}): kamerayı uyduya kilitle`;

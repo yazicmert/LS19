@@ -1,7 +1,7 @@
 # LS19 simulator on Cloudflare Pages + Pages Functions
 
 Production deployment of the **simulator** (`web/`, `ls19.lookstar19.org`) to Cloudflare Pages with same-origin Pages
-Functions for `/api/*`. It replaces the Vercel deployment. The main site (`site/`, `lookstar19.org`, Azure VM + Cloudflare Tunnel)
+Functions for `/api/*`. It replaced the Vercel deployment (files removed 2026-12). The main site (`site/`, `lookstar19.org`, Azure VM + Cloudflare Tunnel)
 is **not** part of this and is not touched.
 
 ```
@@ -47,21 +47,9 @@ Created:
 | `deploy/cloudflare/docs/AUDIT.md` | Vercel dependency audit and API compatibility report |
 | `deploy/cloudflare/docs/LIMITS.md` | Verified Free-plan limits, asset inventory, CPU/memory benchmarks, request budget, feasibility and blockers |
 | `deploy/cloudflare/docs/R2.md` | Archive design, costs, setup, retention, abuse protection |
-| `api/_ortak.js` | Platform-neutral constants, validation and transforms shared by Vercel, Cloudflare and the publisher |
+| `api/_ortak.js` | Platform-neutral constants, validation and transforms shared by the Functions and the publisher |
 | `.github/workflows/cf-dogrula.yml` | CI validation of the Cloudflare build (path-filtered) |
 | `.github/workflows/cf-veri.yml` | Scheduled data publisher → Release `cf-veri` |
-
-Modified:
-
-| Path | Change |
-|---|---|
-| `api/_lib.js` | Re-exports `api/_ortak.js` instead of defining the shared parts itself (same exports, Vercel behaviour unchanged) |
-| `api/asteroids.js`, `api/horizons.js`, `api/sentry.js`, `api/surum.js` | Use the shared helpers (same output; `web/test/test_api.js` passes) |
-| `web/js/usersat.js` | Archive upload: new `r2` mode (PUT to the same-origin Function); Vercel Blob modes unchanged |
-| `web/js/usersart.js` | `arsivAdresi` also accepts this site's own `/api/arsiv/d/…` model URLs (same origin only); Vercel URLs still accepted |
-| `eslint.config.mjs` | Lint `deploy/cloudflare` with Workers/Node globals; ignore build output |
-
-Unchanged: `vercel.json`, `package.json`, all existing workflows, `web/sunucu.py`, `site/`, `deploy/azure/`, DNS.
 
 ## Pages project settings (dashboard)
 
@@ -145,7 +133,6 @@ point its proxied CNAME at the branch alias (`<branch>.ls19.pages.dev`). A test 
    - Workers & Pages → ls19 → **Functions → Metrics**: median/p99 CPU time per invocation, errors, requests per day.
 4. Step-by-step move and rollback plan: [docs/TASIMA.md](docs/TASIMA.md). Only after validation **and explicit approval**: Custom domains → Add `ls19.lookstar19.org`. The zone is on the same
    account, so Pages creates the proxied CNAME itself. That is the only DNS change, and it is not done by this PR.
-   Vercel stays configured until then and can serve as the fallback.
 
 ## Preview deployments and rollback
 
@@ -155,7 +142,7 @@ point its proxied CNAME at the branch alias (`<branch>.ls19.pages.dev`). A test 
   deployment*. Instant, no rebuild. Targets: any successful production deployment not yet deleted (100 most recent are
   always kept; others for 30 days).
 - **Disable Functions quickly:** set `LS19_ARSIV = "0"` (archive) in `wrangler.toml`, or roll back. To take the simulator
-  off Cloudflare entirely, remove the custom domain. Vercel is untouched by this PR.
+  off Cloudflare entirely, remove the custom domain.
 - **Data rollback:** `cf-veri` keeps the previous generation of each set. Re-run the workflow, or delete the newest
   `manifest.json`-referenced file and re-upload the previous manifest.
 

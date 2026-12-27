@@ -1,4 +1,4 @@
-# Kapsayıcıya yalnız site (web/) girer — .vercelignore ile aynı kapsam
+# Kapsayıcıya yalnız site (web/) girer
 *
 !web/
 !varliklar.json

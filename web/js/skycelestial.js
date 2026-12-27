@@ -1,5 +1,5 @@
 // Gök cisimlerinin ortak çizimleri (skyview.js'ten ayrıldı; World'e karıştırılır; görev ve Canlı Gökyüzü ortak): Dünya–Ay kütle merkezi, halo yolu ve
-// L1/L2, dönüş eksenleri, Güneş'in yeri. Gezegenler skyplanets.js.
+// L1/L2, dönüş eksenleri, Güneş'in yeri (çizimi gunes.js). Gezegenler skyplanets.js.
 import * as E from './engine.js';
 import * as CR from './cr3bp.js';
 import { K_EMB } from './camerarig.js';
@@ -21,10 +21,9 @@ export class SkyCelestial {
     this.updateAxes(t, rm, eye, embMode);
     this.full = mode === 'SOLAR' || gezegenOdagi(this.cam);                     // Güneş sistemi çiziliyor
     this.updatePlanets(t, eye);
-    // Güneş görüntüsü gerçek konumunda (uzaklık uzak düzlemin içinde)
-    const sg = E.sunPos(t);
-    this.placeLabel('sun', sg, mode === 'SOLAR', 12);
-    if (this.full) yerlestir(this.sunSprite, sg, eye);
+    // Güneş gerçek konumunda (gunes.js); etiketi diskin üstünde
+    const sg = E.sunPos(t), sunR = this.placeSun(t, sg, rm, eye);
+    this.placeLabel('sun', sg, mode === 'SOLAR' || (this.full && this.cam.focus.kind === 'planet'), 12 + Math.min(sunR, 400));
   }
   // Dünya ve Ay'ın kütle merkezi etrafındaki yolları (±14 gün, canlı efemeris)
   updateEmb(t, rm, eye, acik) {

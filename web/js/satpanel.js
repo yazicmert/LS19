@@ -18,10 +18,12 @@ export class SatPanel {
     const L = this.sats; if (!L) return;
     const st = $('#satStatus'); st.replaceChildren();
     const line = (txt, uyari) => { const d = document.createElement('div'); d.textContent = txt; if (uyari) d.className = 'veri-eski'; st.appendChild(d); };
-    if (L.n > 0) {
+    if (L.yarim) line(L.hata ? 'Uydu listesinin yalnız bir bölümü alındı; 10 dakikada bir yeniden denenir.' : `Uydu listesi iniyor: ${fmt(L.n, 0)} uydu geldi…`, L.hata);
+    else if (L.n > 0) {
       const ep = new Date(L.epochMs).toISOString().slice(0, 16).replace('T', ' ');
       const yas = L.yasMs(), ek = L.supEksik();
       line(`${fmt(L.n, 0)} aktif uydu · kaynak: ${L.src ? L.src.kaynak : '—'}${yas > 60e3 ? ` (${yasMetni(yas)} önce)` : ''}`, yas > ESKI_MS);
+      if (L.eski && !L.hata) line('Önceki ziyaretin listesi gösteriliyor; yenisi iniyor.', true);
       if (L.hata) line('Yenilenemedi; eldeki veri gösteriliyor, 10 dakikada bir yeniden denenir.', true);
       if (ek) line(`Operatör verisi: ${ek.inen}/${ek.n} dosya alındı; ötekilerde standart CelesTrak öğeleri kullanılıyor.`);
       line(`Yörünge öğeleri çağı: ~${ep} UTC`);

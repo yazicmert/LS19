@@ -21,10 +21,12 @@ import { labui, openLab } from './appalan.js';
 import { briefs } from './appbrif.js';
 import { world, curT, clock, narrowScreen, canvas } from './appekran.js';
 import { ui } from './appfizik.js';
-import { obsPose, focusOn, setSkyCam, lookAtSat, followSat } from './appkamera.js';
+import { obsPose, focusOn, setSkyCam, lookAtSat, lookAtGok, gokYeri, followSat } from './appkamera.js';
 import { gov, scaleDots } from './appkare.js';
 import { merkezde, goruntuGunu } from './appmotor.js';
+import { tOfUtcMs } from './appzaman.js';
 
+export const uyduIstenir = () => new URLSearchParams(location.search).get('sats') !== '0';
 export let deflect = null, updater = null, impactui = null;
 export let missionSrc = null, skySrc = null, skyT = 0;
 let moonRange = null;
@@ -38,6 +40,12 @@ export function gorevKaynagi(lv) { missionSrc = lv; }
 // indirmeleri). Gökyüzü motoru ilk kez açılınca (Canlı Gökyüzü, Laboratuvar › Asteroit saptırma / Lagrange noktaları: switchEngine) tek seferlik kurulur; ?prefetch=1 ile görev
 // hazır olur olmaz. Ay görevinde hiç kurulmaz: orada uydu/asteroit çizilmez; kurulum gereksiz modül, model ve veri indirmesi demekti (docs/performans.md §15).
 export let skyInit = false;
+// Uydu katmanı (iş parçacığıyla). Uyduları gösteren bir görünümle açılışta erken kurulur (apptasarim.js boot): iş parçacığının modülleri ana iş parçacığı üzerinden
+// yüklenir, o da ilk çizimde saniyelerce meşguldür; geç kurulursa liste örtü kalkmadan okunmaya başlayamaz (docs/performans.md §27)
+const uyduKatmani = () => S.sats || (S.sats = new SatLayer(world.scene, $('#labels')));
+export function uyduSaati() { const ms = clock.nowMs(); uyduKatmani().eoVer(S.K.eo, ms, tOfUtcMs(ms)); }
+// ilk listeyi iste; olmazsa S.sats.load yeniden dener ve bildirir. sira: önce bitmesi beklenen söz (satload.js basla)
+export function uyduBasla(sira) { uyduKatmani().basla(sira).catch(() => { /* yükleme bildirir */ }); }
 export function initSky() {
   if (skyInit || !S.K) return; skyInit = true;
   gokKatmanlari();
@@ -54,14 +62,17 @@ export function initSky() {
 }
 // canlı uydular ve asteroitler (yerel sunucu ya da bulut vekili üzerinden) ve arayüzleri
 function gokKatmanlari() {
-  S.sats = new SatLayer(world.scene, $('#labels'), S.K.eo); ui.bindSats(S.sats);
+  ui.bindSats(uyduKatmani()); uyduSaati();
+  if (uyduIstenir() && uyduGorunur()) uyduBasla();                         // sürüm yanıtı beklenmeden
   S.asts = new AsteroidLayer(world.scene, $('#labels'));
   S.astui = new AstUI({ world, asts: S.asts, ui, getT: curT, focusOn, setCam: setSkyCam, openLab });
   deflect = new DeflectUI({ world, asts: S.asts, getT: curT, setCam: setSkyCam }); S.astui.deflect = deflect; deflect.onCatalog();
   S.tracker = new Tracker(world.scene, $('#labels'), S.sats);
-  S.skyui = new SkyUI({ clock, tracker: S.tracker, sats: S.sats, asts: S.asts, setSkyCam, lookAt: lookAtSat, follow: followSat });
+  S.skyui = new SkyUI({ clock, tracker: S.tracker, sats: S.sats, asts: S.asts, setSkyCam, lookAt: lookAtSat, follow: followSat, gokBak: lookAtGok, gokAni: gokEfemerisi });
   impactui = new ImpactUI({ sats: S.sats, asts: S.asts, astui: S.astui, follow: followSat });
 }
+// gözlemci listesi (skyui.js renderGok) için ms anının efemerisi; ilk gökyüzü karesinden önce null
+const gokEfemerisi = (ms) => (skyPlaced ? { M: E.earthIcrfToItrf(tOfUtcMs(ms)), konum: (i) => (x) => gokYeri(i, tOfUtcMs(x)) } : null);
 function modelBildirimi(e, st) {
   if (st === 'start') S.skyui.toast(`${e.name}: gerçek 3B model yükleniyor (${srcOf(MODELS[e.key])})…`);
   else if (st === 'error') S.skyui.toast(`${e.name}: 3B model yüklenemedi, temsili model gösteriliyor.`);
@@ -76,7 +87,7 @@ function firlatmaTakvimi() {
 function veriGuncelleyici() {
   const q = new URLSearchParams(location.search), jobs = {};
   const uydular = (v) => S.sats.load(v);
-  if (q.get('sats') !== '0') { if (uyduGorunur() || q.get('prefetch') === '1') jobs.gp = uydular; else uyduYukle = uydular; }
+  if (uyduIstenir()) { if (uyduGorunur() || q.get('prefetch') === '1') jobs.gp = uydular; else uyduYukle = uydular; }
   if (q.get('ast') !== '0') Object.assign(jobs, { neo: (v) => S.asts.load('neo', v), mb: (v) => S.asts.load('mb', v), sentry: (v) => S.asts.loadSentry(v) });
   if (q.get('launch') !== '0') jobs.launch = (v) => S.launches.load(v);
   updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'], veriAni, arkada: () => S.tracker.notify });

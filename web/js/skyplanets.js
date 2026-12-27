@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import { BODIES } from './ephem.js';
 import { etOf } from './live.js';
-import { PLANETS, planetQuaternion, loadPlanetTextures, orbitRing, ORBIT_REFRESH } from './planets.js';
+import { PLANETS, PLANET_VIS, planetQuaternion, loadPlanetTextures, orbitRing, ORBIT_REFRESH } from './planets.js';
 import { israrla } from './israr.js';
 import { unit3, sphereGeometry, chordSag } from './scenegeom.js';
 import { K_EMB } from './camerarig.js';
@@ -38,14 +38,15 @@ function dokuTak(pl, { map, ring, tam }) {
 export class SkyPlanets {
   planetGeo(i, t) { const L = this.live.L, et = etOf(t); return sub(L.body(i, et)[0], L.body(EMB, et)[0]); }
   planetInfo(i, t) {
-    const L = this.live.L, et = etOf(t), [p, v] = L.body(i, et), [ps, vs] = L.body(GUNES, et), [pe] = L.body(EMB, et), info = PLANETS[i];
-    const rh = sub(p, ps), vh = sub(v, vs), mu = BODIES[GUNES].gm + BODIES[i].gm, el = E.elements(rh, vh, mu), dE = norm(sub(p, pe));
-    return { name: info.name, R: info.R, dSun: norm(rh) / AU, dEarth: dE / AU, lightMin: dE / ISIK_KM_S / 60, v: norm(vh),
+    const L = this.live.L, et = etOf(t), [p, v] = L.body(i, et), [ps, vs] = L.body(GUNES, et), [pe] = L.body(EMB, et), info = PLANETS[i], dE = norm(sub(p, pe)), ortak = { name: info.name, R: info.R, dEarth: dE / AU, lightMin: dE / ISIK_KM_S / 60 };
+    if (i === GUNES) return { ...ortak, spinDays: 360 / PLANET_VIS[GUNES].W[1] };
+    const rh = sub(p, ps), vh = sub(v, vs), mu = BODIES[GUNES].gm + BODIES[i].gm, el = E.elements(rh, vh, mu);
+    return { ...ortak, dSun: norm(rh) / AU, v: norm(vh),
       periodDays: el.a > 0 ? 2 * Math.PI * Math.sqrt(el.a ** 3 / mu) / 86400 : NaN, a: el.a / AU, e: el.e };
   }
   planetName(i) { return PLANETS[i] ? PLANETS[i].name : BODIES[i].name; }
   pickPlanet(mx, my) {
-    let best = null;
+    let best = this.pickSun(mx, my);
     for (const pl of this.planets) {
       if (!pl.scr || (!PLANETS[pl.i] && pl.i !== EMB)) continue;
       const d = Math.hypot(pl.scr[0] - mx, pl.scr[1] - my), lim = Math.max(14, pl.appR || 0);
@@ -114,14 +115,14 @@ export class SkyPlanets {
   }
   updatePlanetLabel(pl, f) {
     const e = this.eye, g = pl.geo, v = izdusum.set(g[0] - e[0], g[1] - e[1], g[2] - e[2]).project(this.camera);
-    const batmis = !!f.ust && dot(unit(sub(g, e)), f.ust) < -0.01;              // gözlemcide ufkun altı
-    if (batmis) {
+    const gizli = (!!f.ust && dot(unit(sub(g, e)), f.ust) < -0.01) || this.behindSun(g, f.sunG, e);              // gözlemcide ufkun altı, Güneş'in ardı
+    if (gizli) {
       pl.m.visible = false;
       if (pl.mesh) pl.mesh.visible = false;
       if (pl.ring) pl.ring.visible = false;
     }
     if (pl.atm) pl.atm.visible = !!(pl.mesh && pl.mesh.visible) && pl.appR >= ATM_PX;
-    if (batmis || v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { pl.d.style.display = 'none'; pl.scr = null; return; }
+    if (gizli || v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { pl.d.style.display = 'none'; pl.scr = null; return; }
     const sx = ((v.x + 1) / 2) * this.canvas.clientWidth, sy = ((1 - v.y) / 2) * this.canvas.clientHeight;
     pl.scr = [sx, sy];
     pl.d.style.display = 'block'; pl.d.style.transform = `translate(${sx}px, ${sy - 10 - Math.min(pl.appR || 0, 400)}px) translate(-50%, -100%)`;
