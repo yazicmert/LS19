@@ -847,6 +847,7 @@
           <h3>Canlı efemeris</h3>
           <table id="ephtable" class="tbl"><tbody></tbody></table>
           <p class="note">Güneş, sekiz gezegen, Plüton, Dünya ve Ay burada kütle çekimiyle birlikte entegre ediliyor; JPL DE440 yalnız başlangıç durumunu veriyor. Dünya ile Ay ortak kütle merkezleri etrafında bu kuvvetlerle dönüyor. Ay'ın dönüşü Dünya ve Güneş torklarından Euler denklemleriyle hesaplanıyor; Dünya'nın yönelimi IAU 2006/2000A modeliyle. "DE440 farkı" satırları hesaplanan değerin resmi efemeristen ne kadar saptığını gösterir.</p>
+          <p class="note">Ağır doğrulama hesapları burada koşmaz: <a href="https://github.com/yazicmert/LS19/tree/main/ispat" target="_blank" rel="noopener">kendi bilgisayarında çalıştır (GitHub)</a></p>
           <p class="note">UTC, 1972'den önce ve gelecekte artık saniyeler bilinmediğinden yaklaşıktır: Dünya'nın dönüş zamanından 1969'da ~2 s, 1850'de ~33 s, 2149'da ~76 s sapar. Hesaplar TDB ile yapılır, etkilenmez.</p>
         </div>
       </div>
@@ -865,6 +866,7 @@
         </details>
         <details id="ayMcBox" class="adv"><summary>Dağılım denemesi (Monte Carlo)</summary>
         <p class="note">Tek uçuş şansa bağlı olabilir. Burada aynı görev tohumlu hatalarla defalarca uçurulur: TLI kesme hatası rota düzeltmelerini, seyrüsefer hataları (IMU, iniş radarı, arazi göreli seyrüsefer) inişi değiştirir. Sonuç, seçili güdüm ve aracın ne kadar güvenilir olduğunu gösterir. Canlı uçuş etkilenmez.</p>
+        <p class="note">Ağır doğrulama hesapları burada koşmaz: <a href="https://github.com/yazicmert/LS19/tree/main/ispat" target="_blank" rel="noopener">kendi bilgisayarında çalıştır (GitHub)</a></p>
         <div class="frow3">
           <label>Uçuş sayısı<span><select id="mcN"><option value="20">20</option><option value="50" selected>50</option><option value="100">100</option></select></span></label>
           <label>TLI kesme 1σ<span><input id="mcTli" type="number" data-sinir="uyar" min="0" max="10" step="0.5" value="1"> m/s</span></label>
@@ -955,6 +957,7 @@
             </div>
             <canvas id="lgDist" class="chart" role="img" aria-label="Noktaya uzaklığın zamanla değişimi (logaritmik)" hidden></canvas>
             <p id="lgDistNote" class="note" hidden></p>
+            <p class="note">Ağır doğrulama hesapları burada koşmaz: <a href="https://github.com/yazicmert/LS19/tree/main/ispat" target="_blank" rel="noopener">kendi bilgisayarında çalıştır (GitHub)</a></p>
             <div class="stepnav"><button class="primary sm" type="button" data-lggo="4">Devam: Halo yörüngeleri</button></div>
           </div>
         </li>

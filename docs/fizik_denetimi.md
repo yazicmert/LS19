@@ -1,5 +1,7 @@
 # Fizik denetimi: Laboratuvar ve Canlı Gökyüzü
 
+Sitede koşamayacak kadar ağır doğrulama hesaplarını kendi bilgisayarında çalıştırmak için: [ispat/README.md](../ispat/README.md).
+
 Laboratuvarın fizik altyapısındaki formüller ve sabitler birincil kaynaklarla ve mantık denetimleriyle (türetme, birim, süreklilik, büyüklük sırası) karşılaştırıldı. Üç sorun bulundu ve düzeltildi; geri kalan her şey kaynaklarla uyumlu çıktı.
 
 ## 1. Düzeltilenler
