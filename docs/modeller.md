@@ -108,3 +108,11 @@ Uzay teleskoplarının tek tek aletleri; git'te durur (16 model, 0,9 MB). Hangi 
 ```bash
 python3 tools/alet/cizim.py /tmp/alet && node tools/model/tip_sikistir.mjs /tmp/alet site/public/alet
 ```
+
+## Roket çizimleri (`site/lib/roketCizim/`)
+
+Site roket sayfasının 3B çizimleri model dosyası değil, veridir: ülkelere göre `abd.js`, `avrupa.js`, `rusya.js`, `japonya.js`, `cin.js`, `hindistan.js`. Fotoğraf ve hazır model depoya konmaz; doku tarayıcıda, kayıttan boyanır (`site/lib/roketBoya.js`), dış parçaları `site/lib/roketEk.js` kurar.
+
+- Kayıt: `slugs` (sayfa adresleri), `kaynak` (`[ad, adres]`; sayfada 3B görünümün altında yazılır), `alt` (ilk parçanın yerden yüksekliği), `govde` (alttan üste parçalar; `no`: kademe, `F`: kaporta), `yan` (yan iticiler). Parça: `l` boy, `p` kesit `[yarıçap, yükseklik]`, `zemin` renk, `boya` katmanlar, `ek` dış parçalar, `can` motor çanı, `ic` tankların sığdığı aralık. Ölçüler metre; açılar derece, 0 karşıdan bakan yüz, sağa doğru artar.
+- Yeni roket: kaynağını bul, fotoğrafa bak, yazılı boya göre ölçekleyip kaydı yaz, `index.js`'e ekle. Görünmeyen ayrıntı uydurulmaz, düz bırakılır; şirket ve görev amblemi çizilmez.
+- Denetim: `node site/test/test_roket_cizim.mjs` (kaynak, boy, çap, kademe ve yan itici sayısı, boya ve ek türleri, doku ve kayıt boyu).
