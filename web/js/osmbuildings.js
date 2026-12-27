@@ -7,6 +7,7 @@
 //   · Çizim: duvarlar (dörtgenler) + çatı (ShapeUtils üçgenlemesi), tek birleştirilmiş geometri, köşe renkleri (OSM colour ya da açık gri), Lambert ışığı
 // Saf yardımcılar (tilesAround, ringArea, polygonsFromLayer, padXZ) Node'da sınanır: test/test_padground.js.
 import { decodeTile } from './mvt.js';
+import { gzIndir } from './veriindir.js';
 import { yedekliIsci } from './iscisoru.js';
 import { inRect } from './kscmodels.js';
 import { destPoint, R_M } from './padground.js';
@@ -90,11 +91,8 @@ export async function fetchOsm(site, fetchFn, signal) {
   if (!tpl) throw new Error('TileJSON');
   await Promise.all(tilesAround(site.lat, site.lon).map(async (t) => {
     try {
-      const r = await fetchFn(tpl.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), { signal });
-      if (!r.ok) return;
-      let buf = new Uint8Array(await r.arrayBuffer());
-      if (buf[0] === 0x1f && buf[1] === 0x8b && typeof DecompressionStream === 'function') buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      const layers = decodeTile(buf); out.push({ t, layers: { landcover: layers.landcover, water: layers.water, transportation_name: layers.transportation_name } });     // doğal unsurlar (osmnature.js), Crawlerway (kscmodels.js)
+      const buf = await gzIndir(tpl.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), { signal }, fetchFn);
+      const layers = decodeTile(new Uint8Array(buf)); out.push({ t, layers: { landcover: layers.landcover, water: layers.water, transportation_name: layers.transportation_name } });     // doğal unsurlar (osmnature.js), Crawlerway (kscmodels.js)
       polys.push(...polygonsFromLayer(layers.building, t, site));
     } catch (e) { if (e.name === 'AbortError') throw e; }
   }));

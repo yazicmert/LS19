@@ -100,7 +100,7 @@ check(sv.j.kaynaklar.launch && sv.j.kaynaklar.launch.aralik_s === 1800 && kLa(sv
   const js = [await dene([{ error: 'temporarily unavailable' }]), await dene([{ result: 'Horizons busy, try again' }]), await dene([{}]), await dene([kapsam]), await dene([kapsam, veri], '2026-10-01'), await dene([veri]), await dene([kapsam, veri], '2026-10-05', '2026-10-06')];
   check(JSON.stringify(js) === JSON.stringify([['istisna', 1], ['istisna', 1], ['istisna', 1], ['kapsam dışı', 1], ['veri', 2], ['veri', 1], ['veri', 2]]), `Horizons: geçici arıza istisna, kapsam dışı kalıcı, daraltılan aralık yeniden sorulur (${JSON.stringify(js)})`);
   const py = JSON.parse(execFileSync('python3', ['-c', `import json,sys,os,tempfile,time; sys.path.insert(0,'.'); import sunucu as S
-S.CACHE = tempfile.mkdtemp(); V = json.dumps(${JSON.stringify(veri)}).encode(); K = json.dumps(${JSON.stringify(kapsam)}).encode(); out = []
+S.CACHE = tempfile.mkdtemp(); V = json.dumps(${JSON.stringify(veri)}).encode(); Y = V.replace(b'$$EOE', b''); K = json.dumps(${JSON.stringify(kapsam)}).encode(); out = []
 def dene(yanit, bas='2026-10-10', son='2026-10-12', kez=1):
     n = [0]; S.FAILS.clear()
     def gr(u, t=0):
@@ -113,11 +113,15 @@ def dene(yanit, bas='2026-10-10', son='2026-10-12', kez=1):
         except Exception:
             s = 'istisna'
     return [s, n[0]]
-out.append(dene([b'{"error":"x"}'])); out.append(dene([b'{"result":"busy"}'])); out.append(dene([b'{}'])); out.append(dene([K])); out.append(dene([K, V], '2026-10-01')); out.append(dene([V], '2026-11-01', '2026-11-02', 3))
+out.append(dene([b'{"error":"x"}'])); out.append(dene([b'{"result":"busy"}'])); out.append(dene([b'{}'])); out.append(dene([K])); out.append(dene([K, V], '2026-10-01')); out.append(dene([V], '2026-11-01', '2026-11-02', 3)); out.append(dene([Y], '2026-12-01', '2026-12-02'))
 for f in os.listdir(S.CACHE): os.utime(os.path.join(S.CACHE, f), (time.time() - 86400,) * 2)
 out.append(dene([b'{}'], '2026-11-01', '2026-11-02'))
 print(json.dumps(out))`], { cwd: new URL('..', import.meta.url).pathname }).toString());
-  check(JSON.stringify(py) === JSON.stringify([['istisna', 1], ['istisna', 1], ['istisna', 1], ['kapsam dışı', 1], ['veri', 2], ['veri', 1], ['veri', 1]]), `sunucu.py Horizons: aynı ayrım; arıza önbelleğe yazılmaz, veri yazılır, arızada eski kopya verilir (${JSON.stringify(py)})`); }
+  check(JSON.stringify(py) === JSON.stringify([['istisna', 1], ['istisna', 1], ['istisna', 1], ['kapsam dışı', 1], ['veri', 2], ['veri', 1], ['istisna', 1], ['veri', 1]]), `sunucu.py Horizons: aynı ayrım; arıza ve yarım tablo önbelleğe yazılmaz, veri yazılır, arızada eski kopya verilir (${JSON.stringify(py)})`); }
+// operatör dosyalarının listesi dört yerde (tarayıcı, bulut, sunucu.py, özel depodaki kopyalayıcı): biri değişince ötekiler de değişmeli
+{ const { SUP_FILES } = await import('../../api/_ortak.js'), { SUP_FILES: T } = await import('../js/config.js'), oku = (p, bas, son) => { const s = fs.readFileSync(new URL(p, import.meta.url), 'utf8'), i = s.indexOf(bas); return s.slice(i, s.indexOf(son, i)); };
+  const L = [[...SUP_FILES], T, oku('../sunucu.py', 'SUP_FILES = {', '}').match(/'(\w+)'/g).map((x) => x.slice(1, -1)), [...oku('../../tools/veri_deposu/celestrak_kopya.py', 'for _ad, _enaz in (', '):').matchAll(/\('(\w+)'/g)].map((m) => m[1])].map((x) => x.sort().join());
+  check(L.every((x) => x === L[0] && x.includes('starlink')), 'operatör dosyaları (SupGP) dört yerde aynı: ' + L[0]); }
 // Horizons vekili yalnız Ay uyduları katmanının araçlarını sorar (satlayer.js MOON_SATS = api HZ_TARGETS = sunucu.py HZ_TARGETS)
 { const { HZ_TARGETS } = await import('../../api/horizons.js');
   const src = fs.readFileSync(new URL('../js/satlayer.js', import.meta.url), 'utf8'), ms = src.slice(src.indexOf('const MOON_SATS'), src.indexOf('];', src.indexOf('const MOON_SATS')));

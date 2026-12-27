@@ -27,8 +27,8 @@ const loadHist = () => { try { const a = JSON.parse(localStorage.getItem(HIST_KE
 const saveHist = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a)); } catch (e) { /* özel pencere ya da kota: geçmiş yalnız bu oturumda kalır */ } };
 
 export class DeflectUI {
-  constructor({ world, asts, getT, setCam, ui }) {
-    Object.assign(this, { world, asts, getT, setCam, ui });
+  constructor({ world, asts, getT, setCam }) {
+    Object.assign(this, { world, asts, getT, setCam });
     this.target = null; this.cas = []; this.caSel = -1; this.pickSeq = 0; this.isci = new DfIsci(() => new Worker(new URL('./deflectwork.js', import.meta.url), workerOpts()));
     this.result = null; this.lastP = null; this.resLink = ''; this.girdiNo = 0;          // sonuç, onu veren ayarlar ve bağlantısı hep birlikte değişir
     this.scanSt = 'yok'; this.scanIn = null;                                // 'yok' | 'suruyor' | 'bitti' | 'hata'; scanIn: taranan başlangıç ve yıl (alanlar sonradan değişebilir)
@@ -167,8 +167,9 @@ export class DeflectUI {
         cov = covFromSbdb(det.orbit, { full: !!ng });                   // yörünge kovaryansı (cov=mat; A1/A2 dahil); yoksa null: yalnız itkinin belirsizliği
       }
     }
-    const msrc = { GM: d.GM || 0, GMsig: d.GMsig || 0, D: d.D, Dsig: d.Dsig || 0, Dmeasured: !!d.Dmeas, alb: d.alb, albSig: d.albSig || 0, rhoMeasured: !!d.rhoMeas };
-    Object.assign(this.target, { cc: det && det.orbit && det.orbit.condition_code != null ? +det.orbit.condition_code : d.cc, el, src, ng, cov, msrc, ca: (det && det.ca_data) || [], Dkm: d.D, GM: d.GM || (A.C.gm[i] > 0 ? A.C.gm[i] : 0) });
+    const GM = d.GM || (A.C.gm[i] > 0 ? A.C.gm[i] : 0);                    // ölçülmüş GM: ayrıntıdan, yoksa katalogdan; kütle ve belirsizliği aynı değeri kullanır
+    const msrc = { GM, GMsig: d.GMsig || 0, D: d.D, Dsig: d.Dsig || 0, Dmeasured: !!d.Dmeas, alb: d.alb, albSig: d.albSig || 0, rhoMeasured: !!d.rhoMeas };
+    Object.assign(this.target, { cc: det && det.orbit && det.orbit.condition_code != null ? +det.orbit.condition_code : d.cc, el, src, ng, cov, msrc, ca: (det && det.ca_data) || [], Dkm: d.D, GM });
     $('#dfD').value = d.D > 0 ? +d.D.toPrecision(4) : ''; this.massEdited = false; $('#dfRho').value = d.rho || RHO(d.spec);
     if (L && L.D && L.rho) { $('#dfD').value = L.D; $('#dfRho').value = L.rho; this.massEdited = true; }
     this.renderTarget(d); this.renderMass(); this.refresh();

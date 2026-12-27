@@ -308,7 +308,9 @@ function syncAyUrl() { if (!window.history || !history.replaceState) return; con
 // Canlı Gökyüzü katmanları: uydular (SGP4 worker + 3B modeller), asteroitler (katalog, DAMIT, worker), takip/asteroit/çarpma arayüzleri ve veri güncelleyici (canlı veri
 // indirmeleri). Gökyüzü motoru ilk kez açılınca (Canlı Gökyüzü, Laboratuvar › Asteroit saptırma / Lagrange noktaları: switchEngine) tek seferlik kurulur; ?prefetch=1 ile görev
 // hazır olur olmaz. Ay görevinde hiç kurulmaz: orada uydu/asteroit çizilmez; kurulum gereksiz modül, model ve veri indirmesi demekti (docs/performans.md §15).
-let skyInit = false;
+// Uydular Canlı Gökyüzü'nde ve Çarpma riski deneyinde çizilir; saptırma ve Lagrange deneyleriyle açılışta uydu verisi inmez, ilk gerektiğinde istenir (uyduYukle)
+let skyInit = false, uyduYukle = null;
+const uyduGorunur = () => S.VIEW !== 'lab' || labui.page === 'carpma';
 function initSky() {
   if (skyInit || !S.K) return; skyInit = true;
   const q = new URLSearchParams(location.search);
@@ -316,7 +318,7 @@ function initSky() {
   S.sats = new SatLayer(world.scene, $('#labels'), S.K.eo); ui.bindSats(S.sats);
   S.asts = new AsteroidLayer(world.scene, $('#labels'));
   S.astui = new AstUI({ world, asts: S.asts, ui, getT: curT, focusOn, setCam: setSkyCam, openLab });
-  deflect = new DeflectUI({ world, asts: S.asts, ui, getT: curT, setCam: setSkyCam }); S.astui.deflect = deflect; deflect.onCatalog();
+  deflect = new DeflectUI({ world, asts: S.asts, getT: curT, setCam: setSkyCam }); S.astui.deflect = deflect; deflect.onCatalog();
   S.tracker = new Tracker(world.scene, $('#labels'), S.sats);
   S.skyui = new SkyUI({ clock, tracker: S.tracker, sats: S.sats, asts: S.asts, setSkyCam, lookAt: lookAtSat, follow: followSat });
   impactui = new ImpactUI({ sats: S.sats, asts: S.asts, astui: S.astui, follow: followSat });
@@ -333,11 +335,11 @@ function initSky() {
   if (S.sats.inst.ready) skyWarm.push(S.sats.inst.group); else S.sats.inst.onReady = () => skyWarm.push(S.sats.inst.group);
   if (gov.r !== gov.max) scaleDots();          // oran önceden düşmüşse yeni katmanlar da aynı ölçekte
   const jobs = {};
-  if (q.get('sats') !== '0') jobs.gp = (v) => S.sats.load(v);
+  if (q.get('sats') !== '0') { const f = (v) => S.sats.load(v); if (uyduGorunur() || q.get('prefetch') === '1') jobs.gp = f; else uyduYukle = f; }
   if (q.get('ast') !== '0') Object.assign(jobs, { neo: (v) => S.asts.load('neo', v), mb: (v) => S.asts.load('mb', v), sentry: (v) => S.asts.loadSentry(v) });
   if (q.get('launch') !== '0') jobs.launch = (v) => S.launches.load(v);
   const veriAni = () => { const y = S.sats.yasMs(), n = Object.values(S.asts.sets).map((x) => x.t), c = S.launches.cat; return { gp: y == null ? null : Date.now() - y, neo: n.length ? Math.min(...n) : null, sentry: S.asts.sentryT, launch: c ? enEskiT(c) : null }; };      // birden çok bölümü olan verinin en eskisi
-  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'], veriAni }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => { S.astui.renderUpdater(updater); impactui.yuklemeBitti(); }; updater.start();
+  updater = new Updater(jobs, { once: 'gp', geri: ['neo', 'mb'], veriAni, arkada: () => S.tracker.notify }); if (jobs.gp) world.netFirst = updater.onceP; updater.onChange = () => { S.astui.renderUpdater(updater); impactui.yuklemeBitti(); }; updater.start();
 }
 // ------------------------------------------------------------------ çalışma alanları
 const curT = () => (S.MODE === 'sky' ? skyT : S.latest ? S.latest.t : 0);
@@ -388,7 +390,7 @@ function switchEngine(m) {                                       // mission ↔ 
   if (m === 'sky') {
     if (!merkezde()) initSky();
     skyT = tOfUtcMs(clock.nowMs());
-    if (ensureSky(skyT)) { E.setProvider(skySrc.prov); world.live = skySrc; world.resetDynamic && world.resetDynamic(); loadMoonSats(skyT); }       // değilse: o yılın kayıtları iniyor, ensureSky kurunca sağlayıcıyı kendisi bağlar
+    if (ensureSky(skyT)) { E.setProvider(skySrc.prov); world.live = skySrc; world.resetDynamic && world.resetDynamic(); }       // değilse: o yılın kayıtları iniyor, ensureSky kurunca sağlayıcıyı kendisi bağlar
     if (S.skyui) S.skyui.setCamButtons(world.cam.mode);
     if (S.tracker) S.tracker.computePasses();
   } else if (missionSrc) {
@@ -525,7 +527,6 @@ document.querySelectorAll('[data-workspace]').forEach((b) => b.addEventListener(
   }
 }
 function loadMoonSats(t) {
-  if (!S.sats) return;
   if (moonRange && t > moonRange[0] + 3600 && t < moonRange[1] - 3600) return;
   // aralık UTC gün başına yuvarlanır: aynı gün açılan her sayfa aynı Horizons sorgusunu sorar, bulut vekilinin CDN önbelleği paylaşılır
   // (dakika duyarlı aralıkta her ziyaretçi 6 ayrı Horizons isteği tetikliyordu)
@@ -555,8 +556,7 @@ function followSat(id, dist = 60) {
   let son = S.tracker.icrfOf(id, curT());
   if (!son) { S.skyui.toast(S.sats.byId ? tr('{0}: güncel yörünge verisi yok', S.tracker.name(id)) : tr('Uydu verisi henüz yüklenmedi.')); return; }
   const i = S.sats.indexOf(id); if (i >= 0) S.sats.select(i);
-  const mdl = S.sats.modelOf(id);                                   // gerçek modeli olan uydunun içine girilmesin
-  focusOn({ kind: 'sat', fn: (tt) => (son = S.tracker.icrfOf(id, tt) || son), R: (mdl ? mdl.size : S.sats.familySizeM(id)) / 2000 }, dist); S.skyui.setCamButtons('');
+  focusOn({ kind: 'sat', fn: (tt) => (son = S.tracker.icrfOf(id, tt) || son), R: S.sats.boyM(id) / 2000 }, dist); S.skyui.setCamButtons('');
 }
 function lookAtSat(id) {
   setSkyCam('OBS');
@@ -899,7 +899,7 @@ const kareHizi = new KareHizi(), KARE_TAM = new URLSearchParams(location.search)
 }
 function kareHali() {
   return sahneHali({ kart: document.body.classList.contains('rs-open'), akiyor: KARE_TAM || !!revealAt || !!(exporter && exporter.busy) || cinema.on || ascent.active || world.akiyor, brifing: !!briefOn(), gorev: S.MODE === 'mission', ucuyor: S.running, bitti: !!(S.latest && S.latest.done),
-    hiz: clock.paused ? 0 : clock.rate, merkez: merkezde(), kamera: world.cam.mode, uzaklik: world.cam.dist });
+    merkez: merkezde(), kamera: world.cam.mode, uzaklik: world.cam.dist });
 }
 function frame(now) {
   if (!kareHizi.ciz(now, kareHali())) return;
@@ -914,9 +914,7 @@ function frame(now) {
   } else if (S.latest) {
     world.update(S.latest, { dtReal: dt, stage: S.latest.stage, debris: S.latest.debris, local: S.latest.local, drAxis: S.latest.drAxis });
     // uydular ve asteroitler Ay görevi alanında çizilmez (yalnız Canlı Gökyüzü'nde)
-    if (S.sats && world.eye) { S.sats.obsView = false; S.sats.update(S.latest.t, world.eye, world.camera, canvas, false, false); }
-    if (S.asts) { S.asts.hideAll(); S.astui.update(null); }
-    if (S.tracker) S.tracker.hideAll();
+    gokGizle(S.latest.t);
     ui.hud(S.latest, now);
     if (now - lastAy > 500) ayRefresh();                          // Ay görevi adım özetleri: saniyede 2 kez yeter (değişmeyen metin yeniden yazılmaz)
   }
@@ -946,6 +944,12 @@ function reveal(drawn) {
   $('#loading').style.display = 'none';
   world.revealed(); world.netTurn().then(() => { world.startModels(); world.startMoonLo(); });                                       // ertelenen araç modelleri ve Ay dokuları (scene.js): ilk görüntüden sonra
 }
+// uydu, asteroit ve takip katmanlarını gizle (Ay görevi, deney merkezi)
+function gokGizle(t) {
+  if (S.sats && world.eye) { S.sats.obsView = false; S.sats.update(t, world.eye, world.camera, canvas, false, false); }
+  if (S.asts) { S.asts.hideAll(); S.astui.update(null); }
+  if (S.tracker) S.tracker.hideAll();
+}
 // Canlı Gökyüzü karesi (efemeris kurulu iken)
 let skyPlaced = false, skyWarm = null;
 function skyFrame(ms, now, dt) {
@@ -954,9 +958,7 @@ function skyFrame(ms, now, dt) {
     if (skyWarm && skyWarm.length) { world.warm(skyWarm); skyWarm = []; }        // initSky: katman programları gökyüzü ışıklarıyla
     const t = skyT, full = !!world.full, eye = world.eye;
     if (merkezde()) {                                                                // deney merkezi: yalnız Dünya, Ay ve gökyüzü
-      if (S.sats && eye) { S.sats.obsView = false; S.sats.update(t, eye, world.camera, canvas, false, false); }
-      if (S.asts) { S.asts.hideAll(); S.astui.update(null); }
-      if (S.tracker) S.tracker.hideAll();
+      gokGizle(t);
       if (now - lastSkyHud > 200) { lastSkyHud = now; goruntuGunu(); }
       return;
     }
@@ -964,14 +966,15 @@ function skyFrame(ms, now, dt) {
       S.sats.suppressLabel = (id) => S.tracker.has(id); S.sats.obsView = world.cam.mode === 'OBS';
       // Laboratuvar'daki gökyüzü deneyleri Canlı Gökyüzü'nün takip ve gözlemci etiketlerini göstermez; uydu bulutu yalnız Çarpma riski'nde (konusu uydular).
       // "Canlı göster" ayarına (sats.enabled) dokunulmaz: Canlı Gökyüzü'ne dönünce eski hâli gelir.
-      const labExp = S.VIEW === 'lab' ? labui.page : null, showSats = !labExp || labExp === 'carpma';
+      const labExp = S.VIEW === 'lab' ? labui.page : null, showSats = uyduGorunur();
+      if (showSats && uyduYukle) { updater.ekle('gp', uyduYukle); uyduYukle = null; }
       S.sats.update(t, eye, world.camera, canvas, showSats && !full, showSats && !full);
       S.asts.update(t, eye, world.camera, canvas, full); S.astui.update(eye);
       if (briefs.lagrange && briefs.lagrange.active) S.asts.hideAll();                // Lagrange brifingi: asteroit bulutu Güneş–Dünya noktalarını örtüyordu
       S.tracker.update(t, eye, world.camera, canvas, !labExp, full);
+      if (showSats && S.sats.moonEnabled) loadMoonSats(t);
     }
-    loadMoonSats(t);
-    if (now - lastSkyHud > 200) { lastSkyHud = now; goruntuGunu(); S.skyui.hud(t, ms); S.launchcal.tick(); ui.pickTick(t, now); S.tracker.computePasses(); }
+    if (now - lastSkyHud > 200) { lastSkyHud = now; goruntuGunu(); S.skyui.hud(ms); S.launchcal.tick(); ui.pickTick(t, now); S.tracker.computePasses(); }
     if (ui.skyTab === 'uydular' && now - lastSatTab > 400) { lastSatTab = now; ui.satTab(t); }
     if (updater && now - lastUpd > 5000) { lastUpd = now; S.astui.renderUpdater(updater); }
 }

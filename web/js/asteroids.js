@@ -4,11 +4,13 @@
 import { capKm, grupTaban, sutunOku } from './astveri.js';
 import { IsciSoru, tamAdres } from './iscisoru.js';
 import * as THREE from 'three';
-import { modelIndir } from './modeldoku.js';
+import { modelBirak, modelIndir } from './modeldoku.js';
+import { gzIndir, indir } from './veriindir.js';
+import { israrla } from './israr.js';
 import * as E from './engine.js';
 import { NoktaBulutu } from './noktabulutu.js';
 import { cizgiYaz } from './cizgi.js';
-import { keplerHelio, AU, helioElements } from './deflect.js';
+import { keplerHelio, AU } from './deflect.js';
 import { placeScreenLabel, etiketYap } from './screenlabel.js';
 import { fold } from './arama.js';
 import { jplTarih } from './gecissaati.js';
@@ -84,21 +86,19 @@ export class AsteroidLayer extends NoktaBulutu {
       uniforms: { sunGeo: { value: new THREE.Vector3() }, nearLim: { value: 1e12 }, gizle: { value: -1 } },
       plan: { yari: 1800, araMs: 150, atla: 86400 } });                       // Güneş çevresinde yarım saatte ilerletme hatası metreler; konumun kendi yuvarlaması (float32) ~8 km
     // kHata: son denemesi başarısız kümeler · kurulu: çizilen katalogdaki kümeler
-    this.sets = {}; this.src = {}; this.kHata = {}; this.kurulu = new Set(); this.sentry = new Map();
+    this.sets = {}; this.kHata = {}; this.kurulu = new Set(); this.sentry = new Map();
     this.info = { status: 'bekleniyor' }; this.detail = new Map();
     this.worker = new Worker(new URL('./astwork.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data); this.soru = new IsciSoru(this.worker, 'asteroit iş parçacığı çalışmadı'); this.birNo = 0;
     this.bigLabels = [];
-    this.rock = new THREE.Mesh(rockGeometry(), new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color(0x8d8478) }, sunDir: { value: new THREE.Vector3(1, 0, 0) } },
+    this.sunDir = { value: new THREE.Vector3(1, 0, 0) };                       // çizilen asteroitten Güneş'e: kaya ve dokulu modeller ortak kullanır
+    this.rock = new THREE.Mesh(rockGeometry(), new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color(0x8d8478) }, sunDir: this.sunDir },
       vertexShader: VS_ROCK, fragmentShader: FS_ROCK }));
     this.rock.visible = false; scene.add(this.rock);
     // gerçek şekil modeli bilinen asteroitler (NASA PDS, uzay aracı ve radar): models/ast/<anahtar>.glb, birim hacim-eşdeğeri yarıçap
-    this.texSun = { value: new THREE.Vector3(1, 0, 0) }; this.rockObj = this.rock;
-    this.rockDefault = this.rock.geometry; this.rockKey = null; this.shapeGeo = new Map(); this.shapes = null;
-    fetch('models/ast/katalog.json').then((r) => (r.ok ? r.json() : null)).then((j) => { this.shapes = j; }).catch(() => {});
-    // DAMIT (ışık eğrisi tersine çevirme, CC BY 4.0): ~5800 asteroit için şekil + dönme ekseni; parçalar gzip'li, seçilince indirilir
-    this.damit = null; this.damitShards = new Map();
-    fetch('models/ast/damit/damit.json').then((r) => (r.ok ? r.json() : null)).then((j) => { this.damit = j; }).catch(() => {});
+    this.rockObj = this.rock; this.rockDefault = this.rock.geometry; this.rockKey = null; this.shapeGeo = new Map(); this.shapes = null;
+    // DAMIT (ışık eğrisi tersine çevirme, CC BY 4.0): ~5800 asteroit için şekil + dönme ekseni; gzip'li parçalarda
+    this.damit = null;
     // eski dönemli NEO'lar: N-cisim ile güncel döneme taşınmış öğeler ve Dünya'ya çarpmış cisimler (tools/neo_epok.mjs, haftalık).
     // Yalnız NEO kümesi yüklenirken istenir ve beklenmez: katman önce JPL öğeleriyle görünür, dosya gelince yeniden kurulur.
     this.epokP = null; this.epok = false;                                  // epok: taşınmış öğeler iş parçacığına indi mi
@@ -116,7 +116,7 @@ export class AsteroidLayer extends NoktaBulutu {
     this.changed();
     try {
       const d = await this.soru.sor({ cmd: 'oku', set, url: tamAdres(`api/asteroids?set=${set}${v != null ? '&v=' + v : ''}`) });      // iş parçacığında indirilir ve çözülür (astveri.js)
-      this.sets[set] = { n: d.n, t: d.t }; this.src[set] = { kaynak: d.kaynak, t: d.t }; this.kHata[set] = false;
+      this.sets[set] = { n: d.n, t: d.t }; this.kHata[set] = false;
       if (set === 'neo') this.epokAl();
       this.combineSoon(); return true;
     } catch (err) {
@@ -137,8 +137,7 @@ export class AsteroidLayer extends NoktaBulutu {
   }
   async loadSentry(v) {
     try {
-      const r = await fetch('api/sentry' + (v != null ? '?v=' + v : '')), d = await r.json();
-      if (!r.ok || !d.data || !d.data.length) throw new Error([d.hata, d.ayrinti].filter(Boolean).join(': ') || 'HTTP ' + r.status);
+      const d = await (await indir('api/sentry' + (v != null ? '?v=' + v : ''))).json(); if (!d.data || !d.data.length) throw new Error('beklenmeyen yanıt');
       this.sentry = new Map(d.data.map((s) => [s.des, s])); this.sentryT = d.t; this.sentryHata = false;
       if (this.n) this.regroup();
       this.changed(); return true;
@@ -213,47 +212,53 @@ export class AsteroidLayer extends NoktaBulutu {
     return [...tam, ...bas, ...ic].slice(0, 12);
   }
   select(i) {
-    this.sel = i; this.selOrbit = null;
+    this.sel = i; this.selOrbit = null; this.sekilBirak(i >= 0 ? this.C.des[i] : null);
     if (i >= 0) { this.selLabel.textContent = this.label(i); this.fetchDetail(i); }
     else this.selLabel.style.display = 'none';
     this.changed();
   }
   async fetchDetail(i) {
-    const des = this.C.des[i];
-    const eski = this.detail.get(des);
+    this.dizinIste();
+    const des = this.C.des[i], eski = this.detail.get(des);
     if (eski && !(eski.hata && Date.now() - eski.hataT > RETRY_MS)) return eski;           // hata kalıcı sayılmaz: bir dakika sonra yeniden seçilince sorulur
-    const p = fetch('api/sbdb?des=' + encodeURIComponent(des)).then(async (r) => { const d = await r.json(); if (!d || !d.object) throw new Error([d && d.hata, d && d.ayrinti].filter(Boolean).join(': ') || 'HTTP ' + r.status); d.alindiT = +r.headers.get('X-LS19-T') || null; return d; })
+    const p = indir('api/sbdb?des=' + encodeURIComponent(des)).then(async (r) => { const d = await r.json(); if (!d || !d.object) throw new Error('beklenmeyen yanıt'); d.alindiT = +r.headers.get('X-LS19-T') || null; return d; })
       .catch((e) => { console.warn('LS19 asteroit ayrıntısı:', e.message); return { hata: true }; });
     this.detail.set(des, p);
     const d = await p; if (d.hata) d.hataT = Date.now(); this.detail.set(des, d); this.changed(); return d;
   }
-  // tıklanan asteroidin kartı
-  // asteroidin gerçek şekil modeli (yoksa null): önce NASA PDS (uzay aracı / radar), sonra DAMIT (ışık eğrisi); geometri ilk istekte indirilir
+  // şekil dizinleri (katalog.json: NASA PDS · damit.json: DAMIT, ~100 KB): ilk seçilen asteroitle istenir, inmezse artan aralıkla yeniden denenir
+  dizinIste() {
+    if (this.dizin) return; this.dizin = true;
+    for (const [ad, yol] of [['shapes', 'models/ast/katalog.json'], ['damit', 'models/ast/damit/damit.json']]) israrla(async () => { this[ad] = await (await indir(yol)).json(); return true; });
+  }
+  // asteroidin gerçek şekil modeli (yoksa null): önce NASA PDS (uzay aracı / radar), sonra DAMIT (ışık eğrisi); geometri yaklaşınca indirilir (update).
+  // req_km: birim modelin ölçeği (hacim eşdeğeri yarıçap); DAMIT'te ölçülmüş SBDB çapı, yoksa modelin kendi kalibrasyonu, o da yoksa tahmini çap
   shapeOf(i) {
     if (!this.C) return null;
     const des = this.C.des[i];
     if (this.shapes && this.shapes[des]) return this.shapes[des];
     const m = this.damit && this.damit.m[des];
     if (!m) return null;
-    return { key: 'damit:' + des, damit: true, shard: m[0], off: m[1], nv: m[2], nf: m[3], lam: m[4], bet: m[5], P: m[6], jd0: m[7], phi0: m[8], eqd: m[9], cal: m[10], nonconvex: m[11],
-      yontem: 'isik', req_km: m[9] && m[10] ? m[9] / 2 : this.diam(i) / 2, kaynak: 'DAMIT (' + (m[11] ? 'dışbükey olmayan' : 'dışbükey') + ' ışık eğrisi modeli) · CC BY 4.0 · damit.cuni.cz, Ďurech ve ark. 2010' };
+    return { key: 'damit:' + des, damit: true, shard: m[0], off: m[1], nv: m[2], nf: m[3], lam: m[4], bet: m[5], P: m[6], jd0: m[7], phi0: m[8], nonconvex: m[11],
+      yontem: 'isik', req_km: (this.C.D[i] > 0 || !(m[9] && m[10]) ? this.diam(i) || 0.1 : m[9]) / 2, kaynak: 'DAMIT (' + (m[11] ? 'dışbükey olmayan' : 'dışbükey') + ' ışık eğrisi modeli) · CC BY 4.0 · damit.cuni.cz, Ďurech ve ark. 2010' };
   }
   shapeGeometry(sh) {
     let e = this.shapeGeo.get(sh.key);
     if (!e || (e.hataT && Date.now() - e.hataT > RETRY_MS)) {
       e = { geo: null }; this.shapeGeo.set(sh.key, e);
-      if (sh.damit) this.loadShard(sh.shard).then((buf) => {
+      if (sh.damit) gzIndir(`models/ast/damit/damit_${String(sh.shard).padStart(3, '0')}.bin.gz`).then((buf) => {
         const q = this.damit.q, nv = sh.nv, nf = sh.nf, v16 = new Int16Array(buf.slice(sh.off, sh.off + nv * 6)), f16 = new Uint16Array(buf.slice(sh.off + nv * 6, sh.off + nv * 6 + nf * 6));
         const pos = new Float32Array(nv * 3); for (let k = 0; k < pos.length; k++) pos[k] = v16[k] / q;
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(f16, 1)); g.computeVertexNormals(); e.geo = g;
       }).catch(() => { e.hataT = Date.now(); });
       else modelIndir(`models/ast/${sh.key}.glb`).then((g) => {
+        if (this.shapeGeo.get(sh.key) !== e) { modelBirak(g); return; }                 // inerken başka asteroit seçildi
         if (!sh.tex) { g.traverse((o) => { if (o.isMesh && !e.geo) e.geo = o.geometry; }); return; }
         // dokulu model: her malzeme için renk + normal haritalı gölgelendirici (Güneş yönü ortak uniform)
         g.traverse((o) => {
           if (!o.isMesh) return;
           const m = o.material, map = m.map, nm = m.normalMap;
-          o.material = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, nmap: { value: nm || map }, hasN: { value: nm ? 1 : 0 }, sunDir: this.texSun },
+          o.material = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, nmap: { value: nm || map }, hasN: { value: nm ? 1 : 0 }, sunDir: this.sunDir },
             vertexShader: VS_TROCK, fragmentShader: FS_TROCK });
           o.frustumCulled = false; m.dispose();
         });
@@ -262,44 +267,42 @@ export class AsteroidLayer extends NoktaBulutu {
     }
     return e.geo;
   }
-  loadShard(n) {                                                           // gzip'li parça -> ArrayBuffer (DecompressionStream)
-    let p = this.damitShards.get(n);
-    if (!p) {
-      p = fetch(`models/ast/damit/damit_${String(n).padStart(3, '0')}.bin.gz`).then(async (r) => {
-        if (!r.ok) throw new Error('parça yok');
-        const buf = await r.arrayBuffer(), u = new Uint8Array(buf, 0, 2);
-        if (u[0] !== 0x1f || u[1] !== 0x8b) return buf;                    // sunucu/CDN zaten açmış
-        return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      });
-      p.catch(() => this.damitShards.delete(n));                           // inmeyen parça yeniden istenebilsin
-      this.damitShards.set(n, p);
+  // seçilen dışındaki asteroitlerin şekillerini bellekten at (dokulu model ~10–40 MB; dosya tarayıcı önbelleğinden döner)
+  sekilBirak(des) {
+    const tut = des && ((this.shapes && this.shapes[des] && this.shapes[des].key) || 'damit:' + des);
+    for (const [key, e] of this.shapeGeo) {
+      if (key === tut) continue;
+      this.shapeGeo.delete(key);
+      if (key === this.rockKey) { this.rockObj.visible = false; this.rockObj = this.rock; this.rock.geometry = this.rockDefault; this.rockKey = null; }
+      if (e.obj) { this.scene.remove(e.obj); modelBirak(e.obj); } else if (e.geo) e.geo.dispose();
     }
-    return p;
   }
+  // Güneş'in aydınlattığı yandan bakış (ekliptik tabanlı odak çerçevesinin açıları)
+  gunesliBakis(i, t) {
+    const [r] = this.helio(i, t), n = Math.hypot(...r), d = r.map((x) => -x / n), B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
+    return { az: Math.atan2(d[1] * B1[1] + d[2] * B1[2], d[0]) + 0.7, el: Math.max(-1.2, Math.min(1.2, Math.asin(d[1] * B2[1] + d[2] * B2[2]) + 0.25)) };
+  }
+  // tıklanan asteroidin kartı
   details(i, t) {
     const C = this.C; if (!C || i < 0) return null;
     const [r, v] = this.helio(i, t), s = E.sunPos(t), geo = [s[0] + r[0], s[1] + r[1], s[2] + r[2]];
-    const el = helioElements(r, v), D = this.diam(i), sen = this.sentry.get(C.des[i]);
+    const D = this.diam(i), sh = this.shapeOf(i), sen = this.sentry.get(C.des[i]);
     const det = this.detail.get(C.des[i]);
     const out = { name: this.label(i), des: C.des[i], cls: CLASS_TR[C.cls[i]] || C.cls[i], pha: !!C.pha[i], H: C.H[i], D, Dmeas: C.D[i] > 0, alb: C.alb[i],
       rot: C.rot[i], spec: C.spec[i], a: C.a[i], e: C.e[i], inc: C.i[i], q: C.a[i] * (1 - C.e[i]), Q: C.a[i] * (1 + C.e[i]),
       P: Math.pow(C.a[i], 1.5), moid: C.moid[i], cc: C.cc[i], arc: C.arc[i], dSun: Math.hypot(...r) / AU, dEarth: Math.hypot(...geo), v: Math.hypot(...v),
-      shape: this.shapeOf(i), epochAgeDays: (E.jdTdb(t) - C.ep[i]), nbAgeDays: C.ep0[i] != null ? E.jdTdb(t) - C.ep0[i] : null, sentry: sen || null, group: AST_GROUPS[this.groupOf(i)].name, oscA: el.a / AU };
+      shape: sh, shapeErr: !!sh && !!(this.shapeGeo.get(sh.key) || {}).hataT, epochAgeDays: (E.jdTdb(t) - C.ep[i]), nbAgeDays: C.ep0[i] != null ? E.jdTdb(t) - C.ep0[i] : null, sentry: sen || null, group: AST_GROUPS[this.groupOf(i)].name };
     if (det && det.object) {
-      const now = E.jdTdb(t);
-      const ca = (det.ca_data || []).map((c) => ({ ...c, jd: +c.jd || null })).filter((c) => c.body === 'Earth');
-      const nxt = ca.find((c) => cadJd(c) > now);
-      if (nxt) out.nextCa = { cd: nxt.cd, dist: +nxt.dist * AU, v: +nxt.v_rel };
+      const now = E.jdTdb(t), nxt = (det.ca_data || []).find((c) => c.body === 'Earth' && cadJd(c) > now);
+      if (nxt) out.nextCa = { cd: nxt.cd, dist: +nxt.dist * AU };
       const disc = det.discovery; if (disc) out.discovery = (disc.date ? jplTarih(disc.date) + ' · ' : '') + (disc.location || disc.site || '') + (disc.who ? ' · ' + disc.who : '');
-      out.kind = det.object.kind; out.fullname = det.object.fullname;
+      out.fullname = det.object.fullname;
       const pp = det.phys_par || []; const pv = (n) => { const x = pp.find((q) => q.name === n); return x ? x.value : null; };
       const ps = (n) => { const x = pp.find((q) => q.name === n); return x && +x.sigma > 0 ? +x.sigma : null; };          // 1σ (saptırma belirsizliği: uncert.js)
       if (pv('diameter')) { out.D = +pv('diameter'); out.Dmeas = true; out.Dsig = ps('diameter'); }
       if (pv('albedo')) { out.alb = +pv('albedo'); out.albSig = ps('albedo'); }
       if (pv('density')) { out.rho = +pv('density') * 1000; out.rhoMeas = true; }
       if (pv('GM')) { out.GM = +pv('GM'); out.GMsig = ps('GM'); }
-      if (pv('extent')) out.extent = pv('extent');
-      if (det.vi_data && det.vi_data.length) out.vi = det.vi_data.length;
       out.detailT = det.alindiT;
     } else if (det && det.hata) out.detailErr = true;
     else out.detailLoading = true;
@@ -347,22 +350,22 @@ export class AsteroidLayer extends NoktaBulutu {
       }
       this.selLine.visible = full; if (full) cizgiYaz(this.selLine, this.selOrbit, s, eye);
       if (nearOk) place(this.selLabel, p); else this.selLabel.style.display = 'none';
-      const sh = this.shapeOf(this.sel), shGeo = sh ? this.shapeGeometry(sh) : null;
+      const sh = this.shapeOf(this.sel), R = sh ? sh.req_km : (this.diam(this.sel) || 0.1) / 2, dCam = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+      const shGeo = sh && dCam < 2000 * R ? this.shapeGeometry(sh) : null;       // model 600 R'den yakında görünür: uzaktayken indirilmez
       const key = shGeo ? sh.key : null;
       if (key !== this.rockKey) {
         const e = key && this.shapeGeo.get(key), obj = (e && e.obj) || this.rock;
         this.rock.geometry = shGeo || this.rockDefault; this.rockKey = key;
         if (obj !== this.rockObj) { this.rockObj.visible = false; this.rockObj = obj; }
       }
-      const R = (sh && shGeo ? (sh.damit && this.C.D[this.sel] > 0 ? this.C.D[this.sel] / 2 : sh.req_km) : (this.diam(this.sel) || 0.1) / 2), dCam = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
       const rk = this.rockObj; rk.visible = dCam < 600 * R;
       this.selRing.visible = nearOk && !rk.visible; this.mat.uniforms.gizle.value = rk.visible ? this.sel : -1;
       this.selRing.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
       if (rk.visible) {
         rk.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); rk.scale.setScalar(R);
         if (sh && shGeo && sh.damit) rk.quaternion.setFromRotationMatrix(damitMatrix(sh, 2451545 + et / 86400));   // gerçek kutup ve faz (DAMIT: λ, β, P, φ0)
-        else rk.rotation.set(0.4, (et / 3600 / ((this.C.rot[this.sel] || 6))) * 2 * Math.PI % (2 * Math.PI), 0.2);
-        const sd = [-r[0], -r[1], -r[2]], n = Math.hypot(...sd); this.rock.material.uniforms.sunDir.value.set(sd[0] / n, sd[1] / n, sd[2] / n); this.texSun.value.copy(this.rock.material.uniforms.sunDir.value);
+        else rk.rotation.set(0.4, (et / 3600 / ((this.C.rot[this.sel] || 6))) * 2 * Math.PI % (2 * Math.PI), 0.2, 'XZY');       // önce kendi ekseninde döner, sonra eğilir (yoksa yalpalıyordu)
+        this.sunDir.value.set(-r[0], -r[1], -r[2]).normalize();
       }
     } else { this.seciliGizle(); this.rockObj.visible = false; this.mat.uniforms.gizle.value = -1; }
   }
@@ -377,7 +380,6 @@ function damitMatrix(sh, jd) {
 }
 // CAD kaydının JD'si (sbdb.api ca_data'da "jd" alanı yok: "cd" tarih metninden)
 function cadJd(c) {
-  if (c.jd) return +c.jd;
   const ms = Date.parse(c.cd.replace(/-(\w{3})-/, ' $1 ') + ' UTC');
   return ms / 86400000 + 2440587.5;
 }

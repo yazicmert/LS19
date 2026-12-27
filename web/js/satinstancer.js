@@ -125,16 +125,15 @@ function kutuGeometrisi() {
 }
 export class SatInstancer {
   constructor(scene) {
-    this.scene = scene; this.fam = new Map(); this.ready = false; this.count = 0; this.hideRadius = 0; this.realNear = [];
-    this.famOf = null; this.sizeKm = null;
+    this.fam = new Map(); this.ready = false; this.hideRadius = 0; this.realNear = [];
+    this.famOf = null;
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.25, roughness: 0.55, side: THREE.DoubleSide });
     // gölgede (Dünya'nın gölgesinde) de seçilebilsin: köşe renginin %30'u öz ışıma
     this.mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * 0.30;'); };
     this.group = new THREE.Group(); this.group.visible = false; scene.add(this.group);
     this.frustum = new THREE.Frustum(); this.tmpV = new THREE.Matrix4();
-    this.loadAll();
   }
-  // Aile modelleri birbirinden bağımsız iner; inmeyenler artan aralıkla yeniden denenir. Eksik ailenin uyduları o sürede genel uydu gövdesiyle (o da
+  // Uydu listesiyle birlikte istenir (satlayer.js load): uyduların çizilmediği deneylerde inmez. Aile modelleri birbirinden bağımsız iner; inmeyenler artan aralıkla yeniden denenir. Eksik ailenin uyduları o sürede genel uydu gövdesiyle (o da
   // yoksa kutuyla) çizilir: noktalar yakında topluca gizlendiği için modeli olmayan uydu tamamen görünmez kalırdı.
   async loadAll(araliklar = [20e3, 60e3, 300e3, 900e3]) {
     const eksik = () => FAMILY_KEYS.filter((k) => !FAMILIES[k].kod && !FAMILIES[k].cizilmez && (!this.fam.has(k) || this.fam.get(k).yedek));
@@ -161,7 +160,7 @@ export class SatInstancer {
     const eski = this.fam.get(key); if (eski) for (const im of [eski.im, eski.lo]) { this.group.remove(im); im.geometry.dispose(); im.dispose(); }
     geo.computeBoundingBox(); const size = geo.boundingBox.getSize(new THREE.Vector3());
     const mk = (g) => { const im = new THREE.InstancedMesh(g, this.mat, MAX_INST); im.frustumCulled = false; im.count = 0; im.renderOrder = 5; this.group.add(im); return im; };
-    this.fam.set(key, { im: mk(geo), lo: mk(uzak), sizeKm: Math.max(size.x, size.y, size.z) / 1000, idx: [] });
+    this.fam.set(key, { im: mk(geo), lo: mk(uzak), sizeKm: Math.max(size.x, size.y, size.z) / 1000 });
   }
   // famKeys: uydu indeksi -> aile anahtarı dizisi
   setFamilies(famKeys) { this.famKeys = famKeys; this.bindFamilies(); }
@@ -178,7 +177,7 @@ export class SatInstancer {
   // exact(i): ana iş parçacığı SGP4 konumu (yakın uydular için: ağ iş parçacığının dönüşümüyle ~250 m fark vardır) · realIdx: Map(uydu indeksi -> { uid, key }) gerçek modeli olanlar · active(uid): gerçek model şu an çiziliyor mu
   update(P, V, dt, eye, camera, canvasH, mask, groups, mu, enabled, realIdx, active, exact) {
     this.realNear = [];
-    if (!enabled || !this.ready || !this.famOf || !P || P.length / 3 !== this.famOf.length) { this.group.visible = false; this.count = 0; this.hideRadius = 0; return; }
+    if (!enabled || !this.ready || !this.famOf || !P || P.length / 3 !== this.famOf.length) { this.group.visible = false; this.hideRadius = 0; return; }
     // Kare başına ~17.000 uydu gezilir: karekök yalnız gerekince alınır (Math.hypot V8'de Math.sqrt'ten kat kat yavaştır), kesin eleme (uzaklık) önce yapılır
     const n = this.famOf.length, D = this.dist, f = this.famOf, half = 0.5 * dt * dt, sizes = this.sizeKmOf, MAX2 = MAX_DIST * MAX_DIST;
     const theta = PX * 2 * Math.tan(camera.fov * Math.PI / 360) / canvasH;   // PX pikselin açısı (rad)
@@ -226,7 +225,7 @@ export class SatInstancer {
       total++; if (d > far) far = d;
     }
     for (const f2 of this.fam.values()) for (const [im, c] of [[f2.im, f2.n], [f2.lo, f2.nLo]]) { im.count = c; im.visible = c > 0; if (c) { const M = im.instanceMatrix; M.clearUpdateRanges(); M.addUpdateRange(0, 16 * c); M.needsUpdate = true; } }          // yalnız çizilenler yollanır
-    this.count = total; this.group.visible = total > 0;
+    this.group.visible = total > 0;
     // MAX_INST dolduysa en uzak modelin ötesi nokta kalır; dolmadıysa MAX_DIST'e kadar her şey model
     this.hideRadius = ord.length >= MAX_INST ? far : MAX_DIST;
   }

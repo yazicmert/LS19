@@ -65,14 +65,13 @@ export function attachCanvasInput(canvas, ctx) {
       // kart sıraya değil NORAD numarasına bağlanır: katalog yenilenince sıralar kayar; uydu listeden çıkarsa kart kapanır (refresh null)
       const id = +S.sats.ids[c.i], ad = S.sats.names[c.i];
       const watchAct = () => (S.tracker.has(id) ? { label: 'Takipten çıkar', fn: () => { S.tracker.remove(id); ctx.ui.hidePick(); } } : { label: 'Takibe al', fn: () => { ctx.ui.hidePick(); if (!S.tracker.add(id)) return; S.tracker.computePasses(true); S.skyui.toast(S.VIEW === 'lab' ? `${ad} takip listesine eklendi (Canlı Gökyüzü › Takip).` : `${ad} takip listesine eklendi (Takip sekmesi).`); } });
-      const mdl = S.sats.modelOf(id);
       ctx.ui.showPick({ kind: 'sat', refresh: (tt) => {
         const i = S.sats.indexOf(id), d = i >= 0 ? S.sats.satDetails(i, tt) : null; if (!d) return null;
         const s = S.tracker.state(id, E.utcMsFromT(tt)); if (s) { d.obs = S.tracker.observer; d.obsName = d.obs.name; d.obsEl = s.el; d.obsAz = s.az; d.obsRange = s.range; }
         const np = S.tracker.passes.find((p) => p.id === id && p.rise && p.set.ms > Date.now()); if (np) d.nextPass = np;
         return d; },
       actions: [watchAct(), { label: 'Yörüngesini göster', fn: () => { const i = S.sats.indexOf(id); if (i >= 0) S.sats.select(i); } }, { label: 'Kamerayla izle', fn: () => ctx.followSat(id) },
-        { label: '3B modeli yakından gör', fn: () => ctx.followSat(id, (mdl ? mdl.size : S.sats.familySizeM(id) || 10) * 2.4 / 1000) },
+        { label: '3B modeli yakından gör', fn: () => ctx.followSat(id, (S.sats.boyM(id) || 10) * 2.4 / 1000) },
         { label: 'Gökte izle', fn: () => ctx.lookAtSat(id) }] }, mx, my, t);
     } else if (c.kind === 'ast') {
       // kart dizine değil tanımlayıcıya bağlanır: katalog yeniden kurulunca (güncel öğeler, çarpmış cisimlerin çıkarılması) dizinler kayabilir
@@ -82,10 +81,10 @@ export function attachCanvasInput(canvas, ctx) {
         actions: [{ label: 'Yörüngesini göster', fn: () => run((i) => S.asts.select(i)) }, { label: 'Kamerayla izle', fn: () => run((i) => S.astui.follow(i)) },
           { label: 'Laboratuvarda dene', fn: () => run((i) => { ctx.ui.hidePick(); S.astui.openLab(i); }) }] }, mx, my, t);
     } else if (c.kind === 'msat') {
-      const m = c.m;
+      const m = c.m, git = (km) => ctx.focusOn({ kind: 'msat', fn: (tt) => { const r = S.sats.moonState(m, tt); return r ? E.add(E.moonPos(tt), r) : null; } }, km);
       ctx.ui.showPick({ kind: 'msat', refresh: (tt) => S.sats.moonSatDetails(m, tt),
-        actions: [{ label: 'Kamerayla izle', fn: () => ctx.focusOn({ kind: 'msat', fn: (tt) => { const r = S.sats.moonState(m, tt); return r ? E.add(E.moonPos(tt), r) : null; } }, 300) },
-          ...(MOON_MODELS[m.name] ? [{ label: '3B modeli yakından gör', fn: () => ctx.focusOn({ kind: 'msat', fn: (tt) => { const r = S.sats.moonState(m, tt); return r ? E.add(E.moonPos(tt), r) : null; } }, MODELS[MOON_MODELS[m.name]].size * 2.4 / 1000) }] : [])] }, mx, my, t);
+        actions: [{ label: 'Kamerayla izle', fn: () => git(300) },
+          ...(MOON_MODELS[m.name] ? [{ label: '3B modeli yakından gör', fn: () => git(MODELS[MOON_MODELS[m.name]].size * 2.4 / 1000) }] : [])] }, mx, my, t);
     }
   }
   canvas.addEventListener('pointermove', (e) => {

@@ -16,12 +16,12 @@
 //   GET  /api/arsiv/d/arsiv/<16 onaltılık>/model-<sonek>.<uzantı> — yalnız MODEL dosyaları okunur (onay şartı "model herkese açık adreste durur"
 //        der); kayıtlar (meta-*.json: ad, onay zamanı, kurgu) dışarıya hiç sunulmaz. İçerik türü yüklenen başlıktan değil uzantıdan gelir;
 //        nosniff + sandbox CSP + attachment: yüklenen dosya bu kökende sayfa ya da betik olarak çalışamaz.
-// Saklama: şart metni "süresiz" der; otomatik silme yoktur. Kaldırma isteği (şartta yazan GitHub adresi) elle yapılır: docs/cloudflare-pages.md.
+// Saklama: şart metni "süresiz" der; otomatik silme yoktur. Kaldırma isteği (şartta yazan GitHub adresi) elle yapılır: deploy/cloudflare/README.md.
 import { SART_SURUM, SINIR, BICIMLER, ARSIV_YOL } from '../../../web/js/usersart.js';
 import { ortam } from './ortam.js';
 import { json, hata } from './yanit.js';
 
-export const KOTA_VARSAYILAN = { gunAdet: 50, gunBayt: 500e6, toplamBayt: 8e9 };      // R2 ücretsiz: 10 GB-ay depolama (docs/cloudflare-pages.md)
+export const KOTA_VARSAYILAN = { gunAdet: 50, gunBayt: 500e6, toplamBayt: 8e9 };      // R2 ücretsiz: 10 GB-ay depolama (deploy/cloudflare/README.md)
 const sayi = (v, d) => { const t = String(v ?? '').trim(); if (!t) return d; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : d; };
 export function kotalar(env = {}) {
   return { gunAdet: sayi(env.LS19_ARSIV_GUNLUK_ADET, KOTA_VARSAYILAN.gunAdet), gunBayt: sayi(env.LS19_ARSIV_GUNLUK_BAYT, KOTA_VARSAYILAN.gunBayt),

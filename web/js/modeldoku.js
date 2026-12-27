@@ -44,6 +44,14 @@ export function modelDoku(kok, { metalTavan = null, gecirgen = false } = {}) {
   });
   return kok;
 }
+// Modeli bellekten bırak: ağlar, malzemeler, dokular (gölgelendirici değişkenlerindekiler de); ImageBitmap'in belleği çöp toplayıcı beklenmeden boşalır
+export function modelBirak(kok) {
+  const doku = (t) => { t.dispose(); const d = t.source && t.source.data; if (d && typeof d.close === 'function') d.close(); };
+  kok.traverse((o) => {
+    if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.skeleton) o.skeleton.dispose();
+    for (const m of o.material ? [].concat(o.material) : []) { for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((u) => u.value)]) if (v && v.isTexture) doku(v); m.dispose(); }
+  });
+}
 // sitenin tek glTF yükleyicisi; modelIndir: dosyayı indirir, malzeme ayarı yapılmış sahnesini döndürür
 let _gltf = null;
 export const gltf = () => (_gltf ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));

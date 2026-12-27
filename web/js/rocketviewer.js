@@ -4,7 +4,7 @@
 import { KareHizi } from './karehizi.js';
 import * as THREE from 'three';
 import { makeLaunchVehicle } from './rocketmodels.js';
-import { modelIndir } from './modeldoku.js';
+import { modelBirak, modelIndir } from './modeldoku.js';
 
 export class RocketViewer {
   constructor(canvas) {
@@ -75,7 +75,6 @@ export class RocketViewer {
   }
   dispose() {
     this.disposed = true; cancelAnimationFrame(this.raf);
-    this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => { for (const k in x) if (x[k] && x[k].isTexture) x[k].dispose(); x.dispose(); }); });
-    this.r.dispose(); this.r.forceContextLoss();
+    modelBirak(this.scene); this.r.dispose(); this.r.forceContextLoss();
   }
 }

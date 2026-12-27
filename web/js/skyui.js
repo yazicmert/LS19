@@ -13,16 +13,8 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const SUGGEST = [[25544, 'ISS'], [48274, 'Tiangong'], [20580, 'Hubble']];
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ---------------------------------------------------------------- gerçek saat (hızlandırılabilir)
-export class SkyClock {
-  constructor() { this.live(); }
-  nowMs() { return this.paused ? this.baseMs : this.baseMs + (performance.now() - this.baseReal) * this.rate; }
-  rebase() { this.baseMs = this.nowMs(); this.baseReal = performance.now(); }
-  pause(on) { this.rebase(); this.paused = on; }
-  live() { this.baseMs = Date.now(); this.baseReal = performance.now(); this.rate = 1; this.paused = false; }
-  shift(ms) { this.rebase(); this.baseMs += ms; }
-  isLive() { return !this.paused && this.rate === 1 && Math.abs(this.nowMs() - Date.now()) < 3000; }
-}
+// Canlı Gökyüzü'nün saati: gerçek zaman. performance.now() bilgisayar uyurken durabildiği için saat ondan sayılmaz (uyanınca gökyüzü geride kalıyordu)
+export class SkyClock { nowMs() { return Date.now(); } }
 
 const KONUM = ['#obsLat', '#obsLon', '#obsH'];
 // görünür geçiş yokken üst karttaki metin (Tracker.passState)
@@ -111,16 +103,11 @@ export class SkyUI {
   }
 
   // ---------------------------------------------------------------- her kare (sık) : üst kart ve liste değerleri
-  hud(_t, ms) {
-    const c = this.clock, live = c.isLive();
-    $('#liveBadge').classList.toggle('off', !live);
-    $('#liveBadge').lastChild.textContent = live ? 'CANLI' : c.paused ? 'DURAKLATILDI' : c.rate !== 1 ? `×${fmt(c.rate, 0)} HIZLI` : 'GEÇMİŞ/GELECEK';
+  hud(ms) {
     const d = new Date(ms), o = this.tracker.observer;                       // saat gözlemcinin diliminde: altındaki gündüz/gece ve geçiş saatleriyle aynı
     $('#skyLocal').textContent = saat(ms, o, true);
     $('#skyDate').textContent = `${tarih(ms, o, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${fark(ms, o)}`; $('#skyDate').title = dilimAdi(o, ms);
     $('#skyUtc').textContent = 'UTC ' + d.toISOString().slice(0, 19).replace('T', ' ');
-    const off = ms - Date.now();
-    $('#skyOffset').textContent = Math.abs(off) < 3000 ? '' : `gerçek zamandan ${off > 0 ? 'ileri' : 'geri'}: ${fmtDelta(Math.abs(off))}`;
     const sunEl = P.lookAngles(o, P.eciToEcf(P.sunEci(ms), P.gmst(ms))).el;
     $('#skyObs').textContent = `${o.name} · ${fmt(o.lat, 3)}°, ${fmt(o.lon, 3)}°`;
     $('#skySun').textContent = `Güneş ${fmtEksi(sunEl, 1)}° · ${sunEl > 0 ? 'gündüz' : sunEl > -6 ? 'sivil alacakaranlık' : sunEl > -12 ? 'denizci alacakaranlığı' : sunEl > -18 ? 'astronomik alacakaranlık' : 'gece'}`;
