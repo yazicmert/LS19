@@ -37,12 +37,7 @@ export function diamSigma(src = {}) {
 }
 export function massSigma(src = {}) {
   if (src.GM > 0) return src.GMsig > 0 ? src.GMsig / src.GM : 0.1;
-  const sRho = src.rhoMeasured ? 0.15 : 0.30;
-  let sD;
-  if (src.Dmeasured) sD = src.Dsig > 0 && src.D > 0 ? src.Dsig / src.D : 0.10;
-  else if (src.alb > 0 && src.albSig > 0) sD = 0.5 * Math.min(1, src.albSig / src.alb);
-  else sD = 0.35;
-  return Math.hypot(3 * sD, sRho);
+  return Math.hypot(3 * diamSigma(src), src.rhoMeasured ? 0.15 : 0.30);
 }
 // Δv'nin ln-σ'sı: kinetik Δv = β m U / (M + m) ≈ β m U / M; sürekli itki Δv = F t / M; çekim traktörü Δv = G m t / (k R)² (kütleden bağımsız, yalnız çap)
 export const dvSigma = (method, sM, sBeta = BETA_SIG, sD = sM / 3) => (method === 'kinetic' ? Math.hypot(sM, sBeta) : method === 'tractor' ? 2 * sD : sM);

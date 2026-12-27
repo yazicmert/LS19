@@ -1066,3 +1066,45 @@ sabit noktalardan çizilir (aynı eğri, kenarda birkaç yüz piksel); yüzey su
 **Bilerek birleştirilmeyenler.** Farklı yerçekimi sabitleri ve yarıçaplar; sıcak döngülerdeki konum ilerletme; gezegen yörüngelerinin işlemcide çift duyarlıkla çıkarılması; güvenlik için ayrı duran kullanıcı modeli yükleyicisi.
 
 **Google 3B katmanı silindi.** Herkese açık sitede hiç açılmıyordu (`G3D_ENABLED = false`): `google3d.js`, `g3dpanel.js`, ayar paneli, 3d-tiles-renderer ile Draco kütüphaneleri, `LS19_GOOGLE_3D_KEY` ve yalnız onun için duran `/api/yapilandirma` ucu kaldırıldı. Kalkış sahnesi eski sürümle aynı (0 piksel fark; açık harita sunucuları bu denemede kapalıydı).
+
+## 26. Aralık 2026: uydu ve asteroit verisinin, 3B modellerin yolu
+
+Altı ayrı inceleme: uydu verisi, asteroit verisi, uydu modelleri, asteroit şekilleri, sunucu uçları, dosyalar arası yineleme. Her bulgu kodda doğrulandıktan sonra ele alındı.
+
+**İndirme ve bellek**
+
+| Sorun | Düzeltme | Nerede |
+|---|---|---|
+| Asteroit saptırma ve Lagrange deneyleri, çizmedikleri 16.935 uyduyu indirip hesaplıyordu | Uydular ilk gerektiğinde (Çarpma riski, Canlı Gökyüzü) iner. Deney açılışında 24 yerine 4 istek | `app.js` `uyduYukle`, `updater.js` `ekle` |
+| Yenilemede uydu listesi iki kez kuruluyordu (önce toplu liste, sonra operatör verisiyle) | Bir kez kurulur; ekranda uydu varken operatör verisi en çok 20 sn beklenir | `satlayer.js` `load` |
+| Asteroit şekil dizinleri açılışta, seçilen her asteroidin şekli de uzaktayken iniyordu | Dizinler ilk seçimde; şekil ancak yaklaşınca. Başka asteroit seçilince eskisi bellekten atılır | `asteroids.js` |
+| Bir kez inen uydu modeli sayfa kapanana dek bellekteydi | Uydular bir dakika çizilmezse bırakılır | `satmodels.js` `hideAll` |
+| Gizli sekmede 10 dakikada bir sürüm soruluyordu | Yalnız geçiş bildirimi açıksa sorulur | `updater.js` |
+| Bazı indirmelerin süre sınırı yoktu: takılan istek katmanı bekletiyordu | Hepsi `indir` üzerinden, süreli | `veriindir.js` |
+
+**Tek kaynak**
+
+| Ortak iş | Tek yeri | Önceki yerleri |
+|---|---|---|
+| Süreli indirme, vekil hata metni, gzip açma | `veriindir.js` | altı dosya |
+| CelesTrak'tan doğrudan indirme (2 saat sınırı, geri çekilme) | `satlayer.js` `celestrak` | iki işlev |
+| Modeli bellekten bırakma | `modeldoku.js` `modelBirak` | beş dosya |
+| Asteroide güneşli yandan bakış | `asteroids.js` `gunesliBakis` | üç dosya |
+| Uydunun ICRF konumu | `satlayer.js` `icrfOf` | üç işlev |
+| Vekilde yukarı akış isteği, kenar önbelleği, yanıt başlıkları | `deploy/cloudflare/src/kaynak.js`, `onbellek.js`, `yanit.js` | uç başına ayrı |
+| Uydu modeli dönüşümü | `tools/model/cevir.mjs` | `uydu_modelleri.mjs`, `model/uydu.mjs` (eski kopyada eksik dokular griye dönüyor, güneş hücreleri siliniyordu) |
+
+**Bulunan hatalar**
+
+- Küçük asteroitlerde (Bennu, Apophis) "Kamerayla izle" kamerayı 30 km'de tutuyordu, cisim nokta kalıyordu: artık yarıçapın 8 katına yaklaşır.
+- Asteroitler kendi eksenlerinde dönerken eksen de yalpalıyordu: dönme sırası düzeltildi (`XZY`).
+- YAMAL haberleşme uyduları adı benzediği için küçük uydu (YAM) modeliyle çiziliyordu.
+- Yarım gelen Horizons tablosu yerel sunucuda 12 saat önbellekte kalıyordu: artık hata sayılır (bulutla aynı).
+- 10 m'den küçük cisimlerin boyu sıfıra yuvarlanıyordu; 9,96×10¹⁰ gibi sayılar "10,0×10¹⁰" yazılıyordu.
+
+Canlı Gökyüzü saatinin duraklatma, hızlandırma ve kaydırma kodu silindi: arayüzde karşılığı yoktu, saat her zaman gerçek zamandır.
+
+**Görüntü denetimi.** Eski ve yeni sürüm aynı veriyle çizildi: Dünya, ISS, yakın görünüm, Güneş sistemi, uzaktan Eros ve yerden bakış sahneleri piksel piksel aynı; denenen 260 ekran noktasında tıklanan cisim aynı.
+Yalnız yakından bakılan asteroitler değişti (dönme ve izleme uzaklığı düzeltmesi). Model dönüşümü altı uyduda, iki ayrı üçgen sınırıyla eski betikle bayt bayt aynı dosyayı üretir.
+
+**Bilerek birleştirilmeyenler.** Farklı kaynaklı yerçekimi sabitleri ve yarıçaplar, sıcak döngüdeki konum ilerletme kopyaları, kullanıcının yüklediği modelin ayrı yükleyicisi (güvenlik), kaynakların istek sınırları.

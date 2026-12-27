@@ -6,15 +6,15 @@ import { packOmm } from './gpdata.js';
 import { loadHist, histData, histEksik, decayOf } from './decayhist.js';
 import { fmt, eskiMi } from './format.js';
 import { hepsiVar } from './arama.js';
+import { sci as ussu } from './labtext.js';
 import { SAT_GROUPS } from './satlayer.js';
 import { $, mk, listeKur } from './uiutil.js';
 import { LOC, workerOpts, t } from './i18n.js';
 
 const DOT = { high: '#34d399', mid: '#f5b93a', low: '#8591a3' };
 const KLASS_LONG = { kept: 'yörüngesi korunuyor', free: 'serbestçe bozunuyor', unknown: 'belirsiz' };
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 // 2.94e-6 -> "2,94×10⁻⁶" (arayüz dilinin ondalık ayracıyla)
-const sci = (x) => { if (!(x > 0)) return '—'; const [m, e] = x.toExponential(2).split('e'); return `${fmt(+m, 2)}×10${+e < 0 ? '⁻' : ''}${String(Math.abs(+e)).replace(/\d/g, (c) => SUP[c])}`; };
+const sci = (x) => (x > 0 ? ussu(x) : '—');
 const SINIF = { R: 'roket gövdesi', D: 'enkaz', P: 'yük' };
 const HORIZON = { all: Infinity, d30: 30, y1: 365.25, y5: 5 * 365.25, y25: 25 * 365.25, y100: 100 * 365.25 };
 const LIMIT = 80;

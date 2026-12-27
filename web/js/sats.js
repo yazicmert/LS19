@@ -4,14 +4,11 @@ import * as EO from './earth.js';
 import { familyOf, grupOf } from './satfamilies.js';
 import { modelFor } from './satcatalog.js';
 import { SatVeri } from './satveri.js';
-import { tabloYaz } from './gpdata.js';
+import { epochMs, tabloYaz } from './gpdata.js';
 import { yanitla } from './iscisoru.js';
 
 let recs = [], eoLoaded = false;
 const veri = new SatVeri();
-
-// TEME -> GCRS: r = NPBᵀ · R3(−eqeq) · r_TEME (earth.js temeToIcrf; takip listesi ve "Gökte izle" de aynı dönüşümü kullanır)
-const temeToIcrf = EO.temeToIcrf;
 
 // iletiler (satlayer.js): oku / sup → { type: 'yanit', s, … } (s: soru numarası; hata: ileti) · birak · kur → 'loaded' · prop → 'pos'
 onmessage = (e) => {
@@ -29,19 +26,19 @@ onmessage = (e) => {
         const f = familyOf(o), m = modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION); if (!famAd.has(f)) famAd.set(f, famAd.size);
         if (m) models.push([recs.length, m.key]);
         recs.push(sr); groups.push(grupOf(o)); names.push(String(o.OBJECT_NAME || 'NORAD ' + o.NORAD_CAT_ID).replace(/\n/g, ' ')); ids.push(o.NORAD_CAT_ID); fams.push(famAd.get(f));
-        epochs.push(Date.parse(o.EPOCH + 'Z'));
+        epochs.push(epochMs(o));
       } catch (err) { /* bozuk kayıt */ }
     }
     epochs.sort((a, b) => a - b);
     const transfer = [], tablo = tabloYaz(k.omm, transfer), ham = k.ham ? tabloYaz(k.ham, transfer) : null, g = Uint8Array.from(groups), fi = Uint8Array.from(fams); transfer.push(g.buffer, fi.buffer);
     // names: tek metin, fams: aile sırası, models: yalnız gerçek 3B modeli olanlar ([sıra, anahtar]): on binlerce metnin kopyalanması ana iş parçacığını tutmasın
     postMessage({ type: 'loaded', no: d.no, n: recs.length, groups: g, names: names.join('\n'), ids, fams: fi, famAd: [...famAd.keys()], models, epochMs: epochs[Math.floor(epochs.length / 2)] || 0,
-      tablo: { n: tablo.n, cols: tablo.cols }, ham: ham && { n: ham.n, cols: ham.cols }, ayni: k.ayni, sup: k.sup }, transfer);
+      tablo: { n: tablo.n, cols: tablo.cols }, ham: ham && { n: ham.n, cols: ham.cols }, ayni: k.ayni }, transfer);
     return;
   }
   if (d.cmd === 'prop') {
     const n = recs.length, pos = new Float32Array(3 * n), vel = new Float32Array(3 * n), date = new Date(d.utcMs);
-    const M = temeToIcrf(d.jdTT);
+    const M = EO.temeToIcrf(d.jdTT);                       // TEME -> GCRS: NPBᵀ · R3(−eqeq) (satlayer.js icrfOf ile aynı)
     for (let i = 0; i < n; i++) {
       let pv = null;
       try { pv = S.propagate(recs[i], date); } catch (err) { pv = null; }

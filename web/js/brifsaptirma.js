@@ -180,7 +180,7 @@ export class DeflectBrief extends BriefShell {
         b.onclick = () => { this.q = ''; this.pickTarget(A.C.des[i]); };
         res.appendChild(b);
       }
-      if (!res.children.length) res.appendChild(el('p', 'brief-note', esc(tr('Eşleşen asteroit yok'))));
+      if (!res.children.length) res.appendChild(el('p', 'brief-note', esc(tr(A.aramaNotu()))));
     };
     let tm = null; inp.oninput = () => { this.q = inp.value; clearTimeout(tm); tm = setTimeout(find, 150); };
     body.append(row, res); if (this.q) find();
@@ -308,9 +308,7 @@ export class DeflectBrief extends BriefShell {
       const i = (A.index && A.index.get(D.target.des)) ?? D.target.i; if (A.sel !== i) A.select(i);
       const R = Math.max(0.05, (A.diam(i) || 0.3) / 2);
       if (!c.focus || c.focus.i !== i) { c.focus = { kind: 'ast', fn: (tt) => A.selPos(tt), R, i }; c.dist = Math.max(8 * R, 3); }
-      const [r] = A.helio(i, t), n = Math.hypot(...r), d = r.map((q) => -q / n);
-      const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
-      a = { az: Math.atan2(d[1] * B1[1] + d[2] * B1[2], d[0]) + 0.7, el: Math.max(-1.2, Math.min(1.2, Math.asin(d[1] * B2[1] + d[2] * B2[2]) + 0.25)) };
+      a = A.gunesliBakis(i, t);
     } else if (c.pad && this.h.padOf && this.sel.rocket) {                          // rampa (Ay brifingiyle aynı bakış): Dünya üzerinde ortada, stüdyo ışığı
       a = rampaBakisi(this, t); show.add('pad');
     } else if (c.flyby) {                                                          // Dünya yakını: yakın geçişin yolu, yer eşzamanlı kuşak, Ay'ın yörüngesi

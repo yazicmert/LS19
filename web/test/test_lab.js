@@ -18,7 +18,7 @@ check(L.etToISO(et, false) === '2029-04-13' && L.etToISO(et) === '2029-04-13 00:
 check(L.dateLong(et) === '13 Nisan 2029', 'uzun tarih: ' + L.dateLong(et));
 check(L.kmText(38012.4) === '38.012 km' && L.kmText(2.3e6) === '2,30 milyon km' && L.kmText(0.5) === '0,5 km', 'km biçimi');
 check(L.caDist(38012).main === '38.012 km' && /Ay uzaklığının 0,099 katı/.test(L.caDist(38012).sub) && /AB/.test(L.caDist(5e6).sub), 'yakın geçiş mesafesi: ana değer + Ay uzaklığı karşılaştırması');
-check(L.sizeText(0.34) === '340 m' && L.sizeText(5.8) === '5,8 km' && L.sizeText(0) === '', 'boyut: metre/kilometre');
+check(L.sizeText(0.34) === '340 m' && L.sizeText(0.0015) === '1,5 m' && L.sizeText(5.8) === '5,8 km' && L.sizeText(0) === '', 'boyut: metre/kilometre');
 const ch = L.leadChoices(et, start), d = L.defaultLead(ch);
 check(ch.map((c) => c.ok).join() === 'false,false,true,true,true' && d && d.id === '2y', 'Apophis 2029 (tarama 2026-10-11): 5 ve 10 yıl önce geçersiz, varsayılan 2 yıl');
 check(L.defaultLead(L.leadChoices(L.etFromISO('2060-01-01'), start)).id === '5y', 'uzak geçişte varsayılan 5 yıl (10 yıl değil)');
@@ -71,7 +71,7 @@ check(Object.keys(EXPERIMENTS).every((e) => exps.includes(e) && idSet.has('lab-'
 check(Object.values(EXPERIMENTS).every((x) => x.title && (x.engine === 'mission' || x.engine === 'sky') && typeof x.phoneOpen === 'boolean') && EXPERIMENTS.ay.engine === 'mission' && EXPERIMENTS.saptirma.engine === 'sky' && EXPERIMENTS.lagrange.engine === 'sky' && EXPERIMENTS.carpma.engine === 'sky' && EXPERIMENTS.carpma.phoneOpen, 'deney kaydı: başlık, motor, telefon davranışı (Ay görevi → görev motoru, saptırma, çarpma ve Lagrange → gökyüzü)');
 check(!gos.length && !/openImpact|openMission|data-go=/.test(lui + html + app), 'kısayol dalı kalmadı: Çarpma riski de Laboratuvar\'da açılan bir deney (Canlı Gökyüzü\'ne atmaz)');
 check(engineFor('sky', null, 'mission') === 'sky' && engineFor('lab', 'ay', 'sky') === 'mission' && engineFor('lab', 'saptirma', 'mission') === 'sky' && engineFor('lab', LAB_HOME, 'mission') === 'mission' && engineFor('lab', LAB_HOME, 'sky') === 'sky' && engineFor('lab', 'yok', 'sky') === 'sky', 'görünüm → motor: deney motoru seçer, ana sayfa motoru değiştirmez');
-check(/const labExp = S\.VIEW === 'lab' \? labui\.page : null, showSats = !labExp \|\| labExp === 'carpma';/.test(app) && /S\.sats\.update\(t, eye, world\.camera, canvas, showSats && !full, showSats && !full\)/.test(app) && /S\.tracker\.update\(t, eye, world\.camera, canvas, !labExp, full\)/.test(app) && !/sats\.enabled = /.test(app),
+check(/const uyduGorunur = \(\) => S\.VIEW !== 'lab' \|\| labui\.page === 'carpma';/.test(app) && /const labExp = S\.VIEW === 'lab' \? labui\.page : null, showSats = uyduGorunur\(\);/.test(app) && /if \(showSats && S\.sats\.moonEnabled\) loadMoonSats\(t\);/.test(app) && /S\.sats\.update\(t, eye, world\.camera, canvas, showSats && !full, showSats && !full\)/.test(app) && /S\.tracker\.update\(t, eye, world\.camera, canvas, !labExp, full\)/.test(app) && !/sats\.enabled = /.test(app),
   'Laboratuvar\'ın gökyüzü deneylerinde takip/gözlemci etiketleri yok, uydu bulutu yalnız Çarpma riski\'nde; "Canlı göster" ayarına dokunulmaz');
 check(/if \(narrowScreen\(\) && S\.VIEW === 'lab'\) \$\('#labPanel'\)\.classList\.add\('open'\);/.test(app), 'telefon: ilk açılışta Laboratuvar deney paneli açık');
 // paylaşılabilir bağlantı ve deneme geçmişi
@@ -163,7 +163,7 @@ check(/prefers-reduced-motion/.test(css) && /@starting-style \{ \.step\.open \.s
   check(L.uncertText({ pImpact0: 1, pImpact: 0, shiftQ: [1, 2, 3] }, { hypo: true, parcalanir: true }).kind === 'bad', 'parçalanan asteroit için ıskalama olasılığı verilmez');
   check(/parçalar/.test(L.needText({ ...rk, dvReqMps: 5 }, kir)) && !/parçalar/.test(L.needText({ ...rk, dvReqMps: 1e-4 }, kir)), 'gereken kütle de parçalıyorsa söylenir');
   check(/çok uzak/.test(L.needText({ ...r, ca: { dist: 5.8e6 } }, { method: 'thrust', days: 365 })) && !/çok uzak/.test(L.needText({ ...r, ca: { dist: 38011 } }, { method: 'thrust', days: 365 })), 'çok uzak geçişte B-düzlemi sayılarının yaklaşık olduğu yazılır');
-  check(L.sig(53506768318, 2) === '54.000.000.000' && L.kgSayi(53506768318) === '5,4×10¹⁰' && L.sig(41969, 3) === '42.000' && L.sig(5e-11, 2) === '5,0×10⁻¹¹' && L.sig(0.0123, 2) === '0,012', 'sayılar anlamlı basamağa yuvarlanır; çok küçük olasılık 0,000000000 olmaz');
+  check(L.sig(53506768318, 2) === '54.000.000.000' && L.kgSayi(53506768318) === '5,4×10¹⁰' && L.kgSayi(9.96e10) === '1,0×10¹¹' && L.sci(-2.9e-14) === '-2,90×10⁻¹⁴' && L.sig(41969, 3) === '42.000' && L.sig(5e-11, 2) === '5,0×10⁻¹¹' && L.sig(0.0123, 2) === '0,012', 'sayılar anlamlı basamağa yuvarlanır; çok küçük olasılık 0,000000000 olmaz');
   const u = (pi) => L.uncertText({ pImpact0: 1, pImpact: pi, shiftQ: [1, 2, 3] }, { hypo: true, sM: 0.4, sBeta: 0.2, sDv: 0.45, method: 'thrust', dvReqMps: 1, M: 1, p: {} }).title;
   check(/%99,9'un üstünde/.test(u(7.6e-10)) && /%0,1'in altında/.test(u(1 - 1e-9)) && /%96,0/.test(u(0.04)), 'varsayımlı senaryoda olasılık binde birden ince yazılmaz');
   const N = Array.from({ length: 14 }, (_, k) => ({ et: k * 1e8, dist: 1e6, impact: k === 13 })), ls = L.laterRows({ N, D: [] });

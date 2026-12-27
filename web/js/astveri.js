@@ -1,5 +1,6 @@
 // Asteroit kataloğunun iş parçacığı tarafı (astwork.js kullanır; saf, Node'da sınanır: test/test_astveri.js): indir, çöz, birleştir.
 // NEO kümesi ~7 MB, ana kuşak ~2 MB, taşınmış öğeler 1,4 MB JSON: ana iş parçacığında çözülüp birleştirilince telefonda yarım saniyeyi aşan takılmalar oluyordu.
+import { indir } from './veriindir.js';
 const KEYS = ['des', 'name', 'cls', 'pha', 'H', 'D', 'alb', 'ep', 'a', 'e', 'i', 'om', 'w', 'ma', 'moid', 'rot', 'spec', 'cc', 'arc', 'gm'], ORDER = ['neo', 'mb'];
 // çap (km): ölçülmüşse o, değilse mutlak parlaklıktan (özyansıma bilinmiyorsa 0,14). İkisi de yoksa null: JPL'de birkaç NEO'nun H'si boştur ve
 // boş H sıfır sayılınca çapları 3552 km (Plüton'dan büyük) çıkıyordu
@@ -10,11 +11,10 @@ export const grupTaban = (C, i) => (C.pha[i] ? 1 : ['APO', 'AMO', 'ATE', 'IEO'].
 export class AstVeri {
   constructor() { this.sets = {}; this.epok = null; }
   async oku({ set, url }) {
-    const r = await fetch(url), d = await r.json().catch(() => ({}));
-    if (!r.ok || !d.cols) throw new Error(d.hata || ('HTTP ' + r.status));
-    this.sets[set] = d; return { n: d.n, t: d.t, kaynak: d.kaynak || 'JPL SBDB' };
+    const d = await (await indir(url)).json(); if (!d.cols) throw new Error('beklenmeyen yanıt');
+    this.sets[set] = d; return { n: d.n, t: d.t };
   }
-  async epokOku({ url }) { const r = await fetch(url), j = r.ok ? await r.json() : null; if (!j || !j.o) throw new Error('epok'); this.epok = j; return {}; }
+  async epokOku({ url }) { const j = await (await indir(url)).json(); if (!j.o) throw new Error('epok'); this.epok = j; return {}; }
   // kümeler tek listede (önce NEO), taşınmış öğeler uygulanmış → { C, n, sz: nokta boyu, grp: taban grup, buyuk: çapı ≥ 400 km olanların sırası }
   birlestir() {
     const order = ORDER.filter((k) => this.sets[k]), C = {};

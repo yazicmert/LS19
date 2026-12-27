@@ -26,7 +26,7 @@ import { PLANETS, poleVec, PLANET_VIS, planetMaterial, atmosphereMesh, ringMater
 import { makeSpaceEnv, ENV_HALF_DEG, makePlume, plumeGeometry, setPlume, plumeTick, makeGlow, Particles } from './fx.js';
 import { PointStore, synodicBasis, moonSynodic, fillMoonSynodic } from './pointstore.js';
 import { mergeByMaterial } from './meshmerge.js';
-import { modelIndir } from './modeldoku.js';
+import { modelBirak, modelIndir } from './modeldoku.js';
 import { loadTextures, lowMemory } from './texload.js';
 import { TEX, UPGRADE, laterKeys, moonFirst, vehicleFirst } from './texplan.js';
 
@@ -229,7 +229,7 @@ export class World {
       let inner = slotOf(src);
       if (!inner) { inner = new THREE.Group(); while (src.children.length) inner.add(src.children[0]); }       // çizimle kurulan kademe: parçalar doğrudan grupta
       inner.userData.modelSlot = true; degisti = true;
-      if (old) old.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material) o.material.dispose(); } });   // yer tutucu (kopyalar aynı geometriyi paylaşır)
+      if (old) modelBirak(old);   // yer tutucu (kopyalar aynı geometriyi paylaşır)
       holders[kind].forEach((g, i) => { const s = slotOf(g); if (!g || !s) return; g.remove(s); g.add(i ? inner.clone() : inner); });
       if (kind === 'orb' && this.flameO) this.flameO.position.z = this.place.orb.exitZ;                 // çizilen kademenin çanı modelinkinden kısa: alev çıkışa taşınır
     }

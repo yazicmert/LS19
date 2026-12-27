@@ -1,4 +1,4 @@
-# LS19 simülasyonu — Cloudflare Pages projesi (ls19.lookstar19.org). Kurulum: docs/cloudflare-pages.md
+# LS19 simülasyonu — Cloudflare Pages projesi (ls19.lookstar19.org). Kurulum: deploy/cloudflare/README.md
 # Pages, bu dosya varken bağlamaları ve değişkenleri buradan okur (panodan değil). Sırlar (LS19_VERI_TOKEN) buraya YAZILMAZ: panodan
 # "Encrypted" olarak ya da `wrangler pages secret put LS19_VERI_TOKEN --project-name ls19` ile girilir.
 name = "ls19"
@@ -8,7 +8,7 @@ compatibility_date = "2026-12-01"
 compatibility_flags = []
 
 [vars]
-# "Kendi uydum" arşivi. Açmak için: R2 kovası oluştur, aşağıdaki r2_buckets bloğunu aç ve "1" yap (ücret/sınırlar: docs/cloudflare-pages.md).
+# "Kendi uydum" arşivi. Açmak için: R2 kovası oluştur, aşağıdaki r2_buckets bloğunu aç ve "1" yap (ücret/sınırlar: deploy/cloudflare/README.md).
 LS19_ARSIV = "0"
 # Arşiv kotaları (R2 ücretsiz katmanı 10 GB-ay depolama): günlük yükleme adedi, günlük bayt, toplam bayt
 LS19_ARSIV_GUNLUK_ADET = "50"

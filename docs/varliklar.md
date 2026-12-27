@@ -26,7 +26,7 @@ Paket adı içerikten türetilir (`doku-c2696adccfe6.tar`). Bir kez yüklenen pa
 
 `gok` ve `arac` dosyaları kaynaktan belirlenimci olarak üretilir (`tools/model/kup_esdik.py`: NASA Eyes küp haritaları → eşdikdörtgen; `tools/model/gezegen_doku.py`: NASA/USGS mozaikleri, yükseklik modelleri ve Photojournal görüntüleri → gezegen küreleri, ~3,3 GB indirir; `tools/model/arac.mjs`: NASA Eyes, NASA 3D Resources ve science.nasa.gov modelleri, sabit sürümlü gltf-transform ile). Bu yüzden dosyalar hiç git'e girmeden yayımlanır: `.github/workflows/gezegen-varliklari.yml` onları GitHub'da yeniden üretir, `varliklar.json`'daki özetlerle karşılaştırır ve Release'te olmayan paketi yükler.
 
-Uydu modelleri gzip'li saklanır ve sunulur (`.glb.gz`). Meshopt verisi gzip ile yaklaşık %60 küçülür; örneğin TDRS 1,7 MB'tan 0,7 MB'a iner. Tarayıcı dosyayı `DecompressionStream` ile açar (`js/satmodels.js fetchGlb`). Sunucu dosyayı kendisi açıp gönderirse ilk iki bayt `1f 8b` olmaz ve gövde doğrudan GLB olarak okunur. Dokulu asteroit modellerinde gzip kazancı yok (%2); onlar `.glb` kalır.
+Uydu modelleri gzip'li saklanır ve sunulur (`.glb.gz`). Meshopt verisi gzip ile yaklaşık %60 küçülür; örneğin TDRS 1,7 MB'tan 0,7 MB'a iner. Tarayıcı dosyayı `DecompressionStream` ile açar (`js/veriindir.js gzIndir`). Sunucu dosyayı kendisi açıp gönderirse ilk iki bayt `1f 8b` olmaz ve gövde doğrudan GLB olarak okunur. Dokulu asteroit modellerinde gzip kazancı yok (%2); onlar `.glb` kalır.
 
 ## Kim indirir
 

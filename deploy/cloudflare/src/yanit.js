@@ -4,34 +4,30 @@
 // veri isteklerine ?v=<kova> ekler (kova değişince adres de değişir), bu yüzden yenilemede eski veri görünmez, tekrar istek de Workers kotasından yemez.
 const GUVENLIK = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' };
 
-export function json(body, { status = 200, maxAge = 0, swr = 0, headers = {} } = {}) {
-  const text = typeof body === 'string' ? body : JSON.stringify(body);
-  return new Response(text, { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cc(status, maxAge, swr), ...GUVENLIK, ...headers } });
+export function json(body, { status = 200, maxAge = 0 } = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cc(status, maxAge), ...GUVENLIK } });
 }
-export const hata = (msg, status = 503, headers = {}) => json({ hata: msg }, { status, headers });
+export const hata = (msg, status = 503) => json({ hata: msg }, { status });
 
-// önbellek kaydını (onbellek.js) yanıta çevir: baytlar ayrıştırılmaz
-export function kayittan({ entry, katman, yas }, { maxAge = 0, swr = 0, headers = {} } = {}) {
-  const m = entry.meta, status = m.status || 200;
-  const h = { 'Content-Type': m.ct || 'application/json; charset=utf-8', 'Cache-Control': cc(status, maxAge, swr), ...GUVENLIK,
-    'X-LS19-Onbellek': katman, ...(m.veriT === null ? {} : { 'X-LS19-T': String(m.veriT || m.t) }), ...(m.h || {}), ...headers };      // verinin alındığı an: bayat kayıtta da gerçek; bilinmiyorsa (null) yazılmaz
+// veri yanıtının ortak başlıkları; m: önbellek kaydının meta'sı (onbellek.js)
+function basliklar(m, katman, { maxAge, swr, headers = {} }) {
+  const h = { 'Content-Type': m.ct || 'application/json; charset=utf-8', 'Cache-Control': cc(m.status || 200, maxAge, swr), ...GUVENLIK, 'X-LS19-Onbellek': katman, ...(m.h || {}), ...headers };
   if (katman === 'bayat') h['X-LS19-Bayat'] = '1';
-  if (m.enc === 'gzip') { h['Content-Encoding'] = 'gzip'; return new Response(entry.buf, { status, headers: h, encodeBody: 'manual' }); }
-  void yas;
-  return new Response(entry.buf, { status, headers: h });
+  return h;
 }
+// bellekteki kayıt (onbellekli) → yanıt: baytlar ayrıştırılmaz. X-LS19-T: verinin alındığı an (bayat kayıtta da gerçek)
+export const kayittan = ({ entry: { buf, meta: m }, katman }, secim) =>
+  new Response(buf, { status: m.status || 200, headers: basliklar(m, katman, { ...secim, headers: { 'X-LS19-T': String(m.veriT || m.t) } }) });
 
-// akışlı önbellek sonucunu (onbellek.js akisli) yanıta çevir: gövde akış olarak geçer, JS'te okunmaz
-export function akistan({ body, meta, katman }, { maxAge = 0, swr = 0, headers = {} } = {}) {
-  const h = { 'Content-Type': meta.ct || 'application/json; charset=utf-8', 'Cache-Control': cc(200, maxAge, swr), ...GUVENLIK,
-    'X-LS19-Onbellek': katman, ...(meta.h || {}), ...headers };
-  if (katman === 'bayat') h['X-LS19-Bayat'] = '1';
+// akışlı kayıt (akisli) → yanıt: gövde akış olarak geçer, JS'te okunmaz
+export function akistan({ body, meta, katman }, secim) {
+  const h = basliklar(meta, katman, secim);
   if (meta.enc === 'gzip') { h['Content-Encoding'] = 'gzip'; return new Response(body, { status: 200, headers: h, encodeBody: 'manual' }); }
   if (meta.ce) h['Content-Encoding'] = 'gzip';                       // kaynaktan gzip'li gelen gövde açılmadan geçer (encodeBody: automatic)
   return new Response(body, { status: 200, headers: h });
 }
 
-function cc(status, maxAge, swr) {
+function cc(status, maxAge, swr = 0) {
   if (status !== 200 || !(maxAge > 0)) return 'no-store';
   return `public, max-age=${Math.round(maxAge)}${swr > 0 ? `, stale-while-revalidate=${Math.round(swr)}` : ''}`;
 }

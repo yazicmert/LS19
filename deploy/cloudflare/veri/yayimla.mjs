@@ -1,5 +1,5 @@
 // Cloudflare için hazır veri kümeleri: kaynaklardan TEK merkezden (GitHub Actions) çekilir, küçük biçime çevrilir, gzip'lenir.
-// Pages Functions bunları ayrıştırmadan, olduğu gibi aktarır (deploy/cloudflare/src/uclar.js hazirKume). Böylece:
+// Pages Functions bunları ayrıştırmadan, olduğu gibi aktarır (deploy/cloudflare/src/uclar.js hazirAl). Böylece:
 //   · istek başına CPU: JSON ayrıştırma/dönüştürme/sıkıştırma Workers'ta yapılmaz (10 ms sınırı)
 //   · kaynak kuralları küresel olarak korunur: JPL sorguları tek iş içinde SIRAYLA (aynı anda tek istek), Launch Library 2 çalıştırma başına 2 istek
 //     (anahtarsız sınır IP başına saatte 15), Cloudflare'in yüzlerce veri merkezinden ayrı ayrı değil
@@ -22,10 +22,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { UA, JPL_UA, isJpl, PERIODS, compactSbdb, jplTam, sbdbSetQueries, asteroidBody, compactSentry, sentryBody, SENTRY_URL, HZ_TARGETS, HZ_ADIM, horizonsQuery, horizonsHazirAd, horizonsAralik } from '../../../api/_ortak.js';
+import { UA, JPL_UA, isJpl, compactSbdb, jplTam, sbdbSetQueries, asteroidBody, compactSentry, sentryBody, SENTRY_URL, HZ_TARGETS, HZ_ADIM, horizonsQuery, horizonsHazirAd, horizonsAralik } from '../../../api/_ortak.js';
 import { LL2_UPCOMING, LL2_PREVIOUS, RLL_NEXT, LL2_ESKI_MS, launchCatalogOf } from '../../../web/js/launchdata.js';
 import { KARMA_MS } from '../src/firlatma.js';
-import { CF_VERI_DEFAULT } from '../src/ortam.js';
+import { CF_VERI_DEFAULT, kaynakAdresi } from '../src/ortam.js';
 
 export const KUMELER = ['launches', 'sentry', 'asteroids_neo', 'asteroids_mb'];
 export const EK_KUMELER = ['horizons'];
@@ -44,21 +44,15 @@ const azalmaDenetle = (n, onceki) => { if (onceki && n < AZALMA * onceki.n && Da
 
 const bekle = (ms) => new Promise((z) => setTimeout(z, ms));
 
-// yalnız yerel testler: kaynak adresini sahte sunucuya çevir (Workers tarafındaki ortam.js kaynakAdresi ile aynı kural)
-const adres = (url, env = process.env) => {
-  const t = String(env.LS19_TEST_UPSTREAM || '').trim();
-  if (!t) return url;
-  const u = new URL(url);
-  return t.replace(/\/?$/, '/') + u.host + u.pathname + u.search;
-};
 
+const TEST = { test: String(process.env.LS19_TEST_UPSTREAM || '').trim().replace(/([^/])$/, '$1/') };       // yalnız yerel testler: sahte kaynak sunucusu
 let jplSon = 0;
 async function getJson(url, { tries = 3, timeoutMs = 60000 } = {}) {
   let last;
   for (let i = 0; i < tries; i++) {
     if (isJpl(url)) { const g = jplSon + 1500 - Date.now(); if (g > 0) await bekle(g); }   // JPL: sırayla ve araya kısa bekleme
     try {
-      const r = await fetch(adres(url), { headers: { ...(isJpl(url) ? JPL_UA : UA), Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
+      const r = await fetch(kaynakAdresi(TEST, url), { headers: { ...(isJpl(url) ? JPL_UA : UA), Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
       if ([429, 502, 503, 504].includes(r.status) && i < tries - 1) { await r.body?.cancel(); await bekle(3000 + 5000 * i); continue; }
       if (!r.ok) { await r.body?.cancel(); throw new Error('HTTP ' + r.status); }
       return await r.json();
@@ -95,7 +89,7 @@ export const URETICI = {
 // yayındaki kümenin gövdesi (içerik özeti denetlenir); alınamazsa null
 async function yayindaki(d) {
   try {
-    const kok = String(process.env.LS19_CF_VERI || CF_VERI_DEFAULT).trim().replace(/\/?$/, '/'), r = await fetch(adres(kok + d.dosya), { headers: UA, signal: AbortSignal.timeout(30000) });
+    const kok = String(process.env.LS19_CF_VERI || CF_VERI_DEFAULT).trim().replace(/\/?$/, '/'), r = await fetch(kaynakAdresi(TEST, kok + d.dosya), { headers: UA, signal: AbortSignal.timeout(30000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const b = Buffer.from(await r.arrayBuffer());
     return crypto.createHash('sha256').update(b).digest('hex') === d.sha256 ? JSON.parse(zlib.gunzipSync(b)) : null;
@@ -128,7 +122,7 @@ export async function yayimla(cikti, { kumeler = KUMELER, onceki = null, log = c
       const sha = crypto.createHash('sha256').update(gz).digest('hex');
       const dosya = `${ad}-${sha.slice(0, 12)}.json.gz`;
       fs.writeFileSync(path.join(cikti, dosya), gz);
-      m.dosyalar[ad] = { dosya, bayt: gz.length, ham: ham.length, sha256: sha, t: r.t, n: r.n, kaynak: r.kaynak, aralik_s: periyot(ad) };
+      m.dosyalar[ad] = { dosya, bayt: gz.length, ham: ham.length, sha256: sha, t: r.t, n: r.n, kaynak: r.kaynak };
       sonuc.yeni.push(ad);
       log(`${ad}: ${r.n} kayıt, ${(ham.length / 1024).toFixed(0)} kB → gzip ${(gz.length / 1024).toFixed(0)} kB (${dosya})`);
     } catch (e) {
@@ -144,7 +138,6 @@ async function horizonsKumesi({ cmd, start, stop }) {
   const govde = await horizonsQuery(cmd, start, stop, HZ_ADIM, getJson);
   return { govde, n: govde.satirlar ? govde.satirlar.length : 0, kaynak: 'JPL Horizons', t: Date.now() };
 }
-const periyot = (ad) => (ad.startsWith('hz_') ? 86400 : ad === 'launches' ? PERIODS.launch : ad === 'sentry' ? PERIODS.sentry : PERIODS[ad.split('_')[1]]);
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2), cikti = a.find((x, i) => !x.startsWith('--') && !['--kume', '--onceki'].includes(a[i - 1]));

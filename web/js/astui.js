@@ -72,12 +72,8 @@ export class AstUI {
   follow(i) {
     const A = this.asts; A.select(i);
     const R = (A.diam(i) || 0.1) / 2;
-    this.focusOn({ kind: 'ast', des: A.C.des[i], fn: (t) => A.selPos(t), R }, Math.max(8 * R, 30));
-    // Güneş'in aydınlattığı yandan bak (ekliptik tabanlı odak çerçevesi)
-    const [r] = A.helio(i, this.getT()), n = Math.hypot(...r), d = r.map((x) => -x / n);
-    const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
-    const az = Math.atan2(d[1] * B1[1] + d[2] * B1[2], d[0]), el = Math.asin(d[1] * B2[1] + d[2] * B2[2]);
-    Object.assign(this.world.cam, { az: az + 0.7, el: Math.max(-1.2, Math.min(1.2, el + 0.25)) });
+    this.focusOn({ kind: 'ast', des: A.C.des[i], fn: (t) => A.selPos(t), R }, 8 * R);
+    Object.assign(this.world.cam, A.gunesliBakis(i, this.getT()));
   }
 
   // ---------------------------------------------------------------- bilgi kartı
@@ -104,7 +100,7 @@ export class AstUI {
       const sh = d.shape, yon = sh.yontem === 'uzay' ? ['Uzay aracı görüntüleme', 'Çok yüksek: yüzey ayrıntıları (krater, kaya) çözülmüş'] : sh.yontem === 'radar' && sh.req_km > 20 ? ['Radar ve uyarlamalı optik', 'Orta: kilometre ölçeğinde genel biçim (büyük çukurlar dahil)'] : sh.yontem === 'radar' ? ['Radar görüntüleme', 'Yüksek: onlarca metre ayrıntı, çukurlar dahil'] :
         ['Işık eğrisi tersine çevirme', sh.nonconvex ? 'Orta: dışbükey olmayan model, ince yüzey ayrıntısı yok' : 'Düşük: dışbükey şekil, çukur ve yüzey ayrıntısı yok (boyut, dönme ve genel biçim güvenilir)'];
       rows.push(['Şekil yöntemi', yon[0]], ['Şekil doğruluğu', yon[1]],
-        ['3B şekil modeli', `gerçek şekil (${kaynakAdi(sh.kaynak)})${sh.damit ? ' · dönme ekseni ve fazı modelden' : sh.tex ? ' · renk ve normal dokulu' : ' · NASA PDS Küçük Cisimler Düğümü'} · hacim eşdeğeri yarıçap ${fmt(sh.req_km, sh.req_km < 1 ? 3 : 1)} km`]);
+        ['3B şekil modeli', d.shapeErr ? 'inmedi: temsili kaya çiziliyor, bir dakika sonra yeniden denenir' : `gerçek şekil (${kaynakAdi(sh.kaynak)})${sh.damit ? ' · dönme ekseni ve fazı modelden' : sh.tex ? ' · yüzey dokulu' : ' · NASA PDS Küçük Cisimler Düğümü'} · hacim eşdeğeri yarıçap ${fmt(sh.req_km, sh.req_km < 1 ? 3 : 1)} km`]);
     }
     if (d.detailLoading) rows.push(['Ayrıntılar', 'JPL SBDB’den alınıyor…']);
     if (d.detailErr) rows.push(['Ayrıntılar', 'alınamadı; asteroidi bir dakika sonra yeniden seçince sorulur']);

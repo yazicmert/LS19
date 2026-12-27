@@ -98,11 +98,7 @@ export class Tracker {
   }
   // izlenen uydunun anlık durumu (kart ve liste için)
   state(id, ms) { const rec = this.sats.satrec(id); return rec ? P.stateAt(rec, ms, this.observer) : null; }
-  icrfOf(id, t) {
-    const rec = this.sats.satrec(id); if (!rec) return null;
-    const ms = E.utcMsFromT(t), pv = P.propagate(rec, ms); if (!pv) return null;
-    return E.mv(EO.temeToIcrf(E.jdTdb(t)), pv.p);
-  }
+  icrfOf(id, t) { return this.sats.icrfOf(id, t); }
   name(id) { const o = this.sats.recordOf(id); return HALK_ADI[id] || (o ? o.OBJECT_NAME : +id === 25544 ? 'ISS (ZARYA)' : `NORAD ${id}`); }
 
   // ---------------------------------------------------------------- geçişler (gerçek "şimdi"den 3 gün)

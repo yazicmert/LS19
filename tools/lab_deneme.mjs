@@ -421,7 +421,7 @@ if (bolum(6)) {
   await page.keyboard.press('5'); await page.waitForTimeout(300);
   const k5 = await page.evaluate(() => window.LS19.world.cam.mode === 'SOLAR' && document.querySelector('#skyControls .camdial-btn').dataset.ic === 'sun');
   for (const k of [' ', 'n', '.', '.', ',']) await page.keyboard.press(k === ' ' ? 'Space' : k);
-  check('klavye: 5 Güneş sistemi; Boşluk, N, virgül ve nokta saati gerçek zamandan çıkarmaz', k5 && await page.evaluate(() => window.LS19.clock.isLive() && window.LS19.clock.rate === 1 && !window.LS19.clock.paused));
+  check('klavye: 5 Güneş sistemi; Boşluk, N, virgül ve nokta saati gerçek zamandan çıkarmaz', k5 && await page.evaluate(() => Math.abs(window.LS19.clock.nowMs() - Date.now()) < 1000));
   check('konsol hatası yok (gökyüzü kamerası)', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
 }

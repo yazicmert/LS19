@@ -16,7 +16,7 @@
 
 ## DAMIT
 
-DAMIT her ayın 1'inde tam bir döküm yayımlıyor (~4 GB). Araç önce DAMIT'in asteroit tablosundan LS19 kümesindeki asteroitleri bulur. Sonra dökümü diske indirir (kesilirse HTTP Range ile kaldığı yerden) ve **yalnız** o asteroitlerin `shape.txt` ve `spin.txt` dosyalarını çıkarır. Yeni dökümlerde tablo yok: model tablosu ayrı dışa aktarımdan (`exports/table/asteroid_models`) alınır. Seçim ve çıktı biçimi `tools/damit_paketle.py` ile aynıdır:
+DAMIT her ayın 1'inde tam bir döküm yayımlıyor (~4 GB). Araç önce DAMIT'in asteroit tablosundan LS19 kümesindeki asteroitleri bulur. Sonra dökümü diske indirir (kesilirse HTTP Range ile kaldığı yerden) ve **yalnız** o asteroitlerin `shape.txt` ve `spin.txt` dosyalarını çıkarır. Yeni dökümlerde tablo yok: model tablosu ayrı dışa aktarımdan (`exports/table/asteroid_models`) alınır. Seçim ve çıktı biçimi:
 
 - Model sıralaması: dışbükey olmayan > kalite > ölçeklenmiş boyut > yeni.
 - ≤ 800 üçgen, hacim eşdeğeri yarıçap 1, int16/uint16 nicemleme, 60'lık gzip parçalar.
@@ -50,7 +50,7 @@ Derlemede `site/scripts/modeller.mjs` şekilleri 1024 küçük dosyaya böler (`
 2. **Eşleştirme (GCAT satcat, J. McDowell, CC BY 4.0):** Klasör adı ve parantez içindeki kısaltmalar GCAT'taki ad ve program adıyla karşılaştırılır (büyük harf, yalnız harf ve rakam). GCAT'ın diğer adlar alanı kullanılmaz; oradaki kısaltmalar başka nesnelerle çakışıyor. Aday, şu an Dünya yörüngesinde olan bir yük olmalıdır; bunu CelesTrak SATCAT belirler (yörünge merkezi Dünya, düşmemiş), böylece gezegen sondaları elenir. Birden çok nesne eşleşirse hepsi aynı adı taşımalı (ör. MMS 1–4), en çok 8. Başka her durum "belirsiz" sayılır ve eklenmez. Aynı uydunun birden çok model sürümü (A/B/C) varsa yalnız ilki eklenir.
 3. **Elle karar:** `tools/model/eslesme.json`: `"<klasör>": [NORAD, …]` eşleştirir, `null` dışlar.
 4. **Ölçek:** GCAT'taki uzunluk, çap ve açıklığın en büyüğü (m). Boyut yoksa model eklenmez. Yönelim varsayılandır; gerekirse PR incelemesinde `web/js/satcatalog_oto.js` içinde `rot` eklenir.
-5. **Dönüşüm** `tools/uydu_modelleri.mjs` ile aynıdır: Draco çözülür, ≥ 80 bin üçgende sadeleştirilir, dokular ≤ 1024 px WebP yapılır, meshopt ve nicemleme uygulanır. **Boyut sınırı:** gzip'li en çok 1,2 MB. Aşan model 40 bin üçgen / 512 px ile yeniden denenir, yine aşarsa eklenmez.
+5. **Dönüşüm** `tools/uydu_modelleri.mjs` ile ortaktır (`tools/model/cevir.mjs`): Draco çözülür, ≥ 80 bin üçgende sadeleştirilir, dokular ≤ 1024 px WebP yapılır, meshopt ve nicemleme uygulanır. **Boyut sınırı:** gzip'li en çok 1,2 MB. Aşan model 40 bin üçgen / 512 px ile yeniden denenir, yine aşarsa eklenmez.
 6. Yeni modeller `web/js/satcatalog_oto.js` dosyasına yazılır. `satcatalog.js` bunu birleştirir; elle yazılan kayıtlar önceliklidir.
 7. Her yeni modelin üç açıdan önizlemesi (`tools/model/onizle.mjs`) Release'e yüklenir ve PR'da görünür.
 

@@ -47,6 +47,14 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
     check('yenilenenler satırı: iç anahtar yok, alınamayan küme yenilendi sayılmaz', m === 'Son denetimde yenilenen: uydu listesi', m);
     ag = async () => { throw new TypeError('Failed to fetch'); }; await y.check(false); check('denetim hatası: tek cümle, teknik ayrıntı yok', y.text().includes('Yeni veri olup olmadığı denetlenemedi; 10 dakikada bir yeniden denenir.') && !/fetch/.test(y.text().join()), y.err); }
 }
+{ // deneyde çizilmeyen uydular sonradan eklenir; gizli sekmede denetim yok (geçiş bildirimi açıksa var)
+  const { Updater } = await import('../js/updater.js'), iz = []; ag = async () => ({ ok: true, json: async () => ({ kaynaklar: { gp: { surum: 1 }, neo: { surum: 1 } } }) });
+  const u = new Updater({ neo: () => { iz.push('neo'); } }, { once: 'gp', geri: ['neo'] }); await u.check(true); const once = iz.join(); await u.ekle('gp', () => { iz.push('gp'); }); await u.check(false);
+  check('uydu verisi istenmeden asteroitler beklemeden iner; sonradan eklenen kaynak bir kez iner', once === 'neo' && iz.join() === 'neo,gp', iz.join());
+  const si = globalThis.setInterval, dg = globalThis.document; let tik; globalThis.setInterval = (f) => { tik = f; }; let acik = false, n = 0;
+  globalThis.document = { hidden: true, addEventListener() {} }; const y = new Updater({}, { arkada: () => acik }); y.check = () => { n++; }; y.start(); tik(); const gizli = n; acik = true; tik(); globalThis.document.hidden = false; acik = false; tik(); globalThis.setInterval = si; globalThis.document = dg;
+  check('gizli sekmede veri denetlenmez; bildirim açıksa ya da sekme görünürse denetlenir', gizli === 1 && n === 3, `${gizli} ${n}`);
+}
 { // açılış sırası: uydu listesi önce, asteroit kümeleri ondan sonra; küçük kaynaklar beklemez; uydu isteği takılırsa süre dolunca öbürleri yine iner
   const { Updater } = await import('../js/updater.js'), bek = (ms) => new Promise((r) => setTimeout(r, ms));
   ag = async () => ({ ok: true, json: async () => ({ kaynaklar: {} }) });
@@ -69,15 +77,16 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
   const id3 = yolda(); konum(id3, 200, 3); const P = A.geo.attributes.position.array;
   check('liste uzayınca eski yanıt sayılmaz (cisimler (0,0,0)’da kalmaz); yeni yanıt uygulanır', bos && A.tHesap === 5 && !A.pending && P.length === 600 && P.every((x) => x === 3));
   check('yükleme sonucu bildirilir: HTTP hatası → false', await A.load('neo') === false && await A.loadSentry() === false);
-  istekler.length = 0; const d1 = await A.fetchDetail(3); await A.fetchDetail(3); const n1 = istekler.length; kay += 61e3;
+  const sbdb = () => istekler.filter((u) => u.startsWith('api/sbdb')).length; istekler.length = 0; const d1 = await A.fetchDetail(3); await A.fetchDetail(3); const n1 = sbdb(); kay += 61e3;
   ag = async () => ({ ok: true, headers: new Headers({ 'X-LS19-T': '5' }), json: async () => ({ object: { fullname: 'X' } }) }); const d2 = await A.fetchDetail(3); await A.fetchDetail(3);
-  check('hatalı asteroit ayrıntısı bir dakika sonra yeniden sorulur, başarılısı saklanır', d1.hata && n1 === 1 && d2.object && istekler.length === 2, `${istekler.length} istek`);
+  check('hatalı asteroit ayrıntısı bir dakika sonra yeniden sorulur, başarılısı saklanır', d1.hata && n1 === 1 && d2.object && sbdb() === 2, `${sbdb()} istek`);
+  check('şekil dizinleri ilk seçimde bir kez istenir (açılışta değil)', istekler.filter((u) => u.startsWith('models/ast/')).length === 2, istekler.join());
 }
 
 // ---------------------------------------------------------------- 3) uydular: CelesTrak'a doğrudan istek
 { const { SatLayer, fetchGpCatnr } = await import('../js/satlayer.js');
   const L = Object.create(SatLayer.prototype); const { SatVeri } = await import('../js/satveri.js'), V = new SatVeri();
-  Object.assign(L, { n: 0, info: {}, changed() {}, soru: { sor: async () => { throw new Error('yok'); } }, oku: (m) => V.oku(m) });                  // iş parçacığı kodu aynı süreçte
+  Object.assign(L, { n: 0, info: {}, inst: { loadAll: async () => {} }, changed() {}, soru: { sor: async () => { throw new Error('yok'); } }, oku: (m) => V.oku(m) });                  // iş parçacığı kodu aynı süreçte
   const dogrudan = () => istekler.filter((u) => u.includes('celestrak.org')).length;
   ag = async (u) => { if (u.includes('celestrak.org')) throw new TypeError('Failed to fetch'); return { ok: false, status: 503, json: async () => ({}), text: async () => '' }; };
   istekler.length = 0; const r1 = await L.load(); const r2 = await L.load(); const tek = await fetchGpCatnr(25544).then(() => 'veri', (e) => e.message);

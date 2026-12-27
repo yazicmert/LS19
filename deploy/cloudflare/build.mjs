@@ -4,7 +4,7 @@
 //   node deploy/cloudflare/build.mjs            derle + denetle (Pages derleme komutu; package.json "cf:build")
 //   node deploy/cloudflare/build.mjs --denetle  yalnız var olan dist/'i denetle
 //
-// Önkoşul (Pages derleme komutu bunları sırayla çalıştırır; docs/cloudflare-pages.md):
+// Önkoşul (Pages derleme komutu bunları sırayla çalıştırır; deploy/cloudflare/README.md):
 //   npm ci                                    → web/lib/occt/ (STEP/IGES çeviricisi, postinstall)
 //   node tools/varliklar.mjs indir --site     → dokular, efemeris, modeller (GitHub Release "varliklar", SHA-256 denetimli)
 //
@@ -29,7 +29,7 @@ const WEB = path.join(ROOT, 'web');
 export const DIST = path.join(BURASI, 'dist');
 const CIKTI = path.join(BURASI, '.cikti');
 const MiB = 1048576;
-export const SINIR = { dosyaBayt: 25 * MiB, dosyaSayisi: 20000, headersKural: 100, routesKural: 100 };       // docs/cloudflare-pages.md "Sınırlar"
+export const SINIR = { dosyaBayt: 25 * MiB, dosyaSayisi: 20000, headersKural: 100, routesKural: 100 };       // deploy/cloudflare/README.md "Sınırlar"
 
 // web/'e göre göreli yollar: dışarıda kalanlar
 export const DISARIDA = [
