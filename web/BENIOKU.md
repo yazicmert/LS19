@@ -129,7 +129,7 @@ Laboratuvar › Ay görevi panelindeki **Kontrol** sekmesi aracın anlık durumu
 ## İçerik
 - `js/cr3bp.js` — Dünya–Ay CR3BP: Richardson başlangıcı, diferansiyel düzeltme, halo/NRHO aileleri
 - `js/halo.js` — halo yörüngesini tarihe taşıma (nabız atan dönen çerçeve) ve Dünya+Ay+Güneş+Ay J2/C22 modelinde çoklu atış
-- `js/design.js` — modüler görev tasarımı (Apollo/LLO ve halo profilleri, TLI, KSC fazlaması, araç boyutlandırma)
+- `js/design.js` — modüler görev tasarımı: ana giriş; parçaları `js/design*.js` (yapılandırma, Apollo/LLO ve halo profilleri, TLI, KSC fazlaması, araç boyutlandırma; liste design.js'in başında)
 - `js/mission.js` — otopilot (TLI, MCC, LOI ya da NRI + istasyon tutma + ayrılış + LLO girişi, DOI, PDI güdümü); tek ya da iki kademeli iniş aracı (`twoStageDesign`: yörünge kademesi + iniş kademesi, 15 km'de ayrılma)
 - `js/ephem.js`, `js/earth.js`, `js/jplkernel.js` — canlı N-cisim efemerisi, Dünya yönelimi, JPL çekirdek okuyucu
 - `js/engine.js` — fizik motoru (N-cisim ve iki merkez cisimli çerçeve, değişken kütleli itki, kuvvet dökümü) · `js/worker.js` fizik iş parçacığı · `js/nominal.js` nominal Δv koşusu

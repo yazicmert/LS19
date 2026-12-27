@@ -4,6 +4,7 @@
 //     zayıf roket açık hata verir; kullanıcının iniş aracı tanktan beslenir (dolu tank TLI'da taşınır)
 //  3) aytext.js: bağlantı (ozel=…, inis=…) gidiş-dönüş
 //  4) brifingtext.js: aracın kaba denetimi, yer sıralaması (yakıt payı, sonra ışık), hata özeti; arayüz sözleşmesi
+import { designSrc } from './labsrc.js';
 import fs from 'fs';
 import * as E from '../js/engine.js';
 import { makeLive } from '../js/live.js';
@@ -96,7 +97,7 @@ check('brifing: girişte "Kendi aracımla"; araç → yer araması (altı yer, A
 check('yapılandırma yolu: panel (getConfig/setConfig), brifingin canlı tasarımı ve son tasarım tanımları taşır',
   /ozel: this\.rocket === CUSTOM_ID \? customSpec\(\) : undefined, lander: this\.lander \|\| undefined/.test(ui) && /if \(c && c\.ozel\) setCustomRocket\(c\.ozel\);/.test(ui)
   && /\.\.\.\(sel\.rocket === CUSTOM_ID \? \{ ozel: sel\.ozel \} : \{\}\), lander: sel\.lander \|\| undefined/.test(app) && /if \(sel\.rocket === CUSTOM_ID\) setCustomRocket\(sel\.ozel\);/.test(app));
-check('tasarım worker\'ı kullanıcının roketini yapılandırmadan kurar', /if \(cfg\.rocket === CUSTOM_ID\) setCustomRocket\(cfg\.ozel\);/.test(read('js/design.js')));
+check('tasarım worker\'ı kullanıcının roketini yapılandırmadan kurar', /if \(cfg\.rocket === CUSTOM_ID\) setCustomRocket\(cfg\.ozel\);/.test(designSrc()));
 
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);
