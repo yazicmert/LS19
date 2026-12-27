@@ -15,5 +15,5 @@ export const skySrc = () => birlestir(SKY_PARTS);
 export const surfaceSrc = () => birlestir(SURFACE_PARTS);
 export const TILE_PARTS = ['tiles.js', 'tilegrid.js', 'tileselect.js', 'tiledraw.js', 'tilefetch.js'];
 export const tilesSrc = () => birlestir(TILE_PARTS);
-export const SAT_PARTS = ['satlayer.js'];
+export const SAT_PARTS = ['satlayer.js', 'satload.js', 'satgp.js', 'satgroups.js', 'satmoon.js', 'satinfo.js'];
 export const satSrc = () => birlestir(SAT_PARTS);
