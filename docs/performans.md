@@ -1031,3 +1031,36 @@ Hiçbir yerden çağrılmayan on işlev silindi. Yeni bir nokta katmanı (ör. e
 **Görüntü denetimi.** Eski ve yeni sürüm aynı anda, aynı veriyle çizildi; 11 sahne piksel piksel karşılaştırıldı: altı gök sahnesi (Dünya, seçili ISS, yakın, Güneş sistemi, Eros, yerden bakış)
 ile Ay, yakın Ay, araç, kalkış ve rampa brifingi. Fark 256 basamaklı renkte en çok 1; denenen 260 ekran noktasında tıklanan uydu ve asteroit aynı. Brifingin kamera geçişi zamana bağlıdır: eski sürüm kendi iki çekiminde de ayrışır,
 aynı ana denk gelen çekimlerde fark sıfırdır.
+
+## 25. Aralık 2026: yedi ayrı incelemenin bulguları
+
+3B kodu yedi salt okur incelemeye bölündü (kalkış ve rampa, laboratuvar ve film, sahne çekirdeği, yüzey, gök katmanları, dosyalar arası ilişki, ölü kod); her bulgu düzeltilmeden önce kodda doğrulandı.
+
+**Kasma ve bellek**
+
+| Sorun | Düzeltme | Nerede |
+|---|---|---|
+| Uzaklaşınca ince yüzey dokuları bellekte kalıyordu (hesapla Dünya'da ~336 MB'a, Ay'da ~160 MB'a dek) | Uzak katman hemen gizlenir, uzakta kalırsa dokularını bırakır; yaklaşınca tarayıcı önbelleğinden döner | `tiles.js` `update`, `setEnabled` |
+| Film kapandıktan sonra ara hedefler duruyordu (1000 × 640'ta 48 MB; ekran büyüdükçe artar) | Kapanınca 0, açılınca tam boy | `scene.js` `resize` |
+| Canlı Gökyüzü açıkken uçan görev saniyede 66 kez hesaplanıyordu | 17 kez; görev aynı hızda ilerler, dönünce yine tam hız | `worker.js` `arka` |
+| Roket kartı sahneyi örterken arkadaki sahne tam hızda çiziliyordu | Arkadaki sahne durağan sayılır | `karehizi.js`, `app.js` |
+| Film kamerası 30 ms'lik basamaklarla ilerliyordu | Denetim adımları arasındaki süre eklenir (video dışa aktarımında da) | `cinema.js` `pose` |
+| Uydu modellerinin dönüşüm tamponu her karede bütünüyle yollanıyordu | Yalnız çizilen bölüm | `satinstancer.js` |
+| "Uydum" önizlemesi kesirli ekran yoğunluğunda her karede tuvalini yeniden kuruyordu | Boyut yalnız değişince | `usersatui.js` |
+| Görünmeyen asteroit yörüngesi, Ay yolu, kütle merkezi yolları ve değişmeyen saptırma yolları her karede hesaplanıyordu | Yalnız görünürken ya da değişince | `asteroids.js`, `scene.js`, `skyview.js`, `deflectui.js`, `satlayer.js` |
+
+**Tek kaynak**
+
+| Ortak iş | Tek yeri | Önceki yerleri |
+|---|---|---|
+| Sahne çizgisi kurma ve yazma | `cizgi.js` | dokuz dosya |
+| Harita karosu indirme ve önbellek sınırı | `karobellek.js` | `tiles.js`, `padground.js` |
+| Yoksa ana iş parçacığına düşen iş parçacığı | `iscisoru.js` `yedekliIsci` | `padground.js`, `osmbuildings.js` |
+| Ay görevinin nesnelerini gizleme | `scene.js` `gorevGizle` | `app.js`, `scene.js`, `skyview.js` |
+
+Hiç çağrılmayan işlevler, okunmayan alanlar, beslenip kullanılmayan gölgelendirici değişkenleri ve karşılığı olmayan stiller silindi.
+
+**Görüntü denetimi.** §24'teki yöntemle 21 sahne: çizgi ağırlıklı on sahne eklendi (Ay uyduları, kütle merkezi, yer izi, saptırma yolları, Lagrange, brifingler, Dünya–Ay görünümü, görev izi). İki fark var: Ay uydularının izi 45 sn'lik
+sabit noktalardan çizilir (aynı eğri, kenarda birkaç yüz piksel); yüzey sunucusuna erişilemediğinde çıkan uyarı, yüzey ayrıntısı gerekmeyen uzaklıkta artık görünmez.
+
+**Bilerek birleştirilmeyenler.** Farklı yerçekimi sabitleri ve yarıçaplar; sıcak döngülerdeki konum ilerletme; gezegen yörüngelerinin işlemcide çift duyarlıkla çıkarılması; güvenlik için ayrı duran kullanıcı modeli yükleyicisi.

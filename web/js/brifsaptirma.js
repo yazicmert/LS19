@@ -13,6 +13,7 @@ import { kmText, caDist, sizeText, dateLong, leadText, needText, sig, disruption
 import { rocketOf } from './rockets.js';
 import { fmt } from './format.js';
 import { t as tr } from './i18n.js';
+import { cizgiYap, cizgiYaz, cizgiDolu } from './cizgi.js';
 
 const SEEN = 'ls19.brifing.saptirma';
 const GEO_R = 42164;                                                          // yer eşzamanlı yörünge yarıçapı (km)
@@ -347,20 +348,17 @@ export class DeflectBrief extends BriefShell {
     if (!c.result && this.dui.paths && this.dui.hook) this.dui.paths = null;                  // sonuçtan dönünce eski senaryonun yolları kalmaz (yakın geçiş adımında da)
     if (!on) { if (this.lines) this.lines.g.visible = false; return; }
     if (!this.lines) {
-      const g = new THREE.Group(), mk = (n, col, op) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); l.frustumCulled = false; g.add(l); return l; };
-      const geo = mk(181, 0x8591a3, 0.55), moon = mk(181, 0xd9dee8, 0.35), path = mk(161, 0x5ee7ff, 0.95);
-      const a = geo.geometry.attributes.position.array; for (let k = 0; k <= 180; k++) { const q = 2 * Math.PI * k / 180; a[3 * k] = GEO_R * Math.cos(q); a[3 * k + 1] = GEO_R * Math.sin(q); a[3 * k + 2] = 0; }
-      geo.geometry.attributes.position.needsUpdate = true;
+      const g = new THREE.Group(), mk = (n, renk, opak) => cizgiYap(g, n, renk, { opak, derinlikYaz: false }), geo = mk(181, 0x8591a3, 0.55), moon = mk(181, 0xd9dee8, 0.35), path = mk(161, 0x5ee7ff, 0.95);
+      cizgiYaz(geo, Array.from({ length: 181 }, (_, k) => { const q = 2 * Math.PI * k / 180; return [GEO_R * Math.cos(q), GEO_R * Math.sin(q), 0]; }));
       g.renderOrder = 3; W.scene.add(g); this.lines = { g, geo, moon, path, mt: null, pk: null };
     }
     const L = this.lines; L.g.visible = true;
     if (L.mt == null || Math.abs(L.mt - x.t) > 86400) {                             // Ay'ın yörüngesi: şimdiki andan bir ay
-      const a = L.moon.geometry.attributes.position.array; for (let k = 0; k <= 180; k++) { const p = E.moonPos(x.t + 27.32 * 86400 * k / 180); a[3 * k] = p[0]; a[3 * k + 1] = p[1]; a[3 * k + 2] = p[2]; }
-      L.moon.geometry.attributes.position.needsUpdate = true; L.mt = x.t;
+      cizgiYaz(L.moon, Array.from({ length: 181 }, (_, k) => E.moonPos(x.t + 27.32 * 86400 * k / 180))); L.mt = x.t;
     }
     const P = showPath && this.path && this.path.ca === this.sel.ca ? this.path.pts : null;
     L.path.visible = !!P;
-    if (P && L.pk !== P) { const a = L.path.geometry.attributes.position.array, n = Math.min(161, P.length / 3); for (let k = 0; k < n * 3; k++) a[k] = P[k]; L.path.geometry.setDrawRange(0, n); L.path.geometry.attributes.position.needsUpdate = true; L.pk = P; }
+    if (P && L.pk !== P) { const n = Math.min(161, P.length / 3); L.path.geometry.attributes.position.array.set(P.slice(0, 3 * n)); cizgiDolu(L.path, n); L.pk = P; }
     const eye = W.eye; if (eye) L.g.position.set(-eye[0], -eye[1], -eye[2]);
   }
   clearScene() { if (this.lines) this.lines.g.visible = false; }

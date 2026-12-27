@@ -8,6 +8,7 @@
 //   · Çizim: duvarlar (dörtgenler) + çatı (ShapeUtils üçgenlemesi), tek birleştirilmiş geometri, köşe renkleri (OSM colour ya da açık gri), Lambert ışığı
 // Saf yardımcılar (tilesAround, ringArea, polygonsFromLayer, padXZ) Node'da sınanır: test/test_padground.js.
 import { decodeTile } from './mvt.js';
+import { yedekliIsci } from './iscisoru.js';
 import { inRect } from './kscmodels.js';
 import { destPoint, R_M } from './padground.js';
 
@@ -101,21 +102,8 @@ export async function fetchOsm(site, fetchFn, signal) {
   return { polys, tiles: out };
 }
 // paylaşılan iş parçacığı (osmwork.js); yoksa (kurulamadı, çöktü) null: yedek yol ana iş parçacığında aynı işlevlerle
-let osmW, osmSeq = 0, osmOwner = 0; const osmWait = new Map();
-function osmJob(msg) {
-  if (osmW === undefined) {
-    osmW = null;
-    try {
-      if (typeof Worker !== 'undefined') {
-        osmW = new Worker(new URL('./osmwork.js', import.meta.url), { type: 'module', name: 'ls19:osm' });
-        osmW.onmessage = (e) => { const f = osmWait.get(e.data.id); if (f) { osmWait.delete(e.data.id); f(e.data); } };
-        osmW.onerror = () => { osmW = null; for (const f of osmWait.values()) f(null); osmWait.clear(); };
-      }
-    } catch (e) { osmW = null; }
-  }
-  if (!osmW) return Promise.resolve(null);
-  const id = ++osmSeq; return new Promise((res) => { osmWait.set(id, res); osmW.postMessage({ ...msg, id }); });
-}
+let osmOwner = 0;
+const osmJob = yedekliIsci(() => new Worker(new URL('./osmwork.js', import.meta.url), { type: 'module', name: 'ls19:osm' }));
 // bina geometrisi (saf; iş parçacığında da: osmwork.js): duvarlar + çatı + yükseltilmiş taban, köşe rengi ve cephe koordinatı. y0s: çokgen başına zemin
 // yüksekliği (rampa düzeyine göre, m), rgbs: çokgen başına çatı rengi (sRGB; NaN = yok, p.rgb ya da OSM rengi). Döner: { pos, col, fac } (Float32Array)
 export function buildingArrays(THREE, polys, { exclude = [], y0s = null, rgbs = null } = {}) {
@@ -243,5 +231,5 @@ export class OsmBuildings {
     this.build(); return n;                                                        // eski ağ yenisi gelince değişir (setMesh): arada binalar kaybolmaz
   }
   set visible(v) { this.group.visible = v; }
-  dispose() { this.ctl.abort(); if (osmW) osmW.postMessage({ cmd: 'abort', owner: this.owner }); if (this.group.parent) this.group.parent.remove(this.group); if (this.mesh) { this.mesh.geometry.dispose(); this.mesh.material.dispose(); } }
+  dispose() { this.ctl.abort(); osmJob.bildir({ cmd: 'abort', owner: this.owner }); if (this.group.parent) this.group.parent.remove(this.group); if (this.mesh) { this.mesh.geometry.dispose(); this.mesh.material.dispose(); } }
 }

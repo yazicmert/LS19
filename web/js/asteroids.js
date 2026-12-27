@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { modelIndir } from './modeldoku.js';
 import * as E from './engine.js';
 import { NoktaBulutu } from './noktabulutu.js';
+import { cizgiYaz } from './cizgi.js';
 import { keplerHelio, AU, helioElements } from './deflect.js';
 import { placeScreenLabel, etiketYap } from './screenlabel.js';
 import { fold } from './arama.js';
@@ -299,7 +300,7 @@ export class AsteroidLayer extends NoktaBulutu {
       if (pv('GM')) { out.GM = +pv('GM'); out.GMsig = ps('GM'); }
       if (pv('extent')) out.extent = pv('extent');
       if (det.vi_data && det.vi_data.length) out.vi = det.vi_data.length;
-      out.detailOk = true; out.detailT = det.alindiT;
+      out.detailT = det.alindiT;
     } else if (det && det.hata) out.detailErr = true;
     else out.detailLoading = true;
     return out;
@@ -339,13 +340,12 @@ export class AsteroidLayer extends NoktaBulutu {
     if (vis && this.sel >= 0) {
       const [r] = this.helio(this.sel, t), p = [s[0] + r[0], s[1] + r[1], s[2] + r[2]];
       const nearOk = full || Math.hypot(...p) < 0.05 * AU;
-      if (!this.selOrbit || Math.abs(et - this.selOrbitEt) > 1800) {                                                   // bir tam yörünge (Güneş merkezli)
+      if (full && (!this.selOrbit || Math.abs(et - this.selOrbitEt) > 1800)) {                                                   // bir tam yörünge (Güneş merkezli)
         const el = this.elementsOf(this.sel), Pd = 365.25 * Math.pow(el.a, 1.5), pts = [];
         for (let k = 0; k <= 1024; k++) pts.push(keplerHelio(el, et + (k / 1024) * Pd * 86400)[0]);
         this.selOrbit = pts; this.selOrbitEt = et;
       }
-      this.yorungeCiz(this.selOrbit, eye, s);
-      this.selLine.visible = full;
+      this.selLine.visible = full; if (full) cizgiYaz(this.selLine, this.selOrbit, s, eye);
       if (nearOk) place(this.selLabel, p); else this.selLabel.style.display = 'none';
       const sh = this.shapeOf(this.sel), shGeo = sh ? this.shapeGeometry(sh) : null;
       const key = shGeo ? sh.key : null;

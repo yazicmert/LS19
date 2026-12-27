@@ -339,9 +339,9 @@ export class Cinema {
   constructor(host) {
     this.h = host; this.on = false; this.state = 'idle'; this.opts = { scale: 1 };
     this.q = new THREE.Quaternion(); this.qInit = false; this.cu = null;
-    this.i = -1; this.shot = null; this.shotT = 0; this.wall = 0; this.warpCmd = 1; this.lastSend = 0; this.lastStrip = 0; this.lastDeb = 0; this.paused = false; this.pending = null;
+    this.i = -1; this.shot = null; this.shotT = 0; this.wall = 0; this.warpCmd = 1; this.lastSend = 0; this.lastStrip = 0; this.paused = false; this.pending = null;
     this.run = 0; this.catchUp = null; this.askida = false; this.saved = null;
-    this.keyHandler = null; this.moveHandler = null; this.activeTimer = 0; this.timer = 0; this.lastStep = 0; this.lastPose = 0; this.dt = 0.016;
+    this.keyHandler = null; this.moveHandler = null; this.activeTimer = 0; this.timer = 0; this.lastStep = 0; this.lastPose = 0;
   }
   get ui() { return this.cu || (this.cu = new CineUI(this.h.root)); }
 
@@ -655,7 +655,7 @@ export class Cinema {
     if (s.dip || ui.dark > 0) ui.fade(0, this.state === 'wait' || this.state === 'post-asc' ? 900 : 520);
     this.state = 'run'; this.warpCmd = Math.max(1, Math.min(this.warpCmd, 2));
   }
-  startShotNoCatch(i) { this.ui.slate(null); this.beginShot(i); const s = this.shots[i]; if (s.flashIn && !this.reduced) this.ui.flash(); if (s.dip || true) this.ui.fade(0, 520); this.state = 'run'; }
+  startShotNoCatch(i) { this.ui.slate(null); this.beginShot(i); const s = this.shots[i]; if (s.flashIn && !this.reduced) this.ui.flash(); this.ui.fade(0, 520); this.state = 'run'; }
   // deneme: çekimi τ anında göster (sim o ana atlanır ve durur); beginShot + kart/şerit hemen
   // opts: start seçenekleri (cut: kurgu, fromDesk: Yapımcı masasından; Esc masaya döndürür), grp: id yerine bölüm (ilk çekimi)
   async preview(id, tau = 0.5, tOverride = null, opts = {}) {
@@ -783,9 +783,11 @@ export class Cinema {
   // kamera pozu (scene.cameraPose → CINE kipi)
   pose(x, info, W) {
     const s = this.shot; if (!s) return null;
-    const dur = this.durOf(s), tau = clamp(this.shotT / Math.max(0.1, dur), 0, 1), e = smooth(tau);
+    // denetim 30 ms'de bir yürür, kare her ekran yenilemesinde çizilir: aradaki süre eklenir (yoksa kamera basamak basamak ilerler)
+    const nowP = performance.now(), ara = this.state === 'run' && !this.paused && !this.askida ? clamp((nowP - this.lastStep) / 1000, 0, 0.25) : 0;
+    const dur = this.durOf(s), tau = clamp((this.shotT + ara) / Math.max(0.1, dur), 0, 1), e = smooth(tau);
     // yumuşatılmış yönelim (RCS/yönelim titremesi kamerayı sallamasın)
-    const nowP = performance.now(), dtf = Math.min(0.1, (nowP - this.lastPose) / 1000 || 0.016); this.lastPose = nowP;
+    const dtf = Math.min(0.1, (nowP - this.lastPose) / 1000 || 0.016); this.lastPose = nowP;
     if (W.attQ) { if (!this.qInit) { this.q.copy(W.attQ); this.qInit = true; } else this.q.slerp(W.attQ, 1 - Math.exp(-dtf / 0.35)); }
     const up = unit(sub(info.vehPos, info.central === 'M' ? info.rm : [0, 0, 0]));
     const c = { W, x, info, q: this.q, f: { up }, alt: this.alt(x, info), rE: norm(x.r), sat: this.satAt(x, info, W) };
@@ -802,7 +804,7 @@ export class Cinema {
     // el kamerası titreşimi: yakış sırasında hafif (tek sinüs toplamı)
     const sh = (s.shake || 0) * (isBurn(x) ? 1 : 0.2) * (this.reduced ? 0 : 1);
     if (sh > 0) {
-      const t = this.wall, n1 = Math.sin(t * 7.3) + 0.6 * Math.sin(t * 13.9 + 1.7), n2 = Math.sin(t * 6.1 + 0.5) + 0.6 * Math.sin(t * 15.3 + 2.3);
+      const t = this.wall + ara, n1 = Math.sin(t * 7.3) + 0.6 * Math.sin(t * 13.9 + 1.7), n2 = Math.sin(t * 6.1 + 0.5) + 0.6 * Math.sin(t * 15.3 + 2.3);
       const dir = sub(pose.target, pose.eye), len = norm(dir), r1 = unit(cross(dir, pose.up)), u1 = unit(cross(r1, dir));
       pose.target = add(pose.eye, add(dir, add(scale(r1, len * 0.0016 * sh * n1), scale(u1, len * 0.0016 * sh * n2))));
     }
@@ -856,13 +858,12 @@ export class Cinema {
     if (!this.on) return;
     const x = this.h.latest(); if (!x) return;
     this.reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.dt = dt;
     this.gercekAnlar(x);
     const ui = this.ui;
     // sekme gizli ve fizik duraklatılmış: gösterim de bekler (yoksa dönünce film, aracın henüz varmadığı sahnede olurdu)
     const askida = !this.opts.export && !!(this.h.hidden && this.h.hidden());
     if (askida !== this.askida) { this.askida = askida; if (this.audio && this.audio.suspend) this.audio.suspend(askida); }
-    if (askida) { this.dt = 0; return; }
+    if (askida) return;
     if (this.state === 'boot' || this.state === 'preview' || this.state === 'asc-boot') return;
     if (this.state === 'intro') { this.tickIntro(dt); return; }
     if (this.state === 'ascent') { this.tickAscent(dt); return; }
@@ -889,8 +890,7 @@ export class Cinema {
       }
       return;
     }
-    if (this.paused) { this.dt = 0; }
-    else this.wall += dt;
+    if (!this.paused) this.wall += dt;
     if (this.pending && this.wall >= this.pending.at) { const n = this.shots.indexOf(this.pending.shot); this.pending = null; this.startShot(n); }
     const s = this.shot; if (!s) return;
     if (this.state === 'ended') { this.tickCues(); this.strip(x); return; }
@@ -899,7 +899,7 @@ export class Cinema {
     // zaman hızı: ileri besleme (eğri türevi) + hata düzeltmesi; yakışta üst sınır
     const [Tn, dT] = s.f(tau), ff = dT / dur;                                       // dur süre ölçeğini zaten içerir (durOf)
     const err = Tn - x.t, wBurn = isBurn(x) ? 90 : Infinity;
-    if (isBurn(x)) { if (this.burnStart == null) this.burnStart = this.shotT; } else if (this.burnStart != null && this.shotT - this.burnStart > 0.5 && !s.keepBurn) { /* yakış bitti: burnT korunur (until bunu görür) */ }
+    if (isBurn(x)) { if (this.burnStart == null) this.burnStart = this.shotT; }          // yakış bitince burnT korunur (until bunu görür)
     const cx = { tau, shotT: this.shotT, burnT: this.burnStart != null ? this.shotT - this.burnStart : -1, sinceLand: this.landT != null ? this.shotT - this.landT : -1 };
     let w = s.wf ? s.wf(x, cx) : ff + err / 0.8;
     // yaklaşma sınırlayıcı: zaman hedefli çekimlerde kalan benzetim süresi / 0.45 s'den hızlı gidilmez (worker→ana iş parçacığı gecikmesi yüzünden hedef aşılmasın)

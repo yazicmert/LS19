@@ -56,13 +56,14 @@ let manual = { throttle: 0, mode: 'PRO', hold: null };
 let lastReal = 0, status = '', timer = null, sentEvents = 0;
 let manualClock = false;                                           // dışa aktarım (exporter.js): saat elle, her 'step' bir kare (dt s), fizik hedefe tam varır
 let nbody = true, forces = null, lastForces = -1e9;                // çözücü: true N-cisim (tek çerçeve), false etki küresi; kuvvet dökümü (~2 Hz)
-const TICK_MS = 1000 / 60, BEKLEME_MS = 500;
-// Saat: görev uçarken saniyede 60; duraklatılmışken durum değişmez, yalnız komuttan hemen sonra ve yarım saniyede bir bildirilir (öngörü, kuvvet dökümü).
+const TICK_MS = 1000 / 60, ARKA_MS = 66, BEKLEME_MS = 500;
+let arka = false;                                                   // Canlı Gökyüzü açık: görev uçmayı sürdürür ama ekranda değil
+// Saat: görev uçarken saniyede 60, ekranda değilken 15 (aynı uçuş, adım başına daha çok hesap payı); duraklatılmışken durum değişmez, yalnız komuttan hemen sonra ve yarım saniyede bir bildirilir (öngörü, kuvvet dökümü).
 // Eskiden duraklatılmış görev, Canlı Gökyüzü açıkken ve sekme gizliyken bile, iki iş parçacığını saniyede 60 kez uyandırıyordu: işlemci uykuya geçemiyordu.
 let timerMs = 0;
 function saat() {
   if (manualClock) return;
-  const ms = paused ? BEKLEME_MS : TICK_MS;
+  const ms = paused ? BEKLEME_MS : arka ? ARKA_MS : TICK_MS;
   if (timer && timerMs === ms) return;
   clearInterval(timer); timerMs = ms; timer = setInterval(tick, ms);
 }
@@ -212,7 +213,7 @@ function tick(step = null) {
   if (!paused && (!M.done || M.surf)) {                         // temastan sonra saat işlemeye devam eder: araç Ay yüzeyinde (M.surfaceAdvance), olay çizelgesi sürer
     let tTarget = tDisp + dtReal * wEff;
     if (!autoWarp && warpUntil != null) tTarget = Math.min(tTarget, Math.max(tDisp, warpUntil));         // sinematik sınır: ana iş parçacığı geç kalsa da olay atlanmaz
-    res = M.advance(tTarget, 12, manualCtrl, () => performance.now());
+    res = M.advance(tTarget, arka ? 48 : 12, manualCtrl, () => performance.now());
     // elle saat (dışa aktarım): ağır hesap (planlama) parça parça sürer; kare, fizik hedefe varınca biter (gerçek zaman yok, kare süresi değişmez)
     if (step) for (let k = 0; k < 100000 && M.P.s.t < tTarget - 1e-9 && (!M.done || M.surf); k++) { const t0 = M.P.s.t; res = M.advance(tTarget, 200, manualCtrl, () => performance.now()); if (res !== 'COMPUTE' && M.P.s.t <= t0) break; }
     if (res === 'COMPUTE') status = M.status;
@@ -251,6 +252,7 @@ function tick(step = null) {
 
 onmessage = (e) => {
   const d = e.data;
+  if (d.cmd === 'arka') { arka = !!d.on; komutSonrasi(); return; }          // görev kurulmadan önce de gelebilir
   if (!M && d.cmd !== 'init' && d.cmd !== 'design') return;
   switch (d.cmd) {
     case 'init':

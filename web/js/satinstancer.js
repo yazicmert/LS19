@@ -215,18 +215,17 @@ export class SatInstancer {
         if (d < re.show * 1.3) this.realNear.push(re.entry);
         if (active && active(re.entry.uid)) continue;
       }
-      if (fam.n + fam.nLo >= MAX_INST) continue;
       const j = 3 * i, x0 = P[j], y0 = P[j + 1], z0 = P[j + 2], rr = x0 * x0 + y0 * y0 + z0 * z0, q3 = -mu / (rr * Math.sqrt(rr)), k = q3 * half;
       let px = x0 + V[j] * dt + x0 * k, py = y0 + V[j + 1] * dt + y0 * k, pz = z0 + V[j + 2] * dt + z0 * k;
       if (exact && d < EXACT_DIST && nExact < MAX_EXACT) {
         const q = exact(i); if (q) { px = q[0]; py = q[1]; pz = q[2]; d = Math.sqrt((px - e0) ** 2 + (py - e1) ** 2 + (pz - e2) ** 2); nExact++; }
       }
-      const s = 0.001 * Math.max(1, d * theta / fam.sizeKm);                   // gerçek ölçek x büyütme (m -> km: 0,001)
-      const lo = d * theta / fam.sizeKm > LOD_Q, im = lo ? fam.lo : fam.im, o = 16 * (lo ? fam.nLo++ : fam.n++);
+      const buyut = d * theta / fam.sizeKm, s = 0.001 * Math.max(1, buyut);     // gerçek ölçek x büyütme (m -> km: 0,001)
+      const lo = buyut > LOD_Q, im = lo ? fam.lo : fam.im, o = 16 * (lo ? fam.nLo++ : fam.n++);
       yonMatrisi(im.instanceMatrix.array, o, px, py, pz, V[j] + q3 * x0 * dt, V[j + 1] + q3 * y0 * dt, V[j + 2] + q3 * z0 * dt, s, e0, e1, e2);
       total++; if (d > far) far = d;
     }
-    for (const f2 of this.fam.values()) for (const [im, c] of [[f2.im, f2.n], [f2.lo, f2.nLo]]) { im.count = c; im.visible = c > 0; if (c) im.instanceMatrix.needsUpdate = true; }
+    for (const f2 of this.fam.values()) for (const [im, c] of [[f2.im, f2.n], [f2.lo, f2.nLo]]) { im.count = c; im.visible = c > 0; if (c) { const M = im.instanceMatrix; M.clearUpdateRanges(); M.addUpdateRange(0, 16 * c); M.needsUpdate = true; } }          // yalnız çizilenler yollanır
     this.count = total; this.group.visible = total > 0;
     // MAX_INST dolduysa en uzak modelin ötesi nokta kalır; dolmadıysa MAX_DIST'e kadar her şey model
     this.hideRadius = ord.length >= MAX_INST ? far : MAX_DIST;

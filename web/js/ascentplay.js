@@ -138,7 +138,7 @@ export class AscentPlayer {
     if (!A) return false;
     const site = { lat: L.lat ?? LEGACY_SITE.lat, lon: L.lon ?? LEGACY_SITE.lon };
     this.path = buildAscent({ site, tLaunch: L.t_launch, ins, icrfToItrf: this.E.earthIcrfToItrf, rE: this.E.R_E, veh: A.veh, tInsReal: A.tIns, inc: D.inc });
-    this.events = scaleEvents(A.events, A.tIns, this.path.T); this.A = A; this.rk = rk; this.ad = rk.arac || rk.name; this.base = base;
+    this.events = scaleEvents(A.events, A.tIns, this.path.T); this.A = A; this.ad = rk.arac || rk.name; this.base = base;
     this.t = L.t_launch + (opts.from ?? -10); this.lastMsg = '';
     this.send({ cmd: 'pause', on: true });
     const cam = this.camRef = this.world.cam; this.camPrev = { mode: cam.mode, auto: cam.auto, dist: cam.dist, el: cam.el, az: cam.az };
@@ -157,7 +157,7 @@ export class AscentPlayer {
     try { await this.world.setAscent(ascentSpec(rk, { ...site, name: L.site })); if (yuk.iptal) await this.world.setAscent(null); }
     finally { this.starting = null; if (yuk.iptal) this.kameraDon(); yuk.bitti(); }
     if (yuk.iptal) return null;
-    this.debris = []; this.debId = 0; this.done = new Set(); this.prevCut = 0; this.hiddenNow = [];
+    this.debris = []; this.debId = 0; this.done = new Set(); this.prevCut = 0;
     this.active = true; this.lastEv = null; this.qShown = false; this.buildTele();      // model yüklendikten sonra oynamaya başla
     if (!this.quiet) {
       this.bar.hidden = false; this.syncBar();
@@ -232,7 +232,7 @@ export class AscentPlayer {
     const nSep = (this.A.events || []).filter((e) => e.cut != null && real >= e.t).length;                // kademe süzülmesinde de doğru kademe
     this.updTele(real, met, hG, vRel, met < 0 ? 'GERİ SAYIM' : `${nSep + 1}. KADEME`, shot, X);
     this.world.ascentFrame({ cut, hidden, thr: thrNow, h, pAmb: atmosphere(h).p, sunUp, prop: (this.A.props || [])[st], shot, met: real, dtFlight: dts * k0, q: s.q || 0,
-      sunDir: sd.map((c) => c / sn), upV: up,
+      sunDir: sd.map((c) => c / sn),
       pad: { pos: padP.pos, east, north, up: pu, dr },
       debris: this.debris.map((d) => ({ id: d.id, lo: d.lo, hi: d.hi, part: d.part, hidden: d.hidden, r: this.drawR(d.r), q: qMul(d.q0, half(d.spin * d.age * 0.02)) })) });
     // canlandırma gerçek zamanlıdır (tasarım roketin kendi giriş süresini kullanır: design.js ascentTime); eski bir tasarımda süre farklıysa gerçek uçuş zamanı da yazılır

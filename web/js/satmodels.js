@@ -118,7 +118,7 @@ export class SatModels {
       let lit = true;
       if (!lead.o.e.m && sunDir) { const a = lead.p[0] * sunDir[0] + lead.p[1] * sunDir[1] + lead.p[2] * sunDir[2];
         lit = !(a < 0 && Math.hypot(lead.p[0] - a * sunDir[0], lead.p[1] - a * sunDir[1], lead.p[2] - a * sunDir[2]) < 6378); }
-      fillI = lit ? 0.35 : 1.1; this.leadLit = lit;
+      fillI = lit ? 0.35 : 1.1;
     }
     this.fill.intensity = fillI;
     return any;

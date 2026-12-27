@@ -74,5 +74,4 @@ export class Attitude {
   copy() { const o = Object.create(Attitude.prototype); o.q = this.q.slice(); return o; }
   set(q) { this.q = q.slice(); }
   // ekseni (yuvarlanmayı koruyarak, en kısa yayla) hemen cmd'ye getir: temas sonrası bacaklar üstünde dik durma gibi kinematik olaylar için
-  snapTo(cmd) { const a = this.axis(), c = unit(cmd), th = vAngle(a, c); if (th > 1e-12) this.q = qNormalize(qMul(qSwing(a, c, this.q, th), this.q)); }
 }

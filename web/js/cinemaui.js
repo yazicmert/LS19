@@ -14,7 +14,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 
 export class CineUI {
   constructor(parent) {
-    this.parent = parent; this.timers = new Set(); this.cache = {}; this.numbers = [];
+    this.timers = new Set(); this.cache = {};
     const root = this.root = el('div', 'cine', '');
     root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Sinematik gösterim');
     root.innerHTML = `
@@ -63,7 +63,7 @@ export class CineUI {
   leave(instant = false) {
     this.clearTimers();
     this.root.classList.remove('on'); document.body.classList.remove('cine-on');
-    this.cards.textContent = ''; this.numbers = []; this.tags([]); this.credit(''); clearTimeout(this.cueT); if (this.f.cue) this.f.cue.classList.remove('in');
+    this.cards.textContent = ''; this.tags([]); this.credit(''); clearTimeout(this.cueT); if (this.f.cue) this.f.cue.classList.remove('in');
     this.fade(0, 0); this.slate(null); this.intro(null); this.end(null); this.cache = {};
     if (instant) this.root.classList.remove('live'); else this.leaveT = this.after(700, () => this.root.classList.remove('live'));
   }

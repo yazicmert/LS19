@@ -6,6 +6,7 @@ import * as P from './passes.js';
 import * as EO from './earth.js';
 import { placeScreenLabel, ortulu, etiketYap, halkaIsareti } from './screenlabel.js';
 import { t as tr } from './i18n.js';
+import { cizgiYap, cizgiYaz } from './cizgi.js';
 import { standartKadir } from './parlaklik.js';
 import { saat, fark, dilimGecerli } from './gecissaati.js';
 
@@ -170,8 +171,7 @@ export class Tracker {
     const color = this.colorOf(id);
     const sprite = halkaIsareti(this.scene, { renk: color, boy: 0.016, sira: 12, ...HALKA });
     // yer izi ve kapsama dairesi Dünya'ya bağlı eksenlerde (ECF, km) tutulur; her karede yalnız nesnenin konumu ve dönüşü verilir
-    const line = (n, op) => { const l = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)),
-      new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false })); l.frustumCulled = false; l.visible = false; this.scene.add(l); return l; };
+    const line = (n, opak) => cizgiYap(this.scene, n, color, { opak, gorunur: false });
     it = { color, sprite, label: etiketYap(this.labelsEl, 'lbl lbl-watch'), track: line(P.IZ_EN_COK + 1, 0.95), trackPast: line(P.IZ_EN_COK + 1, 0.35), foot: line(129, 0.7), izMs: null, izRec: null, izP: 0, iz: null };
     it.label.style.color = '#' + color.toString(16).padStart(6, '0');
     this.items.set(id, it); return it;
@@ -188,8 +188,7 @@ export class Tracker {
     const place = (d, p, dy = 12) => placeScreenLabel(d, p, eye, camera, canvas, dy);
     // Dünya'yla birlikte dönen çizgi: ECF noktaları -> ICRF, kameraya göre
     const [a, b, c] = Mi, don = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1));
-    const setLine = (l, pts) => { const A = l.geometry.attributes.position; for (let k = 0; k < pts.length; k++) A.setXYZ(k, pts[k][0], pts[k][1], pts[k][2]); A.needsUpdate = true;
-      l.geometry.setDrawRange(0, pts.length); l.visible = pts.length > 1; l.position.set(-eye[0], -eye[1], -eye[2]); l.quaternion.copy(don); };
+    const yerCiz = (l, pts) => { cizgiYaz(l, pts); l.visible = pts.length > 1; l.position.set(-eye[0], -eye[1], -eye[2]); l.quaternion.copy(don); };
     const Mt = this.watch.length && !far ? EO.temeToIcrf(E.jdTdb(t)) : null;     // işaret modelle ve uydu noktasıyla aynı dönüşümde
     const keep = new Set(this.watch), yerden = !!this.sats.obsView;                   // yerden bakış: ufkun altındaki uydu ve Dünya üstündeki izler çizilmez
     for (const id of this.items.keys()) if (!keep.has(id)) this.sil3b(id);
@@ -207,7 +206,7 @@ export class Tracker {
           const gt = P.groundTrack(rec, ms); it.izMs = ms; it.izRec = rec; it.izP = gt.P; it.iz = gt.pts;
         }
         const ecf = P.eciToEcf(pv.p, P.gmst(ms)), { gecmis, gelecek } = P.izBol(it.iz, ms, P.izNoktasi(ecf));
-        setLine(it.trackPast, gecmis); setLine(it.track, gelecek); setLine(it.foot, P.footprint(ecf));
+        yerCiz(it.trackPast, gecmis); yerCiz(it.track, gelecek); yerCiz(it.foot, P.footprint(ecf));
       } else { it.track.visible = it.trackPast.visible = it.foot.visible = false; }
     }
     // gözlemci

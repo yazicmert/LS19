@@ -107,7 +107,7 @@ check('Ay\'da yer seçme: altı yer işaretli, Nereye adımında işarete dokunu
   /this\.placePin\('s:' \+ k/.test(br) && /n\.onclick = o\.pick \|\| null/.test(br) && /W\.moonU\.sunDir\.value\.set/.test(br) && /button\.brief-pin\.pick \{ pointer-events: auto/.test(css));
 check('görüntü kaydırma: cisim kartın arkasında kalmaz (masaüstü sağa, telefon yukarı); kapanınca kalkar; telefonda liste tam ekrana büyür',
   /cam\.setViewOffset\(w, h, ox, oy, w, h\)/.test(br) && /this\.viewOffset\(this\.h\.world, true\)/.test(br) && /\.brief-step\.full \{/.test(css) && /class="brief-grab"/.test(br));
-check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), Dünya kayan başlangıç noktasında', /for \(const part of real \|\| profilePath\(key\)\)/.test(br) && /this\.path3d\.g\.position\.set\(-eye\[0\], -eye\[1\], -eye\[2\]\)/.test(br));
+check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), Dünya kayan başlangıç noktasında', /for \(const part of real \? livePath\(key, row\.path\) : profilePath\(key\)\)/.test(br) && /this\.path3d\.g\.position\.set\(-eye\[0\], -eye\[1\], -eye\[2\]\)/.test(br));
 }
 
 // ---------------------------------------------------------------- 5) video analizi düzeltmeleri

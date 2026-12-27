@@ -1,6 +1,7 @@
 // Saptırma laboratuvarı (Laboratuvar › Asteroit saptırma): 1 Hedef → 2 Yakın geçiş → 3 İtki → 4 Sonuç.
 // Hesap deflectwork.js iş parçacığında (DeflectEngine); bu dosya yalnız arayüz, grafikler ve 3B yollar. Metin/karar mantığı: labtext.js (Node'da sınanır).
-import * as THREE from 'three';
+import { cizgiYap, cizgiDolu } from './cizgi.js';
+import { placeScreenLabel } from './screenlabel.js';
 import * as E from './engine.js';
 import { AU, R_E, massOf, ngFromSbdb, tractorForce } from './deflect.js';
 import { CLASS_TR } from './asteroids.js';
@@ -43,9 +44,7 @@ export class DeflectUI {
     $('#dfDart').textContent = dartNote();
     this.buildQuick(); this.renderLeads(); this.refresh(); this.setStep(1);
     // 3B yollar (Dünya merkezli)
-    const line = (c, op) => { const l = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(260 * 3), 3)),
-      new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: op, toneMapped: false })); l.frustumCulled = false; l.visible = false; world.scene.add(l); return l; };
-    this.pathN = line(0xd8dde6, 0.8); this.pathD = line(0xff8a3d, 0.95);
+    this.pathN = cizgiYap(world.scene, 260, 0xd8dde6, { opak: 0.8, gorunur: false }); this.pathD = cizgiYap(world.scene, 260, 0xff8a3d, { opak: 0.95, gorunur: false });
     this.lblN = mk('div', 'lbl lbl-df', 'nominal'); this.lblD = mk('div', 'lbl lbl-df2', 'saptırılmış');
     for (const l of [this.lblN, this.lblD]) { l.style.display = 'none'; $('#labels').appendChild(l); }
   }
@@ -739,17 +738,14 @@ export class DeflectUI {
     const P = this.paths, vis = !!eye && !!P && document.body.dataset.exp === 'saptirma' && this.world.cam.mode !== 'SOLAR' && this.world.cam.mode !== 'OBS';
     this.pathN.visible = this.pathD.visible = vis;
     if (!vis) { this.lblN.style.display = this.lblD.style.display = 'none'; return; }
-    for (const [l, arr, lbl] of [[this.pathN, P.N, this.lblN], [this.pathD, P.D, this.lblD]]) {
-      const a = l.geometry.attributes.position.array, n = arr.length / 3;
-      let best = 0, bd = Infinity;
-      for (let k = 0; k < n; k++) {
-        a[3 * k] = arr[3 * k] - eye[0]; a[3 * k + 1] = arr[3 * k + 1] - eye[1]; a[3 * k + 2] = arr[3 * k + 2] - eye[2];
-        const dd = Math.hypot(arr[3 * k], arr[3 * k + 1], arr[3 * k + 2]); if (dd < bd) { bd = dd; best = k; }
+    // yollar Dünya merkezli bir kez yazılır, her karede yalnız çizginin yeri değişir; ad yolun Dünya'ya en yakın noktasında
+    for (const [l, arr, lbl, dy] of [[this.pathN, P.N, this.lblN, 10], [this.pathD, P.D, this.lblD, -22]]) {
+      if (l.userData.arr !== arr) {
+        const n = arr.length / 3; let bd = Infinity;
+        for (let k = 0; k < n; k++) { const q = arr.slice(3 * k, 3 * k + 3), d = Math.hypot(...q); if (d < bd) { bd = d; l.userData.yakin = q; } }
+        l.geometry.attributes.position.array.set(arr); cizgiDolu(l, n); l.userData.arr = arr;
       }
-      l.geometry.setDrawRange(0, n); l.geometry.attributes.position.needsUpdate = true;
-      const v = new THREE.Vector3(arr[3 * best] - eye[0], arr[3 * best + 1] - eye[1], arr[3 * best + 2] - eye[2]).project(this.world.camera);
-      if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) lbl.style.display = 'none';
-      else { lbl.style.display = 'block'; lbl.style.transform = `translate(${((v.x + 1) / 2) * this.world.canvas.clientWidth}px, ${((1 - v.y) / 2) * this.world.canvas.clientHeight - (lbl === this.lblN ? 10 : -22)}px) translate(-50%, -100%)`; }
+      l.position.set(-eye[0], -eye[1], -eye[2]); placeScreenLabel(lbl, l.userData.yakin, eye, this.world.camera, this.world.canvas, dy);
     }
   }
 }

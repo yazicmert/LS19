@@ -15,6 +15,7 @@ import { DV_NAMES } from './dvbudget.js';
 import { fmt } from './format.js';
 import { sayiAlani } from './sayialan.js';
 import { ns, ew, t as tr, UNIT } from './i18n.js';
+import { cizgiYap, cizgiYaz } from './cizgi.js';
 
 const SEEN = 'ls19.brifing';
 const utc = (t) => E.utcString(t).slice(0, 16).replace('T', ' ') + ' UTC';
@@ -43,7 +44,7 @@ const LANDER_FIELDS = [['dry', 'Kuru kütle', 'kg'], ['tank', 'Yakıt kapasitesi
 const GERI_INEN = new Set(['F9', 'FH']);                                             // kapasitesi iticilerin kurtarıldığı uçuş için olan roketler (rockets.js ref)
 const ROCKET_STARTS = ROCKET_IDS.filter((id) => tliCapacity(id) > 0).map((id) => { const r = ROCKETS[id], st = r.stage; return { id, t: r.name, spec: { dry: st.dry, tank: st.tank, T: st.T, isp: st.isp, P: Math.round(tliCapacity(id)) } }; });
 // brifingde gizlenen sahne çizgileri (araç izi, yörüngeler, eksenler, meridyenler, işaretler)
-const HIDE = ['trailLineE', 'trailLineM', 'osc', 'stageOsc', 'haloPath', 'moonPath', 'siteMarker', 'embEarth', 'embMoon', 'embMarker', 'earthAxis', 'moonAxis', 'earthMer', 'moonMer'];
+const HIDE = ['trailLineE', 'trailLineM', 'osc', 'haloPath', 'moonPath', 'siteMarker', 'embEarth', 'embMoon', 'embMarker', 'earthAxis', 'moonAxis', 'earthMer', 'moonMer'];
 
 export class Briefing extends BriefShell {
   // host: { world, ui, latest(), defs(), design(sel) → Promise<void> (tasarımı başlatır), launch(how), current() → seçimlerin şimdiki hâli, preload(roket), live(…), padOf(roket), onClose() }
@@ -404,17 +405,14 @@ export class Briefing extends BriefShell {
   drawPath(key, x = null, rm = null) {
     const W = this.h.world;
     if (!key || !x) { if (this.path3d) { W.scene.remove(this.path3d.g); this.path3d.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.path3d = null; } return; }
-    const row = this.liveState && this.liveState.rows[key], real = row && row.path ? livePath(key, row.path) : null, pk = key + (real ? '*' : '');
+    const row = this.liveState && this.liveState.rows[key], real = !!(row && row.path && row.path.length), pk = key + (real ? '*' : '');
     if (!this.path3d || this.path3d.key !== pk || Math.abs(this.path3d.t - x.t) > 3600) {
       this.drawPath(null);
       const vm = E.moonVel(x.t), D = Math.hypot(...rm), xx = unit(rm), zz = unit(E.cross(rm, vm)), yy = E.cross(zz, xx);
       const g = new THREE.Group(), COL = { park: 0x8591a3, raise: 0x8591a3, moon: 0xd9dee8, transfer: 0x5ee7ff, halo: 0xf5b93a };
-      for (const part of real || profilePath(key)) {
-        const pos = new Float32Array(part.pts.length * 3);
-        part.pts.forEach((q, i) => { for (let k = 0; k < 3; k++) pos[i * 3 + k] = (q[0] * xx[k] + q[1] * yy[k] + q[2] * zz[k]) * D; });
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        const ln = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: COL[part.kind] || 0xffffff, transparent: true, opacity: part.kind === 'transfer' || part.kind === 'halo' ? 0.95 : 0.6, depthWrite: false, toneMapped: false }));
-        ln.frustumCulled = false; g.add(ln);
+      for (const part of real ? livePath(key, row.path) : profilePath(key)) {
+        const yol = part.pts.map((q) => [0, 1, 2].map((k) => (q[0] * xx[k] + q[1] * yy[k] + q[2] * zz[k]) * D));
+        cizgiYaz(cizgiYap(g, yol.length, COL[part.kind] || 0xffffff, { opak: part.kind === 'transfer' || part.kind === 'halo' ? 0.95 : 0.6, derinlikYaz: false }), yol);
       }
       g.renderOrder = 3; W.scene.add(g); this.path3d = { key: pk, t: x.t, g };
     }

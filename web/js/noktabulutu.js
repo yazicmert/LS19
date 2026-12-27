@@ -4,6 +4,7 @@
 //   - fareyle seçim (gölgelendiriciyle aynı ilerletme) ve seçili cismin halkası, etiketi, yörünge çizgisi
 import * as THREE from 'three';
 import { KonumPlani } from './konumplani.js';
+import { cizgiYap } from './cizgi.js';
 import { etiketYap, halkaIsareti } from './screenlabel.js';
 
 // ek: katmanın kendi uniform ve öznitelikleri; boy: nokta boyu (px), gorunur: çizilsin mi, isik: 0–1 (soluk). Kullanabildikleri: p (cisim, km), mv (kameradan), d (uzaklık), s (grup boyu)
@@ -56,9 +57,7 @@ export class NoktaBulutu {
     this.geo = new THREE.BufferGeometry();
     this.points = new THREE.Points(this.geo, this.mat); this.points.frustumCulled = false; this.points.renderOrder = o.sira; this.points.visible = false; scene.add(this.points);
     const { renk, sinif, nokta, opak, halka } = o.secili;
-    this.selLine = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(nokta * 3), 3)),
-      new THREE.LineBasicMaterial({ color: renk, transparent: true, opacity: opak, toneMapped: false }));
-    this.selLine.frustumCulled = false; this.selLine.visible = false; scene.add(this.selLine);
+    this.selLine = cizgiYap(scene, nokta, renk, { opak, gorunur: false });
     this.selLabel = etiketYap(labelsEl, sinif);
     this.selRing = halkaIsareti(scene, { renk, boy: 0.02, sira: 11, cizgi: halka }); this.selRing.visible = false;
   }
@@ -98,12 +97,6 @@ export class NoktaBulutu {
       const q = ekran(x, y, z); if (!q) continue;
       const d2 = (q[0] - mx) ** 2 + (q[1] - my) ** 2; if (d2 <= yaricap * yaricap) f(i, d2, x, y, z);
     }
-  }
-  // seçili cismin yörünge çizgisi: noktalar (km) merkez cisme göre
-  yorungeCiz(noktalar, eye, merkez = [0, 0, 0]) {
-    const at = this.selLine.geometry.attributes.position, a = at.array, k = [merkez[0] - eye[0], merkez[1] - eye[1], merkez[2] - eye[2]];
-    noktalar.forEach((q, i) => { for (let j = 0; j < 3; j++) a[3 * i + j] = q[j] + k[j]; });
-    this.selLine.geometry.setDrawRange(0, noktalar.length); at.needsUpdate = true;
   }
   seciliGizle() { this.selLine.visible = false; this.selRing.visible = false; this.selLabel.style.display = 'none'; }
 }

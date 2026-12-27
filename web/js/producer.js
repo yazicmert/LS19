@@ -55,7 +55,6 @@ export const OPT = {
   cMove: ['none', 'left', 'right', 'in', 'out', 'rise', 'orbit'],
 };
 export const LEN_K = { short: 0.6, normal: 1, long: 1.6 };
-export const TEMPO = [0.5, 2];
 // sayısal ayarlar: [alt, üst, adım]
 export const RANGE = { tempo: [0.5, 2, 0.05], hSize: [0.6, 1.6, 0.05], tSize: [0.7, 1.5, 0.05], hold: [0.5, 2, 0.1],
   cAz: [-180, 180, 1], cEl: [-30, 85, 1], cDist: [12, 3000, 1], cFov: [12, 80, 1], cYaw: [-20, 20, 1], cShake: [0, 1, 0.05] };

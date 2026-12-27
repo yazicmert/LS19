@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { NoktaBulutu, ekranaIzdusum } from './noktabulutu.js';
+import { cizgiYap, cizgiYaz } from './cizgi.js';
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
 import * as PS from './passes.js';
@@ -223,7 +224,7 @@ export class SatLayer extends NoktaBulutu {
       this.listeKur(d.n, d.groups); this.groups = d.groups; this.names = d.n ? d.names.split('\n') : []; this.ids = d.ids; this.epochMs = d.epochMs;
       this.counts = SAT_GROUPS.map((_, i) => d.groups.reduce((s, g) => s + (g === i), 0));
       this.info = { status: 'hazır' }; this.changed();
-      this.satrecs = null; this.idIndex = null;
+      this.idIndex = null;
       // gerçek 3B modeli olan uydular (yakınlaşınca çizilir)
       this.modelEntries = [];
       for (const [i, key] of d.models) this.modelEntries.push({ uid: 'e' + this.ids[i], id: +this.ids[i], key, name: this.names[i] });          // aile ve model anahtarları iş parçacığından (sats.js)
@@ -260,9 +261,7 @@ export class SatLayer extends NoktaBulutu {
         m.rows = d.satirlar.map((row) => ({ t: E.tFromJdTdb(row[0]), r: row.slice(1, 4), v: row.slice(4, 7) }));
         m.status = 'hazır';
         m.sprite = halkaIsareti(this.scene, { renk: 0xff9ee8, boy: 0.013, sira: 11, cizgi: 7 }); m.label = etiketYap(this.labelsEl, 'lbl lbl-msat', m.name);
-        m.trail = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(200 * 3), 3)),
-          new THREE.LineBasicMaterial({ color: 0xff9ee8, transparent: true, opacity: 0.55, toneMapped: false }));
-        m.trail.frustumCulled = false; this.scene.add(m.trail);
+        m.trail = cizgiYap(this.scene, 200, 0xff9ee8, { opak: 0.55 });
         if (MOON_MODELS[m.name]) { this.moonModelEntries.push({ uid: 'm' + m.name, m, key: MOON_MODELS[m.name], name: m.name, center: (tt) => E.moonPos(tt) }); this.models.setEntries([...this.modelEntries, ...this.moonModelEntries]); }
       } catch (err) { m.fail = true; m.status = err instanceof TypeError ? 'veri alınamadı (bağlantı)' : 'veri alınamadı'; } finally { if (key === this.moonKey) this.changed(); }
     };
@@ -379,7 +378,7 @@ export class SatLayer extends NoktaBulutu {
           this.selOrbitT = t; const ms = E.utcMsFromT(t);
           this.selOrbitPts = []; for (const m of PS.turAnlari(this.selRec, ms)) { const q = this.selPos(t + (m - ms) / 1000); if (q) this.selOrbitPts.push(q); }
         }
-        this.yorungeCiz(this.obsView ? ufukUstu(this.selOrbitPts, eye) : this.selOrbitPts, eye); this.selLine.visible = true;
+        cizgiYaz(this.selLine, this.obsView ? ufukUstu(this.selOrbitPts, eye) : this.selOrbitPts, undefined, eye); this.selLine.visible = true;
         this.selRing.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
         this.selRing.visible = !this.models.active('e' + this.ids[this.sel]) && !(this.obsView && arkada);
       } else this.seciliGizle();
@@ -407,10 +406,10 @@ export class SatLayer extends NoktaBulutu {
       place(m.label, p, 10);
       const dm = Math.hypot(rm[0] - eye[0], rm[1] - eye[1], rm[2] - eye[2]);
       if (Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) < 40 || dm > 60000 || ortulu(p, eye, rm, E.R_M) || ortulu(p, eye)) m.label.style.display = 'none';   // uzaktan etiketler üst üste biner
-      // son ~2 saatlik iz (Ay'a göre)
-      const a = m.trail.geometry.attributes.position.array; let k = 0;
-      for (let j = 0; j < 200; j++) { const q = this.moonState(m, t - (199 - j) * 45); if (!q) continue; a[k * 3] = rm[0] + q[0] - eye[0]; a[k * 3 + 1] = rm[1] + q[1] - eye[1]; a[k * 3 + 2] = rm[2] + q[2] - eye[2]; k++; }
-      m.trail.geometry.setDrawRange(0, k); m.trail.geometry.attributes.position.needsUpdate = true;
+      // son ~2,5 saatlik iz (Ay'a göre, 45 s'de bir nokta; ucu uydunun kendisi): noktalar yalnız yeni nokta gerekince hesaplanır
+      const son = Math.floor(t / 45);
+      if (m.izSon !== son) { m.izSon = son; m.iz = []; for (let j = son - 198; j <= son; j++) { const q = this.moonState(m, j * 45); if (q) m.iz.push(q); } }
+      cizgiYaz(m.trail, [...m.iz, rs], rm, eye);
     }
   }
 }

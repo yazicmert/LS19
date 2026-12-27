@@ -130,7 +130,10 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   check('bellek: uzun gezintide parça sayısı sınırda kalır (yüklenen parça atılabilir)', L.okCount > 400 && L.cache.size <= 130 && L.meshes.size <= 130, `inen ${L.okCount}, bellekte ${L.cache.size}`);
   L.setEnabled(false); T += RELEASE_MS + 1; L.setEnabled(false);
   check('bellek: kapalı kalan katman dokularını bırakır', L.cache.size === 0 && L.meshes.size === 0 && L.group.children.length === 0);
-  L.setEnabled(true); await kos(L, 5, sabit); check('bellek: yeniden açılınca sürer', L.stats.drawn > 10);
+  await kos(L, 5, sabit); check('bellek: yeniden açılınca sürer', L.stats.drawn > 10);
+  await kos(L, 1, () => yon(41, 29).multiplyScalar(60 * R)); check('bellek: uzaklaşınca parçalar hemen gizlenir', L.group.children.every((m) => !m.visible) && L.stats.drawn === 0 && L.cache.size > 0);
+  await kos(L, RELEASE_MS / 1000 + 1, () => yon(41, 29).multiplyScalar(60 * R)); check('bellek: uzakta kalan katman da dokularını bırakır', L.cache.size === 0 && L.group.children.length === 0);
+  await kos(L, 5, sabit); check('bellek: yaklaşınca geri gelir', L.stats.drawn > 10);
   kip = 'ok'; L = kat(); await kos(L, 20, sabit); const n0 = L.reqs.length; await kos(L, 20, sabit);
   check('duran kamerada bir sonraki seviye istenmez', L.reqs.length === n0 && L.okCount < 2 * L.stats.drawn, `${n0} istek, ${L.stats.drawn} parça çizili`);
   kip = 'ağ'; L = kat(); await kos(L, 300, sabit);

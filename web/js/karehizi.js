@@ -29,11 +29,12 @@ export class KareHizi {
   get seyrek() { return this.n > 1 && this.hal !== 'tam'; }
 }
 
-// sahnenin hâli → 'tam' | 'sakin' | 'dingin'. d: { akiyor (yüzey parçaları, kamera geçişi, bulutların belirmesi, açılış, dışa aktarım, film, kalkış), brifing, gorev (görev motoru mu),
+// sahnenin hâli → 'tam' | 'sakin' | 'dingin'. d: { akiyor (yüzey parçaları, kamera geçişi, bulutların belirmesi, açılış, dışa aktarım, film, kalkış), kart (roket kartı sahneyi örtüyor), brifing, gorev (görev motoru mu),
 // ucuyor (görev oynuyor), bitti (araç indi, saat işliyor), hiz (gökyüzü saatinin hızı; duraklatılmışsa 0), merkez (ana sayfa), kamera, uzaklik (km) }
 const UZAK = { EARTH: 12000, MOON: 4000, SYSTEM: 0, EMB: 9000, SOLAR: 0 };          // km: bu uzaklıktan ötede gerçek hızda uydular ve yüzey saniyede birkaç pikselden az kayar
 export function sahneHali(d) {
   if (d.akiyor) return 'tam';
+  if (d.kart) return 'dingin';
   if (d.brifing) return d.gorev && d.ucuyor ? 'tam' : 'sakin';
   if (d.gorev) return !d.ucuyor ? 'dingin' : d.bitti ? 'sakin' : 'tam';
   if (d.hiz !== 0 && d.hiz !== 1) return 'tam';

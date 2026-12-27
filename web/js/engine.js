@@ -115,7 +115,6 @@ export function liveProvider(L, EO, IDX) {
     moonPos: (t) => { upd(t); return sub(cM[0], cE[0]); },
     moonVel: (t) => { upd(t); return sub(cM[1], cE[1]); },
     sunPos: (t) => { upd(t); return sub(cS[0], cE[0]); },
-    earthSSB: (t) => { upd(t); return cE; },
     planets: (t) => { upd(t); const e = et(t); return planetIdx.map((i) => [IDX.GM[i], sub(L.body(i, e)[0], cE[0])]); },
     moonIcrfToPa: (t) => { const { q } = L.moonAttitude(et(t)); const [w, x, y, z] = q;
       return [[1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)], [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)], [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]]; },

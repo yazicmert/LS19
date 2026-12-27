@@ -70,7 +70,7 @@ export class LaunchSmoke {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; parent.add(this.mesh);
     this.sunW = new THREE.Vector3(0, 1, 0);
     this.mesh.onBeforeRender = (r, sc, cam) => { m.uniforms.sunV.value.copy(this.sunW).transformDirection(cam.matrixWorldInverse); };   // Güneş yönü görüş uzayında
-    this.p = []; this.scale = scale; this.td = trenchDir; this.acc = { trench: 0, deluge: 0, column: 0, fire: 0 }; this.seed = 11; this.lastMet = null;
+    this.p = []; this.scale = scale; this.td = trenchDir; this.acc = { trench: 0, deluge: 0, column: 0, fire: 0 }; this.seed = 11;
   }
   rnd() { return (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; }
   // tone: duman tonu (1 beyaz buhar, < 1 gri is) · fire: 1 = toplamalı ateş parçacığı

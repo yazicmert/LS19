@@ -6,6 +6,8 @@
 // ortofotosu (USDA NAIP; kamu malı; ~1 m, z14–z16; verisiz yerler, ör. deniz, siyah gelir → saydam: altındaki EOX görünür). Kabartma: AWS Terrain Tiles (Terrarium, Mapzen;
 // USGS 3DEP/SRTM/GMTED2010/ETOPO1 vb.). Rampa çevresi (≈ 400 m) düz tutulur; rampadan alçak yerler rampa düzeyine kırpılır (fizik rampayı küre yüzeyine koyar,
 // taban Dünya küresinin altında kalınmasın). Saf yardımcılar (Mercator, Terrarium çözme, ızgara, yükseklik örnekleme) Node'da sınanır: test/test_padground.js.
+import { karoBellek } from './karobellek.js';
+import { yedekliIsci } from './iscisoru.js';
 
 export const ZREF = 18;                                   // köşe başına Mercator kayması bu seviyenin karo biriminde saklanır (float32 duyarlığı)
 export const LEVELS = [18, 16, 14, 11, 9, 7, 5];         // görüntü seviyeleri (ince → kaba); kaynağın sınırının üstündeki seviye boş kalır (bir kaba seviye görünür)
@@ -95,23 +97,8 @@ export const CREDITS = {
   usgs: 'Yakın plan: USGS The National Map, USDA NAIP ortofoto (kamu malı)',
   dem: 'Yükselti: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 ve diğerleri)',
 };
-const CACHE = 'ls19-tiles-v2';                                // v1: eski Esri paftaları; açılışta silinir
-let cacheP = null;
-const openCache = () => (cacheP = cacheP || (typeof caches !== 'undefined' ? (caches.delete('ls19-tiles-v1').catch(() => {}), caches.open(CACHE).then((c) => { trimCache(c); return c; }, () => null)) : Promise.resolve(null)));
-// Pafta önbelleği sınırlı: her rampa birkaç yüz pafta bırakır, silinmezse gezilen rampalarla sınırsız büyürdü. Açılışta ve her 500 yeni paftada, sayı CACHE_MAX'ı aşınca
-// en eski kayıtlar (keys: ekleme sırası) CACHE_KEEP kalana dek silinir
-export const CACHE_MAX = 3000, CACHE_KEEP = 2000; let nPut = 0;
-export async function trimCache(c) {
-  try { const ks = await c.keys(); if (ks.length > CACHE_MAX) for (const k of ks.slice(0, ks.length - CACHE_KEEP)) await c.delete(k); } catch (e) { /* önbellek isteğe bağlı */ }
-}
-export async function getBlob(url, signal) {
-  const c = await openCache();
-  if (c) try { const hit = await c.match(url); if (hit) return await hit.blob(); } catch (e) { /* önbellek isteğe bağlı */ }
-  const r = await fetch(url, { mode: 'cors', credentials: 'omit', signal }); if (!r.ok) throw new Error('HTTP ' + r.status);
-  if (c) c.put(url, r.clone()).catch(() => {});
-  if (c && ++nPut % 500 === 0) trimCache(c);
-  return r.blob();
-}
+if (typeof caches !== 'undefined') caches.delete('ls19-tiles-v1').catch(() => {});                                                          // eski Esri paftaları
+const getBlob = karoBellek({ ad: 'ls19-tiles-v2', enCok: 3000, kalan: 2000, her: 500 });          // her rampa birkaç yüz pafta bırakır
 // sınırlı eşzamanlılık (sıralı kuyruk): önce gelen önce. Bütün seviyelerin paftaları aynı kuyruktan geçer; kaba seviyeler önce kuyruğa girdiği için önce iner
 export function limiter(conc) {
   let active = 0; const q = [];
@@ -152,21 +139,7 @@ export async function demGrid(z, r, n, signal, slot) {
 }
 // paftaları indirip çözen paylaşılan iş parçacığı (padtilework.js): ana iş parçacığı yalnız hazır görüntüyü ekran kartına yükler. Yoksa (OffscreenCanvas
 // desteklenmiyor, kurulamadı ya da çöktü) null: yedek yol ana iş parçacığında aynı işlevlerle
-let tileW, tileSeq = 0; const tileWait = new Map();
-function tileJob(msg) {
-  if (tileW === undefined) {
-    tileW = null;
-    try {
-      if (typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined') {
-        tileW = new Worker(new URL('./padtilework.js', import.meta.url), { type: 'module', name: 'ls19:pad' });
-        tileW.onmessage = (e) => { const f = tileWait.get(e.data.id); if (f) { tileWait.delete(e.data.id); f(e.data); } };
-        tileW.onerror = () => { tileW = null; for (const f of tileWait.values()) f(null); tileWait.clear(); };
-      }
-    } catch (e) { tileW = null; }
-  }
-  if (!tileW) return Promise.resolve(null);
-  const id = ++tileSeq; return new Promise((res) => { tileWait.set(id, res); tileW.postMessage({ ...msg, id }); });
-}
+const tileJob = yedekliIsci(() => typeof OffscreenCanvas !== 'undefined' && new Worker(new URL('./padtilework.js', import.meta.url), { type: 'module', name: 'ls19:pad' }));
 let ownerSeq = 0;
 
 const VS = /* glsl */`
@@ -339,7 +312,7 @@ export class PadGround {
     if (plumeW) U.plumeW.value.copy(plumeW); U.plumeI.value = (thr || 0) * (0.5 + 1.3 * (1 - U.day.value)); if (plumeCol) U.plumeCol.value.copy(plumeCol);   // gece belirgin
   }
   dispose() {
-    this.ctl.abort(); if (tileW) tileW.postMessage({ cmd: 'abort', owner: this.owner });     // iş parçacığındaki indirmeler de durur
+    this.ctl.abort(); tileJob.bildir({ cmd: 'abort', owner: this.owner });     // iş parçacığındaki indirmeler de durur
     if (this.mesh.parent) this.mesh.parent.remove(this.mesh);
     this.mesh.geometry.dispose(); this.mesh.material.dispose();
     for (let k = 0; k < LEVELS.length; k++) { const t = this.u['t' + k].value; if (t) t.dispose(); }

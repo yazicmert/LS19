@@ -51,7 +51,7 @@ export class VirtualClock {
     g.setTimeout = o.st; g.clearTimeout = o.ct; g.setInterval = o.si; g.clearInterval = o.ci;
     // bekleyenleri gerçek saate taşı (kalan süreleriyle; aralıklılar her zamanki gibi sürer). Sanal kimlikle temizleme artık etkisiz: taşınan
     // zamanlayıcının gerçek kimliği eşlem tablosunda tutulur ve sanal kimlikle clear çağrısı onu da durdurur.
-    const map = this.moved = new Map();
+    const map = new Map();
     for (const [id, t] of this.timers) {
       const left = Math.max(0, t.at - this.now);
       if (t.every) { const realId = o.st.call(g, () => { const iv = o.si.call(g, () => t.fn(...(t.args || [])), t.every); map.set(id, iv); t.fn(...(t.args || [])); }, left); map.set(id, realId); }

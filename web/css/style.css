@@ -23,7 +23,6 @@
   --radius: 12px;
   --ease: cubic-bezier(.2, .7, .2, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --font: "Exo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -343,14 +342,11 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
 .wdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .witem .wvals { display: flex; flex-wrap: wrap; gap: 4px 10px; font: 12px var(--mono); color: var(--text-secondary); margin: 5px 0 6px 16px; }
 .witem .wacts { display: flex; gap: 5px; flex-wrap: wrap; margin-left: 16px; }
-.watch .empty { color: var(--text-muted); font-size: 12.5px; padding: 6px 0; }
 button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tag { display: inline-block; font: 600 10.5px var(--font); letter-spacing: .04em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-secondary); }
 .tag.sun { color: #ffd166; border-color: rgba(255, 209, 102, .45); } .tag.shadow { color: #93a4bd; }
 .tag.up { color: var(--accent-2); border-color: rgba(94, 231, 255, .5); } .tag.down { color: var(--text-muted); }
 .tag.vis { color: #0b1220; background: var(--accent-2); border-color: var(--accent-2); } .tag.day { color: var(--text-muted); }
-.tbl.passes td { font-size: 12px; } .tbl.passes tbody tr { cursor: pointer; transition: background-color .15s var(--ease); }
-@media (hover: hover) and (pointer: fine) { .tbl.passes tbody tr:hover td { background: rgba(255, 255, 255, .04); } } .tbl.passes tbody tr.on td { background: rgba(59, 130, 246, .14); }
 .sresults li.dim { opacity: .5; }
 /* Takip sekmesi (sade düzen): konum kartı, takip listesi, geçiş kartları. Hareket: basınca hafif küçülme, renk geçişleri 160 ms;
    fare üzeri efektleri yalnız fareli cihazlarda; azaltılmış hareket tercihinde küçülme yok. */

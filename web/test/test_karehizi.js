@@ -35,6 +35,7 @@ const hiz = (c, a, b) => c.filter((t) => t >= a * 1000 && t < b * 1000).length /
   check('görev uçarken tam, inince yavaş, duraklatılınca durağan', H({ gorev: true, ucuyor: true }) === 'tam' && H({ gorev: true }) === 'dingin' && H({ gorev: true, ucuyor: true, bitti: true }) === 'sakin');
   check('gökyüzü: gerçek hızda uzaktan durağan, yakından ya da uydu izlerken yavaş, hızlandırılınca tam', H({}) === 'dingin' && H({ uzaklik: 7000 }) === 'sakin' && H({ kamera: 'FOCUS', uzaklik: 1 }) === 'sakin' && H({ kamera: 'OBS' }) === 'sakin' && H({ hiz: 60 }) === 'tam' && H({ hiz: -1 }) === 'tam' && H({ hiz: 0 }) === 'dingin');
   check('ana sayfa durağan; geçiş, açılış, film ve kalkışta her durumda tam', H({ merkez: true }) === 'dingin' && H({ merkez: true, akiyor: true }) === 'tam' && H({ brifing: true, akiyor: true }) === 'tam');
+  check('roket kartı açıkken arkadaki sahne durağan sayılır (geçişler dışında)', H({ gorev: true, ucuyor: true, kart: true }) === 'dingin' && H({ kart: true, akiyor: true }) === 'tam');
   check('brifing: ağır dönen kamera yavaş sayılır', H({ brifing: true, gorev: true }) === 'sakin');
 }
 {
@@ -69,11 +70,12 @@ function plan({ rate, yari = 2.5, araMs = 120, atla = 600, sn = 20, gecik = 40, 
 // ---------------------------------------------------------------- duraklatılmış fizik saati
 {
   const wk = rd('../js/worker.js'), src = wk.slice(wk.indexOf('let timerMs = 0;'), wk.indexOf('function komutSonrasi')) + wk.match(/function komutSonrasi\(\)[^\n]*/)[0];
-  const F = new Function('ortam', `let { M, paused, manualClock, setInterval, clearInterval, tick, TICK_MS, BEKLEME_MS } = ortam, timer = null; ${src}; return { komutSonrasi, dur: (p) => { paused = p; }, elle: (m) => { manualClock = m; if (m) { clearInterval(timer); timer = null; } }, get timer() { return timer; } };`);
-  let id = 0, n = 0; const acik = new Map(), w = F({ M: {}, paused: true, manualClock: false, TICK_MS: 1000 / 60, BEKLEME_MS: 500, tick: () => n++, setInterval: (f, ms) => { acik.set(++id, ms); return id; }, clearInterval: (k) => acik.delete(k) });
+  const F = new Function('ortam', `let { M, paused, manualClock, setInterval, clearInterval, tick, TICK_MS, ARKA_MS, BEKLEME_MS } = ortam, arka = false, timer = null; ${src}; return { komutSonrasi, dur: (p) => { paused = p; }, arkada: (a) => { arka = a; }, elle: (m) => { manualClock = m; if (m) { clearInterval(timer); timer = null; } }, get timer() { return timer; } };`);
+  let id = 0, n = 0; const acik = new Map(), w = F({ M: {}, paused: true, manualClock: false, TICK_MS: 1000 / 60, ARKA_MS: 66, BEKLEME_MS: 500, tick: () => n++, setInterval: (f, ms) => { acik.set(++id, ms); return id; }, clearInterval: (k) => acik.delete(k) });
   const saatler = () => [...acik.values()].map((x) => Math.round(x)).join();
   w.komutSonrasi(); check('duraklatılmış görev: komuttan sonra durum hemen bildirilir, saat 0,5 sn\'de birdir', n === 1 && saatler() === '500');
   w.dur(false); w.komutSonrasi(); check('oynayınca saniyede 60; tek zamanlayıcı kalır', n === 1 && saatler() === '17');
+  w.arkada(true); w.komutSonrasi(); const ar = saatler(); w.arkada(false); w.komutSonrasi(); check('Canlı Gökyüzü açıkken uçan görev saniyede 15 kez hesaplanır, dönünce yine 60', ar === '66' && saatler() === '17');
   w.dur(true); w.komutSonrasi(); w.komutSonrasi(); check('yeniden duraklayınca seyrelir', saatler() === '500' && n === 3);
   w.elle(true); w.komutSonrasi(); check('dışa aktarımın elle saatinde zamanlayıcı kurulmaz', saatler() === '' && n === 3);
   w.elle(false); w.komutSonrasi(); check('elle saatten çıkınca saat geri gelir', saatler() === '500');

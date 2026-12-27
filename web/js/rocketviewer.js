@@ -17,7 +17,7 @@ export class RocketViewer {
     const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(40, 80, 60); this.scene.add(sun);
     const fill = new THREE.DirectionalLight(0xaec3ff, 0.6); fill.position.set(-50, 20, -40); this.scene.add(fill);
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 2000);
-    this.az = 0.6; this.el = 0.12; this.dist = 1; this.h = 100; this.obj = null; this.idle = 0; this.loader = null;
+    this.az = 0.6; this.el = 0.12; this.dist = 1; this.h = 100; this.obj = null; this.idle = 0;
     const ground = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2; this.ground = ground; this.scene.add(ground);
     this.person = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 1.3, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffb36b, roughness: 0.6 }));

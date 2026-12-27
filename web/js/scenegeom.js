@@ -77,6 +77,3 @@ export function conicEach(el, r, mu, rMax, n, f) {
   }
   return n;
 }
-export function conicPoints(el, r, mu, rMax, n) {
-  const out = []; conicEach(el, r, mu, rMax, n, (i, x, y, z) => out.push([x, y, z])); return out;
-}

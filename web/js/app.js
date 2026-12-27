@@ -73,7 +73,6 @@ let brief = null;                                                               
 // Laboratuvar brifingleri: deney → brifing (ortak kabuk: brifkabuk.js). Merkezden bir deney seçilince o deneyin brifingi açılır (sayfa başına bir kez)
 const briefs = {}, briefEntered = new Set();
 const briefOn = () => Object.values(briefs).find((b) => b.active) || null;
-const HUB_HIDE = ['vehicle', 'vehMarker', 'osc', 'stageOsc', 'trailLineE', 'trailLineM', 'haloPath'];
 // Ay görevinin aracı ancak kullanıcı bir görev kurunca görünür: açılışta arkada hazırlanan varsayılan görev (hazır tasarım) aracı yörüngede göstermez.
 // Görünür olur: tasarım (Tasarla, roket/profil seçimi, brifing), Başlat, fragman, kalkış ya da Ay görevi bağlantısıyla gelmek
 let vehReady = false, designAuto = false;
@@ -386,7 +385,7 @@ function switchEngine(m) {                                       // mission ↔ 
   if (m === 'sky') { compare.cancel(); }
   camStore[S.MODE] = world.cam; S.MODE = m;
   world.cam = camStore[m] || world.cam;
-  ui.hidePick(); $('#hoverTip').hidden = true;
+  ui.hidePick(); $('#hoverTip').hidden = true; send({ cmd: 'arka', on: m === 'sky' });
   if (m === 'sky') {
     if (!merkezde()) initSky();
     skyT = tOfUtcMs(clock.nowMs());
@@ -866,7 +865,7 @@ function fizikIleti(e) {
     else { S.running = false; setBtn($('#btnPlay'), 'play', 'Başlat'); }
     if (d.type === 'ready' && !urlApplied) { urlApplied = true; applyUrlParams(); { const B = briefFor(labui.page), ent = briefEntered.has(labui.page), bk = B && briefKind({ search: ent ? '' : tamAdres().search, visited: B.seen(), view: S.VIEW, exp: labui.page, entered: ent, briefed: briefed() }); if (bk) B.open(bk); } initHistory(); if (new URLSearchParams(location.search).get('prefetch') === '1') initSky(); if (narrowScreen() && S.VIEW === 'lab') $('#labPanel').classList.add('open'); }      // telefon: ilk açılışta deney paneli açık (hangi deney, geri dönüş görünsün)
     if (d.type === 'ready' || !d.seek) { goruntuAcik = true; goruntuGunu(true); }        // adresin görünümü uygulandıktan sonra: açılışta yalnız bir günün görüntüsü istenir
-    if (d.type === 'ready') syncAyUrl();
+    if (d.type === 'ready') { syncAyUrl(); send({ cmd: 'arka', on: S.MODE === 'sky' }); }          // iş parçacığı yenilenmiş olabilir
     ayRefresh();
   } else if (d.type === 'state') {
     S.latest = d;
@@ -895,13 +894,13 @@ if (new URLSearchParams(location.search).get('olcum') === '1') import('./perfhud
 // Çizim hızı (karehizi.js): durağan sahne seyrek çizilir, kullanıcı dokununca ya da sahne hareket edince hemen tam hıza döner. ?kare=tam: her zaman ekran hızında
 const kareHizi = new KareHizi(), KARE_TAM = new URLSearchParams(location.search).get('kare') === 'tam';
 {
-  const dokun = () => kareHizi.dokun(performance.now());
+  const kart = () => document.body.classList.contains('rs-open'), dokun = (e) => { if (!kart() || e.type === 'resize') kareHizi.dokun(performance.now()); };          // roket kartı sahneyi örter: karttaki hareket sahneyi hızlandırmaz
   for (const k of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'click', 'input', 'change', 'resize', 'popstate']) window.addEventListener(k, dokun, { passive: true, capture: true });
   window.addEventListener('pointermove', (e) => { if (e.buttons) dokun(); }, { passive: true, capture: true });
   document.addEventListener('visibilitychange', dokun);
 }
 function kareHali() {
-  return sahneHali({ akiyor: KARE_TAM || !!revealAt || !!(exporter && exporter.busy) || cinema.on || ascent.active || world.akiyor, brifing: !!briefOn(), gorev: S.MODE === 'mission', ucuyor: S.running, bitti: !!(S.latest && S.latest.done),
+  return sahneHali({ kart: document.body.classList.contains('rs-open'), akiyor: KARE_TAM || !!revealAt || !!(exporter && exporter.busy) || cinema.on || ascent.active || world.akiyor, brifing: !!briefOn(), gorev: S.MODE === 'mission', ucuyor: S.running, bitti: !!(S.latest && S.latest.done),
     hiz: clock.paused ? 0 : clock.rate, merkez: merkezde(), kamera: world.cam.mode, uzaklik: world.cam.dist });
 }
 function frame(now) {
@@ -926,8 +925,7 @@ function frame(now) {
   { const B = briefOn(); if (B && S.MODE === EXPERIMENTS[B.id].engine && !ascent.active) B.frame(dt); }
   // Laboratuvar merkezi: görev motoru arkada çalışır ama aracın işareti, yörünge çizgileri ve izi görünmez (sahne her karede yeniden görünür yapar: burada kare sonunda)
   if (S.MODE === 'mission' && vehHidden()) {                                     // Ay görevinde de: kullanıcı görev kurana dek araç yok
-    for (const k of HUB_HIDE) if (world[k]) world[k].visible = false;
-    world.gorevIsaretleriGizle();                                                 // ayrılan kademeler ve görev etiketleri de
+    world.gorevGizle();
     // araca bakan kamera (otomatik ya da araç kipi) gizli aracın yerinden (180 km) boş ufka bakmasın: ana sayfada ve görev kurulmadan Dünya'nın bütünü;
     // görev kurulunca (setVehReady) ya da kurulu göreve dönünce (aşağıda) otomatik kameraya döner
     if (!briefOn() && (world.cam.auto || world.cam.mode === 'VEHICLE')) Object.assign(world.cam, { mode: 'EARTH', dist: 26000, el: 0.35, az: world.cam.az || 0.6, auto: false, vehWait: true });
