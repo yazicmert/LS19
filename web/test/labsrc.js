@@ -5,6 +5,8 @@ export const IMPACT_PARTS = ['impact.js', 'impactconst.js', 'impactsolar.js', 'i
   'impacthistory.js', 'impactlist.js', 'impactfmt.js'];
 export const DESIGN_PARTS = ['design.js', 'designconfig.js', 'designcontext.js', 'designsolve.js', 'designmoon.js', 'designback.js', 'designtli.js', 'designpath.js',
   'designraise.js', 'designphase.js', 'designvehicle.js', 'designapollo.js', 'designtransfer.js', 'designhalo.js'];
+export const LAGRANGE_PARTS = ['lagrangeui.js', 'lagrangemap.js', 'lagrangedist.js', 'lagrangedraw.js', 'lagrangecard.js'];
 const srcOf = (parts) => parts.map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
 export const impactSrc = () => srcOf(IMPACT_PARTS);
+export const lagrangeSrc = () => srcOf(LAGRANGE_PARTS);
 export const designSrc = () => srcOf(DESIGN_PARTS);
