@@ -71,7 +71,7 @@ export class SurfaceLayers {
   loadMoonGain() {
     if (this.kazancP) return;
     this.kazancP = israrla(async () => {
-      const r = await fetch(this.base + 'data/ay_kazanc.webp', { priority: 'low' });
+      const r = await fetch(this.base + 'data/moon_gain.webp', { priority: 'low' });
       if (!r.ok) return false;
       const t = await this.moonTiles.decode(await r.blob());
       t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;

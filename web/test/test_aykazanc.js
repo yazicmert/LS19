@@ -34,7 +34,7 @@ for (const [ad, L, kanal] of [['WAC', dunya.moonTiles, '1,0'], ['Kaguya', dunya.
 check('Kaguya saydam çizilir, sahnenin öteki saydamlarından önce', dunya.moonTiles2.blend && dunya.moonTiles2.group.renderOrder < 0);
 
 // ---------------------------------------------------------------- harita dosyası ve üreticisi
-const b = oku('../data/ay_kazanc.webp'), v = b.readUInt32LE(21);
+const b = oku('../data/moon_gain.webp'), v = b.readUInt32LE(21);
 check('harita 1024×512, kayıpsız WebP', b.toString('latin1', 12, 16) === 'VP8L' && (v & 0x3fff) + 1 === 1024 && ((v >> 14) & 0x3fff) + 1 === 512, `${b.length >> 10} KB`);
 const py = oku('../../tools/ay_kazanc.py').toString();
 check('üretici ile gölgelendirici aynı kodlamayı kullanır', py.split('+ 0.5) / 5').length === 3 && py.includes('2 * np.log2(renk[..., 0] / renk[..., 2]) + 0.2') && FS_MOON.includes('exp2(kz.b * 0.5 - 0.1)'));

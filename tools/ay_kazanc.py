@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ay'ın yakın plan parçaları için düşük frekans düzeltme haritası üretir: web/data/ay_kazanc.webp (1024×512, eşdikdörtgen, 0. satır kuzey).
+"""Ay'ın yakın plan parçaları için düşük frekans düzeltme haritası üretir: web/data/moon_gain.webp (1024×512, eşdikdörtgen, 0. satır kuzey).
 
 Neden: yakın plan mozaiklerin (LRO WAC, Kaguya TC) parlaklığı taban dokununkiyle (textures/moon_color.webp) aynı ölçekte değildir. Aradaki oran
 parça parça hesaplanırsa parça kenarlarında basamak olur; bu yüzden bütün Ay için tek ve sürekli bir haritada, bir kez, burada hesaplanır.
@@ -92,7 +92,7 @@ def main(klasor):
     taban = renk.mean(2)
     kanallar = [(kazanc(taban, WAC, klasor, WAC_ENLEM) + 0.5) / 5, (kazanc(taban, KAGUYA, klasor, KAGUYA_ENLEM) + 0.5) / 5,
                 2 * np.log2(renk[..., 0] / renk[..., 2]) + 0.2]
-    cikti = os.path.join(WEB, 'data', 'ay_kazanc.webp')
+    cikti = os.path.join(WEB, 'data', 'moon_gain.webp')
     Image.fromarray((np.clip(np.stack(kanallar, 2), 0, 1) * 255 + 0.5).astype(np.uint8)).save(cikti, lossless=True, method=6)
     print(f'{os.path.normpath(cikti)}: {os.path.getsize(cikti) // 1024} KB; medyan', [int(np.median(k) * 255 + 0.5) for k in kanallar])
 
