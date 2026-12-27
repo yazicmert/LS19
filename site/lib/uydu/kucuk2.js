@@ -81,7 +81,7 @@ export default [
   { key: 'muon_firesat', en: 'FireSat (Muon Halo)', tr: 'FireSat (Muon Halo)', bus: ['Muon Halo'], name: /^FIRESAT/, ids: [69873, 69886, 69890], approx: true },
   { key: 'calsphere', en: 'NRL 14-inch sphere (Calsphere, Dragsphere)', tr: 'NRL 14 inçlik küre (Calsphere, Dragsphere)', bus: ['NRL 14"'] },
   { key: 'microstar', en: 'Orbcomm (first generation)', tr: 'Orbcomm (birinci kuşak)', bus: ['Microstar'] },
-  { key: 'corvus_xl', en: 'Corvus-XL (GHOSt)', tr: 'Corvus-XL (GHOSt)', bus: ['Corvus-XL'], ref: ['eoPortal, Corvus Landmapper', 'https://www.eoportal.org/satellite-missions/corvus-landmapper'], img: ['eoPortal, Landmapper (same platform)', 'https://www.eoportal.org/satellite-missions/corvus-landmapper'] },
+  { key: 'corvus_xl', en: 'Corvus-XL (GHOSt)', tr: 'Corvus-XL (GHOSt)', bus: ['Corvus-XL'], ref: ['eoPortal, Corvus Landmapper', 'https://www.eoportal.org/satellite-missions/corvus-landmapper'], img: ['eoPortal, Landmapper (same platform)', 'https://www.eoportal.org/satellite-missions/corvus-landmapper'], approx: true },
   { key: 'corvus_xs', en: 'Mandrake 2 / Tenzing (Corvus)', tr: 'Mandrake 2 / Tenzing (Corvus)', ids: [48907, 48908, 48951], approx: true },
   { key: 'lynk_tower', en: 'Lynk Tower', tr: 'Lynk Tower', bus: ['Lynk Shannon'], approx: true },
 ];

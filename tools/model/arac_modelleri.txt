@@ -1,4 +1,4 @@
-# Gezegen görevlerinin uzay aracı modelleri ve küçük uyduların şekil modelleri (tools/model/arac.mjs).
+# Gezegen görevlerinin ve Dünya yörüngesi dışındaki (ya da görevi biten) teleskopların uzay aracı modelleri ve küçük uyduların şekil modelleri (tools/model/arac.mjs).
 # anahtar|kaynak|yol   kaynak: eyes (NASA Eyes on the Solar System, eyes.nasa.gov/assets/static/models/<yol>, çok dosyalı glTF),
 #                      nasa3d (github.com/nasa/NASA-3D-Resources, "3D Models/<yol>"), nasa (assets.science.nasa.gov/content/dam/science/<yol>)
 # Uydu şekilleri (gok/) web/gok/sekil/ altına, araçlar web/models/craft/ altına yazılır.
@@ -41,6 +41,13 @@ insight|nasa3d|InSight Cruise Lander/InSight Cruise Lander (panels deployed).glb
 viking_lander|nasa3d|Viking Lander/Viking Lander.glb
 wmap|nasa3d|Wilkinson Microwave Anisotropy Probe (WMAP)/Wilkinson Microwave Anisotropy Probe (WMAP).glb
 curiosity|nasa|psd/solar/2023/09/c/Curiosity_static.glb
+jwst|eyes|sc_jwst/webb_deployed.gltf
+euclid|eyes|sc_euclid/euclid.gltf
+kepler|eyes|sc_kepler/Kepler.gltf
+spitzer|eyes|sc_spitzer/SPITZER.gltf
+soho|eyes|sc_soho/soho.gltf
+cgro|nasa3d|Gamma Ray Observatory/Gamma Ray Observatory.glb
+fuse|nasa3d|Far Ultraviolet Spectroscopic Explorer/Far Ultraviolet Spectroscopic Explorer.glb
 gok/phobos|eyes|phobos/phobos.gltf
 gok/deimos|eyes|deimos/deimos.gltf
 gok/mimas|eyes|mimas/mimas.gltf

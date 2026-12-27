@@ -185,9 +185,10 @@ await dene('görev yolu sahnesi: uydular gerçek dönemleriyle döner (derece/g�
   return [L.length > 15 && !kotu.length && /n: 360 \/ Math\.abs\(mo\.P\)/.test(oku('scripts/yollar.mjs')), `${L.length} uydu ${kotu.join()}`];
 });
 await dene('görev yolu sahnesi: bitince araç ve tarih kalır, kilitli kamera cisme girmez, kıstırma parmak kalkınca biter; küreler bağlam dönünce yeniden çizilir', async () => {
-  const T = oku('components/TrajectoryScene.jsx');
-  return /if \(!cur && plan\.length && clock >= total\)/.test(T) && /cam\.position\.length\(\) < 1\.25\) cam\.position\.setLength\(1\.25\)/.test(T) && /listen\('touchend', birak\)/.test(T)
-    && ['SiteGlobe', 'LaunchGlobe', 'MissionOrbit', 'TrajectoryScene'].every((n) => /'webglcontextrestored', \(\) => \{ dirty = true; \}/.test(oku(`components/${n}.jsx`)));
+  const T = oku('components/trajectoryScene3d.js');
+  return /if \(cur \|\| !plan\.length \|\| clock < total\) return cur;/.test(T) && /cam\.position\.length\(\) < 1\.25\) cam\.position\.setLength\(1\.25\)/.test(T) && /listen\('touchend', birak\)/.test(T)
+    && ['SiteGlobe', 'LaunchGlobe', 'MissionOrbit'].every((n) => /'webglcontextrestored', \(\) => \{ dirty = true; \}/.test(oku(`components/${n}.jsx`)))
+    && /'webglcontextrestored', onRestore/.test(T) && /makeRenderer\(THREE, bag, el, \(\) => \{ dirty = true; \}\)/.test(T);
 });
 await dene('3B modeller: yalnız başlatan parmak döndürür; telefonda sayfa modelin üstünden de kayar', async () => {
   const stil = oku('app/globals.css');
@@ -205,9 +206,9 @@ await dene('hata sayfası: bölümü yoldan seçer; fırlatmada Launch Library, 
   return h('sb') === '/asteroids' && h('satellites') === '/satellites' && h('launches') === '/launches' && h('rockets') === '' && h('constructor') === '' && tam && /Launch Library/.test(errorSection('launches').text(t('tr')).errBody) && /errorSection\(p\[2\]/.test(oku('app/[lang]/error.jsx'));
 });
 await dene('dört küre ve görev yolu sahnesi ortak sürüklemeyi kullanır; sahne her await\'ten sonra kapanışa bakar; arama seçimi adresle tutulur; /api/sb eksik sonucu saklamaz', async () => {
-  const k = ['SiteGlobe', 'LaunchGlobe', 'MissionOrbit', 'PlanetGlobe', 'TrajectoryScene'].every((n) => { const s = oku(`components/${n}.jsx`); return /orbitDrag\(el/.test(s) && /view\.dispose\b/.test(s) && !/addEventListener\('pointerdown'/.test(s); });
-  const T = oku('components/TrajectoryScene.jsx').split('const start = async')[1].split('const tok =')[1].split('// yollar:')[0].split('\n');
-  const acik = T.filter((l, i) => /await (load\(body|Promise\.all|\(?new GLTF)|\(await new GLTF/.test(l) && !/bag\.closed/.test(l + T.slice(i + 1, i + 9).join(' ')));
+  const k = ['SiteGlobe.jsx', 'LaunchGlobe.jsx', 'MissionOrbit.jsx', 'PlanetGlobe.jsx', 'trajectoryScene3d.js'].every((n) => { const s = oku(`components/${n}`); return /orbitDrag\(el/.test(s) && /view\.dispose\b/.test(s) && !/addEventListener\('pointerdown'/.test(s); });
+  // three, doku ve model bekleyen her satırın ardından (aynı satırda ya da sonrakinde) checkOpen(bag); addMoon kapanışta kendi ağacını bırakır
+  const T = oku('components/trajectoryScene3d.js').split('\n'), acik = T.filter((l, i) => /await (import|Promise\.all|loadTexture|\(?new GLTF)|\(await new GLTF/.test(l) && !/checkOpen\(bag\)|m\.tex/.test(l + (T[i + 1] || '')));
   const S = oku('components/SiteSearch.jsx');
   return [k && acik.length === 0 && /findIndex\(\(r\) => r\.href === picked\)/.test(S) && /f\.partial \? NOSTORE : CACHE/.test(oku('app/api/sb/route.js')), acik.join(' ').slice(0, 100)];
 });

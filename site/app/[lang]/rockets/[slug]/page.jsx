@@ -11,6 +11,7 @@ import RocketExplorer from '@/components/RocketExplorer';
 import { pageMeta } from '@/lib/seo';
 import { t, num, pct, date, dateText, tblName } from '@/lib/i18n';
 import { ROCKETS, RK_UPDATED_ISO, rocketBySlug, rocketCountries } from '@/lib/rockets';
+import { companyOfMaker } from '@/lib/sirketler';
 import CountryLinks from '@/components/CountryLinks';
 import { stageList } from '@/lib/rocket-detail';
 import { rocketLayout } from '@/lib/rocket3d';
@@ -68,7 +69,7 @@ export default async function Rocket({ params }) {
         <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/rockets`}>{R.back(ROCKETS.length)}</Link></nav>
         <header className="rec__head">
           <h1 className="rec__title">{v.name}</h1>
-          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="rk" /></span> : null}{v.manufacturer.length ? <span>{v.manufacturer.join(' / ')}</span> : null}{v.aka ? <span>{v.aka}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>
+          <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="rk" /></span> : null}{v.manufacturer.length ? <span>{v.manufacturer.map((m, i) => { const c = companyOfMaker(m); return <span key={m}>{i ? ' / ' : ''}{c ? <Link href={`/${lang}/companies/${c.slug}`} prefetch={false}>{m}</Link> : m}</span>; })}</span> : null}{v.aka ? <span>{v.aka}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>
         </header>
         <RocketExplorer lang={lang} name={v.name} spec={S} stages={stages} updated={upd} shrunk={rocketLayout(S).shrink < 0.97} retrieved={detail.retrieved}
           dims={<div className="el"><ElementBlock caption={R.dims} rows={withViz(dims, vz)} />{notes.map((x) => <p key={x} className="el__note">{x}</p>)}</div>} record={<ElementBlock caption={R.record} rows={withViz(record, vz)} />} />

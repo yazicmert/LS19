@@ -29,8 +29,8 @@ const inPack = (pk, dir) => Object.keys((man.paketler[pk] || {}).dosyalar || {})
 // küme: paket, kaynak yolu (depoda ve pakette), çıktı yolu, açma
 const SETS = [
   { pk: 'asteroit', out: 'ast', keys: readData('asteroids.json').map((o) => o.model.key), src: (k) => `web/models/ast/${k}.glb`, gz: false },
-  // lro, tess: katalog dışında da kurulur (gezegen sayfalarındaki Ay görevlerinin modeli; lib/craft.js)
-  { pk: 'uydu', out: 'sat', keys: [...new Set([...readData('satellites.json').map((o) => o.model.key), 'lro', 'tess'])], src: (k) => `web/models/sats/${k}.glb.gz`, gz: true },
+  // lro, tess, swift: katalog dışında da kurulur (Ay görevlerinin modeli: lib/craft.js; Swift: lib/teleskopmodel.js)
+  { pk: 'uydu', out: 'sat', keys: [...new Set([...readData('satellites.json').map((o) => o.model.key), 'lro', 'tess', 'swift'])], src: (k) => `web/models/sats/${k}.glb.gz`, gz: true },
   // gezegen sayfalarının "doku" paketinden alınanları (Venüs bulutları Solar System Scope CC BY 4.0; Ay NASA SVS; Dünya sahnelerdeki küçük küre): public/tex/
   { pk: 'doku', dir: 'public/tex', label: 'doku', keys: ['planets/venus.jpg', 'moon_color_lo.webp', 'earth_day_lo.webp'],
     src: (k) => `web/textures/${k}`, gz: false, name: (k) => path.basename(k) },

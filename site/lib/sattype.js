@@ -72,7 +72,8 @@ const NAME = [
 const NO_GCAT = [[/^ONEWEB/, 'oneweb'], [/^KUIPER/, 'kuiper'], [/^QIANFAN(?! DTC)/, 'qianfan'], [/^(HULIANWANG|GUOWANG)/, 'guowang'], [/^STARLINK-3\d{4}/, 'starlink_v2']];
 
 // s: { name, derived: { regime }, gcat: { bus, shape, type, mass, length, diameter, span } } → { key, kind, title } | null
-export function satType(s) {
+export function satType(kayit) {
+  const s = kayit && { ...kayit, name: String(kayit.name || '').toUpperCase() };   // adlar büyük harfle tanınır (CelesTrak böyle yazar)
   const out = (key, kind) => (TYPES[key] ? { key, kind, title: TYPES[key], ref: kind === 'type' ? REFS[key] || null : null, img: IMG[key] || null, see: SEE[key] || null, drawn: !!IMG[key], approx: !!IMG[key] } : null), g = s && s.gcat, name = String((s && s.name) || '');
   if (!g) { const h = NO_GCAT.find(([re]) => re.test(name)); return h ? out(h[1], 'type') : null; }
   const raw = String(g.bus || ''), bus = raw.replace(/\?$/, '').trim(), sure = !/\?$/.test(raw);

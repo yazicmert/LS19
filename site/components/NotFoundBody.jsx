@@ -26,8 +26,8 @@ export default function NotFoundBody({ title = false }) {
         <h1 className="page__title">{L.nf.title}</h1>
         <p className="page__lead">{L.nf.body}</p>
         <p className="nf__links">
-          <Link className="btn btn--ink" href={`/${lang}/asteroids`}>{L.nf.index}<ArrowRight /></Link>
-          <Link className="lnk" href={`/${lang}`}>{L.nf.home}<ArrowRight /></Link>
+          <Link className="btn btn--ink" href={`/${lang}`}>{L.nf.home}<ArrowRight /></Link>
+          <Link className="lnk" href={`/${lang}/satellites`}>{L.nf.index}<ArrowRight /></Link>
           <button type="button" className="lnk nf__lang" lang={other} onClick={() => setLang(other)}>{other === 'tr' ? 'Türkçe' : 'English'}</button>
         </p>
       </main>

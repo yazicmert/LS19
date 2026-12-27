@@ -40,6 +40,7 @@ const engineRec = (name) => {
   pick(o, q, 'mass', e.Mass, e.MFlag); pick(o, q, 'impulse', e.Impulse, e.ImpFlag);
   if (String(e.IspFlag || '').trim() === 's' && o.isp != null) o.ispSL = true;
   o.chambers = num(e.Chambers) || 1;
+  const mk = txt(e.Manufacturer); if (mk && !unsure(mk)) o.mk = mk;                    // kurum kodu; adı lib/motor.js'te
   if (q.length) o.q = q;
   return o;
 };
@@ -51,6 +52,9 @@ const orgName = (codes) => (txt(codes) ? codes.split('/').map((c) => { const o =
 const makerState = (codes) => [...new Set((txt(codes) || '').split('/').map((c) => { const o = orgs.get(c.trim()); return o && txt(o.StateCode) ? o.StateCode.replace(/[?*\s]/g, '') : null; }).filter(Boolean))];
 const outcome = (code) => { const c = String(code || '').trim()[1]; return c === 'S' ? 'S' : c === 'F' ? 'F' : c === 'E' ? 'E' : 'U'; };
 
+// GCAT Falcon Heavy'ye 2010'daki ilk Falcon 9'un kademelerini (Merlin 1C) bağlar; uçan araç Merlin 1D'li (en.wikipedia.org/wiki/Falcon_Heavy).
+// Kademe kaydı GCAT'in kendi güncel Falcon 9 satırından okunur
+const KADEME = { 'Falcon Heavy': { 'Falcon 9 St 1': 'Falcon 9 St 1/1D-5', 'Falcon 9 St 2': 'Falcon 9 St 2/1D-5' } };
 const vehicles = [];
 for (const name of active) {
   const hist = orbital.filter((l) => l.LV_Type === name).sort((a, b) => num(a.Launch_JD) - num(b.Launch_JD));
@@ -62,8 +66,8 @@ for (const name of active) {
   if (!row) continue;
   const stRows = lvs.filter((r) => r.LV_Name === name && (txt(r.LV_Variant) || '-') === (txt(row.LV_Variant) || '-'));
   const st = stRows.filter((r) => r.Dummy !== 'D' && r.Dummy !== 'Y').map((r) => {
-    const s = stages.get(r.Stage_Name) || {};
-    const o = { no: String(r.Stage_No).trim(), name: txt(r.Stage_Name), mult: num(r.Multiplicity) || 1, length: num(s.Length), diameter: num(s.Diameter),
+    const ad = KADEME[name]?.[txt(r.Stage_Name)] || r.Stage_Name, s = stages.get(ad) || {};
+    const o = { no: String(r.Stage_No).trim(), name: txt(ad), mult: num(r.Multiplicity) || 1, length: num(s.Length), diameter: num(s.Diameter),
       mass: num(s.Launch_Mass), thrust: num(s.Thrust), engine: txt(s.Engine), neng: num(s.NEng) };
     if (!/^[0-9]$/.test(o.no)) return o;                                // kaporta, uçak, ara parça: ayrıntı yok
     const q = [];

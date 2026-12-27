@@ -22,7 +22,7 @@ export default function AstronautBrowser({ lang, rows, asked }) {
   const [shown, hidden] = useMemo(() => {
     const keep = (x) => (!st.country || x.cc.includes(st.country)) && (!st.st || x.st === st.st) && (!st.ty || x.ty === st.ty);
     const find = (r) => (st.q ? rank(r, st.q, (x) => [x.n, x.ag, ...x.cc.flatMap(countryNames)]) : r), r = base.filter(keep);
-    return [st.q ? find(r) : sortBy(r, get[st.sort] || get.first, st.dir, lang), st.flew ? find(rows.filter((x) => !x.nf && keep(x))).length : 0];
+    return [st.q ? find(r) : sortBy(r, Object.hasOwn(get, st.sort) ? get[st.sort] : get.first, st.dir, lang), st.flew ? find(rows.filter((x) => !x.nf && keep(x))).length : 0];
   }, [rows, base, st, lang, get]);
   const tag = (r) => (r.st === 'lost' || r.st === 'lostT' ? <span className="flag flag--sm flag--ink">{A.st[r.st]}</span> : null);
   const onSort = (k) => { set('sort', k); set('dir', st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : (['nf', 'tis', 'eva'].includes(k) ? 'desc' : 'asc')); };

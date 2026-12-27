@@ -57,7 +57,7 @@ export default [
   { key: 'ekspress_am8', en: 'Ekspress-AM8', tr: 'Ekspress-AM8', ids: [40895], img: RSW('Ekspress-AM8', 'ekspress-am8') },
   { key: 'ekspress_at', en: 'Ekspress-AT1 / AT2', tr: 'Ekspress-AT1 / AT2', bus: ['Ekspress-1000HTB', 'Ekspress-1000K'], img: RSW('Ekspress-1000N', 'ekspress1000n'), approx: true },
   { key: 'ekspress_1000h', en: 'Yamal-300K / KazSat-3', tr: 'Yamal-300K / KazSat-3', bus: ['Ekspress-1000H'], approx: true },
-  { key: 'kazsat', en: 'Ekspress-MD2 (KazSat platform)', tr: 'Ekspress-MD2 (KazSat platformu)', bus: ['Kazsat'], img: RSW('KazSat (same platform)', 'kazsat') },
+  { key: 'kazsat', en: 'Ekspress-MD2 (KazSat platform)', tr: 'Ekspress-MD2 (KazSat platformu)', bus: ['Kazsat'], img: RSW('KazSat (same platform)', 'kazsat'), approx: true },
   { key: 'yamal200', en: 'Yamal-200', tr: 'Yamal-200', bus: ['Yamal'], img: RSW('Yamal', 'yamal') },
   { key: 'rassvet2', en: 'Rassvet-2', tr: 'Rassvet-2', ids: [59779, 59780, 59781], approx: true },
   { key: 'rassvet3', en: 'Rassvet-3', tr: 'Rassvet-3', bus: ['Rassvet-2'], img: RSW('Rassvet-3', 'spacecraft-2026-0323'), approx: true },

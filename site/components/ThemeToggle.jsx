@@ -2,7 +2,7 @@
 // renk teması seçici (künye bandında): sistem · açık · koyu. Üç düğme, basılı olan seçili tema (aria-pressed). Görünen seçim ilk boyamadan
 // itibaren <html data-theme>'den CSS ile çizilir; aria-pressed hidrasyondan sonra yazılır, böylece sunucu HTML'i ile fark çıkmaz.
 // Başka sekmede değişirse (storage olayı) bu sekme de uyar.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { kabuk } from '@/lib/i18nKabuk';
 import { THEME_KEY, THEMES, readTheme as read, applyTheme as apply } from '@/lib/theme';
 
@@ -13,11 +13,12 @@ const GLYPH = {
   dark: <path d="M10.6 1.6a6.4 6.4 0 1 0 3.8 9.6A5.4 5.4 0 0 1 10.6 1.6z" fill="currentColor" />,
 };
 
+const useYerlesim = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 export default function ThemeToggle({ lang }) {
   const L = kabuk(lang).theme;
   const [cur, setCur] = useState(null);
-  useEffect(() => {
-    setCur(read());
+  useYerlesim(() => {
+    const v0 = read(); apply(v0); setCur(v0);          // dil değişince <html> yeniden kurulur, data-theme düşer: boyamadan önce geri yazılır
     const on = (e) => { if (e.key === THEME_KEY) { const v = read(); apply(v); setCur(v); } };
     window.addEventListener('storage', on);
     return () => window.removeEventListener('storage', on);

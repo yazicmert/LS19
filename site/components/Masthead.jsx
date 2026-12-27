@@ -13,11 +13,11 @@ import MastStick from './MastStick';
 import { mjd } from '@/lib/mjd';
 import ThemeToggle from './ThemeToggle';
 
-// Menü altı bölüm: üsler fırlatmaların, kaynaklar altlığın altında (künyede tek satır kalsın diye). Üs sayfasında "Fırlatmalar" bölüm olarak işaretli.
+// Menü altı bölüm: üsler fırlatmaların, şirketler roketlerin, kaynaklar altlığın altında (künyede tek satır kalsın diye). Üs sayfasında "Fırlatmalar" bölüm olarak işaretli.
 // Araçlar (LS19, arama, tema, dil) gezinme dışında, ayrı grup (telefonda LS19 kayan menünün sonunda); iç sayfalarda işaret, menü ve araçlar geniş ekranda tek satır.
 // Kaydırınca yalnız menü satırı üstte kalır (MastStick): ad gider, küçük işaret ve tarih menü satırına gelir. Tarihe basınca MJD.
 // Telefonda çubuk yalnız işaret, bölüm adı ve tarihtir (iç sayfada hep, ana sayfada kayınca); işaret menüyü açar (MastMenu).
-const SECTION = { sites: 'launches' };
+const SECTION = { sites: 'launches', companies: 'rockets' };
 
 export default function Masthead({ lang, size = 'compact', current = null, altPath = '' }) {
   const L = t(lang), o = otherLang(lang), issue = String(ISSUE).padStart(4, '0'), sec = SECTION[current] || current;

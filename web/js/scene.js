@@ -120,10 +120,8 @@ export class World {
       this.siteDem(DEFAULT_SITE).then((d) => { tick('dem'); return d; }), deferModels ? {} : this.fetchModels(MODEL_KINDS, tick)]);          // NASA resmî Apollo modelleri: LM, S-IVB, hizmet modülü (tools/apollo_modelleri.mjs)
     this.texKat = {}; for (const [k, t] of Object.entries(T)) if (t) this.texKat[k] = 1;
     this.modelVar = {}; for (const k of MODEL_KINDS) { if (models[k]) this.modelVar[k] = true; else Object.assign(this.place[k], MODEL_PLACE[k]); }
-    // Ay renk dokusunun yer tutucusu: iniş arazisi malzemesi aynı programla (map'li) derlensin; doku gelince yerine geçer (applyUpgrade)
-    const mcol0 = T.mcol ? null : new THREE.DataTexture(new Uint8Array([150, 150, 150, 255]), 1, 1); if (mcol0) { mcol0.colorSpace = THREE.SRGBColorSpace; mcol0.needsUpdate = true; }
     this.aglar = await aglar;
-    this.build({ ...T, ...(mcol0 ? { mcol: mcol0 } : {}), dem, ...models });
+    this.build({ ...T, dem, ...models });
     if (later.includes('clouds')) this.startClouds();                     // ilk görüntünün dokuları indi: bant genişliği boş
     await this.precompile(); tick('gölgelendiriciler');
     this.ready = true;
@@ -153,11 +151,11 @@ export class World {
   // bulut dokusu (küçük): kurulumdan sonra iner, gelince ~1 sn'de belirir (cloudFade). Tam çözünürlüğü upgradeTextures seçer
   startClouds() {
     this.earthU.cloudOn.value = 0;
-    return (this.cloudsP = this.texIsrar(['clouds'], 1).ilk);
+    this.texIsrar(['clouds'], 1);
   }
-  cloudFade(dt) { const u = this.earthU && this.earthU.cloudOn; if (u && u.value < 1 && this.texKat && this.texKat.clouds) u.value = Math.min(1, u.value + dt); }
+  cloudFade(dt) { const u = this.earthU && this.earthU.cloudOn; if (u && u.value < 1 && this.texKat.clouds) u.value = Math.min(1, u.value + dt); }
   // Dokunun sahnedeki katı (texKat): yok 0, küçük 1, tam 2. Yalnız uygulanan doku sayılır; bir dokuya daha düşük kat sonradan yazılmaz
-  eksikDoku(keys, kat) { const var_ = this.texKat || {}; return TEX.filter((s) => keys.includes(s.key) && (var_[s.key] || 0) < kat); }
+  eksikDoku(keys, kat) { return TEX.filter((s) => keys.includes(s.key) && (this.texKat[s.key] || 0) < kat); }
   // eksik dokuları indir ve uygula → hepsi istenen kata ulaştı mı. Tam çözünürlük kullanıcı gezinirken iner: düşük öncelik, tek tek, GPU yüklemesi tarayıcı boştayken
   async texGetir(keys, kat) {
     const specs = this.eksikDoku(keys, kat); if (!specs.length) return true;
@@ -165,7 +163,7 @@ export class World {
     // tam çözünürlükte her doku ekran kartına geçince ayrı karede devreye girer: aktarım ilk çizimde biter, üçü aynı karede girince o kare üçünü birden
     // bekliyordu (yazılım çiziminde 2 sn donma; docs/performans.md §22)
     if (kat === 2) o.hazir = (k, t) => this.applyUpgrade({ [k]: t }, kat);
-    let T = {}; try { T = await loadTextures(this.renderer, this.base, { specs, ...o }); } catch (e) { T = {}; }
+    const T = await loadTextures(this.renderer, this.base, { specs, ...o }).catch(() => ({}));
     if (kat !== 2) this.applyUpgrade(T, kat);
     return !this.eksikDoku(keys, kat).length;
   }
@@ -242,8 +240,9 @@ export class World {
   // durumu) bant genişliği paylaşılmasın diye örtü kalkmadan başlamaz
   // (küçük dosyalar, düşük öncelikle). O sırada tam çözünürlük uygulandıysa küçükler atılır (applyUpgrade); inmediyse küçükler kalır
   startMoonLo() {
-    if (this.moonDeferred) { this.moonDeferred = false; this.moonPending = true; this.moonTexP = this.texIsrar(UPGRADE.moon, 1).ilk.finally(() => { this.moonPending = false; }); }
-    return this.moonTexP;
+    if (!this.moonDeferred) return;
+    this.moonDeferred = false; this.moonPending = true;
+    this.texIsrar(UPGRADE.moon, 1).ilk.finally(() => { this.moonPending = false; });
   }
   // Ay dokuları henüz yokken kamera Ay'a yakın mı (~40 Ay yarıçapı, tam çözünürlük eşiği): yükleme örtüsü dokuları bekler (app.js reveal); indirme hemen başlar
   moonTexWait() {
@@ -259,7 +258,7 @@ export class World {
   }
   // gelen dokuları sahneye koy (kat: 1 küçük, 2 tam); kullanılmayan her doku atılır (GPU belleği)
   applyUpgrade(T, kat = 1) {
-    const eu = this.earthU, mu = this.moonU, varKat = this.texKat || (this.texKat = {});
+    const eu = this.earthU, mu = this.moonU, varKat = this.texKat;
     const slot = { day: [eu, 'dayMap'], night: [eu, 'nightMap'], clouds: [eu, 'cloudMap'], spec: [eu, 'specMap'], enorm: [eu, 'normalMap'], mcol: [mu, 'colorMap'], mnorm: [mu, 'normalMap'], mh: [mu, 'heightMap'] };
     // eski dokuyu kullanan her malzemede (iniş arazisi Ay renk dokusunu map olarak kullanır) ve uniform'da yenisiyle değiştir: atılan doku bir daha
     // çizilirse kapatılmış bitmap'ten yeniden yüklenmeye çalışılır (WebGL hatası, siyah yüzey)
@@ -350,6 +349,8 @@ export class World {
     const flat = (c) => { const d = new THREE.DataTexture(new Uint8Array(c), 1, 1); d.needsUpdate = true; return d; };
     // yıldızlar
     const starGeo = sphereGeometry(1e7, 64, 32);
+    // Ay renk dokusu sonra inerse yer tutucu: iniş arazisi malzemesi aynı programla (map'li) derlensin; doku gelince yerine geçer (applyUpgrade)
+    const mcol = A.mcol || flat([150, 150, 150, 255]); if (!A.mcol) mcol.colorSpace = THREE.SRGBColorSpace;
     const starMat = new THREE.MeshBasicMaterial({ map: A.stars || null, side: THREE.BackSide, depthWrite: false });
     this.stars = new THREE.Mesh(starGeo, starMat); this.stars.renderOrder = -10; this.stars.frustumCulled = false; this.starLight(0.55); S.add(this.stars);
     // Güneş
@@ -387,7 +388,7 @@ export class World {
     S.add(this.atm);
     // Ay (LOLA ile yer değiştirmiş)
     const sd = VIEW.site.me;
-    const mu = { colorMap: { value: A.mcol || flat([150, 150, 150, 255]) }, normalMap: { value: A.mnorm || flat([128, 128, 255, 255]) },
+    const mu = { colorMap: { value: mcol }, normalMap: { value: A.mnorm || flat([128, 128, 255, 255]) },
       heightMap: { value: A.mh || flat([0, 0, 0, 255]) }, hSize: { value: new THREE.Vector2(...(A.mh ? A.mh.userData.size : [1, 1])) },          // boyut: yükleyici saklar (bitmap GPU'ya yüklenince kapatılır)
       radius: { value: E.R_M }, useHeight: { value: A.mh ? 1 : 0 }, e2: { value: 0 },
       sunDir: { value: new THREE.Vector3(1, 0, 0) }, earthDir: { value: new THREE.Vector3(1, 0, 0) }, earthLit: { value: EARTHSHINE }, sunI: { value: SUN_I },
@@ -406,7 +407,7 @@ export class World {
     {
       const S0 = this.moonSite, B = terrainBasis(S0.latDeg, S0.lonDeg, E.R_M, S0.r - E.R_M);
       const ph = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); ph.channel = 1; ph.needsUpdate = true;          // yer tutucu normal haritası (aynı uv kanalı: aynı program)
-      const mat = new THREE.MeshStandardMaterial({ map: A.mcol, vertexColors: true, roughness: 1.0, metalness: 0.0, color: new THREE.Color(0.8, 0.8, 0.8),
+      const mat = new THREE.MeshStandardMaterial({ map: mcol, vertexColors: true, roughness: 1.0, metalness: 0.0, color: new THREE.Color(0.8, 0.8, 0.8),
         normalMap: ph, normalScale: new THREE.Vector2(0.9, 0.9) });
       const g0 = new THREE.BufferGeometry();
       for (const [n, k] of [['position', 3], ['normal', 3], ['uv', 2], ['uv1', 2], ['color', 3]]) g0.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k));

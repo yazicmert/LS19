@@ -9,9 +9,9 @@ const K = {
     errWait: { errTitle: 'Updating the data', errBody: 'The data for this page is not ready yet. The page opens by itself as soon as it is.', list: 'Updating the data. The list loads by itself in a moment.' },
     nf: {
       title: 'Not in this circular',
-      body: 'There is no page at this address. The library lists 33 asteroids with real shape models; the index below has all of them.',
+      body: 'There is no page at this address. The link may be old or mistyped. The home page leads to the satellites, launches, missions, planets and asteroids.',
       home: 'Home',
-      index: 'Asteroid index',
+      index: 'Satellites',
     },
   },
   tr: {
@@ -22,9 +22,9 @@ const K = {
     errWait: { errTitle: 'Veriler güncelleniyor', errBody: 'Bu sayfanın verisi henüz hazır değil. Hazır olunca sayfa kendiliğinden açılır.', list: 'Veriler güncelleniyor. Liste birazdan kendiliğinden yüklenir.' },
     nf: {
       title: 'Bu sirkülerde yok',
-      body: 'Bu adreste bir sayfa yok. Kütüphanede gerçek şekil modeli olan 33 asteroit var; hepsi aşağıdaki dizinde.',
+      body: 'Bu adreste bir sayfa yok. Bağlantı eskimiş ya da yanlış yazılmış olabilir. Ana sayfadan uydulara, fırlatmalara, görevlere, gezegenlere ve asteroitlere geçebilirsin.',
       home: 'Ana sayfa',
-      index: 'Asteroit dizini',
+      index: 'Uydular',
     },
   },
 };

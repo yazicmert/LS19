@@ -4,7 +4,7 @@ const ISRO = (ad, s) => [`ISRO, ${ad}`, `https://www.isro.gov.in/${s}`];
 
 export default [
   // Airbus
-  { key: 'eurostar3000', en: 'Eurostar 3000 (drawn as Eutelsat 9B)', tr: 'Eurostar 3000 (Eutelsat 9B olarak çizildi)', bus: ['Eurostar 3000'], img: EO('EDRS', 'edrs') },
+  { key: 'eurostar3000', en: 'Eurostar 3000 (drawn as Eutelsat 9B)', tr: 'Eurostar 3000 (Eutelsat 9B olarak çizildi)', bus: ['Eurostar 3000'], img: EO('EDRS', 'edrs'), approx: true },
   { key: 'skynet5', en: 'Skynet 5', tr: 'Skynet 5', ids: [30794, 32294, 33055] },
   { key: 'ka_sat', en: 'KA-SAT', tr: 'KA-SAT', ids: [37258] },
   { key: 'eurostar3000ls', en: 'Eurostar 3000LS', tr: 'Eurostar 3000LS', bus: ['Eurostar 3000LS'] },
@@ -57,9 +57,9 @@ export default [
   { key: 'kirameki', en: 'Kirameki (DSN)', tr: 'Kirameki (DSN)', ids: [43271, 61733], approx: true },
   { key: 'jdrs1', en: 'JDRS-1 optical relay satellite', tr: 'JDRS-1 optik veri aktarma uydusu', ids: [47202] },
   // ISRO
-  { key: 'i3k', en: 'ISRO I-3K communications satellite', tr: 'ISRO I-3K haberleşme uydusu', bus: ['I3K'], ref: ISRO('GSAT-19', 'media_isro/image/media/Missions/GSLV-MK/GSAT19/more/pdf/GSLV_Mark_III_D1.pdf'), img: ISRO('GSAT-30', 'GSAT_30.html') },
+  { key: 'i3k', en: 'ISRO I-3K communications satellite', tr: 'ISRO I-3K haberleşme uydusu', bus: ['I3K'], ref: ISRO('GSAT-19', 'media_isro/image/media/Missions/GSLV-MK/GSAT19/more/pdf/GSLV_Mark_III_D1.pdf'), img: ISRO('GSAT-30', 'GSAT_30.html'), approx: true },
   { key: 'gsat8', en: 'GSAT-8', tr: 'GSAT-8', ids: [37605], img: ISRO('GSAT-8', 'GSAT_8.html') },
-  { key: 'gsat7a', en: 'ISRO I-2K communications satellite (drawn as GSAT-7A)', tr: 'ISRO I-2K haberleşme uydusu (GSAT-7A olarak çizildi)', bus: ['I2K'], img: ISRO('GSAT-7A', 'GSAT_7A.html') },
+  { key: 'gsat7a', en: 'ISRO I-2K communications satellite (drawn as GSAT-7A)', tr: 'ISRO I-2K haberleşme uydusu (GSAT-7A olarak çizildi)', bus: ['I2K'], img: ISRO('GSAT-7A', 'GSAT_7A.html'), approx: true },
   { key: 'gsat6', en: 'GSAT-6', tr: 'GSAT-6', ids: [40880], ref: ISRO('GSAT-6', 'media_isro/pdf/GSLVD6/publication_gslvd6.pdf'), img: ISRO('GSAT-6', 'media_isro/pdf/GSLVD6/publication_gslvd6.pdf') },
   { key: 'insat3d', en: 'INSAT-3D', tr: 'INSAT-3D', ids: [39216, 41752, 58990], ref: EO('INSAT-3D', 'insat-3d'), img: EO('INSAT-3D', 'insat-3d') },
   { key: 'irnss', en: 'IRNSS (NavIC), first generation', tr: 'IRNSS (NavIC), birinci kuşak', bus: ['I1K'], ref: EO('IRNSS', 'irnss'), img: EO('IRNSS', 'irnss') },

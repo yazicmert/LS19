@@ -30,7 +30,7 @@ export default function PlanetGlobe({ slug = null, r = 1, layers, ring = null, s
         if (!map) [map, nor] = await full(layers[0]);
         if (bag.closed) return;
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-        bag.add(() => { renderer.dispose(); renderer.domElement.remove(); });
+        bag.add(() => { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); });
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         const scene = new THREE.Scene(); bag.add(() => disposeTree(scene));

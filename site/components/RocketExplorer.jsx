@@ -3,7 +3,9 @@
 // "İçine gir" kesiti açar: tanklar, besleme hattı, motorlar ve kaynakta yazan parçalar; her parça düğmeyle de seçilir. Bilgi paneli
 // yalnız kaynağı olan değerleri gösterir (GCAT ya da üretici/ajans belgesi; her satırın kaynak işareti). Durum adreste (?stage=1&view=inside).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { t, num, date } from '@/lib/i18n';
+import { motorKurum } from '@/lib/motor';
 import { readStageState, writeStageState } from '@/lib/rocket-detail';
 import { RK_COLORS, PART_COLOR } from '@/lib/rocket3d';
 import ElementBlock from './ElementBlock';
@@ -47,6 +49,8 @@ export default function RocketExplorer({ lang, name, spec, stages, dims, record,
     const e = S.eng || {}, q = (k) => (S.q.includes(k) ? ' ?' : ''), out = [];
     const r = (k, v, u, unsureK, sub = null) => (v != null ? out.push(['G', X.rows[k], `${fmt(lang, v, u)}${unsureK ? q(unsureK) : ''}`, u === 's' ? X.u.s : u, null, sub]) : null);
     out.push(['G', X.rows.engine, S.cls === 'solid' ? S.engine || '—' : `${S.neng} × ${S.engine || '—'}`, null, 'text']);
+    const mk = motorKurum(S.engine, e.mk), mad = mk && mk.ad[lang === 'tr' ? 'tr' : 'en'];
+    if (mk) out.push([mk.src ? '' : 'G', X.rows.maker, mk.co ? <Link href={`/${lang}/companies/${mk.co}`}>{mad}</Link> : mad, null, 'text', mk.src ? <a href={mk.src[1]} rel="noopener">{mk.src[0]}<ArrowOut size={11} /></a> : null]);
     out.push(['G', X.rows.cls, X.cls[S.cls], null, 'text']);
     if (S.prop.length) out.push(['G', X.rows.prop, `${S.prop.map(propLabel).join(' + ')}${e.q && e.q.includes('prop') ? ' ?' : ''}`, null, 'text']);
     r('thrust', S.thrust, 'kN', 'thrust'); r('thrustSL', S.thrustSL, 'kN', 'thrustSL');

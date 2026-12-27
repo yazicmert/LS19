@@ -5,7 +5,7 @@
   <link rel="preconnect" href="https://gibs.earthdata.nasa.gov" crossorigin>
   <link rel="preconnect" href="https://trek.nasa.gov" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<!-- Erken indirme: ana dokular (~31 MB masaüstü / ~14 MB düşük bellek) ve efemeris dizini modül grafiği yüklenirken inmeye başlar.
+<!-- Erken indirme: ilk görüntünün dokuları (~1,8 MB; Ay'a yakın açılışta ~7,9 MB) ve efemeris dizini modül grafiği yüklenirken inmeye başlar.
      Dokular <link rel=preload> ile DEĞİL, doğrudan fetch ile başlatılır ve söz window.LS19_EARLY'de saklanır; texload.js aynı sözü kullanır (tek istek).
      (Chromium büyük bir preload yanıtını sonraki fetch() ile eşlerken ara sıra "Failed to fetch" veriyordu: yedek dosya gereksiz iniyordu.)
      Dosya listesi js/texplan.js'in ilk yükleme planıyla aynı (test/test_texplan.js denetler). priority=low: önce JS modülleri insin. -->
@@ -79,10 +79,11 @@
   // her cihaz ilk yüklemede önceden küçültülmüş dosyaları alır (masaüstü tam çözünürlüğü sonra indirir: js/scene.js upgradeTextures).
   // Renk dokuları ve Dünya normali KTX2 (ekran kartında sıkıştırılmış kalır; js/texplan.js "ktx"), ?ktx=0 ise WebP; tek kanallılar, Ay normali ve yüksekliği WebP.
   // KTX2'yi desteklemeyen tarayıcıda (nadir) bu indirmeler boşa gider, js/texload.js WebP'leri ayrıca indirir.
-  var k = !/[?&]ktx=0(&|$)/.test(location.search), x = k ? '.ktx2' : '.webp';
+  var x = /[?&]ktx=0(&|$)/.test(location.search) ? '.webp' : '.ktx2';
   // Ay dokuları ve bulut dokusu ilk görüntüyü beklemez, sonra iner (js/texplan.js laterKeys): yalnız Ay'a yakın açılabilen adreslerde (seek, cine, cam=moon) burada başlar
   var mf = /[?&](seek|cine)=/.test(location.search) || /[?&]cam=moon(&|$)/i.test(location.search);
-  var lo = ['earth_day_lo' + x, 'earth_night_lo' + x].concat(mf ? ['earth_clouds_lo.webp'] : [], ['earth_spec.webp', 'earth_normal' + x], mf ? ['moon_color_lo' + x, 'moon_normal_lo.webp', 'moon_height_lo.webp'] : [], ['stars_lo' + x]);
+  var lo = ['earth_day_lo' + x, 'earth_night_lo' + x, mf && 'earth_clouds_lo.webp', 'earth_spec.webp', 'earth_normal' + x,
+    mf && 'moon_color_lo' + x, mf && 'moon_normal_lo.webp', mf && 'moon_height_lo.webp', 'stars_lo' + x].filter(Boolean);
   var early = window.LS19_EARLY = { tex: {} };
   if (window.fetch) lo.forEach(function (f) {
     early.tex[f] = fetch('textures/' + f, { priority: 'low' }).then(function (r) { return r.ok ? r.blob() : null; }).catch(function () { return null; });

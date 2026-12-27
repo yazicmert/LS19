@@ -13,6 +13,7 @@ export default function Footer({ lang }) {
         <p className="foot__line">{L.footer.line}</p>
         <ul className="foot__links">
           <li><Link href={`/${lang}/launches/sites`}>{L.nav.sites}</Link></li>
+          <li><Link href={`/${lang}/companies`}>{L.nav.companies}</Link></li>
           <li><Link href={`/${lang}/sources`}>{L.src.title}</Link></li>
           <li><a href={REPO_URL} rel="noopener">{L.footer.repo}<ArrowOut size={11} /></a></li>
         </ul>
