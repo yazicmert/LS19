@@ -8,7 +8,7 @@
 //  (KTX2 dosyalarının kendisi: test/test_ktx2.js)
 import fs from 'fs';
 import { TEX, lowMemoryFrom, fileFor, UPGRADE, ktxWanted, moonFirst, laterKeys } from '../js/texplan.js';
-import { sceneSrc } from './scenesrc.js';
+import { sceneSrc, tilesSrc, surfaceSrc } from './scenesrc.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -108,7 +108,7 @@ function dims(file) {
 
 // ---------------------------------------------------------------- 5) hat sözleşmeleri (kaynak denetimi)
 {
-  const tl = rd('../js/texload.js'), sc = sceneSrc(), tiles = rd('../js/tiles.js');
+  const tl = rd('../js/texload.js'), sc = sceneSrc(), tiles = tilesSrc();
   check('texload: createImageBitmap seçenekleri flipY + premultiplyAlpha none + colorSpaceConversion none (WebGL ImageBitmap\'te bu ayarları yok sayar)', /imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'/.test(tl) && /t\.flipY = false/.test(tl));
   check('texload: tarayıcı flipY desteğini yoklar, desteklemiyorsa <img> yedeği (decodeImage)', /bitmapSupported/.test(tl) && /useBm \? (await )?decodeBitmap/.test(tl) && /decodeImage/.test(tl));
   check('texload: çözülmüş piksel belleği (release: bitmap.close / tuval 0×0) yalnız initTexture başarılı olunca bırakılır; başarısızsa bırakılmaz (ilk çizimde yeniden denenir)', /try \{ renderer\.initTexture\(t\); \} catch \(e\) \{ return; \}[^\n]*\n\s*if \(probe\) \{/.test(tl) && /\n  t\.userData\.release\(\);/.test(tl) && /\(\) => bm\.close\(\)/.test(tl) && /cv\.width = cv\.height = 0/.test(tl));
@@ -138,7 +138,7 @@ function dims(file) {
       && /function vekil\(o\) \{[^}]*new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)/.test(warm) && /vekil\(o\)[^]*r\.compileAsync\(tmp, this\.camera, this\.scene\)/.test(warmGovde) && !/debug\.checkShaderErrors =/.test(warmGovde));
   }
   check('tiles: bu karede istenen yaprağın dokusu açılırken hemen yüklenir (initTexture); öne bakan/ata parçalar tembel kalır (bellek); katmanlara çizici verilir', /W\.clear\(\); for \(const n of leaves\) W\.add\(n\.key\);/.test(tiles) && /if \(R && D && D\.has\(e\.n\.key\)\) R\.initTexture\(e\.tex\)/.test(tiles)
-    && /L\.renderer = this\.renderer;/.test(fs.readFileSync(new URL('../js/surfaceview.js', import.meta.url), 'utf8')));
+    && /L\.renderer = this\.renderer;/.test(surfaceSrc()));
   check('tiles: parça bitmap\'i GPU yüklemesinden sonra (onUpdate) ve atılırken kapatılır', /t\.onUpdate = \(\) => \{ t\.onUpdate = null; bm\.close\(\); \}/.test(tiles) && (tiles.match(/closeBitmap\(/g) || []).length >= 3);
 }
 
@@ -273,7 +273,7 @@ function dims(file) {
     check('sahne: Ay ve atmosfer küreleri Dünya kürelerinin ızgarasını paylaşır; hepsinin JS kopyaları yüklenince bırakılır',
       /this\.bodyGeos\(E\.R_M, \(i\) => this\.earthGeo\[i\], aglar \? aglar\.ay : null\)/.test(sc) && /sphereGeometry\(R, a, b, like\(i\), i === 0 \? BODY_PATCH : null, i === 0 \? hazir : null\)/.test(sc) && /sphereGeometry\(ATM_R, a, b, this\.earthGeo\[i\]\)/.test(sc) && /for \(const g of new Set\(\[\.\.\.this\.earthGeo, \.\.\.this\.moonGeo, \.\.\.this\.atmGeo\]\)\) releaseAfterUpload\(g\);/.test(sc));
   }
-  const surf = rd('../js/surfaceview.js');
+  const surf = surfaceSrc();
   check('yüzey parçaları Dünya/Ay uniform nesnelerini paylaşır ({ ...eu }, { ...mu }): yükseltilen doku parçalarda da görünür', /uniforms: \{ \.\.\.eu,/.test(surf) && /uniforms: \{ \.\.\.mu,/.test(surf));
 }
 

@@ -1,6 +1,7 @@
 // Görselleştirme incelemesinde bulunan hatalar geri gelmesin (Node 20+): cd web && node test/test_gorselhata.js
 //  ölçülebilenler gerçek kodla (örtülme, ufuk, aile, parçacık boyu, rampa payı, kalite kademesi, kamera), sahne akışları kaynak denetimiyle.
 import fs from 'node:fs';
+import { satSrc, tilesSrc, skySrc, surfaceSrc } from './scenesrc.js';
 import { register } from 'node:module';
 import { check, bitir } from './denetim.js';
 import { tuval } from './tuval_kayit.js';
@@ -27,7 +28,7 @@ const SF = await import('../js/satfamilies.js'), { modelFor } = await import('..
 const gp = JSON.parse(oku('test/fixtures/gp_active.json'));
 const gizli = gp.filter((o) => SF.FAMILIES[SF.familyOf(o)].cizilmez && modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION)).map((o) => o.OBJECT_NAME).filter((n) => !/^(ISS|CSS) \((?!ZARYA|TIANHE)/.test(n));
 check(`gerçek modeli olan ana uydu "çizilmez" aileye düşmez (ISS görünür) ${gizli.join()}`, !gizli.length && SF.familyOf({ OBJECT_NAME: 'ISS (ZARYA)' }) === 'iss' && !SF.FAMILIES.iss.cizilmez && SF.FAMILIES.iss.kod);
-const SL = oku('js/satlayer.js'), TR = oku('js/tracker.js'), AS = oku('js/asteroids.js');
+const SL = satSrc(), TR = oku('js/tracker.js'), AS = oku('js/asteroids.js');
 check('nokta boyu çizim oranıyla aynı sınırda (en çok 2)', [SL, AS].every((s) => (s.match(/window\.devicePixelRatio/g) || []).length === (s.match(/Math\.min\(window\.devicePixelRatio \|\| 1, 2\)/g) || []).length));
 check('yakın modeli çizilen uydunun işareti gizli; ardındaki uydunun adı yazılmaz', /sprite\.visible = !\(yerden && arkada\) && !\(this\.sats\.models/.test(TR) && /if \(adlar && !arkada\)/.test(TR) && /!this\.models\.active\('m' \+ m\.name\)/.test(SL));
 
@@ -43,8 +44,8 @@ check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit se�
   const G = [1.5e8, 0, 0], K = [-1.5e8, 0, 0];
   check('iniş arazisi: uzaktan gündüz çizilir; araç tutulmada ya da iniş yeri geceyken küreye bırakılır; yakında hep çizilir', kur(3000, G, 1) === true && kur(3000, G, 0) === false && kur(3000, K, 1) === false && kur(100, K, 0) === true);
 }
-check('yüzey karosu saydamken atmosferden önce çizilir, bitince eski sırasına döner', /m\.renderOrder = tr \? -1 : 1/.test(oku('js/tiles.js')) && /transparent = false; m\.renderOrder = 1/.test(oku('js/tiles.js')));
-check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(oku('js/skyview.js')) && /if \(pl\.atm\) pl\.atm\.visible = false/.test(oku('js/skyview.js')));
+check('yüzey karosu saydamken atmosferden önce çizilir, bitince eski sırasına döner', /m\.renderOrder = tr \? -1 : 1/.test(tilesSrc()) && /transparent = false; m\.renderOrder = 1/.test(tilesSrc()));
+check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(skySrc()) && /if \(pl\.atm\) pl\.atm\.visible = false/.test(skySrc()));
 check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.earthU\.useReal\.value = 0/.test(oku('js/earthlive.js')) && (await import('../js/bulutlar.js')).ILK_GUN === '2018-01-05');
 
 // 4) kalkış: ekip kolu ve kule hiçbir roketin gövdesine girmez
@@ -115,7 +116,7 @@ check('ana sayfa: araç gizliyken kamera Dünya görünümünde, göreve dönün
   && /function setCam\(mode\) \{[^}]*?world\.cam\.vehWait = false/s.test(APP));
 // Landsat kaplaması denizde ve uzakta kare kenarıyla kesilmez: hep saydam çizilir, açık denizde ve parçaların istenmediği uzaklığa varmadan söner (0,489 km / 0,9)
 {
-  const BS = oku('js/bodyshaders.js'), SV = oku('js/surfaceview.js'), TL = oku('js/tiles.js'), son = +(/smoothstep\(0\.42, ([\d.]+), length\(vPos\) \* pikselAci\)/.exec(BS) || [])[1];
+  const BS = oku('js/bodyshaders.js'), SV = surfaceSrc(), TL = tilesSrc(), son = +(/smoothstep\(0\.42, ([\d.]+), length\(vPos\) \* pikselAci\)/.exec(BS) || [])[1];
   check('Landsat: kare kenarı yerine yumuşak sönme', son > 0.42 && son < 2.25 * Math.PI / 180 * 6378.137 / 512 / 0.9 && /ort = \(1\.0 - acikDeniz\)/.test(BS) && /: 1\.0\) \* ort\);/.test(BS)
     && /this\.earthWeld = [^\n]*blend: true/.test(SV) && /pikselAci\.value = 2 \* Math\.tan\(fov \/ 2\) \/ H/.test(SV) && /const tr = !!this\.blend \|\|/.test(TL) && /transparent && !this\.blend/.test(TL));
 }

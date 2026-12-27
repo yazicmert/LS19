@@ -7,7 +7,7 @@
 //  4) bağlantılar: gölgelendiriciler geçiş değişkenlerini bildirir, taban malzemeler varsayılanları taşır, kaplamalar overlay, app.js busy'yi iletir
 import fs from 'fs';
 import { register } from 'node:module';
-import { sceneSrc } from './scenesrc.js';
+import { sceneSrc, tilesSrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { TileLayer, parentXf, FADE_MS, merkezEnlem, shellLift, RELEASE_MS, TIMEOUT_MS } = await import('../js/tiles.js');
@@ -145,7 +145,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   kip = 'asili'; L = kat(); await kos(L, TIMEOUT_MS / 1000 - 1, sabit); const as = L.loading.size; kip = 'ok'; await kos(L, 60, sabit);
   check('yanıt vermeyen istek yuvayı tutup kalmaz: süre dolunca bırakılır, katman toparlanır', as === 16 && L.stats.drawn > 10, `asılı ${as}, sonra çizilen ${L.stats.drawn}`);
   performance.now = eski;
-  const silinen = (rd('../js/padground.js').match(/caches\.delete\('([^']+)'\)/) || [])[1], ad = (rd('../js/tiles.js').match(/CACHE_NAME = '([^']+)'/) || [])[1];
+  const silinen = (rd('../js/padground.js').match(/caches\.delete\('([^']+)'\)/) || [])[1], ad = (tilesSrc().match(/CACHE_NAME = '([^']+)'/) || [])[1];
   check('önbellek adı: kalkış zemini yüzey parçalarının önbelleğini silmez', silinen && ad && silinen !== ad, `${ad} ≠ ${silinen}`);
 }
 
