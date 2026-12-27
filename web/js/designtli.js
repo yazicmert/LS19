@@ -4,34 +4,18 @@ import * as E from './engine.js';
 import { fmt } from './format.js';
 import { stackMass } from './designcontext.js';
 import { newtonStep } from './designsolve.js';
+import { parkState, tliLaw } from './missionmath.js';
 import { solveBack } from './designback.js';
 import { sizeTli } from './designvehicle.js';
 
-const { add, sub, scale, dot, cross, norm, unit } = E;
+const { add, sub, scale, cross, norm, unit } = E;
 
-// TLI öncesi durum: yükseltme yoksa dairesel park yörüngesi; varsa perijesi phat yönünde R_PARK, apojesi RA olan elips.
-// phi: perijeden gerçek anomali (açı); psi: düzlemin phat çevresinde dönüşü
-export function parkState(K, { t_ign: t, phat, hhat }, phi, psi) {
-  const h = unit(add(scale(hhat, Math.cos(psi)), scale(cross(phat, hhat), Math.sin(psi))));
-  const p = unit(sub(phat, scale(h, dot(phat, h)))), q = cross(h, p);
-  if (!K.RAISE.n) {
-    const vc = Math.sqrt(E.MU_E / K.R_PARK);
-    return new E.State(t, add(scale(p, K.R_PARK * Math.cos(phi)), scale(q, K.R_PARK * Math.sin(phi))), add(scale(p, -vc * Math.sin(phi)), scale(q, vc * Math.cos(phi))), 'E');
-  }
-  const e = (K.RA - K.R_PARK) / (K.RA + K.R_PARK), pp = K.R_PARK * (1 + e), r = pp / (1 + e * Math.cos(phi)), w = Math.sqrt(E.MU_E / pp);
-  const rh = add(scale(p, Math.cos(phi)), scale(q, Math.sin(phi))), th = add(scale(p, -Math.sin(phi)), scale(q, Math.cos(phi)));
-  return new E.State(t, scale(rh, r), add(scale(rh, w * e * Math.sin(phi)), scale(th, w * (1 + e * Math.cos(phi)))), 'E');
-}
 // çözülen TLI yakışının (sol: designAt sonucu) başlangıç durumu
-export const tliStart = (K, sol) => parkState(K, sol, sol.x[0], sol.x[3]);
+export const tliStart = (K, sol) => parkState(K.R_PARK, K.RA, sol, sol.x[0], sol.x[3]);
 
 // TLI yakışının başındaki tümleyici ve güdümü. x: [phi, süre, yunuslama (hız yönünden yukarı, rad), psi]
 export function tliPropagator(K, ref, [phi, , pitch, psi]) {
-  const steer = (Pp) => {
-    const { r, v } = Pp.s, vh = unit(v), nh = unit(cross(r, v)), rh = cross(nh, vh);
-    return [1.0, add(scale(vh, Math.cos(pitch)), scale(rh, Math.sin(pitch)))];
-  };
-  return { P: new E.Propagator(parkState(K, ref, phi, psi), new E.Vehicle(K.STAGES), 1800.0, 1.0), steer };
+  return { P: new E.Propagator(parkState(K.R_PARK, K.RA, ref, phi, psi), new E.Vehicle(K.STAGES), 1800.0, 1.0), steer: tliLaw(pitch) };
 }
 // yakış ve ardından tStop'a süzülme -> Dünya merkezli [r, v]
 function flyTli(K, x, ref, tStop) {

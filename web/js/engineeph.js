@@ -1,14 +1,17 @@
 // Fizik motorunun gök sabitleri, efemeris sağlayıcısı, çerçeveleri ve zamanı (engine.js'ten ayrıldı). Birimler ve çerçeve: engine.js.
-import { sub, scale, mm, mT } from './vec3.js';
+import { sub, scale, mm, mT, R1, R2, R3 } from './vec3.js';
 
 export const MU_E = 398600.435507, MU_M = 4902.800118, MU_S = 132712440041.279;
 export const R_E = 6378.1363, J2_E = 1.0826267e-3;
 export const R_M_REF = 1738.0, R_M = 1737.4, J2_M = 2.03213e-4, C22_M = 2.2382e-5;
 export const G0 = 9.80665e-3, SOI_M = 66100.0;
+// Ay'ın J2 + C22 ivmesi (km/s², merkez terim hariç): PA çerçevesindeki konum (km), r2 = |p|²
+export function moonJ2C22([x, y, z], r2 = x * x + y * y + z * z) {
+  const r5 = r2 * r2 * Math.sqrt(r2), r7 = r5 * r2, Rr = R_M_REF * R_M_REF;
+  const kJ = (-1.5 * J2_M * MU_M * Rr) / r5, q = (5 * z * z) / r2, kC = 3 * MU_M * Rr * C22_M, w = x * x - y * y;
+  return [kJ * x * (1 - q) + kC * (2 * x / r5 - 5 * w * x / r7), kJ * y * (1 - q) + kC * (-2 * y / r5 - 5 * w * y / r7), kJ * z * (3 - q) + kC * (-5 * w * z / r7)];
+}
 const TT_UTC = 69.184, DAY = 86400.0;
-const R1 = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, s], [0, -s, c]]; };
-const R2 = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, -s], [0, 1, 0], [s, 0, c]]; };
-const R3 = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[c, s, 0], [-s, c, 0], [0, 0, 1]]; };
 
 // ------------------------------------------------------------------ efemeris
 let EPH = null;

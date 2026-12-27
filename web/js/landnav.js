@@ -21,6 +21,7 @@
 // (v): kaynaksız model değeri. Tüm rastgelelik tohumludur (aynı tohum → aynı uçuş).
 import { add, sub, scale, dot, cross, norm } from './vec3.js';
 import { fmt } from './format.js';
+import { uniform } from './rastgele.js';
 
 export const NAV = {
   DT: 2.0,                                         // s: ölçüm döngüsü (Apollo, Bennett TM X-58040)
@@ -34,10 +35,10 @@ export const NAV = {
 
 const NAV_TAU = 100;                               // s: itki yönünün iniş boyunca dönme ölçeği (eksen kaçıklığının sapma durumuna işlenmesi) (v)
 
-// tohumlu sözde rastgele (mulberry32) ve normal dağılım (Box–Muller)
+// tohumlu düzgün (u) ve normal (n; Marsaglia kutupsal yöntemi) dağılım
 function rng(seed) {
-  let a = (seed >>> 0) || 1, spare = null;
-  const u = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const u = uniform(seed);
+  let spare = null;
   const n = () => { if (spare !== null) { const s = spare; spare = null; return s; } let x, y, r; do { x = 2 * u() - 1; y = 2 * u() - 1; r = x * x + y * y; } while (r >= 1 || r === 0); const f = Math.sqrt(-2 * Math.log(r) / r); spare = y * f; return x * f; };
   return { u, n };
 }

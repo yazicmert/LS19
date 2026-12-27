@@ -32,10 +32,10 @@ const TOL = { ATOL_R: 1e-5, ATOL_V: 1e-8, RTOL: 1e-12 };
 const FINE_H = 2.0;
 const mabs = (a) => Math.max(Math.abs(a[0]), Math.abs(a[1]), Math.abs(a[2]));
 
-// aşamanın itki ivmesi: thrust null | [ax, ay, az] (sabit, km/s²) | { u, T, m, mdot } (birim yön, itki kN, adım başı kütle kg, kütle akışı kg/s):
-// üçüncüsünde i. aşamanın kütlesiyle (m − ṁ·Cᵢ·h) hesaplanır
+// aşamanın itki ivmesi: thrust null | { u, T, m, mdot } (birim yön, itki kN, adım başı kütle kg, kütle akışı kg/s);
+// i. aşamanın kütlesiyle (m − ṁ·Cᵢ·h) hesaplanır
 function stageThrust(thrust, i, h) {
-  if (!thrust || Array.isArray(thrust)) return thrust;
+  if (!thrust) return null;
   const { u, T, m, mdot } = thrust, k = T / (m - mdot * DP_C[i] * h);
   return [u[0] * k, u[1] * k, u[2] * k];
 }

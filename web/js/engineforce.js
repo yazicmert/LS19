@@ -1,29 +1,22 @@
 // Kuvvet modeli (engine.js'ten ayrıldı): merkez cisim, Dünya J2, Ay'ın çekim alanı, üçüncü cisimler; kuvvet dökümü. Birimler ve çerçeveler: engine.js.
 import { add, sub, scale, dot, norm, mv, mtv } from './vec3.js';
-import { MU_E, MU_M, MU_S, R_E, J2_E, R_M_REF, J2_M, C22_M, SOI_M, moonPos, sunPos, moonIcrfToPa, getProvider } from './engineeph.js';
+import { MU_E, MU_M, MU_S, R_E, J2_E, SOI_M, moonJ2C22, moonPos, sunPos, moonIcrfToPa, getProvider } from './engineeph.js';
 import { moonGravity } from './moongrav.js';
 
 // N-cisim çerçevesinde Ay figür (J2/C22) terimi bu uzaklığın içinde uygulanır (km; sınırdaki ivme ~1e-14 km/s²)
 export const MOON_FIG_RANGE = 150000.0;
-// motor seçenekleri: exactMass=false eski davranış (itki ivmesi adım başı kütleyle sabit; TLI'da Δv'yi ~%0,14 eksik uygular)
+// motor seçenekleri
 // moonGravDeg: Ay çekim alanının derecesi (GRAIL GRGM1200A, en çok 100). 0 → yalnız J2/C22 (eski model). 60. derece 100 km'de
 //   2–100. derece ivmesinin %98'ini verir (rms fark 0,013 mm/s²); kesme hatası 15 km'de ~0,4, yüzeyde 0,84 mm/s² (en çok 3,4) (güdüm kapalı döngüde karşılar).
 //   30 km altında moongrav.js ızgaradan aradeğerler (hata ≤ 0,002 mm/s²).
-export const OPTS = { exactMass: true, moonGravDeg: 60 };
+export const OPTS = { moonGravDeg: 60 };
 
 // Ay'ın figür ivmesi (merkez terim hariç): r Ay'a göre konum (ICRF), M ICRF -> PA dönüşü; sonuç ICRF'de.
 // OPTS.moonGravDeg ≥ 2 ise GRAIL küresel harmonikleri (moongrav.js), 0 ise yalnız J2/C22 (kapalı biçim).
 // fine: kısa adım (yakış, iniş): alçak yörüngede de ızgaradan aradeğerlenir (moongrav.js); büyük adımlı süzülmede doğrudan toplam.
-function moonFigure(M, r, rn2, rn, fine = false) {
+function moonFigure(M, r, fine = false) {
   if (OPTS.moonGravDeg >= 2) return mtv(M, moonGravity(mv(M, r), MU_M, OPTS.moonGravDeg, fine));
-  const [x, y, zz] = mv(M, r);
-  const Rr = R_M_REF * R_M_REF, r5 = rn2 * rn2 * rn, r7 = r5 * rn2;
-  const kJ = (-1.5 * J2_M * MU_M * Rr) / r5, q = (5 * zz * zz) / rn2;
-  const kC = 3 * MU_M * Rr * C22_M, w = x * x - y * y;
-  const loc = [kJ * x * (1 - q) + kC * (2 * x / r5 - 5 * w * x / r7),
-               kJ * y * (1 - q) + kC * (-2 * y / r5 - 5 * w * y / r7),
-               kJ * zz * (3 - q) + kC * (-5 * w * zz / r7)];
-  return mtv(M, loc);
+  return mtv(M, moonJ2C22(mv(M, r)));
 }
 // Dünya'nın J2 ivmesi (km/s²): r yer merkezli konum, rn2 = |r|², rn = |r|, p tarihin kutbu
 function earthJ2(r, rn2, rn, p) {
@@ -47,14 +40,14 @@ function accelEarth(t, r, pole, figur, Mpa, fine) {
   for (const [gm, rp] of PROV.planets(t)) addThird(a, gm, rp, r);             // gezegenler (canlı efemeriste)
   if (figur) {
     const s = sub(r, rm), sn2 = dot(s, s);
-    if (sn2 < MOON_FIG_RANGE * MOON_FIG_RANGE) addTo(a, moonFigure(Mpa || moonIcrfToPa(t), s, sn2, Math.sqrt(sn2), fine));
+    if (sn2 < MOON_FIG_RANGE * MOON_FIG_RANGE) addTo(a, moonFigure(Mpa || moonIcrfToPa(t), s, fine));
   }
   return a;
 }
 // Ay merkezli çerçevede ivme
 function accelMoon(t, r, Mpa, fine) {
   const rm = moonPos(t), rn2 = dot(r, r), rn = Math.sqrt(rn2), a = pointMass(MU_M, r, rn2, rn);
-  addTo(a, moonFigure(Mpa || moonIcrfToPa(t), r, rn2, rn, fine));
+  addTo(a, moonFigure(Mpa || moonIcrfToPa(t), r, fine));
   addThird(a, MU_E, [-rm[0], -rm[1], -rm[2]], r);
   addThird(a, MU_S, sub(sunPos(t), rm), r);
   for (const [gm, rp] of getProvider().planets(t)) addThird(a, gm, sub(rp, rm), r);
@@ -91,6 +84,6 @@ export function accelBreakdown(t, r, central = 'N') {
   for (const [gm, rp] of getProvider().planets(t)) pl = add(pl, body(gm, rp)[2]);
   out.planets = K * norm(pl);
   out.earthJ2 = K * norm(earthJ2(rg, rn * rn, rn, getProvider().pole(t)));
-  out.moonFig = sn < MOON_FIG_RANGE ? K * norm(moonFigure(moonIcrfToPa(t), sMoon, sn * sn, sn)) : 0;
+  out.moonFig = sn < MOON_FIG_RANGE ? K * norm(moonFigure(moonIcrfToPa(t), sMoon)) : 0;
   return out;
 }

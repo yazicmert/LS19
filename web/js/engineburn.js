@@ -1,7 +1,6 @@
 // Bir adımın itkisi (engine.js'ten ayrıldı): ana motor (ateşleme/kesme geçici rejimiyle) ve yardımcı itki; kuvvet, yakıt ve Δv hesabı.
 import { scale, norm } from './vec3.js';
 import { G0 } from './engineeph.js';
-import { OPTS } from './engineforce.js';
 
 // Motor geçici rejimi (isteğe bağlı; kademede st.eng, upperstage.js engineTransient): ateşlemede (MES) itki rampası, kesmede (MECO) sönüm (kuyruk itkisi).
 // Profiller parça parça doğrusal [[τ (s), itki oranı], ...]: ramp son noktadan sonra 1, tail son noktadan sonra 0. Adıma o aralıktaki ORTALAMA itki uygulanır
@@ -73,13 +72,13 @@ export class Burn {
     const { Te, m, mde, ax } = this;
     if (ax) return this.withAux(Te > 0 ? ux : null);
     if (Te <= 0) return null;
-    return OPTS.exactMass ? { u: ux, T: Te, m, mdot: mde } : scale(ux, Te / m);
+    return { u: ux, T: Te, m, mdot: mde };
   }
   // ana motor + yardımcı itki (ayrı eksenler): toplam kuvvet vektörü, toplam kütle akışı
   withAux(um) {
     const { Te, m, mde, mda, ua, ax: { T: Ta } } = this;
     const F = um ? [Te * um[0] + Ta * ua[0], Te * um[1] + Ta * ua[1], Te * um[2] + Ta * ua[2]] : scale(ua, Ta), Fn = norm(F);
-    return OPTS.exactMass ? { u: scale(F, 1 / Fn), T: Fn, m, mdot: mde + mda } : scale(F, 1 / m);
+    return { u: scale(F, 1 / Fn), T: Fn, m, mdot: mde + mda };
   }
   // kabul edilen adımın yakıtı ve Δv'si
   commit(h) {

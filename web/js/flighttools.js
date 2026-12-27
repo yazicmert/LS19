@@ -2,6 +2,7 @@
 // (Güneş/Ay/Dünya konumları, Ay yönelimi, IAU kutbu, Dünya–Ay kütle merkezi; başvuru değerlerine göre farklar).
 import * as E from './engine.js';
 import * as EO from './earth.js';
+import { mm, R1, R3 } from './vec3.js';
 import { etOf } from './live.js';
 import { BODIES, IS, IE, IM } from './ephem.js';
 import { sunElevationAtSite } from './design.js';
@@ -19,10 +20,7 @@ export const dms = (as) => { const a = Math.round(Math.abs(as) * 10) / 10, d = M
 const mv = E.mv;
 // 3-1-3 Euler (φ, θ, ψ) -> ICRF->PA matrisi (DE440 PCK kuralı, ephem.paEuler'in tersi)
 function paFromEuler([phi, th, psi]) {
-  const Rz = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[c, s, 0], [-s, c, 0], [0, 0, 1]]; };
-  const Rx = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, s], [0, -s, c]]; };
-  const mm = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
-  return mm(mm(Rz(psi), Rx(th)), Rz(phi));
+  return mm(mm(R3(psi), R1(th)), R3(phi));
 }
 // iki dönüş matrisi arasındaki açı (küçük açılarda hassas: çarpık-simetrik kısımdan)
 function rotAngle(A, B) {
