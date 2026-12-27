@@ -7,7 +7,7 @@
 //  6) pozlama uyarlaması (sahne geometrisinden ölçüm) ve Güneş mercek parlaması
 //  2) Ay kabartma gölgesi: LOLA yükseklik alanında Güneş yönünde yürüyüş, eğrilik, yalnız alçak Güneş, yakında söner; yükseklik çözümü VS_BODY ile aynı
 import { register } from 'node:module';
-import { sceneSrc } from './scenesrc.js';
+import { sceneSrc, skySrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const { FS_ATM, FS_MOON, VS_BODY, FS_EARTH, earthshine, EARTHSHINE } = await import('../js/bodyshaders.js');
 const BL = await import('../js/bulutlar.js');
@@ -181,7 +181,7 @@ const scene = sceneSrc();
   const kenar = Math.asin(6371 / 7000), yanal = (a) => [-7000 + AU * Math.cos(a), AU * Math.sin(a), 0];
   check('Güneş görünürlüğü: Dünya arkasında 0, açıkta 1, kenarda yarım (yumuşak, Güneş\'in açısal yarıçapı)',
     PZ.sunVisible(E0, [AU, 0, 0], [ear]) === 0 && PZ.sunVisible(E0, [-AU, 0, 0], [ear]) === 1 && near(PZ.sunVisible(E0, yanal(kenar), [ear]), 0.5, 0.02));
-  const post = fs.readFileSync(new URL('../js/post.js', import.meta.url), 'utf8'), sky = fs.readFileSync(new URL('../js/skyview.js', import.meta.url), 'utf8');
+  const post = fs.readFileSync(new URL('../js/post.js', import.meta.url), 'utf8'), sky = skySrc();
   check('bağlantı: sahne her kare ölçer (kesmede atlar, ?poz=0 kapatır, gökyüzü görünümünde 1); mercek parlaması son işlem hattında ton eşlemeden önce (6 hayalet, hâle yayı, dikenler), Dünya/Ay örtünce söner',
     /f\.target = pose\.target;/.test(scene) && /this\.meterFrame\(f\.eye, f\.target, f\.sun, f\.rm, f\.vehPos, f\.lit/.test(scene) && /poz=0/.test(scene) && /cut \? m\.target : adapt\(this\.expCur, m\.target, dt\)/.test(scene)
     && /this\.post\.setFlare\(x, y, on > 0 \? on \* sunVisible\(eye, sun/.test(scene) && /this\.expCur = 1; this\.expEye = null;/.test(sky)

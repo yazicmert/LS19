@@ -6,6 +6,7 @@
 //  5) köşe renkli OBJ rengini korur, renksiz OBJ boyanır
 import { register } from 'node:module';
 import fs from 'fs';
+import { skySrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { modelDoku, yonDuzelt, ANIZOTROPI } = await import('../js/modeldoku.js');
@@ -43,7 +44,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   THREE.TextureLoader.prototype.load = eski;
   check('gezegen: halka inmedi → tam değil, gövde dokusu yine de gelir', r1.tam === false && !!r1.map && !r1.ring);
   check('gezegen: yeniden denemede yalnız halka istenir, sonra önbellekten', r2.tam && !!r2.ring && r2.map === r1.map && r3.ring === r2.ring && istek.join() === 's.webp,h.webp,h.webp', istek.join());
-  check('skyview: gezegen dokusu israrla ile yeniden denenir', /israrla\(\(\) => loadPlanetTextures\(/.test(rd('../js/skyview.js')));
+  check('skyview: gezegen dokusu israrla ile yeniden denenir', /israrla\(\(\) => loadPlanetTextures\(/.test(skySrc()));
 }
 {
   const { ktxCevir } = await import('../js/texload.js'), kod = (p) => p.then(() => 'çözüldü', (e) => e.message);
