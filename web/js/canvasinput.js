@@ -4,6 +4,7 @@ import * as E from './engine.js';
 import { MODELS, MOON_MODELS } from './satmodels.js';
 import { S } from './appstate.js';
 import { $ } from './uiutil.js';
+import { bakisCevir } from './gozlemci.js';
 
 // ctx: { world, ui, curT, focusOn, followSat, lookAtSat, setCam, setSkyCam }; motor, son durum ve katmanlar ortak durumdan (appstate.js)
 export function attachCanvasInput(canvas, ctx) {
@@ -94,7 +95,8 @@ export function attachCanvasInput(canvas, ctx) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
     if (ctx.world.cam.mode === 'SITE') return;
     if (ctx.world.cam.mode === 'OBS') {                               // gözlemci: bakış yönü (sürükleyince hedef izleme bırakılır)
-      ctx.world.cam.lookFn = null; ctx.world.cam.az -= dx * 0.004 * (ctx.world.camera.fov / 70); ctx.world.cam.el = Math.max(-0.25, Math.min(1.56, ctx.world.cam.el + dy * 0.004 * (ctx.world.camera.fov / 70))); return;
+      const c = ctx.world.cam, k = 2 * Math.tan(ctx.world.camera.fov * Math.PI / 360) / canvas.clientHeight;          // piksel başına açı: gökyüzü parmağın altında kalır
+      bakisCevir(c, -dx * k / Math.max(0.3, Math.cos(c.el)), dy * k); return;
     }
     if (ctx.world.cam.auto) { ctx.world.cam.auto = false; document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('on', b.dataset.cam === ctx.world.cam.mode)); }
     ctx.world.cam.az -= dx * 0.005; ctx.world.cam.el = Math.max(-1.5, Math.min(1.5, ctx.world.cam.el + dy * 0.005));

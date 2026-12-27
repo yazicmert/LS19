@@ -51,7 +51,7 @@ void main() {
 export const FS_EARTH = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D dayMap, nightMap, cloudMap, specMap, normalMap, tileMap; uniform vec3 sunDir; uniform float sunI; uniform float obsMode; uniform float useTile, tileKind;
+uniform sampler2D dayMap, nightMap, cloudMap, specMap, normalMap, tileMap; uniform vec3 sunDir; uniform float sunI; uniform float useTile, tileKind;
 uniform float pikselAci;                                                                 // bir pikselin açısı (rad): Landsat kaplaması uzaklıkla söner (surfaceview.js; 0: sönmez)
 uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (tiles.js): ata parça (ya da taban doku) → yeni parça
 uniform float cloudOn;                                                                    // bulut dokusu sonradan gelince 0 → 1 (sceneload.js startClouds)
@@ -127,10 +127,6 @@ void main() {
   vec3 night = texture2D(nightMap, vUv).rgb;
   col += night * vec3(1.0, 0.78, 0.5) * (1.0 - smoothstep(-0.12, 0.05, ndl)) * (1.0 - cloud * 0.85) * 0.9 / sunI;
   // kenar pusu: fiziksel atmosfer kabuğunda (FS_ATM)
-  // yerdeki gözlemci: yakın zemin doku çözünürlüğünün altında; sade, aydınlanmaya göre koyulaşan zemin (şehir ışığı pikseli büyümesin)
-  if (obsMode > 0.5) { float nearG = 1.0 - smoothstep(60.0, 500.0, length(vPos));
-    vec3 g = vec3(0.018, 0.02, 0.024) + day * 0.35 * max(ndl, 0.0) * sunCol + vec3(0.25, 0.32, 0.45) * 0.05 * smoothstep(-0.2, 0.1, ndl);
-    col = mix(col, g, nearG); }
   gl_FragColor = vec4(col * sunI, (tileKind > 0.5 && pHas < 0.5 ? tileFade : 1.0) * ort);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

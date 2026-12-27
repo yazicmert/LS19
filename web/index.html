@@ -167,6 +167,7 @@
 <link rel="modulepreload" href="js/jplkernel.js">
 <link rel="modulepreload" href="js/israr.js">
 <link rel="modulepreload" href="js/cizgi.js">
+<link rel="modulepreload" href="js/gozlemci.js">
 <link rel="modulepreload" href="js/surfaceview.js">
 <link rel="modulepreload" href="js/tiles.js">
 <link rel="modulepreload" href="js/texload.js">
@@ -509,6 +510,7 @@
           <span class="tk-obs-city"><select id="obsCity" aria-label="Gözlemci konumu"></select><i data-icon="chev" class="tk-chev"></i></span>
           <div id="obsInfo" class="tk-obs-coord"></div>
         </div>
+        <button id="obsBak" class="tk-icbtn" type="button" aria-pressed="false" title="Bu konumdan gökyüzüne bak (2). Yönü sürükleyerek ya da ok tuşlarıyla değiştir" aria-label="Bu konumdan gökyüzüne bak"><i data-icon="telescope"></i></button>
         <button id="obsGeo" class="tk-icbtn" type="button" title="Konumumu kullan (tarayıcı konum izni ister)" aria-label="Konumumu kullan"><i data-icon="target"></i></button>
       </section>
       <div class="frow3" id="obsCustom" hidden>
@@ -516,6 +518,7 @@
         <label>Boylam<span><input id="obsLon" type="number" data-sinir="uyar" step="0.0001" min="-180" max="180"> °</span></label>
         <label>Yükseklik<span><input id="obsH" type="number" data-sinir="uyar" step="1" min="-400" max="9000"> m</span></label>
       </div>
+      <details id="gokList" class="tk-about tk-gok" hidden><summary></summary><ul class="tk-passes"></ul></details>
       <div class="tk-head"><h3><i data-icon="satellite"></i> Takip listesi</h3><span id="watchCount" class="tk-count"></span></div>
       <div class="tk-search"><i data-icon="search"></i><input id="watchAdd" type="search" placeholder="Uydu ekle: ad ya da NORAD no" aria-label="Takip listesine uydu ekle" autocomplete="off" spellcheck="false"></div>
       <ul id="watchResults" class="sresults tk-results"></ul>
@@ -530,6 +533,7 @@
       <ul id="passList" class="tk-passes"></ul>
       <details class="tk-about"><summary>Nasıl hesaplanıyor?</summary>
         <p class="note">Konumlar CelesTrak yörünge verisinden SGP4 ile hesaplanır; ISS, Starlink, OneWeb, GPS gibi uydularda operatörlerin kendi verisi (Supplemental GP) kullanılır. Geçiş zamanları bağımsız bir kütüphaneyle (Skyfield) 1 saniye içinde uyumludur. "Görünür": uydu Güneş ışığında, gökyüzü karanlık (Güneş ufkun 6° altında) ve tahmini parlaklığı 6 kadirden iyi. Parlaklık, uydunun yayımlanmış ortalamasından ya da boyutundan, uzaklık ve Güneş açısıyla kestirilir; 1–2 kadir yanılabilir. Boyutu bilinmeyen uydu için görünür denmez. Bildirimler sayfa açıkken çalışır.</p>
+        <p class="note">Yükseklik açıları havanın kırması olmadan verilir: ufuktaki cisim yaklaşık yarım derece daha yukarıda görünür. Güneş, Ay ve gezegenlerin doğuş ve batış saatleri bu kırılmayı hesaba katar.</p>
       </details>
       <div class="stepnav"><button class="sm" type="button" data-baglanti="?mode=sky" title="Bu bölümü doğrudan açan bağlantı">Bağlantıyı kopyala</button><span class="k small" role="status" aria-live="polite"></span></div>
     </div>

@@ -94,6 +94,9 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   sats.byId = new Map(); T.watch = [25544]; T.renkVer(25544); ui.render();
   $('#obsLat').value = '39.9334'; $('#obsLon').value = '29'; $('#obsH').value = '900'; $('#obsLat').olay('change');
   check('özel konum alanlardan okunur', T.observer.lat === 39.9334 && T.observer.lon === 29);
+  // Güneş, Ay, gezegenler: burada hepsi ekvatorda, Greenwich'in üstünde (29° D'den batıda); olay anı bir kez hesaplanır
+  { const an0 = Date.now(), kac = { n: 0 }; ui.gokAni = () => ({ M: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], konum: () => () => { kac.n++; return [1e6, 0, 0]; } }); $('#gokList').open = true; ui.renderGok(an0); const n1 = kac.n; ui.renderGok(an0 + 1000);
+    const g = ui.gok[1]; check('ufkun üstündekiler listesi: yön ve batış saati, olay anı yeniden aranmaz', ui.gok.length === 7 && /^4\d° GB · batış \d\d:\d\d$/.test(g.m) && !g.b.disabled && kac.n - n1 === 7 && /^Ufkun üstünde: Güneş, Ay, Merkür/.test($('#gokList').querySelector('summary').textContent)); $('#gokList').open = false; }
   T.computePasses(true); $('#obsLon').value = '32.85'; for (let k = 0; T.passBusy && k < 400; k++) await bekle(10);
   check('geçiş hesabı bitince yazılmakta olan boylam ezilmez', !T.passBusy && $('#obsLon').value === '32.85');
   $('#obsLat').value = ''; $('#obsLat').olay('change');
