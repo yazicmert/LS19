@@ -8,7 +8,7 @@
 //  7) yazı, yerleşim, renk düzeni, geçiş ve özel kamera: süzgeç, LVLH dönüşümü ve hareketler, hazır açılar, CSS değişkenleri ve konum kuralları, önizleme bağlantıları
 import fs from 'fs';
 import { register } from 'node:module';
-import { sinemaSrc } from './sinemasrc.js';
+import { sinemaSrc, masaSrc } from './sinemasrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const P = await import('../js/producer.js');
 const C = await import('../js/cinema.js');
@@ -101,11 +101,11 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // ---------------------------------------------------------------- 6) güvenlik, görünüm, ses ve bağlantılar
 {
   check('esc: HTML özel karakterleri kaçışlanır', P.esc(`<img src=x onerror="a('b')">&`) === '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;');
-  const ui = rd('../js/cinemaui.js'), desk = rd('../js/producerui.js');
+  const ui = rd('../js/cinemaui.js'), desk = masaSrc();
   check('cinemaui.js: kart başlığı, alt yazısı, üst satırı ve jenerik kaçışlanır; anlatıcı notu textContent',
     /\$\{esc\(c\.title\)\}/.test(ui) && /\$\{esc\(c\.sub\)\}/.test(ui) && /\$\{esc\(c\.over\)\}/.test(ui) && /\$\{esc\(k\)\}/.test(ui) && /\$\{esc\(v\)\}/.test(ui) && /c\.textContent = text/.test(ui));
   const inner = [...desk.matchAll(/innerHTML = ([^;]+);/g)].map((m) => m[1]).filter((v) => v.trim() !== 'html');       // iconBtn yardımcısı: html yalnız aşağıdaki sabit çağrılardan
-  const iconCalls = [...desk.matchAll(/iconBtn\(([^,]+), ([^,]+),/g)].map((m) => m[2]);
+  const iconCalls = [...desk.matchAll(/(?<!function )iconBtn\(([^,]+), ([^,]+),/g)].map((m) => m[2]);
   check('producerui.js: innerHTML yalnız sabit simge işaretlemesi (kullanıcı metni textContent/value ile); simge düğmesi yardımcısına yalnız sabit işaretleme geçer',
     inner.length > 0 && inner.every((v) => /^'[^'$]*'$/.test(v.trim())) && iconCalls.length > 0 && iconCalls.every((v) => /^'<i data-icon="[a-z]+"><\/i>'$/.test(v.trim())) && (desk.match(/innerHTML = html/g) || []).length === 1, [...inner, ...iconCalls].join(' | '));
   const post = rd('../js/post.js'), m = /vignette: \{ value: ([\d.]+) \}, grain: \{ value: ([\d.]+) \}, chroma: \{ value: ([\d.]+) \}/.exec(post);
@@ -159,7 +159,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('yazı tipleri: her seçeneğin CSS yığını var (yedek yazı tipiyle), uzaktan yüklenenler Google Fonts aile biçiminde; yazı renkleri ikişer değer',
     [...P.OPT.hFont, ...P.OPT.tFont].every((k) => P.FONTS[k] && /,/.test(P.FONTS[k].css) && (!P.FONTS[k].g || /^[A-Za-z+]+(:wght@[\d;]+)?$/.test(P.FONTS[k].g))) && P.OPT.ink.every((k) => P.INKS[k] && P.INKS[k].length === 2));
   check('hazır kurgular (destansı dahil) tanınır ve yazı/yerleşimi de kurar', Object.keys(P.PRESETS).every((k) => P.presetOf(P.applyPreset({ title: 'A' }, k)) === k) && P.applyPreset({}, 'epic').hFont === 'cinzel' && P.applyPreset({}, 'epic').ch.tli.cam === 'engine' && P.applyPreset({ ch: { tli: { cAz: 33 } } }, 'epic').ch.tli.cAz === 33);
-  const css = rd('../css/cinema.css'), cin = sinemaSrc(), ui = rd('../js/cinemaui.js'), desk = rd('../js/producerui.js'), app = rd('../js/app.js');
+  const css = rd('../css/cinema.css'), cin = sinemaSrc(), ui = rd('../js/cinemaui.js'), desk = masaSrc(), app = rd('../js/app.js');
   check('cinema.css: başlık boyutu, yazı tipi, kalınlık, harf aralığı ve büyük harf değişkenlerle; metin yazı tipi ve boyutu; bölüm kartı konumları; başlık/kapanış/alt yazı/köşe işareti konumları; numara gizleme; okunurluk perdesi',
     /\.cc-h \{ margin: 0; font-family: var\(--cine-hf, var\(--font\)\); font-weight: var\(--cine-hw, 600\); font-size: calc\(clamp\(22px, 3\.4cqw, 52px\) \* var\(--cine-k, 1\)\)/.test(css) && /text-transform: var\(--cine-tt, uppercase\)/.test(css)
     && /\.cc-s \{[^}]*calc\(clamp\(11px, 1\.25cqw, 16px\) \* var\(--cine-tk, 1\)\) \/ 1\.6 var\(--cine-tf, var\(--mono\)\)/.test(css) && ['tl', 'tr', 'br', 'bc', 'c'].every((p) => css.includes(`.cine-card.pos-${p}`))
@@ -187,10 +187,10 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     n.ch === 3 && n.credits === 1 && n.type === 2 && n.look === 2 && !P.chapterChanged(cut, 'pdi') && P.chapterChanged(cut, 'sep') && Object.values(P.changedCounts({})).every((v) => v === 0), JSON.stringify(n));
   const all = new Set([...P.TAB_FIELDS.credits, ...P.TAB_FIELDS.type, ...P.TAB_FIELDS.look]);
   check('her genel ayar bir sekmeye düşer (rozet sayımı eksiksiz)', Object.keys(P.DEFAULT_CUT).filter((k) => !['v', 'ch'].includes(k)).every((k) => all.has(k)) && all.size === P.TAB_FIELDS.credits.length + P.TAB_FIELDS.type.length + P.TAB_FIELDS.look.length);
-  const desk = rd('../js/producerui.js'), cin = sinemaSrc();
+  const desk = masaSrc(), cin = sinemaSrc();
   check('masa (video düzenleyici düzeni): ipucu (bir kez, ? ile yeniden), geri al/yinele ve Ctrl+Z/Ctrl+Y, şablon seçici; zaman çizelgesi (V1 bölüm klipleri, cetvel, A1 müzik; ←/→ ile gezinme) klip seçer, Denetçi o klibin yazılarını, kamerasını, zamanlamasını ve aç/kapa anahtarını gösterir; Program monitörü seçili klibin kartı; buradan oynat, bölümü sıfırla, kaydedildi, sürgüde varsayılana dönüş',
-    /INTRO_KEY = 'ls19\.deskIntro'/.test(desk) && /this\.undo\(\)/.test(desk) && /this\.redo\(\)/.test(desk) && /k === 'z' && !e\.shiftKey/.test(desk) && /role', 'switch'/.test(desk) && /b\.onclick = \(\) => this\.selectClip\(info\.k\)/.test(desk) && /ArrowRight: 1, ArrowLeft: -1/.test(desk)
-    && /chapterInspector\(info\)/.test(desk) && /buildMonitor\(\)/.test(desk) && /this\.syncMon = \(\) =>/.test(desk) && /'pd-ruler'/.test(desk) && /'pd-audio'/.test(desk) && /this\.tpl\.value = presetOf\(this\.cut\) \|\| 'custom'/.test(desk)
+    /INTRO_KEY = 'ls19\.deskIntro'/.test(desk) && /this\.undo\(\)/.test(desk) && /this\.redo\(\)/.test(desk) && /k === 'z' && !e\.shiftKey/.test(desk) && /role: 'switch'/.test(desk) && /b\.onclick = \(\) => this\.selectClip\(info\.k\)/.test(desk) && /ArrowRight: 1, ArrowLeft: -1/.test(desk)
+    && /chapterInspector\(info\)/.test(desk) && /buildMonitor\(\)/.test(desk) && /\n  syncMon\(\) \{/.test(desk) && /'pd-ruler'/.test(desk) && /'pd-audio'/.test(desk) && /this\.tpl\.value = presetOf\(this\.cut\) \|\| 'custom'/.test(desk)
     && /buildStrip\(\)/.test(desk) && /playFrom\(k\)/.test(desk) && /DEFAULT_CH/.test(desk) && /flashSaved\(\)/.test(desk) && /ondblclick/.test(desk) && /estimate\(cut, parts = false\)/.test(cin) && /Esc: vazgeç/.test(cin));
 }
 // ---------------------------------------------------------------- 9) ayrı pencere eşitlemesi (producersync.js; Node'un BroadcastChannel'ı ile gerçek ileti alışverişi)
@@ -220,13 +220,13 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     kayip && pop.main === other.id && popGot.back === 1 && popGot.info.at(-1).cut.title === 'BAŞKA' && pop.lost === false);
   other.close(); pop.tick(); pop.yanit = Date.now() - 6000; popGot.lost = false; pop.tick(); pop.close();
   check('bağlantı kopması: 5,5 s yanıt yoksa ayrı pencere bilir', popGot.lost === true);
-  const cin = sinemaSrc(), app = rd('../js/app.js'), css = rd('../css/producer.css'), html = rd('../yapimci.html'), pj = rd('../js/yapimci.js'), desk = rd('../js/producerui.js');
+  const cin = sinemaSrc(), app = rd('../js/app.js'), css = rd('../css/producer.css'), html = rd('../yapimci.html'), pj = rd('../js/yapimci.js'), desk = masaSrc();
   check('canlı uygulama: cinema.liveCut görünümü, yazıyı, rengi, sesi hemen; çekim listesini yeniden kurar (o anki çekimin kamerası ve kartı hemen, τ korunur; kapatılan bölümün çekimi biter, sonraki yakalanır)',
     /liveCut\(cut\) \{/.test(cin) && /this\.gorunum\(K\);/.test(cin) && /this\.ui\.look\(K\)/.test(cin) && /this\.filmDokusu\(K\);/.test(cin) && /setLook\(filmLook\(K\)\)/.test(cin) && /setMix\(\{ mood: K\.mood, sfx: K\.sfx \}\)/.test(cin) && /this\.shotT \+= kay/.test(cin) && /fresh\[at\]\.afterCut = true/.test(cin) && /if \(icinde\(e, '#cineDesk'\)\) return;/.test(cin));
   check('yanaşık masa: fragman oynarken geniş ekranda sağa yanaşır (sahne daralır, kip modal değil), dar ekranda fragman durur; değişiklik canlı uygulanır ve ayrı pencereye gider',
     /dockable = \(\) => matchMedia\('\(min-width: 1100px\) and \(hover: hover\)'\)/.test(app) && /dock: live/.test(app) && /cinema\.liveCut\(cut\)/.test(app) && /link\.sendCut\(cut\)/.test(app) && /body\.pd-docked #app \{ right: var\(--pd-dock\); \}/.test(css) && /aria-modal', String\(!on/.test(desk));
   check('düzenleyici etkileşimleri: sağ tık menüsü (role=menu, alt menü, ok tuşları, Esc masayı kapatmaz; klip, monitör ve müzik izi; Shift+F10 / menü tuşu), klip kenarını sürükle (kısa/normal/uzun), Efektler panelinden kliplere sürükle-bırak (tıklayınca seçili klibe), monitörde başlık/logo/alt yazıyı tut-bırak, cetvelde oynatma çizgisi; Del, Ctrl+C/V, +/−; yeniden kurulumda odak klipte kalır',
-    /role', 'menu'/.test(desk) && /aria-haspopup', 'menu'/.test(desk) && /e\.stopPropagation\(\);\s+\/\/ masanın Esc/.test(desk) && /clipMenu\(k, x, y, back\)/.test(desk) && /monitorMenu\(x, y, back\)/.test(desk) && /audioMenu\(x, y, back\)/.test(desk)
+    /role: 'menu'/.test(desk) && /'aria-haspopup': 'menu'/.test(desk) && /e\.stopPropagation\(\);\s+\/\/ masanın Esc/.test(desk) && /clipMenu\(k, x, y, back\)/.test(desk) && /monitorMenu\(x, y, back\)/.test(desk) && /audioMenu\(x, y, back\)/.test(desk)
     && /e\.key === 'ContextMenu' \|\| \(e\.shiftKey && e\.key === 'F10'\)/.test(desk) && /trim\(e, k, b, q\)/.test(desk) && /LEN_K\[pick\]/.test(desk) && /FX_MIME = 'application\/x-ls19-fx'/.test(desk) && /b\.ondrop = /.test(desk)
     && /monDrag\(e, card, scr, SPOT/.test(desk) && /scrubTo\(/.test(desk) && /e\.key === 'Delete' \|\| e\.key === 'Backspace'/.test(desk) && /copyClip\(k\)/.test(desk) && /pasteClip\(k\)/.test(desk) && /odak = this\.strip\.contains\(document\.activeElement\)/.test(desk));
   check('telefonda ve dokunmatik tablette editör kapalı: masa yerine "bilgisayarda düzenle" penceresi (fragmanı izle, kurguyu taşıyan bağlantıyı bilgisayara gönder; bağlantıda cine yok: bilgisayarda masa açılır)',
@@ -248,7 +248,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     g(ozel) && !g(P.normalize({})) && !g(ozel, { url: '' }) && !g(ozel, { url: 'https://evil.example/ls19' }) && !g(ozel, { url: 'http://buymeacoffee.com/ls19' }) && !g(ozel, { oturum: true }));
   check('destek: "Şimdi değil" 30 gün, "Kahve ısmarla" 180 gün sorulmaz; süre dolunca yeniden sorulur',
     !g(ozel, { kayit: { k: 'red', t: now - 29 * gun } }) && g(ozel, { kayit: { k: 'red', t: now - 31 * gun } }) && !g(ozel, { kayit: { k: 'destek', t: now - 179 * gun } }) && g(ozel, { kayit: { k: 'destek', t: now - 181 * gun } }));
-  const dsrc = fs.readFileSync(new URL('../js/destek.js', import.meta.url), 'utf8'), xsrc = fs.readFileSync(new URL('../js/exportui.js', import.meta.url), 'utf8'), usrc = fs.readFileSync(new URL('../js/producerui.js', import.meta.url), 'utf8');
+  const dsrc = fs.readFileSync(new URL('../js/destek.js', import.meta.url), 'utf8'), xsrc = fs.readFileSync(new URL('../js/exportui.js', import.meta.url), 'utf8'), usrc = masaSrc();
   check('dışa aktarım ayarlarında her zaman sakin destek bağlantısı (solda, yeni sekmede)', /foot\.append\(\.\.\.\(destek \? \[destek\] : \[\]\), cancel, go\)/.test(xsrc) && /a\.className = 'xp-destek'/.test(dsrc) && /\.xp-foot \.xp-destek \{ margin-right: auto;/.test(fs.readFileSync(new URL('../css/producer.css', import.meta.url), 'utf8')));
   check('destek bağlantısı yeni sekmede, opener/referrer olmadan; innerHTML yok; dışa aktarım ve paylaşım bitince (öncesinde değil) gösterilir',
     /a\.rel = 'noopener noreferrer'/.test(dsrc) && /'noopener,noreferrer'/.test(dsrc) && !/innerHTML/.test(dsrc)
@@ -361,7 +361,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const usrc = fs.readFileSync(new URL('../js/usersat.js', import.meta.url), 'utf8'), uisrc = fs.readFileSync(new URL('../js/usersatui.js', import.meta.url), 'utf8'), msrc = fs.readFileSync(new URL('../js/usermodel.js', import.meta.url), 'utf8');
   const csrc = sinemaSrc(), ssrc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8'), yh = fs.readFileSync(new URL('../yapimci.html', import.meta.url), 'utf8');
   check('Uydum güvenliği: innerHTML yok; şart onaylanmadan dosya düğmesi kapalı; usersat.js three.js içe aktarmaz (ayrı pencere hafif), three yalnız usermodel.js\'te; ayrı pencerede importmap var; paylaşılan model boyut sınırıyla indirilir; paylaşımda önce arşiv',
-    !/innerHTML/.test(uisrc) && !/innerHTML/.test(usrc) && /top > SINIR\.bayt/.test(msrc) && /uydumArsivle\(encodeCut\(this\.cut\)\)/.test(fs.readFileSync(new URL('../js/producerui.js', import.meta.url), 'utf8')) && /pick\.disabled = !on/.test(uisrc) && /if \(!onay\) throw new Error\('sart'\)/.test(usrc) && !/from 'three'/.test(usrc) && /from 'three'/.test(msrc) && /"three": "\.\/lib\/three\.module\.js"/.test(yh));
+    !/innerHTML/.test(uisrc) && !/innerHTML/.test(usrc) && /top > SINIR\.bayt/.test(msrc) && /uydumArsivle\(encodeCut\(this\.cut\)\)/.test(masaSrc()) && /pick\.disabled = !on/.test(uisrc) && /if \(!onay\) throw new Error\('sart'\)/.test(usrc) && !/from 'three'/.test(usrc) && /from 'three'/.test(msrc) && /"three": "\.\/lib\/three\.module\.js"/.test(yh));
   check('sahne: uydu konumu kameranın karesiyle aynı hesaptan (bir kare gecikme yok); scene.js cine.place çağırır; fragman bitince uydu kaldırılır; dışa aktarımda üretim zamanı yazılır',
     /satAt\(x, info, W\)/.test(csrc) && /this\.uydu\.konum\(x, info, W\.attQ/.test(csrc) && /this\.cine\.place\(x, info, rel, this\.attQ\)/.test(ssrc) && /this\.dropSat\(\);/.test(csrc)
     && /uydumUretildi\(Date\.now\(\), encodeCut\(this\.cut\)\)\.then\(\(\) => uydumArsivle\(\)\)/.test(fs.readFileSync(new URL('../js/exportui.js', import.meta.url), 'utf8')));
