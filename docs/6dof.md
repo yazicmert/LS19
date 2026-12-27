@@ -3,7 +3,7 @@
 Bu belge, aracın yönelimini **gerçek bir rijit cisim dinamiğine** taşıyan değişikliği anlatır: dönme artık komuta hız sınırıyla "ışınlanan" bir kinematik durum değil; denetleyici tork ister, aktüatörler (gimbal ve RCS)
 sınırlı yetkiyle tork üretir, Euler denklemleri dönmeyi ilerletir ve itki **gerçek (gimbal sapmalı) eksen boyunca** uygulanır. Öteleme önceki gibi N-cisim çekiminde nokta kütle olarak ilerler; yani model "3 öteleme + 3 dönme" =
 6 serbestlik derecelidir.
-Kod: `web/js/rigidbody.js` (kütle özellikleri, Euler + kuaterniyon), `web/js/attctl.js` (denetleyici ve aktüatörler, `Dyn6`), `web/js/engine.js` (`Propagator.stepDyn`), `web/js/mission.js` (hizalama, ayrılma), `web/js/telemetry.js`
+Kod: `web/js/rigidbody.js` (kütle özellikleri, Euler + kuaterniyon), `web/js/attctl.js` (denetleyici ve aktüatörler, `Dyn6`), `web/js/engineturn.js` (`DynTurn`), `web/js/mission.js` (hizalama, ayrılma), `web/js/telemetry.js`
 ve `web/js/controlpanel.js` (panel), `web/js/scene.js` (RCS ve gimbal görselleri). Test: `web/test/test_dynamics6.js` (71 sınama). Önceki kinematik model ve bulunan tutarsızlıklar: [yonelim.md](yonelim.md);
 başka açık kaynak projelerden alınan fikirler ve lisans notları: [6dof_arastirma.md](6dof_arastirma.md).
 
