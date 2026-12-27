@@ -2,13 +2,14 @@
 // dört adım ve Uçuş aletleri index.html'de, eski sekme kimlikleri korunur (?tab=gorev|kontrol|dv|grafik|yorunge|efemeris, K kısayolu),
 // araç/güdüm seçimi panelde ve görev çubuğunda aynı data-vehicle / data-landing düğmeleriyle, ayui.js fizik worker'ına komut göndermez.
 // Tarayıcı akışı (adımlar, iniş sonucu): tools/lab_deneme.mjs
+import { uiSrc } from './scenesrc.js';
 import fs from 'fs';
 import * as A from '../js/aytext.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const html = read('index.html'), app = read('js/app.js'), ayui = read('js/ayui.js'), uij = read('js/ui.js'), mission = read('js/mission.js');
+const html = read('index.html'), app = read('js/app.js'), ayui = read('js/ayui.js'), uij = uiSrc(), mission = read('js/mission.js');
 
 // ---------------------------------------------------------------- 1. saf yardımcılar
 console.log('aytext.js');
@@ -126,7 +127,7 @@ console.log('sonuç kartı');
   const { ControlPanel } = await import('../js/controlpanel.js'), { dms } = await import('../js/flighttools.js'), P = Object.create(ControlPanel.prototype); P.reset();
   for (const [t, v, h] of [[1, -60, 5000], [2, -50, 2900], [3, -40, 2000], [3, -40, 2000], [2.5, -45, 2400], [4, -1.4, 0.3]]) P.izEkle(t, v, h);
   check(P.trail.map((q) => q.t).join() === '2,3,4' && dms(8 * 60 + 59.97) === '9′ 0,0″' && dms(3599.99) === '1° 0′ 0,0″' && dms(-3661.2) === '−1° 1′ 1,2″', 'faz düzlemi izi: 3 km altı, zaman sırasıyla ve yinelenmeden; 59,97″ → sonraki dakika');
-  const uis = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8');
+  const uis = uiSrc(), wk = fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8');
   check(/if \(powered\) this\.cp\.izEkle\(q\.t/.test(uis) && /LANDING_PHASES\.has\(h\.phase\) && h\.t - trailLast\.t >= 1/.test(wk), 'olaya atlanınca iniş izi worker yol noktalarından (motorlu inişte saniyede bir) çizilir');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

@@ -52,7 +52,7 @@ export const FS_EARTH = /* glsl */`
 uniform sampler2D dayMap, nightMap, cloudMap, specMap, normalMap, tileMap; uniform vec3 sunDir; uniform float sunI; uniform float obsMode; uniform float useTile, tileKind;
 uniform float pikselAci;                                                                 // bir pikselin açısı (rad): Landsat kaplaması uzaklıkla söner (surfaceview.js; 0: sönmez)
 uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (tiles.js): ata parça (ya da taban doku) → yeni parça
-uniform float cloudOn;                                                                    // bulut dokusu sonradan gelince 0 → 1 (scene.js startClouds)
+uniform float cloudOn;                                                                    // bulut dokusu sonradan gelince 0 → 1 (sceneload.js startClouds)
 uniform sampler2D realMap; uniform float useReal;                                       // görev gününün gerçek renk mozaiği (bulutlar.js; 0: durağan bulut dokusu)
 uniform sampler2D seasonMap; uniform float useSeason;                                   // görev döneminin kara rengi (mevsim.js): log2 oranı, A = geçerlilik
 varying vec2 vUvT;

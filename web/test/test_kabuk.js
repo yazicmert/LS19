@@ -2,6 +2,7 @@
 //  1) açılış bekçisi (index.html): modüller çalışamazsa neden ve "Sayfayı yenile"; betik gerçekten koşulur   2) importmap ilk modül isteğinden önce
 //  3) dil düğmesi: # taşıyan adreste ve depolama kapalıyken de değişir (i18n.js)   4) kısaltma kutusu ve açılır menüde klavye
 //  5) çizgi grafiği kesirli ekran ölçeğinde tuvali yeniden ayırmaz   6) brifing işaretleri kare başına yerleşim ölçtürmez
+import { uiSrc } from './scenesrc.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { El, sahteSayfa } from './sahte_dom.js';
@@ -102,7 +103,7 @@ check('uydu ve asteroit grubu kutularının adı var (dokunma alanı ve ekran ok
 { Object.defineProperty(globalThis, 'indexedDB', { configurable: true, get() { throw new Error('SecurityError'); } });
   const U = await import('../js/usersat.js'); let m = 'hata'; try { m = await U.hazirla(); } catch (e) { m = e.message; }
   check('depolamaya erişim hata atarsa sayfa yine açılır; grafik bağlamı yeniden yükleme döngüsüne girmez', m === null && /let last = Date\.now\(\); try \{ last = \+sessionStorage/.test(oku('js/scene.js'))); }
-{ const { olayAni } = await import('../js/format.js'), u = oku('js/ui.js');
+{ const { olayAni } = await import('../js/format.js'), u = uiSrc();
   check('görev çizelgesi: önce gün, ay adı, başlıkta UTC; kestirim "≈" (eskiden "~10-13 15:32")', /^13 (Eki|Oct) 15:32$/.test(olayAni('2026-10-13 15:32:05.0 UTC')) && /^3 (Kas|Nov) 05:02:09$/.test(olayAni('2026-11-03 05:02:09.4 UTC', 19)) && !/'~'|slice\(5, 1[69]\)/.test(u) && /Görev çizelgesi <small>\(UTC\)/.test(html)); }
 check('yatay telefon: panel üstten başlar, başlıkla deney çubuğu tek satır; adım adı dairesiyle aynı hizada', /@media \(max-height: 430px\) and \(min-width: 761px\) \{\s*#modebar \{ left:[^}]*\}\s*#labPanel, #skyPanel \{ top: calc\(8px/.test(oku('css/style.css')) && /\.ays \.sn \{ grid-row: 1; /.test(oku('css/style.css')) && /\.ays \.ss \{ grid-column: 1 \/ -1;/.test(oku('css/style.css')));
 { const { KAYNAKLAR } = await import('../js/kaynaklar.js'), hepsi = KAYNAKLAR.flatMap((g) => g[1]), metin = JSON.stringify(hepsi);

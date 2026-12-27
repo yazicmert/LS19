@@ -131,10 +131,11 @@ function dims(file) {
       && /revealAt = performance\.now\(\) \+ 1500/.test(app) && /function reveal\(drawn\)[^]*gl\.readPixels\(0, 0, 1, 1/.test(app) && !/world\.resetDynamic\(\);\n\s*\$\('#loading'\)\.style\.display = 'none';/.test(app));
   }
   {
+    const warm = fs.readFileSync(new URL('../js/scenewarm.js', import.meta.url), 'utf8'), warmGovde = warm.slice(warm.indexOf('async warm(objs)'));          // warm dosyanın son yöntemi
     const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), inst = fs.readFileSync(new URL('../js/satinstancer.js', import.meta.url), 'utf8');
     check('gökyüzü katmanlarının programları ilk gökyüzü karesinde, gökyüzü ışıklarıyla ısıtılır (uydu/asteroit noktaları, aile modelleri yüklenince); yalnız vekiller derlenir, nesneler 1. sahneden', /skyWarm = \[S\.sats\.points, S\.asts\.points\];/.test(app) && /S\.sats\.inst\.onReady = \(\) => skyWarm\.push\(S\.sats\.inst\.group\)/.test(app)
       && /world\.updateSky\(skyT, \{ dtReal: dt \}\);\s*if \(skyWarm && skyWarm\.length\) \{ world\.warm\(skyWarm\); skyWarm = \[\]; \}/.test(app) && /if \(ilk && this\.ready && this\.onReady\) this\.onReady\(\);/.test(inst)
-      && /async warm\(objs\)[^]*new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)[^]*r\.compileAsync\(tmp, this\.camera, this\.scene\)/.test(sc) && !/async warm\(objs\)[^]*?debug\.checkShaderErrors =[^]*?build\(A\)/.test(sc));
+      && /function vekil\(o\) \{[^}]*new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)/.test(warm) && /vekil\(o\)[^]*r\.compileAsync\(tmp, this\.camera, this\.scene\)/.test(warmGovde) && !/debug\.checkShaderErrors =/.test(warmGovde));
   }
   check('tiles: bu karede istenen yaprağın dokusu açılırken hemen yüklenir (initTexture); öne bakan/ata parçalar tembel kalır (bellek); katmanlara çizici verilir', /W\.clear\(\); for \(const n of leaves\) W\.add\(n\.key\);/.test(tiles) && /if \(R && D && D\.has\(e\.n\.key\)\) R\.initTexture\(e\.tex\)/.test(tiles)
     && /L\.renderer = this\.renderer;/.test(fs.readFileSync(new URL('../js/surfaceview.js', import.meta.url), 'utf8')));
@@ -270,7 +271,7 @@ function dims(file) {
     check('yüklenince JS kopyası bırakılır (dizi null); sayılar ve sınır küresi korunur; paylaşılan öznitelik bir kez kaydedilir',
       e.index.array === null && m.index.array === null && e.getAttribute('uv').array === null && m.getAttribute('position').array === null && e.index.count === cnt[0] && m.getAttribute('position').count === cnt[1] && e.boundingSphere.radius === r && e.index.onUploadCallback === cb);
     check('sahne: Ay ve atmosfer küreleri Dünya kürelerinin ızgarasını paylaşır; hepsinin JS kopyaları yüklenince bırakılır',
-      /sphereGeometry\(E\.R_M, a, b, this\.earthGeo\[i\], i === 0 \? BODY_PATCH : null, i === 0 && hz \? hz\.ay : null\)/.test(sc) && /for \(const g of new Set\(\[\.\.\.this\.earthGeo, \.\.\.this\.moonGeo, \.\.\.this\.atmGeo\]\)\) releaseAfterUpload\(g\);/.test(sc));
+      /this\.bodyGeos\(E\.R_M, \(i\) => this\.earthGeo\[i\], aglar \? aglar\.ay : null\)/.test(sc) && /sphereGeometry\(R, a, b, like\(i\), i === 0 \? BODY_PATCH : null, i === 0 \? hazir : null\)/.test(sc) && /sphereGeometry\(ATM_R, a, b, this\.earthGeo\[i\]\)/.test(sc) && /for \(const g of new Set\(\[\.\.\.this\.earthGeo, \.\.\.this\.moonGeo, \.\.\.this\.atmGeo\]\)\) releaseAfterUpload\(g\);/.test(sc));
   }
   const surf = rd('../js/surfaceview.js');
   check('yüzey parçaları Dünya/Ay uniform nesnelerini paylaşır ({ ...eu }, { ...mu }): yükseltilen doku parçalarda da görünür', /uniforms: \{ \.\.\.eu,/.test(surf) && /uniforms: \{ \.\.\.mu,/.test(surf));
