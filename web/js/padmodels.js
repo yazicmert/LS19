@@ -1,7 +1,7 @@
 // Kalkış rampalarının yapıları (temsilî, gerçek ölçülerle): servis/erişim kuleleri, alev hendeği, yıldırım kuleleri ve telleri, su (ses bastırma) kulesi, entegrasyon binası.
-// Yalnız ölçüleri kaynaklı rampalar için (LC-39A/B, SLC-40/41); öbür rampalarda yapı uydurulmaz, gerçek yapılar OSM'den (ve Google 3B karolardan) gelir.
+// Yalnız ölçüleri kaynaklı rampalar için (LC-39A/B, SLC-40/41); öbür rampalarda yapı uydurulmaz, gerçek yapılar OSM'den gelir.
 // Kaynaklı yapılar da OSM'de rampa çevresinde gerçek yapılar varken gizlenir (ascentview.js osmPad): OSM o rampanın gerçek kulelerini taşır.
-// Rampa çerçevesi padground.js ile aynı: metre; x doğu, y yukarı, z güney; roket ekseni orijinde. Google 3B karolar açıkken bunlar gizlenir (gerçek yapılar karolarda).
+// Rampa çerçevesi padground.js ile aynı: metre; x doğu, y yukarı, z güney; roket ekseni orijinde.
 // Kaynaklı ölçüler [kaynak]; kaynaksız yerleşim ve ölçüler (v): görünüş için seçilmiş tahminlerdir.
 //   [K39]  NASA KSC, "Launch Complex 39" ve LC-39A/B bilgi notları: alev hendeği 450 ft uzunluk, 58 ft genişlik, 42 ft derinlik (137 × 17,7 × 12,8 m);
 //          Sabit Servis Kulesi (FSS) 247 ft (75 m), üstündeki yıldırım direğiyle 347 ft (106 m); ses bastırma su kulesi 290 ft (88 m), 300.000 galon.
@@ -49,13 +49,13 @@ export function padLayout(key, { ml = false } = {}) {
   } else {
     // ölçüsü kaynaklı yapıları tanımlı olmayan rampa (Baikonur, Plesetsk, Vandenberg, Kourou, Çin rampaları …): yalnız rampa zemini ve alev hendeği.
     // Kule ya da direk UYDURULMAZ: eskiden her rampaya iki adet 90 m direk konuyordu; gerçekte orada olmayan yapılar roketten büyük görünüyordu.
-    // Yapılar o rampanın gerçek verisinden gelir: OSM binaları (osmbuildings.js; yükseklikleriyle, ince kuleler kafes olarak) ve açıksa Google 3B karoları
+    // Yapılar o rampanın gerçek verisinden gelir: OSM binaları (osmbuildings.js; yükseklikleriyle, ince kuleler kafes olarak)
     P.push({ type: 'octagon', r: 34, h: 0.5 }, { ...trench, len: 60, w: 12 });                // genel rampa zemini (v)
   }
   return P;
 }
 
-// three.js nesneleri: { group, parts } — parts: Google 3B karolar açılınca gizlenecek nesneler
+// three.js nesneleri: { group, parts } — parts: gerçekleri görününce gizlenen nesneler
 export function buildPad(THREE, mergeGeometries, key, opts = {}) {
   const group = new THREE.Group(), parts = [], L = padLayout(key, opts);
   const steel = new THREE.MeshLambertMaterial({ color: 0x8e9196 }), conc = new THREE.MeshLambertMaterial({ color: 0x9a978f }), dark = new THREE.MeshLambertMaterial({ color: 0x3a3936 });

@@ -98,14 +98,12 @@ In particular:
     credited as Solar System Scope, CC BY 4.0 (unverified). Other images
     under web/textures/ are not covered by the MIT grant either.
   - Libraries (web/lib/, pylib/): three.js, satellite.js, Motion, NumberFlow,
-    torph, mp4-muxer, jplephem (MIT); Clarabel, 3d-tiles-renderer
-    (NASA-AMMOS), the @vercel/blob client, the Draco glTF decoder (Google)
+    torph, mp4-muxer, jplephem (MIT); Clarabel, the @vercel/blob client
     and the Basis Universal transcoder (Binomial LLC) (Apache-2.0);
     occt-import-js and Open CASCADE Technology (web/lib/occt/, LGPL-2.1,
     OCCT with its LGPL exception; unmodified, loaded as a separate module).
     Their license texts sit next to them (web/lib/*.LICENSE.md,
-    web/lib/clarabel/, web/lib/addons/libs/draco/LICENSE,
-    web/lib/addons/libs/basis/, web/lib/occt/, pylib/). The KTX2 textures under
+    web/lib/clarabel/, web/lib/addons/libs/basis/, web/lib/occt/, pylib/). The KTX2 textures under
     web/textures/ are encoded with the official Basis Universal tool
     (tools/doku_ktx2.mjs, Apache-2.0); the encoder is downloaded at build
     time and is not part of this repository.
@@ -133,11 +131,7 @@ data 2016) is CC BY 4.0 with on-screen attribution; USGS The National Map
 orthoimagery (USDA NAIP) is in the public domain; AWS Terrain
 Tiles carry their source attributions (USGS 3DEP, SRTM, GMTED2010, ETOPO1 and
 others, listed in github.com/tilezen/joerd/blob/master/docs/attribution.md); and Open-Meteo's data is CC BY 4.0, while its free
-API is for non-commercial use. The optional Google
-Photorealistic 3D Tiles layer is fetched with the user's own Google Maps
-Platform API key and is subject to Google's Map Tiles API terms, including
-its attribution and logo requirements, which whoever deploys the site must
-follow.
+API is for non-commercial use.
 
 In short: the MIT grant does not extend to any third-party data, model,
 texture or library. See "Veri kaynakları ve lisanslar" in README.md for the

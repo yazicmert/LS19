@@ -25,8 +25,7 @@ Kaynak (2026-12-22): Cloudflare Pages *Custom domains* ve *Limits* sayfaları.
 4. Workers & Pages → ls19 → Settings → Variables and Secrets: `LS19_VERI_TOKEN` **Production** ortamında da kayıtlı olmalı.
 5. Alan adı bağlanınca `lookstar19.org` bölgesinin ayarları simülatöre de uygulanır (`pages.dev`'de yoktur). Speed: **Rocket Loader kapalı** olmalı (modül sırasını ve
    satır içi betikleri bozar). Security: Bot Fight Mode ve WAF kuralları `/api/*` isteklerine sınama sayfası çıkarmamalı (uygulama JSON bekler). Kapatılamıyorsa bu ad için bir Configuration Rule yazın.
-6. Google 3B döşeme anahtarı kullanılıyorsa (`LS19_GOOGLE_3D_KEY`; 2026-12-23'te üretimde tanımlı değildi) Google Cloud'daki izinli yönlendirenlere `https://ls19.lookstar19.org/*` ekleyin.
-7. Üretim dağıtımını denetleyin (aşağıdaki "Denetim", `H=ls19.pages.dev`) ve tarayıcıda Ay görevi, Canlı Gökyüzü ve dil değişimini deneyin.
+6. Üretim dağıtımını denetleyin (aşağıdaki "Denetim", `H=ls19.pages.dev`) ve tarayıcıda Ay görevi, Canlı Gökyüzü ve dil değişimini deneyin.
 
 ## 2. Geçiş (açık onaydan sonra; birkaç dakikalık kesinti olabilir)
 

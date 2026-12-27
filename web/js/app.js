@@ -64,7 +64,6 @@ import { workerOpts, isEn, setLang, hataMetni, t as tr } from './i18n.js';
 import { saat, tarih, fark } from './gecissaati.js';
 import { enEskiT } from './launchdata.js';
 import { installGlossary } from './glossary.js';
-import { initG3dPanel } from './g3dpanel.js';
 import { Launches } from './launches.js';
 import { LaunchCal } from './launchcal.js';
 
@@ -718,7 +717,6 @@ ui.onRocketInfo = (id) => rocketSheet.open(id);
 let insState = null;
 const ascent = new AscentPlayer({ world, E, send, getDesign: () => S.DESIGN, getIns: () => insState, getState: () => S.latest,
   onEnd: ({ quiet }) => { if (quiet && !cinema.on) return; send({ cmd: 'seek', t: ui.t0 }); dropLayer('asc'); if (ascentThenPlay) { ascentThenPlay = false; setTimeout(() => setPlay(true), 300); } } });     // brifingden "Rampadan fırlat": kalkıştan sonra görev sürer
-initG3dPanel(world);                                                                // Google 3B karolar ayarları (kalkış çubuğu)
 $('#btnAscent').addEventListener('click', async () => {
   const btn = $('#btnAscent');
   if (S.designing || ascent.active || btn.disabled) return;

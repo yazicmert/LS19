@@ -248,7 +248,7 @@ Etkin uydu listesi (CelesTrak OMM JSON, ~16.900 uydu, her biri 17 alanlı nesne)
 ### 12.2.3 Yayında JS/CSS küçültme (`tools/kucult.mjs`) ve parçalı testler
 
 **Küçültme:** uygulama kodu Türkçe açıklamalarla dolu ve küçültülmeden sunuluyordu (three.module.js zaten küçük). Yayın sırasında esbuild her dosyayı ayrı küçültür (paketleme yok; modül yapısı, sözdizimi ve lisans yorumları korunur, dosya başına kaynak haritası). Ölçüm: 129 JS + 2 CSS dosyası ham 1,77 → 1,10 MB, gzip 638 → 447 KB (−%30); açılıştaki modül grafiğinde aktarım ~190 KB azalır, tarayıcı da daha az metin ayrıştırır.
-- Kaynağı metin olarak işçiye gönderen kütüphaneler (`Function.toString` + `Blob`: KTX2Loader, DRACOLoader, meshopt) ve Emscripten çeviricileri küçültülmez.
+- Kaynağı metin olarak işçiye gönderen kütüphaneler (`Function.toString` + `Blob`: KTX2Loader, meshopt) ve Emscripten çeviricisi küçültülmez.
 - Güvenlik ağı: her JS dosyasında dışa aktarılan adlar ve içe aktarılan modüller (dinamik `import()` ve işçi yolları dahil) önce/sonra karşılaştırılır; fark ya da ayrıştırma hatası yayını durdurur. `--yerinde` yalnız Vercel derlemesinde çalışır (depodaki kaynak okunur kalsın).
 - Doğrulama: küçültülmüş kopya başsız Chromium'da açıldı. Uydular (16.872), KTX2 dokuları ve tam çözünürlüğe yükseltme çalıştı, konsol temiz. Laboratuvar arayüzü denemesi (`tools/lab_deneme.mjs`) de koşturuldu.
 - Çeviri sistemi ekrandaki metin üzerinde çalıştığı için küçültmeden etkilenmez (metin değerleri değişmez).
@@ -734,7 +734,7 @@ Sınama: `test_padground.js`.
 
 **Ek 10 (görünüş): ölçüsü bilinmeyen rampalarda kule uydurulmuyor.** Rampa yapıları (`padmodels.js`) yalnız dört rampa için kaynaklı ölçülerle tanımlı: LC-39A, LC-39B, SLC-40, SLC-41. `pads.json`'daki öbür 189 rampada "genel rampa" çiziliyordu ve buna gerçekte orada olmayan iki adet 90 m direk dahildi (Baikonur, Plesetsk, Vandenberg, Kourou, Çin rampaları …).
 
-Artık bu rampalarda yalnız rampa zemini ve alev hendeği çiziliyor. Yapılar o rampanın gerçek verisinden gelir: OSM binaları (yükseklikleriyle; ince kuleler kafes olarak) ve açıksa Google 3B karoları.
+Artık bu rampalarda yalnız rampa zemini ve alev hendeği çiziliyor. Yapılar o rampanın gerçek verisinden gelir: OSM binaları (yükseklikleriyle; ince kuleler kafes olarak).
 
 Kaynaklı rampalarda da OSM'de rampa çevresinde gerçek yapılar varsa (`nearPad() ≥ 3`) çizilen yapılar gizlenir. Gerçek KSC OSM karosuyla denendi: LC-39B'de 11 temsilî yapının hepsi gizlendi; OSM'deki üç gerçek kule (147 m, rampaya 138–150 m) ve öbür rampa yapıları görünüyor. Sınama: `test_padground.js`.
 
@@ -1064,3 +1064,5 @@ Hiç çağrılmayan işlevler, okunmayan alanlar, beslenip kullanılmayan gölge
 sabit noktalardan çizilir (aynı eğri, kenarda birkaç yüz piksel); yüzey sunucusuna erişilemediğinde çıkan uyarı, yüzey ayrıntısı gerekmeyen uzaklıkta artık görünmez.
 
 **Bilerek birleştirilmeyenler.** Farklı yerçekimi sabitleri ve yarıçaplar; sıcak döngülerdeki konum ilerletme; gezegen yörüngelerinin işlemcide çift duyarlıkla çıkarılması; güvenlik için ayrı duran kullanıcı modeli yükleyicisi.
+
+**Google 3B katmanı silindi.** Herkese açık sitede hiç açılmıyordu (`G3D_ENABLED = false`): `google3d.js`, `g3dpanel.js`, ayar paneli, 3d-tiles-renderer ile Draco kütüphaneleri, `LS19_GOOGLE_3D_KEY` ve yalnız onun için duran `/api/yapilandirma` ucu kaldırıldı. Kalkış sahnesi eski sürümle aynı (0 piksel fark; açık harita sunucuları bu denemede kapalıydı).

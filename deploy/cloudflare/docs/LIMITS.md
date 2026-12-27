@@ -4,7 +4,7 @@
 
 | Limit | Value | Source page | How this deployment stays within it |
 |---|---|---|---|
-| Workers Free requests | 100,000/day per account, reset 00:00 UTC; Pages Functions count toward it | `/workers/platform/limits/`, `/pages/functions/pricing/` | Only `/api/*` invokes the Function (`_routes.json`); `/api/yapilandirma` is static |
+| Workers Free requests | 100,000/day per account, reset 00:00 UTC; Pages Functions count toward it | `/workers/platform/limits/`, `/pages/functions/pricing/` | Only `/api/*` invokes the Function (`_routes.json`) |
 | Static asset requests | free and unlimited when no Function is invoked | `/pages/functions/pricing/` | all of `dist/` except `/api/*` |
 | CPU time | 10 ms per HTTP request (Free) | `/workers/platform/limits/` | no parsing or compression of large data in the Function; large bodies streamed, not buffered |
 | Memory | 128 MB per isolate, shared by its concurrent requests | `/workers/platform/limits/` | in-isolate cache capped at 32 MiB (8 MiB per entry); large bodies never buffered |

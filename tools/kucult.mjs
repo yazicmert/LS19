@@ -5,8 +5,8 @@
 // Kurallar:
 //   - modül biçimi ve sözdizimi korunur (format esm, target esnext: yalnız küçültme, dönüştürme yok); lisans yorumları kalır (legalComments inline)
 //   - her dosya için kaynak haritası (<dosya>.map, kaynak metni içinde): tarayıcı hata yığınları ve geliştirici araçları özgün satırları gösterir
-//   - kendi kaynağını metin olarak okuyup işçiye gönderen kütüphaneler (Function.toString) küçültülmez: KTX2Loader, DRACOLoader, meshopt
-//     çözücüsü; Basis ve Draco çeviricileri zaten küçük (Emscripten çıktısı). three.module.js zaten küçültülmüş geliyor (web/lib/, kapsam dışı).
+//   - kendi kaynağını metin olarak okuyup işçiye gönderen kütüphaneler (Function.toString) küçültülmez: KTX2Loader, meshopt
+//     çözücüsü; Basis çeviricisi zaten küçük (Emscripten çıktısı). three.module.js zaten küçültülmüş geliyor (web/lib/, kapsam dışı).
 //   - güvenlik ağı: her JS dosyasında küçültme öncesi ve sonrası dışa aktarılan adlar ve içe aktarılan modüller (statik ve dinamik) karşılaştırılır
 //     (espree ile ayrıştırılır); bir fark ya da ayrıştırma hatası olursa hiçbir dosya yazılmaz, çıkış kodu 1 (Vercel yayını durur).
 // Ölçüm (2026-11): web/js gzip 0,55 → 0,38 MB, lib/addons 78 → 60 KB, css 19 → 15 KB. test/test_kucult.js denetler.
@@ -17,7 +17,7 @@ import * as espree from 'espree';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const WEB = path.join(ROOT, 'web');
-export const SKIP = [/lib\/addons\/loaders\/KTX2Loader\.js$/, /lib\/addons\/loaders\/DRACOLoader\.js$/, /lib\/addons\/libs\/meshopt_decoder\.module\.js$/, /lib\/addons\/libs\/(basis|draco)\//];
+export const SKIP = [/lib\/addons\/loaders\/KTX2Loader\.js$/, /lib\/addons\/libs\/meshopt_decoder\.module\.js$/, /lib\/addons\/libs\/basis\//];
 
 const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
 // küçültülecek dosyalar (web/'e göre göreli yollar)

@@ -171,7 +171,7 @@ export class CineUI {
   }
   showHint(on) { this.f.hint.classList.toggle('show', on); if (on) this.after(5200, () => this.f.hint.classList.remove('show')); }
 
-  // görüntü atfı (kalkış: EOX / USGS görüntüsü, OSM ya da Google 3B karolar): alt siyah bantta küçük satır
+  // görüntü atfı (kalkış: EOX / USGS görüntüsü, OSM): alt siyah bantta küçük satır
   // Satır kırılır, hiçbir kaynak kesilmez (OpenStreetMap ve Mapzen adlarının görünmesi lisans koşulu); siyah bant yetmiyorsa alttaki öğeler --cr kadar yukarı çıkar
   credit(text) {
     const c = this.f.credit; if (!c || c.textContent === (text || '')) return;

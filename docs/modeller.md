@@ -66,7 +66,7 @@ Kalkış sahnesine ikisi eklendi (`tools/ksc_modelleri.mjs` → `web/models/ksc/
 
 - **Temsili kalan kısımlar (dürüstçe):** VAB modeli biçimlendirilmiştir; kısa kenarı gerçeğe oturması için tek eksende %27 genişletildi (o eksende kapı ve bayrak dokuları biraz geniş). Crawler'ın park yeri gerçek bir kalkıştaki konumu değil, güvenli uzaklıkta temsili bir yerdir.
 - *Gantry* (Mekik dönemi servis yapısı) eklenmedi: LC-39A'nın bugünkü kulesi (FSS) prosedürel kafes kule ve OSM'den gelir, LC-39B'de 2011'den beri servis kulesi yoktur. *Mobile Launcher (pad only)* ise SLS'in ML-1'iyle aynı kaynaktır.
-- Google 3B karolar açıkken bu modeller de gizlenir (gerçek yapılar fotogrametride vardır). Kabartma (yükselti) gelince zemine oturur.
+- Kabartma (yükselti) gelince zemine oturur.
 
 ```
 # aynı paketlerle; NASA-3D-Resources'tan "Vehicle Assembly Building (VAB).glb" → raw_vab.glb, "Crawler.glb" → raw_crawler.glb

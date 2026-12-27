@@ -1,6 +1,5 @@
 // Kalkış canlandırmasında rampa çevresinin gerçek binaları — anahtarsız, açık veri: OpenStreetMap (ODbL) binaları, OpenFreeMap'in OpenMapTiles
-// vektör karolarından (https://openfreemap.org; ücretsiz, anahtar yok, kullanım sınırı yok). Herkese açık sitenin varsayılan 3B katmanı budur;
-// Google Photorealistic 3D Tiles (google3d.js) yalnız kendi anahtarını veren kurulumlarda açılır ve açıkken bu katman gizlenir.
+// vektör karolarından (https://openfreemap.org; ücretsiz, anahtar yok, kullanım sınırı yok). Sitenin 3B bina katmanı budur.
 //   · Karolar: 14. seviye (OpenFreeMap'in en ince seviyesi; ~2,4 km), rampa çevresinde RADIUS_M yarıçapındaki karolar. building katmanı:
 //     taban halkaları + render_height / render_min_height (OSM height, min_height, building:levels'tan; yoksa OpenMapTiles varsayılanı)
 //   · Halkalar: MVT'de dış halka saat yönünde (karo biriminde y aşağı: işaretli alan > 0), delikler ters yönde; her dış halka kendinden sonraki deliklerle bir çokgen
@@ -230,6 +229,5 @@ export class OsmBuildings {
     }
     this.build(); return n;                                                        // eski ağ yenisi gelince değişir (setMesh): arada binalar kaybolmaz
   }
-  set visible(v) { this.group.visible = v; }
   dispose() { this.ctl.abort(); osmJob.bildir({ cmd: 'abort', owner: this.owner }); if (this.group.parent) this.group.parent.remove(this.group); if (this.mesh) { this.mesh.geometry.dispose(); this.mesh.material.dispose(); } }
 }

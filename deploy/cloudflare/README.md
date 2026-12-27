@@ -31,7 +31,7 @@ Created:
 |---|---|
 | `deploy/cloudflare/wrangler.toml` | Pages config: `pages_build_output_dir = "dist"`, compatibility date, non-secret vars, R2 block (commented out) |
 | `deploy/cloudflare/.node-version` | Pins Node 22.23.4 in the Pages build image (same as CI) |
-| `deploy/cloudflare/build.mjs` | Reproducible build: verify assets → copy `web/` → `dist/` with exclusions → minify copy → `_headers`, `_routes.json`, `api/yapilandirma`, `404.html` → limits/secret scan → inventory |
+| `deploy/cloudflare/build.mjs` | Reproducible build: verify assets → copy `web/` → `dist/` with exclusions → minify copy → `_headers`, `_routes.json`, `404.html` → limits/secret scan → inventory |
 | `deploy/cloudflare/functions/api/[[yol]].js` | The only Pages Function (catch-all for `/api/*`) |
 | `deploy/cloudflare/src/yonlendir.js` | Router: known endpoints only, 404 otherwise, 405 for wrong methods |
 | `deploy/cloudflare/src/uclar.js` | Endpoints (gp, supgp, asteroids, sentry, launches, sbdb, horizons, surum, durum) |
@@ -91,8 +91,6 @@ Then, in **Settings**:
    (the file is the source of truth; the dashboard shows them read-only).
 4. **Runtime → Fail open / closed**: **Fail open**. If the daily Functions allowance runs out, static assets keep
    serving and `/api/*` fails; the browser then falls back to its own direct sources (CelesTrak, LL2) where it can.
-5. Optional build variable `LS19_GOOGLE_3D_KEY` (Google Photorealistic 3D Tiles browser key, HTTP-referrer
-   restricted). It is written into the static `/api/yapilandirma` and is meant to reach the browser. Leave unset to keep that layer off.
 
 ### `LS19_VERI_TOKEN` (exact permissions)
 
