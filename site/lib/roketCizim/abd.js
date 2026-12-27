@@ -1,5 +1,5 @@
 // ABD roketleri: Falcon, Atlas, Vulcan, Delta, SLS, Electron. Yükseklikler NASA fotoğraflarından, aracın yazılı boyuyla ölçeklenerek okundu
-import { silindir, kaporta, koniBurun, bant, halka, kiris, dama, yazi, dik, bayrak, benek, wiki, nasaFoto, YZ, BEYAZ, SIYAH } from './sekil.js';
+import { silindir, kaporta, koniBurun, bant, halka, kiris, dama, yazi, bayrak, benek, wiki, nasaFoto, YZ, BEYAZ, SIYAH } from './sekil.js';
 
 const CIZGI = '#c3c7ca', dikis = (l, k = 90) => ({ t: 'bant', c: CIZGI, y: [0, l], a: [k - 0.5, k + 0.5], tekrar: [0, 180] });
 
@@ -119,7 +119,7 @@ const antares = {
   slugs: ['antares230plus'], kaynak: [nasaFoto('Antares on the pad at Wallops', 'NHQ201904160003'), wiki('Antares', 'Antares_(rocket)')], alt: 1.5,
   govde: [
     { no: '1', l: 27, p: silindir(1.95, 27), zemin: BEYAZ, yz: YZ.boya, ic: [0.8, 26.4, 3.9], can: { r: 0.72, len: 1.5, R: [0.95], faz: 90 },
-      boya: [halka(CIZGI, 0.05, 1.2, 9, 17, 26), dik('ANTARES', '#26272b', 18.3, [-8, 172], 1.05), { t: 'bant', c: '#dcddda', y: [1.2, 26], a: [58, 64] }] },
+      boya: [halka(CIZGI, 0.05, 1.2, 9, 17, 26), yazi('ANTARES', '#26272b', 17.4, [-8, 172], 1.05, { dik: 1, kalin: 400, aralik: 1.8 }), { t: 'bant', c: '#dcddda', y: [1.2, 26], a: [58, 64] }] },
     { no: '2', l: 4.6, p: silindir(1.95, 4.6), zemin: BEYAZ, yz: YZ.boya, ic: [0.4, 4.4, 2.5], can: { r: 0.8, len: 1.2, y: 0.9 }, boya: [halka('#4a4d52', 0.12, 0.15), halka('#4a4d52', 0.08, 2.1, 2.7, 4.5)] },
     { no: 'F', l: 9.9, p: kaporta({ r: 1.95, l: 9.9, burun: 4.1, uc: 0.65 }), zemin: BEYAZ, yz: YZ.boya, boya: [halka(CIZGI, 0.04, 6), bayrak('US', 3.9, [-8, 172], 2.7), dikis(9)] }],
 };
