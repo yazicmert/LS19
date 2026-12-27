@@ -70,6 +70,7 @@ engineFor(view, exp, cur)   // 'sky' → 'sky'; Laboratuvar'da deneyin motoru; a
 | `js/keyhole.js` | Rezonans çemberleri (Valsecchi): karşılaşma geometrisi, geçiş sonrası a', çemberler |
 | `js/uncert.js` | Saf belirsizlik hesabı: kütle/β modeli, JPL kovaryansı → B-düzlemi, çarpma olasılığı |
 | `js/astui.js` | Yalnız asteroit kataloğu ve bilgi kartı; saptırmaya geçişi `openLab` ile yapar |
+| `js/impact.js` + `js/impact*.js` | Yörünge bozunması: `impact.js` uydunun değerlendirmesi (`assessSat`) ve dışa açılan adlar; parçalar: Güneş etkinliği (`impactsolar`), atmosfer sütunu (`impactatmos`), sürükleme (`impactdrag`), Ay–Güneş çekimi (`impactlunar`), GP kaydı (`impactrecord`), ömür aralığı ve güven (`impactrange`), geçmiş analizi (`impacthistory`), liste ve Sentry (`impactlist`), biçim (`impactfmt`) |
 | `js/lagrange.js` / `js/lagrangeui.js` | Lagrange noktaları: saf CR3BP hesabı (beş nokta, Jacobi, kararlılık, deney, halo özeti, bağlantı) ve arayüz (dört adım, dönen çerçeve çizimi) |
 
 ## 3a. Görev brifingi: önce tasarla, sonra fırlat
