@@ -42,7 +42,7 @@ Uzaktaki enkazın işaretçisinin etiketi de sabit "TLI kademesi" yazıyordu (in
   θ ≤ 0,5° ise eksen komuta tam oturur (kayan komutları izleyen yakışlarda kalıcı gecikme olmaz). Büyük bir dönme sürerken adım ≤ 1 s (kare kare örnekleme).
 - Dönme **en kısa yayladır** (eksen = a × c; tam ters komutta gövde y ekseni: yunuslama). Yuvarlanma yalnız eksen kaymasından doğar, **sıçramaz**: testte her adımda "dönme açısı − eksen kayması" ≤ 1e-15 rad (tam tur ve düşey geçişi dahil).
 - **İtki gerçek eksen boyunca** uygulanır (adım ortası ekseni). Yönelim komutla hizalıysa sonuç eski modelle aynıdır (testte iki durum 6e-16 km fark).
-- Yönelim seçeneğe bağlıdır (`Mission({ attitude })`; Python uyumluluk kipinde (`compat`) kapalı).
+- Yönelim seçeneğe bağlıdır (`Mission({ attitude })`).
 
 ### 2.2 Görev: yakış öncesi hizalama (`mission.js`)
 
