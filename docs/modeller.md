@@ -97,16 +97,17 @@ npm ci --prefix tools/model && node tools/model/tip_sikistir.mjs /tmp/tip web/mo
 node tools/varliklar.mjs paketle                           # yeni 'tip' paketi ve bildirim
 ```
 
-## Teleskop aletleri (`site/public/alet/*.glb`)
+## Tek tek aletler (`site/public/alet/*.glb`)
 
-Uzay teleskoplarının tek tek aletleri; git'te durur (16 model, 0,9 MB). Hangi alete ait olduğu, ne göründüğü ve kaynağı `site/data/uydu-alet.json` içinde `g` alanındadır (`t`: `n` NASA'nın modeli, `c` bizim çizim).
+Uzay teleskoplarının ve küçük cisimlere giden araçların tek tek aletleri; git'te durur (31 model, 1,6 MB). Hangi alete ait olduğu, ne göründüğü ve kaynağı `site/data/uydu-alet.json` içinde `g` alanındadır (`t`: `n` NASA'nın modeli, `c` bizim çizim).
 
 - `tools/alet/kesim.py`: NASA 3D Resources'taki Hubble, SDO ve Fermi modellerinden aleti ayırır; biçime dokunmaz.
-- `tools/alet/cizim.py`: yerleşimi yayımlanmış olanları çizer (ACIS, HRC, HETG, LAT, NIRSpec yarık düzlemi, Gaia, Euclid ve Roman odak düzlemleri). Parça sayısı, boyu ve aralığı kaynaktandır; taşıyıcı plakalar ve kalınlıklar temsilidir.
-- Yerleşimi bulunamayan alet çizilmez (LETG, COS dışındaki kapalı kutular, Solar Orbiter ve Planck aletleri gibi).
+- `tools/alet/cizim.py`: yerleşimi yayımlanmış teleskop aletlerini çizer (ACIS, HRC, HETG, LAT, NIRSpec yarık düzlemi, Gaia, Euclid ve Roman odak düzlemleri). Parça sayısı, boyu ve aralığı kaynaktandır; taşıyıcı plakalar ve kalınlıklar temsilidir.
+- `tools/alet/arac.py`: küçük cisimlere giden araçların aletleri: New Horizons (LORRI, Ralph, Alice, SWAP, PEPSSI, öğrenci toz sayacı), OSIRIS-REx (PolyCam, OVIRS, OTES, TAGSAM), Rosetta (ALICE, MIRO, ROSINA/DFMS), Stardust toz toplayıcısı, Hayabusa2 SCI. Hangi boyun yayımlandığı, hangisinin resimden ölçeklendiği her işlevin açıklamasında ve sayfadaki notta yazar.
+- Ölçüsü ya da resmi bulunamayan alet çizilmez: LETG, COS dışındaki kapalı kutular, Solar Orbiter ve Planck aletleri; MapCam, SamCam, OLA, REXIS, TAGCAMS; Hayabusa, NEAR, Dawn, Deep Impact, Deep Space 1, DART/LICIACube, Hera ve Philae aletleri; Rosetta'nın ve Hayabusa2'nin öteki aletleri. Bunların yalnız adı ve işi yazılıdır.
 
 ```bash
-python3 tools/alet/cizim.py /tmp/alet && node tools/model/tip_sikistir.mjs /tmp/alet site/public/alet
+python3 tools/alet/cizim.py /tmp/alet && python3 tools/alet/arac.py /tmp/alet && node tools/model/tip_sikistir.mjs /tmp/alet site/public/alet
 ```
 
 ## Roket çizimleri (`site/lib/roketCizim/`)

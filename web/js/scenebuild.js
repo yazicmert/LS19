@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import { VIEW } from './moonsite.js';
 import { EARTH_E2 } from './surfaceview.js';
+import { ayKazanci } from './surfacelayers.js';
 import { VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE } from './bodyshaders.js';
 import { sphereGeometry, releaseAfterUpload, SUN_I } from './scenegeom.js';
 import { etiketYap, halkaIsareti } from './screenlabel.js';
@@ -104,7 +105,7 @@ export class SceneBuild {
       sunDir: { value: new THREE.Vector3(1, 0, 0) }, earthDir: { value: new THREE.Vector3(1, 0, 0) }, earthLit: { value: EARTHSHINE }, sunI: { value: SUN_I },
       siteDir: { value: new THREE.Vector3(...VIEW.site.me) }, albScale: { value: 0.8 },
       holeCos: { value: 2.0 },          // delik (arazi yaması varken küre çizilmez): arazi hazır olunca açılır (siteterrain.js)
-      tileMap: { value: flat(GRI) }, useTile: { value: 0 }, lodDelta: { value: 0 }, tileAlpha: { value: 0 }, latCut: { value: 2 }, tilePull: { value: 0 },
+      tileMap: { value: flat(GRI) }, useTile: { value: 0 }, tileAlpha: { value: 0 }, latCut: { value: 2 }, tilePull: { value: 0 }, ...ayKazanci(),
       parentMap: { value: flat(GRI) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 } };
     this.holeCos0 = mu.holeCos.value;
     this.moonGeo = this.bodyGeos(E.R_M, (i) => this.earthGeo[i], aglar ? aglar.ay : null); this.moonLod = 0;

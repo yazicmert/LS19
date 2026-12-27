@@ -6,7 +6,6 @@ import math, os, sys
 import bpy, bmesh
 from mathutils import Matrix, Vector
 
-CIKTI, YALNIZ = sys.argv[1], set(sys.argv[2:])
 MM = 0.001
 RENK = {  # renk, metalik, pürüz
     'silikon': ((0.03, 0.09, 0.32), 0.3, 0.22), 'mavi': ((0.02, 0.30, 0.62), 0.3, 0.25), 'kizil': ((0.42, 0.05, 0.05), 0.3, 0.28), 'mor': ((0.27, 0.08, 0.16), 0.3, 0.25),
@@ -39,14 +38,16 @@ class Cizim:
 
     def halka(self, renk, r0, r1, y, kalin, n=144): self.levha(renk, cember(r1, n), y, kalin, cember(r0, n))
 
-    def yaz(self):
+    def yaz(self, cikti, yumusak=None):
+        """yumusak: verilen açıdan (derece) küçük kırıklar düz geçer (yuvarlak gövdeler)"""
         bpy.ops.wm.read_factory_settings(use_empty=True)
         for renk, b in self.b.items():
             bmesh.ops.recalc_face_normals(b, faces=b.faces); me = bpy.data.meshes.new(renk); b.to_mesh(me); b.free()
+            if yumusak: me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(yumusak))
             m = bpy.data.materials.new(renk); m.use_nodes = True; k = m.node_tree.nodes['Principled BSDF']; c, metalik, puruz = RENK[renk]
             k.inputs['Base Color'].default_value = (*c, 1); k.inputs['Metallic'].default_value = metalik; k.inputs['Roughness'].default_value = puruz
             me.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new(renk, me))
-        bpy.ops.export_scene.gltf(filepath=os.path.join(CIKTI, self.ad + '.glb'), export_format='GLB')
+        bpy.ops.export_scene.gltf(filepath=os.path.join(cikti, self.ad + '.glb'), export_format='GLB')
         print('yazıldı', self.ad)
 
 
@@ -201,6 +202,11 @@ def yatik(c, renk, x, y, z, en, derin, boy):
     c.kutu(renk, x, z, en, boy, y - derin / 2, derin)
 
 
-os.makedirs(CIKTI, exist_ok=True)
-for f in (acis, hrc, hetg, gaia, vis, nisp, nirspec, wfi, lat):
-    if not YALNIZ or f.__name__ in YALNIZ: c = Cizim(f.__name__); f(c); c.yaz()
+def uret(cizimler, yumusak=None):
+    """komut satırı: <çıktı> [ad …]"""
+    cikti, yalniz = sys.argv[1], set(sys.argv[2:]); os.makedirs(cikti, exist_ok=True)
+    for f in cizimler:
+        if not yalniz or f.__name__ in yalniz: c = Cizim(f.__name__); f(c); c.yaz(cikti, yumusak)
+
+
+if __name__ == '__main__': uret((acis, hrc, hetg, gaia, vis, nisp, nirspec, wfi, lat))
