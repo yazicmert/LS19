@@ -45,7 +45,9 @@
     "sn-k2": { "by": "SatNews", "t": "Kinetica-2 first launch (April 2026)", "u": "https://satnews.com/2026/04/02/cas-space-successfully-launches-kinetica-2-aiming-for-global-cost-leadership/", "ozet": "2026-12-24" },
     "cgtn-tl3": { "by": "CGTN", "t": "Tianlong-3 first-stage test (September 2025)", "u": "https://news.cgtn.com/news/2025-09-16/China-s-Tianlong-3-rocket-completes-first-stage-propulsion-system-test-1GHQjSixNtu/p.html", "ozet": "2026-12-24" },
     "sf-min4": { "by": "Spaceflight101", "t": "Minotaur IV", "u": "https://spaceflight101.com/spacerockets/minotaur-iv/", "ozet": "2026-12-24" },
-    "gcat-lv": { "by": "GCAT", "t": "J. McDowell, launch vehicle table of 24 December 2026", "u": "https://planet4589.org/space/gcat/tsv/tables/lv.tsv", "at": "2026-12-24" }
+    "gcat-lv": { "by": "GCAT", "t": "J. McDowell, launch vehicle table of 24 December 2026", "u": "https://planet4589.org/space/gcat/tsv/tables/lv.tsv", "at": "2026-12-24" },
+    "rsw-soy2": { "by": "RussianSpaceWeb", "t": "Soyuz-2 rocket", "u": "https://www.russianspaceweb.com/soyuz2_lv.html", "at": "2026-12-27" },
+    "wp-proton": { "by": "Wikipedia", "t": "Proton-M", "u": "https://en.wikipedia.org/wiki/Proton-M", "at": "2026-12-27" }
   },
   "vehicles": [
     { "slugs": ["falcon9"], "spec": { "length": [70, "spx-f9"], "launchMass": [549.054, "spx-f9"], "thrust": [7607, "spx-f9"], "leo": [22800, "spx-f9"], "gto": [8300, "spx-f9"] } },
@@ -77,7 +79,8 @@
     { "slugs": ["pslvdl"], "spec": { "launchMass": [260, "gcat-lv"], "thrust": [5900, "gcat-lv"] } },
     { "slugs": ["angaraa5", "angaraa5orion", "angaraa5persei"], "spec": { "length": [55.4, "aiaa-ang"], "thrust": [9600, "aiaa-ang"] } },
     { "slugs": ["minotauriv"], "spec": { "launchMass": [86.3, "sf-min4"] } },
-    { "slugs": ["protonm", "protonmbrizm", "protonmdm3"], "fairingD": 4.1, "spec": {} },
+    { "slugs": ["protonm", "protonmbrizm", "protonmdm3"], "fairingD": 4.1, "spec": { "length": [58.2, "wp-proton"] } },
+    { "slugs": ["soyuz21b", "soyuzsta", "soyuzstb"], "spec": { "length": [46.3, "rsw-soy2"] } },
     { "slugs": ["changzheng3byz1"], "spec": { "thrust": null, "gto": null } },
     { "slugs": ["changzheng5"], "spec": { "length": [57, "gcat-lv"], "launchMass": [852, "gcat-lv"], "thrust": [10636, "gcat-lv"] } },
     { "slugs": ["changzheng5b"], "spec": { "length": [53.5, "gcat-lv"], "launchMass": [837, "gcat-lv"], "thrust": [10636, "gcat-lv"], "gto": null } },

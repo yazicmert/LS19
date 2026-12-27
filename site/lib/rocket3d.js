@@ -5,7 +5,10 @@
 // kısaltılır (shrink < 1; sayfa bunu yazar): çizimin boyu yanındaki "Boy" değeriyle aynı kalsın. spec.nose: üst kademenin burnu kendisindedir
 // (Starship), ayrı kaporta yok. spec.fairingD: aracın çapı yalnız 1. kademenin olduğunda (Proton 7,4 m) kaporta çapı.
 // Birim metre, eksen +Y, taban y = 0. THREE dışarıdan verilir (bileşen three'yi tembel yükler).
-import { latheGeo, nosed } from './lathe.js';
+// spec.cizim varsa (lib/roketCizim/: kaynaklı biçim ve boya) kademeler onun kesitleriyle ve boyalı dokuyla çizilir; yoksa düz, boyasız gövdeler.
+import { nosed, skinGeo } from './lathe.js';
+import { boyaMalzemesi } from './roketBoya.js';
+import { ekleriKur } from './roketEk.js';
 import { RK_COLORS } from './rocketParts.js';
 export { stageInternals, buildInternals, RK_COLORS, PART_COLOR } from './rocketParts.js';
 
@@ -17,7 +20,26 @@ function boosterRing(spec, core, D, shrink) {
   const n = Math.max(b.mult || 1, 1), d = b.diameter || D * 0.5, l = (b.length || spec.length * 0.35) * shrink, r = (core[0].diameter || D) / 2 + d / 2 + 0.05;
   return Array.from({ length: n }, (_, k) => ({ a: (k / n) * Math.PI * 2 + (n === 2 ? 0 : Math.PI / 4), r, d, l }));
 }
+// kaynaklı çizimin yerleşimi: parçalar alttan üste; sar: parçanın alttakinin üstüne bindiği boy (üst kademeyi saran kaporta)
+const genis = (p) => 2 * Math.max(...p.map(([r]) => r));
+function cizimDuzeni({ cizim: C }) {
+  let y = C.alt || 0;
+  const segs = C.govde.map((g) => {
+    const y0 = y - (g.sar || 0); y = y0 + g.l;
+    return { ...g, kind: g.no === 'F' ? 'fairing' : 'stage', y: y0, d: genis(g.p), gorunum: g };
+  });
+  const B = C.yan && { ...C.yan, d: genis(C.yan.p), gorunum: C.yan };       // eş yan iticiler tek tanımı (ve dokuyu) paylaşır
+  const boosters = B ? B.aci.map((phi) => ({ a: ((90 - phi) * Math.PI) / 180, r: B.r, d: B.d, l: B.l, y: B.y || 0, egim: ((B.egim || 0) * Math.PI) / 180, parca: B })) : [];
+  return { segs, boosters, height: y, shrink: 1, engines: 1, cizim: C };
+}
+// iç parçaların (tanklar, motorlar) sığdığı silindir: çizimde ic: [alt, üst, çap]
+export function icOlcu(seg) {
+  if (!seg.gorunum) return { l: stageBody(seg), d: seg.d, y: 0 };
+  const [a, b, d] = seg.ic || [0, seg.l, seg.d];
+  return { l: b - a, d, y: a, can: seg.can, ekler: seg.ek };
+}
 export function rocketLayout(spec) {
+  if (spec.cizim) return cizimDuzeni(spec);
   const D = spec.diameter || 3, core = spec.stages.filter((s) => /^[1-9]$/.test(s.no)).sort((a, b) => +a.no - +b.no), dias = core.map((s) => s.diameter || D);
   const top = dias[dias.length - 1], fd = spec.nose ? top : Math.max(spec.fairingD || D, top), fi = fd > top ? cone(fd, top, 0.6, 1.5) : 0;   // fd, fi: kaportanın çapı ve altındaki koni
   // boyu bilinmeyen kademe kalan boyu paylaşır; toplam aracın boyunu aşıyorsa hepsi aynı oranda kısalır
@@ -43,41 +65,17 @@ export function rocketLayout(spec) {
 const NOSE = 0.7, FAIRING = 0.42, BOOSTER = 0.86;                        // silindir payı: burunlu kademe, kaporta, yan itici
 export const stageBody = (s) => (s.nose ? s.l * NOSE : s.l);             // tankların sığdığı silindir boyu
 const BOOSTER_COLOR = 0xdedcd5;
-const shellMat = (THREE, color, roughness = 0.55, metalness = 0.05) => new THREE.MeshStandardMaterial({ color, roughness, metalness, side: THREE.DoubleSide });
+const shellMat = (THREE, color, roughness = 0.5, metalness = 0.05) => new THREE.MeshStandardMaterial({ color, roughness, metalness, side: THREE.DoubleSide });
 const tube = (r, h) => [[r, 0], [r, h]];
 const seam = (s) => tube(s.d / 2 + 0.01, Math.min(0.35, s.l * 0.05));     // kademe ayrım çizgisi (ince koyu bant)
 const boosterBody = (b) => nosed(b.d / 2, b.l, BOOSTER);
-export function buildRocket(THREE, spec) {
-  const L = rocketLayout(spec), g = new THREE.Group();
-  const white = shellMat(THREE, RK_COLORS.shell), band = shellMat(THREE, RK_COLORS.band, 0.6, 0.2), boostM = shellMat(THREE, BOOSTER_COLOR), bell = shellMat(THREE, RK_COLORS.metal, 0.45, 0.6);
-  const lathe = (pts, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(latheGeo(THREE, pts, 0, 48, 1e-3), mat); m.position.set(x, y, z); g.add(m); };
-  for (const s of L.segs) {
-    if (s.kind === 'stage') lathe(tube(s.d / 2, s.l), white, 0, s.y);
-    else if (s.kind === 'inter') lathe([[s.d0 / 2, 0], [s.d1 / 2, s.l]], band, 0, s.y);
-    else lathe(nosed(s.d / 2, s.l, FAIRING), white, 0, s.y);
-  }
-  for (const s of L.segs.filter((x) => x.kind === 'stage').slice(1)) lathe(seam(s), band, 0, s.y);
-  // ana motor çanları (sayı: 1. kademe motor sayısı; çok motorda biri ortada, ötekiler halkada)
-  const d0 = L.segs[0].d, ne = Math.min(L.engines, 9), br = Math.min(d0 / (ne > 1 ? 4.2 : 2.6), 1.2);
-  for (let k = 0; k < ne; k++) {
-    const a = (k / Math.max(ne - 1, 1)) * Math.PI * 2, rr = k ? d0 * 0.3 : 0;
-    lathe([[br, -br * 1.4], [br * 0.35, 0]], bell, rr * Math.cos(a), 0, rr * Math.sin(a));
-  }
-  for (const b of L.boosters) {
-    const x = Math.cos(b.a) * b.r, z = Math.sin(b.a) * b.r;
-    lathe(boosterBody(b), boostM, x, 0, z);
-    lathe([[b.d * 0.4, -b.d * 0.7], [b.d * 0.18, 0]], bell, x, 0, z);
-  }
-  return g;
-}
-
 // ——— kademe ayırma ve kesit görünümü (components/RocketExplorer.jsx) ———
 // Parçalar: her kademe (çap değişimindeki ara koni üstteki kademeyle gider), kaporta ve yan iticiler. Saf hesaplar Node'da sınanır.
 export function rocketPieces(L) {
   const out = []; let pend = [];
   for (const s of L.segs) {
     if (s.kind === 'inter') { pend.push(s); continue; }
-    out.push({ key: s.kind === 'fairing' ? 'F' : s.no, segs: [...pend, s], y0: (pend[0] || s).y, y1: s.y + s.l }); pend = [];
+    out.push({ key: s.kind === 'fairing' ? 'F' : s.no, segs: [...pend, s], y0: (pend[0] || s).y, y1: s.y + s.l, sar: s.sar || 0 }); pend = [];
   }
   return out;
 }
@@ -88,6 +86,7 @@ export function explodeOffsets(L, on = 1, sel = null, selOn = 1) {
   const extra = si >= 0 ? 1.4 * Math.max(...P[si].segs.map((s) => s.d || s.d0 || 0), D * 0.5) * on * selOn : 0;
   let acc = 0;
   const pieces = P.map((p, k) => {
+    acc += p.sar * on;                                                       // saran kaporta içindekini tam açığa çıkarır
     if (si >= 0 && k === si && k > 0) acc += extra;
     if (si >= 0 && k === si + 1) acc += extra * 0.6;
     return { key: p.key, dy: k * gap + acc };
@@ -100,23 +99,34 @@ export function stageSeg(L, key) {
   return L.segs.find((s) => s.kind === 'stage' && s.no === key) || null;
 }
 
+// boyalı parça: dışı dokulu, içi sade (kesitte görünür); ekler yalnız bütün kabukta
+const IC_YUZ = 0xb9bcc0;
+function boyaliKabuk(THREE, group, seg, y, cut, materials) {
+  const geo = skinGeo(THREE, seg.p, cut), dis = boyaMalzemesi(THREE, seg), put = (mat) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; group.add(m); };
+  dis.side = cut ? THREE.FrontSide : THREE.DoubleSide; put(dis); materials.push(dis);
+  if (cut) { const ic = new THREE.MeshStandardMaterial({ color: IC_YUZ, roughness: 0.7, side: THREE.BackSide }); put(ic); materials.push(ic); return; }
+  materials.push(...ekleriKur(THREE, (seg.ek || []).filter((e) => !e.parca), (m) => { m.position.y += y; group.add(m); }));
+}
 // dış kabuk: kademe, ara koni ya da kaporta (parçanın tabanı y = 0); kesit açıklığıyla da çizilir. Her parçanın kendi malzemesi (vurgu için)
 export function buildPieceShell(THREE, piece, cut = 0) {
-  const group = new THREE.Group(), shell = shellMat(THREE, RK_COLORS.shell), band = shellMat(THREE, RK_COLORS.band, 0.6, 0.2);
-  const add = (pts, mat, y, open) => { const m = new THREE.Mesh(latheGeo(THREE, pts, open), mat); m.position.y = y - piece.y0; m.userData.stage = piece.key; group.add(m); };
+  const group = new THREE.Group(), shell = shellMat(THREE, RK_COLORS.shell), band = shellMat(THREE, RK_COLORS.band, 0.6, 0.2), materials = [shell, band];
+  const add = (pts, mat, y, open) => { const m = new THREE.Mesh(skinGeo(THREE, pts, open), mat); m.position.y = y - piece.y0; group.add(m); };
   for (const s of piece.segs) {
-    if (s.kind === 'inter') add([[s.d0 / 2, 0], [s.d1 / 2, s.l]], band, s.y, cut);
+    if (s.gorunum) boyaliKabuk(THREE, group, s, s.y - piece.y0, cut, materials);
+    else if (s.kind === 'inter') add([[s.d0 / 2, 0], [s.d1 / 2, s.l]], band, s.y, cut);
     else if (s.kind === 'fairing') add(nosed(s.d / 2, s.l, FAIRING), shell, s.y, cut);
     else {
-      // burunla birleştiği yerde ışık yumuşak geçsin: silindirin üst kenarı ayrı nokta değil
-      add(s.nose ? nosed(s.d / 2, s.l, NOSE).filter((_, k) => k !== 1) : tube(s.d / 2, s.l), shell, s.y, cut);
+      add(s.nose ? nosed(s.d / 2, s.l, NOSE) : tube(s.d / 2, s.l), shell, s.y, cut);
       if (s.no !== '1' && !cut) add(seam(s), band, s.y, 0);
     }
   }
-  return { group, materials: [shell, band] };
+  group.traverse((o) => { o.userData.stage = piece.key; });
+  return { group, materials };
 }
 export function buildBoosterShell(THREE, b, cut = 0) {
-  const group = new THREE.Group(), mat = shellMat(THREE, BOOSTER_COLOR), m = new THREE.Mesh(latheGeo(THREE, boosterBody(b), cut), mat);
-  m.userData.stage = '0'; group.add(m);
-  return { group, materials: [mat] };
+  const group = new THREE.Group(), materials = [];
+  if (b.parca) boyaliKabuk(THREE, group, b.parca, 0, cut, materials);
+  else { const mat = shellMat(THREE, BOOSTER_COLOR); materials.push(mat); group.add(new THREE.Mesh(skinGeo(THREE, boosterBody(b), cut), mat)); }
+  group.traverse((o) => { o.userData.stage = '0'; });
+  return { group, materials };
 }

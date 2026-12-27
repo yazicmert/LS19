@@ -16,6 +16,7 @@ import { companyOfMaker } from '@/lib/sirketler';
 import CountryLinks from '@/components/CountryLinks';
 import { stageList } from '@/lib/rocket-detail';
 import { rocketLayout } from '@/lib/rocket3d';
+import { cizimOf } from '@/lib/roketCizim';
 import detail from '@/data/rocket-detail.json';
 import Upcoming, { upcomingOf } from '@/components/Upcoming';
 import RocketReach from '@/components/RocketReach';
@@ -45,7 +46,7 @@ function siteCell(lang, l) {
 }
 export default async function Rocket({ params }) {
   const { lang, slug } = await params, v = rocketBySlug(slug); if (!v) notFound();
-  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym, reach = reachOf(v, MISSIONS), cc = rocketCountries(v), upd = date(lang, RK_UPDATED_ISO);
+  const L = t(lang), R = L.rk, S = v.spec, St = v.stats, Y = R.sym, reach = reachOf(v, MISSIONS), cc = rocketCountries(v), cizim = cizimOf(slug), upd = date(lang, RK_UPDATED_ISO);
   const by = (k) => (S.src[k] ? detail.sources[S.src[k]].by : null);        // GCAT'ten gelmeyen değerin altında kaynağın adı
   // ilk sütun simgedir (ikon yeri boş kalmasın): L boy, D çap, m kütle, F itki, LEO/GTO yük, aile ve çizilen tür kısaltmayla
   const dims = [
@@ -86,7 +87,7 @@ export default async function Rocket({ params }) {
           <h1 className="rec__title">{v.name}</h1>
           <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="rk" /></span> : null}{v.manufacturer.length ? <span>{v.manufacturer.map((m, i) => { const c = companyOfMaker(m); return <span key={m}>{i ? ' / ' : ''}{c ? <Link href={`/${lang}/companies/${c.slug}`} prefetch={false}>{m}</Link> : m}</span>; })}</span> : null}{v.aka ? <span>{v.aka}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>
         </header>
-        <RocketExplorer lang={lang} name={v.name} spec={S} stages={stages} updated={upd} shrunk={rocketLayout(S).shrink < 0.97} retrieved={detail.retrieved}
+        <RocketExplorer lang={lang} name={v.name} spec={S} cizim={cizim} stages={stages} updated={upd} shrunk={!cizim && rocketLayout(S).shrink < 0.97} retrieved={detail.retrieved}
           dims={<div className="el"><ElementBlock caption={R.dims} rows={withViz(dims, vz)} />{notes.map((x) => <p key={x} className="el__note">{x}</p>)}</div>} record={<ElementBlock caption={R.record} rows={withViz(record, vz)} />} />
         {up.ok && !up.list.length ? null : <Upcoming lang={lang} up={up} title={L.co.nextT} />}
         <section className="rec__sec" aria-labelledby="hist-h">
