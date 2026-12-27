@@ -5,7 +5,7 @@
 //  3) kalkış ön yüklemesi: seçilen roket ve rampası önceden hazırlanır, setAscent hazır grubu taşır (bekleme yok)
 import fs from 'fs';
 import * as B from '../js/brifingtext.js';
-import { playSrc } from './scenesrc.js';
+import { playSrc, viewSrc } from './scenesrc.js';
 
 let fail = 0;
 const check = (name, ok) => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}`); if (!ok) fail++; };
@@ -61,7 +61,7 @@ check('başlatma: rampadan (kalkış, sonra görev kendiliğinden sürer), yör�
 check('telefonda alttan çıkan sayfa; hareket azaltma tercihine uyar', /@media \(max-width: 700px\)/.test(css) && /prefers-reduced-motion: reduce/.test(css));
 
 // ---------------------------------------------------------------- 3) kalkış ön yüklemesi
-const av = read('js/ascentview.js'), ap = playSrc();
+const av = viewSrc(), ap = playSrc();
 check('ön yükleme: modeller, gökyüzü gölgelendiricisi, rampa zemini ve binalar görünmez grupta; setAscent aynı rampa için grubu taşır (indirme ve çözme yok)',
   /preloadAscent\(spec\) \{/.test(av) && /if \(P\) pad\.add\(P\.G\);/.test(av) && /this\._pre && this\._pre\.key === ascKey\(spec\)/.test(av)
   && /this\._skyMatP \|\| \(this\._skyMatP = this\.skyMaterial\(\)\)/.test(av) && /dropPreload\(\)/.test(av));

@@ -106,6 +106,6 @@ check('bant: uçlara yakın olay etiketleri bandın içine hizalanır', /edge = 
 check('gösterge kalkışta roketin değerleri: yere göre hız, yaklaşık kütle, yanan kademenin yakıtı, itki; UTC başlıkta bir kez', /if \(s\.asc\) return s\.asc\.spd;/.test(uis) && /if \(s\.asc\) return 'yere göre';/.test(uis) && /'≈ ' \+ fmt\(A\.m, 0\)/.test(uis) && /replace\(\/ UTC\$\/, ''\)/.test(uis) && /asc = \{ spd: vRel/.test(ap));
 check('bant kontrol çubuğunun üstünde kalır (çubuk uzarsa yükselir); kamera düğmeleri gerçek kameralar', /new ResizeObserver\(\(\) => this\.placeTele\(\)\)\.observe\(this\.bar\)/.test(ap) && /data-ascam="air"/.test(html) && !/data-ascam="chase"/.test(html));
 import { execFileSync } from 'child_process';
-import { sceneSrc, uiSrc, playSrc, PLAY_PARTS } from './scenesrc.js';
-for (const f of ['scene.js', ...PLAY_PARTS, 'launchfx.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
+import { sceneSrc, uiSrc, playSrc, PLAY_PARTS, VIEW_PARTS } from './scenesrc.js';
+for (const f of ['scene.js', ...PLAY_PARTS, ...VIEW_PARTS, 'launchfx.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
 console.log(fail ? `\n${fail} denetim BAŞARISIZ` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);
