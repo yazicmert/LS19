@@ -9,6 +9,7 @@
 import fs from 'fs';
 import { register } from 'node:module';
 import { sceneSrc } from './scenesrc.js';
+import { sinemaSrc } from './sinemasrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const E = await import('../js/engine.js');
 const EO = await import('../js/earth.js');
@@ -204,7 +205,7 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
     && /\.cine-scrim \{[^}]*transition: opacity/.test(css) && !/\.cine-scrim \{[^}]*transform/.test(css));
   const kredi = /\.cine-credit \{([^}]*)\}/.exec(css)[1], stil = rd('../css/style.css');
   check('görüntü atfı kesilmez (satır kırılır; OpenStreetMap ve Mapzen görünür kalır), alttaki öğeler boyunca yükselir; kapanış künyesi Mapzen\'i sayar ve zaman çizelgesiyle çakışmaz', !/nowrap|ellipsis|overflow/.test(kredi) && !/\n[^\n]*bottom: calc\(var\(--bar\)/.test(css) && /setProperty\('--cr'/.test(ui)
-    && /\.cine\.on\.kunye \.cine-timeline \{ opacity: 0/.test(css) && /classList\.add\('kunye'\)/.test(rd('../js/cinema.js')) && /AWS Terrain Tiles \(Mapzen/.test(rd('../js/cinema.js')));
+    && /\.cine\.on\.kunye \.cine-timeline \{ opacity: 0/.test(css) && /classList\.add\('kunye'\)/.test(sinemaSrc()) && /AWS Terrain Tiles \(Mapzen/.test(sinemaSrc()));
   check('dokunmatikte Ses ve Çık düğmeleri ekranda kalır: style.css konumlarını (absolute) ezmez', !/cine-(mute|exit)/.test(stil.replace(/\/\*[\s\S]*?\*\//g, '')) || !/cine-(mute|exit)[^{}]*\{ position: relative/.test(stil));
   // cinemaui.js sınıfları CSS'te tanımlı
   const cls = new Set([...ui.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => /^(cine|cs-|ct-|cc-)/.test(c)));
@@ -239,13 +240,13 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
   for (const f of ['EffectComposer', 'RenderPass', 'ShaderPass', 'UnrealBloomPass', 'OutputPass', 'MaskPass', 'Pass']) if (!fs.existsSync(new URL(`../lib/addons/postprocessing/${f}.js`, import.meta.url))) { check(`lib/addons/postprocessing/${f}.js var`, false); }
   check('lib/addons: son işlem eklentileri (three r170, MIT) ve gölgelendiriciler yerel', ['CopyShader', 'LuminosityHighPassShader', 'OutputShader'].every((f) => fs.existsSync(new URL(`../lib/addons/shaders/${f}.js`, import.meta.url))));
 }
-{ const cin = fs.readFileSync(new URL('../js/cinema.js', import.meta.url), 'utf8');
+{ const cin = sinemaSrc();
   { const wk = fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8');
     check('zaman hedefli çekimde benzetim çekim bitişini geçemez (warp until = s.tEnd; yakalamada hedef); işçi sınırda bekler: ana iş parçacığı takılınca LOI yakışı atlanmıyor',
-      /const un = !s\.wf && !s\.until \? s\.tEnd : null;/.test(cin) && /this\.h\.send\(\{ cmd: 'warp', value: this\.warpCmd, until: un \}\)/.test(cin) && /until: c\.tStart/.test(cin)
+      /const zamanHedefi = \(s\) => \(!s\.wf && !s\.until \? s\.tEnd : null\);/.test(cin) && /const bitis = zamanHedefi\(s\);/.test(cin) && /this\.h\.send\(\{ cmd: 'warp', value: this\.warpCmd, until: bitis \}\)/.test(cin) && /until: c\.tStart/.test(cin)
       && /warpUntil = Number\.isFinite\(d\.until\) \? d\.until : null;/.test(wk) && /if \(!autoWarp && warpUntil != null\) tTarget = Math\.min\(tTarget, Math\.max\(tDisp, warpUntil\)\);/.test(wk)); }
   check('çekim başlarken ekran kararmışsa her zaman açılır (kararmasız çekim de: girişten sonra "open", atlanan park-close sonrası TLI; kalkış sonrası 900 ms)',
-    /if \(s\.dip \|\| ui\.dark > 0\) ui\.fade\(0, this\.state === 'wait' \|\| this\.state === 'post-asc' \? 900 : 520\);/.test(cin)
+    /if \(s\.dip \|\| this\.ui\.dark > 0\) this\.ui\.fade\(0, this\.state === 'wait' \|\| this\.state === 'post-asc' \? 900 : 520\);/.test(cin)
     && /fade\(to, ms = 350\) \{ this\.dark = \+to;/.test(fs.readFileSync(new URL('../js/cinemaui.js', import.meta.url), 'utf8'))); }
 // 4K çizim (post.js): ultra kademede tampon 3840 × 2160'a sığan en büyük boyut; küçük pencerede üst örnekleme (en çok 4×), 4K ekranda birebir; dokunmatik/az bellekte 4K ile başlanmaz
 {
@@ -257,7 +258,7 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
   check('4K ile başlama: masaüstü evet; dokunmatik, 4 GB bellek ya da 4096 doku sınırı hayır; kademe sırası ultra → high → medium → low',
     PM.wantsUltra({}) && !PM.wantsUltra({ touch: true }) && !PM.wantsUltra({ memGB: 4 }) && !PM.wantsUltra({ maxTex: 4096 }) && PM.LEVELS.join() === 'ultra,high,medium,low' && /LEVELS\.indexOf\(this\.level\) \+ 1/.test(fs.readFileSync(new URL('../js/post.js', import.meta.url), 'utf8')));
 }
-{ const ca = fs.readFileSync(new URL('../js/cineaudio.js', import.meta.url), 'utf8'), cin = fs.readFileSync(new URL('../js/cinema.js', import.meta.url), 'utf8');
+{ const ca = fs.readFileSync(new URL('../js/cineaudio.js', import.meta.url), 'utf8'), cin = sinemaSrc();
   check('geri sayım sesi: gösterim boyunca tek ses (bir kez seçilir), sayılar ölçülen konuşma gecikmesi kadar erken söyletilir, tık tam saniyede',
     /if \(this\.voiceSet\) return this\.voice;/.test(ca) && /this\.voiceSet = true;/.test(ca) && /u\.onstart = /.test(ca) && /get lead\(\)/.test(ca) && !/getVoices\(\)\.find\(\(x\) => x\.lang[^;]*; if \(v\) u\.voice = v;\s*S\.speak/.test(ca)
     && /const ld = au\.lead, pl = prev \+ ld, rl = real \+ ld;/.test(cin) && /if \(prev < -n && real >= -n\) au\.tick\(\);/.test(cin)); }
@@ -286,27 +287,27 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
     const q = [1234, -567, 89], back = PS.fromSynodic(PS.toSynodic(q, B), B); rt = Math.max(rt, Math.hypot(...back.map((v, i) => v - q[i])));
     orth = Math.max(orth, Math.abs(B[0][0] * B[1][0] + B[0][1] * B[1][1] + B[0][2] * B[1][2]), Math.abs(Math.hypot(...B[2]) - 1));
   }
-  const cin = fs.readFileSync(new URL('../js/cinema.js', import.meta.url), 'utf8'), rig = fs.readFileSync(new URL('../js/camerarig.js', import.meta.url), 'utf8');
+  const cin = sinemaSrc(), rig = fs.readFileSync(new URL('../js/camerarig.js', import.meta.url), 'utf8');
   check("Dünya–Ay görünümü: Ay'ın geçmiş konumları dönen çerçevede şimdiki Dünya→Ay eksenine düşer (iz Ay'da biter), eksenler dik, gidiş-dönüş birebir; fragmanın yolculuk çekimi bu çerçevede",
     worst < 1e-6 && rt < 1e-9 && orth < 1e-12 && /syn: true/.test(cin) && /c\.mode === 'SYSTEM' \? unit\(rm\)/.test(rig) && /cine\.syn/.test(sceneSrc()), `eksen sapması ${worst.toExponential(1)} rad`);
 }
 {
   // soğuk giriş ve son kart
-  const cj = fs.readFileSync(new URL('../js/cinema.js', import.meta.url), 'utf8'), cu = fs.readFileSync(new URL('../js/cinemaui.js', import.meta.url), 'utf8'), xj = fs.readFileSync(new URL('../js/exporter.js', import.meta.url), 'utf8');
+  const cj = sinemaSrc(), cu = fs.readFileSync(new URL('../js/cinemaui.js', import.meta.url), 'utf8'), xj = fs.readFileSync(new URL('../js/exporter.js', import.meta.url), 'utf8');
   check('soğuk giriş: görev kurulunca siyah üstünde "… sunar" + tarih, sonra kalkış ya da ilk çekim; son kart: kararma, amblem, davet, adres; dışa aktarım girişten kaydeder ve son kartı tutar; metinler textContent',
-    /this\.wall = 0; this\.playIntro\(\);/.test(cj) && /this\.state = 'intro'; this\.h\.play\(false\); ui\.fade\(1, 0\);/.test(cj) && /this\.state === 'intro'\) \{ this\.tickIntro\(dt\); return; \}/.test(cj)
-    && /ui\.end\(translateText\('Kendi Ay görevini tasarla'\), url\)/.test(cj) && /introO\.textContent = over/.test(cu) && /endS\.textContent = sub/.test(cu)
+    /this\.wall = 0; this\.playIntro\(\);/.test(cj) && /this\.state = 'intro';\s+this\.h\.play\(false\);\s+ui\.fade\(1, 0\);/.test(cj) && /case 'intro': this\.tickIntro\(dt\); return;/.test(cj)
+    && /ui\.end\(translateText\('Kendi Ay görevini tasarla'\), yerel \? '' : location\.host\)/.test(cj) && /introO\.textContent = over/.test(cu) && /endS\.textContent = sub/.test(cu)
     && /st === 'intro' \|\| st === 'ascent' \|\| st === 'run'/.test(xj) && /tail = kf \+ Math\.round\(fps \* 6\)/.test(xj));
 }
 {
   // ses: gerilim katmanı, darbe, temas ve final; kayıt (dışa aktarım) aynı olayları yazar
-  const A = await import('../js/cineaudio.js'), C2 = await import('../js/cinema.js'), cj = fs.readFileSync(new URL('../js/cinema.js', import.meta.url), 'utf8');
+  const A = await import('../js/cineaudio.js'), C2 = await import('../js/cinema.js'), cj = sinemaSrc();
   const r = new A.AudioRecorder({}); r.intensity(0.7); r.hit(0.9); r.land(); r.finale();
   const G = C2.GERILIM;
   check('ses: kayıt intensity/hit/land/finale yazar (dışa aktarımda üretilir); gerilim yolculukta düşük, yakış ve inişte yüksek, temas en yüksek, kapanışta yok; fragman olayları bağlı',
     JSON.stringify(r.log.map((e) => e.m)) === '["intensity","hit","land","finale"]' && ['intensity', 'hit', 'land', 'finale'].every((m) => typeof A.CineAudio.prototype[m] === 'function')
     && G.coast < 0.3 && G.tli >= 0.7 && G.pdi > G.tli && G.land === 1 && G.outro === 0
-    && /this\.audio\.intensity\(GERILIM\[s\.grp\]/.test(cj) && /if \(yanar && !this\.wasBurn && this\.audio && this\.audio\.hit\)/.test(cj) && /if \(!this\.landed\) \{ this\.landed = true;/.test(cj) && /this\.audio\.finale\(\)/.test(cj));
+    && /this\.gerilim\(GERILIM\[s\.grp\]/.test(cj) && /gerilim\(v\) \{ if \([^\n]*\) this\.audio\.intensity\(v\); \}/.test(cj) && /if \(yanar && !this\.wasBurn && au\.hit\) au\.hit\(/.test(cj) && /if \(!this\.landed\) \{\s+this\.landed = true;/.test(cj) && /this\.audio\.finale\(\)/.test(cj));
 }
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

@@ -19,7 +19,7 @@ Yapımcı masasının **Uydum** sekmesi, kullanıcının kendi uydusunun 3B mode
 
 ## Fragmanda
 
-- **Çekim** (`cinema.js`, `sat-deploy`): yörüngeye girişten +180 s ile +600 s arasındaki park yörüngesi süresini kapsar. Uydu +215 s'de ayrılır; park yörüngesi çekimi ondan sonra başlar. Uydu yoksa çekim listesi değişmez.
+- **Çekim** (`cineshots.js`, `sat-deploy`): yörüngeye girişten +180 s ile +600 s arasındaki park yörüngesi süresini kapsar. Uydu +215 s'de ayrılır; park yörüngesi çekimi ondan sonra başlar. Uydu yoksa çekim listesi değişmez.
 - **Ayrılmadan önce:** uydu aracın gövde x ekseni yönünde, yanına bağlıdır.
 - **Ayrılınca:** 0,35 m/s'lik yan itişle uzaklaşır. Konumu, aracın yörünge çerçevesinde (LVLH) Clohessy–Wiltshire göreli hareketiyle hesaplanır. Böylece iki cismin ortak bozucuları (J2 vb.) birbirini götürür ve uydu araca göre doğru süzülür. Ay'a transfer yakışından sonra uydu çizilmez.
 - **Kamera** (`RIG.sat`): uydunun yörünge çerçevesinde döner. Temel yön, yörünge normali ile Güneş yönünün ortasıdır, yani uydu aydınlık taraftan görülür. Uzaklık uydu boyuna göre ayarlanır. Bu bölümde kurgu kamerası seçilemez.

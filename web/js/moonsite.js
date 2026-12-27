@@ -51,7 +51,7 @@ export function lunarTimes(D, h = (D.LLO && D.LLO.h) || 110, revs = (D.LLO && D.
   return { LOI: t0 - yarim, DOI, SEP2: D.SEP2 ? tPdi - 290 : null, PDI: tPdi, INDI: tPdi + 395 };
 }
 
-// görev çizelgesindeki olayın anı (ui.js): gerçekleştiyse gerçek anı; sıradaysa fiziğin öngörüsü (tNext; kademe ayrılması SEP2'de tNext PDI'yı gösterir);
+// görev çizelgesindeki olayın anı (missionlog.js): gerçekleştiyse gerçek anı; sıradaysa fiziğin öngörüsü (tNext; kademe ayrılması SEP2'de tNext PDI'yı gösterir);
 // değilse plandaki kestirim. → { t, est }  (est: kestirim)
 export function planTime(p, ev, next, tNext, now) {
   if (ev) return { t: ev.t, est: false };
