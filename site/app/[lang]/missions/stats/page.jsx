@@ -2,6 +2,7 @@
 // astronot sıralamaları. Sayılar sunucuda data/gorevler.json (GCAT) ve data/insanli.json'dan (Launch Library 2) çıkarılır (lib/gvstats.js);
 // grafikler sunucuda çizilir (components/GvStats.jsx), uydu istatistiğinin seri renk simgeleriyle.
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { StackChart, RankList } from '@/components/GvStats';
@@ -47,7 +48,7 @@ export default async function GvStatsPage({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath="/missions/stats" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{T.back}</Link></nav>
+        <Crumb lang={lang} path={[['/missions', T.back]]} here={T.title} />
         <h1 className="page__title">{T.title}</h1>
         <p className="page__lead">{T.lead(n0(H.launches), n0(H.people), H.yFrom, H.yTo)}</p>
 

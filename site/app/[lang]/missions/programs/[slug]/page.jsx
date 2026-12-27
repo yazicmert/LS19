@@ -1,6 +1,7 @@
 // görev programı: başlık, açıklama, bir bakışta olgular (simgeli element bloğu), yıllara göre fırlatma sütunları, programın bütün
 // fırlatmaları (görev kaydına bağlı) ve kaynaklar. Her program her dilde derlemede üretilir (lib/programs.js kuralları).
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -40,7 +41,7 @@ export default async function Program({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath={`/missions/programs/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{P.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/missions/programs`}>{P.title}</Link></nav>
+        <Crumb lang={lang} path={[['/missions', P.back], ['/missions/programs', P.title]]} here={p.name[lk]} />
         <header className="rec__head">
           <p className="rec__kicker">{P.kicker} · {S.y0 === S.y1 ? S.y0 : `${S.y0}–${S.y1}`}</p>
           <h1 className="rec__title">{p.name[lk]}</h1>

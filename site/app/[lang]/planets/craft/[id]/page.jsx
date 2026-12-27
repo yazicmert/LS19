@@ -2,6 +2,7 @@
 // gezegen ve büyük uydu (ne oldu, en yakın geçiş, yörünge), faydalı yük (NASA NSSDCA aletleri), inişler, parçalar ve bütün olaylar
 // (GCAT lprcat; cisme göre), kaynaklar
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { missionHref, missionId } from '@/lib/missionId';
 import { missionById, siteLabel } from '@/lib/gorevler';
 import { Bag, Kurumlar, Us } from '@/components/Iliski';
@@ -67,7 +68,7 @@ export default async function Craft({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/craft/${id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{C.back}</Link> · <Link href={`/${lang}/planets/craft`}>{L.cc.title}</Link></nav>
+        <Crumb lang={lang} path={[['/planets', C.back], ['/planets/craft', L.cc.title]]} here={c.name} />
         <header className="rec__head">
           <p className="rec__kicker">{C.kicker}</p>
           <h1 className="rec__title">{c.name}</h1>

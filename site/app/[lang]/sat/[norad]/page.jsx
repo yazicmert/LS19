@@ -2,6 +2,7 @@
 // kalır (ISR; GP kopyası 2 saatte bir yenilenir). 3B modeli olan uydulardan biriyse onun zengin sayfasına yönlenir. Etkin kümede yoksa fırlatmasının görev kaydına yönlenir, o da yoksa 404;
 // GP kopyası okunamazsa hata sayfası (önbellekte önceki sayfa varsa o sunulur).
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound, redirect } from 'next/navigation';
 import Instruments from '@/components/Instruments';
 import Measurements from '@/components/Measurements';
@@ -57,7 +58,7 @@ export default async function CatalogSatellite({ params }) {
     <>
       <Masthead lang={lang} current="satellites" altPath={`/sat/${s.id}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/satellites`}>{C.back}</Link></nav>
+        <Crumb lang={lang} path={[['/satellites', C.back]]} here={name} />
         <header className="rec__head">
           <h1 className="rec__title">{name}</h1>
           <p className="rec__des">

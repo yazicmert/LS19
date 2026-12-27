@@ -1,7 +1,7 @@
 // uydu istatistiği: 1957'den bu yana yörüngeye çıkan her yük (GCAT). Üstte başlık sayıları ve sınıf payları (sunucuda), altında gezgin
 // (components/SatStats.jsx: zaman adımı, kırılım, süzgeçler, grafik/tablo, kırılım tablosu), en altta kaynak ve yöntem.
 // Veri: data/satstats.json (scripts/uydu_istatistik.mjs, haftalık).
-import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import SatStats from '@/components/SatStats';
@@ -37,7 +37,7 @@ export default async function SatStatsPage({ params }) {
     <>
       <Masthead lang={lang} current="satellites" altPath="/satellites/stats" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/satellites`}>{L.nav.satellites}</Link></nav>
+        <Crumb lang={lang} path={[['/satellites', L.nav.satellites]]} here={T.title} />
         <h1 className="page__title">{T.title}</h1>
         <p className="page__lead">{T.lead}</p>
 

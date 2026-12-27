@@ -3,6 +3,7 @@
 // (ışık eğrisi modeli olanlar dahil: lib/damit-katalog.js) istekle üretilen sayfası (app/[lang]/sb/[des]) bunu kullanır.
 import { Fragment } from 'react';
 import Link from 'next/link';
+import Crumb from './Crumb';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
@@ -164,7 +165,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
     <>
       <Masthead lang={lang} current="asteroids" altPath={altPath} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={L.nav.crumb}><Link href={back.href}>{back.label}</Link></nav>
+        <Crumb lang={lang} path={[[back.path, back.label]]} here={o.name} />
         <Head lang={lang} o={o} visits={visits} />
         <div className="rec__grid">
           <DataColumn lang={lang} o={o} vz={vz} />

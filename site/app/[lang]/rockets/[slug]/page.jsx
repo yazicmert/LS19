@@ -1,6 +1,7 @@
 // roket kaydı: ölçüler, kademeler, fırlatma kaydı; ölçülerden çizilmiş 3B görünüm; ilk uçuştan bugüne her fırlatma (yıllara göre).
 // Kademe listesi etkileşimli (components/RocketExplorer.jsx): seçilen kademe 3B'de ayrılır, kesiti açılır; kademe bilgisi GCAT ve data/rocket-detail.json'dan
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { missionHref } from '@/lib/missionId';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
@@ -77,7 +78,7 @@ export default async function Rocket({ params }) {
     <>
       <Masthead lang={lang} current="rockets" altPath={`/rockets/${v.slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/rockets`}>{R.back(ROCKETS.length)}</Link></nav>
+        <Crumb lang={lang} path={[['/rockets', R.back(ROCKETS.length)]]} here={v.name} />
         <header className="rec__head">
           <h1 className="rec__title">{v.name}</h1>
           <p className="rec__des">{cc.length ? <span><CountryLinks lang={lang} keys={cc} what="rk" /></span> : null}{v.manufacturer.length ? <span>{v.manufacturer.map((m, i) => { const c = companyOfMaker(m); return <span key={m}>{i ? ' / ' : ''}{c ? <Link href={`/${lang}/companies/${c.slug}`} prefetch={false}>{m}</Link> : m}</span>; })}</span> : null}{v.aka ? <span>{v.aka}</span> : null}<span className="mono">{St.first?.slice(0, 4)} – {St.last?.slice(0, 4)}</span></p>

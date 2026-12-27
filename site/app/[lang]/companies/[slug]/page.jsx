@@ -1,5 +1,6 @@
 // şirket: künye, roketleri, sıradaki fırlatmaları (LL2), son fırlatmaları ve uyduları. Her bölüm yalnız kaydı varsa çıkar (lib/sirketler.js)
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -46,7 +47,7 @@ export default async function Company({ params }) {
     <>
       <Masthead lang={lang} current="companies" altPath={`/companies/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={L.nav.crumb}><Link href={`/${lang}/companies`}>{C.title}</Link></nav>
+        <Crumb lang={lang} path={[['/companies', C.title]]} here={c.name} />
         <header className="rec__head">
           <p className="rec__kicker">{C.kind[c.group]}</p>
           <h1 className="rec__title">{c.name}</h1>

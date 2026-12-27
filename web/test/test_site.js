@@ -826,7 +826,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && en.cc.linkT.sat('Japan') === 'Satellites: Japan' && tr.cc.linkT.rk('Japonya') === 'Roketler: Japonya' && tr.cc.linkT.cr('Avrupa (ESA)') === 'Gezegen görevleri: Avrupa (ESA)' && tr.cc.linkT.ms('Japonya') === 'Fırlatmalar ve görevler: Japonya');
   check('görev dizini /planets/craft: bütün araçlar, ülke ve hedef süzgeci, sitemap\'te, gezegenler dizininden ve araç sayfasından bağlı; site araması ülke adını süzülmüş listelere bağlar',
     /CraftBrowser lang=\{lang\} rows=\{rows\} worlds=\{worlds\}/.test(CPg) && /cc: craftCountries\(c\)/.test(CPg) && /^'use client'/.test(CB) && /'\/planets\/craft', 'monthly'/.test(rd('../../site/app/sitemap.js'))
-    && /planets\/craft`\}>\{L\.cc\.homeLink\}/.test(rd('../../site/app/[lang]/planets/page.jsx')) && /planets\/craft`\}>\{L\.cc\.title\}/.test(CRp)
+    && /planets\/craft`\}>\{L\.cc\.homeLink\}/.test(rd('../../site/app/[lang]/planets/page.jsx')) && /<Crumb [^\n]*\['\/planets\/craft', L\.cc\.title\]/.test(CRp)
     && /cc: countries\(\)/.test(rd('../../site/app/search.json/route.js')) && /CC\.searchWhat\[w\]/.test(araKodu)
     && /Huygens/.test(en.cc.note) && /Huygens/.test(tr.cc.note) && /Sovyetler Birliği/.test(tr.cc.note) && /Ariane/.test(tr.cc.rkNote));
 }

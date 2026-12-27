@@ -1,6 +1,7 @@
 // görev programları dizini: insanlı uçuş, robotik keşif, yük gemileri ve takımyıldızlar; her kartta fırlatma sayısı, yıllar, başarı oranı
 // (kurallar lib/programs.js'te; sayılar lib/programStats.js'te)
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { pageMeta } from '@/lib/seo';
@@ -19,7 +20,7 @@ export default async function Programs({ params }) {
     <>
       <Masthead lang={lang} current="missions" altPath="/missions/programs" />
       <main id="main" className="wrap page">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/missions`}>{P.back}</Link></nav>
+        <Crumb lang={lang} path={[['/missions', P.back]]} here={P.title} />
         <h1 className="page__title">{P.title}</h1>
         <p className="page__lead">{P.lead(num(lang, PROGRAMS.length, 0), num(lang, PROGRAMMED, 0))}</p>
         {groups.map(({ g, items }) => (

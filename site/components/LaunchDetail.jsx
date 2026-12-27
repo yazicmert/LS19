@@ -2,6 +2,7 @@
 // sayım, yayınlar); sonra bölümler (launchSections.jsx). Metinler ve satırlar launchRows.jsx'te. Her blok kaynağını yazar;
 // kaynağın vermediği değer gösterilmez, çıkarım "çıkarım" diye işaretlenir.
 import Link from 'next/link';
+import Crumb from './Crumb';
 import ElementBlock from './ElementBlock';
 import Countdown from './Countdown';
 import Freshness from './Freshness';
@@ -62,7 +63,7 @@ export default function LaunchDetail(props) {
   const x = launchView(props), { lang, T, L, d, m, en } = x;
   return (
     <main id="main" className="wrap rec lcd">
-      <nav className="crumb" aria-label={T.nav.crumb}><Link href={`/${lang}/launches`}>{L.all}</Link></nav>
+      <Crumb lang={lang} path={[['/launches', L.all]]} here={x.title} />
       <Head x={x} />
       {x.flown ? <Notice>{L.flown}</Notice> : null}
       {x.unknown ? <Notice>{L.unknownNote(x.vehShort, d.provider && d.provider.name)}</Notice> : null}

@@ -1,6 +1,7 @@
 // küçük cisim kaydı: JPL SBDB fiziksel ve yörünge verisi (parlaklıktan tahmin edilen çap işaretli), 3B şekil modeli (asteroit kataloğu ya
 // da NASA Eyes), görevlerin yolları (JPL Horizons; cismin şekli çevresinde, ekliptik düzleminde), görev tablosu (GCAT), ilgili kayıtlar
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import { notFound } from 'next/navigation';
 import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
@@ -53,7 +54,7 @@ export default async function SmallBody({ params }) {
     <>
       <Masthead lang={lang} current="planets" altPath={`/planets/small-bodies/${slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/planets`}>{L.pl.back}</Link><span aria-hidden="true"> / </span><Link href={`/${lang}/planets/small-bodies`}>{B.title}</Link></nav>
+        <Crumb lang={lang} path={[['/planets', L.pl.back], ['/planets/small-bodies', B.title]]} here={name} />
         <header className="rec__head">
           <p className="rec__kicker">{B.kinds[s.kind].split('Kuiper').flatMap((x, k) => (k ? [<span key={k} lang="en">Kuiper</span>, x] : [x]))}</p>
           <h1 className="rec__title">{name}</h1>

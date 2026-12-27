@@ -1,6 +1,7 @@
 // fırlatma üssü kaydı: konum (küre), sayılar, yıllara göre fırlatmalar, roketler, rampalar, ulaşılan eğimler, konumun yakıt bedeli ve
 // 1957'den bu yana bütün fırlatmalar (yıllara göre açılır). Veri: data/sites.json (GCAT, J. McDowell, CC BY 4.0).
 import Link from 'next/link';
+import Crumb from '@/components/Crumb';
 import Upcoming, { upcomingOf } from '@/components/Upcoming';
 import { siteOfLL2 } from '@/lib/iliski';
 import { missionHref } from '@/lib/missionId';
@@ -58,7 +59,7 @@ export default async function Site({ params }) {
     <>
       <Masthead lang={lang} current="sites" altPath={`/launches/sites/${s.slug}`} />
       <main id="main" className="wrap rec">
-        <nav className="crumb" aria-label={t(lang).nav.crumb}><Link href={`/${lang}/launches/sites`}>{L.back}</Link></nav>
+        <Crumb lang={lang} path={[['/launches/sites', L.back]]} here={siteName(lang, s)} />
         <header className="rec__head">
           <h1 className="rec__title">{siteName(lang, s)}</h1>
           <p className="rec__des">
