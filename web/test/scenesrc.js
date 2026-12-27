@@ -8,3 +8,6 @@ export const sceneSrc = () => birlestir(SCENE_PARTS);
 // arayüzün (ui.js UI sınıfı) parçaları: aynı düzen
 export const UI_PARTS = ['ui.js', 'missionform.js', 'designinfo.js', 'missionlog.js', 'missionlabels.js', 'missioncharts.js', 'hud.js'];
 export const uiSrc = () => birlestir(UI_PARTS);
+// kalkış oynatıcısı (ascentplay.js AscentPlayer): başlatma, kare hesabı, yayın bandı
+export const PLAY_PARTS = ['ascentplay.js', 'ascentstep.js', 'ascentband.js'];
+export const playSrc = () => birlestir(PLAY_PARTS);

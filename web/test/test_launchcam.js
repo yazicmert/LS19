@@ -86,7 +86,7 @@ check('ascentview: gökyüzü kameranın irtifasıyla (yer kamerası roket yüks
   /this\._skyFor\(camH, camSunUp, o\.sunDir, \[camUpV\.x, camUpV\.y, camUpV\.z\], tele \? 0\.16 : 1\)/.test(sc) && /skyGain\.value = 0\.8 \* expo/.test(sc) && /\* 10 \/ H \/ 2/.test(sc) && !/A\.sky\.scale\.setScalar\(Math\.max\(80, 1\.3 \* Math\.sqrt\(2 \* 6378 \* Math\.max\(0\.3, o\.h\)/.test(sc));
 check('ascentview: izleme hatası görüş açısıyla sınırlı (dar açıda roket kadrajdan çıkmaz)', /const maxA = 0\.18 \* fov/.test(sc) && /aimLag\(e, mid, 0\.2, fov\)/.test(sc) && /aimLag\(g, tG, 0\.35, fov\)/.test(sc));
 check('surfaceview: rampa zemini yalnız kameranın gördüğü yeri kapsıyorsa; değilse küre ve yüzey parçaları (uzaktan kara küre + kare olmaz)', /groundCovers\(eyeE, padP\.pos, E\.R_E\)/.test(sc) && /AG\.mesh\.visible = padGround/.test(sc));
-const ap = fs.readFileSync(new URL('../js/ascentplay.js', import.meta.url), 'utf8'), uis = uiSrc(), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const ap = playSrc(), uis = uiSrc(), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 check('bant T± görev saatiyle (sol üst gösterge, fmtDur ile aynı yuvarlama) aynı; görüş kamera yerlerinden hesaplanır; "gerçek uçuşta" yalnız eski (ölçekli) tasarımda',
   /updTele\(real, met, hG, vRel/.test(ap) && /Math\.floor\(Math\.abs\(met\)\)/.test(ap) && /scaled \? `\$\{this\.ad\} · gerçek uçuşta/.test(ap) && /sight\(siteEye\(padP, SITES\.track\)/.test(ap));
 // canlandırma gerçek zamanlı: tasarım roketin kendi giriş süresini kullanır (görev saati = roketin uçuş saati)
@@ -106,6 +106,6 @@ check('bant: uçlara yakın olay etiketleri bandın içine hizalanır', /edge = 
 check('gösterge kalkışta roketin değerleri: yere göre hız, yaklaşık kütle, yanan kademenin yakıtı, itki; UTC başlıkta bir kez', /if \(s\.asc\) return s\.asc\.spd;/.test(uis) && /if \(s\.asc\) return 'yere göre';/.test(uis) && /'≈ ' \+ fmt\(A\.m, 0\)/.test(uis) && /replace\(\/ UTC\$\/, ''\)/.test(uis) && /asc = \{ spd: vRel/.test(ap));
 check('bant kontrol çubuğunun üstünde kalır (çubuk uzarsa yükselir); kamera düğmeleri gerçek kameralar', /new ResizeObserver\(\(\) => this\.placeTele\(\)\)\.observe\(this\.bar\)/.test(ap) && /data-ascam="air"/.test(html) && !/data-ascam="chase"/.test(html));
 import { execFileSync } from 'child_process';
-import { sceneSrc, uiSrc } from './scenesrc.js';
-for (const f of ['scene.js', 'ascentplay.js', 'launchfx.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
+import { sceneSrc, uiSrc, playSrc, PLAY_PARTS } from './scenesrc.js';
+for (const f of ['scene.js', ...PLAY_PARTS, 'launchfx.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
 console.log(fail ? `\n${fail} denetim BAŞARISIZ` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);
