@@ -107,7 +107,7 @@ check('Ay\'da yer seçme: altı yer işaretli, Nereye adımında işarete dokunu
   /this\.placePin\('s:' \+ k/.test(br) && /n\.onclick = o\.pick \|\| null/.test(br) && /W\.moonU\.sunDir\.value\.set/.test(br) && /button\.brief-pin\.pick \{ pointer-events: auto/.test(css));
 check('görüntü kaydırma: cisim kartın arkasında kalmaz (masaüstü sağa, telefon yukarı); kapanınca kalkar; telefonda liste tam ekrana büyür',
   /cam\.setViewOffset\(w, h, ox, oy, w, h\)/.test(br) && /this\.viewOffset\(this\.h\.world, true\)/.test(br) && /\.brief-step\.full \{/.test(css) && /class="brief-grab"/.test(br));
-check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), Dünya kayan başlangıç noktasında', /for \(const part of real \|\| profilePath\(key\)\)/.test(br) && /this\.path3d\.g\.position\.set\(-eye\[0\], -eye\[1\], -eye\[2\]\)/.test(br));
+check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), Dünya kayan başlangıç noktasında', /for \(const part of real \? livePath\(key, row\.path\) : profilePath\(key\)\)/.test(br) && /this\.path3d\.g\.position\.set\(-eye\[0\], -eye\[1\], -eye\[2\]\)/.test(br));
 }
 
 // ---------------------------------------------------------------- 5) video analizi düzeltmeleri
@@ -122,7 +122,7 @@ check('sahnede yol: hesap bitince gerçek yola döner (gerçek yoksa şematik), 
   check('arka plan hesabı: ötekiler yalnız profil adımında; roket ve brifing adımlarında yalnız seçili profil; profil adımına dönünce döngü sürer',
     /const k = L\.rows\[this\.sel\.profile\] && L\.rows\[this\.sel\.profile\]\.st === 'wait' \? this\.sel\.profile : onProfile \?/.test(br) && /if \(!this\.liveState\.running\) this\.runLive\(this\.liveState\)/.test(br) && /L\.running = false;/.test(br));
   check('brifingde tasarım sırasında tam ekran yükleme örtüsü yok (brifing kendi göstergesini gösterir)', /if \(!\(brief && brief\.active\)\) \{ \$\('#loading'\)\.style\.display = 'grid';/.test(app));
-  check('roket adımı: Dünya seçilen roketin rampasına döner, rampa işaretli (ad: roket · rampa)', /c\.pad && this\.h\.padOf/.test(br) && /this\.placePin\('pad'/.test(br) && /padOf: padOfRocket,/.test(app) && /function padOfRocket\(id\)/.test(app));
+  check('roket adımı: Dünya seçilen roketin rampasına döner, rampa işaretli (ad: roket · rampa)', /c\.pad && this\.h\.padOf/.test(br) && /a = rampaBakisi\(this, x\.t\)/.test(br) && /b\.placePin\('pad'/.test(fs.readFileSync(new URL('../js/rampabakis.js', import.meta.url), 'utf8')) && /padOf: padOfRocket,/.test(app) && /function padOfRocket\(id\)/.test(app));
   check('kart: "yakınsamadı" kısa; açıklama kart metninde (başlık sıkışmaz)', /row\.st === 'err' \? 'yakınsamadı'/.test(br) && /Görevi tasarla bir sonraki pencereyi dener/.test(br));
   check('işaret çakışması: Apollo 12 ve 15\'in adı solda (düğme işaretlerinde de)', /left: k === 'A12' \|\| k === 'A15'/.test(br) && /button\.brief-pin\.left:not\(\.on\) b \{ left: auto; right: 12px; \}/.test(css));
   check('dikey ekran: kamera uzaklaşır (Dünya–Ay sistemi en çok 2,2 kat, cisim 1,75 kat); telefonda Dünya–Ay görünümü sola kayar (Ay sığar)',

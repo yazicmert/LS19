@@ -4,7 +4,7 @@
 //     belirlenimci; yoğunluk rampaya uzaklıkla azalır (yakında sık, TREE_R'de sıfır), toplam sınırlıdır. Renk uydu görüntüsünden (sample) ± ton farkı.
 //     Biçimler: iğne yapraklı (koni) ve geniş yapraklı (yuvarlak taç) ağaç, çalı; boylar (v): orman 6–16 m, çalı 1–3 m, sulak alan 0,6–1,5 m.
 //   · Su: water katmanı (göl, gölet, nehir, deniz): düz yüzey, gölgelendirici: Fresnel gökyüzü yansıması, Güneş parıltısı, rüzgârla kıpırdayan dalga.
-//   · Yükseklik: zeminin kabartmasından (padground.js groundAt) + Dünya eğriliği. Google 3B karolar açıkken gizlenir (ağaçlar karolarda).
+//   · Yükseklik: zeminin kabartmasından (padground.js groundAt) + Dünya eğriliği.
 // Saf yardımcılar (naturePolygons, inPolygon, scatter, rng) Node'da sınanır: test/test_padground.js.
 import { padXZ, padLL, ringArea } from './osmbuildings.js';
 
@@ -243,9 +243,9 @@ export class OsmNature {
   // her kare: pad (rampa grubu; eksenler dünyada), Güneş yönü (dünya), gündüz oranı, gerçek zaman adımı (s), kamera irtifası (km)
   // camera, Hpx (çizim tamponu yüksekliği, piksel): ayrıntı düzeyi (lod) için; verilmezse bitkiler tam biçimde kalır
   frame({ pad, sunDir, day = 1, dt = 0, camH = 0, camera = null, Hpx = 0 }) {
-    this.t += dt; this.group.visible = this.visible !== false;
+    this.t += dt;
     for (const ch of this.group.children) if (ch.isInstancedMesh) ch.visible = camH < 15;           // 15 km'den yukarıda ağaçlar piksel altı
-    if (camera && Hpx && camH < 15 && this.group.visible) this.lod(camera, Hpx);
+    if (camera && Hpx && camH < 15) this.lod(camera, Hpx);
     if (!this.water || !pad) return;
     const U = this.water.material.uniforms, e = pad.matrixWorld.elements;
     U.eW.value.set(e[0], e[1], e[2]).normalize(); U.upW.value.set(e[4], e[5], e[6]).normalize(); U.sW.value.set(e[8], e[9], e[10]).normalize();

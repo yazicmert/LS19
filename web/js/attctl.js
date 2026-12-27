@@ -51,12 +51,6 @@ export class Dyn6 {
   copy() { const o = new Dyn6([0, 0, 1]); for (const k of ['q', 'w', 'g', 'gi', 'tq', 'tqTvc', 'tqRcs', 'duty', 'acc', 'ffs', 'cPrev']) o[k] = this[k] ? this[k].slice() : this[k]; o.err = this.err; o.errT = this.errT; o.mode = this.mode; o.tPrev = this.tPrev; return o; }
   // ekran zamanına geri sarma ya da dış durum atama (yalnız yönelim; kırpma integratörü korunur)
   set(q, w = null) { this.q = q.slice(); if (w) this.w = w.slice(); this.cPrev = null; this.errT = 0; }
-  // kinematik olay (temas): ekseni (yuvarlanmayı koruyarak) cmd'ye getir ve dur
-  snapTo(cmd) {
-    const a = this.axis(), c = unit(cmd), th = vAngle(a, c);
-    if (th > 1e-12) this.q = qNormalize(qMul(qSwing(a, c, this.q, th), this.q));
-    this.w = [0, 0, 0]; this.tq = [0, 0, 0]; this.tqRcs = [0, 0, 0]; this.tqTvc = [0, 0, 0]; this.duty = [0, 0, 0]; this.err = 0; this.errT = 0; this.mode = 'hold';
-  }
   // komut hızı tahmini (önceki komuttan): ff (eylemsiz dönme vektörü, rad/s), rate (rad/s)
   trackRate(cmd, t) {
     let ff = [0, 0, 0], rate = 0;

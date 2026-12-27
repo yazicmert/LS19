@@ -1,6 +1,7 @@
 // Yapımcı masası, "Uydum" sekmesi: kullanıcı kendi uydusunun 3B modelini ya da CAD çıktısını (GLB, STL, OBJ) ekler.
 // Yüklemeden önce kullanım şartı onaylanmalı (dosya düğmesi ve bırakma alanı o zamana dek kapalı). Model eklenince: dönen önizleme, ad, boy, renk, fragmanda aç/kapa, değiştir, kaldır.
 // Kullanıcı metni yalnız textContent/value ile yazılır. Önizleme three.js'i yalnız bu sekme açılınca yükler (usermodel.js).
+import { KareHizi } from './karehizi.js';
 import { SART_METNI, SART_SURUM, SINIR, RENKLER, BICIMLER, KALDIRMA, uydum, uydumKayit, uydumYukle, uydumGuncelle, uydumSil, uydumArsivle, arsivDurumu } from './usersat.js';
 import { translateText, LOC } from './i18n.js';
 
@@ -161,11 +162,12 @@ export class SatPane {
       scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x1a1c22, 0.9)); const sun = new THREE.DirectionalLight(0xfff4e2, 2.6); sun.position.set(3, 2, 4); scene.add(sun);
       M.modelBoya(model, r.renk); const obj = M.modelOlcekle(model, 2, 1); scene.add(obj);              // önizleme: en uzun kenar 2 birim
       cam.position.set(0, 0.9, 4.2); cam.lookAt(0, 0, 0);
-      let raf = 0, a = 0.6;
-      const ciz = () => {
-        raf = requestAnimationFrame(ciz); if (document.hidden) return;
-        const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * devicePixelRatio)) { ren.setPixelRatio(devicePixelRatio); ren.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) a += 0.006; obj.rotation.y = a; ren.render(scene, cam);
+      let raf = 0, a = 0.6, once = 0; const hiz = new KareHizi(), oran = Math.min(devicePixelRatio, 2), az = matchMedia('(prefers-reduced-motion: reduce)'); ren.setPixelRatio(oran);
+      const ciz = (t = performance.now()) => {
+        raf = requestAnimationFrame(ciz); if (document.hidden || !hiz.ciz(t, 'sakin')) return;
+        const dt = Math.min(0.1, (t - once) / 1000); once = t;
+        const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.floor(w * oran) || cv.height !== Math.floor(h * oran)) { ren.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }
+        if (!az.matches) a += 0.36 * dt; obj.rotation.y = a; ren.render(scene, cam);
       };
       ciz();
       this.view = { stop: () => { cancelAnimationFrame(raf); M.modelBirak(obj); ren.dispose(); ren.forceContextLoss(); }, renk: (c) => M.modelBoya(model, c) };

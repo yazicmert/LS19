@@ -18,6 +18,7 @@
 // (uyarlanır çözünürlük bu karelerdeki kısa takılmaları "yavaş sahne" sanıp çözünürlüğü düşürmesin: app.js → perfgov.js).
 import * as THREE from 'three';
 import { bitmapSupported } from './texload.js';
+import { karoBellek } from './karobellek.js';
 
 const D2R = Math.PI / 180;
 const NSEG = 14;
@@ -61,10 +62,7 @@ function tileGeometry(r, n, lat0, lat1, lon0, lon1, uMax, vMin, e2) {
   g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), r * 1.01); return g;
 }
 
-let cachePromise = null;
-const openCache = () => (cachePromise = cachePromise || (typeof caches !== 'undefined' ? caches.open(CACHE_NAME).then((c) => { trimCache(c); return c; }, () => null) : Promise.resolve(null)));
-// en eski parçalar atılır (oturum başında ve her 300 yeni parçada: kısa oturumlarda da büyüyüp gitmesin)
-async function trimCache(c) { try { const ks = await c.keys(); if (ks.length > 4000) for (const k of ks.slice(0, ks.length - 3000)) await c.delete(k); } catch (err) { /* önbellek isteğe bağlı */ } }
+const karo = karoBellek({ ad: CACHE_NAME, enCok: 4000, kalan: 3000, her: 300 });
 const closeBitmap = (t) => { const im = t && t.image; if (im && typeof im.close === 'function') try { im.close(); } catch (err) { /* zaten kapalı */ } };      // atılan dokunun çözülmüş piksel belleğini bırak
 
 export class TileLayer {
@@ -74,7 +72,7 @@ export class TileLayer {
     this.rootZ = cfg.rootZ == null ? cfg.minZ : cfg.rootZ; this.S = SCHEMES[cfg.scheme]; this.nodes = new Map(); this.cache = new Map(); this.meshes = new Map(); this.queue = []; this.loading = new Set(); this.frame = 0;
     this.maxTextures = cfg.maxTextures || 150; this.concurrency = cfg.concurrency || 6; this.lodBias = cfg.lodBias || 1.15;
     this.group = new THREE.Group(); this.group.frustumCulled = false; cfg.parent.add(this.group);
-    this.enabled = true; this.puts = 0; this.fails = 0; this.failRun = 0; this.downUntil = 0; this.downK = 0; this.okCount = 0; this.nReady = 0; this.stats = { drawn: 0, pending: 0, cached: 0, maxZ: 0, failed: 0, loaded: 0 };   // nReady: GPU'ya açılmayı bekleyen hazır doku sayısı
+    this.enabled = true; this.fails = 0; this.failRun = 0; this.downUntil = 0; this.downK = 0; this.okCount = 0; this.nReady = 0; this.stats = { drawn: 0, pending: 0, cached: 0, maxZ: 0, failed: 0, loaded: 0 };   // nReady: GPU'ya açılmayı bekleyen hazır doku sayısı
   }
   node(z, x, y) {
     const key = (z * 4096 + x) * 4096 + y; let n = this.nodes.get(key); if (n) return n;          // sayısal anahtar (metin birleştirme her karede yüzlerce kez çalışırdı)
@@ -98,12 +96,14 @@ export class TileLayer {
   }
   // cam: kamera konumu (cisim sabit çerçevede, km) · fwd: bakış yönü (birim) · fov: dikey (rad) · aspect · viewH: piksel
   update(cam, fwd, fov, aspect, viewH) {
-    this.frame++; this.allHidden = false; const now = performance.now();
+    this.frame++; const now = performance.now();
     const R = this.R, d = cam.length(), tf = 2 * Math.tan(fov / 2) / viewH, halfDiag = Math.atan(Math.tan(fov / 2) * Math.hypot(1, aspect));
     const leaves = [], ahead = [];
-    // en yakın nokta bile taban dokudan ince ayrıntı gerektirmeyecek kadar uzaksa kuadağaç gezilmez (yalnız yüklemeler/çıkarma sürer)
+    // en yakın nokta bile taban dokudan ince ayrıntı gerektirmeyecek kadar uzaksa katman kapanır: parçalar gizlenir, kalıcıysa bellekleri geri verilir
     const far = d > R * 1.0005 && this.baseTexelKm <= Math.max(0.03, d - R) * tf * 0.9;
-    if (this.enabled && d > R * 1.0005 && !far) {
+    if (far) { this.lastD = d; this.setEnabled(false); return; }
+    this.setEnabled(true); this.allHidden = false;
+    if (d > R * 1.0005) {
       const camDir = cam.clone().divideScalar(d), horizon = Math.acos(Math.min(1, R / d)), v = new THREE.Vector3(), dirV = new THREE.Vector3();
       // k: piksel boyu çarpanı (1: şimdi, <1: yaklaşırken ihtiyaç duyulacak daha ince seviye) · out: yaprak listesi
       const visit = (n, k, out) => {
@@ -133,8 +133,7 @@ export class TileLayer {
     this.lastD = d;
     // her yaprak için: dokusu hazırsa kendisi, değilse en yakın hazır atası çizilir; hazır olmayan (ve iki seviye üst atası) istenir
     const draw = new Map(); let maxZ = 0;
-    const hd = this.halfDiag = halfDiag;
-    for (const n of leaves) n.pri = n.dist * (1 + 1.5 * Math.min(1, (n.ang || 0) / hd));                       // ekran merkezine yakın olan önce (bakılan yer önce netleşir)
+    for (const n of leaves) n.pri = n.dist * (1 + 1.5 * Math.min(1, (n.ang || 0) / halfDiag));                       // ekran merkezine yakın olan önce (bakılan yer önce netleşir)
     leaves.sort((a, b) => a.pri - b.pri);
     for (const n of leaves) {
       let a = n; while (a && !(this.cache.get(a.key) && this.cache.get(a.key).tex)) a = this.up(a);
@@ -163,11 +162,11 @@ export class TileLayer {
       }
       if (e.fade0 === undefined) {                                                                          // ilk görünüş: o ana dek yerinde çizilen kaba görüntüden geçiş
         let p = this.up(n); while (p && !(this.cache.get(p.key) && this.cache.get(p.key).tex)) p = this.up(p);
-        e.fade0 = this.fadeMs === 0 ? -1e9 : now; e.par = p ? this.cache.get(p.key) : null;
+        e.fade0 = now; e.par = p ? this.cache.get(p.key) : null;
         const u = m.material.uniforms; u.pHas.value = p ? 1 : 0; if (p) { u.parentMap.value = e.par.tex; u.pXf.value.fromArray(parentXf(n, p)); }
       }
       if (e.fade0 > -1e9) {
-        const f = smooth((now - e.fade0) / (this.fadeMs ?? FADE_MS)), u = m.material.uniforms;
+        const f = smooth((now - e.fade0) / FADE_MS), u = m.material.uniforms;
         if (f < 1 && (!e.par || this.cache.get(e.par.n.key) === e.par)) {
           u.tileFade.value = f; if (e.par) e.par.last = this.frame;                                           // ata geçiş bitene dek bellekte kalsın
           const tr = !!this.blend || (!!this.overlay && !e.par); if (m.material.transparent !== tr) { m.material.transparent = tr; m.renderOrder = tr ? -1 : 1; } fading++;        // saydamken atmosfer kabuğundan (0) önce çizilir: pusu silmesin
@@ -208,15 +207,7 @@ export class TileLayer {
     if (this.minBytes && last) return null;                                                                  // yanıt geldi ama hepsi boş: veri yok
     throw err || new Error('veri yok');
   }
-  async getBlob(url, ctl) {
-    const c = await openCache(); let blob = null;
-    if (c) try { const hit = await c.match(url); if (hit) blob = await hit.blob(); } catch (err) { /* önbellek isteğe bağlı */ }
-    if (blob) return blob;
-    const r = await fetch(url, { signal: ctl.signal, mode: 'cors', credentials: 'omit' });
-    if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
-    if (c) { c.put(url, r.clone()).catch(() => {}); if (++this.puts % 300 === 0) trimCache(c); }
-    return r.blob();
-  }
+  getBlob(url, ctl) { return karo(url, ctl.signal); }
   async decode(blob) {
     if (await bitmapSupported()) {                                                                            // tarayıcı flipY'yi uyguluyor (yoklama texload.js'te): çözme ana iş parçacığı dışında
       try {
@@ -290,8 +281,8 @@ export class TileLayer {
   setEnabled(on) {
     this.enabled = on; if (on) { this.offAt = 0; return; }
     const now = performance.now();
-    if (!this.allHidden) { for (const m of this.meshes.values()) m.visible = false; this.visSet = new Set(); this.allHidden = true; }       // kapalıyken her karede yinelenmesin
+    if (!this.allHidden) { for (const m of this.meshes.values()) m.visible = false; this.visSet = new Set(); this.allHidden = true; this.busy = false; this.stats = { ...this.stats, drawn: 0, pending: 0, failed: 0, want: 0 }; }       // kapalıyken her karede yinelenmesin
     if (!this.offAt) this.offAt = now;
-    else if (this.cache.size && now - this.offAt > RELEASE_MS) { for (const [k, e] of [...this.cache]) this.drop(k, e); this.queue = []; this.busy = false; this.stats = { ...this.stats, drawn: 0, pending: 0, cached: 0 }; }
+    else if (this.cache.size && now - this.offAt > RELEASE_MS) { for (const [k, e] of [...this.cache]) this.drop(k, e); this.queue = []; this.stats.cached = 0; }
   }
 }

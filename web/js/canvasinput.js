@@ -30,6 +30,7 @@ export function attachCanvasInput(canvas, ctx) {
   canvas.addEventListener('pointerup', (e) => lift(e, true));
   canvas.addEventListener('pointercancel', (e) => lift(e, false));
   function pickAt(e) {
+    if (document.body.dataset.exp === 'home') return null;                               // Laboratuvar ana sayfası: Dünya arka plandır, cisim seçilmez
     const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
     const cands = [];
     const pp = ctx.world.pickPlanet(mx, my); if (pp) cands.push({ ...pp, d2: pp.d * pp.d });

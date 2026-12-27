@@ -14,7 +14,6 @@ const D2R = Math.PI / 180;
 
 export function gmst(ms) { return S.gstime(new Date(ms)); }
 export function eciToEcf(p, g) { const c = Math.cos(g), s = Math.sin(g); return [c * p[0] + s * p[1], -s * p[0] + c * p[1], p[2]]; }
-export function ecfToEci(p, g) { const c = Math.cos(g), s = Math.sin(g); return [c * p[0] - s * p[1], s * p[0] + c * p[1], p[2]]; }
 export { ecfFromGeodetic, geodeticFromEcf };                // geo.js
 // Gözlemci kamerası için gerçek konum ve yerel dikey: WGS-84 elipsoidi üstünde nokta ve elipsoid normali (jeodezik dikey), dönüş M ile
 // (M: ECF -> hedef çerçeve satır matrisi; ECF için birim). Küre üstüne konan nokta 41° enlemde 23 km sapar: 580 km'deki ISS'te ≈ 2,3° yön hatası.

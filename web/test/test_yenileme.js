@@ -64,10 +64,10 @@ const gercekSimdi = Date.now; let kay = 0; Date.now = () => gercekSimdi() + kay;
   const { AstVeri } = await import('../js/astveri.js'), AV = new AstVeri(), kur = (n) => { AV.sets.neo = cols(n); A.kur(AV.birlestir()); }; A.soru.sor = (m) => AV.oku(m);          // iş parçacığı kodu aynı süreçte
   kur(100);
   const id1 = yolda(); kur(90); const iyi1 = konum(id1, 100, 7);
-  check('liste kısalınca yoldaki eski yanıt hata vermez, katman yeni konum isteyebilir', iyi1 && !A.pending && A.etProp === null);
-  const id2 = yolda(); kur(200); konum(id2, 90, 7); const bos = A.etProp === null;
+  check('liste kısalınca yoldaki eski yanıt hata vermez, katman yeni konum isteyebilir', iyi1 && !A.pending && A.tHesap === null);
+  const id2 = yolda(); kur(200); konum(id2, 90, 7); const bos = A.tHesap === null;
   const id3 = yolda(); konum(id3, 200, 3); const P = A.geo.attributes.position.array;
-  check('liste uzayınca eski yanıt sayılmaz (cisimler (0,0,0)’da kalmaz); yeni yanıt uygulanır', bos && A.etProp === 5 && !A.pending && P.length === 600 && P.every((x) => x === 3));
+  check('liste uzayınca eski yanıt sayılmaz (cisimler (0,0,0)’da kalmaz); yeni yanıt uygulanır', bos && A.tHesap === 5 && !A.pending && P.length === 600 && P.every((x) => x === 3));
   check('yükleme sonucu bildirilir: HTTP hatası → false', await A.load('neo') === false && await A.loadSentry() === false);
   istekler.length = 0; const d1 = await A.fetchDetail(3); await A.fetchDetail(3); const n1 = istekler.length; kay += 61e3;
   ag = async () => ({ ok: true, headers: new Headers({ 'X-LS19-T': '5' }), json: async () => ({ object: { fullname: 'X' } }) }); const d2 = await A.fetchDetail(3); await A.fetchDetail(3);

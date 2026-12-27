@@ -1,12 +1,10 @@
 // Aracın 3B modelleri (scene.js'ten ayrıldı; World'e karıştırılır): NASA glTF dosyalarının indirilmesi, gelene dek duran yer tutucular, Ay yörünge
 // kademesinin çizimle kurulması ve tasarımdaki roketin TLI kademesi. Alevler, iticiler ve her karedeki yerleşim vehicleview.js'te.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeUpperStage } from './rocketmodels.js';
 import { israrla } from './israr.js';
 import { mergeByMaterial } from './meshmerge.js';
-import { modelDoku } from './modeldoku.js';
+import { modelIndir } from './modeldoku.js';
 
 const KM = 0.001;                        // m -> km
 // model malzemelerinin PBR değerleri [metalik, pürüzlülük] (kaynak: NASA modellerindeki Maya "blinn" malzemeleri, adlarıyla)
@@ -39,9 +37,9 @@ function yerTutucu(kind) {
 export class VehicleModels {
   // araç modelleri: istenen türler → { tür: sahne } (inmeyen tür yok)
   async fetchModels(kinds, tick = () => {}) {
-    const gl = new GLTFLoader(), M = {}; gl.setMeshoptDecoder(MeshoptDecoder);
-    await Promise.all(kinds.map((k) => gl.loadAsync(`${this.base}models/${k}.glb`)
-      .then((g) => { M[k] = modelDoku(g.scene); tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
+    const M = {};
+    await Promise.all(kinds.map((k) => modelIndir(`${this.base}models/${k}.glb`)
+      .then((g) => { M[k] = g; tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
     return M;
   }
   // eksik modelleri indir ve yerlerine koy → hepsi geldi mi
@@ -99,7 +97,7 @@ export class VehicleModels {
     // kaynak modeller Maya "blinn" malzemeleri (metalik yok): folyo ve metal yüzeylere ortam yansıması için PBR değeri verilir
     const pbr = PBR[kind] || {};
     scene3.traverse((o) => { const m = o.isMesh && o.material, t = m && pbr[m.name]; if (t) { m.metalness = t[0]; m.roughness = t[1]; } });
-    (this.mergeInfo = this.mergeInfo || {})[kind] = mergeByMaterial(scene3);               // yüzlerce küçük ağ → malzeme başına bir ağ (çizim çağrısı ve gölge geçişi yükü)
+    mergeByMaterial(scene3);               // yüzlerce küçük ağ → malzeme başına bir ağ (çizim çağrısı ve gölge geçişi yükü)
     const u = scene3.userData || {};
     for (const k of ['exitZ', 'exitR', 'len', 'rcsZ', 'rcsR']) if (typeof u[k] === 'number') this.place[kind][k] = u[k];
     return g;

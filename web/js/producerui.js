@@ -130,7 +130,7 @@ export class ProducerDesk {
     const h = this.h, hb = el('div', 'pd-headbtns');
     this.undoBtn = iconBtn('pd-iconbtn', '<i data-icon="undo"></i>', translateText('Geri al (Ctrl+Z)'), () => this.undo());
     this.redoBtn = iconBtn('pd-iconbtn', '<i data-icon="redo"></i>', translateText('Yinele (Ctrl+Y)'), () => this.redo());
-    const pop = this.popBtn = iconBtn('pd-iconbtn pd-popbtn', '<i data-icon="external"></i>', translateText('Ayrı pencerede aç: LS19 öbür pencerede oynarken düzenle, değişiklikler anında yansır'), () => h.onPopOut && h.onPopOut());
+    const pop = iconBtn('pd-iconbtn pd-popbtn', '<i data-icon="external"></i>', translateText('Ayrı pencerede aç: LS19 öbür pencerede oynarken düzenle, değişiklikler anında yansır'), () => h.onPopOut && h.onPopOut());
     pop.hidden = !!h.standalone || !h.onPopOut || !hasChannel();
     this.helpBtn = iconBtn('pd-iconbtn', '<i data-icon="help"></i>', translateText('Hızlı başlangıç ve ipuçları'), () => {
       this.setIntro(!this.introOn);

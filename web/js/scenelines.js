@@ -2,6 +2,7 @@
 // Noktalar ara dizi kurmadan doğrudan GPU tamponuna, kameraya göre yazılır.
 import * as E from './engine.js';
 import { conicEach } from './scenegeom.js';
+import { cizgiDolu, cizgiYaz } from './cizgi.js';
 import { PointStore, synodicBasis, moonSynodic, fillMoonSynodic } from './pointstore.js';
 
 const { sub, norm, dot } = E;
@@ -42,15 +43,14 @@ export class SceneLines {
   drawOsculating({ x, t, rm, central, eye, extra }) {
     const ay = central === 'M', cen = ay ? rm : ORIJIN, mu = ay ? E.MU_M : E.MU_E;
     const r = sub(x.r, cen), v = sub(x.v, ay ? E.moonVel(t) : ORIJIN), el = E.elements(r, v, mu);
-    const attr = konum(this.osc), oa = attr.array;
+    const oa = konum(this.osc).array;
     const n = conicEach(el, r, mu, ay ? 60000 : 1.2e6, 721, (i, px, py, pz) => {
       oa[i * 3] = px + cen[0] - eye[0]; oa[i * 3 + 1] = py + cen[1] - eye[1]; oa[i * 3 + 2] = pz + cen[2] - eye[2];
     });
-    this.osc.geometry.setDrawRange(0, n); this.upload(attr, n);
+    cizgiDolu(this.osc, n);
     const dunyaRengi = el.e < 1 ? 0x49b6ff : 0xff8a3d;
     this.osc.material.color.set(ay ? 0xc88cff : dunyaRengi);
     this.osc.visible = !this.asc && x.phase !== 'INDI' && !(extra.local && extra.local.p[2] < 20);        // kalkışta anlık yörünge elipsi yanıltıcı (yer altına inen balistik yay)
-    this.oscEl = { ...el, central };
   }
   // iz: Dünya merkezli ve Ay merkezli ayrı (Ay yörüngesi Ay'la birlikte taşınır); noktalar fizik worker'ından gelir
   drawTrails(f) {
@@ -71,9 +71,8 @@ export class SceneLines {
   }
   // tamponda n noktası olan izi göster; araç bu izin bölgesindeyse iz ucu aracın anlık konumuna bağlanır
   drawTrail(line, n, f, bolge) {
-    const attr = konum(line);
-    if (n && f.central === bolge) yaz(attr.array, n++, f.x.r, f.eye);
-    line.geometry.setDrawRange(0, n); this.upload(attr, n);
+    if (n && f.central === bolge) yaz(konum(line).array, n++, f.x.r, f.eye);
+    cizgiDolu(line, n);
   }
   drawSynodicTrails(f) {
     const { eye, rm } = f, T = this.trail, B = synodicBasis(rm, E.moonVel(f.t)), [X, Y, Z] = B;
@@ -88,17 +87,12 @@ export class SceneLines {
   }
   // Ay'ın yolu (±4 gün, 600 nokta): örnekler saatte bir yenilenir, çizgi yalnız görünürken GPU'ya yüklenir (görev ve Canlı Gökyüzü ortak)
   drawMoonPath(t, eye, visible) {
+    this.moonPath.visible = visible;
+    if (!visible) return;
     if (!this.moonPathT || Math.abs(t - this.moonPathT) > 3600) {
       this.moonPathT = t; this.moonPathPts = [];
       for (let i = 0; i < 600; i++) this.moonPathPts.push(E.moonPos(t - 4 * 86400 + (i * 8 * 86400) / 599));
     }
-    if (visible) {
-      const attr = konum(this.moonPath);
-      this.moonPathPts.forEach((p, i) => yaz(attr.array, i, p, eye));
-      this.moonPath.geometry.setDrawRange(0, 600); this.upload(attr, 600);
-    }
-    this.moonPath.visible = visible;
+    cizgiYaz(this.moonPath, this.moonPathPts, undefined, eye);
   }
-  // tamponun yalnız kullanılan ilk n noktasını GPU'ya yükle (varsayılan: tüm dizi; 40.000 noktalık iz tamponu ~480 KB'tır)
-  upload(attr, n) { attr.clearUpdateRanges(); attr.addUpdateRange(0, n * 3); attr.needsUpdate = true; }
 }

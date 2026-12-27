@@ -1,7 +1,6 @@
 // Asteroit saptırma brifinginin saf mantığı (DOM yok; Node'da sınanır: test/test_brifsaptirma.js). Arayüz: brifsaptirma.js.
 // Akış: 1 Hangi asteroit? → 2 Ne zaman? (yakın geçiş, senaryo) → 3 Nasıl? (yöntem) → 4 Neyle? (roket ve fırlatma ya da itki zamanı) → 5 Brifing (sonuç).
 // Sayılar gerçek hesaptan gelir: yakın geçişler ve fırlatma penceresi deflectwork.js'te (tam tümleme, JPL çözümü), Δv tahminleri burada (aynı fizik: deflect.js).
-import { fmt } from './format.js';
 import { QUICK_TARGETS, kmText, sizeText, leadText, LD, sig, kgSayi } from './labtext.js';
 import { G_SI, R_E } from './deflect.js';
 import { ROCKETS } from './rockets.js';
@@ -145,6 +144,3 @@ export function dfTimeline(o) {
   const t0 = rows.length ? rows[0].t : 0;
   return rows.map((r) => ({ ...r, dt: r.t - t0 }));
 }
-// "1 yıl 3 ay" biçimli süre (gün)
-export const spanText = (days) => leadText(days);
-export const pct = (x) => fmt(100 * x, x < 0.1 ? 1 : 0);

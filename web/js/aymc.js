@@ -40,7 +40,8 @@ export class AyMC {
     const tliSigma = sigmaOku($('#mcTli').value); if (tliSigma == null) { $('#mcMsg').textContent = 'TLI kesme 1σ 0 ile 10 m/s arasında bir sayı olmalı.'; $('#mcTli').focus(); return; }
     this.stop('');
     const N = +$('#mcN').value || 50, nav = $('#mcNav').value !== 'off', fault = nav ? $('#mcFault').value : 'none';
-    const K = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, N)), id = ++this.id;
+    const K = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) >> 1, N)), id = ++this.id;
+    // K: çekirdeklerin en çok yarısı; kalanı çizime ve uçan göreve. Hepsi dolunca sayfa takılıyor, bilgisayar daha çok ısınıyordu
     const landings = cmp ? ['opt', 'free', 'zem'] : [g.landing];
     this.opts = { imza: imza(g), N, tliSigma, nav, fault, landing: g.landing, landings, cmp, total: N * landings.length, vehicle: g.vehicle, profileName: g.profileName, date: utcString(g.design.LAUNCH ? g.design.LAUNCH.t_launch : g.tStart).slice(0, 10), site: siteOf(g.design).name, t0: performance.now(), stages: (g.design.STAGES || []).length };
     this.runs = []; this.busy = true; this.left = K;

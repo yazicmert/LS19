@@ -17,3 +17,21 @@ export class IsciSoru {
 export const yanitla = (s, soz) => soz.then((r) => postMessage({ type: 'yanit', s, ...r }), (e) => postMessage({ type: 'yanit', s, hata: String((e && e.message) || e) }));
 // iş parçacığında göreli adres betiğe göre çözülür: sayfaya göre tam adres
 export const tamAdres = (u) => (typeof document !== 'undefined' && document.baseURI ? new URL(u, document.baseURI).href : u);
+// İsteğe bağlı iş parçacığı: kur() ilk işte çağrılır (yeni Worker ya da desteklenmiyorsa null). Döner: is(m) → yanıt iletisi; iş parçacığı yoksa ya da
+// çöktüyse null (çağıran aynı işi ana iş parçacığında yapar). is.bildir(m): yanıt beklemeyen ileti (iş parçacığı yoksa yollanmaz)
+export function yedekliIsci(kur) {
+  let w, no = 0; const L = new Map();
+  const is = (m) => {
+    if (w === undefined) {
+      try { w = kur() || null; } catch (e) { w = null; }
+      if (w) {
+        w.onmessage = (e) => { const f = L.get(e.data.id); L.delete(e.data.id); if (f) f(e.data); };
+        w.onerror = () => { w = null; for (const f of L.values()) f(null); L.clear(); };
+      }
+    }
+    if (!w) return Promise.resolve(null);
+    const id = ++no; return new Promise((ok) => { L.set(id, ok); w.postMessage({ ...m, id }); });
+  };
+  is.bildir = (m) => { if (w) w.postMessage(m); };
+  return is;
+}

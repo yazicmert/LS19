@@ -119,7 +119,7 @@ export class ImpactUI {
       this.decayCb = (d) => {
         if (d.id !== id || this.doneFor !== omm) return;
         if (d.type === 'progress') prog(d.i);
-        else if (d.type === 'done') { this.decayMs = d.ms; finish(omm.map((o, k) => ({ o, id: +o.NORAD_CAT_ID, ...d.out[k] })), d.eksik); }        // decayMs: iş parçacığındaki süre (ölçüm)
+        else if (d.type === 'done') { finish(omm.map((o, k) => ({ o, id: +o.NORAD_CAT_ID, ...d.out[k] })), d.eksik); }
       };
       const p = packOmm(omm, SAT_FIELDS); w.postMessage({ cmd: 'run', id, n: p.n, cols: p.cols, now }, p.transfer);        // sütunlu: yalnız hesabın okuduğu alanlar; sayı sütunları kopyalanmadan
       return;

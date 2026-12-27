@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
+import { rampaBakisi } from './rampabakis.js';
 import { VEH_STEPS, VEH_SITES, DEFAULT_LANDER, vehicleFacts, rankSites, siteScore, siteErr, marginsDiffer, BRIEF_STEPS, SITE_NOTES, PROFILE_NOTES, PROFILE_ORDER, datePresets, profileStats, rocketFit, designEta, recommend, briefSummary, profilePath, profileSvg, reasons, statsOf, livePath, briefTimeline, tPlus, DEFAULT_BRIEF_DATE } from './brifingtext.js';
 import { LUNAR_SITES, siteOf } from './moonsite.js';
 import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, tliCapacity, rocketOf, CUSTOM_ID, CUSTOM_LIMITS, validCustom, setCustomRocket } from './rockets.js';
@@ -13,8 +14,8 @@ import { validLander, LANDER_LIMITS } from './design.js';
 import { DV_NAMES } from './dvbudget.js';
 import { fmt } from './format.js';
 import { sayiAlani } from './sayialan.js';
-import { ecfFromGeodetic } from './geo.js';
 import { ns, ew, t as tr, UNIT } from './i18n.js';
+import { cizgiYap, cizgiYaz } from './cizgi.js';
 
 const SEEN = 'ls19.brifing';
 const utc = (t) => E.utcString(t).slice(0, 16).replace('T', ' ') + ' UTC';
@@ -43,7 +44,7 @@ const LANDER_FIELDS = [['dry', 'Kuru kütle', 'kg'], ['tank', 'Yakıt kapasitesi
 const GERI_INEN = new Set(['F9', 'FH']);                                             // kapasitesi iticilerin kurtarıldığı uçuş için olan roketler (rockets.js ref)
 const ROCKET_STARTS = ROCKET_IDS.filter((id) => tliCapacity(id) > 0).map((id) => { const r = ROCKETS[id], st = r.stage; return { id, t: r.name, spec: { dry: st.dry, tank: st.tank, T: st.T, isp: st.isp, P: Math.round(tliCapacity(id)) } }; });
 // brifingde gizlenen sahne çizgileri (araç izi, yörüngeler, eksenler, meridyenler, işaretler)
-const HIDE = ['trailLineE', 'trailLineM', 'osc', 'stageOsc', 'haloPath', 'moonPath', 'siteMarker', 'embEarth', 'embMoon', 'embMarker', 'earthAxis', 'moonAxis', 'earthMer', 'moonMer'];
+const HIDE = ['trailLineE', 'trailLineM', 'osc', 'haloPath', 'moonPath', 'siteMarker', 'embEarth', 'embMoon', 'embMarker', 'earthAxis', 'moonAxis', 'earthMer', 'moonMer'];
 
 export class Briefing extends BriefShell {
   // host: { world, ui, latest(), defs(), design(sel) → Promise<void> (tasarımı başlatır), launch(how), current() → seçimlerin şimdiki hâli, preload(roket), live(…), padOf(roket), onClose() }
@@ -389,12 +390,7 @@ export class Briefing extends BriefShell {
         this.placePin('s:' + k, E.add(rm, E.scale(q.icrf(x.t), 1.0006)), lbl, rm, { on, pick, left: k === 'A12' || k === 'A15' }); show.add('s:' + k);      // komşu yerler (12 ↔ 14, 15 ↔ 17): batıdakinin adı solda
       }
     } else if (c.pad && this.h.padOf) {                                           // rampa: Dünya üzerinde ortada, hafif güneyden; Dünya görünüm için aydınlatılır (rampa gecede olabilir)
-      const P = this.h.padOf(this.sel.rocket);
-      const d = unit(E.mtv(E.earthIcrfToItrf(x.t), ecfFromGeodetic(P.lat, P.lon, 0)));
-      const east = unit(E.cross([0, 0, 1], d)), north = E.cross(d, east), v = unit(E.add(d, E.scale(north, -0.12)));
-      a = { az: Math.atan2(v[1], v[0]), el: Math.asin(Math.max(-1, Math.min(1, v[2]))) };
-      if (W.earthU && W.earthU.sunDir) W.earthU.sunDir.value.set(...unit(E.add(E.add(E.scale(d, 0.8), E.scale(east, 0.5)), E.scale(north, 0.3))));
-      this.placePin('pad', E.scale(d, E.R_E * 1.001), P.name, [0, 0, 0]); show.add('pad');
+      a = rampaBakisi(this, x.t); show.add('pad');
     } else if (c.sun) {                                                            // Dünya: Güneş tarafından, gece–gündüz sınırı kenarda; yavaşça döner
       const sv = unit(E.sunPos(x.t));
       a = { az: Math.atan2(sv[1], sv[0]) + c.off + (c.spin || 0) * c.t, el: Math.max(-0.6, Math.min(0.6, Math.asin(sv[2]))) + 0.18 };
@@ -409,17 +405,14 @@ export class Briefing extends BriefShell {
   drawPath(key, x = null, rm = null) {
     const W = this.h.world;
     if (!key || !x) { if (this.path3d) { W.scene.remove(this.path3d.g); this.path3d.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.path3d = null; } return; }
-    const row = this.liveState && this.liveState.rows[key], real = row && row.path ? livePath(key, row.path) : null, pk = key + (real ? '*' : '');
+    const row = this.liveState && this.liveState.rows[key], real = !!(row && row.path && row.path.length), pk = key + (real ? '*' : '');
     if (!this.path3d || this.path3d.key !== pk || Math.abs(this.path3d.t - x.t) > 3600) {
       this.drawPath(null);
       const vm = E.moonVel(x.t), D = Math.hypot(...rm), xx = unit(rm), zz = unit(E.cross(rm, vm)), yy = E.cross(zz, xx);
       const g = new THREE.Group(), COL = { park: 0x8591a3, raise: 0x8591a3, moon: 0xd9dee8, transfer: 0x5ee7ff, halo: 0xf5b93a };
-      for (const part of real || profilePath(key)) {
-        const pos = new Float32Array(part.pts.length * 3);
-        part.pts.forEach((q, i) => { for (let k = 0; k < 3; k++) pos[i * 3 + k] = (q[0] * xx[k] + q[1] * yy[k] + q[2] * zz[k]) * D; });
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        const ln = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: COL[part.kind] || 0xffffff, transparent: true, opacity: part.kind === 'transfer' || part.kind === 'halo' ? 0.95 : 0.6, depthWrite: false, toneMapped: false }));
-        ln.frustumCulled = false; g.add(ln);
+      for (const part of real ? livePath(key, row.path) : profilePath(key)) {
+        const yol = part.pts.map((q) => [0, 1, 2].map((k) => (q[0] * xx[k] + q[1] * yy[k] + q[2] * zz[k]) * D));
+        cizgiYaz(cizgiYap(g, yol.length, COL[part.kind] || 0xffffff, { opak: part.kind === 'transfer' || part.kind === 'halo' ? 0.95 : 0.6, derinlikYaz: false }), yol);
       }
       g.renderOrder = 3; W.scene.add(g); this.path3d = { key: pk, t: x.t, g };
     }

@@ -23,10 +23,10 @@ import { SceneLabels } from './scenelabels.js';
 import { SceneLight } from './scenelight.js';
 import { SceneFx } from './scenefx.js';
 import { earthshine } from './bodyshaders.js';
-import { m3ToQuat, unit3, conicEach, conicPoints } from './scenegeom.js';
+import { m3ToQuat, unit3, conicEach } from './scenegeom.js';
 import { mixin } from './mixin.js';
 
-export { conicEach, conicPoints, MODEL_PLACE };
+export { conicEach, MODEL_PLACE };
 
 const { add, sub, scale, norm } = E;
 const ORIJIN = [0, 0, 0];
@@ -134,7 +134,7 @@ export class World {
     if (this.cine.on && this.post && this._prOf) this.renderer.setPixelRatio(this.cine.prOverride || this._prOf(this.post.level));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    if (this.post) this.post.setSize(w, h);
+    if (this.post) this.post.setSize(...(this.cine.on ? [w, h] : [1, 1]));          // film dışında ara hedefler bellekte yer tutmaz (~200 MB)
   }
 
   // ortak kare yerleşimi (görev ve Canlı Gökyüzü): kamera yönü, Güneş yönü ve görüntüsü, Dünya/Ay konum ve yönelimi, yüzey parçaları, iniş arazisi.
@@ -244,17 +244,19 @@ export class World {
     this.labelsEl.style.display = on ? 'none' : '';
     this.resize(this.canvas.clientWidth, this.canvas.clientHeight);
   }
-  gorevIsaretleriGizle() {
+  // Ay görevine ait her şey (araç, izler, kademeler, L1/L2, etiketleri): görev kurulmamışken ve Canlı Gökyüzü'nde
+  gorevGizle() {
     if (!this.lMarkers) return;                                                         // sahne daha kurulmadı
     const D = [...this.debrisMarkers.values()];
-    for (const m of [...this.debrisMeshes.values(), ...D.map((e) => e.mk), ...this.lMarkers]) m.visible = false;
+    const gorev = [this.vehicle, this.vehMarker, this.osc, this.trailLineE, this.trailLineM, this.haloPath];
+    for (const m of [...gorev, ...this.debrisMeshes.values(), ...D.map((e) => e.mk), ...this.lMarkers]) m.visible = false;
     for (const k of ['veh', 'lp', 'lp2', 'stagetag', ...D.map((e) => e.key)]) if (this.labels[k]) this.labels[k].style.display = 'none';
   }
   // sinematik kipte ekran işaretçileri ve çizgiler kapalı (iz çizgileri yalnız geniş çekimlerde, cine.lines)
   applyCineVis() {
     for (const o of [this.vehMarker, this.siteMarker, this.embMarker, ...this.lMarkers]) o.visible = false;
     for (const e of this.debrisMarkers.values()) e.mk.visible = false;
-    for (const o of [this.stageOsc, this.moonPath, this.haloPath, this.earthAxis, this.moonAxis, this.earthMer, this.moonMer, this.embEarth, this.embMoon]) {
+    for (const o of [this.moonPath, this.haloPath, this.earthAxis, this.moonAxis, this.earthMer, this.moonMer, this.embEarth, this.embMoon]) {
       o.visible = false;
     }
     this.osc.visible = this.osc.visible && !!this.cine.osc;                    // anlık yörünge elipsi yalnız istenen çekimlerde

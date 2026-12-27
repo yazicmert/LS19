@@ -16,7 +16,7 @@ export const EXPERIMENTS = {
 export const LAB_HOME = 'home';
 export const LAB_PAGES = { [LAB_HOME]: 'Laboratuvar', ...Object.fromEntries(Object.entries(EXPERIMENTS).map(([k, v]) => [k, v.title])) };
 
-// Görünüm + deney → motor (saf: Node'da sınanır). Bilinmeyen deney ya da ana sayfa: motor değişmez (cur).
+// Görünüm + deney → motor (saf: Node'da sınanır). Bilinmeyen deney ya da ana sayfa: cur (ana sayfayı app.js merkezGokte gökyüzü motoruna geçirir).
 export function engineFor(view, exp, cur) {
   if (view === 'sky') return 'sky';
   const e = EXPERIMENTS[exp]; return e ? e.engine : cur;

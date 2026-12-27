@@ -5,7 +5,9 @@ import * as E from './engine.js';
 import { VIEW } from './moonsite.js';
 import { EARTH_E2 } from './surfaceview.js';
 import { VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE } from './bodyshaders.js';
-import { sphereGeometry, releaseAfterUpload, glowTexture, ringTexture, SUN_I } from './scenegeom.js';
+import { sphereGeometry, releaseAfterUpload, glowTexture, SUN_I } from './scenegeom.js';
+import { etiketYap, halkaIsareti } from './screenlabel.js';
+import { cizgiYap } from './cizgi.js';
 import { makeSpaceEnv, makeGlow, Particles } from './fx.js';
 import { EARTH_SEG, BODY_PATCH, ATM_R } from './bodylod.js';
 
@@ -123,7 +125,6 @@ export class SceneBuild {
 
   // ---------------------------------------------------------------- işaretçiler, çizgiler, etiketler
   buildMarkers() {
-    this._ring = ringTexture();
     this.debrisMarkers = new Map();                // ayrılan her kademenin işaretçisi ve (adlı) etiketi updateDebrisTags'te yaratılır
     this.vehMarker = this.makeMarker(0xffd27a, 0.022); this.siteMarker = this.makeMarker(0x7ee0a8, 0.016);
     // sinematik geniş çekimlerde aracın, Dünya'nın ve Ay'ın ışıltısı
@@ -132,11 +133,7 @@ export class SceneBuild {
     this.beaconM = this.makeBeacon(new THREE.Color(2.6, 2.5, 2.3), 0.022);
   }
   // sabit ekran boyunda işaret halkası
-  makeMarker(color, size) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._ring, color, sizeAttenuation: false, depthTest: false, toneMapped: false }));
-    s.scale.set(size, size, 1); s.renderOrder = 10; this.scene.add(s);
-    return s;
-  }
+  makeMarker(renk, boy) { return halkaIsareti(this.scene, { renk, boy, sira: 10, cizgi: 6.4, yaricap: 23.04, nokta: 7.68 }); }
   // sabit açısal boyutlu HDR sprite; bloom'u besler
   makeBeacon(color, size) {
     const g = makeGlow(color, 1);
@@ -147,7 +144,7 @@ export class SceneBuild {
   buildLines() {
     this.osc = this.makeLine(721, 0x49b6ff);
     this.trailLineE = this.makeLine(40000, 0xff9d3c, 0.9); this.trailLineM = this.makeLine(40000, 0xffb35c, 0.9);
-    this.moonPath = this.makeLine(600, 0x6f8f7a, 0.55); this.stageOsc = this.makeLine(361, 0x8a93a6, 0.5);
+    this.moonPath = this.makeLine(600, 0x6f8f7a, 0.55);
     // Dünya–Ay kütle merkezi: iki cismin bu nokta etrafındaki yolları (canlı efemeristen)
     this.embEarth = this.makeLine(400, 0x5fb0ff, 0.95); this.embEarth.material.depthTest = false; this.embEarth.renderOrder = 5;
     this.embMoon = this.makeLine(400, 0xb9c4d0, 0.6);
@@ -160,17 +157,7 @@ export class SceneBuild {
     this.earthMer = this.makeSegment(0xffd27a); this.moonMer = this.makeSegment(0xffd27a);
   }
   // en çok n noktalık çizgi; noktaları her karede yazılır (scenelines.js)
-  makeLine(n, color, opacity = 1) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setDrawRange(0, 0);
-    const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity, toneMapped: false }));
-    l.frustumCulled = false; this.scene.add(l);
-    return l;
-  }
-  makeSegment(color) { const l = this.makeLine(2, color, 0.9); l.geometry.setDrawRange(0, 2); return l; }
-  addLabel(cls, text) {
-    const d = document.createElement('div');
-    d.className = cls; d.textContent = text; this.labelsEl.appendChild(d);
-    return d;
-  }
+  makeLine(n, renk, opak = 1) { return cizgiYap(this.scene, n, renk, { opak }); }
+  makeSegment(renk) { return this.makeLine(2, renk, 0.9); }
+  addLabel(sinif, metin) { return etiketYap(this.labelsEl, sinif, metin); }
 }

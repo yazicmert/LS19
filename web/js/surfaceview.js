@@ -76,7 +76,7 @@ export class SurfaceView {
   placeTerrain(rm, Mme, eye, rel, sun) {
     const sp = add(rm, mtv(Mme, this.terrainSite)), ce = sub(eye, rm), sv = sub(sp, rm), dm = norm(ce), rMin = E.R_M - 10.1, rMax = E.R_M + 11.05;
     const ang = Math.acos(Math.max(-1, Math.min(1, dot(ce, sv) / (dm * norm(sv)))));
-    const over = !this.noTerrainHorizon && dm > rMin && ang > Math.acos(Math.min(1, rMin / dm)) + Math.acos(rMin / rMax) + 0.06;
+    const over = dm > rMin && ang > Math.acos(Math.min(1, rMin / dm)) + Math.acos(rMin / rMax) + 0.06;
     const uz = norm(sub(sp, eye)), karanlik = uz > TERRAIN_GECE_KM && ((this.eclipse ?? 1) < 1 || dot(sub(sun, sp), sv) < 0);
     const near = uz < TERRAIN_FAR_KM && !over && !karanlik;
     rel(sp, this.terrain.position); this.terrain.quaternion.copy(this.moon.quaternion);
@@ -101,7 +101,7 @@ export class SurfaceView {
     if (em.visible === padGround) em.visible = !padGround;
     for (const [layer, body] of [[this.earthTiles, this.earth], [this.earthWeld, this.earth], [this.earthHls, this.earth], [this.moonTiles, this.moon], [this.moonTiles2, this.moon]]) {
       if (!layer || !body.visible || layer.userOn === false || (padGround && body === this.earth)) { if (layer) layer.setEnabled(false); continue; }
-      layer.setEnabled(true); if (layer.blend) this.earthU.pikselAci.value = 2 * Math.tan(fov / 2) / H;
+      if (layer.blend) this.earthU.pikselAci.value = 2 * Math.tan(fov / 2) / H;
       // rampa zemini yokken (iniyor ya da alınamadı) alçak kalkış kamerası: ince parçaların kabuğu (~400 m, tiles.js shellLift) rampayı örtmesin, 360 m alçaltılır
       if (layer.shells) layer.group.scale.setScalar(this.cam && this.cam.mode === 'LAUNCH' && Math.hypot(...eyeE) < E.R_E + 30 ? 1 - 0.36 / E.R_E : 1);
       const qi = body.quaternion.clone().invert();

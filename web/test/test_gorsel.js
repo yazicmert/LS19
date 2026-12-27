@@ -66,7 +66,7 @@ const scene = sceneSrc();
   // gece yüzü: Ay'da en yüksek kabartma ~21 km → ufuk en çok acos(R/(R+21)) ≈ 8,9° alçalır; sinüs −0,16 (−9,2°) altında hiçbir yer Güneş görmez
   check('Ay gece yüzü: yükseliş sinüsü −0,16\'nın altında gölge (21 km kabartmanın ufuk alçalması ' + (Math.acos(1737.4 / (1737.4 + 21)) * 180 / Math.PI).toFixed(1) + '° < 9,2°); arada kabartma yürüyüşü (yalnız ufku alçak tepeler aydınlık)',
     /if \(sEl < -0\.16\) return 0\.0;/.test(FS_MOON) && Math.acos(1737.4 / (1737.4 + 21)) < Math.asin(0.16) && /float pen = 0\.015 \+ 0\.25 \* abs\(tanEl\)/.test(FS_MOON));
-  check('yükseklik çözümü gölgelendiricilerde aynı (R·256+G, −10…+11 km)', dec(VS_BODY, 'decH') && dec(VS_BODY, 'decH') === dec(FS_MOON, 'decHf'));
+  check('yükseklik çözümü gölgelendiricilerde aynı (R·256+G, −10…+11 km)', dec(VS_BODY, 'decH') && dec(VS_BODY, 'decH') === dec(FS_MOON, 'decH'));
   // geometri: en uzun adım ≥ 100 km (alçak Güneş'te 4 km'lik sırt 2°'de ~115 km gölge düşürür)
   let s = 2.2, top = 0; for (let k = 0; k < 12; k++) { top = s; s *= 1.45; }
   check('yürüyüş erimi: son adım ≥ 100 km', top >= 100, `${top.toFixed(0)} km`);

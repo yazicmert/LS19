@@ -55,8 +55,7 @@ export class BodyLod {
     const g = mesh.geometry, T = g.userData.patches;
     if (!T) return;
     const r = this._br || (this._br = []);
-    if (this.noBand) { r.length = 0; r.push(0, T.total); }           // karşılaştırma (sayfa içi A/B denetimi)
-    else this.visiblePatches(mesh, rMin, rMax, T, r);
+    this.visiblePatches(mesh, rMin, rMax, T, r);
     const G = g.groups; G.length = r.length / 2;                     // grup nesneleri yeniden kullanılır (her karede)
     for (let i = 0; i < G.length; i++) {
       const o = G[i] || (G[i] = { start: 0, count: 0, materialIndex: 0 });

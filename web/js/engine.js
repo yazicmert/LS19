@@ -115,7 +115,6 @@ export function liveProvider(L, EO, IDX) {
     moonPos: (t) => { upd(t); return sub(cM[0], cE[0]); },
     moonVel: (t) => { upd(t); return sub(cM[1], cE[1]); },
     sunPos: (t) => { upd(t); return sub(cS[0], cE[0]); },
-    earthSSB: (t) => { upd(t); return cE; },
     planets: (t) => { upd(t); const e = et(t); return planetIdx.map((i) => [IDX.GM[i], sub(L.body(i, e)[0], cE[0])]); },
     moonIcrfToPa: (t) => { const { q } = L.moonAttitude(et(t)); const [w, x, y, z] = q;
       return [[1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)], [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)], [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]]; },
@@ -347,8 +346,6 @@ function profInt(pr, x, tail) {
 }
 // [a, b] aralığında profilin ortalaması
 export const profMean = (pr, a, b, tail = false) => (b - a < 1e-12 ? profAt(pr, a, tail) : (profInt(pr, b, tail) - profInt(pr, a, tail)) / (b - a));
-// tail: kesmeden sonraki ∫ f dτ (s; kuyruk itkisi = T · bu); ramp: tam itkiye göre eksik ∫ (1 − f) dτ (s)
-export const profImpulse = (pr, tail = true) => { const e = pr[pr.length - 1][0]; return tail ? profInt(pr, e, true) : e - profInt(pr, e, false); };
 export class Propagator {
   // opts.nbody: durumu N-cisim çerçevesine ('N') alır; etki küresi geçişi yapılmaz
   constructor(state, vehicle, hMaxCoast = 900.0, hMaxBurn = 1.0, opts = {}) {

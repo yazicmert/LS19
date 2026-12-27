@@ -78,6 +78,11 @@ export class SceneLoad {
     this.earthU.cloudOn.value = 0;
     this.texIsrar(['clouds'], 1);
   }
+  // geçici hareket: yüzey parçaları yükleniyor ya da geçiyor, kamera geçişi, bulutlar beliriyor (app.js çizim hızı)
+  get akiyor() {
+    const u = this.earthU && this.earthU.cloudOn, belirir = u && u.value < 1 && this.texKat && this.texKat.clouds;
+    return !!(this.tilesBusy || this.camBlend || belirir);
+  }
   cloudFade(dt) {
     const u = this.earthU && this.earthU.cloudOn;
     if (u && u.value < 1 && this.texKat.clouds) u.value = Math.min(1, u.value + dt);

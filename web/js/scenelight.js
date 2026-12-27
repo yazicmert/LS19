@@ -83,7 +83,7 @@ export class SceneLight {
     const m = meter({ eye, dir, fovY: this.camera.fov, aspect: this.camera.aspect, sun, veh: { p: vehPos, size: 0.012, lit },
       bodies: [{ c: ORIJIN, R: E.R_E, w: 1 }, { c: rm, R: E.R_M, w: ayAgirligi(eye, sun, rm) }] });
     const pe = this.expEye, cut = !pe || dot(dir, this.expDir) < Math.cos(0.26) || norm(sub(eye, pe)) > 0.25 * norm(sub(target, eye));
-    this.expEye = eye.slice(); this.expDir = dir; this.expMeter = m;
+    this.expEye = eye.slice(); this.expDir = dir;
     if (this.expOff) this.expCur = 1; else this.expCur = cut ? m.target : adapt(this.expCur, m.target, dt);
     this.renderer.toneMappingExposure = (this.expBase || 1) * this.expCur;
     if (this.post) this.updateFlare(eye, sun, rm);

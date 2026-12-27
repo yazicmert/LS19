@@ -83,7 +83,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   check('bekleme dolunca yeniden denenir', istek === 2);
   await tara(1e6); await tara(0.01);
   check('uzaklaşıp yeniden yaklaşınca hemen yeniden denenir', istek === 3);
-  s.hata.get(key).t = 0; s.loader = { parseAsync: async () => ({ scene: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()) }) }; globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3])); await tara(0.01); await an(10);
+  s.hata.get(key).t = 0; (await import('../js/modeldoku.js')).gltf().parseAsync = async () => ({ scene: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()) }); globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3])); await tara(0.01); await an(10);
   check('ağ dönünce model çizilir ve hata kaydı silinir', s.isReady('e1') && ev.at(-1) === 'done' && !s.hata.size);
   globalThis.fetch = gf;
 }

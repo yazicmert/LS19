@@ -438,15 +438,18 @@ export class Cinema {
   pose(x, info, W) {
     const s = this.shot;
     if (!s) return null;
-    this.yonelimiYumusat(W);
+    const now = performance.now();
+    this.yonelimiYumusat(W, now);
+    // denetim 30 ms'de bir yürür, kare her ekran yenilemesinde çizilir: aradaki süre eklenir (yoksa kamera basamak basamak ilerler)
+    const yuruyor = this.state === 'run' && !this.paused && !this.askida, ara = yuruyor ? clamp((now - this.lastStep) / 1000, 0, 0.25) : 0;
     const up = unit(sub(info.vehPos, info.central === 'M' ? info.rm : [0, 0, 0]));
-    const tau = clamp(this.shotT / Math.max(0.1, this.durOf(s)), 0, 1);
+    const tau = clamp((this.shotT + ara) / Math.max(0.1, this.durOf(s)), 0, 1);
     const sallanti = this.reduced ? 0 : (s.shake || 0) * (isBurn(x) ? 1 : 0.2);       // yakış sırasında belirgin, dışında hafif
-    return cekimPozu({ W, x, info, q: this.q, f: { up }, sat: this.satAt(x, info, W) }, s, tau, sallanti, this.wall);
+    return cekimPozu({ W, x, info, q: this.q, f: { up }, sat: this.satAt(x, info, W) }, s, tau, sallanti, this.wall + ara);
   }
   // RCS/yönelim titremesi kamerayı sallamasın
-  yonelimiYumusat(W) {
-    const now = performance.now(), dt = Math.min(0.1, (now - this.lastPose) / 1000 || 0.016);
+  yonelimiYumusat(W, now) {
+    const dt = Math.min(0.1, (now - this.lastPose) / 1000 || 0.016);
     this.lastPose = now;
     if (!W.attQ) return;
     if (this.qInit) this.q.slerp(W.attQ, 1 - Math.exp(-dt / 0.35));

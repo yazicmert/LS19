@@ -105,11 +105,11 @@ export class Post {
     this.scenePass = new ScenePass(); composer.addPass(this.scenePass);
     this.bloom = new M.UnrealBloomPass(new THREE.Vector2(W, H), 0.6, 0.7, 2.0); composer.addPass(this.bloom);
     if (high) {                                                      // anamorfik çizgi parlama: yatay çok geniş, dikey dar; yalnız çok parlak noktalar (Güneş, plüm çekirdeği, ışıltı)
-      const sb = this.streak = new M.UnrealBloomPass(new THREE.Vector2(W, H), 0.5, 0.92, 4.5);
+      const sb = new M.UnrealBloomPass(new THREE.Vector2(W, H), 0.5, 0.92, 4.5);
       const stretch = (rx, ry) => { for (let i = 0; i < sb.nMips; i++) { const v = sb.separableBlurMaterials[i].uniforms.invSize.value; v.set(v.x * 3.4, v.y * 0.4); } };
       stretch(); const ss = sb.setSize.bind(sb); sb.setSize = (w, h) => { ss(w, h); stretch(); };
       composer.addPass(sb);
-    } else this.streak = null;
+    }
     this.flare = new M.ShaderPass(FLARE); this.flare.uniforms.aspect.value = W / H; composer.addPass(this.flare);
     composer.addPass(new M.OutputPass());
     this.film = new M.ShaderPass(FILM); composer.addPass(this.film);
