@@ -1,8 +1,8 @@
 // alet araması (/api/instruments): uydu ve teleskop aletleri (data/uydu-alet.json) ile gezegen araçlarının aletleri (data/craft.json, NSSDCA adları).
-// Yalnız sunucuda. Satır: { n ad, of taşıyan araç, by yapan kurum, p sayfası }
-import { ALETLER } from './aletler.js';
+// Kaydı olan gezegen aracı ilk dosyadan okunur ve araç sayfasına gider. Yalnız sunucuda. Satır: { n ad, of taşıyan araç, by yapan kurum, p sayfası }
+import { ALETLER, offCatalog } from './aletler.js';
 import { FILO } from './amac.js';
-import { CRAFT } from './craft.js';
+import { CRAFT, craftById } from './craft.js';
 import { missionById, missionIdOfNorad, nameOf } from './gorevler.js';
 import { satById } from './satellites.js';
 import CAT from '../data/satcat.json';
@@ -18,12 +18,13 @@ function tasiyan(x) {
   const k = x.fleet ? filoUyesi(x.key) : x.ids?.[0], s = satById(String(k)), g = GCAT.get(k), m = missionById(missionIdOfNorad(k));
   if (s) return { ad: s.title, p: `/satellites/${k}` };
   if (g && !x.offcat) return { ad: { en: g[S.Name], tr: g[S.Name] }, p: `/sat/${k}` };
-  return m ? { ad: { en: nameOf(m, 'en'), tr: nameOf(m, 'tr') }, p: `/missions/${m.id}` } : null;
+  return m ? { ad: { en: nameOf(m, 'en'), tr: nameOf(m, 'tr') }, p: craftById(m.id) ? `/planets/craft/${m.id}` : `/missions/${m.id}` } : null;
 }
 const yapan = (a) => [...new Set([a.m, ...(a.p || [])].flatMap((m) => m?.w || []))];
 const uydudan = (x) => { const t = tasiyan(x); return t ? x.a.map((a) => ({ k: a.k, en: a.en[0], tr: a.tr[0], of: t.ad, by: yapan(a), key: x.key, p: t.p })) : []; };
 const aractan = (c) => (c.instr || []).map((i) => ({ k: '', en: i.n, tr: i.n, of: { en: c.name, tr: c.name }, by: [], key: '', p: `/planets/craft/${c.id}` }));
-const IDX = [...ALETLER.flatMap(uydudan), ...CRAFT.flatMap(aractan)];
+const kayitli = (c) => (missionById(c.id)?.p || []).some((p) => offCatalog(p.k));
+const IDX = [...ALETLER.flatMap(uydudan), ...CRAFT.filter((c) => !kayitli(c)).flatMap(aractan)];
 
 const adi = (a, lang) => (a.k && a.k !== a[lang] ? `${a.k}: ${a[lang]}` : a[lang]);
 export function aletBul(q, lang = 'en', n = 6) {

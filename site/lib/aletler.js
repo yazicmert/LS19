@@ -1,5 +1,5 @@
-// Uyduların taşıdığı aletler: data/uydu-alet.json (229 kayıt; her kaydın kaynağı yazılı, kaynağı bulunamayan uydu yok). ids: NORAD numaraları;
-// fleet: aynı anahtarlı amaç kaydının (data/uydu-amac.json) uyduları, haftalık katalogla kendiliğinden genişler; offcat: etkin katalogda olmayan araç, görev sayfasında.
+// Uyduların taşıdığı aletler: data/uydu-alet.json (242 kayıt; her kaydın kaynağı yazılı, kaynağı bulunamayan uydu yok). ids: NORAD numaraları;
+// fleet: aynı anahtarlı amaç kaydının (data/uydu-amac.json) uyduları, haftalık katalogla kendiliğinden genişler; offcat: etkin katalogda olmayan araç, görev ve gezegen aracı sayfasında.
 // m: yapan kurum: t 'b' yaptı, 'd' geliştirdi, 's' sağladı (kaynağın sözü; ad kaynaktaki dönemin adıdır), w adlar, n yalnız bu parçası/koşulu. Kaynağı
 // üreticiyi açıkça yazmayan alette m yoktur
 // p: aynı bilgi parça parça ve ayrıntılı: [{ n hangi iş/parça, w kurumlar, s kaynağı }]; varsa m yerine gösterilir. g: 3B modeli (public/alet; nasıl yapıldığı docs/varliklar.md)
