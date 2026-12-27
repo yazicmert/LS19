@@ -30,12 +30,12 @@ globalThis.fetch = async (u) => { u = String(u); istek.push(u); if (gecik) await
   check('vekil listesi: kayıt sayısı (bozuk kayıt atılır), kaynak ve yaş; inmeyen SupGP dosyası null (0 kayıt değil)', a.n === 399 && a.kaynak === 'CelesTrak kopyası' && Math.abs(a.yas - 60) < 5 && b.files.starlink === 300 && b.files.yok === null, JSON.stringify([a, b]));
   const ham = gpListe(structuredClone(GP)), eski = mergeSupGP(ham, { starlink: gpListe(structuredClone(SUP.starlink)), iss: gpListe(structuredClone(SUP.iss)) });
   const k0 = V.kur({ gp: a.no }), k1 = V.kur({ gp: a.no, sup: b.no });
-  check('birleştirme eski yolla birebir aynı; operatör verisi olmadan liste ham listenin kendisi', k0.ayni && ayni(k0.omm, ham) && !k0.ham && ayni(k1.omm, eski.merged) && k1.sup.n === eski.n && k1.sup.older === eski.older && eski.n > 100 && eski.older > 10 && !k1.ayni && k1.ham === null, JSON.stringify(k1.sup));
+  check('birleştirme eski yolla birebir aynı; operatör verisi olmadan liste ham listenin kendisi', k0.ayni && ayni(k0.omm, ham) && !k0.ham && ayni(k1.omm, eski.merged) && eski.n > 100 && eski.older > 10 && !k1.ayni && k1.ham === null);
   const ek = kayit(5000, { _extra: true }), k2 = V.kur({ gp: a.no, sup: b.no, ek: [ek, { ...GP[1], _extra: true }] });
   check('ek uydu sona eklenir; listede zaten olan eklenmez', k2.omm.length === k1.omm.length + 1 && k2.omm.at(-1) === ek);
   const a2 = await V.oku({ txt: JSON.stringify(GP), yas: 30 }), k3 = V.kur({ gp: a2.no, sup: b.no });
   check('yeni ham liste operatör verisiyle kurulunca ham hali de bir kez gönderilir; eski liste bırakılır', k3.ham && k3.ham.length === 399 && V.kur({ gp: a2.no, sup: b.no }).ham === null && V.kur({ gp: a.no }) === null && a2.yas === 30);
-  const b2 = await V.sup({ urls: { iss: 'api/supgp?file=iss' } }); V.kur({ gp: a2.no, sup: 0 }); check('okunmuş ama henüz seçilmemiş operatör verisi araya giren kurulumda silinmez', !!V.kur({ gp: a2.no, sup: b2.no }).sup);
+  const b2 = await V.sup({ urls: { iss: 'api/supgp?file=iss' } }); V.kur({ gp: a2.no, sup: 0 }); check('okunmuş ama henüz seçilmemiş operatör verisi araya giren kurulumda silinmez', V.kur({ gp: a2.no, sup: b2.no }).ayni === false);
   const h = []; for (const m of [{ txt: '<html>' }, { txt: '[]' }]) await V.oku(m).catch((e) => h.push(e.message)); vekil = 503; await V.oku({ url: 'api/gp' }).catch((e) => h.push(e.message)); vekil = 200;
   check('bozuk metin, boş liste ve HTTP hatası bildirilir', h.length === 3 && h[1] === 'boş yanıt' && h[2] === 'yoğun', h.join(' | ')); }
 
@@ -46,12 +46,13 @@ globalThis.fetch = async (u) => { u = String(u); istek.push(u); if (gecik) await
   globalThis.Worker = class { constructor(u) { if (/sats\.js/.test(u)) hedef = this; } postMessage(m) { m = structuredClone(m); if (this.bozuk) return; setTimeout(() => isci({ data: m }), 0); } terminate() {} };
   await import('../js/sats.js'); isci = globalThis.onmessage; const THREE = await import('three'), { SatLayer } = await import('../js/satlayer.js');
   const L = new SatLayer(new THREE.Scene(), el(), null); let veri = 0; L.onData = () => { veri++; }; const kur = async (f) => { for (let i = 0; i < 200 && !f(); i++) await bekle(5); return f(); };
-  const r = await L.load('7'); const once = L.byId; await kur(() => L.supInfo && L.n);
+  const r = await L.load('7'); const once = L.byId; await kur(() => L.supStats && L.n);
   check('yükleme: istek iş parçacığından gider; liste kurulana dek byId boş; sonra uydular, kaynak, yaş', r === true && once === null && L.n === 399 && L.names[1] === 'STARLINK-1' && L.famKeys[1].startsWith('starlink') && L.src.kaynak === 'CelesTrak kopyası' && istek.some((u) => /api\/gp\?group=active&fmt=col&v=7/.test(u)), `${L.n} uydu`);
   await kur(() => L.byId.get(40001)._sup); const k = L.byId.get(40001);
-  check('operatör verisi arkadan gelir: kayıt SupGP\'den, gpRecord ham GP\'den, bilgi satırı dolu; dosyalar bir kez bildirilir', k._sup.file === 'starlink' && !L.gpRecord(40001)._sup && L.gpRecord(40001).EPOCH === GP[1].EPOCH && L.supInfo.n > 100 && L.supInfo.files.starlink === 300 && L.omm.length === 399 && L.gp.length === 399 && L.gp === L.gp && veri === 2, `${veri} bildirim`);
+  check('operatör verisi arkadan gelir: kayıt SupGP\'den, gpRecord ham GP\'den, dosya sayıları dolu; dosyalar bir kez bildirilir', k._sup.file === 'starlink' && !L.gpRecord(40001)._sup && L.gpRecord(40001).EPOCH === GP[1].EPOCH && L.supStats.starlink === 300 && L.omm.length === 399 && L.gp.length === 399 && L.gp === L.gp && veri === 2, `${veri} bildirim`);
   const s = L.satrec(40001); check('satrec yalnız istenen kayıttan kurulur', !!s && !s.error && L.satrec(1) === null);
-  gecik = 15; const p1 = L.load('8'), p2 = L.load('9'); const [x, y] = await Promise.all([p1, p2]); gecik = 0; const gp = L.gpNo; await kur(() => L.supInfo && L.supInfo.n);
+  await L.load('7b'); await kur(() => L.byId.get(40001)); await bekle(30); check('yenilemede liste operatör verisiyle bir kez kurulur (ara liste gösterilmez)', veri === 3 && L.byId.get(40001)._sup.file === 'starlink', `${veri - 2} kurulum`);
+  gecik = 15; const p1 = L.load('8'), p2 = L.load('9'); const [x, y] = await Promise.all([p1, p2]); gecik = 0; const gp = L.gpNo; await bekle(30);
   check('arada yeni yükleme başlarsa eskisi uygulanmaz', x === undefined && y === true && L.gpNo === gp && L.n === 399);
   // tarayıcı önbelleğinden 5 gün sonra gelen aynı yanıt: başlık an taşır, yaş büyür
   alindi = Date.now() - 5 * 864e5; delete SUP.iss; await L.load('10'); await kur(() => L.supEksik());

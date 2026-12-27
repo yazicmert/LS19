@@ -21,7 +21,7 @@ export const kmEksen = (v) => (v >= 1e6 ? `${fmt(v / 1e6, 0)} ${UNIT.mkm}` : `${
 export const distText = (v) => (v > 0.02 * AU ? `${sig(v / AU, 4)} ${UNIT.au}` : `${kmText(v)} (${sig(v / LD, 3)} ${UNIT.ld})`);
 // yakın geçiş kartı için: ana değer + sezgisel karşılaştırma
 export const caDist = (v) => ({ main: kmText(v), sub: v > 0.02 * AU ? `${sig(v / AU, 3)} ${UNIT.au}` : `Ay uzaklığının ${sig(v / LD, 2)} katı` });
-export const sizeText = (Dkm) => (!(Dkm > 0) ? '' : Dkm < 1 ? `${fmt(Dkm * 1000, 0)} m` : `${sig(Dkm, 2)} km`);
+export const sizeText = (Dkm) => (!(Dkm > 0) ? '' : Dkm < 1 ? `${fmt(Dkm * 1000, Dkm < 0.01 ? 1 : 0)} m` : `${sig(Dkm, 2)} km`);
 
 // TDB saniyesi (J2000'den) ↔ "YYYY-MM-DD[ HH:MM]" (UTC; TDB−UTC ≈ 69,184 s)
 export const etFromISO = (s) => etFromJd(Date.parse(s + 'T00:00:00Z') / 86400000 + 2440587.5) + 69.184;
@@ -30,7 +30,7 @@ export const dateLong = (et) => { const [y, m, d] = etToISO(et, false).split('-'
 
 // kütleçekimsel olmayan model (deflect.js ngFromSbdb) → kısa açıklama: "Yarkovsky A2 = −2,90×10⁻¹⁴ AB/gün²"
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-export const sci = (x, n = 3) => { if (!(x !== 0 && Number.isFinite(x))) return fmt(x || 0, 0); const e = Math.floor(Math.log10(Math.abs(x))), m = x / 10 ** e; return `${fmt(m, n - 1)}×10${String(e).replace(/./g, (c) => SUP[c] || c)}`; };
+export const sci = (x, n = 3) => { if (!(x !== 0 && Number.isFinite(x))) return fmt(x || 0, 0); const [m, e] = x.toExponential(n - 1).split('e'); return `${fmt(+m, n - 1)}×10${String(+e).replace(/./g, (c) => SUP[c] || c)}`; };
 export const ngText = (ng) => (ng && ng.A2 ? `Yarkovsky A2 = ${sci(ng.A2)} AB/gün²` : ng ? 'kütleçekimsel olmayan ivme (JPL)' : '');
 
 // tayf türüne göre yoğunluk tahmini (kg/m³)

@@ -22,7 +22,7 @@ function baslangicDurumu(det, katalogOgeleri) {
   };
 }
 // çap, albedo, yoğunluk ve GM'nin ölçülmüş değerleri ve belirsizlikleri (kütle belirsizliği için: uncert.js massSigma)
-const kutleKaynagi = (d) => ({ GM: d.GM || 0, GMsig: d.GMsig || 0, D: d.D, Dsig: d.Dsig || 0, Dmeasured: !!d.Dmeas, alb: d.alb, albSig: d.albSig || 0, rhoMeasured: !!d.rhoMeas });
+const kutleKaynagi = (d, GM) => ({ GM, GMsig: d.GMsig || 0, D: d.D, Dsig: d.Dsig || 0, Dmeasured: !!d.Dmeas, alb: d.alb, albSig: d.albSig || 0, rhoMeasured: !!d.rhoMeas });
 const sayi = (id) => parseFloat($(id).value);
 
 export class DeflectTarget {
@@ -82,7 +82,8 @@ export class DeflectTarget {
     this.target.i = i;
     const d = A.details(i, t), { el, src, ng, cov } = baslangicDurumu(det, A.elementsOf(i));
     const cc = orbit && orbit.condition_code != null ? +orbit.condition_code : d.cc;
-    Object.assign(this.target, { cc, el, src, ng, cov, msrc: kutleKaynagi(d), ca: (det && det.ca_data) || [], Dkm: d.D, GM: d.GM || (A.C.gm[i] > 0 ? A.C.gm[i] : 0) });
+    const GM = d.GM || (A.C.gm[i] > 0 ? A.C.gm[i] : 0);
+    Object.assign(this.target, { cc, el, src, ng, cov, msrc: kutleKaynagi(d, GM), ca: (det && det.ca_data) || [], Dkm: d.D, GM });
     return d;
   }
   // çap ve yoğunluk alanları: katalogdan; bağlantı elle girilmiş değer taşıyorsa ondan

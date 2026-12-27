@@ -26,23 +26,23 @@ export const bellekDurumu = () => ({ kayit: MEM.size, bayt: memBytes, sinir: MEM
 export function bellekTemizle() { MEM.clear(); memBytes = 0; INFLIGHT.clear(); HATALAR.clear(); }
 
 const anahtarIstegi = (host, key) => new Request(`https://${host}/__ls19/onbellek2/${encodeURIComponent(key)}`);
-async function kenarGet(host, key) {
+// kenar kaydı: { res: Response, meta }; gövdesi okunmamıştır (kullanılmayacaksa birak)
+async function kenarYanit(host, key) {
   try {
     if (typeof caches === 'undefined') return null;
     const r = await caches.default.match(anahtarIstegi(host, key));
     if (!r) return null;
     const meta = JSON.parse(r.headers.get('x-ls19-meta') || 'null');
-    if (!meta || !Number.isFinite(meta.t)) return null;
-    return { buf: await r.arrayBuffer(), meta };
+    if (!meta || !Number.isFinite(meta.t)) { await r.body?.cancel(); return null; }
+    return { res: r, meta };
   } catch (e) { return null; }
 }
-async function kenarPut(host, key, entry, staleS) {
-  try {
-    if (typeof caches === 'undefined') return;
-    await caches.default.put(anahtarIstegi(host, key), new Response(entry.buf, { headers: {
-      'content-type': 'application/octet-stream', 'cache-control': `public, max-age=${Math.max(60, Math.round(staleS))}`, 'x-ls19-meta': JSON.stringify(entry.meta) } }));
-  } catch (e) { /* önbellek isteğe bağlı */ }
+async function kenarGet(host, key) {
+  const k = await kenarYanit(host, key); if (!k) return null;
+  try { return { buf: await k.res.arrayBuffer(), meta: k.meta }; } catch (e) { return null; }
 }
+const kenarYaz = (host, key, govde, meta, staleS) => caches.default.put(anahtarIstegi(host, key), new Response(govde, { headers: {
+  'content-type': 'application/octet-stream', 'cache-control': `public, max-age=${Math.max(60, Math.round(staleS))}`, 'x-ls19-meta': JSON.stringify(meta) } }));
 
 // ---------------------------------------------------------------- hata kaydı
 // Kaynak hata verdiyse aynı anahtar için bir süre yeniden sorulmaz (bellek + bu veri merkezinin Cache API'si): yoksa düşük ya da bizi reddeden
@@ -76,35 +76,35 @@ function oncuOl(defter, key, waitUntil) {
   return (durum, ek) => { if (defter.get(key) === k) defter.delete(key); k.bitir(durum, ek); coz(); };
 }
 
-// onbellekli(ctx, { key, ttl, stale, bekle, loader }) → { entry: { buf, meta }, katman, yas }
-//   loader() → { buf, meta: { ct, enc, status, h } }   (meta.t burada yazılır)
+// onbellekli(ctx, { key, ttl, stale, bekle, loader }) → { entry: { buf, meta }, katman }
+//   loader() → { buf, meta: { ct, status, veriT, h } }   (meta.t burada yazılır)
 export async function onbellekli({ host, waitUntil }, { key, ttl, stale = 7 * 86400, bekle = BEKLE, loader }) {
-  const now = Date.now(), fresh = (e) => e && now - e.meta.t < ttl * 1000, yas = (e) => (Date.now() - e.meta.t) / 1000;
+  const now = Date.now(), fresh = (e) => e && now - e.meta.t < ttl * 1000;
   let eski = memGet(key);
-  if (fresh(eski)) return { entry: eski, katman: 'bellek', yas: yas(eski) };
+  if (fresh(eski)) return { entry: eski, katman: 'bellek' };
   const k = await kenarGet(host, key);
   if (k && (!eski || k.meta.t > eski.meta.t)) { memPut(key, k); eski = k; }
-  if (fresh(eski)) return { entry: eski, katman: 'kenar', yas: yas(eski) };
+  if (fresh(eski)) return { entry: eski, katman: 'kenar' };
   const eskiYaDa = (e) => {
-    if (eski && now - eski.meta.t < stale * 1000) return { entry: eski, katman: 'bayat', yas: yas(eski), hata: e };
+    if (eski && now - eski.meta.t < stale * 1000) return { entry: eski, katman: 'bayat' };
     throw e;
   };
   for (let s; isCanli(s = INFLIGHT.get(key));) {
     const d = await isBekle(s, IZLEME_MS);
-    if (d === 'bitti') return { entry: s.entry, katman: 'kaynak', yas: yas(s.entry) };
+    if (d === 'bitti') return { entry: s.entry, katman: 'kaynak' };
     if (d === 'hata') return eskiYaDa(s.hata);
     if (d === 'asildi') return eskiYaDa(new KaynakHatasi('yükleme çok uzun sürdü', 503));
   }                                                                                      // 'oldu': yeni öncü çıktıysa o izlenir, yoksa bu istek öncü olur
-  const son = memGet(key); if (fresh(son)) return { entry: son, katman: 'bellek', yas: yas(son) };       // kenara bakarken başka bir istek yüklemiş olabilir
+  const son = memGet(key); if (fresh(son)) return { entry: son, katman: 'bellek' };       // kenara bakarken başka bir istek yüklemiş olabilir
   const bitir = oncuOl(INFLIGHT, key, waitUntil);
   try {
     const kayitli = await hataOku(host, key); if (kayitli) throw kayitli;
     const r = await loader(), entry = { buf: r.buf, meta: { ...r.meta, t: r.meta.t || Date.now() } };
     memPut(key, entry);
-    const put = kenarPut(host, key, entry, stale);
-    if (waitUntil) waitUntil(put); else await put;
+    const put = typeof caches === 'undefined' ? null : kenarYaz(host, key, entry.buf, entry.meta, stale).catch(() => {});      // önbellek isteğe bağlı
+    if (put && waitUntil) waitUntil(put); else await put;
     bitir('bitti', { entry });
-    return { entry, katman: 'kaynak', yas: yas(entry) };
+    return { entry, katman: 'kaynak' };
   } catch (e) { await hataYaz(host, key, e, bekle); bitir('hata', { hata: e }); return eskiYaDa(e); }
 }
 
@@ -120,19 +120,9 @@ export async function onbellekli({ host, waitUntil }, { key, ttl, stale = 7 * 86
 // Eşzamanlı kaçırmada (aynı yalıtım) ilk istek kaynağa gider; ötekiler onun Cache API yazımını bekleyip oradan okur.
 // Cache API yoksa (Node testleri) yalnız akış aktarılır, önbellek tutulmaz.
 const AKIS_SURUYOR = new Map();
-async function kenarYanit(host, key) {
-  try {
-    if (typeof caches === 'undefined') return null;
-    const r = await caches.default.match(anahtarIstegi(host, key));
-    if (!r) return null;
-    const meta = JSON.parse(r.headers.get('x-ls19-meta') || 'null');
-    if (!meta || !Number.isFinite(meta.t)) { await r.body?.cancel(); return null; }
-    return { res: r, meta };
-  } catch (e) { return null; }
-}
 const birak = (k) => { try { k && k.res.body && k.res.body.cancel(); } catch (e) { /* */ } };
 
-// akisli(ctx, { key, ttl, stale, bekle, loader }) → { body: ReadableStream, meta, katman, hata? }
+// akisli(ctx, { key, ttl, stale, bekle, loader }) → { body: ReadableStream, meta, katman }
 //   loader(son) → { body: ReadableStream, meta }    (meta.t burada yazılır) · son: süresi dolmuş kaydın meta'sı (yoksa null)
 // Öncü deftere yükleyici ÇAĞRILMADAN yazılır; kaydı 'bitti' (Cache API yazımı tamam) ya da 'hata' ile kapanır.
 export async function akisli({ host, waitUntil }, { key, ttl, stale = 7 * 86400, bekle = BEKLE, loader }) {
@@ -141,7 +131,7 @@ export async function akisli({ host, waitUntil }, { key, ttl, stale = 7 * 86400,
   const eski = await kenarYanit(host, key);
   if (taze(eski)) return { body: eski.res.body, meta: eski.meta, katman: 'kenar' };
   const eskiYaDa = (e) => {
-    if (eski && now - eski.meta.t < stale * 1000) return { body: eski.res.body, meta: eski.meta, katman: 'bayat', hata: e };
+    if (eski && now - eski.meta.t < stale * 1000) return { body: eski.res.body, meta: eski.meta, katman: 'bayat' };
     birak(eski); throw e;
   };
   for (let tur = 0; tur < 3; tur++) {                                                   // yeni tur: yazım başarısızsa ya da öncü yok edildiyse başka bir öncü çıkmış olabilir
@@ -163,9 +153,7 @@ export async function akisli({ host, waitUntil }, { key, ttl, stale = 7 * 86400,
   const meta = { ...r.meta, t: r.meta.t || Date.now() };
   if (typeof caches === 'undefined') { bitir('bitti'); return { body: r.body, meta, katman: 'kaynak' }; }
   const [istemci, kayit] = r.body.tee();
-  const yaz = caches.default.put(anahtarIstegi(host, key), new Response(kayit, { headers: {
-    'content-type': 'application/octet-stream', 'cache-control': `public, max-age=${Math.max(60, Math.round(stale))}`, 'x-ls19-meta': JSON.stringify({ ...meta, ce: false }) } }))
-    .catch(() => {}).finally(() => bitir('bitti'));
+  const yaz = kenarYaz(host, key, kayit, { ...meta, ce: false }, stale).catch(() => {}).finally(() => bitir('bitti'));
   if (waitUntil) waitUntil(yaz);
   return { body: istemci, meta, katman: 'kaynak' };
 }

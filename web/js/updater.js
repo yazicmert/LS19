@@ -3,6 +3,7 @@
 // bu yüzden sık denetim kaynağa yük bindirmez: çoğu denetim "değişiklik yok" ile biter.
 import { LOC, t } from './i18n.js';
 import { HM, yasMetni } from './format.js';
+import { indir } from './veriindir.js';
 const CHECK_MS = 10 * 60 * 1000;
 
 // kaynağın ziyaretçiye görünen adı (h anahtarları iç addır)
@@ -13,27 +14,28 @@ export class Updater {
   // Beklemenin üst sınırı var: ilk kaynak takılırsa öbürleri yine iner. Yalnız ilk denetimde uygulanır
   // veriAni: gösterilen verinin alındığı an ({ gp: ms, … }; bilinmeyen null). Bulutta /api/surum'un yas_s'i verinin yaşı değil, zaman kovasının
   // başından beri geçen süredir: kopyalama hattı günlerce dursa da "uydular 5 dk" yazıyordu
-  constructor(handlers, { once = null, geri = [], bekleMs = 15000, veriAni = null } = {}) {
-    this.veriAni = veriAni;
+  // arkada: gizli sekmede de denetlensin mi (geçiş bildirimi açıkken); değilse dönüşte denetlenir
+  constructor(handlers, { once = null, geri = [], bekleMs = 15000, veriAni = null, arkada = () => false } = {}) {
+    this.veriAni = veriAni; this.arkada = arkada;
     this.once = once; this.geri = geri; this.bekleMs = bekleMs; this.onceP = new Promise((r) => { this.onceBitti = r; });
     this.h = handlers;                  // { gp: (v) => …, neo: (v) => …, mb: …, sentry: …, launch: … }
-    this.seen = {}; this.okT = {}; this.last = null; this.next = null; this.info = null; this.err = null; this.onChange = null; this.timer = null;
+    this.seen = {}; this.okT = {}; this.last = null; this.next = null; this.info = null; this.err = null; this.onChange = null;
   }
   start() {
     this.check(true);
-    this.timer = setInterval(() => this.check(false), CHECK_MS);
+    setInterval(() => { if (!document.hidden || this.arkada()) this.check(false); }, CHECK_MS);
     document.addEventListener('visibilitychange', () => {        // sekme uzun süre arka plandaysa dönüşte hemen denetle
       if (!document.hidden && this.last && Date.now() - this.last > CHECK_MS) this.check(false);
     });
   }
+  // sonradan gereken kaynak (deneyde çizilmeyen uydular): hemen yüklenir, sonra ötekilerle birlikte denetlenir
+  ekle(k, f) { this.h[k] = f; return this.check(false); }
   // Sürüm ancak katman yüklenince "görülmüş" sayılır: işleyici hata fırlatır ya da false dönerse sonraki denetimde (10 dk) yeniden denenir.
   async check(first) {
     this.last = Date.now(); this.next = this.last + CHECK_MS;
     let s = null;
     try {
-      const r = await fetch('api/surum', { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      s = await r.json(); this.info = s; this.err = null;
+      s = await (await indir('api/surum', 10e3, { cache: 'no-store' })).json(); this.info = s; this.err = null;
     } catch (e) { this.err = 'Yeni veri olup olmadığı denetlenemedi; 10 dakikada bir yeniden denenir.'; console.warn('LS19 sürüm denetimi:', e.message); }
     const changed = [], jobs = [];
     for (const k of Object.keys(this.h)) {

@@ -2,14 +2,13 @@
 // Sıra: 1) sunucu vekili api/launches (yerel sunucu.py ya da bulut; LL2, yedek RocketLaunch.Live) · 2) vekil yoksa, yedeğe düştüyse ya da
 // LL2 kataloğu saatlerdir yenilenmediyse (yayımlayıcı durmuş) Launch Library 2'ye tarayıcıdan doğrudan (CORS açık; anahtarsız IP başına saatte 15 istek: yanıt Cache Storage'da 30 dk tutulur).
 // LL2'ye ulaşılamazsa eldekilerden en uygunu gösterilir (launchdata.js katalogSec): vekilin yedeği, önbellekteki kopya ya da ekrandaki katalog.
+import { indir } from './veriindir.js';
 import { LL2_UPCOMING, LL2_PREVIOUS, LL2_TAZE_MS, LAUNCH_PERIOD_S, buildCatalog, katalogSec, gecmisAl } from './launchdata.js';
 
 const CACHE_NAME = 'ls19-launches';
 const valid = (c) => !!(c && Array.isArray(c.yaklasan) && Array.isArray(c.gecmis) && c.kod);
 async function getJson(url) {
-  const r = await fetch(url);
-  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error([j.hata, j.ayrinti].filter(Boolean).join(': ') || 'HTTP ' + r.status); }
-  return r.json();
+  return (await indir(url)).json();
 }
 // önbellekteki LL2 kataloğu: { cat, t } ya da null
 async function onbellek() {

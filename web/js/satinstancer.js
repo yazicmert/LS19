@@ -41,7 +41,7 @@ function ilkAg(sahne) {
 
 export class SatInstancer {
   constructor(scene) {
-    this.scene = scene; this.fam = new Map(); this.ready = false; this.count = 0; this.hideRadius = 0; this.realNear = [];
+    this.fam = new Map(); this.ready = false; this.hideRadius = 0; this.realNear = [];
     this.famOf = null;
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.25, roughness: 0.55, side: THREE.DoubleSide });
     // gölgede (Dünya'nın gölgesinde) de seçilebilsin: köşe renginin %30'u öz ışıma
@@ -49,11 +49,10 @@ export class SatInstancer {
     this.group = new THREE.Group(); this.group.visible = false; scene.add(this.group);
     this.frustum = new THREE.Frustum(); this.tmpV = new THREE.Matrix4();
     this.kare = {};                                                                    // karenin ortak değerleri (update doldurur); her karede aynı nesne
-    this.loadAll();
   }
 
   // ---------------------------------------------------------------- aile modelleri
-  // Aile modelleri birbirinden bağımsız iner; inmeyenler artan aralıkla yeniden denenir. Eksik ailenin uyduları o sürede genel uydu gövdesiyle (o da
+  // Uydu listesiyle birlikte istenir (satload.js load): uyduların çizilmediği deneylerde inmez. Aile modelleri birbirinden bağımsız iner; inmeyenler artan aralıkla yeniden denenir. Eksik ailenin uyduları o sürede genel uydu gövdesiyle (o da
   // yoksa kutuyla) çizilir: noktalar yakında topluca gizlendiği için modeli olmayan uydu tamamen görünmez kalırdı.
   async loadAll(araliklar = [20e3, 60e3, 300e3, 900e3]) {
     for (let k = 0; ; k++) {
@@ -117,12 +116,11 @@ export class SatInstancer {
   // exact(i): ana iş parçacığı SGP4 konumu (yakın uydular için: ağ iş parçacığının dönüşümüyle ~250 m fark vardır) · realIdx: Map(uydu indeksi -> { entry, show }) gerçek modeli olanlar · active(uid): gerçek model şu an çiziliyor mu
   update(P, V, dt, eye, camera, canvasH, mask, groups, mu, enabled, realIdx, active, exact) {
     this.realNear = [];
-    if (!enabled || !this.ready || !this.famOf || !P || P.length / 3 !== this.famOf.length) { this.group.visible = false; this.count = 0; this.hideRadius = 0; return; }
+    if (!enabled || !this.ready || !this.famOf || !P || P.length / 3 !== this.famOf.length) { this.group.visible = false; this.hideRadius = 0; return; }
     const K = this.kare;
     K.P = P; K.V = V; K.dt = dt; K.half = 0.5 * dt * dt; K.mu = mu; K.eye = eye; K.realIdx = realIdx; K.active = active; K.exact = exact;
     K.theta = PX * 2 * Math.tan(camera.fov * Math.PI / 360) / canvasH;                 // PX pikselin açısı (rad)
     const ord = this.enYakinlar(this.gorunenler(camera, mask, groups)), far = this.yerlestir(ord);
-    this.group.visible = this.count > 0;
     // MAX_INST dolduysa en uzak modelin ötesi nokta kalır; dolmadıysa MAX_DIST'e kadar her şey model
     this.hideRadius = ord.length >= MAX_INST ? far : MAX_DIST;
   }
@@ -185,7 +183,7 @@ export class SatInstancer {
       total++; if (d > far) far = d;
     }
     for (const fam of this.fam.values()) { ornekSayisi(fam.im, fam.n); ornekSayisi(fam.lo, fam.nLo); }
-    this.count = total;
+    this.group.visible = total > 0;
     return far;
   }
 }

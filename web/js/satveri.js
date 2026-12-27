@@ -1,14 +1,13 @@
 // Uydu listesinin iş parçacığı tarafı (sats.js kullanır; saf, Node'da sınanır: test/test_satveri.js): indir, çöz, doğrula, operatör verisiyle birleştir.
 // Etkin liste ~7 MB JSON (17 bin kayıt), Starlink SupGP'si ~5 MB: ana iş parçacığında çözülüp buraya kopyalanınca telefonda her biri yüzlerce ms
 // takılma yaratıyordu. Ana iş parçacığı yalnız sütunlu tabloyu alır (gpdata.js tabloYaz / OmmTablo): sayılar kopyalanmadan aktarılır.
+import { indir } from './veriindir.js';
 import { dataAgeS, gpListe, mergeSupGP, ommFromColumns } from './gpdata.js';
 
 // X-LS19-T: verinin alındığı an. Sunucu yaş yazsaydı tarayıcının önbellekten yeniden kullandığı yanıt eski yaşı söylemeyi sürdürürdü
 const bildirilenYas = (h) => (+h.get('X-LS19-T') > 0 ? (Date.now() - h.get('X-LS19-T')) / 1000 : 0);
 const getir = async (url) => {
-  const r = await fetch(url);
-  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error([j.hata, j.ayrinti].filter(Boolean).join(': ') || 'HTTP ' + r.status); }
-  const omm = gpListe(ommFromColumns(await r.json()));                // vekil sütunlu verebilir (&fmt=col); kopya ve SupGP dizi
+  const r = await indir(url), omm = gpListe(ommFromColumns(await r.json()));                // vekil sütunlu verebilir (&fmt=col); kopya ve SupGP dizi
   return { omm, kaynak: decodeURIComponent(r.headers.get('X-LS19-Kaynak') || 'CelesTrak'), yas: dataAgeS(bildirilenYas(r.headers), omm) };
 };
 
@@ -35,10 +34,9 @@ export class SatVeri {
     const L = this.L.get(gp), S = this.S.get(sup); if (!L) return null;
     for (const k of this.L.keys()) if (k < gp) this.L.delete(k);
     for (const k of this.S.keys()) if (k < sup) this.S.delete(k);                    // sup'tan büyük: yeni okundu, ana iş parçacığı henüz seçmedi
-    let omm = L, bilgi = null;
-    if (S) { const m = mergeSupGP(L, S); omm = m.merged; bilgi = { n: m.n, older: m.older }; }
+    let omm = S ? mergeSupGP(L, S).merged : L;
     if (ek.length) { const have = new Set(omm.map((o) => +o.NORAD_CAT_ID)); const yeni = ek.filter((o) => !have.has(+o.NORAD_CAT_ID)); if (yeni.length) omm = omm.concat(yeni); }
     const ayni = omm === L, ham = !ayni && this.giden !== gp ? L : null; this.giden = gp;
-    return { omm, ayni, ham, sup: bilgi };
+    return { omm, ayni, ham };
   }
 }

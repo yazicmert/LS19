@@ -1,5 +1,7 @@
 // Ay çevresindeki uydular (satlayer.js'ten ayrıldı; SatLayer'a karıştırılır): JPL Horizons vektörleri vekilden (api/horizons) iner, aralarında ara değer alınır.
 import * as E from './engine.js';
+import { hermitePos } from './groundnet.js';
+import { sureli } from './veriindir.js';
 import { cizgiYap, cizgiYaz } from './cizgi.js';
 import { MOON_MODELS, MODELS } from './satmodels.js';
 import { placeScreenLabel, ortulu, etiketYap, halkaIsareti } from './screenlabel.js';
@@ -18,7 +20,7 @@ const uzaklik = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 export class SatMoon {
   // t0–t1 aralığının vektörlerini indir
   async loadMoon(t0, t1) {
-    const sorgu = { start: iso(t0), stop: iso(t1), step: t1 - t0 > 20 * 86400 ? '20m' : '10m' };
+    const sorgu = { start: iso(t0), stop: iso(t1), step: '10m' };
     const key = this.moonKey = `${Math.round(t0)}|${Math.round(t1)}`;
     this.clearMoonSats();
     // sırayla (JPL: aynı anda tek istek); geçici hatada yalnız inmeyenler 10 dk arayla, en çok 6 kez yeniden sorulur; tarih aralığı değişince durur
@@ -36,13 +38,13 @@ export class SatMoon {
       if (m.trail) this.scene.remove(m.trail);
     }
     this.moonSats = MOON_SATS.map((s) => ({ ...s, status: 'alınıyor…', rows: null }));
-    this.moonModelEntries = []; this.models.setEntries(this.modelEntries);
+    this.moonModelEntries = [];
     this.changed();
   }
   async fetchMoonSat(m, { start, stop, step }, key) {
     m.fail = false;
     try {
-      const q = new URLSearchParams({ cmd: m.cmd, start, stop, step }), r = await fetch('api/horizons?' + q.toString()), d = await r.json();
+      const q = new URLSearchParams({ cmd: m.cmd, start, stop, step }), r = await fetch('api/horizons?' + q.toString(), sureli()), d = await r.json();
       if (key !== this.moonKey) return;
       if (!r.ok) { m.fail = true; m.status = 'veri alınamadı'; return; }
       if (d.hata || !d.satirlar || d.satirlar.length < 2) { m.status = 'bu tarihlerde veri yok'; return; }
@@ -59,7 +61,6 @@ export class SatMoon {
     const key = MOON_MODELS[m.name];
     if (!key) return;
     this.moonModelEntries.push({ uid: 'm' + m.name, m, key, name: m.name, center: (tt) => E.moonPos(tt) });
-    this.models.setEntries([...this.modelEntries, ...this.moonModelEntries]);
   }
   // Ay merkezli konum: satırlar arasında Hermite ara değer; aralık dışında null
   moonState(m, t) {
@@ -67,9 +68,7 @@ export class SatMoon {
     if (!R || t < R[0].t || t > R[R.length - 1].t) return null;
     let lo = 0, hi = R.length - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (R[mid].t <= t) lo = mid; else hi = mid; }
-    const a = R[lo], b = R[hi], h = b.t - a.t, s = (t - a.t) / h;
-    const h00 = 2 * s ** 3 - 3 * s * s + 1, h10 = s ** 3 - 2 * s * s + s, h01 = -2 * s ** 3 + 3 * s * s, h11 = s ** 3 - s * s;
-    return [0, 1, 2].map((k) => h00 * a.r[k] + h10 * h * a.v[k] + h01 * b.r[k] + h11 * h * b.v[k]);
+    return hermitePos(R[lo], R[hi])(t);
   }
   // tıklanan Ay uydusunun kartı
   moonSatDetails(m, t) {
@@ -77,7 +76,7 @@ export class SatMoon {
     if (!r || !r2) return null;
     const v = uzaklik(r2, r), rn = Math.hypot(...r), a = 1 / (2 / rn - v * v / E.MU_M);
     return { name: m.name, model: MOON_MODELS[m.name] ? MODELS[MOON_MODELS[m.name]] : null, alt: rn - E.R_M, speed: v,
-      periodMin: a > 0 ? 2 * Math.PI * Math.sqrt(a ** 3 / E.MU_M) / 60 : NaN, rows: m.rows.length };
+      periodMin: a > 0 ? 2 * Math.PI * Math.sqrt(a ** 3 / E.MU_M) / 60 : NaN };
   }
 
   // ---------------------------------------------------------------- her kare

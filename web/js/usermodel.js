@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { cw, lvlh, uydumKayit, uydumPaylasilan, uydumAg, uydumAgYaz } from './usersat.js';
 import { SINIR, BICIMLER } from './usersart.js';
-import { modelDoku } from './modeldoku.js';
+import { modelBirak, modelDoku } from './modeldoku.js';
+export { modelBirak };
 
 const KM = 0.001, MU_E = 398600.435507;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -156,10 +157,6 @@ export function ucgenSay(g) {
   let n = 0;
   g.traverse((o) => { if (!o.isMesh || !o.geometry) return; const G = o.geometry; n += (G.index ? G.index.count : (G.attributes.position ? G.attributes.position.count : 0)) / 3 * (o.isInstancedMesh ? o.count : 1); });
   return Math.round(n);
-}
-export function modelBirak(g) {
-  const doku = (t) => { t.dispose(); const d = t.source && t.source.data; if (d && typeof d.close === 'function') d.close(); };          // ImageBitmap'in belleği hemen (çöp toplayıcı beklenmez)
-  g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.skeleton) o.skeleton.dispose(); const m = o.material; for (const x of Array.isArray(m) ? m : m ? [m] : []) { for (const v of Object.values(x)) if (v && v.isTexture) doku(v); x.dispose(); } });
 }
 // Köşelerin gerçek sınır kutusu (m, model birimi). Kutunun sekiz köşesini döndürmek dönük parçada kutuyu büyütür, model istenenden küçük çizilirdi;
 // eksenlere oturan dönüşümde ikisi aynıdır, köşeler tek tek gezilmez

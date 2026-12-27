@@ -2,6 +2,7 @@
 // CelesTrak kuralı: aynı veri ziyaretçi başına 2 saatten sık indirilmez → yanıt tarayıcının Cache Storage'ında saklanır, ağ hatasında eski kopya kullanılır;
 // hata (ör. 403) alınırsa 2 saat hiç denenmez (çok hata IP engeline yol açar).
 import { gpKayit } from './gpdata.js';
+import { sureli } from './veriindir.js';
 
 const SAAT = 3600e3, TAZE_MS = 2 * SAAT;
 const DEPO = 'ls19-celestrak', AN = 'X-LS19-T';                                 // Cache Storage adı; saklanan yanıtın indirme anı (ms)
@@ -11,7 +12,7 @@ const gpCatUrl = (n) => `https://celestrak.org/NORAD/elements/gp.php?CATNR=${n}&
 export const PROXY_LABELS = ['CelesTrak kopyası'];
 // en çok bu kadar beklenir: CelesTrak bağlantıyı açık bırakıp yanıt vermezse yükleme asılı kalmasın (~7 MB yavaş bağlantıda da sığar)
 const LISTE_TIMEOUT_MS = 90e3, TEK_TIMEOUT_MS = 30e3;
-const KAYIT_YOK = 'güncel yörünge verisi yok', BEKLE = 'son denemede hata; 2 saat beklenir';
+const KAYIT_YOK = 'güncel yörünge verisi yok', NO_GP = /No GP data/i, BEKLE = 'son denemede hata; 2 saat beklenir';
 
 // ---------------------------------------------------------------- hatadan sonra bekleme
 const HATA_ANI = 'ls19.celestrak.hata';
@@ -21,9 +22,12 @@ function directFailed() {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   try { localStorage.setItem(HATA_ANI, String(Date.now())); } catch (e) { /* depolama kapalı */ }
 }
-const timeoutOpt = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
-async function directFetch(url, ms) {
-  try { return await fetch(url, timeoutOpt(ms)); } catch (e) { directFailed(); throw e; }
+// CelesTrak'ın yanıt metni. "No GP data" bir sunucu hatası değildir (kayıt yok), beklemeyi başlatmaz
+async function agdan(url, ms) {
+  let r, txt;
+  try { r = await fetch(url, sureli(ms)); txt = await r.text(); } catch (e) { directFailed(); throw new Error('uydu verisi hizmetine ulaşılamıyor'); }
+  if (!r.ok && !NO_GP.test(txt)) { directFailed(); throw new Error('HTTP ' + r.status); }
+  return txt;
 }
 
 // ---------------------------------------------------------------- tarayıcı önbelleği (isteğe bağlı: açılamazsa yalnız ağ)
@@ -40,37 +44,40 @@ async function depoya(cache, url, txt) {
 }
 const taze = ({ hit, an }) => hit && Date.now() - an < TAZE_MS;
 
-// ---------------------------------------------------------------- etkin uyduların tamamı
-// oku(metin, yaş): metni iş parçacığında çözer ve doğrular (SatLayer.oku); bozuk yanıt hata verir ve önbelleğe girmez
-export async function celestrakDirect(oku) {
-  const D = await depodan(GP_URL);
-  const eski = async (kaynak) => ({ ...await oku(await D.hit.text(), (Date.now() - D.an) / 1000), kaynak });
+// url'in metni: 2 saatten yeni kopya varsa ondan, yoksa CelesTrak'tan; istek başarısızsa eski kopya. oku(metin, yaş s) çözer ve doğrular: bozuk yanıt hata
+// verir ve önbelleğe girmez → [oku'nun sonucu, kaynak metni]
+async function celestrak(url, ms, oku) {
+  const D = await depodan(url), eski = async (kaynak) => [await oku(await D.hit.text(), (Date.now() - D.an) / 1000), kaynak];
   if (taze(D)) return eski('CelesTrak (tarayıcı önbelleği)');
   try {
     if (directBlocked()) throw new Error(BEKLE);
-    const r = await directFetch(GP_URL, LISTE_TIMEOUT_MS);
-    if (!r.ok) { directFailed(); throw new Error('HTTP ' + r.status); }
-    const txt = await r.text(), d = await oku(txt, 0);
-    await depoya(D.cache, GP_URL, txt);
-    return { ...d, kaynak: 'CelesTrak (doğrudan)' };
+    const txt = await agdan(url, ms), d = await oku(txt, 0);
+    await depoya(D.cache, url, txt);
+    return [d, 'CelesTrak (doğrudan)'];
   } catch (e) {
-    if (D.hit) return eski('CelesTrak (eski tarayıcı önbelleği)');
+    if (D.hit && !e.final) return eski('CelesTrak (eski tarayıcı önbelleği)');
     throw e;
   }
 }
+// etkin uyduların tamamı. oku(metin, yaş): metni iş parçacığında çözer (SatLayer.oku)
+export async function celestrakDirect(oku) {
+  const [d, kaynak] = await celestrak(GP_URL, LISTE_TIMEOUT_MS, oku);
+  return { ...d, kaynak };
+}
 
 // ---------------------------------------------------------------- tek uydu
+const kayitYok = () => Object.assign(new Error(KAYIT_YOK), { final: true });                      // kesin yanıt: başka yerden sorulmaz
 function oneRecord(arr, n) {
   const o = gpKayit(Array.isArray(arr) ? arr.find((x) => x && +x.NORAD_CAT_ID === n) : null);
-  if (!o) throw new Error(KAYIT_YOK);
+  if (!o) throw kayitYok();
   return o;
 }
 // vekilden; hizmet yoksa null (doğrudan denenir). Kaydın olmadığını yalnız vekilin JSON yanıtı söyler; JSON olmayan 404 (günlük kota dolunca gelen
 // sayfa, API'siz sunucu) hizmetin yokluğudur
-async function vekilden(n, v) {
+async function vekilden(n) {
   try {
-    const r = await fetch(`api/gp?catnr=${n}` + (v != null ? '&v=' + v : ''));
-    if (r.status === 404 && ((await r.json().catch(() => null)) || {}).hata === KAYIT_YOK) throw Object.assign(new Error(KAYIT_YOK), { final: true });
+    const r = await fetch(`api/gp?catnr=${n}`, sureli());
+    if (r.status === 404 && ((await r.json().catch(() => null)) || {}).hata === KAYIT_YOK) throw kayitYok();
     return r.ok ? oneRecord(await r.json(), n) : null;
   } catch (e) {
     if (e.final) throw e;
@@ -78,25 +85,16 @@ async function vekilden(n, v) {
   }
 }
 // CelesTrak'ın yanıtındaki kayıt. Atmosfere girmiş ya da izlenmeyen nesnede "No GP data found" der
-async function celestraktan(url, n) {
-  let r, txt;
-  try { r = await directFetch(url, TEK_TIMEOUT_MS); txt = await r.text(); } catch (e) { throw new Error('uydu verisi hizmetine ulaşılamıyor'); }
-  const yok = /No GP data/i.test(txt);
-  if (!r.ok && !yok) { directFailed(); throw new Error('HTTP ' + r.status); }
-  let arr = null;
-  try { arr = JSON.parse(txt); } catch (e) { throw new Error(yok ? KAYIT_YOK : 'beklenmeyen yanıt'); }
-  return { o: oneRecord(arr, n), txt };
+function kaydiOku(txt, n) {
+  let arr;
+  try { arr = JSON.parse(txt); } catch (e) { throw NO_GP.test(txt) ? kayitYok() : new Error('beklenmeyen yanıt'); }
+  return oneRecord(arr, n);
 }
 // tek uydu (NORAD) — etkin listede olmayan, görevi bitmiş ama hâlâ yörüngedeki yükler için: vekil (api/gp?catnr=) ya da tarayıcıdan CelesTrak
-export async function fetchGpCatnr(n, v = null) {
+export async function fetchGpCatnr(n) {
   n = +n;
   if (!(n > 0 && n < 1e6)) throw new Error('geçersiz NORAD numarası');
-  const vekil = await vekilden(n, v);
+  const vekil = await vekilden(n);
   if (vekil) return vekil;
-  const url = gpCatUrl(n), D = await depodan(url);
-  if (taze(D)) return oneRecord(await D.hit.json(), n);
-  if (directBlocked()) throw new Error(BEKLE);
-  const { o, txt } = await celestraktan(url, n);
-  await depoya(D.cache, url, txt);
-  return o;
+  return (await celestrak(gpCatUrl(n), TEK_TIMEOUT_MS, (txt) => kaydiOku(txt, n)))[0];
 }

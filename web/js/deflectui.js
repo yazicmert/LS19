@@ -24,8 +24,8 @@ const ITKI_ALANLARI = ['#dfMass', '#dfU', '#dfBeta', '#dfF', '#dfDays', '#dfGtM'
 const tikla = (id, is) => $(id).addEventListener('click', is);
 
 export class DeflectUI {
-  constructor({ world, asts, getT, setCam, ui }) {
-    Object.assign(this, { world, asts, getT, setCam, ui });
+  constructor({ world, asts, getT, setCam }) {
+    Object.assign(this, { world, asts, getT, setCam });
     this.target = null; this.cas = []; this.caSel = -1; this.pickSeq = 0;
     this.isci = new DfIsci(() => new Worker(new URL('./deflectwork.js', import.meta.url), workerOpts()));
     this.result = null; this.lastP = null; this.resLink = ''; this.girdiNo = 0;          // sonuç, onu veren ayarlar ve bağlantısı hep birlikte değişir

@@ -168,16 +168,17 @@ def cached(key, max_age, fetch, lock=None, force=False):
 
 
 # ---------------------------------------------------------------- CelesTrak
-def fetch_gp(group):
-    raw = http_get(f'https://celestrak.org/NORAD/elements/gp.php?GROUP={urllib.parse.quote(group)}&FORMAT=json', 90)
+def fetch_omm(url, timeout):
+    raw = http_get(url, timeout)
     arr = json.loads(raw)                            # CelesTrak veri değişmemişse düz metin döndürebilir
     if not isinstance(arr, list) or not arr:
         raise ValueError('beklenmeyen yanıt')
     return raw
 
 
-def celestrak(group, force=False):
-    return cached(f'gp_{group}.json', SOURCES['gp'][1], lambda: fetch_gp(group), force=force)
+def celestrak(group):
+    url = f'https://celestrak.org/NORAD/elements/gp.php?GROUP={urllib.parse.quote(group)}&FORMAT=json'
+    return cached(f'gp_{group}.json', SOURCES['gp'][1], lambda: fetch_omm(url, 90))
 
 
 def omm_columns(arr):
@@ -231,16 +232,9 @@ def celestrak_one(n):
 SUP_FILES = {'iss', 'starlink', 'oneweb', 'planet', 'gps', 'glonass', 'intelsat', 'ses', 'kuiper', 'ast', 'cpf'}
 
 
-def fetch_supgp(f):
-    raw = http_get(f'https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE={urllib.parse.quote(f)}&FORMAT=json', 120)
-    arr = json.loads(raw)
-    if not isinstance(arr, list) or not arr:
-        raise ValueError('beklenmeyen yanıt')
-    return raw
-
-
 def supgp(f):
-    return cached(f'sup_{f}.json', SOURCES['gp'][1], lambda: fetch_supgp(f))
+    url = f'https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE={urllib.parse.quote(f)}&FORMAT=json'
+    return cached(f'sup_{f}.json', SOURCES['gp'][1], lambda: fetch_omm(url, 120))
 
 
 # ---------------------------------------------------------------- JPL SBDB (asteroitler)
@@ -648,6 +642,8 @@ def horizons_fetch(cmd, start, stop, step):
         res = j.get('result') or ''
         if '$$SOE' in res:
             name = re.search(r'Target body name:\s*(.+?)\s{2,}', res)
+            if '$$EOE' not in res:
+                raise ValueError('Horizons tablosu yarım')              # kesik yanıt 12 saat önbellekte kalmasın (api/_ortak.js horizonsParse ile aynı)
             rows = []
             for line in res.split('$$SOE')[1].split('$$EOE')[0].strip().splitlines():
                 p = [x.strip() for x in line.split(',')]

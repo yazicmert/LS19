@@ -70,9 +70,7 @@ export class SaptirmaSahnesi {
     const A = this.A, T = this.dui.target, i = (A.index && A.index.get(T.des)) ?? T.i; if (A.sel !== i) A.select(i);
     const R = Math.max(0.05, (A.diam(i) || 0.3) / 2);
     if (!c.focus || c.focus.i !== i) { c.focus = { kind: 'ast', fn: (tt) => A.selPos(tt), R, i }; c.dist = Math.max(8 * R, 3); }
-    const [r] = A.helio(i, t), n = Math.hypot(...r), d = r.map((q) => -q / n);
-    const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
-    return { az: Math.atan2(d[1] * B1[1] + d[2] * B1[2], d[0]) + 0.7, el: sinirla(Math.asin(d[1] * B2[1] + d[2] * B2[2]) + 0.25, 1.2) };
+    return A.gunesliBakis(i, t);
   }
   // Dünya yakını: yakın geçişin yolu, yer eşzamanlı kuşak, Ay'ın yörüngesi
   gecisBakisi(c, t, goster) {

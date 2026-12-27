@@ -1,5 +1,5 @@
 # LS19 simülasyonunun Cloudflare Pages derlemesini doğrular (deploy/cloudflare/). Yayın YAPMAZ: Pages, GitHub bağlantısıyla kendisi derler
-# (docs/cloudflare-pages.md). Bu iş aynı derleme komutunu koşar ve çıktıyı gerçek Workers çalışma zamanında (workerd, `wrangler pages dev`)
+# (deploy/cloudflare/README.md). Bu iş aynı derleme komutunu koşar ve çıktıyı gerçek Workers çalışma zamanında (workerd, `wrangler pages dev`)
 # sahte kaynaklarla sınar: durağan dosyalar (MIME, önbellek, güvenlik başlıkları, 25 MiB / 20.000 dosya sınırı, SHA-256), API uyumluluğu,
 # doğrulama, önbellek, JPL sırası, kaynak hataları, sır yalıtımı, R2 arşivi, başsız Chromium'da uygulama. Sır kullanmaz; internete (Cloudflare'e
 # ya da veri kaynaklarına) istek atmaz (yalnız varlık paketleri GitHub Release'ten iner).

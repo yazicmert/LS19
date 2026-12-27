@@ -1,5 +1,5 @@
 // Canlı uydular: Dünya çevresi (CelesTrak aktif uydular, SGP4, ayrı iş parçacığı) ve Ay çevresi (JPL Horizons vektörleri).
-// Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (api/, Vercel) vekilinden gelir; tarayıcı CelesTrak/Horizons'a doğrudan erişemez (CORS).
+// Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (api/, Vercel) vekilinden gelir; CelesTrak'a doğrudan gitmek son çaredir, Horizons tarayıcıdan okunamaz (CORS).
 // Burada katmanın kendisi, seçim ve her kare; listenin yüklenmesi satload.js (doğrudan indirme satgp.js), Ay uyduları satmoon.js, arama ve kartlar satinfo.js.
 import * as THREE from 'three';
 import * as E from './engine.js';
@@ -52,7 +52,7 @@ export class SatLayer extends NoktaBulutu {
     this.soru = new IsciSoru(this.worker, 'uydu iş parçacığı çalışmadı');
     this.inst = new SatInstancer(scene); this.realIdx = new Map();
     this.models = new SatModels(scene); this.modelEntries = []; this.moonModelEntries = [];
-    this.tablo = this.gpTablo = null; this.gpNo = this.supNo = 0;
+    this.tablo = this.gpTablo = null; this.gpNo = this.supNo = this.kurSup = 0;
     this.extra = new Map(); this.yukNo = 0; this.bekleyen = [];             // etkin listede olmayan, sonradan eklenen uydular (yükler: geçmiş görevler)
   }
   onMsg(d) {
@@ -87,25 +87,20 @@ export class SatLayer extends NoktaBulutu {
   }
   familySizeM(id) { const i = this.indexOf(id); return i >= 0 && this.famKeys ? this.inst.sizeOf(this.famKeys[i]) : 0; }
   modelOf(id) { const o = this.recordOf(id); return o ? modelFor(id, o.OBJECT_NAME, +o.MEAN_MOTION) : modelFor(id); }
+  // çizilen boy (m): gerçek modeli varsa onunki, yoksa ailesininki
+  boyM(id) { const m = this.modelOf(id); return m ? m.size : this.familySizeM(id); }
   validAt(t) { return this.n > 0 && Math.abs(E.utcMsFromT(t) - this.epochMs) < VALID_DAYS * 86400000; }
 
-  // ---------------------------------------------------------------- konum: ICRF, earth.temeToIcrf (uydu iş parçacığı, model ve kamera odağıyla aynı dönüşüm)
-  konum(rec, t) {
-    const pv = S.propagate(rec, new Date(E.utcMsFromT(t)));
-    return pv && pv.position ? E.mv(EO.temeToIcrf(E.jdTdb(t)), [pv.position.x, pv.position.y, pv.position.z]) : null;
+  // Dünya uydusunun ICRF konumu (km) ya da null: seçim, takip, kamera odağı ve modeller hep bunu kullanır (iş parçacığıyla aynı TEME -> ICRF)
+  icrfOf(id, t) {
+    const rec = this.satrec(id), pv = rec && PS.propagate(rec, E.utcMsFromT(t));
+    return pv ? E.mv(EO.temeToIcrf(E.jdTdb(t)), pv.p) : null;
   }
-  selPos(t) { return this.konum(this.selRec, t); }
-  // model yerleşimi için konum: Dünya uyduları SGP4, Ay uyduları Horizons + Ay konumu
+  // model yerleşimi için konum; Ay uyduları Horizons + Ay konumu
   modelPos(e, t) {
-    if (e.m) {
-      const r = this.moonEnabled ? this.moonState(e.m, t) : null;
-      return r && E.add(E.moonPos(t), r);
-    }
-    const rec = this.satrec(e.id);
-    if (!rec) return null;
-    let p = null;
-    try { p = this.konum(rec, t); } catch (err) { return null; }
-    return p && Number.isFinite(p[0]) ? p : null;
+    if (!e.m) return this.icrfOf(e.id, t);
+    const r = this.moonEnabled ? this.moonState(e.m, t) : null;
+    return r && E.add(E.moonPos(t), r);
   }
 
   // i: listedeki sıra; geçersizse seçim kalkar
@@ -134,7 +129,7 @@ export class SatLayer extends NoktaBulutu {
     U.dt.value = t - this.tHesap; U.kay.value.set(-eye[0], -eye[1], -eye[2]); U.sunDir.value.set(...E.unit(E.sunPos(t))); U.obsView.value = this.obsView ? 1 : 0;
   }
   updateSelected(t, eye, camera, canvas, vis) {
-    const p = vis && this.sel >= 0 && this.selRec ? this.selPos(t) : null;
+    const p = vis && this.sel >= 0 && this.selRec ? this.icrfOf(this.selId, t) : null;
     if (!p) { this.seciliGizle(); return; }
     const id = this.ids[this.sel], arkada = ortulu(p, eye);                   // Dünya'nın ardında ya da (yerden bakışta) ufkun altında: ad yazılmaz
     if (arkada || (this.suppressLabel && this.suppressLabel(+id))) this.selLabel.style.display = 'none'; else placeScreenLabel(this.selLabel, p, eye, camera, canvas);
@@ -146,13 +141,13 @@ export class SatLayer extends NoktaBulutu {
   sampleSelOrbit(t) {
     const ms = E.utcMsFromT(t);
     this.selOrbitT = t; this.selOrbitPts = [];
-    for (const m of PS.turAnlari(this.selRec, ms)) { const q = this.selPos(t + (m - ms) / 1000); if (q) this.selOrbitPts.push(q); }
+    for (const m of PS.turAnlari(this.selRec, ms)) { const q = this.icrfOf(this.selId, t + (m - ms) / 1000); if (q) this.selOrbitPts.push(q); }
   }
   updateModels(t, eye, camera, canvas, vis, showMoon) {
     // her uydunun ailesinin modeli (InstancedMesh): yakın ~1500 uydu model, ötesi nokta · yerden bakışta kapalı
     const instOn = vis && !this.obsView && this.tHesap !== null, { position, vel } = this.geo.attributes;
     this.inst.update(position ? position.array : null, vel ? vel.array : null, t - this.tHesap, eye, camera, canvas.clientHeight, this.mask, this.groups, E.MU_E,
-      instOn, this.realIdx, (uid) => this.models.active(uid), (i) => this.modelPos({ id: +this.ids[i] }, t));
+      instOn, this.realIdx, (uid) => this.models.active(uid), (i) => this.icrfOf(this.ids[i], t));
     // gerçek 3B modeller: yalnız kamera bir modelli uyduya yaklaşınca yüklenir/çizilir (aileler hazır değilse tüm liste)
     this.models.setEntries([...(this.inst.ready ? this.inst.realNear : this.modelEntries), ...this.moonModelEntries]);
     if (vis || (showMoon && this.moonEnabled)) this.models.update(t, eye, (e, tt) => ((e.m ? showMoon : vis) ? this.modelPos(e, tt) : null), E.unit(E.sunPos(t)));

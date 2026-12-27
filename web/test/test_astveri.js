@@ -30,13 +30,22 @@ const EPOK = { epok: 2461200.5, n: 1, o: { '2024 XX': [2460000.5, 2, 2.01, 0.21,
   await import('../js/astwork.js'); const isci = globalThis.onmessage; const THREE = await import('three'), { AsteroidLayer } = await import('../js/asteroids.js');
   const A = new AsteroidLayer(new THREE.Scene(), el()), kur = async (f) => { for (let i = 0; i < 400 && !f(); i++) await bekle(5); return f(); }; let birak; epokBekle = new Promise((r) => { birak = r; });
   const r = await Promise.all([A.load('neo', 3), A.load('mb')]); await kur(() => A.n);
-  check('yükleme: iki küme iş parçacığında çözülüp birleşir; kaynak ve sayı bilinir', r.every((x) => x === true) && A.n === 8 && A.sets.neo.n === 5 && A.src.mb.kaynak === 'JPL SBDB' && A.info.status === 'hazır' && A.index.get('4') === 7 && A.bigLabels.length === 2, `${A.n} cisim`);
+  check('yükleme: iki küme iş parçacığında çözülüp birleşir; sayı bilinir', r.every((x) => x === true) && A.n === 8 && A.sets.neo.n === 5 && A.info.status === 'hazır' && A.index.get('4') === 7 && A.bigLabels.length === 2, `${A.n} cisim`);
   await A.loadSentry(); const g = [...A.geo.attributes.grp.array];
   check('gruplar: Sentry\'dekiler 0, sayılar tutar; groupOf ile aynı', J(g) === J([2, 0, 2, 2, 0, 4, 3, 4]) && g.every((x, i) => x === A.groupOf(i)) && J(A.counts) === J([2, 0, 3, 1, 2]), g.join());
   A.sel = A.index.get('99942'); A.combine(); birak(); await kur(() => A.n === 7);
   check('geç gelen epok dosyası uygulanır, seçim korunur', A.n === 7 && A.C.des[A.sel] === '99942' && A.C.ep0[2] === 2460000.5 && A.elementsOf(2).a === 2.01);
   A.pending = true; A.worker.postMessage({ cmd: 'prop', id: ++A.reqId, et: 8e8 }); await kur(() => A.tHesap === 8e8); const p = A.geo.attributes.position.array, h = A.helio(0, 0);
   check('konumlar yeni katalogdan hesaplanır', A.tHesap === 8e8 && !A.pending && p.length === 21 && p.every(Number.isFinite) && !!h);
+  { // gerçek şekil: yaklaşınca istenir, başka asteroit seçilince bırakılır, kendi ekseninde (gövde +Y) döner
+    A.shapes = { 433: { key: 'eros', req_km: 8 } }; A.damit = { q: 1000, m: {} }; A.dizin = true; let n = 0; const geo = new THREE.BufferGeometry(), E = await import('../js/engine.js'); E.setProvider({ sunPos: () => [-1.5e8, 0, 0], moonPos: () => [384400, 0, 0] }); let atildi = false; geo.addEventListener('dispose', () => { atildi = true; });
+    A.shapeGeometry = (sh) => { n++; if (!A.shapeGeo.has(sh.key)) A.shapeGeo.set(sh.key, { geo }); return geo; }; A.enabled = true; const cam = new THREE.PerspectiveCamera(50, 1.6, 1e-3, 1e10), cv = { clientWidth: 800, clientHeight: 500 };
+    const i = A.index.get('433'), t = 0; A.select(i); const p = A.geoPos(i, t), bak = (km, tt = t) => { const q = A.geoPos(i, tt); A.update(tt, [q[0] + km, q[1], q[2]], cam, cv, true); };
+    bak(1e6); const uzak = n; bak(1000); check('şekil modeli uzaktayken istenmez, yaklaşınca çizilir', uzak === 0 && n === 1 && A.rock.geometry === geo && A.rock.visible && Math.abs(A.rock.scale.x - 8) < 1e-9 && p.every(Number.isFinite), `${uzak} ${n}`);
+    const eks = (tt) => { bak(1000, tt); return new THREE.Vector3(0, 1, 0).applyQuaternion(A.rock.quaternion); }, a = eks(0), b = eks(5000), x = (tt) => { bak(1000, tt); return new THREE.Vector3(1, 0, 0).applyQuaternion(A.rock.quaternion); };
+    check('asteroit kendi ekseninde döner, ekseni yalpalamaz', a.distanceTo(b) < 1e-9 && x(0).distanceTo(x(5000)) > 0.1);
+    A.select(A.index.get('99942')); check('başka asteroit seçilince eski şekil bellekten atılır', atildi && !A.shapeGeo.size && A.rock.geometry === A.rockDefault && A.rockKey === null);
+    const B = A.gunesliBakis(i, t); check('güneşli yandan bakış açıları sonlu', Number.isFinite(B.az) && Math.abs(B.el) <= 1.2); }
   const no = A.birNo; A.onMsg({ type: 'birlesti', no: no - 1 }); check('eski birleştirme yanıtı sayılmaz', A.n === 7);
   durum = 503; check('HTTP hatası: yükleme başarısız, katalog durur', await A.load('neo') === false && A.n === 7 && A.kHata.neo && A.kume('neo').var && A.grupEksik(1) === null, J(A.kHata)); durum = 200;
   const M = new AsteroidLayer(new THREE.Scene(), el()); M.worker.postMessage = () => {}; const q = M.load('neo'); M.worker.onerror({}); check('çalışmayan iş parçacığı: yükleme başarısız biter, asılı kalmaz', await q === false && await M.load('mb') === false, M.info.status);

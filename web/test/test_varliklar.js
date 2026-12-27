@@ -18,7 +18,12 @@ check('indirenler: Vercel derlemesi (--site), CI (denetim, gecmis), npm run varl
   /varliklar\.mjs indir --site/.test(rd('../../vercel.json')) && /varliklar\.mjs indir/.test(rd('../../.github/workflows/denetim.yml')) && /varliklar\.mjs indir/.test(rd('../../.github/workflows/gecmis.yml'))
   && /"varliklar": "node tools\/varliklar\.mjs indir"/.test(rd('../../package.json')) && /def varliklari_hazirla/.test(rd('../sunucu.py')) && /sunucu\.py --varliklar/.test(rd('../../Dockerfile')));
 check('uydu modelleri .glb.gz: tarayıcı gzip imzasına bakıp DecompressionStream ile açar',
-  /fetchGlb\(`models\/sats\/\$\{key\}\.glb\.gz`\)/.test(rd('../js/satmodels.js')) && /buf\[0\] === 0x1f && buf\[1\] === 0x8b/.test(rd('../js/satmodels.js')));
+  /gzIndir\(`models\/sats\/\$\{key\}\.glb\.gz`\)/.test(rd('../js/satmodels.js')));
+{ const { gzIndir, indir } = await import('../js/veriindir.js'), zlib = await import('node:zlib'), gf = globalThis.fetch, veri = Buffer.from('glTF ağ'); let g, durum = 200;
+  globalThis.fetch = async () => new Response(g, { status: durum }); const al = async (b) => { g = b; return Buffer.from(await gzIndir('x')).equals(veri); };
+  check('gzip\'li dosya açılır; sunucunun kendisinin açtığı gövde olduğu gibi kalır', await al(zlib.gzipSync(veri)) && await al(veri));
+  durum = 502; g = '{"hata":"yoğun","ayrinti":"JPL"}'; const m = [await indir('x').catch((e) => e.message)]; g = '<html>'; m.push(await indir('x').catch((e) => e.message), await gzIndir('x').catch((e) => e.message)); globalThis.fetch = gf;
+  check('inmeyen dosya: vekilin hata metni, yoksa HTTP kodu', m.join('|') === 'yoğun: JPL|HTTP 502|x: 502', m.join('|')); }
 // paket açma: yalnız bildirimdeki dosyalar, özeti tutarsa; fazladan dosya (ör. web/js/app.js) kodun üzerine yazılamaz, sorunlu paketten hiçbir şey yazılmaz
 { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ls19t-')), kay = path.join(tmp, 'kay'), ozet = (s) => crypto.createHash('sha256').update(s).digest('hex');
   for (const [p, s] of [['web/textures/a.jpg', 'A'], ['web/js/app.js', 'KOTU'], ['tools/x.mjs', 'KOTU']]) { fs.mkdirSync(path.dirname(path.join(kay, p)), { recursive: true }); fs.writeFileSync(path.join(kay, p), s); }

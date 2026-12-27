@@ -8,7 +8,7 @@ import { briefOn } from './appbrif.js';
 import { clock, world } from './appekran.js';
 import { cinema } from './appfilm.js';
 import { ui, send } from './appfizik.js';
-import { initSky, skyEphHata, ensureSky, gokAni, skyT, skySrc, loadMoonSats, missionSrc } from './appgok.js';
+import { initSky, skyEphHata, ensureSky, gokAni, skyT, skySrc, missionSrc } from './appgok.js';
 import { ascent } from './appkalkis.js';
 import { SKY_CAM } from './appkamera.js';
 import { primed } from './appkare.js';
@@ -60,7 +60,7 @@ export function switchEngine(m) {                                       // missi
   if (m === 'sky') {
     if (!merkezde()) initSky();
     gokAni(tOfUtcMs(clock.nowMs()));
-    if (ensureSky(skyT)) { kaynagiBagla(skySrc); loadMoonSats(skyT); }       // değilse: o yılın kayıtları iniyor, ensureSky kurunca sağlayıcıyı kendisi bağlar
+    if (ensureSky(skyT)) kaynagiBagla(skySrc);       // değilse: o yılın kayıtları iniyor, ensureSky kurunca sağlayıcıyı kendisi bağlar
     if (S.skyui) S.skyui.setCamButtons(world.cam.mode);
     if (S.tracker) S.tracker.computePasses();
   } else if (missionSrc) {

@@ -1,10 +1,9 @@
 // Uydu arama, fareyle seçme ve bilgi kartı (satlayer.js'ten ayrıldı; SatLayer'a karıştırılır).
 import * as E from './engine.js';
-import * as EO from './earth.js';
 import * as PS from './passes.js';
 import { ekranaIzdusum } from './noktabulutu.js';
 import { fold } from './arama.js';
-import { modelFor } from './satmodels.js';
+import { epochMs } from './gpdata.js';
 import { FAMILIES } from './satfamilies.js';
 import { SAT_GROUPS } from './satgroups.js';
 import { loadHist, dataVersion, decayOf } from './decayhist.js';
@@ -66,7 +65,7 @@ export class SatInfo {
     const s = PS.stateAt(this.selRec, E.utcMsFromT(t));
     if (!s) return null;
     const o = this.selOmm;
-    return { name: this.names[this.sel], id: this.ids[this.sel], alt: s.alt, v: s.speed, periodMin: 1440 / o.MEAN_MOTION, inc: +o.INCLINATION, ecc: +o.ECCENTRICITY, epoch: o.EPOCH };
+    return { name: this.names[this.sel], id: this.ids[this.sel], alt: s.alt, v: s.speed, periodMin: 1440 / o.MEAN_MOTION, inc: +o.INCLINATION, ecc: +o.ECCENTRICITY };
   }
   // yeniden giriş tahmini: Çarpma sekmesiyle aynı hesap (geçmiş eğimiyle kalibrasyon dahil; decayhist.js). Kart sık yenilendiği için kayıt ve geçmiş
   // değişmedikçe sonuç saklanır; geçmiş ve F10.7 dosyaları ilk kartta istenir, inince tahmin kendiliğinden güncellenir.
@@ -86,11 +85,11 @@ export class SatInfo {
     const n = (+o.MEAN_MOTION) * 2 * Math.PI / 86400, a = Math.cbrt(E.MU_E / (n * n)), ecc = +o.ECCENTRICITY;
     const out = { name: o.OBJECT_NAME, norad: o.NORAD_CAT_ID, cospar: o.OBJECT_ID, group: SAT_GROUPS[this.groups[i]].name,
       periodMin: 1440 / o.MEAN_MOTION, inc: +o.INCLINATION, ecc, perigee: a * (1 - ecc) - E.R_E, apogee: a * (1 + ecc) - E.R_E,
-      epochAgeDays: (E.utcMsFromT(t) - Date.parse(o.EPOCH + 'Z')) / GUN_MS, launchYear: (o.OBJECT_ID || '').slice(0, 4),
-      decay: this.decayFor(this.gpRecord(id) || o), model: modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION),
+      epochAgeDays: (E.utcMsFromT(t) - epochMs(o)) / GUN_MS, launchYear: (o.OBJECT_ID || '').slice(0, 4),
+      decay: this.decayFor(this.gpRecord(id) || o), model: this.modelOf(o.NORAD_CAT_ID),
       family: FAMILIES[this.famKeys && this.famKeys[i]] || null, source: kaynakAdi(o) };
     // takip listesiyle aynı hesap: WGS-84 elipsoidine göre irtifa, enlem ve boylam; Dünya'nın gölgesi
-    if (st) { out.alt = st.alt; out.speed = st.speed; out.lat = st.lat; out.lon = st.lon; out.sunlit = st.sunlit; out.pos = E.mv(EO.temeToIcrf(E.jdTdb(t)), st.eci); }
+    if (st) { out.alt = st.alt; out.speed = st.speed; out.lat = st.lat; out.lon = st.lon; out.sunlit = st.sunlit; }
     out.orbitType = yorungeTuru(out, a);
     return out;
   }

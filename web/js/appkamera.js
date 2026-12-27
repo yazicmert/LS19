@@ -50,8 +50,7 @@ export function followSat(id, dist = 60) {
   let son = S.tracker.icrfOf(id, curT());
   if (!son) { S.skyui.toast(S.sats.byId ? tr('{0}: güncel yörünge verisi yok', S.tracker.name(id)) : tr('Uydu verisi henüz yüklenmedi.')); return; }
   const i = S.sats.indexOf(id); if (i >= 0) S.sats.select(i);
-  const mdl = S.sats.modelOf(id);                                   // gerçek modeli olan uydunun içine girilmesin
-  focusOn({ kind: 'sat', fn: (tt) => (son = S.tracker.icrfOf(id, tt) || son), R: (mdl ? mdl.size : S.sats.familySizeM(id)) / 2000 }, dist); S.skyui.setCamButtons('');
+  focusOn({ kind: 'sat', fn: (tt) => (son = S.tracker.icrfOf(id, tt) || son), R: S.sats.boyM(id) / 2000 }, dist); S.skyui.setCamButtons('');
 }
 export function lookAtSat(id) {
   setSkyCam('OBS');

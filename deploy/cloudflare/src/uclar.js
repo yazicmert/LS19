@@ -118,13 +118,14 @@ async function manifestAl(b) {
 }
 export const yayimManifesti = async (b) => (await manifestAl(b)).m;
 const kayitAl = (m, ad) => { const d = m && m.dosyalar[ad]; return d && /^[a-z0-9_]+-[0-9a-f]{12}\.json\.gz$/.test(d.dosya || '') && Number.isFinite(d.t) ? d : null; };
+const hazirMeta = (d) => ({ ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} });
 // dosya adı içerik özetini taşır: kayıt hiç değişmez, uzun süre tutulur. Gövde akış olarak geçer (asteroit kümesi gzip 2+ MB).
 async function hazirAkis(b, ad, d) {
   return akisli(b, { key: 'yayim:' + d.dosya, ttl: 30 * 86400, stale: 30 * 86400, bekle: b.o.yayimBekle, loader: async () => {
     const g = await getirAkis(b.o, b.o.cfVeri + d.dosya, { tries: 1, timeoutMs: 30000 });
     const uz = g.headers.get('content-length');
     if (uz !== null && Number(uz) !== d.bayt) { await g.body.cancel(); throw new Error(ad + ': boyut tutmuyor'); }
-    return { body: g.body, meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } };
+    return { body: g.body, meta: hazirMeta(d) };
   } });
 }
 const hazirYanit = (r, d, period) => akistan(r, { maxAge: Math.min(period, 3600), swr: 2 * period, headers: { ...zamanBasligi(d.t), 'X-LS19-Hazir': '1' } });
@@ -145,7 +146,7 @@ async function yerelKayit(b, ad) {
 async function yerelAkis(b, d) {
   const r = await b.o.varlik.fetch(new URL('/hazir/' + d.dosya, b.url));
   if (r.status !== 200 || !r.body) { await r.body?.cancel(); throw new Error('derleme kopyası yok'); }
-  return { body: r.body, katman: 'derleme', meta: { ct: 'application/json; charset=utf-8', enc: 'gzip', h: d.kaynak ? { 'X-LS19-Kaynak': encodeURIComponent(d.kaynak) } : {} } };
+  return { body: r.body, katman: 'derleme', meta: hazirMeta(d) };
 }
 // Hazır küme: elde olanların en yenisi. Sıra: manifestteki sürüm (Cache API'de ya da GitHub'da) → bu yalıtımın son sunduğu sürüm → derleme kopyası.
 // GitHub'a gitme sıklığını önbellek katmanının hata kaydı sınırlar (küme ve dosya başına; o.yayimBekle): bir kümenin arızası ötekileri ya da

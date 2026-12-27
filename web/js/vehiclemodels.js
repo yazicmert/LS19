@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { makeUpperStage } from './rocketmodels.js';
 import { israrla } from './israr.js';
 import { mergeByMaterial } from './meshmerge.js';
-import { modelIndir } from './modeldoku.js';
+import { modelBirak, modelIndir } from './modeldoku.js';
 
 const KM = 0.001;                        // m -> km
 // model malzemelerinin PBR değerleri [metalik, pürüzlülük] (kaynak: NASA modellerindeki Maya "blinn" malzemeleri, adlarıyla)
@@ -21,8 +21,6 @@ export const MODEL_KINDS = Object.keys(MODEL_PLACE);
 const golgeli = (g) => g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 // grubun model yuvası: dosyadan gelen (ya da yer tutan) parça; alevler ve iticiler onun kardeşleridir
 const slotOf = (g) => (g ? g.children.find((c) => c.userData.modelSlot) : null);
-// yer tutucuyu GPU'dan at (kopyalar aynı geometriyi paylaşır)
-const yuvayiAt = (old) => old.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material) o.material.dispose(); } });
 // dosya yoksa basit yedek geometri
 function yerTutucu(kind) {
   const lander = kind === 'lander', g = new THREE.Group();
@@ -77,7 +75,7 @@ export class VehicleModels {
       let inner = slotOf(src);
       if (!inner) { inner = new THREE.Group(); while (src.children.length) inner.add(src.children[0]); }       // çizimle kurulan kademe: parçalar doğrudan grupta
       inner.userData.modelSlot = true; degisti = true;
-      if (old) yuvayiAt(old);
+      if (old) modelBirak(old);
       holders[kind].forEach((g, i) => { const s = slotOf(g); if (!g || !s) return; g.remove(s); g.add(i ? inner.clone() : inner); });
       if (kind === 'orb' && this.flameO) this.flameO.position.z = this.place.orb.exitZ;                 // çizilen kademenin çanı modelinkinden kısa: alev çıkışa taşınır
     }

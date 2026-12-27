@@ -64,7 +64,7 @@ export class SaptirmaAdimlari {
       this.q = inp.value; res.replaceChildren();
       if (!hazir || !this.q.trim()) return;
       for (const i of this.A.search(this.q).slice(0, 5)) res.appendChild(this.bulunan(i));
-      if (!res.children.length) res.appendChild(not('Eşleşen asteroit yok'));
+      if (!res.children.length) res.appendChild(not(this.A.aramaNotu()));
     };
     let tm = null; inp.oninput = () => { this.q = inp.value; clearTimeout(tm); tm = setTimeout(find, 150); };
     body.append(row, res); if (this.q) find();

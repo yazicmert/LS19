@@ -6,8 +6,7 @@
 // model sürümü varsa (A/B/C) ilki eklenir. Birden çok nesne eşleşirse
 // hepsi aynı adı taşımalı (ör. MMS 1–4); en çok 8. Elle eşleştirme ve dışlama: tools/model/eslesme.json { "<klasör>": [NORAD…] | null }.
 // Ölçek: GCAT uzunluk/çap/açıklığın en büyüğü (m); yoksa model eklenmez. Yönelim varsayılan (inceleme sırasında satcatalog_oto.js'e rot eklenebilir).
-// Dönüşüm (tools/uydu_modelleri.mjs ile aynı): Draco çöz, tekrarları birleştir, ≥ 80 bin üçgende sadeleştir, dokular ≤ 1024 px WebP,
-// meshopt + nicemleme. Sınır: gzip'li ≤ 1,2 MB (aşarsa 40 bin üçgen / 512 px ile yeniden; yine aşarsa eklenmez).
+// Dönüşüm: cevir.mjs (tools/uydu_modelleri.mjs ile ortak). Sınır: gzip'li ≤ 1,2 MB (aşarsa 40 bin üçgen / 512 px ile yeniden; yine aşarsa eklenmez).
 //
 //   node tools/model/uydu.mjs [--en-cok N] [--kuru]   (--kuru: yalnız rapor, dosya yazmaz)
 // Çıktı: web/models/sats/<anahtar>.glb (varliklar.mjs paketle gzip'ler), web/js/satcatalog_oto.js (otomatik katalog), rapor.
@@ -15,16 +14,10 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { execSync } from 'child_process';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { dedup, weld, simplify, prune, textureCompress, quantize, flatten, join, reorder, instance } from '@gltf-transform/functions';
-import draco3d from 'draco3dgltf';
-import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
-import sharp from 'sharp';
+import { io, oku, uyduCevir } from './cevir.mjs';
 import { ROOT, ARA, UA, arg, var_, getText, csv, rapor } from './ortak.mjs';
 import { MODELS, modelFor } from '../../web/js/satcatalog.js';
 
-await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 const REPO = 'nasa/NASA-3D-Resources', SINIR = 1.2 * 1048576, EN_COK = +arg('--en-cok', 20), KURU = var_('--kuru');
 const OTO = path.join(ROOT, 'web/js/satcatalog_oto.js'), ESL = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/model/eslesme.json'), 'utf8'));
 const norm = (s) => String(s || '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
@@ -102,27 +95,7 @@ for (const [k, glb] of [...klasorler].sort()) {
 }
 
 // --- 4) dönüştür
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule(), 'meshopt.encoder': MeshoptEncoder });
-const PX = 'data:image/png;base64,' + (await sharp({ create: { width: 4, height: 4, channels: 3, background: { r: 170, g: 170, b: 170 } } }).png().toBuffer()).toString('base64');
-function yamaGlb(buf) {                                                 // dış (eksik) doku adresleri → gri piksel
-  const jl = buf.readUInt32LE(12), json = JSON.parse(buf.slice(20, 20 + jl).toString());
-  let ch = false; for (const im of json.images || []) if (im.uri && !im.uri.startsWith('data:')) { im.uri = PX; ch = true; }
-  if (!ch) return buf;
-  let s = Buffer.from(JSON.stringify(json)); s = Buffer.concat([s, Buffer.alloc((4 - s.length % 4) % 4, 0x20)]);
-  const rest = buf.slice(20 + jl), out = Buffer.alloc(20 + s.length + rest.length);
-  buf.copy(out, 0, 0, 12); out.writeUInt32LE(s.length, 12); out.writeUInt32LE(0x4E4F534A, 16); s.copy(out, 20); rest.copy(out, 20 + s.length); out.writeUInt32LE(out.length, 8);
-  return out;
-}
-async function cevir(ham, maxt, px) {
-  const doc = await io.readBinary(yamaGlb(ham));
-  doc.getRoot().listExtensionsUsed().filter((e) => e.extensionName === 'KHR_draco_mesh_compression').forEach((e) => e.dispose());
-  const say = () => { let t = 0; for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const i = p.getIndices(); t += (i ? i.getCount() : p.getAttribute('POSITION').getCount()) / 3; } return t; };
-  await doc.transform(dedup(), instance({ min: 3 }), flatten(), join(), weld());
-  const t0 = say(); if (t0 > maxt) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: maxt / t0, error: 0.02, lockBorder: false }));
-  await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [px, px], quality: 80 }), reorder({ encoder: MeshoptEncoder }), quantize());
-  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
-  return { glb: Buffer.from(await io.writeBinary(doc)), ucgen: Math.round(say()), ucgen0: Math.round(t0) };
-}
+async function cevir(ham, maxt, px) { const doc = await oku(ham), n = await uyduCevir(doc, maxt, px); return { glb: Buffer.from(await io.writeBinary(doc)), ...n }; }
 
 const eklendi = [], olmadi = [];
 if (KURU) rapor('Uydu adayları (kuru çalıştırma)', eklenecek.map((e) => `- ${e.klasor} → ${e.es.map((y) => `${y.ad} (${y.norad})`).join(', ')}, ${e.boy} m, anahtar \`${e.anahtar}\``).join('\n') || '- yok');

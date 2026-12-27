@@ -1,4 +1,4 @@
-// LS19 DAMIT asteroit şekilleri (DAMIT, CC BY 4.0) — tools/damit_paketle.py'nin Blender gerektirmeyen karşılığı, aynı çıktı biçimi:
+// LS19 DAMIT asteroit şekilleri (DAMIT, CC BY 4.0):
 // web/models/ast/damit/damit_NNN.bin.gz + damit.json (js/asteroids.js okur, test/test_damit.js doğrular).
 // LS19'un asteroit kümesindeki (SBDB: Dünya'ya yakınlar, ana kuşak H<13,5, Truvalılar H<13) her asteroit için DAMIT'teki en iyi model seçilir
 // (dışbükey olmayan > kalite > ölçeklenmiş boyut > yeni), ≤ 800 üçgene sadeleştirilir (meshoptimizer), hacim eşdeğeri yarıçap 1'e ölçeklenir,
