@@ -1,7 +1,7 @@
 // Kalkış rampası çevresinin OSM verisi iş parçacığında (osmbuildings.js, osmnature.js): karoların indirilmesi ve çözülmesi (MVT), bina çokgenleri,
 // doğa alanları ve bitki yerleşimi, bina geometrisi (duvar, çatı üçgenlemesi, normaller). Ana iş parçacığında bunlar kalkış sahnesi tamamlanırken
 // ~1–1,3 sn sürüyordu (docs/performans.md §19). Zemin yüksekliği ve uydu görüntüsünden renk ana iş parçacığında kalır; çokgen başına değer olarak gelir.
-//   { cmd: 'load', id, owner, site }                → { id, polys, tiles: [{ t, layers: { transportation_name } }], nature: { polys (su), plants (paketli) } }
+//   { cmd: 'load', id, owner, site, yerden }        → { id, polys, tiles: [{ t, layers: { transportation_name } }], nature: { polys (su), plants (paketli) } }
 //   { cmd: 'build', id, owner, exclude, y0s, rgbs } → { id, pos, col, fac, nrm } (Float32Array, aktarılır)
 //   { cmd: 'abort', owner }
 import * as THREE from '../lib/three.module.js';
@@ -15,7 +15,7 @@ globalThis.onmessage = async ({ data: d }) => {
   try {
     if (d.cmd === 'load') {
       const o = { ctl: new AbortController(), polys: [] }; owners.set(d.owner, o);
-      const r = await fetchOsm(d.site, (u, opt) => fetch(u, opt), o.ctl.signal);
+      const r = await fetchOsm(d.site, (u, opt) => fetch(u, opt), o.ctl.signal, d.yerden);
       if (o.ctl.signal.aborted) { postMessage({ id: d.id }); return; }                 // bekleyen söz çözülsün (yoksa kapanan kalkışın nesneleri bellekte kalır)
       o.polys = r.polys;
       const np = r.tiles.flatMap(({ t, layers }) => naturePolygons(layers, t, d.site)), plants = packPlants(scatter(np, 7));

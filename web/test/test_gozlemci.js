@@ -43,4 +43,35 @@ const THREE = await import('three'), { yerCiz, bakisCevir, bakisMetni } = await 
   yerCiz(w, null, gunes(-30)); check('alacakaranlıkta pozlama açılır, gece atmosfer çizilmez, çıkınca eskisi döner', k2 > 10 * k1 && !gece && w.atm.visible && w.earth.visible && !z.visible && w.atm.material.uniforms.atmK.value === 5.5 && yazi.dir2 === false);
   const c = { az: -0.01, el: 1.5, lookFn: () => 0 }; bakisCevir(c, 0, 1); check('bakış başucunu aşmaz, izleme bırakılır; yazıda yön 0–359°', c.el === 1.56 && c.lookFn === null && bakisMetni(c) === 'Bakış: K 359° · yükseklik 89°' && /K 0°/.test(bakisMetni({ az: -0.001, el: 0 })));
 }
-bitir('test_gozlemci', 16);
+
+// ---------------------------------------------------------------- seçilen yer (gozlemyeri.js, yerara.js, tracker.js)
+{
+  const { kutupAgi, yerY, gozYuksekligi } = await import('../js/gozlemyeri.js'), { dunyaNoktasi } = await import('../js/gozlemci.js'), { koordinatOku, yerBul } = await import('../js/yerara.js');
+  const { yerdenGorunur } = await import('../js/osmbuildings.js'), { ecfFromGeodetic } = await import('../js/geo.js'), { levelRect, levelXf, ZREF, LEVELS } = await import('../js/padground.js');
+  check('zemin: gözlemcinin altı düz, yamacın altındaki vadi alçakta, denizin dibi değil yüzeyi', yerY(900, 500, 5) === 0.25 && yerY(100, 500, 3000) === -399.75 && yerY(-2000, 40, 3000) === -39.75 && yerY(1.4, 40, 3000) === -39.75 && yerY(-430, -425, 3000) === 0.25);
+  const lat = 38.6, lon = 34.8, G = kutupAgi({ lat, lon, yon: 72, halka: 40, h0: 1000, heightAt: (la) => 1000 + (la - lat) * 1e4 }), kose = (k) => [...G.pos.subarray(3 * k, 3 * k + 3)], son = 1 + 39 * 72;
+  const [kx, ky, kz] = kose(1 + 25 * 72), dK = Math.hypot(kx, kz);
+  check('kutupsal ağ: ilk yön kuzey, kuzeye doğru yükselen arazi yükselir, son halka 300 km', Math.abs(kx) < 1 && kz < 0 && Math.abs(ky - 0.25 - dK / 111320 * 1e4 + dK * dK / 2 / 6378137) < 0.01 * dK / 11 && Math.abs(Math.hypot(...kose(son)) / 3e5 - 1) < 0.01);
+  let ters = 0; const A = new THREE.Vector3(), B = new THREE.Vector3(); for (let i = 0; i < G.idx.length; i += 3) { const [a, b, c] = [0, 1, 2].map((j) => new THREE.Vector3(...kose(G.idx[i + j]))); if (A.subVectors(b, a).cross(B.subVectors(c, a)).y <= 0) ters++; }
+  check('kutupsal ağ: bütün üçgenler yukarı bakar, köşe dışı dizin yok', ters === 0 && G.idx.reduce((a, x) => Math.max(a, x), 0) === G.pos.length / 3 - 1);
+  const r = levelRect(lat, lon, 14, 6), [s, ox, oy] = levelXf(r); check('görüntü gözlemcinin altında doğru karoda', LEVELS.includes(14) && ZREF === 18 && Math.abs((G.mxy[0] * s + ox) - (r.xc - r.x0)) < 1e-6 && Math.abs((G.mxy[1] * s + oy) - (r.yc - r.y0)) < 1e-6);
+  const kare = (x0, h, d) => ({ outer: [[x0, -30], [x0 + 60, -30], [x0 + 60, 30], [x0, 30]], holes: [], h, d });
+  check('göz: açıkta 10 m; içinde durulan ya da bitişik binanın çatısının üstü; uzaktaki kule etkilemez', gozYuksekligi([]) === 10 && gozYuksekligi([kare(-30, 40, 90)]) === 43 && gozYuksekligi([kare(20, 25, 39)]) === 28 && gozYuksekligi([kare(400, 200, 430)]) === 10);
+  check('uzaktaki alçak bina elenir, kule kalır', yerdenGorunur({ d: 1500, h: 3 }) && !yerdenGorunur({ d: 6000, h: 12 }) && yerdenGorunur({ d: 6000, h: 60 }));
+  // Dünya'ya dokunma: gerçek kamerayla ekrana düşürülen yer aynı enlem ve boylama döner; boşluğa dokununca null
+  const M = E.earthIcrfToItrf(1e8), cam = new THREE.PerspectiveCamera(50, 1.6, 1, 1e6), g = ecfFromGeodetic(-33.9, 18.4), yon = E.mtv(M, g.map((x) => x / Math.hypot(...g))), eye = yon.map((x, k) => x * 30000 + [900, -1500, 700][k]), earth = { position: new THREE.Vector3(...eye).negate() };
+  cam.lookAt(earth.position); cam.updateMatrixWorld(); const p = new THREE.Vector3(...yon.map((x, k) => x * E.R_E - eye[k])).project(cam), b = dunyaNoktasi({ camera: cam, earth }, p.x, p.y, M);
+  check('Dünya\'ya dokunma: aynı enlem, boylam (güney yarımküre); boşlukta null', Math.abs(b.lat + 33.9) < 1e-3 && Math.abs(b.lon - 18.4) < 1e-3 && dunyaNoktasi({ camera: cam, earth }, 0.98, 0.98, M) === null, JSON.stringify(b));
+  const k = (x) => JSON.stringify(koordinatOku(x)); check('koordinat yazımı', k('41.01, 28.97') === '{"lat":41.01,"lon":28.97}' && k('41,01 28,97') === k('41.01;28.97') && k('−33,9 18') === '{"lat":-33.9,"lon":18}' && k('95 10') === 'null' && k('Van') === 'null' && k('41.01') === 'null');
+  let adr = ''; const ara = (j, ok = true) => (u) => { adr = u; return Promise.resolve({ ok, status: ok ? 200 : 500, json: async () => j }); };
+  const [y] = await yerBul('Kars & çevresi', { fetchFn: ara({ results: [{ name: 'Kars', latitude: 40.6, longitude: 43.1, elevation: 1755, timezone: 'Europe/Istanbul', admin1: 'Kars', country: 'Türkiye' }] }) });
+  check('yer araması: ad, yükseklik (km), dilim; sonuç yoksa boş; hata fırlatılır; koordinat ağa çıkmaz', y.h === 1.755 && y.tz === 'Europe/Istanbul' && y.ek === 'Türkiye' && new URL(adr).searchParams.get('name') === 'Kars & çevresi' && !(await yerBul('x', { fetchFn: ara({}) })).length
+    && (await yerBul('x', { fetchFn: ara({}, false) }).catch((e) => e.message)) === 'HTTP 500' && (await yerBul('1 2', { fetchFn: null }))[0].h === null);
+  const L2 = await yerBul('kars', { fetchFn: ara({ results: ['Karşıyaka', 'Kars'].map((name) => ({ name, latitude: 1, longitude: 2 })) }) }); check('tam ad eşleşmesi önce gelir', L2[0].name === 'Kars' && L2[0].h === null);
+  const { Tracker } = await import('../js/tracker.js'), T = Object.assign(Object.create(Tracker.prototype), { passes: [], n: [], onChange(ne) { this.n.push(ne); } });
+  T.setObserver({ name: 'Haritadan seçilen yer', lat: 40, lon: 69 }); T.yeriTamamla({ lat: 1, lon: 2 }, { tz: 'UTC', h: 3 }); const once = T.observer;
+  T.yeriTamamla(once, { h: 0.3384 }); T.yeriTamamla(once, { tz: 'Asia/Tashkent' }); T.yeriTamamla(once, { h: 9, tz: 'UTC' });
+  check('bilinmeyen yükseklik ve dilim bir kez tamamlanır; başka yerin bilgisi karışmaz', once.h === 0 && !once.tz && T.observer.h === 0.338 && T.observer.tz === 'Asia/Tashkent' && T.n.length === 3);
+  T.setObserver({ name: 'Özel konum', lat: 40, lon: 69, h: 0 }); T.yeriTamamla(T.observer, { h: 0.3 }); check('kullanıcının yazdığı yükseklik değişmez', T.observer.h === 0);
+}
+bitir('test_gozlemci', 28);

@@ -23,7 +23,7 @@ export const WX_SOURCES = [
 // cloud_cover_low/mid/high ve visibility: kalkış canlandırmasının bulut katmanları ve pusu (clouds.js)
 export const HOURLY = ['temperature_2m', 'precipitation', 'precipitation_probability', 'weather_code', 'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility', 'wind_speed_10m', 'wind_gusts_10m', 'wind_speed_120m', 'cape', 'wind_speed_250hPa'];
 const FORECAST_DAYS = 16, PAST_DAYS = 92;
-const DAY = 86400000;
+const DAY = 86400000, API = 'https://api.open-meteo.com/v1/forecast?';
 
 // istenen an (ms) için tahmin kapsamı: 'forecast' | 'past' | 'none' (+ neden)
 export function coverage(tMs, nowMs = Date.now()) {
@@ -35,7 +35,7 @@ export function weatherUrl(lat, lon, tMs, nowMs = Date.now()) {
   const past = tMs < nowMs ? Math.min(PAST_DAYS, Math.ceil((nowMs - tMs) / DAY) + 1) : 0;
   const q = new URLSearchParams({ latitude: lat.toFixed(4), longitude: lon.toFixed(4), hourly: HOURLY.join(','), wind_speed_unit: 'kn', timezone: 'UTC',
     forecast_days: String(FORECAST_DAYS), ...(past ? { past_days: String(past) } : {}) });
-  return 'https://api.open-meteo.com/v1/forecast?' + q;
+  return API + q;
 }
 // önceki saati anlatan değişkenler: tMs'i içeren saat, tMs'ten sonraki ilk saat etiketindedir
 const ONCEKI_SAAT = new Set(['precipitation', 'precipitation_probability', 'wind_gusts_10m']);
@@ -89,19 +89,34 @@ export const STATUS_TR = { go: 'Uygun', risk: 'Riskli', nogo: 'Uygun değil', na
 
 // tarayıcı: rampa + an için saatlik veri (aynı istek bir saat bellekten). Dönüş: { h, kind } | { why }
 // Kota dolunca (HTTP 429) Open-Meteo'nun söylediği süre boyunca hiçbir rampa için yeniden istenmez: günlük pencere taraması 7 fırsatı sırayla sorar.
-const cache = new Map();
+const cache = new Map();                               // adres → { p, bit }; bit'e (ms) dek geçerli
 let kota = 0;                                          // bu ana (ms) dek istek yok
 const KOTA_WHY = 'Open-Meteo istek sınırı doldu; daha sonra yeniden dene';
 const kotaSonu = (reason, now) => (/daily/i.test(reason) ? (Math.floor(now / DAY) + 1) * DAY : /hourly/i.test(reason) ? (Math.floor(now / 3600000) + 1) * 3600000 : now + 60000);
+async function sor(url, bit, nowMs, fetchFn) {
+  for (const [k, c] of cache) if (c.bit <= nowMs) cache.delete(k);                      // geçen saatin tahminleri birikmesin
+  let c = cache.get(url);
+  if (!c && nowMs < kota) return { why: KOTA_WHY };
+  if (!c) {
+    const p = fetchFn(url).then(async (r) => { const j = await r.json().catch(() => ({})); if (r.status === 429) { kota = kotaSonu(j.reason, nowMs); throw new Error('429'); } if (!r.ok || j.error) throw new Error(j.reason || 'HTTP ' + r.status); return j; });
+    cache.set(url, c = { p, bit }); p.catch(() => cache.delete(url));
+  }
+  try { return { data: await c.p }; } catch (e) { return { why: e.message === '429' ? KOTA_WHY : 'Open-Meteo: ' + hataMetni(e).slice(0, 80) }; }
+}
+// bir yerin şu anki havası (yerden bakış, gozlemyeri.js): { h: anlık değerler (clouds.js cloudState adlarıyla), tz: yerin saat dilimi } | { why }.
+// Konum ~1 km'ye yuvarlanarak sorulur: hava modeli zaten daha kaba, ziyaretçinin tam yeri gitmez. Yağış ölçüm aralığından saatliğe çevrilir
+const ANLIK = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility', 'precipitation', 'temperature_2m'];
+export async function canliHava(lat, lon, { nowMs = Date.now(), fetchFn = (u) => fetch(u) } = {}) {
+  const q = new URLSearchParams({ latitude: lat.toFixed(2), longitude: lon.toFixed(2), current: ANLIK.join(','), timezone: 'auto', forecast_days: '1' });
+  const { data, why } = await sor(API + q, nowMs + 10 * 60000, nowMs, fetchFn), c = data && data.current;
+  if (!c) return { why: why || 'bu saat için veri yok' };
+  return { h: { ...c, precipitation: Number.isFinite(c.precipitation) ? c.precipitation * 3600 / (c.interval || 3600) : null }, tz: data.timezone };
+}
 export async function launchHour(lat, lon, tMs, { nowMs = Date.now(), fetchFn = (u) => fetch(u) } = {}) {
   const cov = coverage(tMs, nowMs);
   if (cov.kind === 'none') return { why: cov.why };
-  const url = weatherUrl(lat, lon, tMs, nowMs), saat = Math.floor(nowMs / 3600000), key = url + '|' + saat;
-  for (const k of cache.keys()) if (!k.endsWith('|' + saat)) cache.delete(k);          // geçen saatin tahminleri birikmesin
-  let p = cache.get(key);
-  if (!p && nowMs < kota) return { why: KOTA_WHY };
-  if (!p) { p = fetchFn(url).then(async (r) => { const j = await r.json().catch(() => ({})); if (r.status === 429) { kota = kotaSonu(j.reason, nowMs); throw new Error('429'); } if (!r.ok || j.error) throw new Error(j.reason || 'HTTP ' + r.status); return j; }); cache.set(key, p); p.catch(() => cache.delete(key)); }
-  let data; try { data = await p; } catch (e) { return { why: e.message === '429' ? KOTA_WHY : 'Open-Meteo: ' + hataMetni(e).slice(0, 80) }; }
+  const { data, why } = await sor(weatherUrl(lat, lon, tMs, nowMs), (Math.floor(nowMs / 3600000) + 1) * 3600000, nowMs, fetchFn);
+  if (why) return { why };
   const h = hourAt(data, tMs); if (!h) return { why: 'bu saat için veri yok' };
   return { h, kind: cov.kind };
 }

@@ -35,7 +35,7 @@ function dokunusuIzle() {
 }
 function kareHali() {
   return sahneHali({ kart: kart(), akiyor: KARE_TAM || !!revealAt || !!(exporter && exporter.busy) || cinema.on || ascent.active || world.akiyor, brifing: !!briefOn(), gorev: S.MODE === 'mission', ucuyor: S.running, bitti: !!(S.latest && S.latest.done),
-    merkez: merkezde(), kamera: world.cam.mode, uzaklik: world.cam.dist });
+    merkez: merkezde(), kamera: world.cam.mode, uzaklik: world.cam.dist, yerde: world.cam.mode === 'OBS' && !!world.gozlemYeri && world.camera.fov > 30 });
 }
 
 function frame(now) {

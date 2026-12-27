@@ -21,7 +21,7 @@ import { labui, openLab } from './appalan.js';
 import { briefs } from './appbrif.js';
 import { world, curT, clock, narrowScreen, canvas } from './appekran.js';
 import { ui } from './appfizik.js';
-import { obsPose, focusOn, setSkyCam, lookAtSat, lookAtGok, gokYeri, followSat } from './appkamera.js';
+import { obsPose, focusOn, setSkyCam, lookAtSat, lookAtGok, gokYeri, followSat, yereGit, yerSec } from './appkamera.js';
 import { gov, scaleDots } from './appkare.js';
 import { merkezde, goruntuGunu } from './appmotor.js';
 import { tOfUtcMs } from './appzaman.js';
@@ -52,7 +52,7 @@ export function initSky() {
   S.sats.models.onLoad = modelBildirimi;
   S.sats.onData = () => { if (S.tracker) S.tracker.computePasses(true); if (S.VIEW === 'lab' && labui.page === 'carpma') impactui.refresh(); };            // Çarpma riski deneyi açıkken katalog yenilenirse liste yeni veriyle yeniden hesaplanır
   firlatmaTakvimi();
-  world.obsPose = obsPose;
+  world.obsPose = obsPose; world.yerBilgi = (yer, b) => S.tracker.yeriTamamla(yer, b);
   // katmanların programları veri gelmeden derlensin: ilk gökyüzü karesinde, ışık ve gölge durumu kurulduktan sonra (program anahtarına girer; görev motorunun
   // ışıklarıyla derlenen program gökyüzünde kullanılmıyordu). Gökyüzüyle açılışta bu örtünün altında olur. Aile modelleri yüklenince sıraya eklenir.
   skyWarm = [S.sats.points, S.asts.points];
@@ -68,7 +68,7 @@ function gokKatmanlari() {
   S.astui = new AstUI({ world, asts: S.asts, ui, getT: curT, focusOn, setCam: setSkyCam, openLab });
   deflect = new DeflectUI({ world, asts: S.asts, getT: curT, setCam: setSkyCam }); S.astui.deflect = deflect; deflect.onCatalog();
   S.tracker = new Tracker(world.scene, $('#labels'), S.sats);
-  S.skyui = new SkyUI({ clock, tracker: S.tracker, sats: S.sats, asts: S.asts, setSkyCam, lookAt: lookAtSat, follow: followSat, gokBak: lookAtGok, gokAni: gokEfemerisi });
+  S.skyui = new SkyUI({ clock, tracker: S.tracker, sats: S.sats, asts: S.asts, setSkyCam, lookAt: lookAtSat, follow: followSat, gokBak: lookAtGok, gokAni: gokEfemerisi, yereGit, yerSec });
   impactui = new ImpactUI({ sats: S.sats, asts: S.asts, astui: S.astui, follow: followSat });
 }
 // gözlemci listesi (skyui.js renderGok) için ms anının efemerisi; ilk gökyüzü karesinden önce null

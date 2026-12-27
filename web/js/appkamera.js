@@ -2,6 +2,8 @@
 import * as E from './engine.js';
 import { S } from './appstate.js';
 import { attachCanvasInput } from './canvasinput.js';
+import { dunyaNoktasi } from './gozlemci.js';
+import { $ } from './uiutil.js';
 import * as PS from './passes.js';
 import { t as tr } from './i18n.js';
 import { tarih, saat, fark } from './gecissaati.js';
@@ -33,7 +35,7 @@ export function focusOn(focus, dist) {
 export function obsPose(t) {
   // gerçek gözlemci: WGS-84 noktası ve jeodezik dikey (geçiş tablosunun az/el'iyle aynı geometri). Gözlemci kipinde Dünya küresi çizilmez.
   const { eye, up, east } = S.tracker.obsTrue(t);
-  return { eye, up, east };
+  return { eye, up, east, yer: S.tracker.observer };
 }
 export function setSkyCam(mode) {
   if (S.MODE !== 'sky' || merkezde()) setWorkspace('sky');
@@ -66,6 +68,23 @@ export function lookAtGok(i) {
   setSkyCam('OBS');
   world.cam.lookFn = (tt) => { const p = gokYeri(i, tt), { eye, up } = obsPose(tt); return E.dot(E.sub(p, eye), up) > 0 ? p : null; };
 }
+// seçilen yere git: gözlemci orada durur, görünüm yerden bakışa geçer
+export function yereGit(o) { if (S.tracker.setObserver(o)) setSkyCam('OBS'); }
+// Dünya'ya dokunarak yer seçme: açıkken ilk dokunuş (sürükleme değil) seçer, Esc ya da aynı düğme vazgeçer
+let yerSecimi = false;
+export const yerSeciliyor = () => yerSecimi;
+export function yerSec(ac) {
+  yerSecimi = ac && !yerSecimi; document.body.classList.toggle('yer-secimi', yerSecimi); $('#obsHarita').setAttribute('aria-pressed', yerSecimi);
+  if (yerSecimi) { setSkyCam('EARTH'); S.skyui.paneliCek(); S.skyui.toast('Dünya’yı döndür, görmek istediğin yere dokun. Vazgeçmek için aynı düğmeye yeniden bas.'); }
+}
+// tuvaldeki nokta (piksel) → seçim açıksa true; Dünya'nın dışına dokunulursa seçim sürer
+function yerSecildi(mx, my) {
+  if (!yerSecimi) return false;
+  if (S.MODE !== 'sky' || merkezde() || world.cam.mode === 'OBS') { yerSec(false); return false; }          // bu arada başka görünüme geçildi
+  const g = dunyaNoktasi(world, mx / canvas.clientWidth * 2 - 1, 1 - my / canvas.clientHeight * 2, E.earthIcrfToItrf(curT()));
+  if (g) { yerSec(false); yereGit({ name: 'Haritadan seçilen yer', lat: +g.lat.toFixed(4), lon: +g.lon.toFixed(4) }); }
+  return true;
+}
 // uydu şimdi görünmüyor: bir sonraki geçişi söylenir
 function ufukAltinda(id) {
   const np = S.tracker.passes.find((p) => p.id === +id && p.rise && p.rise.ms > Date.now()), yer = S.tracker.observer;
@@ -73,5 +92,5 @@ function ufukAltinda(id) {
 }
 export function kurKamera() {
   document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => setCam(b.dataset.cam)));
-  attachCanvasInput(canvas, { world, ui, curT, focusOn, followSat, lookAtSat, setCam, setSkyCam });                 // fare: sürükle döndür, tekerlek yakınlaştır
+  attachCanvasInput(canvas, { world, ui, curT, focusOn, followSat, lookAtSat, setCam, setSkyCam, yerSecildi });                 // fare: sürükle döndür, tekerlek yakınlaştır
 }
