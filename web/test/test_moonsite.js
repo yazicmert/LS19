@@ -49,7 +49,7 @@ makeLive(SPK, PCK, eo, tStart);
   const main = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'scenelabels.js', 'scenefx.js', 'camerarig.js', 'cinema.js', 'cinerig.js', 'cineplan.js', 'cineoverlay.js', 'ui.js', 'missionform.js', 'designinfo.js', 'missionlog.js', 'missioncharts.js', 'hud.js', 'flighttools.js', 'controlpanel.js', 'controlrows.js', 'controldraw.js', 'app.js', 'worker.js', ...DESIGN_PARTS];
   const leak = main.filter((f) => /import \{[^}]*\b(SITE_LAT|SITE_LON|R_SITE|siteIcrf|siteMe)\b[^}]*\} from '\.\/mission\.js'/.test(rd(f)));
   check(leak.length === 0, 'hiçbir modül iniş yerini mission.js\'in Apollo 11 sabitlerinden almaz' + (leak.length ? ': ' + leak : ''));
-  const mis = rd('mission.js').split('export class Mission')[1].split('\n').filter((l) => /\b(R_SITE|siteIcrf)\b/.test(l) && !/^\s*\/\//.test(l));
+  const mis = (rd('mission.js').split('export class Mission')[1] + '\n' + ['att', 'tli', 'halo', 'sep', 'mcc', 'loi', 'lunar', 'zem', 'opt', 'touch', 'live'].map((k) => rd(`mission${k}.js`)).join('\n')).split('\n').filter((l) => /\b(R_SITE|siteIcrf)\b/.test(l) && !/^\s*\/\//.test(l));
   check(mis.length === 0, 'Mission içindeki tüm kullanım this.site üzerinden' + (mis.length ? ': ' + mis[0].trim().slice(0, 80) : ''));
   check(/world\.setMoonSite\(setViewSite\(d\.design\)\)/.test(appSrc()) && /validSite\(d\.cfg\.moonSite\) !== DEFAULT_SITE/.test(rd('worker.js')) && /seq !== this\.terrainSeq/.test(rd('siteterrain.js')) && /siteDir\.value\.set/.test(rd('siteterrain.js')),
     'app.js görüntülenen yeri ve araziyi görev hazır olunca günceller; worker hazır tasarımı yalnız Apollo 11\'de kullanır; sahne eski arazi yüklemesini atar, deliği taşır');
