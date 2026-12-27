@@ -56,7 +56,7 @@ check('hızlı hedefler panelinkilerle aynı (Apophis, Bennu, Didymos, 2024 YR4)
 }
 
 // ---------------------------------------------------------------- 2) arayüz sözleşmesi
-const br = read('js/brifsaptirma.js'), dui = read('js/deflectui.js'), work = read('js/deflectwork.js'), app = read('js/app.js'), html = read('index.html'), css = read('css/brifing.css');
+const br = read('js/brifsaptirma.js'), dui = read('js/deflectui.js'), work = ['work', 'target', 'window'].map((ad) => read(`js/deflect${ad}.js`)).join('\n'), app = read('js/app.js'), html = read('index.html'), css = read('css/brifing.css');
 check('ortak brifing kabuğunun alt sınıfı (kart, öneri, gerekçe, işaretler, kamera kabuktan)', /export class DeflectBrief extends BriefShell/.test(br) && /super\(host, \{ id: 'saptirma'/.test(br) && !/setViewOffset/.test(br));
 check('hesap deneyin kendi motorunda: hedef, tarama, geçiş yolu, fırlatma penceresi ve saptırma DeflectUI üzerinden (panel aynı durumu gösterir)',
   /this\.dui\.setTarget\(i\)/.test(br) && /D\.selectCa\(k\)/.test(br) && /D\.requestPath\(\)/.test(br) && /D\.intercepts\(this\.h\.rockets\(\)/.test(br) && /D\.useIntercept\(b, this\.sel\.rocket\)/.test(br) && /D\.compute\(\)/.test(br));

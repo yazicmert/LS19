@@ -149,8 +149,8 @@ except K.Hata as e: print('HATA', e); sys.exit(1)`, JSON.stringify(plan)], { enc
   check('küme yazımı: yarıda kalan yazma eski dosyalara dokunmaz; tamamlanınca yalnız kümede olmayan yıl dosyası silinir', !!h && eskisi === 'eski' && dolu() === './baska.json ./launchdb.json ./payloads/1957.json ./payloads/not.txt' && fs.readFileSync(path.join(v, 'payloads/1957.json'), 'utf8') === 'yeni');
   check('fırlatma veritabanı denetimi: bugünkü sayılar geçer; boş, küçülen ve yüksüz tablo durdurulur', !firlatmaSorunlari({ firlatma: 7430, yuk: 32100, yuksuz: 0 }, { firlatma: 7419, yuk: 31991 }).length && firlatmaSorunlari({ firlatma: 0, yuk: 0, yuksuz: 0 }, null).length === 2
     && firlatmaSorunlari({ firlatma: 7430, yuk: 20000, yuksuz: 0 }, { firlatma: 7419, yuk: 31991 }).length === 1 && firlatmaSorunlari({ firlatma: 7430, yuk: 32100, yuksuz: 5000 }, null).length === 1);
-  const src = fs.readFileSync(KOK + 'tools/firlatma_db.mjs', 'utf8');
-  check('firlatma_db.mjs denetimden önce hiçbir şey yazmaz', src.indexOf('firlatmaSorunlari({') < src.indexOf('kumeYaz(VERI') && !/writeFileSync|unlinkSync/.test(src));
+  const src = fs.readFileSync(KOK + 'tools/firlatma_db.mjs', 'utf8'), parcalar = ['gcat', 'liste', 'yuk', 'durum', 'wiki', 'aile'].map((ad) => fs.readFileSync(KOK + `tools/firlatma_${ad}.mjs`, 'utf8')).join('\n');
+  check('firlatma_db.mjs denetimden önce hiçbir şey yazmaz', src.indexOf('firlatmaSorunlari({') < src.indexOf('kumeYaz(VERI') && !/writeFileSync|unlinkSync/.test(src + parcalar));
   const d = path.join(TMP, 'model'), kotu = ['../x.bin', '%2e%2e/%2e%2e/tools/x.mjs', '/etc/x', 'https://a/b.bin', 'a/../../x', '..%5cx', '%', 'file:x', '.'], red = await Promise.all(kotu.map((u) => hata(() => bagliYol(d, u))));
   check('glTF bağlı dosyası model klasöründen çıkamaz; olağan yollar çözülür', red.every(Boolean) && bagliYol(d, 'doku/kap%C4%B1.png') === path.join(d, 'doku/kapı.png') && bagliYol(d, 'a.bin') === path.join(d, 'a.bin') && /bagliYol\(dir, u\)/.test(fs.readFileSync(KOK + 'tools/model/arac.mjs', 'utf8')), red.join());
 }
