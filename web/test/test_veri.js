@@ -6,6 +6,7 @@ import { check, bitir, okuJson } from './denetim.js';
 import { MODELS } from '../js/satcatalog.js';
 import { OTO } from '../js/satcatalog_oto.js';
 import { LUNAR_SITES } from '../js/moonsite.js';
+import { appSrc } from './appsrc.js';
 
 const WEB = new URL('../', import.meta.url), oku = (p) => fs.readFileSync(new URL(p, WEB), 'utf8'), GUN = 864e5;
 const arada = (x, a, b) => Number.isFinite(x) && x >= a && x <= b, ilk = (L, n = 5) => (L.length ? ': ' + L.slice(0, n).map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' · ') : '');
@@ -65,7 +66,7 @@ const norad = new Map(), cift = [];
   check(`asteroit şekilleri: ${Object.keys(k).length} katalog ve ${parca.size} DAMIT parça dosyası yerinde, kaynak ve boyut yazılı${ilk([...yok, ...yokP.map(String)])}`, !yok.length && !yokP.length); }
 
 // ---------------------------------------------------------------- görev verisi
-{ const D = okuJson('../data/designs_default.json'), d = okuJson('../data/design_default.json'), P = okuJson('../data/pads.json').pads.find((p) => p.id === 4), app = /const DEFAULT_DATE = '([\d-]+)'/.exec(oku('js/app.js'))[1];
+{ const D = okuJson('../data/designs_default.json'), d = okuJson('../data/design_default.json'), P = okuJson('../data/pads.json').pads.find((p) => p.id === 4), app = /const DEFAULT_DATE = '([\d-]+)'/.exec(appSrc())[1];
   const L = Object.entries(D.profiles), J = JSON.stringify, kotu = L.filter(([, x]) => Math.hypot(x.design.LAUNCH.lat - P.lat, x.design.LAUNCH.lon - P.lon) > 0.01 || !arada(x.nominal.PDI, 1500, 2300)
     || !Object.values(x.nominalBy).every((b) => b && (b.nominal || b)) || x.design.STAGES.some((s) => !(s.dry > 0 && s.prop > 0 && s.isp > 200 && s.isp < 470))).map((x) => x[0]);
   check(`hazır tasarımlar: ${L.length} profil açılış tarihiyle (${app}) aynı, rampa LL2'deki LC-39B, APOLLO kopyası aynı${ilk(kotu)}`, L.length === 6 && !kotu.length && D.date === app && D.startMs === Date.parse(app + 'T00:00:00Z') && J(d.design) === J(D.profiles.APOLLO.design) && J(d.nominal) === J(D.profiles.APOLLO.nominal)); }

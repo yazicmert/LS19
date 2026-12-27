@@ -8,6 +8,7 @@ import * as L from '../js/briflagrangetext.js';
 import * as C from '../js/brifcarpmatext.js';
 import * as G from '../js/lagrange.js';
 import { register } from 'node:module';
+import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const { ImpactUI } = await import('../js/impactui.js');
 const { ImpactBrief } = await import('../js/brifcarpma.js');
@@ -71,7 +72,7 @@ check('Çarpma riski: üç adım (tür → cisim → brifing); uydular ve astero
 }
 
 // ---------------------------------------------------------------- 3) arayüz sözleşmesi
-const lg = read('js/briflagrange.js'), cp = read('js/brifcarpma.js'), lui = read('js/lagrangeui.js'), iui = read('js/impactui.js'), app = read('js/app.js'), html = read('index.html');
+const lg = read('js/briflagrange.js'), cp = read('js/brifcarpma.js'), lui = read('js/lagrangeui.js'), iui = read('js/impactui.js'), app = appSrc(), html = read('index.html');
 check('ortak kabuğun alt sınıfları', /export class LagrangeBrief extends BriefShell/.test(lg) && /export class ImpactBrief extends BriefShell/.test(cp) && !/setViewOffset/.test(lg + cp));
 check('Lagrange: brifing kapanınca deney panelde aynı seçimlerle (LagrangeUI.applyBrief → Deney adımı, koşulmuş); halo adımına ve Ay görevine (NRHO) geçiş',
   /applyBrief\(\{ sys, point, errKm, days \}\)/.test(lui) && /this\.open\(3\); this\.doRun\(\);/.test(lui) && /this\.h\.lg\.applyBrief\(sel\)/.test(lg) && /this\.h\.lg\.open\(4\)/.test(lg) && /this\.h\.onFly\('NRHO'\)/.test(lg));

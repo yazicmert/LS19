@@ -97,7 +97,8 @@ globalThis.fetch = async (u) => { u = String(u); istek.push(u); if (gecik) await
   alindi = Date.now() - 5 * 864e5; delete SUP.iss; await L.load('10'); await kur(() => L.supEksik());
   check('yaş verinin anından: 5 gün; inmeyen operatör dosyası sayılır', Math.abs(L.yasMs() - 5 * 864e5) < 5000 && L.supEksik().n - L.supEksik().inen > 0, JSON.stringify([L.yasMs() / 864e5, L.supEksik()]));
   // iş parçacığı kurulamazsa: hata bildirilir, CelesTrak'a doğrudan istek gitmez, sonraki denemeler asılı kalmaz
-  const M = new SatLayer(new THREE.Scene(), el(), null); M.worker.bozuk = true; istek.length = 0; const q = M.load(); M.worker.onerror({}); const r1 = await q, r2 = await M.load();
+  await kur(() => istek.some((u) => /celestrak\.org/.test(u)));                    // L'nin arka plandaki tazelemesi (5 günlük liste) bitsin: aşağıda sayılmasın
+  const M = new SatLayer(new THREE.Scene(), el()); M.worker.bozuk = true; istek.length = 0; const q = M.load(); M.worker.onerror({}); const r1 = await q, r2 = await M.load();
   check('çalışmayan iş parçacığı: yükleme başarısız biter, CelesTrak doğrudan sorulmaz', r1 === false && r2 === false && !istek.length && M.info.status === 'Uydu verisi alınamadı; 10 dakikada bir yeniden denenir.', M.info.status);
   check('arama notu: liste yokken "bulunamadı" denmez', M.aramaNotu() === M.info.status && L.aramaNotu() === 'Eşleşen uydu yok');
 }

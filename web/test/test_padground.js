@@ -9,6 +9,7 @@ import * as ON from '../js/osmnature.js';
 import * as KS from '../js/kscmodels.js';
 import { decodeTile } from '../js/mvt.js';
 import fs from 'node:fs';
+import { viewSrc } from './scenesrc.js';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three'), { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
@@ -199,7 +200,7 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
   const N = ON.naturePolygons(L, { x: 4522, y: 6831, z: 14 }, site), plants = ON.scatter(N, 7), pk = ON.packPlants(plants), up = ON.unpackPlants(pk);
   let nT = 0, nB = 0; const keep = plants.filter((q) => !(q.kind === 'wood' ? nT++ >= ON.MAX_TREES : nB++ >= ON.MAX_BUSHES));
   check('bitkiler paketlenip aktarılır: aynı sınırlar aynı sırayla, tür ve koni bilgisi korunur, konumlar Float32 yuvarlamasıyla aynı', up.length === keep.length && up.every((q, i) => q.kind === keep[i].kind && q.cone === keep[i].cone && Math.abs(q.x - keep[i].x) < 1e-3 && Math.abs(q.z - keep[i].z) < 1e-3));
-  const src = fs.readFileSync(new URL('../js/osmbuildings.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/osmwork.js', import.meta.url), 'utf8'), av = fs.readFileSync(new URL('../js/ascentview.js', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../js/osmbuildings.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/osmwork.js', import.meta.url), 'utf8'), av = viewSrc();
   check('iş parçacığı sözleşmesi: yükleme ve geometri osmwork.js\'te; özel fetchFn ya da iş parçacığı yoksa ana iş parçacığında; iş parçacığı çökerse geometri burada; doğa hazır veriyle',
     /fetchOsm\(d\.site/.test(wk) && /buildingArrays\(THREE, o\.polys/.test(wk) && /packPlants\(scatter\(np, 7\)\)/.test(wk) && /this\.customFetch \? null : await osmJob/.test(src)
     && /this\.setMesh\(a && a\.pos \? a : buildingArrays/.test(src) && /if \(A\.osm\.nature\) A\.nature\.setData\(A\.osm\.nature\); else A\.nature\.addTiles/.test(av));

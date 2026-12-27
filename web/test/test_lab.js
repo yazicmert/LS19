@@ -2,15 +2,17 @@
 // JS'nin başvurduğu her kimlik index.html'de var, iki çalışma alanı (Canlı Gökyüzü · Laboratuvar), deney kaydı ↔ ağaç ↔ sayfa tutarlı,
 // Ay görevi Laboratuvar'ın içinde (görev motoru), Saptırma Canlı Gökyüzü'nden taşındı (gökyüzü motoru); görünüm → motor eşlemesi ve eski adresler (saf işlevler).
 // Tarayıcı akışı (adımlar, boş durum, 3B, telefon): tools/lab_deneme.mjs
-import { uiSrc } from './scenesrc.js';
+import { uiSrc, skySrc } from './scenesrc.js';
+import { deflectuiSrc } from './labsrc.js';
 import fs from 'fs';
 import * as L from '../js/labtext.js';
 import { LAB_PAGES, EXPERIMENTS, LAB_HOME, engineFor, resolveView } from '../js/labui.js';
+import { appSrc } from './appsrc.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const html = read('index.html'), css = read('css/style.css'), cine = read('css/cinema.css'), app = read('js/app.js') + '\n' + read('js/canvasinput.js') + '\n' + read('js/windowscan.js') + '\n' + read('js/profilecompare.js'), uij = uiSrc(), dui = read('js/deflectui.js'), lui = read('js/labui.js'), aui = read('js/astui.js'), iui = read('js/impactui.js'), icons = read('js/icons.js');
+const html = read('index.html'), css = read('css/style.css'), cine = read('css/cinema.css'), app = appSrc() + '\n' + read('js/canvasinput.js') + '\n' + read('js/windowscan.js') + '\n' + read('js/profilecompare.js'), uij = uiSrc(), dui = deflectuiSrc(), lui = read('js/labui.js'), aui = read('js/astui.js'), iui = read('js/impactui.js'), icons = read('js/icons.js');
 
 // ---------------------------------------------------------------- 1. saf yardımcılar
 console.log('labtext.js');
@@ -62,7 +64,7 @@ const ruleOk = (eng) => new RegExp(`body\\[data-mode="lab"\\]\\[data-engine="${e
 check(/body\[data-mode="sky"\] \[data-for\]:not\(\[data-for~="sky"\]\)/.test(css) && ruleOk('mission') && ruleOk('sky'), 'CSS: data-for gizleme kuralı görünüm + motor (lab@mission, lab@sky)');
 check(!/#panel\b/.test(css) && !/#panel\b/.test(cine) && /#skyPanel, #labPanel \{ position: absolute/.test(css) && /#skyPanel\.open, #labPanel\.open/.test(css), 'CSS: #panel kuralları Laboratuvar paneline taşındı; aynı yerleşim ve telefon düzeni');
 check(/\.labpage\.labtabs \{[^}]*overflow: hidden[^}]*flex-direction: column/.test(css), 'sekmeli deney sayfası: sekme çubuğu sabit, sayfalar kendi içinde kayar');
-const skyview = fs.readFileSync(new URL('../js/skyview.js', import.meta.url), 'utf8');
+const skyview = skySrc();
 check(/for \(const k of \[[^\]]*'stagetag'[^\]]*\]\) if \(this\.labels\[k\]\) this\.labels\[k\]\.style\.display = 'none'/.test(read('js/scene.js')) && /if \(on\) \{ this\.gorevGizle\(\);/.test(skyview), 'Canlı Gökyüzü\'ne geçince görev etiketleri gizlenir (Laboratuvar\'ın kademe etiketi dahil)');
 const skyTabs = [...html.slice(html.indexOf('id="skyPanel"'), html.indexOf('id="labPanel"')).matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
 check(skyTabs.join() === 'takip,uydular,asteroit,firlatma' && !html.includes('id="tab-saptirma"') && !html.includes('id="tab-carpma"'), 'Saptırma ve Çarpma Canlı Gökyüzü\'nden çıktı (Laboratuvar\'da); sekmeler (fırlatma takvimi dahil): ' + skyTabs.join(', '));
@@ -129,7 +131,7 @@ check(/LINK_KEYS/.test(app) && /exp !== 'saptirma'/.test(app), 'app.js: saptırm
 }
 const own = (t) => (['gorev', 'kontrol', 'dv', 'grafik', 'yorunge', 'efemeris'].includes(t) ? 'mission' : ['takip', 'uydular', 'asteroit'].includes(t) ? 'sky' : null);
 const rv = (o) => JSON.stringify(resolveView({ tabOwner: own, ...o }));
-check(rv({ exp: 'saptirma' }) === JSON.stringify({ view: 'lab', exp: 'saptirma' }) && rv({ exp: 'yok' }) === 'null' && /const acilis = \(q\) => resolveView\(\{ mode: q\.get\('mode'\), exp: q\.get\('exp'\), tab: q\.get\('tab'\), /.test(app) && /function applyUrlParams\(\) \{[\s\S]*?const r = acilis\(q\);\s*if \(r\) setWorkspace\(r\.view, false, r\.exp\)/.test(app), '?exp=… tek başına o deneyi açar; tanınmayan ad yok sayılır');
+check(rv({ exp: 'saptirma' }) === JSON.stringify({ view: 'lab', exp: 'saptirma' }) && rv({ exp: 'yok' }) === 'null' && /export const acilisYeri = \(q\) => resolveView\(\{ mode: q\.get\('mode'\), exp: q\.get\('exp'\), tab: q\.get\('tab'\), /.test(app) && /function adresinYeri\(q\) \{[\s\S]*?r = acilisYeri\(q\);\s*if \(r\) setWorkspace\(r\.view, false, r\.exp\)/.test(app), '?exp=… tek başına o deneyi açar; tanınmayan ad yok sayılır');
 check(rv({ mode: 'mission' }) === '{"view":"lab","exp":"ay"}' && rv({ mode: 'sky' }) === '{"view":"sky","exp":null}' && rv({ mode: 'lab' }) === '{"view":"lab","exp":"home"}' && rv({ mode: 'lab', exp: 'saptirma' }) === '{"view":"lab","exp":"saptirma"}' && rv({ mode: 'lab', exp: 'xyz' }) === '{"view":"lab","exp":"home"}', 'adresler: ?mode=mission (eski) → Ay görevi; ?mode=lab[&exp=…]; bilinmeyen deney → ana sayfa');
 check(rv({ tab: 'kontrol' }) === '{"view":"lab","exp":"ay","tab":"kontrol"}' && rv({ tab: 'carpma', mode: 'sky' }) === '{"view":"lab","exp":"carpma"}' && rv({ tab: 'saptirma' }) === '{"view":"lab","exp":"saptirma"}' && rv({}) === 'null', 'eski ?tab= bağlantıları kendi alanını açar; değer yoksa varsayılan açılış');
 const steps = html.slice(html.indexOf('id="dfSteps"'), html.indexOf('</ol>', html.indexOf('id="dfSteps"')));

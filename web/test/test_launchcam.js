@@ -78,6 +78,15 @@ check('ses hızı deniz düzeyinde 340,3 m/s (γRT, 288,15 K)', Math.abs(soundSp
   const sp = [[0, 100], [90, 200], [150, 260], [160, 300], [270, 330]], r = labelRows(sp), r2 = labelRows(sp, 2);
   check('zaman çizgisi etiketleri: çakışan alt sıraya, boş sıra yoksa gizli; aynı sırada ≥ 8 px boşluk', r.join() === '0,1,0,2,0' && r2.join() === '0,1,0,-1,0' && labelRows([[0, 10], [18, 30]]).join() === '0,0' && labelRows([[0, 10], [17, 30]]).join() === '0,1', r.join());
 }
+{ // ufkun altına inmiş uzak roket (motor yanarken): duman döngüleri sınırlı kalır, rampada duman çıkmaz. Bozulursa bu sınama 40. karede hatayla durur, kilitlenmez
+  const { register } = await import('node:module'); register('./importmap_loader.mjs', import.meta.url);
+  const { LaunchSmoke } = await import('../js/launchfx.js'), dizi = () => ({ array: new Float32Array(64), itemSize: 1, clearUpdateRanges() {}, addUpdateRange() {} });
+  const dogan = (y, x) => { let n = 0; const d = Object.create(LaunchSmoke.prototype); Object.assign(d, { p: [], scale: 1, td: [0, 0, 1], seed: 11, acc: { trench: 0, deluge: 0, column: 0, fire: 0 }, aPos: dizi(), aCol: dizi(), aSz: dizi(),
+    mesh: { geometry: {}, material: { uniforms: { shade: {} } } }, spawn() { if (++n > 5000) throw new Error('sınırsız duman'); this.p = [{ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, g: 0, age: 0, life: 1, w: 0, rot: 0, heat: 0, a: 1, tone: 1 }]; } });
+    try { for (let i = 0; i < 40; i++) d.update(400 + i * 0.05, 0.05, { rocket: [x, y, 0], thr: 1, sunUp: 1 }); return n; } catch (e) { return e.message; } };
+  const uzak = dogan(-40000, 7e5), rampa = dogan(10, 0);
+  check('kalkış dumanı: ufkun altındaki uzak roket duman döngülerini kilitlemez; rampadaki roket duman çıkarır', uzak === 0 && rampa > 50, `${uzak} / ${rampa}`);
+}
 const sc = sceneSrc(), Sky = fs.readFileSync(new URL('../lib/addons/objects/Sky.js', import.meta.url), 'utf8');
 check('Sky eklentisi (three r170) yamalanacak satırları içerir', Sky.includes('gl_Position.z = gl_Position.w; // set z to camera.far') && Sky.includes('gl_FragColor = vec4( retColor, 1.0 );') && Sky.includes('vec3 direction = normalize( vWorldPosition - cameraPosition );'));
 check('scene.js: kalkışta Sky, alev ışığı, bulut ve çekimler bağlı', /skyMaterial\(\)/.test(sc) && /plumeLight/.test(sc) && /new LaunchSmoke\(/.test(sc) && /shot === 'onboard'/.test(sc) && /shot === 'air'/.test(sc));
@@ -86,7 +95,7 @@ check('ascentview: gökyüzü kameranın irtifasıyla (yer kamerası roket yüks
   /this\._skyFor\(camH, camSunUp, o\.sunDir, \[camUpV\.x, camUpV\.y, camUpV\.z\], tele \? 0\.16 : 1\)/.test(sc) && /skyGain\.value = 0\.8 \* expo/.test(sc) && /\* 10 \/ H \/ 2/.test(sc) && !/A\.sky\.scale\.setScalar\(Math\.max\(80, 1\.3 \* Math\.sqrt\(2 \* 6378 \* Math\.max\(0\.3, o\.h\)/.test(sc));
 check('ascentview: izleme hatası görüş açısıyla sınırlı (dar açıda roket kadrajdan çıkmaz)', /const maxA = 0\.18 \* fov/.test(sc) && /aimLag\(e, mid, 0\.2, fov\)/.test(sc) && /aimLag\(g, tG, 0\.35, fov\)/.test(sc));
 check('surfaceview: rampa zemini yalnız kameranın gördüğü yeri kapsıyorsa; değilse küre ve yüzey parçaları (uzaktan kara küre + kare olmaz)', /groundCovers\(eyeE, padP\.pos, E\.R_E\)/.test(sc) && /AG\.mesh\.visible = padGround/.test(sc));
-const ap = fs.readFileSync(new URL('../js/ascentplay.js', import.meta.url), 'utf8'), uis = uiSrc(), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const ap = playSrc(), uis = uiSrc(), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 check('bant T± görev saatiyle (sol üst gösterge, fmtDur ile aynı yuvarlama) aynı; görüş kamera yerlerinden hesaplanır; "gerçek uçuşta" yalnız eski (ölçekli) tasarımda',
   /updTele\(real, met, hG, vRel/.test(ap) && /Math\.floor\(Math\.abs\(met\)\)/.test(ap) && /scaled \? `\$\{this\.ad\} · gerçek uçuşta/.test(ap) && /sight\(siteEye\(padP, SITES\.track\)/.test(ap));
 // canlandırma gerçek zamanlı: tasarım roketin kendi giriş süresini kullanır (görev saati = roketin uçuş saati)
@@ -106,6 +115,6 @@ check('bant: uçlara yakın olay etiketleri bandın içine hizalanır', /edge = 
 check('gösterge kalkışta roketin değerleri: yere göre hız, yaklaşık kütle, yanan kademenin yakıtı, itki; UTC başlıkta bir kez', /if \(s\.asc\) return s\.asc\.spd;/.test(uis) && /if \(s\.asc\) return 'yere göre';/.test(uis) && /'≈ ' \+ fmt\(A\.m, 0\)/.test(uis) && /replace\(\/ UTC\$\/, ''\)/.test(uis) && /asc = \{ spd: vRel/.test(ap));
 check('bant kontrol çubuğunun üstünde kalır (çubuk uzarsa yükselir); kamera düğmeleri gerçek kameralar', /new ResizeObserver\(\(\) => this\.placeTele\(\)\)\.observe\(this\.bar\)/.test(ap) && /data-ascam="air"/.test(html) && !/data-ascam="chase"/.test(html));
 import { execFileSync } from 'child_process';
-import { sceneSrc, uiSrc } from './scenesrc.js';
-for (const f of ['scene.js', 'ascentplay.js', 'launchfx.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
+import { sceneSrc, uiSrc, playSrc, PLAY_PARTS, VIEW_PARTS } from './scenesrc.js';
+for (const f of ['scene.js', ...PLAY_PARTS, ...VIEW_PARTS, 'launchfx.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
 console.log(fail ? `\n${fail} denetim BAŞARISIZ` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);

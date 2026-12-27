@@ -15,7 +15,16 @@ import { ArrowOut } from './Icon';
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 const fmt = (lang, v, u) => num(lang, v, u === 't' ? (v < 10 ? 2 : 1) : u === 'kN' ? (v < 10 ? 2 : v < 100 ? 1 : 0) : u === 'm' ? (v < 10 ? 2 : 1) : u === 's' ? (v % 1 ? 1 : 0) : 0);
 
-export default function RocketExplorer({ lang, name, spec, stages, dims, record, updated, retrieved, shrunk = false }) {
+// 3B görünümün altındaki künye: çizimin bize ait olduğu ve neye bakılarak yapıldığı
+function Kunye({ R, cizim, shrunk }) {
+  if (!cizim) return <p className="el__note">{R.modelNote}{shrunk ? ` ${R.shrunk}` : ''}</p>;
+  return (
+    <p className="mv__made"><strong>{R.cizim.made}</strong> {R.cizim.note} {R.cizim.src}{' '}
+      {cizim.kaynak.map(([ad, u], i) => <span key={u}>{i ? ' · ' : ''}<a href={u} rel="noopener">{ad}<ArrowOut size={11} /></a></span>)}</p>
+  );
+}
+
+export default function RocketExplorer({ lang, name, spec, cizim, stages, dims, record, updated, retrieved, shrunk = false }) {
   const L = t(lang), R = L.rk, X = R.x;
   const [st, setSt] = useState({ sel: null, view: 'whole', part: null }), [ready, setReady] = useState(false);
   const fig = useRef(null), panel = useRef(null);
@@ -25,6 +34,7 @@ export default function RocketExplorer({ lang, name, spec, stages, dims, record,
     const u = `${window.location.pathname}${writeStageState(st)}${window.location.hash}`;
     if (u !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(window.history.state, '', u);
   }, [st, ready]);
+  const model = useMemo(() => ({ ...spec, cizim }), [spec, cizim]);         // cizim: kaynaklı biçim ve boya (lib/roketCizim), yoksa null
   const S = st.sel ? stages.find((s) => s.key === st.sel) : null;
   const stageLabel = (s) => `${R.stage(s.no)}${s.mult > 1 ? ` × ${s.mult}` : ''}`;
   // dar ekranda görünüm metnin üstünde: seçimden sonra görünür değilse kaydırılır
@@ -150,7 +160,7 @@ export default function RocketExplorer({ lang, name, spec, stages, dims, record,
         {record}
       </div>
       <div className="rec__model" ref={fig}>
-        <RocketStage3D spec={spec} stages={stages} sel={st.sel} view={st.view} part={st.part} onStage={onStage3D} onPart={onPart3D}
+        <RocketStage3D spec={model} stages={stages} sel={st.sel} view={st.view} part={st.part} onStage={onStage3D} onPart={onPart3D}
           label={X.viewer(name, what)} loading={X.loading} error={X.error} hint={X.hint} scaleLabel={R.d.length} scaleValue={`${num(lang, spec.length, 1)} ${R.m}`} />
         <div className="rkx__bar" role="group" aria-label={R.stagesT}>
           <button type="button" className="rkx__tb" aria-pressed={st.view !== 'whole'} onClick={() => setSt((s) => (s.view === 'whole' ? { ...s, view: 'apart' } : { sel: null, view: 'whole', part: null }))}>{st.view === 'whole' ? X.apart : X.together}</button>
@@ -158,7 +168,7 @@ export default function RocketExplorer({ lang, name, spec, stages, dims, record,
           {!S ? <span className="rkx__pick">{X.pick}</span> : null}
         </div>
         <p className="rkx__status" role="status" aria-live="polite">{status}</p>
-        <p className="el__note">{R.modelNote}{shrunk ? ` ${R.shrunk}` : ''}</p>
+        <Kunye R={R} cizim={cizim} shrunk={shrunk} />
       </div>
     </div>
   );

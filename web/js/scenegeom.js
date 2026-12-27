@@ -1,4 +1,4 @@
-// Sahne yardımcıları (scene.js'ten ayrıldı): küre geometrisi, yönelim matrisleri, ışıltı/halka dokuları, oskülatör konik örnekleme.
+// Sahne yardımcıları (scene.js'ten ayrıldı): küre geometrisi, yönelim matrisleri, oskülatör konik örnekleme.
 import * as THREE from 'three';
 import { sub, scale, dot, cross, norm, unit } from './vec3.js';
 import { kureDizileri } from './kureag.js';
@@ -49,13 +49,6 @@ export function bodyMatrix(z, ref) {       // z ekseni verilen, x ref'e yakın: 
   if (norm(x) < 1e-6) x = cross(z, [0, 0, 1]);
   x = unit(x); const y = cross(z, x);
   return [[x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]]];
-}
-export function glowTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255,255,0)', size = 128) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d'), gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gr.addColorStop(0, inner); gr.addColorStop(0.25, inner.replace(/[\d.]+\)$/, '0.55)')); gr.addColorStop(1, outer);
-  g.fillStyle = gr; g.fillRect(0, 0, size, size);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 export function unit3(a) { const u = unit(a); return new THREE.Vector3(u[0], u[1], u[2]); }

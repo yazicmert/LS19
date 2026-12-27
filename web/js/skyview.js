@@ -1,34 +1,23 @@
-// Gök cisimleri ve Canlı Gökyüzü (scene.js'ten ayrıldı; World'e karıştırılır): gezegen konumları ve bilgisi, odak cismi, Canlı Gökyüzü kipi
-// (araçsız, gerçek saat), Dünya–Ay kütle merkezi, gezegen/uydu dönüşleri, yörünge çizimleri ve gezegen seçme.
-import * as THREE from 'three';
+// Canlı Gökyüzü (scene.js'ten ayrıldı; World'e karıştırılır): araçsız, gerçek saatle çizim kipi, odak cismi.
+// Kütle merkezi, eksenler ve Güneş skycelestial.js; gezegenler skyplanets.js; yerden bakış gozlemci.js.
 import * as E from './engine.js';
-import { BODIES } from './ephem.js';
-import { etOf } from './live.js';
-import { PLANETS, PLANET_VIS, planetQuaternion, loadPlanetTextures, orbitRing, ORBIT_REFRESH } from './planets.js';
-import { israrla } from './israr.js';
-import { unit3, SUN_I, sphereGeometry } from './scenegeom.js';
-import * as CR from './cr3bp.js';
-import { K_EMB } from './camerarig.js';
-import { cizgiYaz } from './cizgi.js';
+import { mixin } from './mixin.js';
+import { SkyCelestial } from './skycelestial.js';
+import { SkyPlanets } from './skyplanets.js';
+import { SUN_I } from './scenegeom.js';
 import { yerCiz } from './gozlemci.js';
-import { add, sub, scale, dot, norm, unit } from './vec3.js';
+import { add, sub, dot, norm, unit } from './vec3.js';
+
+const YILDIZ = 0.55;                                                           // yıldızların gece parlaklığı
+const kis = (x) => Math.max(0, Math.min(1, x));
 
 export class SkyView {
-  planetGeo(i, t) { const L = this.live.L, et = etOf(t); return sub(L.body(i, et)[0], L.body(3, et)[0]); }
   focusPos(t) {
-    const f = this.cam.focus; if (!f) return null;
+    const f = this.cam.focus;
+    if (!f) return null;
     if (f.kind === 'planet') return this.live ? this.planetGeo(f.i, t) : null;
     return f.fn ? f.fn(t) : null;
   }
-  planetInfo(i, t) {
-    const L = this.live.L, et = etOf(t), [p, v] = L.body(i, et), [ps, vs] = L.body(0, et), [pe] = L.body(3, et), info = PLANETS[i];
-    if (i === 0) { const d = norm(sub(p, pe)); return { name: info.name, R: info.R, dEarth: d / 149597870.7, lightMin: d / 299792.458 / 60, spinDays: 360 / PLANET_VIS[0].W[1] }; }
-    const rh = sub(p, ps), vh = sub(v, vs), mu = BODIES[0].gm + BODIES[i].gm, el = E.elements(rh, vh, mu), AU = 149597870.7;
-    const dE = norm(sub(p, pe));
-    return { name: info.name, R: info.R, dSun: norm(rh) / AU, dEarth: dE / AU, lightMin: dE / 299792.458 / 60, v: norm(vh),
-      periodDays: el.a > 0 ? 2 * Math.PI * Math.sqrt(el.a ** 3 / mu) / 86400 : NaN, a: el.a / AU, e: el.e };
-  }
-  // ---------------------------------------------------------------- Canlı Gökyüzü: araçsız, gerçek saatle çizim
   setSkyMode(on) {
     this.skyMode = on;
     this.haloPath.visible = false;
@@ -36,135 +25,36 @@ export class SkyView {
     else for (const o of [this.vehicle, this.vehMarker, this.siteMarker, this.osc, this.trailLineE, this.trailLineM, ...this.lMarkers]) o.visible = true;
     yerCiz(this, null);
   }
-  updateSky(t, extra = {}) {
+  // her kare
+  updateSky(t) {
     if (!this.ready) return;
     if (!this.skyMode) this.setSkyMode(true);
-    const rm = E.moonPos(t), sun = E.sunPos(t), Mme = E.moonIcrfToMe(t), Mitrf = E.earthIcrfToItrf(t);
+    const rm = E.moonPos(t), sun = E.sunPos(t), Mme = E.moonIcrfToMe(t), Mitrf = E.earthIcrfToItrf(t), mode = this.cam.mode;
     const info = { rm, central: 'E', vehPos: [0, 0, 0] };
-    if (this.cam.mode !== 'OBS' && this.cam.mode !== 'SITE' && this.camera.fov !== 50 && !this.cam.userFov) { this.camera.fov = 50; this.camera.updateProjectionMatrix(); }
+    if (mode !== 'OBS' && mode !== 'SITE' && this.camera.fov !== 50 && !this.cam.userFov) { this.camera.fov = 50; this.camera.updateProjectionMatrix(); }
     const pose = this.kadrajla(this.cameraPose({ t, r: [0, 0, E.R_E * 3], v: [1, 0, 0] }, info));
     const { eye, sd } = this.placeFrame(pose, sun, rm, Mitrf, Mme);
-    this.sunLight.intensity = Math.PI * SUN_I; this.sunLight.castShadow = false; this.ambient.intensity = 0.02; this.eclipse = 1;
-    // görev motorundan ya da fragmandan kalanlar gökyüzüne taşınmaz: aracın ortam ışığı, kamera ışığı, uzak çekim işaretleri
-    this.scene.environmentIntensity = 0; this.cineFill.intensity = 0; this.beacon.visible = this.beaconE.visible = this.beaconM.visible = false;
-    this.expCur = 1; this.expEye = null; this.renderer.toneMappingExposure = this.expBase || 1;          // gökyüzü görünümünde pozlama uyarlaması yok (meterFrame)
-    this.sunLight.target.position.set(0, 0, 0); this.sunLight.position.copy(sd);
-    // Ay'ın yolu (±4 gün)
-    this.drawMoonPath(t, eye, ['EARTH', 'MOON', 'FOCUS'].includes(this.cam.mode) && norm(eye) > 60000);
-    // yerden bakış: zemin, ufuk, yönler, gökyüzü (gozlemci.js)
-    const obs = this.cam.mode === 'OBS' && this.obsPose, se = yerCiz(this, obs ? this.obsPose(t) : null, sun);
-    this.starLight(obs ? 0.55 * (1 - Math.max(0, Math.min(1, (se + 12) / 12))) : 0.55);
-    const solarV = this.cam.mode === 'SOLAR' || this.full || obs;
-    this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && !solarV, 0);
-    const moonUp = !obs || dot(unit(sub(rm, eye)), this.obsPose(t).up) > 0;
-    this.placeLabel('moon', add(rm, [0, 0, E.R_M * 1.12]), ((norm(sub(rm, eye)) > 9000 && !this.full) || obs) && moonUp, 0);
+    this.skyLight(sd);
+    this.drawMoonPath(t, eye, ['EARTH', 'MOON', 'FOCUS'].includes(mode) && norm(eye) > 60000);           // Ay'ın yolu (±4 gün)
+    const obs = mode === 'OBS' && this.obsPose ? this.obsPose(t) : null;
+    const se = yerCiz(this, obs, sun);                                           // yerden bakış: zemin, ufuk, yönler, gökyüzü
+    this.starLight(obs ? YILDIZ * (1 - kis((se + 12) / 12)) : YILDIZ);
+    this.updateSkyLabels(rm, eye, obs);
     this.updateCelestial(t, rm, eye);
     this.central = 'E'; this.info = info;
   }
-  // ---------------------------------------------------------------- kütle merkezi, dönüş eksenleri, Güneş sistemi
-  updateCelestial(t, rm, eye) {
-    const mode = this.cam.mode;
-    const emb = scale(rm, K_EMB), embMode = mode === 'EMB' || mode === 'SYSTEM';
-    // Dünya ve Ay'ın kütle merkezi etrafındaki yolları (±14 gün, canlı efemeris)
-    this.embEarth.visible = this.embMoon.visible = this.embMarker.visible = embMode;
-    if (embMode) {
-      if (!this.embT || Math.abs(t - this.embT) > 3 * 3600) {
-        this.embT = t; this.embPts = [];
-        for (let i = 0; i < 400; i++) this.embPts.push(E.moonPos(t - 14 * 86400 + (i * 28 * 86400) / 399));
-      }
-      cizgiYaz(this.embEarth, this.embPts.map((q) => scale(q, -K_EMB)), emb, eye);
-      cizgiYaz(this.embMoon, this.embPts.map((q) => scale(q, 1 - K_EMB)), emb, eye);
-      this.embMarker.position.set(emb[0] - eye[0], emb[1] - eye[1], emb[2] - eye[2]);
-    }
-    this.placeLabel('emb', emb, embMode && this.canvas.clientWidth > 700, -26);                // işaretin altında: Dünya'nın adı üstte, uzaktan ikisi aynı yerde; telefonda sığmaz
-    // halo yolu: Ay'a göre (Ay'la birlikte taşınır) ve L1/L2
-    const showHalo = !this.skyMode && !!this.haloPts && mode !== 'SOLAR' && norm(sub(rm, eye)) > 12000;
-    this.haloPath.visible = showHalo;
-    if (showHalo) cizgiYaz(this.haloPath, this.haloPts, rm, eye);
-    const showL = !this.skyMode && (embMode || !!this.haloPts) && mode !== 'SOLAR' && norm(sub(rm, eye)) > 30000;
-    const lpos = [CR.xL(1), CR.xL(2)].map((xl) => scale(rm, (xl + CR.MU) / 1));
-    this.lMarkers.forEach((m, i) => { m.visible = showL; m.position.set(lpos[i][0] - eye[0], lpos[i][1] - eye[1], lpos[i][2] - eye[2]); });
-    this.placeLabel('lp', lpos[0], showL, 8); this.placeLabel('lp2', lpos[1], showL, 8);
-    // dönüş eksenleri (+ başlangıç meridyeni işareti)
-    const far = (c, R) => norm(sub(c, eye)) > 6 * R;
-    const showE = mode !== 'OBS' && (mode === 'EARTH' || embMode || (far([0, 0, 0], E.R_E) && mode !== 'SOLAR'));
-    const showM = mode !== 'OBS' && (mode === 'MOON' || embMode || (far(rm, E.R_M) && mode !== 'SOLAR'));
-    const Mi = E.earthIcrfToItrf(t), pole = Mi[2], mer = Mi[0];
-    this.earthAxis.visible = this.earthMer.visible = showE;
-    if (showE) { cizgiYaz(this.earthAxis, [scale(pole, -1.35 * E.R_E), scale(pole, 1.35 * E.R_E)], undefined, eye); cizgiYaz(this.earthMer, [scale(mer, 1.0 * E.R_E), scale(mer, 1.3 * E.R_E)], undefined, eye); }
-    const Mm = E.moonIcrfToMe(t), Mp = E.moonIcrfToPa(t);
-    this.moonAxis.visible = this.moonMer.visible = showM;
-    if (showM) { cizgiYaz(this.moonAxis, [scale(Mp[2], -1.35 * E.R_M), scale(Mp[2], 1.35 * E.R_M)], rm, eye); cizgiYaz(this.moonMer, [scale(Mm[0], E.R_M), scale(Mm[0], 1.35 * E.R_M)], rm, eye); }
-    // Güneş sistemi
-    const focusPl = mode === 'FOCUS' && this.cam.focus && (this.cam.focus.kind === 'planet' || this.cam.focus.kind === 'ast');
-    this.full = mode === 'SOLAR' || focusPl;
-    const obsV = mode === 'OBS';
-    const solar = (mode === 'SOLAR' || focusPl || obsV) && this.live;
-    for (const pl of this.planets) {
-      const on = !!solar && !(obsV && pl.i === 3);
-      pl.m.visible = on; pl.o.visible = on && !obsV; if (pl.mesh) pl.mesh.visible = on; if (pl.ring) pl.ring.visible = on;
-      if (!on) { pl.d.style.display = 'none'; pl.scr = null; if (pl.atm) pl.atm.visible = false; }
-    }
-    if (solar) {
-      const L = this.live.L, et = etOf(t), eS = L.body(3, et), sS = L.body(0, et);
-      const sunG = sub(sS[0], eS[0]);
-      if (this.plT == null || Math.abs(t - this.plT) > ORBIT_REFRESH) { this.plT = t; this.plOrb = {}; }
-      for (const pl of this.planets) {
-        if (obsV && pl.i === 3) continue;
-        const [p, v] = L.body(pl.i, et), geo = sub(p, eS[0]);
-        pl.m.position.set(geo[0] - eye[0], geo[1] - eye[1], geo[2] - eye[2]);
-        pl.geo = geo;
-        const dCam = norm(sub(geo, eye)), info = PLANETS[pl.i];
-        const appR = info ? info.R / dCam * (this.canvas.clientHeight / 2) / Math.tan(this.camera.fov * Math.PI / 360) : 0;
-        pl.appR = appR; pl.m.visible = appR < 5;                       // yakından işaret yerine küre
-        if (pl.mesh) {
-          // ayrıntı düzeyi: küre ağının ekrandaki en kötü kiriş hatası (sagitta R(1 − cos(√2·π/N)), Dünya/Ay ile aynı ölçüt: lodErr) 0,2 pikselin altındaki
-          // en kaba dilim sayısı; ince ağa 0,3 pikselde dönülür. Güneş sistemi görünümünde dokuz küre birkaç piksellikken 256×128 (toplam 524 bin üçgen) çiziliyordu.
-          const cur = pl.seg || 256; let N = 256;
-          for (const n of [32, 64, 128]) if (this.lodErr(dCam - info.R, info.R * (1 - Math.cos(Math.SQRT2 * Math.PI / n))) <= (n < cur ? 0.2 : 0.3)) { N = n; break; }
-          if (N !== cur) { pl.geos = pl.geos || { 256: pl.mesh.geometry }; pl.mesh.geometry = pl.geos[N] || (pl.geos[N] = sphereGeometry(info.R, N, N / 2)); pl.seg = N; }
-          pl.mesh.position.copy(pl.m.position); pl.mesh.material.uniforms.sunDir.value.copy(unit3(sub(sS[0], p)));
-          planetQuaternion(info, pl.vis, et, pl.mesh.quaternion);                    // IAU dönme fazı: dokudaki özellikler gerçek yerinde
-          if (pl.atm) pl.atm.position.copy(pl.m.position);
-          if (!pl.texReq && appR >= 6 && this.base != null) {                        // yaklaşınca dokuyu indir
-            pl.texReq = true;
-            israrla(() => loadPlanetTextures(this.base, pl.vis).then(({ map, ring, tam }) => {
-              const u = pl.mesh.material.uniforms;
-              if (map) { u.map.value = map; u.hasMap.value = 1; }
-              if (ring && pl.ring) { u.ringMap.value = ring; pl.ring.material.uniforms.ringMap.value = ring; }
-              return tam;
-            }));
-          }
-        }
-        if (pl.ring) { pl.ring.position.copy(pl.m.position); const ru = pl.ring.material.uniforms; ru.pc.value.copy(pl.m.position); ru.sunDir.value.copy(pl.mesh.material.uniforms.sunDir.value); }
-        if (!this.plOrb[pl.i] && !obsV) {
-          // 3: Dünya–Ay kütle merkezinin yörüngesi (Dünya'nın kendi hızı Ay yüzünden ±12 m/s oynar, anlık elipsi aydan aya ±125.000 km nefes alırdı)
-          let c = p, w = v, mu = BODIES[0].gm + BODIES[pl.i].gm;
-          if (pl.i === 3) { const [pm, vm] = L.body(4, et); c = add(p, scale(sub(pm, p), K_EMB)); w = add(v, scale(sub(vm, v), K_EMB)); mu += BODIES[4].gm; }
-          this.plOrb[pl.i] = orbitRing(sub(c, sS[0]), sub(w, sS[1]), mu);
-        }
-        if (!obsV) cizgiYaz(pl.o, this.plOrb[pl.i], sunG, eye);          // yörünge Güneş'e bağlı: Güneş'in O ANKİ konumuna taşınır
-        const d = pl.d, e = this.eye, vv = new THREE.Vector3(geo[0] - e[0], geo[1] - e[1], geo[2] - e[2]).project(this.camera);
-        const below = (obsV && this.obsPose && dot(unit(sub(geo, e)), this.obsPose(t).up) < -0.01) || this.behindSun(geo, sunG, e);      // gözlemcide ufkun altı, Güneş'in ardı
-        if (below) { pl.m.visible = false; if (pl.mesh) pl.mesh.visible = false; if (pl.ring) pl.ring.visible = false; }
-        if (pl.atm) pl.atm.visible = !!(pl.mesh && pl.mesh.visible) && appR >= 3;
-        if (below || vv.z > 1 || Math.abs(vv.x) > 1.1 || Math.abs(vv.y) > 1.1) { d.style.display = 'none'; pl.scr = null; }
-        else { const sx = ((vv.x + 1) / 2) * this.canvas.clientWidth, sy = ((1 - vv.y) / 2) * this.canvas.clientHeight;
-          pl.scr = [sx, sy]; d.style.display = 'block'; d.style.transform = `translate(${sx}px, ${sy - 10 - Math.min(pl.appR || 0, 400)}px) translate(-50%, -100%)`; }
-      }
-    }
-    // Güneş gerçek konumunda (gunes.js); etiketi diskin üstünde
-    const sg = E.sunPos(t), sunR = this.placeSun(t, sg, rm, eye);
-    this.placeLabel('sun', sg, mode === 'SOLAR' || (focusPl && this.cam.focus.kind === 'planet'), 12 + Math.min(sunR, 400));
+  // Güneş ışığı ve pozlama; görev motorundan ya da fragmandan kalanlar gökyüzüne taşınmaz: aracın ortam ışığı, kamera ışığı, uzak çekim işaretleri
+  skyLight(sd) {
+    this.sunLight.intensity = Math.PI * SUN_I; this.sunLight.castShadow = false; this.ambient.intensity = 0.02; this.eclipse = 1;
+    this.scene.environmentIntensity = 0; this.cineFill.intensity = 0; this.beacon.visible = this.beaconE.visible = this.beaconM.visible = false;
+    this.expCur = 1; this.expEye = null; this.renderer.toneMappingExposure = this.expBase || 1;          // gökyüzü görünümünde pozlama uyarlaması yok (meterFrame)
+    this.sunLight.target.position.set(0, 0, 0); this.sunLight.position.copy(sd);
   }
-  planetName(i) { return PLANETS[i] ? PLANETS[i].name : BODIES[i].name; }
-  pickPlanet(mx, my) {
-    let best = this.pickSun(mx, my);
-    for (const pl of this.planets) {
-      if (!pl.scr || (!PLANETS[pl.i] && pl.i !== 3)) continue;
-      const d = Math.hypot(pl.scr[0] - mx, pl.scr[1] - my), lim = Math.max(14, pl.appR || 0);
-      if (d <= lim && (!best || d < best.d)) best = { kind: 'planet', i: pl.i, d };
-    }
-    return best;
+  updateSkyLabels(rm, eye, obs) {
+    const dAy = sub(rm, eye);
+    this.placeLabel('earth', [0, 0, E.R_E * 1.08], norm(eye) > 30000 && this.cam.mode !== 'SOLAR' && !this.full && !obs, 0);
+    const gorunur = obs ? dot(unit(dAy), obs.up) > 0 : norm(dAy) > 9000 && !this.full;                    // gözlemcide: ufkun üstündeyse
+    this.placeLabel('moon', add(rm, [0, 0, E.R_M * 1.12]), gorunur, 0);
   }
 }
+mixin(SkyView, SkyCelestial, SkyPlanets);

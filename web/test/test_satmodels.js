@@ -1,6 +1,7 @@
 // 3B uydu modeli kataloğu: eşleşmeler ve dosyalar
 import { MODELS, modelFor, showDist, MOON_MODELS, SRC_TITLE, srcOf } from '../js/satcatalog.js';
 import fs from 'fs';
+import { satSrc } from './scenesrc.js';
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('HATA', m); } else console.log('tamam', m); };
 for (const k of Object.keys(MODELS)) ok(fs.existsSync(new URL(`../models/sats/${k}.glb.gz`, import.meta.url)), `dosya ${k}.glb.gz`);
@@ -32,7 +33,7 @@ ok(Object.values(MOON_MODELS).every((k) => MODELS[k]), 'Ay uyduları');
 ok(Math.abs(showDist('iss') - 16.35) < 0.01 && showDist('cygnss') === 1.5, 'görünme uzaklığı');
 // TEME -> ICRF her yerde aynı (earth.temeToIcrf): model konumu, seçili uydu, kart, takip/kamera odağı ve uydu worker'ı. Eski NPBᵀ yaklaşımı (ekinoks denklemi yok)
 // alçak yörüngede ~40 m fark yaratıyordu: yakından bakılan model (ör. SWOT, 37 m'den) kamera odağından kayıyordu
-const src = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
+const src = (f) => (f === 'satlayer.js' ? satSrc() : fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'));
 ok(['satlayer.js', 'tracker.js', 'sats.js'].every((f) => !/E\.precession\(/.test(src(f)) && /temeToIcrf/.test(src(f))), 'TEME -> ICRF: satlayer, tracker ve sats worker yalnız earth.temeToIcrf kullanır');
 // uydu worker'ı gerçekten çalıştırılır: konumu = temeToIcrf · SGP4 (dönüşüm uygulanmasa alçak yörüngede ~45 km kayar)
 {

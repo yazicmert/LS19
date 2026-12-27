@@ -12,6 +12,7 @@ import { twoStageDesign } from '../js/mission.js';
 import { initConic } from '../js/conic.js';
 import { flyNominal, nominalKey, NOMINAL_BY } from '../js/nominalrun.js';
 import { PROFILES } from '../js/design.js';
+import { appSrc } from './appsrc.js';
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -39,7 +40,7 @@ const total = (n) => Object.entries(n).filter(([k, v]) => v != null && k !== 'LL
 
 // ---------------------------------------------------------------- 2) varsayılan açılış hazır
 {
-  const app = rd('../js/app.js'), m = app.match(/let landingMode = '(\w+)', vehicleMode = '(\w+)'/), key = nominalKey(m[1], m[2] === 'two');
+  const app = appSrc(), m = app.match(/let landingMode = '(\w+)', vehicleMode = '(\w+)'/), key = nominalKey(m[1], m[2] === 'two');
   const missing = Object.entries(defs.profiles).filter(([, v]) => !v.nominalBy[key]).map(([k]) => k);
   check(`varsayılan açılış anahtarı (${key}) tüm profillerde hazır: nominal worker çalışmaz`, missing.length === 0 && key === 'opt+2', missing.join(','));
 }
@@ -61,7 +62,7 @@ const total = (n) => Object.entries(n).filter(([k, v]) => v != null && k !== 'LL
 
 // ---------------------------------------------------------------- 4) kablolama (kaynak denetimi)
 {
-  const app = rd('../js/app.js'), nom = rd('../js/nominal.js'), mk = rd('../test/make_designs.js');
+  const app = appSrc(), nom = rd('../js/nominal.js'), mk = rd('../test/make_designs.js');
   check('app.js: cachedDesign hazır tasarımla nominalBy\'ı taşır ve oturum önbelleğine koyar (sonradan hesaplananlar saklanır)', /nominalBy: \{ \.\.\.\(v\.nominalBy \|\| \{\}\) \}/.test(app) && /designCache\.set\(cacheKey\(ms, cfg\), e\); return e;/.test(app));
   check('app.js: Δv nominal anahtarı güdüm + (\'+2\' iki kademe) ve nominalBy\'dan okunur', /const nominalKey = \(\) => nomGudum \+ \(vehicleMode === 'two' \? '\+2' : ''\)/.test(app) && /nomGudum = guncelGudum\(\);/.test(app) && /guncelGudum[\s\S]{0,120}optimalOk \? landingMode : 'zem'/.test(app) && /ce\.nominalBy\[key\]/.test(app));
   check('nominal.js ve make_designs.js aynı koşu işlevini kullanır (flyNominal)', /flyNominal/.test(nom) && /flyNominal/.test(mk) && /NOMINAL_BY/.test(mk) && !/new Mission\(/.test(nom));

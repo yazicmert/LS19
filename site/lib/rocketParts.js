@@ -1,6 +1,7 @@
 // roket kademesinin iç parçaları (tanklar, yakıt bloğu, besleme hattı, motorlar, dış donanım): stageInternals ölçüleri hesaplar (saf; Node'da
 // sınanır), buildInternals three.js ağlarını kurar (THREE dışarıdan verilir). Kabuk ve yığın lib/rocket3d.js'te.
 import { ellipse, latheGeo } from './lathe.js';
+import { ekleriKur } from './roketEk.js';
 
 // görsel varsayım (şematik): iki sıvılı kademede oksitleyici tankının boy payı yoğunluk farkını kabaca yansıtır; ölçek değildir
 const OX_SHARE = { 'LOX/LH2': 0.36, 'LOX/Methane': 0.55, 'LOX/Kero': 0.58, 'LOX/Propane': 0.55 };
@@ -50,6 +51,14 @@ const solidParts = ({ l, R }) => [
   { id: 'grain', kind: 'grain', y0: Math.min(0.06 * l, R), y1: l - Math.min(0.08 * l, 1.2 * R), r: 0.93 * R, rIn: 0.3 * R },
 ];
 // motorlar: halkalar içten dışa; çan yarıçapı en dış halkaya ve iç halkaların aralığına sığacak biçimde
+// can (lib/roketCizim/): kaynaktan ölçülen çan yarıçapı, boyu, halka yarıçapları (R) ve dönüklüğü (faz, derece)
+function olculuCanlar({ rings, no }, can) {
+  const vac = no > '1', y = can.y || 0;
+  return rings.flatMap((c, j) => Array.from({ length: c }, (_, k) => {
+    const a = (k / c) * Math.PI * 2 + ((can.faz || 0) * Math.PI) / 180, R = can.R ? can.R[j] : 0;
+    return { x: R * Math.sin(a), z: R * Math.cos(a), r: can.r, len: can.len, vac, y };
+  }));
+}
 function engineBells({ rings, ringsVac, no }, R) {
   const vac = no !== '0' && no !== '1', Rb = 0.93 * R, nr = rings.length, outer = rings[nr - 1], half = (c) => Math.sin(Math.PI / Math.max(c, 2));
   let b = outer === 1 ? (vac ? 0.55 : 0.42) * R : Math.min(((Rb * half(outer)) / (1 + half(outer))) * 0.94, 0.45 * R);
@@ -87,7 +96,8 @@ export function stageInternals(st, seg) {
   if (inter) P.push({ id: 'interstage', kind: 'band', y0: l - inter, y1: l, r: R * 1.004 });
   if (solid) P.push(...solidParts(f));
   else if (['liquid', 'mono', 'hybrid'].includes(st.cls)) P.push(...tankParts(st, f));
-  P.push(solid ? { id: 'nozzle', kind: 'bells', items: [{ x: 0, z: 0, r: 0.38 * R, len: 0.95 * R, vac: false }] } : { id: 'engines', kind: 'bells', items: engineBells(st, R) });
+  const bells = seg.can ? olculuCanlar(solid ? { rings: [1], no: st.no } : st, seg.can) : null;
+  P.push(solid ? { id: 'nozzle', kind: 'bells', items: bells || [{ x: 0, z: 0, r: 0.38 * R, len: 0.95 * R, vac: false }] } : { id: 'engines', kind: 'bells', items: bells || engineBells(st, R) });
   for (const [id, make] of FITTINGS) {
     const part = has(id);
     if (part && (id === 'apu' || part.n)) P.push({ id, ...make(f, part.n) });
@@ -131,15 +141,20 @@ const BUILD = {
   },
   bells({ THREE, add }, { id, items }) {
     for (const b of items) {
-      add(latheGeo(THREE, bellProfile(b), 0, 32), id, b.x, 0, b.z);
+      add(latheGeo(THREE, bellProfile(b), 0, 32), id, b.x, b.y || 0, b.z);
       if (id !== 'nozzle') engineBody(THREE, add, id, b);
     }
   },
+  // kafes çizgileri ızgara kanadı, düz levha öteki kanadı gösterir
   panels({ THREE, add }, { id, n, w, h, y, out, grid }) {
-    around(n, ringAng, (a) => { add(new THREE.BoxGeometry(w, h, grid ? w * 0.12 : w * 0.06), id, Math.cos(a) * out, y, Math.sin(a) * out).rotation.y = -a + Math.PI / 2; });
+    const put = (gw, gh, gz, dx, dy) => around(n, ringAng, (a) => {
+      const m = add(new THREE.BoxGeometry(gw, gh, gz).translate(dx, dy, 0), id, Math.cos(a) * out, y, Math.sin(a) * out); m.rotation.y = -a + Math.PI / 2;
+    });
+    if (!grid) { put(w, h, w * 0.06, 0, 0); return; }
+    for (let i = 0; i <= 5; i++) { const s = i / 5 - 0.5; put(w * 0.05, h, w * 0.12, s * w, 0); put(w, h * 0.05, w * 0.12, 0, s * h); }
   },
   legs({ THREE, add, d }, { id, n, r, y0, y1 }) {
-    around(n, ringAng, (a) => { add(new THREE.BoxGeometry(d * 0.08, y1 - y0, d * 0.05), id, Math.cos(a) * r, y0 + (y1 - y0) / 2, Math.sin(a) * r).rotation.y = -a; });
+    around(n, ringAng, (a) => { add(new THREE.CylinderGeometry(d * 0.03, d * 0.075, y1 - y0, 4, 1), id, Math.cos(a) * r, y0 + (y1 - y0) / 2, Math.sin(a) * r).rotation.y = -a; });
   },
   box({ THREE, add }, { id, s, x, y, z }) { add(new THREE.BoxGeometry(s, s * 0.7, s), id, x, y, z); },
   pods({ THREE, add }, { id, n, s, r, y }) { around(n, (k) => Math.PI / 2 + (k / n) * Math.PI * 2, (a) => add(new THREE.BoxGeometry(s, s * 1.4, s), id, Math.cos(a) * r, y, Math.sin(a) * r)); },
@@ -150,9 +165,11 @@ const BUILD = {
 };
 // iç parçalar: her ağ userData.part taşır (tıklama ve vurgulama için)
 export function buildInternals(THREE, st, seg, cut = Math.PI * 0.7) {
-  const group = new THREE.Group(), prims = stageInternals(st, seg), mats = {};
+  const ekler = (seg.ekler || []).filter((e) => e.parca), cizili = new Set(ekler.map((e) => e.parca));   // çizimde yeri belli parçanın genel biçimi çizilmez
+  const group = new THREE.Group(), prims = stageInternals(st, seg).filter((p) => !cizili.has(p.id)), mats = {};
   const mat = (id) => (mats[id] ||= new THREE.MeshStandardMaterial({ color: RK_COLORS[PART_COLOR[id] || 'part'], roughness: 0.6, metalness: SHINY.includes(id) ? 0.55 : 0.08, side: THREE.DoubleSide }));
   const add = (geo, id, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat(id)); m.position.set(x, y, z); m.userData.part = id; group.add(m); return m; };
   for (const p of prims) BUILD[p.kind]({ THREE, add, cut, d: seg.d }, p);
+  ekleriKur(THREE, ekler, (m, e) => { m.position.y -= seg.y || 0; m.userData.part = e.parca; group.add(m); });
   return { group, prims };
 }
