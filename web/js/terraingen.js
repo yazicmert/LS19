@@ -18,14 +18,18 @@ function vnoise(x, y, s) {           // değer gürültüsü
 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// krater sınıfları: yarıçap (km), hücre boyu, doluluk olasılığı
-const CRATERS = [[1.6, 9.0, 0.45], [0.7, 4.0, 0.45], [0.3, 1.8, 0.5], [0.12, 0.75, 0.5], [0.05, 0.32, 0.55], [0.02, 0.13, 0.55], [0.008, 0.055, 0.5]];
+// krater sınıfları: yarıçap (km), hücre boyu, doluluk olasılığı. Yalnız görüntünün (siteimage.js, ≈21 m/piksel) seçemediği boylar: daha büyükleri gerçek
+// kraterlerle çelişirdi
+const CRATERS = [[0.02, 0.13, 0.55], [0.008, 0.055, 0.5]];
+// aralik: köşe aralığı (km). Izgaranın seçemediği ayrıntı söner (yoksa uzakta rastgele tümseklere dönüşür); boy: ayrıntının yarıçapı ya da dalga boyunun yarısı
+const secilir = (aralik, boy) => 1 - smooth(0.5, 1.0, aralik / boy);
 
 // km -> km (yükseklik) ve taze krater parlaklığı; out dizisi verilirse yeni dizi ayrılmaz (köşe başına bir kez çağrılır)
-export function craterField(x, y, out = [0, 0]) {
+export function craterField(x, y, aralik = 0, out = [0, 0]) {
   let h = 0, fresh = 0;
   for (let k = 0; k < CRATERS.length; k++) {
-    const [r0, cell, occ] = CRATERS[k];
+    const [r0, cell, occ] = CRATERS[k], w = secilir(aralik, r0);
+    if (w <= 0) continue;
     const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const gx = cx + dx, gy = cy + dy;
@@ -35,15 +39,15 @@ export function craterField(x, y, out = [0, 0]) {
       const d = Math.hypot(x - px, y - py) / r;
       if (d > 1.8) continue;
       const age = hash2(gx, gy, 71 + k);                    // yaşlı kraterler yumuşak
-      const depth = r * (0.14 + 0.1 * (1 - age));
+      const depth = w * r * (0.14 + 0.1 * (1 - age));
       if (d < 1) h += -depth * (1 - d * d) * (0.6 + 0.4 * (1 - age));
       h += depth * 0.22 * Math.exp(-(((d - 1) / 0.28) ** 2)) * (1 - 0.6 * age);
-      if (d < 1.3 && age < 0.25) fresh = Math.max(fresh, (1 - age / 0.25) * (1 - d / 1.3));
+      if (d < 1.3 && age < 0.25) fresh = Math.max(fresh, w * (1 - age / 0.25) * (1 - d / 1.3));
     }
   }
   // ince dalgalanma (fBm)
   let a = 0.0025, f = 1 / 0.08, n = 0;
-  for (let o = 0; o < 4; o++) { n += a * (vnoise(x * f, y * f, 101 + o) - 0.5); a *= 0.45; f *= 2.3; }
+  for (let o = 0; o < 4; o++) { n += secilir(aralik, 0.5 / f) * a * (vnoise(x * f, y * f, 101 + o) - 0.5); a *= 0.45; f *= 2.3; }
   out[0] = h + n; out[1] = fresh; return out;
 }
 
@@ -108,11 +112,12 @@ export function terrainArrays(dem, siteLatDeg, siteLonDeg, R_M, hSite, N = 513) 
   const pos = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), uv1 = new Float32Array(N * N * 2), col = new Float32Array(N * N * 3);
   const P = 3.2, cf2 = [0, 0];
   const map = (s) => PATCH_R * Math.sign(s) * Math.abs(s) ** P;
+  const aralik = (s) => PATCH_R * P * Math.abs(s) ** (P - 1) * 2 / (N - 1);            // köşe aralığı (km): ortada sık, kenarda ≈0,75
   let i = 0;
   for (let iy = 0; iy < N; iy++) {
-    const y = map(-1 + (2 * iy) / (N - 1));
+    const y = map(-1 + (2 * iy) / (N - 1)), ay = aralik(-1 + (2 * iy) / (N - 1));
     for (let ix = 0; ix < N; ix++) {
-      const x = map(-1 + (2 * ix) / (N - 1));
+      const x = map(-1 + (2 * ix) / (N - 1)), ar = Math.max(ay, aralik(-1 + (2 * ix) / (N - 1)));
       const rr = Math.hypot(x, y);
       // yön (teğet düzlemden küreye)
       const dx = up[0] + (east[0] * x + north[0] * y) / R_M, dy = up[1] + (east[1] * x + north[1] * y) / R_M, dz = up[2] + (east[2] * x + north[2] * y) / R_M;
@@ -120,7 +125,7 @@ export function terrainArrays(dem, siteLatDeg, siteLonDeg, R_M, hSite, N = 513) 
       const latD = Math.asin(uz) * 180 / Math.PI, lonD = Math.atan2(uy, ux) * 180 / Math.PI;
       let base = demH(latD, lonD);
       base = base + (hSite - base) * (1 - smooth(3.0, 12.0, rr));        // iniş noktası fizik yüzeyine oturur
-      craterField(x, y, cf2); const cf = cf2[0], fresh = cf2[1];
+      craterField(x, y, ar, cf2); const cf = cf2[0], fresh = cf2[1];
       const detailAmp = smooth(0.015, 0.06, rr) * (1 - smooth(46, 56, rr));  // iniş noktası düz, kenarda sıfır
       let h = base + cf * detailAmp;
       h -= 0.05 * smooth(HOLE_R, PATCH_R, rr) + (rr > PATCH_R * 0.985 ? 0.4 : 0);   // kenar: küreye yer bırak + etek
@@ -128,7 +133,7 @@ export function terrainArrays(dem, siteLatDeg, siteLonDeg, R_M, hSite, N = 513) 
       pos[i * 3] = ux * R - sitePos[0]; pos[i * 3 + 1] = uy * R - sitePos[1]; pos[i * 3 + 2] = uz * R - sitePos[2];
       uv[i * 2] = (lonD + 180) / 360; uv[i * 2 + 1] = (latD + 90) / 180;
       uv1[i * 2] = x / 0.012; uv1[i * 2 + 1] = y / 0.012;          // ayrıntı dokusu: 12 m'de bir döşeme
-      const alb = 0.9 + 0.2 * (vnoise(x * 3.1, y * 3.1, 7) - 0.5) + 0.12 * (vnoise(x * 40, y * 40, 9) - 0.5) + 0.35 * fresh * detailAmp;
+      const alb = 1 + 0.12 * secilir(ar, 0.0125) * (vnoise(x * 40, y * 40, 9) - 0.5) + 0.35 * fresh * detailAmp;       // görüntünün üstüne binen ince ton
       col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = alb;
       i++;
     }
