@@ -2,6 +2,8 @@
 // Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (api/, Vercel) vekilinden gelir; tarayıcı CelesTrak/Horizons'a doğrudan erişemez (CORS).
 import * as THREE from 'three';
 import * as E from './engine.js';
+import { NoktaBulutu, ekranaIzdusum } from './noktabulutu.js';
+import { cizgiYap, cizgiYaz } from './cizgi.js';
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
 import * as PS from './passes.js';
@@ -13,7 +15,7 @@ import { SatModels, modelFor, MOON_MODELS, MODELS, showDist } from './satmodels.
 import { SatInstancer } from './satinstancer.js';
 import { FAMILIES } from './satfamilies.js';
 import { loadHist, dataVersion, decayOf } from './decayhist.js';
-import { placeScreenLabel, ortulu } from './screenlabel.js';
+import { placeScreenLabel, ortulu, etiketYap, halkaIsareti } from './screenlabel.js';
 import { workerOpts, t as tr, hataMetni } from './i18n.js';
 import { fmt } from './format.js';
 
@@ -41,41 +43,12 @@ export function ufukUstu(P, eye) {
   for (let k = 0; k < n && ust[(s + k) % n]; k++) out.push(P[(s + k) % n]);
   return out;
 }
-const VS = `
-  #include <common>
-  #include <logdepthbuf_pars_vertex>
-  attribute vec3 vel; attribute float grp;
-  uniform vec3 eye, sunDir; uniform float dt, mu, px, obsView, nearHide, mask[6]; uniform float sizes[6]; uniform vec3 colors[6];
-  varying vec3 vCol; varying float vOn; varying float vLit;
-  void main() {
-    int g = int(grp + 0.5);
-    float on = 0.0; vec3 col = vec3(1.0); float sz = 2.0;
-    for (int i = 0; i < 6; i++) if (i == g) { on = mask[i]; col = colors[i]; sz = sizes[i]; }
-    vec3 p = position; float r = length(p);
-    p += vel * dt - p * (mu / (r * r * r)) * (0.5 * dt * dt);
-    vec4 mv = modelViewMatrix * vec4(p - eye, 1.0);
-    gl_Position = projectionMatrix * mv;
-    // yakındaki uydular daha büyük: uzaktan kabuk gibi, yakından tek tek seçilebilir noktalar
-    float d = length(mv.xyz);
-    // yerden bakışta yıldız gibi sabit boy; Dünya'nın gölgesindekiler soluk (gözle görülmez)
-    gl_PointSize = obsView > 0.5 ? max(1.6, sz * 0.75) * px : sz * px * clamp(pow(18000.0 / max(d, 1.0), 0.65), 1.0, 7.0);
-    float a = dot(p, sunDir); vLit = (a < 0.0 && length(p - a * sunDir) < 6378.0) ? 0.22 : 1.0; if (obsView < 0.5) vLit = 1.0;
-    vCol = col; vOn = (on > 0.5 && r == r && d > nearHide && (obsView < 0.5 || dot(p - eye, eye) > 0.0)) ? 1.0 : 0.0;   // 3B modeli çizilen uydunun (ve ona kenetli araçların) noktası gizli
-    if (vOn < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-    #include <logdepthbuf_vertex>
-  }`;
-const FS = `
-  #include <common>
-  #include <logdepthbuf_pars_fragment>
-  varying vec3 vCol; varying float vOn; varying float vLit;
-  void main() {
-    #include <logdepthbuf_fragment>
-    vec2 c = gl_PointCoord - 0.5; float d = dot(c, c);
-    if (d > 0.25 || vOn < 0.5) discard;
-    gl_FragColor = vec4(vCol, (1.0 - smoothstep(0.14, 0.25, d)) * (0.35 + 0.65 * vLit));
-    #include <colorspace_fragment>
-    gl_FragColor.rgb *= (1.25 - 1.6 * d) * vLit;                                  // gölgeleme ekran renginde: noktanın rengi lejanttaki renktir
-  }`;
+// bulutun uydulara özgü kısmı (noktabulutu.js). Uzaktan kabuk gibi, yakından tek tek seçilebilir noktalar; yerden bakışta (obsView) yıldız gibi sabit boy, ufkun altı gizli,
+// Dünya'nın gölgesindekiler soluk (gözle görülmez). nearHide: bundan yakın uydu 3B modelle çizilir, noktası gizlidir
+const GLSL = { ek: 'uniform vec3 sunDir; uniform float obsView, nearHide;', kenar: '0.14', parlak: ['1.25', '1.6'],
+  boy: 'obsView > 0.5 ? max(1.6, s * 0.75) * px : s * px * clamp(pow(18000.0 / max(d, 1.0), 0.65), 1.0, 7.0)',
+  gorunur: 'd > nearHide && (obsView < 0.5 || dot(p + kay, kay) < 0.0)',
+  isik: '(obsView > 0.5 && dot(p, sunDir) < 0.0 && length(p - dot(p, sunDir) * sunDir) < 6378.0) ? 0.22 : 1.0' };
 
 // CelesTrak'tan doğrudan (kullanıcının tarayıcısından). CelesTrak kuralı: aynı veri 2 saatten sık indirilmez ->
 // yanıt tarayıcının Cache Storage'ında 2 saat saklanır; ağ hatasında eski kopya kullanılır.
@@ -140,35 +113,21 @@ export async function fetchGpCatnr(n, v = null) {
 }
 
 const MOON_RETRY_MS = 10 * 60e3;
-export class SatLayer {
+export class SatLayer extends NoktaBulutu {
   constructor(scene, labelsEl, eoData) {
-    this.scene = scene; this.labelsEl = labelsEl; this.eo = eoData;
-    this.n = 0; this.tProp = null; this.pending = false; this.lastReq = 0; this.reqId = 0; this.enabled = true; this.moonEnabled = true;
-    this.mask = [1, 1, 1, 1, 1, 1]; this.info = { status: 'bekleniyor' }; this.moonSats = [];
-    this.selId = null; this.sel = -1;                          // seçim NORAD numarasıdır; sel onun geçerli listedeki sırası (liste yenilenince yeniden bulunur)
+    super(scene, labelsEl, { gruplar: SAT_GROUPS, mu: E.MU_E, glsl: GLSL, sira: 4, secili: { renk: 0xffe08a, sinif: 'lbl lbl-sat', nokta: 362, opak: 0.8, halka: 7 },
+      uniforms: { sunDir: { value: new THREE.Vector3(1, 0, 0) }, obsView: { value: 0 }, nearHide: { value: 0 } },
+      plan: { yari: 2.5, araMs: 120, atla: 600 } });                          // 2,5 sn ilerletmenin hatası: ortanca 0,1 m, en çok ~2 m (17 bin uydunun dörtte biriyle ölçüldü; GP verisinin kendi doğruluğu ~1 km)
+    this.eo = eoData; this.moonEnabled = true; this.info = { status: 'bekleniyor' }; this.moonSats = [];
+    this.selId = null;                                         // seçim NORAD numarasıdır; sel onun geçerli listedeki sırası (liste yenilenince yeniden bulunur)
     this.worker = new Worker(new URL('./sats.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data);
     this.soru = new IsciSoru(this.worker, 'uydu iş parçacığı çalışmadı');
-    this.mat = new THREE.ShaderMaterial({
-      uniforms: { eye: { value: new THREE.Vector3() }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, obsView: { value: 0 }, nearHide: { value: 0 }, dt: { value: 0 }, mu: { value: E.MU_E }, px: { value: Math.min(window.devicePixelRatio || 1, 2) },
-        mask: { value: this.mask.slice() }, sizes: { value: SAT_GROUPS.map((g) => g.size) }, colors: { value: SAT_GROUPS.map((g) => new THREE.Color(g.color)) } },
-      vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false });
-    this.geo = new THREE.BufferGeometry();
-    this.points = new THREE.Points(this.geo, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 4; this.points.visible = false;
-    scene.add(this.points);
-    // seçili uydu: işaret + etiket + yörünge çizgisi
-    this.selLine = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(362 * 3), 3)),
-      new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8, toneMapped: false }));
-    this.selLine.frustumCulled = false; this.selLine.visible = false; scene.add(this.selLine);
-    this.selLabel = this.mkLabel('lbl lbl-sat');
-    this.selRing = this.mkSprite(0xffe08a); this.selRing.scale.set(0.02, 0.02, 1); this.selRing.visible = false;
     this.inst = new SatInstancer(scene); this.realIdx = new Map();
     this.models = new SatModels(scene); this.modelEntries = []; this.moonModelEntries = [];
-    this.onChange = null;
     this.tablo = this.gpTablo = null; this.gpNo = this.supNo = 0;
     this.extra = new Map(); this.yukNo = 0; this.bekleyen = [];             // etkin listede olmayan, sonradan eklenen uydular (yükler: geçmiş görevler)
   }
-  mkLabel(cls) { const d = document.createElement('div'); d.className = cls; d.style.display = 'none'; this.labelsEl.appendChild(d); return d; }
 
   // ---------------------------------------------------------------- Dünya uyduları
   // Liste iş parçacığında indirilir, çözülür ve birleştirilir (sats.js, satveri.js); buraya sütunlu tablo gelir (gpdata.js OmmTablo)
@@ -235,7 +194,6 @@ export class SatLayer {
     await new Promise((bitti) => this.bekleyen.push({ no, bitti }));           // yoldaki önceki yükleme bu uyduyu içermez: onun yanıtı sayılmaz
     return o;
   }
-  isExtra(id) { return this.extra.has(+id); }
   // NORAD -> satrec (önbellekli, ana iş parçacığında: takip, geçiş tahmini, yer izi)
   satrec(id) {
     id = +id; if (!this.byId) return null;
@@ -258,20 +216,15 @@ export class SatLayer {
   gpRecord(id) { return (this.gpTablo && this.gpTablo.get(id)) || this.recordOf(id); }
   recordOf(id) { return this.byId ? this.byId.get(+id) || null : null; }
   indexOf(id) { if (!this.ids) return -1; if (!this.idIndex || this.idIndex.n !== this.n) { this.idIndex = new Map(this.ids.map((x, i) => [+x, i])); this.idIndex.n = this.n; } const i = this.idIndex.get(+id); return i == null ? -1 : i; }
-  setPixelScale(k) { this.mat.uniforms.px.value = Math.min(window.devicePixelRatio || 1, 2) * k; }          // uyarlanır çözünürlük: nokta boyu ekranda sabit kalsın (k = geçerli oran / en yüksek oran)
   onMsg(d) {
     if (this.soru.yanit(d)) return;
     if (d.type === 'loaded') {
       this.tablo = new OmmTablo(d.tablo); if (d.ayni) this.gpTablo = this.tablo; else if (d.ham) this.gpTablo = new OmmTablo(d.ham);
       this.recCache = new Map(); if (d.sup) this.supInfo = { ...d.sup, files: this.supStats || {} };
-      this.n = d.n; this.groups = d.groups; this.names = d.n ? d.names.split('\n') : []; this.ids = d.ids; this.epochMs = d.epochMs;
+      this.listeKur(d.n, d.groups); this.groups = d.groups; this.names = d.n ? d.names.split('\n') : []; this.ids = d.ids; this.epochMs = d.epochMs;
       this.counts = SAT_GROUPS.map((_, i) => d.groups.reduce((s, g) => s + (g === i), 0));
-      this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
-      this.geo.setAttribute('vel', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
-      this.geo.setAttribute('grp', new THREE.BufferAttribute(Float32Array.from(d.groups), 1));
-      this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);     // NaN (çökmüş) kayıtlar sıralamayı bozmasın
-      this.info = { status: 'hazır' }; this.tProp = null; this.changed();
-      this.satrecs = null; this.idIndex = null;
+      this.info = { status: 'hazır' }; this.changed();
+      this.idIndex = null;
       // gerçek 3B modeli olan uydular (yakınlaşınca çizilir)
       this.modelEntries = [];
       for (const [i, key] of d.models) this.modelEntries.push({ uid: 'e' + this.ids[i], id: +this.ids[i], key, name: this.names[i] });          // aile ve model anahtarları iş parçacığından (sats.js)
@@ -283,15 +236,9 @@ export class SatLayer {
       if (this.onData) this.onData();
       const hazir = this.bekleyen.filter((b) => b.no <= d.no); this.bekleyen = this.bekleyen.filter((b) => b.no > d.no);
       for (const b of hazir) b.bitti();
-    } else if (d.type === 'pos' && d.id === this.reqId) {
-      this.geo.attributes.position.array.set(d.pos); this.geo.attributes.position.needsUpdate = true;
-      this.geo.attributes.vel.array.set(d.vel); this.geo.attributes.vel.needsUpdate = true;
-      this.tProp = d.t; this.pending = false;
-    }
+    } else if (d.type === 'pos') this.konumAl(d, d.t);
   }
-  changed() { if (this.onChange) this.onChange(); }
   validAt(t) { return this.n > 0 && Math.abs(E.utcMsFromT(t) - this.epochMs) < VALID_DAYS * 86400000; }
-  setMask(i, on) { this.mask[i] = on ? 1 : 0; this.mat.uniforms.mask.value = this.mask.slice(); }
 
   // ---------------------------------------------------------------- Ay uyduları (Horizons)
   async loadMoon(t0, t1) {
@@ -313,10 +260,8 @@ export class SatLayer {
         if (d.hata || !d.satirlar || d.satirlar.length < 2) { m.status = 'bu tarihlerde veri yok'; return; }
         m.rows = d.satirlar.map((row) => ({ t: E.tFromJdTdb(row[0]), r: row.slice(1, 4), v: row.slice(4, 7) }));
         m.status = 'hazır';
-        m.sprite = this.mkSprite(0xff9ee8); m.label = this.mkLabel('lbl lbl-msat'); m.label.textContent = m.name;
-        m.trail = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(200 * 3), 3)),
-          new THREE.LineBasicMaterial({ color: 0xff9ee8, transparent: true, opacity: 0.55, toneMapped: false }));
-        m.trail.frustumCulled = false; this.scene.add(m.trail);
+        m.sprite = halkaIsareti(this.scene, { renk: 0xff9ee8, boy: 0.013, sira: 11, cizgi: 7 }); m.label = etiketYap(this.labelsEl, 'lbl lbl-msat', m.name);
+        m.trail = cizgiYap(this.scene, 200, 0xff9ee8, { opak: 0.55 });
         if (MOON_MODELS[m.name]) { this.moonModelEntries.push({ uid: 'm' + m.name, m, key: MOON_MODELS[m.name], name: m.name, center: (tt) => E.moonPos(tt) }); this.models.setEntries([...this.modelEntries, ...this.moonModelEntries]); }
       } catch (err) { m.fail = true; m.status = err instanceof TypeError ? 'veri alınamadı (bağlantı)' : 'veri alınamadı'; } finally { if (key === this.moonKey) this.changed(); }
     };
@@ -327,14 +272,6 @@ export class SatLayer {
       await new Promise((z) => setTimeout(z, MOON_RETRY_MS));
       if (key === this.moonKey) await tur(this.moonSats.filter((m) => m.fail));
     }
-  }
-  mkSprite(color) {
-    if (!this.ringTex) {
-      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-      g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(32, 32, 22, 0, 7); g.stroke(); this.ringTex = new THREE.CanvasTexture(c);
-    }
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.ringTex, color, sizeAttenuation: false, depthTest: false, toneMapped: false }));
-    s.scale.set(0.013, 0.013, 1); s.renderOrder = 11; this.scene.add(s); return s;
   }
   moonState(m, t) {                                  // Hermite ara değer (Ay merkezli)
     const R = m.rows; if (!R || t < R[0].t || t > R[R.length - 1].t) return null;
@@ -376,32 +313,16 @@ export class SatLayer {
 
   // ---------------------------------------------------------------- fareyle tıklama: ekranda en yakın (Dünya'nın arkasında kalmayan) uydu
   pick(mx, my, camera, eye, canvas, t, radiusPx = 11) {
-    const out = [];
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    const M = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), e = M.elements;
-    const scr = (rx, ry, rz) => { const cw = e[3] * rx + e[7] * ry + e[11] * rz + e[15]; if (cw <= 0) return null;
-      return [((e[0] * rx + e[4] * ry + e[8] * rz + e[12]) / cw + 1) / 2 * w, (1 - (e[1] * rx + e[5] * ry + e[9] * rz + e[13]) / cw) / 2 * h]; };
+    const out = [], ekran = ekranaIzdusum(camera, canvas);
     const C = [-eye[0], -eye[1], -eye[2]], C2 = C[0] * C[0] + C[1] * C[1] + C[2] * C[2], R2 = (E.R_E + 30) ** 2;
     const hidden = (rx, ry, rz) => {                    // kameradan uyduya giden doğru Dünya'yı kesiyor mu
       const L = Math.hypot(rx, ry, rz), s0 = (C[0] * rx + C[1] * ry + C[2] * rz) / L, d2 = C2 - s0 * s0;
       return s0 > 0 && d2 < R2 && s0 - Math.sqrt(R2 - d2) < L;
     };
-    if (this.points.visible && this.tProp !== null) {
-      const P = this.geo.attributes.position.array, V = this.geo.attributes.vel.array, G = this.groups, dt = t - this.tProp;
-      for (let i = 0; i < this.n; i++) {
-        if (!this.mask[G[i]]) continue;
-        let x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; if (x !== x) continue;
-        const r = Math.hypot(x, y, z), k = -E.MU_E / (r * r * r) * 0.5 * dt * dt;
-        x += V[3 * i] * dt + x * k - eye[0]; y += V[3 * i + 1] * dt + y * k - eye[1]; z += V[3 * i + 2] * dt + z * k - eye[2];
-        const q = scr(x, y, z); if (!q) continue;
-        const d2 = (q[0] - mx) ** 2 + (q[1] - my) ** 2; if (d2 > radiusPx * radiusPx) continue;
-        if (hidden(x, y, z)) continue;
-        out.push({ kind: 'sat', i, d2, dist: Math.hypot(x, y, z) });
-      }
-    }
+    this.yakindakiler({ mx, my, camera, eye, canvas, merkez: [0, 0, 0], t, yaricap: radiusPx }, (i, d2, x, y, z) => { if (!hidden(x, y, z)) out.push({ kind: 'sat', i, d2, dist: Math.hypot(x, y, z) }); });
     for (const m of this.moonSats) {
       if (!m.sprite || !m.cur || !m.geo) continue;
-      const q = scr(m.geo[0] - eye[0], m.geo[1] - eye[1], m.geo[2] - eye[2]); if (!q) continue;
+      const q = ekran(m.geo[0] - eye[0], m.geo[1] - eye[1], m.geo[2] - eye[2]); if (!q) continue;
       const d2 = (q[0] - mx) ** 2 + (q[1] - my) ** 2; if (d2 <= 196) out.push({ kind: 'msat', m, d2, dist: 0 });
     }
     out.sort((a, b) => a.d2 - b.d2 || a.dist - b.dist);
@@ -442,14 +363,9 @@ export class SatLayer {
     const vis = this.enabled && showSats && this.n > 0 && this.validAt(t);
     this.points.visible = vis;
     if (vis) {
-      const now = performance.now();
-      if (!this.pending && (this.tProp === null || (Math.abs(t - this.tProp) > 1.0 && now - this.lastReq > 120) || Math.abs(t - this.tProp) > 600)) {
-        this.pending = true; this.lastReq = now; this.reqId++;
-        this.worker.postMessage({ cmd: 'prop', id: this.reqId, t, utcMs: E.utcMsFromT(t), jdTT: E.jdTdb(t) });
-      }
-      if (this.tProp !== null) { this.mat.uniforms.dt.value = t - this.tProp; this.mat.uniforms.eye.value.set(eye[0], eye[1], eye[2]);
-        const sd = E.unit(E.sunPos(t)); this.mat.uniforms.sunDir.value.set(sd[0], sd[1], sd[2]); this.mat.uniforms.obsView.value = this.obsView ? 1 : 0; }
-      else this.points.visible = false;
+      this.konumIste(t, (an) => ({ t: an, utcMs: E.utcMsFromT(an), jdTT: E.jdTdb(an) }));
+      const U = this.mat.uniforms; this.points.visible = this.tHesap !== null;
+      U.dt.value = t - this.tHesap; U.kay.value.set(-eye[0], -eye[1], -eye[2]); U.sunDir.value.set(...E.unit(E.sunPos(t))); U.obsView.value = this.obsView ? 1 : 0;
     }
     // seçili uydu
     const place = (d, p, dy = 12) => placeScreenLabel(d, p, eye, camera, canvas, dy);
@@ -462,17 +378,15 @@ export class SatLayer {
           this.selOrbitT = t; const ms = E.utcMsFromT(t);
           this.selOrbitPts = []; for (const m of PS.turAnlari(this.selRec, ms)) { const q = this.selPos(t + (m - ms) / 1000); if (q) this.selOrbitPts.push(q); }
         }
-        const a = this.selLine.geometry.attributes.position.array, P = this.obsView ? ufukUstu(this.selOrbitPts, eye) : this.selOrbitPts;
-        for (let k = 0; k < P.length; k++) { a[k * 3] = P[k][0] - eye[0]; a[k * 3 + 1] = P[k][1] - eye[1]; a[k * 3 + 2] = P[k][2] - eye[2]; }
-        this.selLine.geometry.setDrawRange(0, P.length); this.selLine.geometry.attributes.position.needsUpdate = true; this.selLine.visible = true;
-        this.selRing.visible = true; this.selRing.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+        cizgiYaz(this.selLine, this.obsView ? ufukUstu(this.selOrbitPts, eye) : this.selOrbitPts, undefined, eye); this.selLine.visible = true;
+        this.selRing.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
         this.selRing.visible = !this.models.active('e' + this.ids[this.sel]) && !(this.obsView && arkada);
-      } else { this.selLabel.style.display = 'none'; this.selLine.visible = false; this.selRing.visible = false; }
-    } else { this.selLabel.style.display = 'none'; this.selLine.visible = false; this.selRing.visible = false; }
+      } else this.seciliGizle();
+    } else this.seciliGizle();
     // her uydunun ailesinin modeli (InstancedMesh): yakın ~1500 uydu model, ötesi nokta · yerden bakışta kapalı
-    const instOn = vis && !this.obsView && this.tProp !== null;
+    const instOn = vis && !this.obsView && this.tHesap !== null;
     const ga = this.geo.attributes;
-    this.inst.update(ga.position ? ga.position.array : null, ga.vel ? ga.vel.array : null, t - this.tProp, eye, camera, canvas.clientHeight, this.mask, this.groups, E.MU_E,
+    this.inst.update(ga.position ? ga.position.array : null, ga.vel ? ga.vel.array : null, t - this.tHesap, eye, camera, canvas.clientHeight, this.mask, this.groups, E.MU_E,
       instOn, this.realIdx, (uid) => this.models.active(uid), (i) => this.modelPos({ id: +this.ids[i] }, t));
     // gerçek 3B modeller: yalnız kamera bir modelli uyduya yaklaşınca yüklenir/çizilir (aileler hazır değilse tüm liste)
     this.models.setEntries([...(this.inst.ready ? this.inst.realNear : this.modelEntries), ...this.moonModelEntries]);
@@ -492,10 +406,10 @@ export class SatLayer {
       place(m.label, p, 10);
       const dm = Math.hypot(rm[0] - eye[0], rm[1] - eye[1], rm[2] - eye[2]);
       if (Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) < 40 || dm > 60000 || ortulu(p, eye, rm, E.R_M) || ortulu(p, eye)) m.label.style.display = 'none';   // uzaktan etiketler üst üste biner
-      // son ~2 saatlik iz (Ay'a göre)
-      const a = m.trail.geometry.attributes.position.array; let k = 0;
-      for (let j = 0; j < 200; j++) { const q = this.moonState(m, t - (199 - j) * 45); if (!q) continue; a[k * 3] = rm[0] + q[0] - eye[0]; a[k * 3 + 1] = rm[1] + q[1] - eye[1]; a[k * 3 + 2] = rm[2] + q[2] - eye[2]; k++; }
-      m.trail.geometry.setDrawRange(0, k); m.trail.geometry.attributes.position.needsUpdate = true;
+      // son ~2,5 saatlik iz (Ay'a göre, 45 s'de bir nokta; ucu uydunun kendisi): noktalar yalnız yeni nokta gerekince hesaplanır
+      const son = Math.floor(t / 45);
+      if (m.izSon !== son) { m.izSon = son; m.iz = []; for (let j = son - 198; j <= son; j++) { const q = this.moonState(m, j * 45); if (q) m.iz.push(q); } }
+      cizgiYaz(m.trail, [...m.iz, rs], rm, eye);
     }
   }
 }

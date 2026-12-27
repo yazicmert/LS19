@@ -38,19 +38,19 @@ export const EXPERIMENTS = {
   ay:       { title: 'Ay görevi',         engine: 'mission', phoneOpen: false },
   saptirma: { title: 'Asteroit saptırma', engine: 'sky',     phoneOpen: true  },
 };
-engineFor(view, exp, cur)   // 'sky' → 'sky'; Laboratuvar'da deneyin motoru; ana sayfa (ya da bilinmeyen) → cur (motor değişmez)
+engineFor(view, exp, cur)   // 'sky' → 'sky'; Laboratuvar'da deneyin motoru; ana sayfa (ya da bilinmeyen) → cur; ana sayfayı app.js merkezGokte() gökyüzü motoruna geçirir
 ```
 
 - `app.js`'te `MODE` çalışan motoru (`mission` | `sky`), `VIEW` görünümü (`sky` | `lab`), `labui.page` açık deneyi tutar. `syncWorkspace()` motoru yalnız gerekince değiştirir (`switchEngine`); Laboratuvar ana sayfası ↔ Canlı Gökyüzü geçişi gökyüzü motorunu yeniden kurmaz.
-- **Ana sayfa bir menüdür, motoru değiştirmez**: Ay görevinden ana sayfaya dönünce görev sahnesi ve görev çubuğu kalır; saptırmadan dönünce gökyüzü sahnesi ve zaman/kamera çubuğu.
+- **Ana sayfa Canlı Gökyüzü'nün Dünya'sını gösterir** (`merkezde`, `merkezGokte`, `merkezKamera`): gerçek saat, aynı kamera, aynı günün bulutları. Görev motorunun ilk karesi yükleme örtüsünün altında çizilir, sonra gökyüzü motoruna geçilir. Uydu, asteroit ve fırlatma verisi ana sayfada inmez (`initSky` Canlı Gökyüzü'nde ya da gökyüzü deneylerinde kurulur). Gökyüzü kamerası başka bir şeye bakıyorsa (gözlemci, Ay, gezegen) ana sayfada varsayılan Dünya görünümü kullanılır, çıkınca eski kamera geri gelir.
 - Görünürlük: `body[data-mode]` görünümü, `body[data-engine]` motoru, `body[data-exp]` deneyi taşır. Öğelerin `data-for` listesi (boşlukla ayrılmış) şunları alır: `sky`, `lab` (tüm Laboratuvar), `lab@mission` / `lab@sky` (Laboratuvar'da, o motor çalışırken). CSS'te üç kural vardır (`style.css`, "çalışma alanları"):
 
 | Öğe | `data-for` | Ne zaman görünür |
 |---|---|---|
 | `#skyHud`, `#skyPanel` | `sky` | Canlı Gökyüzü |
 | `#labPanel` | `lab` | Laboratuvar'ın her sayfası |
-| `#hud`, `#manual`, `#controls` (görev çubuğu) | `lab@mission` | Ay görevi (ve ondan dönülen ana sayfa) |
-| `#skyControls` (kamera düğmesi; zaman denetimi yok, Canlı Gökyüzü hep gerçek zaman) | `sky lab@sky` | Canlı Gökyüzü ve gökyüzü motorundaki deneyler (saptırma, çarpma riski, Lagrange; ve onlardan dönülen ana sayfa) |
+| `#hud`, `#manual`, `#controls` (görev çubuğu) | `lab@mission` | Ay görevi |
+| `#skyControls` (kamera düğmesi; zaman denetimi yok, Canlı Gökyüzü hep gerçek zaman) | `sky lab@sky` | Canlı Gökyüzü ve gökyüzü motorundaki deneyler (saptırma, çarpma riski, Lagrange) |
 
 - **Tek panel**: Ay görevi (eski `#panel`) Laboratuvar panelinin `#lab-ay` sayfasıdır (`.labpage.labtabs`: adım çubuğu sabit, sayfalar kendi içinde kayar). Başlık, geri düğmesi ve telefon davranışı her deneyde aynıdır. `ui.setTab` sekmeyi kendi grubunda değiştirir (sekme sayfasının ebeveyni: `#skyPanel`, `#lab-ay` ya da iç içe `#tab-ucus`); iç sayfa açılınca onu taşıyan adım da açılır. `ui.tab` görünen **yaprak** sayfadır (kare başına güncellenen Kontrol, Yörünge, Efemeris, Grafik buna bakar), saptırma adımlarıyla karışmaz.
 
@@ -422,7 +422,7 @@ Ana sayfa, saptırma ya da Lagrange noktaları açılınca panel kendiliğinden 
 - `node test/test_moonsite.js` — iniş yeri: varsayılan bit düzeyinde aynı, aydınlanma pencereleri, Apollo 15'e nominal ve dağılımlı iniş, yarıçapların veri dosyasına kilidi, modül sözleşmesi.
 - `node test/test_lagrange.js` — Lagrange noktaları: analitik konumlar ve Jacobi sabitleri, Routh ölçütü, e-katlanma (kuram ↔ tümleme), halo kapanması ve NRHO periyodu, bağlantı, deney kaydı (§5).
 - `node test/test_aymc.js` — Ay görevi dağılım denemesi: yüzdelik, Wilson aralığı, özet; aynı tohum aynı uçuş, farklı tohum farklı TLI hatası, hatasız koşu = nominal; arayüz sözleşmesi.
-- `node tools/lab_deneme.mjs` — başsız Chromium'da tam akış: iki dallı gezinme, deney → motor geçişleri (ana sayfa motoru değiştirmez; Ay görevi görev motorunu, saptırma gökyüzü motorunu açar), Ay görevinin dört adımı (Devam düğmeleri, panelden güdüm seçimi menüyle eşlenir, Uçuş aletleri, K, inişe atlayıp sonuç kartı, Baştan uçur, `?tab=dv`), Esc/M/K kısayolları, Betulia boş durumu, Apophis 2029 (4 yakın geçiş, ilki 13 Nisan 2029, 38.013 km), itki, "çarpacak olsaydı", 3B yollar, çapraz bağlantılar, eski/yeni adres parametreleri (`?mode=mission`, `?tab=kontrol`), telefon (390×844; varsayılan açılışta panel kapalı). `api/*` istekleri gerçek bulut işlevleriyle `web/test/fixtures` yanıtlarından karşılanır: internet gerekmez.
+- `node tools/lab_deneme.mjs` — başsız Chromium'da tam akış: iki dallı gezinme, deney → motor geçişleri (ana sayfa gökyüzü motorunu kullanır; Ay görevi görev motorunu, saptırma gökyüzü motorunu açar), Ay görevinin dört adımı (Devam düğmeleri, panelden güdüm seçimi menüyle eşlenir, Uçuş aletleri, K, inişe atlayıp sonuç kartı, Baştan uçur, `?tab=dv`), Esc/M/K kısayolları, Betulia boş durumu, Apophis 2029 (4 yakın geçiş, ilki 13 Nisan 2029, 38.013 km), itki, "çarpacak olsaydı", 3B yollar, çapraz bağlantılar, eski/yeni adres parametreleri (`?mode=mission`, `?tab=kontrol`), telefon (390×844; varsayılan açılışta panel kapalı). `api/*` istekleri gerçek bulut işlevleriyle `web/test/fixtures` yanıtlarından karşılanır: internet gerekmez.
 
 **Sınırlar:** tarayıcı denemesi yazılım çizimiyle (SwiftShader) ve sahte kaynak verisiyle yapıldı; ayrıntı (tam duyarlıklı JPL çözümü) yalnız Apophis için var, öteki hedefler katalog öğeleriyle çalışır. Gerçek JPL sunucusuyla, gerçek GPU'yla ve gerçek bir telefonda denenmedi.
 

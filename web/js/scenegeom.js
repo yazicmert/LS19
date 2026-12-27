@@ -57,12 +57,6 @@ export function glowTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255
   g.fillStyle = gr; g.fillRect(0, 0, size, size);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-export function ringTexture(size = 64) {
-  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
-  g.strokeStyle = 'white'; g.lineWidth = size * 0.1; g.beginPath(); g.arc(size / 2, size / 2, size * 0.36, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = 'white'; g.beginPath(); g.arc(size / 2, size / 2, size * 0.12, 0, Math.PI * 2); g.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
 
 export function unit3(a) { const u = unit(a); return new THREE.Vector3(u[0], u[1], u[2]); }
 
@@ -82,7 +76,4 @@ export function conicEach(el, r, mu, rMax, n, f) {
     f(i, Pv[0] * a + Qv[0] * b, Pv[1] * a + Qv[1] * b, Pv[2] * a + Qv[2] * b);
   }
   return n;
-}
-export function conicPoints(el, r, mu, rMax, n) {
-  const out = []; conicEach(el, r, mu, rMax, n, (i, x, y, z) => out.push([x, y, z])); return out;
 }

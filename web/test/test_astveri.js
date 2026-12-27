@@ -35,8 +35,8 @@ const EPOK = { epok: 2461200.5, n: 1, o: { '2024 XX': [2460000.5, 2, 2.01, 0.21,
   check('gruplar: Sentry\'dekiler 0, sayılar tutar; groupOf ile aynı', J(g) === J([2, 0, 2, 2, 0, 4, 3, 4]) && g.every((x, i) => x === A.groupOf(i)) && J(A.counts) === J([2, 0, 3, 1, 2]), g.join());
   A.sel = A.index.get('99942'); A.combine(); birak(); await kur(() => A.n === 7);
   check('geç gelen epok dosyası uygulanır, seçim korunur', A.n === 7 && A.C.des[A.sel] === '99942' && A.C.ep0[2] === 2460000.5 && A.elementsOf(2).a === 2.01);
-  A.pending = true; A.worker.postMessage({ cmd: 'prop', id: ++A.reqId, et: 8e8 }); await kur(() => A.etProp === 8e8); const p = A.geo.attributes.position.array, h = A.helio(0, 0);
-  check('konumlar yeni katalogdan hesaplanır', A.etProp === 8e8 && !A.pending && p.length === 21 && p.every(Number.isFinite) && !!h);
+  A.pending = true; A.worker.postMessage({ cmd: 'prop', id: ++A.reqId, et: 8e8 }); await kur(() => A.tHesap === 8e8); const p = A.geo.attributes.position.array, h = A.helio(0, 0);
+  check('konumlar yeni katalogdan hesaplanır', A.tHesap === 8e8 && !A.pending && p.length === 21 && p.every(Number.isFinite) && !!h);
   const no = A.birNo; A.onMsg({ type: 'birlesti', no: no - 1 }); check('eski birleştirme yanıtı sayılmaz', A.n === 7);
   durum = 503; check('HTTP hatası: yükleme başarısız, katalog durur', await A.load('neo') === false && A.n === 7 && A.kHata.neo && A.kume('neo').var && A.grupEksik(1) === null, J(A.kHata)); durum = 200;
   const M = new AsteroidLayer(new THREE.Scene(), el()); M.worker.postMessage = () => {}; const q = M.load('neo'); M.worker.onerror({}); check('çalışmayan iş parçacığı: yükleme başarısız biter, asılı kalmaz', await q === false && await M.load('mb') === false, M.info.status);

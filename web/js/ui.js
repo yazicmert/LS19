@@ -69,7 +69,7 @@ export class UI {
   constructor(world, send) {
     this.world = world; this.send = send;
     this.events = []; this.plan = []; this.t0 = 0; this.tLaunch = 0; this.dispEvents = []; this.fc = null; this.fcSig = '';
-    this.series = { t: [], alt: [], spd: [], gecis: [] }; this.lastSample = -Infinity;
+    this.series = { t: [], alt: [], spd: [], gecis: [] };
     this.lastHud = 0; this.lastEph = 0; this.tab = 'gorev'; this.nominal = null; this.live = null; this.design = null;
     this.skyTab = 'takip';
     document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
@@ -261,7 +261,7 @@ export class UI {
   pickTick(t, now) { if (this.pick && now - (this.lastPick || 0) > 500) { this.lastPick = now; this.renderPick(t); } }
   reset(plan, t0, tLaunch) {
     this.plan = plan; this.t0 = t0; this.tLaunch = tLaunch; this.events = []; this.evVer = (this.evVer || 0) + 1; this.planUi = null;
-    this.series = { t: [], alt: [], spd: [], gecis: [] }; this.lastSample = -Infinity;
+    this.series = { t: [], alt: [], spd: [], gecis: [] };
     this.dispEvents = []; this.fc = null; this.fcSig = '';
     $('#log').replaceChildren(); this.renderPlan(t0); this.renderDv(); this.cp.reset();
   }

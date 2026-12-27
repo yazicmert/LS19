@@ -4,12 +4,12 @@
 import { capKm, grupTaban, sutunOku } from './astveri.js';
 import { IsciSoru, tamAdres } from './iscisoru.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { modelDoku } from './modeldoku.js';
+import { modelIndir } from './modeldoku.js';
 import * as E from './engine.js';
+import { NoktaBulutu } from './noktabulutu.js';
+import { cizgiYaz } from './cizgi.js';
 import { keplerHelio, AU, helioElements } from './deflect.js';
-import { placeScreenLabel } from './screenlabel.js';
+import { placeScreenLabel, etiketYap } from './screenlabel.js';
 import { fold } from './arama.js';
 import { jplTarih } from './gecissaati.js';
 import { workerOpts } from './i18n.js';
@@ -27,39 +27,9 @@ export const CLASS_TR = { APO: 'Apollo (Dünya yörüngesini keser)', AMO: "Amor
 const GM_SUN = 132712440041.279419;
 const etOfT = (t) => t + (E.jdTdb(0) - 2451545.0) * 86400;
 
-const VS = `
-  #include <common>
-  #include <logdepthbuf_pars_vertex>
-  attribute vec3 vel; attribute float grp; attribute float sz;
-  uniform vec3 off, sunGeo; uniform float dt, mu, px, nearLim, mask[5]; uniform int gizle; uniform float sizes[5]; uniform vec3 colors[5];
-  varying vec3 vCol; varying float vOn;
-  void main() {
-    int g = int(grp + 0.5);
-    float on = 0.0; vec3 col = vec3(1.0); float s = 2.0;
-    for (int i = 0; i < 5; i++) if (i == g) { on = mask[i]; col = colors[i]; s = sizes[i]; }
-    vec3 p = position; float r = length(p);
-    p += vel * dt - p * (mu / (r * r * r)) * (0.5 * dt * dt);
-    vec3 geo = sunGeo + p;
-    vec4 mv = modelViewMatrix * vec4(off + p, 1.0);
-    gl_Position = projectionMatrix * mv;
-    float d = length(mv.xyz);
-    gl_PointSize = s * sz * px * clamp(pow(3.0e7 / max(d, 1.0), 0.45), 1.0, 6.0);
-    vCol = col; vOn = (on > 0.5 && gl_VertexID != gizle && r == r && length(geo) < nearLim) ? 1.0 : 0.0;
-    if (vOn < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-    #include <logdepthbuf_vertex>
-  }`;
-const FS = `
-  #include <common>
-  #include <logdepthbuf_pars_fragment>
-  varying vec3 vCol; varying float vOn;
-  void main() {
-    #include <logdepthbuf_fragment>
-    vec2 c = gl_PointCoord - 0.5; float d = dot(c, c);
-    if (d > 0.25 || vOn < 0.5) discard;
-    gl_FragColor = vec4(vCol, 1.0 - smoothstep(0.12, 0.25, d));
-    #include <colorspace_fragment>
-    gl_FragColor.rgb *= (1.2 - 1.4 * d);                                  // gölgeleme ekran renginde: noktanın rengi lejanttaki renktir
-  }`;
+// bulutun asteroitlere özgü kısmı (noktabulutu.js): çapa göre boy (sz); sunGeo: Güneş'in Dünya'ya göre yeri, nearLim: bundan (km) uzaktakiler gizli, gizle: 3B şekli çizilen asteroit
+const GLSL = { ek: 'attribute float sz; uniform vec3 sunGeo; uniform float nearLim; uniform int gizle;', kenar: '0.12', parlak: ['1.2', '1.4'],
+  boy: 's * sz * px * clamp(pow(3.0e7 / max(d, 1.0), 0.45), 1.0, 6.0)', gorunur: 'gl_VertexID != gizle && length(sunGeo + p) < nearLim' };
 // yakın plan kaya modeli (birim yarıçap; ölçek = yarıçap km)
 const VS_ROCK = `#include <common>
   #include <logdepthbuf_pars_vertex>
@@ -108,31 +78,17 @@ const FS_TROCK = `#include <common>
 
 const GRUP_KUME = [['neo', 'sentry'], ['neo'], ['neo'], ['mb'], ['mb']];            // AST_GROUPS sırasıyla: grubun sayısı hangi kümelerden çıkar
 const RETRY_MS = 60e3;                                                         // inmeyen ayrıntı ya da şekil en erken bu süre sonra yeniden istenir
-export class AsteroidLayer {
+export class AsteroidLayer extends NoktaBulutu {
   constructor(scene, labelsEl) {
-    this.scene = scene; this.labelsEl = labelsEl;
+    super(scene, labelsEl, { gruplar: AST_GROUPS, mu: GM_SUN, glsl: GLSL, sira: 3, secili: { renk: 0xffb36b, sinif: 'lbl lbl-ast', nokta: 1025, opak: 0.85, halka: 6 },
+      uniforms: { sunGeo: { value: new THREE.Vector3() }, nearLim: { value: 1e12 }, gizle: { value: -1 } },
+      plan: { yari: 1800, araMs: 150, atla: 86400 } });                       // Güneş çevresinde yarım saatte ilerletme hatası metreler; konumun kendi yuvarlaması (float32) ~8 km
     // kHata: son denemesi başarısız kümeler · kurulu: çizilen katalogdaki kümeler
-    this.sets = {}; this.src = {}; this.n = 0; this.kHata = {}; this.kurulu = new Set(); this.sentry = new Map(); this.enabled = true; this.mask = [1, 1, 1, 1, 1];
-    this.info = { status: 'bekleniyor' }; this.sel = -1; this.detail = new Map(); this.etProp = null; this.pending = false; this.reqId = 0; this.lastReq = 0;
+    this.sets = {}; this.src = {}; this.kHata = {}; this.kurulu = new Set(); this.sentry = new Map();
+    this.info = { status: 'bekleniyor' }; this.detail = new Map();
     this.worker = new Worker(new URL('./astwork.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data); this.soru = new IsciSoru(this.worker, 'asteroit iş parçacığı çalışmadı'); this.birNo = 0;
-    this.mat = new THREE.ShaderMaterial({
-      uniforms: { off: { value: new THREE.Vector3() }, sunGeo: { value: new THREE.Vector3() }, dt: { value: 0 }, mu: { value: GM_SUN },
-        px: { value: Math.min(window.devicePixelRatio || 1, 2) }, nearLim: { value: 1e12 }, gizle: { value: -1 }, mask: { value: this.mask.slice() },
-        sizes: { value: AST_GROUPS.map((g) => g.size) }, colors: { value: AST_GROUPS.map((g) => new THREE.Color(g.color)) } },
-      vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false });
-    this.geo = new THREE.BufferGeometry();
-    this.points = new THREE.Points(this.geo, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 3; this.points.visible = false;
-    scene.add(this.points);
-    this.selLine = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(1025 * 3), 3)),
-      new THREE.LineBasicMaterial({ color: 0xffb36b, transparent: true, opacity: 0.85, toneMapped: false }));
-    this.selLine.frustumCulled = false; this.selLine.visible = false; scene.add(this.selLine);
-    this.selLabel = document.createElement('div'); this.selLabel.className = 'lbl lbl-ast'; this.selLabel.style.display = 'none'; labelsEl.appendChild(this.selLabel);
     this.bigLabels = [];
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-    g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(32, 32, 22, 0, 7); g.stroke();
-    this.selRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: 0xffb36b, sizeAttenuation: false, depthTest: false, toneMapped: false }));
-    this.selRing.scale.set(0.02, 0.02, 1); this.selRing.renderOrder = 11; this.selRing.visible = false; scene.add(this.selRing);
     this.rock = new THREE.Mesh(rockGeometry(), new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color(0x8d8478) }, sunDir: { value: new THREE.Vector3(1, 0, 0) } },
       vertexShader: VS_ROCK, fragmentShader: FS_ROCK }));
     this.rock.visible = false; scene.add(this.rock);
@@ -146,9 +102,7 @@ export class AsteroidLayer {
     // eski dönemli NEO'lar: N-cisim ile güncel döneme taşınmış öğeler ve Dünya'ya çarpmış cisimler (tools/neo_epok.mjs, haftalık).
     // Yalnız NEO kümesi yüklenirken istenir ve beklenmez: katman önce JPL öğeleriyle görünür, dosya gelince yeniden kurulur.
     this.epokP = null; this.epok = false;                                  // epok: taşınmış öğeler iş parçacığına indi mi
-    this.onChange = null;
   }
-  changed() { if (this.onChange) this.onChange(); }
   // kümenin (neo, mb, sentry) kendi durumu: { var, hata }. Var olmayan küme hiçbir yerde 0 ya da "bulunamadı" diye gösterilmez
   kume(k) { return { var: k === 'sentry' ? !!this.sentryT : this.kurulu.has(k), hata: k === 'sentry' ? !!this.sentryHata : !!this.kHata[k] }; }
   // AST_GROUPS[g] sayısının dayandığı kümelerden eksik olanın durumu: 'hata' | 'bekle'; sayı geçerliyse null
@@ -202,23 +156,17 @@ export class AsteroidLayer {
   kur(d) {
     const C = sutunOku(d.C);
     const selDes = this.C && this.sel >= 0 ? this.C.des[this.sel] : null;                // yeniden kurulumda seçim korunur (dizinler değişebilir)
-    this.C = C; this.n = C.a.length; this.kurulu = new Set(this.birKume); this.nearCount = null; this.sel = -1; this.etProp = null; this.selOrbit = null;
-    this.reqId++; this.pending = false;                                                   // yoldaki konum yanıtı eski listenin boyundadır: sayılmasın, yenisi hemen istensin
+    this.C = C; this.kurulu = new Set(this.birKume); this.nearCount = null; this.sel = -1; this.selOrbit = null;
+    this.listeKur(C.a.length, d.grp, { sz: d.sz }); this.grp0 = d.grp;
     this.index = new Map(); for (let i = 0; i < this.n; i++) this.index.set(C.des[i], i);
     if (selDes != null && this.index.has(selDes)) this.sel = this.index.get(selDes);
-    this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
-    this.geo.setAttribute('vel', new THREE.BufferAttribute(new Float32Array(3 * this.n), 3));
-    this.geo.setAttribute('grp', new THREE.BufferAttribute(new Float32Array(this.n), 1));
-    this.geo.setAttribute('sz', new THREE.BufferAttribute(d.sz, 1)); this.grp0 = d.grp;
-    this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e12);
     this.regroup();
     this.info = { status: 'hazır' }; this.changed();
     // büyükler için kalıcı etiket (Güneş sistemi görünümünde)
     for (const b of this.bigLabels) b.el.remove();
     this.bigLabels = [];
     for (const i of d.buyuk) {
-      const el = document.createElement('div'); el.className = 'lbl lbl-astbig'; el.textContent = this.C.name[i] || this.C.des[i]; el.style.display = 'none';
-      this.labelsEl.appendChild(el); this.bigLabels.push({ i, el });
+      this.bigLabels.push({ i, el: etiketYap(this.labelsEl, 'lbl lbl-astbig', this.C.name[i] || this.C.des[i]) });
     }
   }
   groupOf(i) {
@@ -232,14 +180,10 @@ export class AsteroidLayer {
     this.counts = [0, 0, 0, 0, 0]; for (let i = 0; i < this.n; i++) this.counts[g.array[i]]++;
     g.needsUpdate = true;
   }
-  setPixelScale(k) { this.mat.uniforms.px.value = Math.min(window.devicePixelRatio || 1, 2) * k; }          // uyarlanır çözünürlük: nokta boyu ekranda sabit kalsın (k = geçerli oran / en yüksek oran)
   onMsg(d) {
     if (this.soru.yanit(d)) return;
     if (d.type === 'birlesti') { if (d.no === this.birNo) this.kur(d); }
-    else if (d.type === 'pos' && d.id === this.reqId) {
-      this.geo.attributes.position.array.set(d.pos); this.geo.attributes.position.needsUpdate = true;
-      this.geo.attributes.vel.array.set(d.vel); this.geo.attributes.vel.needsUpdate = true;
-      this.etProp = d.et; this.pending = false;
+    else if (d.type === 'pos' && this.konumAl(d, d.et)) {
       // Dünya'nın 0,05 AB yakınındaki asteroit sayısı (Güneş sistemi dışındaki kameralarda yalnız bunlar görünür)
       const s = this.sunGeoAt ? this.sunGeoAt(d.et) : null;
       if (s) { let n = 0, L2 = (0.05 * AU) ** 2;
@@ -248,7 +192,6 @@ export class AsteroidLayer {
         if (n !== this.nearCount) { this.nearCount = n; this.changed(); } }
     }
   }
-  setMask(i, on) { this.mask[i] = on ? 1 : 0; this.mat.uniforms.mask.value = this.mask.slice(); }
   diam(i) { return capKm(this.C, i); }
   label(i) { const C = this.C; return C.name[i] ? `${C.des[i]} ${C.name[i]}` : C.des[i]; }
   elementsOf(i) { const C = this.C; return { a: C.a[i], e: C.e[i], i: C.i[i], om: C.om[i], w: C.w[i], ma: C.ma[i], epoch: C.ep[i] }; }
@@ -304,18 +247,17 @@ export class AsteroidLayer {
         const pos = new Float32Array(nv * 3); for (let k = 0; k < pos.length; k++) pos[k] = v16[k] / q;
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(f16, 1)); g.computeVertexNormals(); e.geo = g;
       }).catch(() => { e.hataT = Date.now(); });
-      else new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`models/ast/${sh.key}.glb`).then((g) => {
-        modelDoku(g.scene);
-        if (!sh.tex) { g.scene.traverse((o) => { if (o.isMesh && !e.geo) e.geo = o.geometry; }); return; }
+      else modelIndir(`models/ast/${sh.key}.glb`).then((g) => {
+        if (!sh.tex) { g.traverse((o) => { if (o.isMesh && !e.geo) e.geo = o.geometry; }); return; }
         // dokulu model: her malzeme için renk + normal haritalı gölgelendirici (Güneş yönü ortak uniform)
-        g.scene.traverse((o) => {
+        g.traverse((o) => {
           if (!o.isMesh) return;
           const m = o.material, map = m.map, nm = m.normalMap;
           o.material = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, nmap: { value: nm || map }, hasN: { value: nm ? 1 : 0 }, sunDir: this.texSun },
             vertexShader: VS_TROCK, fragmentShader: FS_TROCK });
           o.frustumCulled = false; m.dispose();
         });
-        g.scene.visible = false; this.scene.add(g.scene); e.obj = g.scene; e.geo = this.rockDefault;
+        g.visible = false; this.scene.add(g); e.obj = g; e.geo = this.rockDefault;
       }).catch(() => { e.hataT = Date.now(); });
     }
     return e.geo;
@@ -358,7 +300,7 @@ export class AsteroidLayer {
       if (pv('GM')) { out.GM = +pv('GM'); out.GMsig = ps('GM'); }
       if (pv('extent')) out.extent = pv('extent');
       if (det.vi_data && det.vi_data.length) out.vi = det.vi_data.length;
-      out.detailOk = true; out.detailT = det.alindiT;
+      out.detailT = det.alindiT;
     } else if (det && det.hata) out.detailErr = true;
     else out.detailLoading = true;
     return out;
@@ -366,47 +308,30 @@ export class AsteroidLayer {
 
   // ---------------------------------------------------------------- fareyle seçim
   pick(mx, my, camera, eye, canvas, t, radiusPx = 10) {
-    if (!this.points.visible || this.etProp === null) return null;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    const M = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), e = M.elements;
-    const s = E.sunPos(t), P = this.geo.attributes.position.array, V = this.geo.attributes.vel.array, G = this.geo.attributes.grp.array;
-    const dt = etOfT(t) - this.etProp, lim = this.mat.uniforms.nearLim.value;
-    let best = null;
-    for (let i = 0; i < this.n; i++) {
-      if (!this.mask[G[i]]) continue;
-      let x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; if (x !== x) continue;
-      const r = Math.hypot(x, y, z), k = -GM_SUN / (r * r * r) * 0.5 * dt * dt;
-      x += V[3 * i] * dt + x * k + s[0]; y += V[3 * i + 1] * dt + y * k + s[1]; z += V[3 * i + 2] * dt + z * k + s[2];
-      if (Math.hypot(x, y, z) > lim) continue;
-      const rx = x - eye[0], ry = y - eye[1], rz = z - eye[2];
-      const cw = e[3] * rx + e[7] * ry + e[11] * rz + e[15]; if (cw <= 0) continue;
-      const sx = ((e[0] * rx + e[4] * ry + e[8] * rz + e[12]) / cw + 1) / 2 * w, sy = (1 - (e[1] * rx + e[5] * ry + e[9] * rz + e[13]) / cw) / 2 * h;
-      const d2 = (sx - mx) ** 2 + (sy - my) ** 2; if (d2 > radiusPx * radiusPx) continue;
+    const s = E.sunPos(t), G = this.geo.attributes.grp.array, lim = this.mat.uniforms.nearLim.value; let best = null;
+    this.yakindakiler({ mx, my, camera, eye, canvas, merkez: s, t: etOfT(t), yaricap: radiusPx }, (i, d2, x, y, z) => {
+      if (Math.hypot(x + eye[0], y + eye[1], z + eye[2]) > lim) return;
       const pri = G[i] <= 1 ? 0.6 : 1;                                       // üst üste binmede riskli olanlar öne
-      if (!best || d2 * pri < best.d2 * best.pri) best = { kind: 'ast', i, d2, pri, dist: Math.hypot(rx, ry, rz) };
-    }
+      if (!best || d2 * pri < best.d2 * best.pri) best = { kind: 'ast', i, d2, pri, dist: Math.hypot(x, y, z) };
+    });
     return best;
   }
 
   hideAll() {
-    this.points.visible = false; this.selLine.visible = false; this.selRing.visible = false; this.rockObj.visible = false;
-    this.selLabel.style.display = 'none'; for (const b of this.bigLabels) b.el.style.display = 'none';
+    this.points.visible = false; this.seciliGizle(); this.rockObj.visible = false;
+    for (const b of this.bigLabels) b.el.style.display = 'none';
   }
   // ---------------------------------------------------------------- her kare
   // full: Güneş sistemi görünümü (hepsi); değilse yalnız Dünya'nın 0,05 AB yakınındakiler
   update(t, eye, camera, canvas, full) {
     const vis = this.enabled && this.n > 0;
-    this.points.visible = vis && this.etProp !== null;
+    this.points.visible = vis && this.tHesap !== null;
     const et = etOfT(t), s = E.sunPos(t);
-    this.sunGeoAt = () => s;
+    this.sunGeoAt = (e) => (Math.abs(e - et) < 60 ? s : E.sunPos(t + e - et));
     if (vis) {
-      const now = performance.now();
-      if (!this.pending && (this.etProp === null || (Math.abs(et - this.etProp) > 30 && now - this.lastReq > 150) || Math.abs(et - this.etProp) > 86400)) {
-        this.pending = true; this.lastReq = now; this.reqId++;
-        this.worker.postMessage({ cmd: 'prop', id: this.reqId, et });
-      }
-      this.mat.uniforms.dt.value = this.etProp === null ? 0 : et - this.etProp;
-      this.mat.uniforms.off.value.set(s[0] - eye[0], s[1] - eye[1], s[2] - eye[2]);
+      this.konumIste(et, (an) => ({ et: an }));
+      this.mat.uniforms.dt.value = this.tHesap === null ? 0 : et - this.tHesap;
+      this.mat.uniforms.kay.value.set(s[0] - eye[0], s[1] - eye[1], s[2] - eye[2]);
       this.mat.uniforms.sunGeo.value.set(s[0], s[1], s[2]);
       this.mat.uniforms.nearLim.value = full ? 1e13 : 0.05 * AU;
     }
@@ -415,15 +340,12 @@ export class AsteroidLayer {
     if (vis && this.sel >= 0) {
       const [r] = this.helio(this.sel, t), p = [s[0] + r[0], s[1] + r[1], s[2] + r[2]];
       const nearOk = full || Math.hypot(...p) < 0.05 * AU;
-      if (!this.selOrbit || Math.abs(et - this.selOrbitEt) > 1800) {                                                   // bir tam yörünge (Güneş merkezli)
+      if (full && (!this.selOrbit || Math.abs(et - this.selOrbitEt) > 1800)) {                                                   // bir tam yörünge (Güneş merkezli)
         const el = this.elementsOf(this.sel), Pd = 365.25 * Math.pow(el.a, 1.5), pts = [];
         for (let k = 0; k <= 1024; k++) pts.push(keplerHelio(el, et + (k / 1024) * Pd * 86400)[0]);
         this.selOrbit = pts; this.selOrbitEt = et;
       }
-      const a = this.selLine.geometry.attributes.position.array;
-      this.selOrbit.forEach((q, k) => { a[k * 3] = s[0] + q[0] - eye[0]; a[k * 3 + 1] = s[1] + q[1] - eye[1]; a[k * 3 + 2] = s[2] + q[2] - eye[2]; });
-      this.selLine.geometry.attributes.position.needsUpdate = true; this.selLine.geometry.setDrawRange(0, 1025);
-      this.selLine.visible = full;
+      this.selLine.visible = full; if (full) cizgiYaz(this.selLine, this.selOrbit, s, eye);
       if (nearOk) place(this.selLabel, p); else this.selLabel.style.display = 'none';
       const sh = this.shapeOf(this.sel), shGeo = sh ? this.shapeGeometry(sh) : null;
       const key = shGeo ? sh.key : null;
@@ -442,7 +364,7 @@ export class AsteroidLayer {
         else rk.rotation.set(0.4, (et / 3600 / ((this.C.rot[this.sel] || 6))) * 2 * Math.PI % (2 * Math.PI), 0.2);
         const sd = [-r[0], -r[1], -r[2]], n = Math.hypot(...sd); this.rock.material.uniforms.sunDir.value.set(sd[0] / n, sd[1] / n, sd[2] / n); this.texSun.value.copy(this.rock.material.uniforms.sunDir.value);
       }
-    } else { this.selLine.visible = false; this.selLabel.style.display = 'none'; this.selRing.visible = false; this.rockObj.visible = false; this.mat.uniforms.gizle.value = -1; }
+    } else { this.seciliGizle(); this.rockObj.visible = false; this.mat.uniforms.gizle.value = -1; }
   }
 }
 // DAMIT dönüşümü: gövde -> ekliptik = Rz(λ) Ry(90°−β) Rz(φ), φ = φ0 + 360°·(JD−JD0)/P; sonra ekliptik -> ICRF (J2000 eğikliği)

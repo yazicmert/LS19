@@ -90,7 +90,7 @@ Arazi üretimi (263 bin köşe × 7 krater sınıfı, ~0,85 sn) saf sayısal kod
 
 - **Uyarlanır çözünürlük** (`js/perfgov.js`): kare süresinin medyanı (40 karelik pencere) sürekli > 24 ms ise piksel oranı 0,25'lik kademelerle (en düşük 1) düşer. Kare süresi GPU maliyetini değil ekranın ritmini de yansıttığı ve darboğaz piksel olmayabileceği için üç korumalı: (1) **düşüşün faydası ölçülür**: sonraki pencerede kare süresi ≥ %5 iyileşmediyse darboğaz piksel değildir (yavaş CPU, köşe işi, iOS Düşük Güç Modu'nun 30 Hz sınırı) → eski oran geri verilir ve 5 dk daha düşürülmez; (2) **geri çıkış**: kare süresi ekran ritmine yakınsa bir kademe denenir, deneme yavaşlatırsa o seviye 30 dk "tavan" sayılır, tavan seviyesinde kare süresi ≥ %15 düşerse (hafif sahne, güç tasarrufu kalktı) tavan kalkar; tabanda takılı kalmaz ve salınmaz; (3) 250 ms'den uzun kareler de (çok yavaş cihaz) ölçülür, yalnız > 1,5 sn'lik duraklamalar ölçümü sıfırlar, birkaç kare sıçraması medyanı bozmaz. Nokta katmanlarının (uydu/asteroit) boyutu ekranda sabit kalır. Kapalı: `?adapt=0`, otomasyon (`navigator.webdriver`), sinematik kip (kendi kalitesini yönetir), tasarım ve gizli sekme. **Taban** (`floorRatio`): yüksek yoğunluklu ekranda oran en çok %25 düşer (2× → 1,5×; 1,5× → 1,25×): 1×'e inmek metin ve kenarlarda belirgin pikselleşme yapıyordu. **Akış sırasında ölçüm yok** (`busy`): yakınlaşırken parçalar GPU'ya yüklenip yumuşak geçiş yaparken (`world.tilesBusy`, yüklemeden sonra 400 ms) kısa takılmalar sahnenin kalıcı yükü sayılmaz; aksi halde yüzey tam netleşirken çözünürlük düşerdi.
 - **Parça akışı akıcılığı** (`js/tiles.js`): (1) **yumuşak geçiş**: yeni parça, yerinde önceden çizilen kaba görüntüden (en yakın hazır ata parça; yoksa taban 8K doku) 450 ms'de karışarak gelir — gölgelendiricide iki örnek (`parentMap`, `pXf` uv dönüşümü, `tileFade`) karışır, ek çizim ya da derinlik çatışması yok; Landsat/HLS/Kaguya kaplamaları atası yoksa saydamlıkla belirir. Ata, geçiş bitene dek bellekten atılmaz. (2) **kardeşler birlikte**: aynı atanın hazır dört parçası aynı karede açılır (bütçe en çok 3 aşılır), dörtlünün biri net biri bulanık yamalı görüntü kalmaz. (3) **bakılan yer önce**: istek önceliği uzaklık × (1 + 1,5 · ekran merkezinden açı / yarı köşegen). Sınama: `test_tiles.js` (uv dönüşümü 2400 noktada < 1e-15, kardeş açma, busy, taban, bağlantılar); başsız Chromium'da sahte parçalarla geçiş sayıları ve gölgelendirici derlemesi (hata yok).
-- Parametreler: `?lowmem=1|0` (düşük bellek dokuları), `?adapt=0` (uyarlanır çözünürlüğü kapat), `?bg=1` (arka planda da sürsün), `?prefetch=1` (gökyüzü katmanlarını hemen kur), `?olcum=1` (cihazda başarım okuması, §13), `?bant=0` (tam çözünürlüğe yükseltmede bantlı doku yüklemesini kapat, §13).
+- Parametreler: `?kare=tam` (çizim hızı planını kapat: her ekran karesinde çiz, §23), `?lowmem=1|0` (düşük bellek dokuları), `?adapt=0` (uyarlanır çözünürlüğü kapat), `?bg=1` (arka planda da sürsün), `?prefetch=1` (gökyüzü katmanlarını hemen kur), `?olcum=1` (cihazda başarım okuması, §13), `?bant=0` (tam çözünürlüğe yükseltmede bantlı doku yüklemesini kapat, §13).
 
 ## 8. Yapılmayanlar ve nedenleri
 
@@ -248,7 +248,7 @@ Etkin uydu listesi (CelesTrak OMM JSON, ~16.900 uydu, her biri 17 alanlı nesne)
 ### 12.2.3 Yayında JS/CSS küçültme (`tools/kucult.mjs`) ve parçalı testler
 
 **Küçültme:** uygulama kodu Türkçe açıklamalarla dolu ve küçültülmeden sunuluyordu (three.module.js zaten küçük). Yayın sırasında esbuild her dosyayı ayrı küçültür (paketleme yok; modül yapısı, sözdizimi ve lisans yorumları korunur, dosya başına kaynak haritası). Ölçüm: 129 JS + 2 CSS dosyası ham 1,77 → 1,10 MB, gzip 638 → 447 KB (−%30); açılıştaki modül grafiğinde aktarım ~190 KB azalır, tarayıcı da daha az metin ayrıştırır.
-- Kaynağı metin olarak işçiye gönderen kütüphaneler (`Function.toString` + `Blob`: KTX2Loader, DRACOLoader, meshopt) ve Emscripten çeviricileri küçültülmez.
+- Kaynağı metin olarak işçiye gönderen kütüphaneler (`Function.toString` + `Blob`: KTX2Loader, meshopt) ve Emscripten çeviricisi küçültülmez.
 - Güvenlik ağı: her JS dosyasında dışa aktarılan adlar ve içe aktarılan modüller (dinamik `import()` ve işçi yolları dahil) önce/sonra karşılaştırılır; fark ya da ayrıştırma hatası yayını durdurur. `--yerinde` yalnız Vercel derlemesinde çalışır (depodaki kaynak okunur kalsın).
 - Doğrulama: küçültülmüş kopya başsız Chromium'da açıldı. Uydular (16.872), KTX2 dokuları ve tam çözünürlüğe yükseltme çalıştı, konsol temiz. Laboratuvar arayüzü denemesi (`tools/lab_deneme.mjs`) de koşturuldu.
 - Çeviri sistemi ekrandaki metin üzerinde çalıştığı için küçültmeden etkilenmez (metin değerleri değişmez).
@@ -734,7 +734,7 @@ Sınama: `test_padground.js`.
 
 **Ek 10 (görünüş): ölçüsü bilinmeyen rampalarda kule uydurulmuyor.** Rampa yapıları (`padmodels.js`) yalnız dört rampa için kaynaklı ölçülerle tanımlı: LC-39A, LC-39B, SLC-40, SLC-41. `pads.json`'daki öbür 189 rampada "genel rampa" çiziliyordu ve buna gerçekte orada olmayan iki adet 90 m direk dahildi (Baikonur, Plesetsk, Vandenberg, Kourou, Çin rampaları …).
 
-Artık bu rampalarda yalnız rampa zemini ve alev hendeği çiziliyor. Yapılar o rampanın gerçek verisinden gelir: OSM binaları (yükseklikleriyle; ince kuleler kafes olarak) ve açıksa Google 3B karoları.
+Artık bu rampalarda yalnız rampa zemini ve alev hendeği çiziliyor. Yapılar o rampanın gerçek verisinden gelir: OSM binaları (yükseklikleriyle; ince kuleler kafes olarak).
 
 Kaynaklı rampalarda da OSM'de rampa çevresinde gerçek yapılar varsa (`nearPad() ≥ 3`) çizilen yapılar gizlenir. Gerçek KSC OSM karosuyla denendi: LC-39B'de 11 temsilî yapının hepsi gizlendi; OSM'deki üç gerçek kule (147 m, rampaya 138–150 m) ve öbür rampa yapıları görünüyor. Sınama: `test_padground.js`.
 
@@ -979,3 +979,90 @@ Gerçek veriyle eski ve yeni yol karşılaştırıldı: 16.957 uydu kaydı (12.4
 - O anda JavaScript'in payı ~5 ms. Tarayıcı izi, beklemenin ekran kartı sürecinde olduğunu gösteriyor: üç doku aynı karede devreye giriyor, ilk çizim üçünün aktarımını birden bekliyordu.
 - `texload.js` `loadTextures({ hazir })`: her doku ekran kartına geçince haber verir, iki kare bekler, sonrakine geçer. `scene.js` `texGetir` tam çözünürlükte dokuları böyle uygular. İndirme sırası ve dosyalar değişmedi.
 - Toplam bekleme azalmadı, bölündü. Yazılımsal çizim sıkıştırılmış dokuyu işlemcide açar; gerçek ekran kartının süresi **ölçülmedi**, cihazda bakılmalı.
+
+## 23. Aralık 2026: ısınma ve kasma; boşta duran sayfanın yükü
+
+**Yöntem.** Gerçek veriyle (16.935 uydu, 55.991 asteroit, tarihleri bugüne kaydırıldı) başsız Chromium, 1280×800, 60 Hz. Çizim çağrıları boşa bağlandı; her iş parçacığının işlemci süresi `/proc`'tan okundu.
+Ekran kartının yükü burada ölçülemez; onu saniyedeki kare sayısı temsil eder: aynı görüntüde ekran kartı işi kare sayısıyla doğru orantılıdır.
+
+**Bulgu.** Kare başına JavaScript 1,2–1,4 ms (Canlı Gökyüzü'nde 3,7 ms) idi: işlemci darboğaz değildi. Isıtan, hiçbir şey hareket etmezken de ekranın kendi hızında (120 Hz ekranda saniyede 120) tam ekran çizmekti. Duraklatılmış fizik iş parçacığı da saniyede 60 durum iletisi gönderiyor, ana sayfada, Canlı Gökyüzü'nde ve gizli sekmede bile iki iş parçacığını uyandırıyordu.
+
+| Durum | Kare/sn, önce → sonra | İşlemci (bir çekirdeğin %'si), önce → sonra |
+|---|---|---|
+| Laboratuvar ana sayfası | 46 → **15** | 29 → **13** |
+| Ay görevi, başlamadı | 36–49 → **13** | 27–29 → **12** |
+| Ay görevi, duraklatıldı | 34–38 → **12** | 24–30 → **12** |
+| Ay görevi, uçuyor | 35–37 → 37 | 27–39 → 38 (değişmedi) |
+| Canlı Gökyüzü, gerçek hız | 36 → **15** | 43 → **26** |
+| Canlı Gökyüzü, ×1000 | 36 → 35 | 68 → **52** |
+| Güneş sistemi görünümü | 37 → **12** | 29 → **13** |
+| Asteroit saptırma, boşta | 47 → **14** | 33 → **13** |
+
+(Önceki sayılar bu ortamda 60'ın altında: yazılımsal sunum. Gerçek 60 Hz ekranda önce 60, 120 Hz ekranda 120'ydi.)
+
+| Değişiklik | Nerede |
+|---|---|
+| **Çizim hızı planı.** Hareketli sahne 60, yavaş sahne 30, durağan sahne 15 kare/sn; kullanıcı dokununca aynı karede ekranın kendi hızına çıkar, 1,5 sn sonra geri iner. Çözünürlük, doku ve hesap değişmez. Film, kalkış, açılış, yüzey parçalarının akışı ve video dışa aktarımı seyreltilmez | `karehizi.js`, `app.js` `kareHali` |
+| **Duraklatılmış fizik saati** saniyede 60 yerine 2; komuttan sonra durum beklemeden bildirilir | `worker.js` `saat`, `komutSonrasi` |
+| **Uydu konumları** gerçek hızda saniyede bir yerine 5 sn'de bir; **asteroitler** 30 sn yerine bir saatte bir (benzetim zamanı). Hesap anı aralığın ortası | `konumplani.js` |
+| **Monte Carlo** çekirdeklerin en çok yarısını kullanır (4 çekirdekte 3 yerine 2 iş parçacığı; 8 çekirdekte yine 4). 4 çekirdekte deneme ~1,5 kat uzar | `aymc.js` |
+| Uydu modelleri peş peşe değil ayrı görevlerde hazırlanır; roket ve "uydum" önizlemeleri kendi kendine dönerken 30 kare/sn | `satinstancer.js`, `rocketviewer.js`, `usersatui.js` |
+
+**Doğruluk.** İki hesap arasında konum hız ve yerçekimiyle (2. derece) ilerletilir. 4.234 gerçek uyduda SGP4'e göre hata: 1 sn'de en çok 0,8 m, 2,5 sn'de ortanca 0,1 m ve en çok 2,3 m (GP verisinin kendi doğruluğu ~1 km; seçili ve yakındaki uydular zaten her karede tam hesaplanır). ×1000 hızda en uzun ilerletme ~170 sn'den ~90 sn'ye indi: 150 sn'de hata 6 km, 75 sn'de 0,8 km.
+
+**Veri inerken.** İndirme, çözme ve birleştirme zaten iş parçacıklarında (§21). İşlemci 4 kat yavaşlatıldığında Canlı Gökyüzü'ne girişte en uzun ana iş parçacığı görevi 207 ms (asteroit dizinlerinin kurulumu), Ay görevini başlatırken 317 ms (ilk çizim).
+
+Kalan: gerçek ekran kartında sıcaklık ve güç ölçülmedi. `?olcum=1` göstergesi artık planın hâlini de yazar (ör. "dingin 1/4").
+
+## 24. Aralık 2026: 3B gösterimde tek kaynak
+
+3B katmanlar farklı zamanlarda yazıldığı için aynı iş birkaç dosyada ayrı ayrı duruyordu. Birleştirilenler:
+
+| Ortak iş | Tek yeri | Önceki yerleri |
+|---|---|---|
+| Nokta bulutu: gölgelendirici, konumların istenmesi ve ilerletilmesi, fareyle seçim, seçili cismin halkası, etiketi, çizgisi | `noktabulutu.js` | `satlayer.js`, `asteroids.js` |
+| Halka işareti ve HTML etiketi | `screenlabel.js` | `scene.js`, `satlayer.js`, `asteroids.js`, `tracker.js` |
+| glTF yükleyici (indir + malzeme ayarı) | `modeldoku.js` `gltf`, `modelIndir` | altı dosya |
+| Ay yükseklik haritasını okuyan GLSL | `bodyshaders.js` `GLSL_YUKSEKLIK` | köşe ve parça gölgelendiricisinde ayrı kopya |
+| Brifinglerin rampa bakışı | `rampabakis.js` | `brifing.js`, `brifsaptirma.js` |
+
+Hiçbir yerden çağrılmayan on işlev silindi. Yeni bir nokta katmanı (ör. enkaz) `NoktaBulutu`'ndan türetilir; yalnız kendi boy ve görünürlük kuralını yazar.
+
+**Görüntü denetimi.** Eski ve yeni sürüm aynı anda, aynı veriyle çizildi; 11 sahne piksel piksel karşılaştırıldı: altı gök sahnesi (Dünya, seçili ISS, yakın, Güneş sistemi, Eros, yerden bakış)
+ile Ay, yakın Ay, araç, kalkış ve rampa brifingi. Fark 256 basamaklı renkte en çok 1; denenen 260 ekran noktasında tıklanan uydu ve asteroit aynı. Brifingin kamera geçişi zamana bağlıdır: eski sürüm kendi iki çekiminde de ayrışır,
+aynı ana denk gelen çekimlerde fark sıfırdır.
+
+## 25. Aralık 2026: yedi ayrı incelemenin bulguları
+
+3B kodu yedi salt okur incelemeye bölündü (kalkış ve rampa, laboratuvar ve film, sahne çekirdeği, yüzey, gök katmanları, dosyalar arası ilişki, ölü kod); her bulgu düzeltilmeden önce kodda doğrulandı.
+
+**Kasma ve bellek**
+
+| Sorun | Düzeltme | Nerede |
+|---|---|---|
+| Uzaklaşınca ince yüzey dokuları bellekte kalıyordu (hesapla Dünya'da ~336 MB'a, Ay'da ~160 MB'a dek) | Uzak katman hemen gizlenir, uzakta kalırsa dokularını bırakır; yaklaşınca tarayıcı önbelleğinden döner | `tiles.js` `update`, `setEnabled` |
+| Film kapandıktan sonra ara hedefler duruyordu (1000 × 640'ta 48 MB; ekran büyüdükçe artar) | Kapanınca 0, açılınca tam boy | `scene.js` `resize` |
+| Canlı Gökyüzü açıkken uçan görev saniyede 66 kez hesaplanıyordu | 17 kez; görev aynı hızda ilerler, dönünce yine tam hız | `worker.js` `arka` |
+| Roket kartı sahneyi örterken arkadaki sahne tam hızda çiziliyordu | Arkadaki sahne durağan sayılır | `karehizi.js`, `app.js` |
+| Film kamerası 30 ms'lik basamaklarla ilerliyordu | Denetim adımları arasındaki süre eklenir (video dışa aktarımında da) | `cinema.js` `pose` |
+| Uydu modellerinin dönüşüm tamponu her karede bütünüyle yollanıyordu | Yalnız çizilen bölüm | `satinstancer.js` |
+| "Uydum" önizlemesi kesirli ekran yoğunluğunda her karede tuvalini yeniden kuruyordu | Boyut yalnız değişince | `usersatui.js` |
+| Görünmeyen asteroit yörüngesi, Ay yolu, kütle merkezi yolları ve değişmeyen saptırma yolları her karede hesaplanıyordu | Yalnız görünürken ya da değişince | `asteroids.js`, `scene.js`, `skyview.js`, `deflectui.js`, `satlayer.js` |
+
+**Tek kaynak**
+
+| Ortak iş | Tek yeri | Önceki yerleri |
+|---|---|---|
+| Sahne çizgisi kurma ve yazma | `cizgi.js` | dokuz dosya |
+| Harita karosu indirme ve önbellek sınırı | `karobellek.js` | `tiles.js`, `padground.js` |
+| Yoksa ana iş parçacığına düşen iş parçacığı | `iscisoru.js` `yedekliIsci` | `padground.js`, `osmbuildings.js` |
+| Ay görevinin nesnelerini gizleme | `scene.js` `gorevGizle` | `app.js`, `scene.js`, `skyview.js` |
+
+Hiç çağrılmayan işlevler, okunmayan alanlar, beslenip kullanılmayan gölgelendirici değişkenleri ve karşılığı olmayan stiller silindi.
+
+**Görüntü denetimi.** §24'teki yöntemle 21 sahne: çizgi ağırlıklı on sahne eklendi (Ay uyduları, kütle merkezi, yer izi, saptırma yolları, Lagrange, brifingler, Dünya–Ay görünümü, görev izi). İki fark var: Ay uydularının izi 45 sn'lik
+sabit noktalardan çizilir (aynı eğri, kenarda birkaç yüz piksel); yüzey sunucusuna erişilemediğinde çıkan uyarı, yüzey ayrıntısı gerekmeyen uzaklıkta artık görünmez.
+
+**Bilerek birleştirilmeyenler.** Farklı yerçekimi sabitleri ve yarıçaplar; sıcak döngülerdeki konum ilerletme; gezegen yörüngelerinin işlemcide çift duyarlıkla çıkarılması; güvenlik için ayrı duran kullanıcı modeli yükleyicisi.
+
+**Google 3B katmanı silindi.** Herkese açık sitede hiç açılmıyordu (`G3D_ENABLED = false`): `google3d.js`, `g3dpanel.js`, ayar paneli, 3d-tiles-renderer ile Draco kütüphaneleri, `LS19_GOOGLE_3D_KEY` ve yalnız onun için duran `/api/yapilandirma` ucu kaldırıldı. Kalkış sahnesi eski sürümle aynı (0 piksel fark; açık harita sunucuları bu denemede kapalıydı).

@@ -200,7 +200,7 @@ export function ephemerisHalo(orb, tDep, revsBefore, { perRev = 12, before = 0.5
 }
 
 export class HaloRef {
-  constructor(orb, patches, tDep, tNri) { this.orb = orb; this.patches = patches; this.tDep = tDep; this.tNri = tNri; this.cacheK = -1; }
+  constructor(orb, patches, tDep, tNri) { this.orb = orb; this.patches = patches; this.tDep = tDep; this.tNri = tNri; }
   get t0() { return this.patches[0].t; }
   get t1() { return this.patches[this.patches.length - 1].t; }
   // referans durum (Ay merkezli ICRF): en yakın önceki yama noktasından nokta kütle modeliyle

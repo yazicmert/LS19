@@ -2,11 +2,9 @@
 // Binlerce uydunun hepsi nokta olarak çizilir; model yalnız kamera o uyduya yaklaştığında (uydunun boyuna göre birkaç km)
 // yüklenir ve çizilir, aynı anda en fazla MAX_ON tane. Dosyalar meshopt ile sıkıştırıldı (tools: gltf-transform), dokular WebP.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 import { MODELS, modelFor, showDist, MOON_MODELS } from './satcatalog.js';
-import { modelDoku } from './modeldoku.js';
+import { modelDoku, gltf } from './modeldoku.js';
 export { MODELS, modelFor, showDist, MOON_MODELS };
 
 const MAX_ON = 3, KEEP = 8;
@@ -25,7 +23,6 @@ export class SatModels {
   constructor(scene) {
     this.scene = scene; this.entries = []; this.cache = new Map(); this.on = new Map(); this.lastScan = 0; this.onLoad = null; this.nearest = [];
     this.hata = new Map();                                            // inmeyen model: anahtar → { n: art arda hata, t: yeniden deneme anı (ms) }
-    this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     // kamera yönünden yumuşak dolgu ışığı: Güneş'in görmediği yüzler (ve Dünya'nın gölgesindeki uydular) kapkara kalmasın.
     // Yalnız model çizilirken açık; gölgedeyken daha güçlü (kartta ve bildirimde "gölgede" yazar).
     // Işık sahne kurulurken eklenir (scene.js satFill): sonradan eklenirse ışıklı malzemeler yeniden derlenir. Yoksa (eski sahne) burada.
@@ -39,7 +36,7 @@ export class SatModels {
     let c = this.cache.get(key);
     if (c) { c.used = performance.now(); return c; }
     c = { used: performance.now(), obj: null, err: null };
-    c.promise = fetchGlb(`models/sats/${key}.glb.gz`).then((buf) => this.loader.parseAsync(buf, 'models/sats/')).then(
+    c.promise = fetchGlb(`models/sats/${key}.glb.gz`).then((buf) => gltf().parseAsync(buf, 'models/sats/')).then(
       (g) => { c.obj = this.prepare(g.scene, MODELS[key]); this.hata.delete(key); return c; },
       (e) => {
         c.err = e; this.cache.delete(key);
@@ -121,7 +118,7 @@ export class SatModels {
       let lit = true;
       if (!lead.o.e.m && sunDir) { const a = lead.p[0] * sunDir[0] + lead.p[1] * sunDir[1] + lead.p[2] * sunDir[2];
         lit = !(a < 0 && Math.hypot(lead.p[0] - a * sunDir[0], lead.p[1] - a * sunDir[1], lead.p[2] - a * sunDir[2]) < 6378); }
-      fillI = lit ? 0.35 : 1.1; this.leadLit = lit;
+      fillI = lit ? 0.35 : 1.1;
     }
     this.fill.intensity = fillI;
     return any;

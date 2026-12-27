@@ -19,14 +19,14 @@ try {
   const t = targets(WEB), logs = [], r = await run({ web: WEB, out, log: (m) => logs.push(m) });
   check(`küçültme: ${t.js.length} JS + ${t.css.length} CSS, her JS dosyasında dışa aktarılan adlar ve içe aktarılan modüller (dinamik dahil) aynı`, r.ok && r.files.length === t.js.length + t.css.length && t.js.length > 100, (r.errs || []).slice(0, 2).join(' | ') || logs.join(' '));
   check('hedefler: web/js tümü, lib/addons (istisnalar dışında), css; three.module.js (zaten küçük) ve worker/çevirici kodu dışarıda',
-    t.js.includes('js/app.js') && t.js.includes('js/i18n/en.js') && t.js.includes('lib/addons/loaders/GLTFLoader.js') && t.css.includes('css/style.css') && !t.js.some((f) => /three\.module|KTX2Loader|DRACOLoader|meshopt|basis\/|draco\//.test(f)));
+    t.js.includes('js/app.js') && t.js.includes('js/i18n/en.js') && t.js.includes('lib/addons/loaders/GLTFLoader.js') && t.css.includes('css/style.css') && !t.js.some((f) => /three\.module|KTX2Loader|meshopt|basis\//.test(f)));
   let ga = 0, gb = 0;
   for (const f of r.files || []) { ga += zlib.gzipSync(fs.readFileSync(path.join(WEB, f)), { level: 9 }).length; gb += zlib.gzipSync(fs.readFileSync(path.join(out, f)), { level: 9 }).length; }
   check('kazanç: ham en az %30, gzip en az %25 küçük', r.after <= 0.7 * r.before && gb <= 0.75 * ga, `ham ${(r.before / 1e6).toFixed(2)} → ${(r.after / 1e6).toFixed(2)} MB, gzip ${(ga / 1e3).toFixed(0)} → ${(gb / 1e3).toFixed(0)} KB`);
   // ---------------------------------------------------------------- 2) Function.toString kullanan kütüphaneler hedef dışı
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const risky = walk(path.join(WEB, 'lib', 'addons')).filter((f) => f.endsWith('.js') && /\.toString\(\)/.test(fs.readFileSync(f, 'utf8')) && /new Blob\(/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(WEB, f));
-  check('işçi kodunu kendi metninden kuran kütüphaneler (toString + new Blob) küçültülmez', risky.length >= 3 && risky.every((f) => SKIP.some((x) => x.test(f)) && !t.js.includes(f)), risky.join(','));
+  check('işçi kodunu kendi metninden kuran kütüphaneler (toString + new Blob) küçültülmez', ['loaders/KTX2Loader.js', 'libs/meshopt_decoder.module.js'].every((k) => risky.some((f) => f.endsWith(k))) && risky.every((f) => SKIP.some((x) => x.test(f)) && !t.js.includes(f)), risky.join(','));
   const ownRisk = t.js.filter((f) => /\.toString\(\)/.test(fs.readFileSync(path.join(WEB, f), 'utf8')) && /new Blob\(/.test(fs.readFileSync(path.join(WEB, f), 'utf8')));
   check('küçültülen dosyalarda işçi kodu metinden kurulmuyor', ownRisk.length === 0, ownRisk.join(','));
   // ---------------------------------------------------------------- 3) kaynak haritası, --yerinde koruması

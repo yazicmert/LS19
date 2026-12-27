@@ -9,6 +9,7 @@ import * as G from './lagrange.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
 import { LG_STEPS, LG_SYSTEMS, LG_ORDER, ERRORS_KM, DAYS, pointsOf, leaveDays, daysFor, recommendLg, reasonsLg } from './briflagrangetext.js';
 import { t as tr } from './i18n.js';
+import { cizgiYap, cizgiYaz } from './cizgi.js';
 
 const SEEN = 'ls19.brifing.lagrange';
 const ECL = [0, -0.3977771559, 0.9174820621];                                // ekliptik kutbu (ICRF)
@@ -36,6 +37,7 @@ export class LagrangeBrief extends BriefShell {
   }
   onClosing() { this.run = null; }
   get sys() { return G.systemOf(this.sel.sys); }
+  get noktalar() { const mu = this.sys.mu; if (!this.lgP || this.lgP.mu !== mu) this.lgP = { mu, P: G.points(mu) }; return this.lgP.P; }          // her karede kök aranmasın
   points() { return pointsOf(this.sys); }
   info(id = this.sel.point) { return this.points().find((p) => p.id === id); }
   nearKm() { const S = this.sys; return G.nearRadius(G.points(S.mu), S.mu) * S.L_km; }
@@ -133,7 +135,7 @@ export class LagrangeBrief extends BriefShell {
     return { geo: (q) => E.scale(E.add(E.add(E.scale(xx, q[0] + mu), E.scale(yy, q[1])), E.scale(zz, q[2])), D), D, zz, yy, xx };
   }
   aim(c, x, show) {
-    const t = x.t, F = this.frameOf(t), se = this.sel.sys === 'se', P = G.points(this.sys.mu);
+    const t = x.t, F = this.frameOf(t), se = this.sel.sys === 'se', P = this.noktalar;
     let a = null;
     if (c.sys) {                                                                   // bütün sistem: Dünya–Ay dönen çerçevede (üstten), Güneş–Dünya Güneş merkezli
       if (se) { c.mode = 'SOLAR'; c.dist = 4.3e8; a = { az: c.az + (c.spin || 0) * c.t, el: c.el }; }
@@ -169,14 +171,13 @@ export class LagrangeBrief extends BriefShell {
   drawLines(c, x, F) {
     const W = this.h.world, eye = W.eye; if (!eye) return;
     if (!this.lines) {
-      const g = new THREE.Group(), mk = (n, col, op) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); l.frustumCulled = false; l.matrixAutoUpdate = false; g.add(l); return l; };
+      const g = new THREE.Group(), mk = (n, renk, opak) => { const l = cizgiYap(g, n, renk, { opak, derinlikYaz: false }); l.matrixAutoUpdate = false; return l; };
       this.lines = { g, orbit: mk(181, 0x8591a3, 0.45), path: mk(1600, 0x60a5fa, 0.95) }; g.renderOrder = 3; W.scene.add(g);
     }
     const L = this.lines, mu = this.sys.mu, put = (line, pts, o) => {
       if (line.userData.pts !== pts) {
-        const a = line.geometry.attributes.position.array, n = Math.min(pts.length, a.length / 3), adim = (pts.length - 1) / Math.max(1, n - 1);      // sığmazsa seyreltilir, sonu kesilmez
-        for (let k = 0; k < n; k++) { const q = pts[Math.round(k * adim)]; a[3 * k] = q[0] - o[0]; a[3 * k + 1] = q[1] - o[1]; a[3 * k + 2] = q[2] - o[2]; }
-        line.geometry.setDrawRange(0, n); line.geometry.attributes.position.needsUpdate = true; line.userData.pts = pts;
+        const n = Math.min(pts.length, line.geometry.attributes.position.count), adim = (pts.length - 1) / Math.max(1, n - 1);      // sığmazsa seyreltilir, sonu kesilmez
+        cizgiYaz(line, Array.from({ length: n }, (_, k) => pts[Math.round(k * adim)]), undefined, o); line.userData.pts = pts;
       }
       const p = F.geo(o), { xx, yy, zz, D } = F;
       line.matrix.set(D * xx[0], D * yy[0], D * zz[0], p[0] - eye[0], D * xx[1], D * yy[1], D * zz[1], p[1] - eye[1], D * xx[2], D * yy[2], D * zz[2], p[2] - eye[2], 0, 0, 0, 1);
@@ -186,7 +187,7 @@ export class LagrangeBrief extends BriefShell {
     if (!this.ring || this.ring.mu !== mu) this.ring = { mu, pts: Array.from({ length: 181 }, (_, k) => { const q = 2 * Math.PI * k / 180; return [-mu + Math.cos(q), Math.sin(q), 0]; }) };
     put(L.orbit, this.ring.pts, [1 - mu, 0, 0]);
     const r = c.path && this.run ? this.run.r : null;
-    L.path.visible = !!r; if (r) { const p = G.points(mu).find((q) => q.id === r.id); put(L.path, r.pts, [p.x, p.y, 0]); }
+    L.path.visible = !!r; if (r) { const p = this.noktalar.find((q) => q.id === r.id); put(L.path, r.pts, [p.x, p.y, 0]); }
   }
   clearScene() { if (this.lines) this.lines.g.visible = false; }
   screenX(p) { const W = this.h.world, eye = W.eye; return eye ? new THREE.Vector3(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]).project(W.camera).x : 0; }

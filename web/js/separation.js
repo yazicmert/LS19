@@ -58,19 +58,6 @@ export function ccamDir(r, axis) {
   return norm(d) > 1e-9 ? unit(d) : unit(E.cross(axis, [0, 0, 1]));
 }
 
-// kademenin o anki işi (görüntü ve olay günlüğü için); S: SpentStage (bertaraf ve boşaltma zamanları ondan)
-export function stagePhase(tau, S = null) {
-  const T = S ? S.tl : timeline(0, 0);
-  if (tau < SEP.turn0) return 'HOLD';
-  if (tau < SEP.ccam0) return 'TURN';
-  if (tau < SEP.ccam1) return 'CCAM';
-  if (T.disp && tau < T.disp[0]) return 'WAIT';
-  if (T.disp && tau < T.disp[1]) return 'DISPOSAL';
-  if (T.bd && tau < T.bd[0]) return 'WAIT2';
-  if (T.bd && tau < T.bd[1]) return 'BLOWDOWN';
-  if (tau < T.eom) return 'SAFE';
-  return 'DEAD';
-}
 // zaman çizelgesi (τ, s): bertaraf yakışı [başla, bitir] (süre tbD; yoksa null), boşaltma, görev sonu
 export function timeline(tbD, cryoAfter) {
   const disp = tbD > 0 ? [SEP.disp0, SEP.disp0 + tbD] : null, b0 = (disp ? disp[1] : SEP.ccam1) + SEP.bdWait;

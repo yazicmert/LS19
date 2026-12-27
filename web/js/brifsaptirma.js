@@ -7,12 +7,13 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
+import { rampaBakisi } from './rampabakis.js';
 import { DF_STEPS, TARGETS, METHODS, METHOD_ORDER, methodDv, caFacts, recommendCa, recommendRocket, recommendDf, reasonsDf, dfTimeline, kineticBest, activeRocket, parcalar } from './brifsaptirmatext.js';
 import { kmText, caDist, sizeText, dateLong, leadText, needText, sig, disruptionOf, not3b } from './labtext.js';
 import { rocketOf } from './rockets.js';
 import { fmt } from './format.js';
-import { ecfFromGeodetic } from './geo.js';
 import { t as tr } from './i18n.js';
+import { cizgiYap, cizgiYaz, cizgiDolu } from './cizgi.js';
 
 const SEEN = 'ls19.brifing.saptirma';
 const GEO_R = 42164;                                                          // yer eşzamanlı yörünge yarıçapı (km)
@@ -292,7 +293,7 @@ export class DeflectBrief extends BriefShell {
 
   // ---------------------------------------------------------------- 3B sahne
   aim(c, x, show) {
-    const W = this.h.world, A = this.A, t = x.t, D = this.dui;
+    const A = this.A, t = x.t, D = this.dui;
     let a = null;
     if (c.sys) {                                                                   // Güneş sistemi: Dünya ve hedefler işaretli; Hangi asteroit? adımında dokununca seçilir
       this.placePin('E', [0, 0, 0], 'Dünya'); show.add('E');
@@ -311,12 +312,7 @@ export class DeflectBrief extends BriefShell {
       const B1 = [0, 0.9174820621, 0.3977771559], B2 = [0, -0.3977771559, 0.9174820621];
       a = { az: Math.atan2(d[1] * B1[1] + d[2] * B1[2], d[0]) + 0.7, el: Math.max(-1.2, Math.min(1.2, Math.asin(d[1] * B2[1] + d[2] * B2[2]) + 0.25)) };
     } else if (c.pad && this.h.padOf && this.sel.rocket) {                          // rampa (Ay brifingiyle aynı bakış): Dünya üzerinde ortada, stüdyo ışığı
-      const P = this.h.padOf(this.sel.rocket);
-      const d = unit(E.mtv(E.earthIcrfToItrf(t), ecfFromGeodetic(P.lat, P.lon, 0)));
-      const east = unit(E.cross([0, 0, 1], d)), north = E.cross(d, east), v = unit(E.add(d, E.scale(north, -0.12)));
-      a = { az: Math.atan2(v[1], v[0]), el: Math.asin(Math.max(-1, Math.min(1, v[2]))) };
-      if (W.earthU && W.earthU.sunDir) W.earthU.sunDir.value.set(...unit(E.add(E.add(E.scale(d, 0.8), E.scale(east, 0.5)), E.scale(north, 0.3))));
-      this.placePin('pad', E.scale(d, E.R_E * 1.001), P.name, [0, 0, 0]); show.add('pad');
+      a = rampaBakisi(this, t); show.add('pad');
     } else if (c.flyby) {                                                          // Dünya yakını: yakın geçişin yolu, yer eşzamanlı kuşak, Ay'ın yörüngesi
       const ca = D.cas[this.sel.ca], res = c.result && this.res && this.res.key === this.resKey() ? this.res.r : null;
       const P = res ? res.pathN : this.path && this.path.ca === this.sel.ca ? this.path.pts : null;
@@ -352,20 +348,17 @@ export class DeflectBrief extends BriefShell {
     if (!c.result && this.dui.paths && this.dui.hook) this.dui.paths = null;                  // sonuçtan dönünce eski senaryonun yolları kalmaz (yakın geçiş adımında da)
     if (!on) { if (this.lines) this.lines.g.visible = false; return; }
     if (!this.lines) {
-      const g = new THREE.Group(), mk = (n, col, op) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); l.frustumCulled = false; g.add(l); return l; };
-      const geo = mk(181, 0x8591a3, 0.55), moon = mk(181, 0xd9dee8, 0.35), path = mk(161, 0x5ee7ff, 0.95);
-      const a = geo.geometry.attributes.position.array; for (let k = 0; k <= 180; k++) { const q = 2 * Math.PI * k / 180; a[3 * k] = GEO_R * Math.cos(q); a[3 * k + 1] = GEO_R * Math.sin(q); a[3 * k + 2] = 0; }
-      geo.geometry.attributes.position.needsUpdate = true;
+      const g = new THREE.Group(), mk = (n, renk, opak) => cizgiYap(g, n, renk, { opak, derinlikYaz: false }), geo = mk(181, 0x8591a3, 0.55), moon = mk(181, 0xd9dee8, 0.35), path = mk(161, 0x5ee7ff, 0.95);
+      cizgiYaz(geo, Array.from({ length: 181 }, (_, k) => { const q = 2 * Math.PI * k / 180; return [GEO_R * Math.cos(q), GEO_R * Math.sin(q), 0]; }));
       g.renderOrder = 3; W.scene.add(g); this.lines = { g, geo, moon, path, mt: null, pk: null };
     }
     const L = this.lines; L.g.visible = true;
     if (L.mt == null || Math.abs(L.mt - x.t) > 86400) {                             // Ay'ın yörüngesi: şimdiki andan bir ay
-      const a = L.moon.geometry.attributes.position.array; for (let k = 0; k <= 180; k++) { const p = E.moonPos(x.t + 27.32 * 86400 * k / 180); a[3 * k] = p[0]; a[3 * k + 1] = p[1]; a[3 * k + 2] = p[2]; }
-      L.moon.geometry.attributes.position.needsUpdate = true; L.mt = x.t;
+      cizgiYaz(L.moon, Array.from({ length: 181 }, (_, k) => E.moonPos(x.t + 27.32 * 86400 * k / 180))); L.mt = x.t;
     }
     const P = showPath && this.path && this.path.ca === this.sel.ca ? this.path.pts : null;
     L.path.visible = !!P;
-    if (P && L.pk !== P) { const a = L.path.geometry.attributes.position.array, n = Math.min(161, P.length / 3); for (let k = 0; k < n * 3; k++) a[k] = P[k]; L.path.geometry.setDrawRange(0, n); L.path.geometry.attributes.position.needsUpdate = true; L.pk = P; }
+    if (P && L.pk !== P) { const n = Math.min(161, P.length / 3); L.path.geometry.attributes.position.array.set(P.slice(0, 3 * n)); cizgiDolu(L.path, n); L.pk = P; }
     const eye = W.eye; if (eye) L.g.position.set(-eye[0], -eye[1], -eye[2]);
   }
   clearScene() { if (this.lines) this.lines.g.visible = false; }

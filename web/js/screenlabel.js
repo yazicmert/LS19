@@ -15,3 +15,21 @@ export function placeScreenLabel(el, p, eye, camera, canvas, dy = 12) {
   if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { el.style.display = 'none'; return; }
   el.style.display = 'block'; el.style.transform = `translate(${((v.x + 1) / 2) * canvas.clientWidth}px, ${((1 - v.y) / 2) * canvas.clientHeight - dy}px) translate(-50%, -100%)`;
 }
+// gizli başlayan HTML etiketi
+export function etiketYap(kok, sinif, metin = '') {
+  const d = document.createElement('div'); d.className = sinif; d.textContent = metin; d.style.display = 'none'; kok.appendChild(d); return d;
+}
+// Sahnedeki halka işaretleri (araç, iniş yeri, gezegen, uydu, asteroit, gözlemci): ekranda sabit boylu, 64 piksellik beyaz halka malzeme rengiyle boyanır
+const dokular = new Map();
+export function halkaDokusu({ cizgi, yaricap, nokta }) {
+  const ad = [cizgi, yaricap, nokta].join(); if (dokular.has(ad)) return dokular.get(ad);
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = g.fillStyle = '#fff';
+  g.lineWidth = cizgi; g.beginPath(); g.arc(32, 32, yaricap, 0, 2 * Math.PI); g.stroke();
+  if (nokta) { g.beginPath(); g.arc(32, 32, nokta, 0, 2 * Math.PI); g.fill(); }
+  const t = new THREE.CanvasTexture(c); dokular.set(ad, t); return t;
+}
+// boy: ekran yüksekliğine göre; onde: başka cisimlerin ardında kalsa da çizilir
+export function halkaIsareti(scene, { renk, boy, sira, cizgi, yaricap = 22, nokta = 0, onde = true }) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halkaDokusu({ cizgi, yaricap, nokta }), color: renk, sizeAttenuation: false, depthTest: !onde, toneMapped: false }));
+  s.scale.set(boy, boy, 1); s.renderOrder = sira; scene.add(s); return s;
+}

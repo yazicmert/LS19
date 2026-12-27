@@ -13,13 +13,8 @@ export function earthshine(sun, rm) {
   return EARTHSHINE * (Math.sin(a) + (Math.PI - a) * Math.cos(a)) / Math.PI * (D_MOON / Math.max(d, 1e4)) ** 2;
 }
 
-export const VS_BODY = /* glsl */`
-#include <common>
-#include <logdepthbuf_pars_vertex>
-uniform sampler2D heightMap; uniform vec2 hSize; uniform float radius; uniform float useHeight; uniform float e2;      // e2: dışmerkezliğin karesi (Dünya; Ay 0)
-attribute vec2 uvT; varying vec2 vUvT;
-varying vec3 vN; varying vec3 vE; varying vec3 vPos; varying vec2 vUv; varying vec3 vLocal;
-float decH(vec4 c) { return (c.r * 255.0 * 256.0 + c.g * 255.0) / 65535.0 * 21.0 - 10.0; }
+// yükseklik haritası (16 bit, R·256+G kodlu, km): en yakın dokulu örneklerden elle çift doğrusal; boylamda sarar
+const GLSL_YUKSEKLIK = /* glsl */`float decH(vec4 c) { return (c.r * 255.0 * 256.0 + c.g * 255.0) / 65535.0 * 21.0 - 10.0; }
 float hAt(vec2 uv) {
   vec2 p = uv * hSize - 0.5; ivec2 i0 = ivec2(floor(p)); vec2 f = fract(p);
   int W = int(hSize.x), H = int(hSize.y);
@@ -29,7 +24,14 @@ float hAt(vec2 uv) {
   float h00 = decH(texelFetch(heightMap, a, 0)), h10 = decH(texelFetch(heightMap, b, 0));
   float h01 = decH(texelFetch(heightMap, c, 0)), h11 = decH(texelFetch(heightMap, d, 0));
   return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
-}
+}`;
+export const VS_BODY = /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform sampler2D heightMap; uniform vec2 hSize; uniform float radius; uniform float useHeight; uniform float e2;      // e2: dışmerkezliğin karesi (Dünya; Ay 0)
+attribute vec2 uvT; varying vec2 vUvT;
+varying vec3 vN; varying vec3 vE; varying vec3 vPos; varying vec2 vUv; varying vec3 vLocal;
+${GLSL_YUKSEKLIK}
 void main() {
   vUvT = uvT; vec3 dir = normalize(position); vLocal = dir;
   // harita enlemi jeodezik, küredeki yön yer merkezli: φ = φ′ + q sin 2φ′ + (q²/2) sin 4φ′ + …, q = e²/(2 − e²) (kalan < 1 m). Uygulanmazsa uydu alt noktası,
@@ -191,15 +193,7 @@ uniform sampler2D heightMap; uniform vec2 hSize; uniform float radius, useHeight
 varying vec2 vUvT;
 varying vec3 vN; varying vec3 vE; varying vec3 vPos; varying vec2 vUv; varying vec3 vLocal;
 ${GLSL_NOISE}
-float decHf(vec4 c) { return (c.r * 255.0 * 256.0 + c.g * 255.0) / 65535.0 * 21.0 - 10.0; }
-float hAtF(vec2 uv) {                                                                      // VS_BODY hAt ile aynı: elle çift doğrusal (16 bit R·256+G kodlu, nearest doku)
-  vec2 p = uv * hSize - 0.5; ivec2 i0 = ivec2(floor(p)); vec2 f = fract(p);
-  int W = int(hSize.x), H = int(hSize.y);
-  int x0 = i0.x < 0 ? i0.x + W : (i0.x >= W ? i0.x - W : i0.x); int x1 = x0 + 1 >= W ? 0 : x0 + 1;
-  int ya = clamp(i0.y, 0, H - 1), yb = clamp(i0.y + 1, 0, H - 1);
-  return mix(mix(decHf(texelFetch(heightMap, ivec2(x0, ya), 0)), decHf(texelFetch(heightMap, ivec2(x1, ya), 0)), f.x),
-             mix(decHf(texelFetch(heightMap, ivec2(x0, yb), 0)), decHf(texelFetch(heightMap, ivec2(x1, yb), 0)), f.x), f.y);
-}
+${GLSL_YUKSEKLIK}
 // kabartma gölgesi: yüzeyde Güneş'in yönünde (teğet düzlemde) 12 adım (≈2–140 km, artan), Ay'ın eğriliği dahil; yolda Güneş'in yükselişinden dik bir sırt varsa gölge.
 // Yalnız alçak Güneş'te (gece–gündüz sınırı, yükseliş < ~30°): uzun gölgeler orada; yüksek Güneş'te gölgeler kısa ve normal haritası yeter. Yumuşak kenar (yarı gölge).
 // Güneş ufkun altındayken de (gece yüzü) aynı yürüyüş: yalnız ufku Güneş'ten alçak kalan tepeler aydınlanır. Ay'da en yüksek kabartma (~21 km) ufku en çok ~9° alçaltır;
@@ -211,9 +205,9 @@ float reliefShadow(vec3 N, vec3 T, vec3 B, vec3 L) {
   if (sEl > 0.5) return 1.0;
   vec3 Lt = L - N * sEl; float lt = length(Lt); if (lt < 1e-5) return 1.0; Lt /= lt;
   float east = dot(Lt, T), north = dot(Lt, B), clat = max(sqrt(max(1.0 - vLocal.z * vLocal.z, 0.0)), 0.03);
-  float tanEl = sEl / sqrt(max(1.0 - sEl * sEl, 1e-6)), h0 = hAtF(vUv), mx = -1e9, s = 2.2;
+  float tanEl = sEl / sqrt(max(1.0 - sEl * sEl, 1e-6)), h0 = hAt(vUv), mx = -1e9, s = 2.2;
   vec2 kUv = vec2(east / (2.0 * PI * radius * clat), north / (PI * radius));
-  for (int k = 0; k < 12; k++) { float hk = hAtF(vUv + kUv * s); mx = max(mx, (hk - h0 - s * s / (2.0 * radius)) / s); s *= 1.45; }
+  for (int k = 0; k < 12; k++) { float hk = hAt(vUv + kUv * s); mx = max(mx, (hk - h0 - s * s / (2.0 * radius)) / s); s *= 1.45; }
   float pen = 0.015 + 0.25 * abs(tanEl);                                                  // yarı gölge: alçak Güneş'te dar
   float near = sEl < 0.0 ? 1.0 : smoothstep(0.06, 0.2, length(fwidth(vUv * hSize)));      // çok yakında (bir hücre ekranda > ~15 px) kaba gölge söner (yalnız gündüz yüzünde)
   return 1.0 - smoothstep(tanEl - pen, tanEl + pen, mx) * smoothstep(0.5, 0.42, sEl) * near;

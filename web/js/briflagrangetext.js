@@ -14,7 +14,6 @@ export const LG_SYSTEMS = {
   se: { t: 'Güneş–Dünya', s: 'L1\'de SOHO Güneş\'i izler, L2\'de James Webb Uzay Teleskobu durur; L4 çevresinde Dünya\'nın Truva asteroitleri salınır.' },
 };
 export const LG_ORDER = ['em', 'se'];
-export const POINT_IDS = ['L1', 'L2', 'L3', 'L4', 'L5'];
 // noktaların bilinen sakinleri (gerçek görevler ve cisimler)
 export const RESIDENTS = {
   em: { L1: 'Dünya ile Ay arasında; ARTEMIS sondaları 2010–2011\'de L1 ve L2 çevresinde Lissajous yörüngelerinde dolandı.', L2: 'Ay\'ın arkasında; CAPSTONE 2022\'de bu ailenin NRHO üyesine girdi, Chang\'e 4\'ün röle uydusu Queqiao bu noktanın çevresinde.',

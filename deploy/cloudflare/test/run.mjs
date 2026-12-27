@@ -78,7 +78,7 @@ bolum('1) Node birim testleri');
   check('derleme: dışarıda bırakılanlar (testler, Python, başlatıcılar, çekirdekler, önbellek, gizli dosyalar)',
     ['test/test_api.js', 'sunucu.py', '__pycache__/x.pyc', 'baslat.bat', 'data/de440s.bsp', 'data/moon_pa_de440_200625.bpc', 'data/cache/gp.json', '.env', 'package.json', 'BENIOKU.md'].every(B.disarida)
     && !['index.html', 'js/app.js', 'lib/occt/occt-import-js.wasm', 'data/eph/v1/y207.bin', 'lib/clarabel/LICENSE'].some(B.disarida));
-  check('derleme: _routes.json yalnız /api/* (durağan /api/yapilandirma hariç)', JSON.stringify(B.ROUTES.include) === '["/api/*"]' && B.ROUTES.exclude.includes('/api/yapilandirma'));
+  check('derleme: _routes.json yalnız /api/*', JSON.stringify(B.ROUTES.include) === '["/api/*"]' && !B.ROUTES.exclude.length);
   const dist = B.DIST;
   if (!fs.existsSync(path.join(dist, 'index.html'))) { console.log('  dist/ yok: önce node deploy/cloudflare/build.mjs'); process.exit(2); }
   const dn = B.denetle(dist, { env: { LS19_VERI_TOKEN: TOKEN }, log: () => {} });
@@ -163,8 +163,6 @@ try {
   check('durağan: geliştirme/özel dosyalar yayımlanmaz, bilinmeyen yol 404 (index.html 200 değil)', gizli.every(([, s, h]) => s === 404 && h), JSON.stringify(gizli));
   const ix = await get('/index.html?mode=lab&sats=0', { redirect: 'manual' });
   check('durağan: /index.html?… sorguyu koruyarak / adresine yönlenir (Pages güzel adresleri)', ix.r.status === 308 && ix.r.headers.get('location') === '/?mode=lab&sats=0', ix.r.status + ' ' + ix.r.headers.get('location'));
-  const yp = await get('/api/yapilandirma');
-  check('/api/yapilandirma: durağan JSON (işlev çalıştırmaz), sunucu.py biçimi', yp.r.status === 200 && /^application\/json/.test(yp.r.headers.get('content-type')) && JSON.stringify(yp.json()) === '{}', yp.r.headers.get('content-type'));
 
   // ---- soğuk önbellekte GitHub reddi (gerçek Cloudflare'de görüldü: paylaşımlı çıkış IP'lerine HTTP 429) → derlemedeki kopya
   await kontrol('sifirla=1&cfveri=fail');
@@ -276,7 +274,7 @@ try {
 
   // ---- sır yalıtımı (yanıtlar ve günlük)
   const tum = [];
-  for (const p of ['/api/durum', '/api/arsiv', '/api/surum', '/api/gp?group=active', '/api/gp?catnr=1', '/api/bilinmeyen', '/api/yapilandirma', '/']) { const g = await get(p); tum.push(g.text() + JSON.stringify([...g.r.headers])); }
+  for (const p of ['/api/durum', '/api/arsiv', '/api/surum', '/api/gp?group=active', '/api/gp?catnr=1', '/api/bilinmeyen', '/']) { const g = await get(p); tum.push(g.text() + JSON.stringify([...g.r.headers])); }
   const du = (await get('/api/durum')).json();
   check('sır yalıtımı: jeton hiçbir yanıt gövdesinde/başlığında yok; /api/durum yalnız var/yok söyler', !tum.some((t) => t.includes(TOKEN)) && du.yapilandirma.veri_jetonu === true && !JSON.stringify(du).includes(TOKEN));
   check('sır yalıtımı: Wrangler/workerd günlüğünde jeton yok', !wlog.join('').includes(TOKEN));

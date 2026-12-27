@@ -1,10 +1,8 @@
 // Kalkış sahnesi (scene.js'ten ayrıldı; World'e karıştırılır): tam fırlatma aracı, rampa ve çok çözünürlüklü yer görüntüsü + kabartma (padground.js), Preetham gökyüzü,
 // alev ve alev ışığı, kalkış bulutu, ayrılan kademeler ve kalkış yayını kamerası (LAUNCH: yer → takip → araç üstü; kurgu launchcam.js'te).
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeLaunchVehicle, splitAbove, LAS_Y } from './rocketmodels.js';
-import { modelDoku } from './modeldoku.js';
+import { modelIndir } from './modeldoku.js';
 import { LaunchSmoke } from './launchfx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildPad, foldArm, padRoll, ML } from './padmodels.js';
@@ -14,7 +12,6 @@ import { OsmNature } from './osmnature.js';
 import { VAB, CRAWLER, vabPlacement, namedLines, crawlerPark } from './kscmodels.js';
 import { CloudLayers, hazeLength, sunDim as cloudSunDim } from './clouds.js';
 import { PadGround, R_M } from './padground.js';
-import { Google3D, g3dSettings, g3dUsable } from './google3d.js';
 import { shake as camShake, SITES, siteEye } from './launchcam.js';
 import { setPlume, makeGlow } from './fx.js';
 import { add, sub, scale, dot, cross, norm, unit } from './vec3.js';
@@ -40,7 +37,7 @@ export class AscentView {
   // userData.ortak: önbellekteki GLB'ler ve gökyüzü malzemesi (sonraki kalkışta yeniden kullanılır) kalır. Atılmazsa her kalkışta onlarca malzeme ve geometri birikiyordu
   _dropAscent(A) {
     this.vehicle.remove(A.root);
-    for (const k of ['smoke', 'ground', 'clouds', 'osm', 'nature', 'g3d']) if (A[k]) A[k].dispose();
+    for (const k of ['smoke', 'ground', 'clouds', 'osm', 'nature']) if (A[k]) A[k].dispose();
     if (A.world) this.scene.remove(A.world);
     for (const r of [A.root, A.world, A.template]) if (r) r.traverse((o) => {
       if (o.geometry && !o.geometry.userData.ortak && !o.isSprite) o.geometry.dispose();                 // Sprite geometrisi three'de tektir
@@ -87,12 +84,12 @@ export class AscentView {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMat);
     sky.scale.setScalar(80); sky.renderOrder = -9; sky.frustumCulled = false; world.add(sky);
     const pad = new THREE.Group(); pad.scale.setScalar(KM); pad.matrixAutoUpdate = false; world.add(pad);
-    const padProps = [];                                                                 // temsilî rampa (beton, çukur, direkler): gerçek 3B karolar varken gizlenir
+    const padProps = [];                                                                 // temsilî rampa (beton, çukur, direkler): gerçekleri görününce gizlenir
     if (spec.pad === 'ml') {
       // Mobile Launcher ayakları zeminde, kulesi kuzeyde (padmodels.js ML); roket güvertedeki destek ayaklarında: rampa zemini roket tabanının 'taban' m altında (applyAscent)
       if (mlScene) { const m = mlScene.clone(true); m.rotation.y = ML.rotY; pad.add(m); }
     }
-    // rampa yapıları (padmodels.js; rampaya göre: servis kulesi, alev hendeği, yıldırım kuleleri ve telleri, su kulesi, VIF): Google 3B karolar varken gizlenir
+    // rampa yapıları (padmodels.js; rampaya göre: servis kulesi, alev hendeği, yıldırım kuleleri ve telleri, su kulesi, VIF)
     let taban = 0;                                                                       // roket tabanının rampa zemininden yüksekliği (m)
     { const B = buildPad(THREE, mergeGeometries, spec.padKey || 'generic', { ml: spec.pad === 'ml' }); pad.add(B.group); padProps.push(...B.parts); taban = mlScene ? ML.taban : B.top; }
     const len = new THREE.Box3().setFromObject(template).getSize(new THREE.Vector3()).y;      // roket boyu (m, +Y): kalkış kamerasının kadrajı
@@ -109,7 +106,7 @@ export class AscentView {
       const ground = this.asc.ground = P ? P.ground : new PadGround(THREE, pad, spec.site, { onProgress: onGround });
       if (P) { ground.onProgress = onGround; onGround(ground); } else ground.load();
       // açık veri 3B binalar (anahtarsız; herkese açık sitenin varsayılanı): OSM binaları OpenFreeMap karolarından; rampa çevresinde yeterince yapı varsa
-      // prosedürel kuleler gizlenir (gerçek yapılar OSM'de), yoksa kalır. Google 3B karolar açıkken bu katman da gizlenir.
+      // prosedürel kuleler gizlenir (gerçek yapılar OSM'de), yoksa kalır.
       const A = this.asc;
       // NASA 3D Resources modelleri (kscmodels.js): VAB gerçek yerinde (OSM'deki aynı bina gizlenir); SLS'in rampası LC-39B'de Crawler, Crawlerway üzerinde park hâlinde
       A.ksc = [];
@@ -130,7 +127,6 @@ export class AscentView {
         if (vab) { A.osm.exclude.push(vab.rect); put('vab', VAB.file, vab.x, vab.z, vab.rotY); }
         A.osm.load();
       }
-      if (g3dUsable()) this.setGoogle3D(true);                                          // isteğe bağlı: rampa çevresi Google 3B karolarıyla (google3d.js)
     }
     this.asc.clouds = new CloudLayers(THREE, pad);                                    // gerçek hava (setAscentWeather): veri gelene dek açık hava
     this.asc.wxDim = 1;
@@ -142,16 +138,6 @@ export class AscentView {
     A.clouds.set(c); A.wx = c; A.wxDim = cloudSunDim(c);
     if (A.ground) { A.ground.u.hazeL.value = hazeLength(c.visKm); A.ground.u.sunDim.value = A.wxDim; }
   }
-  // Google 3B karoları (google3d.js): kalkış sürerken aç/kapa; ayarlar (anahtar) google3d.js'te. onStatus: durum değişince (ayar paneli)
-  setGoogle3D(on) {
-    const A = this.asc; if (!A || !A.spec.site) return;
-    if (A.g3d) { A.g3d.dispose(); A.g3d = null; if (A.ground) A.ground.u.holeR.value = 0; for (const p of A.padProps) p.visible = true; }
-    const s = g3dSettings();
-    if (!on || !(s.key || s.url)) { if (this.onG3dStatus) this.onG3dStatus(null); return; }
-    A.g3d = new Google3D({ THREE, parent: A.pad, site: A.spec.site, key: s.key, url: s.url, renderer: this.renderer, camera: this.camera, base: this.base,
-      onStatus: (g) => { if (this.onG3dStatus && this.asc && this.asc.g3d === g) this.onG3dStatus(g); } });
-    A.g3d.start();
-  }
   // kalkış gökyüzü: three.js resmî Sky eklentisi (Preetham analitik gün ışığı modeli: Rayleigh + Mie saçılması, Güneş konumuna göre renk, ufukta beyazlaşma).
   // Sahnenin logaritmik derinliğine uyarlanır (uzak düzleme itilmez: ufuk mesafesindeki kubbe yıldızları örter, Dünya'yı örtmez) ve irtifayla saydamlaşır (skyFade).
   // Eklenti yüklenemezse düz renkli kubbe.
@@ -159,12 +145,11 @@ export class AscentView {
   // Mobile Launcher dosyada tam metal (metalik = 1) ama yerde ortam yansıması yok: boyalı çelik gibi mat çizilir (VAB ve Crawler'da da öyle: tools/ksc_modelleri.mjs)
   _glb(k, f) {
     const C = this._lvCache || (this._lvCache = {});
-    return C[k] || (C[k] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + f).then((g) => {
-      modelDoku(g.scene, { metalTavan: k === 'ml' ? 0 : null });
-      if (k === 'saturnv') splitAbove(g.scene, LAS_Y, 'las');                               // kaçış kulesi ayrı parça (T+3:18'de atılır)
-      if (k === 'ml') foldArm(THREE, g.scene);                                            // ekip erişim kolu kalkışta geri çekilmiştir
-      g.scene.traverse((o) => { if (!o.isMesh) return; o.geometry.userData.ortak = true; for (const m of [].concat(o.material)) m.userData.ortak = true; });
-      return g.scene;
+    return C[k] || (C[k] = modelIndir(this.base + f, { metalTavan: k === 'ml' ? 0 : null }).then((g) => {
+      if (k === 'saturnv') splitAbove(g, LAS_Y, 'las');                               // kaçış kulesi ayrı parça (T+3:18'de atılır)
+      if (k === 'ml') foldArm(THREE, g);                                            // ekip erişim kolu kalkışta geri çekilmiştir
+      g.traverse((o) => { if (!o.isMesh) return; o.geometry.userData.ortak = true; for (const m of [].concat(o.material)) m.userData.ortak = true; });
+      return g;
     }).catch(() => { delete this._lvCache[k]; return null; }));
   }
   // kalkış ön yüklemesi: setAscent'in beklediği her şey (roket ve rampa modelleri, gökyüzü gölgelendiricisi) ve rampa çevresi (uydu görüntüsü, kabartma,
@@ -273,12 +258,7 @@ export class AscentView {
       if (A.ground) {                                                                      // zemin: Güneş, kamera irtifası (pus), alevin ışığı (dünya km)
         const plume = PLUME_COL[o.prop] || PLUME_COL.kerolox, pc = plume[2], pm = Math.max(pc.r, pc.g, pc.b);
         A.ground.frame({ sunDir: o.sunDir, sunUp: o.sunUp, h: camH, plumeW: base, thr: o.thr, plumeCol: pc.clone().multiplyScalar(1 / pm) });
-        let on = false;
-        if (A.g3d) {                                                                     // Google 3B: aynı ışık/pus; hazırken zemin içeriyi boşaltır, temsilî rampa ve OSM binaları gizlenir
-          A.g3d.frame(A.ground.u, camH);
-          on = A.g3d.ready && A.g3d.visible; A.ground.u.holeR.value = on ? A.g3d.radiusM * 0.985 : 0;
-        }
-        // görünürlük: rampa zemini/hendek Google yokken; prosedürel kuleler OSM'de rampa yapıları yoksa (osmPad) ve Google yokken; OSM binaları Google yokken
+        // görünürlük: prosedürel kuleler yalnız OSM'de rampa yapıları yoksa (osmPad)
         // uydu görüntüsü (en ince seviye) gelince: OSM çatıları görüntüden boyanır; prosedürel rampa zemini ve hendek gizlenir (gerçekleri görüntüde)
         const imgFine = A.ground.u.L0 && A.ground.u.L0.value.w > 0;
         if (A.osm && A.osm.ready && !A.osmColored && (imgFine || A.ground.done)) { A.osmColored = true; A.osm.recolor((la, lo) => A.ground.sample(la, lo), A.ground.heightAt ? (e, s) => A.ground.groundAt(e, s) : null); }
@@ -287,17 +267,14 @@ export class AscentView {
           A.nature = new OsmNature(THREE, A.pad, A.spec.site); if (A.osm.nature) A.nature.setData(A.osm.nature); else A.nature.addTiles(A.osm.tiles); A.nature.build(A.ground); A.natureDem = A.ground.hasDem;
         }
         if (A.nature && !A.natureDem && A.ground.hasDem) { A.natureDem = true; A.nature.build(A.ground); A.osm.recolor((la, lo) => A.ground.sample(la, lo), (e, s) => A.ground.groundAt(e, s)); }
-        if (A.nature) { const nowN = performance.now(); A.nature.visible = !on; A.nature.frame({ pad: A.pad, sunDir: o.sunDir, day: A.ground.u.day.value, dt: Math.min(0.1, (nowN - (A.natT || nowN)) / 1000), camH, camera: this.camera, Hpx: this.renderer.domElement.height }); A.natT = nowN; }
-        for (const p of A.padProps) { const v = !on && !(A.osmPad && p.userData.kind === 'struct') && !(imgFine && p.userData.kind === 'base'); if (p.visible !== v) p.visible = v; }
-        if (A.osm) A.osm.visible = !on;
-        if (A.ksc) for (const k of A.ksc) {                                              // NASA modelleri: Google 3B açıkken gizli; kabartma gelince zemine oturur
-          k.visible = !on;
-          if (!A.kscDem && A.ground.hasDem) { const [x, z] = k.userData.xz; k.position.y = A.ground.groundAt(x, z) - 0.5 - (x * x + z * z) / (2 * R_M); }
+        if (A.nature) { const nowN = performance.now(); A.nature.frame({ pad: A.pad, sunDir: o.sunDir, day: A.ground.u.day.value, dt: Math.min(0.1, (nowN - (A.natT || nowN)) / 1000), camH, camera: this.camera, Hpx: this.renderer.domElement.height }); A.natT = nowN; }
+        for (const p of A.padProps) { const v = !(A.osmPad && p.userData.kind === 'struct') && !(imgFine && p.userData.kind === 'base'); if (p.visible !== v) p.visible = v; }
+        if (!A.kscDem && A.ground.hasDem) {                                              // NASA modelleri: kabartma gelince zemine oturur
+          A.kscDem = true; for (const k of A.ksc) { const [x, z] = k.userData.xz; k.position.y = A.ground.groundAt(x, z) - 0.5 - (x * x + z * z) / (2 * R_M); }
         }
-        if (A.ksc && A.ground.hasDem) A.kscDem = true;
         const now = performance.now();
-        if (!A.creditT || now - A.creditT > 1000) {                                      // atıf: zemin görüntüsü + görünen 3B katman (OSM ya da Google)
-          A.creditT = now; const g = on ? A.g3d.attribution() : A.osm ? A.osm.credit() : '';
+        if (!A.creditT || now - A.creditT > 1000) {                                      // atıf: zemin görüntüsü + OSM binaları
+          A.creditT = now; const g = A.osm ? A.osm.credit() : '';
           A.credit = [A.ground.credit(), g].filter(Boolean).join(' · ');
         }
       }
@@ -355,11 +332,10 @@ export class AscentView {
     const fovFit = (span, d, lo = 2.5, hi = 55) => Math.min(hi, Math.max(lo, 2 * Math.atan(span * 0.62 / d) * 180 / Math.PI));
     // yer kamerası kabartmanın (dağlık rampalar: Xichang, Vandenberg) altında kalmasın: o noktadaki zeminin en az 'clear' m üstüne kaldırılır
     const G = this.asc.ground, north = P.north;
-    const G3 = this.asc.g3d && this.asc.g3d.ready && this.asc.g3d.visible ? this.asc.g3d : null;
     const lift = (eye, clear) => {
-      if (!G || (!G.heightAt && !G3)) return eye;
+      if (!G || !G.heightAt) return eye;
       const rl = sub(eye, P.pos), e = dot(rl, P.east) * 1000, s = -dot(rl, north) * 1000, hy = dot(rl, up) * 1000;
-      const g3 = G3 ? G3.surfaceAt(e, s) : null, gy = Math.max(G.heightAt ? G.groundAt(e, s) : 0, g3 ?? -1e9);   // 3B karolarda bina/ağaç tepesi de
+      const gy = G.groundAt(e, s);
       return hy < gy + clear ? add(eye, scale(up, (gy + clear - hy) / 1000)) : eye;
     };
     if (shot === 'wide') {                                                               // geri sayım: ~2,7 km'den, 120 m yükseklikten alçak hava çekimi — roket, rampa kompleksi ve

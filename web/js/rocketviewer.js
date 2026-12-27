@@ -1,11 +1,10 @@
 // Roket bilgi kartının 3B görüntüleyicisi (tembel yüklenir: kart açılınca dinamik import). Kendi WebGL bağlamı yalnız kart açıkken yaşar; kapanınca serbest bırakılır.
 // Resmî NASA modelleri (Saturn V, SLS Block 1) GLB olarak, diğerleri ölçüden çizim (rocketmodels.js makeLaunchVehicle). Model birimi metre, roket ekseni +Y, taban y = 0.
 // Etkileşim: sürükle → döndür, tekerlek / iki parmak → yakınlaş; dokunulmazsa yavaşça kendi ekseninde döner. Yanında ölçek için 1,8 m'lik insan silueti.
+import { KareHizi } from './karehizi.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeLaunchVehicle } from './rocketmodels.js';
-import { modelDoku } from './modeldoku.js';
+import { modelIndir } from './modeldoku.js';
 
 export class RocketViewer {
   constructor(canvas) {
@@ -18,7 +17,7 @@ export class RocketViewer {
     const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(40, 80, 60); this.scene.add(sun);
     const fill = new THREE.DirectionalLight(0xaec3ff, 0.6); fill.position.set(-50, 20, -40); this.scene.add(fill);
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 2000);
-    this.az = 0.6; this.el = 0.12; this.dist = 1; this.h = 100; this.obj = null; this.idle = 0; this.loader = null;
+    this.az = 0.6; this.el = 0.12; this.dist = 1; this.h = 100; this.obj = null; this.idle = 0;
     const ground = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2; this.ground = ground; this.scene.add(ground);
     this.person = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 1.3, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffb36b, roughness: 0.6 }));
@@ -37,7 +36,8 @@ export class RocketViewer {
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.0015)); this.idle = 0; }, { passive: false });
     this.reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this._t = performance.now();
-    const loop = (t) => { this.raf = requestAnimationFrame(loop); this.frame(t); };
+    this.hiz = new KareHizi();
+    const loop = (t) => { this.raf = requestAnimationFrame(loop); if (this.hiz.ciz(t, this.idle > 2.5 ? 'sakin' : 'tam')) this.frame(t); };          // kendi kendine ağır dönerken seyrek (karehizi.js)
     this.raf = requestAnimationFrame(loop);
   }
   zoom(k) { this.dist = Math.max(0.12, Math.min(2.2, this.dist * k)); }
@@ -49,8 +49,7 @@ export class RocketViewer {
     try {
       if (model.kind === 'glb') {
         onState('Model yükleniyor…');
-        this.loader = this.loader || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-        o = modelDoku((await this.loader.loadAsync(model.file)).scene);
+        o = await modelIndir(model.file);
       } else o = makeLaunchVehicle(model.key);
     } catch (e) { if (id === this.loadId) onState('Model yüklenemedi'); return; }
     if (id !== this.loadId || !o || this.disposed) return;

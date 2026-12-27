@@ -74,7 +74,7 @@ export class ProducerDesk {
   // host: { cinema (chapterInfo, estimate), onPlay(cut), onPreview(cut, k), onChange(cut) (yerel düzenleme: canlı uygulama, eşitleme), onPopOut() (ayrı pencere),
   //         onDock(on) (yanaşık masa: sahne yeniden boyutlanır), standalone (ayrı pencerenin kendisi) }
   constructor(host) {
-    this.h = host; this.cut = normalize({}); this.shared = false; this.back = null; this.tab = 'ch'; this.syncs = []; this.open_ = new Set(); this.hist = new History(); this.rows = {};
+    this.h = host; this.cut = normalize({}); this.shared = false; this.back = null; this.tab = 'ch'; this.syncs = []; this.hist = new History(); this.rows = {};
     try { this.introOn = localStorage.getItem(INTRO_KEY) !== '1'; } catch (e) { this.introOn = true; }
     const root = this.root = el('div', 'pdesk' + (host.standalone ? ' standalone' : '')); root.id = 'cineDesk'; root.hidden = true; this.docked = false;
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'pdTitle');
@@ -90,7 +90,7 @@ export class ProducerDesk {
     h2.append(' ', this.live);
     this.undoBtn = iconBtn('pd-iconbtn', '<i data-icon="undo"></i>', translateText('Geri al (Ctrl+Z)')); this.undoBtn.onclick = () => this.undo();
     this.redoBtn = iconBtn('pd-iconbtn', '<i data-icon="redo"></i>', translateText('Yinele (Ctrl+Y)')); this.redoBtn.onclick = () => this.redo();
-    const pop = this.popBtn = iconBtn('pd-iconbtn pd-popbtn', '<i data-icon="external"></i>', translateText('Ayrı pencerede aç: LS19 öbür pencerede oynarken düzenle, değişiklikler anında yansır'));
+    const pop = iconBtn('pd-iconbtn pd-popbtn', '<i data-icon="external"></i>', translateText('Ayrı pencerede aç: LS19 öbür pencerede oynarken düzenle, değişiklikler anında yansır'));
     pop.onclick = () => host.onPopOut && host.onPopOut(); pop.hidden = !!host.standalone || !host.onPopOut || !hasChannel();
     const help = this.helpBtn = iconBtn('pd-iconbtn', '<i data-icon="help"></i>', translateText('Hızlı başlangıç ve ipuçları')); help.setAttribute('aria-pressed', 'false');
     help.onclick = () => { this.setIntro(!this.introOn); if (this.introOn && this.intro) this.intro.scrollIntoView({ block: 'nearest' }); };
@@ -580,7 +580,7 @@ export class ProducerDesk {
     if (!within) this.scrubT = null;
     let acc = 0; for (const s of T.segs) { if (s.info.k === this.sel) break; acc += s.w; }
     const x = within && seg.on && seg.sec ? acc + (this.scrubT - t) / seg.sec * seg.w : acc;
-    this.ph.style.left = `${x / T.W * 100}%`; this.headT = within ? this.scrubT : t;
+    this.ph.style.left = `${x / T.W * 100}%`;
   }
 
   // ---------------------------------------------------------------- sağ tık menüsü (role=menu): ok tuşları, alt menü (→ / ←), Enter, Esc; dışarı tıklayınca kapanır
@@ -726,7 +726,6 @@ export class ProducerDesk {
       grp('Kamera', 'cam', OPT.cam.filter((v) => v !== 'custom'), CAM_LABEL, CAM_TIP), grp('Uzunluk', 'len', ORDER.len, LEN_LABEL));
     pane.append(el('p', 'pd-note', 'Kısayollar: Del klibi çıkarır ya da ekler · Ctrl+C / Ctrl+V klip ayarlarını kopyalar · + / − uzunluk · çift tık önizler · sağ tık menü.'));
   }
-  focusChapter(k) { this.selectClip(k); const h = this.panes.ch.querySelector(`.pd-ci[data-k="${k}"] .pd-cititle`); if (h) h.focus(); }
   // Program monitörü: seçili klibin başlık kartı, seçilen yazı tipi, renk, yer ve ekran oranıyla (yazılar sekmesindeki ayarlar burada canlı görünür)
   buildMonitor() {
     const mon = el('section', 'pd-mon'); mon.setAttribute('aria-label', 'Program monitörü');

@@ -156,7 +156,6 @@
 <link rel="modulepreload" href="js/osmnature.js">
 <link rel="modulepreload" href="js/clouds.js">
 <link rel="modulepreload" href="js/padground.js">
-<link rel="modulepreload" href="js/google3d.js">
 <link rel="modulepreload" href="js/launchcam.js">
 <link rel="modulepreload" href="js/fx.js">
 <link rel="modulepreload" href="js/planets.js">
@@ -233,6 +232,7 @@
 <link rel="modulepreload" href="js/ascentsim.js">
 <link rel="modulepreload" href="js/brifing.js">
 <link rel="modulepreload" href="js/brifkabuk.js">
+<link rel="modulepreload" href="js/rampabakis.js">
 <link rel="modulepreload" href="js/icons.js">
 <link rel="modulepreload" href="js/brifingtext.js">
 <link rel="modulepreload" href="js/aytext.js">
@@ -248,6 +248,7 @@
 <link rel="modulepreload" href="js/asteroids.js">
 <link rel="modulepreload" href="js/astveri.js">
 <link rel="modulepreload" href="js/iscisoru.js">
+<link rel="modulepreload" href="js/karobellek.js">
 <link rel="modulepreload" href="js/astui.js">
 <link rel="modulepreload" href="js/labui.js">
 <link rel="modulepreload" href="js/ayui.js">
@@ -263,6 +264,10 @@
 <link rel="modulepreload" href="js/updater.js">
 <link rel="modulepreload" href="js/girdi.js">
 <link rel="modulepreload" href="js/kare.js">
+<link rel="modulepreload" href="js/karehizi.js">
+<link rel="modulepreload" href="js/konumplani.js">
+<link rel="modulepreload" href="js/noktabulutu.js">
+<link rel="modulepreload" href="js/cizgi.js">
 <link rel="modulepreload" href="js/tracker.js">
 <link rel="modulepreload" href="js/passes.js">
 <link rel="modulepreload" href="js/parlaklik.js">
@@ -288,7 +293,6 @@
 <link rel="modulepreload" href="js/israr.js">
 <link rel="modulepreload" href="js/fizikisci.js">
 <link rel="modulepreload" href="js/glossary.js">
-<link rel="modulepreload" href="js/g3dpanel.js">
 <link rel="modulepreload" href="js/launches.js">
 <link rel="modulepreload" href="js/launchdata.js">
 <link rel="modulepreload" href="js/launchcal.js">
@@ -979,16 +983,7 @@
 </div>
 <script type="module" src="js/i18n.js"></script>
 <script type="module" src="js/app.js"></script>
-<div id="ascBar" class="ascbar" hidden role="status"><span id="ascTxt"></span><small id="ascCredit" class="asccredit"></small><span class="ascbtns"><button type="button" data-asc="1">×1</button><button type="button" data-asc="10">×10</button><button type="button" data-asc="50">×50</button><button type="button" data-asc="end">Yörüngeye atla</button></span><span class="ascbtns" aria-label="Kamera"><button type="button" data-ascam="auto" title="Yayın kurgusu: helikopter, rampa kamerası, yer izleme, takip uçağı, araç üstü (her biri yalnız gerçekte görebildiğini gösterir)">Kurgu</button><button type="button" data-ascam="ground" title="Yer izleme: rampanın 1,4 km yanından tele objektifle; roket ufkun altına inene dek">Yer</button><button type="button" data-ascam="air" title="Takip uçağı: 18,3 km irtifada, uçuş yönünde uçan yüksek irtifa uçağından tele kamera">Uçak</button><button type="button" data-ascam="onboard" title="Araç üstü kamera: gövdenin yanından geriye bakar">Araç üstü</button></span><span class="ascbtns"><button type="button" data-ascui aria-pressed="false" title="Görev panellerini göster ya da gizle (kalkış sinematik görünümle açılır: ekranda yalnız yayın bandı)">Paneller</button></span><span class="ascbtns" hidden><button type="button" data-g3d aria-expanded="false" aria-controls="g3dPanel" title="Google 3B karolar: rampa çevresi gerçek 3B binalar ve araziyle (kendi API anahtarınızla)">3B şehir</button></span></div>
-<div id="g3dPanel" class="g3dpanel" hidden role="dialog" aria-labelledby="g3dTitle">
-  <div class="g3d-head"><b id="g3dTitle">Google 3B karolar (isteğe bağlı)</b><button id="g3dClose" type="button" aria-label="Kapat">×</button></div>
-  <p>Kalkışta rampa çevresi (12 km) Google Photorealistic 3D Tiles ile gerçek 3B binalar, rampa yapıları ve araziyle çizilir; dışında açık lisanslı uydu görüntüsü sürer.</p>
-  <p class="note">Kendi Google Maps Platform API anahtarın gerekir (Map Tiles API açık). Google kullanımı ücretlendirir. Anahtar yalnız bu tarayıcıda saklanır ve istekler doğrudan Google'a gider; anahtarı Google Cloud Console'da bu sitenin adresiyle (HTTP yönlendiren) kısıtla.</p>
-  <label class="g3d-key">API anahtarı <input id="g3dKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"></label>
-  <label class="g3d-chk"><input id="g3dOn" type="checkbox"> Kalkışta kullan</label>
-  <div class="g3d-row"><button id="g3dSave" type="button">Kaydet</button><button id="g3dDel" type="button">Anahtarı sil</button><a href="https://developers.google.com/maps/documentation/tile/3d-tiles" target="_blank" rel="noopener noreferrer">Anahtar nasıl alınır?</a></div>
-  <small id="g3dStatus" class="g3dstatus" role="status" aria-live="polite"></small>
-</div>
+<div id="ascBar" class="ascbar" hidden role="status"><span id="ascTxt"></span><small id="ascCredit" class="asccredit"></small><span class="ascbtns"><button type="button" data-asc="1">×1</button><button type="button" data-asc="10">×10</button><button type="button" data-asc="50">×50</button><button type="button" data-asc="end">Yörüngeye atla</button></span><span class="ascbtns" aria-label="Kamera"><button type="button" data-ascam="auto" title="Yayın kurgusu: helikopter, rampa kamerası, yer izleme, takip uçağı, araç üstü (her biri yalnız gerçekte görebildiğini gösterir)">Kurgu</button><button type="button" data-ascam="ground" title="Yer izleme: rampanın 1,4 km yanından tele objektifle; roket ufkun altına inene dek">Yer</button><button type="button" data-ascam="air" title="Takip uçağı: 18,3 km irtifada, uçuş yönünde uçan yüksek irtifa uçağından tele kamera">Uçak</button><button type="button" data-ascam="onboard" title="Araç üstü kamera: gövdenin yanından geriye bakar">Araç üstü</button></span><span class="ascbtns"><button type="button" data-ascui aria-pressed="false" title="Görev panellerini göster ya da gizle (kalkış sinematik görünümle açılır: ekranda yalnız yayın bandı)">Paneller</button></span></div>
 <div id="ascTele" class="asctele" hidden aria-live="off"></div>
 <div id="rocketSheet" class="rsheet" hidden role="dialog" aria-modal="true" aria-labelledby="rsTitle">
   <div class="rs-box">

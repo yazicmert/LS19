@@ -44,18 +44,18 @@ export const sunDim = (c) => (1 - 0.7 * c.low) * (1 - 0.45 * c.mid) * (1 - 0.15 
 const VS = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-varying vec2 vP; varying vec3 vW;
+varying vec2 vP;
 void main() {
-  vP = position.xz; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz;
+  vP = position.xz; vec4 wp = modelMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * viewMatrix * wp;
   #include <logdepthbuf_vertex>
 }`;
 const FS = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform float cover, op, scale, aniso, edge, day, sunUp, inside, below;
+uniform float cover, op, scale, aniso, edge, day, inside, below;
 uniform vec2 drift; uniform vec3 sunCol, camL;
-varying vec2 vP; varying vec3 vW;
+varying vec2 vP;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -87,7 +87,7 @@ export class CloudLayers {
     this.T = THREE; this.state = cloudState(null); this.drift = 0;
     this.meshes = LAYERS.map((L) => {
       const g = new THREE.PlaneGeometry(2 * R_EDGE, 2 * R_EDGE, 1, 1); g.rotateX(-Math.PI / 2);
-      const u = { cover: { value: 0 }, op: { value: L.op }, scale: { value: L.scale }, aniso: { value: L.aniso }, edge: { value: R_EDGE }, day: { value: 1 }, sunUp: { value: 1 },
+      const u = { cover: { value: 0 }, op: { value: L.op }, scale: { value: L.scale }, aniso: { value: L.aniso }, edge: { value: R_EDGE }, day: { value: 1 },
         inside: { value: 0 }, below: { value: 1 }, camL: { value: new THREE.Vector3(0, -1500, 0) }, drift: { value: new THREE.Vector2() }, sunCol: { value: new THREE.Color(1, 1, 1) } };
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
       m.position.y = L.h; m.renderOrder = 2; m.frustumCulled = false; m.visible = false; parent.add(m);
@@ -101,7 +101,7 @@ export class CloudLayers {
     const day = Math.max(0, Math.min(1, (sunUp + 0.1) / 0.35)), low = Math.max(0, Math.min(1, sunUp / 0.25));
     for (const k of this.meshes) {
       const u = k.u, dy = cam[1] - k.L.h;
-      u.day.value = day; u.sunUp.value = sunUp; u.drift.value.set(this.drift, 0.35 * this.drift);
+      u.day.value = day; u.drift.value.set(this.drift, 0.35 * this.drift);
       u.sunCol.value.setRGB(1.0, 0.72 + 0.28 * low, 0.5 + 0.5 * low);                 // alçak Güneş: turuncu
       u.camL.value.set(cam[0], dy, cam[2]);                                           // kamera katmana göre (x, yükseklik farkı, z)
       u.below.value = dy < 0 ? 1 : 0; u.inside.value = Math.abs(dy) < k.L.thick / 2 ? Math.min(1, 2 * u.cover.value) : 0;

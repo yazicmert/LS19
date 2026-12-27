@@ -9,6 +9,7 @@ import { israrla } from './israr.js';
 import { unit3, SUN_I, sphereGeometry } from './scenegeom.js';
 import * as CR from './cr3bp.js';
 import { K_EMB } from './camerarig.js';
+import { cizgiYaz } from './cizgi.js';
 import { add, sub, scale, dot, norm, unit } from './vec3.js';
 
 export class SkyView {
@@ -28,8 +29,9 @@ export class SkyView {
   // ---------------------------------------------------------------- Canlı Gökyüzü: araçsız, gerçek saatle çizim
   setSkyMode(on) {
     this.skyMode = on;
-    for (const o of [this.vehicle, this.vehMarker, this.siteMarker, this.osc, this.trailLineE, this.trailLineM, this.stageOsc, this.haloPath, ...this.lMarkers]) o.visible = !on && o !== this.haloPath;
-    if (on) { for (const m of this.debrisMeshes.values()) m.visible = false; for (const e of this.debrisMarkers.values()) { e.mk.visible = false; this.labels[e.key].style.display = 'none'; } for (const k of ['veh', 'site', 'lp', 'lp2', 'stagetag']) if (this.labels[k]) this.labels[k].style.display = 'none'; }     // stagetag: Laboratuvar'daki kademe açıklaması gökyüzünde asılı kalmasın
+    this.haloPath.visible = false;
+    if (on) { this.gorevGizle(); this.siteMarker.visible = false; if (this.labels.site) this.labels.site.style.display = 'none'; }
+    else for (const o of [this.vehicle, this.vehMarker, this.siteMarker, this.osc, this.trailLineE, this.trailLineM, ...this.lMarkers]) o.visible = true;
     if (this.skyDome) this.skyDome.visible = false;
   }
   updateSky(t, extra = {}) {
@@ -69,28 +71,24 @@ export class SkyView {
   }
   // ---------------------------------------------------------------- kütle merkezi, dönüş eksenleri, Güneş sistemi
   updateCelestial(t, rm, eye) {
-    const mode = this.cam.mode, setLine = (l, pts) => {
-      const a = l.geometry.attributes.position.array;
-      for (let i = 0; i < pts.length; i++) { a[i * 3] = pts[i][0] - eye[0]; a[i * 3 + 1] = pts[i][1] - eye[1]; a[i * 3 + 2] = pts[i][2] - eye[2]; }
-      l.geometry.setDrawRange(0, pts.length); l.geometry.attributes.position.needsUpdate = true;
-    };
+    const mode = this.cam.mode;
     const emb = scale(rm, K_EMB), embMode = mode === 'EMB' || mode === 'SYSTEM';
     // Dünya ve Ay'ın kütle merkezi etrafındaki yolları (±14 gün, canlı efemeris)
-    if (!this.embT || Math.abs(t - this.embT) > 3 * 3600) {
-      this.embT = t; this.embPts = [];
-      for (let i = 0; i < 400; i++) this.embPts.push(E.moonPos(t - 14 * 86400 + (i * 28 * 86400) / 399));
-    }
     this.embEarth.visible = this.embMoon.visible = this.embMarker.visible = embMode;
     if (embMode) {
-      setLine(this.embEarth, this.embPts.map((q) => sub(emb, scale(q, K_EMB))));
-      setLine(this.embMoon, this.embPts.map((q) => add(emb, scale(q, 1 - K_EMB))));
+      if (!this.embT || Math.abs(t - this.embT) > 3 * 3600) {
+        this.embT = t; this.embPts = [];
+        for (let i = 0; i < 400; i++) this.embPts.push(E.moonPos(t - 14 * 86400 + (i * 28 * 86400) / 399));
+      }
+      cizgiYaz(this.embEarth, this.embPts.map((q) => scale(q, -K_EMB)), emb, eye);
+      cizgiYaz(this.embMoon, this.embPts.map((q) => scale(q, 1 - K_EMB)), emb, eye);
       this.embMarker.position.set(emb[0] - eye[0], emb[1] - eye[1], emb[2] - eye[2]);
     }
     this.placeLabel('emb', emb, embMode && this.canvas.clientWidth > 700, -26);                // işaretin altında: Dünya'nın adı üstte, uzaktan ikisi aynı yerde; telefonda sığmaz
     // halo yolu: Ay'a göre (Ay'la birlikte taşınır) ve L1/L2
     const showHalo = !this.skyMode && !!this.haloPts && mode !== 'SOLAR' && norm(sub(rm, eye)) > 12000;
     this.haloPath.visible = showHalo;
-    if (showHalo) setLine(this.haloPath, this.haloPts.map((q) => add(rm, q)));
+    if (showHalo) cizgiYaz(this.haloPath, this.haloPts, rm, eye);
     const showL = !this.skyMode && (embMode || !!this.haloPts) && mode !== 'SOLAR' && norm(sub(rm, eye)) > 30000;
     const lpos = [CR.xL(1), CR.xL(2)].map((xl) => scale(rm, (xl + CR.MU) / 1));
     this.lMarkers.forEach((m, i) => { m.visible = showL; m.position.set(lpos[i][0] - eye[0], lpos[i][1] - eye[1], lpos[i][2] - eye[2]); });
@@ -101,10 +99,10 @@ export class SkyView {
     const showM = mode !== 'OBS' && (mode === 'MOON' || embMode || (far(rm, E.R_M) && mode !== 'SOLAR'));
     const Mi = E.earthIcrfToItrf(t), pole = Mi[2], mer = Mi[0];
     this.earthAxis.visible = this.earthMer.visible = showE;
-    if (showE) { setLine(this.earthAxis, [scale(pole, -1.35 * E.R_E), scale(pole, 1.35 * E.R_E)]); setLine(this.earthMer, [scale(mer, 1.0 * E.R_E), scale(mer, 1.3 * E.R_E)]); }
+    if (showE) { cizgiYaz(this.earthAxis, [scale(pole, -1.35 * E.R_E), scale(pole, 1.35 * E.R_E)], undefined, eye); cizgiYaz(this.earthMer, [scale(mer, 1.0 * E.R_E), scale(mer, 1.3 * E.R_E)], undefined, eye); }
     const Mm = E.moonIcrfToMe(t), Mp = E.moonIcrfToPa(t);
     this.moonAxis.visible = this.moonMer.visible = showM;
-    if (showM) { setLine(this.moonAxis, [add(rm, scale(Mp[2], -1.35 * E.R_M)), add(rm, scale(Mp[2], 1.35 * E.R_M))]); setLine(this.moonMer, [add(rm, scale(Mm[0], E.R_M)), add(rm, scale(Mm[0], 1.35 * E.R_M))]); }
+    if (showM) { cizgiYaz(this.moonAxis, [scale(Mp[2], -1.35 * E.R_M), scale(Mp[2], 1.35 * E.R_M)], rm, eye); cizgiYaz(this.moonMer, [scale(Mm[0], E.R_M), scale(Mm[0], 1.35 * E.R_M)], rm, eye); }
     // Güneş sistemi
     const focusPl = mode === 'FOCUS' && this.cam.focus && (this.cam.focus.kind === 'planet' || this.cam.focus.kind === 'ast');
     this.full = mode === 'SOLAR' || focusPl;
@@ -131,7 +129,7 @@ export class SkyView {
           // ayrıntı düzeyi: küre ağının ekrandaki en kötü kiriş hatası (sagitta R(1 − cos(√2·π/N)), Dünya/Ay ile aynı ölçüt: lodErr) 0,2 pikselin altındaki
           // en kaba dilim sayısı; ince ağa 0,3 pikselde dönülür. Güneş sistemi görünümünde dokuz küre birkaç piksellikken 256×128 (toplam 524 bin üçgen) çiziliyordu.
           const cur = pl.seg || 256; let N = 256;
-          if (!this.noPlanetLod) for (const n of [32, 64, 128]) if (this.lodErr(dCam - info.R, info.R * (1 - Math.cos(Math.SQRT2 * Math.PI / n))) <= (n < cur ? 0.2 : 0.3)) { N = n; break; }
+          for (const n of [32, 64, 128]) if (this.lodErr(dCam - info.R, info.R * (1 - Math.cos(Math.SQRT2 * Math.PI / n))) <= (n < cur ? 0.2 : 0.3)) { N = n; break; }
           if (N !== cur) { pl.geos = pl.geos || { 256: pl.mesh.geometry }; pl.mesh.geometry = pl.geos[N] || (pl.geos[N] = sphereGeometry(info.R, N, N / 2)); pl.seg = N; }
           pl.mesh.position.copy(pl.m.position); pl.mesh.material.uniforms.sunDir.value.copy(unit3(sub(sS[0], p)));
           planetQuaternion(info, pl.vis, et, pl.mesh.quaternion);                    // IAU dönme fazı: dokudaki özellikler gerçek yerinde
@@ -153,7 +151,7 @@ export class SkyView {
           if (pl.i === 3) { const [pm, vm] = L.body(4, et); c = add(p, scale(sub(pm, p), K_EMB)); w = add(v, scale(sub(vm, v), K_EMB)); mu += BODIES[4].gm; }
           this.plOrb[pl.i] = orbitRing(sub(c, sS[0]), sub(w, sS[1]), mu);
         }
-        if (!obsV) setLine(pl.o, this.plOrb[pl.i].map((q) => add(q, sunG)));          // yörünge Güneş'e bağlı: Güneş'in O ANKİ konumuna taşınır
+        if (!obsV) cizgiYaz(pl.o, this.plOrb[pl.i], sunG, eye);          // yörünge Güneş'e bağlı: Güneş'in O ANKİ konumuna taşınır
         const d = pl.d, e = this.eye, vv = new THREE.Vector3(geo[0] - e[0], geo[1] - e[1], geo[2] - e[2]).project(this.camera);
         const below = obsV && this.obsPose && dot(unit(sub(geo, e)), this.obsPose(t).up) < -0.01;      // gözlemcide ufkun altı
         if (below) { pl.m.visible = false; if (pl.mesh) pl.mesh.visible = false; if (pl.ring) pl.ring.visible = false; }

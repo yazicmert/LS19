@@ -62,7 +62,7 @@ check(/body\[data-mode="sky"\] \[data-for\]:not\(\[data-for~="sky"\]\)/.test(css
 check(!/#panel\b/.test(css) && !/#panel\b/.test(cine) && /#skyPanel, #labPanel \{ position: absolute/.test(css) && /#skyPanel\.open, #labPanel\.open/.test(css), 'CSS: #panel kuralları Laboratuvar paneline taşındı; aynı yerleşim ve telefon düzeni');
 check(/\.labpage\.labtabs \{[^}]*overflow: hidden[^}]*flex-direction: column/.test(css), 'sekmeli deney sayfası: sekme çubuğu sabit, sayfalar kendi içinde kayar');
 const skyview = fs.readFileSync(new URL('../js/skyview.js', import.meta.url), 'utf8');
-check(/for \(const k of \[[^\]]*'stagetag'[^\]]*\]\) if \(this\.labels\[k\]\) this\.labels\[k\]\.style\.display = 'none'/.test(skyview), 'Canlı Gökyüzü\'ne geçince görev etiketleri gizlenir (Laboratuvar\'ın kademe etiketi dahil)');
+check(/for \(const k of \[[^\]]*'stagetag'[^\]]*\]\) if \(this\.labels\[k\]\) this\.labels\[k\]\.style\.display = 'none'/.test(read('js/scene.js')) && /if \(on\) \{ this\.gorevGizle\(\);/.test(skyview), 'Canlı Gökyüzü\'ne geçince görev etiketleri gizlenir (Laboratuvar\'ın kademe etiketi dahil)');
 const skyTabs = [...html.slice(html.indexOf('id="skyPanel"'), html.indexOf('id="labPanel"')).matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
 check(skyTabs.join() === 'takip,uydular,asteroit,firlatma' && !html.includes('id="tab-saptirma"') && !html.includes('id="tab-carpma"'), 'Saptırma ve Çarpma Canlı Gökyüzü\'nden çıktı (Laboratuvar\'da); sekmeler (fırlatma takvimi dahil): ' + skyTabs.join(', '));
 const exps = [...html.matchAll(/class="exp"[^>]*data-exp="(\w+)"/g)].map((m) => m[1]), gos = [...html.matchAll(/data-go="(\w+)"/g)].map((m) => m[1]);
@@ -139,6 +139,12 @@ check(/role="radiogroup"/.test(steps) && /aria-live="polite"/.test(steps), 'eri�
 check(!/\bnew Worker\b|deflectwork/.test(aui) && /new Worker\(new URL\('\.\/deflectwork\.js'/.test(dui), 'hesap iş parçacığı deflectui.js\'de; astui.js yalnız katalog ve bilgi kartı');
 check(/world\.vehicle\.visible = S\.MODE !== 'sky' && /.test(app) && /labui\.page !== LAB_HOME && S\.MODE !== 'sky'\) world\.vehicle\.visible = true/.test(app) && (app.match(/world\.vehicle\.visible =/g) || []).length === 3 && /onStart: \(\) => \{ if \(world\.vehicle && S\.MODE !== 'sky'\)/.test(app)
   && /W\.vehicle\.visible = !W\.skyMode;/.test(fs.readFileSync(new URL('../js/brifkabuk.js', import.meta.url), 'utf8')), 'gökyüzü motorunda Ay görevi aracı hiç görünür yapılmaz: Laboratuvar’dan Canlı Gökyüzü’ne dönünce kamera aracın içine düşüyordu');
+// deney merkezi = Canlı Gökyüzü'nün Dünya'sı (gerçek saat, aynı kamera ve bulut günü); uydu/asteroit verisi inmez, kullanıcının gökyüzü kamerası çıkışta geri gelir
+check(/m = merkezde\(\) && merkezGokte\(\) \? 'sky' : engineFor/.test(app) && /if \(!merkezde\(\)\) initSky\(\);/.test(app) && /if \(m === 'sky' && !skyInit && !merkezde\(\)\) \{ initSky\(\);/.test(app)
+  && /world\.cam = \{ mode: 'EARTH', \.\.\.SKY_CAM\.EARTH/.test(app) && /if \(S\.MODE === 'sky'\) world\.cam = gokCam; else camStore\.sky = gokCam;/.test(app) && /const gok = S\.MODE === 'sky' \|\| merkezde\(\);/.test(app),
+  'deney merkezi Canlı Gökyüzü\'nün Dünya\'sını gösterir; canlı veri katmanları orada kurulmaz');
+check(/if \(S\.MODE === 'mission' && merkezde\(\) && merkezGokte\(\)\) \{ syncWorkspace\(false\); return; \}[^\n]*\n\s*if \(revealAt/.test(app) && /performance\.now\(\) - skyEphHata > 60000 && ensureSky/.test(app),
+  'açılış: örtü gökyüzü karesinden sonra kalkar; efemeris inmezse görev motoru kalır, dakikada bir denenir');
 check(/k === 'm'\) \{ setWorkspace\(S\.VIEW === 'sky' \? 'lab' : 'sky'\)/.test(app) && /resolveView\(/.test(app) && /q\.get\('exp'\)/.test(app) && /engineFor\(S\.VIEW, exp, S\.MODE\)/.test(app), 'app.js: M kısayolu iki alan arasında geçer; adres çözümü ve motor seçimi labui.js\'teki saf işlevlerle');
 check(/data-engine|dataset\.engine = MODE/.test(app) && /dataset\.exp = /.test(app) && /\$\('#btnPanel'\)\.onclick = \(\) => \$\('#labPanel'\)/.test(app) && !/\$\('#panel'\)/.test(app), 'app.js: body görünüm/motor/deney özniteliklerini taşır; görev çubuğundaki panel düğmesi Laboratuvar panelini açar');
 check(/pg\.parentElement/.test(uij) && /:scope > \.tabs \.tab/.test(uij) && /isMissionTab/.test(uij), 'ui.js: sekmeler kendi gruplarında değişir (Laboratuvar panelinde Ay görevi sekmeleri, saptırma adımlarıyla karışmaz)');

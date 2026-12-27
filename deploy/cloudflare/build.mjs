@@ -13,7 +13,7 @@
 //   2. web/ → dist/ kopyası; geliştirme ve özel dosyalar dışarıda kalır (DISARIDA): testler, Python sunucusu, başlatıcılar, yerel veri önbelleği,
 //      JPL çekirdekleri (31 + 12 MiB; tarayıcı kullanmaz: efemeris parçaları data/eph/), web/package.json
 //   3. küçültme (tools/kucult.mjs <dist>): js ve css kopyada küçültülür, kaynak haritalarıyla
-//   4. dist/api/yapilandirma (durağan JSON; işlev çalıştırmaz), dist/_headers (önbellek, MIME, güvenlik), dist/_routes.json (yalnız /api/* işlev),
+//   4. dist/_headers (önbellek, MIME, güvenlik), dist/_routes.json (yalnız /api/* işlev),
 //      dist/404.html (Pages bilinmeyen yola 404 versin; yoksa index.html'i 200 ile döndürür)
 //   5. denetim: dosya başına 25 MiB, en çok 20.000 dosya, dist'teki varlıkların SHA-256'sı bildirimle aynı, yasak dosya/sır taraması
 //   6. envanter: deploy/cloudflare/.cikti/envanter.json ve envanter.md (yol, bayt, SHA-256, MIME). dist/'e konmaz.
@@ -87,16 +87,11 @@ export function headersMetni(dist = DIST) {
   kural('/models/sats/*.gz', { 'Content-Type': MIME.gz });
   kural('/models/ast/damit/*.gz', { 'Content-Type': MIME.gz });
   if (fs.existsSync(path.join(dist, 'hazir'))) kural('/hazir/*', { 'Cache-Control': 'public, max-age=3600' });   // işlevin yedek verisi (veri/kopyala.mjs)
-  kural('/api/yapilandirma', { 'Content-Type': MIME.json, 'Cache-Control': 'public, max-age=300' });
   return k.join('\n\n') + '\n';
 }
 
-// yalnız /api/* işlev çalıştırır; durağan dosyalar (ve durağan /api/yapilandirma) Workers kotasından yemez
-export const ROUTES = { version: 1, include: ['/api/*'], exclude: ['/api/yapilandirma'] };
-
-// /api/yapilandirma: sunucu.py ile aynı biçim. Google Photorealistic 3D Tiles tarayıcı anahtarı (LS19_GOOGLE_3D_KEY) tarayıcıya gitmek için
-// vardır (Google Cloud'da HTTP yönlendiren kısıtlı); derleme ortamında tanımlı değilse {} (google3d.js katmanı kapalı kalır).
-export const yapilandirma = (env = process.env) => (env.LS19_GOOGLE_3D_KEY ? { g3dKey: String(env.LS19_GOOGLE_3D_KEY).trim() } : {});
+// yalnız /api/* işlev çalıştırır; durağan dosyalar Workers kotasından yemez
+export const ROUTES = { version: 1, include: ['/api/*'], exclude: [] };
 
 // ---------------------------------------------------------------- denetim
 const YASAK_METIN = [/ghp_[A-Za-z0-9]{30,}/, /github_pat_[A-Za-z0-9_]{40,}/, /gh[ousr]_[A-Za-z0-9]{30,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\\n]*[A-Za-z0-9+/=]{64,}/, /LS19_VERI_TOKEN\s*[=:]\s*['"][^'"\s]{8,}/];
@@ -174,9 +169,7 @@ export function derle({ log = console.log, env = process.env } = {}) {
   log('3/5 küçültme (tools/kucult.mjs)…');
   execFileSync(process.execPath, [path.join(ROOT, 'tools', 'kucult.mjs'), DIST], { stdio: 'inherit', cwd: ROOT });
   execFileSync(process.execPath, [path.join(BURASI, 'veri', 'kopyala.mjs'), path.join(DIST, 'hazir')], { stdio: 'inherit' });
-  log('4/5 _headers, _routes.json, api/yapilandirma, 404.html…');
-  fs.mkdirSync(path.join(DIST, 'api'), { recursive: true });
-  fs.writeFileSync(path.join(DIST, 'api', 'yapilandirma'), JSON.stringify(yapilandirma(env)));
+  log('4/5 _headers, _routes.json, 404.html…');
   fs.writeFileSync(path.join(DIST, '_headers'), headersMetni(DIST));
   fs.writeFileSync(path.join(DIST, '_routes.json'), JSON.stringify(ROUTES, null, 1) + '\n');
   // 404.html: yoksa Pages her bilinmeyen yola index.html'i 200 ile döndürür (tek sayfa uygulaması varsayımı); eksik doku/model isteği HTML almasın

@@ -23,7 +23,6 @@
   --radius: 12px;
   --ease: cubic-bezier(.2, .7, .2, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --font: "Exo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -74,13 +73,13 @@ select { font: inherit; font-size: 13px; color: var(--text-primary); background:
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
 
 /* çalışma alanları: Canlı Gökyüzü / Laboratuvar. data-for boşlukla ayrılmış liste: "sky", "lab" (tüm Laboratuvar) ya da "lab@mission" / "lab@sky"
-   (Laboratuvar'da, o motor çalışırken: Ay görevi görev motorunu, Asteroit saptırma gökyüzü motorunu kullanır; ana sayfa motoru değiştirmez) */
+   (Laboratuvar'da, o motor çalışırken: Ay görevi görev motorunu, Asteroit saptırma ve ana sayfa gökyüzü motorunu kullanır) */
 body[data-mode="sky"] [data-for]:not([data-for~="sky"]),
 body[data-mode="lab"][data-engine="mission"] [data-for]:not([data-for~="lab"]):not([data-for~="lab@mission"]),
 body[data-mode="lab"][data-engine="sky"] [data-for]:not([data-for~="lab"]):not([data-for~="lab@sky"]) { display: none !important; }
 /* Laboratuvar deney merkezi: arkadaki görev motoru hazırlanır ama görev göstergeleri, görev çubuğu ve yörüngedeki araç görünmez (deney seçilmeden görev başlamış gibi durmasın) */
 body[data-mode="lab"][data-exp="home"] #hud, body[data-mode="lab"][data-exp="home"] #controls, body[data-mode="lab"][data-exp="home"] #manual,
-body[data-mode="lab"][data-exp="home"] .lbl-stagetag, body[data-mode="lab"][data-exp="home"] .lbl-veh { display: none !important; }
+body[data-mode="lab"][data-exp="home"] #skyControls, body[data-mode="lab"][data-exp="home"] .lbl-stagetag, body[data-mode="lab"][data-exp="home"] .lbl-veh { display: none !important; }
 /* Ay görevi: kullanıcı bir görev kurana dek araç yok (app.js setVehReady): uçuş göstergesi ve araç adları da gizli; görev çubuğu (Başlat) kalır */
 body.veh-off #hud, body.veh-off .lbl-stagetag, body.veh-off .lbl-veh { display: none !important; }
 #modebar { position: absolute; top: calc(12px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 12px;
@@ -343,14 +342,11 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
 .wdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .witem .wvals { display: flex; flex-wrap: wrap; gap: 4px 10px; font: 12px var(--mono); color: var(--text-secondary); margin: 5px 0 6px 16px; }
 .witem .wacts { display: flex; gap: 5px; flex-wrap: wrap; margin-left: 16px; }
-.watch .empty { color: var(--text-muted); font-size: 12.5px; padding: 6px 0; }
 button.xs { font-size: 12px; padding: 3px 9px; border-radius: 6px; }
 .tag { display: inline-block; font: 600 10.5px var(--font); letter-spacing: .04em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-secondary); }
 .tag.sun { color: #ffd166; border-color: rgba(255, 209, 102, .45); } .tag.shadow { color: #93a4bd; }
 .tag.up { color: var(--accent-2); border-color: rgba(94, 231, 255, .5); } .tag.down { color: var(--text-muted); }
 .tag.vis { color: #0b1220; background: var(--accent-2); border-color: var(--accent-2); } .tag.day { color: var(--text-muted); }
-.tbl.passes td { font-size: 12px; } .tbl.passes tbody tr { cursor: pointer; transition: background-color .15s var(--ease); }
-@media (hover: hover) and (pointer: fine) { .tbl.passes tbody tr:hover td { background: rgba(255, 255, 255, .04); } } .tbl.passes tbody tr.on td { background: rgba(59, 130, 246, .14); }
 .sresults li.dim { opacity: .5; }
 /* Takip sekmesi (sade düzen): konum kartı, takip listesi, geçiş kartları. Hareket: basınca hafif küçülme, renk geçişleri 160 ms;
    fare üzeri efektleri yalnız fareli cihazlarda; azaltılmış hareket tercihinde küçülme yok. */
@@ -1045,21 +1041,6 @@ body.rs-open { overflow: hidden; }
 .ascbtns[hidden] { display: none; }
 .ascbtns button { padding: 3px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text-secondary); font-size: 12px; }
 .ascbtns button.on { border-color: var(--accent); color: var(--text-primary); }
-/* Google 3B karolar ayar paneli (kalkış çubuğunun üstünde) */
-.g3dpanel { position: fixed; left: 50%; bottom: calc(150px + var(--sb)); transform: translateX(-50%); z-index: 41; width: min(420px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 12px;
-  background: rgba(8, 10, 16, .92); border: 1px solid var(--line-2); color: var(--text-primary); font-size: 12.5px; line-height: 1.45; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
-.g3dpanel[hidden] { display: none; }
-.g3dpanel p { margin: 6px 0; color: var(--text-secondary); }
-.g3dpanel .note { font-size: 12px; color: var(--text-muted); }
-.g3d-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.g3d-head button { background: transparent; border: 0; color: var(--text-secondary); font-size: 18px; line-height: 1; padding: 2px 6px; }
-.g3d-key { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; color: var(--text-secondary); }
-.g3d-key input { font: inherit; font-family: var(--mono); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text-primary); }
-.g3d-chk { display: flex; align-items: center; gap: 6px; margin: 8px 0; color: var(--text-secondary); }
-.g3d-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.g3d-row button { padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text-primary); font-size: 12px; }
-.g3d-row a { color: var(--accent-2); font-size: 12px; margin-left: auto; }
-.g3dstatus { display: block; margin-top: 8px; color: var(--text-muted); min-height: 1.2em; }
 
 /* kalkış telemetri bandı (yayın tarzı): alt ortada, kontrol çubuğunun üstünde; iki satır (sayılar · olay zaman çizgisi); sayılar sabit genişlikli */
 .asctele { position: fixed; left: 50%; bottom: calc(178px + var(--sb)); transform: translateX(-50%); z-index: 39; width: min(640px, calc(100vw - 32px)); padding: 8px 16px 4px; border-radius: 12px;

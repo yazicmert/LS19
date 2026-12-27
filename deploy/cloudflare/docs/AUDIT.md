@@ -23,7 +23,7 @@ State: `main` at `33bd2aa` (2026-12-21).
 | 13 | `@vercel/blob` (`handleUpload`, `handleUploadPresigned`, `issueSignedToken`) + `web/lib/vercel-blob-client.esm.js` | `api/arsiv.js`, `web/js/usersat.js` | `src/arsiv.js` on R2 (optional, off by default); upload goes through the Function (PUT, streamed into R2). Client `r2` mode. See `R2.md` |
 | 14 | Share links accept only `*.public.blob.vercel-storage.com` | `web/js/usersart.js arsivAdresi` | Also accepts this site's own `/api/arsiv/d/arsiv/<id>/model-<16>.<ext>` (same origin only). Vercel URLs still accepted (old links keep working while the store exists) |
 | 15 | `git.deploymentEnabled.data: false` | `vercel.json` | Pages *Branch control*: exclude the `data` branch from previews |
-| 16 | `/api/yapilandirma`, `/api/durum` exist only in `sunucu.py` (404 on Vercel) | `web/sunucu.py` | `/api/yapilandirma` is a static file generated at build time (no Function call); `/api/durum` is an operational status endpoint (no secret values) |
+| 16 | `/api/durum` exists only in `sunucu.py` (404 on Vercel) | `web/sunucu.py` | `/api/durum` is an operational status endpoint (no secret values) |
 | 17 | Vercel environment `VERCEL_ENV` in archive diagnostics | `api/arsiv.js` | `denetim.ortam: 'cloudflare'` |
 
 Not Vercel-specific and unchanged: `tools/varliklar.mjs` (GitHub Release `varliklar`, SHA-256 per file; the build
@@ -77,7 +77,6 @@ checked by `deploy/cloudflare/test/run.mjs` in workerd.
 | `/api/arsiv` | GET | 200 | `{acik, surum, kip, denetim}` | env + R2 binding | `kip: 'r2'` or `null`; `denetim.depo` instead of `anahtar` |
 | `/api/arsiv/y/<yol>` | PUT, see `R2.md` | 201, 400, 403, 405, 411, 413, 415, 503, 507 | `{url, pathname, contentType}` | R2 | new (replaces Blob token issuing) |
 | `/api/arsiv/d/<key>` | GET, model keys only | 200, 404, 503 | model bytes | R2 + Cache API | new |
-| `/api/yapilandirma` | none | 200 | `{}` or `{g3dKey}` | static file | was 404 on Vercel |
 | `/api/durum` | none | 200 | configuration flags (booleans), data ages | computed | was 404 on Vercel |
 | anything else under `/api/` | n/a | 404 `{hata}`; non-GET on data endpoints 405 | | | Vercel returned its own 404 |
 
