@@ -5,9 +5,9 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date, tblName } from '@/lib/i18n';
-import { PL_RETRIEVED, PL_GCAT } from '@/lib/planets';
+import { PL_GCAT } from '@/lib/planets';
 import SmallCards from '@/components/SmallCards';
-import { SMALL, smallName, smallD, firstVisit } from '@/lib/smallbodies';
+import { SMALL, smallName, smallD, firstVisit, SB_RETRIEVED } from '@/lib/smallbodies';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params, B = t(lang).sb;
@@ -34,7 +34,7 @@ export default async function SmallBodies({ params }) {
                   <th scope="row"><Link href={`/${lang}/planets/small-bodies/${s.slug}`}>{smallName(s)}</Link></th>
                   <td>{B.cls[s.cls] || s.cls || B.kinds[s.kind]}</td>
                   <td className="r">{smallD(lang, s) ?? '—'}</td>
-                  <td className="r">{s.a != null ? sig(lang, s.a, 3) : '—'}</td>
+                  <td className="r">{s.a != null ? sig(lang, s.a, 4) : '—'}</td>
                   <td className="r">{s.per != null ? sig(lang, s.per / 365.25, 3) : '—'}</td>
                   <td className="mono">{firstVisit(s) || '—'}</td>
                   <td>{s.missions.map((m) => m.name).join(', ')}</td>
@@ -43,8 +43,8 @@ export default async function SmallBodies({ params }) {
             </tbody>
           </table>
         </div>
-        <p className="note">{B.estNote}</p>
-        <p className="note">{B.src(date(lang, PL_RETRIEVED), date(lang, PL_GCAT))}</p>
+        <p className="note">{B.estIdx}</p>
+        <p className="note">{B.src(date(lang, SB_RETRIEVED), date(lang, PL_GCAT))}</p>
       </main>
       <Footer lang={lang} />
     </>

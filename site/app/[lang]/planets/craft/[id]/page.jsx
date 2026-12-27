@@ -1,5 +1,5 @@
 // gezegen görevinin araç sayfası: GCAT'ten ana aracın özellikleri (kütle, boyut, platform, üretici, motor), 3B model(ler) (NASA), gittiği her
-// gezegen ve büyük uydu (ne oldu, en yakın geçiş, yörünge), faydalı yük (NASA NSSDCA aletleri), inişler, parçalar ve bütün olaylar
+// gezegen ve büyük uydu (ne oldu, en yakın geçiş, yörünge), aletleri (data/uydu-alet.json; yoksa NASA NSSDCA listesi), inişler, parçalar ve bütün olaylar
 // (GCAT lprcat; cisme göre), kaynaklar
 import Link from 'next/link';
 import Crumb from '@/components/Crumb';
@@ -11,6 +11,8 @@ import Masthead from '@/components/Masthead';
 import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import CraftModels from '@/components/CraftModels';
+import Instruments from '@/components/Instruments';
+import { offCatalog } from '@/lib/aletler';
 import CraftTrajectories from '@/components/CraftTrajectories';
 import { AsteroidVisits, Place, placeName, tjStrings } from '@/components/Place';
 import VarTip from '@/components/VarTip';
@@ -36,11 +38,13 @@ export async function generateMetadata({ params }) {
 const atKey = (a) => (a.sb ? `sb/${a.sb}` : a.moon ? `${a.slug}/${a.moon}` : a.slug);
 // GCAT olay kodu; sondaki "?" kaydın belirsiz olduğunu söyler
 const evName = (C, s) => { const k = String(s || '').replace(/\?$/, ''); return k ? `${C.ev[k] || k}${k !== s ? ' (?)' : ''}` : '—'; };
-const km = (lang, v) => (v == null ? '—' : num(lang, v, 0));
+const km = (lang, v) => (v == null ? '—' : num(lang, v, v > 0 && v < 1 ? 2 : 0));
 
 export default async function Craft({ params }) {
   const { lang, id } = await params, c = craftById(id); if (!c) notFound();
   const L = t(lang), C = L.cr, P = L.pl, R = C.rows, main = c.parts.find((p) => p.name === c.main) || c.parts[0] || {}, cc = craftCountries(c), ms = missionById(missionId(c.tags[0]));
+  // iki dilli alet kaydı (data/uydu-alet.json) olan araçta aletler oradan; NSSDCA çizelgesi yalnız baş araştırmacıları yazıyorsa kalır
+  const aletli = (ms?.p || []).map((p) => p.k).filter(offCatalog), yuk = !aletli.length || c.instr.some((x) => x.pi);
   const spec = [
     main.mass ? ['m', R.mass, num(lang, main.mass, 0), 'kg'] : null,
     main.dry && main.dry !== main.mass ? ['mₑ', R.dry, num(lang, main.dry, 0), 'kg'] : null,
@@ -109,7 +113,8 @@ export default async function Craft({ params }) {
           </section>
         ) : null}
 
-        <section className="rec__sec" aria-labelledby="py-h">
+        {aletli.map((k) => <Instruments key={k} lang={lang} offcat={k} />)}
+        {yuk ? <section className="rec__sec" aria-labelledby="py-h">
           <div className="sec__head"><h2 id="py-h" className="sec__title">{C.payT}</h2></div>
           {c.instr.length ? (
             <>
@@ -124,7 +129,7 @@ export default async function Craft({ params }) {
           ) : <p className="ca__lead">{C.payNone}</p>}
           {c.instrSrc ? <p className="note">{C.paySrc} {c.instrSrc.map((u) => <a key={u} className="lnk" href={u} rel="noopener noreferrer">{new URL(u).hostname.replace(/^www\./, '')}</a>)}</p> : null}
           {c.nssdc.length ? <p className="note">{c.nssdc.map((x) => <a key={x} className="lnk" href={`https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=${x}`} rel="noopener noreferrer">{C.payLink(x)}</a>).reduce((acc, x) => (acc.length ? [...acc, ' · ', x] : [x]), [])}</p> : null}
-        </section>
+        </section> : null}
 
         {c.landings.length ? (
           <section className="rec__sec" aria-labelledby="ld-h">

@@ -26,7 +26,7 @@ export const MISSION = {
   '2023-098': { name: 'Chandrayaan-3', main: /Vikram/ }, '2025-038': { name: 'IM-2' },
 };
 // adlandırma eşlemesi yoksa: Deep Impact'in geçiş aracı "DIF"; Sovyet "otomatik istasyon"/iniş aracı ekleri atılır (ALS Luna-9, Luna-16 KT (E-8-5 No. 406))
-const cleanName = (n) => (n === 'DIF' ? 'Deep Impact' : n.replace(/^(AMS|ALS) /, '').replace(/ (KT|SA|ALS|DAS|MAS 1)(?= \(|$)/, '').replace(/^(Luna-\d+|Lunokhod-\d+) \(E-.*\)$/, '$1').replace(/^E-\S+ No\.? ?\d+ \((Luna-\d+)\)$/, '$1'));
+export const cleanName = (n) => (n === 'DIF' ? 'Deep Impact' : n.replace(/^(AMS|ALS) /, '').replace(/ (KT|SA|ALS|DAS|MAS 1)(?= \(|$)/, '').replace(/^(Luna-\d+|Lunokhod-\d+) \(E-.*\)$/, '$1').replace(/^E-\S+ No\.? ?\d+ \((Luna-\d+)\)$/, '$1'));
 
 // GCAT'in olay kodlarından çıkmayan sonuçlar. NSSDCA zaman çizelgeleri (nssdc.gsfc.nasa.gov/planetary/chronology_venus.html, chronology_mars.html,
 // lunar/lunartimeline.html): "Flyby (Contact Lost)" → silent; "Flyby (Attempted … Orbiter)" → noOrbit; "Attempted Mars Orbiter (Contact Lost)" → lost

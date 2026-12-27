@@ -2,9 +2,15 @@
 // JPL SBDB fiziksel ve yörünge verisi, GCAT görev kayıtları. 3B şekil: asteroit kataloğundaki model (public/models/ast) ya da NASA Eyes
 // şekil modeli (public/gok/sekil).
 import DATA from '../data/planets.json';
+import KC from '../data/kucuk-cisim.json';
 import { num } from './i18n.js';
 
 export const SMALL = DATA.small || [];
+export const SB_RETRIEVED = DATA.smallRetrieved || DATA.retrieved;
+// elle derlenen, kaynaklı ek veri (data/kucuk-cisim.json): ziyaretlerin tarihi, uzaklığı ve hızı; uydular; getirilen örnek; bulgular
+export const smallExtra = (slug) => KC.items[slug] || {};
+export const srcOf = (k) => { const s = KC.src[k]; return s ? { label: s[0], href: s[1] } : null; };
+export const srcsOf = (x) => [x.src, x.src2].map(srcOf).filter(Boolean);
 export const smallBySlug = (slug) => SMALL.find((s) => s.slug === slug) || null;
 export const smallModel = (s) => (s.ast ? `/models/ast/${s.ast}.glb` : s.shape ? `/gok/sekil/${s.shape}` : null);
 // bir aracın küçük cisim adresi "sb/<slug>"

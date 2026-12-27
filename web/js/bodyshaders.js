@@ -183,7 +183,9 @@ void main() {
 export const FS_MOON = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D colorMap, normalMap, tileMap; uniform vec3 sunDir, earthDir; uniform float earthLit; uniform float sunI, holeCos, albScale, useTile, lodDelta, tileAlpha, latCut, tilePull; uniform vec3 siteDir;
+uniform sampler2D colorMap, normalMap, tileMap; uniform vec3 sunDir, earthDir; uniform float earthLit; uniform float sunI, holeCos, albScale, useTile, tileAlpha, latCut, tilePull, pikselAci; uniform vec3 siteDir;
+// tek ve sürekli düzeltme haritası (tools/ay_kazanc.py) · parçanın R/G kanalı · parçanın çizildiği en iri piksel (km)
+uniform sampler2D kazancMap; uniform vec2 kazancKanal; uniform float parcaKm;
 uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (tiles.js)
 uniform sampler2D heightMap; uniform vec2 hSize; uniform float radius, useHeight;       // LOLA yükseklik alanı (VS_BODY ile aynı): kabartma gölgesi
 varying vec2 vUvT;
@@ -225,17 +227,30 @@ void main() {
   // (regolit taneleri kendi gölgelerini örter); g = 90°'de 1'e bölünmüş (dörtte bir evre ve yan ışık değişmez)
   float cg = clamp(dot(L, V), -1.0, 1.0), tg = sqrt(max(1.0 - cg, 0.0) / max(1.0 + cg, 1e-4));
   I *= (1.0 + 1.0 / (1.0 + tg / 0.06)) / (1.0 + 1.0 / (1.0 + 1.0 / 0.06));
-  vec3 alb = texture2D(colorMap, vUv).rgb * albScale;
-  // yüksek çözünürlüklü WAC parçası: taban rengi korunur, parçanın taban çözünürlüğünün altındaki yerel kontrastı (krater, ışın, gölge) eklenir
+  // ton düzeltme haritasından okunur (sıkıştırılmış taban dokunun 4 × 4 piksellik blokları yakında mor, mavi, sarı kareler olarak görünüyordu)
+  vec3 taban = texture2D(colorMap, vUv).rgb; vec4 kz = texture2D(kazancMap, vUv);
+  float isik = dot(taban, vec3(1.0 / 3.0)), km = exp2(kz.b * 0.5 - 0.1), ort = 1.0;           // km: kırmızı / mavi
+  vec3 ton = mix(taban / max(isik, 0.001), vec3(1.99 * km, 1.01 * (1.0 + km), 1.99) / (1.0 + km), kz.a);
+  // yakın plan parçası: ayrıntı parçadan, büyük ölçekli parlaklık tabandan. Oran parçanın kendi mip'inden alınmaz: mip parça kenarında kesilir, komşular ayrı
+  // ortalamaya bölünür ve her kenarda basamak kalırdı. Düzeltme haritası bütün Ay'da sürekli olduğundan komşu parçalar aynı çarpanı görür
   if (useTile > 0.5) {
-    vec4 tt = texture2D(tileMap, vUvT); if (tileAlpha > 0.5 && (tt.a < 0.5 || abs(vLocal.z) > latCut)) discard;                      // kapsam dışı (saydam) yerde alttaki WAC görünür
-    float tl = tt.r, tc = textureLod(tileMap, vUvT, lodDelta).r;
-    if (tileFade < 0.999) {                                                               // yumuşak geçiş: ata parçadan (yoksa taban: oran 1; kaplama ise saydamlıkla)
+    vec4 tt = texture2D(tileMap, vUvT);
+    if (tileAlpha > 0.5 && (tt.a < 0.1 || abs(vLocal.z) > latCut)) discard;               // kapsam dışı (saydam) yerde alttaki WAC görünür
+    // alfaya bölme: veri boşluğunun siyahı (şerit eklerinde bir piksel) süzülürken komşusunu karartmasın
+    float kazanc = exp2(dot(kz.rg, kazancKanal) * 5.0 - 0.5), tl = tt.r / max(tt.a, 0.1) * kazanc;
+    if (tileFade < 0.999) {                                                               // yumuşak geçiş: ata parçadan (yoksa tabandan; kaplama ise saydamlıkla)
       vec4 pq = texture2D(parentMap, vUvT * pXf.xy + pXf.zw); bool pBad = pHas < 0.5 || (tileAlpha > 0.5 && pq.a < 0.5);
-      tl = mix(pBad ? (tileAlpha > 0.5 ? tl : tc) : pq.r, tl, tileFade);
+      tl = mix(pBad ? (tileAlpha > 0.5 ? tl : isik) : pq.r / max(pq.a, 0.1) * kazanc, tl, tileFade);
     }
-    alb *= clamp(tl / max(tc, 0.03), 0.3, 3.0);
+    tl = clamp(tl, 0.3 * isik, 3.0 * isik);
+    // parçaların bittiği uzaklıkta alttaki yüzeye (WAC tabana, Kaguya WAC'e) karışır: son parçanın kenarı görünmesin
+    float yakin = 1.0 - smoothstep(0.7, 0.98, length(vPos) * pikselAci / parcaKm);
+    if (tileAlpha > 0.5) {
+      ort = yakin * smoothstep(0.1, 0.9, tt.a) * smoothstep(0.0, 0.02, latCut - abs(vLocal.z));
+      isik = tl;
+    } else isik = mix(isik, tl, yakin);
   }
+  vec3 alb = ton * isik * albScale;
   // renk dokusunun çözünürlüğünü (8192 px ≈ 1,06 km) aşan yakınlıkta: regolit tanesi ve küçük krater kabartması
   float magM = smoothstep(0.9, 0.08, useTile > 0.5 ? length(fwidth(vUvT * 256.0)) : length(fwidth(vUv * vec2(8192.0, 4096.0))));
   if (magM > 0.001) {
@@ -244,7 +259,7 @@ void main() {
   }
   // Dünya ışığı: Dünya'nın Ay'dan görünen evresi (Lambert küresi) ve uzaklığa göre (scene.js earthLit); mavimsi (okyanus ve Rayleigh), parlaklığı korunmuş
   vec3 col = alb * I * sunI + alb * earthLit * vec3(0.9, 1.0, 1.15) * max(dot(Np, normalize(earthDir)), 0.0);
-  gl_FragColor = vec4(col, tileAlpha > 0.5 && pHas < 0.5 ? tileFade : 1.0);
+  gl_FragColor = vec4(col, (tileAlpha > 0.5 && pHas < 0.5 ? tileFade : 1.0) * ort);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

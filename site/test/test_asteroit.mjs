@@ -24,6 +24,6 @@ const yanlis = O.filter((o) => cls(o.elements) !== o.orbitClass.code || (o.eleme
 check(`veri: ${O.length} cisimde sınıf, NEO ve PHA bayrağı elemanlarla tutarlı`, !yanlis.length, yanlis.map((o) => o.name).join());
 check('Sentry: Torino değeri boş olan listedekilerde bütün çarpma yılları 100 yıldan uzak', O.filter((o) => o.sentry && o.sentry.status === 'listed' && o.sentry.tsMax == null).every((o) => o.sentry.years[0] > 2126));
 check('spektrumlar doğru cisimde: numara eşleşen her kayıtta ad ya da geçici gösterim tutar', O.every((o) => { const s = SP[o.number ?? o.des]; return !s || o.fullname.includes(s.name); }));
-check('küçük cisimler: tahminî çap H ve 0,14 albedodan', SB.filter((s) => s.Dest).every((s) => Math.abs(sizeEstimate(s.H).d / s.D - 1) < 0.01));
+check('küçük cisimler: tahminî çap H ve 0,14 albedodan', SB.filter((s) => s.Dest && !(s.ov && s.ov.D)).every((s) => Math.abs(sizeEstimate(s.H).d / s.D - 1) < 0.01));
 
 console.log(bad ? `\n${bad} HATA` : '\nTüm asteroit denetimleri geçti'); process.exit(bad ? 1 : 0);

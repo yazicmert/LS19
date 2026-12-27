@@ -44,6 +44,7 @@ export class SurfaceView {
     const mode = this.earthDetailMode();
     if (this.earthWeld) { this.earthWeld.userOn = mode === 'weld'; this.earthHls.userOn = mode === 'hls'; }
     this.beginTileFrame();
+    if (this.moon.position.length() < 40 * E.R_M) this.loadMoonGain();                     // Ay dokularının tam çözünürlük eşiği (scene.js)
     this.showPadGround(K.padGround);
     let busy = false;
     for (const [ad, cisim] of KATMANLAR) if (this[ad] && this.updateTileLayer(this[ad], this[cisim])) busy = true;
@@ -77,7 +78,7 @@ export class SurfaceView {
   updateTileLayer(layer, body) {
     if (!body.visible || layer.userOn === false || (K.padGround && body === this.earth)) { layer.setEnabled(false); return false; }
     const { fov, H } = K;
-    if (layer.blend) this.earthU.pikselAci.value = 2 * Math.tan(fov / 2) / H;
+    this[body === this.moon ? 'moonU' : 'earthU'].pikselAci.value = 2 * Math.tan(fov / 2) / H;
     // rampa zemini yokken (iniyor ya da alınamadı) alçak kalkış kamerası: ince parçaların kabuğu (~400 m, tilegrid.js shellLift) rampayı örtmesin, 360 m alçaltılır
     if (layer.shells) layer.group.scale.setScalar(K.alcak ? KABUK_INDIR : 1);
     // kamera cisim sabit çerçevesinde
