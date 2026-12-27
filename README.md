@@ -191,7 +191,7 @@ node test/test_preload.js      # index.html modulepreload ipuçları ↔ gerçek
 node test/test_weather.js      # (kalkış havası da: clouds.js cloudState, pus uzunluğu, bulut altı Güneş, alt yazı)
 node test/test_padground.js    # kalkış zemini ve rampa yapıları (padmodels.js: kaynaklı ölçüler, kurulum): Mercator/karo penceresi (OSM formülü), büyük daire, Terrarium çözme, yer tutucu ayıklama, ızgara (eğrilik, düz rampa, Mercator ↔ seviye), 180° boylam
 node test/test_i18n.js         # arayüz dili: her Türkçe metnin İngilizcesi var, artık/yer tutucusu bozuk girdi yok, çevirmen kuralları (kalıp, bölme, yüzde, şekil önbelleği)
-node test/test_profiles.js     # bir görev profilini tasarlayıp uçurur (varsayılan NRHO; ör. test_profiles.js L2 2026-10-13, olay günlüğü için --gunluk)
+node test/test_profiles.js     # bir görev profilini tasarlayıp uçurur (varsayılan NRHO ve L2; ör. test_profiles.js L2 2026-10-13, olay günlüğü için --gunluk)
 node test/test_araclar.js      # veri araçları (tools/): bozuk ya da yarım kaynakta eski veri korunur; test koşturucusunun kendisi
 ```
 

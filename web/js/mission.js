@@ -88,7 +88,7 @@ export class Mission {
       ...this.sepPlan(tSep),
       { key: 'MCC-1', name: 'MCC-1', t: tSep + 20 * HOUR },
       { key: 'MCC-2', name: 'MCC-2', t: ARRIVAL.t_P - 22 * HOUR },
-      ...(this.halo ? this.haloPlan(LT) : [{ key: 'LOI', name: 'LOI', t: ARRIVAL.t_P - 84 }]),
+      ...(this.halo ? this.haloPlan(LT) : [{ key: 'LOI', name: 'LOI', t: LT.LOI }]),
       ...this.loi2Plan(),
       { key: 'DOI', name: 'DOI', t: LT.DOI },
       ...(D.SEP2 ? [{ key: 'SEP2', name: 'Ay yörünge kademesi ayrılır', t: LT.SEP2 }] : []),
