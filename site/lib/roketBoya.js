@@ -47,11 +47,11 @@ const TUR = {
     c.fill();
   },
   // yazı: y ortası, h harf boyu (m), a ortasının açısı; dik: harfler üst üste, yan: yukarı doğru okunur (-1: aşağı)
-  yazi({ c, X, Y, mx, my }, { s, y, a, h, dik, yan, kalin = 700, sik = 1 }) {
+  yazi({ c, X, Y, mx, my }, { s, y, a, h, dik, yan, kalin = 700, sik = 1, aralik = 1.25 }) {
     c.save(); c.translate(X(a), Y(y)); c.scale(mx / my, 1); if (yan) c.rotate((-yan * Math.PI) / 2); c.scale(sik, 1);
     c.font = `${kalin} ${h * my * 1.38}px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     const harf = dik ? [...s] : [s];
-    harf.forEach((x, k) => c.fillText(x, 0, (k - (harf.length - 1) / 2) * h * my * 1.25)); c.restore();
+    harf.forEach((x, k) => c.fillText(x, 0, (k - (harf.length - 1) / 2) * h * my * aralik)); c.restore();
   },
   bayrak({ c, X, Y, mx, my }, { u, y, a, w }) { const [oran, ciz] = BAYRAK[u]; c.save(); c.translate(X(a) - (w * mx) / 2, Y(y) - ((w / oran) * my) / 2); ciz(c, w * mx, (w / oran) * my); c.restore(); },
   // düzensiz lekeler (püskürtme köpük, is): n tane, r en büyük yarıçap (m), o saydamlık

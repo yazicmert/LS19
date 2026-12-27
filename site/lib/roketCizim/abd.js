@@ -36,7 +36,7 @@ const ATLAS_KAYNAK = [wiki('Atlas V', 'Atlas_V'), wiki('Common Core Booster', 'C
 const atlas400 = (slugs, aci) => ({
   slugs, kaynak: [LUCY, ...ATLAS_KAYNAK], alt: 1.4, yan: atlasYan(aci),
   govde: [atlasCekirdek,
-    { no: '2', l: 13.9, p: [[1.905, 0], [1.905, 0.3], [1.53, 1.8], [1.53, 13.9]], zemin: BEYAZ, yz: YZ.boya, can: { r: 0.55, len: 1.2 }, ic: [1.6, 13.6, 3.05], boya: [halka(CIZGI, 0.06, 0.3, 1.8, 4.9), bayrak('US', 3.6, [0, 180], 1.4), halka('#8b9094', 0.12, 4.95)] },
+    { no: '2', l: 13.9, p: [[1.905, 0], [1.905, 0.3], [1.53, 1.8], [1.53, 13.9]], zemin: BEYAZ, yz: YZ.boya, can: { r: 0.55, len: 1.2, y: 1.6 }, ic: [1.6, 13.6, 3.05], boya: [halka(CIZGI, 0.06, 0.3, 1.8, 4.9), bayrak('US', 3.6, [0, 180], 1.4), halka('#8b9094', 0.12, 4.95)] },
     { no: 'F', l: 12, p: koniBurun({ r: 2.1, r0: 1.53, h0: 0.95, l: 12, koni: 6.8, r1: 0.5 }), zemin: BEYAZ, yz: YZ.boya, boya: [halka(CIZGI, 0.05, 0.95, 5.2), dikis(11)] }],
 });
 const atlas500 = (slugs, aci, boy) => ({
@@ -49,7 +49,7 @@ const atlas500 = (slugs, aci, boy) => ({
 const atlasN22 = {
   slugs: ['atlasvn22'], kaynak: [CFT, ...ATLAS_KAYNAK], alt: 1.4, yan: atlasYan([90, 270]),
   govde: [atlasCekirdek,
-    { no: '2', l: 13.4, p: [[1.905, 0], [1.905, 0.3], [1.53, 1.8], [1.53, 13.4]], zemin: BEYAZ, yz: YZ.boya, can: { r: 0.5, len: 1.1, R: [0.65] }, ic: [1.6, 13.2, 3.05], boya: [halka(CIZGI, 0.06, 0.3, 1.8, 4.9), halka('#8b9094', 0.12, 4.95)] },
+    { no: '2', l: 13.4, p: [[1.905, 0], [1.905, 0.3], [1.53, 1.8], [1.53, 13.4]], zemin: BEYAZ, yz: YZ.boya, can: { r: 0.5, len: 1.1, R: [0.65], y: 1.6 }, ic: [1.6, 13.2, 3.05], boya: [halka(CIZGI, 0.06, 0.3, 1.8, 4.9), halka('#8b9094', 0.12, 4.95)] },
     { no: 'F', sar: 1.7, l: 8.2, p: [[2.15, 0], [2.28, 0.05], [2.28, 5.6], [2.1, 5.9], [1.05, 7.4], [0.95, 7.8], [0.5, 8.1], [0, 8.2]], zemin: BEYAZ, yz: YZ.boya, boya: [halka('#54575b', 0.12, 1.9, 4.3), halka(CIZGI, 0.05, 5.6)] }],
 };
 
@@ -91,7 +91,7 @@ const delta = {
 // ——— SLS Block 1: püskürtme köpüklü turuncu çekirdek, siyah-beyaz ölçü kareli iticiler, Orion ve kurtarma kulesi ———
 const KOPUK = '#a95e24', KOPUK_ACIK = '#c98a35', IZ = '#1b1c1f';
 const slsYan = {
-  aci: [90, 270], r: 6.25, y: 0.6, l: 53.4, p: [[2.6, 0], [2.6, 0.2], [2.15, 2.6], [1.86, 3.2], [1.86, 47.4], [0.45, 52.2], [0.25, 53.2], [0, 53.4]], zemin: BEYAZ, yz: YZ.boya, ic: [2, 47.4, 3.7], can: { r: 1.85, len: 0.6, y: -1.4 },
+  aci: [90, 270], r: 6.25, y: 0.6, l: 53.4, p: [[2.6, 0], [2.6, 0.2], [2.15, 2.6], [1.86, 3.2], [1.86, 47.4], [0.45, 52.2], [0.25, 53.2], [0, 53.4]], zemin: BEYAZ, yz: YZ.boya, ic: [2, 47.4, 3.7], can: { r: 1.85, len: 0.6, y: 0.6 },
   boya: [halka(IZ, 0.07, 3.2, 5.6, 12.6, 20, 28.2, 36.4, 44.4), halka(CIZGI, 0.05, 9, 16.4, 24, 32.4, 40.4, 47.4), dama(IZ, 45.6, 46.6, 24, 2), yazi('NASA', '#d0312d', 23, [0, 180], 2.1, { yan: 1 }), dama(IZ, 14, 14.9, 16, 2)],
 };
 const LAS = [{ t: 'donel', a: 0, r: 0, y: 10.2, p: [[1.5, 0], [0.62, 2.2], [0.5, 2.6], [0.5, 4.6], [0.46, 8.5], [0.2, 9.3], [0, 9.6]], c: BEYAZ }, { t: 'donel', a: [45, 135, 225, 315], r: 0.72, y: 13.4, egim: -25, p: [[0.36, 0], [0.16, 0.7], [0.16, 1.1]], c: '#6e7276' }];
@@ -101,7 +101,7 @@ const sls = {
     { no: '1', l: 62.7, p: silindir(4.2, 62.7), zemin: KOPUK, yz: YZ.kopuk, ic: [0, 62, 8.4], can: { r: 1.15, len: 1.9, R: [1.9], faz: 45 },
       boya: [benek('#8f4a12', 0, 62.7, 900, 0.45, 0.1), benek('#d98a3c', 0, 62.7, 700, 0.4, 0.08), bant('#e6dcc4', 0, 6.4), halka('#b9ad92', 0.06, 2.2, 4.4), bant(KOPUK_ACIK, 6.4, 7.3), bant(KOPUK_ACIK, 43.4, 44.3), kiris('#9c5317', 44.3, 50.6, 90, 0.4), bant(KOPUK_ACIK, 50.6, 51.6), bant(KOPUK_ACIK, 60.2, 60.7), kiris('#9c5317', 60.7, 62.7, 90, 0.4)],
       ek: [{ t: 'boru', yol: [[35, 4.1, 47.6], [35, 4.45, 46.8], [35, 4.45, 5.4], [35, 3.9, 4.6]], cap: 0.5, c: KOPUK_ACIK, yz: YZ.kopuk }, { t: 'kutu', a: 50, r: 4.18, y: [5, 60], w: 0.55, k: 0.25, c: KOPUK_ACIK, yz: YZ.kopuk }] },
-    { no: '2', l: 13.7, p: [[4.2, 0], [4.2, 0.5], [2.6, 8.4], [2.6, 13.7]], zemin: KOPUK, yz: YZ.kopuk, ic: [1.6, 13.4, 5.1], can: { r: 1.07, len: 1.9, y: -0.2 }, boya: [kiris('#9c5317', 0.5, 8, 100, 0.35), bant(KOPUK_ACIK, 0, 0.5), bant(BEYAZ, 8.4, 13.7, undefined, { yz: YZ.boya }), halka('#a9adb0', 0.08, 8.5, 11.6), bayrak('US', 10, [0, 180], 2.2), dama(IZ, 12.3, 12.9, 12)] },
+    { no: '2', l: 13.7, p: [[4.2, 0], [4.2, 0.5], [2.6, 8.4], [2.6, 13.7]], zemin: KOPUK, yz: YZ.kopuk, ic: [1.6, 13.4, 5.1], can: { r: 1.07, len: 1.9, y: 1.9 }, boya: [kiris('#9c5317', 0.5, 8, 100, 0.35), bant(KOPUK_ACIK, 0, 0.5), bant(BEYAZ, 8.4, 13.7, undefined, { yz: YZ.boya }), halka('#a9adb0', 0.08, 8.5, 11.6), bayrak('US', 10, [0, 180], 2.2), dama(IZ, 12.3, 12.9, 12)] },
     { no: 'F', l: 19.8, p: [[2.6, 0], [2.6, 7.1], ...[[2.5, 7.8], [2.24, 8.8], [1.9, 9.6], [1.5, 10.25]]], zemin: BEYAZ, yz: YZ.boya, boya: [halka('#a9adb0', 0.06, 2.3, 7.1), bayrak('US', 7.7, 0, 1.2), yazi('NASA', '#1d3f94', 5, [0, 180], 0.8)], ek: LAS }],
 };
 
@@ -120,7 +120,7 @@ const antares = {
   govde: [
     { no: '1', l: 27, p: silindir(1.95, 27), zemin: BEYAZ, yz: YZ.boya, ic: [0.8, 26.4, 3.9], can: { r: 0.72, len: 1.5, R: [0.95], faz: 90 },
       boya: [halka(CIZGI, 0.05, 1.2, 9, 17, 26), dik('ANTARES', '#26272b', 18.3, [-8, 172], 1.05), { t: 'bant', c: '#dcddda', y: [1.2, 26], a: [58, 64] }] },
-    { no: '2', l: 4.6, p: silindir(1.95, 4.6), zemin: BEYAZ, yz: YZ.boya, ic: [0.4, 4.4, 2.5], can: { r: 0.8, len: 1.2, y: 0.2 }, boya: [halka('#4a4d52', 0.12, 0.15), halka('#4a4d52', 0.08, 2.1, 2.7, 4.5)] },
+    { no: '2', l: 4.6, p: silindir(1.95, 4.6), zemin: BEYAZ, yz: YZ.boya, ic: [0.4, 4.4, 2.5], can: { r: 0.8, len: 1.2, y: 0.9 }, boya: [halka('#4a4d52', 0.12, 0.15), halka('#4a4d52', 0.08, 2.1, 2.7, 4.5)] },
     { no: 'F', l: 9.9, p: kaporta({ r: 1.95, l: 9.9, burun: 4.1, uc: 0.65 }), zemin: BEYAZ, yz: YZ.boya, boya: [halka(CIZGI, 0.04, 6), bayrak('US', 3.9, [-8, 172], 2.7), dikis(9)] }],
 };
 export default [antares, falcon9, falconHeavy, atlas400(['atlasv401']), atlas400(['atlasv411'], [130]), atlas400(['atlasv421'], [90, 270]), atlas500(['atlasv501'], null, 58.3), atlas500(['atlasv511'], [130], 59.7), atlas500(['atlasv531'], [90, 210, 300], 60), atlas500(['atlasv541'], [60, 130, 240, 300], 60), atlas500(['atlasv551'], [60, 100, 150, 240, 300], 59.7), atlasN22,

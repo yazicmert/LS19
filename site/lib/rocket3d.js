@@ -36,7 +36,7 @@ function cizimDuzeni({ cizim: C }) {
 export function icOlcu(seg) {
   if (!seg.gorunum) return { l: stageBody(seg), d: seg.d, y: 0 };
   const [a, b, d] = seg.ic || [0, seg.l, seg.d];
-  return { l: b - a, d, y: a, can: seg.can, ekler: seg.ek };
+  return { l: b - a, d, y: a, can: seg.can && { ...seg.can, y: (seg.can.y || 0) - a }, ekler: seg.ek };
 }
 export function rocketLayout(spec) {
   if (spec.cizim) return cizimDuzeni(spec);
