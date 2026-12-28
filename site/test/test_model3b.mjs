@@ -51,6 +51,13 @@ const kutu = (yol) => { const o = oge(), durum = [], k = modelKutusu(o, { yol, k
   check('bütçe: bırakılan model yer varken bellekte kalır, yer dolunca atılıp yeniden iner', ayni === 1 && istek === 2, `${ayni}, ${istek}`); B.toplam = eski; k.kapat();
 }
 {
+  // iptal indirmeyi keser; o anda GPU'ya konmakta olan model de bırakılmalı, yoksa kutu kapandıktan sonra bellekte kalır
+  const { Cizer } = await import('../lib/model3b/cizer.js'), asil = Cizer.prototype.modelKur; let birakilan = 0, kurulan = 0, sal; const kapi = new Promise((r) => { sal = r; });
+  Cizer.prototype.modelKur = async function (...a) { const K = await asil.apply(this, a), b = K.birak; K.birak = () => { birakilan++; b(); }; kurulan++; await kapi; return K; };
+  const k = kutu(ALET[8]); gorunur(k.o, true); await an(60); k.kapat(); sal(); await an(10); Cizer.prototype.modelKur = asil;
+  check('model GPU\'ya konurken kapanan kutu belleği geri verir', kurulan === 1 && birakilan === 1, `${kurulan}, ${birakilan}`);
+}
+{
   const V = oku('components/ModelViewer.jsx').toString(), hepsi = fs.readdirSync(new URL('../components/', import.meta.url)).map((f) => [f, oku(`components/${f}`).toString()]);
   check('model kutusu three yüklemez; GLTFLoader sitede kalmadı', !/three/.test(V) && hepsi.every(([, t]) => !/GLTFLoader|MeshoptDecoder/.test(t)));
   check('hata iletisi iki dilde "yeniden dene" düğmesiyle', /Try again/.test(V) && /Yeniden dene/.test(V) && /tekrar\(\)/.test(V));

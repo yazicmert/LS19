@@ -30,7 +30,7 @@ function yenile(c) {
 
 // GPU'daki modeller: anahtar → { soz, sayi: kullanan kutu, an: son kullanım }. Kimsenin kullanmadığı en eski modeller bütçe aşılınca bırakılır
 function al(anahtar, yukle) {
-  let e = modeller.get(anahtar); if (!e) { e = { sayi: 0, iptal: new AbortController(), K: null }; e.soz = yukle(e.iptal.signal); e.soz.then((K) => { e.K = K; }, () => { if (modeller.get(anahtar) === e) modeller.delete(anahtar); }); modeller.set(anahtar, e); }
+  let e = modeller.get(anahtar); if (!e) { e = { sayi: 0, iptal: new AbortController(), K: null }; e.soz = yukle(e.iptal.signal); e.soz.then((K) => { if (e.iptal.signal.aborted) K.birak(); else e.K = K; }, () => { if (modeller.get(anahtar) === e) modeller.delete(anahtar); }); modeller.set(anahtar, e); }
   e.sayi++; let bitti = false;
   return { soz: e.soz, birak() { if (bitti) return; bitti = true; e.an = performance.now(); if (--e.sayi === 0 && !e.K) { e.iptal.abort(new Error('kutu kapandı')); if (modeller.get(anahtar) === e) modeller.delete(anahtar); } ayikla(); } };
 }
