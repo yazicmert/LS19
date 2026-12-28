@@ -41,10 +41,10 @@ check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit se�
 // 3) yüzey
 {
   const { SurfaceView } = await import('../js/surfaceview.js'), pT = SurfaceView.prototype ? SurfaceView.prototype.placeTerrain : SurfaceView.placeTerrain, E = await import('../js/engine.js');
-  const kur = (uzak, sun, eclipse) => { const W = { terrainSite: [E.R_M, 0, 0], terrain: { position: {}, quaternion: { copy() {} }, visible: true }, moon: { quaternion: {} }, moonU: { holeCos: { value: 0.99 } }, holeCos0: 0.99, eclipse };
+  const kur = (uzak, sun, eclipse) => { const W = { terrainSite: [E.R_M, 0, 0], terrain: { position: {}, quaternion: { copy() {} }, visible: true }, moon: { quaternion: {} }, moonU: { holeCos: { value: 0.99 } }, holeCos0: 0.99, eclipse, siteImage: { update() {}, uniforms: { siteYukari: { value: new THREE.Vector3() } } } };
     pT.call(W, [0, 0, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [E.R_M + uzak, 0, 0], () => {}, sun); return W.terrain.visible === (W.moonU.holeCos.value < 1) && W.terrain.visible; };
   const G = [1.5e8, 0, 0], K = [-1.5e8, 0, 0];
-  check('iniş arazisi: uzaktan gündüz çizilir; araç tutulmada ya da iniş yeri geceyken küreye bırakılır; yakında hep çizilir', kur(3000, G, 1) === true && kur(3000, G, 0) === false && kur(3000, K, 1) === false && kur(100, K, 0) === true);
+  check('iniş arazisi: yakında gündüz çizilir, uzakta (≥120 km) aynı görüntülü küreye bırakılır; araç tutulmada ya da iniş yeri geceyken da küreye; çok yakında hep çizilir', kur(100, G, 1) === true && kur(3000, G, 1) === false && kur(100, G, 0) === false && kur(100, K, 1) === false && kur(20, K, 0) === true);
 }
 check('yüzey karosu saydamken atmosferden önce çizilir, bitince eski sırasına döner', /m\.renderOrder = tr \? -1 : 1/.test(tilesSrc()) && /transparent = false; m\.renderOrder = 1/.test(tilesSrc()));
 check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(skySrc()) && /if \(pl\.atm\) pl\.atm\.visible = false/.test(skySrc()));

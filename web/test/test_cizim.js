@@ -116,7 +116,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   // iniş arazisi: veri inmezse aynı yer yeniden istenebilir
   const { siteOf, LUNAR_SITES } = await import('../js/moonsite.js'), yer = siteOf(Object.keys(LUNAR_SITES)[1]), gf = globalThis.fetch;
   let dem = 0; globalThis.fetch = async () => { dem++; return new Response('', { status: 503 }); };
-  const a = Object.assign(Object.create(P), { terrain: { visible: true, geometry: null, material: {} }, terrainSeq: 0, terrainJob: 0, moonSite: null, labels: {}, moonU: { siteDir: { value: new THREE.Vector3() }, holeCos: { value: 0 } } });
+  const a = Object.assign(Object.create(P), { terrain: { visible: true, geometry: null, material: {} }, terrainSeq: 0, terrainJob: 0, moonSite: null, siteImage: { birak() {} }, labels: {}, moonU: { siteDir: { value: new THREE.Vector3() }, holeCos: { value: 0 } } });
   await a.setMoonSite(yer); const n1 = dem; await a.setMoonSite(yer); const n2 = dem;
   a.terrainReady = true; await a.setMoonSite(yer);
   check('iniş arazisi inmediyse aynı yerin yeni görevi yeniden ister; hazırsa istemez', n1 === 1 && n2 === 2 && dem === 2, `${n1},${n2},${dem}`);
