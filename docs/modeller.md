@@ -114,6 +114,27 @@ Ortak dosyada değişiklik `web/` tarafında yapılır, sonra `cp web/js/model3b
 - Kadife parlaklığı (`sheen`; yalnız Ingenuity) ve ışık geçirgenliği (Artemis II, Perseverance) sitedeki çizicide yoktur; ortalama fark 255'te sırayla 1,85, 0,10 ve 0,07.
 - Kullanıcının yüklediği model `GLTFLoader` ile açılır (`usermodel.js`): dosyada ne olacağı bilinmez.
 
+## Asteroid çizimi (`asteroit3b/`)
+
+Asteroidlerin görünüşüyle ilgili her şey burada; veri, seçim ve kartlar değil (`asteroids.js`, `astui.js`). Simülatörde `web/js/asteroit3b/`, lookstar19.org'da `site/lib/asteroit3b/`.
+
+```js
+const g = new AsteroitGovde(scene); g.dizinIste();             // şekil dizinleri
+const sh = g.sekil('433', capKm, olculmus);                    // gerçek şeklin kaydı ya da null
+g.ciz({ sh, R, yer, gunes, et, donme });                       // her kare; model yaklaşınca iner, inene dek temsili kaya
+g.birak('433');                                                // bundan başkasını bellekten at
+```
+
+| Dosya | İşi |
+|---|---|
+| `index.js` (simülatör) | şekli bulma, indirme, çizme, bellekten atma; DAMIT kutbu ve fazı; şekli bilinmeyenler için temsili kaya |
+| `yuzey.js` (simülatör) | uzaktaki noktanın ve yakındaki yüzeyin gölgelendiricisi; dokulu ve düz yüzey aynı kaynaktan derlenir |
+| `sekil.js` (ikisinde birebir aynı) | DAMIT şeklini okuma, köşe normalleri |
+| `index.js` (site) | şekil dosyasının adresi ve biçimi, model kutusuna (`model3b`) verilen kaya görünüşü |
+
+- Şeklin sırası: NASA PDS (uzay aracı, radar), sonra DAMIT (ışık eğrisi), ikisi de yoksa temsili kaya. Temsili kaya herkeste aynıdır; kartta gerçek şekil diye yazılmaz.
+- `sekil.js` değişince: `cp web/js/asteroit3b/sekil.js site/lib/asteroit3b/`. Sınama: `test_asteroit3b.js`.
+
 ## Tek tek aletler (`site/public/alet/*.glb`)
 
 Uzay teleskoplarının ve küçük cisimlere giden araçların tek tek aletleri; git'te durur (31 model, 1,6 MB). Hangi alete ait olduğu, ne göründüğü ve kaynağı `site/data/uydu-alet.json` içinde `g` alanındadır (`t`: `n` NASA'nın modeli, `c` bizim çizim).

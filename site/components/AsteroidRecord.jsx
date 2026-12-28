@@ -19,7 +19,7 @@ import { SMALL } from '@/lib/smallbodies';
 import { LS19_URL } from '@/lib/config';
 import { t, num, sig, date, dateText, clsName } from '@/lib/i18n';
 import { ls19Link } from '@/lib/asteroids';
-import { shapeUrl } from '@/lib/damit';
+import { shapeUrl } from '@/lib/asteroit3b';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { OrbitPlan, withViz } from '@/components/viz';
 import { orbitRows, physRows, solutionRows, riskRows, modelRows, recordViz, diameterEstimate, isListed } from '@/components/asteroidRows';

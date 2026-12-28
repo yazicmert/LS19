@@ -6,7 +6,7 @@
 // Kullanan: components/ModelViewer.jsx. Sınama: test_model3b.mjs.
 import { orbitDrag } from '../orbitDrag.js';
 import { Cizer } from './cizer.js';
-import { carp, sekilModel, yerlestir } from './sahne.js';
+import { carp, yerlestir } from './sahne.js';
 import { coz, modelYukle } from './yukle.js';
 import { kapat } from './glb.js';
 
@@ -39,10 +39,10 @@ function ayikla() {
   for (const [k, e] of [...modeller].filter(([, e]) => e.K && e.sayi === 0).sort((a, b) => a[1].an - b[1].an)) { if (top <= butce().toplam) return; top -= e.K.MB; e.K.birak(); modeller.delete(k); }
 }
 async function getir({ yol, sekil, kaya, alet }, iptal) {
-  const B = butce(), yuzey = alet ? (await import('../alet3b/malzeme.js')).aletYuzeyi(alet) : null; let hata;
+  const B = butce(), yuzey = alet ? (await import('../alet3b/malzeme.js')).aletYuzeyi(alet) : null, A = kaya || sekil ? await import('../asteroit3b/index.js') : null; let hata;
   for (const butceMB of [B.model, B.model / 4, 0]) {
-    const c = cizer(), m = await modelYukle(yol, { iptal, secenek: { butceMB, azami: c.azami }, ...(sekil ? { cozucu: async (buf) => sekilModel((await import('../damit.js')).decodeShape(buf, sekil)) } : { cozucu: coz }) });
-    try { return await c.modelKur(m, { kaya, yuzey }, kare); } catch (e) { hata = e; if (!e.gpu || c.g.isContextLost()) throw e; } finally { kapat(m); }
+    const c = cizer(), m = await modelYukle(yol, { iptal, secenek: { butceMB, azami: c.azami }, cozucu: sekil ? A.sekilCoz(sekil) : coz });
+    try { return await c.modelKur(m, { kaya: kaya ? A.KAYA : null, yuzey }, kare); } catch (e) { hata = e; if (!e.gpu || c.g.isContextLost()) throw e; } finally { kapat(m); }
   }
   throw hata;
 }
@@ -54,7 +54,7 @@ function don(an) {
 }
 const uyandir = () => { dongu ||= requestAnimationFrame(don); };
 
-// secenek: { yol, sekil (ışık eğrisi modeli: asteroidin gösterimi), kaya (kendi rengi kullanılmaz), alet (uzay aracı aletinin adı: yüzey deseni, lib/alet3b), dolgu, yaw, yakin (yakınlaştırma), durum(ad, boy) }
+// secenek: { yol, sekil (ışık eğrisi modeli: asteroidin gösterimi), kaya (asteroit: kendi rengi kullanılmaz, lib/asteroit3b), alet (uzay aracı aletinin adı: yüzey deseni, lib/alet3b), dolgu, yaw, yakin (yakınlaştırma), durum(ad, boy) }
 // durum: 'loading' | 'ready' (boy: en uzun kenar) | 'error'. Dönen: { tekrar, kapat }
 export function modelKutusu(oge, secenek) {
   const { yaw = 0, yakin = 1, dolgu = false, durum } = secenek, tuval = document.createElement('canvas'), x = tuval.getContext('2d'), az = matchMedia('(prefers-reduced-motion: reduce)'), anahtar = JSON.stringify([secenek.yol, secenek.sekil, secenek.kaya, secenek.alet]);

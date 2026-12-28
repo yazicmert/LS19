@@ -10,7 +10,6 @@ const dikMatris = (m) => {                                                     /
 };
 const dogrusal = (s) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4), onalti = (h, k = 1) => [16, 8, 0].map((b) => dogrusal(((h >> b) & 255) / 255) * k);
 export const ISIK = { gunesYon: [3.2, 1.6, 2.4].map((v) => v / Math.hypot(3.2, 1.6, 2.4)), gunes: onalti(0xfff4e6, 3.1), az: [onalti(0xc9d3ff, 0.35), onalti(0x0b1660, 0.35)], cok: [onalti(0xe4e9ff, 1.25), onalti(0x5a6690, 1.25)] };
-const KAYA = { renk: [...onalti(0x9a9690), 1], puruz: 0.92, dokuPuruz: 0.95 };      // kendi rengi olmayan gök taşı yüzeyi
 
 // kırılma, yansıma rengi ve vernik (glTF uzantıları): f0 dik bakışta yansıyan pay, f90 yatık bakışta
 function parlaklik({ KHR_materials_specular: s = {}, KHR_materials_ior: k = {}, KHR_materials_clearcoat: v = {} }) {
@@ -18,11 +17,11 @@ function parlaklik({ KHR_materials_specular: s = {}, KHR_materials_ior: k = {}, 
   return { f0: (s.specularColorFactor || [1, 1, 1]).map((c) => Math.min(1, r * c) * f90), f90, cila: [v.clearcoatFactor || 0, v.clearcoatRoughnessFactor || 0] };
 }
 const dokuYeri = ({ offset: [x, y] = [0, 0], scale: [a, b] = [1, 1] }) => [a, 0, 0, 0, b, 0, x, y, 1];
-// glTF malzemesi → çizim değerleri. kaya: dokusuz yüzey kaya grisi, dokulu yüzey mat ve ametal
+// glTF malzemesi → çizim değerleri. kaya (asteroit3b KAYA): dokusuz yüzey kaya grisi, dokulu yüzey mat ve ametal
 function malzeme(J, i, kaya) {
   const m = (J.materials || [])[i] || {}, p = m.pbrMetallicRoughness || {}, D = [p.baseColorTexture, p.metallicRoughnessTexture, m.normalTexture], t = D.find(Boolean);
-  if (kaya && !D[0]) return { renk: KAYA.renk, yuzey: [KAYA.puruz, 0], isima: [0, 0, 0], doku: dokuYeri({}), D: [], ...parlaklik({}) };
-  return { renk: p.baseColorFactor || [1, 1, 1, 1], yuzey: kaya ? [KAYA.dokuPuruz, 0] : [p.roughnessFactor ?? 1, p.metallicFactor ?? 1], isima: m.emissiveFactor || [0, 0, 0], doku: dokuYeri(t?.extensions?.KHR_texture_transform || {}), D,
+  if (kaya && !D[0]) return { renk: kaya.renk, yuzey: [kaya.puruz, 0], isima: [0, 0, 0], doku: dokuYeri({}), D: [], ...parlaklik({}) };
+  return { renk: p.baseColorFactor || [1, 1, 1, 1], yuzey: kaya ? [kaya.dokuPuruz, 0] : [p.roughnessFactor ?? 1, p.metallicFactor ?? 1], isima: m.emissiveFactor || [0, 0, 0], doku: dokuYeri(t?.extensions?.KHR_texture_transform || {}), D,
     cift: !!m.doubleSided, saydam: m.alphaMode === 'BLEND', olcek: m.normalTexture?.scale ?? 1, ...parlaklik(m.extensions || {}) };
 }
 
@@ -58,7 +57,7 @@ export class Cizer {
     g.generateMipmap(g.TEXTURE_2D_ARRAY); g.activeTexture(g.TEXTURE0);
   }
   // modeli GPU'ya koyar; kare(): sonraki kareyi bekler. yuzey: aletin yüzey desenleri (alet3b/malzeme.js). Doku yüklemesi karelere yayılır, sayfa takılmaz. Dönen: { L: parçalar, orta, boy, MB, birak }
-  async modelKur(m, { kaya = false, yuzey = null } = {}, kare) {
+  async modelKur(m, { kaya = null, yuzey = null } = {}, kare) {
     const { g } = this, { J } = m, tampon = [], doku = new Map(), L = parcalar(m), VAO = []; let MB = 0, t0 = performance.now();
     const ara = async () => { if (performance.now() - t0 > 5) { await kare(); t0 = performance.now(); } };
     const birak = () => { VAO.forEach((v) => g.deleteVertexArray(v)); tampon.forEach((b) => b && g.deleteBuffer(b)); doku.forEach((d) => g.deleteTexture(d)); };

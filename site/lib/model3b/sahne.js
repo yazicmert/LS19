@@ -1,4 +1,4 @@
-// Yüklenmiş modelin (glb.js) sahne hesabı: düğümlerin dünya matrisleri, kopyalı ve kemikli ağlar, sınır kutusu, ışık eğrisi şekilleri. Tarayıcı gerektirmez.
+// Yüklenmiş modelin (glb.js) sahne hesabı: düğümlerin dünya matrisleri, kopyalı ve kemikli ağlar, sınır kutusu. Tarayıcı gerektirmez.
 // Kullanan: cizer.js, izleyici.js. Sınama: test_model3b.mjs.
 import { dizi, ornekler } from './glb.js';
 
@@ -41,15 +41,4 @@ export function sinir(m, L) {
     const s = m.J.accessors[p.attributes.POSITION], d = dizi(m, p.attributes.POSITION).bol; for (let k = 0; k < 8; k++) ekle(nokta(M, ...[0, 1, 2].map((e) => (k >> e & 1 ? s.max : s.min)[e] / d)));
   }
   return { orta: a.map((v, k) => (v + b[k]) / 2), boy: a.map((v, k) => b[k] - v) };
-}
-// ışık eğrisi şekli (konumlar ve üçgenler) → aynı model biçimi; normaller komşu üçgenlerin alanla ağırlıklı ortalaması
-export function sekilModel({ pos, index }) {
-  const N = new Float32Array(pos.length), a = [Infinity, Infinity, Infinity], b = a.map((v) => -v), bayt = (d) => new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
-  for (let t = 0; t < index.length; t += 3) {
-    const [i, j, k] = [3 * index[t], 3 * index[t + 1], 3 * index[t + 2]], u = [0, 1, 2].map((q) => pos[k + q] - pos[j + q]), v = [0, 1, 2].map((q) => pos[i + q] - pos[j + q]);
-    [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]].forEach((n, q) => { N[i + q] += n; N[j + q] += n; N[k + q] += n; });
-  }
-  for (let i = 0; i < pos.length; i++) { a[i % 3] = Math.min(a[i % 3], pos[i]); b[i % 3] = Math.max(b[i % 3], pos[i]); }
-  const sayi = (bufferView, componentType, type, count, ek) => ({ bufferView, componentType, type, count, ...ek }), nv = pos.length / 3;
-  return { B: [pos, N, index].map(bayt), G: [], J: { scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], bufferViews: [{}, {}, {}], meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2 }] }], accessors: [sayi(0, 5126, 'VEC3', nv, { min: a, max: b }), sayi(1, 5126, 'VEC3', nv), sayi(2, 5123, 'SCALAR', index.length)] } };
 }

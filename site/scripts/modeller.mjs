@@ -13,7 +13,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { bucketOf, encodeBucket } from '../lib/damit.js';
+import { bucketOf, encodeBucket } from '../lib/asteroit3b/index.js';
 import { TYPE_KEYS } from '../lib/sattype.js';
 import { diskler } from './diskler.mjs';
 

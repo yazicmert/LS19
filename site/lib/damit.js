@@ -1,26 +1,4 @@
-// DAMIT şekil modelleri (ışık eğrilerinden; Ďurech, Sidorin, Kaasalainen 2010, CC BY 4.0). LS19'un gzip'li parçalarından (web/models/ast/damit)
-// derlemede küçük dosyalara bölünür: public/models/damit/<kova>.bin (scripts/modeller.mjs). Asteroidin kovası adından bulunur, sayfa yalnız onu indirir.
-// Kova biçimi: uint32 (LE) başlık uzunluğu, JSON başlık { des: [ofset, köşe, üçgen] } (ofset veri bölümünden), sonra int16[3·köşe] (1/8000 yarıçap),
-// uint16[3·üçgen]. Bu dosya tarayıcıya da gider: veri içe aktarmaz.
-export const BUCKETS = 1024, Q = 8000;
-export const bucketOf = (des) => { let h = 2166136261; for (const c of String(des)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return String(h % BUCKETS).padStart(4, '0'); };
-export const shapeUrl = (des) => `/models/damit/${bucketOf(des)}.bin`;
-export function encodeBucket(items) {                                         // items: [des, köşe+yüz baytları (Uint8Array), köşe, üçgen]
-  const head = {}; let off = 0;
-  for (const [des, b, nv, nf] of items) { head[des] = [off, nv, nf]; off += b.length; }
-  const h = new TextEncoder().encode(JSON.stringify(head)), out = new Uint8Array(4 + h.length + off);
-  new DataView(out.buffer).setUint32(0, h.length, true); out.set(h, 4);
-  let p = 4 + h.length; for (const [, b] of items) { out.set(b, p); p += b.length; }
-  return out;
-}
-// → { pos: Float32Array (yarıçap 1; +Y dönme ekseni), index: Uint16Array }. DAMIT'te dönme ekseni +Z: (x, y, z) → (x, z, −y)
-export function decodeShape(buf, des) {
-  const n = new DataView(buf).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)))[des];
-  if (!m) throw new Error(`şekil yok: ${des}`);
-  const [off, nv, nf] = m, p = 4 + n + off, v = new Int16Array(buf.slice(p, p + nv * 6)), index = new Uint16Array(buf.slice(p + nv * 6, p + nv * 6 + nf * 6)), pos = new Float32Array(nv * 3);
-  for (let k = 0; k < nv; k++) { pos[3 * k] = v[3 * k] / Q; pos[3 * k + 1] = v[3 * k + 2] / Q; pos[3 * k + 2] = -v[3 * k + 1] / Q; }
-  return { pos, index };
-}
+// DAMIT şekil modellerinin (ışık eğrilerinden; Ďurech, Sidorin, Kaasalainen 2010, CC BY 4.0) doğrulanması ve kaynakları. Yalnız derlemede ve sunucuda; sayfada çizilmesi lib/asteroit3b.
 // doğrulama (scripts/sekiller.mjs ve sınama): hacim eşdeğeri yarıçap, ağırlık merkezi, dönme ekseni çevresindeki eylemsizliğin en büyüğe oranı, boyutlar
 export function measure(v, f) {                                              // v: [x, y, z, …] yarıçap 1, dönme ekseni z; f: köşe sıraları
   let V = 0; const c = [0, 0, 0], S = [0, 0, 0, 0, 0, 0], IJ = [[0, 0], [1, 1], [2, 2], [0, 1], [0, 2], [1, 2]], nv = v.length / 3;

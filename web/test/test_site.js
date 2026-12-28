@@ -1032,9 +1032,9 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check('teleskop çıktıları: her bulgunun kaynağı var; bileşen uydu ve görev sayfasında',
     TL.every((x) => x.found.length && x.found.every((f) => f.en && f.tr && /^https:/.test(f.src[1])) && (x.archive ? /^https:/.test(x.archive.url) : x.soon)) && /TelescopeOutput lang/.test(rd('../../site/app/[lang]/satellites/[id]/page.jsx')) && /TelescopeOutput lang/.test(rd('../../site/app/[lang]/missions/[id]/page.jsx')));
 }
-// ışık eğrisi şekil modelleri (DAMIT): lib/damit.js, scripts/sekiller.mjs, data/damit.json
+// ışık eğrisi şekil modelleri (DAMIT): lib/damit.js, lib/asteroit3b, scripts/sekiller.mjs, data/damit.json
 {
-  const Dm = await import('../../site/lib/damit.js'), DJ = JSON.parse(rd('../../site/data/damit.json')), ix = JSON.parse(rd('../models/ast/damit/damit.json')).m, c = Object.fromEntries(DJ.cols.map((k, i) => [k, i]));
+  const Dm = { ...await import('../../site/lib/damit.js'), ...await import('../../site/lib/asteroit3b/index.js') }, DJ = JSON.parse(rd('../../site/data/damit.json')), ix = JSON.parse(rd('../models/ast/damit/damit.json')).m, c = Object.fromEntries(DJ.cols.map((k, i) => [k, i]));
   const elenen = Object.values(DJ.rejected).reduce((a, b) => a + b, 0);
   check('ışık eğrisi modelleri: ≥ 1500 doğrulanmış; geçen + elenen = paketteki; her biri LS19 dizininde, tekil; radar/uzay aracı modelli cisimle çakışmaz; dönem dizindekiyle aynı',
     DJ.rows.length >= 1500 && DJ.rows.length + elenen === DJ.total && DJ.total === Object.keys(ix).length && new Set(DJ.rows.map((r) => r[0])).size === DJ.rows.length
