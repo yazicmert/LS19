@@ -1,4 +1,4 @@
-// Gezegenlerin çizilen yörüngesi ve IAU yönelimi (js/planets.js): yörünge elipsi gezegenin içinden geçer ve DE440'ın sonraki konumlarıyla örtüşür;
+// Gezegenlerin çizilen yörüngesi ve IAU yönelimi (js/gezegen3b/veri.js, scenegeom.js orbitRing): yörünge elipsi gezegenin içinden geçer ve DE440'ın sonraki konumlarıyla örtüşür;
 // kutup ve başlangıç meridyeni IAU WGCCRE 2015'in bağımsız uygulamasıyla (NAIF CSPICE, aynı katsayılarla metin çekirdeği) uyumludur.
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
@@ -7,7 +7,7 @@ import { BODIES } from '../js/ephem.js';
 import { check, enCok, bitir, cekirdekler, fark, uzunluk } from './denetim.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { PLANETS, PLANET_VIS, planetQuaternion, orbitRing, ORBIT_REFRESH } = await import('../js/planets.js');
+const { PLANETS, PLANET_VIS, planetQuaternion } = await import('../js/gezegen3b/veri.js'), { orbitRing, ORBIT_REFRESH } = await import('../js/scenegeom.js');
 
 const spk = new SPKKernel(cekirdekler().spk), GUNES = BODIES[0].gm;
 const parca = (p, a, b) => { const ab = fark(b, a), ap = fark(p, a), k = Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / uzunluk(ab) ** 2)); return uzunluk(ap.map((x, i) => x - k * ab[i])); };

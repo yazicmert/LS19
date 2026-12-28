@@ -206,7 +206,7 @@ function dims(file) {
   {
     const { World } = await import('../js/scene.js'), bek = (ms) => new Promise((r) => setTimeout(r, ms)), P = World.prototype;
     check('bulut dokusu ilk yüklemede beklenmez; zamanda ileri, sinematik ve Ay kamerası adreslerinde baştan iner', laterKeys('').includes('clouds') && laterKeys('?mode=sky').includes('clouds') && !laterKeys('?cine=1').length && !laterKeys('?seek=9').length
-      && /later\.includes\('clouds'\)\) this\.startClouds\(\);/.test(sc) && /cs = cloudOn \* smoothstep/.test(rd('../js/bodyshaders.js')));
+      && /later\.includes\('clouds'\)\) this\.startClouds\(\);/.test(sc) && /cs = cloudOn \* smoothstep/.test(rd('../js/gezegen3b/bodyshaders.js')));
     const w = { earthU: { cloudOn: { value: 1 } }, texKat: {}, texIsrar: () => ({ ilk: Promise.resolve(true) }) }; P.startClouds.call(w);
     P.cloudFade.call(w, 0.5); const yok = w.earthU.cloudOn.value; w.texKat.clouds = 1; P.cloudFade.call(w, 0.4); const ara = w.earthU.cloudOn.value; for (let i = 0; i < 5; i++) P.cloudFade.call(w, 0.4);
     check('bulutlar doku gelmeden görünmez, gelince kademeli belirir ve tam görünürlükte kalır', yok === 0 && ara === 0.4 && w.earthU.cloudOn.value === 1, [yok, ara, w.earthU.cloudOn.value].join());
@@ -260,7 +260,7 @@ function dims(file) {
   }
   // Dünya ve Ay küreleri: doku koordinatları ve üçgen dizini ortak (yarıçaptan bağımsız); JS kopyaları ekran kartına yüklenince bırakılır
   {
-    const { sphereGeometry, releaseAfterUpload } = await import('../js/scenegeom.js');
+    const { sphereGeometry, releaseAfterUpload } = await import('../js/gezegen3b/index.js');
     const e = sphereGeometry(6378.137, 64, 32), m = sphereGeometry(1737.4, 64, 32, e), m0 = sphereGeometry(1737.4, 64, 32), o = sphereGeometry(1737.4, 32, 16, e);
     const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
     check('küre: aynı ızgarada uv ve dizin paylaşılır (aynı nesne), konumlar kendi yarıçapıyla; sonuç ayrı kurulanla bit bit aynı; farklı ızgarada paylaşılmaz',
@@ -273,7 +273,7 @@ function dims(file) {
     check('yüklenince JS kopyası bırakılır (dizi null); sayılar ve sınır küresi korunur; paylaşılan öznitelik bir kez kaydedilir',
       e.index.array === null && m.index.array === null && e.getAttribute('uv').array === null && m.getAttribute('position').array === null && e.index.count === cnt[0] && m.getAttribute('position').count === cnt[1] && e.boundingSphere.radius === r && e.index.onUploadCallback === cb);
     check('sahne: Ay ve atmosfer küreleri Dünya kürelerinin ızgarasını paylaşır; hepsinin JS kopyaları yüklenince bırakılır',
-      /this\.bodyGeos\(E\.R_M, \(i\) => this\.earthGeo\[i\], aglar \? aglar\.ay : null\)/.test(sc) && /sphereGeometry\(R, a, b, like\(i\), i === 0 \? BODY_PATCH : null, i === 0 \? hazir : null\)/.test(sc) && /sphereGeometry\(ATM_R, a, b, this\.earthGeo\[i\]\)/.test(sc) && /for \(const g of new Set\(\[\.\.\.this\.earthGeo, \.\.\.this\.moonGeo, \.\.\.this\.atmGeo\]\)\) releaseAfterUpload\(g\);/.test(sc));
+      /ay = cisimAglari\(E\.R_M, dunya, aglar && aglar\.ay\)/.test(sc) && /sphereGeometry\(R, a, b, like && like\[i\], i === 0 \? BODY_PATCH : null, i === 0 \? hazir : null\)/.test(sc) && /sphereGeometry\(ATM_R, a, b, this\.dunya\.aglar\[i\]\)/.test(sc) && /for \(const g of new Set\(\[\.\.\.dunya, \.\.\.ay, \.\.\.this\.hava\.aglar\]\)\) if \(g\) releaseAfterUpload\(g\);/.test(sc));
   }
   const surf = surfaceSrc();
   check('yüzey parçaları Dünya/Ay uniform nesnelerini paylaşır ({ ...eu }, { ...mu }): yükseltilen doku parçalarda da görünür', /uniforms: \{ \.\.\.eu,/.test(surf) && /uniforms: \{ \.\.\.mu,/.test(surf));

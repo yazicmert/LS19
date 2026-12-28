@@ -6,6 +6,16 @@ import { modelKutusu } from '@/lib/model3b/izleyici';
 import { zoomOf } from '@/lib/modelzoom';
 
 const RETRY = { en: 'Try again', tr: 'Yeniden dene' };
+// 3B kutunun iletisi: yükleniyor ya da hata ve "yeniden dene" (PlanetGlobe.jsx de kullanır)
+export function StageMessage({ state, loading, error, retry }) {
+  if (state === 'ready') return null;
+  return (
+    <div className="mv__msg" role="status">
+      <p>{state === 'error' ? error : loading}</p>
+      {state === 'error' ? <button type="button" className="btn btn--paper" onClick={retry}>{RETRY[document.documentElement.lang === 'tr' ? 'tr' : 'en']}</button> : null}
+    </div>
+  );
+}
 // keepMaterials: uydu modellerinin kendi renkleri (folyo, paneller) korunur; asteroitlerde dokusuz yüzey kaya grisine çevrilir
 // shape: GLB yerine ışık eğrisi modeli (src: /models/damit kovası, shape: asteroidin gösterimi; lib/asteroit3b)
 // fill: gölgede kalan yüzler için güçlü dolgu ışığı (temsili uydu tipleri: anten yüzü de okunur kalsın)
@@ -21,12 +31,7 @@ export default function ModelViewer({ src, label, loading, error, hint, scaleLab
   return (
     <figure className="mv">
       <div className="mv__stage" ref={host} tabIndex={0} role={state === 'error' ? 'group' : 'img'} aria-label={label} data-state={state}>
-        {state !== 'ready' ? (
-          <div className="mv__msg" role="status">
-            <p>{state === 'error' ? error : loading}</p>
-            {state === 'error' ? <button type="button" className="btn btn--paper" onClick={() => kutu.current.tekrar()}>{RETRY[document.documentElement.lang === 'tr' ? 'tr' : 'en']}</button> : null}
-          </div>
-        ) : null}
+        <StageMessage state={state} loading={loading} error={error} retry={() => kutu.current.tekrar()} />
       </div>
       <figcaption className="mv__cap">
         <span>{hint}</span>

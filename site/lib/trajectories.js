@@ -2,7 +2,7 @@
 // Sahne bileşenine giden her şey düz veri (istemci bileşeni; işlev geçmez).
 import DATA from '../data/yollar.json';
 import { META, MOON_META, miniTex, bodyBySlug } from './planets';
-import { shapeOf, ringOf } from './globe';
+import { shapeOf, ringOf } from './gezegen3b/hesap.js';
 import { smallBySlug, smallModel } from './smallbodies';
 
 export const TJ_RETRIEVED = DATA.retrieved;

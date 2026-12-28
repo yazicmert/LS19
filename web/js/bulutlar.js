@@ -1,5 +1,5 @@
 // Görev gününün gerçek bulutları: NASA GIBS, VIIRS (NOAA-20) günlük gerçek renk mozaiği (kamu malı; EPSG:4326, 250m matrisi, 512 px parçalar).
-// Parçalar bir tuvalde birleştirilir; bulut maskesi gölgelendiricide çıkarılır (bodyshaders.js FS_EARTH: parlak ve renksiz = bulut; veri boşluğu ve kar/buz durağan
+// Parçalar bir tuvalde birleştirilir; bulut maskesi gölgelendiricide çıkarılır (gezegen3b/bodyshaders.js FS_EARTH: parlak ve renksiz = bulut; veri boşluğu ve kar/buz durağan
 // bulut dokusuna bırakılır). Tarih: görevin kalkış günü; gelecekteyse ya da henüz yayımlanmadıysa dün; dün de henüz yoksa önceki gün. Ağ yoksa ya da ?bulut=0 ise durağan doku kalır.
 export const GIBS_KATMAN = 'VIIRS_NOAA20_CorrectedReflectance_TrueColor';
 const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/';

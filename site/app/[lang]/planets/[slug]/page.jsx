@@ -17,7 +17,7 @@ import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date } from '@/lib/i18n';
 import { BODIES, META, PL_RETRIEVED, PL_GCAT, bodyBySlug, derived, moonList, layersOf, miniTex } from '@/lib/planets';
 import { sceneTracks, sceneBody, sceneMoons, sunWindow, TJ_RETRIEVED } from '@/lib/trajectories';
-import { shapeOf } from '@/lib/globe';
+import { shapeOf } from '@/lib/gezegen3b/hesap';
 
 // Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
 // başına ~1 GB tutuyordu (Vercel dağıtım depolaması). Bilinmeyen kimlik aşağıda notFound() ile 404 olur; dil düzende denetlenir.

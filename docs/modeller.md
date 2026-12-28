@@ -154,6 +154,18 @@ Her uydu nokta olarak başlar. Kameraya en yakın görünen 1500 uydu, ailesinin
 - Yeni aile `tur.js`'teki `FAMILIES`'e, yeni gerçek model `katalog.js`'e eklenir. Sınamalar: `test_uydu3b.js`, `test_satinstancer.js`, `test_satmodels.js`, `test_satfamilies.js`, `test_cizim.js`.
 - lookstar19.org'da ayrı bir kopyası yoktur: orada uydu modeli genel kutuyla (`site/lib/model3b/`) çizilir.
 
+## Gezegen çizimi (`gezegen3b/`)
+
+Gezegenlerin görünüşü iki küçük kitaplıktadır; yer, zaman, seçim ve arayüz dışarıdadır.
+
+- **Simülatör, `web/js/gezegen3b/`:** Three.js ile çizer. `Gezegen` küreyi, atmosferi ve halkayı, `Gunes` Güneş'i çizer. `Kure`, Dünya, Ay ve gezegenler için ağın ayrıntı düzeyini seçer; hata ekranda pikselin küçük bir kesrini geçmez. Dışarıdan yalnız `index.js` alınır.
+- **Site, `site/lib/gezegen3b/`:** `gezegenKutusu()` küreyi model kutularının ortak WebGL bağlamında çizer, Three.js indirmez. Ağ yoktur: her pikselin ışını basık küreyle ve halka düzlemiyle kesiştirilir. Önce küçük doku, sonra tamı gösterilir. Doku GPU'ya sığmazsa küçültülür, bağlam kaybolursa küre kendiliğinden geri gelir.
+- **Görev yolları:** `uc.js` aynı biçimin Three.js ağlarını verir.
+
+Yarıçaplar `olcu.js` dosyasındadır ve iki klasörde birebir aynıdır. Değişince: `cp web/js/gezegen3b/olcu.js site/lib/gezegen3b/`. Dünya'nın yarıçapı sitede `hesap.js`'tedir; simülatör Dünya'yı WGS84 ile çizer. Halka kenarları iki tarafta farklıdır, çünkü iki ayrı doku kullanılır.
+
+Sınama: `web/test/test_gezegen3b.js`, `test_gezegenler.js`, `test_gunes.js`, `test_kurelod.js`; `site/test/test_gezegen3b.mjs`, `test_gezegen.mjs`.
+
 ## Tek tek aletler (`site/public/alet/*.glb`)
 
 Uzay teleskoplarının ve küçük cisimlere giden araçların tek tek aletleri; git'te durur (31 model, 1,6 MB). Hangi alete ait olduğu, ne göründüğü ve kaynağı `site/data/uydu-alet.json` içinde `g` alanındadır (`t`: `n` NASA'nın modeli, `c` bizim çizim).

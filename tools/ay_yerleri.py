@@ -2,7 +2,7 @@
 """Ay iniş yerleri için yerel yarıçap ve arazi yaması üretir: web/data/site_dems.json.
 
 Kaynak: depodaki küresel LOLA yükseklik dokusu web/textures/moon_height.png (2880×1440, 0,125°/piksel = 8 ppd;
-16 bit paketli: h = (R·256 + G)/65535·21 − 10 km, 1737,4 km'ye göre; Ay küresi bu dokuyla yer değiştirilerek çizilir: bodyshaders.js).
+16 bit paketli: h = (R·256 + G)/65535·21 − 10 km, 1737,4 km'ye göre; Ay küresi bu dokuyla yer değiştirilerek çizilir: gezegen3b/bodyshaders.js).
 Eşleme: u = (boylam + 180)/360, 0. satır kuzey (gölgelendiriciyle aynı). Yarım piksel kaydırmalı çift doğrusal örnekleme.
 
 Doğrulama (geçmezse araç hata verir, dosya yazılmaz): Apollo 11 çevresindeki ölçülmüş LOLA 16 ppd yamasıyla (web/data/site_dem.json)

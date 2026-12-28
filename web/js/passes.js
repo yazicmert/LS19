@@ -150,7 +150,7 @@ export function sonrakiUfuk(yon, R, ms0) {
 }
 
 // ---------------------------------------------------------------- Dünya'ya izdüşüm (ECF, km)
-// Dünya küre olarak çizilir; harita, elipsoitteki noktayı yer merkezinden gerçek yönüne koyar (bodyshaders.js VS_BODY): yerdeki nokta da o yöndedir
+// Dünya küre olarak çizilir; harita, elipsoitteki noktayı yer merkezinden gerçek yönüne koyar (gezegen3b/bodyshaders.js VS_BODY): yerdeki nokta da o yöndedir
 const kureNoktasi = (n, R) => { const r = R / Math.hypot(n[0], n[1], n[2]); return [n[0] * r, n[1] * r, n[2] * r]; };
 // yer izi: ms0 çevresinde [-before, +after] tur, yavaş yörüngede en çok bu kadar yıldız günü. Adım, yerdeki nokta IZ_ADIM dereceden çok kaymayacak
 // biçimde uyarlanır (en çok turların n'de biri): eşit zaman adımı eliptik yörüngenin perijesinde onlarca derece atlayıp çizgiyi yerin içine sokuyordu

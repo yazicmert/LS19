@@ -1,5 +1,5 @@
 // İniş arazisinin gerçek görüntüsü (siteterrain.js): yamanın üstüne, çevresindeki Ay yüzeyiyle aynı Kaguya TC mozaiği serilir. İç içe üç kare: dışta kaba
-// (≈84 m/piksel), ortada ince (≈21 m). Parlaklık ve ton surfacelayers.js'teki sürekli düzeltme haritasından (bodyshaders.js FS_MOON ile aynı bağıntı) gelir.
+// (≈84 m/piksel), ortada ince (≈21 m). Parlaklık ve ton surfacelayers.js'teki sürekli düzeltme haritasından (gezegen3b/bodyshaders.js FS_MOON ile aynı bağıntı) gelir.
 // Görüntü inene dek (ya da inmezse) taban doku görünür.
 import * as THREE from 'three';
 import { israrla } from './israr.js';

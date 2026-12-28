@@ -39,7 +39,7 @@ export function yerCiz(w, o, sun) {
   if (!o) { yeriTut(w, null); atmK.value = Y.atmK; w.atm.visible = true; YON.forEach((_, k) => w.placeLabel('dir' + k, null, false)); return 0; }
   const kuzey = cross(o.up, o.east), yon = (az) => add(scale(kuzey, R * Math.cos(az * D2R)), scale(o.east, R * Math.sin(az * D2R)));
   const se = Math.asin(Math.max(-1, Math.min(1, dot(unit(sub(sun, o.eye)), o.up)))) / D2R;
-  // gökyüzü: uzaydan görülen atmosferin aynısı (bodyshaders.js FS_ATM), kamera tabanında. Güneş battıkça pozlama açılır, gözün karanlığa alışması gibi.
+  // gökyüzü: uzaydan görülen atmosferin aynısı (gezegen3b/bodyshaders.js FS_ATM), kamera tabanında. Güneş battıkça pozlama açılır, gözün karanlığa alışması gibi.
   // Tek saçılmalı hesapta çok kez saçılan ışığın mavisi yoktur (alacakaranlıkta tepe, gündüz ufuk): o pay ayrı ve soluk bir kubbedir. Gezegen işaretleri göğün önünde kalır
   w.atm.visible = se > -18; w.atm.renderOrder = -9.2; w.atm.position.set(...scale(o.up, -(E.R_E + 0.05)));
   atmK.value = Y.atmK * 1.6 * Math.exp(3.4 * gecis(-se, -8, 9));

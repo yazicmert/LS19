@@ -91,7 +91,7 @@ Arazi üretimi (263 bin köşe, ~0,85 sn) saf sayısal koda (DOM/THREE yok) ayr�
 ## 7. Çalışma zamanı denetleyicileri ve adres parametreleri
 
 - **Uyarlanır çözünürlük** (`js/perfgov.js`): kare süresinin medyanı (40 karelik pencere) sürekli > 24 ms ise piksel oranı 0,25'lik kademelerle (en düşük 1) düşer. Kare süresi GPU maliyetini değil ekranın ritmini de yansıttığı ve darboğaz piksel olmayabileceği için üç korumalı: (1) **düşüşün faydası ölçülür**: sonraki pencerede kare süresi ≥ %5 iyileşmediyse darboğaz piksel değildir (yavaş CPU, köşe işi, iOS Düşük Güç Modu'nun 30 Hz sınırı) → eski oran geri verilir ve 5 dk daha düşürülmez; (2) **geri çıkış**: kare süresi ekran ritmine yakınsa bir kademe denenir, deneme yavaşlatırsa o seviye 30 dk "tavan" sayılır, tavan seviyesinde kare süresi ≥ %15 düşerse (hafif sahne, güç tasarrufu kalktı) tavan kalkar; tabanda takılı kalmaz ve salınmaz; (3) 250 ms'den uzun kareler de (çok yavaş cihaz) ölçülür, yalnız > 1,5 sn'lik duraklamalar ölçümü sıfırlar, birkaç kare sıçraması medyanı bozmaz. Nokta katmanlarının (uydu/asteroit) boyutu ekranda sabit kalır. Kapalı: `?adapt=0`, otomasyon (`navigator.webdriver`), sinematik kip (kendi kalitesini yönetir), tasarım ve gizli sekme. **Taban** (`floorRatio`): yüksek yoğunluklu ekranda oran en çok %25 düşer (2× → 1,5×; 1,5× → 1,25×): 1×'e inmek metin ve kenarlarda belirgin pikselleşme yapıyordu. **Akış sırasında ölçüm yok** (`busy`): yakınlaşırken parçalar GPU'ya yüklenip yumuşak geçiş yaparken (`world.tilesBusy`, yüklemeden sonra 400 ms) kısa takılmalar sahnenin kalıcı yükü sayılmaz; aksi halde yüzey tam netleşirken çözünürlük düşerdi.
-- **Ay parçalarının kesintisizliği** (`js/bodyshaders.js` FS_MOON, `data/moon_gain.webp`): parça parlaklığı tabana, parçanın kendi mip ortalamasıyla değil bütün Ay için tek haritayla oturtulur (mip parça kenarında kesildiğinden komşular arasında basamak kalıyordu). Ay'a yaklaşınca bir kez 879 KB iner, GPU'da ~2,7 MB; parça başına ek indirme, doku ya da çizim çağrısı yok. Hadley üstünde 60 km'de kenar basamağı ortalama %4,8 → %2,5 (parça içindeki doğal fark %2,3), yazılım çiziminde kare süresi iki ölçümde aynı aralıkta (333–367 → 333 ms). Sınama: `test_aykazanc.js`.
+- **Ay parçalarının kesintisizliği** (`js/gezegen3b/bodyshaders.js` FS_MOON, `data/moon_gain.webp`): parça parlaklığı tabana, parçanın kendi mip ortalamasıyla değil bütün Ay için tek haritayla oturtulur (mip parça kenarında kesildiğinden komşular arasında basamak kalıyordu). Ay'a yaklaşınca bir kez 879 KB iner, GPU'da ~2,7 MB; parça başına ek indirme, doku ya da çizim çağrısı yok. Hadley üstünde 60 km'de kenar basamağı ortalama %4,8 → %2,5 (parça içindeki doğal fark %2,3), yazılım çiziminde kare süresi iki ölçümde aynı aralıkta (333–367 → 333 ms). Sınama: `test_aykazanc.js`.
 - **Parça akışı akıcılığı** (`js/tiles.js`): (1) **yumuşak geçiş**: yeni parça, yerinde önceden çizilen kaba görüntüden (en yakın hazır ata parça; yoksa taban 8K doku) 450 ms'de karışarak gelir — gölgelendiricide iki örnek (`parentMap`, `pXf` uv dönüşümü, `tileFade`) karışır, ek çizim ya da derinlik çatışması yok; Landsat/HLS/Kaguya kaplamaları atası yoksa saydamlıkla belirir. Ata, geçiş bitene dek bellekten atılmaz. (2) **kardeşler birlikte**: aynı atanın hazır dört parçası aynı karede açılır (bütçe en çok 3 aşılır), dörtlünün biri net biri bulanık yamalı görüntü kalmaz. (3) **bakılan yer önce**: istek önceliği uzaklık × (1 + 1,5 · ekran merkezinden açı / yarı köşegen). Sınama: `test_tiles.js` (uv dönüşümü 2400 noktada < 1e-15, kardeş açma, busy, taban, bağlantılar); başsız Chromium'da sahte parçalarla geçiş sayıları ve gölgelendirici derlemesi (hata yok).
 - Parametreler: `?kare=tam` (çizim hızı planını kapat: her ekran karesinde çiz, §23), `?lowmem=1|0` (düşük bellek dokuları), `?adapt=0` (uyarlanır çözünürlüğü kapat), `?bg=1` (arka planda da sürsün), `?prefetch=1` (gökyüzü katmanlarını hemen kur), `?olcum=1` (cihazda başarım okuması, §13), `?bant=0` (tam çözünürlüğe yükseltmede bantlı doku yüklemesini kapat, §13).
 
@@ -306,7 +306,7 @@ Plan ve türetmeler advisor'dan; uygulama, ölçüm ve doğrulama burada. Sayıl
 
 | Değişiklik | Önce → sonra (üçgen) | Görüntü |
 |---|---|---|
-| **Ufuk bandı** (`bodyband.js`): Dünya ve Ay ince ağında yalnız görülebilen enlem satırları çizilir (`setDrawRange`). Görülebilen bir noktaya giden doğru parçası rMin küresine giremez: kameranın altındaki noktaya açı ψ ≤ acos(rMin/d) + acos(rMin/rMax). Dünya [R⊕ − 0,07, R⊕] (kiriş), Ay LOLA −10…+11 km; kamera kabartma kabuğunun içindeyken de geçerli. `test_bodyband.js` kaba kuvvetle sınar | Park yörüngesi (araç) 1,19 M → 321 bin; LLO 1,12 M → 434 bin; iniş 1,64 M → 769 bin | Park (4 bakış), LLO, iniş, uzak, gökyüzü (ekvatordaki gözlemci dahil) piksel piksel aynı. Kalkışta Dünya küresi ekrana piksel düşürmüyor (yalnız-Dünya çizimi siyah): orada kanıt 58 km anındaki tam sahne A/B'si |
+| **Ufuk bandı** (`gezegen3b/bodyband.js`): Dünya ve Ay ince ağında yalnız görülebilen enlem satırları çizilir (`setDrawRange`). Görülebilen bir noktaya giden doğru parçası rMin küresine giremez: kameranın altındaki noktaya açı ψ ≤ acos(rMin/d) + acos(rMin/rMax). Dünya [R⊕ − 0,07, R⊕] (kiriş), Ay LOLA −10…+11 km; kamera kabartma kabuğunun içindeyken de geçerli. `test_bodyband.js` kaba kuvvetle sınar | Park yörüngesi (araç) 1,19 M → 321 bin; LLO 1,12 M → 434 bin; iniş 1,64 M → 769 bin | Park (4 bakış), LLO, iniş, uzak, gökyüzü (ekvatordaki gözlemci dahil) piksel piksel aynı. Kalkışta Dünya küresi ekrana piksel düşürmüyor (yalnız-Dünya çizimi siyah): orada kanıt 58 km anındaki tam sahne A/B'si |
 | **Uzak Ay LOD'u**: kaba ağ (256×128) köşeleri ince ağın alt kümesi; hata ≤ kaba kiriş (0,26 km) + kaba hücre içindeki en büyük yükseklik farkı. Bu fark yükseklik haritalarından ölçüldü: 8,93 km (`tools/ay_lod.py`; sabit 9,5 km, araç altına düşerse hata verir). Dünya'yla aynı 0,2/0,3 piksel eşiği | Ay 45–90 bin km'den 1,13 M → 147 bin; SYSTEM 964 bin → 277 bin | Eşiğin hemen ötesinde en kötü %0,0028 (DPR 2'de %0,0008) |
 | **İniş arazisi yaması**: iniş yeri Ay'ın ufkunun ötesindeyken (aynı sınır + 0,06 rad köşe payı) yama ve küredeki delik kapatılır | LLO'da Ay kamerası 1,36 M → 831 bin | Altı LLO anı ve iniş piksel piksel aynı |
 | **Gezegen LOD'u**: 32/64/128/256 dilim, aynı ölçüt | Güneş sistemi 2,24 M → 211 bin; Satürn yakından 544 bin → 47 bin | Satürn (halka gölgesiyle) ve Jüpiter eşiklerin hemen ötesinde en kötü %0,021 |
@@ -544,7 +544,7 @@ Sınama: `test_briflagrange.js`. İkinci istek aynı nesneyi döndürür, sonuç
 Bulgu:
 
 - Açılıştaki ~24 MB'lık indirmenin en büyük dosyası `earth_clouds.webp` (8192×4096, 6,5 MB). Önce küçültülmüşü (4096×2048, 1,8 MB) iniyor, 1,5 sn sonra doku yükseltmesiyle tam çözünürlüklüsü.
-- Gerçek bulut mozaiği (GIBS, tasarım hazır olunca, ~5 sn'de istenir) gelince bulut ondan okunuyor. Durağan doku yalnız veri boşluğunda ve kar/buzda kullanılıyor (`bodyshaders.js` `cloudAt`).
+- Gerçek bulut mozaiği (GIBS, tasarım hazır olunca, ~5 sn'de istenir) gelince bulut ondan okunuyor. Durağan doku yalnız veri boşluğunda ve kar/buzda kullanılıyor (`gezegen3b/bodyshaders.js` `cloudAt`).
 
 Düzeltme (`scene.js` `upgradeTextures`):
 
@@ -645,7 +645,7 @@ Bulgu (Laboratuvar açılışında yığın dökümü):
 
 Düzeltme:
 
-- `scenegeom.js` `sphereGeometry(R, nLon, nLat, like)`: aynı ızgaralı kürenin uv ve dizin özniteliklerini paylaşır, yalnız konumları hesaplar. three arabelleği öznitelik nesnesine göre tuttuğundan ekran kartında da tek kopya olur.
+- `gezegen3b/kure.js` `sphereGeometry(R, nLon, nLat, like)`: aynı ızgaralı kürenin uv ve dizin özniteliklerini paylaşır, yalnız konumları hesaplar. three arabelleği öznitelik nesnesine göre tuttuğundan ekran kartında da tek kopya olur.
 - `releaseAfterUpload`: yükleme sonrası (`onUpload`) dizileri bırakır. Sayılar ve sınır küresi kurulurken hesaplandığından korunur. Bağlam kaybında sayfa zaten yenilenir. Dünya/Ay küre dizilerini okuyan başka kod yok (tarandı).
 
 Ölçüm: tarayıcıda, önceki sürümle (`claude/arac-modeli-ertele`) yan yana.
@@ -806,10 +806,10 @@ Sınama: `test_satinstancer.js`.
 
 **Ek 13: Dünya, atmosfer ve Ay kürelerine kaba ayrıntı düzeyleri.** Bu üç küre ekranda kaç piksel görünürse görünsün en az 256×128 ağla (65.536'şar üçgen) çiziliyordu. Saptırma ve Lagrange görünümlerinde küreler 0–4 pikseldi; üçü çizdirilmeyince kare hızı 3,5 → 8,8 (Saptırma) ve 3,4 → 11,8 (Lagrange) çıkıyordu.
 
-Düzeltme: `scene.js`, `scenegeom.js` (`pickLod`), `tools/ay_lod.py`.
+Düzeltme: `scene.js`, `gezegen3b/kure.js` (`pickLod`), `tools/ay_lod.py`.
 
 - **Düzeyler:** `EARTH_SEG` 1024×512 ve 256×128'e ek olarak 64×32 (4.096 üçgen) ve 32×16 (1.024 üçgen).
-- **Seçim:** aynı ölçüt, ekrandaki en kötü kiriş hatası ≤ 0,2 piksel (kalmak için 0,3; histerezis). Gezegenlerin `skyview.js` ayrıntı düzeyiyle aynı. `pickLod` eşiğin altında kalan en kaba düzeyi seçer.
+- **Seçim:** aynı ölçüt, ekrandaki en kötü kiriş hatası ≤ 0,2 piksel (kalmak için 0,3; histerezis). Gezegenlerin ayrıntı düzeyiyle aynı. `pickLod` eşiğin altında kalan en kaba düzeyi seçer.
 - **Atmosfer:** artık ayrıntı düzeyi var. En ince düzeyi 256×128 (içeriden ve yakından); kaba düzeyleri Dünya ızgarasının uv ve dizinini paylaşır.
 - **Ay:** kabartma payı düzey başına. `tools/ay_lod.py` hücre içi en büyük yükseklik farkını üç hücre boyunda ölçer: 4×4 hücrede 8,93 km, 16×16'da 12,39 km, 32×32'de 14,20 km. `MOON_RELIEF` = 9,5 / 13 / 15 km; araç, sabit ölçülenden küçükse hata verir.
 
@@ -834,7 +834,7 @@ Kalan bir gözlem: Canlı Gökyüzü'nün Ay görünümünde (9.000 km) Ay 1024�
 
 **Ek 14: ince küre ağında yalnız görülebilen yamalar.** Dünya ve Ay'ın ince ağında (1024×512, ~1 milyon üçgen) "ufuk bandı" yalnız enlem satırlarını kırpıyordu (tek `setDrawRange`). Ay'a ya da Dünya'ya ekvatordan bakınca görülebilen başlık bütün enlemleri kapsıyor, ağın tamamı çiziliyordu. Kameranın arkasındaki yarı da buna dahildi: Ay'a 9.000 km'den bakınca 1.000.322 üçgen.
 
-Düzeltme: `bodyband.js`, `scenegeom.js`, `scene.js`, `surfaceview.js`.
+Düzeltme: `gezegen3b/bodyband.js`, `gezegen3b/kure.js`, `scene.js`, `surfaceview.js`.
 
 - **Dizin sırası:** ince ağın dizini 32 satır × 32 sütunluk yamalar halinde sıralanır (`patchIndex`; 16 × 32 = 512 yama). Üçgenler aynı, yalnız sırası farklı.
 - **Yama tablosu (`patchTable`):** her yamanın dizindeki aralığı ve birim yön konisi (merkez, köşelerin en büyük açısı). Ay, Dünya'nın dizinini ve tablosunu paylaşır.
@@ -1028,7 +1028,7 @@ Kalan: gerçek ekran kartında sıcaklık ve güç ölçülmedi. `?olcum=1` gös
 | Nokta bulutu: gölgelendirici, konumların istenmesi ve ilerletilmesi, fareyle seçim, seçili cismin halkası, etiketi, çizgisi | `noktabulutu.js` | `satlayer.js`, `asteroids.js` |
 | Halka işareti ve HTML etiketi | `screenlabel.js` | `scene.js`, `satlayer.js`, `asteroids.js`, `tracker.js` |
 | glTF yükleyici (indir + malzeme ayarı) | `modeldoku.js` `modelci`, `modelIndir` (§29) | altı dosya |
-| Ay yükseklik haritasını okuyan GLSL | `bodyshaders.js` `GLSL_YUKSEKLIK` | köşe ve parça gölgelendiricisinde ayrı kopya |
+| Ay yükseklik haritasını okuyan GLSL | `gezegen3b/bodyshaders.js` `GLSL_YUKSEKLIK` | köşe ve parça gölgelendiricisinde ayrı kopya |
 | Brifinglerin rampa bakışı | `rampabakis.js` | `brifing.js`, `brifsaptirma.js` |
 
 Hiçbir yerden çağrılmayan on işlev silindi. Yeni bir nokta katmanı (ör. enkaz) `NoktaBulutu`'ndan türetilir; yalnız kendi boy ve görünürlük kuralını yazar.
