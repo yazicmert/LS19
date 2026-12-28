@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { t } from '@/lib/i18n';
 import { aletOf, offCatalog, olcu, acisal, yapanSirket, kaynakAdi } from '@/lib/aletler';
+import { ALET } from '@/lib/alet3b/malzeme';
 import { ArrowOut } from '@/components/Icon';
 import ModelViewer from '@/components/ModelViewer';
 import Ilke from '@/components/Ilke';
@@ -20,7 +21,7 @@ function Model({ lang, ad, g, src }) {
   const { alt: S, cr: C } = t(lang), bizim = g.t === 'c';
   return (
     <div className="alt__3b">
-      <ModelViewer src={`/alet/${g.f}.glb`} keepMaterials fill yaw={0.5} label={S.viewer(ad)} loading={C.loading} error={C.error} hint={C.hint}
+      <ModelViewer src={`/alet/${g.f}.glb`} alet={g.f} keepMaterials fill yaw={0.5} label={S.viewer(ad)} loading={C.loading} error={C.error} hint={C.hint}
         scaleLabel={bizim ? S.extent : ''} olcu={bizim ? { lang: lang === 'tr' ? 'tr-TR' : 'en-GB', unit: 'm' } : null} />
       <p className="alt__m">{g[lang]} {S.origin[g.t]} {g.s.map((u, i) => <span key={u}>{i ? ' · ' : ''}<Kaynak ad={kaynakAdi(src, u)} href={u} /></span>)}</p>
     </div>
@@ -72,6 +73,7 @@ export default function Instruments({ lang, s = null, offcat = null, who = null 
       {X.note ? <p className="ca__lead">{X.note[lang]}</p> : null}
       {bol(X.a).map(([sinif, l]) => <ul className={sinif} key={sinif}>{l.map((a) => <Alet key={a.en[0] + (a.k || '')} lang={lang} a={a} src={X.src} />)}</ul>)}
       {X.a.some((a) => a.o) ? <p className="alt__m">{S.how.note}</p> : null}
+      {X.a.some((a) => a.g) ? <p className="alt__m">{S.doku(X.a.filter((a) => a.g && !ALET[a.g.f]).map((a) => a.k))}</p> : null}
       <p className="alt__m">{S.source}: {X.src.map(([ad, u], i) => <span key={u}>{i ? ' · ' : ''}<Kaynak ad={ad} href={u} /></span>)}</p>
     </section>
   );

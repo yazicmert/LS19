@@ -1,5 +1,6 @@
 // Model kutularının gölgelendiricisi: bütün malzemeler tek kaynaktan. TAM tanımlıysa dokular, normal haritası ve vernik hesaplanır (dokusu olmayan malzemeye
-// 1×1 beyaz doku bağlanır); hiçbiri bulunmayan model bunlarsız derlenen programla çizilir: çizimi yaklaşık beşte bir ucuzdur. glTF'in metalik-pürüzlü
+// 1×1 beyaz doku bağlanır); hiçbiri bulunmayan model bunlarsız derlenen programla çizilir: çizimi yaklaşık beşte bir ucuzdur. DESEN: uzay araçlarının aletleri,
+// yüzey desenini lib/alet3b üretir; düz çizimin yaklaşık iki katı (yazılımla çizimde ölçüldü), gökyüzü yansıması yalnız burada. glTF'in metalik-pürüzlü
 // yüzeyi: GGX parlama, Lambert yayılma, tek Güneş ve gökyüzü–zemin dolgusu, ortam yansıması yok, ACES ton eğrisi. Formüller three.js MeshStandardMaterial /
 // MeshPhysicalMaterial ile aynıdır (MIT): modeller sitenin geri kalanındaki three sahneleriyle aynı görünür. Sınama: test_model3b.mjs, piksel karşılaştırması docs/modeller.md.
 export const KOSE = `
@@ -20,6 +21,9 @@ precision highp float;
 in vec3 vYer, vDik; in vec4 vRenk; out vec4 renk;
 #ifdef TAM
 in vec3 vTeget, vYan; in vec2 vDoku;
+#endif
+#ifdef DESEN
+precision highp sampler2DArray; uniform sampler2DArray uDesen; uniform mat4 uV; uniform vec4 uDesenO;                 // desen karoları (alet3b/desen.js); uDesenO: karo, birim uzunluktaki tekrar, kabartı, açıklık farkı
 #endif
 uniform sampler2D uRenkD, uYuzeyD, uDikD, uYansit;       // renk; pürüzlülük (G) ve metaliklik (B); normal; YANSIT çizelgesi
 uniform vec4 uRenk; uniform vec3 uIsima, uF0; uniform vec2 uYuzey, uDikOlcek, uCila; uniform float uF90;   // uYuzey: pürüzlülük, metaliklik; uCila: vernik, pürüzlülüğü
@@ -48,12 +52,21 @@ void main() {
     vec3 m = texture(uDikD, vDoku).xyz * 2.0 - 1.0; m.xy *= uDikOlcek * yon; n = normalize(mat3(t, b, n0) * m);
   }
 #endif
+#ifdef DESEN
+  mat3 D = mat3(uV); vec3 q = (-vYer - uV[3].xyz) * D * uDesenO.y, w = pow(abs(n0 * D), vec3(5.0)); w /= w.x + w.y + w.z;       // model eksenlerinde üç yönden: UV gerekmez
+  vec4 dX = texture(uDesen, vec3(q.zy, uDesenO.x)), dY = texture(uDesen, vec3(q.xz, uDesenO.x)), dZ = texture(uDesen, vec3(q.xy, uDesenO.x)), d4 = (dX * w.x + dY * w.y + dZ * w.z) * 255.0 / 128.0 - 1.0;
+  vec3 e = D * ((vec3(0.0, dX.gr) * w.x + vec3(dY.r, 0.0, dY.g) * w.y + vec3(dZ.rg, 0.0) * w.z) * 255.0 / 128.0 - vec3(w.y + w.z, w.x + w.z, w.x + w.y)) * uDesenO.z;
+  n = normalize(n0 - e + n0 * dot(e, n0)); taban.rgb *= 1.0 + d4.b * uDesenO.w; y.x = clamp(y.x * (1.0 + d4.a), 0.0, 1.0);
+#endif
   float metal = y.y; vec3 egri = max(abs(dFdx(n0)), abs(dFdy(n0))); float ek = max(max(egri.x, egri.y), egri.z), puruz = min(max(y.x, 0.045) + ek, 1.0);     // keskin kırıklarda parlama titremesin
   vec3 v = normalize(vYer), h = normalize(uGunesYon + v), yayilan = taban.rgb * (1.0 - metal), f0 = mix(uF0, taban.rgb, metal); float f90 = mix(uF90, 1.0, metal);
   float nl = clamp(dot(n, uGunesYon), 0.0, 1.0), nv = clamp(dot(n, v), 0.0, 1.0), nh = clamp(dot(n, h), 0.0, 1.0), vh = clamp(dot(v, h), 0.0, 1.0);
   vec2 ab = texture(uYansit, vec2(puruz, nv)).rg; float es = ab.x + ab.y; vec3 fe = uF0 * ab.x + f90 * ab.y, fo = uF0 + (1.0 - uF0) * 0.047619, coklu = fe * fo / (1.0 - (1.0 - es) * fo) * (1.0 - es);
   vec3 dolgu = mix(uZemin, uGok, 0.5 * n.y + 0.5);
   vec3 c = nl * uGunes * (fresnel(f0, f90, vh) * ggx(puruz, nl, nv, nh) * (1.0 + f0 * (1.0 / es - 1.0)) + yayilan / PI * (1.0 - fresnel(uF0, f90, vh))) + dolgu * yayilan / PI * (1.0 - fe - coklu) + uIsima;
+#ifdef DESEN
+  float yukari = reflect(-v, n).y; c += mix(uZemin, uGok, smoothstep(-0.4, 0.7, yukari)) / PI * (f0 * ab.x + f90 * ab.y) * 1.6;            // metalde gökyüzü ile zeminin yansıması
+#endif
 #ifdef TAM
   if (uCila.x > 0.0) {
     float cl = clamp(dot(n0, uGunesYon), 0.0, 1.0), cv = clamp(dot(n0, v), 0.0, 1.0), cp = min(max(uCila.y, 0.045) + ek, 1.0);

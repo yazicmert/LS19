@@ -10,13 +10,14 @@ const RETRY = { en: 'Try again', tr: 'Yeniden dene' };
 // shape: GLB yerine ışık eğrisi modeli (src: /models/damit kovası, shape: asteroidin gösterimi; lib/damit.js)
 // fill: gölgede kalan yüzler için güçlü dolgu ışığı (temsili uydu tipleri: anten yüzü de okunur kalsın)
 // olcu: { lang, unit } verilirse yazılan ölçü modelin kendi en uzun kenarıdır (metreyle çizilen modeller)
-export default function ModelViewer({ src, label, loading, error, hint, scaleLabel, scaleValue, keepMaterials = false, yaw = 0, fill = false, shape = null, olcu = null }) {
+// alet: uzay aracı aletinin dosya adı; yüzeyine malzemesinin deseni işlenir (lib/alet3b)
+export default function ModelViewer({ src, label, loading, error, hint, scaleLabel, scaleValue, keepMaterials = false, yaw = 0, fill = false, shape = null, olcu = null, alet = null }) {
   const host = useRef(null), kutu = useRef(null);
   const [state, setState] = useState('loading'), [boy, setBoy] = useState(null);
   useEffect(() => {
-    const k = kutu.current = modelKutusu(host.current, { yol: src, sekil: shape, kaya: !keepMaterials, dolgu: fill, yaw, yakin: zoomOf(src), durum: (ad, b) => { setState(ad); if (b) setBoy(b); } });
+    const k = kutu.current = modelKutusu(host.current, { yol: src, sekil: shape, kaya: !keepMaterials, alet, dolgu: fill, yaw, yakin: zoomOf(src), durum: (ad, b) => { setState(ad); if (b) setBoy(b); } });
     return k.kapat;
-  }, [src, keepMaterials, yaw, fill, shape]);
+  }, [src, keepMaterials, yaw, fill, shape, alet]);
   return (
     <figure className="mv">
       <div className="mv__stage" ref={host} tabIndex={0} role={state === 'error' ? 'group' : 'img'} aria-label={label} data-state={state}>

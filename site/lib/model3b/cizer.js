@@ -1,4 +1,4 @@
-// Model kutularının küçük WebGL2 çizicisi: tek bağlam, iki program (sade ve tam; cizim.js). modelKur: yüklenmiş modeli (glb.js) GPU'ya koyar; ciz: bir kutuyu ortak tuvale
+// Model kutularının küçük WebGL2 çizicisi: tek bağlam, üç program (sade, tam, desenli; cizim.js). modelKur: yüklenmiş modeli (glb.js) GPU'ya koyar; ciz: bir kutuyu ortak tuvale
 // çizer. Bir sayfada kaç kutu olursa olsun bağlam birdir (tarayıcılar telefonda 8 bağlamdan sonra en eskisini kapatıyor). Kullanan: izleyici.js.
 import { KOSE, PARCA, YANSIT } from './cizim.js';
 import { dizi, dokuKaynagi, dokulu, dokuMB } from './glb.js';
@@ -31,25 +31,34 @@ export class Cizer {
   constructor() {
     const t = this.tuval = document.createElement('canvas'); t.width = t.height = 1;
     const g = this.g = t.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' }); if (!g) throw new Error('WebGL2 yok');
-    const dene = g.getExtension('KHR_parallel_shader_compile'); this.azami = g.getParameter(g.MAX_TEXTURE_SIZE); this.prog = ['', '#define TAM\n'].map((tanim) => {
-      const P = g.createProgram(); for (const [tur, k] of [[g.VERTEX_SHADER, KOSE], [g.FRAGMENT_SHADER, PARCA]]) { const s = g.createShader(tur); g.shaderSource(s, `#version 300 es\n${tanim}${k}`); g.compileShader(s); g.attachShader(P, s); g.deleteShader(s); }
-      g.linkProgram(P); return { P, u: null, bitti: () => !dene || g.isContextLost() || g.getProgramParameter(P, dene.COMPLETION_STATUS_KHR) };
-    });
+    this.paralel = g.getExtension('KHR_parallel_shader_compile'); this.azami = g.getParameter(g.MAX_TEXTURE_SIZE); this.prog = ['', '#define TAM\n'].map((t) => this._derle(t)); this.karolar = null;
     g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.enable(g.SCISSOR_TEST);
     this.beyaz = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.beyaz); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.RG16F, 16, 16, 0, g.RG, g.HALF_FLOAT, new Uint16Array(Uint8Array.from(atob(YANSIT), (c) => c.charCodeAt(0)).buffer));
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
     g.activeTexture(g.TEXTURE0);
   }
-  // sade (0: dokusuz, verniksiz) ya da tam (1) program; sürücünün kendi iş parçacığında derlenir, bitene dek sayfa beklemez
+  _derle(tanim) {
+    const { g, paralel } = this, P = g.createProgram(); for (const [tur, k] of [[g.VERTEX_SHADER, KOSE], [g.FRAGMENT_SHADER, PARCA]]) { const s = g.createShader(tur); g.shaderSource(s, `#version 300 es\n${tanim}${k}`); g.compileShader(s); g.attachShader(P, s); g.deleteShader(s); }
+    g.linkProgram(P); return { P, u: null, bitti: () => !paralel || g.isContextLost() || g.getProgramParameter(P, paralel.COMPLETION_STATUS_KHR) };
+  }
+  // sade (0: dokusuz, verniksiz), tam (1) ya da desenli (2, yalnız alet açılınca derlenir) program; sürücünün kendi iş parçacığında derlenir, bitene dek sayfa beklemez
   async program(k, kare) {
-    const { g } = this, p = this.prog[k], { P } = p; while (!p.bitti()) await kare(); if (p.u) return p;
+    const { g } = this, p = this.prog[k] ||= this._derle('#define DESEN\n'), { P } = p; while (!p.bitti()) await kare(); if (p.u) return p;
     if (!g.getProgramParameter(P, g.LINK_STATUS)) throw new Error(`gölgelendirici: ${g.getProgramInfoLog(P)}`);
     const u = {}, n = g.getProgramParameter(P, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(P, i).name; u[a] = g.getUniformLocation(P, a); }
-    g.useProgram(P); ['uRenkD', 'uYuzeyD', 'uDikD', 'uYansit'].forEach((a, i) => g.uniform1i(u[a] || null, i)); p.u = u; return p;
+    g.useProgram(P); ['uRenkD', 'uYuzeyD', 'uDikD', 'uYansit', 'uDesen'].forEach((a, i) => g.uniform1i(u[a] || null, i)); p.u = u; return p;
   }
-  // modeli GPU'ya koyar; kare(): sonraki kareyi bekler. Doku yüklemesi karelere yayılır, sayfa takılmaz. Dönen: { L: parçalar, orta, boy, MB, birak }
-  async modelKur(m, { kaya = false } = {}, kare) {
+  // yüzey desenlerinin ortak doku dizisi (4. birim); karo yalnız ilk kullanılışında üretilir. desen: { ADLAR, BOY, karo } (alet3b/desen.js)
+  async _karo({ ADLAR, BOY, karo }, istenen, ara) {
+    const { g } = this, yeni = istenen.filter((a) => !this.karolar?.has(a)), K = yeni.map((a) => [a, null]); for (const k of K) { k[1] = karo(k[0]); await ara(); } if (!K.length) return;
+    g.activeTexture(g.TEXTURE4);
+    if (!this.karolar) { this.karolar = new Set(); g.bindTexture(g.TEXTURE_2D_ARRAY, g.createTexture()); g.texStorage3D(g.TEXTURE_2D_ARRAY, Math.log2(BOY) + 1, g.RGBA8, BOY, BOY, ADLAR.length); g.texParameteri(g.TEXTURE_2D_ARRAY, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); }
+    for (const [a, veri] of K) { g.texSubImage3D(g.TEXTURE_2D_ARRAY, 0, 0, 0, ADLAR.indexOf(a), BOY, BOY, 1, g.RGBA, g.UNSIGNED_BYTE, veri); this.karolar.add(a); }
+    g.generateMipmap(g.TEXTURE_2D_ARRAY); g.activeTexture(g.TEXTURE0);
+  }
+  // modeli GPU'ya koyar; kare(): sonraki kareyi bekler. yuzey: aletin yüzey desenleri (alet3b/malzeme.js). Doku yüklemesi karelere yayılır, sayfa takılmaz. Dönen: { L: parçalar, orta, boy, MB, birak }
+  async modelKur(m, { kaya = false, yuzey = null } = {}, kare) {
     const { g } = this, { J } = m, tampon = [], doku = new Map(), L = parcalar(m), VAO = []; let MB = 0, t0 = performance.now();
     const ara = async () => { if (performance.now() - t0 > 5) { await kare(); t0 = performance.now(); } };
     const birak = () => { VAO.forEach((v) => g.deleteVertexArray(v)); tampon.forEach((b) => b && g.deleteBuffer(b)); doku.forEach((d) => g.deleteTexture(d)); };
@@ -70,22 +79,22 @@ export class Cizer {
       g.texImage2D(g.TEXTURE_2D, 0, renk ? g.SRGB8_ALPHA8 : g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, b); g.generateMipmap(g.TEXTURE_2D);
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); MB += dokuMB(b.width, b.height); await ara(); return d;
     };
-    const Z = new Map(); let sira = 0;
+    const Z = new Map(), S = sinir(m, L), en = Math.max(...S.boy); let sira = 0;
     try {
       for (const x of L) {
-        const i = x.p.material; if (!Z.has(i)) { const z = malzeme(J, i, kaya); z.sira = sira++ + 1e6 * dokulu(J, i); for (const [k, t] of z.D.entries()) z.D[k] = await dokuKur(t, k === 0); Z.set(i, z); }
+        const i = x.p.material; if (!Z.has(i)) { const z = malzeme(J, i, kaya); if (yuzey) { const y = yuzey.of(J.materials[i].name); z.desen = [yuzey.desen.ADLAR.indexOf(y.desen), y.sik / en, y.kabarti, y.fark]; z.yuzey = [y.puruz ?? z.yuzey[0], y.metal ?? z.yuzey[1]]; await this._karo(yuzey.desen, [y.desen], ara); } z.sira = sira++ + 1e6 * dokulu(J, i); for (const [k, t] of z.D.entries()) z.D[k] = await dokuKur(t, k === 0); Z.set(i, z); }
         x.z = Z.get(i); x.a = agKur(x.p, x.kemik); await ara();
       }
       g.bindVertexArray(null); const e = g.getError(); if (e || g.isContextLost()) throw Object.assign(new Error(`GPU ${e}`), { gpu: true });
     } catch (e) { birak(); throw e; }
     L.sort((a, b) => !!a.z.saydam - !!b.z.saydam || a.z.sira - b.z.sira);
-    return { L, prog: await this.program(+[...Z.values()].some((z) => z.cila[0] || z.D.some(Boolean)), kare), ...sinir(m, L), MB, birak };
+    return { L, prog: await this.program(yuzey ? 2 : +[...Z.values()].some((z) => z.cila[0] || z.D.some(Boolean)), kare), ...S, MB, birak };
   }
   // modeli ortak tuvalin sol alt köşesine w×h çizer: P izdüşüm, V modelin kameraya göre yeri; dolgu: gölgeli yüzler de okunur kalsın
   ciz(K, w, h, P, V, dolgu) {
     const { g, tuval } = this, { P: prog, u } = K.prog; g.useProgram(prog); if (tuval.width < w || tuval.height < h) { tuval.width = Math.max(tuval.width, w); tuval.height = Math.max(tuval.height, h); }
     g.viewport(0, 0, w, h); g.scissor(0, 0, w, h); g.depthMask(true); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.disable(g.BLEND);
-    g.uniformMatrix4fv(u.uP, false, P); g.uniform3fv(u.uGunesYon, ISIK.gunesYon); g.uniform3fv(u.uGunes, ISIK.gunes); const [gok, zemin] = dolgu ? ISIK.cok : ISIK.az; g.uniform3fv(u.uGok, gok); g.uniform3fv(u.uZemin, zemin);
+    g.uniformMatrix4fv(u.uP, false, P); g.uniform3fv(u.uGunesYon, ISIK.gunesYon); g.uniform3fv(u.uGunes, ISIK.gunes); const [gok, zemin] = dolgu ? ISIK.cok : ISIK.az; g.uniform3fv(u.uGok, gok); g.uniform3fv(u.uZemin, zemin); if (u.uV) g.uniformMatrix4fv(u.uV, false, V);
     g.vertexAttrib4f(YER.COLOR_0, 1, 1, 1, 1); g.vertexAttrib4f(YER.TEXCOORD_0, 0, 0, 0, 0); let z = null, teget = null;
     const bas = (x, yuz) => {
       const M = carp(V, x.M), { N, ayna } = dikMatris(M); g.uniformMatrix4fv(u.uMV, false, M); g.uniformMatrix3fv(u.uN, false, N); g.frontFace(ayna ? g.CW : g.CCW);
@@ -104,6 +113,7 @@ export class Cizer {
   _malzeme(u, z, teget) {
     const { g } = this; g.uniform4fv(u.uRenk, z.renk); g.uniform2fv(u.uYuzey, z.yuzey); g.uniform3fv(u.uF0, z.f0); g.uniform1f(u.uF90, z.f90); g.uniform3fv(u.uIsima, z.isima); g.uniform2fv(u.uCila, z.cila); g.uniformMatrix3fv(u.uDoku, false, z.doku);
     g.uniform1i(u.uCift, z.cift ? 1 : 0); g.uniform1i(u.uSaydam, z.saydam ? 1 : 0); g.uniform1i(u.uTeget, teget ? 1 : 0); g.uniform1i(u.uKabartma, z.D[2] ? 1 : 0); g.uniform2f(u.uDikOlcek, z.olcek || 1, (teget ? 1 : -1) * (z.olcek || 1));
+    if (z.desen) { g.uniform4fv(u.uDesenO, z.desen); return; }
     for (let k = 0; k < 3; k++) { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, z.D[k] || this.beyaz); }
   }
 }

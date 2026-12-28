@@ -127,6 +127,38 @@ Uzay teleskoplarının ve küçük cisimlere giden araçların tek tek aletleri;
 python3 tools/alet/cizim.py /tmp/alet && python3 tools/alet/arac.py /tmp/alet && node tools/model/tip_sikistir.mjs /tmp/alet site/public/alet
 ```
 
+### Aletlerin yüzeyi (`site/lib/alet3b/`)
+
+Alet modellerinde yalnız düz renk vardır, UV yoktur. Yüzey desenini kendi kitaplığımız kodla üretir; resim inmez.
+
+- `desen.js`: on desen (buruşuk folyo, takım izli metal, ince tane, karbon dokuma, algılayıcı pikselleri, kapakçık ızgarası, delikli plaka, kırınım çubukları, aerojel, devre kartı). Her biri 256 × 256 karo: eğim, açıklık, pürüzlülük. Karo ilk kullanılışında üretilir, hepsi tek doku dizisinde durur (≈ 3,5 MB). Ortalaması nötrdür: uzaktan bakınca malzemenin rengi değişmez.
+- `malzeme.js`: `MALZEME` (desen, sıklık, kabartı, metaliklik, pürüz), renk adı → malzeme çizelgesi ve alet başına farklar (`ALET`). `aletYuzeyi(ad)` çizicinin beklediği nesneyi verir. Yeni alet eklenince `ALET` içine bir satır yazılır; genel çizelge yetiyorsa satır boş kalır. Sınama eksik satırda düşer.
+- `model3b/cizer.js` `DESEN` programı: desen, modelin üç ekseninden yansıtılır. Program ve kitaplık (4,5 kB) yalnız alet kutusu açılınca iner ve derlenir. Ekran kartı olmayan makinede 700 × 700 kutu 14 ms yerine 33 ms sürüyor; gerçek telefonda ölçülmedi.
+- COS'un NASA'dan gelen kendi dokusu vardır, ona dokunulmaz.
+
+Malzemenin **türü** kaynaktan, desenin **biçimi ve sıklığı** temsilidir; sayfada böyle yazar. Kaynakta geçenler:
+
+| Alet | Yazan | Kaynak |
+|---|---|---|
+| LORRI | ayna ve taşıyıcı silisyum karbür, perde tüpü K13C grafit | [0709.4278](https://arxiv.org/abs/0709.4278) |
+| Ralph | ayna, gövde ve perdeler 6061-T6 alüminyumdan işlenmiş | [0709.4281](https://arxiv.org/abs/0709.4281) |
+| Alice (New Horizons) | alüminyum gövde, iç yüzeyler alodin kaplı | [0709.4279](https://arxiv.org/abs/0709.4279) |
+| SWAP | siyah bakır (Ebonol-C) dış plaka, siyah nikel kapak | [0709.4505](https://arxiv.org/abs/0709.4505) |
+| OTES | alüminyum, optik çevresi siyah Z306 boya | [1704.02390](https://arxiv.org/abs/1704.02390) |
+| OVIRS | optik kutusu çok katlı yalıtımla sarılı | [1703.10574](https://arxiv.org/abs/1703.10574) |
+| PolyCam | iç yüzeyler siyah Z307 boya | [1704.04531](https://arxiv.org/abs/1704.04531) |
+| HETG | polyimid üstünde koşut altın çubuklar, siyah krom kaplı Invar çerçeve | [astro-ph/0507035](https://arxiv.org/abs/astro-ph/0507035) |
+| HRC | CsI kaplı mikrokanal plakalar | [HRC, Chandra POG](https://cxc.harvard.edu/proposer/POG/html/HRC.html) |
+| LAT | kulelerin yan duvarı ve tepsileri karbon kompozit; dışı ısı ve mikrometeor örtüsüyle sarılı | [0902.1089](https://arxiv.org/abs/0902.1089) |
+| NIRSpec | bölümler arasında titanyum plaka, gözlerin üstünde alüminyum ışık perdesi | [2202.03305](https://arxiv.org/abs/2202.03305) |
+| VIS | CCD'leri taşıyan gri silisyum karbür çerçeve, alüminyum elektronik yapısı | [2405.13492](https://arxiv.org/abs/2405.13492) |
+| ROSINA/DFMS | kabında titanyum parçalar | [2306.09645](https://arxiv.org/abs/2306.09645) |
+| Stardust | göz duvarları alüminyum folyo sarılı, içi silika aerojel | [NTRS 20210016242](https://ntrs.nasa.gov/citations/20210016242) |
+| SCI | bakır astar | [ISAS P2-114](https://www.isas.jaxa.jp/j/researchers/symp/sss14/paper/P2-114.pdf) |
+
+Öteki aletlerin (ACIS, Gaia, NISP, WFI, PEPSSI, toz sayacı, TAGSAM, Rosetta ALICE, MIRO) ve NASA modellerinin (ACS, FGS, AIA, EVE, HMI, GBM) malzemesi parçanın renginden ve görevinden seçildi: kaynakta yüzeyi yazmıyor.
+
+
 ## Roket çizimleri (`site/lib/roketCizim/`)
 
 Site roket sayfasının 3B çizimleri model dosyası değil, veridir: ülkelere göre `abd.js`, `avrupa.js`, `rusya.js`, `japonya.js`, `cin.js`, `hindistan.js`. Fotoğraf ve hazır model depoya konmaz; doku tarayıcıda, kayıttan boyanır (`site/lib/roketBoya.js`), dış parçaları `site/lib/roketEk.js` kurar.

@@ -7,7 +7,7 @@ const oku = (f) => fs.readFileSync(new URL('../' + f, import.meta.url)), an = (m
 // --- sahte tarayıcı: çizim komutlarını sayan WebGL, elle sürülen görünürlük ve kare
 const S = { baglam: [], cizim: 0, kayip: false, bozuk: false, doku: 0 };
 const glYap = (tuval) => { const g = new Proxy({}, { get: (_, k) => (k === 'isContextLost' ? () => tuval.kayip : k === 'getExtension' ? () => null : k === 'getProgramParameter' ? (p, q) => (q === 'ACTIVE_UNIFORMS' ? 0 : true) : k === 'getError' ? () => (S.bozuk ? 1285 : 0) : k === 'getParameter' ? () => 4096
-  : k === 'drawElements' ? () => { S.cizim++; } : k === 'texImage2D' ? () => { S.doku++; } : /^[A-Z0-9_]+$/.test(String(k)) ? String(k) : /^create/.test(String(k)) ? () => ({}) : () => 0) }); return g; };
+  : k === 'drawElements' ? () => { S.cizim++; } : k === 'texImage2D' ? () => { S.doku++; } : k === 'texStorage3D' ? () => { S.dizi = (S.dizi || 0) + 1; } : k === 'texSubImage3D' ? (...a) => { (S.karo ||= []).push(a[4]); } : /^[A-Z0-9_]+$/.test(String(k)) ? String(k) : /^create/.test(String(k)) ? () => ({}) : () => 0) }); return g; };
 const oge = (ad = 'div') => { const L = {}, o = { ad, dataset: {}, width: 0, height: 0, clientWidth: 300, clientHeight: 300, cocuk: [], kayip: false, setAttribute() {}, prepend(c) { o.cocuk.unshift(c); }, remove() {}, addEventListener(n, f) { (L[n] ||= []).push(f); }, removeEventListener(n, f) { L[n] = (L[n] || []).filter((x) => x !== f); }, olay(n, e = {}) { (L[n] || []).forEach((f) => f({ preventDefault() {}, ...e })); },
   getContext(t) { if (t === '2d') return { drawImage() {} }; if (S.gpusuz) return null; S.baglam.push(o); return glYap(o); } }; return o; };
 let kuyruk = []; const KARE = async (n = 1) => { for (let i = 0; i < n; i++) { const k = kuyruk; kuyruk = []; KARE.t += 16; k.forEach((f) => f(KARE.t)); await an(); } }; KARE.t = 1000;
@@ -27,7 +27,7 @@ const ALET = fs.readdirSync(new URL('../public/alet/', import.meta.url)).filter(
   const s = sekilModel({ pos: Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -1, -1), index: Uint16Array.of(0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0) }), n = new Float32Array(s.B[1].buffer), b = sinir(s, parcalar(s));
   check('ışık eğrisi şekli: normaller dışa bakar, kutu doğru', n[0] > 0 && n[4] > 0 && n[8] > 0 && n[9] < 0 && b.boy.join() === '2,2,2');
 }
-const kutu = (yol) => { const o = oge(), durum = [], k = modelKutusu(o, { yol, kaya: false, durum: (a) => durum.push(a) }); return { o, durum, ...k }; };
+const kutu = (yol, alet) => { const o = oge(), durum = [], k = modelKutusu(o, { yol, kaya: false, alet, durum: (a) => durum.push(a) }); return { o, durum, ...k }; };
 {
   const A = ALET.slice(0, 4).map(kutu); await an(30); check('uzaktaki kutu bir şey indirmez, bağlam açmaz', istek === 0 && !S.baglam.length);
   A.forEach((k) => gorunur(k.o, true)); await an(60); await KARE(3);
@@ -49,6 +49,11 @@ const kutu = (yol) => { const o = oge(), durum = [], k = modelKutusu(o, { yol, k
 {
   const B = butce(), eski = B.toplam; istek = 0; const k = kutu(ALET[7]); gorunur(k.o, true); await an(40); gorunur(k.o, false); gorunur(k.o, true); await an(20); const ayni = istek; B.toplam = 0; gorunur(k.o, false); gorunur(k.o, true); await an(40);
   check('bütçe: bırakılan model yer varken bellekte kalır, yer dolunca atılıp yeniden iner', ayni === 1 && istek === 2, `${ayni}, ${istek}`); B.toplam = eski; k.kapat();
+}
+{
+  const once = S.dizi, A = [kutu('/alet/ralph.glb', 'ralph'), kutu('/alet/lorri.glb', 'lorri')]; gorunur(A[0].o, true); await an(400); await KARE(3); const ilk = [...S.karo]; gorunur(A[1].o, true); await an(400); await KARE(3);
+  check('alet yüzeyleri: ilk alette tek doku dizisi açılır, her desen bir kez üretilir, ikinci alet yalnız eksiğini ekler', !once && S.dizi === 1 && A.every((k) => k.durum.at(-1) === 'ready') && ilk.length > 1 && S.karo.length > ilk.length && new Set(S.karo).size === S.karo.length, `${once} ${S.dizi} ${ilk} | ${S.karo} ${A.map((k) => k.durum)}`);
+  A.forEach((k) => k.kapat());
 }
 {
   // iptal indirmeyi keser; o anda GPU'ya konmakta olan model de bırakılmalı, yoksa kutu kapandıktan sonra bellekte kalır
