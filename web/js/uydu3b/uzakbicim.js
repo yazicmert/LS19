@@ -1,25 +1,16 @@
-// Uydu ailesinin uzak sürümü (satinstancer.js'ten ayrıldı). Aile modeli kutu (12 üçgen), silindir/çanak ve ince şeritlerden oluşur
+// Uydu ailesinin uzak sürümü. Aile modeli kutu (12 üçgen), silindir/çanak ve ince şeritlerden oluşur
 // (tools/uydu_aileleri.py). Bağlı parçalar ayrılır ve türüne göre çizilir:
 //   küçük (her boyutu modelin %4'ünden küçük: küçük kutu, kısa çubuk) atılır · ince uzun kutu (panel kaburgası) oturduğu panelin yüzüne renk olarak karışır
 //   kutu (≤ 12 üçgen) olduğu gibi kalır · dolu (daha çok üçgen: silindir, çanak) kendi eksen hizalı kutusuyla, ortalama rengiyle değişir
 import * as THREE from 'three';
+import { geometri } from './kodlu.js';
 
 const KUCUK = 0.04, PAY = 0.02;                            // modelin boyuna oranla: küçük/ince parça eşiği, kaburganın panele oturma payı
 const KAZANC = 0.6;                                        // uzak sürüm üçgenlerin bu oranından çoğunu tutuyorsa (cubesat: 6 kutu) asıl model kalır
 const KUTU_UCGEN = 12;
-const EKSENLER = [0, 1, 2];
-// birim kutunun yüzleri: dört köşe (dıştan bakınca saat yönünün tersine) ve dış normal
-const YUZLER = [
-  [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [-1, 0, 0]], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0], [1, 0, 0]],
-  [[0, 0, 0], [0, 0, 1], [1, 0, 1], [1, 0, 0], [0, -1, 0]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1], [0, 1, 0]],
-  [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, 1], [0, 1, 1], [1, 1, 1], [1, 0, 1], [0, 0, 1]],
-];
+const BIRIM = new THREE.BoxGeometry().toNonIndexed().attributes;                // birim kutu, ortası sıfırda
 const oku = (A, v) => [A.getX(v), A.getY(v), A.getZ(v)];
 const renkOku = (C, v) => [C.getX(v), C.getY(v), C.getZ(v), C.itemSize > 3 ? C.getW(v) : 1];
-const bosKutu = () => ({ mn: [Infinity, Infinity, Infinity], mx: [-Infinity, -Infinity, -Infinity] });
-function kutuyaKat(k, p) {
-  for (const a of EKSENLER) { k.mn[a] = Math.min(k.mn[a], p[a]); k.mx[a] = Math.max(k.mx[a], p[a]); }
-}
 
 // köşe → bağlı parça numarası: aynı üçgendeki ve aynı yerdeki (0,1 mm) köşeler aynı parçadadır (birleşik küme)
 function parcaBulucu(P, I) {
@@ -38,24 +29,23 @@ function parcaTuru(d, ucgen, S) {
   if (d[1] < KUCUK * S) return 'ince';
   return ucgen <= KUTU_UCGEN ? 'kutu' : 'dolu';
 }
-// { L: parçalar, S: modelin en büyük boyu }. Parça: tris (üçgenlerin I'daki başlangıcı), mn, mx, d (boyutları, büyükten küçüğe), merkez, renk (ortalama), tur
+// { L: parçalar, S: modelin en büyük boyu }. Parça: tris (üçgenlerin I'daki başlangıcı), kutu (sınırları), d (boyutları, büyükten küçüğe), merkez, renk (ortalama), tur
 function parcalaraAyir({ P, C, I }) {
-  const bul = parcaBulucu(P, I), kume = new Map(), tum = bosKutu();
+  const bul = parcaBulucu(P, I), kume = new Map(), tum = new THREE.Box3(), v = new THREE.Vector3();
   for (let t = 0; t < I.length; t += 3) {
     const no = bul(I[t]);
     let c = kume.get(no);
-    if (!c) kume.set(no, c = { tris: [], ...bosKutu(), col: [0, 0, 0, 0] });
+    if (!c) kume.set(no, c = { tris: [], kutu: new THREE.Box3(), col: [0, 0, 0, 0] });
     c.tris.push(t);
     for (let k = 0; k < 3; k++) {
-      const v = I[t + k], p = oku(P, v);
-      kutuyaKat(c, p); kutuyaKat(tum, p);
-      if (C) renkOku(C, v).forEach((x, j) => { c.col[j] += x; });
+      c.kutu.expandByPoint(v.fromBufferAttribute(P, I[t + k]));
+      if (C) renkOku(C, I[t + k]).forEach((x, j) => { c.col[j] += x; });
     }
+    tum.union(c.kutu);
   }
-  const S = Math.max(...EKSENLER.map((a) => tum.mx[a] - tum.mn[a])), L = [...kume.values()];
+  const S = Math.max(...tum.getSize(v)), L = [...kume.values()];
   for (const c of L) {
-    c.d = EKSENLER.map((a) => c.mx[a] - c.mn[a]).sort((x, y) => y - x);
-    c.merkez = new THREE.Vector3(...EKSENLER.map((a) => (c.mn[a] + c.mx[a]) / 2));
+    c.d = c.kutu.getSize(v).toArray().sort((x, y) => y - x); c.merkez = c.kutu.getCenter(new THREE.Vector3());
     c.renk = c.col.map((x) => x / (3 * c.tris.length));
     c.tur = parcaTuru(c.d, c.tris.length, S);
   }
@@ -70,10 +60,7 @@ function ucgen({ P, I }, t) {
 // kaburganın oturduğu kutu: merkezini (e payıyla) içeren en küçük kutu; yoksa null
 function dayanak(c, L, e) {
   let en = null;
-  for (const h of L) {
-    const icinde = h.tur === 'kutu' && EKSENLER.every((a) => { const x = c.merkez.getComponent(a); return !(x < h.mn[a] - e || x > h.mx[a] + e); });
-    if (icinde && (!en || h.d[0] < en.d[0])) en = h;
-  }
+  for (const h of L) if (h.tur === 'kutu' && h.kutu.clone().expandByScalar(e).containsPoint(c.merkez) && (!en || h.d[0] < en.d[0])) en = h;
   return en;
 }
 // kutunun c'ye en yakın yüzünün iki üçgeni; c'nin arkasında kaldığı yüzler (−e'den içeride) sayılmaz
@@ -116,8 +103,8 @@ function kutuyuYaz(M, c, boya, vert) {
 }
 // silindir/çanak → kendi kutusu (dış yüzler)
 function doluyuYaz(c, vert) {
-  const kose = (u) => EKSENLER.map((a) => (u[a] ? c.mx[a] : c.mn[a]));
-  for (const [k0, k1, k2, k3, n] of YUZLER) for (const u of [k0, k1, k2, k0, k2, k3]) vert(kose(u), n, c.renk);
+  const { min, max } = c.kutu, { position: p, normal: n } = BIRIM;
+  for (let i = 0; i < p.count; i++) vert([p.getX(i) > 0 ? max.x : min.x, p.getY(i) > 0 ? max.y : min.y, p.getZ(i) > 0 ? max.z : min.z], oku(n, i), c.renk);
 }
 // Çıktı indekssiz; öznitelikler kaynakla aynı (konum, normal, renk; renk öğe boyu korunur: iki sürüm aynı gölgelendirici programını paylaşır).
 // Üçgenler %40'tan az azalacaksa kaynağın kendisi döner.
@@ -130,9 +117,5 @@ export function farGeometry(geo) {
     if (c.tur === 'kutu') kutuyuYaz(M, c, boya, vert); else if (c.tur === 'dolu') doluyuYaz(c, vert);
   }
   if (!pos.length || pos.length / 9 > KAZANC * I.length / 3) return geo;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  if (oge) g.setAttribute('color', new THREE.Float32BufferAttribute(col, oge));
-  g.computeBoundingBox(); g.computeBoundingSphere();
-  return g;
+  return geometri(pos, nrm, col, oge);
 }

@@ -1,8 +1,7 @@
 // Tıklanan cismin bilgi kartı (ui.js'ten ayrıldı; UI'ya karıştırılır): gezegen, uydu, asteroit ve Ay uydusu için konumlanan kart, düzenli yenileme, eylem düğmeleri.
-import { SAT_GROUPS } from './satlayer.js';
 import { fmtReentry, controlNote } from './impact.js';
 import { fmt } from './format.js';
-import { srcOf } from './satcatalog.js';
+import { SAT_GROUPS, srcOf } from './uydu3b/tur.js';
 import { $ } from './uiutil.js';
 import { ns, ew, UNIT, t as tr } from './i18n.js';
 import { saat, tarih, fark } from './gecissaati.js';

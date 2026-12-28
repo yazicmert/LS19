@@ -73,7 +73,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
 
 // ---------------------------------------------------------------- 5) uydu modelleri
 {
-  const THREE = await import('three'), { SatModels, MODELS } = await import('../js/satmodels.js'); (await import('../js/model3b/yukle.js')).AYAR.aralik = []; globalThis.location ??= { search: '' };      // tek deneme = tek istek
+  const THREE = await import('three'), { SatModels } = await import('../js/uydu3b/yakin.js'), { MODELS } = await import('../js/uydu3b/tur.js'); (await import('../js/model3b/yukle.js')).AYAR.aralik = []; globalThis.location ??= { search: '' };      // tek deneme = tek istek
   const gf = globalThis.fetch; let istek = 0; globalThis.fetch = async () => { istek++; throw new TypeError('Failed to fetch'); };
   const s = new SatModels(new THREE.Scene()), key = Object.keys(MODELS)[0], ev = []; s.onLoad = (e, k) => ev.push(k); s.setEntries([{ uid: 'e1', key, name: 'X' }]);
   const tara = async (d) => { s.lastScan = -1e9; s.update(0, [0, 0, 0], () => [0, 0, d]); await an(5); };

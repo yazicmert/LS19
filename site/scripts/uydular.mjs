@@ -1,4 +1,4 @@
-// lookstar19 uydu verisi: LS19'da gerçek 3B modeli olan ve şu an yörüngede etkin uydular (web/js/satcatalog.js; temsilî ticari GEO
+// lookstar19 uydu verisi: LS19'da gerçek 3B modeli olan ve şu an yörüngede etkin uydular (web/js/uydu3b/katalog.js; temsilî ticari GEO
 // platformu hariç). İki kamu kaynağı:
 //   CelesTrak GP (OMM JSON, "active" grubu) — 2 saatte bir güncellenen kopyasından (özel depo yazicmert/LS19-data, "data" dalı; salt okunur jeton LS19_VERI_TOKEN)
 //   GCAT, J. McDowell (planet4589.org, CC BY 4.0) — kütle, boyut, sahip, üretici, gövde; fırlatma tarihi, aracı ve yeri
@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { modelFor, MODELS, srcOf } from '../../web/js/satcatalog.js';
+import { modelFor, MODELS, srcOf } from '../../web/js/uydu3b/katalog.js';
 import { mapGp, mapGcat, indexBy, checkSat, compareSats } from '../lib/sat.js';
 import { gcatOku, oncekiSatir, gcatGuncel } from './gcat.mjs';
 import { indexSatcat, buildCat, catJson, checkCat } from '../lib/satcat.js';
@@ -21,7 +21,7 @@ const RAPOR = process.argv.includes('--rapor') ? process.argv[process.argv.index
 const DATA = process.env.LS19_DATA_RAW?.replace(/\/$/, '') || 'https://raw.githubusercontent.com/yazicmert/LS19-data/data';
 const SKIP = new Set(['ssl1300']);
 const pick = (row, k) => { const v = row && String(row[k] || '').trim(); return v && v !== '-' ? v : null; };                                          // temsilî model: uydunun kendisinin değil
-// satcatalog.js başlıkları Türkçe; İngilizceleri (yalnız Türkçe sözcük içerenler)
+// katalog.js başlıkları Türkçe; İngilizceleri (yalnız Türkçe sözcük içerenler)
 // GCAT kaydının uydunun tamamını anlatmadığı durumlar: sayfada açıkça yazılır
 const NOTES = {
   25544: { en: 'GCAT catalogues the station under its first module, Zarya (launched 1998); the mass, dimensions, operator and country below describe that module, not the assembled station.',

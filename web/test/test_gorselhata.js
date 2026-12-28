@@ -26,7 +26,7 @@ check('yerden bakış: elipsoit yarıçapındaki gözlemcide ufkun altı örtül
   check('yerden bakış: yörünge çizgisinin yalnız ufuk üstündeki kesintisiz parçası çizilir', U.length > 20 && U.length < 120 && U.every((q) => q[0] > eye[0]) && adim < 200 && Z.length > 20 && Z.every((q) => q[0] > eye[0])
     && ufukUstu(P.map((q) => [q[0], q[1], -9e9]), [0, 0, 6369]).length === 0);
 }
-const SF = await import('../js/satfamilies.js'), { modelFor } = await import('../js/satcatalog.js');
+const SF = await import('../js/uydu3b/tur.js'), { modelFor } = SF;
 const gp = JSON.parse(oku('test/fixtures/gp_active.json'));
 const gizli = gp.filter((o) => SF.FAMILIES[SF.familyOf(o)].cizilmez && modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION)).map((o) => o.OBJECT_NAME).filter((n) => !/^(ISS|CSS) \((?!ZARYA|TIANHE)/.test(n));
 check(`gerçek modeli olan ana uydu "çizilmez" aileye düşmez (ISS görünür) ${gizli.join()}`, !gizli.length && SF.familyOf({ OBJECT_NAME: 'ISS (ZARYA)' }) === 'iss' && !SF.FAMILIES.iss.cizilmez && SF.FAMILIES.iss.kod);

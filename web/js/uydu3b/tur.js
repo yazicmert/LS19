@@ -1,8 +1,10 @@
 // Uydu aileleri: gerçek bir 3B modeli yayımlanmamış uydular için ad ve yörüngeye göre temsili model ailesi (saf veri; tarayıcı ve Node).
 // Modeller tools/uydu_aileleri.py ile Blender'da üretilir (web/models/fam/<anahtar>.glb); boyutlar yayımlanmış yaklaşık değerlerdir.
-// Gerçek (NASA) modeli olan uydular satcatalog.js'tedir; orada olmayan her uydu bir aileye düşer.
+// Gerçek (NASA) modeli olan uydular katalog.js'tedir; orada olmayan her uydu bir aileye düşer. Three.js istemez: iş parçacığı (sats.js) ve Node da içe aktarır.
 // kadir: yayımlanmış ortalama (1000 km'ye indirgenmiş) · olcu: gövde ve paneller, en uzun boyut (m) — parlaklik.js; ikisi de yoksa boyut bilinmiyor
-// kod: model dosyası yok (Tiangong'u satinstancer.js kodla kurar; ISS gerçek modeli inene dek genel gövdeyle çizilir) · cizilmez: ana parçanın içinde, ayrıca çizilmez
+// kod: model dosyası yok (Tiangong'u kodlu.js kurar; ISS gerçek modeli inene dek genel gövdeyle çizilir) · cizilmez: ana parçanın içinde, ayrıca çizilmez
+export { MODELS, MOON_MODELS, modelFor, srcOf } from './katalog.js';
+
 export const FAMILIES = {
   starlink_v1: { title: 'Starlink v1/v1.5', note: 'düz panel gövde, tek güneş dizisi (~2,8 × 1,4 m gövde, ~8 m dizi)', kadir: 7.2 },
   starlink_v2: { title: 'Starlink v2 mini', note: 'büyük düz panel gövde, iki güneş dizisi (~4 × 2,7 m gövde, ~30 m açıklık)', kadir: 7.2 },
@@ -21,7 +23,15 @@ export const FAMILIES = {
   modul:       { title: 'Uzay istasyonu modülü', note: 'istasyonun parçası; istasyonla birlikte çizilir', olcu: 55, cizilmez: true },
 };
 export const FAMILY_KEYS = Object.keys(FAMILIES);
-export const FAMILY_DIR = 'models/fam/';
+// uydu grupları (grupOf'un numarası): panelin süzgeçleri ve noktaların rengi, boyu
+export const SAT_GROUPS = [
+  { name: 'Uzay istasyonları', color: 0xff5a5a, size: 5.0 },
+  { name: 'Starlink', color: 0xcfe3ff, size: 1.6 },
+  { name: 'OneWeb', color: 0x7fd6c2, size: 1.8 },
+  { name: 'Seyrüsefer (GPS, GLONASS, Galileo, BeiDou)', color: 0xffc94d, size: 2.6 },
+  { name: 'Yer eşzamanlı kuşak (GEO)', color: 0x8dff7a, size: 2.4 },
+  { name: 'Diğer', color: 0x7fb3ff, size: 1.9 },
+];
 
 // seyrüsefer uyduları yalnız adla seçilir (aynı yükseklikte Etalon küreleri ve haberleşme uyduları da vardır) · yer eşzamanlı: günde bir tur, dairesel
 const GNSS = /NAVSTAR|GPS|GLONASS|GALILEO|GSAT0[12]\d\d|BEIDOU|QZS|IRNSS|NAVIC/;
@@ -29,7 +39,7 @@ const geoMu = (o) => { const mm = +o.MEAN_MOTION; return mm > 0.95 && mm < 1.05 
 const BY_NAME = [
   [/^CSS \(TIANHE/, 'tiangong'], [/^ISS \(ZARYA/, 'iss'], [/^(CSS|ISS) \(/, 'modul'],
   [/^STARLINK-(\d+)/, (m) => (+m[1] >= 10000 ? 'starlink_v2' : 'starlink_v1')],         // 11xxx (telefona doğrudan, DTC) ve 30000'den sonrası: v2 mini
-  [/^STARLINK/, () => 'starlink_v2'],                                       // STARLINK-DTC vb.
+  [/^STARLINK/, 'starlink_v2'],                                       // STARLINK-DTC vb.
   [/^ONEWEB/, 'oneweb'],
   [/^KUIPER/, 'kuiper'],
   [/^(QIANFAN|HULIANWANG|GUOWANG|SPACESAIL)/, 'flatsat'],
@@ -46,8 +56,7 @@ export function familyOf(o) {
   for (const [re, k] of BY_NAME) { const m = re.exec(n); if (m) return typeof k === 'function' ? k(m) : k; }
   return geoMu(o) ? 'geo' : 'bus';
 }
-// grup: 0 istasyon modülleri, 1 Starlink, 2 OneWeb, 3 GNSS, 4 yer eşzamanlı (GEO), 5 diğer
-// İstasyondan bırakılan küp uydular ve parçalar (ISS OBJECT YM, ISS DEB) istasyon değildir
+// SAT_GROUPS'taki sıra. İstasyondan bırakılan küp uydular ve parçalar (ISS OBJECT YM, ISS DEB) istasyon değildir
 export function grupOf(o) {
   const n = o.OBJECT_NAME || '';
   if (/^(ISS|CSS) \(/.test(n)) return 0;

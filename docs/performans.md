@@ -288,7 +288,7 @@ Sınır: ölçüm yerel sunucuda, ağ gecikmesi ve bant genişliği taklit edilm
 | Bulgu | Ölçülen | Yapılan | Doğrulama |
 |---|---|---|---|
 | Dünya küresi kabartmasız (`useHeight` 0) ama her uzaklıkta 1024×512 (1,05 M üçgen) çiziliyordu | EARTH 1,12 M, SYSTEM 2,24 M, SOLAR 2,76 M üçgen | Uzaklığa bağlı ayrıntı düzeyi: kaba ağın (256×128) en kötü ekran kiriş hatası (sagitta s = R(1 − cos(√2·π/256)) ≈ 0,96 km, görüntü köşesi büyümesiyle) 0,2 pikselin altındayken kaba ağ, 0,3'ü aşınca ince ağ (histerezis). Park yörüngesi her zaman ince ağda | EARTH 134 bin, SYSTEM 1,26 M, SOLAR 1,78 M; piksel farkı en kötü %0,032 (> 24/255), park yörüngesinde 0; gökyüzü görünümü ve telefon tamponu dahil |
-| Gökyüzü katmanları kurulunca (`initSky`) sahneye üçüncü bir yönlü ışık ekleniyor, iniş aracının 4 programı hazır olduktan sonra yeniden derleniyordu | +180–400 ms bağlama beklemesi; telefonda bir koşuda 2,9 sn'lik uzun görev | Uydu dolgu ışığı sahne kurulurken eklenir (`scene.js` `satFill`), `satmodels.js` onu kullanır | `initSky`'dan sonra yeni program 0, bağlama beklemesi 0 ms (masaüstü ve telefon) |
+| Gökyüzü katmanları kurulunca (`initSky`) sahneye üçüncü bir yönlü ışık ekleniyor, iniş aracının 4 programı hazır olduktan sonra yeniden derleniyordu | +180–400 ms bağlama beklemesi; telefonda bir koşuda 2,9 sn'lik uzun görev | Uydu dolgu ışığı sahne kurulurken eklenir (`scene.js` `satFill`), `uydu3b/yakin.js` onu kullanır | `initSky`'dan sonra yeni program 0, bağlama beklemesi 0 ms (masaüstü ve telefon) |
 | Lagrange haritası 2D tuvale `requestAnimationFrame` dışında çiziliyordu; görev sonunda Chrome tuval karesini arkadaki WebGL'in GPU işini bekleterek kapatıyor (`SharedContextRateLimiter`), maske piksel yazımı GPU sürecini tutuyordu | Telefon taklidinde 43–55 sn'lik ana iş parçacığı beklemesi, ardından GPU sürecinde 12,7 sn'lik piksel yazımı (yazılım çizimi; gerçek GPU'da birkaç kare beklenir) | Bütün Lagrange çizimleri kare başında (rAF, kare başına tek çizim); yasak bölge `fillRect` dizileriyle (piksel yazımı yok); halo hesabı ayrı iş parçacığında (`lagrangework.js`) | Halo istekleri 55 sn → 0,16–0,36 sn; ana iş parçacığında > 300 ms görev yok; piksel yazımı 0 |
 | Masaüstü tam çözünürlüğe yükseltme: dört 8192×4096 doku, her biri tek çağrıda | Çağrı başına 1,3–5,4 sn (yazılım çizimi), yükseltme boyunca 0,6–1,0 kare/sn | Varsayılan (kapatmak: `?bant=0`): 2 MB'tan büyük sıkıştırılmış seviyeler ~2 MB'lık satır bantlarıyla, kare başına en çok 4 bant / 4 ms; hata denetimi GPU çiti geçilince | Görüntü birebir aynı; en uzun sıkıştırılmış çağrı ≤ 3 ms; yükseltme sırasında 1,08–1,19 kare/sn (gürültünün az üstünde) ama yükseltme 12–20 sn yerine ~60 sn sürer; R8 bulut dokusu hâlâ tek parça (1,7–3,4 sn). İlk sürüm (kare başına tek bant) bu yüzden kapalıydı. Kare payıyla iki 8192×4096 doku 2,2 sn (tek parça 2,5 sn), beş yakınlıkta görüntü özeti birebir aynı; gerçek sayfada 120 ms'yi aşan doku çağrısı kalmadı |
 | Telefon katmanı KTX2 kullanıyor mu? | Evet (`_lo.ktx2`; SwiftShader'da BC7, gerçek Android'de ETC2 beklenir); hazırdan sonra yalnız iki küçük model dokusu (20–34 ms) | — | Telefonun hazırdan sonraki tek bir ölçümünde görülen 2,6–3,0 sn'lik doku yüklemesi o tur yeniden üretilemedi; sonradan açıklandı (§15) |
@@ -769,9 +769,9 @@ Görüntü iki sürümde aynı. Sınama: `test_padground.js`.
 - Bitki paketleme gidiş-dönüşü.
 - İş parçacığı sözleşmesi.
 
-**Ek 12: uydu aile modelleri: uzak sürüm ve yalnız görünen uydulara model.** Canlı Gökyüzü'nde kameraya en yakın 1.500 uydu, ailesinin 3B modeliyle (`satinstancer.js`, `models/fam/*.glb`, 72–380 üçgen) çizilir; uzaktakiler ekranda 13 piksel kalacak kadar büyütülür. Dünya görünümünde (36.000 km) bu modeller ~370 bin üçgen ediyordu: sahnedeki üçgenlerin ~%75'i. Modeller kapatılınca kare hızı 1,3'ten 3,0'a çıkıyordu. Ayrıca seçim yalnız uzaklığa göreydi: bir uyduyu 60 km'den izlerken 1.500 modelin yalnız %2–20'si ekrandaydı, önümüzdeki uydular nokta kalıyordu.
+**Ek 12: uydu aile modelleri: uzak sürüm ve yalnız görünen uydulara model.** Canlı Gökyüzü'nde kameraya en yakın 1.500 uydu, ailesinin 3B modeliyle (`uydu3b/ornek.js`, `models/fam/*.glb`, 72–380 üçgen) çizilir; uzaktakiler ekranda 13 piksel kalacak kadar büyütülür. Dünya görünümünde (36.000 km) bu modeller ~370 bin üçgen ediyordu: sahnedeki üçgenlerin ~%75'i. Modeller kapatılınca kare hızı 1,3'ten 3,0'a çıkıyordu. Ayrıca seçim yalnız uzaklığa göreydi: bir uyduyu 60 km'den izlerken 1.500 modelin yalnız %2–20'si ekrandaydı, önümüzdeki uydular nokta kalıyordu.
 
-Düzeltme: `satinstancer.js`.
+Düzeltme: `uydu3b/ornek.js`.
 
 - **Uzak sürüm (`farGeometry`):** modeller yüklenirken aile başına üretilir; model kutu, silindir/çanak ve ince panel kaburgalarından oluşur (`tools/uydu_aileleri.py`).
   - Her boyutu modelin %4'ünden küçük parça atılır.
@@ -1011,7 +1011,7 @@ Ekran kartının yükü burada ölçülemez; onu saniyedeki kare sayısı temsil
 | **Duraklatılmış fizik saati** saniyede 60 yerine 2; komuttan sonra durum beklemeden bildirilir | `worker.js` `saat`, `komutSonrasi` |
 | **Uydu konumları** gerçek hızda saniyede bir yerine 5 sn'de bir; **asteroitler** 30 sn yerine bir saatte bir (benzetim zamanı). Hesap anı aralığın ortası | `konumplani.js` |
 | **Monte Carlo** çekirdeklerin en çok yarısını kullanır (4 çekirdekte 3 yerine 2 iş parçacığı; 8 çekirdekte yine 4). 4 çekirdekte deneme ~1,5 kat uzar | `aymc.js` |
-| Uydu modelleri peş peşe değil ayrı görevlerde hazırlanır; roket ve "uydum" önizlemeleri kendi kendine dönerken 30 kare/sn | `satinstancer.js`, `rocketviewer.js`, `usersatui.js` |
+| Uydu modelleri peş peşe değil ayrı görevlerde hazırlanır; roket ve "uydum" önizlemeleri kendi kendine dönerken 30 kare/sn | `uydu3b/ornek.js`, `rocketviewer.js`, `usersatui.js` |
 
 **Doğruluk.** İki hesap arasında konum hız ve yerçekimiyle (2. derece) ilerletilir. 4.234 gerçek uyduda SGP4'e göre hata: 1 sn'de en çok 0,8 m, 2,5 sn'de ortanca 0,1 m ve en çok 2,3 m (GP verisinin kendi doğruluğu ~1 km; seçili ve yakındaki uydular zaten her karede tam hesaplanır). ×1000 hızda en uzun ilerletme ~170 sn'den ~90 sn'ye indi: 150 sn'de hata 6 km, 75 sn'de 0,8 km.
 
@@ -1050,7 +1050,7 @@ aynı ana denk gelen çekimlerde fark sıfırdır.
 | Canlı Gökyüzü açıkken uçan görev saniyede 66 kez hesaplanıyordu | 17 kez; görev aynı hızda ilerler, dönünce yine tam hız | `worker.js` `arka` |
 | Roket kartı sahneyi örterken arkadaki sahne tam hızda çiziliyordu | Arkadaki sahne durağan sayılır | `karehizi.js`, `app.js` |
 | Film kamerası 30 ms'lik basamaklarla ilerliyordu | Denetim adımları arasındaki süre eklenir (video dışa aktarımında da) | `cinema.js` `pose` |
-| Uydu modellerinin dönüşüm tamponu her karede bütünüyle yollanıyordu | Yalnız çizilen bölüm | `satinstancer.js` |
+| Uydu modellerinin dönüşüm tamponu her karede bütünüyle yollanıyordu | Yalnız çizilen bölüm | `uydu3b/ornek.js` |
 | "Uydum" önizlemesi kesirli ekran yoğunluğunda her karede tuvalini yeniden kuruyordu | Boyut yalnız değişince | `usersatui.js` |
 | Görünmeyen asteroit yörüngesi, Ay yolu, kütle merkezi yolları ve değişmeyen saptırma yolları her karede hesaplanıyordu | Yalnız görünürken ya da değişince | `asteroids.js`, `scene.js`, `skyview.js`, `deflectui.js`, `satlayer.js` |
 
@@ -1083,7 +1083,7 @@ Altı ayrı inceleme: uydu verisi, asteroit verisi, uydu modelleri, asteroit şe
 | Asteroit saptırma ve Lagrange deneyleri, çizmedikleri 16.935 uyduyu indirip hesaplıyordu | Uydular ilk gerektiğinde (Çarpma riski, Canlı Gökyüzü) iner. Deney açılışında 24 yerine 4 istek | `app.js` `uyduYukle`, `updater.js` `ekle` |
 | Yenilemede uydu listesi iki kez kuruluyordu (önce toplu liste, sonra operatör verisiyle) | Bir kez kurulur; ekranda uydu varken operatör verisi en çok 20 sn beklenir | `satlayer.js` `load` |
 | Asteroit şekil dizinleri açılışta, seçilen her asteroidin şekli de uzaktayken iniyordu | Dizinler ilk seçimde; şekil ancak yaklaşınca. Başka asteroit seçilince eskisi bellekten atılır | `asteroids.js` |
-| Bir kez inen uydu modeli sayfa kapanana dek bellekteydi | Uydular bir dakika çizilmezse bırakılır | `satmodels.js` `hideAll` |
+| Bir kez inen uydu modeli sayfa kapanana dek bellekteydi | Uydular bir dakika çizilmezse bırakılır | `uydu3b/yakin.js` `hideAll` |
 | Gizli sekmede 10 dakikada bir sürüm soruluyordu | Yalnız geçiş bildirimi açıksa sorulur | `updater.js` |
 | Bazı indirmelerin süre sınırı yoktu: takılan istek katmanı bekletiyordu | Hepsi `indir` üzerinden, süreli | `veriindir.js` |
 

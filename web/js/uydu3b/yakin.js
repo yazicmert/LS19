@@ -1,19 +1,19 @@
-// Gerçek 3B uydu modelleri (NASA 3D Resources ve NASA Eyes on the Earth; kaynaklar ve lisans: satcatalog.js).
+// Gerçek 3B uydu modelleri (NASA 3D Resources ve NASA Eyes on the Earth; kaynaklar ve lisans: katalog.js).
 // Binlerce uydunun hepsi nokta olarak çizilir; model yalnız kamera o uyduya yaklaştığında (uydunun boyuna göre birkaç km)
 // yüklenir ve çizilir, aynı anda en fazla MAX_ON tane. Dosyalar meshopt ile sıkıştırıldı (tools: gltf-transform), dokular WebP.
 import * as THREE from 'three';
-import { MODELS, modelFor, showDist, MOON_MODELS } from './satcatalog.js';
-import { modelBirak, modelIndir } from './modeldoku.js';
-export { MODELS, modelFor, showDist, MOON_MODELS };
+import { modelBirak, modelIndir } from '../modeldoku.js';
+import { MODELS, showDist } from './katalog.js';
+import { yonMatrisi } from './hesap.js';
 
 // KEEP: elde tutulan şablon · BIRAK_MS: uydular bu kadar süre çizilmezse hepsi GPU'dan atılır (8 şablon ~90, en ağırları ~320 MB; dosyalar tarayıcı önbelleğinden döner)
 const MAX_ON = 3, KEEP = 8, BIRAK_MS = 60e3;
 
 // Modeller gzip'li saklanır ve sunulur (models/sats/<anahtar>.glb.gz; tools/varliklar.mjs): meshopt verisi gzip'le ~%60 küçülür (model3b/glb.js açar).
 export class SatModels {
-  // posFn(entry, t) -> ICRF konum (km) · entries: [{ uid, key, name }] (model eşleşen uydular)
+  // posFn(entry, t) -> ICRF konum (km) · entries: [{ uid, key, name, center(t): merkez cisim, yoksa Dünya }] (model eşleşen uydular)
   constructor(scene) {
-    this.scene = scene; this.entries = []; this.cache = new Map(); this.on = new Map(); this.lastScan = 0; this.onLoad = null; this.gizliT = null;
+    this.scene = scene; this.entries = []; this.cache = new Map(); this.on = new Map(); this.lastScan = 0; this.onLoad = null; this.gizliT = null; this.hideRadius = 0; this.M = new THREE.Matrix4();
     this.hata = new Map();                                            // inmeyen model: anahtar → { n: art arda hata, t: yeniden deneme anı (ms) }
     // kamera yönünden yumuşak dolgu ışığı: Güneş'in görmediği yüzler (ve Dünya'nın gölgesindeki uydular) kapkara kalmasın.
     // Yalnız model çizilirken açık; gölgedeyken daha güçlü (kartta ve bildirimde "gölgede" yazar).
@@ -25,16 +25,16 @@ export class SatModels {
   // model şablonu: bir kez indirilir, her uydu için kopyalanır; boyut gerçek ölçeğe (km) getirilir. İnmezse kayıt silinir ve bekleme başlar (cooling)
   template(key) {
     let c = this.cache.get(key);
-    if (c) { c.used = performance.now(); return c; }
-    c = { used: performance.now(), obj: null, err: null };
-    c.promise = modelIndir(`models/sats/${key}.glb.gz`, { metalTavan: 0.4, oncelik: 1 }).then(         // ortam haritası yok: tam metal yüzeyler kapkara görünmesin
-      (g) => { c.obj = this.prepare(g, MODELS[key]); this.hata.delete(key); return c; },
-      (e) => {
-        c.err = e; this.cache.delete(key);
-        const n = ((this.hata.get(key) || {}).n || 0) + 1; this.hata.set(key, { n, t: performance.now() + Math.min(300e3, 10e3 * 2 ** (n - 1)) });
-        return c;
-      });
-    this.cache.set(key, c); this.trim(); return c;
+    if (!c) {
+      this.cache.set(key, c = { obj: null }); this.trim();
+      c.promise = modelIndir(`models/sats/${key}.glb.gz`, { metalTavan: 0.4, oncelik: 1 }).then(         // ortam haritası yok: tam metal yüzeyler kapkara görünmesin
+        (g) => { c.obj = this.prepare(g, MODELS[key]); this.hata.delete(key); },
+        () => {
+          const n = (this.hata.get(key)?.n || 0) + 1; this.cache.delete(key);
+          this.hata.set(key, { n, t: performance.now() + Math.min(300e3, 10e3 * 2 ** (n - 1)) });
+        });
+    }
+    c.used = performance.now(); return c;
   }
   // inmeyen modelin bekleme süresi sürüyor mu (300 ms'lik tarama aynı dosyayı art arda istemesin)
   cooling(key, now) { const h = this.hata.get(key); return !!h && now < h.t; }
@@ -77,7 +77,7 @@ export class SatModels {
     if (!c.obj) bildir('start');
     c.promise.then(() => {
       const gecerli = this.on.get(e.uid) === o;
-      if (c.err) { if (gecerli) this.on.delete(e.uid); bildir('error'); return; }
+      if (!c.obj) { if (gecerli) this.on.delete(e.uid); bildir('error'); return; }
       if (gecerli) { o.obj = c.obj.clone(); this.scene.add(o.obj); }
     });
   }
@@ -91,13 +91,9 @@ export class SatModels {
       const p = posFn(o.e, t), p2 = posFn(o.e, t + 1); if (!p || !p2) { o.obj.visible = false; continue; }
       o.obj.visible = true;
       this.hideRadius = Math.max(this.hideRadius, Math.min(showDist(o.key), Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) + MODELS[o.key].size / 1000 * 3));
-      o.obj.position.set(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
-      // yönelim (uçuş ekseni): Y = başucu (merkez cisimden dışa), Z = hız yönü, X = yörünge normali
-      const c = o.e.center ? o.e.center(t) : [0, 0, 0];
-      const up = new THREE.Vector3(p[0] - c[0], p[1] - c[1], p[2] - c[2]).normalize();
-      const v = new THREE.Vector3(p2[0] - p[0], p2[1] - p[1], p2[2] - p[2]); v.addScaledVector(up, -v.dot(up)).normalize();
-      const x = new THREE.Vector3().crossVectors(up, v);
-      o.obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, v));
+      const c = o.e.center ? o.e.center(t) : [0, 0, 0];                  // başucu merkez cisimden dışa
+      yonMatrisi(this.M.elements, 0, p[0] - c[0], p[1] - c[1], p[2] - c[2], p2[0] - p[0], p2[1] - p[1], p2[2] - p[2], 1, eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]);
+      o.obj.position.setFromMatrixPosition(this.M); o.obj.quaternion.setFromRotationMatrix(this.M);
       if (!lead) lead = { p, o };
     }
     let fillI = 0;

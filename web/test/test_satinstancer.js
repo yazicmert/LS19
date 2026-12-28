@@ -1,18 +1,18 @@
-// Uydu aile modelleri (js/satinstancer.js) — Node 20+: cd web && node test/test_satinstancer.js
+// Uydu aile modelleri (js/uydu3b/ornek.js, uzakbicim.js, kodlu.js, hesap.js) — Node 20+: cd web && node test/test_satinstancer.js
 //  farGeometry: ailelerin uzak sürümü (üçgen azalır, boyut ve renk özniteliği korunur, kaburga panele renk olarak karışır, silindir kutuya iner),
 //  seen: görüş alanı ve Dünya'nın örtmesi, update: model yalnız görünen uydulara, uzak uydu uzak sürümle, hideRadius görünenlere göre.
 import fs from 'node:fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-const { farGeometry, seen, SatInstancer, yonMatrisi, enKucukler } = await import('../js/satinstancer.js');
-const { FAMILIES, FAMILY_KEYS } = await import('../js/satfamilies.js');
+const { SatInstancer } = await import('../js/uydu3b/ornek.js'), { farGeometry } = await import('../js/uydu3b/uzakbicim.js'), { seen, yonMatrisi, enKucukler } = await import('../js/uydu3b/hesap.js');
+const { FAMILIES, FAMILY_KEYS } = await import('../js/uydu3b/tur.js');
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
 const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
-// aile modelleri (satinstancer.loadAll ile aynı hazırlık)
+// aile modelleri (ornek.js loadAll ile aynı hazırlık)
 const loader = new GLTFLoader(), fams = new Map();
 for (const k of FAMILY_KEYS) {
   if (FAMILIES[k].kod || FAMILIES[k].cizilmez) continue;

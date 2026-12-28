@@ -57,7 +57,7 @@ export class SceneBuild {
     this.ambient = new THREE.AmbientLight(0x8899bb, 0.02);
     // sinematik kipte soğuk dolgu ışığı (kameradan): gölgedeki gövde silüete dönmesin
     this.cineFill = new THREE.DirectionalLight(0xaec3ff, 0);
-    // uydu modellerinin dolgu ışığı (satmodels.js kullanır): sahne kurulurken eklenir ki ışıklı malzemelerin programları ilk derlemede onu saysın.
+    // uydu modellerinin dolgu ışığı (uydu3b/yakin.js kullanır): sahne kurulurken eklenir ki ışıklı malzemelerin programları ilk derlemede onu saysın.
     // Gökyüzü katmanları sonradan eklediğinde ışık sayısı değişiyor ve iniş aracının 4 programı hazır olduktan sonra yeniden derleniyordu.
     this.satFill = new THREE.DirectionalLight(0xbfd0ff, 0); this.satFill.name = 'satFill';
     S.add(sun, sun.target, this.ambient, this.cineFill, this.cineFill.target, this.satFill, this.satFill.target);

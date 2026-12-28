@@ -1,6 +1,6 @@
 // Uydu aileleri: ad/yörünge -> aile eşleşmeleri, model dosyaları (tek COLOR_0, makul boyut), gerçek model önceliği
-import { FAMILIES, FAMILY_KEYS, familyOf, grupOf } from '../js/satfamilies.js';
-import { modelFor } from '../js/satcatalog.js';
+import { FAMILIES, FAMILY_KEYS, familyOf, grupOf } from '../js/uydu3b/tur.js';
+import { modelFor } from '../js/uydu3b/katalog.js';
 import { standartKadir, kadir, boyuttanKadir, GOZ_SINIRI } from '../js/parlaklik.js';
 import fs from 'fs';
 let fail = 0;

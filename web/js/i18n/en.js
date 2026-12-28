@@ -2499,7 +2499,7 @@ const dict = {
   "LS19'un kodu MIT lisanslıdır (© 2026 Muzaffer Mert). Aşağıdaki veri, görüntü, model ve kütüphaneler kendi sahiplerinindir ve kendi lisanslarına tabidir.": "The code of LS19 is under the MIT licence (© 2026 Muzaffer Mert). The data, imagery, models and libraries below belong to their owners and are subject to their own licences.",
   "NASA görselleri ve modelleri NASA'nın onayını ya da bağlılığını ima etmez.": "NASA imagery and models do not imply endorsement by or affiliation with NASA.",
   "Merkür, Venüs, Mars, Jüpiter, Satürn ve halkaları, Uranüs, Neptün dokuları; Dünya'nın gündüz, gece, bulut haritaları ve yıldız haritası da ona atfedilir": "textures of Mercury, Venus, Mars, Jupiter, Saturn and its rings, Uranus and Neptune; the day, night and cloud maps of Earth and the star map are credited to it as well",
-  // ---------------------------------------------------------------- js/satcatalog.js
+  // ---------------------------------------------------------------- js/uydu3b/katalog.js
   "Uluslararası Uzay İstasyonu": "International Space Station",
   "Chandra X-ışını Gözlemevi": "Chandra X-ray Observatory",
   "Fermi Gama Işını Teleskobu": "Fermi Gamma-ray Space Telescope",
@@ -2513,7 +2513,7 @@ const dict = {
   "GOES-R serisi": "GOES-R series",
   "SSL-1300 ticari GEO platformu": "SSL-1300 commercial GEO platform",
   "Sentinel-6 ikizi": "Sentinel-6 twin",
-  // ---------------------------------------------------------------- js/satfamilies.js
+  // ---------------------------------------------------------------- js/uydu3b/tur.js
   "düz panel gövde, tek güneş dizisi (~2,8 × 1,4 m gövde, ~8 m dizi)": "flat-panel bus, single solar array (~2.8 × 1.4 m bus, ~8 m array)",
   "büyük düz panel gövde, iki güneş dizisi (~4 × 2,7 m gövde, ~30 m açıklık)": "large flat-panel bus, two solar arrays (~4 × 2.7 m bus, ~30 m span)",
   "küp gövde ve iki güneş paneli (~1 m gövde)": "cube bus and two solar panels (~1 m bus)",

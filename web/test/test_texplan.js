@@ -133,7 +133,7 @@ function dims(file) {
   }
   {
     const warm = fs.readFileSync(new URL('../js/scenewarm.js', import.meta.url), 'utf8'), warmGovde = warm.slice(warm.indexOf('async warm(objs)'));          // warm dosyanın son yöntemi
-    const app = appSrc(), inst = fs.readFileSync(new URL('../js/satinstancer.js', import.meta.url), 'utf8');
+    const app = appSrc(), inst = fs.readFileSync(new URL('../js/uydu3b/ornek.js', import.meta.url), 'utf8');
     check('gökyüzü katmanlarının programları ilk gökyüzü karesinde, gökyüzü ışıklarıyla ısıtılır (uydu/asteroit noktaları, aile modelleri yüklenince); yalnız vekiller derlenir, nesneler 1. sahneden', /skyWarm = \[S\.sats\.points, S\.asts\.points\];/.test(app) && /S\.sats\.inst\.onReady = \(\) => skyWarm\.push\(S\.sats\.inst\.group\)/.test(app)
       && /world\.updateSky\(skyT, \{ dtReal: dt \}\);\s*if \(skyWarm && skyWarm\.length\) \{ world\.warm\(skyWarm\); skyWarm = \[\]; \}/.test(app) && /if \(ilk && this\.ready && this\.onReady\) this\.onReady\(\);/.test(inst)
       && /function vekil\(o\) \{[^}]*new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)/.test(warm) && /vekil\(o\)[^]*r\.compileAsync\(tmp, this\.camera, this\.scene\)/.test(warmGovde) && !/debug\.checkShaderErrors =/.test(warmGovde));

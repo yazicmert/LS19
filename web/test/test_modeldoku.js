@@ -31,7 +31,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const kutu = new THREE.BoxGeometry(), eski = kutu.index, bozuk = new THREE.BoxGeometry(); for (let i = 0; i < 36; i += 3) { const x = bozuk.index.getX(i + 1); bozuk.index.setX(i + 1, bozuk.index.getX(i + 2)); bozuk.index.setX(i + 2, x); }
   const sayi = [yonDuzelt(kutu), yonDuzelt(bozuk)], duz = bozuk.clone().toNonIndexed(); duz.deleteAttribute('normal'); duz.computeVertexNormals(); const b0 = bozuk.toNonIndexed().attributes.normal.array;
   check('yonDuzelt: köşe sırası normale uyar, sağlam ağ değişmez', sayi[0] === 0 && kutu.index === eski && sayi[1] === 12 && duz.attributes.normal.array.every((x, i) => Math.abs(x - b0[i]) < 1e-6), sayi.join('/'));
-  const yollar = ['satmodels', 'vehiclemodels', 'ascentload', 'rocketviewer', 'asteroids', 'usermodel'].filter((f) => !/modelDoku\(|modelIndir\(/.test(rd(`../js/${f}.js`)));
+  const yollar = ['uydu3b/yakin', 'vehiclemodels', 'ascentload', 'rocketviewer', 'asteroids', 'usermodel'].filter((f) => !/modelDoku\(|modelIndir\(/.test(rd(`../js/${f}.js`)));
   check('dokulu GLB yükleyen her modül modelDoku çağırır', !yollar.length, yollar.join(', '));
   const kuran = fs.readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js') && /new GLTFLoader\(/.test(rd('../js/' + f))).sort();
   check('modeller tek yükleyiciden gelir (model3b); GLTFLoader yalnız kullanıcının kendi modelinde', kuran.join() === 'usermodel.js' && fs.readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js') && /modelYukle\(/.test(rd('../js/' + f))).join() === 'modeldoku.js' && /modelIndir = async [^\n]*modelDoku\(/.test(rd('../js/modeldoku.js')), kuran.join());

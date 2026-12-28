@@ -1,5 +1,11 @@
-// Uydu modellerinin kare başına hesabının çekirdeği (satinstancer.js'ten ayrıldı): görünürlük, en yakınların seçimi, örnek matrisi. Binlerce kez
-// çağrılır: nesne ve dizi kurulmaz.
+// Uydu modellerinin kare başına hesabının çekirdeği: konum, görünürlük, en yakınların seçimi, yönelim. Binlerce kez çağrılır: nesne ve dizi kurulmaz.
+
+// j / 3. uydunun P ve V'deki konumunu dt (s) sonrasına ilerlet (nokta gölgelendiricisiyle aynı: hız ve yerçekimi ivmesi) → o; dönen: −μ/r³. Çökmüş kayıtta sonuç NaN
+export function ilerlet(P, V, j, dt, mu, o) {
+  const x = P[j], y = P[j + 1], z = P[j + 2], rr = x * x + y * y + z * z, q = -mu / (rr * Math.sqrt(rr)), k = 1 + 0.5 * dt * dt * q;
+  o[0] = x * k + V[j] * dt; o[1] = y * k + V[j + 1] * dt; o[2] = z * k + V[j + 2] * dt;
+  return q;
+}
 
 // Uydu ekranda görünebilir mi: (x, y, z) kameraya göre konum (km), rad: model yarıçapı payı (km), pl: görüş alanı düzlemleri,
 // (ex, ey, ez): Dünya merkezinin kameraya göre konumu, R2: örten kürenin yarıçapının karesi. Göz → uydu doğru parçası küreyi keserse uydu Dünya'nın arkasında.
@@ -29,7 +35,7 @@ export function enKucukler(a, m, k) {
   }
 }
 
-// Örnek matrisini doğrudan diziye yaz (sütun sırası). Yönelim: Y = başucu, Z = hız yönü (yatay bileşen), X = yörünge normali (satmodels.js ile aynı)
+// Uydunun dönüşümü doğrudan diziye (sütun sırası): konum (e'ye göre), ölçek s ve yönelim: Y = başucu, Z = hız yönü (yatay bileşen), X = yörünge normali
 export function yonMatrisi(a, o, px, py, pz, vx, vy, vz, s, e0, e1, e2) {
   const r = 1 / (Math.sqrt(px * px + py * py + pz * pz) || 1), ux = px * r, uy = py * r, uz = pz * r, h = vx * ux + vy * uy + vz * uz;
   let wx = vx - ux * h, wy = vy - uy * h, wz = vz - uz * h;

@@ -1,10 +1,10 @@
 // 3B model otomasyonu (docs/model_otomasyonu.md): otomatik katalog birleşir, elle yazılanlar önceliklidir; iş akışı PR açar, main'e yazmaz
 import fs from 'fs';
-import { MODELS, modelFor } from '../js/satcatalog.js';
-import { OTO } from '../js/satcatalog_oto.js';
+import { MODELS, modelFor } from '../js/uydu3b/katalog.js';
+import { OTO } from '../js/uydu3b/katalog_oto.js';
 const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 let fail = 0; const check = (n, ok, x = '') => { console.log((ok ? 'TAMAM ' : 'HATA  ') + n + (x ? ' — ' + x : '')); if (!ok) fail++; };
-check('satcatalog_oto.js: models ve byId; her kayıt boyutlu ve kaynaklı', OTO && typeof OTO.models === 'object' && typeof OTO.byId === 'object'
+check('katalog_oto.js: models ve byId; her kayıt boyutlu ve kaynaklı', OTO && typeof OTO.models === 'object' && typeof OTO.byId === 'object'
   && Object.values(OTO.models).every((m) => m.size > 0 && m.title && m.kaynak && m.src === 'nasa3d'), `${Object.keys(OTO.models).length} otomatik model`);
 check('otomatik modeller katalogda; NORAD eşlemesi modele gider', Object.keys(OTO.models).every((k) => MODELS[k]) && Object.entries(OTO.byId).every(([id, k]) => !MODELS[k] || modelFor(+id) !== null));
 check('elle yazılan kayıt önceliklidir (ISS otomatik kayıtla ezilmez)', modelFor(25544).key === 'iss');

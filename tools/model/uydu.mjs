@@ -5,21 +5,21 @@
 // (büyük harf, yalnız harf ve rakam). Aday: şu an Dünya yörüngesinde olan (CelesTrak SATCAT) bir yük (GCAT Type=P*). Aynı uydunun birden çok
 // model sürümü varsa (A/B/C) ilki eklenir. Birden çok nesne eşleşirse
 // hepsi aynı adı taşımalı (ör. MMS 1–4); en çok 8. Elle eşleştirme ve dışlama: tools/model/eslesme.json { "<klasör>": [NORAD…] | null }.
-// Ölçek: GCAT uzunluk/çap/açıklığın en büyüğü (m); yoksa model eklenmez. Yönelim varsayılan (inceleme sırasında satcatalog_oto.js'e rot eklenebilir).
+// Ölçek: GCAT uzunluk/çap/açıklığın en büyüğü (m); yoksa model eklenmez. Yönelim varsayılan (inceleme sırasında katalog_oto.js'e rot eklenebilir).
 // Dönüşüm: cevir.mjs (tools/uydu_modelleri.mjs ile ortak). Sınır: gzip'li ≤ 1,2 MB (aşarsa 40 bin üçgen / 512 px ile yeniden; yine aşarsa eklenmez).
 //
 //   node tools/model/uydu.mjs [--en-cok N] [--kuru]   (--kuru: yalnız rapor, dosya yazmaz)
-// Çıktı: web/models/sats/<anahtar>.glb (varliklar.mjs paketle gzip'ler), web/js/satcatalog_oto.js (otomatik katalog), rapor.
+// Çıktı: web/models/sats/<anahtar>.glb (varliklar.mjs paketle gzip'ler), web/js/uydu3b/katalog_oto.js (otomatik katalog), rapor.
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { execSync } from 'child_process';
 import { io, oku, uyduCevir } from './cevir.mjs';
 import { ROOT, ARA, UA, arg, var_, getText, csv, rapor } from './ortak.mjs';
-import { MODELS, modelFor } from '../../web/js/satcatalog.js';
+import { MODELS, modelFor } from '../../web/js/uydu3b/katalog.js';
 
 const REPO = 'nasa/NASA-3D-Resources', SINIR = 1.2 * 1048576, EN_COK = +arg('--en-cok', 20), KURU = var_('--kuru');
-const OTO = path.join(ROOT, 'web/js/satcatalog_oto.js'), ESL = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/model/eslesme.json'), 'utf8'));
+const OTO = path.join(ROOT, 'web/js/uydu3b/katalog_oto.js'), ESL = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/model/eslesme.json'), 'utf8'));
 const norm = (s) => String(s || '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
 
 // --- 1) NASA 3D Resources dosya listesi (blob indirmeden: kısmi klon)
@@ -114,7 +114,7 @@ for (const e of KURU ? [] : eklenecek.slice(0, EN_COK)) {
 
 fs.writeFileSync(path.join(ARA, 'uydu-yeni.json'), JSON.stringify(KURU ? [] : eklendi.map((e) => ({ anahtar: e.anahtar, klasor: e.klasor }))));
 
-// --- 5) otomatik katalog (satcatalog.js birleştirir)
+// --- 5) otomatik katalog (katalog.js birleştirir)
 const yeni = { models: { ...otoEski.models }, byId: { ...otoEski.byId } };
 for (const e of eklendi) {
   yeni.models[e.anahtar] = { title: e.es[0].ad, size: +e.boy.toFixed(2), src: 'nasa3d', oto: true, kaynak: e.klasor, nasa3d: sha };
@@ -128,7 +128,7 @@ export const OTO = /*VERI*/${JSON.stringify(yeni, null, 1)}/*SON*/;
 const liste = (a, n = 40) => a.length ? a.slice(0, n).map((s) => `  - ${s}`).join('\n') + (a.length > n ? `\n  - … (+${a.length - n})` : '') : '  - yok';
 rapor('Uydu modelleri (NASA 3D Resources)', `Kaynak işlemesi \`${sha}\`; yörüngedeki ${yukler.length} yük (${yorungede ? 'CelesTrak SATCAT' : 'GCAT durumu; CelesTrak alınamadı'}), ${klasorler.size} GLB klasörü tarandı.
 
-**Eklenen (${eklendi.length})** — ölçek GCAT'tan, yönelim varsayılan: inceleyip gerekirse \`web/js/satcatalog_oto.js\` içinde \`rot\` ekleyin.
+**Eklenen (${eklendi.length})** — ölçek GCAT'tan, yönelim varsayılan: inceleyip gerekirse \`web/js/uydu3b/katalog_oto.js\` içinde \`rot\` ekleyin.
 ${eklendi.length ? '| Anahtar | Uydu (NORAD) | Boyut | Kaynak klasör | Üçgen | Dosya |\n| --- | --- | --- | --- | --- | --- |\n' + eklendi.map((e) => `| \`${e.anahtar}\` | ${e.es.map((y) => `${y.ad} (${y.norad})`).join(', ')} | ${e.boy.toFixed(1)} m | ${e.klasor} | ${e.ucgen0} → ${e.ucgen} | ${e.hamKb} → ${e.kb} KB (gzip) |`).join('\n') : '- yok'}
 ${eklenecek.length > EN_COK ? `\nBu çalıştırmada ${EN_COK} ile sınırlandı; kalan ${eklenecek.length - EN_COK} aday sonraki çalıştırmada.\n` : ''}
 <details><summary>Eklenemeyenler ve eşleşmeyenler</summary>

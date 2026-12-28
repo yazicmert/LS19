@@ -3,8 +3,8 @@
 // burası onların bakmadığı ortak kurallardır. Verinin bugünkü yaşı yalnız yazılır, hata sayılmaz: takvim ilerledi diye test düşmesin.
 import fs from 'node:fs';
 import { check, bitir, okuJson } from './denetim.js';
-import { MODELS } from '../js/satcatalog.js';
-import { OTO } from '../js/satcatalog_oto.js';
+import { MODELS } from '../js/uydu3b/katalog.js';
+import { OTO } from '../js/uydu3b/katalog_oto.js';
 import { LUNAR_SITES } from '../js/moonsite.js';
 import { appSrc } from './appsrc.js';
 
@@ -41,7 +41,7 @@ const norad = new Map(), cift = [];
   // GCAT'in yazım hataları (23205, 101555) üretici araçta ayıklanır (tools/firlatma_db.mjs sahip)
   check(`bir NORAD numarası iki ayrı fırlatmada geçmez${ilk(cift)}`, !cift.length); }
 { // uydu modelleri: NORAD numarası gerçek bir yüke gider, model o yükten önce fırlatılmamış başka bir cisme bağlanmaz
-  const src = oku('js/satcatalog.js'), blok = src.slice(src.indexOf('const BY_ID'), src.indexOf('const BY_NAME')), id = new Map([...blok.matchAll(/(\d{4,6}): (?:\[)?'(\w+)'/g)].map((m) => [+m[1], m[2]]));
+  const src = oku('js/uydu3b/katalog.js'), blok = src.slice(src.indexOf('const BY_ID'), src.indexOf('const BY_NAME')), id = new Map([...blok.matchAll(/(\d{4,6}): (?:\[)?'(\w+)'/g)].map((m) => [+m[1], m[2]]));
   for (const [k, v] of Object.entries(OTO.byId)) id.set(+k, v);
   const kotu = [...id].filter(([k, v]) => !norad.has(k) || !(MODELS[v] || OTO.models[v])).map(([k, v]) => `${k} ${v}`);
   check(`model kataloğundaki ${id.size} NORAD numarasının hepsi yük veritabanında ve modeli var${ilk(kotu)}`, id.size > 40 && !kotu.length); }

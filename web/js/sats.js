@@ -1,8 +1,7 @@
 // Uydu iş parçacığı: CelesTrak GP (OMM) kayıtlarından SGP4 ile konum/hız, TEME -> ICRF (IAU 2006/2000A)
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
-import { familyOf, grupOf } from './satfamilies.js';
-import { modelFor } from './satcatalog.js';
+import { familyOf, grupOf, modelFor } from './uydu3b/tur.js';
 import { SatVeri, araVakti } from './satveri.js';
 import { epochMs, tabloYaz } from './gpdata.js';
 import { yanitla } from './iscisoru.js';

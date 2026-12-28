@@ -7,7 +7,7 @@
 #
 # Eksenler (Blender, Z yukarı): +Z = başucu (Dünya'dan dışa), -Z = nadir (yük/anten yüzü Dünya'ya),
 # uçuş yönü = -Y (glTF'te +Z), güneş paneli ekseni = X (yörünge normali). glTF dışa aktarımı Y yukarıya çevirir;
-# web tarafı (satmodels.js ile aynı): Y = başucu, Z = hız, X = yörünge normali.
+# web tarafı (web/js/uydu3b/hesap.js yonMatrisi ile aynı): Y = başucu, Z = hız, X = yörünge normali.
 import bpy, bmesh, sys, os, math
 from mathutils import Matrix, Vector, Euler
 

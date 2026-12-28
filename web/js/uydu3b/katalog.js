@@ -6,7 +6,7 @@
 // rot: model eksenlerini sahneye (Y başucu, Z uçuş yönü) çeviren Euler XYZ (rad). Eyes modellerinde Eyes'ın kendi 'align' tanımından
 //      (Dünya'ya bakan eksen, uçuş yönündeki eksen) hesaplandı: alet yüzleri Dünya'ya bakar. NASA 3D Resources modellerinde eksenler modelin kendisinden
 //      okundu (antenler, alet yüzleri, modüller; test/test_satmodels.js ALIGN); rot'u olmayanlarda yönelim bilinmiyor ya da uydu gökyüzüne nişanlı
-import { OTO } from './satcatalog_oto.js';
+import { OTO } from './katalog_oto.js';
 
 const H = Math.PI / 2;
 export const MODELS = {
@@ -81,7 +81,7 @@ const BY_NAME = [
   [/^(INTELSAT|SES-|ASTRA \d|EUTELSAT|ECHOSTAR|GALAXY|TELSTAR|ANIK|AMC-|DIRECTV|SIRIUS|SKYNET|NILESAT|YAHSAT|INMARSAT)/, 'ssl1300', 'SSL-1300 sınıfı ticari GEO platformunun temsili modeli — bu uydunun kendi modeli yayımlanmamıştır'],
   [/^GRACE-FO/, 'gracefo', null],
 ];
-// otomatik eklenen modeller (tools/model/uydu.mjs → satcatalog_oto.js): elle yazılanlar önceliklidir
+// otomatik eklenen modeller (tools/model/uydu.mjs → katalog_oto.js): elle yazılanlar önceliklidir
 for (const [k, m] of Object.entries(OTO.models)) if (!MODELS[k]) MODELS[k] = m;
 for (const [id, k] of Object.entries(OTO.byId)) if (!BY_ID[id] && MODELS[k]) BY_ID[id] = k;
 // Ay uyduları (Horizons): LRO ve ARTEMIS P1/P2 (THEMIS B/C)
@@ -96,4 +96,3 @@ export function modelFor(id, name = '', tur = null) {
 }
 // görünür olacağı en büyük kamera uzaklığı (km): büyük yapılar daha uzaktan
 export const showDist = (key) => Math.max(1.5, MODELS[key].size * 0.15);
-
