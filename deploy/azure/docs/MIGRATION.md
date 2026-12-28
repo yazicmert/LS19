@@ -43,7 +43,7 @@ Functional checks on the test hostname, in a normal browser with DevTools open (
 | Dynamic routes | `/en/sat/25544`, `/tr/sb/433`, `/en/missions/1958-eta` | 200, data present |
 | Catalogues | `/en/satellites`, `/en/asteroids`, `/en/missions`, `/tr/rockets` | lists, filters and search work |
 | 3D models | `/en/asteroids/bennu`, `/en/satellites/59588`, a planet page | canvas renders, GLB 200 in Network, no console errors |
-| WASM | same pages | the meshopt decoder loads (no CSP error about `wasm-unsafe-eval`) |
+| Model decoder | same pages | models appear, no CSP error (plain JavaScript decoder, no WebAssembly) |
 | APIs | `/api/missions?find=apollo`, `/api/sb?find=apo`, `/api/sat?…` | JSON 200 |
 | SEO | `/robots.txt`, `/sitemap.xml` | the robots file points to `https://lookstar19.org/sitemap.xml` |
 | Headers | any page | CSP, `X-Frame-Options`, `Referrer-Policy`, etc. as on Vercel |
