@@ -6,7 +6,7 @@
 // 13 piksellik bir uyduda kaburga şeritleri ve 12 dilimli silindirler seçilmez (kaburgalar piksel altında kalır, panele renk olarak karışır).
 // Gerçek (NASA) modeli olan uydular yakınlaşınca SatModels'e bırakılır.
 import * as THREE from 'three';
-import { gltf } from './modeldoku.js';
+import { modelci } from './modeldoku.js';
 import { FAMILIES, FAMILY_KEYS, FAMILY_DIR } from './satfamilies.js';
 import { farGeometry } from './satfar.js';
 import { KODLU, kutuGeometrisi } from './satcoded.js';
@@ -69,9 +69,9 @@ export class SatInstancer {
     let sira = Promise.resolve();                                                      // modeller peş peşe gelir: her biri ayrı görevde hazırlanır, aralarında kare çizilebilir
     await Promise.all(anahtarlar.map(async (key) => {
       try {
-        const g = await gltf().loadAsync(FAMILY_DIR + key + '.glb');
+        const g = await modelci.ac(FAMILY_DIR + key + '.glb');
         await (sira = sira.then(() => new Promise((r) => setTimeout(r, 4))));
-        const geo = ilkAg(g.scene);
+        const geo = ilkAg(g);
         if (geo) this.aileKur(key, geo, farGeometry(geo));
       } catch (e) { /* sonraki turda yeniden */ }
     }));

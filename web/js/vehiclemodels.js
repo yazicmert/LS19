@@ -36,7 +36,7 @@ export class VehicleModels {
   // araç modelleri: istenen türler → { tür: sahne } (inmeyen tür yok)
   async fetchModels(kinds, tick = () => {}) {
     const M = {};
-    await Promise.all(kinds.map((k) => modelIndir(`${this.base}models/${k}.glb`)
+    await Promise.all(kinds.map((k) => modelIndir(`${this.base}models/${k}.glb`, { oncelik: 2 })
       .then((g) => { M[k] = g; tick(`${k}.glb`); }, () => tick(k + ' (yok)'))));
     return M;
   }

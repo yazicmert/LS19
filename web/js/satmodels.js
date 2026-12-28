@@ -3,14 +3,13 @@
 // yüklenir ve çizilir, aynı anda en fazla MAX_ON tane. Dosyalar meshopt ile sıkıştırıldı (tools: gltf-transform), dokular WebP.
 import * as THREE from 'three';
 import { MODELS, modelFor, showDist, MOON_MODELS } from './satcatalog.js';
-import { modelBirak, modelDoku, gltf } from './modeldoku.js';
-import { gzIndir } from './veriindir.js';
+import { modelBirak, modelIndir } from './modeldoku.js';
 export { MODELS, modelFor, showDist, MOON_MODELS };
 
 // KEEP: elde tutulan şablon · BIRAK_MS: uydular bu kadar süre çizilmezse hepsi GPU'dan atılır (8 şablon ~90, en ağırları ~320 MB; dosyalar tarayıcı önbelleğinden döner)
 const MAX_ON = 3, KEEP = 8, BIRAK_MS = 60e3;
 
-// Modeller gzip'li saklanır ve sunulur (models/sats/<anahtar>.glb.gz; tools/varliklar.mjs): meshopt verisi gzip'le ~%60 küçülür (veriindir.js açar).
+// Modeller gzip'li saklanır ve sunulur (models/sats/<anahtar>.glb.gz; tools/varliklar.mjs): meshopt verisi gzip'le ~%60 küçülür (model3b/glb.js açar).
 export class SatModels {
   // posFn(entry, t) -> ICRF konum (km) · entries: [{ uid, key, name }] (model eşleşen uydular)
   constructor(scene) {
@@ -28,8 +27,8 @@ export class SatModels {
     let c = this.cache.get(key);
     if (c) { c.used = performance.now(); return c; }
     c = { used: performance.now(), obj: null, err: null };
-    c.promise = gzIndir(`models/sats/${key}.glb.gz`).then((buf) => gltf().parseAsync(buf, 'models/sats/')).then(
-      (g) => { c.obj = this.prepare(g.scene, MODELS[key]); this.hata.delete(key); return c; },
+    c.promise = modelIndir(`models/sats/${key}.glb.gz`, { metalTavan: 0.4, oncelik: 1 }).then(         // ortam haritası yok: tam metal yüzeyler kapkara görünmesin
+      (g) => { c.obj = this.prepare(g, MODELS[key]); this.hata.delete(key); return c; },
       (e) => {
         c.err = e; this.cache.delete(key);
         const n = ((this.hata.get(key) || {}).n || 0) + 1; this.hata.set(key, { n, t: performance.now() + Math.min(300e3, 10e3 * 2 ** (n - 1)) });
@@ -45,7 +44,6 @@ export class SatModels {
       if (!o.isMesh) return; o.frustumCulled = false;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.side = THREE.DoubleSide;
     });
-    modelDoku(root, { metalTavan: 0.4 });                            // ortam haritası yok: tam metal yüzeyler kapkara görünmesin
     const pivot = new THREE.Group(), inner = new THREE.Group(); root.position.copy(cen).multiplyScalar(-1); inner.add(root); pivot.add(inner);
     pivot.scale.setScalar(md.size / 1000 / Math.max(size.x, size.y, size.z));
     if (md.rot) inner.rotation.set(...md.rot);

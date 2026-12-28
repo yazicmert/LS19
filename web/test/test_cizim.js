@@ -73,7 +73,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
 
 // ---------------------------------------------------------------- 5) uydu modelleri
 {
-  const THREE = await import('three'), { SatModels, MODELS } = await import('../js/satmodels.js');
+  const THREE = await import('three'), { SatModels, MODELS } = await import('../js/satmodels.js'); (await import('../js/model3b/yukle.js')).AYAR.aralik = []; globalThis.location ??= { search: '' };      // tek deneme = tek istek
   const gf = globalThis.fetch; let istek = 0; globalThis.fetch = async () => { istek++; throw new TypeError('Failed to fetch'); };
   const s = new SatModels(new THREE.Scene()), key = Object.keys(MODELS)[0], ev = []; s.onLoad = (e, k) => ev.push(k); s.setEntries([{ uid: 'e1', key, name: 'X' }]);
   const tara = async (d) => { s.lastScan = -1e9; s.update(0, [0, 0, 0], () => [0, 0, d]); await an(5); };
@@ -83,7 +83,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   check('bekleme dolunca yeniden denenir; ileti yinelenmez', istek === 2 && ev.join() === 'start,error', ev.join());
   await tara(1e6); await tara(0.01);
   check('uzaklaşıp yeniden yaklaşınca hemen yeniden denenir', istek === 3);
-  s.hata.get(key).t = 0; (await import('../js/modeldoku.js')).gltf().parseAsync = async () => ({ scene: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()) }); globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3])); await tara(0.01); await an(10);
+  s.hata.get(key).t = 0; (await import('../js/modeldoku.js')).modelci.ac = async () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()); globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3])); await tara(0.01); await an(10);
   check('ağ dönünce model çizilir ve hata kaydı silinir', s.active('e1') && !s.hata.size);
   const gn = performance.now; let ileri = 0; performance.now = () => gn.call(performance) + ileri; s.hideAll(); const once = s.cache.size; ileri = 61e3; s.hideAll(); performance.now = gn;
   check('uydular bir dakika çizilmezse model şablonları bellekten atılır', once === 1 && s.cache.size === 0);

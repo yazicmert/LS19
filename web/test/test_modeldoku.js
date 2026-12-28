@@ -1,5 +1,5 @@
 // Yüklenen 3B modellerde ve gök cisimlerinde doku kaybı olmaması (Node 20+): cd web && node test/test_modeldoku.js
-//  1) modelDoku: her malzemenin her dokusu anizotropi 8, metal tavanı; bütün GLTFLoader yolları bu işlevden geçer
+//  1) modelDoku: her malzemenin her dokusu anizotropi 8, metal tavanı; bütün model yolları bu işlevden geçer
 //  2) gezegen dokusu: inmeyen dosya önbellekte kalmaz, yeniden deneme yalnız eksik olanı ister
 //  3) KTX2 çeviricisi yanıt vermezse (WASM kurulamadı) yükleme asılı kalmaz: bekleyenlerin hepsi ve sonrakiler WebP yoluna düşer
 //  4) opak gök cismi gölgelendiricileri ton eşleme ve renk uzayı çevrimi yapar (dokusuz asteroit doğrusal değer yazıyordu: koyu)
@@ -34,7 +34,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const yollar = ['satmodels', 'vehiclemodels', 'ascentload', 'rocketviewer', 'asteroids', 'usermodel'].filter((f) => !/modelDoku\(|modelIndir\(/.test(rd(`../js/${f}.js`)));
   check('dokulu GLB yükleyen her modül modelDoku çağırır', !yollar.length, yollar.join(', '));
   const kuran = fs.readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js') && /new GLTFLoader\(/.test(rd('../js/' + f))).sort();
-  check('glTF yükleyici tek yerde kurulur (kullanıcının kendi modeli dışında)', kuran.join() === 'modeldoku.js,usermodel.js' && /modelIndir = async [^\n]*modelDoku\(/.test(rd('../js/modeldoku.js')), kuran.join());
+  check('modeller tek yükleyiciden gelir (model3b); GLTFLoader yalnız kullanıcının kendi modelinde', kuran.join() === 'usermodel.js' && fs.readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js') && /modelYukle\(/.test(rd('../js/' + f))).join() === 'modeldoku.js' && /modelIndir = async [^\n]*modelDoku\(/.test(rd('../js/modeldoku.js')), kuran.join());
 }
 {
   const istek = [], eski = THREE.TextureLoader.prototype.load; let bozuk = new Set(['h.webp']);

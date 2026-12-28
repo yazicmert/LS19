@@ -18,7 +18,7 @@ check('indirenler: Cloudflare denetimi (--site), CI (denetim, gecmis), npm run v
   /varliklar\.mjs indir --site/.test(rd('../../.github/workflows/cf-dogrula.yml')) && /varliklar\.mjs indir/.test(rd('../../.github/workflows/denetim.yml')) && /varliklar\.mjs indir/.test(rd('../../.github/workflows/gecmis.yml'))
   && /"varliklar": "node tools\/varliklar\.mjs indir"/.test(rd('../../package.json')) && /def varliklari_hazirla/.test(rd('../sunucu.py')) && /sunucu\.py --varliklar/.test(rd('../../Dockerfile')));
 check('uydu modelleri .glb.gz: tarayıcı gzip imzasına bakıp DecompressionStream ile açar',
-  /gzIndir\(`models\/sats\/\$\{key\}\.glb\.gz`\)/.test(rd('../js/satmodels.js')));
+  /modelIndir\(`models\/sats\/\$\{key\}\.glb\.gz`,/.test(rd('../js/satmodels.js')) && /0x1f[\s\S]*0x8b[\s\S]*DecompressionStream\('gzip'\)/.test(rd('../js/model3b/glb.js')));
 { const { gzIndir, indir } = await import('../js/veriindir.js'), zlib = await import('node:zlib'), gf = globalThis.fetch, veri = Buffer.from('glTF ağ'); let g, durum = 200;
   globalThis.fetch = async () => new Response(g, { status: durum }); const al = async (b) => { g = b; return Buffer.from(await gzIndir('x')).equals(veri); };
   check('gzip\'li dosya açılır; sunucunun kendisinin açtığı gövde olduğu gibi kalır', await al(zlib.gzipSync(veri)) && await al(veri));

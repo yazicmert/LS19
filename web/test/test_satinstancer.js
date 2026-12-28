@@ -114,8 +114,8 @@ check('seen: görüş alanı kenarının hemen dışında pay kadar görünür',
 
 // inmeyen aile: uyduları genel gövdeyle (o da yoksa kutuyla) çizilir; sonraki turda asıl model gelir, hazır bildirimi bir kez
 {
-  const asil = GLTFLoader.prototype.loadAsync, ic = SatInstancer.prototype.loadAll; let kapali = new Set(['starlink_v2']), istek = [];
-  GLTFLoader.prototype.loadAsync = async (u) => { const k = /([^/]+)\.glb$/.exec(u)[1]; istek.push(k); if (kapali === 'hepsi' || kapali.has(k)) throw new Error('ağ'); const s = new THREE.Scene(); s.add(new THREE.Mesh(fams.get(k))); return { scene: s }; };
+  const { modelci } = await import('../js/modeldoku.js'), asil = modelci.ac, ic = SatInstancer.prototype.loadAll; let kapali = new Set(['starlink_v2']), istek = [];
+  modelci.ac = async (u) => { const k = /([^/]+)\.glb$/.exec(u)[1]; istek.push(k); if (kapali === 'hepsi' || kapali.has(k)) throw new Error('ağ'); const s = new THREE.Scene(); s.add(new THREE.Mesh(fams.get(k))); return s; };
   SatInstancer.prototype.loadAll = async () => {}; const yeni = () => { const I = new SatInstancer(new THREE.Scene()); I.hazir = 0; I.onReady = () => { I.hazir++; }; I.loadAll = ic; return I; };
   const I = yeni(); I.setFamilies(['starlink_v2', 'oneweb']); await I.loadAll([]);
   check('eksik aile: uydusu genel gövdeyle çizilir (görünmez kalmaz)', FAMILY_KEYS[I.famOf[0]] === 'bus' && FAMILY_KEYS[I.famOf[1]] === 'oneweb' && I.sizeOf('starlink_v2') === I.sizeOf('bus'));
@@ -127,7 +127,7 @@ check('seen: görüş alanı kenarının hemen dışında pay kadar görünür',
   check('hiçbiri inmezse iki tur da sessizce biter, nokta kipi sürer', !J.ready && J.hazir === 0);
   kapali = new Set(['bus']); const K = yeni(); K.setFamilies(['bus']); await K.loadAll([]); const kutu = K.fam.get('bus').yedek;
   kapali = new Set(); await K.loadAll([]); check('genel gövde inmezse kutu; sonra gelen asıl model kutunun yerini alır (eski örnekler kaldırılır)', kutu && !K.fam.get('bus').yedek && K.group.children.length === 2 * K.fam.size);
-  GLTFLoader.prototype.loadAsync = asil; SatInstancer.prototype.loadAll = ic;
+  modelci.ac = asil; SatInstancer.prototype.loadAll = ic;
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }
