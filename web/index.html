@@ -148,6 +148,7 @@
 <link rel="modulepreload" href="js/linalg.js">
 <link rel="modulepreload" href="js/halo.js">
 <link rel="modulepreload" href="js/girdi.js">
+<link rel="modulepreload" href="js/rastgele.js">
 <link rel="modulepreload" href="js/adres.js">
 <link rel="modulepreload" href="js/aytext.js">
 <link rel="modulepreload" href="js/rockets.js">
@@ -747,7 +748,7 @@
           <div class="frow"><label for="cfgMt">Tür</label>
             <select id="cfgMt"><option value="LLO">Alçak dairesel yörünge (LLO)</option><option value="HALO">Halo / NRHO (sonra LLO)</option></select></div>
           <div class="frow" id="rowHalo"><label for="cfgHp">Halo</label>
-            <select id="cfgHp"><option value="NRHO92">NRHO 9:2 (L2 güney, Artemis)</option><option value="L2S13">L2 güney halo (Az 13.000 km)</option><option value="L1N10">L1 kuzey halo (Az 10.000 km)</option></select>
+            <select id="cfgHp"><option value="NRHO92">NRHO 9:2 (L2 güney, Gateway)</option><option value="L2S13">L2 güney halo (Az 13.000 km)</option><option value="L1N10">L1 kuzey halo (Az 10.000 km)</option></select>
             <label class="inl">Tur <input id="cfgHr" type="number" data-tam min="1" max="6" step="1"></label></div>
           <div class="frow3">
             <label>LLO irtifa<span><input id="cfgLh" type="number" min="30" max="500" step="5"> km</span></label>
@@ -766,6 +767,7 @@
           <button data-date="2026-10-13">Ekim 2026</button>
         </div>
         <div id="designInfo" class="dinfo"></div>
+        <p id="ayYor" class="note" role="status" hidden></p>
         <div id="wxBox" class="wx" aria-live="polite"></div>
         <details id="ayWinBox" class="adv"><summary>Fırlatma penceresi araçları</summary>
         <h3>Günlük fırlatma penceresi</h3>
@@ -846,6 +848,7 @@
           <h3>Canlı efemeris</h3>
           <table id="ephtable" class="tbl"><tbody></tbody></table>
           <p class="note">Güneş, sekiz gezegen, Plüton, Dünya ve Ay burada kütle çekimiyle birlikte entegre ediliyor; JPL DE440 yalnız başlangıç durumunu veriyor. Dünya ile Ay ortak kütle merkezleri etrafında bu kuvvetlerle dönüyor. Ay'ın dönüşü Dünya ve Güneş torklarından Euler denklemleriyle hesaplanıyor; Dünya'nın yönelimi IAU 2006/2000A modeliyle. "DE440 farkı" satırları hesaplanan değerin resmi efemeristen ne kadar saptığını gösterir.</p>
+          <p class="note">Ağır doğrulama hesapları burada koşmaz: <a href="https://github.com/yazicmert/LS19/tree/main/ispat" target="_blank" rel="noopener">kendi bilgisayarında çalıştır (GitHub)</a></p>
           <p class="note">UTC, 1972'den önce ve gelecekte artık saniyeler bilinmediğinden yaklaşıktır: Dünya'nın dönüş zamanından 1969'da ~2 s, 1850'de ~33 s, 2149'da ~76 s sapar. Hesaplar TDB ile yapılır, etkilenmez.</p>
         </div>
       </div>
@@ -864,6 +867,7 @@
         </details>
         <details id="ayMcBox" class="adv"><summary>Dağılım denemesi (Monte Carlo)</summary>
         <p class="note">Tek uçuş şansa bağlı olabilir. Burada aynı görev tohumlu hatalarla defalarca uçurulur: TLI kesme hatası rota düzeltmelerini, seyrüsefer hataları (IMU, iniş radarı, arazi göreli seyrüsefer) inişi değiştirir. Sonuç, seçili güdüm ve aracın ne kadar güvenilir olduğunu gösterir. Canlı uçuş etkilenmez.</p>
+        <p class="note">Ağır doğrulama hesapları burada koşmaz: <a href="https://github.com/yazicmert/LS19/tree/main/ispat" target="_blank" rel="noopener">kendi bilgisayarında çalıştır (GitHub)</a></p>
         <div class="frow3">
           <label>Uçuş sayısı<span><select id="mcN"><option value="20">20</option><option value="50" selected>50</option><option value="100">100</option></select></span></label>
           <label>TLI kesme 1σ<span><input id="mcTli" type="number" data-sinir="uyar" min="0" max="10" step="0.5" value="1"> m/s</span></label>
@@ -943,6 +947,8 @@
             </div>
             <p id="lgFormMsg" class="note" role="status" aria-live="polite" hidden></p>
             <div class="frow"><label for="lgDir">Yön</label><select id="lgDir"><option value="x">İki cismi birleştiren doğru (x)</option><option value="y">Yörünge yönü (y)</option><option value="z">Yörünge düzlemine dik (z)</option></select></div>
+            <div class="frow"><label class="chk"><input id="lgTut" type="checkbox"> Düzenli düzeltme yap</label><label id="lgAraRow" class="inl" hidden>her <input id="lgAra" type="text" inputmode="decimal" autocomplete="off" aria-label="Düzeltme aralığı (gün)"> günde bir</label></div>
+            <p id="lgTutNot" class="note" hidden></p>
             <div class="daterow"><button id="lgRun" class="primary sm" type="button">Bırak ve izle</button></div>
             <div id="lgVerdict" class="verdict info" role="status" aria-live="polite" hidden>
               <div id="lgVT" class="vt"></div>
@@ -951,14 +957,15 @@
               <table id="lgVTbl" class="tbl ayres"><tbody></tbody></table>
             </div>
             <canvas id="lgDist" class="chart" role="img" aria-label="Noktaya uzaklığın zamanla değişimi (logaritmik)" hidden></canvas>
-            <p id="lgDistNote" class="note" hidden>Noktaya uzaklık (logaritmik). Kararsız noktada başta düz bir çizgi: üstel büyüme. Kesikli çizgi doğrusal kuramın öngörüsü, noktalı turuncu çizgi noktanın yakını sayılan sınır.</p>
+            <p id="lgDistNote" class="note" hidden></p>
+            <p class="note">Ağır doğrulama hesapları burada koşmaz: <a href="https://github.com/yazicmert/LS19/tree/main/ispat" target="_blank" rel="noopener">kendi bilgisayarında çalıştır (GitHub)</a></p>
             <div class="stepnav"><button class="primary sm" type="button" data-lggo="4">Devam: Halo yörüngeleri</button></div>
           </div>
         </li>
         <li class="step" data-lgstep="4">
           <button class="sh" type="button" aria-expanded="false" aria-controls="lgSb4"><span class="sn">4</span><span class="st">Halo yörüngeleri</span><span class="ss" id="lgSum4"></span></button>
           <div class="sb" id="lgSb4">
-            <p class="stepsub">L1 ve L2 kararsızdır ama çevrelerinde kapalı yörüngeler vardır: araç noktanın çevresinde döner, az yakıtla orada tutulur. Artemis için seçilen bekleme yörüngesi NRHO, L2 ailesindendir. Yalnız Dünya–Ay.</p>
+            <p class="stepsub">L1 ve L2 kararsızdır ama çevrelerinde kapalı yörüngeler vardır: araç noktanın çevresinde döner, az yakıtla orada tutulur. Gateway istasyonu için seçilen bekleme yörüngesi NRHO, L2 ailesindendir. Yalnız Dünya–Ay.</p>
             <div class="chips" id="lgFam" role="radiogroup" aria-label="Halo ailesi"><button class="chip" type="button" data-lgfam="1">L1 kuzey</button><button class="chip" type="button" data-lgfam="2">L2 güney</button><button class="chip" type="button" data-lgfam="nrho">NRHO 9:2</button></div>
             <div id="lgAzRow" class="frow"><label for="lgAz">Az</label><input id="lgAz" type="range" min="2000" max="34000" step="1000" aria-label="Düzleme dik genlik (km)"><span id="lgAzVal" class="k"></span></div>
             <div class="chips" id="lgProj" role="radiogroup" aria-label="İzdüşüm"><button class="chip" type="button" data-lgproj="xy">Üstten (x–y)</button><button class="chip" type="button" data-lgproj="xz">Yandan (x–z)</button><button class="chip" type="button" data-lgproj="yz">Önden (y–z)</button></div>

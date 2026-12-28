@@ -10,6 +10,7 @@
     "varliklar": "node tools/varliklar.mjs indir",
     "lint": "eslint",
     "sadelik": "node tools/sadelik.mjs",
+    "ispat": "node ispat/1-cozucu.mjs && node ispat/2-nbody.mjs && node ispat/3-alcak-yorunge.mjs && node ispat/4-lagrange.mjs && node ispat/5-inis.mjs",
     "test": "node tools/testler.mjs",
     "test:seq": "cd web && for t in test/test_*.js; do echo \"== $t\"; out=$(node \"$t\" 2>&1) || { echo \"$out\" | grep -v '^TAMAM' | tail -30; exit 1; }; done && echo 'Tüm testler geçti'",
     "test:quick": "cd web && node test/test_deflect.js && node test/test_api.js",

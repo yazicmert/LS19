@@ -2,6 +2,7 @@
 // (Güneş/Ay/Dünya konumları, Ay yönelimi, IAU kutbu, Dünya–Ay kütle merkezi; başvuru değerlerine göre farklar).
 import * as E from './engine.js';
 import * as EO from './earth.js';
+import { mm, R1, R3 } from './vec3.js';
 import { etOf } from './live.js';
 import { BODIES, IS, IE, IM } from './ephem.js';
 import { sunElevationAtSite } from './design.js';
@@ -19,10 +20,7 @@ export const dms = (as) => { const a = Math.round(Math.abs(as) * 10) / 10, d = M
 const mv = E.mv;
 // 3-1-3 Euler (φ, θ, ψ) -> ICRF->PA matrisi (DE440 PCK kuralı, ephem.paEuler'in tersi)
 function paFromEuler([phi, th, psi]) {
-  const Rz = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[c, s, 0], [-s, c, 0], [0, 0, 1]]; };
-  const Rx = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, s], [0, -s, c]]; };
-  const mm = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
-  return mm(mm(Rz(psi), Rx(th)), Rz(phi));
+  return mm(mm(R3(psi), R1(th)), R3(phi));
 }
 // iki dönüş matrisi arasındaki açı (küçük açılarda hassas: çarpık-simetrik kısımdan)
 function rotAngle(A, B) {
@@ -70,7 +68,7 @@ export class FlightTools {
     const fx = (x) => (x > 0 ? fmtUs(x, 2).replace('e+', '·10^').replace('e-', '·10^−') : '—');
     const sup = (t) => t.replace(/\^(−?)(\d+)/, (m, sg, d) => (sg ? '⁻' : '') + d.split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join(''));
     const rows = [['Dünya', f.earth, f.earthEff], ['Ay', f.moon, f.moonEff], ['Güneş', f.sun, f.sunEff], ['Gezegenler (toplam)', null, f.planets],
-      ['Dünya J2 (basıklık)', null, f.earthJ2], ['Ay J2/C22 (şekil)', null, f.moonFig], ['İtki', null, f.thrust]];
+      ['Dünya J2 (basıklık)', null, f.earthJ2], ['Ay\'ın düzensiz çekimi (GRAIL)', null, f.moonFig], ['İtki', null, f.thrust]];
     const eff = rows.map((r) => r[2] || 0), top = Math.max(...eff.slice(0, 3)), tb = $('#forcetable tbody');
     setText($('#forceFrame'), `Baskın cisim: ${f.frame === 'M' ? 'Ay' : 'Dünya'} · Ay'a ${fmt(f.moonDist, 0)} km, Dünya'ya ${fmt(f.earthDist, 0)} km · çözücü: ${s.nbody ? 'N-cisim (tek çerçeve)' : 'etki küresi (iki merkez cisim)'}`);
     let S = tb._force;

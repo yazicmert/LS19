@@ -4,6 +4,7 @@
 // Uygulama kodu dosyaları eski yollarından okur (web/textures/…, web/models/…): paketler açılınca dosyalar yerlerine konur.
 //
 //   node tools/varliklar.mjs indir [--site]   paketleri indirip açar (yerelde eşleşen dosyalar varsa indirmez). --site: yalnız siteye gidenler
+//                                            --grup <ad>: yalnız o paket (ör. cekirdek: JPL çekirdekleri, ispat/ betikleri için).
 //                                            (Cloudflare derlemesi). Önce github.com indirme adresi, olmazsa GitHub API (GITHUB_TOKEN varsa onunla).
 //   node tools/varliklar.mjs denetle [--site] yerel dosyalar bildirimle aynı mı (eksik / farklı dosyaları sayar; değilse çıkış kodu 1)
 //   node tools/varliklar.mjs paketle         yerel dosyalardan bildirimi yeniden yazar ve paketleri .varliklar/ içine üretir.
@@ -63,7 +64,11 @@ function tara(g) {
 const paketAdi = (g, dosyalar) => `${g.ad}-${sha(Object.entries(dosyalar).map(([p, h]) => `${p}\0${h}\n`).join('')).slice(0, 12)}.tar`;
 
 export function oku() { return JSON.parse(fs.readFileSync(BILDIRIM, 'utf8')); }
-const secili = (b, site) => Object.entries(b.paketler).filter(([, pk]) => !site || pk.site);
+const secili = (b, site) => {
+  const k = process.argv.indexOf('--grup'), grup = k > 0 ? process.argv[k + 1] : null;
+  if (k > 0 && !b.paketler[grup]) throw new Error(`--grup: ${Object.keys(b.paketler).join(' | ')}`);
+  return Object.entries(b.paketler).filter(([g, pk]) => (grup ? g === grup : !site || pk.site));
+};
 
 // yerel dosyaların bildirimle karşılaştırması: { eksik: [...], farkli: [...] }
 function karsilastir(pk) {
@@ -241,6 +246,6 @@ async function yukle() {
 const [kmt, ...arg] = process.argv.slice(2), site = arg.includes('--site');
 const isler = { paketle: async () => paketle(), indir: () => indir(site), yukle, denetle: async () => { if (!denetle(site, arg.includes('--sessiz'))) process.exitCode = 1; } };
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (!isler[kmt]) { console.log('kullanım: node tools/varliklar.mjs indir [--site] | denetle [--site] | paketle | yukle'); process.exit(2); }
+  if (!isler[kmt]) { console.log('kullanım: node tools/varliklar.mjs indir [--site | --grup <ad>] | denetle [--site | --grup <ad>] | paketle | yukle'); process.exit(2); }
   isler[kmt]().catch((e) => { console.error('HATA:', e.message); process.exit(1); });
 }

@@ -7,11 +7,10 @@
 //   · Yükseklik: zeminin kabartmasından (padground.js groundAt) + Dünya eğriliği.
 // Saf yardımcılar (naturePolygons, inPolygon, scatter, rng) Node'da sınanır: test/test_padground.js.
 import { padXZ, padLL, ringArea } from './osmbuildings.js';
+import { uniform } from './rastgele.js';
 
 export const TREE_R = 4500, MAX_TREES = 24000, MAX_BUSHES = 14000;
 const R_E = 6378137;
-// tohumlu sözde rastgele (mulberry32)
-export function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // MVT katmanı → çokgenler { kind: 'wood'|'scrub'|'wetland'|'water', outer, holes } (rampa çerçevesi, m: [doğu, güney])
 export function naturePolygons(layers, tile, site) {
   const out = [], take = (layer, kindOf) => {
@@ -37,7 +36,7 @@ export const inPolygon = (x, z, p) => inRing(x, z, p.outer) && !p.holes.some((h)
 // bitki yerleşimi: her çokgende alanına ve rampaya uzaklığına göre nokta; { x, z, s (0..1 boy), v (ton), kind }
 const SPACING = { wood: 7, scrub: 6, wetland: 22 };
 export function scatter(polys, seed = 1, { radius = TREE_R } = {}) {
-  const R = rng(seed), out = [];
+  const R = uniform(seed), out = [];
   for (const p of polys) {
     const sp = SPACING[p.kind]; if (!sp) continue;
     const xs = p.outer.map((q) => q[0]), zs = p.outer.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);

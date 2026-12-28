@@ -21,17 +21,17 @@ function jacobian(miss, dv, F) {
   }
   return J;
 }
-// miss(dv) = 0'ı Newton ile çöz → [dv, F]. damped: geri izlemeli (backtracking), büyük bozulmalarda da yakınsasın
-function newton(miss, dv, iters, damped) {
+// miss(dv) = 0'ı Newton ile çöz → [dv, F]. Geri izlemeli (backtracking): büyük bozulmalarda da yakınsasın
+function newton(miss, dv) {
   let F = miss(dv);
-  for (let it = 0; it < iters; it++) {
+  for (let it = 0; it < 30; it++) {
     if (!F.every(Number.isFinite)) { F = [1e9, 0, 0]; break; }
     if (norm(F) < TOL) break;
     let step = solve3(jacobian(miss, dv, F), F).map((x) => -x);
     const sn = norm(step);
     if (sn > 0.05) step = scale(step, 0.05 / sn);
     let lam = 1.0, dvN = add(dv, step), FN = miss(dvN);
-    while (damped && (!FN.every(Number.isFinite) || norm(FN) > norm(F)) && lam > 1 / 64) {
+    while ((!FN.every(Number.isFinite) || norm(FN) > norm(F)) && lam > 1 / 64) {
       lam /= 2; dvN = add(dv, scale(step, lam)); FN = miss(dvN);
     }
     dv = dvN; F = FN;
@@ -102,18 +102,18 @@ export class MissionMcc {
     const [r, v] = ref(t);
     if (mode !== 'peri') return { mode, t, r };
     const { t_P } = this.D.ARRIVAL, rs = sub(r, E.moonPos(t)), vs = sub(v, E.moonVel(t));
-    const eksen = this.compat ? mtv(E.moonIcrfToMe(t_P), [0, 0, 1]) : unit(cross(vs, cross(rs, vs)));
+    const eksen = unit(cross(vs, cross(rs, vs)));
     const olc = (a, b) => periTargets(a, b, t, eksen, t_P);
     return { mode, t, r, olc, T0: olc(rs, vs) };
   }
-  // sStart: yakışın başladığı durum → [dv, F]. Python uyumunda sönümsüz Newton, 12 yineleme
+  // sStart: yakışın başladığı durum → [dv, F].
   mccSolve(sStart, { mode, t, r, olc, T0 }, dv0) {
     const end = (dv) => { const Q = this.flyBurn(sStart, this.veh.clone(), dv); Q.runUntil(t); return Q.s; };
     const miss = { pos: (dv) => sub(end(dv).geo()[0], r), peri: (dv) => sub(olc(...end(dv).seleno()), T0) };
-    const ilk = newton(miss[mode], dv0 ? dv0.slice() : [0, 0, 0], this.compat ? 12 : 30, !this.compat);
-    if (this.compat || mode !== 'peri' || norm(ilk[1]) < TOL) return ilk;
+    const ilk = newton(miss[mode], dv0 ? dv0.slice() : [0, 0, 0]);
+    if (mode !== 'peri' || norm(ilk[1]) < TOL) return ilk;
     // büyük sapma: önce iyi koşullu konum hedeflemesi, sonra periselen hedeflemesi
-    const [dvP] = newton(miss.pos, [0, 0, 0], 30, true), son = newton(miss.peri, dvP, 30, true);
+    const [dvP] = newton(miss.pos, [0, 0, 0]), son = newton(miss.peri, dvP);
     return norm(son[1]) < norm(ilk[1]) ? son : ilk;
   }
 }

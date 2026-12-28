@@ -18,6 +18,7 @@ import { findDeparture } from './designtransfer.js';
 import { doiDv, pdiDv, sizeLander } from './designvehicle.js';
 
 const { add, sub, scale, dot, cross, norm, unit } = E;
+const NRI_PAY = 0.05;                             // km/s: aracın yakıt payının (%3 + 20 m/s) rahatça karşıladığı NRI artışı
 const byDv = (a, b) => a.dv - b.dv, byCost = (a, b) => a.cost - b.cost;
 
 // ---------------------------------------------------------------- halo ve takvim
@@ -128,9 +129,9 @@ export function* designHalo(K, tFrom, log) {
   const S = new ArrivalSearch(K, H, dep, ref), arr = yield* S.refine(yield* S.find(log));
   log(`Halo varışı: ${E.utcString(arr.tA)} (faz ${fmt(arr.f, 3)}), NRI ~${fmt(arr.dv * 1000, 0)} m/s, eğim ${arr.inc}°, halo'da ~${fmt((dep.tD - arr.tA) / Ts, 2)} tur`, 0.5); yield;
   const skRes = (preset.by === 'period' ? 0.002 : 0.010) * (revs + 1);             // istasyon tutma payı (km/s)
-  sizeLander(K, arr.dv + skRes + dep.dv1 + dep.dv2, log);
-  const { sol, opt, chain } = yield* phaseToLaunch(K, log, {
-    t: arr.tA, x0: arr.x, incT: arr.inc,
+  const boyutla = (nri) => sizeLander(K, nri + skRes + dep.dv1 + dep.dv2, log);
+  const fazla = (t, x0) => phaseToLaunch(K, log, {
+    t, x0, incT: arr.inc,
     frac: (it) => Math.min(0.95, 0.55 + it * 0.04),
     // varış halo boyunca kayabilir: halo ve iniş zamanlaması sabit kalır
     window: (tA) => [ref.t0 + 3600 - tA, Math.min(ref.tNri + (arr.fLim + 0.05) * Ts, dep.tD - 0.15 * Ts) - tA],
@@ -140,6 +141,17 @@ export function* designHalo(K, tFrom, log) {
     },
     report: (it, o) => `Fazlama ${it + 1}: fırlatma ${E.utcString(o.t_launch)}, azimut ${fmt(o.az, 1)}°, varış kaydırma ${fmt(o.delta / 60, 2)} dk`,
   });
+  // Fazlama varışı halo boyunca kaydırınca NRI Δv'si değişir; payı aşan artışta iniş aracının yakıtı yeni değerle baştan hesaplanır (yoksa inişte yakıt biter)
+  let nri = arr.dv; boyutla(nri);
+  let faz = yield* fazla(arr.tA, arr.x);
+  for (let k = 0; k < 3; k++) {
+    const yeni = S.nriDv(faz.sol.t_P, faz.sol.xArr);
+    if (yeni < nri + NRI_PAY) break;
+    log(`  fazlamadan sonra NRI ${fmt(yeni * 1000, 0)} m/s; araç yeniden boyutlandırılıyor`, 0.9); yield;
+    nri = yeni; boyutla(nri);
+    faz = yield* fazla(faz.sol.t_P, faz.sol.xArr);
+  }
+  const { sol, opt, chain } = faz;
   return {
     profile: 'HALO',
     TLI: tliRecord(sol),
