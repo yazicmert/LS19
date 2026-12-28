@@ -43,4 +43,7 @@ check('süzgeçler: "?" ile biten işletmeci seçilebilir, sayısı listeyle ayn
 check('arama: yerel kısa adla ("Yuanxin") ve İngilizce adla ("SSST") aynı işletmeci', Q({ q: 'Yuanxin WK' }).count > 0 && Q({ q: 'Yuanxin WK' }).count === Q({ q: 'SSST' }).count);
 check('kayıt: etkin kümede olmayan numara null', satRecordOf(I, '999999') === null);
 check('yörünge bölgesi sınırları', regimeOf(400, 1999, 0.1, 100) === 'LEO' && regimeOf(35700, 35900, 0.003, 1436) === 'GEO' && regimeOf(36000, 36500, 0.006, 1470) === 'HIGH' && regimeOf(500, 39900, 0.74, 718) === 'HEO');
+// alet bölümü görselli aletleri öne alır (components/Instruments.jsx); Rosetta'nın notu "ilk on biri yörünge aracında" diyor: öne geçen hepsi o on birden olmalı
+const ros = JSON.parse(fs.readFileSync(new URL('../data/uydu-alet.json', import.meta.url))).find((x) => x.key === 'rosetta').a;
+check('aletler: görselliler öne alınınca Rosetta notundaki "ilk on bir" bozulmaz', ros.every((a, i) => i < 11 || !(a.g || a.o)));
 console.log(hata ? `\n${hata} hata` : '\nUydu denetimleri geçti'); process.exit(hata ? 1 : 0);

@@ -632,7 +632,7 @@ const T = {
       noteMol: 'Argument of perigee is set to 270° (apogee over the northern hemisphere), as for a Molniya orbit.',
     },
     olc: { title: 'What it measured', band: 'The pale band shows the uncertainty (1σ).', source: 'Source', csv: 'Download the data (CSV)', keys: 'Chart; the left and right arrow keys read out the values, Page Up and Page Down move faster.', hint: 'Touch the chart or move over it to read the values.' },
-    alt: { title: 'What it carries', how: { title: 'How does it measure?', play: 'Play', stop: 'Stop', note: 'This shows the principle; sizes and colours are not real.',
+    alt: { title: 'What it carries', how: { title: 'How does it measure?', play: 'Play', stop: 'Stop', note: 'The diagrams show the principle; their sizes and colours are not real.',
       on: { filter: 'Filters', detector: 'Detector', slit: 'Slit', grating: 'Grating', colours: 'Colours', brightness: 'Brightness', shutters: 'Shutters', spectra: 'Spectra', plain: 'Without grating', spread: 'With grating', warm: 'Warm', telescope: 'Telescope', guide: 'Guide star' },
       kind: {
         kamera: 'The detector only counts light; it does not see colour. So the camera takes one picture through each filter, and the pictures are combined into one afterwards.',
@@ -1638,7 +1638,7 @@ const T = {
       noteMol: 'Yerberi açısı 270° alındı (yeröte kuzey yarıkürede), Molniya yörüngelerindeki gibi.',
     },
     olc: { title: 'Ne ölçtü', band: 'Açık renkli kuşak ölçümün belirsizliği (1σ).', source: 'Kaynak', csv: 'Veriyi indir (CSV)', keys: 'Grafik; sol ve sağ ok tuşları değerleri okur, Page Up ve Page Down daha hızlı ilerler.', hint: 'Değerleri okumak için grafiğe dokun ya da üzerinde gezin.' },
-    alt: { title: 'Taşıdığı aletler', how: { title: 'Nasıl ölçer?', play: 'Oynat', stop: 'Durdur', note: 'Çalışma ilkesini gösterir; boylar ve renkler gerçek değildir.',
+    alt: { title: 'Taşıdığı aletler', how: { title: 'Nasıl ölçer?', play: 'Oynat', stop: 'Durdur', note: 'Şemalar çalışma ilkesini gösterir; boyları ve renkleri gerçek değildir.',
       on: { filter: 'Süzgeçler', detector: 'Algılayıcı', slit: 'Yarık', grating: 'Kırınım ağı', colours: 'Renkler', brightness: 'Parlaklık', shutters: 'Kapaklar', spectra: 'Tayflar', plain: 'Ağ yokken', spread: 'Ağ varken', warm: 'Ilık', telescope: 'Teleskop', guide: 'Kılavuz yıldız' },
       kind: {
         kamera: 'Algılayıcı yalnız ışığı sayar, renk görmez. Bu yüzden kamera her süzgeçle ayrı bir kare çeker, kareler sonradan tek görüntüde birleşir.',
