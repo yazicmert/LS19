@@ -7,7 +7,7 @@ import { zoomOf } from '@/lib/modelzoom';
 
 const RETRY = { en: 'Try again', tr: 'Yeniden dene' };
 // keepMaterials: uydu modellerinin kendi renkleri (folyo, paneller) korunur; asteroitlerde dokusuz yüzey kaya grisine çevrilir
-// shape: GLB yerine ışık eğrisi modeli (src: /models/damit kovası, shape: asteroidin gösterimi; lib/damit.js)
+// shape: GLB yerine ışık eğrisi modeli (src: /models/damit kovası, shape: asteroidin gösterimi; lib/asteroit3b)
 // fill: gölgede kalan yüzler için güçlü dolgu ışığı (temsili uydu tipleri: anten yüzü de okunur kalsın)
 // olcu: { lang, unit } verilirse yazılan ölçü modelin kendi en uzun kenarıdır (metreyle çizilen modeller)
 // alet: uzay aracı aletinin dosya adı; yüzeyine malzemesinin deseni işlenir (lib/alet3b)

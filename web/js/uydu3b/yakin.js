@@ -7,7 +7,7 @@ import { MODELS, showDist } from './katalog.js';
 import { yonMatrisi } from './hesap.js';
 
 // KEEP: elde tutulan şablon · BIRAK_MS: uydular bu kadar süre çizilmezse hepsi GPU'dan atılır (8 şablon ~90, en ağırları ~320 MB; dosyalar tarayıcı önbelleğinden döner)
-const MAX_ON = 3, KEEP = 8, BIRAK_MS = 60e3;
+const MAX_ON = 3, KEEP = 8, BIRAK_MS = 60e3, MERKEZ = [0, 0, 0];
 
 // Modeller gzip'li saklanır ve sunulur (models/sats/<anahtar>.glb.gz; tools/varliklar.mjs): meshopt verisi gzip'le ~%60 küçülür (model3b/glb.js açar).
 export class SatModels {
@@ -91,8 +91,9 @@ export class SatModels {
       const p = posFn(o.e, t), p2 = posFn(o.e, t + 1); if (!p || !p2) { o.obj.visible = false; continue; }
       o.obj.visible = true;
       this.hideRadius = Math.max(this.hideRadius, Math.min(showDist(o.key), Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) + MODELS[o.key].size / 1000 * 3));
-      const c = o.e.center ? o.e.center(t) : [0, 0, 0];                  // başucu merkez cisimden dışa
-      yonMatrisi(this.M.elements, 0, p[0] - c[0], p[1] - c[1], p[2] - c[2], p2[0] - p[0], p2[1] - p[1], p2[2] - p[2], 1, eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]);
+      const m = o.e.center, c = m ? m(t) : MERKEZ, c2 = m ? m(t + 1) : MERKEZ;   // başucu ve uçuş yönü merkez cisme göre (Ay uydusunda Ay'ın kendi hızı sayılmaz)
+      const x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2];
+      yonMatrisi(this.M.elements, 0, x, y, z, p2[0] - c2[0] - x, p2[1] - c2[1] - y, p2[2] - c2[2] - z, 1, eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]);
       o.obj.position.setFromMatrixPosition(this.M); o.obj.quaternion.setFromRotationMatrix(this.M);
       if (!lead) lead = { p, o };
     }

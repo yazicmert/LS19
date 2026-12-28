@@ -114,6 +114,46 @@ Ortak dosyada değişiklik `web/` tarafında yapılır, sonra `cp web/js/model3b
 - Kadife parlaklığı (`sheen`; yalnız Ingenuity) ve ışık geçirgenliği (Artemis II, Perseverance) sitedeki çizicide yoktur; ortalama fark 255'te sırayla 1,85, 0,10 ve 0,07.
 - Kullanıcının yüklediği model `GLTFLoader` ile açılır (`usermodel.js`): dosyada ne olacağı bilinmez.
 
+## Asteroid çizimi (`asteroit3b/`)
+
+Asteroidlerin görünüşüyle ilgili her şey burada; veri, seçim ve kartlar değil (`asteroids.js`, `astui.js`). Simülatörde `web/js/asteroit3b/`, lookstar19.org'da `site/lib/asteroit3b/`.
+
+```js
+const g = new AsteroitGovde(scene); g.dizinIste();             // şekil dizinleri
+const sh = g.sekil('433', capKm, olculmus);                    // gerçek şeklin kaydı ya da null
+g.ciz({ sh, R, yer, gunes, et, donme });                       // her kare; model yaklaşınca iner, inene dek temsili kaya
+g.birak('433');                                                // bundan başkasını bellekten at
+```
+
+| Dosya | İşi |
+|---|---|
+| `index.js` (simülatör) | şekli bulma, indirme, çizme, bellekten atma; DAMIT kutbu ve fazı; şekli bilinmeyenler için temsili kaya |
+| `yuzey.js` (simülatör) | uzaktaki noktanın ve yakındaki yüzeyin gölgelendiricisi; dokulu ve düz yüzey aynı kaynaktan derlenir |
+| `sekil.js` (ikisinde birebir aynı) | DAMIT şeklini okuma, köşe normalleri |
+| `index.js` (site) | şekil dosyasının adresi ve biçimi, model kutusuna (`model3b`) verilen kaya görünüşü |
+
+- Şeklin sırası: NASA PDS (uzay aracı, radar), sonra DAMIT (ışık eğrisi), ikisi de yoksa temsili kaya. Temsili kaya herkeste aynıdır; kartta gerçek şekil diye yazılmaz.
+- `sekil.js` değişince: `cp web/js/asteroit3b/sekil.js site/lib/asteroit3b/`. Sınama: `test_asteroit3b.js`.
+
+## Uydu çizimi (`web/js/uydu3b/`)
+
+Her uydu nokta olarak başlar. Kameraya en yakın görünen 1500 uydu, ailesinin modeliyle çizilir; ekranda 13 pikselden küçük kalan uydu sade uzak sürümle ve 13 piksele büyütülerek gösterilir. Gerçek (NASA) modeli olan uyduya yaklaşınca o model iner ve aile modelinin yerini alır. Aynı anda en çok üç gerçek model çizilir, sekizi bellekte tutulur.
+
+| Dosya | İşi |
+|---|---|
+| `index.js` | giriş: `UyduCizimi` (`listeKur`, `guncelle`) ve nokta bulutunun uydu ayarı (`noktaAyari`) |
+| `tur.js` | giriş (Three.js istemez): aileler, gruplar, hangi uydunun hangi modeli alacağı |
+| `katalog.js`, `katalog_oto.js` | gerçek modeller: boy, yönelim, kaynak; ikincisini `tools/model/uydu.mjs` yazar |
+| `ornek.js` | aile modelleri (`InstancedMesh`), yakın/uzak sürüm seçimi |
+| `yakin.js` | gerçek modellerin inmesi, çizilmesi, bellekten bırakılması |
+| `uzakbicim.js` | aile modelinden uzak sürümün üretilmesi |
+| `kodlu.js` | kodla kurulan modeller (Tiangong, yedek gövde) |
+| `hesap.js` | kare başına hesap: konum, görünürlük, en yakınların seçimi, yönelim |
+
+- `web/js` içinden yalnız `index.js` ve `tur.js` içe aktarılır. Yörünge hesabı, listenin indirilmesi, seçim ve kartlar `satlayer.js` ile `sat*.js` dosyalarındadır.
+- Yeni aile `tur.js`'teki `FAMILIES`'e, yeni gerçek model `katalog.js`'e eklenir. Sınamalar: `test_uydu3b.js`, `test_satinstancer.js`, `test_satmodels.js`, `test_satfamilies.js`, `test_cizim.js`.
+- lookstar19.org'da ayrı bir kopyası yoktur: orada uydu modeli genel kutuyla (`site/lib/model3b/`) çizilir.
+
 ## Tek tek aletler (`site/public/alet/*.glb`)
 
 Uzay teleskoplarının ve küçük cisimlere giden araçların tek tek aletleri; git'te durur (31 model, 1,6 MB). Hangi alete ait olduğu, ne göründüğü ve kaynağı `site/data/uydu-alet.json` içinde `g` alanındadır (`t`: `n` NASA'nın modeli, `c` bizim çizim).

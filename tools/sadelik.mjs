@@ -20,7 +20,7 @@ export const MODULLER = [
   ['LS19: Dünya, Ay, zemin', /^web\/js\/(earth|earthlive|bodylod|siteterrain|planetbuild|gunes|tile\w+|tex\w+|modeldoku|model3b\/\w+|terrain\w*|bodyband|bodyshaders|clouds|bulutlar|weather|surface\w+|planets|osm\w+|mvt|padground|padtilework|kscmodels|meshmerge|mevsim\w*)\.js$/],
   ['LS19: fırlatma', /^web\/js\/(ascent\w*|launch\w*|rampabakis|rocket\w*|pad\w*|payload\w*|profilecompare)\.js$/],
   ['LS19: uydular', /^web\/js\/(uydu3b\/\w+|sat\w*|gpdata|gozlemci|gozlemyeri|yerara|passes|decay\w*|groundnet|user\w+|parlaklik|msis\w*|sky\w+|pointstore)\.js$/],
-  ['LS19: asteroit ve laboratuvar', /^web\/js\/(ast\w*|impact\w*|deflect\w*|keyhole|lab\w+|lagrange\w*|design\w*|intercept|brif\w+|kur\w+|kaynaklar)\.js$/],
+  ['LS19: asteroit ve laboratuvar', /^web\/js\/(ast\w*|asteroit3b\/\w+|impact\w*|deflect\w*|keyhole|lab\w+|lagrange\w*|design\w*|intercept|brif\w+|kur\w+|kaynaklar)\.js$/],
   ['LS19: sinema ve kayıt', /^web\/js\/(cine\w*|producer\w*|yapimci|exporter|exportui|gosterim)\.js$/],
   ['API ve yayın', /^(api|deploy)\//],
   ['Araçlar', /^tools\//],

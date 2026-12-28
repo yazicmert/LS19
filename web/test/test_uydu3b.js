@@ -51,6 +51,9 @@ const tara = async (u, km, ek) => { u.models.lastScan = -1e9; kare(u, km, ek); a
   await tara(u, sd * 0.5); const k = await tara(u, sd * 0.5, { aileler: false }); check('yerden bakışta gerçek model de çizilmez, noktası görünür', k === 0 && !u.models.active('e1')); }
 { const u = new U.UyduCizimi(new THREE.Scene()), mer = [3e5, 0, 0], e = { uid: 'mLRO', key: 'lro', name: 'LRO', m: {}, center: () => mer }, ek = { eye: [300000, 0, 1837.01], P: undefined, V: undefined, aileler: false, ekler: [e], yer: (x, t) => [3e5 + 1.6 * t, 0, 1837] };
   const g = await tara(u, 0, ek), o = u.models.on.get('mLRO'); check('uydu listesi yokken de Ay uydusunun modeli çizilir; başucu Ay\'a göre', g > 0 && !!o.obj && new THREE.Vector3(0, 1, 0).applyQuaternion(o.obj.quaternion).z > 0.999999); }
+{ const u = new U.UyduCizimi(new THREE.Scene()), ay = (t) => [3e5 + 0.4 * t, 0.9 * t, 0], e = { uid: 'mLRO', key: 'lro', name: 'LRO', m: {}, center: ay };                    // Ay da ilerliyor (~1 km/s), uydu ona göre +X'e uçuyor
+  await tara(u, 0, { eye: [300000, 0, 1837.01], P: undefined, V: undefined, aileler: false, ekler: [e], yer: (x, t) => { const m = ay(t); return [m[0] + 1.6 * t, m[1], 1837]; } });
+  const o = u.models.on.get('mLRO'), z = o.obj && new THREE.Vector3(0, 0, 1).applyQuaternion(o.obj.quaternion); check('Ay uydusunun uçuş yönü Ay\'a göredir (Ay\'ın kendi hızı karışmaz)', !!z && z.x > 0.999999, z && z.toArray().map((v) => v.toFixed(3)).join()); }
 
 // uzak sürümün kutuları: üçgenler dışa sarılı ve normalleriyle uyumlu (malzeme iki yüzlü: ters sarılan yüzün normali çevrilir, güneşli yüz karanlık çizilirdi)
 { const { farGeometry } = await import('../js/uydu3b/uzakbicim.js'), src = new THREE.SphereGeometry(1, 24, 16); src.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(3 * src.attributes.position.count).fill(0.7), 3));

@@ -16,7 +16,7 @@ const gorunur = (o, ekran, yakin = ekran) => { for (const g of gozler) if (g.o =
 Object.assign(globalThis, { document: { createElement: oge }, matchMedia: (q) => ({ matches: /reduced/.test(q) ? !!S.az : !!S.telefon, addEventListener() {}, removeEventListener() {} }), requestAnimationFrame: (f) => kuyruk.push(f), IntersectionObserver: Goz, ResizeObserver: class { constructor(f) { this.f = f; } observe() { this.f(); } disconnect() {} }, devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} });
 let ag = 200, istek = 0; globalThis.fetch = async (u) => { istek++; return ag === 200 ? new Response(oku('public' + u)) : new Response('x', { status: ag }); };
 
-const { parcalar, sinir, sekilModel, carp, yerlestir } = await import('../lib/model3b/sahne.js'), { modelKutusu, butce } = await import('../lib/model3b/izleyici.js'), { glbCoz } = await import('../lib/model3b/glb.js'), { AYAR } = await import('../lib/model3b/yukle.js'); AYAR.aralik = [];
+const { parcalar, sinir, carp, yerlestir } = await import('../lib/model3b/sahne.js'), { sekilModel } = await import('../lib/asteroit3b/index.js'), { modelKutusu, butce } = await import('../lib/model3b/izleyici.js'), { glbCoz } = await import('../lib/model3b/glb.js'), { AYAR } = await import('../lib/model3b/yukle.js'); AYAR.aralik = [];
 const ALET = fs.readdirSync(new URL('../public/alet/', import.meta.url)).filter((f) => f.endsWith('.glb')).map((f) => `/alet/${f}`);
 
 {

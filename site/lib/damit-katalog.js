@@ -1,4 +1,4 @@
-// doğrulanmış ışık eğrisi modelleri (data/damit.json; scripts/sekiller.mjs). Yalnız sunucuda: tarayıcıya giden kısım lib/damit.js
+// doğrulanmış ışık eğrisi modelleri (data/damit.json; scripts/sekiller.mjs). Yalnız sunucuda: tarayıcıya giden kısım lib/asteroit3b
 import data from '../data/damit.json';
 import kaynak from '../data/damit-kaynak.json';
 import { modelUrl } from './damit.js';

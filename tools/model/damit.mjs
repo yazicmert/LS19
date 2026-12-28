@@ -1,5 +1,5 @@
 // LS19 DAMIT asteroit şekilleri (DAMIT, CC BY 4.0):
-// web/models/ast/damit/damit_NNN.bin.gz + damit.json (js/asteroids.js okur, test/test_damit.js doğrular).
+// web/models/ast/damit/damit_NNN.bin.gz + damit.json (js/asteroit3b okur, test/test_damit.js doğrular).
 // LS19'un asteroit kümesindeki (SBDB: Dünya'ya yakınlar, ana kuşak H<13,5, Truvalılar H<13) her asteroit için DAMIT'teki en iyi model seçilir
 // (dışbükey olmayan > kalite > ölçeklenmiş boyut > yeni), ≤ 800 üçgene sadeleştirilir (meshoptimizer), hacim eşdeğeri yarıçap 1'e ölçeklenir,
 // int16/uint16 nicemlenip 60'lık parçalara bölünür. NASA PDS / Eyes modeli olan asteroitler (models/ast/katalog.json) atlanır.

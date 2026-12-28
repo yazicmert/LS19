@@ -30,7 +30,7 @@ const SF = await import('../js/uydu3b/tur.js'), { modelFor } = SF;
 const gp = JSON.parse(oku('test/fixtures/gp_active.json'));
 const gizli = gp.filter((o) => SF.FAMILIES[SF.familyOf(o)].cizilmez && modelFor(o.NORAD_CAT_ID, o.OBJECT_NAME, +o.MEAN_MOTION)).map((o) => o.OBJECT_NAME).filter((n) => !/^(ISS|CSS) \((?!ZARYA|TIANHE)/.test(n));
 check(`gerçek modeli olan ana uydu "çizilmez" aileye düşmez (ISS görünür) ${gizli.join()}`, !gizli.length && SF.familyOf({ OBJECT_NAME: 'ISS (ZARYA)' }) === 'iss' && !SF.FAMILIES.iss.cizilmez && SF.FAMILIES.iss.kod);
-const SL = satSrc(), TR = oku('js/tracker.js'), AS = oku('js/asteroids.js');
+const SL = satSrc(), TR = oku('js/tracker.js'), AS = oku('js/asteroids.js') + oku('js/asteroit3b/index.js') + oku('js/asteroit3b/yuzey.js');
 check('nokta boyu çizim oranıyla aynı sınırda (en çok 2)', [SL, AS].every((s) => (s.match(/window\.devicePixelRatio/g) || []).length === (s.match(/Math\.min\(window\.devicePixelRatio \|\| 1, 2\)/g) || []).length));
 check('yakın modeli çizilen uydunun işareti gizli; ardındaki uydunun adı yazılmaz', /sprite\.visible = !\(yerden && arkada\) && !\(this\.sats\.models/.test(TR) && /if \(adlar && !arkada\)/.test(TR) && /!this\.models\.active\('m' \+ m\.name\)/.test(SL));
 
