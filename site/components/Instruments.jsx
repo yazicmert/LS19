@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { t } from '@/lib/i18n';
 import { aletOf, offCatalog, olcu, acisal, yapanSirket, kaynakAdi } from '@/lib/aletler';
 import { ArrowOut } from '@/components/Icon';
-import AletModel from '@/components/AletModel';
+import ModelViewer from '@/components/ModelViewer';
 import Ilke from '@/components/Ilke';
 
 const Kaynak = ({ ad, href }) => <a href={href} rel="noopener">{ad}<ArrowOut size={11} /></a>;
@@ -20,8 +20,10 @@ function Model({ lang, ad, g, src }) {
   const { alt: S, cr: C } = t(lang), bizim = g.t === 'c';
   return (
     <>
-      <AletModel src={`/alet/${g.f}.glb`} label={S.viewer(ad)} loading={C.loading} error={C.error} hint={C.hint}
-        scaleLabel={bizim ? S.extent : ''} olcu={bizim ? { lang: lang === 'tr' ? 'tr-TR' : 'en-GB', unit: 'm' } : null} />
+      <div className="alt__3b">
+        <ModelViewer src={`/alet/${g.f}.glb`} keepMaterials fill yaw={0.5} label={S.viewer(ad)} loading={C.loading} error={C.error} hint={C.hint}
+          scaleLabel={bizim ? S.extent : ''} olcu={bizim ? { lang: lang === 'tr' ? 'tr-TR' : 'en-GB', unit: 'm' } : null} />
+      </div>
       <p className="alt__m">{g[lang]} {S.origin[g.t]} {g.s.map((u, i) => <span key={u}>{i ? ' · ' : ''}<Kaynak ad={kaynakAdi(src, u)} href={u} /></span>)}</p>
     </>
   );

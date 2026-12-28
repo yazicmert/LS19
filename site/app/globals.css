@@ -507,7 +507,8 @@ th[aria-sort] .th__sort { color: var(--cobalt); }
 .op .vz { max-width: 520px; margin: 0 auto; }
 .op__cap { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0 0; margin-top: 8px; border-top: 1px solid var(--hair); color: var(--ink-2); font-size: 14px; }
 .mv__stage canvas { display: block; width: 100%; height: 100%; }
-.mv__msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: var(--on-cobalt-2); font-family: var(--f-mono), monospace; font-size: 14px; }
+.mv__msg { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--on-cobalt-2); font-family: var(--f-mono), monospace; font-size: 14px; }
+.mv__msg p { margin: 0; }
 .mv__cap { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--hair); color: var(--ink-2); font-size: 14px; }
 .rec__why { margin: 18px 0 0; max-width: 80ch; font-size: 16px; }
 .rec__why strong { display: block; }
@@ -1081,9 +1082,7 @@ a.flag { text-decoration: none; }
 .alt li p { margin: 5px 0 0; }
 .alt li .alt__m, .alt__m { color: var(--ink-2); font-size: 14px; }
 .alt li .alt__d { font-size: 14px; font-weight: 600; }
-.alt__3b { margin: 12px 0 0; aspect-ratio: 1 / 1; }
-.alt__3b:has(.mv) { aspect-ratio: auto; }
-.alt__3b .mv { margin: 0; }
+.alt__3b { margin: 12px 0 0; }
 .alt__p { margin: 10px 0 0; font-size: 14px; line-height: 1.45; }
 .alt__p > div { margin-top: 6px; }
 .alt__p dt { color: var(--ink-2); }

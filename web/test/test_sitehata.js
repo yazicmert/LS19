@@ -192,7 +192,11 @@ await dene('görev yolu sahnesi: bitince araç ve tarih kalır, kilitli kamera c
 });
 await dene('3B modeller: yalnız başlatan parmak döndürür; telefonda sayfa modelin üstünden de kayar', async () => {
   const stil = oku('app/globals.css');
-  return ['ModelViewer', 'RocketStage3D'].every((n) => (oku(`components/${n}.jsx`).match(/!drag \|\| e\.pointerId !== drag\.id/g) || []).length === 2) && /\.mv__stage \{[^}]*touch-action: pan-y/.test(stil) && !/touch-action: none/.test(stil);
+  const { orbitDrag } = await import('../../site/lib/orbitDrag.js'), D = {}, el = { addEventListener: (n, f) => { D[n] = f; }, removeEventListener() {} }, v = orbitDrag(el), olay = (n, pointerId, x, target) => D[n]({ pointerId, clientX: x, clientY: 0, target });
+  olay('pointerdown', 9, 0, { closest: (s) => s === 'button' }); const dugme = v.drag === null;                                // "yeniden dene" düğmesine basmak sürükleme başlatmaz: tıklama düğmeye gider
+  olay('pointerdown', 1, 0); olay('pointermove', 2, 500); const ikinci = v.yaw; olay('pointermove', 1, 100); const ilk = v.yaw; olay('pointerup', 2, 0); const surer = !!v.drag; olay('pointerup', 1, 0);
+  return dugme && ikinci === 0 && Math.abs(ilk - 0.8) < 1e-9 && surer && !v.drag && /orbitDrag\(oge, /.test(oku('lib/model3b/izleyici.js'))
+    && (oku('components/RocketStage3D.jsx').match(/!drag \|\| e\.pointerId !== drag\.id/g) || []).length === 2 && /\.mv__stage \{[^}]*touch-action: pan-y/.test(stil) && !/touch-action: none/.test(stil);
 });
 await dene('şemalar: sık bölme çizgisi çubuğu silmez, MOID yazısı ve en küçük eğim çizgisi kutudan taşmaz', async () => {
   const V = oku('components/viz.jsx'), B = oku('components/vizBody.jsx'), Lm = (lat) => Math.min(118, 48 / Math.max(0.01, Math.abs(Math.sin((lat * Math.PI) / 180))));

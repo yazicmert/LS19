@@ -400,7 +400,7 @@ const N = await import('../../site/next.config.mjs'), H = Object.fromEntries(N.S
 const heads = await N.default.headers(), csp = H['Content-Security-Policy'];
 check('güvenlik başlıkları her yanıtta: CSP, nosniff, çerçeveleme yok, izinler kapalı', heads[0].source === '/:path*' && heads[0].headers === N.SECURITY_HEADERS
   && H['X-Content-Type-Options'] === 'nosniff' && H['X-Frame-Options'] === 'DENY' && /camera=\(\)/.test(H['Permissions-Policy']) && !!H['Referrer-Policy']);
-check('CSP: yalnız aynı kaynak; eval yok (yalnız WebAssembly), nesne ve çerçeve yok', /default-src 'self'/.test(csp) && /'wasm-unsafe-eval'/.test(csp) && !/'unsafe-eval'/.test(csp)
+check('CSP: yalnız aynı kaynak; eval ve WebAssembly yok, nesne ve çerçeve yok', /default-src 'self'/.test(csp) && !/unsafe-eval/.test(csp)
   && /object-src 'none'/.test(csp) && /frame-ancestors 'none'/.test(csp) && /img-src[^;]*blob:/.test(csp) && /connect-src[^;]*blob:/.test(csp) && !/https?:\/\//.test(csp));
 check('404: eşleşmeyen her adreste sitenin kendi sayfası (global-not-found açık)', N.default.experimental.globalNotFound === true && fs.existsSync(new URL('../../site/app/global-not-found.jsx', import.meta.url)) && fs.existsSync(new URL('../../site/app/[lang]/not-found.jsx', import.meta.url)));
 const V = JSON.parse(rd('../../site/vercel.json'));
@@ -655,7 +655,7 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
   const sbPage = rd('../../site/app/[lang]/planets/small-bodies/[slug]/page.jsx'), tjs = rd('../../site/components/trajectoryScene3d.js');
   check('küçük cisim sayfaları: dizin ve kayıt (şekil modeli, yollar, görevler); sahnede şekil modeli; araç sayfası, asteroit kaydı, arama, site haritası bağlı; iki dilde',
     fs.existsSync(new URL('../../site/app/[lang]/planets/small-bodies/page.jsx', import.meta.url)) && /TrajectoryScene/.test(sbPage) && /ModelViewer/.test(sbPage) && /MissionTable/.test(sbPage)
-    && /body\.model/.test(tjs) && /GLTFLoader/.test(tjs) && /small-bodies/.test(rd('../../site/components/Place.jsx')) && /small-bodies/.test(rd('../../site/components/AsteroidRecord.jsx'))
+    && /body\.model/.test(tjs) && /ucAgaci\(THREE, await modelYukle\(url/.test(tjs) && /small-bodies/.test(rd('../../site/components/Place.jsx')) && /small-bodies/.test(rd('../../site/components/AsteroidRecord.jsx'))
     && /small-bodies/.test(araKodu) && /SMALL/.test(rd('../../site/app/search.json/route.js')) && /small-bodies/.test(rd('../../site/app/sitemap.js'))
     && ['title', 'lead', 'kinds', 'rows', 'estNote', 'tjNote', 'msLead', 'src'].every((k) => en.sb[k] && tr.sb[k]) && !!en.ms.sbLink && !!tr.ms.sbLink);
   // görevler (data/gorevler.json: GCAT, her yörünge ve derin uzay fırlatması; /missions)

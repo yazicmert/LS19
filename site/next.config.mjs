@@ -1,14 +1,14 @@
 // lookstar19 (Next.js). Kök adres varsayılan dile (İngilizce) yönlenir; dil yolları /en ve /tr.
 // Güvenlik başlıkları her yanıtta. İçerik güvenliği politikası (CSP): her şey aynı kaynaktan; dış bağlantılar yalnız gezinme (yayınlar,
 // JPL, LS19). Next statik sayfalara satır içi betik koyduğu için script-src 'unsafe-inline' (nonce her sayfayı dinamik yapardı);
-// meshopt çözücüsü WebAssembly olduğundan 'wasm-unsafe-eval'; GLB içindeki dokular blob: adresinden okunur. Geliştirme sunucusu eval ister.
+// WebAssembly de kapalı (model çözücüsü düz JavaScript: lib/model3b). Geliştirme sunucusu eval ister.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dev = process.env.NODE_ENV !== 'production';
 export const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
