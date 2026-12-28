@@ -60,7 +60,9 @@ Eski akış: 9 büyük harita (8192×4096) `<img>` olarak iner, **ilk çizim kar
 
 ### 5.2 İniş arazisi (`js/terraingen.js`, `js/terrainwork.js`)
 
-Arazi üretimi (263 bin köşe × 7 krater sınıfı, ~0,85 sn) saf sayısal koda (DOM/THREE yok) ayrıldı ve Web Worker'da çalışır; ana iş parçacığı yalnız `BufferGeometry` kurar. Gelene dek aynı öznitelik/malzeme kümesiyle bir **yer tutucu ağ** durur (program önceden derlenir, Ay küresinde delik açılmaz); hazır olunca geometri ve ayrıntı normal haritası yerine geçer. Çıktı eski uygulamayla **bit düzeyinde aynı** (`test_terrain.js` eski kodu referans olarak tutar). Worker açılamazsa aynı kod ana iş parçacığında çalışır.
+Arazi üretimi (263 bin köşe, ~0,85 sn) saf sayısal koda (DOM/THREE yok) ayrıldı ve Web Worker'da çalışır; ana iş parçacığı yalnız `BufferGeometry` kurar. Gelene dek aynı öznitelik/malzeme kümesiyle bir **yer tutucu ağ** durur (program önceden derlenir, Ay küresinde delik açılmaz); hazır olunca geometri ve ayrıntı normal haritası yerine geçer. Çıktı eski uygulamayla **bit düzeyinde aynı** (`test_terrain.js` eski kodu referans olarak tutar). Worker açılamazsa aynı kod ana iş parçacığında çalışır.
+
+**Gerçek görüntü** (`js/siteimage.js`): yama 120 km'den yakında çizilir (ötesinde kürenin yüzey parçaları aynı görüntüyü gösterir) ve üstüne Kaguya TC mozaiği serilir: ±62 km ≈84 m/piksel, ±30 km ≈42 m, ±12 km ≈21 m. Parçalar yüzey katmanıyla aynı önbelleği kullanır (yer başına 114–141 parça). Tek kanallı üç doku GPU'da mip dahil ~12 MB; telefonda ara düzey atlanır. Ton ve parlaklık FS_MOON ile aynı haritadan. Rastgele üretilen kraterlerden yalnız görüntünün seçemediği boylar (yarıçap < ~30 m) kaldı; uydurma büyük kraterler çıkarıldı (`test_terrain.js` referansı da aynı biçimde güncellendi). Sınama: `test_siteimage.js`.
 
 ### 5.3 Hazır nominal Δv ve ertelenen gökyüzü
 

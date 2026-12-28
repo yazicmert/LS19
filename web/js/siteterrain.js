@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import { loadTerrain, terrainBasis, HOLE_R } from './terrain.js';
 import { israrla } from './israr.js';
+import { SiteImage } from './siteimage.js';
 import { VIEW, DEFAULT_SITE } from './moonsite.js';
 
 export class SiteTerrain {
@@ -14,6 +15,7 @@ export class SiteTerrain {
     const ph = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); ph.channel = 1; ph.needsUpdate = true;          // yer tutucu normal haritası (aynı uv kanalı: aynı program)
     const mat = new THREE.MeshStandardMaterial({ map: mcol, vertexColors: true, roughness: 1.0, metalness: 0.0, color: new THREE.Color(0.8, 0.8, 0.8),
       normalMap: ph, normalScale: new THREE.Vector2(0.9, 0.9) });
+    this.siteImage = new SiteImage(this.moonTiles2, this.moonU, this.lowMem); this.siteImage.bagla(mat);
     const g0 = new THREE.BufferGeometry();
     for (const [n, k] of [['position', 3], ['normal', 3], ['uv', 2], ['uv1', 2], ['color', 3]]) g0.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k));
     const t = this.terrain = new THREE.Mesh(g0, mat);
@@ -28,7 +30,7 @@ export class SiteTerrain {
   setMoonSite(site) {
     if (!this.terrain) return Promise.resolve();
     if (!this.moonSite || this.moonSite.id !== site.id) {
-      this.moonSite = site; this.terrainJob = 0;
+      this.moonSite = site; this.terrainJob = 0; this.siteImage.birak();
       if (this.labels.site) this.labels.site.textContent = `${site.name.split(' · ')[0]} iniş yeri`;
       this.moonU.siteDir.value.set(site.me[0], site.me[1], site.me[2]);            // yüzey parçaları da aynı uniform nesnesini paylaşır
       this.terrainReady = false; this.terrain.visible = false; this.holeCos0 = 2.0; this.moonU.holeCos.value = 2.0;

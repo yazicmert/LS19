@@ -11,8 +11,9 @@ import { SurfaceBadge } from './surfacebadge.js';
 export { EARTH_E2 } from './surfacelayers.js';
 export { yuzeyMetni, havaMetni, kameraMetni } from './surfacecredit.js';
 
-const TERRAIN_GECE_KM = 300;             // bundan uzakta gece ya da tutulmada arazi yerine küre çizilir
-const TERRAIN_FAR_KM = 25000;            // iniş arazisi yamasının (60 km yarıçap) çizildiği en büyük kamera uzaklığı
+// iniş arazisi yamasının (60 km yarıçap) çizildiği en büyük kamera uzaklığı: ötesinde kürenin yüzey parçaları aynı görüntüyü en az onun kadar net gösterir
+const TERRAIN_FAR_KM = 120;
+const TERRAIN_GECE_KM = 30;              // bundan uzakta gece ya da tutulmada arazi yerine küre çizilir
 const AY_EN_ALCAK = E.R_M - 10.1, AY_EN_YUKSEK = E.R_M + 11.05;                // km: LOLA kabartmasının sınırları
 const ALCAK_KM = 30, KABUK_INDIR = 1 - 0.36 / E.R_E;                           // alçak kalkış kamerası; kabukların o sıradaki ölçeği (360 m aşağı)
 const KATMANLAR = [['earthTiles', 'earth'], ['earthWeld', 'earth'], ['earthHls', 'earth'], ['moonTiles', 'moon'], ['moonTiles2', 'moon']];
@@ -23,7 +24,7 @@ const K = { eyeE: [0, 0, 0], H: 0, fov: 0, alcak: false, padGround: false, pendi
 const bakis = new THREE.Vector3(), gozC = new THREE.Vector3(), bakisC = new THREE.Vector3(), qTers = new THREE.Quaternion();
 
 export class SurfaceView {
-  // iniş arazisi yaması: yalnız yakınken çizilir; uzakta (yama ~0,25°'nin altında) hem yama hem Ay küresindeki delik kapatılır (yarım milyon üçgen ve delik gölgelendirme işi kalmaz)
+  // iniş arazisi yaması: yalnız yakınken çizilir; uzakta hem yama hem Ay küresindeki delik kapatılır (yarım milyon üçgen ve delik gölgelendirme işi kalmaz)
   // Ufuk ötesi: yama, kameradan bakışta Ay'ın ufkunun tamamen ötesindeyse görünemez (LLO'da yörüngenin çoğu): çizilmez. Görülebilen bir noktaya
   // giden doğru parçası (R_ay − 10,1) küresine giremez → Ay merkezinden açı ≤ acos(rMin/d) + acos(rMin/rMax); yamanın köşeleri (~85 km) için
   // 0,06 rad pay (köşeler 0,049 rad; bodyband.js ile aynı sınır).
@@ -37,6 +38,7 @@ export class SurfaceView {
     const near = uz < TERRAIN_FAR_KM && !over && !karanlik;
     rel(sp, this.terrain.position); this.terrain.quaternion.copy(this.moon.quaternion);
     if (this.terrain.visible !== near) { this.terrain.visible = near; this.moonU.holeCos.value = near ? this.holeCos0 : 2.0; }
+    if (near) { this.siteImage.update(this.moonSite); this.siteImage.uniforms.siteYukari.value.set(...sv).normalize(); }
   }
 
   // her kare: yüksek çözünürlüklü yüzey parçaları, kaynak künyesi ve durum iletisi
