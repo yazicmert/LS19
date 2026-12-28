@@ -148,7 +148,7 @@ export function extractSinks(src) {
 export function extractKeys(root = ROOT) {
   const out = {};
   out['index.html'] = [...extractHtml(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))];
-  for (const f of fs.readdirSync(path.join(root, 'js')).filter((f) => f.endsWith('.js') && !SKIP_FILES.has(f)).sort()) {
+  for (const f of fs.readdirSync(path.join(root, 'js'), { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('i18n/') && !SKIP_FILES.has(f)).sort()) {
     const k = [...extractJs(fs.readFileSync(path.join(root, 'js', f), 'utf8'))];
     if (k.length) out['js/' + f] = k;
   }
