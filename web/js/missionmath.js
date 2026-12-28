@@ -1,25 +1,37 @@
-// Görev otopilotunun küçük hesapları (mission.js'ten ayrıldı; saf hesap): yakış süresi, tohumlu dağılım, TLI enerjisi, yörünge zamanları, doğrusal çözücü.
+// Görev otopilotunun küçük hesapları (mission.js'ten ayrıldı; saf hesap): yakış süresi, TLI enerjisi, yörünge zamanları, doğrusal çözücü.
 import * as E from './engine.js';
-const { dot, norm, unit } = E;
+const { add, sub, scale, dot, cross, norm, unit } = E;
 
 export const TWO_PI = 2 * Math.PI;
 export const mod2pi = (a) => ((a % TWO_PI) + TWO_PI) % TWO_PI;
 export const dot2 = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 export const clamp1 = (x) => Math.max(-1, Math.min(1, x));
 
-// TLI kesme dağılımı: tohumlu sözde rastgele sayı (mulberry32) + Box–Muller normal dağılım (yeniden üretilebilir Monte Carlo)
-export function gaussSeeded(seed) {
-  let a = (seed >>> 0) || 1;
-  const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const u1 = Math.max(1e-12, rnd()), u2 = rnd();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
 // Dünya'ya göre özgül enerji (km²/s²), J2 potansiyeli dahil: Φ = −μ/r + μJ2R²(3 sin²φ − 1)/(2r³). İtkisiz süzülmede (J2 eksen simetrik, durağan) korunur;
 // bu yüzden TLI kesmesi yakışın bitiş anından ve konumundan bağımsız aynı yörüngeyi hedefler (oskülatör Kepler enerjisi J2 yüzünden ~0,06 km²/s² salınırdı ≈ 6 m/s).
 export function energyJ2(s) {
   const [r, v] = s.geo(), rn = norm(r), p = E.provider().pole(s.t), sp = dot(r, p) / rn;
   return 0.5 * dot(v, v) - E.MU_E / rn + E.MU_E * E.J2_E * E.R_E * E.R_E * (3 * sp * sp - 1) / (2 * rn ** 3);
 }
+
+// ---------------------------------------------------------------- TLI (tasarım ve uçuş aynı başlangıcı ve yasayı kullanır)
+// TLI öncesi durum: rp yarıçaplı dairesel park yörüngesi; ra > rp ise perijesi phat yönünde rp, apojesi ra olan elips.
+// phi: perijeden gerçek anomali; psi: düzlemin phat çevresinde dönüşü
+export function parkState(rp, ra, { t_ign: t, phat, hhat }, phi, psi) {
+  const h = unit(add(scale(hhat, Math.cos(psi)), scale(cross(phat, hhat), Math.sin(psi))));
+  const p = unit(sub(phat, scale(h, dot(phat, h)))), q = cross(h, p), c = Math.cos(phi), s = Math.sin(phi);
+  if (!(ra > rp)) {
+    const vc = Math.sqrt(E.MU_E / rp);
+    return new E.State(t, add(scale(p, rp * c), scale(q, rp * s)), add(scale(p, -vc * s), scale(q, vc * c)), 'E');
+  }
+  const e = (ra - rp) / (ra + rp), pp = rp * (1 + e), w = Math.sqrt(E.MU_E / pp), rh = add(scale(p, c), scale(q, s)), th = add(scale(p, -s), scale(q, c));
+  return new E.State(t, scale(rh, pp / (1 + e * c)), add(scale(rh, w * e * s), scale(th, w * (1 + e * c))), 'E');
+}
+// TLI itki yönü: hız yönünden pitch kadar yukarı
+export const tliLaw = (pitch) => (Pp) => {
+  const { r, v } = Pp.s, vh = unit(v), nh = unit(cross(r, v)), rh = cross(nh, vh);
+  return [1.0, add(scale(vh, Math.cos(pitch)), scale(rh, Math.sin(pitch)))];
+};
 
 // sabit yönlü yakış süresi (s): dvm km/s
 export function burnTime(veh, dvm) {

@@ -23,21 +23,19 @@ const { norm, sub } = E;
   E.setProvider({ kind: 'stub', moonPos: () => [1e12, 0, 0], moonVel: () => [0, 0, 0], sunPos: () => [0, 1e12, 0], planets: () => [], pole: () => [0, 0, 1], npb: () => I3,
     earthIcrfToItrf: () => I3, moonIcrfToPa: () => I3, ttMinusUtc: () => 69.184 });
   const stages = [{ name: 'a', dry: 2300, prop: 6200, T: 100, isp: 450 }, { name: 'b', dry: 1300, prop: 2300, T: 16, isp: 320 }];
-  const burn = (dur, hMax, exact) => {
-    E.OPTS.exactMass = exact;
+  const burn = (dur, hMax) => {
     const veh = new E.Vehicle(stages), P = new E.Propagator(new E.State(0, [1e9, 0, 0], [0, 0, 0], 'E'), veh, 900, hMax);
     P.runUntil(dur, () => [1.0, [0, 1, 0]]); P.runUntil(dur + 100);
-    E.OPTS.exactMass = true;
     return { vy: P.s.v[1] * 1000, dvUsed: P.dvUsed * 1000, prop: veh.stages[0].prop, m: veh.mass() };
   };
   const m0 = 12100, mdot = 100 / (450 * E.G0), exp = (dur) => 450 * E.G0 * 1000 * Math.log(m0 / (m0 - mdot * dur));
   for (const hMax of [1.0, 0.25]) {
-    const r = burn(270, hMax, true);
+    const r = burn(270, hMax);
     check(`itki: Δv roket denklemine uyar (h≤${hMax} s, 270 s)`, Math.abs(r.vy - exp(270)) < 0.01 && Math.abs(r.dvUsed - exp(270)) < 1e-6, `uygulanan ${r.vy.toFixed(4)} m/s, roket denklemi ${exp(270).toFixed(4)} m/s`);
   }
-  const leg = burn(270, 1.0, false);
+  const leg = { vy: 0 }; for (let t = 0; t < 270; t++) leg.vy += 100000 / (m0 - mdot * t);          // ivme 1 s'lik adım boyunca adım başı kütlesiyle sabit (eski motor)
   check('itki: eski sabit-ivme ayrıklaştırması Δv\'yi eksik uygular (karşılaştırma)', exp(270) - leg.vy > 3 && exp(270) - leg.vy < 6, `eksik ${(exp(270) - leg.vy).toFixed(2)} m/s (%${((exp(270) - leg.vy) / exp(270) * 100).toFixed(3)})`);
-  const bo = burn(300, 1.0, true), tb = 6200 / mdot;
+  const bo = burn(300, 1.0), tb = 6200 / mdot;
   check('itki: yakıt bitince itki kesilir, Δv tam yakıt değeri', bo.prop === 0 && Math.abs(bo.vy - exp(tb)) < 0.01, `yakıt ${bo.prop}, Δv ${bo.vy.toFixed(3)} / ${exp(tb).toFixed(3)} m/s, bitiş ${tb.toFixed(2)} s`);
 }
 

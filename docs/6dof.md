@@ -185,4 +185,4 @@ ekranda yaklaşmada en çok 18°/s görünür, bu 2,5 km'deki otomatik kamera ge
   İniş fazlarında RCS tam yetkiyle kullanılır (yönelim hatası rms 7–9° → 4–6°, RCS yakıtı ~%17 artar); daha agresif ayar (ω_maks 25°/s, frenleme payı 0,8, K_ω 4) hatayı 3–5°'ye indirir ama RCS yakıtını 1,5–2 katına çıkardığı için seçilmedi. Yaklaşma süresi (ZEM kalan süre alt sınırı) ve son iniş kazançları ya da eğim sınırını değiştirmek belirgin kazanç vermedi
   (eğim sınırını 25°'ye indirmek yatay temas hızını 0,5–1,1 m/s'ye çıkarır, 20°'de iniş çarpar: yaklaşma yayı ~40° eğim ister). Komutu denetleyici girişinde süzmek (gecikme eklemek) güdüm + yönelim döngüsünü kararsızlaştırdığı için denenip bırakıldı (§5).
 - **Temas:** bacak ve zemin modeli yoktur; temasta araç yerel dikeye oturtulur (kinematik olay; temas öncesi itki ekseni dikeyden ≤ ~2° sapar, görsel düzeltme bu kadardır).
-- **Kinematik model** (`Mission({ attitude: 'kin' })`) hafif seçenek ve çapraz kontrol olarak korunur (`test_attitude.js`); Python uyumluluk kipinde (`compat`) yönelim kapalıdır.
+- **Kinematik model** (`Mission({ attitude: 'kin' })`) hafif seçenek ve çapraz kontrol olarak korunur (`test_attitude.js`).

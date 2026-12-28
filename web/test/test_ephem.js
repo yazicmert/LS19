@@ -1,5 +1,5 @@
 // Canlı efemeris (js/ephem.js LiveEphemeris: Güneş–Dünya–Ay N-cisim + Ay dönmesi, DE440'tan başlatılır) doğrudan DE440 ile karşılaştırılır.
-// Sınırlar görev süresine göre: 6 güne kadar Ay konumu 50 m, 35 güne kadar 0,6 km; tümleme geriye doğru da aynı doğruluktadır.
+// Sınırlar görev süresine göre: 6 güne kadar Ay konumu 0,1 m, 35 güne kadar 1 m; tümleme geriye doğru da aynı doğruluktadır.
 import { SPKKernel, PCKKernel } from '../js/jplkernel.js';
 import * as EO from '../js/earth.js';
 import { LiveEphemeris, IS, IE, IM, qToMat, paEuler } from '../js/ephem.js';
@@ -12,8 +12,8 @@ const L = new LiveEphemeris(spk, pck, et0);
 const bagil = (a, b, et, k) => fark(L.body(a, et)[k], L.body(b, et)[k]), jpl = (a, b, et, k) => fark(spk.ssb(a, et)[k], spk.ssb(b, et)[k]);
 const sar = (d) => ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 //            gün   Ay m  Ay mm/s  Güneş/Dünya km  yönelim ″
-for (const [gun, ayM, ayV, uzakKm, aci] of [[0.25, 0.2, 0.01, 0.001, 0.02], [1, 2, 0.05, 0.001, 0.05], [2, 6, 0.1, 0.001, 0.1], [4, 20, 0.15, 0.002, 0.3], [6, 50, 0.25, 0.002, 0.5],
-  [10, 170, 0.6, 0.005, 2], [20, 600, 1.5, 0.01, 5], [35, 700, 2, 0.02, 5], [-2, 6, 0.1, 0.001, 0.1], [-10, 170, 0.6, 0.005, 2]]) {
+for (const [gun, ayM, ayV, uzakKm, aci] of [[0.25, 0.01, 1e-4, 0.001, 0.02], [1, 0.01, 1e-4, 0.001, 0.05], [2, 0.02, 2e-4, 0.001, 0.1], [4, 0.05, 3e-4, 0.002, 0.3], [6, 0.1, 5e-4, 0.002, 0.5],
+  [10, 0.2, 1e-3, 0.005, 2], [20, 0.5, 2e-3, 0.01, 5], [35, 1, 3e-3, 0.02, 5], [-2, 0.02, 2e-4, 0.001, 0.1], [-10, 0.2, 1e-3, 0.005, 2]]) {
   const et = et0 + gun * 86400, M = qToMat(L.moonAttitude(et).q), [ref] = pck.angles(et);
   const dA = paEuler(M[0].map((_, j) => [M[0][j], M[1][j], M[2][j]])).map((x, i) => Math.abs(sar(x - ref[i])) * R2AS);
   enCok(`${gun} gün: Ay (yer merkezli) konumu`, uzunluk(fark(bagil(IM, IE, et, 0), jpl(301, 399, et, 0))) * 1e3, ayM, 'm');

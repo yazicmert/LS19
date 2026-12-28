@@ -6,6 +6,9 @@ import { dvKeys, DV_NAMES, dvFromEvents } from './dvbudget.js';
 import { fmt } from './format.js';
 import { $, mk, utcShort } from './uiutil.js';
 import { temasT } from './brifingtext.js';
+import { t } from './i18n.js';
+
+const DAG_KM = 15;                                // bu yüksekliğin altında dağlara pay azdır (en yüksek yer ortalamadan +10,8 km, LOLA)
 
 // Özet satırı: düz metin ya da [metin, kalın mı] parçaları
 function satir(s) {
@@ -61,7 +64,7 @@ export class DesignInfo {
   beginDesign(dateStr) {
     $('#designLog').replaceChildren();
     this.designMsg(`${dateStr} için görev tasarlanıyor…`);
-    this.nominal = null;
+    this.nominal = null; $('#ayYor').hidden = true;
   }
   designLog(msg) { $('#designLog').appendChild(mk('li', '', msg)); }
   setDesign(D, startMs) {
@@ -75,7 +78,13 @@ export class DesignInfo {
   }
 
   // Δv tablosu: yakış başına nominal, uçulan ve fark
-  setNominal(dv) { this.nominal = dv; this.renderDv(); }
+  // ay: iniş öncesi yörüngenin en az yüksekliği (nominalrun.js); hazır tasarımlarda yoktur
+  setNominal(dv, ay = null) {
+    const p = $('#ayYor'), carpar = !!ay && ay.carpmaSa != null, alcak = !!ay && ay.enAzKm < DAG_KM;
+    this.nominal = dv; this.renderDv(); p.hidden = !ay; p.classList.toggle('warn', alcak); if (!ay) return;
+    p.textContent = carpar ? t('Bu plan inişten önce Ay\'a çarpar: Ay\'ın düzensiz çekimi yörüngeyi {0} saatte yüzeye indirir. Daha yüksek bir yörünge ya da daha az tur seç.', fmt(ay.carpmaSa, 0))
+      : t('Ay yörüngesinde en az yükseklik: {0} km (iniş yerine göre).', fmt(ay.enAzKm, 0)) + (alcak ? ' ' + t('Ay\'ın en yüksek yerleri ortalama yüzeyden yaklaşık 11 km yukarıdadır; bu pay az.') : '');
+  }
   renderDv() {
     const act = dvFromEvents(this.events), N = this.nominal, keys = dvKeys(this.design || undefined), yok = N ? '—' : '…';
     $('#dvtable tbody').replaceChildren(...keys.map((k) => {

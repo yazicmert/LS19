@@ -7,6 +7,7 @@
 // (data/site_dems.json, tools/ay_yerleri.py). Doku eşlemesi Apollo 11'de ölçülmüş yamayla doğrulandı (korelasyon 0,9986; iniş noktasında 88 m fark:
 // öteki yerlerin yarıçap hata payı ≈ ±0,1 km). test_moonsite.js yarıçapların dosyadaki h_site ile aynı kaldığını denetler.
 import * as E from './engine.js';
+import { STAGES } from './missiondata.js';
 import { scale, mtv, dot, cross, unit, sub } from './vec3.js';
 
 export const DEFAULT_SITE = 'A11';
@@ -38,12 +39,17 @@ export function siteOf(x) {
   cache.set(id, o); return o;
 }
 
+// Ay'a giriş yakışının yarı süresi (s): aracın o andaki kütlesinden (önceki halo yakışları düşülür) ve itkisinden, roket denklemiyle
+function yarimLoi({ DV = {}, STAGES: S = STAGES }) {
+  const { T, isp } = S[1], c = isp * E.G0, m0 = S.slice(1).reduce((m, s) => m + s.dry + s.prop, 0), once = (DV.NRI || 0) + (DV.SK || 0) + (DV.DEP || 0);
+  return m0 * Math.exp(-once / 1000 / c) * (1 - Math.exp(-(DV.LLOI || DV.LOI || 826.6) / 1000 / c)) * c / T / 2;
+}
 // Ay yörüngesindeki olayların öngörülen anları (görev çizelgesi, iniş saati): LOI'den sonra dairesel yörünge, mission.js lunarOps'un kuralıyla (en az
 // revs − 0,5 tur, sonra iniş yeri DOI'den yarım tur + 9° ilerideyken DOI; PDI eliptik yayın sonunda). Uçulanla fark DOI/PDI'da birkaç saniye, kademe ayrılmasında (yörünge yer çekimi alanıyla 15 km'ye PDI'dan 200–360 s önce iner) ≤ ~90 s, temasta güdüme göre ≤ ~40 s.
 // Tasarımın t_L'si iniş yerinin düzlemden geçtiği andır: iniş yeri yörüngedeki evreye göre yarım tura (halo profillerinde 50 dakikaya) kadar önce ya da sonra gelir.
 export function lunarTimes(D, h = (D.LLO && D.LLO.h) || 110, revs = (D.LLO && D.LLO.revs) || 2) {
   const L = D.DEP, r = L ? L.rP2 : D.ARRIVAL.rP, v = L ? L.vP2 : D.ARRIVAL.vP, t0 = L ? L.tP2 : D.ARRIVAL.t_P, s = siteOf(D), a = E.R_M + h, n = Math.sqrt(E.MU_M / a ** 3), PDI = Math.PI / 20;
-  const w = unit(cross(r, v)), e1 = unit(r), e2 = cross(w, e1), yarim = 84 * (L ? D.DV.LLOI / 826.6 : 1);           // LOI yakışının yarısı (Δv ile orantılı)
+  const w = unit(cross(r, v)), e1 = unit(r), e2 = cross(w, e1), yarim = yarimLoi(D);
   const kalan = (t) => { const S = s.icrf(t + Math.PI / n + 700), p = sub(S, scale(w, dot(S, w))), u = Math.atan2(dot(p, e2), dot(p, e1)) - n * (t - t0) - Math.PI - PDI; return u - 2 * Math.PI * Math.floor(u / (2 * Math.PI)); };
   let DOI = t0 + yarim + (revs - 0.5) * 2 * Math.PI / n;
   for (let k = 0; k < 6; k++) { const q = kalan(DOI); if (!k && q > 2 * Math.PI - 0.02) break; DOI += (k && q > Math.PI ? q - 2 * Math.PI : q) / n; }

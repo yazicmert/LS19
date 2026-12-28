@@ -1,7 +1,7 @@
 // Dünya yönelimi: IAU 2006 presesyon (Fukushima–Williams) + IAU 2000A nütasyon (IAU 2006 uyarlamalı) + ERA/GAST.
 // Zaman ölçekleri: TT (≈TDB), UT1 = TT − ΔT (tablo), UTC = TT − 32.184 − (TAI−UTC).
 // Kutup hareketi ihmal (≤ 0.5″ ≈ 15 m).
-import { mm } from './vec3.js';
+import { mm, R1 as Rx, R3 as Rz } from './vec3.js';
 
 const AS2R = Math.PI / 180 / 3600, TURNAS = 1296000, D2PI = 2 * Math.PI;
 let D = null;
@@ -50,8 +50,6 @@ export function nutation2000A(jdTT) {
 }
 
 // ---------------------------------------------------------------- IAU 2006 presesyon + nütasyon matrisi (GCRS -> gerçek ekvator/ekinoks)
-const Rx = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, s], [0, -s, c]]; };
-const Rz = (a) => { const c = Math.cos(a), s = Math.sin(a); return [[c, s, 0], [-s, c, 0], [0, 0, 1]]; };
 function fwAngles(jdTT) {
   const t = (jdTT - 2451545.0) / 36525.0;
   const gamb = (-0.052928 + (10.556378 + (0.4932044 + (-0.00031238 + (-0.000002788 + 0.0000000260 * t) * t) * t) * t) * t) * AS2R;

@@ -1015,7 +1015,8 @@ body.rs-open { overflow: hidden; }
 
 /* fırlatma rampası, hava durumu ve pencere tarayıcı (Ay görevi › 1. adım) */
 #padSel { max-width: 100%; }
-#padInfo a { color: var(--accent-2); margin-left: 4px; }
+.note a { color: var(--accent-2); }
+#padInfo a { margin-left: 4px; }
 #padInfo small { color: var(--text-muted); }
 .wx { margin: 8px 0 4px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
 .wx:empty { display: none; }

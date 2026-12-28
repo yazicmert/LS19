@@ -126,6 +126,20 @@ check(G.lgAlan('drKm', '1.000', ',') === 1000 && G.lgAlan('drKm', '1,000', '.') 
 check(G.fmtKm(10) === '10 km' && G.fmtKm(12.34) === '12,3 km' && G.fmtKm(999999.9) === '1,00 milyon km' && G.fmtKm(0.04) === '40 m' && G.muText(3.0404e-6) === '3,04·10⁻⁶' && G.kaymaText(0) === '< 10⁻¹⁵' && G.kaymaText(5.12e-12) === '5,1·10⁻¹²', 'uzaklık, kütle oranı ve kayma yazımı', [G.fmtKm(12.34), G.muText(3.0404e-6), G.kaymaText(5.12e-12)].join(' '));
 check(G.lgStateFromLink(new URLSearchParams({ genlik: '12345' })).haloAz === 12000 && G.lgStateFromLink(new URLSearchParams({ genlik: '999999' })).haloAz === 34000, 'bağlantıdaki genlik kaydırıcının adımına ve aralığına oturur');
 check(G.cDigits(G.points(SE.mu)) === 6 && G.cDigits(P) === 4 && (() => { const q = G.points(1e-7), d = G.cDigits(q); return q[0].C.toFixed(d) !== q[1].C.toFixed(d); })(), 'Jacobi sabitleri C(L1) ile C(L2) ayrılacak kadar basamakla yazılır (μ = 10⁻⁷\'de de)');
+console.log('noktada kalma (düzenli düzeltme)');
+{
+  const kos = (S, id, dr, dv, araGun, days, o) => G.runKept(S, id, { dr: [dr, 0, 0], dv: [dv, 0, 0], araGun, days, ...o }), oran = (r) => r.dvYil / r.dvKuram;
+  const a = kos(SE, 'L2', 1, 1e-3, 21, 36500), b = kos(EM, 'L1', 1, 1e-2, 1.5, 3650), c = kos(EM, 'L2', 1, 1e-2, 1.5, 3650);
+  check([a, b, c].every((r) => r.outcome === 'kept' && near(oran(r), 1, 0.05)), 'tümlemedeki yıllık Δv kapalı biçimli kuramla %5 içinde (Güneş–Dünya L2, Dünya–Ay L1 ve L2)', [a, b, c].map((r) => `${r.dvYil.toFixed(3)}/${r.dvKuram.toFixed(3)}`).join(', '));
+  check(near(kos(SE, 'L2', 10, 1e-2, 21, 36500).dvYil / a.dvYil, 10, 0.1), '10 kat ölçüm hatası 10 kat Δv ister');
+  check(kos(EM, 'L1', 1, 1e-2, 10, 730).outcome === 'lost' && kos(EM, 'L1', 1, 1e-2, 10, 730).dvYil === null, 'Dünya–Ay L1: 10 günde bir düzeltme yetmez, araç ayrılır');
+  const p = G.points(SE.mu)[1], ef = SE.T_s / 86400 / p.lin.growth, dv = (k) => G.tutKuram(p, SE, 1, 1e-3, k * ef);
+  check(dv(G.TUT_ORAN) < dv(G.TUT_ORAN - 0.05) && dv(G.TUT_ORAN) < dv(G.TUT_ORAN + 0.05), 'TUT_ORAN: Δv burada en az', `${(G.TUT_ORAN * ef).toFixed(1)} gün, ${dv(G.TUT_ORAN).toFixed(3)} m/s/yıl`);
+  check(JSON.stringify(kos(EM, 'L1', 1, 1e-2, 2, 200)) === JSON.stringify(kos(EM, 'L1', 1, 1e-2, 2, 200)) && kos(EM, 'L1', 1, 1e-2, 2, 200, { tohum: 2 }).dvYil !== kos(EM, 'L1', 1, 1e-2, 2, 200).dvYil, 'aynı tohum aynı sonuç');
+  check([EM, SE].map((S) => G.points(S.mu).filter((q) => G.tutulur(q, S)).map((q) => q.id).join()).join(' ') === 'L1,L2,L3 L1,L2', 'Dünya–Ay L1–L3, Güneş–Dünya L1 ve L2 (L3 onlarca yılda ayrılır)');
+  const q = G.lgStateFromLink(new URLSearchParams(G.lgLinkFromState({ ...st, tut: true, araGun: 2.5 })));
+  check(q.tut === true && q.araGun === 2.5 && !('duzeltme' in G.lgLinkFromState({ ...st, tut: false, araGun: 2.5 })) && G.lgStateFromLink(new URLSearchParams({ duzeltme: '0.01' })).araGun === 0.5, 'bağlantı düzeltme aralığını taşır, sınırlar');
+}
 const bad = G.lgStateFromLink(new URLSearchParams({ sistem: 'mars', nokta: 'L7', sapma: '-1', yonu: 'w', sure: '0', kutle: '9' }));
 check(!bad.sys && !bad.point && bad.drKm == null && !bad.dir && bad.days == null && bad.mu === G.MU_MAX && G.lgStateFromLink(new URLSearchParams({ hedef: '1' })) === null, 'bozuk değerler atılır, μ sınırlanır; anahtar yoksa durum yok');
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), app = appSrc();

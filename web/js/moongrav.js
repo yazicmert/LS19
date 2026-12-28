@@ -4,7 +4,7 @@
 // Merkez terim (μ/r²) DAHİL DEĞİL: yalnız n ≥ 2 terimleri (J2, C22 ve üstü) döner — engine.js merkez çekimi ayrıca ekler.
 // Derece uzaklıkla kısalır: n. derecenin merkez çekime göre payı ~(R/r)^(n−2) · 3,6e-4/n² (Kaula kuralı) 1e-9'un altına inince bırakılır;
 // böylece Ay'dan uzakta (ör. 5000 km'de 10, 20 000 km'de ~5 derece) birkaç derece hesaplanır, alçak yörüngede (100 km) tam derece.
-// Bırakılan terimin ivmesi merkez çekimin ~1e-9'u (LLO'da ~1e-9 m/s²; sınır sıçraması önemsiz).
+// Kaula payı tek katsayı içindir; bırakılan derecelerin toplam ivmesi daha büyüktür: 200 km'de merkez çekimin 9e-7'si (0,0012 mm/s²; sınır sıçraması yine önemsiz).
 import { GRGM } from './moongrav_data.js';
 
 const NMAX = GRGM.N, R = GRGM.R;

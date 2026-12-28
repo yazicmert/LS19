@@ -86,13 +86,18 @@ export class MissionLive {
   advanceAuto(surer) {
     this.P.tLimit = Infinity;
     while (surer()) {
-      const before = this.snapshot(), r = this.gen.next();
-      if (r.done) { this.done = true; return 'DONE'; }
-      if (r.value === 'COMPUTE') return 'COMPUTE';
-      if (r.value === 0) break;
-      if (!INIS.has(this.P.phase) && this.checkSurface(false, before)) return 'DONE';
+      const r = this.adim();
+      if (r === 0) break;
+      if (r) return r;
     }
     return this.done ? 'DONE' : null;
+  }
+  // otopilotun bir adımı ve yüzey denetimi. Döner: 'DONE' | 'COMPUTE' | 0 (saat doldu) | null
+  adim() {
+    const before = this.snapshot(), r = this.gen.next();
+    if (r.done) { this.done = true; return 'DONE'; }
+    if (r.value === 'COMPUTE' || r.value === 0) return r.value;
+    return !INIS.has(this.P.phase) && this.checkSurface(false, before) ? 'DONE' : null;
   }
 
   // ---------------------------------------------------------------- kullanıcı müdahaleleri

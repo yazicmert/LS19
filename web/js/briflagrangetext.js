@@ -10,7 +10,7 @@ export const LG_STEPS = [
   { k: 'brifing', t: 'Brifing', s: 'Sonuç' },
 ];
 export const LG_SYSTEMS = {
-  em: { t: 'Dünya–Ay', s: 'Ay\'a giden araçların sistemi. L1 ve L2\'nin çevresinde halo yörüngeleri var; Artemis için seçilen bekleme yörüngesi NRHO, L2 ailesindendir.' },
+  em: { t: 'Dünya–Ay', s: 'Ay\'a giden araçların sistemi. L1 ve L2\'nin çevresinde halo yörüngeleri var; Gateway istasyonu için seçilen bekleme yörüngesi NRHO, L2 ailesindendir.' },
   se: { t: 'Güneş–Dünya', s: 'L1\'de SOHO Güneş\'i izler, L2\'de James Webb Uzay Teleskobu durur; L4 çevresinde Dünya\'nın Truva asteroitleri salınır.' },
 };
 export const LG_ORDER = ['em', 'se'];
@@ -18,7 +18,7 @@ export const LG_ORDER = ['em', 'se'];
 export const RESIDENTS = {
   em: { L1: 'Dünya ile Ay arasında; ARTEMIS sondaları 2010–2011\'de L1 ve L2 çevresinde Lissajous yörüngelerinde dolandı.', L2: 'Ay\'ın arkasında; CAPSTONE 2022\'de bu ailenin NRHO üyesine girdi, Chang\'e 4\'ün röle uydusu Queqiao bu noktanın çevresinde.',
     L3: 'Dünya\'nın öbür yanında, Ay\'ın karşısında.', L4: 'Ay\'ın 60° önünde; Kordylewski toz bulutları burada olabilir.', L5: 'Ay\'ın 60° arkasında; Kordylewski toz bulutları burada olabilir.' },
-  se: { L1: 'Güneş\'e doğru 1,5 milyon km: Güneş\'i ve Güneş rüzgârını Dünya\'dan önce gören uyduların yeri (SOHO, ACE, SOLAR-1).', L2: 'Güneş\'in tersine 1,5 milyon km: James Webb ve Euclid burada; Güneş, Dünya ve Ay hep aynı yanda kalır.',
+  se: { L1: 'Güneş\'e doğru 1,5 milyon km: Güneş\'i ve Güneş rüzgârını Dünya\'dan önce gören uyduların yeri (SOHO, ACE, SOLAR-1).', L2: 'Güneş\'in tersine 1,5 milyon km: James Webb, Euclid ve Roman burada; Güneş, Dünya ve Ay hep aynı yanda kalır.',
     L3: 'Güneş\'in ardında: Dünya\'dan hiç görülmez.', L4: 'Dünya\'nın 60° önünde: bilinen iki Truva asteroidi (2010 TK7, 2020 XL5) bunun çevresinde salınır.', L5: 'Dünya\'nın 60° arkasında: burada bilinen bir Truva asteroidi yok.' },
 };
 export const ERRORS_KM = [0.1, 1, 10, 100];
@@ -38,7 +38,7 @@ export function daysFor(sysId, I, nearKm, d0Km) {
 // LS19 önerisi: { v, why, a }
 export function recommendLg(step, sel, ctx = {}) {
   switch (step) {
-    case 'sistem': return { v: 'em', why: 'Dünya–Ay: araç kararsız noktadan birkaç günde ayrılır, kararsızlık gözünün önünde büyür. Halo yörüngeleri ve Artemis için seçilen bekleme yörüngesi NRHO da burada.' };
+    case 'sistem': return { v: 'em', why: 'Dünya–Ay: araç kararsız noktadan birkaç günde ayrılır, kararsızlık gözünün önünde büyür. Halo yörüngeleri ve Gateway istasyonu için seçilen bekleme yörüngesi NRHO da burada.' };
     case 'nokta': {
       const P = ctx.points || [], fast = P.filter((p) => p.efoldDays != null).reduce((b, p) => (!b || p.efoldDays < b.efoldDays ? p : b), null);
       if (!fast) return null;

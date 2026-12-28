@@ -6,13 +6,13 @@
 import * as E from './engine.js';
 import { mixin } from './mixin.js';
 import { HaloRef } from './halo.js';
-import { SEP, timeline } from './separation.js';
 import { siteOf, lunarTimes } from './moonsite.js';
 import { fmt } from './format.js';
 import { H_PARK, H_LLO, STAGES, DEFAULT_DESIGN } from './missiondata.js';
-import { TWO_PI, burnTime, gaussSeeded } from './missionmath.js';
+import { TWO_PI, burnTime, tliLaw } from './missionmath.js';
+import { gaussSeeded } from './rastgele.js';
 import { MissionAtt } from './missionatt.js';
-import { MissionTli, tliLaw } from './missiontli.js';
+import { MissionTli } from './missiontli.js';
 import { MissionHalo } from './missionhalo.js';
 import { MissionSep } from './missionsep.js';
 import { MissionMcc } from './missionmcc.js';
@@ -28,7 +28,6 @@ export * from './missiondata.js';
 export { GATE_HI, GATE_LO, TERM, zemAccel, zemLeg, terminalReach } from './descentlaw.js';
 export { energyJ2 } from './missionmath.js';
 
-const TLI_DUR_ERROR = 0.05;                                // Python uyumunda TLI'nin fazla yakışı (s)
 const HOUR = 3600;
 
 export class Mission {
@@ -36,18 +35,17 @@ export class Mission {
   // landing: 'zem' (sıfır-çaba-ıskası güdümü) | 'opt' | 'free' (yakıt-optimal, kayıpsız dışbükeyleştirilmiş SOCP; LANDING_MODES; konik çözücü yüklü değilse ZEM)
   // attitude: 'dyn6' (varsayılan; true) 6-DOF rijit cisim dinamiği (attctl.js: RCS + TVC, Euler denklemleri) | 'kin' kinematik hız sınırlı yönelim (attitude.js) | false yönelimsiz (itki yönü komutla birebir)
   // nav: iniş seyrüseferi (landnav.js): {} ya da { seed, faults, … } = açık (güdüm IMU + radar + TRN kestirimini kullanır) | false (varsayılan: güdüm gerçek durumu bilir; hazır nominal veri ve testler bununla)
-  // TLI kesmesi güdümle (enerji hedefi): tliCutErr (m/s, işaretli) açık kesme hatası; tliDisp { sigma (m/s, 1σ), seed } tohumlu normal dağılım; tliError (s) eski
-  // zamanlama hatası seçeneği (kesmedeki ivmeyle Δv'ye çevrilir; varsayılan 0). Python uyumunda (compat) TLI eskisi gibi süreli (TLI_DUR_ERROR fazla yakışla).
-  constructor({ tliError = 0, tliCutErr = 0, tliDisp = null, verbose = false, compat = false, design = DEFAULT_DESIGN, nbody = true, landing = 'zem', attitude = 'dyn6', nav = false } = {}) {
-    Object.assign(this, { D: design, nbody, landing, compat, verbose });               // compat: Python sürümüyle birebir (MCC-3 yok, LOI 20 s kuantalı)
+  // TLI kesmesi güdümle (enerji hedefi): tliCutErr (m/s, işaretli) açık kesme hatası; tliDisp { sigma (m/s, 1σ), seed } tohumlu normal dağılım
+  constructor({ tliCutErr = 0, tliDisp = null, verbose = false, design = DEFAULT_DESIGN, nbody = true, landing = 'zem', attitude = 'dyn6', nav = false } = {}) {
+    Object.assign(this, { D: design, nbody, landing, verbose });
     this.site = siteOf(design);              // Ay iniş yeri (moonsite.js): tasarımın MOONSITE alanı, yoksa Apollo 11 (bugünkü sabitlerle bit düzeyinde aynı)
     this.descentInfo = null;
-    this.navOpt = compat || nav === false ? null : nav; this.nav = null;
-    this.attModel = compat || !attitude ? null : attitude === 'kin' ? 'kin' : 'dyn6';
+    this.navOpt = nav === false ? null : nav; this.nav = null;
+    this.attModel = !attitude ? null : attitude === 'kin' ? 'kin' : 'dyn6';
     this.attitude = !!this.attModel;               // true: itki, dönen GERÇEK yönelim ekseni boyunca uygulanır (6-DOF ya da kinematik); false: itki yönü komutla birebir
     this.debris = [];              // ayrılan kademeler: { id, kind: 'tli' | 'orb', name, P: yayınım, q: ayrılma anındaki yönelim, rot: 6-DOF serbest dönme durumu { q, w, I, t } (yoksa q eylemsiz sabit), t }
     this.setProfile(design);
-    this.events = []; this.tliError = compat ? TLI_DUR_ERROR : tliError;
+    this.events = [];
     // TLI kesme hatası (km/s, hız yönünde): açık değer + tohumlu dağılım. Gerçek üst kademeler hedef enerjiye (C3) göre keser; kalan hata kesme dağılımıdır.
     this.tliCutErr = (tliCutErr || 0) / 1000 + (tliDisp && tliDisp.sigma ? (tliDisp.sigma / 1000) * gaussSeeded(tliDisp.seed ?? 1) : 0);
     this.stage = null;                       // ayrılan TLI kademesi (separation.js SpentStage)
@@ -75,7 +73,7 @@ export class Mission {
   startState() {
     const { INS, LAUNCH } = this.D;
     if (INS) return new E.State(INS.t, INS.r, INS.v, 'E');
-    const Q = this.prop(this.parkStateAtIgn(), E.dummyVehicle(), 30.0);
+    const Q = this.prop(this.tliStart(), E.dummyVehicle(), 30.0);
     Q.runUntil(LAUNCH.t_ins);
     return Q.s;
   }
@@ -90,7 +88,7 @@ export class Mission {
       ...this.sepPlan(tSep),
       { key: 'MCC-1', name: 'MCC-1', t: tSep + 20 * HOUR },
       { key: 'MCC-2', name: 'MCC-2', t: ARRIVAL.t_P - 22 * HOUR },
-      ...(this.halo ? this.haloPlan(LT) : [{ key: 'LOI', name: 'LOI', t: ARRIVAL.t_P - 84 }]),
+      ...(this.halo ? this.haloPlan(LT) : [{ key: 'LOI', name: 'LOI', t: LT.LOI }]),
       ...this.loi2Plan(),
       { key: 'DOI', name: 'DOI', t: LT.DOI },
       ...(D.SEP2 ? [{ key: 'SEP2', name: 'Ay yörünge kademesi ayrılır', t: LT.SEP2 }] : []),
@@ -109,22 +107,11 @@ export class Mission {
       ...this.tcmTimes().map((c, i) => ({ key: c.key, name: `Transfer düzeltmesi ${i + 1}`, t: c.t })),
       { key: 'LOI', name: 'LLO girişi', t: LT.LOI }];
   }
-  // LOI-2: LOI-1'den yaklaşık yarım tur sonra (en yakın noktada) kısa düzeltme yakışı; tek turluk LLO'da ve Python uyumluluk kipinde yok
+  // LOI-2: LOI-1'den yaklaşık yarım tur sonra (en yakın noktada) kısa düzeltme yakışı; tek turluk LLO'da yok
   loi2Plan() {
-    if (this.compat || this.nLlo < 2) return [];
+    if (this.nLlo < 2) return [];
     const Pl = TWO_PI * Math.sqrt((E.R_M + this.hLlo) ** 3 / E.MU_M), tP = this.halo ? this.D.LLO.tP : this.D.ARRIVAL.t_P;
     return [{ key: 'LOI-2', name: 'LOI-2 (dairesel yörünge düzeltmesi)', t: tP + 120 + 0.5 * Pl }];
-  }
-
-  // TLI motor kesmeden ayrılmaya süzülme: Artemis I'deki gibi 610 s (separation.js [A1]); Python uyumunda eski 30 dk
-  sepCoast() { return this.compat ? 1800.0 : SEP.coast; }
-  // ayrılma ve kademenin işleri (plan çizelgesi): ayrılma, CCAM, bertaraf yakışı, boşaltma, görev sonu
-  sepPlan(tSep, S = null) {
-    if (this.compat) return [{ key: 'SEP', name: 'TLI kademesi ayrılır', t: tSep }];
-    const T = S ? S.tl : timeline(0, 1);
-    return [{ key: 'SEP', name: 'TLI kademesi ayrılır', t: tSep }, { key: 'SEP-CCAM', name: 'Kademe kaçınma manevrası (CCAM)', t: tSep + SEP.ccam0 },
-      ...(T.disp ? [{ key: 'SEP-DISP', name: 'Kademe bertaraf yakışı', t: tSep + T.disp[0] }] : []),
-      ...(T.bd ? [{ key: 'SEP-BD', name: 'Kademe itici boşaltma', t: tSep + T.bd[0] }] : []), { key: 'SEP-EOM', name: 'Kademe pasifleştirme', t: tSep + T.eom }];
   }
   // görevin tüm yayınımları aynı çözücüyü kullanır (N-cisim ya da etki küresi)
   prop(state, veh, hMaxCoast, hMaxBurn = 1.0) { return new E.Propagator(state, veh, hMaxCoast, hMaxBurn, { nbody: this.nbody }); }
@@ -159,7 +146,7 @@ export class Mission {
     return false;
   }
   // ayrılabilecek boş kademe: Ay yörünge kademesi (iki kademeli iniş). TLI kademesinin ayrılması kendi çizelgesindedir (run), son kademenin ardı yoktur.
-  hasNextStage() { return !this.compat && this.veh.k >= 1 && this.veh.k < this.veh.stages.length - 1; }
+  hasNextStage() { return this.veh.k >= 1 && this.veh.k < this.veh.stages.length - 1; }
   // Yakış: until gibi, ama kademe durumunu izler. Etkin kademenin yakıtı yakış bitmeden tükenirse boş kademe ayrılır ve yakış sıradaki kademeyle sürer
   // (kumandalar bu yüzden kademeyi this.veh.active'den okur). dvWant (km/s) verilirse yakış sürelidir: süre her kademe için kalan Δv'den kurulur; verilmezse stop ölçütü
   // ya da tEnd bitirir. Döner: true yakış amacına ulaştı, false yakıt yetmedi (ya da süre doldu ve ölçüt sağlanmadı).
@@ -205,7 +192,7 @@ export class Mission {
     yield* this.lunarOps();
     this.done = true;
   }
-  // TLI: güdümlü kesme (hedef enerji; ayrılma yayının iniş aracına vereceği Δv ve kuyruk itkisi hesaba katılır); Python uyumunda süreli
+  // TLI: güdümlü kesme (hedef enerji; ayrılma yayının iniş aracına vereceği Δv ve kuyruk itkisi hesaba katılır)
   *tli() {
     const P = this.P, { TLI, RAISE } = this.D, [, dur, pitch] = TLI.x, ctrl = tliLaw(pitch);
     let tIgn = TLI.t_ign;
@@ -217,7 +204,7 @@ export class Mission {
     this.tNext = tIgn;
     yield* this.approach(tIgn, (Pp) => ctrl(Pp)[1]);
     P.phase = 'TLI'; this.log('TLI ateşleme', 'TLI');
-    yield* (this.compat ? this.until(tIgn + dur + this.tliError, ctrl) : this.tliBurn(tIgn, dur, ctrl));
+    yield* this.tliBurn(tIgn, dur, ctrl);
     this.attMode = null;
     this.logTliCut();
     P.phase = 'SUZULME'; P.hMaxCoast = 120.0;
@@ -243,7 +230,7 @@ export class Mission {
     const ref = yield* this.mcc1(), { t_P } = this.D.ARRIVAL, peri = { tTarget: t_P - 1 * HOUR, ref, mode: 'peri' };
     yield* this.mcc({ name: 'MCC-2', tBurn: t_P - 22 * HOUR, ...peri });
     // MCC-3: yalnız bozulma varsa (nominal uçuşta gerekmez)
-    if (!this.compat) yield* this.mcc({ name: 'MCC-3', tBurn: t_P - 5 * HOUR, ...peri, minDv: 0.1 });
+    yield* this.mcc({ name: 'MCC-3', tBurn: t_P - 5 * HOUR, ...peri, minDv: 0.1 });
     yield* this.loi();
   }
 }

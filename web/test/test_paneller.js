@@ -216,7 +216,7 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
 {
   const { LagrangeUI } = await import('../js/lagrangeui.js'), G = await import('../js/lagrange.js');
   for (const s of ['em', 'se', 'ozel']) { const b = new El('button'); b.dataset.lgsys = s; liste.set('[data-lgsys]', [...(liste.get('[data-lgsys]') || []), b]); }
-  const U = new LagrangeUI(); U.shown = true; U.fill(); U.renderSys();
+  const U = new LagrangeUI(); U.shown = true; U.renderSys(); U.fill();
   U.setSys('ozel'); U.st.mu = 1e-3; U.renderSys(); U.st.point = 'L4'; $('#lgDays').value = '60'; $('#lgDr').value = '10'; $('#lgDir').value = 'x'; U.doRun();
   check('deney koşar', !!U.run && !$('#lgVerdict').hidden);
   $('#lgMu').value = '-0.5'; $('#lgMu').olay('input');
