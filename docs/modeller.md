@@ -31,8 +31,8 @@ Betik bağımsız bir Node programıdır (`@gltf-transform`, `meshoptimizer`, `s
    Hizmet modülü için düzlem komuta modülünün altındadır, S-IVB için iki düzlem (alt ve üst).
 3. **Yerleştirme:** düzgün ölçek ve ötelemeyle araç çerçevesine taşınır (glTF Y-yukarı; itki ekseni +Y, motor çanı −Y); her kademenin başlangıç noktası fizik modelindeki gibidir
    (iniş aracı: ayak tabanı −2,9 m; Ay yörünge kademesi ve TLI kademesi: üst yüz y = 0).
-4. **Küçültme:** `meshoptimizer` ile sadeleştirme (sınır köşeleri kilitli), dokular WebP, `EXT_meshopt_compression` + niceleme. `GLTFLoader` için `MeshoptDecoder` gerekir (`scene.js`).
-5. **Yerleşim sayıları:** sahne düğümünün `extras` alanına yazılır, `GLTFLoader` bunu `scene.userData` olarak okur: `exitZ`/`exitR` (motor çanı çıkışının z'si ve yarıçapı: alev buradan başlar), `rcsZ`/`rcsR` (RCS iticileri halkası),
+4. **Küçültme:** `meshoptimizer` ile sadeleştirme (sınır köşeleri kilitli), dokular WebP, `EXT_meshopt_compression` + niceleme. Sahnede kendi yükleyicimiz açar (`web/js/model3b/`).
+5. **Yerleşim sayıları:** sahne düğümünün `extras` alanına yazılır, yükleyici bunu sahnenin `userData` alanına koyar: `exitZ`/`exitR` (motor çanı çıkışının z'si ve yarıçapı: alev buradan başlar), `rcsZ`/`rcsR` (RCS iticileri halkası),
    `len` (kademe boyu: altındaki kademe bu kadar aşağıya oturur). Modelin dosyasını değiştirmek yığın, alev ve RCS konumlarını da değiştirir; sahnede ayrıca kod değişikliği gerekmez. Dosyalar yüklenemezse sahne basit yedek geometri çizer
    (`prepModel`; yörünge kademesinde önceki betikle üretilmiş gövde).
 
@@ -96,6 +96,23 @@ python3 tools/uydu_tipleri.py -- /tmp/tip [anahtar …]      # GRUP=rus … yaln
 npm ci --prefix tools/model && node tools/model/tip_sikistir.mjs /tmp/tip web/models/tip
 node tools/varliklar.mjs paketle                           # yeni 'tip' paketi ve bildirim
 ```
+
+## Yükleyici ve çizici (`model3b/`)
+
+Simülatör ve lookstar19.org modelleri aynı küçük kitaplıkla açar. Dışarıya bağımlılığı yoktur. Ortak dosyalar `web/js/model3b/` ve `site/lib/model3b/` klasörlerinde birebir aynı durur; `test_model3b.js` farkı yakalar.
+Ortak dosyada değişiklik `web/` tarafında yapılır, sonra `cp web/js/model3b/*.js site/lib/model3b/`.
+
+| Dosya | İşi |
+|---|---|
+| `yukle.js` | indirme sırası (en çok dört dosya, öncelikli), 20 sn susan bağlantıyı kesme, iki yeniden deneme, iptal |
+| `isci.js`, `glb.js`, `cozucu.js` | iş parçacığında gzip, GLB, meshopt ve WebP çözme; dokuları bellek bütçesine küçültme |
+| `uc.js` | modeli Three.js ağacına çevirir (simülatör sahnesi, sitedeki yörünge sahnesi) |
+| `sahne.js`, `cizer.js`, `cizim.js` (yalnız site) | Three.js'siz WebGL2 çizici; ışık hesabı Three.js'inkiyle aynı |
+| `izleyici.js` (yalnız site) | sayfadaki bütün model kutuları tek WebGL bağlamında; görünmeyen kutu çizilmez, bağlam kaybından döner |
+
+- Yalnız bizim dosyalarda geçen glTF özellikleri okunur: meshopt, niceleme, WebP, doku dönüşümü, kemikli ağ (duruş pozu), kopyalı ağ, `ior`/`specular`/`clearcoat`/`sheen`. Canlandırma ve Draco yoktur. Yeni bir model bunların dışına çıkarsa önce `tools/model/` dönüştürücüsünden geçirilir.
+- Kadife parlaklığı (`sheen`; yalnız Ingenuity) ve ışık geçirgenliği (Artemis II, Perseverance) sitedeki çizicide yoktur; ortalama fark 255'te sırayla 1,85, 0,10 ve 0,07.
+- Kullanıcının yüklediği model `GLTFLoader` ile açılır (`usermodel.js`): dosyada ne olacağı bilinmez.
 
 ## Tek tek aletler (`site/public/alet/*.glb`)
 

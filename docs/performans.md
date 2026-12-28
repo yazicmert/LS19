@@ -1025,7 +1025,7 @@ Kalan: gerçek ekran kartında sıcaklık ve güç ölçülmedi. `?olcum=1` gös
 |---|---|---|
 | Nokta bulutu: gölgelendirici, konumların istenmesi ve ilerletilmesi, fareyle seçim, seçili cismin halkası, etiketi, çizgisi | `noktabulutu.js` | `satlayer.js`, `asteroids.js` |
 | Halka işareti ve HTML etiketi | `screenlabel.js` | `scene.js`, `satlayer.js`, `asteroids.js`, `tracker.js` |
-| glTF yükleyici (indir + malzeme ayarı) | `modeldoku.js` `gltf`, `modelIndir` | altı dosya |
+| glTF yükleyici (indir + malzeme ayarı) | `modeldoku.js` `modelci`, `modelIndir` (§29) | altı dosya |
 | Ay yükseklik haritasını okuyan GLSL | `bodyshaders.js` `GLSL_YUKSEKLIK` | köşe ve parça gölgelendiricisinde ayrı kopya |
 | Brifinglerin rampa bakışı | `rampabakis.js` | `brifing.js`, `brifsaptirma.js` |
 
@@ -1167,3 +1167,39 @@ Gözlemci görünümü artık boş bir ufuk değil: seçilen yerin arazisi (AWS 
 Yazılımla çizim piksel başına işi olduğundan pahalı gösterir. Gerçek ekran kartında ve telefonda ölçülmedi.
 
 **Temsilî olanlar:** bulutların biçimi (miktarı ve katmanı gerçek), ağaçların tek tek yeri, gece yanan pencereler. Yağmur çizilmez, yalnız yazıyla bildirilir. Uydu görüntüsü 2016 yılına aittir. 84° enlemin ötesinde görüntü olmadığından eski sade ufuk kalır.
+
+## 29. Aralık 2026: 3B modeller için kendi kitaplığımız
+
+Sitede her model kutusu kendi Three.js sahnesini kuruyordu; simülatör de modelleri `GLTFLoader` ile açıyordu. Yerlerine `model3b/` geldi (dosyaları ve sınırları: [modeller.md](modeller.md)).
+
+**Yeniden üretilen sorunlar** (başsız Chromium, telefon öykünmesi)
+
+| Sorun | Önce | Sonra |
+|---|---|---|
+| Her kutu ayrı WebGL bağlamı açıyordu; telefonda sınır 8 | tek sayfada 8 bağlam | 2 (biri yörünge sahnesi) |
+| Sayfa değişince küre ve yörünge sahneleri bağlamını geri vermiyordu | 18 geçişte 8 (telefon, sınırda), 13 (masaüstü) | en çok 3 |
+| Bir kez 503 ya da kopan bağlantı kalıcı hataydı | düğme yok | iki kez yeniden denenir; olmazsa "Yeniden dene" düğmesi |
+| Yanıt vermeyen sunucu | 60 sn sonra hâlâ "yükleniyor" | 20 sn'de kesilir, yeniden denenir (22 sn'de hazır) |
+| Simülatörde `lander.glb` yanıtsız kalınca örtü | 150 sn'de kalkmadı | 25 sn |
+| Bağlam kaybolup dönmezse kutu | boş kalıyordu | 4 sn sonra yeni bağlamla döner |
+| Görünmeyen kutu | tam hızda çiziliyordu | çizilmez |
+
+**Site, ilk modelin görünmesi** (önce → sonra; telefon: 9 Mbit/s, işlemci 4× yavaş)
+
+| Model | Masaüstü (ms) | Telefon (ms) | Telefonda en uzun iş (ms) | Telefonda doku (MB) |
+|---|---|---|---|---|
+| Hubble | 596 → 530 | 2230 → 1689 | 301 → 209 | 12,6 → 12,6 |
+| GPM | 581 → 578 | 2524 → 2147 | 305 → 185 | 0 |
+| Bennu | 569 → 611 | 2473 → 2093 | 318 → 230 | 18,2 → 18,2 |
+| New Horizons | 922 → 864 | 2688 → 2035 | 546 → 280 | 41,9 → 12,6 |
+| Perseverance | 2436 → 958 | 5203 → 3063 | 2102 → 306 | 77,1 → 22,7 |
+| Odyssey | 974 → 958 | 3449 → 2698 | 804 → 222 | 103,5 → 28,0 |
+
+Model sayfası 196 kB daha az JavaScript indirir. Telefonda kendi kendine dönen model saniyede en çok 30 kez çizilir (dokununca 60).
+
+**Simülatör.** Çalışırken istenen sekiz uydu modeli: masaüstünde 3,2–16,7 → 0,7–4,1 sn, telefonda 3,6–18,3 → 2,0–4,6 sn; telefonda doku artışı 319 → 152 MB.
+Açılış süresi değişmedi (masaüstü ~4,4, telefon ~13 sn; ölçümler arası oynama 1 sn): o süre gezegen dokularının, arazinin ve gölgelendiricilerindir; modeller 18 MB'ın 0,7 MB'ıdır.
+
+**Görüntü denetimi.** Sitedeki 515 ve simülatördeki 1097 model eski ve yeni yolla çizilip piksel piksel karşılaştırıldı: ortanca fark 0. En büyüğü sitede Ingenuity (ortalama 255'te 1,85; kadife parlaklığı yok). Telefonda küçülen dokularla fark en çok 1.
+
+**Ölçülmeyenler.** Gerçek telefon, Safari ve gerçek ekran kartı. Ekran kartı yazılımla öykünüldü: çizim hızı ve ısınma için kesin sayı değildir.
