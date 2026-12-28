@@ -5,7 +5,7 @@ import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { SiteImage, DUZEYLER, kapsam, araziGolgelendirici } = await import('../js/siteimage.js');
-const { FS_MOON } = await import('../js/bodyshaders.js');
+const { FS_MOON } = await import('../js/gezegen3b/bodyshaders.js');
 const { LUNAR_SITES, siteOf } = await import('../js/moonsite.js');
 const { craterField, PATCH_R } = await import('../js/terraingen.js');
 

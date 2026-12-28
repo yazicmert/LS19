@@ -7,7 +7,7 @@ import { butce } from '@/lib/model3b/izleyici';
 import { ucAgaci } from '@/lib/model3b/uc';
 import { modelYukle } from '@/lib/model3b/yukle';
 import { orbitDrag } from '@/lib/orbitDrag';
-import { ellipsoid, ringGeometry } from '@/lib/globe';
+import { ellipsoid, ringGeometry } from '@/lib/gezegen3b/uc';
 import { D2R, DAYMS, toV, moonPos, spinAt, sunAt, segmentsOf, segmentStats, sceneSpan, playPlan, pointAt } from '@/lib/trajectoryMath';
 
 const STONE = 0x9a9690;                                                     // dokusu olmayan cisim: gri taş
@@ -59,7 +59,7 @@ async function texturedGlobe(THREE, bag, body) {
 async function addRing(THREE, bag, world, body) {
   const map = await loadTexture(THREE, bag, body.ring); checkOpen(bag);
   if (!map) return;
-  const color = new THREE.Color(0.8, 0.8, 0.8);                             // renk ışık alan yüzün görüntüsünden (lib/globe.js)
+  const color = new THREE.Color(0.8, 0.8, 0.8);                             // renk ışık alan yüzün görüntüsünden (lib/gezegen3b)
   world.add(new THREE.Mesh(ringGeometry(THREE, body.ringR), new THREE.MeshBasicMaterial({ map, color, transparent: true, side: THREE.DoubleSide, depthWrite: false })));
 }
 // iniş yerleri (enlem/boylam; dokuyla aynı eşleme: u = (λ + 180) / 360)

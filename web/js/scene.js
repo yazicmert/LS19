@@ -11,19 +11,16 @@ import { SkyView } from './skyview.js';
 import { SurfaceView } from './surfaceview.js';
 import { SceneLoad } from './sceneload.js';
 import { SceneWarm } from './scenewarm.js';
-import { SceneBuild } from './scenebuild.js';
-import { PlanetBuild } from './planetbuild.js';
-import { Gunes } from './gunes.js';
+import { SceneBuild, ATM_R } from './scenebuild.js';
 import { VehicleModels, MODEL_PLACE } from './vehiclemodels.js';
 import { VehicleView } from './vehicleview.js';
 import { SiteTerrain } from './siteterrain.js';
 import { EarthLive } from './earthlive.js';
-import { BodyLod, ATM_R } from './bodylod.js';
 import { SceneLines, yeniIz } from './scenelines.js';
 import { SceneLabels } from './scenelabels.js';
 import { SceneLight } from './scenelight.js';
 import { SceneFx } from './scenefx.js';
-import { earthshine } from './bodyshaders.js';
+import { earthshine } from './gezegen3b/index.js';
 import { m3ToQuat, unit3, conicEach } from './scenegeom.js';
 import { mixin } from './mixin.js';
 
@@ -154,21 +151,21 @@ export class World {
     rel(ORIJIN, this.earth.position); this.earth.quaternion.copy(m3ToQuat(E.mT(Mitrf)));
     this.placeEarthShells();
     rel(rm, this.moon.position); this.moon.quaternion.copy(m3ToQuat(E.mT(Mme)));
-    this.moonLodUpdate();
-    if (this.moonLod === 0) this.bodyBand(this.moon, E.R_M - 10.1, E.R_M + 11.05);                    // LOLA kabartması −10…+11 km (+ kiriş hatası)
+    this.ay.duzeyle(this.bakis());
     if (this.texUp && !this.texUp.moon && this.moon.position.length() < 40 * E.R_M) this.upgradeTextures('moon');          // Ay'a yaklaşıldı (~70.000 km): tam çözünürlük
     this.updateTiles();
     if (this.terrainReady) this.placeTerrain(rm, Mme, eye, rel, sun);
     return { eye, rel, sd };
   }
+  // küre ayrıntı düzeyinin ölçütü (gezegen3b/kure.js)
+  bakis() { return { fov: this.camera.fov, aspect: this.camera.aspect, height: this.renderer.domElement.height }; }
   // atmosfer kabuğunun yeri ve çizilen yüzü, Dünya'nın ayrıntı düzeyi
   placeEarthShells() {
-    this.atm.position.copy(this.earth.position); this.earthLodUpdate();
+    this.atm.position.copy(this.earth.position); const b = this.bakis(); this.dunya.duzeyle(b); this.hava.duzeyle(b);
     this.atm.material.side = this.earth.position.length() < ATM_R ? THREE.BackSide : THREE.FrontSide;      // atmosferin içinden (kalkış): arka yüz
     // kalkışta kamera atmosferin içindeyken kabuk gök kubbesinden (ascentview.js, −9) ÖNCE çizilir: kubbe yerde opak, irtifayla saydamlaşır ve altından kabuk belirir.
     // Kubbenin üstüne çizilince tek saçılmalı kabuk ufukta gökyüzünü söndürüp koyu zeytin yeşili bir şerit bırakıyordu
     this.atm.renderOrder = this.asc && this.atm.material.side === THREE.BackSide ? -10 : 0;
-    if (this.earthLod === 0) this.bodyBand(this.earth, E.R_E - 0.07, E.R_E);                          // ince ağ: yalnız ufkun berisindeki yamalar
   }
 
   // ---------------------------------------------------------------- kare güncelle
@@ -261,5 +258,5 @@ export class World {
     this.trailLineE.visible = this.trailLineM.visible = this.trailLineE.visible && !!this.cine.lines;            // kalkışta ve yüzeyde yine gizli
   }
 }
-mixin(World, AscentView, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, PlanetBuild, Gunes, VehicleModels, VehicleView, SiteTerrain,
-  EarthLive, BodyLod, SceneLines, SceneLabels, SceneLight, SceneFx);
+mixin(World, AscentView, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, VehicleModels, VehicleView, SiteTerrain,
+  EarthLive, SceneLines, SceneLabels, SceneLight, SceneFx);

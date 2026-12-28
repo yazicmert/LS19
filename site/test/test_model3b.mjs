@@ -67,6 +67,6 @@ const kutu = (yol, alet) => { const o = oge(), durum = [], k = modelKutusu(o, { 
   check('model kutusu three yüklemez; GLTFLoader sitede kalmadı', !/three/.test(V) && hepsi.every(([, t]) => !/GLTFLoader|MeshoptDecoder/.test(t)));
   check('hata iletisi iki dilde "yeniden dene" düğmesiyle', /Try again/.test(V) && /Yeniden dene/.test(V) && /tekrar\(\)/.test(V));
   const acan = hepsi.filter(([, t]) => /new THREE\.WebGLRenderer/.test(t)), kotu = acan.filter(([, t]) => !/closeRenderer\(/.test(t)).map(([f]) => f);
-  check('three sahnesi açan her bileşen kapanınca bağlamını geri verir', acan.length >= 6 && !kotu.length, kotu.join());
+  check('three sahnesi açan her bileşen kapanınca bağlamını geri verir', acan.map(([f]) => f).sort().join() === 'LaunchGlobe.jsx,MissionOrbit.jsx,RocketStage3D.jsx,SiteGlobe.jsx,trajectoryScene3d.js' && !kotu.length, `${acan.map(([f]) => f).join()} · kapatmayan: ${kotu.join()}`);
 }
 console.log(hata ? `\n${hata} HATA` : '\nTümü geçti'); process.exit(hata ? 1 : 0);

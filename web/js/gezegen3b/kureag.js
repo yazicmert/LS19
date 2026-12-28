@@ -1,4 +1,4 @@
-// Küre ağının dizileri (saf, three'siz): scenegeom.js sphereGeometry ve kurework.js (iş parçacığı) aynı kodu kullanır; sınama: test/test_kurelod.js
+// Küre ağının dizileri (saf, three'siz): kure.js sphereGeometry ve kurework.js (iş parçacığı) aynı kodu kullanır; sınama: test/test_kurelod.js
 import { patchIndex, patchTable } from './bodyband.js';
 
 // izgara: doku koordinatı ve üçgen dizini de üretilsin (yarıçaptan bağımsız; aynı ızgaralı kürelerde paylaşılır)

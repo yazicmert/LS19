@@ -1,4 +1,4 @@
-// Gök cisimlerinin küre ağında kameradan görülebilen bölge (saf; Node'da sınanır: test/test_bodyband.js). Ağ: scenegeom.js › sphereGeometry.
+// Gök cisimlerinin küre ağında kameradan görülebilen bölge (saf; Node'da sınanır: test/test_bodyband.js). Ağ: kure.js › sphereGeometry.
 // Yüzey yarıçapı [rMin, rMax] içindeyse (kabartma, kiriş hatası), kameradan d > rMax uzaklıkta görülebilecek bir noktanın kameranın altındaki
 // noktaya açısı ψ ≤ acos(rMin/d) + acos(rMin/rMax): görünür bir noktaya giden doğru parçası rMin küresinin içinden geçemez (yüzey her yerde ≥ rMin),
 // en uç durum parçanın rMin küresine teğet olmasıdır. Kamera kabartma kabuğunun içindeyken de (rMin < d ≤ rMax, alçak iniş) geçerlidir.

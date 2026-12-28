@@ -1,24 +1,25 @@
 // Sahnenin kurulması (scene.js'ten ayrıldı; World'e karıştırılır): yıldızlar, Güneş ve ışıklar, Dünya, atmosfer, Ay, parçacıklar, işaretçiler, çizgiler ve etiketler.
-// Bir kez çalışır (sceneload.js load). Araç vehicleview.js'te, iniş arazisi siteterrain.js'te, gezegenler planetbuild.js'te kurulur.
+// Bir kez çalışır (sceneload.js load). Araç vehicleview.js'te, iniş arazisi siteterrain.js'te, gezegenlerin ve Güneş'in gövdeleri gezegen3b/'de kurulur.
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { VIEW } from './moonsite.js';
 import { EARTH_E2 } from './surfaceview.js';
 import { ayKazanci } from './surfacelayers.js';
-import { VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE } from './bodyshaders.js';
-import { sphereGeometry, releaseAfterUpload, SUN_I } from './scenegeom.js';
+import { Gezegen, Gunes, PLANETS, Kure, cisimAglari, kirisHatasi, ayHatasi, sphereGeometry, releaseAfterUpload, EARTH_SEG, VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE } from './gezegen3b/index.js';
+import { BODIES } from './ephem.js';
+import { SUN_I } from './scenegeom.js';
 import { etiketYap, halkaIsareti } from './screenlabel.js';
 import { cizgiYap } from './cizgi.js';
 import { makeSpaceEnv, makeGlow, Particles } from './fx.js';
-import { EARTH_SEG, BODY_PATCH, ATM_R } from './bodylod.js';
 
+export const ATM_R = E.R_E * 1.0125;     // atmosfer kabuğu
 const ATM_K = 5.5;                       // atmosfer saçılmasının pozlaması (FS_ATM; diğer cisimlerle aynı tonlamada dengeli)
 const EARTH_I = 1.15;                    // Dünya (bulutlar ve okyanus yansıması parlak olduğundan düşük)
-const fullGroup = (g) => { g.addGroup(0, Infinity, 0); return g; };                             // malzeme dizisi: grubu olmayan ağ hiç çizilmez
 // tek renkli 1×1 doku: henüz inmemiş dokunun yer tutucusu
 const flat = (c) => { const d = new THREE.DataTexture(new Uint8Array(c), 1, 1); d.needsUpdate = true; return d; };
 const BOS = [0, 0, 0, 255], GRI = [128, 128, 128, 255], DUZ_NORMAL = [128, 128, 255, 255];
 
+const EMB = 3, GEZEGEN_RENK = { 1: 0xb1a79a, 2: 0xe8cf94, 3: 0x5fb0ff, 5: 0xe0764a, 6: 0xd8b98d, 7: 0xe6d49a, 8: 0x9fe0e6, 9: 0x6f8fff, 10: 0xb0a090 };      // efemeris numarası → işaret rengi; EMB: Dünya–Ay kütle merkezi
 const ETIKETLER = [['stagetag', ''], ['earth', 'Dünya'], ['sun', 'Güneş'], ['moon', 'Ay'], ['veh', 'Araç'], ['site', 'Apollo 11 iniş yeri'],
   ['emb', 'Dünya–Ay kütle merkezi'], ['lp', 'L1'], ['lp2', 'L2']];
 
@@ -47,7 +48,7 @@ export class SceneBuild {
     this.stars = new THREE.Mesh(sphereGeometry(1e7, 64, 32), new THREE.MeshBasicMaterial({ map: A.stars || null, side: THREE.BackSide, depthWrite: false }));
     this.stars.renderOrder = -10; this.stars.frustumCulled = false; this.starLight(0.55);
     this.scene.add(this.stars);
-    this.buildSun();                                                   // gunes.js
+    this.gunes = new Gunes(this.scene);
   }
   // yıldızların parlaklığı (0–1); doku yokken karanlık: dokusuz küre düz gri gökyüzü çizerdi
   starLight(k) { this.stars.material.color.setScalar(this.stars.material.map ? k : 0); }
@@ -62,12 +63,6 @@ export class SceneBuild {
     this.satFill = new THREE.DirectionalLight(0xbfd0ff, 0); this.satFill.name = 'satFill';
     S.add(sun, sun.target, this.ambient, this.cineFill, this.cineFill.target, this.satFill, this.satFill.target);
   }
-  // Cisim ağları: ince ağın dizini ufuk yamaları sırasında (bodyband.js): her karede yalnız görülebilen yamalar çizilir (bodyBand; geometry.groups). Gruplar
-  // yalnız malzeme dizisiyle çizildiği için Dünya ve Ay'ın malzemesi tek elemanlı dizi; kaba düzeylerde ağın tamamı tek grup.
-  // like(i): uv ve dizini ortak kullanılacak ağ; hazir: iş parçacığında kurulmuş ince ağ
-  bodyGeos(R, like, hazir) {
-    return EARTH_SEG.map(([a, b], i) => fullGroup(sphereGeometry(R, a, b, like(i), i === 0 ? BODY_PATCH : null, i === 0 ? hazir : null)));
-  }
   // görüş dışındaki cisim köşe işlemeye girmez (frustum culling): her biri ~1 milyon üçgen
   buildEarth(A, aglar) {
     const eu = this.earthU = {
@@ -80,21 +75,20 @@ export class SceneBuild {
       parentMap: { value: flat(BOS) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 },      // parça geçişi (her parça kendi kopyasını alır: tiles.js)
       realMap: { value: flat(BOS) }, useReal: { value: 0 },             // görev gününün gerçek bulutları (setRealClouds; parçalar aynı nesneyi paylaşır)
       seasonMap: { value: flat([128, 128, 128, 0]) }, useSeason: { value: 0 } };    // görev döneminin kara rengi (setSeason)
-    this.earthGeo = this.bodyGeos(E.R_E, () => null, aglar ? aglar.dunya : null); this.earthLod = 0;          // ayrıntı düzeyleri (earthLodUpdate); hiçbiri atılmaz
-    this.earth = new THREE.Mesh(this.earthGeo[0], [new THREE.ShaderMaterial({ uniforms: eu, vertexShader: VS_BODY, fragmentShader: FS_EARTH })]);
-    this.scene.add(this.earth);
+    this.dunya = new Kure({ aglar: cisimAglari(E.R_E, null, aglar && aglar.dunya), sapma: kirisHatasi(E.R_E), R: E.R_E, yama: [E.R_E - 0.07, E.R_E],
+      malzeme: [new THREE.ShaderMaterial({ uniforms: eu, vertexShader: VS_BODY, fragmentShader: FS_EARTH })] });
+    this.scene.add(this.earth = this.dunya.mesh);
   }
-  // atmosfer (bodyshaders.js FS_ATM): tek saçılmalı ışın yürütme; önçarpımlı karışım (saçılan ışık + yüzeyi puslayan geçirgenlik). Kamera atmosferin
+  // atmosfer (gezegen3b/bodyshaders.js FS_ATM): tek saçılmalı ışın yürütme; önçarpımlı karışım (saçılan ışık + yüzeyi puslayan geçirgenlik). Kamera atmosferin
   // içindeyken kabuğun arka yüzü çizilir (placeFrame, her kare)
   buildAtmosphere() {
-    this.atmGeo = EARTH_SEG.map(([a, b], i) => (i === 0 ? null : sphereGeometry(ATM_R, a, b, this.earthGeo[i])));
-    this.atmGeo[0] = this.atmGeo[1]; this.atmLod = 1;                  // en ince 256×128
     const eu = this.earthU;
-    this.atm = new THREE.Mesh(this.atmGeo[1], new THREE.ShaderMaterial({
+    const aglar = EARTH_SEG.map(([a, b], i) => (i ? sphereGeometry(ATM_R, a, b, this.dunya.aglar[i]) : null));                  // en ince 256×128 (içeride, yakında)
+    this.hava = new Kure({ aglar, sapma: kirisHatasi(ATM_R), R: ATM_R, enInce: 1, malzeme: new THREE.ShaderMaterial({
       uniforms: { sunDir: eu.sunDir, sunI: eu.sunI, Rp: { value: E.R_E }, Ra: { value: ATM_R }, atmK: { value: ATM_K } },
       vertexShader: VS_ATM, fragmentShader: FS_ATM, transparent: true, depthWrite: false, blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
-    this.scene.add(this.atm);
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }) });
+    this.scene.add(this.atm = this.hava.mesh);
   }
   // Ay (LOLA ile yer değiştirmiş)
   buildMoon(A, mcol, aglar) {
@@ -108,12 +102,12 @@ export class SceneBuild {
       tileMap: { value: flat(GRI) }, useTile: { value: 0 }, tileAlpha: { value: 0 }, latCut: { value: 2 }, tilePull: { value: 0 }, ...ayKazanci(),
       parentMap: { value: flat(GRI) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 } };
     this.holeCos0 = mu.holeCos.value;
-    this.moonGeo = this.bodyGeos(E.R_M, (i) => this.earthGeo[i], aglar ? aglar.ay : null); this.moonLod = 0;
-    for (const g of this.moonGeo) g.boundingSphere.radius = E.R_M + 15;           // LOLA yer değiştirmesi (±11 km) küre sınırının dışına taşabilir
-    // uv ve dizin Dünya ile Ay arasında ortak (sphereGeometry like); JS kopyaları yüklenince bırakılır
-    for (const g of new Set([...this.earthGeo, ...this.moonGeo, ...this.atmGeo])) releaseAfterUpload(g);
-    this.moon = new THREE.Mesh(this.moonGeo[0], [new THREE.ShaderMaterial({ uniforms: mu, vertexShader: VS_BODY, fragmentShader: FS_MOON })]);
-    this.scene.add(this.moon);
+    // görünen yüzey LOLA kabartmasıyla −10…+11 km (+ kiriş hatası); uv ve dizin Dünya'nınkiyle ortak, JS kopyaları yüklenince bırakılır
+    const { aglar: dunya } = this.dunya, ay = cisimAglari(E.R_M, dunya, aglar && aglar.ay);
+    for (const g of ay) g.boundingSphere.radius = E.R_M + 15;
+    for (const g of new Set([...dunya, ...ay, ...this.hava.aglar])) if (g) releaseAfterUpload(g);
+    this.ay = new Kure({ aglar: ay, sapma: ayHatasi(E.R_M), R: E.R_M + 11.05, yama: [E.R_M - 10.1, E.R_M + 11.05], malzeme: [new THREE.ShaderMaterial({ uniforms: mu, vertexShader: VS_BODY, fragmentShader: FS_MOON })] });
+    this.scene.add(this.moon = this.ay.mesh);
   }
   // Ay tozu (iniş yerine bağlı çerçeve, normal harman) ve ayrılma pufları (aracı izleyen eylemsiz çerçeve, toplamalı)
   buildParticles() {
@@ -154,6 +148,13 @@ export class SceneBuild {
     // dönüş eksenleri ve başlangıç meridyeni (dönüşü gözle görünür kılar)
     this.earthAxis = this.makeSegment(0x9fd2ff); this.moonAxis = this.makeSegment(0xd9d9d9);
     this.earthMer = this.makeSegment(0xffd27a); this.moonMer = this.makeSegment(0xffd27a);
+  }
+  // gezegenlerin işareti, güneş merkezli anlık yörüngesi, adı ve gövdesi (EMB: yalnız ilk üçü). Yerleri skyplanets.js
+  buildPlanets() {
+    this.planets = Object.entries(GEZEGEN_RENK).map(([k, renk]) => {
+      const i = +k, emb = i === EMB;
+      return { i, m: this.makeMarker(renk, emb ? 0.012 : 0.009), o: this.makeLine(361, renk, 0.55), d: this.addLabel('lbl', emb ? 'Dünya–Ay' : BODIES[i].name), govde: PLANETS[i] ? new Gezegen(this.scene, i, this.dunya.aglar[1]) : null };
+    });
   }
   // en çok n noktalık çizgi; noktaları her karede yazılır (scenelines.js)
   makeLine(n, renk, opak = 1) { return cizgiYap(this.scene, n, renk, { opak }); }

@@ -105,7 +105,7 @@ await dene('fırlatma hesabı: eğim [|φ|, 180° − |φ|] dışındaysa ulaş�
   return [!a.ok && a.side === 'high' && Math.abs(a.lim - 117.1) < 1e-9 && Math.abs(L.planeChange(a.di) - ref) < 0.1 && !b.ok && b.side === 'low' && Math.abs(L.rotBoost(b.launchInc) - 465.1 * Math.cos(46 * Math.PI / 180)) < 0.5 && c.ok && c.di === 0 && d.ok, `${ref.toFixed(0)} m/s`];
 });
 await dene('gezegen dönüşü: ε > 90° ters dönüşü bir kez uygular (Venüs, Uranüs); Dünya, Satürn, eğikliği olmayan Plüton aynı', async () => {
-  const { spinAxis } = await al('lib/spinAxis.js'), D = Math.PI / 180;
+  const { spinAxis } = await al('lib/gezegen3b/hesap.js'), D = Math.PI / 180;
   // ekrandaki dönüş: açısal hız vektörünün dikey bileşeni = spin · cos(eksen eğikliği); gerçekte cos ε
   const v = (t, r) => { const a = spinAxis(t, r); return a.spin * Math.cos(a.tilt * D); };
   const kuzey = (t, r) => Math.cos(spinAxis(t, r).tilt * D) > 0;
@@ -209,8 +209,9 @@ await dene('hata sayfası: bölümü yoldan seçer; fırlatmada Launch Library, 
   const tam = ['en', 'tr'].every((l) => ['sb', 'sat', 'launches', 'rockets', 'constructor'].every((s) => { const x = errorSection(s).text(t(l)); return x.errTitle && x.errBody && x.retry && x.back; }));
   return h('sb') === '/asteroids' && h('satellites') === '/satellites' && h('launches') === '/launches' && h('rockets') === '' && h('constructor') === '' && tam && /Launch Library/.test(errorSection('launches').text(t('tr')).errBody) && /errorSection\(p\[2\]/.test(oku('app/[lang]/error.jsx'));
 });
-await dene('dört küre ve görev yolu sahnesi ortak sürüklemeyi kullanır; sahne her await\'ten sonra kapanışa bakar; arama seçimi adresle tutulur; /api/sb eksik sonucu saklamaz', async () => {
-  const k = ['SiteGlobe.jsx', 'LaunchGlobe.jsx', 'MissionOrbit.jsx', 'PlanetGlobe.jsx', 'trajectoryScene3d.js'].every((n) => { const s = oku(`components/${n}`); return /orbitDrag\(el/.test(s) && /view\.dispose\b/.test(s) && !/addEventListener\('pointerdown'/.test(s); });
+await dene('küreler ve görev yolu sahnesi ortak sürüklemeyi kullanır; sahne her await\'ten sonra kapanışa bakar; arama seçimi adresle tutulur; /api/sb eksik sonucu saklamaz', async () => {
+  const k = ['SiteGlobe.jsx', 'LaunchGlobe.jsx', 'MissionOrbit.jsx', 'trajectoryScene3d.js'].every((n) => { const s = oku(`components/${n}`); return /orbitDrag\(el/.test(s) && /view\.dispose\b/.test(s) && !/addEventListener\('pointerdown'/.test(s); })
+    && /B = orbitDrag\(oge/.test(oku('lib/model3b/izleyici.js')) && /B\.dispose\(\)/.test(oku('lib/model3b/izleyici.js')) && ['components/PlanetGlobe.jsx', 'lib/gezegen3b/index.js', 'lib/model3b/izleyici.js'].every((n) => !/addEventListener\('pointerdown'/.test(oku(n))) && /modelKutusu\(oge/.test(oku('lib/gezegen3b/index.js'));      // gezegen küresi: model kutusunun sürüklemesi
   // three, doku ve model bekleyen her satırın ardından (aynı satırda ya da sonrakinde) checkOpen(bag); addMoon kapanışta kendi ağacını bırakır
   const T = oku('components/trajectoryScene3d.js').split('\n'), acik = T.filter((l, i) => /await (import|Promise\.all|loadTexture|\(?new GLTF)|\(await new GLTF/.test(l) && !/checkOpen\(bag\)|m\.tex/.test(l + (T[i + 1] || '')));
   const S = oku('components/useSiteAra.js');

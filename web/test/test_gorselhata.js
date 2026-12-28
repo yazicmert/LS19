@@ -47,7 +47,8 @@ check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit se�
   check('iniş arazisi: yakında gündüz çizilir, uzakta (≥120 km) aynı görüntülü küreye bırakılır; araç tutulmada ya da iniş yeri geceyken da küreye; çok yakında hep çizilir', kur(100, G, 1) === true && kur(3000, G, 1) === false && kur(100, G, 0) === false && kur(100, K, 1) === false && kur(20, K, 0) === true);
 }
 check('yüzey karosu saydamken atmosferden önce çizilir, bitince eski sırasına döner', /m\.renderOrder = tr \? -1 : 1/.test(tilesSrc()) && /transparent = false; m\.renderOrder = 1/.test(tilesSrc()));
-check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(skySrc()) && /if \(pl\.atm\) pl\.atm\.visible = false/.test(skySrc()));
+const { Gezegen } = await import('../js/gezegen3b/index.js'), venus = new Gezegen(new THREE.Scene(), 2); venus.goster(true, 50); const acikken = venus.mesh.visible && venus.atm.visible; venus.goster(false, 50);
+check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(skySrc()) && /if \(pl\.govde\) pl\.govde\.goster\(on, pl\.appR\)/.test(skySrc()) && acikken && !venus.mesh.visible && !venus.atm.visible);
 check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.earthU\.useReal\.value = 0/.test(oku('js/earthlive.js')) && (await import('../js/bulutlar.js')).ILK_GUN === '2018-01-05');
 
 // 4) kalkış: ekip kolu ve kule hiçbir roketin gövdesine girmez
@@ -118,7 +119,7 @@ check('ana sayfa: araç gizliyken kamera Dünya görünümünde, göreve dönün
   && /function setCam\(mode\) \{[^}]*?world\.cam\.vehWait = false/s.test(APP));
 // Landsat kaplaması denizde ve uzakta kare kenarıyla kesilmez: hep saydam çizilir, açık denizde ve parçaların istenmediği uzaklığa varmadan söner (0,489 km / 0,9)
 {
-  const BS = oku('js/bodyshaders.js'), SV = surfaceSrc(), TL = tilesSrc(), son = +(/smoothstep\(0\.42, ([\d.]+), length\(vPos\) \* pikselAci\)/.exec(BS) || [])[1];
+  const BS = oku('js/gezegen3b/bodyshaders.js'), SV = surfaceSrc(), TL = tilesSrc(), son = +(/smoothstep\(0\.42, ([\d.]+), length\(vPos\) \* pikselAci\)/.exec(BS) || [])[1];
   check('Landsat: kare kenarı yerine yumuşak sönme', son > 0.42 && son < 2.25 * Math.PI / 180 * 6378.137 / 512 / 0.9 && /ort = \(1\.0 - acikDeniz\)/.test(BS) && /: 1\.0\) \* ort\);/.test(BS)
     && /this\.earthWeld = [^\n]*blend: true/.test(SV) && /pikselAci\.value = 2 \* Math\.tan\(fov \/ 2\) \/ H/.test(SV) && /const tr = !!this\.blend \|\|/.test(TL) && /transparent && !this\.blend/.test(TL));
 }

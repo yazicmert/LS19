@@ -1,13 +1,11 @@
-// Güneş (World'e karıştırılır): gerçek yerinde, gerçek yarıçapta tek dikdörtgen. Küre her pikselde ışın–küre kesişimiyle bulunur: kenarı her uzaklıkta düzgündür,
+// Güneş: gerçek yerinde, gerçek yarıçapta tek dikdörtgen. Küre her pikselde ışın–küre kesişimiyle bulunur: kenarı her uzaklıkta düzgündür,
 // ağ, doku ve ayrıntı düzeyi yoktur. Disk ile çevresindeki ışıma aynı çizimdedir; disk birkaç piksele inince ışıma onu kendiliğinden örter (geçişte sıçrama olmaz).
-// Yüzeydeki taneler (granül) gürültüyle üretilir: gözlem görüntüsü değildir, leke ya da patlama gösterilmez. Dönüş IAU'nun Carrington dönmesidir (planets.js).
+// Yüzeydeki taneler (granül) gürültüyle üretilir: gözlem görüntüsü değildir, leke ya da patlama gösterilmez. Dönüş IAU'nun Carrington dönmesidir (veri.js).
 import * as THREE from 'three';
-import * as E from './engine.js';
-import { etOf } from './live.js';
-import { GLSL_NOISE, PLANETS, PLANET_VIS, planetQuaternion } from './planets.js';
-import { sunVisible } from './pozlama.js';
+import { GLSL_NOISE } from './gurultu.js';
+import { PLANETS, PLANET_VIS, planetQuaternion } from './veri.js';
 
-const R = PLANETS[0].R, ORIJIN = [0, 0, 0], KARSI = new THREE.Vector3(0, 0, -1);
+const R = PLANETS[0].R, KARSI = new THREE.Vector3(0, 0, -1);
 const gecis = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 // Görünüş ölçüleri. d: Güneş'e uzaklık (km), fov: dikey görüş açısı (derece), h: görüntünün yüksekliği (piksel), film: sinematik kip (ışıma küçük, bloom büyütür).
@@ -68,36 +66,22 @@ void main() {
 }`;
 
 export class Gunes {
-  buildSun() {
+  constructor(scene) {
     const uniforms = { govde: { value: new THREE.Matrix3() }, guc: { value: 1 }, parlak: { value: 1 } };
     for (const k of ['kenar', 'isima', 'piksel', 'yakin']) uniforms[k] = { value: 0 };
-    this.sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: FS, transparent: true, toneMapped: false,
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: FS, transparent: true, toneMapped: false,
       premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
-    this.sunMesh.renderOrder = -9;                                    // yıldızlardan sonra, çizgi ve işaretlerden önce
-    this.scene.add(this.sunMesh);
+    this.mesh.renderOrder = -9;                                       // yıldızlardan sonra, çizgi ve işaretlerden önce
+    scene.add(this.mesh);
   }
-  // her kare: yeri, dönüşü, ışıması. Dönen: diskin ekrandaki yarıçapı (piksel)
-  placeSun(t, sun, rm, eye) {
-    const m = this.sunMesh, u = m.material.uniforms, film = this.cine.on, p = m.position.set(sun[0] - eye[0], sun[1] - eye[1], sun[2] - eye[2]), d = p.length();
-    const o = gunesOlcu(d, this.camera.fov, this.canvas.clientHeight || 1, film);
+  // her kare. yer: kameraya göre (km); acik: Güneş diskinin örtülmeyen payı (0–1); oran: piksel oranı; et: J2000'den saniye. Dönen: diskin ekrandaki yarıçapı (piksel)
+  ciz({ yer, acik, fov, h, film, oran, et }) {
+    const m = this.mesh, u = m.material.uniforms, p = m.position.set(...yer), d = p.length(), o = gunesOlcu(d, fov, h, film);
     for (const k of ['kenar', 'isima', 'piksel', 'yakin']) u[k].value = o[k];
-    // Dünya ya da Ay örtünce ışıma söner, yalnız sönük taç kalır. Göz cismin yüzeyindeyken ufuk kendisi örter
-    const v = sunVisible(eye, sun, [[ORIJIN, E.R_E], [rm, E.R_M]].filter(([c, r]) => E.norm(E.sub(c, eye)) > 1.01 * r));
-    u.piksel.value /= this.renderer.getPixelRatio(); u.guc.value = (0.25 + 0.75 * v) * (1 - 0.6 * o.yakin); u.parlak.value = film ? 3 : 1;
+    u.piksel.value /= oran; u.guc.value = (0.25 + 0.75 * acik) * (1 - 0.6 * o.yakin); u.parlak.value = film ? 3 : 1;             // örtülünce ışıma söner, yalnız sönük taç kalır
     m.quaternion.setFromUnitVectors(KARSI, p.clone().divideScalar(d)); m.scale.setScalar(d * (o.kenar + o.isima));
-    const q = planetQuaternion(PLANETS[0], PLANET_VIS[0], etOf(t)).invert().multiply(m.quaternion);
+    const q = planetQuaternion(PLANETS[0], PLANET_VIS[0], et).invert().multiply(m.quaternion);
     u.govde.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));
-    this.sunSeen = v > 0;
-    return (this.sunR = o.r);
-  }
-  // p noktası (km) Güneş'in ardında mı: gezegen adı ve işareti diskin üstüne çizilmesin
-  behindSun(p, sun, eye) { const v = E.sub(p, eye), s = E.sub(sun, eye), k = E.dot(s, v) / E.dot(v, v); return k > 0 && k < 1 && E.norm(E.sub(E.scale(v, k), s)) < R; }
-  // Güneş'in seçilmesi: ekranda ve örtülmemişse. Gezegenler gibi yalnız Canlı Gökyüzü'nde ve Güneş sistemi görünümünde
-  pickSun(mx, my) {
-    if (!this.sunSeen || !(this.skyMode || this.full)) return null;
-    const p = this.sunMesh.position, v = p.clone().project(this.camera);
-    if (v.z > 1 || (this.cam.mode === 'OBS' && E.dot(p.toArray(), this.eye) < 0)) return null;               // arkada ya da gözlemcinin ufkunun altında
-    const d = Math.hypot((v.x + 1) / 2 * this.canvas.clientWidth - mx, (1 - v.y) / 2 * this.canvas.clientHeight - my);
-    return d <= Math.max(14, this.sunR) ? { kind: 'planet', i: 0, d } : null;
+    return o.r;
   }
 }

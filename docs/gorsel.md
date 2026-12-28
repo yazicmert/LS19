@@ -1,6 +1,6 @@
 # Dünya ve Ay görselliği
 
-Bu belge altı iyileştirmeyi anlatır: fiziksel atmosfer, Ay kabartma gölgeleri, görev gününün bulutları, mevsimsel Dünya, Dünya ışığı ile dolunay parlaması, mercek parlaması ile pozlama uyarlaması. Gölgelendiriciler `web/js/bodyshaders.js` içinde, sahne bağlantısı `web/js/scene.js` içindedir. Testler `web/test/test_gorsel.js` dosyasındadır; altı bölüm ve her biri için sayısal ölçüt vardır.
+Bu belge altı iyileştirmeyi anlatır: fiziksel atmosfer, Ay kabartma gölgeleri, görev gününün bulutları, mevsimsel Dünya, Dünya ışığı ile dolunay parlaması, mercek parlaması ile pozlama uyarlaması. Gölgelendiriciler `web/js/gezegen3b/bodyshaders.js` içinde, sahne bağlantısı `web/js/scene.js` içindedir. Testler `web/test/test_gorsel.js` dosyasındadır; altı bölüm ve her biri için sayısal ölçüt vardır.
 
 Her biri adres parametresiyle kapatılabilir. Karşılaştırma ve sorun ayıklama için: `?bulut=0`, `?mevsim=0`, `?poz=0`.
 
@@ -96,7 +96,7 @@ Güneş diskini Dünya ya da Ay örttükçe parlama söner; yumuşak kenar, Gün
 
 | Dosya | İş |
 | --- | --- |
-| `web/js/bodyshaders.js` | `FS_ATM`, `FS_EARTH` (bulut maskesi, bulut gölgesi, mevsim), `FS_MOON` (kabartma gölgesi, Dünya ışığı, dolunay parlaması), `earthshine()` |
+| `web/js/gezegen3b/bodyshaders.js` | `FS_ATM`, `FS_EARTH` (bulut maskesi, bulut gölgesi, mevsim), `FS_MOON` (kabartma gölgesi, Dünya ışığı, dolunay parlaması), `earthshine()` |
 | `web/js/bulutlar.js` | görev gününün VIIRS mozaiği |
 | `web/js/mevsim.js`, `web/js/mevsimworker.js` | mevsim dönemleri, oran hesabı (iş parçacığı) |
 | `web/js/pozlama.js` | pozlama ölçümü, uyarlama, Güneş görünürlüğü |

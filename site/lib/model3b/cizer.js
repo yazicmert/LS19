@@ -37,13 +37,14 @@ export class Cizer {
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
     g.activeTexture(g.TEXTURE0);
   }
-  _derle(tanim) {
-    const { g, paralel } = this, P = g.createProgram(); for (const [tur, k] of [[g.VERTEX_SHADER, KOSE], [g.FRAGMENT_SHADER, PARCA]]) { const s = g.createShader(tur); g.shaderSource(s, `#version 300 es\n${tanim}${k}`); g.compileShader(s); g.attachShader(P, s); g.deleteShader(s); }
+  _derle(tanim, kose = KOSE, parca = PARCA) {
+    const { g, paralel } = this, P = g.createProgram(); for (const [tur, k] of [[g.VERTEX_SHADER, kose], [g.FRAGMENT_SHADER, parca]]) { const s = g.createShader(tur); g.shaderSource(s, `#version 300 es\n${tanim}${k}`); g.compileShader(s); g.attachShader(P, s); g.deleteShader(s); }
     g.linkProgram(P); return { P, u: null, bitti: () => !paralel || g.isContextLost() || g.getProgramParameter(P, paralel.COMPLETION_STATUS_KHR) };
   }
-  // sade (0: dokusuz, verniksiz), tam (1) ya da desenli (2, yalnız alet açılınca derlenir) program; sürücünün kendi iş parçacığında derlenir, bitene dek sayfa beklemez
-  async program(k, kare) {
-    const { g } = this, p = this.prog[k] ||= this._derle('#define DESEN\n'), { P } = p; while (!p.bitti()) await kare(); if (p.u) return p;
+  // sade (0: dokusuz, verniksiz), tam (1) ya da desenli (2, yalnız alet açılınca derlenir) program; sürücünün kendi iş parçacığında derlenir, bitene dek sayfa beklemez.
+  // kaynak: başka bir kitaplığın adıyla verdiği program ([tanım, köşe, parça]; gezegen3b)
+  async program(k, kare, kaynak = ['#define DESEN\n']) {
+    const { g } = this, p = this.prog[k] ||= this._derle(...kaynak), { P } = p; while (!p.bitti()) await kare(); if (p.u) return p;
     if (!g.getProgramParameter(P, g.LINK_STATUS)) throw new Error(`gölgelendirici: ${g.getProgramInfoLog(P)}`);
     const u = {}, n = g.getProgramParameter(P, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(P, i).name; u[a] = g.getUniformLocation(P, a); }
     g.useProgram(P); ['uRenkD', 'uYuzeyD', 'uDikD', 'uYansit', 'uDesen'].forEach((a, i) => g.uniform1i(u[a] || null, i)); p.u = u; return p;
@@ -89,10 +90,14 @@ export class Cizer {
     L.sort((a, b) => !!a.z.saydam - !!b.z.saydam || a.z.sira - b.z.sira);
     return { L, prog: await this.program(yuzey ? 2 : +[...Z.values()].some((z) => z.cila[0] || z.D.some(Boolean)), kare), ...S, MB, birak };
   }
-  // modeli ortak tuvalin sol alt köşesine w×h çizer: P izdüşüm, V modelin kameraya göre yeri; dolgu: gölgeli yüzler de okunur kalsın
-  ciz(K, w, h, P, V, dolgu) {
-    const { g, tuval } = this, { P: prog, u } = K.prog; g.useProgram(prog); if (tuval.width < w || tuval.height < h) { tuval.width = Math.max(tuval.width, w); tuval.height = Math.max(tuval.height, h); }
+  // ortak tuvalin sol alt köşesinde w×h temiz alan
+  alan(w, h) {
+    const { g, tuval } = this; if (tuval.width < w || tuval.height < h) { tuval.width = Math.max(tuval.width, w); tuval.height = Math.max(tuval.height, h); }
     g.viewport(0, 0, w, h); g.scissor(0, 0, w, h); g.depthMask(true); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.disable(g.BLEND);
+  }
+  // modeli o alana çizer: P izdüşüm, V modelin kameraya göre yeri; dolgu: gölgeli yüzler de okunur kalsın
+  ciz(K, w, h, P, V, dolgu) {
+    const { g } = this, { P: prog, u } = K.prog; this.alan(w, h); g.useProgram(prog);
     g.uniformMatrix4fv(u.uP, false, P); g.uniform3fv(u.uGunesYon, ISIK.gunesYon); g.uniform3fv(u.uGunes, ISIK.gunes); const [gok, zemin] = dolgu ? ISIK.cok : ISIK.az; g.uniform3fv(u.uGok, gok); g.uniform3fv(u.uZemin, zemin); if (u.uV) g.uniformMatrix4fv(u.uV, false, V);
     g.vertexAttrib4f(YER.COLOR_0, 1, 1, 1, 1); g.vertexAttrib4f(YER.TEXCOORD_0, 0, 0, 0, 0); let z = null, teget = null;
     const bas = (x, yuz) => {

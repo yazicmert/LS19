@@ -1,7 +1,7 @@
 // Mevsimsel Dünya: görev tarihinin karası (kar örtüsü, yeşeren ya da sararan bitki örtüsü). Kaynak NASA GIBS, VIIRS (NOAA-20) 8 günlük bulutsuz yüzey yansıması
 // (M5-M4-M3 = gerçek renk; kamu malı; EPSG:4326, 500m matrisi). Yalnız düşük frekans aktarılır: 1280 × 640 (≈ 31 km/px) bir "oran" dokusu, yüksek çözünürlüklü
 // taban dokunun (Blue Marble) ayrıntısını korur, rengini ve parlaklığını görev dönemine çeker:
-//   gündüz = taban × 2^((oran − 0,5) · 12 · geçerlilik · kara)              (bodyshaders.js FS_EARTH seasonal)
+//   gündüz = taban × 2^((oran − 0,5) · 12 · geçerlilik · kara)              (gezegen3b/bodyshaders.js FS_EARTH seasonal)
 // Oran = mozaik / taban (doğrusal), algılayıcı farkı ortanca ile ayıklanır (yalnız mevsim değişimi kalır). Kalan bulutlar: art arda 4 dönemin her pikselinde
 // parlaklığa göre alt ortanca seçilir (geçici bulut ve gölge elenir); tropiklerde aşırı parlama sınırlanır (orada kar yok, beyaz leke buluttur).
 // Saf hesaplar (dönemler, oran) DOM'suz: Node'da sınanır. Taban dokusu sahneden okunur (earthlive.js setSeason).

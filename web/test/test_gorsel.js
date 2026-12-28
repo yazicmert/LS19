@@ -9,7 +9,7 @@
 import { register } from 'node:module';
 import { sceneSrc, skySrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
-const { FS_ATM, FS_MOON, VS_BODY, FS_EARTH, earthshine, EARTHSHINE } = await import('../js/bodyshaders.js');
+const { FS_ATM, FS_MOON, VS_BODY, FS_EARTH, earthshine, EARTHSHINE } = await import('../js/gezegen3b/bodyshaders.js');
 const BL = await import('../js/bulutlar.js');
 const MV = await import('../js/mevsim.js');
 const PZ = await import('../js/pozlama.js');

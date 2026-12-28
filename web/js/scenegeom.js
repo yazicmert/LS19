@@ -1,45 +1,9 @@
-// Sahne yardımcıları (scene.js'ten ayrıldı): küre geometrisi, yönelim matrisleri, oskülatör konik örnekleme.
+// Sahne yardımcıları (scene.js'ten ayrıldı): yönelim matrisleri, oskülatör konik örnekleme.
 import * as THREE from 'three';
 import { sub, scale, dot, cross, norm, unit } from './vec3.js';
-import { kureDizileri } from './kureag.js';
+import { elements } from './engine.js';
 
 export const SUN_I = 1.6;                       // tonlamadan önce Güneş aydınlığı (Ay, araç, arazi)
-
-// like: aynı ızgaralı başka bir küre (sphereGeometry). Doku koordinatları ve üçgen dizini yarıçaptan bağımsızdır: onunkiler paylaşılır, yalnız konumlar
-// hesaplanır (Dünya ve Ay 1024×512: dizin 12,6 MB + uv 4,2 MB bir kez; ekran kartında da tek arabellek, three öznitelik nesnesine göre arabellek tutar)
-// patch: [pr, pc] verilirse dizin ufuk yamaları sırasında (bodyband.js patchIndex; userData.patches: yama tablosu). like ile paylaşılır.
-// hazir: iş parçacığında üretilmiş diziler (kureag.js kureDizileri; kurework.js): verilirse burada hesap yapılmaz
-export function sphereGeometry(R, nLon, nLat, like = null, patch = null, hazir = null) {
-  const sh = like && like.userData.grid === `${nLon}x${nLat}` && !!like.userData.patches === !!patch ? like : null;
-  const h = hazir && (sh || hazir.idx) ? hazir : kureDizileri(R, nLon, nLat, !sh, patch), g = new THREE.BufferGeometry(), s = h.sinir;
-  g.setAttribute('position', new THREE.BufferAttribute(h.pos, 3));
-  g.setAttribute('uv', sh ? sh.getAttribute('uv') : new THREE.BufferAttribute(h.uv, 2));
-  g.setIndex(sh ? sh.index : new THREE.BufferAttribute(h.idx, 1));
-  g.userData.grid = `${nLon}x${nLat}`;
-  if (patch) g.userData.patches = sh ? sh.userData.patches : h.patches;
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s[0], s[1], s[2]), s[3]);
-  return g;
-}
-// Ayrıntı düzeyi seçimi: düzey 0 en ince, n − 1 en kaba; err(k) k düzeyinin ekrandaki en kötü hatası (piksel). Hatası eşiğin altında kalan en kaba düzey seçilir;
-// şimdikinden kabaya geçmek için inn (0,2), şimdiki ya da daha ince düzeyde kalmak için out (0,3) yeter: histerezis bandı, eşikte titreme olmaz. Hiçbiri olmazsa 0.
-// boylamı n dilimli küre ağının en büyük kiriş hatası (km) ve s km'lik sapmanın ekranda en kötü boyu (piksel): h görünür yüzeye en kısa uzaklık (km),
-// fov dikey görüş açısı (derece), height piksel; görüntü köşesinde piksel/radyan büyür. Yüzeyde/içeride (h ≤ 0) ya da sayı değilse sonsuz
-export const chordSag = (R, n) => R * (1 - Math.cos(Math.SQRT2 * Math.PI / n));
-export function screenErr(h, s, { fov, aspect, height }) {
-  const t2 = Math.tan(fov * Math.PI / 360) ** 2;
-  return h > 0 ? s * (height / 2 / Math.sqrt(t2) * (1 + t2 * (1 + aspect * aspect))) / h : Infinity;
-}
-export function pickLod(cur, n, err, inn, out) {
-  for (let k = n - 1; k >= 1; k--) if (err(k) <= (k > cur ? inn : out)) return k;
-  return 0;
-}
-// ekran kartına yüklenince JS'teki kopyayı bırak (Dünya/Ay küreleri: bir daha okunmaz ve yazılmaz; bağlam kaybında sayfa yenilenir: scene.js webglcontextrestored).
-// Sınırlar ve sayılar (boundingSphere, count) kurulurken hesaplandığı için korunur. Paylaşılan öznitelik bir kez yüklenir, bir kez bırakılır.
-const released = new WeakSet();
-export function releaseAfterUpload(g) {
-  for (const a of [...Object.values(g.attributes), g.index]) if (a && !released.has(a)) { released.add(a); a.onUpload(function () { this.array = null; }); }
-  return g;
-}
 export const m3ToQuat = (M) => {            // satır matrisi (ICRF sütunları) -> THREE.Quaternion; M: yerel -> ICRF
   const m = new THREE.Matrix4().set(M[0][0], M[0][1], M[0][2], 0, M[1][0], M[1][1], M[1][2], 0, M[2][0], M[2][1], M[2][2], 0, 0, 0, 0, 1);
   return new THREE.Quaternion().setFromRotationMatrix(m);
@@ -69,4 +33,18 @@ export function conicEach(el, r, mu, rMax, n, f) {
     f(i, Pv[0] * a + Qv[0] * b, Pv[1] * a + Qv[1] * b, Pv[2] * a + Qv[2] * b);
   }
   return n;
+}
+
+// Gezegenin Güneş merkezli anlık (oskülatör) elipsi, n nokta (Güneş'e göre, km). İlk ve son nokta gezegenin kendisidir: örnekleme günberiden başlasaydı kirişler
+// gezegenin açığından geçerdi (Mars 6.000, Neptün 160.000, Plüton 187.000 km). Çizen, noktaları Güneş'in o anki konumuna taşır.
+// Yenileme aralığı (s): bu sürede gezegen ilk kirişten yarıçapının çok altında ayrılır (en çok Merkür: 0,3 R).
+export const ORBIT_REFRESH = 1800;
+export function orbitRing(r, v, mu, n = 361) {
+  const { e, p, evec, h } = elements(r, v, mu), W = unit(h), P = unit(e > 1e-8 ? evec : r), Q = cross(W, P);
+  const nu0 = Math.atan2(r[0] * Q[0] + r[1] * Q[1] + r[2] * Q[2], r[0] * P[0] + r[1] * P[1] + r[2] * P[2]), out = [];
+  for (let i = 0; i < n; i++) {
+    const nu = nu0 + (2 * Math.PI * i) / (n - 1), rr = p / (1 + e * Math.cos(nu)), a = rr * Math.cos(nu), b = rr * Math.sin(nu);
+    out.push([P[0] * a + Q[0] * b, P[1] * a + Q[1] * b, P[2] * a + Q[2] * b]);
+  }
+  return out;
 }
