@@ -763,6 +763,12 @@ const dict = {
   "{0} rampada · T−{1} s": "{0} on the pad · T−{1} s",
   // ---------------------------------------------------------------- js/ascentview.js
   "Sky gölgelendiricisi beklenen biçimde değil": "Sky shader is not in the expected form",
+  // ---------------------------------------------------------------- js/model3b/
+  "meshopt: bilinmeyen köşe biçimi": "meshopt: unknown vertex format",
+  "meshopt: bilinmeyen dizin biçimi": "meshopt: unknown index format",
+  "meshopt: {0} {1} desteklenmiyor": "meshopt: {0} {1} is not supported",
+  "GLB dosyası bozuk ya da yarım": "The GLB file is damaged or incomplete",
+  "sunucu yanıt vermiyor": "the server is not responding",
   // ---------------------------------------------------------------- js/asteroids.js
   "Sentry risk listesi": "Sentry risk list",
   "Jüpiter Truvalıları": "Jupiter Trojans",

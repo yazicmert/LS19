@@ -143,7 +143,7 @@ check('1,5 / 11 / 21 / 0 çoğul kalır', ['1.5', '11', '21', '0', '1,001'].ever
   const DILSIZ = new Set(('km kg kN mm TNT Δv Hz fps ms dpr GB MB KB UTC TR EN Esc COSPAR NORAD Wikidata Palermo Torino NRHO CC BY SA WGS JSON Program nominal bE TLI SEP SEP2 LOI PDI ZIP LS19 GPU ' +
     'hypo real').split(' '));                                      // hypo/real: seçenek değeri (ekranda yanındaki ad görünür)
   const kac = [];
-  for (const f of fs.readdirSync(new URL('../js/', import.meta.url)).filter((x) => x.endsWith('.js') && x !== 'i18n.js')) {
+  for (const f of fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((x) => x.endsWith('.js') && x !== 'i18n.js')) {
     for (const { satir, k } of extractSinks(fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'))) {
       if (k in EN || keep.has(k) || I.translateText(k) !== k) continue;
       const kalan = (k.replace(/\{\d+\}/g, ' ').match(/[\p{L}][\p{L}\d]+/gu) || []).filter((w) => !DILSIZ.has(w));
