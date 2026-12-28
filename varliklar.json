@@ -1622,13 +1622,13 @@
    }
   },
   "veri": {
-   "ad": "veri-dae6d9137957.tar",
+   "ad": "veri-5ab0349f3b65.tar",
    "site": true,
-   "bayt": 3489585,
+   "bayt": 3780579,
    "dosyalar": {
-    "web/data/f107.json": "3d555738457d616a0f42b6dc66d1ce5f24ad32fa5db7770f700f75c364a079e8",
-    "web/data/gecmis.json": "e54ef087168dca8096a0403e30b3a8956f30c2064adb4593fad1a4ad819ea551",
-    "web/data/neo_epok.json": "bb1e13c0e082e7eb6c04f4c63da83f8338f45b48a3ccf2141ccf041f33e929ac"
+    "web/data/f107.json": "35b1b6cc1199207a1b32027422c031522300a5543e52bf0d27d860f41bbc17c2",
+    "web/data/gecmis.json": "964d7293316b7b720ef3a02a28b4be3a663f70419f70a2adf46b3b575a48621d",
+    "web/data/neo_epok.json": "08e9622cdcec0522e87430dab7a9452291b6add5861f800b50906202ab39dc1f"
    }
   },
   "cekirdek": {
