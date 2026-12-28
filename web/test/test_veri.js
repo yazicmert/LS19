@@ -3,8 +3,8 @@
 // burası onların bakmadığı ortak kurallardır. Verinin bugünkü yaşı yalnız yazılır, hata sayılmaz: takvim ilerledi diye test düşmesin.
 import fs from 'node:fs';
 import { check, bitir, okuJson } from './denetim.js';
-import { MODELS } from '../js/satcatalog.js';
-import { OTO } from '../js/satcatalog_oto.js';
+import { MODELS } from '../js/uydu3b/katalog.js';
+import { OTO } from '../js/uydu3b/katalog_oto.js';
 import { LUNAR_SITES } from '../js/moonsite.js';
 import { appSrc } from './appsrc.js';
 
@@ -41,7 +41,7 @@ const norad = new Map(), cift = [];
   // GCAT'in yazım hataları (23205, 101555) üretici araçta ayıklanır (tools/firlatma_db.mjs sahip)
   check(`bir NORAD numarası iki ayrı fırlatmada geçmez${ilk(cift)}`, !cift.length); }
 { // uydu modelleri: NORAD numarası gerçek bir yüke gider, model o yükten önce fırlatılmamış başka bir cisme bağlanmaz
-  const src = oku('js/satcatalog.js'), blok = src.slice(src.indexOf('const BY_ID'), src.indexOf('const BY_NAME')), id = new Map([...blok.matchAll(/(\d{4,6}): (?:\[)?'(\w+)'/g)].map((m) => [+m[1], m[2]]));
+  const src = oku('js/uydu3b/katalog.js'), blok = src.slice(src.indexOf('const BY_ID'), src.indexOf('const BY_NAME')), id = new Map([...blok.matchAll(/(\d{4,6}): (?:\[)?'(\w+)'/g)].map((m) => [+m[1], m[2]]));
   for (const [k, v] of Object.entries(OTO.byId)) id.set(+k, v);
   const kotu = [...id].filter(([k, v]) => !norad.has(k) || !(MODELS[v] || OTO.models[v])).map(([k, v]) => `${k} ${v}`);
   check(`model kataloğundaki ${id.size} NORAD numarasının hepsi yük veritabanında ve modeli var${ilk(kotu)}`, id.size > 40 && !kotu.length); }
@@ -96,7 +96,7 @@ const norad = new Map(), cift = [];
 { const KURAL = [['AB', /\b1?49[ _]?597[ _]?870[\d.]*/g, ['149597870.7']], ['GM Dünya', /\b39860\d\.\d+/g, ['398600.435507', '398600.4418', '398600.8']],                 // DE440 (TDB); EGM/WGS-84 (jeodezi, yük kartı); WGS-72 (SGP4)
     ['GM Ay', /\b490[23]\.\d+/g, ['4902.800118', '4902.800066', '4902.800']], ['GM Güneş', /\b1327124400\d+[\d.]*/g, ['132712440041.279419', '132712440041.279']],
     ['Dünya yarıçapı', /\b6378\.\d+/g, ['6378.1363', '6378.137', '6378.135', '6378.0']], ['ışık hızı', /\b2997\d\d\.\d+/g, ['299792.458']], ['g₀', /\b9\.8\d+/g, ['9.80665']], ['Güneş yarıçapı', /\b69[56]\d00\b/g, ['695700']]];
-  const kotu = [], sayi = {}; for (const f of fs.readdirSync(new URL('js/', WEB)).filter((x) => /\.js$/.test(x) && !/_data\.js$/.test(x))) { const s = oku('js/' + f).replace(/\/\/.*$/gm, ''); for (const [ad, re, iyi] of KURAL) for (const m of s.match(re) || []) { sayi[ad] = (sayi[ad] || 0) + 1; if (!iyi.includes(m)) kotu.push(`${f} ${ad} ${m}`); } }
+  const kotu = [], sayi = {}; for (const f of fs.readdirSync(new URL('js/', WEB), { recursive: true }).filter((x) => /\.js$/.test(x) && !/_data\.js$/.test(x))) { const s = oku('js/' + f).replace(/\/\/.*$/gm, ''); for (const [ad, re, iyi] of KURAL) for (const m of s.match(re) || []) { sayi[ad] = (sayi[ad] || 0) + 1; if (!iyi.includes(m)) kotu.push(`${f} ${ad} ${m}`); } }
   check(`fizik sabitleri bütün modüllerde aynı (${Object.values(sayi).reduce((a, b) => a + b, 0)} geçiş)${ilk(kotu)}`, KURAL.every((k) => sayi[k[0]] > 0) && !kotu.length); }
 // ---------------------------------------------------------------- aynı aracın sayıları: uçuş motoru, hazır tasarımlar, roket listesi, brifing; belgede yazılan sayı = dosyadaki
 { const { STAGES } = await import('../js/mission.js'), { ROCKETS } = await import('../js/rockets.js'), { DEFAULT_LANDER } = await import('../js/brifingtext.js'), P = okuJson('../data/designs_default.json').profiles, kotu = [];

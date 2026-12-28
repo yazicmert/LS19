@@ -7,7 +7,7 @@ import { loadHist, histData, histEksik, decayOf } from './decayhist.js';
 import { fmt, eskiMi } from './format.js';
 import { hepsiVar } from './arama.js';
 import { sci as ussu } from './labtext.js';
-import { SAT_GROUPS } from './satlayer.js';
+import { SAT_GROUPS } from './uydu3b/tur.js';
 import { $, mk, listeKur } from './uiutil.js';
 import { LOC, workerOpts, t } from './i18n.js';
 

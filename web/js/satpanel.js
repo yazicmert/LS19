@@ -1,6 +1,6 @@
 // Uydular sekmesi (ui.js'ten ayrıldı; UI'ya karıştırılır): uydu katmanına bağlanma, grup listesi, arama, Ay uyduları ve seçili uydunun ayrıntı tablosu.
 import * as E from './engine.js';
-import { SAT_GROUPS } from './satlayer.js';
+import { SAT_GROUPS } from './uydu3b/tur.js';
 import { fmt, yasMetni, ESKI_MS } from './format.js';
 import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
 

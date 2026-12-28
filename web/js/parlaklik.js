@@ -6,8 +6,7 @@
 //   · yoksa kayıtlı boyuttan: dağınık yansıtan küre, etkin alan × yansıtma = 0,04 · boyut² (boyutun karesinin beşte biri dolu, albedo 0,2);
 //   · boyutu da bilinmiyorsa null: görünür denmez, "bilinmiyor" denir.
 //   Anlık kadir: standart + 5·log10(uzaklık/1000) − 2,5·log10(evre). Parlamalar ve ufuktaki hava sönümü hesapta yoktur; belirsizlik ±1–2 kadir.
-import { modelFor } from './satcatalog.js';
-import { FAMILIES, familyOf } from './satfamilies.js';
+import { FAMILIES, familyOf, modelFor } from './uydu3b/tur.js';
 
 export const GOZ_SINIRI = 6;                                // karanlık gökyüzünde çıplak gözle seçilen en sönük kadir
 const GUNES = -26.74, DOLULUK = 0.04;

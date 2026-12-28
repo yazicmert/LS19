@@ -26,7 +26,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   cizgiYaz(l, Array.from({ length: 9 }, (_, i) => [i, 0, 0])); check('tampondan uzun yol taşmaz', l.geometry.drawRange.count === 4 && a.updateRanges.length === 1);
   const B = 1.5e8 + 0.25; cizgiYaz(l, [[B, 0, 0]], undefined, [1.5e8, 0, 0]); check('uzaktaki nokta çift duyarlıkla çıkarılır (Güneş uzaklığında 250 m kaybolmaz)', a.array[0] === 0.25);
   cizgiDolu(l, 3); check('elle doldurulan tampon da aynı yolla yollanır', l.geometry.drawRange.count === 3 && a.updateRanges[0].count === 9);
-  const kalan = fs.readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js') && !['cizgi.js', 'padmodels.js'].includes(f) && /new THREE\.Line\(/.test(rd('../js/' + f)));
+  const kalan = fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && !['cizgi.js', 'padmodels.js'].includes(f) && /new THREE\.Line\(/.test(rd('../js/' + f)));
   check('sahnedeki çizgiler yalnız cizgi.js\'te kurulur', kalan.length === 0, kalan.join());
 }
 {

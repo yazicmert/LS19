@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { landKind, idle, encounter, gorevler, laterOrbit, SONUC } from '../scripts/gorevsonuc.mjs';
 import { diskListesi, diskYap } from '../scripts/diskler.mjs';
 import * as THREE from 'three';
-import { SHAPE, RING_KM, shapeOf, ringOf, ellipsoid, ringGeometry, sunLat, earthSunLat, sunDir, texFor } from '../lib/globe.js';
+import { YARICAP, RING_KM, shapeOf, ringOf, sunLat, earthSunLat, sunDir, texFor } from '../lib/gezegen3b/hesap.js';
+import { ellipsoid, ringGeometry } from '../lib/gezegen3b/uc.js';
 import { closestPass, wide, early, schematic, minR, kirisAt, chordShare, siklastir } from '../scripts/yolkesit.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), J = (f) => JSON.parse(fs.readFileSync(path.join(SITE, f), 'utf8')), R = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
@@ -102,7 +103,7 @@ ok('küçük disk dokuları tam ve hafif', !mini.length && fs.readdirSync(path.j
   ok('disk listesi bütün dokuları kapsar; Plüton kalbe ortalı; şeritteki büyükler 2 kat', D.length === (PLJ.match(/\w: \{ (?:cls: '\w+', )?tex: '/g) || []).length && D.length >= 27 && !D.some((d) => /viirs|radar/.test(d.ad)) && D.find((d) => d.ad === 'jupiter').face === -50 && D.find((d) => d.ad === 'pluto').face === 180 && D.find((d) => d.ad === 'jupiter').px === 512);
   ok('dizin ve uydu kartları küçük diski kullanır, uydularda görününce iner', !/miniTex|backgroundImage/.test(IX + MO) && /<img className="plc__ball" src=\{diskTex\(/.test(IX) && /<img className="plc__ball" src=\{diskTex\([^>]*loading="lazy"/.test(MO) && /diskler\(SITE\)/.test(R('scripts/modeller.mjs')));
   const PRE = R('components/TexPreload.jsx'), S1 = R('app/[lang]/planets/[slug]/page.jsx'), S2 = R('app/[lang]/planets/[slug]/[moon]/page.jsx');
-  ok('küre dokusu three beklenmeden istenir; ipucu ön getirmeye sızmaz (istemci bileşeni, sunucuda <link>/hemen inen <img> yok)', /^'use client'/.test(PRE) && /crossOrigin: 'anonymous'/.test(PRE) && /<TexPreload cors srcs=/.test(S1) && /<TexPreload cors srcs=/.test(S2) && /<TexPreload srcs=/.test(IX)
+  ok('küre dokusu çizim kitaplığı beklenmeden istenir; ipucu ön getirmeye sızmaz (istemci bileşeni, sunucuda <link>/hemen inen <img> yok)', /^'use client'/.test(PRE) && /as: 'fetch'[^}]*crossOrigin: 'anonymous'/.test(PRE) && /<TexPreload cors srcs=/.test(S1) && /<TexPreload cors srcs=/.test(S2) && /<TexPreload srcs=/.test(IX)
     && !/rel="preload"/.test(S1 + S2 + IX) && [...(IX + MO).matchAll(/<img [^>]*>/g)].every((m) => /loading="lazy"/.test(m[0])));
   const sharp = await import('sharp').then((m) => m.default, () => null);      // site/node_modules kurulmamışsa piksel sınaması atlanır
   if (sharp) {
@@ -115,17 +116,16 @@ ok('küçük disk dokuları tam ve hafif', !mini.length && fs.readdirSync(path.j
 ok('yüzey sütunu en uzun dayanan aracı gösterir', /const sf = longest\(m\.landings\)/.test(R('components/MissionTable.jsx')) && /sort\(\(a, b\) => b\.dur - a\.dur\)/.test(R('components/MissionTable.jsx')));
 const PAY = J('data/payloads.json');
 ok('alet listesinin tarihi kaydın alındığı gün (dosyanın üretildiği gün değil)', C.craft.every((c) => c.instrD === (c.nssdc.filter((i) => PAY.items[i]).map((i) => PAY.items[i].d || PAY.retrieved).sort()[0] || PAY.retrieved)));
-const PG = R('components/PlanetGlobe.jsx');
-ok('küre kapanışta bütün kaynakları bırakır (geç gelen doku dahil)', /cleanupBag\(\)/.test(PG) && /disposeTree\(scene\)/.test(PG) && /bag\.add\(\(\) => x\.dispose\(\)\)/.test(PG) && /return \(\) => bag\.close\(\)/.test(PG));
+ok('küre kapanışta kutusunu bırakır (dokuların bırakılması: test_gezegen3b.mjs)', /return k\.kapat;/.test(R('components/PlanetGlobe.jsx')));
 
-// 6) küreler (lib/globe.js): basıklık, halka yeri, ışık
+// 6) küreler (lib/gezegen3b): basıklık, halka yeri, ışık
 {
   const yakin = (a, b, e) => Math.abs(a - b) < e, S = shapeOf('saturn', body('saturn').phys.r), G = ellipsoid(THREE, S, 32, 24), gp = G.attributes.position, gn = G.attributes.normal, gu = G.attributes.uv;
   ok('basık küre: her köşe IAU elipsoidinde, doku satırı planetosentrik enlem, normal yüzeye dik; basıklıklar IAU değerinde',
     [...Array(gp.count).keys()].every((i) => { const x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i), h = Math.hypot(x, z), n = [x / S.eq ** 2, y / S.pol ** 2, z / S.eq ** 2], l = Math.hypot(...n);
       return yakin((h / S.eq) ** 2 + (y / S.pol) ** 2, 1, 1e-5) && yakin(Math.atan2(y, h) / Math.PI + 0.5, gu.getY(i), 1e-5) && yakin((n[0] * gn.getX(i) + n[1] * gn.getY(i) + n[2] * gn.getZ(i)) / l, 1, 1e-5); })
     && yakin(S.flat, 0.09796, 1e-4) && yakin(shapeOf('jupiter', 1).flat, 0.06487, 1e-4) && yakin(shapeOf('earth', 1).flat, 1 / 298.25, 1e-5));
-  ok('yarıçaplar JPL ortalamasıyla uyumlu (hacim)', Object.entries(SHAPE).every(([s, [a, c]]) => yakin(Math.cbrt(a * a * c) / body(s).phys.r, 1, 0.002)));
+  ok('yarıçaplar JPL ortalamasıyla uyumlu (hacim)', Object.entries(YARICAP).every(([s, [, a, c]]) => yakin(Math.cbrt(a * a * c) / body(s).phys.r, 1, 0.002)));
   const HK = /HALKA = \((\d+)\.0, (\d+)\.0\)/.exec(R('../tools/model/gezegen_doku.py')).slice(1).map(Number), rr = ringOf(body('saturn').phys.r), rg = ringGeometry(THREE, rr), rx = rg.attributes.position;
   ok('halka şeridi betikteki km sınırlarıyla, ekvator düzleminde', HK.join() === RING_KM.join() && [...Array(rx.count).keys()].every((i) => yakin(rx.getY(i), 0, 1e-6) && yakin(rg.attributes.uv.getX(i), (Math.hypot(rx.getX(i), rx.getZ(i)) - rr[0]) / (rr[1] - rr[0]), 1e-5)));
   ok('Güneş’in enlemi: Dünya gündönümü ve ılım; Satürn’de eksen eğikliğini aşmaz; ışık eksenle o açıyı yapar',

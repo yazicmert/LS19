@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { measure, reject, coarse, qualityOf, modelUrl, Q, kaynakYaz, adsUrl } from '../lib/damit.js';
+import { measure, reject, coarse, qualityOf, modelUrl, kaynakYaz, adsUrl } from '../lib/damit.js';
+import { BOLEN } from '../lib/asteroit3b/index.js';
 import { partialDate } from '../lib/sbdb-live.js';
 import { csv } from '../../tools/model/ortak.mjs';
 
@@ -72,7 +73,7 @@ for (const [des, m] of Object.entries(idx)) {
   const [sh, off, nv, nf, lam, bet, P, , , eqd, cal, nc] = m, r = J.get(des);
   if (!r) { out.jpl.push(des); continue; }
   if (!shards.has(sh)) shards.set(sh, zlib.gunzipSync(fs.readFileSync(path.join(DIR, `damit_${String(sh).padStart(3, '0')}.bin.gz`))));
-  const b = Uint8Array.from(shards.get(sh).subarray(off, off + (nv + nf) * 6)).buffer, v = Float64Array.from(new Int16Array(b, 0, nv * 3), (x) => x / Q), f = new Uint16Array(b, nv * 6, nf * 3);
+  const b = Uint8Array.from(shards.get(sh).subarray(off, off + (nv + nf) * 6)).buffer, v = Float64Array.from(new Int16Array(b, 0, nv * 3), (x) => x / BOLEN), f = new Uint16Array(b, nv * 6, nf * 3);
   const g = measure(v, f), jp = num(r[ix.rot_per]), why = reject(g, P, jp);
   if (why) { out[why].push(des); continue; }
   const k = K.m[des] || []; if (coarse(k[2], (k[1] || []).map((i) => K.refs[i][1]))) { out.coarse.push(des); continue; }

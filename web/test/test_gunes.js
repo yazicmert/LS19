@@ -1,10 +1,10 @@
-// 3B Güneş (js/gunes.js, planets.js 0 numaralı gövde): görünen boyu, ışımadan diske kesintisiz geçiş, IAU dönmesi (Meeus'un örneğiyle), ardında kalan gezegen, seçme.
+// 3B Güneş (js/gezegen3b/gunes.js, veri.js 0 numaralı gövde): görünen boyu, ışımadan diske kesintisiz geçiş, IAU dönmesi (Meeus'un örneğiyle), ardında kalan gezegen, seçme.
 import { register } from 'node:module';
 import { check, enCok, bitir } from './denetim.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { gunesOlcu, Gunes } = await import('../js/gunes.js');
-const { PLANETS, PLANET_VIS, planetQuaternion } = await import('../js/planets.js');
+const { gunesOlcu } = await import('../js/gezegen3b/gunes.js'), { SkyPlanets } = await import('../js/skyplanets.js');
+const { PLANETS, PLANET_VIS, planetQuaternion } = await import('../js/gezegen3b/veri.js');
 const AU = 149597870.7, R = PLANETS[0].R, D = Math.PI / 180;
 
 // boy: 1 AB'den açısal yarıçap 959,2″ (695.700 km); yakında ufuk açısı
@@ -23,12 +23,12 @@ check('dar açılı mercekte ışıma ekranda büyümez; film kipinde daha küç
   enCok('Carrington boylamı L0 (238,63°)', Math.abs((Math.atan2(v.y, v.x) / D + 360) % 360 - 238.63), 0.15, '°');
   enCok('diskin ortasının enlemi B0 (5,99°)', Math.abs(Math.asin(v.z) / D - 5.99), 0.02, '°'); }
 
-const G = Gunes.prototype;
+const G = SkyPlanets.prototype;
 check("Güneş'in ardındaki gezegen gizlenir; önündeki ve yanındaki görünür", G.behindSun([9e7, 1e5, 0], [5e6, 0, 0], [0, 0, 0]) && !G.behindSun([4e6, 0, 0], [5e6, 0, 0], [0, 0, 0]) && !G.behindSun([9e7, 2e7, 0], [5e6, 0, 0], [0, 0, 0]) && !G.behindSun([-9e7, 0, 0], [5e6, 0, 0], [0, 0, 0]));
 
 // seçme: Güneş ekranın ortasında
 { const camera = new THREE.PerspectiveCamera(50, 2, 1e-5, 1e11); camera.updateMatrixWorld(true);
-  const w = { sunMesh: { position: new THREE.Vector3(0, 0, -1e8) }, camera, canvas: { clientWidth: 1000, clientHeight: 500 }, cam: { mode: 'SOLAR' }, eye: [0, 0, 1], sunR: 60, sunSeen: true, full: true }, sec = (x, y, ek) => G.pickSun.call({ ...w, ...ek }, x, y);
+  const w = { gunes: { mesh: { position: new THREE.Vector3(0, 0, -1e8) } }, camera, canvas: { clientWidth: 1000, clientHeight: 500 }, cam: { mode: 'SOLAR' }, eye: [0, 0, 1], sunR: 60, sunSeen: true, full: true }, sec = (x, y, ek) => G.pickSun.call({ ...w, ...ek }, x, y);
   const s = sec(540, 250); check('Güneş gezegenler gibi seçilir (0 numaralı gövde)', s && s.kind === 'planet' && s.i === 0 && Math.abs(s.d - 40) < 1e-6);
   check('disk dışında, Dünya ya da Ay örtünce, görev görünümünde ve gözlemcinin ufku altında seçilmez', !sec(570, 250) && !sec(500, 250, { sunSeen: false }) && !sec(500, 250, { full: false }) && !sec(500, 250, { cam: { mode: 'OBS' }, eye: [0, 0, 6371] }) && !!sec(500, 250, { cam: { mode: 'OBS' }, eye: [0, 0, -6371] })); }
 bitir('test_gunes', 11);

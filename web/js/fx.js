@@ -1,7 +1,7 @@
 // LS19 görsel efektler: uzay ortamı (IBL), motor plümü, RCS pufları, ayrılma parlaması, Ay tozu.
 // Hepsi kamera merkezli (yüzen başlangıç) çizimle ve logaritmik derinlikle uyumlu özel gölgelendiricilerdir; plüm/duman efektleri toplamalı harmanlanır (HDR: bloom'a beslenir).
 import * as THREE from 'three';
-import { GLSL_NOISE } from './planets.js';
+import { GLSL_NOISE } from './gezegen3b/index.js';
 
 const KM = 0.001;
 

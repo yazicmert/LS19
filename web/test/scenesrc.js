@@ -5,8 +5,8 @@ const SKY_PARTS = ['skyview.js', 'skycelestial.js', 'skyplanets.js'];
 const SURFACE_PARTS = ['surfaceview.js', 'surfacelayers.js', 'surfacebadge.js', 'surfacecredit.js'];
 // kalkış sahnesi (ascentview.js AscentView): kurulum, yükleme, roketin değerleri, kare güncellemesi, kameralar
 export const VIEW_PARTS = ['ascentview.js', 'ascentload.js', 'ascentrocket.js', 'ascentframe.js', 'ascentground.js', 'ascentdebris.js', 'ascentpose.js'];
-export const SCENE_PARTS = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'siteimage.js', 'vehicleview.js', 'vehiclemodels.js', 'scenewarm.js', 'bodylod.js', 'earthlive.js',
-  'scenelines.js', 'scenelabels.js', 'scenelight.js', 'scenefx.js', 'planetbuild.js', 'gunes.js', 'bodyshaders.js', 'scenegeom.js', ...VIEW_PARTS, 'camerarig.js', ...SKY_PARTS, 'planets.js', ...SURFACE_PARTS];
+export const SCENE_PARTS = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'siteimage.js', 'vehicleview.js', 'vehiclemodels.js', 'scenewarm.js', 'gezegen3b/kure.js', 'earthlive.js',
+  'scenelines.js', 'scenelabels.js', 'scenelight.js', 'scenefx.js', 'gezegen3b/gezegen.js', 'gezegen3b/gunes.js', 'gezegen3b/bodyshaders.js', 'scenegeom.js', ...VIEW_PARTS, 'camerarig.js', ...SKY_PARTS, 'gezegen3b/veri.js', 'gezegen3b/yuzey.js', ...SURFACE_PARTS];
 const birlestir = (L) => L.map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
 export const sceneSrc = () => birlestir(SCENE_PARTS);
 export const viewSrc = () => birlestir(VIEW_PARTS);
@@ -21,5 +21,5 @@ export const skySrc = () => birlestir(SKY_PARTS);
 export const surfaceSrc = () => birlestir(SURFACE_PARTS);
 export const TILE_PARTS = ['tiles.js', 'tilegrid.js', 'tileselect.js', 'tiledraw.js', 'tilefetch.js'];
 export const tilesSrc = () => birlestir(TILE_PARTS);
-export const SAT_PARTS = ['satlayer.js', 'satload.js', 'satgp.js', 'satgroups.js', 'satmoon.js', 'satinfo.js'];
+export const SAT_PARTS = ['satlayer.js', 'satload.js', 'satgp.js', 'uydu3b/index.js', 'uydu3b/tur.js', 'satmoon.js', 'satinfo.js'];
 export const satSrc = () => birlestir(SAT_PARTS);

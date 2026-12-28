@@ -1,16 +1,16 @@
 // Yüklenen 3B modellerde ve gök cisimlerinde doku kaybı olmaması (Node 20+): cd web && node test/test_modeldoku.js
-//  1) modelDoku: her malzemenin her dokusu anizotropi 8, metal tavanı; bütün GLTFLoader yolları bu işlevden geçer
+//  1) modelDoku: her malzemenin her dokusu anizotropi 8, metal tavanı; bütün model yolları bu işlevden geçer
 //  2) gezegen dokusu: inmeyen dosya önbellekte kalmaz, yeniden deneme yalnız eksik olanı ister
 //  3) KTX2 çeviricisi yanıt vermezse (WASM kurulamadı) yükleme asılı kalmaz: bekleyenlerin hepsi ve sonrakiler WebP yoluna düşer
 //  4) opak gök cismi gölgelendiricileri ton eşleme ve renk uzayı çevrimi yapar (dokusuz asteroit doğrusal değer yazıyordu: koyu)
 //  5) köşe renkli OBJ rengini korur, renksiz OBJ boyanır
 import { register } from 'node:module';
 import fs from 'fs';
-import { skySrc, viewSrc } from './scenesrc.js';
+import { viewSrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { modelDoku, yonDuzelt, ANIZOTROPI } = await import('../js/modeldoku.js');
-const { loadPlanetTextures } = await import('../js/planets.js');
+const { loadPlanetTextures } = await import('../js/gezegen3b/yuzey.js');
 
 let fail = 0;
 const check = (ad, ok, ek = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${ad}${ek ? ' — ' + ek : ''}`); if (!ok) fail++; };
@@ -31,10 +31,10 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const kutu = new THREE.BoxGeometry(), eski = kutu.index, bozuk = new THREE.BoxGeometry(); for (let i = 0; i < 36; i += 3) { const x = bozuk.index.getX(i + 1); bozuk.index.setX(i + 1, bozuk.index.getX(i + 2)); bozuk.index.setX(i + 2, x); }
   const sayi = [yonDuzelt(kutu), yonDuzelt(bozuk)], duz = bozuk.clone().toNonIndexed(); duz.deleteAttribute('normal'); duz.computeVertexNormals(); const b0 = bozuk.toNonIndexed().attributes.normal.array;
   check('yonDuzelt: köşe sırası normale uyar, sağlam ağ değişmez', sayi[0] === 0 && kutu.index === eski && sayi[1] === 12 && duz.attributes.normal.array.every((x, i) => Math.abs(x - b0[i]) < 1e-6), sayi.join('/'));
-  const yollar = ['satmodels', 'vehiclemodels', 'ascentload', 'rocketviewer', 'asteroids', 'usermodel'].filter((f) => !/modelDoku\(|modelIndir\(/.test(rd(`../js/${f}.js`)));
+  const yollar = ['uydu3b/yakin', 'vehiclemodels', 'ascentload', 'rocketviewer', 'asteroit3b/index', 'usermodel'].filter((f) => !/modelDoku\(|modelIndir\(/.test(rd(`../js/${f}.js`)));
   check('dokulu GLB yükleyen her modül modelDoku çağırır', !yollar.length, yollar.join(', '));
-  const kuran = fs.readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js') && /new GLTFLoader\(/.test(rd('../js/' + f))).sort();
-  check('glTF yükleyici tek yerde kurulur (kullanıcının kendi modeli dışında)', kuran.join() === 'modeldoku.js,usermodel.js' && /modelIndir = async [^\n]*modelDoku\(/.test(rd('../js/modeldoku.js')), kuran.join());
+  const kuran = fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && /new GLTFLoader\(/.test(rd('../js/' + f))).sort();
+  check('modeller tek yükleyiciden gelir (model3b); GLTFLoader yalnız kullanıcının kendi modelinde', kuran.join() === 'usermodel.js' && fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('model3b/') && /modelYukle\(/.test(rd('../js/' + f))).join() === 'modeldoku.js' && /modelIndir = async [^\n]*modelDoku\(/.test(rd('../js/modeldoku.js')), kuran.join());
 }
 {
   const istek = [], eski = THREE.TextureLoader.prototype.load; let bozuk = new Set(['h.webp']);
@@ -44,7 +44,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   THREE.TextureLoader.prototype.load = eski;
   check('gezegen: halka inmedi → tam değil, gövde dokusu yine de gelir', r1.tam === false && !!r1.map && !r1.ring);
   check('gezegen: yeniden denemede yalnız halka istenir, sonra önbellekten', r2.tam && !!r2.ring && r2.map === r1.map && r3.ring === r2.ring && istek.join() === 's.webp,h.webp,h.webp', istek.join());
-  check('skyview: gezegen dokusu israrla ile yeniden denenir', /israrla\(\(\) => loadPlanetTextures\(/.test(skySrc()));
+  check('gezegen dokusu israrla ile yeniden denenir', /israrla\(\(\) => loadPlanetTextures\(/.test(fs.readFileSync(new URL('../js/gezegen3b/gezegen.js', import.meta.url), 'utf8')));
 }
 {
   const { ktxCevir } = await import('../js/texload.js'), kod = (p) => p.then(() => 'çözüldü', (e) => e.message);
@@ -55,8 +55,8 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   check('KTX2: çevirici WASM dosyası geçerli', WebAssembly.validate(fs.readFileSync(new URL('../lib/addons/libs/basis/basis_transcoder.wasm', import.meta.url))));
 }
 {
-  const s = rd('../js/asteroids.js'), fs2 = [...s.matchAll(/const (FS_\w+) = `([^`]*)`/g)].filter((m) => !/tonemapping_fragment[\s\S]*colorspace_fragment/.test(m[2])).map((m) => m[1]);
-  check('asteroit yüzeyi gölgelendiricileri ton eşleme ve renk uzayı çevrimi yapar', !fs2.length && /const FS_ROCK/.test(s), fs2.join(', '));
+  const s = rd('../js/asteroit3b/yuzey.js'), fs2 = [...s.matchAll(/const (FS_\w+) = `([^`]*)`/g)].filter((m) => !/tonemapping_fragment[\s\S]*colorspace_fragment/.test(m[2])).map((m) => m[1]);
+  check('asteroit yüzeyi gölgelendiricileri ton eşleme ve renk uzayı çevrimi yapar', !fs2.length && /const FS_ASTEROIT/.test(s), fs2.join(', '));
 }
 {
   const { modelCoz } = await import('../js/usermodel.js'), oku = async (v) => { const g = await modelCoz(new TextEncoder().encode(v.map((x) => `v ${x}`).join('\n') + '\nf 1 2 3\n').buffer, 'obj'); let m; g.traverse((o) => { if (o.isMesh) m = o; }); return { g, m }; };

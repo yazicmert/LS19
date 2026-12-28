@@ -91,7 +91,7 @@ Arazi üretimi (263 bin köşe, ~0,85 sn) saf sayısal koda (DOM/THREE yok) ayr�
 ## 7. Çalışma zamanı denetleyicileri ve adres parametreleri
 
 - **Uyarlanır çözünürlük** (`js/perfgov.js`): kare süresinin medyanı (40 karelik pencere) sürekli > 24 ms ise piksel oranı 0,25'lik kademelerle (en düşük 1) düşer. Kare süresi GPU maliyetini değil ekranın ritmini de yansıttığı ve darboğaz piksel olmayabileceği için üç korumalı: (1) **düşüşün faydası ölçülür**: sonraki pencerede kare süresi ≥ %5 iyileşmediyse darboğaz piksel değildir (yavaş CPU, köşe işi, iOS Düşük Güç Modu'nun 30 Hz sınırı) → eski oran geri verilir ve 5 dk daha düşürülmez; (2) **geri çıkış**: kare süresi ekran ritmine yakınsa bir kademe denenir, deneme yavaşlatırsa o seviye 30 dk "tavan" sayılır, tavan seviyesinde kare süresi ≥ %15 düşerse (hafif sahne, güç tasarrufu kalktı) tavan kalkar; tabanda takılı kalmaz ve salınmaz; (3) 250 ms'den uzun kareler de (çok yavaş cihaz) ölçülür, yalnız > 1,5 sn'lik duraklamalar ölçümü sıfırlar, birkaç kare sıçraması medyanı bozmaz. Nokta katmanlarının (uydu/asteroit) boyutu ekranda sabit kalır. Kapalı: `?adapt=0`, otomasyon (`navigator.webdriver`), sinematik kip (kendi kalitesini yönetir), tasarım ve gizli sekme. **Taban** (`floorRatio`): yüksek yoğunluklu ekranda oran en çok %25 düşer (2× → 1,5×; 1,5× → 1,25×): 1×'e inmek metin ve kenarlarda belirgin pikselleşme yapıyordu. **Akış sırasında ölçüm yok** (`busy`): yakınlaşırken parçalar GPU'ya yüklenip yumuşak geçiş yaparken (`world.tilesBusy`, yüklemeden sonra 400 ms) kısa takılmalar sahnenin kalıcı yükü sayılmaz; aksi halde yüzey tam netleşirken çözünürlük düşerdi.
-- **Ay parçalarının kesintisizliği** (`js/bodyshaders.js` FS_MOON, `data/moon_gain.webp`): parça parlaklığı tabana, parçanın kendi mip ortalamasıyla değil bütün Ay için tek haritayla oturtulur (mip parça kenarında kesildiğinden komşular arasında basamak kalıyordu). Ay'a yaklaşınca bir kez 879 KB iner, GPU'da ~2,7 MB; parça başına ek indirme, doku ya da çizim çağrısı yok. Hadley üstünde 60 km'de kenar basamağı ortalama %4,8 → %2,5 (parça içindeki doğal fark %2,3), yazılım çiziminde kare süresi iki ölçümde aynı aralıkta (333–367 → 333 ms). Sınama: `test_aykazanc.js`.
+- **Ay parçalarının kesintisizliği** (`js/gezegen3b/bodyshaders.js` FS_MOON, `data/moon_gain.webp`): parça parlaklığı tabana, parçanın kendi mip ortalamasıyla değil bütün Ay için tek haritayla oturtulur (mip parça kenarında kesildiğinden komşular arasında basamak kalıyordu). Ay'a yaklaşınca bir kez 879 KB iner, GPU'da ~2,7 MB; parça başına ek indirme, doku ya da çizim çağrısı yok. Hadley üstünde 60 km'de kenar basamağı ortalama %4,8 → %2,5 (parça içindeki doğal fark %2,3), yazılım çiziminde kare süresi iki ölçümde aynı aralıkta (333–367 → 333 ms). Sınama: `test_aykazanc.js`.
 - **Parça akışı akıcılığı** (`js/tiles.js`): (1) **yumuşak geçiş**: yeni parça, yerinde önceden çizilen kaba görüntüden (en yakın hazır ata parça; yoksa taban 8K doku) 450 ms'de karışarak gelir — gölgelendiricide iki örnek (`parentMap`, `pXf` uv dönüşümü, `tileFade`) karışır, ek çizim ya da derinlik çatışması yok; Landsat/HLS/Kaguya kaplamaları atası yoksa saydamlıkla belirir. Ata, geçiş bitene dek bellekten atılmaz. (2) **kardeşler birlikte**: aynı atanın hazır dört parçası aynı karede açılır (bütçe en çok 3 aşılır), dörtlünün biri net biri bulanık yamalı görüntü kalmaz. (3) **bakılan yer önce**: istek önceliği uzaklık × (1 + 1,5 · ekran merkezinden açı / yarı köşegen). Sınama: `test_tiles.js` (uv dönüşümü 2400 noktada < 1e-15, kardeş açma, busy, taban, bağlantılar); başsız Chromium'da sahte parçalarla geçiş sayıları ve gölgelendirici derlemesi (hata yok).
 - Parametreler: `?kare=tam` (çizim hızı planını kapat: her ekran karesinde çiz, §23), `?lowmem=1|0` (düşük bellek dokuları), `?adapt=0` (uyarlanır çözünürlüğü kapat), `?bg=1` (arka planda da sürsün), `?prefetch=1` (gökyüzü katmanlarını hemen kur), `?olcum=1` (cihazda başarım okuması, §13), `?bant=0` (tam çözünürlüğe yükseltmede bantlı doku yüklemesini kapat, §13).
 
@@ -288,7 +288,7 @@ Sınır: ölçüm yerel sunucuda, ağ gecikmesi ve bant genişliği taklit edilm
 | Bulgu | Ölçülen | Yapılan | Doğrulama |
 |---|---|---|---|
 | Dünya küresi kabartmasız (`useHeight` 0) ama her uzaklıkta 1024×512 (1,05 M üçgen) çiziliyordu | EARTH 1,12 M, SYSTEM 2,24 M, SOLAR 2,76 M üçgen | Uzaklığa bağlı ayrıntı düzeyi: kaba ağın (256×128) en kötü ekran kiriş hatası (sagitta s = R(1 − cos(√2·π/256)) ≈ 0,96 km, görüntü köşesi büyümesiyle) 0,2 pikselin altındayken kaba ağ, 0,3'ü aşınca ince ağ (histerezis). Park yörüngesi her zaman ince ağda | EARTH 134 bin, SYSTEM 1,26 M, SOLAR 1,78 M; piksel farkı en kötü %0,032 (> 24/255), park yörüngesinde 0; gökyüzü görünümü ve telefon tamponu dahil |
-| Gökyüzü katmanları kurulunca (`initSky`) sahneye üçüncü bir yönlü ışık ekleniyor, iniş aracının 4 programı hazır olduktan sonra yeniden derleniyordu | +180–400 ms bağlama beklemesi; telefonda bir koşuda 2,9 sn'lik uzun görev | Uydu dolgu ışığı sahne kurulurken eklenir (`scene.js` `satFill`), `satmodels.js` onu kullanır | `initSky`'dan sonra yeni program 0, bağlama beklemesi 0 ms (masaüstü ve telefon) |
+| Gökyüzü katmanları kurulunca (`initSky`) sahneye üçüncü bir yönlü ışık ekleniyor, iniş aracının 4 programı hazır olduktan sonra yeniden derleniyordu | +180–400 ms bağlama beklemesi; telefonda bir koşuda 2,9 sn'lik uzun görev | Uydu dolgu ışığı sahne kurulurken eklenir (`scene.js` `satFill`), `uydu3b/yakin.js` onu kullanır | `initSky`'dan sonra yeni program 0, bağlama beklemesi 0 ms (masaüstü ve telefon) |
 | Lagrange haritası 2D tuvale `requestAnimationFrame` dışında çiziliyordu; görev sonunda Chrome tuval karesini arkadaki WebGL'in GPU işini bekleterek kapatıyor (`SharedContextRateLimiter`), maske piksel yazımı GPU sürecini tutuyordu | Telefon taklidinde 43–55 sn'lik ana iş parçacığı beklemesi, ardından GPU sürecinde 12,7 sn'lik piksel yazımı (yazılım çizimi; gerçek GPU'da birkaç kare beklenir) | Bütün Lagrange çizimleri kare başında (rAF, kare başına tek çizim); yasak bölge `fillRect` dizileriyle (piksel yazımı yok); halo hesabı ayrı iş parçacığında (`lagrangework.js`) | Halo istekleri 55 sn → 0,16–0,36 sn; ana iş parçacığında > 300 ms görev yok; piksel yazımı 0 |
 | Masaüstü tam çözünürlüğe yükseltme: dört 8192×4096 doku, her biri tek çağrıda | Çağrı başına 1,3–5,4 sn (yazılım çizimi), yükseltme boyunca 0,6–1,0 kare/sn | Varsayılan (kapatmak: `?bant=0`): 2 MB'tan büyük sıkıştırılmış seviyeler ~2 MB'lık satır bantlarıyla, kare başına en çok 4 bant / 4 ms; hata denetimi GPU çiti geçilince | Görüntü birebir aynı; en uzun sıkıştırılmış çağrı ≤ 3 ms; yükseltme sırasında 1,08–1,19 kare/sn (gürültünün az üstünde) ama yükseltme 12–20 sn yerine ~60 sn sürer; R8 bulut dokusu hâlâ tek parça (1,7–3,4 sn). İlk sürüm (kare başına tek bant) bu yüzden kapalıydı. Kare payıyla iki 8192×4096 doku 2,2 sn (tek parça 2,5 sn), beş yakınlıkta görüntü özeti birebir aynı; gerçek sayfada 120 ms'yi aşan doku çağrısı kalmadı |
 | Telefon katmanı KTX2 kullanıyor mu? | Evet (`_lo.ktx2`; SwiftShader'da BC7, gerçek Android'de ETC2 beklenir); hazırdan sonra yalnız iki küçük model dokusu (20–34 ms) | — | Telefonun hazırdan sonraki tek bir ölçümünde görülen 2,6–3,0 sn'lik doku yüklemesi o tur yeniden üretilemedi; sonradan açıklandı (§15) |
@@ -306,7 +306,7 @@ Plan ve türetmeler advisor'dan; uygulama, ölçüm ve doğrulama burada. Sayıl
 
 | Değişiklik | Önce → sonra (üçgen) | Görüntü |
 |---|---|---|
-| **Ufuk bandı** (`bodyband.js`): Dünya ve Ay ince ağında yalnız görülebilen enlem satırları çizilir (`setDrawRange`). Görülebilen bir noktaya giden doğru parçası rMin küresine giremez: kameranın altındaki noktaya açı ψ ≤ acos(rMin/d) + acos(rMin/rMax). Dünya [R⊕ − 0,07, R⊕] (kiriş), Ay LOLA −10…+11 km; kamera kabartma kabuğunun içindeyken de geçerli. `test_bodyband.js` kaba kuvvetle sınar | Park yörüngesi (araç) 1,19 M → 321 bin; LLO 1,12 M → 434 bin; iniş 1,64 M → 769 bin | Park (4 bakış), LLO, iniş, uzak, gökyüzü (ekvatordaki gözlemci dahil) piksel piksel aynı. Kalkışta Dünya küresi ekrana piksel düşürmüyor (yalnız-Dünya çizimi siyah): orada kanıt 58 km anındaki tam sahne A/B'si |
+| **Ufuk bandı** (`gezegen3b/bodyband.js`): Dünya ve Ay ince ağında yalnız görülebilen enlem satırları çizilir (`setDrawRange`). Görülebilen bir noktaya giden doğru parçası rMin küresine giremez: kameranın altındaki noktaya açı ψ ≤ acos(rMin/d) + acos(rMin/rMax). Dünya [R⊕ − 0,07, R⊕] (kiriş), Ay LOLA −10…+11 km; kamera kabartma kabuğunun içindeyken de geçerli. `test_bodyband.js` kaba kuvvetle sınar | Park yörüngesi (araç) 1,19 M → 321 bin; LLO 1,12 M → 434 bin; iniş 1,64 M → 769 bin | Park (4 bakış), LLO, iniş, uzak, gökyüzü (ekvatordaki gözlemci dahil) piksel piksel aynı. Kalkışta Dünya küresi ekrana piksel düşürmüyor (yalnız-Dünya çizimi siyah): orada kanıt 58 km anındaki tam sahne A/B'si |
 | **Uzak Ay LOD'u**: kaba ağ (256×128) köşeleri ince ağın alt kümesi; hata ≤ kaba kiriş (0,26 km) + kaba hücre içindeki en büyük yükseklik farkı. Bu fark yükseklik haritalarından ölçüldü: 8,93 km (`tools/ay_lod.py`; sabit 9,5 km, araç altına düşerse hata verir). Dünya'yla aynı 0,2/0,3 piksel eşiği | Ay 45–90 bin km'den 1,13 M → 147 bin; SYSTEM 964 bin → 277 bin | Eşiğin hemen ötesinde en kötü %0,0028 (DPR 2'de %0,0008) |
 | **İniş arazisi yaması**: iniş yeri Ay'ın ufkunun ötesindeyken (aynı sınır + 0,06 rad köşe payı) yama ve küredeki delik kapatılır | LLO'da Ay kamerası 1,36 M → 831 bin | Altı LLO anı ve iniş piksel piksel aynı |
 | **Gezegen LOD'u**: 32/64/128/256 dilim, aynı ölçüt | Güneş sistemi 2,24 M → 211 bin; Satürn yakından 544 bin → 47 bin | Satürn (halka gölgesiyle) ve Jüpiter eşiklerin hemen ötesinde en kötü %0,021 |
@@ -544,7 +544,7 @@ Sınama: `test_briflagrange.js`. İkinci istek aynı nesneyi döndürür, sonuç
 Bulgu:
 
 - Açılıştaki ~24 MB'lık indirmenin en büyük dosyası `earth_clouds.webp` (8192×4096, 6,5 MB). Önce küçültülmüşü (4096×2048, 1,8 MB) iniyor, 1,5 sn sonra doku yükseltmesiyle tam çözünürlüklüsü.
-- Gerçek bulut mozaiği (GIBS, tasarım hazır olunca, ~5 sn'de istenir) gelince bulut ondan okunuyor. Durağan doku yalnız veri boşluğunda ve kar/buzda kullanılıyor (`bodyshaders.js` `cloudAt`).
+- Gerçek bulut mozaiği (GIBS, tasarım hazır olunca, ~5 sn'de istenir) gelince bulut ondan okunuyor. Durağan doku yalnız veri boşluğunda ve kar/buzda kullanılıyor (`gezegen3b/bodyshaders.js` `cloudAt`).
 
 Düzeltme (`scene.js` `upgradeTextures`):
 
@@ -645,7 +645,7 @@ Bulgu (Laboratuvar açılışında yığın dökümü):
 
 Düzeltme:
 
-- `scenegeom.js` `sphereGeometry(R, nLon, nLat, like)`: aynı ızgaralı kürenin uv ve dizin özniteliklerini paylaşır, yalnız konumları hesaplar. three arabelleği öznitelik nesnesine göre tuttuğundan ekran kartında da tek kopya olur.
+- `gezegen3b/kure.js` `sphereGeometry(R, nLon, nLat, like)`: aynı ızgaralı kürenin uv ve dizin özniteliklerini paylaşır, yalnız konumları hesaplar. three arabelleği öznitelik nesnesine göre tuttuğundan ekran kartında da tek kopya olur.
 - `releaseAfterUpload`: yükleme sonrası (`onUpload`) dizileri bırakır. Sayılar ve sınır küresi kurulurken hesaplandığından korunur. Bağlam kaybında sayfa zaten yenilenir. Dünya/Ay küre dizilerini okuyan başka kod yok (tarandı).
 
 Ölçüm: tarayıcıda, önceki sürümle (`claude/arac-modeli-ertele`) yan yana.
@@ -769,9 +769,9 @@ Görüntü iki sürümde aynı. Sınama: `test_padground.js`.
 - Bitki paketleme gidiş-dönüşü.
 - İş parçacığı sözleşmesi.
 
-**Ek 12: uydu aile modelleri: uzak sürüm ve yalnız görünen uydulara model.** Canlı Gökyüzü'nde kameraya en yakın 1.500 uydu, ailesinin 3B modeliyle (`satinstancer.js`, `models/fam/*.glb`, 72–380 üçgen) çizilir; uzaktakiler ekranda 13 piksel kalacak kadar büyütülür. Dünya görünümünde (36.000 km) bu modeller ~370 bin üçgen ediyordu: sahnedeki üçgenlerin ~%75'i. Modeller kapatılınca kare hızı 1,3'ten 3,0'a çıkıyordu. Ayrıca seçim yalnız uzaklığa göreydi: bir uyduyu 60 km'den izlerken 1.500 modelin yalnız %2–20'si ekrandaydı, önümüzdeki uydular nokta kalıyordu.
+**Ek 12: uydu aile modelleri: uzak sürüm ve yalnız görünen uydulara model.** Canlı Gökyüzü'nde kameraya en yakın 1.500 uydu, ailesinin 3B modeliyle (`uydu3b/ornek.js`, `models/fam/*.glb`, 72–380 üçgen) çizilir; uzaktakiler ekranda 13 piksel kalacak kadar büyütülür. Dünya görünümünde (36.000 km) bu modeller ~370 bin üçgen ediyordu: sahnedeki üçgenlerin ~%75'i. Modeller kapatılınca kare hızı 1,3'ten 3,0'a çıkıyordu. Ayrıca seçim yalnız uzaklığa göreydi: bir uyduyu 60 km'den izlerken 1.500 modelin yalnız %2–20'si ekrandaydı, önümüzdeki uydular nokta kalıyordu.
 
-Düzeltme: `satinstancer.js`.
+Düzeltme: `uydu3b/ornek.js`.
 
 - **Uzak sürüm (`farGeometry`):** modeller yüklenirken aile başına üretilir; model kutu, silindir/çanak ve ince panel kaburgalarından oluşur (`tools/uydu_aileleri.py`).
   - Her boyutu modelin %4'ünden küçük parça atılır.
@@ -806,10 +806,10 @@ Sınama: `test_satinstancer.js`.
 
 **Ek 13: Dünya, atmosfer ve Ay kürelerine kaba ayrıntı düzeyleri.** Bu üç küre ekranda kaç piksel görünürse görünsün en az 256×128 ağla (65.536'şar üçgen) çiziliyordu. Saptırma ve Lagrange görünümlerinde küreler 0–4 pikseldi; üçü çizdirilmeyince kare hızı 3,5 → 8,8 (Saptırma) ve 3,4 → 11,8 (Lagrange) çıkıyordu.
 
-Düzeltme: `scene.js`, `scenegeom.js` (`pickLod`), `tools/ay_lod.py`.
+Düzeltme: `scene.js`, `gezegen3b/kure.js` (`pickLod`), `tools/ay_lod.py`.
 
 - **Düzeyler:** `EARTH_SEG` 1024×512 ve 256×128'e ek olarak 64×32 (4.096 üçgen) ve 32×16 (1.024 üçgen).
-- **Seçim:** aynı ölçüt, ekrandaki en kötü kiriş hatası ≤ 0,2 piksel (kalmak için 0,3; histerezis). Gezegenlerin `skyview.js` ayrıntı düzeyiyle aynı. `pickLod` eşiğin altında kalan en kaba düzeyi seçer.
+- **Seçim:** aynı ölçüt, ekrandaki en kötü kiriş hatası ≤ 0,2 piksel (kalmak için 0,3; histerezis). Gezegenlerin ayrıntı düzeyiyle aynı. `pickLod` eşiğin altında kalan en kaba düzeyi seçer.
 - **Atmosfer:** artık ayrıntı düzeyi var. En ince düzeyi 256×128 (içeriden ve yakından); kaba düzeyleri Dünya ızgarasının uv ve dizinini paylaşır.
 - **Ay:** kabartma payı düzey başına. `tools/ay_lod.py` hücre içi en büyük yükseklik farkını üç hücre boyunda ölçer: 4×4 hücrede 8,93 km, 16×16'da 12,39 km, 32×32'de 14,20 km. `MOON_RELIEF` = 9,5 / 13 / 15 km; araç, sabit ölçülenden küçükse hata verir.
 
@@ -834,7 +834,7 @@ Kalan bir gözlem: Canlı Gökyüzü'nün Ay görünümünde (9.000 km) Ay 1024�
 
 **Ek 14: ince küre ağında yalnız görülebilen yamalar.** Dünya ve Ay'ın ince ağında (1024×512, ~1 milyon üçgen) "ufuk bandı" yalnız enlem satırlarını kırpıyordu (tek `setDrawRange`). Ay'a ya da Dünya'ya ekvatordan bakınca görülebilen başlık bütün enlemleri kapsıyor, ağın tamamı çiziliyordu. Kameranın arkasındaki yarı da buna dahildi: Ay'a 9.000 km'den bakınca 1.000.322 üçgen.
 
-Düzeltme: `bodyband.js`, `scenegeom.js`, `scene.js`, `surfaceview.js`.
+Düzeltme: `gezegen3b/bodyband.js`, `gezegen3b/kure.js`, `scene.js`, `surfaceview.js`.
 
 - **Dizin sırası:** ince ağın dizini 32 satır × 32 sütunluk yamalar halinde sıralanır (`patchIndex`; 16 × 32 = 512 yama). Üçgenler aynı, yalnız sırası farklı.
 - **Yama tablosu (`patchTable`):** her yamanın dizindeki aralığı ve birim yön konisi (merkez, köşelerin en büyük açısı). Ay, Dünya'nın dizinini ve tablosunu paylaşır.
@@ -1011,7 +1011,7 @@ Ekran kartının yükü burada ölçülemez; onu saniyedeki kare sayısı temsil
 | **Duraklatılmış fizik saati** saniyede 60 yerine 2; komuttan sonra durum beklemeden bildirilir | `worker.js` `saat`, `komutSonrasi` |
 | **Uydu konumları** gerçek hızda saniyede bir yerine 5 sn'de bir; **asteroitler** 30 sn yerine bir saatte bir (benzetim zamanı). Hesap anı aralığın ortası | `konumplani.js` |
 | **Monte Carlo** çekirdeklerin en çok yarısını kullanır (4 çekirdekte 3 yerine 2 iş parçacığı; 8 çekirdekte yine 4). 4 çekirdekte deneme ~1,5 kat uzar | `aymc.js` |
-| Uydu modelleri peş peşe değil ayrı görevlerde hazırlanır; roket ve "uydum" önizlemeleri kendi kendine dönerken 30 kare/sn | `satinstancer.js`, `rocketviewer.js`, `usersatui.js` |
+| Uydu modelleri peş peşe değil ayrı görevlerde hazırlanır; roket ve "uydum" önizlemeleri kendi kendine dönerken 30 kare/sn | `uydu3b/ornek.js`, `rocketviewer.js`, `usersatui.js` |
 
 **Doğruluk.** İki hesap arasında konum hız ve yerçekimiyle (2. derece) ilerletilir. 4.234 gerçek uyduda SGP4'e göre hata: 1 sn'de en çok 0,8 m, 2,5 sn'de ortanca 0,1 m ve en çok 2,3 m (GP verisinin kendi doğruluğu ~1 km; seçili ve yakındaki uydular zaten her karede tam hesaplanır). ×1000 hızda en uzun ilerletme ~170 sn'den ~90 sn'ye indi: 150 sn'de hata 6 km, 75 sn'de 0,8 km.
 
@@ -1027,8 +1027,8 @@ Kalan: gerçek ekran kartında sıcaklık ve güç ölçülmedi. `?olcum=1` gös
 |---|---|---|
 | Nokta bulutu: gölgelendirici, konumların istenmesi ve ilerletilmesi, fareyle seçim, seçili cismin halkası, etiketi, çizgisi | `noktabulutu.js` | `satlayer.js`, `asteroids.js` |
 | Halka işareti ve HTML etiketi | `screenlabel.js` | `scene.js`, `satlayer.js`, `asteroids.js`, `tracker.js` |
-| glTF yükleyici (indir + malzeme ayarı) | `modeldoku.js` `gltf`, `modelIndir` | altı dosya |
-| Ay yükseklik haritasını okuyan GLSL | `bodyshaders.js` `GLSL_YUKSEKLIK` | köşe ve parça gölgelendiricisinde ayrı kopya |
+| glTF yükleyici (indir + malzeme ayarı) | `modeldoku.js` `modelci`, `modelIndir` (§29) | altı dosya |
+| Ay yükseklik haritasını okuyan GLSL | `gezegen3b/bodyshaders.js` `GLSL_YUKSEKLIK` | köşe ve parça gölgelendiricisinde ayrı kopya |
 | Brifinglerin rampa bakışı | `rampabakis.js` | `brifing.js`, `brifsaptirma.js` |
 
 Hiçbir yerden çağrılmayan on işlev silindi. Yeni bir nokta katmanı (ör. enkaz) `NoktaBulutu`'ndan türetilir; yalnız kendi boy ve görünürlük kuralını yazar.
@@ -1050,7 +1050,7 @@ aynı ana denk gelen çekimlerde fark sıfırdır.
 | Canlı Gökyüzü açıkken uçan görev saniyede 66 kez hesaplanıyordu | 17 kez; görev aynı hızda ilerler, dönünce yine tam hız | `worker.js` `arka` |
 | Roket kartı sahneyi örterken arkadaki sahne tam hızda çiziliyordu | Arkadaki sahne durağan sayılır | `karehizi.js`, `app.js` |
 | Film kamerası 30 ms'lik basamaklarla ilerliyordu | Denetim adımları arasındaki süre eklenir (video dışa aktarımında da) | `cinema.js` `pose` |
-| Uydu modellerinin dönüşüm tamponu her karede bütünüyle yollanıyordu | Yalnız çizilen bölüm | `satinstancer.js` |
+| Uydu modellerinin dönüşüm tamponu her karede bütünüyle yollanıyordu | Yalnız çizilen bölüm | `uydu3b/ornek.js` |
 | "Uydum" önizlemesi kesirli ekran yoğunluğunda her karede tuvalini yeniden kuruyordu | Boyut yalnız değişince | `usersatui.js` |
 | Görünmeyen asteroit yörüngesi, Ay yolu, kütle merkezi yolları ve değişmeyen saptırma yolları her karede hesaplanıyordu | Yalnız görünürken ya da değişince | `asteroids.js`, `scene.js`, `skyview.js`, `deflectui.js`, `satlayer.js` |
 
@@ -1083,7 +1083,7 @@ Altı ayrı inceleme: uydu verisi, asteroit verisi, uydu modelleri, asteroit şe
 | Asteroit saptırma ve Lagrange deneyleri, çizmedikleri 16.935 uyduyu indirip hesaplıyordu | Uydular ilk gerektiğinde (Çarpma riski, Canlı Gökyüzü) iner. Deney açılışında 24 yerine 4 istek | `app.js` `uyduYukle`, `updater.js` `ekle` |
 | Yenilemede uydu listesi iki kez kuruluyordu (önce toplu liste, sonra operatör verisiyle) | Bir kez kurulur; ekranda uydu varken operatör verisi en çok 20 sn beklenir | `satlayer.js` `load` |
 | Asteroit şekil dizinleri açılışta, seçilen her asteroidin şekli de uzaktayken iniyordu | Dizinler ilk seçimde; şekil ancak yaklaşınca. Başka asteroit seçilince eskisi bellekten atılır | `asteroids.js` |
-| Bir kez inen uydu modeli sayfa kapanana dek bellekteydi | Uydular bir dakika çizilmezse bırakılır | `satmodels.js` `hideAll` |
+| Bir kez inen uydu modeli sayfa kapanana dek bellekteydi | Uydular bir dakika çizilmezse bırakılır | `uydu3b/yakin.js` `hideAll` |
 | Gizli sekmede 10 dakikada bir sürüm soruluyordu | Yalnız geçiş bildirimi açıksa sorulur | `updater.js` |
 | Bazı indirmelerin süre sınırı yoktu: takılan istek katmanı bekletiyordu | Hepsi `indir` üzerinden, süreli | `veriindir.js` |
 
@@ -1169,3 +1169,39 @@ Gözlemci görünümü artık boş bir ufuk değil: seçilen yerin arazisi (AWS 
 Yazılımla çizim piksel başına işi olduğundan pahalı gösterir. Gerçek ekran kartında ve telefonda ölçülmedi.
 
 **Temsilî olanlar:** bulutların biçimi (miktarı ve katmanı gerçek), ağaçların tek tek yeri, gece yanan pencereler. Yağmur çizilmez, yalnız yazıyla bildirilir. Uydu görüntüsü 2016 yılına aittir. 84° enlemin ötesinde görüntü olmadığından eski sade ufuk kalır.
+
+## 29. Aralık 2026: 3B modeller için kendi kitaplığımız
+
+Sitede her model kutusu kendi Three.js sahnesini kuruyordu; simülatör de modelleri `GLTFLoader` ile açıyordu. Yerlerine `model3b/` geldi (dosyaları ve sınırları: [modeller.md](modeller.md)).
+
+**Yeniden üretilen sorunlar** (başsız Chromium, telefon öykünmesi)
+
+| Sorun | Önce | Sonra |
+|---|---|---|
+| Her kutu ayrı WebGL bağlamı açıyordu; telefonda sınır 8 | tek sayfada 8 bağlam | 2 (biri yörünge sahnesi) |
+| Sayfa değişince küre ve yörünge sahneleri bağlamını geri vermiyordu | 18 geçişte 8 (telefon, sınırda), 13 (masaüstü) | en çok 3 |
+| Bir kez 503 ya da kopan bağlantı kalıcı hataydı | düğme yok | iki kez yeniden denenir; olmazsa "Yeniden dene" düğmesi |
+| Yanıt vermeyen sunucu | 60 sn sonra hâlâ "yükleniyor" | 20 sn'de kesilir, yeniden denenir (22 sn'de hazır) |
+| Simülatörde `lander.glb` yanıtsız kalınca örtü | 150 sn'de kalkmadı | 25 sn |
+| Bağlam kaybolup dönmezse kutu | boş kalıyordu | 4 sn sonra yeni bağlamla döner |
+| Görünmeyen kutu | tam hızda çiziliyordu | çizilmez |
+
+**Site, ilk modelin görünmesi** (önce → sonra; telefon: 9 Mbit/s, işlemci 4× yavaş)
+
+| Model | Masaüstü (ms) | Telefon (ms) | Telefonda en uzun iş (ms) | Telefonda doku (MB) |
+|---|---|---|---|---|
+| Hubble | 596 → 530 | 2230 → 1689 | 301 → 209 | 12,6 → 12,6 |
+| GPM | 581 → 578 | 2524 → 2147 | 305 → 185 | 0 |
+| Bennu | 569 → 611 | 2473 → 2093 | 318 → 230 | 18,2 → 18,2 |
+| New Horizons | 922 → 864 | 2688 → 2035 | 546 → 280 | 41,9 → 12,6 |
+| Perseverance | 2436 → 958 | 5203 → 3063 | 2102 → 306 | 77,1 → 22,7 |
+| Odyssey | 974 → 958 | 3449 → 2698 | 804 → 222 | 103,5 → 28,0 |
+
+Model sayfası 196 kB daha az JavaScript indirir. Telefonda kendi kendine dönen model saniyede en çok 30 kez çizilir (dokununca 60).
+
+**Simülatör.** Çalışırken istenen sekiz uydu modeli: masaüstünde 3,2–16,7 → 0,7–4,1 sn, telefonda 3,6–18,3 → 2,0–4,6 sn; telefonda doku artışı 319 → 152 MB.
+Açılış süresi değişmedi (masaüstü ~4,4, telefon ~13 sn; ölçümler arası oynama 1 sn): o süre gezegen dokularının, arazinin ve gölgelendiricilerindir; modeller 18 MB'ın 0,7 MB'ıdır.
+
+**Görüntü denetimi.** Sitedeki 515 ve simülatördeki 1097 model eski ve yeni yolla çizilip piksel piksel karşılaştırıldı: ortanca fark 0. En büyüğü sitede Ingenuity (ortalama 255'te 1,85; kadife parlaklığı yok). Telefonda küçülen dokularla fark en çok 1.
+
+**Ölçülmeyenler.** Gerçek telefon, Safari ve gerçek ekran kartı. Ekran kartı yazılımla öykünüldü: çizim hızı ve ısınma için kesin sayı değildir.

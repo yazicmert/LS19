@@ -4,7 +4,7 @@
 // Görünüm ekrandan çıkınca çizim döngüsü durur; sayfadan ayrılınca geometri, malzeme ve WebGL bağlamı bırakılır.
 // Geçişler canlandırılır; azaltılmış hareket tercihinde anında. three yalnız bu bileşen açılınca yüklenir (ModelViewer gibi).
 import { useEffect, useRef, useState } from 'react';
-import { disposeTree } from '@/lib/cleanup';
+import { closeRenderer, disposeTree } from '@/lib/cleanup';
 
 const CUT = Math.PI * 0.7;                                   // kesit açıklığı (kameraya bakar)
 const nearestTurn = (from, to) => to + Math.round((from - to) / (Math.PI * 2)) * Math.PI * 2;
@@ -184,7 +184,7 @@ export default function RocketStage3D({ spec, stages, sel, view, part, onStage, 
     return () => {
       disposed = true; cancelAnimationFrame(raf); cleanup(); if (ro) ro.disconnect(); if (io) io.disconnect(); api.current = null;
       if (scene) disposeTree(scene);
-      if (renderer) { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); }
+      if (renderer) closeRenderer(renderer);
     };
   }, [spec, stages]);
   useEffect(() => { if (state === 'ready' && api.current) api.current.set(sel, view, part); }, [sel, view, part, state]);

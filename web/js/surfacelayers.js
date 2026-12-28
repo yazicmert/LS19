@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { TileLayer } from './tiles.js';
-import { VS_BODY, FS_EARTH, FS_MOON } from './bodyshaders.js';
+import { VS_BODY, FS_EARTH, FS_MOON } from './gezegen3b/index.js';
 import { WGS84_F } from './geo.js';
 import { israrla } from './israr.js';
 
-// Dünya haritalarının enlemi jeodeziktir: küredeki yön yer merkezli enlemdedir (tilegrid.js merkezEnlem, bodyshaders.js VS_BODY)
+// Dünya haritalarının enlemi jeodeziktir: küredeki yön yer merkezli enlemdedir (tilegrid.js merkezEnlem, gezegen3b/bodyshaders.js VS_BODY)
 export const EARTH_E2 = WGS84_F * (2 - WGS84_F);
 const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/';
 const TREK = 'https://trek.nasa.gov/tiles/Moon/EQ/';
@@ -15,7 +15,7 @@ const KAGUYA_ENLEM = 58;                                                       /
 // parçanın düzeltme haritasındaki (kazancMap) kanalı; harita gelene dek bütün Ay'ın ortancası: parlaklık yaklaşık, yine kesintisiz
 const KANAL_WAC = [1, 0], KANAL_KAGUYA = [0, 1];
 export const KAZANC_YOK = [110, 130, 128, 0];
-// Ay gölgelendiricisinin düzeltme değişkenleri (bodyshaders.js FS_MOON); küre için başlangıç, haritayı loadMoonGain getirir
+// Ay gölgelendiricisinin düzeltme değişkenleri (gezegen3b/bodyshaders.js FS_MOON); küre için başlangıç, haritayı loadMoonGain getirir
 export function ayKazanci() {
   const yok = new THREE.DataTexture(new Uint8Array(KAZANC_YOK), 1, 1); yok.needsUpdate = true;
   return { kazancMap: { value: yok }, kazancKanal: { value: new THREE.Vector2() }, parcaKm: { value: 1 }, pikselAci: { value: 0 } };

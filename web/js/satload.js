@@ -4,8 +4,7 @@ import * as E from './engine.js';
 import { SUP_FILES } from './config.js';
 import { isStale, OmmTablo } from './gpdata.js';
 import { tamAdres } from './iscisoru.js';
-import { showDist } from './satmodels.js';
-import { SAT_GROUPS } from './satgroups.js';
+import { SAT_GROUPS } from './uydu3b/tur.js';
 import { celestrakDirect, fetchGpCatnr } from './satgp.js';
 import { t as tr, hataMetni } from './i18n.js';
 
@@ -149,11 +148,9 @@ export class SatLoad {
     const hazir = this.bekleyen.filter((b) => b.no <= d.no); this.bekleyen = this.bekleyen.filter((b) => b.no > d.no);
     for (const b of hazir) b.bitti();
   }
-  // aile ve model anahtarları iş parçacığından (sats.js): gerçek 3B modeli olan uydular yakınlaşınca çizilir (SatModels), ötekiler ailesinin modeliyle
+  // aile ve model anahtarları iş parçacığından (sats.js): gerçek 3B modeli olan uydular yakınlaşınca onunla, ötekiler ailesinin modeliyle çizilir (uydu3b/)
   modelleriKur(d) {
-    this.modelEntries = d.models.map(([i, key]) => ({ uid: 'e' + this.ids[i], id: +this.ids[i], key, name: this.names[i] }));
     this.famKeys = Array.from(d.fams, (f) => d.famAd[f]);
-    this.realIdx = new Map(d.models.map(([i, key], k) => [i, { entry: this.modelEntries[k], show: showDist(key) }]));
-    this.inst.setFamilies(this.famKeys);
+    this.cizim.listeKur(this.famKeys, new Map(d.models.map(([i, key]) => [i, { uid: 'e' + this.ids[i], id: +this.ids[i], key, name: this.names[i] }])));
   }
 }

@@ -1,18 +1,18 @@
-// Uydu aile modelleri (js/satinstancer.js) — Node 20+: cd web && node test/test_satinstancer.js
+// Uydu aile modelleri (js/uydu3b/ornek.js, uzakbicim.js, kodlu.js, hesap.js) — Node 20+: cd web && node test/test_satinstancer.js
 //  farGeometry: ailelerin uzak sürümü (üçgen azalır, boyut ve renk özniteliği korunur, kaburga panele renk olarak karışır, silindir kutuya iner),
 //  seen: görüş alanı ve Dünya'nın örtmesi, update: model yalnız görünen uydulara, uzak uydu uzak sürümle, hideRadius görünenlere göre.
 import fs from 'node:fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-const { farGeometry, seen, SatInstancer, yonMatrisi, enKucukler } = await import('../js/satinstancer.js');
-const { FAMILIES, FAMILY_KEYS } = await import('../js/satfamilies.js');
+const { SatInstancer } = await import('../js/uydu3b/ornek.js'), { farGeometry } = await import('../js/uydu3b/uzakbicim.js'), { seen, yonMatrisi, enKucukler } = await import('../js/uydu3b/hesap.js');
+const { FAMILIES, FAMILY_KEYS } = await import('../js/uydu3b/tur.js');
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
 const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
-// aile modelleri (satinstancer.loadAll ile aynı hazırlık)
+// aile modelleri (ornek.js loadAll ile aynı hazırlık)
 const loader = new GLTFLoader(), fams = new Map();
 for (const k of FAMILY_KEYS) {
   if (FAMILIES[k].kod || FAMILIES[k].cizilmez) continue;
@@ -114,8 +114,8 @@ check('seen: görüş alanı kenarının hemen dışında pay kadar görünür',
 
 // inmeyen aile: uyduları genel gövdeyle (o da yoksa kutuyla) çizilir; sonraki turda asıl model gelir, hazır bildirimi bir kez
 {
-  const asil = GLTFLoader.prototype.loadAsync, ic = SatInstancer.prototype.loadAll; let kapali = new Set(['starlink_v2']), istek = [];
-  GLTFLoader.prototype.loadAsync = async (u) => { const k = /([^/]+)\.glb$/.exec(u)[1]; istek.push(k); if (kapali === 'hepsi' || kapali.has(k)) throw new Error('ağ'); const s = new THREE.Scene(); s.add(new THREE.Mesh(fams.get(k))); return { scene: s }; };
+  const { modelci } = await import('../js/modeldoku.js'), asil = modelci.ac, ic = SatInstancer.prototype.loadAll; let kapali = new Set(['starlink_v2']), istek = [];
+  modelci.ac = async (u) => { const k = /([^/]+)\.glb$/.exec(u)[1]; istek.push(k); if (kapali === 'hepsi' || kapali.has(k)) throw new Error('ağ'); const s = new THREE.Scene(); s.add(new THREE.Mesh(fams.get(k))); return s; };
   SatInstancer.prototype.loadAll = async () => {}; const yeni = () => { const I = new SatInstancer(new THREE.Scene()); I.hazir = 0; I.onReady = () => { I.hazir++; }; I.loadAll = ic; return I; };
   const I = yeni(); I.setFamilies(['starlink_v2', 'oneweb']); await I.loadAll([]);
   check('eksik aile: uydusu genel gövdeyle çizilir (görünmez kalmaz)', FAMILY_KEYS[I.famOf[0]] === 'bus' && FAMILY_KEYS[I.famOf[1]] === 'oneweb' && I.sizeOf('starlink_v2') === I.sizeOf('bus'));
@@ -127,7 +127,7 @@ check('seen: görüş alanı kenarının hemen dışında pay kadar görünür',
   check('hiçbiri inmezse iki tur da sessizce biter, nokta kipi sürer', !J.ready && J.hazir === 0);
   kapali = new Set(['bus']); const K = yeni(); K.setFamilies(['bus']); await K.loadAll([]); const kutu = K.fam.get('bus').yedek;
   kapali = new Set(); await K.loadAll([]); check('genel gövde inmezse kutu; sonra gelen asıl model kutunun yerini alır (eski örnekler kaldırılır)', kutu && !K.fam.get('bus').yedek && K.group.children.length === 2 * K.fam.size);
-  GLTFLoader.prototype.loadAsync = asil; SatInstancer.prototype.loadAll = ic;
+  modelci.ac = asil; SatInstancer.prototype.loadAll = ic;
 }
 
 if (fail) { console.log(`\n${fail} hata`); process.exit(1); }

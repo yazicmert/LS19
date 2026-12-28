@@ -1,6 +1,6 @@
 // Ufuk yamaları (bodyband.js) sınaması: rastgele kamera konumlarında (kabartma kabuğunun içi dahil) kameradan görülebilen her yüzey noktası çizilen
 // yamaların içinde mi? Görünürlük tutucu: noktaya giden doğru parçası rMin küresine girmiyorsa görünür sayılır. Satır düzeni sphereGeometry ile aynı.
-import { patchIndex, patchTable, patchRanges } from '../js/bodyband.js';
+import { patchIndex, patchTable, patchRanges } from '../js/gezegen3b/bodyband.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };

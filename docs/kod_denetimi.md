@@ -66,14 +66,14 @@ Sonuç:
 | Modül | Satır | İçerik |
 |---|---|---|
 | `scene.js` | 677 | `World`: kurulum, yükleme, araç ve kademe modelleri, kare güncellemesi, çizgiler, sinematik kip |
-| `bodyshaders.js` | 151 | Dünya, Ay ve atmosfer gölgelendiricileri |
+| `gezegen3b/bodyshaders.js` | 151 | Dünya, Ay ve atmosfer gölgelendiricileri |
 | `scenegeom.js` | ~85 | küre geometrisi, yönelim matrisleri, ışıltı/halka dokuları, konik örnekleme, `mixin` |
 | `ascentview.js` | 218 | kalkış sahnesi: roket, rampa, gökyüzü, alev ışığı, bulut, ayrılan kademeler, yayın kamerası |
 | `camerarig.js` | 134 | kamera kiplerinin pozları, yumuşak geçiş, otomatik kamera |
 | `skyview.js` | 181 | Canlı Gökyüzü, gezegenler, Dünya–Ay kütle merkezi, gezegen seçme |
 | `surfaceview.js` | 70 | yüzey karo katmanları, kaplama düğmesi, iniş arazisi yerleşimi |
 
-`PLANETS` tablosu `planets.js`'e taşındı (gezegen verisinin geri kalanıyla birlikte).
+`PLANETS` tablosu `gezegen3b/veri.js`'e taşındı (gezegen verisinin geri kalanıyla birlikte).
 
 Her adımdan sonra bir ad çözümleme denetimi çalıştırıldı: her parça, özgün `scene.js`'in üst düzey adlarından kullandıklarını ya içe aktarıyor ya da tanımlıyor. Ardından kaynağı okuyan 9 test ve ön yükleme listesi denetlendi. Sonda tarayıcıda şunlar çalıştırıldı:
 - tam laboratuvar akışı (`tools/lab_deneme.mjs`),

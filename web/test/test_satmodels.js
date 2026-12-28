@@ -1,5 +1,5 @@
 // 3B uydu modeli kataloğu: eşleşmeler ve dosyalar
-import { MODELS, modelFor, showDist, MOON_MODELS, SRC_TITLE, srcOf } from '../js/satcatalog.js';
+import { MODELS, modelFor, showDist, MOON_MODELS, SRC_TITLE, srcOf } from '../js/uydu3b/katalog.js';
 import fs from 'fs';
 import { satSrc } from './scenesrc.js';
 let fail = 0;

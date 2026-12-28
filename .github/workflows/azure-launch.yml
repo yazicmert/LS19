@@ -128,7 +128,7 @@ jobs:
           echo "release does not contain the data token"
 
       # Boot the packaged artifact exactly as the VM will (node server.js, 256 MB heap, read-only code tree) and run the
-      # smoke test: both languages, section indexes, APIs, GLB models, the meshopt WebAssembly decoder chunk, headers,
+      # smoke test: both languages, section indexes, APIs, GLB models, the model decoder chunk, headers,
       # and a sample of sitemap URLs. Third-party-backed pages (JPL /sb, LL2 launch details) are skipped to respect rate limits.
       - name: Smoke-test packaged release
         working-directory: .

@@ -8,6 +8,7 @@ const TAP = 3;
 export function orbitDrag(el, { yaw = 0, pitch = 0, k = 0.008, kYaw = k, min = -1.3, max = 1.3, keys = {}, onStart, onChange, onTap, onHover } = {}) {
   const clamp = (x) => Math.max(min, Math.min(max, x)), view = { yaw, pitch, drag: null }, basili = new Set();
   const down = (e) => {
+    if (e.target?.closest?.('button')) return;                              // kutunun içindeki düğme ("yeniden dene"): yakalanan işaretçi tıklamayı düğmeden alıyordu
     basili.add(e.pointerId);
     if (view.drag) return;                                                 // ikinci parmak sürüklemeyi devralmaz
     view.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, moved: false };

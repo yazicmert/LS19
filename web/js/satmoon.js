@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { hermitePos } from './groundnet.js';
 import { sureli } from './veriindir.js';
 import { cizgiYap, cizgiYaz } from './cizgi.js';
-import { MOON_MODELS, MODELS } from './satmodels.js';
+import { MOON_MODELS, MODELS } from './uydu3b/tur.js';
 import { placeScreenLabel, ortulu, etiketYap, halkaIsareti } from './screenlabel.js';
 
 const MOON_SATS = [

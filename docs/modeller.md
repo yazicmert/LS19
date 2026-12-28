@@ -31,8 +31,8 @@ Betik bağımsız bir Node programıdır (`@gltf-transform`, `meshoptimizer`, `s
    Hizmet modülü için düzlem komuta modülünün altındadır, S-IVB için iki düzlem (alt ve üst).
 3. **Yerleştirme:** düzgün ölçek ve ötelemeyle araç çerçevesine taşınır (glTF Y-yukarı; itki ekseni +Y, motor çanı −Y); her kademenin başlangıç noktası fizik modelindeki gibidir
    (iniş aracı: ayak tabanı −2,9 m; Ay yörünge kademesi ve TLI kademesi: üst yüz y = 0).
-4. **Küçültme:** `meshoptimizer` ile sadeleştirme (sınır köşeleri kilitli), dokular WebP, `EXT_meshopt_compression` + niceleme. `GLTFLoader` için `MeshoptDecoder` gerekir (`scene.js`).
-5. **Yerleşim sayıları:** sahne düğümünün `extras` alanına yazılır, `GLTFLoader` bunu `scene.userData` olarak okur: `exitZ`/`exitR` (motor çanı çıkışının z'si ve yarıçapı: alev buradan başlar), `rcsZ`/`rcsR` (RCS iticileri halkası),
+4. **Küçültme:** `meshoptimizer` ile sadeleştirme (sınır köşeleri kilitli), dokular WebP, `EXT_meshopt_compression` + niceleme. Sahnede kendi yükleyicimiz açar (`web/js/model3b/`).
+5. **Yerleşim sayıları:** sahne düğümünün `extras` alanına yazılır, yükleyici bunu sahnenin `userData` alanına koyar: `exitZ`/`exitR` (motor çanı çıkışının z'si ve yarıçapı: alev buradan başlar), `rcsZ`/`rcsR` (RCS iticileri halkası),
    `len` (kademe boyu: altındaki kademe bu kadar aşağıya oturur). Modelin dosyasını değiştirmek yığın, alev ve RCS konumlarını da değiştirir; sahnede ayrıca kod değişikliği gerekmez. Dosyalar yüklenemezse sahne basit yedek geometri çizer
    (`prepModel`; yörünge kademesinde önceki betikle üretilmiş gövde).
 
@@ -97,6 +97,75 @@ npm ci --prefix tools/model && node tools/model/tip_sikistir.mjs /tmp/tip web/mo
 node tools/varliklar.mjs paketle                           # yeni 'tip' paketi ve bildirim
 ```
 
+## Yükleyici ve çizici (`model3b/`)
+
+Simülatör ve lookstar19.org modelleri aynı küçük kitaplıkla açar. Dışarıya bağımlılığı yoktur. Ortak dosyalar `web/js/model3b/` ve `site/lib/model3b/` klasörlerinde birebir aynı durur; `test_model3b.js` farkı yakalar.
+Ortak dosyada değişiklik `web/` tarafında yapılır, sonra `cp web/js/model3b/*.js site/lib/model3b/`.
+
+| Dosya | İşi |
+|---|---|
+| `yukle.js` | indirme sırası (en çok dört dosya, öncelikli), 20 sn susan bağlantıyı kesme, iki yeniden deneme, iptal |
+| `isci.js`, `glb.js`, `cozucu.js` | iş parçacığında gzip, GLB, meshopt ve WebP çözme; dokuları bellek bütçesine küçültme |
+| `uc.js` | modeli Three.js ağacına çevirir (simülatör sahnesi, sitedeki yörünge sahnesi) |
+| `sahne.js`, `cizer.js`, `cizim.js` (yalnız site) | Three.js'siz WebGL2 çizici; ışık hesabı Three.js'inkiyle aynı |
+| `izleyici.js` (yalnız site) | sayfadaki bütün model kutuları tek WebGL bağlamında; görünmeyen kutu çizilmez, bağlam kaybından döner |
+
+- Yalnız bizim dosyalarda geçen glTF özellikleri okunur: meshopt, niceleme, WebP, doku dönüşümü, kemikli ağ (duruş pozu), kopyalı ağ, `ior`/`specular`/`clearcoat`/`sheen`. Canlandırma ve Draco yoktur. Yeni bir model bunların dışına çıkarsa önce `tools/model/` dönüştürücüsünden geçirilir.
+- Kadife parlaklığı (`sheen`; yalnız Ingenuity) ve ışık geçirgenliği (Artemis II, Perseverance) sitedeki çizicide yoktur; ortalama fark 255'te sırayla 1,85, 0,10 ve 0,07.
+- Kullanıcının yüklediği model `GLTFLoader` ile açılır (`usermodel.js`): dosyada ne olacağı bilinmez.
+
+## Asteroid çizimi (`asteroit3b/`)
+
+Asteroidlerin görünüşüyle ilgili her şey burada; veri, seçim ve kartlar değil (`asteroids.js`, `astui.js`). Simülatörde `web/js/asteroit3b/`, lookstar19.org'da `site/lib/asteroit3b/`.
+
+```js
+const g = new AsteroitGovde(scene); g.dizinIste();             // şekil dizinleri
+const sh = g.sekil('433', capKm, olculmus);                    // gerçek şeklin kaydı ya da null
+g.ciz({ sh, R, yer, gunes, et, donme });                       // her kare; model yaklaşınca iner, inene dek temsili kaya
+g.birak('433');                                                // bundan başkasını bellekten at
+```
+
+| Dosya | İşi |
+|---|---|
+| `index.js` (simülatör) | şekli bulma, indirme, çizme, bellekten atma; DAMIT kutbu ve fazı; şekli bilinmeyenler için temsili kaya |
+| `yuzey.js` (simülatör) | uzaktaki noktanın ve yakındaki yüzeyin gölgelendiricisi; dokulu ve düz yüzey aynı kaynaktan derlenir |
+| `sekil.js` (ikisinde birebir aynı) | DAMIT şeklini okuma, köşe normalleri |
+| `index.js` (site) | şekil dosyasının adresi ve biçimi, model kutusuna (`model3b`) verilen kaya görünüşü |
+
+- Şeklin sırası: NASA PDS (uzay aracı, radar), sonra DAMIT (ışık eğrisi), ikisi de yoksa temsili kaya. Temsili kaya herkeste aynıdır; kartta gerçek şekil diye yazılmaz.
+- `sekil.js` değişince: `cp web/js/asteroit3b/sekil.js site/lib/asteroit3b/`. Sınama: `test_asteroit3b.js`.
+
+## Uydu çizimi (`web/js/uydu3b/`)
+
+Her uydu nokta olarak başlar. Kameraya en yakın görünen 1500 uydu, ailesinin modeliyle çizilir; ekranda 13 pikselden küçük kalan uydu sade uzak sürümle ve 13 piksele büyütülerek gösterilir. Gerçek (NASA) modeli olan uyduya yaklaşınca o model iner ve aile modelinin yerini alır. Aynı anda en çok üç gerçek model çizilir, sekizi bellekte tutulur.
+
+| Dosya | İşi |
+|---|---|
+| `index.js` | giriş: `UyduCizimi` (`listeKur`, `guncelle`) ve nokta bulutunun uydu ayarı (`noktaAyari`) |
+| `tur.js` | giriş (Three.js istemez): aileler, gruplar, hangi uydunun hangi modeli alacağı |
+| `katalog.js`, `katalog_oto.js` | gerçek modeller: boy, yönelim, kaynak; ikincisini `tools/model/uydu.mjs` yazar |
+| `ornek.js` | aile modelleri (`InstancedMesh`), yakın/uzak sürüm seçimi |
+| `yakin.js` | gerçek modellerin inmesi, çizilmesi, bellekten bırakılması |
+| `uzakbicim.js` | aile modelinden uzak sürümün üretilmesi |
+| `kodlu.js` | kodla kurulan modeller (Tiangong, yedek gövde) |
+| `hesap.js` | kare başına hesap: konum, görünürlük, en yakınların seçimi, yönelim |
+
+- `web/js` içinden yalnız `index.js` ve `tur.js` içe aktarılır. Yörünge hesabı, listenin indirilmesi, seçim ve kartlar `satlayer.js` ile `sat*.js` dosyalarındadır.
+- Yeni aile `tur.js`'teki `FAMILIES`'e, yeni gerçek model `katalog.js`'e eklenir. Sınamalar: `test_uydu3b.js`, `test_satinstancer.js`, `test_satmodels.js`, `test_satfamilies.js`, `test_cizim.js`.
+- lookstar19.org'da ayrı bir kopyası yoktur: orada uydu modeli genel kutuyla (`site/lib/model3b/`) çizilir.
+
+## Gezegen çizimi (`gezegen3b/`)
+
+Gezegenlerin görünüşü iki küçük kitaplıktadır; yer, zaman, seçim ve arayüz dışarıdadır.
+
+- **Simülatör, `web/js/gezegen3b/`:** Three.js ile çizer. `Gezegen` küreyi, atmosferi ve halkayı, `Gunes` Güneş'i çizer. `Kure`, Dünya, Ay ve gezegenler için ağın ayrıntı düzeyini seçer; hata ekranda pikselin küçük bir kesrini geçmez. Dışarıdan yalnız `index.js` alınır.
+- **Site, `site/lib/gezegen3b/`:** `gezegenKutusu()` küreyi model kutularının ortak WebGL bağlamında çizer, Three.js indirmez. Ağ yoktur: her pikselin ışını basık küreyle ve halka düzlemiyle kesiştirilir. Önce küçük doku, sonra tamı gösterilir. Doku GPU'ya sığmazsa küçültülür, bağlam kaybolursa küre kendiliğinden geri gelir.
+- **Görev yolları:** `uc.js` aynı biçimin Three.js ağlarını verir.
+
+Yarıçaplar `olcu.js` dosyasındadır ve iki klasörde birebir aynıdır. Değişince: `cp web/js/gezegen3b/olcu.js site/lib/gezegen3b/`. Dünya'nın yarıçapı sitede `hesap.js`'tedir; simülatör Dünya'yı WGS84 ile çizer. Halka kenarları iki tarafta farklıdır, çünkü iki ayrı doku kullanılır.
+
+Sınama: `web/test/test_gezegen3b.js`, `test_gezegenler.js`, `test_gunes.js`, `test_kurelod.js`; `site/test/test_gezegen3b.mjs`, `test_gezegen.mjs`.
+
 ## Tek tek aletler (`site/public/alet/*.glb`)
 
 Uzay teleskoplarının ve küçük cisimlere giden araçların tek tek aletleri; git'te durur (31 model, 1,6 MB). Hangi alete ait olduğu, ne göründüğü ve kaynağı `site/data/uydu-alet.json` içinde `g` alanındadır (`t`: `n` NASA'nın modeli, `c` bizim çizim).
@@ -109,6 +178,38 @@ Uzay teleskoplarının ve küçük cisimlere giden araçların tek tek aletleri;
 ```bash
 python3 tools/alet/cizim.py /tmp/alet && python3 tools/alet/arac.py /tmp/alet && node tools/model/tip_sikistir.mjs /tmp/alet site/public/alet
 ```
+
+### Aletlerin yüzeyi (`site/lib/alet3b/`)
+
+Alet modellerinde yalnız düz renk vardır, UV yoktur. Yüzey desenini kendi kitaplığımız kodla üretir; resim inmez.
+
+- `desen.js`: on desen (buruşuk folyo, takım izli metal, ince tane, karbon dokuma, algılayıcı pikselleri, kapakçık ızgarası, delikli plaka, kırınım çubukları, aerojel, devre kartı). Her biri 256 × 256 karo: eğim, açıklık, pürüzlülük. Karo ilk kullanılışında üretilir, hepsi tek doku dizisinde durur (≈ 3,5 MB). Ortalaması nötrdür: uzaktan bakınca malzemenin rengi değişmez.
+- `malzeme.js`: `MALZEME` (desen, sıklık, kabartı, metaliklik, pürüz), renk adı → malzeme çizelgesi ve alet başına farklar (`ALET`). `aletYuzeyi(ad)` çizicinin beklediği nesneyi verir. Yeni alet eklenince `ALET` içine bir satır yazılır; genel çizelge yetiyorsa satır boş kalır. Sınama eksik satırda düşer.
+- `model3b/cizer.js` `DESEN` programı: desen, modelin üç ekseninden yansıtılır. Program ve kitaplık (4,5 kB) yalnız alet kutusu açılınca iner ve derlenir. Ekran kartı olmayan makinede 700 × 700 kutu 14 ms yerine 33 ms sürüyor; gerçek telefonda ölçülmedi.
+- COS'un NASA'dan gelen kendi dokusu vardır, ona dokunulmaz.
+
+Malzemenin **türü** kaynaktan, desenin **biçimi ve sıklığı** temsilidir; sayfada böyle yazar. Kaynakta geçenler:
+
+| Alet | Yazan | Kaynak |
+|---|---|---|
+| LORRI | ayna ve taşıyıcı silisyum karbür, perde tüpü K13C grafit | [0709.4278](https://arxiv.org/abs/0709.4278) |
+| Ralph | ayna, gövde ve perdeler 6061-T6 alüminyumdan işlenmiş | [0709.4281](https://arxiv.org/abs/0709.4281) |
+| Alice (New Horizons) | alüminyum gövde, iç yüzeyler alodin kaplı | [0709.4279](https://arxiv.org/abs/0709.4279) |
+| SWAP | siyah bakır (Ebonol-C) dış plaka, siyah nikel kapak | [0709.4505](https://arxiv.org/abs/0709.4505) |
+| OTES | alüminyum, optik çevresi siyah Z306 boya | [1704.02390](https://arxiv.org/abs/1704.02390) |
+| OVIRS | optik kutusu çok katlı yalıtımla sarılı | [1703.10574](https://arxiv.org/abs/1703.10574) |
+| PolyCam | iç yüzeyler siyah Z307 boya | [1704.04531](https://arxiv.org/abs/1704.04531) |
+| HETG | polyimid üstünde koşut altın çubuklar, siyah krom kaplı Invar çerçeve | [astro-ph/0507035](https://arxiv.org/abs/astro-ph/0507035) |
+| HRC | CsI kaplı mikrokanal plakalar | [HRC, Chandra POG](https://cxc.harvard.edu/proposer/POG/html/HRC.html) |
+| LAT | kulelerin yan duvarı ve tepsileri karbon kompozit; dışı ısı ve mikrometeor örtüsüyle sarılı | [0902.1089](https://arxiv.org/abs/0902.1089) |
+| NIRSpec | bölümler arasında titanyum plaka, gözlerin üstünde alüminyum ışık perdesi | [2202.03305](https://arxiv.org/abs/2202.03305) |
+| VIS | CCD'leri taşıyan gri silisyum karbür çerçeve, alüminyum elektronik yapısı | [2405.13492](https://arxiv.org/abs/2405.13492) |
+| ROSINA/DFMS | kabında titanyum parçalar | [2306.09645](https://arxiv.org/abs/2306.09645) |
+| Stardust | göz duvarları alüminyum folyo sarılı, içi silika aerojel | [NTRS 20210016242](https://ntrs.nasa.gov/citations/20210016242) |
+| SCI | bakır astar | [ISAS P2-114](https://www.isas.jaxa.jp/j/researchers/symp/sss14/paper/P2-114.pdf) |
+
+Öteki aletlerin (ACIS, Gaia, NISP, WFI, PEPSSI, toz sayacı, TAGSAM, Rosetta ALICE, MIRO) ve NASA modellerinin (ACS, FGS, AIA, EVE, HMI, GBM) malzemesi parçanın renginden ve görevinden seçildi: kaynakta yüzeyi yazmıyor.
+
 
 ## Roket çizimleri (`site/lib/roketCizim/`)
 

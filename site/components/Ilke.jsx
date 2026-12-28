@@ -16,7 +16,7 @@ export default function Ilke({ tur, metin, S }) {
       <svg viewBox="0 0 300 170" aria-hidden="true"><Sahne s={S.on} /></svg>
       <figcaption>
         <span className="ilk__ust"><strong>{S.title}</strong><button type="button" className="ilk__dug" onClick={() => setAcik(!acik)}>{acik ? S.stop : S.play}</button></span>
-        {metin} <span className="ilk__not">{S.note}</span>
+        {metin}
       </figcaption>
     </figure>
   );

@@ -1,7 +1,6 @@
 // Canlı uydular: Dünya çevresi (CelesTrak aktif uydular, SGP4, ayrı iş parçacığı) ve Ay çevresi (JPL Horizons vektörleri).
 // Veriler yerel sunucunun (sunucu.py) ya da bulut işlevlerinin (Cloudflare, api/) vekilinden gelir; CelesTrak'a doğrudan gitmek son çaredir, Horizons tarayıcıdan okunamaz (CORS).
-// Burada katmanın kendisi, seçim ve her kare; listenin yüklenmesi satload.js (doğrudan indirme satgp.js), Ay uyduları satmoon.js, arama ve kartlar satinfo.js.
-import * as THREE from 'three';
+// Burada katmanın kendisi, seçim ve her kare; nokta ve modellerin çizimi uydu3b/, listenin yüklenmesi satload.js (doğrudan indirme satgp.js), Ay uyduları satmoon.js, arama ve kartlar satinfo.js.
 import * as E from './engine.js';
 import { mixin } from './mixin.js';
 import { NoktaBulutu } from './noktabulutu.js';
@@ -10,16 +9,14 @@ import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
 import * as PS from './passes.js';
 import { IsciSoru } from './iscisoru.js';
-import { SatModels, modelFor } from './satmodels.js';
-import { SatInstancer } from './satinstancer.js';
-import { SAT_GROUPS } from './satgroups.js';
+import { UyduCizimi, noktaAyari } from './uydu3b/index.js';
+import { modelFor } from './uydu3b/tur.js';
 import { SatLoad } from './satload.js';
 import { SatMoon } from './satmoon.js';
 import { SatInfo } from './satinfo.js';
 import { placeScreenLabel, ortulu } from './screenlabel.js';
 import { workerOpts } from './i18n.js';
 
-export { SAT_GROUPS } from './satgroups.js';
 export { PROXY_LABELS, fetchGpCatnr } from './satgp.js';
 const VALID_DAYS = 30;                              // GP verisinin geçerli sayılacağı süre (± gün)
 const SEL_ORBIT_S = 60;                             // seçili uydunun yörünge çizgisi bu aralıkla yenilenir (s)
@@ -33,25 +30,17 @@ export function ufukUstu(P, eye) {
   for (let k = 0; k < n && ust[(s + k) % n]; k++) out.push(P[(s + k) % n]);
   return out;
 }
-// bulutun uydulara özgü kısmı (noktabulutu.js). Uzaktan kabuk gibi, yakından tek tek seçilebilir noktalar; yerden bakışta (obsView) yıldız gibi sabit boy, ufkun altı gizli,
-// Dünya'nın gölgesindekiler soluk (gözle görülmez). nearHide: bundan yakın uydu 3B modelle çizilir, noktası gizlidir
-const GLSL = { ek: 'uniform vec3 sunDir; uniform float obsView, nearHide;', kenar: '0.14', parlak: ['1.25', '1.6'],
-  boy: 'obsView > 0.5 ? max(1.6, s * 0.75) * px : s * px * clamp(pow(18000.0 / max(d, 1.0), 0.65), 1.0, 7.0)',
-  gorunur: 'd > nearHide && (obsView < 0.5 || dot(p + kay, kay) < 0.0)',
-  isik: '(obsView > 0.5 && dot(p, sunDir) < 0.0 && length(p - dot(p, sunDir) * sunDir) < 6378.0) ? 0.22 : 1.0' };
 
 export class SatLayer extends NoktaBulutu {
   constructor(scene, labelsEl) {
-    super(scene, labelsEl, { gruplar: SAT_GROUPS, mu: E.MU_E, glsl: GLSL, sira: 4, secili: { renk: 0xffe08a, sinif: 'lbl lbl-sat', nokta: 362, opak: 0.8, halka: 7 },
-      uniforms: { sunDir: { value: new THREE.Vector3(1, 0, 0) }, obsView: { value: 0 }, nearHide: { value: 0 } },
+    super(scene, labelsEl, { ...noktaAyari(), mu: E.MU_E, sira: 4, secili: { renk: 0xffe08a, sinif: 'lbl lbl-sat', nokta: 362, opak: 0.8, halka: 7 },
       plan: { yari: 2.5, araMs: 120, atla: 600 } });                          // 2,5 sn ilerletmenin hatası: ortanca 0,1 m, en çok ~2 m (17 bin uydunun dörtte biriyle ölçüldü; GP verisinin kendi doğruluğu ~1 km)
     this.moonEnabled = true; this.info = { status: 'bekleniyor' }; this.moonSats = [];
     this.selId = null;                                         // seçim NORAD numarasıdır; sel onun geçerli listedeki sırası (liste yenilenince yeniden bulunur)
     this.worker = new Worker(new URL('./sats.js', import.meta.url), workerOpts());
     this.worker.onmessage = (e) => this.onMsg(e.data);
     this.soru = new IsciSoru(this.worker, 'uydu iş parçacığı çalışmadı');
-    this.inst = new SatInstancer(scene); this.realIdx = new Map();
-    this.models = new SatModels(scene); this.modelEntries = []; this.moonModelEntries = [];
+    this.cizim = new UyduCizimi(scene); this.inst = this.cizim.inst; this.models = this.cizim.models; this.moonModelEntries = [];
     this.tablo = this.gpTablo = null; this.gpNo = this.supNo = this.kurSup = 0;
     this.extra = new Map(); this.yukNo = 0; this.bekleyen = [];             // etkin listede olmayan, sonradan eklenen uydular (yükler: geçmiş görevler)
     this.ilk = null; this.yarim = false;                                    // ilk listenin sözü (satload.js basla); yarım: liste hâlâ iniyor, gelen kadarı gösteriliyor
@@ -101,7 +90,7 @@ export class SatLayer extends NoktaBulutu {
   // model yerleşimi için konum; Ay uyduları Horizons + Ay konumu
   modelPos(e, t) {
     if (!e.m) return this.icrfOf(e.id, t);
-    const r = this.moonEnabled ? this.moonState(e.m, t) : null;
+    const r = this.moonState(e.m, t);
     return r && E.add(E.moonPos(t), r);
   }
 
@@ -119,16 +108,17 @@ export class SatLayer extends NoktaBulutu {
   // ---------------------------------------------------------------- her kare
   update(t, eye, camera, canvas, showSats, showMoon) {
     const vis = this.enabled && showSats && this.n > 0 && this.validAt(t);
+    const ay = showMoon && this.moonEnabled, gunes = vis || ay ? E.unit(E.sunPos(t)) : null;
     this.points.visible = vis;
-    if (vis) this.updatePoints(t, eye);
+    if (vis) this.updatePoints(t, eye, gunes);
     this.updateSelected(t, eye, camera, canvas, vis);
-    this.updateModels(t, eye, camera, canvas, vis, showMoon);
-    this.updateMoonSats(t, eye, camera, canvas, showMoon && this.moonEnabled);
+    this.updateModels(t, eye, camera, canvas, vis, ay, gunes);
+    this.updateMoonSats(t, eye, camera, canvas, ay);
   }
-  updatePoints(t, eye) {
+  updatePoints(t, eye, gunes) {
     this.konumIste(t, (an) => ({ an: { t: an, utcMs: E.utcMsFromT(an), jdTT: E.jdTdb(an) } }));
     const U = this.mat.uniforms; this.points.visible = this.tHesap !== null;
-    U.dt.value = t - this.tHesap; U.kay.value.set(-eye[0], -eye[1], -eye[2]); U.sunDir.value.set(...E.unit(E.sunPos(t))); U.obsView.value = this.obsView ? 1 : 0;
+    U.dt.value = t - this.tHesap; U.kay.value.set(-eye[0], -eye[1], -eye[2]); U.sunDir.value.set(...gunes); U.obsView.value = this.obsView ? 1 : 0;
   }
   updateSelected(t, eye, camera, canvas, vis) {
     const p = vis && this.sel >= 0 && this.selRec ? this.icrfOf(this.selId, t) : null;
@@ -145,16 +135,12 @@ export class SatLayer extends NoktaBulutu {
     this.selOrbitT = t; this.selOrbitPts = [];
     for (const m of PS.turAnlari(this.selRec, ms)) { const q = this.icrfOf(this.selId, t + (m - ms) / 1000); if (q) this.selOrbitPts.push(q); }
   }
-  updateModels(t, eye, camera, canvas, vis, showMoon) {
-    // her uydunun ailesinin modeli (InstancedMesh): yakın ~1500 uydu model, ötesi nokta · yerden bakışta kapalı
-    const instOn = vis && !this.obsView && this.tHesap !== null, { position, vel } = this.geo.attributes;
-    this.inst.update(position ? position.array : null, vel ? vel.array : null, t - this.tHesap, eye, camera, canvas.clientHeight, this.mask, this.groups, E.MU_E,
-      instOn, this.realIdx, (uid) => this.models.active(uid), (i) => this.icrfOf(this.ids[i], t));
-    // gerçek 3B modeller: yalnız kamera bir modelli uyduya yaklaşınca yüklenir/çizilir (aileler hazır değilse tüm liste)
-    this.models.setEntries([...(this.inst.ready ? this.inst.realNear : this.modelEntries), ...this.moonModelEntries]);
-    if (vis || (showMoon && this.moonEnabled)) this.models.update(t, eye, (e, tt) => ((e.m ? showMoon : vis) ? this.modelPos(e, tt) : null), E.unit(E.sunPos(t)));
-    else this.models.hideAll();
-    this.mat.uniforms.nearHide.value = Math.max(this.models.hideRadius || 0, instOn ? this.inst.hideRadius : 0);
+  // aile modelleri yerden bakışta kapalı; gerçek modeller Ay uydularında da
+  updateModels(t, eye, camera, canvas, vis, ay, gunes) {
+    const { position, vel } = this.geo.attributes;
+    this.mat.uniforms.nearHide.value = this.cizim.guncelle({ t, eye, camera, h: canvas.clientHeight, gunes, P: position?.array, V: vel?.array, dt: t - this.tHesap,
+      mask: this.mask, groups: this.groups, mu: E.MU_E, kesin: (i) => this.icrfOf(this.ids[i], t), yer: (e, tt) => ((e.m ? ay : vis) ? this.modelPos(e, tt) : null),
+      ekler: this.moonModelEntries, aileler: vis && !this.obsView && this.tHesap !== null, modeller: vis || ay });
   }
 }
 mixin(SatLayer, SatLoad, SatMoon, SatInfo);

@@ -2,9 +2,12 @@
 //   trajectoryScene(el, seçenekler) → { play, speed, follow, solo } denetimleri; çizilecek yol yoksa null.
 // Kapanışta bırakılacak her şey kurulduğu anda bag'e yazılır; her await'ten sonra bag.closed'a bakılır (dokular inerken kapatılan sahne kurulmaz).
 import { surumlu } from '@/lib/config';
-import { disposeTree } from '@/lib/cleanup';
+import { closeRenderer, disposeTree } from '@/lib/cleanup';
+import { butce } from '@/lib/model3b/izleyici';
+import { ucAgaci } from '@/lib/model3b/uc';
+import { modelYukle } from '@/lib/model3b/yukle';
 import { orbitDrag } from '@/lib/orbitDrag';
-import { ellipsoid, ringGeometry } from '@/lib/globe';
+import { ellipsoid, ringGeometry } from '@/lib/gezegen3b/uc';
 import { D2R, DAYMS, toV, moonPos, spinAt, sunAt, segmentsOf, segmentStats, sceneSpan, playPlan, pointAt } from '@/lib/trajectoryMath';
 
 const STONE = 0x9a9690;                                                     // dokusu olmayan cisim: gri taş
@@ -22,7 +25,7 @@ const loadTrack = (t) => (t.file ? fetch(surumlu(`/yol/${t.file}`)).then((r) => 
 function makeRenderer(THREE, bag, el, onRestore) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }), canvas = renderer.domElement;
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
-  bag.add(() => { renderer.dispose(); canvas.remove(); });
+  bag.add(() => closeRenderer(renderer));
   canvas.addEventListener('webglcontextrestored', onRestore);
   el.appendChild(canvas); canvas.setAttribute('aria-hidden', 'true');
   return renderer;
@@ -37,9 +40,7 @@ function addLights(THREE, scene, body) {
 
 // küçük cismin şekil modeli: ortası merkeze, ortalama yarı boyutu 1'e; dokusuz parçalar gri taş
 async function modelGlobe(THREE, bag, url) {
-  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
-  checkOpen(bag);
-  const root = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).scene;
+  const root = ucAgaci(THREE, await modelYukle(url, { secenek: { butceMB: butce().model } }));
   bag.add(() => disposeTree(root)); checkOpen(bag);
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -58,7 +59,7 @@ async function texturedGlobe(THREE, bag, body) {
 async function addRing(THREE, bag, world, body) {
   const map = await loadTexture(THREE, bag, body.ring); checkOpen(bag);
   if (!map) return;
-  const color = new THREE.Color(0.8, 0.8, 0.8);                             // renk ışık alan yüzün görüntüsünden (lib/globe.js)
+  const color = new THREE.Color(0.8, 0.8, 0.8);                             // renk ışık alan yüzün görüntüsünden (lib/gezegen3b)
   world.add(new THREE.Mesh(ringGeometry(THREE, body.ringR), new THREE.MeshBasicMaterial({ map, color, transparent: true, side: THREE.DoubleSide, depthWrite: false })));
 }
 // iniş yerleri (enlem/boylam; dokuyla aynı eşleme: u = (λ + 180) / 360)

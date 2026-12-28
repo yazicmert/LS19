@@ -4,7 +4,7 @@ import fs from 'fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { FS_MOON } = await import('../js/bodyshaders.js');
+const { FS_MOON } = await import('../js/gezegen3b/bodyshaders.js');
 const { SurfaceLayers, KAZANC_YOK } = await import('../js/surfacelayers.js');
 
 let fail = 0;

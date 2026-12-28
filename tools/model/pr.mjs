@@ -33,7 +33,7 @@ if (fs.existsSync(onizDir) && fs.readdirSync(onizDir).length) {
 const tarih = new Date().toISOString().slice(0, 10), dal = `otomasyon/modeller-${tarih}-${Date.now().toString(36).slice(-4)}`;
 sh('git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
 sh(`git checkout -q -b ${dal}`);
-sh('git add varliklar.json web/models/ast/damit/damit.json site/data/damit.json site/data/damit-kaynak.json web/js/satcatalog_oto.js');
+sh('git add varliklar.json web/models/ast/damit/damit.json site/data/damit.json site/data/damit-kaynak.json web/js/uydu3b/katalog_oto.js');
 sh(`git commit -q -m "3B modeller: otomatik güncelleme (${tarih})"`);
 sh(`git push -q origin ${dal}`);
 
@@ -41,7 +41,7 @@ sh(`git push -q origin ${dal}`);
 const rapor = fs.existsSync(path.join(ARA, 'rapor.md')) ? fs.readFileSync(path.join(ARA, 'rapor.md'), 'utf8') : '';
 const govde = `Aylık 3B model otomasyonu (\`.github/workflows/modeller.yml\`). Yalnız açık lisanslı kaynaklar; modeller git'e girmez: yeni paketler \`varliklar\` Release'inde, bu PR bildirimi ve kataloğu değiştirir. Testler iş akışında koştu.
 
-**İnceleme:** yeni uydu modellerinin ölçeğini ve yönelimini önizlemelerden denetleyin (gerekirse \`web/js/satcatalog_oto.js\` içinde \`size\` / \`rot\`); istenmeyen bir eşleşmeyi \`tools/model/eslesme.json\` dosyasına \`null\` yazarak dışlayın.
+**İnceleme:** yeni uydu modellerinin ölçeğini ve yönelimini önizlemelerden denetleyin (gerekirse \`web/js/uydu3b/katalog_oto.js\` içinde \`size\` / \`rot\`); istenmeyen bir eşleşmeyi \`tools/model/eslesme.json\` dosyasına \`null\` yazarak dışlayın.
 ${rapor}
 ${resimler.length ? `\n## Önizlemeler (üç açı)\n\n${resimler.map(([k, u]) => `**\`${k}\`**\n\n![${k}](${u})`).join('\n\n')}\n` : ''}`;
 fs.writeFileSync(path.join(ARA, 'pr.md'), govde);

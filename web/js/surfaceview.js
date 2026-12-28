@@ -27,7 +27,7 @@ export class SurfaceView {
   // iniş arazisi yaması: yalnız yakınken çizilir; uzakta hem yama hem Ay küresindeki delik kapatılır (yarım milyon üçgen ve delik gölgelendirme işi kalmaz)
   // Ufuk ötesi: yama, kameradan bakışta Ay'ın ufkunun tamamen ötesindeyse görünemez (LLO'da yörüngenin çoğu): çizilmez. Görülebilen bir noktaya
   // giden doğru parçası (R_ay − 10,1) küresine giremez → Ay merkezinden açı ≤ acos(rMin/d) + acos(rMin/rMax); yamanın köşeleri (~85 km) için
-  // 0,06 rad pay (köşeler 0,049 rad; bodyband.js ile aynı sınır).
+  // 0,06 rad pay (köşeler 0,049 rad; gezegen3b/bodyband.js ile aynı sınır).
   // Arazi sahnenin ışığıyla (aracın tutulması ve ortam ışığı) boyanır, küre kendi gölgelendiricisiyle: uzaktan bakışta iniş yeri geceyse ya da araç
   // gölgedeyse arazi kara (ya da parlayan) bir daire olurdu; o durumda küre çizilir.
   placeTerrain(rm, Mme, eye, rel, sun) {
@@ -72,7 +72,7 @@ export class SurfaceView {
     return !!(padP && A.ground && A.ground.ready && groundCovers(eyeE, padP.pos, E.R_E));
   }
   showPadGround(padGround) {
-    const AG = this.asc && this.asc.ground, em = this.earth.material[0];                    // tek elemanlı malzeme dizisi (ufuk yamaları: bodylod.js bodyBand)
+    const AG = this.asc && this.asc.ground, em = this.earth.material[0];                    // tek elemanlı malzeme dizisi (ufuk yamaları: gezegen3b/kure.js)
     if (AG && AG.ready && AG.mesh.visible !== padGround) AG.mesh.visible = padGround;
     if (em.visible === padGround) em.visible = !padGround;
   }

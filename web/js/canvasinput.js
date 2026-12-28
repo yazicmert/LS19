@@ -1,7 +1,7 @@
 // Tuval girdisi (app.js'ten ayrıldı): sürükleyerek kamerayı döndürme, tekerlekle yakınlaşma (kipe göre sınırlar), üzerine gelince ad ipucu,
 // kısa tıklamayla seçme (gezegen, uydu, asteroit, Ay uydusu) ve seçilen cismin bilgi kartı ile eylemleri.
 import * as E from './engine.js';
-import { MODELS, MOON_MODELS } from './satmodels.js';
+import { MODELS, MOON_MODELS } from './uydu3b/tur.js';
 import { S } from './appstate.js';
 import { $ } from './uiutil.js';
 import { bakisCevir } from './gozlemci.js';

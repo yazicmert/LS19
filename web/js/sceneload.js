@@ -5,7 +5,7 @@ import { israrla } from './israr.js';
 import { DEFAULT_SITE } from './moonsite.js';
 import { loadTextures, lowMemory } from './texload.js';
 import { TEX, UPGRADE, laterKeys, moonFirst, vehicleFirst } from './texplan.js';
-import { EARTH_SEG, BODY_PATCH } from './bodylod.js';
+import { inceAglar } from './gezegen3b/index.js';
 import { MODEL_KINDS, MODEL_PLACE } from './vehiclemodels.js';
 
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,7 +25,7 @@ export class SceneLoad {
     const lowmem = this.lowMem = lowMemory();
     const total = first.length * 2 + (deferModels ? 2 : 5); let done = 0;       // doku başına 2 adım (çözüldü, GPU'da) + arazi verisi + 3 model + derleme
     const tick = (n) => { done++; onProgress(Math.min(1, done / total), n); };
-    const aglar = this.inceAglar();                                        // dokular inerken iş parçacığında
+    const aglar = inceAglar(E.R_E, E.R_M);                                       // dokular inerken iş parçacığında
     const [T, dem, models] = await Promise.all([loadTextures(this.renderer, base, { specs: first, lowmem: true, conc: lowmem ? 2 : 3, tick }),
       this.siteDem(DEFAULT_SITE).then((d) => { tick('dem'); return d; }),
       deferModels ? {} : this.fetchModels(MODEL_KINDS, tick)]);            // NASA resmî Apollo modelleri: LM, S-IVB, hizmet modülü (tools/apollo_modelleri.mjs)
@@ -51,19 +51,6 @@ export class SceneLoad {
       if (models[k]) this.modelVar[k] = true;
       else Object.assign(this.place[k], MODEL_PLACE[k]);
     }
-  }
-  // Dünya ve Ay'ın ince ağları (kurework.js) → { dunya, ay }; iş parçacığı yoksa, hata verirse ya da 4 sn'de yetişmezse null: build ağları kendisi kurar
-  async inceAglar(ms = 4000) {
-    let w = null, z = 0;
-    try {
-      w = new Worker(new URL('./kurework.js', import.meta.url), { type: 'module', name: 'ls19:kure' });
-      return await new Promise((ok, no) => {
-        z = setTimeout(() => ok(null), ms);
-        w.onmessage = (e) => ok(e.data);
-        w.onerror = w.onmessageerror = () => no(new Error('kurework'));
-        w.postMessage({ Re: E.R_E, Rm: E.R_M, seg: EARTH_SEG[0], patch: BODY_PATCH });
-      });
-    } catch (e) { return null; } finally { clearTimeout(z); if (w) w.terminate(); }
   }
   // Büyük dokuların ve modellerin ağ sırası: yükleme örtüsü kalkınca (revealed; app.js), canlı katmanın asıl verisi (netFirst: uydu listesi, app.js initSky)
   // indikten sonra. Birlikte inince yavaş ağda uydular en sona kalıyordu. İki bekleyişin de üst sınırı var; Ay görevinde netFirst yoktur, beklenmez
@@ -110,7 +97,7 @@ export class SceneLoad {
     const isler = [this.texIsrar(UPGRADE[group].filter((k) => k !== 'clouds'), 2)];
     await isler[0].ilk;
     // statik bulut dokusu (8192×4096, ~6,5 MB) en sona: görev gününün gerçek bulutları (setRealClouds) gelirse bulut onlardan okunur, statik doku yalnız
-    // buzul ve kapsam boşluğunda kullanılır (bodyshaders.js cloudAt) ve orada önceden küçültülmüş 4096×2048'lik doku yeter: tam doku hiç indirilmez.
+    // buzul ve kapsam boşluğunda kullanılır (gezegen3b/bodyshaders.js cloudAt) ve orada önceden küçültülmüş 4096×2048'lik doku yeter: tam doku hiç indirilmez.
     // Gerçek bulutlar gelmezse (bulut=0, ağ hatası, istenmedi) eskisi gibi indirilir.
     if (UPGRADE[group].includes('clouds')) {
       await this.realCloudsSettled();

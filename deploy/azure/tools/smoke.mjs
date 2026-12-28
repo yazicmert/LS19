@@ -4,7 +4,7 @@
 //   node smoke.mjs [--base http://127.0.0.1:3000] [--sample 200] [--concurrency 4] [--seed 1] [--host lookstar19.org]
 //                  [--no-live] [--no-sat] [--json]
 //
-// 1. Fixed checks: both languages, every section index, API routes, static assets (GLB models, meshopt/WASM decoder chunk,
+// 1. Fixed checks: both languages, every section index, API routes, static assets (GLB models, model decoder chunk,
 //    textures), redirects, 404s and security headers.
 // 2. A deterministic random sample of URLs from /sitemap.xml (detail pages are rendered on first visit, then served from ISR).
 // Exits 1 if any fixed check fails or if more than 2 % of sampled pages return 5xx.
@@ -69,27 +69,27 @@ if (!args['no-live']) F('/api/sb?find=apo', { check: json((j) => Array.isArray(j
 
 async function main() {
   // security headers on a page
-  const home = await hit('/en', { check: (r) => (r.headers.get('content-security-policy') || '').includes("'wasm-unsafe-eval'") || 'CSP missing wasm-unsafe-eval' });
+  const home = await hit('/en', { check: (r) => { const c = r.headers.get('content-security-policy') || ''; return (c.includes("script-src 'self'") && !c.includes('unsafe-eval')) || 'CSP missing, or allows eval/WebAssembly'; } });
   results.pop(); results.push({ ...home, path: '/en [headers]' });
   for (const [p, o] of fixed) await hit(p, o);
 
-  // static assets referenced by real pages: GLB models, a texture, and the client chunks (meshopt WASM decoder is inlined in a chunk)
+  // static assets referenced by real pages: GLB models, a texture, and the client chunks (the model decoder, site/lib/model3b/cozucu.js, is plain JavaScript)
   const page = await hit('/en/asteroids/bennu', { check: html() });
-  // the meshopt decoder is a dynamic import: follow chunk references found inside the page's chunks (two levels, bounded)
+  // the decoder may sit behind a dynamic import: follow chunk references found inside the page's chunks (two levels, bounded)
   const refs = (txt) => (txt.match(/(?:\/_next\/)?static\/chunks\/[\w.~-]+\.js/g) || []).map((c) => (c.startsWith('/') ? c : `/_next/${c}`));
   const seen = new Set(), queue = refs(page.body?.toString() || '');
-  let wasmChunk = null;
-  for (let depth = 0; depth < 2 && queue.length && !wasmChunk; depth++) {
+  let decoder = null;
+  for (let depth = 0; depth < 2 && queue.length && !decoder; depth++) {
     const level = [...new Set(queue.splice(0))].filter((c) => !seen.has(c)).slice(0, 120);
     for (const c of level) {
       seen.add(c);
       const r = await hit(c, { check: (res) => /javascript/.test(res.headers.get('content-type') || '') || 'not js' });
       const txt = r.body ? r.body.toString() : '';
-      if (/WebAssembly\.(instantiate|compile)/.test(txt)) { wasmChunk = c; break; }
+      if (txt.includes('EXT_meshopt_compression')) { decoder = c; break; }
       queue.push(...refs(txt));
     }
   }
-  results.push({ path: '[wasm decoder chunk present]', status: wasmChunk ? 200 : 0, ms: 0, bytes: 0, err: wasmChunk ? null : 'no chunk references WebAssembly' });
+  results.push({ path: '[model decoder chunk present]', status: decoder ? 200 : 0, ms: 0, bytes: 0, err: decoder ? null : 'no chunk contains the meshopt decoder' });
   await hit('/models/ast/bennu.glb', { check: glb });
   await hit('/models/sat/iss.glb', { check: glb });
   await hit('/tex/mars.webp', { check: (r, b) => (b.length > 10_000 && /image\//.test(r.headers.get('content-type') || '')) || 'not an image' });

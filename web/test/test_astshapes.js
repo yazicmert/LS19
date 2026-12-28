@@ -29,8 +29,8 @@ for (const [d, R] of Object.entries(known)) ok(Math.abs(cat[d].req_km / R - 1) <
 //   PDS: Eros 3,876 × 2,002 × 1,419 · Itokawa 3,469 × 1,883 × 1,503 · Vesta 2,154 × 2,175 × 1,784 (Eyes Eros'u kutup +Z'de verir: araç ROT ile çevirir)
 const pds = { '433': [3.876, 2.002, 1.419], '25143': [3.469, 1.883, 1.503], '4': [2.154, 2.175, 1.784] };
 for (const [d, P] of Object.entries(pds)) ok(Math.abs(cat[d].dims[2] - P[2]) < 0.03 && Math.abs(cat[d].dims[0] - P[0]) < 0.05, `${d}: Eyes modelinin dönme ekseni boyu ${cat[d].dims[2]} ~ PDS ${P[2]} (en kısa eksen, ekvator boyu ${cat[d].dims[0]} ~ ${P[0]})`);
-// asteroids.js dokulu gölgelendirici: türev teğet çerçevesi, glTF normal haritası y çevrimi, ton eşleme + renk uzayı
-const src = fs.readFileSync(new URL('../js/asteroids.js', import.meta.url), 'utf8');
-ok(/sh\.tex/.test(src) && /m\.y = -m\.y/.test(src) && /FS_TROCK[\s\S]*colorspace_fragment/.test(src) && /modelIndir\(/.test(src) && /setMeshoptDecoder/.test(fs.readFileSync(new URL('../js/modeldoku.js', import.meta.url), 'utf8')), 'asteroids.js: dokulu modeller (meshopt, normal haritası, renk uzayı)');
+// asteroit3b dokulu gölgelendirici: türev teğet çerçevesi, glTF normal haritası y çevrimi, ton eşleme + renk uzayı
+const src = ['index', 'yuzey'].map((d) => fs.readFileSync(new URL(`../js/asteroit3b/${d}.js`, import.meta.url), 'utf8')).join('\n');
+ok(/sh\.tex/.test(src) && /m\.y = -m\.y/.test(src) && /FS_ASTEROIT[\s\S]*colorspace_fragment/.test(src) && /modelIndir\(/.test(src) && /modelDoku\(await modelci\.ac\(/.test(fs.readFileSync(new URL('../js/modeldoku.js', import.meta.url), 'utf8')), 'asteroids.js: dokulu modeller (meshopt, normal haritası, renk uzayı)');
 if (fail) process.exit(1);
 console.log('TAMAM: test_astshapes');

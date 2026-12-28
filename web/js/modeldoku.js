@@ -1,5 +1,5 @@
 // Dosyadan yüklenen 3B modellerin (uydu, roket, uzay aracı, rampa, asteroit, kullanıcı modeli) ortak malzeme ayarı; ilk çizimden önce çağrılır.
-//  - Eğik bakışta keskinlik: GLTFLoader dokuyu anizotropi 1 ile bırakır, yana dönen panel ve gövde yüzeylerinde yazı ve çizgiler bulanır.
+//  - Eğik bakışta keskinlik: doku anizotropi 1 ile gelir, yana dönen panel ve gövde yüzeylerinde yazı ve çizgiler bulanır.
 //    Dünya, Ay ve gezegen dokularındaki değer (8) kullanılır; donanım daha azını destekliyorsa three kendisi kısar.
 //  - metalTavan: ortam yansıması olmayan sahnede tam metal yüzey yalnız Güneş parlamasını gösterir, geri kalanı kapkara çıkar; metaliklik burada sınırlanır.
 //  - Işık geçirgenliği kapatılır: VAB'ın üç malzemesi dosyada tam geçirgen (dışa aktarıcı artığı, KHR_materials_transmission = 1);
@@ -8,9 +8,10 @@
 //  - Üçgen yönü normale uydurulur: Hinode, SDO, Swift, SAC-C ve SeaStar'ın kaynağında köşe sırası normalin tersine (yüzeyin %96–99'u). Çift yüzlü çizimde three
 //    normali köşe sırasına göre çevirir, yani bu uyduların Güneş gören yüzü kara, gölgede kalan yüzü aydınlık çıkıyordu.
 // Sınama: test_modeldoku.js.
-import { BufferAttribute } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as THREE from 'three';
+import { ucAgaci } from './model3b/uc.js';
+import { modelYukle } from './model3b/yukle.js';
+import { lowMemory } from './texload.js';
 
 export const ANIZOTROPI = 8;
 const _k = (a, i) => [a.getX(i), a.getY(i), a.getZ(i)];
@@ -28,7 +29,7 @@ export function yonDuzelt(geo) {
   if (s <= 0.02 * orn) return 0;
   const yeni = new (P.count > 65535 ? Uint32Array : Uint16Array)(3 * n); let say = 0;
   for (let t = 0; t < n; t++) { const [a, b, c] = kose(t), x = ters(t); if (x) say++; yeni[3 * t] = a; yeni[3 * t + 1] = x ? c : b; yeni[3 * t + 2] = x ? b : c; }
-  geo.setIndex(new BufferAttribute(yeni, 1)); return say;                             // yeni dizin: dosyadaki dizin tamponu başka ağla ortak olabilir
+  geo.setIndex(new THREE.BufferAttribute(yeni, 1)); return say;                             // yeni dizin: dosyadaki dizin tamponu başka ağla ortak olabilir
 }
 export function modelDoku(kok, { metalTavan = null, gecirgen = false } = {}) {
   const bakildi = new Set();
@@ -52,7 +53,7 @@ export function modelBirak(kok) {
     for (const m of o.material ? [].concat(o.material) : []) { for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((u) => u.value)]) if (v && v.isTexture) doku(v); m.dispose(); }
   });
 }
-// sitenin tek glTF yükleyicisi; modelIndir: dosyayı indirir, malzeme ayarı yapılmış sahnesini döndürür
-let _gltf = null;
-export const gltf = () => (_gltf ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
-export const modelIndir = async (yol, secenek) => modelDoku((await gltf().loadAsync(yol)).scene, secenek);
+// Sitenin tek model yükleyicisi (model3b/: sıra, zaman aşımı, yeniden deneme, iş parçacığında çözme). Az bellekli aygıtta bir modelin dokuları 32 MB'a küçülür.
+// Nesnede durur: sınamalar yerine sahtesini koyar. modelIndir: malzeme ayarı yapılmış sahne; oncelik: sırada öne geçme
+export const modelci = { ac: async (yol, oncelik = 0) => ucAgaci(THREE, await modelYukle(yol, { oncelik, secenek: { butceMB: lowMemory() ? 32 : Infinity } })) };
+export const modelIndir = async (yol, { oncelik = 0, ...secenek } = {}) => modelDoku(await modelci.ac(yol, oncelik), secenek);

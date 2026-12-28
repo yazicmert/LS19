@@ -100,7 +100,7 @@ export class Tracker {
   setNotify(on) { this.notify = on; save(LS_NOTIFY, on); this.schedule(); }
   // Gözlemci kamerası: gerçek konum (WGS-84 + yükseklik) ve jeodezik dikey, ICRF (passes.observerFrame; Dünya yönelimi earth.js)
   obsTrue(t) { const o = this.observer; return P.observerFrame(o.lat, o.lon, o.h || 0, E.earthIcrfToItrf(t)); }
-  // Dünya küresi çizimindeki işaret için: küre üstünde, konumun yer merkezinden gerçek yönünde nokta (harita da o yöne çizilir: bodyshaders.js VS_BODY)
+  // Dünya küresi çizimindeki işaret için: küre üstünde, konumun yer merkezinden gerçek yönünde nokta (harita da o yöne çizilir: gezegen3b/bodyshaders.js VS_BODY)
   obsIcrf(t, liftKm = 0) {
     const o = this.observer, g = P.ecfFromGeodetic(o.lat, o.lon, 0), k = (E.R_E + liftKm) / Math.hypot(...g);
     return E.mtv(E.earthIcrfToItrf(t), g.map((x) => x * k));

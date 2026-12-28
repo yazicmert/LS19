@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { t } from '@/lib/i18n';
+import { closeRenderer } from '@/lib/cleanup';
 import { orbitDrag } from '@/lib/orbitDrag';
 
 const D2R = Math.PI / 180;
@@ -94,7 +95,7 @@ export default function SiteGlobe({ sites, focus = null, lang, height = 440 }) {
         if (!disposed) setState('error');
       }
     })();
-    return () => { disposed = true; cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); if (renderer) { renderer.dispose(); renderer.domElement.remove(); } api.current = null; };
+    return () => { disposed = true; cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); if (renderer) closeRenderer(renderer); api.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api.current?.select(sel); }, [sel, state]);
   const S = sel ? bySlug[sel] : null, T = tip ? bySlug[tip.slug] : null;

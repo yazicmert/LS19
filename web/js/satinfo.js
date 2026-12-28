@@ -4,8 +4,7 @@ import * as PS from './passes.js';
 import { ekranaIzdusum } from './noktabulutu.js';
 import { fold } from './arama.js';
 import { epochMs } from './gpdata.js';
-import { FAMILIES } from './satfamilies.js';
-import { SAT_GROUPS } from './satgroups.js';
+import { FAMILIES, SAT_GROUPS } from './uydu3b/tur.js';
 import { loadHist, dataVersion, decayOf } from './decayhist.js';
 import { fmt } from './format.js';
 

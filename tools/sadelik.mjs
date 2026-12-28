@@ -17,16 +17,16 @@ export const MODULLER = [
   ['Site: veri betikleri', /^site\/scripts\//],
   ['LS19: açılış, sahne, arayüz', /^web\/js\/(app\w*|scene\w*|vehiclemodels|vehicleview|camerarig|ui|hud|missionform|missionlog|missionlabels|missioncharts|designinfo|uiutil|canvasinput|girdi|config|i18n|icons|treemenu|format|live|vclock|post|fx|pozlama|perf\w*|kare|karehizi|karobellek|konumplani|cizgi|noktabulutu|katman|mixin|screenlabel|updater|dfisci|iscisoru|israr|glossary|adres|arama|destek|pickcard|sayialan|agcoz|agwork)\.js$/],
   ['LS19: görev ve uçuş fiziği', /^web\/js\/(mission\w*|descentlaw|engine\w*|worker|stepworker|dopri|cr3bp|halo|lambert|conic|pdg\w*|attctl|attitude|rigidbody|touchdown|landnav|separation|abort\w*|ayabort|aymc|aytext|ayui|telemetry\w*|tracker|control\w+|dvbudget|nominal\w*|mc\w+|uncert|flighttools|fizikisci|vec3|linalg|linechart|launchcal|windowscan|gecissaati|geo|ephem|ephstore|jplkernel|moon\w+)\.js$/],
-  ['LS19: Dünya, Ay, zemin', /^web\/js\/(earth|earthlive|bodylod|siteterrain|planetbuild|gunes|tile\w+|tex\w+|modeldoku|terrain\w*|bodyband|bodyshaders|clouds|bulutlar|weather|surface\w+|planets|osm\w+|mvt|padground|padtilework|kscmodels|meshmerge|mevsim\w*)\.js$/],
+  ['LS19: Dünya, Ay, zemin', /^web\/js\/(earth|earthlive|gezegen3b\/\w+|siteterrain|tile\w+|tex\w+|modeldoku|model3b\/\w+|terrain\w*|clouds|bulutlar|weather|surface\w+|osm\w+|mvt|padground|padtilework|kscmodels|meshmerge|mevsim\w*)\.js$/],
   ['LS19: fırlatma', /^web\/js\/(ascent\w*|launch\w*|rampabakis|rocket\w*|pad\w*|payload\w*|profilecompare)\.js$/],
-  ['LS19: uydular', /^web\/js\/(sat\w*|sats|gpdata|gozlemci|gozlemyeri|yerara|passes|decay\w*|groundnet|user\w+|parlaklik|msis\w*|sky\w+|pointstore)\.js$/],
-  ['LS19: asteroit ve laboratuvar', /^web\/js\/(ast\w*|impact\w*|deflect\w*|keyhole|lab\w+|lagrange\w*|design\w*|intercept|brif\w+|kur\w+|kaynaklar)\.js$/],
+  ['LS19: uydular', /^web\/js\/(uydu3b\/\w+|sat\w*|gpdata|gozlemci|gozlemyeri|yerara|passes|decay\w*|groundnet|user\w+|parlaklik|msis\w*|sky\w+|pointstore)\.js$/],
+  ['LS19: asteroit ve laboratuvar', /^web\/js\/(ast\w*|asteroit3b\/\w+|impact\w*|deflect\w*|keyhole|lab\w+|lagrange\w*|design\w*|intercept|brif\w+|kur\w+|kaynaklar)\.js$/],
   ['LS19: sinema ve kayıt', /^web\/js\/(cine\w*|producer\w*|yapimci|exporter|exportui|gosterim)\.js$/],
   ['API ve yayın', /^(api|deploy)\//],
   ['Araçlar', /^tools\//],
 ];
 // veri tabloları (metin, kayıt): mantık değil, puanlanmaz
-const VERI = /(^|\/)(i18n|i18nKabuk)\.js$|\/i18n\/|_data\.js$|msis_mevsim\.js$|satcatalog\w*\.js$|text\.js$|\/uydu\/|\/test\/|\/lib\/addons\/|^web\/lib\/|programs\.js$|\/dist\//;
+const VERI = /(^|\/)(i18n|i18nKabuk)\.js$|\/i18n\/|_data\.js$|msis_mevsim\.js$|\/uydu3b\/katalog\w*\.js$|text\.js$|\/uydu\/|\/test\/|\/lib\/addons\/|^web\/lib\/|programs\.js$|\/dist\//;
 
 const dosyalar = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => {
   if (/^(node_modules|\.next|public|dist|data|\.cikti|\.wrangler)$/.test(e.name)) return [];

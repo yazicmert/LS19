@@ -59,7 +59,7 @@ def gibs(katman, gun, W):                                               # WMS en
 def yaz(ad, img, q=84, **k):
     os.makedirs(OUT, exist_ok=True); f = os.path.join(OUT, f'{ad}.webp'); img.save(f, quality=q, method=6, **k)
     print(f'{ad:16s} {img.size[0]}×{img.size[1]}  {os.path.getsize(f) // 1024} kB', flush=True)
-def ikili(ad, img, q):                                                   # tam boy ve küçük ekranlar için 2048'lik kopya (lib/globe.js texFor)
+def ikili(ad, img, q):                                                   # tam boy ve küçük ekranlar için 2048'lik kopya (lib/gezegen3b/hesap.js texFor)
     yaz(ad, img, q); yaz(ad + '_2k', img.resize((2048, 1024), Image.LANCZOS), q)
 # depodaki dokulardan biri (git dışı, "doku" paketi): yerelde yoksa Release'teki paketten yalnız o dosya
 def doku(f):
@@ -118,7 +118,7 @@ def diskten(a, W, c, g, gunes, k, ortu=None, esik=0.32):
     return v * w[..., None] + ort[:, None] * (1 - w[..., None])
 
 SAT_A = 60268.0
-HALKA = (74000.0, 141000.0)                                             # halka şeridinin iç ve dış kenarı (km); site/lib/globe.js ile aynı
+HALKA = (74000.0, 141000.0)                                             # halka şeridinin iç ve dış kenarı (km); site/lib/gezegen3b/hesap.js ile aynı
 def halka_ortu(p, e, s):                                                  # görüntüde halkanın önünde ya da gölgesinde kalan yüzey
     o = np.zeros(p.shape[:2], bool)
     for y in (e, np.broadcast_to(s, e.shape)):
