@@ -4,6 +4,7 @@
 // Yükseklik sıkıştırılmış ölçekte (lib/orbit-shapes.js). three yalnız görününce yüklenir; azaltılmış harekette kendiliğinden dönmez.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t, num } from '@/lib/i18n';
+import { closeRenderer } from '@/lib/cleanup';
 import { orbitDrag } from '@/lib/orbitDrag';
 import { orbitGroup, orbitPath, globeSummary, xyz } from '@/lib/orbit-shapes';
 
@@ -62,7 +63,7 @@ export default function LaunchGlobe({ lang, rows, sel, onPick }) {
         cleanup = () => { mq.removeEventListener('change', recolor); view.dispose(); };
       } catch { if (!disposed) setState('error'); }
     })();
-    return () => { disposed = true; cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); mo?.disconnect(); if (renderer) { renderer.dispose(); renderer.domElement.remove(); } api.current = null; };
+    return () => { disposed = true; cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); mo?.disconnect(); if (renderer) closeRenderer(renderer); api.current = null; };
   }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api.current?.emph(sel || null); }, [sel, state]);
   const total = rows.length, unstated = (sum.groups.find((g) => g.id === 'other') || { n: 0 }).n;

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { orbitDrag } from '@/lib/orbitDrag';
 import { spinAxis } from '@/lib/spinAxis';
-import { cleanupBag, disposeTree } from '@/lib/cleanup';
+import { cleanupBag, closeRenderer, disposeTree } from '@/lib/cleanup';
 import { shapeOf, ringOf, ellipsoid, ringGeometry, uniformsOf, ringShadowOnGlobe, globeShadowOnRing, sunLat, earthSunLat, sunDir, texFor } from '@/lib/globe';
 
 const D2R = Math.PI / 180, WANT = [-0.733, 0.293, 0.611];
@@ -30,7 +30,7 @@ export default function PlanetGlobe({ slug = null, r = 1, layers, ring = null, s
         if (!map) [map, nor] = await full(layers[0]);
         if (bag.closed) return;
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-        bag.add(() => { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); });
+        bag.add(() => closeRenderer(renderer));
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
         el.appendChild(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
         const scene = new THREE.Scene(); bag.add(() => disposeTree(scene));

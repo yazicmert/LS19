@@ -4,6 +4,7 @@
 // Eğiklik yoksa elips ekvator düzleminde. Dünya, üs yörünge düzleminin altından geçecek biçimde döndürülür. Kamera uzak noktaya göre ölçeklenir.
 // three yalnız görününce yüklenir; alan ModelViewer'daki gibi kobalt (--cobalt-field); renkler CSS değişkenlerinden. Sürükleyerek döner; azaltılmış harekette kendiliğinden dönmez.
 import { useEffect, useRef, useState } from 'react';
+import { closeRenderer } from '@/lib/cleanup';
 import { orbitDrag } from '@/lib/orbitDrag';
 
 const D2R = Math.PI / 180, RE = 6378.137;
@@ -74,7 +75,7 @@ export default function MissionOrbit({ hp, ha, inc = null, lat = null, lon = nul
       } catch { if (!disposed) setState('error'); }
     };
     lazy = new IntersectionObserver(([en]) => { if (en.isIntersecting) { lazy.disconnect(); start(); } }, { rootMargin: '200px' }); lazy.observe(el);
-    return () => { disposed = true; lazy.disconnect(); cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); mo?.disconnect(); if (renderer) { renderer.dispose(); renderer.domElement.remove(); } };
+    return () => { disposed = true; lazy.disconnect(); cancelAnimationFrame(raf); cleanup(); ro?.disconnect(); io?.disconnect(); mo?.disconnect(); if (renderer) closeRenderer(renderer); };
   }, [hp, ha, inc, lat, lon, omega]);
   return (
     <figure className="mv">

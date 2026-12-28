@@ -8,6 +8,9 @@ export function cleanupBag() {
   bag.close = () => { bag.closed = true; while (jobs.length) run(jobs.pop()); };
   return bag;
 }
+// WebGL bağlamını hemen geri verir. Yalnız dispose() bağlamı bırakmaz: sayfadan sayfaya geçerken birikiyor, tarayıcı 8 (telefon) ya da 16 bağlamdan sonra en
+// eskisini, yani o anda görünen bir sahneninkini kapatabiliyordu
+export function closeRenderer(renderer) { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); }
 // three.js ağacının GPU kaynakları: geometri, malzeme ve malzemenin dokuları
 export function disposeTree(root) {
   root.traverse((o) => {
