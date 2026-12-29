@@ -7,9 +7,10 @@
 # çözünürlükle görülen uzak yüzü. Güney ~-38°'nin altı geçişte kutup gecesindeydi, hiç görüntülenmedi; Eyes orayı uydurma, yumuşak bir dolguyla
 # kapatır. Bu betik o dolguyu bulup Charon'daki gibi düz griye çevirir (gri_dolgu): bilinmeyen yer, arazi gibi gösterilmez.
 #   python3 tools/model/kup_esdik.py [ad …]        (gereken: numpy, Pillow; .github/workflows/gezegen-varliklari.yml sürümleri sabitler)
-import os, sys, urllib.request
+import os, sys
 import numpy as np
 from PIL import Image
+from indir import indir
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT, OUT_G, HAM = os.path.join(ROOT, 'web/gok/tex'), os.path.join(ROOT, 'web/gok/gezegen'), os.path.join(ROOT, '.model-ara/kup')
@@ -29,12 +30,7 @@ X, Y, Z = np.eye(3)
 FACES = [(Y, Z, X), (-X, Z, Y), (-Y, Z, -X), (X, Z, -Y), (Y, -X, Z), (Y, X, -Z)]
 
 def yuz(ad, kat, ext, s, k):
-    p = os.path.join(HAM, f'{ad}_{kat}_{s}_{k}.{ext}')
-    if not os.path.exists(p):
-        os.makedirs(HAM, exist_ok=True)
-        req = urllib.request.Request(f'{BASE}{EYES_AD.get(ad, ad)}/{kat}_{s}_{k}.{ext}', headers={'User-Agent': 'ls19-model'})
-        with urllib.request.urlopen(req, timeout=180) as r, open(p + '.tmp', 'wb') as f: f.write(r.read())
-        os.replace(p + '.tmp', p)
+    p = indir(f'{BASE}{EYES_AD.get(ad, ad)}/{kat}_{s}_{k}.{ext}', os.path.join(HAM, f'{ad}_{kat}_{s}_{k}.{ext}'))
     return np.asarray(Image.open(p).convert('RGB'), dtype=np.float32)
 
 def cevir(faces, W):

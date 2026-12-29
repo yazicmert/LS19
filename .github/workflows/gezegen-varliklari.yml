@@ -14,6 +14,7 @@ on:
       - tools/model/arac_modelleri.txt
       - tools/model/kup_esdik.py
       - tools/model/gezegen_doku.py
+      - tools/model/indir.py
       - .github/workflows/gezegen-varliklari.yml
   workflow_dispatch:
 
