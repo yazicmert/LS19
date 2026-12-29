@@ -190,6 +190,30 @@ Yarıçaplar `olcu.js` dosyasındadır ve iki klasörde birebir aynıdır. Deği
 
 Sınama: `web/test/test_gezegen3b.js`, `test_gezegenler.js`, `test_gunes.js`, `test_kurelod.js`; `site/test/test_gezegen3b.mjs`, `test_gezegen.mjs`.
 
+## Teleskopların modeli (görev sayfası)
+
+Görev sayfasında hangi modelin duracağına yalnız `site/lib/gorevModel.js` karar verir. Sırayla: gezegen aracının modeli (`lib/craft.js`), teleskobunki (`lib/teleskopmodel.js` → `TEL_MODELS`),
+yüklerden NASA modeli olan uydununki, son olarak göreve adını veren gözlemevinin kendi çizimimiz (§6; "bizim çizimimiz, gerçek görüntü değil" yazısıyla).
+Eskiden model yalnız elle yazılan eşlemelerden gelirdi ve eşlemesi olmayan görevde kutu sessizce kaybolurdu (Solar Orbiter, Gaia, Roman…).
+
+| Dosya | Görev | Kaynak | Yapan |
+|---|---|---|---|
+| `roman.glb` | Nancy Grace Roman (2026-199) | science.nasa.gov, *New Roman Model* (`RST_Model_V003.glb`) | NASA |
+| `suzaku.glb` | Suzaku (2005-025) | NASA 3D Resources | NASA / Christopher R. Meaney |
+| `rhessi.glb` | RHESSI (2002-004) | NASA 3D Resources | NASA / Christopher R. Meaney |
+| `wire.glb` | WIRE (1999-011) | NASA 3D Resources | NASA / Christopher R. Meaney |
+| `hete2.glb` | HETE-2 (2000-061); kaybolan HETE-1'e bağlanmaz | NASA 3D Resources | NASA / Christopher R. Meaney |
+| `ibex.glb` | IBEX (2008-051) | NASA Eyes on the Solar System | NASA/JPL-Caltech |
+
+ACRIMSAT'ın (1999-070) modeli `uydu` paketinde zaten vardı, yalnız bağlandı. Roman'ın siyah gövdesi ve kırmızı panel çizgileri NASA dosyasında da böyledir.
+
+**Kullanılabilir modeli olmayanlar** `lib/teleskopmodel.js` → `MODELSIZ` listesindedir; sayfada nedeni yazar:
+- **ESA'nın modeli var, koşulları izin vermiyor:** Solar Orbiter, Gaia, Herschel, Planck, INTEGRAL, ISO, LISA Pathfinder. Modeller [scifleet.esa.int](https://scifleet.esa.int)'te indirilebilir, ama
+  [ESA'nın koşulları](https://www.esa.int/Services/Terms_and_conditions) kişisel ve ticari olmayan kullanımla sınırlıdır; yeniden dağıtma ve türev yapma yazılı izin ister. İzin alınana dek yalnız bağlantı verilir.
+- **Yayımlanmış açık model bulunamadı:** WISE, Einstein Probe.
+
+Başka aracın modeli ya da uydurma biçim onların yerine konmaz. Yeni teleskop eklenince `site/test/test_teleskop.mjs` modelini ya da `MODELSIZ` satırını ister; model bulununca satır silinir.
+
 ## Tek tek aletler (`site/public/alet/*.glb`)
 
 Uzay teleskoplarının ve küçük cisimlere giden araçların tek tek aletleri; git'te durur (31 model, 1,6 MB). Hangi alete ait olduğu, ne göründüğü ve kaynağı `site/data/uydu-alet.json` içinde `g` alanındadır (`t`: `n` NASA'nın modeli, `c` bizim çizim).
