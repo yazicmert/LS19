@@ -78,12 +78,12 @@ check('extras: tüm kademelerde exitZ, exitR, rcsZ, rcsR sayı; Ay yörünge kad
 // sahne kodu bu sayıları okur ve yığını bunlarla kurar
 {
   const src = sceneSrc();
-  check('scene.js: yerleşim sayıları sahne extras\'ından (userData) okunur; modeller kendi yükleyicimizle (model3b, meshopt) yüklenir; yığın yerleşimi len\'e bağlı', ['exitZ', 'exitR', 'rcsZ', 'rcsR', 'len'].every((k) => src.includes(`'${k}'`)) && /userData/.test(src) && /modelIndir\(/.test(src) && /modelDoku\(await modelci\.ac\(/.test(fs.readFileSync(new URL('../js/modeldoku.js', import.meta.url), 'utf8')) && /this\.place\.orb\.len/.test(src));
+  check('scene.js: yerleşim sayıları sahne extras\'ından (userData) okunur; modeller kendi yükleyicimizle (model3b, meshopt) yüklenir; yığın yerleşimi len\'e bağlı', ['exitZ', 'exitR', 'rcsZ', 'rcsR', 'len'].every((k) => src.includes(`'${k}'`)) && /userData/.test(src) && /modelIndir\(/.test(src) && /modelDoku\(await modelci\.ac\(/.test(fs.readFileSync(new URL('../js/temel3b/model.js', import.meta.url), 'utf8')) && /TABAN \+ \(this\.kademe > 2 \? this\.yer\.orb\.len : 0\)/.test(src));
   const mis = fs.readFileSync(new URL('../js/mission.js', import.meta.url), 'utf8');
   // dosya adı araç türünden kurulur (models/<tür>.glb): türler ve dosyalar birlikte denetlenir
   const kinds = (/MODEL_KINDS = \[([^\]]+)\]/.exec(src) || /MODEL_KINDS = (Object\.keys\(MODEL_PLACE\))/.exec(src) || [])[1] || '', place = (/MODEL_PLACE = \{(.*)\};/.exec(src) || [])[1] || '';
   check('model dosyaları yüklenir: scene.js lander, orb ve stage türlerini models/<tür>.glb adıyla indirir; dosyalar var', ['lander', 'orb', 'stage'].every((n) => (/Object/.test(kinds) ? place : kinds).includes(n) && fs.existsSync(new URL(`../models/${n}.glb`, import.meta.url)))
-    && /modelIndir\(`\$\{this\.base\}models\/\$\{k\}\.glb`, \{ oncelik: 2 \}\)/.test(src) && mis.length > 0);
+    && /modelIndir\(`\$\{base\}models\/\$\{k\}\.glb`, \{ oncelik: 2 \}\)/.test(src) && mis.length > 0);
 }
 console.log(fail ? `\n${fail} HATA` : '\nTAMAM');
 process.exit(fail ? 1 : 0);

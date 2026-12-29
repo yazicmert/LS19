@@ -3,7 +3,7 @@
 // ascentrocket.js'te, kare güncellemesi ascentframe.js, ascentground.js ve ascentdebris.js'te, kamera ascentpose.js'te.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LaunchSmoke } from './launchfx.js';
+import { LaunchSmoke, motorAlevi } from './etki3b/index.js';
 import { buildPad, ML } from './padmodels.js';
 import { OsmBuildings } from './osmbuildings.js';
 import { VAB, CRAWLER, vabPlacement, namedLines, crawlerPark } from './kscmodels.js';
@@ -83,7 +83,7 @@ export class AscentView {
   aleviKur(root, yakit, yaricap) {
     const holder = new THREE.Group(), [hot, cool, isima] = alevRengi(yakit).map((c) => c.clone());
     root.add(holder);
-    const flame = this._addPlume(holder, { exitZ: 0, exitR: yaricap }, yaricap * alevBoyu(yakit), hot, cool, 1.0, { widen: 2.4, diamonds: 0.3, kS: 3.0 }, isima, 3.0);
+    const flame = motorAlevi(holder, { exitZ: 0, exitR: yaricap }, yaricap * alevBoyu(yakit), hot, cool, 1.0, { widen: 2.4, diamonds: 0.3, kS: 3.0 }, isima, 3.0);
     flame.renderOrder = 6; flame.userData.glow.renderOrder = 7;                      // kalkış bulutunun (5) üstünde: alev dumanın içinden parlar
     // alevin ışığı: roket gövdesini, rampayı ve kalkış bulutunu turuncu aydınlatır (alevin 3 çap altında; mesafeyle kare azalır)
     const plumeLight = new THREE.PointLight(0xffb070, 0, 0, 2);

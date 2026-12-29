@@ -3,7 +3,7 @@
 // gövde dönel yüzeylerle (LatheGeometry) ölçüye sadık çizilir. Saturn V'nin S-IVB'si resmî NASA modelidir (models/stage.glb).
 // Çerçeve: birim metre, gövde ekseni z (kademenin üst yüzü z = 0, motor çanı −z'de), grup ölçeği 1e-3 (sahne km).
 import * as THREE from 'three';
-import { ROCKETS } from './rockets.js';
+import { ROCKETS } from '../rockets.js';
 
 const M = (o) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...o });      // profil yönünden bağımsız (iç/dış yüz)
 function mats() {
@@ -87,7 +87,7 @@ export function makeUpperStage(key) {
   return { group: g, place, plume };
 }
 
-// ------------------------------------------------------------------ tam fırlatma araçları (bilgi kartı görüntüleyicisi; rocketviewer.js)
+// ------------------------------------------------------------------ tam fırlatma araçları (bilgi kartı görüntüleyicisi; arac3b/roketkutusu.js)
 // Resmî kamu malı modeli olmayan roketler yayımlanmış ölçülerle çizilir: birim metre, roket ekseni +Y, taban y = 0.
 //   Falcon 9: 70 m × 3,66 m; 1. kademe ~41,2 m, ara kademe ~6,7 m (siyah), 2. kademe görünen kısmı, kaporta 13,1 m × 5,2 m; 9 Merlin, 4 ızgara kanat, 4 iniş bacağı
 //   Falcon Heavy: üç çekirdek yan yana, toplam genişlik 12,2 m; yan iticiler burun konili

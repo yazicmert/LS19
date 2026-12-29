@@ -1,5 +1,5 @@
 // Roket bilgi kartı (Laboratuvar › Ay görevi › 2. adım): 3B görünüm, teknik özellikler, kademeler ve yakıtlar, tarihçe, Ay görevleri, simülasyondaki TLI kademesi.
-// Her bilgi numaralı kaynağa bağlanır (rocketinfo.js). 3B görüntüleyici (rocketviewer.js) tembel yüklenir ve kart kapanınca serbest bırakılır.
+// Her bilgi numaralı kaynağa bağlanır (rocketinfo.js). 3B görüntüleyici (arac3b/roketkutusu.js) tembel yüklenir ve kart kapanınca serbest bırakılır.
 import { ROCKET_INFO } from './rocketinfo.js';
 import { ROCKETS, tliCapacity, parkMass } from './rockets.js';
 import { homeSite, LEGACY_SITE } from './pads.js';
@@ -52,7 +52,7 @@ export class RocketSheet {
       await this.viewer.show(I.model, durum);
     } catch (e) { durum('3B görünüm açılamadı'); }
   }
-  modul() { return import('./rocketviewer.js'); }
+  modul() { return import('./arac3b/roketkutusu.js'); }
   close() {
     if (!this.isOpen) return;
     this.no++; this.arkaKapat(false); this.root.hidden = true; document.body.classList.remove('rs-open');

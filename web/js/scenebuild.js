@@ -1,5 +1,5 @@
-// Sahnenin kurulması (scene.js'ten ayrıldı; World'e karıştırılır): yıldızlar, Güneş ve ışıklar, Dünya, atmosfer, Ay, parçacıklar, işaretçiler, çizgiler ve etiketler.
-// Bir kez çalışır (sceneload.js load). Araç vehicleview.js'te, iniş arazisi siteterrain.js'te, gezegenlerin ve Güneş'in gövdeleri gezegen3b/'de kurulur.
+// Sahnenin kurulması (scene.js'ten ayrıldı; World'e karıştırılır): yıldızlar, Güneş ve ışıklar, Dünya, atmosfer, Ay, işaretçiler, çizgiler ve etiketler.
+// Bir kez çalışır (sceneload.js load). Araç arac3b/'de, iniş arazisi siteterrain.js'te, gezegenlerin ve Güneş'in gövdeleri gezegen3b/'de kurulur.
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { VIEW } from './moonsite.js';
@@ -8,9 +8,8 @@ import { ayKazanci } from './surfacelayers.js';
 import { Gezegen, Gunes, PLANETS, Kure, cisimAglari, kirisHatasi, ayHatasi, sphereGeometry, releaseAfterUpload, EARTH_SEG, VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE } from './gezegen3b/index.js';
 import { BODIES } from './ephem.js';
 import { SUN_I } from './scenegeom.js';
-import { etiketYap, halkaIsareti } from './screenlabel.js';
-import { cizgiYap } from './cizgi.js';
-import { makeSpaceEnv, makeGlow, Particles } from './fx.js';
+import { etiketYap, halkaIsareti, cizgiYap } from './temel3b/index.js';
+import { makeSpaceEnv, makeGlow } from './etki3b/index.js';
 
 export const ATM_R = E.R_E * 1.0125;     // atmosfer kabuğu
 const ATM_K = 5.5;                       // atmosfer saçılmasının pozlaması (FS_ATM; diğer cisimlerle aynı tonlamada dengeli)
@@ -35,8 +34,7 @@ export class SceneBuild {
     this.buildMoon(A, mcol, aglar);
     this.buildTiles(this.earthU, this.moonU);                          // yüzey parçaları (surfaceview.js)
     this.buildTerrain0(A.dem, mcol);
-    this.buildVehicle(A);
-    this.buildParticles();
+    this.arac.kur(); this.vehicle = this.arac.grup;                    // vehicle: aracın sahnedeki grubu (görünürlük, kalkış roketi)
     // uzay ortamı (earthshine/moonshine IBL): yalnız dolaylı ışık; Güneş DirectionalLight
     this.env = makeSpaceEnv(this.renderer); this.scene.environment = this.env.earth; this.scene.environmentIntensity = 0;
     this.buildMarkers();
@@ -62,6 +60,9 @@ export class SceneBuild {
     // Gökyüzü katmanları sonradan eklediğinde ışık sayısı değişiyor ve iniş aracının 4 programı hazır olduktan sonra yeniden derleniyordu.
     this.satFill = new THREE.DirectionalLight(0xbfd0ff, 0); this.satFill.name = 'satFill';
     S.add(sun, sun.target, this.ambient, this.cineFill, this.cineFill.target, this.satFill, this.satFill.target);
+    // motor ışığı görünmezken sayılan yedek ışık (scenewarm.js isikDengele)
+    this.yedekIsik = new THREE.PointLight(0x000000, 0, 0.1, 2); this.yedekIsik.name = 'yedekIsik'; S.add(this.yedekIsik);
+    S.onBeforeRender = () => this.isikDengele();
   }
   // görüş dışındaki cisim köşe işlemeye girmez (frustum culling): her biri ~1 milyon üçgen
   buildEarth(A, aglar) {
@@ -108,12 +109,6 @@ export class SceneBuild {
     for (const g of new Set([...dunya, ...ay, ...this.hava.aglar])) if (g) releaseAfterUpload(g);
     this.ay = new Kure({ aglar: ay, sapma: ayHatasi(E.R_M), R: E.R_M + 11.05, yama: [E.R_M - 10.1, E.R_M + 11.05], malzeme: [new THREE.ShaderMaterial({ uniforms: mu, vertexShader: VS_BODY, fragmentShader: FS_MOON })] });
     this.scene.add(this.moon = this.ay.mesh);
-  }
-  // Ay tozu (iniş yerine bağlı çerçeve, normal harman) ve ayrılma pufları (aracı izleyen eylemsiz çerçeve, toplamalı)
-  buildParticles() {
-    this.dust = new Particles(2800, { color: [0.52, 0.48, 0.43] });
-    this.puffs = new Particles(500, { additive: true, color: [1.0, 0.92, 0.78] }); this.puffs.mat.uniforms.uLit.value = 3.0;
-    this.scene.add(this.dust.group, this.puffs.group);
   }
 
   // ---------------------------------------------------------------- işaretçiler, çizgiler, etiketler

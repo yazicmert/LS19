@@ -7,7 +7,7 @@ import { rampaBakisi } from './rampabakis.js';
 import { TARGETS } from './brifsaptirmatext.js';
 import { kmText } from './labtext.js';
 import { t as tr } from './i18n.js';
-import { cizgiYap, cizgiYaz, cizgiDolu } from './cizgi.js';
+import { cizgiYap, cizgiYaz, cizgiDolu } from './temel3b/index.js';
 
 const GEO_R = 42164;                                                          // yer eşzamanlı yörünge yarıçapı (km)
 const GUN = 86400;

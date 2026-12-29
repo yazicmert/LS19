@@ -1,7 +1,7 @@
 // Gezegen yüzeyleri: gerçek dokular (Solar System Scope CC BY 4.0, Plüton için NASA Eyes'taki New Horizons haritası), kabartma (dokunun parlaklığından), zoom'da ince
 // ayrıntı, terminatör, kenar kararması, atmosfer ışıması ve Satürn halkasının gerçek dokusu / gölgesi. Dokular gezegene yaklaşılınca indirilir.
 import * as THREE from 'three';
-import { GLSL_NOISE } from './gurultu.js';
+import { GLSL_NOISE } from '../temel3b/index.js';
 
 const VS = /* glsl */`
 #include <common>

@@ -1,6 +1,6 @@
 // Yapımcı masası, "Uydum" sekmesi: kullanıcı kendi uydusunun 3B modelini ya da CAD çıktısını (GLB, STL, OBJ) ekler.
 // Yüklemeden önce kullanım şartı onaylanmalı (dosya düğmesi ve bırakma alanı o zamana dek kapalı). Model eklenince: dönen önizleme, ad, boy, renk, fragmanda aç/kapa, değiştir, kaldır.
-// Kullanıcı metni yalnız textContent/value ile yazılır. Önizleme three.js'i yalnız bu sekme açılınca yükler (usermodel.js).
+// Kullanıcı metni yalnız textContent/value ile yazılır. Önizleme three.js'i yalnız bu sekme açılınca yükler (arac3b/kullanici.js).
 import { KareHizi } from './karehizi.js';
 import { SART_METNI, SART_SURUM, SINIR, RENKLER, BICIMLER, KALDIRMA, uydum, uydumKayit, uydumYukle, uydumGuncelle, uydumSil, uydumArsivle, arsivDurumu } from './usersat.js';
 import { translateText, LOC } from './i18n.js';
@@ -153,7 +153,7 @@ export class SatPane {
     const no = ++this.no, gecerli = () => this.no === no && cv.isConnected; this.acilan = true;
     try {
       let M, THREE;
-      try { [M, THREE] = await Promise.all([import('./usermodel.js'), import('three')]); } catch (e) { if (gecerli()) cv.replaceWith(el('p', 'pd-note', 'Önizleme bu pencerede açılamadı.')); return; }
+      try { [M, THREE] = await Promise.all([import('./arac3b/kullanici.js'), import('three')]); } catch (e) { if (gecerli()) cv.replaceWith(el('p', 'pd-note', 'Önizleme bu pencerede açılamadı.')); return; }
       const r = await uydumKayit(); if (!r || !gecerli()) return;
       let model; try { model = (await M.uydumModel(r)).g; } catch (e) { return; }
       if (!gecerli()) { M.modelBirak(model); return; }

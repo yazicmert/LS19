@@ -9,7 +9,7 @@ import * as G from './lagrange.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
 import { LG_STEPS, LG_SYSTEMS, LG_ORDER, ERRORS_KM, DAYS, pointsOf, leaveDays, daysFor, recommendLg, reasonsLg } from './briflagrangetext.js';
 import { t as tr } from './i18n.js';
-import { cizgiYap, cizgiYaz } from './cizgi.js';
+import { cizgiYap, cizgiYaz } from './temel3b/index.js';
 
 const SEEN = 'ls19.brifing.lagrange';
 const ECL = [0, -0.3977771559, 0.9174820621];                                // ekliptik kutbu (ICRF)

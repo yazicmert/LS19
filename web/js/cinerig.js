@@ -13,16 +13,6 @@ const arr = (v) => [v.x, v.y, v.z];
 const DUNYA = [0, 0, 0];
 
 // ---------------------------------------------------------------- araç çerçeveleri ve düzenek yardımcıları
-// etkin motor çıkışının, yığının üst ve alt ucunun gövde z'si (m): scene.js place/yığın düzeniyle aynı
-function stackZ(W, x) {
-  const P = W.place, k = x.k || 0, last = W.nStages - 1, orbVar = W.nStages > 2;
-  const top = 3.05 + (orbVar ? P.orb.len : 0);
-  let engine = -top + P.stage.exitZ;
-  if (k === last) engine = P.lander.exitZ;
-  else if (orbVar && k === 1) engine = -3.05 + P.orb.exitZ;
-  const bottom = k === last ? -2.9 : engine;
-  return { engine, mid: (1.1 + bottom) / 2 };
-}
 // kamera pozunu mevcut (VEHICLE/EARTH/MOON/SYSTEM/EMB/SITE) kamera kipiyle hesapla: scene.cameraPose'u geçici cam ile çağırır
 function viaCam(c, cam) {
   const W = c.W, cur = W.cam;
@@ -32,7 +22,7 @@ function viaCam(c, cam) {
 // gövde eksenlerinde verilen nokta/yön (m → ICRF vektörü, km)
 const govdeden = (q, x, y, z) => arr(V([x * KM, y * KM, z * KM]).applyQuaternion(q));
 // bakış noktasının ağırlık merkezinden ötelemesi, gövde ekseni boyunca ('mid': yığın ortası)
-const bakisOtesi = (c, look) => govdeden(c.q, 0, 0, look === 'mid' ? stackZ(c.W, c.x).mid : look);
+const bakisOtesi = (c, look) => govdeden(c.q, 0, 0, look === 'mid' ? c.W.arac.yigin(c.x.k || 0).mid : look);
 const hedef = (c, p) => add(c.info.vehPos, bakisOtesi(c, p.look || 0));
 const cisimMerkezi = (c, p) => (p.body === 'M' ? c.info.rm : DUNYA);
 // v'yi birim eksen u çevresinde a kadar döndür (Rodrigues)
@@ -56,7 +46,7 @@ export const RIG = {
   },
   // gövde çerçevesinde: eye/tgt = [başlangıç, bitiş] (m); ref:'engine' ise z, etkin motor çıkışına göre ölçülür; up: 'local' (dikey) | 'body'
   body(c, p, e) {
-    const S = stackZ(c.W, c.x), rz = p.ref ? S[p.ref] : 0;
+    const S = c.W.arac.yigin(c.x.k || 0), rz = p.ref ? S[p.ref] : 0;
     const nokta = ([a, b]) => add(c.info.vehPos, govdeden(c.q, lerp(a[0], b[0], e), lerp(a[1], b[1], e), lerp(a[2], b[2], e) + rz));
     const up = p.up === 'body' ? arr(V([0, 1, 0]).applyQuaternion(c.q)) : c.f.up;
     return { eye: nokta(p.eye), target: nokta(p.tgt), up, fov: ara(p.fov, e) };

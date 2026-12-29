@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # Ana dokuların WebP sürümleri (web/textures/*.webp) ve düşük bellekli cihazlar için önceden küçültülmüş sürümleri (*_lo.webp).
 #   python3 tools/doku_webp.py [süzgeç]   (Pillow ≥ 9, WebP desteğiyle; süzgeç verilirse yalnız adı onu içeren dosyalar, ör. earth_clouds)
-# Kurallar (web/js/texplan.js ile aynı):
+# Kurallar (web/js/temel3b/dokuplani.js ile aynı):
 #   - veri haritaları (yükseklik, normal, özyansıma; PNG) KAYIPSIZ WebP: çözülen pikseller özgünle bayt bayt aynı (betik denetler)
 #   - fotoğraf dokuları kalite 90 (yıldızlar dahil), Ay normal haritası 92; PSNR ≥ 40 dB olmalı (betik denetler)
 #   - bulut haritası özgünde R = G = B: tek kanal (gri) kodlanır, gölgelendirici yalnız .r okur. Kalite 80 (eşik 36 dB): 90'da 42 dB ama
 #     10,2 MB (tüm doku indirmesinin ~%40'ı); 80'de 6,8 MB, 37 dB. Bulut yarı saydam ve yumuşak: ekran görüntüsü karşılaştırmasında fark yok
-#   - _lo: texplan.js'teki "lo" boyutuna Lanczos ile küçültülmüş, aynı kalite (eskiden telefon 8192'lik dosyayı indirip küçültüyordu).
+#   - _lo: temel3b/dokuplani.js'teki "lo" boyutuna Lanczos ile küçültülmüş, aynı kalite (eskiden telefon 8192'lik dosyayı indirip küçültüyordu).
 #     Ay yükseklik haritası (16 bit, R yüksek / G düşük bayt) piksel olarak değil yükseklik olarak 2×2 ortalanır, yeniden paketlenir, kayıpsız.
 #     _lo dosyaları her cihazda ilk iner; masaüstü tam çözünürlüğü sonra alır (scene.js: Dünya hemen, Ay yaklaşınca).
-# Özgün JPG/PNG dosyaları silinmez: WebP çözemeyen tarayıcıda yedek olarak kullanılır (texload.js).
+# Özgün JPG/PNG dosyaları silinmez: WebP çözemeyen tarayıcıda yedek olarak kullanılır (temel3b/doku.js).
 import io, os, sys
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'textures')
-# dosya, kip (rgb | gray | lossless), kalite, lo boyutu (texplan.js "lo")
+# dosya, kip (rgb | gray | lossless), kalite, lo boyutu (temel3b/dokuplani.js "lo")
 PLAN = [
     ('earth_day.jpg', 'rgb', 90, (4096, 2048)),
     ('earth_night.jpg', 'rgb', 90, (4096, 2048)),

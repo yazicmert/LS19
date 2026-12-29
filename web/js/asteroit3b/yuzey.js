@@ -1,4 +1,4 @@
-// Asteroid yüzeyinin gölgelendiricileri: uzaktan nokta (noktabulutu.js'in asteroide özgü kısmı), yakından düz kaya ya da uzay aracı görüntülerinden dokulu yüzey.
+// Asteroid yüzeyinin gölgelendiricileri: uzaktan nokta (temel3b/nokta.js'in asteroide özgü kısmı), yakından düz kaya ya da uzay aracı görüntülerinden dokulu yüzey.
 import * as THREE from 'three';
 
 // çapa göre boy (sz); sunGeo: Güneş'in Dünya'ya göre yeri, nearLim: bundan (km) uzaktakiler gizli, gizle: yakından çizilen asteroidin sırası

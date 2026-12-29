@@ -47,7 +47,7 @@ const miss = want.filter((f) => !hinted.includes(f)), extra = hinted.filter((f) 
 check('index.html modulepreload listesi modül grafiğini tam kapsar', miss.length === 0, miss.slice(0, 6).join(', ') + (miss.length > 6 ? ` … (+${miss.length - 6})` : ''));
 check('modulepreload listesinde grafik dışı/olmayan dosya yok', extra.length === 0 && hinted.every((f) => fs.existsSync(root + f)), extra.join(', '));
 check('ipuçları yinelenmez ve importmap\'ten ÖNCE değil (modulepreload yolları importmap sonrası çözülür)', new Set(hinted).size === hinted.length && html.indexOf('<script type="importmap">') < html.indexOf('rel="modulepreload"') || hinted.length === 0);
-check('dinamik import (post.js, tembel) ipucu listesinde değil — ilk açılışı şişirmez', !hinted.includes('js/post.js') && /import\('\.\/post\.js'\)/.test(fs.readFileSync(root + 'js/scene.js', 'utf8')));
+check('dinamik import (etki3b/film.js, tembel) ipucu listesinde değil — ilk açılışı şişirmez', !hinted.includes('js/etki3b/film.js') && /import\('\.\/etki3b\/film\.js'\)/.test(fs.readFileSync(root + 'js/scene.js', 'utf8')));
 
 console.log(fail ? `\n${fail} HATA\n(yeniden üretmek için: node test/test_preload.js --print)` : '\nTüm denetimler geçti');
 process.exit(fail ? 1 : 0);

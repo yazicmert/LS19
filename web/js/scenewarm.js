@@ -22,7 +22,7 @@ export class SceneWarm {
       for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === this.scene) return true; }
       return false;
     };
-    this.yedekIsik.visible = !(gorunur(this.engineLight) || (this.asc && this.asc.plumeLight && gorunur(this.asc.plumeLight)));
+    this.yedekIsik.visible = !(gorunur(this.arac.isik) || (this.asc && this.asc.plumeLight && gorunur(this.asc.plumeLight)));
   }
   async precompile() {
     this.isikDengele();
@@ -55,7 +55,7 @@ export class SceneWarm {
       const p = o.isSprite ? new THREE.Sprite(o.material) : vekil(o);
       if (p) { golgeAl(p, o).frustumCulled = false; prox.push(p); }
     };
-    for (const root of [this.vehicle, this.dust && this.dust.group, this.puffs && this.puffs.group]) if (root) root.traverse(gizliyiEkle);
+    for (const root of [this.arac.grup, this.arac.efekt.toz.group, this.arac.efekt.puf.group]) root.traverse(gizliyiEkle);
     if (prox.length) this.drawOnePixel(prox);
     return prox.length;
   }

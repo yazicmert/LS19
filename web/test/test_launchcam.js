@@ -80,7 +80,7 @@ check('ses hızı deniz düzeyinde 340,3 m/s (γRT, 288,15 K)', Math.abs(soundSp
 }
 { // ufkun altına inmiş uzak roket (motor yanarken): duman döngüleri sınırlı kalır, rampada duman çıkmaz. Bozulursa bu sınama 40. karede hatayla durur, kilitlenmez
   const { register } = await import('node:module'); register('./importmap_loader.mjs', import.meta.url);
-  const { LaunchSmoke } = await import('../js/launchfx.js'), dizi = () => ({ array: new Float32Array(64), itemSize: 1, clearUpdateRanges() {}, addUpdateRange() {} });
+  const { LaunchSmoke } = await import('../js/etki3b/duman.js'), dizi = () => ({ array: new Float32Array(64), itemSize: 1, clearUpdateRanges() {}, addUpdateRange() {} });
   const dogan = (y, x) => { let n = 0; const d = Object.create(LaunchSmoke.prototype); Object.assign(d, { p: [], scale: 1, td: [0, 0, 1], seed: 11, acc: { trench: 0, deluge: 0, column: 0, fire: 0 }, aPos: dizi(), aCol: dizi(), aSz: dizi(),
     mesh: { geometry: {}, material: { uniforms: { shade: {} } } }, spawn() { if (++n > 5000) throw new Error('sınırsız duman'); this.p = [{ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, g: 0, age: 0, life: 1, w: 0, rot: 0, heat: 0, a: 1, tone: 1 }]; } });
     try { for (let i = 0; i < 40; i++) d.update(400 + i * 0.05, 0.05, { rocket: [x, y, 0], thr: 1, sunUp: 1 }); return n; } catch (e) { return e.message; } };
@@ -116,5 +116,5 @@ check('gösterge kalkışta roketin değerleri: yere göre hız, yaklaşık küt
 check('bant kontrol çubuğunun üstünde kalır (çubuk uzarsa yükselir); kamera düğmeleri gerçek kameralar', /new ResizeObserver\(\(\) => this\.placeTele\(\)\)\.observe\(this\.bar\)/.test(ap) && /data-ascam="air"/.test(html) && !/data-ascam="chase"/.test(html));
 import { execFileSync } from 'child_process';
 import { sceneSrc, uiSrc, playSrc, PLAY_PARTS, VIEW_PARTS } from './scenesrc.js';
-for (const f of ['scene.js', ...PLAY_PARTS, ...VIEW_PARTS, 'launchfx.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
+for (const f of ['scene.js', ...PLAY_PARTS, ...VIEW_PARTS, 'etki3b/duman.js', 'launchcam.js']) { let ok = true; try { execFileSync(process.execPath, ['--check', new URL('../js/' + f, import.meta.url).pathname], { stdio: 'pipe' }); } catch (e) { ok = false; } check(`${f}: sözdizimi geçerli`, ok); }
 console.log(fail ? `\n${fail} denetim BAŞARISIZ` : '\nTüm denetimler geçti'); process.exit(fail ? 1 : 0);

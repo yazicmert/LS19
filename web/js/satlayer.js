@@ -3,8 +3,7 @@
 // Burada katmanın kendisi, seçim ve her kare; nokta ve modellerin çizimi uydu3b/, listenin yüklenmesi satload.js (doğrudan indirme satgp.js), Ay uyduları satmoon.js, arama ve kartlar satinfo.js.
 import * as E from './engine.js';
 import { mixin } from './mixin.js';
-import { NoktaBulutu } from './noktabulutu.js';
-import { cizgiYaz } from './cizgi.js';
+import { NoktaBulutu, cizgiYaz, placeScreenLabel, ortulu } from './temel3b/index.js';
 import * as S from '../lib/satellite.esm.js';
 import * as EO from './earth.js';
 import * as PS from './passes.js';
@@ -14,7 +13,6 @@ import { modelFor } from './uydu3b/tur.js';
 import { SatLoad } from './satload.js';
 import { SatMoon } from './satmoon.js';
 import { SatInfo } from './satinfo.js';
-import { placeScreenLabel, ortulu } from './screenlabel.js';
 import { workerOpts } from './i18n.js';
 
 export { PROXY_LABELS, fetchGpCatnr } from './satgp.js';

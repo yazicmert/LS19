@@ -1,15 +1,15 @@
 // Ortak parçalar (Node 20+): cd web && node test/test_cizgi.js
-//  1) cizgi.js: noktalar kaydırılıp kameradan yazılır, yalnız dolu bölüm ekran kartına yollanır, tampon taşmaz
+//  1) temel3b/cizgi.js: noktalar kaydırılıp kameradan yazılır, yalnız dolu bölüm ekran kartına yollanır, tampon taşmaz
 //  2) iscisoru.js yedekliIsci: yanıtlar numarasına gider; iş parçacığı kurulamazsa ya da çökerse iş null ile çağırana döner
 //  3) karobellek.js: önbellekteki karo ağa gitmez, sunucu hatası kodunu taşır, önbellek yoksa da iner
 //  4) film kamerası (cinema.js pose): denetim adımları arasında da ilerler, duraklayınca durur
-//  5) bellek: film kapanınca ara hedefler küçülür (scene.js resize, post.js setSize)
+//  5) bellek: film kapanınca ara hedefler küçülür (scene.js resize, etki3b/film.js setSize)
 import fs from 'node:fs';
 import { register } from 'node:module';
 import { sceneSrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { cizgiYap, cizgiYaz, cizgiDolu } = await import('../js/cizgi.js');
+const { cizgiYap, cizgiYaz, cizgiDolu } = await import('../js/temel3b/cizgi.js');
 const { yedekliIsci } = await import('../js/iscisoru.js');
 const { karoBellek } = await import('../js/karobellek.js');
 const { Cinema } = await import('../js/cinema.js');
@@ -26,8 +26,8 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   cizgiYaz(l, Array.from({ length: 9 }, (_, i) => [i, 0, 0])); check('tampondan uzun yol taşmaz', l.geometry.drawRange.count === 4 && a.updateRanges.length === 1);
   const B = 1.5e8 + 0.25; cizgiYaz(l, [[B, 0, 0]], undefined, [1.5e8, 0, 0]); check('uzaktaki nokta çift duyarlıkla çıkarılır (Güneş uzaklığında 250 m kaybolmaz)', a.array[0] === 0.25);
   cizgiDolu(l, 3); check('elle doldurulan tampon da aynı yolla yollanır', l.geometry.drawRange.count === 3 && a.updateRanges[0].count === 9);
-  const kalan = fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && !['cizgi.js', 'padmodels.js'].includes(f) && /new THREE\.Line\(/.test(rd('../js/' + f)));
-  check('sahnedeki çizgiler yalnız cizgi.js\'te kurulur', kalan.length === 0, kalan.join());
+  const kalan = fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && !['temel3b/cizgi.js', 'padmodels.js'].includes(f) && /new THREE\.Line\(/.test(rd('../js/' + f)));
+  check('sahnedeki çizgiler yalnız temel3b/cizgi.js\'te kurulur', kalan.length === 0, kalan.join());
 }
 {
   let kur = 0; const yol = [], W = { postMessage: (m) => yol.push(m) }, is = yedekliIsci(() => { kur++; return W; });
@@ -58,7 +58,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   check('film kamerası denetim adımları arasında ilerler, adım gelince sıçramaz, duraklayınca durur', Array.isArray(p0) && d(p0, p1) > 1e-6 && d(p2, p0) < 1e-12 && d(p3, p1) < 1e-9, Array.isArray(p0) ? '' : p0);
 }
 {
-  const sc = sceneSrc(), post = rd('../js/post.js');
+  const sc = sceneSrc(), post = rd('../js/etki3b/film.js');
   check('film kapanınca ara hedefler küçülür, açılınca tam boya döner', /this\.post\.setSize\(\.\.\.\(this\.cine\.on \? \[w, h\] : \[1, 1\]\)\)/.test(sc) && /this\.cine\.on = on;[\s\S]{0,700}?this\.resize\(/.test(sc) && /this\.composer\.setSize\(W, H\)/.test(post));
 }
 console.log(fail ? `\n${fail} HATA` : '\nTüm çizgi ve ortak parça testleri geçti'); process.exit(fail ? 1 : 0);

@@ -9,11 +9,11 @@ const THREE = await import('three'), M = await import('../js/gezegen3b/index.js'
 
 // 1) sınır
 const ic = fs.readdirSync(new URL('gezegen3b/', KOK)), alir = (f) => [...oku(f).matchAll(/(?:from|import\(|new URL\()\s*'([^']+)'/g)].map((m) => m[1]);
-const dis = ic.flatMap((f) => alir('gezegen3b/' + f).filter((y) => !y.startsWith('./')).map((y) => `${f}: ${y}`)).filter((x) => !/: (three|\.\.\/israr\.js)$/.test(x));
-check('kitaplık three ve israr.js dışında bir şey almaz (arayüz, efemeris, sahne yok)', ic.length === 12 && !dis.length, dis.join());
+const dis = ic.flatMap((f) => alir('gezegen3b/' + f).filter((y) => !y.startsWith('./')).map((y) => `${f}: ${y}`)).filter((x) => !/: (three|\.\.\/israr\.js|\.\.\/temel3b\/index\.js)$/.test(x));
+check('kitaplık three, israr.js ve temel3b dışında bir şey almaz (arayüz, efemeris, sahne yok)', ic.length === 11 && !dis.length, dis.join());
 const disari = fs.readdirSync(KOK, { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('gezegen3b')).flatMap((f) => alir(f).filter((y) => y.includes('gezegen3b/')).map((y) => `${f} ← ${y}`)), kacak = disari.filter((x) => !/gezegen3b\/index\.js$/.test(x));
 check('dışarısı yalnız index.js’i kullanır', disari.length >= 5 && !kacak.length, kacak.join());
-check('genel yüz', Object.keys(M).sort().join() === 'EARTHSHINE,EARTH_SEG,FS_ATM,FS_EARTH,FS_MOON,GLSL_NOISE,Gezegen,Gunes,Kure,PLANETS,PLANET_VIS,VS_ATM,VS_BODY,ayHatasi,cisimAglari,earthshine,inceAglar,kirisHatasi,releaseAfterUpload,sphereGeometry', Object.keys(M).sort().join());
+check('genel yüz', Object.keys(M).sort().join() === 'EARTHSHINE,EARTH_SEG,FS_ATM,FS_EARTH,FS_MOON,Gezegen,Gunes,Kure,PLANETS,PLANET_VIS,VS_ATM,VS_BODY,ayHatasi,cisimAglari,earthshine,inceAglar,kirisHatasi,releaseAfterUpload,sphereGeometry', Object.keys(M).sort().join());
 const kullanan = fs.readdirSync(KOK, { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('gezegen3b')).map(oku).join('\n');
 check('dışarı verilen her ad kullanılıyor', Object.keys(M).every((k) => new RegExp(`\\b${k}\\b`).test(kullanan)), Object.keys(M).filter((k) => !new RegExp(`\\b${k}\\b`).test(kullanan)).join());
 check('eski dosyalar kalmadı', ['planets.js', 'planetbuild.js', 'bodylod.js', 'bodyband.js', 'bodyshaders.js', 'kureag.js', 'kurework.js', 'gunes.js'].every((f) => !fs.existsSync(new URL(f, KOK))));

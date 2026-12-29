@@ -64,7 +64,7 @@ export class El {
   focus() { globalThis.document.activeElement = this; } blur() { if (globalThis.document.activeElement === this) globalThis.document.activeElement = globalThis.document.body; }
   scrollIntoView() {} animate() { return {}; } cloneNode() { return new El(this.tagName); } getBoundingClientRect() { return { left: 0, top: 0, width: 0, height: 0 }; }
   showModal() { this.open = true; } close() { this.open = false; this.olay('close'); }
-  getContext() { return new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true }); }
+  getContext() { return new Proxy({}, { get: (_, k) => ({ measureText: () => ({ width: 10 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }) }[k] || (() => {})), set: () => true }); }
 }
 export function sahteSayfa({ search = '?lang=tr', html = false } = {}) {
   El.html = html;

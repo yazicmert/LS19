@@ -1,5 +1,5 @@
 // Ana dokuların KTX2 sürümleri (web/textures/*.ktx2, *_lo.ktx2): Basis Universal, ekran kartında sıkıştırılmış kalır (RGBA8'e göre 4–8 kat az
-// bellek; GPU'ya yükleme kısa, mip üretimi yok). Plan web/js/texplan.js'teki "ktx" alanı; kodlama ayarları aşağıdaki PLAN.
+// bellek; GPU'ya yükleme kısa, mip üretimi yok). Plan web/js/temel3b/dokuplani.js'teki "ktx" alanı; kodlama ayarları aşağıdaki PLAN.
 //   node tools/doku_ktx2.mjs [ad süzgeci] [--lo] [--dene] [--kip etc1s|uastc] [--kalite N] [--efor N] [--is N]
 //     --lo yalnız _lo dosyaları · --dene ölç ama web/textures'a yazma · --kip/--kalite/--efor PLAN'ı geçersiz kılar (deneme için) · --is eşzamanlı kodlama
 // Gerekenler: Node ≥ 20, Python 3 + Pillow (kaynak çözme, _lo küçültme ve karşılaştırma; tools/doku_webp.py ile aynı).
@@ -11,7 +11,7 @@
 //   - Dünya normal haritası: ETC1S, -normal_map (doğrusal ölçüt, RDO kapalı), mip'lerde yeniden birim uzunluk
 //   - eşikler (PLAN son sütun) ölçülenin ~1,5 dB altında: kodlayıcı ya da kaynak değişip kalite düşerse araç dosyayı yazmaz
 //   - tam mip zinciri dosyada; -y_flip: ilk satır görüntünün altı (WebGL'in v=0'ı; sıkıştırılmış dokuda flipY yoktur)
-//   - _lo: texplan.js "lo" boyutuna Lanczos ile küçültülmüş kaynak (doku_webp.py ile aynı). Ay yükseklik haritası WebP kalır (16 bit paketli veri, kayıpsız gerekir)
+//   - _lo: temel3b/dokuplani.js "lo" boyutuna Lanczos ile küçültülmüş kaynak (doku_webp.py ile aynı). Ay yükseklik haritası WebP kalır (16 bit paketli veri, kayıpsız gerekir)
 // Ölçüm: her dosya sitenin kullandığı çözücüyle (three r170 basis_transcoder, web/lib/addons/libs/basis) açılır; düzey 0, ETC1S/UASTC'nin kendisi
 // (RGBA32) ve BC1 olarak (ETC1S; BC7'siz masaüstü) çözülüp kaynakla karşılaştırılır (PSNR, dB). Başlık (boyut, mip sayısı, sRGB bayrağı, kip) denetlenir.
 // Eşiğin altındaki ya da başlığı tutmayan dosya web/textures'a yazılmaz, çıkış kodu 1 olur.
@@ -28,9 +28,9 @@ const BASISU = {
   sha256: '3d659f443504fb64dcb28b80f8fd8e4af8e911c96e364f994d9161e2c9716dbf',
 };
 // key -> [kip, kalite (1–100), efor (0–10), en düşük PSNR dB (ETC1S/UASTC çözülmüş, düzey 0)]
-// Tek kanallı haritalar (bulut, özyansıma) burada yok: WebP R8 kalırlar (texplan.js; bulut ETC1S'te 28,8 dB, masaüstünde bellek kazancı yok).
+// Tek kanallı haritalar (bulut, özyansıma) burada yok: WebP R8 kalırlar (temel3b/dokuplani.js; bulut ETC1S'te 28,8 dB, masaüstünde bellek kazancı yok).
 // Dünya normal haritası ETC1S (-normal_map: doğrusal, RDO yok; mip'ler birim uzunluğa; yumuşak harita, 42,7 dB). Ay normal haritası burada yok:
-// ETC1S'te 31,5/34,5 dB ve yakın planda krater gölgeleri bloklaşıyor; UASTC 3,5 kat büyük dosyada 37 dB verdi. WebP kalır (texplan.js).
+// ETC1S'te 31,5/34,5 dB ve yakın planda krater gölgeleri bloklaşıyor; UASTC 3,5 kat büyük dosyada 37 dB verdi. WebP kalır (temel3b/dokuplani.js).
 const PLAN = {
   day: ['etc1s', 100, 6, 33], night: ['etc1s', 100, 6, 36], mcol: ['etc1s', 100, 6, 35], stars: ['etc1s', 100, 4, 44],            // yıldızlar: efor 6'da 8192'lik harita 4 GB WASM belleğini aşıyor
   enorm: ['etc1s', 85, 4, 41],
@@ -59,7 +59,7 @@ async function encodeWorker() {
 }
 
 async function main() {
-  const { TEX, ktxName } = await import('../web/js/texplan.js');
+  const { TEX, ktxName } = await import('../web/js/temel3b/dokuplani.js');
   const { parseKtx2, fullMipLevels, MODEL } = await import('./ktx2.mjs');
   const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
   const TEXDIR = path.join(ROOT, 'web', 'textures'), LIB = path.join(ROOT, 'web', 'lib', 'addons', 'libs', 'basis');

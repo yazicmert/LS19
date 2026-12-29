@@ -1,7 +1,7 @@
 // Kalkışta ayrılan kademe ve parçalar (ascentview.js'ten ayrıldı; World'e karıştırılır): her parça roketin iki düzlemle kesilmiş bir kopyasıdır; uzakta parıltı olarak izlenir.
 // Parçaların balistiği ascentstep.js'te.
 import * as THREE from 'three';
-import { makeGlow } from './fx.js';
+import { makeGlow } from './etki3b/index.js';
 import { kesikKopya } from './ascentrocket.js';
 
 // yeni parçanın modeli: etiketli parça (d.part) yalnız kendisi, kademe ise o ana dek atılmış parçalar (d.hidden) olmadan

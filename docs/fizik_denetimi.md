@@ -559,7 +559,7 @@ Park yörüngesindeki yakıt, roketin yayımlanmış başarımından roket denkl
 - SpaceX ve ULA kademe kuru kütlelerini yayımlamıyor: Falcon ikinci kademesi 4,0 t ve Centaur V 7,1 t ikincil kaynaklardan. 1 t'luk hata park yakıtını ~1 t değiştirir.
 - Rampalar Florida'da ve birbirine ~10 km uzaklıkta. Tasarım LC-39B koordinatlarını kullanıyor.
 
-**3B modeller.** S-IVB resmî NASA modeli. ICPS, Falcon ikinci kademesi ve Centaur V'nin kamu malı resmî modeli yok; bunlar yayımlanmış ölçülerden dönel yüzeylerle çizildi (`rocketmodels.js`): çap, boy, çan çıkış çapı ve boyu, motor sayısı. Hidrolox alevleri soluk mavi, kerolox alevi turuncu.
+**3B modeller.** S-IVB resmî NASA modeli. ICPS, Falcon ikinci kademesi ve Centaur V'nin kamu malı resmî modeli yok; bunlar yayımlanmış ölçülerden dönel yüzeylerle çizildi (`arac3b/roket.js`): çap, boy, çan çıkış çapı ve boyu, motor sayısı. Hidrolox alevleri soluk mavi, kerolox alevi turuncu.
 
 ### 5.4 Roket bilgi kartları (`rocketinfo.js`, `rocketsheet.js`)
 
@@ -821,7 +821,7 @@ Her kamera gerçek bir yerde durur (rampa çerçevesinde sabit, roketle sürükl
 
 **Alevin ışığı:** nokta ışık alevin altında durur, yakıt rengindedir ve itkiye göre yanar. Gövdeyi, rampayı ve bulutu aydınlatır; gece güçlenir.
 
-**Kalkış bulutu** (`js/launchfx.js`): örneklenmiş, kameraya dönük dörtgenlerle tek çizim çağrısı, en çok 900 parçacık, uzaktan yakına sıralı. Üç kaynak:
+**Kalkış bulutu** (`js/etki3b/duman.js`): örneklenmiş, kameraya dönük dörtgenlerle tek çizim çağrısı, en çok 900 parçacık, uzaktan yakına sıralı. Üç kaynak:
 - Alev çukurundan iki yana fışkıran sıcak duman
 - T−8 s'den itibaren su püskürtme buharı
 - Roketin alçakta bıraktığı egzoz sütunu (3 km üstünde incelir)
@@ -834,7 +834,7 @@ Renk Güneş yüksekliğine göre gri-beyazdır, aleve yakın kısım turuncudur
 |---|---|---|
 | three.js resmî eklentileri (Sky, EffectComposer/UnrealBloom) | Kullanıldı | Sürümle uyumlu, bakımlı, MIT |
 | three.quarks (MIT, parçacık sistemi, ~200 KB) | Kullanılmadı | Tek bir bulut etkisi için gereksiz; aynı teknik doğrudan yazıldı |
-| pmndrs/postprocessing | Kullanılmadı | Mevcut sinematik hat (`post.js`, resmî eklentiler) yetiyor; ikinci bir son işlem zinciri boyut ve bakım yükü getirirdi |
+| pmndrs/postprocessing | Kullanılmadı | Mevcut sinematik hat (`etki3b/film.js`, resmî eklentiler) yetiyor; ikinci bir son işlem zinciri boyut ve bakım yükü getirirdi |
 
 **Bilinen sınırlar:**
 - Duman hacimsel değildir (ışığı kırmaz).

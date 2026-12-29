@@ -3,7 +3,7 @@
 //   ml      ← "3D Models/Mobile Launcher/Mobile Launcher (assembled).glb" (kalkış canlandırmasında SLS'in rampası; roket ekseni modelin orijini: SRB destek
 //             ayakları z ±6 m, tepesi 15,5 m; kule +x'te. Yerleşim ve döndürme: web/js/padmodels.js ML)
 //   (SLS Block 1: NASA 3D Resources'taki "Block 1 (GNC markings).blend" denendi; çekirdek kademe ve SRB'lerin ana kabukları dosyada yok —
-//    yalnız besleme boruları, bağlantılar, motorlar ve üst kısım var. SLS bu yüzden ölçüden çizilir: rocketmodels.js makeLaunchVehicle('sls').)
+//    yalnız besleme boruları, bağlantılar, motorlar ve üst kısım var. SLS bu yüzden ölçüden çizilir: arac3b/roket.js makeLaunchVehicle('sls').)
 // Çıktı: glTF Y-yukarı, roket ekseni +Y, taban y = 0, gerçek boy METRE (Saturn V 110,6 m); malzeme paletiyle birleştirilmiş,
 // ≤ MAXT üçgen, dokular WebP ≤ 1024 px, meshopt.
 // Kullanım (boş klasörde, uydu_modelleri.mjs ile aynı paketler): raw_<anahtar>.glb koyun; node roket_modelleri.mjs [anahtar …]

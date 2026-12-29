@@ -2,7 +2,7 @@
 // ağ, doku ve ayrıntı düzeyi yoktur. Disk ile çevresindeki ışıma aynı çizimdedir; disk birkaç piksele inince ışıma onu kendiliğinden örter (geçişte sıçrama olmaz).
 // Yüzeydeki taneler (granül) gürültüyle üretilir: gözlem görüntüsü değildir, leke ya da patlama gösterilmez. Dönüş IAU'nun Carrington dönmesidir (veri.js).
 import * as THREE from 'three';
-import { GLSL_NOISE } from './gurultu.js';
+import { GLSL_NOISE } from '../temel3b/index.js';
 import { PLANETS, PLANET_VIS, planetQuaternion } from './veri.js';
 
 const R = PLANETS[0].R, KARSI = new THREE.Vector3(0, 0, -1);

@@ -3,7 +3,7 @@
 //     cinetick.js (her adım: zaman hızı, kartlar, çekim sonu), cineplan.js (çekim listesi, süreler, canlı kurgu), cineoverlay.js (kartlar, veri şeridi),
 //     cinecues.js (olay alt yazıları), cineascent.js (giriş ve kalkış açılışı).
 //   · Çekim listesi cineshots.js, kamera düzenekleri cinerig.js (scene.js 'CINE' kipi bunları çağırır), ortak hesaplar cinemath.js.
-//   · Bindirmeler cinemaui.js + css/cinema.css; son işlem (bloom, film) scene.js setCinematic → post.js.
+//   · Bindirmeler cinemaui.js + css/cinema.css; son işlem (bloom, film) scene.js setCinematic → etki3b/film.js.
 //   · Yapımcı kurgusu (producer.js, "Yapımcı masası"): bölümleri açıp kapar, kamerayı, uzunluğu, metinleri, tempoyu, görünümü ve sesi seçer; fizik ve olay sırası değişmez.
 import * as THREE from 'three';
 import * as E from './engine.js';
@@ -12,7 +12,7 @@ import { CineAudio } from './cineaudio.js';
 import { translateText } from './i18n.js';
 import { normalize, loadCut, filmLook, loadFonts } from './producer.js';
 import { uydumEtkin as uydum } from './usersat.js';
-import { uydumSahneKur } from './usermodel.js';
+import { uydumSahneKur } from './arac3b/kullanici.js';
 import { mixin } from './mixin.js';
 import { pchip, clamp } from './cinemath.js';
 import { cekimPozu } from './cinerig.js';

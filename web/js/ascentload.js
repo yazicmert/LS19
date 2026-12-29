@@ -1,7 +1,7 @@
 // Kalkış sahnesinin yüklenmesi (ascentview.js'ten ayrıldı; World'e karıştırılır): GLB önbelleği, gökyüzü malzemesi ve kalkış ön yüklemesi.
 import * as THREE from 'three';
-import { makeLaunchVehicle, splitAbove, LAS_Y } from './rocketmodels.js';
-import { modelIndir } from './modeldoku.js';
+import { makeLaunchVehicle, splitAbove, LAS_Y } from './arac3b/index.js';
+import { modelIndir } from './temel3b/index.js';
 import { foldArm } from './padmodels.js';
 import { OsmBuildings } from './osmbuildings.js';
 import { VAB, CRAWLER, vabPlacement } from './kscmodels.js';

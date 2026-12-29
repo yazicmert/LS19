@@ -1,11 +1,11 @@
 // Nokta bulutu katmanı: binlerce cismin (uydu, asteroit) her biri bir nokta. İki katman (satlayer.js, asteroids.js) bundan türer; burada ortak olan durur:
 //   - gölgelendirici: konum iki hesap arasında hız ve yerçekimi ivmesiyle ilerletilir, grup rengi, boyu ve görünürlüğü, yuvarlak nokta
-//   - konumların iş parçacığından ne zaman istendiği (konumplani.js) ve yanıtın işlenmesi
+//   - konumların iş parçacığından ne zaman istendiği (temel3b/konumplani.js) ve yanıtın işlenmesi
 //   - fareyle seçim (gölgelendiriciyle aynı ilerletme) ve seçili cismin halkası, etiketi, yörünge çizgisi
 import * as THREE from 'three';
 import { KonumPlani } from './konumplani.js';
 import { cizgiYap } from './cizgi.js';
-import { etiketYap, halkaIsareti } from './screenlabel.js';
+import { etiketYap, halkaIsareti } from './isaret.js';
 
 // ek: katmanın kendi uniform ve öznitelikleri; boy: nokta boyu (px), gorunur: çizilsin mi, isik: 0–1 (soluk). Kullanabildikleri: p (cisim, km), mv (kameradan), d (uzaklık), s (grup boyu)
 const kose = (n, { ek, boy, gorunur, isik = '1.0' }) => `

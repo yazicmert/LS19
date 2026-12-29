@@ -88,10 +88,10 @@ function ciz(placed) {
 // ---------------------------------------------------------------- yükleme örtüsü
 let revealAt = 0;
 export function ortuyuBeklet() { revealAt = performance.now() + 1500; }                    // yeni görev: örtü ilk gerçek kare bitince kalkar; durum 1,5 sn içinde gelmezse beklemeden
-// Araç görünüyorsa ertelenen modeller, Ay'a yakın açılışta ertelenen Ay dokuları beklenir (en çok 15 sn; scene.js modelWait, startMoonLo); ikisi de denetlenir (|) ki
+// Araç görünüyorsa ertelenen modeller, Ay'a yakın açılışta ertelenen Ay dokuları beklenir (en çok 15 sn; arac3b bekliyor, startMoonLo); ikisi de denetlenir (|) ki
 // gerekeni hemen başlasın. Yalnız konumlanmış sahnede: öncesinde Ay sıfır noktasında, yakın sanılırdı
 function ortuKalkabilir(now, placed) {
-  return (placed || now > revealAt) && !(placed && (world.modelWait() | world.moonTexWait()) && now < revealAt + 15000);
+  return (placed || now > revealAt) && !(placed && (world.arac.bekliyor() | world.moonTexWait()) && now < revealAt + 15000);
 }
 // Yükleme örtüsünü kaldır. İlk gerçek karenin GPU işi (gölgelendiricilerin ve dokuların ilk kullanımı) örtünün altında bitsin diye 1×1 okumayla beklenir:
 // yoksa örtü kalktıktan sonra ilk kareler sırada birikip sayfa saniyelerce donmuş görünüyordu (docs/performans.md §16).
@@ -99,7 +99,7 @@ function reveal(drawn) {
   revealAt = 0;
   if (drawn) { try { const gl = world.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } catch (e) { /* bağlam kaybı: beklemeden kaldır */ } }
   $('#loading').style.display = 'none';
-  world.revealed(); world.netTurn().then(() => { world.startModels(); world.startMoonLo(); });                                       // ertelenen araç modelleri ve Ay dokuları (scene.js): ilk görüntüden sonra
+  world.revealed(); world.netTurn().then(() => { world.arac.modelleriBaslat(); world.startMoonLo(); });                                       // ertelenen araç modelleri ve Ay dokuları (scene.js): ilk görüntüden sonra
 }
 export function kurKare() {
   gov = new PixelGovernor({ max: world.prMax, min: floorRatio(world.prMax) });          // taban: yüksek yoğunluklu ekranda en çok %25 düşüş (pikselleşme yok)

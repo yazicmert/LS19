@@ -9,9 +9,9 @@
 //    normali köşe sırasına göre çevirir, yani bu uyduların Güneş gören yüzü kara, gölgede kalan yüzü aydınlık çıkıyordu.
 // Sınama: test_modeldoku.js.
 import * as THREE from 'three';
-import { ucAgaci } from './model3b/uc.js';
-import { modelYukle } from './model3b/yukle.js';
-import { lowMemory } from './texload.js';
+import { ucAgaci } from '../model3b/uc.js';
+import { modelYukle } from '../model3b/yukle.js';
+import { lowMemory } from './doku.js';
 
 export const ANIZOTROPI = 8;
 const _k = (a, i) => [a.getX(i), a.getY(i), a.getZ(i)];

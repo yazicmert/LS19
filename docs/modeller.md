@@ -39,7 +39,7 @@ Betik bağımsız bir Node programıdır (`@gltf-transform`, `meshoptimizer`, `s
 ## 3. Sahnede
 
 - Yığın (üstten alta): LM / hizmet modülü / S-IVB. LM ile hizmet modülü arasındaki boşluk fizik modelindeki gibi 0,15 m'dir; TLI kademesi `3,05 m + len` (len = 4,55 m) aşağıya yerleşir. SPS çanı (6,19 m) `len`'den uzundur: ucu S-IVB'nin içine ~1,6 m girer (S-IVB'nin üst yüzü kapalıdır, çan görünmez).
-- Motor plümü (`fx.js`, vakumda genişleyen HDR kabuk) çıkış yarıçapından ve çıkış z'sinden başlar, gimbal açısıyla döner; RCS plümleri `rcsZ`/`rcsR` halkasından fizikteki görev oranıyla yanar. Gaz değişimi sahnede yumuşatılır (plümün boyu ve ışıması ani basamak yapmaz).
+- Motor plümü (`etki3b/alev.js`, vakumda genişleyen HDR kabuk) çıkış yarıçapından ve çıkış z'sinden başlar, gimbal açısıyla döner; RCS plümleri `rcsZ`/`rcsR` halkasından fizikteki görev oranıyla yanar. Gaz değişimi sahnede yumuşatılır (plümün boyu ve ışıması ani basamak yapmaz).
 - **Görünüm:** kaynak modellerdeki Maya "blinn" malzemeleri metalik içermez; `scene.js` içindeki tabloyla malzeme adına göre metalik/pürüzlülük verilir (altın folyo, gri metal, beyaz boya…), dolaylı ışık (Dünya/Ay yansıması), her zaman açık kendi gölgesi, yeni motor plümü ve ayrılma/toz efektleri için bkz. [sinematik.md §5](sinematik.md).
 - Ayrılan kademeler aynı modellerin kopyalarıdır ve ayrıldıkları yönelimle serbest dönerler ([6dof.md](6dof.md) §2.5).
 - Model boyutları: toplam üçgen ~80 bin, indirme ~0,7 MB (ilk açılışta yüklenir; `scene.js` yükleme sayacında).
@@ -112,7 +112,7 @@ Ortak dosyada değişiklik `web/` tarafında yapılır, sonra `cp web/js/model3b
 
 - Yalnız bizim dosyalarda geçen glTF özellikleri okunur: meshopt, niceleme, WebP, doku dönüşümü, kemikli ağ (duruş pozu), kopyalı ağ, `ior`/`specular`/`clearcoat`/`sheen`. Canlandırma ve Draco yoktur. Yeni bir model bunların dışına çıkarsa önce `tools/model/` dönüştürücüsünden geçirilir.
 - Kadife parlaklığı (`sheen`; yalnız Ingenuity) ve ışık geçirgenliği (Artemis II, Perseverance) sitedeki çizicide yoktur; ortalama fark 255'te sırayla 1,85, 0,10 ve 0,07.
-- Kullanıcının yüklediği model `GLTFLoader` ile açılır (`usermodel.js`): dosyada ne olacağı bilinmez.
+- Kullanıcının yüklediği model `GLTFLoader` ile açılır (`arac3b/kullanici.js`): dosyada ne olacağı bilinmez.
 
 ## Asteroid çizimi (`asteroit3b/`)
 

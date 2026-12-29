@@ -1,10 +1,10 @@
-// Kendi uydum: STL ve OBJ → üçgen ağ (dizinsiz: köşe, normal, STL'de yüz rengi, OBJ'de köşe rengi). Saf hesap: DOM ve three.js yok; iş parçacığında (agwork.js) koşar ki 40 MB'lık bir
+// Kendi uydum: STL ve OBJ → üçgen ağ (dizinsiz: köşe, normal, STL'de yüz rengi, OBJ'de köşe rengi). Saf hesap: DOM ve three.js yok; iş parçacığında (arac3b/agwork.js) koşar ki 40 MB'lık bir
 // dosya sayfayı dondurmasın. three.js'in STLLoader/OBJLoader'ıyla aynı ağı verir (test_uydum.js karşılaştırır), onlardan farkı:
 //   · üçgen sınırı ve dosya boyu bellek ayrılmadan önce denetlenir (STL üstbilgisi 4 milyar üçgen diyebilir) → 'ucgen' / 'bozuk'
 //   · sonlu olmayan ya da var olmayan köşeye dayanan ve alansız üçgenler atılır; OBJ'nin çizgi ve noktaları alınmaz (sınır kutusunu, yani ölçeği bozarlardı)
 //   · OBJ köşeleri çift duyarlıkta merkeze taşınır (başlangıçtan uzaktaki CAD koordinatlarında pürüz olmaz)
 // Çıkış: { konum, normal, renk | null, kutu: [en küçük, en büyük] } (Float32Array; renk doğrusal)
-import { SINIR } from './usersart.js';
+import { SINIR } from '../usersart.js';
 
 const GECERLI = (x) => x > -1e15 && x < 1e15;                                       // NaN ve sonsuz da elenir
 const dogrusal = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);  // sRGB → doğrusal

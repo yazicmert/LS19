@@ -1,15 +1,15 @@
 // Ana doku yükleme hattı. Dokular fetch + createImageBitmap ile ana iş parçacığı dışında çözülür, GPU'ya yükleme yükleme ekranındayken
 // (doku başına ayrı görevde, araya bir boyama girerek) yapılır ve çözülmüş bitmap yüklenince serbest bırakılır.
 // Neden: 9 büyük harita (8192×4096) eskiden ilk çizimde tek karede GPU'ya gidiyordu (texImage2D + mip üretimi, ≈1 GB): sayfa 1 sn'den uzun donuyordu,
-// çözülmüş bitmap'ler de (≈1 GB) yaşam boyu bellekte kalıyordu. Plan (hangi dosya, hangi biçim): texplan.js.
+// çözülmüş bitmap'ler de (≈1 GB) yaşam boyu bellekte kalıyordu. Plan (hangi dosya, hangi biçim): temel3b/dokuplani.js.
 // Tarayıcı farklarına karşı üç savunma (gerçek cihaz/Safari'de sınanamadığı için): flipY yoklaması (<img> yedeği), resize seçeneğini yok sayan tarayıcıda tuvalle küçültme,
 // R8 yüklemesi reddedilirse RGBA'ya dönüş. Düşük bellek katmanı üç yolda da çalışır (aksi halde tam da bellek darken devre dışı kalırdı).
-// KTX2 (Basis Universal; texplan.js "ktx"): renk dokuları ve Dünya normali ekran kartının sıkıştırılmış biçiminde gelir (BC7/BC1 masaüstü, ASTC/ETC2 telefon):
+// KTX2 (Basis Universal; temel3b/dokuplani.js "ktx"): renk dokuları ve Dünya normali ekran kartının sıkıştırılmış biçiminde gelir (BC7/BC1 masaüstü, ASTC/ETC2 telefon):
 // bellek RGBA8'in ¼–⅛'i, mip'ler dosyada, GPU'ya yükleme kısa. Biçime çevirme web işçilerinde (three KTX2Loader + basis_transcoder). Tarayıcı uygun
-// biçimi desteklemezse (texplan.js ktxConfig), ?ktx=0 ise ya da dosya inmez/çözülmezse o doku WebP yolundan yüklenir.
+// biçimi desteklemezse (temel3b/dokuplani.js ktxConfig), ?ktx=0 ise ya da dosya inmez/çözülmezse o doku WebP yolundan yüklenir.
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import { TEX, lowMemoryFrom, fileFor, ktxWanted, ktxConfig } from './texplan.js';
+import { TEX, lowMemoryFrom, fileFor, ktxWanted, ktxConfig } from './dokuplani.js';
 
 export const lowMemory = () => lowMemoryFrom({ search: location.search, deviceMemory: navigator.deviceMemory, ua: navigator.userAgent });
 

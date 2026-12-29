@@ -2,7 +2,7 @@
 // Bozuk ağ: yanıt vermeyen istek TIMEOUT_MS sonra bırakılır · başarısız parça artan aralıkla yeniden denenir (RETRY: 15 sn … 5 dk; 404 = parça yok: hemen en
 // uzunu) · art arda DOWN_N başarısızlıkta sunucu "erişilemiyor" sayılır: katman bekler, sonra tek istekle yoklar; yanıt gelince ya da bağlantı dönünce sürer.
 import * as THREE from 'three';
-import { bitmapSupported } from './texload.js';
+import { bitmapSupported } from './temel3b/index.js';
 import { karoBellek } from './karobellek.js';
 
 const STALE_MS = 2500, KUYRUK_MS = 6000;                 // bu kadar süredir istenmeyen sürmekteki / bekleyen istek bırakılır
@@ -67,7 +67,7 @@ export class TileFetch {
   }
   getBlob(url, ctl) { return karo(url, ctl.signal); }
   async decode(blob) {
-    if (await bitmapSupported()) {                                                           // tarayıcı flipY'yi uyguluyor (yoklama texload.js'te): çözme ana iş parçacığı dışında
+    if (await bitmapSupported()) {                                                           // tarayıcı flipY'yi uyguluyor (yoklama temel3b/doku.js'te): çözme ana iş parçacığı dışında
       try { return await bitmapDokusu(blob); } catch (err) { /* aşağıdaki <img> yoluna düş */ }
     }
     return imgDokusu(blob);

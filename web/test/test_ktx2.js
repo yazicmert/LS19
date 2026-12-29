@@ -1,5 +1,5 @@
 // KTX2 dokuları (Basis Universal; tools/doku_ktx2.mjs üretir) ve KTX2 yolu doğrulaması (Node 20+): cd web && node test/test_ktx2.js
-//  1) texplan.js'te "ktx" olan her doku için .ktx2 (ve küçük dosyası olanlarda _lo.ktx2) var; başlık: Basis (vkFormat 0), ETC1S (BasisLZ),
+//  1) temel3b/dokuplani.js'te "ktx" olan her doku için .ktx2 (ve küçük dosyası olanlarda _lo.ktx2) var; başlık: Basis (vkFormat 0), ETC1S (BasisLZ),
 //     boyut WebP ile aynı, tam mip zinciri, sRGB bayrağı plandaki gibi, tek katman/yüz
 //  2) tek kanallı haritalar (R8) ve Ay yükseklik haritası KTX2'ye geçmez (bellek kazancı yok / kayıpsız gerekir)
 //  3) ktxConfig: sRGB türü olmayan biçimler kapatılır, hiçbiri kalmazsa null (WebP); ktxWanted (?ktx=0)
@@ -8,7 +8,7 @@
 //  6) çevirici dosyaları (three r170 basis_transcoder) ve KTX2Loader bağımlılıkları yerinde
 import fs from 'fs';
 import { createRequire, register } from 'module';
-import { TEX, ktxName, fileFor, ktxConfig, ktxWanted } from '../js/texplan.js';
+import { TEX, ktxName, fileFor, ktxConfig, ktxWanted } from '../js/temel3b/dokuplani.js';
 import { parseKtx2, fullMipLevels, MODEL, KTX2_ID } from '../../tools/ktx2.mjs';
 
 let fail = 0;
@@ -72,7 +72,7 @@ const K = TEX.filter((s) => s.ktx);
   check('tek kanallı haritalar (bulut, özyansıma) WebP R8 kalır: masaüstünde BC7 de 8 bit/piksel, bulut ETC1S\'te bozuluyor', red.length === 0 && TEX.filter((s) => s.red).length === 2, red.join(','));
   check('Ay yükseklik haritası (16 bit paketli, en yakın örnekleme) ve Ay normal haritası (ETC1S\'te krater gölgeleri bloklaşıyor) KTX2\'ye geçmez', !mh.ktx && mh.nearest && !TEX.find((s) => s.key === 'mnorm').ktx);
   const tool = rd('../../tools/doku_ktx2.mjs'), plan = /const PLAN = \{([\s\S]*?)\};/.exec(tool)[1], keys = [...plan.matchAll(/(\w+): \['(etc1s|uastc)'/g)].map((m) => m[1]);
-  check('tools/doku_ktx2.mjs PLAN = texplan.js "ktx" dokuları (ne eksik ne fazla)', JSON.stringify([...keys].sort()) === JSON.stringify(K.map((s) => s.key).sort()), keys.join(','));
+  check('tools/doku_ktx2.mjs PLAN = temel3b/dokuplani.js "ktx" dokuları (ne eksik ne fazla)', JSON.stringify([...keys].sort()) === JSON.stringify(K.map((s) => s.key).sort()), keys.join(','));
 }
 
 // ---------------------------------------------------------------- 3) ktxConfig / ktxWanted
@@ -117,7 +117,7 @@ const K = TEX.filter((s) => s.ktx);
   const bad = [new Uint8Array(10), ok.slice(0, 60), (() => { const x = ok.slice(); x[1] = 0; return x; })(), (() => { const x = ok.slice(); new DataView(x.buffer).setUint32(80, 0xfffffff0, true); return x; })()];
   const rej = bad.map((b) => { try { parseKtx2(b); return false; } catch (e) { return true; } });
   check('parseKtx2: kısa, tanımlayıcısı bozuk ya da düzeyi dosya dışına taşan dosyayı reddeder', rej.every(Boolean) && KTX2_ID.length === 12, rej.join(','));
-  const tl = rd('../js/texload.js');
+  const tl = rd('../js/temel3b/doku.js');
   check('texload: KTX2Loader detectSupport → ktxConfig (uygun biçim yoksa WebP); çevirici yolu lib/addons/libs/basis/',
     /import \{ KTX2Loader \} from 'three\/addons\/loaders\/KTX2Loader\.js'/.test(tl) && /detectSupport\(renderer\)/.test(tl) && /ktxConfig\(l\.workerConfig, \(n\) => renderer\.extensions\.has\(n\)\)/.test(tl) && /setTranscoderPath\(base \+ 'lib\/addons\/libs\/basis\/'\)/.test(tl));
   check('texload: KTX2 inmez ya da çevrilemezse aynı doku WebP yolundan (aynı katman) yüklenir; sıkıştırmasız RGBA32\'ye düşerse de WebP',
@@ -131,7 +131,7 @@ const K = TEX.filter((s) => s.ktx);
   register('./importmap_loader.mjs', import.meta.url);
   globalThis.location = { search: '?ktx=0' }; globalThis.requestAnimationFrame = (f) => setTimeout(f, 0); globalThis.ImageData = class { constructor(d, w, h) { Object.assign(this, { data: d, width: w, height: h }); } };
   globalThis.createImageBitmap = async () => ({ width: 8, height: 4, close() {} }); globalThis.OffscreenCanvas = class { getContext() { return { drawImage() {}, getImageData: () => ({ data: [0, 0, 255, 255] }) }; } };
-  globalThis.fetch = async () => new Response('x'); const { loadTextures } = await import('../js/texload.js');
+  globalThis.fetch = async () => new Response('x'); const { loadTextures } = await import('../js/temel3b/doku.js');
   const o = await loadTextures({ initTexture() {}, getContext: () => ({ NO_ERROR: 0, getError: () => 0 }), extensions: { has: () => false } }, 'http://x/'), kotu = TEX.filter((s) => { const t = o[s.key ?? s.k ?? s.name]; return !t || t.colorSpace !== (s.srgb ? 'srgb' : ''); });
   check('texload WebP yolu: renk dokuları sRGB, veri dokuları (normal, yükseklik) doğrusal', TEX.some((s) => s.srgb) && TEX.some((s) => !s.srgb) && !kotu.length, kotu.map((s) => JSON.stringify(s).slice(0, 60)).join(' '));
 }

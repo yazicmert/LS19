@@ -2449,7 +2449,7 @@ const dict = {
   "Kaynaklar": "Sources",
   "Tarihler takvim günüdür (fırlatma yerel saatine göre bir gün kayabilir). \"Planlanıyor\" kayıtları 3 Kasım 2026 itibarıyla.": "Dates are calendar days (they may shift by a day depending on the launch site's local time). \"Planned\" entries are as of 3 November 2026.",
   "(tahmin)": "(estimate)",
-  // ---------------------------------------------------------------- js/rocketviewer.js
+  // ---------------------------------------------------------------- js/arac3b/roketkutusu.js
   "Model yükleniyor…": "Loading model…",
   "Model yüklenemedi": "Model failed to load",
   // ---------------------------------------------------------------- js/kaynaklar.js
@@ -2686,7 +2686,7 @@ const dict = {
   "{0} gölgesinde: Güneş ışığı %{1}": "In {0} shadow: sunlight {1}%",
   "Ay'ın": "the Moon's",
   "Dünya'nın": "Earth's",
-  // ---------------------------------------------------------------- js/texload.js
+  // ---------------------------------------------------------------- js/temel3b/doku.js
   "görüntü çözülemedi": "image could not be decoded",
   "sıkıştırılmış doku değil": "not a compressed texture",
   "(yok)": "(missing)",

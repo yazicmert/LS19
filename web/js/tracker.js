@@ -4,9 +4,8 @@ import * as THREE from 'three';
 import * as E from './engine.js';
 import * as P from './passes.js';
 import * as EO from './earth.js';
-import { placeScreenLabel, ortulu, etiketYap, halkaIsareti } from './screenlabel.js';
+import { placeScreenLabel, ortulu, etiketYap, halkaIsareti, cizgiYap, cizgiYaz } from './temel3b/index.js';
 import { t as tr } from './i18n.js';
-import { cizgiYap, cizgiYaz } from './cizgi.js';
 import { standartKadir } from './parlaklik.js';
 import { saat, fark, dilimGecerli } from './gecissaati.js';
 

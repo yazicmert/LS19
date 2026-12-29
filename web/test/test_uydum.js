@@ -1,6 +1,6 @@
 // Kendi uydum: model okuma, ölçek, düşmanca dosyalar, saklama ve ayrılma (Node 20+): cd web && node test/test_uydum.js
-//  1) agcoz.js: STL (ikili, renkli, metin) ve OBJ ağı three.js'in kendi yükleyicileriyle aynı; bozuk ve dev dosyalar bellek ayrılmadan reddedilir
-//  2) usermodel.js: dönük parçada gerçek boy; GLB'nin ışığı sahneye girmez; döngülü/derin düğüm, çok parça, dev doku reddedilir; indirme sınırı
+//  1) arac3b/agcoz.js: STL (ikili, renkli, metin) ve OBJ ağı three.js'in kendi yükleyicileriyle aynı; bozuk ve dev dosyalar bellek ayrılmadan reddedilir
+//  2) arac3b/kullanici.js: dönük parçada gerçek boy; GLB'nin ışığı sahneye girmez; döngülü/derin düğüm, çok parça, dev doku reddedilir; indirme sınırı
 //  3) stepworker.js: gerçek STEP dosyaları gerçek dönüştürücüyle; renk başına tek ağ, alan ve renkler korunur
 //  4) usersat.js: üst üste gelen değişiklikler birbirini ezmez, silinen model geri gelmez, ad kod noktasıyla kesilir, bozuk zip
 //  5) ayrılma: konum ayrılma anına bağlı (kare aralığından bağımsız); Clohessy–Wiltshire doğrusal olmayan iki cisim tümleviyle uyumlu
@@ -27,7 +27,7 @@ const uyari = console.warn; console.warn = () => {};
   };
   globalThis.indexedDB = { open: () => { const r = {}; setTimeout(() => { r.result = { transaction: tx, close() {} }; r.onsuccess(); }, 1); return r; } };
 }
-const THREE = await import('../lib/three.module.js'), M = await import('../js/usermodel.js'), U = await import('../js/usersat.js'), A = await import('../js/agcoz.js');
+const THREE = await import('../lib/three.module.js'), M = await import('../js/arac3b/kullanici.js'), U = await import('../js/usersat.js'), A = await import('../js/arac3b/agcoz.js');
 const { STLLoader } = await import('../lib/addons/loaders/STLLoader.js'), { OBJLoader } = await import('../lib/addons/loaders/OBJLoader.js');
 const metin = (s) => new TextEncoder().encode(s).buffer;
 const fark = (a, b) => { if (a.length !== b.length) return Infinity; let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };

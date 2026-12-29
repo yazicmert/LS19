@@ -1,4 +1,4 @@
-// Dünya/Ay/yıldız ana doku planı (saf veri, DOM ve THREE yok: Node'da sınanır; yükleyici texload.js).
+// Dünya/Ay/yıldız ana doku planı (saf veri, DOM ve THREE yok: Node'da sınanır; yükleyici temel3b/doku.js).
 // key  : World.build'in beklediği ad
 // f    : ana dosya (WebP; tools/doku_webp.py üretir: veri haritaları kayıpsız, fotoğraf dokuları kalite 90, PSNR ≥ 40 dB)
 // flo  : önceden "lo" boyutuna küçültülmüş dosya. Her cihaz ilk yüklemede bunu indirir (ilk görüntü ~3 kat erken); düşük bellekli cihaz
@@ -9,7 +9,7 @@
 // lo   : düşük bellekli cihazda kullanılacak boyut [genişlik, yükseklik] (8192×4096 → 4096×2048: bellek 4 kat az)
 // nearest : en yakın örnekleme, mip yok (LOLA yükseklik haritası köşe gölgelendiricisinde texelFetch ile okunur)
 // ktx  : KTX2 (Basis Universal) sürümü var: ktxName(s) ve flo'lularda ktxName(s, true). Ekran kartında sıkıştırılmış kalır (RGBA8'e göre 4–8 kat az
-//        bellek, GPU'da mip üretimi yok); tools/doku_ktx2.mjs üretir. Tarayıcı desteklemezse ya da dosya inmez/çözülmezse WebP yolu kullanılır (texload.js).
+//        bellek, GPU'da mip üretimi yok); tools/doku_ktx2.mjs üretir. Tarayıcı desteklemezse ya da dosya inmez/çözülmezse WebP yolu kullanılır (temel3b/doku.js).
 //        Tek kanallı haritalar (red) WebP R8 kalır: masaüstünde BC7 de 8 bit/piksel (kazanç yok), bulut haritası ETC1S'te 28,8 dB'e düşüyor.
 //        Ay normal haritası WebP kalır: ETC1S'te 31–34 dB, yakın planda krater gölgelerinde 4×4 blok izi görünüyor (UASTC 3,5 kat büyük ve yine 37 dB).
 //        Ay yükseklik haritası da WebP kalır: 16 bit paketli veri, kayıpsız olmalı.
@@ -35,7 +35,7 @@ export const moonFirst = (search = '') => { const q = new URLSearchParams(search
 // bulutlar yumuşakça belirir (sceneload.js startClouds, cloudOn). Sinematik ve zamanda ileri açılışlarda (moonFirst) ilk kare eksiksiz olsun diye baştan iner.
 export const laterKeys = (search = '') => (moonFirst(search) ? [] : [...UPGRADE.moon, 'clouds']);
 // Araç modelleri (iniş aracı, kademeler; 0,72 MB) de ilk görüntüyü beklemez: Laboratuvar açılışında araç gizli (app.js vehHidden). Aracın açılışta görünebildiği
-// adreslerde (Ay'a yakın açılışlar, play, cam=vehicle) baştan iner; öbür durumlarda araç görünür olursa yükleme örtüsü modelleri bekler (vehiclemodels.js modelWait).
+// adreslerde (Ay'a yakın açılışlar, play, cam=vehicle) baştan iner; öbür durumlarda araç görünür olursa yükleme örtüsü modelleri bekler (arac3b/modeller.js modelWait).
 export const vehicleFirst = (search = '') => { const q = new URLSearchParams(search); return moonFirst(search) || q.has('play') || /^vehicle$/i.test(q.get('cam') || ''); };
 // indirilecek dosya ve çözme planı: düşük bellekte (ve her cihazın ilk yüklemesinde) önceden küçültülmüş dosya (çözerken yeniden küçültme gerekmez:
 // lo boşaltılır); yedekte özgün dosya + cihazda küçültme. Veri haritası (nearest: paketli 16 bit yükseklik) cihazda küçültülmez: ortalama değeri bozar.

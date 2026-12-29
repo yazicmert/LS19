@@ -124,7 +124,7 @@ Klavye kısayolları `app.js`'te kaldı (uygulama çapında komut haritası).
   - `ascentsim.solve3`: dördüncü bir Gauss çözücü, hiç çağrılmıyordu.
   - `design.js`'teki `STRICT_PERIGEE`: atanıyor ama hiç okunmuyordu.
   - `cinema.js`'teki `… ? tau : tau` ifadesi: anlamsızdı.
-  - `post.js`: kullanılmayan `RenderPass` içe aktarması.
+  - `etki3b/film.js`: kullanılmayan `RenderPass` içe aktarması.
   - Kullanılmayan yerel değişkenler: `worker.js` `LIVE`, `deflect.js` `st`, `halo.js` `fa`/`fb` ve diğerleri.
 - **`conic.js`:** Node denetimi `globalThis.process?.versions?.node` biçimine geçti.
 - **Testler ve araçlar:** kullanılmayan bağlar `_` önekiyle işaretlendi. Test mantığı değişmedi; yan etkili çağrılar korundu.
@@ -150,7 +150,7 @@ Aynı araçlar güncel main'de baştan çalıştırıldı.
 - `earth.js`'teki kendi `mm` kopyası → `vec3.mm`.
 - Görev ve Canlı Gökyüzü kare yerleşimi (kamera, Güneş, Dünya/Ay, yüzey, arazi) → `World.placeFrame`.
 - Ay yolu → `World.drawMoonPath`.
-- Üç katmandaki aynı ekran etiketi yerleştirici → `screenlabel.js`.
+- Üç katmandaki aynı ekran etiketi yerleştirici → `temel3b/isaret.js`.
 - `$` (10 dosyada) ve `mk` (5 dosyada) DOM yardımcıları → `uiutil.js`.
 - `design.js`'teki iki kez yazılmış yükseltme zinciri denetimi → `raiseChainFor`.
 

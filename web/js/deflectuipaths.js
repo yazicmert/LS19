@@ -1,6 +1,5 @@
 // Asteroit saptırma: yakın geçişin 3B yolları (DeflectUI'ye karıştırılır): nominal ve saptırılmış yol, adları (Dünya merkezli).
-import { cizgiYap, cizgiDolu } from './cizgi.js';
-import { placeScreenLabel } from './screenlabel.js';
+import { cizgiYap, cizgiDolu, placeScreenLabel } from './temel3b/index.js';
 import { $, mk } from './uiutil.js';
 
 const narrow = () => window.matchMedia && matchMedia('(max-width: 760px)').matches;

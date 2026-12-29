@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { padRoll } from './padmodels.js';
 import { OMEGA_E } from './geo.js';
 import { R_M } from './padground.js';
-import { setPlume } from './fx.js';
+import { setPlume } from './etki3b/index.js';
 import { add, scale, dot } from './vec3.js';
 import { KM, alevRengi } from './ascentrocket.js';
 

@@ -10,7 +10,7 @@ import { SatInstancer } from './ornek.js';
 import { SatModels } from './yakin.js';
 import { SAT_GROUPS } from './tur.js';
 
-// Nokta bulutunun (noktabulutu.js) uydulara özgü kısmı. Uzaktan kabuk gibi, yakından tek tek seçilebilir noktalar; yerden bakışta (obsView) yıldız gibi sabit boy,
+// Nokta bulutunun (temel3b/nokta.js) uydulara özgü kısmı. Uzaktan kabuk gibi, yakından tek tek seçilebilir noktalar; yerden bakışta (obsView) yıldız gibi sabit boy,
 // ufkun altı gizli, Dünya'nın gölgesindekiler soluk (gözle görülmez). nearHide: bundan yakın uydu 3B modelle çizilir, noktası gizlidir
 const GLSL = { ek: 'uniform vec3 sunDir; uniform float obsView, nearHide;', kenar: '0.14', parlak: ['1.25', '1.6'],
   boy: 'obsView > 0.5 ? max(1.6, s * 0.75) * px : s * px * clamp(pow(18000.0 / max(d, 1.0), 0.65), 1.0, 7.0)',

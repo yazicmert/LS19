@@ -48,7 +48,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
 
 // ---------------------------------------------------------------- 4) kullanıcı modeli (GLB)
 {
-  const U = await import('../js/usermodel.js'), THREE = await import('three');
+  const U = await import('../js/arac3b/kullanici.js'), THREE = await import('three');
   const glb = (j, bin = null) => {
     let s = JSON.stringify(j); while (s.length % 4) s += ' ';
     const J = Buffer.from(s), h = Buffer.alloc(20); h.writeUInt32LE(0x46546c67, 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(20 + J.length + (bin ? 8 + bin.length : 0), 8); h.writeUInt32LE(J.length, 12); h.writeUInt32LE(0x4e4f534a, 16);
@@ -83,7 +83,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   check('bekleme dolunca yeniden denenir; ileti yinelenmez', istek === 2 && ev.join() === 'start,error', ev.join());
   await tara(1e6); await tara(0.01);
   check('uzaklaşıp yeniden yaklaşınca hemen yeniden denenir', istek === 3);
-  s.hata.get(key).t = 0; (await import('../js/modeldoku.js')).modelci.ac = async () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()); globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3])); await tara(0.01); await an(10);
+  s.hata.get(key).t = 0; (await import('../js/temel3b/model.js')).modelci.ac = async () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()); globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3])); await tara(0.01); await an(10);
   check('ağ dönünce model çizilir ve hata kaydı silinir', s.active('e1') && !s.hata.size);
   const gn = performance.now; let ileri = 0; performance.now = () => gn.call(performance) + ileri; s.hideAll(); const once = s.cache.size; ileri = 61e3; s.hideAll(); performance.now = gn;
   check('uydular bir dakika çizilmezse model şablonları bellekten atılır', once === 1 && s.cache.size === 0);
@@ -93,7 +93,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
 // ---------------------------------------------------------------- 6) sahne: dokular, modeller, arazi, mevsim, ekran yoğunluğu
 {
   sahteSayfa({ search: '' });
-  const THREE = await import('three'), { World, MODEL_PLACE } = await import('../js/scene.js'), P = World.prototype;
+  const THREE = await import('three'), { World } = await import('../js/scene.js'), { Arac } = await import('../js/arac3b/index.js'), P = World.prototype;
   const doku = (id) => ({ id, userData: { size: [8, 4] }, dispose() { this.atildi = true; } });
   const mat = { map: null, color: new THREE.Color(), needsUpdate: false };
   const w = Object.assign(Object.create(P), { stars: { material: mat }, scene: { traverse(f) { f({ material: mat }); } }, texKat: {},
@@ -105,14 +105,13 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   check('tam dokudan sonra gelen küçük doku uygulanmaz ve GPU\'dan atılır', mat.map === tam && gec.atildi && !tam.atildi);
   w.texKat = { mcol: 2 }; check('eksikDoku: istenen kata ulaşmamış dokular; tam doku gelmediyse küçüğü yine istenir', w.eksikDoku(['mcol', 'mnorm', 'mh'], 1).map((s) => s.key).join() === 'mnorm,mh');
   // modeller: biri inmezse yalnız o yeniden istenir ve yerine geçer
-  const m = Object.assign(Object.create(P), { modelsDeferred: true, modelVar: {}, place: JSON.parse(JSON.stringify(MODEL_PLACE)), debrisMeshes: new Map(), scene: { remove() {} }, warm() {} });
-  m.landerModel = m.prepModel(null, 'lander'); m.stageModel = m.prepModel(null, 'stage'); m.orbModel = m.prepModel(null, 'orb'); m.orbStage = m.orbModel.clone(); m.stackStage = m.stageModel.clone(); m.stageKey = 'sivb';
+  const m = new Arac(new THREE.Scene()); m.kur();
   const parca = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial())); return g; }, istenen = [];
-  let ag = false; m.fetchModels = async (k) => { istenen.push(k.join('+')); return Object.fromEntries(k.filter((x) => ag || x === 'stage').map((x) => [x, parca()])); };
-  await m.startModels(); const yuva = (g) => g.children.find((c) => c.userData.modelSlot), cizim = yuva(m.orbModel);
-  ag = true; const tamam = await m.modelGetir();
+  let ag = false; m.indir = async (k) => { istenen.push(k.join('+')); return Object.fromEntries(k.filter((x) => ag || x === 'stage').map((x) => [x, parca()])); };
+  await m.modelleriBaslat(); const yuva = (g) => g.children.find((c) => c.userData.modelSlot), cizim = yuva(m.yorungeSablonu);
+  ag = true; const tamam = await m.eksikleriGetir();
   check('modeller: inmeyen tür ayrıca yeniden istenir; Ay yörünge kademesi önce çizimle, sonra modelle kurulur; iniş aracı yer tutucudan çıkar',
-    tamam && istenen.join(' ') === 'lander+stage+orb lander+orb' && cizim.children.length > 3 && yuva(m.orbModel) !== cizim && !yuva(m.landerModel).userData.yerTutucu && !m.modelsPending, istenen.join(' '));
+    tamam && istenen.join(' ') === 'lander+stage+orb lander+orb' && cizim.children.length > 3 && yuva(m.yorungeSablonu) !== cizim && !yuva(m.inis).userData.yerTutucu && !m.yolda, istenen.join(' '));
   // iniş arazisi: veri inmezse aynı yer yeniden istenebilir
   const { siteOf, LUNAR_SITES } = await import('../js/moonsite.js'), yer = siteOf(Object.keys(LUNAR_SITES)[1]), gf = globalThis.fetch;
   let dem = 0; globalThis.fetch = async () => { dem++; return new Response('', { status: 503 }); };

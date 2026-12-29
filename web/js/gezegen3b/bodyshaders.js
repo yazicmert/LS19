@@ -1,6 +1,6 @@
 // Dünya, Ay ve atmosfer gölgelendiricileri (scene.js'ten ayrıldı). VS_BODY: küre ve yüzey parçaları için ortak köşe gölgelendirici (LOLA yükseklik,
 // logaritmik derinlik); FS_EARTH: gündüz/gece, bulut, okyanus parıltısı, yakın ayrıntı, parça geçişi; FS_MOON: Hapke benzeri albedo, WAC/Kaguya parçaları.
-import { GLSL_NOISE } from './gurultu.js';
+import { GLSL_NOISE } from '../temel3b/index.js';
 
 // Ay'ın gece yüzüne Dünya ışığı: dolu Dünya'da (yeni Ay) EARTHSHINE, ortalama uzaklıkta. Lambert küresinin evre işlevi Φ(α) = (sin α + (π − α) cos α) / π;
 // α = Dünya'da Güneş ile Ay arasındaki açı (yeni Ay 0: Ay'dan Dünya dolu görünür, dolunay π: Dünya karanlık). Işık uzaklığın karesiyle azalır

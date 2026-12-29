@@ -15,7 +15,7 @@ import { DV_NAMES } from './dvbudget.js';
 import { fmt } from './format.js';
 import { sayiAlani } from './sayialan.js';
 import { ns, ew, t as tr, UNIT } from './i18n.js';
-import { cizgiYap, cizgiYaz } from './cizgi.js';
+import { cizgiYap, cizgiYaz } from './temel3b/index.js';
 
 const SEEN = 'ls19.brifing';
 const utc = (t) => E.utcString(t).slice(0, 16).replace('T', ' ') + ' UTC';

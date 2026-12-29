@@ -1,4 +1,4 @@
-// Geçici ağ hatasından dönüş: başarısız olan iş artan aralıkla yeniden denenir (dokular, modeller, iniş arazisi: sceneload.js, vehiclemodels.js, siteterrain.js).
+// Geçici ağ hatasından dönüş: başarısız olan iş artan aralıkla yeniden denenir (dokular, modeller, iniş arazisi: sceneload.js, arac3b/modeller.js, siteterrain.js).
 // Bağlantı geri gelince ('online') kalan bekleme atlanır. Saf mantık: DOM ve THREE yok, Node'da sınanır (test_israr.js).
 export const ARALIK = [5e3, 20e3, 60e3, 180e3, 600e3];
 export const bekle = (ms) => new Promise((bitti) => {

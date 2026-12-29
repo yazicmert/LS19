@@ -1,10 +1,10 @@
 // Roket bilgi kartının 3B görüntüleyicisi (tembel yüklenir: kart açılınca dinamik import). Kendi WebGL bağlamı yalnız kart açıkken yaşar; kapanınca serbest bırakılır.
-// Resmî NASA modelleri (Saturn V, SLS Block 1) GLB olarak, diğerleri ölçüden çizim (rocketmodels.js makeLaunchVehicle). Model birimi metre, roket ekseni +Y, taban y = 0.
+// Resmî NASA modelleri (Saturn V, SLS Block 1) GLB olarak, diğerleri ölçüden çizim (arac3b/roket.js makeLaunchVehicle). Model birimi metre, roket ekseni +Y, taban y = 0.
 // Etkileşim: sürükle → döndür, tekerlek / iki parmak → yakınlaş; dokunulmazsa yavaşça kendi ekseninde döner. Yanında ölçek için 1,8 m'lik insan silueti.
-import { KareHizi } from './karehizi.js';
+import { KareHizi } from '../karehizi.js';
 import * as THREE from 'three';
-import { makeLaunchVehicle } from './rocketmodels.js';
-import { modelBirak, modelIndir } from './modeldoku.js';
+import { makeLaunchVehicle } from './roket.js';
+import { modelBirak, modelIndir } from '../temel3b/index.js';
 
 export class RocketViewer {
   constructor(canvas) {

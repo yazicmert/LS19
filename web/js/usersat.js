@@ -4,14 +4,14 @@
 //   · Arşiv (deploy/cloudflare/src/arsiv.js, Cloudflare R2): fragman üretilince (video dışa aktarımı) ya da uydulu bir bağlantı paylaşılınca model ve kayıt (ad, boy, onay, kurgu) yüklenir.
 //     Arşiv kapalıysa ya da ağ yoksa kayıt bekler; sonraki açılışta yeniden denenir. Paylaşım bağlantısı arşivdeki model adresini taşır (uydu=…).
 //   · Biçimler ve şart metni usersart.js'te (sunucuyla ortak).
-//   · Model çözme ve sahne: usermodel.js (three.js'e bağlı; yalnız gerekince yüklenir). Bu dosya three.js içe aktarmaz.
+//   · Model çözme ve sahne: arac3b/kullanici.js (three.js'e bağlı; yalnız gerekince yüklenir). Bu dosya three.js içe aktarmaz.
 
 export { SART_SURUM, SART_METNI, SINIR, BICIMLER, bicimOf, zipMi, catiaMi, KALDIRMA } from './usersart.js';
 import { SART_SURUM, SART_METNI, SINIR, BICIMLER, bicimOf, zipMi, catiaMi, arsivAdresi } from './usersart.js';
 export const RENKLER = ['#c9ccd2', '#d8b25a', '#e8e4da', '#3b4a63', '#8f2f2f'];
 
 // ---------------------------------------------------------------- saklama (IndexedDB) ve pencereler arası duyuru
-const DB = 'ls19-uydum', ST = 'uydu', ANAHTAR = 'aktif', AG = 'ag';                // AG: STEP/IGES'in üçgen ağı { ozet, parca } (usermodel.js uydumModel)
+const DB = 'ls19-uydum', ST = 'uydu', ANAHTAR = 'aktif', AG = 'ag';                // AG: STEP/IGES'in üçgen ağı { ozet, parca } (arac3b/kullanici.js uydumModel)
 let meta = null, hazir = null; const dinleyici = new Set();
 const kanal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ls19-uydum') : null;
 const ac = () => new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -126,7 +126,7 @@ export async function uydumYukle(dosya, { ad, boy, renk, onay } = {}) {
   }
   const bicim = bicimOf(adi); if (!bicim) throw new Error('bicim');
   if (buf.byteLength > SINIR.bayt) throw new Error('boyut');
-  const M = await import('./usermodel.js');                                    // three.js yalnız gerekince (ayrı pencere hafif açılır)
+  const M = await import('./arac3b/kullanici.js');                                    // three.js yalnız gerekince (ayrı pencere hafif açılır)
   const ozet = hex(await crypto.subtle.digest('SHA-256', buf)), dosyaB = new Blob([buf]);
   const { g, ucgen } = await M.uydumModel({ dosya: dosyaB, bicim, ozet }), boyanir = !!g.userData.boyanir; M.modelBirak(g);          // 'bos', 'ucgen', 'dis-kaynak' burada
   const a = ayarSuz({ ad: ad || adi.replace(/\.[^.]+$/, ''), boy, renk });

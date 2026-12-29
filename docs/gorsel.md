@@ -84,7 +84,7 @@ Kural, gerçek kameradaki parlak nokta öncelikli ölçüm gibidir:
 
 Geçiş göz gibidir: karanlığa 1,2 sn, aydınlığa 0,35 sn zaman sabitiyle (logaritmik). Kesmede beklemeden hedefe atlar: bakış 15°'den çok dönerse ya da göz, hedefe uzaklığının %25'inden çok sıçrarsa. Dışa aktarımda sanal saat kullanıldığından aynı kareler aynı pozlamayı verir. Gökyüzü görünümünde pozlama 1'dir.
 
-**Mercek parlaması** (yalnız sinematik kipte, `post.js` `FLARE`). Ton eşlemeden önce HDR'ye eklenir:
+**Mercek parlaması** (yalnız sinematik kipte, `etki3b/film.js` `FLARE`). Ton eşlemeden önce HDR'ye eklenir:
 
 - Güneş'ten ekran merkezinden geçen doğru boyunca 6 renkli yansıma "hayaleti";
 - merkez çevresinde, yalnız Güneş tarafında, ince kromatik bir hâle yayı;
@@ -100,5 +100,5 @@ Güneş diskini Dünya ya da Ay örttükçe parlama söner; yumuşak kenar, Gün
 | `web/js/bulutlar.js` | görev gününün VIIRS mozaiği |
 | `web/js/mevsim.js`, `web/js/mevsimworker.js` | mevsim dönemleri, oran hesabı (iş parçacığı) |
 | `web/js/pozlama.js` | pozlama ölçümü, uyarlama, Güneş görünürlüğü |
-| `web/js/post.js` | mercek parlaması geçişi |
+| `web/js/etki3b/film.js` | mercek parlaması geçişi |
 | `web/js/scene.js` | `setRealClouds`, `setSeason`, `seasonBase`, `meterFrame` |

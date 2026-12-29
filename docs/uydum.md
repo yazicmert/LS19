@@ -8,7 +8,7 @@ Yapımcı masasının **Uydum** sekmesi, kullanıcının kendi uydusunun 3B mode
 2. **Dosya:** STEP (`.step`, `.stp`), IGES (`.iges`, `.igs`), STL, OBJ ya da GLB; en çok 40 MB ve 1,5 milyon üçgen. Birden çok dosya zip'lenebilir (en çok 120 MB). Görsel (PNG, JPEG) kabul edilmez.
    - **Önerilen biçim STEP:** CATIA, SolidWorks, Fusion 360, FreeCAD gibi programlarda File › Save As › STEP. Montajın tamamı tek dosyada gelir; parça ve yüz renkleri korunur.
    - **STEP/IGES nasıl açılır:** dosya ayrı bir iş parçacığında (`web/js/stepworker.js`) occt-import-js (OpenCascade, WebAssembly) ile üçgenlenir. İnceltme sınır kutusuna göre yapılır; süre sınırı 3 dakika. Dönüştürücü (7,6 MB) yalnız bir STEP/IGES açılınca indirilir. Bütün parçalar renk başına tek ağda birleşir; ağ modelle birlikte saklanır, sonraki fragman ve önizlemelerde dönüştürücü çalışmaz.
-   - **STL/OBJ** de iş parçacığında okunur (`agwork.js`): büyük dosya sayfayı dondurmaz. Sonlu olmayan ve alansız üçgenler atılır.
+   - **STL/OBJ** de iş parçacığında okunur (`arac3b/agwork.js`): büyük dosya sayfayı dondurmaz. Sonlu olmayan ve alansız üçgenler atılır.
    - **GLB sınırları:** dış adres, döngülü ya da 1000 kattan derin düğüm ağacı, 20 000'den fazla ayrı parça, 8192 pikselden büyük doku reddedilir. Modelin ışığı ve kamerası sahneye alınmaz.
    - **Zip:** merkezi dizin okunur; `__MACOSX` ve `._` dosyaları atlanır. En uygun biçimin en büyük dosyası açılır (sıra: STEP › IGES › GLB › STL › OBJ). Açılan boyut akış sırasında da sınırlanır (zip bombası). Şifreli ve ZIP64 zip'ler desteklenmez.
    - **CATIA'nın kendi dosyaları** (`.CATPart`, `.CATProduct`, ya da yalnız bunları içeren bir zip): kapalı biçim olduğu için okunamaz. Kullanıcıya CATIA'da STEP'e nasıl aktaracağı söylenir.
@@ -52,8 +52,8 @@ Yerel sunucuda (`web/sunucu.py`) arşiv yoktur: `/api/arsiv` her zaman kapalıd�
 | `web/js/usersart.js` | şart metni ve sürümü, biçimler, arşiv yolu ve adres denetimi (tarayıcı ve sunucu ortak) |
 | `web/js/usersat.js` | IndexedDB kaydı, süzgeç, arşive yükleme, paylaşım bağlantısı, Clohessy–Wiltshire ve LVLH (three.js içe aktarmaz) |
 | `deploy/cloudflare/src/arsiv.js` | arşiv ucu: yükleme kuralları, kota, model dosyalarının sunulması (Cloudflare R2) |
-| `web/js/usermodel.js` | GLB çözme ve denetimi, ölçekleme, boyama, sahnedeki uydu (three.js) |
-| `web/js/agcoz.js`, `agwork.js` | STL/OBJ → üçgen ağ (saf hesap) ve iş parçacığı |
+| `web/js/arac3b/kullanici.js` | GLB çözme ve denetimi, ölçekleme, boyama, sahnedeki uydu (three.js) |
+| `web/js/arac3b/agcoz.js`, `arac3b/agwork.js` | STL/OBJ → üçgen ağ (saf hesap) ve iş parçacığı |
 | `web/js/usersatui.js` | masanın Uydum sekmesi |
 | `web/lib/addons/loaders/STLLoader.js`, `OBJLoader.js` | three.js r170 yükleyicileri (MIT): yalnız testte karşılaştırma için |
 | `web/js/stepworker.js` | STEP/IGES → üçgen ağ (iş parçacığı) |

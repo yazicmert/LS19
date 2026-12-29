@@ -2,10 +2,10 @@
 //  1) pchip (gerçek süre → benzetim zamanı eğrisi): düğümlerden geçer, monoton, türev ≥ 0
 //  2) çekim listesi (cinema.js buildShots): altı profil × tek/iki kademe — plan olaylarına bağlı, sıralı, kimlikler tekil, zaman eğrileri monoton, süreler makul; bölüm sayısı
 //  3) kamera yardımcıları: lightCam (Güneş'e bakan yüz), limbCam (araç kıyıda), iniş irtifası → zaman hızı tablosu (monoton, yavaş çekimle biter)
-//  4) efektler (fx.js): plüm geometrisi (çıkıştan uca s, genişleyen yarıçap, birim normaller), Particles (balistik, yer çarpması, sıkıştırma, üst sınır)
+//  4) efektler (etki3b/alev.js): plüm geometrisi (çıkıştan uca s, genişleyen yarıçap, birim normaller), Particles (balistik, yer çarpması, sıkıştırma, üst sınır)
 //  5) bindirmeler: css/cinema.css kuralları (transition: all yok, scale(0) yok, yalnız transform/opacity/clip-path/visibility/background-color geçişleri, azaltılmış hareket bloğu),
 //     cinemaui.js sınıflarının CSS'te tanımı, index.html ve app.js bağlantıları
-//  6) scene.js: PBR tablosundaki malzeme adları GLB'lerde var; CINE kipi ve sinematik kip yöntemleri; post.js bileşenleri
+//  6) scene.js: PBR tablosundaki malzeme adları GLB'lerde var; CINE kipi ve sinematik kip yöntemleri; etki3b/film.js bileşenleri
 import fs from 'fs';
 import { register } from 'node:module';
 import { sceneSrc } from './scenesrc.js';
@@ -17,7 +17,7 @@ const EO = await import('../js/earth.js');
 const { makeLive } = await import('../js/live.js');
 const MI = await import('../js/mission.js');
 const C = await import('../js/cinema.js');
-const FX = await import('../js/fx.js');
+const FX = await import('../js/etki3b/index.js');
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };
@@ -160,7 +160,7 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
     td.rig.type === 'ground' && !td.rig.fixed && dist0 <= 70 && Math.max(...td.rig.h) <= 1.5 && Math.max(...td.rig.frame) <= 12 && Array.isArray(td.rig.aimUp) && lowAlt(0.03) === true && lowAlt(0.05) === false, `yaklaşma 30 m'de ${lowAlt(0.03) ? 'biter' : 'bitmez'}, 50 m'de ${lowAlt(0.05) ? 'biter' : 'bitmez'}`);
 }
 
-// ---------------------------------------------------------------- 4) efektler (fx.js)
+// ---------------------------------------------------------------- 4) efektler (etki3b/alev.js)
 {
   const g = FX.plumeGeometry(0.4, 10, 2.8), pos = g.attributes.position, uv = g.attributes.uv, nor = g.attributes.normal, nA = 32, nS = 36;
   let ok = pos.count === (nS + 1) * (nA + 1) && g.index.count === nS * nA * 6, why = '';
@@ -220,14 +220,14 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
 
 // ---------------------------------------------------------------- 6) sahne, modeller ve son işlem
 {
-  const sc = sceneSrc(), post = rd('../js/post.js');
+  const sc = sceneSrc(), post = rd('../js/etki3b/film.js');
   const m = /const PBR = \{([\s\S]*?\})\s*\};/.exec(sc);
   const kinds = {}; for (const k of ['lander', 'orb', 'stage']) { const mm = new RegExp(k + ': \\{([^}]*)\\}').exec(m[1]); kinds[k] = [...mm[1].matchAll(/'([^']+)':/g)].map((x) => x[1]); }
   const names = (n) => { const b = fs.readFileSync(new URL(`../models/${n}.glb`, import.meta.url)), jl = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + jl).toString('utf8')); return j.materials.map((x) => x.name); };
   const bad = []; for (const [k, list] of Object.entries(kinds)) { const have = new Set(names(k)); for (const n of list) if (!have.has(n)) bad.push(`${k}:${n}`); }
   check('scene.js PBR tablosu: her malzeme adı ilgili GLB\'de var; değerler [metalik, pürüzlülük] ∈ [0,1]', bad.length === 0 && Object.values(kinds).every((l) => l.length > 0) && [...m[1].matchAll(/\[(\d\.?\d*), (\d\.?\d*)\]/g)].every((x) => +x[1] <= 1 && +x[2] <= 1 && +x[2] >= 0.2), bad.join(', ') || `${Object.values(kinds).flat().length} malzeme`);
-  check('scene.js: CINE kamera kipi (cine.rig), setCinematic (son işlem tembel yüklenir, piksel oranı sınırlı), işaretçi/çizgi gizleme, sinematik dolgu ışığı, IBL ortamı (updateEnv), parçacık efektleri (updateFx)',
-    /c\.mode === 'CINE' && this\.cine\.rig/.test(sc) && /async setCinematic\(on/.test(sc) && /import\('\.\/post\.js'\)/.test(sc) && /applyCineVis\(\)/.test(sc) && /cineFill/.test(sc) && /updateEnv\(vehPos/.test(sc) && /updateFx\(/.test(sc) && /scene\.environmentRotation/.test(sc));
+  check('scene.js: CINE kamera kipi (cine.rig), setCinematic (son işlem tembel yüklenir, piksel oranı sınırlı), işaretçi/çizgi gizleme, sinematik dolgu ışığı, IBL ortamı (updateEnv), parçacık efektleri (Arac.efektGuncelle)',
+    /c\.mode === 'CINE' && this\.cine\.rig/.test(sc) && /async setCinematic\(on/.test(sc) && /import\('\.\/etki3b\/film\.js'\)/.test(sc) && /applyCineVis\(\)/.test(sc) && /cineFill/.test(sc) && /updateEnv\(vehPos/.test(sc) && /this\.arac\.efektGuncelle\(f, /.test(sc) && /scene\.environmentRotation/.test(sc));
   {
     // dar/dikey pencerede sinematik görüş açısı genişler: dikey fov', yatay görüş alanı en-boy oranı 1,4'ün altında sabit kalacak biçimde büyütülür (scene.js cineFov ile aynı formül)
     const m = /cineFov\(fov\) \{([\s\S]*?)\n  \}/.exec(sc), f = m && new Function('fov', 'camera', `const self = { camera }; return (function(fov){ ${m[1].replace(/this\./g, 'self.')} }).call(null, fov)`);
@@ -236,7 +236,7 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
     check('scene.js cineFov: geniş pencerede (en-boy ≥ 1,4) görüş açısı değişmez; dikey telefonda dikey açı büyür ve yatay görüş alanı korunur (≥ 1,4 en-boy eşdeğeri), sınırlı (≤ 2,2×)',
       !!m && Math.abs(wide - 40) < 1e-9 && Math.abs(land - 40) < 1e-9 && phone > 40 && phone < 170 && hfov(phone, 390 / 844) > hfov(40, 1.0) && Math.tan(phone * Math.PI / 360) / Math.tan(40 * Math.PI / 360) <= 2.2 + 1e-9, `dikey: 40° → ${phone && phone.toFixed(1)}°`);
   }
-  check('post.js: MSAA\'lı HDR sahne → bloom → çizgi parlama → OutputPass → film geçişi; kalite kademeleri (yüksek/orta/düşük) ve gerçek kare süresiyle düşürme',
+  check('etki3b/film.js: MSAA\'lı HDR sahne → bloom → çizgi parlama → OutputPass → film geçişi; kalite kademeleri (yüksek/orta/düşük) ve gerçek kare süresiyle düşürme',
     /UnrealBloomPass/.test(post) && /OutputPass/.test(post) && /samples: high \? \(ultra \? 2 : 4\) : 0/.test(post) && /setLevel\(/.test(post) && /'medium'/.test(post) && /raw \* 1000/.test(post) && /vignette/.test(post) && /grain/.test(post));
   for (const f of ['EffectComposer', 'RenderPass', 'ShaderPass', 'UnrealBloomPass', 'OutputPass', 'MaskPass', 'Pass']) if (!fs.existsSync(new URL(`../lib/addons/postprocessing/${f}.js`, import.meta.url))) { check(`lib/addons/postprocessing/${f}.js var`, false); }
   check('lib/addons: son işlem eklentileri (three r170, MIT) ve gölgelendiriciler yerel', ['CopyShader', 'LuminosityHighPassShader', 'OutputShader'].every((f) => fs.existsSync(new URL(`../lib/addons/shaders/${f}.js`, import.meta.url))));
@@ -249,15 +249,15 @@ check('Apollo iki kademe: dokuz bölüm, anma süre 110–150 s, açılış INS\
   check('çekim başlarken ekran kararmışsa her zaman açılır (kararmasız çekim de: girişten sonra "open", atlanan park-close sonrası TLI; kalkış sonrası 900 ms)',
     /if \(s\.dip \|\| this\.ui\.dark > 0\) this\.ui\.fade\(0, this\.state === 'wait' \|\| this\.state === 'post-asc' \? 900 : 520\);/.test(cin)
     && /fade\(to, ms = 350\) \{ this\.dark = \+to;/.test(fs.readFileSync(new URL('../js/cinemaui.js', import.meta.url), 'utf8'))); }
-// 4K çizim (post.js): ultra kademede tampon 3840 × 2160'a sığan en büyük boyut; küçük pencerede üst örnekleme (en çok 4×), 4K ekranda birebir; dokunmatik/az bellekte 4K ile başlanmaz
+// 4K çizim (etki3b/film.js): ultra kademede tampon 3840 × 2160'a sığan en büyük boyut; küçük pencerede üst örnekleme (en çok 4×), 4K ekranda birebir; dokunmatik/az bellekte 4K ile başlanmaz
 {
-  const PM = { ...(await (async () => { const src = fs.readFileSync(new URL('../js/post.js', import.meta.url), 'utf8'); const m = src.slice(src.indexOf('export const LEVELS'), src.indexOf('export class Post')).replace(/export /g, ''); return new Function(m + '; return { LEVELS, UHD, targetPixelRatio, wantsUltra };')(); })()) };
+  const PM = { ...(await (async () => { const src = fs.readFileSync(new URL('../js/etki3b/film.js', import.meta.url), 'utf8'); const m = src.slice(src.indexOf('export const LEVELS'), src.indexOf('export class Post')).replace(/export /g, ''); return new Function(m + '; return { LEVELS, UHD, targetPixelRatio, wantsUltra };')(); })()) };
   const pr = PM.targetPixelRatio, a = pr('ultra', 1920, 1080, 1), b = pr('ultra', 1280, 720, 2), c = pr('ultra', 3840, 2160, 1), d = pr('ultra', 2560, 1080, 1), e = pr('ultra', 800, 450, 1), f = pr('ultra', 1920, 1080, 1, 2048);
   check('4K çizim: 1080p pencerede 2× (3840 × 2160), 720p\'de 3×, 4K ekranda 1×, ultra geniş 2560 × 1080\'de 1,5× (genişlik sınırı), küçük pencerede en çok 4×, doku sınırına uyar; öbür kademeler min(cihaz, 1,5)',
     a === 2 && b === 3 && c === 1 && Math.abs(d - 1.5) < 1e-9 && e === 4 && Math.abs(f - 2048 / 1920) < 1e-9 && pr('high', 1920, 1080, 2) === 1.5 && pr('medium', 1920, 1080, 1) === 1 && pr('low', 1920, 1080, 2) === 2,
     `1080p ${a}×, 720p ${b}×, 4K ${c}×, 2560×1080 ${d}×`);
   check('4K ile başlama: masaüstü evet; dokunmatik, 4 GB bellek ya da 4096 doku sınırı hayır; kademe sırası ultra → high → medium → low',
-    PM.wantsUltra({}) && !PM.wantsUltra({ touch: true }) && !PM.wantsUltra({ memGB: 4 }) && !PM.wantsUltra({ maxTex: 4096 }) && PM.LEVELS.join() === 'ultra,high,medium,low' && /LEVELS\.indexOf\(this\.level\) \+ 1/.test(fs.readFileSync(new URL('../js/post.js', import.meta.url), 'utf8')));
+    PM.wantsUltra({}) && !PM.wantsUltra({ touch: true }) && !PM.wantsUltra({ memGB: 4 }) && !PM.wantsUltra({ maxTex: 4096 }) && PM.LEVELS.join() === 'ultra,high,medium,low' && /LEVELS\.indexOf\(this\.level\) \+ 1/.test(fs.readFileSync(new URL('../js/etki3b/film.js', import.meta.url), 'utf8')));
 }
 { const ca = fs.readFileSync(new URL('../js/cineaudio.js', import.meta.url), 'utf8'), cin = sinemaSrc();
   check('geri sayım sesi: gösterim boyunca tek ses (bir kez seçilir), sayılar ölçülen konuşma gecikmesi kadar erken söyletilir, tık tam saniyede',

@@ -6,9 +6,9 @@
   <link rel="preconnect" href="https://trek.nasa.gov" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <!-- Erken indirme: ilk görüntünün dokuları (~1,8 MB; Ay'a yakın açılışta ~7,9 MB) ve efemeris dizini modül grafiği yüklenirken inmeye başlar.
-     Dokular <link rel=preload> ile DEĞİL, doğrudan fetch ile başlatılır ve söz window.LS19_EARLY'de saklanır; texload.js aynı sözü kullanır (tek istek).
+     Dokular <link rel=preload> ile DEĞİL, doğrudan fetch ile başlatılır ve söz window.LS19_EARLY'de saklanır; temel3b/doku.js aynı sözü kullanır (tek istek).
      (Chromium büyük bir preload yanıtını sonraki fetch() ile eşlerken ara sıra "Failed to fetch" veriyordu: yedek dosya gereksiz iniyordu.)
-     Dosya listesi js/texplan.js'in ilk yükleme planıyla aynı (test/test_texplan.js denetler). priority=low: önce JS modülleri insin. -->
+     Dosya listesi js/temel3b/dokuplani.js'in ilk yükleme planıyla aynı (test/test_texplan.js denetler). priority=low: önce JS modülleri insin. -->
 <!-- importmap her modül isteğinden ÖNCE durmalı: aşağıdaki dil betiği İngilizcede sözlüğü modulepreload ile ister. Tek importmap kuralındaki tarayıcılarda (Chrome 133 öncesi,
      Firefox) ilk modül isteğinden sonra gelen importmap yok sayılır, "three" çözülemez ve sayfa açılmazdı. -->
 <script type="importmap">
@@ -77,10 +77,10 @@
 <script id="earlyFetch">
 (function () {
   // her cihaz ilk yüklemede önceden küçültülmüş dosyaları alır (masaüstü tam çözünürlüğü sonra indirir: js/sceneload.js upgradeTextures).
-  // Renk dokuları ve Dünya normali KTX2 (ekran kartında sıkıştırılmış kalır; js/texplan.js "ktx"), ?ktx=0 ise WebP; tek kanallılar, Ay normali ve yüksekliği WebP.
-  // KTX2'yi desteklemeyen tarayıcıda (nadir) bu indirmeler boşa gider, js/texload.js WebP'leri ayrıca indirir.
+  // Renk dokuları ve Dünya normali KTX2 (ekran kartında sıkıştırılmış kalır; js/temel3b/dokuplani.js "ktx"), ?ktx=0 ise WebP; tek kanallılar, Ay normali ve yüksekliği WebP.
+  // KTX2'yi desteklemeyen tarayıcıda (nadir) bu indirmeler boşa gider, js/temel3b/doku.js WebP'leri ayrıca indirir.
   var x = /[?&]ktx=0(&|$)/.test(location.search) ? '.webp' : '.ktx2';
-  // Ay dokuları ve bulut dokusu ilk görüntüyü beklemez, sonra iner (js/texplan.js laterKeys): yalnız Ay'a yakın açılabilen adreslerde (seek, cine, cam=moon) burada başlar
+  // Ay dokuları ve bulut dokusu ilk görüntüyü beklemez, sonra iner (js/temel3b/dokuplani.js laterKeys): yalnız Ay'a yakın açılabilen adreslerde (seek, cine, cam=moon) burada başlar
   var mf = /[?&](seek|cine)=/.test(location.search) || /[?&]cam=moon(&|$)/i.test(location.search);
   var lo = ['earth_day_lo' + x, 'earth_night_lo' + x, mf && 'earth_clouds_lo.webp', 'earth_spec.webp', 'earth_normal' + x,
     mf && 'moon_color_lo' + x, mf && 'moon_normal_lo.webp', mf && 'moon_height_lo.webp', 'stars_lo' + x].filter(Boolean);
@@ -219,7 +219,7 @@
 <link rel="modulepreload" href="js/brifsaptirmasahne.js">
 <link rel="modulepreload" href="lib/three.module.js">
 <link rel="modulepreload" href="js/rampabakis.js">
-<link rel="modulepreload" href="js/cizgi.js">
+<link rel="modulepreload" href="js/temel3b/cizgi.js">
 <link rel="modulepreload" href="js/briflagrange.js">
 <link rel="modulepreload" href="js/briflagrangetext.js">
 <link rel="modulepreload" href="js/brifcarpma.js">
@@ -248,7 +248,7 @@
 <link rel="modulepreload" href="js/scene.js">
 <link rel="modulepreload" href="js/ascentview.js">
 <link rel="modulepreload" href="lib/addons/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="js/launchfx.js">
+<link rel="modulepreload" href="js/etki3b/duman.js">
 <link rel="modulepreload" href="js/padmodels.js">
 <link rel="modulepreload" href="js/osmbuildings.js">
 <link rel="modulepreload" href="js/mvt.js">
@@ -260,14 +260,14 @@
 <link rel="modulepreload" href="js/clouds.js">
 <link rel="modulepreload" href="js/ascentrocket.js">
 <link rel="modulepreload" href="js/ascentload.js">
-<link rel="modulepreload" href="js/rocketmodels.js">
-<link rel="modulepreload" href="js/modeldoku.js">
+<link rel="modulepreload" href="js/arac3b/roket.js">
+<link rel="modulepreload" href="js/temel3b/model.js">
 <link rel="modulepreload" href="js/model3b/uc.js">
 <link rel="modulepreload" href="js/model3b/glb.js">
 <link rel="modulepreload" href="js/model3b/cozucu.js">
 <link rel="modulepreload" href="js/model3b/yukle.js">
 <link rel="modulepreload" href="js/ascentframe.js">
-<link rel="modulepreload" href="js/fx.js">
+<link rel="modulepreload" href="js/etki3b/alev.js">
 <link rel="modulepreload" href="js/gezegen3b/index.js">
 <link rel="modulepreload" href="js/gezegen3b/veri.js">
 <link rel="modulepreload" href="js/gezegen3b/olcu.js">
@@ -276,7 +276,7 @@
 <link rel="modulepreload" href="js/gezegen3b/kureag.js">
 <link rel="modulepreload" href="js/gezegen3b/bodyband.js">
 <link rel="modulepreload" href="js/gezegen3b/yuzey.js">
-<link rel="modulepreload" href="js/gezegen3b/gurultu.js">
+<link rel="modulepreload" href="js/temel3b/gurultu.js">
 <link rel="modulepreload" href="js/gezegen3b/gunes.js">
 <link rel="modulepreload" href="js/gezegen3b/bodyshaders.js">
 <link rel="modulepreload" href="js/ascentground.js">
@@ -303,23 +303,23 @@
 <link rel="modulepreload" href="js/tileselect.js">
 <link rel="modulepreload" href="js/tiledraw.js">
 <link rel="modulepreload" href="js/tilefetch.js">
-<link rel="modulepreload" href="js/texload.js">
+<link rel="modulepreload" href="js/temel3b/doku.js">
 <link rel="modulepreload" href="lib/addons/loaders/KTX2Loader.js">
 <link rel="modulepreload" href="lib/addons/utils/WorkerPool.js">
 <link rel="modulepreload" href="lib/addons/libs/ktx-parse.module.js">
 <link rel="modulepreload" href="lib/addons/libs/zstddec.module.js">
 <link rel="modulepreload" href="lib/addons/math/ColorSpaces.js">
-<link rel="modulepreload" href="js/texplan.js">
+<link rel="modulepreload" href="js/temel3b/dokuplani.js">
 <link rel="modulepreload" href="js/surfacebadge.js">
 <link rel="modulepreload" href="js/surfacecredit.js">
 <link rel="modulepreload" href="js/sceneload.js">
-<link rel="modulepreload" href="js/vehiclemodels.js">
-<link rel="modulepreload" href="js/meshmerge.js">
+<link rel="modulepreload" href="js/arac3b/modeller.js">
+<link rel="modulepreload" href="js/arac3b/birlestir.js">
 <link rel="modulepreload" href="js/scenewarm.js">
 <link rel="modulepreload" href="js/scenebuild.js">
-<link rel="modulepreload" href="js/screenlabel.js">
+<link rel="modulepreload" href="js/temel3b/isaret.js">
 <link rel="modulepreload" href="js/pozlama.js">
-<link rel="modulepreload" href="js/vehicleview.js">
+<link rel="modulepreload" href="js/arac3b/motorlar.js">
 <link rel="modulepreload" href="js/siteterrain.js">
 <link rel="modulepreload" href="js/terrain.js">
 <link rel="modulepreload" href="js/terraingen.js">
@@ -329,7 +329,7 @@
 <link rel="modulepreload" href="js/pointstore.js">
 <link rel="modulepreload" href="js/scenelabels.js">
 <link rel="modulepreload" href="js/scenelight.js">
-<link rel="modulepreload" href="js/scenefx.js">
+<link rel="modulepreload" href="js/arac3b/efekt.js">
 <link rel="modulepreload" href="js/skyui.js">
 <link rel="modulepreload" href="js/passes.js">
 <link rel="modulepreload" href="lib/satellite.esm.js">
@@ -347,7 +347,7 @@
 <link rel="modulepreload" href="js/cinemaui.js">
 <link rel="modulepreload" href="js/producer.js">
 <link rel="modulepreload" href="js/cineaudio.js">
-<link rel="modulepreload" href="js/usermodel.js">
+<link rel="modulepreload" href="js/arac3b/kullanici.js">
 <link rel="modulepreload" href="js/cinemath.js">
 <link rel="modulepreload" href="js/cinerig.js">
 <link rel="modulepreload" href="js/cineshots.js">
@@ -392,8 +392,8 @@
 <link rel="modulepreload" href="js/hud.js">
 <link rel="modulepreload" href="js/pickcard.js">
 <link rel="modulepreload" href="js/satlayer.js">
-<link rel="modulepreload" href="js/noktabulutu.js">
-<link rel="modulepreload" href="js/konumplani.js">
+<link rel="modulepreload" href="js/temel3b/nokta.js">
+<link rel="modulepreload" href="js/temel3b/konumplani.js">
 <link rel="modulepreload" href="js/uydu3b/index.js">
 <link rel="modulepreload" href="js/uydu3b/ornek.js">
 <link rel="modulepreload" href="js/uydu3b/uzakbicim.js">
@@ -482,6 +482,13 @@
 <link rel="modulepreload" href="js/glossary.js">
 <link rel="modulepreload" href="js/appyaprak.js">
 <link rel="modulepreload" href="js/worker.js">
+<link rel="modulepreload" href="js/temel3b/index.js">
+<link rel="modulepreload" href="js/etki3b/index.js">
+<link rel="modulepreload" href="js/etki3b/parcacik.js">
+<link rel="modulepreload" href="js/etki3b/ortam.js">
+<link rel="modulepreload" href="js/arac3b/index.js">
+<link rel="modulepreload" href="js/arac3b/arac.js">
+<link rel="modulepreload" href="js/arac3b/enkaz.js">
 </head>
 <body data-mode="lab" data-engine="mission" data-exp="home">
 <noscript><p class="nojs" translate="no">LS19 JavaScript gerektirir. · LS19 requires JavaScript.</p></noscript>

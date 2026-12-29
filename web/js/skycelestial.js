@@ -3,7 +3,7 @@
 import * as E from './engine.js';
 import * as CR from './cr3bp.js';
 import { K_EMB } from './camerarig.js';
-import { cizgiYaz } from './cizgi.js';
+import { cizgiYaz } from './temel3b/index.js';
 import { gezegenOdagi } from './skyplanets.js';
 import { sub, scale, norm } from './vec3.js';
 

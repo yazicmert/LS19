@@ -2,7 +2,7 @@
 // zemin en son çizilir ve ufkun altındaki her şeyi örter.
 import * as THREE from 'three';
 import * as E from './engine.js';
-import { cizgiYap, cizgiYaz } from './cizgi.js';
+import { cizgiYap, cizgiYaz } from './temel3b/index.js';
 import { compass16, t } from './i18n.js';
 import { fmt, fmtEksi } from './format.js';
 import { add, sub, scale, dot, cross, unit, mv } from './vec3.js';

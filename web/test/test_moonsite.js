@@ -46,7 +46,7 @@ makeLive(SPK, PCK, eo, tStart);
 // iş parçacıkları Mission örneğinin yerini kullanır; worker hazır Apollo 11 tasarımını başka yerde kullanmaz
 {
   const rd = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
-  const main = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'scenelabels.js', 'scenefx.js', 'camerarig.js', 'cinema.js', 'cinerig.js', 'cineplan.js', 'cineoverlay.js', 'ui.js', 'missionform.js', 'designinfo.js', 'missionlog.js', 'missioncharts.js', 'hud.js', 'flighttools.js', 'controlpanel.js', 'controlrows.js', 'controldraw.js', 'app.js', 'worker.js', ...DESIGN_PARTS];
+  const main = ['scene.js', 'sceneload.js', 'scenebuild.js', 'siteterrain.js', 'scenelabels.js', 'arac3b/efekt.js', 'camerarig.js', 'cinema.js', 'cinerig.js', 'cineplan.js', 'cineoverlay.js', 'ui.js', 'missionform.js', 'designinfo.js', 'missionlog.js', 'missioncharts.js', 'hud.js', 'flighttools.js', 'controlpanel.js', 'controlrows.js', 'controldraw.js', 'app.js', 'worker.js', ...DESIGN_PARTS];
   const leak = main.filter((f) => /import \{[^}]*\b(SITE_LAT|SITE_LON|R_SITE|siteIcrf|siteMe)\b[^}]*\} from '\.\/mission\.js'/.test(rd(f)));
   check(leak.length === 0, 'hiçbir modül iniş yerini mission.js\'in Apollo 11 sabitlerinden almaz' + (leak.length ? ': ' + leak : ''));
   const mis = (rd('mission.js').split('export class Mission')[1] + '\n' + ['att', 'tli', 'halo', 'sep', 'mcc', 'loi', 'lunar', 'zem', 'opt', 'touch', 'live'].map((k) => rd(`mission${k}.js`)).join('\n')).split('\n').filter((l) => /\b(R_SITE|siteIcrf)\b/.test(l) && !/^\s*\/\//.test(l));

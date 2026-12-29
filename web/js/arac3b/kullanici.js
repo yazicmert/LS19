@@ -1,9 +1,9 @@
 // Kendi uydum (usersat.js): modeli çözme (GLB/STL/OBJ), ölçekleme, boyama ve fragman sahnesindeki uydu. three.js'e bağlıdır; ayrı pencerede yalnız önizleme için yüklenir.
 //   Sahnede: ayrılmadan önce aracın yanına bağlı; ayrılınca aracın yörünge çerçevesinde (LVLH) Clohessy–Wiltshire göreli hareketi (ortak bozucular birbirini götürür).
 import * as THREE from 'three';
-import { cw, lvlh, uydumKayit, uydumPaylasilan, uydumAg, uydumAgYaz } from './usersat.js';
-import { SINIR, BICIMLER } from './usersart.js';
-import { modelBirak, modelDoku } from './modeldoku.js';
+import { cw, lvlh, uydumKayit, uydumPaylasilan, uydumAg, uydumAgYaz } from '../usersat.js';
+import { SINIR, BICIMLER } from '../usersart.js';
+import { modelBirak, modelDoku } from '../temel3b/index.js';
 export { modelBirak };
 
 const KM = 0.001, MU_E = 398600.435507;
@@ -121,7 +121,7 @@ function isikAt(g) {
   for (const o of at) { const y = new THREE.Group(); y.position.copy(o.position); y.quaternion.copy(o.quaternion); y.scale.copy(o.scale); for (const c of [...o.children]) y.add(c); if (o.parent) o.parent.add(y); o.removeFromParent(); if (o.dispose) o.dispose(); }
   return g;
 }
-// STL / OBJ iş parçacığında çözülür (agwork.js); iş parçacığı açılamazsa aynı çözücü burada koşar
+// STL / OBJ iş parçacığında çözülür (arac3b/agwork.js); iş parçacığı açılamazsa aynı çözücü burada koşar
 async function agAl(buf, bicim) {
   let w = null; const burada = async () => (await import('./agcoz.js')).agCoz(buf, bicim);
   try { w = new Worker(new URL('./agwork.js', import.meta.url), { type: 'module', name: 'ls19:ag' }); } catch (e) { return burada(); }
@@ -136,7 +136,7 @@ async function agAl(buf, bicim) {
 // En çok 3 dakika; dönüştürücü yüklenemezse 'occt'.
 export function cadAg(buf, bicim, sure = 180e3) {
   return new Promise((res, rej) => {
-    let w; try { w = new Worker(new URL('./stepworker.js', import.meta.url)); } catch (e) { rej(new Error('occt')); return; }
+    let w; try { w = new Worker(new URL('../stepworker.js', import.meta.url)); } catch (e) { rej(new Error('occt')); return; }
     const t = setTimeout(() => { w.terminate(); rej(new Error('cad-sure')); }, sure);
     w.onerror = () => { clearTimeout(t); w.terminate(); rej(new Error('occt')); };
     w.onmessage = (ev) => { clearTimeout(t); w.terminate(); const r = ev.data; if (r && r.ok) res(r.parca); else rej(new Error((r && r.hata) || 'cad')); };

@@ -1,10 +1,8 @@
 // Ekran işaretçileri ve yazılı etiketler (scene.js'ten ayrıldı; World'e karıştırılır): araç, iniş yeri, ayrılan kademeler, Dünya ve Ay.
 import * as THREE from 'three';
 import * as E from './engine.js';
-import { VIEW } from './moonsite.js';
 
 const { add, sub, norm } = E;
-const KM = 0.001;                        // m -> km
 const ORIJIN = [0, 0, 0];
 const gizle = (d) => { d.style.display = 'none'; };
 const gizli = (d) => d.style.display === 'none';
@@ -23,7 +21,7 @@ export class SceneLabels {
     // geniş çekimlerde Dünya ve Ay çok küçükse (< ~9 piksel yarıçap) ışıltı işaretleri: yer imi gibi, cisimler büyütülmez
     this.beaconE.visible = isaret && this.pixelRadius(E.R_E, ORIJIN, eye) < 9; rel(ORIJIN, this.beaconE.position);
     this.beaconM.visible = isaret && this.pixelRadius(E.R_M, rm, eye) < 9; rel(rm, this.beaconM.position);
-    f.siteG = add(rm, VIEW.site.icrf(f.t)); rel(f.siteG, this.siteMarker.position);
+    f.siteG = add(rm, f.site); rel(f.siteG, this.siteMarker.position);
     this.siteMarker.visible = norm(sub(f.siteG, eye)) > 25 && norm(sub(rm, eye)) < 60000;
   }
   // c merkezli R yarıçaplı cismin ekrandaki yarıçapı (CSS pikseli)
@@ -41,8 +39,9 @@ export class SceneLabels {
   // yakın planda (araç görünümü) TLI kademesinin etiketi: kademe takılıyken, kademenin ortasında
   updateStageTag(f) {
     const d = this.labels.stagetag; if (!d) return;
-    if (!this.stackStage.visible || f.dCam >= 0.6 || this.cine.on || !d.textContent) { gizle(d); return; }
-    const off = new THREE.Vector3(0, 0, this.stackStage.position.z - this.place.stage.len * KM * 0.5).applyQuaternion(this.attQ);
+    const z = this.arac.tliOrtasi();
+    if (z === null || f.dCam >= 0.6 || this.cine.on || !d.textContent) { gizle(d); return; }
+    const off = new THREE.Vector3(0, 0, z).applyQuaternion(f.q);
     this.placeLabel('stagetag', add(f.x.r, [off.x, off.y, off.z]), true, -10);
   }
   // ayrılan kademelerin işaretçileri ve etiketleri: her biri kendi adıyla (TLI kademesi, Ay yörünge kademesi); yakındayken (model görünür) işaretçi çizilmez

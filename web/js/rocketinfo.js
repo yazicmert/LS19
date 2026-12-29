@@ -1,6 +1,6 @@
 // Roket bilgi kartları: tarihçe, teknik özellikler, kademeler ve yakıtlar, Ay ile ilgili görevler — her bilgi kaynak numarasıyla (src: ROCKET_INFO[id].sources dizinleri).
 // Saf veri (DOM yok; Node'da sınanır: test/test_rocketinfo.js). Tarihler UTC/yerel takvim günü; "planlanıyor" kayıtları 3 Kasım 2026 itibarıyla.
-// Model: 'glb' resmî NASA 3D Resources modeli (tools/roket_modelleri.mjs), 'proc' yayımlanmış ölçülerden çizim (rocketmodels.js makeLaunchVehicle).
+// Model: 'glb' resmî NASA 3D Resources modeli (tools/roket_modelleri.mjs), 'proc' yayımlanmış ölçülerden çizim (arac3b/roket.js makeLaunchVehicle).
 
 export const ROCKET_INFO = {
   SATURN_V: {
