@@ -13,10 +13,11 @@
 # Minnaert), görüntülenmeyen boylamlar aynı enlemin ortalamasını alır. Uydurma ayrıntı eklenmez. Normal haritaları gerçek oranda (abartısız).
 # Bütün haritalar: solda 180° batı, planetosentrik enlem. Çıktı belirlenimci (kup_esdik.py ile aynı numpy/Pillow sürümleri).
 #   python3 tools/model/gezegen_doku.py [ad …]     (iner: ~3,3 GB, .model-ara/gezegen; gereken: numpy, Pillow)
-import io, json, os, sys, tarfile, time, urllib.request
+import io, json, os, sys, tarfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
+from indir import indir as _indir
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -26,20 +27,7 @@ TREK = 'https://trek.nasa.gov/tiles/{}/EQ/{}/1.0.0/default/default028mm/{}/{}/{}
 GIBS = 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&SRS=EPSG:4326&FORMAT=image/png&STYLES='
 D = np.pi / 180
 
-def indir(url, ad):
-    p = os.path.join(HAM, ad)
-    if not os.path.exists(p):
-        os.makedirs(HAM, exist_ok=True)
-        for k in range(3):
-            try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'texture-fetch'}), timeout=300) as r, open(p + '.tmp', 'wb') as f:
-                    while b := r.read(1 << 22): f.write(b)
-                break
-            except OSError:
-                if k == 2: raise
-                time.sleep(3 * (k + 1))
-        os.replace(p + '.tmp', p)
-    return p
+indir = lambda url, ad: _indir(url, os.path.join(HAM, ad))
 resim = lambda p: Image.open(p).convert('RGB')
 pia = lambda ad: np.asarray(resim(indir(f'https://images-assets.nasa.gov/image/{ad}/{ad}~orig.jpg', f'{ad}.jpg'))).astype(np.float64)
 def trek(cisim, katman, z, ext):
