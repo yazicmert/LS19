@@ -264,7 +264,7 @@ if (bolum(3)) {
   {
     // gerçek parça malzemesi (layer.material, gerçek düğüm) saydam yapılıp kendi katman grubunda derlenir: yeni program doğmamalı, ısınma malzemesinin programını kullanmalı
     const wr = await page.evaluate(() => { const w = window.LS19.world, r = w.renderer, gl = r.getContext(), M = w.warmMats || [], out = [];
-      [w.earthWeld, w.earthHls, w.moonTiles2].forEach((L, k) => {
+      [w.yuzey.earthWeld, w.yuzey.earthHls, w.yuzey.moonTiles2].forEach((L, k) => {
         const mat = L.material(M[k].uniforms.tileMap.value, L.node(L.minZ, 3, 1)); mat.transparent = true;
         const o = new w.earth.constructor(w.earth.geometry, mat); o.frustumCulled = false; L.group.add(o);
         const hid = []; for (let p = o; p; p = p.parent) if (!p.visible) { hid.push(p); p.visible = true; }
@@ -287,20 +287,20 @@ if (bolum(3)) {
   {
     const ready = () => page.waitForFunction(() => window.LS19.ui.design && document.querySelector('#loading').style.display !== 'flex' && !/Tasarlanıyor/.test(document.querySelector('#aySum-gorev').textContent), null, { timeout: 280000 });
     await page.selectOption('#cfgMoonSite', 'A15'); await page.click('#btnDesign'); await page.waitForTimeout(500); await ready();
-    const okA15 = await page.waitForFunction(() => window.LS19.world.moonSite && window.LS19.world.moonSite.id === 'A15' && window.LS19.world.terrainReady, null, { timeout: 280000 }).then(() => true, () => false);
-    const st = await page.evaluate(() => { const W = window.LS19.world, d = W.moonU.siteDir.value, m = W.moonSite, sp = W.terrainSite, c = m.me.map((x) => x * m.r);
+    const okA15 = await page.waitForFunction(() => window.LS19.world.arazi.site && window.LS19.world.arazi.site.id === 'A15' && window.LS19.world.arazi.hazir, null, { timeout: 280000 }).then(() => true, () => false);
+    const st = await page.evaluate(() => { const W = window.LS19.world, d = W.moonU.siteDir.value, m = W.arazi.site, sp = W.arazi.konum, c = m.me.map((x) => x * m.r);
       return { id: m.id, design: window.LS19.ui.design.MOONSITE, dirErr: Math.hypot(d.x - m.me[0], d.y - m.me[1], d.z - m.me[2]), patchKm: Math.hypot(sp[0] - c[0], sp[1] - c[1], sp[2] - c[2]), info: document.querySelector('#moonSiteInfo').textContent, label: document.querySelector('.lbl-site').textContent }; });
     check('iniş yeri Apollo 15: tasarım MOONSITE taşır, küredeki delik yönü ve arazi yaması o yerde (< 1 km), yarıçap kaynağı ve etiket gösterilir', okA15 && st.design === 'A15' && st.dirErr < 1e-9 && st.patchKm < 1 && /1\.?735,36 km/.test(st.info) && /küresel doku/.test(st.info) && /Apollo 15/.test(st.label), JSON.stringify(st));
     await page.selectOption('#cfgMoonSite', 'A11'); await page.click('#btnDesign'); await page.waitForTimeout(500); await ready();
-    const okA11 = await page.waitForFunction(() => window.LS19.world.moonSite.id === 'A11' && window.LS19.world.terrainReady && !window.LS19.ui.design.MOONSITE, null, { timeout: 280000 }).then(() => true, () => false);
+    const okA11 = await page.waitForFunction(() => window.LS19.world.arazi.site.id === 'A11' && window.LS19.world.arazi.hazir && !window.LS19.ui.design.MOONSITE, null, { timeout: 280000 }).then(() => true, () => false);
     check('Apollo 11\'e dönünce delik, yama ve tasarım yeniden Huzur Denizi\'nde (varsayılan tasarıma alan yazılmaz)', okA11);
     // APOLLO11 profili × Apollo 16, 13 Ekim 2026 → ilk uygun aydınlanma penceresi 13 Kasım 2026 fırlatması (eskiden yakınsamaz, Aralık'a kayardı); pencere yinelemesi: test_moonsite.js
     await page.selectOption('#cfgProfile', 'APOLLO11'); await page.selectOption('#cfgMoonSite', 'A16'); await page.fill('#dateInput', '2026-10-13'); await page.click('#btnDesign');
-    const okA16 = await page.waitForFunction(() => window.LS19.ui.design && window.LS19.ui.design.MOONSITE === 'A16' && window.LS19.world.moonSite.id === 'A16', null, { timeout: 280000 }).then(() => true, () => false);
+    const okA16 = await page.waitForFunction(() => window.LS19.ui.design && window.LS19.ui.design.MOONSITE === 'A16' && window.LS19.world.arazi.site.id === 'A16', null, { timeout: 280000 }).then(() => true, () => false);
     const a16 = await page.evaluate(() => ({ sum: document.querySelector('#aySum-gorev').textContent, log: [...document.querySelectorAll('#designLog li')].map((l) => l.textContent).join(' | '), launch: window.LS19.ui.design.LAUNCH.t_launch }));
     check('Apollo 16 (APOLLO11 profili, 13 Ekim 2026): Tasarla ilk uygun pencereyi yinelemeden kurar, Görev özeti istenen günü değil gerçek fırlatma tarihini (13 Kasım) gösterir', okA16 && !/sonraki pencere deneniyor/.test(a16.log) && /13 Kas 2026/.test(a16.sum), a16.sum);
     await page.selectOption('#cfgMoonSite', 'A11'); await page.selectOption('#cfgProfile', 'APOLLO'); await page.click('#btnDesign');
-    await page.waitForFunction(() => window.LS19.ui.design && !window.LS19.ui.design.MOONSITE && window.LS19.world.moonSite.id === 'A11', null, { timeout: 280000 });
+    await page.waitForFunction(() => window.LS19.ui.design && !window.LS19.ui.design.MOONSITE && window.LS19.world.arazi.site.id === 'A11', null, { timeout: 280000 });
     await page.selectOption('#cfgProfile', 'L2');
     const free = await page.evaluate(() => [...document.querySelectorAll('#cfgMoonSite option')].every((o) => !o.disabled));
     await page.selectOption('#cfgProfile', 'APOLLO');
@@ -471,7 +471,7 @@ if (bolum(10)) {
 // ================================================================= Ay görevi bağlantısı: başka bir tarayıcıda açılınca aynı görev (iniş yeri, roket, araç, güdüm)
 if (bolum(11)) {
   const { ctx, page, errors } = await open({ viewport: { width: 1280, height: 800 } }, '?sats=0&ast=0&mode=lab&exp=ay&date=2026-10-13&profile=APOLLO&yer=A15&roket=SATURN_V&arac=one&gudum=zem');
-  const okL = await page.waitForFunction(() => window.LS19.ui.design && window.LS19.ui.design.MOONSITE === 'A15' && window.LS19.world.moonSite.id === 'A15' && document.querySelector('#loading').style.display === 'none', null, { timeout: 400000 }).then(() => true, () => false);
+  const okL = await page.waitForFunction(() => window.LS19.ui.design && window.LS19.ui.design.MOONSITE === 'A15' && window.LS19.world.arazi.site.id === 'A15' && document.querySelector('#loading').style.display === 'none', null, { timeout: 400000 }).then(() => true, () => false);
   const st = await page.evaluate(() => ({ site: window.LS19.ui.design.MOONSITE, rocket: window.LS19.ui.design.STAGES[0].rocket, nSt: window.LS19.ui.design.STAGES.length, sel: document.querySelector('#cfgMoonSite').value,
     veh: document.querySelector('#tab-arac [data-vehicle="one"]').classList.contains('on'), land: document.querySelector('#tab-arac [data-landing="zem"]').classList.contains('on'), q: Object.fromEntries(new URLSearchParams(window.__adres())) }));
   check('bağlantı açılışta uygulanır: Apollo 15, Saturn V, tek kademe, ZEM/ZEV; adres aynı anahtarları geri yazar', okL && st.site === 'A15' && st.rocket === 'SATURN_V' && st.sel === 'A15' && st.veh && st.land
