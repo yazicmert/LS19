@@ -1,9 +1,9 @@
-// Yüzey parçalarının indirilmesi (tiles.js'ten ayrıldı; TileLayer'a karıştırılır): öncelikli kuyruk, adreslerin denenmesi, çözme.
+// Yüzey parçalarının indirilmesi (yuzey3b/karo.js'ten ayrıldı; TileLayer'a karıştırılır): öncelikli kuyruk, adreslerin denenmesi, çözme.
 // Bozuk ağ: yanıt vermeyen istek TIMEOUT_MS sonra bırakılır · başarısız parça artan aralıkla yeniden denenir (RETRY: 15 sn … 5 dk; 404 = parça yok: hemen en
 // uzunu) · art arda DOWN_N başarısızlıkta sunucu "erişilemiyor" sayılır: katman bekler, sonra tek istekle yoklar; yanıt gelince ya da bağlantı dönünce sürer.
 import * as THREE from 'three';
-import { bitmapSupported } from './temel3b/index.js';
-import { karoBellek } from './karobellek.js';
+import { bitmapSupported } from '../temel3b/index.js';
+import { karoBellek } from '../karobellek.js';
 
 const STALE_MS = 2500, KUYRUK_MS = 6000;                 // bu kadar süredir istenmeyen sürmekteki / bekleyen istek bırakılır
 const CACHE_NAME = 'ls19-yuzey-v1';                      // 'ls19-tiles-v1' olamaz: kalkış zemini (kalkis3b/zemin.js) o adı eski önbellek diye siler

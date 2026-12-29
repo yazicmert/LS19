@@ -12,10 +12,9 @@ import { SkyView } from './skyview.js';
 import { SurfaceView } from './surfaceview.js';
 import { SceneLoad } from './sceneload.js';
 import { SceneWarm } from './scenewarm.js';
-import { SceneBuild, ATM_R } from './scenebuild.js';
+import { SceneBuild, ATM_R, yerAdi } from './scenebuild.js';
 import { Arac } from './arac3b/index.js';
-import { SiteTerrain } from './siteterrain.js';
-import { EarthLive } from './earthlive.js';
+import { InisArazisi, CanliDunya } from './yuzey3b/index.js';
 import { SceneLines, yeniIz } from './scenelines.js';
 import { SceneLabels } from './scenelabels.js';
 import { SceneLight } from './scenelight.js';
@@ -76,6 +75,7 @@ export class World {
     this.attQ = null;                // görüntülenen araç yönelimi (THREE.Quaternion): fizik motorundan gelir (durum x.q)
     this.arac = new Arac(this.scene, { gunesI: SUN_I, isit: (L) => this.warm(L) });
     this.kalkis = new Kalkis(this);
+    this.arazi = new InisArazisi(this.scene, E.R_M); this.canli = new CanliDunya(this.renderer);
     this.camBlend = null;            // otomatik kamera geçişi harmanı (yakın kipler arası)
     this.ready = false;
     this.cine = { on: false, lines: false, rig: null };        // sinematik kip (cinema.js yönetir): rig(x, info, world) → kamera pozu; lines: iz çizgileri görünsün
@@ -99,6 +99,11 @@ export class World {
   resetDynamic() {
     this.embT = null; this.plT = null; this.embRef = null; this.moonPathT = null; this.attQ = null;
     this.arac.sifirla();
+  }
+  // Ay iniş yeri: arazi, küredeki delik ve işaretçinin adı
+  setMoonSite(site) {
+    if (this.labels.site) this.labels.site.textContent = yerAdi(site);
+    return this.arazi.yerSec(site);
   }
   // tasarım: halo profilinde referans halo yörüngesini (Ay'a göre) örnekle
   setDesign(D) {
@@ -149,7 +154,7 @@ export class World {
     this.ay.duzeyle(this.bakis());
     if (this.texUp && !this.texUp.moon && this.moon.position.length() < 40 * E.R_M) this.upgradeTextures('moon');          // Ay'a yaklaşıldı (~70.000 km): tam çözünürlük
     this.updateTiles();
-    if (this.terrainReady) this.placeTerrain(rm, Mme, eye, rel, sun);
+    this.arazi.yerlestir({ rm, Mme, eye, sun, rel, q: this.moon.quaternion, aydinlik: this.eclipse });
     return { eye, rel, sd };
   }
   // küre ayrıntı düzeyinin ölçütü (gezegen3b/kure.js)
@@ -255,5 +260,4 @@ export class World {
     this.trailLineE.visible = this.trailLineM.visible = this.trailLineE.visible && !!this.cine.lines;            // kalkışta ve yüzeyde yine gizli
   }
 }
-mixin(World, AscentPose, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, SiteTerrain,
-  EarthLive, SceneLines, SceneLabels, SceneLight);
+mixin(World, AscentPose, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, SceneLines, SceneLabels, SceneLight);

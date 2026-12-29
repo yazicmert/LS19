@@ -28,7 +28,7 @@ export class SceneWarm {
     this.isikDengele();
     const r = this.renderer, gl = r.getContext(), was = r.debug.checkShaderErrors;
     // bindirme parçalarının (WELD/HLS, Kaguya) saydam geçiş programları da: derleme boyunca sahnede görünmez boyutta bir mesh; malzeme atılmaz (program önbellekte kalır)
-    const warm = [this.earthWeld, this.earthHls, this.moonTiles2].filter((L) => L && L.overlay).map((L) => gorunmezMesh(L.warmMaterial()));
+    const warm = this.yuzey.isinacak().map(gorunmezMesh);
     for (const o of warm) this.scene.add(o);
     this.warmMats = warm.map((o) => o.material);
     try {

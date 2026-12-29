@@ -53,10 +53,10 @@ export const FS_EARTH = /* glsl */`
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D dayMap, nightMap, cloudMap, specMap, normalMap, tileMap; uniform vec3 sunDir; uniform float sunI; uniform float useTile, tileKind;
 uniform float pikselAci;                                                                 // bir pikselin açısı (rad): Landsat kaplaması uzaklıkla söner (surfaceview.js; 0: sönmez)
-uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (tiles.js): ata parça (ya da taban doku) → yeni parça
+uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (yuzey3b/karo.js): ata parça (ya da taban doku) → yeni parça
 uniform float cloudOn;                                                                    // bulut dokusu sonradan gelince 0 → 1 (sceneload.js startClouds)
-uniform sampler2D realMap; uniform float useReal;                                       // görev gününün gerçek renk mozaiği (bulutlar.js; 0: durağan bulut dokusu)
-uniform sampler2D seasonMap; uniform float useSeason;                                   // görev döneminin kara rengi (mevsim.js): log2 oranı, A = geçerlilik
+uniform sampler2D realMap; uniform float useReal;                                       // görev gününün gerçek renk mozaiği (yuzey3b/bulutlar.js; 0: durağan bulut dokusu)
+uniform sampler2D seasonMap; uniform float useSeason;                                   // görev döneminin kara rengi (yuzey3b/mevsim.js): log2 oranı, A = geçerlilik
 varying vec2 vUvT;
 varying vec3 vN; varying vec3 vE; varying vec3 vPos; varying vec2 vUv; varying vec3 vLocal;
 ${GLSL_NOISE}
@@ -107,7 +107,7 @@ void main() {
   }
   // Landsat (tileKind 1) kare kenarıyla kesilmesin; seyreldiği yerde alttaki Blue Marble görünür:
   //  açık deniz: Landsat'ta koyu lacivert, çekim şeritli ve kare kare eksik. Sığlık ve resif (yeşil bandı parlak) ile kıyı kalır
-  //  uzaklık: parçalar piksel ≈0,54 km'yi geçince istenmez (tiles.js visit: 0,489 / 0,9); oraya varmadan söner
+  //  uzaklık: parçalar piksel ≈0,54 km'yi geçince istenmez (yuzey3b/karo.js visit: 0,489 / 0,9); oraya varmadan söner
   float ort = 1.0;
   if (useTile > 0.5 && tileKind > 0.5 && tileKind < 1.5) {
     // su maskesi ≈5 km'lik: kıyı şeridinde Landsat kalır (Blue Marble'ın koyu kıyı çizgisi örtülür, boğazlar net), açığa doğru söner; ormanlık küçük adalar (mavi < yeşil) kalır
@@ -186,7 +186,7 @@ export const FS_MOON = /* glsl */`
 uniform sampler2D colorMap, normalMap, tileMap; uniform vec3 sunDir, earthDir; uniform float earthLit; uniform float sunI, holeCos, albScale, useTile, tileAlpha, latCut, tilePull, pikselAci; uniform vec3 siteDir;
 // tek ve sürekli düzeltme haritası (tools/ay_kazanc.py) · parçanın R/G kanalı · parçanın çizildiği en iri piksel (km)
 uniform sampler2D kazancMap; uniform vec2 kazancKanal; uniform float parcaKm;
-uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (tiles.js)
+uniform sampler2D parentMap; uniform vec4 pXf; uniform float pHas, tileFade;          // parça geçişi (yuzey3b/karo.js)
 uniform sampler2D heightMap; uniform vec2 hSize; uniform float radius, useHeight;       // LOLA yükseklik alanı (VS_BODY ile aynı): kabartma gölgesi
 varying vec2 vUvT;
 varying vec3 vN; varying vec3 vE; varying vec3 vPos; varying vec2 vUv; varying vec3 vLocal;

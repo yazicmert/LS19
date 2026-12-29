@@ -2,8 +2,8 @@
 // Dünya: NASA GIBS (Blue Marble + kabartma + deniz tabanı, ≈490 m/piksel) · Ay: NASA Trek (LRO WAC mozaiği, ≈83 m/piksel). Her ikisi de kamu malı,
 // tarayıcıdan doğrudan (CORS açık). Taban küre (8K doku) uzaktan yeter; kamera yaklaştıkça yalnız görünen bölgenin daha ince parçaları iner.
 // Her parça, taban küreyle aynı gölgelendiriciyi kullanan küçük bir küre dilimidir (aynı ışık, bulut, gece ışıkları, gölge, kabartma).
-// Katmanın kendisi ve belleği burada; ızgara ve geometri tilegrid.js, gereken parçaların seçimi tileselect.js, çizime açma ve geçiş tiledraw.js,
-// indirme (öncelik, yeniden deneme) tilefetch.js.
+// Katmanın kendisi ve belleği burada; ızgara ve geometri yuzey3b/karoag.js, gereken parçaların seçimi yuzey3b/karosec.js, çizime açma ve geçiş yuzey3b/karociz.js,
+// indirme (öncelik, yeniden deneme) yuzey3b/karoindir.js.
 //
 // Hız: parçalar Cache API'de saklanır (ikinci ziyarette ağ yok) · indirme + çözme ana iş parçacığı dışında (fetch + createImageBitmap) ·
 // yakından uzağa öncelik; her parça için iki seviye üst ata da hemen istenir (önce bulanık, sonra net, boşluk yok) ·
@@ -15,15 +15,15 @@
 // açılır (yamalı bohça görünmesin) · öncelik ekran merkezine yakınlıkla da ağırlıklanır (bakılan yer önce netleşir) · busy: GPU'ya yükleme/geçiş sürüyor
 // (uyarlanır çözünürlük bu karelerdeki kısa takılmaları "yavaş sahne" sanıp çözünürlüğü düşürmesin: app.js → perfgov.js).
 import * as THREE from 'three';
-import { mixin } from './mixin.js';
-import { SCHEMES, parcaDugumu, tileGeometry } from './tilegrid.js';
-import { TileSelect, LOOKAHEAD } from './tileselect.js';
-import { TileDraw } from './tiledraw.js';
-import { TileFetch, closeBitmap } from './tilefetch.js';
+import { mixin } from '../mixin.js';
+import { SCHEMES, parcaDugumu, tileGeometry } from './karoag.js';
+import { TileSelect, LOOKAHEAD } from './karosec.js';
+import { TileDraw } from './karociz.js';
+import { TileFetch, closeBitmap } from './karoindir.js';
 
-export { merkezEnlem, parentXf, shellLift } from './tilegrid.js';
-export { FADE_MS } from './tiledraw.js';
-export { RETRY, TIMEOUT_MS, DOWN_N } from './tilefetch.js';
+export { merkezEnlem, parentXf, shellLift } from './karoag.js';
+export { FADE_MS } from './karociz.js';
+export { RETRY, TIMEOUT_MS, DOWN_N } from './karoindir.js';
 export const RELEASE_MS = 30000;
 
 const onceliksiz = (n) => n.dist * 4 + 1e4;               // önceden istenen parça: en düşük öncelik
@@ -59,7 +59,7 @@ export class TileLayer {
   }
   geometry(n) { return tileGeometry(this, n); }
   up(n) { return n.z > this.minZ ? this.node(n.z - 1, n.x >> 1, n.y >> 1) : null; }
-  // bindirme katmanının saydam geçiş malzemesi (tiledraw.js gecisSur: ata parçası yokken transparent = true): World.precompile açılışta derlesin diye.
+  // bindirme katmanının saydam geçiş malzemesi (yuzey3b/karociz.js gecisSur: ata parçası yokken transparent = true): World.precompile açılışta derlesin diye.
   // Saydamlık program anahtarını değiştirir (three: opaque); yoksa ilk parça solarken büyük gövde gölgelendiricisi çizim karesinde derlenirdi.
   warmMaterial() {
     const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true;

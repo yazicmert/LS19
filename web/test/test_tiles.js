@@ -1,4 +1,4 @@
-// Parça akışının akıcılığı (tiles.js) ve uyarlanır çözünürlükle bağlantısı (Node 20+): cd web && node test/test_tiles.js
+// Parça akışının akıcılığı (yuzey3b/karo.js) ve uyarlanır çözünürlükle bağlantısı (Node 20+): cd web && node test/test_tiles.js
 //  1) parentXf: çocuk parçanın uvT'si atanın uvT'sinde aynı boylam/enleme düşer (geçişte ata dokusu doğru yerden örneklenir), tüm şemalarda
 //  2) promote: kare bütçesi korunur; aynı atanın kardeşleri birlikte açılır (yamalı görüntü yok), bütçe en çok 3 aşılır
 //  3) perfgov: busy karelerde ölçüm yapılmaz (akış takılması çözünürlüğü düşürmez); floorRatio tabanı (2 → 1,5)
@@ -11,7 +11,7 @@ import { sceneSrc, tilesSrc } from './scenesrc.js';
 import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { TileLayer, parentXf, FADE_MS, merkezEnlem, shellLift, RELEASE_MS, TIMEOUT_MS } = await import('../js/tiles.js');
+const { TileLayer, parentXf, FADE_MS, merkezEnlem, shellLift, RELEASE_MS, TIMEOUT_MS } = await import('../js/yuzey3b/karo.js');
 const { ecfFromGeodetic, WGS84_F } = await import('../js/geo.js');
 const { PixelGovernor, floorRatio } = await import('../js/perfgov.js');
 
@@ -68,7 +68,7 @@ for (const [scheme, ts, minZ] of [['gibs', 512, 3], ['eq', 256, 4]]) {
   check('Dünya ve Ay gölgelendiricileri geçiş değişkenlerini bildirir', decl === 2);
   check('taban malzemeler (eu, mu) varsayılanları taşır (eksik uniform çizimi bozmasın)', (sc.match(/pHas: \{ value: 0 \}, tileFade: \{ value: 1 \}/g) || []).length === 2);
   check('kaplama katmanları (Landsat, HLS, Kaguya) overlay: atası yoksa saydamlıkla belirir', (sc.match(/overlay: true/g) || []).length === 3);
-  check('app.js: taban floorRatio, busy bilgisi governor\'a gider', /min: floorRatio\(world\.prMax\)/.test(app) && /gov\.tick\(dtMs, now, !!world\.tilesBusy \|\| kareHizi\.seyrek\)/.test(app) && /this\.tilesBusy = busy/.test(sc));
+  check('app.js: taban floorRatio, busy bilgisi governor\'a gider', /min: floorRatio\(world\.prMax\)/.test(app) && /gov\.tick\(dtMs, now, !!world\.tilesBusy \|\| kareHizi\.seyrek\)/.test(app) && /this\.tilesBusy = this\.yuzey\.mesgul/.test(sc));
 }
 
 // ---------------------------------------------------------------- 5) yer: harita enlemi, kabuklar, kapsam
@@ -165,7 +165,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   check('güncel uydu görüntüsüne (HLS) mevsim oranı uygulanmaz', /if \(useTile < 0\.5 \|\| tileKind < 1\.5\) day = seasonal\(vUv, day, landE\);/.test(fs1));
   // app.js goruntuGunu: canlı saatte gün değişince, motor değişince ister; her vuruşta istemez
   const src = app.slice(app.indexOf('const GUN_BEKLE'), app.indexOf('const camStore = {')), ist = [], S = { MODE: 'sky', DESIGN: { LAUNCH: { t_launch: Date.UTC(2026, 9, 13, 12) } } }; let simdi = Date.UTC(2026, 11, 24, 12), saat = 0;
-  let merkez = false; const f = new Function('S', 'clock', 'E', 'world', 'performance', 'merkezde', src + '; return { ac: () => { goruntuAcik = true; goruntuGunu(true); }, vur: () => goruntuGunu() };')(S, { nowMs: () => simdi }, { utcMsFromT: (x) => x }, { setRealClouds: async (ms) => { ist.push(new Date(ms).toISOString().slice(0, 10)); }, setSeason: async () => {} }, { now: () => saat }, () => merkez);
+  let merkez = false; const f = new Function('S', 'clock', 'E', 'world', 'performance', 'merkezde', src + '; return { ac: () => { goruntuAcik = true; goruntuGunu(true); }, vur: () => goruntuGunu() };')(S, { nowMs: () => simdi }, { utcMsFromT: (x) => x }, { canli: { setRealClouds: async (ms) => { ist.push(new Date(ms).toISOString().slice(0, 10)); }, setSeason: async () => {} } }, { now: () => saat }, () => merkez);
   const dur = () => { for (let i = 0; i < 12; i++) { saat += 200; f.vur(); } };                  // gün 2 sn aynı kalınca istenir
   f.vur(); const once = ist.length; f.ac(); for (let i = 0; i < 50; i++) { simdi += 200; f.vur(); } const bir = ist.length; simdi = Date.UTC(2026, 11, 25, 3); dur(); const erken = ist.length; simdi = Date.UTC(2026, 11, 25, 5); dur(); S.MODE = 'mission'; f.vur(); f.vur(); S.MODE = 'sky'; f.vur();
   check('açılışta görüntü isteği adresin görünümü uygulandıktan sonra (yoksa kalkış gününün görüntüsü boşuna iner)', app.indexOf('goruntuAcik = true; goruntuGunu(true);') > app.indexOf('urlApplied = true; applyUrlParams();'));

@@ -28,7 +28,7 @@ export async function bulutMozaigi(gun, seviye = 3, { signal, now = Date.now() }
   if (a.cv || !a.yanit || gun !== bulutGunu(NaN, now)) return a.cv;
   return (await gunMozaigi(oncekiGun(gun), seviye, signal)).cv;
 }
-// GIBS parçası, süre sınırlı (yanıtsız sunucu işi sonsuza dek bekletmesin): { blob } (yoksa null); ağ hatası ve süre dolması fırlatır. mevsim.js de kullanır
+// GIBS parçası, süre sınırlı (yanıtsız sunucu işi sonsuza dek bekletmesin): { blob } (yoksa null); ağ hatası ve süre dolması fırlatır. yuzey3b/mevsim.js de kullanır
 export async function parca(url, signal) {
   const c = new AbortController(), dur = () => c.abort(), z = setTimeout(dur, SURE);
   if (signal) { if (signal.aborted) dur(); else signal.addEventListener('abort', dur); }

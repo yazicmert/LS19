@@ -1,4 +1,4 @@
-// Bu bakışta hangi yüzey parçaları gerekli (tiles.js'ten ayrıldı; TileLayer'a karıştırılır): kuadağacı kameradan görünen ve ekranda yeterli
+// Bu bakışta hangi yüzey parçaları gerekli (yuzey3b/karo.js'ten ayrıldı; TileLayer'a karıştırılır): kuadağacı kameradan görünen ve ekranda yeterli
 // ayrıntıyı veren yapraklara dek gezer; her yaprak için çizilecek parçayı (kendisi ya da en yakın hazır atası) seçer, eksikleri ister.
 import * as THREE from 'three';
 

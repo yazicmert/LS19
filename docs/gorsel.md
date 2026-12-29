@@ -24,7 +24,7 @@ Aynı yürüyüş gece yüzünde de yapılır: Güneş ufkun altındayken yalnı
 
 ## 3. Görev gününün bulutları
 
-**Kaynak:** NASA GIBS, `VIIRS_NOAA20_CorrectedReflectance_TrueColor` (kamu malı). Görevin kalkış günü kullanılır; gün bugün ya da gelecekteyse dün kullanılır, çünkü günlük mozaik ertesi gün tamamlanır. `web/js/bulutlar.js` 512 px parçaları birleştirir:
+**Kaynak:** NASA GIBS, `VIIRS_NOAA20_CorrectedReflectance_TrueColor` (kamu malı). Görevin kalkış günü kullanılır; gün bugün ya da gelecekteyse dün kullanılır, çünkü günlük mozaik ertesi gün tamamlanır. `web/js/yuzey3b/bulutlar.js` 512 px parçaları birleştirir:
 
 - masaüstünde seviye 3: 10 × 5 parça, 5120 × 2560;
 - düşük bellekte seviye 2: 2560 × 1280.
@@ -97,8 +97,8 @@ Güneş diskini Dünya ya da Ay örttükçe parlama söner; yumuşak kenar, Gün
 | Dosya | İş |
 | --- | --- |
 | `web/js/gezegen3b/bodyshaders.js` | `FS_ATM`, `FS_EARTH` (bulut maskesi, bulut gölgesi, mevsim), `FS_MOON` (kabartma gölgesi, Dünya ışığı, dolunay parlaması), `earthshine()` |
-| `web/js/bulutlar.js` | görev gününün VIIRS mozaiği |
-| `web/js/mevsim.js`, `web/js/mevsimworker.js` | mevsim dönemleri, oran hesabı (iş parçacığı) |
+| `web/js/yuzey3b/bulutlar.js` | görev gününün VIIRS mozaiği |
+| `web/js/yuzey3b/mevsim.js`, `web/js/yuzey3b/mevsimwork.js` | mevsim dönemleri, oran hesabı (iş parçacığı) |
 | `web/js/pozlama.js` | pozlama ölçümü, uyarlama, Güneş görünürlüğü |
 | `web/js/etki3b/film.js` | mercek parlaması geçişi |
 | `web/js/scene.js` | `setRealClouds`, `setSeason`, `seasonBase`, `meterFrame` |

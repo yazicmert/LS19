@@ -40,16 +40,20 @@ check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit se�
 
 // 3) yüzey
 {
-  const { SurfaceView } = await import('../js/surfaceview.js'), pT = SurfaceView.prototype ? SurfaceView.prototype.placeTerrain : SurfaceView.placeTerrain, E = await import('../js/engine.js');
-  const kur = (uzak, sun, eclipse) => { const W = { terrainSite: [E.R_M, 0, 0], terrain: { position: {}, quaternion: { copy() {} }, visible: true }, moon: { quaternion: {} }, moonU: { holeCos: { value: 0.99 } }, holeCos0: 0.99, eclipse, siteImage: { update() {}, uniforms: { siteYukari: { value: new THREE.Vector3() } } } };
-    pT.call(W, [0, 0, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [E.R_M + uzak, 0, 0], () => {}, sun); return W.terrain.visible === (W.moonU.holeCos.value < 1) && W.terrain.visible; };
+  const { InisArazisi } = await import('../js/yuzey3b/index.js'), E = await import('../js/engine.js');
+  const kur = (uzak, sun, aydinlik) => {
+    const A = new InisArazisi(null, E.R_M), mu = { holeCos: { value: 0.99 } };
+    Object.assign(A, { hazir: true, delik: 0.99, konum: [E.R_M, 0, 0], mu, ag: { position: {}, quaternion: { copy() {} }, visible: true }, goruntu: { update() {}, uniforms: { siteYukari: { value: new THREE.Vector3() } } } });
+    A.yerlestir({ rm: [0, 0, 0], Mme: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], eye: [E.R_M + uzak, 0, 0], sun, rel() {}, q: null, aydinlik });
+    return A.ag.visible === (mu.holeCos.value < 1) && A.ag.visible;
+  };
   const G = [1.5e8, 0, 0], K = [-1.5e8, 0, 0];
   check('iniş arazisi: yakında gündüz çizilir, uzakta (≥120 km) aynı görüntülü küreye bırakılır; araç tutulmada ya da iniş yeri geceyken da küreye; çok yakında hep çizilir', kur(100, G, 1) === true && kur(3000, G, 1) === false && kur(100, G, 0) === false && kur(100, K, 1) === false && kur(20, K, 0) === true);
 }
 check('yüzey karosu saydamken atmosferden önce çizilir, bitince eski sırasına döner', /m\.renderOrder = tr \? -1 : 1/.test(tilesSrc()) && /transparent = false; m\.renderOrder = 1/.test(tilesSrc()));
 const { Gezegen } = await import('../js/gezegen3b/index.js'), venus = new Gezegen(new THREE.Scene(), 2); venus.goster(true, 50); const acikken = venus.mesh.visible && venus.atm.visible; venus.goster(false, 50);
 check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(skySrc()) && /if \(pl\.govde\) pl\.govde\.goster\(on, pl\.appR\)/.test(skySrc()) && acikken && !venus.mesh.visible && !venus.atm.visible);
-check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.earthU\.useReal\.value = 0/.test(oku('js/earthlive.js')) && (await import('../js/bulutlar.js')).ILK_GUN === '2018-01-05');
+check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.eu\.useReal\.value = 0/.test(oku('js/yuzey3b/canlidunya.js')) && (await import('../js/yuzey3b/bulutlar.js')).ILK_GUN === '2018-01-05');
 
 // 4) kalkış: ekip kolu ve kule hiçbir roketin gövdesine girmez
 {

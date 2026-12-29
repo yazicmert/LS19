@@ -117,7 +117,7 @@ function dims(file) {
   const getErr = (tl.match(/gl\.getError\(\)/g) || []).length;
   check('texload: eşzamanlı gl.getError (GPU kuyruğunu bekler) yalnız ilk R8 denetiminde ve bantlı yüklemenin sonunda (çit beklendikten sonra) bir kez; öteki yüklemeler beklemeden', getErr === 3 && (tl.match(/const err = gl\.getError\(\);/g) || []).length === 1 && /if \(idle && BANDED && t\.isCompressedTexture\)/.test(tl) && /const probe = t\.format === THREE\.RedFormat && r8 === null;/.test(tl) && /if \(probe\) drain\(\);/.test(tl), `${getErr} çağrı`);
   check('texload: düşük bellek katmanı üç yolda da çalışır: resize destekli bitmap, resize\'ı yok sayan tarayıcı (tuvalle küçült), <img> yedek yolu (tuvalle küçült)', /opt\.resizeWidth = want\[0\]/.test(tl) && /bm\.width !== want\[0\] \|\| bm\.height !== want\[1\]/.test(tl) && /downscale\(bm, want\[0\], want\[1\]\)/.test(tl) && /downscale\(img, s\.lo\[0\], s\.lo\[1\]\)/.test(tl) && /decodeImage\(blob, s, lowmem\)/.test(tl));
-  check('tiles: parça çözme de aynı flipY yoklamasını kullanır (flipY\'yi yok sayan tarayıcıda parçalar ters çıkmasın); yoklama başarısızsa <img> yolu', /import \{ bitmapSupported \} from '\.\/temel3b\/index\.js'/.test(tiles) && /if \(await bitmapSupported\(\)\)/.test(tiles) && /t\.flipY = true; return t;/.test(tiles));
+  check('tiles: parça çözme de aynı flipY yoklamasını kullanır (flipY\'yi yok sayan tarayıcıda parçalar ters çıkmasın); yoklama başarısızsa <img> yolu', /import \{ bitmapSupported \} from '\.\.\/temel3b\/index\.js'/.test(tiles) && /if \(await bitmapSupported\(\)\)/.test(tiles) && /t\.flipY = true; return t;/.test(tiles));
   check('bağlam kaybı: 30 sn içinde ikinci kayıpta yenileme yok; onContextProblem ile kullanıcıya "sayfayı yenile" bildirilir (sessiz bozulma yok)', /else if \(this\.onContextProblem\) this\.onContextProblem\(\)/.test(sc) && /world\.onContextProblem = \(\) => \{/.test(appSrc()) && /Sayfayı yenile/.test(appSrc()));
   check('texload: yükleme boyutları userData.size\'da saklanır (kapatılan bitmap\'te image.width 0 olur)', /userData\.size = \[w, h\]/.test(tl) && /userData\.size/.test(sc) && !/A\.mh\.image/.test(sc));
   check('texload: nearest/mip ayarı yükleme öncesi (finish) yapılır; build() sonradan değiştirmez', /nearest\) \{ t\.magFilter = t\.minFilter = THREE\.NearestFilter; t\.generateMipmaps = false/.test(tl) && !/A\.mh\.(magFilter|minFilter|generateMipmaps|flipY)/.test(sc));
@@ -125,7 +125,7 @@ function dims(file) {
   check('World.load: dokular (her cihazda önce küçük dosyalar), arazi verisi ve modeller birlikte iner; derleme ardından ready', /Promise\.all\(\[loadTextures\(this\.renderer, base, \{ specs: first, lowmem: true, conc: lowmem \? 2 : 3, tick \}\)/.test(sc) && /this\.arac\.yukle\(base, \{ ertele: deferModels, tick \}\)\]\)/.test(sc) && /await this\.precompile\(\);[^]*this\.ready = true/.test(sc) && /first\.length \* 2 \+ \(deferModels \? 2 : 5\)/.test(sc));
   check('precompile: derleme sırasında checkShaderErrors kapalı (paralel derleme), sonra eski değer ve bağlama durumu denetimi; 10 sn zaman aşımı; eklenti yoksa eşzamanlı compile (uyarı yok)', /checkShaderErrors = false/.test(sc) && /finally \{ r\.debug\.checkShaderErrors = was;/.test(sc) && /LINK_STATUS/.test(sc) && /setTimeout\(res, 10000\)/.test(sc) && /extensions\.has\('KHR_parallel_shader_compile'\)/.test(sc) && /else r\.compile\(this\.scene, this\.camera\)/.test(sc));
   check('bağlam kaybı: webglcontextlost preventDefault; geri gelince bir kez yenile (30 sn içinde ikinci kayıpta döngü yok)', /webglcontextlost[^\n]*preventDefault/.test(sc) && /webglcontextrestored/.test(sc) && /ls19\.ctxReload/.test(sc) && /Date\.now\(\) - last > 30000/.test(sc));
-  check('precompile: bindirme katmanlarının saydam geçiş malzemesi (warmMaterial) de derlenir, sonra sahneden çıkarılır; malzeme atılmaz (warmMats)', /warmMaterial\(\) \{[^]*m\.transparent = true/.test(tiles) && /\[this\.earthWeld, this\.earthHls, this\.moonTiles2\][^\n]*L\.warmMaterial\(\)/.test(sc) && /this\.warmMats = warm\.map/.test(sc) && /for \(const o of warm\) \{ this\.scene\.remove\(o\); o\.geometry\.dispose\(\); \}/.test(sc));
+  check('precompile: bindirme katmanlarının saydam geçiş malzemesi (warmMaterial) de derlenir, sonra sahneden çıkarılır; malzeme atılmaz (warmMats)', /warmMaterial\(\) \{[^]*m\.transparent = true/.test(tiles) && /isinacak\(\) \{ return this\.katmanlar\.filter\(\(L\) => L\.overlay\)\.map\(\(L\) => L\.warmMaterial\(\)\)/.test(sc) && /this\.yuzey\.isinacak\(\)/.test(sc) && /this\.warmMats = warm\.map/.test(sc) && /for \(const o of warm\) \{ this\.scene\.remove\(o\); o\.geometry\.dispose\(\); \}/.test(sc));
   {
     const app = appSrc();
     check('app.js: görev motorunda ilk durum gelmeden sahne çizilmez (konumlanmamış ~2,2 M üçgen); yükleme örtüsü ilk gerçek kare GPU\'da bitince kalkar, durum gelmezse 1,5 sn sonra', /const placed = S\.MODE === 'sky' \? skyPlaced : ascent\.active \|\| !!S\.latest;/.test(app) && /function skyFrame\(ms, now, dt\) \{\s*skyPlaced = true;/.test(app) && /if \(!S\.designing && placed\) \{ world\.render\(\); staleCleared = false; \}/.test(app) && /else if \(S\.MODE === 'sky' && !placed && !staleCleared\) \{ world\.renderer\.clear\(\); staleCleared = true; \}/.test(app)
@@ -139,7 +139,7 @@ function dims(file) {
       && /function vekil\(o\) \{[^}]*new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)/.test(warm) && /vekil\(o\)[^]*r\.compileAsync\(tmp, this\.camera, this\.scene\)/.test(warmGovde) && !/debug\.checkShaderErrors =/.test(warmGovde));
   }
   check('tiles: bu karede istenen yaprağın dokusu açılırken hemen yüklenir (initTexture); öne bakan/ata parçalar tembel kalır (bellek); katmanlara çizici verilir', /W\.clear\(\); for \(const n of leaves\) W\.add\(n\.key\);/.test(tiles) && /if \(R && D && D\.has\(e\.n\.key\)\) R\.initTexture\(e\.tex\)/.test(tiles)
-    && /L\.renderer = this\.renderer;/.test(surfaceSrc()));
+    && /L\.renderer = renderer;/.test(surfaceSrc()));
   check('tiles: parça bitmap\'i GPU yüklemesinden sonra (onUpdate) ve atılırken kapatılır', /t\.onUpdate = \(\) => \{ t\.onUpdate = null; bm\.close\(\); \}/.test(tiles) && (tiles.match(/closeBitmap\(/g) || []).length >= 3);
 }
 
@@ -181,7 +181,7 @@ function dims(file) {
     /lowmem: false, conc: 1, priority: 'low', idle: true/.test(up) && /requestIdleCallback\(\(\) => res\(\), \{ timeout: 2000 \}\)/.test(rd('../js/temel3b/doku.js')) && /day: \[eu, 'dayMap'\][^\n]*mh: \[mu, 'heightMap'\]/.test(up) && /mu\.hSize\.value\.set\(\.\.\.t\.userData\.size\)/.test(up) &&
     /old\.dispose\(\)/.test(up) && /if \(!t\) continue;/.test(up) && /swap\(old, t\);/.test(up));
   check('yükseltme: eski doku sahnedeki her malzemede (özellikler ve uniform\'lar) yenisiyle değişir, sonra atılır (iniş arazisi Ay renk dokusunu map olarak kullanır)',
-    /this\.scene\.traverse\(/.test(up) && /if \(m\[k\] === old\) \{ m\[k\] = t; m\.needsUpdate = true; \}/.test(up) && /if \(u && u\.value === old\) u\.value = t;/.test(up) && up.indexOf('swap(old, t)') < up.indexOf('old.dispose()') && /map: mcol,/.test(sc));
+    /this\.scene\.traverse\(/.test(up) && /if \(m\[k\] === old\) \{ m\[k\] = t; m\.needsUpdate = true; \}/.test(up) && /if \(u && u\.value === old\) u\.value = t;/.test(up) && up.indexOf('swap(old, t)') < up.indexOf('old.dispose()') && /map: harita,/.test(sc) && /harita: mcol/.test(sc));
   check('yükseltme: her doku ekran kartına geçince ayrı karede devreye girer (üçü aynı karede girince o kare donuyordu)',
     /if \(kat === 2\) o\.hazir = \(k, t\) => this\.applyUpgrade\(\{ \[k\]: t \}, kat\);/.test(up) && /if \(kat !== 2\) this\.applyUpgrade\(T, kat\);/.test(up) && /hazir\(s\.key, t\); await nextFrame\(\); await nextFrame\(\);/.test(rd('../js/temel3b/doku.js')));
   // statik bulut dokusu: gerçek bulutlar gelirse tam çözünürlüklüsü indirilmez (davranış: sahte "this" ile; indirme isteği sayılır, doku inmez)
@@ -189,10 +189,10 @@ function dims(file) {
     const { register } = await import('node:module'); register('./importmap_loader.mjs', import.meta.url);
     const { World } = await import('../js/scene.js');
     const run = async (real, { early = true, never = false } = {}) => {
-      const calls = [], w = Object.assign(Object.create(World.prototype), { texUp: {}, renderer: null, base: '', earthU: { useReal: { value: 0 } }, texGetir: async (k) => { calls.push(k); return false; } });
+      const calls = [], w = Object.assign(Object.create(World.prototype), { texUp: {}, renderer: null, base: '', canli: {}, earthU: { useReal: { value: 0 } }, texGetir: async (k) => { calls.push(k); return false; } });
       const job = new Promise((r) => setTimeout(() => { if (real) w.earthU.useReal.value = 1; r(real); }, 30));
-      if (!never && early) w.realP = job;
-      if (!never && !early) setTimeout(() => { w.realP = job; }, 10);
+      if (!never && early) w.canli.realP = job;
+      if (!never && !early) setTimeout(() => { w.canli.realP = job; }, 10);
       w.realCloudsSettled = (ms) => World.prototype.realCloudsSettled.call(w, never ? 50 : ms);
       await World.prototype.upgradeTextures.call(w, 'earth');
       return { n: calls.length, skipped: !!w.texUp.cloudsSkipped, done: w.texUp.earth };
@@ -200,7 +200,7 @@ function dims(file) {
     const a = await run(true), b = await run(false), c = await run(true, { early: false }), d = await run(false, { never: true });
     check('statik bulut: gündüz/gece/yıldız önce; bulut en sonda ve gerçek bulutlar gelirse hiç indirilmez (tek uygulama); gelmezse, sonradan istenip gelmezse ya da hiç istenmezse indirilir',
       a.n === 1 && a.skipped && a.done === 'eksik' && b.n === 2 && !b.skipped && c.n === 1 && c.skipped && d.n === 2 && !d.skipped, JSON.stringify({ a, b, c, d }));
-    check('gerçek bulut: aynı gün ikinci istek hemen döner, sürmekte olan indirme beklenir (realBusy); sonuç realP\'de', /this\.realBusy = B\.bulutMozaigi\(/.test(sc) && /while \(this\.realBusy\) await this\.realBusy/.test(sc) && /setRealClouds\(ms\) \{ const p = this\.loadRealClouds\(ms\); this\.realP = p; return p; \}/.test(sc));
+    check('gerçek bulut: aynı gün ikinci istek hemen döner, sürmekte olan indirme beklenir (realBusy); sonuç realP\'de', /this\.realBusy = B\.bulutMozaigi\(/.test(sc) && /while \(this\.canli\.realBusy\) await this\.canli\.realBusy/.test(sc) && /setRealClouds\(ms\) \{ const p = this\.loadRealClouds\(ms\); this\.realP = p; return p; \}/.test(sc));
   }
   // bulut dokusu ilk görüntüyü beklemez, gelince yumuşakça belirir; büyük indirmeler örtüyü ve uydu listesini bekler
   {

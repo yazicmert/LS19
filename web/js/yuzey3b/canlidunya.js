@@ -1,5 +1,5 @@
-// Dünya'nın görev gününe göre görünümü (scene.js'ten ayrıldı; World'e karıştırılır): mevsimsel yüzey rengi (mevsim.js) ve o günün gerçek
-// bulutları (bulutlar.js). İkisi de isteğe bağlı: ağ yoksa taban dokular olduğu gibi kalır.
+// Dünya'nın görev gününe göre görünümü: mevsimsel yüzey rengi (mevsim.js) ve o günün gerçek bulutları (bulutlar.js). İkisi de isteğe bağlı:
+// ağ yoksa taban dokular olduğu gibi kalır.
 import * as THREE from 'three';
 
 // satır sırasını ters çevirir (RGBA, W × H): WebGL'de satır 0 güney, mozaiklerde kuzeydir
@@ -15,8 +15,10 @@ const tabanMalzemesi = (eu) => new THREE.ShaderMaterial({ uniforms: { dayMap: eu
         void main() { vec3 c = clamp(texture2D(dayMap, vUv).rgb, 0.0, 1.0);
           gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)), texture2D(specMap, vUv).r); }` });
 
-export class EarthLive {
-  // mevsimsel Dünya (mevsim.js): görev tarihine göre 4 art arda 8 günlük VIIRS yüzey mozaiği → taban dokuya oran dokusu. Taban, sahnedeki gündüz dokusunun
+export class CanliDunya {
+  // eu: Dünya küresinin gölgelendirici değişkenleri (küre kurulunca verilir); lowMem: telefon
+  constructor(renderer) { this.renderer = renderer; this.eu = null; this.lowMem = false; }
+  // mevsimsel Dünya (yuzey3b/mevsim.js): görev tarihine göre 4 art arda 8 günlük VIIRS yüzey mozaiği → taban dokuya oran dokusu. Taban, sahnedeki gündüz dokusunun
   // 1280 × 640'a indirgenmiş hâli (mip ortalaması; ayrı indirme yok). Oran iş parçacığında hesaplanır. ?mevsim=0 kapatır; ağ yoksa taban doku olduğu gibi kalır
   async setSeason(ms) {
     if (/[?&]mevsim=0\b/.test(location.search)) return false;
@@ -43,7 +45,7 @@ export class EarthLive {
   }
   // oran dokusu ayrı iş parçacığında; iş parçacığı sonuç, hata ve ileti hatasında kapatılır
   async seasonRatio(kareler, taban) {
-    const w = new Worker(new URL('./mevsimworker.js', import.meta.url), { type: 'module' });
+    const w = new Worker(new URL('./mevsimwork.js', import.meta.url), { type: 'module' });
     try {
       return await new Promise((ok, no) => {
         w.onmessage = (e) => ok(e.data);
@@ -56,13 +58,13 @@ export class EarthLive {
     const t = new THREE.DataTexture(dikeyCevir(oran, W, H), W, H, THREE.RGBAFormat);            // satır 0 = v 0 = güney (oran kuzeyden başlar)
     t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-    const eu = this.earthU, old = eu.seasonMap.value;
+    const eu = this.eu, old = eu.seasonMap.value;
     eu.seasonMap.value = t; eu.useSeason.value = 1;
     if (old && old.isDataTexture && old.image.width > 1) old.dispose();
   }
   // taban: gündüz dokusu (sRGB) + özyansıma (A), W × H, satır 0 = kuzey. Doku henüz yoksa null
   seasonBase(W, H) {
-    const eu = this.earthU, day = eu.dayMap.value;
+    const eu = this.eu, day = eu.dayMap.value;
     if (!day || (day.isDataTexture && day.image.width <= 1)) return null;
     const rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false }), sc = new THREE.Scene(), cam = new THREE.Camera();
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), tabanMalzemesi(eu)); q.frustumCulled = false; sc.add(q);
@@ -74,7 +76,7 @@ export class EarthLive {
     return dikeyCevir(px, W, H);                                           // okunan satır 0 = alt (güney) → kuzeyden başlat
   }
 
-  // görev gününün gerçek bulutları (bulutlar.js, NASA GIBS VIIRS): ms = kalkış anı (UTC). Aynı gün yeniden indirilmez; inmezse durağan bulut dokusu kalır.
+  // görev gününün gerçek bulutları (yuzey3b/bulutlar.js, NASA GIBS VIIRS): ms = kalkış anı (UTC). Aynı gün yeniden indirilmez; inmezse durağan bulut dokusu kalır.
   // Düşük bellekte 2560 × 1280, değilse 5120 × 2560. ?bulut=0 kapatır.
   // sonuç (söz) realP'de: doku yükseltmesi statik bulutu indirip indirmeyeceğine buna bakarak karar verir (upgradeTextures)
   setRealClouds(ms) { const p = this.loadRealClouds(ms); this.realP = p; return p; }
@@ -93,7 +95,7 @@ export class EarthLive {
     if (ac.signal.aborted || this.realGun !== gun) return false;
     if (cv) { this.applyRealClouds(cv); return true; }
     this.realGun = null;
-    if (gun < B.ILK_GUN) { this.earthU.useReal.value = 0; this.bulutGun = null; }          // mozaik öncesi tarih (Apollo 11): bugünün bulutları kalmaz
+    if (gun < B.ILK_GUN) { this.eu.useReal.value = 0; this.bulutGun = null; }          // mozaik öncesi tarih (Apollo 11): bugünün bulutları kalmaz
     return false;
   }
   applyRealClouds(cv) {
@@ -101,7 +103,7 @@ export class EarthLive {
     t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
     t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     t.onUpdate = () => { t.onUpdate = null; cv.width = cv.height = 0; };        // ekran kartına yüklenince tuvalin belleği (52 MB) bırakılır
-    const eu = this.earthU, old = eu.realMap.value;
+    const eu = this.eu, old = eu.realMap.value;
     eu.realMap.value = t; eu.useReal.value = 1;
     this.bulutGun = cv.gun;                                                // çizilen mozaiğin günü (istenen gün yayımlanmadıysa bir öncesi): kaynak düğmesinde yazar
     if (old && old.isCanvasTexture) old.dispose();

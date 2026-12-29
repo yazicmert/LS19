@@ -10,8 +10,8 @@ import { register } from 'node:module';
 import { sceneSrc, skySrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const { FS_ATM, FS_MOON, VS_BODY, FS_EARTH, earthshine, EARTHSHINE } = await import('../js/gezegen3b/bodyshaders.js');
-const BL = await import('../js/bulutlar.js');
-const MV = await import('../js/mevsim.js');
+const BL = await import('../js/yuzey3b/bulutlar.js');
+const MV = await import('../js/yuzey3b/mevsim.js');
 const PZ = await import('../js/pozlama.js');
 import fs from 'fs';
 import { appSrc } from './appsrc.js';
@@ -140,12 +140,12 @@ const scene = sceneSrc();
   const r4 = MV.mevsimOrani([bos], taban, W, H);
   check('veri boşluğu (kutup gecesi): geçerlilik 0, oran 1; sınırdan içe doğru yumuşak geçiş (ilk satırlar kısmi)',
     [...at(r4, 10, 2)].join() === '128,128,128,0' && at(r4, 10, 4)[3] > 0 && at(r4, 10, 4)[3] < 255 && at(r4, 10, 16)[3] === 255);
-  const app = appSrc(), wk = fs.readFileSync(new URL('../js/mevsimworker.js', import.meta.url), 'utf8');
+  const app = appSrc(), wk = fs.readFileSync(new URL('../js/yuzey3b/mevsimwork.js', import.meta.url), 'utf8');
   check('gölgelendirici: gündüz = taban × 2^((oran − 0,5)·12·geçerlilik·kara); gerçek bulut zemini de mevsimli; sahne: taban gündüz dokusundan (ayrı indirme yok), oran iş parçacığında, ?mevsim=0 kapatır; görev kurulunca çağrılır',
     /vec3 seasonal\(vec2 uv, vec3 c, float land\)/.test(FS_EARTH) && /exp2\(\(s\.rgb - 0\.5\) \* 12\.0 \* \(s\.a \* land\)\)/.test(FS_EARTH) && /day = seasonal\(vUv, day, landE\);/.test(FS_EARTH)
     && /gr = pow\(clamp\(seasonal\(uv, texture2D\(dayMap, uv\)\.rgb/.test(FS_EARTH)
-    && /async setSeason\(ms\)/.test(scene) && /seasonBase\(W, H\)/.test(scene) && /readRenderTargetPixels/.test(scene) && /mevsim=0/.test(scene) && /mevsimworker\.js/.test(scene)
-    && /seasonMap: \{ value: flat\(\[128, 128, 128, 0\]\) \}, useSeason: \{ value: 0 \}/.test(scene) && /world\.setRealClouds\(ms\)\.catch\(\(\) => \{\}\); world\.setSeason\(ms\)/.test(app) && /mevsimOrani\(kareler, taban\)/.test(wk));
+    && /async setSeason\(ms\)/.test(scene) && /seasonBase\(W, H\)/.test(scene) && /readRenderTargetPixels/.test(scene) && /mevsim=0/.test(scene) && /mevsimwork\.js/.test(scene)
+    && /seasonMap: \{ value: flat\(\[128, 128, 128, 0\]\) \}, useSeason: \{ value: 0 \}/.test(scene) && /world\.canli\.setRealClouds\(ms\)\.catch\(\(\) => \{\}\); world\.canli\.setSeason\(ms\)/.test(app) && /mevsimOrani\(kareler, taban\)/.test(wk));
 }
 
 // ---------------------------------------------------------------- 5) Dünya ışığı ve dolunay parlaması

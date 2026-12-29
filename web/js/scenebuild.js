@@ -1,10 +1,9 @@
 // Sahnenin kurulması (scene.js'ten ayrıldı; World'e karıştırılır): yıldızlar, Güneş ve ışıklar, Dünya, atmosfer, Ay, işaretçiler, çizgiler ve etiketler.
-// Bir kez çalışır (sceneload.js load). Araç arac3b/'de, iniş arazisi siteterrain.js'te, gezegenlerin ve Güneş'in gövdeleri gezegen3b/'de kurulur.
+// Bir kez çalışır (sceneload.js load). Araç arac3b/'de, iniş arazisi yuzey3b/'de, gezegenlerin ve Güneş'in gövdeleri gezegen3b/'de kurulur.
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { VIEW } from './moonsite.js';
-import { EARTH_E2 } from './surfaceview.js';
-import { ayKazanci } from './surfacelayers.js';
+import { Yuzey, EARTH_E2, ayKazanci } from './yuzey3b/index.js';
 import { Gezegen, Gunes, PLANETS, Kure, cisimAglari, kirisHatasi, ayHatasi, sphereGeometry, releaseAfterUpload, EARTH_SEG, VS_BODY, FS_EARTH, VS_ATM, FS_ATM, FS_MOON, EARTHSHINE } from './gezegen3b/index.js';
 import { BODIES } from './ephem.js';
 import { SUN_I } from './scenegeom.js';
@@ -19,8 +18,10 @@ const flat = (c) => { const d = new THREE.DataTexture(new Uint8Array(c), 1, 1); 
 const BOS = [0, 0, 0, 255], GRI = [128, 128, 128, 255], DUZ_NORMAL = [128, 128, 255, 255];
 
 const EMB = 3, GEZEGEN_RENK = { 1: 0xb1a79a, 2: 0xe8cf94, 3: 0x5fb0ff, 5: 0xe0764a, 6: 0xd8b98d, 7: 0xe6d49a, 8: 0x9fe0e6, 9: 0x6f8fff, 10: 0xb0a090 };      // efemeris numarası → işaret rengi; EMB: Dünya–Ay kütle merkezi
-const ETIKETLER = [['stagetag', ''], ['earth', 'Dünya'], ['sun', 'Güneş'], ['moon', 'Ay'], ['veh', 'Araç'], ['site', 'Apollo 11 iniş yeri'],
+const ETIKETLER = [['stagetag', ''], ['earth', 'Dünya'], ['sun', 'Güneş'], ['moon', 'Ay'], ['veh', 'Araç'], ['site', ''],
   ['emb', 'Dünya–Ay kütle merkezi'], ['lp', 'L1'], ['lp2', 'L2']];
+
+export const yerAdi = (site) => `${site.name.split(' · ')[0]} iniş yeri`;
 
 export class SceneBuild {
   build(A) {
@@ -32,15 +33,16 @@ export class SceneBuild {
     this.buildEarth(A, aglar);
     this.buildAtmosphere();
     this.buildMoon(A, mcol, aglar);
-    this.buildTiles(this.earthU, this.moonU);                          // yüzey parçaları (surfaceview.js)
-    this.buildTerrain0(A.dem, mcol);
+    const { earthU: eu, moonU: mu, lowMem } = this;
+    this.yuzey = new Yuzey({ dunya: this.earth, ay: this.moon, eu, mu, RE: E.R_E, RM: E.R_M, renderer: this.renderer, base: this.base, lowMem });
+    this.arazi.kur({ site: VIEW.site, mu, harita: mcol, katman: this.yuzey.moonTiles2, lowMem });
     this.arac.kur(); this.vehicle = this.arac.grup;                    // vehicle: aracın sahnedeki grubu (görünürlük, kalkış roketi)
     // uzay ortamı (earthshine/moonshine IBL): yalnız dolaylı ışık; Güneş DirectionalLight
     this.env = makeSpaceEnv(this.renderer); this.scene.environment = this.env.earth; this.scene.environmentIntensity = 0;
     this.buildMarkers();
     this.buildLines();
     this.buildPlanets();
-    for (const [k, txt] of ETIKETLER) this.labels[k] = this.addLabel('lbl lbl-' + k, txt);
+    for (const [k, txt] of ETIKETLER) this.labels[k] = this.addLabel('lbl lbl-' + k, k === 'site' ? yerAdi(VIEW.site) : txt);
   }
   buildSky(A) {
     this.stars = new THREE.Mesh(sphereGeometry(1e7, 64, 32), new THREE.MeshBasicMaterial({ map: A.stars || null, side: THREE.BackSide, depthWrite: false }));
@@ -66,14 +68,14 @@ export class SceneBuild {
   }
   // görüş dışındaki cisim köşe işlemeye girmez (frustum culling): her biri ~1 milyon üçgen
   buildEarth(A, aglar) {
-    const eu = this.earthU = {
+    const eu = this.earthU = this.canli.eu = {
       dayMap: { value: A.day || flat([40, 80, 160, 255]) }, nightMap: { value: A.night || flat(BOS) },
       cloudMap: { value: A.clouds || flat(BOS) }, cloudOn: { value: 1 }, specMap: { value: A.spec || flat(BOS) },
       normalMap: { value: A.enorm || flat(DUZ_NORMAL) }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, sunI: { value: EARTH_I },
       heightMap: { value: flat(BOS) }, hSize: { value: new THREE.Vector2(1, 1) }, radius: { value: E.R_E },
       useHeight: { value: 0 }, e2: { value: EARTH_E2 },
       tileMap: { value: flat(BOS) }, useTile: { value: 0 }, tileKind: { value: 0 }, pikselAci: { value: 0 },
-      parentMap: { value: flat(BOS) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 },      // parça geçişi (her parça kendi kopyasını alır: tiles.js)
+      parentMap: { value: flat(BOS) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 },      // parça geçişi (her parça kendi kopyasını alır: yuzey3b/karo.js)
       realMap: { value: flat(BOS) }, useReal: { value: 0 },             // görev gününün gerçek bulutları (setRealClouds; parçalar aynı nesneyi paylaşır)
       seasonMap: { value: flat([128, 128, 128, 0]) }, useSeason: { value: 0 } };    // görev döneminin kara rengi (setSeason)
     this.dunya = new Kure({ aglar: cisimAglari(E.R_E, null, aglar && aglar.dunya), sapma: kirisHatasi(E.R_E), R: E.R_E, yama: [E.R_E - 0.07, E.R_E],
@@ -99,10 +101,9 @@ export class SceneBuild {
       radius: { value: E.R_M }, useHeight: { value: A.mh ? 1 : 0 }, e2: { value: 0 },
       sunDir: { value: new THREE.Vector3(1, 0, 0) }, earthDir: { value: new THREE.Vector3(1, 0, 0) }, earthLit: { value: EARTHSHINE }, sunI: { value: SUN_I },
       siteDir: { value: new THREE.Vector3(...VIEW.site.me) }, albScale: { value: 0.8 },
-      holeCos: { value: 2.0 },          // delik (arazi yaması varken küre çizilmez): arazi hazır olunca açılır (siteterrain.js)
+      holeCos: { value: 2.0 },          // delik (arazi yaması varken küre çizilmez): arazi hazır olunca açılır (yuzey3b/arazi.js)
       tileMap: { value: flat(GRI) }, useTile: { value: 0 }, tileAlpha: { value: 0 }, latCut: { value: 2 }, tilePull: { value: 0 }, ...ayKazanci(),
       parentMap: { value: flat(GRI) }, pXf: { value: new THREE.Vector4(1, 1, 0, 0) }, pHas: { value: 0 }, tileFade: { value: 1 } };
-    this.holeCos0 = mu.holeCos.value;
     // görünen yüzey LOLA kabartmasıyla −10…+11 km (+ kiriş hatası); uv ve dizin Dünya'nınkiyle ortak, JS kopyaları yüklenince bırakılır
     const { aglar: dunya } = this.dunya, ay = cisimAglari(E.R_M, dunya, aglar && aglar.ay);
     for (const g of ay) g.boundingSphere.radius = E.R_M + 15;

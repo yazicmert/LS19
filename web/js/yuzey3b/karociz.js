@@ -1,7 +1,7 @@
-// Seçilen yüzey parçalarının çizime açılması (tiles.js'ten ayrıldı; TileLayer'a karıştırılır): hazır dokuların GPU'ya yüklenmesi, kaba görüntüden
+// Seçilen yüzey parçalarının çizime açılması (yuzey3b/karo.js'ten ayrıldı; TileLayer'a karıştırılır): hazır dokuların GPU'ya yüklenmesi, kaba görüntüden
 // yumuşak geçiş ve görünürlük.
 import * as THREE from 'three';
-import { parentXf } from './tilegrid.js';
+import { parentXf } from './karoag.js';
 
 export const FADE_MS = 450;
 const MAX_PROMOTE = 4;

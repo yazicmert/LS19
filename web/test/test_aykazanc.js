@@ -5,7 +5,7 @@ import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { FS_MOON } = await import('../js/gezegen3b/bodyshaders.js');
-const { SurfaceLayers, KAZANC_YOK } = await import('../js/surfacelayers.js');
+const { Yuzey, KAZANC_YOK } = await import('../js/yuzey3b/katmanlar.js');
 
 let fail = 0;
 const check = (ad, ok, ek = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${ad}${ek ? ' — ' + ek : ''}`); if (!ok) fail++; };
@@ -19,7 +19,7 @@ check('parça ve ata aynı çarpanla (geçişte parlaklık atlamaz)', /tl = tt\.
 check('parça bittiği uzaklıkta alttakine karışır', /yakin = 1\.0 - smoothstep\(0\.7, 0\.98, length\(vPos\) \* pikselAci \/ parcaKm\)/.test(FS_MOON));
 
 // ---------------------------------------------------------------- katmanlar
-const dunya = Object.assign(Object.create(SurfaceLayers.prototype), { moon: new THREE.Group() });
+const dunya = Object.assign(Object.create(Yuzey.prototype), { ay: new THREE.Group(), RM: 1737.4 });
 const mu = { kazancMap: { value: null }, pikselAci: { value: 0 } };
 dunya.buildMoonTiles(mu, (n) => n);
 const uni = (L, z, x, y) => L.material(null, L.node(z, x, y)).uniforms;
@@ -28,7 +28,7 @@ for (const [ad, L, kanal] of [['WAC', dunya.moonTiles, '1,0'], ['Kaguya', dunya.
   const a = uni(L, 8, 290, 105), b = uni(L, 8, 291, 105), ince = uni(L, 7, 145, 52);
   check(`${ad}: komşu ve farklı düzeydeki parçaların bütün değişkenleri aynı`, !farkli(a, b).length && !farkli(a, ince).length);
   check(`${ad}: harita ortak nesne, kanal ${kanal}`, a.kazancMap === mu.kazancMap && a.kazancKanal.value.toArray().join() === kanal);
-  // parça en yakın noktası bu piksel boyunu geçince bırakılır (tileselect.js gez): karışma ondan önce bitmeli
+  // parça en yakın noktası bu piksel boyunu geçince bırakılır (yuzey3b/karosec.js gez): karışma ondan önce bitmeli
   check(`${ad}: karışma sınırı katmanın bırakılma sınırı`, Math.abs(a.parcaKm.value * 0.9 / L.baseTexelKm - 1) < 1e-9);
 }
 check('Kaguya saydam çizilir, sahnenin öteki saydamlarından önce', dunya.moonTiles2.blend && dunya.moonTiles2.group.renderOrder < 0);

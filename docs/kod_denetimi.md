@@ -50,7 +50,7 @@ Sonuç:
 ## 4. Bilinçli olarak dokunulmayanlar
 
 - **Özel entegratör döngüleri** (engine, ephem, deflect): her biri farklı bir yapıya göre (r/v ayrık, FSAL, 42 boyutlu STM) en iyilenmiş. Genel döngüye çevirmek görevin sıcak yolunu yavaşlatır.
-- **`terraingen.js` ↔ `test/fixtures/terrain_ref.js`:** jscpd'nin en büyük klonu. Bilerek bırakıldı: test, üretim kodunu eski başvuru kopyasıyla karşılaştırıyor (test kâhini).
+- **`yuzey3b/araziuret.js` ↔ `test/fixtures/terrain_ref.js`:** jscpd'nin en büyük klonu. Bilerek bırakıldı: test, üretim kodunu eski başvuru kopyasıyla karşılaştırıyor (test kâhini).
 - **`scripts/*.py`:** Blender sürümünün Python kaynakları. JavaScript motorunun başvurusu (`ref_engine.json` bunlardan üretildi); site tarafından kullanılmıyor.
 - **`impact.js` R = 6378,135 km:** SGP4'ün WGS-72 değeri. Bilinçli olarak farklı.
 - **İç kullanımda olan ama gereksiz yere dışa aktarılan ~90 ad:** zararsız. Davranış kazancı yok, yalnız gürültü azalır. Ayrı bir küçük temizlik olarak bırakıldı.

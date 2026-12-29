@@ -1,4 +1,4 @@
-// Yüzey parçalarının geometrisi (tiles.js'ten ayrıldı): ızgara şemaları, harita enlemi, iç içe kabuklar, kuadağaç düğümü ve parçanın küre dilimi.
+// Yüzey parçalarının geometrisi (yuzey3b/karo.js'ten ayrıldı): ızgara şemaları, harita enlemi, iç içe kabuklar, kuadağaç düğümü ve parçanın küre dilimi.
 // Yer: harita enlemi jeodeziktir, küredeki yön ise yer merkezli. e2 verilirse parça köşeleri gerçek yönlerine konur (merkezEnlem): uydu alt noktaları,
 // rampalar ve istasyonlar (hepsi ITRS yönüyle çizilir) haritadaki yerlerine düşer; yoksa 45° enlemde 21 km kayarlardı.
 import * as THREE from 'three';
@@ -33,7 +33,7 @@ export function parentXf(n, p) {
   return [s, s, (n.lon0 - p.lon0) / p.span, 1 - s - (p.lat1 - n.lat1) / p.span];
 }
 
-// kuadağaç düğümü: kapsadığı enlem/boylam (derece), merkez yönü c, sınır yarıçapı (rad: radyan, radKm) ve bir dokusal pikselin boyu (texelKm). L: katman (tiles.js TileLayer)
+// kuadağaç düğümü: kapsadığı enlem/boylam (derece), merkez yönü c, sınır yarıçapı (rad: radyan, radKm) ve bir dokusal pikselin boyu (texelKm). L: katman (yuzey3b/karo.js TileLayer)
 export function parcaDugumu(L, key, z, x, y) {
   const span = L.S.span(z), e2 = L.e2 || 0;
   const lon0 = -180 + x * span, lat1 = 90 - y * span, lon1 = Math.min(180, lon0 + span), lat0 = Math.max(-90, lat1 - span);

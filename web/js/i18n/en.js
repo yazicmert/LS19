@@ -2569,7 +2569,6 @@ const dict = {
   // ---------------------------------------------------------------- js/scene.js
   "{0} (yok)": "{0} (missing)",
   "gölgelendiriciler": "shaders",
-  "Apollo 11 iniş yeri": "Apollo 11 landing site",
   "Dünya–Ay kütle merkezi": "Earth–Moon barycenter",
   // ---------------------------------------------------------------- js/skyui.js
   "Yarın": "Tomorrow",

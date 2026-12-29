@@ -115,17 +115,18 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   // iniş arazisi: veri inmezse aynı yer yeniden istenebilir
   const { siteOf, LUNAR_SITES } = await import('../js/moonsite.js'), yer = siteOf(Object.keys(LUNAR_SITES)[1]), gf = globalThis.fetch;
   let dem = 0; globalThis.fetch = async () => { dem++; return new Response('', { status: 503 }); };
-  const a = Object.assign(Object.create(P), { terrain: { visible: true, geometry: null, material: {} }, terrainSeq: 0, terrainJob: 0, moonSite: null, siteImage: { birak() {} }, labels: {}, moonU: { siteDir: { value: new THREE.Vector3() }, holeCos: { value: 0 } } });
-  await a.setMoonSite(yer); const n1 = dem; await a.setMoonSite(yer); const n2 = dem;
-  a.terrainReady = true; await a.setMoonSite(yer);
+  const { InisArazisi, CanliDunya } = await import('../js/yuzey3b/index.js');
+  const a = Object.assign(new InisArazisi(null, 1737.4), { ag: { visible: true, geometry: null, material: {} }, site: {}, goruntu: { birak() {} }, mu: { siteDir: { value: new THREE.Vector3() }, holeCos: { value: 0 } } });
+  await a.yerSec(yer); const n1 = dem; await a.yerSec(yer); const n2 = dem;
+  a.hazir = true; await a.yerSec(yer);
   check('iniş arazisi inmediyse aynı yerin yeni görevi yeniden ister; hazırsa istemez', n1 === 1 && n2 === 2 && dem === 2, `${n1},${n2},${dem}`);
   globalThis.fetch = gf;
   // mevsim: iş parçacığı düşünce kapatılır ve dönem "yüklü" kalmaz
   const isciler = []; globalThis.Worker = class { constructor() { isciler.push(this); } postMessage() { queueMicrotask(() => this.onerror({})); } terminate() { this.bitti = true; } };
-  const h = await hataA(() => P.seasonRatio.call({}, [], new Uint8Array(4)));
+  const h = await hataA(() => CanliDunya.prototype.seasonRatio.call({}, [], new Uint8Array(4)));
   check('mevsim: hata veren iş parçacığı kapatılır', h === 'mevsim' && isciler[0].bitti); delete globalThis.Worker;
-  const M = await import('../js/mevsim.js'); globalThis.fetch = async () => { throw new Error('ağ'); };
-  const z = Object.assign(Object.create(P), { seasonBase: () => null }); globalThis.location = { search: '' }; const r = await z.setSeason(Date.UTC(2026, 5, 1));
+  const M = await import('../js/yuzey3b/mevsim.js'); globalThis.fetch = async () => { throw new Error('ağ'); };
+  const z = Object.assign(new CanliDunya(null), { seasonBase: () => null }); globalThis.location = { search: '' }; const r = await z.setSeason(Date.UTC(2026, 5, 1));
   check('mevsim: başarısız dönem "yüklü" sayılmaz, sonraki görevde yeniden denenir', r === false && z.seasonKey === null && M.mevsimDonemleri(Date.UTC(2026, 5, 1)).length > 0); globalThis.fetch = gf;
   // ekran yoğunluğu
   globalThis.window.devicePixelRatio = 1; const d = Object.create(P); d.prMax = 0; const ilk = d.syncDpr(); d._pr0 = 0.75; globalThis.window.devicePixelRatio = 3; const deg = d.syncDpr();

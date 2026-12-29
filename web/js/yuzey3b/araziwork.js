@@ -1,5 +1,5 @@
-// İniş arazisi üreticisi (Web Worker): terraingen.js'in saf sayısal kodunu çalıştırır; ham dizileri aktararak (kopyasız) ana iş parçacığına verir.
-import { terrainArrays, detailNormalData } from './terraingen.js';
+// İniş arazisi üreticisi (Web Worker): yuzey3b/araziuret.js'in saf sayısal kodunu çalıştırır; ham dizileri aktararak (kopyasız) ana iş parçacığına verir.
+import { terrainArrays, detailNormalData } from './araziuret.js';
 
 self.onmessage = (e) => {
   const { dem, siteLatDeg, siteLonDeg, R_M, hSite, N } = e.data;

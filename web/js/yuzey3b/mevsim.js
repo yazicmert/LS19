@@ -4,7 +4,7 @@
 //   gündüz = taban × 2^((oran − 0,5) · 12 · geçerlilik · kara)              (gezegen3b/bodyshaders.js FS_EARTH seasonal)
 // Oran = mozaik / taban (doğrusal), algılayıcı farkı ortanca ile ayıklanır (yalnız mevsim değişimi kalır). Kalan bulutlar: art arda 4 dönemin her pikselinde
 // parlaklığa göre alt ortanca seçilir (geçici bulut ve gölge elenir); tropiklerde aşırı parlama sınırlanır (orada kar yok, beyaz leke buluttur).
-// Saf hesaplar (dönemler, oran) DOM'suz: Node'da sınanır. Taban dokusu sahneden okunur (earthlive.js setSeason).
+// Saf hesaplar (dönemler, oran) DOM'suz: Node'da sınanır. Taban dokusu sahneden okunur (yuzey3b/canlidunya.js setSeason).
 import { parca } from './bulutlar.js';
 export const MEVSIM_KATMAN = 'VIIRS_NOAA20_L3_SurfaceReflectance_BandsM5-M4-M3_8Day';
 const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/';

@@ -1,6 +1,6 @@
 /* global document */                                      // tuval dokusu yalnız tarayıcıda üretilir (Node testleri bu işlevi çağırmaz)
 // REFERANS (eski) uygulama: iniş arazisinin ana iş parçacığında, THREE.BufferGeometry.computeVertexNormals ve tuval dokusuyla üretildiği özgün sürüm.
-// js/terraingen.js (worker'da çalışan saf sayısal kod) bunun çıktısıyla bit düzeyinde aynı olmalı: test/test_terrain.js karşılaştırır. Tek fark: krater sınıfları ve ayrıntının köşe aralığına göre sönmesi (gerçek görüntü gelince iki tarafta birlikte değişti).
+// js/yuzey3b/araziuret.js (worker'da çalışan saf sayısal kod) bunun çıktısıyla bit düzeyinde aynı olmalı: test/test_terrain.js karşılaştırır. Tek fark: krater sınıfları ve ayrıntının köşe aralığına göre sönmesi (gerçek görüntü gelince iki tarafta birlikte değişti).
 // İniş bölgesi arazisi: Apollo 11 iniş yeri çevresinde 60 km yarıçaplı yama.
 // Taban: LOLA 16 ppd yükseklik (site_dem.json); iniş noktası çevresi fizikteki R_SITE yüzeyine oturtulur;
 // üzerine deterministik krater alanı + ince pürüzlülük eklenir. Kenarda küresel Ay ağına (LOLA ile yer değiştirmiş) bağlanır.
@@ -22,7 +22,7 @@ function vnoise(x, y, s) {                  // değer gürültüsü
 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// krater sınıfları: yarıçap (km), hücre boyu, doluluk olasılığı. Yalnız görüntünün (siteimage.js, ≈21 m/piksel) seçemediği boylar: daha büyükleri gerçek
+// krater sınıfları: yarıçap (km), hücre boyu, doluluk olasılığı. Yalnız görüntünün (yuzey3b/arazigoruntu.js, ≈21 m/piksel) seçemediği boylar: daha büyükleri gerçek
 // kraterlerle çelişirdi
 const CRATERS = [[0.02, 0.13, 0.55], [0.008, 0.055, 0.5]];
 // aralik: köşe aralığı (km). Izgaranın seçemediği ayrıntı söner (yoksa uzakta rastgele tümseklere dönüşür); boy: ayrıntının yarıçapı ya da dalga boyunun yarısı
