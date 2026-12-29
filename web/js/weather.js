@@ -103,7 +103,7 @@ async function sor(url, bit, nowMs, fetchFn) {
   }
   try { return { data: await c.p }; } catch (e) { return { why: e.message === '429' ? KOTA_WHY : 'Open-Meteo: ' + hataMetni(e).slice(0, 80) }; }
 }
-// bir yerin şu anki havası (yerden bakış, gozlemyeri.js): { h: anlık değerler (kalkis3b/bulut.js cloudState adlarıyla), tz: yerin saat dilimi } | { why }.
+// bir yerin şu anki havası (yerden bakış, kalkis3b/gozlem.js): { h: anlık değerler (kalkis3b/bulut.js cloudState adlarıyla), tz: yerin saat dilimi } | { why }.
 // Konum ~1 km'ye yuvarlanarak sorulur: hava modeli zaten daha kaba, ziyaretçinin tam yeri gitmez. Yağış ölçüm aralığından saatliğe çevrilir
 const ANLIK = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility', 'precipitation', 'temperature_2m'];
 export async function canliHava(lat, lon, { nowMs = Date.now(), fetchFn = (u) => fetch(u) } = {}) {

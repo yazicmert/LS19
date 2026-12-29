@@ -88,7 +88,7 @@ export class Tracker {
     this.hYok = o.h == null;                                             // yükseklik bilinmiyor (haritadan, tarayıcıdan): kabartmadan tamamlanır (yeriTamamla)
     this.observer = g; save(LS_OBS, g); this.passes = []; this.passT = 0; this.passBusy = false; this.passTok = (this.passTok || 0) + 1; this.changed('konum'); return true;
   }
-  // aynı yer için sonradan öğrenilenler (gozlemyeri.js): bilinmiyorsa saat dilimi ve yükseklik (km); geçişler yeniden hesaplanır
+  // aynı yer için sonradan öğrenilenler (kalkis3b/gozlem.js): bilinmiyorsa saat dilimi ve yükseklik (km); geçişler yeniden hesaplanır
   yeriTamamla({ lat, lon }, { tz, h }) {
     const o = this.observer; if (o.lat !== lat || o.lon !== lon) return;
     const n = gozlemciOku({ ...o, ...(!o.tz && tz ? { tz } : {}), ...(this.hYok && Number.isFinite(h) ? { h: Math.round(h * 1000) / 1000 } : {}) });

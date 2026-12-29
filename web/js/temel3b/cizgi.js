@@ -18,3 +18,8 @@ export function cizgiYaz(l, noktalar, kay = [0, 0, 0], eye = [0, 0, 0]) {
   for (let i = 0; i < n; i++) { const q = noktalar[i]; a[3 * i] = q[0] + x; a[3 * i + 1] = q[1] + y; a[3 * i + 2] = q[2] + z; }
   cizgiDolu(l, n);
 }
+// birlikte taşınan, sahnenin üstüne çizilen çizgilerin kümesi (deney anlatımları)
+export function cizgiKumesi(scene) { const g = new THREE.Group(); g.renderOrder = 3; scene.add(g); return g; }
+export function cizgiKumesiSil(g) {
+  g.removeFromParent(); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+}

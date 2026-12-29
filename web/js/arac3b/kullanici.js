@@ -5,6 +5,7 @@ import { cw, lvlh, uydumKayit, uydumPaylasilan, uydumAg, uydumAgYaz } from '../u
 import { SINIR, BICIMLER } from '../usersart.js';
 import { modelBirak, modelDoku } from '../temel3b/index.js';
 export { modelBirak };
+export { Onizleme } from './onizleme.js';
 
 const KM = 0.001, MU_E = 398600.435507;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -132,11 +133,11 @@ async function agAl(buf, bicim) {
     return r.ag;
   } finally { w.terminate(); }
 }
-// STEP / IGES: ayrı iş parçacığında üçgenlenir (stepworker.js, occt-import-js) → renk başına tek ağ [{ renk, konum, normal, indis }]; parça ve yüz renkleri korunur.
+// STEP / IGES: ayrı iş parçacığında üçgenlenir (stepwork.js, occt-import-js) → renk başına tek ağ [{ renk, konum, normal, indis }]; parça ve yüz renkleri korunur.
 // En çok 3 dakika; dönüştürücü yüklenemezse 'occt'.
 export function cadAg(buf, bicim, sure = 180e3) {
   return new Promise((res, rej) => {
-    let w; try { w = new Worker(new URL('../stepworker.js', import.meta.url)); } catch (e) { rej(new Error('occt')); return; }
+    let w; try { w = new Worker(new URL('./stepwork.js', import.meta.url)); } catch (e) { rej(new Error('occt')); return; }
     const t = setTimeout(() => { w.terminate(); rej(new Error('cad-sure')); }, sure);
     w.onerror = () => { clearTimeout(t); w.terminate(); rej(new Error('occt')); };
     w.onmessage = (ev) => { clearTimeout(t); w.terminate(); const r = ev.data; if (r && r.ok) res(r.parca); else rej(new Error((r && r.hata) || 'cad')); };

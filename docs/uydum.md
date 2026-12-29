@@ -7,7 +7,7 @@ Yapımcı masasının **Uydum** sekmesi, kullanıcının kendi uydusunun 3B mode
 1. **Kullanım şartı:** onay kutusu işaretlenmeden dosya düğmesi ve bırakma alanı kapalıdır. Onay (sürüm, zaman, metnin SHA-256 özeti) modelle birlikte saklanır.
 2. **Dosya:** STEP (`.step`, `.stp`), IGES (`.iges`, `.igs`), STL, OBJ ya da GLB; en çok 40 MB ve 1,5 milyon üçgen. Birden çok dosya zip'lenebilir (en çok 120 MB). Görsel (PNG, JPEG) kabul edilmez.
    - **Önerilen biçim STEP:** CATIA, SolidWorks, Fusion 360, FreeCAD gibi programlarda File › Save As › STEP. Montajın tamamı tek dosyada gelir; parça ve yüz renkleri korunur.
-   - **STEP/IGES nasıl açılır:** dosya ayrı bir iş parçacığında (`web/js/stepworker.js`) occt-import-js (OpenCascade, WebAssembly) ile üçgenlenir. İnceltme sınır kutusuna göre yapılır; süre sınırı 3 dakika. Dönüştürücü (7,6 MB) yalnız bir STEP/IGES açılınca indirilir. Bütün parçalar renk başına tek ağda birleşir; ağ modelle birlikte saklanır, sonraki fragman ve önizlemelerde dönüştürücü çalışmaz.
+   - **STEP/IGES nasıl açılır:** dosya ayrı bir iş parçacığında (`web/js/arac3b/stepwork.js`) occt-import-js (OpenCascade, WebAssembly) ile üçgenlenir. İnceltme sınır kutusuna göre yapılır; süre sınırı 3 dakika. Dönüştürücü (7,6 MB) yalnız bir STEP/IGES açılınca indirilir. Bütün parçalar renk başına tek ağda birleşir; ağ modelle birlikte saklanır, sonraki fragman ve önizlemelerde dönüştürücü çalışmaz.
    - **STL/OBJ** de iş parçacığında okunur (`arac3b/agwork.js`): büyük dosya sayfayı dondurmaz. Sonlu olmayan ve alansız üçgenler atılır.
    - **GLB sınırları:** dış adres, döngülü ya da 1000 kattan derin düğüm ağacı, 20 000'den fazla ayrı parça, 8192 pikselden büyük doku reddedilir. Modelin ışığı ve kamerası sahneye alınmaz.
    - **Zip:** merkezi dizin okunur; `__MACOSX` ve `._` dosyaları atlanır. En uygun biçimin en büyük dosyası açılır (sıra: STEP › IGES › GLB › STL › OBJ). Açılan boyut akış sırasında da sınırlanır (zip bombası). Şifreli ve ZIP64 zip'ler desteklenmez.
@@ -56,7 +56,7 @@ Yerel sunucuda (`web/sunucu.py`) arşiv yoktur: `/api/arsiv` her zaman kapalıd�
 | `web/js/arac3b/agcoz.js`, `arac3b/agwork.js` | STL/OBJ → üçgen ağ (saf hesap) ve iş parçacığı |
 | `web/js/usersatui.js` | masanın Uydum sekmesi |
 | `web/lib/addons/loaders/STLLoader.js`, `OBJLoader.js` | three.js r170 yükleyicileri (MIT): yalnız testte karşılaştırma için |
-| `web/js/stepworker.js` | STEP/IGES → üçgen ağ (iş parçacığı) |
+| `web/js/arac3b/stepwork.js` | STEP/IGES → üçgen ağ (iş parçacığı) |
 | `web/lib/occt/` | occt-import-js 0.0.23 (LGPL-2.1): git'e girmez; `npm ci` sonrası `tools/occt_kopyala.mjs` kopyalar (yayın derlemesi dahil). Docker imajında STEP için önce yerelde `npm ci` çalıştırılmalı. |
 
 Testler: `web/test/test_uydum.js` (model okuma, düşmanca dosyalar, STEP, saklama, ayrılma) ve `web/test/test_producer.js` (9. bölüm).

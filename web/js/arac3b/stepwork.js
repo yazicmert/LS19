@@ -2,7 +2,7 @@
 // Dönüştürücü: occt-import-js (OpenCascade, WebAssembly; LGPL-2.1) — web/lib/occt/ (tools/occt_kopyala.mjs). Yalnız bu worker açılınca indirilir.
 // Giriş: { bicim: 'step' | 'iges', buf: ArrayBuffer }. Çıkış: { ok, parca: [{ renk | null, konum, normal, indis }] } (renk başına tek ağ) ya da { ok: false, hata }.
 // İnceltme: sınır kutusuna göre (model birimi önemsiz; sahnede gerçek boya ölçeklenir).
-const KOK = new URL('../lib/occt/', self.location.href).href;
+const KOK = new URL('../../lib/occt/', self.location.href).href;
 let occt = null;
 self.onmessage = async (ev) => {
   try {

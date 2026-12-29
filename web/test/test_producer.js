@@ -305,10 +305,10 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('zip: STEP önce (macOS ekleri atlanır), sıkıştırılmış ve saklanmış girdiler açılır; yalnız CATIA → catia, desteklenen yok → zip-bos, bozuk → zip, sınır aşımı → boyut; doğrudan .CATProduct → catia',
     z1.ad === 'montaj.STP' && Buffer.from(z1.buf).equals(stepV) && z2.ad === 'a.obj' && zc === 'catia' && zb === 'zip-bos' && zk === 'zip' && zs === 'boyut' && yc === 'catia' && U.catiaMi('Frame.CATPart') && U.zipMi('a.ZIP'), JSON.stringify({ z1: z1.ad, zc, zb, zk, zs, yc }));
   const pkgK = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')), gi = fs.readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8');
-  const wsrc = fs.readFileSync(new URL('../js/stepworker.js', import.meta.url), 'utf8'), msrc0 = fs.readFileSync(new URL('../js/arac3b/kullanici.js', import.meta.url), 'utf8');
+  const wsrc = fs.readFileSync(new URL('../js/arac3b/stepwork.js', import.meta.url), 'utf8'), msrc0 = fs.readFileSync(new URL('../js/arac3b/kullanici.js', import.meta.url), 'utf8');
   check('STEP/IGES dönüştürücüsü: occt-import-js sabit sürüm, npm ci sonrası kopyalanır (git\'e girmez); ayrı iş parçacığında; çağıranın tamponu kopyayla aktarılır; süre sınırı',
     /^\d+\.\d+\.\d+$/.test(pkgK.dependencies['occt-import-js']) && /occt_kopyala\.mjs/.test(pkgK.scripts.postinstall) && /^web\/lib\/occt\/$/m.test(gi)
-    && /importScripts\(KOK \+ 'occt-import-js\.js'\)/.test(wsrc) && /new Worker\(new URL\('\.\.\/stepworker\.js', import\.meta\.url\)\)/.test(msrc0) && /const kopya = buf\.slice\(0\)/.test(msrc0) && /cad-sure/.test(msrc0));
+    && /importScripts\(KOK \+ 'occt-import-js\.js'\)/.test(wsrc) && /new Worker\(new URL\('\.\/stepwork\.js', import\.meta\.url\)\)/.test(msrc0) && /const kopya = buf\.slice\(0\)/.test(msrc0) && /cad-sure/.test(msrc0));
   // arşiv yolu ve paylaşım bağlantısı (sunucu ucu, kota ve kurallar: deploy/cloudflare/test/run.mjs)
   const A = await import('../js/usersart.js'), yolUz = A.ARSIV_YOL.source.match(/model\\\.\(([^)]*)\)/)[1].split('|').sort();
   const ok = 'https://ab12cd.public.blob.vercel-storage.com/arsiv/0123456789abcdef/model-Xy9Q.stl';

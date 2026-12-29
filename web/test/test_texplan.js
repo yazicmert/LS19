@@ -88,7 +88,7 @@ function dims(file) {
 
 // ---------------------------------------------------------------- 3) World.build anahtarları
 {
-  const src = sceneSrc(), build = src.slice(src.indexOf('  build(A) {'), src.indexOf('  buildMarkers('));
+  const src = sceneSrc(), build = src.slice(src.indexOf('  build(A) {'), src.indexOf('  buildMarkers(')) + rd('../js/gezegen3b/cisimler.js');
   const used = new Set([...build.matchAll(/\bA\.([a-zA-Z]+)\b/g)].map((m) => m[1]));
   const planKeys = new Set(TEX.map((s) => s.key)), extra = new Set(['dem']);
   const unknown = [...used].filter((k) => !planKeys.has(k) && !extra.has(k)), unused = [...planKeys].filter((k) => !used.has(k));
@@ -123,20 +123,20 @@ function dims(file) {
   check('texload: nearest/mip ayarı yükleme öncesi (finish) yapılır; build() sonradan değiştirmez', /nearest\) \{ t\.magFilter = t\.minFilter = THREE\.NearestFilter; t\.generateMipmaps = false/.test(tl) && !/A\.mh\.(magFilter|minFilter|generateMipmaps|flipY)/.test(sc));
   check('texload: R8 yalnız bitmap yolunda (yedek yol RGBA: eski davranış)', /if \(s\.red\) \{ t\.format = THREE\.RedFormat/.test(tl) && !/decodeImage[\s\S]{0,400}RedFormat/.test(tl));
   check('World.load: dokular (her cihazda önce küçük dosyalar), arazi verisi ve modeller birlikte iner; derleme ardından ready', /Promise\.all\(\[loadTextures\(this\.renderer, base, \{ specs: first, lowmem: true, conc: lowmem \? 2 : 3, tick \}\)/.test(sc) && /this\.arac\.yukle\(base, \{ ertele: deferModels, tick \}\)\]\)/.test(sc) && /await this\.precompile\(\);[^]*this\.ready = true/.test(sc) && /first\.length \* 2 \+ \(deferModels \? 2 : 5\)/.test(sc));
-  check('precompile: derleme sırasında checkShaderErrors kapalı (paralel derleme), sonra eski değer ve bağlama durumu denetimi; 10 sn zaman aşımı; eklenti yoksa eşzamanlı compile (uyarı yok)', /checkShaderErrors = false/.test(sc) && /finally \{ r\.debug\.checkShaderErrors = was;/.test(sc) && /LINK_STATUS/.test(sc) && /setTimeout\(res, 10000\)/.test(sc) && /extensions\.has\('KHR_parallel_shader_compile'\)/.test(sc) && /else r\.compile\(this\.scene, this\.camera\)/.test(sc));
+  check('precompile: derleme sırasında checkShaderErrors kapalı (paralel derleme), sonra eski değer ve bağlama durumu denetimi; 10 sn zaman aşımı; eklenti yoksa eşzamanlı compile (uyarı yok)', /checkShaderErrors = false/.test(sc) && /finally \{ r\.debug\.checkShaderErrors = was;/.test(sc) && /LINK_STATUS/.test(sc) && /setTimeout\(res, 10000\)/.test(sc) && /extensions\.has\('KHR_parallel_shader_compile'\)/.test(sc) && /else r\.compile\(kok, camera, hedef\);/.test(sc) && /await derle\(r, scene, camera, null\)/.test(sc) && /await sahneDerle\(this\.renderer, this\.scene, this\.camera, this\.warmMats\)/.test(sc));
   check('bağlam kaybı: webglcontextlost preventDefault; geri gelince bir kez yenile (30 sn içinde ikinci kayıpta döngü yok)', /webglcontextlost[^\n]*preventDefault/.test(sc) && /webglcontextrestored/.test(sc) && /ls19\.ctxReload/.test(sc) && /Date\.now\(\) - last > 30000/.test(sc));
-  check('precompile: bindirme katmanlarının saydam geçiş malzemesi (warmMaterial) de derlenir, sonra sahneden çıkarılır; malzeme atılmaz (warmMats)', /warmMaterial\(\) \{[^]*m\.transparent = true/.test(tiles) && /isinacak\(\) \{ return this\.katmanlar\.filter\(\(L\) => L\.overlay\)\.map\(\(L\) => L\.warmMaterial\(\)\)/.test(sc) && /this\.yuzey\.isinacak\(\)/.test(sc) && /this\.warmMats = warm\.map/.test(sc) && /for \(const o of warm\) \{ this\.scene\.remove\(o\); o\.geometry\.dispose\(\); \}/.test(sc));
+  check('precompile: bindirme katmanlarının saydam geçiş malzemesi (warmMaterial) de derlenir, sonra sahneden çıkarılır; malzeme atılmaz (warmMats)', /warmMaterial\(\) \{[^]*m\.transparent = true/.test(tiles) && /isinacak\(\) \{ return this\.katmanlar\.filter\(\(L\) => L\.overlay\)\.map\(\(L\) => L\.warmMaterial\(\)\)/.test(sc) && /this\.warmMats = this\.yuzey\.isinacak\(\)/.test(sc) && /for \(const o of gecici\) \{ scene\.remove\(o\); o\.geometry\.dispose\(\); \}/.test(sc));
   {
     const app = appSrc();
     check('app.js: görev motorunda ilk durum gelmeden sahne çizilmez (konumlanmamış ~2,2 M üçgen); yükleme örtüsü ilk gerçek kare GPU\'da bitince kalkar, durum gelmezse 1,5 sn sonra', /const placed = S\.MODE === 'sky' \? skyPlaced : ascent\.active \|\| !!S\.latest;/.test(app) && /function skyFrame\(ms, now, dt\) \{\s*skyPlaced = true;/.test(app) && /if \(!S\.designing && placed\) \{ world\.render\(\); staleCleared = false; \}/.test(app) && /else if \(S\.MODE === 'sky' && !placed && !staleCleared\) \{ world\.renderer\.clear\(\); staleCleared = true; \}/.test(app)
       && /revealAt = performance\.now\(\) \+ 1500/.test(app) && /function reveal\(drawn\)[^]*gl\.readPixels\(0, 0, 1, 1/.test(app) && !/world\.resetDynamic\(\);\n\s*\$\('#loading'\)\.style\.display = 'none';/.test(app));
   }
   {
-    const warm = fs.readFileSync(new URL('../js/scenewarm.js', import.meta.url), 'utf8'), warmGovde = warm.slice(warm.indexOf('async warm(objs)'));          // warm dosyanın son yöntemi
+    const warm = rd('../js/temel3b/derle.js'), warmGovde = warm.slice(warm.indexOf('async function katmanDerle('), warm.indexOf('export function gizliyiCiz('));
     const app = appSrc(), inst = fs.readFileSync(new URL('../js/uydu3b/ornek.js', import.meta.url), 'utf8');
     check('gökyüzü katmanlarının programları ilk gökyüzü karesinde, gökyüzü ışıklarıyla ısıtılır (uydu/asteroit noktaları, aile modelleri yüklenince); yalnız vekiller derlenir, nesneler 1. sahneden', /skyWarm = \[S\.sats\.points, S\.asts\.points\];/.test(app) && /S\.sats\.inst\.onReady = \(\) => skyWarm\.push\(S\.sats\.inst\.group\)/.test(app)
       && /world\.updateSky\(skyT, \{ dtReal: dt \}\);\s*if \(skyWarm && skyWarm\.length\) \{ world\.warm\(skyWarm\); skyWarm = \[\]; \}/.test(app) && /if \(ilk && this\.ready && this\.onReady\) this\.onReady\(\);/.test(inst)
-      && /function vekil\(o\) \{[^}]*new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)/.test(warm) && /vekil\(o\)[^]*r\.compileAsync\(tmp, this\.camera, this\.scene\)/.test(warmGovde) && !/debug\.checkShaderErrors =/.test(warmGovde));
+      && /function vekil\(o\) \{[^}]*= new THREE\.InstancedMesh\(o\.geometry, o\.material, 1\)/.test(warm) && /vekil\(o\)[^]*derle\(r, tmp, camera, scene\)/.test(warmGovde) && /r\.compileAsync\(kok, camera, hedef\)/.test(warm) && /await katmanDerle\(this\.renderer, objs, this\.scene, this\.camera\)/.test(rd('../js/scenewarm.js')) && !/debug\.checkShaderErrors =/.test(warmGovde));
   }
   check('tiles: bu karede istenen yaprağın dokusu açılırken hemen yüklenir (initTexture); öne bakan/ata parçalar tembel kalır (bellek); katmanlara çizici verilir', /W\.clear\(\); for \(const n of leaves\) W\.add\(n\.key\);/.test(tiles) && /if \(R && D && D\.has\(e\.n\.key\)\) R\.initTexture\(e\.tex\)/.test(tiles)
     && /L\.renderer = renderer;/.test(surfaceSrc()));
@@ -181,7 +181,7 @@ function dims(file) {
     /lowmem: false, conc: 1, priority: 'low', idle: true/.test(up) && /requestIdleCallback\(\(\) => res\(\), \{ timeout: 2000 \}\)/.test(rd('../js/temel3b/doku.js')) && /day: \[eu, 'dayMap'\][^\n]*mh: \[mu, 'heightMap'\]/.test(up) && /mu\.hSize\.value\.set\(\.\.\.t\.userData\.size\)/.test(up) &&
     /old\.dispose\(\)/.test(up) && /if \(!t\) continue;/.test(up) && /swap\(old, t\);/.test(up));
   check('yükseltme: eski doku sahnedeki her malzemede (özellikler ve uniform\'lar) yenisiyle değişir, sonra atılır (iniş arazisi Ay renk dokusunu map olarak kullanır)',
-    /this\.scene\.traverse\(/.test(up) && /if \(m\[k\] === old\) \{ m\[k\] = t; m\.needsUpdate = true; \}/.test(up) && /if \(u && u\.value === old\) u\.value = t;/.test(up) && up.indexOf('swap(old, t)') < up.indexOf('old.dispose()') && /map: harita,/.test(sc) && /harita: mcol/.test(sc));
+    /this\.scene\.traverse\(/.test(up) && /if \(m\[k\] === old\) \{ m\[k\] = t; m\.needsUpdate = true; \}/.test(up) && /if \(u && u\.value === old\) u\.value = t;/.test(up) && up.indexOf('swap(old, t)') < up.indexOf('old.dispose()') && /map: harita,/.test(sc) && /harita: L\.harita/.test(sc) && /const mcol = this\.harita = A\.mcol/.test(sc));
   check('yükseltme: her doku ekran kartına geçince ayrı karede devreye girer (üçü aynı karede girince o kare donuyordu)',
     /if \(kat === 2\) o\.hazir = \(k, t\) => this\.applyUpgrade\(\{ \[k\]: t \}, kat\);/.test(up) && /if \(kat !== 2\) this\.applyUpgrade\(T, kat\);/.test(up) && /hazir\(s\.key, t\); await nextFrame\(\); await nextFrame\(\);/.test(rd('../js/temel3b/doku.js')));
   // statik bulut dokusu: gerçek bulutlar gelirse tam çözünürlüklüsü indirilmez (davranış: sahte "this" ile; indirme isteği sayılır, doku inmez)
@@ -231,7 +231,7 @@ function dims(file) {
     check('Ay dokuları yükleme örtüsü kalkınca başlar; kamera Ay\'a yakınsa (< 40 Ay yarıçapı) hemen başlar ve örtü onları bekler (en çok 15 sn; yalnız konumlanmış sahnede); uzaktaysa ya da indiyse beklenmez',
       near[0] && near[1] === 1 && !far[0] && far[1] === 0 && busy[0] && !done[0] && /!\(placed && \(world\.arac\.bekliyor\(\) \| world\.moonTexWait\(\)\) && now < revealAt \+ 15000\)/.test(appSrc()) && /\$\('#loading'\)\.style\.display = 'none';\n  world\.revealed\(\); world\.netTurn\(\)\.then\(\(\) => \{ world\.arac\.modelleriBaslat\(\); world\.startMoonLo\(\); \}\);/.test(appSrc()));
     check('ertelenen yükleme: küçük dosyalar istenir (tam çözünürlük önce uygulandıysa atılır: test_cizim); arazi malzemesi map\'li yer tutucuyla derlenir',
-      /this\.texIsrar\(UPGRADE\.moon, 1\)/.test(sc) && /const mcol = A\.mcol \|\| flat\(\[150, 150, 150, 255\]\); if \(!A\.mcol\) mcol\.colorSpace = THREE\.SRGBColorSpace;/.test(sc) && /colorMap: \{ value: mcol \}/.test(sc) && /this\.moonDeferred = deferMoon;/.test(sc));
+      /this\.texIsrar\(UPGRADE\.moon, 1\)/.test(sc) && /const mcol = this\.harita = A\.mcol \|\| flat\(\[150, 150, 150, 255\]\); if \(!A\.mcol\) mcol\.colorSpace = THREE\.SRGBColorSpace;/.test(sc) && /colorMap: \{ value: mcol \}/.test(sc) && /this\.moonDeferred = deferMoon;/.test(sc));
   }
   // araç modelleri ilk görüntüyü beklemez (Laboratuvar açılışında araç gizli); yer tutucular gelen modelle değişir
   {
@@ -262,7 +262,7 @@ function dims(file) {
   }
   // Dünya ve Ay küreleri: doku koordinatları ve üçgen dizini ortak (yarıçaptan bağımsız); JS kopyaları ekran kartına yüklenince bırakılır
   {
-    const { sphereGeometry, releaseAfterUpload } = await import('../js/gezegen3b/index.js');
+    const { sphereGeometry, releaseAfterUpload } = await import('../js/gezegen3b/kure.js');
     const e = sphereGeometry(6378.137, 64, 32), m = sphereGeometry(1737.4, 64, 32, e), m0 = sphereGeometry(1737.4, 64, 32), o = sphereGeometry(1737.4, 32, 16, e);
     const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
     check('küre: aynı ızgarada uv ve dizin paylaşılır (aynı nesne), konumlar kendi yarıçapıyla; sonuç ayrı kurulanla bit bit aynı; farklı ızgarada paylaşılmaz',
@@ -275,7 +275,7 @@ function dims(file) {
     check('yüklenince JS kopyası bırakılır (dizi null); sayılar ve sınır küresi korunur; paylaşılan öznitelik bir kez kaydedilir',
       e.index.array === null && m.index.array === null && e.getAttribute('uv').array === null && m.getAttribute('position').array === null && e.index.count === cnt[0] && m.getAttribute('position').count === cnt[1] && e.boundingSphere.radius === r && e.index.onUploadCallback === cb);
     check('sahne: Ay ve atmosfer küreleri Dünya kürelerinin ızgarasını paylaşır; hepsinin JS kopyaları yüklenince bırakılır',
-      /ay = cisimAglari\(E\.R_M, dunya, aglar && aglar\.ay\)/.test(sc) && /sphereGeometry\(R, a, b, like && like\[i\], i === 0 \? BODY_PATCH : null, i === 0 \? hazir : null\)/.test(sc) && /sphereGeometry\(ATM_R, a, b, this\.dunya\.aglar\[i\]\)/.test(sc) && /for \(const g of new Set\(\[\.\.\.dunya, \.\.\.ay, \.\.\.this\.hava\.aglar\]\)\) if \(g\) releaseAfterUpload\(g\);/.test(sc));
+      /ay = cisimAglari\(R, dunya\.kure\.aglar, aglar && aglar\.ay\)/.test(sc) && /sphereGeometry\(R, a, b, like && like\[i\], i === 0 \? BODY_PATCH : null, i === 0 \? hazir : null\)/.test(sc) && /sphereGeometry\(atmR, a, b, this\.kure\.aglar\[i\]\)/.test(sc) && /for \(const g of new Set\(\[\.\.\.dunya\.kure\.aglar, \.\.\.ay, \.\.\.dunya\.hava\.aglar\]\)\) if \(g\) releaseAfterUpload\(g\);/.test(sc));
   }
   const surf = surfaceSrc();
   check('yüzey parçaları Dünya/Ay uniform nesnelerini paylaşır ({ ...eu }, { ...mu }): yükseltilen doku parçalarda da görünür', /uniforms: \{ \.\.\.eu,/.test(surf) && /uniforms: \{ \.\.\.mu,/.test(surf));

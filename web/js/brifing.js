@@ -3,7 +3,6 @@
 // Brifing açıkken araç, uçuş göstergeleri ve deney paneli gizlidir; arkadaki 3B sahne adıma göre değişir (Dünya–Ay sistemi, seçilen iniş yeri, Dünya).
 // Saf mantık brifingtext.js'te; tasarım, roket ve kalkış app.js'in kendi işlevleridir (host): fizik ve tasarım koduna dokunulmaz.
 // Kart, adımlar, öneri/gerekçe kutuları, işaretler, kamera ve görüntü kaydırma Laboratuvar'ın ortak brifing kabuğundadır (brifkabuk.js).
-import * as THREE from 'three';
 import * as E from './engine.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
 import { rampaBakisi } from './rampabakis.js';
@@ -15,7 +14,7 @@ import { DV_NAMES } from './dvbudget.js';
 import { fmt } from './format.js';
 import { sayiAlani } from './sayialan.js';
 import { ns, ew, t as tr, UNIT } from './i18n.js';
-import { cizgiYap, cizgiYaz } from './temel3b/index.js';
+import { cizgiYap, cizgiYaz, cizgiKumesi, cizgiKumesiSil } from './temel3b/index.js';
 
 const SEEN = 'ls19.brifing';
 const utc = (t) => E.utcString(t).slice(0, 16).replace('T', ' ') + ' UTC';
@@ -404,17 +403,17 @@ export class Briefing extends BriefShell {
   // şematik profil yolu 3B sahnede (Dünya–Ay dönen çerçevesi → ICRF; brifingtext.js profilePath). Kayan başlangıç noktası: grup Dünya'nın sahnedeki yerinde
   drawPath(key, x = null, rm = null) {
     const W = this.h.world;
-    if (!key || !x) { if (this.path3d) { W.scene.remove(this.path3d.g); this.path3d.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.path3d = null; } return; }
+    if (!key || !x) { if (this.path3d) { cizgiKumesiSil(this.path3d.g); this.path3d = null; } return; }
     const row = this.liveState && this.liveState.rows[key], real = !!(row && row.path && row.path.length), pk = key + (real ? '*' : '');
     if (!this.path3d || this.path3d.key !== pk || Math.abs(this.path3d.t - x.t) > 3600) {
       this.drawPath(null);
       const vm = E.moonVel(x.t), D = Math.hypot(...rm), xx = unit(rm), zz = unit(E.cross(rm, vm)), yy = E.cross(zz, xx);
-      const g = new THREE.Group(), COL = { park: 0x8591a3, raise: 0x8591a3, moon: 0xd9dee8, transfer: 0x5ee7ff, halo: 0xf5b93a };
+      const g = cizgiKumesi(W.scene), COL = { park: 0x8591a3, raise: 0x8591a3, moon: 0xd9dee8, transfer: 0x5ee7ff, halo: 0xf5b93a };
       for (const part of real ? livePath(key, row.path) : profilePath(key)) {
         const yol = part.pts.map((q) => [0, 1, 2].map((k) => (q[0] * xx[k] + q[1] * yy[k] + q[2] * zz[k]) * D));
         cizgiYaz(cizgiYap(g, yol.length, COL[part.kind] || 0xffffff, { opak: part.kind === 'transfer' || part.kind === 'halo' ? 0.95 : 0.6, derinlikYaz: false }), yol);
       }
-      g.renderOrder = 3; W.scene.add(g); this.path3d = { key: pk, t: x.t, g };
+      this.path3d = { key: pk, t: x.t, g };
     }
     const eye = W.eye; if (eye) this.path3d.g.position.set(-eye[0], -eye[1], -eye[2]);
   }

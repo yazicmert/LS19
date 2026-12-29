@@ -44,9 +44,9 @@ const THREE = await import('three'), { yerCiz, bakisCevir, bakisMetni } = await 
   const c = { az: -0.01, el: 1.5, lookFn: () => 0 }; bakisCevir(c, 0, 1); check('bakış başucunu aşmaz, izleme bırakılır; yazıda yön 0–359°', c.el === 1.56 && c.lookFn === null && bakisMetni(c) === 'Bakış: K 359° · yükseklik 89°' && /K 0°/.test(bakisMetni({ az: -0.001, el: 0 })));
 }
 
-// ---------------------------------------------------------------- seçilen yer (gozlemyeri.js, yerara.js, tracker.js)
+// ---------------------------------------------------------------- seçilen yer (kalkis3b/gozlem.js, yerara.js, tracker.js)
 {
-  const { kutupAgi, yerY, gozYuksekligi } = await import('../js/gozlemyeri.js'), { dunyaNoktasi } = await import('../js/gozlemci.js'), { koordinatOku, yerBul } = await import('../js/yerara.js');
+  const { kutupAgi, yerY, gozYuksekligi } = await import('../js/kalkis3b/gozlem.js'), { dunyaNoktasi } = await import('../js/gozlemci.js'), { koordinatOku, yerBul } = await import('../js/yerara.js');
   const { yerdenGorunur } = await import('../js/kalkis3b/bina.js'), { ecfFromGeodetic } = await import('../js/geo.js'), { levelRect, levelXf, ZREF, LEVELS } = await import('../js/kalkis3b/zemin.js');
   check('zemin: gözlemcinin altı düz, yamacın altındaki vadi alçakta, denizin dibi değil yüzeyi', yerY(900, 500, 5) === 0.25 && yerY(100, 500, 3000) === -399.75 && yerY(-2000, 40, 3000) === -39.75 && yerY(1.4, 40, 3000) === -39.75 && yerY(-430, -425, 3000) === 0.25);
   const lat = 38.6, lon = 34.8, G = kutupAgi({ lat, lon, yon: 72, halka: 40, h0: 1000, heightAt: (la) => 1000 + (la - lat) * 1e4 }), kose = (k) => [...G.pos.subarray(3 * k, 3 * k + 3)], son = 1 + 39 * 72;

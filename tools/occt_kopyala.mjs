@@ -1,6 +1,6 @@
 // "Kendi uydum" STEP/IGES desteği: occt-import-js'in (OpenCascade, WebAssembly; LGPL-2.1) dağıtım dosyalarını web/lib/occt/ altına kopyalar.
 // Dosyalar git'e girmez (7,6 MB wasm): kökteki package.json'da sabit sürümlü bağımlılık, npm ci sonrası (postinstall) burada kopyalanır —
-// Cloudflare derlemesi, CI ve yerel kurulum aynı, lockfile'da doğrulanan dosyayı kullanır. Site bunları yalnız STEP/IGES yüklenince indirir (web/js/stepworker.js).
+// Cloudflare derlemesi, CI ve yerel kurulum aynı, lockfile'da doğrulanan dosyayı kullanır. Site bunları yalnız STEP/IGES yüklenince indirir (web/js/arac3b/stepwork.js).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

@@ -3,11 +3,13 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { cizgiYap, cizgiYaz } from './temel3b/index.js';
-import { compass16, t } from './i18n.js';
+import { compass16, isEn, t } from './i18n.js';
 import { fmt, fmtEksi } from './format.js';
 import { add, sub, scale, dot, cross, unit, mv } from './vec3.js';
 import { geodeticFromEcf } from './geo.js';
-import { GozlemYeri } from './gozlemyeri.js';
+import { GozlemYeri, wxSummary } from './kalkis3b/index.js';
+import { yarimKubbe } from './gezegen3b/index.js';
+import { canliHava } from './weather.js';
 
 const D2R = Math.PI / 180, R = 1000, YON = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => k * 45), CEVRE = Array.from({ length: 97 }, (_, k) => k * 3.75);
 const gecis = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };          // a'da 0, b'de 1, yumuşak
@@ -20,13 +22,10 @@ function yeriTut(w, yer) {
   const birak = () => { clearTimeout(w.yerSil); w.yerSil = 0; if (w.gozlemYeri) w.gozlemYeri.birak(); w.gozlemYeri = null; };
   if (!yer) { if (Y && !w.yerSil) { Y.gizle(); w.yerSil = setTimeout(birak, BEKLE_MS); } return null; }
   birak();
-  return Math.abs(yer.lat) > KUTUP ? null : (w.gozlemYeri = new GozlemYeri(w.scene, { lat: yer.lat, lon: yer.lon }, w.yerBilgi));
+  return Math.abs(yer.lat) > KUTUP ? null : (w.gozlemYeri = new GozlemYeri(w.scene, { lat: yer.lat, lon: yer.lon }, { havaAl: canliHava, bilgi: w.yerBilgi }));
 }
 function kur(w) {
-  const kure = (alt, renk, o) => { const m = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 16, 0, 2 * Math.PI, alt ? Math.PI / 2 : 0, Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: renk, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, ...o })); m.frustumCulled = false; w.scene.add(m); return m; };
-  const zemin = kure(true, 0, {}), mavi = kure(false, 0x24406e, { blending: THREE.AdditiveBlending });
-  zemin.renderOrder = 20; mavi.renderOrder = -9.5;
+  const zemin = yarimKubbe(w.scene, { R, renk: 0, alt: true, sira: 20 }), mavi = yarimKubbe(w.scene, { R, renk: 0x24406e, sira: -9.5 });
   const ufuk = cizgiYap(w.scene, CEVRE.length, 0x9fb4cc, { opak: 0.55, derinlikYaz: false }); ufuk.material.depthTest = false; ufuk.renderOrder = 21;
   YON.forEach((az, k) => { w.labels['dir' + k] = w.addLabel('lbl lbl-dir' + (k % 2 ? '' : ' ana'), compass16(az)); });
   return { zemin, mavi, ufuk, atmK: w.atm.material.uniforms.atmK.value };
@@ -62,5 +61,12 @@ export function dunyaNoktasi({ camera, earth }, x, y, M) {
 }
 // bakış yönünü çevir (sürükleme ve ok tuşları); hedef izleme bırakılır
 export function bakisCevir(cam, dAz, dEl) { cam.lookFn = null; cam.az += dAz; cam.el = Math.max(-0.25, Math.min(1.56, cam.el + dEl)); }
-export const yerNotlari = (w) => (w.gozlemYeri ? w.gozlemYeri.notlar() : []);
+// künye: canlı hava, gözün yüksekliği, kaynaklar
+export function yerNotlari(w) {
+  if (!w.gozlemYeri) return [];
+  const { hava, sicak, havaYok, goz, kaynaklar } = w.gozlemYeri.durum;
+  let s = havaYok ? t('Hava durumu alınamadı') : t('Hava durumu bekleniyor…');
+  if (hava) s = wxSummary(hava, isEn) + (Number.isFinite(sicak) ? ` · ${fmt(sicak, 0)}\u00a0°C` : '');
+  return [s, kaynaklar.length ? t('Yerden {0} m · {1}', fmt(goz, 0), kaynaklar.join(' · ')) : t('Zemin yükleniyor…')];
+}
 export const bakisMetni = (cam) => { const az = ((cam.az / D2R) % 360 + 360) % 360; return t('Bakış: {0} {1}° · yükseklik {2}°', compass16(az), fmt(Math.round(az) % 360), fmtEksi(cam.el / D2R)); };

@@ -189,7 +189,7 @@ void main() {
   // (yerdeki kamerada bu uzaklığın kendisi; yüksekten aşağı bakınca kısa, ufka doğru uzun); sönüm uzunluğu hazeL (varsayılan 22 km; gerçek havada görüşten: kalkis3b/bulut.js hazeLength)
   float dist = length(vW), sinE = max(dot(normalize(-vW), Nf), 0.02), H = 2.0;
   float path = min(dist, H * (1.0 - exp(-max(camH, 0.0) / H)) / sinE + (camH < 0.05 ? dist : 0.0)), hz = (1.0 - exp(-path / hazeL)) * 0.92;
-  // golge: Güneş görmeyen yerin aydınlığı, alcakRenk: alçak Güneş'in rengi (gözlemcide alacakaranlıkla değişir: gozlemyeri.js)
+  // golge: Güneş görmeyen yerin aydınlığı, alcakRenk: alçak Güneş'in rengi (gözlemcide alacakaranlıkla değişir: gozlem.js)
   vec3 hazeC = ${PUS_RENGI};
   gl_FragColor = vec4(mix(lit * sunI, hazeC, hz), 1.0);
   #include <tonemapping_fragment>
@@ -212,7 +212,7 @@ export class PadGround {
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: true }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = -1; this.mesh.visible = false; parent.add(this.mesh);
   }
-  // zeminin ağı ve yükseklik kuralı: gözlemcinin zemini (gozlemyeri.js) kendininkini verir
+  // zeminin ağı ve yükseklik kuralı: gözlemcinin zemini (gozlem.js) kendininkini verir
   ag(heightAt, hPad) { return buildGround({ lat: this.site.lat, lon: this.site.lon, heightAt, hPad }); }
   zeminY(h, d) { return groundY(h, this.hPad || 0, d); }
   get anizo() { return 16; }                                                    // yatık bakışta doku süzgecinin örnek sayısı

@@ -97,6 +97,30 @@ npm ci --prefix tools/model && node tools/model/tip_sikistir.mjs /tmp/tip web/mo
 node tools/varliklar.mjs paketle                           # yeni 'tip' paketi ve bildirim
 ```
 
+## 3B sistem (`web/js/*3b/`)
+
+Simülatörde görünen her 3B nesneyi kendi küçük kütüphanelerimiz kurar, çizer ve bellekten bırakır. Dışarıdaki kod yalnız üç şey söyler: kur, güncelle, bırak. Fizik, kamera, etiket metinleri, dil ve arayüz kütüphanelerin dışındadır.
+
+| Kütüphane | Çizdiği | Dışarıdan kullanımı |
+|---|---|---|
+| `model3b/` | GLB çözme ve yükleme | `yukle.js`, `uc.js` (`temel3b` sarar) |
+| `temel3b/` | çizici, sahne, ışıklar; çizgi, işaret, nokta, etiket; doku ve model yükleme; programları önceden derleme | `ciziciKur`, `isikKur`, `cizgiYap`, `loadTextures`, `sahneDerle` … |
+| `etki3b/` | motor alevi, ışıma, parçacık, kalkış dumanı, yansıyan ışık; `film.js` sinematik son işlem | `motorAlevi`, `Particles`, `LaunchSmoke` … |
+| `gezegen3b/` | yıldızlar, Güneş, Dünya ve atmosferi, Ay, gezegenler | `Dunya`, `Ay`, `Gunes`, `Gezegen` |
+| `asteroit3b/`, `uydu3b/` | asteroitler; uydular ve modelleri | aşağıda |
+| `arac3b/` | iniş aracı, kademeler, roketler, iticiler, ayrılan parçalar; roket kutusu, kullanıcının uydusu | `new Arac(…)`: `yukle`, `kur`, `guncelle`, `sifirla` |
+| `yuzey3b/` | yakınlaştıkça gelen NASA parçaları, Ay iniş arazisi, Dünya'nın günlük bulutları ve mevsimi | `new Yuzey(…)`, `new InisArazisi(…)`, `new CanliDunya(…)` |
+| `kalkis3b/` | rampa, yapılar, zemin, binalar, bitkiler, bulutlar, kalkan roket; yerden bakışta seçilen yer | `new Kalkis(…)`: `onYukle`, `kur`, `durum`, `yerlestir`; `new GozlemYeri(…)` |
+
+Kurallar (`web/test/test_3bsistem.js` denetler):
+
+- Kütüphane dışında 3B nesne kurulmaz. Dışarıda yalnız matematik kullanılır (vektör, dördey, matris, renk).
+- Kütüphaneye `index.js` dosyasından girilir. Ayrı girişi olanlar testte yazılıdır: ancak kullanılınca inen parçalar (`film.js`, `roketkutusu.js`, `kullanici.js`) ve Three.js istemeyen saf veri (`uydu3b/tur.js`).
+- Bağımlılık tablodaki sırayla, yukarıdan aşağıya tek yönlüdür: alttaki üsttekini kullanır, tersi olmaz.
+- Kütüphane arayüzü, dili ve uygulama durumunu tanımaz. Gerekli değerler (yarıçap, iniş yeri, hava) dışarıdan verilir.
+
+Yeni bir 3B nesne gerekince ilgili kütüphaneye eklenir, girişinden dışa verilir. Hiçbiri uymuyorsa yeni bir `…3b/` klasörü açılır ve testteki sıraya yazılır.
+
 ## Yükleyici ve çizici (`model3b/`)
 
 Simülatör ve lookstar19.org modelleri aynı küçük kitaplıkla açar. Dışarıya bağımlılığı yoktur. Ortak dosyalar `web/js/model3b/` ve `site/lib/model3b/` klasörlerinde birebir aynı durur; `test_model3b.js` farkı yakalar.
@@ -158,7 +182,7 @@ Her uydu nokta olarak başlar. Kameraya en yakın görünen 1500 uydu, ailesinin
 
 Gezegenlerin görünüşü iki küçük kitaplıktadır; yer, zaman, seçim ve arayüz dışarıdadır.
 
-- **Simülatör, `web/js/gezegen3b/`:** Three.js ile çizer. `Gezegen` küreyi, atmosferi ve halkayı, `Gunes` Güneş'i çizer. `Kure`, Dünya, Ay ve gezegenler için ağın ayrıntı düzeyini seçer; hata ekranda pikselin küçük bir kesrini geçmez. Dışarıdan yalnız `index.js` alınır.
+- **Simülatör, `web/js/gezegen3b/`:** Three.js ile çizer. `Gezegen` küreyi, atmosferi ve halkayı, `Gunes` Güneş'i çizer. `Dunya` ve `Ay` küreleri gölgelendirici değişkenleriyle kurar. `Kure`, Dünya, Ay ve gezegenler için ağın ayrıntı düzeyini seçer; hata ekranda pikselin küçük bir kesrini geçmez. Dışarıdan yalnız `index.js` alınır.
 - **Site, `site/lib/gezegen3b/`:** `gezegenKutusu()` küreyi model kutularının ortak WebGL bağlamında çizer, Three.js indirmez. Ağ yoktur: her pikselin ışını basık küreyle ve halka düzlemiyle kesiştirilir. Önce küçük doku, sonra tamı gösterilir. Doku GPU'ya sığmazsa küçültülür, bağlam kaybolursa küre kendiliğinden geri gelir.
 - **Görev yolları:** `uc.js` aynı biçimin Three.js ağlarını verir.
 

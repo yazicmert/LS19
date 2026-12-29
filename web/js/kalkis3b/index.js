@@ -4,10 +4,8 @@
 //   await k.onYukle(spec); await k.kur(spec);                      // ön yükle; kur (arac3b'nin yerine roket)
 //   k.durum({ cut, hidden, thr, h, …, debris }); k.yerlestir(rel);  // uçuş adımı; her kare, kameraya göre
 //   k.hava(cloudState(saat)); await k.kur(null);                   // gerçek hava; bırak
-// Zemin, bina, doğa ve bulut katmanları tek başına da kurulur (gozlemyeri.js). Karolar ve binalar iş parçacıklarında hazırlanır (zeminwork.js, osmwork.js).
+// Yerden bakışta seçilen yer (GozlemYeri) aynı zemin, bina, doğa ve bulutla kurulur. Karolar ve binalar iş parçacıklarında hazırlanır (zeminwork.js, osmwork.js).
 export { Kalkis } from './kalkis.js';
-export { PadGround, PUS_RENGI, zeminAgi } from './zemin.js';
-export { OsmBuildings } from './bina.js';
-export { OsmNature, inPolygon } from './doga.js';
+export { GozlemYeri } from './gozlem.js';
 export { CloudLayers, cloudState, hazeLength, sunDim, wxSummary } from './bulut.js';
 export { padKey } from './rampa.js';

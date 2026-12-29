@@ -1,13 +1,12 @@
 // Saptırma brifinginin 3B sahnesi (gökyüzü motoru; DeflectBrief'e karıştırılır): Güneş sistemi (hedefler işaretli) → Dünya yakını (yakın geçişin gerçek yolu,
 // yer eşzamanlı kuşak, Ay'ın yörüngesi) → asteroidin yakın planı → fırlatma rampası → sonuç (nominal ve saptırılmış yol).
-import * as THREE from 'three';
 import * as E from './engine.js';
 import { unit } from './brifkabuk.js';
 import { rampaBakisi } from './rampabakis.js';
 import { TARGETS } from './brifsaptirmatext.js';
 import { kmText } from './labtext.js';
 import { t as tr } from './i18n.js';
-import { cizgiYap, cizgiYaz, cizgiDolu } from './temel3b/index.js';
+import { cizgiYap, cizgiYaz, cizgiDolu, cizgiKumesi } from './temel3b/index.js';
 
 const GEO_R = 42164;                                                          // yer eşzamanlı yörünge yarıçapı (km)
 const GUN = 86400;
@@ -118,10 +117,9 @@ export class SaptirmaSahnesi {
     if (eye) L.g.position.set(-eye[0], -eye[1], -eye[2]);
   }
   cizgileriKur() {
-    const g = new THREE.Group(), mk = (n, renk, opak) => cizgiYap(g, n, renk, { opak, derinlikYaz: false });
+    const g = cizgiKumesi(this.h.world.scene), mk = (n, renk, opak) => cizgiYap(g, n, renk, { opak, derinlikYaz: false });
     const geo = mk(181, 0x8591a3, 0.55), moon = mk(181, 0xd9dee8, 0.35), path = mk(161, 0x5ee7ff, 0.95);
     cizgiYaz(geo, egri(geoNoktasi));
-    g.renderOrder = 3; this.h.world.scene.add(g);
     return { g, geo, moon, path, mt: null, pk: null };
   }
   clearScene() { if (this.lines) this.lines.g.visible = false; }

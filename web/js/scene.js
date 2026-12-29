@@ -13,6 +13,7 @@ import { SurfaceView } from './surfaceview.js';
 import { SceneLoad } from './sceneload.js';
 import { SceneWarm } from './scenewarm.js';
 import { SceneBuild, ATM_R, yerAdi } from './scenebuild.js';
+import { ciziciKur, sahneKur } from './temel3b/index.js';
 import { Arac } from './arac3b/index.js';
 import { InisArazisi, CanliDunya } from './yuzey3b/index.js';
 import { SceneLines, yeniIz } from './scenelines.js';
@@ -60,14 +61,10 @@ async function sinemaAc(w, opts) {
 export class World {
   constructor(canvas, labelsEl) {
     this.canvas = canvas; this.labelsEl = labelsEl;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+    this.renderer = ciziciKur(canvas);
     this.prMax = 0; this.syncDpr(); this.renderer.setPixelRatio(this.prMax);          // prMax: en yüksek çizim oranı (uyarlanır düşürme perfgov.js)
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.0;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.watchContext(canvas);
-    this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(50, 1, 1e-5, 1e11);
+    Object.assign(this, sahneKur());  // scene, camera
     this.cam = { mode: 'VEHICLE', az: -2.3, el: 0.22, dist: 0.055, auto: true, key: '' };
     this.trail = yeniIz();           // görevin izi (scenelines.js)
     this.kare = {};                  // o karenin ortak değerleri (update doldurur, alt adımlar okur); her karede aynı nesne

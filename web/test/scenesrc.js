@@ -5,7 +5,7 @@ const SKY_PARTS = ['skyview.js', 'skycelestial.js', 'skyplanets.js'];
 const SURFACE_PARTS = ['surfaceview.js', 'yuzey3b/katmanlar.js', 'surfacebadge.js', 'surfacecredit.js'];
 // kalkış sahnesi (kalkis3b/kalkis.js AscentView): kurulum, yükleme, roketin değerleri, kare güncellemesi, kameralar
 export const VIEW_PARTS = ['kalkis3b/kalkis.js', 'kalkis3b/yukle.js', 'kalkis3b/roket.js', 'kalkis3b/kare.js', 'kalkis3b/cevre.js', 'kalkis3b/parca.js', 'ascentpose.js'];
-export const SCENE_PARTS = ['scene.js', 'sceneload.js', 'scenebuild.js', 'yuzey3b/arazi.js', 'yuzey3b/arazigoruntu.js', 'arac3b/arac.js', 'arac3b/motorlar.js', 'arac3b/modeller.js', 'arac3b/enkaz.js', 'scenewarm.js', 'gezegen3b/kure.js', 'yuzey3b/canlidunya.js',
+export const SCENE_PARTS = ['scene.js', 'sceneload.js', 'scenebuild.js', 'yuzey3b/arazi.js', 'yuzey3b/arazigoruntu.js', 'arac3b/arac.js', 'arac3b/motorlar.js', 'arac3b/modeller.js', 'arac3b/enkaz.js', 'scenewarm.js', 'gezegen3b/kure.js', 'gezegen3b/cisimler.js', 'temel3b/sahne.js', 'temel3b/derle.js', 'yuzey3b/canlidunya.js',
   'scenelines.js', 'scenelabels.js', 'scenelight.js', 'arac3b/efekt.js', 'gezegen3b/gezegen.js', 'gezegen3b/gunes.js', 'gezegen3b/bodyshaders.js', 'scenegeom.js', ...VIEW_PARTS, 'camerarig.js', ...SKY_PARTS, 'gezegen3b/veri.js', 'gezegen3b/yuzey.js', ...SURFACE_PARTS];
 const birlestir = (L) => L.map((f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
 export const sceneSrc = () => birlestir(SCENE_PARTS);

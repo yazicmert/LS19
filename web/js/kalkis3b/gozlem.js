@@ -1,11 +1,11 @@
 // Gözlemcinin bulunduğu yer (yerden bakış, gozlemci.js): oranın uydu görüntüsü ve kabartması, binaları, suyu ve ağaçları, o anki bulutu ve görüşü.
-// Parçalar kalkış sahnesiyle ortaktır (kalkis3b/zemin.js, kalkis3b/bina.js, kalkis3b/doga.js, kalkis3b/bulut.js); burada gözlemciye özgü olan vardır: ufku ince çizen kutupsal ağ,
+// Parçalar kalkış sahnesiyle ortaktır (zemin.js, bina.js, doga.js, bulut.js); burada gözlemciye özgü olan vardır: ufku ince çizen kutupsal ağ,
 // gözün yüksekliği, ışık ve canlı hava. Çerçeve: metre; x doğu, y yukarı, z güney; başlangıcı gözlemcinin altındaki zemin.
 import * as THREE from 'three';
-import { PadGround, PUS_RENGI, zeminAgi, OsmBuildings, OsmNature, inPolygon, CloudLayers, cloudState, hazeLength, sunDim, wxSummary } from './kalkis3b/index.js';
-import { canliHava } from './weather.js';
-import { fmt } from './format.js';
-import { isEn, t } from './i18n.js';
+import { PadGround, PUS_RENGI, zeminAgi } from './zemin.js';
+import { OsmBuildings } from './bina.js';
+import { OsmNature, inPolygon } from './doga.js';
+import { CloudLayers, cloudState, hazeLength, sunDim } from './bulut.js';
 
 const KM = 0.001, GOZ_M = 10, CATI_PAY = 3, YAKIN_M = 40, HAVA_MS = 15 * 60000, HAVA_TEKRAR = 5 * 60000;
 const HALKA0 = 1.5, HALKA1 = 3e5;                                              // ilk ve son halka (m): 300 km, 4.000 m'lik dağdan görünen ufkun (225 km) ötesi
@@ -13,7 +13,7 @@ const SU_PAYI = 2;                                                             /
 const DUZ = [15, 80];                                                          // gözlemcinin çevresi bu uzaklıkta (m) kabartmaya geçer
 const kis = (x) => Math.max(0, Math.min(1, x)), dokunmatik = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-// ağaç ve binalar da zemin gibi uzaklaştıkça havaya karışır (kalkis3b/zemin.js'in rengi ve sönüm uzunluğu; u: zeminin değişkenleri)
+// ağaç ve binalar da zemin gibi uzaklaştıkça havaya karışır (zemin.js'in rengi ve sönüm uzunluğu; u: zeminin değişkenleri)
 function puslu(m, u) {
   if (m.userData.puslu) return;
   const once = m.onBeforeCompile; m.userData.puslu = true; m.transparent = true; m.needsUpdate = true;
@@ -65,13 +65,13 @@ void main() {
 }
 
 export class GozlemYeri {
-  // yer: { lat, lon (°) }; bilgi(yer, { tz, h }): havayla gelen saat dilimi, kabartmadan yükseklik (km)
-  constructor(scene, yer, bilgi = () => {}) {
+  // yer: { lat, lon (°) }; havaAl(lat, lon): o yerin şu anki havası (weather.js canliHava); bilgi(yer, { tz, h }): havayla gelen saat dilimi, kabartmadan yükseklik (km)
+  constructor(scene, yer, { havaAl, bilgi = () => {} }) {
     this.yer = yer; this.scene = scene; this.goz = this.hedef = GOZ_M; this.hava = null; this.havaT = 0; this.an = 0;
     const g = this.grup = new THREE.Group(); g.matrixAutoUpdate = false; scene.add(g);
     const Z = this.zemin = new Zemin(THREE, g, yer, { onProgress: () => { if (Z.hasDem && !this.hVar) { this.hVar = true; bilgi(yer, { h: Z.hPad / 1000 }); } } });
     this.osm = new OsmBuildings(THREE, g, yer, { yerden: true, onReady: (O) => { this.hedef = gozYuksekligi(O.polys); } });
-    this.bulut = new CloudLayers(THREE, g); this.bilgi = bilgi;
+    this.bulut = new CloudLayers(THREE, g); this.bilgi = bilgi; this.havaAl = havaAl;
     this.pusKubbe = pusKubbesi(); scene.add(this.pusKubbe);
     // zemin ve üstündekiler gökyüzündeki her şeyden sonra çizilir (ufkun altındaki uydu ve gezegen işaretlerini örter); bulutlar Güneş ve yıldızların önünde, uydu işaretlerinin ardında
     Z.mesh.renderOrder = 20; for (const k of this.bulut.meshes) k.m.renderOrder = -1;
@@ -79,8 +79,8 @@ export class GozlemYeri {
   }
   // en az bir görüntü seviyesi geldi: temsilî zemin gizlenebilir
   get hazir() { return this.zemin.ready; }
-  // her kare. o: { eye, up, east }; sun: Güneş'in yönü (birim); se: Güneş'in yüksekliği (°). Dönüş: bulutun altında kalan ışık (0–1)
-  kare(w, o, sun, se) {
+  // her kare. sahne: çizici, kamera ve ışıklar (temel3b/sahne.js); o: { eye, up, east }; sun: Güneş'in yönü (birim); se: Güneş'in yüksekliği (°). Dönüş: bulutun altında kalan ışık (0–1)
+  kare({ renderer, camera, ambient, sunLight }, o, sun, se) {
     const now = performance.now(), dt = Math.min(0.1, (now - (this.an || now)) / 1000), gun = kis((Math.sin(se * Math.PI / 180) + 0.1) / 0.35), Z = this.zemin, D = this.hava ? sunDim(this.hava) : 1; this.an = now;
     this.grup.visible = this.pusKubbe.visible = true; this.havayiSor();
     this.goz += (this.hedef - this.goz) * Math.min(1, 3 * dt);
@@ -90,17 +90,17 @@ export class GozlemYeri {
     // Güneş battıktan sonra da gökyüzü aydınlatır: gölgenin rengi turuncudan maviye döner, aydınlığı alacakaranlıkla azalır
     const alaca = kis((se + 14) / 14), sicak = kis((se + 4) / 4), los = alaca * (1 - gun); Z.u.golge.value = 0.02 + 0.1 * alaca + 0.12 * los; Z.u.alcakRenk.value.setRGB(0.6 + 0.4 * sicak, 0.7 + 0.02 * sicak, 1 - 0.5 * sicak);
     this.bulut.frame({ sunUp: Math.sin(se * Math.PI / 180), cam: [0, this.goz, 0], dt });
-    w.ambient.intensity = 0.02 + 0.25 * alaca + 0.3 * los + 0.75 * gun;
+    ambient.intensity = 0.02 + 0.25 * alaca + 0.3 * los + 0.75 * gun;
     this.pus(o, gun, se, D);
     this.binalar(gun);
     if (this.doga) {
       if (this.doga.water) this.doga.water.material.uniforms.skyCol.value.setRGB(0.55, 0.68, 0.84).multiplyScalar(0.02 + 0.13 * alaca + 0.85 * gun);
-      this.doga.frame({ pad: this.grup, sunDir: sun, day: gun, dt, camH: this.goz * KM, camera: w.camera, Hpx: w.renderer.domElement.height });
+      this.doga.frame({ pad: this.grup, sunDir: sun, day: gun, dt, camH: this.goz * KM, camera: camera, Hpx: renderer.domElement.height });
     }
-    w.sunLight.intensity *= kis((se + 1) / 7) * D;                              // ufkun altındaki Güneş binaları alttan aydınlatmasın
+    sunLight.intensity *= kis((se + 1) / 7) * D;                              // ufkun altındaki Güneş binaları alttan aydınlatmasın
     return D;
   }
-  // gökyüzünün ufka yakın pusu: uzak zeminin karıştığı renkte (kalkis3b/zemin.js hazeC), görüş azaldıkça yükselir. Gün batımının renkleri kalsın diye alçak Güneş'te açılır
+  // gökyüzünün ufka yakın pusu: uzak zeminin karıştığı renkte (zemin.js hazeC), görüş azaldıkça yükselir. Gün batımının renkleri kalsın diye alçak Güneş'te açılır
   pus(o, gun, se, D) {
     const m = this.pusKubbe, r = Math.max(2.5, Math.min(30, 90 / (this.hava ? this.hava.visKm : 24)));
     m.material.uniforms.renk.value.setRGB(0.6 + 0.18 * D, 0.62 + 0.21 * D, 0.64 + 0.26 * D).multiplyScalar(gun).addScalar(0.02 * (1 - gun));
@@ -122,17 +122,18 @@ export class GozlemYeri {
   havayiSor() {
     const ms = Date.now(); if (ms < this.havaT) return;
     this.havaT = ms + HAVA_MS;
-    canliHava(this.yer.lat, this.yer.lon).then((r) => {
+    this.havaAl(this.yer.lat, this.yer.lon).then((r) => {
       if (this.bitti) return;
       if (!r.h) { this.havaT = Date.now() + HAVA_TEKRAR; if (!this.hava) this.havaYok = true; return; }
       this.hava = cloudState(r.h); this.sicak = r.h.temperature_2m; this.bulut.set(this.hava); this.bilgi(this.yer, { tz: r.tz });
     });
   }
-  // künye: canlı hava, gözün yüksekliği, kaynaklar
-  notlar() {
-    const h = this.hava, s = h ? wxSummary(h, isEn) + (Number.isFinite(this.sicak) ? ` · ${fmt(this.sicak, 0)}\u00a0°C` : '') : this.havaYok ? t('Hava durumu alınamadı') : t('Hava durumu bekleniyor…');
-    const k = [...this.zemin.providers].map((p) => (p === 'eox' ? 'Sentinel-2 cloudless 2016, EOX' : 'USGS NAIP')); if (this.osm.credit()) k.push('© OpenStreetMap'); if (h) k.push('Open-Meteo');
-    return [s, ...(k.length ? [t('Yerden {0} m · {1}', fmt(this.goz, 0), k.join(' · '))] : [t('Zemin yükleniyor…')])];
+  // künye için: hava, sıcaklık (°C), gözün yüksekliği (m), çizilen kaynaklar
+  get durum() {
+    const k = [...this.zemin.providers].map((p) => (p === 'eox' ? 'Sentinel-2 cloudless 2016, EOX' : 'USGS NAIP'));
+    if (this.osm.credit()) k.push('© OpenStreetMap');
+    if (this.hava) k.push('Open-Meteo');
+    return { hava: this.hava, sicak: this.sicak, havaYok: !!this.havaYok, goz: this.goz, kaynaklar: k };
   }
   gizle() { this.grup.visible = this.pusKubbe.visible = false; this.an = 0; }
   birak() { this.bitti = true; for (const k of ['zemin', 'osm', 'doga', 'bulut']) if (this[k]) this[k].dispose(); this.scene.remove(this.grup, this.pusKubbe); this.pusKubbe.geometry.dispose(); this.pusKubbe.material.dispose(); }

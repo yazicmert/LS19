@@ -85,7 +85,7 @@ export function latticeBeams(p, { top = 0.22, bay = 12 } = {}) {
 }
 
 // rampa çevresinin karoları → { polys (binalar), tiles: [{ t, layers: { landcover, water, transportation_name } }] } (saf; iş parçacığında da: kalkis3b/osmwork.js)
-// yerden: gözlemci yerdedir (gozlemyeri.js), ufukta görünmeyecek kadar küçük kalan uzak binalar elenir (büyük şehirde 8 km'de yüz binlerce bina vardır)
+// yerden: gözlemci yerdedir (gozlem.js), ufukta görünmeyecek kadar küçük kalan uzak binalar elenir (büyük şehirde 8 km'de yüz binlerce bina vardır)
 export const yerdenGorunur = (p) => p.d < 2000 || p.h > 0.004 * p.d;               // 0,004 rad: 70° görüş açısında ~2–3 piksel
 export async function fetchOsm(site, fetchFn, signal, yerden = false) {
   const polys = [], out = [];
@@ -153,7 +153,7 @@ export class OsmBuildings {
   constructor(THREE, parent, site, { onReady, fetchFn = null, yerden = false } = {}) {
     this.T = THREE; this.yerden = yerden; this.parent = parent; this.site = site; this.onReady = onReady; this.fetch = fetchFn || ((u, o) => fetch(u, o)); this.customFetch = !!fetchFn; this.owner = ++osmOwner;
     this.ctl = new AbortController(); this.group = new THREE.Group(); parent.add(this.group); this.polys = []; this.tiles = []; this.exclude = []; this.ready = false; this.status = 'loading'; this.groundAt = null;
-    this.gece = { value: 0 };                                                    // 1: pencerelerin bir bölümü ışıklı (gozlemyeri.js); kalkışta 0
+    this.gece = { value: 0 };                                                    // 1: pencerelerin bir bölümü ışıklı (gozlem.js); kalkışta 0
   }
   // bina olmasa da aynı karoların suyu ve bitkileri çizilir (kalkis3b/doga.js): kaynak yine yazılır
   credit() { const n = this.nature; return this.polys.length || (n ? n.polys.length || n.plants.length : this.tiles.length) ? ATTRIB : ''; }

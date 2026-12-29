@@ -9,7 +9,7 @@ import * as G from './lagrange.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
 import { LG_STEPS, LG_SYSTEMS, LG_ORDER, ERRORS_KM, DAYS, pointsOf, leaveDays, daysFor, recommendLg, reasonsLg } from './briflagrangetext.js';
 import { t as tr } from './i18n.js';
-import { cizgiYap, cizgiYaz } from './temel3b/index.js';
+import { cizgiYap, cizgiYaz, cizgiKumesi } from './temel3b/index.js';
 
 const SEEN = 'ls19.brifing.lagrange';
 const ECL = [0, -0.3977771559, 0.9174820621];                                // ekliptik kutbu (ICRF)
@@ -171,8 +171,8 @@ export class LagrangeBrief extends BriefShell {
   drawLines(c, x, F) {
     const W = this.h.world, eye = W.eye; if (!eye) return;
     if (!this.lines) {
-      const g = new THREE.Group(), mk = (n, renk, opak) => { const l = cizgiYap(g, n, renk, { opak, derinlikYaz: false }); l.matrixAutoUpdate = false; return l; };
-      this.lines = { g, orbit: mk(181, 0x8591a3, 0.45), path: mk(1600, 0x60a5fa, 0.95) }; g.renderOrder = 3; W.scene.add(g);
+      const g = cizgiKumesi(W.scene), mk = (n, renk, opak) => { const l = cizgiYap(g, n, renk, { opak, derinlikYaz: false }); l.matrixAutoUpdate = false; return l; };
+      this.lines = { g, orbit: mk(181, 0x8591a3, 0.45), path: mk(1600, 0x60a5fa, 0.95) };
     }
     const L = this.lines, mu = this.sys.mu, put = (line, pts, o) => {
       if (line.userData.pts !== pts) {

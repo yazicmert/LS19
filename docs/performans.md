@@ -1154,7 +1154,7 @@ etkilemez; tarayıcının HTTP önbelleği kapalıydı, yani "tekrar"da dokular 
 
 ## 28. Aralık 2026: gözlemcinin seçtiği yer
 
-Gözlemci görünümü artık boş bir ufuk değil: seçilen yerin arazisi (AWS Terrain Tiles), uydu görüntüsü (Sentinel-2 cloudless 2016, EOX), binaları ve bitki örtüsü (OpenStreetMap, OpenFreeMap) ile o anki havası (Open-Meteo). Zemin, bina, ağaç ve bulut kodu fırlatma rampası sahnesinin aynısıdır; `gozlemyeri.js` onları kutupsal bir ağla (göz önünde 1,5 m, ufukta 300 km) gözlemcinin çevresine kurar.
+Gözlemci görünümü artık boş bir ufuk değil: seçilen yerin arazisi (AWS Terrain Tiles), uydu görüntüsü (Sentinel-2 cloudless 2016, EOX), binaları ve bitki örtüsü (OpenStreetMap, OpenFreeMap) ile o anki havası (Open-Meteo). Zemin, bina, ağaç ve bulut kodu fırlatma rampası sahnesinin aynısıdır; `kalkis3b/gozlem.js` onları kutupsal bir ağla (göz önünde 1,5 m, ufukta 300 km) gözlemcinin çevresine kurar.
 
 **Yükü sınırlayanlar**
 
