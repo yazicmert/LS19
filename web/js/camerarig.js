@@ -1,5 +1,5 @@
 // Kamera düzeni (scene.js'ten ayrıldı; World'e karıştırılır): kamera kiplerinin pozları (Dünya, Ay, sistem, odak, gözlemci, Güneş, iniş yeri, araç;
-// kalkış yayını ascentview.js'te), yakın kipler arası yumuşak geçiş, sinematik görüş açısı, görev evresine göre otomatik kamera, yedek yönelim.
+// kalkış yayını kalkis3b/kalkis.js'te), yakın kipler arası yumuşak geçiş, sinematik görüş açısı, görev evresine göre otomatik kamera, yedek yönelim.
 import * as E from './engine.js';
 import { VIEW } from './moonsite.js';
 import { m3ToQuat, bodyMatrix } from './scenegeom.js';
@@ -111,7 +111,7 @@ export class CameraRig {
       const hdir = unit(dh), tdir = add(scale(hdir, Math.cos(Math.min(lookEl, elev))), scale(up, Math.sin(Math.min(lookEl, elev))));
       return { eye: obs, target: add(obs, tdir), up, fov };
     }
-    if (c.mode === 'LAUNCH') { const lp = this.launchPose(x, info); if (lp) return lp; }      // kalkış yayını kamerası (ascentview.js)
+    if (c.mode === 'LAUNCH') { const lp = this.launchPose(x, info); if (lp) return lp; }      // kalkış yayını kamerası (kalkis3b/kalkis.js)
     // VEHICLE: merkez cisme göre yerel dikey çerçeve (x: hızın yatay izdüşümü). Motorlu inişte x, yaklaşma ekseni (iniş yerine bağlı, sabit) olur: yüzeye göre hız sıfıra yaklaşırken
     // eylemsiz hızın yönü oynar (Ay'ın dönmesi ~4,6 m/s, yatay hız bundan küçük); hıza bağlı çerçeve kamerayı aracın çevresinde döndürür, arazi sallanır.
     const cen = info.central === 'M' ? rm : [0, 0, 0], vcen = info.central === 'M' ? E.moonVel(t) : [0, 0, 0];

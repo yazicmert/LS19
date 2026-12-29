@@ -1,10 +1,10 @@
-// Kalkış zemini paftaları iş parçacığında (padground.js): uydu görüntüsü ve Terrarium kabartma paftalarının indirilmesi (Cache Storage önbelleğiyle),
+// Kalkış zemini paftaları iş parçacığında (kalkis3b/zemin.js): uydu görüntüsü ve Terrarium kabartma paftalarının indirilmesi (Cache Storage önbelleğiyle),
 // çözülmesi, seviye dokusuna birleştirilmesi ve yer tutucu ayıklaması ana iş parçacığını tutmaz. Ana iş parçacığında bu iş her adımda bir kareyi
 // bekliyordu: kuyruktaki yuvalar ağ yerine ana iş parçacığını beklerken dolu kalıyor, seviyeler sırayla iniyormuş gibi davranıyordu.
 //   { cmd: 'level', id, owner, n, urls, black } → { id, got, pix: Uint8ClampedArray (n·256)², RGBA, satır 0 = kuzey } (yarıdan azı geldiyse pix yok)
 //   { cmd: 'dem', id, owner, z, r, n }   → { id, grid: Float32Array (n·256)² | null }
 //   { cmd: 'abort', owner }              → o zeminin süren indirmeleri durur (PadGround.dispose)
-import { composeLevel, demGrid, limiter } from './padground.js';
+import { composeLevel, demGrid, limiter } from './zemin.js';
 
 const slotImg = limiter(12), slotDem = limiter(8), ctls = new Map();
 globalThis.onmessage = async ({ data: d }) => {

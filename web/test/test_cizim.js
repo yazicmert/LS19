@@ -38,7 +38,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
 
 // ---------------------------------------------------------------- 3) vektör karo
 {
-  const { geomRings, decodeTile } = await import('../js/mvt.js');
+  const { geomRings, decodeTile } = await import('../js/kalkis3b/mvt.js');
   const t0 = performance.now(), e1 = hata(() => geomRings([9, 2, 2, 0x1fffffff * 8 + 2, 4, 4]));
   check('bozuk karo: kalan parametreden büyük komut sayısı hemen hata verir (sekme kilitlenmez)', /kesik/.test(e1 || '') && performance.now() - t0 < 200, e1);
   check('LineTo başlangıç noktası olmadan ve bilinmeyen komut hata verir', !!hata(() => geomRings([(1 << 3) | 2, 2, 2])) && !!hata(() => geomRings([(1 << 3) | 5, 2])));

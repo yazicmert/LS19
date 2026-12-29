@@ -2,7 +2,7 @@
 //  1) brifingtext.js saf yardımcıları: kim görür (ilk ziyaret / geri dönen / bağlantı), LS19 önerileri, profil istatistikleri (hazır tasarımlar),
 //     roket–araç uyumu, tasarım süresi kestirimi, tarih seçenekleri, özet
 //  2) arayüz sözleşmesi: brifing açıkken araç, göstergeler, panel ve görev çubuğu gizli; Esc ve kısayollar; tasarım bir kez, sonda; kalkış sonrası uçuş
-//  3) kalkış ön yüklemesi: seçilen roket ve rampası önceden hazırlanır, setAscent hazır grubu taşır (bekleme yok)
+//  3) kalkış ön yüklemesi: seçilen roket ve rampası önceden hazırlanır, Kalkis.kur hazır grubu taşır (bekleme yok)
 import fs from 'fs';
 import * as B from '../js/brifingtext.js';
 import { playSrc, viewSrc } from './scenesrc.js';
@@ -63,11 +63,11 @@ check('telefonda alttan çıkan sayfa; hareket azaltma tercihine uyar', /@media 
 
 // ---------------------------------------------------------------- 3) kalkış ön yüklemesi
 const av = viewSrc(), ap = playSrc();
-check('ön yükleme: modeller, gökyüzü gölgelendiricisi, rampa zemini ve binalar görünmez grupta; setAscent aynı rampa için grubu taşır (indirme ve çözme yok)',
-  /preloadAscent\(spec\) \{/.test(av) && /if \(P\) pad\.add\(P\.G\);/.test(av) && /this\._pre && this\._pre\.key === ascKey\(spec\)/.test(av)
-  && /this\._skyMatP \|\| \(this\._skyMatP = this\.skyMaterial\(\)\)/.test(av) && /dropPreload\(\)/.test(av));
-check('kalkış ve ön yükleme aynı tanımla (ascentSpec): roket türü, rampa düzeni ve konumu eşleşir', /setAscent\(ascentSpec\(rk, \{ \.\.\.site, name: L\.site \}\)\)/.test(ap)
-  && /preloadAscent\(ascentSpec\(rocketOf\(rocketId\)/.test(ap) && /preloadAscent\(ascentSpec\(rk, \{ lat: L\.lat \?\? LEGACY_SITE\.lat/.test(ap));
+check('ön yükleme: modeller, gökyüzü gölgelendiricisi, rampa zemini ve binalar görünmez grupta; kur aynı rampa için grubu taşır (indirme ve çözme yok)',
+  /onYukle\(spec\) \{/.test(av) && /if \(P\) pad\.add\(P\.G\);/.test(av) && /this\.on && this\.on\.key === ascKey\(spec\)/.test(av)
+  && /this\.gokP \|\| \(this\.gokP = this\.skyMaterial\(\)\)/.test(av) && /onYukBirak\(\)/.test(av));
+check('kalkış ve ön yükleme aynı tanımla (ascentSpec): roket türü, rampa düzeni ve konumu eşleşir', /kalkis\.kur\(ascentSpec\(rk, \{ \.\.\.site, name: L\.site \}\)\)/.test(ap)
+  && /kalkis\.onYukle\(ascentSpec\(rocketOf\(rocketId\)/.test(ap) && /kalkis\.onYukle\(ascentSpec\(rk, \{ lat: L\.lat \?\? LEGACY_SITE\.lat/.test(ap));
 check('ne zaman: brifingde roket adımında seçilen roket ve rampası; her görev hazır olunca (boşta, veri tasarrufunda değil)',
   /if \(this\.h\.preload\) this\.h\.preload\(this\.sel\.rocket\);/.test(br) && /ascent\.preloadDesign\(D0\)/.test(app) && /saveData/.test(app) && /if \(!\(vehReady \|\| \(S\.VIEW === 'lab' && labui\.page === 'ay'\)\) \|\| \(navigator\.connection && navigator\.connection\.saveData\)\) return;/.test(app) && /if \(labui\.page === 'ay'\) preloadLaunch\(\);/.test(app) && /btn\.disabled = true; btn\.setAttribute\('aria-busy', 'true'\);[^\n]*\n  setVehReady\(\);/.test(app));
 

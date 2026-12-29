@@ -53,7 +53,7 @@ check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\
 
 // 4) kalkış: ekip kolu ve kule hiçbir roketin gövdesine girmez
 {
-  const { buildPad } = await import('../js/padmodels.js'), { makeLaunchVehicle } = await import('../js/arac3b/roket.js'), a = new THREE.Vector3(), profil = new Map(), kotu = [];
+  const { buildPad } = await import('../js/kalkis3b/rampa.js'), { makeLaunchVehicle } = await import('../js/arac3b/roket.js'), a = new THREE.Vector3(), profil = new Map(), kotu = [];
   const tara = (root, f) => { root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, g = (k) => a.fromBufferAttribute(P, I ? I.getX(k) : k).applyMatrix4(o.matrixWorld).clone();
     for (let k = 0; k + 2 < n; k += 3) { const T = [g(k), g(k + 1), g(k + 2)]; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6 - i; j++) f(new THREE.Vector3().addScaledVector(T[0], i / 6).addScaledVector(T[1], j / 6).addScaledVector(T[2], (6 - i - j) / 6)); } }); };
   const prof = (lv) => { if (!profil.has(lv)) { const p = []; if (lv === 'saturnv') for (let k = 0; k < 100; k++) p[k] = k < 72 ? 5.05 : 3.3; else tara(makeLaunchVehicle(lv), (q) => { const k = Math.floor(q.y); p[k] = Math.max(p[k] || 0, Math.hypot(q.x, q.z)); }); profil.set(lv, p); } return profil.get(lv); };

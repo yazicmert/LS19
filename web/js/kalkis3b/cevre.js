@@ -1,16 +1,16 @@
-// Kalkışta rampanın çevresi, her kare (ascentview.js'ten ayrıldı; World'e karıştırılır): zeminin ışığı ve pusu, OSM binaları, su ve bitkiler, temsilî rampa yapılarının
-// gizlenmesi, NASA modellerinin zemine oturması ve görüntü atfı. Kurulum ascentview.js'te (cevreyiKur).
+// Kalkışta rampanın çevresi, her kare (Kalkis'e karıştırılır): zeminin ışığı ve pusu, OSM binaları, su ve bitkiler, temsilî rampa yapılarının
+// gizlenmesi, NASA modellerinin zemine oturması ve görüntü atfı. Kurulum kalkis.js'te (cevreyiKur).
 import * as THREE from 'three';
-import { OsmNature } from './osmnature.js';
-import { R_M } from './padground.js';
-import { alevRengi } from './ascentrocket.js';
+import { OsmNature } from './doga.js';
+import { R_M } from './zemin.js';
+import { alevRengi } from './roket.js';
 
 // OSM çatıları zemin görüntüsünden boyanır; kabartma geldiyse binalar ona oturur
 function binalariBoya({ osm, ground }, kabartma) {
   osm.recolor((la, lo) => ground.sample(la, lo), kabartma ? (e, s) => ground.groundAt(e, s) : null);
 }
 
-export class AscentGround {
+export class Cevre {
   // base: roket tabanı (kameraya göre, km) · camH: kameranın irtifası (km; pus)
   zeminKaresi(A, o, base, camH) {
     const isima = alevRengi(o.prop)[2], parlak = Math.max(isima.r, isima.g, isima.b);
@@ -22,7 +22,7 @@ export class AscentGround {
     if (!A.kscDem && A.ground.hasDem) this.kscOturt(A);
     this.atfiYenile(A);
   }
-  // doğal unsurlar (osmnature.js): zemin tamamlanınca (görüntü + kabartma) kurulur; kabartma sonradan gelirse binalar ve doğa yeniden oturtulur
+  // doğal unsurlar (doga.js): zemin tamamlanınca (görüntü + kabartma) kurulur; kabartma sonradan gelirse binalar ve doğa yeniden oturtulur
   binalariOturt(A, ince) {
     const { ground, osm } = A;
     if (osm.ready && !A.osmColored && (ince || ground.done)) { A.osmColored = true; binalariBoya(A, ground.heightAt); }

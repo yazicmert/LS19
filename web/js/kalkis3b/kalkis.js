@@ -1,25 +1,22 @@
-// Kalkış sahnesi (scene.js'ten ayrıldı; World'e karıştırılır): tam fırlatma aracı, rampa ve çok çözünürlüklü yer görüntüsü + kabartma (padground.js), Preetham gökyüzü,
-// alev ve alev ışığı, kalkış bulutu, ayrılan kademeler ve kalkış yayını kamerası. Burada kurulum ve bırakma vardır; yükleme ascentload.js'te, roketin değerleri ve kopyası
-// ascentrocket.js'te, kare güncellemesi ascentframe.js, ascentground.js ve ascentdebris.js'te, kamera ascentpose.js'te.
+// Kalkış sahnesi: tam fırlatma aracı, rampa ve çok çözünürlüklü yer görüntüsü + kabartma (zemin.js), Preetham gökyüzü, alev ve alev ışığı, kalkış dumanı, ayrılan
+// kademeler. Kendi durumunu (sahne) taşır. Burada kurulum ve bırakma vardır; yükleme yukle.js'te, roketin değerleri ve kopyası roket.js'te, kare güncellemesi
+// kare.js, cevre.js ve parca.js'te. Yayın kameraları dışarıdadır (ascentpose.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LaunchSmoke, motorAlevi } from './etki3b/index.js';
-import { buildPad, ML } from './padmodels.js';
-import { OsmBuildings } from './osmbuildings.js';
-import { VAB, CRAWLER, vabPlacement, namedLines, crawlerPark } from './kscmodels.js';
-import { CloudLayers, hazeLength, sunDim as cloudSunDim } from './clouds.js';
-import { PadGround, R_M } from './padground.js';
-import { KM, alevRengi, alevBoyu, roketOlcusu, kesikKopya } from './ascentrocket.js';
-import { AscentLoad, ascKey, crawlerRampasi } from './ascentload.js';
-import { AscentFrame } from './ascentframe.js';
-import { AscentGround } from './ascentground.js';
-import { AscentDebris } from './ascentdebris.js';
-import { AscentPose } from './ascentpose.js';
-import { mixin } from './mixin.js';
+import { LaunchSmoke, motorAlevi } from '../etki3b/index.js';
+import { buildPad, ML } from './rampa.js';
+import { OsmBuildings } from './bina.js';
+import { VAB, CRAWLER, vabPlacement, namedLines, crawlerPark } from './ksc.js';
+import { CloudLayers, hazeLength, sunDim as cloudSunDim } from './bulut.js';
+import { PadGround, R_M } from './zemin.js';
+import { KM, alevRengi, alevBoyu, roketOlcusu, kesikKopya } from './roket.js';
+import { Yukleme, ascKey, crawlerRampasi } from './yukle.js';
+import { Kare } from './kare.js';
+import { Cevre } from './cevre.js';
+import { Parcalar } from './parca.js';
+import { mixin } from '../mixin.js';
 
-export { ascKey };
-
-// gökyüzü kubbesi: derinlik testiyle (rampa, roket ve Dünya önünde kalır); yarıçap ufkun ötesine (_skyFor) — yalnız ufkun üstünde görünür
+// gökyüzü kubbesi: derinlik testiyle (rampa, roket ve Dünya önünde kalır); yarıçap ufkun ötesine (gokAyarla) — yalnız ufkun üstünde görünür
 function gokKubbesi(malzeme) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), malzeme);
   sky.scale.setScalar(80); sky.renderOrder = -9; sky.frustumCulled = false;
@@ -27,12 +24,18 @@ function gokKubbesi(malzeme) {
 }
 const boyu = (o) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
 
-export class AscentView {
+export class Kalkis {
+  // arac: gizlenip yerine roketin konduğu görev aracı (arac3b); base: model dosyalarının kökü (yükleme başlayınca yazılır)
+  constructor({ scene, camera, renderer, canvas, arac }) {
+    Object.assign(this, { scene, camera, renderer, canvas, arac });
+    this.base = ''; this.cagri = 0;
+    this.sahne = null;                   // süren kalkışın nesneleri ve son durumu (kur); kalkış yokken null
+    this.on = null;                      // ön yükleme (yukle.js onYukle)
+  }
   // ------------------------------------------------------------------ kalkış canlandırması (ascent.js): tam fırlatma aracı
   // kalkış sahnesini bırak: katman sınıfları kendi kaynaklarını, burada kurulanlar (roket kopyaları, alev, rampa yapıları, ayrılan kademeler) geometri ve malzemesiyle atılır.
   // userData.ortak: önbellekteki GLB'ler ve gökyüzü malzemesi (sonraki kalkışta yeniden kullanılır) kalır. Atılmazsa her kalkışta onlarca malzeme ve geometri birikiyordu
-  _dropAscent(A) {
-    this.vehicle.remove(A.root);
+  birak(A) {
     for (const k of ['smoke', 'ground', 'clouds', 'osm', 'nature']) if (A[k]) A[k].dispose();
     this.scene.remove(A.world);
     const at = (o) => {
@@ -44,17 +47,16 @@ export class AscentView {
   // spec: { lv: 'saturnv' | 'sls' | 'f9' | 'fh' | 'vulcan' | 'generic', prop: 'hydrolox' | 'kerolox' | 'solid', pad, padKey, site } → araç grubundaki iniş aracı/kademeler
   // gizlenir, roket gösterilir. Model birimi metre, roket ekseni +Y, taban y = 0 → gövde çerçevesi (+z itki ekseni). Kademe ayrılması: kesme düzlemiyle (cut, m) alt kısım
   // çizilmez; parça etiketli olanlar (booster, fairing, las) gizlenir. null: kalkış biter, araç geri gelir.
-  async setAscent(spec) {
-    const veh = this.vehicle, gen = this._ascGen = (this._ascGen || 0) + 1;                // çağrı kimliği: yükleme sürerken gelen yeni çağrı eskisini geçersiz kılar
-    this.aracaDon();
+  async kur(spec) {
+    const gen = ++this.cagri;                // çağrı kimliği: yükleme sürerken gelen yeni çağrı eskisini geçersiz kılar
+    this.bitir();
     if (!spec) return;
     // bütün beklemeler (model, gökyüzü gölgelendiricisi, Mobile Launcher) sahneye dokunmadan ÖNCE: yükleme sürerken ikinci bir çağrı gelirse (ör. yavaş ağda düğmeye
     // yeniden basılması) bu çağrı hiçbir şey eklemeden çıkar. Eskiden iki çağrı da roket ve dünya grubunu ekliyor, sıraya göre görünen roket gizli kalabiliyordu.
     const { template, skyMat, mlScene } = await this.kalkisModelleri(spec);
-    if (gen !== this._ascGen) return false;
+    if (gen !== this.cagri) return false;
     const L = kesikKopya(template, 1), olcu = roketOlcusu(spec.lv);
-    for (const c of veh.children) { c.userData.ascHidden = c.visible; c.visible = false; }
-    veh.add(L.root);
+    this.arac.roketTak(L.root);
     const alev = this.aleviKur(L.root, spec.prop, olcu.alev);
     // dünya nesneleri (kameraya göre konumlanır): gökyüzü kubbesi, rampa + yer görüntüsü, ayrılan kademeler
     const world = new THREE.Group(), sky = gokKubbesi(skyMat), pad = new THREE.Group();
@@ -62,24 +64,21 @@ export class AscentView {
     pad.scale.setScalar(KM); pad.matrixAutoUpdate = false;
     const { padProps, taban } = this.rampayiKur(pad, spec, mlScene);
     const smoke = new LaunchSmoke(pad, KM, { scale: olcu.buyuk ? 1 : 0.65, trenchDir: [0, 0, 1] });             // alev çukuru kuzey–güney (LC-39A/B gibi)
-    // len: roket boyu (m, +Y; kalkış kamerasının kadrajı) · state: son ascentFrame girdisi · roll: gövdenin rampadaki duruşu (ilk karede bulunur)
-    const A = this.asc = { root: L.root, inner: L.inner, model: L.model, plane: L.planes[0], ...alev, smoke, cut: 0, spec, template, world, sky, pad, padProps,
+    // len: roket boyu (m, +Y; kalkış kamerasının kadrajı) · state: son durum girdisi · roll: gövdenin rampadaki duruşu (ilk karede bulunur)
+    const A = this.sahne = { root: L.root, inner: L.inner, model: L.model, plane: L.planes[0], ...alev, smoke, cut: 0, spec, template, world, sky, pad, padProps,
       debris: new Map(), state: null, credit: '', len: boyu(template), radius: olcu.govde, taban, roll: null };
     if (spec.site) this.cevreyiKur(A, spec);
-    A.clouds = new CloudLayers(THREE, pad);                                          // gerçek hava (setAscentWeather): veri gelene dek açık hava
+    A.clouds = new CloudLayers(THREE, pad);                                          // gerçek hava (hava): veri gelene dek açık hava
     A.wxDim = 1;
     this.renderer.localClippingEnabled = true;
   }
   // önceki kalkış sahnesini bırakır, gizlenen iniş aracını ve kademeleri geri getirir
-  aracaDon() {
-    if (this.asc) { this._dropAscent(this.asc); this.asc = null; }
-    for (const c of this.vehicle.children) {
-      if (c.userData.ascHidden === undefined) continue;
-      c.visible = c.userData.ascHidden; delete c.userData.ascHidden;
-    }
+  bitir() {
+    this.arac.roketTak(null);
+    if (this.sahne) { this.birak(this.sahne); this.sahne = null; }
     this.renderer.localClippingEnabled = false;
   }
-  // motor alevi (yakıtın renginde) ve ışığı. holder: kalan yığının tabanı (ascentFrame taşır)
+  // motor alevi (yakıtın renginde) ve ışığı. holder: kalan yığının tabanı (durum taşır)
   aleviKur(root, yakit, yaricap) {
     const holder = new THREE.Group(), [hot, cool, isima] = alevRengi(yakit).map((c) => c.clone());
     root.add(holder);
@@ -90,10 +89,10 @@ export class AscentView {
     plumeLight.position.set(0, 0, -yaricap * 3); holder.add(plumeLight);
     return { holder, flame, plumeLight };
   }
-  // rampa yapıları (padmodels.js; rampaya göre: servis kulesi, alev hendeği, yıldırım kuleleri ve telleri, su kulesi, VIF) ve SLS'te Mobile Launcher.
+  // rampa yapıları (rampa.js; rampaya göre: servis kulesi, alev hendeği, yıldırım kuleleri ve telleri, su kulesi, VIF) ve SLS'te Mobile Launcher.
   // padProps: temsilî yapılar (gerçekleri görününce gizlenir) · taban: roket tabanının rampa zemininden yüksekliği (m)
   rampayiKur(pad, spec, mlScene) {
-    if (mlScene) {                                                                   // ayakları zeminde, kulesi kuzeyde (padmodels.js ML); roket güvertedeki destek ayaklarında
+    if (mlScene) {                                                                   // ayakları zeminde, kulesi kuzeyde (rampa.js ML); roket güvertedeki destek ayaklarında
       const m = mlScene.clone(true);
       m.rotation.y = ML.rotY; pad.add(m);
     }
@@ -104,15 +103,15 @@ export class AscentView {
   // yer: rampa çevresinin iç içe uydu görüntüsü ve kabartması (kaba seviyeler önce gelir; atıf yüklenen kaynağa göre), 3B binalar ve NASA modelleri
   cevreyiKur(A, spec) {
     const { pad } = A;
-    // ön yükleme (preloadAscent) aynı rampa içinse zemin ve binalar hazır: grubu rampaya taşı (indirme ve çözme yok)
-    const P = this._pre && this._pre.key === ascKey(spec) ? this._pre : null;
-    if (P) this._pre = null; else this.dropPreload();                                // başka rampanınsa bırakılır (bellek, süren indirme)
+    // ön yükleme (onYukle) aynı rampa içinse zemin ve binalar hazır: grubu rampaya taşı (indirme ve çözme yok)
+    const P = this.on && this.on.key === ascKey(spec) ? this.on : null;
+    if (P) this.on = null; else this.onYukBirak();                                // başka rampanınsa bırakılır (bellek, süren indirme)
     if (P) pad.add(P.G);
     this.zeminiKur(A, P);
     this.binalariKur(A, P);
   }
   zeminiKur(A, P) {
-    const onGround = (G) => { if (this.asc && this.asc.ground === G) this.asc.credit = G.credit(); };
+    const onGround = (G) => { if (this.sahne && this.sahne.ground === G) this.sahne.credit = G.credit(); };
     A.ground = P ? P.ground : new PadGround(THREE, A.pad, A.spec.site, { onProgress: onGround });
     if (P) { A.ground.onProgress = onGround; onGround(A.ground); } else A.ground.load();
   }
@@ -130,27 +129,27 @@ export class AscentView {
     if (!P) A.osm.load();
   }
   binalarGeldi(A, O) {
-    if (this.asc !== A) return;
+    if (this.sahne !== A) return;
     A.osmPad = O.nearPad() >= 3; A.creditT = 0;
     // SLS'in rampası LC-39B'de Crawler, Crawlerway üzerinde park hâlinde
     const park = crawlerRampasi(A.spec) && crawlerPark(O.tiles.flatMap(({ t, layers }) => namedLines(layers.transportation_name, t, A.spec.site)));
     if (park) this.kscModeli(A, 'crawler', CRAWLER.file, park);
   }
-  // NASA 3D Resources modeli (kscmodels.js) rampa çevresinde; kabartma gelince zemine oturur (ascentground.js)
+  // NASA 3D Resources modeli (ksc.js) rampa çevresinde; kabartma gelince zemine oturur (cevre.js)
   kscModeli(A, key, file, { x, z, rotY }) {
-    this._glb(key, file).then((m) => {
-      if (this.asc !== A || !m) return;
+    this.glb(key, file).then((m) => {
+      if (this.sahne !== A || !m) return;
       const o = m.clone(true);
       o.position.set(x, -(x * x + z * z) / (2 * R_M), z); o.rotation.y = rotY; o.userData.xz = [x, z];
       A.pad.add(o); A.ksc.push(o); A.kscDem = false;
     });
   }
-  // kalkış saatinin gerçek havası (clouds.js cloudState: alçak/orta/yüksek örtü, görüş): bulut katmanları, zemin pusu, bulut altında Güneş ve gökyüzü
-  setAscentWeather(c) {
-    const A = this.asc;
+  // kalkış saatinin gerçek havası (bulut.js cloudState: alçak/orta/yüksek örtü, görüş): bulut katmanları, zemin pusu, bulut altında Güneş ve gökyüzü
+  hava(c) {
+    const A = this.sahne;
     if (!A || !c) return;
     A.clouds.set(c); A.wx = c; A.wxDim = cloudSunDim(c);
     if (A.ground) { A.ground.u.hazeL.value = hazeLength(c.visKm); A.ground.u.sunDim.value = A.wxDim; }
   }
 }
-mixin(AscentView, AscentLoad, AscentFrame, AscentGround, AscentDebris, AscentPose);
+mixin(Kalkis, Yukleme, Kare, Cevre, Parcalar);

@@ -10,7 +10,7 @@ import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
 const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
-const PM = await import('../js/padmodels.js'), RM = await import('../js/arac3b/roket.js'), { ROCKETS } = await import('../js/rockets.js');
+const PM = await import('../js/kalkis3b/rampa.js'), RM = await import('../js/arac3b/roket.js'), { ROCKETS } = await import('../js/rockets.js');
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };

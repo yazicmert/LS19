@@ -705,7 +705,7 @@ Bulgu (kalkış sahnesi, ön hazırlıksız, Cache Storage boş):
 - Tek pafta isteği ortalama 0,2 sn sürdüğü halde zemin 240 sn'de bitmiyordu.
 - JS işi ve çizim yükü küçüktü (birkaç yüz ms; 11 çizim çağrısı, 269 bin üçgen); yük ağda ve ana iş parçacığındaki beklemelerdeydi.
 
-Düzeltme (`padground.js`, yeni `padtilework.js`):
+Düzeltme (`kalkis3b/zemin.js`, yeni `kalkis3b/zeminwork.js`):
 
 - En kaba seviye önce iner (kaynak denetimi; hemen bir zemin görünür). Sonra öbür seviyeler birlikte ortak sınırlı kuyruğa girer (`limiter`; görüntü 12, kabartma 8 eşzamanlı). Kaba seviyeler önce kuyruğa girdiği için önce iner; her seviye hazır olunca zemine eklenir. Kabartma seviyeleri de birlikte iner.
 - İndirme (Cache Storage önbelleğiyle), çözme, birleştirme ve yer tutucu ayıklama paylaşılan bir iş parçacığında yapılır. Ana iş parçacığı yalnız gelen piksellerden dokuyu kurar (`DataTexture`, tuval dokusuyla aynı yön ve süzgeç).
@@ -737,7 +737,7 @@ Sınama: `test_padground.js`.
 - `load()` önce en kaba seviyeyi, sonra kalanları birlikte başlatır; ilk kaynak gelmezse ikinciye geçer.
 - İş parçacığı sözleşmesi.
 
-**Ek 10 (görünüş): ölçüsü bilinmeyen rampalarda kule uydurulmuyor.** Rampa yapıları (`padmodels.js`) yalnız dört rampa için kaynaklı ölçülerle tanımlı: LC-39A, LC-39B, SLC-40, SLC-41. `pads.json`'daki öbür 189 rampada "genel rampa" çiziliyordu ve buna gerçekte orada olmayan iki adet 90 m direk dahildi (Baikonur, Plesetsk, Vandenberg, Kourou, Çin rampaları …).
+**Ek 10 (görünüş): ölçüsü bilinmeyen rampalarda kule uydurulmuyor.** Rampa yapıları (`kalkis3b/rampa.js`) yalnız dört rampa için kaynaklı ölçülerle tanımlı: LC-39A, LC-39B, SLC-40, SLC-41. `pads.json`'daki öbür 189 rampada "genel rampa" çiziliyordu ve buna gerçekte orada olmayan iki adet 90 m direk dahildi (Baikonur, Plesetsk, Vandenberg, Kourou, Çin rampaları …).
 
 Artık bu rampalarda yalnız rampa zemini ve alev hendeği çiziliyor. Yapılar o rampanın gerçek verisinden gelir: OSM binaları (yükseklikleriyle; ince kuleler kafes olarak).
 
@@ -745,7 +745,7 @@ Kaynaklı rampalarda da OSM'de rampa çevresinde gerçek yapılar varsa (`nearPa
 
 **Ek 11: rampa çevresinin OSM binaları ve doğası iş parçacığında kuruluyor.** Kalkış sahnesi tamamlanırken ana iş parçacığında OSM için ~1,6 sn iş yapılıyordu: karoların çözülmesi, bina çokgenleri, doğa alanları ve ağaç yerleştirme, bina geometrisinin iki kez kurulması (renklendirme ve kabartma sonrası). Ölçümde ilk üç kalem `addTiles` 807 ms (bunun `scatter` 700 ms, `inPolygon` 476 ms), bina geometrisi `build` 569 ms.
 
-Düzeltme: `osmwork.js` (yeni), `osmbuildings.js`, `osmnature.js`.
+Düzeltme: `kalkis3b/osmwork.js` (yeni), `kalkis3b/bina.js`, `kalkis3b/doga.js`.
 
 - Karoların indirilmesi ve çözülmesi (`fetchOsm`), bina çokgenleri, doğa alanları ve bitki yerleşimi iş parçacığında yapılır.
 - Bina geometrisi de iş parçacığında kurulur: duvar, çatı üçgenlemesi ve normaller (`buildingArrays`). Ana iş parçacığı yalnız gelen dizilerden ağı kurar.
@@ -867,7 +867,7 @@ Sınama: `test_bodyband.js`.
 
 Toplam ~1,27 milyon üçgen, sahnenin (1,61 milyon) %79'u. Örneklenmiş ağ örnek başına görüş alanı denetimi yapmaz. Geri sayımdaki helikopter çekimi 2,7 km'den 4,5°'lik bir tele objektif; bitkilerin çoğu kadraj dışındayken yine de işleniyordu. Geniş kamerada ise uzaktaki bitkiler 1–5 piksel boyunda.
 
-Düzeltme: `osmnature.js`, `ascentview.js`.
+Düzeltme: `kalkis3b/doga.js`, `kalkis3b/kalkis.js`.
 
 - **Kümeler (`splitByPx`):** her bitki üç kümeden birine girer. Görüş alanı dışı (çizilmez); ekranda 8 pikselden (`FAR_PX`) kısa (uzak biçim); öbürleri tam biçim.
   - Görüş alanı denetimi payla yapılır: taç yarıçapı (0,8 boy) + 5 m yer değiştirme + görüş açısının %10'u (en az 0,01 rad) dönme. Kadraj kenarında bitki kaybolmaz.
@@ -1059,8 +1059,8 @@ aynı ana denk gelen çekimlerde fark sıfırdır.
 | Ortak iş | Tek yeri | Önceki yerleri |
 |---|---|---|
 | Sahne çizgisi kurma ve yazma | `temel3b/cizgi.js` | dokuz dosya |
-| Harita karosu indirme ve önbellek sınırı | `karobellek.js` | `tiles.js`, `padground.js` |
-| Yoksa ana iş parçacığına düşen iş parçacığı | `iscisoru.js` `yedekliIsci` | `padground.js`, `osmbuildings.js` |
+| Harita karosu indirme ve önbellek sınırı | `karobellek.js` | `tiles.js`, `kalkis3b/zemin.js` |
+| Yoksa ana iş parçacığına düşen iş parçacığı | `iscisoru.js` `yedekliIsci` | `kalkis3b/zemin.js`, `kalkis3b/bina.js` |
 | Ay görevinin nesnelerini gizleme | `scene.js` `gorevGizle` | `app.js`, `scene.js`, `skyview.js` |
 
 Hiç çağrılmayan işlevler, okunmayan alanlar, beslenip kullanılmayan gölgelendirici değişkenleri ve karşılığı olmayan stiller silindi.

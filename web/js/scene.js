@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { rocketOf } from './rockets.js';
 import * as E from './engine.js';
 import { HaloRef } from './halo.js';
-import { AscentView } from './ascentview.js';
+import { Kalkis } from './kalkis3b/index.js';
+import { AscentPose } from './ascentpose.js';
 import { CameraRig } from './camerarig.js';
 import { SkyView } from './skyview.js';
 import { SurfaceView } from './surfaceview.js';
@@ -74,11 +75,14 @@ export class World {
     this.labels = {};
     this.attQ = null;                // görüntülenen araç yönelimi (THREE.Quaternion): fizik motorundan gelir (durum x.q)
     this.arac = new Arac(this.scene, { gunesI: SUN_I, isit: (L) => this.warm(L) });
+    this.kalkis = new Kalkis(this);
     this.camBlend = null;            // otomatik kamera geçişi harmanı (yakın kipler arası)
     this.ready = false;
     this.cine = { on: false, lines: false, rig: null };        // sinematik kip (cinema.js yönetir): rig(x, info, world) → kamera pozu; lines: iz çizgileri görünsün
     this.post = null; this._postLoad = null; this._lastRender = 0;
   }
+  // süren kalkışın sahnesi; kalkış yokken null
+  get asc() { return this.kalkis.sahne; }
   watchContext(canvas) {
     // GPU bağlamı kaybolursa (sürücü sıfırlaması, bellek baskısı) ana dokular yeniden yüklenemez: çözülmüş bitmap'ler GPU'ya yüklenince bırakılır (bellek).
     // Geri gelince sayfa bir kez yenilenir; 30 sn içinde ikinci kayıpta döngüye girmesin diye yenilenmez, onContextProblem ile kullanıcıya bildirilir (dokular geri gelmez)
@@ -154,7 +158,7 @@ export class World {
   placeEarthShells() {
     this.atm.position.copy(this.earth.position); const b = this.bakis(); this.dunya.duzeyle(b); this.hava.duzeyle(b);
     this.atm.material.side = this.earth.position.length() < ATM_R ? THREE.BackSide : THREE.FrontSide;      // atmosferin içinden (kalkış): arka yüz
-    // kalkışta kamera atmosferin içindeyken kabuk gök kubbesinden (ascentview.js, −9) ÖNCE çizilir: kubbe yerde opak, irtifayla saydamlaşır ve altından kabuk belirir.
+    // kalkışta kamera atmosferin içindeyken kabuk gök kubbesinden (kalkis3b/kalkis.js, −9) ÖNCE çizilir: kubbe yerde opak, irtifayla saydamlaşır ve altından kabuk belirir.
     // Kubbenin üstüne çizilince tek saçılmalı kabuk ufukta gökyüzünü söndürüp koyu zeytin yeşili bir şerit bırakıyordu
     this.atm.renderOrder = this.asc && this.atm.material.side === THREE.BackSide ? -10 : 0;
   }
@@ -167,7 +171,7 @@ export class World {
     this.placeCamera(f);
     const rel = f.rel;
     this.arac.guncelle(f);
-    if (this.asc) { this.arac.yalniz(this.asc.root); this.applyAscent(rel); }              // kalkış: yalnız tam roket
+    this.kalkis.yerlestir(rel);
     if (this.cine.on && this.cine.place) this.cine.place(x, info, rel, this.attQ);          // fragmana eklenen nesneler (cinema.js: kullanıcının uydusu)
     this.updateLight(f);
     this.arac.efektGuncelle(f, { h: this.renderer.domElement.height || 800, fov: this.camera.fov, pr: this.renderer.getPixelRatio() });
@@ -251,5 +255,5 @@ export class World {
     this.trailLineE.visible = this.trailLineM.visible = this.trailLineE.visible && !!this.cine.lines;            // kalkışta ve yüzeyde yine gizli
   }
 }
-mixin(World, AscentView, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, SiteTerrain,
+mixin(World, AscentPose, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, SiteTerrain,
   EarthLive, SceneLines, SceneLabels, SceneLight);

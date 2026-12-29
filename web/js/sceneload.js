@@ -15,7 +15,7 @@ export class SceneLoad {
   // dosyalardan gelir (masaüstünde ~29 MB yerine ~9 MB); masaüstü tam çözünürlüğü sonra alır (upgradeTextures).
   // İnmeyen her doku ve model yer tutucuyla kurulur ve artan aralıkla yeniden istenir (israr.js): tek bir ağ hatası oturum boyunca eksik görüntü bırakmaz.
   async load(base, onProgress = () => {}) {
-    this.base = base;
+    this.base = this.kalkis.base = base;
     const search = typeof location !== 'undefined' ? location.search : '';
     // Ay ve bulut dokuları ilk görüntüyü beklemez (temel3b/dokuplani.js laterKeys): sahne yer tutucularla kurulur, dokular sonra iner (startMoonLo, startClouds)
     const deferMoon = !moonFirst(search), deferModels = !vehicleFirst(search);

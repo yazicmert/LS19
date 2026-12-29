@@ -17,6 +17,7 @@ export class Arac {
   // isit(nesneler): gelen modellerin programlarını çizimden önce derler; gunesI: Güneş aydınlığı (toz)
   constructor(scene, { isit = () => {}, gunesI = 1 } = {}) {
     this.scene = scene; this.isit = isit; this.gunesI = gunesI;
+    this.roket = null;                   // kalkışta aracın yerine çizilen tam roket (kalkis3b)
     this.grup = null;                    // araç (THREE.Group, km): referans noktasında, gövde ekseninde
     this.kademe = 2;                     // tasarımdaki kademe sayısı (2: TLI kademesi + iniş aracı; 3: + Ay yörünge kademesi)
     // model yerleşimi (m): çan çıkışı z/yarıçap, iticiler halkası z/yarıçap, len: kademe boyu
@@ -144,6 +145,7 @@ export class Arac {
     }
     this.iticiGoster(att ? ['lander', 'orb', 'tli'].find((a) => etkin[a]) : null, att && att.duty);
     this.isikAyarla(f, etkin);
+    if (this.roket) this.yalnizRoket();
     this.enkaz.guncelle(f.extra.debris || [], { q: f.q, rel: f.rel, dt: f.dt, yorungeBoyu: uc ? this.yer.orb.len : 0,
       sablon: (kind) => (kind === 'orb' ? this.yorungeSablonu : this.kademeler[this.kademeAdi].group) });
   }
@@ -168,9 +170,14 @@ export class Arac {
   efektGuncelle(f, ekran) {
     this.efekt.guncelle(f, ekran, { son: f.k === this.kademe - 1, exitZ: this.yer.lander.exitZ, zSep: (d) => (d.kind === 'orb' ? -TABAN : -this.yiginUstu) });
   }
-  // kalkışta yalnız tam roket görünür (nesne: grubun çocuğu); araç, alevleri ve ışığı sönük
-  yalniz(nesne) {
-    for (const c of this.grup.children) if (c !== nesne) c.visible = false;
+  // kalkışta aracın yerine tam roket görünür (nesne; null: araç geri gelir, kademe ve iticileri sonraki kare açar)
+  roketTak(nesne) {
+    if (this.roket) this.grup.remove(this.roket);
+    this.roket = nesne; this.inis.visible = !nesne;
+    if (nesne) { this.grup.add(nesne); this.yalnizRoket(); }
+  }
+  yalnizRoket() {
+    for (const c of this.grup.children) if (c !== this.roket) c.visible = false;
     this.isik.intensity = 0;
   }
   // yeni görev

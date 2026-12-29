@@ -1,13 +1,13 @@
 // Kalkış canlandırmasında rampa çevresinin doğal unsurları — anahtarsız, açık veri: OpenStreetMap (ODbL), OpenFreeMap karolarının landcover ve water
-// katmanları (osmbuildings.js aynı karoları indirir, bu modül paylaşır; ek istek yok).
+// katmanları (kalkis3b/bina.js aynı karoları indirir, bu modül paylaşır; ek istek yok).
 //   · Ağaçlar: landcover wood (orman) içinde; çalılar: grass/scrub; sulak alan (wetland): seyrek alçak bitki. Yerleşim tohumlu (karoya bağlı) ve
 //     belirlenimci; yoğunluk rampaya uzaklıkla azalır (yakında sık, TREE_R'de sıfır), toplam sınırlıdır. Renk uydu görüntüsünden (sample) ± ton farkı.
 //     Biçimler: iğne yapraklı (koni) ve geniş yapraklı (yuvarlak taç) ağaç, çalı; boylar (v): orman 6–16 m, çalı 1–3 m, sulak alan 0,6–1,5 m.
 //   · Su: water katmanı (göl, gölet, nehir, deniz): düz yüzey, gölgelendirici: Fresnel gökyüzü yansıması, Güneş parıltısı, rüzgârla kıpırdayan dalga.
-//   · Yükseklik: zeminin kabartmasından (padground.js groundAt) + Dünya eğriliği.
+//   · Yükseklik: zeminin kabartmasından (kalkis3b/zemin.js groundAt) + Dünya eğriliği.
 // Saf yardımcılar (naturePolygons, inPolygon, scatter, rng) Node'da sınanır: test/test_padground.js.
-import { padXZ, padLL, ringArea } from './osmbuildings.js';
-import { uniform } from './rastgele.js';
+import { padXZ, padLL, ringArea } from './bina.js';
+import { uniform } from '../rastgele.js';
 
 export const TREE_R = 4500, MAX_TREES = 24000, MAX_BUSHES = 14000;
 const R_E = 6378137;
@@ -183,11 +183,11 @@ export const unpackPlants = (a) => { const out = new Array(a.length / 6); for (l
 export class OsmNature {
   // THREE · parent: rampa grubu (ölçek KM, birim m) · site
   constructor(THREE, parent, site) { this.T = THREE; this.parent = parent; this.site = site; this.group = new THREE.Group(); parent.add(this.group); this.polys = []; this.plants = []; this.t = 0; }
-  // karolar (osmbuildings.js'in indirdikleri): [{ t, layers }]
+  // karolar (kalkis3b/bina.js'in indirdikleri): [{ t, layers }]
   addTiles(tiles) { for (const { t, layers } of tiles) this.polys.push(...naturePolygons(layers, t, this.site)); this.plants = scatter(this.polys, 7); }
-  // iş parçacığında hazırlanmış veri (osmwork.js): { polys: su çokgenleri, plants: packPlants çıktısı }
+  // iş parçacığında hazırlanmış veri (kalkis3b/osmwork.js): { polys: su çokgenleri, plants: packPlants çıktısı }
   setData({ polys, plants }) { this.polys = polys; this.plants = unpackPlants(plants); }
-  // ground: { groundAt(e, s), sample(lat, lon) } (padground.js; yoksa düz zemin, yeşil tonlar)
+  // ground: { groundAt(e, s), sample(lat, lon) } (kalkis3b/zemin.js; yoksa düz zemin, yeşil tonlar)
   build(ground = null) {
     const THREE = this.T; this.clear();
     const drop = (x, z) => -(x * x + z * z) / (2 * R_E), gy = (x, z) => (ground && ground.heightAt ? ground.groundAt(x, z) : 0.25) + drop(x, z);

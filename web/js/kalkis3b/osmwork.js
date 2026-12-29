@@ -1,12 +1,12 @@
-// Kalkış rampası çevresinin OSM verisi iş parçacığında (osmbuildings.js, osmnature.js): karoların indirilmesi ve çözülmesi (MVT), bina çokgenleri,
+// Kalkış rampası çevresinin OSM verisi iş parçacığında (kalkis3b/bina.js, kalkis3b/doga.js): karoların indirilmesi ve çözülmesi (MVT), bina çokgenleri,
 // doğa alanları ve bitki yerleşimi, bina geometrisi (duvar, çatı üçgenlemesi, normaller). Ana iş parçacığında bunlar kalkış sahnesi tamamlanırken
 // ~1–1,3 sn sürüyordu (docs/performans.md §19). Zemin yüksekliği ve uydu görüntüsünden renk ana iş parçacığında kalır; çokgen başına değer olarak gelir.
 //   { cmd: 'load', id, owner, site, yerden }        → { id, polys, tiles: [{ t, layers: { transportation_name } }], nature: { polys (su), plants (paketli) } }
 //   { cmd: 'build', id, owner, exclude, y0s, rgbs } → { id, pos, col, fac, nrm } (Float32Array, aktarılır)
 //   { cmd: 'abort', owner }
-import * as THREE from '../lib/three.module.js';
-import { fetchOsm, buildingArrays } from './osmbuildings.js';
-import { naturePolygons, scatter, packPlants } from './osmnature.js';
+import * as THREE from '../../lib/three.module.js';
+import { fetchOsm, buildingArrays } from './bina.js';
+import { naturePolygons, scatter, packPlants } from './doga.js';
 
 const owners = new Map();
 globalThis.onmessage = async ({ data: d }) => {

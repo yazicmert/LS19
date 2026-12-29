@@ -1,7 +1,7 @@
 // Kennedy Uzay Merkezi yapılarının resmî NASA 3D Resources modelleri (web/models/ksc/*.glb; üretim: tools/ksc_modelleri.mjs, ayrıntı docs/modeller.md §4):
 //   VAB (Araç Montaj Binası) gerçek yerinde — OSM'deki yüksek bölme çokgenine oturtulur, OSM'nin aynı binası gizlenir (exclusion);
 //   Crawler (paletli taşıyıcı) SLS kalkışında OSM'deki Crawlerway üzerinde, rampadan güvenli uzaklıkta park hâlinde.
-// Rampa çerçevesi: metre, x doğu, y yukarı, z güney (osmbuildings.js ile aynı).
+// Rampa çerçevesi: metre, x doğu, y yukarı, z güney (kalkis3b/bina.js ile aynı).
 const R_E = 6371008.8, D2R = Math.PI / 180;
 
 // VAB yüksek bölmesi (OSM yapı çokgeni, render_height 160 m): köşeler ~(28,58660 K, 80,65079 B) çevresinde 157 m × 137 m, kenarlar ızgaraya göre ~13° dönük.

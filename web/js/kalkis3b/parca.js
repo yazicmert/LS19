@@ -1,8 +1,8 @@
-// Kalkışta ayrılan kademe ve parçalar (ascentview.js'ten ayrıldı; World'e karıştırılır): her parça roketin iki düzlemle kesilmiş bir kopyasıdır; uzakta parıltı olarak izlenir.
+// Kalkışta ayrılan kademe ve parçalar (Kalkis'e karıştırılır): her parça roketin iki düzlemle kesilmiş bir kopyasıdır; uzakta parıltı olarak izlenir.
 // Parçaların balistiği ascentstep.js'te.
 import * as THREE from 'three';
-import { makeGlow } from './etki3b/index.js';
-import { kesikKopya } from './ascentrocket.js';
+import { makeGlow } from '../etki3b/index.js';
+import { kesikKopya } from './roket.js';
 
 // yeni parçanın modeli: etiketli parça (d.part) yalnız kendisi, kademe ise o ana dek atılmış parçalar (d.hidden) olmadan
 function yalnizParca(model, { part, hidden }) {
@@ -21,7 +21,7 @@ function duzlemleriKur({ inner, planes }, { part, lo, hi }) {
   planes[0].setFromNormalAndCoplanarPoint(n, alt); planes[1].setFromNormalAndCoplanarPoint(n.clone().negate(), ust);
 }
 
-export class AscentDebris {
+export class Parcalar {
   parcalariYerlestir(A, o, rel, tele) {
     const seen = new Set();
     for (const d of o.debris || []) {

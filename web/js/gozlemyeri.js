@@ -1,11 +1,8 @@
 // Gözlemcinin bulunduğu yer (yerden bakış, gozlemci.js): oranın uydu görüntüsü ve kabartması, binaları, suyu ve ağaçları, o anki bulutu ve görüşü.
-// Parçalar kalkış sahnesiyle ortaktır (padground.js, osmbuildings.js, osmnature.js, clouds.js); burada gözlemciye özgü olan vardır: ufku ince çizen kutupsal ağ,
+// Parçalar kalkış sahnesiyle ortaktır (kalkis3b/zemin.js, kalkis3b/bina.js, kalkis3b/doga.js, kalkis3b/bulut.js); burada gözlemciye özgü olan vardır: ufku ince çizen kutupsal ağ,
 // gözün yüksekliği, ışık ve canlı hava. Çerçeve: metre; x doğu, y yukarı, z güney; başlangıcı gözlemcinin altındaki zemin.
 import * as THREE from 'three';
-import { PadGround, PUS_RENGI, zeminAgi } from './padground.js';
-import { OsmBuildings } from './osmbuildings.js';
-import { OsmNature, inPolygon } from './osmnature.js';
-import { CloudLayers, cloudState, hazeLength, sunDim, wxSummary } from './clouds.js';
+import { PadGround, PUS_RENGI, zeminAgi, OsmBuildings, OsmNature, inPolygon, CloudLayers, cloudState, hazeLength, sunDim, wxSummary } from './kalkis3b/index.js';
 import { canliHava } from './weather.js';
 import { fmt } from './format.js';
 import { isEn, t } from './i18n.js';
@@ -16,7 +13,7 @@ const SU_PAYI = 2;                                                             /
 const DUZ = [15, 80];                                                          // gözlemcinin çevresi bu uzaklıkta (m) kabartmaya geçer
 const kis = (x) => Math.max(0, Math.min(1, x)), dokunmatik = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-// ağaç ve binalar da zemin gibi uzaklaştıkça havaya karışır (padground.js'in rengi ve sönüm uzunluğu; u: zeminin değişkenleri)
+// ağaç ve binalar da zemin gibi uzaklaştıkça havaya karışır (kalkis3b/zemin.js'in rengi ve sönüm uzunluğu; u: zeminin değişkenleri)
 function puslu(m, u) {
   if (m.userData.puslu) return;
   const once = m.onBeforeCompile; m.userData.puslu = true; m.transparent = true; m.needsUpdate = true;
@@ -103,7 +100,7 @@ export class GozlemYeri {
     w.sunLight.intensity *= kis((se + 1) / 7) * D;                              // ufkun altındaki Güneş binaları alttan aydınlatmasın
     return D;
   }
-  // gökyüzünün ufka yakın pusu: uzak zeminin karıştığı renkte (padground.js hazeC), görüş azaldıkça yükselir. Gün batımının renkleri kalsın diye alçak Güneş'te açılır
+  // gökyüzünün ufka yakın pusu: uzak zeminin karıştığı renkte (kalkis3b/zemin.js hazeC), görüş azaldıkça yükselir. Gün batımının renkleri kalsın diye alçak Güneş'te açılır
   pus(o, gun, se, D) {
     const m = this.pusKubbe, r = Math.max(2.5, Math.min(30, 90 / (this.hava ? this.hava.visKm : 24)));
     m.material.uniforms.renk.value.setRGB(0.6 + 0.18 * D, 0.62 + 0.21 * D, 0.64 + 0.26 * D).multiplyScalar(gun).addScalar(0.02 * (1 - gun));

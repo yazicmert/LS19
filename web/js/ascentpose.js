@@ -1,12 +1,12 @@
-// Kalkış yayınının kameraları (ascentview.js'ten ayrıldı; World'e karıştırılır). LAUNCH: her çekim gerçek bir yayın kamerasıdır (kurgu ve görünürlük launchcam.js'te):
+// Kalkış yayınının kameraları (kalkis3b/kalkis.js'ten ayrıldı; World'e karıştırılır). LAUNCH: her çekim gerçek bir yayın kamerasıdır (kurgu ve görünürlük launchcam.js'te):
 //   geniş (helikopter) · rampa dibi (uzaktan kumandalı) · YER İZLEME: rampanın 1,4 km yanında, yerden 12 m, tele objektif (en dar 1°, ~2000 mm sınıfı);
 //   kalkışta rampa ve ufuk kadrajda, sonra roketi uçuşun sonuna dek (ufkun altına inene dek) yerden izler — yerden ayrılmaz · TAKİP UÇAĞI: 18,3 km irtifada,
 //   70 km uçuş yönünde, 40 km yanda; tele kamera (en dar 0,4°) · ARAÇ ÜSTÜ: gövdenin yanında, geriye bakar. Kamera yerleri sabittir (sürüklenmez).
 import * as THREE from 'three';
 import { shake as camShake, SITES, siteEye } from './launchcam.js';
 import { add, sub, scale, dot, cross, norm, unit } from './vec3.js';
-import { KM } from './ascentrocket.js';
 
+const KM = 0.001;                        // m -> km
 // span (km) genişliği d (km) uzaktan kadraja sığdıran görüş açısı (°)
 const fovFit = (span, d, lo = 2.5, hi = 55) => Math.min(hi, Math.max(lo, 2 * Math.atan(span * 0.62 / d) * 180 / Math.PI));
 

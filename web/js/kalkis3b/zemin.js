@@ -6,8 +6,8 @@
 // ortofotosu (USDA NAIP; kamu malı; ~1 m, z14–z16; verisiz yerler, ör. deniz, siyah gelir → saydam: altındaki EOX görünür). Kabartma: AWS Terrain Tiles (Terrarium, Mapzen;
 // USGS 3DEP/SRTM/GMTED2010/ETOPO1 vb.). Rampa çevresi (≈ 400 m) düz tutulur; rampadan alçak yerler rampa düzeyine kırpılır (fizik rampayı küre yüzeyine koyar,
 // taban Dünya küresinin altında kalınmasın). Saf yardımcılar (Mercator, Terrarium çözme, ızgara, yükseklik örnekleme) Node'da sınanır: test/test_padground.js.
-import { karoBellek } from './karobellek.js';
-import { yedekliIsci } from './iscisoru.js';
+import { karoBellek } from '../karobellek.js';
+import { yedekliIsci } from '../iscisoru.js';
 
 export const ZREF = 18;                                   // köşe başına Mercator kayması bu seviyenin karo biriminde saklanır (float32 duyarlığı)
 export const LEVELS = [18, 16, 14, 11, 9, 7, 5];         // görüntü seviyeleri (ince → kaba); kaynağın sınırının üstündeki seviye boş kalır (bir kaba seviye görünür)
@@ -111,7 +111,7 @@ export function limiter(conc) {
 }
 export const wrapX = (x, z) => ((x % 2 ** z) + 2 ** z) % 2 ** z;
 // bir seviyenin N × N paftasını 2B bağlama (g: tuval ya da OffscreenCanvas bağlamı) çiz; veri olmayan (yer tutucu) paftayı saydam bırak. Döner: gelen pafta sayısı.
-// Hem iş parçacığında (padtilework.js) hem yedek yolda (ana iş parçacığı) aynı işlev.
+// Hem iş parçacığında (kalkis3b/zeminwork.js) hem yedek yolda (ana iş parçacığı) aynı işlev.
 // black: verisiz pikseller siyah gelir (USGS: deniz, kapsam dışı) → saydam yapılır; karo ancak yeterince verili pikselle sayılır
 export async function composeLevel(g, n, urlAt, signal, slot, black = false) {
   let got = 0;
@@ -141,9 +141,9 @@ export async function demGrid(z, r, n, signal, slot) {
   }).catch(() => {})));
   return got === n * n ? grid : null;
 }
-// paftaları indirip çözen paylaşılan iş parçacığı (padtilework.js): ana iş parçacığı yalnız hazır görüntüyü ekran kartına yükler. Yoksa (OffscreenCanvas
+// paftaları indirip çözen paylaşılan iş parçacığı (kalkis3b/zeminwork.js): ana iş parçacığı yalnız hazır görüntüyü ekran kartına yükler. Yoksa (OffscreenCanvas
 // desteklenmiyor, kurulamadı ya da çöktü) null: yedek yol ana iş parçacığında aynı işlevlerle
-const tileJob = yedekliIsci(() => typeof OffscreenCanvas !== 'undefined' && new Worker(new URL('./padtilework.js', import.meta.url), { type: 'module', name: 'ls19:pad' }));
+const tileJob = yedekliIsci(() => typeof OffscreenCanvas !== 'undefined' && new Worker(new URL('./zeminwork.js', import.meta.url), { type: 'module', name: 'ls19:pad' }));
 let ownerSeq = 0;
 
 const VS = /* glsl */`
@@ -182,11 +182,11 @@ void main() {
   // aydınlanma: görüntüde gölge zaten var — kabartmanın düzlemden farkı (yamaç) ve Güneş yüksekliği; gece alevin ışığı
   vec3 L = normalize(sunDir), Nf = normalize(vUpW), Nt = normalize(vNw);
   float sf = max(dot(Nf, L), 0.0), st = max(dot(Nt, L), 0.0), relief = (0.35 + 0.65 * st) / (0.35 + 0.65 * sf);
-  float sunAmt = smoothstep(-0.08, 0.25, dot(Nf, L)) * sunDim;                // bulut altında doğrudan Güneş azalır (clouds.js sunDim)
+  float sunAmt = smoothstep(-0.08, 0.25, dot(Nf, L)) * sunDim;                // bulut altında doğrudan Güneş azalır (kalkis3b/bulut.js sunDim)
   vec3 lit = col * (golge + (1.0 - golge) * sunAmt) * mix(1.0, relief, 0.8) * mix(alcakRenk, vec3(1.0), smoothstep(0.0, 0.3, sf));
   float dp = distance(vW, plumeW); lit += col * plumeCol * plumeI / (1.0 + dp * dp / 0.04);
   // hava perspektifi: pus alçak katmanda (ölçek yüksekliği H ≈ 2 km) yoğun. Işının deniz düzeyi eşdeğeri yolu = H·(1 − e^(−h/H)) / sin(görüş açısı)
-  // (yerdeki kamerada bu uzaklığın kendisi; yüksekten aşağı bakınca kısa, ufka doğru uzun); sönüm uzunluğu hazeL (varsayılan 22 km; gerçek havada görüşten: clouds.js hazeLength)
+  // (yerdeki kamerada bu uzaklığın kendisi; yüksekten aşağı bakınca kısa, ufka doğru uzun); sönüm uzunluğu hazeL (varsayılan 22 km; gerçek havada görüşten: kalkis3b/bulut.js hazeLength)
   float dist = length(vW), sinE = max(dot(normalize(-vW), Nf), 0.02), H = 2.0;
   float path = min(dist, H * (1.0 - exp(-max(camH, 0.0) / H)) / sinE + (camH < 0.05 ? dist : 0.0)), hz = (1.0 - exp(-path / hazeL)) * 0.92;
   // golge: Güneş görmeyen yerin aydınlığı, alcakRenk: alçak Güneş'in rengi (gözlemcide alacakaranlıkla değişir: gozlemyeri.js)
@@ -317,7 +317,7 @@ export class PadGround {
     return h == null ? 0.25 : this.zeminY(h, d);
   }
   credit() { const p = ['eox', 'usgs'].filter((k) => this.providers.has(k)).map((k) => CREDITS[k]); return p.length ? p.join(' · ') + (this.hasDem ? ' · ' + CREDITS.dem : '') : ''; }
-  // her kare: o (ascentFrame durumu), plumeW (alev tabanı, dünya km), thr
+  // her kare: o (Kalkis.durum), plumeW (alev tabanı, dünya km), thr
   frame({ sunDir, sunUp, h, plumeW, thr, plumeCol }) {
     const U = this.u; if (sunDir) U.sunDir.value.set(sunDir[0], sunDir[1], sunDir[2]);
     U.day.value = Math.max(0, Math.min(1, (sunUp + 0.1) / 0.35)); U.camH.value = h || 0;

@@ -63,7 +63,7 @@ export class SurfaceView {
     K.padGround = kalkis && this.padGroundCovers(K.eyeE);
     K.pending = K.failed = K.loaded = K.drawn = 0;
   }
-  // kalkış canlandırmasında rampa çevresini padground.js çizer (ufka dek, kabartmalı): Dünya parçaları onun üstüne binmesin. Taban küre de gizlenir: zemin ağı
+  // kalkış canlandırmasında rampa çevresini kalkis3b/zemin.js çizer (ufka dek, kabartmalı): Dünya parçaları onun üstüne binmesin. Taban küre de gizlenir: zemin ağı
   // ~1650 km'ye dek uzanır; küre köşeleri zemine 0,25 m yaklaştığından derinlikte çakışırdı. Ama yalnız kameranın gördüğü yer (altındaki nokta + ufuk) bu
   // karenin içindeyken: kamera uzaklaşınca ya da roket karenin kıyısına varınca zemin gizlenir, gerçek küre ve yüzey parçaları çizilir (yoksa uzaktan
   // bakışta kara bir küre üstünde süzülen bir kare görünürdü). launchcam.js groundCovers

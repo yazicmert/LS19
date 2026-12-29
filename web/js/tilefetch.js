@@ -6,7 +6,7 @@ import { bitmapSupported } from './temel3b/index.js';
 import { karoBellek } from './karobellek.js';
 
 const STALE_MS = 2500, KUYRUK_MS = 6000;                 // bu kadar süredir istenmeyen sürmekteki / bekleyen istek bırakılır
-const CACHE_NAME = 'ls19-yuzey-v1';                      // 'ls19-tiles-v1' olamaz: kalkış zemini (padground.js) o adı eski önbellek diye siler
+const CACHE_NAME = 'ls19-yuzey-v1';                      // 'ls19-tiles-v1' olamaz: kalkış zemini (kalkis3b/zemin.js) o adı eski önbellek diye siler
 export const RETRY = [15e3, 30e3, 60e3, 120e3, 300e3], TIMEOUT_MS = 45000, DOWN_N = 12;
 const YOK = [400, 404, 410];                             // sunucu yanıt verdi: parça yok (401, 403, 429, 5xx: sunucu geri çeviriyor)
 let netBack = -1e9;                                      // bağlantının geri geldiği an: bekleyen yeniden denemeler hemen yapılır

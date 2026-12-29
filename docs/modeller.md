@@ -57,7 +57,7 @@ Betikteki sabitler (ölçekler, kesme düzlemlerinin yerleri, F-1 çanının boy
 ## 5. Kennedy Uzay Merkezi yapıları (kalkış sahnesi)
 
 NASA 3D Resources'taki rampa çevresi modelleri araştırıldı: *Vehicle Assembly Building (VAB)*, *Crawler* (paletli taşıyıcı), *Gantry* (Mekik dönemi LC-39 sabit/döner servis kulesi), *Mobile Launcher* (SLS ML-1; zaten `web/models/rockets/ml.glb`).
-Kalkış sahnesine ikisi eklendi (`tools/ksc_modelleri.mjs` → `web/models/ksc/`; yerleşim `web/js/kscmodels.js`):
+Kalkış sahnesine ikisi eklendi (`tools/ksc_modelleri.mjs` → `web/models/ksc/`; yerleşim `web/js/kalkis3b/ksc.js`):
 
 | Dosya | NASA modeli | Ne yapıldı | Sahnede |
 |---|---|---|---|

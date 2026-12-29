@@ -96,7 +96,7 @@ export class SurfaceBadge {
     mb.disabled = !secilir; mb.title = secilir ? t('Tıkla: Landsat (2000) → güncel Sentinel-2 → yalnız Blue Marble') : '';
     satirlariYaz(mb, satirlar);
   }
-  // kullanıcıya geri bildirim: yüzey ayrıntısı iniyor mu, alınamıyor mu. Kalkışta zemin padground.js'tendir (kendi atfı ascBar'da)
+  // kullanıcıya geri bildirim: yüzey ayrıntısı iniyor mu, alınamıyor mu. Kalkışta zemin kalkis3b/zemin.js'tendir (kendi atfı ascBar'da)
   updateTileStatus(K) {
     const msg = K.padGround ? '' : durumMetni(K);
     if (msg === this.tileMsg) return;

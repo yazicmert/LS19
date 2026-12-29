@@ -1,5 +1,5 @@
 // Kalkış canlandırmasını oynatır (Ay görevi › Uçuş): fizik worker'ı duraklatılır, ana iş parçacığı t_launch − 10 s'den yörüngeye girişe kadar
-// ascent.js'in kinematik yolunu kendi saatiyle oynatır; tam roket (scene.setAscent) kademeleri gerçek zaman çizelgesine (rockets.js ascent) göre bırakır.
+// ascent.js'in kinematik yolunu kendi saatiyle oynatır; tam roket (kalkis3b) kademeleri gerçek zaman çizelgesine (rockets.js ascent) göre bırakır.
 // Bitince görev girişten (fizik başlangıcı) sürer. Görev fiziği ve Δv hesapları değişmez.
 // Burada başlatma ve durdurma vardır; kare hesabı ascentstep.js'te, yayın bandı ve düğmeler ascentband.js'te.
 import { buildAscent, scaleEvents } from './ascent.js';
@@ -8,14 +8,13 @@ import { LEGACY_SITE } from './pads.js';
 import { $ } from './uiutil.js';
 import { launchHour } from './weather.js';
 import { isEn } from './i18n.js';
-import { cloudState, wxSummary } from './clouds.js';
-import { padKey } from './padmodels.js';
+import { cloudState, wxSummary, padKey } from './kalkis3b/index.js';
 import { dot } from './vec3.js';
 import { AscentBand } from './ascentband.js';
 import { AscentStep, yatayEksenler } from './ascentstep.js';
 import { mixin } from './mixin.js';
 
-// kalkış sahnesinin tanımı (scene.js setAscent / preloadAscent): roket (rockets.js) ve rampa ({ lat, lon, name })
+// kalkış sahnesinin tanımı (kalkis3b: Kalkis.kur, onYukle): roket (rockets.js) ve rampa ({ lat, lon, name })
 const PROP = { saturnv: 'kerolox', f9: 'kerolox', fh: 'kerolox', generic: 'kerolox', sls: 'solid', vulcan: 'solid' };
 const BUYUK = new Set(['saturnv', 'sls', 'fh']);                   // takip kamerası büyük rokette daha uzakta başlar
 export function ascentSpec(rk, pad) {
@@ -45,13 +44,13 @@ export class AscentPlayer {
   // kalkışı önceden hazırla (roket kimliği, rampa: pads.js siteOf ya da null = varsayılan LC-39B); tasarlanmış görevden: preloadDesign
   preload(rocketId, pad) {
     const p = pad || LEGACY_SITE;
-    return this.world.preloadAscent ? this.world.preloadAscent(ascentSpec(rocketOf(rocketId), { lat: p.lat, lon: p.lon, name: p.name })) : null;
+    return this.world.kalkis ? this.world.kalkis.onYukle(ascentSpec(rocketOf(rocketId), { lat: p.lat, lon: p.lon, name: p.name })) : null;
   }
   preloadDesign(D) {
     const L = D && D.LAUNCH;
     if (!L || this.active) return null;
     const rk = tasarimRoketi(D);
-    return this.world.preloadAscent ? this.world.preloadAscent(ascentSpec(rk, { lat: L.lat ?? LEGACY_SITE.lat, lon: L.lon ?? LEGACY_SITE.lon, name: L.site })) : null;
+    return this.world.kalkis ? this.world.kalkis.onYukle(ascentSpec(rk, { lat: L.lat ?? LEGACY_SITE.lat, lon: L.lon ?? LEGACY_SITE.lon, name: L.site })) : null;
   }
 
   // ---------------------------------------------------------------- başlatma: → true başladı, false başlatılamaz, null yüklenirken stop() ile vazgeçildi
@@ -75,8 +74,8 @@ export class AscentPlayer {
     const yuk = this.starting = { iptal: false, bitti: null, son: null };
     yuk.son = new Promise((r) => { yuk.bitti = r; });
     try {
-      await this.world.setAscent(ascentSpec(rk, { ...site, name: L.site }));
-      if (yuk.iptal) await this.world.setAscent(null);
+      await this.world.kalkis.kur(ascentSpec(rk, { ...site, name: L.site }));
+      if (yuk.iptal) await this.world.kalkis.kur(null);
     } finally { this.starting = null; if (yuk.iptal) this.kameraDon(); yuk.bitti(); }
     if (yuk.iptal) return null;
     this.oynatmayaBasla();                                                            // model yüklendikten sonra
@@ -113,7 +112,7 @@ export class AscentPlayer {
     launchHour(site.lat, site.lon, tMs).then((r) => {
       if (!guncel()) return;
       const c = cloudState(r.h);
-      if (this.world.setAscentWeather) this.world.setAscentWeather(c);
+      this.world.kalkis.hava(c);
       setTimeout(() => { if (guncel()) this.flash(havaYazisi(r, c), 4500); }, 5200);
     });
   }
@@ -129,7 +128,7 @@ export class AscentPlayer {
     if (!this.active) return;
     this.active = false;
     this.arayuzuKapat();
-    await this.world.setAscent(null);
+    await this.world.kalkis.kur(null);
     this.kameraDon();
     this.onEnd && this.onEnd({ quiet: this.quiet });
   }

@@ -1,5 +1,5 @@
 // Kalkış canlandırmasında gerçek hava: Open-Meteo'nun kalkış saatindeki alçak / orta / yüksek bulut örtüsü (%) ve görüş uzaklığı (weather.js).
-// Üç bulut katmanı rampa çerçevesinde (padground.js ile aynı: metre; x doğu, y yukarı, z güney) yatay düzlemlerdir; gölgelendirici değer gürültüsünün
+// Üç bulut katmanı rampa çerçevesinde (kalkis3b/zemin.js ile aynı: metre; x doğu, y yukarı, z güney) yatay düzlemlerdir; gölgelendirici değer gürültüsünün
 // fBm toplamını örtü oranıyla eşikler (örtü %0 → bulut yok, %100 → kapalı tavan), kenarda (R_EDGE) söner, Güneş yüksekliğine göre boyanır
 // (gündüz beyaz, alçak Güneş'te turuncu, gece koyu; alt yüz gölgeli), rüzgârla kayar. Kamera katmanın içindeyken katman yoğun pusa döner.
 // Yükseklikler WMO/ICAO cins sınıflarının tipik tabanlarıdır (v): alçak ~1,5 km (stratokümülüs/kümülüs), orta ~5 km (altokümülüs), yüksek ~10 km (sirrüs).
@@ -23,7 +23,7 @@ export function cloudState(h) {
   return { low: any ? low ?? 0 : tot ?? 0, mid: mid ?? 0, high: high ?? 0, visKm: vis != null ? Math.max(0.2, Math.min(80, vis)) : 40,
     rain: Number.isFinite(h.precipitation) && h.precipitation >= 0.2, known: any || tot != null || vis != null, var: { low, mid, high, tot, vis } };
 }
-// pus sönüm uzunluğu (km; padground.js hava perspektifi): meteorolojik görüş V ≈ 3,9 / σ (Koschmieder) → 1/σ = V / 3,9; 1,5–30 km
+// pus sönüm uzunluğu (km; kalkis3b/zemin.js hava perspektifi): meteorolojik görüş V ≈ 3,9 / σ (Koschmieder) → 1/σ = V / 3,9; 1,5–30 km
 export const hazeLength = (visKm) => Math.max(1.5, Math.min(30, visKm / 3.9 * 1.5));
 // alt yazı: "Hava · alçak bulut %40 · orta %10 · görüş 16 km" (örtüsü %5'ten az katmanlar yazılmaz; hiç bulut yoksa "açık"; verilmeyen değer yazılmaz)
 export function wxSummary(c, en = false) {

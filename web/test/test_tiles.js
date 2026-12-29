@@ -146,7 +146,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   kip = 'asili'; L = kat(); await kos(L, TIMEOUT_MS / 1000 - 1, sabit); const as = L.loading.size; kip = 'ok'; await kos(L, 60, sabit);
   check('yanıt vermeyen istek yuvayı tutup kalmaz: süre dolunca bırakılır, katman toparlanır', as === 16 && L.stats.drawn > 10, `asılı ${as}, sonra çizilen ${L.stats.drawn}`);
   performance.now = eski;
-  const silinen = (rd('../js/padground.js').match(/caches\.delete\('([^']+)'\)/) || [])[1], ad = (tilesSrc().match(/CACHE_NAME = '([^']+)'/) || [])[1];
+  const silinen = (rd('../js/kalkis3b/zemin.js').match(/caches\.delete\('([^']+)'\)/) || [])[1], ad = (tilesSrc().match(/CACHE_NAME = '([^']+)'/) || [])[1];
   check('önbellek adı: kalkış zemini yüzey parçalarının önbelleğini silmez', silinen && ad && silinen !== ad, `${ad} ≠ ${silinen}`);
 }
 
@@ -158,7 +158,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   check('Landsat yalnız çizilince yazılır; seçilip çizilmeyen ayrıntının nedeni yazar', a[0] === 'Dünya yüzeyi: Blue Marble ≈490 m · NASA GIBS · yaklaşınca Landsat' && a[1].endsWith('burada Landsat yok') && a[2].endsWith('NASA GIBS') && a[3] === 'Dünya yüzeyi: Landsat ≈31 m (bulutsuz, 2000 yılı dolayı) · NASA GIBS' && a[4] === 'Dünya yüzeyi: temel harita ≈5 km', a.slice(0, 5).join(' | '));
   check('Sentinel-2: çizilen parçaların günleri ve Copernicus bildirimi (yıllarıyla)', a[5] === 'Dünya yüzeyi: Sentinel-2 (HLS S30) ≈61 m · görüntü günü 28 Ara 2026 – 2 Oca 2027 · değiştirilmiş Copernicus Sentinel verisi 2026, 2027 içerir · NASA GIBS', a[5]);
   check('bulut ve mevsim: çizilen gün ve kaynak; mozaik yoksa temsilî', havaMetni(null, null) === 'Bulutlar temsilî' && /^Bulutlar 23 Ara 2026 · VIIRS, NASA GIBS$/.test(havaMetni('2026-12-23', null)) && /kar ve bitki örtüsü 9 Kas 2026 – 10 Ara 2026 · VIIRS/.test(havaMetni('2026-12-23', ['2026-11-09', '2026-12-03'])) && kameraMetni(5012) === 'Kamera yüksekliği 5.000 km', havaMetni('2026-12-23', ['2026-11-09', '2026-12-03']));
-  const T1 = await import('../js/i18n.js'), EN = (await import('../js/i18n/en.js')).default, { ATTRIB } = await import('../js/osmbuildings.js'), P = await import('../js/padground.js'); T1.useDictionary(EN);
+  const T1 = await import('../js/i18n.js'), EN = (await import('../js/i18n/en.js')).default, { ATTRIB } = await import('../js/kalkis3b/bina.js'), P = await import('../js/kalkis3b/zemin.js'); T1.useDictionary(EN);
   const en = [T1.translateText([P.CREDITS ? Object.values(P.CREDITS).join(' · ') : '', ATTRIB].filter(Boolean).join(' · ')), y({ kat: 'hls', m: 61, secili: 'hls', gunler: ['2026-12-28'] }), havaMetni('2026-12-23', ['2026-11-09', '2026-12-03'])];
   check('İngilizcede kalkış atfı (birleşik metin) ve kaynak düğmesi çevrilir', /Map: © OpenStreetMap contributors \(ODbL\) · © OpenMapTiles · OpenFreeMap$/.test(en[0]) && !/katkıcı|içerir|örtüsü|Bulut|Dünya/.test(en.join()), en.join(' | ').slice(0, 330));
   const fs1 = rd('../js/gezegen3b/bodyshaders.js'), app = appSrc();

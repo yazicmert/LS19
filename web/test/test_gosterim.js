@@ -35,7 +35,7 @@ const sure = (p, ms) => Promise.race([p.then((v) => ({ v }), (e) => ({ e })), tu
   const { AscentPlayer } = await import('../js/ascentplay.js'), E = { ...(await import('../js/engine.js')), earthIcrfToItrf: () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]], utcMsFromT: null };
   const D = JSON.parse(fs.readFileSync(new URL('../data/designs_default.json', import.meta.url))).profiles.APOLLO.design;
   const cagri = [], yuk = elle(); let olay = 0;
-  const world = { cam: { mode: 'VEHICLE', auto: true, dist: 1, el: 0, az: 0 }, setAscent: (s) => { cagri.push(s ? 'kur' : 'kaldir'); return s && cagri.length === 1 ? yuk.p : Promise.resolve(); } };
+  const world = { cam: { mode: 'VEHICLE', auto: true, dist: 1, el: 0, az: 0 }, kalkis: { kur: (s) => { cagri.push(s ? 'kur' : 'kaldir'); return s && cagri.length === 1 ? yuk.p : Promise.resolve(); }, hava() {}, durum() {} } };
   const ins = { r: [6563, 0, 0], v: [0, 7.8, 0], t: D.LAUNCH.t_launch + 500 };
   const A = new AscentPlayer({ world, E, send() {}, getDesign: () => D, getIns: () => ins, getState: () => ({ t: 0 }), onEnd: () => { olay++; } });
   const p = A.start({ quiet: true }); await tur(); const d = A.stop(); yuk.coz(); const r = await p; await d;

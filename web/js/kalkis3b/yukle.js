@@ -1,11 +1,11 @@
-// Kalkış sahnesinin yüklenmesi (ascentview.js'ten ayrıldı; World'e karıştırılır): GLB önbelleği, gökyüzü malzemesi ve kalkış ön yüklemesi.
+// Kalkış sahnesinin yüklenmesi (Kalkis'e karıştırılır): GLB önbelleği, gökyüzü malzemesi ve kalkış ön yüklemesi.
 import * as THREE from 'three';
-import { makeLaunchVehicle, splitAbove, LAS_Y } from './arac3b/index.js';
-import { modelIndir } from './temel3b/index.js';
-import { foldArm } from './padmodels.js';
-import { OsmBuildings } from './osmbuildings.js';
-import { VAB, CRAWLER, vabPlacement } from './kscmodels.js';
-import { PadGround } from './padground.js';
+import { makeLaunchVehicle, splitAbove, LAS_Y } from '../arac3b/index.js';
+import { modelIndir } from '../temel3b/index.js';
+import { foldArm } from './rampa.js';
+import { OsmBuildings } from './bina.js';
+import { VAB, CRAWLER, vabPlacement } from './ksc.js';
+import { PadGround } from './zemin.js';
 
 const SATURN_GLB = 'models/rockets/saturnv.glb', ML_GLB = 'models/rockets/ml.glb';
 
@@ -24,7 +24,7 @@ function gokKaynagi(S) {
   return { vertexShader: vs, fragmentShader: fs };
 }
 
-export class AscentLoad {
+export class Yukleme {
   // kalkış gökyüzü: three.js resmî Sky eklentisi (Preetham analitik gün ışığı modeli: Rayleigh + Mie saçılması, Güneş konumuna göre renk, ufukta beyazlaşma).
   // Sahnenin logaritmik derinliğine uyarlanır (uzak düzleme itilmez: ufuk mesafesindeki kubbe yıldızları örter, Dünya'yı örtmez) ve irtifayla saydamlaşır (skyFade).
   // Eklenti yüklenemezse düz renkli kubbe.
@@ -45,8 +45,8 @@ export class AscentLoad {
   }
   // GLB önbelleği (roket, Mobile Launcher, VAB, Crawler); yüklenemeyen model önbellekte kalmaz (sonraki denemede yeniden istenir)
   // Mobile Launcher dosyada tam metal (metalik = 1) ama yerde ortam yansıması yok: boyalı çelik gibi mat çizilir (VAB ve Crawler'da da öyle: tools/ksc_modelleri.mjs)
-  _glb(k, f) {
-    const C = this._lvCache || (this._lvCache = {});
+  glb(k, f) {
+    const C = this.onbellek || (this.onbellek = {});
     return C[k] || (C[k] = modelIndir(this.base + f, { metalTavan: k === 'ml' ? 0 : null }).then((g) => {
       if (k === 'saturnv') splitAbove(g, LAS_Y, 'las');                               // kaçış kulesi ayrı parça (T+3:18'de atılır)
       if (k === 'ml') foldArm(THREE, g);                                            // ekip erişim kolu kalkışta geri çekilmiştir
@@ -56,44 +56,44 @@ export class AscentLoad {
         for (const m of [].concat(o.material)) m.userData.ortak = true;
       });
       return g;
-    }).catch(() => { delete this._lvCache[k]; return null; }));
+    }).catch(() => { delete this.onbellek[k]; return null; }));
   }
-  // setAscent'in beklediği her şey: roketin asıl modeli, gökyüzü malzemesi, Mobile Launcher
+  // kur'in beklediği her şey: roketin asıl modeli, gökyüzü malzemesi, Mobile Launcher
   async kalkisModelleri({ lv, pad }) {
     // Saturn V modeli yüklenemezse roketsiz kalkış yerine ölçüden çizilen genel roket gösterilir
-    const template = (lv === 'saturnv' ? await this._glb('saturnv', SATURN_GLB) : null) || makeLaunchVehicle(lv === 'saturnv' ? 'generic' : lv);
+    const template = (lv === 'saturnv' ? await this.glb('saturnv', SATURN_GLB) : null) || makeLaunchVehicle(lv === 'saturnv' ? 'generic' : lv);
     if (lv === 'saturnv' && template.userData.yedek) template.scale.set(5.03 / 1.7, 110.6 / 54, 5.03 / 1.7);      // yedek gövde Saturn V boyunda: kademe kesmeleri (42,1; 72,9 m) onun ölçüsündedir
-    const skyMat = await this.gokMalzemesi(), mlScene = pad === 'ml' ? await this._glb('ml', ML_GLB) : null;
+    const skyMat = await this.gokMalzemesi(), mlScene = pad === 'ml' ? await this.glb('ml', ML_GLB) : null;
     return { template, skyMat, mlScene };
   }
-  gokMalzemesi() { return this._skyMatP || (this._skyMatP = this.skyMaterial()); }
+  gokMalzemesi() { return this.gokP || (this.gokP = this.skyMaterial()); }
 
-  // kalkış ön yüklemesi: setAscent'in beklediği her şey (roket ve rampa modelleri, gökyüzü gölgelendiricisi) ve rampa çevresi (uydu görüntüsü, kabartma,
-  // OSM binaları, VAB/Crawler) görünmez bir grupta önceden hazırlanır. setAscent aynı rampa için grubu sahneye taşır: kalkış beklemeden açılır.
+  // kalkış ön yüklemesi: kur'in beklediği her şey (roket ve rampa modelleri, gökyüzü gölgelendiricisi) ve rampa çevresi (uydu görüntüsü, kabartma,
+  // OSM binaları, VAB/Crawler) görünmez bir grupta önceden hazırlanır. kur aynı rampa için grubu sahneye taşır: kalkış beklemeden açılır.
   // Başka rampa/roket istenince eski ön yükleme bırakılır. Döner: modeller hazır olunca çözülen söz
-  preloadAscent(spec) {
+  onYukle(spec) {
     if (!spec) return Promise.resolve(false);
     const key = ascKey(spec);
-    if (this._pre && this._pre.key === key) return this._pre.ready;
-    this.dropPreload();
+    if (this.on && this.on.key === key) return this.on.ready;
+    this.onYukBirak();
     const jobs = [this.gokMalzemesi()], P = { key, G: new THREE.Group() };
-    if (spec.lv === 'saturnv') jobs.push(this._glb('saturnv', SATURN_GLB));
-    if (spec.pad === 'ml') jobs.push(this._glb('ml', ML_GLB));
+    if (spec.lv === 'saturnv') jobs.push(this.glb('saturnv', SATURN_GLB));
+    if (spec.pad === 'ml') jobs.push(this.glb('ml', ML_GLB));
     if (spec.site) this.cevreyiOnYukle(P, spec, jobs);
     P.ready = Promise.all(jobs).then(() => true, () => false);
-    this._pre = P;
+    this.on = P;
     return P.ready;
   }
   cevreyiOnYukle(P, spec, jobs) {
     P.ground = new PadGround(THREE, P.G, spec.site, {}); P.ground.load();
     const vab = vabPlacement(spec.site);
     P.osm = new OsmBuildings(THREE, P.G, spec.site, { onReady: (O) => { P.osmReady = true; if (P.onOsm) P.onOsm(O); } });
-    if (vab) { P.osm.exclude.push(vab.rect); jobs.push(this._glb('vab', VAB.file)); }
-    if (crawlerRampasi(spec)) jobs.push(this._glb('crawler', CRAWLER.file));
+    if (vab) { P.osm.exclude.push(vab.rect); jobs.push(this.glb('vab', VAB.file)); }
+    if (crawlerRampasi(spec)) jobs.push(this.glb('crawler', CRAWLER.file));
     P.osm.load();
   }
-  dropPreload() {
-    const P = this._pre; this._pre = null;
+  onYukBirak() {
+    const P = this.on; this.on = null;
     if (!P) return;
     if (P.ground) P.ground.dispose();
     if (P.osm) P.osm.dispose();

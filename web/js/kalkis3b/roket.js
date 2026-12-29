@@ -1,4 +1,4 @@
-// Kalkış sahnesindeki roketin değerleri ve kopyası (ascentview.js'ten ayrıldı): türe göre ölçüler, yakıta göre alev renkleri, kesme düzlemli model kopyası.
+// Kalkış sahnesindeki roketin değerleri ve kopyası (): türe göre ölçüler, yakıta göre alev renkleri, kesme düzlemli model kopyası.
 import * as THREE from 'three';
 
 export const KM = 0.001;                 // m -> km

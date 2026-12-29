@@ -1,17 +1,17 @@
-// Kalkış sahnesinin karesi (ascentview.js'ten ayrıldı; World'e karıştırılır): kademe kesmesi, alev ve ışığı, gökyüzü, parıltı, rampanın yeri, bulutlar ve kalkış dumanı.
+// Kalkış sahnesinin karesi (Kalkis'e karıştırılır): kademe kesmesi, alev ve ışığı, gökyüzü, parıltı, rampanın yeri, bulutlar ve kalkış dumanı.
 import * as THREE from 'three';
-import { padRoll } from './padmodels.js';
-import { OMEGA_E } from './geo.js';
-import { R_M } from './padground.js';
-import { setPlume } from './etki3b/index.js';
-import { add, scale, dot } from './vec3.js';
-import { KM, alevRengi } from './ascentrocket.js';
+import { padRoll } from './rampa.js';
+import { OMEGA_E } from '../geo.js';
+import { R_M } from './zemin.js';
+import { setPlume } from '../etki3b/index.js';
+import { add, scale, dot } from '../vec3.js';
+import { KM, alevRengi } from './roket.js';
 
 const kis = (x) => Math.max(0, Math.min(1, x));                      // 0–1 aralığına kısar
 const gunduz = (sunUp) => kis((sunUp + 0.1) / 0.35);                 // Güneş yüksekliğinin sinüsü → 0 gece, 1 gündüz
 const enParlak = (c) => Math.max(c.r, c.g, c.b);
 
-// gövdenin rampadaki duruşu: yan iticiler doğu–batı (padmodels.js padRoll). Kalkış anındaki dikey, rampanın şimdiki dikeyi Dünya'nın dönüşü kadar geri alınarak bulunur
+// gövdenin rampadaki duruşu: yan iticiler doğu–batı (rampa.js padRoll). Kalkış anındaki dikey, rampanın şimdiki dikeyi Dünya'nın dönüşü kadar geri alınarak bulunur
 function rampadakiDurus(up, met) {
   const w = -OMEGA_E * met, c = Math.cos(w), n = Math.sin(w);
   return padRoll([up[0] * c - up[1] * n, up[0] * n + up[1] * c, up[2]]);
@@ -26,11 +26,11 @@ function preethamGok(U, { h, day, sunDir, up, expo, wxDim }) {
   U.up.value.set(...up);
 }
 
-export class AscentFrame {
+export class Kare {
   // kalkış karesi: o = { cut (m), hidden (Set), thr, h (km), pAmb (Pa), sunUp (Güneş yüksekliğinin sinüsü), pad: { pos, east, north, up } (çizim konumu, km),
-  //   debris: [{ id, lo, hi, part, hidden, r (çizim, km), q }] } — konumlar update() içinde kameraya göre uygulanır (applyAscent)
-  ascentFrame(o) {
-    const A = this.asc;
+  //   debris: [{ id, lo, hi, part, hidden, r (çizim, km), q }] } — konumlar yerlestir'de kameraya göre uygulanır
+  durum(o) {
+    const A = this.sahne;
     if (!A) return;
     A.state = o; A.cut = o.cut;
     // açı uçuş boyunca sabittir (ayrılan parçalar da aynı açıyla çizilir)
@@ -66,22 +66,22 @@ export class AscentFrame {
   // gökyüzü KAMERANIN bulunduğu yerden görüldüğü gibi: yer kamerası roket 150 km'deyken de mavi gökyüzü görür, takip uçağı (18 km) lacivert, araç üstü kamera
   // irtifada siyah. h: kameranın irtifası (km), sunUp: kameranın yerinde Güneş yüksekliğinin sinüsü, up: kameranın yerel dikeyi,
   // expo: pozlama (tele izleme kameraları parlak alevi ölçer: ufuk yakını gökyüzü beyaza doymaz, koyu maviye iner ve uzaktaki alev seçilir)
-  _skyFor(h, sunUp, sunDir, up, expo = 1) {
-    const A = this.asc, SM = A.sky.material, day = gunduz(sunUp);
+  gokAyarla(h, sunUp, sunDir, up, expo = 1) {
+    const A = this.sahne, SM = A.sky.material, day = gunduz(sunUp);
     A.sky.scale.setScalar(Math.max(80, 1.3 * Math.sqrt(2 * 6378 * Math.max(0.3, h))));                   // ufuk uzaklığı √(2 R h) ötesi
     if (SM.userData.preetham) { preethamGok(SM.uniforms, { h, day, sunDir, up, expo, wxDim: A.wxDim ?? 1 }); return; }
     SM.opacity = Math.min(0.97, Math.exp(-h / 7.5) * (0.25 + 0.75 * day));
     SM.color.setRGB(0.04 + 0.30 * day, 0.06 + 0.50 * day, 0.12 + 0.82 * day);
   }
 
-  // ---------------------------------------------------------------- update() içinden: kameraya göre konumlar (rel) — rampa, kademe parçaları, gökyüzü
-  applyAscent(rel) {
-    const A = this.asc, o = A && A.state;
+  // ---------------------------------------------------------------- sahnenin karesinde: kameraya göre konumlar (rel) — rampa, kademe parçaları, gökyüzü
+  yerlestir(rel) {
+    const A = this.sahne, o = A && A.state;
     if (!o) return;
     A.root.updateMatrixWorld(true);
     const base = A.inner.localToWorld(new THREE.Vector3(0, o.cut, 0)), tip = A.inner.localToWorld(new THREE.Vector3(0, o.cut + 1, 0));
     A.plane.setFromNormalAndCoplanarPoint(tip.sub(base).normalize(), base);
-    const tele = !!o.shot && (o.shot.shot === 'track' || o.shot.shot === 'air'), camH = this.kameraGogu(o, tele);
+    const tele = !!o.shot && (o.shot.shot === 'track' || o.shot.shot === 'air'), camH = this.kameraGogu(o, tele, rel);
     this.uzakParilti(A.flame.userData.glow);
     if (o.pad) {
       this.rampayiYerlestir(A, o.pad, rel);
@@ -90,13 +90,13 @@ export class AscentFrame {
     }
     this.parcalariYerlestir(A, o, rel, tele);
   }
-  // kameranın yeri (sahne kameraya göre: Dünya merkezi = earth.position): irtifa, yerel dikey, Güneş yüksekliği → gökyüzü. Döner: kameranın irtifası (km)
-  kameraGogu(o, tele) {
-    const camUpV = this.earth.position.clone().negate(), camR = camUpV.length(), camH = Math.max(0, camR - R_M / 1000);
+  // kameranın yeri (sahne kameraya göre: Dünya merkezi = rel(0)): irtifa, yerel dikey, Güneş yüksekliği → gökyüzü. Döner: kameranın irtifası (km)
+  kameraGogu(o, tele, rel) {
+    const camUpV = rel([0, 0, 0]).negate(), camR = camUpV.length(), camH = Math.max(0, camR - R_M / 1000);
     camUpV.multiplyScalar(1 / camR);
     const camSunUp = dot([camUpV.x, camUpV.y, camUpV.z], o.sunDir || [1, 0, 0]);
-    this.asc.sky.position.set(0, 0, 0);
-    this._skyFor(camH, camSunUp, o.sunDir, [camUpV.x, camUpV.y, camUpV.z], tele ? 0.16 : 1);
+    this.sahne.sky.position.set(0, 0, 0);
+    this.gokAyarla(camH, camSunUp, o.sunDir, [camUpV.x, camUpV.y, camUpV.z], tele ? 0.16 : 1);
     return camH;
   }
   // uzaktaki roket (yer izleme 1.000 km'de, takip uçağı): gövde ve alev pikselin altına düşer; gerçek tele kamerada alev parlak bir nokta olarak görünür —

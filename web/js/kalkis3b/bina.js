@@ -3,14 +3,14 @@
 //   · Karolar: 14. seviye (OpenFreeMap'in en ince seviyesi; ~2,4 km), rampa çevresinde RADIUS_M yarıçapındaki karolar. building katmanı:
 //     taban halkaları + render_height / render_min_height (OSM height, min_height, building:levels'tan; yoksa OpenMapTiles varsayılanı)
 //   · Halkalar: MVT'de dış halka saat yönünde (karo biriminde y aşağı: işaretli alan > 0), delikler ters yönde; her dış halka kendinden sonraki deliklerle bir çokgen
-//   · Konum: karo → enlem/boylam (Web Mercator) → rampa çerçevesi (padground.js ile aynı: m; x doğu, y yukarı, z güney); Dünya eğriliği y'de (d²/2R)
+//   · Konum: karo → enlem/boylam (Web Mercator) → rampa çerçevesi (kalkis3b/zemin.js ile aynı: m; x doğu, y yukarı, z güney); Dünya eğriliği y'de (d²/2R)
 //   · Çizim: duvarlar (dörtgenler) + çatı (ShapeUtils üçgenlemesi), tek birleştirilmiş geometri, köşe renkleri (OSM colour ya da açık gri), Lambert ışığı
 // Saf yardımcılar (tilesAround, ringArea, polygonsFromLayer, padXZ) Node'da sınanır: test/test_padground.js.
 import { decodeTile } from './mvt.js';
-import { gzIndir } from './veriindir.js';
-import { yedekliIsci } from './iscisoru.js';
-import { inRect } from './kscmodels.js';
-import { destPoint, R_M } from './padground.js';
+import { gzIndir } from '../veriindir.js';
+import { yedekliIsci } from '../iscisoru.js';
+import { inRect } from './ksc.js';
+import { destPoint, R_M } from './zemin.js';
 
 export const TILEJSON = 'https://tiles.openfreemap.org/planet';
 export const Z = 14, RADIUS_M = 8000, MIN_H = 2.5;
@@ -34,7 +34,7 @@ export function tilesAround(lat, lon, r = RADIUS_M, z = Z) {
 // karo içi nokta → rampa çerçevesi (m): [doğu, güney] ve eğrilik düşüşü
 export function padXZ(tile, extent, px, py, site) {
   const n = 2 ** tile.z, lon = (tile.x + px / extent) / n * 360 - 180, yy = Math.PI * (1 - 2 * (tile.y + py / extent) / n), lat = Math.atan(Math.sinh(yy)) / D2R;
-  // zeminin ağıyla (padground.js buildGround) aynı izdüşüm: küre noktasının rampadaki teğet düzleme dik izi. Eşdikdörtgen yaklaşım (Δboylam · cos φ₀)
+  // zeminin ağıyla (kalkis3b/zemin.js buildGround) aynı izdüşüm: küre noktasının rampadaki teğet düzleme dik izi. Eşdikdörtgen yaklaşım (Δboylam · cos φ₀)
   // 8 km'de 28,6° enlemde 3 m, 63°'de 11 m kayıyor, binalar görüntüdeki yerlerinden ayrılıyordu
   const p = lat * D2R, p0 = site.lat * D2R, dl = (lon - site.lon) * D2R;
   return [R_M * Math.cos(p) * Math.sin(dl), -R_M * (Math.sin(p) * Math.cos(p0) - Math.cos(p) * Math.sin(p0) * Math.cos(dl))];
@@ -84,7 +84,7 @@ export function latticeBeams(p, { top = 0.22, bay = 12 } = {}) {
   return out;
 }
 
-// rampa çevresinin karoları → { polys (binalar), tiles: [{ t, layers: { landcover, water, transportation_name } }] } (saf; iş parçacığında da: osmwork.js)
+// rampa çevresinin karoları → { polys (binalar), tiles: [{ t, layers: { landcover, water, transportation_name } }] } (saf; iş parçacığında da: kalkis3b/osmwork.js)
 // yerden: gözlemci yerdedir (gozlemyeri.js), ufukta görünmeyecek kadar küçük kalan uzak binalar elenir (büyük şehirde 8 km'de yüz binlerce bina vardır)
 export const yerdenGorunur = (p) => p.d < 2000 || p.h > 0.004 * p.d;               // 0,004 rad: 70° görüş açısında ~2–3 piksel
 export async function fetchOsm(site, fetchFn, signal, yerden = false) {
@@ -94,23 +94,23 @@ export async function fetchOsm(site, fetchFn, signal, yerden = false) {
   await Promise.all(tilesAround(site.lat, site.lon).map(async (t) => {
     try {
       const buf = await gzIndir(tpl.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), { signal }, fetchFn);
-      const layers = decodeTile(new Uint8Array(buf)); out.push({ t, layers: { landcover: layers.landcover, water: layers.water, transportation_name: layers.transportation_name } });     // doğal unsurlar (osmnature.js), Crawlerway (kscmodels.js)
+      const layers = decodeTile(new Uint8Array(buf)); out.push({ t, layers: { landcover: layers.landcover, water: layers.water, transportation_name: layers.transportation_name } });     // doğal unsurlar (kalkis3b/doga.js), Crawlerway (kalkis3b/ksc.js)
       const P = polygonsFromLayer(layers.building, t, site); for (const p of P) if (!yerden || yerdenGorunur(p)) polys.push(p);
     } catch (e) { if (e.name === 'AbortError') throw e; }
   }));
   return { polys, tiles: out };
 }
-// paylaşılan iş parçacığı (osmwork.js); yoksa (kurulamadı, çöktü) null: yedek yol ana iş parçacığında aynı işlevlerle
+// paylaşılan iş parçacığı (kalkis3b/osmwork.js); yoksa (kurulamadı, çöktü) null: yedek yol ana iş parçacığında aynı işlevlerle
 let osmOwner = 0;
 const osmJob = yedekliIsci(() => new Worker(new URL('./osmwork.js', import.meta.url), { type: 'module', name: 'ls19:osm' }));
-// bina geometrisi (saf; iş parçacığında da: osmwork.js): duvarlar + çatı + yükseltilmiş taban, köşe rengi ve cephe koordinatı. y0s: çokgen başına zemin
+// bina geometrisi (saf; iş parçacığında da: kalkis3b/osmwork.js): duvarlar + çatı + yükseltilmiş taban, köşe rengi ve cephe koordinatı. y0s: çokgen başına zemin
 // yüksekliği (rampa düzeyine göre, m), rgbs: çokgen başına çatı rengi (sRGB; NaN = yok, p.rgb ya da OSM rengi). Döner: { pos, col, fac } (Float32Array)
 export function buildingArrays(THREE, polys, { exclude = [], y0s = null, rgbs = null } = {}) {
   const pos = [], col = [], fac = [], c = new THREE.Color();
     const drop = (x, z) => -(x * x + z * z) / (2 * R_E);                         // Dünya eğriliği (12 km'de ~11 m)
     for (let i = 0; i < polys.length; i++) {
       const p = polys[i];
-      if (exclude.some((r) => inRect(p.c[0], p.c[1], r))) continue;                  // yerine resmî 3B modeli konan yapı (kscmodels.js: VAB)
+      if (exclude.some((r) => inRect(p.c[0], p.c[1], r))) continue;                  // yerine resmî 3B modeli konan yapı (kalkis3b/ksc.js: VAB)
       const rgb = rgbs && !Number.isNaN(rgbs[3 * i]) ? [rgbs[3 * i], rgbs[3 * i + 1], rgbs[3 * i + 2]] : p.rgb;
       if (rgb) c.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);         // uydu görüntüsünden çatı rengi (recolor)
       else { try { c.set(p.color || '#d8d6d0'); } catch (e) { c.set('#d8d6d0'); } }
@@ -155,18 +155,18 @@ export class OsmBuildings {
     this.ctl = new AbortController(); this.group = new THREE.Group(); parent.add(this.group); this.polys = []; this.tiles = []; this.exclude = []; this.ready = false; this.status = 'loading'; this.groundAt = null;
     this.gece = { value: 0 };                                                    // 1: pencerelerin bir bölümü ışıklı (gozlemyeri.js); kalkışta 0
   }
-  // bina olmasa da aynı karoların suyu ve bitkileri çizilir (osmnature.js): kaynak yine yazılır
+  // bina olmasa da aynı karoların suyu ve bitkileri çizilir (kalkis3b/doga.js): kaynak yine yazılır
   credit() { const n = this.nature; return this.polys.length || (n ? n.polys.length || n.plants.length : this.tiles.length) ? ATTRIB : ''; }
   // rampanın r metresi içinde h metreden yüksek bina sayısı (prosedürel rampa yapılarını gizleme kararı)
   nearPad(r = 600, h = 20) { return this.polys.filter((p) => p.d <= r && p.h >= h).length; }
-  // karolar iş parçacığında indirilip çözülür (osmwork.js: MVT, bina çokgenleri, doğa alanları ve bitki yerleşimi); özel fetchFn verilmişse (sınamalar)
+  // karolar iş parçacığında indirilip çözülür (kalkis3b/osmwork.js: MVT, bina çokgenleri, doğa alanları ve bitki yerleşimi); özel fetchFn verilmişse (sınamalar)
   // ya da iş parçacığı yoksa burada
   async load() {
     try {
       const w = this.customFetch ? null : await osmJob({ cmd: 'load', owner: this.owner, site: this.site, yerden: this.yerden });
       if (this.ctl.signal.aborted) return;
       if (w && w.polys) {
-        this.useWorker = true; this.polys = w.polys; this.tiles = w.tiles; this.nature = w.nature;           // nature: { polys (su), plants (paketli) } (osmnature.js setData)
+        this.useWorker = true; this.polys = w.polys; this.tiles = w.tiles; this.nature = w.nature;           // nature: { polys (su), plants (paketli) } (kalkis3b/doga.js setData)
       } else {
         if (w && w.err) throw new Error(w.err);
         const r = await fetchOsm(this.site, this.fetch, this.ctl.signal, this.yerden);
