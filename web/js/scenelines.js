@@ -2,7 +2,7 @@
 // Noktalar ara dizi kurmadan doğrudan GPU tamponuna, kameraya göre yazılır.
 import * as E from './engine.js';
 import { conicEach } from './scenegeom.js';
-import { cizgiDolu, cizgiYaz } from './cizgi.js';
+import { cizgiDolu, cizgiYaz } from './temel3b/index.js';
 import { PointStore, synodicBasis, moonSynodic, fillMoonSynodic } from './pointstore.js';
 
 const { sub, norm, dot } = E;

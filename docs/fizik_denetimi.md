@@ -559,7 +559,7 @@ Park yörüngesindeki yakıt, roketin yayımlanmış başarımından roket denkl
 - SpaceX ve ULA kademe kuru kütlelerini yayımlamıyor: Falcon ikinci kademesi 4,0 t ve Centaur V 7,1 t ikincil kaynaklardan. 1 t'luk hata park yakıtını ~1 t değiştirir.
 - Rampalar Florida'da ve birbirine ~10 km uzaklıkta. Tasarım LC-39B koordinatlarını kullanıyor.
 
-**3B modeller.** S-IVB resmî NASA modeli. ICPS, Falcon ikinci kademesi ve Centaur V'nin kamu malı resmî modeli yok; bunlar yayımlanmış ölçülerden dönel yüzeylerle çizildi (`rocketmodels.js`): çap, boy, çan çıkış çapı ve boyu, motor sayısı. Hidrolox alevleri soluk mavi, kerolox alevi turuncu.
+**3B modeller.** S-IVB resmî NASA modeli. ICPS, Falcon ikinci kademesi ve Centaur V'nin kamu malı resmî modeli yok; bunlar yayımlanmış ölçülerden dönel yüzeylerle çizildi (`arac3b/roket.js`): çap, boy, çan çıkış çapı ve boyu, motor sayısı. Hidrolox alevleri soluk mavi, kerolox alevi turuncu.
 
 ### 5.4 Roket bilgi kartları (`rocketinfo.js`, `rocketsheet.js`)
 
@@ -755,7 +755,7 @@ Canlandırmada yol bu benzetimden geliyor: zaman gerçek (tasarımın çıkış 
 **Görsellik:**
 
 - **Rampa:** SLS'te NASA 3D Resources **Mobile Launcher** modeli (116 m, platform 48 m; roket ekseni modelin orijini: SRB destek ayakları ve alev açıklığı ona göre bakışımlı; ayaklar zeminde, kule kuzeyde, roket 15,3 m yükseklikteki destek ayaklarında, yan iticiler doğu–batı, ekip erişim kolu geri çekilmiş). Diğer roketlerde beton platform ve yıldırım direkleri.
-- **Yer (`padground.js`):** rampa çevresinden ufka dek tek ağ: rampa çerçevesinde Dünya eğriliğini izleyen kare ızgara (193 × 193 köşe; köşe aralığı rampada ~1 m, 1650 km'deki kenarda ~200 km, üstel). Görüntü çalışma anında yalnız açık lisanslı kaynaklardan (atıf ekranda): iç içe yedi seviye z18, 16, 14, 11, 9, 7, 5 (her biri 6 × 6 karo; ufukta ≈ 4 km/piksel). Her yerde **EOX Sentinel-2 cloudless 2016** (CC BY 4.0, z ≤ 15, ≈ 10 m/piksel); ABD rampalarında z14 ve z16 **USGS The National Map** ortofotosu (USDA NAIP, kamu malı, ≈ 1 m/piksel), kaba seviyeler EOX. z18 boş kalır (iki kaynakta da yok). Gölgelendirici her noktada eldeki en ince seviyeyi seçer, seviye kenarlarında yumuşak geçiş yapar. "Veri yok" yer tutucusu (düz açık gri karo) içerikten tanınıp saydam bırakılır; USGS'nin verisiz yerleri (deniz) siyah gelir, bu pikseller de saydam olur; orada kaba seviye görünür. Kabartma **AWS Terrain Tiles**'tan (Terrarium; z14/11/8/5, 3 × 3 karo). Rampa çevresi (~400 m) düz tutulur, 1,4 km'ye dek yumuşakça gerçek yüksekliğe geçer. Rampadan alçak yerler rampa düzeyine kırpılır, çünkü fizik rampayı küre yüzeyine koyar. Dağlık rampalarda (Xichang 1857 m, Vandenberg) yer kameraları zeminin üstüne kaldırılır. Hava perspektifi: pus alçak katmanda (H ≈ 2 km) yoğun; ışının deniz düzeyi eşdeğeri yolu H·(1 − e^(−h/H))/sin(görüş açısı), sönüm uzunluğu ~22 km. Gece alevin ışığı rampa çevresini aydınlatır. Kalkış sırasında küre parçaları ve taban Dünya küresi gizlenir; zemin 185 km irtifadaki ufka dek uzanır. Kameranın gördüğü yer zeminin dışına taşınca (uzaklaştırılmış görünüm, yüksek irtifada araç üstü) zemin gizlenir, Dünya küresi görünür (`launchcam.js` `groundCovers`): uzaktan kara küre üstünde yüzen kare görünmez. Sınır: düz görüntü çok yatık bakışta (≲ 1°, yerden tele objektif) şeritlenir.
+- **Yer (`kalkis3b/zemin.js`):** rampa çevresinden ufka dek tek ağ: rampa çerçevesinde Dünya eğriliğini izleyen kare ızgara (193 × 193 köşe; köşe aralığı rampada ~1 m, 1650 km'deki kenarda ~200 km, üstel). Görüntü çalışma anında yalnız açık lisanslı kaynaklardan (atıf ekranda): iç içe yedi seviye z18, 16, 14, 11, 9, 7, 5 (her biri 6 × 6 karo; ufukta ≈ 4 km/piksel). Her yerde **EOX Sentinel-2 cloudless 2016** (CC BY 4.0, z ≤ 15, ≈ 10 m/piksel); ABD rampalarında z14 ve z16 **USGS The National Map** ortofotosu (USDA NAIP, kamu malı, ≈ 1 m/piksel), kaba seviyeler EOX. z18 boş kalır (iki kaynakta da yok). Gölgelendirici her noktada eldeki en ince seviyeyi seçer, seviye kenarlarında yumuşak geçiş yapar. "Veri yok" yer tutucusu (düz açık gri karo) içerikten tanınıp saydam bırakılır; USGS'nin verisiz yerleri (deniz) siyah gelir, bu pikseller de saydam olur; orada kaba seviye görünür. Kabartma **AWS Terrain Tiles**'tan (Terrarium; z14/11/8/5, 3 × 3 karo). Rampa çevresi (~400 m) düz tutulur, 1,4 km'ye dek yumuşakça gerçek yüksekliğe geçer. Rampadan alçak yerler rampa düzeyine kırpılır, çünkü fizik rampayı küre yüzeyine koyar. Dağlık rampalarda (Xichang 1857 m, Vandenberg) yer kameraları zeminin üstüne kaldırılır. Hava perspektifi: pus alçak katmanda (H ≈ 2 km) yoğun; ışının deniz düzeyi eşdeğeri yolu H·(1 − e^(−h/H))/sin(görüş açısı), sönüm uzunluğu ~22 km. Gece alevin ışığı rampa çevresini aydınlatır. Kalkış sırasında küre parçaları ve taban Dünya küresi gizlenir; zemin 185 km irtifadaki ufka dek uzanır. Kameranın gördüğü yer zeminin dışına taşınca (uzaklaştırılmış görünüm, yüksek irtifada araç üstü) zemin gizlenir, Dünya küresi görünür (`launchcam.js` `groundCovers`): uzaktan kara küre üstünde yüzen kare görünmez. Sınır: düz görüntü çok yatık bakışta (≲ 1°, yerden tele objektif) şeritlenir.
 - **Alev:**
   - Ortam basıncı düştükçe genişliyor ve uzuyor; şok elmasları alçakta belirgin.
   - Rengi o anda yanan kademenin yakıtına göre: gazyağı turuncu, katı yakıt beyaz-sarı, hidrolox soluk mavi, metan mavi-mor. Örneğin Saturn V'de S-IC turuncu, S-II mavi.
@@ -821,7 +821,7 @@ Her kamera gerçek bir yerde durur (rampa çerçevesinde sabit, roketle sürükl
 
 **Alevin ışığı:** nokta ışık alevin altında durur, yakıt rengindedir ve itkiye göre yanar. Gövdeyi, rampayı ve bulutu aydınlatır; gece güçlenir.
 
-**Kalkış bulutu** (`js/launchfx.js`): örneklenmiş, kameraya dönük dörtgenlerle tek çizim çağrısı, en çok 900 parçacık, uzaktan yakına sıralı. Üç kaynak:
+**Kalkış bulutu** (`js/etki3b/duman.js`): örneklenmiş, kameraya dönük dörtgenlerle tek çizim çağrısı, en çok 900 parçacık, uzaktan yakına sıralı. Üç kaynak:
 - Alev çukurundan iki yana fışkıran sıcak duman
 - T−8 s'den itibaren su püskürtme buharı
 - Roketin alçakta bıraktığı egzoz sütunu (3 km üstünde incelir)
@@ -834,7 +834,7 @@ Renk Güneş yüksekliğine göre gri-beyazdır, aleve yakın kısım turuncudur
 |---|---|---|
 | three.js resmî eklentileri (Sky, EffectComposer/UnrealBloom) | Kullanıldı | Sürümle uyumlu, bakımlı, MIT |
 | three.quarks (MIT, parçacık sistemi, ~200 KB) | Kullanılmadı | Tek bir bulut etkisi için gereksiz; aynı teknik doğrudan yazıldı |
-| pmndrs/postprocessing | Kullanılmadı | Mevcut sinematik hat (`post.js`, resmî eklentiler) yetiyor; ikinci bir son işlem zinciri boyut ve bakım yükü getirirdi |
+| pmndrs/postprocessing | Kullanılmadı | Mevcut sinematik hat (`etki3b/film.js`, resmî eklentiler) yetiyor; ikinci bir son işlem zinciri boyut ve bakım yükü getirirdi |
 
 **Bilinen sınırlar:**
 - Duman hacimsel değildir (ışığı kırmaz).

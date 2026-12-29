@@ -5,15 +5,15 @@ import { register } from 'node:module';
 import { check, bitir } from './denetim.js';
 register('./importmap_loader.mjs', import.meta.url);
 const ctx = { fillRect() {}, set fillStyle(_) {} }; globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
-const THREE = await import('three'), M = await import('../js/gezegen3b/index.js'), { planetQuaternion } = await import('../js/gezegen3b/veri.js'), KOK = new URL('../js/', import.meta.url), oku = (f) => fs.readFileSync(new URL(f, KOK), 'utf8');
+const THREE = await import('three'), M = await import('../js/gezegen3b/index.js'), { planetQuaternion } = await import('../js/gezegen3b/veri.js'), { sphereGeometry } = await import('../js/gezegen3b/kure.js'), KOK = new URL('../js/', import.meta.url), oku = (f) => fs.readFileSync(new URL(f, KOK), 'utf8');
 
 // 1) sınır
 const ic = fs.readdirSync(new URL('gezegen3b/', KOK)), alir = (f) => [...oku(f).matchAll(/(?:from|import\(|new URL\()\s*'([^']+)'/g)].map((m) => m[1]);
-const dis = ic.flatMap((f) => alir('gezegen3b/' + f).filter((y) => !y.startsWith('./')).map((y) => `${f}: ${y}`)).filter((x) => !/: (three|\.\.\/israr\.js)$/.test(x));
-check('kitaplık three ve israr.js dışında bir şey almaz (arayüz, efemeris, sahne yok)', ic.length === 12 && !dis.length, dis.join());
+const dis = ic.flatMap((f) => alir('gezegen3b/' + f).filter((y) => !y.startsWith('./')).map((y) => `${f}: ${y}`)).filter((x) => !/: (three|\.\.\/israr\.js|\.\.\/temel3b\/index\.js)$/.test(x));
+check('kitaplık three, israr.js ve temel3b dışında bir şey almaz (arayüz, efemeris, sahne yok)', ic.length === 12 && !dis.length, dis.join());
 const disari = fs.readdirSync(KOK, { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('gezegen3b')).flatMap((f) => alir(f).filter((y) => y.includes('gezegen3b/')).map((y) => `${f} ← ${y}`)), kacak = disari.filter((x) => !/gezegen3b\/index\.js$/.test(x));
 check('dışarısı yalnız index.js’i kullanır', disari.length >= 5 && !kacak.length, kacak.join());
-check('genel yüz', Object.keys(M).sort().join() === 'EARTHSHINE,EARTH_SEG,FS_ATM,FS_EARTH,FS_MOON,GLSL_NOISE,Gezegen,Gunes,Kure,PLANETS,PLANET_VIS,VS_ATM,VS_BODY,ayHatasi,cisimAglari,earthshine,inceAglar,kirisHatasi,releaseAfterUpload,sphereGeometry', Object.keys(M).sort().join());
+check('genel yüz', Object.keys(M).sort().join() === 'Ay,Dunya,FS_EARTH,FS_MOON,Gezegen,Gunes,PLANETS,PLANET_VIS,VS_BODY,earthshine,inceAglar,yarimKubbe,yildizKuresi', Object.keys(M).sort().join());
 const kullanan = fs.readdirSync(KOK, { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('gezegen3b')).map(oku).join('\n');
 check('dışarı verilen her ad kullanılıyor', Object.keys(M).every((k) => new RegExp(`\\b${k}\\b`).test(kullanan)), Object.keys(M).filter((k) => !new RegExp(`\\b${k}\\b`).test(kullanan)).join());
 check('eski dosyalar kalmadı', ['planets.js', 'planetbuild.js', 'bodylod.js', 'bodyband.js', 'bodyshaders.js', 'kureag.js', 'kurework.js', 'gunes.js'].every((f) => !fs.existsSync(new URL(f, KOK))));
@@ -39,7 +39,7 @@ check('ortalama = aynı hacimli küre', Object.values(YARICAP).every(([o, e, k])
   check('halka dokusu inmezse yeniden denenir, geçici doku kalır', G.dokuTak({ map: harita, ring: null, tam: false }) === false && G.u.ringMap.value === gecici && atilan === 0 && G.u.hasMap.value === 1);
   G.dokuTak({ map: harita, ring: halka, tam: true }); G.dokuTak({ map: harita, ring: halka, tam: true });
   check('gerçek halka inince geçici doku GPU’dan silinir; küre ve halka aynı dokuyu görür', atilan === 1 && G.u.ringMap.value === halka && G.halka.material.uniforms.ringMap === G.u.ringMap);
-  const E = M.sphereGeometry(6378, 256, 128), P = new M.Gezegen(new THREE.Scene(), 5, E); P.ciz({ yer: new THREE.Vector3(0, 0, -4000), gunes, et: 0, bakis, px: 1, base: null });
+  const E = sphereGeometry(6378, 256, 128), P = new M.Gezegen(new THREE.Scene(), 5, E); P.ciz({ yer: new THREE.Vector3(0, 0, -4000), gunes, et: 0, bakis, px: 1, base: null });
   check('ince ağ Dünya ızgarasını paylaşır; halkası ve atmosferi olmayan gezegende yok', P.mesh.geometry.index === E.index && P.mesh.geometry.attributes.uv === E.attributes.uv && !P.halka && !new M.Gezegen(new THREE.Scene(), 1).atm);
 }
 // 4) Güneş

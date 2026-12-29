@@ -2,7 +2,7 @@
 // Kurallar (NASA Artemis I hava kriterleri, 45. Hava Filosu) örnek Open-Meteo yanıtlarıyla; kapsam (16 gün ileri, 92 gün geri); istek adresi; önbellek ve hata.
 import { evaluate, hourAt, coverage, weatherUrl, launchWeather, canliHava, HOURLY, WX_SOURCES, pickLaunch } from '../js/weather.js';
 import { dailyIncls } from '../js/pads.js';
-import { cloudState, hazeLength, sunDim, wxSummary, LAYERS } from '../js/clouds.js';
+import { cloudState, hazeLength, sunDim, wxSummary, LAYERS } from '../js/kalkis3b/bulut.js';
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
@@ -77,7 +77,7 @@ check(pickLaunch([R(5, 100, 'na'), R(2, 100, 'na')]).index === 1 && /verisi yok/
 const di = dailyIncls(28.7, 59.7), dv = dailyIncls(58.1, 90);
 check(di[0] === 28.7 && di.includes(32.5) && di.every((i) => i <= 59.7) && di.length === 7 && dv[0] === 58.1 && dv.every((i) => i <= 90), `günlük pencerenin aday eğimleri (Florida: ${di.join(', ')})`);
 check(WX_SOURCES.length >= 3 && WX_SOURCES.every((s) => /^https:\/\//.test(s.u)), 'kural kaynakları (NASA, 45. Hava Filosu, Open-Meteo)');
-// kalkış canlandırmasının gerçek havası (clouds.js)
+// kalkış canlandırmasının gerçek havası (kalkis3b/bulut.js)
 {
   const c = cloudState({ cloud_cover: 60, cloud_cover_low: 40, cloud_cover_mid: 10, cloud_cover_high: 80, visibility: 16000, precipitation: 0 });
   check(c.known && c.low === 0.4 && c.mid === 0.1 && c.high === 0.8 && c.visKm === 16 && !c.rain, `bulut katmanları ve görüş Open-Meteo saatinden (${JSON.stringify(c)})`);

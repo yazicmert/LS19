@@ -24,7 +24,7 @@ Aynı yürüyüş gece yüzünde de yapılır: Güneş ufkun altındayken yalnı
 
 ## 3. Görev gününün bulutları
 
-**Kaynak:** NASA GIBS, `VIIRS_NOAA20_CorrectedReflectance_TrueColor` (kamu malı). Görevin kalkış günü kullanılır; gün bugün ya da gelecekteyse dün kullanılır, çünkü günlük mozaik ertesi gün tamamlanır. `web/js/bulutlar.js` 512 px parçaları birleştirir:
+**Kaynak:** NASA GIBS, `VIIRS_NOAA20_CorrectedReflectance_TrueColor` (kamu malı). Görevin kalkış günü kullanılır; gün bugün ya da gelecekteyse dün kullanılır, çünkü günlük mozaik ertesi gün tamamlanır. `web/js/yuzey3b/bulutlar.js` 512 px parçaları birleştirir:
 
 - masaüstünde seviye 3: 10 × 5 parça, 5120 × 2560;
 - düşük bellekte seviye 2: 2560 × 1280.
@@ -84,7 +84,7 @@ Kural, gerçek kameradaki parlak nokta öncelikli ölçüm gibidir:
 
 Geçiş göz gibidir: karanlığa 1,2 sn, aydınlığa 0,35 sn zaman sabitiyle (logaritmik). Kesmede beklemeden hedefe atlar: bakış 15°'den çok dönerse ya da göz, hedefe uzaklığının %25'inden çok sıçrarsa. Dışa aktarımda sanal saat kullanıldığından aynı kareler aynı pozlamayı verir. Gökyüzü görünümünde pozlama 1'dir.
 
-**Mercek parlaması** (yalnız sinematik kipte, `post.js` `FLARE`). Ton eşlemeden önce HDR'ye eklenir:
+**Mercek parlaması** (yalnız sinematik kipte, `etki3b/film.js` `FLARE`). Ton eşlemeden önce HDR'ye eklenir:
 
 - Güneş'ten ekran merkezinden geçen doğru boyunca 6 renkli yansıma "hayaleti";
 - merkez çevresinde, yalnız Güneş tarafında, ince kromatik bir hâle yayı;
@@ -97,8 +97,8 @@ Güneş diskini Dünya ya da Ay örttükçe parlama söner; yumuşak kenar, Gün
 | Dosya | İş |
 | --- | --- |
 | `web/js/gezegen3b/bodyshaders.js` | `FS_ATM`, `FS_EARTH` (bulut maskesi, bulut gölgesi, mevsim), `FS_MOON` (kabartma gölgesi, Dünya ışığı, dolunay parlaması), `earthshine()` |
-| `web/js/bulutlar.js` | görev gününün VIIRS mozaiği |
-| `web/js/mevsim.js`, `web/js/mevsimworker.js` | mevsim dönemleri, oran hesabı (iş parçacığı) |
+| `web/js/yuzey3b/bulutlar.js` | görev gününün VIIRS mozaiği |
+| `web/js/yuzey3b/mevsim.js`, `web/js/yuzey3b/mevsimwork.js` | mevsim dönemleri, oran hesabı (iş parçacığı) |
 | `web/js/pozlama.js` | pozlama ölçümü, uyarlama, Güneş görünürlüğü |
-| `web/js/post.js` | mercek parlaması geçişi |
+| `web/js/etki3b/film.js` | mercek parlaması geçişi |
 | `web/js/scene.js` | `setRealClouds`, `setSeason`, `seasonBase`, `meterFrame` |

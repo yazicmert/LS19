@@ -33,7 +33,7 @@ export function lineOfSight(eye, tgt, R, margin = 0.003) {
 }
 // kameradan görüş: { ok, dist (km) }
 export function sight(eye, tgt, R) { return { ok: lineOfSight(eye, tgt, R), dist: Math.hypot(...sub3(tgt, eye)) }; }
-// rampa zemini (padground.js, rampa merkezli rMax km yarıçaplı kare) kameranın gördüğü yeri kapsıyor mu: kameranın altındaki noktanın rampaya uzaklığı +
+// rampa zemini (kalkis3b/zemin.js, rampa merkezli rMax km yarıçaplı kare) kameranın gördüğü yeri kapsıyor mu: kameranın altındaki noktanın rampaya uzaklığı +
 // kameranın ufuk uzaklığı karenin %90'ından azsa evet (o zaman Dünya küresi gizlenir, zemin ufka dek çizer); değilse küre çizilir, zemin gizlenir.
 export function groundCovers(eye, padPos, R, rMax = 1650) {
   const re = Math.hypot(...eye), rp = Math.hypot(...padPos), hc = Math.max(0, re - R);

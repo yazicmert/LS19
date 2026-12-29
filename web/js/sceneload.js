@@ -1,56 +1,48 @@
 // Sahnenin yükleme hattı (scene.js'ten ayrıldı; World'e karıştırılır): dokular, ince küre ağları, büyük indirmelerin ağ sırası, tam çözünürlüğe
-// yükseltme ve ertelenen Ay/bulut dokuları. Araç modelleri vehiclemodels.js'te, iniş arazisi siteterrain.js'te.
+// yükseltme ve ertelenen Ay/bulut dokuları. Araç modelleri arac3b/'de, iniş arazisi yuzey3b/arazi.js'te.
 import * as E from './engine.js';
 import { israrla } from './israr.js';
-import { DEFAULT_SITE } from './moonsite.js';
-import { loadTextures, lowMemory } from './texload.js';
-import { TEX, UPGRADE, laterKeys, moonFirst, vehicleFirst } from './texplan.js';
+import { DEFAULT_SITE, siteOf } from './moonsite.js';
+import { loadTextures, lowMemory, TEX, UPGRADE, laterKeys, moonFirst, vehicleFirst } from './temel3b/index.js';
 import { inceAglar } from './gezegen3b/index.js';
-import { MODEL_KINDS, MODEL_PLACE } from './vehiclemodels.js';
 
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const veriTasarrufu = () => typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData;
 
 export class SceneLoad {
-  // Yükleme hattı: dokular (texload.js: ana iş parçacığı dışında çözme, GPU'ya kareler arasında yükleme), arazi verisi ve modeller birlikte iner;
+  // Yükleme hattı: dokular (temel3b/doku.js: ana iş parçacığı dışında çözme, GPU'ya kareler arasında yükleme), arazi verisi ve modeller birlikte iner;
   // sahne kurulunca gölgelendiriciler önceden derlenir (ilk çizim derleme için donmasın). Dokular her cihazda önce önceden küçültülmüş (_lo)
   // dosyalardan gelir (masaüstünde ~29 MB yerine ~9 MB); masaüstü tam çözünürlüğü sonra alır (upgradeTextures).
   // İnmeyen her doku ve model yer tutucuyla kurulur ve artan aralıkla yeniden istenir (israr.js): tek bir ağ hatası oturum boyunca eksik görüntü bırakmaz.
   async load(base, onProgress = () => {}) {
-    this.base = base;
+    this.base = this.kalkis.base = this.arazi.base = base;
     const search = typeof location !== 'undefined' ? location.search : '';
-    // Ay ve bulut dokuları ilk görüntüyü beklemez (texplan.js laterKeys): sahne yer tutucularla kurulur, dokular sonra iner (startMoonLo, startClouds)
+    // Ay ve bulut dokuları ilk görüntüyü beklemez (temel3b/dokuplani.js laterKeys): sahne yer tutucularla kurulur, dokular sonra iner (startMoonLo, startClouds)
     const deferMoon = !moonFirst(search), deferModels = !vehicleFirst(search);
     const later = laterKeys(search), first = TEX.filter((s) => !later.includes(s.key));
-    const lowmem = this.lowMem = lowMemory();
+    const lowmem = this.lowMem = this.canli.lowMem = lowMemory();
     const total = first.length * 2 + (deferModels ? 2 : 5); let done = 0;       // doku başına 2 adım (çözüldü, GPU'da) + arazi verisi + 3 model + derleme
     const tick = (n) => { done++; onProgress(Math.min(1, done / total), n); };
     const aglar = inceAglar(E.R_E, E.R_M);                                       // dokular inerken iş parçacığında
-    const [T, dem, models] = await Promise.all([loadTextures(this.renderer, base, { specs: first, lowmem: true, conc: lowmem ? 2 : 3, tick }),
-      this.siteDem(DEFAULT_SITE).then((d) => { tick('dem'); return d; }),
-      deferModels ? {} : this.fetchModels(MODEL_KINDS, tick)]);            // NASA resmî Apollo modelleri: LM, S-IVB, hizmet modülü (tools/apollo_modelleri.mjs)
-    this.noteLoaded(T, models);
+    const [T] = await Promise.all([loadTextures(this.renderer, base, { specs: first, lowmem: true, conc: lowmem ? 2 : 3, tick }),
+      this.arazi.veri(siteOf(DEFAULT_SITE)).then(() => tick('dem')),
+      this.arac.yukle(base, { ertele: deferModels, tick })]);            // NASA resmî Apollo modelleri: LM, S-IVB, hizmet modülü (tools/apollo_modelleri.mjs)
+    this.noteLoaded(T);
     this.aglar = await aglar;
-    this.build({ ...T, dem, ...models });
+    this.build(T);
     if (later.includes('clouds')) this.startClouds();                     // ilk görüntünün dokuları indi: bant genişliği boş
     await this.precompile(); tick('gölgelendiriciler');
     this.ready = true;
-    this.modelsDeferred = MODEL_KINDS.some((k) => !this.modelVar[k]);     // eksik araç modelleri yükleme örtüsü kalkınca iner (startModels); araç görünürse hemen (modelWait)
     this.moonDeferred = deferMoon;                                        // Ay dokuları yükleme örtüsü kalkınca iner (startMoonLo; app.js reveal); Ay yakınsa hemen (moonTexWait)
     this.texIsrar(first.map((s) => s.key), 1);                            // ilk yüklemede inmeyenler
     // masaüstü: Dünya ve yıldızların tam çözünürlüğü ilk görüntüden kısa süre sonra; Ay'ınki kamera yaklaşınca (placeFrame). Veri tasarrufunda yükseltme yok.
     const saveData = veriTasarrufu();
     if (!lowmem && !saveData) { this.texUp = {}; setTimeout(() => this.netTurn().then(() => this.upgradeTextures('earth')), 1500); }
   }
-  // inen dokuların katı (texKat) ve modeller (modelVar); inmeyen modelin yerleşim sayıları MODEL_PLACE'ten
-  noteLoaded(T, models) {
+  // inen dokuların katı
+  noteLoaded(T) {
     this.texKat = {};
     for (const [k, t] of Object.entries(T)) if (t) this.texKat[k] = 1;
-    this.modelVar = {};
-    for (const k of MODEL_KINDS) {
-      if (models[k]) this.modelVar[k] = true;
-      else Object.assign(this.place[k], MODEL_PLACE[k]);
-    }
   }
   // Büyük dokuların ve modellerin ağ sırası: yükleme örtüsü kalkınca (revealed; app.js), canlı katmanın asıl verisi (netFirst: uydu listesi, app.js initSky)
   // indikten sonra. Birlikte inince yavaş ağda uydular en sona kalıyordu. İki bekleyişin de üst sınırı var; Ay görevinde netFirst yoktur, beklenmez
@@ -135,9 +127,9 @@ export class SceneLoad {
   // gerçek bulut isteğinin sonucunu bekle; istek yoksa en çok waitMs bekler (gökyüzüyle açılışta tasarım olmayabilir). Sonuçtan sonra useReal okunur
   async realCloudsSettled(waitMs = 20000) {
     const t0 = performance.now();
-    while (!this.realP && performance.now() - t0 < waitMs) await bekle(500);
-    if (this.realP) await this.realP.catch(() => false);
-    while (this.realBusy) await this.realBusy.catch(() => null).then(() => bekle(0));     // aynı gün ikinci istek hemen döner: sürmekte olan indirme beklenir
+    while (!this.canli.realP && performance.now() - t0 < waitMs) await bekle(500);
+    if (this.canli.realP) await this.canli.realP.catch(() => false);
+    while (this.canli.realBusy) await this.canli.realBusy.catch(() => null).then(() => bekle(0));     // aynı gün ikinci istek hemen döner: sürmekte olan indirme beklenir
   }
 
   // ertelenen Ay dokularını başlat (bir kez): yükleme örtüsü kalkınca ya da kamera Ay'a yaklaşınca. İlk görüntüye gereken verilerle (efemeris, görev

@@ -73,8 +73,8 @@ const sc = sceneSrc();
   let kurulan = []; const P = new Kure({ aglar: (k) => { kurulan.push(k); return G[k + 1] || G[1]; }, sapma: kirisHatasi(Re, [256, 64, 32]), R: Re, malzeme: malzeme[0], duzey: 2 }); git(P, 1.4e6); git(P, 1.3e6); const ilk = kurulan.join(); git(P, Re + 100); git(P, 1.4e6);
   check('işlevle verilen ağ ilk gerekince ve bir kez kurulur (gezegenler)', ilk === '2' && kurulan.join() === '2,0', kurulan.join());
 }
-check('sahne: Dünya, Ay ve atmosfer Kure ile; Dünya ve Ay tek elemanlı malzeme dizisiyle; atmosfer kaba düzeyleri Dünya ızgarasını paylaşır; her kare düzeylenir', /this\.dunya = new Kure\(\{ aglar: cisimAglari\(E\.R_E[^\n]*yama: \[E\.R_E - 0\.07, E\.R_E\],\s+malzeme: \[new THREE\.ShaderMaterial/.test(sc)
-  && /this\.ay = new Kure\([^\n]*R: E\.R_M \+ 11\.05, yama: \[E\.R_M - 10\.1, E\.R_M \+ 11\.05\], malzeme: \[new THREE\.ShaderMaterial/.test(sc) && /sphereGeometry\(ATM_R, a, b, this\.dunya\.aglar\[i\]\)/.test(sc) && /this\.hava = new Kure\([^\n]*enInce: 1/.test(sc)
+check('sahne: Dünya, Ay ve atmosfer Kure ile; Dünya ve Ay tek elemanlı malzeme dizisiyle; atmosfer kaba düzeyleri Dünya ızgarasını paylaşır; her kare düzeylenir', /this\.kure = new Kure\(\{ aglar: cisimAglari\(R, null[^\n]*yama: \[R - 0\.07, R\],\s+malzeme: \[new THREE\.ShaderMaterial/.test(sc)
+  && /this\.dunya = D\.kure;[^\n]*this\.hava = D\.hava;[^\n]*this\.ay = L\.kure;/.test(sc) && /this\.kure = new Kure\([^\n]*R: R \+ 11\.05, yama: \[R - 10\.1, R \+ 11\.05\], malzeme: \[new THREE\.ShaderMaterial/.test(sc) && /sphereGeometry\(atmR, a, b, this\.kure\.aglar\[i\]\)/.test(sc) && /this\.hava = new Kure\([^\n]*enInce: 1/.test(sc)
   && /this\.ay\.duzeyle\(/.test(sc) && /this\.dunya\.duzeyle\(b\); this\.hava\.duzeyle\(b\)/.test(sc));
 const rel = sc.match(/const MOON_RELIEF = \[([0-9., ]+)\]/), R = rel ? rel[1].split(',').map(Number) : [];
 check('Ay kabartma payı düzey başına, tools/ay_lod.py ölçümünün (8,93 / 12,39 / 14,20 km) üstünde', R.length === 4 && R[1] >= 8.93 && R[2] >= 12.39 && R[3] >= 14.21, JSON.stringify(R));

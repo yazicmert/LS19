@@ -17,7 +17,7 @@ function kayitliKaplama() {
   return KAPLAMALAR.includes(ad) ? ad : KAPLAMALAR[0];
 }
 const gunduzGenisligi = (doku) => (doku && ((doku.userData.size && doku.userData.size[0]) || (doku.image && doku.image.width))) || TEXEL_VARSAYILAN;
-// çizilen HLS parçalarının görüntü günleri (kazanan adresten: tilefetch.js getBlobs)
+// çizilen HLS parçalarının görüntü günleri (kazanan adresten: yuzey3b/karoindir.js getBlobs)
 function hlsCizilenGunler(L) {
   const gunler = new Set();
   for (const k of L.visSet) {
@@ -65,7 +65,7 @@ export class SurfaceBadge {
     const yerden = this.cam.mode === 'OBS';                                       // yerden bakış: künyede bakış yönü, hava ve kaynaklar
     const showEarth = !yerden && !K.padGround && this.earth.visible && dE < E.R_E * 60 && Math.asin(Math.min(1, E.R_E / dE)) > K.fov / 8;
     // Ay'da ince parçalar çizilirken aynı yerde kaynak atfı (Kaguya TC JAXA verisidir; düğme orada geçiş yapmaz)
-    const showMoon = !yerden && !K.padGround && !showEarth && this.moon.visible && !!this.moonTiles && (cizili(this.moonTiles) || cizili(this.moonTiles2));
+    const showMoon = !yerden && !K.padGround && !showEarth && this.moon.visible && (cizili(this.yuzey.moonTiles) || cizili(this.yuzey.moonTiles2));
     const now = performance.now(), degisti = mb.hidden === (yerden || showEarth || showMoon);
     if (!degisti && now - (this.tileModeT || -1e9) <= YAZ_MS) return;
     this.tileModeT = now; this.tileModeMoon = showMoon;
@@ -74,17 +74,17 @@ export class SurfaceBadge {
     this.writeTileBadge(satirlar, showEarth);
   }
   earthBadgeLines(mode, dE) {
-    const eu = this.earthU, L = { weld: this.earthWeld, hls: this.earthHls }[mode], bm = this.earthTiles;
+    const eu = this.earthU, L = { weld: this.yuzey.earthWeld, hls: this.yuzey.earthHls }[mode], bm = this.yuzey.earthTiles;
     let kat = 'temel', C = null;                                               // C: çizilen en ince katman
     if (L && L.userOn && cizili(L)) { kat = mode; C = L; } else if (cizili(bm)) { kat = 'bm'; C = bm; }
     const m = C ? C.S.span(C.stats.maxZ) * Math.PI / 180 * E.R_E * 1000 / C.tileSize : 2 * Math.PI * E.R_E * 1000 / Math.max(gunduzGenisligi(eu.dayMap.value), TEXEL_ENAZ);
     const gunler = kat === 'hls' ? hlsCizilenGunler(L) : [];
     const want = L ? L.stats.want || 0 : 0, pending = L ? L.stats.pending : 0;
-    const bulut = eu.useReal.value > 0.5 ? this.bulutGun : null, mevsim = eu.useSeason.value > 0.5 && kat !== 'hls' ? this.mevsimAralik : null;
+    const bulut = eu.useReal.value > 0.5 ? this.canli.bulutGun : null, mevsim = eu.useSeason.value > 0.5 && kat !== 'hls' ? this.canli.mevsimAralik : null;
     return [yuzeyMetni({ kat, m, gunler, secili: mode, want, pending }) + '  ⟳', havaMetni(bulut, mevsim), kameraMetni(Math.max(0, dE - E.R_E))];
   }
   moonBadgeLines() {
-    const kaynak = cizili(this.moonTiles2) ? t('Ay yüzeyi: Kaguya TC ©JAXA/SELENE · LRO WAC NASA/GSFC/ASU · NASA Trek') : t('Ay yüzeyi: LRO WAC NASA/GSFC/ASU · NASA Trek');
+    const kaynak = cizili(this.yuzey.moonTiles2) ? t('Ay yüzeyi: Kaguya TC ©JAXA/SELENE · LRO WAC NASA/GSFC/ASU · NASA Trek') : t('Ay yüzeyi: LRO WAC NASA/GSFC/ASU · NASA Trek');
     return [kaynak, kameraMetni(Math.max(0, this.moon.position.length() - E.R_M))];
   }
   // satirlar: null ise düğme gizlenir; secilir: tıklayınca kaplama değişir
@@ -96,9 +96,9 @@ export class SurfaceBadge {
     mb.disabled = !secilir; mb.title = secilir ? t('Tıkla: Landsat (2000) → güncel Sentinel-2 → yalnız Blue Marble') : '';
     satirlariYaz(mb, satirlar);
   }
-  // kullanıcıya geri bildirim: yüzey ayrıntısı iniyor mu, alınamıyor mu. Kalkışta zemin padground.js'tendir (kendi atfı ascBar'da)
+  // kullanıcıya geri bildirim: yüzey ayrıntısı iniyor mu, alınamıyor mu. Kalkışta zemin kalkis3b/zemin.js'tendir (kendi atfı ascBar'da)
   updateTileStatus(K) {
-    const msg = K.padGround ? '' : durumMetni(K);
+    const msg = K.padGround ? '' : durumMetni(this.yuzey.durum);
     if (msg === this.tileMsg) return;
     const el = this.tileStatusEl;
     this.tileMsg = msg; el.textContent = msg; el.hidden = !msg;

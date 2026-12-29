@@ -1,4 +1,4 @@
-// Model ağlarının malzemeye göre birleştirilmesi (meshmerge.js) doğrulaması (Node 20+): cd web && node test/test_meshmerge.js
+// Model ağlarının malzemeye göre birleştirilmesi (arac3b/birlestir.js) doğrulaması (Node 20+): cd web && node test/test_meshmerge.js
 //  Birleştirme çizim çağrılarını azaltır ama görüntüyü DEĞİŞTİRMEMELİ. Önceki hata: glTF/meshopt nicelemesi (Int16/Int8 normalized, ara dizili) gerçek ölçeği düğüm matrisine yazar;
 //  nicelemeli öznitelikte matris uygulamak değerleri [−1, 1]'e kırpıp modeli eziyordu. Bu test birleştirme öncesi/sonrası dünya uzayı büyüklüklerini karşılaştırır:
 //  1) yapay sahne: nicelemeli ara dizili Int16 konum / Int8 normal, ölçekli+döndürülmüş+yansıtmalı (det < 0) düğümler
@@ -8,7 +8,7 @@ import fs from 'fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { mergeByMaterial, floatGeometry } = await import('../js/meshmerge.js');
+const { mergeByMaterial, floatGeometry } = await import('../js/arac3b/birlestir.js');
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };

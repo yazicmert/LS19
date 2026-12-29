@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { SUN_I } from './scenegeom.js';
-import { ENV_HALF_DEG } from './fx.js';
+import { ENV_HALF_DEG } from './etki3b/index.js';
 import { meter, adapt, sunVisible } from './pozlama.js';
 
 const { sub, dot, norm, unit } = E;

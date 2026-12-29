@@ -9,7 +9,7 @@ Doğrulama (geçmezse araç hata verir, dosya yazılmaz): Apollo 11 çevresindek
   korelasyon ≥ 0,99, ortalama fark < 0,01 km, iniş noktasında |h_doku − (R_SITE − R_M)| < 0,15 km (bu son değer öteki yerlerin yarıçap hata payıdır).
 
 Yama: dokunun kendi adımında (0,125°; daha ince örnekleme olmayan çözünürlük ima ederdi), enlemde ±3,5°, boylamda ±3,5°/cos(enlem) + 0,25°
-(arazi yaması 60 km yarıçaplı karedir, köşeleri ~85 km = 2,8°; terraingen.js kenarı kırpar, kapsama yeterli olmalı).
+(arazi yaması 60 km yarıçaplı karedir, köşeleri ~85 km = 2,8°; yuzey3b/araziuret.js kenarı kırpar, kapsama yeterli olmalı).
 Kullanım: python3 tools/ay_yerleri.py
 """
 import json, math, os, sys

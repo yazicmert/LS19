@@ -8,7 +8,7 @@ import { PLANETS, PLANET_VIS } from './gezegen3b/index.js';
 import { sunVisible } from './pozlama.js';
 import { unit3, orbitRing, ORBIT_REFRESH } from './scenegeom.js';
 import { K_EMB } from './camerarig.js';
-import { cizgiYaz } from './cizgi.js';
+import { cizgiYaz } from './temel3b/index.js';
 import { add, sub, scale, dot, norm, unit } from './vec3.js';
 
 const GUNES = 0, EMB = 3, AY = 4;                                              // efemeris numaraları (EMB: Dünya–Ay kütle merkezi)

@@ -65,12 +65,12 @@ let err = null; try { design('F9', 'NRHO', SITE.F9); } catch (e) { err = e.messa
 check(err && /Falcon 9 Block 5 bu aracı Ay'a gönderemez: TLI için \d+ kg yakıt gerekir/.test(err), `yetmeyen yakıt anlaşılır hatayla durur: "${(err || '').slice(0, 90)}…"`);
 
 console.log('arayüz ve sahne');
-const html = read('index.html'), ui = uiSrc(), app = appSrc(), scene = sceneSrc(), rm = read('js/rocketmodels.js');
+const html = read('index.html'), ui = uiSrc(), app = appSrc(), scene = sceneSrc(), rm = read('js/arac3b/roket.js');
 const arac = html.slice(html.indexOf('id="tab-arac"'), html.indexOf('id="tab-ucus"'));
 check(/id="rocketCards"/.test(arac) && /id="rocketInfo"/.test(arac), 'roket kartları 2. adımda (Araç ve güdüm)');
 check(/rocket: this\.rocket/.test(ui) && /'rocket' in c/.test(ui) && /rocket: undefined/.test(ui), 'ui: yapılandırma roketi taşır; profil seçimi roketi değiştirmez; profil eşleşmesi roketten bağımsız');
 check(/ui\.onRocket = /.test(app) && /startDesign\(/.test(app.slice(app.indexOf('ui.onRocket = '))) && /gönderemez/.test(app) && /rocketOk/.test(app), 'app: roket değişince yeniden tasarım; yakıt yetmezse önceki rokete dönülür');
-check(/rocketOf\(D && D\.STAGES/.test(scene) && /setStageModel\(rk\.model\)/.test(scene) && /makeUpperStage/.test(scene) && /flameSx/.test(scene), 'sahne: tasarımdaki roketin üst kademesi (model, alev, çok motor)');
+check(/rocketOf\(D && D\.STAGES/.test(scene) && /this\.arac\.tasarim\([^\n]*rk\.model\)/.test(scene) && /makeUpperStage/.test(scene) && /kademeAlevleri\(this\.tli, this\.yer\.stage, plume, place\.engines\)/.test(scene), 'sahne: tasarımdaki roketin üst kademesi (model, alev, çok motor)');
 for (const id of R.ROCKET_IDS) { const r = R.ROCKETS[id]; check(r.model === 'sivb' || new RegExp(`key === '${r.model}'`).test(rm), `${id}: 3B model "${r.model}"`); }
 check(R.ROCKET_IDS.every((id) => R.ROCKETS[id].stageNote) && R.ROCKETS.GENEL.model !== R.ROCKETS.SATURN_V.model && /3\. kademesi/.test(R.ROCKETS.SATURN_V.stageNote), 'araç görünümü: her roketin kademe etiketi var; genel kademe S-IVB modelini kullanmaz (Saturn V ile karışmaz)');
 check(/'stagetag'/.test(scene) && /stageNote/.test(scene), 'sahne: yakın planda TLI kademesi etiketi');

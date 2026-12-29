@@ -30,7 +30,7 @@ export function merkezKamera(on) {
   else if (gokCam) { if (S.MODE === 'sky') world.cam = gokCam; else camStore.sky = gokCam; gokCam = null; }
 }
 
-// Gerçek bulutlar (bulutlar.js) ve mevsim (mevsim.js) çalışan motorun gününü izler: Ay görevinde kalkış günü, gökyüzü motorunda canlı saat. İlk görev hazır
+// Gerçek bulutlar (yuzey3b/bulutlar.js) ve mevsim (yuzey3b/mevsim.js) çalışan motorun gününü izler: Ay görevinde kalkış günü, gökyüzü motorunda canlı saat. İlk görev hazır
 // olunca başlar (açılışın indirme sırası: docs/performans.md §16–22); sonra yalnız gün ya da motor değişince istenir, aynı gün yeniden inmez.
 // Canlı saatte 28 sa geriden: günlük mozaik ertesi gün ~04.00 UTC'den önce eksik olur. Hızlandırılmış gökyüzü saatinde ya da tarih kaydırılırken gün 2 sn
 // aynı kalmadan istenmez: yoksa her gün geçişi ~50 bulut parçası isteyip bir öncekini yarıda keserdi
@@ -45,7 +45,7 @@ function goruntuGunu(yeni = false) {
     const now = performance.now(); if (key !== goruntuAday) { goruntuAday = key; goruntuT = now; }
     if (now - goruntuT < GUN_BEKLE) return;
   }
-  goruntuKey = key; world.setRealClouds(ms).catch(() => {}); world.setSeason(ms).catch(() => {});
+  goruntuKey = key; world.canli.setRealClouds(ms).catch(() => {}); world.canli.setSeason(ms).catch(() => {});
 }
 function goruntuAc() { goruntuAcik = true; goruntuGunu(true); }                   // adresin görünümü uygulandıktan sonra: açılışta yalnız bir günün görüntüsü istenir
 

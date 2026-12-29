@@ -1,4 +1,4 @@
-// Asteroidlerin 3B çizimi. Binlerce asteroit nokta olarak çizilir (NOKTA: noktabulutu.js'e verilen gölgelendirici kısmı); yaklaşılan tek asteroit burada gövdeye dönüşür:
+// Asteroidlerin 3B çizimi. Binlerce asteroit nokta olarak çizilir (NOKTA: temel3b/nokta.js'e verilen gölgelendirici kısmı); yaklaşılan tek asteroit burada gövdeye dönüşür:
 //   const g = new AsteroitGovde(scene); g.dizinIste();
 //   const sh = g.sekil('433', capKm, olculmus);                        // gerçek şekli biliniyorsa kaydı (kaynak, yöntem, req_km…), yoksa null
 //   g.ciz({ sh, R, yer, gunes, et, donme }) → çizildi mi                // her kare; model yaklaşınca iner, inene dek temsili kaya görünür
@@ -6,7 +6,7 @@
 // Şekiller önce NASA PDS'ten (uzay aracı, radar; models/ast/<anahtar>.glb), sonra DAMIT'ten (ışık eğrisi, ~5800 asteroit; gzip'li parçalar). Veri, seçim ve kart burada değildir
 // (asteroids.js, astui.js). Sınama: test_asteroit3b.js, test_astveri.js, test_damit.js, test_astshapes.js.
 import * as THREE from 'three';
-import { modelBirak, modelIndir } from '../modeldoku.js';
+import { modelBirak, modelIndir } from '../temel3b/index.js';
 import { gzIndir, indir } from '../veriindir.js';
 import { israrla } from '../israr.js';
 import { normaller, sekilOku } from './sekil.js';

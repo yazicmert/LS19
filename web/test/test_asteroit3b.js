@@ -5,10 +5,10 @@ const THREE = await import('three');
 let fail = 0; const check = (ad, ok, ek = '') => { console.log(ok ? 'tamam' : 'HATA ', ad, ok ? '' : ek); if (!ok) fail++; };
 const oku = (p) => fs.readFileSync(new URL(p, import.meta.url)), bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 globalThis.document = { documentElement: { lang: 'tr' }, addEventListener() {} }; globalThis.window = { devicePixelRatio: 1 };
-const M = await import('../js/asteroit3b/index.js'), { sekilOku, normaller } = await import('../js/asteroit3b/sekil.js'), S = await import('../../site/lib/asteroit3b/index.js'), { modelci } = await import('../js/modeldoku.js');
+const M = await import('../js/asteroit3b/index.js'), { sekilOku, normaller } = await import('../js/asteroit3b/sekil.js'), S = await import('../../site/lib/asteroit3b/index.js'), { modelci } = await import('../js/temel3b/model.js');
 {
   const src = ['index', 'sekil', 'yuzey'].map((d) => oku(`../js/asteroit3b/${d}.js`).toString()), D = [...src.join('\n').matchAll(/from '([^']+)'/g)].map((m) => m[1]);
-  check('sınır: dışarıya iki ad açılır; veri, arayüz ve dil modülü içe alınmaz', Object.keys(M).sort().join() === 'AsteroitGovde,NOKTA' && D.every((d) => ['three', '../modeldoku.js', '../veriindir.js', '../israr.js', './sekil.js', './yuzey.js'].includes(d)), D.join());
+  check('sınır: dışarıya iki ad açılır; veri, arayüz ve dil modülü içe alınmaz', Object.keys(M).sort().join() === 'AsteroitGovde,NOKTA' && D.every((d) => ['three', '../temel3b/index.js', '../veriindir.js', '../israr.js', './sekil.js', './yuzey.js'].includes(d)), D.join());
   check('şekil çözücü simülatörde ve lookstar19\'da aynı', oku('../js/asteroit3b/sekil.js').equals(oku('../../site/lib/asteroit3b/sekil.js')) && !/import/.test(src[1]));
 }
 const idx = JSON.parse(oku('../models/ast/damit/damit.json')), gz = (n) => { const b = zlib.gunzipSync(oku(`../models/ast/damit/damit_${String(n).padStart(3, '0')}.bin.gz`)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };

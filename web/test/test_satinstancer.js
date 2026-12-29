@@ -114,7 +114,7 @@ check('seen: görüş alanı kenarının hemen dışında pay kadar görünür',
 
 // inmeyen aile: uyduları genel gövdeyle (o da yoksa kutuyla) çizilir; sonraki turda asıl model gelir, hazır bildirimi bir kez
 {
-  const { modelci } = await import('../js/modeldoku.js'), asil = modelci.ac, ic = SatInstancer.prototype.loadAll; let kapali = new Set(['starlink_v2']), istek = [];
+  const { modelci } = await import('../js/temel3b/model.js'), asil = modelci.ac, ic = SatInstancer.prototype.loadAll; let kapali = new Set(['starlink_v2']), istek = [];
   modelci.ac = async (u) => { const k = /([^/]+)\.glb$/.exec(u)[1]; istek.push(k); if (kapali === 'hepsi' || kapali.has(k)) throw new Error('ağ'); const s = new THREE.Scene(); s.add(new THREE.Mesh(fams.get(k))); return s; };
   SatInstancer.prototype.loadAll = async () => {}; const yeni = () => { const I = new SatInstancer(new THREE.Scene()); I.hazir = 0; I.onReady = () => { I.hazir++; }; I.loadAll = ic; return I; };
   const I = yeni(); I.setFamilies(['starlink_v2', 'oneweb']); await I.loadAll([]);

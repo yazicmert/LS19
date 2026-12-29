@@ -16,7 +16,7 @@ const oku = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const THREE = await import('three'), { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
 
 // 1) uydular
-const { ortulu } = await import('../js/screenlabel.js'), { ufukUstu } = await import('../js/satlayer.js');
+const { ortulu } = await import('../js/temel3b/isaret.js'), { ufukUstu } = await import('../js/satlayer.js');
 check('örtülme: Dünya\'nın ardındaki nokta örtülü, önündeki ve yanındaki değil; Ay için de', ortulu([-7000, 0, 0], [40000, 0, 0]) && !ortulu([7000, 0, 0], [40000, 0, 0]) && !ortulu([-7000, 12000, 0], [40000, 0, 0])
   && !ortulu([6378.6, 0, 0], [40000, 0, 0]) && ortulu([384400 - 1900, 0, 0], [394400, 0, 0], [384400, 0, 0], 1737.4) && !ortulu([384400 + 1900, 0, 0], [394400, 0, 0], [384400, 0, 0], 1737.4));
 check('yerden bakış: elipsoit yarıçapındaki gözlemcide ufkun altı örtülü, üstü değil', ortulu([5000, 6000, 0], [6369, 0, 0]) && !ortulu([6800, 900, 0], [6369, 0, 0]));
@@ -40,20 +40,24 @@ check('asteroit: saptırma oku yalnız saptırma deneyinde; izlenen asteroit se�
 
 // 3) yüzey
 {
-  const { SurfaceView } = await import('../js/surfaceview.js'), pT = SurfaceView.prototype ? SurfaceView.prototype.placeTerrain : SurfaceView.placeTerrain, E = await import('../js/engine.js');
-  const kur = (uzak, sun, eclipse) => { const W = { terrainSite: [E.R_M, 0, 0], terrain: { position: {}, quaternion: { copy() {} }, visible: true }, moon: { quaternion: {} }, moonU: { holeCos: { value: 0.99 } }, holeCos0: 0.99, eclipse, siteImage: { update() {}, uniforms: { siteYukari: { value: new THREE.Vector3() } } } };
-    pT.call(W, [0, 0, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [E.R_M + uzak, 0, 0], () => {}, sun); return W.terrain.visible === (W.moonU.holeCos.value < 1) && W.terrain.visible; };
+  const { InisArazisi } = await import('../js/yuzey3b/index.js'), E = await import('../js/engine.js');
+  const kur = (uzak, sun, aydinlik) => {
+    const A = new InisArazisi(null, E.R_M), mu = { holeCos: { value: 0.99 } };
+    Object.assign(A, { hazir: true, delik: 0.99, konum: [E.R_M, 0, 0], mu, ag: { position: {}, quaternion: { copy() {} }, visible: true }, goruntu: { update() {}, uniforms: { siteYukari: { value: new THREE.Vector3() } } } });
+    A.yerlestir({ rm: [0, 0, 0], Mme: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], eye: [E.R_M + uzak, 0, 0], sun, rel() {}, q: null, aydinlik });
+    return A.ag.visible === (mu.holeCos.value < 1) && A.ag.visible;
+  };
   const G = [1.5e8, 0, 0], K = [-1.5e8, 0, 0];
   check('iniş arazisi: yakında gündüz çizilir, uzakta (≥120 km) aynı görüntülü küreye bırakılır; araç tutulmada ya da iniş yeri geceyken da küreye; çok yakında hep çizilir', kur(100, G, 1) === true && kur(3000, G, 1) === false && kur(100, G, 0) === false && kur(100, K, 1) === false && kur(20, K, 0) === true);
 }
 check('yüzey karosu saydamken atmosferden önce çizilir, bitince eski sırasına döner', /m\.renderOrder = tr \? -1 : 1/.test(tilesSrc()) && /transparent = false; m\.renderOrder = 1/.test(tilesSrc()));
 const { Gezegen } = await import('../js/gezegen3b/index.js'), venus = new Gezegen(new THREE.Scene(), 2); venus.goster(true, 50); const acikken = venus.mesh.visible && venus.atm.visible; venus.goster(false, 50);
 check('gökyüzü sahnesi görev aracının ortam ışığını taşımaz; gizlenen gezegenin atmosferi de gizlenir', /environmentIntensity = 0; this\.cineFill\.intensity = 0; this\.beacon\.visible = /.test(skySrc()) && /if \(pl\.govde\) pl\.govde\.goster\(on, pl\.appR\)/.test(skySrc()) && acikken && !venus.mesh.visible && !venus.atm.visible);
-check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.earthU\.useReal\.value = 0/.test(oku('js/earthlive.js')) && (await import('../js/bulutlar.js')).ILK_GUN === '2018-01-05');
+check('mozaik öncesi tarihte bugünün bulutları kapanır', /gun < B\.ILK_GUN\) \{ this\.eu\.useReal\.value = 0/.test(oku('js/yuzey3b/canlidunya.js')) && (await import('../js/yuzey3b/bulutlar.js')).ILK_GUN === '2018-01-05');
 
 // 4) kalkış: ekip kolu ve kule hiçbir roketin gövdesine girmez
 {
-  const { buildPad } = await import('../js/padmodels.js'), { makeLaunchVehicle } = await import('../js/rocketmodels.js'), a = new THREE.Vector3(), profil = new Map(), kotu = [];
+  const { buildPad } = await import('../js/kalkis3b/rampa.js'), { makeLaunchVehicle } = await import('../js/arac3b/roket.js'), a = new THREE.Vector3(), profil = new Map(), kotu = [];
   const tara = (root, f) => { root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, g = (k) => a.fromBufferAttribute(P, I ? I.getX(k) : k).applyMatrix4(o.matrixWorld).clone();
     for (let k = 0; k + 2 < n; k += 3) { const T = [g(k), g(k + 1), g(k + 2)]; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6 - i; j++) f(new THREE.Vector3().addScaledVector(T[0], i / 6).addScaledVector(T[1], j / 6).addScaledVector(T[2], (6 - i - j) / 6)); } }); };
   const prof = (lv) => { if (!profil.has(lv)) { const p = []; if (lv === 'saturnv') for (let k = 0; k < 100; k++) p[k] = k < 72 ? 5.05 : 3.3; else tara(makeLaunchVehicle(lv), (q) => { const k = Math.floor(q.y); p[k] = Math.max(p[k] || 0, Math.hypot(q.x, q.z)); }); profil.set(lv, p); } return profil.get(lv); };
@@ -71,7 +75,7 @@ check('kalkış sürerken alan değişince kalkış motor değişmeden durur; Es
 
 // 5) fragman
 {
-  const { Post } = await import('../js/post.js'), yeni = () => { const d = []; return { d, active: true, level: 'high', t: 0, ema: 16, slow: 0, locked: false, film: { uniforms: { time: {} } }, composer: { render() {} }, setLevel(l) { d.push(l); this.level = l; } }; };
+  const { Post } = await import('../js/etki3b/film.js'), yeni = () => { const d = []; return { d, active: true, level: 'high', t: 0, ema: 16, slow: 0, locked: false, film: { uniforms: { time: {} } }, composer: { render() {} }, setLevel(l) { d.push(l); this.level = l; } }; };
   const a = yeni(); for (let k = 0; k < 60; k++) Post.prototype.render.call(a, 1 / 60, 1 / 60); Post.prototype.render.call(a, 0.1, 3); for (let k = 0; k < 60; k++) Post.prototype.render.call(a, 1 / 60, 1 / 60);
   const b = yeni(); for (let k = 0; k < 100; k++) Post.prototype.render.call(b, 0.05, 0.05);
   check('fragman kalitesi: tek uzun kare (gizli sekme) kademe düşürmez, sürekli yavaşlık düşürür', !a.d.length && b.d[0] === 'medium');
@@ -85,8 +89,8 @@ check('kalkış sürerken alan değişince kalkış motor değişmeden durur; Es
   check(`fragman kapanınca çizim oranı eskisi (kalite değişince ${A.pr}; yüklenirken vazgeçince ${B.pr})`, A.pr === 2 && B.pr === 2);
 }
 {
-  const { Particles } = await import('../js/fx.js'), p = new Particles(new THREE.Group(), 8, [1, 1, 1]), u = p.mat.uniforms, o = []; for (const r of [1, 2]) { p.setView(580 * r, 50, r); o.push(u.scalePx.value, u.maxPx.value); }
-  check('toz ve puflar yoğun ekranda küçülmez', Math.abs(o[2] / o[0] - 2) < 1e-9 && o[1] === 192 && o[3] === 384 && /renderer\.domElement\.height \|\| 800, pr/.test(oku('js/scenefx.js')));
+  const { Particles } = await import('../js/etki3b/index.js'), p = new Particles(new THREE.Group(), 8, [1, 1, 1]), u = p.mat.uniforms, o = []; for (const r of [1, 2]) { p.setView(580 * r, 50, r); o.push(u.scalePx.value, u.maxPx.value); }
+  check('toz ve puflar yoğun ekranda küçülmez', Math.abs(o[2] / o[0] - 2) < 1e-9 && o[1] === 192 && o[3] === 384 && /h: this\.renderer\.domElement\.height \|\| 800, fov: this\.camera\.fov, pr: this\.renderer\.getPixelRatio\(\)/.test(oku('js/scene.js')) && /p\.setView\(ekran\.h, ekran\.fov, ekran\.pr\)/.test(oku('js/arac3b/efekt.js')));
 }
 const CI = sinemaSrc();
 check('fragman: görev motoruna geçer, araç görünür, kullanıcının uydusu rampada görünmez, kamera Ay yüzeyinin altına inmez', /filmeHazirla\(\); gosterim\(/.test(APP) && /filmeHazirla\(\); return gosterim\(/.test(APP) && /if \(on\) filmeHazirla\(\)/.test(APP) && /onStart: \(\) => \{ if \(world\.vehicle && S\.MODE !== 'sky'\) world\.vehicle\.visible = true;/.test(APP)
@@ -108,9 +112,10 @@ check('fragman: görev motoruna geçer, araç görünür, kullanıcının uydusu
 }
 check('geçiş kartı yeniden hesapta açık kalır, tuval görününce çizilir', /Math\.abs\(this\.selPass\.ms - p\.set\.ms\) < 5000/.test(oku('js/skyui.js')) && /new ResizeObserver\(\(\) => this\.drawSky/.test(oku('js/skyui.js')));
 {
-  const { World } = await import('../js/scene.js'), P = World.prototype, W = { trail: 'iz', debrisMeshes: new Map([[1, { visible: true }]]), debrisMarkers: new Map([[1, { mk: { visible: true }, key: 'deb1' }]]), lMarkers: [{ visible: true }], ...Object.fromEntries(['vehicle', 'vehMarker', 'osc', 'trailLineE', 'trailLineM', 'haloPath'].map((k) => [k, { visible: true }])), labels: { veh: { style: {} }, deb1: { style: {} } } };
-  P.gorevGizle.call({}); P.resetDynamic.call(W); const iz = W.trail === 'iz'; W.debrisMeshes.get(1).visible = true; P.gorevGizle.call(W);
-  check('Canlı Gökyüzü\'ne gidip dönünce görev izi silinmez; yeni görevde silinir; araç gizliyken kademeler ve etiketleri de gizli', iz && (APP.match(/world\.resetTrail\(\); world\.resetDynamic/g) || []).length === 2 && !W.debrisMeshes.get(1).visible && !W.debrisMarkers.get(1).mk.visible && !W.lMarkers[0].visible && !W.vehicle.visible && !W.trailLineE.visible && W.labels.veh.style.display === 'none' && W.labels.deb1.style.display === 'none');
+  const { World } = await import('../js/scene.js'), { Arac } = await import('../js/arac3b/index.js'), P = World.prototype, arac = new Arac(new THREE.Scene()); arac.kur(); arac.enkaz.parcalar.set(1, { visible: true });
+  const W = { trail: 'iz', arac, debrisMarkers: new Map([[1, { mk: { visible: true }, key: 'deb1' }]]), lMarkers: [{ visible: true }], ...Object.fromEntries(['vehMarker', 'osc', 'trailLineE', 'trailLineM', 'haloPath'].map((k) => [k, { visible: true }])), labels: { veh: { style: {} }, deb1: { style: {} } } };
+  P.gorevGizle.call({}); P.resetDynamic.call(W); const iz = W.trail === 'iz'; const sifir = !arac.enkaz.parcalar.get(1).visible; arac.enkaz.parcalar.get(1).visible = true; P.gorevGizle.call(W);
+  check('Canlı Gökyüzü\'ne gidip dönünce görev izi silinmez; yeni görevde silinir; araç gizliyken kademeler ve etiketleri de gizli', iz && (APP.match(/world\.resetTrail\(\); world\.resetDynamic/g) || []).length === 2 && sifir && !arac.enkaz.parcalar.get(1).visible && !W.debrisMarkers.get(1).mk.visible && !W.lMarkers[0].visible && !arac.grup.visible && !W.trailLineE.visible && W.labels.veh.style.display === 'none' && W.labels.deb1.style.display === 'none');
 }
 // Laboratuvar ana sayfası: gizli aracın yerinden (180 km) boş ufka değil Dünya'nın bütününe bakılır; kurulu göreve dönünce otomatik kamera, kullanıcının seçtiği kamera kalır
 check('ana sayfa: araç gizliyken kamera Dünya görünümünde, göreve dönünce otomatik; seçilen kamera değişmez',

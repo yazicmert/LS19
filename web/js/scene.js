@@ -5,35 +5,35 @@ import * as THREE from 'three';
 import { rocketOf } from './rockets.js';
 import * as E from './engine.js';
 import { HaloRef } from './halo.js';
-import { AscentView } from './ascentview.js';
+import { Kalkis } from './kalkis3b/index.js';
+import { AscentPose } from './ascentpose.js';
 import { CameraRig } from './camerarig.js';
 import { SkyView } from './skyview.js';
 import { SurfaceView } from './surfaceview.js';
 import { SceneLoad } from './sceneload.js';
 import { SceneWarm } from './scenewarm.js';
-import { SceneBuild, ATM_R } from './scenebuild.js';
-import { VehicleModels, MODEL_PLACE } from './vehiclemodels.js';
-import { VehicleView } from './vehicleview.js';
-import { SiteTerrain } from './siteterrain.js';
-import { EarthLive } from './earthlive.js';
+import { SceneBuild, ATM_R, yerAdi } from './scenebuild.js';
+import { ciziciKur, sahneKur } from './temel3b/index.js';
+import { Arac } from './arac3b/index.js';
+import { InisArazisi, CanliDunya } from './yuzey3b/index.js';
 import { SceneLines, yeniIz } from './scenelines.js';
 import { SceneLabels } from './scenelabels.js';
 import { SceneLight } from './scenelight.js';
-import { SceneFx } from './scenefx.js';
 import { earthshine } from './gezegen3b/index.js';
-import { m3ToQuat, unit3, conicEach } from './scenegeom.js';
+import { m3ToQuat, unit3, conicEach, SUN_I } from './scenegeom.js';
+import { VIEW } from './moonsite.js';
 import { mixin } from './mixin.js';
 
-export { conicEach, MODEL_PLACE };
+export { conicEach };
 
 const { add, sub, scale, norm } = E;
 const ORIJIN = [0, 0, 0];
 
-// son işlem hattını (post.js) indir ve kur. Çizim çözünürlüğü: kademeye göre piksel oranı (post.js targetPixelRatio); 'ultra' = 4K iç çözünürlük.
+// son işlem hattını (etki3b/film.js) indir ve kur. Çizim çözünürlüğü: kademeye göre piksel oranı (etki3b/film.js targetPixelRatio); 'ultra' = 4K iç çözünürlük.
 // Kare süresi yetmezse kademe düşer (ultra → high → medium → low)
 async function postKur(w, level) {
   const gl = w.renderer.getContext(), maxTex = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096);
-  const PM = await import('./post.js');
+  const PM = await import('./etki3b/film.js');
   w._prOf = (l) => PM.targetPixelRatio(l, w.canvas.clientWidth, w.canvas.clientHeight, w._pr0 || 1, maxTex);
   const touch = typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
   const uygun = () => (PM.wantsUltra({ touch, memGB: navigator.deviceMemory ?? 8, maxTex }) ? 'ultra' : 'high');
@@ -61,30 +61,25 @@ async function sinemaAc(w, opts) {
 export class World {
   constructor(canvas, labelsEl) {
     this.canvas = canvas; this.labelsEl = labelsEl;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+    this.renderer = ciziciKur(canvas);
     this.prMax = 0; this.syncDpr(); this.renderer.setPixelRatio(this.prMax);          // prMax: en yüksek çizim oranı (uyarlanır düşürme perfgov.js)
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.0;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.watchContext(canvas);
-    this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(50, 1, 1e-5, 1e11);
+    Object.assign(this, sahneKur());  // scene, camera
     this.cam = { mode: 'VEHICLE', az: -2.3, el: 0.22, dist: 0.055, auto: true, key: '' };
     this.trail = yeniIz();           // görevin izi (scenelines.js)
     this.kare = {};                  // o karenin ortak değerleri (update doldurur, alt adımlar okur); her karede aynı nesne
     this.labels = {};
     this.attQ = null;                // görüntülenen araç yönelimi (THREE.Quaternion): fizik motorundan gelir (durum x.q)
-    this.nStages = 2;                // görev tasarımındaki kademe sayısı (2: TLI kademesi + iniş aracı; 3: + Ay yörünge kademesi)
-    this.debrisMeshes = new Map();   // ayrılan kademe kimliği -> model
-    // model yerleşimi (m): çan çıkışı z/yarıçap, iticiler halkası z/yarıçap, len: kademe boyu
-    this.place = { lander: { exitZ: -1.6, exitR: 0.5, rcsZ: -0.4, rcsR: 1.7 }, orb: { exitZ: -3.28, exitR: 0.85, len: 3.4, rcsZ: -1.2, rcsR: 1.7 },
-      stage: { exitZ: -16, exitR: 1.0, rcsZ: -14, rcsR: 1.5 } };
-    this.thrS = {};                  // alev gazı yumuşatma durumu (S: TLI kademesi, O: Ay yörünge kademesi, L: iniş aracı)
+    this.arac = new Arac(this.scene, { gunesI: SUN_I, isit: (L) => this.warm(L) });
+    this.kalkis = new Kalkis(this);
+    this.arazi = new InisArazisi(this.scene, E.R_M); this.canli = new CanliDunya(this.renderer);
     this.camBlend = null;            // otomatik kamera geçişi harmanı (yakın kipler arası)
     this.ready = false;
     this.cine = { on: false, lines: false, rig: null };        // sinematik kip (cinema.js yönetir): rig(x, info, world) → kamera pozu; lines: iz çizgileri görünsün
     this.post = null; this._postLoad = null; this._lastRender = 0;
   }
+  // süren kalkışın sahnesi; kalkış yokken null
+  get asc() { return this.kalkis.sahne; }
   watchContext(canvas) {
     // GPU bağlamı kaybolursa (sürücü sıfırlaması, bellek baskısı) ana dokular yeniden yüklenemez: çözülmüş bitmap'ler GPU'ya yüklenince bırakılır (bellek).
     // Geri gelince sayfa bir kez yenilenir; 30 sn içinde ikinci kayıpta döngüye girmesin diye yenilenmez, onContextProblem ile kullanıcıya bildirilir (dokular geri gelmez)
@@ -99,17 +94,19 @@ export class World {
   }
 
   resetDynamic() {
-    this.embT = null; this.plT = null; this.embRef = null; this.moonPathT = null; this.attQ = null; this._nDeb = undefined;
-    if (this.puffs) { this.puffs.n = 0; this.puffs.group.visible = false; this.dust.n = 0; this.dust.group.visible = false; }
-    for (const m of this.debrisMeshes.values()) m.visible = false;
-    if (this.rcsSets) this.showRcs(null, null);
+    this.embT = null; this.plT = null; this.embRef = null; this.moonPathT = null; this.attQ = null;
+    this.arac.sifirla();
+  }
+  // Ay iniş yeri: arazi, küredeki delik ve işaretçinin adı
+  setMoonSite(site) {
+    if (this.labels.site) this.labels.site.textContent = yerAdi(site);
+    return this.arazi.yerSec(site);
   }
   // tasarım: halo profilinde referans halo yörüngesini (Ay'a göre) örnekle
   setDesign(D) {
     this.haloPts = null;
-    this.nStages = D && D.STAGES ? D.STAGES.length : 2;
     const rk = rocketOf(D && D.STAGES && D.STAGES[0] ? D.STAGES[0].rocket : null);
-    this.setStageModel(rk.model);
+    this.arac.tasarim(D && D.STAGES ? D.STAGES.length : 2, rk.model);
     if (this.labels.stagetag) this.labels.stagetag.textContent = rk.stageNote || '';     // yakın planda TLI kademesinin ne olduğu
     if (D && D.profile === 'HALO' && D.HALO && D.HALO.patches) {
       const ref = new HaloRef(null, D.HALO.patches, D.HALO.tDep, D.HALO.tNri);
@@ -154,7 +151,7 @@ export class World {
     this.ay.duzeyle(this.bakis());
     if (this.texUp && !this.texUp.moon && this.moon.position.length() < 40 * E.R_M) this.upgradeTextures('moon');          // Ay'a yaklaşıldı (~70.000 km): tam çözünürlük
     this.updateTiles();
-    if (this.terrainReady) this.placeTerrain(rm, Mme, eye, rel, sun);
+    this.arazi.yerlestir({ rm, Mme, eye, sun, rel, q: this.moon.quaternion, aydinlik: this.eclipse });
     return { eye, rel, sd };
   }
   // küre ayrıntı düzeyinin ölçütü (gezegen3b/kure.js)
@@ -163,7 +160,7 @@ export class World {
   placeEarthShells() {
     this.atm.position.copy(this.earth.position); const b = this.bakis(); this.dunya.duzeyle(b); this.hava.duzeyle(b);
     this.atm.material.side = this.earth.position.length() < ATM_R ? THREE.BackSide : THREE.FrontSide;      // atmosferin içinden (kalkış): arka yüz
-    // kalkışta kamera atmosferin içindeyken kabuk gök kubbesinden (ascentview.js, −9) ÖNCE çizilir: kubbe yerde opak, irtifayla saydamlaşır ve altından kabuk belirir.
+    // kalkışta kamera atmosferin içindeyken kabuk gök kubbesinden (kalkis3b/kalkis.js, −9) ÖNCE çizilir: kubbe yerde opak, irtifayla saydamlaşır ve altından kabuk belirir.
     // Kubbenin üstüne çizilince tek saçılmalı kabuk ufukta gökyüzünü söndürüp koyu zeytin yeşili bir şerit bırakıyordu
     this.atm.renderOrder = this.asc && this.atm.material.side === THREE.BackSide ? -10 : 0;
   }
@@ -175,12 +172,11 @@ export class World {
     const f = this.beginFrame(x, extra), info = f.info;
     this.placeCamera(f);
     const rel = f.rel;
-    rel(f.vehPos, this.vehicle.position); this.vehicle.quaternion.copy(this.attQ);
+    this.arac.guncelle(f);
+    this.kalkis.yerlestir(rel);
     if (this.cine.on && this.cine.place) this.cine.place(x, info, rel, this.attQ);          // fragmana eklenen nesneler (cinema.js: kullanıcının uydusu)
-    this.updateVehicle(f);
-    this.updateDebris(f);
     this.updateLight(f);
-    this.updateFx(f);
+    this.arac.efektGuncelle(f, { h: this.renderer.domElement.height || 800, fov: this.camera.fov, pr: this.renderer.getPixelRatio() });
     this.updateShadow(f);
     this.updateMarkers(f);
     this.updateLines(f);
@@ -198,8 +194,10 @@ export class World {
     f.x = x; f.extra = extra; f.t = t; f.rm = rm; f.sun = E.sunPos(t);
     f.dt = extra.dtReal || 0.016; f.dtFx = Math.min(0.1, f.dt);
     f.k = x.k; f.thr = x.thr || 0;
+    f.site = VIEW.site.icrf(t);                                              // iniş yeri (Ay merkezinden)
     f.central = norm(sub(x.r, rm)) < E.MOON_ZONE ? 'M' : 'E';
     const z = this.updateAttitude(x, f.central, rm);
+    f.q = this.attQ;
     // model başvuru noktası: fiziksel nokta = iniş ayakları; model orijini gövde z boyunca 2.9 m yukarıda. Kalkışta roket tabanı = fiziksel nokta (rampaya oturur)
     f.vehPos = this.asc ? x.r.slice() : add(x.r, scale(z, 0.0029));
     f.info = { rm, central: f.central, vehPos: f.vehPos, drAxis: extra.drAxis, local: extra.local, axis: z };
@@ -230,7 +228,7 @@ export class World {
     if (this.cine.on && this.post && this.post.active) this.post.render(dt, raw); else this.renderer.render(this.scene, this.camera);
   }
 
-  // sinematik kip: son işlem hattı (post.js) ilk kullanımda yüklenir; piksel oranı bellek için sınırlanır; işaretçi/etiket/çizgiler gizlenir (cinema.js çağırır)
+  // sinematik kip: son işlem hattı (etki3b/film.js) ilk kullanımda yüklenir; piksel oranı bellek için sınırlanır; işaretçi/etiket/çizgiler gizlenir (cinema.js çağırır)
   async setCinematic(on, opts = {}) {
     if (on) await sinemaAc(this, opts);
     else if (this._pr0) { this.renderer.setPixelRatio(this._pr0); this._pr0 = null; }
@@ -243,8 +241,9 @@ export class World {
   gorevGizle() {
     if (!this.lMarkers) return;                                                         // sahne daha kurulmadı
     const D = [...this.debrisMarkers.values()];
-    const gorev = [this.vehicle, this.vehMarker, this.osc, this.trailLineE, this.trailLineM, this.haloPath];
-    for (const m of [...gorev, ...this.debrisMeshes.values(), ...D.map((e) => e.mk), ...this.lMarkers]) m.visible = false;
+    this.arac.gizle();
+    const gorev = [this.vehMarker, this.osc, this.trailLineE, this.trailLineM, this.haloPath];
+    for (const m of [...gorev, ...D.map((e) => e.mk), ...this.lMarkers]) m.visible = false;
     for (const k of ['veh', 'lp', 'lp2', 'stagetag', ...D.map((e) => e.key)]) if (this.labels[k]) this.labels[k].style.display = 'none';
   }
   // sinematik kipte ekran işaretçileri ve çizgiler kapalı (iz çizgileri yalnız geniş çekimlerde, cine.lines)
@@ -258,5 +257,4 @@ export class World {
     this.trailLineE.visible = this.trailLineM.visible = this.trailLineE.visible && !!this.cine.lines;            // kalkışta ve yüzeyde yine gizli
   }
 }
-mixin(World, AscentView, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, VehicleModels, VehicleView, SiteTerrain,
-  EarthLive, SceneLines, SceneLabels, SceneLight, SceneFx);
+mixin(World, AscentPose, CameraRig, SkyView, SurfaceView, SceneLoad, SceneWarm, SceneBuild, SceneLines, SceneLabels, SceneLight);

@@ -7,7 +7,7 @@
 // Gerçek (NASA) modeli olan uydular yakınlaşınca SatModels'e bırakılır.
 import * as THREE from 'three';
 import { israrla } from '../israr.js';
-import { modelci } from '../modeldoku.js';
+import { modelci } from '../temel3b/index.js';
 import { showDist } from './katalog.js';
 import { FAMILIES, FAMILY_KEYS } from './tur.js';
 import { farGeometry } from './uzakbicim.js';

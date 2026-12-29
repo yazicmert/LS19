@@ -13,7 +13,7 @@ const JS = new URL('../js/', import.meta.url).pathname, oku = (f) => fs.readFile
 { const ice = (f) => [...oku(f).matchAll(/^\s*(?:import|export)[^'"\n]*from\s*'([^']+)'/gm)].map((m) => (m[1][0] === '.' ? path.posix.join(path.posix.dirname(f), m[1]) : m[1]));
   const kapsam = (f, S = new Set()) => { if (S.has(f)) return S; S.add(f); if (fs.existsSync(JS + f)) ice(f).forEach((x) => kapsam(x, S)); return S; };
   const hepsi = fs.readdirSync(JS, { recursive: true }).filter((f) => f.endsWith('.js')), kendi = hepsi.filter((f) => f.startsWith('uydu3b/'));
-  const IZINLI = /^(three(\/.*)?|uydu3b\/\w+\.js|modeldoku\.js|model3b\/\w+\.js|texload\.js|texplan\.js|veriindir\.js|israr\.js)$/, disari = [...kapsam('uydu3b/index.js')].filter((f) => !IZINLI.test(f));
+  const IZINLI = /^(three(\/.*)?|uydu3b\/\w+\.js|temel3b\/\w+\.js|model3b\/\w+\.js|veriindir\.js|israr\.js)$/, disari = [...kapsam('uydu3b/index.js')].filter((f) => !IZINLI.test(f));
   check('kitaplık arayüz, dil, uygulama durumu ve yörünge hesabı içe aktarmaz (dolaylı olarak da)', disari.length === 0, disari.join());
   check('tur.js yalnız kataloğu içe aktarır: Three.js\'siz iş parçacığında (sats.js) ve Node\'da açılır', [...kapsam('uydu3b/tur.js')].sort().join() === 'uydu3b/katalog.js,uydu3b/katalog_oto.js,uydu3b/tur.js' && !kapsam('sats.js').has('three'));
   const kacak = hepsi.filter((f) => !f.startsWith('uydu3b/')).flatMap((f) => ice(f).filter((x) => x.startsWith('uydu3b/') && !/\/(index|tur)\.js$/.test(x)).map((x) => `${f} → ${x}`));
@@ -21,7 +21,7 @@ const JS = new URL('../js/', import.meta.url).pathname, oku = (f) => fs.readFile
   check('klasördeki her dosya kullanılır', kendi.every((f) => f === 'uydu3b/index.js' || kapsam('uydu3b/index.js').has(f)));
   const kotu = kendi.filter((f) => /GLTFLoader|modelYukle\(|\bfetch\(|document\.|new THREE\.Line\(/.test(oku(f))); check('modeller ortak yükleyiciden iner; sayfa öğesine dokunulmaz', kotu.length === 0, kotu.join()); }
 
-const THREE = await import('three'), U = await import('../js/uydu3b/index.js'), T = await import('../js/uydu3b/tur.js'), { modelci } = await import('../js/modeldoku.js'), { showDist } = await import('../js/uydu3b/katalog.js');
+const THREE = await import('three'), U = await import('../js/uydu3b/index.js'), T = await import('../js/uydu3b/tur.js'), { modelci } = await import('../js/temel3b/model.js'), { showDist } = await import('../js/uydu3b/katalog.js');
 check('açık yüz: UyduCizimi ve noktaAyari', Object.keys(U).sort().join() === 'UyduCizimi,noktaAyari');
 { const a = U.noktaAyari(), b = U.noktaAyari(), glsl = Object.values(a.glsl).join(' ');
   check('nokta ayarı: her uniform bildirilmiş ve kullanılıyor, katmanlar değer paylaşmaz, grup numaraları listede', Object.keys(a.uniforms).every((k) => a.glsl.ek.includes(k) && glsl.split(k).length > 2) && a.uniforms.nearHide !== b.uniforms.nearHide && a.uniforms.sunDir.value !== b.uniforms.sunDir.value

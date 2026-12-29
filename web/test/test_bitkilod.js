@@ -1,10 +1,10 @@
-// Kalkış sahnesi bitkileri: uzak biçimler ve kümeleme (js/osmnature.js farTreeGeo, splitByPx, OsmNature.lod) — Node 20+: cd web && node test/test_bitkilod.js
+// Kalkış sahnesi bitkileri: uzak biçimler ve kümeleme (js/kalkis3b/doga.js farTreeGeo, splitByPx, OsmNature.lod) — Node 20+: cd web && node test/test_bitkilod.js
 //  farTreeGeo: üçgen sayısı, dışa bakan yüzler, boyut tam biçime yakın, öznitelikler aynı (tek gölgelendirici programı);
 //  splitByPx: ekrandaki boy eşiği, görüş alanı dışı (payıyla), değişmeyince 0; OsmNature.lod: tele ve geniş kamerada kümeler, ağlara doğru yazım.
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { farTreeGeo, treeGeo, splitByPx, FAR_PX, OsmNature } = await import('../js/osmnature.js');
+const { farTreeGeo, treeGeo, splitByPx, FAR_PX, OsmNature } = await import('../js/kalkis3b/doga.js');
 
 let fail = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) fail++; };

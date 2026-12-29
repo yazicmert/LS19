@@ -76,9 +76,9 @@ export const FONTS = {
 export const WEIGHTS = { light: 400, normal: 600, bold: 800 };
 export const TRACKS = { tight: 0.45, normal: 1, wide: 1.6 };
 export const SHADES = { off: 0, light: 0.5, normal: 1, strong: 1.5 };
-// film dokusu → post.js film geçişi (vinyet, tane, kromatik sapma); 'normal' post.js'in özgün değerleri
+// film dokusu → etki3b/film.js film geçişi (vinyet, tane, kromatik sapma); 'normal' etki3b/film.js'in özgün değerleri
 export const FILM_LOOK = { off: { vignette: 0, grain: 0, chroma: 0 }, light: { vignette: 0.28, grain: 0.02, chroma: 0.0008 }, normal: { vignette: 0.5, grain: 0.045, chroma: 0.0016 }, strong: { vignette: 0.72, grain: 0.09, chroma: 0.0028 } };
-// renk düzeni → post.js film geçişi (doygunluk, renk süzgeci, sepya, sıcak/soğuk ayrımı, kontrast); 'natural' özgün değerler
+// renk düzeni → etki3b/film.js film geçişi (doygunluk, renk süzgeci, sepya, sıcak/soğuk ayrımı, kontrast); 'natural' özgün değerler
 export const GRADE = {
   natural: { sat: 1, tint: [1, 1, 1], sepia: 0, split: 0.6, contrast: 0.22 },
   warm: { sat: 1.06, tint: [1.07, 1.0, 0.88], sepia: 0, split: 0.6, contrast: 0.24 },

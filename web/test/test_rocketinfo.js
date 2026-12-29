@@ -13,7 +13,7 @@ const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 
 const real = ROCKET_IDS.filter((id) => !ROCKETS[id].sized);
 check(real.every((id) => ROCKET_INFO[id]) && !ROCKET_INFO.GENEL, `bilgi kartı: ${real.join(', ')} (genel kademenin kartı yok)`);
-const rm = read('js/rocketmodels.js');
+const rm = read('js/arac3b/roket.js');
 for (const id of real) {
   const I = ROCKET_INFO[id], n = I.sources.length, refs = [];
   const add = (src, where) => refs.push([src, where]);
@@ -43,6 +43,6 @@ console.log('arayüz');
 const html = read('index.html'), ui = uiSrc(), app = appSrc(), sheet = read('js/rocketsheet.js');
 check(/id="rocketSheet"[^>]*role="dialog"[^>]*aria-modal="true"/.test(html) && /class="rs-close"/.test(html) && /<canvas aria-label=/.test(html), 'bilgi kartı: erişilebilir iletişim kutusu (rol, modal, kapat düğmesi, tuval etiketi)');
 check(/dataset\.rocketInfo/.test(ui) && /onRocketInfo/.test(ui) && /rocketSheet\.open\(id\)/.test(app), 'her roket kartında ⓘ düğmesi bilgi kartını açar');
-check(/return import\('\.\/rocketviewer\.js'\)/.test(sheet) && !/rocketviewer/.test(html) && /viewer\.dispose\(\)/.test(sheet), '3B görüntüleyici tembel yüklenir (ön yükleme listesinde yok) ve kapanınca serbest bırakılır');
+check(/return import\('\.\/arac3b\/roketkutusu\.js'\)/.test(sheet) && !/rocketviewer/.test(html) && /viewer\.dispose\(\)/.test(sheet), '3B görüntüleyici tembel yüklenir (ön yükleme listesinde yok) ve kapanınca serbest bırakılır');
 check(/Escape/.test(sheet) && /this\.back\.focus\(\)/.test(sheet) && /Bu roketle uçur/.test(sheet), 'Esc ile kapanır, odak geri döner; "Bu roketle uçur" görevi o roketle kurar');
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

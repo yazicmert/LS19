@@ -4,7 +4,7 @@
 //  3) bölüm grupları buildShots'un her çekimini kapsar (altı olay kümesi × kalkışlı/kalkışsız), kimlikler tekil
 //  4) applyCut: varsayılan kurgu çekimleri değiştirmez; kapatılan bölüm çıkar, ardındaki çekim afterCut; uzunluk; kamera (doğru cisim); metinler; anlatıcı bölümde bir kez
 //  5) hazır kurgular: metinler korunur, presetOf tanır, kendine eşit
-//  6) güvenlik ve bağlantılar: bindirmede kaçışlama, masada kullanıcı metni innerHTML'e girmez; film dokusu post.js ile, müzik ruhları, cinema.js yakalama ve app.js bağlantısı
+//  6) güvenlik ve bağlantılar: bindirmede kaçışlama, masada kullanıcı metni innerHTML'e girmez; film dokusu etki3b/film.js ile, müzik ruhları, cinema.js yakalama ve app.js bağlantısı
 //  7) yazı, yerleşim, renk düzeni, geçiş ve özel kamera: süzgeç, LVLH dönüşümü ve hareketler, hazır açılar, CSS değişkenleri ve konum kuralları, önizleme bağlantıları
 import fs from 'fs';
 import { register } from 'node:module';
@@ -109,8 +109,8 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const iconCalls = [...desk.matchAll(/(?<!function )iconBtn\(([^,]+), ([^,]+),/g)].map((m) => m[2]);
   check('producerui.js: innerHTML yalnız sabit simge işaretlemesi (kullanıcı metni textContent/value ile); simge düğmesi yardımcısına yalnız sabit işaretleme geçer',
     inner.length > 0 && inner.every((v) => /^'[^'$]*'$/.test(v.trim())) && iconCalls.length > 0 && iconCalls.every((v) => /^'<i data-icon="[a-z]+"><\/i>'$/.test(v.trim())) && (desk.match(/innerHTML = html/g) || []).length === 1, [...inner, ...iconCalls].join(' | '));
-  const post = rd('../js/post.js'), m = /vignette: \{ value: ([\d.]+) \}, grain: \{ value: ([\d.]+) \}, chroma: \{ value: ([\d.]+) \}/.exec(post);
-  check('film dokusu: "normal" post.js\'in özgün değerleri; artan sırada (yok < hafif < normal < yoğun); kademe değişince yeniden uygulanır',
+  const post = rd('../js/etki3b/film.js'), m = /vignette: \{ value: ([\d.]+) \}, grain: \{ value: ([\d.]+) \}, chroma: \{ value: ([\d.]+) \}/.exec(post);
+  check('film dokusu: "normal" etki3b/film.js\'in özgün değerleri; artan sırada (yok < hafif < normal < yoğun); kademe değişince yeniden uygulanır',
     !!m && P.FILM_LOOK.normal.vignette === +m[1] && P.FILM_LOOK.normal.grain === +m[2] && P.FILM_LOOK.normal.chroma === +m[3]
     && ['vignette', 'grain', 'chroma'].every((k) => P.FILM_LOOK.off[k] < P.FILM_LOOK.light[k] && P.FILM_LOOK.light[k] < P.FILM_LOOK.normal[k] && P.FILM_LOOK.normal[k] < P.FILM_LOOK.strong[k]) && /this\.applyLook\(\);/.test(post));
   const moods = P.OPT.mood.filter((x) => x !== 'off');
@@ -152,7 +152,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     && id('loi-approach').dip === true && id('tli-ignite').cardPos === 'c' && id('tli-burn').cardPos === 'c' && id('tli-ignite').shake === 0.8);
   check('geniş kamera yörünge izini ve ışıltıyı açar (yolculukta dönen çerçeve ve etiketler); yakın kamera izleri ve etiketleri kapatır',
     id('coast-b').lines && id('coast-b').beacon && id('coast-b').syn && id('coast-b').tags && id('loi-approach').lines === false && id('loi-approach').syn === false && id('loi-approach').tags === false);
-  const post = rd('../js/post.js');
+  const post = rd('../js/etki3b/film.js');
   const L = P.filmLook(P.normalize({ film: 'strong', grade: 'sepia' }));
   check('renk düzeni: doğal = gölgelendiricinin özgün değerleri; film dokusu ve renk düzeni birleşir; siyah-beyaz ve sepya doygunluksuz; gölgelendiricide doygunluk, renk süzgeci, sepya, ayrım',
     /sat: \{ value: 1 \}/.test(post) && /split: \{ value: 0\.6 \}/.test(post) && /contrast: \{ value: 0\.22 \}/.test(post) && P.GRADE.natural.sat === 1 && P.GRADE.natural.split === 0.6 && P.GRADE.natural.contrast === 0.22 && eq(P.GRADE.natural.tint, [1, 1, 1])
@@ -256,7 +256,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     && /foot\.append\(close\); \}\n[^\n]*\n    const destek = destekKarti\(this\.cut\)/.test(xsrc) && /writeText[\s\S]{0,500}\n    this\.askSupport\(\);\n  \}/.test(usrc));
 }
 {
-  // 9) kendi uydum (usersat.js, usermodel.js, usersatui.js): şart, süzgeç, göreli hareket, çekim ve kamera, güvenlik
+  // 9) kendi uydum (usersat.js, arac3b/kullanici.js, usersatui.js): şart, süzgeç, göreli hareket, çekim ve kamera, güvenlik
   const U = await import('../js/usersat.js');
   const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
   check('kullanım şartı: sürüm ve maddeler; arşiv ve paylaşım izni, herkese açık adres, kaldırma yolu ve hak beyanı metinde; onaysız yükleme reddedilir',
@@ -305,10 +305,10 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('zip: STEP önce (macOS ekleri atlanır), sıkıştırılmış ve saklanmış girdiler açılır; yalnız CATIA → catia, desteklenen yok → zip-bos, bozuk → zip, sınır aşımı → boyut; doğrudan .CATProduct → catia',
     z1.ad === 'montaj.STP' && Buffer.from(z1.buf).equals(stepV) && z2.ad === 'a.obj' && zc === 'catia' && zb === 'zip-bos' && zk === 'zip' && zs === 'boyut' && yc === 'catia' && U.catiaMi('Frame.CATPart') && U.zipMi('a.ZIP'), JSON.stringify({ z1: z1.ad, zc, zb, zk, zs, yc }));
   const pkgK = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')), gi = fs.readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8');
-  const wsrc = fs.readFileSync(new URL('../js/stepworker.js', import.meta.url), 'utf8'), msrc0 = fs.readFileSync(new URL('../js/usermodel.js', import.meta.url), 'utf8');
+  const wsrc = fs.readFileSync(new URL('../js/arac3b/stepwork.js', import.meta.url), 'utf8'), msrc0 = fs.readFileSync(new URL('../js/arac3b/kullanici.js', import.meta.url), 'utf8');
   check('STEP/IGES dönüştürücüsü: occt-import-js sabit sürüm, npm ci sonrası kopyalanır (git\'e girmez); ayrı iş parçacığında; çağıranın tamponu kopyayla aktarılır; süre sınırı',
     /^\d+\.\d+\.\d+$/.test(pkgK.dependencies['occt-import-js']) && /occt_kopyala\.mjs/.test(pkgK.scripts.postinstall) && /^web\/lib\/occt\/$/m.test(gi)
-    && /importScripts\(KOK \+ 'occt-import-js\.js'\)/.test(wsrc) && /new Worker\(new URL\('\.\/stepworker\.js', import\.meta\.url\)\)/.test(msrc0) && /const kopya = buf\.slice\(0\)/.test(msrc0) && /cad-sure/.test(msrc0));
+    && /importScripts\(KOK \+ 'occt-import-js\.js'\)/.test(wsrc) && /new Worker\(new URL\('\.\/stepwork\.js', import\.meta\.url\)\)/.test(msrc0) && /const kopya = buf\.slice\(0\)/.test(msrc0) && /cad-sure/.test(msrc0));
   // arşiv yolu ve paylaşım bağlantısı (sunucu ucu, kota ve kurallar: deploy/cloudflare/test/run.mjs)
   const A = await import('../js/usersart.js'), yolUz = A.ARSIV_YOL.source.match(/model\\\.\(([^)]*)\)/)[1].split('|').sort();
   const ok = 'https://ab12cd.public.blob.vercel-storage.com/arsiv/0123456789abcdef/model-Xy9Q.stl';
@@ -329,9 +329,9 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const yol = 'arsiv/0123456789abcdef/model.stl', kod = [await gonder(yol, 'https://evil.example'), await gonder(yol), await gonder('baska/kotu.html', 'https://ls19.example'), await gonder(yol, 'https://ls19.example', 'eski')];
     const kapali = await yonlendir({ request: new Request('https://ls19.example/api/arsiv'), env: {} }).then((r) => r.json()), acik = await iste('/api/arsiv').then((r) => r.json());
     check('arşiv ucu: bayrak ve kova yoksa kapalı; başka köken ve kökensiz 403, kötü yol ve eski şart 400; kovaya hiçbir şey yazılmaz', kapali.acik === false && acik.acik === true && kod.join() === '403,403,400,400' && kova.size === 0, JSON.stringify({ kod, n: kova.size })); }
-  const usrc = fs.readFileSync(new URL('../js/usersat.js', import.meta.url), 'utf8'), uisrc = fs.readFileSync(new URL('../js/usersatui.js', import.meta.url), 'utf8'), msrc = fs.readFileSync(new URL('../js/usermodel.js', import.meta.url), 'utf8');
+  const usrc = fs.readFileSync(new URL('../js/usersat.js', import.meta.url), 'utf8'), uisrc = fs.readFileSync(new URL('../js/usersatui.js', import.meta.url), 'utf8'), msrc = fs.readFileSync(new URL('../js/arac3b/kullanici.js', import.meta.url), 'utf8');
   const csrc = sinemaSrc(), ssrc = fs.readFileSync(new URL('../js/scene.js', import.meta.url), 'utf8'), yh = fs.readFileSync(new URL('../yapimci.html', import.meta.url), 'utf8');
-  check('Uydum güvenliği: innerHTML yok; şart onaylanmadan dosya düğmesi kapalı; usersat.js three.js içe aktarmaz (ayrı pencere hafif), three yalnız usermodel.js\'te; ayrı pencerede importmap var; paylaşılan model boyut sınırıyla indirilir; paylaşımda önce arşiv',
+  check('Uydum güvenliği: innerHTML yok; şart onaylanmadan dosya düğmesi kapalı; usersat.js three.js içe aktarmaz (ayrı pencere hafif), three yalnız arac3b/kullanici.js\'te; ayrı pencerede importmap var; paylaşılan model boyut sınırıyla indirilir; paylaşımda önce arşiv',
     !/innerHTML/.test(uisrc) && !/innerHTML/.test(usrc) && /top > SINIR\.bayt/.test(msrc) && /uydumArsivle\(encodeCut\(this\.cut\)\)/.test(masaSrc()) && /pick\.disabled = !on/.test(uisrc) && /if \(!onay\) throw new Error\('sart'\)/.test(usrc) && !/from 'three'/.test(usrc) && /from 'three'/.test(msrc) && /"three": "\.\/lib\/three\.module\.js"/.test(yh));
   check('sahne: uydu konumu kameranın karesiyle aynı hesaptan (bir kare gecikme yok); scene.js cine.place çağırır; fragman bitince uydu kaldırılır; dışa aktarımda üretim zamanı yazılır',
     /satAt\(x, info, W\)/.test(csrc) && /this\.uydu\.konum\(x, info, W\.attQ/.test(csrc) && /this\.cine\.place\(x, info, rel, this\.attQ\)/.test(ssrc) && /this\.dropSat\(\);/.test(csrc)

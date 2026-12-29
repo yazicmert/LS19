@@ -9,7 +9,7 @@ import fs from 'fs';
 import { viewSrc } from './scenesrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { modelDoku, yonDuzelt, ANIZOTROPI } = await import('../js/modeldoku.js');
+const { modelDoku, yonDuzelt, ANIZOTROPI } = await import('../js/temel3b/model.js');
 const { loadPlanetTextures } = await import('../js/gezegen3b/yuzey.js');
 
 let fail = 0;
@@ -25,16 +25,16 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   check('modelDoku: metal tavanı yalnız istenince', a.metalness === 1 && (modelDoku(g, { metalTavan: 0.4 }), a.metalness === 0.4 && b.metalness === 0.2));
   const p = () => { const g2 = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ transmission: 1 }); g2.add(new THREE.Mesh(new THREE.BufferGeometry(), m)); return [g2, m]; }, [g3, cam] = p(), [g4, cam2] = p();
   modelDoku(g3); modelDoku(g4, { gecirgen: true });
-  check('modelDoku: dışa aktarıcı artığı geçirgenlik kapanır (VAB cam çizilmez), kullanıcı modelinde kalır', cam.transmission === 0 && cam2.transmission === 1 && /gecirgen: true/.test(rd('../js/usermodel.js')));
+  check('modelDoku: dışa aktarıcı artığı geçirgenlik kapanır (VAB cam çizilmez), kullanıcı modelinde kalır', cam.transmission === 0 && cam2.transmission === 1 && /gecirgen: true/.test(rd('../js/arac3b/kullanici.js')));
   check('Mobile Launcher ortam yansıması olmadan mat çizilir', /metalTavan: k === 'ml' \? 0 : null/.test(viewSrc()));
   // köşe sırası ters küp (kaynak Hinode/SDO/Swift gibi): sıra düzelir, normal ve konum değişmez; sağlam küpün dizinine dokunulmaz
   const kutu = new THREE.BoxGeometry(), eski = kutu.index, bozuk = new THREE.BoxGeometry(); for (let i = 0; i < 36; i += 3) { const x = bozuk.index.getX(i + 1); bozuk.index.setX(i + 1, bozuk.index.getX(i + 2)); bozuk.index.setX(i + 2, x); }
   const sayi = [yonDuzelt(kutu), yonDuzelt(bozuk)], duz = bozuk.clone().toNonIndexed(); duz.deleteAttribute('normal'); duz.computeVertexNormals(); const b0 = bozuk.toNonIndexed().attributes.normal.array;
   check('yonDuzelt: köşe sırası normale uyar, sağlam ağ değişmez', sayi[0] === 0 && kutu.index === eski && sayi[1] === 12 && duz.attributes.normal.array.every((x, i) => Math.abs(x - b0[i]) < 1e-6), sayi.join('/'));
-  const yollar = ['uydu3b/yakin', 'vehiclemodels', 'ascentload', 'rocketviewer', 'asteroit3b/index', 'usermodel'].filter((f) => !/modelDoku\(|modelIndir\(/.test(rd(`../js/${f}.js`)));
+  const yollar = ['uydu3b/yakin', 'arac3b/modeller', 'kalkis3b/yukle', 'arac3b/roketkutusu', 'asteroit3b/index', 'arac3b/kullanici'].filter((f) => !/modelDoku\(|modelIndir\(/.test(rd(`../js/${f}.js`)));
   check('dokulu GLB yükleyen her modül modelDoku çağırır', !yollar.length, yollar.join(', '));
   const kuran = fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && /new GLTFLoader\(/.test(rd('../js/' + f))).sort();
-  check('modeller tek yükleyiciden gelir (model3b); GLTFLoader yalnız kullanıcının kendi modelinde', kuran.join() === 'usermodel.js' && fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('model3b/') && /modelYukle\(/.test(rd('../js/' + f))).join() === 'modeldoku.js' && /modelIndir = async [^\n]*modelDoku\(/.test(rd('../js/modeldoku.js')), kuran.join());
+  check('modeller tek yükleyiciden gelir (model3b); GLTFLoader yalnız kullanıcının kendi modelinde', kuran.join() === 'arac3b/kullanici.js' && fs.readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('model3b/') && /modelYukle\(/.test(rd('../js/' + f))).join() === 'temel3b/model.js' && /modelIndir = async [^\n]*modelDoku\(/.test(rd('../js/temel3b/model.js')), kuran.join());
 }
 {
   const istek = [], eski = THREE.TextureLoader.prototype.load; let bozuk = new Set(['h.webp']);
@@ -47,7 +47,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   check('gezegen dokusu israrla ile yeniden denenir', /israrla\(\(\) => loadPlanetTextures\(/.test(fs.readFileSync(new URL('../js/gezegen3b/gezegen.js', import.meta.url), 'utf8')));
 }
 {
-  const { ktxCevir } = await import('../js/texload.js'), kod = (p) => p.then(() => 'çözüldü', (e) => e.message);
+  const { ktxCevir } = await import('../js/temel3b/doku.js'), kod = (p) => p.then(() => 'çözüldü', (e) => e.message);
   const l = { n: 0, parse() { this.n++; } }, t0 = Date.now(), son = await Promise.all([ktxCevir(l, null, 60), ktxCevir(l, null, 5000)].map(kod));
   check('KTX2: yanıt vermeyen çevirici süre dolunca bırakılır, bekleyen öteki doku da', son.every((x) => x === 'ktx-yanit-yok') && Date.now() - t0 < 2000);
   check('KTX2: bozuk çeviriciye yeni doku verilmez', await kod(ktxCevir(l, null, 5000)) === 'ktx-yanit-yok' && l.n === 2);
@@ -59,7 +59,7 @@ const rd = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   check('asteroit yüzeyi gölgelendiricileri ton eşleme ve renk uzayı çevrimi yapar', !fs2.length && /const FS_ASTEROIT/.test(s), fs2.join(', '));
 }
 {
-  const { modelCoz } = await import('../js/usermodel.js'), oku = async (v) => { const g = await modelCoz(new TextEncoder().encode(v.map((x) => `v ${x}`).join('\n') + '\nf 1 2 3\n').buffer, 'obj'); let m; g.traverse((o) => { if (o.isMesh) m = o; }); return { g, m }; };
+  const { modelCoz } = await import('../js/arac3b/kullanici.js'), oku = async (v) => { const g = await modelCoz(new TextEncoder().encode(v.map((x) => `v ${x}`).join('\n') + '\nf 1 2 3\n').buffer, 'obj'); let m; g.traverse((o) => { if (o.isMesh) m = o; }); return { g, m }; };
   const r = await oku(['0 0 0 1 0 0', '1 0 0 0 1 0', '0 1 0 0 0 1']), d = await oku(['0 0 0', '1 0 0', '0 1 0']), k = await oku(['0 0 0 1 0 0', '1 0 0', '0 1 0']);
   check('OBJ köşe rengi: malzeme dosyadaki rengi gösterir, boyanmaz', r.m.material.vertexColors && r.m.material.color.getHex() === 0xffffff && !r.g.userData.boyanir && r.m.geometry.attributes.color.getX(0) === 1);
   check('OBJ renksiz: seçilen renge boyanır', !d.m.material.vertexColors && d.g.userData.boyanir);

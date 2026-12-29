@@ -1,7 +1,7 @@
 // Uydu arama, fareyle seçme ve bilgi kartı (satlayer.js'ten ayrıldı; SatLayer'a karıştırılır).
 import * as E from './engine.js';
 import * as PS from './passes.js';
-import { ekranaIzdusum } from './noktabulutu.js';
+import { ekranaIzdusum } from './temel3b/index.js';
 import { fold } from './arama.js';
 import { epochMs } from './gpdata.js';
 import { FAMILIES, SAT_GROUPS } from './uydu3b/tur.js';

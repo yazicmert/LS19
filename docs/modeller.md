@@ -39,7 +39,7 @@ Betik bağımsız bir Node programıdır (`@gltf-transform`, `meshoptimizer`, `s
 ## 3. Sahnede
 
 - Yığın (üstten alta): LM / hizmet modülü / S-IVB. LM ile hizmet modülü arasındaki boşluk fizik modelindeki gibi 0,15 m'dir; TLI kademesi `3,05 m + len` (len = 4,55 m) aşağıya yerleşir. SPS çanı (6,19 m) `len`'den uzundur: ucu S-IVB'nin içine ~1,6 m girer (S-IVB'nin üst yüzü kapalıdır, çan görünmez).
-- Motor plümü (`fx.js`, vakumda genişleyen HDR kabuk) çıkış yarıçapından ve çıkış z'sinden başlar, gimbal açısıyla döner; RCS plümleri `rcsZ`/`rcsR` halkasından fizikteki görev oranıyla yanar. Gaz değişimi sahnede yumuşatılır (plümün boyu ve ışıması ani basamak yapmaz).
+- Motor plümü (`etki3b/alev.js`, vakumda genişleyen HDR kabuk) çıkış yarıçapından ve çıkış z'sinden başlar, gimbal açısıyla döner; RCS plümleri `rcsZ`/`rcsR` halkasından fizikteki görev oranıyla yanar. Gaz değişimi sahnede yumuşatılır (plümün boyu ve ışıması ani basamak yapmaz).
 - **Görünüm:** kaynak modellerdeki Maya "blinn" malzemeleri metalik içermez; `scene.js` içindeki tabloyla malzeme adına göre metalik/pürüzlülük verilir (altın folyo, gri metal, beyaz boya…), dolaylı ışık (Dünya/Ay yansıması), her zaman açık kendi gölgesi, yeni motor plümü ve ayrılma/toz efektleri için bkz. [sinematik.md §5](sinematik.md).
 - Ayrılan kademeler aynı modellerin kopyalarıdır ve ayrıldıkları yönelimle serbest dönerler ([6dof.md](6dof.md) §2.5).
 - Model boyutları: toplam üçgen ~80 bin, indirme ~0,7 MB (ilk açılışta yüklenir; `scene.js` yükleme sayacında).
@@ -57,7 +57,7 @@ Betikteki sabitler (ölçekler, kesme düzlemlerinin yerleri, F-1 çanının boy
 ## 5. Kennedy Uzay Merkezi yapıları (kalkış sahnesi)
 
 NASA 3D Resources'taki rampa çevresi modelleri araştırıldı: *Vehicle Assembly Building (VAB)*, *Crawler* (paletli taşıyıcı), *Gantry* (Mekik dönemi LC-39 sabit/döner servis kulesi), *Mobile Launcher* (SLS ML-1; zaten `web/models/rockets/ml.glb`).
-Kalkış sahnesine ikisi eklendi (`tools/ksc_modelleri.mjs` → `web/models/ksc/`; yerleşim `web/js/kscmodels.js`):
+Kalkış sahnesine ikisi eklendi (`tools/ksc_modelleri.mjs` → `web/models/ksc/`; yerleşim `web/js/kalkis3b/ksc.js`):
 
 | Dosya | NASA modeli | Ne yapıldı | Sahnede |
 |---|---|---|---|
@@ -97,6 +97,30 @@ npm ci --prefix tools/model && node tools/model/tip_sikistir.mjs /tmp/tip web/mo
 node tools/varliklar.mjs paketle                           # yeni 'tip' paketi ve bildirim
 ```
 
+## 3B sistem (`web/js/*3b/`)
+
+Simülatörde görünen her 3B nesneyi kendi küçük kütüphanelerimiz kurar, çizer ve bellekten bırakır. Dışarıdaki kod yalnız üç şey söyler: kur, güncelle, bırak. Fizik, kamera, etiket metinleri, dil ve arayüz kütüphanelerin dışındadır.
+
+| Kütüphane | Çizdiği | Dışarıdan kullanımı |
+|---|---|---|
+| `model3b/` | GLB çözme ve yükleme | `yukle.js`, `uc.js` (`temel3b` sarar) |
+| `temel3b/` | çizici, sahne, ışıklar; çizgi, işaret, nokta, etiket; doku ve model yükleme; programları önceden derleme | `ciziciKur`, `isikKur`, `cizgiYap`, `loadTextures`, `sahneDerle` … |
+| `etki3b/` | motor alevi, ışıma, parçacık, kalkış dumanı, yansıyan ışık; `film.js` sinematik son işlem | `motorAlevi`, `Particles`, `LaunchSmoke` … |
+| `gezegen3b/` | yıldızlar, Güneş, Dünya ve atmosferi, Ay, gezegenler | `Dunya`, `Ay`, `Gunes`, `Gezegen` |
+| `asteroit3b/`, `uydu3b/` | asteroitler; uydular ve modelleri | aşağıda |
+| `arac3b/` | iniş aracı, kademeler, roketler, iticiler, ayrılan parçalar; roket kutusu, kullanıcının uydusu | `new Arac(…)`: `yukle`, `kur`, `guncelle`, `sifirla` |
+| `yuzey3b/` | yakınlaştıkça gelen NASA parçaları, Ay iniş arazisi, Dünya'nın günlük bulutları ve mevsimi | `new Yuzey(…)`, `new InisArazisi(…)`, `new CanliDunya(…)` |
+| `kalkis3b/` | rampa, yapılar, zemin, binalar, bitkiler, bulutlar, kalkan roket; yerden bakışta seçilen yer | `new Kalkis(…)`: `onYukle`, `kur`, `durum`, `yerlestir`; `new GozlemYeri(…)` |
+
+Kurallar (`web/test/test_3bsistem.js` denetler):
+
+- Kütüphane dışında 3B nesne kurulmaz. Dışarıda yalnız matematik kullanılır (vektör, dördey, matris, renk).
+- Kütüphaneye `index.js` dosyasından girilir. Ayrı girişi olanlar testte yazılıdır: ancak kullanılınca inen parçalar (`film.js`, `roketkutusu.js`, `kullanici.js`) ve Three.js istemeyen saf veri (`uydu3b/tur.js`).
+- Bağımlılık tablodaki sırayla, yukarıdan aşağıya tek yönlüdür: alttaki üsttekini kullanır, tersi olmaz.
+- Kütüphane arayüzü, dili ve uygulama durumunu tanımaz. Gerekli değerler (yarıçap, iniş yeri, hava) dışarıdan verilir.
+
+Yeni bir 3B nesne gerekince ilgili kütüphaneye eklenir, girişinden dışa verilir. Hiçbiri uymuyorsa yeni bir `…3b/` klasörü açılır ve testteki sıraya yazılır.
+
 ## Yükleyici ve çizici (`model3b/`)
 
 Simülatör ve lookstar19.org modelleri aynı küçük kitaplıkla açar. Dışarıya bağımlılığı yoktur. Ortak dosyalar `web/js/model3b/` ve `site/lib/model3b/` klasörlerinde birebir aynı durur; `test_model3b.js` farkı yakalar.
@@ -112,7 +136,7 @@ Ortak dosyada değişiklik `web/` tarafında yapılır, sonra `cp web/js/model3b
 
 - Yalnız bizim dosyalarda geçen glTF özellikleri okunur: meshopt, niceleme, WebP, doku dönüşümü, kemikli ağ (duruş pozu), kopyalı ağ, `ior`/`specular`/`clearcoat`/`sheen`. Canlandırma ve Draco yoktur. Yeni bir model bunların dışına çıkarsa önce `tools/model/` dönüştürücüsünden geçirilir.
 - Kadife parlaklığı (`sheen`; yalnız Ingenuity) ve ışık geçirgenliği (Artemis II, Perseverance) sitedeki çizicide yoktur; ortalama fark 255'te sırayla 1,85, 0,10 ve 0,07.
-- Kullanıcının yüklediği model `GLTFLoader` ile açılır (`usermodel.js`): dosyada ne olacağı bilinmez.
+- Kullanıcının yüklediği model `GLTFLoader` ile açılır (`arac3b/kullanici.js`): dosyada ne olacağı bilinmez.
 
 ## Asteroid çizimi (`asteroit3b/`)
 
@@ -158,7 +182,7 @@ Her uydu nokta olarak başlar. Kameraya en yakın görünen 1500 uydu, ailesinin
 
 Gezegenlerin görünüşü iki küçük kitaplıktadır; yer, zaman, seçim ve arayüz dışarıdadır.
 
-- **Simülatör, `web/js/gezegen3b/`:** Three.js ile çizer. `Gezegen` küreyi, atmosferi ve halkayı, `Gunes` Güneş'i çizer. `Kure`, Dünya, Ay ve gezegenler için ağın ayrıntı düzeyini seçer; hata ekranda pikselin küçük bir kesrini geçmez. Dışarıdan yalnız `index.js` alınır.
+- **Simülatör, `web/js/gezegen3b/`:** Three.js ile çizer. `Gezegen` küreyi, atmosferi ve halkayı, `Gunes` Güneş'i çizer. `Dunya` ve `Ay` küreleri gölgelendirici değişkenleriyle kurar. `Kure`, Dünya, Ay ve gezegenler için ağın ayrıntı düzeyini seçer; hata ekranda pikselin küçük bir kesrini geçmez. Dışarıdan yalnız `index.js` alınır.
 - **Site, `site/lib/gezegen3b/`:** `gezegenKutusu()` küreyi model kutularının ortak WebGL bağlamında çizer, Three.js indirmez. Ağ yoktur: her pikselin ışını basık küreyle ve halka düzlemiyle kesiştirilir. Önce küçük doku, sonra tamı gösterilir. Doku GPU'ya sığmazsa küçültülür, bağlam kaybolursa küre kendiliğinden geri gelir.
 - **Görev yolları:** `uc.js` aynı biçimin Three.js ağlarını verir.
 

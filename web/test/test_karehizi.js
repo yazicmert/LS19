@@ -1,7 +1,7 @@
-// Çizim hızı planı (karehizi.js), konum hesabı planı (konumplani.js) ve duraklatılmış fizik saatinin seyrelmesi (worker.js) — cd web && node test/test_karehizi.js
+// Çizim hızı planı (karehizi.js), konum hesabı planı (temel3b/konumplani.js) ve duraklatılmış fizik saatinin seyrelmesi (worker.js) — cd web && node test/test_karehizi.js
 import fs from 'fs';
 import { KareHizi, sahneHali } from '../js/karehizi.js';
-import { KonumPlani } from '../js/konumplani.js';
+import { KonumPlani } from '../js/temel3b/konumplani.js';
 import { register } from 'node:module';
 import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);

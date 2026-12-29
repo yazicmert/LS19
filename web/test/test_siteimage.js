@@ -1,13 +1,13 @@
-// İniş arazisine serilen gerçek görüntü (siteimage.js; Node 20+): cd web && node test/test_siteimage.js
+// İniş arazisine serilen gerçek görüntü (yuzey3b/arazigoruntu.js; Node 20+): cd web && node test/test_siteimage.js
 // Eskiden yama ≈1,3 km/piksellik taban dokuyu ve uydurma büyük kraterleri gösteriyordu: çevresinden bulanık, renk lekeli bir daire.
 import fs from 'fs';
 import { register } from 'node:module';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { SiteImage, DUZEYLER, kapsam, araziGolgelendirici } = await import('../js/siteimage.js');
+const { SiteImage, DUZEYLER, kapsam, araziGolgelendirici } = await import('../js/yuzey3b/arazigoruntu.js');
 const { FS_MOON } = await import('../js/gezegen3b/bodyshaders.js');
 const { LUNAR_SITES, siteOf } = await import('../js/moonsite.js');
-const { craterField, PATCH_R } = await import('../js/terraingen.js');
+const { craterField, PATCH_R } = await import('../js/yuzey3b/araziuret.js');
 
 let fail = 0;
 const check = (ad, ok, ek = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${ad}${ek ? ' — ' + ek : ''}`); if (!ok) fail++; };
@@ -61,5 +61,5 @@ const uygula = ([a, b, c, d], [u, v]) => [u * a + c, v * b + d];
   check('üretilen ayrıntı görüntünün seçemediği boyda kalır (çukur < 10 m)', derin > -0.01, `${(derin * 1000).toFixed(1)} m`);
   check('ızgaranın seçemediği yerde üretilen ayrıntı yok', craterField(20.3, 11.7, 0.3).every((v) => v === 0));
 }
-check('Kaguya parçaları tarayıcı önbelleğini paylaşır', /this\.katman\.getBlob\(this\.katman\.url\(/.test(fs.readFileSync(new URL('../js/siteimage.js', import.meta.url), 'utf8')));
+check('Kaguya parçaları tarayıcı önbelleğini paylaşır', /this\.katman\.getBlob\(this\.katman\.url\(/.test(fs.readFileSync(new URL('../js/yuzey3b/arazigoruntu.js', import.meta.url), 'utf8')));
 process.exit(fail ? 1 : 0);

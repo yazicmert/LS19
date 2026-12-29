@@ -2,7 +2,7 @@
 // Binlerce uydunun hepsi nokta olarak çizilir; model yalnız kamera o uyduya yaklaştığında (uydunun boyuna göre birkaç km)
 // yüklenir ve çizilir, aynı anda en fazla MAX_ON tane. Dosyalar meshopt ile sıkıştırıldı (tools: gltf-transform), dokular WebP.
 import * as THREE from 'three';
-import { modelBirak, modelIndir } from '../modeldoku.js';
+import { modelBirak, modelIndir } from '../temel3b/index.js';
 import { MODELS, showDist } from './katalog.js';
 import { yonMatrisi } from './hesap.js';
 

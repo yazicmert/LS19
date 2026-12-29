@@ -31,6 +31,6 @@ const pds = { '433': [3.876, 2.002, 1.419], '25143': [3.469, 1.883, 1.503], '4':
 for (const [d, P] of Object.entries(pds)) ok(Math.abs(cat[d].dims[2] - P[2]) < 0.03 && Math.abs(cat[d].dims[0] - P[0]) < 0.05, `${d}: Eyes modelinin dönme ekseni boyu ${cat[d].dims[2]} ~ PDS ${P[2]} (en kısa eksen, ekvator boyu ${cat[d].dims[0]} ~ ${P[0]})`);
 // asteroit3b dokulu gölgelendirici: türev teğet çerçevesi, glTF normal haritası y çevrimi, ton eşleme + renk uzayı
 const src = ['index', 'yuzey'].map((d) => fs.readFileSync(new URL(`../js/asteroit3b/${d}.js`, import.meta.url), 'utf8')).join('\n');
-ok(/sh\.tex/.test(src) && /m\.y = -m\.y/.test(src) && /FS_ASTEROIT[\s\S]*colorspace_fragment/.test(src) && /modelIndir\(/.test(src) && /modelDoku\(await modelci\.ac\(/.test(fs.readFileSync(new URL('../js/modeldoku.js', import.meta.url), 'utf8')), 'asteroids.js: dokulu modeller (meshopt, normal haritası, renk uzayı)');
+ok(/sh\.tex/.test(src) && /m\.y = -m\.y/.test(src) && /FS_ASTEROIT[\s\S]*colorspace_fragment/.test(src) && /modelIndir\(/.test(src) && /modelDoku\(await modelci\.ac\(/.test(fs.readFileSync(new URL('../js/temel3b/model.js', import.meta.url), 'utf8')), 'asteroids.js: dokulu modeller (meshopt, normal haritası, renk uzayı)');
 if (fail) process.exit(1);
 console.log('TAMAM: test_astshapes');

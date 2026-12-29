@@ -10,8 +10,11 @@ import { solveAscent, sampleAt, atmosphere } from '../js/ascentsim.js';
 import { ROCKETS, ROCKET_IDS } from '../js/rockets.js';
 import { LEGACY_SITE } from '../js/pads.js';
 import { sceneSrc, playSrc, viewSrc } from './scenesrc.js';
-import { AscentPlayer } from '../js/ascentplay.js';
+import { register } from 'node:module';
 import { appSrc } from './appsrc.js';
+
+register('./importmap_loader.mjs', import.meta.url);
+const { AscentPlayer } = await import('../js/ascentplay.js');          // rampa ve bulut verisi kalkis3b'den gelir (three)
 
 let ok = true;
 const check = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); ok = ok && !!c; };
@@ -83,21 +86,21 @@ for (const id of ['SATURN_V', 'SLS1', 'GENEL']) {
   const a = off(13), b = off(2), e1 = Q.at(ins.t - 1e-3);
   check(a.side < 10 && a.h > 150 && b.vRel < 30 && norm(sub(e1.r, ins.r)) < 0.05, `${id}: T+13 s'de ${a.h.toFixed(0)} m irtifada rampadan yana ${a.side.toFixed(1)} m (dikey kalkış); T+2 s yere göre hız ${b.vRel.toFixed(1)} m/s; girişte konum farkı ${(norm(sub(e1.r, ins.r)) * 1000).toFixed(1)} m`);
 }
-const html = read('index.html'), app = appSrc(), scene = sceneSrc(), rm = read('js/rocketmodels.js');
+const html = read('index.html'), app = appSrc(), scene = sceneSrc(), rm = read('js/arac3b/roket.js');
 check(/id="btnAscent"/.test(html) && /id="ascBar"/.test(html) && /data-asc="end"/.test(html), 'Uçuş adımında "Kalkışı izle"; oynatma çubuğu (hız, yörüngeye atla)');
 check(/ascent\.tick\(dt\)/.test(app) && /cmd: 'seek', t: ui\.t0/.test(app) && /insState/.test(app), 'oynatma ana iş parçacığında; bitince görev girişten sürer');
-check(/setAscent\(/.test(scene) && /clippingPlanes/.test(scene) && /localClippingEnabled/.test(scene), 'sahne: tam roket, kademe ayrılması kesme düzlemiyle');
+check(/async kur\(spec\)/.test(scene) && /clippingPlanes/.test(scene) && /localClippingEnabled/.test(scene), 'sahne: tam roket, kademe ayrılması kesme düzlemiyle');
 check(['booster', 'fairing', 'las'].every((k) => new RegExp(`part = '${k}'`).test(rm)) && /key === 'generic'/.test(rm.slice(rm.indexOf('export function makeLaunchVehicle'))), 'ayrılabilir parçalar etiketli (iticiler, kaporta, LAS); genel roketin de modeli var');
 const ap = playSrc();
-const pg = read('js/padground.js');
+const pg = read('js/kalkis3b/zemin.js');
 check(/new PadGround\(/.test(scene) && /USGSImageryOnly\/MapServer\/tile/.test(pg) && /s2cloudless_3857/.test(pg) && /CC BY 4\.0/.test(pg) && !/arcgisonline/.test(pg) && /elevation-tiles-prod\/terrarium/.test(pg) && /credit\(\)/.test(pg)
   && /models\/rockets\/ml\.glb/.test(scene) && fs.existsSync(new URL('../models/rockets/ml.glb', import.meta.url)),
-  'rampa: NASA Mobile Launcher (SLS); çevresi çok çözünürlüklü açık lisanslı görüntü (Sentinel-2 cloudless 2016, CC BY 4.0; ABD rampalarında yakın plan USGS, kamu malı) ve Terrarium kabartması, atıflı (padground.js)');
+  'rampa: NASA Mobile Launcher (SLS); çevresi çok çözünürlüklü açık lisanslı görüntü (Sentinel-2 cloudless 2016, CC BY 4.0; ABD rampalarında yakın plan USGS, kamu malı) ve Terrarium kabartması, atıflı (kalkis3b/zemin.js)');
 check(/PLUME_COL/.test(scene) && /pAmb/.test(scene) && /diamonds\.value = 0\.32 \* pr/.test(scene) && ['saturnv', 'sls', 'vulcan'].every((lv) => Object.values(ROCKETS).some((r) => r.ascent.lv === lv && r.ascent.props.length === r.ascent.veh.stages.length)),
   'alev: ortam basıncıyla genişler, şok elmasları alçakta; renk o anki kademenin yakıtına göre (her kademenin yakıtı tanımlı)');
-check(/A\.sky/.test(scene) && /Math\.sqrt\(2 \* 6378/.test(scene) && /skyFade/.test(scene) && /logdepthbuf_vertex/.test(scene) && !/depthTest: false/.test(scene.slice(scene.indexOf('async skyMaterial'), scene.indexOf('ascentFrame(o)'))),
+check(/A\.sky/.test(scene) && /Math\.sqrt\(2 \* 6378/.test(scene) && /skyFade/.test(scene) && /logdepthbuf_vertex/.test(scene) && !/depthTest: false/.test(scene.slice(scene.indexOf('async skyMaterial'), scene.indexOf('durum(o)'))),
   'gökyüzü: Preetham (three Sky), Güneş konumuna göre renk, irtifayla sönüm; ufkun ötesinde derinlik testli kubbe (log derinlik)');
-check(/propagate\(d, dt\)/.test(ap) && /atmosphere\(alt\)\.rho/.test(ap) && /debris\.push/.test(ap) && /applyAscent/.test(scene), 'ayrılan kademeler: ayrılma anındaki durumdan balistik (çekim + sürüklenme), takla atarak düşer');
+check(/propagate\(d, dt\)/.test(ap) && /atmosphere\(alt\)\.rho/.test(ap) && /debris\.push/.test(ap) && /this\.kalkis\.yerlestir\(rel\)/.test(scene), 'ayrılan kademeler: ayrılma anındaki durumdan balistik (çekim + sürüklenme), takla atarak düşer');
 // ayrılan kademe kalkıştan sonra yeniden belirmez: parça kimlikleri tekil (silinen parçanın kimliği yeni ayrılmaya geçmez) ve parçalar gerçek zaman ölçeğinde uçar
 // (canlandırma süresi T gerçek giriş süresinden farklı olsa da: SLS 496 s / tasarım T) — kademe aracın altında kalır, tepesinden sonra düşer, bir daha yükselmez
 check(/id: \+\+this\.debId/.test(ap) && !/id: this\.debris\.length/.test(ap) && /propagate\(d, dts \* k0\)/.test(ap) && /c \/ k0 \+ back\[k\]/.test(ap), 'ayrılan parçalar: tekil artan kimlik, gerçek zaman ölçeğinde balistik');
@@ -121,8 +124,8 @@ for (const id of ['GENEL', 'SATURN_V', 'F9', 'VULCAN']) {
 }
 // "Kalkışı izle" yeniden basılınca çift başlamaz: oynatıcı yüklenirken ikinci başlatmayı, sahne de yerini yeni çağrı alan kurulumu yok sayar; beklemeler sahneye dokunmadan önce
 {
-  const av = viewSrc(), iGen = av.indexOf('if (gen !== this._ascGen) return false;'), iAdd = av.indexOf('veh.add(L.root)'), body = av.slice(iGen, av.indexOf('setAscentWeather(c)'));
-  check(/this\.active \|\| this\.starting/.test(ap) && /finally \{ this\.starting = null;/.test(ap) && iGen > 0 && iAdd > iGen && !/\bawait\b/.test(body) && /delete this\._lvCache\[k\]/.test(av) && /btn\.disabled = true/.test(app),
+  const av = viewSrc(), iGen = av.indexOf('if (gen !== this.cagri) return false;'), iAdd = av.indexOf('this.arac.roketTak(L.root)'), body = av.slice(iGen, av.indexOf('  hava(c)'));
+  check(/this\.active \|\| this\.starting/.test(ap) && /finally \{ this\.starting = null;/.test(ap) && iGen > 0 && iAdd > iGen && !/\bawait\b/.test(body) && /delete this\.onbellek\[k\]/.test(av) && /btn\.disabled = true/.test(app),
     'kalkış kurulumu: çift başlatma korumalı (oynatıcı + sahne çağrı kimliği + düğme), yüklenemeyen model önbellekte kalmaz, Saturn V modeli gelmezse genel roket');
 }
 console.log(ok ? 'TAMAM' : 'HATA'); process.exit(ok ? 0 : 1);

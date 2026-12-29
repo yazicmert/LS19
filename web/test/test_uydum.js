@@ -1,7 +1,7 @@
 // Kendi uydum: model okuma, ölçek, düşmanca dosyalar, saklama ve ayrılma (Node 20+): cd web && node test/test_uydum.js
-//  1) agcoz.js: STL (ikili, renkli, metin) ve OBJ ağı three.js'in kendi yükleyicileriyle aynı; bozuk ve dev dosyalar bellek ayrılmadan reddedilir
-//  2) usermodel.js: dönük parçada gerçek boy; GLB'nin ışığı sahneye girmez; döngülü/derin düğüm, çok parça, dev doku reddedilir; indirme sınırı
-//  3) stepworker.js: gerçek STEP dosyaları gerçek dönüştürücüyle; renk başına tek ağ, alan ve renkler korunur
+//  1) arac3b/agcoz.js: STL (ikili, renkli, metin) ve OBJ ağı three.js'in kendi yükleyicileriyle aynı; bozuk ve dev dosyalar bellek ayrılmadan reddedilir
+//  2) arac3b/kullanici.js: dönük parçada gerçek boy; GLB'nin ışığı sahneye girmez; döngülü/derin düğüm, çok parça, dev doku reddedilir; indirme sınırı
+//  3) stepwork.js: gerçek STEP dosyaları gerçek dönüştürücüyle; renk başına tek ağ, alan ve renkler korunur
 //  4) usersat.js: üst üste gelen değişiklikler birbirini ezmez, silinen model geri gelmez, ad kod noktasıyla kesilir, bozuk zip
 //  5) ayrılma: konum ayrılma anına bağlı (kare aralığından bağımsız); Clohessy–Wiltshire doğrusal olmayan iki cisim tümleviyle uyumlu
 import fs from 'node:fs';
@@ -27,7 +27,7 @@ const uyari = console.warn; console.warn = () => {};
   };
   globalThis.indexedDB = { open: () => { const r = {}; setTimeout(() => { r.result = { transaction: tx, close() {} }; r.onsuccess(); }, 1); return r; } };
 }
-const THREE = await import('../lib/three.module.js'), M = await import('../js/usermodel.js'), U = await import('../js/usersat.js'), A = await import('../js/agcoz.js');
+const THREE = await import('../lib/three.module.js'), M = await import('../js/arac3b/kullanici.js'), U = await import('../js/usersat.js'), A = await import('../js/arac3b/agcoz.js');
 const { STLLoader } = await import('../lib/addons/loaders/STLLoader.js'), { OBJLoader } = await import('../lib/addons/loaders/OBJLoader.js');
 const metin = (s) => new TextEncoder().encode(s).buffer;
 const fark = (a, b) => { if (a.length !== b.length) return Infinity; let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
@@ -102,10 +102,10 @@ const enUzun = (kap) => { kap.updateMatrixWorld(true); const b = [Infinity, Infi
 // ---------------------------------------------------------------- 3) STEP
 const occtK = new URL('../lib/occt/occt-import-js.js', import.meta.url), ornek = new URL('../../node_modules/occt-import-js/test/testfiles/', import.meta.url);
 if (fs.existsSync(occtK) && fs.existsSync(ornek)) {
-  const kaynak = fs.readFileSync(new URL('../js/stepworker.js', import.meta.url), 'utf8');
+  const kaynak = fs.readFileSync(new URL('../js/arac3b/stepwork.js', import.meta.url), 'utf8');
   const wasm = fs.readFileSync(new URL('../lib/occt/occt-import-js.wasm', import.meta.url)), fabrika = vm.runInThisContext(`(function (module, exports, require, __dirname, __filename) { ${fs.readFileSync(occtK, 'utf8')}; return occtimportjs; })`)({}, {}, createRequire(import.meta.url), '', '');
   let ham = null, gelen = null; const cev = await fabrika({ wasmBinary: wasm });
-  const is = { location: { href: 'http://yerel/js/stepworker.js' }, importScripts() {}, occtimportjs: async () => ({ ReadFile: (...a) => (ham = cev.ReadFile(...a)) }), postMessage: (m) => { gelen = m; } };
+  const is = { location: { href: 'http://yerel/js/arac3b/stepwork.js' }, importScripts() {}, occtimportjs: async () => ({ ReadFile: (...a) => (ham = cev.ReadFile(...a)) }), postMessage: (m) => { gelen = m; } };
   vm.runInThisContext(`(function (self) { ${kaynak} })`)(is);
   const oku = async (f, bicim = 'step') => { const b = f instanceof Uint8Array ? f : fs.readFileSync(new URL(f, ornek)); await is.onmessage({ data: { bicim, buf: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) } }); return gelen; };
   const alan = (P, ix, a = 0, b = ix.length / 3) => { let t = 0; for (let i = 3 * a; i < 3 * b; i += 3) { const p = [0, 1, 2].map((k) => [0, 1, 2].map((e) => P[3 * ix[i + k] + e])), u = p[1].map((x, e) => x - p[0][e]), w = p[2].map((x, e) => x - p[0][e]); t += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; } return t; };

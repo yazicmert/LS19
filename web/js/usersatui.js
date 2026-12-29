@@ -1,7 +1,6 @@
 // Yapımcı masası, "Uydum" sekmesi: kullanıcı kendi uydusunun 3B modelini ya da CAD çıktısını (GLB, STL, OBJ) ekler.
 // Yüklemeden önce kullanım şartı onaylanmalı (dosya düğmesi ve bırakma alanı o zamana dek kapalı). Model eklenince: dönen önizleme, ad, boy, renk, fragmanda aç/kapa, değiştir, kaldır.
-// Kullanıcı metni yalnız textContent/value ile yazılır. Önizleme three.js'i yalnız bu sekme açılınca yükler (usermodel.js).
-import { KareHizi } from './karehizi.js';
+// Kullanıcı metni yalnız textContent/value ile yazılır. Önizleme three.js'i yalnız bu sekme açılınca yükler (arac3b/kullanici.js).
 import { SART_METNI, SART_SURUM, SINIR, RENKLER, BICIMLER, KALDIRMA, uydum, uydumKayit, uydumYukle, uydumGuncelle, uydumSil, uydumArsivle, arsivDurumu } from './usersat.js';
 import { translateText, LOC } from './i18n.js';
 
@@ -152,25 +151,13 @@ export class SatPane {
   async startView(cv) {
     const no = ++this.no, gecerli = () => this.no === no && cv.isConnected; this.acilan = true;
     try {
-      let M, THREE;
-      try { [M, THREE] = await Promise.all([import('./usermodel.js'), import('three')]); } catch (e) { if (gecerli()) cv.replaceWith(el('p', 'pd-note', 'Önizleme bu pencerede açılamadı.')); return; }
+      let M;
+      try { M = await import('./arac3b/kullanici.js'); } catch (e) { if (gecerli()) cv.replaceWith(el('p', 'pd-note', 'Önizleme bu pencerede açılamadı.')); return; }
       const r = await uydumKayit(); if (!r || !gecerli()) return;
       let model; try { model = (await M.uydumModel(r)).g; } catch (e) { return; }
       if (!gecerli()) { M.modelBirak(model); return; }
-      let ren; try { ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { M.modelBirak(model); return; }
-      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
-      scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x1a1c22, 0.9)); const sun = new THREE.DirectionalLight(0xfff4e2, 2.6); sun.position.set(3, 2, 4); scene.add(sun);
-      M.modelBoya(model, r.renk); const obj = M.modelOlcekle(model, 2, 1); scene.add(obj);              // önizleme: en uzun kenar 2 birim
-      cam.position.set(0, 0.9, 4.2); cam.lookAt(0, 0, 0);
-      let raf = 0, a = 0.6, once = 0; const hiz = new KareHizi(), oran = Math.min(devicePixelRatio, 2), az = matchMedia('(prefers-reduced-motion: reduce)'); ren.setPixelRatio(oran);
-      const ciz = (t = performance.now()) => {
-        raf = requestAnimationFrame(ciz); if (document.hidden || !hiz.ciz(t, 'sakin')) return;
-        const dt = Math.min(0.1, (t - once) / 1000); once = t;
-        const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.floor(w * oran) || cv.height !== Math.floor(h * oran)) { ren.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }
-        if (!az.matches) a += 0.36 * dt; obj.rotation.y = a; ren.render(scene, cam);
-      };
-      ciz();
-      this.view = { stop: () => { cancelAnimationFrame(raf); M.modelBirak(obj); ren.dispose(); ren.forceContextLoss(); }, renk: (c) => M.modelBoya(model, c) };
+      M.modelBoya(model, r.renk);
+      try { this.view = new M.Onizleme(cv, model); } catch (e) { M.modelBirak(model); }                       // WebGL yok
     } finally { if (this.no === no) this.acilan = false; }
   }
   stopView() { this.no++; this.acilan = false; if (this.view) { this.view.stop(); this.view = null; } }

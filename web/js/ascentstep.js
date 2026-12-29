@@ -1,5 +1,5 @@
 // Kalkışın kare hesabı (ascentplay.js'ten ayrıldı; AscentPlayer'a karıştırılır): yol üstündeki durum, ayrılan kademelerin balistiği, rampa çerçevesi, çekim ve hız seçimi,
-// yayın bandının ve göstergenin değerleri. Sahneye ascentFrame (ascentframe.js) ile gider.
+// yayın bandının ve göstergenin değerleri. Sahneye Kalkis.durum (kalkis3b/kare.js) ile gider.
 import { fmtMet } from './ascent.js';
 import { atmosphere, massState, sampleAt } from './ascentsim.js';
 import { qMul } from './attitude.js';
@@ -76,7 +76,7 @@ export class AscentStep {
     const hG = Math.max(0, ellipsoidAlt(s.r, this.E.earthIcrfToItrf(this.t)[2])), vRel = yereGoreHiz(s), X = this.ascX(s, real, met, hG, vRel);
     this.updTele(real, met, hG, vRel, this.asamaAdi(real, met), shot, X);
     const { sunUp, sunDir } = this.gunes(s), prop = (this.A.props || [])[Math.max(0, s.stage ?? 0)];
-    this.world.ascentFrame({ cut: yigin.cut, hidden: yigin.hidden, thr, h: s.h, pAmb: atmosphere(s.h).p, sunUp, prop, shot, met: real, dtFlight: dts * k0, q: s.q || 0, sunDir,
+    this.world.kalkis.durum({ cut: yigin.cut, hidden: yigin.hidden, thr, h: s.h, pAmb: atmosphere(s.h).p, sunUp, prop, shot, met: real, dtFlight: dts * k0, q: s.q || 0, sunDir,
       pad, debris: this.debris.map((d) => this.parcaCizimi(d)) });
     this.duyurular(real, yigin.last);
     this.durumYazisi(this.durumMetni(s, real, met, hG, yigin.last, Math.abs(k0 - 1) > 0.005));

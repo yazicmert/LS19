@@ -11,7 +11,7 @@ export const SART_METNI = [
   'Fragman bir görselleştirmedir; gerçek bir fırlatma, yörünge ya da uydu kaydı oluşturmaz.',
 ];
 export const SINIR = { bayt: 40e6, zip: 120e6, kayit: 64e3, ucgen: 1.5e6, boyMin: 0.1, boyMax: 120, ad: 40 };
-// uzantı → { ad, tür (arşivde içerik türü), cad (STEP/IGES: occt-import-js ile üçgenlenir, web/js/stepworker.js) }. Sıra: zip içinde tercih sırası.
+// uzantı → { ad, tür (arşivde içerik türü), cad (STEP/IGES: occt-import-js ile üçgenlenir, web/js/arac3b/stepwork.js) }. Sıra: zip içinde tercih sırası.
 export const BICIMLER = {
   step: { ad: 'STEP', tur: 'model/step', cad: true },
   iges: { ad: 'IGES', tur: 'model/iges', cad: true },

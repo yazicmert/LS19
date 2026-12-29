@@ -20,7 +20,7 @@ export const WX_SOURCES = [
   { t: '45. Hava Filosu — fırlatma tahminleri (ör. Falcon 9 Starlink 6-92)', u: 'https://45thweathersquadron.nebula.spaceforce.mil/assets/LaunchForecasts/Falcon%209%20Starlink%206-92%20L-2%20Forecast%20-%207%20Dec%20Launch.pdf' },
   { t: 'Hava verisi: Open-Meteo.com (CC BY 4.0)', u: 'https://open-meteo.com/' },
 ];
-// cloud_cover_low/mid/high ve visibility: kalkış canlandırmasının bulut katmanları ve pusu (clouds.js)
+// cloud_cover_low/mid/high ve visibility: kalkış canlandırmasının bulut katmanları ve pusu (kalkis3b/bulut.js)
 export const HOURLY = ['temperature_2m', 'precipitation', 'precipitation_probability', 'weather_code', 'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility', 'wind_speed_10m', 'wind_gusts_10m', 'wind_speed_120m', 'cape', 'wind_speed_250hPa'];
 const FORECAST_DAYS = 16, PAST_DAYS = 92;
 const DAY = 86400000, API = 'https://api.open-meteo.com/v1/forecast?';
@@ -103,7 +103,7 @@ async function sor(url, bit, nowMs, fetchFn) {
   }
   try { return { data: await c.p }; } catch (e) { return { why: e.message === '429' ? KOTA_WHY : 'Open-Meteo: ' + hataMetni(e).slice(0, 80) }; }
 }
-// bir yerin şu anki havası (yerden bakış, gozlemyeri.js): { h: anlık değerler (clouds.js cloudState adlarıyla), tz: yerin saat dilimi } | { why }.
+// bir yerin şu anki havası (yerden bakış, kalkis3b/gozlem.js): { h: anlık değerler (kalkis3b/bulut.js cloudState adlarıyla), tz: yerin saat dilimi } | { why }.
 // Konum ~1 km'ye yuvarlanarak sorulur: hava modeli zaten daha kaba, ziyaretçinin tam yeri gitmez. Yağış ölçüm aralığından saatliğe çevrilir
 const ANLIK = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility', 'precipitation', 'temperature_2m'];
 export async function canliHava(lat, lon, { nowMs = Date.now(), fetchFn = (u) => fetch(u) } = {}) {

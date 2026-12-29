@@ -38,7 +38,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
 
 // ---------------------------------------------------------------- 3) vektör karo
 {
-  const { geomRings, decodeTile } = await import('../js/mvt.js');
+  const { geomRings, decodeTile } = await import('../js/kalkis3b/mvt.js');
   const t0 = performance.now(), e1 = hata(() => geomRings([9, 2, 2, 0x1fffffff * 8 + 2, 4, 4]));
   check('bozuk karo: kalan parametreden büyük komut sayısı hemen hata verir (sekme kilitlenmez)', /kesik/.test(e1 || '') && performance.now() - t0 < 200, e1);
   check('LineTo başlangıç noktası olmadan ve bilinmeyen komut hata verir', !!hata(() => geomRings([(1 << 3) | 2, 2, 2])) && !!hata(() => geomRings([(1 << 3) | 5, 2])));
@@ -48,7 +48,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
 
 // ---------------------------------------------------------------- 4) kullanıcı modeli (GLB)
 {
-  const U = await import('../js/usermodel.js'), THREE = await import('three');
+  const U = await import('../js/arac3b/kullanici.js'), THREE = await import('three');
   const glb = (j, bin = null) => {
     let s = JSON.stringify(j); while (s.length % 4) s += ' ';
     const J = Buffer.from(s), h = Buffer.alloc(20); h.writeUInt32LE(0x46546c67, 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(20 + J.length + (bin ? 8 + bin.length : 0), 8); h.writeUInt32LE(J.length, 12); h.writeUInt32LE(0x4e4f534a, 16);
@@ -83,7 +83,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   check('bekleme dolunca yeniden denenir; ileti yinelenmez', istek === 2 && ev.join() === 'start,error', ev.join());
   await tara(1e6); await tara(0.01);
   check('uzaklaşıp yeniden yaklaşınca hemen yeniden denenir', istek === 3);
-  s.hata.get(key).t = 0; (await import('../js/modeldoku.js')).modelci.ac = async () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()); globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3])); await tara(0.01); await an(10);
+  s.hata.get(key).t = 0; (await import('../js/temel3b/model.js')).modelci.ac = async () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()); globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3])); await tara(0.01); await an(10);
   check('ağ dönünce model çizilir ve hata kaydı silinir', s.active('e1') && !s.hata.size);
   const gn = performance.now; let ileri = 0; performance.now = () => gn.call(performance) + ileri; s.hideAll(); const once = s.cache.size; ileri = 61e3; s.hideAll(); performance.now = gn;
   check('uydular bir dakika çizilmezse model şablonları bellekten atılır', once === 1 && s.cache.size === 0);
@@ -93,7 +93,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
 // ---------------------------------------------------------------- 6) sahne: dokular, modeller, arazi, mevsim, ekran yoğunluğu
 {
   sahteSayfa({ search: '' });
-  const THREE = await import('three'), { World, MODEL_PLACE } = await import('../js/scene.js'), P = World.prototype;
+  const THREE = await import('three'), { World } = await import('../js/scene.js'), { Arac } = await import('../js/arac3b/index.js'), P = World.prototype;
   const doku = (id) => ({ id, userData: { size: [8, 4] }, dispose() { this.atildi = true; } });
   const mat = { map: null, color: new THREE.Color(), needsUpdate: false };
   const w = Object.assign(Object.create(P), { stars: { material: mat }, scene: { traverse(f) { f({ material: mat }); } }, texKat: {},
@@ -105,28 +105,28 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   check('tam dokudan sonra gelen küçük doku uygulanmaz ve GPU\'dan atılır', mat.map === tam && gec.atildi && !tam.atildi);
   w.texKat = { mcol: 2 }; check('eksikDoku: istenen kata ulaşmamış dokular; tam doku gelmediyse küçüğü yine istenir', w.eksikDoku(['mcol', 'mnorm', 'mh'], 1).map((s) => s.key).join() === 'mnorm,mh');
   // modeller: biri inmezse yalnız o yeniden istenir ve yerine geçer
-  const m = Object.assign(Object.create(P), { modelsDeferred: true, modelVar: {}, place: JSON.parse(JSON.stringify(MODEL_PLACE)), debrisMeshes: new Map(), scene: { remove() {} }, warm() {} });
-  m.landerModel = m.prepModel(null, 'lander'); m.stageModel = m.prepModel(null, 'stage'); m.orbModel = m.prepModel(null, 'orb'); m.orbStage = m.orbModel.clone(); m.stackStage = m.stageModel.clone(); m.stageKey = 'sivb';
+  const m = new Arac(new THREE.Scene()); m.kur();
   const parca = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial())); return g; }, istenen = [];
-  let ag = false; m.fetchModels = async (k) => { istenen.push(k.join('+')); return Object.fromEntries(k.filter((x) => ag || x === 'stage').map((x) => [x, parca()])); };
-  await m.startModels(); const yuva = (g) => g.children.find((c) => c.userData.modelSlot), cizim = yuva(m.orbModel);
-  ag = true; const tamam = await m.modelGetir();
+  let ag = false; m.indir = async (k) => { istenen.push(k.join('+')); return Object.fromEntries(k.filter((x) => ag || x === 'stage').map((x) => [x, parca()])); };
+  await m.modelleriBaslat(); const yuva = (g) => g.children.find((c) => c.userData.modelSlot), cizim = yuva(m.yorungeSablonu);
+  ag = true; const tamam = await m.eksikleriGetir();
   check('modeller: inmeyen tür ayrıca yeniden istenir; Ay yörünge kademesi önce çizimle, sonra modelle kurulur; iniş aracı yer tutucudan çıkar',
-    tamam && istenen.join(' ') === 'lander+stage+orb lander+orb' && cizim.children.length > 3 && yuva(m.orbModel) !== cizim && !yuva(m.landerModel).userData.yerTutucu && !m.modelsPending, istenen.join(' '));
+    tamam && istenen.join(' ') === 'lander+stage+orb lander+orb' && cizim.children.length > 3 && yuva(m.yorungeSablonu) !== cizim && !yuva(m.inis).userData.yerTutucu && !m.yolda, istenen.join(' '));
   // iniş arazisi: veri inmezse aynı yer yeniden istenebilir
   const { siteOf, LUNAR_SITES } = await import('../js/moonsite.js'), yer = siteOf(Object.keys(LUNAR_SITES)[1]), gf = globalThis.fetch;
   let dem = 0; globalThis.fetch = async () => { dem++; return new Response('', { status: 503 }); };
-  const a = Object.assign(Object.create(P), { terrain: { visible: true, geometry: null, material: {} }, terrainSeq: 0, terrainJob: 0, moonSite: null, siteImage: { birak() {} }, labels: {}, moonU: { siteDir: { value: new THREE.Vector3() }, holeCos: { value: 0 } } });
-  await a.setMoonSite(yer); const n1 = dem; await a.setMoonSite(yer); const n2 = dem;
-  a.terrainReady = true; await a.setMoonSite(yer);
+  const { InisArazisi, CanliDunya } = await import('../js/yuzey3b/index.js');
+  const a = Object.assign(new InisArazisi(null, 1737.4), { ag: { visible: true, geometry: null, material: {} }, site: {}, goruntu: { birak() {} }, mu: { siteDir: { value: new THREE.Vector3() }, holeCos: { value: 0 } } });
+  await a.yerSec(yer); const n1 = dem; await a.yerSec(yer); const n2 = dem;
+  a.hazir = true; await a.yerSec(yer);
   check('iniş arazisi inmediyse aynı yerin yeni görevi yeniden ister; hazırsa istemez', n1 === 1 && n2 === 2 && dem === 2, `${n1},${n2},${dem}`);
   globalThis.fetch = gf;
   // mevsim: iş parçacığı düşünce kapatılır ve dönem "yüklü" kalmaz
   const isciler = []; globalThis.Worker = class { constructor() { isciler.push(this); } postMessage() { queueMicrotask(() => this.onerror({})); } terminate() { this.bitti = true; } };
-  const h = await hataA(() => P.seasonRatio.call({}, [], new Uint8Array(4)));
+  const h = await hataA(() => CanliDunya.prototype.seasonRatio.call({}, [], new Uint8Array(4)));
   check('mevsim: hata veren iş parçacığı kapatılır', h === 'mevsim' && isciler[0].bitti); delete globalThis.Worker;
-  const M = await import('../js/mevsim.js'); globalThis.fetch = async () => { throw new Error('ağ'); };
-  const z = Object.assign(Object.create(P), { seasonBase: () => null }); globalThis.location = { search: '' }; const r = await z.setSeason(Date.UTC(2026, 5, 1));
+  const M = await import('../js/yuzey3b/mevsim.js'); globalThis.fetch = async () => { throw new Error('ağ'); };
+  const z = Object.assign(new CanliDunya(null), { seasonBase: () => null }); globalThis.location = { search: '' }; const r = await z.setSeason(Date.UTC(2026, 5, 1));
   check('mevsim: başarısız dönem "yüklü" sayılmaz, sonraki görevde yeniden denenir', r === false && z.seasonKey === null && M.mevsimDonemleri(Date.UTC(2026, 5, 1)).length > 0); globalThis.fetch = gf;
   // ekran yoğunluğu
   globalThis.window.devicePixelRatio = 1; const d = Object.create(P); d.prMax = 0; const ilk = d.syncDpr(); d._pr0 = 0.75; globalThis.window.devicePixelRatio = 3; const deg = d.syncDpr();

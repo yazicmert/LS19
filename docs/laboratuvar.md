@@ -166,11 +166,11 @@ Motor tarafı:
 
 Kalkış canlandırması önceden şunları bekliyordu: roket modeli (Saturn V GLB; SLS için ayrıca Mobile Launcher GLB), gökyüzü gölgelendiricisi, ardından rampa çevresinin uydu görüntüsü, kabartması ve OSM binaları. Ölçüm (yazılım çizimi): Saturn V ile "Kalkış" düğmesinden roketin rampada görünmesine **7,4 sn**.
 
-Şimdi bunlar önceden, görünmez bir grupta hazırlanıyor (`ascentview.js` › `preloadAscent`):
+Şimdi bunlar önceden, görünmez bir grupta hazırlanıyor (`kalkis3b/yukle.js` › `onYukle`):
 - brifingin roket adımında, seçilen roket ve rampası için;
 - her görev hazır olunca, boşta; veri tasarrufu açıksa yapılmaz.
 
-`setAscent` aynı rampa için hazır grubu sahneye taşır; indirme ve çözme yapılmaz. Kalkış tanımı tek yerde üretilir (`ascentplay.js` › `ascentSpec`), böylece ön yükleme ile kalkış birebir eşleşir. Ölçüm: **0,07 sn**. Başka bir roket ya da rampa seçilince eski ön yükleme bırakılır.
+`kur` aynı rampa için hazır grubu sahneye taşır; indirme ve çözme yapılmaz. Kalkış tanımı tek yerde üretilir (`ascentplay.js` › `ascentSpec`), böylece ön yükleme ile kalkış birebir eşleşir. Ölçüm: **0,07 sn**. Başka bir roket ya da rampa seçilince eski ön yükleme bırakılır.
 
 Testler: `web/test/test_brifing.js`.
 

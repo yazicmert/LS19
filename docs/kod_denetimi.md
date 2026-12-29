@@ -50,7 +50,7 @@ Sonuç:
 ## 4. Bilinçli olarak dokunulmayanlar
 
 - **Özel entegratör döngüleri** (engine, ephem, deflect): her biri farklı bir yapıya göre (r/v ayrık, FSAL, 42 boyutlu STM) en iyilenmiş. Genel döngüye çevirmek görevin sıcak yolunu yavaşlatır.
-- **`terraingen.js` ↔ `test/fixtures/terrain_ref.js`:** jscpd'nin en büyük klonu. Bilerek bırakıldı: test, üretim kodunu eski başvuru kopyasıyla karşılaştırıyor (test kâhini).
+- **`yuzey3b/araziuret.js` ↔ `test/fixtures/terrain_ref.js`:** jscpd'nin en büyük klonu. Bilerek bırakıldı: test, üretim kodunu eski başvuru kopyasıyla karşılaştırıyor (test kâhini).
 - **`scripts/*.py`:** Blender sürümünün Python kaynakları. JavaScript motorunun başvurusu (`ref_engine.json` bunlardan üretildi); site tarafından kullanılmıyor.
 - **`impact.js` R = 6378,135 km:** SGP4'ün WGS-72 değeri. Bilinçli olarak farklı.
 - **İç kullanımda olan ama gereksiz yere dışa aktarılan ~90 ad:** zararsız. Davranış kazancı yok, yalnız gürültü azalır. Ayrı bir küçük temizlik olarak bırakıldı.
@@ -68,7 +68,7 @@ Sonuç:
 | `scene.js` | 677 | `World`: kurulum, yükleme, araç ve kademe modelleri, kare güncellemesi, çizgiler, sinematik kip |
 | `gezegen3b/bodyshaders.js` | 151 | Dünya, Ay ve atmosfer gölgelendiricileri |
 | `scenegeom.js` | ~85 | küre geometrisi, yönelim matrisleri, ışıltı/halka dokuları, konik örnekleme, `mixin` |
-| `ascentview.js` | 218 | kalkış sahnesi: roket, rampa, gökyüzü, alev ışığı, bulut, ayrılan kademeler, yayın kamerası |
+| `kalkis3b/kalkis.js` | 218 | kalkış sahnesi: roket, rampa, gökyüzü, alev ışığı, bulut, ayrılan kademeler, yayın kamerası |
 | `camerarig.js` | 134 | kamera kiplerinin pozları, yumuşak geçiş, otomatik kamera |
 | `skyview.js` | 181 | Canlı Gökyüzü, gezegenler, Dünya–Ay kütle merkezi, gezegen seçme |
 | `surfaceview.js` | 70 | yüzey karo katmanları, kaplama düğmesi, iniş arazisi yerleşimi |
@@ -124,7 +124,7 @@ Klavye kısayolları `app.js`'te kaldı (uygulama çapında komut haritası).
   - `ascentsim.solve3`: dördüncü bir Gauss çözücü, hiç çağrılmıyordu.
   - `design.js`'teki `STRICT_PERIGEE`: atanıyor ama hiç okunmuyordu.
   - `cinema.js`'teki `… ? tau : tau` ifadesi: anlamsızdı.
-  - `post.js`: kullanılmayan `RenderPass` içe aktarması.
+  - `etki3b/film.js`: kullanılmayan `RenderPass` içe aktarması.
   - Kullanılmayan yerel değişkenler: `worker.js` `LIVE`, `deflect.js` `st`, `halo.js` `fa`/`fb` ve diğerleri.
 - **`conic.js`:** Node denetimi `globalThis.process?.versions?.node` biçimine geçti.
 - **Testler ve araçlar:** kullanılmayan bağlar `_` önekiyle işaretlendi. Test mantığı değişmedi; yan etkili çağrılar korundu.
@@ -150,7 +150,7 @@ Aynı araçlar güncel main'de baştan çalıştırıldı.
 - `earth.js`'teki kendi `mm` kopyası → `vec3.mm`.
 - Görev ve Canlı Gökyüzü kare yerleşimi (kamera, Güneş, Dünya/Ay, yüzey, arazi) → `World.placeFrame`.
 - Ay yolu → `World.drawMoonPath`.
-- Üç katmandaki aynı ekran etiketi yerleştirici → `screenlabel.js`.
+- Üç katmandaki aynı ekran etiketi yerleştirici → `temel3b/isaret.js`.
 - `$` (10 dosyada) ve `mk` (5 dosyada) DOM yardımcıları → `uiutil.js`.
 - `design.js`'teki iki kez yazılmış yükseltme zinciri denetimi → `raiseChainFor`.
 

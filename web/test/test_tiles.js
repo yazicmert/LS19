@@ -1,4 +1,4 @@
-// Parça akışının akıcılığı (tiles.js) ve uyarlanır çözünürlükle bağlantısı (Node 20+): cd web && node test/test_tiles.js
+// Parça akışının akıcılığı (yuzey3b/karo.js) ve uyarlanır çözünürlükle bağlantısı (Node 20+): cd web && node test/test_tiles.js
 //  1) parentXf: çocuk parçanın uvT'si atanın uvT'sinde aynı boylam/enleme düşer (geçişte ata dokusu doğru yerden örneklenir), tüm şemalarda
 //  2) promote: kare bütçesi korunur; aynı atanın kardeşleri birlikte açılır (yamalı görüntü yok), bütçe en çok 3 aşılır
 //  3) perfgov: busy karelerde ölçüm yapılmaz (akış takılması çözünürlüğü düşürmez); floorRatio tabanı (2 → 1,5)
@@ -11,7 +11,7 @@ import { sceneSrc, tilesSrc } from './scenesrc.js';
 import { appSrc } from './appsrc.js';
 register('./importmap_loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { TileLayer, parentXf, FADE_MS, merkezEnlem, shellLift, RELEASE_MS, TIMEOUT_MS } = await import('../js/tiles.js');
+const { TileLayer, parentXf, FADE_MS, merkezEnlem, shellLift, RELEASE_MS, TIMEOUT_MS } = await import('../js/yuzey3b/karo.js');
 const { ecfFromGeodetic, WGS84_F } = await import('../js/geo.js');
 const { PixelGovernor, floorRatio } = await import('../js/perfgov.js');
 
@@ -68,7 +68,7 @@ for (const [scheme, ts, minZ] of [['gibs', 512, 3], ['eq', 256, 4]]) {
   check('Dünya ve Ay gölgelendiricileri geçiş değişkenlerini bildirir', decl === 2);
   check('taban malzemeler (eu, mu) varsayılanları taşır (eksik uniform çizimi bozmasın)', (sc.match(/pHas: \{ value: 0 \}, tileFade: \{ value: 1 \}/g) || []).length === 2);
   check('kaplama katmanları (Landsat, HLS, Kaguya) overlay: atası yoksa saydamlıkla belirir', (sc.match(/overlay: true/g) || []).length === 3);
-  check('app.js: taban floorRatio, busy bilgisi governor\'a gider', /min: floorRatio\(world\.prMax\)/.test(app) && /gov\.tick\(dtMs, now, !!world\.tilesBusy \|\| kareHizi\.seyrek\)/.test(app) && /this\.tilesBusy = busy/.test(sc));
+  check('app.js: taban floorRatio, busy bilgisi governor\'a gider', /min: floorRatio\(world\.prMax\)/.test(app) && /gov\.tick\(dtMs, now, !!world\.tilesBusy \|\| kareHizi\.seyrek\)/.test(app) && /this\.tilesBusy = this\.yuzey\.mesgul/.test(sc));
 }
 
 // ---------------------------------------------------------------- 5) yer: harita enlemi, kabuklar, kapsam
@@ -81,7 +81,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
     const q = E2 / (2 - E2), z = Math.sin(g * D2R), s2 = 2 * z * Math.cos(g * D2R); wv = Math.max(wv, Math.abs(g * D2R + q * s2 * (1 + q * (1 - 2 * z * z)) - la * D2R) * R * 1000); }      // VS_BODY'nin serisi
   check('jeodezik → yer merkezli enlem WGS-84 noktasıyla aynı; gölgelendiricinin ters serisi 1 m içinde', w < 1e-12 && wv < 1, `${w.toExponential(1)}°, ${wv.toFixed(2)} m`);
   const sh = sceneSrc();
-  check('taban küre aynı düzeltmeyi uygular (yoksa rampa ve istasyonlar haritada 20 km kayar)', /vUv = vec2\(uv\.x, uv\.y \+ q \* s2 \* \(1\.0 \+ q \* \(1\.0 - 2\.0 \* dir\.z \* dir\.z\)\) \/ PI\);/.test(sh) && /useHeight: \{ value: 0 \}, e2: \{ value: EARTH_E2 \}/.test(sh) && /e2: \{ value: 0 \}/.test(sh));
+  check('taban küre aynı düzeltmeyi uygular (yoksa rampa ve istasyonlar haritada 20 km kayar)', /vUv = vec2\(uv\.x, uv\.y \+ q \* s2 \* \(1\.0 \+ q \* \(1\.0 - 2\.0 \* dir\.z \* dir\.z\)\) \/ PI\);/.test(sh) && /useHeight: \{ value: 0 \}, e2: \{ value: e2 \}/.test(sh) && /new Dunya\(S, \{ [^\n]*e2: EARTH_E2/.test(sh) && /e2: \{ value: 0 \}/.test(sh));
   // LC-39A'yı içeren z7 parçasında, uvT'nin gösterdiği enlem/boylamda duran köşe yönü = rampanın yönü (en yakın köşe çevresinde doğrusal ara değer)
   const L = dunya(), la = 28.60839, lo = -80.60433, n = L.node(7, Math.floor((lo + 180) / 2.25), Math.floor((90 - la) / 2.25)), g = L.geometry(n), P = g.getAttribute('position'), T = g.getAttribute('uvT'), N = Math.sqrt(P.count) - 1;
   const fu = (lo - n.lon0) / n.span * N, fv = (n.lat1 - la) / n.span * N, i = Math.floor(fv), j = Math.floor(fu), a = fu - j, b = fv - i, at = (A, k) => { const o = i * (N + 1) + j, f = (q) => [A.getX(q), A.getY(q), A.getZ ? A.getZ(q) : 0][k]; return (f(o) * (1 - a) + f(o + 1) * a) * (1 - b) + (f(o + N + 1) * (1 - a) + f(o + N + 2) * a) * b; };
@@ -146,7 +146,7 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   kip = 'asili'; L = kat(); await kos(L, TIMEOUT_MS / 1000 - 1, sabit); const as = L.loading.size; kip = 'ok'; await kos(L, 60, sabit);
   check('yanıt vermeyen istek yuvayı tutup kalmaz: süre dolunca bırakılır, katman toparlanır', as === 16 && L.stats.drawn > 10, `asılı ${as}, sonra çizilen ${L.stats.drawn}`);
   performance.now = eski;
-  const silinen = (rd('../js/padground.js').match(/caches\.delete\('([^']+)'\)/) || [])[1], ad = (tilesSrc().match(/CACHE_NAME = '([^']+)'/) || [])[1];
+  const silinen = (rd('../js/kalkis3b/zemin.js').match(/caches\.delete\('([^']+)'\)/) || [])[1], ad = (tilesSrc().match(/CACHE_NAME = '([^']+)'/) || [])[1];
   check('önbellek adı: kalkış zemini yüzey parçalarının önbelleğini silmez', silinen && ad && silinen !== ad, `${ad} ≠ ${silinen}`);
 }
 
@@ -158,14 +158,14 @@ const yon = (la, lo) => new THREE.Vector3(Math.cos(la * D2R) * Math.cos(lo * D2R
   check('Landsat yalnız çizilince yazılır; seçilip çizilmeyen ayrıntının nedeni yazar', a[0] === 'Dünya yüzeyi: Blue Marble ≈490 m · NASA GIBS · yaklaşınca Landsat' && a[1].endsWith('burada Landsat yok') && a[2].endsWith('NASA GIBS') && a[3] === 'Dünya yüzeyi: Landsat ≈31 m (bulutsuz, 2000 yılı dolayı) · NASA GIBS' && a[4] === 'Dünya yüzeyi: temel harita ≈5 km', a.slice(0, 5).join(' | '));
   check('Sentinel-2: çizilen parçaların günleri ve Copernicus bildirimi (yıllarıyla)', a[5] === 'Dünya yüzeyi: Sentinel-2 (HLS S30) ≈61 m · görüntü günü 28 Ara 2026 – 2 Oca 2027 · değiştirilmiş Copernicus Sentinel verisi 2026, 2027 içerir · NASA GIBS', a[5]);
   check('bulut ve mevsim: çizilen gün ve kaynak; mozaik yoksa temsilî', havaMetni(null, null) === 'Bulutlar temsilî' && /^Bulutlar 23 Ara 2026 · VIIRS, NASA GIBS$/.test(havaMetni('2026-12-23', null)) && /kar ve bitki örtüsü 9 Kas 2026 – 10 Ara 2026 · VIIRS/.test(havaMetni('2026-12-23', ['2026-11-09', '2026-12-03'])) && kameraMetni(5012) === 'Kamera yüksekliği 5.000 km', havaMetni('2026-12-23', ['2026-11-09', '2026-12-03']));
-  const T1 = await import('../js/i18n.js'), EN = (await import('../js/i18n/en.js')).default, { ATTRIB } = await import('../js/osmbuildings.js'), P = await import('../js/padground.js'); T1.useDictionary(EN);
+  const T1 = await import('../js/i18n.js'), EN = (await import('../js/i18n/en.js')).default, { ATTRIB } = await import('../js/kalkis3b/bina.js'), P = await import('../js/kalkis3b/zemin.js'); T1.useDictionary(EN);
   const en = [T1.translateText([P.CREDITS ? Object.values(P.CREDITS).join(' · ') : '', ATTRIB].filter(Boolean).join(' · ')), y({ kat: 'hls', m: 61, secili: 'hls', gunler: ['2026-12-28'] }), havaMetni('2026-12-23', ['2026-11-09', '2026-12-03'])];
   check('İngilizcede kalkış atfı (birleşik metin) ve kaynak düğmesi çevrilir', /Map: © OpenStreetMap contributors \(ODbL\) · © OpenMapTiles · OpenFreeMap$/.test(en[0]) && !/katkıcı|içerir|örtüsü|Bulut|Dünya/.test(en.join()), en.join(' | ').slice(0, 330));
   const fs1 = rd('../js/gezegen3b/bodyshaders.js'), app = appSrc();
   check('güncel uydu görüntüsüne (HLS) mevsim oranı uygulanmaz', /if \(useTile < 0\.5 \|\| tileKind < 1\.5\) day = seasonal\(vUv, day, landE\);/.test(fs1));
   // app.js goruntuGunu: canlı saatte gün değişince, motor değişince ister; her vuruşta istemez
   const src = app.slice(app.indexOf('const GUN_BEKLE'), app.indexOf('const camStore = {')), ist = [], S = { MODE: 'sky', DESIGN: { LAUNCH: { t_launch: Date.UTC(2026, 9, 13, 12) } } }; let simdi = Date.UTC(2026, 11, 24, 12), saat = 0;
-  let merkez = false; const f = new Function('S', 'clock', 'E', 'world', 'performance', 'merkezde', src + '; return { ac: () => { goruntuAcik = true; goruntuGunu(true); }, vur: () => goruntuGunu() };')(S, { nowMs: () => simdi }, { utcMsFromT: (x) => x }, { setRealClouds: async (ms) => { ist.push(new Date(ms).toISOString().slice(0, 10)); }, setSeason: async () => {} }, { now: () => saat }, () => merkez);
+  let merkez = false; const f = new Function('S', 'clock', 'E', 'world', 'performance', 'merkezde', src + '; return { ac: () => { goruntuAcik = true; goruntuGunu(true); }, vur: () => goruntuGunu() };')(S, { nowMs: () => simdi }, { utcMsFromT: (x) => x }, { canli: { setRealClouds: async (ms) => { ist.push(new Date(ms).toISOString().slice(0, 10)); }, setSeason: async () => {} } }, { now: () => saat }, () => merkez);
   const dur = () => { for (let i = 0; i < 12; i++) { saat += 200; f.vur(); } };                  // gün 2 sn aynı kalınca istenir
   f.vur(); const once = ist.length; f.ac(); for (let i = 0; i < 50; i++) { simdi += 200; f.vur(); } const bir = ist.length; simdi = Date.UTC(2026, 11, 25, 3); dur(); const erken = ist.length; simdi = Date.UTC(2026, 11, 25, 5); dur(); S.MODE = 'mission'; f.vur(); f.vur(); S.MODE = 'sky'; f.vur();
   check('açılışta görüntü isteği adresin görünümü uygulandıktan sonra (yoksa kalkış gününün görüntüsü boşuna iner)', app.indexOf('goruntuAcik = true; goruntuGunu(true);') > app.indexOf('urlApplied = true; applyUrlParams();'));

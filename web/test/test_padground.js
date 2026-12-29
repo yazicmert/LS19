@@ -1,13 +1,13 @@
-// Kalkış zemini (js/padground.js) saf yardımcıları — Node 20+: cd web && node test/test_padground.js
+// Kalkış zemini (js/kalkis3b/zemin.js) saf yardımcıları — Node 20+: cd web && node test/test_padground.js
 //  Mercator koordinatı ve karo penceresi (bilinen karo), büyük daire varış noktası (uzaklık ve azimut geri hesapla), Terrarium çözme, çift doğrusal örnekleme,
 //  yer tutucu ayıklama, üstel köşe aralığı, ızgara (eğrilik, düz rampa çevresi, Mercator kayması ↔ seviye dönüşümü).
-import * as P from '../js/padground.js';
-import * as PM from '../js/padmodels.js';
+import * as P from '../js/kalkis3b/zemin.js';
+import * as PM from '../js/kalkis3b/rampa.js';
 import { padIndex, siteOf, homeSite, LEGACY_SITE } from '../js/pads.js';
-import * as OB from '../js/osmbuildings.js';
-import * as ON from '../js/osmnature.js';
-import * as KS from '../js/kscmodels.js';
-import { decodeTile } from '../js/mvt.js';
+import * as OB from '../js/kalkis3b/bina.js';
+import * as ON from '../js/kalkis3b/doga.js';
+import * as KS from '../js/kalkis3b/ksc.js';
+import { decodeTile } from '../js/kalkis3b/mvt.js';
 import fs from 'node:fs';
 import { viewSrc } from './scenesrc.js';
 import { register } from 'node:module';
@@ -87,7 +87,7 @@ check('ızgara köşeleri küre yüzeyinde (+0,25 m)', okCurv, `en büyük sapma
 }
 // binalar zeminle aynı izdüşümde: 63° enlemde 8 km'deki karo köşesi, zemin ağının aynı enlem/boylamdaki yerinde (eşdikdörtgen yaklaşım 11 m kayıyordu)
 {
-  const { padXZ, padLL, tileXY } = await import('../js/osmbuildings.js'), site = { lat: 62.927, lon: 40.575 }; let w = 0, wi = 0;
+  const { padXZ, padLL, tileXY } = await import('../js/kalkis3b/bina.js'), site = { lat: 62.927, lon: 40.575 }; let w = 0, wi = 0;
   for (let az = 0; az < 360; az += 15) for (const d of [500, 4000, 8000]) {
     const [la, lo] = P.destPoint(site.lat, site.lon, az * Math.PI / 180, d), [tx, ty] = tileXY(la, lo), t = { x: Math.floor(tx), y: Math.floor(ty), z: 14 }, q = padXZ(t, 4096, (tx - t.x) * 4096, (ty - t.y) * 4096, site), r = P.R_M * Math.sin(d / P.R_M);
     w = Math.max(w, Math.hypot(q[0] - r * Math.sin(az * Math.PI / 180), q[1] + r * Math.cos(az * Math.PI / 180))); const b = padLL(q[0], q[1], site); wi = Math.max(wi, Math.abs(b[0] - la) * 111e3, Math.abs(b[1] - lo) * 111e3 * Math.cos(la * Math.PI / 180));
@@ -102,7 +102,7 @@ const G3 = P.buildGround({ lat: 9.05, lon: 167.74, nSeg: 32, rMax: 1.65e6 });
 let maxJump = 0; for (let j = 0; j < 33; j++) for (let i = 0; i < 32; i++) maxJump = Math.max(maxJump, Math.abs(G3.mxy[(j * 33 + i + 1) * 2] - G3.mxy[(j * 33 + i) * 2]));
 check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 ** 18 * 0.2, `en büyük sıçrama ${maxJump.toFixed(0)} karo`);
 
-// rampa yapıları (padmodels.js)
+// rampa yapıları (kalkis3b/rampa.js)
 {
   const k = ['Kennedy Uzay Merkezi LC-39B (28.6271°N, 80.6210°W)', 'KSC LC-39A', 'CCSFS SLC-40', 'Cape Canaveral SLC-41', 'Baikonur Site 1/5'].map(PM.padKey);
   check('rampa adı tanınır (LC-39A/B, SLC-40/41; diğerleri genel)', k.join() === 'LC-39B,LC-39A,SLC-40,SLC-41,generic', k.join());
@@ -128,7 +128,7 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
   for (const [key] of all) { try { const r = PM.buildPad(THREE, mergeGeometries, key); if (!r.parts.length || r.parts.some((o) => !o.geometry)) { built = false; why += key + ' '; } } catch (e) { built = false; why += `${key}: ${e.message} `; } }
   check('her rampa three.js ile kurulur (birleştirilmiş kafes, tel, su kulesi)', built, why);
 }
-// açık veri 3B binalar (osmbuildings.js, mvt.js): gerçek bir OpenFreeMap karosu (LC-39B, z14 4522/6831; test/fixtures)
+// açık veri 3B binalar (kalkis3b/bina.js, kalkis3b/mvt.js): gerçek bir OpenFreeMap karosu (LC-39B, z14 4522/6831; test/fixtures)
 {
   const site = { lat: 28.62711, lon: -80.62102 }, tile = { x: 4522, y: 6831, z: 14 };
   const L = decodeTile(new Uint8Array(fs.readFileSync(new URL('./fixtures/osm_14_4522_6831.pbf', import.meta.url))));
@@ -149,7 +149,7 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
   O.polys = polys; O.build();
   check('binalar tek birleştirilmiş geometri (duvar + çatı + yükseltilmiş taban), köşe renkli; rampa yakınında yapı sayısı', O.mesh && O.mesh.geometry.attributes.position.count > 100 && O.mesh.geometry.attributes.color && O.nearPad() >= 3 && O.credit().includes('OpenStreetMap'), `${O.mesh ? O.mesh.geometry.attributes.position.count : 0} köşe, rampa yakını ${O.nearPad()}`);
 }
-// doğal unsurlar (osmnature.js): aynı karonun landcover ve water katmanları
+// doğal unsurlar (kalkis3b/doga.js): aynı karonun landcover ve water katmanları
 {
   const site = { lat: 28.62711, lon: -80.62102 }, tile = { x: 4522, y: 6831, z: 14 };
   const L = decodeTile(new Uint8Array(fs.readFileSync(new URL('./fixtures/osm_14_4522_6831.pbf', import.meta.url))));
@@ -168,7 +168,7 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
     `${ims.length} ağ, ${inst} örnek, su ${NA.water ? NA.water.geometry.attributes.position.count / 3 : 0} üçgen`);
   NA.dispose();
 }
-// NASA modelleri (kscmodels.js): VAB gerçek yerinde ve OSM'deki aynı binayı gizler; Crawler, OSM Crawlerway şeritlerinin ortasında
+// NASA modelleri (kalkis3b/ksc.js): VAB gerçek yerinde ve OSM'deki aynı binayı gizler; Crawler, OSM Crawlerway şeritlerinin ortasında
 {
   const site = { lat: 28.62711, lon: -80.62102 }, tile = { x: 4522, y: 6831, z: 14 };
   const L = decodeTile(new Uint8Array(fs.readFileSync(new URL('./fixtures/osm_14_4522_6831.pbf', import.meta.url))));
@@ -187,7 +187,7 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
   const glbOk = ['vab', 'crawler'].every((k) => { const b = fs.readFileSync(new URL(`../models/ksc/${k}.glb`, import.meta.url)); return b.toString('ascii', 0, 4) === 'glTF' && b.length < 400e3; });
   check('NASA modelleri (models/ksc/vab.glb, crawler.glb) GLB ve küçük (< 400 kB)', glbOk);
 }
-// ---------------------------------------------------------------- OSM iş parçacığında (osmwork.js): saf işlevler ana iş parçacığındakiyle aynı sonucu verir
+// ---------------------------------------------------------------- OSM iş parçacığında (kalkis3b/osmwork.js): saf işlevler ana iş parçacığındakiyle aynı sonucu verir
 {
   const site = { lat: 28.62711, lon: -80.62102 }, buf = fs.readFileSync(new URL('./fixtures/osm_14_4522_6831.pbf', import.meta.url));
   const fake = async (u) => (/planet$/.test(u) ? { ok: true, json: async () => ({ tiles: ['https://t/{z}/{x}/{y}.pbf'] }) } : /\/14\/4522\/6831\.pbf$/.test(u) ? { ok: true, arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) } : { ok: false });
@@ -200,8 +200,8 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
   const N = ON.naturePolygons(L, { x: 4522, y: 6831, z: 14 }, site), plants = ON.scatter(N, 7), pk = ON.packPlants(plants), up = ON.unpackPlants(pk);
   let nT = 0, nB = 0; const keep = plants.filter((q) => !(q.kind === 'wood' ? nT++ >= ON.MAX_TREES : nB++ >= ON.MAX_BUSHES));
   check('bitkiler paketlenip aktarılır: aynı sınırlar aynı sırayla, tür ve koni bilgisi korunur, konumlar Float32 yuvarlamasıyla aynı', up.length === keep.length && up.every((q, i) => q.kind === keep[i].kind && q.cone === keep[i].cone && Math.abs(q.x - keep[i].x) < 1e-3 && Math.abs(q.z - keep[i].z) < 1e-3));
-  const src = fs.readFileSync(new URL('../js/osmbuildings.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/osmwork.js', import.meta.url), 'utf8'), av = viewSrc();
-  check('iş parçacığı sözleşmesi: yükleme ve geometri osmwork.js\'te; özel fetchFn ya da iş parçacığı yoksa ana iş parçacığında; iş parçacığı çökerse geometri burada; doğa hazır veriyle',
+  const src = fs.readFileSync(new URL('../js/kalkis3b/bina.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/kalkis3b/osmwork.js', import.meta.url), 'utf8'), av = viewSrc();
+  check('iş parçacığı sözleşmesi: yükleme ve geometri kalkis3b/osmwork.js\'te; özel fetchFn ya da iş parçacığı yoksa ana iş parçacığında; iş parçacığı çökerse geometri burada; doğa hazır veriyle',
     /fetchOsm\(d\.site/.test(wk) && /buildingArrays\(THREE, o\.polys/.test(wk) && /packPlants\(scatter\(np, 7\)\)/.test(wk) && /this\.customFetch \? null : await osmJob/.test(src)
     && /this\.setMesh\(a && a\.pos \? a : buildingArrays/.test(src) && /if \(A\.osm\.nature\) A\.nature\.setData\(A\.osm\.nature\); else A\.nature\.addTiles/.test(av));
 }
@@ -244,9 +244,9 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
     && /nationalmap\.gov\/arcgis\/rest\/services\/USGSImageryOnly/.test(P.USGS.url(16, 1, 2)) && /kamu malı/.test(P.CREDITS.usgs));
 }
 {
-  const src = fs.readFileSync(new URL('../js/padground.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/padtilework.js', import.meta.url), 'utf8');
-  check('paftalar iş parçacığında (padtilework.js) indirilip birleştirilir; ana iş parçacığı yalnız dokuyu kurar; iş parçacığı yoksa aynı işlevlerle (composeLevel, demGrid) ana iş parçacığında',
-    /import \{ composeLevel, demGrid, limiter \} from '\.\/padground\.js'/.test(wk) && /postMessage\(\{ id: d\.id, got, pix \}, \[pix\.buffer\]\)/.test(wk) && /postMessage\(\{ id: d\.id, grid \}, \[grid\.buffer\]\)/.test(wk)
+  const src = fs.readFileSync(new URL('../js/kalkis3b/zemin.js', import.meta.url), 'utf8'), wk = fs.readFileSync(new URL('../js/kalkis3b/zeminwork.js', import.meta.url), 'utf8');
+  check('paftalar iş parçacığında (kalkis3b/zeminwork.js) indirilip birleştirilir; ana iş parçacığı yalnız dokuyu kurar; iş parçacığı yoksa aynı işlevlerle (composeLevel, demGrid) ana iş parçacığında',
+    /import \{ composeLevel, demGrid, limiter \} from '\.\/zemin\.js'/.test(wk) && /postMessage\(\{ id: d\.id, got, pix \}, \[pix\.buffer\]\)/.test(wk) && /postMessage\(\{ id: d\.id, grid \}, \[grid\.buffer\]\)/.test(wk)
     && /const w = await tileJob\(\{ cmd: 'level'/.test(src) && /await composeLevel\(g, n,/.test(src) && /new T\.DataTexture\(w\.pix, W, W, T\.RGBAFormat\); t\.flipY = true; t\.magFilter = T\.LinearFilter;/.test(src)
     && /await demGrid\(z, r, HEIGHT_N, this\.ctl\.signal, this\.slotDem\)/.test(src) && /tileJob\.bildir\(\{ cmd: 'abort', owner: this\.owner \}\)/.test(src) && /if \(cv\.data\) \{/.test(src));
 }

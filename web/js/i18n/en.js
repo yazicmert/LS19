@@ -761,7 +761,7 @@ const dict = {
   "· irtifa {0} km": "· altitude {0} km",
   "KALKIS": "LIFTOFF",
   "{0} rampada · T−{1} s": "{0} on the pad · T−{1} s",
-  // ---------------------------------------------------------------- js/ascentview.js
+  // ---------------------------------------------------------------- js/kalkis3b/kalkis.js
   "Sky gölgelendiricisi beklenen biçimde değil": "Sky shader is not in the expected form",
   // ---------------------------------------------------------------- js/model3b/
   "meshopt: bilinmeyen köşe biçimi": "meshopt: unknown vertex format",
@@ -2192,7 +2192,7 @@ const dict = {
   "Batı Menzili": "Western Range",
   "Kennedy Uzay Merkezi LC-39B": "Kennedy Space Center LC-39B",
   "Guyana Uzay Merkezi": "Guiana Space Centre",
-  // ---------------------------------------------------------------- js/padground.js
+  // ---------------------------------------------------------------- js/kalkis3b/zemin.js
   "Yakın plan: USGS The National Map, USDA NAIP ortofoto (kamu malı)": "Close-up: USGS The National Map, USDA NAIP orthoimagery (public domain)",
   "Görüntü: Sentinel-2 cloudless 2016 — s2maps.eu, EOX IT Services GmbH (değiştirilmiş Copernicus Sentinel verisi 2016; CC BY 4.0)": "Imagery: Sentinel-2 cloudless 2016 — s2maps.eu, EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016; CC BY 4.0)",
   "Yükselti: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 ve diğerleri)": "Elevation: AWS Terrain Tiles (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1 and others)",
@@ -2449,7 +2449,7 @@ const dict = {
   "Kaynaklar": "Sources",
   "Tarihler takvim günüdür (fırlatma yerel saatine göre bir gün kayabilir). \"Planlanıyor\" kayıtları 3 Kasım 2026 itibarıyla.": "Dates are calendar days (they may shift by a day depending on the launch site's local time). \"Planned\" entries are as of 3 November 2026.",
   "(tahmin)": "(estimate)",
-  // ---------------------------------------------------------------- js/rocketviewer.js
+  // ---------------------------------------------------------------- js/arac3b/roketkutusu.js
   "Model yükleniyor…": "Loading model…",
   "Model yüklenemedi": "Model failed to load",
   // ---------------------------------------------------------------- js/kaynaklar.js
@@ -2569,7 +2569,6 @@ const dict = {
   // ---------------------------------------------------------------- js/scene.js
   "{0} (yok)": "{0} (missing)",
   "gölgelendiriciler": "shaders",
-  "Apollo 11 iniş yeri": "Apollo 11 landing site",
   "Dünya–Ay kütle merkezi": "Earth–Moon barycenter",
   // ---------------------------------------------------------------- js/skyui.js
   "Yarın": "Tomorrow",
@@ -2686,7 +2685,7 @@ const dict = {
   "{0} gölgesinde: Güneş ışığı %{1}": "In {0} shadow: sunlight {1}%",
   "Ay'ın": "the Moon's",
   "Dünya'nın": "Earth's",
-  // ---------------------------------------------------------------- js/texload.js
+  // ---------------------------------------------------------------- js/temel3b/doku.js
   "görüntü çözülemedi": "image could not be decoded",
   "sıkıştırılmış doku değil": "not a compressed texture",
   "(yok)": "(missing)",

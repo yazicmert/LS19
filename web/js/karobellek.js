@@ -1,4 +1,4 @@
-// Harita karosu indirici: karo önce tarayıcının önbelleğinden, yoksa ağdan gelir. Yüzey parçaları (tiles.js) ve rampa zemini (padground.js) ayrı önbellek adlarıyla kullanır.
+// Harita karosu indirici: karo önce tarayıcının önbelleğinden, yoksa ağdan gelir. Yüzey parçaları (yuzey3b/karo.js) ve rampa zemini (kalkis3b/zemin.js) ayrı önbellek adlarıyla kullanır.
 // Önbellek sınırlıdır: açılışta ve her `her` yeni karoda, sayı `enCok`u aşınca en eski kayıtlar (keys: ekleme sırası) `kalan` kalana dek silinir.
 export async function kirp(c, enCok, kalan) {
   try { const ks = await c.keys(); if (ks.length > enCok) for (const k of ks.slice(0, ks.length - kalan)) await c.delete(k); } catch (e) { /* önbellek isteğe bağlı */ }

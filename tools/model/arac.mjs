@@ -29,10 +29,11 @@ const SINIR = 1.6 * 1048576, HAM = path.join(ARA, 'arac-ham');
 const liste = fs.readFileSync(path.join(ROOT, 'tools/model/arac_modelleri.txt'), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.split('|'));
 const only = process.argv.slice(2);
 
+// NASA'nın sunucusu uzun süredir istenmemiş büyük dosyada bir süre 504 döner (dosyayı hazırlarken): denemeler arası 5, 10, 20, 40, 60 sn
 async function getBuf(url) {
   for (let k = 1; ; k++) {
     try { const r = await fetch(url, { headers: { 'User-Agent': 'ls19-model' }, signal: AbortSignal.timeout(180000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return Buffer.from(await r.arrayBuffer()); }
-    catch (e) { if (k >= 3) throw new Error(`${url}: ${e.message}`); await new Promise((r) => setTimeout(r, 1500 * k)); }
+    catch (e) { if (k >= 6) throw new Error(`${url}: ${e.message}`); await new Promise((r) => setTimeout(r, Math.min(60e3, 5e3 * 2 ** (k - 1)))); }
   }
 }
 const enc = (p) => p.split('/').map(encodeURIComponent).join('/');

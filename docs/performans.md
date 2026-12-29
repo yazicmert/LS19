@@ -38,7 +38,7 @@ Arayüz her 100 ms'de onlarca değeri yeniden yazıyordu; ölçülen darboğazla
 | Bulgu | Düzeltme | Ölçüm (önce → sonra) |
 |---|---|---|
 | Dünya ve Ay ağları (her biri ~1 milyon üçgen) `frustumCulled = false`: görünmeseler de her karede köşe işlemeye giriyordu | Frustum culling açıldı; Ay'ın sınır küresi LOLA yer değiştirmesi (±11 km) için +15 km genişletildi; iniş arazisi (524 bin üçgen) kamera 25.000 km'den uzaktayken gizlenir ve Ay küresindeki delik de kapatılır | araç kamerası: **191 → 28 çizim çağrısı, 2,77 M → 78 bin üçgen**; Dünya kamerası 2,69 M → 1,12 M; Ay 2,69 M → 1,57 M (arazi dahil) |
-| NASA modelleri Maya'dan gelir: iniş aracı **157 küçük ağ**, S-IVB 8 (her biri ayrı çizim çağrısı, gölge geçişinde ikinci kez) | `js/meshmerge.js`: aynı malzemeli statik ağlar tek geometride birleşir (dönüşümler köşelere işlenir; yansıtmalı düğümlerde üçgen sırası çevrilir) | iniş aracı **157 → 12 ağ**, S-IVB 8 → 5; sahnede geometri 188 → ~51 |
+| NASA modelleri Maya'dan gelir: iniş aracı **157 küçük ağ**, S-IVB 8 (her biri ayrı çizim çağrısı, gölge geçişinde ikinci kez) | `js/arac3b/birlestir.js`: aynı malzemeli statik ağlar tek geometride birleşir (dönüşümler köşelere işlenir; yansıtmalı düğümlerde üçgen sırası çevrilir) | iniş aracı **157 → 12 ağ**, S-IVB 8 → 5; sahnede geometri 188 → ~51 |
 | İz çizgileri: her karede 40.000 noktalık dizi-dizisi (`[x,y,z]` × 80 bin) gezilip tüm tampon GPU'ya yükleniyordu; görünmeyen izler de | `js/pointstore.js` düz `Float64Array`; iz yalnız görünürken doldurulur; yalnız dolu aralık yüklenir (`addUpdateRange`); osküle yörünge noktaları ara dizi kurmadan doğrudan tampona yazılır; Ay yolu yalnız görünürken | `world.update`: Dünya kamerası 0,65–0,75 → 0,17–0,24 ms; Ay kamerası 0,50–1,01 → 0,15–0,22 ms; araç kamerası 0,68–1,07 → 0,31–0,35 ms (iz, osküle yörünge, tile ve culling işi dahil) |
 | Tile katmanı: her karede düğüm anahtarı olarak metin kurma, kuadağaç gezisi (kamera yüzeyden çok uzaktayken bile), tüm tile'lar için görünürlük döngüsü | Sayısal düğüm anahtarı; uzakta (`baseTexelKm`) gezi atlanır; artımlı görünürlük kümesi; `promote` yalnız hazır doku varken; kapalı katman bir kez gizlenir | tile işi (araç kamerası): park 0,48 → **0,08**, LLO 0,74 → 0,28, iniş 0,50 → 0,35 ms (Ay yakınında kuadağaç gerçekten inceltilir) |
 | `sphereGeometry`: 3,1 milyon elemanlı JS dizisine `push`, her köşe için `cos/sin` | Doğrudan tipli dizi (dizin sayısı kesin bilinir), boylam `cos/sin` tablosu | Dünya + atmosfer + Ay ağları **~250 → ~60 ms**, çıktı bayt bayt aynı |
@@ -48,9 +48,9 @@ Arayüz her 100 ms'de onlarca değeri yeniden yazıyordu; ölçülen darboğazla
 
 Eski akış: 9 büyük harita (8192×4096) `<img>` olarak iner, **ilk çizim karesinde** tek seferde GPU'ya gider (`texImage2D` + mip üretimi, ≈1 GB); aynı karede gölgelendiriciler derlenir; ayrıca arazi ana iş parçacığında üretilir (0,85 sn), 4 worker başlar ve nominal koşu 5 sn CPU yakar. Yükleme çubuğu "Görev kuruluyor" üstünde ~12 sn **donuk** kalıyordu (tek ~9,8 sn'lik görev).
 
-### 5.1 Doku hattı (`js/texload.js`, plan: `js/texplan.js`)
+### 5.1 Doku hattı (`js/temel3b/doku.js`, plan: `js/temel3b/dokuplani.js`)
 
-- İndirme + çözme ana iş parçacığı dışında (`fetch` → `createImageBitmap`; `imageOrientation: 'flipY'`, alfa/renk dönüşümü kapalı: WebGL bu ayarları `ImageBitmap`te yok sayar). Tarayıcı `flipY` seçeneğini uygulamıyorsa (bazı tarayıcılar sessizce yok sayar) bir kez yoklanır ve eski `<img>` yoluna düşülür; yakınlaştıkça gelen NASA parçaları (`tiles.js`) aynı yoklamayı kullanır (eskiden `flipY`'yi yok sayan tarayıcıda parçalar ters çıkabilirdi).
+- İndirme + çözme ana iş parçacığı dışında (`fetch` → `createImageBitmap`; `imageOrientation: 'flipY'`, alfa/renk dönüşümü kapalı: WebGL bu ayarları `ImageBitmap`te yok sayar). Tarayıcı `flipY` seçeneğini uygulamıyorsa (bazı tarayıcılar sessizce yok sayar) bir kez yoklanır ve eski `<img>` yoluna düşülür; yakınlaştıkça gelen NASA parçaları (`yuzey3b/karo.js`) aynı yoklamayı kullanır (eskiden `flipY`'yi yok sayan tarayıcıda parçalar ters çıkabilirdi).
 - **GPU yüklemesi yükleme ekranındayken**, doku başına ayrı görevde, aralarına bir boyama girerek (`renderer.initTexture`); yükleme çubuğu akar, ilk çizim kare donmaz. Çözülmüş bitmap yüklendikten sonra kapatılır.
 - Bulut ve özyansıma haritaları **tek kanallı (R8)**: gölgelendirici yalnız `.r` okur (testle doğrulanır). GPU belleği 1,06 GB → **0,91 GB**.
 - **Düşük bellek katmanı**: `navigator.deviceMemory ≤ 4` ya da mobil kullanıcı aracısında 8192×4096 haritalar 4096×2048'e (ve Ay normal haritası yarıya) küçültülür → **0,28 GB**. `?lowmem=1/0` ile zorlanır. Yakınlaştıkça gelen NASA parçaları ayrıntıyı yine verir. Katman **üç yolda** çalışır: `createImageBitmap(resize…)` ile çözme sırasında; tarayıcı resize seçeneğini yok sayarsa tuvalde küçültme; `<img>` yedek yolunda tuvalde küçültme (bu yol tam da iOS Safari gibi bellek darken kullanılabilir; ilk sürümde katman orada sessizce devre dışıydı, §11).
@@ -58,11 +58,11 @@ Eski akış: 9 büyük harita (8192×4096) `<img>` olarak iner, **ilk çizim kar
 - R8 yüklemesi GL hatası verirse (sürücü/tarayıcı `ImageBitmap` → `RED` dönüşümünü reddederse) doku atılıp RGBA olarak yeniden yüklenir: bulut ve okyanus parıltısı sessizce kaybolmaz.
 - Bağlam kaybı (`webglcontextlost/restored`): bitmap'ler bırakıldığından yeniden yükleme mümkün değildir; bağlam dönünce sayfa **bir kez** yenilenir. 30 sn içinde ikinci kayıpta döngüye girmez; yükleme katmanı "Grafik bağlamı tekrar kayboldu … Sayfayı yenileyin" iletisi ve **Sayfayı yenile** düğmesiyle kullanıcıya bildirir (sessizce siyah gezegen yerine).
 
-### 5.2 İniş arazisi (`js/terraingen.js`, `js/terrainwork.js`)
+### 5.2 İniş arazisi (`js/yuzey3b/araziuret.js`, `js/yuzey3b/araziwork.js`)
 
 Arazi üretimi (263 bin köşe, ~0,85 sn) saf sayısal koda (DOM/THREE yok) ayrıldı ve Web Worker'da çalışır; ana iş parçacığı yalnız `BufferGeometry` kurar. Gelene dek aynı öznitelik/malzeme kümesiyle bir **yer tutucu ağ** durur (program önceden derlenir, Ay küresinde delik açılmaz); hazır olunca geometri ve ayrıntı normal haritası yerine geçer. Çıktı eski uygulamayla **bit düzeyinde aynı** (`test_terrain.js` eski kodu referans olarak tutar). Worker açılamazsa aynı kod ana iş parçacığında çalışır.
 
-**Gerçek görüntü** (`js/siteimage.js`): yama 120 km'den yakında çizilir (ötesinde kürenin yüzey parçaları aynı görüntüyü gösterir) ve üstüne Kaguya TC mozaiği serilir: ±62 km ≈84 m/piksel, ±30 km ≈42 m, ±12 km ≈21 m. Parçalar yüzey katmanıyla aynı önbelleği kullanır (yer başına 114–141 parça). Tek kanallı üç doku GPU'da mip dahil ~12 MB; telefonda ara düzey atlanır. Ton ve parlaklık FS_MOON ile aynı haritadan. Rastgele üretilen kraterlerden yalnız görüntünün seçemediği boylar (yarıçap < ~30 m) kaldı; uydurma büyük kraterler çıkarıldı (`test_terrain.js` referansı da aynı biçimde güncellendi). Sınama: `test_siteimage.js`.
+**Gerçek görüntü** (`js/yuzey3b/arazigoruntu.js`): yama 120 km'den yakında çizilir (ötesinde kürenin yüzey parçaları aynı görüntüyü gösterir) ve üstüne Kaguya TC mozaiği serilir: ±62 km ≈84 m/piksel, ±30 km ≈42 m, ±12 km ≈21 m. Parçalar yüzey katmanıyla aynı önbelleği kullanır (yer başına 114–141 parça). Tek kanallı üç doku GPU'da mip dahil ~12 MB; telefonda ara düzey atlanır. Ton ve parlaklık FS_MOON ile aynı haritadan. Rastgele üretilen kraterlerden yalnız görüntünün seçemediği boylar (yarıçap < ~30 m) kaldı; uydurma büyük kraterler çıkarıldı (`test_terrain.js` referansı da aynı biçimde güncellendi). Sınama: `test_siteimage.js`.
 
 ### 5.3 Hazır nominal Δv ve ertelenen gökyüzü
 
@@ -92,7 +92,7 @@ Arazi üretimi (263 bin köşe, ~0,85 sn) saf sayısal koda (DOM/THREE yok) ayr�
 
 - **Uyarlanır çözünürlük** (`js/perfgov.js`): kare süresinin medyanı (40 karelik pencere) sürekli > 24 ms ise piksel oranı 0,25'lik kademelerle (en düşük 1) düşer. Kare süresi GPU maliyetini değil ekranın ritmini de yansıttığı ve darboğaz piksel olmayabileceği için üç korumalı: (1) **düşüşün faydası ölçülür**: sonraki pencerede kare süresi ≥ %5 iyileşmediyse darboğaz piksel değildir (yavaş CPU, köşe işi, iOS Düşük Güç Modu'nun 30 Hz sınırı) → eski oran geri verilir ve 5 dk daha düşürülmez; (2) **geri çıkış**: kare süresi ekran ritmine yakınsa bir kademe denenir, deneme yavaşlatırsa o seviye 30 dk "tavan" sayılır, tavan seviyesinde kare süresi ≥ %15 düşerse (hafif sahne, güç tasarrufu kalktı) tavan kalkar; tabanda takılı kalmaz ve salınmaz; (3) 250 ms'den uzun kareler de (çok yavaş cihaz) ölçülür, yalnız > 1,5 sn'lik duraklamalar ölçümü sıfırlar, birkaç kare sıçraması medyanı bozmaz. Nokta katmanlarının (uydu/asteroit) boyutu ekranda sabit kalır. Kapalı: `?adapt=0`, otomasyon (`navigator.webdriver`), sinematik kip (kendi kalitesini yönetir), tasarım ve gizli sekme. **Taban** (`floorRatio`): yüksek yoğunluklu ekranda oran en çok %25 düşer (2× → 1,5×; 1,5× → 1,25×): 1×'e inmek metin ve kenarlarda belirgin pikselleşme yapıyordu. **Akış sırasında ölçüm yok** (`busy`): yakınlaşırken parçalar GPU'ya yüklenip yumuşak geçiş yaparken (`world.tilesBusy`, yüklemeden sonra 400 ms) kısa takılmalar sahnenin kalıcı yükü sayılmaz; aksi halde yüzey tam netleşirken çözünürlük düşerdi.
 - **Ay parçalarının kesintisizliği** (`js/gezegen3b/bodyshaders.js` FS_MOON, `data/moon_gain.webp`): parça parlaklığı tabana, parçanın kendi mip ortalamasıyla değil bütün Ay için tek haritayla oturtulur (mip parça kenarında kesildiğinden komşular arasında basamak kalıyordu). Ay'a yaklaşınca bir kez 879 KB iner, GPU'da ~2,7 MB; parça başına ek indirme, doku ya da çizim çağrısı yok. Hadley üstünde 60 km'de kenar basamağı ortalama %4,8 → %2,5 (parça içindeki doğal fark %2,3), yazılım çiziminde kare süresi iki ölçümde aynı aralıkta (333–367 → 333 ms). Sınama: `test_aykazanc.js`.
-- **Parça akışı akıcılığı** (`js/tiles.js`): (1) **yumuşak geçiş**: yeni parça, yerinde önceden çizilen kaba görüntüden (en yakın hazır ata parça; yoksa taban 8K doku) 450 ms'de karışarak gelir — gölgelendiricide iki örnek (`parentMap`, `pXf` uv dönüşümü, `tileFade`) karışır, ek çizim ya da derinlik çatışması yok; Landsat/HLS/Kaguya kaplamaları atası yoksa saydamlıkla belirir. Ata, geçiş bitene dek bellekten atılmaz. (2) **kardeşler birlikte**: aynı atanın hazır dört parçası aynı karede açılır (bütçe en çok 3 aşılır), dörtlünün biri net biri bulanık yamalı görüntü kalmaz. (3) **bakılan yer önce**: istek önceliği uzaklık × (1 + 1,5 · ekran merkezinden açı / yarı köşegen). Sınama: `test_tiles.js` (uv dönüşümü 2400 noktada < 1e-15, kardeş açma, busy, taban, bağlantılar); başsız Chromium'da sahte parçalarla geçiş sayıları ve gölgelendirici derlemesi (hata yok).
+- **Parça akışı akıcılığı** (`js/yuzey3b/karo.js`): (1) **yumuşak geçiş**: yeni parça, yerinde önceden çizilen kaba görüntüden (en yakın hazır ata parça; yoksa taban 8K doku) 450 ms'de karışarak gelir — gölgelendiricide iki örnek (`parentMap`, `pXf` uv dönüşümü, `tileFade`) karışır, ek çizim ya da derinlik çatışması yok; Landsat/HLS/Kaguya kaplamaları atası yoksa saydamlıkla belirir. Ata, geçiş bitene dek bellekten atılmaz. (2) **kardeşler birlikte**: aynı atanın hazır dört parçası aynı karede açılır (bütçe en çok 3 aşılır), dörtlünün biri net biri bulanık yamalı görüntü kalmaz. (3) **bakılan yer önce**: istek önceliği uzaklık × (1 + 1,5 · ekran merkezinden açı / yarı köşegen). Sınama: `test_tiles.js` (uv dönüşümü 2400 noktada < 1e-15, kardeş açma, busy, taban, bağlantılar); başsız Chromium'da sahte parçalarla geçiş sayıları ve gölgelendirici derlemesi (hata yok).
 - Parametreler: `?kare=tam` (çizim hızı planını kapat: her ekran karesinde çiz, §23), `?lowmem=1|0` (düşük bellek dokuları), `?adapt=0` (uyarlanır çözünürlüğü kapat), `?bg=1` (arka planda da sürsün), `?prefetch=1` (gökyüzü katmanlarını hemen kur), `?olcum=1` (cihazda başarım okuması, §13), `?bant=0` (tam çözünürlüğe yükseltmede bantlı doku yüklemesini kapat, §13).
 
 ## 8. Yapılmayanlar ve nedenleri
@@ -163,7 +163,7 @@ Görüntü denetimleri aynı görünümün (park yörüngesi, aydınlık Dünya 
 | 6 | Kısmen doldurma oranına bağlı sahnede (1280×720 tampon) düşüş, yarar varsa sürmeli | (yeni denetim) | — | Bir koşuda 2 → 1,75 → 1,5 → 1,25 → 1; kare süresi 233–250 → 167 ms (−%33); tabanda takılı kalıp salınmadı. Aynı senaryonun öteki koşusunda yarar çıkmadı: 2 → 1,75 → 2 geri alındı. SwiftShader'ın darboğazı iki durumun arasında olduğundan sonuç koşudan koşuya değişir; ikisi de tasarlanan davranıştır |
 | 7 | 250 ms'den uzun her kare ölçüm penceresini sıfırlıyordu: çok yavaş cihazda pencere hiç dolmayabilirdi | kod incelemesi | yalnız > 1,5 sn'lik duraklamalar sıfırlar | `test_perfgov.js`: 150 ms/piksel² sahnede en düşük orana iner |
 | 8 | Geri çıkış kararı doldurma oranını varsayıyordu (süre ≈ oran²); CPU'ya bağlı sahnede yanlış çıkar, hafif sahneye geçince de tavan 30 dk kilitli kalırdı | kod incelemesi + birim testi | deneme yükseltmesi ve geri alma; tavan seviyesinde kare süresi ≥ %15 düşerse tavan kalkar | `test_perfgov.js`: hafif sahneye geçince ~2 dk içinde en yükseğe döner; 25 dk'da ≤ 4 oran değişikliği |
-| 9 | `tiles.js` (yakınlaştıkça gelen NASA parçaları) `flipY` yoklamasını kullanmıyordu: seçeneği yok sayan tarayıcıda parçalar ters çıkabilirdi | kod incelemesi | `texload.bitmapSupported()` yoklaması paylaşıldı; başarısızsa `<img>` yolu | `test_texplan.js` sözleşme denetimi |
+| 9 | `yuzey3b/karo.js` (yakınlaştıkça gelen NASA parçaları) `flipY` yoklamasını kullanmıyordu: seçeneği yok sayan tarayıcıda parçalar ters çıkabilirdi | kod incelemesi | `texload.bitmapSupported()` yoklaması paylaşıldı; başarısızsa `<img>` yolu | `test_texplan.js` sözleşme denetimi |
 
 Not (5. ve 6. satırlar): karelerin 16,7 ms'nin katlarına (vsync) sıçradığı, %10 gürültülü bu aşırı yavaş rejimde (≈6 kare/sn) ≥ %5 yarar şartı tesadüfen de sağlanabilir; bu yüzden geçici bir 1,5'e iniş görülebilir, ama geri alınır ve oran dalgalanması sınırlıdır (`test_perfgov.js`: CPU'ya bağlı 40 ms'lik sahnede 20 dk'da ≤ 10 değişiklik).
 
@@ -195,7 +195,7 @@ Not (5. ve 6. satırlar): karelerin 16,7 ms'nin katlarına (vsync) sıçradığ�
 - Kullananlar: ana iş parçacığı (açılışta görev tarihinin ve bugünün yılı; `startDesign` başka tarihlerde), fizik worker'ı, nominal worker'ı, saptırma worker'ı (yalnız tarama aralığının yılları: 60 yıllık tarama ≈ 7 MB; eskiden her zaman 32,7 MB). Tam dosyalar yalnız Node testleri ve araçlar içindir; dağıtıma girmez (`deploy/cloudflare/build.mjs`).
 - `test/test_ephstore.js`: 10.545 durum (14 gövde + Ay yönelimi, 1850–2150, parça sınırları dahil) parçalı depo = tam çekirdek, **fark 0**; `LiveEphemeris` başlangıç durumu iki kaynaktan bayt bayt aynı; yüklenmemiş kayıtta hata.
 
-### 12.2 WebP dokular ve önceden küçültülmüş düşük bellek dosyaları (`tools/doku_webp.py`, `js/texplan.js`)
+### 12.2 WebP dokular ve önceden küçültülmüş düşük bellek dosyaları (`tools/doku_webp.py`, `js/temel3b/dokuplani.js`)
 
 | Doku | Özgün | WebP | Yöntem | Düşük bellek (`_lo`) |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ Not (5. ve 6. satırlar): karelerin 16,7 ms'nin katlarına (vsync) sıçradığ�
 - **Eşzamanlı `gl.getError` yalnız bir kez:** R8 (tek kanal) desteği eskiden her doku yüklemesinde `getError` ile denetleniyordu. Bu çağrı GPU kuyruğunun bitmesini bekler: 8192'lik dokunun yüklemesi ve mip üretimi süresince ana iş parçacığı donar (yazılım GL ölçümünde yükseltme sırasında 4,5 sn). Artık yalnız ilk R8 dokusunda bir kez denetlenir; R8 reddedilirse sonraki R8 dokular baştan RGBA yüklenir. Yükseklik haritası yedek yolda cihazda küçültülmez (paketli 16 bit değeri bayt ortalaması bozar).
 - WebP çözülemezse (eski tarayıcı) ya da bellek darken eşzamanlı çözme düşerse: önce aynı dosya, önceki dokular GPU'ya geçtikten sonra bir kez daha çözülür; yine olmazsa özgün JPG/PNG indirilir (gerekirse cihazda küçültülür). Doku sessizce eksik kalmaz.
 
-### 12.2.1 KTX2 (Basis Universal): ekran kartında sıkıştırılmış dokular (`tools/doku_ktx2.mjs`, `js/texload.js`)
+### 12.2.1 KTX2 (Basis Universal): ekran kartında sıkıştırılmış dokular (`tools/doku_ktx2.mjs`, `js/temel3b/doku.js`)
 
 WebP indirmeyi küçültür ama ekran kartında doku yine açılmış RGBA8 olarak durur: 8192×4096'lık bir harita mip'leriyle 171 MB. Masaüstünde tam katmanda dokular ~870 MB, telefonda ~250 MB ekran kartı belleği tutuyordu; ayrıca her dokunun mip'leri GPU'da üretiliyordu. KTX2 (Basis Universal, ETC1S) dosyası tarayıcıda bir web işçisinde ekran kartının kendi sıkıştırılmış biçimine çevrilir (masaüstü BC7, telefon ETC2/ETC1) ve öyle kalır; mip'ler dosyadadır.
 
@@ -236,7 +236,7 @@ PSNR, sitenin kullandığı çeviriciyle (three r170 `basis_transcoder`) çözü
 - Ay normal haritası: ETC1S'te 31,5 dB (`_lo`) / 34,5 dB; Ay'a yakın planda krater gölgelerinde 4×4 blok izi açıkça görünüyor (üç yollu ekran görüntüsü karşılaştırması: tümü WebP / yalnız Ay rengi KTX2 / renk + normal KTX2; blok izi yalnız normal KTX2 olunca çıkıyor). UASTC denendi: 3,5 kat büyük dosyada 37 dB. WebP kalır.
 - Ay yükseklik haritası: 16 bit paketli veri, kayıpsız olmalı.
 
-**Yükleme hattı:** `texload.js` WebGL bağlamından desteği okur (`KTX2Loader.detectSupport`) ve `texplan.js` `ktxConfig` ile süzer: renk dokuları sRGB olduğundan seçilen biçimin sRGB türü olmalı (ASTC, BC7, ETC2'de var; BC1/BC3 için `WEBGL_compressed_texture_s3tc_srgb` gerekir; ETC1 ve PVRTC kapatılır). Uygun biçim yoksa, `?ktx=0` verilmişse ya da bir dosya inmez/çözülemezse o doku WebP yolundan yüklenir (sessizce eksik kalmaz). Çevirici işçileri bir `loadTextures` çağrısı boyunca yaşar, sonra atılır (işçinin WASM belleği 8192'lik dokuda ~100 MB'a büyür ve geri verilmez); yükseltmede yenisi kurulur, çevirici HTTP önbelleğinden gelir. Çevirici (0,6 MB) yükleyici kurulunca hemen iner; `<link rel=preload>` kullanılmadı (§12.3'teki büyük preload yanıtı sorunu). GPU'ya yüklendikten sonra çevrilmiş bloklar bırakılır (bitmap'lerdeki gibi). Erken indirme listesi (`index.html`) KTX2 dosyalarını ister.
+**Yükleme hattı:** `temel3b/doku.js` WebGL bağlamından desteği okur (`KTX2Loader.detectSupport`) ve `temel3b/dokuplani.js` `ktxConfig` ile süzer: renk dokuları sRGB olduğundan seçilen biçimin sRGB türü olmalı (ASTC, BC7, ETC2'de var; BC1/BC3 için `WEBGL_compressed_texture_s3tc_srgb` gerekir; ETC1 ve PVRTC kapatılır). Uygun biçim yoksa, `?ktx=0` verilmişse ya da bir dosya inmez/çözülemezse o doku WebP yolundan yüklenir (sessizce eksik kalmaz). Çevirici işçileri bir `loadTextures` çağrısı boyunca yaşar, sonra atılır (işçinin WASM belleği 8192'lik dokuda ~100 MB'a büyür ve geri verilmez); yükseltmede yenisi kurulur, çevirici HTTP önbelleğinden gelir. Çevirici (0,6 MB) yükleyici kurulunca hemen iner; `<link rel=preload>` kullanılmadı (§12.3'teki büyük preload yanıtı sorunu). GPU'ya yüklendikten sonra çevrilmiş bloklar bırakılır (bitmap'lerdeki gibi). Erken indirme listesi (`index.html`) KTX2 dosyalarını ister.
 
 **Üretim (`node tools/doku_ktx2.mjs`):** Basis Universal'ın resmî, hazır derlenmiş komut satırı aracı (`basisu_st.wasm`, WASI) sabit bir sürümden indirilir, SHA-256 ile denetlenir ve Node'un WASI korumalı alanında çalışır (yalnız doku klasörünü ve geçici klasörü görür). JS kodlayıcı API'si 12 milyon pikselden büyük görüntüyü reddettiği için komut satırı aracı kullanıldı. Karşılaşılan iki sorun: Node 22'nin WASI'si hızlı API çağrısı içinde çöp toplama tetiklenince çöküyor (SIGSEGV); araç kendini `--no-turbo-fast-api-calls` ile yeniden başlatır. 32 bit WASM'ın 4 GB sınırı yıldız haritasını efor 6'da aşıyor; yıldızlar efor 4 ile kodlanır (araç bellek yetmezse bir kez düşük eforla yeniden dener). Her dosya yazılmadan önce başlığı (boyut, tam mip, sRGB bayrağı) ve PSNR eşiği denetlenir. `test/test_ktx2.js` dosyaları, başlıkları, yönelimi (gece haritası çözülür: şehir ışıkları kuzeyde), `ktxConfig` doğruluk tablosunu, boyut/bellek karşılaştırmasını ve yükleme hattı sözleşmelerini denetler.
 
@@ -262,7 +262,7 @@ Etkin uydu listesi (CelesTrak OMM JSON, ~16.900 uydu, her biri 17 alanlı nesne)
 
 ### 12.3 Erken indirme, yazı tipi ve önbellek
 
-- `index.html` başındaki küçük betik (`#earlyFetch`), modül grafiği inerken ana dokuları **doğrudan `fetch` ile** (`priority: 'low'`: önce JS) indirmeye başlar ve sözleri `window.LS19_EARLY`'de saklar; `texload.js` aynı sözü kullanır (tek istek). İlk sürüm `<link rel=preload as=fetch>` kullanıyordu: Chromium büyük bir preload yanıtını sonraki `fetch()` ile eşlerken ara sıra "Failed to fetch" verdi ve 11,6 MB'lık yedek JPG gereksiz indi (5 ölçümden 2'sinde); bu yüzden dokular için preload bırakıldı, yalnız küçük efemeris dizini (`index.json`, `head.bin`) preload ile gelir. Başarısız bir doku indirmesi bir kez yeniden denenir. Liste ve düşük bellek kuralı `texplan.js` ile aynıdır; `test_texplan.js` 40 durumda (?lowmem, ?ktx=0, deviceMemory, mobil UA) aynı dosyaların istendiğini denetler.
+- `index.html` başındaki küçük betik (`#earlyFetch`), modül grafiği inerken ana dokuları **doğrudan `fetch` ile** (`priority: 'low'`: önce JS) indirmeye başlar ve sözleri `window.LS19_EARLY`'de saklar; `temel3b/doku.js` aynı sözü kullanır (tek istek). İlk sürüm `<link rel=preload as=fetch>` kullanıyordu: Chromium büyük bir preload yanıtını sonraki `fetch()` ile eşlerken ara sıra "Failed to fetch" verdi ve 11,6 MB'lık yedek JPG gereksiz indi (5 ölçümden 2'sinde); bu yüzden dokular için preload bırakıldı, yalnız küçük efemeris dizini (`index.json`, `head.bin`) preload ile gelir. Başarısız bir doku indirmesi bir kez yeniden denenir. Liste ve düşük bellek kuralı `temel3b/dokuplani.js` ile aynıdır; `test_texplan.js` 40 durumda (?lowmem, ?ktx=0, deviceMemory, mobil UA) aynı dosyaların istendiğini denetler.
 - Google Fonts stil sayfası artık boyamayı bekletmez (`media=print` → yüklenince `all`; `display=swap`).
 - Yayın başlıkları (`deploy/cloudflare/build.mjs`): `/data/eph/*` bir yıl `immutable` (içerik değişirse klasör adı `v1` değişir). Dokular ve modeller 1 gün taze + 30 gün `stale-while-revalidate` (adları sürümsüz: eskiden 30 gün `immutable` idi, bir doku güncellenince ziyaretçi eskisini bir ay görebilirdi).
 - `/lib/*` (three.js ve eklentileri, KTX2 çeviricisi, Clarabel) 1 gün taze + 7 gün `stale-while-revalidate` (2026-11): eski varsayılan `max-age=0, must-revalidate` idi, yani her ziyarette ~30 kütüphane dosyası sunucuya yeniden sorulur, KTX2 çeviricisi aynı ziyarette iki kez istenirdi (ilk yükleme ve tam çözünürlüğe yükseltme ayrı yükleyici kurar). Uygulama kodu (`/js/`) bilerek kuralsız: eski ve yeni modüller karışırsa sayfa bozulabilir. Kütüphane sürümü yükseltilirken yol değiştirilmeli (ör. `lib/three-r180/`), yoksa ziyaretçi bir güne kadar eski dosyayı görebilir.
@@ -338,7 +338,7 @@ Plan ve türetmeler advisor'dan; uygulama, ölçüm ve doğrulama burada. Sayıl
 
 Yani 2,6–3,0 sn, yazılım çiziminin GPU sürecinde biriktirdiği işti: ilk eşzamanlı yükleme onu bekliyordu. Birikimin içeriği ayrıştırılmadı. Gerçek ekran kartında bu birikimin olmaması beklenir; bunu ancak cihazda `?olcum=1` okuması doğrular. (Chromium'da `gl.finish()` beklemez; eşitleme sınamasında 1×1 `readPixels` kullanıldı, 4096×2048 sRGB mipmap'in 333 ms'lik GPU maliyeti onunla görüldü.)
 
-**Gerçek olan parça: geç derlenen gölgelendirici.** Aynı pencerede program sayısı 18'den 19'a çıkıyordu (17'si açılış derlemesinde, 18. gölge derinlik programı) ve o karede derleme çağrıları sürüyordu (`shaderSource` 0,6–2,1 sn, `getProgramInfoLog` 0,7–1,4 sn; yazılım çiziminde). Yeni program Dünya gölgelendiricisinin (`VS_BODY`/`FS_EARTH`) saydam kopyasıydı. Bindirme katmanının (varsayılan Landsat WELD) parçası, ata parçası yokken solarken `transparent = true` olur (`tiles.js`); bu three'nin program anahtarındaki `opaque` bitini değiştirir. Bu kopya açılış derlemesinde yoktu, ilk bindirme parçası solarken çizim karesinde derleniyordu; bu gerçek cihazda da olur (büyük gövde gölgelendiricisi). Düzeltme: `TileLayer.warmMaterial()` her bindirme katmanının (WELD, HLS, Kaguya) saydam malzemesini verir, `World.precompile` bunları derleme boyunca sahneye koyar, sonra çıkarır. Malzemeler atılmaz (`warmMats`), program önbellekte kalır. Sonra açılışta 17 yerine 19 program derleniyor (Dünya ve Ay saydam kopyaları); sonrasında yalnız gölge derinlik programı ekleniyor (20), parçalar solarken derleme çağrısı yok. `lab_deneme.mjs` üç malzemenin programının bağlandığını denetler. Taklitteki 2,9–3,2 sn'lik uzun görevler düzeltmeden sonra da sürer: içlerinde yukarıdaki parça yükleme beklemeleri vardır (yazılım çizimine özgü).
+**Gerçek olan parça: geç derlenen gölgelendirici.** Aynı pencerede program sayısı 18'den 19'a çıkıyordu (17'si açılış derlemesinde, 18. gölge derinlik programı) ve o karede derleme çağrıları sürüyordu (`shaderSource` 0,6–2,1 sn, `getProgramInfoLog` 0,7–1,4 sn; yazılım çiziminde). Yeni program Dünya gölgelendiricisinin (`VS_BODY`/`FS_EARTH`) saydam kopyasıydı. Bindirme katmanının (varsayılan Landsat WELD) parçası, ata parçası yokken solarken `transparent = true` olur (`yuzey3b/karo.js`); bu three'nin program anahtarındaki `opaque` bitini değiştirir. Bu kopya açılış derlemesinde yoktu, ilk bindirme parçası solarken çizim karesinde derleniyordu; bu gerçek cihazda da olur (büyük gövde gölgelendiricisi). Düzeltme: `TileLayer.warmMaterial()` her bindirme katmanının (WELD, HLS, Kaguya) saydam malzemesini verir, `World.precompile` bunları derleme boyunca sahneye koyar, sonra çıkarır. Malzemeler atılmaz (`warmMats`), program önbellekte kalır. Sonra açılışta 17 yerine 19 program derleniyor (Dünya ve Ay saydam kopyaları); sonrasında yalnız gölge derinlik programı ekleniyor (20), parçalar solarken derleme çağrısı yok. `lab_deneme.mjs` üç malzemenin programının bağlandığını denetler. Taklitteki 2,9–3,2 sn'lik uzun görevler düzeltmeden sonra da sürer: içlerinde yukarıdaki parça yükleme beklemeleri vardır (yazılım çizimine özgü).
 
 **O tur açıklanmayan:** hazırdan ~1–2 sn sonraki 4,7–5,5 sn'lik kare boşluğu; §16'da açıklandı ve düzeltildi. **İlk gökyüzü açılışı (telefon taklidi, iki koşu):** `setWorkspace('sky')` çağrısı (`initSky` dahil) 194–210 ms; hemen ardından 2,4–2,6 sn'lik bir uzun görev ve bir yeni program (20 → 21). Uzun görev `initSky` çağrısının dışında, gökyüzü motorunun ilk karelerinde; katmanlar önceden kurulu olsa da büyük ölçüde ödenmesi beklenir, ama önceki düzenin ilk açılışı ölçülmedi. Ertelemenin ilk açılışa kesin eklediği: `initSky`'ın ~0,2 sn'si ve katalog indirme süresi.
 
@@ -359,7 +359,7 @@ Yani 2,6–3,0 sn, yazılım çiziminin GPU sürecinde biriktirdiği işti: ilk 
 
 "Hazır" (örtünün kalkması) artık ilk karenin GPU işini de içerdiğinden daha geç: GIBS açık, yalnız A ile medyan 4,1 → 6,8 sn. Karşılaştırılabilir ölçüt ilk gerçek karenin bittiği andır. Cihazda `?olcum=1` okurken "açılıştan beri en uzun kare aralığı" artık yükleme evresini ve örtü karesinin eşitlemesini de içerir; örtü kalktıktan sonraki değer için yanındaki saniyeye ya da son 5 sn satırına bakın.
 
-**B. Toplu parça açılışı (büyüklüğü taklide özgü).** Yavaş karede kare başına en çok 24 parça açılıyor (`dt / 6`); dokular çizim sırasında tembel yüklendiğinden her biri o karenin önceki çizimlerini bekleyerek arka arkaya diziliyordu (tek karede 13–20 parça). Düzeltme (`tiles.js`): bu karede istenen yaprakların dokusu açılırken `renderer.initTexture` ile hemen yüklenir; öne bakan ve ata parçalar çizilirlerse tembel yüklenir. Hepsini önceden yüklemek doku sayısını 52–53'ten 55–60'a çıkarıyordu (~4–9 MB GPU belleği); seçici yüklemede değişmedi. Denenip bırakılan: paylaşılan süre bütçesi (kare başına 10 ms). Kuyruk 9,5 sn'de boşalıyordu (iki kat yavaş), tepe önceden yüklemeden iyi değildi ve gerçek GPU'da nadiren devreye girerdi.
+**B. Toplu parça açılışı (büyüklüğü taklide özgü).** Yavaş karede kare başına en çok 24 parça açılıyor (`dt / 6`); dokular çizim sırasında tembel yüklendiğinden her biri o karenin önceki çizimlerini bekleyerek arka arkaya diziliyordu (tek karede 13–20 parça). Düzeltme (`yuzey3b/karo.js`): bu karede istenen yaprakların dokusu açılırken `renderer.initTexture` ile hemen yüklenir; öne bakan ve ata parçalar çizilirlerse tembel yüklenir. Hepsini önceden yüklemek doku sayısını 52–53'ten 55–60'a çıkarıyordu (~4–9 MB GPU belleği); seçici yüklemede değişmedi. Denenip bırakılan: paylaşılan süre bütçesi (kare başına 10 ms). Kuyruk 9,5 sn'de boşalıyordu (iki kat yavaş), tepe önceden yüklemeden iyi değildi ve gerçek GPU'da nadiren devreye girerdi.
 
 GIBS açık, 5 koşu medyanı, pencere hazırdan sonraki 11 sn:
 
@@ -583,7 +583,7 @@ Bulgu: yükleme örtüsü kalkmadan inen 13,5 MB'ın 4,3 MB'ı (%32) Ay'ın önc
 
 Düzeltme:
 
-- **Açılış adresine göre ayrım** (`texplan.js` `moonFirst`). Ay'a yakın açılabilen adreslerde (`seek`, `cine`, `cam=moon`) Ay dokuları eskisi gibi ilk yüklemede iner. Öbür adreslerde erken indirmeden (`index.html` `#earlyFetch`) ve ilk yüklemeden çıkarılır.
+- **Açılış adresine göre ayrım** (`temel3b/dokuplani.js` `moonFirst`). Ay'a yakın açılabilen adreslerde (`seek`, `cine`, `cam=moon`) Ay dokuları eskisi gibi ilk yüklemede iner. Öbür adreslerde erken indirmeden (`index.html` `#earlyFetch`) ve ilk yüklemeden çıkarılır.
 - **Yer tutucuyla kurulum.** Sahne yer tutucularla kurulur. İniş arazisi malzemesi map'li yer tutucuyla aynı programla derlenir.
 - **Sonradan indirme** (`startMoonLo`). Dokular yükleme örtüsü kalkınca düşük öncelikle iner. Gelince `applyUpgrade` ile Ay küresine ve iniş arazisine geçer; kabartma (`useHeight`) o zaman açılır.
 - **Tam çözünürlükle yarış.** Tam çözünürlük (`upgradeTextures('moon')`) önce başladıysa küçük dosyalar atılır.
@@ -616,7 +616,7 @@ Sınama: `test_texplan.js`.
 
 Düzeltme:
 
-- `texplan.js` `vehicleFirst`: aracın açılışta görünebildiği adreslerde (Ay'a yakın açılışlar, `play`, `cam=vehicle`) modeller eskisi gibi baştan iner. Öbür adreslerde sahne yer tutucularla kurulur.
+- `temel3b/dokuplani.js` `vehicleFirst`: aracın açılışta görünebildiği adreslerde (Ay'a yakın açılışlar, `play`, `cam=vehicle`) modeller eskisi gibi baştan iner. Öbür adreslerde sahne yer tutucularla kurulur.
 - Alevler, iticiler ve motor ışığı modellerin yerleşim sayılarıyla kurulur (`MODEL_PLACE`). Sayılar glTF extras'ıyla aynıdır; `test_texplan.js` dosyalarla karşılaştırır.
 - Modeller yükleme örtüsü kalkınca iner (`startModels`). Gelince şablonda ve yığındaki kopyalarda yalnız model bölümü (`modelSlot`) değişir; alevler grupta kalır.
   - Enkaz kopyaları yenilenir.
@@ -705,7 +705,7 @@ Bulgu (kalkış sahnesi, ön hazırlıksız, Cache Storage boş):
 - Tek pafta isteği ortalama 0,2 sn sürdüğü halde zemin 240 sn'de bitmiyordu.
 - JS işi ve çizim yükü küçüktü (birkaç yüz ms; 11 çizim çağrısı, 269 bin üçgen); yük ağda ve ana iş parçacığındaki beklemelerdeydi.
 
-Düzeltme (`padground.js`, yeni `padtilework.js`):
+Düzeltme (`kalkis3b/zemin.js`, yeni `kalkis3b/zeminwork.js`):
 
 - En kaba seviye önce iner (kaynak denetimi; hemen bir zemin görünür). Sonra öbür seviyeler birlikte ortak sınırlı kuyruğa girer (`limiter`; görüntü 12, kabartma 8 eşzamanlı). Kaba seviyeler önce kuyruğa girdiği için önce iner; her seviye hazır olunca zemine eklenir. Kabartma seviyeleri de birlikte iner.
 - İndirme (Cache Storage önbelleğiyle), çözme, birleştirme ve yer tutucu ayıklama paylaşılan bir iş parçacığında yapılır. Ana iş parçacığı yalnız gelen piksellerden dokuyu kurar (`DataTexture`, tuval dokusuyla aynı yön ve süzgeç).
@@ -737,7 +737,7 @@ Sınama: `test_padground.js`.
 - `load()` önce en kaba seviyeyi, sonra kalanları birlikte başlatır; ilk kaynak gelmezse ikinciye geçer.
 - İş parçacığı sözleşmesi.
 
-**Ek 10 (görünüş): ölçüsü bilinmeyen rampalarda kule uydurulmuyor.** Rampa yapıları (`padmodels.js`) yalnız dört rampa için kaynaklı ölçülerle tanımlı: LC-39A, LC-39B, SLC-40, SLC-41. `pads.json`'daki öbür 189 rampada "genel rampa" çiziliyordu ve buna gerçekte orada olmayan iki adet 90 m direk dahildi (Baikonur, Plesetsk, Vandenberg, Kourou, Çin rampaları …).
+**Ek 10 (görünüş): ölçüsü bilinmeyen rampalarda kule uydurulmuyor.** Rampa yapıları (`kalkis3b/rampa.js`) yalnız dört rampa için kaynaklı ölçülerle tanımlı: LC-39A, LC-39B, SLC-40, SLC-41. `pads.json`'daki öbür 189 rampada "genel rampa" çiziliyordu ve buna gerçekte orada olmayan iki adet 90 m direk dahildi (Baikonur, Plesetsk, Vandenberg, Kourou, Çin rampaları …).
 
 Artık bu rampalarda yalnız rampa zemini ve alev hendeği çiziliyor. Yapılar o rampanın gerçek verisinden gelir: OSM binaları (yükseklikleriyle; ince kuleler kafes olarak).
 
@@ -745,7 +745,7 @@ Kaynaklı rampalarda da OSM'de rampa çevresinde gerçek yapılar varsa (`nearPa
 
 **Ek 11: rampa çevresinin OSM binaları ve doğası iş parçacığında kuruluyor.** Kalkış sahnesi tamamlanırken ana iş parçacığında OSM için ~1,6 sn iş yapılıyordu: karoların çözülmesi, bina çokgenleri, doğa alanları ve ağaç yerleştirme, bina geometrisinin iki kez kurulması (renklendirme ve kabartma sonrası). Ölçümde ilk üç kalem `addTiles` 807 ms (bunun `scatter` 700 ms, `inPolygon` 476 ms), bina geometrisi `build` 569 ms.
 
-Düzeltme: `osmwork.js` (yeni), `osmbuildings.js`, `osmnature.js`.
+Düzeltme: `kalkis3b/osmwork.js` (yeni), `kalkis3b/bina.js`, `kalkis3b/doga.js`.
 
 - Karoların indirilmesi ve çözülmesi (`fetchOsm`), bina çokgenleri, doğa alanları ve bitki yerleşimi iş parçacığında yapılır.
 - Bina geometrisi de iş parçacığında kurulur: duvar, çatı üçgenlemesi ve normaller (`buildingArrays`). Ana iş parçacığı yalnız gelen dizilerden ağı kurar.
@@ -867,7 +867,7 @@ Sınama: `test_bodyband.js`.
 
 Toplam ~1,27 milyon üçgen, sahnenin (1,61 milyon) %79'u. Örneklenmiş ağ örnek başına görüş alanı denetimi yapmaz. Geri sayımdaki helikopter çekimi 2,7 km'den 4,5°'lik bir tele objektif; bitkilerin çoğu kadraj dışındayken yine de işleniyordu. Geniş kamerada ise uzaktaki bitkiler 1–5 piksel boyunda.
 
-Düzeltme: `osmnature.js`, `ascentview.js`.
+Düzeltme: `kalkis3b/doga.js`, `kalkis3b/kalkis.js`.
 
 - **Kümeler (`splitByPx`):** her bitki üç kümeden birine girer. Görüş alanı dışı (çizilmez); ekranda 8 pikselden (`FAR_PX`) kısa (uzak biçim); öbürleri tam biçim.
   - Görüş alanı denetimi payla yapılır: taç yarıçapı (0,8 boy) + 5 m yer değiştirme + görüş açısının %10'u (en az 0,01 rad) dönme. Kadraj kenarında bitki kaybolmaz.
@@ -982,7 +982,7 @@ Gerçek veriyle eski ve yeni yol karşılaştırıldı: 16.957 uydu kaydı (12.4
 | Her doku ayrı karede devreye girer (2 ölçüm) | üç ayrı, **0,82–0,87 sn** ve **0,82–1,11 sn** |
 
 - O anda JavaScript'in payı ~5 ms. Tarayıcı izi, beklemenin ekran kartı sürecinde olduğunu gösteriyor: üç doku aynı karede devreye giriyor, ilk çizim üçünün aktarımını birden bekliyordu.
-- `texload.js` `loadTextures({ hazir })`: her doku ekran kartına geçince haber verir, iki kare bekler, sonrakine geçer. `scene.js` `texGetir` tam çözünürlükte dokuları böyle uygular. İndirme sırası ve dosyalar değişmedi.
+- `temel3b/doku.js` `loadTextures({ hazir })`: her doku ekran kartına geçince haber verir, iki kare bekler, sonrakine geçer. `scene.js` `texGetir` tam çözünürlükte dokuları böyle uygular. İndirme sırası ve dosyalar değişmedi.
 - Toplam bekleme azalmadı, bölündü. Yazılımsal çizim sıkıştırılmış dokuyu işlemcide açar; gerçek ekran kartının süresi **ölçülmedi**, cihazda bakılmalı.
 
 ## 23. Aralık 2026: ısınma ve kasma; boşta duran sayfanın yükü
@@ -1009,9 +1009,9 @@ Ekran kartının yükü burada ölçülemez; onu saniyedeki kare sayısı temsil
 |---|---|
 | **Çizim hızı planı.** Hareketli sahne 60, yavaş sahne 30, durağan sahne 15 kare/sn; kullanıcı dokununca aynı karede ekranın kendi hızına çıkar, 1,5 sn sonra geri iner. Çözünürlük, doku ve hesap değişmez. Film, kalkış, açılış, yüzey parçalarının akışı ve video dışa aktarımı seyreltilmez | `karehizi.js`, `app.js` `kareHali` |
 | **Duraklatılmış fizik saati** saniyede 60 yerine 2; komuttan sonra durum beklemeden bildirilir | `worker.js` `saat`, `komutSonrasi` |
-| **Uydu konumları** gerçek hızda saniyede bir yerine 5 sn'de bir; **asteroitler** 30 sn yerine bir saatte bir (benzetim zamanı). Hesap anı aralığın ortası | `konumplani.js` |
+| **Uydu konumları** gerçek hızda saniyede bir yerine 5 sn'de bir; **asteroitler** 30 sn yerine bir saatte bir (benzetim zamanı). Hesap anı aralığın ortası | `temel3b/konumplani.js` |
 | **Monte Carlo** çekirdeklerin en çok yarısını kullanır (4 çekirdekte 3 yerine 2 iş parçacığı; 8 çekirdekte yine 4). 4 çekirdekte deneme ~1,5 kat uzar | `aymc.js` |
-| Uydu modelleri peş peşe değil ayrı görevlerde hazırlanır; roket ve "uydum" önizlemeleri kendi kendine dönerken 30 kare/sn | `uydu3b/ornek.js`, `rocketviewer.js`, `usersatui.js` |
+| Uydu modelleri peş peşe değil ayrı görevlerde hazırlanır; roket ve "uydum" önizlemeleri kendi kendine dönerken 30 kare/sn | `uydu3b/ornek.js`, `arac3b/roketkutusu.js`, `usersatui.js` |
 
 **Doğruluk.** İki hesap arasında konum hız ve yerçekimiyle (2. derece) ilerletilir. 4.234 gerçek uyduda SGP4'e göre hata: 1 sn'de en çok 0,8 m, 2,5 sn'de ortanca 0,1 m ve en çok 2,3 m (GP verisinin kendi doğruluğu ~1 km; seçili ve yakındaki uydular zaten her karede tam hesaplanır). ×1000 hızda en uzun ilerletme ~170 sn'den ~90 sn'ye indi: 150 sn'de hata 6 km, 75 sn'de 0,8 km.
 
@@ -1025,9 +1025,9 @@ Kalan: gerçek ekran kartında sıcaklık ve güç ölçülmedi. `?olcum=1` gös
 
 | Ortak iş | Tek yeri | Önceki yerleri |
 |---|---|---|
-| Nokta bulutu: gölgelendirici, konumların istenmesi ve ilerletilmesi, fareyle seçim, seçili cismin halkası, etiketi, çizgisi | `noktabulutu.js` | `satlayer.js`, `asteroids.js` |
-| Halka işareti ve HTML etiketi | `screenlabel.js` | `scene.js`, `satlayer.js`, `asteroids.js`, `tracker.js` |
-| glTF yükleyici (indir + malzeme ayarı) | `modeldoku.js` `modelci`, `modelIndir` (§29) | altı dosya |
+| Nokta bulutu: gölgelendirici, konumların istenmesi ve ilerletilmesi, fareyle seçim, seçili cismin halkası, etiketi, çizgisi | `temel3b/nokta.js` | `satlayer.js`, `asteroids.js` |
+| Halka işareti ve HTML etiketi | `temel3b/isaret.js` | `scene.js`, `satlayer.js`, `asteroids.js`, `tracker.js` |
+| glTF yükleyici (indir + malzeme ayarı) | `temel3b/model.js` `modelci`, `modelIndir` (§29) | altı dosya |
 | Ay yükseklik haritasını okuyan GLSL | `gezegen3b/bodyshaders.js` `GLSL_YUKSEKLIK` | köşe ve parça gölgelendiricisinde ayrı kopya |
 | Brifinglerin rampa bakışı | `rampabakis.js` | `brifing.js`, `brifsaptirma.js` |
 
@@ -1045,7 +1045,7 @@ aynı ana denk gelen çekimlerde fark sıfırdır.
 
 | Sorun | Düzeltme | Nerede |
 |---|---|---|
-| Uzaklaşınca ince yüzey dokuları bellekte kalıyordu (hesapla Dünya'da ~336 MB'a, Ay'da ~160 MB'a dek) | Uzak katman hemen gizlenir, uzakta kalırsa dokularını bırakır; yaklaşınca tarayıcı önbelleğinden döner | `tiles.js` `update`, `setEnabled` |
+| Uzaklaşınca ince yüzey dokuları bellekte kalıyordu (hesapla Dünya'da ~336 MB'a, Ay'da ~160 MB'a dek) | Uzak katman hemen gizlenir, uzakta kalırsa dokularını bırakır; yaklaşınca tarayıcı önbelleğinden döner | `yuzey3b/karo.js` `update`, `setEnabled` |
 | Film kapandıktan sonra ara hedefler duruyordu (1000 × 640'ta 48 MB; ekran büyüdükçe artar) | Kapanınca 0, açılınca tam boy | `scene.js` `resize` |
 | Canlı Gökyüzü açıkken uçan görev saniyede 66 kez hesaplanıyordu | 17 kez; görev aynı hızda ilerler, dönünce yine tam hız | `worker.js` `arka` |
 | Roket kartı sahneyi örterken arkadaki sahne tam hızda çiziliyordu | Arkadaki sahne durağan sayılır | `karehizi.js`, `app.js` |
@@ -1058,9 +1058,9 @@ aynı ana denk gelen çekimlerde fark sıfırdır.
 
 | Ortak iş | Tek yeri | Önceki yerleri |
 |---|---|---|
-| Sahne çizgisi kurma ve yazma | `cizgi.js` | dokuz dosya |
-| Harita karosu indirme ve önbellek sınırı | `karobellek.js` | `tiles.js`, `padground.js` |
-| Yoksa ana iş parçacığına düşen iş parçacığı | `iscisoru.js` `yedekliIsci` | `padground.js`, `osmbuildings.js` |
+| Sahne çizgisi kurma ve yazma | `temel3b/cizgi.js` | dokuz dosya |
+| Harita karosu indirme ve önbellek sınırı | `karobellek.js` | `yuzey3b/karo.js`, `kalkis3b/zemin.js` |
+| Yoksa ana iş parçacığına düşen iş parçacığı | `iscisoru.js` `yedekliIsci` | `kalkis3b/zemin.js`, `kalkis3b/bina.js` |
 | Ay görevinin nesnelerini gizleme | `scene.js` `gorevGizle` | `app.js`, `scene.js`, `skyview.js` |
 
 Hiç çağrılmayan işlevler, okunmayan alanlar, beslenip kullanılmayan gölgelendirici değişkenleri ve karşılığı olmayan stiller silindi.
@@ -1093,7 +1093,7 @@ Altı ayrı inceleme: uydu verisi, asteroit verisi, uydu modelleri, asteroit şe
 |---|---|---|
 | Süreli indirme, vekil hata metni, gzip açma | `veriindir.js` | altı dosya |
 | CelesTrak'tan doğrudan indirme (2 saat sınırı, geri çekilme) | `satlayer.js` `celestrak` | iki işlev |
-| Modeli bellekten bırakma | `modeldoku.js` `modelBirak` | beş dosya |
+| Modeli bellekten bırakma | `temel3b/model.js` `modelBirak` | beş dosya |
 | Asteroide güneşli yandan bakış | `asteroids.js` `gunesliBakis` | üç dosya |
 | Uydunun ICRF konumu | `satlayer.js` `icrfOf` | üç işlev |
 | Vekilde yukarı akış isteği, kenar önbelleği, yanıt başlıkları | `deploy/cloudflare/src/kaynak.js`, `onbellek.js`, `yanit.js` | uç başına ayrı |
@@ -1154,7 +1154,7 @@ etkilemez; tarayıcının HTTP önbelleği kapalıydı, yani "tekrar"da dokular 
 
 ## 28. Aralık 2026: gözlemcinin seçtiği yer
 
-Gözlemci görünümü artık boş bir ufuk değil: seçilen yerin arazisi (AWS Terrain Tiles), uydu görüntüsü (Sentinel-2 cloudless 2016, EOX), binaları ve bitki örtüsü (OpenStreetMap, OpenFreeMap) ile o anki havası (Open-Meteo). Zemin, bina, ağaç ve bulut kodu fırlatma rampası sahnesinin aynısıdır; `gozlemyeri.js` onları kutupsal bir ağla (göz önünde 1,5 m, ufukta 300 km) gözlemcinin çevresine kurar.
+Gözlemci görünümü artık boş bir ufuk değil: seçilen yerin arazisi (AWS Terrain Tiles), uydu görüntüsü (Sentinel-2 cloudless 2016, EOX), binaları ve bitki örtüsü (OpenStreetMap, OpenFreeMap) ile o anki havası (Open-Meteo). Zemin, bina, ağaç ve bulut kodu fırlatma rampası sahnesinin aynısıdır; `kalkis3b/gozlem.js` onları kutupsal bir ağla (göz önünde 1,5 m, ufukta 300 km) gözlemcinin çevresine kurar.
 
 **Yükü sınırlayanlar**
 
