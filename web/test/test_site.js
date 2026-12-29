@@ -383,7 +383,7 @@ check('uydu kataloğu: süzgeç seçenekleri sayılı; site araması en çok 8; 
   FC.regimes.some(([k, n]) => k === 'LEO' && n > 30) && FC.states.some(([c, l]) => c === 'US' && l === 'USA') && SC.findCat(IX, 'test').length === 8 && SC.findCat(IX, '').length === 0
   && rec.gcat.name === 'Zarya' && rec.gcat.launch.vehicle && Sa.checkSat({ ...rec, model: { key: 'x' } }, '2026-11-27').length === 0 && SC.satRecordOf(IX, '1') === null && SC.satRecordOf(IX, 'abc') === null
   && Hs.satEvents(rec, 'tr', '2026-11-27', EVJ).some((e) => e.kind === 'launch') && SC.progGroup('Starlink 2MO S1') === 'Starlink' && SC.progGroup('Flock-4') === 'Flock' && SC.progGroup(null) === null);
-const satPg = rd('../../site/app/[lang]/sat/[norad]/page.jsx'), scb = rd('../../site/components/SatCatalogBrowser.jsx');
+const satPg = rd('../../site/app/[lang]/sat/[norad]/page.jsx'), tipKutu = rd('../../site/components/ModelNotu.jsx'), scb = rd('../../site/components/SatCatalogBrowser.jsx');
 check('uydu kataloğu sayfaları: /satellites (tek liste), /sat/[norad] (istekle, önbellekli; modelli uydu zengin sayfaya yönlenir; geçersiz numara 404), /api/sat; tarayıcıya özet gitmez',
   /revalidate = \d+/.test(satPg) && /dynamicParams = true/.test(satPg) && /redirect\(`\/\$\{lang\}\/satellites\//.test(satPg) && /notFound\(\)/.test(satPg) && /SatOrbitPlan/.test(satPg) && /<Timeline/.test(satPg)
   && /SatCatalogBrowser/.test(rd('../../site/app/[lang]/satellites/page.jsx')) && /parseCatQuery/.test(rd('../../site/lib/satcat-live.js')) && /liveCatalog/.test(rd('../../site/app/api/sat/route.js'))
@@ -976,7 +976,7 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   const es = [...TM.matchAll(/'(\d{4}-\d{3})': ([CS])\('([a-z0-9_]+)'/g)], ls = rd('../../tools/model/arac_modelleri.txt'), MJ = rd('../../site/scripts/modeller.mjs');
   check('teleskop 3B: her eşleme gezegen aracı olmayan bir göreve gider; model dosyası pakette, kaynağı listede ya da kurulan uydu modeli',
     es.length >= 8 && es.every(([, id, t, k]) => MS2.has(id) && !MS2.get(id).cr && (t === 'C' ? VP.arac.dosyalar[`web/models/craft/${k}.glb`] && ls.includes(`\n${k}|`) : VP.uydu.dosyalar[`web/models/sats/${k}.glb.gz`] && MJ.includes(`'${k}'`)))
-    && /telModel\(m\.id\)/.test(rd('../../site/components/missionSections.jsx')));
+    && /telModel\(m\.id\)/.test(rd('../../site/lib/gorevModel.js')) && /gorevModel\(m\)/.test(rd('../../site/components/missionSections.jsx')));
 }
 // uyduların aletleri: data/uydu-alet.json, lib/aletler.js, components/Instruments.jsx
 {
@@ -1070,7 +1070,7 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   const kb = Dm.encodeBucket([['7', bayt([1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2]), 3, 1], ['2004 MN4', bayt([8000, 0, 0, 0, 8000, 0, 0, 0, 8000], [2, 1, 0]), 3, 1]]).buffer, dk = Dm.decodeShape(kb, '2004 MN4');
   check('ışık eğrisi dosyası: kova yazılıp okunur; dönme ekseni +Z → +Y; adres gösterimden', dk.index.join() === '2,1,0' && dk.pos[7] === 1 && dk.pos[0] === 1 && dk.pos[5] === -1 && /^\/models\/damit\/\d{4}\.bin$/.test(Dm.shapeUrl('2')));
   check('bizim çizdiğimiz 3B modelin hemen altında bu yazar (uydu ve ışık eğrisi asteroitleri; iki dilde)',
-    /<ModelViewer src=\{`\/models\/tip[\s\S]{0,420}?\/>\s*<p className="mv__made"><strong>\{M\.made\}/.test(rd('../../site/app/[lang]/sat/[norad]/page.jsx')) && /<ModelViewer src=\{lc[\s\S]{0,420}?\/>\s*\{lc \? <p className="mv__made"><strong>\{A\.lc\.made\}/.test(rd('../../site/components/AsteroidRecord.jsx'))
+    /<ModelViewer src=\{`\/models\/tip[\s\S]{0,420}?\/>\s*<p className="mv__made"><strong>\{M\.made\}/.test(tipKutu) && /<TypeModel /.test(satPg) && /<TypeModel /.test(rd('../../site/components/missionSections.jsx')) && /<ModelViewer src=\{lc[\s\S]{0,420}?\/>\s*\{lc \? <p className="mv__made"><strong>\{A\.lc\.made\}/.test(rd('../../site/components/AsteroidRecord.jsx'))
     && /çizimimiz/.test(tr.satcat.tip.made) && /çizimimiz/.test(tr.ast.lc.made) && /not a real picture/.test(en.satcat.tip.made) && /not a real picture/.test(en.ast.lc.made));
   check('ışık eğrisi modelleri sayfada: kayıt sayfası modeli gösterir, resimden olmadığını ve dönemin doğrulanıp doğrulanmadığını iki dilde yazar; katalog verisi tarayıcıya gitmez; aylık iş akışı yeniler',
     /damitModel/.test(rd('../../site/app/[lang]/sb/[des]/page.jsx')) && /not from pictures/.test(en.ast.lc.note(true)) && /resimden değil/.test(tr.ast.lc.note(true)) && !/kraterler/.test(tr.ast.lc.note(false)) && ['checked', 'unchecked', 'ratio', 'pole', 'noSize'].every((k) => en.ast.lc[k] && tr.ast.lc[k])
@@ -1099,10 +1099,10 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   const sahipsiz = DESIGNS.filter((d) => { const o = ornek[d.key], t = o && ST.satType({ id: o[0], name: o[1], derived: { regime: 'LEO' }, gcat: { bus: o[2], type: o[3] } }); return d.img ? !(t && t.drawn && t.key === d.key) : !o || t !== null || !!ST.TYPES[d.key]; }).map((d) => d.key);
   check(`tek tek çizilen uydular (${DESIGNS.length}): kaynak bağlantıları https, resimli her model kayıtlı örnek uydusuna gider, resimsizi gösterilmez${sahipsiz.length ? ` [gitmeyen: ${sahipsiz.slice(0, 5).join(', ')}; yeni modelse node tools/uydu_tip_ornek.mjs]` : ''}; neye bakıldığı sayfada iki dilde yazar`,
     DESIGNS.length > 850 && new Set(DESIGNS.map((d) => d.key)).size === DESIGNS.length && !sahipsiz.length && DESIGNS.every((d) => (d.bus || d.name || d.ids) && [d.ref, d.img].every((x) => !x || (x[0] && /^https:/.test(x[1]))))
-    && DESIGNS.filter((d) => d.img).length > 300 && /T\.drawn \? \(T\.approx \? M\.photoPart : M\.photo\)/.test(satPg) && [en, tr].every((L) => ['photo', 'photoPart'].every((q) => typeof L.satcat.tip[q] === 'function') && L.satcat.tip.img));
+    && DESIGNS.filter((d) => d.img).length > 300 && /T\.drawn \? \(T\.approx \? M\.photoPart : M\.photo\)/.test(tipKutu) && [en, tr].every((L) => ['photo', 'photoPart'].every((q) => typeof L.satcat.tip[q] === 'function') && L.satcat.tip.img));
   check(`uyduya özgü çizimler katalogun en az %70'ini kapsar (${n} / ${CATJ.sats.length})`, n > CATJ.sats.length * 0.7);
   check('uydu tipi sayfada "temsilî" diye yazılır, iki dilde; model derlemede kopyalanır',
-    /satType\(s\)/.test(satPg) && /M\[T\.kind\]/.test(satPg) && [en, tr].every((L) => ['viewer', 'type', 'class'].every((q) => typeof L.satcat.tip[q] === 'function') && ['ref', 'extent'].every((q) => L.satcat.tip[q]))
+    /satType\(s\)/.test(satPg) && /M\[T\.kind\]/.test(tipKutu) && [en, tr].every((L) => ['viewer', 'type', 'class'].every((q) => typeof L.satcat.tip[q] === 'function') && ['ref', 'extent'].every((q) => L.satcat.tip[q]))
     && /^Representative model/.test(en.satcat.tip.type('x')) && /^Temsilî model/.test(tr.satcat.tip.class('x')) && /pk: 'tip', dir: 'public\/models\/tip'/.test(rd('../../site/scripts/modeller.mjs')));
 }
 

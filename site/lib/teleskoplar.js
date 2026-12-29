@@ -5,12 +5,12 @@ import CAT from '../data/satcat.json';
 import { AMAC, TEK } from './amac.js';
 import { featured, missionById, missionIdOfNorad, nameOf } from './gorevler.js';
 import { satById } from './satellites.js';
-import { TEL_MODELS } from './teleskopmodel.js';
+import { TELESKOP_DEGIL, TEL_MODELS } from './teleskopmodel.js';
 
 const NAME = CAT.cols.indexOf('Name'), GCAT = new Map(CAT.sats.map((r) => [r[0], r[NAME]]));
 const adaylar = () => [
   ...DATA.telescopes.map((x) => ({ id: x.key, k: x.norad, m: x.missions?.[0] })),
-  ...Object.entries(TEL_MODELS).map(([m, x]) => ({ id: x.key, m, ad: x.name })),
+  ...Object.entries(TEL_MODELS).filter(([, x]) => !TELESKOP_DEGIL.includes(x.key)).map(([m, x]) => ({ id: x.key, m, ad: x.name })),
   ...[...TEK, ...AMAC].filter((x) => /telescope/i.test(x.en)).flatMap((x) => (x.ids || []).map((k) => ({ id: x.key || String(k), k }))),
 ];
 // ad: modelli uydunun başlığı; yükü tek olan öne çıkan görevin iki dildeki adı; yoksa araç adı
