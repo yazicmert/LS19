@@ -1,5 +1,5 @@
 // lookstar19 görev yolları: gezegen ve büyük uydu sahnelerinde uzay araçlarının yolları (3B, zamanla çizilen).
-//   Gerçek yol: JPL Horizons vektörleri (cismin merkezine göre, cismin ekvator düzleminde: REF_PLANE='BODY EQUATOR'; km). Horizons'ta
+//   Gerçek yol: JPL Horizons vektörleri (cismin merkezine göre, cismin ekvator düzleminde: REF_PLANE='BODY'; km). Horizons'ta
 //   COSPAR kimliğiyle eşleşen araçlar için iki kesit: varış (yakın geçişte en yakın nokta çevresi, yörüngeye girişte ilk yakalanma
 //   yörüngeleri ya da iniş) ve görev uzunsa son kayıtlı bilim yörüngesinden birkaç tur. Her kesit 1500 örnekle alınır, ölçeğe duyarlı
 //   Douglas–Peucker ile sadeleştirilir (hata, noktanın merkeze uzaklığıyla orantılı: yakında sık, uzakta seyrek).

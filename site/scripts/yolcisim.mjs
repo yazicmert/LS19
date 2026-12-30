@@ -18,6 +18,10 @@ export const SPIN = { mercury: 6.1385108, venus: -1.4813688, moon: 13.17635815, 
   'uranus/umbriel': -86.8688923, 'uranus/titania': -41.3514316, 'uranus/oberon': -26.7394932, 'uranus/miranda': -254.6906892, 'neptune/triton': -61.2572637,
   'neptune/proteus': 320.7654228, 'pluto/charon': 56.3625225 };
 
+// Horizons'ta cismin ekvator düzlemi (BODY EQUATOR), boşluksuz kısaltmasıyla: sunucu zaman zaman tırnağı düşürüp boşluklu adı reddediyor
+// (30 Aralık 2026; astroquery #3370)
+export const EQUATOR = "'BODY'";
+
 // planets.json → cisim tablosu. Küçük cisimler (gezegenler.mjs, JPL SBDB): yer "sb/<ad>", Horizons kimliği SPK numarası; ekvator çerçevesi
 // tanımlı değil, yolları ekliptikte
 export function bodyTable({ bodies, small = [] }) {
@@ -36,7 +40,7 @@ export function bodyTable({ bodies, small = [] }) {
   return {
     CODE, smallOf, moonOf, sizeOf,
     isSmall: (place) => place.startsWith('sb/'),
-    planeOf: (place) => (place.startsWith('sb/') ? "'ECLIPTIC'" : "'BODY EQUATOR'"),
+    planeOf: (place) => (place.startsWith('sb/') ? "'ECLIPTIC'" : EQUATOR),
     // küçük cismin Horizons hedef komutu (merkez olarak tanımlı olmayabilir)
     smallCmd(place) { const sb = smallOf(place); return sb.kind === 'comet' ? `DES=${sb.des}; CAP;` : `${sb.des};`; },
   };

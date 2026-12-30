@@ -1,7 +1,7 @@
 // görev yolu sahnelerinin çevresi (yollar.mjs kullanır): büyük uyduların yörüngeleri, cismin dönüşü ve Güneş'in yönü. Alınamayan kayıt eskisinden korunur
 import { soeRows } from './horizons.mjs';
 import { DAY, finiteSun } from './yolkesit.mjs';
-import { SPIN } from './yolcisim.mjs';
+import { SPIN, EQUATOR } from './yolcisim.mjs';
 import { span } from './yolsorgu.mjs';
 
 const MIN = 60_000;
@@ -14,7 +14,7 @@ export async function moonOrbits(hz, { CODE, isSmall, moonOf, sizeOf }, old) {
     if (!place.includes('/') || isSmall(place)) continue;
     const [p, m] = place.split('/');
     try {
-      const res = await hz({ COMMAND: `'${code}'`, CENTER: `'500@${CODE[p]}'`, EPHEM_TYPE: 'ELEMENTS', CSV_FORMAT: 'YES', REF_PLANE: "'BODY EQUATOR'", START_TIME: "'2010-01-01'", STOP_TIME: "'2010-01-02'", STEP_SIZE: "'1'" });
+      const res = await hz({ COMMAND: `'${code}'`, CENTER: `'500@${CODE[p]}'`, EPHEM_TYPE: 'ELEMENTS', CSV_FORMAT: 'YES', REF_PLANE: EQUATOR, START_TIME: "'2010-01-01'", STOP_TIME: "'2010-01-02'", STEP_SIZE: "'1'" });
       // JDTDB, Calendar, EC, QR, IN, OM, W, Tp, N, MA, TA, A, AD, PR
       const row = soeRows(res, [2, 4, 5, 6, 8, 9, 11])[0], { R } = sizeOf(p), mo = moonOf(place);
       (moons[p] ||= []).push({ slug: m, name: mo.name, r: mo.r / R, e: +row[2], i: +row[4], om: +row[5], w: +row[6], n: 360 / Math.abs(mo.P), ma: +row[9], a: +row[11] / R, epoch: '2010-01-01' });
