@@ -52,9 +52,10 @@ void main() {
   lam *= 0.62 + 0.76 * t.r;                                                    // kabartı: girintiler belirgin koyu
   vec3 col = vCol.rgb * mix(1.0, mix(lam, 1.0, warm * 0.7), shade * (1.0 - vAdd));
   col *= mix(1.0, 0.55 + 0.9 * t.r, vAdd);                                     // ateşte doku alev dilleri gibi
-  gl_FragColor = vec4(col * a, a * (1.0 - vAdd));
+  gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - vAdd));                 // alfa ton eğrisinden sonra: önce çarpılınca üst üste binen ince duman beyaza taşıyordu
 }`;
 
 export class LaunchSmoke {
@@ -114,11 +115,11 @@ export class LaunchSmoke {
     }
     // uzaktan yakına sıralı (saydam karışım doğru üst üste binsin); ateş dumanın üstüne çizilir (ışık saçar: önündeki ince dumandan parlar)
     if (cam) { for (const q of this.p) q.d = ((q.x - cam[0]) ** 2 + (q.y - cam[1]) ** 2 + (q.z - cam[2]) ** 2) * (q.fire ? 0.2 : 1); this.p.sort((a, b) => b.d - a.d); }
-    const day = Math.max(0, Math.min(1, (sunUp + 0.1) / 0.4)), amb = 0.12 + 0.5 * day, P = this.aPos.array, C = this.aCol.array, Z = this.aSz.array;
+    const day = Math.max(0, Math.min(1, (sunUp + 0.1) / 0.4)), amb = 0.12 + 1.1 * day, P = this.aPos.array, C = this.aCol.array, Z = this.aSz.array;
     this.mesh.material.uniforms.shade.value = 0.85 * day;
     let n = 0;
     for (const q of this.p) {
-      const f = q.age / q.life, al = q.a * Math.min(1, q.age * 1.5) * (1 - f) ** 1.3;
+      const f = q.age / q.life, al = Math.min(0.9, q.a * 2) * Math.min(1, q.age * 1.5) * (1 - f) ** 1.3;
       const near = rocket && thr > 0 ? thr * Math.exp(-Math.hypot(q.x - rocket[0], q.y - rocket[1], q.z - rocket[2]) / 45) : 0, hot = Math.min(1, q.heat * 0.3 + near * 0.8);
       P[n * 3] = q.x; P[n * 3 + 1] = q.y; P[n * 3 + 2] = q.z;
       if (q.fire) {                                                    // ateş: sarı-beyaz çekirdekten turuncuya, sonra koyu kırmızıya; hızla söner
