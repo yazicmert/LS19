@@ -62,8 +62,9 @@ export class SceneLight {
     const sunU = unit(sub(sun, vehPos));
     let best = null;
     for (const [c, R, alb, tex] of [[ORIJIN, E.R_E, 0.30, this.env.earth], [rm, E.R_M, 0.12, this.env.moon]]) {
-      const d = sub(c, vehPos), D = norm(d); if (D < R * 1.0005) continue;
-      const f = 0.5 + 0.5 * dot(unit(sub(vehPos, c)), sunU), sa2 = Math.min(1, (R / D) ** 2);
+      const d = sub(c, vehPos), D = norm(d), yakin = 1 - sinirla((D / R - 1.0005) / 0.01, 0, 1); if (yakin === 1 && c === ORIJIN) continue;      // rampada ışığı kalkış sahnesi verir
+      // uzaktan görülen kürenin aydınlık payı; yüzeyde ise yalnız çevredeki zemin görünür: Güneş'in yükseklik sinüsü (inen aracın gölgeli yüzü zeminden aydınlanır)
+      const cs = dot(unit(sub(vehPos, c)), sunU), f = (0.5 + 0.5 * cs) * (1 - yakin) + Math.max(0, cs) * yakin, sa2 = Math.min(1, (R / D) ** 2);
       const I = alb * SUN_I * f * Math.min(1.15, sa2 / LEKE) * lit;
       if (!best || I > best.I) best = { I, d, tex };
     }
