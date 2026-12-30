@@ -20,7 +20,7 @@ const FILM = {
       col *= mix(vec3(1.0), vec3(0.93, 0.985, 1.07), (1.0 - smoothstep(0.0, 0.4, l)) * split);   // soğuk gölgeler
       col = max(mix(vec3(l), col, sat), 0.0) * tint;                                // doygunluk (0: siyah-beyaz) ve renk süzgeci
       col = mix(col, l * vec3(1.07, 0.95, 0.76), sepia);                           // sepya
-      col *= 1.0 - vignette * smoothstep(0.12, 0.75, r2 * 1.6);
+      float kose = 4.0 * r2 / (1.0 + aspect * aspect); col *= 1.0 - vignette * kose * kose;   // vinyet: köşede (1) tam; kadraj içinde doyarsa gökte düz gri bant ve halka kalır
       col += (h21(vUv * res + fract(time * 7.13) * 97.0) - 0.5) * grain * (0.4 + 0.6 * (1.0 - l));     // film tanesi: karanlıkta belirgin
       gl_FragColor = vec4(col * (1.0 - fade), 1.0);
     }`,
