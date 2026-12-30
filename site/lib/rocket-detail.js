@@ -59,7 +59,7 @@ export function engineRings(n) {
 // itkisi gösterilmez (spec.dropped, sayfa bunu yazar). all: bütün araçlar (stagesFrom başka aracın kademe kaydını kullanır).
 const SPEC_KEYS = ['length', 'launchMass', 'thrust', 'leo', 'gto', 'tli'], G0 = 9.80665, isStage = (s) => /^[0-9]$/.test(s.no);
 // GCAT uçuş numarası: bilinmeyen parça "xxx" ya da "-" ile doldurulur ("xxx/B1081.29 F706"); yer tutucu ziyaretçiye gösterilmez
-export const flightNo = (f) => String(f || '').replace(/^\s*(?:xxx|-)\s*(?:\/\s*|\s(?=\S))/i, '').replace(/\s+/g, ' ').trim().replace(/^[?-]*$/, '') || null;
+export const flightNo = (f) => String(f || '').replace(/[^\s/]*xx[^\s/]*/gi, '').replace(/^\s*-(?=[\s/]|$)/, '').replace(/\s+/g, ' ').replace(/^[\s/]+|[\s/]+$/g, '').replace(/^[?-]*$/, '') || null;
 export function mergeVehicle(v, detail, all = []) {
   const cur = ((detail && detail.vehicles) || []).find((e) => e.slugs.includes(v.slug)) || {}, own = cur.spec || {};
   const S = { ...v.spec, src: {}, dropped: [] };

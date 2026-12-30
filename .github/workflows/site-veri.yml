@@ -80,6 +80,10 @@ jobs:
           else
             echo "yok=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Site bağımlılıkları (testlerin bir kısmı three'yi yükler)
+        if: steps.degisim.outputs.yok == 'false'
+        working-directory: site
+        run: npm ci
       - name: Site testi
         if: steps.degisim.outputs.yok == 'false'
         run: |
@@ -90,7 +94,7 @@ jobs:
       - name: Site derlemesi
         if: steps.degisim.outputs.yok == 'false'
         working-directory: site
-        run: npm ci && npm run build
+        run: npm run build
       - name: Test ya da derleme kaldıysa alınan veri (inceleme için)
         # kaynaklar yeniden sorulmadan hatanın nedeni aranabilsin (LL2 saatte 15 istek); içerik PR'a girecek dosyaların aynısı
         if: failure() && steps.degisim.outputs.yok == 'false'
