@@ -13,7 +13,7 @@ export const sahneKur = () => ({ scene: new THREE.Scene(), camera: new THREE.Per
 // gunesI: tonlamadan önce Güneş aydınlığı. Işık sayısı programların anahtarına girer: hepsi baştan eklenir, sonradan eklenen ışık programları yeniden derletirdi
 export function isikKur(S, gunesI) {
   const sunLight = new THREE.DirectionalLight(0xffffff, Math.PI * gunesI);
-  sunLight.castShadow = true; sunLight.shadow.mapSize.set(2048, 2048); sunLight.shadow.bias = -0.00015; sunLight.shadow.normalBias = 0.00003;
+  sunLight.castShadow = true; sunLight.shadow.mapSize.set(2048, 2048); sunLight.shadow.bias = -0.00015; sunLight.shadow.normalBias = 0.00007;
   const ambient = new THREE.AmbientLight(0x8899bb, 0.02);
   // sinematik kipte soğuk dolgu ışığı (kameradan): gölgedeki gövde silüete dönmesin
   const cineFill = new THREE.DirectionalLight(0xaec3ff, 0);

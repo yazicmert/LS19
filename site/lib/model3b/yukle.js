@@ -3,6 +3,7 @@
 //  - iptal (AbortSignal): sıradaki ya da inen iş hemen bırakılır. İş parçacığı kurulamazsa çözme ana iş parçacığında yapılır.
 // Sınama: test_model3b.js.
 import { glbCoz } from './glb.js';
+import { normalOnar } from './onar.js';
 
 export const AYAR = { ayni: 4, susma: 20e3, aralik: [1e3, 4e3] };
 const bekle = (ms, iptal) => new Promise((ok, no) => { const z = setTimeout(ok, ms); if (iptal) iptal.addEventListener('abort', () => { clearTimeout(z); no(iptal.reason); }, { once: true }); });
@@ -25,6 +26,7 @@ export async function indir(yol, iptal) {
   }
 }
 
+const burada = async (buf, secenek) => normalOnar(await glbCoz(buf, secenek));
 let isci, no = 0; const soru = new Map();
 function isciAl() {
   if (isci !== undefined) return isci;
@@ -34,9 +36,9 @@ function isciAl() {
   return isci;
 }
 export function coz(buf, secenek) {
-  const w = isciAl(); if (!w) return glbCoz(buf, secenek);
+  const w = isciAl(); if (!w) return burada(buf, secenek);
   return new Promise((ok, hata) => {                                         // dosya kopyalanır (taşınmaz): iş parçacığı çökerse aynı dosya burada çözülür
-    const n = ++no; soru.set(n, { ok, no: hata, yedek: () => glbCoz(buf, secenek).then(ok, hata) }); w.postMessage({ no: n, buf, secenek });
+    const n = ++no; soru.set(n, { ok, no: hata, yedek: () => burada(buf, secenek).then(ok, hata) }); w.postMessage({ no: n, buf, secenek });
   });
 }
 

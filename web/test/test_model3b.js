@@ -8,7 +8,7 @@ register('./importmap_loader.mjs', import.meta.url);
 globalThis.self ??= globalThis; globalThis.Image = class { set src(v) { this.height = 1; queueMicrotask(() => this.onload()); } };
 const resimler = []; globalThis.createImageBitmap = async (b, s) => { resimler.push(s); return { width: s.resizeWidth || b.size, height: s.resizeHeight || 1, close() {} }; };
 const THREE = await import('three'), { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
-const { bolumCoz } = await import('../js/model3b/cozucu.js'), { bolumleriAc, glbCoz, dizi, kenarSec, webpBoy, dokuMB } = await import('../js/model3b/glb.js'), { ucAgaci } = await import('../js/model3b/uc.js'), { AYAR, coz, modelYukle } = await import('../js/model3b/yukle.js');
+const { bolumCoz } = await import('../js/model3b/cozucu.js'), { bolumleriAc, glbCoz, dizi, kenarSec, webpBoy, dokuMB } = await import('../js/model3b/glb.js'), { normalOnar } = await import('../js/model3b/onar.js'), { ucAgaci } = await import('../js/model3b/uc.js'), { AYAR, coz, modelYukle } = await import('../js/model3b/yukle.js');
 let fail = 0; const check = (ad, ok, ek = '') => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${ad}${ek ? ' — ' + ek : ''}`); if (!ok) fail++; };
 const KOK = new URL('../models/', import.meta.url), oku = (f) => { const b = fs.readFileSync(new URL(f, KOK)), c = f.endsWith('.gz') ? zlib.gunzipSync(b) : b; return c.buffer.slice(c.byteOffset, c.byteOffset + c.length); };
 const L = ['', 'ksc/', 'rockets/', 'fam/', 'sats/', 'ast/'].flatMap((d) => (fs.existsSync(new URL(d, KOK)) ? fs.readdirSync(new URL(d, KOK)).filter((f) => /\.glb(\.gz)?$/.test(f)).map((f) => d + f) : []));
@@ -60,6 +60,23 @@ const L = ['', 'ksc/', 'rockets/', 'fam/', 'sats/', 'ast/'].flatMap((d) => (fs.e
   const L16 = (s) => { const u = new Uint8Array(34), V = new DataView(u.buffer); s(V); return webpBoy(u).join(); };
   check('WebP boyu başlıktan: VP8X, VP8, VP8L', L16((V) => { V.setUint32(12, 0x58385056, true); V.setUint16(24, 1023, true); V.setUint16(27, 511, true); }) === '1024,512' && L16((V) => { V.setUint32(12, 0x20385056, true); V.setUint16(26, 300, true); V.setUint16(28, 200, true); }) === '300,200' && L16((V) => { V.setUint32(12, 0x4c385056, true); V.setUint32(21, 99 | 49 << 14, true); }) === '100,50');
   resimler.length = 0; const m = await glbCoz(oku('lander.glb'), { butceMB: 1 }), d = dizi(m, m.J.meshes[0].primitives[0].attributes.POSITION); check('doku: bütçe aşılınca tarayıcıdan küçük boy istenir; normalli dizi gerçek değere döner', resimler.length === m.J.images.length && resimler.some((s) => s.resizeWidth === 512) && Math.abs(d.oku(0, 0)) <= 1);
+}
+{
+  // her üçgenin köşeleri: yer (sırasıyla) ve köşe normalinin yüzle yaptığı açı 45°'yi geçen alan payı
+  const bak = (m) => {
+    const yer = []; let A = 0, K = 0; for (const g of m.J.meshes) for (const p of g.primitives) {
+      const P = dizi(m, p.attributes.POSITION), N = dizi(m, p.attributes.NORMAL), I = dizi(m, p.indices);
+      for (let i = 0; i < I.adet; i += 3) {
+        const k = [0, 1, 2].map((j) => I.dizi[I.ofset + i + j]), [a, b, c] = k.map((n) => [0, 1, 2].map((e) => P.oku(n, e))), u = b.map((v, e) => v - a[e]), w = c.map((v, e) => v - a[e]); yer.push(...a, ...b, ...c);
+        const f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const n of k) { const l = Math.hypot(...f); A += l; if (Math.abs(f[0] * N.oku(n, 0) + f[1] * N.oku(n, 1) + f[2] * N.oku(n, 2)) < 0.69 * l) K += l; }
+      }
+    }
+    return { yer, pay: K / A };
+  };
+  const m = bolumleriAc(oku('sats/iss.glb.gz')), once = bak(m), sonra = bak(normalOnar(m));
+  check('normal onarımı: UUİ yüzeyinin yarısından çoğunda 45°\'yi aşan köşe normali kalmaz, üçgenler yerinde', once.pay > 0.5 && sonra.pay < 0.001 && once.yer.length === sonra.yer.length && once.yer.every((v, i) => v === sonra.yer[i]), `${once.pay.toFixed(3)} → ${sonra.pay.toFixed(5)}`);
+  const s = bolumleriAc(oku('lander.glb')), n0 = s.J.accessors.length, y = bolumleriAc(oku(L.find((f) => f.startsWith('ast/')))), n1 = y.J.accessors.length; normalOnar(s); normalOnar(y);
+  check('normal onarımı: bozuk olmayan ağ (asteroit) olduğu gibi kalır', s.J.accessors.length > n0 && y.J.accessors.length === n1);
 }
 {
   const S = new URL('../../site/lib/model3b/', import.meta.url), W = new URL('../js/model3b/', import.meta.url), farkli = !fs.existsSync(S) ? [] : fs.readdirSync(W).filter((f) => !fs.existsSync(new URL(f, S)) || fs.readFileSync(new URL(f, W), 'utf8') !== fs.readFileSync(new URL(f, S), 'utf8'));
