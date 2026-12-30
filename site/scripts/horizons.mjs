@@ -15,7 +15,7 @@ export function horizons({ fetch, headers = {}, wait = (ms) => new Promise((res)
         const r = await fetch(`${HZ}?${q}`, { headers, signal: AbortSignal.timeout(timeout) });
         if (!r.ok) throw new Error(`Horizons HTTP ${r.status}`);
         const j = await r.json(), text = String(j.result || j.error || '');
-        if (!text || (table && !hasTable(text) && !INFO.test(text))) throw new Error(`Horizons tablosuz yanıt: ${text.trim().replace(/\s+/g, ' ').slice(0, 80) || 'boş'}`);
+        if (!text || (table && !hasTable(text) && !INFO.test(text))) throw new Error(`Horizons tablosuz yanıt: ${text.replace(/\*{3,}|\s+/g, ' ').trim().replace(/ {2,}/g, ' ').slice(-160) || 'boş'}`);
         return text;
       } catch (e) { if (k >= tries) throw e; await wait(4000 * k); }
     }

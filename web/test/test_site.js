@@ -648,10 +648,14 @@ check('tek liste: /asteroids ve /satellites katalog; 3B süzgeci (asteroitte yer
     && sbOf('67p').missions.some((m) => m.name === 'Rosetta') && sbOf('didymos').missions.some((m) => m.name === 'DART' && m.kinds.includes('impact'))
     && SB.filter((x) => x.Dest).every((x) => x.H != null) && sbOf('bennu').ast === 'bennu' && sbOf('67p').shape === '67p.glb'
     && CJ.find((c) => c.id === '2004-006').at.some((a) => a.sb === '67p'));
+  // Güneş yönü çizilen her gerçek kesit boyunca en çok 4 günde bir (uzun kesitte 200 örnek; yolyonelim.mjs): yalnız yıllık örnekle Merkür'ün ışığı yanlış yönden gelir
+  const gunesSik = (place) => { const S = YJ.bodies[place].sun.map((q) => q[0]), DK = 60000, G = 864e5;
+    return YJ.scenes[place].filter((t) => t.file).flatMap((t) => yol(t.file).seg).every((s) => { const [a, b] = [s.t[0], s.t[s.t.length - 1]].map((m) => Date.parse(s.t0) + m * DK), en = Math.max(4 * G, (b - a) / 200) + DK;
+      return S[0] <= a + DK && S[S.length - 1] >= b - DK && S.every((t, i) => !i || t <= a + DK || S[i - 1] >= b - DK || t - S[i - 1] <= en); }); };
   check('küçük cisim yolları: Rosetta Steins’i ~600 km’den (Horizons; GCAT 803), Lutetia’yı ~3 200 km’den geçer; OSIRIS-REx Bennu’ya iner gibi yaklaşır; Güneş yönü yol aralığında sık',
     Math.abs(rmin(yol(trk('sb/steins', '2004-006').file).seg[0]) * sbR('steins') - sbR('steins') - 600) < 200
     && Math.abs(rmin(yol(trk('sb/lutetia', '2004-006').file).seg[0]) * sbR('lutetia') - sbR('lutetia') - 3164) < 300
-    && rmin(yol(trk('sb/bennu', '2016-055').file).seg[0]) < 3 && YJ.bodies['sb/bennu'].wd > 0 && YJ.bodies.mercury.sun.length > 120);
+    && rmin(yol(trk('sb/bennu', '2016-055').file).seg[0]) < 3 && YJ.bodies['sb/bennu'].wd > 0 && ['mercury', 'sb/bennu'].every(gunesSik));
   const sbPage = rd('../../site/app/[lang]/planets/small-bodies/[slug]/page.jsx'), tjs = rd('../../site/components/trajectoryScene3d.js');
   check('küçük cisim sayfaları: dizin ve kayıt (şekil modeli, yollar, görevler); sahnede şekil modeli; araç sayfası, asteroit kaydı, arama, site haritası bağlı; iki dilde',
     fs.existsSync(new URL('../../site/app/[lang]/planets/small-bodies/page.jsx', import.meta.url)) && /TrajectoryScene/.test(sbPage) && /ModelViewer/.test(sbPage) && /MissionTable/.test(sbPage)

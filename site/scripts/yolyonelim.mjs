@@ -4,6 +4,8 @@ import { DAY, finiteSun } from './yolkesit.mjs';
 import { SPIN } from './yolcisim.mjs';
 import { span } from './yolsorgu.mjs';
 
+const MIN = 60_000;
+
 // gezegen sahnelerinde büyük uyduların oskülatör öğeleri (2010-01-01, gezegenin ekvator düzlemi). n (derece/gün) ortalama dönemden:
 // Horizons'un oskülatör N'si derece/saniyedir ve on yıllar içinde uyduyu yörüngede kaydırır
 export async function moonOrbits(hz, { CODE, isSmall, moonOf, sizeOf }, old) {
@@ -28,14 +30,16 @@ const YEARLY = { START_TIME: "'1958-01-01'", STOP_TIME: "'2030-01-01'", STEP_SIZ
 const unit = (q) => { const r = Math.hypot(q.x, q.y, q.z); return [q.t, ...[q.x, q.y, q.z].map((u) => Math.round((u / r) * 1e4) / 1e4)]; };
 // Güneş'in yönü: yıllık örnekler (1958–2030) yalnız yavaş değişen yön için yeter: Merkür'ün yılı 88 gün, yakın-Dünya asteroitlerinin bir yıl kadar. Her
 // yolun kendi zaman aralığında (windows) sık örnek (en çok 4 günde bir, aralık başına ≤ 200) eklenir; sahne ışığı o anlarda doğru
+// yearly yoksa (Horizons kimi küçük cismi bütün yıllarda vermez) aralıkların dışında önceki dosyanın örnekleri kalır
 async function sunDirections(place, yearly, windows, sunFrom, oldSun) {
-  const sun = yearly.map(unit);
+  const within = (q, [a, b], pay = 0) => q[0] >= a - pay && q[0] <= b + pay;
+  const sun = yearly ? yearly.map(unit) : (oldSun || []).filter((q) => !windows.some((w) => within(q, w, 2 * MIN)));
   for (const [a, b] of windows) {
     if (!(b > a)) continue;
     const n = Math.max(2, Math.min(200, Math.ceil((b - a) / (4 * DAY))));
     try { sun.push(...(await sunFrom(place, span(a, b + 60000, n))).map(unit)); }
     catch (e) {                                                        // önceki dosyanın bu aralıktaki örnekleri kalır
-      sun.push(...(oldSun || []).filter((q) => q[0] >= a && q[0] <= b && !yearly.some((y) => y.t === q[0])));
+      sun.push(...(oldSun || []).filter((q) => within(q, [a, b], yearly ? 0 : 2 * MIN) && !sun.some((s) => s[0] === q[0])));
       console.warn(`Güneş ${place}: ${e.message}`);
     }
   }
@@ -56,9 +60,11 @@ async function spinAngles(hz, place, code, yearly) {
 }
 // cismin yönelimi { wd: dönme hızı (derece/gün), w: [[t, açı]], sun: [[t, x, y, z]] }; kaydı da alınamazsa undefined
 export async function orientation(place, { hz, sunFrom, table, windows, old }) {
-  const oldSun = finiteSun(old && old.sun); let yearly = null, sun;
-  try { yearly = await sunFrom(place, YEARLY); sun = await sunDirections(place, yearly, windows, sunFrom, oldSun); }
-  catch (e) { sun = oldSun; console.warn(`Güneş ${place}: ${e.message}${sun ? ' (önceki örnekler korundu)' : ' (ışık yönü yok)'}`); }
+  const oldSun = finiteSun(old && old.sun); let yearly = null;
+  // yıllık sorgu alınamasa da yolların kendi aralıkları sorulur: yoksa süren görevin (HERA) yolu eski örneklerle, yanlış yönden aydınlanır
+  try { yearly = await sunFrom(place, YEARLY); }
+  catch (e) { console.warn(`Güneş ${place}, yıllık: ${e.message}${oldSun ? ' (önceki örnekler korundu)' : ''}`); }
+  const sun = await sunDirections(place, yearly, windows, sunFrom, oldSun);
   // küçük cisimler: dönme dönemi SBDB'den (gerçek); ekseni ekliptiğin kuzeyi, başlangıç açısı temsilî (cismin kutbu ve evresi bilinmiyor sayılır)
   const sb = table.smallOf(place);
   if (sb && sb.rot > 0) return { wd: Math.round((8640 / sb.rot) * 1e4) / 1e4, w: [[Date.UTC(2000, 0, 1), 0]], sun, approx: true };

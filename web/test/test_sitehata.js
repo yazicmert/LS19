@@ -60,12 +60,24 @@ await dene('Horizons: HTTP 500 ve tablosuz metin yeniden denenir, sonunda hata; 
   const hz = (seq) => { n = 0; return H.horizons({ fetch: async () => seq[Math.min(n++, seq.length - 1)], wait: async () => {} }); };
   const a = await hz([yanit(500, { result: 'x' }), yanit(200, { result: 'maintenance' }), yanit(200, { result: ok })])({}), an = n;
   const b = await hatali(hz([yanit(500, { result: ok })])({})), bn = n, c = await hz([yanit(200, { result: 'No ephemeris for target "X" prior to A.D. 1977' })])({}), d = await hatali(hz([yanit(200, { result: '' })])({}, { table: false }));
-  return [a === ok && an === 3 && b && bn === 3 && /No ephem/.test(c) && d, `${an} ${bn}`];
+  const neden = await hz([yanit(200, { result: `${'*'.repeat(79)}\n Ephemeris\n${'*'.repeat(79)}\n Bu aralık yok` })])({}).catch((e) => e.message);   // iletide yıldızlı çerçeve değil neden
+  return [a === ok && an === 3 && b && bn === 3 && /No ephem/.test(c) && d && /Ephemeris Bu aralık yok$/.test(neden), `${an} ${bn}`];
 });
 await dene('Horizons ayrıştırıcısı: sayılar sonlu olmalı; tablosuz, boş ya da bozuk satır hata', async () => {
   const H = await al('scripts/horizons.mjs'), v = H.vecRows('x $$SOE\n2451545.0, A.D., 1, -2, 3e5,\n$$EOE');
   const bozuk = ['bakım', '$$SOE\n$$EOE', '$$SOE\n2451545.0, A.D., n.a., 2, 3\n$$EOE', '$$SOE\n2451545.0, A.D., 1, 2\n$$EOE'].every((t) => { try { H.vecRows(t); return false; } catch { return true; } });
   return v.length === 1 && v[0].t === Date.UTC(2000, 0, 1, 12) && v[0].z === 3e5 && bozuk;
+});
+await dene('Güneş yönü: yıllık sorgu alınamasa da yolun aralığı sorulur; aralığın eski örnekleri yenilenir, alınamayan aralıkta eskiler kalır', async () => {
+  const O = await al('scripts/yolyonelim.mjs'), G = 86400000, T = Date.UTC(2026, 9, 30), table = { smallOf: () => ({ rot: 2.26 }), CODE: {} }, warn = console.warn; console.warn = () => {};
+  const old = { sun: [[Date.UTC(2022, 8, 26), 1, 0, 0], [T + G, 1, 0, 0]] }, windows = [[T, T + 40 * G]];
+  // sahte Horizons: STEP_SIZE eşit aralık, uçlar dahil; yıllık sorguyu (72 adım) ve istenirse aralığı reddeder
+  const sor = (aralik) => async (_, w) => { const n = +w.STEP_SIZE.slice(1, -1), at = (s) => Date.parse(`${s.slice(1, -1).replace(' ', 'T')}Z`), a = at(w.START_TIME), b = at(w.STOP_TIME); if (n === 72 || !aralik) throw new Error('tablo yok'); return Array.from({ length: n + 1 }, (_, i) => ({ t: a + ((b - a) * i) / n, x: 0, y: 2, z: 0 })); };
+  try {
+    const yeni = (await O.orientation('sb/x', { hz: null, sunFrom: sor(true), table, windows, old })).sun, eski = (await O.orientation('sb/x', { hz: null, sunFrom: sor(false), table, windows, old })).sun;
+    const bos = (await O.orientation('sb/x', { hz: null, sunFrom: sor(false), table, windows, old: null })).sun, ic = yeni.filter((q) => q[0] >= T);
+    return [yeni.length === 12 && yeni[0][1] === 1 && ic.length === 11 && ic.every((q, i) => q[2] === 1 && (!i || q[0] - ic[i - 1][0] < 4.01 * G)) && JSON.stringify(eski) === JSON.stringify(old.sun) && bos === null, `${yeni.length} ${eski.length}`];
+  } finally { console.warn = warn; }
 });
 await dene('yollar: önceki dosyaya göre yiten uydu, yönelim, dönme açısı ya da Güneş örneği yazmayı durdurur; bugünkü dosya kendisiyle geçer', async () => {
   const H = await al('scripts/horizons.mjs'), Y = JSON.parse(oku('data/yollar.json')), k = (f) => { const x = structuredClone(Y); f(x); return H.losses(x, Y).length; };
