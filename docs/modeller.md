@@ -130,6 +130,7 @@ Ortak dosyada değişiklik `web/` tarafında yapılır, sonra `cp web/js/model3b
 |---|---|
 | `yukle.js` | indirme sırası (en çok dört dosya, öncelikli), 20 sn susan bağlantıyı kesme, iki yeniden deneme, iptal |
 | `isci.js`, `glb.js`, `cozucu.js` | iş parçacığında gzip, GLB, meshopt ve WebP çözme; dokuları bellek bütçesine küçültme |
+| `onar.js` | keskin kenarda ortalanmış köşe normallerini ayırır: düz panel ve kapaklar kara-beyaz üçgenlere bölünmez (45°'den çok sapan köşe). Yer ve üçgen sayısı değişmez; iş parçacığında model başına en çok birkaç yüz ms, en çok ~1,4 MB köşe |
 | `uc.js` | modeli Three.js ağacına çevirir (simülatör sahnesi, sitedeki yörünge sahnesi) |
 | `sahne.js`, `cizer.js`, `cizim.js` (yalnız site) | Three.js'siz WebGL2 çizici; ışık hesabı Three.js'inkiyle aynı |
 | `izleyici.js` (yalnız site) | sayfadaki bütün model kutuları tek WebGL bağlamında; görünmeyen kutu çizilmez, bağlam kaybından döner |
