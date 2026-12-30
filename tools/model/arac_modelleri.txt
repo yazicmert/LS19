@@ -48,6 +48,12 @@ spitzer|eyes|sc_spitzer/SPITZER.gltf
 soho|eyes|sc_soho/soho.gltf
 cgro|nasa3d|Gamma Ray Observatory/Gamma Ray Observatory.glb
 fuse|nasa3d|Far Ultraviolet Spectroscopic Explorer/Far Ultraviolet Spectroscopic Explorer.glb
+roman|nasa|missions/rst/spacecraft-illustrations/RST_Model_V003.glb
+ibex|eyes|sc_ibex/iBEX.gltf
+suzaku|nasa3d|Suzaku/Suzaku.glb
+rhessi|nasa3d|HESSI-RHESSI/HESSI-RHESSI.glb
+wire|nasa3d|Wide-Field Infrared Explorer (WIRE)/Wide-Field Infrared Explorer (WIRE).glb
+hete2|nasa3d|High Energy Transient Explorer/High Energy Transient Explorer.glb
 gok/phobos|eyes|phobos/phobos.gltf
 gok/deimos|eyes|deimos/deimos.gltf
 gok/mimas|eyes|mimas/mimas.gltf

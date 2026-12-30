@@ -20,7 +20,8 @@ import { t, num, date, dateTime } from '@/lib/i18n';
 import { satById } from '@/lib/satellites';
 import { liveSat, CAT_INFO, GCAT_DAY } from '@/lib/satcat-live';
 import { satType } from '@/lib/sattype';
-import ModelViewer from '@/components/ModelViewer';
+import { NoModel, TypeModel } from '@/components/ModelNotu';
+import { MODELSIZ } from '@/lib/teleskopmodel';
 import { ArrowOut, ArrowRight } from '@/components/Icon';
 import { SatOrbitPlan, withViz } from '@/components/viz';
 import { satRows, SatNotes, SatPurpose } from '@/components/satRows';
@@ -52,7 +53,7 @@ export default async function CatalogSatellite({ params }) {
   if (!r.s) { const mid = missionIdOfNorad(norad); if (mid) redirect(`/${lang}/missions/${mid}`); notFound(); }   // etkin kümeden düşmüş: fırlatma kaydına
   const s = r.s, L = t(lang), S = L.sat, A = L.ast, C = L.satcat, D = s.derived, G = s.gcat, name = s.name;
   const { orbit, derived, body, launch, vz, epoch } = satRows(lang, s, name, { extra: true }), Ld = G && G.launch;
-  const T = satType(s), M = C.tip;   // lookstar19'un Blender çizimi; altındaki ölçü çizimin kendi boyudur (GCAT ölçüleri veri sütununda)
+  const T = satType(s), gorev = missionIdOfNorad(s.id);
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
@@ -84,14 +85,7 @@ export default async function CatalogSatellite({ params }) {
             </div>
           </div>
           <div className="rec__model">
-            {T ? (
-              <>
-                <ModelViewer src={`/models/tip/${T.key}.glb`} label={M.viewer(name, T.title[lang])} loading={A.viewerLoading} error={A.viewerError} hint={A.viewerHint}
-                  scaleLabel={M.extent} olcu={{ lang: lang === 'tr' ? 'tr-TR' : 'en-GB', unit: S.meter }} keepMaterials fill yaw={0.9} />
-                <p className="mv__made"><strong>{M.made}</strong> {(T.drawn ? (T.approx ? M.photoPart : M.photo) : M[T.kind])(T.title[lang])}
-                  {T.img ? <> {M.img} <a href={T.img[1]} rel="noopener">{T.img[0]}<ArrowOut size={11} /></a></> : null}{T.see ? <> {M.see} <a href={T.see[1]} rel="noopener">{T.see[0]}<ArrowOut size={11} /></a></> : null}{T.ref && !(T.img && T.img[1] === T.ref[1]) ? <> {M.ref} <a href={T.ref[1]} rel="noopener">{T.ref[0]}<ArrowOut size={11} /></a></> : null}</p>
-              </>
-            ) : null}
+            {T ? <TypeModel lang={lang} name={name} T={T} /> : MODELSIZ[gorev] ? <NoModel lang={lang} id={gorev} /> : null}
             <SatOrbitPlan a={D.a} e={s.elements.e} w={s.elements.w} lang={lang} name={name} />
           </div>
         </div>

@@ -619,9 +619,9 @@
    }
   },
   "arac": {
-   "ad": "arac-28ec8afde398.tar",
+   "ad": "arac-ed9d392c2c3e.tar",
    "site": true,
-   "bayt": 22618500,
+   "bayt": 25554972,
    "dosyalar": {
     "web/models/craft/artemis2.glb": "11d43b9ed1214828f66445ca585a1fdd49ecee6eec3447adc0f4799bfaabc556",
     "web/models/craft/capstone.glb": "ddbed9057b70588c94e236a1726daf8ec5c051afcf53fdca3eee9e0a6d25140b",
@@ -637,7 +637,9 @@
     "web/models/craft/galileo_probe.glb": "02855b0b02f20432f53f7a0f2eddae33a19b4bfa17e748a6eb0f2fd1f5cdd4fd",
     "web/models/craft/geotail.glb": "8f65674623dd14479d168b144e4b661c7b4042cc65cb14497935b3a84505adc4",
     "web/models/craft/grail.glb": "f3d42668528d63fe0e44c3aca07ade100754bfe282ba48ff8766a1b558a1218f",
+    "web/models/craft/hete2.glb": "17064296c78bfd0980ad3ba0a19cfadbbb793a37d4479d1dbe37a6f83aaab5b9",
     "web/models/craft/huygens.glb": "e198d9f9ad28b601fd8f22f3880c86dc2c83107042ac670910e6784e73ef1b2c",
+    "web/models/craft/ibex.glb": "ead01b124e1b46ea5cb66121761ee25f108745bfecf16ca712ff5c92c36784bb",
     "web/models/craft/ingenuity.glb": "44967e93a1b6257e0a3bc81171cbe1aaf23da35fc7317e1f34147dd6db07e07d",
     "web/models/craft/insight.glb": "de0303d48b7bb98dd41190792a03f831afbcdf8348b86f6652740f675eaa44b5",
     "web/models/craft/juice.glb": "a89d34dd3b55d0e03d416a80d8a54e4f6e325684f89fe4b2ad8b557b2885288e",
@@ -659,15 +661,19 @@
     "web/models/craft/parker.glb": "576847995f76cab70336dc3b660a5c2ec3764df5f245110ece9b89cf4241f269",
     "web/models/craft/perseverance.glb": "678286c663827a15ffb14f1ea07f457f8f7e39a70ceb29f92f39c94ba25c67a1",
     "web/models/craft/pioneer.glb": "6219e4fd493ee47aeba3a2a8f9058fe189c827f231895f130cc8e4f5ca9dd7e6",
+    "web/models/craft/rhessi.glb": "c8555a37d37f0b7f6b0cae654a097694910ddca0b79b90a93cf7e49194f69327",
+    "web/models/craft/roman.glb": "e6def3110a5fa98fd4cd550aa000be97f139bfb9645382305ee5f423a6198908",
     "web/models/craft/rosetta.glb": "f648b1e81fee3f73c9f6ec8d0a6e0c739f1887aeda56dece2de936faf21bdd73",
     "web/models/craft/soho.glb": "e9031cca4c1ede94edb482afe0d1999c459dbef59c8c99508b8850f35cf24648",
     "web/models/craft/spitzer.glb": "4ed90ae72da4d7e44fee47ffc73aeda34281de8446684fb79a378573a1c519f2",
     "web/models/craft/stereo.glb": "c76c09c062517b3204c5efffee50159cde6dfd413755e2c4c06959433096d05c",
+    "web/models/craft/suzaku.glb": "702736a72f30e25122b3624ae97bcad0a9b9fc2d90792fa34476f7f320d715b1",
     "web/models/craft/tgo.glb": "52f8b632abac13d22daf0dba0986597d7a8a6109def0870f34af331c9fb5ff2b",
     "web/models/craft/ulysses.glb": "a4800d9dc91ab1ac69d6daa5e019246b640ee08dfd2ec17098fcf557ed87ba19",
     "web/models/craft/viking_lander.glb": "f0cc2fc4677f7d9f846e32a3359487b734d926f2c432ef06c75b2f259096ea6c",
     "web/models/craft/voyager.glb": "3a9d32dcc5fef952f0521e48b18dc43663c4f367f61a6cc1c8bd3bb5c2adf189",
     "web/models/craft/wind.glb": "b3d4d7308cf50d2078f72984826008a1738363c3db2c7a87c12f14b30d848914",
+    "web/models/craft/wire.glb": "3e474f9fe383e355172682a63b6362466c55fc8a81242f472879f5f7a1960f89",
     "web/models/craft/wmap.glb": "263549d37c279d6960ec5c328fbe1bd82d8cae258466d1dbf8e9243321e89412"
    }
   },

@@ -5,22 +5,23 @@ import CountryLinks from './CountryLinks';
 import CraftModels from './CraftModels';
 import CraftTrajectories from './CraftTrajectories';
 import MissionOrbit from './MissionOrbit';
+import { NoModel, TypeModel } from './ModelNotu';
 import ModelViewer from './ModelViewer';
 import { Kodlar } from './Iliski';
 import { AsteroidVisits, Place, placeName, tjStrings } from './Place';
 import { t, num, date, dateText, tblName } from '@/lib/i18n';
 import { trOf } from '@/lib/ceviri';
 import { countryLabel } from '@/lib/country';
-import { craftById, modelsOf } from '@/lib/craft';
+import { craftById } from '@/lib/craft';
 import { fmtDur } from '@/lib/duration';
 import { reachedOrbit, HA_MAX } from '@/lib/gorevKural';
+import { gorevModel } from '@/lib/gorevModel';
 import { neighbours, nameOf, siteLabel } from '@/lib/gorevler';
 import { zoomHint } from '@/lib/modelzoom';
 import { programOfMission } from '@/lib/programStats';
-import { SATS } from '@/lib/satellites';
 import { SITES } from '@/lib/sites';
 import { visitsOf } from '@/lib/ziyaret';
-import { telModel } from '@/lib/teleskopmodel';
+import { MODELSIZ } from '@/lib/teleskopmodel';
 import { craftScenes, sceneBody, sceneMoons, TJ_RETRIEVED } from '@/lib/trajectories';
 
 export function missionView(lang, m) {
@@ -75,19 +76,14 @@ export function launchRows(x) {
   ];
 }
 
-// 3B model: gezegen aracının modeli, yoksa teleskobunki (gezegen kaydında da etkin kümede de yok), yoksa yüklerden modeli olan uydununki
-function craftModels({ L, m, craft }) {
-  const C = L.cr, list = craft ? modelsOf(craft) : [];
-  if (list.length) return list.map(({ src, part }) => ({ src, label: C.models[part || 'main'], aria: C.viewer(`${craft.name}${part ? ` — ${C.models[part]}` : ''}`), scale: '' }));
-  const tm = telModel(m.id);
-  return tm ? [{ src: tm.src, label: C.models.main, aria: C.viewer(tm.name), scale: '', yaw: tm.yaw }] : [];
-}
+// 3B model (hangisi: lib/gorevModel.js). Kullanılabilir modeli olmayan bilinen teleskopta nedeni yazar; öteki görevlerde hiçbir şey çizilmez
 export function MissionModel({ x }) {
-  const { lang, L, m } = x, C = L.cr, models = craftModels(x);
-  if (models.length) return <div className="gv__model"><CraftModels lang={lang} models={models} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{C.modelNote}</p></div>;
-  const sat = m.p.map((p) => (p.L === 's' ? SATS.find((o) => o.norad === p.k) : null)).find((o) => o && o.model);
-  if (!sat) return null;
-  return <div className="gv__model"><ModelViewer src={`/models/sat/${sat.model.key}.glb`} keepMaterials label={C.viewer(sat.name)} loading={C.loading} error={C.error} hint={zoomHint(sat.model.key, C.hint, lang)} /></div>;
+  const { lang, L, m } = x, C = L.cr, M = gorevModel(m);
+  if (!M) return MODELSIZ[m.id] ? <div className="gv__model"><NoModel lang={lang} id={m.id} /></div> : null;
+  if (M.cizim) return <div className="gv__model"><TypeModel lang={lang} {...M.cizim} /></div>;
+  if (M.uydu) return <div className="gv__model"><ModelViewer src={`/models/sat/${M.uydu.model.key}.glb`} keepMaterials label={C.viewer(M.uydu.name)} loading={C.loading} error={C.error} hint={zoomHint(M.uydu.model.key, C.hint, lang)} /></div>;
+  const models = M.arac.map(({ src, part, name, yaw }) => ({ src, label: C.models[part || 'main'], aria: C.viewer(`${name}${part ? ` — ${C.models[part]}` : ''}`), scale: '', yaw }));
+  return <div className="gv__model"><CraftModels lang={lang} models={models} pick={C.modelPick} loading={C.loading} error={C.error} hint={C.hint} scaleLabel={C.scale} /><p className="note">{!m.cr && m.p.length > 1 ? <strong>{M.arac[0].name}. </strong> : null}{C.modelNote}</p></div>;
 }
 
 // ulaşılan Dünya yörüngesi; yörüngeye ulaşamayan fırlatmada, kaçış, derin uzay ve alt yörünge görevlerinde null.
