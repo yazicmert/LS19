@@ -28,7 +28,7 @@ export class Gezegen {
     const info = this.info = PLANETS[i], vis = this.vis = PLANET_VIS[i], kutup = poleVec(info.pole), malzeme = planetMaterial(info, vis, kutup), u = this.u = malzeme.uniforms;
     this.kure = new Kure({ aglar: (k) => sphereGeometry(info.R, DILIM[k], DILIM[k] / 2, ortak), sapma: kirisHatasi(info.R, DILIM), R: info.R, malzeme, duzey: DILIM.length - 1 });
     this.mesh = ekle(scene, this.kure.mesh, 0);
-    this.atm = vis.atm ? ekle(scene, new THREE.Mesh(sphereGeometry(info.R * (1 + vis.atm[3]), 128, 64), atmosphereMaterial(vis.atm, u.sunDir)), 3) : null;
+    this.atm = vis.atm ? ekle(scene, new THREE.Mesh(sphereGeometry(info.R * (1 + vis.atm[3]), 128, 64), atmosphereMaterial(vis, u.sunDir)), 3) : null;
     this.halka = info.ring ? ekle(scene, new THREE.Mesh(new THREE.RingGeometry(...info.ring, 256, 8), ringMaterial(u, this.mesh.position)), 4) : null;
     if (this.halka) { u.ringMap.value = halkaDokusu(info.ring); u.ringOn.value = 1; this.halka.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), kutup); }
     this.istendi = false;
