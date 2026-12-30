@@ -61,7 +61,10 @@ await dene('Horizons: HTTP 500 ve tablosuz metin yeniden denenir, sonunda hata; 
   const a = await hz([yanit(500, { result: 'x' }), yanit(200, { result: 'maintenance' }), yanit(200, { result: ok })])({}), an = n;
   const b = await hatali(hz([yanit(500, { result: ok })])({})), bn = n, c = await hz([yanit(200, { result: 'No ephemeris for target "X" prior to A.D. 1977' })])({}), d = await hatali(hz([yanit(200, { result: '' })])({}, { table: false }));
   const neden = await hz([yanit(200, { result: `${'*'.repeat(79)}\n Ephemeris\n${'*'.repeat(79)}\n Bu aralık yok` })])({}).catch((e) => e.message);   // iletide yıldızlı çerçeve değil neden
-  return [a === ok && an === 3 && b && bn === 3 && /No ephem/.test(c) && d && /Ephemeris Bu aralık yok$/.test(neden), `${an} ${bn}`];
+  // reddedilen ayar yeniden denenmez (30 Aralık'ta denemeler işin 30 dakikasını doldurdu); düzlem adında boşluk yok
+  const red = await hatali(hz([yanit(200, { result: 'REF_PLANE=BODY EQUATOR\n ^ Too many constants\nwldini(): error loading execution-control file.' })])({})), rn = n, C = await al('scripts/yolcisim.mjs');
+  const bosluksuz = !/\s/.test(C.EQUATOR) && !/REF_PLANE: "/.test(oku('scripts/yolyonelim.mjs') + oku('scripts/yolsorgu.mjs')) && C.bodyTable({ bodies: [] }).planeOf('mars') === C.EQUATOR;
+  return [a === ok && an === 3 && b && bn === 3 && red && rn === 1 && bosluksuz && /No ephem/.test(c) && d && /Ephemeris Bu aralık yok$/.test(neden), `${an} ${bn}`];
 });
 await dene('Horizons ayrıştırıcısı: sayılar sonlu olmalı; tablosuz, boş ya da bozuk satır hata', async () => {
   const H = await al('scripts/horizons.mjs'), v = H.vecRows('x $$SOE\n2451545.0, A.D., 1, -2, 3e5,\n$$EOE');

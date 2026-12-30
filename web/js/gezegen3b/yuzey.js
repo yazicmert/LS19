@@ -55,24 +55,24 @@ void main() {
       if (t > 0.0) { float rr = length(P + t * L);
         if (rr > ringIn && rr < ringOut) { float a = texture2D(ringMap, vec2((rr - ringIn) / (ringOut - ringIn), 0.5)).a; col *= 1.0 - 0.92 * a; } } }
   }
-  col += atmC * pow(1.0 - mu, atmP) * atmK * smoothstep(-0.25, 0.3, ndl);   // atmosferin saçtığı ışık, kenarda
+  col = mix(col, atmC * smoothstep(-0.25, 0.3, ndl), atmK * pow(1.0 - mu, atmP));   // kenarda pus yüzeyin önüne geçer (üstüne eklenirse kenar beyaza taşar)
   gl_FragColor = vec4(col * gain, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
+// kabuğun gezegenin dışında kalan kenarı: görüş ışınının küreye en yakın noktasında yüzeydeki pusla aynı parlaklıkta başlar, kabuğun ucunda söner
 const FS_ATM = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 sunDir, atmC; uniform float k, p;
+uniform vec3 sunDir, atmC; uniform float k, kalin;
 varying vec3 vN; varying vec3 vPos; varying vec3 vL; varying vec2 vUv;
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 N = normalize(vN), V = normalize(-vPos), L = normalize(sunDir);
-  float mu = abs(dot(N, V)); float rim = pow(1.0 - mu, p);
-  float ndl = dot(N, L);
+  vec3 N = normalize(vN), V = normalize(-vPos), T = N - V * dot(N, V); float b = length(T), ndl = dot(T / b, normalize(sunDir));
+  float h = clamp((b * (1.0 + kalin) - 1.0) / kalin, 0.0, 1.0);       // yükseklik: 0 yüzey, 1 kabuğun ucu
   vec3 c = mix(atmC * vec3(1.0, 0.55, 0.4), atmC, smoothstep(-0.05, 0.35, ndl));
-  gl_FragColor = vec4(c * rim * k * smoothstep(-0.35, 0.25, ndl) * 1.2, 1.0);
+  gl_FragColor = vec4(c * k * (1.0 - h) * (1.0 - h) * smoothstep(-0.35, 0.25, ndl), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -109,9 +109,9 @@ export function planetMaterial(info, vis, kutup) {
     ringN: { value: kutup }, bands: { value: info.bands || 0 }, color: { value: new THREE.Color(info.c) }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, pole: { value: kutup } } });
 }
 
-// atmosferin kenar ışıması (toplamalı); gunes: gezegenin sunDir değişkeni, ortak
-export const atmosphereMaterial = ([renk, guc, us], gunes) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_ATM, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-  uniforms: { sunDir: gunes, atmC: { value: new THREE.Color(...renk) }, k: { value: guc }, p: { value: us + 0.6 } } });
+// atmosferin kenar ışıması (toplamalı, kürenin arkasında: gezegen örter); gunes: gezegenin sunDir değişkeni, ortak
+export const atmosphereMaterial = ({ atm: [renk, guc, , kalin], gain }, gunes) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_ATM, side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  uniforms: { sunDir: gunes, atmC: { value: new THREE.Color(...renk) }, k: { value: guc * gain }, kalin: { value: kalin } } });
 
 // halka; gezegenin değişkenleri (u) ortaktır: doku, Güneş yönü, kutup, sınırlar
 export const ringMaterial = (u, yer) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_RING, transparent: true, side: THREE.DoubleSide, depthWrite: false,

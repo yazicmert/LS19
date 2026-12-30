@@ -30,7 +30,7 @@ export class Cizer {
   constructor() {
     const t = this.tuval = document.createElement('canvas'); t.width = t.height = 1;
     const g = this.g = t.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' }); if (!g) throw new Error('WebGL2 yok');
-    this.paralel = g.getExtension('KHR_parallel_shader_compile'); this.azami = g.getParameter(g.MAX_TEXTURE_SIZE); this.prog = ['', '#define TAM\n'].map((t) => this._derle(t)); this.karolar = null;
+    this.paralel = g.getExtension('KHR_parallel_shader_compile'); this.azami = g.getParameter(g.MAX_TEXTURE_SIZE); this.egik = g.getExtension('EXT_texture_filter_anisotropic'); this.prog = ['', '#define TAM\n'].map((t) => this._derle(t)); this.karolar = null;
     g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.enable(g.SCISSOR_TEST);
     this.beyaz = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.beyaz); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.RG16F, 16, 16, 0, g.RG, g.HALF_FLOAT, new Uint16Array(Uint8Array.from(atob(YANSIT), (c) => c.charCodeAt(0)).buffer));
@@ -77,7 +77,8 @@ export class Cizer {
       if (!t) return null; const i = dokuKaynagi(J, t), b = m.G[i], ad = `${i}${renk}`; if (!b) return null; if (doku.has(ad)) return doku.get(ad);
       const d = g.createTexture(); doku.set(ad, d); g.bindTexture(g.TEXTURE_2D, d); g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
       g.texImage2D(g.TEXTURE_2D, 0, renk ? g.SRGB8_ALPHA8 : g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, b); g.generateMipmap(g.TEXTURE_2D);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); MB += dokuMB(b.width, b.height); await ara(); return d;
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); if (this.egik) g.texParameterf(g.TEXTURE_2D, this.egik.TEXTURE_MAX_ANISOTROPY_EXT, 4);      // eğik panelde çizgiler bulanmaz
+      MB += dokuMB(b.width, b.height); await ara(); return d;
     };
     const Z = new Map(), S = sinir(m, L), en = Math.max(...S.boy); let sira = 0;
     try {

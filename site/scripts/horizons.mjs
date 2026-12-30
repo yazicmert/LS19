@@ -4,6 +4,8 @@
 export const HZ = 'https://ssd.jpl.nasa.gov/api/horizons.api';
 // istenen tabloyu değil, çağıranın yanıtlayabildiği bir durumu bildiren metinler (kapsama sınırı, tanımsız merkez): hata değil
 const INFO = /No ephemeris for target|Cannot find central body/;
+// sorgunun ayarı reddedildi: yeniden denemek değiştirmez, yalnız işin süresini doldurur
+const REFUSED = /execution-control/;
 export const hasTable = (text) => { const i = text.indexOf('$$SOE'); return i >= 0 && text.indexOf('$$EOE') > i; };
 
 // table: false → tablo beklenmez (gövde listesi)
@@ -17,7 +19,7 @@ export function horizons({ fetch, headers = {}, wait = (ms) => new Promise((res)
         const j = await r.json(), text = String(j.result || j.error || '');
         if (!text || (table && !hasTable(text) && !INFO.test(text))) throw new Error(`Horizons tablosuz yanıt: ${text.replace(/\*{3,}|\s+/g, ' ').trim().replace(/ {2,}/g, ' ').slice(-160) || 'boş'}`);
         return text;
-      } catch (e) { if (k >= tries) throw e; await wait(4000 * k); }
+      } catch (e) { if (k >= tries || REFUSED.test(e.message)) throw e; await wait(4000 * k); }
     }
   };
 }
