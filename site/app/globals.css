@@ -666,6 +666,7 @@ a.flag--cobalt:hover { background: var(--cobalt-field); color: var(--on-cobalt);
 .chart__mark { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .chart__ml { font-family: var(--f-mono), monospace; font-size: 12px; fill: var(--ink); }
 .spec__line { fill: none; stroke: var(--cobalt); stroke-width: 2; stroke-linejoin: round; }
+.spec__err { stroke: var(--cobalt); stroke-width: 1; opacity: 0.45; }
 .spec__pt { fill: var(--cobalt); }
 .spec__pt:hover { fill: var(--cobalt-deep); r: 4; }
 .rec__sub { margin: 6px 0 0; color: var(--ink-2); font-size: 15px; }

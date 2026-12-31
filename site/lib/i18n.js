@@ -247,6 +247,11 @@ const T = {
         src: 'Spectrum: Mahlke, Carry & Mattei 2022, A&A 665, A26 (CC BY 4.0), resampled to a common grid by the authors',
         orig: (s) => `; original observations: ${s}`,
         origNone: '; original observations as listed in the paper',
+        moon: {
+          lead: (w) => `How much sunlight the surface reflects at each wavelength, relative to ${w} µm. The deep dips near 1.5 and 2 µm are absorption by water ice, which covers the surface.`,
+          note: (a, w) => `Average over the areas Cassini observed. Normal albedo at ${w} µm: ${a}, extrapolated to zero phase angle without the opposition brightening. Vertical bars show the uncertainty given in the paper.`,
+          src: 'Spectrum: Filacchione et al. 2022, Cassini VIMS, tables in the arXiv version (CC BY 4.0), normalised here:',
+        },
       },
     },
     sat: {
@@ -896,6 +901,7 @@ const T = {
         ['Open-Meteo', 'Launch-day weather in LS19', 'CC BY 4.0; free API for non-commercial use', 'https://open-meteo.com/en/licence', 'https://open-meteo.com/'],
         ['DAMIT (Ďurech et al. 2010, A&A 513, A46)', 'Asteroid shape models from light curves, here and in LS19', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/', 'https://damit.cuni.cz/'],
         ['Mahlke, Carry & Mattei 2022 (A&A 665, A26)', 'Asteroid reflectance spectra, 0.45–2.45 µm, about 2,100 objects (resampled by the authors from published surveys; data from their MIT-licensed classy package)', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/', 'https://doi.org/10.1051/0004-6361/202243587'],
+        ['Filacchione et al. 2022 (Icarus 375, 114803)', 'Reflectance spectra of Mimas, Enceladus, Tethys, Dione and Rhea from Cassini VIMS (tables in the arXiv version, normalised here)', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/', 'https://arxiv.org/abs/2111.15541'],
       ],
       noLogo: 'Agency logos, seals and insignia are not used to brand this site. Some NASA spacecraft models carry the markings painted on the real vehicle; they are part of the model and imply no endorsement. Mission names appear as facts only.',
       full: 'Full licence list, including the software libraries (LICENSE)',
@@ -1257,6 +1263,11 @@ const T = {
         src: 'Spektrum: Mahlke, Carry & Mattei 2022, A&A 665, A26 (CC BY 4.0), yazarlarca ortak ızgaraya getirilmiş',
         orig: (s) => `; özgün gözlemler: ${s.replace(/ et al\./g, ' ve ark.')}`,
         origNone: '; özgün gözlemler makaledeki listede',
+        moon: {
+          lead: (w) => `Yüzeyin her dalga boyunda Güneş ışığının ne kadarını yansıttığı, ${w} µm’deki değere göre. 1,5 ve 2 µm yakınındaki derin çukurlar yüzeyi kaplayan su buzunun soğurmasıdır.`,
+          note: (a, w) => `Cassini’nin gözlediği bölgelerin ortalamasıdır. ${w} µm’deki normal albedo: ${a}; evre açısı sıfıra uzatılmıştır, karşı konum parlamasını içermez. Dikey çubuklar makalede verilen belirsizliktir.`,
+          src: 'Spektrum: Filacchione ve ark. 2022, Cassini VIMS, arXiv sürümündeki tablolar (CC BY 4.0), burada normalleştirildi:',
+        },
       },
     },
     sat: {
@@ -1903,6 +1914,7 @@ const T = {
         ['Open-Meteo', 'LS19’da fırlatma günü hava durumu', 'CC BY 4.0; ücretsiz API ticari olmayan kullanım için', 'https://open-meteo.com/en/licence', 'https://open-meteo.com/'],
         ['DAMIT (Ďurech ve ark. 2010, A&A 513, A46)', 'Işık eğrilerinden çıkarılmış asteroit şekil modelleri (burada ve LS19’da)', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.tr', 'https://damit.cuni.cz/'],
         ['Mahlke, Carry & Mattei 2022 (A&A 665, A26)', 'Asteroitlerin yansıma spektrumları, 0,45–2,45 µm, yaklaşık 2.100 cisim (yazarlarca yayımlanmış taramalardan ortak ızgaraya getirilmiş; veri MIT lisanslı classy paketlerinden)', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.tr', 'https://doi.org/10.1051/0004-6361/202243587'],
+        ['Filacchione ve ark. 2022 (Icarus 375, 114803)', 'Mimas, Enceladus, Tethys, Dione ve Rhea’nın Cassini VIMS yansıma spektrumları (arXiv sürümündeki tablolardan, burada normalleştirildi)', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.tr', 'https://arxiv.org/abs/2111.15541'],
       ],
       noLogo: 'Kurum logoları, mühürleri ve amblemleri bu sitenin kimliği olarak kullanılmaz. Bazı NASA uzay aracı modellerinde gerçek araç üstündeki işaretler bulunur; bunlar modelin parçasıdır ve onay anlamı taşımaz. Görev adları yalnız olgu olarak geçer.',
       full: 'Yazılım kütüphaneleri dahil tam lisans listesi (LICENSE)',

@@ -10,12 +10,14 @@ import PlanetGlobe from '@/components/PlanetGlobe';
 import TexPreload from '@/components/TexPreload';
 import ModelViewer from '@/components/ModelViewer';
 import MissionTable from '@/components/MissionTable';
+import SpectrumSection from '@/components/SpectrumSection';
 import TrajectoryScene from '@/components/TrajectoryScene';
 import { withViz } from '@/components/viz';
 import { moonViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date } from '@/lib/i18n';
 import { MOON_META, MOON_PAGES, PL_RETRIEVED, PL_GCAT, moonBySlug, moonDerived } from '@/lib/planets';
+import { moonSpectrumOf } from '@/lib/spectra';
 import { sceneTracks, sceneBody, TJ_RETRIEVED } from '@/lib/trajectories';
 
 // Derlemede üretilmez: her sayfa ilk ziyarette üretilip dağıtım boyunca önbellekte kalır (ISR). Hepsini derlemede üretmek dağıtım
@@ -31,7 +33,7 @@ const tjStrings = (T) => ({ aria: T.aria, loading: T.loading, error: T.error, pl
 const sci = (lang, x) => { const e = Math.floor(Math.log10(x)), m = x / 10 ** e; return `${num(lang, m, 3)} × 10${String(e).split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(c)] || c).join('')}`; };
 export default async function Moon({ params }) {
   const { lang, slug, moon } = await params, { body, m } = moonBySlug(slug, moon); if (!m) notFound();
-  const L = t(lang), M = L.mo, P = L.pl, R = M.rows, D = moonDerived(m), meta = MOON_META[moon] || {}, planet = P.names[slug], ms = m.missions || [];
+  const L = t(lang), M = L.mo, P = L.pl, R = M.rows, D = moonDerived(m), meta = MOON_META[moon] || {}, planet = P.names[slug], ms = m.missions || [], spec = moonSpectrumOf(slug, moon);
   const phys = [
     m.r != null ? ['R', R.r, num(lang, m.r, 1), 'km', null, M.rel(sig(lang, D.rRel, 3))] : null,
     D.mass != null ? ['M', R.mass, sci(lang, D.mass), 'kg'] : null,
@@ -73,6 +75,7 @@ export default async function Moon({ params }) {
             {meta.surface ? <p className="note">{M.surface}</p> : null}
           </div>
         </div>
+        {spec ? <SpectrumSection lang={lang} name={m.name} spec={spec} source /> : null}
         {sceneTracks(`${slug}/${moon}`).length ? (
           <section className="rec__sec" aria-labelledby="tj-h">
             <div className="sec__head"><h2 id="tj-h" className="sec__title">{L.tj.title}</h2></div>

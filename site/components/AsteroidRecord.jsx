@@ -10,7 +10,7 @@ import ElementBlock from '@/components/ElementBlock';
 import ModelViewer from '@/components/ModelViewer';
 import Approaches from '@/components/Approaches';
 import Timeline from '@/components/Timeline';
-import Spectrum from '@/components/Spectrum';
+import SpectrumSection, { SpectrumSource } from '@/components/SpectrumSection';
 import { spectrumOf } from '@/lib/spectra';
 import { asteroidEvents } from '@/lib/history';
 import { missionsFor } from '@/lib/missions';
@@ -89,18 +89,6 @@ function ShapeModel({ lang, M, name }) {
   );
 }
 
-function SpectrumSection({ lang, o, spec }) {
-  const Sp = t(lang).ast.spec, norm = num(lang, spec.norm, 2);
-  const notes = [spec.cls ? Sp.cls(spec.cls) : null, spec.nirOnly ? Sp.nirOnly : null, spec.r.includes(null) ? Sp.gaps : null];
-  return (
-    <Sec id="spec-h" title={Sp.title}>
-      <p className="ca__lead">{Sp.lead(norm)}</p>
-      <Spectrum lang={lang} s={spec} label={Sp.aria(o.name || o.fullname, norm, ...spec.range.map((w) => num(lang, w, 2)))} xLabel={Sp.x} yLabel={Sp.y} />
-      <p className="note">{notes.filter(Boolean).join(' ')}</p>
-    </Sec>
-  );
-}
-
 const eventDate = (lang, e) => dateText(lang, e.prec === 'year' ? e.date.slice(0, 4) : e.prec === 'month' ? e.date.slice(0, 7) : e.date);
 function Visit({ lang, visit: { mission: m, target, status, closest } }) {
   const L = t(lang), Ms = L.ms, planned = status === 'planned';
@@ -143,7 +131,7 @@ function Risk({ lang, o, vz }) {
 }
 
 function Sources({ lang, o, cad, retrieved, spec, hasApproaches }) {
-  const L = t(lang), A = L.ast, Sp = A.spec, M = o.model, des = encodeURIComponent(o.des), on = date(lang, retrieved);
+  const L = t(lang), A = L.ast, M = o.model, des = encodeURIComponent(o.des), on = date(lang, retrieved);
   return (
     <section className="rec__src" aria-labelledby="src-h">
       <h2 id="src-h" className="rec__srch">{A.sources}</h2>
@@ -151,7 +139,7 @@ function Sources({ lang, o, cad, retrieved, spec, hasApproaches }) {
         <li>{A.srcOrbit(on)} <Ext href={`https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${des}`}>JPL SBDB</Ext></li>
         {hasApproaches ? <li>{A.srcCad(on)} <Ext href={`https://ssd-api.jpl.nasa.gov/cad.api?des=${des}&date-min=${cad.range[0]}&date-max=${cad.range[1]}&dist-max=${cad.maxAu}`}>CAD API</Ext></li> : null}
         {o.sentry ? <li>{A.srcSentry(on)} <Ext href={`https://ssd-api.jpl.nasa.gov/sentry.api?des=${des}`}>Sentry API</Ext></li> : null}
-        {spec ? <li>{Sp.src}{(spec.survey ? Sp.orig(spec.survey) : Sp.origNone).replace(/\.?$/, '.')} <Ext href="https://doi.org/10.1051/0004-6361/202243587">A&amp;A 665, A26</Ext></li> : null}
+        {spec ? <li><SpectrumSource lang={lang} spec={spec} /></li> : null}
         {M ? <li>{A.srcModel}: {M.source[lang]}. <Link href={`/${lang}/sources`}>{L.nav.sources}<ArrowRight size={11} /></Link></li> : null}
       </ul>
     </section>
@@ -174,7 +162,7 @@ export default function AsteroidRecord({ lang, o, retrieved, today = retrieved, 
             <OrbitPlan a={E.a} e={E.e} q={E.q} i={E.i} w={E.w} om={E.om} lang={lang} name={o.name} />
           </div>
         </div>
-        {spec ? <SpectrumSection lang={lang} o={o} spec={spec} /> : null}
+        {spec ? <SpectrumSection lang={lang} name={o.name || o.fullname} spec={spec} /> : null}
         {visits.length ? <Visits lang={lang} o={o} visits={visits} /> : null}
         {hasApproaches ? <Sec id="ca-h" title={A.ca.title}><Approaches lang={lang} list={o.approaches} cad={cad} today={today} /></Sec> : null}
         {o.sentry ? <Risk lang={lang} o={o} vz={vz} /> : null}
