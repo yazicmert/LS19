@@ -923,12 +923,27 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
   check('spektrum betiği: exp(), 0,55 µm’de 1; en çok noktalı spektrum seçilir; yalnız yakın kızılötesi olanda 1,25 µm; künye yoldan, bilinmeyende boş',
     iris && iris.norm === 0.55 && iris.i0 === 0 && Math.abs(iris.r[G.indexOf(2.45)] - 1.19) < 0.002 && iris.survey === 'SMASS/MITHNEOS'
     && rb && rb.norm === 1.25 && rb.i0 === G.indexOf(0.8) && rb.survey === null && T.surveyOf('x/merged_smass_y_EAR_A_I0046_3_REDDYMBSPEC') === 'SMASS/MITHNEOS; Reddy et al., NASA PDS');
-  const rec = rd('../../site/components/AsteroidRecord.jsx'), tay = rd('../../site/scripts/tayflar.mjs');
+  const rec = rd('../../site/components/AsteroidRecord.jsx'), sec = rd('../../site/components/SpectrumSection.jsx'), tay = rd('../../site/scripts/tayflar.mjs');
   check('spektrumlar: asteroit kaydında grafik, sınıf notu ve kaynak satırı (DOI); iki dilde metinler; Kaynaklar sayfasında satır; Gaia ve ham MITHNEOS indirilmez',
-    /<Spectrum /.test(rec) && /spectrumOf\(o\)/.test(rec) && /doi\.org\/10\.1051\/0004-6361\/202243587/.test(rec)
+    /<Spectrum /.test(sec) && /<SpectrumSection /.test(rec) && /<SpectrumSource /.test(rec) && /spectrumOf\(o\)/.test(rec) && /doi\.org\/10\.1051\/0004-6361\/202243587/.test(sec)
     && ['title', 'lead', 'x', 'y', 'aria', 'cls', 'nirOnly', 'gaps', 'src', 'orig', 'origNone'].every((k) => en.ast.spec[k] && tr.ast.spec[k])
     && [en, tr].every((L) => L.src.rows.some((r) => /^Mahlke/.test(r[0]) && r[2] === 'CC BY 4.0'))
     && !/gea\.esac|cdn\.gea|smass\.mit\.edu/.test(tay) && /sha256/.test(tay));
+  // Satürn'ün beş uydusu (Filacchione ve ark. 2022) ve küçük cisim sayfaları
+  const MS = JSON.parse(rd('../../site/data/moon-spectra.json')), ay = Object.entries(MS.objects), n0 = MS.w.indexOf(MS.norm);
+  const band = (o, a, b) => o.r[MS.w.indexOf(a)] < 0.75 * o.r[MS.w.indexOf(b)];
+  check('uydu spektrumları: 5 uydu, 33 dalga boyu (0,4–2,5 µm), 0,549 µm’de 1, hata payları artı; 1,54 ve 2,03 µm su buzu bandı; Enceladus en parlak; lisans yazılı',
+    ay.map(([k]) => k).join() === 'mimas,enceladus,tethys,dione,rhea' && MS.w.length === 33 && MS.w.every((w, k) => w >= 0.4 && w <= 2.5 && (!k || w > MS.w[k - 1])) && n0 >= 0
+    && ay.every(([, o]) => o.r.length === 33 && o.s.length === 33 && o.r[n0] === 1 && o.r.every((v) => v > 0.2 && v < 1.1) && o.s.every((v) => v > 0 && v < 0.3) && band(o, 1.54, 1.82) && band(o, 2.034, 1.82))
+    && ay.every(([k, o]) => k === 'enceladus' || o.albedo < MS.objects.enceladus.albedo) && MS.source.licence === 'CC BY 4.0');
+  const U = await import('../../site/scripts/uydu_tayflari.mjs');
+  const tablo = (n) => `\\caption{${n} photometric parameters.}\n${Array.from({ length: 65 }, (_, k) => `${k === 4 ? 549 : 350 + k * 50 + (k > 4 ? 1 : 0)} & ${k === 4 ? 0.8 : 0.4} $\\pm$ 0.04 & -1e-3 $\\pm$ 1e-4 & 1 \\\\`).join('\n')}\n\\end{table}`;
+  const hep = ['Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea'].map(tablo), ub = U.build(hep.join('\n')), hata = (x) => { try { U.build(x); return false; } catch { return true; } };
+  check('uydu spektrum betiği: tablodaki değer ve hata 0,549 µm albedosuna bölünür; eksik tablo ya da satır hata', ub.objects.rhea.albedo === 0.8 && ub.objects.rhea.r[0] === 0.5 && ub.objects.rhea.s[0] === 0.05
+    && hata(hep.slice(1).join('\n')) && hata(hep.join('\n').replace(/^400 .*$/m, '')));
+  const kc = JSON.parse(rd('../../site/data/planets.json')).small.filter((s) => SP.objects[s.des]).length, sayfa = (p) => rd(`../../site/app/[lang]/planets/${p}/page.jsx`);
+  check('spektrumlar küçük cisim ve uydu sayfalarında da kaynağıyla gösterilir; uydu metinleri ve Kaynaklar satırı iki dilde', kc >= 14 && /spectrumOf\(s\)/.test(sayfa('small-bodies/[slug]')) && /moonSpectrumOf\(slug, moon\)/.test(sayfa('[slug]/[moon]'))
+    && ['small-bodies/[slug]', '[slug]/[moon]'].every((p) => /<SpectrumSection [^>]*source \/>/.test(sayfa(p))) && [en, tr].every((L) => ['lead', 'note', 'src'].every((k) => L.ast.spec.moon[k]) && L.src.rows.some((r) => /^Filacchione/.test(r[0]) && r[2] === 'CC BY 4.0')), `${kc}`);
 }
 
 // geri bildirim: öne çıkan görevler kart ızgarası yerine on yıllara göre zaman çizelgesi; Dünya'da ince "Uydular" ve "Uzay araçları" bölümleri

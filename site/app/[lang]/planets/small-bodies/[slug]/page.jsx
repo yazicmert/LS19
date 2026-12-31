@@ -8,11 +8,13 @@ import Footer from '@/components/Footer';
 import ElementBlock from '@/components/ElementBlock';
 import ModelViewer from '@/components/ModelViewer';
 import MissionTable from '@/components/MissionTable';
+import SpectrumSection from '@/components/SpectrumSection';
 import TrajectoryScene from '@/components/TrajectoryScene';
 import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date, dateText, tblName } from '@/lib/i18n';
 import { PL_GCAT, craftId } from '@/lib/planets';
 import { SMALL, smallBySlug, smallModel, smallName, smallMass, smallD, smallExtra, srcOf, srcsOf, SB_RETRIEVED } from '@/lib/smallbodies';
+import { spectrumOf } from '@/lib/spectra';
 import { desToSlug } from '@/lib/sbdb-live';
 import { sceneTracks, sceneBody, TJ_RETRIEVED } from '@/lib/trajectories';
 
@@ -34,7 +36,7 @@ const sci = (lang, x) => { const e = Math.floor(Math.log10(x)), m = x / 10 ** e;
 
 export default async function SmallBody({ params }) {
   const { lang, slug } = await params, s = smallBySlug(slug); if (!s) notFound();
-  const L = t(lang), B = L.sb, R = B.rows, name = smallName(s), model = smallModel(s), mass = smallMass(s), place = `sb/${slug}`, tracks = sceneTracks(place);
+  const L = t(lang), B = L.sb, R = B.rows, name = smallName(s), model = smallModel(s), mass = smallMass(s), place = `sb/${slug}`, tracks = sceneTracks(place), spec = spectrumOf(s);
   const X = smallExtra(slug), ov = s.ov || {}, how = (k) => (ov[k] && ov[k].how ? B.how[ov[k].how] : ov[k] && ov[k].s ? `± ${asIs(lang, ov[k].s)}` : null);
   const phys = [
     s.D != null ? ['D', R.D, smallD(lang, s), 'km', null, how('D') || (s.Dest ? B.est : null)] : null,
@@ -95,6 +97,7 @@ export default async function SmallBody({ params }) {
             </ul>
           </section>
         ) : null}
+        {spec ? <SpectrumSection lang={lang} name={name} spec={spec} source /> : null}
         {visits.length ? (
           <section className="rec__sec" aria-labelledby="vs-h">
             <div className="sec__head"><h2 id="vs-h" className="sec__title">{B.visT}</h2></div>
