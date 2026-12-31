@@ -929,21 +929,32 @@ check('görev sayfası: gezegen aracı görevinde gidilen yerler bağlantılı, 
     && ['title', 'lead', 'x', 'y', 'aria', 'cls', 'nirOnly', 'gaps', 'src', 'orig', 'origNone'].every((k) => en.ast.spec[k] && tr.ast.spec[k])
     && [en, tr].every((L) => L.src.rows.some((r) => /^Mahlke/.test(r[0]) && r[2] === 'CC BY 4.0'))
     && !/gea\.esac|cdn\.gea|smass\.mit\.edu/.test(tay) && /sha256/.test(tay));
-  // Satürn'ün beş uydusu (Filacchione ve ark. 2022) ve küçük cisim sayfaları
-  const MS = JSON.parse(rd('../../site/data/moon-spectra.json')), ay = Object.entries(MS.objects), n0 = MS.w.indexOf(MS.norm);
-  const band = (o, a, b) => o.r[MS.w.indexOf(a)] < 0.75 * o.r[MS.w.indexOf(b)];
-  check('uydu spektrumları: 5 uydu, 33 dalga boyu (0,4–2,5 µm), 0,549 µm’de 1, hata payları artı; 1,54 ve 2,03 µm su buzu bandı; Enceladus en parlak; lisans yazılı',
-    ay.map(([k]) => k).join() === 'mimas,enceladus,tethys,dione,rhea' && MS.w.length === 33 && MS.w.every((w, k) => w >= 0.4 && w <= 2.5 && (!k || w > MS.w[k - 1])) && n0 >= 0
-    && ay.every(([, o]) => o.r.length === 33 && o.s.length === 33 && o.r[n0] === 1 && o.r.every((v) => v > 0.2 && v < 1.1) && o.s.every((v) => v > 0 && v < 0.3) && band(o, 1.54, 1.82) && band(o, 2.034, 1.82))
-    && ay.every(([k, o]) => k === 'enceladus' || o.albedo < MS.objects.enceladus.albedo) && MS.source.licence === 'CC BY 4.0');
-  const U = await import('../../site/scripts/uydu_tayflari.mjs');
+  // uydular (Filacchione ve ark. 2022; Madden & Kaltenegger 2018; LIME ASD) ve küçük cisim sayfaları
+  const MS = JSON.parse(rd('../../site/data/moon-spectra.json')), ay = MS.objects, orta = (o, a, b) => { const v = o.r.filter((x, k) => x != null && o.w[k] >= a && o.w[k] <= b); return v.reduce((x, y) => x + y, 0) / v.length; };
+  const bozuk = Object.entries(ay).filter(([, o]) => !(MS.sources[o.src] && o.r.length === o.w.length && (!o.s || (o.s.length === o.w.length && o.s.every((v, k) => (o.r[k] == null ? v == null : v > 0 && v < 0.3))))
+    && o.w.every((w, k) => w >= 0.4 && w <= 2.5 && (!k || w > o.w[k - 1])) && o.r.every((v) => v == null || (v > 0.05 && v < 3)) && o.r.filter((v) => v != null).length >= 25 && Math.abs(orta(o, 0.5, 0.6) - 1) < 0.05)).map(([k]) => k);
+  check('uydu spektrumları: 10 uydu, 0,4–2,5 µm, 0,55 µm yakınında 1, belirsizlikler artı; üç kaynağın da lisansı CC BY 4.0', Object.keys(ay).sort().join() === 'callisto,dione,enceladus,europa,ganymede,io,mimas,moon,rhea,tethys' && !bozuk.length
+    && Object.values(MS.sources).every((q) => q.licence === 'CC BY 4.0' && /^[0-9a-f]{64}$/.test(q.sha256) && q.links.length), bozuk.join());
+  check('uydu spektrumları: buzlu yedi uyduda 2 µm su buzu bandı derin, Callisto’da sığ, Io’da yok; Io 0,45 µm altında koyu; Ay 2,2 µm’de ~2,5 kat; Enceladus Satürn beşlisinin en parlağı',
+    ['mimas', 'enceladus', 'tethys', 'dione', 'rhea', 'europa', 'ganymede'].every((k) => orta(ay[k], 1.98, 2.07) < 0.65 * orta(ay[k], 1.72, 1.83)) && [orta(ay.callisto, 1.94, 2.07) / orta(ay.callisto, 1.72, 1.83)].every((q) => q > 0.7 && q < 0.95)
+    && orta(ay.io, 1.95, 2.07) > orta(ay.io, 1.72, 1.83) && orta(ay.io, 0.4, 0.45) < 0.75 && Math.abs(orta(ay.moon, 2.15, 2.25) - 2.45) < 0.15 && Object.entries(ay).every(([k, o]) => o.src !== 'vims' || k === 'enceladus' || o.albedo < ay.enceladus.albedo));
+  check('uydu spektrumları: Europa ile Ganymede’nin ortak noktaları (1,44–1,57 µm) ve Ay’ın atmosfer aralıkları boş', ['europa', 'ganymede'].every((k) => ay[k].r.every((v, n) => (v == null) === (ay[k].w[n] > 1.438 && ay[k].w[n] < 1.571)))
+    && [0.9, 0.95, 1.15, 1.4, 1.5, 1.8, 1.95].every((w) => ay.moon.r[ay.moon.w.indexOf(w)] === null) && ay.moon.r[ay.moon.w.indexOf(1.6)] > 2);
+  const U = await import('../../site/scripts/uydu_tayflari.mjs'), hata = (f) => { try { f(); return false; } catch { return true; } };
   const tablo = (n) => `\\caption{${n} photometric parameters.}\n${Array.from({ length: 65 }, (_, k) => `${k === 4 ? 549 : 350 + k * 50 + (k > 4 ? 1 : 0)} & ${k === 4 ? 0.8 : 0.4} $\\pm$ 0.04 & -1e-3 $\\pm$ 1e-4 & 1 \\\\`).join('\n')}\n\\end{table}`;
-  const hep = ['Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea'].map(tablo), ub = U.build(hep.join('\n')), hata = (x) => { try { U.build(x); return false; } catch { return true; } };
-  check('uydu spektrum betiği: tablodaki değer ve hata 0,549 µm albedosuna bölünür; eksik tablo ya da satır hata', ub.objects.rhea.albedo === 0.8 && ub.objects.rhea.r[0] === 0.5 && ub.objects.rhea.s[0] === 0.05
-    && hata(hep.slice(1).join('\n')) && hata(hep.join('\n').replace(/^400 .*$/m, '')));
+  const hep = ['Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea'].map(tablo), rhea = U.vims(hep.join('\n')).rhea;
+  check('uydu spektrum betiği, Satürn: tablodaki değer ve hata 0,549 µm albedosuna bölünür; eksik tablo ya da satır hata', rhea.albedo === 0.8 && rhea.r[0] === 0.5 && rhea.s[0] === 0.05
+    && hata(() => U.vims(hep.slice(1).join('\n'))) && hata(() => U.vims(hep.join('\n').replace(/^400 .*$/m, ''))));
+  const dosya = (a) => Array.from({ length: 30 }, (_, k) => [(0.35 + k * 0.08).toFixed(2), (k === 13 ? 0.2 : a).toFixed(2)].join('\t')).reverse().join('\n'), D = { io: dosya(0.5), europa: dosya(0.6), ganymede: dosya(0.4), callisto: dosya(0.25) }, kt = U.katalog(D);
+  check('uydu spektrum betiği, Jüpiter: sıra dışı satırlar dizilir; Europa–Ganymede ortak noktası ikisinde de boş, Io’da dolu; kısa dosya hata', kt.europa.w.every((w, k, W) => !k || w > W[k - 1]) && kt.europa.r[kt.europa.w.indexOf(1.39)] === null
+    && kt.ganymede.r[kt.ganymede.w.indexOf(1.39)] === null && kt.io.r[kt.io.w.indexOf(1.39)] === 0.4 && kt.europa.r[0] === 1 && hata(() => U.katalog({ ...D, io: '0.5\t0.5' })));
+  const nb = Buffer.alloc(8 * 2151 * 2 * 2 + 8), O2 = { r: 0, u: 8 * 2151 * 2, g: 8 * 2151 * 4, n: 2 }; nb.writeInt32LE(-10, O2.g); nb.writeInt32LE(10, O2.g + 4);
+  for (let k = 0; k < 2151; k++) { nb.writeDoubleLE(9, 16 * k); nb.writeDoubleLE(k + 350 === 550 ? 0.1 : 0.2, 16 * k + 8); nb.writeDoubleLE(5, O2.u + 16 * k + 8); }
+  const lm = U.lime(nb, O2).moon;
+  check('uydu spektrum betiği, Ay: 10° evre açısının sütunu, yüzde belirsizlik, maskeli aralık boş', lm.r[0] === 2 && lm.s[0] === 0.1 && lm.r[lm.w.indexOf(0.55)] === 1 && lm.r[lm.w.indexOf(1.4)] === null && lm.s[lm.w.indexOf(1.4)] === null && hata(() => U.lime(nb, { ...O2, evre: 30 })));
   const kc = JSON.parse(rd('../../site/data/planets.json')).small.filter((s) => SP.objects[s.des]).length, sayfa = (p) => rd(`../../site/app/[lang]/planets/${p}/page.jsx`);
-  check('spektrumlar küçük cisim ve uydu sayfalarında da kaynağıyla gösterilir; uydu metinleri ve Kaynaklar satırı iki dilde', kc >= 14 && /spectrumOf\(s\)/.test(sayfa('small-bodies/[slug]')) && /moonSpectrumOf\(slug, moon\)/.test(sayfa('[slug]/[moon]'))
-    && ['small-bodies/[slug]', '[slug]/[moon]'].every((p) => /<SpectrumSection [^>]*source \/>/.test(sayfa(p))) && [en, tr].every((L) => ['lead', 'note', 'src'].every((k) => L.ast.spec.moon[k]) && L.src.rows.some((r) => /^Filacchione/.test(r[0]) && r[2] === 'CC BY 4.0')), `${kc}`);
+  check('spektrumlar küçük cisim ve uydu sayfalarında da kaynağıyla gösterilir; uydu metinleri ve Kaynaklar satırı iki dilde', kc >= 14 && /spectrumOf\(s\)/.test(sayfa('small-bodies/[slug]')) && /moonSpectrumOf\(moon\)/.test(sayfa('[slug]/[moon]')) && /moonSpectrumOf\(slug\)/.test(sayfa('[slug]'))
+    && ['small-bodies/[slug]', '[slug]/[moon]', '[slug]'].every((p) => /<SpectrumSection [^>]*source \/>/.test(sayfa(p))) && [en, tr].every((L) => Object.values(ay).every((o) => typeof L.ast.spec.moon.note[o.src] === 'function' && L.ast.spec.moon.src[o.src]) && ['ice', 'callisto', 'io', 'moon'].every((k) => L.ast.spec.moon.lead[k]) && [/^Filacchione/, /^Madden/, /^LIME/].every((re) => L.src.rows.some((r) => re.test(r[0]) && r[2] === 'CC BY 4.0'))), `${kc}`);
 }
 
 // geri bildirim: öne çıkan görevler kart ızgarası yerine on yıllara göre zaman çizelgesi; Dünya'da ince "Uydular" ve "Uzay araçları" bölümleri

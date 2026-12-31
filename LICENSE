@@ -78,8 +78,11 @@ In particular:
     NASA 3D Resources and science.nasa.gov models.
   - Asteroid reflectance spectra (site/data/spectra.json): Mahlke, Carry, Mattei
     2022, A&A 665, A26 (CC BY 4.0).
-  - Reflectance spectra of Saturn's moons (site/data/moon-spectra.json):
-    Filacchione et al. 2022, Icarus 375, 114803; arXiv:2111.15541 (CC BY 4.0).
+  - Reflectance spectra of moons (site/data/moon-spectra.json), all CC BY 4.0:
+    Saturn's moons, Filacchione et al. 2022, Icarus 375, 114803;
+    arXiv:2111.15541. Io, Europa, Ganymede, Callisto, Madden & Kaltenegger 2018,
+    doi:10.5281/zenodo.3930987. The Moon, LIME ASD dataset v2.0.0, De Vis et al.
+    2025, doi:10.5281/zenodo.17332582.
   - Fonts (loaded from Google Fonts, not stored here): Exo and Roboto Mono, SIL
     Open Font License 1.1.
   - Planet textures (web/textures/planets/): Solar System Scope, CC BY 4.0
