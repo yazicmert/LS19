@@ -10,12 +10,14 @@ import PlanetGlobe from '@/components/PlanetGlobe';
 import TexPreload from '@/components/TexPreload';
 import MissionTable from '@/components/MissionTable';
 import MoonSection from '@/components/MoonSection';
+import SpectrumSection from '@/components/SpectrumSection';
 import TrajectoryScene from '@/components/TrajectoryScene';
 import { withViz } from '@/components/viz';
 import { planetViz } from '@/components/vizRows';
 import { pageMeta } from '@/lib/seo';
 import { t, num, sig, date } from '@/lib/i18n';
 import { BODIES, META, PL_RETRIEVED, PL_GCAT, bodyBySlug, derived, moonList, layersOf, miniTex } from '@/lib/planets';
+import { moonSpectrumOf } from '@/lib/spectra';
 import { sceneTracks, sceneBody, sceneMoons, sunWindow, TJ_RETRIEVED } from '@/lib/trajectories';
 import { shapeOf } from '@/lib/gezegen3b/hesap';
 
@@ -32,7 +34,7 @@ const tjStrings = (T) => ({ aria: T.aria, loading: T.loading, error: T.error, pl
 const sci = (lang, x) => { const e = Math.floor(Math.log10(x)), m = x / 10 ** e; return `${num(lang, m, 3)} × 10${String(e).split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c] || c).join('')}`; };
 export default async function Planet({ params }) {
   const { lang, slug } = await params, b = bodyBySlug(slug); if (!b) notFound();
-  const L = t(lang), P = L.pl, R = P.rows, D = derived(b), Ph = b.phys, O = b.orbit, name = P.names[slug], isMoon = slug === 'moon';
+  const L = t(lang), P = L.pl, R = P.rows, D = derived(b), Ph = b.phys, O = b.orbit, name = P.names[slug], isMoon = slug === 'moon', spec = moonSpectrumOf(slug);
   const phys = [
     ['R', R.r, num(lang, Ph.r, 1), 'km', null, P.rel(sig(lang, D.rRel, 3))],
     ['M', R.mass, sci(lang, Ph.mass), 'kg', null, P.rel(sig(lang, D.mRel, 3))],
@@ -102,6 +104,7 @@ export default async function Planet({ params }) {
             </section>
           );
         })() : null}
+        {spec ? <SpectrumSection lang={lang} name={name} spec={spec} source /> : null}
         {sceneTracks(slug).length ? (
           <section className="rec__sec" aria-labelledby="tj-h">
             <div className="sec__head"><h2 id="tj-h" className="sec__title">{L.tj.title}</h2></div>

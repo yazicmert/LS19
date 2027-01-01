@@ -33,7 +33,7 @@ const tjStrings = (T) => ({ aria: T.aria, loading: T.loading, error: T.error, pl
 const sci = (lang, x) => { const e = Math.floor(Math.log10(x)), m = x / 10 ** e; return `${num(lang, m, 3)} × 10${String(e).split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(c)] || c).join('')}`; };
 export default async function Moon({ params }) {
   const { lang, slug, moon } = await params, { body, m } = moonBySlug(slug, moon); if (!m) notFound();
-  const L = t(lang), M = L.mo, P = L.pl, R = M.rows, D = moonDerived(m), meta = MOON_META[moon] || {}, planet = P.names[slug], ms = m.missions || [], spec = moonSpectrumOf(slug, moon);
+  const L = t(lang), M = L.mo, P = L.pl, R = M.rows, D = moonDerived(m), meta = MOON_META[moon] || {}, planet = P.names[slug], ms = m.missions || [], spec = moonSpectrumOf(moon);
   const phys = [
     m.r != null ? ['R', R.r, num(lang, m.r, 1), 'km', null, M.rel(sig(lang, D.rRel, 3))] : null,
     D.mass != null ? ['M', R.mass, sci(lang, D.mass), 'kg'] : null,

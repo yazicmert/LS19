@@ -14,6 +14,8 @@ export default function Spectrum({ lang, s, label, xLabel, yLabel }) {
   const segs = []; let cur = [];
   s.w.forEach((w, k) => { const v = s.r[k]; if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([sx(w), sy(v)]); });
   if (cur.length) segs.push(cur);
+  // normalleştirme yazısı üstte; eğri oradan geçiyorsa altta
+  const nx = sx(s.norm) + 5, ny = segs.flat().some(([x, y]) => x > nx - 10 && x < nx + 110 && y < PT + 18) ? H - PB - 8 : PT + 10;
   const fx = (w) => num(lang, w, (String(w).split('.')[1] || '').length);
   return (
     <figure className="chart spec"><div className="chart__sc" role="region" aria-label={label} tabIndex={0}>
@@ -23,8 +25,8 @@ export default function Spectrum({ lang, s, label, xLabel, yLabel }) {
         <text x={(PL + W - PR) / 2} y={H - 3} textAnchor="middle" className="chart__ax">{xLabel}</text>
         <text x={12} y={(PT + H - PB) / 2} textAnchor="middle" className="chart__ax" transform={`rotate(-90 12 ${(PT + H - PB) / 2})`}>{yLabel}</text>
         <line x1={sx(s.norm)} x2={sx(s.norm)} y1={PT} y2={H - PB} className="chart__mark" />
-        <text x={sx(s.norm) + 5} y={PT + 10} className="chart__ml">{`${num(lang, s.norm, 2)} µm = 1`}</text>
-        {err.map((e, k) => <line key={s.w[k]} x1={sx(s.w[k])} x2={sx(s.w[k])} y1={sy(s.r[k] - e)} y2={sy(s.r[k] + e)} className="spec__err" />)}
+        <text x={nx} y={ny} className="chart__ml">{`${num(lang, s.norm, 2)} µm = 1`}</text>
+        {err.map((e, k) => (e == null ? null : <line key={s.w[k]} x1={sx(s.w[k])} x2={sx(s.w[k])} y1={sy(s.r[k] - e)} y2={sy(s.r[k] + e)} className="spec__err" />))}
         {segs.map((p, k) => <polyline key={k} points={p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} className="spec__line" />)}
         {s.w.map((w, k) => (s.r[k] == null ? null : <circle key={w} cx={sx(w)} cy={sy(s.r[k])} r={2.2} className="spec__pt"><title>{`${fx(w)} µm: ${num(lang, s.r[k], 3)}${err[k] ? ` ± ${num(lang, err[k], 3)}` : ''}`}</title></circle>))}
       </svg></div>

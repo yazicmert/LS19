@@ -14,9 +14,10 @@ export function spectrumOf(o) {
   const dolu = w.filter((_, k) => s.r[k] != null);                           // ölçümü olan ilk ve son dalga boyu (grafiğin sözlü anlatımı)
   return { w, r: s.r, range: [dolu[0], dolu.at(-1)], norm: s.norm, cls: s.cls, survey: s.survey, nirOnly: w[0] > 0.6 };
 }
-// Satürn'ün beş uydusu (Filacchione ve ark. 2022, Cassini VIMS; scripts/uydu_tayflari.mjs): kendi dalga boyları, ölçüm belirsizliği (err) ve
-// normalleştirme noktasındaki albedo ile; başka uyduda null
-export function moonSpectrumOf(planet, moon) {
-  const s = planet === 'saturn' && Object.hasOwn(MOON.objects, moon) ? MOON.objects[moon] : null;
-  return s && { w: MOON.w, r: s.r, err: s.s, range: [MOON.w[0], MOON.w.at(-1)], norm: MOON.norm, albedo: s.albedo };
+// uydular (scripts/uydu_tayflari.mjs): Ay, Jüpiter'in dört büyük uydusu, Satürn'ün beş uydusu; başka uyduda null. moon: metinlerin anahtarı (i18n
+// ast.spec.moon); err: ölçüm belirsizliği, kaynak vermişse; src: kaynağın kimliği, links: bağlantıları
+export function moonSpectrumOf(moon) {
+  if (!Object.hasOwn(MOON.objects, moon)) return null;
+  const { s: err, ...o } = MOON.objects[moon], dolu = o.w.filter((_, k) => o.r[k] != null);
+  return { ...o, err, moon, links: MOON.sources[o.src].links, range: [dolu[0], dolu.at(-1)] };
 }
