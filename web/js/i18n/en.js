@@ -416,6 +416,7 @@ const dict = {
   "Uçuş": "Flight",
   "Kumanda": "Control",
   "Otopilot": "Autopilot",
+  "Elle kumanda": "Manual control",
   "Otomatik zaman hızı": "Automatic time warp",
   "Açık: N-cisim çözücü — tek eylemsiz çerçevede Dünya, Ay ve Güneş aracı aynı anda çeker, etki küresi geçişi yok. Kapalı: iki merkez cisimli (etki küresi) çözücü. Fizik aynıdır; sonuçlar ≤ 1 m uyuşur.": "On: N-body solver — Earth, Moon and Sun pull the vehicle at once in a single inertial frame, with no sphere-of-influence switch. Off: two-central-body (sphere of influence) solver. The physics is the same; results agree to ≤ 1 m.",
   "N-cisim çözücü": "N-body solver",
