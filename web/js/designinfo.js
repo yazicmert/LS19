@@ -63,6 +63,12 @@ function inisNotu(D) {
   const not = D.cfg && D.cfg.lander ? landerNote(designFit(D)) : null, p = $('#ayInisNot');
   p.hidden = !not; p.textContent = not ? t(not.t, ...not.a.map((x) => fmt(x.n, x.d))) : '';
 }
+// N: null hesap sürüyor, {} hesaplanamadı (bilinmeyen toplam 0 değildir)
+export function nominalToplam(N, keys) {
+  if (!N) return 'hesaplanıyor…';
+  const v = keys.map((k) => N[k]).filter((x) => x != null);
+  return v.length ? fmt(v.reduce((a, b) => a + b, 0), 1) : '—';
+}
 
 export class DesignInfo {
   designMsg(txt) { $('#designInfo').replaceChildren(mk('div', '', txt)); }
@@ -99,6 +105,6 @@ export class DesignInfo {
         mk('td', 'num ' + (d != null && Math.abs(d) > 1 ? 'dev' : ''), farkMetni(d)));
       return r;
     }));
-    $('#dvNom').textContent = N ? fmt(keys.reduce((s, k) => s + (N[k] ?? 0), 0), 1) : 'hesaplanıyor…';
+    $('#dvNom').textContent = nominalToplam(N, keys);
   }
 }

@@ -7,13 +7,14 @@ import { abortSummary } from './aytext.js';
 import { dvLeftMps } from './abort.js';
 
 export class AyAbort {
-  // get(): { tStart, state: { t, r, v, m, prop, k }, stages, utc(t), halo } ya da null
+  // get(): { tStart, state: { t, r, v, m, prop, k, done }, stages, utc(t), halo } ya da null
   constructor({ get }) {
     this.get = get; this.w = null; this.id = 0;
     $('#abRun').addEventListener('click', () => this.run());
   }
   run() {
     const g = this.get(); if (!g || !g.state) { $('#abMsg').textContent = 'Önce görev kurulsun.'; return; }
+    if (g.state.done) { $('#abMsg').textContent = 'Uçuş bitti: dönüş Δv\'si yalnız uçuş sürerken hesaplanır. Görevi baştan başlat ya da çizelgeden önceki bir olaya dön.'; $('#abOut').hidden = true; return; }
     if (this.w) this.w.terminate();
     const id = ++this.id, s = g.state, w = (this.w = new Worker(new URL('./abortwork.js', import.meta.url), workerOpts()));
     // aracın kalan Δv'si: etkin ve sonraki kademeler (roket denklemi, telemetry.js); TLI kademesi atıldıysa yalnız uzay aracı
