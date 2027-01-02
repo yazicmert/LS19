@@ -168,6 +168,7 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   const erken = bitti; ver(son()); await p; check('addByNorad kendi yüklemesini bekler', !erken && L.indexOf(77) >= 0);
   globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => null });
 }
+  await yukle([sat(25544, 'ISS (ZARYA)'), sat(44714, 'STARLINK-1008')]); ver(son()); check('uydu araması sözcük sözcüktür: ayraç ve tire gerekmez', ad('iss zarya') === 'ISS (ZARYA)' && ad('ISS (ZARYA)') === 'ISS (ZARYA)' && ad('starlink 1008') === 'STARLINK-1008' && ad('starlink zarya') === '');
 
 // ---------------------------------------------------------------- asteroit araması, çarpma riski
 {
@@ -191,6 +192,7 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
     await B.load('neo'); check('hiç küme yokken tek cümle', $('#astStatus').textContent === 'Asteroit verisi alınamadı; 10 dakikada bir yeniden denenir.', $('#astStatus').textContent);
     await B.load('mb'); await B.loadSentry(); clearTimeout(B.combineT); B.combine(); B.nearCount = 0; B.changed(); const st = $('#astStatus').textContent, gr = [...$('#astGroups').children].map((li) => li.children[1].textContent);
     check('yakın küme alınamadı: 0,05 AB sayısı yazılmaz, küme ve Sentry adıyla söylenir, sunucu ayrıntısı görünmez', !/0,05 AB/.test(st) && /Dünya'ya yakın asteroitler \(tümü\): alınamadı/.test(st) && /Sentry risk listesi: alınamadı/.test(st) && !/HTTP|SBDB verisi/.test(st), st);
+  check('asteroit araması: sitenin yazdığı adla bulunur', ['243 Ida', '(243) Ida', '243 Ida (1884 SB)', '243 id'].every((q) => ad(q) === '243') && A.C.des.every((_, i) => A.search(A.label(i))[0] === i) && ad('(2010 RF12)') === '2010 RF12' && ad('243 midas') === '', ad('243 Ida'));
     check('grup sayıları: eksik kümeninki "alınamadı", inenler sayı', gr.slice(0, 3).join() === 'alınamadı,alınamadı,alınamadı' && gr[4 - 1] !== 'alınamadı' && /^\d/.test(gr[4]), gr.join());
     P.search('apophis'); check('arama: eksik küme varken "eşleşen yok" denmez', /arama eksik/.test($('#astResults').textContent), $('#astResults').textContent);
     console.warn = uyari; clearTimeout(B.epokT); }
