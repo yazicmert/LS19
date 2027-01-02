@@ -305,7 +305,8 @@ export class SkyUI {
     row('Doğuş', p.onceden ? 'önceden beri gökte' : `${hm(p.rise.ms, true)} · ${P.compass(p.rise.az)} (${fmt(p.rise.az, 0)}°)`);
     row('En yüksek', `${hm(p.max.ms, true)} · ${fmt(p.max.el, 1)}° · ${P.compass(p.max.az)} · uzaklık ${fmt(p.max.range, 0)} km`);
     row('Batış', `${hm(p.set.ms, true)} · ${P.compass(p.set.az)} (${fmt(p.set.az, 0)}°)`);
-    if (!p.onceden) row('Süre', `${Math.floor(p.duration / 60)} ${UNIT.min} ${Math.round(p.duration % 60)} s`);
+    const sn = Math.round(p.duration);
+    if (!p.onceden) row('Süre', `${Math.floor(sn / 60)} ${UNIT.min} ${sn % 60} s`);
     const ust = !p.visFrom ? '' : `${hm(p.visFrom)}–${hm(p.visTo)}`, kd = p.kadir == null ? '' : fmtEksi(p.kadir, 0);
     const vis = mk('p', 'tk-vis' + (p.visible ? ' yes' : ''), p.visible ? (kd ? t("çıplak gözle görünür: {0} (uydu Güneş'te, gökyüzü karanlık). Tahmini en yüksek parlaklık yaklaşık {1} kadir", ust, kd) : t("çıplak gözle görünür: {0} (uydu Güneş'te, gökyüzü karanlık)", ust))
       : p.kind === 'belirsiz' ? t("Güneş'te ve gökyüzü karanlık: {0}. Boyutu kayıtlı olmadığı için çıplak gözle görünüp görünmeyeceği bilinmiyor", ust)
