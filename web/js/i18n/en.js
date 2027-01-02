@@ -3128,6 +3128,7 @@ const dict = {
   "Vazgeç, mevcut modelim kalsın": "Cancel, keep my current model",
   "3B önizleme": "3D preview",
   "Biçim": "Format",
+  "Model okundu ama bu tarayıcıda saklanamadı: depolama alanı dolu ya da kapalı. Yer açıp (ya da gizli pencereden çıkıp) yeniden dene.": "The model was read but couldn't be saved in this browser: storage is full or turned off. Free up some space (or leave private browsing) and try again.",
   "Boyut": "Size",
   "Üçgen": "Triangles",
   "Uydunun adı": "Satellite name",

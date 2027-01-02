@@ -130,8 +130,9 @@ export async function uydumYukle(dosya, { ad, boy, renk, onay } = {}) {
   const ozet = hex(await crypto.subtle.digest('SHA-256', buf)), dosyaB = new Blob([buf]);
   const { g, ucgen } = await M.uydumModel({ dosya: dosyaB, bicim, ozet }), boyanir = !!g.userData.boyanir; M.modelBirak(g);          // 'bos', 'ucgen', 'dis-kaynak' burada
   const a = ayarSuz({ ad: ad || adi.replace(/\.[^.]+$/, ''), boy, renk });
-  return yaz({ ...a, dosya: dosyaB, dosyaAdi: adi.slice(0, 120), bicim, bayt: buf.byteLength, ucgen, ozet,
-    boyanir, onay: { surum: SART_SURUM, t: Date.now(), metin: await sartOzeti() }, uretim: [] });
+  const kayit = { ...a, dosya: dosyaB, dosyaAdi: adi.slice(0, 120), bicim, bayt: buf.byteLength, ucgen, ozet,
+    boyanir, onay: { surum: SART_SURUM, t: Date.now(), metin: await sartOzeti() }, uretim: [] };
+  return yaz(kayit).catch((e) => { console.warn('uydum:', e); throw new Error('depo'); });          // kota dolu ya da depolama kapalı: dosya sağlam
 }
 
 // ---------------------------------------------------------------- zip (CAD programlarının paylaştığı klasör): yalnız okunur, hiçbir şey çalıştırılmaz
