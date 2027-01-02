@@ -1,6 +1,7 @@
 // Çizim motoru: Ay görevi (mission) ↔ Canlı Gökyüzü (sky) geçişi, deney merkezinin gösterdiği Dünya ve günün görüntüsü (bulut, mevsim).
 import * as E from './engine.js';
 import { S } from './appstate.js';
+import { israrla } from './israr.js';
 import { LAB_HOME } from './labui.js';
 import { $ } from './uiutil.js';
 import { labui } from './appalan.js';
@@ -45,7 +46,9 @@ function goruntuGunu(yeni = false) {
     const now = performance.now(); if (key !== goruntuAday) { goruntuAday = key; goruntuT = now; }
     if (now - goruntuT < GUN_BEKLE) return;
   }
-  goruntuKey = key; world.canli.setRealClouds(ms).catch(() => {}); world.canli.setSeason(ms).catch(() => {});
+  goruntuKey = key;
+  const iste = (is) => israrla(() => key !== goruntuKey || is());                // ağ hatasında yeniden denenir; gün ya da motor değişince eski istek bırakılır
+  iste(() => world.canli.setRealClouds(ms)); iste(() => world.canli.setSeason(ms));
 }
 function goruntuAc() { goruntuAcik = true; goruntuGunu(true); }                   // adresin görünümü uygulandıktan sonra: açılışta yalnız bir günün görüntüsü istenir
 

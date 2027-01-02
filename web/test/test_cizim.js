@@ -128,6 +128,12 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   const M = await import('../js/yuzey3b/mevsim.js'); globalThis.fetch = async () => { throw new Error('ağ'); };
   const z = Object.assign(new CanliDunya(null), { seasonBase: () => null }); globalThis.location = { search: '' }; const r = await z.setSeason(Date.UTC(2026, 5, 1));
   check('mevsim: başarısız dönem "yüklü" sayılmaz, sonraki görevde yeniden denenir', r === false && z.seasonKey === null && M.mevsimDonemleri(Date.UTC(2026, 5, 1)).length > 0); globalThis.fetch = gf;
+  // gerçek bulutun dönüşü: false yalnız ağdan gelmeyince (yeniden denenir); kapalıysa ya da mozaik öncesi tarihte true
+  { const dene = async (gun, search) => { globalThis.location = { search }; globalThis.fetch = async () => { throw new Error('ağ'); }; const c = Object.assign(new CanliDunya(null), { eu: { useReal: { value: 1 } } }); return [await c.setRealClouds(gun), c.realGun ?? null, c.eu.useReal.value].join(); };
+    const gd = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) };
+    const g = Date.UTC(2026, 5, 1), s = [await dene(g, ''), await dene(g, '?bulut=0'), await dene(Date.UTC(1969, 6, 16), '')]; globalThis.document = gd; globalThis.fetch = gf;
+    globalThis.location = { search: '?mevsim=0' }; const m = await new CanliDunya(null).setSeason(g); globalThis.location = { search: '' };
+    check('gerçek bulut ve mevsim: ağ hatası yeniden denenir; ?bulut=0, ?mevsim=0 ve eski tarih denenmez', s.join(' | ') === 'false,,1 | true,,1 | true,,0' && m === true, s.join(' | ') + ' ' + m); }
   // ekran yoğunluğu
   globalThis.window.devicePixelRatio = 1; const d = Object.create(P); d.prMax = 0; const ilk = d.syncDpr(); d._pr0 = 0.75; globalThis.window.devicePixelRatio = 3; const deg = d.syncDpr();
   check('ekran yoğunluğu değişince en yüksek oran yenilenir (en çok 2×), fragman öncesi oran da ölçeklenir; değişmezse iş yok', ilk && deg && d.prMax === 2 && d._pr0 === 1.5 && !d.syncDpr());
