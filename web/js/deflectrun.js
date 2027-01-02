@@ -1,6 +1,6 @@
 // Saptırma iş parçacığının ana isteği (deflect; deflectwork.js): seçilen yakın geçiş için itki senaryosu → doğrusal (STM) ve tam tümlenmiş kayma,
 // önceden uyarı süresi eğrisi, sonraki geçişler, yörünge belirsizliği ve 3B yollar.
-import { AU, DAY, ET_MAX, YEAR, etFromJd, keplerHelio, orbitChange } from './deflect.js';
+import { AU, BAGLI_GECIS, DAY, ET_MAX, YEAR, etFromJd, keplerHelio, orbitChange } from './deflect.js';
 import { S23, addV, sub3 } from './deflectmath.js';
 import { secilenGecis } from './deflectstate.js';
 import { itkiKur } from './deflectthrust.js';
@@ -69,6 +69,13 @@ function sayilar({ p, ca, kin, b0, rh, vh }, { dir, dvKms, g0, Fn }, dv, ca2, b2
   };
 }
 
+// saptırılmış geçişin B-düzlemi; geçiş kalmadıysa null
+function gecisDuzlemi(eng, ca2) {
+  const b2 = ca2 && eng.bplaneAt(ca2);
+  if (ca2 && !b2) throw new Error(BAGLI_GECIS);
+  return b2;
+}
+
 // p: { ca, method, dir, dirVec?, hypo?, etApply, M; kinetik: m, U, beta; sürekli: F, days; afterYears? }
 export async function saptir(H, is, p) {
   const { eng } = H, { stopped } = is, G = gecisBaglami(H, is, p);
@@ -78,7 +85,7 @@ export async function saptir(H, is, p) {
   is.ilerle('Saptırılmış yörünge tümleniyor…', 0.35);
   const yD = G.kin ? addV(yA, dv) : yA, ca2 = H.findCa(etA, yD, ca.et, { thrust, cuts, stopped });
   if (stopped()) return;
-  const b2 = ca2 && eng.bplaneAt(ca2);
+  const b2 = gecisDuzlemi(eng, ca2);
 
   is.ilerle('Önceden uyarı süresi eğrisi…', 0.6);
   const sweep = sureEgrisi(H, G, itki, stopped);

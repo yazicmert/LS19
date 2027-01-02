@@ -30,6 +30,33 @@ const sure = (p, ms) => Promise.race([p.then((v) => ({ v }), (e) => ({ e })), tu
   check('dışa aktarma modülü masa kapanmadan yüklenir, inmezse söylenir', oe.indexOf("import('./exporter.js')") < oe.indexOf('desk.close()') && oe.indexOf("import('./exporter.js')") < oe.indexOf('cinema.stop()') && /catch \(e\) \{[\s\S]*desk\.say\(m\)/.test(oe));
 }
 
+// ---------------------------------------------------------------- paylaşılan kurgu, bağlantı adresi
+{
+  const P = await import('../js/producer.js'), parca = app.slice(app.indexOf('let sharedCut = null;'), app.indexOf('// sinematik "fragman" gösterimi')).replace(/^export /gm, '');
+  const acilan = [], cinema = { start: (o) => { acilan.push(o.cut); } }, kendi = P.normalize({ title: 'KENDİ' });
+  const F = new Function('decodeCut', 'loadCut', 'S', 'setWorkspace', 'setVehReady', 'cinema', 'kayitta', 'gosterici', 'matchMedia', parca + '; return { paylasilanKurgu, gecerliKurgu, playCine, playCut };')(
+    P.decodeCut, () => kendi, { MODE: 'mission' }, () => {}, () => {}, cinema, () => false, { baslat: (f) => f() }, () => ({ matches: true }));
+  F.paylasilanKurgu(P.encodeCut(P.normalize({ title: 'PAYLAŞILAN' }))); const gelen = F.gecerliKurgu(); F.playCut(gelen); F.playCine();
+  check('paylaşılan kurgu masadan oynatılınca kaybolmaz: masa ve C yine onu açar', F.gecerliKurgu().title === 'PAYLAŞILAN' && acilan.length === 2 && acilan.every((k) => k && k.title === 'PAYLAŞILAN'), F.gecerliKurgu().title);
+  F.paylasilanKurgu(null); F.playCut(kendi); F.playCine(); check('paylaşılan kurgu yokken oynatmak kayıtlı kurguyu değiştirmez', F.gecerliKurgu() === kendi && acilan.at(-1) === undefined);
+  const { DeskShare } = await import('../js/producershare.js'), eskiYer = globalThis.location, eskiGez = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); let pano = '';
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async (t) => { pano = t; } } } });
+  const paylas = async (adres, standalone) => { globalThis.location = new URL(adres); await Object.assign(new DeskShare(), { h: { standalone }, cut: gelen, say() {}, askSupport() {} }).share(); return new URL(pano); };
+  const w = await paylas('https://ls19.test/sim/yapimci.html?ana=abc&lang=en', true), m = await paylas('https://ls19.test/sim/?lang=en&seek=5', false);
+  globalThis.location = eskiYer; Object.defineProperty(globalThis, 'navigator', eskiGez);
+  check('ayrı pencereden kopyalanan bağlantı filmi açar (düzenleyiciyi değil); dil korunur', w.href === m.href && w.pathname === '/sim/' && w.search === '?lang=en&cine=1' && P.decodeCut(new URLSearchParams(w.hash.slice(1)).get('kurgu')).title === 'PAYLAŞILAN', w.href.slice(0, 80));
+}
+
+// ---------------------------------------------------------------- fırlatma geçmişi: veritabanı inerken arama
+{
+  const { LaunchPanel } = await import('../js/launchpanel.js'), { El } = await import('./sahte_dom.js'), veri = elle(), eskiF = globalThis.fetch, kok = document.querySelector('#launchList');
+  Object.defineProperty(El.prototype, 'isConnected', { configurable: true, get() { return kok.contains(this); } });
+  globalThis.fetch = () => veri.p; const panel = new LaunchPanel({ launches: { cat: null }, sats: null, follow() {} }); panel.setView('gec');
+  const kutu = kok.querySelector('input'); kutu.focus(); kutu.value = 'falc'; kutu.olay('input');
+  veri.coz({ ok: true, json: async () => JSON.parse(fs.readFileSync(new URL('../data/launchdb.json', import.meta.url))) }); await tur(300); globalThis.fetch = eskiF;
+  check('geçmiş aramasında yazarken veritabanı inince kutu ve odak yerinde kalır, süzgeçler eklenir', !!panel.db && kok.querySelector('input') === kutu && document.activeElement === kutu && kutu.value === 'falc' && panel.f.q === 'falc' && kok.querySelectorAll('select').length === 4 && panel.body.children.at(-1) === panel.list);
+}
+
 // ---------------------------------------------------------------- kalkış: yüklenirken durdurma
 {
   const { AscentPlayer } = await import('../js/ascentplay.js'), E = { ...(await import('../js/engine.js')), earthIcrfToItrf: () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]], utcMsFromT: null };

@@ -111,9 +111,12 @@ export class Kalkis {
     this.binalariKur(A, P);
   }
   zeminiKur(A, P) {
-    const onGround = (G) => { if (this.sahne && this.sahne.ground === G) this.sahne.credit = G.credit(); };
+    const onGround = (G, yeni) => {
+      const s = this.sahne; if (!s || s.ground !== G) return;
+      s.credit = G.credit(); if (yeni) s.osmColored = false;                     // ağ hatasından sonra gelen görüntü: çatılar yeniden boyanır (cevre.js)
+    };
     A.ground = P ? P.ground : new PadGround(THREE, A.pad, A.spec.site, { onProgress: onGround });
-    if (P) { A.ground.onProgress = onGround; onGround(A.ground); } else A.ground.load();
+    if (P) { A.ground.onProgress = onGround; onGround(A.ground); } else A.ground.getir();
   }
   // açık veri 3B binalar (anahtarsız; herkese açık sitenin varsayılanı): OSM binaları OpenFreeMap karolarından; rampa çevresinde yeterince yapı varsa
   // prosedürel kuleler gizlenir (gerçek yapılar OSM'de), yoksa kalır. VAB gerçek yerinde NASA modeliyle çizilir, OSM'deki aynı bina gizlenir
@@ -126,7 +129,7 @@ export class Kalkis {
       if (!P) A.osm.exclude.push(vab.rect);
       this.kscModeli(A, 'vab', VAB.file, vab);
     }
-    if (!P) A.osm.load();
+    if (!P) A.osm.getir();
   }
   binalarGeldi(A, O) {
     if (this.sahne !== A) return;

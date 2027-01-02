@@ -36,6 +36,9 @@ check(L.verdictOf(r, { hypo: false }).kind === 'info', 'gerçek yörünge, ıska
 check(L.verdictOf({ ...r, b0: { ...r.b0, impact: true } }, { hypo: false }).kind === 'good', 'nominal çarpma, saptırılmış ıskalama → "Çarpma önlendi"');
 check(L.verdictOf({ ...r, after: { rp: 3000, impact: true } }, { hypo: false }).kind === 'bad', 'ıskalarken saptırma çarpmaya yol açarsa → kötü');
 check(L.verdictOf({ ...r, after: null }, { hypo: false }).kind === 'info', 'saptırılmış geçiş bulunamazsa çökmez');
+v = L.verdictOf({ ...r, after: null }, { hypo: false });
+check(/^Nominal geçişin 40 günü içinde Dünya'ya 0,2 AB'den yakın geçiş kalmadı\. Doğrusal tahmine göre/.test(v.detail) && !/kaydı/.test(v.detail), 'saptırılmış geçiş yoksa hüküm bunu söyler, kaymanın tahmin olduğunu yazar');
+check(/geçiş kalmadı/.test(L.verdictOf({ ...r, after: null, b0: { ...r.b0, impact: true } }, { hypo: false }).detail), 'çarpma önlendi, geçiş kalmadı: gerekçe boş değil');
 check(/≈ 2\.500 kg/.test(L.needText(r, { method: 'kinetic', beta: 3.6, U: 6.1, m: 580 })) && /3,50 N × 365 gün/.test(L.needText(r, { method: 'thrust', days: 365 })), '"ne kadar gerekir": kinetik kg, sürekli N × gün');
 check(L.pushSummary({ method: 'kinetic', m: 580, U: 6.1 }, '2 yıl önce') === 'Kinetik · 580 kg × 6,1 km/s · 2 yıl önce', 'itki özeti');
 check(L.QUICK_TARGETS.length >= 4 && L.QUICK_TARGETS.every((q) => q.des && q.name && q.why), 'hızlı hedefler');
@@ -133,6 +136,8 @@ const own = (t) => (['gorev', 'kontrol', 'dv', 'grafik', 'yorunge', 'efemeris'].
 const rv = (o) => JSON.stringify(resolveView({ tabOwner: own, ...o }));
 check(rv({ exp: 'saptirma' }) === JSON.stringify({ view: 'lab', exp: 'saptirma' }) && rv({ exp: 'yok' }) === 'null' && /export const acilisYeri = \(q\) => resolveView\(\{ mode: q\.get\('mode'\), exp: q\.get\('exp'\), tab: q\.get\('tab'\), /.test(app) && /function adresinYeri\(q\) \{[\s\S]*?r = acilisYeri\(q\);\s*if \(r\) setWorkspace\(r\.view, false, r\.exp\)/.test(app), '?exp=… tek başına o deneyi açar; tanınmayan ad yok sayılır');
 check(rv({ mode: 'mission' }) === '{"view":"lab","exp":"ay"}' && rv({ mode: 'sky' }) === '{"view":"sky","exp":null}' && rv({ mode: 'lab' }) === '{"view":"lab","exp":"home"}' && rv({ mode: 'lab', exp: 'saptirma' }) === '{"view":"lab","exp":"saptirma"}' && rv({ mode: 'lab', exp: 'xyz' }) === '{"view":"lab","exp":"home"}', 'adresler: ?mode=mission (eski) → Ay görevi; ?mode=lab[&exp=…]; bilinmeyen deney → ana sayfa');
+for (const k of ['constructor', 'toString', '__proto__'])
+  check(rv({ mode: 'lab', exp: k }) === '{"view":"lab","exp":"home"}' && rv({ exp: k }) === 'null' && engineFor('lab', k, 'mission') === 'mission', `?exp=${k}: nesnenin kalıtılan adı deney sayılmaz`);
 check(rv({ tab: 'kontrol' }) === '{"view":"lab","exp":"ay","tab":"kontrol"}' && rv({ tab: 'carpma', mode: 'sky' }) === '{"view":"lab","exp":"carpma"}' && rv({ tab: 'saptirma' }) === '{"view":"lab","exp":"saptirma"}' && rv({}) === 'null', 'eski ?tab= bağlantıları kendi alanını açar; değer yoksa varsayılan açılış');
 const steps = html.slice(html.indexOf('id="dfSteps"'), html.indexOf('</ol>', html.indexOf('id="dfSteps"')));
 check((steps.match(/class="step[ "]/g) || []).length === 4 && (steps.match(/class="sh"/g) || []).length === 4 && (steps.match(/class="sn"/g) || []).length === 4 && (steps.match(/class="ss"/g) || []).length === 4, 'Saptırma: 4 adım (başlık, numara, özet, gövde)');

@@ -158,15 +158,17 @@ export class Tracker {
       this.timers.push(setTimeout(() => this.fire(p), Math.max(0, at - now)));
     }
   }
+  // bilgisayar uyurken zamanlayıcı da durur: uyanınca geç çalışan bildirim, geçiş başladıysa yazılmaz, başlamadıysa kalan süreyi söyler
   fire(p) {
+    const g = p.visFrom || p.rise.ms, kalan = g - Date.now(); if (kalan <= 0) return;
     // liste, bildirimin hemen ardından yeniden hesaplanırsa aynı geçiş ikinci kez bildirilmez (doğuş anı yeni veriyle saniyelerce oynayabilir)
     if (this.bildirilen.some((x) => x.id === p.id && Math.abs(x.ms - p.rise.ms) < 10 * 60000)) return;
     this.bildirilen = [...this.bildirilen.slice(-40), { id: p.id, ms: p.rise.ms }];
-    const hm = (ms) => saat(ms, this.observer), g = p.visFrom || p.rise.ms;
+    const hm = (ms) => saat(ms, this.observer), dk = Math.max(1, Math.round(kalan / 60000));
     // görünür olduğu an ve o andaki yönü: gölgeden çıkan uydu ufukta değil, gökyüzünün ortasında belirir
     const body = tr('Saat {0} ({1}), yön {2}: çıplak gözle görünmesi bekleniyor. En yüksek {3}° ({4}); görünürlüğün sonu {5}.', hm(g), fark(g, this.observer), P.compass(p.visAz ?? p.rise.az), Math.round(p.max.el), P.compass(p.max.az), hm(p.visTo || p.set.ms));
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(tr('{0} geçişi 5 dk sonra', p.name), { body, icon: 'icon-192.png', tag: 'ls19-' + p.id + '-' + p.rise.ms }); } catch (e) { /* bazı tarayıcılar */ }
-    if (this.onToast) this.onToast(tr('{0} geçişi 5 dk sonra — {1}', p.name, body));
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(tr('{0} geçişi {1} dk sonra', p.name, dk), { body, icon: 'icon-192.png', tag: 'ls19-' + p.id + '-' + p.rise.ms }); } catch (e) { /* bazı tarayıcılar */ }
+    if (this.onToast) this.onToast(tr('{0} geçişi {1} dk sonra — {2}', p.name, dk, body));
   }
 
   // ---------------------------------------------------------------- 3B: işaretler, yer izi, kapsama dairesi

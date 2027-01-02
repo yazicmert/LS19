@@ -19,10 +19,16 @@ import { designFailed, pendingDate } from './apptasarim.js';
 let fizik, ui, ayui, ayabort, aymc;
 export { fizik, ui, ayui, ayabort, aymc };
 export const send = (m) => fizik.gonder(m);
+export const bastanUcur = () => fizik.bastan({ landing: landingMode });          // Baştan başlat / Baştan uçur: ölmüş iş parçacığı yenilenir
+// uçuş sırasında yakalanmamış hata: son durumla taşınır (gösterge her karede ondan çizilir), durum satırında yazar; fizik sürüyorsa sonraki durum iletisi siler
+function ucusSorunu(m) {
+  console.error('Fizik iş parçacığı:', m);
+  if (S.latest) S.latest = { ...S.latest, status: 'Uçuş hesabı hata verdi, görev durdu. Baştan başlat ya da Görev adımından yeniden tasarla.' };
+}
 
 // Laboratuvar › Ay görevi: dört adımın özetleri ve sonuç kartı (ayui.js). Yalnız durumu okur; "Baştan uçur" görev çubuğundaki Baştan başlat ile aynı komuttur
 function ayArayuzu() {
-  return new AyUI({ ui, restart: () => send({ cmd: 'restart' }),
+  return new AyUI({ ui, restart: bastanUcur,
     link: (gudum) => { const o = ayLinkNow(gudum); return o ? { qs: String(new URLSearchParams(o)), url: ayLinkUrl(o) } : null; },
     open: (qs) => openAyLink(qs), site: () => (S.DESIGN ? siteOf(S.DESIGN).name : ''), urlOf: (qs) => ayLinkUrl(Object.fromEntries(new URLSearchParams(qs))) });
 }
@@ -38,7 +44,7 @@ function dagilimGirdisi() {
 }
 export function kurFizik() {
   fizik = new FizikIsci({ ac: () => new Worker(new URL('./worker.js', import.meta.url), workerOpts()), ileti: (e) => fizikIleti(e),
-    sorun: (m) => { if (S.designing) designFailed(m); else console.error('Fizik iş parçacığı:', m); } });
+    sorun: (m) => { if (S.designing) designFailed(m); else ucusSorunu(m); } });
   ui = new UI(world, send);
   ayui = ayArayuzu();
   ayabort = new AyAbort({ get: iptalGirdisi });                                       // Uçuş: görev iptali okuması (ayrı iş parçacığı; canlı uçuşa dokunmaz)

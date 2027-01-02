@@ -8,6 +8,7 @@
 // taban Dünya küresinin altında kalınmasın). Saf yardımcılar (Mercator, Terrarium çözme, ızgara, yükseklik örnekleme) Node'da sınanır: test/test_padground.js.
 import { karoBellek } from '../karobellek.js';
 import { yedekliIsci } from '../iscisoru.js';
+import { israrla } from '../israr.js';
 
 export const ZREF = 18;                                   // köşe başına Mercator kayması bu seviyenin karo biriminde saklanır (float32 duyarlığı)
 export const LEVELS = [18, 16, 14, 11, 9, 7, 5];         // görüntü seviyeleri (ince → kaba); kaynağın sınırının üstündeki seviye boş kalır (bir kaba seviye görünür)
@@ -199,7 +200,7 @@ void main() {
 export class PadGround {
   // THREE: three.js modülü · parent: rampa grubu (ölçek KM, birim m) · site: { lat, lon }
   constructor(THREE, parent, site, { onProgress } = {}) {
-    this.T = THREE; this.site = site; this.onProgress = onProgress; this.ctl = new AbortController(); this.providers = new Set(); this.hasDem = false; this.ready = false;
+    this.T = THREE; this.site = site; this.onProgress = onProgress; this.ctl = new AbortController(); this.providers = new Set(); this.hasDem = false; this.ready = false; this.gelen = 0;
     this.slotImg = limiter(12); this.slotDem = limiter(8); this.owner = ++ownerSeq;                     // görüntü ve kabartma ayrı sunucularda: ayrı sınırlar (tarayıcının sunucu başına bağlantı sınırı)
     const u = { N: { value: LEVEL_N }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, day: { value: 1 }, camH: { value: 0 }, sunI: { value: 1.25 }, radius: { value: R_M }, hazeL: { value: 22 }, sunDim: { value: 1 },
       golge: { value: 0.04 }, alcakRenk: { value: new THREE.Color(1, 0.72, 0.5) },
@@ -225,25 +226,30 @@ export class PadGround {
   // sınırlı kuyruktan kaba → ince sırayla geçer, her seviye hazır olunca zemine eklenir. Eskiden seviyeler sırayla iniyordu (7 seviye × 36 pafta,
   // her seviye bir öncekinin bitmesini bekliyordu): süre seviye sayısıyla katlanıyordu. Kabartma paralel (loadDem, kendi seviyeleri de birlikte).
   // Kaynaklar (imageryPlan) birlikte iner, her biri kendi seviyelerine yazar; bir kaynağın en kaba seviyesi gelmezse o kaynağın öbür seviyeleri denenmez.
+  // Yeniden çağrılınca yalnız eksikleri ister. Döner: bitti mi (her şey geldi ya da zemin bırakıldı); onProgress'in ikinci değeri: bu yeniden denemede yeni veri geldi
   async load() {
-    const dem = this.loadDem().catch(() => null);
+    if (this.ctl.signal.aborted) return true;
+    const tekrar = !!this.done, once = this.gelen; this.done = false;
+    const dem = this.hasDem ? null : this.loadDem().catch(() => null);
     const plan = this.plan || imageryPlan(this.site.lat, this.site.lon);
     await Promise.all(plan.map(async (prov) => {
-      const ks = []; for (let k = LEVELS.length - 1; k >= 0; k--) { const z = this.rects[k].z; if (z >= (prov.minZ || 0) && z <= prov.maxZ) ks.push(k); }        // kaba → ince
+      const ks = []; for (let k = LEVELS.length - 1; k >= 0; k--) { const z = this.rects[k].z; if (z >= (prov.minZ || 0) && z <= prov.maxZ && !(this.cv && this.cv[k])) ks.push(k); }        // kaba → ince
       if (!ks.length) return;
       const first = await this.loadLevel(prov, this.rects[ks[0]]);
       if (this.ctl.signal.aborted || !first) return;                               // en kaba seviye bile gelmediyse bu kaynağı bırak
       this.applyLevel(prov, ks[0], first);
       await Promise.all(ks.slice(1).map(async (k) => { const tex = await this.loadLevel(prov, this.rects[k]); if (tex && !this.ctl.signal.aborted) this.applyLevel(prov, k, tex); }));
     }));
-    if (this.ctl.signal.aborted) return false;
     await dem;
-    this.done = true; if (this.onProgress) this.onProgress(this);
-    return this.ready;
+    if (this.ctl.signal.aborted) return true;
+    this.done = true; if (this.onProgress) this.onProgress(this, tekrar && this.gelen > once);
+    return this.hasDem && plan.every((prov) => this.rects.every((r, k) => r.z < (prov.minZ || 0) || r.z > prov.maxZ || (this.cv && this.cv[k])));
   }
+  // ağ hatasında eksikler artan aralıkla ve bağlantı gelince yeniden istenir (israr.js)
+  getir() { return israrla(() => this.load()).ilk; }
   // seviyenin dokusunu zemine ekle (seviyeler birbirinden bağımsız: gölgelendirici hepsini kabadan inceye karıştırır; geliş sırası önemsiz)
   applyLevel(prov, k, tex) {
-    const U = this.u; if (U['t' + k].value) U['t' + k].value.dispose(); U['t' + k].value = tex; this.cv = this.cv || []; this.cv[k] = tex.image; U['L' + k].value.w = 1;
+    const U = this.u; if (U['t' + k].value) U['t' + k].value.dispose(); U['t' + k].value = tex; this.cv = this.cv || []; this.cv[k] = tex.image; this.gelen++; U['L' + k].value.w = 1;
     this.providers.add(prov.name); this.mesh.visible = true; this.ready = true; if (this.onProgress) this.onProgress(this);
   }
   // uydu görüntüsünden renk (sRGB 0..1): noktayı kapsayan en ince seviyenin tuvalinden r piksellik kare ortalaması; yoksa null (OSM bina çatıları)
@@ -308,7 +314,7 @@ export class PadGround {
     const hPad = heightAt(this.site.lat, this.site.lon) ?? 0;
     const old = this.mesh.geometry; this.mesh.geometry = this.geometry(heightAt, hPad); old.dispose();
     this.heightAt = heightAt;
-    this.hasDem = true; this.hPad = hPad; if (this.onProgress) this.onProgress(this);
+    this.hasDem = true; this.gelen++; this.hPad = hPad; if (this.onProgress) this.onProgress(this);
   }
   // rampa çerçevesinde (doğu e, güney s; m) zeminin yüksekliği (m; kabartma yoksa 0,25): yer kameraları yamacın içinde kalmasın
   groundAt(e, s) {
@@ -328,5 +334,6 @@ export class PadGround {
     if (this.mesh.parent) this.mesh.parent.remove(this.mesh);
     this.mesh.geometry.dispose(); this.mesh.material.dispose();
     for (let k = 0; k < LEVELS.length; k++) { const t = this.u['t' + k].value; if (t) t.dispose(); }
+    this.cv = null;                                                            // bekleyen yeniden deneme pikselleri bellekte tutmasın
   }
 }

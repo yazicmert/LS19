@@ -74,4 +74,10 @@ const THREE = await import('three'), { yerCiz, bakisCevir, bakisMetni } = await 
   check('bilinmeyen yükseklik ve dilim bir kez tamamlanır; başka yerin bilgisi karışmaz', once.h === 0 && !once.tz && T.observer.h === 0.338 && T.observer.tz === 'Asia/Tashkent' && T.n.length === 3);
   T.setObserver({ name: 'Özel konum', lat: 40, lon: 69, h: 0 }); T.yeriTamamla(T.observer, { h: 0.3 }); check('kullanıcının yazdığı yükseklik değişmez', T.observer.h === 0);
 }
-bitir('test_gozlemci', 28);
+// ---------------------------------------------------------------- zemin alınamayınca: doğru yazı, bağlantı gelince yeniden istek
+{
+  const { yerNotlari } = await import('../js/gozlemci.js'), { GozlemYeri } = await import('../js/kalkis3b/gozlem.js');
+  const yazi = (Z) => yerNotlari({ gozlemYeri: { durum: Object.getOwnPropertyDescriptor(GozlemYeri.prototype, 'durum').get.call({ zemin: { providers: new Set(), ...Z }, osm: { credit: () => '' }, goz: 10 }) } })[1];
+  check('künye: inerken "yükleniyor", hepsi başarısızsa "alınamadı"', yazi({ done: false, ready: false }) === 'Zemin yükleniyor…' && yazi({ done: true, ready: false }) === 'Zemin görüntüsü alınamadı', yazi({ done: true, ready: false }));
+}
+bitir('test_gozlemci', 29);

@@ -236,7 +236,7 @@ export function katalogSec(adaylar, now = Date.now()) {
 
 // geri sayım metni için: T− / T+ ve kalan süre; kesinlik günden kabaysa geri sayım yok (yalnız tarih)
 export function countdown(l, now = Date.now()) {
-  if (precRank(l.kesinlik) > precRank('sa')) return null;
+  if (l.durum === 'bekleme' || precRank(l.kesinlik) > precRank('sa')) return null;          // bekletiliyor: geri sayım durdu
   const d = l.net - now;
   return { isaret: d >= 0 ? '−' : '+', s: Math.floor(Math.abs(d) / 1000), yaklasik: l.kesinlik === 'sa' };
 }

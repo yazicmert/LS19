@@ -110,6 +110,6 @@ export function attachCanvasInput(canvas, ctx) {
     const minD = ctx.world.cam.mode === 'FOCUS' ? (f && f.kind === 'planet' ? ctx.world.planetInfo(f.i, ctx.curT()).R * 1.15 : f && (f.kind === 'ast' || f.R) ? Math.max(0.004, f.R * 1.3) : 0.004)
       : { VEHICLE: 0.012, LAUNCH: 0.03, EARTH: E.R_E * 1.05, MOON: E.R_M * 1.03, SYSTEM: 50000, EMB: 9000, SOLAR: 2e6 }[ctx.world.cam.mode] || 0.01;
     const maxD = ctx.world.cam.mode === 'SOLAR' || ctx.world.cam.mode === 'FOCUS' ? 1e10 : 3e6;
-    ctx.world.cam.dist = Math.max(minD, Math.min(maxD, ctx.world.cam.dist * kd));
+    ctx.world.cam.dist = Math.max(minD, Math.min(maxD, ctx.world.cam.dist * kd)); ctx.world.cam.userDist = true;
   }
 }

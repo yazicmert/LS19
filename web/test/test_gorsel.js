@@ -145,7 +145,7 @@ const scene = sceneSrc();
     /vec3 seasonal\(vec2 uv, vec3 c, float land\)/.test(FS_EARTH) && /exp2\(\(s\.rgb - 0\.5\) \* 12\.0 \* \(s\.a \* land\)\)/.test(FS_EARTH) && /day = seasonal\(vUv, day, landE\);/.test(FS_EARTH)
     && /gr = pow\(clamp\(seasonal\(uv, texture2D\(dayMap, uv\)\.rgb/.test(FS_EARTH)
     && /async setSeason\(ms\)/.test(scene) && /seasonBase\(W, H\)/.test(scene) && /readRenderTargetPixels/.test(scene) && /mevsim=0/.test(scene) && /mevsimwork\.js/.test(scene)
-    && /seasonMap: \{ value: flat\(\[128, 128, 128, 0\]\) \}, useSeason: \{ value: 0 \}/.test(scene) && /world\.canli\.setRealClouds\(ms\)\.catch\(\(\) => \{\}\); world\.canli\.setSeason\(ms\)/.test(app) && /mevsimOrani\(kareler, taban\)/.test(wk));
+    && /seasonMap: \{ value: flat\(\[128, 128, 128, 0\]\) \}, useSeason: \{ value: 0 \}/.test(scene) && /iste\(\(\) => world\.canli\.setRealClouds\(ms\)\); iste\(\(\) => world\.canli\.setSeason\(ms\)\);/.test(app) && /mevsimOrani\(kareler, taban\)/.test(wk));
 }
 
 // ---------------------------------------------------------------- 5) Dünya ışığı ve dolunay parlaması

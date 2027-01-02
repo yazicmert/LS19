@@ -42,6 +42,18 @@ check(A.verdict({ ok: false, reentry: true }).kind === 'bad' && /atmosfer/i.test
 
 // ---------------------------------------------------------------- 2. arayüz sözleşmesi
 console.log('arayüz sözleşmesi');
+{
+  // uçuş bitince iptal hesabı yapılmaz: önceki sonuç gizlenir, neden yazar
+  const D = {}; globalThis.document = { querySelector: (q) => (D[q] ||= { addEventListener(t, f) { this.tikla = f; } }) };
+  let kurulan = 0; globalThis.Worker = class { constructor() { kurulan++; } postMessage() {} terminate() {} };
+  const { AyAbort } = await import('../js/ayabort.js'); let st = { t: 0, r: [0, 0, 0], v: [0, 0, 0], m: 1, prop: 0, k: 1, done: true };
+  new AyAbort({ get: () => ({ state: st, utc: String }) }); D['#abOut'] = { hidden: false }; D['#abRun'].tikla();
+  check(kurulan === 0 && /^Uçuş bitti/.test(D['#abMsg'].textContent) && D['#abOut'].hidden, 'görev iptali: uçuş bitince hesap yapılmaz, nedeni yazar');
+  st = { ...st, done: false }; D['#abRun'].tikla(); check(kurulan === 1, 'görev iptali: uçuş sürerken hesap yapılır');
+  const { nominalToplam } = await import('../js/designinfo.js');
+  check(nominalToplam({}, ['TLI', 'LOI']) === '—' && nominalToplam({ TLI: 3147, LOI: 826.5 }, ['TLI', 'LOI', 'DOI']) === '3.973,5' && nominalToplam(null, ['TLI']) === 'hesaplanıyor…', 'nominal hesaplanamadıysa toplam "—", 0 değil');
+  delete globalThis.document; delete globalThis.Worker;
+}
 check(/abortSummary\(\{[^}]*halo: c\.halo \}\)/.test(fs.readFileSync(new URL('../js/ayabort.js', import.meta.url), 'utf8')), 'görev iptali: NRHO/L1/L2 görevinde "yalnız tek yakışlık dönüş arandı" notu karta ulaşır');
 const ay = html.slice(html.indexOf('id="lab-ay"'), html.indexOf('id="lab-saptirma"'));
 const navs = [...ay.matchAll(/<nav class="tabs([^"]*)"[^>]*>([\s\S]*?)<\/nav>/g)];
@@ -57,7 +69,7 @@ const dock = html.slice(html.indexOf('id="controls"'), html.indexOf('</footer>',
 check(vehBtns(ay) === 'one,two' && landBtns(ay) === 'free,opt,zem' && vehBtns(dock) === vehBtns(ay) && landBtns(dock) === landBtns(ay), '2. adım: araç ve güdüm düğmeleri panelde, görev çubuğundakilerle aynı değerler');
 check(/document\.querySelectorAll\('\[data-vehicle\]'\)\.forEach\(\(b\) => b\.addEventListener/.test(app) && /document\.querySelectorAll\('\[data-landing\]'\)\.forEach\(\(b\) => b\.addEventListener/.test(app) && /querySelectorAll\('\[data-landing\]'\)\.forEach\(\(b\) => \{\s*const needs/.test(app), 'app.js tüm data-vehicle/data-landing düğmelerini dinler ve eşler (panel ↔ menü tutarlı)');
 check(/id="ayVerdict" class="verdict info"[^>]*aria-live="polite"/.test(ay) && /data-goto="gorev"/.test(ay) && /data-goto="arac"/.test(ay) && /data-goto="ucus"/.test(ay) && /id="ayRestart"/.test(ay), '4. adım: sonuç kartı (canlı bölge), "başka profil", "güdümü değiştir", "baştan uçur"');
-check(!/\bsend\(|postMessage|new Worker/.test(ayui.replace(/\/\/.*$/gm, '')) && /restart\(\)/.test(ayui) && /restart: \(\) => send\(\{ cmd: 'restart' \}\)/.test(app), 'ayui.js fizik worker\'ına doğrudan komut göndermez (baştan uçur: app.js\'in mevcut restart komutu)');
+check(!/\bsend\(|postMessage|new Worker/.test(ayui.replace(/\/\/.*$/gm, '')) && /restart\(\)/.test(ayui) && /restart: bastanUcur/.test(app) && /bastanUcur = \(\) => fizik\.bastan\(/.test(app), 'ayui.js fizik worker\'ına doğrudan komut göndermez (baştan uçur: app.js\'in mevcut restart komutu)');
 check(/_leaf\(/.test(uij) && /p\.parentElement\.closest\('\.tabpage'\)/.test(uij) && /this\.onTab/.test(uij), 'ui.js: iç içe sekme (alt sekme açılınca adımı da açılır); görünen yaprak sekme ui.tab');
 check(/if \(now - lastAy > 500\) ayRefresh\(\)/.test(app), 'adım özetleri kare başına değil, saniyede 2 kez güncellenir');
 

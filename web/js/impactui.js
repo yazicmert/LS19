@@ -1,7 +1,7 @@
 // "Çarpma" sekmesi: Dünya'ya çarpma / yeniden giriş tahmini
 //  • Uydular: yörünge bozunmasından tahmini yeniden giriş yılı (manevrasız); seçilince yükseklik-zaman eğrisi
 //  • Asteroitler: JPL Sentry sanal çarpıcıları (olasılık, olası yıllar); seçilince N-cisim taraması için Saptırma laboratuvarı
-import { fmtReentry, fmtSpan, fmtDate, sentryRows, fmtOdds, fmtDiam, fmtVinf, fmtGozlem, asteroitAdi, ageYears, controlNote, selectSats, CONF_TR, KLASS_TR, SAT_FIELDS } from './impact.js';
+import { fmtReentry, fmtSpan, fmtDate, sentryRows, fmtOdds, fmtDiam, fmtVinf, fmtGozlem, asteroitAdi, yilYazi, ageYears, controlNote, selectSats, CONF_TR, KLASS_TR, SAT_FIELDS } from './impact.js';
 import { packOmm } from './gpdata.js';
 import { loadHist, histData, histEksik, decayOf } from './decayhist.js';
 import { fmt, eskiMi } from './format.js';
@@ -255,7 +255,7 @@ export class ImpactUI {
     for (const d of sel.slice(0, LIMIT)) {
       const li = mk('li', 'cp-li' + (d.des === this.selAst ? ' on' : '')), left = mk('div'), right = mk('div', 'cp-r');
       left.append(mk('b', null, label(d)), mk('div', 'k small', `${d.y0 === d.y1 ? d.y0 : d.y0 + '–' + d.y1} · Ø ${fmtDiam(d.D)} · ${say(d.n, '1 sanal çarpıcı', '{0} sanal çarpıcı')}`));
-      right.append(mk('div', null, fmtOdds(d.ip)), mk('div', 'k small', [d.inYears == null ? null : d.inYears === 0 ? 'bu yıl' : `${`${d.inYears} yıl`} sonra`, `Palermo ${fmt(d.ps, 1)}`, +d.ts >= 1 ? `Torino ${d.ts}` : null].filter(Boolean).join(' · ')));
+      right.append(mk('div', null, fmtOdds(d.ip)), mk('div', 'k small', [yilYazi(d), `Palermo ${fmt(d.ps, 1)}`, +d.ts >= 1 ? `Torino ${d.ts}` : null].filter(Boolean).join(' · ')));
       li.append(left, right); L.push({ li, on: d.des === this.selAst, sec: () => this.pickAst(d) });
     }
     if (sel.length > LIMIT) L.push({ li: mk('li', 'k small', `… ve ${(sel.length - LIMIT).toLocaleString(LOC)} tane daha (listeyi süz)`) });

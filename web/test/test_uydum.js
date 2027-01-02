@@ -17,11 +17,11 @@ const uyari = console.warn; console.warn = () => {};
 
 // sahte IndexedDB: işlemler sırayla, istekler ayrı görevlerde (gerçekteki gibi eşzamansız)
 {
-  const depo = new Map(); let kuyruk = Promise.resolve();
+  const depo = new Map(); globalThis.kotaDolu = false; let kuyruk = Promise.resolve();
   const tx = () => {
     const T = { oncomplete: null }, is = []; let acik = true;
     const istek = (f) => { const q = {}; is.push(() => { q.result = f(); if (q.onsuccess) q.onsuccess(); }); return q; };
-    T.objectStore = () => ({ get: (k) => istek(() => { const r = depo.get(k); return r && { ...r }; }), put: (v, k) => istek(() => { depo.set(k, { ...v }); }), delete: (k) => istek(() => { depo.delete(k); }) });
+    T.objectStore = () => ({ get: (k) => istek(() => { const r = depo.get(k); return r && { ...r }; }), put: (v, k) => istek(() => { if (globalThis.kotaDolu) { T.error = new Error('QuotaExceededError'); is.length = 0; T.oncomplete = T.onabort; return; } depo.set(k, { ...v }); }), delete: (k) => istek(() => { depo.delete(k); }) });
     kuyruk = kuyruk.then(async () => { while (acik) { await new Promise((r) => setTimeout(r, 1)); const f = is.shift(); if (f) f(); else acik = false; } if (T.oncomplete) T.oncomplete(); });
     return T;
   };
@@ -126,6 +126,8 @@ if (fs.existsSync(occtK) && fs.existsSync(ornek)) {
 // ---------------------------------------------------------------- 4) saklama
 {
   const dosya = { name: 'uydu.stl', size: 1000, arrayBuffer: async () => stl(dz) };
+  globalThis.kotaDolu = true; const dolu = await hata(() => U.uydumYukle(dosya, { onay: true })); globalThis.kotaDolu = false;
+  check('yer yokken sağlam dosyaya "bozuk" denmez: "depo"', dolu === 'depo' && U.uydum() === null, dolu);
   await U.uydumYukle(dosya, { onay: true, boy: 3 });
   await Promise.all([U.uydumGuncelle({ ad: 'Yeni ad' }), U.uydumGuncelle({ boy: 12 }), U.uydumUretildi(111, 'k'), U.uydumUretildi(222), U.uydumGuncelle({ renk: U.RENKLER[2] })]);
   const r = await U.uydumKayit();

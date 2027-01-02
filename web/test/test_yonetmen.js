@@ -69,11 +69,23 @@ const tuslar = () => (dinleyen.get('keydown') ? dinleyen.get('keydown').size : 0
   const wk = fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8'), app = appSrc();
   check('işçi oynama durumunu yanıtta geri verir, app.js ona uyar; fragmandan çıkınca sökülen kalkış görevi oynatmaz', /seek: true, play: d\.play \}\)/.test(wk) && /const on = d\.play !== false; if \(S\.running !== on\) setPlay\(on\);/.test(app) && /if \(quiet && !cinema\.on\) return;/.test(app));
 }
+{
+  // önizleme çubuğunda çift tıklama: iki istek birlikte beklerken yalnız sonuncusu çekimi kurar, sarma görevi oynatmaz
+  const T = kurulum(); await T.C.start({ preview: true }); clearInterval(T.C.timer);
+  const kurulan = [], id = T.C.shots.find((s) => s.grp === 'loi').id, id2 = T.C.shots.filter((s) => s.grp === 'loi').at(-1).id;
+  T.C.beginShot = function (i) { kurulan.push(this.shots[i].id); this.shot = this.shots[i]; }; T.C.previewCards = T.C.strip = () => {}; T.ileti.length = 0;
+  const p1 = T.C.preview(id, 0.5), p2 = T.C.preview(id2, 0.5); T.x = { ...T.x, t: T.ileti.at(-1).t };
+  const [r1, r2] = await Promise.all([p1, p2]), sar = T.ileti.filter((m) => m.cmd === 'seek');
+  check('önizlemede art arda istenen çekimlerden yalnız sonuncusu kurulur ve sarma görevi oynatmaz', r1 === false && r2 === true && kurulan.join() === id2 && sar.length === 2 && sar.every((m) => m.play === false), JSON.stringify({ r1, r2, kurulan, sar }));
+  T.C.stop();
+}
 const oynarken = async (cut = {}) => { const T = kurulum(); await T.C.start({ cut: P.normalize(cut), ascent: false }); clearInterval(T.C.timer); T.C.onRestarted(); T.C.wall = 0; T.C.startShot(0); return T; };
 {
   const T = await oynarken(), c = T.C; c.tick(0.1); const i = c.i, st = c.shotT, w = c.wall; T.gizli = true; for (let k = 0; k < 1000; k++) c.tick(0.25);
   const durdu = c.i === i && c.shotT === st && c.wall === w; T.gizli = false; c.tick(0.1);
   check('sekme gizliyken gösterim bekler (çekim ve süre ilerlemez), dönünce kaldığı yerden sürer', durdu && c.shotT > st);
+  c.setPaused(true); const sira = c.shots[c.i + 1]; c.skip(); for (let k = 0; k < 8; k++) c.tick(0.1);
+  check('duraklıyken → sonraki çekime geçer ve sürer: ekran kararmada kalmaz', !c.paused && T.calisir === true && !c.pending && (c.shot === sira || c.catchUp.shot === sira), JSON.stringify({ p: c.paused, k: !!c.pending, d: c.state }));
   c.setPaused(true); c.yakala(3); const w2 = c.wall; for (let k = 0; k < 50; k++) c.tick(0.25);
   check('duraklatılmışken yakalama süresi de işlemez (zaman aşımıyla atlanmaz)', c.wall === w2 && c.state === 'catch');
   c.stop();
@@ -197,6 +209,10 @@ globalThis.fetch = async () => { throw new Error('ağ yok'); };
 {
   const n = await disa().run();
   check('dışa aktarım: fragman doğal bitince video (son kart dahil) teslim edilir', n.v && n.v.blob.size > 1000 && n.v.frames === 6 + 180 && !n.v.audioFailed && n.v.codec === 'VP9 + AAC', n.e ? n.e.stack : JSON.stringify(n.v));
+  const gercek = Date.now.bind(Date), yavas = () => { const b = gercek() + 10; while (gercek() < b) { /* yavaş makine */ } }, olcum = [];
+  await disa({ son: 30, kare: yavas }).run({ audio: false, onProgress: (p) => { if (p.phase === 'video') olcum.push([p.elapsed, gercek() / 1000]); } });
+  const [panel, ger] = [0, 1].map((k) => olcum.at(-1)[k] - olcum[0][k]);
+  check('dışa aktarımın hızı ve kalan süresi gerçek saatle ölçülür (sanal saatle hep ×1 çıkardı)', Math.abs(panel - ger) < 0.05 * ger, `panel ${panel.toFixed(2)} s, gerçek ${ger.toFixed(2)} s`);
   const d = await disa({ kare: (T) => { if (T.kare === 4) T.cin.stop(); } }).run();
   check('dışa aktarım sürerken fragman durdurulursa yarım video "hazır" diye verilmez: iptal', d.e && d.e.code === 'cancel', JSON.stringify(d.v || d.e.code));
   S.sesHatasi = true; const k0 = S.sesKapandi, s = await disa().run(); S.sesHatasi = false;

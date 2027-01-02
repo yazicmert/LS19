@@ -10,7 +10,7 @@ const gecisOzeti = (eng, c) => {
 // d: { el, ng, cov, etStart, years, name }
 export async function hedefTara(H, is, d) {
   const { eng } = H, { el, etStart } = d, etEp = etFromJd(el.epoch);
-  if (!(etStart > ET_MIN && etStart < ET_MAX)) throw new Error('başlangıç tarihi 1850–2149 dışında');
+  if (!(etStart > ET_MIN && etStart < ET_MAX)) throw new Error('başlangıç tarihi 6 Şubat 1851 – 26 Kasım 2148 aralığının dışında');
   const et1 = Math.min(ET_MAX, etStart + d.years * YEAR), etCov = d.cov ? etFromJd(d.cov.epoch) : etEp;
   eng.ng = d.ng || null;                                                 // Yarkovsky (JPL model_pars); katalog öğelerinde yok
   is.ilerle('Efemeris yükleniyor…', 0.01);

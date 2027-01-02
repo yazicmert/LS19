@@ -23,6 +23,7 @@ export const TOUCH = {
   EXIT: 0.25,                   // m: motor çıkışının ayak düzleminden yüksekliği (sahnedeki LM modeli: çıkış −2,65 m, ayak −2,9 m; tools/apollo_modelleri.mjs)
   SETTLE: 1.5,                  // s: temastan sonra araç dört ayağına oturur (v; Apollo 11'de yönelim geçişleri ~1,5 s sürdü [R şekil 16])
 };
+export const SEEK_MAX = 30 * 86400;      // s: atlamada yüzey evresi en çok temastan bu kadar sonrasına koşulur (v; sınırsız hedef fizik iş parçacığını kilitlerdi)
 // Temas sonrası olay çizelgesi (temas ışığından saniye; Apollo 11 zamanları [A])
 export const POST_LANDING = [
   { key: 'ENGINE_SAFE', dt: 7, msg: 'Motor emniyete alındı: motor ateşleme anahtarı kapalı, iniş motoru komut geçersiz kılma kapalı' },

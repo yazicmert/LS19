@@ -171,7 +171,7 @@ function seek(t) {
   while (M.P.s.t < t - 1e-9 && !M.done && performance.now() - t0 < 20000) {
     if (M.advance(t, 20000, null, () => performance.now()) === 'DONE') break;
   }
-  if (M.done && M.surf && t > M.P.s.t) M.surfaceAdvance(t);       // temastan sonraya atlama: yüzey evresi
+  if (M.done && M.surf && t > M.P.s.t) M.surfaceSeek(t);       // temastan sonraya atlama: yüzey evresi
   tDisp = Math.min(t, M.P.s.t);
 }
 

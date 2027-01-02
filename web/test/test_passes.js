@@ -83,6 +83,16 @@ const gps = [0, 90, 180].flatMap((W) => P.findPasses(yap(2.0057, 0.01, 55, 30, 0
 const ok3 = geo.length === 1 && geo[0].kind === 'sabit' && igso.some((L) => L.length >= 2 && L.every((p) => p.rise && p.set.ms > p.rise.ms))
   && gps.length > 5 && gps.every((p) => !p.visible) && gps.some((p) => p.kind === 'uzak');
 console.log(`  yer sabit: ${geo[0].kind}; eğik eşzamanlı: ${igso.map((L) => (L[0] && L[0].kind === 'sabit' ? 'sabit' : L.length + ' geçiş')).join(', ')}; seyrüsefer: ${gps.length} geçiş, ${gps.filter((p) => p.kind === 'uzak').length} uzak, ${gps.filter((p) => p.visible).length} görünür → ${ok3 ? 'TAMAM' : 'HATA'}`);
+// tarama başlarken gökte olan uydu: gerçek doğuş, tepe ve süre (baştan başlayan taramayla aynı); bir günde doğuşu bulunamayan 'onceden'dir, süresi uydurulmaz
+let okS = true;
+{
+  const r = yap(2.0057, 0.01, 55, 30, 0), tam = P.findPasses(r, dog, T0, 3).find((p) => p.rise.ms > T0 + 864e5), fark = [0.3, 0.6, 0.9].map((f) => {
+    const q = P.findPasses(r, dog, tam.rise.ms + f * (tam.set.ms - tam.rise.ms), 1)[0]; return Math.max(Math.abs(q.rise.ms - tam.rise.ms), Math.abs(q.max.ms - tam.max.ms), Math.abs(q.duration - tam.duration) * 1000); });
+  // yer sabitten biraz yavaş: günlerce gökte kalıp ufka iner
+  const kayan = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].flatMap((W) => P.findPasses(yap(0.95, 0.0002, 0.05, 0, 0, W), dog, T0, 3)).filter((p) => p.onceden);
+  okS = Math.max(...fark) < 1500 && kayan.length > 0 && kayan.every((p) => p.set.ms > T0 && p.rise.ms <= T0 - 864e5 + 120000) && !ps.concat(gps).some((p) => p.onceden);
+  console.log(`  süren geçiş: doğuş, tepe ve sürede en çok ${(Math.max(...fark) / 1000).toFixed(1)} sn fark; ${kayan.length} uydu önceden beri gökte → ${okS ? 'TAMAM' : 'HATA'}`);
+}
 // Gözlemci kamerası geometrisi (observerFrame): ISS'in geçiş boyunca kameradan görülen yüksekliği = geçiş tablosunun lookAngles yüksekliği;
 // eski yöntem (aynı jeodezik enlemle küre üstüne konan nokta, radyal dikey) 41° enlemde dereceler mertebesinde sapıyordu
 let worstFrame = 0, worstOld = 0;
@@ -115,4 +125,4 @@ const al = (kadir) => P.findPasses(rec, obs, Date.parse('2026-09-29T00:00:00Z'),
 const okP = [isp, bel, son].every((L) => an(L) === an(ps)) && isp.filter((p) => p.visible).length === vis.length && isp.every((p) => !p.visible || (p.kadir < 3 && p.kadir > -5))
   && bel.every((p) => !p.visible) && bel.filter((p) => p.kind === 'belirsiz' && p.visFrom < p.visTo).length === vis.length && son.every((p) => !p.visible) && son.some((p) => p.kind === 'uzak' && p.kadir > 6);
 console.log(`  parlaklık: ISS görünür ${isp.filter((p) => p.visible).map((p) => p.kadir.toFixed(1)).join(', ')} kadir; boyutu bilinmeyen ${bel.filter((p) => p.kind === 'belirsiz').length} belirsiz → ${okP ? 'TAMAM' : 'HATA'}`);
-console.log(ok && okP && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 'TAMAM' : 'HATA'); process.exit(ok && okP && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 0 : 1);
+console.log(ok && okS && okP && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 'TAMAM' : 'HATA'); process.exit(ok && okS && okP && okV && okI && okIz && ok2 && ok3 && ok4 && okE && okC ? 0 : 1);

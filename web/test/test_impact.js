@@ -1,5 +1,5 @@
 // Çarpma / yeniden giriş modeli: büyüklük sıraları, tutarlılık, eksantrik yörünge, biçimlendirme, Sentry ayrıştırma
-import { assessSat, atmosphereDensity, fmtReentry, fmtSpan, sentryRows, fmtOdds, launchYear, ageYears, controlNote, analyzeHistory, expectedDecayKmDay, controlFromHistory, confidence, parseEpoch, histRow, calibHist, selectSats, expectedOverSegment, confWithHistory, fmtDiam, fmtVinf, CONF_TR, KLASS_TR, solarF107, solarCycleF107, solarDensityFactor, setSolarTable, solarTableInfo, lifeRange, fmtRange, sgp4C1, BAND, objClass, HORIZON_YEARS } from '../js/impact.js';
+import { assessSat, atmosphereDensity, fmtReentry, fmtSpan, sentryRows, fmtOdds, yilYazi, launchYear, ageYears, controlNote, analyzeHistory, expectedDecayKmDay, controlFromHistory, confidence, parseEpoch, histRow, calibHist, selectSats, expectedOverSegment, confWithHistory, fmtDiam, fmtVinf, CONF_TR, KLASS_TR, solarF107, solarCycleF107, solarDensityFactor, setSolarTable, solarTableInfo, lifeRange, fmtRange, sgp4C1, BAND, objClass, HORIZON_YEARS } from '../js/impact.js';
 let fail = 0;
 const OLCUM = {};          // panelde yazan isabet değerleri (en sonda index.html ve kart metniyle karşılaştırılır)
 // model içi tutarlılık ve referans karşılaştırmaları sabit (ortalama aktivite) atmosferle yapılır; Güneş çevrimi ayrıca sınanır
@@ -58,6 +58,8 @@ ok(/yeniden giriş/.test(fmtReentry({ durum: 'reentry' })) && /yüksek yörünge
 // Sentry
 { const m = new Map([['2011 TO', { ip: 2.937e-6, ps: -6.15, ts: '0', range: '2064-2064', n: 1, D: 0.018, vinf: 8.55 }], ['A', { ip: 0.01, ps: -1, ts: '1', range: '2030-2040', n: 3, D: 0.2, vinf: 10 }]]);
   const r = sentryRows(m, 2026); ok(r[0].y0 === 2064 && r[0].inYears === 38 && r[1].y1 === 2040 && r[1].odds === 100, 'Sentry satırları: yıl aralığı, kalan yıl, 1/N');
+  const g = sentryRows(new Map([['2023 BZ', { ip: 1e-6, ps: -5, range: '2026-2026' }], ['B', { ip: 1e-6, ps: -5, range: '2024-2060' }], ['C', { ip: 1e-6, ps: -5, range: '2027-2027' }]]), 2027);
+  ok(yilYazi(g[0]) === 'geçti' && yilYazi(g[1]) === 'bu yıl' && yilYazi(g[2]) === 'bu yıl' && yilYazi(r[0]) === '38 yıl sonra', 'son olası yılı geçmiş kayıt "bu yıl" yazmaz; süren aralık yazar');
   ok(fmtOdds(0.01) === '1 / 100' && fmtOdds(0) === '—', 'olasılık metni'); }
 // kontrol durumu: yaş ≥ görev ömrü (≈5) + 5 yıl
 ok(launchYear({ OBJECT_ID: '1998-067A' }) === 1998 && launchYear({ OBJECT_ID: '1998-067XY' }) === null, 'ISS (1998-067A) yılı var, ISS\'ten bırakılan nesneler (1998-067xx) bilinmiyor');

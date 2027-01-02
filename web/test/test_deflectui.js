@@ -113,8 +113,8 @@ const adim = (D, k) => D.steps[k - 1].querySelector('.ss').textContent;
   if (w2.onmessage) w2.ver({ type: 'porkchop', id: m2.id, r: { best: { m: 1, U: 1, etA: 0, uDir: [1, 0, 0], shift: 1 }, bE: 1, nL: 1, nT: 1, shift: [1], h: 1, j0: 0, L0: 0 } });
   check('pencere hesabı sürerken roket değişince eski yanıt yeni roketin adıyla gösterilmez, düğme açılır', kilitli && w2.olu && !D.pc && $('#dfIcOut').hidden && !$('#dfIcRun').disabled && $('#dfIcMsg').textContent === '');
   D.porkchop(); D.scan(); check('pencere hesabı sürerken yeniden taranınca düğme kilitli kalmaz', !$('#dfIcRun').disabled && D.mode === 'scan' && adim(D, 2) === 'Taranıyor…');
-  const m3 = sonW().son(); sonW().ver({ type: 'error', id: m3.id, msg: 'başlangıç tarihi 1850–2149 dışında' });
-  check('tarama hata verince adımın özeti "Taranıyor…"da kalmaz', adim(D, 2) === 'Tarama yapılamadı' && /1850/.test($('#dfScanStatus').textContent));
+  const m3 = sonW().son(); sonW().ver({ type: 'error', id: m3.id, msg: 'başlangıç tarihi 6 Şubat 1851 – 26 Kasım 2148 aralığının dışında' });
+  check('tarama hata verince adımın özeti "Taranıyor…"da kalmaz', adim(D, 2) === 'Tarama yapılamadı' && /1851/.test($('#dfScanStatus').textContent));
 }
 {
   const D = await kur(), w = sonW(); w.onerror({ message: 'ağ yok' });

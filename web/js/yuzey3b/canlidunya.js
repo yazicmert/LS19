@@ -15,16 +15,17 @@ const tabanMalzemesi = (eu) => new THREE.ShaderMaterial({ uniforms: { dayMap: eu
         void main() { vec3 c = clamp(texture2D(dayMap, vUv).rgb, 0.0, 1.0);
           gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)), texture2D(specMap, vUv).r); }` });
 
+// setRealClouds ve setSeason'ın dönüşü: bitti mi. false: ağdan gelmedi, çağıran yeniden dener (appmotor.js goruntuGunu); kapalıysa, eskidiyse ya da o günün mozaiği yoksa true
 export class CanliDunya {
   // eu: Dünya küresinin gölgelendirici değişkenleri (küre kurulunca verilir); lowMem: telefon
   constructor(renderer) { this.renderer = renderer; this.eu = null; this.lowMem = false; }
   // mevsimsel Dünya (yuzey3b/mevsim.js): görev tarihine göre 4 art arda 8 günlük VIIRS yüzey mozaiği → taban dokuya oran dokusu. Taban, sahnedeki gündüz dokusunun
   // 1280 × 640'a indirgenmiş hâli (mip ortalaması; ayrı indirme yok). Oran iş parçacığında hesaplanır. ?mevsim=0 kapatır; ağ yoksa taban doku olduğu gibi kalır
   async setSeason(ms) {
-    if (/[?&]mevsim=0\b/.test(location.search)) return false;
+    if (/[?&]mevsim=0\b/.test(location.search)) return true;
     const n = this.mevsimIstek = (this.mevsimIstek || 0) + 1, M = await import('./mevsim.js');
     const gunler = M.mevsimDonemleri(ms), anahtar = gunler[0];
-    if (n !== this.mevsimIstek) return false;
+    if (n !== this.mevsimIstek) return true;
     if (anahtar === this.seasonKey) return true;
     this.seasonKey = anahtar;
     if (this.seasonAbort) this.seasonAbort.abort();
@@ -81,9 +82,9 @@ export class CanliDunya {
   // sonuç (söz) realP'de: doku yükseltmesi statik bulutu indirip indirmeyeceğine buna bakarak karar verir (upgradeTextures)
   setRealClouds(ms) { const p = this.loadRealClouds(ms); this.realP = p; return p; }
   async loadRealClouds(ms) {
-    if (/[?&]bulut=0\b/.test(location.search)) return false;
+    if (/[?&]bulut=0\b/.test(location.search)) return true;
     const n = this.bulutIstek = (this.bulutIstek || 0) + 1, B = await import('./bulutlar.js'), gun = B.bulutGunu(ms);
-    if (n !== this.bulutIstek) return false;                                // modül inerken daha yeni gün istendi (eşzamanlı import'ların sırası belli değil)
+    if (n !== this.bulutIstek) return true;                                // modül inerken daha yeni gün istendi (eşzamanlı import'ların sırası belli değil)
     if (gun === this.realGun) return true;
     this.realGun = gun;
     if (this.realAbort) this.realAbort.abort();
@@ -91,11 +92,11 @@ export class CanliDunya {
     // sürmekte olan indirme: aynı gün yeniden istenirse beklenecek olan
     const job = this.realBusy = B.bulutMozaigi(gun, this.lowMem ? 2 : 3, { signal: ac.signal });
     let cv = null;
-    try { cv = await job; } catch (e) { return false; } finally { if (this.realBusy === job) this.realBusy = null; }
-    if (ac.signal.aborted || this.realGun !== gun) return false;
+    try { cv = await job; } catch (e) { /* inmedi: aşağıda */ } finally { if (this.realBusy === job) this.realBusy = null; }
+    if (ac.signal.aborted || this.realGun !== gun) return true;
     if (cv) { this.applyRealClouds(cv); return true; }
     this.realGun = null;
-    if (gun < B.ILK_GUN) { this.eu.useReal.value = 0; this.bulutGun = null; }          // mozaik öncesi tarih (Apollo 11): bugünün bulutları kalmaz
+    if (gun < B.ILK_GUN) { this.eu.useReal.value = 0; this.bulutGun = null; return true; }          // mozaik öncesi tarih (Apollo 11): bugünün bulutları kalmaz
     return false;
   }
   applyRealClouds(cv) {

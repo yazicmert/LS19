@@ -19,7 +19,7 @@ const belirsizlikHtml = (u) => (u ? `<details class="brief-adv"><summary>${esc(t
 export class SaptirmaOzeti {
   stepBrief(body) {
     if (this.sonuc()) { this.renderSummary(body); return; }
-    if (this.hesapHatasi) { this.failBox(body, tr('Hesaplanamadı: {0}', this.err), 'Başka bir geçiş ya da yöntem dene.', () => this.tekrar()); return; }
+    if (this.hesapHatasi) { this.failBox(body, tr('Hesaplanamadı: {0}', tr(this.err)), 'Başka bir geçiş ya da yöntem dene.', () => this.tekrar()); return; }
     this.waitBox(body, 'LS19 saptırmayı hesaplıyor: itki anında asteroidin hızı değişir, yol yakın geçişe kadar yeniden tümlenir ve geçiş noktasının kayması ölçülür.', this.msg || 'Hesaplanıyor…');
     this.card.querySelector('.brief-nav').hidden = true;
     if (this.waiting) return;

@@ -1,4 +1,4 @@
-// Arayüz metinlerini çıkarır: web/index.html (metin düğümleri ve title/aria-label/placeholder/alt/data-short/data-empty) ve
+// Arayüz metinlerini çıkarır: web/index.html (metin düğümleri ve title/aria-label/placeholder/alt/data-short/data-empty/data-on/data-off) ve
 // web/js/*.js (dize ve şablon değişmezleri, '+' ile birleştirilen dizeler). Çıktı, çeviri sözlüğünün (web/js/i18n/en.js) anahtar kümesidir.
 // Anahtar biçimi web/js/i18n.js ile aynıdır: boşluklar tek boşluğa indirilir, uçlar kırpılır; şablondaki her ${…} yerine sırayla {0}, {1}…;
 // HTML içeren dizeler etiketlerden bölünür (tarayıcıda her parça ayrı metin düğümü olur).
@@ -27,7 +27,7 @@ const SKIP_FILES = new Set(['i18n.js']);
 
 const ENT = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&hellip;': '…', '&mdash;': '—', '&ndash;': '–', '&thinsp;': ' ', '&middot;': '·', '&times;': '×', '&minus;': '−', '&rarr;': '→', '&larr;': '←', '&ldquo;': '“', '&rdquo;': '”', '&lsquo;': '‘', '&rsquo;': '’', '&laquo;': '«', '&raquo;': '»' };
 const decode = (s) => s.replace(/&[a-z]+;|&#\d+;/gi, (e) => ENT[e.toLowerCase()] ?? (e.startsWith('&#') ? String.fromCodePoint(+e.slice(2, -1)) : e));
-const ATTRS = ['title', 'aria-label', 'placeholder', 'alt', 'label', 'aria-valuetext', 'data-short', 'data-empty'];
+const ATTRS = ['title', 'aria-label', 'placeholder', 'alt', 'label', 'aria-valuetext', 'data-short', 'data-empty', 'data-on', 'data-off'];
 
 // HTML parçası → metin parçaları ve öznitelik değerleri (etiketlerden bölünür)
 function splitHtml(s, out) {

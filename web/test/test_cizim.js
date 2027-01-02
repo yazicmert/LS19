@@ -1,5 +1,6 @@
 // 3B çizim katmanı: geçici ağ hatasından dönüş (dokular, modeller, arazi, mevsim, fizik iş parçacığı, uydu modelleri), bozuk karo, dış kaynaklı GLB, ekran yoğunluğu.
 // Çalıştırma: node test/test_cizim.js
+import fs from 'node:fs';
 import { register } from 'node:module';
 import { sahteSayfa } from './sahte_dom.js';
 register('./importmap_loader.mjs', import.meta.url);
@@ -34,6 +35,24 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   check('eski iş parçacığının iletisi yok sayılır; çalışan iş parçacığı yakalanmamış hatada öldürülmez, hata bildirilir', ileti.join() === 'yeni' && !kurulan[1].bitti && f.kuruldu && sorun.at(-1) === 'x');
   const g = new FizikIsci({ ac: () => { const w = { postMessage() {}, terminate() {} }; kurulan.push(w); return w; }, ileti() {}, sorun: () => sorun.push('görevsiz') }); kurulan.at(-1).onerror({}); g.gorev({});
   check('görev gönderilmeden düşen iş parçacığı kullanıcıya hata göstermez, görevde yeniden kurulur', !sorun.includes('görevsiz') && g.kuruldu && kurulan.length === 4);
+}
+
+// sessiz ölüm: olay gelmez; kullanıcı görevi kurar ya da baştan başlatırken uzun süre susmuş iş parçacığı yenilenir
+{
+  const { FizikIsci } = await import('../js/fizikisci.js');
+  const W = []; let t = 0;
+  const f = new FizikIsci({ ac: () => { const w = { gelen: [], postMessage(m) { this.gelen.push(m); }, terminate() { this.bitti = true; } }; W.push(w); return w; }, ileti() {}, sorun() {}, saat: () => t });
+  f.gorev({ startMs: 1, landing: 'opt' }); W[0].onmessage({ data: {} }); t = 5000; f.bastan({ landing: 'zem' });
+  check('bildiren iş parçacığında Baştan başlat "restart" gönderir, yenisi açılmaz', W.length === 1 && W[0].gelen.at(-1).cmd === 'restart');
+  t = 60000; f.bastan({ landing: 'zem' });
+  check('sessiz iş parçacığında Baştan başlat görevi yenisinde, güncel güdümle kurar', W.length === 2 && W[0].bitti && W[1].gelen[0].cmd === 'init' && W[1].gelen[0].startMs === 1 && W[1].gelen[0].landing === 'zem');
+  t = 90000; f.gorev({ startMs: 2 });
+  check('henüz yüklenen iş parçacığı sessiz sayılmaz', W.length === 2);
+  W[1].onmessage({ data: {} }); t = 120000; f.gorev({ startMs: 3 });
+  check('sessiz iş parçacığından sonra Tasarla yenisini kurar', W.length === 3 && W[1].bitti && W[2].gelen[0].cmd === 'init' && W[2].gelen[0].startMs === 3);
+  const src = (d) => fs.readFileSync(new URL('../js/' + d, import.meta.url), 'utf8');
+  check('uçuşta düşen iş parçacığı durum satırında bildirilir', /if \(S\.designing\) designFailed\(m\); else ucusSorunu\(m\)/.test(src('appfizik.js')) && /S\.latest = \{ \.\.\.S\.latest, status: 'Uçuş hesabı hata verdi/.test(src('appfizik.js')));
+  check('otopilot kutusu iş parçacığının durumunu gösterir (uçuş bitince yok sayılan tıklama geri alınır)', /on !== autoPilot \|\| chkAuto\.checked !== on/.test(src('appkumanda.js')));
 }
 
 // ---------------------------------------------------------------- 3) vektör karo
@@ -128,6 +147,12 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   const M = await import('../js/yuzey3b/mevsim.js'); globalThis.fetch = async () => { throw new Error('ağ'); };
   const z = Object.assign(new CanliDunya(null), { seasonBase: () => null }); globalThis.location = { search: '' }; const r = await z.setSeason(Date.UTC(2026, 5, 1));
   check('mevsim: başarısız dönem "yüklü" sayılmaz, sonraki görevde yeniden denenir', r === false && z.seasonKey === null && M.mevsimDonemleri(Date.UTC(2026, 5, 1)).length > 0); globalThis.fetch = gf;
+  // gerçek bulutun dönüşü: false yalnız ağdan gelmeyince (yeniden denenir); kapalıysa ya da mozaik öncesi tarihte true
+  { const dene = async (gun, search) => { globalThis.location = { search }; globalThis.fetch = async () => { throw new Error('ağ'); }; const c = Object.assign(new CanliDunya(null), { eu: { useReal: { value: 1 } } }); return [await c.setRealClouds(gun), c.realGun ?? null, c.eu.useReal.value].join(); };
+    const gd = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) };
+    const g = Date.UTC(2026, 5, 1), s = [await dene(g, ''), await dene(g, '?bulut=0'), await dene(Date.UTC(1969, 6, 16), '')]; globalThis.document = gd; globalThis.fetch = gf;
+    globalThis.location = { search: '?mevsim=0' }; const m = await new CanliDunya(null).setSeason(g); globalThis.location = { search: '' };
+    check('gerçek bulut ve mevsim: ağ hatası yeniden denenir; ?bulut=0, ?mevsim=0 ve eski tarih denenmez', s.join(' | ') === 'false,,1 | true,,1 | true,,0' && m === true, s.join(' | ') + ' ' + m); }
   // ekran yoğunluğu
   globalThis.window.devicePixelRatio = 1; const d = Object.create(P); d.prMax = 0; const ilk = d.syncDpr(); d._pr0 = 0.75; globalThis.window.devicePixelRatio = 3; const deg = d.syncDpr();
   check('ekran yoğunluğu değişince en yüksek oran yenilenir (en çok 2×), fragman öncesi oran da ölçeklenir; değişmezse iş yok', ilk && deg && d.prMax === 2 && d._pr0 === 1.5 && !d.syncDpr());

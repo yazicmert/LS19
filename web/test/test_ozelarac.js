@@ -10,10 +10,11 @@ import fs from 'fs';
 import * as E from '../js/engine.js';
 import { makeLive } from '../js/live.js';
 import * as R from '../js/rockets.js';
-import { designMission, normalizeConfig, PROFILES, validLander } from '../js/design.js';
+import { designMission, normalizeConfig, PROFILES, validLander, designFit, landerNote, checkLander } from '../js/design.js';
 import { ayLinkFromState, ayStateFromLink } from '../js/aytext.js';
 import * as B from '../js/brifingtext.js';
-import { Mission } from '../js/mission.js';
+import { Mission, twoStageDesign } from '../js/mission.js';
+import { ikiKademe } from '../js/girdi.js';
 import { initConic } from '../js/conic.js';
 import { appSrc } from './appsrc.js';
 
@@ -57,12 +58,27 @@ check('zayıf roket: "Kendi roketim bu aracı Ay\'a gönderemez" (gereken ve kal
   const kur = () => { makeLive(spkB, pckB, eo, D0.tStart); E.setMoonZone(E.SOI_M); };
   const tasarla = (x, llo) => { kur(); const c = JSON.parse(JSON.stringify(PROFILES.APOLLO.cfg)); if (llo) c.moon.llo.h = llo; return JSON.parse(JSON.stringify(designMission(tF, () => {}, { ...c, ...(x ? { lander: { isp: 320, ...x } } : {}) }))); };
   const hata = (x) => { try { tasarla(x); return ''; } catch (e) { return e.message; } };
-  const uc = (D) => { kur(); const M = new Mission({ design: D, landing: 'opt' }); M.P.tLimit = Infinity; while (!M.gen.next().done); return M.result; };
+  const uc = (D, landing = 'opt') => { kur(); const M = new Mission({ design: D, landing }); M.P.tLimit = Infinity; while (!M.gen.next().done); return M.result; };
   for (const x of [{ dry: 300, tank: 900, T: 8 }, { dry: 5000, tank: 14000, T: 60 }, { dry: 1300, tank: 4000, T: 16 }]) {
     const D = tasarla(x), R1 = uc(D), harcanan = x.tank - R1.prop;
     check(`iniş aracı ${x.dry}/${x.tank} kg, ${x.T} kN: yumuşak iner, gereken yakıt (${D.LANDER_NEED} kg) harcanana (${harcanan.toFixed(0)} kg) yakın`, R1.ok && D.LANDER_NEED > harcanan * 0.97 && D.LANDER_NEED < harcanan * 1.12);
   }
   check('itkisi düşük araç nedeniyle reddedilir (yakıt sığmıyor / ivme çok düşük)', /itkisi bu kütle için düşük.*yakıt/.test(hata({ dry: 1300, tank: 2300, T: 11 })) && /en az 2.5 m\/s²/.test(hata({ dry: 1300, tank: 4600, T: 10 })));
+  // çok güçlü motor: en küçük gaz inişin sonundaki ağırlığı aşarsa araç yere inemez. Uçulan sınırlar (kN): [kuru, tank, dengelide son inen, ilk çakılan, serbestte son inen, ilk çakılan]
+  for (const [dry, tank, d1, d0, s1, s0] of [[600, 1200, 13.4, 13.6, 14, 14.2], [1300, 4000, 39.7, 40, 41.4, 41.7], [2500, 5000, 55.9, 56.7, 58.3, 59.1]]) {
+    const fit = (T) => { const D = tasarla({ dry, tank, T }); return designFit(D); }, a = fit(d1), b = fit(d0), c = fit(s1), red = hata({ dry, tank, T: s0 });
+    check(`çok güçlü motor, ${dry}/${tank} kg: ${d1} kN üç güdümle, ${d0}–${s1} kN yalnız serbest, ${s0} kN reddedilir (en çok ${a.tMax} kN)`,
+      a.opt && a.zem && !landerNote(a) && !b.opt && b.free && !c.opt && c.free && /yalnız serbest/.test(landerNote(c).t) && a.tMax >= 0.98 * d1 && a.tMax <= d1 && /çok yüksek.*İtkiyi en çok \d+,\d kN yap ya da aracı ağırlaştır/.test(red));
+  }
+  {
+    const D = tasarla({ dry: 1300, tank: 4000, T: 40.3 });
+    check('sınır uçuşla tutar: 1300/4000 kg, 40,3 kN serbest güdümle iner, dengeliyle çarpar', uc(D, 'free').ok && !uc(D).ok);
+    const iki = (x) => twoStageDesign(tasarla(x), ikiKademe(x)), K = iki({ dry: 1300, tank: 4000, T: 25, isp: 320 }), G = iki({ dry: 1300, tank: 4000, T: 40, isp: 320 });
+    let red = ''; try { checkLander(G); } catch (e) { red = e.message; }
+    check(`iki kademe: inen kademe hafiftir, sınırı düşüktür (en çok ${designFit(G).tMax} kN); 25 kN iner, 40 kN reddedilir`, K.STAGES.length === 3 && uc(K).ok && (checkLander(K), true) && /çok yüksek/.test(red));
+  }
+  const zayif = designFit(tasarla({ dry: 1300, tank: 4000, T: 16 }));
+  check('düşük itki: ZEM/ZEV ile çarpacağı yazar, öteki güdümlere dokunmaz', zayif.opt && zayif.free && !zayif.zem && /ZEM\/ZEV ile çarpar/.test(landerNote(zayif).t));
   check('genel kademe için ağır araç: "yakınsamadı" değil, TLI yakışının süresi yazılır', /gönderemez.*dakika/.test(hata({ dry: 20000, tank: 30000, T: 200 })));
   check('iniş Δv bütçesi yüksek LLO\'da büyür (500 km: +77 m/s), 110 km\'de aynı', Math.abs(tasarla(null, 500).DV.PDI - 1992) < 4 && tasarla(null).DV.PDI === D0.profiles.APOLLO.design.DV.PDI);
   const bos = normalizeConfig({ earth: { h: '', inc: null, revs: '' }, moon: { llo: { h: '', revs: NaN }, halo: { revs: '' } } });
@@ -85,6 +101,10 @@ check('zayıf roket: "Kendi roketim bu aracı Ay\'a gönderemez" (gereken ve kal
     f.fits && f.dvOk && Math.abs(f.haveDv - 320 * 9.80665 * Math.log(5300 / 1300)) < 1e-6 && Math.abs(f.needDv - 2876) < 15 && f.twrOk);
   const g = B.vehicleFacts({ ...slsSpec, P: 2000 }, { dry: 1300, tank: 1500, T: 2, isp: 320 }, defs);
   check('yetmeyen araç: sığmaz, Δv yetmez, itki/ağırlık düşük', !g.fits && !g.dvOk && !g.twrOk);
+  const gerekce = (T) => B.thrustReason(B.vehicleFacts(slsSpec, { dry: 1300, tank: 4000, T, isp: 320 }, defs)).t;
+  check('brifing satırı tasarımla aynı denetimi kullanır: 16 kN ZEM uyarısı, 25 kN yeterli, 40 kN yalnız serbest, 45 kN inemez, 5 kN düşük',
+    /ZEM\/ZEV ile çarpar/.test(gerekce(16)) && /iniş için yeterli/.test(gerekce(25)) && /yalnız serbest/.test(gerekce(40)) && /yere inemez/.test(gerekce(45)) && /düşük, iniş güdümü/.test(gerekce(5)));
+  check('hata özeti: çok güçlü motor "düşük" diye yazılmaz', /çok yüksek/.test(B.siteErr('İniş aracının itkisi bu kütle için çok yüksek: en küçük gazda').t));
   const row = (land, sun, tL) => ({ st: 'ok', D: { STAGES: [{ prop: 28940 }, { prop: 4000 }], TLI_NEED: 9280, LANDER_NEED: 4000 - land, sunElAtLanding: sun, t_L: tL } });
   const eq = { A11: row(2050, 21.8, 5), A15: row(2050, 12.3, 9), A17: row(2050, 15.1, 1), A12: { st: 'err', err: 'x' } };
   check('yer sıralaması: yakıt payları eşitse ışık (Güneş 10°\'ye en yakın) kazanır; hatalı yer sıraya girmez', B.rankSites(eq).join() === 'A15,A17,A11' && !B.marginsDiffer(eq));
