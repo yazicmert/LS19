@@ -64,9 +64,9 @@ export function bakisCevir(cam, dAz, dEl) { cam.lookFn = null; cam.az += dAz; ca
 // künye: canlı hava, gözün yüksekliği, kaynaklar
 export function yerNotlari(w) {
   if (!w.gozlemYeri) return [];
-  const { hava, sicak, havaYok, goz, kaynaklar } = w.gozlemYeri.durum;
+  const { hava, sicak, havaYok, goz, kaynaklar, zeminYok } = w.gozlemYeri.durum;
   let s = havaYok ? t('Hava durumu alınamadı') : t('Hava durumu bekleniyor…');
   if (hava) s = wxSummary(hava, isEn) + (Number.isFinite(sicak) ? ` · ${fmt(sicak, 0)}\u00a0°C` : '');
-  return [s, kaynaklar.length ? t('Yerden {0} m · {1}', fmt(goz, 0), kaynaklar.join(' · ')) : t('Zemin yükleniyor…')];
+  return [s, kaynaklar.length ? t('Yerden {0} m · {1}', fmt(goz, 0), kaynaklar.join(' · ')) : zeminYok ? t('Zemin görüntüsü alınamadı') : t('Zemin yükleniyor…')];
 }
 export const bakisMetni = (cam) => { const az = ((cam.az / D2R) % 360 + 360) % 360; return t('Bakış: {0} {1}° · yükseklik {2}°', compass16(az), fmt(Math.round(az) % 360), fmtEksi(cam.el / D2R)); };

@@ -85,12 +85,12 @@ export class Yukleme {
     return P.ready;
   }
   cevreyiOnYukle(P, spec, jobs) {
-    P.ground = new PadGround(THREE, P.G, spec.site, {}); P.ground.load();
+    P.ground = new PadGround(THREE, P.G, spec.site, {}); P.ground.getir();
     const vab = vabPlacement(spec.site);
     P.osm = new OsmBuildings(THREE, P.G, spec.site, { onReady: (O) => { P.osmReady = true; if (P.onOsm) P.onOsm(O); } });
     if (vab) { P.osm.exclude.push(vab.rect); jobs.push(this.glb('vab', VAB.file)); }
     if (crawlerRampasi(spec)) jobs.push(this.glb('crawler', CRAWLER.file));
-    P.osm.load();
+    P.osm.getir();
   }
   onYukBirak() {
     const P = this.on; this.on = null;

@@ -69,13 +69,13 @@ export class GozlemYeri {
   constructor(scene, yer, { havaAl, bilgi = () => {} }) {
     this.yer = yer; this.scene = scene; this.goz = this.hedef = GOZ_M; this.hava = null; this.havaT = 0; this.an = 0;
     const g = this.grup = new THREE.Group(); g.matrixAutoUpdate = false; scene.add(g);
-    const Z = this.zemin = new Zemin(THREE, g, yer, { onProgress: () => { if (Z.hasDem && !this.hVar) { this.hVar = true; bilgi(yer, { h: Z.hPad / 1000 }); } } });
+    const Z = this.zemin = new Zemin(THREE, g, yer, { onProgress: (_, yeni) => { if (yeni) this.zeminYeni = true; if (Z.hasDem && !this.hVar) { this.hVar = true; bilgi(yer, { h: Z.hPad / 1000 }); } } });
     this.osm = new OsmBuildings(THREE, g, yer, { yerden: true, onReady: (O) => { this.hedef = gozYuksekligi(O.polys); } });
     this.bulut = new CloudLayers(THREE, g); this.bilgi = bilgi; this.havaAl = havaAl;
     this.pusKubbe = pusKubbesi(); scene.add(this.pusKubbe);
     // zemin ve üstündekiler gökyüzündeki her şeyden sonra çizilir (ufkun altındaki uydu ve gezegen işaretlerini örter); bulutlar Güneş ve yıldızların önünde, uydu işaretlerinin ardında
     Z.mesh.renderOrder = 20; for (const k of this.bulut.meshes) k.m.renderOrder = -1;
-    Z.load(); this.osm.load();
+    Z.getir(); this.osm.getir();
   }
   // en az bir görüntü seviyesi geldi: temsilî zemin gizlenebilir
   get hazir() { return this.zemin.ready; }
@@ -106,12 +106,14 @@ export class GozlemYeri {
     m.material.uniforms.renk.value.setRGB(0.6 + 0.18 * D, 0.62 + 0.21 * D, 0.64 + 0.26 * D).multiplyScalar(gun).addScalar(0.02 * (1 - gun));
     m.material.uniforms.yuk.value = r * Math.PI / 180; m.material.uniforms.guc.value = Math.max(0.92 * kis((se + 1) / 12), kis((r - 6) / 14)); m.material.uniforms.up.value.set(...o.up);
   }
-  // binalar ve doğa: zemin tamamlanınca çatı renkleri görüntüden, tabanlar kabartmadan; gece pencerelerin bir bölümü ışıklı
+  // binalar ve doğa: zemin tamamlanınca (ağ hatasından sonra gelirse yeniden) çatı renkleri görüntüden, tabanlar kabartmadan; gece pencerelerin bir bölümü ışıklı
   binalar(gun) {
     const O = this.osm, Z = this.zemin;
-    if (O.ready && Z.done && !this.doga) {
+    if (O.ready && Z.done && (!this.doga || this.zeminYeni)) {
+      this.zeminYeni = false;
       O.recolor((la, lo) => Z.sample(la, lo), (x, z) => Z.groundAt(x, z));
-      const N = this.doga = new OsmNature(THREE, this.grup, this.yer); if (O.nature) N.setData(O.nature); else N.addTiles(O.tiles); N.build(Z);
+      if (!this.doga) { this.doga = new OsmNature(THREE, this.grup, this.yer); if (O.nature) this.doga.setData(O.nature); else this.doga.addTiles(O.tiles); }
+      const N = this.doga; N.build(Z);
       if (N.water) N.water.renderOrder = 20.5;
       for (const { near, farM } of N.sets) for (const m of [near, farM]) { m.renderOrder = 21; puslu(m.material, Z.u); }          // pus ve bulut ağaçların üstüne boyanmasın
     }
@@ -133,7 +135,7 @@ export class GozlemYeri {
     const k = [...this.zemin.providers].map((p) => (p === 'eox' ? 'Sentinel-2 cloudless 2016, EOX' : 'USGS NAIP'));
     if (this.osm.credit()) k.push('© OpenStreetMap');
     if (this.hava) k.push('Open-Meteo');
-    return { hava: this.hava, sicak: this.sicak, havaYok: !!this.havaYok, goz: this.goz, kaynaklar: k };
+    return { hava: this.hava, sicak: this.sicak, havaYok: !!this.havaYok, goz: this.goz, kaynaklar: k, zeminYok: this.zemin.done && !this.zemin.ready };
   }
   gizle() { this.grup.visible = this.pusKubbe.visible = false; this.an = 0; }
   birak() { this.bitti = true; for (const k of ['zemin', 'osm', 'doga', 'bulut']) if (this[k]) this[k].dispose(); this.scene.remove(this.grup, this.pusKubbe); this.pusKubbe.geometry.dispose(); this.pusKubbe.material.dispose(); }
