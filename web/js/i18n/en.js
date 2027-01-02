@@ -1978,6 +1978,7 @@ const dict = {
   "Kesin çarpacağı bilinen asteroit yok": "No asteroid is known to be certain to hit",
   "; bunlar yörünge belirsizliğinden doğan olasılıklardır.": "; these are probabilities arising from orbit uncertainty.",
   "bu yıl": "this year",
+  "geçti": "past",
   "Bu filtreyle eşleşen asteroit yok.": "No asteroids match this filter.",
   "Olası çarpma yılı": "Possible impact year",
   "Toplam çarpma olasılığı": "Cumulative impact probability",

@@ -51,11 +51,18 @@ function sentryRow(des, s, nowYear) {
   const m = /(\d{4})\D+(\d{4})/.exec(s.range || ''), y0 = m ? +m[1] : null, y1 = m ? +m[2] : null;
   return {
     des, ip: +s.ip, ps: +s.ps, ts: s.ts == null ? null : String(s.ts), y0, y1, n: s.n, D: s.D, vinf: s.vinf, last_obs: s.last_obs,
-    inYears: y0 == null ? null : Math.max(0, y0 - nowYear), odds: s.ip > 0 ? Math.round(1 / s.ip) : null,
+    inYears: y0 == null ? null : y1 < nowYear ? -1 : Math.max(0, y0 - nowYear), odds: s.ip > 0 ? Math.round(1 / s.ip) : null,
   };
 }
 // map: des -> { ip, ps, ts, range:'2064-2064', n, D, vinf } -> satırlar (yıl bilgisiyle). ts null: Torino ölçeği uygulanmaz (JPL yalnız 100 yıl içindeki olasılıklar için verir)
 export const sentryRows = (map, nowYear = new Date().getUTCFullYear()) => [...map].map(([des, s]) => sentryRow(des, s, nowYear));
+
+// olası çarpma yılına kalan süre (inYears −1: son olası yıl da geçti, liste henüz yenilenmedi); yıl bilinmiyorsa null
+export function yilYazi({ inYears: n }) {
+  if (n == null) return null;
+  if (n < 0) return 'geçti';
+  return n === 0 ? 'bu yıl' : `${`${n} yıl`} sonra`;
+}
 
 // numaralı ama adsız asteroitlerin geçici adı (JPL listesi yalnız numarayı taşır; 1950 DA bu adla bilinir ve aranır)
 const GECICI_AD = { 29075: '1950 DA' };

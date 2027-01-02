@@ -38,7 +38,7 @@ export { moonNormal, sunDir } from './impactlunar.js';
 export { SAT_FIELDS, ageYears, launchYear, objClass, parseEpoch } from './impactrecord.js';
 export { BAND, BEYOND_LO, BSTAR_PRIOR, CONF_TR, HORIZON_YEARS, confWithHistory, confidence, lifeRange } from './impactrange.js';
 export { KLASS_TR, analyzeHistory, calibHist, controlFromHistory, expectedDecayKmDay, expectedOverSegment, histRow } from './impacthistory.js';
-export { asteroitAdi, controlNote, selectSats, sentryRows } from './impactlist.js';
+export { asteroitAdi, controlNote, selectSats, sentryRows, yilYazi } from './impactlist.js';
 export { fmtDate, fmtDiam, fmtGozlem, fmtOdds, fmtRange, fmtReentry, fmtSpan, fmtVinf } from './impactfmt.js';
 
 const MAX_DAYS = 300 * YEAR, MAX_DAYS_DEEP = 100 * YEAR, MAX_STEPS = 60000, DAY_MS = 864e5;
