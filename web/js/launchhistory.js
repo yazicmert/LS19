@@ -64,6 +64,11 @@ export class LaunchHistory {
     this.body.replaceChildren(this.searchBox(), ...(this.db ? [this.filters(this.db)] : []), this.list);
     this.renderHistoryList();
   }
+  // veritabanı indi: süzgeçler eklenir; arama kutusu yerinde kalır, yazan kişinin odağı ve yazdığı kaybolmaz
+  historyLoaded() {
+    if (this.db) this.body.insertBefore(this.filters(this.db), this.list);
+    this.renderHistoryList(); applyIcons(this.body);
+  }
   // süzgeç değişti: liste baştan (setFilter boş çağrıda yalnız listeyi başa alır)
   setFilter(f) { Object.assign(this.f, f); this.shown = PAGE; this.open = null; this.renderHistoryList(); }
   searchBox() {
