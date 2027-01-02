@@ -16,10 +16,13 @@ export const EXPERIMENTS = {
 export const LAB_HOME = 'home';
 export const LAB_PAGES = { [LAB_HOME]: 'Laboratuvar', ...Object.fromEntries(Object.entries(EXPERIMENTS).map(([k, v]) => [k, v.title])) };
 
+// Adresten gelen ad kayıtta var mı: "constructor" gibi kalıtılan adlar deney sayılmaz
+const sayfaVar = (ad) => Object.hasOwn(LAB_PAGES, ad);
+
 // Görünüm + deney → motor (saf: Node'da sınanır). Bilinmeyen deney ya da ana sayfa: cur (ana sayfayı app.js merkezGokte gökyüzü motoruna geçirir).
 export function engineFor(view, exp, cur) {
   if (view === 'sky') return 'sky';
-  const e = EXPERIMENTS[exp]; return e ? e.engine : cur;
+  return Object.hasOwn(EXPERIMENTS, exp) ? EXPERIMENTS[exp].engine : cur;
 }
 // Eski ve yeni adres/depo değerlerini { view, exp } biçimine çevirir (saf). Eski "mission" alanı artık Laboratuvar › Ay görevi.
 //   mode: ?mode=; exp: ?exp=; tab: ?tab= (eski bağlantılar); tabOwner(tab) → 'mission' | 'sky' | null
@@ -30,8 +33,8 @@ export function resolveView({ mode, exp, tab, tabOwner }) {
   if (own === 'sky') return { view: 'sky', exp: null, tab };
   if (mode === 'mission') return { view: 'lab', exp: 'ay' };
   if (mode === 'sky') return { view: 'sky', exp: null };
-  if (mode === 'lab') return { view: 'lab', exp: LAB_PAGES[exp] ? exp : LAB_HOME };
-  if (exp && LAB_PAGES[exp]) return { view: 'lab', exp };          // yalnız ?exp=…: ilk ziyarette de deneyin kendisi açılır (eskiden ana sayfa)
+  if (mode === 'lab') return { view: 'lab', exp: sayfaVar(exp) ? exp : LAB_HOME };
+  if (exp && sayfaVar(exp)) return { view: 'lab', exp };          // yalnız ?exp=…: ilk ziyarette de deneyin kendisi açılır (eskiden ana sayfa)
   return null;                                                   // değer yok: varsayılan açılış (Laboratuvar ana sayfası)
 }
 
@@ -53,7 +56,7 @@ export class LabUI {
     this.show(initial);
   }
   show(name) {
-    if (!LAB_PAGES[name]) name = LAB_HOME;
+    if (!sayfaVar(name)) name = LAB_HOME;
     this.page = name;
     for (const p of document.querySelectorAll('#labPanel .labpage')) p.hidden = p.id !== 'lab-' + name;
     $('#labBack').hidden = name === LAB_HOME;

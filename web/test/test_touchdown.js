@@ -10,7 +10,7 @@ import * as EO from '../js/earth.js';
 import { makeLive } from '../js/live.js';
 import { Mission, twoStageDesign, R_SITE } from '../js/mission.js';
 import { qRot, Z_AXIS } from '../js/attitude.js';
-import { TOUCH, POST_LANDING, velEnvelope, tipOver } from '../js/touchdown.js';
+import { TOUCH, SEEK_MAX, POST_LANDING, velEnvelope, tipOver } from '../js/touchdown.js';
 import { initConic } from '../js/conic.js';
 import { NAV_FAULTS } from '../js/nominalrun.js';
 
@@ -88,6 +88,10 @@ const fly = (landing, slope = null, o = {}) => {
   // geçmişten ekran durumu: temas sonrası ara değer Ay'a bağlı noktada
   const x = M.stateAt(t0 + 300.5), rsX = E.sub(x.r, E.moonPos(x.t)), dX = E.norm(E.sub(E.mv(E.moonIcrfToMe(x.t), rsX), me0)) * 1e6;
   check('ekran ara değeri (Hermite) yüzeyde de Ay\'a bağlı noktada (< 1 cm)', dX < 10, `${dX.toFixed(2)} mm`);
+  // atlama (worker.js seek): bitişten günler sonrası olur, sınırsız hedef (?seek=1e12) SEEK_MAX'ta durur
+  const s0 = M.surf.t0; M.surfaceSeek(s0 + 5 * 86400); const d5 = (M.P.s.t - s0) / 86400; M.surfaceSeek(1e12); const son = M.P.s.t - s0;
+  check('atlama: temastan 5 gün sonrasına tam gider, 1e12 s hedefi SEEK_MAX\'ta durur; worker atlamada bunu kullanır',
+    Math.abs(d5 - 5) < 1e-9 && Math.abs(son - SEEK_MAX) < 1e-3 && /M\.surfaceSeek\(t\)/.test(fs.readFileSync(new URL('../js/worker.js', import.meta.url), 'utf8')), `${d5.toFixed(3)} gün, son ${(son / 86400).toFixed(1)} gün`);
 }
 
 // ---------------------------------------------------------------- 4) eğim

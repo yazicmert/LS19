@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { qSlerp, qRot, qMul, qNormalize, qSwing, vAngle, Z_AXIS } from './attitude.js';
 import { massProps, Z_FEET } from './rigidbody.js';
-import { TOUCH, POST_LANDING, velEnvelope, tipOver, surfaceNormal, tiltDeg } from './touchdown.js';
+import { TOUCH, SEEK_MAX, POST_LANDING, velEnvelope, tipOver, surfaceNormal, tiltDeg } from './touchdown.js';
 import { qFromMat } from './missionmath.js';
 import { fmt } from './format.js';
 const { add, sub, scale, dot, cross, norm, unit, mv, mtv } = E;
@@ -156,6 +156,7 @@ export class MissionTouch {
     A.set(q, [0, 0, 0]);
     Object.assign(A, { tq: [0, 0, 0], tqRcs: [0, 0, 0], tqTvc: [0, 0, 0], duty: [0, 0, 0], err: 0, mode: 'hold' });
   }
+  surfaceSeek(t) { this.surfaceAdvance(Math.min(t, this.surf.t0 + SEEK_MAX)); }      // temastan sonraya atlama
   // temas sonrası saat: araç Ay yüzeyinde durur, olay çizelgesi (motor emniyeti, duruş raporu, tank tahliyesi, kalış kararı) zamanı gelince günlüğe düşer
   surfaceAdvance(tTarget) {
     const S = this.surf, P = this.P; if (!S) return;
