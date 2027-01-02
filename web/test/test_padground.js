@@ -250,6 +250,22 @@ check('180. meridyeni aşan ızgarada Mercator kayması sürekli', maxJump < 2 *
     && /const w = await tileJob\(\{ cmd: 'level'/.test(src) && /await composeLevel\(g, n,/.test(src) && /new T\.DataTexture\(w\.pix, W, W, T\.RGBAFormat\); t\.flipY = true; t\.magFilter = T\.LinearFilter;/.test(src)
     && /await demGrid\(z, r, HEIGHT_N, this\.ctl\.signal, this\.slotDem\)/.test(src) && /tileJob\.bildir\(\{ cmd: 'abort', owner: this\.owner \}\)/.test(src) && /if \(cv\.data\) \{/.test(src));
 }
+// ağ hatasından sonra zemin ve binalar yeniden istenir (israr.js); gelen seviye yeniden inmez, bırakılan zemin istemez
+{
+  const site = { lat: 45.92, lon: 63.34 }, bekle = [], dinle = []; globalThis.window = { addEventListener: (t, f) => dinle.push(f), removeEventListener: (t, f) => { const i = dinle.indexOf(f); if (i >= 0) dinle.splice(i, 1); } };
+  const online = async () => { for (const f of [...dinle]) f(); await new Promise((r) => setTimeout(r, 20)); };
+  let acik = false, demAcik = false; const Z = new P.PadGround(THREE, new THREE.Group(), site, { onProgress: (G, yeni) => { if (G.done) bekle.push(!!yeni); } }), ist = [];
+  Z.loadLevel = async (prov, r) => { ist.push(r.z); return acik ? { image: {}, dispose() {} } : null; }; Z.demLevel = async () => (demAcik ? { z: 0, r: { x0: 0, y0: 0 }, W: 2, grid: new Float32Array(4) } : null);
+  await Z.getir(); const a = [Z.done, Z.ready, ist.length]; acik = true; await online(); const b = [Z.ready, Z.hasDem, ist.length], kac = ist.length; demAcik = true; await online(); const c = [Z.hasDem, ist.length === kac]; await online();
+  check('zemin: bağlantı gelince yeniden istenir; yalnız eksik iner, tamamlanınca istek biter', a.join() === 'true,false,1' && b[0] && !b[1] && b[2] > 2 && c[0] && c[1] && dinle.length === 0 && bekle.join() === 'false,true,true', JSON.stringify([a, b, c, bekle]));
+  acik = false; const Y = new P.PadGround(THREE, new THREE.Group(), site); let n = 0; Y.loadLevel = async () => { n++; return null; }; Y.demLevel = async () => null; await Y.getir(); Y.dispose(); await online();
+  check('zemin: bırakılınca yeniden istenmez', n === 1 && dinle.length === 0, `${n}`);
+  let d = 0, geldi = 0; const O = new OB.OsmBuildings(THREE, new THREE.Group(), site, { onReady: () => geldi++, fetchFn: async () => { d++; throw new Error('ağ yok'); } });
+  await O.getir(); const ilk = [O.status, d]; O.fetch = async (u) => { d++; return { ok: true, json: async () => ({ tiles: ['x/{z}/{x}/{y}'] }), arrayBuffer: async () => new ArrayBuffer(0) }; }; await online();
+  check('binalar: bağlantı gelince yeniden istenir', ilk.join() === 'error,1' && O.ready && geldi === 1 && dinle.length === 0, JSON.stringify([ilk, O.status, geldi, dinle.length]));
+  const K = ['gozlem', 'kalkis', 'yukle'].map((f) => fs.readFileSync(new URL(`../js/kalkis3b/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  check('gözlemci, kalkış ve ön yükleme ısrarlı yolu kullanır', (K.match(/\.getir\(\)/g) || []).length === 6 && !/(ground|osm|Z)\.load\(\)/.test(K)); delete globalThis.window;
+}
 { // pafta önbelleği sınırlı (Cache API'nin Map ile taklidi; keys ekleme sırasında)
   const m = (n) => { const S = new Map([...Array(n)].map((_, i) => ['u' + i, 1])); return { S, keys: async () => [...S.keys()], delete: async (k) => S.delete(k) }; };
   const { kirp } = await import('../js/karobellek.js'), a = m(3000), b = m(3700); await kirp(a, 3000, 2000); await kirp(b, 3000, 2000);

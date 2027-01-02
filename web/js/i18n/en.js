@@ -692,6 +692,7 @@ const dict = {
   "Hava durumu alınamadı": "Weather unavailable",
   "Hava durumu bekleniyor…": "Waiting for the weather…",
   "Zemin yükleniyor…": "Loading the ground…",
+  "Zemin görüntüsü alınamadı": "Ground imagery unavailable",
   "Yerden {0} m · {1}": "{0} m above ground · {1}",
   "rampada ve gözlemcinin yerinde hava durumu; yer araması (GeoNames)": "weather at the pad and at the observer; place search (GeoNames)",
   "kalkış zemininin ve gözlemcinin çevresinin görüntüsü; değiştirilmiş Copernicus Sentinel verisi içerir": "imagery of the launch ground and the observer's surroundings; contains modified Copernicus Sentinel data",

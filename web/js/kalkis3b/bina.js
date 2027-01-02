@@ -9,6 +9,7 @@
 import { decodeTile } from './mvt.js';
 import { gzIndir } from '../veriindir.js';
 import { yedekliIsci } from '../iscisoru.js';
+import { israrla } from '../israr.js';
 import { inRect } from './ksc.js';
 import { destPoint, R_M } from './zemin.js';
 
@@ -160,22 +161,25 @@ export class OsmBuildings {
   // rampanın r metresi içinde h metreden yüksek bina sayısı (prosedürel rampa yapılarını gizleme kararı)
   nearPad(r = 600, h = 20) { return this.polys.filter((p) => p.d <= r && p.h >= h).length; }
   // karolar iş parçacığında indirilip çözülür (kalkis3b/osmwork.js: MVT, bina çokgenleri, doğa alanları ve bitki yerleşimi); özel fetchFn verilmişse (sınamalar)
-  // ya da iş parçacığı yoksa burada
+  // ya da iş parçacığı yoksa burada. Döner: bitti mi (geldi ya da bırakıldı)
   async load() {
+    if (this.ctl.signal.aborted) return true;
     try {
       const w = this.customFetch ? null : await osmJob({ cmd: 'load', owner: this.owner, site: this.site, yerden: this.yerden });
-      if (this.ctl.signal.aborted) return;
+      if (this.ctl.signal.aborted) return true;
       if (w && w.polys) {
         this.useWorker = true; this.polys = w.polys; this.tiles = w.tiles; this.nature = w.nature;           // nature: { polys (su), plants (paketli) } (kalkis3b/doga.js setData)
       } else {
         if (w && w.err) throw new Error(w.err);
         const r = await fetchOsm(this.site, this.fetch, this.ctl.signal, this.yerden);
-        if (this.ctl.signal.aborted) return;
+        if (this.ctl.signal.aborted) return true;
         this.polys = r.polys; this.tiles = r.tiles;
       }
       this.build(); this.ready = true; this.status = 'ready'; if (this.onReady) this.onReady(this);
-    } catch (e) { this.status = 'error'; this.msg = String(e.message || e); }
+      return true;
+    } catch (e) { this.status = 'error'; this.msg = String(e.message || e); return false; }
   }
+  getir() { return israrla(() => this.load()).ilk; }                            // ağ hatasında yeniden istenir (israr.js)
   // çokgen başına zemin yüksekliği ve çatı rengi (ana iş parçacığında: kabartma ve uydu görüntüsü burada); geometri iş parçacığında ya da yedekte burada
   build() {
     const n = this.polys.length, y0s = new Float32Array(n), rgbs = new Float32Array(3 * n).fill(NaN);

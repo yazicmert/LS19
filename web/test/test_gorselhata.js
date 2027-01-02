@@ -128,4 +128,28 @@ check('ana sayfa: araç gizliyken kamera Dünya görünümünde, göreve dönün
   check('Landsat: kare kenarı yerine yumuşak sönme', son > 0.42 && son < 2.25 * Math.PI / 180 * 6378.137 / 512 / 0.9 && /ort = \(1\.0 - acikDeniz\)/.test(BS) && /: 1\.0\) \* ort\);/.test(BS)
     && /this\.earthWeld = [^\n]*blend: true/.test(SV) && /pikselAci\.value = 2 \* Math\.tan\(fov \/ 2\) \/ H/.test(SV) && /const tr = !!this\.blend \|\|/.test(TL) && /transparent && !this\.blend/.test(TL));
 }
+// Otomatik kamera (camerarig.js): kullanıcının yakınlığı ve görüş açısı evre değişene dek kalır; uzak kipler arasında uçulmaz; Dünya–Ay kadrajı sürükleyince sıçramaz
+{
+  const { CameraRig } = await import('../js/camerarig.js'), { attachCanvasInput } = await import('../js/canvasinput.js'), E = await import('../js/engine.js'), P = CameraRig.prototype, AY = [384400, 0, 0];
+  const kur = (cam) => ({ __proto__: P, cam: { auto: true, key: '', ...cam }, camera: { fov: 50, updateProjectionMatrix() {}, clearViewOffset() {}, setViewOffset() {} }, cine: {}, haloPts: null });
+  const saglayici = E.getProvider(); E.setProvider({ sunPos: () => [1.5e8, 0, 0] }); const ham = { t: 1e8, v: [0, 1, 0], thr: 0 }, an = (r, phase = 'SEYIR') => ({ ...ham, r, phase });
+  const teker = (W, dy) => { const L = {}; attachCanvasInput({ addEventListener: (k, f) => { L[k] = f; } }, { world: W, curT: () => 0 }); L.wheel({ preventDefault() {}, deltaY: dy }); };
+  for (const [ad, r] of [['Dünya', [14000, 0, 0]], ['Ay', [384400 - 30000, 0, 0]]]) {
+    const W = kur(), kare = (n, x = an(r)) => { for (let i = 0; i < n; i++) W.autoCamera(x, { rm: AY, local: null }); };
+    kare(5); const d0 = W.cam.dist; teker(W, -600); const d1 = W.cam.dist; kare(400); const d2 = W.cam.dist; W.cam.key = ''; kare(400);
+    check(`otomatik kamera: ${ad} görünümünde tekerlek yakınlığı geri kaymaz, Otomatik düğmesi izlemeyi geri getirir`, d1 < 0.6 * d0 && d2 === d1 && Math.abs(W.cam.dist / d0 - 1) < 0.01, `${[d0, d1, d2, W.cam.dist].map(Math.round)}`);
+  }
+  const S = kur({ mode: 'SITE', key: 'SITE', userFov: true }); S.cam.key = ''; S.autoCamera(an(AY, 'SON_INIS'), { rm: AY, local: { p: [0, 0, 0.01] } });
+  check('otomatik kamera: Otomatik düğmesi elle ayarlanan görüş açısını bırakır', S.cam.mode === 'SITE' && S.cam.userFov === false);
+  // iniş yerinden park yörüngesine atlama: kamera ilk karede yeni yerinde; yakın geçiş yumuşak kalır
+  const gec = (uzak) => { const G = kur({ mode: 'VEHICLE' }); G.camBlend = { from: { mode: 'SITE' }, p: 0 }; G.cameraPose = function () { return { eye: this.cam.mode === 'SITE' ? [uzak, 0, 0] : [0, 0, 0], target: [0, 0, 0], up: [0, 0, 1], fov: 50 }; };
+    return [G.blendedPose({}, {}, 0.016).eye[0], !!G.camBlend]; };
+  const u = gec(390000), y = gec(0.2); check('zaman atlayınca kamera Ay\'dan Dünya\'ya uçmaz; yakın geçiş yumuşak', u[0] === 0 && !u[1] && y[0] > 0.19 && y[1], `${u} / ${y}`);
+  // telefon: otomatik kamerada Dünya–Ay görünümü, sonra sürükleme (auto kapanır) → aynı uzaklık
+  const body = globalThis.document.body.classList, K = kur(); globalThis.document.body.classList = { contains: () => false }; K.canvas = { clientWidth: 390, clientHeight: 844 }; K.kadrajR = [[8, 8, 382, 42], [8, 400, 382, 830]]; K.kadrajT = performance.now() + 1e6;
+  K.autoCamera(an([200000, 0, 0]), { rm: AY, local: null }); const uz = () => { const p = K.kadrajla({ target: [AY[0] * E.MU_M / (E.MU_E + E.MU_M), 0, 0], eye: [AY[0] * E.MU_M / (E.MU_E + E.MU_M), 0, K.cam.dist] }); return p.eye[2]; };
+  const o1 = uz(); K.cam.auto = false; const o2 = uz(); globalThis.document.body.classList = body;
+  check('telefonda Dünya–Ay görünümü ilk sürükleyişte sıçramaz', K.cam.mode === 'SYSTEM' && o1 > 760000 && o1 === o2, `${Math.round(o1)} → ${Math.round(o2)}`);
+  E.setProvider(saglayici); check('Dünya–Ay düğmesi kendi uzaklığını yazar', /SYSTEM: \{ dist: 900000, ref: 900000/.test(APP));
+}
 bitir('görselleştirme hataları');
