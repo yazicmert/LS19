@@ -146,9 +146,9 @@ check('ana sayfa: araç gizliyken kamera Dünya görünümünde, göreve dönün
     return [G.blendedPose({}, {}, 0.016).eye[0], !!G.camBlend]; };
   const u = gec(390000), y = gec(0.2); check('zaman atlayınca kamera Ay\'dan Dünya\'ya uçmaz; yakın geçiş yumuşak', u[0] === 0 && !u[1] && y[0] > 0.19 && y[1], `${u} / ${y}`);
   // telefon: otomatik kamerada Dünya–Ay görünümü, sonra sürükleme (auto kapanır) → aynı uzaklık
-  const body = document.body.classList, K = kur(); document.body.classList = { contains: () => false }; K.canvas = { clientWidth: 390, clientHeight: 844 }; K.kadrajR = [[8, 8, 382, 42], [8, 400, 382, 830]]; K.kadrajT = performance.now() + 1e6;
+  const body = globalThis.document.body.classList, K = kur(); globalThis.document.body.classList = { contains: () => false }; K.canvas = { clientWidth: 390, clientHeight: 844 }; K.kadrajR = [[8, 8, 382, 42], [8, 400, 382, 830]]; K.kadrajT = performance.now() + 1e6;
   K.autoCamera(an([200000, 0, 0]), { rm: AY, local: null }); const uz = () => { const p = K.kadrajla({ target: [AY[0] * E.MU_M / (E.MU_E + E.MU_M), 0, 0], eye: [AY[0] * E.MU_M / (E.MU_E + E.MU_M), 0, K.cam.dist] }); return p.eye[2]; };
-  const o1 = uz(); K.cam.auto = false; const o2 = uz(); document.body.classList = body;
+  const o1 = uz(); K.cam.auto = false; const o2 = uz(); globalThis.document.body.classList = body;
   check('telefonda Dünya–Ay görünümü ilk sürükleyişte sıçramaz', K.cam.mode === 'SYSTEM' && o1 > 760000 && o1 === o2, `${Math.round(o1)} → ${Math.round(o2)}`);
   E.setProvider(saglayici); check('Dünya–Ay düğmesi kendi uzaklığını yazar', /SYSTEM: \{ dist: 900000, ref: 900000/.test(APP));
 }

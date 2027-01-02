@@ -112,8 +112,7 @@ export class GozlemYeri {
     if (O.ready && Z.done && (!this.doga || this.zeminYeni)) {
       this.zeminYeni = false;
       O.recolor((la, lo) => Z.sample(la, lo), (x, z) => Z.groundAt(x, z));
-      if (!this.doga) { this.doga = new OsmNature(THREE, this.grup, this.yer); if (O.nature) this.doga.setData(O.nature); else this.doga.addTiles(O.tiles); }
-      const N = this.doga; N.build(Z);
+      const N = this.doga = this.doga || this.dogayiKur(O); N.build(Z);
       if (N.water) N.water.renderOrder = 20.5;
       for (const { near, farM } of N.sets) for (const m of [near, farM]) { m.renderOrder = 21; puslu(m.material, Z.u); }          // pus ve bulut ağaçların üstüne boyanmasın
     }
@@ -121,6 +120,7 @@ export class GozlemYeri {
     if (!O.mesh) return;
     O.mesh.renderOrder = 21; puslu(O.mesh.material, Z.u); O.mesh.material.emissive.setScalar(0.003 + 0.039 * gun);
   }
+  dogayiKur(O) { const N = new OsmNature(THREE, this.grup, this.yer); if (O.nature) N.setData(O.nature); else N.addTiles(O.tiles); return N; }
   havayiSor() {
     const ms = Date.now(); if (ms < this.havaT) return;
     this.havaT = ms + HAVA_MS;
