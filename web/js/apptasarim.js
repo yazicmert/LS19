@@ -90,12 +90,12 @@ export async function startDesign(dateStr) {
   const msg = pre ? { startMs: ms, tStart: pre.tStart, design: pre.design, nominal: pre.nominal || null } : await yeniTasarim(ms, cfg, id);
   if (!msg) return;
   $('#loadMsg').textContent = 'Görev kuruluyor…';
-  const design = aracaGore(msg.design, cfg);
+  const design = aracaGore(msg, cfg);
   if (design) fizik.gorev({ ...msg, design, landing: landingMode });
 }
 // seçili araç düzenindeki tasarım; kullanıcının aracı bu düzende inemiyorsa null (neden gösterilir)
-function aracaGore(tek, cfg) {
-  const design = vehicleMode === 'two' ? twoStageDesign(tek, ikiKademe(cfg.lander)) : tek;
+function aracaGore(msg, cfg) {
+  const design = vehicleMode === 'two' ? twoStageDesign(msg.design, ikiKademe(cfg.lander)) : msg.design;
   try { checkLander(design); return design; } catch (err) { designFailed(String(err.message || err)); return null; }
 }
 // arayüz tasarım bekleme durumuna geçer; kurulu görev durur
