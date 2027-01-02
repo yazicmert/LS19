@@ -48,7 +48,7 @@ export class Cinema {
     this.on = false;
     this.state = 'idle';
     this.opts = { scale: 1 };
-    this.run = 0;
+    this.run = this.sarNo = 0;
     this.saved = null;
     this.paused = this.askida = false;
     // süren çekim ve sıradaki
@@ -337,9 +337,13 @@ export class Cinema {
     this.audio.setMuted(!this.audio.muted);
     this.ui.setMuted(this.audio.muted);
   }
+  // duraklıyken de geçer: gösterim sürer (kararma duraklıyken ilerlemez, ekran siyah kalırdı)
   skip() {
-    if (this.state === 'ascent') this.stopAscent();
-    else if (this.shot && !this.shot.closing) this.endShot();
+    const kalkista = this.state === 'ascent';
+    if (!kalkista && !(this.shot && !this.shot.closing)) return;
+    if (this.paused) this.setPaused(false);
+    if (kalkista) this.stopAscent();
+    else this.endShot();
   }
 
   // ---------------------------------------------------------------- çekim yaşam döngüsü
@@ -489,12 +493,13 @@ export class Cinema {
     return pchip(T.map((k) => k[0]), T.map((k) => k[1]))(tau)[0];
   }
   // benzetimi t anına sar ve varmasını bekle (en çok 40 s; masadan açıldıysa yüzde gösterir) → false: bu arada durduruldu
+  // ya da başka çekim istendi. play: false: sarma bitince görev oynamaz, önizleme donuk kalır
   async anaSar(t, name) {
-    this.h.send({ cmd: 'seek', t });
-    const t0 = performance.now(), run = this.run, ilk = (this.h.latest() || {}).t ?? t;
+    this.h.send({ cmd: 'seek', t, play: false });
+    const t0 = performance.now(), run = this.run, no = ++this.sarNo, ilk = (this.h.latest() || {}).t ?? t;
     while (performance.now() - t0 < 40000) {
       await bekle(200);
-      if (!this.on || this.run !== run) return false;
+      if (!this.on || this.run !== run || this.sarNo !== no) return false;
       const x = this.h.latest();
       if (x && Math.abs(x.t - t) < 3) break;
       if (x && this.opts.fromDesk) this.sarmaYuzdesi(x.t, ilk, t, name);

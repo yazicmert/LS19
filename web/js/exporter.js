@@ -15,8 +15,8 @@ import { AudioRecorder, renderAudio } from './cineaudio.js';
 import { FONTS, ACCENTS, loadFonts, normalize } from './producer.js';
 import { isEn } from './i18n.js';
 
-// gerçek zamanlayıcılar (sanal saat kurulmadan önce alınır)
-const RT = typeof window !== 'undefined' ? { st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window) } : { st: setTimeout, ct: clearTimeout };
+// gerçek zamanlayıcılar ve saat (sanal saat kurulmadan önce alınır)
+const RT = { st: setTimeout.bind(globalThis), ct: clearTimeout.bind(globalThis), now: Date.now };
 // Bekleme. Gizli sekmede sayfanın zamanlayıcıları saniyede bire, beş dakika sonra dakikada bire iner; dışa aktarım birkaç karede bir beklediğinden dururdu.
 // Bu yüzden gizliyken süreyi küçük bir işçi tutar (işçilerin zamanlayıcısı kısılmaz), süresiz bekleme de ileti kanalından geçer
 let saatci = null; const bekleyen = new Map(); let bekNo = 0;
@@ -289,7 +289,7 @@ export class Exporter {
     J.overlay = J.ovOk ? new OverlayCapture(H.cinema.ui.root, R.w, R.h, J.fontCss, R.cw, R.ch) : null;
   }
   async kareler(J) {
-    const H = this.h, W = H.world, { R, fps, clock, recorder, overlay, cx, venc } = J, dt = 1 / fps, maxFrames = Math.round((J.o.maxSec || 900) * fps), started = Date.now();
+    const H = this.h, W = H.world, { R, fps, clock, recorder, overlay, cx, venc } = J, dt = 1 / fps, maxFrames = Math.round((J.o.maxSec || 900) * fps);
     let n = 0, capturing = false, tail = null; J.kf = 0;
     for (;;) {
       this.denetle(J);
@@ -297,7 +297,7 @@ export class Exporter {
       await this.adim(dt, ++n);
       clock.advance(dt * 1000);                                                    // yönetmen (30 ms denetim), kart zamanlayıcıları, çizim döngüsü (sahne çizilir)
       const st = H.cinema.state;
-      if (!capturing && (st === 'intro' || st === 'ascent' || st === 'run')) { capturing = true; recorder.t0 = clock.now; }      // soğuk girişten itibaren
+      if (!capturing && (st === 'intro' || st === 'ascent' || st === 'run')) { capturing = true; recorder.t0 = clock.now; J.bas = RT.now(); }      // soğuk girişten itibaren
       if (!capturing) continue;
       if (W.tilesBusy) { for (let i = 0; i < 60 && W.tilesBusy; i++) await realWait(100); W.render(); }   // Ay yüzeyi parçaları yüklenirken bekle (kare eksik çizilmesin)
       cx.drawImage(W.renderer.domElement, 0, 0, R.w, R.h);                         // çizimden hemen sonra (aynı görevde): tampon geçerli
@@ -310,7 +310,7 @@ export class Exporter {
       if (st === 'ended' && tail == null) tail = kf + Math.round(fps * 6);         // kararma ve son kart (cinema.js finish) görünsün
       if ((tail != null && kf >= tail) || kf >= maxFrames) break;
       if (kf % 3 === 0) {
-        const s = H.cinema.shot, el = (Date.now() - started) / 1000, est = H.cinema.estimate ? H.cinema.estimate(J.cut) : null;
+        const s = H.cinema.shot, el = (RT.now() - J.bas) / 1000, est = H.cinema.estimate ? H.cinema.estimate(J.cut) : null;
         J.prog({ phase: 'video', frames: kf, seconds: kf / fps, total: est, grp: s && s.grp, elapsed: el, rate: kf / Math.max(0.001, el) / fps, bytes: estimateBytes(kf / fps, J.vbps) });
         await realWait(0);                                                          // arayüz (ilerleme, İptal) nefes alsın
       }
