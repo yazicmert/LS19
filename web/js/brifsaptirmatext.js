@@ -41,12 +41,14 @@ export function caFacts(ca, nowEt) {
   const bp = ca.bp || {};
   return { km: ca.dist, re: ca.dist / R_E, ld: ca.dist / LD, vinf: bp.vinf ?? ca.vrel, bE: bp.bE ?? null, impact: !!bp.impact, years: (ca.et - nowEt) / YEAR, rp: bp.rp ?? null };
 }
-// önerilen yakın geçiş: çarpıcının fırlatılıp ulaşabileceği kadar uzaktaki (en az minYears) en yakın geçiş; yoksa en yakını
+// Dünya'ya bağlı geçiş (B-düzlemi yok; deflect.js): saptırması hesaplanamaz
+const bagli = (c) => c.bp === null;
+// önerilen yakın geçiş: saptırması hesaplanabilenlerden, çarpıcının fırlatılıp ulaşabileceği kadar uzaktaki (en az minYears) en yakın geçiş; yoksa en yakını
 export function recommendCa(cas, nowEt, minYears = 1) {
   if (!cas || !cas.length) return -1;
   const best = (ix) => ix.reduce((b, k) => (b < 0 || cas[k].dist < cas[b].dist ? k : b), -1);
-  const ok = cas.map((c, k) => k).filter((k) => (cas[k].et - nowEt) / YEAR >= minYears);
-  return ok.length ? best(ok) : best(cas.map((c, k) => k));
+  const olur = cas.map((c, k) => k).filter((k) => !bagli(cas[k])), ok = olur.filter((k) => (cas[k].et - nowEt) / YEAR >= minYears);
+  return ok.length ? best(ok) : best(olur);
 }
 // bugün uçan roket mi (rockets.js status "Etkin…"): öneri yalnız bunlardan; tarihî roketler (Saturn V) karşılaştırma için listede kalır
 export const activeRocket = (id) => !!ROCKETS[id] && /^Etkin/.test(ROCKETS[id].status || '');
@@ -72,8 +74,9 @@ export function recommendDf(step, sel, ctx = {}) {
     case 'hedef': return { v: DEFAULT_TARGET, why: 'Apophis: 13 Nisan 2029\'da Dünya\'nın yanından, yer eşzamanlı uydulardan daha yakından geçecek. Yakın geçiş yakında: saptırmanın neye bağlı olduğu en iyi onda görülür.' };
     case 'gecis': {
       const k = recommendCa(ctx.cas, ctx.nowEt); if (k < 0) return null;
-      const f = caFacts(ctx.cas[k], ctx.nowEt);
-      return { v: k, why: f.years >= 1 ? 'En yakın geçiş ve çarpıcıyı fırlatmaya yetecek zaman: {0}, {1} sonra.' : 'En yakın geçiş: {0}, {1} sonra. Zaman az: çarpıcı hemen fırlatılmalı.', a: [kmText(f.km), leadText(f.years * 365.25)] };
+      const f = caFacts(ctx.cas[k], ctx.nowEt), a = [kmText(f.km), leadText(f.years * 365.25)];
+      if (ctx.cas.some((c) => bagli(c) && c.dist < f.km)) return { v: k, why: 'Saptırması hesaplanabilen en yakın geçiş: {0}, {1} sonra. Daha yakın bir geçişte asteroit Dünya\'ya göre çok yavaş (geçici yakalanma).', a };
+      return { v: k, why: f.years >= 1 ? 'En yakın geçiş ve çarpıcıyı fırlatmaya yetecek zaman: {0}, {1} sonra.' : 'En yakın geçiş: {0}, {1} sonra. Zaman az: çarpıcı hemen fırlatılmalı.', a };
     }
     case 'yontem': {
       if (!(ctx.M > 0)) return null;

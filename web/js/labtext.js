@@ -72,7 +72,7 @@ export function verdictOf(r, p) {
       : { ...base, kind: 'bad', ratio, title: 'Bu itki yetmez', detail: `Çarpma noktası yalnızca ${kmText(dB)} kayar; Dünya'yı ıskalatmak için en az ${kmText(bE)} gerekir (%${fmt(100 * ratio, 0)} sağlandı). Daha erken ya da daha güçlü bir itki dene.` };
   }
   const rp0 = r.b0.rp, imp0 = !!r.b0.impact, rp1 = r.after ? r.after.rp : null, imp1 = !!(r.after && r.after.impact);
-  const move = rp1 == null ? '' : `En yakın geçiş ${distText(rp0)} → ${distText(rp1)}.`;
+  const move = rp1 == null ? 'Nominal geçişin 40 günü içinde Dünya\'ya 0,2 AB\'den yakın geçiş kalmadı.' : `En yakın geçiş ${distText(rp0)} → ${distText(rp1)}.`;
   // sonraki geçişler (deflectwork 'later'): itki bu geçişi kurtarıp asteroidi yıllar sonraki bir çarpmaya götürebilir (anahtar deliği)
   const lt = r.later, fD = lt && lt.D ? lt.D.find((x) => x.impact) : null, fN = lt && lt.N ? lt.N.find((x) => x.impact) : null;
   if (!imp1 && fD && !(fN && Math.abs(fN.et - fD.et) < 0.5 * 365.25 * 86400)) {
@@ -82,7 +82,7 @@ export function verdictOf(r, p) {
   if (imp0 && !imp1) return { ...base, kind: 'good', title: 'Çarpma önlendi', detail: move };
   if (!imp0 && imp1) return { ...base, kind: 'bad', title: 'Saptırma çarpmaya yol açtı', detail: move };
   if (imp0 && imp1) return { ...base, kind: 'bad', title: 'Yine çarpar', detail: `${move} İtkiyi büyüt ya da daha erken uygula.` };
-  return { ...base, kind: 'info', title: 'Dünya\'yı ıskalamaya devam eder', detail: `${move} Geçiş noktası ${kmText(dB)} kaydı.` };
+  return { ...base, kind: 'info', title: 'Dünya\'yı ıskalamaya devam eder', detail: rp1 == null ? `${move} Doğrusal tahmine göre geçiş noktası ${kmText(dB)} kayar.` : `${move} Geçiş noktası ${kmText(dB)} kaydı.` };
 }
 // "ne kadar gerekir?" cümlesi (bir yakalama yarıçapı kadar kaydırmak için)
 export function needText(r, p) {

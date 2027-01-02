@@ -80,7 +80,7 @@ export class SaptirmaAdimlari {
   stepPass(body, next) {
     const D = this.dui;
     if (this.scan === 'busy' || this.scan === 'idle') { this.waitBox(body, 'LS19 yakın geçişleri tarıyor: asteroidin yolu 50 yıl boyunca tam fizikle tümleniyor.', this.msg || 'Yakın geçişler taranıyor…'); next.disabled = true; return; }
-    if (this.scan === 'err') { this.failBox(body, tr('Tarama yapılamadı: {0}', this.err || ''), 'Başka bir hedef dene.', () => this.tekrar()); return; }
+    if (this.scan === 'err') { this.failBox(body, tr('Tarama yapılamadı: {0}', tr(this.err || '')), 'Başka bir hedef dene.', () => this.tekrar()); return; }
     if (!D.cas.length) {
       body.appendChild(el('p', 'brief-lead', esc(tr('Bu asteroit önümüzdeki 50 yılda Dünya\'ya 0,05 AB\'den (19 Ay uzaklığı) yaklaşmıyor. Başka bir hedef seç.'))));
       next.disabled = true; return;
@@ -120,18 +120,19 @@ export class SaptirmaAdimlari {
   stepVehicle(body, next) { if (this.sel.method === 'kinetic') this.stepRocket(body, next); else this.stepLead(body, next); }
   stepLead(body, next) {
     const D = this.dui; D.prepareStep3();
-    const leads = D.leads.filter((c) => c.ok), bul = (id) => leads.find((c) => c.id === id);
-    if (!bul(this.sel.lead)) this.sel.lead = (bul(D.leadId) || leads[0] || {}).id || null;
+    const { days } = D.readParams(), biter = (c) => (c.days - days) * 24 > 1;                                  // itki, geçişten en az 1 saat önce bitmeli (DeflectRun.validate)
+    const leads = D.leads.filter((c) => c.ok), uygun = leads.filter(biter), bul = (id) => uygun.find((c) => c.id === id);
+    if (!bul(this.sel.lead)) this.sel.lead = (bul(D.leadId) || uygun[0] || {}).id || null;
     body.appendChild(el('p', 'brief-lead', esc(tr('İtki yakın geçişten ne kadar önce başlasın? Ne kadar erken başlarsa, aynı hız değişimi geçiş noktasını o kadar kaydırır.'))));
-    this.options(body, 'İtki zamanı', leads.map((c) => ({ v: c.id, t: tr('{0} önce', tr(c.label)), meta: dateLong(c.et), s: '' })), this.sel.lead, (v) => this.sec({ lead: v }));
-    if (!leads.length) body.appendChild(not('Yakın geçişe çok az kaldı: itki tarihini panelin Gelişmiş bölümünden seç.'));
+    this.options(body, 'İtki zamanı', leads.map((c) => ({ v: c.id, t: tr('{0} önce', tr(c.label)), meta: dateLong(c.et), disabled: !biter(c), s: biter(c) ? '' : tr('İtki {0} gün sürer: yakın geçişe kadar bitmez.', fmt(days, 0)) })), this.sel.lead, (v) => this.sec({ lead: v }));
+    if (!uygun.length) body.appendChild(not('Yakın geçişe çok az kaldı: itki tarihini panelin Gelişmiş bölümünden seç.'));
     next.disabled = !this.sel.lead;
   }
   stepRocket(body, next) {
     this.ensureIc();
     const yol = !this.ic && this.dui.busy; if (!this.ic && !yol) this.ic = { key: this.icKey(), st: 'err' };      // yol: önceki iş (geçişin yolu) sürüyor, bitince pencere hesabı başlar
     if (yol || this.ic.st === 'busy') { this.waitBox(body, 'LS19 her roket için önleme yörüngelerini deniyor: her fırlatma günü ve uçuş süresi için Lambert yörüngesi, kalkış enerjisi ve çarpma hızı.', this.msg || 'Hesaplanıyor…'); next.disabled = true; return; }
-    if (this.ic.st === 'err') { this.failBox(body, tr('Fırlatma penceresi hesaplanamadı: {0}', this.err || ''), 'Daha uzak bir yakın geçiş seç.', () => this.tekrar()); return; }
+    if (this.ic.st === 'err') { this.failBox(body, tr('Fırlatma penceresi hesaplanamadı: {0}', tr(this.err || '')), 'Daha uzak bir yakın geçiş seç.', () => this.tekrar()); return; }
     const { bests, bE } = this.ic, pick = (v) => this.sec({ rocket: v });
     this.rec(body, 'arac', this.sel.rocket, pick);
     this.options(body, 'Roket', this.h.rockets().map((id) => roketSecenegi(id, bests[id], bE)), this.sel.rocket, pick);

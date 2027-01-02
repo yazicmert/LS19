@@ -1,6 +1,7 @@
 // Saptırma motoru doğrulaması: Apophis 2029 yakın geçişi (JPL CAD ile), doğrusal STM ile doğrusal olmayan saptırmanın uyumu, DART
 import fs from 'fs';
 import * as D from '../js/deflect.js';
+import { hedefDurumu } from '../js/deflectstate.js';
 import { unit } from '../js/vec3.js';
 import assert from 'assert';
 const ab = (f) => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
@@ -81,4 +82,13 @@ const M = 4.3e9, dvT = D.kineticDv(579.4, 6.1449, 3.61, M);
 const a = 1.206e3, P = 11.921 * 3600, vo = 2 * Math.PI * a / P;
 console.log('  DART Δv (başa baş)', (dvT * 1000).toFixed(2), 'mm/s; ölçülen Δv_T 2.70 mm/s -> ΔP', (3 * P * 2.70e-3 / vo / 60).toFixed(1), 'dk (gözlenen −33,0 ± 1,0 dk)');
 assert(Math.abs(dvT * 1000 - (3.61 * 579.4 * 6144.9) / (M + 579.4) * 1000) < 0.02 && dvT * 1000 > 2.4 && dvT * 1000 < 3.2, 'DART Δv ' + dvT);
+// saptırılmış geçiş: başka yılın geçişi bu geçişin yerine konmaz (2010 RF12 2095: −371 gün); itkinin kaydırdığı geçiş (itkiyle −37 güne dek ölçüldü) bulunur
+{ const H = hedefDurumu({ spk: ab(new URL('../data/de440s.bsp', import.meta.url)) }), bul = (...gun) => { H.eng.scan = () => ({ list: gun.map((g) => ({ et: ca.et + g * D.DAY })) }); const c = H.findCa(0, [], ca.et); return c && Math.round((c.et - ca.et) / D.DAY); };
+  assert(bul(-371) === null && bul() === null && bul(-371, -37) === -37 && bul(-20, 3) === 3, 'findCa yalnız nominal geçişin ±40 gününde arar'); }
+// Dünya'ya bağlı geçiş (2006 RH120, 2028): B-düzlemi yok; ham JS hatası yerine açıklama
+{ const bagli = { et: ca.et, r: [3e5, 0, 0], v: [0, 0.14, 0] };
+  assert.strictEqual(eng.bplaneAt(bagli), null); assert.throws(() => eng.bplanePartials(bagli), /geçici yakalanma/); }
+// sayfadaki tarih sınırları motorun kabul ettiği ilk ve son gündür
+{ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), gun = (s) => D.etFromJd(Date.parse(s) / 864e5 + 2440587.5) + 69.184, icte = (et) => et > D.ET_MIN && et < D.ET_MAX;
+  for (const id of ['dfStart', 'dfApply']) { const [, a, b] = new RegExp(`id="${id}" type="date" min="([^"]+)" max="([^"]+)"`).exec(html); assert(icte(gun(a)) && icte(gun(b)) && !icte(gun(a) - 2 * D.DAY) && !icte(gun(b) + 2 * D.DAY), `${id}: ${a} – ${b}`); } }
 console.log('TAMAM: test_deflect');

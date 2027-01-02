@@ -6,7 +6,9 @@ import { brifsaptirmaSrc, deflectuiSrc } from './labsrc.js';
 import fs from 'fs';
 import * as T from '../js/brifsaptirmatext.js';
 import { G_SI } from '../js/deflect.js';
+import { leadChoices } from '../js/labtext.js';
 import { appSrc } from './appsrc.js';
+import { sahteSayfa } from './sahte_dom.js';
 
 let fail = 0;
 const check = (name, ok) => { console.log(`${ok ? 'TAMAM' : 'HATA '} ${name}`); if (!ok) fail++; };
@@ -30,6 +32,8 @@ check('hızlı hedefler panelinkilerle aynı (Apophis, Bennu, Didymos, 2024 YR4)
   const now = 0, ca = (y, km, impact = false) => ({ et: now + y * YEAR, dist: km, vrel: 6, bp: { vinf: 5.8, bE: 13773, impact } });
   const cas = [ca(0.4, 20000), ca(2.4, 38011), ca(24.4, 6.2e6)];
   check('yakın geçiş önerisi: çarpıcı fırlatmaya yetecek zamanı (≥ 1 yıl) olan en yakın geçiş; hiçbiri yoksa en yakını', T.recommendCa(cas, now) === 1 && T.recommendCa([ca(0.2, 9e4), ca(0.5, 5e4)], now) === 1 && T.recommendCa([], now) === -1);
+  const bagli = { ...ca(1.6, 9000), bp: null }, C2 = [bagli, ...cas];                                     // Dünya'ya bağlı geçiş (2006 RH120, 2028): saptırması hesaplanamaz
+  check('bağlı (çok yavaş) geçiş önerilmez; başka geçiş yoksa öneri yok; gerekçe daha yakın geçişi söyler', T.recommendCa(C2, now) === 2 && T.recommendCa([bagli], now) === -1 && /geçici yakalanma/.test(T.recommendDf('gecis', {}, { cas: C2, nowEt: now }).why) && T.recommendDf('gecis', {}, { cas: [bagli], nowEt: now }) === null);
   const f = T.caFacts(cas[1], now);
   check('geçiş özeti: km, Dünya yarıçapı, Ay uzaklığı, göreli hız, yakalama yarıçapı, kalan yıl', near(f.km, 38011) && Math.abs(f.re - 5.96) < 0.01 && Math.abs(f.ld - 0.0989) < 0.001 && f.vinf === 5.8 && f.bE === 13773 && near(f.years, 2.4) && !f.impact);
   const rs = T.reasonsDf('gecis', { ca: 1, hypo: true }, { cas, nowEt: now }).map((q) => q.t).join(' | ');
@@ -55,6 +59,19 @@ check('hızlı hedefler panelinkilerle aynı (Apophis, Bennu, Didymos, 2024 YR4)
   const tl = T.dfTimeline({ etL: 100, etA: 200, caEt: 900, kinetic: true }), tn = T.dfTimeline({ etA: 200, etEnd: 500, caEt: 900, kinetic: false });
   check('çizelge: fırlatma → çarpma → yakın geçiş (kinetik); itki başlar → biter → yakın geçiş (öteki yöntemler); süre ilk olaydan',
     tl.map((q) => q.k).join() === 'Fırlatma günü,Çarpma,Yakın geçiş' && tl[2].dt === 800 && tn.map((q) => q.k).join() === 'İtki başlar,İtki biter,Yakın geçiş' && tn[0].dt === 0);
+}
+
+// itki zamanı: bir yıl süren itki 3 ay önce başlatılamaz; seçenek nedeniyle kapalı, kendiliğinden seçilmez
+{
+  const { document } = sahteSayfa({ html: true });
+  const { SaptirmaAdimlari } = await import('../js/brifsaptirmaadim.js'), YIL2 = 2;
+  const adim = (gun, lead, yil = 1) => {
+    const S = Object.assign(Object.create(SaptirmaAdimlari.prototype), { sel: { method: 'thrust', lead }, dui: { leads: leadChoices(yil * YIL2 * YEAR, 0), leadId: '1y', prepareStep3() {}, readParams: () => ({ days: gun }) }, options(b, ad, L) { this.L = L; } });
+    const body = document.createElement('div'), next = {}; S.stepLead(body, next); return { S, next, body, l: (id) => S.L.find((x) => x.v === id) };
+  };
+  const a = adim(365, '3m'), b = adim(60, '3m'), c = adim(365, '3m', 0.3);
+  check('brifing: itki süresinden kısa zaman kapalı ve nedeni yazılı; sığan zaman seçilir', a.l('3m').disabled && /365 gün/.test(a.l('3m').s) && a.S.sel.lead === '1y' && !a.l('1y').disabled && !a.next.disabled);
+  check('kısa itkide 3 ay seçilebilir; hiçbiri sığmıyorsa ilerlenmez', !b.l('3m').disabled && b.S.sel.lead === '3m' && c.S.sel.lead === null && c.next.disabled && c.l('3m').disabled);
 }
 
 // ---------------------------------------------------------------- 2) arayüz sözleşmesi

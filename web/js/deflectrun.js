@@ -1,6 +1,6 @@
 // Saptırma iş parçacığının ana isteği (deflect; deflectwork.js): seçilen yakın geçiş için itki senaryosu → doğrusal (STM) ve tam tümlenmiş kayma,
 // önceden uyarı süresi eğrisi, sonraki geçişler, yörünge belirsizliği ve 3B yollar.
-import { AU, DAY, ET_MAX, YEAR, etFromJd, keplerHelio, orbitChange } from './deflect.js';
+import { AU, BAGLI_GECIS, DAY, ET_MAX, YEAR, etFromJd, keplerHelio, orbitChange } from './deflect.js';
 import { S23, addV, sub3 } from './deflectmath.js';
 import { secilenGecis } from './deflectstate.js';
 import { itkiKur } from './deflectthrust.js';
@@ -79,6 +79,7 @@ export async function saptir(H, is, p) {
   const yD = G.kin ? addV(yA, dv) : yA, ca2 = H.findCa(etA, yD, ca.et, { thrust, cuts, stopped });
   if (stopped()) return;
   const b2 = ca2 && eng.bplaneAt(ca2);
+  if (ca2 && !b2) throw new Error(BAGLI_GECIS);
 
   is.ilerle('Önceden uyarı süresi eğrisi…', 0.6);
   const sweep = sureEgrisi(H, G, itki, stopped);

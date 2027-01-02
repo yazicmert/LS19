@@ -94,6 +94,8 @@ export function oscElements(r, v, mu = GM_SUN) {
 }
 
 // ---------------------------------------------------------------- B-düzlemi (Dünya merkezli hiperbol asimptotu)
+// Dünya'ya bağlı geçişte asimptot, dolayısıyla B-düzlemi yoktur (2006 RH120, 2028): saptırma ve fırlatma penceresi hesaplanamaz
+export const BAGLI_GECIS = 'asteroit bu geçişte Dünya\'ya göre çok yavaş (geçici yakalanma): saptırma hesaplanamaz, başka bir geçiş seç';
 // r, v: asteroidin Dünya'ya göre konum/hızı (yakın geçiş civarında), vE: Dünya'nın Güneş'e göre hızı (ζ ekseni yönü için)
 function bplane(r, v, vE) {
   const rn = norm(r), v2 = dot(v, v), vinf2 = v2 - 2 * MU_E / rn;
@@ -292,11 +294,13 @@ export class DeflectEngine {
   // B-düzlemi koordinatlarının (ξ, ζ) yakın geçişteki yer merkezli duruma göre kısmi türevleri (2x6), sayısal
   bplanePartials(ca) {
     const [, vE] = this.earth(ca.et), [, vS] = this.sun(ca.et), vh = sub(vE, vS), b0 = bplane(ca.r, ca.v, vh), J = [[], []];
+    if (!b0) throw new Error(BAGLI_GECIS);
     for (let k = 0; k < 6; k++) {
       const hk = k < 3 ? 1e-3 * Math.max(1, norm(ca.r)) * 1e-4 : 1e-7 * Math.max(1, norm(ca.v));
       const rp = ca.r.slice(), vp = ca.v.slice(), rm = ca.r.slice(), vm = ca.v.slice();
       if (k < 3) { rp[k] += hk; rm[k] -= hk; } else { vp[k - 3] += hk; vm[k - 3] -= hk; }
       const bp = bplane(rp, vp, vh), bm = bplane(rm, vm, vh);
+      if (!bp || !bm) throw new Error(BAGLI_GECIS);
       // ξ-ζ eksenleri sabit tutulur (b0 çerçevesinde izdüşüm)
       const Bp = [bp.xi * bp.xh[0] + bp.zeta * bp.zh[0], bp.xi * bp.xh[1] + bp.zeta * bp.zh[1], bp.xi * bp.xh[2] + bp.zeta * bp.zh[2]];
       const Bm = [bm.xi * bm.xh[0] + bm.zeta * bm.zh[0], bm.xi * bm.xh[1] + bm.zeta * bm.zh[1], bm.xi * bm.xh[2] + bm.zeta * bm.zh[2]];

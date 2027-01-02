@@ -36,6 +36,9 @@ check(L.verdictOf(r, { hypo: false }).kind === 'info', 'gerçek yörünge, ıska
 check(L.verdictOf({ ...r, b0: { ...r.b0, impact: true } }, { hypo: false }).kind === 'good', 'nominal çarpma, saptırılmış ıskalama → "Çarpma önlendi"');
 check(L.verdictOf({ ...r, after: { rp: 3000, impact: true } }, { hypo: false }).kind === 'bad', 'ıskalarken saptırma çarpmaya yol açarsa → kötü');
 check(L.verdictOf({ ...r, after: null }, { hypo: false }).kind === 'info', 'saptırılmış geçiş bulunamazsa çökmez');
+v = L.verdictOf({ ...r, after: null }, { hypo: false });
+check(/^Nominal geçişin 40 günü içinde Dünya'ya 0,2 AB'den yakın geçiş kalmadı\. Doğrusal tahmine göre/.test(v.detail) && !/kaydı/.test(v.detail), 'saptırılmış geçiş yoksa hüküm bunu söyler, kaymanın tahmin olduğunu yazar');
+check(/geçiş kalmadı/.test(L.verdictOf({ ...r, after: null, b0: { ...r.b0, impact: true } }, { hypo: false }).detail), 'çarpma önlendi, geçiş kalmadı: gerekçe boş değil');
 check(/≈ 2\.500 kg/.test(L.needText(r, { method: 'kinetic', beta: 3.6, U: 6.1, m: 580 })) && /3,50 N × 365 gün/.test(L.needText(r, { method: 'thrust', days: 365 })), '"ne kadar gerekir": kinetik kg, sürekli N × gün');
 check(L.pushSummary({ method: 'kinetic', m: 580, U: 6.1 }, '2 yıl önce') === 'Kinetik · 580 kg × 6,1 km/s · 2 yıl önce', 'itki özeti');
 check(L.QUICK_TARGETS.length >= 4 && L.QUICK_TARGETS.every((q) => q.des && q.name && q.why), 'hızlı hedefler');
