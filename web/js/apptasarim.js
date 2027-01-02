@@ -87,12 +87,16 @@ export async function startDesign(dateStr) {
   catch (err) { if (id === designSeq) designFailed(String(err.message || err)); return; }
   if (id !== designSeq) return;
   if (pre) ui.designLog('Hazır tasarım yüklendi (' + pre.design.label + ')');
-  let msg = pre ? { startMs: ms, tStart: pre.tStart, design: pre.design, nominal: pre.nominal || null } : await yeniTasarim(ms, cfg, id);
+  const msg = pre ? { startMs: ms, tStart: pre.tStart, design: pre.design, nominal: pre.nominal || null } : await yeniTasarim(ms, cfg, id);
   if (!msg) return;
   $('#loadMsg').textContent = 'Görev kuruluyor…';
-  if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design, ikiKademe(cfg.lander)) };
-  try { checkLander(msg.design); } catch (err) { designFailed(String(err.message || err)); return; }
-  fizik.gorev({ ...msg, landing: landingMode });
+  const design = aracaGore(msg.design, cfg);
+  if (design) fizik.gorev({ ...msg, design, landing: landingMode });
+}
+// seçili araç düzenindeki tasarım; kullanıcının aracı bu düzende inemiyorsa null (neden gösterilir)
+function aracaGore(tek, cfg) {
+  const design = vehicleMode === 'two' ? twoStageDesign(tek, ikiKademe(cfg.lander)) : tek;
+  try { checkLander(design); return design; } catch (err) { designFailed(String(err.message || err)); return null; }
 }
 // arayüz tasarım bekleme durumuna geçer; kurulu görev durur
 function tasarimaGec(ms, dateStr) {

@@ -56,6 +56,10 @@ export function landerNote(fit) {
   if (fit.opt && !fit.zem) return { t: 'İniş aracının itkisi düşük (motorlu iniş {0} m/s² ile başlar): dengeli ya da serbest güdümle iner, ZEM/ZEV ile çarpar.', a: [{ n: fit.a, d: 1 }] };
   return null;
 }
+function uyar(fit, log) {
+  const not = landerNote(fit);
+  if (not && log) log(not.t.replace('{0}', fmt(not.a[0].n, not.a[0].d)), 0.5);
+}
 
 // ---------------------------------------------------------------- iniş aracı
 // lunarDv: Ay'a varıştan LLO'ya kadarki yakışlar (km/s). K.LANDER_NEED: gereken yakıt (tabansız; pencere karşılaştırması için)
@@ -77,8 +81,7 @@ function fillLanderTank(K, st, dv, lunarDv, log) {
   K.PDI_EK = extra;
   K.LANDER_NEED = Math.min(st.tank, upTo10(need));
   st.prop = st.tank;
-  const not = landerNote(fit);
-  if (not && log) log(not.t.replace('{0}', fmt(not.a[0].n, not.a[0].d)), 0.5);
+  uyar(fit, log);
 }
 
 // ---------------------------------------------------------------- TLI kademesi
