@@ -96,7 +96,7 @@ globalThis.Worker = class { constructor() { this.gelen = []; WS.push(this); } po
   const say = { scan: 0, ic: 0, compute: 0 };
   const cas = [{ et: 9e8, dist: 200000, vinf: 10, b: 1e4 }];
   const dui = { target: { des: '99942', name: 'Apophis', i: 0, el: {} }, cas, caSel: 0, scanEt0: 8.4e8, scanned: false, scanSt: 'hata', busy: false, leads: [], leadId: null, mode: '',
-    hypo: () => true, method: () => 'ion', mass: () => 4e10, setScenario() {}, setMethod() {}, pickLead() {}, prepareStep3() {}, requestPath: () => false, selectCa(k) { dui.caSel = k; },
+    hypo: () => true, method: () => 'ion', mass: () => 4e10, setScenario() {}, setMethod() {}, pickLead() {}, prepareStep3() {}, readParams: () => ({ days: 365 }), requestPath: () => false, selectCa(k) { dui.caSel = k; },
     scan() { say.scan++; }, intercepts() { say.ic++; dui.mode = 'porkchop'; return true; }, compute() { say.compute++; } };
   const B = new DeflectBrief({ world: { cam: {} }, root: document.body, latest: () => ({ t: 0 }), dui, asts: { n: 1, index: new Map([['99942', 0]]), details: () => null, search: () => [], label: () => '', diam: () => 0, info: {} }, rockets: () => ['FH'], padOf: () => null });
   B.recommendFor = () => null; B.reasonsFor = () => [];
