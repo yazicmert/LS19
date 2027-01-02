@@ -2026,7 +2026,7 @@ const dict = {
   "{0} İtkiyi büyüt ya da daha erken uygula.": "{0} Increase the push or apply it earlier.",
   "Dünya'yı ıskalamaya devam eder": "Keeps missing Earth",
   "{0} Geçiş noktası {1} kaydı.": "{0} The crossing point moved {1}.",
-  "Nominal geçişin 40 günü içinde Dünya'ya 0,2 AB'den yakın geçiş kalmadı.": "No pass closer to Earth than 0.2 au remains within 40 days of the nominal one.",
+  "Nominal geçişin 40 günü içinde Dünya'ya 0,2 AB'den yakın geçiş kalmadı.": "No pass closer to Earth than 0.2 AU remains within 40 days of the nominal one.",
   "{0} Doğrusal tahmine göre geçiş noktası {1} kayar.": "{0} By the linear estimate the crossing point moves {1}.",
   "Bir yakalama yarıçapı ({0}) kadar kaydırmak için bu zamanlamayla Δv ≈ {1} mm/s gerekir: aynı hız ve β ile ≈ {2} kg'lık bir çarpıcı.": "Shifting by one capture radius ({0}) with this timing needs Δv ≈ {1} mm/s: an impactor of ≈ {2} kg at the same speed and β.",
   "Bir yakalama yarıçapı ({0}) kadar kaydırmak için bu zamanlamayla Δv ≈ {1} mm/s gerekir: ≈ {2} N × {3} gün itki.": "Shifting by one capture radius ({0}) with this timing needs Δv ≈ {1} mm/s: a push of ≈ {2} N × {3} days.",

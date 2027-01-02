@@ -3,7 +3,7 @@
 import { AU, DAY, DeflectEngine } from './deflect.js';
 import { sub3 } from './deflectmath.js';
 
-// Saptırılmış geçiş nominalden en çok bu kadar uzakta aranır. İtki geçişi günlerce kaydırabilir (2010 RF12: 10 yıl önceden 1 N ile −37 güne dek), ama
+// Saptırılmış geçiş nominalden en çok bu kadar uzakta aranır. İtki geçişi günlerce kaydırabilir (2010 RF12: 5 yıl önceden 1 N ile −37 gün), ama
 // bundan uzaktaki en yakın an başka bir turun geçişidir (aynı cisimde 2095 yerine 2094: −371 gün)
 const GECIS_PAYI = 40 * DAY;
 

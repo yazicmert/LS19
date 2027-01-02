@@ -47,11 +47,12 @@ export function controlNote(age, isStation = false) {
 
 // ---------------------------------------------------------------- JPL Sentry
 // sanal çarpıcılar: olasılık ve olası yıllar. Bilinen kesin çarpma yoktur.
+const kalanYil = (y0, y1, nowYear) => (y1 < nowYear ? -1 : Math.max(0, y0 - nowYear));       // −1: son olası yıl da geçti
 function sentryRow(des, s, nowYear) {
   const m = /(\d{4})\D+(\d{4})/.exec(s.range || ''), y0 = m ? +m[1] : null, y1 = m ? +m[2] : null;
   return {
     des, ip: +s.ip, ps: +s.ps, ts: s.ts == null ? null : String(s.ts), y0, y1, n: s.n, D: s.D, vinf: s.vinf, last_obs: s.last_obs,
-    inYears: y0 == null ? null : y1 < nowYear ? -1 : Math.max(0, y0 - nowYear), odds: s.ip > 0 ? Math.round(1 / s.ip) : null,
+    inYears: y0 == null ? null : kalanYil(y0, y1, nowYear), odds: s.ip > 0 ? Math.round(1 / s.ip) : null,
   };
 }
 // map: des -> { ip, ps, ts, range:'2064-2064', n, D, vinf } -> satırlar (yıl bilgisiyle). ts null: Torino ölçeği uygulanmaz (JPL yalnız 100 yıl içindeki olasılıklar için verir)
