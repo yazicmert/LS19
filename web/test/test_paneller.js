@@ -238,6 +238,13 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   check('L4 deneyinden sonra harita noktaya ve yola yaklaşır, grafik görünür', once === 'all' && U.viewMode() === 'point' && !$('#lgDist').hidden);
   U.st.point = 'L1'; U.doRun(); check('L1\'den ayrılan araçta Ay da görünür', U.run.tLeave > 0 && U.viewMode() === 'near');
   $('#lgDr').value = '58000'; U.doRun(); check('Ay\'ın içinde başlayan deneyde boş grafik yok', U.run.outcome === 'in2' && $('#lgDist').hidden && $('#lgDistNote').hidden);
+  // düzeltme bağlantıda: açan kişide aynı deney koşar; düzeltmesiz (eski) bağlantı düzeltmesiz kalır
+  U.setSys('em'); U.st.point = 'L1'; U.deneyiBirak(); $('#lgDr').value = '10'; $('#lgDays').value = '60'; U.formOku(); const sade = U.linkState(); U.st.tut = true; U.st.araGun = 1.5; U.tutYaz(); const B = U.linkState(), ac = G.lgStateFromLink(new URLSearchParams(B));
+  check('bağlantı yerinde tutmayı ve düzeltme aralığını taşır', B.duzeltme === '1.5' && ac.tut === true && ac.araGun === 1.5 && !('duzeltme' in sade) && !G.lgStateFromLink(new URLSearchParams(sade)).tut);
+  U.st.point = 'L4'; U.tutYaz(); check('düzeltme yapılmayan noktada bağlantı düzeltme yazmaz', !('duzeltme' in U.linkState())); U.st.tut = false;
+  // brifing: önceki noktanın düzeltme aralığı yeni noktaya taşınmaz (L3: 27 gün, L1: 1,6 gün)
+  U.st.point = 'L3'; U.deneyiBirak(); const l3 = U.st.araGun; U.applyBrief({ sys: 'em', point: 'L1', errKm: 10, days: 30 });
+  check('brifingden gelen deneyde düzeltme aralığı yeni noktanındır', l3 > 20 && U.st.araGun < 2 && $('#lgAra').value === '1,6', `${l3} → ${U.st.araGun}`);
   // uzun deney iş parçacığında; araya giren yeni düzenek eski yanıtı geçersiz kılar
   const W = U.haloWk, kos = () => W.gelen.filter((m) => m.kos), son = () => kos()[kos().length - 1], cevap = (m) => W.onmessage({ data: { id: m.id, kos: G.runFrom(G.systemOf(m.kos.sys, m.kos.mu), m.kos.point, { ...m.kos.opts, days: 5 }) } });
   U.setSys('em'); U.st.point = 'L1'; $('#lgDays').value = '3650'; $('#lgDr').value = '10'; $('#lgDv').value = '0'; U.doRun(); const ilk = son();

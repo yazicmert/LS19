@@ -128,7 +128,7 @@ export class LagrangeUI {
   // brifingin seçimleri (briflagrange.js): sistem, nokta, konum hatası (x yönünde), süre → Deney adımı açık, deney koşulmuş
   applyBrief({ sys, point, errKm, days }) {
     if (sys !== this.st.sys) this.setSys(sys);
-    Object.assign(this.st, { point, drKm: errKm, dvMps: 0, dir: 'x', days, tut: false, view: null });
+    Object.assign(this.st, { point, drKm: errKm, dvMps: 0, dir: 'x', days, tut: false, araGun: null, view: null });
     this.formYaz(); this.formMsg();
     if (!this.shown) this.show();
     this.syncChips(); this.open(3); this.doRun();
@@ -343,7 +343,7 @@ export class LagrangeUI {
   // ---------------------------------------------------------------- bağlantı
   linkState() {
     const s = this.st, haloVar = this.halo || this.haloBusy || s.step === 4;
-    return G.lgLinkFromState({ sys: s.sys, mu: s.mu, point: s.point, drKm: s.drKm, dvMps: s.dvMps, dir: s.dir, days: s.days, Cj: s.Cj, haloL: haloVar ? s.haloL : null, haloAz: s.haloAz });
+    return G.lgLinkFromState({ sys: s.sys, mu: s.mu, point: s.point, drKm: s.drKm, dvMps: s.dvMps, dir: s.dir, days: s.days, tut: s.tut && !$('#lgTut').disabled, araGun: s.araGun, Cj: s.Cj, haloL: haloVar ? s.haloL : null, haloAz: s.haloAz });
   }
   link() { if (this.shown && this.onLink) this.onLink(this.linkState()); }
   async copyLink() {
