@@ -6,7 +6,7 @@ import { $ } from './uiutil.js';
 import { setVehReady } from './apparac.js';
 import { chkNbody } from './appekran.js';
 import { BG, exporter, kayitta, cinema, openDesk } from './appfilm.js';
-import { send } from './appfizik.js';
+import { send, bastanUcur } from './appfizik.js';
 
 export function setPlay(on) {
   if (on) setVehReady();
@@ -35,9 +35,11 @@ export const yavasla = () => setWarp(simdikiHiz() / 2);
 // ---------------------------------------------------------------- otopilot ve elle kumanda
 export let autoPilot = true;
 export const manual = { throttle: 0, mode: 'PRO' };
-export function otopilotBildirildi(on) { if (on !== autoPilot) { autoPilot = on; syncAuto(); } }       // fizik iş parçacığından
+const chkAuto = $('#chkAuto');
+// fizik iş parçacığından. Kutuya da bakılır: uçuş bitince komut yok sayılır, iş parçacığının durumu değişmez ama tıklanan kutu değişmiştir
+export function otopilotBildirildi(on) { if (on !== autoPilot || chkAuto.checked !== on) { autoPilot = on; syncAuto(); } }
 function syncAuto() {
-  $('#chkAuto').checked = autoPilot; $('#manual').hidden = autoPilot; document.body.classList.toggle('elle-kumanda', !autoPilot); refreshTreeMenus();          // sınıf: yerleşim kuralları (:has() her DOM değişiminde bütün sayfayı yeniden eşleştirir)
+  chkAuto.checked = autoPilot; $('#manual').hidden = autoPilot; document.body.classList.toggle('elle-kumanda', !autoPilot); refreshTreeMenus();          // sınıf: yerleşim kuralları (:has() her DOM değişiminde bütün sayfayı yeniden eşleştirir)
   if (!autoPilot) { manual.throttle = 0; $('#thrSlider').value = 0; $('#thrSet').textContent = '%0'; }
 }
 export function setMode(m) {
@@ -59,9 +61,9 @@ export function kurKumanda() {
   $('#btnSlow').onclick = () => yavasla();
   $('#chkAutoWarp').onchange = (e) => send({ cmd: 'autoWarp', on: e.target.checked });
   chkNbody.onchange = (e) => send({ cmd: 'solver', nbody: e.target.checked });
-  $('#chkAuto').onchange = (e) => { send({ cmd: 'auto', on: e.target.checked }); };
+  chkAuto.onchange = (e) => { send({ cmd: 'auto', on: e.target.checked }); };
   $('#btnPerturb').onclick = () => send({ cmd: 'perturb', dv: 2.0 });
-  $('#btnRestart').onclick = () => { send({ cmd: 'restart' }); };
+  $('#btnRestart').onclick = () => bastanUcur();
   $('#thrSlider').oninput = (e) => { manual.throttle = e.target.value / 100; $('#thrSet').textContent = '%' + e.target.value; send({ cmd: 'manual', throttle: manual.throttle }); };
   document.querySelectorAll('#manual [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   $('#btnSeparate').addEventListener('click', () => send({ cmd: 'separate' }));          // B kısayolunun dokunmatik karşılığı

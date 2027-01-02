@@ -1,6 +1,6 @@
 // Görev tasarımının özeti (ui.js'ten ayrıldı; UI'ya karıştırılır): fırlatma penceresi, rota, iniş, araç ve Δv tabloları (tasarım tahmini, uçulan ile nominal).
 import * as E from './engine.js';
-import { sunElevationAtSite } from './design.js';
+import { sunElevationAtSite, designFit, landerNote } from './design.js';
 import { DEFAULT_ROCKET } from './rockets.js';
 import { dvKeys, DV_NAMES, dvFromEvents } from './dvbudget.js';
 import { fmt } from './format.js';
@@ -58,6 +58,17 @@ function farkMetni(d) {
   if (d == null) return '';
   return Math.abs(d) < 0.05 ? fmt(0, 1) : (d > 0 ? '+' : '−') + fmt(Math.abs(d), 1);
 }
+// kullanıcının iniş aracı yalnız bazı güdümlerle iniyorsa Araç adımında, güdüm kartlarının altında yazar
+function inisNotu(D) {
+  const not = D.cfg && D.cfg.lander ? landerNote(designFit(D)) : null, p = $('#ayInisNot');
+  p.hidden = !not; p.textContent = not ? t(not.t, ...not.a.map((x) => fmt(x.n, x.d))) : '';
+}
+// N: null hesap sürüyor, {} hesaplanamadı (bilinmeyen toplam 0 değildir)
+export function nominalToplam(N, keys) {
+  if (!N) return 'hesaplanıyor…';
+  const v = keys.map((k) => N[k]).filter((x) => x != null);
+  return v.length ? fmt(v.reduce((a, b) => a + b, 0), 1) : '—';
+}
 
 export class DesignInfo {
   designMsg(txt) { $('#designInfo').replaceChildren(mk('div', '', txt)); }
@@ -75,6 +86,7 @@ export class DesignInfo {
     el.replaceChildren(...[...firlatmaSatirlari(D, startMs, day), ...yukseltmeSatirlari(D), ...varisSatirlari(D), ...inisSatirlari(D, day)].map(satir));
     if (D.DV) el.append(dvTablosu(D.DV));
     if (D.STAGES) el.append(satir(aracSatiri(D)));
+    inisNotu(D);
   }
 
   // Δv tablosu: yakış başına nominal, uçulan ve fark
@@ -93,6 +105,6 @@ export class DesignInfo {
         mk('td', 'num ' + (d != null && Math.abs(d) > 1 ? 'dev' : ''), farkMetni(d)));
       return r;
     }));
-    $('#dvNom').textContent = N ? fmt(keys.reduce((s, k) => s + (N[k] ?? 0), 0), 1) : 'hesaplanıyor…';
+    $('#dvNom').textContent = nominalToplam(N, keys);
   }
 }

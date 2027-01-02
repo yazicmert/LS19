@@ -6,7 +6,7 @@
 import * as E from './engine.js';
 import { BriefShell, el, esc, unit } from './brifkabuk.js';
 import { rampaBakisi } from './rampabakis.js';
-import { VEH_STEPS, VEH_SITES, DEFAULT_LANDER, vehicleFacts, rankSites, siteScore, siteErr, marginsDiffer, BRIEF_STEPS, SITE_NOTES, PROFILE_NOTES, PROFILE_ORDER, datePresets, profileStats, rocketFit, designEta, recommend, briefSummary, profilePath, profileSvg, reasons, statsOf, livePath, briefTimeline, tPlus, DEFAULT_BRIEF_DATE } from './brifingtext.js';
+import { VEH_STEPS, VEH_SITES, DEFAULT_LANDER, vehicleFacts, thrustReason, rankSites, siteScore, siteErr, marginsDiffer, BRIEF_STEPS, SITE_NOTES, PROFILE_NOTES, PROFILE_ORDER, datePresets, profileStats, rocketFit, designEta, recommend, briefSummary, profilePath, profileSvg, reasons, statsOf, livePath, briefTimeline, tPlus, DEFAULT_BRIEF_DATE } from './brifingtext.js';
 import { LUNAR_SITES, siteOf } from './moonsite.js';
 import { ROCKETS, ROCKET_IDS, DEFAULT_ROCKET, tliCapacity, rocketOf, CUSTOM_ID, CUSTOM_LIMITS, validCustom, setCustomRocket } from './rockets.js';
 import { validLander, LANDER_LIMITS } from './design.js';
@@ -306,7 +306,7 @@ export class Briefing extends BriefShell {
       const f = vehicleFacts(this.veh.ozel, this.veh.lander, this.h.defs()), out = [];
       out.push(f.fits ? { t: 'Dolu iniş aracı {0} kg; roket Ay\'a {1} kg taşır: sığar.', a: [{ n: f.wet, d: 0 }, { n: f.cap, d: 0 }] } : { t: 'Dolu iniş aracı {0} kg; roket Ay\'a en çok {1} kg taşır: yetmeyebilir.', a: [{ n: f.wet, d: 0 }, { n: f.cap, d: 0 }] });
       if (f.needDv) out.push(f.dvOk ? { t: 'İniş aracı dolu tankla {0} m/s verir; Apollo profilinde Ay yörüngesi ve iniş için ~{1} m/s gerekir.', a: [{ n: f.haveDv, d: 0 }, { n: f.needDv, d: 0 }] } : { t: 'İniş aracı dolu tankla {0} m/s verir; Apollo profilinde ~{1} m/s gerekir: yakıt yetmeyebilir.', a: [{ n: f.haveDv, d: 0 }, { n: f.needDv, d: 0 }] });
-      out.push(f.twrOk ? { t: 'Ay\'da itki/ağırlık {0} (dolu tankla): iniş için yeterli.', a: [{ n: f.twr, d: 1 }] } : { t: 'Ay\'da itki/ağırlık {0} (dolu tankla): düşük, iniş güdümü zorlanır.', a: [{ n: f.twr, d: 1 }] });
+      out.push(thrustReason(f));
       return out;
     }
     const k = this.sel.site, row = this.search && this.search.rows[k]; if (!row || row.st !== 'ok') return [];

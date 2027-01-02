@@ -2,6 +2,7 @@
 // Ay görevi artık hazır bir görevle park yörüngesinde açılmaz: önce LS19 kullanıcıya görevi tasarlatır (Nereye → Ne zaman → Nasıl → Neyle → Brifing),
 // sonra görev rampadan (kalkış canlandırması) ya da yörüngeden başlar. Paylaşılan bağlantı ve ayarlı adres brifingi atlar.
 import { AY_LINK_KEYS } from './aytext.js';
+import { designFit, landerNote } from './designvehicle.js';
 
 export const BRIEF_STEPS = [
   { k: 'yer', t: 'Nereye?', s: 'İniş yeri' },
@@ -215,7 +216,19 @@ export function vehicleFacts(ozel, lander, defs) {
   const wet = lander.dry + lander.tank, cap = ozel ? ozel.P : null;
   // üst kademenin park yörüngesinde kalan yakıtla dolu aracı TLI'a çıkarabilmesi: yayımlanmış kapasite ≥ dolu araç (rockets.js tliCapacity'nin özü)
   const twr = lander.T * 1000 / (wet * 1.62);                                   // Ay yüzeyinde itki/ağırlık (inişin sonu: tank neredeyse boş, burada dolu: en kötü)
-  return { needDv, haveDv, wet, cap, fits: cap == null || wet <= cap, dvOk: needDv == null || haveDv >= needDv * 1.02, twr, twrOk: twr >= 1.5 };
+  return { needDv, haveDv, wet, cap, fits: cap == null || wet <= cap, dvOk: needDv == null || haveDv >= needDv * 1.02, twr, twrOk: twr >= 1.5, inis: inisDenetimi(lander, defs) };
+}
+// iniş motoru, tasarımla aynı denetim (designvehicle.js): hazır Apollo tasarımının Δv'leriyle; hazır tasarım yoksa null
+function inisDenetimi(lander, defs) {
+  const D = defs && defs.profiles && defs.profiles.APOLLO && defs.profiles.APOLLO.design;
+  return D && D.DV ? designFit({ DV: D.DV, STAGES: [D.STAGES[0], { ...D.STAGES[1], ...lander, prop: lander.tank }] }) : null;
+}
+// Ay'daki itkinin gerekçesi: zayıf, çok güçlü, yalnız bazı güdümlerle iner, yeterli
+export function thrustReason(f) {
+  const twr = [{ n: f.twr, d: 1 }], fit = f.inis;
+  if (fit && !fit.free) return { t: 'İniş motoru bu araç için çok güçlü: en küçük gazda bile itki ağırlığı aşar, araç yere inemez. İtkiyi en çok {0} kN yap ya da aracı ağırlaştır.', a: [{ n: fit.tMax, d: 1 }] };
+  if (!f.twrOk) return { t: 'Ay\'da itki/ağırlık {0} (dolu tankla): düşük, iniş güdümü zorlanır.', a: twr };
+  return (fit && landerNote(fit)) || { t: 'Ay\'da itki/ağırlık {0} (dolu tankla): iniş için yeterli.', a: twr };
 }
 // bir yerin sonucu → en dar yakıt payı (oran; iniş ya da TLI). row: { st: 'wait'|'busy'|'ok'|'err', D?, err? }
 export function siteScore(row) {
@@ -240,6 +253,7 @@ export function marginsDiffer(rows) {
 export function siteErr(msg) {
   const m = String(msg || ''), e = /eksik (\d+) kg/.exec(m);
   if (/İniş aracının yakıtı/.test(m)) return { t: 'iniş yakıtı eksik {0} kg', a: [e ? e[1] : '?'] };
+  if (/İniş aracının itkisi.*çok yüksek/.test(m)) return { t: 'iniş aracının itkisi çok yüksek', a: [] };
   if (/İniş aracının itkisi/.test(m)) return { t: 'iniş aracının itkisi düşük', a: [] };
   if (/gönderemez/.test(m)) return { t: 'roket aracı Ay yoluna çıkaramaz', a: [] };
   return { t: 'bu pencerede yakınsamadı', a: [] };
