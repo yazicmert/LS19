@@ -51,7 +51,7 @@ const hataA = async (f) => { try { await f(); return null; } catch (e) { return 
   W[1].onmessage({ data: {} }); t = 120000; f.gorev({ startMs: 3 });
   check('sessiz iş parçacığından sonra Tasarla yenisini kurar', W.length === 3 && W[1].bitti && W[2].gelen[0].cmd === 'init' && W[2].gelen[0].startMs === 3);
   const src = (d) => fs.readFileSync(new URL('../js/' + d, import.meta.url), 'utf8');
-  check('uçuşta düşen iş parçacığı durum satırında bildirilir', /if \(S\.designing\) designFailed\(m\); else ucusSorunu\(m\)/.test(src('appfizik.js')) && /setText\(\$\('#status'\)/.test(src('appfizik.js')));
+  check('uçuşta düşen iş parçacığı durum satırında bildirilir', /if \(S\.designing\) designFailed\(m\); else ucusSorunu\(m\)/.test(src('appfizik.js')) && /S\.latest = \{ \.\.\.S\.latest, status: 'Uçuş hesabı hata verdi/.test(src('appfizik.js')));
   check('otopilot kutusu iş parçacığının durumunu gösterir (uçuş bitince yok sayılan tıklama geri alınır)', /on !== autoPilot \|\| chkAuto\.checked !== on/.test(src('appkumanda.js')));
 }
 

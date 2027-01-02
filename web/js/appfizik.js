@@ -10,7 +10,6 @@ import { AyAbort } from './ayabort.js';
 import { siteOf } from './moonsite.js';
 import { FizikIsci } from './fizikisci.js';
 import { workerOpts } from './i18n.js';
-import { $, setText } from './uiutil.js';
 import { ayLinkNow, ayLinkUrl, openAyLink } from './appaylink.js';
 import { world } from './appekran.js';
 import { fizikIleti } from './appileti.js';
@@ -21,10 +20,10 @@ let fizik, ui, ayui, ayabort, aymc;
 export { fizik, ui, ayui, ayabort, aymc };
 export const send = (m) => fizik.gonder(m);
 export const bastanUcur = () => fizik.bastan({ landing: landingMode });          // Baştan başlat / Baştan uçur: ölmüş iş parçacığı yenilenir
-// uçuş sırasında yakalanmamış hata: durum satırında yazar; fizik sürüyorsa sonraki durum iletisi satırı temizler
+// uçuş sırasında yakalanmamış hata: son durumla taşınır (gösterge her karede ondan çizilir), durum satırında yazar; fizik sürüyorsa sonraki durum iletisi siler
 function ucusSorunu(m) {
   console.error('Fizik iş parçacığı:', m);
-  setText($('#status'), 'Uçuş hesabı hata verdi, görev durdu. Baştan başlat ya da Görev adımından yeniden tasarla.');
+  if (S.latest) S.latest = { ...S.latest, status: 'Uçuş hesabı hata verdi, görev durdu. Baştan başlat ya da Görev adımından yeniden tasarla.' };
 }
 
 // Laboratuvar › Ay görevi: dört adımın özetleri ve sonuç kartı (ayui.js). Yalnız durumu okur; "Baştan uçur" görev çubuğundaki Baştan başlat ile aynı komuttur
