@@ -82,3 +82,18 @@ export function terminalReach(p0, v0, g, aFull, thrMin) {
   }
   return p[2] <= 0.001 && Math.hypot(p[0], p[1]) < 0.02 && Math.hypot(v[0], v[1]) < 0.0008 && v[2] > -0.0025;
 }
+// Son iniş yasasının kapıdan (yükseklik h, km) temas yüksekliğine inebildiği en büyük (en küçük gazın itkisi / kapıdaki ağırlık) oranı. Oran bunu aşarsa araç yere varmadan
+// durur ve yakıtı bitene dek yükselir: kütle azaldıkça en küçük gaz ağırlığı daha çok aşar. ve: egzoz hızı (km/s), g: yerçekimi, hTemas: motorun kesildiği yükseklik (km)
+export function minThrustLimit(ve, g, h, hTemas) {
+  const iner = (oran) => {
+    const dt = 0.25, gv = [0, 0, -g]; let z = h, v = V_TOUCH - 0.07 * h, aMin = oran * g;
+    while (z > hTemas && v < 0) {
+      const a = Math.max(aMin, terminalAccel([0, 0, z], [0, 0, v], gv, aMin)[2]);
+      z += v * dt + 0.5 * (a - g) * dt * dt; v += (a - g) * dt; aMin *= Math.exp((a * dt) / ve);
+    }
+    return z <= hTemas;
+  };
+  let lo = 1, hi = 2;
+  for (let k = 0; k < 20; k++) { const o = (lo + hi) / 2; if (iner(o)) lo = o; else hi = o; }
+  return lo;
+}

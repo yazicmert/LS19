@@ -20,6 +20,7 @@ import { padName } from './designphase.js';
 
 export { DEFAULT_CONFIG, PROFILES, LANDER_LIMITS, normalizeConfig, validLander } from './designconfig.js';
 export { ascentTime } from './designcontext.js';
+export { checkLander, designFit, landerNote } from './designvehicle.js';
 export { sunElevationAtSite, findLandingWindow } from './designmoon.js';
 export { missionPath } from './designpath.js';
 

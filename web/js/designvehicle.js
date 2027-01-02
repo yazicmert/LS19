@@ -1,7 +1,9 @@
 // Araç boyutlandırma: iniş aracının ve TLI kademesinin yakıtı Δv bütçesinden (varsayılandan küçük olmaz); araç göreve yetmiyorsa nedenini söyleyen hata
 // (görev tasarımı, design.js). Sonuç bağlamın (K) kademelerine yazılır.
 import * as E from './engine.js';
-import { STAGES as BASE_STAGES } from './mission.js';
+import { STAGES as BASE_STAGES, OPT_DESCENT, R_SITE } from './missiondata.js';
+import { minThrustLimit } from './descentlaw.js';
+import { TOUCH } from './touchdown.js';
 import { DEFAULT_ROCKET, parkPropellant, rocketOf } from './rockets.js';
 import { incPenalty } from './pads.js';
 import { fmt } from './format.js';
@@ -25,6 +27,36 @@ export function pdiDv(K) {
 // kuru kütle, a = 2,6–4,8; en çok 45 m/s üstünde). a < 2,5 m/s²'de iniş yayı aracı durdurmaya yetmez.
 const pdiExtra = (a) => Math.max(0, 0.275 + 0.525 * (4.75 - a)), A_MIN = 2.5, A_ZEM = 4.6;
 
+// ---------------------------------------------------------------- itkinin iki sınırı
+// PDI'dan son iniş kapısına (GATE_H) uçulan Δv, km/s: dengeli ve ZEM/ZEV güdümde 1847, serbest güdümde 1727 m/s (12 uçuş, 300–5000 kg kuru kütle, a = 8,7–10,4; ±4 m/s)
+const KAPI_DV = { opt: 1.847, free: 1.727 }, KAPI_H = OPT_DESCENT.GATE_H / 1000;
+// İniş motoru araca uygun mu? st: inen kademe, m1: PDI'daki kütle (kg), pdi: PDI'dan temasa tasarım Δv'si (km/s; yüksek LLO'nun eki buradan),
+// yedek: m1'de harcanmış sayılan düzeltme payı (km/s): bozulmasız uçuşta harcanmaz, araç o kadar ağır iner.
+// Döner: a PDI'daki itki/kütle (m/s²); opt, free, zem: o güdümle yere inebilir mi; tMax: üç güdümün de indiği en büyük itki (kN, %1 payla)
+function landerFit(st, m1, pdi, yedek) {
+  const c = st.isp * E.G0, g = E.MU_M / R_SITE ** 2, a = st.T * 1000 / m1, oran = minThrustLimit(c, g, KAPI_H, TOUCH.PROBE / 1000);
+  const enCok = (dv) => (oran * g * m1 * Math.exp((yedek - dv - Math.max(0, pdi - PDI_DV)) / c)) / st.thr_min;
+  const tMax = enCok(KAPI_DV.opt), opt = st.T <= tMax;
+  return { a, opt, free: st.T <= enCok(KAPI_DV.free), zem: opt && a >= A_ZEM, tMax: Math.floor(tMax * 9.9) / 10 };
+}
+// tasarımın inen kademesi (tek ya da iki kademe): PDI'daki kütle, tasarımın Δv'lerinden
+export function designFit(D) {
+  const st = D.STAGES.at(-1), dv = Object.entries(D.DV).reduce((q, [k, v]) => q + (/^(RAISE|TLI|PDI)$/.test(k) ? 0 : v / 1000), MCC_RES), iki = D.STAGES.length > 2;
+  return landerFit(st, (st.dry + st.prop) * (iki ? 1 : Math.exp(-dv / (st.isp * E.G0))), D.DV.PDI / 1000, iki ? 0 : MCC_RES);
+}
+const gazYuzde = (st) => fmt(100 * st.thr_min, 0);
+function gucluysaDur(st, fit) {
+  if (!fit.free) throw new Error(`İniş aracının itkisi bu kütle için çok yüksek: en küçük gazda (%${gazYuzde(st)}) bile itki ağırlığı aşar, araç yere varmadan yeniden yükselir. İtkiyi en çok ${fmt(fit.tMax, 1)} kN yap ya da aracı ağırlaştır`);
+}
+// kullanıcının aracıyla kurulan görev (iki kademede inen kademe hafiftir, sınırı da düşüktür): inemeyecekse hata
+export function checkLander(D) { if (D.cfg && D.cfg.lander) gucluysaDur(D.STAGES.at(-1), designFit(D)); }
+// araç yalnız bazı güdümlerle iniyorsa uyarı: { t, a } (metin ve sayıları), yoksa null
+export function landerNote(fit) {
+  if (fit.free && !fit.opt) return { t: 'İniş aracının itkisi yüksek: yalnız serbest güdümle iner, dengeli ve ZEM/ZEV güdümle yere varmadan yeniden yükselir. Üçüyle de insin diye itkiyi en çok {0} kN yap.', a: [{ n: fit.tMax, d: 1 }] };
+  if (fit.opt && !fit.zem) return { t: 'İniş aracının itkisi düşük (motorlu iniş {0} m/s² ile başlar): dengeli ya da serbest güdümle iner, ZEM/ZEV ile çarpar.', a: [{ n: fit.a, d: 1 }] };
+  return null;
+}
+
 // ---------------------------------------------------------------- iniş aracı
 // lunarDv: Ay'a varıştan LLO'ya kadarki yakışlar (km/s). K.LANDER_NEED: gereken yakıt (tabansız; pencere karşılaştırması için)
 export function sizeLander(K, lunarDv, log) {
@@ -37,14 +69,16 @@ export function sizeLander(K, lunarDv, log) {
 // Kullanıcının aracı dolu tankla uçar, gereken sığmalı: PDI'daki kütle ve itki/kütle bellidir. Gereken yakıt dolu aracın harcayacağıdır (fazla yakıt da taşınır)
 function fillLanderTank(K, st, dv, lunarDv, log) {
   if (K.LANDER_NEED > st.tank) throw new Error(`İniş aracının yakıtı bu göreve yetmez: ${K.LANDER_NEED} kg gerekir, tankta ${st.tank} kg (eksik ${K.LANDER_NEED - st.tank} kg)`);
-  const c = st.isp * E.G0, m0 = st.dry + st.tank, m1 = m0 * Math.exp(-(MCC_RES + lunarDv + doiDv(K)) / c), a = st.T * 1000 / m1;
+  const c = st.isp * E.G0, m0 = st.dry + st.tank, m1 = m0 * Math.exp(-(MCC_RES + lunarDv + doiDv(K)) / c), fit = landerFit(st, m1, pdiDv(K), MCC_RES), a = fit.a;
+  gucluysaDur(st, fit);
   const extra = pdiExtra(a), need = m0 * (1 - Math.exp(-(dv + extra * MARGIN) / c));
   if (a < A_MIN) throw new Error(`İniş aracının itkisi bu kütle için düşük: motorlu iniş ${fmt(a, 1)} m/s² ile başlar, en az ${A_MIN} m/s² gerekir. İtkiyi artır ya da aracı hafiflet`);
   if (need > st.tank) throw new Error(`İniş aracının itkisi bu kütle için düşük: motorlu iniş ${fmt(a, 1)} m/s² ile başlar ve ~${fmt((pdiDv(K) + extra) * 1000, 0)} m/s ister, kalan yakıt ${fmt(c * Math.log(m1 / st.dry) * 1000, 0)} m/s verir. İtkiyi artır ya da aracı hafiflet`);
   K.PDI_EK = extra;
   K.LANDER_NEED = Math.min(st.tank, upTo10(need));
   st.prop = st.tank;
-  if (a < A_ZEM && log) log(`  Uyarı: iniş aracının itkisi düşük (motorlu iniş ${fmt(a, 1)} m/s² ile başlar): dengeli ya da en az yakıtlı güdümle iner, ZEM/ZEV ile çarpar`, 0.5);
+  const not = landerNote(fit);
+  if (not && log) log(not.t.replace('{0}', fmt(not.a[0].n, not.a[0].d)), 0.5);
 }
 
 // ---------------------------------------------------------------- TLI kademesi

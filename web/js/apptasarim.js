@@ -3,7 +3,7 @@ import { S } from './appstate.js';
 import { etOf, makeLive } from './live.js';
 import { EphStore } from './ephstore.js';
 import * as EO from './earth.js';
-import { PROFILES, normalizeConfig, designMissionAsync } from './design.js';
+import { PROFILES, normalizeConfig, designMissionAsync, checkLander } from './design.js';
 import { twoStageDesign } from './mission.js';
 import { validSite } from './moonsite.js';
 import { ayStateFromLink } from './aytext.js';
@@ -91,6 +91,7 @@ export async function startDesign(dateStr) {
   if (!msg) return;
   $('#loadMsg').textContent = 'Görev kuruluyor…';
   if (vehicleMode === 'two') msg = { ...msg, design: twoStageDesign(msg.design, ikiKademe(cfg.lander)) };
+  try { checkLander(msg.design); } catch (err) { designFailed(String(err.message || err)); return; }
   fizik.gorev({ ...msg, landing: landingMode });
 }
 // arayüz tasarım bekleme durumuna geçer; kurulu görev durur
