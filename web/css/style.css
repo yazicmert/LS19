@@ -191,7 +191,7 @@ button.sm { min-width: 0; padding: 6px 12px; }
 .lbl-emb { color: #ffffff; }
 .cfg { margin: 8px 0 4px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; background: rgba(255,255,255,0.02); }
 .cfg summary { font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
-.cfg select, .cfg input { font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color-scheme: dark; }
+.cfg select, .cfg input, .frow3 input, .frow .inl input { font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color-scheme: dark; }
 .cfg input.sayi { width: 64px; }
 .alanot { grid-column: 1 / -1; margin: 2px 0 6px; font-size: 12px; line-height: 1.4; color: var(--accent); }
 .alanot[hidden] { display: none; }
@@ -202,7 +202,7 @@ button.sm { min-width: 0; padding: 6px 12px; }
 .frow .inl input { width: 46px; }
 .frow3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0; font-size: 12px; color: var(--text-muted); }
 .frow3 label { display: flex; flex-direction: column; gap: 3px; }
-.frow3 label span input { width: 100%; min-width: 0; }
+.frow3 label span input, .frow3 label span select { width: 100%; min-width: 0; }
 .frow3 label span { display: flex; align-items: center; gap: 3px; color: var(--text-secondary); }
 .fttl { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
 .dvmini { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0 2px; }
@@ -304,8 +304,8 @@ input[type=search] { flex: 1; font: inherit; font-size: 13px; color: var(--text-
 /* tablet: görev motorunda panel daralır (uçuş görünümüne yer). Telefonda (≤ 760 px) panel tam genişlik açılır: bu kural oraya sızmasın
    (özgüllüğü #labPanel.open'dan yüksek; eskiden telefonda Laboratuvar paneli 300 px kalıyor, arkadaki uçuş göstergesi sağda görünüyordu). */
 @media (min-width: 761px) and (max-width: 1100px) {
-  body[data-engine="mission"] #labPanel { width: 300px; }
-  #manual { right: calc(328px + var(--sr)); }
+  body[data-engine="mission"] #labPanel { width: 340px; }      /* adım özetleri ("İki kademeli · Optimal") kesilmeden sığar */
+  #manual { right: calc(368px + var(--sr)); }
 }
 @media (max-width: 760px) {
   #btnPanel { display: inline-block; }
@@ -642,6 +642,7 @@ body.yer-secimi canvas { cursor: crosshair !important; }          /* gözlemci i
   #hud, #skyHud { top: calc(50px + var(--st)); cursor: pointer; }
   #hud:not(.open), #skyHud:not(.open) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 7px 30px 7px 12px; }
   #hud::after, #skyHud::after { content: ''; position: absolute; right: 13px; top: 15px; width: 6px; height: 6px; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); transform: rotate(45deg); transition: transform .2s var(--ease); }
+  #hud.open .hud-top { padding-right: 18px; }          /* görev süresi kapatma okunun altına girmesin */
   #hud.open::after, #skyHud.open::after { transform: rotate(-135deg); top: 18px; }
   #hud:not(.open) > :not(#phase):not(.big):not(.status) { display: none; }
   #hud:not(.open) .phase { flex: 1; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -866,6 +867,7 @@ body.launch-cine :is(.tilestatus, .tilemode) { display: none; }          /* kalk
 .labtree .grp { font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 0 0 6px 2px; }
 .labtree ul { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 1px solid var(--line-2); }
 .labtree ul > li { position: relative; padding-left: 12px; }
+.labtree ul > li + li { margin-top: 8px; }
 .labtree ul > li::before { content: ""; position: absolute; left: 0; top: 24px; width: 10px; border-top: 1px solid var(--line-2); }
 .exp { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-2); transition: border-color .15s var(--ease), background-color .15s var(--ease), transform .16s var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .exp:hover { background: var(--surface-2); border-color: #3a4960; } }
