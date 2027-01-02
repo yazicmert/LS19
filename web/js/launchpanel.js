@@ -52,7 +52,8 @@ export class LaunchPanel {
   async loadDb() {
     this.dbLoading = true; this.dbErr = null;
     try { this.db = await loadLaunchDb(); } catch (e) { this.dbErr = hataMetni(e); }
-    this.dbLoading = false; this.render();
+    this.dbLoading = false;
+    if (this.view === 'gec' && this.list && this.list.isConnected) this.historyLoaded(); else this.render();
   }
   visible() { return this.root && !this.root.closest('.tabpage').hidden; }
   render() {

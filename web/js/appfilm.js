@@ -28,7 +28,7 @@ export const gosterim = (basla) => gosterici.baslat(basla);
 // Görev kurulmadan da araç görünür olur (vehReady)
 const filmeHazirla = () => { if (S.MODE === 'sky') setWorkspace('lab', true, 'ay'); setVehReady(); };
 export const playCine = (opts = {}) => { filmeHazirla(); return cinema.start({ ...opts, cut: sharedCut || undefined }); };
-const playCut = (cut) => { if (kayitta()) return; sharedCut = null; filmeHazirla(); gosterim(() => cinema.start({ cut })); };
+const playCut = (cut) => { if (kayitta()) return; if (sharedCut) sharedCut = cut; filmeHazirla(); gosterim(() => cinema.start({ cut })); };
 const previewCut = (cut, k, fromDesk) => { filmeHazirla(); return gosterim(() => cinema.preview(null, 0.45, null, { cut, fromDesk, grp: k })); };
 
 // sinematik "fragman" gösterimi: görevi baştan oynatır; kamera, zaman hızı ve bindirmeleri yönetir
@@ -105,6 +105,7 @@ export async function openExport(cut) {
 }
 function openPopOut() {
   const u = new URL('yapimci.html', location.href); u.searchParams.set('ana', link.id);
+  const dil = new URLSearchParams(location.search).get('lang'); if (dil) u.searchParams.set('lang', dil);          // dil adresteyse pencere ve oradan kopyalanan bağlantı da o dilde
   const w = window.open(u.href, 'ls19-yapimci', 'popup,width=1040,height=920');
   if (!w) { desk.say('Tarayıcı açılır pencereyi engelledi: bu site için açılır pencerelere izin ver.'); return; }
   if (desk.docked) desk.setDock(false);

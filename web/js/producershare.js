@@ -58,8 +58,16 @@ export class DeskShare {
   }
 
   // ---------------------------------------------------------------- bağlantıyı kopyala
+  // filmin adresi: ayrı pencerede (yapimci.html) LS19'un kendisi; o pencerenin bağlantı kimliği (ana) taşınmaz
+  filmAdresi() {
+    const u = new URL(location.href);
+    if (!this.h.standalone) return u;
+    u.pathname = new URL('./', u).pathname;
+    u.searchParams.delete('ana');
+    return u;
+  }
   async share() {
-    const u = new URL(location.href), h = new URLSearchParams();
+    const u = this.filmAdresi(), h = new URLSearchParams();
     u.searchParams.delete('seek');
     u.searchParams.set('cine', '1');
     if (!isDefault(this.cut)) h.set('kurgu', encodeCut(this.cut));
