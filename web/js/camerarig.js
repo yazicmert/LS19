@@ -8,6 +8,7 @@ import { add, sub, scale, dot, cross, norm, unit } from './vec3.js';
 export const K_EMB = E.MU_M / (E.MU_E + E.MU_M);          // Dünya–Ay kütle merkezi: Dünya'dan Ay'a doğru bu oranda
 const LANDING_PH = new Set(['PDI', 'YAKLASMA', 'SON_INIS', 'INDI']);          // motorlu iniş evreleri: araç kamerası yaklaşma eksenine bağlanır
 const CAM_BLEND_S = 1.4;                                                         // yakın kameralar arası geçiş süresi (gerçek s)
+const CAM_BLEND_KM = 100;                                                        // daha uzaksa (zaman atlaması: Ay'dan Dünya'ya) uçulmaz, doğrudan geçilir
 
 // ---------------------------------------------------------------- Dünya–Ay görünümünün kadrajı
 // Sahnenin panellerden arta kalan dikdörtgeni [sol, üst, sağ, alt] (tuval pikseli). r: panellerin dikdörtgenleri; enine uzanan şerit üstten ya da alttan, ötekiler yandan daraltır
@@ -60,7 +61,7 @@ export class CameraRig {
     // uçuş yolunun dönen eksenlerdeki sınırları (Dünya–Ay uzaklığının katı): doğrudan gidiş yana en çok 0,27, halo görevleri 0,45 ve Ay'ın ötesinde 1,19
     const yol = this.skyMode ? [] : halo ? [[0.7, 0.45, 0], [1.19, 0.1, 0], [1.04, 0, -0.18]] : [[0.65, 0.27, 0]];
     const p = [[0, 0, 0], [1, 0, 0], ...yol].map((q) => [(q[0] - K_EMB) * R, q[1] * R, q[2] * R]);
-    const g = sistemKadraj({ w, h, alan: bosAlan(w, h, this.kadrajR), az: c.az, el: c.el, ref: c.auto ? 760000 : 900000, fov: cam.fov, p }), key = [w, h, g.ox, g.oy].join();
+    const g = sistemKadraj({ w, h, alan: bosAlan(w, h, this.kadrajR), az: c.az, el: c.el, ref: c.ref || 900000, fov: cam.fov, p }), key = [w, h, g.ox, g.oy].join();
     if (key !== this.kadrajK) { this.kadrajK = key; cam.setViewOffset(w, h, g.ox, g.oy, w, h); }
     return { ...pose, eye: add(pose.target, scale(sub(pose.eye, pose.target), g.k)) };
   }
@@ -129,10 +130,10 @@ export class CameraRig {
     const b = this.camBlend;
     if (b) {
       b.p += Math.min(0.1, dt) / CAM_BLEND_S;
-      if (b.p >= 1) this.camBlend = null;
+      const cur = this.cam; this.cam = b.from;
+      let p0; try { p0 = this.cameraPose(x, info); } finally { this.cam = cur; }
+      if (b.p >= 1 || norm(sub(p0.eye, pose.eye)) > CAM_BLEND_KM) this.camBlend = null;
       else {
-        const cur = this.cam; this.cam = b.from;
-        let p0; try { p0 = this.cameraPose(x, info); } finally { this.cam = cur; }
         const f = b.p * b.p * (3 - 2 * b.p), mix = (a, c) => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f, a[2] + (c[2] - a[2]) * f];
         pose = { eye: mix(p0.eye, pose.eye), target: mix(p0.target, pose.target), up: unit(mix(p0.up, pose.up)), fov: (p0.fov ?? 50) + ((pose.fov ?? 50) - (p0.fov ?? 50)) * f };
       }
@@ -162,18 +163,19 @@ export class CameraRig {
     else if (ph === 'AY_YORUNGESI' || ph === 'INIS_SUZULME') { key = 'VEH_LLO'; set = { mode: 'VEHICLE', dist: 0.09, el: 0.45, az: -2.6 }; }
     else if (rs < E.MOON_ZONE) { key = 'MOON'; set = { mode: 'MOON', dist: Math.max(7000, 2.4 * rs), el: 0.35, az: 0.6 }; }
     else if (rE < 45000) { key = 'EARTH'; set = { mode: 'EARTH', dist: Math.max(22000, 2.6 * rE), el: 0.35, az: 0.4 }; }
-    else { key = 'SYSTEM'; set = { mode: 'SYSTEM', dist: 760000, el: 1.05, az: -1.2 }; }
+    else { key = 'SYSTEM'; set = { mode: 'SYSTEM', dist: 760000, ref: 760000, el: 1.05, az: -1.2 }; }
     if (key !== this.cam.key) {
       const near = (m) => m === 'VEHICLE' || m === 'SITE';                      // yakın kameralar arası geçişte kamera sıçramaz, yumuşak süzülür
       if (this.cam.key && near(this.cam.mode) && near(set.mode)) this.camBlend = { from: { ...this.cam }, p: 0 };
       else this.camBlend = null;
-      Object.assign(this.cam, set); this.cam.key = key;
+      Object.assign(this.cam, set, { key, userFov: false, userDist: false });               // elle yapılan yakınlaştırma yalnız bu evrede geçerliydi
       if (key === 'MOON' || key === 'EARTH') {         // Güneş'in aydınlattığı yarıdan, aracı da gören bakış
         const cen = key === 'MOON' ? info.rm : [0, 0, 0];
         const d = unit(add(scale(unit(sub(E.sunPos(x.t), cen)), 0.8), scale(unit(sub(x.r, cen)), 0.6)));
         this.cam.az = Math.atan2(d[1], d[0]); this.cam.el = Math.asin(Math.max(-0.9, Math.min(0.9, d[2])));
       }
     }
+    if (this.cam.userDist) return;                                                // kullanıcı yakınlaştırdı: uzaklık geri çekilmez
     if (key === 'MOON') this.cam.dist += (Math.max(7000, 2.4 * rs) - this.cam.dist) * 0.02;
     if (key === 'EARTH') this.cam.dist += (Math.max(22000, 2.6 * rE) - this.cam.dist) * 0.02;
   }
