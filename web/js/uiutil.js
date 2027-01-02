@@ -26,6 +26,14 @@ export function listeKur(ul, satirlar) {
   if (!ul.listeTus) { ul.listeTus = (e) => listeTusu(ul, e); ul.addEventListener('keydown', ul.listeTus); }
   if (odakta && ilk) ilk.li.focus({ preventScroll: true });
 }
+// düğmeli satırları baştan yazan liste: odak aynı satırın (dataset.id) aynı düğmesinde kalır; satır ya da düğme gittiyse aynı sıradakinde
+export function odakKoru(ul, yaz) {
+  const o = document.activeElement, sira = [...ul.children].findIndex((li) => li.contains(o)); if (sira < 0) { yaz(); return; }
+  const dugme = (li) => (li ? [...li.querySelectorAll('button')] : []), eski = ul.children[sira], no = dugme(eski).indexOf(o);
+  yaz();
+  const L = [...ul.children], D = dugme(L.find((li) => li.dataset.id && li.dataset.id === eski.dataset.id) || L[Math.min(sira, L.length - 1)]), b = D[no] || D[0] || dugme(ul)[0];
+  if (b) b.focus({ preventScroll: true });
+}
 function listeTusu(ul, e) {
   const L = [...ul.querySelectorAll(SECILIR)], k = L.indexOf(e.target); if (k < 0) return;
   const git = { ArrowDown: k + 1, ArrowUp: k - 1, Home: 0, End: L.length - 1 }[e.key];

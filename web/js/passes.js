@@ -61,7 +61,7 @@ export function stateAt(rec, ms, obs) {
 export function compass(az) { return compass16(az); }
 
 // geçişler: [startMs, startMs + days) içinde yükseklik açısı 0°'yi aşan her geçiş (minMaxEl'den alçaklar atılır); pencerenin sonunda süren geçiş
-// batışına dek (en çok 1 gün) izlenir. Yörüngesi günde bir turdan yavaş uydu bu sürede ufku hiç geçmiyorsa (yer sabit) tek kayıt: { kind: 'sabit', always }.
+// batışına dek (en çok 1 gün) izlenir; başında süren geçişin gerçek doğuşu geriye doğru aranır, bir günde bulunamazsa p.onceden (doğuş anı ve süre bilinmiyor). Yörüngesi günde bir turdan yavaş uydu bu sürede ufku hiç geçmiyorsa (yer sabit) tek kayıt: { kind: 'sabit', always }.
 // Eğik yer eşzamanlılar (QZSS, BeiDou IGSO) ve TESS, Chandra gibi yüksek yörüngeler her gün doğup batar: onların geçişleri de listelenir.
 // Taramanın kendisi bir üreteçtir (findPassesIter): her SLICE adımda yield eder, çağıran isterse zaman dilimlerine bölerek çalıştırır
 // (3 günlük tarama uydu başına ~90 ms; ana iş parçacığında uzun görev yapmasın). findPasses aynı sonucu tek seferde verir.
@@ -77,7 +77,7 @@ export function* findPassesIter(rec, obs, startMs, days = 3, opt = {}) {
   obs = { ...obs, ecf: ecfFromGeodetic(obs.lat, obs.lon, obs.h || 0), std: opt.kadir };
   const elAt = (ms) => { const pv = propagate(rec, ms); return pv ? lookAngles(obs, eciToEcf(pv.p, gmst(ms))).el : NaN; };
   const cross = (a, b, up) => ikiyeBol((ms) => (elAt(ms) > 0) === up, a, b);
-  let prev = elAt(startMs), tRise = prev > 0 ? startMs : null, gecti = false;
+  let prev = elAt(startMs), tRise = prev > 0 ? startMs : null, gecti = false, suren = prev > 0;
   for (let ms = startMs + step, k = 0; ms <= end || (gecti && tRise != null && ms <= end + 86400000); ms += step) {
     if (++k % PASS_SLICE === 0) yield k;
     const e = elAt(ms);
@@ -86,9 +86,11 @@ export function* findPassesIter(rec, obs, startMs, days = 3, opt = {}) {
     else if (prev > 0 && e <= 0) {
       gecti = true;
       if (tRise != null) {
-        const tSet = cross(ms - step, ms, false), p = passDetail(rec, obs, tRise, tSet);
+        let onceden = false;
+        if (suren) { const d = yield* dogusuBul(elAt, startMs, step); tRise = d.ms; onceden = d.onceden; }          // yalnız batışı bulununca: hep gökte duran uyduda geriye taranmaz
+        const tSet = cross(ms - step, ms, false), p = passDetail(rec, obs, tRise, tSet); if (onceden) p.onceden = true;
         if (p.max.el >= minMax) out.push(p);
-        tRise = null;
+        tRise = null; suren = false;
         if (opt.max && out.length >= opt.max) break;
       }
     }
@@ -96,6 +98,15 @@ export function* findPassesIter(rec, obs, startMs, days = 3, opt = {}) {
   }
   if (yavas && !gecti) { const s = stateAt(rec, startMs, obs); return s ? [{ kind: 'sabit', always: s.el > 0, az: s.az, el: s.el }] : []; }
   return out;
+}
+// ms'te ufkun üstünde olan uydunun doğuşu: bir güne dek geri gidilir. onceden: bulunamadı, ms bakılan en eski andır
+function* dogusuBul(elAt, ms, step) {
+  const ust = (x) => elAt(x) > 0, son = ms - 86400000;
+  for (let k = 1; ms - step >= son && Number.isFinite(elAt(ms - step)); ms -= step, k++) {
+    if (!ust(ms - step)) return { ms: ikiyeBol(ust, ms - step, ms), onceden: false };
+    if (k % PASS_SLICE === 0) yield k;
+  }
+  return { ms, onceden: true };
 }
 // kosul a'da yanlış, b'de doğru: değiştiği an (ms, ±0,25 sn)
 function ikiyeBol(kosul, a, b) { while (b - a > 500) { const m = (a + b) / 2; if (kosul(m)) b = m; else a = m; } return (a + b) / 2; }

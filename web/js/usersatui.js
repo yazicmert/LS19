@@ -20,6 +20,7 @@ const HATA = {
   parca: 'Model 20 000’den fazla ayrı parçadan oluşuyor. Parçaları birleştirip (join) yeniden dışa aktar.',
   doku: 'Modelde 8192 pikselden büyük bir doku var. Dokuları küçültüp yeniden dışa aktar.',
   bos: 'Dosyada çizilebilir bir yüzey bulunamadı.',
+  depo: 'Model okundu ama bu tarayıcıda saklanamadı: depolama alanı dolu ya da kapalı. Yer açıp (ya da gizli pencereden çıkıp) yeniden dene.',
   'dis-kaynak': 'Model başka adreslerdeki dosyalara bağlı. Dokuları ve geometriyi dosyanın içine gömerek (GLB) yeniden dışa aktar.',
 };
 // boy sürgüsü: logaritmik (0,1–120 m)

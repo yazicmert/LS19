@@ -4,7 +4,7 @@ import * as P from './passes.js';
 import { CITIES, gozlemciOku } from './tracker.js';
 import { fmt, fmtEksi, yasMetni, ESKI_MS } from './format.js';
 import { saat, gun, fark, tarih, dilimAdi } from './gecissaati.js';
-import { $, mk, listeKur, aramaKutusu } from './uiutil.js';
+import { $, mk, listeKur, aramaKutusu, odakKoru } from './uiutil.js';
 import { applyIcons, icon } from './icons.js';
 import { ns, ew, compass16, t, UNIT } from './i18n.js';
 import { yerBul, koordinatOku } from './yerara.js';
@@ -19,7 +19,7 @@ export class SkyClock { nowMs() { return Date.now(); } }
 
 // yerden çıplak gözle görülen gök cisimleri: efemeristeki sırası (ephem.js BODIES), ad, yarıçap (km; gezegenlerin diski ufukta önemsiz), renk
 const GOK = [[0, 'Güneş', 695700, '#ffd166'], [4, 'Ay', 1737.4, '#d5dae3'], [1, 'Merkür', 0, '#9a9591'], [2, 'Venüs', 0, '#e8d8a8'], [5, 'Mars', 0, '#c1623f'], [6, 'Jüpiter', 0, '#d9b98a'], [7, 'Satürn', 0, '#e3cf9b']];
-const KONUM = ['#obsLat', '#obsLon', '#obsH'];
+const KONUM = ['#obsLat', '#obsLon', '#obsH'], EN_YUKSEK_M = 9000;             // tracker.js gozlemciOku sınırı
 // görünür geçiş yokken üst karttaki metin (Tracker.passState)
 const UST_DURUM = { bos: 'takip listesi boş', veri: 'uydu verisi bekleniyor…', verihata: 'uydu verisi alınamadı; 10 dakikada bir yeniden denenir', hesap: 'hesaplanıyor…', yok: '3 gün içinde geçiş yok', gorunmez: '3 gün içinde çıplak gözle görünen geçiş yok', var: '3 gün içinde çıplak gözle görünen geçiş yok' };
 
@@ -49,7 +49,9 @@ export class SkyUI {
       $('#obsGeo').disabled = true;
       navigator.geolocation.getCurrentPosition((p) => {
         $('#obsGeo').disabled = false; this.customOpen = false;
-        tracker.setObserver({ name: 'Konumum', lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4), h: p.coords.altitude == null ? null : Math.max(0, p.coords.altitude / 1000) });
+        const m = p.coords.altitude, yuksek = m > EN_YUKSEK_M;                                       // uçakta: gözlemci yerde sayılır
+        tracker.setObserver({ name: 'Konumum', lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4), h: m == null || yuksek ? null : Math.max(0, m / 1000) });
+        if (yuksek) this.toast(t('Konum alındı. Bildirilen yükseklik ({0} m) {1} m sınırının üstünde olduğu için kullanılmadı.', fmt(m, 0), fmt(EN_YUKSEK_M, 0)));
       }, (e) => { $('#obsGeo').disabled = false; this.toast('Konum alınamadı: ' + e.message); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
     });
     // başka bir yer: adıyla ara ya da Dünya'ya dokun
@@ -196,7 +198,8 @@ export class SkyUI {
     [o.lat, o.lon, Math.round((o.h || 0) * 1000)].forEach((v, k) => { const e = $(KONUM[k]); e.value = v; e.removeAttribute('aria-invalid'); });
     $('#obsInfo').textContent = `${fmt(Math.abs(o.lat), 2)}° ${ns(o.lat)} · ${fmt(Math.abs(o.lon), 2)}° ${ew(o.lon)} · ${fmt((o.h || 0) * 1000, 0)} m`;
   }
-  renderWatch() {
+  renderWatch() { odakKoru($('#watchList'), () => this.takipYaz()); }
+  takipYaz() {
     const T = this.tracker;
     // takip listesi
     const ul = $('#watchList'); ul.replaceChildren();
@@ -245,57 +248,65 @@ export class SkyUI {
       v.title = `${fmt(Math.abs(s.lat), 1)}°${ns(s.lat)} ${fmt(Math.abs(s.lon), 1)}°${ew(s.lon)}`;
     });
   }
-  renderPasses(animateKey = null) {
-    const T = this.tracker, ul = $('#passList'), now = Date.now(), hm = (ms) => saat(ms, T.observer); ul.replaceChildren();
+  renderPasses(animateKey = null) { odakKoru($('#passList'), () => this.gecisYaz(animateKey)); }
+  gecisYaz(animateKey) {
+    const T = this.tracker, ul = $('#passList'), now = Date.now(); ul.replaceChildren();
     $('#passZone').textContent = t('Saatler: {0}', dilimAdi(T.observer));
     const all = T.passes.filter((p) => p.kind === 'sabit' || p.set.ms > now);
     const list = all.filter((p) => p.kind === 'sabit' || !this.visOnly || p.visible).slice(0, 40);
-    if (!list.length) {
-      const li = mk('li', 'tk-empty');
-      const st = this.gecisDurumu();
-      if (st === 'bos') li.appendChild(mk('p', null, 'Geçişleri görmek için takip listesine uydu ekle.'));
-      else if (st === 'veri') li.appendChild(mk('p', null, 'Uydu verisi bekleniyor…'));
-      else if (st === 'verihata') li.appendChild(mk('p', null, this.sats.aramaNotu()));
-      else if (st === 'hesap') li.appendChild(mk('p', null, 'Geçişler hesaplanıyor…'));
-      else if (this.visOnly && all.length) {
-        li.appendChild(mk('p', null, '3 gün içinde çıplak gözle görünen geçiş yok.'));
-        const b = mk('button', 'xs', 'Tüm geçişleri göster'); b.type = 'button';
-        b.addEventListener('click', () => { this.visOnly = false; this.syncPassControls(); this.renderPasses(); });
-        li.appendChild(b);
-      } else li.appendChild(mk('p', null, '3 gün içinde geçiş yok.'));
-      ul.appendChild(li);
+    if (!list.length) ul.appendChild(this.gecisYok(all));
+    for (const p of list) ul.appendChild(this.gecisSatiri(p, animateKey));
+  }
+  // listede geçiş yokken nedeni
+  gecisYok(all) {
+    const li = mk('li', 'tk-empty');
+    const st = this.gecisDurumu();
+    if (st === 'bos') li.appendChild(mk('p', null, 'Geçişleri görmek için takip listesine uydu ekle.'));
+    else if (st === 'veri') li.appendChild(mk('p', null, 'Uydu verisi bekleniyor…'));
+    else if (st === 'verihata') li.appendChild(mk('p', null, this.sats.aramaNotu()));
+    else if (st === 'hesap') li.appendChild(mk('p', null, 'Geçişler hesaplanıyor…'));
+    else if (this.visOnly && all.length) {
+      li.appendChild(mk('p', null, '3 gün içinde çıplak gözle görünen geçiş yok.'));
+      const b = mk('button', 'xs', 'Tüm geçişleri göster'); b.type = 'button';
+      b.addEventListener('click', () => { this.visOnly = false; this.syncPassControls(); this.renderPasses(); });
+      li.appendChild(b);
+    } else li.appendChild(mk('p', null, '3 gün içinde geçiş yok.'));
+    return li;
+  }
+  // listenin bir satırı; seçiliyse ayrıntısıyla
+  gecisSatiri(p, animateKey) {
+    const T = this.tracker, hm = (ms) => saat(ms, T.observer);
+    const li = mk('li', 'tk-pass'), dot = mk('span', 'wdot'); dot.style.background = hex(T.colorOf(p.id)); li.dataset.id = p.id + (p.set ? '-' + Math.round(p.set.ms / 60000) : '');
+    const main = mk('span', 'tk-pmain'), nm = mk('b', null, p.name); nm.setAttribute('translate', 'no');
+    if (p.kind === 'sabit') {                                          // yer sabit: geçiş yok, sürekli aynı yerde (ya da hiç görünmez)
+      const row = mk('div', 'tk-prow static');
+      main.append(nm, mk('span', 'tk-pmeta', p.always ? `sürekli gökte · ${fmt(p.el, 1)}° ${P.compass(p.az)}` : 'bu konumdan görünmez (yer sabit)'));
+      row.append(dot, main); li.appendChild(row); return li;
     }
-    for (const p of list) {
-      const li = mk('li', 'tk-pass'), dot = mk('span', 'wdot'); dot.style.background = hex(T.colorOf(p.id));
-      const main = mk('span', 'tk-pmain'), nm = mk('b', null, p.name); nm.setAttribute('translate', 'no');
-      if (p.kind === 'sabit') {                                          // yer sabit: geçiş yok, sürekli aynı yerde (ya da hiç görünmez)
-        const row = mk('div', 'tk-prow static');
-        main.append(nm, mk('span', 'tk-pmeta', p.always ? `sürekli gökte · ${fmt(p.el, 1)}° ${P.compass(p.az)}` : 'bu konumdan görünmez (yer sabit)'));
-        row.append(dot, main); li.appendChild(row); ul.appendChild(li); continue;
-      }
-      const key = { id: p.id, ms: p.set.ms }, on = !!this.selPass && this.selPass.id === p.id && Math.abs(this.selPass.ms - p.set.ms) < 5000;       // batış her hesapta saniyenin altında oynar
-      const row = mk('button', 'tk-prow'); row.type = 'button'; row.setAttribute('aria-expanded', on ? 'true' : 'false');
-      main.append(nm, mk('span', 'tk-pmeta', `${gun(p.rise.ms, T.observer)} ${hm(p.rise.ms)} · en yüksek ${fmt(p.max.el, 0)}° · ${P.compass(p.rise.az)} → ${P.compass(p.set.az)}`));
-      const badge = mk('span', 'tag ' + (p.visible ? 'vis' : p.kind === 'gölgede' ? 'shadow' : 'day'), p.visible ? 'Görünür' : p.kind === 'gölgede' ? 'Gölgede' : p.kind === 'uzak' ? 'Sönük' : p.kind === 'belirsiz' ? 'Bilinmiyor' : 'Gündüz');
-      row.append(dot, main, badge);
-      row.addEventListener('click', () => { this.selPass = on ? null : key; this.renderPasses(on ? null : key); });
-      li.appendChild(row);
-      if (on) {
-        li.classList.add('on');
-        const det = this.passDetail(p); li.appendChild(det);
-        if (animateKey && !REDUCED()) det.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-      }
-      ul.appendChild(li);
+    const key = { id: p.id, ms: p.set.ms }, on = !!this.selPass && this.selPass.id === p.id && Math.abs(this.selPass.ms - p.set.ms) < 5000;       // batış her hesapta saniyenin altında oynar
+    const row = mk('button', 'tk-prow'); row.type = 'button'; row.setAttribute('aria-expanded', on ? 'true' : 'false');
+    main.append(nm, mk('span', 'tk-pmeta', p.onceden ? t('önceden beri gökte · batış {0} {1} · en yüksek {2}° · {3}', gun(p.set.ms, T.observer), hm(p.set.ms), fmt(p.max.el, 0), P.compass(p.set.az))
+      : `${gun(p.rise.ms, T.observer)} ${hm(p.rise.ms)} · en yüksek ${fmt(p.max.el, 0)}° · ${P.compass(p.rise.az)} → ${P.compass(p.set.az)}`));
+    const badge = mk('span', 'tag ' + (p.visible ? 'vis' : p.kind === 'gölgede' ? 'shadow' : 'day'), p.visible ? 'Görünür' : p.kind === 'gölgede' ? 'Gölgede' : p.kind === 'uzak' ? 'Sönük' : p.kind === 'belirsiz' ? 'Bilinmiyor' : 'Gündüz');
+    row.append(dot, main, badge);
+    row.addEventListener('click', () => { this.selPass = on ? null : key; this.renderPasses(on ? null : key); });
+    li.appendChild(row);
+    if (on) {
+      li.classList.add('on');
+      const det = this.passDetail(p); li.appendChild(det);
+      if (animateKey && !REDUCED()) det.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     }
+    return li;
   }
   // seçilen geçişin ayrıntısı: zamanlar, görünürlük, gökyüzü çizimi ve "Geçişe git"
   passDetail(p) {
     const o = this.tracker.observer, hm = (ms, sn) => saat(ms, o, sn), box = mk('div', 'tk-pdet'), dl = mk('dl', 'tk-dl');
     const row = (k, v) => dl.append(mk('dt', null, k), mk('dd', null, v));
-    row('Doğuş', `${hm(p.rise.ms, true)} · ${P.compass(p.rise.az)} (${fmt(p.rise.az, 0)}°)`);
+    row('Doğuş', p.onceden ? 'önceden beri gökte' : `${hm(p.rise.ms, true)} · ${P.compass(p.rise.az)} (${fmt(p.rise.az, 0)}°)`);
     row('En yüksek', `${hm(p.max.ms, true)} · ${fmt(p.max.el, 1)}° · ${P.compass(p.max.az)} · uzaklık ${fmt(p.max.range, 0)} km`);
     row('Batış', `${hm(p.set.ms, true)} · ${P.compass(p.set.az)} (${fmt(p.set.az, 0)}°)`);
-    row('Süre', `${Math.floor(p.duration / 60)} ${UNIT.min} ${Math.round(p.duration % 60)} s`);
+    const sn = Math.round(p.duration);
+    if (!p.onceden) row('Süre', `${Math.floor(sn / 60)} ${UNIT.min} ${sn % 60} s`);
     const ust = !p.visFrom ? '' : `${hm(p.visFrom)}–${hm(p.visTo)}`, kd = p.kadir == null ? '' : fmtEksi(p.kadir, 0);
     const vis = mk('p', 'tk-vis' + (p.visible ? ' yes' : ''), p.visible ? (kd ? t("çıplak gözle görünür: {0} (uydu Güneş'te, gökyüzü karanlık). Tahmini en yüksek parlaklık yaklaşık {1} kadir", ust, kd) : t("çıplak gözle görünür: {0} (uydu Güneş'te, gökyüzü karanlık)", ust))
       : p.kind === 'belirsiz' ? t("Güneş'te ve gökyüzü karanlık: {0}. Boyutu kayıtlı olmadığı için çıplak gözle görünüp görünmeyeceği bilinmiyor", ust)
@@ -336,10 +347,10 @@ export class SkyUI {
     g.setLineDash([]);
     const dotAt = (ms, lbl, col, r) => { const q = p.path.reduce((best, x) => (Math.abs(x.ms - ms) < Math.abs(best.ms - ms) ? x : best), p.path[0]); const [x, y] = XY(q.az, Math.max(0, q.el));
       g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); return { x, y, lbl, w: g.measureText(lbl).width }; };
-    const dog = dotAt(p.rise.ms, hm(p.rise.ms), '#8591a3', 3), bat = dotAt(p.set.ms, hm(p.set.ms), '#8591a3', 3), tepe = dotAt(p.max.ms, `${hm(p.max.ms)} · ${Math.round(p.max.el)}°`, '#5ee7ff', 4);
+    const uclar = p.onceden ? [] : [dotAt(p.rise.ms, hm(p.rise.ms), '#8591a3', 3)], bat = dotAt(p.set.ms, hm(p.set.ms), '#8591a3', 3), tepe = dotAt(p.max.ms, `${hm(p.max.ms)} · ${Math.round(p.max.el)}°`, '#5ee7ff', 4);
     const yazi = [0, 90, 180, 270].map((az) => { const q = XY(az, -8), b = g.measureText(compass16(az)).width; return [q[0] - b / 2, q[1] - 5, b, 10]; }).concat([60, 30].map((r) => [cx + 3, cy - (R * r) / 90 - 12, 20, 10]), p.path.map((q) => { const [x, y] = XY(q.az, Math.max(0, q.el)); return [x - 2, y - 2, 4, 4]; }));       // etiket yolun da üstüne binmesin
     g.fillStyle = '#e2e8f0'; g.textAlign = 'left';
-    for (const e of etiketYerlestir([tepe, dog, bat], w, h, yazi)) g.fillText(e.lbl, e.lx, e.ly);
+    for (const e of etiketYerlestir([tepe, ...uclar, bat], w, h, yazi)) g.fillText(e.lbl, e.lx, e.ly);
   }
 }
 // Gökyüzü çiziminin saat etiketleri: her biri noktasının çevresindeki yerlerden, çizimin içinde kalan ve önce yerleşenlerle (yönler, yol, noktalar, öteki etiketler)

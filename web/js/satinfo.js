@@ -32,15 +32,16 @@ function kaynakAdi(o) {
 }
 
 export class SatInfo {
-  // en çok ARAMA_ENCOK sıra: tam NORAD numarası en başta (adında aynı rakamlar geçen uydular onu listeden düşürmesin), bilinen adlar, katalog adları
+  // en çok ARAMA_ENCOK sıra: tam NORAD numarası en başta (adında aynı rakamlar geçen uydular onu listeden düşürmesin), bilinen adlar, katalog adları (yazılan
+  // sözcüklerin hepsi geçenler: "iss zarya", "starlink 1008")
   search(q) {
-    const s = fold(q).trim(), out = [];
+    const s = fold(q).trim(), K = s.split(/\s+/), out = [];
     if (!this.names || !s) return out;
     if (!this.katli || this.katli.names !== this.names) this.katli = { names: this.names, ad: this.names.map(fold) };
     const ekle = (i) => { if (i >= 0 && !out.includes(i)) out.push(i); };
     if (/^\d+$/.test(s)) ekle(this.indexOf(+s));
     if (s.length > 2) for (const [ad, id] of Object.entries(BILINEN)) if (ad.includes(s)) ekle(this.indexOf(id));
-    for (let i = 0; i < this.n && out.length < ARAMA_ENCOK; i++) if (this.katli.ad[i].includes(s)) ekle(i);
+    for (let i = 0; i < this.n && out.length < ARAMA_ENCOK; i++) if (K.every((w) => this.katli.ad[i].includes(w))) ekle(i);
     return out;
   }
   // fareyle tıklama: ekranda en yakın (Dünya'nın arkasında kalmayan) uydu

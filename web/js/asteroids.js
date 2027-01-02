@@ -140,15 +140,16 @@ export class AsteroidLayer extends NoktaBulutu {
   selPos(t) { return this.sel >= 0 ? this.geoPos(this.sel, t) : null; }
 
   // ---------------------------------------------------------------- arama, seçim
-  // en çok 12 dizin: önce tam tanımlayıcı ("433"), sonra adı ya da numarası öyle başlayanlar, sonra içinde geçenler
+  // en çok 12 dizin: önce tam tanımlayıcı ("433") ya da sitenin yazdığı tam ad ("433 Eros", "(433) Eros", "433 Eros (A898 PA)"), sonra adı ya da numarası öyle başlayanlar, sonra içinde geçenler
   search(q) {
-    const s = fold(q).trim(); if (!this.C || !s) return [];
+    const s = fold(q).replace(/(\S)\s+\([^()]*\)\s*$/, '$1').replace(/[()]/g, '').trim(); if (!this.C || !s) return [];
     if (!this.katli || this.katli.C !== this.C) this.katli = { C: this.C, ad: this.C.name.map(fold), no: this.C.des.map(fold) };          // 55.000 ad katalog başına bir kez katlanır
-    const { ad, no } = this.katli, tam = [], bas = [], ic = [];
+    const { ad, no } = this.katli, on = s.includes(' ') ? s : s + ' ', tam = [], bas = [], ic = [];
     for (let i = 0; i < this.n; i++) {
-      if (no[i] === s || ad[i] === s) tam.push(i);
-      else if (bas.length < 12 && (ad[i].startsWith(s) || no[i].startsWith(s + ' '))) bas.push(i);
-      else if (s.length > 2 && ic.length < 12 && (ad[i].includes(s) || no[i].includes(s))) ic.push(i);
+      const ikisi = no[i] + ' ' + ad[i];
+      if (no[i] === s || ad[i] === s || ikisi === s) tam.push(i);
+      else if (bas.length < 12 && (ad[i].startsWith(s) || ikisi.startsWith(on))) bas.push(i);
+      else if (s.length > 2 && ic.length < 12 && ikisi.includes(s)) ic.push(i);
     }
     return [...tam, ...bas, ...ic].slice(0, 12);
   }

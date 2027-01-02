@@ -112,7 +112,19 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   T.watch = [25544]; T.passBusy = false; T.passT = Date.now(); check('hesap bitip geçiş yoksa üst kart bunu söyler', /geçiş yok/.test(ust()) && !/hesaplanıyor/.test(ust()));
   // aynı geçiş, liste yeniden hesaplansa da bir kez bildirilir; ileti görünür olduğu andaki yönü söyler (doğuş yönünü değil)
   const gc = (id, ms) => ({ id, name: 'X', rise: { ms, az: 270 }, max: { ms, az: 0, el: 40 }, set: { ms: ms + 6e5, az: 90 }, visible: true, visFrom: ms + 1e5, visTo: ms + 3e5, visAz: 180 }), bil = []; T.onToast = (m) => bil.push(m);
-  T.fire(gc(25544, 1e12)); T.fire(gc(25544, 1e12 + 3000)); check('aynı geçiş iki kez bildirilmez', bil.length === 1 && /yön G:/.test(bil[0]) && /Saat \d\d:\d\d \(\S+\)/.test(bil[0]) && !/'de/.test(bil[0])); T.fire(gc(25544, 1e12 + 5.6e6)); T.fire(gc(20580, 1e12)); check('sonraki geçiş ve başka uydu bildirilir', bil.length === 3);
+  const yak = Date.now() + 2e5; T.fire(gc(25544, yak)); T.fire(gc(25544, yak + 3000)); check('aynı geçiş iki kez bildirilmez', bil.length === 1 && /yön G:/.test(bil[0]) && /Saat \d\d:\d\d \(\S+\)/.test(bil[0]) && !/'de/.test(bil[0])); T.fire(gc(25544, yak + 5.6e6)); T.fire(gc(20580, yak)); check('sonraki geçiş ve başka uydu bildirilir', bil.length === 3);
+  // uyku: geç çalışan zamanlayıcı başlamış ya da bitmiş geçişi bildirmez; başlamamışsa gerçek kalan süre yazılır
+  { const n = bil.length; T.fire(gc(101, Date.now() - 3 * 3600e3)); T.fire(gc(102, Date.now() - 1.2e5)); check('uykudan dönünce bayat geçiş bildirilmez', bil.length === n); T.fire(gc(103, Date.now() + 2e4)); check('geç kalan bildirim kalan süreyi söyler', /geçişi 2 dk sonra/.test(bil[n]), bil[n]); }
+  // doğuşu bilinmeyen geçiş: uydurma saat ve süre yazılmaz
+  { const n = Date.now(), p = { ...gc(25544, n - 864e5), name: 'Y', onceden: true, visible: false, kind: 'gündüz', set: { ms: n + 36e5, az: 90 }, duration: 9e4, path: [], max: { ms: n, az: 0, el: 40, range: 1 } }; T.passes = [p]; ui.visOnly = false; ui.selPass = { id: 25544, ms: p.set.ms }; globalThis.ResizeObserver ||= class { observe() {} }; ui.renderPasses(); const m = $('#passList').textContent;
+    check('önceden beri gökte olan: açıkça yazılır, süre yok', /önceden beri gökte · batış/.test(m) && /Doğuşönceden beri gökte/.test(m) && !/Süre/.test(m), m);
+    // klavye: satır açılıp kapanınca ve yer izi düğmesinde odak aynı düğmede kalır; satır gidince sıradakine geçer
+    const odak = () => document.activeElement, pl = $('#passList'), wl = $('#watchList'); let b = pl.querySelectorAll('button')[0]; b.focus(); b.olay('click'); check('geçiş satırında odak korunur', pl.contains(odak()) && odak() !== b && odak() === pl.querySelectorAll('button')[0]);
+    T.watch = [25544, 101, 102]; ui.renderWatch(); b = wl.children[1].querySelectorAll('button')[3]; b.focus(); b.olay('click'); check('yer izi düğmesinde odak korunur', odak() === wl.children[1].querySelectorAll('button')[3] && odak() !== b);
+    b = wl.children[1].querySelectorAll('button')[0]; b.focus(); b.olay('click'); check('çıkarılan uydunun yerine gelen satır odaklanır', T.watch.join() === '25544,102' && odak() === wl.children[1].querySelectorAll('button')[0]); document.body.focus(); T.passes = []; T.watch = [25544]; ui.selPass = null; ui.visOnly = true; }
+  // uçakta konum: yer alınır, sınırı aşan yükseklik kullanılmaz ve söylenir
+  { const n0 = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { geolocation: { getCurrentPosition: (f) => f({ coords: { latitude: 48.1, longitude: 11.5, altitude: 10700 } }) } } });
+    $('#toasts').replaceChildren(); $('#obsGeo').olay('click'); check('9000 m üstünde konum alınır, neden yazılır', T.observer.lat === 48.1 && T.observer.h === 0 && T.hYok && /10\.700 m.*9\.000 m/.test($('#toasts').textContent), $('#toasts').textContent); if (n0) Object.defineProperty(globalThis, 'navigator', n0); else delete globalThis.navigator; }
   // görünür geçiş uydu gölgeye girince biter, batınca değil
   { const n = Date.now(), p = { ...gc(25544, n - 4e5), set: { ms: n + 2e5, az: 90 } }; T.passes = [p]; const a = T.nextPass(true), b = T.nextPass(false); T.passes = [{ ...p, visTo: n + 6e4 }];
     check('üst kart: görünürlük bitince (gölge) "ŞİMDİ" denmez; sürerken bitişi yazılır', a === null && b === p && T.nextPass(true) && /ŞİMDİ görünür · bitiş \d\d:\d\d \(\S+\)/.test(ust())); T.passes = []; }
@@ -156,6 +168,7 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   await yukle([A]); ver(son()); check('listeden çıkan uydunun seçimi kalkar', L.sel === -1 && L.selId === null);
   await yukle([A, B, C]); ver(son()); const ad = (q) => L.search(q).map((i) => L.names[i]).join();
   check('uydu araması büyük/küçük ve I/İ/ı ayrımı yapmaz', ad('iss') === 'ISS DEB' && ad('İRİDİUM') === 'IRIDIUM 7' && ad('ISIK') === 'ışık-1' && ad('12') === 'IRIDIUM 7');
+  await yukle([sat(25544, 'ISS (ZARYA)'), sat(44714, 'STARLINK-1008')]); ver(son()); check('uydu araması sözcük sözcüktür: ayraç ve tire gerekmez', ad('iss zarya') === 'ISS (ZARYA)' && ad('ISS (ZARYA)') === 'ISS (ZARYA)' && ad('starlink 1008') === 'STARLINK-1008' && ad('starlink zarya') === '');
   // kart, takip listesiyle aynı irtifa ve yer noktasını söyler (WGS-84); tam numara, adında o rakamlar geçenlerden önce gelir; bilinen ad katalog adını bulur
   await yukle([...Array.from({ length: 14 }, (_, k) => sat(200 + k, 'DEB 20580-' + k)), sat(20580, 'HST')]); ver(son());
   const PS = await import('../js/passes.js'), E = await import('../js/engine.js'), t0 = E.tFromUtcMs(Date.now()), i = L.indexOf(20580), det = L.satDetails(i, t0), st = PS.stateAt(L.satrec(20580), E.utcMsFromT(t0)); L.select(i); const sec = L.selInfo(t0);
@@ -179,6 +192,7 @@ const iss = { OBJECT_NAME: 'ISS (ZARYA)', OBJECT_ID: '1998-067A', NORAD_CAT_ID: 
   yukle(L1); const ad = (q) => A.search(q).map((i) => A.C.des[i]).join();
   check('asteroit araması I/i ayrımı yapmaz', ad('itokawa') === '25143' && ad('APOPHIS') === '99942' && ad('ıtokawa') === '25143');
   check('asteroit araması: tam ad önce, içinde geçen sonra; tam tanımlayıcı bulunur', ad('ida') === '243,1981' && ad('2010 rf12') === '2010 RF12' && ad('') === '');
+  check('asteroit araması: sitenin yazdığı adla bulunur', ['243 Ida', '(243) Ida', '243 Ida (1884 SB)', '243 id'].every((q) => ad(q) === '243') && A.C.des.every((_, i) => A.search(A.label(i))[0] === i) && ad('(2010 RF12)') === '2010 RF12' && ad('243 midas') === '', ad('243 Ida'));
   // epok dosyası inmezse yeniden istenir
   let istek = 0; globalThis.fetch = async (u) => { if (/neo_epok/.test(u)) istek++; return { ok: false, status: 503, json: async () => null }; };
   A.epokAl(); await bekle(5); clearTimeout(A.epokT); A.epokAl(); await bekle(5); clearTimeout(A.epokT); check('taşınmış NEO öğeleri inmezse yeniden istenir', istek === 2 && A.epokAra === 120e3);
